@@ -1,6 +1,6 @@
 # BookSmart
 
-AI-powered trading intelligence for gold futures (GC) — real-time orderflow analysis, options analytics, and AI-generated signals delivered to Telegram.
+Trading intelligence platform for futures — real-time orderflow analysis, options analytics, and AI-generated signals delivered to Telegram.
 
 ---
 
