@@ -1,0 +1,399 @@
+"""Multi-timeframe delta tracker.
+
+Maintains 6 rolling windows (5m, 10m, 15m, 30m, 1h, 4h) of buy/sell volume,
+computing delta, imbalance, delta rate, and returns.
+"""
+
+from __future__ import annotations
+
+import logging
+from collections import deque
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+from typing import Any
+
+from ...core.event_bus import EventBus
+from ...core.types import (
+    DeltaUpdate,
+    Side,
+    TradeEvent,
+    classify_horizon,
+)
+from .price_regime import classify_price_regime
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass
+class _SecondBucket:
+    """Aggregates trades within a single second."""
+
+    timestamp: datetime | None = None
+    buy_volume: int = 0
+    sell_volume: int = 0
+    trade_count: int = 0
+    flushed: bool = False
+
+    @property
+    def delta(self) -> int:
+        return self.buy_volume - self.sell_volume
+
+
+@dataclass
+class _TimeframeState:
+    """Rolling window state for one timeframe."""
+
+    name: str
+    window_seconds: int
+    buckets: deque = field(default_factory=deque)
+
+    def trimmed_buckets(self) -> list[_SecondBucket]:
+        if not self.buckets:
+            return []
+        now = self.buckets[-1].timestamp
+        if now is None:
+            return []
+        cutoff = now - timedelta(seconds=self.window_seconds)
+        return [
+            b for b in self.buckets
+            if b.timestamp is not None and b.timestamp >= cutoff
+        ]
+
+    def trimmed_stats(self) -> dict:
+        """Compute delta stats only from buckets within the actual wall-clock window.
+
+        This fixes the identical-timeframe bug: when trades are sparse, all
+        deques contain the same bucket objects. By filtering to only buckets
+        whose timestamps fall within the last `window_seconds`, each
+        timeframe correctly reflects its own time horizon.
+
+        ``window_fill_pct`` is time-coverage (warmth): the fraction of the
+        window that the trimmed buckets actually span,
+        ``min(1.0, (last_ts - first_ts) / window_seconds)`` — 0.0 with fewer
+        than 2 buckets. This is distinct from ``trade_count`` (density).
+        """
+        buckets = self.trimmed_buckets()
+        if not buckets:
+            return {"delta": 0, "buy_volume": 0, "sell_volume": 0, "trade_count": 0,
+                    "bucket_count": 0, "elapsed_seconds": 0.0, "window_fill_pct": 0.0}
+        now = buckets[-1].timestamp
+        if now is None:
+            return {"delta": 0, "buy_volume": 0, "sell_volume": 0, "trade_count": 0,
+                    "bucket_count": 0, "elapsed_seconds": 0.0, "window_fill_pct": 0.0}
+        buy = sell = trades = count = 0
+        first_ts = None
+        for b in buckets:
+            buy += b.buy_volume
+            sell += b.sell_volume
+            trades += b.trade_count
+            count += 1
+            if first_ts is None:
+                first_ts = b.timestamp
+        elapsed = (now - first_ts).total_seconds() if first_ts else 0.0
+        fill = min(1.0, elapsed / self.window_seconds) if self.window_seconds else 0.0
+        return {
+            "delta": buy - sell,
+            "buy_volume": buy,
+            "sell_volume": sell,
+            "trade_count": trades,
+            "bucket_count": count,
+            "elapsed_seconds": round(elapsed, 1),
+            "window_fill_pct": fill,
+        }
+
+
+TIMEFRAMES = {
+    "5m": 300,
+    "10m": 600,
+    "15m": 900,
+    "30m": 1800,
+    "1h": 3600,
+    "4h": 14400,
+    "8h": 28800,
+}
+
+# Long displacement windows classified for the PRICE regime axis ONLY (Decision 13).
+# These are RETURNS-ONLY and context-path-only: they carry no cumulative delta (the
+# per-trade aggressor sign is unrecoverable from bars ⇒ restart-fragile), hold no
+# ``_TimeframeState`` / deque, and are deliberately NOT added to ``TIMEFRAMES``. They
+# are computed solely in the ``get_state`` context path (gated by the flag), so
+# ``_emit_delta_update`` / ``DeltaUpdate`` / the delta DB metrics stay byte-identical.
+RETURNS_ONLY_TIMEFRAMES = {
+    "12h": 43200,
+    "24h": 86400,
+}
+
+
+class DeltaTracker:
+    """Multi-timeframe delta engine: 5m/10m/15m/30m/1h/4h/8h.
+
+    Each trade updates the current 1-second bucket. Delta metrics and
+    returns are computed by summing over the window of buckets. Emits
+    DeltaUpdate events every second and stores 1-minute aggregated
+    metrics to DB.
+    """
+
+    def __init__(
+        self,
+        event_bus: EventBus,
+        returns_provider: Any = None,
+        *,
+        price_regime_enabled: bool = False,
+    ) -> None:
+        self.event_bus = event_bus
+        # Duck-typed: .get_returns(window_seconds) -> dict|None with keys
+        # returns_points/returns_pct. When absent or unavailable, returns surface
+        # as None (not 0.0) so consumers can distinguish "no data" from "flat".
+        self._returns_provider = returns_provider
+        # PRICE-REGIME axis (Decision 9/12/13). When True, the ``get_state`` context
+        # path tags 30m/1h/4h/8h with a ``price_regime`` label and appends 12h/24h
+        # returns-only rows. Dark by default ⇒ ``get_state`` / ``DeltaUpdate`` / the
+        # DB metrics path are byte-identical to pre-sprint.
+        self._price_regime_enabled = price_regime_enabled
+
+        # Timeframe states
+        self._states: dict[str, _TimeframeState] = {}
+        for name, seconds in TIMEFRAMES.items():
+            self._states[name] = _TimeframeState(
+                name=name,
+                window_seconds=seconds,
+                buckets=deque(maxlen=seconds),
+            )
+
+        # Current second bucket
+        self._current_bucket = _SecondBucket()
+        self._current_second: int = 0
+
+        # Session CVD: net signed volume for the current 4-session window
+        # (ASIA / SYDNEY / LONDON / NEW_YORK). Reset on each session boundary via
+        # reset_session_cvd(), and on a full reset() / reset_session().
+        self._session_cvd: int = 0
+        self._session_buy_volume: int = 0
+        self._session_sell_volume: int = 0
+        self._last_price: float | None = None
+        self._instrument: str | None = None
+
+    def reset(self, new_instrument: str | None = None) -> None:
+        """Reset state on contract roll (or manual flush).
+
+        Clears all timeframe bucket windows, the current in-flight bucket,
+        and session-cvd accumulators. The new contract starts with empty
+        deques — first trade after reset re-seeds ``_instrument`` to the
+        new symbol automatically (legacy behavior preserved).
+        """
+        for state in self._states.values():
+            state.buckets.clear()
+        self._current_bucket = _SecondBucket()
+        self._current_second = 0
+        self._session_cvd = 0
+        self._session_buy_volume = 0
+        self._session_sell_volume = 0
+        self._last_price = None
+        self._instrument = new_instrument
+        logger.info("DeltaTracker reset: instrument=%s", new_instrument)
+
+    async def on_trade(self, trade: TradeEvent) -> None:
+        """Process a trade and update all timeframe windows."""
+        now = trade.exchange_timestamp
+        second = int(now.timestamp())
+
+        # Roll to new second if needed
+        if second != self._current_second:
+            await self._flush_second()
+            self._current_second = second
+            self._current_bucket = _SecondBucket(timestamp=now)
+
+        # Accumulate into current bucket
+        if trade.side == Side.BUY:
+            self._current_bucket.buy_volume += trade.volume
+            self._session_buy_volume += trade.volume
+        else:
+            self._current_bucket.sell_volume += trade.volume
+            self._session_sell_volume += trade.volume
+        self._current_bucket.trade_count += 1
+        self._session_cvd = self._session_buy_volume - self._session_sell_volume
+        self._last_price = trade.price
+        if self._instrument is None:
+            self._instrument = trade.instrument
+
+    # NOTE: Once a bucket is flushed (flushed=True), it must not be
+    # mutated. All timeframe deques share the same bucket object.
+    async def _flush_second(self) -> None:
+        """Flush current second bucket to all timeframe windows and emit DeltaUpdate."""
+        if self._current_bucket.trade_count == 0:
+            return
+        if self._current_bucket.flushed:
+            return
+        self._current_bucket.flushed = True
+        for state in self._states.values():
+            state.buckets.append(self._current_bucket)
+
+        # Phase 2: log when the 5m window first fills (no more warm-up)
+        state_5m = self._states.get("5m")
+        if state_5m and len(state_5m.buckets) == state_5m.window_seconds:
+            logger.info(
+                "5m timeframe window fully populated (%d buckets) — all timeframes now diverging",
+                state_5m.window_seconds,
+            )
+
+        # Phase 3: trace-level log to confirm tick-by-tick accumulation (NOT clearing)
+        logger.debug(
+            "Flush second=%d: trades=%d delta=%+d, 5m_buckets=%d 1h_buckets=%d",
+            self._current_second,
+            self._current_bucket.trade_count,
+            self._current_bucket.delta,
+            len(self._states["5m"].buckets) if "5m" in self._states else 0,
+            len(self._states["1h"].buckets) if "1h" in self._states else 0,
+        )
+
+        # Emit DeltaUpdate event for the frontend
+        await self._emit_delta_update()
+
+    def _compute_state(
+        self, instrument: str, *, include_price_regime: bool = False
+    ) -> dict:
+        """Compute metrics from flushed deques only, without side effects.
+
+        Uses wall-clock trimming: each timeframe sums only buckets whose
+        timestamps fall within the last N seconds for that window, so
+        5m/10m/15m etc. correctly diverge even when sharing bucket objects.
+
+        ``include_price_regime`` (driven True only from ``get_state``, never from
+        ``_emit_delta_update``): tag 30m/1h/4h/8h with a ``price_regime`` label and
+        append 12h/24h returns-only rows (Decision 13). Default False keeps the
+        emit/DB path byte-identical.
+        """
+        timeframes: dict[str, Any] = {}
+        for name, state in self._states.items():
+            trimmed = state.trimmed_stats()
+            total = trimmed["buy_volume"] + trimmed["sell_volume"]
+            imbalance = trimmed["delta"] / total if total > 0 else 0.0
+            # Compute delta rate from trimmed elapsed
+            elapsed_s = trimmed["elapsed_seconds"]
+            delta_rate = trimmed["delta"] / (elapsed_s / 60.0) if elapsed_s > 0 else 0.0
+            # Returns sourced from the injected bar-returns provider (continuous
+            # wall-clock). Absent provider or no window data -> None (returns
+            # unavailable is propagated as None, never conflated with a flat 0.0).
+            r = (
+                self._returns_provider.get_returns(state.window_seconds)
+                if self._returns_provider
+                else None
+            )
+            returns_points = round(r["returns_points"], 4) if r else None
+            returns_pct = round(r["returns_pct"], 4) if r else None
+            row = {
+                "delta": trimmed["delta"],
+                "buy_volume": trimmed["buy_volume"],
+                "sell_volume": trimmed["sell_volume"],
+                "imbalance": round(imbalance, 4),
+                "delta_rate": round(delta_rate, 2),
+                "trade_count": trimmed["trade_count"],
+                "returns_points": returns_points,
+                "returns_pct": returns_pct,
+                "window_fill_pct": round(trimmed["window_fill_pct"], 4),
+                "window_seconds": state.window_seconds,
+                "signal_horizon": classify_horizon(state.window_seconds).value,
+            }
+            if include_price_regime:
+                # Displacement label (None for 5m/10m/15m — off the ladder — and
+                # when returns are unavailable). PRICE axis (UP/DOWN), orthogonal to
+                # the SVI flow_regime (LONG/SHORT).
+                row["price_regime"] = classify_price_regime(returns_points, name)
+            timeframes[name] = row
+
+        if include_price_regime:
+            # 12h/24h returns-only displacement rows (Decision 13): returns + regime
+            # ONLY — no delta/buy/sell (per-trade aggressor sign is unrecoverable
+            # from bars). Present even when returns are cold so the window surfaces
+            # as n/a rather than silently vanishing.
+            for name, seconds in RETURNS_ONLY_TIMEFRAMES.items():
+                r = (
+                    self._returns_provider.get_returns(seconds)
+                    if self._returns_provider
+                    else None
+                )
+                ro_points = round(r["returns_points"], 4) if r else None
+                ro_pct = round(r["returns_pct"], 4) if r else None
+                timeframes[name] = {
+                    "returns_points": ro_points,
+                    "returns_pct": ro_pct,
+                    "window_seconds": seconds,
+                    "price_regime": classify_price_regime(ro_points, name),
+                }
+        return {
+            "instrument": instrument,
+            "timeframes": timeframes,
+            "session_cvd": self._session_cvd,
+            "last_price": self._last_price,
+        }
+
+    async def _emit_delta_update(self) -> None:
+        """Build and publish a DeltaUpdate event from current state."""
+        # `_instrument` is set by `on_trade` on the first trade ever processed
+        # (before any flush emits an update — flush only fires when
+        # trade_count > 0). If we still see None here, something upstream is
+        # emitting flushes without trades; skip silently with a warning rather
+        # than the legacy "GC" fallback which silently mislabelled events.
+        if self._instrument is None:
+            logger.warning(
+                "delta.emit_skipped: _instrument unset (no trades observed yet)"
+            )
+            return
+        state = self._compute_state(self._instrument)
+        event = DeltaUpdate(
+            instrument=state["instrument"],
+            timestamp=self._current_bucket.timestamp or datetime.now(timezone.utc),
+            timeframes=state["timeframes"],
+            session_cvd=self._session_cvd,
+        )
+        await self.event_bus.publish(event)
+
+    def get_state(self, instrument: str) -> dict:
+        """Get current state across all timeframes for context engine."""
+        state = self._compute_state(
+            instrument, include_price_regime=self._price_regime_enabled
+        )
+        # Add in-flight bucket contributions
+        if self._current_bucket.trade_count > 0 and not self._current_bucket.flushed:
+            # Bucket hasn't been flushed yet — its data is NOT in the deques.
+            # Add it transiently to the computation.
+            for name in self._states:
+                tf = state["timeframes"][name]
+                bucket = self._current_bucket
+                tf["delta"] += bucket.delta
+                tf["buy_volume"] += bucket.buy_volume
+                tf["sell_volume"] += bucket.sell_volume
+                total = tf["buy_volume"] + tf["sell_volume"]
+                tf["imbalance"] = round(tf["delta"] / total if total > 0 else 0.0, 4)
+                tf["trade_count"] += bucket.trade_count
+        return state
+
+    def reset_session(self, *, clear_windows: bool = True) -> None:
+        """Reset session CVD and (optionally) clear all timeframe bucket windows.
+
+        Intended for intraday session transitions (e.g. CME reset at 23:00 UTC).
+        Clears accumulated session-level CVD so the next session starts from a
+        clean slate.  The in-flight bucket and session CVD are also zeroed.
+
+        ``clear_windows=True`` (default) also empties every timeframe deque —
+        used for full clears (contract roll, reconnect).  ``clear_windows=False``
+        leaves the rolling timeframe windows intact so the trailing 1h/4h/8h
+        delta survives the daily CME boundary (the deque trimming already handles
+        the maintenance break).
+        """
+        if clear_windows:
+            for state in self._states.values():
+                state.buckets.clear()
+        self._current_bucket = _SecondBucket()
+        self._current_second = 0
+        self._session_cvd = 0
+        self._session_buy_volume = 0
+        self._session_sell_volume = 0
+        logger.info("DeltaTracker session reset")
+
+    def reset_session_cvd(self, session: str = "") -> None:
+        """Reset the session CVD on a 4-session (ASIA/SYDNEY/LONDON/NEW_YORK) boundary."""
+        self._session_cvd = 0
+        self._session_buy_volume = 0
+        self._session_sell_volume = 0
+        logger.info("Session CVD reset: session=%s", session)

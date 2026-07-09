@@ -1,0 +1,13 @@
+# Caddy reverse proxy for the BookSmart WebSocket frontend (Phase 9).
+#
+# Caddy auto-provisions + renews TLS via Let's Encrypt for $CADDY_DOMAIN, and
+# `reverse_proxy` transparently upgrades WebSocket connections. The app binds an
+# UNPUBLISHED container port (WS_HOST=0.0.0.0, no host port mapping) reachable
+# only on the internal compose network — Caddy is the ONLY publicly exposed
+# service. Combined with the host firewall (443/80 + SSH only) and the
+# session-login auth gate, this is the public security boundary.
+
+{$CADDY_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy booksmart:8765
+}

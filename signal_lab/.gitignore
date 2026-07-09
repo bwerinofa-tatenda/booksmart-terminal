@@ -1,0 +1,20 @@
+# Signal Lab — gitignore
+#
+# Per-item `results/` folders hold large CSVs / charts / report dumps from
+# replay runs and live measurement. They are excluded by default. Promote a
+# specific result file by adding an allow-list entry below, mirroring the
+# `docs/` pattern used at the repo root.
+
+**/results/
+**/results/**
+
+# Allow-list specific reports here when you want them tracked:
+# !tier_1_measure/results/phase_2_measurement.md
+
+# Local notebook / scratch
+**/scratch/
+**/*.scratch.md
+
+# Python build artifacts that might land here
+__pycache__/
+*.pyc

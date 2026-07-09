@@ -1,0 +1,16 @@
+syntax = "proto2";
+package rti;
+
+option csharp_namespace = "Rti";
+
+message ResponseMarketDataUpdateByUnderlying
+	{
+	required int32  template_id        = 154467;
+	repeated string user_msg           = 132760;
+	repeated string rq_handler_rp_code = 132764;
+	repeated string rp_code            = 132766;
+
+	optional string underlying_symbol  = 101026;
+	optional string exchange           = 110101;
+	optional string expiration_date    = 100067;
+	}

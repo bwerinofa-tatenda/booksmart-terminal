@@ -1,0 +1,30 @@
+syntax = "proto2";
+package rti;
+
+option csharp_namespace = "Rti";
+
+message RequestSearchSymbols
+{
+	enum Pattern {
+		EQUALS      = 1;
+		CONTAINS    = 2;
+		STARTS_WITH = 3;
+		ENDS_WITH   = 4;
+	}
+
+	enum InstrumentType {
+		FUTURE                  = 1;
+		FUTURE_OPTION           = 2;
+		FUTURE_OPTION_STRATEGY  = 3;
+		FUTURE_STRATEGY         = 4;
+	}
+
+	required int32  template_id      = 154467;
+	repeated string user_msg         = 132760;
+
+	optional string search_text      = 120008;
+	optional Pattern search_pattern  = 155008;
+	optional string exchange         = 110101;
+	optional int32  instrument_type  = 110116;
+	optional string product_code     = 100749;
+}

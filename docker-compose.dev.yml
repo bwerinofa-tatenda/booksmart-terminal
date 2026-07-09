@@ -1,0 +1,67 @@
+# Dev: docker compose -p booksmart-dev -f docker-compose.dev.yml up -d
+services:
+  booksmart:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://booksmart:${DB_PASSWORD:-booksmart_dev}@timescaledb:5432/booksmart
+      DATA_ROOT: /app/data
+      NATS_URL: nats://nats:4222
+      FEED_MODE: synthetic
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    ports:
+      - "8768:8765"
+    volumes:
+      - D:/booksmart-data-dev:/app/data
+      - ./skills:/app/skills
+    restart: unless-stopped
+
+  watchdog:
+    build: .
+    command: python -m booksmart.monitoring
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://booksmart:${DB_PASSWORD:-booksmart_dev}@timescaledb:5432/booksmart
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+    restart: unless-stopped
+
+  nats:
+    image: nats:2-alpine
+    ports:
+      - "4225:4222"
+      - "8225:8222"
+    # max_payload 8MiB via deploy/nats-server.conf (config-only setting): the
+    # options discovery reply (merged monthly+weekly chain) can exceed the
+    # 1MiB default.
+    command: ["--http_port", "8222", "-c", "/etc/nats/booksmart.conf"]
+    volumes:
+      - ./deploy/nats-server.conf:/etc/nats/booksmart.conf:ro
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8222/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+  timescaledb:
+    image: timescale/timescaledb:2.26.1-pg16
+    environment:
+      POSTGRES_DB: booksmart
+      POSTGRES_USER: booksmart
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-booksmart_dev}
+    volumes:
+      - D:/booksmart-data-dev/pgdata:/var/lib/postgresql/data
+    ports:
+      - "5435:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U booksmart"]
+      interval: 5s
+      timeout: 5s
+      retries: 5

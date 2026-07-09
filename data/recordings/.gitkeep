@@ -1,0 +1,3 @@
+# Rithmic live data recordings
+# Files: GCM5_YYYYMMDD_HHMMSS.jsonl
+# Format: {"timestamp": "ISO8601", "type": "trade|order_book|bbo", "instrument": "...", ...}

@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "backend": {
+    "python_version": "3.11",
+    "lint_command": "python -m ruff check src tests",
+    "default_test_command": "python -m pytest tests -q --cov=src/booksmart --cov-report=term-missing --cov-report=xml --cov-fail-under=75",
+    "fast_confidence_suite": [
+      "tests/test_config_env_aliases.py",
+      "tests/e2e/test_websocket_contracts.py"
+    ],
+    "high_risk_suites": {
+      "config_and_env": [
+        "tests/test_config_env_aliases.py",
+        "tests/test_options_provider_scheduling.py"
+      ],
+      "websocket_contracts": [
+        "tests/e2e/test_websocket_contracts.py",
+        "tests/e2e/test_uoa_e2e.py"
+      ],
+      "feed_and_bridge": [
+        "tests/integration/test_nats_feed.py",
+        "tests/integration/test_feed_parity.py"
+      ]
+    }
+  },
+  "frontend": {
+    "node_version": "20",
+    "lint_command": "npm run lint",
+    "test_command": "npm run test",
+    "build_command": "npm run build",
+    "coverage_enabled": false,
+    "coverage_reason": "Vitest coverage is not configured in client/package.json, so CI should gate frontend health with lint, tests, and build until coverage tooling is added."
+  },
+  "live_validation": {
+    "websocket_smoke": "python scripts/e2e_smoke_test.py",
+    "bridge_smoke": "python scripts/e2e_bridge_test.py --duration 300"
+  }
+}

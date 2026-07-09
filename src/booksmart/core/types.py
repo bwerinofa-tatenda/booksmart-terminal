@@ -1,0 +1,693 @@
+"""Shared types: enums, dataclasses, and event definitions used across the system."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import datetime
+from enum import Enum
+from typing import Any
+
+
+# ── Core Enums ──────────────────────────────────────────────────────────────
+
+
+class Side(str, Enum):
+    BUY = "BUY"
+    SELL = "SELL"
+
+
+class Regime(str, Enum):
+    BUY_PROGRAM = "BUY_PROGRAM"
+    SELL_PROGRAM = "SELL_PROGRAM"
+    NEUTRAL = "NEUTRAL"
+
+
+class AIProvider(str, Enum):
+    CLAUDE = "claude"
+    GROK = "grok"
+    GEMINI = "gemini"
+    OPENROUTER = "openrouter"
+
+
+class ConnectionState(str, Enum):
+    DISCONNECTED = "DISCONNECTED"
+    CONNECTING = "CONNECTING"
+    AUTHENTICATING = "AUTHENTICATING"
+    CONNECTED = "CONNECTED"
+    SUBSCRIBING = "SUBSCRIBING"
+    STREAMING = "STREAMING"
+    RECONNECTING = "RECONNECTING"
+    BACKOFF = "BACKOFF"
+    FATAL = "FATAL"
+
+
+class DetectionMethod(str, Enum):
+    THRESHOLD = "THRESHOLD"
+    BOCPD = "BOCPD"
+    HYBRID = "HYBRID"
+    CUMULATIVE = "CUMULATIVE"
+    MANUAL = "MANUAL"
+    AUTO = "AUTO"
+
+
+class SignalStatus(str, Enum):
+    ACTIVE = "ACTIVE"
+    CONFIRMED = "CONFIRMED"
+    INVALIDATED = "INVALIDATED"
+    CLOSED = "CLOSED"
+
+
+class UpdateType(str, Enum):
+    CONFIRMATION = "CONFIRMATION"
+    INVALIDATION = "INVALIDATION"
+    TARGET_HIT = "TARGET_HIT"
+    STOP_HIT = "STOP_HIT"
+
+
+class HedgingDirection(str, Enum):
+    STRONG_BULLISH = "STRONG_BULLISH"
+    BULLISH = "BULLISH"
+    NEUTRAL = "NEUTRAL"
+    BEARISH = "BEARISH"
+    STRONG_BEARISH = "STRONG_BEARISH"
+
+
+class HedgingRegime(str, Enum):
+    MEAN_REVERSION = "MEAN_REVERSION"
+    MOMENTUM = "MOMENTUM"
+
+
+class HolidayType(str, Enum):
+    CLOSED = "CLOSED"
+    EARLY_CLOSE = "EARLY_CLOSE"
+    LOW_LIQUIDITY = "LOW_LIQUIDITY"
+
+
+class SignalHorizon(str, Enum):
+    """Effective observation horizon of an indicator event.
+
+    Downstream consumers (Telegram formatters, context engine, AI prompts)
+    use this to weight evidence: TACTICAL events are sub-1-minute reads
+    (noise-prone); SESSION events span 1-30 minutes (the meat of intraday
+    flow); STRUCTURAL events reflect 30-minute-plus observations (regime
+    shifts, key levels, persistent programs).
+    """
+
+    TACTICAL = "TACTICAL"
+    SESSION = "SESSION"
+    STRUCTURAL = "STRUCTURAL"
+
+
+def classify_horizon(window_seconds: float) -> SignalHorizon:
+    """Categorise a window length (in seconds) into a `SignalHorizon`.
+
+    Bounds:
+        - < 60s (1 min)               → TACTICAL
+        - 60s..1800s (1..30 min)      → SESSION
+        - > 1800s                     → STRUCTURAL
+    """
+    if window_seconds < 60:
+        return SignalHorizon.TACTICAL
+    if window_seconds <= 1800:
+        return SignalHorizon.SESSION
+    return SignalHorizon.STRUCTURAL
+
+
+# ── Instrument ──────────────────────────────────────────────────────────────
+
+
+@dataclass(frozen=True)
+class Instrument:
+    symbol: str  # e.g., "GCM5" (Gold June 2025)
+    exchange: str  # e.g., "COMEX"
+    tick_size: float  # e.g., 0.10 for gold
+    tick_value: float  # e.g., 10.0 for gold ($10 per tick)
+    multiplier: int  # e.g., 100 (oz per contract)
+
+
+# Pre-defined instruments
+GOLD = Instrument(
+    symbol="GCM5",
+    exchange="COMEX",
+    tick_size=0.10,
+    tick_value=10.0,
+    multiplier=100,
+)
+
+ES = Instrument(symbol="ESM5", exchange="CME", tick_size=0.25, tick_value=12.50, multiplier=50)
+
+NQ = Instrument(symbol="NQM5", exchange="CME", tick_size=0.25, tick_value=5.00, multiplier=20)
+
+
+# ── Market Data Events ──────────────────────────────────────────────────────
+
+
+@dataclass
+class TradeEvent:
+    """A single executed trade."""
+
+    instrument: str
+    exchange_timestamp: datetime
+    price: float
+    volume: int
+    side: Side
+    trade_id: str = ""
+
+
+@dataclass
+class OrderBookEvent:
+    """An individual MBO order book update."""
+
+    instrument: str
+    timestamp: datetime
+    order_id: str
+    action: str  # ADD, MODIFY, DELETE
+    side: str  # BUY, SELL
+    price: float
+    size: int
+
+
+@dataclass
+class BBOEvent:
+    """Best Bid/Offer update."""
+
+    instrument: str
+    timestamp: datetime
+    bid: float
+    bid_size: int
+    ask: float
+    ask_size: int
+
+
+@dataclass
+class OrderBookSnapshot:
+    """Aggregated order book MBP update.
+
+    Emitted by feeds that provide Market-By-Price data rather than
+    order-level (MBO) updates. Payload can represent a full image,
+    grouped delta batch, or control update (e.g., clear/no-book).
+    """
+
+    instrument: str
+    timestamp: datetime
+    bids: list[tuple[float, int]]  # [(price, size), ...] sorted best-first
+    asks: list[tuple[float, int]]  # [(price, size), ...] sorted best-first
+    update_type: int = 0  # Rithmic OrderBook.UpdateType (0 = unspecified)
+
+
+# ── Order Book Data Types ───────────────────────────────────────────────────
+
+
+@dataclass
+class Order:
+    order_id: str
+    price: float
+    size: int
+    side: str
+    sequence: int
+    timestamp: datetime
+
+
+@dataclass
+class AggregatedLevel:
+    price: float
+    side: str
+    total_size: int
+    order_count: int
+
+
+@dataclass
+class BBO:
+    bid: float
+    bid_size: int
+    ask: float
+    ask_size: int
+    timestamp: datetime
+
+
+# ── Indicator Events ────────────────────────────────────────────────────────
+
+
+@dataclass
+class AbsorptionEvent:
+    """Emitted when absorption is detected at a price level."""
+
+    instrument: str
+    timestamp: datetime
+    price_level: float
+    volume: int
+    side: Side
+    time_window_ms: int
+    aggressor_trades: int
+    first_trade_time: datetime
+    last_trade_time: datetime
+    detection_method: str
+    threshold_used: int | None = None
+    price_impact: float | None = None
+    # Horizon metadata — downstream consumers weight evidence by these.
+    signal_horizon: SignalHorizon = SignalHorizon.SESSION
+    window_seconds: float = 60.0  # default 1-minute accumulation window
+    sample_count: int = 0  # aggressor_trades when emitted
+    age_seconds: float = 0.0
+    window_fill_pct: float = 1.0
+    volume_delta_ratio: float | None = None
+    measurement_windows_minutes: tuple[int, ...] = field(default_factory=tuple)
+    outcome: str = "HELD"
+    displacement_ticks: float = 0.0
+    confirmation_window_s: float = 0.0
+    one_sided: bool = False
+    refill_ratio: float | None = None
+    aggressor_side: Side = Side.BUY
+    absorbing_side: Side | None = None
+    peak_displacement_ticks: float = 0.0
+
+
+@dataclass
+class SweepEvent:
+    """Emitted when aggressive flow overwhelms passive orders at a price level."""
+
+    instrument: str
+    timestamp: datetime
+    price_level: float
+    volume: int
+    side: Side
+    time_window_ms: int
+    aggressor_trades: int
+    first_trade_time: datetime
+    last_trade_time: datetime
+    detection_method: str  # "IMPACT" or "RATIO"
+    price_impact: float | None = None
+    volume_delta_ratio: float = 0.0
+    threshold_used: int | None = None
+    displacement_ticks: float = 0.0
+    outcome: str = "BROKEN"
+    one_sided: bool = True
+    confirmation_window_s: float = 0.0
+
+
+@dataclass
+class FlowAbsorptionEvent:
+    """High one-sided flow that was not rewarded by price (directional return < floor)."""
+
+    instrument: str
+    timestamp: datetime
+    detection_method: str  # "FLOW_DELTA" | "LARGE_TRADE_FT"
+    timeframe: str  # "5m" | "10m"
+    window_seconds: int  # 300 | 600
+    side: Side  # aggressor side
+    returns_points: float
+    directional_return_points: float
+    returns_floor_points: float
+    delta: int | None = None  # signed window delta (FLOW_DELTA only)
+    delta_threshold: int = 0  # FLOW_DELTA: delta floor; LARGE_TRADE_FT: FT volume threshold
+    ft_volume_total: int | None = None
+    originating_trade_id: str | None = None
+    signal_horizon: SignalHorizon = SignalHorizon.SESSION
+
+
+@dataclass
+class ProgramDetectionEvent:
+    """Emitted when a buy/sell program is detected or terminated."""
+
+    instrument: str
+    timestamp: datetime
+    regime: Regime
+    confidence: float
+    method: str
+    cumulative_volume: int = 0
+    duration_seconds: float = 0.0
+    ofi_zscore: float = 0.0
+    previous_regime: Regime = Regime.NEUTRAL
+    # Horizon metadata. The detection window itself is the 30s
+    # consecutive_intervals; the regime persistence floor (240s / 4 min) is the
+    # confirmation horizon used for SESSION/STRUCTURAL upgrade.
+    signal_horizon: SignalHorizon = SignalHorizon.SESSION
+    window_seconds: float = 120.0
+    sample_count: int = 0
+    age_seconds: float = 0.0
+    window_fill_pct: float = 1.0
+    # Flow-concentration metadata — HHI of in-window meta-order burst volumes for
+    # the regime side, and the dominant burst's share of that volume.
+    flow_concentration: float = 0.0
+    meta_order_top_share: float = 0.0
+
+
+@dataclass
+class DeltaUpdate:
+    """Emitted every second with current delta state across all timeframes.
+
+    NOTE: ``session_cvd`` holds the CVD for the current 4-session window
+    (ASIA / SYDNEY / LONDON / NEW_YORK), reset on each session boundary. The DB
+    column it is persisted to was renamed to ``window_cvd`` in migration 0016.
+    """
+
+    instrument: str
+    timestamp: datetime
+    timeframes: dict[str, dict[str, Any]] = field(default_factory=dict)
+    session_cvd: int = 0
+
+
+# ── Connection / Feed Events ───────────────────────────────────────────────
+
+
+@dataclass
+class ConnectionStateChanged:
+    old_state: ConnectionState
+    new_state: ConnectionState
+    timestamp: datetime
+
+
+@dataclass
+class FeedDisconnected:
+    reason: str
+    timestamp: datetime
+
+
+@dataclass
+class FeedReconnected:
+    warm_up_until: datetime
+    timestamp: datetime
+
+
+@dataclass
+class FeedAlert:
+    message: str
+    severity: str = "warning"  # "info", "warning", "error", "critical"
+    timestamp: datetime | None = None
+
+
+# ── Options / Hedging Events ────────────────────────────────────────────────
+
+
+@dataclass
+class OptionsUpdate:
+    """Emitted after each options snapshot is fetched and processed."""
+
+    symbol: str
+    timestamp: datetime
+    snapshot_id: int | None = None
+
+
+@dataclass
+class HedgingPressureUpdate:
+    """Emitted after hedging pressure is computed."""
+
+    symbol: str
+    timestamp: datetime
+    score: float
+    direction: HedgingDirection
+    regime: HedgingRegime
+    regime_intensity: float = 0.0
+    call_wall_strike: float = 0.0
+    put_wall_strike: float = 0.0
+    narrative: str = ""
+    gex_regime_score: float = 0.0
+    wall_gravity: float = 0.0
+    zero_gamma_score: float = 0.0
+    pc_trend_score: float = 0.0
+    oi_shift_score: float = 0.0
+
+
+# ── Market Holiday Events ───────────────────────────────────────────────────
+
+
+@dataclass
+class MarketHolidayEvent:
+    """Emitted for each market holiday to be displayed on the chart."""
+
+    date: str  # "YYYY-MM-DD"
+    name: str  # e.g., "Good Friday"
+    type: str  # e.g., "CLOSED", "EARLY_CLOSE", "LOW_LIQUIDITY"
+    reason: str  # e.g., "US markets closed for Good Friday"
+    exchange: str = ""  # Optional exchange identifier
+
+
+# ── Calendar Events ─────────────────────────────────────────────────────────
+
+
+@dataclass
+class CalendarEvent:
+    event_name: str
+    country: str
+    impact: int
+    event_time: datetime | None = None
+    minutes_until: int = 0
+
+
+# ── Contract Roll Events ─────────────────────────────────────────────────────
+
+
+@dataclass
+class ContractRollEvent:
+    """Emitted when the feed rolls from one futures contract to the next."""
+
+    old_instrument: str  # e.g., "GCJ6:COMEX"
+    new_instrument: str  # e.g., "GCM6:COMEX"
+    timestamp: datetime
+    days_before_expiry: int = 0
+
+
+# ── Signal Events ───────────────────────────────────────────────────────────
+
+
+@dataclass
+class LiquidityKeyLevelEvent:
+    """Emitted when a persistent liquidity zone is identified or disappears."""
+
+    instrument: str
+    timestamp: datetime
+    price_zone: float
+    zone_width_ticks: int
+    avg_volume: int
+    role: str  # "support" / "resistance" / "unknown"
+    event_type: str  # "NEW_LEVEL" / "LEVEL_REMOVED" / "LEVEL_STRENGTHENED"
+    persistence_pct: float
+    distance_ticks: int
+    bucket_start: float | None = None
+    bucket_end: float | None = None
+    signal_horizon: SignalHorizon = SignalHorizon.STRUCTURAL
+    window_seconds: float = 3600.0
+    sample_count: int = 0
+
+
+@dataclass
+class LiquidityMarkerEvent:
+    """Emitted per price level at the end of each observation window.
+
+    Aggregates sub-comparison events within the window to produce a single
+    event per active price level. ``dominant`` indicates whether stacking or
+    pulling sub-events were more frequent; ``order_count`` is the number of
+    individual sub-events observed.
+    """
+
+    instrument: str
+    timestamp: datetime
+    price_level: float
+    event_type: str  # "STACKING" / "PULLING" (same as dominant)
+    side: str  # "BUY" (below mid) / "SELL" (above mid) — derived from price position
+    volume_delta: int
+    volume_before: int
+    volume_after: int
+    at_key_level: bool
+    order_count: int = 0
+    stacking_count: int = 0
+    pulling_count: int = 0
+    dominant: str = "STACKING"
+    implication: str = ""  # "BULLISH" / "BEARISH"
+    bucket_start: float | None = None
+    bucket_end: float | None = None
+    mbo_add_count: int = 0
+    mbo_delete_count: int = 0
+    mbo_modify_count: int = 0
+    size_bucket: str = "MEDIUM"
+    signal_horizon: SignalHorizon = SignalHorizon.SESSION
+    window_seconds: float = 60.0
+    sample_count: int = 0
+
+
+@dataclass
+class LiquidityRegimeEvent:
+    """Emitted when liquidity regime shifts (range <-> trend <-> breakout).
+
+    NOTE: ``bid_imbalance_ratio`` and ``near_imbalance_ratio`` retain their
+    historical names for DB schema compatibility (the ``liquidity_regimes``
+    table column is named ``bid_imbalance_ratio``). The values they carry
+    are the *resting-depth* ratios computed in ``LiquidityMarker``.
+    """
+
+    instrument: str
+    timestamp: datetime
+    regime: str  # "RANGE" / "UPTREND" / "DOWNTREND" / "BREAKOUT_IMMINENT" / "TRANSITIONAL"
+    previous_regime: str
+    bid_imbalance_ratio: float
+    near_imbalance_ratio: float
+    confidence: float
+    # Regime detection uses the trend_shift_lookback_frames window — at
+    # the GC default of 6000 frames * 100ms = 10 minutes — so regime
+    # shifts are STRUCTURAL.
+    signal_horizon: SignalHorizon = SignalHorizon.STRUCTURAL
+    window_seconds: float = 600.0
+    sample_count: int = 0
+    window_fill_pct: float = 1.0
+
+
+@dataclass
+class AbsorptionAtLevelEvent:
+    """Emitted when absorption is detected at a key liquidity level."""
+
+    instrument: str
+    timestamp: datetime
+    price_level: float
+    absorption_volume: int
+    liquidity_volume: int
+    level_role: str  # "support" / "resistance"
+    outcome: str  # "HELD" / "BROKEN"
+    side: str
+
+
+@dataclass
+class LevelReactionEvent:
+    """Emitted on every state transition of the level-reaction monitor.
+
+    Classifies what the book is telling us when price reaches a high-resting-
+    order level (S1 rejection / S2 break / S3 trap / S4 balance / S5 grind /
+    S6 phantom). ``state``/``previous_state`` carry the state-machine labels;
+    ``scenario`` is set to the terminal S* name on terminal transitions and is
+    None otherwise. ``evidence`` is a compact dict of the discriminator readings
+    that drove the transition.
+    """
+
+    instrument: str
+    timestamp: datetime
+    price: float
+    role: str  # "support" / "resistance"
+    state: str
+    previous_state: str
+    tier: str
+    scenario: str | None = None
+    confidence: float = 0.0
+    block_size: int = 0
+    block_age_s: float | None = None
+    distance_ticks: int = 0
+    evidence: dict = field(default_factory=dict)
+    signal_horizon: SignalHorizon = SignalHorizon.SESSION
+    window_seconds: float = 120.0
+    # Reaction provenance (historical hi/lo calibration). Populated only when the
+    # tracked level carried hi/lo source tags; None for ordinary structure levels.
+    source_tags: list[str] | None = None
+    horizon: str | None = None  # session|daily|weekly|monthly
+    level_age_days: float | None = None
+
+
+# ── Signal Events ────────────────────────────────────────────────────────────
+
+
+@dataclass
+class SignalGenerated:
+    signal_id: str
+    instrument: str
+    signal_type: str  # LONG / SHORT
+    timestamp: datetime
+    full_signal: dict | None = None  # Complete SignalModel data for WebSocket delivery
+
+
+@dataclass
+class SignalUpdated:
+    signal_id: str
+    update_type: str  # CONFIRMATION / INVALIDATION / TARGET_HIT / STOP_HIT
+    timestamp: datetime
+    target_index: int | None = None
+    instrument: str | None = None
+    signal_type: str | None = None  # LONG / SHORT
+    confidence: str | None = None  # HIGH / MEDIUM / LOW — for LOW-broadcast gating
+
+
+@dataclass
+class SignalModel:
+    """Full signal with entry, targets, stop, and reasoning."""
+
+    signal_id: str
+    instrument: str
+    signal_type: str  # LONG / SHORT
+    timestamp: datetime
+    entry_price: float
+    targets: list[dict]  # [{label, price, hit}]
+    stop_loss: float
+    status: str  # ACTIVE / WAITING / INVALIDATED
+    bias_reasoning: str
+    ai_provider: str
+    ai_model: str
+
+
+@dataclass
+class MarketBriefEvent:
+    """AI-generated market brief content."""
+
+    content: str
+    timestamp: datetime
+    brief_id: int | None = None
+    is_weekly: bool = False
+
+
+@dataclass
+class SVIUpdate:
+    instrument: str
+    timestamp: datetime
+    bucket_volume: int
+    buckets_completed: int
+    bucket_duration_seconds: float
+    signed_imbalance: float
+    signed_pressure_short: float
+    signed_pressure_long: float
+    signed_pressure_ema: float | None
+    cum_signed_volume: int
+    persistence_lag1: float
+    persistence_lag_k: list[float]
+    run_length: int
+    sign_flip_rate: float
+    imbalance_dispersion: float
+    lead_corr_k: float
+    pressure_price_divergence: bool
+    # ``flow_regime`` is the CONFIRMED regime (stable: a pending label must hold
+    # for k consecutive bucket closes before it is published). ``instant_regime``
+    # is the raw per-bucket classification before confirmation.
+    flow_regime: str
+    # Horizon metadata. SVI is volume-clocked: ``window_seconds`` carries the
+    # time required to fill ``long_window`` buckets at the current cadence and is
+    # NO LONGER the horizon basis. ``signal_horizon`` now reflects the confirmed
+    # regime's age (``classify_horizon(regime_age_seconds)``). Defaults to 0
+    # (warming up); set by SVITracker when known.
+    signal_horizon: SignalHorizon = SignalHorizon.SESSION
+    window_seconds: float = 0.0
+    sample_count: int = 0
+    window_fill_pct: float = 0.0
+    snr: float = 0.0
+    instant_regime: str = ""
+    regime_age_seconds: float = 0.0
+
+
+@dataclass
+class SVIAlert:
+    """Emitted when the CONFIRMED flow regime transitions.
+
+    The tracker runs a confirmation machine: a pending regime must hold for k
+    consecutive bucket closes (k smaller when it escalates rank) before the
+    confirmed regime changes and an alert fires. ``signal_horizon`` is the
+    confirmed regime's age at confirmation time
+    (``classify_horizon(regime_age_seconds)``), so a long-held regime alerts as
+    STRUCTURAL; a freshly confirmed one as TACTICAL/SESSION. A 120 s cooldown is
+    a backstop that suppresses only non-escalating alerts (state always
+    updates, so ``previous_regime`` is always truthful). ``window_seconds`` is
+    the long-window span and no longer drives the horizon.
+    """
+
+    instrument: str
+    timestamp: datetime
+    flow_regime: str
+    previous_regime: str
+    signed_pressure_short: float
+    persistence_lag1: float
+    message: str
+    signal_horizon: SignalHorizon = SignalHorizon.SESSION
+    window_seconds: float = 0.0
+    regime_age_seconds: float = 0.0

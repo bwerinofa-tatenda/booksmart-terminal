@@ -1,0 +1,78 @@
+"""Specialist-findings digest — GO/NO-GO summary for the shadow specialist run.
+
+Reads the ``staging_specialist_findings`` / ``staging_fusion_panels`` /
+``staging_market_briefs`` tables (written dark by the specialist shadow cycle)
+and renders a compact GO/NO-GO panel: well-formedness (G1), flow non-double-count
+(G2, the directive-match rate), and the per-key degraded breakdown. Mirrors
+``signal_attempts_digest``. Best-effort: errors are logged, never raised.
+
+The optional staging-thread post is guarded by a thread-id-0 check (a thread id of
+0 = not configured ⇒ no post), mirroring the existing flow-analyst post guard.
+"""
+
+from __future__ import annotations
+
+import logging
+from datetime import datetime, timedelta, timezone
+
+from ..signals import repository as signal_repository
+
+logger = logging.getLogger(__name__)
+
+
+async def build_digest_text(now: datetime | None = None) -> str:
+    """Build the specialist GO/NO-GO digest text for the prior 24h."""
+    now = now or datetime.now(timezone.utc)
+    since = now - timedelta(hours=24)
+    summary = await signal_repository.summarize_staging_specialist_findings(since)
+
+    well_formed_pct = summary["well_formed_rate"] * 100.0
+    directive_pct = summary["directive_match_rate"] * 100.0
+    g1 = "GO" if summary["well_formed_rate"] >= 0.95 else (
+        "NO-GO" if summary["well_formed_rate"] < 0.90 else "WATCH"
+    )
+    g2 = "GO" if summary["directive_match_rate"] >= 1.0 else "NO-GO"
+
+    lines = [
+        "Specialist runtime digest (last 24h)",
+        f"  findings: {summary['findings_total']} "
+        f"(degraded {summary['findings_degraded']})",
+        f"  G1 well-formed: {well_formed_pct:.1f}% [{g1}]",
+        f"  panels: {summary['panels']}  briefs: {summary['briefs']}",
+        f"  G2 directive-match: {directive_pct:.1f}% [{g2}]",
+    ]
+    by_key = summary.get("degraded_by_key") or {}
+    if by_key:
+        worst = ", ".join(f"{k}:{v}" for k, v in sorted(by_key.items()))
+        lines.append(f"  degraded by key: {worst}")
+    return "\n".join(lines)
+
+
+async def publish_specialist_digest(
+    bot,
+    *,
+    staging_thread_id: int = 0,
+    now: datetime | None = None,
+) -> bool:
+    """Post the specialist digest to the staging thread, if configured.
+
+    Guarded by a thread-id-0 check: a ``staging_thread_id`` of 0 means the
+    staging thread is not configured, so nothing is posted (returns False). On a
+    configured thread, the digest is posted via ``broadcast_signal_staging_text``
+    when available, else logged. Best-effort: never raises.
+    """
+    try:
+        text = await build_digest_text(now)
+        if not staging_thread_id:
+            logger.info("specialist_findings_digest.skipped (no staging thread)\n%s", text)
+            return False
+        poster = getattr(bot, "broadcast_signal_staging_text", None)
+        if poster is None:
+            logger.info("specialist_findings_digest.no_poster\n%s", text)
+            return False
+        await poster(text)
+        logger.info("specialist_findings_digest.published")
+        return True
+    except Exception:  # pragma: no cover — defensive
+        logger.exception("specialist_findings_digest.publish_failed")
+        return False

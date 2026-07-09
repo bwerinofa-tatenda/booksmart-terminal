@@ -1,0 +1,73 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environment
+.venv/
+venv/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment
+.env
+.env.staging
+.env.prod
+client/.env
+*.session
+
+# Editor / AI tooling
+.windsurf/
+.claude/
+graphify-out/
+src/booksmart/graphify-out/
+
+# Data (excluded from version control)
+data/
+*.jsonl
+
+# Docker volumes
+pgdata/
+
+# Local scratch, eval outputs, and test residue
+scripts/_*
+.pytest-tmp*/
+specialist_eval_out_*/
+flow_analyst_soak_*/
+
+# .NET build artifacts (Rithmic bridge)
+services/rithmic-bridge/**/bin/
+services/rithmic-bridge/**/obj/
+
+# OS
+.DS_Store
+Thumbs.db
+
+docs/*
+!docs/large-trade-alert-sprint-plan.md
+!docs/ohlcv-bars-sprint-plan.md
+!docs/frontend-spec/
+!docs/saturday-monday-critical-path.md
+!docs/market-brief-pipeline.html
+!docs/signal-generation-pipeline.html
+!docs/sprint-eval-harness-extension.md
+!docs/sprint-specialist-runtime.md
+!docs/specialist-live-workflow-plan.md
+!docs/specialists/
+!docs/specialist-runtime-fixes-2026-06-22.md
+!docs/adversarial-review-specialist-live-2026-06-25.md
+!docs/specialist-always-on-hourly-briefs.md
+!docs/booksmart-data-sprint-plan.md
+!docs/bridge-options-storage-improvement-plan.md
+!docs/booksmart-data-phase0-measurements.md
+!docs/booksmart-data-etl-parity.md
+!docs/booksmart-data-etl-quarantine.md

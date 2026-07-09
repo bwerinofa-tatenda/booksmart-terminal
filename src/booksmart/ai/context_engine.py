@@ -1,0 +1,539 @@
+"""Context engine — assembles raw data from all modules for AI analysis.
+
+This is the DATA LAYER of the AI pipeline. It gathers:
+- Delta state (all timeframes)
+- Absorption events
+- SVI regime and current state
+- Buy/sell program regime
+- Liquidity heatmap analytics
+- Options analytics + hedging pressure
+- Calendar
+- Session state
+"""
+
+from __future__ import annotations
+
+import logging
+from datetime import datetime, timezone
+
+from ..indicators.liquidity.tiering import rank_targets, tier_config_from_heatmap
+from ..options.engine import OptionsEngine
+
+logger = logging.getLogger(__name__)
+
+
+class ContextEngine:
+    """Assembles context data from all system components.
+
+    Responsibilities:
+    - Gather raw data from indicators, options, calendar
+    - Compute derived analytics (liquidity distribution, weekly state)
+    - Return a structured context dict ready for prompt building
+    """
+
+    def __init__(
+        self,
+        delta_tracker=None,
+        absorption_detector=None,
+        detection_manager=None,
+        liquidity_heatmap=None,
+        options_engine=None,
+        calendar=None,
+        killzone_scheduler=None,
+        trade_handler=None,
+        svi_tracker=None,
+        large_trade_tracker=None,
+        volume_profile_tracker=None,
+        level_reaction_monitor=None,
+    ) -> None:
+        self.delta_tracker = delta_tracker
+        self.absorption_detector = absorption_detector
+        self.detection_manager = detection_manager
+        self.liquidity_heatmap = liquidity_heatmap
+        self.options_engine = options_engine
+        self.calendar = calendar
+        self.killzone_scheduler = killzone_scheduler
+        self.trade_handler = trade_handler
+        self.svi_tracker = svi_tracker
+        self.large_trade_tracker = large_trade_tracker
+        self.volume_profile_tracker = volume_profile_tracker
+        self.level_reaction_monitor = level_reaction_monitor
+
+        self._previous_session_snapshot: dict | None = None
+        self._current_session: str | None = None
+
+    async def build_context(self, instrument: str) -> dict:
+        """Build full context dict for AI analysis.
+
+        Returns a structured dict with all available data. Missing
+        components return None/empty — the prompt builder handles
+        graceful degradation.
+        """
+        now = datetime.now(timezone.utc)
+        context: dict = {
+            "timestamp": now.isoformat(),
+            "instrument": instrument,
+        }
+
+        # 1. Delta state
+        if self.delta_tracker:
+            context["delta"] = self.delta_tracker.get_state(instrument)
+
+        # 2. Absorption events + sweeps
+        if self.absorption_detector:
+            context["absorption"] = await self.absorption_detector.get_recent(instrument, now=now)
+            context["absorption_sweeps"] = await self.absorption_detector.get_recent_sweeps(instrument, now=now)
+
+        # 3. Buy/sell program regime
+        if self.detection_manager:
+            context["program"] = await self.detection_manager.get_current_state(instrument, now=now)
+
+        if self.svi_tracker:
+            context["svi"] = await self.svi_tracker.get_current_state(instrument)
+
+        if self.volume_profile_tracker:
+            context["volume_profile"] = self.volume_profile_tracker.get_state(instrument)
+
+        if self.large_trade_tracker:
+            context["large_trades"] = self.large_trade_tracker.get_state(instrument, now=now)
+
+        # 4. Liquidity heatmap analytics
+        if self.liquidity_heatmap:
+            heatmap_data = await self.liquidity_heatmap.get_heatmap_summary(instrument)
+            context["heatmap_key_levels"] = heatmap_data.get("key_levels", [])
+            context["heatmap_targets"] = heatmap_data.get("targets", [])
+            context["heatmap_dynamics"] = heatmap_data.get("dynamics", {})
+            context["heatmap_regime"] = heatmap_data.get("regime", {})
+            context["heatmap_removed_levels"] = heatmap_data.get(
+                "recent_removed_levels", []
+            )
+
+            # Cross-reference absorption events with key liquidity levels
+            absorption_events = context.get("absorption", [])
+            if absorption_events:
+                context[
+                    "absorption_at_levels"
+                ] = await self.liquidity_heatmap.get_absorption_at_levels(
+                    instrument, absorption_events
+                )
+
+            # COB blocks + tier-ranked targets (resting-liquidity preference).
+            # Defensive: never let ranking failure break context assembly.
+            cob = {"mid": None, "blocks": []}
+            try:
+                cob = self.liquidity_heatmap.get_cob_context()
+            except Exception:  # pragma: no cover - defensive
+                logger.debug("get_cob_context failed", exc_info=True)
+            context["cob_blocks"] = cob.get("blocks", [])
+            heatmap_targets = context.get("heatmap_targets") or []
+            if cob.get("mid") is not None and heatmap_targets:
+                try:
+                    cfg = tier_config_from_heatmap(self.liquidity_heatmap.config)
+                    context["heatmap_targets_ranked"] = rank_targets(
+                        heatmap_targets,
+                        cob_blocks=cob.get("blocks", []),
+                        mid_price=cob.get("mid"),
+                        cfg=cfg,
+                        phantom_prices=self._phantom_prices(),
+                    )
+                except Exception:  # pragma: no cover - defensive
+                    logger.debug("rank_targets failed", exc_info=True)
+                    context["heatmap_targets_ranked"] = heatmap_targets
+            else:
+                context["heatmap_targets_ranked"] = heatmap_targets
+        else:
+            context["cob_blocks"] = []
+
+        # Level-reaction monitor state (S1-S6 touch classification). Optional —
+        # omitted when no monitor is injected so the prompt builder degrades.
+        if self.level_reaction_monitor is not None:
+            try:
+                context["level_reaction"] = self.level_reaction_monitor.get_state(
+                    instrument
+                )
+            except Exception:  # pragma: no cover - defensive
+                logger.debug("level_reaction get_state failed", exc_info=True)
+
+        # 5. Options analytics + hedging pressure
+        if self.options_engine:
+            context["options"] = await self.options_engine.get_latest_snapshot()
+            hedging_pressure = await self.options_engine.get_latest_hedging_pressure()
+            context["hedging_pressure"] = hedging_pressure
+
+            # 0DTE sub-view (D12) — same-day dealer positioning, reused verbatim
+            # from the already-computed 0dte expiry bucket (the same output that
+            # feeds the dedicated 0DTE Telegram broadcast). No new computation.
+            options_0dte = self._build_options_0dte(hedging_pressure)
+            if options_0dte is not None:
+                context["options_0dte"] = options_0dte
+
+        # 6. Calendar
+        # TODO: 4-hour calendar context may be too short for session planning. Consider
+        # separate windows for immediate signal risk, same-day risk, and weekly briefs.
+        if self.calendar:
+            context["calendar"] = await self.calendar.get_upcoming(hours=4)
+
+        # 7. Macro context (holiday info)
+        context["macro"] = self._build_macro_context()
+
+        # 8. Session
+        if self.killzone_scheduler:
+            context["session"] = self.killzone_scheduler.get_current_session()
+
+        # 9. Derived analytics
+        context["derived"] = self._compute_derived(context)
+
+        # 10. Previous session recap
+        if self._previous_session_snapshot:
+            context["previous_session"] = self._previous_session_snapshot
+
+        # 11. Freshness metadata for prompt builder XML attributes
+        context["_freshness_meta"] = self._compute_freshness_meta(context, now)
+
+        return context
+
+    async def capture_session_snapshot(self, instrument: str) -> dict:
+        """Build a snapshot from current indicator states for session recap.
+
+        Called at session boundaries to preserve a summary of the ending
+        session before indicators reset or drift.
+        """
+        now = datetime.now(timezone.utc)
+        snapshot: dict = {
+            "session_name": self._current_session or "Unknown",
+            "captured_at": now.isoformat(),
+        }
+
+        if self.delta_tracker:
+            delta_state = self.delta_tracker.get_state(instrument)
+            if delta_state:
+                snapshot["session_cvd"] = delta_state.get("session_cvd", 0)
+
+        # Program regime
+        if self.detection_manager:
+            program_state = await self.detection_manager.get_current_state(instrument, now=now)
+            if program_state:
+                snapshot["program_regime"] = program_state.get("regime", "N/A")
+
+        # Absorption summary
+        if self.absorption_detector:
+            recent = await self.absorption_detector.get_recent(instrument, now=now)
+            if recent:
+                snapshot["absorption_count"] = len(recent)
+                buy_abs = sum(1 for a in recent if a.get("side") == "BUY")
+                sell_abs = len(recent) - buy_abs
+                snapshot["absorption_dominant_side"] = (
+                    "BUY" if buy_abs > sell_abs else "SELL" if sell_abs > buy_abs else "BALANCED"
+                )
+            sweeps = await self.absorption_detector.get_recent_sweeps(instrument, now=now)
+            if sweeps:
+                snapshot["sweep_count"] = len(sweeps)
+                impact_count = sum(1 for s in sweeps if s.get("detection_method") == "IMPACT")
+                snapshot["sweep_impact_count"] = impact_count
+                snapshot["sweep_ratio_count"] = len(sweeps) - impact_count
+
+        if self.svi_tracker:
+            svi_state = await self.svi_tracker.get_current_state(instrument)
+            if svi_state and svi_state.get("buckets_completed", 0) > 0:
+                snapshot["svi_signed_pressure_long"] = svi_state.get("signed_pressure_long", 0)
+                snapshot["svi_persistence_lag1"] = svi_state.get("persistence_lag1", 0)
+                snapshot["svi_flow_regime"] = svi_state.get("flow_regime", "N/A")
+
+        if self.large_trade_tracker:
+            large_trade_state = self.large_trade_tracker.get_state(instrument, now=now)
+            recent_alerts = large_trade_state.get("recent_alerts", [])
+            recent_followthroughs = large_trade_state.get("recent_followthroughs", [])
+            active_windows = large_trade_state.get("active_followthrough_windows", [])
+            if recent_alerts:
+                snapshot["large_trade_alert_count"] = len(recent_alerts)
+                snapshot["large_trade_last_alert"] = recent_alerts[-1]
+            if recent_followthroughs:
+                snapshot["large_trade_followthrough_count"] = len(recent_followthroughs)
+                snapshot["large_trade_last_followthrough"] = recent_followthroughs[-1]
+            if active_windows:
+                snapshot["large_trade_active_followthrough_windows"] = active_windows
+
+        # Hedging pressure direction and score
+        if self.options_engine:
+            hp = await self.options_engine.get_latest_hedging_pressure()
+            if hp:
+                snapshot["hedging_direction"] = hp.get("direction", "N/A")
+                snapshot["hedging_score"] = hp.get("score", 0)
+
+        # Key levels (nearest bracket + best remaining)
+        if self.liquidity_heatmap:
+            heatmap_data = await self.liquidity_heatmap.get_heatmap_summary(instrument)
+            key_levels = heatmap_data.get("key_levels", [])
+            if key_levels:
+                def _distance_key(lv: dict) -> float:
+                    dist = lv.get("distance_ticks")
+                    return float(dist) if isinstance(dist, (int, float)) else float("inf")
+
+                def _score_key(lv: dict) -> float:
+                    score = lv.get("score", 0.0)
+                    return float(score) if isinstance(score, (int, float)) else 0.0
+
+                selected = []
+                resistances = [lv for lv in key_levels if lv.get("above_price") is True]
+                supports = [lv for lv in key_levels if lv.get("above_price") is False]
+                if resistances:
+                    selected.append(min(resistances, key=_distance_key))
+                if supports:
+                    selected.append(min(supports, key=_distance_key))
+
+                selected_ids = {id(lv) for lv in selected}
+                remaining = [lv for lv in key_levels if id(lv) not in selected_ids]
+                if len(selected) < 3 and remaining:
+                    selected.append(max(remaining, key=_score_key))
+
+                snapshot["key_levels"] = [
+                    {
+                        "price": lv.get("price_zone", 0.0),
+                        "role": lv.get("role", "unknown"),
+                    }
+                    for lv in selected[:3]
+                ]
+
+        return snapshot
+
+    async def on_session_change(self, new_session: str, instrument: str) -> None:
+        """Handle session transition — capture snapshot of ending session.
+
+        Called when a session boundary is detected
+        (e.g. LONDON → NEW_YORK). Stores the ending session's summary
+        so the next macro prompt can reference it.
+        """
+        if self._current_session and self._current_session != new_session:
+            logger.info(
+                "Capturing session snapshot for %s before transition to %s",
+                self._current_session,
+                new_session,
+            )
+            self._previous_session_snapshot = await self.capture_session_snapshot(instrument)
+
+        self._current_session = new_session
+
+    def _phantom_prices(self) -> set[float] | None:
+        """Phantom (spoof) price set from the level-reaction monitor, or None.
+
+        Fed into ``rank_targets`` so a level with a pull-on-approach history is
+        demoted out of Tier-A preference (spec 1.3.3 / S6). Returns ``None`` when
+        no monitor is injected (ranking treats it as the empty set).
+        """
+        if self.level_reaction_monitor is None:
+            return None
+        try:
+            return self.level_reaction_monitor.phantom_prices()
+        except Exception:  # pragma: no cover - defensive
+            logger.debug("phantom_prices failed", exc_info=True)
+            return None
+
+    def _compute_derived(self, context: dict) -> dict:
+        """Compute derived analytics from raw context."""
+        derived = {}
+
+        # Day pattern hint (rendered in <frame>)
+        now = datetime.now(timezone.utc)
+        derived["day_of_week"] = now.strftime("%A")
+
+        return derived
+
+    def _build_macro_context(self) -> dict:
+        """Build macro-level context including holiday information."""
+        macro: dict = {}
+
+        if self.calendar:
+            holiday = self.calendar.get_holiday_today()
+            if holiday:
+                holiday_type = holiday.get("type", "UNKNOWN")
+                impact_map = {
+                    "CLOSED": "Market closed — no trading possible",
+                    "EARLY_CLOSE": f"Early close at {holiday.get('close_time', 'TBD')} ET — reduced liquidity after midday",
+                    "LOW_LIQUIDITY": "Bank holiday — expect thin order books and erratic price action",
+                }
+                macro["holiday"] = {
+                    "name": holiday.get("name"),
+                    "type": holiday_type,
+                    "close_time": holiday.get("close_time"),
+                    "impact": impact_map.get(holiday_type, "Trading conditions may be affected"),
+                }
+
+        return macro
+
+    @staticmethod
+    def _build_options_0dte(hedging_pressure: dict | None) -> dict | None:
+        """Extract the 0DTE expiry bucket into a flat ``options_0dte`` view.
+
+        Reuses the already-computed ``buckets["0dte"]`` entry verbatim (snapshot +
+        hedging) — the same output that feeds the dedicated 0DTE Telegram
+        broadcast. Returns ``None`` when there is no 0DTE expiration today (the
+        absent ``0dte`` key is the no-0DTE signal consumers rely on), so the
+        prompt builder omits the sub-block. No new computation, no recompute.
+        """
+        if not hedging_pressure:
+            return None
+        bucket = (hedging_pressure.get("buckets") or {}).get("0dte")
+        if not bucket:
+            return None
+        snapshot = bucket.get("snapshot", {})
+        hedging = bucket.get("hedging", {})
+        return {
+            "spot_price": snapshot.get("spot_price"),
+            "call_wall_strike": snapshot.get("call_wall_strike"),
+            "put_wall_strike": snapshot.get("put_wall_strike"),
+            "zero_gamma": snapshot.get("zero_gamma"),
+            "total_gex": snapshot.get("total_gex"),
+            "hedging_score": hedging.get("score"),
+            "hedging_direction": hedging.get("direction"),
+            "regime": hedging.get("regime"),
+            "timestamp": snapshot.get("timestamp"),
+        }
+
+    @staticmethod
+    def _freshness_label(data_age_seconds: float) -> str:
+        """Classify data age into a qualitative freshness label.
+
+        Returns one of: ``live``, ``{N}s``, ``{N}m``, ``stale``.
+        """
+        if data_age_seconds <= 60:
+            return "live"
+        if data_age_seconds <= 300:
+            return f"{int(data_age_seconds)}s"
+        if data_age_seconds <= 600:
+            return f"{int(data_age_seconds / 60)}m"
+        return "stale"
+
+    @staticmethod
+    def _structural_freshness_label(data_age_seconds: float, interval_seconds: float) -> str:
+        """Freshness graded on a structural pipeline horizon, not the tactical clock.
+
+        Options structure refreshes every ``interval_seconds`` (30 min), so a
+        snapshot within one interval is ``live``, within two intervals is ``{N}m``,
+        and beyond is ``stale``. Returns one of: ``live``, ``{N}m``, ``stale``.
+        """
+        if data_age_seconds <= interval_seconds:
+            return "live"
+        if data_age_seconds <= 2 * interval_seconds:
+            return f"{int(data_age_seconds / 60)}m"
+        return "stale"
+
+    def _compute_freshness_meta(self, context: dict, now: datetime) -> dict:
+        """Build per-section freshness metadata for prompt builder XML attributes.
+
+        Introspects each context section for timestamps, warmup state,
+        and coverage flags. Sections fed by real-time streams default
+        to ``live``; sections with known staleness issues get explicit
+        age annotations.
+        """
+        meta: dict = {}
+
+        # Delta — live-streamed, always fresh when present
+        if context.get("delta"):
+            meta["delta"] = {
+                "freshness": "live",
+                "coverage_complete": True,
+            }
+
+        # Program — live-streamed
+        if context.get("program"):
+            meta["program"] = {"freshness": "live", "coverage_complete": True}
+
+        # SVI — has warmup and bucket duration staleness concerns
+        svi = context.get("svi")
+        if svi:
+            buckets = svi.get("buckets_completed", 0)
+            bucket_dur = svi.get("bucket_duration_seconds", 0)
+            warmup_complete = buckets >= 20
+            # Volume clock stalling means metrics are stale even if "live"
+            clock_healthy = bucket_dur <= 600
+            meta["svi"] = {
+                "freshness": "live" if clock_healthy else "stale",
+                "warmup": "complete" if warmup_complete else "incomplete",
+                "bucket_duration_s": int(bucket_dur),
+                "buckets_completed": buckets,
+                "coverage_complete": warmup_complete and clock_healthy,
+            }
+
+        # Volume profile — live, session-accumulated traded volume per price bin
+        vp = context.get("volume_profile")
+        if vp and vp.get("poc") is not None:
+            meta["volume_profile"] = {
+                "freshness": "live",
+                "source": "volume_profile_tracker",
+                "coverage_complete": True,
+            }
+
+        # Absorption — live-streamed events
+        if context.get("absorption"):
+            meta["absorption"] = {"freshness": "live", "coverage_complete": True}
+
+        if context.get("absorption_sweeps"):
+            meta["absorption_sweeps"] = {"freshness": "live", "coverage_complete": True}
+
+        if context.get("large_trades"):
+            state = context["large_trades"]
+            age = state.get("last_alert_age_seconds")
+            freshness = "unavailable" if age is None else self._freshness_label(float(age))
+            meta["large_trades"] = {
+                "freshness": freshness,
+                "source": "large_trade_tracker",
+                "coverage_complete": True,
+            }
+
+        # Heatmap — live, but regime can be THIN/UNKNOWN
+        regime = context.get("heatmap_regime", {})
+        regime_label = regime.get("regime", "UNKNOWN") if regime else "UNKNOWN"
+        if context.get("heatmap_key_levels"):
+            meta["heatmap"] = {
+                "freshness": "live",
+                "regime": regime_label,
+                "is_thin": regime_label in ("THIN", "UNKNOWN"),
+                "coverage_complete": regime_label not in ("UNKNOWN",),
+            }
+
+        # Options — snapshot-based, may be stale
+        options = context.get("options")
+        if options:
+            # Try to compute age from snapshot_time if available
+            snapshot_time_str = options.get("snapshot_time") or options.get("timestamp")
+            if snapshot_time_str:
+                try:
+                    from datetime import datetime as dt
+                    if isinstance(snapshot_time_str, str):
+                        snap_dt = dt.fromisoformat(snapshot_time_str.replace("Z", "+00:00"))
+                    else:
+                        snap_dt = snapshot_time_str
+                    age_s = max(0, (now - snap_dt).total_seconds())
+                except (ValueError, TypeError):
+                    age_s = 0
+            else:
+                age_s = 0
+            # Options structure refreshes on the 30-min pipeline horizon, so grade
+            # it structurally rather than on the 5/10-min tactical clock.
+            interval = OptionsEngine.PIPELINE_INTERVAL_SEC
+            meta["options"] = {
+                "freshness": self._structural_freshness_label(age_s, interval),
+                "data_age_seconds": int(age_s),
+                "coverage_complete": age_s < 2 * interval,  # stale beyond 2x horizon
+            }
+
+        # Hedging pressure — derived from options, same staleness
+        hp = context.get("hedging_pressure")
+        if hp:
+            opts_meta = meta.get("options", {})
+            meta["hedging_pressure"] = {
+                "freshness": opts_meta.get("freshness", "live"),
+                "source": "options_engine",
+                "coverage_complete": opts_meta.get("coverage_complete", True),
+            }
+
+        # Calendar
+        if context.get("calendar"):
+            meta["calendar"] = {
+                "freshness": "live",
+                "window_hours": 4,
+                "coverage_complete": True,
+            }
+
+        return meta
+

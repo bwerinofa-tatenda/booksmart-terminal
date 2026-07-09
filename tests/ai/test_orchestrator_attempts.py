@@ -1,0 +1,782 @@
+"""Tests that ``AIOrchestrator.generate_signal`` records exactly one row in
+``signal_attempts`` per call, with the correct outcome at each exit path
+(EMITTED, NO_SIGNAL, PIPELINE_ERROR). The veto is downgrade-only and never
+blocks, so the live path no longer produces a VETOED outcome; the enum is
+retained for historical/replay rows.
+
+This is the synthetic-feed smoke test for the Phase 1 instrumentation
+described in ``signal_lab/tier_1_measure/attempt_counter/README.md``.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from booksmart.ai.orchestrator import AIOrchestrator
+from booksmart.ai.providers import AIResponse, ProviderManager
+from booksmart.core.event_bus import EventBus
+
+
+# ---------------------------------------------------------------------------
+# Stubs
+
+
+class _StubContextEngine:
+    def __init__(self, ctx: dict | None = None) -> None:
+        self._ctx = ctx or {
+            "instrument": "GCM6",
+            "killzone": {"name": "LON1", "slot": 1},
+        }
+
+    async def build_context(self, instrument: str) -> dict:
+        return {**self._ctx, "instrument": instrument}
+
+
+class _StubPromptBuilder:
+    def build_macro_prompt(self, context: dict) -> tuple[str, str]:
+        del context
+        return "system macro", "user macro"
+
+    def build_signal_prompt(
+        self, context: dict, macro_brief: str = "", uoa_context: str = "", bias_status=None
+    ) -> tuple[str, str]:
+        del context, macro_brief, uoa_context, bias_status
+        return "system signal", "user signal"
+
+    def build_brief_prompt(
+        self, context: dict, uoa_summary_text: str | None = None, **kwargs
+    ) -> tuple[str, str]:
+        del context, uoa_summary_text, kwargs
+        return "system brief", "user brief"
+
+    def build_weekly_brief_prompt(self, context: dict, daily_briefs: list[dict]) -> tuple[str, str]:
+        del context, daily_briefs
+        return "system weekly", "user weekly"
+
+
+class _ScriptedProvider:
+    """Provider returning a queued list of (text, raise_exc) responses per call."""
+
+    def __init__(self, name: str, *, responses: list[str | Exception]) -> None:
+        self.name = name
+        self.responses = list(responses)
+        self.calls = 0
+
+    def is_available(self) -> bool:
+        return True
+
+    async def generate(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        *,
+        model: str = "",
+        temperature: float = 0.7,
+        max_tokens: int = 4096,
+        **kwargs,
+    ) -> AIResponse:
+        del system_prompt, user_prompt, temperature, max_tokens, kwargs
+        self.calls += 1
+        if not self.responses:
+            raise RuntimeError(f"{self.name}: no more scripted responses")
+        next_resp = self.responses.pop(0)
+        if isinstance(next_resp, Exception):
+            raise next_resp
+        return AIResponse(
+            text=next_resp,
+            provider=self.name,
+            model=model or f"{self.name}-default",
+            total_tokens=42,
+            latency_ms=5.0,
+        )
+
+
+def _build_orchestrator(
+    *,
+    brief_responses: list[str | Exception],
+    deepseek_responses: list[str | Exception],
+    signal_veto_enabled: bool = False,
+    veto_response: str | None = None,
+) -> AIOrchestrator:
+    # DeepSeek-only pipeline: the canonical-brief stage and the micro signal
+    # stage both run on DeepSeek, consuming one scripted queue in call order
+    # (brief first, then signal, then the optional veto pass).
+    deepseek_seq = list(brief_responses) + list(deepseek_responses)
+    if signal_veto_enabled:
+        # When veto is enabled, an extra deepseek call follows the signal generation
+        # for the veto pass. Append the veto response.
+        if veto_response is None:
+            veto_response = "PASS"
+        deepseek_seq.append(veto_response)
+    deepseek = _ScriptedProvider("deepseek", responses=deepseek_seq)
+
+    providers = ProviderManager(default="deepseek")
+    providers.register("deepseek", deepseek)
+
+    return AIOrchestrator(
+        provider_manager=providers,
+        context_engine=_StubContextEngine(),
+        prompt_builder=_StubPromptBuilder(),
+        event_bus=EventBus(),
+        macro_provider="deepseek",
+        macro_model="deepseek-v4-pro",
+        micro_provider="deepseek",
+        micro_model="deepseek-v4-pro",
+        brief_provider="deepseek",
+        brief_model="deepseek-v4-pro",
+        signal_veto_enabled=signal_veto_enabled,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Fixtures
+
+
+@pytest.fixture()
+async def _init_bd(bd_session):
+    yield bd_session
+
+
+# ---------------------------------------------------------------------------
+# Exit-path coverage — one row per call, correct outcome each time
+
+
+async def test_emitted_path_records_attempt(_init_bd):
+    from booksmart.signals import attempts
+
+    micro_output = (
+        "SIGNAL TYPE: LONG\n"
+        "CONFIDENCE: MEDIUM\n"
+        "ENTRY: 3372.50\n"
+        "STOP: 3370.00\n"
+        "T1: 3375.00\n"
+    )
+    orchestrator = _build_orchestrator(
+        brief_responses=["macro brief"],
+        deepseek_responses=[micro_output],
+        signal_veto_enabled=False,
+    )
+
+    signal = await orchestrator.generate_signal("GCM6")
+
+    assert signal is not None
+    assert signal["signal_type"] == "LONG"
+
+    rows = await attempts.list_attempts()
+    assert len(rows) == 1
+    row = rows[0]
+    assert row.outcome == attempts.OUTCOME_EMITTED
+    assert row.instrument == "GCM6"
+    assert row.killzone == "LON1"
+    assert row.signal_type == "LONG"
+    assert row.confidence == "MEDIUM"
+    assert row.signal_id == signal["id"]
+    # Post-CRB-overhaul: the signal loop reuses the cached canonical brief and
+    # no longer re-claims its provenance per attempt. macro_provider is recorded
+    # ONLY when a cold-start provider-fallback fires; a clean brief generation
+    # (here DeepSeek succeeds) leaves it None — provenance lives with the brief.
+    assert row.macro_provider is None
+    assert row.micro_provider == "deepseek"
+    assert row.latency_ms is not None and row.latency_ms >= 0
+    # context_payload populated for replay harness
+    assert row.context_payload_size_bytes is not None and row.context_payload_size_bytes > 0
+    assert row.suppressed_duplicate is False
+
+
+async def test_same_direction_repeat_is_suppressed_before_publish(_init_bd):
+    from booksmart.signals import attempts
+
+    micro_output = (
+        "SIGNAL TYPE: LONG\n"
+        "CONFIDENCE: MEDIUM\n"
+        "ENTRY: 3372.50\n"
+        "STOP: 3370.00\n"
+        "T1: 3375.00\n"
+    )
+    orchestrator = _build_orchestrator(
+        brief_responses=["macro brief"],
+        deepseek_responses=[micro_output, micro_output],
+        signal_veto_enabled=False,
+    )
+    orchestrator._signal_dedup_window = timedelta(minutes=10)
+
+    first = await orchestrator.generate_signal("GCM6")
+    second = await orchestrator.generate_signal("GCM6")
+
+    assert first is not None
+    assert second is None
+    assert len(orchestrator._active_signals) == 1
+    rows = await attempts.list_attempts()
+    assert len(rows) == 2
+    assert rows[0].suppressed_duplicate is True
+    assert rows[1].suppressed_duplicate is False
+
+
+def test_direction_flip_tier_escalation_and_expiry_bypass_cooldown():
+    orchestrator = _build_orchestrator(
+        brief_responses=[],
+        deepseek_responses=[],
+        signal_veto_enabled=False,
+    )
+    orchestrator._signal_dedup_window = timedelta(minutes=10)
+    now = datetime(2026, 6, 18, 14, 0, tzinfo=timezone.utc)
+    orchestrator._last_directional_emission["GCM6"] = (
+        now - timedelta(minutes=2),
+        "LONG",
+        "LOW",
+    )
+
+    assert orchestrator._should_suppress_directional_signal(
+        {"instrument": "GCM6", "signal_type": "LONG", "confidence": "LOW"}, now
+    )
+    assert not orchestrator._should_suppress_directional_signal(
+        {"instrument": "GCM6", "signal_type": "SHORT", "confidence": "LOW"}, now
+    )
+    assert not orchestrator._should_suppress_directional_signal(
+        {"instrument": "GCM6", "signal_type": "LONG", "confidence": "MEDIUM"}, now
+    )
+
+    orchestrator._last_directional_emission["GCM6"] = (
+        now - timedelta(minutes=10),
+        "LONG",
+        "HIGH",
+    )
+    assert not orchestrator._should_suppress_directional_signal(
+        {"instrument": "GCM6", "signal_type": "LONG", "confidence": "LOW"}, now
+    )
+
+
+def test_cooldown_is_scoped_by_instrument():
+    orchestrator = _build_orchestrator(
+        brief_responses=[],
+        deepseek_responses=[],
+        signal_veto_enabled=False,
+    )
+    orchestrator._signal_dedup_window = timedelta(minutes=10)
+    now = datetime(2026, 6, 18, 14, 0, tzinfo=timezone.utc)
+    orchestrator._last_directional_emission["GCM6"] = (
+        now - timedelta(minutes=2),
+        "LONG",
+        "HIGH",
+    )
+
+    assert not orchestrator._should_suppress_directional_signal(
+        {
+            "instrument": "GCQ6",
+            "signal_type": "LONG",
+            "confidence": "LOW",
+        },
+        now,
+    )
+
+
+async def test_low_confidence_signal_emitted_through_veto(_init_bd):
+    """A LOW-tier directional signal survives the (now confidence-adjusted)
+    veto and is EMITTED — a flat >=3 veto would have killed it."""
+    from booksmart.signals import attempts
+
+    micro_output = (
+        "SIGNAL TYPE: LONG\n"
+        "CONFIDENCE: LOW\n"
+        "Entry Zone: 3372.50\n"
+        "Stop Loss: 3372.00 (at the heatmap key level)\n"
+        "Targets:\n"
+        "  T1: 3374.00 (tier:A, heatmap target)\n"
+        "  T2: 3376.00 (tier:B, VP HVN)\n"
+    )
+    orchestrator = _build_orchestrator(
+        brief_responses=["macro brief"],
+        deepseek_responses=[micro_output],
+        signal_veto_enabled=True,
+        veto_response="PASS",
+    )
+
+    signal = await orchestrator.generate_signal("GCM6")
+
+    assert signal is not None
+    assert signal["signal_type"] == "LONG"
+    assert signal["confidence"] == "LOW"
+    assert signal["confidence_explicit"] is True
+
+    rows = await attempts.list_attempts()
+    assert len(rows) == 1
+    assert rows[0].outcome == attempts.OUTCOME_EMITTED
+    assert rows[0].confidence == "LOW"
+
+
+async def test_no_signal_path_records_attempt(_init_bd):
+    from booksmart.signals import attempts
+
+    micro_output = (
+        "SIGNAL TYPE: NO SIGNAL\n"
+        "Frameworks missing: SVI TRENDING_SHORT opposing proposed LONG."
+    )
+    orchestrator = _build_orchestrator(
+        brief_responses=["macro brief"],
+        deepseek_responses=[micro_output],
+        signal_veto_enabled=False,
+    )
+
+    signal = await orchestrator.generate_signal("GCM6")
+
+    assert signal is None  # NO_SIGNAL paths return None
+
+    rows = await attempts.list_attempts()
+    assert len(rows) == 1
+    row = rows[0]
+    assert row.outcome == attempts.OUTCOME_NO_SIGNAL
+    assert row.instrument == "GCM6"
+    assert row.killzone == "LON1"
+    assert row.signal_type == "NO_SIGNAL"
+    assert row.signal_id is None  # never reached store step
+
+
+async def test_veto_downgrades_instead_of_blocking(_init_bd):
+    """A fired veto no longer drops the signal — it caps the tier one step
+    (MEDIUM→LOW) and the signal still EMITS, with the veto reason recorded."""
+    from booksmart.signals import attempts
+
+    micro_output = (
+        "SIGNAL TYPE: LONG\n"
+        "CONFIDENCE: MEDIUM\n"
+        "ENTRY: 3372.50\n"
+        "STOP: 3370.00\n"
+        "T1: 3375.00\n"
+    )
+    orchestrator = _build_orchestrator(
+        brief_responses=["macro brief"],
+        deepseek_responses=[micro_output],
+        signal_veto_enabled=True,
+        veto_response="VETO: insufficient confirming frameworks",
+    )
+
+    signal = await orchestrator.generate_signal("GCM6")
+
+    assert signal is not None  # never blocks
+    assert signal["signal_type"] == "LONG"
+    assert signal["confidence"] == "LOW"  # downgraded MEDIUM→LOW
+
+    rows = await attempts.list_attempts()
+    assert len(rows) == 1
+    row = rows[0]
+    assert row.outcome == attempts.OUTCOME_EMITTED
+    assert row.instrument == "GCM6"
+    assert row.confidence == "LOW"
+    assert row.veto_reason is not None
+    assert "insufficient" in row.veto_reason.lower()
+
+
+async def test_veto_downgrade_floors_at_low(_init_bd):
+    """A vetoed LOW signal stays LOW (floor) and still emits — never blocked."""
+    from booksmart.signals import attempts
+
+    micro_output = (
+        "SIGNAL TYPE: SHORT\n"
+        "CONFIDENCE: LOW\n"
+        "ENTRY: 3372.50\n"
+        "STOP: 3375.00\n"
+        "T1: 3368.00\n"
+    )
+    orchestrator = _build_orchestrator(
+        brief_responses=["macro brief"],
+        deepseek_responses=[micro_output],
+        signal_veto_enabled=True,
+        veto_response="VETO: opposite case stronger",
+    )
+
+    signal = await orchestrator.generate_signal("GCM6")
+
+    assert signal is not None
+    assert signal["confidence"] == "LOW"
+
+    rows = await attempts.list_attempts()
+    assert len(rows) == 1
+    assert rows[0].outcome == attempts.OUTCOME_EMITTED
+    assert rows[0].veto_reason is not None
+
+
+async def test_pipeline_error_path_records_attempt(_init_bd):
+    from booksmart.signals import attempts
+
+    orchestrator = _build_orchestrator(
+        brief_responses=[RuntimeError("upstream macro provider failed catastrophically")],
+        deepseek_responses=[],
+        signal_veto_enabled=False,
+    )
+
+    signal = await orchestrator.generate_signal("GCM6")
+
+    assert signal is None
+
+    rows = await attempts.list_attempts()
+    # On pipeline error, one row should be recorded with error_class populated.
+    assert len(rows) == 1
+    row = rows[0]
+    assert row.outcome == attempts.OUTCOME_PIPELINE_ERROR
+    # The DeepSeek brief chain exhausts (no cross-provider hop) and the micro
+    # stage then finds no scripted response; whatever the exception is,
+    # error_class is non-null.
+    assert row.error_class is not None
+
+
+async def test_market_closed_does_not_record_attempt(_init_bd):
+    """Market-CLOSED is an upstream gate; deliberately not histogrammed."""
+    from booksmart.signals import attempts
+
+    closed_ctx = {
+        "instrument": "GCM6",
+        "killzone": {"name": "LON1"},
+        "macro": {"holiday": {"type": "CLOSED", "name": "Christmas Day"}},
+    }
+
+    deepseek = _ScriptedProvider("deepseek", responses=["should never be called"])
+    providers = ProviderManager(default="deepseek")
+    providers.register("deepseek", deepseek)
+    orchestrator = AIOrchestrator(
+        provider_manager=providers,
+        context_engine=_StubContextEngine(ctx=closed_ctx),
+        prompt_builder=_StubPromptBuilder(),
+        event_bus=EventBus(),
+        macro_provider="deepseek",
+        macro_model="deepseek-v4-pro",
+        micro_provider="deepseek",
+        micro_model="deepseek-v4-pro",
+        brief_provider="deepseek",
+        brief_model="deepseek-v4-pro",
+        signal_veto_enabled=False,
+    )
+
+    result = await orchestrator.generate_signal("GCM6")
+
+    assert result is None
+    assert deepseek.calls == 0  # short-circuited before macro stage
+    assert (await attempts.summarize())["total"] == 0
+
+
+# ---------------------------------------------------------------------------
+# Cross-path: all four outcomes captured in one summary
+
+
+async def test_signal_paths_produce_expected_outcomes(_init_bd):
+    """End-to-end synthetic-feed smoke: 4 calls → 4 rows. The veto leg now
+    DOWNGRADES rather than blocking, so it records EMITTED (not VETOED) — the
+    orchestrator no longer produces a VETOED outcome on the live path."""
+    from booksmart.signals import attempts
+
+    # 1. EMITTED (clean)
+    o1 = _build_orchestrator(
+        brief_responses=["macro 1"],
+        deepseek_responses=[
+            "SIGNAL TYPE: LONG\nCONFIDENCE: MEDIUM\nENTRY: 3372.50\nSTOP: 3370.0\nT1: 3375.0\n"
+        ],
+        signal_veto_enabled=False,
+    )
+    await o1.generate_signal("GCM6")
+
+    # 2. NO_SIGNAL
+    o2 = _build_orchestrator(
+        brief_responses=["macro 2"],
+        deepseek_responses=["SIGNAL TYPE: NO SIGNAL\nFrameworks missing."],
+        signal_veto_enabled=False,
+    )
+    await o2.generate_signal("GCM6")
+
+    # 3. EMITTED (downgraded by a fired veto, HIGH→MEDIUM)
+    o3 = _build_orchestrator(
+        brief_responses=["macro 3"],
+        deepseek_responses=[
+            "SIGNAL TYPE: SHORT\nCONFIDENCE: HIGH\nENTRY: 3372.50\nSTOP: 3375.0\nT1: 3370.0\n"
+        ],
+        signal_veto_enabled=True,
+        veto_response="VETO: stop_not_at_structural_level",
+    )
+    await o3.generate_signal("GCM6")
+
+    # 4. PIPELINE_ERROR
+    o4 = _build_orchestrator(
+        brief_responses=[RuntimeError("macro down")],
+        deepseek_responses=[],
+        signal_veto_enabled=False,
+    )
+    await o4.generate_signal("GCM6")
+
+    summary = await attempts.summarize()
+    assert summary["total"] == 4
+    assert summary["outcomes"][attempts.OUTCOME_EMITTED] == 2
+    assert summary["outcomes"][attempts.OUTCOME_NO_SIGNAL] == 1
+    assert summary["outcomes"][attempts.OUTCOME_PIPELINE_ERROR] == 1
+    assert summary["outcomes"].get(attempts.OUTCOME_VETOED, 0) == 0
+
+    # The downgraded leg recorded its veto reason on the EMITTED row.
+    downgraded = [
+        r for r in await attempts.list_attempts()
+        if r.outcome == attempts.OUTCOME_EMITTED and r.veto_reason
+    ]
+    assert len(downgraded) == 1
+    assert downgraded[0].confidence == "MEDIUM"  # HIGH→MEDIUM
+    assert "structural" in downgraded[0].veto_reason.lower()
+
+
+# ---------------------------------------------------------------------------
+# Emitted path: full trade-plan parse + deterministic front-run clamp
+
+
+async def test_emitted_long_parses_plan_and_clamps_offending_target(_init_bd):
+    """End-to-end emitted LONG: the scripted body carries Entry Zone / Stop Loss /
+    four target lines; the context carries a Tier-A ranked row whose
+    placement_price sits below T3. generate_signal must return a signal with
+    float entry/stop, all four parsed targets, the offending target clamped
+    (raw_price preserved), and record exactly one EMITTED attempt row.
+    """
+    from booksmart.signals import attempts
+
+    # Tier-A ask-side wall at 3380.00 (place 3379.80 = wall - 2 ticks). With
+    # zone_width_ticks=20 and a 0.10 tick the bin half-width is 1.00, so the
+    # offending window is [3379.80, 3381.00]: T3 (3380.00) offends; T4 (3385.00)
+    # is the next magnet outside the bin and stays put.
+    ranked_row = {
+        "tier": "A",
+        "placement_price": 3379.80,
+        "price_zone": 3380.00,
+        "zone_width_ticks": 20,
+        "above_price": True,
+    }
+    ctx = {
+        "instrument": "GCM6",
+        "killzone": {"name": "LON1", "slot": 1},
+        "heatmap_targets_ranked": [ranked_row],
+    }
+
+    micro_output = (
+        "SIGNAL TYPE: LONG\n"
+        "CONFIDENCE: HIGH\n"
+        "Entry Zone: 3372.00 - 3373.00\n"
+        "Stop Loss: 3369.50 (below the swing low)\n"
+        "Targets:\n"
+        "  T1: 3375.00 (tier:B, prior VAH)\n"
+        "  T2: 3378.00 (tier:B, structure)\n"
+        "  T3: 3380.00 (tier:A, resting block)\n"
+        "  T4: 3385.00 (tier:A, magnet)\n"
+    )
+
+    deepseek = _ScriptedProvider("deepseek", responses=["macro brief", micro_output])
+    providers = ProviderManager(default="deepseek")
+    providers.register("deepseek", deepseek)
+    orchestrator = AIOrchestrator(
+        provider_manager=providers,
+        context_engine=_StubContextEngine(ctx=ctx),
+        prompt_builder=_StubPromptBuilder(),
+        event_bus=EventBus(),
+        macro_provider="deepseek",
+        macro_model="deepseek-v4-pro",
+        micro_provider="deepseek",
+        micro_model="deepseek-v4-pro",
+        brief_provider="deepseek",
+        brief_model="deepseek-v4-pro",
+        signal_veto_enabled=False,
+    )
+
+    signal = await orchestrator.generate_signal("GCM6")
+
+    assert signal is not None
+    assert signal["signal_type"] == "LONG"
+    # Entry range -> midpoint; stop loss with parenthetical reason ignored.
+    assert signal["entry_price"] == 3372.50
+    assert isinstance(signal["entry_price"], float)
+    assert signal["stop_loss"] == 3369.50
+    assert isinstance(signal["stop_loss"], float)
+
+    # All four targets parsed, order preserved.
+    targets = signal["targets"]
+    assert [t["label"] for t in targets] == ["T1", "T2", "T3", "T4"]
+
+    # T3 sat on the Tier-A wall -> clamped down to the front-run placement,
+    # raw_price preserved. Neighbours untouched.
+    t3 = targets[2]
+    assert t3["clamped"] is True
+    assert t3["price"] == 3379.80
+    assert t3["raw_price"] == 3380.00
+    assert "clamped" not in targets[0]
+    assert "clamped" not in targets[1]
+    assert targets[3]["price"] == 3385.00
+    assert "clamped" not in targets[3]
+
+    rows = await attempts.list_attempts()
+    assert len(rows) == 1
+    row = rows[0]
+    assert row.outcome == attempts.OUTCOME_EMITTED
+    assert row.signal_type == "LONG"
+    assert row.signal_id == signal["id"]
+
+
+# ---------------------------------------------------------------------------
+# Stateful bias tracking wiring (bias-refresh tuning sprint)
+
+
+_BRIEF_WITH_BORN_TRUE_ALT = (
+    "<brief_directive>\n"
+    "regime: CONTINUATION\n"
+    "bias: LONG\n"
+    "conviction: STRONG\n"
+    "primary_p: 0.62\n"
+    "dimensions_aligned: 3\n"
+    "invalidation: PRICE_CLOSE:BELOW@3300\n"
+    "alternatives:\n"
+    "- bias: SHORT; p: 0.30; activation: PRICE_CLOSE:ABOVE@3320\n"
+    "</brief_directive>\n"
+    "## PRIMARY HYPOTHESIS\nCoil above value.\n"
+)
+
+
+async def test_bias_tracker_stateful_wiring_suppresses_born_true_flip(_init_bd):
+    """Two signal cycles against one cached canonical whose directional alt is
+    already true at directive birth must both record bias_status HOLDS
+    (born-true suppression) and never flag a pending refresh.
+
+    Pins the wiring switch to the stateful ``BiasStatusTracker``: the
+    pre-sprint stateless evaluator returned FLIPPED on every cycle here, even
+    at confirmation_cycles=1.
+    """
+    from booksmart.signals import attempts
+
+    ctx = {
+        "instrument": "GCM6",
+        "killzone": {"name": "LON1", "slot": 1},
+        "delta": {"last_price": 3330.0},  # PRICE_CLOSE:ABOVE@3320 true at birth
+    }
+    deepseek = _ScriptedProvider(
+        "deepseek",
+        responses=[
+            _BRIEF_WITH_BORN_TRUE_ALT,  # canonical brief (cycle 1 cache miss)
+            "SIGNAL TYPE: NO SIGNAL\nWaiting for confluence.",  # micro, cycle 1
+            "SIGNAL TYPE: NO SIGNAL\nWaiting for confluence.",  # micro, cycle 2
+        ],
+    )
+    providers = ProviderManager(default="deepseek")
+    providers.register("deepseek", deepseek)
+    orchestrator = AIOrchestrator(
+        provider_manager=providers,
+        context_engine=_StubContextEngine(ctx=ctx),
+        prompt_builder=_StubPromptBuilder(),
+        event_bus=EventBus(),
+        macro_provider="deepseek",
+        macro_model="deepseek-v4-pro",
+        micro_provider="deepseek",
+        micro_model="deepseek-v4-pro",
+        brief_provider="deepseek",
+        brief_model="deepseek-v4-pro",
+        signal_veto_enabled=False,
+        bias_flip_confirmation_cycles=1,
+    )
+
+    assert await orchestrator.generate_signal("GCM6") is None  # NO_SIGNAL path
+    assert await orchestrator.generate_signal("GCM6") is None
+
+    rows = await attempts.list_attempts()
+    assert len(rows) == 2
+    assert all(row.bias_status == "HOLDS" for row in rows)
+    assert all(row.bias_fired_trigger is None for row in rows)
+    # Born-true suppression means the refresh flag is never raised.
+    assert orchestrator._pending_brief_refresh is None
+
+
+_BRIEF_WITH_SQUEEZE_WATCH = (
+    "<brief_directive>\n"
+    "regime: CONTINUATION\n"
+    "bias: LONG\n"
+    "conviction: STRONG\n"
+    "primary_p: 0.62\n"
+    "dimensions_aligned: 3\n"
+    "squeeze_watch: LONG\n"
+    "invalidation: PRICE_CLOSE:BELOW@3300\n"
+    "alternatives:\n"
+    "- bias: SHORT; p: 0.30; activation: PRICE_CLOSE:ABOVE@3320\n"
+    "</brief_directive>\n"
+    "## PRIMARY HYPOTHESIS\nWatching for a squeeze.\n"
+)
+
+
+def test_build_attempt_chain_includes_configured_fallback_models():
+    """The OpenRouter per-task fallback list is appended after the primary's
+    retries, in order, before any legacy per-provider alternates."""
+    providers = ProviderManager(default="openrouter")
+    providers.register("openrouter", _ScriptedProvider("openrouter", responses=[]))
+
+    orch = AIOrchestrator(
+        provider_manager=providers,
+        context_engine=_StubContextEngine(),
+        prompt_builder=_StubPromptBuilder(),
+        event_bus=EventBus(),
+        micro_provider="openrouter",
+        micro_model="xiaomi/mimo-v2.5-pro",
+        micro_fallback_models=("minimax/minimax-m3", "qwen/qwen3.7-plus"),
+    )
+
+    chain = orch._build_attempt_chain(
+        "openrouter", "xiaomi/mimo-v2.5-pro", orch._micro_fallback_models
+    )
+
+    # primary appears 1 + PRIMARY_RETRIES times, first in the chain
+    assert chain[0] == ("openrouter", "xiaomi/mimo-v2.5-pro")
+    assert chain.count(("openrouter", "xiaomi/mimo-v2.5-pro")) == 1 + AIOrchestrator.PRIMARY_RETRIES
+    # both fallbacks present, in order, after the primary block
+    i_m3 = chain.index(("openrouter", "minimax/minimax-m3"))
+    i_qwen = chain.index(("openrouter", "qwen/qwen3.7-plus"))
+    assert i_m3 >= 1 + AIOrchestrator.PRIMARY_RETRIES
+    assert i_m3 < i_qwen
+
+
+def test_veto_inherits_micro_unless_explicit():
+    """Veto provider/model defaults to the micro pair (historical behaviour) and
+    is overridden when explicitly configured."""
+    providers = ProviderManager(default="openrouter")
+    providers.register("openrouter", _ScriptedProvider("openrouter", responses=[]))
+
+    inherited = AIOrchestrator(
+        provider_manager=providers,
+        context_engine=_StubContextEngine(),
+        prompt_builder=_StubPromptBuilder(),
+        event_bus=EventBus(),
+        micro_provider="openrouter",
+        micro_model="xiaomi/mimo-v2.5-pro",
+    )
+    assert inherited._veto_provider == "openrouter"
+    assert inherited._veto_model == "xiaomi/mimo-v2.5-pro"
+
+    explicit = AIOrchestrator(
+        provider_manager=providers,
+        context_engine=_StubContextEngine(),
+        prompt_builder=_StubPromptBuilder(),
+        event_bus=EventBus(),
+        micro_provider="openrouter",
+        micro_model="xiaomi/mimo-v2.5-pro",
+        veto_provider="openrouter",
+        veto_model="deepseek/deepseek-v4-flash",
+    )
+    assert explicit._veto_model == "deepseek/deepseek-v4-flash"
+
+
+async def test_squeeze_watch_lands_in_attempt_context_payload(_init_bd):
+    """F3 end-to-end: a brief arming ``squeeze_watch=LONG`` must surface in the
+    recorded attempt's gzipped ``context_payload`` (bias_tracker arms ->
+    orchestrator stamps ``ctx['bias']`` -> attempts gzips ctx into the payload).
+    """
+    from booksmart.signals import attempts
+
+    orchestrator = _build_orchestrator(
+        brief_responses=[_BRIEF_WITH_SQUEEZE_WATCH],
+        deepseek_responses=["SIGNAL TYPE: NO SIGNAL\nWatching for the squeeze."],
+        signal_veto_enabled=False,
+    )
+
+    assert await orchestrator.generate_signal("GCM6") is None  # NO_SIGNAL path
+
+    rows = await attempts.list_attempts()
+    assert len(rows) == 1
+    payload = await attempts.get_attempt_context(rows[0].id)
+    assert payload is not None
+    bias_block = payload.get("bias", {})
+    assert bias_block.get("squeeze_watch") == "LONG"
+    assert bias_block.get("squeeze_watch_armed_minutes", -1) >= 0

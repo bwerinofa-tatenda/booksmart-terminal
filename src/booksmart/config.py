@@ -1,0 +1,706 @@
+"""Global configuration loaded from environment variables."""
+
+from __future__ import annotations
+
+from enum import Enum
+from pathlib import Path
+
+from pydantic import AliasChoices, Field
+from pydantic_settings import BaseSettings
+
+from .indicators.absorption.config import AbsorptionConfig
+from .indicators.buysell_program.config import BuySellConfig
+from .indicators.large_trades.config import LargeTradeConfig
+from .indicators.liquidity.config import HeatmapConfig
+from .indicators.svi.config import SVIConfig
+from .indicators.volume_profile.config import VolumeProfileConfig
+
+
+class FeedMode(str, Enum):
+    SYNTHETIC = "synthetic"
+    REPLAY = "replay"
+    NATS = "nats"
+
+
+class OptionsProvider(str, Enum):
+    """Options data provider selection."""
+
+    OIC = "oic"  # iVolatility/OIC (GLD, delayed, provides greeks)
+    RITHMIC = "rithmic"  # CME GC options (real-time, compute greeks)
+
+
+class RecordingMode(str, Enum):
+    """Recording mode for MBO/MBP data capture."""
+
+    FULL = "full"  # Always record MBO (highest fidelity)
+    MBP_ONLY = "mbp"  # Only MBP (lowest bandwidth)
+
+
+class AIProviderChoice(str, Enum):
+    CLAUDE = "claude"
+    DEEPSEEK = "deepseek"
+    GROK = "grok"
+    GEMINI = "gemini"
+    OPENROUTER = "openrouter"
+    ALIBABA = "alibaba"  # Alibaba Cloud Model Studio (Bailian/DashScope) — Qwen-direct
+
+
+class LogFormat(str, Enum):
+    JSON = "json"
+    CONSOLE = "console"
+
+
+class DeltaReturnsMode(str, Enum):
+    BOTH = "both"
+    POINTS = "points"
+    PCT = "pct"
+
+
+# ── Sub-configs (embedded) ──────────────────────────────────────────────────
+
+
+class WebSocketAuthConfig(BaseSettings):
+    """Single-user WebSocket session-login auth (Phase 3).
+
+    ``passphrase_hash`` and ``secret`` MUST both be set or the WebSocket server
+    refuses to start (fail-closed). ``passphrase_hash`` is a scrypt hash from
+    ``booksmart.websocket.auth.hash_passphrase``; ``secret`` is the HMAC key
+    that signs session tokens (use >= 32 random bytes). ``allowed_origins`` is a
+    comma-separated Origin allowlist enforced at the handshake (empty = not
+    enforced — configure it in production). When ``enabled`` is false the server
+    does not start at all — for a backend-only deployment (Telegram pipeline, no
+    frontend) that needs no WS auth secrets (env ``WS_AUTH_ENABLED``).
+    """
+
+    enabled: bool = True
+    passphrase_hash: str = ""
+    secret: str = ""
+    allowed_origins: str = ""
+    token_ttl_seconds: int = 12 * 3600
+
+    model_config = {
+        "env_prefix": "WS_AUTH_",
+        "env_file": ".env",
+        "env_file_encoding": "utf-8",
+        "extra": "ignore",
+    }
+
+    def origin_allowlist(self) -> list[str]:
+        return [o.strip() for o in self.allowed_origins.split(",") if o.strip()]
+
+
+class OptionsConfig(BaseSettings):
+    """Options analytics settings with provider switching."""
+
+    # Provider selection (env: OPTIONS_PROVIDER)
+    provider: OptionsProvider = OptionsProvider.RITHMIC
+
+    # OIC/iVolatility settings
+    oic_email: str = Field(
+        default="",
+        validation_alias=AliasChoices("OIC_EMAIL", "OPTIONS_OIC_EMAIL"),
+    )
+    oic_password: str = Field(
+        default="",
+        validation_alias=AliasChoices("OIC_PASSWORD", "OPTIONS_OIC_PASSWORD"),
+    )
+    oic_user_id: str = Field(
+        default="OIC_test",
+        validation_alias=AliasChoices("OIC_USER_ID", "OPTIONS_OIC_USER_ID"),
+    )
+    bearer_token: str = Field(
+        default="",
+        validation_alias=AliasChoices(
+            "OIC_BEARER_TOKEN",
+            "OPTIONS_BEARER_TOKEN",
+            "IVOL_BEARER_TOKEN",
+        ),
+    )
+    symbol: str = "GLD"
+    stock_id: int = 18838
+    region_id: int = 1
+    fetch_interval_min: int = 20
+    schedule_start_utc: str = "14:40"
+    schedule_end_utc: str = "22:30"
+
+    # Root symbol passed into the streaming Rithmic/NATS options subscription.
+    # Connection details and live discovery/filter settings are loaded
+    # separately from RithmicOptionsConfig via RITHMIC_* env vars.
+    rithmic_underlying: str = Field(
+        default="GC",
+        validation_alias=AliasChoices("OPTIONS_RITHMIC_UNDERLYING", "RITHMIC_UNDERLYING"),
+    )
+
+    # Spot-price staleness window (seconds). A snapshot built from a spot older
+    # than this is tagged ``spot_source="stale"`` and the pipeline skips the
+    # cycle instead of pricing GEX off a frozen spot. Single source of truth,
+    # threaded into the NATS options feed config (env OPTIONS_SPOT_STALE_SECONDS
+    # via the OPTIONS_ prefix).
+    spot_stale_seconds: float = 300.0
+
+    model_config = {"env_prefix": "OPTIONS_"}
+
+
+class AIConfig(BaseSettings):
+    """AI provider settings."""
+
+    default_provider: AIProviderChoice = AIProviderChoice.DEEPSEEK
+    anthropic_api_key: str = Field(
+        default="",
+        validation_alias=AliasChoices("ANTHROPIC_API_KEY", "AI_ANTHROPIC_API_KEY"),
+    )
+    deepseek_api_key: str = Field(
+        default="",
+        validation_alias=AliasChoices("DEEPSEEK_API_KEY", "AI_DEEPSEEK_API_KEY"),
+    )
+    grok_api_key: str = Field(
+        default="",
+        validation_alias=AliasChoices("GROK_API_KEY", "AI_GROK_API_KEY"),
+    )
+    gemini_api_key: str = Field(
+        default="",
+        validation_alias=AliasChoices("GEMINI_API_KEY", "AI_GEMINI_API_KEY"),
+    )
+    openrouter_api_key: str = Field(
+        default="",
+        validation_alias=AliasChoices("OPENROUTER_API_KEY", "AI_OPENROUTER_API_KEY"),
+    )
+    # Alibaba Cloud Model Studio (Bailian/DashScope) — Qwen-direct. Unlike the
+    # other providers, the base URL MUST be configurable: the operator's models
+    # are served from a private MaaS workspace host, not a public fixed URL.
+    alibaba_api_key: str = Field(
+        default="",
+        validation_alias=AliasChoices(
+            "ALIBABA_API_KEY",
+            "AI_ALIBABA_API_KEY",
+            "DASHSCOPE_API_KEY",  # canonical Alibaba env name
+        ),
+    )
+    alibaba_base_url: str = Field(
+        default="https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+        validation_alias=AliasChoices(
+            "ALIBABA_BASE_URL",
+            "AI_ALIBABA_BASE_URL",
+            "DASHSCOPE_BASE_URL",
+        ),
+    )
+    # Alibaba explicit context cache (prompt cache). When on, the provider sends
+    # a cache_control marker on the system-prompt prefix; the server ignores it
+    # for prefixes under ~1024 tokens, so always-on is safe. Hits are billed at
+    # ~10% and reported back in usage.
+    alibaba_explicit_cache: bool = True
+
+    # Macro (signal-pipeline upstream context) — DeepSeek
+    macro_provider: str = "deepseek"
+    macro_model: str = "deepseek-v4-pro"
+
+    # Micro (signal generation) — promoted specialist-live route
+    micro_provider: str = "deepseek"
+    micro_model: str = "deepseek-v4-pro"
+
+    # Market brief — primary provider/model used by the brief pipeline.
+    # Decoupled from macro_* so brief generation can run independently of
+    # the signal pipeline's macro stage. Defaults to DeepSeek v4-pro.
+    brief_provider: str = "deepseek"
+    brief_model: str = "deepseek-v4-pro"
+
+    # Per-task fallback model lists (comma-separated OpenRouter slugs, tried in
+    # order after the primary model). Empty = no extra model fallbacks.
+    brief_fallback_models: str = ""
+    micro_fallback_models: str = "qwen3.7-plus@alibaba"
+
+    # Veto (pre-trade adversarial check). Empty provider/model => inherit the
+    # micro provider/model (historical behaviour); the defaults pin the veto to
+    # DeepSeek so a micro-model switch does not silently move the veto too.
+    veto_provider: str = "deepseek"
+    veto_model: str = "deepseek-v4-pro"
+    veto_fallback_models: str = ""
+
+    # Per-task reasoning effort (OpenRouter unified scale:
+    # minimal|low|medium|high|xhigh, or "none" to disable; empty = model default).
+    brief_reasoning_effort: str = "high"
+    micro_reasoning_effort: str = "none"
+    veto_reasoning_effort: str = "none"
+
+    # Phase 3: Multi-pass generation. The veto is downgrade-only: a fired veto
+    # caps the signal's tier one step (HIGH→MEDIUM→LOW) and still emits — it
+    # never blocks. Disable to skip the pass entirely.
+    signal_veto_enabled: bool = True      # Pre-trade veto pass for LONG/SHORT signals
+
+    # LOW-tier signals are always generated, saved, and published (event bus /
+    # websocket); this flag gates ONLY their Telegram broadcast. Ships dark
+    # (False) so the exploratory tier can be switched on deliberately for a
+    # measurement window without flooding the signals thread on deploy.
+    broadcast_low_signals: bool = False   # env: AI_BROADCAST_LOW_SIGNALS
+
+    signal_interval_seconds: int = 600  # env: AI_SIGNAL_INTERVAL_SECONDS
+
+    # Shadow "staging" signal pipeline. Master flag ships dark (False): when off,
+    # nothing is constructed and the prod signal path is byte-identical. When on,
+    # a second AIOrchestrator runs on its own timer + EventBus, writes to staging
+    # SQLite tables, reads prod's cached canonical brief (zero macro cost), and
+    # posts to the staging Telegram thread only. Prod and staging both use plain
+    # same-direction cooldowns, with direction flips and tier escalations allowed.
+    signal_shadow_enabled: bool = False  # env: AI_SIGNAL_SHADOW_ENABLED
+    signal_shadow_interval_seconds: int = 300  # env: AI_SIGNAL_SHADOW_INTERVAL_SECONDS
+    signal_dedup_window_minutes: int = 10  # env: AI_SIGNAL_DEDUP_WINDOW_MINUTES
+    signal_shadow_cooldown_minutes: int = 30  # env: AI_SIGNAL_SHADOW_COOLDOWN_MINUTES
+
+    # Specialist runtime (per-indicator AI specialists → deterministic fusion →
+    # the SOLE production brief + signal path). The specialist-fused workflow is
+    # always on: the fused panel feeds BOTH macro (the hourly brief) and micro
+    # (every 10-min signal slot). The startup probe surfaces a bad slug
+    # immediately and is FATAL (the fused brief is the sole production bias
+    # source for both macro and micro).
+    specialist_model: str = "deepseek-v4-flash"  # env: AI_SPECIALIST_MODEL
+    # Fallback entries may use model@provider when they cross providers.
+    specialist_fallback_models: str = (
+        "nvidia/nemotron-3-super-120b-a12b:free@openrouter,"
+        "deepseek/deepseek-v4-flash:free@openrouter"
+    )  # env: AI_SPECIALIST_FALLBACK_MODELS
+    specialist_provider: str = "deepseek"  # env: AI_SPECIALIST_PROVIDER
+    specialist_timeout_seconds: int = 110  # Just under the provider httpx 120s timeout
+    specialist_concurrency: int = 8        # asyncio.Semaphore bound on the fan-out (one wave for the 8-key roster)
+    specialist_refresh_seconds: int = 300  # Panel staleness / on-change short-circuit window
+    specialist_reasoning_effort: str = "medium"  # env: AI_SPECIALIST_REASONING_EFFORT
+
+    # Specialist historical-context lane (P8, dark by default). When enabled, each
+    # wave-1 specialist receives a budgeted, fail-open <historical_context> block
+    # sourced from booksmart_data (today + prior N sessions).
+    specialist_history_enabled: bool = False  # env: AI_SPECIALIST_HISTORY_ENABLED
+    specialist_history_sessions: int = 5       # env: AI_SPECIALIST_HISTORY_SESSIONS
+
+    # Canonical brief refresh cadence (event-driven bias tracking)
+    brief_refresh_safety_minutes: int = 45  # Staleness backstop only; failure-retry is event-driven via the bias tracker
+    bias_flip_rebroadcast_debounce_minutes: int = 5  # Min gap between bias-flip-triggered brief re-broadcasts
+    bias_flip_confirmation_cycles: int = 3  # Consecutive signal cycles a bias trigger must stay true before it fires
+
+    # ── Anticipatory signal-pipeline sprint flags (dark by default) ──────────
+    # PRICE-REGIME (Phase A): per-window displacement classifier + 12h/24h
+    # returns-only windows surfaced into macro+micro context. Dark ⇒ get_state /
+    # DeltaUpdate / prompts byte-identical. Co-req at flip: BARS_LOOKBACK_HOURS=25
+    # (24h returns need BarSeries.maxlen >= 1440; below that 24h renders n/a).
+    price_regime_enabled: bool = False  # env: AI_PRICE_REGIME_ENABLED
+
+    # ARMED_SETUP (Phase 1 / P1): non-executable Telegram advisory emitted once at
+    # a DirectionalWatch arm-edge, built from the brief's primary_p / alternatives
+    # / invalidation. Dark ⇒ payload never stashed, nothing broadcast.
+    armed_setup_enabled: bool = False  # env: AI_ARMED_SETUP_ENABLED
+    armed_setup_min_p: float = 0.55  # env: AI_ARMED_SETUP_MIN_P (primary_p floor)
+
+    # HuntDirective (Phase 2 / P2): a <hunt_directive> priming block spliced into
+    # the signal prompt while a DirectionalWatch is armed, instructing the micro to
+    # score the armed-direction entry each cycle and permitting a LOW-tier emission
+    # in the armed direction ONLY (all GATEs intact; opposing-flip / TTL disarms).
+    # Dark ⇒ no kwarg passed, signal prompt byte-identical.
+    hunt_directive_enabled: bool = False  # env: AI_HUNT_DIRECTIVE_ENABLED
+
+    # VALUE_REJECT (Phase 3 / P4): VAH/VAL tracked as ephemeral value edges in the
+    # level-reaction monitor. A value-edge hold/reject emits VALUE_REJECT_CONFIRMED
+    # (feeds last_confirmation + the VALUE_REJECT trigger, carrying the SVI
+    # flow_regime as context — no code regime-gate, per Decision 6); a value-edge
+    # break emits VALUE_BREAK (data-collection only, excluded from last_confirmation
+    # and the key-levels broadcast). Dark ⇒ no value pass, no terminal, the trigger
+    # never fires; the plain NAKED_* path is byte-identical.
+    value_reject_enabled: bool = False  # env: AI_VALUE_REJECT_ENABLED
+
+    # Reversal-against-position surfacing (Phase 4 / P5): while a directional
+    # position is LIVE (its last target not yet hit), inject a compact
+    # <active_position> FACT block into the signal prompt so the micro can weigh
+    # an OPPOSING setup as DECISION SUPPORT under the reversal-bar discipline
+    # (promoted into trader_expert.md, Decision 7). An emitted opposing signal is
+    # LABELED reversal_against_position (Telegram prefix) and INVALIDATES the prior
+    # opposite-side ACTIVE signal (status→INVALIDATED, surfaced via SignalUpdated;
+    # Decision 5). Never auto-closes, never hard-blocks. Dark ⇒ no block injected,
+    # no label, no invalidation; the signal prompt is byte-identical.
+    reversal_surfacing_enabled: bool = False  # env: AI_REVERSAL_SURFACING_ENABLED
+
+    # EMERGING flow advisory (Phase 5 / P3): an ADVISORY, NON-COUNTING flow state in
+    # the fusion panel. When one flow leg leads directionally while another PRESENT
+    # leg is NEUTRAL (none opposing) AND the lean is not exhausted (not SVI
+    # ABSORBING), fuse_flow_vote emits agreement="EMERGING" with vote=0, rendered
+    # advisory="true". WARNING — this is a PRODUCTION flag, not shadow-only: under
+    # the promoted specialist architecture fuse_panel feeds the SOLE live bias path
+    # (the hourly fused brief AND the panel injected into every 10-min micro
+    # prompt), so flipping it changes the live prompt surface. It does NOT change
+    # counted dimensions_aligned by itself (see flow_emerging_counts_lone_leg).
+    flow_emerging_enabled: bool = False  # env: AI_FLOW_EMERGING_ENABLED
+
+    # EMERGING lone-leg COUNTING split (go-live DP3): gates the ONE counting change —
+    # demoting a LONE present directional leg (siblings ABSENT) from a counted
+    # COHERENT +1 to the vote-0 EMERGING lean. Requires flow_emerging_enabled (alone
+    # it is inert). Keep OFF to ship the advisory render dark-safe; flip ONLY after
+    # the Decision-8 A/B evidence (reconstruct_emerging_ab_outcomes) supports it.
+    flow_emerging_counts_lone_leg: bool = False  # env: AI_FLOW_EMERGING_COUNTS_LONE_LEG
+
+    # Legacy / fallback
+    model_signals: str = "deepseek-v4-pro"
+    model_briefs: str = "deepseek-v4-pro"
+
+    model_config = {"env_prefix": "AI_"}
+
+
+class TelegramConfig(BaseSettings):
+    """Telegram bot and topic-thread settings for supergroup."""
+
+    bot_token: str = ""
+    group_id: str = "-1003872663727"
+    # Data channels
+    liquidity_thread_id: int = 1037
+    key_levels_thread_id: int = 2350
+    svi_thread_id: int = Field(
+        default=1035,
+        validation_alias=AliasChoices(
+            "TELEGRAM_SVI_THREAD_ID",
+            "TELEGRAM_VPIN_THREAD_ID",
+        ),
+    )
+    signals_thread_id: int = 4
+    buysell_thread_id: int = 1033  # Buy/sell program detections
+    delta_thread_id: int = 1041
+    liquidity_marker_thread_id: int = Field(
+        default=11249,
+        validation_alias=AliasChoices(
+            "TELEGRAM_LIQUIDITY_MARKER_THREAD_ID",
+            "TELEGRAM_STACKPULL_THREAD_ID",
+        ),
+    )
+    hedging_thread_id: int = 1046
+    # 0DTE hedging-pressure thread. Default 0 means disabled — the 0DTE post is
+    # skipped entirely until TELEGRAM_HEDGING_0DTE_THREAD_ID is set in the env.
+    hedging_0dte_thread_id: int = 0
+    # Shadow "staging" signals thread (prod supergroup thread 78468). Default 0
+    # means disabled — broadcast_signal_staging hard-suppresses until
+    # TELEGRAM_SIGNALS_STAGING_THREAD_ID is set; the AI_SIGNAL_SHADOW_ENABLED
+    # master flag still gates whether the shadow pipeline is built at all.
+    signals_staging_thread_id: int = 0
+    large_trades_thread_id: int = 1039
+    absorption_thread_id: int = 1050
+    # Legacy channels
+    monitoring_thread_id: int = 1
+    uoa_thread_id: int = 2
+    briefs_thread_id: int = 3
+    news_thread_id: int = 2353
+    # Runtime input defaults
+    delta_returns_mode: DeltaReturnsMode = DeltaReturnsMode.BOTH
+
+    model_config = {
+        "env_prefix": "TELEGRAM_",
+        "env_file": ".env",
+        "env_file_encoding": "utf-8",
+        "extra": "ignore",
+    }
+
+
+# ── Root Config ─────────────────────────────────────────────────────────────
+
+
+class Settings(BaseSettings):
+    """Root application settings. Loads from .env file and environment."""
+
+    # Centralized data root — all recordings, logs, caches go here
+    data_root: str = "D:/booksmart-data"
+
+    # Feed mode
+    feed_mode: FeedMode = FeedMode.NATS
+    replay_file: str = ""
+    replay_speed: float = 1.0  # 0=instant, 1=real-time, 10=10x faster
+    replay_loop: bool = False  # Loop replay indefinitely
+
+    # Logging
+    log_level: str = "INFO"
+    log_format: LogFormat = LogFormat.JSON
+
+    # Database
+    database_url: str = "postgresql+asyncpg://booksmart:password@localhost:5432/booksmart"
+
+    # Live capture recorder
+    recorder_enabled: bool = True
+    recorder_flush_rows: int = 500
+    recorder_flush_interval_ms: int = 1000
+    recorder_queue_max_rows: int = 50_000
+    recorder_mbp_sample_seconds: int = 1
+    # MBP snapshots are unconsumed (AG-10): capture only when explicitly enabled.
+    recorder_mbp_enabled: bool = False
+    seed_timeout_seconds: int = 120
+    seed_delta_hours: int = 8
+    retention_trades_days: int = 730
+    retention_bbo_days: int = 14
+    retention_mbp_days: int = 14
+    retention_options_trades_days: int = 730
+    retention_indicator_events_days: int = 365
+    retention_delta_metrics_days: int = 30
+    retention_session_cvd_days: int = 30
+    retention_svi_metrics_days: int = 30
+    retention_options_strike_days: int = 90
+    retention_staging_days: int = 90
+    retention_attempt_blob_days: int = 180
+    db_growth_warn_gb_per_day: float = 2.0
+
+    # Sub-configs are loaded separately to respect their prefixes
+    model_config = {"env_file": ".env", "env_file_encoding": "utf-8", "extra": "ignore"}
+
+    @property
+    def recordings_dir(self) -> Path:
+        """Directory for JSONL recordings."""
+        return Path(self.data_root) / "recordings"
+
+    @property
+    def logs_dir(self) -> Path:
+        """Directory for application logs."""
+        return Path(self.data_root) / "logs"
+
+    def ensure_data_dirs(self) -> None:
+        """Create all data subdirectories if they don't exist."""
+        for subdir in [self.recordings_dir, self.logs_dir]:
+            subdir.mkdir(parents=True, exist_ok=True)
+
+
+def load_config() -> Settings:
+    """Load the root configuration from environment / .env file."""
+    return Settings()
+
+
+def load_options_config() -> OptionsConfig:
+    return OptionsConfig()
+
+
+def load_ai_config() -> AIConfig:
+    return AIConfig()
+
+
+def load_telegram_config() -> TelegramConfig:
+    return TelegramConfig()
+
+
+def load_ws_auth_config() -> WebSocketAuthConfig:
+    return WebSocketAuthConfig()
+
+
+class LargeTradeSettings(BaseSettings):
+    threshold_contracts: int | None = None
+    recent_alert_limit: int | None = None
+    followthrough_1m_threshold: int | None = None
+    followthrough_5m_threshold: int | None = None
+    followthrough_1m_window_seconds: float | None = None
+    followthrough_5m_window_seconds: float | None = None
+
+    model_config = {"env_prefix": "LARGE_TRADE_", "env_file": ".env", "extra": "ignore"}
+
+
+def load_large_trade_config() -> LargeTradeConfig:
+    settings = LargeTradeSettings()
+    defaults = LargeTradeConfig.for_gold()
+    return LargeTradeConfig(
+        threshold_contracts=(
+            settings.threshold_contracts
+            if settings.threshold_contracts is not None
+            else defaults.threshold_contracts
+        ),
+        recent_alert_limit=(
+            settings.recent_alert_limit
+            if settings.recent_alert_limit is not None
+            else defaults.recent_alert_limit
+        ),
+        followthrough_1m_threshold=(
+            settings.followthrough_1m_threshold
+            if settings.followthrough_1m_threshold is not None
+            else defaults.followthrough_1m_threshold
+        ),
+        followthrough_5m_threshold=(
+            settings.followthrough_5m_threshold
+            if settings.followthrough_5m_threshold is not None
+            else defaults.followthrough_5m_threshold
+        ),
+        followthrough_1m_window_seconds=(
+            settings.followthrough_1m_window_seconds
+            if settings.followthrough_1m_window_seconds is not None
+            else defaults.followthrough_1m_window_seconds
+        ),
+        followthrough_5m_window_seconds=(
+            settings.followthrough_5m_window_seconds
+            if settings.followthrough_5m_window_seconds is not None
+            else defaults.followthrough_5m_window_seconds
+        ),
+    )
+
+
+class HeatmapSettings(BaseSettings):
+    marker_threshold: int | None = None
+    comparison_window_seconds: float | None = None
+    sub_comparison_seconds: float | None = None
+    min_persistence_frames: int | None = None
+    membership_smooth_frames: int | None = None
+    level_removed_hysteresis: int | None = None
+    absorption_match_grace_refreshes: int | None = None
+    s1_flip_min_volume: int | None = None
+    acceptance_max_beyond_ticks: int | None = None
+    verified_band_dollars: float | None = None
+    tier_min_block_age_s: float | None = None
+    tier_min_t1_distance_ticks: int | None = None
+    tier_front_run_ticks: int | None = None
+    distance_clip_dollars: float | None = None
+    top_n_per_side: int | None = None
+    hilo_enabled: bool | None = None
+    hilo_session_days: int | None = None
+    hilo_daily_days: int | None = None
+    hilo_weekly_weeks: int | None = None
+    hilo_monthly_months: int | None = None
+
+    model_config = {"env_prefix": "HEATMAP_", "env_file": ".env", "extra": "ignore"}
+
+
+def load_heatmap_config() -> HeatmapConfig:
+    settings = HeatmapSettings()
+    defaults = HeatmapConfig.for_gold()
+    return HeatmapConfig(
+        **{
+            f.name: (
+                getattr(settings, f.name)
+                if hasattr(settings, f.name) and getattr(settings, f.name) is not None
+                else getattr(defaults, f.name)
+            )
+            for f in defaults.__dataclass_fields__.values()
+        }
+    )
+
+
+class AbsorptionSettings(BaseSettings):
+    sweep_min_volume: int | None = None
+    sweep_ratio_threshold: float | None = None
+    trigger_volume: int | None = None
+    confirmation_window_ms: int | None = None
+    hold_band_ticks: float | None = None
+    break_band_ticks: float | None = None
+    min_one_sided_ratio: float | None = None
+
+    model_config = {"env_prefix": "ABSORPTION_", "env_file": ".env", "extra": "ignore"}
+
+
+def load_absorption_config() -> AbsorptionConfig:
+    settings = AbsorptionSettings()
+    defaults = AbsorptionConfig.for_gold()
+    return AbsorptionConfig(
+        **{
+            f.name: (
+                getattr(settings, f.name)
+                if hasattr(settings, f.name) and getattr(settings, f.name) is not None
+                else getattr(defaults, f.name)
+            )
+            for f in defaults.__dataclass_fields__.values()
+        }
+    )
+
+
+class BuySellSettings(BaseSettings):
+    zscore_threshold: float | None = None
+    consecutive_intervals: int | None = None
+    min_active_fraction: float | None = None
+    neutral_threshold: float | None = None
+    termination_intervals: int | None = None
+    lambda_hazard: float | None = None
+    bocpd_prior_beta: float | None = None
+    warm_up_seconds: int | None = None
+    min_regime_duration_seconds: int | None = None
+    bocpd_max_run_length_seconds: int | None = None
+    ofi_smoothing_window: int | None = None
+    ofi_baseline_seconds: int | None = None
+    baseline_lag_seconds: int | None = None
+    reconfirmation_interval_seconds: int | None = None
+    bocpd_direction_min_zscore: float | None = None
+    tape_window_seconds: int | None = None
+    tape_min_ratio: float | None = None
+    confidence_gate: float | None = None
+    confidence_gate_bocpd: float | None = None
+    bocpd_threshold: float | None = None
+    concentration_low: float | None = None
+    concentration_high: float | None = None
+    concentration_weight: float | None = None
+    cusum_drift_k: float | None = None
+    cusum_z_clip: float | None = None
+    cusum_trigger_h: float | None = None
+    cusum_min_seconds: int | None = None
+
+    model_config = {"env_prefix": "BUYSELL_", "env_file": ".env", "extra": "ignore"}
+
+
+def load_buysell_config() -> BuySellConfig:
+    settings = BuySellSettings()
+    defaults = BuySellConfig.for_gold()
+    return BuySellConfig(
+        **{
+            f.name: (
+                getattr(settings, f.name)
+                if hasattr(settings, f.name) and getattr(settings, f.name) is not None
+                else getattr(defaults, f.name)
+            )
+            for f in defaults.__dataclass_fields__.values()
+        }
+    )
+
+
+class SVISettings(BaseSettings):
+    bucket_volume: int | None = None
+    short_window: int | None = None
+    long_window: int | None = None
+    snr_window: int | None = None
+    warm_up_buckets: int | None = None
+    cooldown_seconds: int | None = None
+    regime_pressure_threshold: float | None = None
+    regime_snr_threshold: float | None = None
+    snr_drift_threshold: float | None = None
+    neutral_threshold: float | None = None
+    chop_threshold: float | None = None
+    divergence_threshold: float | None = None
+    divergence_min_price_move: float | None = None
+    divergence_vol_scale: float | None = None
+    directional_min_buckets: int | None = None
+    confirmation_buckets_escalation: int | None = None
+    confirmation_buckets_default: int | None = None
+    persistence_chop_threshold: float | None = None
+
+    model_config = {"env_prefix": "SVI_", "env_file": ".env", "extra": "ignore"}
+
+
+def load_svi_config() -> SVIConfig:
+    settings = SVISettings()
+    defaults = SVIConfig.for_gold()
+    return SVIConfig(
+        **{
+            f.name: (
+                getattr(settings, f.name)
+                if hasattr(settings, f.name) and getattr(settings, f.name) is not None
+                else getattr(defaults, f.name)
+            )
+            for f in defaults.__dataclass_fields__.values()
+        }
+    )
+
+
+class VolumeProfileSettings(BaseSettings):
+    value_area_pct: float | None = None
+    max_hvns: int | None = None
+    hvn_prominence_pct: float | None = None
+    lvn_max_pct: float | None = None
+    naked_poc_lookback_sessions: int | None = None
+    developing_va_enabled: bool | None = None
+    developing_window_minutes: int | None = None
+    developing_slice_minutes: int | None = None
+    developing_min_coverage_minutes: int | None = None
+
+    model_config = {"env_prefix": "VOLUME_PROFILE_", "env_file": ".env", "extra": "ignore"}
+
+
+def load_volume_profile_config() -> VolumeProfileConfig:
+    settings = VolumeProfileSettings()
+    defaults = VolumeProfileConfig.for_gold()
+    return VolumeProfileConfig(
+        **{
+            f.name: (
+                getattr(settings, f.name)
+                if hasattr(settings, f.name) and getattr(settings, f.name) is not None
+                else getattr(defaults, f.name)
+            )
+            for f in defaults.__dataclass_fields__.values()
+        }
+    )

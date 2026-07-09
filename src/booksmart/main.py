@@ -1,0 +1,4825 @@
+"""BookSmart main application — wires all components together."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import os
+import signal
+from collections.abc import Iterable
+from datetime import date, datetime, time, timedelta, timezone
+from types import SimpleNamespace
+from typing import TYPE_CHECKING
+
+from dotenv import load_dotenv
+
+logger = logging.getLogger(__name__)
+
+if TYPE_CHECKING:
+    from .core.types import ProgramDetectionEvent
+
+
+_DEFAULT_MANUAL_BRIEF_TRIGGER_REASON = "manual_file_trigger"
+_MACRO_ACTUAL_SWEEP_JOB_PREFIX = "macro_actual_sweep_"
+_PRE_KILLZONE_BRIEF_SAFETY_REBUILD_DEFAULT_MINUTES = 15
+_DATA_COVERAGE_AUDIT_JOB_ID = "data_coverage_audit"
+_RETENTION_RECONCILE_JOB_ID = "retention_reconcile_weekly"
+_PRUNE_BATCH_LIMIT = 10_000
+_UNFILLABLE_COVERAGE_GAP_WARN_SECONDS = 300.0
+_WEEKLY_BRIEF_CATCH_UP_FAILURE_COOLDOWN = timedelta(hours=2)
+_HOURLY_MARKET_BRIEF_CRON_HOURS = "0-23"
+_LIVE_BIAS_CATCH_UP_INTERVAL_MINUTES = 5
+
+_DELTA_TIMEFRAME_SECONDS = {
+    "5m": 300,
+    "10m": 600,
+    "15m": 900,
+    "30m": 1800,
+    "1h": 3600,
+    "4h": 14400,
+    "8h": 28800,
+}
+
+
+def _normalize_manual_brief_trigger_reason(raw_reason: str | None) -> str:
+    if raw_reason is None:
+        return _DEFAULT_MANUAL_BRIEF_TRIGGER_REASON
+    compact = " ".join(raw_reason.split())
+    if not compact:
+        return _DEFAULT_MANUAL_BRIEF_TRIGGER_REASON
+    return compact[:160]
+
+
+def _consume_manual_brief_trigger_file(trigger_file_path: str) -> str | None:
+    if not os.path.exists(trigger_file_path):
+        return None
+
+    raw_reason = ""
+    try:
+        with open(trigger_file_path, encoding="utf-8") as handle:
+            raw_reason = handle.read()
+    except OSError:
+        logger.exception("Failed to read manual brief trigger file: %s", trigger_file_path)
+
+    try:
+        os.remove(trigger_file_path)
+    except FileNotFoundError:
+        pass
+    except OSError:
+        logger.warning("Failed to delete manual brief trigger file: %s", trigger_file_path)
+
+    return _normalize_manual_brief_trigger_reason(raw_reason)
+
+
+def _hedging_snapshot_due(
+    *,
+    last_sent: datetime | None,
+    now: datetime,
+    market_open: bool,
+    has_latest_hedging: bool,
+) -> bool:
+    if not has_latest_hedging or not market_open:
+        return False
+    interval_seconds = 1800
+    if last_sent is None:
+        return True
+    return (now - last_sent).total_seconds() >= interval_seconds
+
+
+def _has_new_svi_update(
+    *,
+    latest_update_timestamp: datetime | None,
+    last_sent_update_timestamp: datetime | None,
+) -> bool:
+    if latest_update_timestamp is None:
+        return False
+    return latest_update_timestamp != last_sent_update_timestamp
+
+
+def _snapshot_due(
+    *,
+    last_sent: datetime | None,
+    now: datetime,
+    market_open: bool,
+    interval_seconds: int,
+) -> bool:
+    if not market_open:
+        return False
+    if last_sent is None:
+        return True
+    return (now - last_sent).total_seconds() >= interval_seconds
+
+
+_HILO_FALLBACK_RECOMPUTE_SECONDS = 6 * 3600  # ~6h unconditional fallback (D4)
+
+
+def _hilo_recompute_due(
+    last: datetime | None,
+    now: datetime,
+    session_changed: bool,
+) -> bool:
+    """Whether the historical hi/lo candidates should be recomputed.
+
+    Due on the first call (``last`` None), on a session-group boundary, or once
+    the ~6h unconditional fallback has elapsed since the last recompute.
+    """
+    if last is None or session_changed:
+        return True
+    return (now - last).total_seconds() >= _HILO_FALLBACK_RECOMPUTE_SECONDS
+
+
+def _staleness_banner(
+    last_tick_age_seconds: float | None,
+    threshold_seconds: float = 180.0,
+) -> str | None:
+    if last_tick_age_seconds is None or last_tick_age_seconds < threshold_seconds:
+        return None
+    minutes = int(last_tick_age_seconds // 60)
+    return f"STALE DATA: no market data for {minutes} min - values below are frozen"
+
+
+def _sync_ws_options_status(
+    ws_server: object | None,
+    options_status: tuple[bool, str],
+) -> None:
+    if ws_server is None:
+        return
+    ws_server.set_options_status(*options_status)
+
+
+async def _broadcast_liquidity_posts(
+    order_book,
+    heatmap,
+    bot,
+    active_symbol,
+    staleness_banner: str | None = None,
+    volume_profile=None,
+) -> list[dict]:
+    from .indicators.liquidity.cob import build_cob_snapshot
+    from .telegram.formatters import format_key_levels_snapshot, format_liquidity_cob
+
+    cob = build_cob_snapshot(order_book)
+    if cob is not None:
+        text = format_liquidity_cob(cob, heatmap.config.tick_size)
+        if staleness_banner is not None:
+            text = f"{staleness_banner}\n\n{text}"
+        await bot.broadcast_liquidity_snapshot(text)
+    key_levels = await heatmap.get_key_levels(active_symbol)
+    if key_levels:
+        bbo = order_book.get_bbo()
+        mid_price = (bbo.bid + bbo.ask) / 2.0 if bbo and bbo.bid > 0 and bbo.ask > 0 else None
+        text = format_key_levels_snapshot(
+            key_levels,
+            heatmap.config.tick_size,
+            max_levels=bot.key_levels_top_n,
+            mid_price=mid_price,
+            volume_profile=volume_profile.get_state(active_symbol) if volume_profile else None,
+        )
+        if staleness_banner is not None:
+            text = f"{staleness_banner}\n\n{text}"
+        await bot.broadcast_key_levels_snapshot(text)
+    return key_levels
+
+
+def _market_data_broadcasts_allowed(now: datetime | None = None) -> bool:
+    from .core.market_hours import is_gc_market_open
+
+    return is_gc_market_open(now)
+
+
+def _current_gc_session_open(now: datetime) -> datetime | None:
+    """Return the current GC session open in UTC, or None when GC is closed."""
+    from .core.market_hours import is_gc_market_open
+    from .killzones.scheduler import _is_dst_active
+
+    now_utc = now if now.tzinfo is not None else now.replace(tzinfo=timezone.utc)
+    now_utc = now_utc.astimezone(timezone.utc)
+    if not is_gc_market_open(now_utc):
+        return None
+
+    open_hour = 22 if _is_dst_active(now_utc) else 23
+    session_open = datetime.combine(
+        now_utc.date(), time(open_hour, 0), tzinfo=timezone.utc
+    )
+    if session_open > now_utc:
+        session_open -= timedelta(days=1)
+    return session_open
+
+
+def _completed_gc_daily_session(now: datetime) -> tuple[date, datetime, datetime] | None:
+    """Return (session_date, session_open, session_close) when a GC session just closed."""
+    from .core.market_hours import is_gc_market_open
+
+    now_utc = now if now.tzinfo is not None else now.replace(tzinfo=timezone.utc)
+    now_utc = now_utc.astimezone(timezone.utc)
+    if is_gc_market_open(now_utc):
+        return None
+
+    close_probe = now_utc - timedelta(minutes=1)
+    if not is_gc_market_open(close_probe):
+        return None
+
+    session_open = _current_gc_session_open(close_probe)
+    if session_open is None:
+        return None
+    return now_utc.date(), session_open, now_utc
+
+
+# ── Shadow "staging" signal-loop pure helpers (unit-testable) ────────────────
+# Module-level so the dedup logic can be tested directly (the loop itself is a
+# closure inside main()).
+
+_SIGNAL_TIER_RANK = {"LOW": 0, "MEDIUM": 1, "HIGH": 2}
+
+
+def _next_utc_interval_boundary(
+    now: datetime,
+    *,
+    interval_seconds: int,
+) -> datetime:
+    """Next UTC wall-clock boundary for ``interval_seconds`` (inclusive)."""
+    now_utc = now if now.tzinfo is not None else now.replace(tzinfo=timezone.utc)
+    now_utc = now_utc.astimezone(timezone.utc)
+    stamp = now_utc.timestamp()
+    remainder = stamp % interval_seconds
+    if remainder == 0:
+        next_stamp = stamp
+    else:
+        next_stamp = stamp + (interval_seconds - remainder)
+    return datetime.fromtimestamp(next_stamp, tz=timezone.utc)
+
+
+def _live_specialist_bias_is_current(snapshot, now: datetime) -> bool:
+    if snapshot is None or getattr(snapshot, "parsed_brief", None) is None:
+        return False
+    if getattr(snapshot.parsed_brief, "malformed", False):
+        return False
+    session_open = _current_gc_session_open(now)
+    if session_open is None:
+        return False
+    generated_at = getattr(snapshot, "generated_at", None)
+    if not isinstance(generated_at, datetime):
+        return False
+    generated_utc = generated_at if generated_at.tzinfo is not None else generated_at.replace(
+        tzinfo=timezone.utc
+    )
+    generated_utc = generated_utc.astimezone(timezone.utc)
+    if generated_utc < session_open:
+        return False
+    # Hourly freshness TTL: each 10-min signal slot reads a brief younger than
+    # ~1h. Briefs generate hourly; if an hour's generation fails (retry-3 + backup
+    # chain exhausted), all slots skip until the next hour's fresh retry rather
+    # than silently trading on a stale brief. The window is 75 min (not 60) so a
+    # brief generated at HH:00 stays valid through the HH:10/20/.../50 slots and
+    # the (HH+1):00 generation before being superseded.
+    return (now - generated_utc).total_seconds() <= 4500
+
+
+def _panel_block_with_age(snapshot, now: datetime) -> str:
+    """The snapshot's panel block plus a <panel_age minutes="N"/> line.
+
+    The hourly panel is reused for every 10-min slot inside its TTL; the age
+    line lets the micro temper an aged advisory cue (trader_expert.md) without
+    any change to the counting contract.
+    """
+    age_min = int(
+        max(0.0, (now - snapshot.generated_at).total_seconds()) // 60
+    )
+    return f'{snapshot.panel_block}\n<panel_age minutes="{age_min}"/>'
+
+
+def _low_tier_broadcast_suppressed(signal: dict, broadcast_low: bool) -> bool:
+    """True when a LOW-tier signal's Telegram broadcast should be withheld.
+
+    A reversal-against-position emission is EXEMPT: P5 is decision-support
+    surfacing and must reach the operator even at LOW tier (the common tier for a
+    reversal-bar emission).
+    """
+    if broadcast_low:
+        return False
+    if signal.get("reversal_against_position"):
+        return False
+    return (
+        str(signal.get("confidence", "")).upper() == "LOW"
+        and bool(signal.get("confidence_explicit"))
+    )
+
+
+def _signal_update_broadcast_suppressed(event, broadcast_low: bool) -> bool:
+    """True when a SignalUpdated Telegram ping should be withheld (LOW gate).
+
+    REVERSED updates are EXEMPT: the P5 invalidation ping must be delivered even
+    when the underlying signal's own broadcast was LOW-gated.
+    """
+    if broadcast_low:
+        return False
+    if str(getattr(event, "update_type", "") or "").upper() == "REVERSED":
+        return False
+    return str(getattr(event, "confidence", "") or "").upper() == "LOW"
+
+
+async def _record_specialist_live_pipeline_skip(
+    *,
+    instrument: str,
+    slot_at: datetime,
+    reason: str,
+    snapshot=None,
+    error_class: str | None = None,
+) -> int:
+    """Record a visible attempt for specialist live-loop skips before generation."""
+    from .signals import attempts as signal_attempts
+
+    source_killzone = getattr(snapshot, "source_killzone", None)
+    context = {
+        "instrument": instrument,
+        "slot_at": slot_at.isoformat(),
+        "specialist_live": True,
+        "skip_reason": reason,
+    }
+    if snapshot is not None:
+        context["specialist_bias"] = {
+            "cycle_id": getattr(snapshot, "cycle_id", None),
+            "panel_id": getattr(snapshot, "panel_id", None),
+            "source_killzone": source_killzone,
+            "generated_at": (
+                snapshot.generated_at.isoformat()
+                if isinstance(getattr(snapshot, "generated_at", None), datetime)
+                else None
+            ),
+        }
+    try:
+        return await signal_attempts.record_attempt(
+            instrument=instrument,
+            outcome=signal_attempts.OUTCOME_PIPELINE_ERROR,
+            context=context,
+            signal_type="NO_SIGNAL",
+            error_class=error_class or reason,
+            macro_brief_failed=True,
+            macro_brief_failure_reason=reason,
+            created_at=slot_at,
+        )
+    except Exception:
+        logger.warning(
+            "Failed to record specialist live skip attempt: reason=%s slot=%s",
+            reason,
+            slot_at.isoformat(),
+            exc_info=True,
+        )
+        return -1
+
+
+def _shadow_should_suppress(
+    sig_type: str,
+    confidence: str,
+    now: datetime,
+    emissions: list,
+    window_minutes: int,
+) -> bool:
+    """Suppress a same-direction, non-escalating repeat inside the cooldown."""
+    if sig_type not in ("LONG", "SHORT") or not emissions:
+        return False
+    previous_at, previous_type, previous_confidence = emissions[-1]
+    if sig_type != previous_type or now - previous_at >= timedelta(minutes=window_minutes):
+        return False
+    return _SIGNAL_TIER_RANK.get(confidence, 0) <= _SIGNAL_TIER_RANK.get(
+        previous_confidence, 0
+    )
+
+
+async def _shadow_loop_once(
+    *,
+    orchestrator,
+    bot,
+    instrument: str,
+    session: str | None,
+    now: datetime,
+    emissions: list,
+    window_minutes: int,
+    save_staging_signal,
+    mark_suppressed,
+) -> str:
+    """Run one shadow-pipeline iteration (no sleeping); return a status string.
+
+    The caller owns market-open gating and the inter-cycle sleep. This generates
+    a signal, applies the cooldown gate, persists to the staging tables and posts
+    to the staging Telegram thread (no LOW-tier gate — LOW is posted too).
+    ``emissions`` is mutated in place (POSTED LONG/SHORT appended, pruned to the
+    window). Returns ``"no_signal"`` / ``"suppressed"`` / ``"emitted"`` for
+    observability and tests.
+
+    Staging ``signal_code`` uniqueness caveat: a suppressed LONG/SHORT still
+    carries an EMITTED ``staging_signal_attempts`` row (flagged
+    ``suppressed_duplicate``) but writes no ``staging_signals`` row, so the next
+    signal reuses its per-session sequence — a staging ``signal_code`` can
+    therefore repeat. Intentional: the attempt row is the measurement unit
+    (filter on ``suppressed_duplicate``).
+    """
+    signal = await orchestrator.generate_signal(instrument)
+    if signal is None:
+        return "no_signal"
+
+    sig_type = signal.get("signal_type", "")
+    confidence = str(signal.get("confidence", "LOW")).upper()
+    if _shadow_should_suppress(
+        sig_type, confidence, now, emissions, window_minutes
+    ):
+        sid = signal.get("id")
+        if sid:
+            await mark_suppressed(sid)
+        logger.info("Shadow signal suppressed (dedup): id=%s type=%s", sid, sig_type)
+        return "suppressed"
+
+    try:
+        await save_staging_signal(signal)
+    except Exception:
+        logger.exception("Failed to persist staging signal")
+    await bot.broadcast_signal_staging(signal)
+
+    if sig_type in ("LONG", "SHORT"):
+        emissions.append((now, sig_type, confidence))
+        cutoff = now - timedelta(minutes=window_minutes)
+        emissions[:] = [(ts, s, tier) for ts, s, tier in emissions if ts >= cutoff]
+    return "emitted"
+
+
+def _coverage_audit_window(now: datetime) -> tuple[datetime, datetime]:
+    """Return the prior 24h GC session boundary window in UTC.
+
+    The boundary is the daily 18:00 ET reopen marker, converted back to UTC so
+    the audit stays aligned across DST changes without hard-coding 21/22/23.
+    """
+    from .core.market_hours import COMEX_GOLD_HOURS, ET_TZ
+
+    now_utc = _as_utc(now).astimezone(timezone.utc)
+    now_et = now_utc.astimezone(ET_TZ)
+    boundary_date = now_et.date()
+    if now_et.time() < COMEX_GOLD_HOURS["open"]:
+        boundary_date -= timedelta(days=1)
+    window_end_et = datetime.combine(
+        boundary_date,
+        COMEX_GOLD_HOURS["open"],
+        tzinfo=ET_TZ,
+    )
+    window_end = window_end_et.astimezone(timezone.utc)
+    return window_end - timedelta(days=1), window_end
+
+
+async def _collect_unfillable_coverage_gaps(
+    backfill,
+    *,
+    start_ts: datetime,
+    end_ts: datetime,
+) -> list:
+    from .backfill.orchestrator import Gap, _market_open_windows, _subtract_intervals
+
+    market_windows = _market_open_windows(start_ts, end_ts)
+    if not market_windows:
+        return []
+
+    symbol, exchange = await backfill._resolve_symbol_exchange()
+    gaps: list[Gap] = []
+    for data_type in ("bbo", "mbp"):
+        coverage = await backfill._load_coverage_intervals(
+            data_type=data_type,
+            instrument=symbol,
+            start_ts=start_ts,
+            end_ts=end_ts,
+        )
+        for gap_start, gap_end in _subtract_intervals(market_windows, coverage):
+            if gap_end <= gap_start:
+                continue
+            gaps.append(
+                Gap(
+                    data_type=data_type,
+                    instrument=symbol,
+                    exchange=exchange,
+                    start_ts=gap_start,
+                    end_ts=gap_end,
+                )
+            )
+    gaps.sort(key=lambda gap: (gap.start_ts, gap.data_type))
+    return gaps
+
+
+def _format_unfillable_coverage_gap_warning(
+    gaps: list,
+    *,
+    window_end: datetime,
+) -> str:
+    instrument = gaps[0].instrument if gaps else "<unknown>"
+    parts: list[str] = []
+    for data_type in ("bbo", "mbp"):
+        type_gaps = [gap for gap in gaps if gap.data_type == data_type]
+        if not type_gaps:
+            continue
+        max_minutes = max(gap.duration.total_seconds() / 60.0 for gap in type_gaps)
+        parts.append(f"{data_type}={len(type_gaps)} gap(s) >5m (max {max_minutes:.1f}m)")
+    audit_day = (window_end - timedelta(days=1)).date().isoformat()
+    joined = ", ".join(parts)
+    return (
+        f"WARNING: Data coverage audit found unfillable {instrument} gaps for "
+        f"{audit_day}: {joined}"
+    )
+
+
+async def run_data_coverage_audit(
+    backfill,
+    bot,
+    *,
+    now: datetime | None = None,
+) -> None:
+    from .core import runtime_flags
+
+    if runtime_flags.SEEDING_ACTIVE:
+        logger.info("Data coverage audit skipped: startup seeding still active")
+        return
+
+    audit_now = _as_utc(now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    window_start, window_end = _coverage_audit_window(audit_now)
+
+    try:
+        fillable_gaps = [
+            gap
+            for gap in await backfill.compute_gaps(window_end)
+            if gap.end_ts > gap.start_ts
+        ]
+        if fillable_gaps:
+            await backfill.fill(fillable_gaps)
+
+        warning_gaps = [
+            gap
+            for gap in await _collect_unfillable_coverage_gaps(
+                backfill,
+                start_ts=window_start,
+                end_ts=window_end,
+            )
+            if gap.duration.total_seconds() > _UNFILLABLE_COVERAGE_GAP_WARN_SECONDS
+        ]
+        if warning_gaps:
+            await bot.broadcast_monitoring(
+                _format_unfillable_coverage_gap_warning(
+                    warning_gaps,
+                    window_end=window_end,
+                )
+            )
+        logger.info(
+            "Data coverage audit complete: window_start=%s window_end=%s "
+            "fillable_gaps=%d warned_gaps=%d",
+            window_start.isoformat(),
+            window_end.isoformat(),
+            len(fillable_gaps),
+            len(warning_gaps),
+        )
+    except Exception:
+        logger.exception("Data coverage audit failed")
+
+
+def _retention_policy_targets(settings) -> list[tuple[str, str, int]]:
+    # (hypertable_schema, hypertable_name, drop_after_days)
+    indicator_days = int(getattr(settings, "retention_indicator_events_days", 365))
+    return [
+        ("public", "trades", int(getattr(settings, "retention_trades_days", 730))),
+        ("public", "bbo_quotes", int(getattr(settings, "retention_bbo_days", 14))),
+        ("public", "mbp_snapshots", int(getattr(settings, "retention_mbp_days", 14))),
+        ("public", "options_trades", int(getattr(settings, "retention_options_trades_days", 730))),
+        ("public", "large_trade_alerts", indicator_days),
+        ("public", "large_trade_followthroughs", indicator_days),
+        ("public", "svi_alerts", indicator_days),
+        ("public", "uoa_events", indicator_days),
+        ("public", "delta_metrics", int(getattr(settings, "retention_delta_metrics_days", 30))),
+        ("public", "session_cvd", int(getattr(settings, "retention_session_cvd_days", 30))),
+        ("public", "svi_metrics", int(getattr(settings, "retention_svi_metrics_days", 30))),
+        (
+            "booksmart_data",
+            "options_strike_data",
+            int(getattr(settings, "retention_options_strike_days", 90)),
+        ),
+    ]
+
+
+async def reconcile_retention_policies(session_factory, settings) -> list[str]:
+    from sqlalchemy import text
+
+    changed: list[str] = []
+    async with session_factory() as session:
+        for schema, table_name, target_days in _retention_policy_targets(settings):
+            result = await session.execute(
+                text(
+                    "SELECT job_id, "
+                    "EXTRACT(EPOCH FROM ((config->>'drop_after')::interval)) / 86400.0 "
+                    "AS retention_days "
+                    "FROM timescaledb_information.jobs "
+                    "WHERE proc_name = 'policy_retention' "
+                    f"AND hypertable_schema = '{schema}' "
+                    f"AND hypertable_name = '{table_name}'"
+                )
+            )
+            row = result.mappings().one_or_none()
+            current_days = None
+            if row is not None and row.get("retention_days") is not None:
+                current_days = int(round(float(row["retention_days"])))
+            if current_days == target_days:
+                continue
+
+            qualified = table_name if schema == "public" else f"{schema}.{table_name}"
+            if row is not None:
+                await session.execute(
+                    text(
+                        f"SELECT remove_retention_policy('{qualified}', if_exists => true);"
+                    )
+                )
+            await session.execute(
+                text(
+                    f"SELECT add_retention_policy("
+                    f"'{qualified}', drop_after => INTERVAL '{target_days} days'"
+                    f");"
+                )
+            )
+            changed.append(table_name)
+            logger.info(
+                "Retention policy reconciled: table=%s.%s from_days=%s to_days=%d",
+                schema,
+                table_name,
+                current_days,
+                target_days,
+            )
+
+    return changed
+
+
+def _plain_table_prune_targets(settings) -> list[tuple[str, str, str, int]]:
+    # (schema, table, ts_column, retention_days) for non-hypertables, which cannot
+    # take TimescaleDB retention policies and are pruned by batched DELETE instead.
+    indicator_days = int(getattr(settings, "retention_indicator_events_days", 365))
+    staging_days = int(getattr(settings, "retention_staging_days", 90))
+    return [
+        # public indicator event streams
+        ("public", "absorption_events", "timestamp", indicator_days),
+        ("public", "sweep_events", "timestamp", indicator_days),
+        ("public", "program_detections", "timestamp", indicator_days),
+        ("public", "liquidity_dynamics", "timestamp", indicator_days),
+        ("public", "liquidity_regimes", "timestamp", indicator_days),
+        ("public", "liquidity_key_levels", "timestamp", indicator_days),
+        ("public", "hedging_pressure", "timestamp", indicator_days),
+        # booksmart_data calibration corpora (long) + operational streams
+        ("booksmart_data", "signals", "generated_at", 730),
+        ("booksmart_data", "level_reactions", "created_at", 730),
+        ("booksmart_data", "signal_events", "ts", 730),
+        ("booksmart_data", "oi_daily", "observation_date", 730),
+        ("booksmart_data", "market_briefs", "generated_at", 365),
+        ("booksmart_data", "brief_failures", "created_at", 90),
+        ("booksmart_data", "flow_absorption_events", "ts", 365),
+        ("booksmart_data", "uoa_alerts", "ts", 365),
+        ("booksmart_data", "options_snapshots", "fetched_at", 365),
+        ("booksmart_data", "ingest_loss_events", "ts", 180),
+        # staging_* mirrors
+        ("booksmart_data", "staging_signals", "generated_at", staging_days),
+        ("booksmart_data", "staging_signal_attempts", "created_at", staging_days),
+        ("booksmart_data", "staging_specialist_findings", "generated_at", staging_days),
+        ("booksmart_data", "staging_fusion_panels", "generated_at", staging_days),
+        ("booksmart_data", "staging_market_briefs", "generated_at", staging_days),
+    ]
+
+
+async def _prune_batched_delete(session, sql: str) -> int:
+    """Run a LIMIT-batched write loop, returning the total rows affected."""
+    from sqlalchemy import text
+
+    total = 0
+    while True:
+        result = await session.execute(text(sql))
+        affected = result.rowcount or 0
+        total += affected
+        if affected < _PRUNE_BATCH_LIMIT:
+            break
+    return total
+
+
+async def prune_plain_tables(session_factory, settings) -> dict[str, int]:
+    """Batched-DELETE retention for non-hypertable stores (weekly reconcile job).
+
+    signal_attempts gets a two-stage treatment: strip the heavy context blob at
+    the blob retention (default 180d), then delete whole rows at 365d.
+    """
+    blob_days = int(getattr(settings, "retention_attempt_blob_days", 180))
+    counts: dict[str, int] = {}
+    async with session_factory() as session:
+        for schema, table, ts_column, days in _plain_table_prune_targets(settings):
+            qualified = f"{schema}.{table}"
+            removed = await _prune_batched_delete(
+                session,
+                f"DELETE FROM {qualified} WHERE ctid IN ("
+                f"SELECT ctid FROM {qualified} "
+                f"WHERE {ts_column} < now() - INTERVAL '{days} days' "
+                f"LIMIT {_PRUNE_BATCH_LIMIT})",
+            )
+            if removed:
+                counts[qualified] = removed
+
+        # signal_attempts: strip context blob at blob_days, delete rows at 365d.
+        stripped = await _prune_batched_delete(
+            session,
+            "UPDATE booksmart_data.signal_attempts "
+            "SET context_payload = NULL, context_payload_size_bytes = NULL "
+            "WHERE ctid IN (SELECT ctid FROM booksmart_data.signal_attempts "
+            f"WHERE context_payload IS NOT NULL "
+            f"AND created_at < now() - INTERVAL '{blob_days} days' "
+            f"LIMIT {_PRUNE_BATCH_LIMIT})",
+        )
+        if stripped:
+            counts["booksmart_data.signal_attempts:blob_strip"] = stripped
+        deleted = await _prune_batched_delete(
+            session,
+            "DELETE FROM booksmart_data.signal_attempts WHERE ctid IN ("
+            "SELECT ctid FROM booksmart_data.signal_attempts "
+            "WHERE created_at < now() - INTERVAL '365 days' "
+            f"LIMIT {_PRUNE_BATCH_LIMIT})",
+        )
+        if deleted:
+            counts["booksmart_data.signal_attempts"] = deleted
+
+    if counts:
+        logger.info(
+            "Plain-table prune removed rows: %s",
+            ", ".join(f"{k}={v}" for k, v in counts.items()),
+        )
+    return counts
+
+
+def _volume_profile_recovery_coverage(
+    first_seeded_at: datetime | None,
+    last_seeded_at: datetime | None,
+    session_open: datetime | None,
+    bars_seeded: int,
+) -> dict[str, object]:
+    # Kept stable for the warm-seeding tests and the planned recovery reuse.
+    full_session = False
+    if first_seeded_at is not None and session_open is not None:
+        full_session = abs((first_seeded_at - session_open).total_seconds()) <= 60.0
+    return {
+        "start": first_seeded_at.isoformat() if first_seeded_at is not None else None,
+        "end": last_seeded_at.isoformat() if last_seeded_at is not None else None,
+        "full_session": full_session,
+        "bars": bars_seeded,
+    }
+
+
+def _should_broadcast_program(
+    event: ProgramDetectionEvent, market_open: bool, min_confidence: float
+) -> bool:
+    # RESET terminal events are emitted by reset_session() during the COMEX
+    # daily break / market-close teardown — exactly when the market-hours gate
+    # is closed. Exempt them so an active program never vanishes silently.
+    if not market_open and event.method != "RESET":
+        return False
+    # Broadcast everything the detector chose to emit. ``min_confidence`` tracks
+    # the detector's own (env-tunable) quality floor so retuning
+    # BUYSELL_CONFIDENCE_GATE down can never leave the broadcast gate above it.
+    return event.confidence >= min_confidence
+
+
+def _weekly_market_brief_due(now: datetime) -> bool:
+    now_utc = now if now.tzinfo is not None else now.replace(tzinfo=timezone.utc)
+    now_utc = now_utc.astimezone(timezone.utc)
+    return now_utc.weekday() == 6 and now_utc.hour == 10
+
+
+def _completed_trading_week_for_weekly_brief(now: datetime) -> tuple[date, date]:
+    now_utc = now if now.tzinfo is not None else now.replace(tzinfo=timezone.utc)
+    today = now_utc.astimezone(timezone.utc).date()
+    week_start = today - timedelta(days=today.weekday())
+    week_end = week_start + timedelta(days=4)
+    return week_start, week_end
+
+
+def _weekly_brief_boundary_and_week(now: datetime) -> tuple[datetime, date, date]:
+    """Return ``(boundary, week_start, week_end)`` for the most recent weekly slot.
+
+    ``boundary`` is the latest Sunday 10:00 UTC at or before *now*; the trading
+    week it recaps is the Monday–Friday immediately preceding that Sunday. Used
+    by the weekly-brief catch-up to detect a slot that elapsed while the process
+    was down.
+    """
+    now_utc = now if now.tzinfo is not None else now.replace(tzinfo=timezone.utc)
+    now_utc = now_utc.astimezone(timezone.utc)
+    days_since_sunday = (now_utc.weekday() - 6) % 7  # Sunday -> 0
+    sunday = now_utc.date() - timedelta(days=days_since_sunday)
+    boundary = datetime.combine(sunday, time(10, 0), tzinfo=timezone.utc)
+    if now_utc < boundary:
+        boundary -= timedelta(days=7)
+        sunday -= timedelta(days=7)
+    week_end = sunday - timedelta(days=2)  # Friday before the Sunday slot
+    week_start = week_end - timedelta(days=4)  # Monday
+    return boundary, week_start, week_end
+
+
+def _weekly_brief_catch_up_cooldown_until(
+    now: datetime,
+    cooldown: timedelta = _WEEKLY_BRIEF_CATCH_UP_FAILURE_COOLDOWN,
+) -> datetime:
+    now_utc = now if now.tzinfo is not None else now.replace(tzinfo=timezone.utc)
+    return now_utc.astimezone(timezone.utc) + cooldown
+
+
+def _weekly_brief_catch_up_is_cooling_down(
+    now: datetime,
+    cooldown_until: datetime | None,
+) -> bool:
+    if cooldown_until is None:
+        return False
+    now_utc = now if now.tzinfo is not None else now.replace(tzinfo=timezone.utc)
+    return now_utc.astimezone(timezone.utc) < cooldown_until.astimezone(timezone.utc)
+
+
+def _missing_ai_role_providers(
+    role_providers: dict[str, str],
+    registered_providers: Iterable[str],
+) -> list[tuple[str, str]]:
+    registered = set(registered_providers)
+    return [
+        (role_name, provider_name)
+        for role_name, provider_name in role_providers.items()
+        if provider_name and provider_name not in registered
+    ]
+
+
+def _as_utc(dt: datetime) -> datetime:
+    """Treat a naive datetime (e.g. a SQLite-stored ``generated_at``, which has
+    no tzinfo) as UTC so it can be compared against tz-aware datetimes."""
+    return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt
+
+
+def _event_predates_capture_boundary(event: object, started_at: datetime | None) -> bool:
+    if started_at is None:
+        return False
+
+    event_ts = getattr(event, "exchange_timestamp", None) or getattr(event, "timestamp", None)
+    if not isinstance(event_ts, datetime):
+        return False
+
+    boundary_utc = _as_utc(started_at).astimezone(timezone.utc)
+    return _as_utc(event_ts).astimezone(timezone.utc) < boundary_utc
+
+
+def register_indicator_output_handlers(
+    event_bus,
+    *,
+    batch_writer,
+    bot,
+    market_data_allowed,
+    program_broadcast_gate: float,
+    level_reaction_monitor,
+    uoa_signal_provider,
+) -> None:
+    from .core import runtime_flags
+    from .core.models import (
+        absorption_event_to_row_dict,
+        delta_update_to_metric_rows,
+        delta_update_to_session_cvd_row_dict,
+        hedging_pressure_update_to_row_dict,
+        large_trade_alert_to_row_dict,
+        large_trade_followthrough_to_row_dict,
+        liquidity_key_level_event_to_row_dict,
+        liquidity_marker_event_to_row_dict,
+        liquidity_regime_event_to_row_dict,
+        program_detection_event_to_row_dict,
+        svi_alert_to_row_dict,
+        svi_update_to_row_dict,
+        sweep_event_to_row_dict,
+        uoa_event_to_row_dict,
+    )
+    from .core.types import (
+        AbsorptionEvent,
+        DeltaUpdate,
+        FlowAbsorptionEvent,
+        HedgingPressureUpdate,
+        LiquidityKeyLevelEvent,
+        LiquidityMarkerEvent,
+        LiquidityRegimeEvent,
+        ProgramDetectionEvent,
+        SignalUpdated,
+        SVIAlert,
+        SVIUpdate,
+        SweepEvent,
+    )
+    from .indicators.large_trades import LargeTradeAlert, LargeTradeFollowThroughAlert
+    from .options.uoa import UOAEvent
+    from .telegram.formatters import (
+        format_absorption,
+        format_buysell_program,
+        format_flow_absorption,
+        format_large_trade_alert,
+        format_large_trade_followthrough,
+        format_liquidity_marker_event,
+        format_svi_alert,
+        format_sweep,
+    )
+
+    async def on_program(event: ProgramDetectionEvent):
+        if runtime_flags.SEEDING_ACTIVE:
+            return
+        if not _should_broadcast_program(
+            event,
+            market_data_allowed(),
+            program_broadcast_gate,
+        ):
+            return
+        await bot.broadcast_buysell(format_buysell_program(event))
+
+    async def on_svi_alert(event: SVIAlert):
+        if runtime_flags.SEEDING_ACTIVE:
+            return
+        if not market_data_allowed():
+            return
+        await bot.broadcast_svi_alert(format_svi_alert(event))
+
+    async def on_large_trade_alert(event: LargeTradeAlert):
+        if runtime_flags.SEEDING_ACTIVE:
+            return
+        if not market_data_allowed():
+            return
+        await bot.broadcast_large_trade(format_large_trade_alert(event))
+
+    async def on_large_trade_followthrough(event: LargeTradeFollowThroughAlert):
+        if runtime_flags.SEEDING_ACTIVE:
+            return
+        if not market_data_allowed():
+            return
+        await bot.broadcast_large_trade(format_large_trade_followthrough(event))
+
+    async def on_liquidity_marker(event: LiquidityMarkerEvent):
+        if runtime_flags.SEEDING_ACTIVE:
+            return
+        if not market_data_allowed():
+            return
+        if level_reaction_monitor is not None:
+            level_reaction_monitor.on_marker(event)
+        await bot.broadcast_liquidity_marker(format_liquidity_marker_event(event))
+
+    async def on_absorption(event: AbsorptionEvent):
+        if runtime_flags.SEEDING_ACTIVE:
+            return
+        if not market_data_allowed(event.timestamp):
+            return
+        if level_reaction_monitor is not None:
+            level_reaction_monitor.on_absorption(event)
+        await bot.broadcast_absorption(format_absorption(event))
+
+    async def on_sweep(event: SweepEvent):
+        if runtime_flags.SEEDING_ACTIVE:
+            return
+        if not market_data_allowed(event.timestamp):
+            return
+        if level_reaction_monitor is not None:
+            level_reaction_monitor.on_sweep(event)
+        await bot.broadcast_sweep(format_sweep(event))
+
+    async def on_flow_absorption(event: FlowAbsorptionEvent):
+        if runtime_flags.SEEDING_ACTIVE:
+            return
+        if not market_data_allowed(event.timestamp):
+            return
+        await bot.broadcast_absorption(format_flow_absorption(event))
+
+    async def on_uoa_alert(alert):
+        if runtime_flags.SEEDING_ACTIVE:
+            return
+        if not market_data_allowed():
+            return
+        if batch_writer is not None:
+            batch_writer.add(
+                "uoa_alerts",
+                {
+                    "ts": alert.timestamp,
+                    "symbol": alert.symbol,
+                    "underlying": alert.underlying,
+                    "signal_type": alert.signal_type.value,
+                    "severity": alert.severity.value,
+                    "headline": alert.headline,
+                    "details": alert.details,
+                    "directional_bias": alert.directional_bias,
+                    "conviction_weight": alert.conviction_weight,
+                },
+            )
+        text = (
+            f"UOA ALERT - {alert.underlying}\n"
+            f"{alert.headline}\n"
+            f"{alert.details}\n"
+            f"Bias: {alert.directional_bias} | Conviction: {alert.conviction_weight:.0%}"
+        )
+        await bot.broadcast_uoa(text)
+
+    async def _persist_program(event: ProgramDetectionEvent):
+        if runtime_flags.SEEDING_ACTIVE or batch_writer is None:
+            return
+        batch_writer.add(
+            "program_detections",
+            program_detection_event_to_row_dict(event),
+        )
+
+    async def _persist_liquidity_marker(event: LiquidityMarkerEvent):
+        if runtime_flags.SEEDING_ACTIVE or batch_writer is None:
+            return
+        batch_writer.add(
+            "liquidity_dynamics",
+            liquidity_marker_event_to_row_dict(event),
+        )
+
+    async def _persist_liquidity_key_level(event: LiquidityKeyLevelEvent):
+        if runtime_flags.SEEDING_ACTIVE or batch_writer is None:
+            return
+        batch_writer.add(
+            "liquidity_key_levels",
+            liquidity_key_level_event_to_row_dict(event),
+        )
+
+    async def _persist_liquidity_regime(event: LiquidityRegimeEvent):
+        if runtime_flags.SEEDING_ACTIVE or batch_writer is None:
+            return
+        batch_writer.add(
+            "liquidity_regimes",
+            liquidity_regime_event_to_row_dict(event),
+        )
+
+    async def _persist_hedging(event: HedgingPressureUpdate):
+        if runtime_flags.SEEDING_ACTIVE or batch_writer is None:
+            return
+        batch_writer.add(
+            "hedging_pressure",
+            hedging_pressure_update_to_row_dict(event),
+        )
+
+    async def _persist_uoa(event: UOAEvent):
+        if runtime_flags.SEEDING_ACTIVE or batch_writer is None:
+            return
+        batch_writer.add("uoa_events", uoa_event_to_row_dict(event))
+
+    async def _persist_large_trade_alert(event: LargeTradeAlert):
+        if runtime_flags.SEEDING_ACTIVE or batch_writer is None:
+            return
+        batch_writer.add(
+            "large_trade_alerts",
+            large_trade_alert_to_row_dict(event),
+        )
+
+    async def _persist_large_trade_followthrough(event: LargeTradeFollowThroughAlert):
+        if runtime_flags.SEEDING_ACTIVE or batch_writer is None:
+            return
+        batch_writer.add(
+            "large_trade_followthroughs",
+            large_trade_followthrough_to_row_dict(event),
+        )
+
+    async def _persist_svi_alert(event: SVIAlert):
+        if runtime_flags.SEEDING_ACTIVE or batch_writer is None:
+            return
+        batch_writer.add("svi_alerts", svi_alert_to_row_dict(event))
+
+    async def _persist_absorption(event: AbsorptionEvent):
+        if runtime_flags.SEEDING_ACTIVE or batch_writer is None:
+            return
+        batch_writer.add("absorption_events", absorption_event_to_row_dict(event))
+
+    async def _persist_sweep(event: SweepEvent):
+        if runtime_flags.SEEDING_ACTIVE or batch_writer is None:
+            return
+        batch_writer.add("sweep_events", sweep_event_to_row_dict(event))
+
+    async def _persist_svi_update(event: SVIUpdate):
+        if runtime_flags.SEEDING_ACTIVE or batch_writer is None:
+            return
+        batch_writer.add("svi_metrics", svi_update_to_row_dict(event))
+
+    async def _persist_delta_update(event: DeltaUpdate):
+        if runtime_flags.SEEDING_ACTIVE or batch_writer is None:
+            return
+        for row in delta_update_to_metric_rows(event):
+            batch_writer.add("delta_metrics", row)
+        batch_writer.add(
+            "session_cvd",
+            delta_update_to_session_cvd_row_dict(event),
+        )
+
+    async def _persist_signal_event(event: SignalUpdated):
+        if runtime_flags.SEEDING_ACTIVE or batch_writer is None:
+            return
+        batch_writer.add(
+            "signal_events",
+            {
+                "ts": event.timestamp,
+                "signal_id": event.signal_id,
+                "update_type": event.update_type,
+                "target_index": event.target_index,
+                "instrument": event.instrument,
+                "signal_type": event.signal_type,
+                "confidence": event.confidence,
+            },
+        )
+
+    async def _persist_flow_absorption(event: FlowAbsorptionEvent):
+        if runtime_flags.SEEDING_ACTIVE or batch_writer is None:
+            return
+        batch_writer.add(
+            "flow_absorption_events",
+            {
+                "ts": event.timestamp,
+                "instrument": event.instrument,
+                "detection_method": event.detection_method,
+                "timeframe": event.timeframe,
+                "window_seconds": event.window_seconds,
+                "side": event.side.value,
+                "returns_points": event.returns_points,
+                "directional_return_points": event.directional_return_points,
+                "returns_floor_points": event.returns_floor_points,
+                "delta": event.delta,
+                "delta_threshold": event.delta_threshold,
+                "ft_volume_total": event.ft_volume_total,
+                "originating_trade_id": event.originating_trade_id,
+                "signal_horizon": event.signal_horizon.value,
+            },
+        )
+
+    event_bus.subscribe(ProgramDetectionEvent, on_program)
+    event_bus.subscribe(ProgramDetectionEvent, _persist_program)
+    event_bus.subscribe(HedgingPressureUpdate, _persist_hedging)
+    event_bus.subscribe(SVIAlert, on_svi_alert)
+    event_bus.subscribe(SVIAlert, _persist_svi_alert)
+    event_bus.subscribe(LargeTradeAlert, on_large_trade_alert)
+    event_bus.subscribe(LargeTradeAlert, _persist_large_trade_alert)
+    event_bus.subscribe(LargeTradeFollowThroughAlert, on_large_trade_followthrough)
+    event_bus.subscribe(
+        LargeTradeFollowThroughAlert,
+        _persist_large_trade_followthrough,
+    )
+    event_bus.subscribe(LiquidityMarkerEvent, on_liquidity_marker)
+    event_bus.subscribe(LiquidityMarkerEvent, _persist_liquidity_marker)
+    event_bus.subscribe(LiquidityKeyLevelEvent, _persist_liquidity_key_level)
+    event_bus.subscribe(LiquidityRegimeEvent, _persist_liquidity_regime)
+    event_bus.subscribe(AbsorptionEvent, on_absorption)
+    event_bus.subscribe(AbsorptionEvent, _persist_absorption)
+    event_bus.subscribe(SweepEvent, on_sweep)
+    event_bus.subscribe(SweepEvent, _persist_sweep)
+    event_bus.subscribe(UOAEvent, _persist_uoa)
+    event_bus.subscribe(SVIUpdate, _persist_svi_update)
+    event_bus.subscribe(DeltaUpdate, _persist_delta_update)
+    event_bus.subscribe(SignalUpdated, _persist_signal_event)
+    event_bus.subscribe(FlowAbsorptionEvent, on_flow_absorption)
+    event_bus.subscribe(FlowAbsorptionEvent, _persist_flow_absorption)
+
+    if uoa_signal_provider is not None:
+        uoa_signal_provider.on_alert(
+            lambda alert: asyncio.create_task(on_uoa_alert(alert))
+        )
+
+
+async def main() -> None:
+    """Main entry point — initialises all components and runs the event loop."""
+
+    # Load .env
+    load_dotenv()
+
+    # ── 1. Logging ──────────────────────────────────────────────────────────
+    from .core.logging import setup_logging
+
+    setup_logging(
+        level=os.getenv("LOG_LEVEL", "INFO"),
+        fmt=os.getenv("LOG_FORMAT", "json"),
+        log_dir=os.path.join(os.getenv("DATA_ROOT", "data"), "logs"),
+    )
+    logger.info("Starting BookSmart v%s", "0.1.0")
+
+    # ── 2. Config ───────────────────────────────────────────────────────────
+    from .config import (
+        FeedMode,
+        OptionsProvider,
+        load_ai_config,
+        load_config,
+        load_large_trade_config,
+        load_options_config,
+        load_telegram_config,
+    )
+
+    settings = load_config()
+    ai_config = load_ai_config()
+    tg_config = load_telegram_config()
+    large_trade_config = load_large_trade_config()
+    options_settings = load_options_config()
+    nats_config = None
+    if settings.feed_mode == FeedMode.NATS:
+        from .feeds.nats_feed import NatsFeedConfig
+
+        nats_config = NatsFeedConfig()
+
+    # ── 3. Database ─────────────────────────────────────────────────────────
+    from .core.booksmart_data import init_booksmart_data
+    from .core.database import init_postgres
+
+    postgres_ready = False
+    try:
+        await init_postgres(settings.database_url)
+        postgres_ready = True
+        logger.info("PostgreSQL connected")
+    except Exception:
+        logger.warning("PostgreSQL not available — running without database")
+
+    try:
+        await init_booksmart_data(settings.database_url)
+        logger.info("booksmart_data store ready")
+    except Exception:
+        logger.warning(
+            "booksmart_data store not available — app-state persistence degraded"
+        )
+
+    from .core.database import get_pg_session
+    from .indicators.volume_profile import analytics as vp_analytics
+    from .indicators.volume_profile.repository import VolumeProfileRepository
+
+    volume_profile_repo = VolumeProfileRepository(session_factory=get_pg_session)
+
+    batch_writer = None
+    capture_recorder = None
+    coverage_tracker = None
+    if (
+        postgres_ready
+        and settings.feed_mode == FeedMode.NATS
+        and settings.recorder_enabled
+    ):
+        from .recorder import BatchWriter, CaptureRecorder, CoverageTracker
+
+        assert nats_config is not None
+        batch_writer = BatchWriter(get_pg_session, settings)
+        coverage_tracker = CoverageTracker(batch_writer)
+        capture_recorder = CaptureRecorder(
+            batch_writer,
+            nats_config.url,
+            mbp_sample_seconds=settings.recorder_mbp_sample_seconds,
+            mbp_enabled=settings.recorder_mbp_enabled,
+            options_underlying=options_settings.rithmic_underlying,
+            coverage_tracker=coverage_tracker,
+        )
+        logger.info("Live capture recorder configured")
+
+    # ── 4. Event bus ────────────────────────────────────────────────────────
+    from .core.event_bus import EventBus
+
+    event_bus = EventBus()
+    logger.info("Event bus ready")
+
+    # ── 4b. WebSocket server ───────────────────────────────────────────────
+    from .feeds.rithmic.order_book import OrderBook
+
+    order_book = OrderBook()
+    logger.info("Shared order book ready")
+
+    ws_server = None
+    options_status: tuple[bool, str] = (False, "Options feed disabled")
+
+    def _set_options_status(connected: bool, message: str) -> None:
+        nonlocal options_status, ws_server
+        status = (connected, message)
+        if status != options_status:
+            options_status = status
+            logger.info(
+                "Options status updated: connected=%s message=%s",
+                connected,
+                message,
+            )
+        else:
+            options_status = status
+        _sync_ws_options_status(ws_server, options_status)
+
+    from .feeds.base import BaseFeed
+
+    # Shared order book used by all indicators. For Rithmic, we pass this
+    # into the feed so both the feed's MBOHandler and main.py share ONE
+    # instance (avoiding double-processing).
+
+    feed: BaseFeed
+    if settings.feed_mode == FeedMode.SYNTHETIC:
+        from .feeds.simulator.synthetic_feed import SyntheticFeed
+
+        feed = SyntheticFeed()
+        logger.info("Using SYNTHETIC feed")
+    elif settings.feed_mode == FeedMode.REPLAY:
+        from .feeds.simulator.replay_feed import ReplayFeed
+
+        feed = ReplayFeed(
+            settings.replay_file,
+            speed=settings.replay_speed,
+            loop=settings.replay_loop,
+        )
+        logger.info(
+            "Using REPLAY feed: %s (speed=%.1fx, loop=%s)",
+            settings.replay_file,
+            settings.replay_speed,
+            settings.replay_loop,
+        )
+    else:
+        from .feeds.nats_feed import NatsFeed
+
+        assert nats_config is not None
+        feed = NatsFeed(nats_config, event_bus, order_book=order_book)
+        logger.info("Using NATS feed (via rithmic-bridge sidecar)")
+
+    # ── 5b. Active Instrument Provider ────────────────────────────────────────
+    from .core.active_instrument import ActiveInstrumentProvider
+    from .feeds.nats_feed import NatsFeed
+
+    instrument_provider = ActiveInstrumentProvider.from_env()
+
+    # Inject the feed as the bridge-driven source if available. NatsFeed's
+    # persistent rithmic.front_month.> subscription will populate the
+    # provider's cache via the push listener registered in set_feed().
+    if isinstance(feed, NatsFeed):
+        instrument_provider.set_feed(feed)
+        # Connect NATS early so the bridge pull (tier 3) can succeed.
+        # connect() is idempotent — the later connect_market_feeds() is a
+        # no-op on the connection step and only does subscribe().
+        await feed.connect()
+        try:
+            active_instrument = await instrument_provider.resolve_active_instrument_async(
+                pull_timeout=10.0,
+            )
+        except Exception as ex:
+            logger.warning(
+                "active_instrument.startup_resolve_failed: %s — using sync fallback",
+                ex,
+            )
+            active_instrument = instrument_provider.get_active_instrument()
+    else:
+        # Synthetic/replay modes — bridge not in play. Sync resolution
+        # walks env → calendar fallback chain.
+        active_instrument = instrument_provider.get_active_instrument()
+
+    active_symbol = active_instrument.split(":", 1)[0]
+    instrument_provider.prime_initial_instrument(active_instrument)
+    instrument_info = instrument_provider.get_info()
+    logger.info(
+        "Active instrument: %s source=%s override=%s days_until_roll=%d",
+        active_instrument,
+        instrument_info.source,
+        instrument_info.is_override,
+        instrument_info.days_until_roll,
+    )
+
+    # ── 6. Indicators ───────────────────────────────────────────────────────
+    from .indicators.absorption.detector import AbsorptionDetector
+    from .indicators.absorption.flow_absorption import FlowAbsorptionDetector
+    from .indicators.absorption.config import FlowAbsorptionConfig
+    from .indicators.buysell_program.detection_manager import DetectionManager
+    from .indicators.delta.tracker import DeltaTracker
+    from .indicators.liquidity.heatmap import LiquidityHeatmap
+    from .indicators.liquidity.historical_levels import HistoricalLevelProvider
+    from .indicators.liquidity.level_reaction import LevelReactionMonitor
+
+    from .indicators.volume_profile.tracker import VolumeProfileTracker
+
+    from .feeds.bars import BarReturnsProvider, BarSeries, load_bars_config
+    from .feeds.bars.feed import RithmicBarFeed
+    from .feeds.bars.large_trade_repository import LargeTradeRepository
+    from .feeds.bars.repository import BarRepository
+
+    from .config import (
+        load_absorption_config,
+        load_buysell_config,
+        load_heatmap_config,
+        load_volume_profile_config,
+    )
+
+    absorption = AbsorptionDetector(event_bus, config=load_absorption_config(), order_book=order_book)
+
+    # ── 6b. OHLCV bars / bar-returns ─────────────────────────────────────────
+    # Live minute bars from the bridge feed a warm in-memory BarSeries; the
+    # returns provider derives windowed point/percent returns from it for the
+    # delta tracker. Persistence is best-effort (BarRepository degrades when
+    # PostgreSQL is unavailable), so it is built whenever persist is enabled.
+    bars_cfg = load_bars_config()
+    bar_series = BarSeries(maxlen=bars_cfg.lookback_hours * 60)
+    bar_returns_provider = BarReturnsProvider(
+        bar_series,
+        staleness_s=bars_cfg.staleness_seconds,
+        min_coverage=bars_cfg.min_coverage,
+        span_floor=bars_cfg.returns_span_floor,
+    )
+    bar_repo = BarRepository(session_factory=get_pg_session) if bars_cfg.persist else None
+    large_trade_repo = LargeTradeRepository(session_factory=get_pg_session)
+    bar_feed = RithmicBarFeed(bars_cfg, bar_series, repository=bar_repo) if bars_cfg.enabled else None
+
+    delta = DeltaTracker(
+        event_bus,
+        returns_provider=bar_returns_provider if bars_cfg.enabled else None,
+        price_regime_enabled=ai_config.price_regime_enabled,
+    )
+    flow_absorption = FlowAbsorptionDetector(
+        event_bus,
+        config=FlowAbsorptionConfig(),
+        returns_provider=bar_returns_provider if bars_cfg.enabled else None,
+    )
+    programs = DetectionManager(event_bus, config=load_buysell_config())
+    heatmap_config = load_heatmap_config()
+    vp_config = load_volume_profile_config()
+    volume_profile = VolumeProfileTracker.from_heatmap_config(
+        heatmap_config, vp_config=vp_config
+    )
+    heatmap = LiquidityHeatmap(event_bus, heatmap_config, instrument=active_symbol, volume_profile=volume_profile)
+    level_reaction_monitor = LevelReactionMonitor(
+        event_bus,
+        heatmap_config,
+        instrument=active_symbol,
+        value_reject_enabled=ai_config.value_reject_enabled,
+    )
+    # Historical hi/lo fusion-candidate provider (rolls up persisted minute bars
+    # off the hot path). Constructed only when bar persistence is on AND the
+    # feature is enabled; otherwise None and the heatmap candidate cache stays
+    # empty (no behavioural change).
+    historical_level_provider = (
+        HistoricalLevelProvider(bar_repo, active_symbol, heatmap_config)
+        if (bar_repo is not None and heatmap_config.hilo_enabled)
+        else None
+    )
+    last_hilo_recompute: datetime | None = None
+
+    def _current_mid() -> float | None:
+        mid = heatmap._last_mid_price
+        if mid is not None:
+            return mid
+        bbo = order_book.get_bbo()
+        if bbo is not None and bbo.bid > 0 and bbo.ask > 0:
+            return (bbo.bid + bbo.ask) / 2.0
+        return None
+
+    async def _recompute_historical_levels() -> bool:
+        """Refresh hi/lo candidates and push them into the heatmap cache.
+
+        Best-effort: a missing mid or provider degrades to a no-op (returns
+        False so the caller leaves ``last_hilo_recompute`` unset and retries on
+        the next cadence); the provider itself never raises. Coverage shortfalls
+        are logged once inside refresh.
+        """
+        nonlocal last_hilo_recompute
+        if historical_level_provider is None:
+            return False
+        mid = _current_mid()
+        if mid is None:
+            return False
+        await historical_level_provider.refresh(mid)
+        heatmap.set_historical_candidates(historical_level_provider.candidates())
+        last_hilo_recompute = datetime.now(timezone.utc)
+        return True
+
+    async def _refresh_naked_pocs(symbol: str) -> None:
+        recent = await volume_profile_repo.get_recent(
+            symbol, vp_config.naked_poc_lookback_sessions
+        )
+        volume_profile.set_naked_pocs(vp_analytics.compute_naked_pocs(recent))
+
+    try:
+        prior = await volume_profile_repo.get_latest(active_symbol)
+        volume_profile.set_prior_day(prior)
+        await _refresh_naked_pocs(active_symbol)
+    except Exception:
+        logger.warning("volume_profile.prior_day_seed_failed", exc_info=True)
+
+    # Seed the historical hi/lo candidates once at startup (best-effort; no-ops
+    # until a mid is available, then the session monitor keeps them fresh).
+    await _recompute_historical_levels()
+
+    from .config import load_svi_config
+    from .indicators.svi.tracker import SVITracker
+    from .indicators.large_trades import LargeTradeTracker
+
+    svi = SVITracker(event_bus, config=load_svi_config())
+    large_trades = LargeTradeTracker(large_trade_config)
+    logger.info("Indicators initialised (incl. SVI and large trades)")
+
+    # ── 6a. Auto-roll wiring ─────────────────────────────────────────────────
+    # When the bridge pushes a front-month change (or the calendar-based poll
+    # fires it in synthetic/replay mode) we:
+    #   1. Send `roll` to the bridge so the new contract gets MBO/MBP/BBO/Trade
+    #      subscriptions and the old one is dropped.
+    #   2. Reset Camp A indicators (label-keyed state buffers) so the new
+    #      contract starts with clean state — matches the operator's full-reset
+    #      preference. Camp B indicators (per-instrument-keyed state dicts:
+    #      SVI, absorption, programs) reset implicitly: the new symbol key
+    #      gets a fresh state slot on first event.
+    async def _on_instrument_change(old: str, new: str) -> None:
+        nonlocal active_instrument, active_symbol, last_hilo_recompute
+        if old == new:
+            return  # defensive: provider should already filter this
+        try:
+            old_sym = old.split(":", 1)[0]
+            new_sym = new.split(":", 1)[0]
+            exchange = (new.split(":", 1) + [active_instrument.split(":")[-1]])[1]
+
+            logger.info(
+                "active_instrument.rolling: %s → %s exchange=%s",
+                old, new, exchange,
+            )
+
+            if isinstance(feed, NatsFeed):
+                await feed.roll_contract(old_sym, new_sym, exchange)
+
+            heatmap.reset(new_sym)
+            level_reaction_monitor.reset(new_sym)
+            delta.reset(new_sym)
+            # Drop stale hi/lo candidates and re-point the provider at the new
+            # contract; the next session-monitor cadence repopulates them.
+            if historical_level_provider is not None:
+                heatmap.set_historical_candidates([])
+                historical_level_provider.repoint(new_sym)
+                last_hilo_recompute = None
+            if bar_feed:
+                try:
+                    await bar_feed.on_instrument_change(new_sym, exchange)
+                except Exception:
+                    logger.warning(
+                        "bars.rollover_failed sym=%s", new_sym, exc_info=True
+                    )
+            svi.reset_session()
+            try:
+                snap = volume_profile.snapshot(
+                    date=datetime.now(timezone.utc).date(), instrument=old_sym
+                )
+                if snap:
+                    await volume_profile_repo.save(snap)
+            except Exception:
+                logger.warning(
+                    "volume_profile.rollover_snapshot_failed sym=%s", old_sym, exc_info=True
+                )
+            volume_profile.reset_session(clear_developing=True)
+            try:
+                prior = await volume_profile_repo.get_latest(new_sym)
+                volume_profile.set_prior_day(prior)
+                await _refresh_naked_pocs(new_sym)
+            except Exception:
+                logger.warning(
+                    "volume_profile.rollover_prior_day_failed sym=%s", new_sym, exc_info=True
+                )
+            absorption.reset_session()
+            flow_absorption.reset_session()
+            programs.reset_session()
+            large_trades.reset_session()
+            # Expected contract-roll wipe — tagged so it is distinguishable from
+            # a reconnect incident and never counts toward the reconnect rate.
+            monitoring.notify_indicator_reset("roll")
+
+            active_instrument = new
+            active_symbol = new_sym
+
+            logger.info("active_instrument.roll_complete: %s → %s", old, new)
+        except Exception:
+            logger.exception(
+                "active_instrument.roll_failed %s → %s", old, new
+            )
+
+    instrument_provider.on_instrument_change(_on_instrument_change)
+
+    # Belt-and-braces poll for synthetic/replay modes that don't get bridge
+    # push notifications. No-op when the bridge push is live (the provider's
+    # _last_instrument is updated synchronously by the push listener so the
+    # poll's diff check always says "unchanged").
+    if not isinstance(feed, NatsFeed):
+        async def _periodic_roll_check() -> None:
+            while True:
+                try:
+                    await asyncio.sleep(300.0)  # every 5 minutes
+                    instrument_provider.check_for_roll()
+                except asyncio.CancelledError:
+                    break
+                except Exception:
+                    logger.exception("periodic_roll_check_failed")
+
+        asyncio.create_task(_periodic_roll_check())
+        logger.info("Periodic roll-check scheduled (non-bridge feed)")
+
+    # ── 6b. Session scheduler (needed by Options engine) ────────────────────
+    from .killzones.scheduler import KillzoneScheduler, _is_dst_active
+
+    killzones = KillzoneScheduler()
+
+    # ── 7. Options ──────────────────────────────────────────────────────────
+    from .options.config import OptionsEngineConfig
+    from .options.engine import OptionsEngine
+    from .options.feeds import NatsOptionsFeed
+    from .options.repository import OptionsRepository
+    from .options.startup import initialize_options_feed
+    from .options.uoa import (
+        UOADetector,
+        UOASignalProvider,
+        CALIBRATED_UOA_CONFIG,
+        GC_OPTIONS_ADV_SEED_PER_STRIKE,
+    )
+    from .options.uoa.adv_fetcher import ADVFetcher
+
+    _engine_fields = {f.name for f in __import__("dataclasses").fields(OptionsEngineConfig)}
+    options_config = OptionsEngineConfig(
+        **{k: v for k, v in options_settings.model_dump().items() if k in _engine_fields}
+    )
+    # Label live Rithmic options analytics with the configured underlying (GC)
+    # instead of the OIC default "GLD", so persisted snapshots and emitted
+    # OptionsUpdate/HedgingPressureUpdate carry the real instrument. An explicit
+    # non-default symbol is left untouched.
+    if options_settings.provider == OptionsProvider.RITHMIC and options_config.symbol == "GLD":
+        options_config.symbol = options_settings.rithmic_underlying
+    options_repo = OptionsRepository()
+
+    options_feed = initialize_options_feed(
+        options_settings=options_settings,
+        set_options_status=_set_options_status,
+    )
+
+    if hasattr(feed, "add_bridge_restart_callback") and hasattr(
+        options_feed, "resubscribe_after_bridge_restart"
+    ):
+        feed.add_bridge_restart_callback(options_feed.resubscribe_after_bridge_restart)
+        logger.info("Options feed resubscribe wired to bridge-restart detection")
+
+    if NatsOptionsFeed is not None and isinstance(options_feed, NatsOptionsFeed):
+        options_feed.set_status_callback(_set_options_status)
+        # Route spot-symbol resolution through the active-instrument provider
+        # so the options feed honours operator override + bridge-driven roll
+        # instead of recomputing the front month locally on every subscribe.
+        options_feed.set_instrument_provider(instrument_provider)
+
+        async def _on_options_contract_roll(old: str, new: str) -> None:
+            if old == new:
+                return
+            try:
+                await options_feed.on_contract_roll()
+            except Exception:
+                logger.exception(
+                    "options.contract_roll_failed %s → %s", old, new
+                )
+
+        instrument_provider.on_instrument_change(_on_options_contract_roll)
+
+    # The live trade-fed UOA detector (wired below to the option trade stream)
+    # supersedes the snapshot adapter (degraded path) since Phase 2 live option
+    # trades. The UOASnapshotAdapter class is retained for snapshot-only feeds.
+
+    options = OptionsEngine(
+        feed=options_feed,
+        config=options_config,
+        event_bus=event_bus,
+        repository=options_repo,
+    )
+
+    logger.info(
+        "Options engine ready (feed=%s, repo=active)",
+        "active" if options_feed else "none",
+    )
+
+    # ── 7b. UOA Detection ────────────────────────────────────────────────────
+    adv_fetcher = ADVFetcher()
+    uoa_detector = UOADetector(config=CALIBRATED_UOA_CONFIG, adv_fetcher=adv_fetcher)
+    uoa_signal_provider = UOASignalProvider(event_bus)
+
+    # Push the engine's per-strike computed deltas + open interest into the
+    # detector (live option trades carry delta=None and no OI) so moneyness /
+    # short-dated use real delta and the volume/OI dimension has a live
+    # denominator. Set post-construction (engine built above).
+    options._greeks_sink = uoa_detector.update_greeks
+    options._oi_sink = uoa_detector.update_open_interest
+
+    # Snapshot/polling providers (OIC) have no trade stream, so the engine's
+    # snapshot UOA hook derives volume-spike-only UOA via the snapshot adapter.
+    if options_settings.provider == OptionsProvider.OIC:
+        from .options.uoa.snapshot_adapter import UOASnapshotAdapter
+
+        options.uoa_adapter = UOASnapshotAdapter(
+            config=CALIBRATED_UOA_CONFIG, adv_fetcher=adv_fetcher
+        )
+        logger.info(
+            "Options provider=oic: UOA snapshot adapter wired (volume-spike only)"
+        )
+
+    # Seed the detector with hardcoded options ADV so volume-spike
+    # detection works from day 1.  The ADVFetcher will transition to a
+    # rolling 5-day baseline once enough daily volumes are recorded.
+    # See config.py "Hardcoded ADV Seeds" for caveats.
+    logger.info(
+        "UOA options ADV seed: %d contracts/strike (hardcoded — see config.py)",
+        GC_OPTIONS_ADV_SEED_PER_STRIKE,
+    )
+
+    logger.info("UOA detector and signal provider ready")
+
+    replay_seeder_bundle = SimpleNamespace(
+        absorption=absorption,
+        delta=delta,
+        volume_profile=volume_profile,
+        svi=svi,
+        programs=programs,
+        large_trades=large_trades,
+        heatmap=heatmap,
+        options_engine=options,
+        uoa_detector=uoa_detector,
+        adv_fetcher=adv_fetcher,
+    )
+
+    # Feed live option trades (NATS bridge only) into the UOA detector and
+    # publish any resulting event so the already-subscribed UOASignalProvider
+    # can act on it. The detector is otherwise never fed a trade stream.
+    if NatsOptionsFeed is not None and isinstance(options_feed, NatsOptionsFeed):
+
+        async def _on_option_trade(trade):
+            if not market_data_allowed():
+                return
+            # A trade can trip several UOA checks at once; publish each hit.
+            for event in uoa_detector.process_trade(trade):
+                await event_bus.publish(event)
+
+        options_feed.set_trade_callback(_on_option_trade)
+        logger.info("UOA detector wired to live option trade stream")
+
+    # ── 8. Economic Calendar ──────────────────────────────────────────────────
+    from .news.calendar import EconomicCalendar
+    from .websocket.server import WebSocketServer
+
+    calendar_state_file = os.path.join(settings.data_root, "calendar_state.json")
+    calendar = EconomicCalendar(state_file=calendar_state_file)
+    ws_server = WebSocketServer(
+        event_bus,
+        order_book=order_book,
+        calendar=calendar,
+        bar_repo=bar_repo,
+        large_trade_repo=large_trade_repo,
+    )
+    ws_server.set_options_status(*options_status)
+
+    # ── 9. (Session scheduler moved to 6b above) ───────────────────────────
+
+    # ── 10. AI engine ───────────────────────────────────────────────────────
+    from .ai.context_engine import ContextEngine
+    from .ai.orchestrator import AIOrchestrator
+    from .ai.prompt_builder import PromptBuilder
+    from .ai.providers import (
+        AlibabaProvider,
+        ClaudeProvider,
+        DeepSeekProvider,
+        GeminiProvider,
+        GrokProvider,
+        OpenRouterProvider,
+        ProviderManager,
+    )
+
+    providers = ProviderManager(default=ai_config.default_provider.value)
+    ai_provider_env_hints = {
+        "claude": "ANTHROPIC_API_KEY or AI_ANTHROPIC_API_KEY",
+        "deepseek": "DEEPSEEK_API_KEY or AI_DEEPSEEK_API_KEY",
+        "grok": "GROK_API_KEY or AI_GROK_API_KEY",
+        "gemini": "GEMINI_API_KEY or AI_GEMINI_API_KEY",
+        "openrouter": "OPENROUTER_API_KEY or AI_OPENROUTER_API_KEY",
+        "alibaba": "ALIBABA_API_KEY or AI_ALIBABA_API_KEY or DASHSCOPE_API_KEY",
+    }
+    if ai_config.anthropic_api_key:
+        providers.register("claude", ClaudeProvider(ai_config.anthropic_api_key))
+    if ai_config.deepseek_api_key:
+        providers.register("deepseek", DeepSeekProvider(ai_config.deepseek_api_key))
+    if ai_config.grok_api_key:
+        providers.register("grok", GrokProvider(ai_config.grok_api_key))
+    if ai_config.gemini_api_key:
+        providers.register("gemini", GeminiProvider(ai_config.gemini_api_key))
+    if ai_config.openrouter_api_key:
+        providers.register("openrouter", OpenRouterProvider(ai_config.openrouter_api_key))
+    if ai_config.alibaba_api_key:
+        providers.register(
+            "alibaba",
+            AlibabaProvider(
+                ai_config.alibaba_api_key,
+                base_url=ai_config.alibaba_base_url,
+                explicit_cache=ai_config.alibaba_explicit_cache,
+            ),
+        )
+
+    ai_provider_stats = providers.get_stats()
+    registered_ai_providers = ai_provider_stats["available_providers"]
+    if not registered_ai_providers:
+        logger.warning(
+            "No AI providers registered. Configure at least one provider key: %s. "
+            "AI-generated signals and briefs will be unavailable until a provider is configured.",
+            "; ".join(ai_provider_env_hints.values()),
+        )
+    else:
+        registered_list = ", ".join(registered_ai_providers)
+        if ai_config.default_provider.value not in registered_ai_providers:
+            logger.warning(
+                "Default AI provider '%s' is unavailable at startup. Configure %s or change AI_DEFAULT_PROVIDER. "
+                "Registered providers: %s.",
+                ai_config.default_provider.value,
+                ai_provider_env_hints.get(ai_config.default_provider.value, "the matching API key"),
+                registered_list,
+            )
+        role_providers = {
+            "macro": ai_config.macro_provider,
+            "brief": ai_config.brief_provider,
+            "micro": ai_config.micro_provider,
+            "veto": ai_config.veto_provider,
+            "specialist": ai_config.specialist_provider,
+        }
+        for role_name, provider_name in _missing_ai_role_providers(
+            role_providers, registered_ai_providers
+        ):
+            logger.warning(
+                "%s AI provider '%s' is unavailable at startup. Falling back to registered providers: %s.",
+                role_name,
+                provider_name,
+                registered_list,
+            )
+
+    context_engine = ContextEngine(
+        delta_tracker=delta,
+        absorption_detector=absorption,
+        detection_manager=programs,
+        liquidity_heatmap=heatmap,
+        options_engine=options,
+        calendar=calendar,
+        killzone_scheduler=killzones,
+        svi_tracker=svi,
+        large_trade_tracker=large_trades,
+        volume_profile_tracker=volume_profile,
+        level_reaction_monitor=level_reaction_monitor,
+    )
+    prompt_builder = PromptBuilder()
+
+    def _csv_models(raw: str) -> tuple[str, ...]:
+        """Parse a comma-separated OpenRouter slug list into an ordered tuple."""
+        return tuple(m.strip() for m in raw.split(",") if m.strip())
+
+    orchestrator = AIOrchestrator(
+        providers,
+        context_engine,
+        prompt_builder,
+        event_bus,
+        uoa_detector=uoa_detector,
+        uoa_signal_provider=uoa_signal_provider,
+        macro_provider=ai_config.macro_provider,
+        macro_model=ai_config.macro_model,
+        micro_provider=ai_config.micro_provider,
+        micro_model=ai_config.micro_model,
+        brief_provider=ai_config.brief_provider,
+        brief_model=ai_config.brief_model,
+        brief_fallback_models=_csv_models(ai_config.brief_fallback_models),
+        micro_fallback_models=_csv_models(ai_config.micro_fallback_models),
+        veto_provider=ai_config.veto_provider,
+        veto_model=ai_config.veto_model,
+        veto_fallback_models=_csv_models(ai_config.veto_fallback_models),
+        brief_reasoning_effort=ai_config.brief_reasoning_effort,
+        micro_reasoning_effort=ai_config.micro_reasoning_effort,
+        veto_reasoning_effort=ai_config.veto_reasoning_effort,
+        signal_veto_enabled=ai_config.signal_veto_enabled,
+        signal_dedup_window_minutes=ai_config.signal_dedup_window_minutes,
+        bias_flip_confirmation_cycles=ai_config.bias_flip_confirmation_cycles,
+        armed_setup_enabled=ai_config.armed_setup_enabled,
+        armed_setup_min_p=ai_config.armed_setup_min_p,
+        hunt_directive_enabled=ai_config.hunt_directive_enabled,
+        reversal_surfacing_enabled=ai_config.reversal_surfacing_enabled,
+        value_reject_detector_active=ai_config.value_reject_enabled,
+    )
+
+    # ── 10b. Shadow "staging" orchestrator (ships dark) ─────────────────────
+    # A second orchestrator that runs on its own timer + EventBus, writes the
+    # staging SQLite tables, reads prod's cached canonical brief (zero macro
+    # cost, auto-fresh), and posts only to the staging Telegram thread. Guarded
+    # entirely on the master flag: when off, nothing here is constructed and the
+    # prod signal path is byte-identical. It shares providers / context_engine /
+    # prompt_builder / uoa_* by reference (read-safe) and does NOT rehydrate.
+    shadow_orchestrator = None
+    if ai_config.signal_shadow_enabled:
+        from .ai.orchestrator import SignalRepoBinding
+        from .signals import attempts as _staging_attempts
+        from .signals import repository as _staging_repository
+
+        staging_binding = SignalRepoBinding(
+            count_signals_for_session=_staging_repository.count_staging_signals_for_session,
+            record_attempt=_staging_attempts.record_staging_attempt,
+            update_signal_payload=_staging_repository.update_staging_signal_payload,
+            load_active_signals=_staging_repository.load_active_staging_signals,
+        )
+        shadow_event_bus = EventBus()
+        shadow_orchestrator = AIOrchestrator(
+            providers,
+            context_engine,
+            prompt_builder,
+            shadow_event_bus,
+            uoa_detector=uoa_detector,
+            uoa_signal_provider=uoa_signal_provider,
+            macro_provider=ai_config.macro_provider,
+            macro_model=ai_config.macro_model,
+            micro_provider=ai_config.micro_provider,
+            micro_model=ai_config.micro_model,
+            brief_provider=ai_config.brief_provider,
+            brief_model=ai_config.brief_model,
+            brief_fallback_models=_csv_models(ai_config.brief_fallback_models),
+            micro_fallback_models=_csv_models(ai_config.micro_fallback_models),
+            veto_provider=ai_config.veto_provider,
+            veto_model=ai_config.veto_model,
+            veto_fallback_models=_csv_models(ai_config.veto_fallback_models),
+            brief_reasoning_effort=ai_config.brief_reasoning_effort,
+            micro_reasoning_effort=ai_config.micro_reasoning_effort,
+            veto_reasoning_effort=ai_config.veto_reasoning_effort,
+            signal_veto_enabled=ai_config.signal_veto_enabled,
+            bias_flip_confirmation_cycles=ai_config.bias_flip_confirmation_cycles,
+            repo_binding=staging_binding,
+            external_brief_cache=True,
+            brief_source=orchestrator,
+        )
+        logger.info(
+            "Shadow staging orchestrator constructed (own EventBus + staging tables, "
+            "interval=%ss)",
+            ai_config.signal_shadow_interval_seconds,
+        )
+
+    # ── 10c. SPECIALIST orchestrator (the SOLE production bias path) ────────
+    # Always constructed (no longer dark/shadow). Builds the SpecialistRuntime +
+    # a SECOND orchestrator that GENERATES its own fused brief
+    # (external_brief_cache=False) with the rendered specialist panel injected.
+    # The fused panel feeds BOTH macro (the hourly brief) and micro (every
+    # 10-min signal slot). brief_source=orchestrator lets a CONTROL signal read
+    # prod's raw-data canonical brief if the shadow-compare path is reactivated.
+    specialist_shadow_orchestrator = None
+    from .ai.specialists import assert_matrix_consistency
+
+    # Startup sanity check on the cross-input matrix (CI enforces it too).
+    # Non-fatal: a mis-wired matrix logs here rather than crashing the shared
+    # process; the assembler degrades per-input at runtime regardless.
+    try:
+        assert_matrix_consistency()
+    except AssertionError as exc:  # pragma: no cover - startup sanity log
+        logger.error(
+            "Specialist cross-input matrix is inconsistent at startup: %s", exc
+        )
+
+    from types import SimpleNamespace as _SpecNS
+
+    from .ai.orchestrator import SignalRepoBinding
+    from .ai.specialists import SpecialistHistoryProvider, SpecialistRuntime
+    from .signals import attempts as _spec_attempts
+    from .signals import repository as _spec_repository
+
+    # Runtime config shim: SpecialistRuntime reads ai_config.specialist_*.
+    _spec_runtime_cfg = _SpecNS(
+        specialist_provider=ai_config.specialist_provider,
+        specialist_model=ai_config.specialist_model,
+        specialist_fallback_models=_csv_models(ai_config.specialist_fallback_models),
+        specialist_reasoning_effort=ai_config.specialist_reasoning_effort,
+        specialist_timeout_seconds=ai_config.specialist_timeout_seconds,
+        specialist_concurrency=ai_config.specialist_concurrency,
+        specialist_refresh_seconds=ai_config.specialist_refresh_seconds,
+        specialist_history_sessions=ai_config.specialist_history_sessions,
+    )
+    # Historical-context lane (P8, decision 3/4). Wired only behind the dark flag;
+    # when off the runtime's provider is None and the composed prompt is byte-
+    # identical to today.
+    _specialist_history_provider = (
+        SpecialistHistoryProvider(settings=ai_config)
+        if ai_config.specialist_history_enabled
+        else None
+    )
+    specialist_binding = SignalRepoBinding(
+        count_signals_for_session=_spec_repository.count_staging_signals_for_session,
+        record_attempt=_spec_attempts.record_staging_attempt,
+        update_signal_payload=_spec_repository.update_staging_signal_payload,
+        load_active_signals=_spec_repository.load_active_staging_signals,
+    )
+    specialist_event_bus = EventBus()
+    specialist_shadow_orchestrator = AIOrchestrator(
+        providers,
+        context_engine,
+        prompt_builder,
+        specialist_event_bus,
+        uoa_detector=uoa_detector,
+        uoa_signal_provider=uoa_signal_provider,
+        macro_provider=ai_config.macro_provider,
+        macro_model=ai_config.macro_model,
+        micro_provider=ai_config.micro_provider,
+        micro_model=ai_config.micro_model,
+        brief_provider=ai_config.brief_provider,
+        brief_model=ai_config.brief_model,
+        brief_fallback_models=_csv_models(ai_config.brief_fallback_models),
+        micro_fallback_models=_csv_models(ai_config.micro_fallback_models),
+        veto_provider=ai_config.veto_provider,
+        veto_model=ai_config.veto_model,
+        veto_fallback_models=_csv_models(ai_config.veto_fallback_models),
+        brief_reasoning_effort=ai_config.brief_reasoning_effort,
+        micro_reasoning_effort=ai_config.micro_reasoning_effort,
+        veto_reasoning_effort=ai_config.veto_reasoning_effort,
+        signal_veto_enabled=ai_config.signal_veto_enabled,
+        bias_flip_confirmation_cycles=ai_config.bias_flip_confirmation_cycles,
+        # P3 EMERGING advisory lives in fuse_panel, which ONLY this specialist
+        # orchestrator runs — and this orchestrator IS the sole production bias
+        # path, so these are live production flags (see config.py). Threaded here
+        # alone; the prod/raw and shadow-compare orchestrators never fuse a panel.
+        flow_emerging_enabled=ai_config.flow_emerging_enabled,
+        flow_emerging_counts_lone_leg=ai_config.flow_emerging_counts_lone_leg,
+        value_reject_detector_active=ai_config.value_reject_enabled,
+        repo_binding=specialist_binding,
+        external_brief_cache=False,  # GENERATES its own fused brief
+        brief_source=orchestrator,   # CONTROL reads prod's raw-data directive
+        specialist_runtime=SpecialistRuntime(
+            orchestrator, _spec_runtime_cfg, _specialist_history_provider
+        ),
+    )
+    logger.info(
+        "Specialist orchestrator constructed (fused brief is the sole bias path, "
+        "model=%s)",
+        ai_config.specialist_model,
+    )
+    _specialist_probe_runtime = getattr(
+        specialist_shadow_orchestrator, "_specialist_runtime", None
+    )
+    if _specialist_probe_runtime is not None:
+        # ``probe_model`` is best-effort and never raises (it catches every
+        # failure and returns False), so the return value — not an exception — is
+        # authoritative. The fused brief is the SOLE production bias source for
+        # both macro and micro, so an unreachable specialist model at startup is
+        # FATAL: refuse to start rather than silently stalling every 10-minute
+        # signal slot or emitting a degenerate directive.
+        try:
+            probe_ok = await _specialist_probe_runtime.probe_model()
+        except Exception:
+            probe_ok = False
+            logger.warning("Specialist startup probe raised", exc_info=True)
+        if not probe_ok:
+            raise RuntimeError(
+                "Specialist startup probe FAILED — refusing to start with an "
+                "unreachable specialist model (the fused brief is the sole "
+                "production bias source, so a dead probe would stall every signal "
+                "slot). Fix AI_SPECIALIST_MODEL/AI_SPECIALIST_PROVIDER."
+            )
+
+    # Deploys always restart containers and ``_active_signals`` is in-memory, so
+    # re-seed the TARGET_HIT / STOP_HIT lifecycle from recent ACTIVE rows on boot
+    # (best-effort — returns 0 on any load failure).
+    rehydrated_signals = await orchestrator.rehydrate_active_signals()
+    logger.info("Rehydrated %d active signal(s) from persistence on boot", rehydrated_signals)
+
+    # ── 11. Telegram bot ────────────────────────────────────────────────────
+    from .telegram.bot import BookSmartBot
+
+    bot = BookSmartBot(
+        token=tg_config.bot_token,
+        group_id=tg_config.group_id,
+        liquidity_thread_id=tg_config.liquidity_thread_id,
+        key_levels_thread_id=tg_config.key_levels_thread_id,
+        buysell_thread_id=tg_config.buysell_thread_id,
+        signals_thread_id=tg_config.signals_thread_id,
+        signals_staging_thread_id=tg_config.signals_staging_thread_id,
+        svi_thread_id=tg_config.svi_thread_id,
+        delta_thread_id=tg_config.delta_thread_id,
+        liquidity_marker_thread_id=tg_config.liquidity_marker_thread_id,
+        hedging_thread_id=tg_config.hedging_thread_id,
+        hedging_0dte_thread_id=tg_config.hedging_0dte_thread_id,
+        large_trades_thread_id=tg_config.large_trades_thread_id,
+        absorption_thread_id=tg_config.absorption_thread_id,
+        monitoring_thread_id=tg_config.monitoring_thread_id,
+        uoa_thread_id=tg_config.uoa_thread_id,
+        briefs_thread_id=tg_config.briefs_thread_id,
+        news_thread_id=tg_config.news_thread_id,
+        key_level_bucket_ticks=heatmap.config.cluster_ticks,
+        price_tick_size=heatmap.config.tick_size,
+        on_large_trade_threshold_update=large_trades.set_threshold_contracts,
+        on_key_level_bucket_ticks_update=heatmap.set_cluster_ticks,
+        orchestrator=orchestrator,
+        killzone_scheduler=killzones,
+    )
+
+    from .monitoring.registry import MetricsRegistry
+    from .monitoring.service import MonitoringService
+
+    metrics_registry = MetricsRegistry()
+    monitoring = MonitoringService(
+        bot=bot,
+        registry=metrics_registry,
+        feed=feed,
+        orchestrator=orchestrator,
+        options_feed=options_feed,
+        recorder=capture_recorder,
+        batch_writer=batch_writer,
+        db_growth_warn_gb_per_day=settings.db_growth_warn_gb_per_day,
+    )
+
+    # Wire pipeline-duration WARNINGs from the options engine (built earlier,
+    # before monitoring existed) into this service (2026-06-09 slow-consumer
+    # incident: a slow 30-min run must alert, not just log).
+    options.monitoring = monitoring
+
+    from .core.scheduler import Scheduler
+
+    scheduler = Scheduler()
+    ws_server.set_brief_deps(orchestrator, bot, killzones, active_instrument)
+
+    default_manual_brief_trigger_file = os.path.join(
+        settings.data_root,
+        "runtime_triggers",
+        "brief_now.txt",
+    )
+    manual_brief_trigger_file = os.getenv(
+        "MANUAL_BRIEF_TRIGGER_FILE",
+        default_manual_brief_trigger_file,
+    )
+    manual_brief_trigger_enabled = os.getenv(
+        "MANUAL_BRIEF_TRIGGER_ENABLED",
+        "1",
+    ).strip().lower() not in {"0", "false", "off", "no"}
+    try:
+        manual_brief_poll_seconds = max(
+            1,
+            int(os.getenv("MANUAL_BRIEF_TRIGGER_POLL_SECONDS", "2")),
+        )
+    except ValueError:
+        manual_brief_poll_seconds = 2
+        logger.warning(
+            "Invalid MANUAL_BRIEF_TRIGGER_POLL_SECONDS value; using default=%d",
+            manual_brief_poll_seconds,
+        )
+
+    try:
+        pre_killzone_safety_rebuild_minutes = max(
+            5,
+            int(
+                os.getenv(
+                    "PRE_KILLZONE_BRIEF_SAFETY_REBUILD_MINUTES",
+                    str(_PRE_KILLZONE_BRIEF_SAFETY_REBUILD_DEFAULT_MINUTES),
+                )
+            ),
+        )
+    except ValueError:
+        pre_killzone_safety_rebuild_minutes = _PRE_KILLZONE_BRIEF_SAFETY_REBUILD_DEFAULT_MINUTES
+        logger.warning(
+            "Invalid PRE_KILLZONE_BRIEF_SAFETY_REBUILD_MINUTES value; using default=%d",
+            pre_killzone_safety_rebuild_minutes,
+        )
+
+    trigger_dir = os.path.dirname(manual_brief_trigger_file)
+    if trigger_dir:
+        os.makedirs(trigger_dir, exist_ok=True)
+
+    brief_generation_lock = asyncio.Lock()
+    # Occurrences ((label, source-tz date)) whose brief was actually delivered to
+    # Telegram. Lets a safety refresh self-heal into the public anchor when a
+    # broadcast never fired (e.g. the scheduler stalled after a host suspend).
+    _broadcast_anchor_keys: set[tuple[str, str]] = set()
+    # Serializes weekly-brief generation so the Sunday cron and the periodic
+    # catch-up cannot both emit a weekly for the same slot.
+    weekly_generation_lock = asyncio.Lock()
+    daily_generation_lock = asyncio.Lock()
+
+    async def _broadcast_brief_fallback_alert_if_needed(
+        alert_text: str | None,
+        *,
+        trigger_source: str,
+        label: str,
+    ) -> None:
+        if not alert_text:
+            return
+        try:
+            await bot.broadcast_brief_alert(alert_text)
+            logger.warning(
+                "Brief fallback alert sent: source=%s label=%s",
+                trigger_source,
+                label,
+            )
+        except Exception:
+            logger.exception(
+                "Failed to send brief fallback alert: source=%s label=%s",
+                trigger_source,
+                label,
+            )
+
+    async def _broadcast_macro_fallback_alert_if_needed(
+        alert_text: str | None,
+        *,
+        instrument: str,
+        label: str,
+    ) -> None:
+        """Surface a macro-stage fallback so operators see silent provider drift.
+
+        Macro fallback alerts piggyback on the brief alert channel because they
+        share an operator audience and the brief alert thread is already wired
+        up. The alert text is produced when the orchestrator generates the
+        canonical brief on a cold-start cache miss (surfaced via the signal's
+        ``macro_fallback_alert``).
+        """
+        if not alert_text:
+            return
+        try:
+            await bot.broadcast_brief_alert(alert_text)
+            logger.warning(
+                "Macro fallback alert sent: instrument=%s label=%s",
+                instrument,
+                label,
+            )
+        except Exception:
+            logger.exception(
+                "Failed to send macro fallback alert: instrument=%s label=%s",
+                instrument,
+                label,
+            )
+
+    async def _publish_market_brief_result(
+        brief_result,
+        *,
+        label: str,
+        trigger_source: str,
+        is_catch_up: bool = False,
+        is_refresh: bool = False,
+        broadcast: bool = True,
+        anchor_iso: str | None = None,
+    ) -> int | None:
+        from .briefs.formatting import (
+            compress_brief_to_digest,
+            prepend_market_brief_prefix,
+            resolve_brief_session,
+        )
+        from .briefs.repository import save_brief
+        from .core.types import MarketBriefEvent
+        from .killzones.scheduler import KILLZONE_SOURCE_TZ
+
+        await _broadcast_brief_fallback_alert_if_needed(
+            brief_result.fallback_alert,
+            trigger_source=trigger_source,
+            label=label,
+        )
+
+        digest = compress_brief_to_digest(brief_result.content)
+        now = datetime.now(timezone.utc)
+        content = prepend_market_brief_prefix(
+            digest,
+            generated_at=now,
+            label=label,
+            is_catch_up=is_catch_up,
+            is_refresh=is_refresh,
+        )
+        session = resolve_brief_session(
+            label,
+            default_session=killzones.get_current_session(),
+        )
+        brief_id = await save_brief(
+            content=content,
+            session=session,
+        )
+
+        event = MarketBriefEvent(
+            content=content,
+            timestamp=now,
+            brief_id=brief_id,
+        )
+        await event_bus.publish(event)
+
+        if anchor_iso is not None:
+            anchor_dt = datetime.fromisoformat(anchor_iso)
+            if anchor_dt.tzinfo is None:
+                anchor_dt = anchor_dt.replace(tzinfo=timezone.utc)
+        else:
+            anchor_dt = now
+        anchor_key = (
+            label,
+            anchor_dt.astimezone(KILLZONE_SOURCE_TZ).date().isoformat(),
+        )
+        if not broadcast and is_refresh and anchor_key not in _broadcast_anchor_keys:
+            broadcast = True
+            logger.warning(
+                "Refresh promoted to broadcast (no anchor delivered yet): "
+                "source=%s label=%s",
+                trigger_source,
+                label,
+            )
+
+        if broadcast:
+            delivered = await bot.broadcast_brief(content)
+            if delivered:
+                _broadcast_anchor_keys.add(anchor_key)
+                logger.info(
+                    "Market brief sent: source=%s label=%s id=%d",
+                    trigger_source,
+                    label,
+                    brief_id,
+                )
+            else:
+                logger.warning(
+                    "Market brief delivery FAILED (saved id=%d, not broadcast): "
+                    "source=%s label=%s",
+                    brief_id,
+                    trigger_source,
+                    label,
+                )
+                from .signals.brief_failures import (
+                    FAILURE_SOURCE_CATCH_UP,
+                    FAILURE_SOURCE_MANUAL,
+                    FAILURE_SOURCE_PRE_KILLZONE,
+                    record_brief_failure,
+                )
+                _delivery_src = (
+                    FAILURE_SOURCE_CATCH_UP
+                    if "catch_up" in trigger_source or "missed_job" in trigger_source
+                    else FAILURE_SOURCE_MANUAL
+                    if trigger_source == _DEFAULT_MANUAL_BRIEF_TRIGGER_REASON
+                    else FAILURE_SOURCE_PRE_KILLZONE
+                )
+                await record_brief_failure(
+                    failure_source=_delivery_src,
+                    failure_reason="telegram_send_failed",
+                    trigger_source=trigger_source,
+                )
+        else:
+            logger.info(
+                "Market brief generated (broadcast muted): source=%s label=%s id=%d",
+                trigger_source,
+                label,
+                brief_id,
+            )
+        return brief_id
+
+    async def _latest_daily_content(before: datetime | None = None) -> str | None:
+        try:
+            from .briefs.repository import get_latest_daily_brief
+
+            row = await get_latest_daily_brief(before=before)
+        except Exception:
+            logger.warning("Failed to load latest daily brief", exc_info=True)
+            return None
+        if not row:
+            return None
+        return row.get("content")
+
+    async def generate_daily_brief(
+        *,
+        ctx: dict | None,
+        trigger_source: str,
+        session_date: date,
+        session_start: datetime,
+        session_end: datetime,
+    ) -> int | None:
+        """Generate, persist, publish, and broadcast one end-of-session daily brief."""
+        from .briefs.formatting import resolve_brief_session
+        from .briefs.repository import (
+            daily_brief_exists_for_date,
+            get_briefs_between,
+            get_latest_daily_brief,
+            save_brief,
+        )
+        from .core.types import MarketBriefEvent
+
+        if ctx is None:
+            logger.warning(
+                "Daily brief skipped: no pre-reset context captured (source=%s)",
+                trigger_source,
+            )
+            return None
+
+        now = datetime.now(timezone.utc)
+        async with daily_generation_lock:
+            if await daily_brief_exists_for_date(session_date):
+                logger.info(
+                    "Daily brief already present for %s - skipping duplicate (source=%s)",
+                    session_date,
+                    trigger_source,
+                )
+                return None
+
+            source_briefs = [
+                b
+                for b in await get_briefs_between(
+                    session_start,
+                    session_end,
+                    brief_type="market",
+                )
+                if not b.get("is_weekly")
+            ]
+            prior_daily = await get_latest_daily_brief(before=session_start)
+            logger.info(
+                "Daily brief: generating for %s (%d intraday notes, source=%s, start=%s end=%s)",
+                session_date,
+                len(source_briefs),
+                trigger_source,
+                session_start.isoformat(),
+                session_end.isoformat(),
+            )
+
+            daily_result = await orchestrator.generate_daily_brief_result(
+                active_instrument,
+                ctx=ctx,
+                hourly_briefs=source_briefs,
+                prior_daily=prior_daily,
+            )
+            if daily_result is None:
+                logger.warning("Daily brief generation returned None (source=%s)", trigger_source)
+                from .signals.brief_failures import FAILURE_SOURCE_DAILY, record_brief_failure
+
+                await record_brief_failure(
+                    failure_source=FAILURE_SOURCE_DAILY,
+                    failure_reason="generate_daily_brief_result_returned_none",
+                    trigger_source=trigger_source,
+                )
+                return None
+
+            await _broadcast_brief_fallback_alert_if_needed(
+                daily_result.fallback_alert,
+                trigger_source=trigger_source,
+                label="DAILY",
+            )
+            content = daily_result.content
+            brief_id = await save_brief(
+                content=content,
+                session=resolve_brief_session("DAILY", default_session=killzones.get_current_session()),
+                brief_type="daily",
+            )
+            await event_bus.publish(
+                MarketBriefEvent(
+                    content=content,
+                    timestamp=now,
+                    brief_id=brief_id,
+                )
+            )
+            from .telegram.formatters import format_brief_message
+
+            delivered = await bot.broadcast_brief(
+                format_brief_message(content, title="GOLD DAILY BRIEF")
+            )
+            if delivered:
+                logger.info(
+                    "Daily brief sent (id=%d, source=%s, intraday_notes=%d)",
+                    brief_id,
+                    trigger_source,
+                    len(source_briefs),
+                )
+            else:
+                logger.warning(
+                    "Daily brief delivery FAILED (saved id=%d, not broadcast, source=%s)",
+                    brief_id,
+                    trigger_source,
+                )
+                from .signals.brief_failures import FAILURE_SOURCE_DAILY, record_brief_failure
+
+                await record_brief_failure(
+                    failure_source=FAILURE_SOURCE_DAILY,
+                    failure_reason="telegram_send_failed",
+                    trigger_source=trigger_source,
+                )
+            return brief_id
+
+    async def generate_market_brief(
+        *,
+        label: str,
+        trigger_source: str,
+        is_catch_up: bool = False,
+        is_refresh: bool = False,
+        broadcast: bool = True,
+        anchor_iso: str | None = None,
+    ) -> int | None:
+        async with brief_generation_lock:
+            logger.info(
+                "Market brief trigger fired: source=%s label=%s catch_up=%s",
+                trigger_source,
+                label,
+                is_catch_up,
+            )
+
+            previous_daily = await _latest_daily_content(datetime.now(timezone.utc))
+            brief_result = await orchestrator.generate_brief_result(
+                active_instrument,
+                previous_daily=previous_daily,
+            )
+            if brief_result is None:
+                logger.warning(
+                    "Market brief generation returned None: source=%s label=%s",
+                    trigger_source,
+                    label,
+                )
+                from .signals.brief_failures import (
+                    FAILURE_SOURCE_CATCH_UP,
+                    FAILURE_SOURCE_MANUAL,
+                    FAILURE_SOURCE_PRE_KILLZONE,
+                    record_brief_failure,
+                )
+                _src = (
+                    FAILURE_SOURCE_CATCH_UP if "catch_up" in trigger_source or "missed_job" in trigger_source
+                    else FAILURE_SOURCE_MANUAL if trigger_source == _DEFAULT_MANUAL_BRIEF_TRIGGER_REASON
+                    else FAILURE_SOURCE_PRE_KILLZONE
+                )
+                await record_brief_failure(
+                    failure_source=_src,
+                    failure_reason="generate_brief_result_returned_none",
+                    trigger_source=trigger_source,
+                )
+                return None
+            return await _publish_market_brief_result(
+                brief_result,
+                label=label,
+                trigger_source=trigger_source,
+                is_catch_up=is_catch_up,
+                is_refresh=is_refresh,
+                broadcast=broadcast,
+                anchor_iso=anchor_iso,
+            )
+
+    async def generate_bias_brief(
+        *,
+        source_label: str,
+        trigger_source: str,
+        is_catch_up: bool = False,
+        is_refresh: bool = False,
+        broadcast: bool = True,
+        anchor_iso: str | None = None,
+    ) -> int | None:
+        """Generate the specialist-fused bias brief (the sole production path).
+
+        ``source_label`` is the trigger identity carried through to the snapshot's
+        ``source_killzone`` field and the brief's session label — an
+        hour bucket (e.g. ``"H14"``), the session-open sentinel ``"H_OPEN"``, or
+        ``"MANUAL"``. The fused panel feeds both this brief (macro) and every
+        10-min signal slot (micro).
+        """
+        async with brief_generation_lock:
+            logger.info(
+                "Specialist bias brief trigger fired: source=%s label=%s catch_up=%s",
+                trigger_source,
+                source_label,
+                is_catch_up,
+            )
+            if specialist_shadow_orchestrator is None:
+                logger.error(
+                    "Specialist bias brief requested with no specialist orchestrator: "
+                    "source=%s label=%s",
+                    trigger_source,
+                    source_label,
+                )
+                return None
+
+            build = await specialist_shadow_orchestrator.generate_specialist_live_bias(
+                active_instrument,
+                source_killzone=source_label,
+                session=killzones.get_current_session(),
+                monitoring=monitoring,
+                previous_daily=await _latest_daily_content(datetime.now(timezone.utc)),
+            )
+            if build is None:
+                from .signals.brief_failures import (
+                    FAILURE_SOURCE_CATCH_UP,
+                    FAILURE_SOURCE_PRE_KILLZONE,
+                    record_brief_failure,
+                )
+
+                logger.warning(
+                    "Specialist bias brief generation returned None: source=%s label=%s",
+                    trigger_source,
+                    source_label,
+                )
+                await record_brief_failure(
+                    failure_source=(
+                        FAILURE_SOURCE_CATCH_UP
+                        if "catch_up" in trigger_source or "missed_job" in trigger_source
+                        else FAILURE_SOURCE_PRE_KILLZONE
+                    ),
+                    failure_reason="generate_specialist_live_bias_returned_none",
+                    trigger_source=trigger_source,
+                )
+                return None
+
+            brief_id = await _publish_market_brief_result(
+                build.brief_result,
+                label=source_label,
+                trigger_source=trigger_source,
+                is_catch_up=is_catch_up,
+                is_refresh=is_refresh,
+                broadcast=broadcast,
+                anchor_iso=anchor_iso,
+            )
+            if brief_id is not None:
+                orchestrator.install_live_specialist_bias(build.snapshot)
+            return brief_id
+
+    def _on_brief_job_missed(job_id: str, scheduled_run_time: datetime | None):
+        scheduled_text = scheduled_run_time.isoformat() if scheduled_run_time is not None else "<unknown>"
+
+        if job_id == "hourly_market_brief":
+            source_hour = (
+                scheduled_run_time.astimezone(timezone.utc).hour
+                if scheduled_run_time is not None
+                else datetime.now(timezone.utc).hour
+            )
+            label = f"H{source_hour:02d}"
+            logger.warning(
+                "Hourly market brief MISSED: job_id=%s scheduled=%s - generating catch-up",
+                job_id,
+                scheduled_text,
+            )
+            return generate_hourly_brief(
+                source_label=label,
+                trigger_source=f"missed_job:{job_id}",
+                is_catch_up=True,
+            )
+
+        if job_id in ("session_open_brief_dst", "session_open_brief_std"):
+            logger.warning(
+                "Session-open market brief MISSED: job_id=%s scheduled=%s - generating catch-up",
+                job_id,
+                scheduled_text,
+            )
+            return generate_hourly_brief(
+                source_label="H_OPEN",
+                trigger_source=f"missed_job:{job_id}",
+                is_catch_up=True,
+            )
+
+        if job_id in ("delta_reset_dst", "delta_reset_std"):
+            # A missed reset means the indicator wipe and end-of-session daily
+            # brief were skipped. Use APScheduler's scheduled timestamp as the
+            # close boundary so a late listener still targets the just-closed
+            # session; daily_brief_exists_for_date keeps delivery idempotent if
+            # another recovery path already won.
+            logger.warning(
+                "Daily session reset MISSED: job_id=%s scheduled=%s - running catch-up reset",
+                job_id,
+                scheduled_text,
+            )
+            return reset_delta_session(
+                close_time=scheduled_run_time,
+                trigger_source=f"missed_job:{job_id}",
+            )
+
+        return None
+
+    scheduler.add_missed_job_listener(_on_brief_job_missed)
+
+    async def manual_brief_trigger_loop() -> None:
+        while True:
+            try:
+                trigger_reason = _consume_manual_brief_trigger_file(manual_brief_trigger_file)
+                if trigger_reason is not None:
+                    logger.info(
+                        "Manual brief trigger consumed: file=%s reason=%s",
+                        manual_brief_trigger_file,
+                        trigger_reason,
+                    )
+                    # Routed through the specialist-fused path so a manual brief is
+                    # panel-constrained and installs a fresh live snapshot, matching
+                    # an hourly brief (the legacy generate_market_brief plain path is
+                    # now shadow/disconnected).
+                    await generate_bias_brief(
+                        source_label="MANUAL",
+                        trigger_source=f"manual_file:{trigger_reason}",
+                    )
+            except Exception:
+                logger.exception("Error in manual brief trigger loop")
+
+            await asyncio.sleep(manual_brief_poll_seconds)
+
+    async def run_startup_recovery() -> None:
+        from .backfill import BackfillOrchestrator
+        from .briefs.repository import get_briefs_for_date
+        from .feeds.nats_feed import NatsFeed
+
+        if not isinstance(feed, NatsFeed):
+            logger.info("Startup recovery skipped: feed_mode=%s", settings.feed_mode.value)
+            return
+
+        nats_client = getattr(feed, "nats_client", None)
+        if nats_client is None or not nats_client.is_connected:
+            logger.warning(
+                "Startup recovery skipped: NATS not connected, bridge unreachable"
+            )
+            return
+
+        # Wait for bridge to report STREAMING/CONNECTED before sending commands
+        bridge_ready = await feed.wait_for_bridge_ready(timeout=15.0)
+        if not bridge_ready:
+            logger.warning(
+                "Startup recovery skipped: bridge not ready within 15s"
+            )
+            return
+
+        now_utc = datetime.now(timezone.utc)
+        if bar_repo is None or batch_writer is None or capture_recorder is None:
+            logger.info(
+                "Startup recovery skipped: backfill dependencies unavailable "
+                "bar_repo=%s batch_writer=%s recorder=%s",
+                bar_repo is not None,
+                batch_writer is not None,
+                capture_recorder is not None,
+            )
+            return
+
+        if capture_recorder.started_at is None:
+            logger.info("Startup recovery skipped: recorder capture-start unavailable")
+            return
+
+        backfill = BackfillOrchestrator(
+            nats_client,
+            bar_repo,
+            get_pg_session,
+            capture_recorder,
+            settings,
+            batch_writer,
+        )
+
+        try:
+            gaps = await backfill.compute_gaps(now_utc)
+            backfill_stats = await backfill.fill(gaps)
+            monitoring.set_backfill_metrics(
+                gaps_found=backfill_stats.gaps_found,
+                chunks_fetched=backfill_stats.chunks_fetched,
+                chunks_failed=backfill_stats.chunks_failed,
+                duration_seconds=backfill_stats.duration_seconds,
+                synthetic_trades_written=backfill_stats.synthetic_trades_written,
+            )
+            if backfill_stats.gaps_found > 0:
+                await bot.broadcast_monitoring(
+                    "Backfill: "
+                    f"{backfill_stats.gaps_found} gaps, "
+                    f"{backfill_stats.minute_bars_written} bars, "
+                    f"{backfill_stats.synthetic_trades_written} synthetic trades, "
+                    f"{backfill_stats.duration_seconds:.1f} s"
+                )
+        except Exception:
+            logger.exception("Startup recovery: backfill failed")
+
+        try:
+            reconciled = await backfill.reconcile_minute_bar_coverage(now_utc)
+            if reconciled:
+                logger.info(
+                    "Startup recovery: reconciled %d minute-bar coverage span(s) "
+                    "for out-of-band backfilled bars",
+                    reconciled,
+                )
+        except Exception:
+            logger.exception("Startup recovery: coverage reconcile failed")
+
+        try:
+            await backfill.maintain_daily_bars(now_utc)
+        except Exception:
+            logger.exception("Startup recovery: daily-bar maintenance failed")
+
+        # Catch-up brief: after data recovery, generate a brief via the normal
+        # hourly path when none exists yet for the current UTC hour (the hourly
+        # generator self-skips when GC is closed and installs a fresh specialist
+        # snapshot).
+        try:
+            briefs_today = await get_briefs_for_date(now_utc.date())
+        except Exception:
+            logger.exception(
+                "Startup recovery: failed to read existing briefs for catch-up dedupe"
+            )
+            briefs_today = []
+
+        def _generated_in_current_hour(brief: dict) -> bool:
+            generated_at = brief.get("generated_at")
+            if generated_at is None:
+                return False
+            ts = _as_utc(generated_at).astimezone(timezone.utc)
+            return (ts.date(), ts.hour) == (now_utc.date(), now_utc.hour)
+
+        if any(_generated_in_current_hour(brief) for brief in briefs_today):
+            logger.info(
+                "Startup recovery: market brief already exists for the current hour, "
+                "skipping catch-up brief"
+            )
+            return
+
+        logger.warning(
+            "Startup recovery: no market brief for the current hour - generating "
+            "hourly catch-up"
+        )
+        try:
+            await generate_hourly_brief(
+                trigger_source=f"startup_recovery:{now_utc.isoformat()}",
+                is_catch_up=True,
+            )
+        except Exception:
+            logger.exception("Startup recovery: catch-up brief generation failed")
+
+    # Options scheduling: only schedule polling for non-streaming feeds (OIC)
+    # Streaming feeds (Rithmic) handle their own scheduling via subscribe_chain/stream
+    if options_feed and not options_feed.is_streaming():
+        fetch_interval = 30  # OIC fallback: poll every 30 minutes
+        scheduler.add_interval_job(options.run, minutes=fetch_interval, job_id="options_fetch")
+        logger.info("Options polling scheduled: every %d min", fetch_interval)
+
+    async def _broadcast_macro_actual_update(event: dict) -> None:
+        from .telegram.formatters import format_macro_release_update
+
+        if not calendar.mark_actual_posted(event):
+            return
+        await bot.broadcast_news(format_macro_release_update(event))
+        logger.info(
+            "Macro actual posted: %s (%s)",
+            event.get("event_name", "unknown"),
+            event.get("event_date", ""),
+        )
+
+    def _collect_release_days(events: list[dict]) -> list[str]:
+        days = {
+            str(ev.get("event_date") or "").strip()
+            for ev in events
+            if str(ev.get("event_date") or "").strip()
+        }
+        return sorted(days)
+
+    async def publish_unposted_macro_actuals() -> int:
+        posted = 0
+        pending = sorted(
+            calendar.get_unposted_actual_events(),
+            key=lambda ev: (
+                str(ev.get("event_date") or ""),
+                str(ev.get("event_time") or ""),
+                str(ev.get("event_name") or ""),
+            ),
+        )
+        for event in pending:
+            try:
+                await _broadcast_macro_actual_update(event)
+                posted += 1
+            except Exception:
+                logger.exception("Failed publishing pending macro actual update")
+        return posted
+
+    async def run_macro_actual_sweep(day: str | None = None) -> None:
+        checked = await calendar.sweep_actuals_for_day(day)
+        posted = await publish_unposted_macro_actuals()
+        logger.info("Macro actual sweep complete: day=%s checked=%d", day or "today", checked)
+        if posted:
+            logger.info("Macro actual sweep posted updates: day=%s posted=%d", day or "today", posted)
+
+    def schedule_macro_actual_day_sweeps(events: list[dict]) -> None:
+        removed = scheduler.remove_jobs_with_prefix(_MACRO_ACTUAL_SWEEP_JOB_PREFIX)
+        release_days = _collect_release_days(events)
+        now = datetime.now(timezone.utc)
+        scheduled = 0
+        for release_day_str in release_days:
+            try:
+                release_day = date.fromisoformat(release_day_str)
+            except ValueError:
+                continue
+            for hour in (0, 6, 12, 18):
+                run_at = datetime.combine(
+                    release_day,
+                    time(hour=hour, minute=15),
+                    tzinfo=timezone.utc,
+                )
+                if run_at < (now - timedelta(minutes=1)):
+                    continue
+                scheduler.add_date_job(
+                    run_macro_actual_sweep,
+                    run_date=run_at,
+                    job_id=f"{_MACRO_ACTUAL_SWEEP_JOB_PREFIX}{release_day_str}_{hour:02d}",
+                    kwargs={"day": release_day_str},
+                )
+                scheduled += 1
+        if removed or scheduled:
+            logger.info(
+                "Macro actual sweep schedule rebuilt: removed=%d scheduled=%d days=%d",
+                removed,
+                scheduled,
+                len(release_days),
+            )
+
+    async def refresh_calendar_daily() -> None:
+        await calendar.daily_refresh()
+        upcoming = await calendar.get_upcoming(hours=24 * 7)
+        schedule_macro_actual_day_sweeps(upcoming)
+
+    async def publish_weekly_macro_schedule() -> None:
+        upcoming = await calendar.get_upcoming(hours=24 * 7)
+        schedule_macro_actual_day_sweeps(upcoming)
+        week_key = calendar.current_week_key()
+        if calendar.has_weekly_posted(week_key):
+            logger.info("Weekly macro schedule already posted for %s", week_key)
+            return
+        await bot.broadcast_news(format_weekly_macro_releases(upcoming))
+        calendar.mark_weekly_posted(week_key)
+        logger.info("Weekly macro schedule posted to news thread (%d events)", len(upcoming))
+
+    scheduler.add_cron_job(refresh_calendar_daily, hour=0, minute=5, job_id="calendar_daily")
+    scheduler.add_cron_job(
+        publish_weekly_macro_schedule,
+        day_of_week="mon",
+        hour=0,
+        minute=10,
+        job_id="weekly_macro_schedule",
+    )
+
+    # Daily signal-attempts digest
+    if bot:
+        from .monitoring.signal_attempts_digest import publish_daily_digest
+
+        async def _publish_signal_attempts_digest() -> None:
+            await publish_daily_digest(bot)
+
+        scheduler.add_cron_job(
+            _publish_signal_attempts_digest,
+            hour=0,
+            minute=10,
+            job_id="signal_attempts_digest",
+        )
+
+        # Daily specialist GO/NO-GO digest. Posts only when the configured
+        # thread id is non-zero; no longer gated on the old shadow flag because
+        # specialist live-bias rows are production lineage now.
+        from .monitoring.specialist_findings_digest import (
+            publish_specialist_digest,
+        )
+
+        async def _publish_specialist_digest() -> None:
+            await publish_specialist_digest(
+                bot,
+                staging_thread_id=tg_config.signals_staging_thread_id,
+            )
+
+        scheduler.add_cron_job(
+            _publish_specialist_digest,
+            hour=0,
+            minute=12,
+            job_id="specialist_findings_digest",
+        )
+
+    # Breaking news fetch after session close: 21:00 UTC (DST) or 22:00 UTC (standard)
+    async def fetch_breaking_news_scheduled():
+        """Fetch breaking news — scheduled after futures session close."""
+        now = datetime.now(timezone.utc)
+        is_dst = _is_dst_active(now)
+        expected_hour = 21 if is_dst else 22
+        # Only run if we're in the correct DST window
+        if now.hour == expected_hour:
+            await calendar.fetch_breaking_news()
+            headlines = calendar.get_breaking_news()
+            if headlines:
+                await bot.broadcast_news(format_breaking_news_digest(headlines))
+                logger.info("Breaking news posted to news thread (%d headlines)", len(headlines))
+            else:
+                logger.info("Breaking news fetch returned no headlines")
+
+    # Schedule both times; the function checks DST internally
+    scheduler.add_cron_job(
+        fetch_breaking_news_scheduled, hour=21, minute=0, job_id="breaking_news_dst"
+    )
+    scheduler.add_cron_job(
+        fetch_breaking_news_scheduled, hour=22, minute=0, job_id="breaking_news_std"
+    )
+
+    # End-of-day UOA volume recording: record session volumes into ADVFetcher
+    # for the rolling 5-day baseline, then reset detector for next session.
+    # Runs 5 min after session close to ensure all trades are processed.
+    async def record_uoa_daily_volumes():
+        """Record UOA session volumes and reset detector."""
+        now = datetime.now(timezone.utc)
+        is_dst = _is_dst_active(now)
+        expected_hour = 21 if is_dst else 22
+        if now.hour != expected_hour:
+            return
+        trade_date = now.date()
+        volumes = uoa_detector.get_session_volumes()
+        if volumes:
+            session_premiums = {
+                symbol: state.session_premium
+                for symbol, state in uoa_detector._symbol_states.items()
+                if state.session_volume > 0
+            }
+            adv_fetcher.record_session_volumes(
+                volumes,
+                trade_date=trade_date,
+                session_premiums=session_premiums,
+            )
+            if batch_writer is not None:
+                for row in adv_fetcher.export_state():
+                    if row["trade_date"] != trade_date:
+                        continue
+                    batch_writer.add("uoa_adv_state", row)
+            logger.info(
+                "UOA end-of-day: recorded %d symbols, ADV source=%s (day %d)",
+                len(volumes),
+                adv_fetcher.source.value,
+                adv_fetcher.days_of_data,
+            )
+        uoa_detector.reset_session()
+        # Zero the feed's cached cumulative session volumes at the same boundary
+        # so the new session doesn't carry yesterday's volume forward.
+        if NatsOptionsFeed is not None and isinstance(options_feed, NatsOptionsFeed):
+            options_feed.reset_session_volumes()
+
+    scheduler.add_cron_job(record_uoa_daily_volumes, hour=21, minute=5, job_id="uoa_eod_dst")
+    scheduler.add_cron_job(record_uoa_daily_volumes, hour=22, minute=5, job_id="uoa_eod_std")
+
+    async def record_options_eod_oi():
+        """Snapshot per-symbol EOD open interest into oi_daily (OI-shift baseline)."""
+        now = datetime.now(timezone.utc)
+        is_dst = _is_dst_active(now)
+        expected_hour = 21 if is_dst else 22
+        if now.hour != expected_hour or batch_writer is None:
+            return
+        chain = await options.get_latest_chain()
+        if chain is None or not chain.quotes:
+            logger.info("options.eod_oi_skipped: no latest chain")
+            return
+        observation_date = now.date()
+        recorded = 0
+        for q in chain.quotes:
+            oi = int(q.open_interest or 0)
+            if oi <= 0:
+                continue
+            batch_writer.add(
+                "oi_daily",
+                {
+                    "symbol": q.symbol,
+                    "underlying": q.underlying,
+                    "strike": q.strike,
+                    "option_type": q.option_type.value,
+                    "expiration": q.expiration,
+                    "observation_date": observation_date,
+                    "open_interest": oi,
+                },
+            )
+            recorded += 1
+        logger.info(
+            "options.eod_oi_recorded symbols=%d date=%s", recorded, observation_date
+        )
+
+    scheduler.add_cron_job(record_options_eod_oi, hour=21, minute=12, job_id="oi_eod_dst")
+    scheduler.add_cron_job(record_options_eod_oi, hour=22, minute=12, job_id="oi_eod_std")
+
+    async def reset_svi_session():
+        """Reset SVI state at CME session boundary."""
+        now = datetime.now(timezone.utc)
+        is_dst = _is_dst_active(now)
+        expected_hour = 21 if is_dst else 22
+        if now.hour != expected_hour:
+            return
+        svi.reset_session()
+        logger.info("SVI session reset (DST=%s)", is_dst)
+
+    scheduler.add_cron_job(reset_svi_session, hour=21, minute=0, job_id="svi_reset_dst")
+    scheduler.add_cron_job(reset_svi_session, hour=22, minute=0, job_id="svi_reset_std")
+
+    async def reset_delta_session(
+        *,
+        close_time: datetime | None = None,
+        trigger_source: str = "daily_session_close",
+    ):
+        """Reset delta session CVD and volume profile at CME session boundary."""
+        nonlocal last_hilo_recompute
+        raw_now = close_time if close_time is not None else datetime.now(timezone.utc)
+        now = raw_now if raw_now.tzinfo is not None else raw_now.replace(tzinfo=timezone.utc)
+        now = now.astimezone(timezone.utc)
+        is_dst = _is_dst_active(now)
+        expected_hour = 21 if is_dst else 22
+        if now.hour != expected_hour:
+            return
+        daily_session = _completed_gc_daily_session(now)
+        daily_ctx = None
+        if daily_session is not None:
+            try:
+                daily_ctx = await orchestrator.context.build_context(active_instrument)
+            except Exception:
+                logger.warning("daily_brief.context_capture_failed", exc_info=True)
+        delta.reset_session(clear_windows=False)
+        heatmap.reset_daily()  # clears the heatmap's hi/lo candidate cache
+        level_reaction_monitor.reset_daily()
+        # Force a hi/lo recompute on the next session-monitor cadence so the new
+        # trading date's daily extremes are picked up.
+        last_hilo_recompute = None
+        try:
+            snap = volume_profile.snapshot(date=now.date(), instrument=active_symbol)
+            if snap:
+                await volume_profile_repo.save(snap)
+                volume_profile.set_prior_day(snap)
+                await _refresh_naked_pocs(active_symbol)
+        except Exception:
+            logger.warning("volume_profile.daily_snapshot_failed", exc_info=True)
+        volume_profile.reset_session()
+        absorption.reset_session()
+        flow_absorption.reset_session()
+        programs.reset_session()
+        large_trades.reset_session()
+        # Expected session-boundary wipe — tagged so it is distinguishable from
+        # a reconnect incident and never counts toward the reconnect rate.
+        monitoring.notify_indicator_reset("daily")
+        logger.info("Indicator session reset (DST=%s)", is_dst)
+        if daily_session is not None:
+            session_date, session_start, session_end = daily_session
+            await generate_daily_brief(
+                ctx=daily_ctx,
+                trigger_source=trigger_source,
+                session_date=session_date,
+                session_start=session_start,
+                session_end=session_end,
+            )
+        else:
+            logger.info("Daily brief skipped: no completed GC session at reset time")
+
+    scheduler.add_cron_job(reset_delta_session, hour=21, minute=0, job_id="delta_reset_dst")
+    scheduler.add_cron_job(reset_delta_session, hour=22, minute=0, job_id="delta_reset_std")
+
+    # ── Hourly market briefs ───────
+    # Fires at the top of every hour 00:00–23:00 UTC (24 slots); generate_hourly_brief
+    # no-ops via is_gc_market_open when GC is closed (weekends/holidays/the daily
+    # maintenance break), so covering all 24 slots adds no churn while keeping the
+    # 23:00 UTC standard-time reopen (18:00 EST) and the open 23:00 UTC DST hour
+    # (19:00 EDT) that the old 0-22 window silently dropped. The fused specialist
+    # panel feeds BOTH this brief (macro) and every 10-min signal slot (micro); the
+    # paired session-open crons below still cover the STD/DST opens explicitly.
+    _last_brief_generated_at: datetime | None = None
+
+    async def generate_hourly_brief(
+        *,
+        source_label: str | None = None,
+        trigger_source: str | None = None,
+        is_catch_up: bool = False,
+    ) -> int | None:
+        """Generate one specialist-fused brief on the hourly cadence.
+
+        ``source_label`` overrides the hour bucket (e.g. ``"H_OPEN"`` for the
+        session-open brief, ``"MANUAL"`` for the file trigger). Defaults to the
+        current UTC hour bucket ``H{HH}``. Skips when GC is closed. A
+        ``_last_brief_generated_at`` guard (skip if a brief was generated in the
+        last 5 min) dedups the session-open brief against the 22:00 summer slot.
+        """
+        nonlocal _last_brief_generated_at
+        from .core.market_hours import is_gc_market_open
+
+        now = datetime.now(timezone.utc)
+        if not is_gc_market_open(now):
+            logger.info("Hourly brief skipped: GC market closed (hour=%s)", now.hour)
+            return None
+        if (
+            _last_brief_generated_at is not None
+            and (now - _last_brief_generated_at).total_seconds() < 300
+        ):
+            logger.info(
+                "Hourly brief skipped: a brief was generated <5m ago (dedup, hour=%s)",
+                now.hour,
+            )
+            return None
+
+        # Determine the label: an explicit override wins; otherwise auto-detect the
+        # GC session-open slot (22:00 DST / 23:00 STD) and label it H_OPEN so the
+        # attribution is consistent regardless of which cron won the lock. In
+        # summer both the hourly (22:00) and session_open_brief_dst fire at 22:00;
+        # this makes the surviving brief carry H_OPEN either way.
+        if source_label:
+            label = source_label
+        else:
+            open_hour = 22 if _is_dst_active(now) else 23
+            label = "H_OPEN" if now.hour == open_hour else f"H{now.hour:02d}"
+        brief_id = await generate_bias_brief(
+            source_label=label,
+            trigger_source=trigger_source or f"hourly:{label}",
+            is_catch_up=is_catch_up,
+        )
+        if brief_id is not None:
+            _last_brief_generated_at = now
+        return brief_id
+
+    async def generate_session_open_brief() -> None:
+        """Fire the brief at GC session open (covers the winter 23:00-UTC gap).
+
+        Paired DST/STD crons fire at 22:00 and 23:00 UTC; only the one matching
+        the current DST state runs. Delegates to ``generate_hourly_brief`` with
+        ``source_label="H_OPEN"``; its <5m dedup guard suppresses the redundant
+        summer 22:00 fire against the hourly cron.
+        """
+        now = datetime.now(timezone.utc)
+        is_dst = _is_dst_active(now)
+        expected_hour = 22 if is_dst else 23
+        if now.hour != expected_hour:
+            return
+        await generate_hourly_brief(source_label="H_OPEN")
+
+    async def data_coverage_audit_scheduled() -> None:
+        from .backfill import BackfillOrchestrator
+
+        if not isinstance(feed, NatsFeed):
+            logger.info("Data coverage audit skipped: feed_mode=%s", settings.feed_mode.value)
+            return
+        if bar_repo is None or batch_writer is None:
+            logger.info(
+                "Data coverage audit skipped: dependencies unavailable "
+                "bar_repo=%s batch_writer=%s",
+                bar_repo is not None,
+                batch_writer is not None,
+            )
+            return
+
+        nats_client = getattr(feed, "nats_client", None)
+        if nats_client is None or not nats_client.is_connected:
+            logger.warning("Data coverage audit skipped: NATS not connected")
+            return
+
+        try:
+            bridge_ready = await feed.wait_for_bridge_ready(timeout=15.0)
+            if not bridge_ready:
+                logger.warning("Data coverage audit skipped: bridge not ready within 15s")
+                return
+
+            audit_now = datetime.now(timezone.utc)
+            _, window_end = _coverage_audit_window(audit_now)
+            audit_settings = SimpleNamespace(
+                active_instrument=getattr(settings, "active_instrument", ""),
+                backfill_lookback_days=1,
+            )
+            audit_backfill = BackfillOrchestrator(
+                nats_client,
+                bar_repo,
+                get_pg_session,
+                SimpleNamespace(started_at=window_end),
+                audit_settings,
+                batch_writer,
+            )
+            await run_data_coverage_audit(audit_backfill, bot, now=audit_now)
+        except Exception:
+            logger.exception("Data coverage audit failed")
+
+    async def retention_reconcile_scheduled() -> None:
+        try:
+            changed = await reconcile_retention_policies(get_pg_session, settings)
+            if changed:
+                logger.info(
+                    "Retention reconcile updated %d table(s): %s",
+                    len(changed),
+                    ", ".join(changed),
+                )
+        except Exception:
+            logger.exception("Retention reconcile failed")
+        try:
+            pruned = await prune_plain_tables(get_pg_session, settings)
+            if pruned:
+                logger.info(
+                    "Plain-table prune removed %d row(s) across %d table(s)",
+                    sum(pruned.values()),
+                    len(pruned),
+                )
+        except Exception:
+            logger.exception("Plain-table prune failed")
+
+    scheduler.add_cron_job(
+        data_coverage_audit_scheduled,
+        hour=2,
+        minute=0,
+        job_id=_DATA_COVERAGE_AUDIT_JOB_ID,
+    )
+    scheduler.add_cron_job(
+        retention_reconcile_scheduled,
+        day_of_week="sun",
+        hour=2,
+        minute=15,
+        job_id=_RETENTION_RECONCILE_JOB_ID,
+    )
+
+    # Weekly brief generation: Sunday midday CAT (10:00 UTC)
+    async def _generate_and_send_weekly(
+        now: datetime,
+        week_start: date,
+        week_end: date,
+        *,
+        trigger_source: str,
+    ) -> int | None:
+        """Generate, persist, publish, and broadcast the weekly recap brief.
+
+        Serialized under ``weekly_generation_lock`` with an in-lock existence
+        re-check so the Sunday cron and the periodic catch-up cannot both emit
+        a weekly for the same slot (the check-then-generate would otherwise race
+        across the multi-second AI call). Skips weeks with no daily briefs so a
+        fresh/empty database does not broadcast a recap of nothing.
+        """
+        from .briefs.formatting import prepend_weekly_brief_prefix, resolve_brief_session
+        from .briefs.repository import (
+            get_daily_briefs_for_week,
+            save_brief,
+            weekly_brief_exists_since,
+        )
+
+        boundary, _, _ = _weekly_brief_boundary_and_week(now)
+        async with weekly_generation_lock:
+            if await weekly_brief_exists_since(boundary):
+                logger.info(
+                    "Weekly brief already present since %s — skipping duplicate (source=%s)",
+                    boundary.isoformat(),
+                    trigger_source,
+                )
+                return None
+
+            daily_briefs = await get_daily_briefs_for_week(week_start, week_end)
+            if not daily_briefs:
+                logger.warning(
+                    "Weekly brief skipped: no daily briefs for %s to %s (source=%s)",
+                    week_start,
+                    week_end,
+                    trigger_source,
+                )
+                return None
+            logger.info(
+                "Weekly brief: generating for %s to %s (%d daily briefs, source=%s)",
+                week_start,
+                week_end,
+                len(daily_briefs),
+                trigger_source,
+            )
+
+            weekly_result = await orchestrator.generate_weekly_brief_result(
+                active_instrument, daily_briefs
+            )
+            if weekly_result is None:
+                logger.warning("Weekly brief generation returned None (source=%s)", trigger_source)
+                from .signals.brief_failures import FAILURE_SOURCE_WEEKLY, record_brief_failure
+
+                await record_brief_failure(
+                    failure_source=FAILURE_SOURCE_WEEKLY,
+                    failure_reason="generate_weekly_brief_result_returned_none",
+                    trigger_source=trigger_source,
+                )
+                return None
+
+            await _broadcast_brief_fallback_alert_if_needed(
+                weekly_result.fallback_alert,
+                trigger_source=trigger_source,
+                label="WEEKLY",
+            )
+            content = prepend_weekly_brief_prefix(
+                weekly_result.content,
+                week_start=week_start,
+                week_end=week_end,
+            )
+            brief_id = await save_brief(
+                content=content,
+                session=resolve_brief_session("WEEKLY", default_session="NEW_YORK"),
+                is_weekly=True,
+                brief_type="weekly",
+            )
+
+            from .core.types import MarketBriefEvent as _MBE
+
+            event = _MBE(
+                content=content,
+                timestamp=now,
+                brief_id=brief_id,
+                is_weekly=True,
+            )
+            await event_bus.publish(event)
+            delivered = await bot.broadcast_brief(content)
+            if delivered:
+                logger.info(
+                    "Weekly brief sent (id=%d, daily_briefs=%d, source=%s)",
+                    brief_id,
+                    len(daily_briefs),
+                    trigger_source,
+                )
+            else:
+                logger.warning(
+                    "Weekly brief delivery FAILED (saved id=%d, not broadcast, source=%s)",
+                    brief_id,
+                    trigger_source,
+                )
+                from .signals.brief_failures import FAILURE_SOURCE_WEEKLY, record_brief_failure
+
+                await record_brief_failure(
+                    failure_source=FAILURE_SOURCE_WEEKLY,
+                    failure_reason="telegram_send_failed",
+                    trigger_source=trigger_source,
+                )
+            return brief_id
+
+    async def generate_weekly_brief_scheduled():
+        """Generate weekly recap brief on Sunday midday CAT."""
+        now = datetime.now(timezone.utc)
+        if not _weekly_market_brief_due(now):
+            return
+
+        from .briefs.repository import get_briefs_for_date
+
+        if any(brief.get("is_weekly") for brief in await get_briefs_for_date(now.date())):
+            logger.info("Weekly brief already generated today")
+            return
+
+        week_start, week_end = _completed_trading_week_for_weekly_brief(now)
+        await _generate_and_send_weekly(
+            now, week_start, week_end, trigger_source="weekly_schedule"
+        )
+
+    async def weekly_brief_catch_up() -> None:
+        """Generate the most recent week's recap if its Sunday 10:00 UTC slot has
+        already elapsed but no weekly brief was produced (e.g. the process was
+        down over the weekend). Idempotent: dedupes on any weekly since the slot.
+        """
+        nonlocal weekly_brief_catch_up_cooldown_until
+        now = datetime.now(timezone.utc)
+        boundary, week_start, week_end = _weekly_brief_boundary_and_week(now)
+
+        from .briefs.repository import weekly_brief_exists_since
+
+        if await weekly_brief_exists_since(boundary):
+            weekly_brief_catch_up_cooldown_until = None
+            return
+        if _weekly_brief_catch_up_is_cooling_down(
+            now, weekly_brief_catch_up_cooldown_until
+        ):
+            logger.warning(
+                "Weekly brief catch-up: cooldown active until %s - skipping retry",
+                weekly_brief_catch_up_cooldown_until.isoformat(),
+            )
+            return
+        logger.warning(
+            "Weekly brief catch-up: no weekly since %s — generating for %s to %s",
+            boundary.isoformat(),
+            week_start,
+            week_end,
+        )
+        brief_id = await _generate_and_send_weekly(
+            now, week_start, week_end, trigger_source="weekly_catch_up"
+        )
+        if brief_id is None:
+            weekly_brief_catch_up_cooldown_until = (
+                _weekly_brief_catch_up_cooldown_until(now)
+            )
+            logger.warning(
+                "Weekly brief catch-up: entering cooldown until %s after failed retry",
+                weekly_brief_catch_up_cooldown_until.isoformat(),
+            )
+            return
+        weekly_brief_catch_up_cooldown_until = None
+
+    scheduler.add_cron_job(
+        generate_weekly_brief_scheduled,
+        day_of_week="sun",
+        hour=10,
+        minute=0,
+        job_id="weekly_brief_sunday_midday_cat",
+    )
+    scheduler.add_cron_job(
+        generate_hourly_brief,
+        hour=_HOURLY_MARKET_BRIEF_CRON_HOURS,
+        minute=0,
+        job_id="hourly_market_brief",
+    )
+    scheduler.add_cron_job(
+        generate_session_open_brief, hour=22, minute=0, job_id="session_open_brief_dst"
+    )
+    scheduler.add_cron_job(
+        generate_session_open_brief, hour=23, minute=0, job_id="session_open_brief_std"
+    )
+
+    weekly_brief_catch_up_cooldown_until: datetime | None = None
+
+    async def _periodic_weekly_brief_catch_up() -> None:
+        await weekly_brief_catch_up()
+
+    async def _periodic_live_bias_catch_up() -> None:
+        from .core.market_hours import is_gc_market_open
+
+        now = datetime.now(timezone.utc)
+        if not is_gc_market_open(now):
+            return
+        if brief_generation_lock.locked():
+            logger.info("Live bias catch-up skipped: brief generation already running")
+            return
+        if _live_specialist_bias_is_current(orchestrator.get_live_specialist_bias(), now):
+            return
+        open_hour = 22 if _is_dst_active(now) else 23
+        label = "H_OPEN" if now.hour == open_hour else f"H{now.hour:02d}"
+        logger.warning(
+            "Live bias catch-up: no current specialist bias at %s - generating %s",
+            now.isoformat(),
+            label,
+        )
+        await generate_hourly_brief(
+            source_label=label,
+            trigger_source=f"catch_up:live_bias:{label}",
+            is_catch_up=True,
+        )
+
+    scheduler.add_interval_job(
+        _periodic_weekly_brief_catch_up,
+        minutes=pre_killzone_safety_rebuild_minutes,
+        job_id="weekly_brief_catch_up",
+    )
+    logger.info("Weekly brief catch-up scheduled: every %d min", pre_killzone_safety_rebuild_minutes)
+    scheduler.add_interval_job(
+        _periodic_live_bias_catch_up,
+        minutes=_LIVE_BIAS_CATCH_UP_INTERVAL_MINUTES,
+        job_id="live_bias_catch_up",
+    )
+    logger.info(
+        "Live bias catch-up scheduled: every %d min",
+        _LIVE_BIAS_CATCH_UP_INTERVAL_MINUTES,
+    )
+
+    # ── 13. Event subscriptions ─────────────────────────────────────────────
+    from .core.types import (
+        DeltaUpdate,
+        FeedReconnected,
+        HedgingPressureUpdate,
+        LevelReactionEvent,
+        SignalUpdated,
+        SVIUpdate,
+    )
+    from .indicators.large_trades import LargeTradeFollowThroughAlert
+    from .telegram.formatters import (
+        format_breaking_news_digest,
+        format_delta_snapshot,
+        format_hedging_pressure,
+        format_hedging_pressure_0dte,
+        format_weekly_macro_releases,
+        format_svi_snapshot,
+    )
+
+    latest_hedging_event: HedgingPressureUpdate | None = None
+    latest_svi_update: SVIUpdate | None = None
+    delta_db_backfill_enabled = True
+    delta_db_failure_disable_after = 5
+    delta_db_backfill_consecutive_failures = 0
+    delta_db_backfill_unavailable_logged = False
+    live_market_hours_gate_enabled = settings.feed_mode == FeedMode.NATS
+
+    def market_data_allowed(now: datetime | None = None) -> bool:
+        if not live_market_hours_gate_enabled:
+            return True
+        return _market_data_broadcasts_allowed(now)
+
+    # Off-cycle wake on a confirmed reaction (spec 2.5/C3). The WakeGate sets this
+    # event only for a Tier-A S1/S2/S3 confirmation, debounced.
+    from .indicators.liquidity.level_reaction import (
+        NAKED_BREAK,
+        NAKED_HOLD,
+        VALUE_BREAK,
+        VALUE_REJECT_CONFIRMED,
+        WakeGate,
+    )
+
+    signal_wake = asyncio.Event()
+    level_reaction_wake_gate = WakeGate(heatmap_config.level_reaction_wake_debounce_s)
+
+    async def on_signal_update(event: SignalUpdated):
+        if not market_data_allowed():
+            return
+        # Mirror the initial-broadcast gate: a LOW-tier signal whose emission was
+        # withheld from the Telegram thread must not surface TARGET_HIT/STOP_HIT
+        # pings there either. The websocket still receives the event via its own
+        # subscriber, so only the Telegram side is gated.
+        # REVERSED passes through — see helper.
+        if _signal_update_broadcast_suppressed(event, ai_config.broadcast_low_signals):
+            return
+        await bot.broadcast_signal_update(event)
+
+    async def on_level_reaction(event: LevelReactionEvent):
+        # Terminal scenarios only: persist for signal_lab calibration, post to
+        # the key-levels thread, and wake the signal loop on a Tier-A
+        # confirmation. Non-terminal transitions (APPROACH/TEST/...) carry no
+        # scenario and are intentionally not broadcast (thread-noise control).
+        if event.scenario is None:
+            return
+        from .signals.level_reactions import record_level_reaction
+
+        await record_level_reaction(event)
+        # ``time`` at module scope is ``datetime.time``; use the loop's monotonic
+        # clock for the WakeGate debounce (consistent epoch per process).
+        if level_reaction_wake_gate.should_wake(
+            event, asyncio.get_running_loop().time()
+        ):
+            signal_wake.set()
+        # Naked hi/lo and ephemeral value-edge (VAH/VAL) terminals are persisted
+        # for calibration but never broadcast to the key-levels thread (Tier-C,
+        # non-wake; thread-noise control).
+        if event.scenario in (NAKED_HOLD, NAKED_BREAK, VALUE_REJECT_CONFIRMED, VALUE_BREAK):
+            return
+        if not market_data_allowed():
+            return
+        await bot.broadcast_level_reaction(event)
+
+    program_broadcast_gate = min(
+        programs.config.confidence_gate, programs.config.confidence_gate_bocpd
+    )
+
+    async def on_hedging(event: HedgingPressureUpdate):
+        nonlocal latest_hedging_event
+        if not market_data_allowed():
+            return
+        latest_hedging_event = event
+
+    async def on_svi_update(event: SVIUpdate):
+        nonlocal latest_svi_update
+        if not market_data_allowed(event.timestamp):
+            return
+        latest_svi_update = event
+        level_reaction_monitor.on_svi(event)
+
+    event_bus.subscribe(SignalUpdated, on_signal_update)
+    event_bus.subscribe(HedgingPressureUpdate, on_hedging)
+    event_bus.subscribe(LevelReactionEvent, on_level_reaction)
+    event_bus.subscribe(DeltaUpdate, flow_absorption.on_delta_update)
+    event_bus.subscribe(LargeTradeFollowThroughAlert, flow_absorption.on_followthrough)
+    event_bus.subscribe(SVIUpdate, on_svi_update)
+    register_indicator_output_handlers(
+        event_bus,
+        batch_writer=batch_writer,
+        bot=bot,
+        market_data_allowed=market_data_allowed,
+        program_broadcast_gate=program_broadcast_gate,
+        level_reaction_monitor=level_reaction_monitor,
+        uoa_signal_provider=uoa_signal_provider,
+    )
+
+    async def _heal_bars_on_reconnect():
+        try:
+            await bar_feed.heal_current()
+        except Exception:
+            logger.warning("bars.reconnect_reheal_failed", exc_info=True)
+
+    async def on_feed_reconnected(event: FeedReconnected):
+        logger.info("Feed reconnected — resetting indicator state (warm-up until %s)", event.warm_up_until)
+        monitoring.record_feed_reconnect()
+        reset_market_runtime_state()
+        if bar_feed is not None:
+            asyncio.create_task(_heal_bars_on_reconnect())
+
+    event_bus.subscribe(FeedReconnected, on_feed_reconnected)
+
+    def _delta_backfill_needed(state: dict) -> bool:
+        for timeframe in ("10m", "15m", "30m", "1h", "4h", "8h"):
+            frame = state.get("timeframes", {}).get(timeframe, {})
+            if int(frame.get("trade_count", 0) or 0) == 0:
+                return True
+        return False
+
+    async def _load_historical_delta_snapshot(instrument: str) -> tuple[dict[str, dict], int | None]:
+        nonlocal delta_db_backfill_enabled
+        nonlocal delta_db_backfill_unavailable_logged
+        nonlocal delta_db_backfill_consecutive_failures
+        from sqlalchemy import text
+
+        from .core.database import get_pg_session
+
+        if not delta_db_backfill_enabled:
+            return {}, None
+
+        lookback = datetime.now(timezone.utc) - timedelta(hours=8)
+        try:
+            async with get_pg_session() as session:
+                metrics_result = await session.execute(
+                    text(
+                        """
+                        SELECT DISTINCT ON (timeframe)
+                            timeframe,
+                            timestamp,
+                            delta,
+                            buy_volume,
+                            sell_volume,
+                            imbalance,
+                            delta_rate,
+                            trade_count
+                        FROM delta_metrics
+                        WHERE instrument = :instrument
+                          AND timestamp >= :cutoff
+                        ORDER BY timeframe, timestamp DESC
+                        """
+                    ),
+                    {"instrument": instrument, "cutoff": lookback},
+                )
+                metrics_rows = metrics_result.mappings().all()
+                cvd_result = await session.execute(
+                    text(
+                        """
+                        SELECT window_cvd
+                        FROM session_cvd
+                        WHERE instrument = :instrument
+                        ORDER BY timestamp DESC
+                        LIMIT 1
+                        """
+                    ),
+                    {"instrument": instrument},
+                )
+                session_cvd = cvd_result.scalar()
+            delta_db_backfill_consecutive_failures = 0
+        except RuntimeError:
+            if not delta_db_backfill_unavailable_logged:
+                logger.warning("Delta historical backfill unavailable (PostgreSQL unavailable)")
+                delta_db_backfill_unavailable_logged = True
+            delta_db_backfill_enabled = False
+            return {}, None
+        except Exception:
+            delta_db_backfill_consecutive_failures += 1
+            if delta_db_backfill_consecutive_failures >= delta_db_failure_disable_after:
+                if not delta_db_backfill_unavailable_logged:
+                    logger.exception(
+                        "Failed loading historical delta snapshot for %s %d times; disabling backfill",
+                        instrument,
+                        delta_db_backfill_consecutive_failures,
+                    )
+                    delta_db_backfill_unavailable_logged = True
+                delta_db_backfill_enabled = False
+                return {}, None
+            logger.warning(
+                "Failed loading historical delta snapshot for %s; will retry (%d/%d)",
+                instrument,
+                delta_db_backfill_consecutive_failures,
+                delta_db_failure_disable_after,
+            )
+            return {}, None
+
+        historical: dict[str, dict] = {}
+        for row in metrics_rows:
+            timeframe = str(row.get("timeframe") or "").strip()
+            if not timeframe:
+                continue
+            historical[timeframe] = {
+                "timestamp": row.get("timestamp"),
+                "delta": int(row.get("delta", 0) or 0),
+                "buy_volume": int(row.get("buy_volume", 0) or 0),
+                "sell_volume": int(row.get("sell_volume", 0) or 0),
+                "imbalance": float(row.get("imbalance", 0.0) or 0.0),
+                "delta_rate": float(row.get("delta_rate", 0.0) or 0.0),
+                "trade_count": int(row.get("trade_count", 0) or 0),
+            }
+
+        return historical, (int(session_cvd) if session_cvd is not None else None)
+
+    async def _merge_delta_backfill(state: dict) -> dict:
+        if not _delta_backfill_needed(state):
+            return state
+
+        instrument = str(state.get("instrument") or active_symbol)
+        historical, historical_session_cvd = await _load_historical_delta_snapshot(instrument)
+        if not historical:
+            return state
+
+        now = datetime.now(timezone.utc)
+        for timeframe, frame in state.get("timeframes", {}).items():
+            historical_frame = historical.get(timeframe)
+            if historical_frame is None:
+                continue
+
+            timestamp = historical_frame.get("timestamp")
+            if isinstance(timestamp, datetime):
+                ts = timestamp if timestamp.tzinfo is not None else timestamp.replace(tzinfo=timezone.utc)
+                max_age = _DELTA_TIMEFRAME_SECONDS.get(timeframe, 300) * 1.5
+                if (now - ts).total_seconds() > max_age:
+                    continue
+
+            live_trade_count = int(frame.get("trade_count", 0) or 0)
+            if live_trade_count > 0:
+                continue
+
+            frame.update(
+                {
+                    "delta": historical_frame["delta"],
+                    "buy_volume": historical_frame["buy_volume"],
+                    "sell_volume": historical_frame["sell_volume"],
+                    "imbalance": historical_frame["imbalance"],
+                    "delta_rate": historical_frame["delta_rate"],
+                    "trade_count": historical_frame["trade_count"],
+                }
+            )
+
+        if historical_session_cvd is not None and int(state.get("session_cvd", 0) or 0) == 0:
+            state["session_cvd"] = historical_session_cvd
+
+        return state
+
+    def _feed_staleness_banner() -> str | None:
+        age_fn = getattr(feed, "last_tick_age_seconds", None)
+        age = age_fn() if callable(age_fn) else None
+        return _staleness_banner(age)
+
+    # ── 13c. Snapshot broadcast loops ───────────────────────────────────────────
+    async def liquidity_snapshot_loop():
+        from .core.market_hours import is_gc_market_open
+        from .core.models import liquidity_key_level_snapshot_to_row_dict
+
+        last_sent: datetime | None = None
+
+        while True:
+            try:
+                now = datetime.now(timezone.utc)
+                if not market_data_allowed(now):
+                    last_sent = None
+                    await asyncio.sleep(30)
+                    continue
+                if _snapshot_due(
+                    last_sent=last_sent,
+                    now=now,
+                    market_open=is_gc_market_open(now),
+                    interval_seconds=600,
+                ):
+                    key_levels = await _broadcast_liquidity_posts(
+                        order_book,
+                        heatmap,
+                        bot,
+                        active_symbol,
+                        staleness_banner=_feed_staleness_banner(),
+                        volume_profile=volume_profile,
+                    )
+                    if batch_writer is not None:
+                        for level in key_levels:
+                            batch_writer.add(
+                                "liquidity_key_levels",
+                                liquidity_key_level_snapshot_to_row_dict(
+                                    instrument=active_symbol,
+                                    snapshot_ts=now,
+                                    level=level,
+                                ),
+                            )
+                    last_sent = now
+            except Exception:
+                logger.exception("Error in liquidity snapshot loop")
+
+            await asyncio.sleep(30)
+
+    async def clusterer_checkpoint_loop():
+        while True:
+            try:
+                if batch_writer is not None:
+                    batch_writer.add(
+                        "clusterer_checkpoints",
+                        {
+                            "ts": datetime.now(timezone.utc),
+                            "instrument": active_symbol,
+                            "checkpoints": heatmap._clusterer.get_checkpoints_serializable(),
+                        },
+                    )
+            except Exception:
+                logger.exception("Error in clusterer checkpoint loop")
+
+            await asyncio.sleep(3600)
+
+    async def level_reaction_tracking_loop():
+        """Refresh the level-reaction monitor's tracked Tier-A/B levels (~15s).
+
+        Runs between 30s liquidity snapshots: it re-ranks the live liquidity
+        targets against the COB blocks (same tier preference the AI context
+        uses) and hands the monitor the Tier-A/B rows to track. Phantom-flagged
+        prices feed back in so a spoofed level is demoted out of preference.
+        """
+        from .indicators.liquidity.tiering import rank_targets, tier_config_from_heatmap
+
+        while True:
+            try:
+                if market_data_allowed():
+                    targets = await heatmap.get_liquidity_targets(active_symbol)
+                    cob = heatmap.get_cob_context()
+                    if targets and cob.get("mid") is not None:
+                        ranked = rank_targets(
+                            targets,
+                            cob_blocks=cob.get("blocks", []),
+                            mid_price=cob.get("mid"),
+                            cfg=tier_config_from_heatmap(heatmap.config),
+                            phantom_prices=level_reaction_monitor.phantom_prices(),
+                        )
+                        level_reaction_monitor.update_tracked_levels(ranked)
+            except Exception:
+                logger.exception("Error in level-reaction tracking loop")
+
+            await asyncio.sleep(15)
+
+    async def svi_snapshot_loop():
+        from .core.market_hours import is_gc_market_open
+
+        last_sent: datetime | None = None
+        last_sent_svi_timestamp: datetime | None = None
+
+        while True:
+            try:
+                now = datetime.now(timezone.utc)
+                if not market_data_allowed(now):
+                    last_sent = None
+                    last_sent_svi_timestamp = None
+                    await asyncio.sleep(30)
+                    continue
+                if latest_svi_update is None:
+                    await asyncio.sleep(30)
+                    continue
+                # Snapshot the nonlocal: reset_market_runtime_state() may null it
+                # during the broadcast await below, which would crash on .timestamp.
+                svi_update = latest_svi_update
+
+                if _snapshot_due(
+                    last_sent=last_sent,
+                    now=now,
+                    market_open=is_gc_market_open(now),
+                    interval_seconds=600,
+                ) and _has_new_svi_update(
+                    latest_update_timestamp=svi_update.timestamp,
+                    last_sent_update_timestamp=last_sent_svi_timestamp,
+                ):
+                    text = format_svi_snapshot(svi_update)
+                    banner = _feed_staleness_banner()
+                    if banner is not None:
+                        text = f"{banner}\n\n{text}"
+                    await bot.broadcast_svi(text)
+                    last_sent = now
+                    last_sent_svi_timestamp = svi_update.timestamp
+            except Exception:
+                logger.exception("Error in SVI snapshot loop")
+
+            await asyncio.sleep(30)
+
+    async def absorption_finalize_loop():
+        # Quiet-tape safety net: candidates finalise on their deadline even when
+        # no further trade arrives to drive the on_trade deadline scan. The same
+        # loop resolves flow-absorption follow-throughs whose windows closed.
+        while True:
+            try:
+                now = datetime.now(timezone.utc)
+                await absorption.finalize_overdue(now)
+                await flow_absorption.resolve_due(now)
+            except Exception:
+                logger.exception("Error in absorption finalize loop")
+
+            await asyncio.sleep(10)
+
+    async def delta_snapshot_loop():
+        from .core.market_hours import is_gc_market_open
+
+        last_sent: datetime | None = None
+
+        while True:
+            try:
+                now = datetime.now(timezone.utc)
+                if not market_data_allowed(now):
+                    last_sent = None
+                    await asyncio.sleep(30)
+                    continue
+                if _snapshot_due(
+                    last_sent=last_sent,
+                    now=now,
+                    market_open=is_gc_market_open(now),
+                    interval_seconds=600,
+                ):
+                    state = delta.get_state(active_symbol)
+                    state = await _merge_delta_backfill(state)
+                    if any(
+                        frame.get("trade_count", 0) > 0
+                        for frame in state.get("timeframes", {}).values()
+                    ):
+                        text = format_delta_snapshot(
+                            state,
+                            returns_mode=tg_config.delta_returns_mode,
+                        )
+                        banner = _feed_staleness_banner()
+                        if banner is not None:
+                            text = f"{banner}\n\n{text}"
+                        await bot.broadcast_delta_snapshot(text)
+                        last_sent = now
+            except Exception:
+                logger.exception("Error in delta snapshot loop")
+
+            await asyncio.sleep(30)
+
+    async def hedging_snapshot_loop():
+        from .core.market_hours import is_gc_market_open
+
+        last_sent: datetime | None = None
+        last_sent_0dte: datetime | None = None
+        idle_logged = False
+
+        while True:
+            try:
+                now = datetime.now(timezone.utc)
+                if not market_data_allowed(now):
+                    last_sent = None
+                    last_sent_0dte = None
+                    await asyncio.sleep(30)
+                    continue
+                # Snapshot the nonlocal: reset_market_runtime_state() may null it
+                # during the awaits below, which would crash on .symbol/.timestamp.
+                hedging_event = latest_hedging_event
+                # TODO: hedging is scheduled-only, but the underlying options calculation
+                # may be 30 minutes old. Include data age in the snapshot before trading on it.
+                should_send = _hedging_snapshot_due(
+                    last_sent=last_sent,
+                    now=now,
+                    market_open=is_gc_market_open(now),
+                    has_latest_hedging=hedging_event is not None,
+                )
+                if should_send:
+                    snapshot = await options.get_latest_snapshot()
+                    ladder = (snapshot or {}).get("gex_ladder")
+                    gex_basis = (snapshot or {}).get("gex_basis")
+                    text = format_hedging_pressure(
+                        hedging_event, ladder=ladder, gex_basis=gex_basis
+                    )
+                    banner = _feed_staleness_banner()
+                    if banner is not None:
+                        text = f"{banner}\n\n{text}"
+                    await bot.broadcast_hedging(text)
+                    last_sent = now
+                    idle_logged = False
+                elif hedging_event is None and not idle_logged:
+                    logger.debug("Hedging snapshot loop idle: waiting for first hedging update")
+                    idle_logged = True
+
+                # 0DTE thread: same cadence, separate timer. Skips (timer untouched,
+                # retries next tick) when the thread id is unset or no 0DTE bucket
+                # exists today; the "all" post above is unaffected.
+                if bot.hedging_0dte_thread_id:
+                    should_send_0dte = _hedging_snapshot_due(
+                        last_sent=last_sent_0dte,
+                        now=now,
+                        market_open=is_gc_market_open(now),
+                        has_latest_hedging=hedging_event is not None,
+                    )
+                    if should_send_0dte:
+                        latest_hp = await options.get_latest_hedging_pressure()
+                        bucket_0dte = (latest_hp or {}).get("buckets", {}).get("0dte")
+                        if bucket_0dte is not None:
+                            text = format_hedging_pressure_0dte(
+                                bucket_0dte,
+                                hedging_event.symbol,
+                                hedging_event.timestamp,
+                            )
+                            banner = _feed_staleness_banner()
+                            if banner is not None:
+                                text = f"{banner}\n\n{text}"
+                            await bot.broadcast_hedging_0dte(text)
+                            last_sent_0dte = now
+            except Exception:
+                logger.exception("Error in hedging snapshot loop")
+
+            await asyncio.sleep(30)
+
+    async def specialist_live_signal_loop():
+        """Run the promoted specialist-fused production loop on fixed 10-minute slots."""
+        from .core.market_hours import is_gc_market_open
+        from .signals.repository import save_signal as _save_signal
+
+        interval_seconds = ai_config.signal_interval_seconds
+        next_due = _next_utc_interval_boundary(
+            datetime.now(timezone.utc),
+            interval_seconds=interval_seconds,
+        )
+        while True:
+            try:
+                now = datetime.now(timezone.utc)
+                wait_seconds = (next_due - now).total_seconds()
+                if wait_seconds > 0:
+                    await asyncio.sleep(min(wait_seconds, 60.0))
+                    continue
+
+                slot_at = next_due
+                while next_due <= now:
+                    next_due += timedelta(seconds=interval_seconds)
+
+                if not is_gc_market_open(now):
+                    continue
+
+                snapshot = orchestrator.get_live_specialist_bias()
+                if not _live_specialist_bias_is_current(snapshot, now):
+                    logger.info(
+                        "Specialist live loop: skip slot=%s reason=no_current_bias",
+                        slot_at.isoformat(),
+                    )
+                    await _record_specialist_live_pipeline_skip(
+                        instrument=active_instrument,
+                        slot_at=slot_at,
+                        reason="NO_CURRENT_SPECIALIST_BIAS",
+                        snapshot=snapshot,
+                    )
+                    continue
+
+                try:
+                    live_ctx = await context_engine.build_context(active_instrument)
+                except Exception as exc:
+                    logger.exception(
+                        "Specialist live loop: context build failed slot=%s",
+                        slot_at.isoformat(),
+                    )
+                    await _record_specialist_live_pipeline_skip(
+                        instrument=active_instrument,
+                        slot_at=slot_at,
+                        reason="SPECIALIST_LIVE_CONTEXT_BUILD_FAILED",
+                        snapshot=snapshot,
+                        error_class=type(exc).__name__,
+                    )
+                    continue
+                live_ctx["specialist_bias"] = {
+                    "cycle_id": snapshot.cycle_id,
+                    "panel_id": snapshot.panel_id,
+                    "source_killzone": snapshot.source_killzone,
+                    "generated_at": snapshot.generated_at.isoformat(),
+                }
+                signal = await orchestrator.generate_signal(
+                    active_instrument,
+                    specialist_panel=_panel_block_with_age(snapshot, now),
+                    macro_brief_override=(snapshot.brief_text, snapshot.parsed_brief),
+                    ctx_override=live_ctx,
+                )
+                # P1 ARMED_SETUP — drain + broadcast a NON-EXECUTABLE arm-edge
+                # advisory to the briefs thread (dark unless AI_ARMED_SETUP_ENABLED;
+                # None on the common no-arm-edge path). Runs on the NO_SIGNAL path
+                # too (before the None-check) so an armed setup surfaces even when
+                # this cycle emits no trade.
+                armed_setup = orchestrator.consume_pending_armed_setup()
+                if armed_setup is not None:
+                    from .telegram.formatters import format_armed_setup_advisory
+
+                    try:
+                        await bot.broadcast_brief_alert(
+                            format_armed_setup_advisory(armed_setup)
+                        )
+                    except Exception:
+                        logger.exception("Failed to broadcast ARMED_SETUP advisory")
+                if signal is None:
+                    logger.info(
+                        "Specialist live loop: NO_SIGNAL slot=%s cycle_id=%s",
+                        slot_at.isoformat(),
+                        snapshot.cycle_id,
+                    )
+                    continue
+
+                await _broadcast_macro_fallback_alert_if_needed(
+                    signal.get("macro_fallback_alert"),
+                    instrument=active_instrument,
+                    label=snapshot.source_killzone,
+                )
+
+                signal["specialist_live"] = True
+                signal["specialist_cycle_id"] = snapshot.cycle_id
+                signal["specialist_panel_id"] = snapshot.panel_id
+                signal["specialist_source_killzone"] = snapshot.source_killzone
+                signal["specialist_bias_generated_at"] = snapshot.generated_at.isoformat()
+                try:
+                    signal_id = await _save_signal(signal)
+                    logger.info(
+                        "Specialist live signal persisted: id=%d type=%s slot=%s cycle_id=%s",
+                        signal_id,
+                        signal.get("signal_type", ""),
+                        slot_at.isoformat(),
+                        snapshot.cycle_id,
+                    )
+                except Exception:
+                    logger.exception(
+                        "Failed to persist specialist live signal for slot %s",
+                        slot_at.isoformat(),
+                    )
+
+                if _low_tier_broadcast_suppressed(
+                    signal, ai_config.broadcast_low_signals
+                ):
+                    logger.info(
+                        "LOW-tier signal id=%s not broadcast (AI_BROADCAST_LOW_SIGNALS off)",
+                        signal.get("id"),
+                    )
+                else:
+                    await bot.broadcast_signal(signal)
+            except Exception:
+                logger.exception("Error in specialist live signal loop")
+
+    # ── 13d. Session monitor ─────────────────────────────────────────────────
+    async def session_monitor():
+        """Detect 4-session (ASIA/SYDNEY/LONDON/NEW_YORK) transitions.
+
+        Polls ``get_current_session()`` and, on a change, (a) captures the
+        previous-session recap via ``context_engine.on_session_change`` (which the
+        next brief renders), (b) resets the delta session CVD so it is scoped to the
+        new session, and (c) drives the historical hi/lo recompute on the boundary.
+        """
+        nonlocal last_hilo_recompute
+        tracked_session: str | None = None
+
+        while True:
+            now = datetime.now(timezone.utc)
+            current_session = killzones.get_current_session()
+            session_changed = current_session != tracked_session
+            if session_changed:
+                old_session = tracked_session
+                await context_engine.on_session_change(current_session, active_instrument)
+                if old_session is not None:
+                    delta.reset_session_cvd(current_session)
+                    logger.info(
+                        "Session transition: %s → %s — snapshot captured, session CVD reset",
+                        old_session,
+                        current_session,
+                    )
+                tracked_session = current_session
+
+            # Historical hi/lo recompute: on a session-group boundary or once the
+            # ~6h fallback elapses (off the hot path; coverage logged in refresh).
+            if historical_level_provider is not None and _hilo_recompute_due(
+                last_hilo_recompute, now, session_changed
+            ):
+                try:
+                    await _recompute_historical_levels()
+                except Exception:
+                    logger.warning("hilo.recompute_failed", exc_info=True)
+
+            await asyncio.sleep(30)  # session boundaries are hour-aligned; 30s is ample
+
+    # ── 14. Start everything ────────────────────────────────────────────────
+    logger.info("Starting all components...")
+
+    market_feeds_connected = False
+    market_closed_broadcast_sent = False
+    _broadcast_sentinel = os.path.join(settings.data_root, ".market_closed_sent")
+
+    def reset_market_runtime_state(
+        reason: str | None = "reconnect", *, clear_delta_windows: bool = True
+    ) -> None:
+        nonlocal latest_hedging_event, latest_svi_update
+        order_book.clear()
+        svi.reset_session()
+        delta.reset_session(clear_windows=clear_delta_windows)
+        heatmap.reset_session()
+        level_reaction_monitor.reset()
+        absorption.reset_session()
+        flow_absorption.reset_session()
+        programs.reset_session()
+        large_trades.reset_session()
+        latest_hedging_event = None
+        latest_svi_update = None
+        # Per-incident alert (2026-06-09 incident). reason=None on the clean
+        # market-close teardown so an expected shutdown is not reported as a
+        # reconnect wipe.
+        if reason is not None:
+            monitoring.notify_indicator_reset(reason)
+
+    async def connect_market_feeds() -> None:
+        nonlocal market_feeds_connected
+        if market_feeds_connected:
+            return
+        await feed.connect()
+        if settings.feed_mode == FeedMode.NATS:
+            logger.info("Subscribing to active instrument via NATS: %s", active_instrument)
+        else:
+            logger.info("Subscribing to active instrument: %s", active_instrument)
+        await feed.subscribe([active_instrument])
+        market_feeds_connected = True
+
+        if options_feed:
+            try:
+                if settings.feed_mode == FeedMode.NATS and hasattr(feed, "nats_client"):
+                    if (
+                        NatsOptionsFeed is not None
+                        and isinstance(options_feed, NatsOptionsFeed)
+                        and feed.nats_client
+                    ):
+                        options_feed._shared_nc = feed.nats_client
+                        logger.info("Options feed sharing NATS connection from NatsFeed")
+
+                await options_feed.connect()
+                if options_feed.is_streaming():
+                    underlying = options_settings.rithmic_underlying
+                    await options_feed.subscribe_chain(underlying)
+                    logger.info("Options streaming feed started: %s", underlying)
+                if NatsOptionsFeed is None or not isinstance(options_feed, NatsOptionsFeed):
+                    status = options_feed.get_status()
+                    _set_options_status(status.connected, status.error or "")
+            except Exception as e:
+                logger.warning(
+                    "Options feed connection failed for provider=%s: %s. "
+                    "Continuing in degraded mode.",
+                    options_settings.provider.value,
+                    e,
+                )
+                _set_options_status(
+                    False,
+                    f"Options feed unavailable (provider={options_settings.provider.value}): {e}",
+                )
+        else:
+            _set_options_status(False, "Options feed disabled")
+
+    async def disconnect_market_feeds(
+        reason: str, *, clear_delta_windows: bool = True
+    ) -> None:
+        nonlocal market_feeds_connected
+        if options_feed:
+            try:
+                await options_feed.disconnect()
+            except Exception:
+                logger.exception("Failed to disconnect options feed (%s)", reason)
+            if NatsOptionsFeed is not None and isinstance(options_feed, NatsOptionsFeed):
+                options_feed._shared_nc = None
+            _set_options_status(False, "Options feed paused while GC market is closed")
+        try:
+            await feed.disconnect()
+        except Exception:
+            logger.exception("Failed to disconnect market feed (%s)", reason)
+        market_feeds_connected = False
+        # Clean market-close teardown — not a reconnect incident, so suppress
+        # the indicator-reset alert.  On the routine daily CME break the trailing
+        # delta windows are preserved (clear_delta_windows=False) so the 1h/4h/8h
+        # CVD survives into the next session instead of re-warming from empty.
+        reset_market_runtime_state(reason=None, clear_delta_windows=clear_delta_windows)
+        logger.info("Market feeds disconnected: %s", reason)
+
+    async def market_hours_feed_supervisor() -> None:
+        nonlocal market_closed_broadcast_sent
+        while True:
+            try:
+                now = datetime.now(timezone.utc)
+                if market_data_allowed(now):
+                    if not market_feeds_connected:
+                        await connect_market_feeds()
+                    if market_closed_broadcast_sent:
+                        market_closed_broadcast_sent = False
+                        try:
+                            if os.path.exists(_broadcast_sentinel):
+                                os.remove(_broadcast_sentinel)
+                        except OSError:
+                            pass
+                        from .telegram.formatters import format_market_open
+
+                        await bot.broadcast_to_all_threads(format_market_open())
+                        logger.info("Market open broadcast sent")
+                else:
+                    from .core.market_hours import get_closure_reason
+
+                    holiday = calendar.get_holiday_today()
+                    holiday_name = holiday["name"] if holiday else None
+                    closure = get_closure_reason(now, holiday_name=holiday_name)
+                    if market_feeds_connected:
+                        # closure is None during the routine daily CME break;
+                        # preserve the trailing delta windows across it.
+                        await disconnect_market_feeds(
+                            "gc_market_closed",
+                            clear_delta_windows=closure is not None,
+                        )
+                    if not market_closed_broadcast_sent:
+                        if closure is not None:
+                            from .telegram.formatters import format_market_closed
+
+                            await bot.broadcast_to_all_threads(
+                                format_market_closed(
+                                    closure["type"], closure["name"], closure.get("next_open")
+                                )
+                            )
+                            market_closed_broadcast_sent = True
+                            try:
+                                with open(_broadcast_sentinel, "w") as f:
+                                    f.write(closure["key"])
+                            except OSError:
+                                pass
+                            logger.info(
+                                "Market closed broadcast sent: %s (%s)",
+                                closure["name"],
+                                closure["type"],
+                            )
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                logger.exception("Error in market-hours feed supervisor")
+            await asyncio.sleep(30)
+
+    async def options_stream_loop() -> None:
+        while True:
+            try:
+                if not options_feed or not options_feed.is_streaming() or not market_data_allowed():
+                    await asyncio.sleep(1)
+                    continue
+                status = options_feed.get_status()
+                if not status.connected or not status.streaming:
+                    await asyncio.sleep(1)
+                    continue
+                await options.run_stream()
+                await asyncio.sleep(1)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                logger.exception("Error in options stream loop")
+                await asyncio.sleep(5)
+
+    def log_background_task_exception(task_name: str):
+        def _log_background_task_exception(task: asyncio.Task) -> None:
+            if task.cancelled():
+                return
+            exc = task.exception()
+            if exc is None:
+                return
+            logger.error(
+                "%s task failed",
+                task_name,
+                exc_info=(type(exc), exc, exc.__traceback__),
+            )
+
+        return _log_background_task_exception
+
+    if market_data_allowed(datetime.now(timezone.utc)):
+        await connect_market_feeds()
+    else:
+        logger.info("GC market closed: live feed connection deferred until market re-open")
+        _set_options_status(False, "Options feed paused while GC market is closed")
+
+    await refresh_calendar_daily()
+    await bot.start()
+
+    if not market_data_allowed(datetime.now(timezone.utc)):
+        from .core.market_hours import get_closure_reason
+        from .telegram.formatters import format_market_closed
+
+        holiday = calendar.get_holiday_today()
+        holiday_name = holiday["name"] if holiday else None
+        closure = get_closure_reason(datetime.now(timezone.utc), holiday_name=holiday_name)
+        if closure is not None:
+            already_sent = False
+            try:
+                if os.path.exists(_broadcast_sentinel):
+                    with open(_broadcast_sentinel) as f:
+                        already_sent = f.read().strip() == closure["key"]
+            except OSError:
+                pass
+            if not already_sent:
+                # Fire-and-forget: a Telegram outage at boot must not stall
+                # startup behind 14 threads x retry backoff.
+                asyncio.create_task(
+                    bot.broadcast_to_all_threads(
+                        format_market_closed(
+                            closure["type"], closure["name"], closure.get("next_open")
+                        )
+                    )
+                )
+                try:
+                    with open(_broadcast_sentinel, "w") as f:
+                        f.write(closure["key"])
+                except OSError:
+                    logger.warning("Could not write broadcast sentinel file")
+                logger.info("Startup market-closed broadcast: %s", closure["name"])
+            else:
+                logger.info("Startup market-closed broadcast skipped (already sent for %s)", closure["key"])
+            market_closed_broadcast_sent = True
+
+    calendar.set_actual_available_callback(_broadcast_macro_actual_update)
+    await publish_unposted_macro_actuals()
+    await publish_weekly_macro_schedule()
+
+    batch_writer_task = (
+        asyncio.create_task(batch_writer.run()) if batch_writer is not None else None
+    )
+    if batch_writer_task:
+        batch_writer_task.add_done_callback(
+            log_background_task_exception("batch_writer")
+        )
+
+    recorder_task = None
+    if capture_recorder is not None:
+        try:
+            await capture_recorder.connect()
+        except Exception:
+            logger.warning("capture_recorder.startup_connect_failed", exc_info=True)
+            capture_recorder = None
+
+    await monitoring.start()
+    await ws_server.start()
+    scheduler.start()
+    await run_startup_recovery()
+
+    from .backfill import ReplaySeeder
+    from .core import runtime_flags as startup_runtime_flags
+
+    replay_seeder = ReplaySeeder(get_pg_session, replay_seeder_bundle, settings)
+    seed_boundary = capture_recorder.started_at if capture_recorder is not None else None
+    try:
+        await asyncio.wait_for(
+            replay_seeder.seed(datetime.now(timezone.utc), boundary=seed_boundary),
+            timeout=settings.seed_timeout_seconds,
+        )
+    except asyncio.TimeoutError:
+        startup_runtime_flags.set_seeding_active(False)
+        logger.warning(
+            "seed.timeout timeout_seconds=%d",
+            settings.seed_timeout_seconds,
+        )
+    except Exception:
+        startup_runtime_flags.set_seeding_active(False)
+        logger.warning("seed.startup_failed", exc_info=True)
+
+    # Warm the live bar feed: connect, subscribe to the active contract, seed
+    # the series from the DB and heal any tail gap. Best-effort — bars must
+    # never block or crash startup.
+    if bar_feed:
+        try:
+            await bar_feed.connect()
+            bars_symbol, _, bars_exchange = active_instrument.partition(":")
+            if not bars_exchange:
+                bars_exchange = "COMEX"
+            await bar_feed.subscribe(bars_symbol, bars_exchange)
+            await bar_feed.seed_from_db_and_heal(bars_symbol, bars_exchange)
+            logger.info("bars.feed_status %s", bar_feed.get_status())
+        except Exception:
+            logger.warning("bars.startup_failed", exc_info=True)
+
+    # Hourly briefs + the session-open brief are registered in the scheduling
+    # section above. Startup: generate a specialist-fused brief now so the 10-min
+    # signal loop has a live snapshot from the start (only if GC is open and no
+    # current brief exists yet).
+    asyncio.create_task(weekly_brief_catch_up())
+
+    async def _startup_bias_brief() -> None:
+        from .core.market_hours import is_gc_market_open
+
+        now = datetime.now(timezone.utc)
+        if not is_gc_market_open(now):
+            logger.info("Startup brief skipped: GC market closed")
+            return
+        snapshot = orchestrator.get_live_specialist_bias()
+        if _live_specialist_bias_is_current(snapshot, now):
+            logger.info("Startup brief skipped: a current brief already exists")
+            return
+        await generate_hourly_brief(source_label="STARTUP")
+
+    asyncio.create_task(_startup_bias_brief())
+
+    # Start UOA signal provider
+    uoa_signal_provider.start()
+    logger.info("BookSmart is LIVE")
+
+    # ── 15. Main processing loop ────────────────────────────────────────────
+    async def process_feed():
+        """Main feed processing loop — routes events to indicators."""
+        from .core.types import BBOEvent, OrderBookEvent, OrderBookSnapshot, TradeEvent
+
+        last_detection_second: int | None = None
+        last_signal_level_second: int | None = None
+        large_trade_pipeline_stats = {
+            "trades_skipped_market_gate": 0,
+        }
+        last_large_trade_observability_log_at = datetime.now(timezone.utc)
+
+        def advance_program_clock(now_ts: datetime) -> None:
+            """Flush program features once per elapsed wall-clock second."""
+            nonlocal last_detection_second
+            now_second = int(now_ts.timestamp())
+            if last_detection_second is None:
+                last_detection_second = now_second - 1
+            if now_second <= last_detection_second:
+                return
+
+            catch_up_limit = max(
+                1,
+                programs.config.consecutive_intervals + programs.config.warm_up_seconds,
+            )
+            if now_second - last_detection_second > catch_up_limit:
+                last_detection_second = now_second - catch_up_limit
+
+            while last_detection_second < now_second:
+                last_detection_second += 1
+                programs.check_detection(
+                    active_instrument,
+                    datetime.fromtimestamp(last_detection_second, tz=timezone.utc),
+                )
+
+        async def stream_with_idle_ticks():
+            """Yield feed events plus one-second idle ticks without changing BaseFeed."""
+            iterator = feed.stream().__aiter__()
+            pending_event = asyncio.create_task(anext(iterator))
+            try:
+                while True:
+                    done, _ = await asyncio.wait({pending_event}, timeout=1.0)
+                    if not done:
+                        yield None
+                        continue
+                    try:
+                        event = pending_event.result()
+                    except StopAsyncIteration:
+                        return
+                    pending_event = asyncio.create_task(anext(iterator))
+                    yield event
+            finally:
+                if not pending_event.done():
+                    pending_event.cancel()
+                    await asyncio.gather(pending_event, return_exceptions=True)
+
+        def log_large_trade_observability() -> None:
+            nonlocal last_large_trade_observability_log_at
+            now = datetime.now(timezone.utc)
+            if (now - last_large_trade_observability_log_at).total_seconds() < 60:
+                return
+            tracker_state = large_trades.get_state(now=now)
+            feed_status = feed.get_status() if hasattr(feed, "get_status") else {}
+            logger.info(
+                "large_trade.pipeline_observability",
+                extra={
+                    "threshold_contracts": tracker_state.get("threshold_contracts"),
+                    "tracker_trades_seen": tracker_state.get("trades_seen"),
+                    "tracker_alerts_fired": tracker_state.get("alerts_fired"),
+                    "tracker_followthroughs_fired": tracker_state.get("followthroughs_fired"),
+                    "trades_skipped_market_gate": large_trade_pipeline_stats[
+                        "trades_skipped_market_gate"
+                    ],
+                    "queue_overflow_drops": feed_status.get("queue_overflow_drops"),
+                    "queue_overflow_drops_by_type": feed_status.get("queue_overflow_drops_by_type"),
+                    "dropped_from_queue_by_type": feed_status.get("dropped_from_queue_by_type"),
+                    "deserialize_drops_by_type": feed_status.get("deserialize_drops_by_type"),
+                    "deserialize_errors": feed_status.get("deserialize_errors"),
+                    "bridge_trade_count": feed_status.get("bridge.trade_count"),
+                    "bridge_trade_frames_received": feed_status.get("bridge.trade_frames_received"),
+                    "bridge_trade_dropped_presence": feed_status.get(
+                        "bridge.trade_dropped_presence"
+                    ),
+                    "bridge_trade_dropped_invalid": feed_status.get("bridge.trade_dropped_invalid"),
+                },
+            )
+            last_large_trade_observability_log_at = now
+
+        while True:
+            if not market_data_allowed():
+                await asyncio.sleep(1)
+                continue
+
+            async for event in stream_with_idle_ticks():
+                try:
+                    if not market_data_allowed():
+                        break
+                    if event is None:
+                        if settings.feed_mode == FeedMode.NATS:
+                            advance_program_clock(datetime.now(timezone.utc))
+                        continue
+                    event_timestamp = getattr(event, "exchange_timestamp", None) or getattr(
+                        event,
+                        "timestamp",
+                        None,
+                    )
+                    if not market_data_allowed(event_timestamp):
+                        if isinstance(event, TradeEvent):
+                            large_trade_pipeline_stats["trades_skipped_market_gate"] += 1
+                        continue
+                    if isinstance(event, (TradeEvent, BBOEvent)) and _event_predates_capture_boundary(
+                        event,
+                        getattr(capture_recorder, "started_at", None),
+                    ):
+                        continue
+
+                    if isinstance(event, TradeEvent):
+                        log_large_trade_observability()
+                        await event_bus.publish(event)
+                        large_trade_alert = large_trades.on_trade(event)
+                        if large_trade_alert is not None:
+                            logger.info(
+                                "large_trade.alert_emitted",
+                                extra={
+                                    "instrument": large_trade_alert.instrument,
+                                    "threshold_contracts": large_trade_alert.threshold_contracts,
+                                    "trade_volume": large_trade_alert.trade_volume,
+                                    "side": large_trade_alert.side.value,
+                                    "price": large_trade_alert.price,
+                                    "trade_id": large_trade_alert.trade_id,
+                                },
+                            )
+                            await event_bus.publish(large_trade_alert)
+                        for followthrough_alert in large_trades.drain_followthrough_alerts():
+                            logger.info(
+                                "large_trade.followthrough_emitted",
+                                extra={
+                                    "instrument": followthrough_alert.instrument,
+                                    "stage": followthrough_alert.stage,
+                                    "threshold": followthrough_alert.threshold,
+                                    "volume_total": followthrough_alert.volume_total,
+                                    "side": followthrough_alert.side.value,
+                                    "originating_trade_id": followthrough_alert.originating_trade_id,
+                                },
+                            )
+                            await event_bus.publish(followthrough_alert)
+                        await absorption.on_trade(event)
+                        await delta.on_trade(event)
+                        volume_profile.on_trade(event)
+                        programs.on_trade(event)
+                        await svi.on_trade(event)
+                        level_reaction_monitor.on_trade(event)
+
+                        # Cross active signals against the latest print for
+                        # TARGET_HIT / STOP_HIT, throttled to once per trade second.
+                        second = int(event.exchange_timestamp.timestamp())
+                        if second != last_signal_level_second:
+                            await orchestrator.check_signal_levels(active_instrument, event.price)
+                            last_signal_level_second = second
+
+                    elif isinstance(event, BBOEvent):
+                        await event_bus.publish(event)
+                        order_book.update_bbo(event)
+                        programs.on_bbo_update(event.bid, event.bid_size, event.ask, event.ask_size)
+
+                    elif isinstance(event, OrderBookEvent):
+                        order_book.process_mbo_event(event)
+                        # Surface MBO action (ADD/DELETE/MODIFY) into the
+                        # heatmap dynamics tracker so stack/pull events carry
+                        # MBO event counts for downstream consumers.
+                        heatmap.on_mbo_event(event.action)
+                        heatmap.on_book_update(order_book)
+                        level_reaction_monitor.on_book(order_book)
+                        programs.on_book_update(order_book)
+
+                    elif isinstance(event, OrderBookSnapshot):
+                        # MBP updates can be deltas (including zero-size deletes),
+                        # not only full snapshots.
+                        order_book.replace_mbp_levels(
+                            event.bids,
+                            event.asks,
+                            update_type=event.update_type,
+                        )
+                        heatmap.on_book_update(order_book)
+                        level_reaction_monitor.on_book(order_book)
+                        programs.on_book_update(order_book)
+                    if event_timestamp is not None:
+                        advance_program_clock(event_timestamp)
+                except Exception:
+                    logger.exception("Error processing %s", type(event).__name__)
+
+            await asyncio.sleep(1)
+
+    # Run until shutdown
+    shutdown_event = asyncio.Event()
+
+    def handle_signal(sig):
+        logger.info("Received signal %s — shutting down...", sig)
+        shutdown_event.set()
+
+    loop = asyncio.get_running_loop()
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        try:
+            loop.add_signal_handler(sig, lambda s=sig: handle_signal(s))
+        except NotImplementedError:
+            # Windows doesn't support add_signal_handler
+            pass
+
+    feed_task = asyncio.create_task(process_feed())
+    market_hours_task = asyncio.create_task(market_hours_feed_supervisor())
+    # session_monitor detects 4-session (ASIA/SYDNEY/LONDON/NEW_YORK) transitions:
+    # it captures the previous-session recap, resets the delta session CVD, and
+    # drives the historical hi/lo recompute on the boundary.
+    session_monitor_task = asyncio.create_task(session_monitor())
+    liquidity_task = asyncio.create_task(liquidity_snapshot_loop())
+    clusterer_checkpoint_task = asyncio.create_task(clusterer_checkpoint_loop())
+    level_reaction_tracking_task = asyncio.create_task(level_reaction_tracking_loop())
+    svi_task = asyncio.create_task(svi_snapshot_loop())
+    absorption_finalize_task = asyncio.create_task(absorption_finalize_loop())
+    delta_task = asyncio.create_task(delta_snapshot_loop())
+    hedging_task = asyncio.create_task(hedging_snapshot_loop())
+    # Single specialist-fed signal loop (the sole production path).
+    signal_task = asyncio.create_task(specialist_live_signal_loop())
+    monitoring_task = asyncio.create_task(monitoring.run_loop())
+    manual_brief_task = None
+    if manual_brief_trigger_enabled:
+        manual_brief_task = asyncio.create_task(manual_brief_trigger_loop())
+        logger.info(
+            "Manual brief trigger enabled: file=%s poll=%ss",
+            manual_brief_trigger_file,
+            manual_brief_poll_seconds,
+        )
+
+    options_stream_task = None
+    if options_feed and options_feed.is_streaming():
+        options_stream_task = asyncio.create_task(options_stream_loop())
+        logger.info("Options streaming task started")
+
+    try:
+        await shutdown_event.wait()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        logger.info("Shutting down...")
+        feed_task.cancel()
+        market_hours_task.cancel()
+        session_monitor_task.cancel()
+        liquidity_task.cancel()
+        clusterer_checkpoint_task.cancel()
+        level_reaction_tracking_task.cancel()
+        svi_task.cancel()
+        absorption_finalize_task.cancel()
+        delta_task.cancel()
+        hedging_task.cancel()
+        signal_task.cancel()
+        monitoring_task.cancel()
+        if recorder_task:
+            recorder_task.cancel()
+        if manual_brief_task:
+            manual_brief_task.cancel()
+        if options_stream_task:
+            options_stream_task.cancel()
+        await ws_server.stop()
+        if capture_recorder:
+            await capture_recorder.disconnect()
+        if coverage_tracker:
+            coverage_tracker.flush_final()
+        if batch_writer:
+            batch_writer.stop()
+            if batch_writer_task:
+                try:
+                    await asyncio.wait_for(batch_writer_task, timeout=5.0)
+                except asyncio.TimeoutError:
+                    batch_writer_task.cancel()
+                except asyncio.CancelledError:
+                    pass
+        uoa_signal_provider.stop()
+        await monitoring.stop()
+        await feed.disconnect()
+        if bar_feed:
+            try:
+                await bar_feed.disconnect()
+            except Exception:
+                logger.warning("bars.shutdown_failed", exc_info=True)
+        if options_feed:
+            await options_feed.disconnect()
+        await bot.stop()
+        await scheduler.shutdown()
+        from .core.booksmart_data import close_booksmart_data
+        from .core.database import close_postgres
+
+        await close_postgres()
+        await close_booksmart_data()
+        logger.info("BookSmart shut down cleanly")
+
+
+def run() -> None:
+    """Entry point for the application."""
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    run()

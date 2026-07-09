@@ -1,0 +1,787 @@
+"""SQLAlchemy models for all PostgreSQL / TimescaleDB tables."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    Column,
+    Date,
+    DateTime,
+    Integer,
+    Numeric,
+    SmallInteger,
+    Text,
+)
+from sqlalchemy.dialects.postgresql import DOUBLE_PRECISION, JSONB
+
+from .database import Base
+from ..indicators.large_trades.types import (
+    LargeTradeAlert,
+    LargeTradeFollowThroughAlert,
+)
+from ..options.uoa.types import UOAEvent
+from .types import (
+    AbsorptionEvent,
+    DeltaUpdate,
+    HedgingPressureUpdate,
+    LiquidityKeyLevelEvent,
+    LiquidityMarkerEvent,
+    LiquidityRegimeEvent,
+    ProgramDetectionEvent,
+    SVIAlert,
+    SVIUpdate,
+    SweepEvent,
+)
+
+
+class AbsorptionEventModel(Base):
+    __tablename__ = "absorption_events"
+
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    instrument = Column(Text, nullable=False)
+    timestamp = Column(DateTime(timezone=True), nullable=False, index=True)
+    price_level = Column(Numeric(12, 4), nullable=False)
+    volume = Column(Integer, nullable=False)
+    side = Column(Text, nullable=False)
+    time_window_ms = Column(Integer, nullable=False)
+    aggressor_trades = Column(Integer)
+    first_trade_time = Column(DateTime(timezone=True))
+    last_trade_time = Column(DateTime(timezone=True))
+    detection_method = Column(Text, nullable=False)
+    threshold_used = Column(Integer)
+    price_impact = Column(Numeric(12, 4))
+    volume_delta_ratio = Column(Numeric(6, 4))
+    signal_horizon = Column(Text)
+    window_seconds = Column(Numeric(8, 2))
+    sample_count = Column(Integer)
+    age_seconds = Column(Numeric(8, 2))
+    window_fill_pct = Column(Numeric(5, 4))
+    measurement_windows_minutes = Column(JSONB)
+    outcome = Column(Text)
+    displacement_ticks = Column(Numeric(8, 2))
+    refill_ratio = Column(Numeric(8, 4))
+    one_sided = Column(Boolean)
+    confirmation_window_s = Column(Numeric(8, 2))
+    aggressor_side = Column(Text)
+    absorbing_side = Column(Text)
+    peak_displacement_ticks = Column(Numeric(8, 2))
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+
+class SweepEventModel(Base):
+    __tablename__ = "sweep_events"
+
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    instrument = Column(Text, nullable=False)
+    timestamp = Column(DateTime(timezone=True), nullable=False, index=True)
+    price_level = Column(Numeric(12, 4), nullable=False)
+    volume = Column(Integer, nullable=False)
+    side = Column(Text, nullable=False)
+    time_window_ms = Column(Integer, nullable=False)
+    aggressor_trades = Column(Integer)
+    first_trade_time = Column(DateTime(timezone=True))
+    last_trade_time = Column(DateTime(timezone=True))
+    detection_method = Column(Text, nullable=False)
+    price_impact = Column(Numeric(12, 4))
+    volume_delta_ratio = Column(Numeric(6, 4))
+    displacement_ticks = Column(Numeric(8, 2))
+    outcome = Column(Text)
+    one_sided = Column(Boolean)
+    confirmation_window_s = Column(Numeric(8, 2))
+    threshold_used = Column(Integer)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+
+class ProgramDetectionModel(Base):
+    __tablename__ = "program_detections"
+
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    instrument = Column(Text, nullable=False)
+    timestamp = Column(DateTime(timezone=True), nullable=False, index=True)
+    regime = Column(Text, nullable=False)
+    confidence = Column(Numeric(4, 3), nullable=False)
+    method = Column(Text, nullable=False)
+    cumulative_volume = Column(BigInteger)
+    duration_seconds = Column(Numeric(8, 2))
+    ofi_zscore = Column(Numeric(6, 3))
+    previous_regime = Column(Text)
+    signal_horizon = Column(Text)
+    window_seconds = Column(Numeric(8, 2))
+    sample_count = Column(Integer)
+    age_seconds = Column(Numeric(8, 2))
+    window_fill_pct = Column(Numeric(5, 4))
+    flow_concentration = Column(Numeric(6, 4))
+    meta_order_top_share = Column(Numeric(6, 4))
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+
+class DeltaMetricModel(Base):
+    __tablename__ = "delta_metrics"
+
+    timestamp = Column(DateTime(timezone=True), primary_key=True)
+    instrument = Column(Text, primary_key=True)
+    timeframe = Column(Text, primary_key=True)
+    delta = Column(BigInteger, nullable=False)
+    buy_volume = Column(BigInteger, nullable=False)
+    sell_volume = Column(BigInteger, nullable=False)
+    imbalance = Column(Numeric(5, 4))
+    delta_rate = Column(Numeric(10, 2))
+    trade_count = Column(Integer)
+
+
+class SessionCVDModel(Base):
+    __tablename__ = "session_cvd"
+
+    timestamp = Column(DateTime(timezone=True), primary_key=True)
+    instrument = Column(Text, primary_key=True)
+    # Value column renamed from ``session_cvd`` (0016, schema-honesty 17A): it
+    # holds the active intraday-window CVD, not a whole-session cumulative delta.
+    window_cvd = Column(BigInteger, nullable=False)
+    # Buy/sell volume columns are no longer populated (writer writes NULL);
+    # the CVD value carries the buy-minus-sell already. (schema-honesty 17A)
+    session_buy_volume = Column(BigInteger, nullable=True)
+    session_sell_volume = Column(BigInteger, nullable=True)
+
+
+class LiquidityKeyLevelModel(Base):
+    __tablename__ = "liquidity_key_levels"
+
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    timestamp = Column(DateTime(timezone=True), nullable=False, index=True)
+    instrument = Column(Text, nullable=False)
+    price_zone = Column(Numeric(12, 4), nullable=False)
+    zone_width_ticks = Column(Integer, nullable=False)
+    avg_volume = Column(Integer, nullable=False)
+    max_volume = Column(Integer)
+    role = Column(Text, nullable=False)  # support / resistance / unknown
+    event_type = Column(Text, nullable=False)  # NEW_LEVEL / LEVEL_REMOVED
+    persistence_pct = Column(Numeric(4, 3))
+    distance_ticks = Column(Integer)
+    score = Column(Numeric(10, 2))
+    trend = Column(Text)  # stable / building / thinning
+    bucket_start = Column(Numeric(12, 4))
+    bucket_end = Column(Numeric(12, 4))
+    signal_horizon = Column(Text)
+    window_seconds = Column(Numeric(8, 2))
+    sample_count = Column(Integer)
+    snapshot_ts = Column(DateTime(timezone=True))
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+
+class LiquidityDynamicsModel(Base):
+    __tablename__ = "liquidity_dynamics"
+
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    timestamp = Column(DateTime(timezone=True), nullable=False, index=True)
+    instrument = Column(Text, nullable=False)
+    event_type = Column(Text, nullable=False)
+    price_level = Column(Numeric(12, 4), nullable=False)
+    side = Column(Text, nullable=True)
+    volume_delta = Column(Integer)
+    volume_before = Column(Integer)
+    volume_after = Column(Integer)
+    at_key_level = Column(Boolean, default=False)
+    order_count = Column(Integer, default=0)
+    stacking_count = Column(Integer, default=0)
+    pulling_count = Column(Integer, default=0)
+    dominant = Column(Text, nullable=True)
+    implication = Column(Text, nullable=True)
+    bucket_start = Column(Numeric(12, 4), nullable=True)
+    bucket_end = Column(Numeric(12, 4), nullable=True)
+    mbo_add_count = Column(Integer)
+    mbo_delete_count = Column(Integer)
+    mbo_modify_count = Column(Integer)
+    size_bucket = Column(Text)
+    signal_horizon = Column(Text)
+    window_seconds = Column(Numeric(8, 2))
+    sample_count = Column(Integer)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+
+class LiquidityRegimeModel(Base):
+    __tablename__ = "liquidity_regimes"
+
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    timestamp = Column(DateTime(timezone=True), nullable=False, index=True)
+    instrument = Column(Text, nullable=False)
+    regime = Column(Text, nullable=False)  # RANGE / UPTREND / DOWNTREND / BREAKOUT_IMMINENT
+    previous_regime = Column(Text)
+    bid_imbalance_ratio = Column(Numeric(6, 4))
+    near_imbalance_ratio = Column(Numeric(6, 4))
+    confidence = Column(Numeric(4, 3))
+    signal_horizon = Column(Text)
+    window_seconds = Column(Numeric(8, 2))
+    sample_count = Column(Integer)
+    window_fill_pct = Column(Numeric(5, 4))
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+
+class HedgingPressureModel(Base):
+    __tablename__ = "hedging_pressure"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    timestamp = Column(DateTime(timezone=True), nullable=False, index=True)
+    symbol = Column(Text, nullable=False)
+    score = Column(Numeric(5, 4), nullable=False)
+    direction = Column(Text, nullable=False)
+    regime = Column(Text, nullable=False)
+    regime_intensity = Column(Numeric(4, 3))
+    gex_regime_score = Column(Numeric(5, 4))
+    wall_gravity = Column(Numeric(5, 4))
+    zero_gamma_score = Column(Numeric(5, 4))
+    pc_trend_score = Column(Numeric(5, 4))
+    oi_shift_score = Column(Numeric(5, 4))
+    call_wall_strike = Column(Numeric(10, 2))
+    put_wall_strike = Column(Numeric(10, 2))
+    narrative = Column(Text)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+
+class SystemMetricModel(Base):
+    __tablename__ = "system_metrics"
+
+    time = Column(DateTime(timezone=True), primary_key=True)
+    component = Column(Text, primary_key=True)
+    metric_name = Column(Text, primary_key=True)
+    value = Column(Numeric(14, 4), nullable=False)
+    labels = Column(JSONB, default=dict)
+
+
+class SVIMetricModel(Base):
+    __tablename__ = "svi_metrics"
+
+    timestamp = Column(DateTime(timezone=True), primary_key=True)
+    instrument = Column(Text, primary_key=True)
+    bucket_volume = Column(Integer, nullable=False)
+    buckets_completed = Column(Integer, primary_key=True)
+    bucket_duration_seconds = Column(Numeric(8, 2), nullable=False)
+    signed_imbalance = Column(Numeric(6, 5), nullable=False)
+    signed_pressure_short = Column(Numeric(6, 5), nullable=False)
+    signed_pressure_long = Column(Numeric(6, 5), nullable=False)
+    signed_pressure_ema = Column(Numeric(6, 5), nullable=True)
+    cum_signed_volume = Column(BigInteger, nullable=False)
+    persistence_lag1 = Column(Numeric(6, 5), nullable=False)
+    persistence_lag_k = Column(JSONB, nullable=False)
+    run_length = Column(Integer, nullable=False)
+    sign_flip_rate = Column(Numeric(5, 4), nullable=False)
+    imbalance_dispersion = Column(Numeric(6, 5), nullable=False)
+    lead_corr_k = Column(Numeric(6, 5), nullable=False)
+    pressure_price_divergence = Column(Boolean, nullable=False)
+    flow_regime = Column(Text, nullable=False)
+    snr = Column(Numeric(8, 4), nullable=True)
+    instant_regime = Column(Text, nullable=True)
+    regime_age_seconds = Column(Numeric(10, 2), nullable=True)
+
+
+class VolumeProfileSnapshotModel(Base):
+    __tablename__ = "volume_profile_snapshots"
+
+    date = Column(Date, primary_key=True)
+    instrument = Column(Text, primary_key=True)
+    poc_price = Column(Numeric(12, 4))
+    value_area_high = Column(Numeric(12, 4))
+    value_area_low = Column(Numeric(12, 4))
+    session_high = Column(Numeric(12, 4))
+    session_low = Column(Numeric(12, 4))
+    total_volume = Column(BigInteger)
+    price_buckets = Column(JSONB)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+
+# ── Event → row mappers ─────────────────────────────────────────────────────
+
+
+def absorption_event_to_row(event: AbsorptionEvent) -> AbsorptionEventModel:
+    """Map an ``AbsorptionEvent`` to its persistence row (enums via ``.value``)."""
+    return AbsorptionEventModel(
+        instrument=event.instrument,
+        timestamp=event.timestamp,
+        price_level=event.price_level,
+        volume=event.volume,
+        side=event.side.value,
+        time_window_ms=event.time_window_ms,
+        aggressor_trades=event.aggressor_trades,
+        first_trade_time=event.first_trade_time,
+        last_trade_time=event.last_trade_time,
+        detection_method=event.detection_method,
+        threshold_used=event.threshold_used,
+        price_impact=event.price_impact,
+        volume_delta_ratio=event.volume_delta_ratio,
+        signal_horizon=event.signal_horizon.value,
+        window_seconds=event.window_seconds,
+        sample_count=event.sample_count,
+        age_seconds=event.age_seconds,
+        window_fill_pct=event.window_fill_pct,
+        measurement_windows_minutes=list(event.measurement_windows_minutes),
+        outcome=event.outcome,
+        displacement_ticks=event.displacement_ticks,
+        refill_ratio=event.refill_ratio,
+        one_sided=event.one_sided,
+        confirmation_window_s=event.confirmation_window_s,
+        aggressor_side=event.aggressor_side.value,
+        absorbing_side=(
+            event.absorbing_side.value if event.absorbing_side is not None else None
+        ),
+        peak_displacement_ticks=event.peak_displacement_ticks,
+    )
+
+
+def sweep_event_to_row(event: SweepEvent) -> SweepEventModel:
+    """Map a ``SweepEvent`` to its persistence row (enums via ``.value``)."""
+    return SweepEventModel(
+        instrument=event.instrument,
+        timestamp=event.timestamp,
+        price_level=event.price_level,
+        volume=event.volume,
+        side=event.side.value,
+        time_window_ms=event.time_window_ms,
+        aggressor_trades=event.aggressor_trades,
+        first_trade_time=event.first_trade_time,
+        last_trade_time=event.last_trade_time,
+        detection_method=event.detection_method,
+        price_impact=event.price_impact,
+        volume_delta_ratio=event.volume_delta_ratio,
+        displacement_ticks=event.displacement_ticks,
+        outcome=event.outcome,
+        one_sided=event.one_sided,
+        confirmation_window_s=event.confirmation_window_s,
+        threshold_used=event.threshold_used,
+    )
+
+
+# ── Master data repository (migration 0013) ─────────────────────────────────
+
+
+class TradeModel(Base):
+    __tablename__ = "trades"
+
+    ts = Column(DateTime(timezone=True), primary_key=True)
+    instrument = Column(Text, primary_key=True)
+    price = Column(DOUBLE_PRECISION, nullable=False)
+    volume = Column(Integer, nullable=False)
+    side = Column(SmallInteger, nullable=False)
+    aggressor_raw = Column(SmallInteger)
+    trade_id = Column(Text, primary_key=True)
+    source = Column(Text, nullable=False)
+
+
+class BboQuoteModel(Base):
+    __tablename__ = "bbo_quotes"
+
+    ts = Column(DateTime(timezone=True), primary_key=True)
+    instrument = Column(Text, primary_key=True)
+    bid = Column(DOUBLE_PRECISION)
+    ask = Column(DOUBLE_PRECISION)
+    bid_size = Column(Integer)
+    ask_size = Column(Integer)
+
+
+class MbpSnapshotModel(Base):
+    __tablename__ = "mbp_snapshots"
+
+    ts = Column(DateTime(timezone=True), primary_key=True)
+    instrument = Column(Text, primary_key=True)
+    bids = Column(JSONB)
+    asks = Column(JSONB)
+    update_type = Column(SmallInteger)
+
+
+class OptionsTradeModel(Base):
+    __tablename__ = "options_trades"
+
+    ts = Column(DateTime(timezone=True), primary_key=True)
+    symbol = Column(Text, primary_key=True)
+    underlying = Column(Text)
+    exchange = Column(Text)
+    price = Column(DOUBLE_PRECISION, nullable=False)
+    volume = Column(Integer, nullable=False)
+    aggressor = Column(SmallInteger)
+    trade_id = Column(Text, primary_key=True)
+
+
+class DailyBarModel(Base):
+    __tablename__ = "daily_bars"
+
+    trade_date = Column(Date, primary_key=True)
+    instrument = Column(Text, primary_key=True)
+    open = Column(DOUBLE_PRECISION)
+    high = Column(DOUBLE_PRECISION)
+    low = Column(DOUBLE_PRECISION)
+    close = Column(DOUBLE_PRECISION)
+    settlement_price = Column(DOUBLE_PRECISION)
+    volume = Column(BigInteger)
+    num_trades = Column(BigInteger)
+    bid_volume = Column(BigInteger)
+    ask_volume = Column(BigInteger)
+    source = Column(Text)
+
+
+class DataCoverageModel(Base):
+    __tablename__ = "data_coverage"
+
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    data_type = Column(Text, nullable=False)
+    instrument = Column(Text, nullable=False)
+    start_ts = Column(DateTime(timezone=True), nullable=False)
+    end_ts = Column(DateTime(timezone=True), nullable=False)
+    source = Column(Text, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+
+class LargeTradeAlertModel(Base):
+    __tablename__ = "large_trade_alerts"
+
+    ts = Column(DateTime(timezone=True), primary_key=True)
+    instrument = Column(Text, primary_key=True)
+    threshold_contracts = Column(Integer)
+    trade_volume = Column(Integer)
+    side = Column(Text)
+    price = Column(Numeric(12, 4))
+    trade_id = Column(Text, primary_key=True)
+
+
+class LargeTradeFollowThroughModel(Base):
+    __tablename__ = "large_trade_followthroughs"
+
+    triggered_at = Column(DateTime(timezone=True), primary_key=True)
+    instrument = Column(Text, primary_key=True)
+    side = Column(Text)
+    stage = Column(Text, primary_key=True)
+    window_start = Column(DateTime(timezone=True))
+    window_end = Column(DateTime(timezone=True))
+    threshold = Column(Integer)
+    volume_total = Column(BigInteger)
+    opposite_volume_total = Column(BigInteger)
+    net_volume = Column(BigInteger)
+    contributing_trades = Column(Integer)
+    originating_trade_id = Column(Text, primary_key=True)
+
+
+class SVIAlertModel(Base):
+    __tablename__ = "svi_alerts"
+
+    ts = Column(DateTime(timezone=True), primary_key=True)
+    instrument = Column(Text, primary_key=True)
+    flow_regime = Column(Text)
+    previous_regime = Column(Text)
+    signed_pressure_short = Column(Numeric(6, 5))
+    persistence_lag1 = Column(Numeric(6, 5))
+    message = Column(Text)
+
+
+class UOAEventModel(Base):
+    __tablename__ = "uoa_events"
+
+    ts = Column(DateTime(timezone=True), primary_key=True)
+    symbol = Column(Text, primary_key=True)
+    underlying = Column(Text)
+    strike = Column(Numeric(10, 2))
+    expiry = Column(DateTime(timezone=True))
+    option_type = Column(Text)
+    signal_type = Column(Text, primary_key=True)
+    severity = Column(Text)
+    volume = Column(Integer)
+    open_interest = Column(Integer)
+    volume_oi_ratio = Column(Numeric(12, 4))
+    volume_vs_adv = Column(Numeric(12, 4))
+    delta = Column(Numeric(6, 4))
+    premium = Column(Numeric(16, 2))
+    trade_side = Column(Text)
+    dte = Column(Integer)
+    moneyness = Column(Text)
+    source_trade_id = Column(Text)
+    event_seq = Column(Integer, primary_key=True, nullable=False, server_default="0")
+
+
+class ClustererCheckpointModel(Base):
+    __tablename__ = "clusterer_checkpoints"
+
+    ts = Column(DateTime(timezone=True), primary_key=True)
+    instrument = Column(Text, primary_key=True)
+    checkpoints = Column(JSONB)
+
+
+class UOAAdvStateModel(Base):
+    __tablename__ = "uoa_adv_state"
+
+    symbol = Column(Text, primary_key=True)
+    trade_date = Column(Date, primary_key=True)
+    session_volume = Column(BigInteger)
+    session_premium = Column(DOUBLE_PRECISION)
+
+
+def _row_model_to_dict(row, *, exclude: set[str] | None = None) -> dict:
+    excluded = exclude or set()
+    return {
+        column.name: getattr(row, column.name)
+        for column in row.__table__.columns
+        if column.name not in excluded
+    }
+
+
+def absorption_event_to_row_dict(event: AbsorptionEvent) -> dict:
+    return _row_model_to_dict(
+        absorption_event_to_row(event),
+        exclude={"id", "created_at"},
+    )
+
+
+def sweep_event_to_row_dict(event: SweepEvent) -> dict:
+    return _row_model_to_dict(
+        sweep_event_to_row(event),
+        exclude={"id", "created_at"},
+    )
+
+
+def program_detection_event_to_row_dict(event: ProgramDetectionEvent) -> dict:
+    return {
+        "instrument": event.instrument,
+        "timestamp": event.timestamp,
+        "regime": event.regime.value,
+        "confidence": event.confidence,
+        "method": event.method,
+        "cumulative_volume": event.cumulative_volume,
+        "duration_seconds": event.duration_seconds,
+        "ofi_zscore": event.ofi_zscore,
+        "previous_regime": event.previous_regime.value,
+        "signal_horizon": event.signal_horizon.value,
+        "window_seconds": event.window_seconds,
+        "sample_count": event.sample_count,
+        "age_seconds": event.age_seconds,
+        "window_fill_pct": event.window_fill_pct,
+        "flow_concentration": event.flow_concentration,
+        "meta_order_top_share": event.meta_order_top_share,
+    }
+
+
+def liquidity_marker_event_to_row_dict(event: LiquidityMarkerEvent) -> dict:
+    return {
+        "timestamp": event.timestamp,
+        "instrument": event.instrument,
+        "event_type": event.event_type,
+        "price_level": event.price_level,
+        "side": event.side,
+        "volume_delta": event.volume_delta,
+        "volume_before": event.volume_before,
+        "volume_after": event.volume_after,
+        "at_key_level": event.at_key_level,
+        "order_count": event.order_count,
+        "stacking_count": event.stacking_count,
+        "pulling_count": event.pulling_count,
+        "dominant": event.dominant,
+        "implication": event.implication,
+        "bucket_start": event.bucket_start,
+        "bucket_end": event.bucket_end,
+        "mbo_add_count": event.mbo_add_count,
+        "mbo_delete_count": event.mbo_delete_count,
+        "mbo_modify_count": event.mbo_modify_count,
+        "size_bucket": event.size_bucket,
+        "signal_horizon": event.signal_horizon.value,
+        "window_seconds": event.window_seconds,
+        "sample_count": event.sample_count,
+    }
+
+
+def liquidity_key_level_event_to_row_dict(event: LiquidityKeyLevelEvent) -> dict:
+    return {
+        "timestamp": event.timestamp,
+        "instrument": event.instrument,
+        "price_zone": event.price_zone,
+        "zone_width_ticks": event.zone_width_ticks,
+        "avg_volume": event.avg_volume,
+        "role": event.role,
+        "event_type": event.event_type,
+        "persistence_pct": event.persistence_pct,
+        "distance_ticks": event.distance_ticks,
+        "bucket_start": event.bucket_start,
+        "bucket_end": event.bucket_end,
+        "signal_horizon": event.signal_horizon.value,
+        "window_seconds": event.window_seconds,
+        "sample_count": event.sample_count,
+    }
+
+
+def liquidity_key_level_snapshot_to_row_dict(
+    *,
+    instrument: str,
+    snapshot_ts: datetime,
+    level: dict,
+) -> dict:
+    return {
+        "timestamp": snapshot_ts,
+        "instrument": instrument,
+        "price_zone": level["price_zone"],
+        "zone_width_ticks": level["zone_width_ticks"],
+        "avg_volume": level["avg_volume"],
+        "max_volume": level.get("max_volume"),
+        "role": level["role"],
+        "event_type": "SNAPSHOT",
+        "persistence_pct": level.get("persistence_pct"),
+        "distance_ticks": level.get("distance_ticks"),
+        "score": level.get("score"),
+        "trend": level.get("trend"),
+        "bucket_start": level.get("bucket_start"),
+        "bucket_end": level.get("bucket_end"),
+        "snapshot_ts": snapshot_ts,
+    }
+
+
+def liquidity_regime_event_to_row_dict(event: LiquidityRegimeEvent) -> dict:
+    return {
+        "timestamp": event.timestamp,
+        "instrument": event.instrument,
+        "regime": event.regime,
+        "previous_regime": event.previous_regime,
+        "bid_imbalance_ratio": event.bid_imbalance_ratio,
+        "near_imbalance_ratio": event.near_imbalance_ratio,
+        "confidence": event.confidence,
+        "signal_horizon": event.signal_horizon.value,
+        "window_seconds": event.window_seconds,
+        "sample_count": event.sample_count,
+        "window_fill_pct": event.window_fill_pct,
+    }
+
+
+def hedging_pressure_update_to_row_dict(event: HedgingPressureUpdate) -> dict:
+    return {
+        "timestamp": event.timestamp,
+        "symbol": event.symbol,
+        "score": event.score,
+        "direction": event.direction.value,
+        "regime": event.regime.value,
+        "regime_intensity": event.regime_intensity,
+        "gex_regime_score": event.gex_regime_score,
+        "wall_gravity": event.wall_gravity,
+        "zero_gamma_score": event.zero_gamma_score,
+        "pc_trend_score": event.pc_trend_score,
+        "oi_shift_score": event.oi_shift_score,
+        "call_wall_strike": event.call_wall_strike,
+        "put_wall_strike": event.put_wall_strike,
+        "narrative": event.narrative,
+    }
+
+
+def svi_update_to_row_dict(event: SVIUpdate) -> dict:
+    return {
+        "timestamp": event.timestamp,
+        "instrument": event.instrument,
+        "bucket_volume": event.bucket_volume,
+        "buckets_completed": event.buckets_completed,
+        "bucket_duration_seconds": event.bucket_duration_seconds,
+        "signed_imbalance": event.signed_imbalance,
+        "signed_pressure_short": event.signed_pressure_short,
+        "signed_pressure_long": event.signed_pressure_long,
+        "signed_pressure_ema": event.signed_pressure_ema,
+        "cum_signed_volume": event.cum_signed_volume,
+        "persistence_lag1": event.persistence_lag1,
+        "persistence_lag_k": event.persistence_lag_k,
+        "run_length": event.run_length,
+        "sign_flip_rate": event.sign_flip_rate,
+        "imbalance_dispersion": event.imbalance_dispersion,
+        "lead_corr_k": event.lead_corr_k,
+        "pressure_price_divergence": event.pressure_price_divergence,
+        "flow_regime": event.flow_regime,
+        "snr": event.snr,
+        "instant_regime": event.instant_regime,
+        "regime_age_seconds": event.regime_age_seconds,
+    }
+
+
+def svi_alert_to_row_dict(event: SVIAlert) -> dict:
+    return {
+        "ts": event.timestamp,
+        "instrument": event.instrument,
+        "flow_regime": event.flow_regime,
+        "previous_regime": event.previous_regime,
+        "signed_pressure_short": event.signed_pressure_short,
+        "persistence_lag1": event.persistence_lag1,
+        "message": event.message,
+    }
+
+
+def delta_update_to_metric_rows(event: DeltaUpdate) -> list[dict]:
+    rows: list[dict] = []
+    for timeframe, frame in event.timeframes.items():
+        rows.append(
+            {
+                "timestamp": event.timestamp,
+                "instrument": event.instrument,
+                "timeframe": timeframe,
+                "delta": int(frame.get("delta", 0) or 0),
+                "buy_volume": int(frame.get("buy_volume", 0) or 0),
+                "sell_volume": int(frame.get("sell_volume", 0) or 0),
+                "imbalance": float(frame.get("imbalance", 0.0) or 0.0),
+                "delta_rate": float(frame.get("delta_rate", 0.0) or 0.0),
+                "trade_count": int(frame.get("trade_count", 0) or 0),
+            }
+        )
+    return rows
+
+
+def delta_update_to_session_cvd_row_dict(event: DeltaUpdate) -> dict:
+    return {
+        "timestamp": event.timestamp,
+        "instrument": event.instrument,
+        "window_cvd": int(event.session_cvd),
+        # Buy/sell volumes are not tracked on the emitted event; write NULL
+        # instead of a fabricated 0 (schema-honesty 17A).
+        "session_buy_volume": None,
+        "session_sell_volume": None,
+    }
+
+
+def large_trade_alert_to_row_dict(event: LargeTradeAlert) -> dict:
+    return {
+        "ts": event.alert_timestamp,
+        "instrument": event.instrument,
+        "threshold_contracts": event.threshold_contracts,
+        "trade_volume": event.trade_volume,
+        "side": event.side.value,
+        "price": event.price,
+        "trade_id": event.trade_id,
+    }
+
+
+def large_trade_followthrough_to_row_dict(event: LargeTradeFollowThroughAlert) -> dict:
+    return {
+        "triggered_at": event.triggered_at,
+        "instrument": event.instrument,
+        "side": event.side.value,
+        "stage": event.stage,
+        "window_start": event.window_start,
+        "window_end": event.window_end,
+        "threshold": event.threshold,
+        "volume_total": event.volume_total,
+        "opposite_volume_total": event.opposite_volume_total,
+        "net_volume": event.net_volume,
+        "contributing_trades": event.contributing_trades,
+        "originating_trade_id": event.originating_trade_id,
+    }
+
+
+def uoa_event_to_row_dict(event: UOAEvent) -> dict:
+    return {
+        "ts": event.timestamp,
+        "symbol": event.symbol,
+        "underlying": event.underlying,
+        "strike": event.strike,
+        "expiry": event.expiry,
+        "option_type": event.option_type.value,
+        "signal_type": event.signal_type.value,
+        "severity": event.severity.value,
+        "volume": event.volume,
+        "open_interest": event.open_interest,
+        "volume_oi_ratio": event.volume_oi_ratio,
+        "volume_vs_adv": event.volume_vs_adv,
+        "delta": event.delta,
+        "premium": event.premium,
+        "trade_side": event.trade_side.value,
+        "dte": event.dte,
+        "moneyness": event.moneyness.value,
+        "source_trade_id": event.source_trade_id,
+        "event_seq": event.event_seq,
+    }

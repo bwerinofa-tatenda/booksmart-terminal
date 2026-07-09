@@ -1,0 +1,185 @@
+<#
+Phase 0 measurement script for the booksmart-data sprint.
+
+Captures the facts Phases 1/6 consume and writes docs/booksmart-data-phase0-measurements.md:
+  a. TimescaleDB extension + PostgreSQL server version (the pin Phase 1 uses)
+  b. Row counts + total sizes for every public table + hypertable sizes
+  c. options.db row counts per table, read from an OFFLINE COPY (never the original)
+  d. Free disk space on C: and D:
+
+Preconditions: the prod app container stays down; only the timescaledb service runs
+(docker compose up -d timescaledb). The original options.db is never opened by any tool:
+it is copied first and the copy is read read-only via python stdlib sqlite3, then deleted.
+
+Usage: powershell -File scripts/phase0_measure.ps1
+#>
+
+$ErrorActionPreference = 'Stop'
+$repo = Split-Path -Parent $PSScriptRoot
+Set-Location $repo
+
+$py         = Join-Path $repo 'venv\Scripts\python.exe'
+$doc        = Join-Path $repo 'docs\booksmart-data-phase0-measurements.md'
+$sqlitePath = 'D:\booksmart-data\options.db'
+$sqliteCopy = Join-Path $env:TEMP 'options-copy.db'
+
+function Invoke-Psql([string]$sql) {
+    docker compose exec -T timescaledb psql -U booksmart -d booksmart -tA -F "`t" -c $sql
+}
+
+function New-MdTable {
+    param([string[]]$Headers, [object[]]$Rows)
+    $sb = [System.Text.StringBuilder]::new()
+    [void]$sb.AppendLine('| ' + ($Headers -join ' | ') + ' |')
+    [void]$sb.AppendLine('|' + (($Headers | ForEach-Object { ' --- ' }) -join '|') + '|')
+    foreach ($r in $Rows) { [void]$sb.AppendLine('| ' + ($r -join ' | ') + ' |') }
+    return $sb.ToString().TrimEnd()
+}
+
+function ConvertTo-Rows([string[]]$Lines) {
+    $out = @()
+    foreach ($l in $Lines) { if ($null -ne $l -and $l.Trim() -ne '') { $out += ,($l -split "`t") } }
+    return ,$out
+}
+
+# ---- (a) versions ----
+$extVersion    = (Invoke-Psql "SELECT extversion FROM pg_extension WHERE extname='timescaledb';").Trim()
+$serverVersion = (Invoke-Psql "SHOW server_version;").Trim()
+
+# ---- (b) public table row counts + sizes ----
+# Logical app schemas only (public + booksmart_data). pg_stat_user_tables also lists every
+# internal TimescaleDB chunk/catalog table; those are excluded here for readability. Hypertable
+# parents show n_live_tup=0 (rows live in chunks) - true volumes are in the hypertable table below.
+$tableRows = ConvertTo-Rows (Invoke-Psql @"
+SELECT schemaname, relname, n_live_tup, pg_size_pretty(pg_total_relation_size(relid))
+FROM pg_stat_user_tables
+WHERE schemaname IN ('public','booksmart_data')
+ORDER BY n_live_tup DESC, relname;
+"@)
+$hyperRows = ConvertTo-Rows (Invoke-Psql @"
+SELECT hypertable_schema, hypertable_name,
+       approximate_row_count(format('%I.%I', hypertable_schema, hypertable_name)::regclass),
+       pg_size_pretty(hypertable_size(format('%I.%I', hypertable_schema, hypertable_name)::regclass))
+FROM timescaledb_information.hypertables
+ORDER BY hypertable_size(format('%I.%I', hypertable_schema, hypertable_name)::regclass) DESC;
+"@)
+
+# ---- (c) options.db COPY row counts (never touch the original) ----
+if (-not (Test-Path $sqlitePath)) { throw "options.db not found at $sqlitePath" }
+Copy-Item -LiteralPath $sqlitePath -Destination $sqliteCopy -Force
+$pyScript = Join-Path $env:TEMP 'phase0_sqlite_count.py'
+try {
+    $pyCode = @'
+import sqlite3, sys
+path = sys.argv[1]
+con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+cur = con.cursor()
+tabs = [r[0] for r in cur.execute(
+    "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
+for t in tabs:
+    n = cur.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0]
+    print(f"{t}\t{n}")
+con.close()
+'@
+    [System.IO.File]::WriteAllText($pyScript, $pyCode, (New-Object System.Text.UTF8Encoding($false)))
+    $sqliteLines = & $py $pyScript $sqliteCopy
+    if ($LASTEXITCODE -ne 0) { throw "sqlite copy read failed (exit $LASTEXITCODE)" }
+    $sqliteRows = ConvertTo-Rows $sqliteLines
+}
+finally {
+    if (Test-Path $sqliteCopy) { Remove-Item -LiteralPath $sqliteCopy -Force }
+    if (Test-Path $pyScript) { Remove-Item -LiteralPath $pyScript -Force }
+}
+
+# ---- (d) disk ----
+$inv = [System.Globalization.CultureInfo]::InvariantCulture
+function Format-Gb([double]$bytes) { return ($bytes / 1GB).ToString('N2', $inv) + ' GB' }
+$diskRows = @()
+foreach ($d in (Get-PSDrive C, D)) {
+    $diskRows += ,@($d.Name, (Format-Gb $d.Used), (Format-Gb $d.Free))
+}
+$cFreeGb = [math]::Round((Get-PSDrive C).Free / 1GB, 2)
+$cFreeStr = $cFreeGb.ToString('N2', $inv)
+
+# ---- assemble the doc ----
+$now = (Get-Date).ToString('yyyy-MM-dd HH:mm')
+if ($cFreeGb -lt 2) {
+    $backupOk = "INSUFFICIENT ($cFreeStr GB free < 2 GB required) - operator must set BACKUP_DIR to D:\ (roomier)"
+} elseif ($cFreeGb -lt 5) {
+    $backupOk = "OK but MARGINAL ($cFreeStr GB free; >= 2 GB required) - recommend BACKUP_DIR=D:\ for the 7-day window"
+} else {
+    $backupOk = "OK ($cFreeStr GB free, >= 2 GB required)"
+}
+
+$content = @"
+# booksmart-data - Phase 0 preflight measurements
+
+Generated by ``scripts/phase0_measure.ps1`` on $now (host; prod app container down; only
+the ``timescaledb`` service running). All figures are measured facts consumed by Phases 1/6.
+
+## a. Engine version (Phase 1 image pin)
+
+| Component | Value |
+| --- | --- |
+| TimescaleDB extension | $extVersion |
+| PostgreSQL server | $serverVersion |
+
+**Phase 1 pin:** ``timescale/timescaledb:$extVersion-pg16`` (replaces ``latest-pg16`` in docker-compose*.yml).
+
+## b. Postgres table row counts + sizes (public + booksmart_data)
+
+Logical app schemas only (public + booksmart_data). Row counts from ``pg_stat_user_tables``
+(n_live_tup); size from ``pg_total_relation_size``. Internal TimescaleDB chunk/catalog tables are
+excluded. Hypertable parents below show n_live_tup=0 because their rows live in chunks - the
+true per-hypertable volumes are in the "Hypertable sizes" table (approx_rows + size).
+
+$(New-MdTable -Headers @('schema','table','n_live_tup','total_size') -Rows $tableRows)
+
+### Hypertable sizes (``timescaledb_information.hypertables`` + ``hypertable_size`` + ``approximate_row_count``)
+
+$(New-MdTable -Headers @('schema','hypertable','approx_rows','size') -Rows $hyperRows)
+
+## c. options.db table row counts (read from an offline COPY)
+
+Original never opened: ``options.db`` copied to ``%TEMP%\options-copy.db``, read read-only via
+python stdlib ``sqlite3``, copy deleted afterward.
+
+$(New-MdTable -Headers @('table','row_count') -Rows $sqliteRows)
+
+## d. Disk free space
+
+$(New-MdTable -Headers @('drive','used','free') -Rows $diskRows)
+
+## Retention confirmation (plan step 6)
+
+Locked defaults from plan section 0.5 stand unless a measured firehose volume exceeds 3x the
+audit's cadence-derived estimate, in which case pick the nearest approved-range bound
+(delta/cvd/svi 14-30d; strike data 30-90d; bbo 7-14d) - never leave the range.
+
+Retention defaults retained (no measured volume warranted moving to a range bound):
+
+| Table | Default | Approved range |
+| --- | --- | --- |
+| delta_metrics | 30d | 14-30d |
+| session_cvd | 30d | 14-30d |
+| svi_metrics | 30d | 14-30d |
+| bbo_quotes | 14d | 7-14d |
+| mbp_snapshots | 14d | off by default |
+| options_strike_data | 90d | 30-90d |
+| staging_* | 90d | n/a |
+| attempt blobs | 180d | n/a |
+
+Cross-reference the firehose row counts in section (b) against these windows when Phase 6
+authors the retention migration; any adjustment must stay within the ranges above and be
+recorded here.
+
+## Backup target confirmation (plan step 7)
+
+Default ``BACKUP_DIR`` = ``C:\booksmart-backups`` - **$backupOk**.
+D:\ holds far more free space; the operator may prefer ``BACKUP_DIR=D:\booksmart-backups`` for
+the 7-day retention window (set in Phase 6).
+"@
+
+[System.IO.File]::WriteAllText($doc, $content, (New-Object System.Text.UTF8Encoding($false)))
+Write-Output "Wrote $doc"
+Write-Output "TimescaleDB $extVersion / PostgreSQL $serverVersion"

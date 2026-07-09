@@ -1,0 +1,996 @@
+import asyncio
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+
+import pytest
+
+from booksmart.core.event_bus import EventBus
+from booksmart.core.types import AbsorptionEvent, Side, SweepEvent, TradeEvent
+from booksmart.indicators.absorption.config import AbsorptionConfig
+from booksmart.indicators.absorption.detector import AbsorptionDetector
+
+
+_BASE_TS = datetime(2026, 5, 15, 8, 0, tzinfo=timezone.utc)
+
+
+def _trade(side: Side, volume: int, ts: datetime, price: float = 3350.0) -> TradeEvent:
+    return TradeEvent(
+        instrument="GCM6",
+        exchange_timestamp=ts,
+        price=price,
+        volume=volume,
+        side=side,
+    )
+
+
+class _StubOrderBook:
+    """Minimal order book stub: controllable mid and level volume.
+
+    ``mid`` of None makes get_bbo return None (BBO-gap simulation). Per-side
+    volumes can be overridden via ``bid_volume``/``ask_volume``; when left None
+    both sides fall back to ``level_volume``.
+    """
+
+    def __init__(
+        self, mid: float | None = 3350.0, level_volume: int = 100,
+        bid_volume: int | None = None, ask_volume: int | None = None,
+    ) -> None:
+        self.mid = mid
+        self.level_volume = level_volume
+        self.bid_volume = bid_volume
+        self.ask_volume = ask_volume
+
+    def get_bbo(self):
+        if self.mid is None:
+            return None
+        return SimpleNamespace(bid=self.mid - 0.05, ask=self.mid + 0.05)
+
+    def get_level_volume(self, price: float, side: str) -> int:
+        if side == "BUY" and self.bid_volume is not None:
+            return self.bid_volume
+        if side == "SELL" and self.ask_volume is not None:
+            return self.ask_volume
+        return self.level_volume
+
+
+@pytest.mark.asyncio
+async def test_held_absorption_emits_only_after_window():
+    """One-sided pinned burst resolves HELD on finalise, not on the trigger trade."""
+    bus = EventBus()
+    received: list[AbsorptionEvent] = []
+    bus.subscribe(AbsorptionEvent, received.append)
+    cfg = AbsorptionConfig(
+        trigger_volume=50,
+        confirmation_window_ms=1000,
+        cooldown_ms=0,
+        hold_band_ticks=3.0,
+        break_band_ticks=5.0,
+        sweep_min_volume=10_000,
+        tick_size=0.10,
+    )
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(bus, cfg, order_book=book)
+
+    # Trigger trade opens a PENDING candidate but emits nothing yet.
+    assert await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS)) is None
+    assert received == []
+
+    # A trade past the deadline finalises the candidate.
+    event = await detector.on_trade(
+        _trade(Side.BUY, 1, _BASE_TS + timedelta(seconds=2), price=3360.0)
+    )
+    await asyncio.sleep(0)
+
+    assert event is not None
+    assert isinstance(event, AbsorptionEvent)
+    assert event.detection_method == "ABSORPTION"
+    assert event.outcome == "HELD"
+    assert event.one_sided is True
+    assert abs(event.displacement_ticks) <= cfg.hold_band_ticks
+    assert event.aggressor_side == Side.BUY
+    assert event.absorbing_side == Side.SELL
+    # Promotion-anchored: actual span from promote (t0) to finalise (t0+2s).
+    assert event.confirmation_window_s == pytest.approx(2.0)
+    assert received[-1] is event
+
+
+@pytest.mark.asyncio
+async def test_balanced_flow_fizzles():
+    """A balanced two-sided burst emits no event after the deadline."""
+    bus = EventBus()
+    absorptions: list[AbsorptionEvent] = []
+    sweeps: list[SweepEvent] = []
+    bus.subscribe(AbsorptionEvent, absorptions.append)
+    bus.subscribe(SweepEvent, sweeps.append)
+    cfg = AbsorptionConfig(
+        trigger_volume=50,
+        confirmation_window_ms=1000,
+        cooldown_ms=0,
+        min_one_sided_ratio=0.60,
+        break_band_ticks=5.0,
+        sweep_min_volume=10_000,
+        tick_size=0.10,
+    )
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(bus, cfg, order_book=book)
+
+    assert await detector.on_trade(_trade(Side.BUY, 30, _BASE_TS)) is None
+    assert await detector.on_trade(_trade(Side.SELL, 30, _BASE_TS + timedelta(seconds=0.1))) is None
+
+    finalize = await detector.on_trade(
+        _trade(Side.BUY, 1, _BASE_TS + timedelta(seconds=2), price=3360.0)
+    )
+    await asyncio.sleep(0)
+
+    assert finalize is None
+    assert absorptions == []
+    assert sweeps == []
+    assert len(detector._candidates) == 0
+
+
+@pytest.mark.asyncio
+async def test_impact_early_exit_emits_sweep_before_deadline():
+    """A mid jump beyond the break band emits an IMPACT sweep before the window closes."""
+    bus = EventBus()
+    sweeps: list[SweepEvent] = []
+    absorptions: list[AbsorptionEvent] = []
+    bus.subscribe(SweepEvent, sweeps.append)
+    bus.subscribe(AbsorptionEvent, absorptions.append)
+    cfg = AbsorptionConfig(
+        trigger_volume=50,
+        confirmation_window_ms=60_000,
+        cooldown_ms=0,
+        break_band_ticks=5.0,
+        sweep_min_volume=10_000,
+        tick_size=0.10,
+    )
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(bus, cfg, order_book=book)
+
+    assert await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS)) is None
+    book.mid = 3351.0  # 10 ticks above anchor -> beyond 5-tick break band
+    event = await detector.on_trade(_trade(Side.BUY, 5, _BASE_TS + timedelta(seconds=1)))
+    await asyncio.sleep(0)
+
+    assert event is not None
+    assert isinstance(event, SweepEvent)
+    assert event.detection_method == "IMPACT"
+    assert event.outcome == "BROKEN"
+    assert event.displacement_ticks == pytest.approx(10.0)
+    assert sweeps[-1] is event
+    assert absorptions == []
+    assert len(detector._candidates) == 0
+
+
+@pytest.mark.asyncio
+async def test_ratio_sweep_requires_displacement():
+    """RATIO fires only when one-sided flow ALSO displaces the mid past hold band."""
+    bus = EventBus()
+    sweeps: list[SweepEvent] = []
+    bus.subscribe(SweepEvent, sweeps.append)
+    cfg = AbsorptionConfig(
+        trigger_volume=50,
+        confirmation_window_ms=60_000,
+        cooldown_ms=0,
+        sweep_min_volume=100,
+        sweep_ratio_threshold=0.70,
+        hold_band_ticks=3.0,
+        break_band_ticks=5.0,
+        tick_size=0.10,
+    )
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(bus, cfg, order_book=book)
+
+    # Open a candidate anchored at 3350 (below sweep_min_volume so no early sweep).
+    assert await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS)) is None
+    # Mid drifts to +4 ticks (between hold 3 and break 5) and one-sided flow crosses
+    # sweep_min_volume -> RATIO now has displacement evidence.
+    book.mid = 3350.4
+    event = await detector.on_trade(_trade(Side.BUY, 50, _BASE_TS + timedelta(seconds=1)))
+    await asyncio.sleep(0)
+
+    assert event is not None
+    assert isinstance(event, SweepEvent)
+    assert event.detection_method == "RATIO"
+    assert event.outcome == "BROKEN"
+    assert event.one_sided is True
+    assert event.volume_delta_ratio == 1.0
+    assert event.displacement_ticks == pytest.approx(4.0)
+    assert event.confirmation_window_s == pytest.approx(1.0)
+    assert sweeps[-1] is event
+
+
+@pytest.mark.asyncio
+async def test_adaptive_trigger_raises_floor_after_warm_history():
+    """Once the volume history is warm, a trigger_volume-sized burst no longer arms."""
+    cfg = AbsorptionConfig(
+        trigger_volume=50,
+        confirmation_window_ms=60_000,
+        cooldown_ms=0,
+        sd_multiplier=2.0,
+        volume_history_warm=60,
+        sweep_min_volume=10_000,  # keep the RATIO early-exit out of this test
+        tick_size=0.10,
+    )
+    detector = AbsorptionDetector(EventBus(), cfg)
+
+    # Warm the history with bursts far above trigger_volume so the adaptive
+    # floor (mean + 2*std) climbs well past 50.
+    for _ in range(60):
+        detector._volume_history.append(500.0)
+
+    # A burst the size of trigger_volume must NOT open a candidate now.
+    assert await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS)) is None
+    assert len(detector._candidates) == 0
+
+    # A burst above the adaptive floor opens one.
+    assert await detector.on_trade(_trade(Side.BUY, 600, _BASE_TS + timedelta(seconds=1))) is None
+    assert len(detector._candidates) == 1
+
+
+@pytest.mark.asyncio
+async def test_per_level_cooldown_blocks_immediate_reemission():
+    """After an emission the level is cooled down: an immediate repeat emits nothing."""
+    bus = EventBus()
+    sweeps: list[SweepEvent] = []
+    bus.subscribe(SweepEvent, sweeps.append)
+    cfg = AbsorptionConfig(
+        trigger_volume=50,
+        confirmation_window_ms=60_000,
+        cooldown_ms=30_000,
+        sweep_min_volume=100,
+        sweep_ratio_threshold=0.70,
+        break_band_ticks=5.0,
+        tick_size=0.10,
+    )
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(bus, cfg, order_book=book)
+
+    # First: an IMPACT break emits a sweep and starts the cooldown at the level.
+    assert await detector.on_trade(_trade(Side.BUY, 100, _BASE_TS)) is None
+    book.mid = 3351.0  # 10 ticks -> IMPACT
+    first = await detector.on_trade(_trade(Side.BUY, 5, _BASE_TS + timedelta(seconds=1)))
+    assert isinstance(first, SweepEvent)
+
+    second = await detector.on_trade(_trade(Side.BUY, 100, _BASE_TS + timedelta(seconds=2)))
+    assert second is None
+    assert len(sweeps) == 1
+
+
+@pytest.mark.asyncio
+async def test_out_of_order_timestamps_are_safe():
+    """Decreasing timestamps must not crash or produce a negative window."""
+    bus = EventBus()
+    received: list[AbsorptionEvent] = []
+    bus.subscribe(AbsorptionEvent, received.append)
+    cfg = AbsorptionConfig(
+        trigger_volume=50,
+        confirmation_window_ms=1000,
+        cooldown_ms=0,
+        hold_band_ticks=3.0,
+        break_band_ticks=5.0,
+        sweep_min_volume=10_000,
+        tick_size=0.10,
+    )
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(bus, cfg, order_book=book)
+
+    assert await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS)) is None
+    # An earlier-stamped trade at the same price must not corrupt the window.
+    assert await detector.on_trade(_trade(Side.BUY, 5, _BASE_TS - timedelta(seconds=5))) is None
+
+    event = await detector.on_trade(
+        _trade(Side.BUY, 1, _BASE_TS + timedelta(seconds=2), price=3360.0)
+    )
+    await asyncio.sleep(0)
+
+    assert event is not None
+    assert isinstance(event, AbsorptionEvent)
+    assert event.time_window_ms >= 0
+
+
+@pytest.mark.asyncio
+async def test_refill_ratio_captured_from_book():
+    """refill_ratio = end level volume / anchor level volume from the stub book."""
+    bus = EventBus()
+    received: list[AbsorptionEvent] = []
+    bus.subscribe(AbsorptionEvent, received.append)
+    cfg = AbsorptionConfig(
+        trigger_volume=50,
+        confirmation_window_ms=1000,
+        cooldown_ms=0,
+        hold_band_ticks=3.0,
+        break_band_ticks=5.0,
+        sweep_min_volume=10_000,
+        tick_size=0.10,
+    )
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(bus, cfg, order_book=book)
+
+    assert await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS)) is None
+    book.level_volume = 60  # passive level refilled to 60% of the anchor
+
+    event = await detector.on_trade(
+        _trade(Side.BUY, 1, _BASE_TS + timedelta(seconds=2), price=3360.0)
+    )
+    await asyncio.sleep(0)
+
+    assert event is not None
+    assert isinstance(event, AbsorptionEvent)
+    assert event.outcome == "HELD"
+    assert event.refill_ratio == pytest.approx(0.6)
+
+
+@pytest.mark.asyncio
+async def test_session_reset_clears_candidates():
+    cfg = AbsorptionConfig(trigger_volume=50, confirmation_window_ms=60_000, cooldown_ms=0)
+    detector = AbsorptionDetector(EventBus(), cfg)
+
+    await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS))
+    assert len(detector._candidates) == 1
+
+    detector.reset_session()
+    assert len(detector._candidates) == 0
+    assert len(detector._accumulators) == 0
+    assert len(detector._volume_history) == 0
+    assert len(detector._cooldowns) == 0
+    assert len(detector._recent_events) == 0
+    assert len(detector._recent_sweeps) == 0
+
+
+@pytest.mark.asyncio
+async def test_get_recent_includes_outcome_fields():
+    """get_recent rows must carry the new lifecycle fields."""
+    cfg = AbsorptionConfig(
+        trigger_volume=50,
+        confirmation_window_ms=1000,
+        cooldown_ms=0,
+        hold_band_ticks=3.0,
+        break_band_ticks=5.0,
+        sweep_min_volume=10_000,
+        tick_size=0.10,
+    )
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(EventBus(), cfg, order_book=book)
+
+    assert await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS)) is None
+    event = await detector.on_trade(
+        _trade(Side.BUY, 1, _BASE_TS + timedelta(seconds=2), price=3360.0)
+    )
+    assert event is not None
+
+    rows = await detector.get_recent("GCM6", minutes=30, now=_BASE_TS + timedelta(minutes=1))
+    assert len(rows) >= 1
+    row = rows[0]
+    for key in (
+        "outcome", "displacement_ticks", "refill_ratio", "one_sided",
+        "confirmation_window_s", "aggressor_side", "absorbing_side",
+        "signal_horizon", "window_seconds", "window_fill_pct",
+    ):
+        assert key in row
+    assert row["outcome"] == "HELD"
+    assert row["aggressor_side"] == "BUY"
+    assert row["absorbing_side"] == "SELL"
+
+
+@pytest.mark.asyncio
+async def test_get_recent_sweeps_includes_outcome_fields():
+    cfg = AbsorptionConfig(
+        trigger_volume=50,
+        confirmation_window_ms=60_000,
+        cooldown_ms=0,
+        sweep_min_volume=100,
+        sweep_ratio_threshold=0.70,
+        break_band_ticks=5.0,
+        tick_size=0.10,
+    )
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(EventBus(), cfg, order_book=book)
+
+    assert await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS)) is None
+    book.mid = 3351.0  # 10 ticks -> IMPACT
+    event = await detector.on_trade(_trade(Side.BUY, 5, _BASE_TS + timedelta(seconds=1)))
+    assert isinstance(event, SweepEvent)
+
+    rows = await detector.get_recent_sweeps("GCM6", minutes=30, now=_BASE_TS + timedelta(minutes=1))
+    assert len(rows) >= 1
+    row = rows[0]
+    for key in ("displacement_ticks", "outcome", "one_sided"):
+        assert key in row
+    assert row["outcome"] == "BROKEN"
+
+
+@pytest.mark.asyncio
+async def test_exchange_timestamp_used_not_wallclock():
+    """Event timestamps come from the exchange feed, not datetime.now()."""
+    cfg = AbsorptionConfig(
+        trigger_volume=50,
+        confirmation_window_ms=1000,
+        cooldown_ms=0,
+        hold_band_ticks=3.0,
+        break_band_ticks=5.0,
+        sweep_min_volume=10_000,
+        tick_size=0.10,
+    )
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(EventBus(), cfg, order_book=book)
+
+    ts = datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
+    assert await detector.on_trade(_trade(Side.BUY, 60, ts)) is None
+    finalize_ts = ts + timedelta(seconds=2)
+    event = await detector.on_trade(_trade(Side.BUY, 1, finalize_ts, price=3360.0))
+
+    assert event is not None
+    assert event.timestamp == finalize_ts
+
+
+def _impact_cfg(**overrides) -> AbsorptionConfig:
+    base = dict(
+        trigger_volume=50,
+        confirmation_window_ms=60_000,
+        cooldown_ms=0,
+        hold_band_ticks=3.0,
+        break_band_ticks=5.0,
+        sweep_min_volume=10_000,
+        tick_size=0.10,
+    )
+    base.update(overrides)
+    return AbsorptionConfig(**base)
+
+
+@pytest.mark.asyncio
+async def test_away_print_sweep_emits_impact_before_deadline():
+    """A sweep that walks the mid AWAY from the level still emits IMPACT promptly.
+
+    Regression for the audit probe: prints at OTHER prices used to leave the
+    candidate stranded because displacement was only checked on same-price trades.
+    """
+    bus = EventBus()
+    sweeps: list[SweepEvent] = []
+    absorptions: list[AbsorptionEvent] = []
+    bus.subscribe(SweepEvent, sweeps.append)
+    bus.subscribe(AbsorptionEvent, absorptions.append)
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(bus, _impact_cfg(), order_book=book)
+
+    assert await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS, price=3350.0)) is None
+    book.mid = 3351.0  # +10 ticks, beyond the 5-tick break band
+    # Print walks AWAY from the candidate price (3345, not 3350).
+    event = await detector.on_trade(
+        _trade(Side.BUY, 5, _BASE_TS + timedelta(seconds=1), price=3345.0)
+    )
+    await asyncio.sleep(0)
+
+    assert isinstance(event, SweepEvent)
+    assert event.detection_method == "IMPACT"
+    assert event.outcome == "BROKEN"
+    assert event.price_level == pytest.approx(3350.0)
+    assert event.displacement_ticks == pytest.approx(10.0)
+    assert event.confirmation_window_s == pytest.approx(1.0)
+    assert 3350.0 not in detector._candidates
+    assert absorptions == []
+
+
+@pytest.mark.asyncio
+async def test_pinned_one_sided_holds_not_ratio_sweep():
+    """A pinned 100-lot one-sided accumulation with a flat mid becomes HELD.
+
+    Regression for the audit probe: RATIO used to fire on accumulated volume
+    alone, emitting a bogus disp=0 sweep instead of reaching HELD.
+    """
+    bus = EventBus()
+    sweeps: list[SweepEvent] = []
+    absorptions: list[AbsorptionEvent] = []
+    bus.subscribe(SweepEvent, sweeps.append)
+    bus.subscribe(AbsorptionEvent, absorptions.append)
+    cfg = _impact_cfg(confirmation_window_ms=1000, sweep_min_volume=100)
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(bus, cfg, order_book=book)
+
+    # 10 x 10-lot one-sided prints, mid stays flat -> no RATIO sweep.
+    for i in range(10):
+        out = await detector.on_trade(
+            _trade(Side.BUY, 10, _BASE_TS + timedelta(milliseconds=10 * i))
+        )
+        assert out is None
+    assert sweeps == []
+    assert 3350.0 in detector._candidates
+
+    # Past the deadline the quiet candidate finalises as HELD.
+    await detector.finalize_overdue(_BASE_TS + timedelta(seconds=2))
+    await asyncio.sleep(0)
+
+    assert sweeps == []
+    assert len(absorptions) == 1
+    assert absorptions[0].outcome == "HELD"
+    assert absorptions[0].one_sided is True
+
+
+@pytest.mark.asyncio
+async def test_in_band_drift_fizzles_with_counter():
+    """A one-sided burst that drifts 4 ticks (hold 3 < x < break 5) fizzles."""
+    bus = EventBus()
+    sweeps: list[SweepEvent] = []
+    absorptions: list[AbsorptionEvent] = []
+    bus.subscribe(SweepEvent, sweeps.append)
+    bus.subscribe(AbsorptionEvent, absorptions.append)
+    cfg = _impact_cfg(confirmation_window_ms=1000)
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(bus, cfg, order_book=book)
+
+    assert await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS)) is None
+    book.mid = 3350.4  # +4 ticks: past hold band, short of break band
+    await detector.finalize_overdue(_BASE_TS + timedelta(seconds=2))
+    await asyncio.sleep(0)
+
+    assert sweeps == []
+    assert absorptions == []
+    assert detector._fizzle_counts["in-band-no-hold"] == 1
+
+
+@pytest.mark.asyncio
+async def test_finalize_time_displacement_emits_impact_safety_net():
+    """A clean break reached only by a quiet drift surfaces via the safety net."""
+    bus = EventBus()
+    sweeps: list[SweepEvent] = []
+    bus.subscribe(SweepEvent, sweeps.append)
+    cfg = _impact_cfg(confirmation_window_ms=1000)
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(bus, cfg, order_book=book)
+
+    assert await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS)) is None
+    book.mid = 3350.6  # +6 ticks, beyond break band, with NO further trades
+    await detector.finalize_overdue(_BASE_TS + timedelta(seconds=2))
+    await asyncio.sleep(0)
+
+    assert len(sweeps) == 1
+    assert sweeps[0].detection_method == "IMPACT"
+    assert sweeps[0].displacement_ticks == pytest.approx(6.0)
+    assert sweeps[0].confirmation_window_s == pytest.approx(2.0)
+
+
+@pytest.mark.asyncio
+async def test_finalize_overdue_emits_held_on_quiet_tape():
+    """finalize_overdue resolves a candidate that never sees another trade."""
+    bus = EventBus()
+    absorptions: list[AbsorptionEvent] = []
+    bus.subscribe(AbsorptionEvent, absorptions.append)
+    cfg = _impact_cfg(confirmation_window_ms=1000)
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(bus, cfg, order_book=book)
+
+    assert await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS)) is None
+    assert 3350.0 in detector._candidates
+
+    await detector.finalize_overdue(_BASE_TS + timedelta(seconds=2))
+    await asyncio.sleep(0)
+
+    assert len(absorptions) == 1
+    assert absorptions[0].outcome == "HELD"
+    assert 3350.0 not in detector._candidates
+
+
+@pytest.mark.asyncio
+async def test_bbo_gap_at_open_recovers_via_anchor_retry():
+    """No BBO at open: anchor is captured on the first subsequent candidate trade."""
+    bus = EventBus()
+    absorptions: list[AbsorptionEvent] = []
+    bus.subscribe(AbsorptionEvent, absorptions.append)
+    cfg = _impact_cfg(confirmation_window_ms=1000)
+    book = _StubOrderBook(mid=None, level_volume=100)  # BBO gap at open
+    detector = AbsorptionDetector(bus, cfg, order_book=book)
+
+    assert await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS)) is None
+    candidate = detector._candidates[3350.0]
+    assert candidate.anchor_mid is None  # gap recorded at open
+
+    # BBO recovers; a subsequent candidate trade captures the anchor.
+    book.mid = 3350.0
+    assert await detector.on_trade(
+        _trade(Side.BUY, 5, _BASE_TS + timedelta(milliseconds=100))
+    ) is None
+    assert detector._candidates[3350.0].anchor_mid == pytest.approx(3350.0)
+
+    await detector.finalize_overdue(_BASE_TS + timedelta(seconds=2))
+    await asyncio.sleep(0)
+    assert len(absorptions) == 1
+    assert absorptions[0].outcome == "HELD"
+
+
+@pytest.mark.asyncio
+async def test_bbo_gap_at_finalize_drops_with_log(caplog):
+    """No BBO at finalise: the candidate is dropped with an info log + counter."""
+    import logging
+
+    bus = EventBus()
+    absorptions: list[AbsorptionEvent] = []
+    bus.subscribe(AbsorptionEvent, absorptions.append)
+    cfg = _impact_cfg(confirmation_window_ms=1000)
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(bus, cfg, order_book=book)
+
+    assert await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS)) is None
+    book.mid = None  # BBO gap at finalise -> no displacement evidence
+
+    with caplog.at_level(logging.INFO, logger="booksmart.indicators.absorption.detector"):
+        await detector.finalize_overdue(_BASE_TS + timedelta(seconds=2))
+    await asyncio.sleep(0)
+
+    assert absorptions == []
+    assert detector._fizzle_counts["no_mid"] == 1
+    assert any("BBO unavailable" in r.message for r in caplog.records)
+
+
+@pytest.mark.asyncio
+async def test_dominance_flip_refill_uses_final_absorbing_side():
+    """When SELL flow overtakes BUY, refill uses the BUY (bid) anchor it absorbs."""
+    bus = EventBus()
+    absorptions: list[AbsorptionEvent] = []
+    bus.subscribe(AbsorptionEvent, absorptions.append)
+    cfg = _impact_cfg(confirmation_window_ms=1000)
+    # Asymmetric book: bid (BUY) anchor 80, ask (SELL) anchor 200.
+    book = _StubOrderBook(mid=3350.0, bid_volume=80, ask_volume=200)
+    detector = AbsorptionDetector(bus, cfg, order_book=book)
+
+    # Open BUY-dominant.
+    assert await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS)) is None
+    # Heavier SELL flow flips dominance: aggressor=SELL, absorbing=BUY (bid).
+    assert await detector.on_trade(
+        _trade(Side.SELL, 120, _BASE_TS + timedelta(milliseconds=100))
+    ) is None
+
+    # Bid refills to 60 (60/80 = 0.75); ask anchor (200) must NOT be used.
+    book.bid_volume = 60
+    await detector.finalize_overdue(_BASE_TS + timedelta(seconds=2))
+    await asyncio.sleep(0)
+
+    assert len(absorptions) == 1
+    event = absorptions[0]
+    assert event.outcome == "HELD"
+    assert event.aggressor_side == Side.SELL
+    assert event.absorbing_side == Side.BUY
+    assert event.refill_ratio == pytest.approx(0.75)
+
+
+@pytest.mark.asyncio
+async def test_peak_displacement_recorded_on_held_event():
+    """An in-band 2-tick excursion that returns is carried as the event peak."""
+    bus = EventBus()
+    absorptions: list[AbsorptionEvent] = []
+    bus.subscribe(AbsorptionEvent, absorptions.append)
+    cfg = _impact_cfg(confirmation_window_ms=1000)
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(bus, cfg, order_book=book)
+
+    assert await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS)) is None
+    book.mid = 3350.2  # +2 ticks excursion, within hold band
+    assert await detector.on_trade(
+        _trade(Side.BUY, 5, _BASE_TS + timedelta(milliseconds=100))
+    ) is None
+    book.mid = 3350.0  # mid returns to the anchor before the deadline
+
+    await detector.finalize_overdue(_BASE_TS + timedelta(seconds=2))
+    await asyncio.sleep(0)
+
+    assert len(absorptions) == 1
+    assert absorptions[0].outcome == "HELD"
+    assert absorptions[0].peak_displacement_ticks == pytest.approx(2.0)
+
+    rows = await detector.get_recent("GCM6", minutes=30, now=_BASE_TS + timedelta(minutes=1))
+    assert rows[0]["peak_displacement_ticks"] == pytest.approx(2.0)
+
+
+@pytest.mark.asyncio
+async def test_refill_ratio_clamped_to_ceiling():
+    """A refill far above the anchor is clamped to fit NUMERIC(8,4)."""
+    bus = EventBus()
+    absorptions: list[AbsorptionEvent] = []
+    bus.subscribe(AbsorptionEvent, absorptions.append)
+    cfg = _impact_cfg(confirmation_window_ms=1000)
+    # BUY-dominant -> absorbing side is SELL (ask). Ask anchor = 1.
+    book = _StubOrderBook(mid=3350.0, bid_volume=100, ask_volume=1)
+    detector = AbsorptionDetector(bus, cfg, order_book=book)
+
+    assert await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS)) is None
+    book.ask_volume = 50_000  # absurd refill -> 50000/1 = 50000
+
+    await detector.finalize_overdue(_BASE_TS + timedelta(seconds=2))
+    await asyncio.sleep(0)
+
+    assert len(absorptions) == 1
+    assert absorptions[0].outcome == "HELD"
+    assert absorptions[0].refill_ratio == pytest.approx(9999.0)
+
+
+# --- A-1: accumulation age cap + promotion-anchored confirmation window ---
+
+
+@pytest.mark.asyncio
+async def test_slow_drip_never_promotes_under_age_cap():
+    """1 lot every 10s for 10 minutes never promotes: the age cap keeps resetting.
+
+    60 one-lot prints total 60 lots, ABOVE the 50-lot trigger, so without the
+    age cap the accumulation would promote. The cap retires the over-aged
+    accumulator (every ~50s here) before it ever reaches the trigger.
+    """
+    bus = EventBus()
+    absorptions: list[AbsorptionEvent] = []
+    sweeps: list[SweepEvent] = []
+    bus.subscribe(AbsorptionEvent, absorptions.append)
+    bus.subscribe(SweepEvent, sweeps.append)
+    cfg = AbsorptionConfig(
+        trigger_volume=50,
+        confirmation_window_ms=45_000,
+        accumulation_max_age_ms=45_000,
+        cooldown_ms=0,
+        sweep_min_volume=10_000,
+        tick_size=0.10,
+    )
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(bus, cfg, order_book=book)
+
+    for i in range(60):
+        out = await detector.on_trade(
+            _trade(Side.BUY, 1, _BASE_TS + timedelta(seconds=10 * i))
+        )
+        assert out is None
+
+    assert detector._candidates == {}
+    assert absorptions == []
+    assert sweeps == []
+
+
+@pytest.mark.asyncio
+async def test_over_aged_accumulation_restarts_instead_of_promoting():
+    """30 lots at t0 + 25 lots at t0+50s (> 45s cap) must NOT promote.
+
+    The discriminating case for the age cap: 30 + 25 = 55 lots would clear the
+    50-lot trigger, but the second print arrives past the cap, so the
+    accumulator is retired (30 lots to history) and restarted at 25 lots.
+    """
+    bus = EventBus()
+    absorptions: list[AbsorptionEvent] = []
+    sweeps: list[SweepEvent] = []
+    bus.subscribe(AbsorptionEvent, absorptions.append)
+    bus.subscribe(SweepEvent, sweeps.append)
+    cfg = AbsorptionConfig(
+        trigger_volume=50,
+        confirmation_window_ms=45_000,
+        accumulation_max_age_ms=45_000,
+        cooldown_ms=0,
+        sweep_min_volume=10_000,
+        tick_size=0.10,
+    )
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(bus, cfg, order_book=book)
+
+    assert await detector.on_trade(_trade(Side.BUY, 30, _BASE_TS)) is None
+    assert await detector.on_trade(
+        _trade(Side.BUY, 25, _BASE_TS + timedelta(seconds=50))
+    ) is None
+
+    assert detector._candidates == {}
+    assert absorptions == []
+    assert sweeps == []
+    # The restarted accumulator carries only the post-reset 25 lots.
+    assert detector._accumulators[3350.0].total_volume == 25
+
+
+@pytest.mark.asyncio
+async def test_burst_finalizes_on_promotion_anchored_deadline():
+    """A burst promotes at t0+5s; deadline is promotion+window, span ~= 45s."""
+    bus = EventBus()
+    absorptions: list[AbsorptionEvent] = []
+    bus.subscribe(AbsorptionEvent, absorptions.append)
+    cfg = AbsorptionConfig(
+        trigger_volume=50,
+        confirmation_window_ms=45_000,
+        accumulation_max_age_ms=45_000,
+        cooldown_ms=0,
+        hold_band_ticks=3.0,
+        break_band_ticks=5.0,
+        sweep_min_volume=10_000,
+        tick_size=0.10,
+    )
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(bus, cfg, order_book=book)
+
+    # 25 lots at t0, 25 lots at t0+5s -> crosses the trigger at t0+5s.
+    assert await detector.on_trade(_trade(Side.BUY, 25, _BASE_TS)) is None
+    assert await detector.on_trade(
+        _trade(Side.BUY, 25, _BASE_TS + timedelta(seconds=5))
+    ) is None
+    candidate = detector._candidates[3350.0]
+    assert candidate.promoted_at == _BASE_TS + timedelta(seconds=5)
+    assert candidate.deadline == _BASE_TS + timedelta(seconds=50)
+
+    # At t0+46s the promotion-anchored deadline (t0+50s) has NOT passed.
+    await detector.finalize_overdue(_BASE_TS + timedelta(seconds=46))
+    await asyncio.sleep(0)
+    assert absorptions == []
+    assert 3350.0 in detector._candidates
+
+    # At t0+50s it finalises; the observed span is ~45s (allowing scan granularity).
+    await detector.finalize_overdue(_BASE_TS + timedelta(seconds=50))
+    await asyncio.sleep(0)
+    assert len(absorptions) == 1
+    assert absorptions[0].outcome == "HELD"
+    assert 44.0 <= absorptions[0].confirmation_window_s <= 60.0
+
+
+@pytest.mark.asyncio
+async def test_late_trade_within_age_cap_promotes_and_anchors_deadline():
+    """30 lots at t0 + 25 lots at t0+40s (within cap) promote at t0+40s."""
+    cfg = AbsorptionConfig(
+        trigger_volume=50,
+        confirmation_window_ms=45_000,
+        accumulation_max_age_ms=45_000,
+        cooldown_ms=0,
+        sweep_min_volume=10_000,
+        tick_size=0.10,
+    )
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(EventBus(), cfg, order_book=book)
+
+    assert await detector.on_trade(_trade(Side.BUY, 30, _BASE_TS)) is None
+    assert len(detector._candidates) == 0  # 30 < trigger, still accumulating
+
+    # 40s later (< 45s cap) the accumulation is NOT reset; 30+25 crosses trigger.
+    assert await detector.on_trade(
+        _trade(Side.BUY, 25, _BASE_TS + timedelta(seconds=40))
+    ) is None
+    candidate = detector._candidates[3350.0]
+    assert candidate.promoted_at == _BASE_TS + timedelta(seconds=40)
+    assert candidate.deadline == _BASE_TS + timedelta(seconds=85)
+
+
+# --- A-2: direction-aware REJECTED vs BROKEN ---
+
+
+@pytest.mark.asyncio
+async def test_adverse_break_one_sided_emits_rejected_absorption():
+    """Buy-dominant flow pushed back 6 ticks adversely -> REJECTED, not a sweep."""
+    bus = EventBus()
+    absorptions: list[AbsorptionEvent] = []
+    sweeps: list[SweepEvent] = []
+    bus.subscribe(AbsorptionEvent, absorptions.append)
+    bus.subscribe(SweepEvent, sweeps.append)
+    cfg = _impact_cfg(cooldown_ms=30_000)
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(bus, cfg, order_book=book)
+
+    assert await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS)) is None
+    book.mid = 3349.4  # -6 ticks: adverse for BUY aggressor, beyond break band
+    event = await detector.on_trade(_trade(Side.BUY, 5, _BASE_TS + timedelta(seconds=1)))
+    await asyncio.sleep(0)
+
+    assert isinstance(event, AbsorptionEvent)
+    assert event.outcome == "REJECTED"
+    assert event.detection_method == "ABSORPTION"
+    assert event.aggressor_side == Side.BUY
+    assert event.absorbing_side == Side.SELL
+    assert event.one_sided is True
+    assert event.displacement_ticks == pytest.approx(-6.0)
+    assert sweeps == []
+    assert 3350.0 not in detector._candidates
+    # Cooldown applied at the level.
+    assert detector._cooldowns.get(3350.0) is not None
+
+
+@pytest.mark.asyncio
+async def test_adverse_break_mixed_flow_emits_impact_sweep():
+    """Mixed (55/45) flow pushed back 6 ticks -> legacy IMPACT sweep one_sided=False."""
+    bus = EventBus()
+    absorptions: list[AbsorptionEvent] = []
+    sweeps: list[SweepEvent] = []
+    bus.subscribe(AbsorptionEvent, absorptions.append)
+    bus.subscribe(SweepEvent, sweeps.append)
+    cfg = _impact_cfg(min_one_sided_ratio=0.60)
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(bus, cfg, order_book=book)
+
+    # 55 BUY + 45 SELL: dominant BUY but share 0.55 < 0.60 -> mixed.
+    assert await detector.on_trade(_trade(Side.BUY, 55, _BASE_TS)) is None
+    assert await detector.on_trade(
+        _trade(Side.SELL, 45, _BASE_TS + timedelta(milliseconds=10))
+    ) is None
+    book.mid = 3349.4  # -6 ticks adverse for the BUY-dominant side
+    event = await detector.on_trade(_trade(Side.BUY, 1, _BASE_TS + timedelta(seconds=1)))
+    await asyncio.sleep(0)
+
+    assert isinstance(event, SweepEvent)
+    assert event.detection_method == "IMPACT"
+    assert event.outcome == "BROKEN"
+    assert event.one_sided is False
+    assert absorptions == []
+
+
+@pytest.mark.asyncio
+async def test_favourable_break_emits_impact_sweep():
+    """Buy-dominant flow that runs +6 ticks WITH the aggressor -> IMPACT sweep."""
+    bus = EventBus()
+    absorptions: list[AbsorptionEvent] = []
+    sweeps: list[SweepEvent] = []
+    bus.subscribe(AbsorptionEvent, absorptions.append)
+    bus.subscribe(SweepEvent, sweeps.append)
+    cfg = _impact_cfg()
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(bus, cfg, order_book=book)
+
+    assert await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS)) is None
+    book.mid = 3350.6  # +6 ticks favourable for BUY aggressor
+    event = await detector.on_trade(_trade(Side.BUY, 5, _BASE_TS + timedelta(seconds=1)))
+    await asyncio.sleep(0)
+
+    assert isinstance(event, SweepEvent)
+    assert event.detection_method == "IMPACT"
+    assert event.outcome == "BROKEN"
+    assert event.displacement_ticks == pytest.approx(6.0)
+    assert absorptions == []
+
+
+@pytest.mark.asyncio
+async def test_ratio_sweep_only_on_favourable_displacement():
+    """RATIO fires on favourable directional displacement, not adverse."""
+    cfg = _impact_cfg(
+        sweep_min_volume=100, sweep_ratio_threshold=0.70, hold_band_ticks=3.0
+    )
+
+    # Adverse: sell-dominant flow with mid +4 ticks (directional -4) -> NO sweep.
+    bus_adv = EventBus()
+    sweeps_adv: list[SweepEvent] = []
+    bus_adv.subscribe(SweepEvent, sweeps_adv.append)
+    book_adv = _StubOrderBook(mid=3350.0, level_volume=100)
+    det_adv = AbsorptionDetector(bus_adv, cfg, order_book=book_adv)
+    assert await det_adv.on_trade(_trade(Side.SELL, 60, _BASE_TS)) is None
+    book_adv.mid = 3350.4  # +4 ticks; adverse for a SELL aggressor
+    assert await det_adv.on_trade(
+        _trade(Side.SELL, 50, _BASE_TS + timedelta(seconds=1))
+    ) is None
+    assert sweeps_adv == []
+    assert 3350.0 in det_adv._candidates
+
+    # Favourable: sell-dominant flow with mid -4 ticks (directional +4) -> RATIO.
+    bus_fav = EventBus()
+    sweeps_fav: list[SweepEvent] = []
+    bus_fav.subscribe(SweepEvent, sweeps_fav.append)
+    book_fav = _StubOrderBook(mid=3350.0, level_volume=100)
+    det_fav = AbsorptionDetector(bus_fav, cfg, order_book=book_fav)
+    assert await det_fav.on_trade(_trade(Side.SELL, 60, _BASE_TS)) is None
+    book_fav.mid = 3349.6  # -4 ticks; favourable for a SELL aggressor
+    event = await det_fav.on_trade(_trade(Side.SELL, 50, _BASE_TS + timedelta(seconds=1)))
+    await asyncio.sleep(0)
+    assert isinstance(event, SweepEvent)
+    assert event.detection_method == "RATIO"
+    assert event.displacement_ticks == pytest.approx(-4.0)
+
+
+# --- A-3: HELD peak guard ---
+
+
+@pytest.mark.asyncio
+async def test_held_tolerates_transient_excursion_within_break_band():
+    """A 4.5-tick excursion that returns to 0.5 by the deadline is HELD with peak 4.5."""
+    bus = EventBus()
+    absorptions: list[AbsorptionEvent] = []
+    sweeps: list[SweepEvent] = []
+    bus.subscribe(AbsorptionEvent, absorptions.append)
+    bus.subscribe(SweepEvent, sweeps.append)
+    cfg = _impact_cfg(confirmation_window_ms=1000, hold_band_ticks=3.0, break_band_ticks=5.0)
+    book = _StubOrderBook(mid=3350.0, level_volume=100)
+    detector = AbsorptionDetector(bus, cfg, order_book=book)
+
+    assert await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS)) is None
+    book.mid = 3350.45  # +4.5 ticks: within (hold 3, break 5], transient
+    assert await detector.on_trade(
+        _trade(Side.BUY, 5, _BASE_TS + timedelta(milliseconds=100))
+    ) is None
+    assert sweeps == []  # excursion short of the break band emits nothing
+    book.mid = 3350.05  # returns to +0.5 ticks before the deadline
+
+    await detector.finalize_overdue(_BASE_TS + timedelta(seconds=2))
+    await asyncio.sleep(0)
+
+    assert len(absorptions) == 1
+    assert absorptions[0].outcome == "HELD"
+    assert absorptions[0].peak_displacement_ticks == pytest.approx(4.5)

@@ -1,0 +1,976 @@
+"""WebSocket server for frontend connection.
+
+Broadcasts events from the EventBus to all connected WebSocket clients.
+Runs alongside the existing application (Telegram delivery continues in parallel).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import http
+import json
+import logging
+import os
+import time
+from collections import deque
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta, timezone
+from typing import TYPE_CHECKING, Any
+
+import msgpack
+import websockets
+from websockets.exceptions import NegotiationError
+from websockets.server import WebSocketServerProtocol
+
+from booksmart.core.event_bus import EventBus
+from booksmart.core.types import (
+    AbsorptionEvent,
+    BBOEvent,
+    CalendarEvent,
+    DeltaUpdate,
+    HedgingPressureUpdate,
+    LiquidityKeyLevelEvent,
+    LiquidityMarkerEvent,
+    MarketBriefEvent,
+    MarketHolidayEvent,
+    ProgramDetectionEvent,
+    SignalGenerated,
+    SignalUpdated,
+    SVIAlert,
+    SVIUpdate,
+    SweepEvent,
+    TradeEvent,
+)
+from booksmart.options.uoa.types import UOAEvent
+from booksmart.websocket import auth as ws_auth
+from booksmart.websocket.depth_streamer import DepthStreamer
+from booksmart.websocket.serializers import serialize, serialize_price_tick
+
+if TYPE_CHECKING:
+    from booksmart.ai.orchestrator import AIOrchestrator
+    from booksmart.config import WebSocketAuthConfig
+    from booksmart.feeds.bars.large_trade_repository import LargeTradeRepository
+    from booksmart.feeds.bars.repository import BarRepository
+    from booksmart.feeds.rithmic.order_book import OrderBook
+    from booksmart.killzones.scheduler import KillzoneScheduler
+    from booksmart.news.calendar import EconomicCalendar
+    from booksmart.telegram.bot import BookSmartBot
+
+# Phase 4 — Binary wire format
+#
+# Clients that advertise this subprotocol during the WS handshake opt into
+# MessagePack-encoded binary frames. Clients that don't advertise it continue
+# to receive JSON text frames (backward compatibility). The server always
+# keeps its in-memory replay buffer as JSON strings and transcodes on send
+# when a binary client needs the frame.
+WIRE_PROTOCOL_BINARY = "booksmart-binary-v1"
+WIRE_PROTOCOL_JSON = "booksmart-json-v1"
+SUPPORTED_SUBPROTOCOLS = (WIRE_PROTOCOL_BINARY, WIRE_PROTOCOL_JSON)
+_AUTH_SUBPROTOCOL_PREFIX = "booksmart-auth."
+
+
+class _UnknownAction(Exception):
+    pass
+
+def _select_subprotocol(_connection: Any, subprotocols: list[str]) -> str | None:
+    if not subprotocols:
+        return None
+
+    filtered_subprotocols = [
+        subprotocol
+        for subprotocol in subprotocols
+        if not subprotocol.startswith(_AUTH_SUBPROTOCOL_PREFIX)
+    ]
+    if not filtered_subprotocols:
+        return None
+
+    proposed_subprotocols = set(filtered_subprotocols)
+    for subprotocol in SUPPORTED_SUBPROTOCOLS:
+        if subprotocol in proposed_subprotocols:
+            return subprotocol
+
+    raise NegotiationError(
+        "invalid subprotocol; expected one of " + ", ".join(SUPPORTED_SUBPROTOCOLS)
+    )
+
+logger = logging.getLogger(__name__)
+
+# All event types to subscribe to
+EVENT_TYPES: list[type] = [
+    TradeEvent,
+    BBOEvent,
+    DeltaUpdate,
+    SVIUpdate,
+    SVIAlert,
+    AbsorptionEvent,
+    SweepEvent,
+    ProgramDetectionEvent,
+    LiquidityMarkerEvent,
+    LiquidityKeyLevelEvent,
+    HedgingPressureUpdate,
+    CalendarEvent,
+    SignalGenerated,
+    SignalUpdated,
+    MarketBriefEvent,
+    MarketHolidayEvent,
+    UOAEvent,
+]
+
+
+def _build_options_status_payload(connected: bool, message: str = "") -> dict[str, bool | str]:
+    return {
+        "eventType": "OPTIONS_STATUS",
+        "connected": connected,
+        "message": message,
+    }
+
+
+@dataclass(frozen=True)
+class _QueuedOutboundMessage:
+    event_type: str
+    hot: bool
+    message: str
+
+    def to_json(self) -> str:
+        return self.message
+
+
+class WebSocketServer:
+    """Async WebSocket server that broadcasts EventBus events to connected clients."""
+
+    HOST = "127.0.0.1"
+    OUTBOUND_QUEUE_SIZE = 256
+
+    # Ring buffer size for trade events replayed to new clients
+    TRADE_BUFFER_SIZE = 500
+
+    _HOT_EVENT_TYPES = frozenset({"TRADE", "PRICE_TICK", "DEPTH_SNAPSHOT"})
+
+    # Event types where we keep only the latest value (state snapshots)
+    _LATEST_ONLY_TYPES = frozenset(
+        {
+            "DELTA",
+            "SVI",
+            "HEDGING_PRESSURE",
+            "PROGRAM_DETECTION",
+            "PRICE_TICK",
+            # Bookmap consumes only the freshest depth; replaying stale frames on
+            # reconnect would flash old walls. Keep latest-only.
+            "DEPTH_SNAPSHOT",
+        }
+    )
+
+    # Event types buffered as a short history list
+    _HISTORY_TYPES: dict[str, int] = {
+        "TRADE": 500,
+        "ABSORPTION": 100,
+        "SWEEP": 100,
+        "SIGNAL_CREATED": 50,
+        "SIGNAL_UPDATED": 50,
+        "LIQUIDITY_KEY_LEVEL": 100,
+        "LIQUIDITY_MARKER": 200,
+        "SVI_ALERT": 50,
+        "UOA": 50,
+        "ECONOMIC_CALENDAR": 50,
+    }
+
+    def __init__(
+        self,
+        event_bus: EventBus,
+        port: int | None = None,
+        calendar: "EconomicCalendar | None" = None,
+        uoa_degraded: bool = False,
+        options_feed_connected: bool = False,
+        order_book: "OrderBook | None" = None,
+        outbound_queue_size: int | None = None,
+        auth_config: "WebSocketAuthConfig | None" = None,
+        bar_repo: "BarRepository | None" = None,
+        large_trade_repo: "LargeTradeRepository | None" = None,
+    ) -> None:
+        """Initialize the WebSocket server.
+
+        Args:
+            event_bus: The event bus to subscribe to for events.
+            port: WebSocket server port. Defaults to WS_PORT env var or 8765.
+            calendar: Optional EconomicCalendar for broadcasting holidays on connect.
+            uoa_degraded: Whether UOA is running in degraded mode (snapshot-based).
+            options_feed_connected: Whether the options feed is currently connected.
+            order_book: Optional OrderBook for DEPTH_SNAPSHOT streaming.
+            bar_repo: Optional minute-bar history repository for chart backfill.
+            large_trade_repo: Optional large-trade history repository for chart backfill.
+        """
+        from booksmart.config import load_ws_auth_config
+
+        self._event_bus = event_bus
+        self._port = int(os.getenv("WS_PORT", "8765")) if port is None else port
+        # Bind host: loopback by default (bare-metal behind a local proxy). In
+        # Docker behind Caddy, set WS_HOST=0.0.0.0 so the (UNPUBLISHED) port is
+        # reachable on the internal network; the firewall + unpublished port +
+        # the auth gate are the security boundary, not the bind address.
+        self._host = os.getenv("WS_HOST", self.HOST)
+        self._calendar = calendar
+        self._uoa_degraded = uoa_degraded
+        self._options_feed_connected = options_feed_connected
+        self._options_status = _build_options_status_payload(
+            options_feed_connected,
+            "" if options_feed_connected else "Options feed not connected",
+        )
+        self._outbound_queue_size = (
+            self.OUTBOUND_QUEUE_SIZE if outbound_queue_size is None else outbound_queue_size
+        )
+        self._auth = auth_config or load_ws_auth_config()
+        self._allowed_origins = set(self._auth.origin_allowlist())
+        self._rate_limiter = ws_auth.LoginRateLimiter()
+        self._clients: set[WebSocketServerProtocol] = set()
+        # Phase 4: per-client wire format. Keyed by the WS object so we can
+        # dispatch JSON or MessagePack on each send without re-inspecting
+        # the subprotocol every time. Defaults to JSON for any client that
+        # did not negotiate the binary subprotocol (backward compatibility).
+        self._client_formats: dict[WebSocketServerProtocol, str] = {}
+        # Two per-client outbound queues drained by a single task and woken
+        # via an asyncio.Event. Hot market data (TRADE/PRICE_TICK/DEPTH) uses a
+        # bounded deque that auto-drops the OLDEST entry under load (keeps the
+        # freshest tick); control events (briefs/signals/options/status) use an
+        # unbounded deque that never drops. Enqueue is synchronous, so
+        # EventBus.publish() never blocks on a slow client. The drain task
+        # always flushes pending control messages before hot ones.
+        self._client_hot: dict[
+            WebSocketServerProtocol, deque[_QueuedOutboundMessage]
+        ] = {}
+        self._client_control: dict[
+            WebSocketServerProtocol, deque[_QueuedOutboundMessage]
+        ] = {}
+        self._client_wakeups: dict[WebSocketServerProtocol, asyncio.Event] = {}
+        self._client_drain_tasks: dict[WebSocketServerProtocol, asyncio.Task[None]] = {}
+        self._server: websockets.WebSocketServer | None = None
+        self._running = False
+        self._subscriptions_installed = False
+        self._depth_streamer: DepthStreamer | None = (
+            DepthStreamer(order_book) if order_book is not None else None
+        )
+        self._depth_task: asyncio.Task | None = None
+
+        # Event replay buffer: latest-only snapshots and history ring buffers.
+        # Kept as JSON strings; transcoded to MessagePack on send for any
+        # client that negotiated the binary wire protocol.
+        self._latest_events: dict[str, str] = {}  # eventType -> JSON message
+        self._history_buffers: dict[str, deque[str]] = {
+            et: deque(maxlen=cap) for et, cap in self._HISTORY_TYPES.items()
+        }
+
+        # Brief pipeline dependencies (set via set_brief_deps)
+        self._orchestrator: "AIOrchestrator | None" = None
+        self._bot: "BookSmartBot | None" = None
+        self._killzone_scheduler: "KillzoneScheduler | None" = None
+        self._instrument: str = ""
+        self._bar_repo = bar_repo
+        self._large_trade_repo = large_trade_repo
+
+    def set_brief_deps(
+        self,
+        orchestrator: "AIOrchestrator",
+        bot: "BookSmartBot",
+        killzone_scheduler: "KillzoneScheduler",
+        instrument: str,
+    ) -> None:
+        """Inject dependencies needed for on-demand brief generation."""
+        self._orchestrator = orchestrator
+        self._bot = bot
+        self._killzone_scheduler = killzone_scheduler
+        self._instrument = instrument
+
+    @property
+    def port(self) -> int:
+        """Return the configured port."""
+        return self._port
+
+    @property
+    def client_count(self) -> int:
+        """Return the number of connected clients."""
+        return len(self._clients)
+
+    def _install_subscriptions(self) -> None:
+        for event_type in EVENT_TYPES:
+            self._event_bus.subscribe(event_type, self._on_event)
+        self._subscriptions_installed = True
+
+    def _remove_subscriptions(self) -> None:
+        for event_type in EVENT_TYPES:
+            self._event_bus.unsubscribe(event_type, self._on_event)
+        self._subscriptions_installed = False
+
+    async def start(self) -> None:
+        """Start the WebSocket server and subscribe to events."""
+        if self._running:
+            logger.warning("WebSocket server already running")
+            return
+
+        if not self._auth.enabled:
+            logger.info(
+                "WebSocket server disabled (WS_AUTH_ENABLED=false); not starting"
+            )
+            return
+
+        if not self._auth.passphrase_hash or not self._auth.secret:
+            raise RuntimeError("WS_AUTH_PASSPHRASE_HASH and WS_AUTH_SECRET must be set")
+        if not self._allowed_origins:
+            logger.warning("WebSocket Origin allowlist is empty; Origin check disabled")
+
+        # Subscribe to all event types
+        self._install_subscriptions()
+
+        # Start the server. Advertising `subprotocols=` makes the library
+        # echo back the negotiated protocol via `websocket.subprotocol` so
+        # `_handler` can dispatch JSON vs MessagePack per-client. Order
+        # matters — the first match wins; we prefer binary when offered.
+        try:
+            self._server = await websockets.serve(
+                self._handler,
+                self._host,
+                self._port,
+                ping_interval=20,
+                ping_timeout=20,
+                subprotocols=SUPPORTED_SUBPROTOCOLS,
+                select_subprotocol=_select_subprotocol,
+                process_request=self._process_request,
+            )
+        except Exception:
+            self._remove_subscriptions()
+            self._server = None
+            raise
+        self._running = True
+        logger.info("WebSocket server started on ws://%s:%d", self._host, self._port)
+
+        # Start depth snapshot broadcast loop if an order book is wired
+        if self._depth_streamer is not None:
+            self._depth_task = asyncio.create_task(self._depth_broadcast_loop())
+            logger.info("Depth snapshot streaming enabled (250ms interval)")
+
+    async def stop(self) -> None:
+        """Stop the WebSocket server and unsubscribe from events."""
+        if not self._running and not self._subscriptions_installed:
+            return
+
+        # Unsubscribe from all event types
+        if self._subscriptions_installed:
+            self._remove_subscriptions()
+
+        # Close all client connections
+        if self._clients:
+            await asyncio.gather(
+                *[client.close(1001, "Server shutting down") for client in self._clients],
+                return_exceptions=True,
+            )
+            self._clients.clear()
+        if self._client_drain_tasks:
+            for task in self._client_drain_tasks.values():
+                task.cancel()
+            await asyncio.gather(*self._client_drain_tasks.values(), return_exceptions=True)
+            self._client_drain_tasks.clear()
+        self._client_hot.clear()
+        self._client_control.clear()
+        self._client_wakeups.clear()
+        self._client_formats.clear()
+
+        # Stop depth broadcast loop
+        if self._depth_task is not None:
+            self._depth_task.cancel()
+            try:
+                await self._depth_task
+            except asyncio.CancelledError:
+                pass
+            self._depth_task = None
+
+        # Stop the server
+        if self._server:
+            self._server.close()
+            await self._server.wait_closed()
+            self._server = None
+
+        self._running = False
+        logger.info("WebSocket server stopped")
+
+    async def _handler(self, websocket: WebSocketServerProtocol) -> None:
+        """Handle a WebSocket client connection.
+
+        Args:
+            websocket: The connected WebSocket client.
+        """
+        client_addr = websocket.remote_address
+        if not getattr(websocket, "booksmart_authenticated", False):
+            logger.info("WebSocket login-only client connected: %s", client_addr)
+            try:
+                async for message in websocket:
+                    await self._handle_client_message(websocket, message)
+            except websockets.exceptions.ConnectionClosed as e:
+                logger.info(
+                    "WebSocket login-only client disconnected: %s (code=%s)",
+                    client_addr,
+                    e.code,
+                )
+            except Exception:
+                logger.exception("Error handling login-only WebSocket client: %s", client_addr)
+            return
+
+        # Phase 4: record the negotiated wire format. `websocket.subprotocol`
+        # is the string the library echoed back to the client during the
+        # handshake; it's `None` when no subprotocol was negotiated (the
+        # client made a vanilla upgrade request — legacy behaviour).
+        fmt = (
+            "binary"
+            if getattr(websocket, "subprotocol", None) == WIRE_PROTOCOL_BINARY
+            else "json"
+        )
+        self._client_formats[websocket] = fmt
+        logger.info(
+            "WebSocket client connected: %s (format=%s)", client_addr, fmt
+        )
+        self._clients.add(websocket)
+        self._client_hot[websocket] = deque(maxlen=self._outbound_queue_size)
+        self._client_control[websocket] = deque()
+        self._client_wakeups[websocket] = asyncio.Event()
+
+        # Send initial state on connect
+        await self._send_holidays_on_connect(websocket)
+        await self._send_latest_brief_on_connect(websocket)
+        await self._send_uoa_status_on_connect(websocket)
+        await self._send_options_status_on_connect(websocket)
+        await self._replay_buffer(websocket)
+        self._client_drain_tasks[websocket] = asyncio.create_task(
+            self._drain_client_queue(websocket)
+        )
+
+        try:
+            # Keep connection alive, handle incoming messages
+            async for message in websocket:
+                await self._handle_client_message(websocket, message)
+        except websockets.exceptions.ConnectionClosed as e:
+            logger.info("WebSocket client disconnected: %s (code=%s)", client_addr, e.code)
+        except Exception:
+            logger.exception("Error handling WebSocket client: %s", client_addr)
+        finally:
+            self._clients.discard(websocket)
+            self._client_formats.pop(websocket, None)
+            self._client_hot.pop(websocket, None)
+            self._client_control.pop(websocket, None)
+            self._client_wakeups.pop(websocket, None)
+            drain_task = self._client_drain_tasks.pop(websocket, None)
+            if drain_task is not None:
+                drain_task.cancel()
+                await asyncio.gather(drain_task, return_exceptions=True)
+            logger.debug("Client removed from set: %s", client_addr)
+
+    @staticmethod
+    def _encode_binary(json_message: str) -> bytes:
+        """Transcode a JSON string into a MessagePack-encoded payload.
+
+        Parsing + re-encoding on every send is cheap relative to network
+        cost — `json.loads` is a C extension and `msgpack.packb` is a
+        single-pass pack of the same Python object graph.
+        """
+        return msgpack.packb(json.loads(json_message), use_bin_type=True)
+
+    async def _send_to_client(
+        self, websocket: WebSocketServerProtocol, json_message: str
+    ) -> None:
+        """Send a JSON-serialized message to one client, transcoding to
+        MessagePack when that client negotiated the binary subprotocol."""
+        fmt = self._client_formats.get(websocket, "json")
+        if fmt == "binary":
+            await websocket.send(self._encode_binary(json_message))
+        else:
+            await websocket.send(json_message)
+
+    def _buffer_message(self, event_type: str, message: str) -> None:
+        """Store a serialized message in the appropriate replay buffer."""
+        if event_type in self._LATEST_ONLY_TYPES:
+            self._latest_events[event_type] = message
+        elif event_type in self._history_buffers:
+            self._history_buffers[event_type].append(message)
+
+    @staticmethod
+    def _make_outbound_message(
+        event_type: str, message: str
+    ) -> _QueuedOutboundMessage:
+        return _QueuedOutboundMessage(
+            event_type=event_type,
+            hot=event_type in WebSocketServer._HOT_EVENT_TYPES,
+            message=message,
+        )
+
+    def _enqueue_for_client(
+        self,
+        websocket: WebSocketServerProtocol,
+        queued_message: _QueuedOutboundMessage,
+    ) -> None:
+        """Queue a message for one client. Synchronous and non-blocking: hot
+        events append to a bounded deque (oldest auto-dropped under load),
+        control events append to an unbounded deque (never dropped). Never
+        awaits, so the publish path is never stalled by a slow client."""
+        if queued_message.hot:
+            hot = self._client_hot.get(websocket)
+            if hot is None:
+                return
+            hot.append(queued_message)
+        else:
+            control = self._client_control.get(websocket)
+            if control is None:
+                return
+            control.append(queued_message)
+        wakeup = self._client_wakeups.get(websocket)
+        if wakeup is not None:
+            wakeup.set()
+
+    async def _drain_client_queue(self, websocket: WebSocketServerProtocol) -> None:
+        """Send queued messages to one client until the connection drops,
+        flushing pending control messages before hot ones. Woken by the
+        per-client event whenever work is enqueued."""
+        control = self._client_control.get(websocket)
+        hot = self._client_hot.get(websocket)
+        wakeup = self._client_wakeups.get(websocket)
+        if control is None or hot is None or wakeup is None:
+            return
+
+        while True:
+            while control or hot:
+                queued_message = control.popleft() if control else hot.popleft()
+                try:
+                    await self._send_to_client(websocket, queued_message.message)
+                except (websockets.exceptions.ConnectionClosed, BrokenPipeError):
+                    self._clients.discard(websocket)
+                    return
+                except Exception:
+                    logger.exception(
+                        "Error sending to client %s", websocket.remote_address
+                    )
+                    self._clients.discard(websocket)
+                    return
+            # No work left: clear, re-check for a late arrival, then sleep.
+            wakeup.clear()
+            if control or hot:
+                continue
+            await wakeup.wait()
+
+    async def _replay_buffer(self, websocket: WebSocketServerProtocol) -> None:
+        """Send buffered event history to a newly connected client."""
+        messages: list[str] = []
+
+        # Collect history buffers (trades first so chart draws before overlays)
+        for et in self._HISTORY_TYPES:
+            messages.extend(self._history_buffers[et])
+
+        # Collect latest-only snapshots
+        messages.extend(self._latest_events.values())
+
+        if not messages:
+            return
+
+        for msg in messages:
+            try:
+                await self._send_to_client(websocket, msg)
+            except (websockets.exceptions.ConnectionClosed, BrokenPipeError):
+                return
+
+        logger.info(
+            "Replayed %d buffered events to client %s",
+            len(messages),
+            websocket.remote_address,
+        )
+
+    async def _on_event(self, event: Any) -> None:
+        """Handle an event from the EventBus: buffer and broadcast to clients.
+
+        Args:
+            event: The event to broadcast.
+        """
+        try:
+            data = serialize(event)
+            message = json.dumps(data)
+            event_type = data.get("eventType", "")
+
+            # Always buffer, even when no clients are connected
+            self._buffer_message(event_type, message)
+
+            # For TradeEvent, also produce and buffer PRICE_TICK
+            price_tick_message: str | None = None
+            if isinstance(event, TradeEvent):
+                price_tick_data = serialize_price_tick(event)
+                price_tick_message = json.dumps(price_tick_data)
+                self._buffer_message("PRICE_TICK", price_tick_message)
+
+            # Broadcast to connected clients
+            if self._clients:
+                await self._broadcast(message, event_type=event_type)
+                if price_tick_message:
+                    await self._broadcast(price_tick_message, event_type="PRICE_TICK")
+
+        except Exception:
+            logger.exception("Error serializing/broadcasting event: %s", type(event).__name__)
+
+    async def _broadcast(self, message: str, *, event_type: str) -> None:
+        """Broadcast a message to all connected clients.
+
+        Messages are queued per-client so the publish path never awaits a
+        websocket send for hot events.
+
+        Args:
+            message: The JSON message to broadcast.
+        """
+        if not self._clients:
+            return
+
+        queued_message = self._make_outbound_message(event_type, message)
+        for client in tuple(self._clients):
+            self._enqueue_for_client(client, queued_message)
+
+    async def _send_holidays_on_connect(self, websocket: WebSocketServerProtocol) -> None:
+        """Send market holidays for the next 30 days as individual MARKET_HOLIDAY events."""
+        if not self._calendar:
+            return
+
+        try:
+            today = date.today()
+            end_date = today + timedelta(days=30)
+            holidays = self._calendar.get_holidays_in_range(today, end_date)
+
+            for holiday in holidays:
+                # Create individual MARKET_HOLIDAY event for each holiday
+                event = MarketHolidayEvent(
+                    date=holiday.get("date", ""),
+                    name=holiday.get("name", ""),
+                    type=holiday.get("type", ""),
+                    reason=holiday.get("reason", ""),
+                    exchange=holiday.get("exchange", ""),
+                )
+                data = serialize(event)
+                message = json.dumps(data)
+                await self._send_to_client(websocket, message)
+
+            if holidays:
+                logger.debug(
+                    "Sent %d MARKET_HOLIDAY events to client %s",
+                    len(holidays),
+                    websocket.remote_address,
+                )
+        except Exception:
+            logger.exception("Error sending holidays to client %s", websocket.remote_address)
+
+    async def _send_latest_brief_on_connect(self, websocket: WebSocketServerProtocol) -> None:
+        """Send the most recent market brief to a newly connected client."""
+        try:
+            from booksmart.briefs.repository import get_latest_brief
+
+            latest = await get_latest_brief()
+            if latest is None:
+                return
+
+            event = MarketBriefEvent(
+                content=latest["content"],
+                timestamp=latest["generated_at"],
+                brief_id=latest["id"],
+                is_weekly=bool(latest.get("is_weekly", False)),
+            )
+            data = serialize(event)
+            await self._send_to_client(websocket, json.dumps(data))
+            logger.debug(
+                "Sent latest brief (id=%d) to client %s",
+                latest["id"],
+                websocket.remote_address,
+            )
+        except Exception:
+            logger.exception("Error sending latest brief to client %s", websocket.remote_address)
+
+    async def _process_request(self, connection: Any, request: Any) -> Any:
+        origin = request.headers.get("Origin")
+        if self._allowed_origins and origin not in self._allowed_origins:
+            setattr(connection, "booksmart_authenticated", False)
+            return connection.respond(http.HTTPStatus.FORBIDDEN, "Forbidden\n")
+
+        token = self._extract_auth_token(request)
+        # Deliberate refinement: missing token means login-only, not 401, so the
+        # client can obtain its first session token without leaking any data.
+        if token is None:
+            setattr(connection, "booksmart_authenticated", False)
+            return None
+        if ws_auth.verify_session_token(token, self._auth.secret):
+            setattr(connection, "booksmart_authenticated", True)
+            return None
+
+        setattr(connection, "booksmart_authenticated", False)
+        return connection.respond(http.HTTPStatus.UNAUTHORIZED, "Unauthorized\n")
+
+    @staticmethod
+    def _extract_auth_token(request: Any) -> str | None:
+        for header_value in request.headers.get_all("Sec-WebSocket-Protocol"):
+            for candidate in header_value.split(","):
+                protocol = candidate.strip()
+                if protocol.startswith(_AUTH_SUBPROTOCOL_PREFIX):
+                    return protocol[len(_AUTH_SUBPROTOCOL_PREFIX) :]
+        return None
+
+    async def _handle_client_message(self, websocket: WebSocketServerProtocol, raw: str) -> None:
+        """Route an incoming client message to the appropriate handler."""
+        try:
+            msg = json.loads(raw)
+        except json.JSONDecodeError:
+            logger.debug("Non-JSON message from %s: %s", websocket.remote_address, raw)
+            return
+
+        action = msg.get("action")
+        req_id = msg.get("reqId")
+        if action == "login":
+            await self._handle_login(websocket, msg, req_id)
+            return
+        if action == "generate_brief":
+            if getattr(websocket, "booksmart_authenticated", False):
+                await self._handle_generate_brief()
+            return
+        if req_id is None:
+            logger.debug("Unknown/unkeyed action from %s: %s", websocket.remote_address, action)
+            return
+        if not getattr(websocket, "booksmart_authenticated", False):
+            await self._send_reply(websocket, req_id, ok=False, error="unauthorized")
+            return
+
+        try:
+            data = await self._dispatch_history_action(action, msg)
+            await self._send_reply(websocket, req_id, ok=True, data=data)
+        except _UnknownAction:
+            await self._send_reply(websocket, req_id, ok=False, error="unknown_action")
+        except Exception:
+            logger.exception(
+                "Error handling WebSocket action %s from %s",
+                action,
+                websocket.remote_address,
+            )
+            await self._send_reply(websocket, req_id, ok=False, error="internal_error")
+
+    async def _handle_login(
+        self,
+        websocket: WebSocketServerProtocol,
+        msg: dict[str, Any],
+        req_id: Any,
+    ) -> None:
+        ip = websocket.remote_address[0] if websocket.remote_address else "unknown"
+        if self._rate_limiter.is_locked(ip):
+            logger.warning("WebSocket login rate-limited for ip=%s", ip)
+            await self._send_reply(websocket, req_id, ok=False, error="rate_limited")
+            return
+
+        passphrase = msg.get("passphrase") or ""
+        if ws_auth.verify_passphrase(passphrase, self._auth.passphrase_hash):
+            self._rate_limiter.record_success(ip)
+            token = ws_auth.issue_session_token(
+                self._auth.secret,
+                self._auth.token_ttl_seconds,
+            )
+            logger.info("WebSocket login succeeded for ip=%s", ip)
+            await self._send_reply(
+                websocket,
+                req_id,
+                ok=True,
+                data={"token": token, "ttl": self._auth.token_ttl_seconds},
+            )
+            return
+
+        self._rate_limiter.record_failure(ip)
+        logger.warning("WebSocket login failed for ip=%s", ip)
+        await self._send_reply(websocket, req_id, ok=False, error="invalid_passphrase")
+
+    async def _send_reply(
+        self,
+        websocket: WebSocketServerProtocol,
+        req_id: Any,
+        *,
+        ok: bool,
+        data: Any = None,
+        error: str | None = None,
+    ) -> None:
+        reply: dict[str, Any] = {"eventType": "REPLY", "reqId": req_id, "ok": ok}
+        if data is not None:
+            reply["data"] = data
+        if error is not None:
+            reply["error"] = error
+        message = json.dumps(reply)
+        # Authenticated sessions have a drain task that owns ALL sends to the
+        # socket; route the reply through the (priority) control queue so it can
+        # never race a concurrent event send (websockets forbids concurrent
+        # send()). Login-only connections have no drain task — send directly.
+        if websocket in self._client_control:
+            self._enqueue_for_client(
+                websocket, self._make_outbound_message("REPLY", message)
+            )
+        else:
+            await self._send_to_client(websocket, message)
+
+    async def _dispatch_history_action(self, action: Any, msg: dict[str, Any]) -> Any:
+        from booksmart.briefs import repository as briefs_repo
+        from booksmart.signals import repository as signals_repo
+        from booksmart.websocket import serializers as ws_serializers
+
+        if action == "list_briefs":
+            rows = await briefs_repo.list_recent_briefs(int(msg.get("limit", 50)))
+            return [ws_serializers.normalize_brief_history(row) for row in rows]
+        if action == "get_brief":
+            row = await briefs_repo.get_brief_by_id(int(msg["id"]))
+            return ws_serializers.normalize_brief_history(row) if row else None
+        if action == "list_signal_sessions":
+            return await signals_repo.list_signal_sessions(int(msg.get("limit", 50)))
+        if action == "list_signals":
+            rows = await signals_repo.list_signals(
+                str(msg["session"]),
+                int(msg.get("limit", 100)),
+            )
+            return [ws_serializers.normalize_signal_summary(row) for row in rows]
+        if action == "get_signal":
+            row = await signals_repo.get_signal_by_code(str(msg["code"]))
+            return ws_serializers.normalize_signal_full(row) if row else None
+        if action == "get_bars":
+            if self._bar_repo is None:
+                return {"instrument": "", "bars": []}
+            root = str(msg.get("root", "GC"))
+            end = int(msg.get("end") or time.time())
+            limit = max(1, min(int(msg.get("limit", 1500)), 5000))
+            start = end - limit * 60
+            instrument = await self._bar_repo.resolve_front_month_instrument(
+                root,
+                start,
+                end,
+            )
+            if instrument is None:
+                return {"instrument": "", "bars": []}
+            bars = await self._bar_repo.load_range(instrument, start, end)
+            if not bars:
+                return {"instrument": "", "bars": []}
+            return {
+                "instrument": instrument,
+                "bars": [ws_serializers.normalize_bar(bar) for bar in bars],
+            }
+        if action == "get_large_trades":
+            if self._large_trade_repo is None:
+                return []
+            instrument = str(msg["instrument"])
+            limit = max(1, min(int(msg.get("limit", 50)), 500))
+            rows = await self._large_trade_repo.load_recent(instrument, limit=limit)
+            return [ws_serializers.normalize_large_trade(row) for row in rows]
+        raise _UnknownAction(action)
+
+    async def _handle_generate_brief(self) -> None:
+        """On-demand brief generation triggered by a WebSocket client."""
+        if self._orchestrator is None:
+            logger.warning("On-demand brief requested but orchestrator not set")
+            return
+
+        logger.info("On-demand brief generation requested via WebSocket")
+        brief_result = await self._orchestrator.generate_brief_result(self._instrument)
+        if brief_result is None:
+            logger.warning("On-demand brief generation returned None")
+            return
+        content = brief_result.content
+        fallback_alert = brief_result.fallback_alert
+
+        if self._bot and fallback_alert:
+            try:
+                await self._bot.broadcast_brief_alert(fallback_alert)
+            except Exception:
+                logger.exception("Failed to broadcast on-demand brief fallback alert")
+
+        from booksmart.briefs.formatting import prepend_market_brief_prefix, resolve_brief_session
+        from booksmart.briefs.repository import save_brief
+
+        now = datetime.now(timezone.utc)
+        content = prepend_market_brief_prefix(
+            content,
+            generated_at=now,
+            label="ON_DEMAND",
+        )
+        default_session = (
+            self._killzone_scheduler.get_current_session() if self._killzone_scheduler else None
+        )
+        session = resolve_brief_session("ON_DEMAND", default_session=default_session)
+        brief_id = await save_brief(content=content, session=session)
+
+        event = MarketBriefEvent(
+            content=content,
+            timestamp=now,
+            brief_id=brief_id,
+        )
+
+        # Publish to EventBus (reaches all WS clients via _on_event)
+        await self._event_bus.publish(event)
+
+        # Broadcast to Telegram
+        if self._bot:
+            await self._bot.broadcast_brief(content)
+
+        logger.info("On-demand brief generated and broadcast (id=%d)", brief_id)
+
+    def set_options_status(self, connected: bool, message: str = "") -> None:
+        self._options_feed_connected = connected
+        payload = _build_options_status_payload(connected, message)
+        if payload == self._options_status:
+            return
+        self._options_status = payload
+        if self._running and self._clients:
+            asyncio.create_task(
+                self._broadcast(json.dumps(payload), event_type=payload["eventType"])
+            )
+
+    def set_options_feed_connected(self, connected: bool) -> None:
+        self.set_options_status(
+            connected,
+            "" if connected else "Options feed not connected",
+        )
+
+    async def _send_options_status_on_connect(self, websocket: WebSocketServerProtocol) -> None:
+        """Send options feed connection status to a newly connected client."""
+        try:
+            status = self._options_status
+            await self._send_to_client(websocket, json.dumps(status))
+            logger.debug(
+                "Sent OPTIONS_STATUS to client %s: connected=%s message=%s",
+                websocket.remote_address,
+                status["connected"],
+                status["message"],
+            )
+        except Exception:
+            logger.exception("Error sending options status to client %s", websocket.remote_address)
+
+    async def _depth_broadcast_loop(self) -> None:
+        """Background task: poll DepthStreamer and broadcast to all clients."""
+        while True:
+            try:
+                await asyncio.sleep(0.05)  # poll at 20 Hz, streamer rate-limits to 4 FPS
+                if self._depth_streamer is None:
+                    break
+                snapshot = self._depth_streamer.get_snapshot()
+                if snapshot is None:
+                    continue
+                message = json.dumps(snapshot)
+                self._buffer_message("DEPTH_SNAPSHOT", message)
+                if self._clients:
+                    await self._broadcast(message, event_type="DEPTH_SNAPSHOT")
+            except asyncio.CancelledError:
+                break
+            except Exception:
+                logger.exception("Error in depth broadcast loop")
+
+    async def _send_uoa_status_on_connect(self, websocket: WebSocketServerProtocol) -> None:
+        """Send UOA degraded status to a newly connected client."""
+        try:
+            status = {
+                "eventType": "UOA_STATUS",
+                "degraded": self._uoa_degraded,
+                "message": (
+                    "Volume-spike mode: block trades unavailable" if self._uoa_degraded else ""
+                ),
+                "supported_signals": ["SPIKE"] if self._uoa_degraded else [],
+            }
+            await self._send_to_client(websocket, json.dumps(status))
+            logger.debug(
+                "Sent UOA_STATUS to client %s: degraded=%s",
+                websocket.remote_address,
+                self._uoa_degraded,
+            )
+        except Exception:
+            logger.exception("Error sending UOA status to client %s", websocket.remote_address)

@@ -1,0 +1,489 @@
+# BookSmart — tasks/todo.md
+
+Active plan + checklist for current work. Append-only during a task; mark items
+`[x]` as they complete. Add a **Review** section when a task is finished.
+
+## Conventions
+- Plan written here before implementation; check in before coding.
+- One task tree per piece of work. Archive completed tasks to a dated section.
+
+---
+
+## Active
+
+### Merge sprint/killzone-removal into main
+
+**Branch:** `sprint/killzone-removal` -> `main` | **Started:** 2026-07-09 | **Mode:** merge + verification
+
+**Assumptions:**
+- Merge the current pushed branch into the existing local `main` worktree.
+- Push `main` to `origin` after a successful merge and verification attempt.
+- Stop and report, rather than fixing, if there are conflicts, dirty main worktree state, or pre-existing test/lint failures.
+
+**Success criteria:**
+1. `main` contains commit `716de28` from `sprint/killzone-removal`.
+2. Run `python -m pytest tests -q` and `python -m ruff check src scripts tests`, or report the exact blocker/failure.
+3. Push updated `main` to `origin`.
+
+**Implementation checklist:**
+- [x] Inspect local/remote branch state and main worktree cleanliness.
+- [x] Merge `sprint/killzone-removal` into `main`.
+- [ ] Run required verification. Blocked: `pytest` has 8 collection import errors for removed killzone/shadow symbols; `ruff` has one `F841` in `src/booksmart/main.py`.
+- [ ] Push `main` to `origin`.
+
+### Cross-family adversarial review + specialist-runtime sprint fixes
+
+**Branch:** `specialist-runtime` | **Started:** 2026-07-01 | **Mode:** scoped adversarial review + surgical fixes
+
+**Assumptions / decisions to verify:**
+- Treat the operator-listed B1/C1/A2-A3/A1 issues as in-scope and verify against live code before editing.
+- Do not run SQLAlchemy-touching host tests; keep host verification to the two safe pytest files plus ruff.
+- For A1, either make missed reset catch-up actually generate a just-closed daily without double-resetting indicators, or remove the misleading branch.
+
+**Success criteria:**
+1. `_prior_daily_close` reads only the prior daily `RANGE:` field close, never the header `(session close 21:00 UTC)`.
+2. The hourly cron comment accurately describes DST and STD reopen coverage.
+3. Daily failure/send behavior has focused test coverage where feasible without host SQLAlchemy imports.
+4. Missed reset handling no longer claims a recovery it cannot perform and does not introduce double indicator resets.
+5. Run `python -m pytest tests/ai/test_output_quality.py tests/test_prompt_builder_render_fields.py -q` and `python -m ruff check src scripts tests` or clearly report any pre-existing/out-of-scope ruff failures.
+
+**Implementation checklist:**
+- [x] Reproduce/inspect B1, C1, A1, and daily failure-branch wiring in code.
+- [x] Patch only confirmed defects and focused tests.
+- [x] Re-run the host-safe pytest command and ruff.
+- [x] Report fixed defects, A1 decision, deliberate non-changes, and verification output.
+
+**Review:**
+- B1 fixed: prior daily close extraction now scopes to the `RANGE:` field via the same daily-field parser used by output quality. The regression test includes the production header with `(session close 21:00 UTC)`.
+- C1 fixed: hourly cron comment now distinguishes the standard-time 23:00 UTC reopen from the DST 23:00 UTC open hour.
+- A1 fixed, not reverted: missed reset catch-up passes APScheduler's scheduled close timestamp into the existing reset routine, so a late missed-job listener can still compute the just-closed daily session without a second indicator-reset implementation.
+- A2/A3 coverage: added formatter-level coverage for `GOLD DAILY BRIEF` title/body preservation. Direct closure-level `generate_daily_brief` coverage remains a Docker-side target because the generator is nested inside `main()` and the host must avoid SQLAlchemy-touching tests.
+
+**Verification:**
+- Host-safe pytest: `python -m pytest tests/ai/test_output_quality.py tests/test_prompt_builder_render_fields.py -q` -> `116 passed, 232 warnings`.
+- Formatter pytest: `python -m pytest tests/test_telegram_formatters.py -q` -> `56 passed, 112 warnings`.
+- Touched-file ruff: `python -m ruff check src/booksmart/ai/prompt_builder.py src/booksmart/main.py tests/test_prompt_builder_render_fields.py tests/test_telegram_formatters.py` -> `All checks passed`.
+- Repo-wide ruff: `python -m ruff check src scripts tests` still fails with 71 pre-existing unrelated `scripts/` issues.
+
+### Implement specialist payload keys + fact-anchored daily briefs
+
+**Branch:** `specialist-runtime` | **Started:** 2026-06-30 | **Mode:** implementation + adversarial review/fix loop
+
+**Assumptions / decisions to verify:**
+- The source already contains part of the specialist payload-key work, but it drifted from `docs/specialist-own-payload-keys-plan.md`: `OWN_PAYLOAD_KEYS["options"]` currently includes `_uoa_summary` and `calendar`, while `skills/specialists/options.md` still says those fields are not delivered. Implement the docs unless adversarial review proves the newer expansion is required.
+- Daily briefs use the existing `market_briefs` table with a new `brief_type` discriminator. Keep `is_weekly` during transition and keep it synced for weekly rows.
+- Weekly recaps consume only `brief_type="daily"` rows, never hourly market briefs.
+- Daily brief generation is fact-anchored from the end-of-session `ContextEngine` snapshot; hourly briefs are context only.
+- The daily close job should run at the existing GC daily reset/close cron pair and persist/send one daily brief per UTC date.
+
+**Success criteria:**
+1. Specialist runtime imports cleanly; `assert_matrix_consistency()` validates `OWN_PAYLOAD_KEYS`; liquidity/options render and hash the documented payload fields; prompt guards match delivered fields.
+2. `market_briefs.brief_type` exists with default `market`, weekly rows save as `weekly`, daily rows save as `daily`, and old DBs are backfilled safely.
+3. `build_daily_brief_prompt`, `generate_daily_brief_result`, and `daily_brief_schema_issue` exist and are wired into daily persistence before Telegram delivery.
+4. Weekly generation reads daily rows only and the weekly prompt treats them as authoritative inputs.
+5. `build_brief_prompt` can receive a prior daily brief and renders `<previous_session_daily>` carry-forward context without changing the default prod path when absent.
+6. Hourly cron is reverted from `0-23` to the market-open-gated window plus existing session-open jobs/catch-up.
+7. Focused tests cover schema guard, repository `brief_type`, weekly daily-only selection, previous-daily injection, specialist payload parity, and cron constant.
+8. Run `python -m pytest tests -q` and `python -m ruff check src scripts tests`; if pre-existing failures appear, stop and report per AGENTS.
+
+**Implementation checklist:**
+- [x] Verify current specialist payload implementation against `docs/specialist-own-payload-keys-plan.md` and runtime-fixes decisions.
+- [x] Patch specialist registry/runtime/prompts only where they diverge from the accepted plan.
+- [x] Add `brief_type` model/repository/backfill support and focused repository tests.
+- [x] Add daily prompt builder + carry-forward injection + prompt tests.
+- [x] Add daily schema quality guard + tests.
+- [x] Add orchestrator daily generation path with schema + heuristic validation.
+- [x] Wire main scheduling, weekly daily-only inputs, daily persistence/send, and hourly cron revert.
+- [x] Run adversarial review subagent; fix real findings; run second verification review.
+- [x] Run focused checks, then full pytest and ruff.
+
+**Review:**
+- Implemented doc-scoped specialist own payloads, including labelled render/digest support and prompt reality blocks. Second-round review found the liquidity tiered-target field was still missing, so `heatmap_targets_ranked` was added and prompt/tests now pin it.
+- Removed positive UOA/calendar doctrine from the options specialist while keeping the explicit caveat that UOA and `<calendar>` are not delivered.
+- Added `market_briefs.brief_type` with SQLite backfill for legacy weekly and `killzone='DAILY'` daily rows, plus daily/weekly repository helpers.
+- Added schema-validated daily brief prompting/generation, prior daily carry-forward, weekly daily-only inputs, session-close daily scheduling, and cron `0-22`.
+- Adversarial daily review found session-date/source bugs, malformed daily rows reaching weekly, latest-daily scan limit, and legacy daily migration gaps; all were patched and covered with focused tests.
+
+**Verification:**
+- Focused pytest after final fixes: `268 passed, 2 warnings`.
+- Scoped ruff on touched files: `All checks passed`.
+- Full pytest after final fixes: `3495 passed, 27 skipped, 103 warnings`.
+- Full ruff: still fails with 71 pre-existing unrelated `scripts/` issues; touched files are clean.
+
+### Specialist prompt audit + payload/daily-brief plans (council: Opus + GPT-5.5)
+
+**Branch:** `specialist-runtime` | **Started:** 2026-06-30 | **Mode:** audit (council) → applied prompt fixes; code changes planned, not yet applied
+
+**Council:** Opus 4.8 audit + GPT-5.5 @ xhigh independent audit + Opus verification against code (per `.claude/workflows/audit-council.mjs`). GPT-5.5 @ xhigh will adversarially review the implementation of the planned code changes.
+
+**Applied (prompt-only, surgical — `skills/specialists/*.md`):**
+- [x] Output discipline: removed self-contradictory "state your reasoning, then output nothing before it" from `cumulative_delta.md` + `large_trades.md` (reasoning-model empty-content risk).
+- [x] Payload-honesty guards added to `flow_analyst.md` (forward-compatible — dark), `liquidity.md`, `options.md`: do not fabricate undelivered data (curves / book dynamics / UOA / calendar).
+- [x] LOW: `svi.md` `bucket_duration_s` attribute corrected; `liquidity.md` "Section 3" → "below".
+- [x] Verified structurally (grep): contracts + absorption substream intact. NOTE: `tests/ai/test_specialist_prompts.py` cannot run until the ImportError below is fixed.
+
+**CRITICAL pre-existing bug (not yet fixed — fix via the OWN_PAYLOAD_KEYS plan):**
+- `__init__.py:39,53` import/export `OWN_PAYLOAD_KEYS`, but `registry.py` never defines it → `import booksmart.ai.specialists` raises `ImportError`. Reached from `main.py:1711,1726` + `orchestrator.py:1224` when both specialist flags are on (the go-live path). Introduced by commit `2af5cc9`.
+
+**Plans written (review-grade, verbatim prompts) — saved under `docs/` (untracked):**
+- `docs/specialist-own-payload-keys-plan.md` — define `OWN_PAYLOAD_KEYS` (multi-key render+digest); fixes under-fed liquidity/options prompts AND a cache-staleness bug AND resolves the ImportError.
+- `docs/daily-brief-architecture.md` — fact-anchored, operator-facing daily brief; weekly consumes daily briefs only; next-day carry-forward; schema + heuristic guards; answers the 6 research questions; hourly-cron revert.
+
+**Deferred code follow-ups (logged; need design + GPT-5.5 review):**
+- [ ] **Implement `OWN_PAYLOAD_KEYS`** — `docs/specialist-own-payload-keys-plan.md`. Also unbreaks the ImportError. Subsumes the "broaden liquidity OWN_INPUT" item.
+- [ ] **Deliver flow_analyst curves** — render `splitting_ratio_curve` / `c_total_curve` (+ valid-lag/gap state) to the flow_analyst payload; then un-guard `flow_analyst.md`. Gated on flow_analyst going live.
+- [ ] **Deliver options UOA + calendar** — populate `_uoa_summary` + `calendar` into ctx (absent today) and add to `OWN_PAYLOAD_KEYS["options"]`; then drop the UOA/calendar caveat from `options.md`.
+- [ ] **repr → clean render** — the labelled `<field>` render in the OWN_PAYLOAD_KEYS plan is partial; full clean rendering (Decimal/enum/nested legibility) is a separate pass for all 8.
+- [ ] **VP developing-VA decision** — `volume_profile.md:68-79`: developing-VA disabled by default → VP runs WEAK-Balance/DEFER every prod read. Decide: enable `VOLUME_PROFILE_DEVELOPING_VA_ENABLED`, or accept degraded (and whether it should vote).
+- [ ] **Implement daily-brief architecture** — `docs/daily-brief-architecture.md` (independent of specialists; can ship first).
+
+**Verification:** prompt edits verified by grep. Code follow-ups carry their own test plans in the docs. GPT-5.5 @ xhigh reviews each implementation.
+
+### Fix weekly word-salad acceptance
+
+**Branch:** `specialist-runtime` | **Started:** 2026-06-29 | **Mode:** correction after operator report
+
+**Trigger:** Regenerated weekly brief id `165998` passed the new guard but was nonsensical word salad: missing levels (`Point of Control ()`, `between and`) followed by long high-diversity synonym chains.
+
+**Assumptions:**
+- The failure is an acceptance bug in `brief_output_quality_issue`, not Telegram formatting.
+- The bad row should be ignored by future weekly catch-up once the local guard is tightened, because `weekly_brief_exists_since()` already consults the same guard.
+- Docker/live verification is currently blocked by the environment usage gate, so local edits and static/focused checks are the available path until Docker access returns.
+
+**Success criteria:**
+1. The attached weekly word-salad sample is rejected by the local quality guard.
+2. Normal concise market/weekly text still passes.
+3. Future weekly dedupe ignores the bad persisted row, allowing catch-up to regenerate instead of treating id `165998` as usable.
+4. Verification status is explicit: what passed locally, and what still needs Docker/live redeploy when access returns.
+
+**Implementation checklist:**
+- [x] Add high-diversity word-salad and missing-placeholder heuristics to `brief_output_quality_issue`.
+- [x] Add regression tests using a compact sample of the exact failure shape.
+- [x] Record the lesson learned.
+- [x] Run the best available focused checks locally.
+
+**Review:**
+- The attached bad weekly artifact now returns `empty_market_placeholder` from `brief_output_quality_issue`.
+- Added guards for empty market placeholders, runaway sentences, and generic word-salad windows with weak market vocabulary.
+- Added focused tests for the new rejection shapes while keeping the normal concise brief allow-case.
+
+**Verification:**
+- Bundled Python focused assertions: passed.
+- Bundled Python `py_compile` for `src/booksmart/ai/output_quality.py` and `tests/ai/test_output_quality.py`: passed.
+- Docker pytest/ruff and redeploy are blocked by the environment usage gate; run those before declaring the live system repaired.
+
+### Deep audit of branch pipeline regressions
+
+**Branch:** `specialist-runtime` | **Started:** 2026-06-29 | **Mode:** audit first, no fixes without operator approval
+
+**Trigger:** Weekly briefs are degenerating into repeated tokens/phrases, hourly market briefs are not generating as expected, specialist DB rows appear absent/stale, and signal attempts are not firing.
+
+**Success criteria:** identify where each pipeline stops, tie findings to branch changes or live runtime evidence, and produce a concrete fix plan with verification steps before making code changes.
+
+**Audit checklist:**
+- [x] Inventory branch changes versus the base branch, plus current uncommitted deploy edits.
+- [x] Trace weekly brief generation: schedule/catch-up gates, daily-brief inputs, provider route, output validation, persistence, Telegram delivery.
+- [x] Trace hourly market brief generation: scheduler trigger, specialist fused-panel dependency, provider route, parsing/quality guard, persistence, rebroadcast gates.
+- [x] Trace specialist runtime: startup probe, refresh cadence, fan-out provider chain, finding/fusion persistence, cached-panel freshness, failure/defer handling.
+- [x] Trace signal attempts: current-bias install, specialist signal loop, attempt persistence, no-signal/failure recording, cooldown/dedup gates.
+- [x] Inspect live evidence if Docker/DB access is available: recent logs, counts/timestamps in relevant tables, and resolved in-container AI route.
+- [x] Produce findings with file/line evidence, logs/DB evidence where available, root cause hypotheses ranked by confidence, and a straightforward implementation plan.
+
+**Review:**
+- Weekly catch-up generated id `165996` from 47 prior daily/hourly briefs and accepted repeated-token output (`XNUM`, `One`, repeated phrases) because weekly generation only checks for non-empty provider text. That weekly row now satisfies `weekly_brief_exists_since`, so catch-up will not repair it.
+- Hourly specialist refresh invalidates the current live-bias snapshot before replacement is proven. H13 persisted a malformed `staging_market_briefs` row (`NEUBIAS ... emitting emitting ...`), returned `None`, and left the signal loop without current bias until H14 succeeded.
+- Signal attempts are absent during `no_current_bias` windows by construction: the live loop skips before calling `generate_signal`, so no `signal_attempts` row can be recorded for those dark slots.
+- Production specialist bias still uses staging/shadow storage and naming (`staging_specialist_findings`, `staging_fusion_panels`, `staging_market_briefs`, `specialist_shadow_orchestrator`). This is now production lineage, not dark staging work.
+- Scheduler risk remains: hourly brief cron covers `0-22` UTC only, the 23:00 UTC DST window can stale the 75-minute snapshot, and missed hourly jobs have no catch-up path.
+- Live logs also show Alibaba market/weekly calls failing with blank timeout-style errors, DeepSeek specialist calls returning empty content from reasoning token exhaustion, specialist options timing out, and NATS event queue overflow after long AI work.
+
+### Implement deep pipeline fixes
+
+**Branch:** `specialist-runtime` | **Started:** 2026-06-29 | **Mode:** surgical fixes after operator approval
+
+**Assumptions:**
+- OpenRouter is fallback-only for free models and should not be treated as a paid-credit primary route.
+- Production primaries are Alibaba for brief/weekly generation and direct DeepSeek for micro/specialist work.
+- The specialist workflow is production live-bias work now, even if some table names still say `staging_*`.
+
+**Success criteria:**
+1. Degenerate weekly/market outputs are rejected before save/send/install and trigger the existing fallback/retry path.
+2. A failed hourly specialist refresh does not erase the last valid live-bias snapshot.
+3. Every open-market specialist signal slot is observable in `signal_attempts`, including `no_current_bias` skips and pre-generation context failures.
+4. The hourly brief schedule has no 23:00 UTC gap and missed/stale live-bias windows self-heal.
+
+**Implementation checklist:**
+- [x] Add brief-output quality guard and focused unit tests for repeated-token weekly/market text.
+- [x] Wire the quality guard into weekly and specialist/market brief result handling before persistence.
+- [x] Preserve the previous live-bias snapshot until a replacement is fully validated and published.
+- [x] Record production `signal_attempts` rows for `no_current_bias` and context-build failures.
+- [x] Expand hourly scheduling to cover 23:00 UTC and add a stale-bias catch-up trigger.
+- [x] Remove/adjust the most misleading shadow/staging production labels touched by this path.
+- [x] Run focused tests, then broad pytest/ruff where feasible.
+
+**Review:**
+- Added `booksmart.ai.output_quality.brief_output_quality_issue()` and wired it into the brief fallback loop. Degenerate non-empty completions now count as failed attempts, so Alibaba/primary garbage can fall through to direct DeepSeek instead of being saved.
+- Weekly recap prompting no longer uses the normal `market_macro` contract, strips analysis output, caps source briefs, skips degenerate source rows, and weekly dedupe now ignores degenerate weekly rows already in the DB.
+- Hourly specialist refresh no longer invalidates the prior live-bias snapshot before a replacement is proven. A failed H13-style refresh leaves the last valid snapshot available until normal session/TTL freshness rules expire.
+- Specialist live signal slots now write `PIPELINE_ERROR` attempts for `NO_CURRENT_SPECIALIST_BIAS` and context-build failures before continuing, closing the dark-slot observability gap.
+- Hourly cron now covers `0-23` UTC. Missed hourly/session-open jobs catch up through the same generator, and a 5-minute live-bias catch-up job self-heals when GC is open and no current snapshot exists.
+- Specialist runtime digest is no longer gated by `AI_SIGNAL_SHADOW_ENABLED`, and the touched lineage comments now state that `staging_*` tables also contain production live-bias rows.
+
+**Verification:**
+- Focused Docker pytest: `11 passed`.
+- Touched-file Docker ruff: `All checks passed`.
+- Full Docker pytest without production env contamination: `3471 passed, 27 skipped`.
+- Full Docker ruff still reports 71 pre-existing issues in unrelated scripts; touched files are clean.
+
+**Post-deploy operator correction:**
+- Direct DeepSeek specialist calls were still emptying on `volume_profile` with the provider reporting likely max-token exhaustion. Operator chose to increase max tokens instead of disabling specialist reasoning.
+- Raised specialist runtime max tokens from `2048` to `4096` and updated the pipeline smoke script to exercise the same production budget.
+- Focused verification after the token increase: `16 passed`; touched-file ruff passed.
+- Redeployed via `scripts/deploy.ps1 -Force`; AI route preflight, infra gate, Alembic gate, and health gate passed.
+- Live verification after redeploy: running container reports specialist `_MAX_TOKENS=4096`; weekly catch-up wrote `market_briefs` id `165998`; live-bias cycle wrote `staging_market_briefs` id `3` with `directive_ok=1`, marked fusion panel `8` complete, and the 20:10 signal slot recorded `NO_SIGNAL` instead of `NO_CURRENT_SPECIALIST_BIAS`.
+- Broad verification after the token increase: full Docker pytest `3471 passed, 27 skipped`; full Docker ruff still reports 71 pre-existing unrelated script issues.
+
+### Redeploy specialist-runtime fixes
+
+**Branch:** `specialist-runtime` | **Started:** 2026-06-29 | **Mode:** deploy via `scripts/deploy.ps1`
+
+**Success criteria:** `deploy.ps1` validates the production AI route, deploys the current fix set, passes its migration and health gates, and post-deploy checks show the app running on the intended env route.
+
+**Checklist:**
+- [x] Review `scripts/deploy.ps1` against the ignored `.env.prod` routing fix
+- [x] Patch `deploy.ps1` if it can miss the AI route regression or use the wrong env source
+- [x] Run focused validation after script changes
+- [x] Deploy via `scripts/deploy.ps1`
+- [ ] Check Compose status/logs and AI route after deploy
+
+**Deploy notes:**
+- Updated `scripts/deploy.ps1` to validate the intended production AI route before deploy, pass `--env-file .env.prod` to every Compose invocation, and run migration gates with `--no-deps` so Compose does not recreate dependencies before the app deploy.
+- Parser validation passed: `deploy.ps1 parse ok`.
+- First `-Force` deploy attempt aborted at the migration gate while TimescaleDB was still starting. This exposed the missing `--no-deps` behavior because `docker compose run booksmart alembic current` recreated dependencies before the app deploy. Patched before retrying.
+- Second `-Force` deploy succeeded: AI route preflight passed, build passed, Alembic was at `0013 (head)`, migration gate passed, and the health gate passed with `RestartCount=0`.
+- Post-deploy Compose status showed `booksmart`, `watchdog`, `rithmic-bridge`, `nats`, and `timescaledb` running; `nats` and `timescaledb` were healthy. App logs showed `BookSmart is LIVE`, specialist DeepSeek responses, and options snapshots storing again.
+- Remaining post-deploy caveat: the live in-container AI route introspection command used a stale helper name and failed; the follow-up Docker log/config check was blocked by the environment usage gate. The deploy preflight plus `docker-compose.yml` confirm `.env.prod` is the intended route source, but the container-resolved route still needs one explicit re-check when Docker access is available.
+
+### Adversarial review of dark-pipeline fixes
+
+**Branch:** `specialist-runtime` | **Started:** 2026-06-29 | **Mode:** review + fix issues
+
+**Success criteria:** find regressions introduced by the fix set, patch confirmed issues with minimal scope, and rerun targeted verification plus the best feasible broad checks.
+
+**Checklist:**
+- [x] Review deploy env durability and tracked config/docs
+- [x] Review weekly catch-up cooldown semantics and tests
+- [x] Review AI provider smoke script for false confidence or false failures
+- [x] Patch confirmed issues
+- [x] Verify focused tests and note any pre-existing repo-wide failures
+
+**Review findings fixed:**
+- `.env.prod` / `.env.staging` are ignored files, so the first route fix was local-only. `.env.example` now carries the intended Alibaba + direct DeepSeek route as tracked deploy guidance.
+- `AIConfig` still defaulted micro and specialist routes to OpenRouter. Defaults now use direct DeepSeek, with explicit OpenRouter fallbacks for specialists.
+- Startup warnings only checked macro/micro providers. The role check now covers macro, brief, micro, veto, and specialist providers.
+- `scripts/test_ai_providers.py` could load the wrong env values and fail on a skipped Anthropic key. It now resolves `BOOKSMART_ENV_FILE` relative to the repo, overrides only when explicitly targeting a file, and treats Anthropic as optional.
+- `tests/test_ai_providers_parsing.py` had a stale DeepSeek expectation that contradicted the verified provider contract. It now expects default reasoning effort to be omitted.
+
+**Review verification:**
+- Focused pytest: `101 passed`.
+- Full pytest: `3463 passed, 27 skipped`.
+- Targeted ruff on touched files: passed.
+- Full ruff still reports 71 pre-existing issues in unrelated scripts.
+
+
+### Fix dark macro/micro pipelines after deploy
+
+**Branch:** `specialist-runtime` | **Started:** 2026-06-29 | **Mode:** fixes implemented, pending redeploy + live verification
+
+**Intent:** turn the investigation into a minimal, verifiable fix path, with local deploy env routing corrected first and the smallest code guardrail added around weekly retry noise.
+
+**Current diagnosis:**
+- The deployed runtime is alive and market data is flowing, but AI generation is effectively dark.
+- Macro/fused brief generation is failing on OpenRouter 402 credit/max-token errors: `This request requires more credits, or fewer max_tokens. You requested up to 8192 tokens...`
+- Specialist fan-out reaches intermediate storage: `staging_specialist_findings` and `staging_fusion_panels` receive rows.
+- Fused brief persistence is missing: `staging_market_briefs` count is 0.
+- Because fused brief generation returns `None`, `orchestrator.install_live_specialist_bias(build.snapshot)` never runs in `src/booksmart/main.py`.
+- The 10-minute specialist signal loop then skips with `reason=no_current_bias`.
+- `.env.prod` is still routed primarily through OpenRouter, while the newer working route exists in dev `.env`: Alibaba for macro/brief, direct DeepSeek for micro/veto/specialist, and explicit cross-provider fallbacks.
+- Code behavior to preserve: fallback entries without `model@provider` remain on the primary provider. Therefore `.env.prod` fallback `deepseek/deepseek-v4-pro` is still an OpenRouter model slug, not direct DeepSeek.
+
+**Success criteria:**
+1. Production and staging env routing no longer depend on credit-constrained OpenRouter as the primary path for macro, brief, micro, veto, or specialist generation.
+2. Fused specialist brief generation succeeds and inserts at least one new row into `staging_market_briefs`.
+3. `orchestrator.install_live_specialist_bias(build.snapshot)` runs after a fused brief build.
+4. The specialist loop no longer skips solely because of `reason=no_current_bias`; it reaches emitted signal, explicit no-signal, or surfaced model/pipeline error.
+5. Weekly catch-up no longer repeatedly hammers the same failing OpenRouter 8192-token request.
+6. Tests or smoke checks verify pipeline-shaped outputs and parser contracts, not just provider "hello world" calls.
+
+**Implementation checklist:**
+- [x] **Step 1 - Capture deployed state before edits**
+  - Save redacted `.env.prod` and `.env.staging` routing snippets for comparison.
+  - Capture recent `booksmart` and `rithmic-bridge` logs.
+  - Capture DB counts for `staging_specialist_findings`, `staging_fusion_panels`, and `staging_market_briefs`.
+  - Verify no destructive cleanup is performed.
+
+- [x] **Step 2 - Weaker-model task: patch env routing only**
+  - Scope: `.env.prod`, `.env.staging`, and `.env.example` only if non-secret route documentation needs to match.
+  - Do not touch Python code, Dockerfiles, provider logic, tests, database schema, or prompt files.
+  - Preserve all existing secret values. Do not print secrets in output.
+  - Confirm Alibaba credentials are available in the target env before switching macro/brief primary. If absent, stop and report the missing secret.
+  - Apply this route matrix:
+
+    | Role | Primary | Fallbacks |
+    |---|---|---|
+    | Macro | `qwen3.7-max@alibaba` | `deepseek-v4-pro@deepseek`, `qwen3.7-plus@alibaba` |
+    | Brief | `qwen3.7-max@alibaba` | `deepseek-v4-pro@deepseek`, `qwen3.7-plus@alibaba` |
+    | Micro | `deepseek-v4-pro@deepseek` | `qwen3.7-plus@alibaba` |
+    | Veto | `deepseek-v4-pro@deepseek` | none |
+    | Specialist | `deepseek-v4-flash@deepseek` | `nvidia/nemotron-3-super-120b-a12b:free@openrouter`, `deepseek/deepseek-v4-flash:free@openrouter` |
+
+  - Expected env keys:
+    - `AI_MACRO_PROVIDER=alibaba`
+    - `AI_MACRO_MODEL=qwen3.7-max`
+    - `AI_MACRO_FALLBACK_MODELS=deepseek-v4-pro@deepseek,qwen3.7-plus@alibaba`
+    - `AI_BRIEF_PROVIDER=alibaba`
+    - `AI_BRIEF_MODEL=qwen3.7-max`
+    - `AI_BRIEF_FALLBACK_MODELS=deepseek-v4-pro@deepseek,qwen3.7-plus@alibaba`
+    - `AI_MICRO_PROVIDER=deepseek`
+    - `AI_MICRO_MODEL=deepseek-v4-pro`
+    - `AI_MICRO_FALLBACK_MODELS=qwen3.7-plus@alibaba`
+    - `AI_VETO_PROVIDER=deepseek`
+    - `AI_VETO_MODEL=deepseek-v4-pro`
+    - `AI_VETO_FALLBACK_MODELS=`
+    - `AI_SPECIALIST_PROVIDER=deepseek`
+    - `AI_SPECIALIST_MODEL=deepseek-v4-flash`
+    - `AI_SPECIALIST_FALLBACK_MODELS=nvidia/nemotron-3-super-120b-a12b:free@openrouter,deepseek/deepseek-v4-flash:free@openrouter`
+    - `AI_SPECIALIST_REASONING_EFFORT=high`
+    - `AI_MICRO_REASONING_EFFORT=none`
+    - `AI_VETO_REASONING_EFFORT=none`
+  - Verification:
+    - `git diff -- .env.prod .env.staging .env.example`
+    - Note: on this machine `.env.prod` and `.env.staging` are local deploy files, so their edits do not surface in tracked git diff output.
+    - Redacted grep of only routing keys: `AI_*PROVIDER`, `AI_*MODEL`, `AI_*FALLBACK_MODELS`, `ALIBABA_*`, `DEEPSEEK_*`, `OPENROUTER_*`.
+    - Confirm no secret value changed except by explicit operator instruction.
+
+- [ ] **Step 3 - Add provider-chain regression coverage**
+  - Add or extend tests around `AIOrchestrator._build_attempt_chain`.
+  - Prove `deepseek-v4-pro@deepseek` crosses to the direct DeepSeek provider.
+  - Prove a fallback without `@provider` remains on the primary provider.
+  - If the repo has an existing env-example/config test pattern, add a small guard for the recommended live route.
+  - Verify with targeted pytest first, then full pytest once the Python environment issue is resolved.
+
+- [x] **Step 4 - Add or update a live AI route smoke check**
+  - Prefer extending an existing script if one already covers provider routing.
+  - Print the resolved attempt chain for macro, brief, micro, veto, and specialist.
+  - Fail if deployed macro/brief/micro resolve only to OpenRouter while direct providers are configured.
+  - In live mode, use contract-shaped prompts and validate parser-compatible outputs.
+  - Run against dev first; run against prod/staging only with operator-approved network and secret access.
+
+- [x] **Step 5 - Contain weekly catch-up retry noise**
+  - First verify whether the env route fix also fixes weekly catch-up.
+  - If weekly catch-up still repeatedly fails every 15 minutes, add minimal in-memory cooldown after a `None` weekly result.
+  - Proposed behavior: skip weekly catch-up for a bounded window, for example 2 hours, and log reason plus next retry time.
+  - Do not add a new provider abstraction or scheduler refactor.
+  - Verify cooldown with focused unit tests.
+
+- [ ] **Step 6 - Restart/redeploy with minimum blast radius**
+  - If only env changed, recreate affected services so env reloads.
+  - If code changed, rebuild the `booksmart` image before restart.
+  - Verify startup logs show providers registered for `deepseek`, `alibaba`, and `openrouter`.
+  - Verify the specialist startup probe uses the intended direct DeepSeek route.
+
+- [ ] **Step 7 - Live verification**
+  - Trigger a manual brief using `D:\booksmart-data\runtime_triggers\brief_now.txt`.
+  - Watch logs for brief trigger, specialist findings, fusion panel, fused market brief, Telegram send, and specialist bias installation.
+  - Query DB counts again; `staging_market_briefs` must increase.
+  - Wait for the next specialist loop slot and confirm it no longer skips only for `reason=no_current_bias`.
+
+- [ ] **Step 8 - Final verification**
+  - Run `python -m pytest tests -q`.
+  - Run `python -m ruff check src scripts tests`.
+  - Current caveat: local `python` is not usable, the bundled Python lacks repo dependencies, and the repo venv points to a missing Python 3.12 executable.
+  - Acceptable paths: repair/recreate local venv after operator approval, or run tests inside a container that has dev dependencies.
+  - Do not mark complete until verification is resolved or the operator explicitly accepts a narrower live-only verification.
+
+**Implementation update (2026-06-29):**
+- `.env.prod` and `.env.staging` were patched locally to move brief/micro/veto/specialist primaries off OpenRouter and onto the verified Alibaba + direct DeepSeek route, including explicit specialist fallbacks.
+- `src/booksmart/main.py` now applies a 2-hour cooldown after a failed `weekly_brief_catch_up` retry, so repeated weekly failures stop hammering the same provider path every scheduler interval.
+- `scripts/test_ai_providers.py` now accepts `BOOKSMART_ENV_FILE=...` and prints the runtime brief chain explicitly, with a note that the canonical market-brief path currently follows `AI_BRIEF_*`.
+- Verification so far: `ruff` passed on touched code, `tests/test_main_snapshot_scheduling.py` passed with a workspace-local `--basetemp`, and `tests/ai/test_cross_provider_fallback.py` passed using the bundled Python plus repo site-packages.
+
+**Remaining operator decisions:**
+1. Should prod/staging adopt the dev route exactly: Alibaba primary for macro/brief, direct DeepSeek primary for micro/veto/specialist?
+2. Should weekly catch-up cooldown be implemented now, or only if the env route fix still leaves repeated failures?
+3. Should full verification run by repairing the local venv, or by using the container environment?
+
+### Investigate dark micro and macro pipelines after deploy
+
+**Branch:** `specialist-runtime` | **Started:** 2026-06-29 | **Mode:** investigation only, no autonomous fixes
+
+**Success criteria:** identify plausible causes for both dark pipelines, cite the exact code/config/log evidence, explain root cause and blast radius, and leave fix selection to the operator.
+
+**Checklist:**
+- [x] **Step 0** - Write this investigation spec to `tasks/todo.md`
+- [x] **Step 1** - Establish branch state, recent commits, and uncommitted changes -> verify: `git status` / `git log`
+- [x] **Step 2** - Trace macro/brief pipeline triggers, scheduler, model routing, and Telegram delivery -> verify: cite call chain and likely failure gates
+- [x] **Step 3** - Trace micro/signal pipeline triggers, specialist runtime, model routing, and Telegram delivery -> verify: cite call chain and likely failure gates
+- [x] **Step 4** - Compare recent branch changes against runtime expectations -> verify: list concrete deploy/config mismatches or regressions
+- [x] **Step 5** - Run targeted checks that do not require live production credentials -> verify: show outputs and remaining uncertainty
+
+**Review:** Live Compose logs show the deployed service is up and market data is flowing, but OpenRouter returns 402 credit/max-token errors for market and weekly brief calls. The specialist fan-out writes findings/fusion rows, but fused market brief generation fails before a live bias snapshot is installed. The 10-minute specialist signal loop therefore skips with `reason=no_current_bias`. Static config confirms production still routes brief/micro/specialist paths through OpenRouter, while the verified dev route uses Alibaba + direct DeepSeek cross-provider fallbacks.
+
+### Wire up Alibaba (Qwen-direct) + DeepSeek-direct routing with cross-provider fallback and Alibaba prompt caching
+
+**Branch:** `specialist-runtime` · **Started:** 2026-06-27 · **Baseline:** `tests/ai` 470 passed
+
+**Confirmed routing matrix:**
+
+| Role | Primary | Backup chain (in order) |
+|---|---|---|
+| Briefs/macro | `qwen3.7-max` @ alibaba | `deepseek-v4-pro` @ deepseek → `qwen3.7-plus` @ alibaba |
+| Micro | `deepseek-v4-pro` @ deepseek | `qwen3.7-plus` @ alibaba |
+| Specialists | `deepseek-v4-flash` @ deepseek | `nvidia/nemotron-3-super-120b-a12b:free` @ openrouter → `deepseek/deepseek-v4-flash:free` @ openrouter |
+| Veto | `deepseek-v4-pro` @ deepseek | (none) |
+
+**Core mechanism:** a `model@provider` suffix in the fallback lists, parsed at chain-build time. Backward compatible (entries without `@` stay on the primary provider, exactly as today).
+
+**Checklist:**
+- [x] **Step 0** — Write this spec to `tasks/todo.md`
+- [x] **Step 1** — `config.py`: add `ALIBABA` to `AIProviderChoice`; add `alibaba_api_key`, `alibaba_base_url`, `alibaba_explicit_cache` to `AIConfig`
+- [x] **Step 2** — `providers.py`: new `AlibabaProvider` (OpenAI-compat + explicit `cache_control` marker + cached_tokens from both response shapes); add `"alibaba"` to `DEFAULT_FALLBACK_ORDER`
+- [x] **Step 3** — `orchestrator.py`: `_parse_provider_model` helper + use it in `_build_attempt_chain` step 2
+- [x] **Step 4** — `main.py`: register `AlibabaProvider` + env hint
+- [x] **Step 5** — `scripts/test_ai_providers.py`: live smoke test for Alibaba-direct + DeepSeek-direct + chain-print
+- [x] **Step 6** — `.env` (dev) + `.env.example`; `.env.prod`/`.env.staging` left for operator
+- [x] **Step 7** — Tests: `test_alibaba_provider.py`, `test_cross_provider_fallback.py`, `test_config_alibaba.py`; backward-compat guard on existing fallback tests
+- [x] **Step 8** — Verify: `pytest tests -q`, `ruff check src scripts tests`, smoke test
+
+**Surfaced (not fixed):** `DeepSeekProvider` drops `reasoning_effort` for any model ≠ `deepseek-v4-pro` (providers.py:352-353). With `deepseek-v4-flash` now the specialist primary, specialists run at DeepSeek's default reasoning. Pre-existing; operator to decide.
+
+## Completed
+
+### Wire up Alibaba (Qwen-direct) + DeepSeek-direct routing — 2026-06-27
+
+See the Review section below for verification evidence.
+
+## Review
+
+### Alibaba + DeepSeek-direct wiring — 2026-06-27
+
+**Verified:**
+- `python -m pytest tests -q` → **3422 passed, 27 skipped, 0 failed** (baseline `tests/ai` was 470 passed; new tests added 32, all green).
+- `python -m ruff check src/booksmart/...` (changed files) → **All checks passed**. The repo-wide 71 errors are pre-existing (confirmed by stashing changes: identical count on clean tree) and all live in untouched `scripts/*.py`; left alone per minimal-blast-radius rule.
+- `python scripts/test_ai_providers.py` (live API) → **DeepSeek-direct PASS** (deepseek-chat, deepseek-v4-flash, deepseek-v4-pro all 200 OK), **Alibaba-direct PASS** (qwen3.7-max + qwen3.7-plus both 200 OK against the private MaaS workspace), ProviderManager PASS (3 providers registered). Anthropic reported SKIP (no key — not in the requested matrix).
+- **Prompt cache confirmed warm:** 3-call Alibaba probe with a >1024-token prefix → call1 `cached=0`, call2 `cached=2404/2421` (99% hit), call3 `cached=2404`. The explicit `cache_control` marker is honoured and `cached_tokens` is read correctly. **Adversarial A/B note:** Bailian's *implicit* auto-cache already hits ~2048/2422 (84%) with NO marker (verified by toggling `explicit_cache=False`). The explicit marker is marginally better (full-prefix coverage) and was operator-requested, so it stays on — but the gain over implicit caching is ~15 percentage points, not the difference between caching and no-caching.
+
+**Routing matrix wired (dev `.env`):**
+| Role | Primary | Backup chain |
+|---|---|---|
+| Briefs/macro | qwen3.7-max @ alibaba | deepseek-v4-pro @ deepseek → qwen3.7-plus @ alibaba |
+| Micro | deepseek-v4-pro @ deepseek | qwen3.7-plus @ alibaba |
+| Specialists | deepseek-v4-flash @ deepseek | nemotron-3:free @ openrouter → deepseek-v4-flash:free @ openrouter |
+| Veto | deepseek-v4-pro @ deepseek | (none) |
+
+**Mechanism:** `model@provider` suffix in fallback lists, parsed by `_parse_provider_model` (orchestrator.py). Backward compatible — no-suffix entries stay on the primary provider, so existing fallback lists are byte-identical (the existing fallback tests pass unchanged).
+
+**Not done (operator decision):**
+- `.env.prod` / `.env.staging` NOT edited. Dev `.env` is the verified test target. Apply the same routing there when ready.
+- DeepSeek `reasoning_effort` drop for non-pro models (flagged above) left as-is.
+- Alibaba `reasoning_effort` / Qwen `enable_thinking` mapping deferred — Qwen 3.7 runs thinking-on by default.

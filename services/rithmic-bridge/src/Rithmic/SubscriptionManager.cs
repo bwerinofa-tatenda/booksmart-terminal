@@ -1,0 +1,485 @@
+using Google.Protobuf;
+using Rti;
+using Serilog;
+
+namespace BookSmart.Rithmic;
+
+/// <summary>
+/// Normalised instrument record returned by SearchOptionSymbolsAsync.
+/// </summary>
+public sealed record DiscoveredInstrument(
+    string Symbol,
+    string Exchange,
+    string Underlying,
+    string Expiration,
+    string InstrumentType,
+    string PutCallIndicator,
+    double StrikePrice,
+    string ProductCode);
+
+/// <summary>
+/// Manages market data subscriptions — sends RequestMarketDataUpdate (100)
+/// and RequestDepthByOrderUpdates (117) for configured symbols, plus
+/// RequestSearchSymbols (109) for option chain discovery and
+/// RequestMarketDataUpdateByUnderlying (105) for whole-chain option streaming.
+/// </summary>
+public sealed class SubscriptionManager
+{
+    private readonly ILogger _log = Log.ForContext<SubscriptionManager>();
+    private readonly Func<byte[], CancellationToken, Task> _sendFrame;
+    private readonly Func<bool>? _isConnected;
+
+    // Sent-on-this-connection dedup sets (cleared by ClearAll on reconnect) and the
+    // desired (commanded) sets that SURVIVE a reconnect so every runtime-added
+    // symbol / rolled front-month is replayed. All guarded by _subsLock.
+    private readonly object _subsLock = new();
+    private readonly HashSet<string> _activeSubscriptions = new();
+    private readonly HashSet<string> _activeMboSubscriptions = new();
+    private readonly Dictionary<string, (string Symbol, string Exchange)> _desiredFutures = new();
+    private readonly Dictionary<string, (string Symbol, string Exchange)> _desiredMbo = new();
+
+    // By-underlying option subscriptions (template 105) keyed
+    // underlying:exchange:expiration. Survives ClearAll() so it can be re-sent
+    // verbatim after a reconnect via ResubscribeByUnderlyingAsync.
+    private readonly object _byUnderlyingLock = new();
+    private readonly Dictionary<string, (string Underlying, string Exchange,
+        string Expiration, uint UpdateBits)> _byUnderlyingSubs = new();
+
+    // Pending symbol-search requests keyed by correlation id (echoed via user_msg).
+    // MessageRouter appends instruments as each 110 arrives and completes the TCS
+    // on the frame carrying a non-empty rp_code (mid-frames carry rq_handler_rp_code).
+    private readonly object _searchLock = new();
+    private readonly Dictionary<string, (
+        TaskCompletionSource<List<DiscoveredInstrument>> Tcs,
+        List<DiscoveredInstrument> Instruments)> _pendingSearches = new();
+    private long _nextCorrId;
+
+    public SubscriptionManager(
+        Func<byte[], CancellationToken, Task> sendFrame,
+        Func<bool>? isConnected = null)
+    {
+        _sendFrame = sendFrame;
+        _isConnected = isConnected;
+    }
+
+    public async Task SubscribeMarketData(string symbol, string exchange, CancellationToken ct)
+    {
+        var key = $"{symbol}:{exchange}";
+        bool alreadySent;
+        lock (_subsLock)
+        {
+            _desiredFutures[key] = (symbol, exchange);
+            alreadySent = !_activeSubscriptions.Add(key);
+        }
+        if (alreadySent)
+        {
+            _log.Debug("{Event} {Symbol} {Exchange}", "rithmic.already_subscribed", symbol, exchange);
+            return;
+        }
+
+        // Subscribe to LastTrade + BBO + OrderBook
+        var updateBits = (uint)(
+            (int)RequestMarketDataUpdate.Types.UpdateBits.LastTrade |
+            (int)RequestMarketDataUpdate.Types.UpdateBits.Bbo |
+            (int)RequestMarketDataUpdate.Types.UpdateBits.OrderBook);
+
+        var request = new RequestMarketDataUpdate
+        {
+            TemplateId = 100,
+            Symbol = symbol,
+            Exchange = exchange,
+            Request = RequestMarketDataUpdate.Types.Request.Subscribe,
+            UpdateBits = updateBits,
+        };
+
+        await _sendFrame(request.ToByteArray(), ct);
+        _log.Information("{Event} {Symbol} {Exchange} {UpdateBits}",
+            "rithmic.subscribe_market_data", symbol, exchange, updateBits);
+    }
+
+    public async Task SubscribeDepthByOrder(string symbol, string exchange, CancellationToken ct)
+    {
+        var key = $"mbo:{symbol}:{exchange}";
+        var desiredKey = $"{symbol}:{exchange}";
+        bool alreadySent;
+        lock (_subsLock)
+        {
+            _desiredMbo[desiredKey] = (symbol, exchange);
+            alreadySent = !_activeMboSubscriptions.Add(key);
+        }
+        if (alreadySent)
+        {
+            _log.Debug("{Event} {Symbol} {Exchange}", "rithmic.mbo_already_subscribed", symbol, exchange);
+            return;
+        }
+
+        var request = new RequestDepthByOrderUpdates
+        {
+            TemplateId = 117,
+            Symbol = symbol,
+            Exchange = exchange,
+            Request = RequestDepthByOrderUpdates.Types.Request.Subscribe,
+            DepthPrice = 0.0,
+        };
+
+        await _sendFrame(request.ToByteArray(), ct);
+        _log.Information("{Event} {Symbol} {Exchange}",
+            "rithmic.subscribe_depth_by_order", symbol, exchange);
+    }
+
+    public async Task UnsubscribeMarketData(string symbol, string exchange, CancellationToken ct)
+    {
+        var key = $"{symbol}:{exchange}";
+        bool wasActive;
+        lock (_subsLock)
+        {
+            _desiredFutures.Remove(key);
+            wasActive = _activeSubscriptions.Remove(key);
+        }
+        if (!wasActive) return;
+
+        var request = new RequestMarketDataUpdate
+        {
+            TemplateId = 100,
+            Symbol = symbol,
+            Exchange = exchange,
+            Request = RequestMarketDataUpdate.Types.Request.Unsubscribe,
+        };
+
+        await _sendFrame(request.ToByteArray(), ct);
+        _log.Information("{Event} {Symbol} {Exchange}",
+            "rithmic.unsubscribe_market_data", symbol, exchange);
+    }
+
+    public async Task UnsubscribeDepthByOrder(string symbol, string exchange, CancellationToken ct)
+    {
+        var key = $"mbo:{symbol}:{exchange}";
+        var desiredKey = $"{symbol}:{exchange}";
+        bool wasActive;
+        lock (_subsLock)
+        {
+            _desiredMbo.Remove(desiredKey);
+            wasActive = _activeMboSubscriptions.Remove(key);
+        }
+        if (!wasActive) return;
+
+        var request = new RequestDepthByOrderUpdates
+        {
+            TemplateId = 117,
+            Symbol = symbol,
+            Exchange = exchange,
+            Request = RequestDepthByOrderUpdates.Types.Request.Unsubscribe,
+        };
+
+        await _sendFrame(request.ToByteArray(), ct);
+        _log.Information("{Event} {Symbol} {Exchange}",
+            "rithmic.unsubscribe_depth_by_order", symbol, exchange);
+    }
+
+    /// <summary>
+    /// Subscribe to a whole option chain via RequestMarketDataUpdateByUnderlying
+    /// (template 105). One request streams BBO, trades (with aggressor) and — when
+    /// requested via update_bits — open interest for every listed option on the
+    /// underlying/expiration. The subscription is recorded in <c>_byUnderlyingSubs</c>
+    /// (keyed underlying:exchange:expiration) so it can be re-sent after reconnect.
+    /// </summary>
+    public async Task SubscribeOptionsByUnderlyingAsync(
+        string underlying, string exchange, string expirationYYYYMMDD, uint updateBits,
+        CancellationToken ct)
+    {
+        var key = $"{underlying}:{exchange}:{expirationYYYYMMDD}";
+        lock (_byUnderlyingLock)
+            _byUnderlyingSubs[key] = (underlying, exchange, expirationYYYYMMDD, updateBits);
+
+        await SendByUnderlyingRequestAsync(
+            underlying, exchange, expirationYYYYMMDD, updateBits,
+            RequestMarketDataUpdateByUnderlying.Types.Request.Subscribe, ct);
+
+        _log.Information("{Event} {Underlying} {Exchange} {Expiration} {UpdateBits} {ActiveCount}",
+            "rithmic.subscribe_options_by_underlying",
+            underlying, exchange, expirationYYYYMMDD, updateBits, ActiveOptionSubscriptionCount);
+    }
+
+    /// <summary>
+    /// Unsubscribe a whole option chain (template 105) and drop it from the
+    /// by-underlying registry so it is not re-sent on the next reconnect.
+    /// </summary>
+    public async Task UnsubscribeOptionsByUnderlyingAsync(
+        string underlying, string exchange, string expirationYYYYMMDD, CancellationToken ct)
+    {
+        var key = $"{underlying}:{exchange}:{expirationYYYYMMDD}";
+        uint updateBits;
+        lock (_byUnderlyingLock)
+        {
+            if (!_byUnderlyingSubs.TryGetValue(key, out var entry)) return;
+            updateBits = entry.UpdateBits;
+            _byUnderlyingSubs.Remove(key);
+        }
+
+        await SendByUnderlyingRequestAsync(
+            underlying, exchange, expirationYYYYMMDD, updateBits,
+            RequestMarketDataUpdateByUnderlying.Types.Request.Unsubscribe, ct);
+
+        _log.Information("{Event} {Underlying} {Exchange} {Expiration}",
+            "rithmic.unsubscribe_options_by_underlying", underlying, exchange, expirationYYYYMMDD);
+    }
+
+    /// <summary>
+    /// Re-send every registered by-underlying option subscription. Called after a
+    /// reconnect once the futures/front-month subscriptions have been restored.
+    /// </summary>
+    public async Task ResubscribeByUnderlyingAsync(CancellationToken ct)
+    {
+        List<(string Underlying, string Exchange, string Expiration, uint UpdateBits)> entries;
+        lock (_byUnderlyingLock)
+            entries = _byUnderlyingSubs.Values.ToList();
+
+        if (entries.Count == 0) return;
+
+        _log.Information("{Event} {Count}", "rithmic.options_resubscribe", entries.Count);
+        foreach (var e in entries)
+        {
+            await SendByUnderlyingRequestAsync(
+                e.Underlying, e.Exchange, e.Expiration, e.UpdateBits,
+                RequestMarketDataUpdateByUnderlying.Types.Request.Subscribe, ct);
+        }
+    }
+
+    private async Task SendByUnderlyingRequestAsync(
+        string underlying, string exchange, string expirationYYYYMMDD, uint updateBits,
+        RequestMarketDataUpdateByUnderlying.Types.Request request, CancellationToken ct)
+    {
+        var msg = new RequestMarketDataUpdateByUnderlying
+        {
+            TemplateId = 105,
+            UnderlyingSymbol = underlying,
+            Exchange = exchange,
+            ExpirationDate = expirationYYYYMMDD,
+            Request = request,
+            UpdateBits = updateBits,
+        };
+
+        await _sendFrame(msg.ToByteArray(), ct);
+    }
+
+    /// <summary>
+    /// Clear the sent-on-this-connection dedup sets so subscriptions are re-sent
+    /// after reconnect. The DESIRED futures/MBO registries and the by-underlying
+    /// option registry deliberately SURVIVE this call — they are re-applied by
+    /// <see cref="ResubscribeFuturesAsync"/> and <see cref="ResubscribeByUnderlyingAsync"/>.
+    /// </summary>
+    public void ClearAll()
+    {
+        lock (_subsLock)
+        {
+            _activeSubscriptions.Clear();
+            _activeMboSubscriptions.Clear();
+        }
+        _log.Information("{Event}", "rithmic.subscriptions_cleared");
+    }
+
+    /// <summary>
+    /// Replay every runtime-commanded futures + MBO subscription (the desired sets,
+    /// which survive ClearAll) after a reconnect so a symbol added by NATS command or
+    /// a front-month roll is not lost. Each replay goes through the normal Subscribe
+    /// path, so the active(sent) dedup means config instruments already re-sent by the
+    /// connection loop are skipped and only the extras are re-sent.
+    /// </summary>
+    public async Task ResubscribeFuturesAsync(CancellationToken ct)
+    {
+        List<(string Symbol, string Exchange)> futures;
+        List<(string Symbol, string Exchange)> mbo;
+        lock (_subsLock)
+        {
+            futures = _desiredFutures.Values.ToList();
+            mbo = _desiredMbo.Values.ToList();
+        }
+
+        if (futures.Count == 0 && mbo.Count == 0) return;
+
+        _log.Information("{Event} {FuturesCount} {MboCount}",
+            "rithmic.futures_resubscribe", futures.Count, mbo.Count);
+        foreach (var (symbol, exchange) in futures)
+            await SubscribeMarketData(symbol, exchange, ct);
+        foreach (var (symbol, exchange) in mbo)
+            await SubscribeDepthByOrder(symbol, exchange, ct);
+    }
+
+    /// <summary>
+    /// Snapshot of the active MBO subscription keys, taken under the subscription
+    /// lock so a concurrent Add/Remove cannot corrupt an enumerating reader.
+    /// </summary>
+    public IReadOnlySet<string> ActiveMboSubscriptions
+    {
+        get { lock (_subsLock) return new HashSet<string>(_activeMboSubscriptions); }
+    }
+
+    public int ActiveOptionSubscriptionCount
+    {
+        get { lock (_byUnderlyingLock) return _byUnderlyingSubs.Count; }
+    }
+
+    // ─── Option chain discovery via RequestSearchSymbols (109) ───
+
+    /// <summary>
+    /// Search Rithmic for the listed option symbols whose name contains
+    /// <paramref name="searchText"/> (an OG contract code such as "OGQ6") on the
+    /// given exchange. Returns the parsed call/put records for the whole chain.
+    ///
+    /// The ticker plant answers asynchronously on the live market-data websocket:
+    /// one template=110 frame per matching symbol — mid-stream frames carry
+    /// rq_handler_rp_code, and the collection ends on the frame carrying a
+    /// non-empty rp_code. The handler in MessageRouter appends each 110 to the
+    /// pending-request list and completes the TaskCompletionSource on that
+    /// end-frame.
+    /// </summary>
+    public async Task<List<DiscoveredInstrument>> SearchOptionSymbolsAsync(
+        string searchText,
+        string exchange,
+        TimeSpan? timeout,
+        CancellationToken ct,
+        string? productCode = null)
+    {
+        // Fail fast when Rithmic is not connected: the 109 frame would be silently
+        // dropped by the sender and the caller would wait out the full timeout for a
+        // reply that can never arrive. Complete exceptionally up front instead.
+        if (_isConnected != null && !_isConnected())
+        {
+            throw new InvalidOperationException(
+                $"Not connected to Rithmic; cannot search {searchText} {exchange}");
+        }
+
+        var corrId = $"search-{Interlocked.Increment(ref _nextCorrId)}";
+        var tcs = new TaskCompletionSource<List<DiscoveredInstrument>>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var list = new List<DiscoveredInstrument>();
+
+        lock (_searchLock)
+            _pendingSearches[corrId] = (tcs, list);
+
+        try
+        {
+            var request = new RequestSearchSymbols
+            {
+                TemplateId = 109,
+                SearchText = searchText,
+                SearchPattern = RequestSearchSymbols.Types.Pattern.Contains,
+                Exchange = exchange,
+                // FUTURE_OPTION = 2 (instrument_type is int32 on the wire).
+                InstrumentType = (int)RequestSearchSymbols.Types.InstrumentType.FutureOption,
+            };
+            // Narrow weekly searches add product_code (field 100749) so the ticker
+            // plant returns only that product; broad CONTAINS searches leave it unset.
+            if (!string.IsNullOrEmpty(productCode))
+                request.ProductCode = productCode;
+            request.UserMsg.Add(corrId);
+
+            await _sendFrame(request.ToByteArray(), ct);
+            _log.Information(
+                "{Event} {SearchText} {ProductCode} {Exchange} {CorrId}",
+                "rithmic.symbol_search_request", searchText, productCode ?? string.Empty,
+                exchange, corrId);
+
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeoutCts.CancelAfter(timeout ?? TimeSpan.FromSeconds(30));
+            using (timeoutCts.Token.Register(() =>
+                tcs.TrySetException(new TimeoutException(
+                    $"Symbol search timed out for {searchText} {exchange}"))))
+            {
+                return await tcs.Task.ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            lock (_searchLock)
+                _pendingSearches.Remove(corrId);
+        }
+    }
+
+    /// <summary>
+    /// Called by MessageRouter when a template=110 frame arrives. Parses the
+    /// spaced option symbol ("ROOT C2650") into put/call + strike + underlying
+    /// ("GC" + root[2:]); malformed symbols are skipped. The collection completes
+    /// on the frame carrying a non-empty rp_code (mid-frames carry only
+    /// rq_handler_rp_code).
+    /// </summary>
+    internal void HandleSearchSymbol(ResponseSearchSymbols resp)
+    {
+        if (resp.UserMsg.Count == 0) return;
+        var corrId = resp.UserMsg[0];
+
+        if (TryParseOptionSymbol(
+                resp.Symbol, resp.ExpirationDate, resp.Exchange, resp.ProductCode, out var instrument))
+        {
+            lock (_searchLock)
+            {
+                if (_pendingSearches.TryGetValue(corrId, out var entry))
+                    entry.Instruments.Add(instrument!);
+            }
+        }
+
+        // The frame carrying a non-empty rp_code marks the end of the collection.
+        if (resp.RpCode.Count > 0)
+        {
+            lock (_searchLock)
+            {
+                if (_pendingSearches.TryGetValue(corrId, out var entry))
+                {
+                    _log.Information(
+                        "{Event} {CorrId} {Count} {RpCode}",
+                        "rithmic.symbol_search_complete",
+                        corrId,
+                        entry.Instruments.Count,
+                        string.Join(",", resp.RpCode));
+                    entry.Tcs.TrySetResult(entry.Instruments);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Parse a spaced option symbol such as "OGQ6 C2650" into a DiscoveredInstrument.
+    /// token0 is the root contract; token1 is C|P followed by the integer strike.
+    /// Underlying is the "GC" + root[2:] slice — correct for 4-char monthly OG
+    /// roots only and meaningless for 5-char weekly roots (e.g. "G1RM6" gives
+    /// "GCRM6"). The field is informational: the Python side derives the real
+    /// template-105 subscription underlying itself and never reads it.
+    /// Returns false for malformed input.
+    /// </summary>
+    private static bool TryParseOptionSymbol(
+        string? symbol, string? expiration, string? exchange, string? productCode,
+        out DiscoveredInstrument? instrument)
+    {
+        instrument = null;
+        if (string.IsNullOrWhiteSpace(symbol)) return false;
+
+        var parts = symbol.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length != 2) return false;
+
+        var root = parts[0];
+        var spec = parts[1];
+        if (root.Length < 3 || spec.Length < 2) return false;
+
+        var putCall = spec[0];
+        if (putCall != 'C' && putCall != 'P') return false;
+
+        if (!double.TryParse(
+                spec.AsSpan(1),
+                System.Globalization.NumberStyles.Number,
+                System.Globalization.CultureInfo.InvariantCulture,
+                out var strike))
+            return false;
+
+        var underlying = "GC" + root[2..];
+        instrument = new DiscoveredInstrument(
+            symbol!,
+            exchange ?? string.Empty,
+            underlying,
+            expiration ?? string.Empty,
+            "FUTURE_OPTION",
+            putCall.ToString(),
+            strike,
+            productCode ?? string.Empty);
+        return true;
+    }
+}

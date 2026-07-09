@@ -1,0 +1,624 @@
+{
+  "probe_time_utc": "2026-06-04T08:41:32.281452+00:00",
+  "weekly_products": {
+    "G1M": "Gold Weekly Monday Option 1",
+    "G1R": "Gold Weekly Thursday Option 1",
+    "G1T": "Gold Weekly Tuesday Option 1",
+    "G1W": "Gold Weekly Wednesday Option 1",
+    "G2M": "Gold Weekly Monday Option 2",
+    "G2R": "Gold Weekly Thursday Option 2",
+    "G2T": "Gold Weekly Tuesday Option 2",
+    "G2W": "Gold Weekly Wednesday Option 2",
+    "G3M": "Gold Weekly Monday Option 3",
+    "G3R": "Gold Weekly Thursday Option 3",
+    "G3T": "Gold Weekly Tuesday Option 3",
+    "G3W": "Gold Weekly Wednesday Option 3",
+    "G4M": "Gold Weekly Monday Option 4",
+    "G4R": "Gold Weekly Thursday Option 4",
+    "G4T": "Gold Weekly Tuesday Option 4",
+    "G4W": "Gold Weekly Wednesday Option 4",
+    "G5M": "Gold Weekly Monday Option 5",
+    "G5R": "Gold Weekly Thursday Option 5",
+    "G5T": "Gold Weekly Tuesday Option 5",
+    "G5W": "Gold Weekly Wednesday Option 5",
+    "OG1": "COMEX Gold Weekly Friday Options",
+    "OG2": "COMEX Gold Weekly Friday Options",
+    "OG3": "COMEX Gold Weekly Friday Options",
+    "OG4": "COMEX Gold Weekly Friday Options",
+    "OG5": "COMEX Gold Weekly Friday Options"
+  },
+  "short_term_products_noted": [
+    "L01",
+    "L02",
+    "L03",
+    "L04",
+    "L05",
+    "L06",
+    "L07",
+    "L08",
+    "L09",
+    "L10",
+    "L11",
+    "L12",
+    "L13",
+    "L14",
+    "L15",
+    "L16",
+    "L17",
+    "L18",
+    "L19",
+    "L20",
+    "L21",
+    "L22",
+    "L23",
+    "L24",
+    "L25",
+    "L26",
+    "L27",
+    "L28",
+    "L29",
+    "L30",
+    "L31"
+  ],
+  "test_products_excluded": [
+    "0GC",
+    "0OG"
+  ],
+  "search_terms": {
+    "bridge:OGQ6": {
+      "0OG": 212,
+      "OG": 1342
+    },
+    "bridge:OGV6": {
+      "0OG": 82,
+      "OG": 1278
+    },
+    "product:G1M": {
+      "G1M": 462
+    },
+    "product:G1R": {
+      "G1R": 572
+    },
+    "product:G1T": {
+      "G1T": 454
+    },
+    "product:G1W": {
+      "G1W": 562
+    },
+    "product:G2M": {
+      "G2M": 436
+    },
+    "product:G2R": {
+      "G2R": 124
+    },
+    "product:G2T": {
+      "G2T": 436
+    },
+    "product:G2W": {
+      "G2W": 414
+    },
+    "product:G3M": {
+      "G3M": 128
+    },
+    "product:G3R": {
+      "G3R": 112
+    },
+    "product:G3T": {
+      "G3T": 126
+    },
+    "product:G3W": {
+      "G3W": 112
+    },
+    "product:G4M": {
+      "G4M": 112
+    },
+    "product:G4R": {},
+    "product:G4T": {
+      "G4T": 112
+    },
+    "product:G4W": {
+      "G4W": 112
+    },
+    "product:G5M": {
+      "G5M": 108
+    },
+    "product:G5R": {},
+    "product:G5T": {
+      "G5T": 108
+    },
+    "product:G5W": {},
+    "product:OG1": {
+      "OG1": 466
+    },
+    "product:OG2": {
+      "OG2": 226
+    },
+    "product:OG3": {},
+    "product:OG4": {
+      "OG4": 112
+    },
+    "product:OG5": {}
+  },
+  "weekly_product_codes": [
+    "G1M",
+    "G1R",
+    "G1T",
+    "G1W",
+    "G2M",
+    "G2R",
+    "G2T",
+    "G2W",
+    "G3M",
+    "G3R",
+    "G3T",
+    "G3W",
+    "G4M",
+    "G4T",
+    "G4W",
+    "G5M",
+    "G5T",
+    "OG1",
+    "OG2",
+    "OG4"
+  ],
+  "weekly_root_grammar": {
+    "G1MM6": {
+      "root": "G1MM6",
+      "product": "G1M",
+      "expirations": [
+        "20260601"
+      ],
+      "month_code": "M",
+      "year_digit": "6",
+      "grammar_ok": true,
+      "samples": [
+        "G1MM6 C3250",
+        "G1MM6 C3500",
+        "G1MM6 C3600"
+      ]
+    },
+    "G1RM6": {
+      "root": "G1RM6",
+      "product": "G1R",
+      "expirations": [
+        "20260604"
+      ],
+      "month_code": "M",
+      "year_digit": "6",
+      "grammar_ok": true,
+      "samples": [
+        "G1RM6 C3250",
+        "G1RM6 C3500",
+        "G1RM6 C3600"
+      ]
+    },
+    "G1RN6": {
+      "root": "G1RN6",
+      "product": "G1R",
+      "expirations": [
+        "20260702"
+      ],
+      "month_code": "N",
+      "year_digit": "6",
+      "grammar_ok": true,
+      "samples": [
+        "G1RN6 C3250",
+        "G1RN6 C3500",
+        "G1RN6 C3600"
+      ]
+    },
+    "G1TM6": {
+      "root": "G1TM6",
+      "product": "G1T",
+      "expirations": [
+        "20260602"
+      ],
+      "month_code": "M",
+      "year_digit": "6",
+      "grammar_ok": true,
+      "samples": [
+        "G1TM6 C3250",
+        "G1TM6 C3500",
+        "G1TM6 C3600"
+      ]
+    },
+    "G1WM6": {
+      "root": "G1WM6",
+      "product": "G1W",
+      "expirations": [
+        "20260603"
+      ],
+      "month_code": "M",
+      "year_digit": "6",
+      "grammar_ok": true,
+      "samples": [
+        "G1WM6 C1000",
+        "G1WM6 C10000",
+        "G1WM6 C3250"
+      ]
+    },
+    "G1WN6": {
+      "root": "G1WN6",
+      "product": "G1W",
+      "expirations": [
+        "20260701"
+      ],
+      "month_code": "N",
+      "year_digit": "6",
+      "grammar_ok": true,
+      "samples": [
+        "G1WN6 C3250",
+        "G1WN6 C3500",
+        "G1WN6 C3600"
+      ]
+    },
+    "G2MM6": {
+      "root": "G2MM6",
+      "product": "G2M",
+      "expirations": [
+        "20260608"
+      ],
+      "month_code": "M",
+      "year_digit": "6",
+      "grammar_ok": true,
+      "samples": [
+        "G2MM6 C3250",
+        "G2MM6 C3500",
+        "G2MM6 C3600"
+      ]
+    },
+    "G2RM6": {
+      "root": "G2RM6",
+      "product": "G2R",
+      "expirations": [
+        "20260611"
+      ],
+      "month_code": "M",
+      "year_digit": "6",
+      "grammar_ok": true,
+      "samples": [
+        "G2RM6 C3250",
+        "G2RM6 C3500",
+        "G2RM6 C3600"
+      ]
+    },
+    "G2TM6": {
+      "root": "G2TM6",
+      "product": "G2T",
+      "expirations": [
+        "20260609"
+      ],
+      "month_code": "M",
+      "year_digit": "6",
+      "grammar_ok": true,
+      "samples": [
+        "G2TM6 C3250",
+        "G2TM6 C3500",
+        "G2TM6 C3600"
+      ]
+    },
+    "G2WM6": {
+      "root": "G2WM6",
+      "product": "G2W",
+      "expirations": [
+        "20260610"
+      ],
+      "month_code": "M",
+      "year_digit": "6",
+      "grammar_ok": true,
+      "samples": [
+        "G2WM6 C3250",
+        "G2WM6 C3500",
+        "G2WM6 C3600"
+      ]
+    },
+    "G3MM6": {
+      "root": "G3MM6",
+      "product": "G3M",
+      "expirations": [
+        "20260615"
+      ],
+      "month_code": "M",
+      "year_digit": "6",
+      "grammar_ok": true,
+      "samples": [
+        "G3MM6 C3250",
+        "G3MM6 C3500",
+        "G3MM6 C3600"
+      ]
+    },
+    "G3RM6": {
+      "root": "G3RM6",
+      "product": "G3R",
+      "expirations": [
+        "20260618"
+      ],
+      "month_code": "M",
+      "year_digit": "6",
+      "grammar_ok": true,
+      "samples": [
+        "G3RM6 C3250",
+        "G3RM6 C3500",
+        "G3RM6 C3600"
+      ]
+    },
+    "G3TM6": {
+      "root": "G3TM6",
+      "product": "G3T",
+      "expirations": [
+        "20260616"
+      ],
+      "month_code": "M",
+      "year_digit": "6",
+      "grammar_ok": true,
+      "samples": [
+        "G3TM6 C3250",
+        "G3TM6 C3500",
+        "G3TM6 C3600"
+      ]
+    },
+    "G3WM6": {
+      "root": "G3WM6",
+      "product": "G3W",
+      "expirations": [
+        "20260617"
+      ],
+      "month_code": "M",
+      "year_digit": "6",
+      "grammar_ok": true,
+      "samples": [
+        "G3WM6 C3250",
+        "G3WM6 C3500",
+        "G3WM6 C3600"
+      ]
+    },
+    "G4MM6": {
+      "root": "G4MM6",
+      "product": "G4M",
+      "expirations": [
+        "20260622"
+      ],
+      "month_code": "M",
+      "year_digit": "6",
+      "grammar_ok": true,
+      "samples": [
+        "G4MM6 C3250",
+        "G4MM6 C3500",
+        "G4MM6 C3600"
+      ]
+    },
+    "G4TM6": {
+      "root": "G4TM6",
+      "product": "G4T",
+      "expirations": [
+        "20260623"
+      ],
+      "month_code": "M",
+      "year_digit": "6",
+      "grammar_ok": true,
+      "samples": [
+        "G4TM6 C3250",
+        "G4TM6 C3500",
+        "G4TM6 C3600"
+      ]
+    },
+    "G4WM6": {
+      "root": "G4WM6",
+      "product": "G4W",
+      "expirations": [
+        "20260624"
+      ],
+      "month_code": "M",
+      "year_digit": "6",
+      "grammar_ok": true,
+      "samples": [
+        "G4WM6 C3250",
+        "G4WM6 C3500",
+        "G4WM6 C3600"
+      ]
+    },
+    "G5MM6": {
+      "root": "G5MM6",
+      "product": "G5M",
+      "expirations": [
+        "20260629"
+      ],
+      "month_code": "M",
+      "year_digit": "6",
+      "grammar_ok": true,
+      "samples": [
+        "G5MM6 C3250",
+        "G5MM6 C3500",
+        "G5MM6 C3600"
+      ]
+    },
+    "G5TM6": {
+      "root": "G5TM6",
+      "product": "G5T",
+      "expirations": [
+        "20260630"
+      ],
+      "month_code": "M",
+      "year_digit": "6",
+      "grammar_ok": true,
+      "samples": [
+        "G5TM6 C3250",
+        "G5TM6 C3500",
+        "G5TM6 C3600"
+      ]
+    },
+    "OG1M6": {
+      "root": "OG1M6",
+      "product": "OG1",
+      "expirations": [
+        "20260605"
+      ],
+      "month_code": "M",
+      "year_digit": "6",
+      "grammar_ok": true,
+      "samples": [
+        "OG1M6 C10000",
+        "OG1M6 C3250",
+        "OG1M6 C3500"
+      ]
+    },
+    "OG2M6": {
+      "root": "OG2M6",
+      "product": "OG2",
+      "expirations": [
+        "20260612"
+      ],
+      "month_code": "M",
+      "year_digit": "6",
+      "grammar_ok": true,
+      "samples": [
+        "OG2M6 C3250",
+        "OG2M6 C3500",
+        "OG2M6 C3600"
+      ]
+    },
+    "OG2N6": {
+      "root": "OG2N6",
+      "product": "OG2",
+      "expirations": [
+        "20260710"
+      ],
+      "month_code": "N",
+      "year_digit": "6",
+      "grammar_ok": true,
+      "samples": [
+        "OG2N6 C3250",
+        "OG2N6 C3500",
+        "OG2N6 C3600"
+      ]
+    },
+    "OG4M6": {
+      "root": "OG4M6",
+      "product": "OG4",
+      "expirations": [
+        "20260626"
+      ],
+      "month_code": "M",
+      "year_digit": "6",
+      "grammar_ok": true,
+      "samples": [
+        "OG4M6 C3250",
+        "OG4M6 C3500",
+        "OG4M6 C3600"
+      ]
+    }
+  },
+  "sample_expirations": {
+    "G1MM6": [
+      "20260601"
+    ],
+    "G1RM6": [
+      "20260604"
+    ],
+    "G1RN6": [
+      "20260702"
+    ],
+    "G1TM6": [
+      "20260602"
+    ],
+    "G1WM6": [
+      "20260603"
+    ],
+    "G1WN6": [
+      "20260701"
+    ],
+    "G2MM6": [
+      "20260608"
+    ],
+    "G2RM6": [
+      "20260611"
+    ],
+    "G2TM6": [
+      "20260609"
+    ],
+    "G2WM6": [
+      "20260610"
+    ],
+    "G3MM6": [
+      "20260615"
+    ],
+    "G3RM6": [
+      "20260618"
+    ],
+    "G3TM6": [
+      "20260616"
+    ],
+    "G3WM6": [
+      "20260617"
+    ],
+    "G4MM6": [
+      "20260622"
+    ],
+    "G4TM6": [
+      "20260623"
+    ],
+    "G4WM6": [
+      "20260624"
+    ],
+    "G5MM6": [
+      "20260629"
+    ],
+    "G5TM6": [
+      "20260630"
+    ],
+    "OG1M6": [
+      "20260605"
+    ],
+    "OG2M6": [
+      "20260612"
+    ],
+    "OG2N6": [
+      "20260710"
+    ],
+    "OG4M6": [
+      "20260626"
+    ]
+  },
+  "monthly_control": {
+    "note": "standalone sessions rate-limited (1011); control implicit \u2014 prod OGQ6 monthly stream stayed live on rithmic.options.* during both bridge trials",
+    "frames_seen": {
+      "OGQ6": 15422
+    }
+  },
+  "underlying_rule": {
+    "rule": "front even-month GC contract per GCContractCalendar.get_front_month(expiry) \u2014 GCQ6 streamed BOTH weekly families on 2026-06-04; verified via prod bridge subscribe_options_underlying trials (exact production path, update_bits 2051)",
+    "OG1M6": {
+      "expiration": "20260605",
+      "streaming_underlyings": [
+        "GCQ6"
+      ],
+      "frames": {
+        "rithmic.options.bbo": 4773,
+        "rithmic.options.trade": 33
+      },
+      "sample": "OG1M6 P5755: bid=1179.4 ask=1351.7"
+    },
+    "G1RM6": {
+      "expiration": "20260604",
+      "streaming_underlyings": [
+        "GCQ6"
+      ],
+      "frames": {
+        "rithmic.bbo (MIS-ROUTED)": 2964,
+        "rithmic.trade (MIS-ROUTED)": 57
+      },
+      "sample": "G1RM6 P4055: bid=0.0 ask=9.0"
+    }
+  },
+  "bridge_routing_gap": {
+    "finding": "NatsPublisher routes options by symbol.StartsWith('OG') \u2014 Friday weeklies (OG1M6) route correctly, but Mon/Tue/Wed/Thu roots (G1RM6, G1MM6, ...) publish to futures subjects rithmic.bbo.*/rithmic.trade.*. Phase-2 bridge fix REQUIRED: detect options structurally (spaced 'ROOT C####'/'ROOT P####' symbol form).",
+    "evidence": "trial GCQ6/20260604: G1RM6 2964 BBO + 57 trades all on futures subjects"
+  },
+  "event_contract_co_streaming": {
+    "finding": "a 105 (underlying, expiration) subscription also streams gold Event Contract products sharing that expiry (ECG10/ECG11/ECG13/ECG15/ECG16/ECGC, root grammar ECG10M604 = product+month+year+DAY). Python product allow-list must drop them; they will still stream at the bridge (unwatched subjects, bandwidth only).",
+    "frames_in_18s": 2928
+  },
+  "search_strategy_pinned": {
+    "rule": "one narrow 109 search per weekly product: search_text=code + product_code=code + instrument_type=2 + exchange. Broad CONTAINS 'OG' searches get the session killed (1011 permission denied). Bridge must add product_code to RequestSearchSymbols (already in proto field 100749)."
+  }
+}

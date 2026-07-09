@@ -1,0 +1,38 @@
+# Hetzner deploy overlay (Phase 9): puts a Caddy TLS reverse proxy in front of
+# the WebSocket server. Use ALONGSIDE the base compose:
+#
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.caddy.yml up -d
+#
+# The base compose does NOT publish the app's 8765 port (removed in P1), so the
+# WebSocket server is never directly reachable from the host's public interface.
+# WS_HOST=0.0.0.0 makes the server bind the container interface so Caddy can
+# reach it on the internal network. Caddy is the only service that publishes a
+# host port (443/80).
+#
+# NOTE: the base docker-compose.yml currently uses Windows volume paths
+# (D:/booksmart-data). On a Linux Hetzner host, point those volumes at a Linux
+# path (e.g. /opt/booksmart-data) before deploying — see deploy/HARDENING.md.
+
+services:
+  booksmart:
+    environment:
+      WS_HOST: "0.0.0.0"  # container-internal bind; port stays UNPUBLISHED to the host
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - booksmart
+    environment:
+      CADDY_DOMAIN: ${CADDY_DOMAIN:?set CADDY_DOMAIN to your public hostname}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

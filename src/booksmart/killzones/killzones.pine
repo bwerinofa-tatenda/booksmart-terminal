@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: Proprietary
+// BookSmart Killzones — vertical line highlights for TradingView
+//
+// Mirrors KILLZONES in src/booksmart/killzones/scheduler.py.
+// Source times are UTC+2 (CAT). The script evaluates them in fixed UTC+2
+// using TradingView's "Etc/GMT-2" alias (= UTC+2), regardless of chart timezone.
+//
+// Each killzone draws a vertical line at its START and END times on every
+// session day, plus a faint background tint over the killzone window.
+// Session groups (ASIA / LONDON / NEW YORK) use distinct colors.
+
+//@version=6
+indicator("BookSmart Killzones", overlay = true, max_lines_count = 500, max_boxes_count = 500)
+
+// ---------------------------------------------------------------------------
+// Inputs
+// ---------------------------------------------------------------------------
+g_style    = "Line Style"
+i_width    = input.int(1, "Line Width", minval = 1, maxval = 4, group = g_style)
+i_style    = input.string("dashed", "Line Style", options = ["solid", "dashed", "dotted"], group = g_style)
+i_extend   = input.bool(true, "Extend Through Whole Pane", group = g_style)
+i_show_end = input.bool(true, "Draw End Line (in addition to Start)", group = g_style)
+
+g_toggle = "Enable Killzones"
+e_asia1    = input.bool(true,  "ASIA1     00:00–00:40 (CAT)", group = g_toggle)
+e_asia2    = input.bool(true,  "ASIA2     01:30–02:50 (CAT)", group = g_toggle)
+e_asia3    = input.bool(true,  "ASIA3     03:40–04:40 (CAT)", group = g_toggle)
+e_lon1     = input.bool(true,  "LON1      06:30–07:25 (CAT)", group = g_toggle)
+e_lon2     = input.bool(true,  "LON2      07:40–08:30 (CAT)", group = g_toggle)
+e_lon3     = input.bool(true,  "LON3      09:40–10:25 (CAT)", group = g_toggle)
+e_lon4     = input.bool(true,  "LON4      11:00–11:30 (CAT)", group = g_toggle)
+e_ny1      = input.bool(true,  "NY1       13:00–13:30 (CAT)", group = g_toggle)
+e_ny2      = input.bool(true,  "NY2       13:40–14:30 (CAT)", group = g_toggle)
+e_ny3      = input.bool(true,  "NY3       14:40–15:30 (CAT)", group = g_toggle)
+e_ny4      = input.bool(true,  "NY4       15:50–16:20 (CAT)", group = g_toggle)
+e_ny5      = input.bool(true,  "NY5       16:40–17:30 (CAT)", group = g_toggle)
+e_ny6      = input.bool(true,  "NY6       18:40–19:30 (CAT)", group = g_toggle)
+e_ny7      = input.bool(true,  "NY7       21:20–21:40 (CAT)", group = g_toggle)
+
+g_color = "Colors"
+c_asia  = input.color(color.new(color.aqua,   0), "ASIA",   group = g_color)
+c_lon   = input.color(color.new(color.orange, 0), "LONDON", group = g_color)
+c_ny    = input.color(color.new(color.lime,   0), "NEW YORK", group = g_color)
+c_end   = input.color(color.new(color.gray,   40), "End Line (overrides session color)", group = g_color)
+i_use_end_color = input.bool(true, "Use End-Line Color For End", group = g_color)
+
+g_bg          = "Background Shading"
+i_show_bg     = input.bool(true, "Enable Background Shading", group = g_bg)
+i_bg_transp   = input.int(92, "Shading Transparency (0=solid, 100=invisible)", minval = 0, maxval = 100, group = g_bg)
+c_bg_asia     = input.color(color.aqua,   "ASIA Shade",     group = g_bg)
+c_bg_lon      = input.color(color.orange, "LONDON Shade",   group = g_bg)
+c_bg_ny       = input.color(color.lime,   "NEW YORK Shade", group = g_bg)
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+// Killzone source times are UTC+2 → use "Etc/GMT-2" (POSIX sign-flipped).
+KZ_TZ = "Etc/GMT-2"
+
+f_lineStyle(_s) =>
+    _s == "solid" ? line.style_solid : _s == "dotted" ? line.style_dotted : line.style_dashed
+
+f_ts(_h, _m) =>
+    timestamp(KZ_TZ, year(time, KZ_TZ), month(time, KZ_TZ), dayofmonth(time, KZ_TZ), _h, _m, 0)
+
+f_inBar(_ts) =>
+    not na(time_close) and time <= _ts and _ts < time_close
+
+f_overlapsWindow(_start_ts, _end_ts) =>
+    not na(time_close) and time < _end_ts and time_close > _start_ts
+
+f_ready(_ts) =>
+    not barstate.isrealtime or timenow >= _ts
+
+// Draw a vertical line at the current bar. Uses bar low/high as anchors and
+// relies on extend.both to stretch through the pane — avoids breaking the
+// price scale that ±1e20 anchors would cause.
+f_vline(_x, _color, _is_end) =>
+    _style = f_lineStyle(i_style)
+    _col   = _is_end and i_use_end_color ? c_end : _color
+    _ext   = i_extend ? extend.both : extend.none
+    line.new(x1 = _x, y1 = low, x2 = _x, y2 = high, xloc = xloc.bar_time, extend = _ext, color = _col, style = _style, width = i_width)
+
+// Trigger a start line and (optionally) an end line for one killzone.
+f_kz(_enabled, _line_color, _shade_color, _sh, _sm, _eh, _em) =>
+    var int  _last_start_ts = na
+    var int  _last_end_ts   = na
+    var box  _shade_box     = na
+    var float _kz_high      = na
+    var float _kz_low       = na
+    _start_ts = f_ts(_sh, _sm)
+    _end_ts   = f_ts(_eh, _em)
+    _active = _enabled and f_overlapsWindow(_start_ts, _end_ts)
+    _draw_start = _enabled and f_inBar(_start_ts) and f_ready(_start_ts) and (na(_last_start_ts) or _last_start_ts != _start_ts)
+    _draw_end   = _enabled and i_show_end and f_inBar(_end_ts) and f_ready(_end_ts) and (na(_last_end_ts) or _last_end_ts != _end_ts)
+    if _enabled
+        if _draw_start
+            f_vline(_start_ts, _line_color, false)
+            _last_start_ts := _start_ts
+            _kz_high := high
+            _kz_low  := low
+            if i_show_bg
+                _shade_box := box.new(left = _start_ts, top = _kz_high, right = _end_ts, bottom = _kz_low, xloc = xloc.bar_time, bgcolor = color.new(_shade_color, i_bg_transp), border_color = color.new(_shade_color, 100))
+        if i_show_bg and _active and not na(_shade_box)
+            _kz_high := math.max(_kz_high, high)
+            _kz_low  := math.min(_kz_low,  low)
+            box.set_top(_shade_box, _kz_high)
+            box.set_bottom(_shade_box, _kz_low)
+            box.set_bgcolor(_shade_box, color.new(_shade_color, i_bg_transp))
+        if _draw_end
+            f_vline(_end_ts, _line_color, true)
+            _last_end_ts := _end_ts
+    _active
+
+// ---------------------------------------------------------------------------
+// Killzones (times in UTC+2 / CAT — match scheduler.py KILLZONES)
+// ---------------------------------------------------------------------------
+f_kz(e_asia1,    c_asia, c_bg_asia,  0,  0,  0, 40)
+f_kz(e_asia2,    c_asia, c_bg_asia,  1, 30,  2, 50)
+f_kz(e_asia3,    c_asia, c_bg_asia,  3, 40,  4, 40)
+f_kz(e_lon1,     c_lon,  c_bg_lon,   6, 30,  7, 25)
+f_kz(e_lon2,     c_lon,  c_bg_lon,   7, 40,  8, 30)
+f_kz(e_lon3,     c_lon,  c_bg_lon,   9, 40, 10, 25)
+f_kz(e_lon4,     c_lon,  c_bg_lon,  11,  0, 11, 30)
+f_kz(e_ny1,      c_ny,   c_bg_ny,   13,  0, 13, 30)
+f_kz(e_ny2,      c_ny,   c_bg_ny,   13, 40, 14, 30)
+f_kz(e_ny3,      c_ny,   c_bg_ny,   14, 40, 15, 30)
+f_kz(e_ny4,      c_ny,   c_bg_ny,   15, 50, 16, 20)
+f_kz(e_ny5,      c_ny,   c_bg_ny,   16, 40, 17, 30)
+f_kz(e_ny6,      c_ny,   c_bg_ny,   18, 40, 19, 30)
+f_kz(e_ny7,      c_ny,   c_bg_ny,   21, 20, 21, 40)

@@ -1,0 +1,287 @@
+"""Tests for expiry-filter bucket analytics (Phase 3 of the weekly-options sprint).
+
+Covers ``OptionsEngine._bucket_dte`` / ``_compute_buckets`` and the
+``bucket_metrics`` SQLite persistence path, including the guarded ALTER that
+backfills the column on a pre-existing database file. All DTE math injects an
+explicit ``now`` so the suite never depends on the real current date.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+from booksmart.options.config import OptionsEngineConfig
+from booksmart.options.engine import OptionsEngine
+from booksmart.options.types import OptionsChainSnapshot, OptionQuote, OptionType
+
+# Fixed reference instant: noon on the synthetic 0DTE expiry day.
+NOW = datetime(2026, 6, 4, 12, 0, tzinfo=timezone.utc)
+
+
+class _GreeksFeed:
+    """Minimal feed stub: declares provider greeks so engine math uses the
+    explicit per-quote gamma as-is (no client-side enrichment), keeping the
+    bucket arithmetic fully deterministic."""
+
+    def provides_greeks(self) -> bool:
+        return True
+
+
+def _quote(
+    symbol: str,
+    strike: float,
+    expiration: datetime,
+    option_type: OptionType,
+    *,
+    is_weekly: bool,
+    gamma: float = 0.01,
+    volume: int = 100,
+    open_interest: int = 200,
+) -> OptionQuote:
+    return OptionQuote(
+        symbol=symbol,
+        underlying="GCQ6",
+        strike=strike,
+        expiration=expiration,
+        option_type=option_type,
+        bid=10.0,
+        ask=11.0,
+        volume=volume,
+        open_interest=open_interest,
+        timestamp=NOW,
+        gamma=gamma,
+        is_weekly=is_weekly,
+    )
+
+
+def _mixed_chain() -> OptionsChainSnapshot:
+    """Chain spanning 0DTE/1DTE weeklies plus a far-dated monthly.
+
+    - 0DTE weekly (expires NOW's date): one call + one put
+    - 1DTE weekly (expires NOW + 1 day): one call
+    - monthly (expires NOW + 21 days): one call
+    """
+    exp_0dte = datetime(2026, 6, 4, 18, 0, tzinfo=timezone.utc)
+    exp_1dte = datetime(2026, 6, 5, 18, 0, tzinfo=timezone.utc)
+    exp_monthly = datetime(2026, 6, 25, 18, 0, tzinfo=timezone.utc)
+    quotes = [
+        _quote("G1RM6 C3300", 3300.0, exp_0dte, OptionType.CALL, is_weekly=True),
+        _quote("G1RM6 P3200", 3200.0, exp_0dte, OptionType.PUT, is_weekly=True),
+        _quote("G1WN6 C3350", 3350.0, exp_1dte, OptionType.CALL, is_weekly=True, gamma=0.02),
+        _quote("OGM6 C3400", 3400.0, exp_monthly, OptionType.CALL, is_weekly=False, gamma=0.03),
+    ]
+    return OptionsChainSnapshot(
+        underlying="GCQ6",
+        spot_price=3300.0,
+        quotes=quotes,
+        timestamp=NOW,
+        provider="rithmic",
+    )
+
+
+def _engine() -> OptionsEngine:
+    return OptionsEngine(feed=_GreeksFeed(), config=OptionsEngineConfig(symbol="GC"))
+
+
+def _strip_timestamp(snapshot: dict) -> dict:
+    """Drop the volatile ``timestamp`` (a fresh ``datetime.now`` ISO string set on
+    every ``_calculate_from_chain`` call) so two computations compare equal."""
+    return {k: v for k, v in snapshot.items() if k != "timestamp"}
+
+
+# ── _bucket_dte (calendar-date semantics, injected now) ──────────────────────
+
+
+def test_bucket_dte_evening_of_expiry_day_is_zero():
+    engine = _engine()
+    expiry = datetime(2026, 6, 4, 18, 30, tzinfo=timezone.utc)
+    # Late-evening reference on the same calendar date must still read 0DTE.
+    evening = datetime(2026, 6, 4, 23, 45, tzinfo=timezone.utc)
+    assert engine._bucket_dte(expiry, evening) == 0
+
+
+def test_bucket_dte_tomorrow_is_one():
+    engine = _engine()
+    expiry = datetime(2026, 6, 5, 0, 1, tzinfo=timezone.utc)
+    assert engine._bucket_dte(expiry, NOW) == 1
+
+
+def test_bucket_dte_expired_is_negative():
+    engine = _engine()
+    expiry = datetime(2026, 6, 3, 18, 0, tzinfo=timezone.utc)
+    assert engine._bucket_dte(expiry, NOW) == -1
+
+
+# ── all-bucket equality regression guard ─────────────────────────────────────
+
+
+def test_all_bucket_equals_standalone_chain_result():
+    """The "all" bucket must be byte-identical to running the existing stateless
+    ``_calculate_from_chain`` + ``_compute_hedging_pressure`` over the full chain.
+
+    Both calls MUST inject the same ``now=NOW`` reference instant: ``_calculate_from_chain``
+    uses ``now`` for the DTE gate, which selects the per-DTE weight rule (volume-preferred
+    for DTE<=1, OI-strict for DTE>=2). A stale default (``now=None`` falls back to the real
+    wall-clock) would shift DTE buckets and change GEX — exactly the divergence this guard
+    exists to catch. Injecting NOW keeps the two paths deterministic and comparable.
+    """
+    engine = _engine()
+    chain = _mixed_chain()
+
+    standalone_snapshot = engine._calculate_from_chain(chain, now=NOW)
+    standalone_hedging = engine._compute_hedging_pressure(standalone_snapshot)
+
+    buckets = engine._compute_buckets(chain, NOW)
+    all_bucket = buckets["all"]
+
+    assert _strip_timestamp(all_bucket["snapshot"]) == _strip_timestamp(standalone_snapshot)
+    # Hedging carries no volatile timestamp — full dict equality.
+    assert all_bucket["hedging"] == standalone_hedging
+    assert all_bucket["quote_count"] == len(chain.quotes)
+
+
+# ── 0dte subset math on a synthetic mixed chain ──────────────────────────────
+
+
+def test_0dte_bucket_matches_subset_calculation():
+    engine = _engine()
+    chain = _mixed_chain()
+
+    zero_dte_quotes = [q for q in chain.quotes if engine._bucket_dte(q.expiration, NOW) == 0]
+    subset_chain = OptionsChainSnapshot(
+        underlying=chain.underlying,
+        spot_price=chain.spot_price,
+        quotes=zero_dte_quotes,
+        timestamp=chain.timestamp,
+        provider=chain.provider,
+    )
+    expected_snapshot = engine._calculate_from_chain(subset_chain, now=NOW)
+
+    buckets = engine._compute_buckets(chain, NOW)
+    assert "0dte" in buckets
+    assert buckets["0dte"]["quote_count"] == 2
+    assert _strip_timestamp(buckets["0dte"]["snapshot"]) == _strip_timestamp(expected_snapshot)
+    # The 0DTE subset is strictly smaller than "all", so its total GEX differs.
+    assert buckets["0dte"]["snapshot"]["total_gex"] != buckets["all"]["snapshot"]["total_gex"]
+
+
+def test_weekly_and_monthly_buckets_split_on_is_weekly():
+    engine = _engine()
+    chain = _mixed_chain()
+
+    buckets = engine._compute_buckets(chain, NOW)
+    # Three weekly quotes (two 0DTE + one 1DTE), one monthly.
+    assert buckets["weekly"]["quote_count"] == 3
+    assert buckets["monthly"]["quote_count"] == 1
+    assert buckets["1dte"]["quote_count"] == 1
+
+
+# ── absent keys for empty buckets ────────────────────────────────────────────
+
+
+def test_empty_buckets_keys_absent():
+    """A chain with only a far-dated monthly yields no 0dte/1dte/weekly keys."""
+    engine = _engine()
+    exp_monthly = datetime(2026, 6, 25, 18, 0, tzinfo=timezone.utc)
+    chain = OptionsChainSnapshot(
+        underlying="GCQ6",
+        spot_price=3300.0,
+        quotes=[_quote("OGM6 C3400", 3400.0, exp_monthly, OptionType.CALL, is_weekly=False)],
+        timestamp=NOW,
+        provider="rithmic",
+    )
+
+    buckets = engine._compute_buckets(chain, NOW)
+    assert "0dte" not in buckets
+    assert "1dte" not in buckets
+    assert "weekly" not in buckets
+    assert "monthly" in buckets
+    assert "all" in buckets
+
+
+# ── bucket_metrics persistence round-trip ────────────────────────────────────
+
+
+async def test_bucket_metrics_roundtrip(bd_session):
+    from booksmart.options.repository import OptionsRepository
+
+    engine = _engine()
+    chain = _mixed_chain()
+    buckets = engine._compute_buckets(chain, NOW)
+
+    repo = OptionsRepository()
+    snapshot_data = {
+        "symbol": "GC",
+        "provider": "rithmic",
+        "fetched_at": NOW,
+        "total_gex": 1234.0,
+        "zero_gamma": None,
+        "call_wall_strike": 3300.0,
+        "call_wall_gex": 50.0,
+        "put_wall_strike": 3200.0,
+        "put_wall_gex": 40.0,
+        "pc_ratio": 1.0,
+        "bucket_metrics": buckets,
+    }
+    await repo.insert_snapshot_with_strikes(
+        snapshot_data=snapshot_data, quotes=chain.quotes, spot_price=chain.spot_price
+    )
+
+    recent = await repo.get_recent_snapshots("GC", limit=1)
+    assert len(recent) == 1
+    stored = recent[0]["bucket_metrics"]
+    assert stored is not None
+    assert set(stored) == set(buckets)
+    assert stored["0dte"]["quote_count"] == 2
+    assert stored["all"]["quote_count"] == len(chain.quotes)
+
+
+async def test_bucket_metrics_none_when_absent(bd_session):
+    from booksmart.options.repository import OptionsRepository
+
+    repo = OptionsRepository()
+    chain = _mixed_chain()
+    # No bucket_metrics key in snapshot_data -> column persists as NULL.
+    await repo.insert_snapshot_with_strikes(
+        snapshot_data={
+            "symbol": "GC",
+            "provider": "rithmic",
+            "fetched_at": NOW,
+            "total_gex": 0.0,
+        },
+        quotes=chain.quotes,
+        spot_price=chain.spot_price,
+    )
+    recent = await repo.get_recent_snapshots("GC", limit=1)
+    assert recent[0]["bucket_metrics"] is None
+
+
+# ── websocket/event contract untouched ───────────────────────────────────────
+
+
+def test_hedging_pressure_serializer_has_no_buckets():
+    """The buckets live only on the engine dict / SQLite — never on the
+    HedgingPressureUpdate event, so the websocket serializer output is unchanged."""
+    from booksmart.core.types import HedgingDirection, HedgingPressureUpdate, HedgingRegime
+    from booksmart.websocket.serializers import serialize
+
+    event = HedgingPressureUpdate(
+        symbol="GCQ6",
+        timestamp=NOW,
+        score=0.5,
+        direction=HedgingDirection.BULLISH,
+        regime=HedgingRegime.MOMENTUM,
+    )
+    result = serialize(event)
+    assert "buckets" not in result
+    assert set(result) == {
+        "eventType",
+        "score",
+        "direction",
+        "regime",
+        "regime_intensity",
+        "call_wall_strike",
+        "put_wall_strike",
+        "narrative",
+        "timestamp",
+    }

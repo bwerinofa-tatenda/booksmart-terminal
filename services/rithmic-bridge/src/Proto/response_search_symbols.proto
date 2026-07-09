@@ -1,0 +1,19 @@
+syntax = "proto2";
+package rti;
+
+option csharp_namespace = "Rti";
+
+message ResponseSearchSymbols
+{
+	required int32  template_id        = 154467;
+	repeated string user_msg           = 132760;
+	repeated string rq_handler_rp_code = 132764;
+	repeated string rp_code            = 132766;
+
+	optional string symbol             = 110100;
+	optional string exchange           = 110101;
+	optional string symbol_name        = 100003;
+	optional string product_code       = 100749;
+	optional string instrument_type    = 110116;
+	optional string expiration_date    = 100067;
+}

@@ -1,0 +1,25 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# System deps for asyncpg, lxml, scipy
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential libpq-dev libxml2-dev libxslt1-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Python deps
+COPY pyproject.toml .
+RUN pip install --no-cache-dir -e ".[dev]" 2>/dev/null || true
+
+# Copy source
+COPY src/ src/
+COPY alembic/ alembic/
+COPY alembic.ini .
+COPY skills/ skills/
+
+# Install the package
+RUN pip install --no-cache-dir -e .
+
+EXPOSE 8765
+
+CMD ["python", "-m", "booksmart"]

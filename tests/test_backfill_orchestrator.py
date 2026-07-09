@@ -1,0 +1,948 @@
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+
+from sqlalchemy import select, text
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.pool import StaticPool
+
+from booksmart.backfill.orchestrator import BackfillOrchestrator, Gap
+from booksmart.core.models import DataCoverageModel
+from booksmart.feeds.bars.repository import MinuteBarModel
+from booksmart.feeds.historical import HistoricalBar
+
+
+class _FakeBarRepository:
+    def __init__(self, *, fail_calls: set[int] | None = None) -> None:
+        self.calls: list[dict] = []
+        self._fail_calls = set(fail_calls or set())
+
+    async def upsert_many(
+        self,
+        bars,
+        *,
+        instrument: str,
+        exchange: str,
+        source: str,
+        chunk_size: int = 1000,
+    ) -> int:
+        call_index = len(self.calls)
+        rows = list(bars)
+        self.calls.append(
+            {
+                "bars": rows,
+                "instrument": instrument,
+                "exchange": exchange,
+                "source": source,
+                "chunk_size": chunk_size,
+            }
+        )
+        if call_index in self._fail_calls:
+            return 0
+        return len(rows)
+
+
+class _FakeBatchWriter:
+    def __init__(self, *, fail_flushes: set[int] | None = None) -> None:
+        self._pending: list[dict] = []
+        self.rows: list[dict] = []
+        self.write_errors = 0
+        self.flush_calls = 0
+        self._fail_flushes = set(fail_flushes or set())
+
+    def add(self, table_key: str, row: dict) -> None:
+        assert table_key == "trades"
+        self._pending.append(dict(row))
+
+    async def flush_once(self) -> None:
+        flush_index = self.flush_calls
+        self.flush_calls += 1
+        if flush_index in self._fail_flushes:
+            self.write_errors += 1
+            self._pending.clear()
+            return
+
+        by_id = {row["trade_id"]: row for row in self.rows}
+        for row in self._pending:
+            by_id.setdefault(row["trade_id"], row)
+        self.rows = list(by_id.values())
+        self._pending.clear()
+
+    async def write_immediately(self, table_key: str, rows: list[dict]) -> int:
+        assert table_key == "trades"
+        flush_index = self.flush_calls
+        self.flush_calls += 1
+        if flush_index in self._fail_flushes:
+            self.write_errors += 1
+            raise RuntimeError("boom")
+
+        by_id = {row["trade_id"]: row for row in self.rows}
+        for row in rows:
+            by_id.setdefault(row["trade_id"], dict(row))
+        self.rows = list(by_id.values())
+        return len(rows)
+
+
+class _FakeFetcher:
+    def __init__(self) -> None:
+        self.calls: list[dict] = []
+        self._responses: dict[tuple[str, datetime, datetime], list[object]] = {}
+
+    def add_response(
+        self,
+        *,
+        bar_kind: str,
+        start_ts: datetime,
+        end_ts: datetime,
+        response: object,
+    ) -> None:
+        key = (bar_kind, start_ts, end_ts)
+        self._responses.setdefault(key, []).append(response)
+
+    async def fetch_minute_bars(
+        self,
+        *,
+        symbol: str,
+        exchange: str,
+        start_utc: datetime,
+        end_utc: datetime,
+        timeout_s: float = 60.0,
+        bar_kind: str = "minute",
+        bar_period_seconds: int | None = None,
+    ):
+        self.calls.append(
+            {
+                "symbol": symbol,
+                "exchange": exchange,
+                "start": start_utc,
+                "end": end_utc,
+                "bar_kind": bar_kind,
+                "timeout_s": timeout_s,
+                "bar_period_seconds": bar_period_seconds,
+            }
+        )
+        key = (bar_kind, start_utc, end_utc)
+        queue = self._responses.get(key)
+        if not queue:
+            raise AssertionError(f"missing fake response for {key!r}")
+        response = queue.pop(0)
+        if isinstance(response, Exception):
+            raise response
+        return response
+
+
+def _settings(**overrides):
+    values = {
+        "active_instrument": "GCQ6:COMEX",
+        "backfill_lookback_days": 3,
+        "backfill_max_gap_hours": 72,
+    }
+    values.update(overrides)
+    return SimpleNamespace(**values)
+
+
+def _bar(
+    ts: datetime,
+    *,
+    volume: int = 10,
+    bid_volume: int = 4,
+    ask_volume: int = 6,
+    profile_prices: list[float] | None = None,
+    profile_bid_volumes: list[int] | None = None,
+    profile_ask_volumes: list[int] | None = None,
+    profile_no_aggressor_volumes: list[int] | None = None,
+) -> HistoricalBar:
+    return HistoricalBar(
+        request_id="req",
+        symbol="GCQ6",
+        exchange="COMEX",
+        timestamp=ts,
+        open_price=2300.0,
+        high_price=2301.0,
+        low_price=2299.0,
+        close_price=2300.5,
+        volume=volume,
+        bid_volume=bid_volume,
+        ask_volume=ask_volume,
+        num_trades=3,
+        settlement_price=None,
+        profile_prices=profile_prices,
+        profile_bid_volumes=profile_bid_volumes,
+        profile_ask_volumes=profile_ask_volumes,
+        profile_no_aggressor_volumes=profile_no_aggressor_volumes,
+    )
+
+
+async def _make_session_factory():
+    engine = create_async_engine(
+        "sqlite+aiosqlite:///:memory:",
+        poolclass=StaticPool,
+    )
+    async with engine.begin() as conn:
+        await conn.exec_driver_sql(
+            """
+            CREATE TABLE data_coverage (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                data_type TEXT NOT NULL,
+                instrument TEXT NOT NULL,
+                start_ts TIMESTAMP NOT NULL,
+                end_ts TIMESTAMP NOT NULL,
+                source TEXT NOT NULL,
+                created_at TIMESTAMP,
+                updated_at TIMESTAMP,
+                UNIQUE (data_type, instrument, start_ts, source)
+            )
+            """
+        )
+        await conn.exec_driver_sql(
+            """
+            CREATE TABLE trades (
+                ts TIMESTAMP NOT NULL,
+                instrument TEXT NOT NULL,
+                price REAL,
+                volume INTEGER,
+                side INTEGER,
+                aggressor_raw INTEGER,
+                trade_id TEXT,
+                source TEXT
+            )
+            """
+        )
+        await conn.exec_driver_sql(
+            """
+            CREATE TABLE minute_bars (
+                timestamp TIMESTAMP NOT NULL,
+                instrument TEXT NOT NULL,
+                exchange TEXT NOT NULL,
+                open REAL NOT NULL,
+                high REAL NOT NULL,
+                low REAL NOT NULL,
+                close REAL NOT NULL,
+                volume INTEGER NOT NULL,
+                bid_volume INTEGER NOT NULL,
+                ask_volume INTEGER NOT NULL,
+                num_trades INTEGER NOT NULL,
+                source TEXT NOT NULL,
+                created_at TIMESTAMP,
+                PRIMARY KEY (timestamp, instrument)
+            )
+            """
+        )
+
+    session_maker = async_sessionmaker(engine, expire_on_commit=False)
+
+    @asynccontextmanager
+    async def _factory():
+        session = session_maker()
+        try:
+            yield session
+            await session.commit()
+        except Exception:
+            await session.rollback()
+            raise
+        finally:
+            await session.close()
+
+    return engine, _factory
+
+
+async def _insert_coverage(
+    session_factory,
+    *rows: tuple[str, datetime, datetime],
+) -> None:
+    async with session_factory() as session:
+        for data_type, start_ts, end_ts in rows:
+            session.add(
+                DataCoverageModel(
+                    data_type=data_type,
+                    instrument="GCQ6",
+                    start_ts=start_ts,
+                    end_ts=end_ts,
+                    source="live",
+                )
+            )
+
+
+async def _insert_minute_bars(session_factory, *markers: datetime) -> None:
+    async with session_factory() as session:
+        for marker in markers:
+            session.add(
+                MinuteBarModel(
+                    timestamp=marker,
+                    instrument="GCQ6",
+                    exchange="COMEX",
+                    open=2300.0,
+                    high=2301.0,
+                    low=2299.0,
+                    close=2300.5,
+                    volume=10,
+                    bid_volume=4,
+                    ask_volume=6,
+                    num_trades=3,
+                    source="history",
+                )
+            )
+
+
+async def _coverage_rows(session_factory) -> list[DataCoverageModel]:
+    async with session_factory() as session:
+        result = await session.execute(
+            select(DataCoverageModel).order_by(
+                DataCoverageModel.start_ts,
+                DataCoverageModel.data_type,
+            )
+        )
+        return list(result.scalars().all())
+
+
+def _make_orchestrator(
+    *,
+    session_factory,
+    recorder_started_at: datetime | None,
+    settings=None,
+    bar_repository: _FakeBarRepository | None = None,
+    batch_writer: _FakeBatchWriter | None = None,
+) -> BackfillOrchestrator:
+    orchestrator = BackfillOrchestrator(
+        object(),
+        bar_repository or _FakeBarRepository(),
+        session_factory,
+        SimpleNamespace(started_at=recorder_started_at),
+        settings or _settings(),
+        batch_writer or _FakeBatchWriter(),
+    )
+    orchestrator._fetcher = _FakeFetcher()
+    return orchestrator
+
+
+async def _disable_sleep(monkeypatch) -> None:
+    async def _no_sleep(_seconds: float) -> None:
+        return None
+
+    monkeypatch.setattr("booksmart.backfill.orchestrator.asyncio.sleep", _no_sleep)
+
+
+def _as_utc(value: datetime) -> datetime:
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
+async def test_compute_gaps_excludes_weekend_drops_slivers_and_clips_to_recorder_start():
+    engine, session_factory = await _make_session_factory()
+    try:
+        recorder_started_at = datetime(2026, 6, 15, 12, 1, 30, tzinfo=timezone.utc)
+        now = datetime(2026, 6, 15, 12, 5, 0, tzinfo=timezone.utc)
+        friday_start = datetime(2026, 6, 12, 12, 1, 30, tzinfo=timezone.utc)
+        friday_close = datetime(2026, 6, 12, 21, 0, tzinfo=timezone.utc)
+        sunday_open = datetime(2026, 6, 14, 22, 0, tzinfo=timezone.utc)
+        live_cutoff = datetime(2026, 6, 15, 11, 59, 30, tzinfo=timezone.utc)
+
+        await _insert_coverage(
+            session_factory,
+            ("minute_bar", friday_start, friday_close),
+            ("trade", friday_start, friday_close),
+            ("minute_bar", sunday_open, live_cutoff),
+            ("trade", sunday_open, live_cutoff),
+        )
+        await _insert_minute_bars(
+            session_factory,
+            datetime(2026, 6, 15, 12, 0, tzinfo=timezone.utc),
+        )
+
+        orchestrator = _make_orchestrator(
+            session_factory=session_factory,
+            recorder_started_at=recorder_started_at,
+        )
+
+        gaps = await orchestrator.compute_gaps(now)
+
+        assert [(gap.data_type, gap.start_ts, gap.end_ts) for gap in gaps] == [
+            (
+                "trade",
+                datetime(2026, 6, 15, 11, 59, 30, tzinfo=timezone.utc),
+                recorder_started_at,
+            )
+        ]
+        assert all(gap.start_ts.weekday() != 5 for gap in gaps)
+        assert all(gap.end_ts <= recorder_started_at for gap in gaps)
+    finally:
+        await engine.dispose()
+
+
+async def test_compute_gaps_falls_back_to_now_when_recorder_boundary_missing(caplog):
+    engine, session_factory = await _make_session_factory()
+    try:
+        now = datetime(2026, 6, 14, 22, 2, 0, tzinfo=timezone.utc)
+        orchestrator = _make_orchestrator(
+            session_factory=session_factory,
+            recorder_started_at=None,
+            settings=_settings(backfill_lookback_days=1),
+        )
+
+        with caplog.at_level("WARNING"):
+            gaps = await orchestrator.compute_gaps(now)
+
+        assert [(gap.data_type, gap.start_ts, gap.end_ts) for gap in gaps] == [
+            (
+                "minute_bar",
+                datetime(2026, 6, 14, 22, 0, tzinfo=timezone.utc),
+                now,
+            ),
+            (
+                "trade",
+                datetime(2026, 6, 14, 22, 0, tzinfo=timezone.utc),
+                now,
+            ),
+        ]
+        assert any(
+            "backfill.recorder_boundary_unavailable" in record.getMessage()
+            for record in caplog.records
+        )
+    finally:
+        await engine.dispose()
+
+
+async def test_truncate_oldest_gaps_applies_max_horizon_per_data_type():
+    engine, session_factory = await _make_session_factory()
+    try:
+        orchestrator = _make_orchestrator(
+            session_factory=session_factory,
+            recorder_started_at=datetime(2026, 6, 14, 0, 0, tzinfo=timezone.utc),
+            settings=_settings(backfill_max_gap_hours=72),
+        )
+        first_start = datetime(2026, 6, 10, 0, 0, tzinfo=timezone.utc)
+        first_end = datetime(2026, 6, 12, 0, 0, tzinfo=timezone.utc)
+        second_start = first_end
+        second_end = datetime(2026, 6, 14, 0, 0, tzinfo=timezone.utc)
+
+        truncated = orchestrator._truncate_oldest_gaps(
+            [
+                Gap("minute_bar", "GCQ6", "COMEX", first_start, first_end),
+                Gap("trade", "GCQ6", "COMEX", first_start, first_end),
+                Gap("minute_bar", "GCQ6", "COMEX", second_start, second_end),
+                Gap("trade", "GCQ6", "COMEX", second_start, second_end),
+            ]
+        )
+
+        minute_bar_gaps = [
+            (gap.start_ts, gap.end_ts)
+            for gap in truncated
+            if gap.data_type == "minute_bar"
+        ]
+        trade_gaps = [
+            (gap.start_ts, gap.end_ts)
+            for gap in truncated
+            if gap.data_type == "trade"
+        ]
+
+        assert minute_bar_gaps == [
+            (datetime(2026, 6, 11, 0, 0, tzinfo=timezone.utc), first_end),
+            (second_start, second_end),
+        ]
+        assert trade_gaps == [
+            (datetime(2026, 6, 11, 0, 0, tzinfo=timezone.utc), first_end),
+            (second_start, second_end),
+        ]
+        assert sum(
+            (
+                gap.end_ts - gap.start_ts
+                for gap in truncated
+                if gap.data_type == "minute_bar"
+            ),
+            timedelta(),
+        ) == timedelta(hours=72)
+        assert sum(
+            (
+                gap.end_ts - gap.start_ts
+                for gap in truncated
+                if gap.data_type == "trade"
+            ),
+            timedelta(),
+        ) == timedelta(hours=72)
+    finally:
+        await engine.dispose()
+
+
+async def test_fill_transforms_vp_bars_to_synthetic_trades_and_is_idempotent(monkeypatch):
+    await _disable_sleep(monkeypatch)
+    engine, session_factory = await _make_session_factory()
+    try:
+        batch_writer = _FakeBatchWriter()
+        orchestrator = _make_orchestrator(
+            session_factory=session_factory,
+            recorder_started_at=datetime(2026, 6, 15, 12, 0, tzinfo=timezone.utc),
+            batch_writer=batch_writer,
+        )
+        fetcher = _FakeFetcher()
+        chunk_start = datetime(2026, 6, 15, 10, 0, tzinfo=timezone.utc)
+        chunk_end = datetime(2026, 6, 15, 10, 2, tzinfo=timezone.utc)
+        minute_bars = [
+            _bar(datetime(2026, 6, 15, 10, 1, tzinfo=timezone.utc)),
+            _bar(datetime(2026, 6, 15, 10, 2, tzinfo=timezone.utc)),
+        ]
+        vp_bars = [
+            _bar(
+                datetime(2026, 6, 15, 10, 1, tzinfo=timezone.utc),
+                profile_prices=[2300.001, 2300.004],
+                profile_bid_volumes=[3, 0],
+                profile_ask_volumes=[5, 7],
+                profile_no_aggressor_volumes=[9, 11],
+            ),
+            _bar(
+                datetime(2026, 6, 15, 10, 2, tzinfo=timezone.utc),
+                profile_prices=[],
+                profile_bid_volumes=[],
+                profile_ask_volumes=[],
+            ),
+            _bar(
+                datetime(2026, 6, 15, 10, 2, tzinfo=timezone.utc),
+                profile_prices=None,
+                profile_bid_volumes=None,
+                profile_ask_volumes=None,
+                profile_no_aggressor_volumes=None,
+            ),
+        ]
+        fetcher.add_response(
+            bar_kind="minute",
+            start_ts=chunk_start,
+            end_ts=chunk_end,
+            response=(minute_bars, {"status": "complete"}),
+        )
+        fetcher.add_response(
+            bar_kind="volume_profile",
+            start_ts=chunk_start,
+            end_ts=chunk_end,
+            response=(vp_bars, {"status": "complete"}),
+        )
+        orchestrator._fetcher = fetcher
+
+        gap = Gap(
+            data_type="trade",
+            instrument="GCQ6",
+            exchange="COMEX",
+            start_ts=chunk_start,
+            end_ts=chunk_end,
+        )
+        stats = await orchestrator.fill([gap])
+        coverage_after_first = await _coverage_rows(session_factory)
+
+        fetcher.add_response(
+            bar_kind="minute",
+            start_ts=chunk_start,
+            end_ts=chunk_end,
+            response=(minute_bars, {"status": "complete"}),
+        )
+        fetcher.add_response(
+            bar_kind="volume_profile",
+            start_ts=chunk_start,
+            end_ts=chunk_end,
+            response=(vp_bars, {"status": "complete"}),
+        )
+        rerun_stats = await orchestrator.fill([gap])
+
+        minute_epoch = int(chunk_start.timestamp())
+        trade_ids = sorted(row["trade_id"] for row in batch_writer.rows)
+        assert trade_ids == [
+            f"vp:{minute_epoch}:2300.0010:B",
+            f"vp:{minute_epoch}:2300.0010:S",
+            f"vp:{minute_epoch}:2300.0040:B",
+        ]
+        assert sorted((row["side"], row["volume"]) for row in batch_writer.rows) == [
+            (1, 5),
+            (1, 7),
+            (2, 3),
+        ]
+        assert all(row["ts"] == chunk_start for row in batch_writer.rows)
+        assert len(batch_writer.rows) == 3
+        assert stats.synthetic_trades_written == 3
+        assert rerun_stats.synthetic_trades_written == 3
+        # Typed fill: a trade gap stamps ONLY trade coverage (no minute_bar).
+        assert [
+            (row.data_type, _as_utc(row.start_ts), _as_utc(row.end_ts))
+            for row in coverage_after_first
+        ] == [("trade", chunk_start, chunk_end)]
+        # Synthetic rows carry no fabricated aggressor flag.
+        assert all("aggressor_raw" not in row for row in batch_writer.rows)
+    finally:
+        await engine.dispose()
+
+
+async def test_fill_live_trades_present_skips_synthesis_and_coverage(monkeypatch):
+    await _disable_sleep(monkeypatch)
+    engine, session_factory = await _make_session_factory()
+    try:
+        batch_writer = _FakeBatchWriter()
+        orchestrator = _make_orchestrator(
+            session_factory=session_factory,
+            recorder_started_at=datetime(2026, 6, 15, 12, 0, tzinfo=timezone.utc),
+            batch_writer=batch_writer,
+        )
+        fetcher = _FakeFetcher()
+        chunk_start = datetime(2026, 6, 15, 10, 0, tzinfo=timezone.utc)
+        chunk_end = datetime(2026, 6, 15, 10, 2, tzinfo=timezone.utc)
+        vp_bars = [
+            _bar(
+                datetime(2026, 6, 15, 10, 1, tzinfo=timezone.utc),
+                profile_prices=[2300.001],
+                profile_bid_volumes=[3],
+                profile_ask_volumes=[5],
+            ),
+        ]
+        fetcher.add_response(
+            bar_kind="volume_profile",
+            start_ts=chunk_start,
+            end_ts=chunk_end,
+            response=(vp_bars, {"status": "complete"}),
+        )
+        orchestrator._fetcher = fetcher
+
+        # A single live trade inside the gap must NOT let backfill claim coverage
+        # for the whole range: synthesis is skipped AND no backfill coverage row
+        # is stamped (backfill-type-blind-fill honesty).
+        async with session_factory() as session:
+            await session.execute(
+                text(
+                    "INSERT INTO trades (ts, instrument, price, volume, side, "
+                    "trade_id, source) VALUES "
+                    "(:ts, 'GCQ6', 2300.0, 1, 1, 'live-1', 'live')"
+                ),
+                {"ts": datetime(2026, 6, 15, 10, 1, 30, tzinfo=timezone.utc)},
+            )
+
+        gap = Gap(
+            data_type="trade",
+            instrument="GCQ6",
+            exchange="COMEX",
+            start_ts=chunk_start,
+            end_ts=chunk_end,
+        )
+        stats = await orchestrator.fill([gap])
+
+        assert stats.synthetic_trades_written == 0
+        assert batch_writer.rows == []  # no synthetic trades written
+        assert stats.chunks_fetched == 1  # handled cleanly, not a failure
+        # No backfill coverage stamped over the unrepaired range.
+        assert [
+            (row.data_type, row.source) for row in await _coverage_rows(session_factory)
+        ] == []
+    finally:
+        await engine.dispose()
+
+
+async def test_fill_empty_windows_write_coverage_and_rerun_finds_no_gap(monkeypatch):
+    await _disable_sleep(monkeypatch)
+    engine, session_factory = await _make_session_factory()
+    try:
+        orchestrator = _make_orchestrator(
+            session_factory=session_factory,
+            recorder_started_at=datetime(2026, 6, 14, 22, 4, tzinfo=timezone.utc),
+            settings=_settings(backfill_lookback_days=1),
+        )
+        fetcher = _FakeFetcher()
+        empty_start = datetime(2026, 6, 14, 22, 0, tzinfo=timezone.utc)
+        empty_end = datetime(2026, 6, 14, 22, 2, tzinfo=timezone.utc)
+        zero_bar_start = empty_end
+        zero_bar_end = datetime(2026, 6, 14, 22, 4, tzinfo=timezone.utc)
+
+        fetcher.add_response(
+            bar_kind="minute",
+            start_ts=empty_start,
+            end_ts=empty_end,
+            response=([], {"status": "empty"}),
+        )
+        fetcher.add_response(
+            bar_kind="volume_profile",
+            start_ts=empty_start,
+            end_ts=empty_end,
+            response=([], {"status": "empty"}),
+        )
+        fetcher.add_response(
+            bar_kind="minute",
+            start_ts=zero_bar_start,
+            end_ts=zero_bar_end,
+            response=([], {"status": "complete"}),
+        )
+        fetcher.add_response(
+            bar_kind="volume_profile",
+            start_ts=zero_bar_start,
+            end_ts=zero_bar_end,
+            response=([], {"status": "complete"}),
+        )
+        orchestrator._fetcher = fetcher
+
+        empty_stats = await orchestrator.fill(
+            [
+                Gap(
+                    data_type="minute_bar",
+                    instrument="GCQ6",
+                    exchange="COMEX",
+                    start_ts=empty_start,
+                    end_ts=empty_end,
+                ),
+                Gap(
+                    data_type="trade",
+                    instrument="GCQ6",
+                    exchange="COMEX",
+                    start_ts=empty_start,
+                    end_ts=empty_end,
+                ),
+            ]
+        )
+        zero_bar_stats = await orchestrator.fill(
+            [
+                Gap(
+                    data_type="minute_bar",
+                    instrument="GCQ6",
+                    exchange="COMEX",
+                    start_ts=zero_bar_start,
+                    end_ts=zero_bar_end,
+                ),
+                Gap(
+                    data_type="trade",
+                    instrument="GCQ6",
+                    exchange="COMEX",
+                    start_ts=zero_bar_start,
+                    end_ts=zero_bar_end,
+                ),
+            ]
+        )
+        coverage_rows = await _coverage_rows(session_factory)
+        rerun_gaps = await orchestrator.compute_gaps(
+            datetime(2026, 6, 14, 22, 4, tzinfo=timezone.utc)
+        )
+
+        # Each typed gap yields exactly one coverage row of its own type.
+        assert empty_stats.chunks_fetched == 2
+        assert empty_stats.chunks_failed == 0
+        assert zero_bar_stats.chunks_fetched == 2
+        assert zero_bar_stats.chunks_failed == 0
+        assert [
+            (row.data_type, _as_utc(row.start_ts), _as_utc(row.end_ts))
+            for row in coverage_rows
+        ] == [
+            ("minute_bar", empty_start, empty_end),
+            ("trade", empty_start, empty_end),
+            ("minute_bar", zero_bar_start, zero_bar_end),
+            ("trade", zero_bar_start, zero_bar_end),
+        ]
+        assert rerun_gaps == []
+    finally:
+        await engine.dispose()
+
+
+async def test_backfill_coverage_rerun_is_idempotent():
+    engine, session_factory = await _make_session_factory()
+    try:
+        orchestrator = _make_orchestrator(
+            session_factory=session_factory,
+            recorder_started_at=None,
+        )
+        start = datetime(2026, 6, 15, 12, 0, tzinfo=timezone.utc)
+
+        # Re-running the same repaired chunk must extend the existing coverage row
+        # (natural key data_type/instrument/start_ts/source) rather than hit the
+        # unique index with a duplicate insert.
+        await orchestrator._insert_backfill_coverage(
+            data_type="minute_bar",
+            instrument="GCQ6",
+            start_ts=start,
+            end_ts=start + timedelta(minutes=10),
+        )
+        await orchestrator._insert_backfill_coverage(
+            data_type="minute_bar",
+            instrument="GCQ6",
+            start_ts=start,
+            end_ts=start + timedelta(minutes=30),
+        )
+
+        rows = await _coverage_rows(session_factory)
+        assert len(rows) == 1
+        assert rows[0].source == "backfill"
+        assert _as_utc(rows[0].end_ts) == start + timedelta(minutes=30)
+    finally:
+        await engine.dispose()
+
+
+async def test_fill_chunks_to_24h_retries_once_and_leaves_failed_chunk_unrecorded(
+    monkeypatch,
+):
+    await _disable_sleep(monkeypatch)
+    engine, session_factory = await _make_session_factory()
+    try:
+        orchestrator = _make_orchestrator(
+            session_factory=session_factory,
+            recorder_started_at=datetime(2026, 6, 17, 0, 0, tzinfo=timezone.utc),
+        )
+        fetcher = _FakeFetcher()
+        first_chunk_start = datetime(2026, 6, 15, 0, 0, tzinfo=timezone.utc)
+        first_chunk_end = datetime(2026, 6, 16, 0, 0, tzinfo=timezone.utc)
+        second_chunk_start = first_chunk_end
+        second_chunk_end = datetime(2026, 6, 16, 6, 0, tzinfo=timezone.utc)
+
+        fetcher.add_response(
+            bar_kind="minute",
+            start_ts=first_chunk_start,
+            end_ts=first_chunk_end,
+            response=RuntimeError("first chunk failed"),
+        )
+        fetcher.add_response(
+            bar_kind="minute",
+            start_ts=first_chunk_start,
+            end_ts=first_chunk_end,
+            response=RuntimeError("first chunk failed again"),
+        )
+        fetcher.add_response(
+            bar_kind="minute",
+            start_ts=second_chunk_start,
+            end_ts=second_chunk_end,
+            response=(
+                [_bar(second_chunk_start + timedelta(minutes=1))],
+                {"status": "complete"},
+            ),
+        )
+        orchestrator._fetcher = fetcher
+
+        gap = Gap(
+            data_type="minute_bar",
+            instrument="GCQ6",
+            exchange="COMEX",
+            start_ts=first_chunk_start,
+            end_ts=second_chunk_end,
+        )
+        stats = await orchestrator.fill([gap])
+        coverage_rows = await _coverage_rows(session_factory)
+
+        assert stats.chunks_fetched == 1
+        assert stats.chunks_failed == 1
+        assert all(
+            (call["end"] - call["start"]) <= timedelta(hours=24)
+            for call in fetcher.calls
+        )
+        # Typed fill: a minute_bar gap stamps ONLY minute_bar coverage.
+        assert [
+            (row.data_type, _as_utc(row.start_ts), _as_utc(row.end_ts))
+            for row in coverage_rows
+        ] == [
+            ("minute_bar", second_chunk_start, second_chunk_end),
+        ]
+    finally:
+        await engine.dispose()
+
+
+def _minute_range(start: datetime, count: int) -> list[datetime]:
+    return [start + timedelta(minutes=i) for i in range(count)]
+
+
+async def test_reconcile_writes_coverage_for_present_unledgered_bars():
+    # An out-of-band script wrote minute_bars but no data_coverage row. The
+    # reconcile must stamp coverage for the contiguous present span so the ledger
+    # stops lagging reality (the Phase 6B "catches up at next boot" claim).
+    engine, session_factory = await _make_session_factory()
+    try:
+        now = datetime(2026, 6, 15, 12, 20, tzinfo=timezone.utc)
+        recorder_started_at = now
+        present = _minute_range(datetime(2026, 6, 15, 12, 1, tzinfo=timezone.utc), 10)
+        await _insert_minute_bars(session_factory, *present)
+
+        orchestrator = _make_orchestrator(
+            session_factory=session_factory,
+            recorder_started_at=recorder_started_at,
+            settings=_settings(backfill_lookback_days=1),
+        )
+
+        written = await orchestrator.reconcile_minute_bar_coverage(now)
+
+        assert written == 1
+        rows = await _coverage_rows(session_factory)
+        minute_rows = [r for r in rows if r.data_type == "minute_bar"]
+        assert len(minute_rows) == 1
+        row = minute_rows[0]
+        assert row.source == "backfill"
+        assert _as_utc(row.start_ts) == datetime(2026, 6, 15, 12, 0, tzinfo=timezone.utc)
+        assert _as_utc(row.end_ts) == datetime(2026, 6, 15, 12, 10, tzinfo=timezone.utc)
+
+        # The reconciled range must no longer be re-detected as a minute_bar gap.
+        gaps = await orchestrator.compute_gaps(now)
+        for gap in gaps:
+            if gap.data_type != "minute_bar":
+                continue
+            assert not (
+                gap.start_ts < datetime(2026, 6, 15, 12, 10, tzinfo=timezone.utc)
+                and gap.end_ts > datetime(2026, 6, 15, 12, 1, tzinfo=timezone.utc)
+            )
+    finally:
+        await engine.dispose()
+
+
+async def test_reconcile_splits_span_around_hole_and_leaves_hole_uncovered():
+    # A genuine intra-span hole must split the present run into two coverage
+    # spans and leave the hole itself uncovered — the reconcile must never claim
+    # coverage where bars do not physically exist.
+    engine, session_factory = await _make_session_factory()
+    try:
+        now = datetime(2026, 6, 15, 12, 20, tzinfo=timezone.utc)
+        first_run = _minute_range(datetime(2026, 6, 15, 12, 1, tzinfo=timezone.utc), 3)
+        second_run = _minute_range(datetime(2026, 6, 15, 12, 7, tzinfo=timezone.utc), 3)
+        await _insert_minute_bars(session_factory, *first_run, *second_run)
+
+        orchestrator = _make_orchestrator(
+            session_factory=session_factory,
+            recorder_started_at=now,
+            settings=_settings(backfill_lookback_days=1),
+        )
+
+        written = await orchestrator.reconcile_minute_bar_coverage(now)
+
+        assert written == 2
+        rows = await _coverage_rows(session_factory)
+        spans = sorted(
+            (_as_utc(r.start_ts), _as_utc(r.end_ts))
+            for r in rows
+            if r.data_type == "minute_bar"
+        )
+        assert spans == [
+            (
+                datetime(2026, 6, 15, 12, 0, tzinfo=timezone.utc),
+                datetime(2026, 6, 15, 12, 3, tzinfo=timezone.utc),
+            ),
+            (
+                datetime(2026, 6, 15, 12, 6, tzinfo=timezone.utc),
+                datetime(2026, 6, 15, 12, 9, tzinfo=timezone.utc),
+            ),
+        ]
+        # The hole (12:04..12:06 markers absent) is not covered by any span.
+        assert all(
+            not (start <= datetime(2026, 6, 15, 12, 5, tzinfo=timezone.utc) <= end)
+            for start, end in spans
+        )
+    finally:
+        await engine.dispose()
+
+
+async def test_reconcile_is_idempotent():
+    engine, session_factory = await _make_session_factory()
+    try:
+        now = datetime(2026, 6, 15, 12, 20, tzinfo=timezone.utc)
+        present = _minute_range(datetime(2026, 6, 15, 12, 1, tzinfo=timezone.utc), 10)
+        await _insert_minute_bars(session_factory, *present)
+
+        orchestrator = _make_orchestrator(
+            session_factory=session_factory,
+            recorder_started_at=now,
+            settings=_settings(backfill_lookback_days=1),
+        )
+
+        first = await orchestrator.reconcile_minute_bar_coverage(now)
+        second = await orchestrator.reconcile_minute_bar_coverage(now)
+
+        assert first == 1
+        # Second pass is a no-op: the span it would write is already ledgered, so
+        # it is subtracted out of the candidate windows (no duplicate row).
+        assert second == 0
+        rows = [r for r in await _coverage_rows(session_factory) if r.data_type == "minute_bar"]
+        assert len(rows) == 1
+    finally:
+        await engine.dispose()

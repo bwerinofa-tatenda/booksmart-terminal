@@ -1,0 +1,346 @@
+from datetime import datetime, timezone
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+
+import pytest
+from telegram.constants import ParseMode
+
+from booksmart.core.types import SignalUpdated
+from booksmart.telegram.bot import BookSmartBot
+from booksmart.telegram.rendering import TelegramMessage
+
+
+def _make_update(thread_id: int, text: str, chat_id: int = -1003872663727):
+    message = SimpleNamespace(text=text, message_thread_id=thread_id)
+    message.reply_text = AsyncMock()
+    chat = SimpleNamespace(id=chat_id)
+    update = SimpleNamespace(effective_message=message, effective_chat=chat)
+    return update, message
+
+
+def _as_text(payload: TelegramMessage | str) -> str:
+    if isinstance(payload, TelegramMessage):
+        assert payload.parse_mode == ParseMode.HTML
+        return payload.text
+    return payload
+
+
+@pytest.mark.asyncio
+async def test_handle_thread_input_updates_large_trade_filter():
+    applied_values: list[int] = []
+
+    def _apply_threshold(value: int) -> bool:
+        applied_values.append(value)
+        return True
+
+    bot = BookSmartBot(
+        token="token",
+        group_id="-1003872663727",
+        large_trades_thread_id=1039,
+        liquidity_thread_id=1037,
+        on_large_trade_threshold_update=_apply_threshold,
+    )
+    update, message = _make_update(1039, "25")
+
+    await bot._handle_thread_input(update, None)
+
+    assert applied_values == [25]
+    message.reply_text.assert_awaited_once_with(
+        "<b>LARGE TRADE FILTER</b>\n<b>Status</b>: Set to 25 contracts",
+        parse_mode=ParseMode.HTML,
+        disable_web_page_preview=True,
+    )
+
+
+@pytest.mark.asyncio
+async def test_handle_thread_input_updates_key_level_bucket_width_and_calls_callback():
+    applied_ticks: list[int] = []
+
+    def _apply_ticks(ticks: int) -> bool:
+        applied_ticks.append(ticks)
+        return True
+
+    bot = BookSmartBot(
+        token="token",
+        group_id="-1003872663727",
+        key_levels_thread_id=2350,
+        on_key_level_bucket_ticks_update=_apply_ticks,
+    )
+    update, message = _make_update(2350, "2.5")
+
+    await bot._handle_thread_input(update, None)
+
+    assert bot.key_level_bucket_ticks == 25
+    assert applied_ticks == [25]
+    message.reply_text.assert_awaited_once_with(
+        "<b>KEY LEVEL BIN WIDTH</b>\n<b>Status</b>: Set to $2.50 (25 ticks)",
+        parse_mode=ParseMode.HTML,
+        disable_web_page_preview=True,
+    )
+
+
+@pytest.mark.asyncio
+async def test_handle_thread_input_updates_key_level_top_n():
+    bot = BookSmartBot(
+        token="token",
+        group_id="-1003872663727",
+        key_levels_thread_id=2350,
+    )
+    update, message = _make_update(2350, "top 7")
+
+    await bot._handle_thread_input(update, None)
+
+    assert bot.key_levels_top_n == 7
+    message.reply_text.assert_awaited_once_with(
+        "<b>KEY LEVEL SNAPSHOT DEPTH</b>\n<b>Status</b>: Set to top 7 levels per side",
+        parse_mode=ParseMode.HTML,
+        disable_web_page_preview=True,
+    )
+
+
+@pytest.mark.asyncio
+async def test_handle_thread_input_invalid_key_level_input_shows_guidance():
+    bot = BookSmartBot(
+        token="token",
+        group_id="-1003872663727",
+        key_levels_thread_id=2350,
+    )
+    update, message = _make_update(2350, "abc")
+
+    await bot._handle_thread_input(update, None)
+
+    assert bot.key_levels_top_n == 5
+    assert bot.key_level_bucket_ticks == 25
+    message.reply_text.assert_awaited_once_with(
+        "<b>KEY LEVEL SETTINGS</b>\n"
+        "<b>Status</b>: Unchanged\n"
+        "<b>Accepted</b>: &#x27;top N&#x27; or positive width in dollars/ticks\n"
+        "<b>Examples</b>: top 7, 2.5, $2.5, 25 ticks",
+        parse_mode=ParseMode.HTML,
+        disable_web_page_preview=True,
+    )
+
+
+@pytest.mark.asyncio
+async def test_handle_thread_input_ignores_non_matching_thread():
+    bot = BookSmartBot(
+        token="token",
+        group_id="-1003872663727",
+        large_trades_thread_id=1039,
+        key_levels_thread_id=2350,
+    )
+    update, message = _make_update(9999, "30")
+
+    await bot._handle_thread_input(update, None)
+
+    assert bot.key_level_bucket_ticks == 25
+    message.reply_text.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_send_to_topic_uses_message_thread_for_non_general_topics():
+    bot = BookSmartBot(
+        token="token",
+        group_id="-1003872663727",
+        monitoring_thread_id=1,
+        svi_thread_id=1035,
+    )
+    bot._bot = AsyncMock()
+
+    await bot.broadcast_svi("SVI ALERT")
+
+    bot._bot.send_message.assert_awaited_once_with(
+        chat_id="-1003872663727",
+        text="SVI ALERT",
+        parse_mode=ParseMode.HTML,
+        disable_web_page_preview=True,
+        message_thread_id=1035,
+    )
+
+
+@pytest.mark.asyncio
+async def test_send_to_topic_omits_message_thread_for_general_topic():
+    bot = BookSmartBot(
+        token="token",
+        group_id="-1003872663727",
+        monitoring_thread_id=1,
+    )
+    bot._bot = AsyncMock()
+
+    await bot.broadcast_monitoring("BookSmart alive")
+
+    bot._bot.send_message.assert_awaited_once_with(
+        chat_id="-1003872663727",
+        text="BookSmart alive",
+        parse_mode=ParseMode.HTML,
+        disable_web_page_preview=True,
+    )
+
+
+@pytest.mark.asyncio
+async def test_send_to_topic_splits_long_messages_to_same_thread():
+    bot = BookSmartBot(token="token", group_id="-1003872663727", svi_thread_id=1035)
+    bot._bot = AsyncMock()
+
+    await bot.broadcast_svi("Alpha\n\n" + ("B" * 4000))
+
+    assert bot._bot.send_message.await_count >= 2
+    for call in bot._bot.send_message.await_args_list:
+        assert call.kwargs["chat_id"] == "-1003872663727"
+        assert call.kwargs["message_thread_id"] == 1035
+        assert call.kwargs["parse_mode"] == ParseMode.HTML
+        assert call.kwargs["disable_web_page_preview"] is True
+
+
+@pytest.mark.asyncio
+async def test_send_to_topic_respects_message_envelope_preview_option():
+    bot = BookSmartBot(token="token", group_id="-1003872663727", news_thread_id=2353)
+    bot._bot = AsyncMock()
+
+    await bot.broadcast_news(TelegramMessage("<b>News</b>", disable_web_page_preview=False))
+
+    bot._bot.send_message.assert_awaited_once_with(
+        chat_id="-1003872663727",
+        text="<b>News</b>",
+        parse_mode=ParseMode.HTML,
+        disable_web_page_preview=False,
+        message_thread_id=2353,
+    )
+
+
+@pytest.mark.asyncio
+async def test_broadcast_signal_update_routes_to_signals_thread():
+    """AI signal updates must route to signals_thread_id."""
+    bot = BookSmartBot(
+        token="token",
+        group_id="-1003872663727",
+        signals_thread_id=4,
+        buysell_thread_id=1033,
+    )
+    bot._send_to_topic = AsyncMock()
+    event = SignalUpdated(
+        signal_id="050626NY1",
+        update_type="TARGET_HIT",
+        timestamp=datetime(2026, 4, 22, 8, 15, tzinfo=timezone.utc),
+        target_index=1,
+    )
+
+    await bot.broadcast_signal_update(event)
+
+    bot._send_to_topic.assert_awaited_once()
+    thread_id, payload = bot._send_to_topic.await_args.args
+    text = _as_text(payload)
+    assert thread_id == 4
+    assert "SIGNAL UPDATE - 050626NY1" in text
+    assert "<b>Target</b>: T2" in text
+
+
+@pytest.mark.asyncio
+async def test_broadcast_signal_routes_to_signals_thread():
+    """AI-generated signals must route to signals_thread_id."""
+    bot = BookSmartBot(
+        token="token",
+        group_id="-1003872663727",
+        signals_thread_id=4,
+        buysell_thread_id=1033,
+    )
+    bot._send_to_topic = AsyncMock()
+
+    await bot.broadcast_signal({"signal_type": "LONG", "instrument": "GC", "confidence": "HIGH"})
+
+    bot._send_to_topic.assert_awaited_once()
+    thread_id, payload = bot._send_to_topic.await_args.args
+    text = _as_text(payload)
+    assert thread_id == 4
+    assert "SIGNAL" in text
+
+
+@pytest.mark.asyncio
+async def test_broadcast_key_levels_snapshot_routes_to_key_levels_thread():
+    bot = BookSmartBot(
+        token="token",
+        group_id="-1003872663727",
+        key_levels_thread_id=2350,
+    )
+    bot._send_to_topic = AsyncMock()
+
+    await bot.broadcast_key_levels_snapshot("KEY LEVELS SNAPSHOT")
+
+    bot._send_to_topic.assert_awaited_once_with(2350, "KEY LEVELS SNAPSHOT")
+
+
+@pytest.mark.asyncio
+async def test_broadcast_liquidity_marker_routes_to_liquidity_marker_thread():
+    bot = BookSmartBot(token="token", group_id="-1003872663727", liquidity_marker_thread_id=11249)
+    bot._send_to_topic = AsyncMock()
+
+    await bot.broadcast_liquidity_marker("STACKING")
+
+    bot._send_to_topic.assert_awaited_once_with(11249, "STACKING")
+
+
+@pytest.mark.asyncio
+async def test_broadcast_program_routes_to_buysell_thread():
+    bot = BookSmartBot(token="token", group_id="-1003872663727", buysell_thread_id=1033)
+    bot._send_to_topic = AsyncMock()
+
+    await bot.broadcast_program("PROGRAM DETECTED")
+
+    bot._send_to_topic.assert_awaited_once_with(1033, "PROGRAM DETECTED")
+
+
+@pytest.mark.asyncio
+async def test_broadcast_news_routes_to_news_thread():
+    bot = BookSmartBot(token="token", group_id="-1003872663727", news_thread_id=2353)
+    bot._send_to_topic = AsyncMock()
+
+    await bot.broadcast_news("BREAKING NEWS")
+
+    bot._send_to_topic.assert_awaited_once_with(2353, "BREAKING NEWS")
+
+
+@pytest.mark.asyncio
+async def test_broadcast_hedging_0dte_routes_to_configured_thread():
+    bot = BookSmartBot(token="token", group_id="-1003872663727", hedging_0dte_thread_id=54650)
+    bot._send_to_topic = AsyncMock()
+
+    await bot.broadcast_hedging_0dte("HEDGING PRESSURE 0DTE")
+
+    bot._send_to_topic.assert_awaited_once_with(54650, "HEDGING PRESSURE 0DTE")
+
+
+@pytest.mark.asyncio
+async def test_broadcast_hedging_0dte_noop_when_thread_id_unset():
+    bot = BookSmartBot(token="token", group_id="-1003872663727")
+    bot._send_to_topic = AsyncMock()
+
+    await bot.broadcast_hedging_0dte("HEDGING PRESSURE 0DTE")
+
+    assert bot.hedging_0dte_thread_id == 0
+    bot._send_to_topic.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_broadcast_brief_alert_routes_to_briefs_thread():
+    bot = BookSmartBot(token="token", group_id="-1003872663727", briefs_thread_id=3)
+    bot._send_to_topic = AsyncMock()
+
+    await bot.broadcast_brief_alert("MARKET BRIEF ALERT")
+
+    bot._send_to_topic.assert_awaited_once_with(3, "MARKET BRIEF ALERT")
+
+
+@pytest.mark.asyncio
+async def test_broadcast_brief_formats_markdown_for_briefs_thread():
+    bot = BookSmartBot(token="token", group_id="-1003872663727", briefs_thread_id=3)
+    bot._send_to_topic = AsyncMock()
+
+    await bot.broadcast_brief("15/05/26: NY6\n\n## PRIMARY HYPOTHESIS\nCompression.")
+
+    bot._send_to_topic.assert_awaited_once()
+    thread_id, payload = bot._send_to_topic.await_args.args
+    text = _as_text(payload)
+    assert thread_id == 3
+    assert "<b>GOLD MARKET BRIEF</b>" in text
+    assert "<b>PRIMARY HYPOTHESIS</b>" in text
+    assert "## PRIMARY HYPOTHESIS" not in text

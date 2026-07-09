@@ -1,0 +1,542 @@
+"""Liquidity marker detection and regime classification.
+
+Analyses consecutive depth frames to detect:
+- Liquidity markers: significant volume changes at price levels over a configurable window
+- Regime: RANGE / UPTREND / DOWNTREND / TRANSITIONAL / BREAKOUT_IMMINENT from
+  mid-relative liquidity skew shifts. Regime labels are historical; they now
+  describe book pressure relative to the live mid, not absolute price drift.
+"""
+
+from __future__ import annotations
+
+import logging
+import time
+from collections import deque
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+
+from ...core.event_bus import EventBus
+from ...core.types import (
+    LiquidityMarkerEvent,
+    LiquidityRegimeEvent,
+    SignalHorizon,
+    classify_horizon,
+)
+from .config import HeatmapConfig
+
+logger = logging.getLogger(__name__)
+
+_BBO_NEAR_TICKS = 10
+
+_RegimeScalar = tuple[float, float, float, float, float]
+
+
+@dataclass
+class _PriceAccumulator:
+    net_impact: int = 0
+    order_count: int = 0
+    stacking_count: int = 0
+    pulling_count: int = 0
+    volume_at_window_start: int = 0
+    volume_at_window_end: int = 0
+
+
+class LiquidityMarker:
+    """Detects liquidity marker events and regime from depth frame stream.
+
+    Uses a two-level comparison scheme:
+    - Sub-comparisons every ``sub_comparison_seconds`` detect per-price deltas
+    - Window flushes every ``comparison_window_seconds`` aggregate sub-events
+      and emit ``LiquidityMarkerEvent`` for active price levels
+    """
+
+    def __init__(self, config: HeatmapConfig, event_bus: EventBus) -> None:
+        self.config = config
+        self.event_bus = event_bus
+
+        # ── Marker Detection ─────────────────────────────────────────────
+        self._sub_bid: dict[float, int] = {}
+        self._sub_ask: dict[float, int] = {}
+        self._window_bid: dict[float, int] = {}
+        self._window_ask: dict[float, int] = {}
+        self._last_sub_comparison_mono: float | None = None
+        self._window_start_mono: float | None = None
+        self._accumulators: dict[float, _PriceAccumulator] = {}
+        self._last_mid_price: float = 0.0
+
+        memory_cap = max(
+            50,
+            int(config.marker_window_minutes * 60.0
+                / max(config.comparison_window_seconds, 1.0)),
+        )
+        self._recent_stacking: deque[dict] = deque(maxlen=memory_cap)
+        self._recent_pulling: deque[dict] = deque(maxlen=memory_cap)
+
+        self._magnitude_history: deque[float] = deque(
+            maxlen=max(20, config.marker_percentile_samples)
+        )
+
+        self._mbo_add_count: int = 0
+        self._mbo_delete_count: int = 0
+        self._mbo_modify_count: int = 0
+        self._window_mbo_counts: tuple[int, int, int] = (0, 0, 0)
+
+        self._comparison_window_seconds = float(config.comparison_window_seconds)
+        self._sub_comparison_seconds = float(config.sub_comparison_seconds)
+        self._marker_horizon = classify_horizon(self._comparison_window_seconds)
+
+        # ── Regime Detection ─────────────────────────────────────────────
+        self._regime_frames: deque[_RegimeScalar] = deque(
+            maxlen=config.trend_shift_lookback_frames
+        )
+        self._current_regime: str = "UNKNOWN"
+        self._regime_confidence: float = 0.0
+        self._last_regime_check_mono: float = 0.0
+        self._regime_eval_count: int = 0
+        self._last_frame_timestamp: datetime | None = None
+
+        # ── Imbalance Cache ──────────────────────────────────────────────
+        self._last_imbalance: dict = {
+            "bid_total": 0,
+            "ask_total": 0,
+            "resting_depth_ratio": 1.0,
+            "near_bid": 0,
+            "near_ask": 0,
+            "near_resting_depth_ratio": 1.0,
+        }
+
+    # ── Main entry point ─────────────────────────────────────────────────────
+
+    def on_frame(
+        self,
+        bid_levels: dict[float, int],
+        ask_levels: dict[float, int],
+        mid_price: float,
+        timestamp: datetime,
+        key_levels: list[dict],
+        instrument: str,
+    ) -> None:
+        now_mono = time.monotonic()
+        self._last_frame_timestamp = timestamp
+        self._last_mid_price = mid_price
+        self._regime_frames.append(self._regime_scalar(bid_levels, ask_levels, mid_price))
+
+        if self._last_sub_comparison_mono is None:
+            self._sub_bid = dict(bid_levels)
+            self._sub_ask = dict(ask_levels)
+            self._window_bid = dict(bid_levels)
+            self._window_ask = dict(ask_levels)
+            self._last_sub_comparison_mono = now_mono
+            self._window_start_mono = now_mono
+        else:
+            if now_mono - self._last_sub_comparison_mono >= self._sub_comparison_seconds:
+                self._run_sub_comparison(bid_levels, ask_levels)
+                self._sub_bid = dict(bid_levels)
+                self._sub_ask = dict(ask_levels)
+                self._last_sub_comparison_mono = now_mono
+
+            if (
+                self._window_start_mono is not None
+                and now_mono - self._window_start_mono >= self._comparison_window_seconds
+            ):
+                window_seconds = round(now_mono - self._window_start_mono, 2)
+                self._flush_window(
+                    bid_levels, ask_levels, timestamp, key_levels, instrument, window_seconds
+                )
+                self._window_start_mono = now_mono
+
+        self._update_imbalance(bid_levels, ask_levels, mid_price)
+
+        if now_mono - self._last_regime_check_mono >= self.config.regime_check_interval_seconds:
+            self._detect_regime(timestamp, instrument)
+            self._last_regime_check_mono = now_mono
+
+    def _regime_scalar(
+        self,
+        bid_levels: dict[float, int],
+        ask_levels: dict[float, int],
+        mid_price: float,
+    ) -> _RegimeScalar:
+        bid_vol = float(sum(bid_levels.values()))
+        ask_vol = float(sum(ask_levels.values()))
+        bid_com = (
+            sum(price * vol for price, vol in bid_levels.items()) / bid_vol
+            if bid_vol > 0
+            else 0.0
+        )
+        ask_com = (
+            sum(price * vol for price, vol in ask_levels.items()) / ask_vol
+            if ask_vol > 0
+            else 0.0
+        )
+        return (bid_com, bid_vol, ask_com, ask_vol, mid_price)
+
+    # ── MBO Counting ─────────────────────────────────────────────────────────
+
+    def on_mbo_event(self, action: str) -> None:
+        if not action:
+            return
+        norm = action.upper()
+        if norm == "ADD":
+            self._mbo_add_count += 1
+        elif norm == "DELETE":
+            self._mbo_delete_count += 1
+        elif norm == "MODIFY":
+            self._mbo_modify_count += 1
+
+    # ── Sub-Comparison ───────────────────────────────────────────────────────
+
+    def _run_sub_comparison(
+        self,
+        bid_levels: dict[float, int],
+        ask_levels: dict[float, int],
+    ) -> None:
+        self._compare_levels(bid_levels, self._sub_bid)
+        self._compare_levels(ask_levels, self._sub_ask)
+
+    def _compare_levels(
+        self,
+        current: dict[float, int],
+        previous: dict[float, int],
+    ) -> None:
+        all_prices = set(current) | set(previous)
+        for price in all_prices:
+            vol_now = current.get(price, 0)
+            vol_old = previous.get(price, 0)
+            delta = vol_now - vol_old
+            if delta == 0:
+                continue
+
+            acc = self._accumulators.get(price)
+            if acc is None:
+                acc = _PriceAccumulator(volume_at_window_start=vol_old)
+                self._accumulators[price] = acc
+
+            acc.net_impact += delta
+            acc.order_count += 1
+            acc.volume_at_window_end = vol_now
+            if delta > 0:
+                acc.stacking_count += 1
+            else:
+                acc.pulling_count += 1
+
+    # ── Window Flush ─────────────────────────────────────────────────────────
+
+    def _flush_window(
+        self,
+        bid_levels: dict[float, int],
+        ask_levels: dict[float, int],
+        timestamp: datetime,
+        key_levels: list[dict],
+        instrument: str,
+        window_seconds: float,
+    ) -> None:
+        mbo_add = self._mbo_add_count
+        mbo_del = self._mbo_delete_count
+        mbo_mod = self._mbo_modify_count
+        self._window_mbo_counts = (mbo_add, mbo_del, mbo_mod)
+        self._mbo_add_count = 0
+        self._mbo_delete_count = 0
+        self._mbo_modify_count = 0
+
+        threshold = self.config.marker_threshold
+
+        for price, acc in self._accumulators.items():
+            if abs(acc.net_impact) < threshold:
+                continue
+
+            vol_before = self._window_bid.get(price, 0) + self._window_ask.get(price, 0)
+            vol_after = bid_levels.get(price, 0) + ask_levels.get(price, 0)
+            if vol_before == 0:
+                vol_before = acc.volume_at_window_start
+            if vol_after == 0:
+                vol_after = acc.volume_at_window_end
+
+            dominant = "STACKING" if acc.net_impact > 0 else "PULLING"
+            side = "SELL" if price > self._last_mid_price else "BUY"
+            if side == "BUY":
+                implication = "BULLISH" if dominant == "STACKING" else "BEARISH"
+            else:
+                implication = "BEARISH" if dominant == "STACKING" else "BULLISH"
+
+            matched_kl = next(
+                (kl for kl in key_levels
+                 if kl.get("bucket_start", 0) <= price <= kl.get("bucket_end", 0)),
+                None,
+            )
+            at_key = matched_kl is not None
+            bucket_start = matched_kl["bucket_start"] if matched_kl else None
+            bucket_end = matched_kl["bucket_end"] if matched_kl else None
+
+            size_bucket = self._classify_size(abs(acc.net_impact))
+            self._magnitude_history.append(float(abs(acc.net_impact)))
+
+            entry = {
+                "price": price,
+                "delta": acc.net_impact,
+                "volume_before": vol_before,
+                "volume_after": vol_after,
+                "at_key_level": at_key,
+                "timestamp": timestamp.isoformat(),
+                "timestamp_raw": timestamp,
+                "size_bucket": size_bucket,
+                "order_count": acc.order_count,
+                "dominant": dominant,
+                "side": side,
+                "implication": implication,
+                "window_seconds": window_seconds,
+            }
+            if dominant == "STACKING":
+                self._recent_stacking.append(entry)
+            else:
+                self._recent_pulling.append(entry)
+
+            self.event_bus.publish_sync(
+                LiquidityMarkerEvent(
+                    instrument=instrument,
+                    timestamp=timestamp,
+                    price_level=price,
+                    event_type=dominant,
+                    side=side,
+                    volume_delta=acc.net_impact,
+                    volume_before=vol_before,
+                    volume_after=vol_after,
+                    at_key_level=at_key,
+                    order_count=acc.order_count,
+                    stacking_count=acc.stacking_count,
+                    pulling_count=acc.pulling_count,
+                    dominant=dominant,
+                    implication=implication,
+                    bucket_start=bucket_start,
+                    bucket_end=bucket_end,
+                    mbo_add_count=mbo_add,
+                    mbo_delete_count=mbo_del,
+                    mbo_modify_count=mbo_mod,
+                    size_bucket=size_bucket,
+                    signal_horizon=self._marker_horizon,
+                    window_seconds=window_seconds,
+                    sample_count=mbo_add + mbo_del + mbo_mod,
+                )
+            )
+
+        self._accumulators.clear()
+        self._window_bid = dict(bid_levels)
+        self._window_ask = dict(ask_levels)
+
+    # ── Magnitude Classification ─────────────────────────────────────────────
+
+    def _classify_size(self, magnitude: float) -> str:
+        if len(self._magnitude_history) < 20:
+            return "MEDIUM"
+        ordered = sorted(self._magnitude_history)
+        n = len(ordered)
+        p50 = ordered[n // 2]
+        p90 = ordered[max(0, min(n - 1, int(n * 0.9)))]
+        if magnitude >= p90:
+            return "LARGE"
+        if magnitude >= p50:
+            return "MEDIUM"
+        return "SMALL"
+
+    # ── Resting Depth Metrics ────────────────────────────────────────────────
+
+    def _update_imbalance(
+        self,
+        bid_levels: dict[float, int],
+        ask_levels: dict[float, int],
+        mid_price: float,
+    ) -> None:
+        bid_total = sum(bid_levels.values())
+        ask_total = sum(ask_levels.values())
+
+        near_band = _BBO_NEAR_TICKS * self.config.tick_size
+        near_bid = sum(v for p, v in bid_levels.items() if p >= mid_price - near_band)
+        near_ask = sum(v for p, v in ask_levels.items() if p <= mid_price + near_band)
+
+        self._last_imbalance = {
+            "bid_total": bid_total,
+            "ask_total": ask_total,
+            "resting_depth_ratio": round(bid_total / ask_total, 4) if ask_total > 0 else (
+                99.0 if bid_total > 0 else 1.0
+            ),
+            "near_bid": near_bid,
+            "near_ask": near_ask,
+            "near_resting_depth_ratio": round(near_bid / near_ask, 4) if near_ask > 0 else (
+                99.0 if near_bid > 0 else 1.0
+            ),
+        }
+
+    # ── Regime Detection ─────────────────────────────────────────────────────
+
+    def _detect_regime(self, timestamp: datetime, instrument: str) -> None:
+        frames = list(self._regime_frames)
+        n = len(frames)
+        min_required = self.config.trend_shift_lookback_frames // 4
+        if n < min_required:
+            return
+
+        half = n // 2
+
+        tick = self.config.tick_size
+
+        def bid_skew(frame_slice: list[_RegimeScalar]) -> float:
+            total_vol = skew_sum = 0.0
+            for bid_com, bid_vol, _, _, mid in frame_slice:
+                if bid_vol <= 0:
+                    continue
+                skew_sum += ((bid_com - mid) / tick) * bid_vol
+                total_vol += bid_vol
+            return skew_sum / total_vol if total_vol > 0 else 0.0
+
+        def ask_skew(frame_slice: list[_RegimeScalar]) -> float:
+            total_vol = skew_sum = 0.0
+            for _, _, ask_com, ask_vol, mid in frame_slice:
+                if ask_vol <= 0:
+                    continue
+                skew_sum += ((ask_com - mid) / tick) * ask_vol
+                total_vol += ask_vol
+            return skew_sum / total_vol if total_vol > 0 else 0.0
+
+        recent_bid_skew = bid_skew(frames[half:])
+        older_bid_skew = bid_skew(frames[:half])
+        recent_ask_skew = ask_skew(frames[half:])
+        older_ask_skew = ask_skew(frames[:half])
+
+        bid_shift = recent_bid_skew - older_bid_skew
+        ask_shift = recent_ask_skew - older_ask_skew
+
+        max_shift = max(abs(bid_shift), abs(ask_shift))
+        avg_shift = (bid_shift + ask_shift) / 2.0
+
+        range_max = self.config.regime_range_max_shift
+        breakout_shift = self.config.regime_breakout_shift
+        trend_shift = self.config.regime_trend_shift
+
+        if max_shift < range_max:
+            new_regime = "RANGE"
+            confidence = max(0.3, 1.0 - max_shift / (range_max * 2))
+        elif bid_shift > trend_shift and ask_shift > trend_shift:
+            new_regime = "UPTREND"
+            confidence = min(1.0, avg_shift / (trend_shift + 2))
+        elif bid_shift < -trend_shift and ask_shift < -trend_shift:
+            new_regime = "DOWNTREND"
+            confidence = min(1.0, -avg_shift / (trend_shift + 2))
+        elif abs(bid_shift) > breakout_shift or abs(ask_shift) > breakout_shift:
+            new_regime = "BREAKOUT_IMMINENT"
+            confidence = min(1.0, max_shift / (breakout_shift * 2))
+        elif avg_shift > trend_shift / 2:
+            new_regime = "TRANSITIONAL"
+            confidence = min(0.7, avg_shift / (trend_shift + 2))
+        elif avg_shift < -trend_shift / 2:
+            new_regime = "TRANSITIONAL"
+            confidence = min(0.7, -avg_shift / (trend_shift + 2))
+        else:
+            new_regime = "RANGE"
+            confidence = 0.4
+
+        confidence = round(max(0.1, min(1.0, confidence)), 3)
+        self._regime_eval_count += 1
+
+        if new_regime != self._current_regime:
+            prev = self._current_regime
+            self._current_regime = new_regime
+            self._regime_confidence = confidence
+            logger.info(
+                "Liquidity regime change: %s -> %s (confidence=%.2f bid_shift=%.2f "
+                "ask_shift=%.2f)",
+                prev, new_regime, confidence, bid_shift, ask_shift,
+            )
+            window_seconds = (
+                self.config.trend_shift_lookback_frames
+                * self.config.frame_interval_ms
+                / 1000.0
+            )
+            sample_count = len(self._regime_frames)
+            fill_pct = (
+                min(1.0, sample_count / float(self.config.trend_shift_lookback_frames))
+                if self.config.trend_shift_lookback_frames > 0
+                else 1.0
+            )
+            self.event_bus.publish_sync(
+                LiquidityRegimeEvent(
+                    instrument=instrument,
+                    timestamp=timestamp,
+                    regime=new_regime,
+                    previous_regime=prev,
+                    bid_imbalance_ratio=self._last_imbalance.get("resting_depth_ratio", 1.0),
+                    near_imbalance_ratio=self._last_imbalance.get("near_resting_depth_ratio", 1.0),
+                    confidence=confidence,
+                    signal_horizon=classify_horizon(window_seconds),
+                    window_seconds=window_seconds,
+                    sample_count=sample_count,
+                    window_fill_pct=round(fill_pct, 4),
+                )
+            )
+
+        if self._regime_eval_count % 12 == 0:
+            logger.info(
+                "Liquidity regime evaluation: regime=%s confidence=%.2f bid_shift=%.2f "
+                "ask_shift=%.2f",
+                new_regime, confidence, bid_shift, ask_shift,
+            )
+
+    # ── Session Reset ───────────────────────────────────────────────────────
+
+    def reset_session(self) -> None:
+        self._sub_bid.clear()
+        self._sub_ask.clear()
+        self._window_bid.clear()
+        self._window_ask.clear()
+        self._last_sub_comparison_mono = None
+        self._window_start_mono = None
+        self._accumulators.clear()
+        self._recent_stacking.clear()
+        self._recent_pulling.clear()
+        self._magnitude_history.clear()
+        self._mbo_add_count = 0
+        self._mbo_delete_count = 0
+        self._mbo_modify_count = 0
+        self._window_mbo_counts = (0, 0, 0)
+        self._regime_frames.clear()
+        self._current_regime = "UNKNOWN"
+        self._regime_confidence = 0.0
+        self._last_regime_check_mono = 0.0
+        self._regime_eval_count = 0
+        self._last_imbalance = {
+            "bid_total": 0,
+            "ask_total": 0,
+            "resting_depth_ratio": 1.0,
+            "near_bid": 0,
+            "near_ask": 0,
+            "near_resting_depth_ratio": 1.0,
+        }
+
+    # ── ContextEngine API ────────────────────────────────────────────────────
+
+    def _filter_recent(self, entries: deque[dict]) -> list[dict]:
+        window = timedelta(minutes=self.config.marker_window_minutes)
+        ref = self._last_frame_timestamp or datetime.now(timezone.utc)
+        cutoff = ref - window
+        out: list[dict] = []
+        for entry in entries:
+            ts = entry.get("timestamp_raw")
+            if isinstance(ts, datetime) and ts < cutoff:
+                continue
+            sanitised = {k: v for k, v in entry.items() if k != "timestamp_raw"}
+            out.append(sanitised)
+        return out[-10:]
+
+    def get_summary(self) -> dict:
+        return {
+            "regime": self._current_regime,
+            "regime_confidence": self._regime_confidence,
+            "signal_horizon": SignalHorizon.STRUCTURAL.value,
+            **self._last_imbalance,
+            "active_stacking": self._filter_recent(self._recent_stacking),
+            "active_pulling": self._filter_recent(self._recent_pulling),
+            "mbo_event_counts_last_interval": {
+                "add": self._window_mbo_counts[0],
+                "delete": self._window_mbo_counts[1],
+                "modify": self._window_mbo_counts[2],
+            },
+        }

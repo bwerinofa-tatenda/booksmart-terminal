@@ -1,0 +1,811 @@
+"""MonitoringService — asyncio background task for metrics collection and alerting.
+
+Runs inside the main BookSmart process.  Every 30 s it:
+
+1. Collects process / feed / DB health metrics into the registry.
+2. Flushes the registry and writes the batch to ``system_metrics``.
+3. Evaluates threshold rules and fires Telegram alerts for sustained violations.
+
+A heartbeat message is sent to Telegram every 5 minutes during market hours.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import os
+from datetime import datetime, timezone
+from decimal import Decimal
+
+import psutil
+import structlog
+from sqlalchemy import text
+
+from ..core.database import get_pg_session, pg_health_check
+from ..core.models import SystemMetricModel
+from ..core.timezone import format_local
+from .market_hours import is_gc_market_open
+from .registry import MetricsRegistry
+
+logger = structlog.get_logger(__name__)
+
+# ── Threshold definitions ────────────────────────────────────────────────────
+
+_THRESHOLDS: list[dict] = [
+    {
+        "key": "process.memory_mb",
+        "op": "gt",
+        "value": 1500,
+        "severity": "WARNING",
+        "template": "Memory high: {value:.0f} MB",
+    },
+    {
+        "key": "db.healthy",
+        "op": "eq",
+        "value": 0,
+        "severity": "CRITICAL",
+        "template": "Database unreachable",
+    },
+    {
+        "key": "feed.connected",
+        "op": "eq",
+        "value": 0,
+        "severity": "CRITICAL",
+        "template": "Feed disconnected",
+    },
+    {
+        "key": "bridge.connected",
+        "op": "eq",
+        "value": 0,
+        "severity": "CRITICAL",
+        "template": "Rithmic bridge unreachable",
+    },
+    {
+        "key": "bridge.heartbeat_rtt_ms",
+        "op": "gt",
+        "value": 5000,
+        "severity": "WARNING",
+        "template": "Bridge heartbeat RTT high: {value:.0f}ms",
+    },
+    {
+        "key": "options.connected",
+        "op": "eq",
+        "value": 0,
+        "severity": "CRITICAL",
+        "template": "Options feed down",
+        # Documented warm-up/discovery is 70-110s+ and reconnects ~2-3 min,
+        # so the global 120s sustain would false-fire at every reopen.
+        "sustain": 300,
+    },
+    {
+        # Event-loop stall (2026-06-09 slow-consumer incident): the max lag
+        # sampled since the previous cycle. Sustained multi-second lag means
+        # synchronous work is starving the NATS read path. Must stay high
+        # across consecutive cycles to fire, so a single transient spike does
+        # not page.
+        "key": "event_loop.lag_ms",
+        "op": "gt",
+        "value": 2000,
+        "severity": "WARNING",
+        "template": "Event-loop lag sustained: {value:.0f}ms",
+    },
+    {
+        "key": "recorder.rows_dropped",
+        "op": "delta_gt",
+        "value": 0,
+        "severity": "WARNING",
+        "template": "Recorder dropping rows: {value:.0f} total",
+        "sustain": 120,
+    },
+    {
+        # Commit-coupled ingest loss (Phase 5, C-1): any new loss row means a
+        # batch was dropped before commit and data_coverage was force-closed.
+        "key": "recorder.ingest_loss_rows",
+        "op": "delta_gt",
+        "value": 0,
+        "severity": "CRITICAL",
+        "template": (
+            "INGEST LOSS: {value:.0f} rows dropped before commit — "
+            "data_coverage force-closed; window preserved as a gap for "
+            "backfill. Check DB health / recorder queue."
+        ),
+        "sustain": 0,
+    },
+    {
+        # Bridge gateway failover (Phase 10, C-4): a rotation means the current
+        # Rithmic gateway hit repeated transport failures and we switched hosts.
+        "key": "bridge.gateway_rotations",
+        "op": "delta_gt",
+        "value": 0,
+        "severity": "WARNING",
+        "template": (
+            "BRIDGE FAILOVER: rotated Rithmic gateway ({value:.0f} rotation(s)) — "
+            "verify feed continuity; regional gateway may be down."
+        ),
+        "sustain": 0,
+    },
+    {
+        # Bridge NATS backpressure (Phase 10, C-11): the bounded tick queue dropped
+        # ticks, so downstream stores may have gaps.
+        "key": "bridge.nats_dropped_ticks",
+        "op": "delta_gt",
+        "value": 0,
+        "severity": "WARNING",
+        "template": (
+            "BRIDGE BACKPRESSURE: {value:.0f} tick(s) dropped at the NATS publisher "
+            "queue — downstream may have gaps; check NATS health."
+        ),
+        "sustain": 0,
+    },
+]
+
+_SUSTAINED_SECONDS = 120  # condition must be true for this long before alerting
+_COOLDOWN_SECONDS = 600  # 10 minutes between repeated alerts for same key
+_COLLECTION_INTERVAL = 30  # seconds between collection cycles
+_HEARTBEAT_INTERVAL = 300  # 5 minutes between Telegram heartbeats
+_LAG_PROBE_INTERVAL = 1.0  # seconds between event-loop lag samples
+
+# Feed-reconnect rate alert (2026-06-09 incident signature: a reconnect every
+# 30 min). Fire when this many reconnects land inside the window, then hold off
+# for the cooldown so a flapping feed produces one alert per window, not a
+# storm.
+_RECONNECT_RATE_COUNT = 2
+_RECONNECT_RATE_WINDOW_SECONDS = 1800  # 30 minutes
+_RECONNECT_ALERT_COOLDOWN_SECONDS = 1800  # one rate alert per 30-min window
+
+# Options pipeline-duration WARNING threshold (Phase A timing). Env-tunable so
+# ops can retune without a redeploy; default 5s.
+_PIPELINE_DURATION_WARN_MS = float(
+    os.getenv("OPTIONS_PIPELINE_DURATION_WARN_MS", "5000")
+)
+_PIPELINE_DURATION_COOLDOWN_SECONDS = 600  # one duration warning per 10 min
+_HYPERTABLE_SIZE_TABLES = (
+    "trades",
+    "bbo_quotes",
+    "mbp_snapshots",
+    "options_trades",
+    "large_trade_alerts",
+    "large_trade_followthroughs",
+    "svi_alerts",
+    "uoa_events",
+)
+# pgdata growth is measured against a baseline sample, not the immediately
+# preceding 30s cycle: extrapolating a single short cycle to GB/day false-fires
+# on bursty WAL/autovacuum/chunk allocation (~745 KB in one 30s cycle already
+# exceeds 2 GB/day). Hold the gauge at 0 until the window is at least
+# MIN_WINDOW, then roll the baseline forward only after HORIZON.
+_PGDATA_GROWTH_MIN_WINDOW_SECONDS = 600.0  # 10 min minimum before extrapolating
+_PGDATA_GROWTH_HORIZON_SECONDS = 3600.0  # roll the baseline after ~1 h
+
+
+class MonitoringService:
+    """Asyncio background service for metrics collection and alerting."""
+
+    def __init__(
+        self,
+        bot,
+        registry: MetricsRegistry,
+        *,
+        feed=None,
+        orchestrator=None,
+        options_feed=None,
+        recorder=None,
+        batch_writer=None,
+        db_growth_warn_gb_per_day: float = 2.0,
+    ) -> None:
+        self._bot = bot
+        self._registry = registry
+        self._feed = feed
+        self._orchestrator = orchestrator
+        self._options_feed = options_feed
+        self._recorder = recorder
+        self._batch_writer = batch_writer
+        self._thresholds = [
+            *_THRESHOLDS,
+            {
+                "key": "db.pgdata_growth_gb_per_day",
+                "op": "gt",
+                "value": float(db_growth_warn_gb_per_day),
+                "severity": "WARNING",
+                "template": "Postgres growth high: {value:.2f} GB/day",
+            },
+        ]
+
+        # Alert state tracking
+        self._alert_state: dict[str, datetime] = {}  # key → first-seen UTC
+        self._alert_cooldown: dict[str, datetime] = {}  # key → last-fired UTC
+        self._last_threshold_values: dict[str, float] = {}
+
+        # True once the options feed has reported connected at least once this
+        # service lifetime. The options.connected threshold is suppressed until
+        # then so a feed that has never come up (cold open / Sunday reopen)
+        # cannot fire a false CRITICAL.
+        self._options_seen_connected = False
+
+        self._last_heartbeat: datetime | None = None
+        self._process = psutil.Process()
+        self._task: asyncio.Task | None = None
+
+        # Event-loop lag probe state: max drift (ms) observed since the last
+        # collection cycle exported it.
+        self._lag_max_ms = 0.0
+        self._lag_probe_task: asyncio.Task | None = None
+
+        # Feed-reconnect incident tracking. The cumulative counter is exported
+        # as a gauge; the window holds recent reconnect timestamps for the rate
+        # alert. Only reconnect-reason resets feed this — roll/daily resets are
+        # expected and must never trip the rate alert.
+        self._feed_reconnects = 0
+        self._reconnect_window: list[datetime] = []
+        self._reconnect_alert_last: datetime | None = None
+        self._last_pgdata_sample_at: datetime | None = None
+        self._last_pgdata_bytes: int | None = None
+
+    # ── Lifecycle ─────────────────────────────────────────────────────────
+
+    async def start(self) -> None:
+        """Send startup message and prepare for collection (loop started externally)."""
+        now = datetime.now(timezone.utc)
+        feed_mode = self._resolve_feed_mode()
+        text = f"BookSmart started | {format_local(now, '%H:%M')} CAT\nFeed mode: {feed_mode}"
+        await self._bot.broadcast_monitoring(text)
+        logger.info("monitoring.started", feed_mode=feed_mode)
+
+    async def stop(self) -> None:
+        """Send shutdown message."""
+        now = datetime.now(timezone.utc)
+        text = f"BookSmart stopping | {format_local(now, '%H:%M')} CAT"
+        await self._bot.broadcast_monitoring(text)
+        logger.info("monitoring.stopped")
+
+    def set_gauge(
+        self,
+        key: str,
+        value: float,
+        *,
+        labels: dict[str, str] | None = None,
+    ) -> None:
+        """Public passthrough so external objects push gauges without touching
+        the private registry (e.g. the Flow Analyst runtime, FG-3)."""
+        self._registry.set_gauge(key, value, labels=labels)
+
+    def set_backfill_metrics(
+        self,
+        *,
+        gaps_found: int,
+        chunks_fetched: int,
+        chunks_failed: int,
+        duration_seconds: float,
+        synthetic_trades_written: int,
+    ) -> None:
+        """Publish startup backfill gauges into the shared registry."""
+        self._registry.set_gauge("backfill.gaps_found", float(gaps_found))
+        self._registry.set_gauge("backfill.chunks_fetched", float(chunks_fetched))
+        self._registry.set_gauge("backfill.chunks_failed", float(chunks_failed))
+        self._registry.set_gauge("backfill.duration_seconds", float(duration_seconds))
+        self._registry.set_gauge(
+            "backfill.synthetic_trades_written",
+            float(synthetic_trades_written),
+        )
+
+    # ── Main collection loop (called as asyncio task from main.py) ───────
+
+    async def run_loop(self) -> None:
+        """Infinite collection loop — meant to be wrapped in ``asyncio.create_task``."""
+        # Lag probe lives and dies with the collection loop (2026-06-09
+        # slow-consumer incident: event-loop stalls must stay observable).
+        self._lag_probe_task = asyncio.create_task(self._lag_probe_loop())
+        try:
+            while True:
+                try:
+                    await self._collect_cycle()
+                except asyncio.CancelledError:
+                    raise
+                except Exception:
+                    logger.exception("monitoring.cycle_error")
+                await asyncio.sleep(_COLLECTION_INTERVAL)
+        finally:
+            self._lag_probe_task.cancel()
+
+    async def _lag_probe_loop(self) -> None:
+        """Sample event-loop scheduling lag: sleep 1 s, measure wake-up drift.
+
+        Any positive drift means the loop was blocked by synchronous work.
+        Only the max since the last collection cycle is kept so the 30 s
+        collection cadence cannot hide a transient multi-second stall.
+        """
+        loop = asyncio.get_running_loop()
+        while True:
+            before = loop.time()
+            await asyncio.sleep(_LAG_PROBE_INTERVAL)
+            lag_ms = max(0.0, (loop.time() - before - _LAG_PROBE_INTERVAL) * 1000.0)
+            if lag_ms > self._lag_max_ms:
+                self._lag_max_ms = lag_ms
+
+    # ── Internal: single collection cycle ─────────────────────────────────
+
+    async def _collect_cycle(self) -> None:
+        now = datetime.now(timezone.utc)
+
+        # 1. Collect built-in metrics
+        self._collect_process_metrics()
+        await self._collect_feed_metric()
+        self._collect_options_metric()
+        self._collect_recorder_metric()
+        await self._collect_db_metric(now)
+        self._registry.set_gauge("heartbeat.alive", 1.0)
+
+        # Cumulative reconnect count — exported every cycle so it is always
+        # visible (not only on the cycle a reconnect happens to land in).
+        self._registry.set_gauge("feed.reconnects", float(self._feed_reconnects))
+
+        # Max event-loop lag observed since the previous cycle, then reset.
+        self._registry.set_gauge("event_loop.lag_ms", self._lag_max_ms)
+        self._lag_max_ms = 0.0
+
+        # 2. Flush & persist
+        points = self._registry.flush()
+        if points:
+            await self._persist_metrics(points)
+
+        market_open = is_gc_market_open(now)
+
+        # 3. Evaluate thresholds
+        snapshot = {f"{p.component}.{p.metric_name}": p.value for p in points}
+        threshold_snapshot = snapshot
+        if not market_open:
+            threshold_snapshot = {
+                key: value
+                for key, value in snapshot.items()
+                if not key.startswith(("feed.", "bridge.", "options."))
+            }
+            self._alert_state.pop("feed.connected", None)
+            self._alert_state.pop("bridge.connected", None)
+            self._alert_state.pop("bridge.heartbeat_rtt_ms", None)
+            self._alert_state.pop("options.connected", None)
+        await self._evaluate_thresholds(threshold_snapshot, now)
+
+        # 4. Heartbeat to Telegram (every 5 min, market hours only)
+        if market_open:
+            if (
+                self._last_heartbeat is None
+                or (now - self._last_heartbeat).total_seconds() >= _HEARTBEAT_INTERVAL
+            ):
+                await self._send_heartbeat(now, snapshot)
+                self._last_heartbeat = now
+
+    # ── Metric collectors ─────────────────────────────────────────────────
+
+    def _collect_process_metrics(self) -> None:
+        mem_mb = self._process.memory_info().rss / 1024**2
+        cpu_pct = psutil.cpu_percent(interval=None)
+        self._registry.set_gauge("process.memory_mb", mem_mb)
+        self._registry.set_gauge("process.cpu_pct", cpu_pct)
+
+    async def _collect_feed_metric(self) -> None:
+        if self._feed is not None and hasattr(self._feed, "is_connected"):
+            connected = 1.0 if self._feed.is_connected() else 0.0
+        else:
+            connected = 1.0  # no feed object → skip; assume OK
+        self._registry.set_gauge("feed.connected", connected)
+
+        # Collect bridge metrics if the feed exposes get_status() with bridge data
+        if self._feed is not None and hasattr(self._feed, "get_status"):
+            try:
+                status = self._feed.get_status()
+                if isinstance(status, dict) and "bridge.state" in status:
+                    # Bridge-aware feed (NatsFeed)
+                    # "connected" only covers the NATS link; the bridge keeps publishing
+                    # status while Rithmic is unreachable (state CONNECTING), so the
+                    # Rithmic-side state must be consulted too.
+                    bridge_state = str(status.get("bridge.state", "")).upper()
+                    streaming = bridge_state in ("STREAMING", "CONNECTED")
+                    bridge_connected = 1.0 if status.get("connected", False) and streaming else 0.0
+                    self._registry.set_gauge("bridge.connected", bridge_connected)
+                    self._registry.set_gauge(
+                        "bridge.heartbeat_rtt_ms",
+                        float(status.get("bridge.heartbeat_rtt_ms", 0)),
+                    )
+                    self._registry.set_gauge(
+                        "bridge.reconnects",
+                        float(status.get("bridge.reconnects", 0)),
+                    )
+                    self._registry.set_gauge(
+                        "bridge.trade_count",
+                        float(status.get("bridge.trade_count", 0)),
+                    )
+                    self._registry.set_gauge(
+                        "bridge.mbo_count",
+                        float(status.get("bridge.mbo_count", 0)),
+                    )
+                    self._registry.set_gauge(
+                        "bridge.gateway_rotations",
+                        float(status.get("bridge.gateway_rotations", 0)),
+                    )
+                    self._registry.set_gauge(
+                        "bridge.nats_dropped_ticks",
+                        float(status.get("bridge.nats_dropped_ticks", 0)),
+                    )
+            except Exception:
+                pass  # Don't let bridge metric collection crash the cycle
+
+    def _collect_options_metric(self) -> None:
+        if self._options_feed is None or not hasattr(
+            self._options_feed, "current_options_status"
+        ):
+            return
+        try:
+            connected, _message = self._options_feed.current_options_status()
+            if connected:
+                self._options_seen_connected = True
+            self._registry.set_gauge("options.connected", 1.0 if connected else 0.0)
+        except Exception:
+            pass  # Don't let options metric collection crash the cycle
+
+    def _collect_recorder_metric(self) -> None:
+        if self._batch_writer is None:
+            return
+        try:
+            self._registry.set_gauge(
+                "recorder.rows_written", float(self._batch_writer.rows_written)
+            )
+            self._registry.set_gauge(
+                "recorder.rows_dropped", float(self._batch_writer.rows_dropped)
+            )
+            self._registry.set_gauge(
+                "recorder.write_errors", float(self._batch_writer.write_errors)
+            )
+            self._registry.set_gauge(
+                "recorder.ingest_loss_rows",
+                float(getattr(self._batch_writer, "ingest_loss_rows", 0)),
+            )
+            self._registry.set_gauge(
+                "recorder.queue_depth_max",
+                float(getattr(self._batch_writer, "queue_depth_max", 0)),
+            )
+            decode_errors = (
+                float(getattr(self._recorder, "decode_errors", 0))
+                if self._recorder is not None
+                else 0.0
+            )
+            self._registry.set_gauge("recorder.decode_errors", decode_errors)
+        except Exception:
+            pass  # Don't let recorder metric collection crash the cycle
+
+    async def _collect_db_metric(self, now: datetime) -> None:
+        healthy = 1.0 if await pg_health_check() else 0.0
+        self._registry.set_gauge("db.healthy", healthy)
+        if healthy != 1.0:
+            self._registry.set_gauge("db.pgdata_growth_gb_per_day", 0.0)
+            return
+
+        try:
+            async with get_pg_session() as session:
+                pgdata_bytes = await self._load_pgdata_bytes(session)
+                if pgdata_bytes is not None:
+                    self._registry.set_gauge("db.pgdata_bytes", float(pgdata_bytes))
+                    self._update_pgdata_growth_gauge(pgdata_bytes, now)
+                else:
+                    self._registry.set_gauge("db.pgdata_growth_gb_per_day", 0.0)
+
+                for table_name in _HYPERTABLE_SIZE_TABLES:
+                    total_bytes = await self._load_hypertable_size_bytes(
+                        session,
+                        table_name=table_name,
+                    )
+                    if total_bytes is None:
+                        continue
+                    # Unique key per table — the registry keys gauges on the key
+                    # string alone, so a shared "db.hypertable_size" key would
+                    # let each table overwrite the previous (only the last
+                    # survives). One key per table keeps all series.
+                    self._registry.set_gauge(
+                        f"db.hypertable_size.{table_name}",
+                        float(total_bytes),
+                        labels={"table": table_name},
+                    )
+        except Exception:
+            self._registry.set_gauge("db.pgdata_growth_gb_per_day", 0.0)
+            logger.warning("monitoring.db_metric_failed", exc_info=True)
+
+    async def _load_pgdata_bytes(self, session) -> int | None:
+        try:
+            result = await session.execute(
+                text("SELECT pg_database_size(current_database())")
+            )
+        except Exception:
+            logger.warning("monitoring.db_pgdata_failed", exc_info=True)
+            return None
+        value = result.scalar_one_or_none()
+        return None if value is None else int(value)
+
+    async def _load_hypertable_size_bytes(
+        self,
+        session,
+        *,
+        table_name: str,
+    ) -> int | None:
+        try:
+            result = await session.execute(
+                text(
+                    f"SELECT COALESCE(SUM(total_bytes), 0) "
+                    f"FROM hypertable_detailed_size('{table_name}')"
+                )
+            )
+        except Exception:
+            logger.warning(
+                "monitoring.db_hypertable_size_failed",
+                table=table_name,
+                exc_info=True,
+            )
+            return None
+        value = result.scalar_one_or_none()
+        return None if value is None else int(value)
+
+    def _update_pgdata_growth_gauge(self, pgdata_bytes: int, now: datetime) -> None:
+        # _last_pgdata_* hold the BASELINE sample (rolled forward only after the
+        # horizon), so growth is always measured over a >=10 min window rather
+        # than a single 30s cycle.
+        baseline_at = self._last_pgdata_sample_at
+        baseline_bytes = self._last_pgdata_bytes
+
+        # First sample (or after a reset): establish the baseline, report 0.
+        if baseline_at is None or baseline_bytes is None:
+            self._last_pgdata_sample_at = now
+            self._last_pgdata_bytes = pgdata_bytes
+            self._registry.set_gauge("db.pgdata_growth_gb_per_day", 0.0)
+            return
+
+        elapsed_seconds = (now - baseline_at).total_seconds()
+
+        # Too little history to extrapolate safely — hold at 0, keep baseline.
+        if elapsed_seconds < _PGDATA_GROWTH_MIN_WINDOW_SECONDS:
+            self._registry.set_gauge("db.pgdata_growth_gb_per_day", 0.0)
+            return
+
+        bytes_delta = max(0, pgdata_bytes - baseline_bytes)
+        growth_gb_per_day = (bytes_delta / float(1024**3)) * (
+            86400.0 / elapsed_seconds
+        )
+        self._registry.set_gauge("db.pgdata_growth_gb_per_day", growth_gb_per_day)
+
+        # Roll the baseline forward only once it is older than the horizon, so
+        # the measurement window stays >= ~1 h in steady state.
+        if elapsed_seconds >= _PGDATA_GROWTH_HORIZON_SECONDS:
+            self._last_pgdata_sample_at = now
+            self._last_pgdata_bytes = pgdata_bytes
+
+    # ── Persistence ───────────────────────────────────────────────────────
+
+    @staticmethod
+    async def _persist_metrics(points) -> None:
+        try:
+            async with get_pg_session() as session:
+                for p in points:
+                    row = SystemMetricModel(
+                        time=p.time,
+                        component=p.component,
+                        metric_name=p.metric_name,
+                        value=Decimal(str(p.value)),
+                        labels=p.labels or {},
+                    )
+                    session.add(row)
+        except Exception:
+            logger.exception("monitoring.persist_failed")
+
+    # ── Threshold evaluation ──────────────────────────────────────────────
+
+    async def _evaluate_thresholds(self, snapshot: dict[str, float], now: datetime) -> None:
+        for rule in self._thresholds:
+            key: str = rule["key"]
+
+            # The options feed cannot alert until it has been up at least once
+            # this lifetime — a cold open / Sunday reopen otherwise looks like a
+            # sustained outage from the first cycle.
+            if key == "options.connected" and not self._options_seen_connected:
+                self._alert_state.pop(key, None)
+                continue
+
+            value = snapshot.get(key)
+            if value is None:
+                continue
+
+            op = rule["op"]
+            if op == "delta_gt":
+                previous = self._last_threshold_values.get(key)
+                self._last_threshold_values[key] = value
+                delta = 0.0 if previous is None else value - previous
+                violated = delta > rule["value"]
+            else:
+                violated = (op == "gt" and value > rule["value"]) or (
+                    op == "eq" and value == rule["value"]
+                )
+
+            if violated:
+                if key not in self._alert_state:
+                    self._alert_state[key] = now
+                    continue
+
+                elapsed = (now - self._alert_state[key]).total_seconds()
+                if elapsed < rule.get("sustain", _SUSTAINED_SECONDS):
+                    continue
+
+                # Check cooldown
+                last_fired = self._alert_cooldown.get(key)
+                if last_fired and (now - last_fired).total_seconds() < _COOLDOWN_SECONDS:
+                    continue
+
+                # Fire alert
+                severity = rule["severity"]
+                message = rule["template"].format(value=value)
+                text = f"{severity}: {message}"
+                await self._bot.broadcast_monitoring(text)
+                logger.warning(
+                    "monitoring.alert_fired",
+                    key=key,
+                    severity=severity,
+                    message=message,
+                )
+
+                del self._alert_state[key]
+                self._alert_cooldown[key] = now
+            else:
+                # Condition cleared — reset tracking
+                self._alert_state.pop(key, None)
+
+    # ── Incident alerting (called from critical reset/reconnect paths) ────
+
+    def _safe_alert(self, text: str) -> None:
+        """Deliver a Telegram alert without ever raising into the caller.
+
+        Reset/reconnect handlers run on critical paths (2026-06-09 incident):
+        a failing alert send must never abort the indicator reset. The send is
+        scheduled as a fire-and-forget task; any failure is logged, not raised.
+        """
+        try:
+            loop = asyncio.get_running_loop()
+            loop.create_task(self._deliver_alert(text))
+        except RuntimeError:
+            # No running loop (e.g. called from a sync context without one):
+            # the alert is best-effort, so drop it rather than crash the caller.
+            logger.warning("monitoring.alert_no_loop", text=text)
+        except Exception:
+            logger.exception("monitoring.alert_schedule_failed")
+
+    async def _deliver_alert(self, text: str) -> None:
+        try:
+            await self._bot.broadcast_monitoring(text)
+        except Exception:
+            logger.exception("monitoring.alert_send_failed")
+
+    def record_feed_reconnect(self, now: datetime | None = None) -> None:
+        """Count a feed reconnect and alert if the rate crosses the threshold.
+
+        Increments the cumulative ``feed.reconnects`` gauge and tracks recent
+        reconnects in a 30-minute window. When the window holds at least
+        ``_RECONNECT_RATE_COUNT`` reconnects, fires one WARNING per cooldown so
+        a flapping feed produces one alert per window, not a storm. Roll/daily
+        indicator resets never call this, so they cannot trip the rate alert.
+        """
+        now = now or datetime.now(timezone.utc)
+        self._feed_reconnects += 1
+        self._registry.set_gauge("feed.reconnects", float(self._feed_reconnects))
+
+        cutoff = now.timestamp() - _RECONNECT_RATE_WINDOW_SECONDS
+        self._reconnect_window = [
+            ts for ts in self._reconnect_window if ts.timestamp() >= cutoff
+        ]
+        self._reconnect_window.append(now)
+
+        if len(self._reconnect_window) < _RECONNECT_RATE_COUNT:
+            return
+        if (
+            self._reconnect_alert_last is not None
+            and (now - self._reconnect_alert_last).total_seconds()
+            < _RECONNECT_ALERT_COOLDOWN_SECONDS
+        ):
+            return
+
+        window_min = _RECONNECT_RATE_WINDOW_SECONDS // 60
+        self._safe_alert(
+            f"WARNING: Feed reconnecting repeatedly: "
+            f"{len(self._reconnect_window)} reconnects in {window_min} min "
+            f"(total {self._feed_reconnects})"
+        )
+        self._reconnect_alert_last = now
+        logger.warning(
+            "monitoring.reconnect_rate_alert",
+            window_count=len(self._reconnect_window),
+            total=self._feed_reconnects,
+        )
+
+    def notify_indicator_reset(self, reason: str) -> None:
+        """Alert that indicator state was wiped, tagged with the trigger reason.
+
+        ``reason`` is one of ``reconnect`` / ``roll`` / ``daily``. Roll and
+        daily are expected boundaries; reconnect is the 2026-06-09 incident
+        signature. The reconnect-rate alert is driven by
+        :meth:`record_feed_reconnect`, not this method, so roll/daily resets
+        cannot trip it.
+        """
+        self._safe_alert(f"Indicator state reset ({reason})")
+        logger.info("monitoring.indicator_reset", reason=reason)
+
+    def report_pipeline_duration_ms(
+        self,
+        duration_ms: float,
+        breakdown: str | None = None,
+        now: datetime | None = None,
+    ) -> None:
+        """Record the options pipeline run duration and warn if it is slow.
+
+        Exports ``options.pipeline_duration_ms`` and, when the run exceeds the
+        env-tunable threshold (default 5s), fires a WARNING with the per-stage
+        breakdown attached. Cooldown-limited so a persistently slow pipeline
+        does not storm the channel.
+        """
+        now = now or datetime.now(timezone.utc)
+        self._registry.set_gauge("options.pipeline_duration_ms", float(duration_ms))
+
+        if duration_ms <= _PIPELINE_DURATION_WARN_MS:
+            return
+
+        last_fired = self._alert_cooldown.get("options.pipeline_duration_ms")
+        if (
+            last_fired is not None
+            and (now - last_fired).total_seconds() < _PIPELINE_DURATION_COOLDOWN_SECONDS
+        ):
+            return
+
+        text = f"WARNING: Options pipeline slow: {duration_ms:.0f}ms"
+        if breakdown:
+            text = f"{text} ({breakdown})"
+        self._safe_alert(text)
+        self._alert_cooldown["options.pipeline_duration_ms"] = now
+        logger.warning(
+            "monitoring.pipeline_duration_alert",
+            duration_ms=duration_ms,
+            breakdown=breakdown,
+        )
+
+    # ── Heartbeat ─────────────────────────────────────────────────────────
+
+    async def _send_heartbeat(self, now: datetime, snapshot: dict[str, float]) -> None:
+        feed_status = "connected" if snapshot.get("feed.connected", 1.0) == 1.0 else "disconnected"
+        mem = snapshot.get("process.memory_mb", 0)
+        db_status = "healthy" if snapshot.get("db.healthy", 1.0) == 1.0 else "unreachable"
+
+        # Include bridge status if available (NatsFeed)
+        bridge_line = ""
+        if "bridge.connected" in snapshot:
+            bridge_state = "unknown"
+            bridge_rtt = snapshot.get("bridge.heartbeat_rtt_ms", 0)
+            # Try to get the textual state from the feed's get_status()
+            if self._feed and hasattr(self._feed, "get_status"):
+                try:
+                    fs = self._feed.get_status()
+                    if isinstance(fs, dict):
+                        bridge_state = fs.get("bridge.state", "unknown")
+                except Exception:
+                    pass
+            bridge_line = f" | Bridge: {bridge_state.upper()} | HB RTT: {bridge_rtt:.0f}ms"
+
+        text = (
+            f"BookSmart alive | {format_local(now, '%H:%M')} CAT\n"
+            f"Feed: {feed_status}{bridge_line}\n"
+            f"Memory: {mem:.0f} MB | DB: {db_status}"
+        )
+        await self._bot.broadcast_monitoring(text)
+
+    # ── Helpers ───────────────────────────────────────────────────────────
+
+    def _resolve_feed_mode(self) -> str:
+        if self._feed is None:
+            return "unknown"
+        cls_name = type(self._feed).__name__.lower()
+        if "synthetic" in cls_name:
+            return "synthetic"
+        if "replay" in cls_name:
+            return "replay"
+        if "nats" in cls_name:
+            return "nats"
+        return "rithmic"

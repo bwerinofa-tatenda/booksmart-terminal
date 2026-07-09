@@ -1,0 +1,1059 @@
+"""Tests for the monitoring subsystem: registry, market hours, service, watchdog."""
+
+from __future__ import annotations
+
+import asyncio
+import time
+from datetime import datetime, timedelta, timezone
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# MetricsRegistry
+# ═══════════════════════════════════════════════════════════════════════════════
+
+from booksmart.monitoring.registry import MetricPoint, MetricsRegistry
+
+
+class TestMetricPoint:
+    def test_dataclass_fields(self):
+        now = datetime.now(timezone.utc)
+        mp = MetricPoint(time=now, component="feed", metric_name="latency_ms", value=42.0)
+        assert mp.time == now
+        assert mp.component == "feed"
+        assert mp.metric_name == "latency_ms"
+        assert mp.value == 42.0
+        assert mp.labels == {}
+
+    def test_dataclass_with_labels(self):
+        mp = MetricPoint(
+            time=datetime.now(timezone.utc),
+            component="ai",
+            metric_name="latency_ms",
+            value=850.0,
+            labels={"provider": "claude"},
+        )
+        assert mp.labels == {"provider": "claude"}
+
+
+class TestMetricsRegistry:
+    def test_record_and_flush(self):
+        reg = MetricsRegistry()
+        reg.record("feed.last_tick_age_ms", 1240.0)
+        reg.record("ai.latency_ms", 850.0, labels={"provider": "claude"})
+
+        points = reg.flush()
+        assert len(points) == 2
+
+        feed_point = next(p for p in points if p.component == "feed")
+        assert feed_point.metric_name == "last_tick_age_ms"
+        assert feed_point.value == 1240.0
+
+        ai_point = next(p for p in points if p.component == "ai")
+        assert ai_point.metric_name == "latency_ms"
+        assert ai_point.labels == {"provider": "claude"}
+
+    def test_flush_clears_transient_points(self):
+        reg = MetricsRegistry()
+        reg.record("feed.tick", 1.0)
+        assert len(reg.flush()) == 1
+        assert len(reg.flush()) == 0  # transient points cleared
+
+    def test_gauges_persist_across_flush(self):
+        reg = MetricsRegistry()
+        reg.set_gauge("feed.connected", 1.0)
+
+        points1 = reg.flush()
+        assert len(points1) == 1
+        assert points1[0].value == 1.0
+
+        # Gauge persists
+        points2 = reg.flush()
+        assert len(points2) == 1
+        assert points2[0].value == 1.0
+
+    def test_gauge_overwrite(self):
+        reg = MetricsRegistry()
+        reg.set_gauge("feed.connected", 1.0)
+        reg.set_gauge("feed.connected", 0.0)
+
+        points = reg.flush()
+        gauge_points = [p for p in points if p.metric_name == "connected"]
+        assert len(gauge_points) == 1
+        assert gauge_points[0].value == 0.0
+
+    def test_mixed_records_and_gauges(self):
+        reg = MetricsRegistry()
+        reg.record("feed.tick", 1.0)
+        reg.record("feed.tick", 2.0)
+        reg.set_gauge("db.healthy", 1.0)
+
+        points = reg.flush()
+        # 2 transient + 1 gauge
+        assert len(points) == 3
+
+    def test_split_key_no_dot(self):
+        reg = MetricsRegistry()
+        reg.record("orphan", 99.0)
+        points = reg.flush()
+        assert points[0].component == "unknown"
+        assert points[0].metric_name == "orphan"
+
+    def test_split_key_multiple_dots(self):
+        reg = MetricsRegistry()
+        reg.record("feed.tick.sub.detail", 5.0)
+        points = reg.flush()
+        assert points[0].component == "feed"
+        assert points[0].metric_name == "tick.sub.detail"
+
+    def test_thread_safety(self):
+        """Concurrent writes should not lose data."""
+        import threading
+
+        reg = MetricsRegistry()
+        n = 500
+
+        def writer(offset):
+            for i in range(n):
+                reg.record(f"t.metric_{offset}", float(i))
+
+        threads = [threading.Thread(target=writer, args=(j,)) for j in range(4)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+
+        points = reg.flush()
+        assert len(points) == 4 * n
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Market Hours
+# ═══════════════════════════════════════════════════════════════════════════════
+
+from booksmart.monitoring.market_hours import CME_HOLIDAYS_2026, is_gc_market_open  # noqa: E402
+
+
+class TestMarketHours:
+    def _utc(self, year, month, day, hour=12, minute=0):
+        return datetime(year, month, day, hour, minute, tzinfo=timezone.utc)
+
+    # ── Normal trading hours ──────────────────────────────────────────────
+
+    def test_monday_midday_open(self):
+        # Mon 2026-04-06 12:00 UTC → open
+        assert is_gc_market_open(self._utc(2026, 4, 6, 12, 0)) is True
+
+    def test_wednesday_afternoon_open(self):
+        assert is_gc_market_open(self._utc(2026, 4, 8, 15, 30)) is True
+
+    # ── Daily maintenance break (21:00–22:00 UTC) ────────────────────────
+
+    def test_maintenance_start_closed(self):
+        assert is_gc_market_open(self._utc(2026, 4, 6, 21, 0)) is False
+
+    def test_maintenance_mid_closed(self):
+        assert is_gc_market_open(self._utc(2026, 4, 6, 21, 30)) is False
+
+    def test_maintenance_end_minute_before_closed(self):
+        assert is_gc_market_open(self._utc(2026, 4, 6, 21, 59)) is False
+
+    def test_maintenance_end_open(self):
+        assert is_gc_market_open(self._utc(2026, 4, 6, 22, 0)) is True
+
+    # ── Weekend closure (Fri 21:00 → Sun 22:00) ─────────────────────────
+
+    def test_friday_before_close_open(self):
+        # Fri 2026-04-10 20:59 → open
+        assert is_gc_market_open(self._utc(2026, 4, 10, 20, 59)) is True
+
+    def test_friday_close_closed(self):
+        # Fri 2026-04-10 21:00 → closed
+        assert is_gc_market_open(self._utc(2026, 4, 10, 21, 0)) is False
+
+    def test_saturday_closed(self):
+        # Sat 2026-04-11 12:00 → closed
+        assert is_gc_market_open(self._utc(2026, 4, 11, 12, 0)) is False
+
+    def test_sunday_before_open_closed(self):
+        # Sun 2026-04-12 21:59 → closed
+        assert is_gc_market_open(self._utc(2026, 4, 12, 21, 59)) is False
+
+    def test_sunday_open(self):
+        # Sun 2026-04-12 22:00 → open
+        assert is_gc_market_open(self._utc(2026, 4, 12, 22, 0)) is True
+
+    # ── CME holidays ─────────────────────────────────────────────────────
+
+    def test_new_years_day_closed(self):
+        assert is_gc_market_open(self._utc(2026, 1, 1, 12, 0)) is False
+
+    def test_christmas_closed(self):
+        assert is_gc_market_open(self._utc(2026, 12, 25, 10, 0)) is False
+
+    def test_good_friday_closed(self):
+        assert is_gc_market_open(self._utc(2026, 4, 3, 14, 0)) is False
+
+    def test_holidays_list_complete(self):
+        assert len(CME_HOLIDAYS_2026) == 9
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# MonitoringService
+# ═══════════════════════════════════════════════════════════════════════════════
+
+from booksmart.monitoring.service import MonitoringService  # noqa: E402
+
+
+class TestMonitoringService:
+    def _make_service(self, *, feed=None, options_feed=None, **kwargs):
+        bot = AsyncMock()
+        bot.broadcast_monitoring = AsyncMock()
+        registry = MetricsRegistry()
+        svc = MonitoringService(
+            bot=bot,
+            registry=registry,
+            feed=feed,
+            options_feed=options_feed,
+            **kwargs,
+        )
+        return svc, bot, registry
+
+    @pytest.mark.asyncio
+    async def test_start_sends_startup_message(self):
+        svc, bot, _ = self._make_service()
+        await svc.start()
+        bot.broadcast_monitoring.assert_called_once()
+        msg = bot.broadcast_monitoring.call_args[0][0]
+        assert "BookSmart started" in msg
+        assert "CAT" in msg
+
+    @pytest.mark.asyncio
+    async def test_stop_sends_shutdown_message(self):
+        svc, bot, _ = self._make_service()
+        await svc.stop()
+        bot.broadcast_monitoring.assert_called_once()
+        msg = bot.broadcast_monitoring.call_args[0][0]
+        assert "BookSmart stopping" in msg
+
+    @staticmethod
+    def _patch_db(market_open: bool):
+        """Return a combined context manager that patches DB + market hours."""
+        from contextlib import contextmanager
+
+        @contextmanager
+        def _ctx():
+            # Use MagicMock for session so .add() is a plain mock (no coroutine)
+            fake_session = MagicMock()
+            mock_ctx = AsyncMock()
+            mock_ctx.__aenter__ = AsyncMock(return_value=fake_session)
+            mock_ctx.__aexit__ = AsyncMock(return_value=False)
+
+            with (
+                patch(
+                    "booksmart.monitoring.service.pg_health_check",
+                    new_callable=AsyncMock,
+                    return_value=True,
+                ),
+                patch(
+                    "booksmart.monitoring.service.get_pg_session",
+                    return_value=mock_ctx,
+                ),
+                patch(
+                    "booksmart.monitoring.service.is_gc_market_open",
+                    return_value=market_open,
+                ),
+            ):
+                yield
+
+        return _ctx()
+
+    @pytest.mark.asyncio
+    async def test_collect_cycle_records_process_metrics(self):
+        svc, bot, registry = self._make_service()
+
+        with self._patch_db(market_open=False):
+            await svc._collect_cycle()
+
+        # Verify bot was NOT called for heartbeat (market closed)
+        bot.broadcast_monitoring.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_collect_cycle_sends_heartbeat_when_market_open(self):
+        svc, bot, registry = self._make_service()
+
+        with self._patch_db(market_open=True):
+            await svc._collect_cycle()
+
+        # First cycle with market open → heartbeat sent
+        bot.broadcast_monitoring.assert_called_once()
+        msg = bot.broadcast_monitoring.call_args[0][0]
+        assert "BookSmart alive" in msg
+        assert "Feed:" in msg
+        assert "DB:" in msg
+
+    @pytest.mark.asyncio
+    async def test_feed_connected_metric_with_connected_feed(self):
+        feed = MagicMock()
+        feed.is_connected = MagicMock(return_value=True)
+        svc, bot, registry = self._make_service(feed=feed)
+
+        await svc._collect_feed_metric()
+        # Gauge should be set
+        points = registry.flush()
+        feed_points = [p for p in points if p.component == "feed" and p.metric_name == "connected"]
+        assert len(feed_points) == 1
+        assert feed_points[0].value == 1.0
+
+    @pytest.mark.asyncio
+    async def test_feed_connected_metric_with_disconnected_feed(self):
+        feed = MagicMock()
+        feed.is_connected = MagicMock(return_value=False)
+        svc, bot, registry = self._make_service(feed=feed)
+
+        await svc._collect_feed_metric()
+        points = registry.flush()
+        feed_points = [p for p in points if p.component == "feed" and p.metric_name == "connected"]
+        assert len(feed_points) == 1
+        assert feed_points[0].value == 0.0
+
+    @pytest.mark.asyncio
+    async def test_feed_metric_skipped_when_no_is_connected(self):
+        """Feed without is_connected() method → assume OK (1.0)."""
+        feed = MagicMock(spec=[])  # no methods
+        svc, bot, registry = self._make_service(feed=feed)
+
+        await svc._collect_feed_metric()
+        points = registry.flush()
+        feed_points = [p for p in points if p.component == "feed" and p.metric_name == "connected"]
+        assert len(feed_points) == 1
+        assert feed_points[0].value == 1.0
+
+    @pytest.mark.asyncio
+    async def test_bridge_connected_metric_streaming_state(self):
+        feed = MagicMock()
+        feed.is_connected = MagicMock(return_value=True)
+        feed.get_status = MagicMock(return_value={"connected": True, "bridge.state": "STREAMING"})
+        svc, bot, registry = self._make_service(feed=feed)
+
+        await svc._collect_feed_metric()
+        points = registry.flush()
+        bridge_points = [
+            p for p in points if p.component == "bridge" and p.metric_name == "connected"
+        ]
+        assert len(bridge_points) == 1
+        assert bridge_points[0].value == 1.0
+
+    @pytest.mark.asyncio
+    async def test_bridge_connected_metric_connecting_state(self):
+        """Bridge process publishing status but Rithmic unreachable → gauge 0.0."""
+        feed = MagicMock()
+        feed.is_connected = MagicMock(return_value=True)
+        feed.get_status = MagicMock(return_value={"connected": True, "bridge.state": "CONNECTING"})
+        svc, bot, registry = self._make_service(feed=feed)
+
+        await svc._collect_feed_metric()
+        points = registry.flush()
+        bridge_points = [
+            p for p in points if p.component == "bridge" and p.metric_name == "connected"
+        ]
+        assert len(bridge_points) == 1
+        assert bridge_points[0].value == 0.0
+
+    @pytest.mark.asyncio
+    async def test_bridge_connected_metric_nats_disconnected(self):
+        feed = MagicMock()
+        feed.is_connected = MagicMock(return_value=False)
+        feed.get_status = MagicMock(return_value={"connected": False, "bridge.state": "STREAMING"})
+        svc, bot, registry = self._make_service(feed=feed)
+
+        await svc._collect_feed_metric()
+        points = registry.flush()
+        bridge_points = [
+            p for p in points if p.component == "bridge" and p.metric_name == "connected"
+        ]
+        assert len(bridge_points) == 1
+        assert bridge_points[0].value == 0.0
+
+    @pytest.mark.asyncio
+    async def test_bridge_metrics_skipped_when_no_bridge_state(self):
+        """Status dict without bridge.state → no bridge gauges set."""
+        feed = MagicMock()
+        feed.is_connected = MagicMock(return_value=True)
+        feed.get_status = MagicMock(return_value={"connected": True})
+        svc, bot, registry = self._make_service(feed=feed)
+
+        await svc._collect_feed_metric()
+        points = registry.flush()
+        bridge_points = [p for p in points if p.component == "bridge"]
+        assert bridge_points == []
+
+    @pytest.mark.asyncio
+    async def test_threshold_not_fired_before_sustained(self):
+        """Alert should not fire until condition sustained for 120s."""
+        svc, bot, _ = self._make_service()
+
+        now = datetime.now(timezone.utc)
+        snapshot = {"db.healthy": 0.0}
+
+        await svc._evaluate_thresholds(snapshot, now)
+        bot.broadcast_monitoring.assert_not_called()
+
+        # 60s later — still not enough
+        await svc._evaluate_thresholds(snapshot, now + timedelta(seconds=60))
+        bot.broadcast_monitoring.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_threshold_fired_after_sustained(self):
+        """Alert fires after sustained 120s violation."""
+        svc, bot, _ = self._make_service()
+
+        now = datetime.now(timezone.utc)
+        snapshot = {"db.healthy": 0.0}
+
+        # First observation → records first-seen
+        await svc._evaluate_thresholds(snapshot, now)
+        # 121s later → fires
+        await svc._evaluate_thresholds(snapshot, now + timedelta(seconds=121))
+        bot.broadcast_monitoring.assert_called_once()
+        msg = bot.broadcast_monitoring.call_args[0][0]
+        assert "Database unreachable" in msg
+
+    @pytest.mark.asyncio
+    async def test_threshold_cooldown(self):
+        """After firing, same alert should not re-fire within 10 min."""
+        svc, bot, _ = self._make_service()
+
+        now = datetime.now(timezone.utc)
+        snapshot = {"db.healthy": 0.0}
+
+        # First observation + sustained → fire
+        await svc._evaluate_thresholds(snapshot, now)
+        await svc._evaluate_thresholds(snapshot, now + timedelta(seconds=121))
+        assert bot.broadcast_monitoring.call_count == 1
+
+        # 5 min later → still in cooldown, new sustained violation starts
+        await svc._evaluate_thresholds(snapshot, now + timedelta(seconds=421))
+        await svc._evaluate_thresholds(snapshot, now + timedelta(seconds=542))
+        assert bot.broadcast_monitoring.call_count == 1  # no re-fire
+
+    @pytest.mark.asyncio
+    async def test_threshold_clears_on_recovery(self):
+        """If condition clears, alert state is reset."""
+        svc, bot, _ = self._make_service()
+
+        now = datetime.now(timezone.utc)
+
+        await svc._evaluate_thresholds({"db.healthy": 0.0}, now)
+        assert "db.healthy" in svc._alert_state
+
+        # Condition clears
+        await svc._evaluate_thresholds({"db.healthy": 1.0}, now + timedelta(seconds=30))
+        assert "db.healthy" not in svc._alert_state
+
+    def test_resolve_feed_mode_synthetic(self):
+        feed = MagicMock()
+        type(feed).__name__ = "SyntheticFeed"
+        svc, _, _ = self._make_service(feed=feed)
+        assert svc._resolve_feed_mode() == "synthetic"
+
+    def test_resolve_feed_mode_replay(self):
+        feed = MagicMock()
+        type(feed).__name__ = "ReplayFeed"
+        svc, _, _ = self._make_service(feed=feed)
+        assert svc._resolve_feed_mode() == "replay"
+
+    def test_resolve_feed_mode_nats(self):
+        feed = MagicMock()
+        type(feed).__name__ = "NatsFeed"
+        svc, _, _ = self._make_service(feed=feed)
+        assert svc._resolve_feed_mode() == "nats"
+
+    def test_resolve_feed_mode_none(self):
+        svc, _, _ = self._make_service(feed=None)
+        assert svc._resolve_feed_mode() == "unknown"
+
+    @pytest.mark.asyncio
+    async def test_memory_threshold(self):
+        """Memory > 1500 MB should trigger after sustained period."""
+        svc, bot, _ = self._make_service()
+        now = datetime.now(timezone.utc)
+        snapshot = {"process.memory_mb": 1600.0}
+
+        await svc._evaluate_thresholds(snapshot, now)
+        await svc._evaluate_thresholds(snapshot, now + timedelta(seconds=121))
+        bot.broadcast_monitoring.assert_called_once()
+        msg = bot.broadcast_monitoring.call_args[0][0]
+        assert "Memory high: 1600 MB" in msg
+
+    @pytest.mark.asyncio
+    async def test_feed_disconnected_threshold(self):
+        svc, bot, _ = self._make_service()
+        now = datetime.now(timezone.utc)
+        snapshot = {"feed.connected": 0.0}
+
+        await svc._evaluate_thresholds(snapshot, now)
+        await svc._evaluate_thresholds(snapshot, now + timedelta(seconds=121))
+        bot.broadcast_monitoring.assert_called_once()
+        msg = bot.broadcast_monitoring.call_args[0][0]
+        assert "Feed disconnected" in msg
+
+    @pytest.mark.asyncio
+    async def test_recorder_rows_dropped_delta_threshold_fires_after_sustain(self):
+        svc, bot, _ = self._make_service()
+        now = datetime.now(timezone.utc)
+
+        for i in range(5):
+            await svc._evaluate_thresholds(
+                {"recorder.rows_dropped": float(i)},
+                now + timedelta(seconds=30 * i),
+            )
+            bot.broadcast_monitoring.assert_not_called()
+
+        await svc._evaluate_thresholds(
+            {"recorder.rows_dropped": 5.0},
+            now + timedelta(seconds=150),
+        )
+
+        bot.broadcast_monitoring.assert_called_once()
+        msg = bot.broadcast_monitoring.call_args[0][0]
+        assert "WARNING" in msg
+        assert "Recorder dropping rows: 5 total" in msg
+
+    @pytest.mark.asyncio
+    async def test_recorder_rows_dropped_delta_threshold_resets_on_zero_delta(self):
+        svc, bot, _ = self._make_service()
+        now = datetime.now(timezone.utc)
+
+        for offset, value in (
+            (0, 0.0),
+            (30, 1.0),
+            (60, 2.0),
+            (90, 2.0),
+            (120, 3.0),
+            (150, 4.0),
+        ):
+            await svc._evaluate_thresholds(
+                {"recorder.rows_dropped": value},
+                now + timedelta(seconds=offset),
+            )
+
+        bot.broadcast_monitoring.assert_not_called()
+        assert "recorder.rows_dropped" in svc._alert_state
+
+    @pytest.mark.asyncio
+    async def test_options_metric_set_when_down(self):
+        """options_feed reporting down → gauge options.connected = 0.0."""
+        options_feed = MagicMock()
+        options_feed.current_options_status = MagicMock(return_value=(False, "down"))
+        svc, _, registry = self._make_service(options_feed=options_feed)
+
+        svc._collect_options_metric()
+        points = registry.flush()
+        opt_points = [
+            p for p in points if p.component == "options" and p.metric_name == "connected"
+        ]
+        assert len(opt_points) == 1
+        assert opt_points[0].value == 0.0
+
+    @pytest.mark.asyncio
+    async def test_options_metric_skipped_when_no_options_feed(self):
+        """No options_feed → no options gauge."""
+        svc, _, registry = self._make_service(options_feed=None)
+
+        svc._collect_options_metric()
+        points = registry.flush()
+        opt_points = [p for p in points if p.component == "options"]
+        assert opt_points == []
+
+    @pytest.mark.asyncio
+    async def test_options_down_alert_fires_during_market_hours(self):
+        """Options up once, then down sustained 300s → one CRITICAL alert."""
+        options_feed = MagicMock()
+        # Connected on the first cycle (arms the seen-connected gate), then down.
+        options_feed.current_options_status = MagicMock(
+            side_effect=[(True, ""), (False, "down"), (False, "down")]
+        )
+        svc, bot, _ = self._make_service(options_feed=options_feed)
+
+        t0 = datetime(2026, 4, 6, 12, 0, tzinfo=timezone.utc)
+        t1 = t0 + timedelta(seconds=30)
+        t2 = t1 + timedelta(seconds=301)
+
+        with self._patch_db(market_open=True):
+            with patch("booksmart.monitoring.service.datetime") as mock_dt:
+                mock_dt.now.return_value = t0
+                await svc._collect_cycle()  # connected → arms gate, no alert
+                mock_dt.now.return_value = t1
+                await svc._collect_cycle()  # down → records first-seen
+                msgs = [c[0][0] for c in bot.broadcast_monitoring.call_args_list]
+                assert not any("Options feed down" in m for m in msgs)
+
+                mock_dt.now.return_value = t2
+                await svc._collect_cycle()  # down 301s later → fires
+
+        msgs = [c[0][0] for c in bot.broadcast_monitoring.call_args_list]
+        opt_alerts = [m for m in msgs if "Options feed down" in m]
+        assert len(opt_alerts) == 1
+        assert "CRITICAL" in opt_alerts[0]
+
+    @pytest.mark.asyncio
+    async def test_options_cold_reopen_never_alerts(self):
+        """A feed that has never been up cannot alert, even past 300s."""
+        options_feed = MagicMock()
+        options_feed.current_options_status = MagicMock(return_value=(False, "warming up"))
+        svc, bot, _ = self._make_service(options_feed=options_feed)
+
+        t0 = datetime(2026, 4, 6, 12, 0, tzinfo=timezone.utc)
+
+        with self._patch_db(market_open=True):
+            with patch("booksmart.monitoring.service.datetime") as mock_dt:
+                for offset in (0, 30, 121, 301, 600, 900):
+                    mock_dt.now.return_value = t0 + timedelta(seconds=offset)
+                    await svc._collect_cycle()
+
+        msgs = [c[0][0] for c in bot.broadcast_monitoring.call_args_list]
+        assert not any("Options feed down" in m for m in msgs)
+        assert "options.connected" not in svc._alert_state
+        assert svc._options_seen_connected is False
+
+    @pytest.mark.asyncio
+    async def test_options_sustain_override_no_alert_before_300s(self):
+        """Once connected, a down feed must not alert at the global 120s sustain."""
+        options_feed = MagicMock()
+        options_feed.current_options_status = MagicMock(
+            side_effect=[(True, ""), (False, "down"), (False, "down")]
+        )
+        svc, bot, _ = self._make_service(options_feed=options_feed)
+
+        t0 = datetime(2026, 4, 6, 12, 0, tzinfo=timezone.utc)
+
+        with self._patch_db(market_open=True):
+            with patch("booksmart.monitoring.service.datetime") as mock_dt:
+                mock_dt.now.return_value = t0
+                await svc._collect_cycle()  # connected
+                mock_dt.now.return_value = t0 + timedelta(seconds=30)
+                await svc._collect_cycle()  # down → first-seen
+                mock_dt.now.return_value = t0 + timedelta(seconds=151)
+                await svc._collect_cycle()  # 121s of downtime — past 120s, under 300s
+
+        msgs = [c[0][0] for c in bot.broadcast_monitoring.call_args_list]
+        assert not any("Options feed down" in m for m in msgs)
+
+    @pytest.mark.asyncio
+    async def test_options_down_blip_under_300s_no_alert(self):
+        """Connected, a brief down-blip shorter than 300s, then back up → no alert."""
+        options_feed = MagicMock()
+        options_feed.current_options_status = MagicMock(
+            side_effect=[(True, ""), (False, "blip"), (True, "")]
+        )
+        svc, bot, _ = self._make_service(options_feed=options_feed)
+
+        t0 = datetime(2026, 4, 6, 12, 0, tzinfo=timezone.utc)
+
+        with self._patch_db(market_open=True):
+            with patch("booksmart.monitoring.service.datetime") as mock_dt:
+                mock_dt.now.return_value = t0
+                await svc._collect_cycle()  # connected
+                mock_dt.now.return_value = t0 + timedelta(seconds=30)
+                await svc._collect_cycle()  # down → first-seen
+                mock_dt.now.return_value = t0 + timedelta(seconds=60)
+                await svc._collect_cycle()  # back up → clears state
+
+        msgs = [c[0][0] for c in bot.broadcast_monitoring.call_args_list]
+        assert not any("Options feed down" in m for m in msgs)
+        assert "options.connected" not in svc._alert_state
+
+    @pytest.mark.asyncio
+    async def test_options_down_silent_when_market_closed(self):
+        """Options down off-hours → no broadcast and no lingering alert state."""
+        options_feed = MagicMock()
+        options_feed.current_options_status = MagicMock(return_value=(False, "down"))
+        svc, bot, _ = self._make_service(options_feed=options_feed)
+
+        t0 = datetime(2026, 4, 11, 12, 0, tzinfo=timezone.utc)  # Saturday → closed
+        t1 = t0 + timedelta(seconds=121)
+
+        with self._patch_db(market_open=False):
+            with patch("booksmart.monitoring.service.datetime") as mock_dt:
+                mock_dt.now.return_value = t0
+                await svc._collect_cycle()
+                mock_dt.now.return_value = t1
+                await svc._collect_cycle()
+
+        msgs = [c[0][0] for c in bot.broadcast_monitoring.call_args_list]
+        assert not any("Options feed down" in m for m in msgs)
+        assert "options.connected" not in svc._alert_state
+
+    # ── Event-loop lag probe ──────────────────────────────────────────────
+
+    @pytest.mark.asyncio
+    async def test_collect_cycle_exports_lag_gauge_and_resets_max(self):
+        """event_loop.lag_ms gauge carries the max since the last cycle, then resets."""
+        svc, _, registry = self._make_service()
+        svc._lag_max_ms = 1234.5
+
+        with self._patch_db(market_open=False):
+            await svc._collect_cycle()
+
+        points = registry.flush()
+        lag_points = [
+            p for p in points if p.component == "event_loop" and p.metric_name == "lag_ms"
+        ]
+        assert len(lag_points) == 1
+        assert lag_points[0].value == 1234.5
+        assert svc._lag_max_ms == 0.0
+
+    @pytest.mark.asyncio
+    async def test_lag_probe_records_blocked_loop_drift(self, monkeypatch):
+        """A synchronous block while the probe sleeps is recorded as lag."""
+        monkeypatch.setattr("booksmart.monitoring.service._LAG_PROBE_INTERVAL", 0.01)
+        svc, _, _ = self._make_service()
+
+        probe = asyncio.create_task(svc._lag_probe_loop())
+        await asyncio.sleep(0)  # let the probe enter its first sleep
+        time.sleep(0.1)  # block the event loop synchronously
+        await asyncio.sleep(0.05)  # let the probe wake and record the drift
+        probe.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await probe
+
+        assert svc._lag_max_ms >= 50.0
+
+    @pytest.mark.asyncio
+    async def test_run_loop_starts_and_cancels_lag_probe(self):
+        """run_loop owns the probe task: starts it on entry, cancels it on exit."""
+        svc, _, _ = self._make_service()
+
+        with self._patch_db(market_open=False):
+            loop_task = asyncio.create_task(svc.run_loop())
+            await asyncio.sleep(0.05)  # first cycle runs; probe task created
+            assert svc._lag_probe_task is not None
+            assert not svc._lag_probe_task.done()
+
+            loop_task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await loop_task
+
+        with pytest.raises(asyncio.CancelledError):
+            await svc._lag_probe_task
+
+    # ── Incident alerting: reconnect counter + rate alert ─────────────────
+
+    @staticmethod
+    async def _drain_alerts():
+        """Let fire-and-forget _safe_alert tasks run to completion."""
+        for _ in range(3):
+            await asyncio.sleep(0)
+
+    @pytest.mark.asyncio
+    async def test_record_feed_reconnect_increments_counter_and_gauge(self):
+        """Each reconnect bumps the cumulative counter and exports the gauge."""
+        svc, _, registry = self._make_service()
+
+        base = datetime(2026, 6, 9, 13, 0, tzinfo=timezone.utc)
+        svc.record_feed_reconnect(base)
+        await self._drain_alerts()
+
+        assert svc._feed_reconnects == 1
+        points = registry.flush()
+        gauge = [
+            p for p in points if p.component == "feed" and p.metric_name == "reconnects"
+        ]
+        assert len(gauge) == 1
+        assert gauge[0].value == 1.0
+
+    @pytest.mark.asyncio
+    async def test_reconnect_rate_alert_fires_once_within_cooldown(self):
+        """Two reconnects in 30 min fire exactly one rate alert; a third is muted."""
+        svc, bot, _ = self._make_service()
+
+        base = datetime(2026, 6, 9, 13, 0, tzinfo=timezone.utc)
+        svc.record_feed_reconnect(base)  # first — below count threshold
+        await self._drain_alerts()
+        assert bot.broadcast_monitoring.call_count == 0
+
+        svc.record_feed_reconnect(base + timedelta(minutes=10))  # second — fires
+        await self._drain_alerts()
+        assert bot.broadcast_monitoring.call_count == 1
+        msg = bot.broadcast_monitoring.call_args[0][0]
+        assert "reconnect" in msg.lower()
+        assert "WARNING" in msg
+
+        # Third within the cooldown window: no second alert.
+        svc.record_feed_reconnect(base + timedelta(minutes=20))
+        await self._drain_alerts()
+        assert bot.broadcast_monitoring.call_count == 1
+
+    @pytest.mark.asyncio
+    async def test_reconnect_window_evicts_old_events(self):
+        """Reconnects spaced beyond the 30-min window do not accumulate a rate alert."""
+        svc, bot, _ = self._make_service()
+
+        base = datetime(2026, 6, 9, 13, 0, tzinfo=timezone.utc)
+        svc.record_feed_reconnect(base)
+        # 31 minutes later the first event has aged out of the window, so the
+        # window holds only this one event — no rate alert.
+        svc.record_feed_reconnect(base + timedelta(minutes=31))
+        await self._drain_alerts()
+
+        assert bot.broadcast_monitoring.call_count == 0
+        assert len(svc._reconnect_window) == 1
+
+    # ── Incident alerting: reason-tagged indicator resets ─────────────────
+
+    @pytest.mark.asyncio
+    async def test_indicator_reset_alert_tagged_with_reason(self):
+        """notify_indicator_reset sends a plain-text reason-tagged alert."""
+        svc, bot, _ = self._make_service()
+
+        svc.notify_indicator_reset("reconnect")
+        await self._drain_alerts()
+
+        bot.broadcast_monitoring.assert_called_once()
+        msg = bot.broadcast_monitoring.call_args[0][0]
+        assert "reset" in msg.lower()
+        assert "reconnect" in msg
+
+    @pytest.mark.asyncio
+    async def test_roll_and_daily_reset_do_not_trip_reconnect_rate(self):
+        """Roll/daily resets alert but never count toward the reconnect-rate alert."""
+        svc, bot, _ = self._make_service()
+
+        svc.notify_indicator_reset("roll")
+        svc.notify_indicator_reset("daily")
+        await self._drain_alerts()
+
+        # Both reset incidents announced...
+        msgs = [c[0][0] for c in bot.broadcast_monitoring.call_args_list]
+        assert any("roll" in m for m in msgs)
+        assert any("daily" in m for m in msgs)
+        # ...but none counted as a reconnect or produced a rate alert.
+        assert svc._feed_reconnects == 0
+        assert svc._reconnect_window == []
+        assert svc._reconnect_alert_last is None
+        assert not any("reconnecting repeatedly" in m for m in msgs)
+
+    @pytest.mark.asyncio
+    async def test_safe_alert_never_raises_into_caller(self):
+        """A failing Telegram send must not propagate out of the reset path."""
+        svc, bot, _ = self._make_service()
+        bot.broadcast_monitoring.side_effect = RuntimeError("telegram down")
+
+        # Must not raise even though delivery fails.
+        svc.notify_indicator_reset("reconnect")
+        svc.record_feed_reconnect(datetime(2026, 6, 9, 13, 0, tzinfo=timezone.utc))
+        await self._drain_alerts()  # delivery attempted and swallowed
+
+    # ── Incident alerting: pipeline-duration warning ──────────────────────
+
+    @pytest.mark.asyncio
+    async def test_pipeline_duration_warns_above_threshold_with_breakdown(self, monkeypatch):
+        """A slow pipeline run warns with the timing breakdown and sets the gauge."""
+        monkeypatch.setattr("booksmart.monitoring.service._PIPELINE_DURATION_WARN_MS", 5000.0)
+        svc, bot, registry = self._make_service()
+
+        svc.report_pipeline_duration_ms(
+            6000.0,
+            breakdown="gex_ms=200 insert_ms=5500",
+            now=datetime(2026, 6, 9, 13, 0, tzinfo=timezone.utc),
+        )
+        await self._drain_alerts()
+
+        bot.broadcast_monitoring.assert_called_once()
+        msg = bot.broadcast_monitoring.call_args[0][0]
+        assert "WARNING" in msg
+        assert "6000" in msg
+        assert "insert_ms=5500" in msg
+
+        points = registry.flush()
+        gauge = [
+            p
+            for p in points
+            if p.component == "options" and p.metric_name == "pipeline_duration_ms"
+        ]
+        assert len(gauge) == 1
+        assert gauge[0].value == 6000.0
+
+    @pytest.mark.asyncio
+    async def test_pipeline_duration_below_threshold_no_warning(self, monkeypatch):
+        """A fast pipeline run sets the gauge but does not warn."""
+        monkeypatch.setattr("booksmart.monitoring.service._PIPELINE_DURATION_WARN_MS", 5000.0)
+        svc, bot, registry = self._make_service()
+
+        svc.report_pipeline_duration_ms(120.0)
+        await self._drain_alerts()
+
+        bot.broadcast_monitoring.assert_not_called()
+        points = registry.flush()
+        gauge = [
+            p
+            for p in points
+            if p.component == "options" and p.metric_name == "pipeline_duration_ms"
+        ]
+        assert len(gauge) == 1
+        assert gauge[0].value == 120.0
+
+    @pytest.mark.asyncio
+    async def test_pipeline_duration_warning_respects_cooldown(self, monkeypatch):
+        """Two slow runs inside the cooldown produce a single warning."""
+        monkeypatch.setattr("booksmart.monitoring.service._PIPELINE_DURATION_WARN_MS", 5000.0)
+        svc, bot, _ = self._make_service()
+
+        base = datetime(2026, 6, 9, 13, 0, tzinfo=timezone.utc)
+        svc.report_pipeline_duration_ms(7000.0, now=base)
+        svc.report_pipeline_duration_ms(8000.0, now=base + timedelta(minutes=1))
+        await self._drain_alerts()
+
+        assert bot.broadcast_monitoring.call_count == 1
+
+    # ── Event-loop lag sustained threshold ────────────────────────────────
+
+    @pytest.mark.asyncio
+    async def test_lag_gauge_sustained_threshold_alerts(self):
+        """event_loop.lag_ms above 2s, sustained past the window, fires a WARNING."""
+        svc, bot, _ = self._make_service()
+
+        t0 = datetime(2026, 6, 9, 13, 0, tzinfo=timezone.utc)
+        # First breach only arms the sustain timer (first-seen recorded).
+        await svc._evaluate_thresholds({"event_loop.lag_ms": 3000.0}, t0)
+        assert bot.broadcast_monitoring.call_count == 0
+        assert "event_loop.lag_ms" in svc._alert_state
+
+        # Still breaching past the sustain window → alert.
+        later = t0 + timedelta(seconds=121)
+        await svc._evaluate_thresholds({"event_loop.lag_ms": 3000.0}, later)
+        assert bot.broadcast_monitoring.call_count == 1
+        msg = bot.broadcast_monitoring.call_args[0][0]
+        assert "lag" in msg.lower()
+        assert "WARNING" in msg
+
+    @pytest.mark.asyncio
+    async def test_lag_gauge_transient_spike_does_not_alert(self):
+        """A single below-threshold cycle clears the sustain timer (no alert)."""
+        svc, bot, _ = self._make_service()
+
+        t0 = datetime(2026, 6, 9, 13, 0, tzinfo=timezone.utc)
+        await svc._evaluate_thresholds({"event_loop.lag_ms": 3000.0}, t0)
+        # Next cycle lag back to normal — timer resets.
+        await svc._evaluate_thresholds({"event_loop.lag_ms": 50.0}, t0 + timedelta(seconds=30))
+        assert "event_loop.lag_ms" not in svc._alert_state
+        assert bot.broadcast_monitoring.call_count == 0
+
+    @pytest.mark.asyncio
+    async def test_pgdata_growth_alert_fires_when_sustained_above_threshold(self):
+        svc, bot, _ = self._make_service(db_growth_warn_gb_per_day=2.0)
+
+        t0 = datetime(2026, 6, 9, 13, 0, tzinfo=timezone.utc)
+        await svc._evaluate_thresholds({"db.pgdata_growth_gb_per_day": 3.5}, t0)
+        assert bot.broadcast_monitoring.call_count == 0
+        assert "db.pgdata_growth_gb_per_day" in svc._alert_state
+
+        await svc._evaluate_thresholds(
+            {"db.pgdata_growth_gb_per_day": 3.5},
+            t0 + timedelta(seconds=121),
+        )
+        assert bot.broadcast_monitoring.call_count == 1
+        msg = bot.broadcast_monitoring.call_args[0][0]
+        assert "WARNING" in msg
+        assert "growth" in msg.lower()
+
+    @pytest.mark.asyncio
+    async def test_pgdata_growth_alert_does_not_fire_below_threshold(self):
+        svc, bot, _ = self._make_service(db_growth_warn_gb_per_day=2.0)
+
+        t0 = datetime(2026, 6, 9, 13, 0, tzinfo=timezone.utc)
+        await svc._evaluate_thresholds({"db.pgdata_growth_gb_per_day": 1.5}, t0)
+        await svc._evaluate_thresholds(
+            {"db.pgdata_growth_gb_per_day": 1.5},
+            t0 + timedelta(seconds=121),
+        )
+        assert "db.pgdata_growth_gb_per_day" not in svc._alert_state
+        assert bot.broadcast_monitoring.call_count == 0
+
+    @pytest.mark.asyncio
+    async def test_pgdata_growth_gauge_measures_over_baseline_window(self):
+        svc, _, registry = self._make_service()
+        t0 = datetime(2026, 6, 9, 13, 0, tzinfo=timezone.utc)
+
+        # First sample establishes the baseline -> 0 (no prior to compare).
+        svc._update_pgdata_growth_gauge(1_000_000_000, t0)
+        assert registry._gauges["db.pgdata_growth_gb_per_day"][0] == 0.0
+
+        # Within the 10-min minimum window -> still 0 (no short-cycle extrapolation).
+        svc._update_pgdata_growth_gauge(1_500_000_000, t0 + timedelta(minutes=5))
+        assert registry._gauges["db.pgdata_growth_gb_per_day"][0] == 0.0
+
+        # >= 10-min window -> growth measured over the full window from baseline:
+        # exactly 1 GiB over 20 min = 72 GiB/day.
+        svc._update_pgdata_growth_gauge(
+            1_000_000_000 + 1024**3, t0 + timedelta(minutes=20)
+        )
+        rate = registry._gauges["db.pgdata_growth_gb_per_day"][0]
+        assert rate == pytest.approx(72.0, rel=1e-3)
+
+    @pytest.mark.asyncio
+    async def test_pgdata_growth_gauge_zero_on_shrink(self):
+        svc, _, registry = self._make_service()
+        t0 = datetime(2026, 6, 9, 13, 0, tzinfo=timezone.utc)
+        svc._update_pgdata_growth_gauge(2_000_000_000, t0)
+        # pgdata shrank (compression/retention) -> clamp to 0, never negative.
+        svc._update_pgdata_growth_gauge(1_000_000_000, t0 + timedelta(minutes=20))
+        assert registry._gauges["db.pgdata_growth_gb_per_day"][0] == 0.0
+
+    @pytest.mark.asyncio
+    async def test_hypertable_size_gauges_unique_per_table(self, monkeypatch):
+        svc, _, registry = self._make_service()
+
+        class _FakeCM:
+            async def __aenter__(self):
+                return object()
+
+            async def __aexit__(self, *exc):
+                return False
+
+        monkeypatch.setattr(
+            "booksmart.monitoring.service.pg_health_check",
+            AsyncMock(return_value=True),
+        )
+        monkeypatch.setattr(
+            "booksmart.monitoring.service.get_pg_session",
+            lambda: _FakeCM(),
+        )
+        svc._load_pgdata_bytes = AsyncMock(return_value=1_000_000)
+        svc._load_hypertable_size_bytes = AsyncMock(return_value=12345)
+
+        await svc._collect_db_metric(
+            datetime(2026, 6, 9, 13, 0, tzinfo=timezone.utc)
+        )
+
+        size_keys = [
+            k for k in registry._gauges if k.startswith("db.hypertable_size.")
+        ]
+        # One gauge per table — not collapsed onto a single shared key.
+        assert len(size_keys) == 8
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# SystemMetricModel
+# ═══════════════════════════════════════════════════════════════════════════════
+
+
+class TestSystemMetricModel:
+    def test_model_tablename(self):
+        from booksmart.core.models import SystemMetricModel
+
+        assert SystemMetricModel.__tablename__ == "system_metrics"
+
+    def test_model_columns(self):
+        from booksmart.core.models import SystemMetricModel
+
+        col_names = {c.name for c in SystemMetricModel.__table__.columns}
+        assert col_names == {"time", "component", "metric_name", "value", "labels"}
+
+    def test_model_primary_key(self):
+        from booksmart.core.models import SystemMetricModel
+
+        pk_cols = {c.name for c in SystemMetricModel.__table__.primary_key.columns}
+        assert pk_cols == {"time", "component", "metric_name"}

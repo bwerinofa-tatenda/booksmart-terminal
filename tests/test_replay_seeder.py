@@ -1,0 +1,1035 @@
+from __future__ import annotations
+
+import asyncio
+import json
+from contextlib import asynccontextmanager
+from datetime import date, datetime, timedelta, timezone
+from types import SimpleNamespace
+
+import pytest
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.pool import StaticPool
+
+import booksmart.core.runtime_flags as runtime_flags
+from booksmart.backfill.seeder import ReplaySeeder, _merge_program_streams
+from booksmart.core.event_bus import EventBus
+from booksmart.core.types import (
+    BBOEvent,
+    DeltaUpdate,
+    ProgramDetectionEvent,
+    Regime,
+    SVIUpdate,
+    Side,
+    TradeEvent,
+)
+from booksmart.indicators.absorption.config import AbsorptionConfig
+from booksmart.indicators.absorption.detector import AbsorptionDetector
+from booksmart.indicators.buysell_program.config import BuySellConfig
+from booksmart.indicators.buysell_program.detection_manager import DetectionManager
+from booksmart.indicators.delta.tracker import DeltaTracker
+from booksmart.indicators.large_trades import LargeTradeTracker
+from booksmart.indicators.liquidity.clustering import LiquidityClusterer
+from booksmart.indicators.liquidity.config import HeatmapConfig
+from booksmart.indicators.svi.config import SVIConfig
+from booksmart.indicators.svi.tracker import SVITracker
+from booksmart.indicators.volume_profile.tracker import VolumeProfileTracker
+from booksmart.main import _event_predates_capture_boundary, register_indicator_output_handlers
+from booksmart.options.engine import OptionsEngine
+from booksmart.options.types import OptionQuote, OptionType, OptionsChainSnapshot
+from booksmart.options.uoa.adv_fetcher import ADVFetcher
+from booksmart.options.uoa.detector import UOADetector
+
+
+NOW = datetime(2026, 6, 15, 12, 0, tzinfo=timezone.utc)
+INSTRUMENT = "GCM6"
+OPTION_SYMBOL = "OGQ6C2300"
+
+
+@pytest.fixture(autouse=True)
+def _reset_seeding_flag():
+    runtime_flags.set_seeding_active(False)
+    yield
+    runtime_flags.set_seeding_active(False)
+
+
+class _FakeBatchWriter:
+    def __init__(self) -> None:
+        self.rows: list[tuple[str, dict]] = []
+
+    def add(self, table_key: str, row: dict) -> None:
+        self.rows.append((table_key, row))
+
+
+class _FakeBot:
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, str]] = []
+
+    async def broadcast_buysell(self, text: str) -> None:
+        self.calls.append(("broadcast_buysell", text))
+
+    async def broadcast_svi_alert(self, text: str) -> None:
+        self.calls.append(("broadcast_svi_alert", text))
+
+    async def broadcast_large_trade(self, text: str) -> None:
+        self.calls.append(("broadcast_large_trade", text))
+
+    async def broadcast_liquidity_marker(self, text: str) -> None:
+        self.calls.append(("broadcast_liquidity_marker", text))
+
+    async def broadcast_absorption(self, text: str) -> None:
+        self.calls.append(("broadcast_absorption", text))
+
+    async def broadcast_sweep(self, text: str) -> None:
+        self.calls.append(("broadcast_sweep", text))
+
+    async def broadcast_uoa(self, text: str) -> None:
+        self.calls.append(("broadcast_uoa", text))
+
+
+class _FakeLevelReactionMonitor:
+    def on_marker(self, event) -> None:
+        pass
+
+    def on_absorption(self, event) -> None:
+        pass
+
+    def on_sweep(self, event) -> None:
+        pass
+
+    def on_trade(self, event) -> None:
+        pass
+
+
+class _TrackingDetectionManager(DetectionManager):
+    def __init__(self, event_bus, config: BuySellConfig | None = None) -> None:
+        super().__init__(event_bus, config=config or BuySellConfig.for_gold())
+        self.mark_warm_calls = 0
+
+    def mark_warm(self) -> None:
+        self.mark_warm_calls += 1
+        super().mark_warm()
+
+
+class _NoopOptionsEngine:
+    def __init__(self, symbol: str = "GC") -> None:
+        self.config = SimpleNamespace(symbol=symbol)
+
+    async def seed_oi_baseline(self, now: datetime | None = None) -> int:
+        return 0
+
+
+class _SlowOptionsEngine:
+    def __init__(self, sleep_seconds: float, symbol: str = "GC") -> None:
+        self.config = SimpleNamespace(symbol=symbol)
+        self.sleep_seconds = sleep_seconds
+
+    async def seed_oi_baseline(self, now: datetime | None = None) -> int:
+        await asyncio.sleep(self.sleep_seconds)
+        return 0
+
+
+class _GreeksReadyFeed:
+    @staticmethod
+    def provides_greeks() -> bool:
+        return True
+
+
+class _StubOptionsRepository:
+    def __init__(self, snapshot: dict, strike_rows: list[dict]) -> None:
+        self._snapshot = snapshot
+        self._strike_rows = strike_rows
+
+    async def get_latest_snapshot(self, symbol: str) -> dict | None:
+        return self._snapshot if self._snapshot.get("symbol") == symbol else None
+
+    async def get_strikes_by_snapshot(self, snapshot_id: int) -> list[dict]:
+        if snapshot_id != int(self._snapshot["id"]):
+            return []
+        return list(self._strike_rows)
+
+
+class _LateProgramPublishSeeder(ReplaySeeder):
+    def __init__(self, session_factory, indicators_bundle, settings, event_bus: EventBus) -> None:
+        super().__init__(session_factory, indicators_bundle, settings)
+        self._event_bus = event_bus
+
+    async def _seed_uoa(self, now: datetime) -> int:
+        self._event_bus.publish_sync(
+            ProgramDetectionEvent(
+                instrument=INSTRUMENT,
+                timestamp=now,
+                regime=Regime.BUY_PROGRAM,
+                confidence=0.95,
+                method="THRESHOLD",
+            )
+        )
+        return 0
+
+
+async def _make_session_factory():
+    engine = create_async_engine(
+        "sqlite+aiosqlite:///:memory:",
+        poolclass=StaticPool,
+    )
+    async with engine.begin() as conn:
+        await conn.exec_driver_sql(
+            """
+            CREATE TABLE trades (
+                ts TIMESTAMP NOT NULL,
+                instrument TEXT NOT NULL,
+                price REAL NOT NULL,
+                volume INTEGER NOT NULL,
+                side INTEGER NOT NULL,
+                aggressor_raw INTEGER,
+                trade_id TEXT NOT NULL,
+                source TEXT NOT NULL,
+                PRIMARY KEY (ts, instrument, trade_id)
+            )
+            """
+        )
+        await conn.exec_driver_sql(
+            """
+            CREATE TABLE data_coverage (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                data_type TEXT NOT NULL,
+                instrument TEXT NOT NULL,
+                start_ts TIMESTAMP NOT NULL,
+                end_ts TIMESTAMP NOT NULL,
+                source TEXT NOT NULL,
+                created_at TIMESTAMP,
+                updated_at TIMESTAMP
+            )
+            """
+        )
+        await conn.exec_driver_sql(
+            """
+            CREATE TABLE bbo_quotes (
+                ts TIMESTAMP NOT NULL,
+                instrument TEXT NOT NULL,
+                bid REAL,
+                ask REAL,
+                bid_size INTEGER,
+                ask_size INTEGER,
+                PRIMARY KEY (ts, instrument)
+            )
+            """
+        )
+        await conn.exec_driver_sql(
+            """
+            CREATE TABLE large_trade_alerts (
+                ts TIMESTAMP NOT NULL,
+                instrument TEXT NOT NULL,
+                threshold_contracts INTEGER,
+                trade_volume INTEGER,
+                side TEXT,
+                price REAL,
+                trade_id TEXT NOT NULL,
+                PRIMARY KEY (ts, instrument, trade_id)
+            )
+            """
+        )
+        await conn.exec_driver_sql(
+            """
+            CREATE TABLE clusterer_checkpoints (
+                ts TIMESTAMP NOT NULL,
+                instrument TEXT NOT NULL,
+                checkpoints TEXT,
+                PRIMARY KEY (ts, instrument)
+            )
+            """
+        )
+        await conn.exec_driver_sql(
+            """
+            CREATE TABLE options_trades (
+                ts TIMESTAMP NOT NULL,
+                symbol TEXT NOT NULL,
+                underlying TEXT,
+                exchange TEXT,
+                price REAL NOT NULL,
+                volume INTEGER NOT NULL,
+                aggressor INTEGER,
+                trade_id TEXT NOT NULL,
+                PRIMARY KEY (ts, symbol, trade_id)
+            )
+            """
+        )
+        await conn.exec_driver_sql(
+            """
+            CREATE TABLE uoa_adv_state (
+                symbol TEXT NOT NULL,
+                trade_date DATE NOT NULL,
+                session_volume INTEGER,
+                session_premium REAL,
+                PRIMARY KEY (symbol, trade_date)
+            )
+            """
+        )
+
+    session_maker = async_sessionmaker(engine, expire_on_commit=False)
+
+    @asynccontextmanager
+    async def _factory():
+        session = session_maker()
+        try:
+            yield session
+            await session.commit()
+        except Exception:
+            await session.rollback()
+            raise
+        finally:
+            await session.close()
+
+    return engine, _factory
+
+
+async def _insert_trade_rows(session_factory, rows: list[dict]) -> None:
+    async with session_factory() as session:
+        for row in rows:
+            await session.execute(
+                text(
+                    """
+                    INSERT INTO trades
+                    (ts, instrument, price, volume, side, aggressor_raw, trade_id, source)
+                    VALUES
+                    (:ts, :instrument, :price, :volume, :side, :aggressor_raw, :trade_id, :source)
+                    """
+                ),
+                row,
+            )
+
+
+async def _insert_bbo_rows(session_factory, rows: list[dict]) -> None:
+    async with session_factory() as session:
+        for row in rows:
+            await session.execute(
+                text(
+                    """
+                    INSERT INTO bbo_quotes
+                    (ts, instrument, bid, ask, bid_size, ask_size)
+                    VALUES
+                    (:ts, :instrument, :bid, :ask, :bid_size, :ask_size)
+                    """
+                ),
+                row,
+            )
+
+
+async def _insert_option_trade_rows(session_factory, rows: list[dict]) -> None:
+    async with session_factory() as session:
+        for row in rows:
+            await session.execute(
+                text(
+                    """
+                    INSERT INTO options_trades
+                    (ts, symbol, underlying, exchange, price, volume, aggressor, trade_id)
+                    VALUES
+                    (:ts, :symbol, :underlying, :exchange, :price, :volume, :aggressor, :trade_id)
+                    """
+                ),
+                row,
+            )
+
+
+async def _insert_coverage_row(
+    session_factory,
+    *,
+    data_type: str,
+    instrument: str,
+    start_ts: datetime,
+    end_ts: datetime,
+    source: str,
+) -> None:
+    async with session_factory() as session:
+        await session.execute(
+            text(
+                """
+                INSERT INTO data_coverage
+                (data_type, instrument, start_ts, end_ts, source, created_at, updated_at)
+                VALUES
+                (:data_type, :instrument, :start_ts, :end_ts, :source, :created_at, :updated_at)
+                """
+            ),
+            {
+                "data_type": data_type,
+                "instrument": instrument,
+                "start_ts": start_ts,
+                "end_ts": end_ts,
+                "source": source,
+                "created_at": NOW,
+                "updated_at": NOW,
+            },
+        )
+
+
+async def _insert_large_trade_alert(session_factory) -> None:
+    async with session_factory() as session:
+        await session.execute(
+            text(
+                """
+                INSERT INTO large_trade_alerts
+                (ts, instrument, threshold_contracts, trade_volume, side, price, trade_id)
+                VALUES
+                (:ts, :instrument, :threshold_contracts, :trade_volume, :side, :price, :trade_id)
+                """
+            ),
+            {
+                "ts": NOW - timedelta(minutes=3),
+                "instrument": INSTRUMENT,
+                "threshold_contracts": 100,
+                "trade_volume": 140,
+                "side": "BUY",
+                "price": 2300.4,
+                "trade_id": "lt-1",
+            },
+        )
+
+
+async def _insert_clusterer_checkpoint(session_factory) -> list[dict]:
+    checkpoints = [
+        {"qualified_bins": [2299.9, 2300.0]},
+        {"qualified_bins": [2300.1]},
+    ]
+    async with session_factory() as session:
+        await session.execute(
+            text(
+                """
+                INSERT INTO clusterer_checkpoints
+                (ts, instrument, checkpoints)
+                VALUES
+                (:ts, :instrument, :checkpoints)
+                """
+            ),
+            {
+                "ts": NOW - timedelta(hours=1),
+                "instrument": INSTRUMENT,
+                "checkpoints": json.dumps(checkpoints),
+            },
+        )
+    return checkpoints
+
+
+async def _insert_uoa_rows(session_factory) -> None:
+    async with session_factory() as session:
+        await session.execute(
+            text(
+                """
+                INSERT INTO uoa_adv_state
+                (symbol, trade_date, session_volume, session_premium)
+                VALUES
+                (:symbol, :trade_date, :session_volume, :session_premium)
+                """
+            ),
+            {
+                "symbol": OPTION_SYMBOL,
+                "trade_date": date(2026, 6, 12),
+                "session_volume": 150,
+                "session_premium": 120000.0,
+            },
+        )
+        await session.execute(
+            text(
+                """
+                INSERT INTO uoa_adv_state
+                (symbol, trade_date, session_volume, session_premium)
+                VALUES
+                (:symbol, :trade_date, :session_volume, :session_premium)
+                """
+            ),
+            {
+                "symbol": OPTION_SYMBOL,
+                "trade_date": date(2026, 6, 13),
+                "session_volume": 180,
+                "session_premium": 140000.0,
+            },
+        )
+        await session.execute(
+            text(
+                """
+                INSERT INTO options_trades
+                (ts, symbol, underlying, exchange, price, volume, aggressor, trade_id)
+                VALUES
+                (:ts, :symbol, :underlying, :exchange, :price, :volume, :aggressor, :trade_id)
+                """
+            ),
+            {
+                "ts": NOW - timedelta(minutes=5),
+                "symbol": OPTION_SYMBOL,
+                "underlying": "GC",
+                "exchange": "COMEX",
+                "price": 12.5,
+                "volume": 10,
+                "aggressor": 1,
+                "trade_id": "opt-1",
+            },
+        )
+        await session.execute(
+            text(
+                """
+                INSERT INTO options_trades
+                (ts, symbol, underlying, exchange, price, volume, aggressor, trade_id)
+                VALUES
+                (:ts, :symbol, :underlying, :exchange, :price, :volume, :aggressor, :trade_id)
+                """
+            ),
+            {
+                "ts": NOW - timedelta(minutes=2),
+                "symbol": OPTION_SYMBOL,
+                "underlying": "GC",
+                "exchange": "COMEX",
+                "price": 13.0,
+                "volume": 12,
+                "aggressor": 1,
+                "trade_id": "opt-2",
+            },
+        )
+
+
+def _build_trade_rows(now: datetime) -> tuple[list[dict], dict[str, int]]:
+    rows: list[dict] = []
+    buy_volume = 0
+    sell_volume = 0
+
+    for index in range(12):
+        ts = now - timedelta(minutes=59) + timedelta(seconds=index * 50)
+        volume = 60
+        rows.append(
+            {
+                "ts": ts,
+                "instrument": INSTRUMENT,
+                "price": 2299.9 if index % 2 == 0 else 2300.2,
+                "volume": volume,
+                "side": 2,
+                "aggressor_raw": 2,
+                "trade_id": f"abs-{index}",
+                "source": "live",
+            }
+        )
+        sell_volume += volume
+
+    for index in range(20):
+        ts = now - timedelta(minutes=9) + timedelta(seconds=index * 20)
+        volume = 500
+        price = 2300.0 if index < 12 else 2300.1
+        rows.append(
+            {
+                "ts": ts,
+                "instrument": INSTRUMENT,
+                "price": price,
+                "volume": volume,
+                "side": 1,
+                "aggressor_raw": 1,
+                "trade_id": f"svi-{index}",
+                "source": "live",
+            }
+        )
+        buy_volume += volume
+
+    rows.sort(key=lambda row: (row["ts"], row["trade_id"]))
+    return rows, {
+        "buy_volume": buy_volume,
+        "sell_volume": sell_volume,
+        "delta": buy_volume - sell_volume,
+        "trade_count": len(rows),
+    }
+
+
+def _build_bbo_rows(trade_rows: list[dict]) -> list[dict]:
+    rows = []
+    for index, trade in enumerate(
+        row for row in trade_rows if row["ts"] >= NOW - timedelta(minutes=10)
+    ):
+        rows.append(
+            {
+                "ts": trade["ts"],
+                "instrument": trade["instrument"],
+                "bid": trade["price"] - 0.1,
+                "ask": trade["price"] + 0.1,
+                "bid_size": 10 + index,
+                "ask_size": 12 + index,
+            }
+        )
+    return rows
+
+
+def _build_bundle(event_bus: EventBus, *, options_engine=None):
+    fake_writer = _FakeBatchWriter()
+    fake_bot = _FakeBot()
+    register_indicator_output_handlers(
+        event_bus,
+        batch_writer=fake_writer,
+        bot=fake_bot,
+        market_data_allowed=lambda now=None: True,
+        program_broadcast_gate=0.0,
+        level_reaction_monitor=_FakeLevelReactionMonitor(),
+        uoa_signal_provider=None,
+    )
+
+    delta = DeltaTracker(event_bus)
+    svi = SVITracker(event_bus, config=SVIConfig.for_gold())
+    volume_profile = VolumeProfileTracker(bin_size=0.1)
+    absorption = AbsorptionDetector(event_bus, config=AbsorptionConfig.for_gold())
+    programs = _TrackingDetectionManager(event_bus, config=BuySellConfig.for_gold())
+    large_trades = LargeTradeTracker()
+    clusterer = LiquidityClusterer(HeatmapConfig.for_gold())
+    adv_fetcher = ADVFetcher()
+    uoa_detector = UOADetector(adv_fetcher=adv_fetcher)
+    bundle = SimpleNamespace(
+        delta=delta,
+        svi=svi,
+        volume_profile=volume_profile,
+        absorption=absorption,
+        programs=programs,
+        large_trades=large_trades,
+        clusterer=clusterer,
+        options_engine=options_engine or _NoopOptionsEngine(),
+        adv_fetcher=adv_fetcher,
+        uoa_detector=uoa_detector,
+    )
+    return bundle, fake_writer, fake_bot
+
+
+def _program_event(ts: datetime) -> ProgramDetectionEvent:
+    return ProgramDetectionEvent(
+        instrument=INSTRUMENT,
+        timestamp=ts,
+        regime=Regime.BUY_PROGRAM,
+        confidence=0.95,
+        method="THRESHOLD",
+    )
+
+
+async def test_replay_seeder_populates_trade_suites_and_suppresses_side_effects():
+    engine, session_factory = await _make_session_factory()
+    try:
+        trade_rows, expected = _build_trade_rows(NOW)
+        bbo_rows = _build_bbo_rows(trade_rows)
+        await _insert_trade_rows(session_factory, trade_rows)
+        await _insert_bbo_rows(session_factory, bbo_rows)
+        await _insert_coverage_row(
+            session_factory,
+            data_type="bbo",
+            instrument=INSTRUMENT,
+            start_ts=NOW - timedelta(minutes=10),
+            end_ts=NOW,
+            source="live",
+        )
+        await _insert_large_trade_alert(session_factory)
+        checkpoints = await _insert_clusterer_checkpoint(session_factory)
+        await _insert_uoa_rows(session_factory)
+
+        event_bus = EventBus()
+        delta_events: list[DeltaUpdate] = []
+        svi_updates: list[SVIUpdate] = []
+        event_bus.subscribe(DeltaUpdate, lambda event: delta_events.append(event))
+        event_bus.subscribe(SVIUpdate, lambda event: svi_updates.append(event))
+
+        bundle, fake_writer, fake_bot = _build_bundle(event_bus)
+        seeder = ReplaySeeder(
+            session_factory,
+            bundle,
+            SimpleNamespace(active_instrument=f"{INSTRUMENT}:COMEX", seed_delta_hours=8),
+        )
+
+        await seeder.seed(NOW)
+
+        delta_state = bundle.delta.get_state(INSTRUMENT)
+        assert delta_state["timeframes"]["5m"]["trade_count"] > 0
+        assert delta_state["timeframes"]["1h"]["trade_count"] == expected["trade_count"]
+        assert delta_state["timeframes"]["1h"]["buy_volume"] == expected["buy_volume"]
+        assert delta_state["timeframes"]["1h"]["sell_volume"] == expected["sell_volume"]
+        assert delta_state["timeframes"]["1h"]["delta"] == expected["delta"]
+        assert delta_state["timeframes"]["8h"]["delta"] == expected["delta"]
+
+        svi_state = await bundle.svi.get_current_state(INSTRUMENT)
+        assert svi_state["flow_regime"] != "WARMING_UP"
+        assert svi_state["buckets_completed"] >= 20
+
+        vp_state = bundle.volume_profile.get_state(INSTRUMENT)
+        assert vp_state["poc"] == 2300.0
+
+        assert len(bundle.absorption._volume_history) > 0
+        assert bundle.programs.mark_warm_calls == 1
+        assert bundle.programs._seconds_elapsed >= bundle.programs.config.warm_up_seconds
+        assert bundle.programs._seconds_elapsed > 300
+        assert bundle.clusterer.get_checkpoints_serializable() == checkpoints
+        assert len(bundle.large_trades.get_state(now=NOW)["recent_alerts"]) == 1
+        assert bundle.uoa_detector.get_session_volumes()[OPTION_SYMBOL] == 22
+
+        assert delta_events
+        assert svi_updates
+        assert fake_writer.rows == []
+        assert fake_bot.calls == []
+        assert runtime_flags.is_seeding_active() is False
+    finally:
+        await engine.dispose()
+
+
+async def test_replay_seeder_leaves_programs_on_live_warmup_without_bbo_coverage():
+    engine, session_factory = await _make_session_factory()
+    try:
+        trade_rows, _expected = _build_trade_rows(NOW)
+        await _insert_trade_rows(session_factory, trade_rows)
+
+        event_bus = EventBus()
+        bundle, _fake_writer, _fake_bot = _build_bundle(event_bus)
+        seeder = ReplaySeeder(
+            session_factory,
+            bundle,
+            SimpleNamespace(active_instrument=f"{INSTRUMENT}:COMEX", seed_delta_hours=8),
+        )
+
+        await seeder.seed(NOW)
+
+        assert bundle.programs.mark_warm_calls == 0
+        assert bundle.programs._seconds_elapsed == 0
+        svi_state = await bundle.svi.get_current_state(INSTRUMENT)
+        assert svi_state["flow_regime"] != "WARMING_UP"
+    finally:
+        await engine.dispose()
+
+
+async def test_replay_seeder_excludes_trades_at_or_after_live_boundary():
+    engine, session_factory = await _make_session_factory()
+    boundary = NOW - timedelta(minutes=1)
+    try:
+        await _insert_trade_rows(
+            session_factory,
+            [
+                {
+                    "ts": boundary - timedelta(seconds=1),
+                    "instrument": INSTRUMENT,
+                    "price": 2300.0,
+                    "volume": 5,
+                    "side": 1,
+                    "aggressor_raw": 1,
+                    "trade_id": "before-boundary",
+                    "source": "live",
+                },
+                {
+                    "ts": boundary,
+                    "instrument": INSTRUMENT,
+                    "price": 2300.1,
+                    "volume": 7,
+                    "side": 1,
+                    "aggressor_raw": 1,
+                    "trade_id": "at-boundary",
+                    "source": "live",
+                },
+                {
+                    "ts": boundary + timedelta(seconds=1),
+                    "instrument": INSTRUMENT,
+                    "price": 2300.2,
+                    "volume": 9,
+                    "side": 2,
+                    "aggressor_raw": 2,
+                    "trade_id": "after-boundary",
+                    "source": "live",
+                },
+            ],
+        )
+
+        event_bus = EventBus()
+        bundle, _fake_writer, _fake_bot = _build_bundle(event_bus)
+        seeder = ReplaySeeder(
+            session_factory,
+            bundle,
+            SimpleNamespace(active_instrument=f"{INSTRUMENT}:COMEX", seed_delta_hours=8),
+        )
+
+        await seeder.seed(NOW, boundary=boundary)
+
+        delta_state = bundle.delta.get_state(INSTRUMENT)
+        assert delta_state["timeframes"]["1h"]["trade_count"] == 1
+        assert delta_state["timeframes"]["1h"]["buy_volume"] == 5
+        assert delta_state["timeframes"]["1h"]["sell_volume"] == 0
+        assert delta_state["timeframes"]["1h"]["delta"] == 5
+    finally:
+        await engine.dispose()
+
+
+def test_merge_program_streams_handles_interleaving_and_same_timestamp_priority():
+    base = NOW
+    trades = [
+        SimpleNamespace(ts=base + timedelta(seconds=2), trade_id="t1"),
+        SimpleNamespace(ts=base + timedelta(seconds=5), trade_id="t2"),
+    ]
+    bbo_rows = [
+        SimpleNamespace(ts=base + timedelta(seconds=1), quote_id="b1"),
+        SimpleNamespace(ts=base + timedelta(seconds=2), quote_id="b2"),
+        SimpleNamespace(ts=base + timedelta(seconds=4), quote_id="b3"),
+        SimpleNamespace(ts=base + timedelta(seconds=6), quote_id="b4"),
+    ]
+
+    merged = _merge_program_streams(trades, bbo_rows)
+
+    assert [kind for kind, _row in merged] == ["bbo", "bbo", "trade", "bbo", "trade", "bbo"]
+    assert merged[1][1].quote_id == "b2"
+    assert merged[2][1].trade_id == "t1"
+
+
+def test_capture_boundary_gate_skips_only_pre_started_at_events():
+    boundary = NOW
+
+    assert _event_predates_capture_boundary(
+        TradeEvent(
+            instrument=INSTRUMENT,
+            exchange_timestamp=boundary - timedelta(microseconds=1),
+            price=2300.0,
+            volume=1,
+            side=Side.BUY,
+            trade_id="trade-before",
+        ),
+        boundary,
+    )
+    assert not _event_predates_capture_boundary(
+        TradeEvent(
+            instrument=INSTRUMENT,
+            exchange_timestamp=boundary,
+            price=2300.0,
+            volume=1,
+            side=Side.BUY,
+            trade_id="trade-at",
+        ),
+        boundary,
+    )
+    assert _event_predates_capture_boundary(
+        BBOEvent(
+            instrument=INSTRUMENT,
+            timestamp=boundary - timedelta(microseconds=1),
+            bid=2299.9,
+            bid_size=10,
+            ask=2300.1,
+            ask_size=12,
+        ),
+        boundary,
+    )
+    assert not _event_predates_capture_boundary(
+        BBOEvent(
+            instrument=INSTRUMENT,
+            timestamp=boundary,
+            bid=2299.9,
+            bid_size=10,
+            ask=2300.1,
+            ask_size=12,
+        ),
+        boundary,
+    )
+    assert not _event_predates_capture_boundary(_program_event(boundary), None)
+
+
+async def test_replay_seeder_uses_session_open_for_uoa_trade_window():
+    engine, session_factory = await _make_session_factory()
+    session_now = datetime(2026, 6, 15, 0, 30, tzinfo=timezone.utc)
+    session_open = datetime(2026, 6, 14, 22, 0, tzinfo=timezone.utc)
+    try:
+        await _insert_option_trade_rows(
+            session_factory,
+            [
+                {
+                    "ts": session_open - timedelta(minutes=1),
+                    "symbol": OPTION_SYMBOL,
+                    "underlying": "GC",
+                    "exchange": "COMEX",
+                    "price": 12.0,
+                    "volume": 50,
+                    "aggressor": 1,
+                    "trade_id": "pre-open",
+                },
+                {
+                    "ts": session_open + timedelta(minutes=15),
+                    "symbol": OPTION_SYMBOL,
+                    "underlying": "GC",
+                    "exchange": "COMEX",
+                    "price": 12.5,
+                    "volume": 7,
+                    "aggressor": 1,
+                    "trade_id": "post-open-1",
+                },
+                {
+                    "ts": session_now - timedelta(minutes=20),
+                    "symbol": OPTION_SYMBOL,
+                    "underlying": "GC",
+                    "exchange": "COMEX",
+                    "price": 13.0,
+                    "volume": 11,
+                    "aggressor": 1,
+                    "trade_id": "post-open-2",
+                },
+            ],
+        )
+
+        event_bus = EventBus()
+        bundle, _fake_writer, _fake_bot = _build_bundle(event_bus)
+        seeder = ReplaySeeder(
+            session_factory,
+            bundle,
+            SimpleNamespace(active_instrument="", seed_delta_hours=8),
+        )
+
+        await seeder.seed(session_now)
+
+        assert bundle.uoa_detector.get_session_volumes()[OPTION_SYMBOL] == 18
+    finally:
+        await engine.dispose()
+
+
+async def test_live_queue_events_wait_until_seed_completion():
+    engine, session_factory = await _make_session_factory()
+    try:
+        event_bus = EventBus()
+        bundle, _fake_writer, _fake_bot = _build_bundle(
+            event_bus,
+            options_engine=_SlowOptionsEngine(0.05),
+        )
+        seeder = ReplaySeeder(
+            session_factory,
+            bundle,
+            SimpleNamespace(active_instrument=f"{INSTRUMENT}:COMEX", seed_delta_hours=8),
+        )
+
+        live_queue: asyncio.Queue[TradeEvent] = asyncio.Queue(maxsize=50_000)
+        await live_queue.put(
+            TradeEvent(
+                instrument=INSTRUMENT,
+                exchange_timestamp=NOW,
+                price=2300.5,
+                volume=25,
+                side=Side.BUY,
+                trade_id="live-1",
+            )
+        )
+
+        seed_task = asyncio.create_task(seeder.seed(NOW))
+        await asyncio.sleep(0.01)
+        assert live_queue.qsize() == 1
+        await seed_task
+
+        processed = await asyncio.wait_for(live_queue.get(), timeout=1.0)
+        assert processed.trade_id == "live-1"
+        assert live_queue.empty()
+    finally:
+        await engine.dispose()
+
+
+async def test_replay_seeder_drains_publish_sync_tasks_before_clearing_seed_flag():
+    engine, session_factory = await _make_session_factory()
+    try:
+        event_bus = EventBus()
+        bundle, fake_writer, fake_bot = _build_bundle(event_bus)
+        seeder = _LateProgramPublishSeeder(
+            session_factory,
+            bundle,
+            SimpleNamespace(active_instrument="", seed_delta_hours=8),
+            event_bus,
+        )
+
+        await seeder.seed(NOW)
+        await asyncio.sleep(0)
+
+        assert fake_writer.rows == []
+        assert fake_bot.calls == []
+        assert runtime_flags.is_seeding_active() is False
+    finally:
+        await engine.dispose()
+
+
+async def test_seed_timeout_clears_seeding_flag():
+    engine, session_factory = await _make_session_factory()
+    try:
+        event_bus = EventBus()
+        bundle, _fake_writer, _fake_bot = _build_bundle(
+            event_bus,
+            options_engine=_SlowOptionsEngine(0.2),
+        )
+        seeder = ReplaySeeder(
+            session_factory,
+            bundle,
+            SimpleNamespace(active_instrument=f"{INSTRUMENT}:COMEX", seed_delta_hours=8),
+        )
+
+        with pytest.raises(asyncio.TimeoutError):
+            await asyncio.wait_for(seeder.seed(NOW), timeout=0.01)
+
+        assert runtime_flags.is_seeding_active() is False
+    finally:
+        await engine.dispose()
+
+
+async def test_replay_seeder_restores_clusterer_into_live_heatmap_reference():
+    engine, session_factory = await _make_session_factory()
+    try:
+        checkpoints = await _insert_clusterer_checkpoint(session_factory)
+
+        event_bus = EventBus()
+        bundle, _fake_writer, _fake_bot = _build_bundle(event_bus)
+        stale_clusterer = bundle.clusterer
+        live_clusterer = LiquidityClusterer(HeatmapConfig.for_gold())
+        bundle.heatmap = SimpleNamespace(_clusterer=live_clusterer)
+
+        seeder = ReplaySeeder(
+            session_factory,
+            bundle,
+            SimpleNamespace(active_instrument=f"{INSTRUMENT}:COMEX", seed_delta_hours=8),
+        )
+
+        await seeder.seed(NOW)
+
+        assert live_clusterer.get_checkpoints_serializable() == checkpoints
+        assert stale_clusterer.get_checkpoints_serializable() == []
+    finally:
+        await engine.dispose()
+
+
+async def test_seed_oi_baseline_uses_collision_free_symbol_key():
+    repository = _StubOptionsRepository(
+        snapshot={"id": 7, "symbol": "GC", "fetched_at": NOW},
+        strike_rows=[
+            {
+                "strike": 2650.0,
+                "expiration": datetime(2026, 8, 21, 17, 30, tzinfo=timezone.utc).isoformat(),
+                "option_type": "call",
+                "open_interest": 42,
+            }
+        ],
+    )
+    engine = OptionsEngine(
+        feed=_GreeksReadyFeed(),
+        config=SimpleNamespace(symbol="GC"),
+        repository=repository,
+    )
+
+    seeded = await engine.seed_oi_baseline(NOW)
+
+    assert seeded == 1
+    # Collision-free key: {expiry_date}|{C/P}|{strike} (P9.12).
+    assert engine._seeded_oi_by_symbol["2026-08-21|C|2650"] == 42
+
+    snapshot = engine._calculate_from_chain(
+        OptionsChainSnapshot(
+            underlying="GC",
+            spot_price=2600.0,
+            quotes=[
+                OptionQuote(
+                    symbol="OGQ6 C2650",
+                    underlying="GC",
+                    strike=2650.0,
+                    expiration=datetime(2026, 8, 21, 17, 30, tzinfo=timezone.utc),
+                    option_type=OptionType.CALL,
+                    bid=10.0,
+                    ask=10.5,
+                    volume=0,
+                    open_interest=0,
+                    timestamp=NOW,
+                    delta=0.5,
+                    gamma=0.02,
+                    iv=0.2,
+                )
+            ],
+            timestamp=NOW,
+            provider="rithmic",
+        ),
+        now=NOW,
+    )
+
+    assert snapshot["oi_coverage"] == 1.0

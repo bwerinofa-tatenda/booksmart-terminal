@@ -1,0 +1,1308 @@
+"""Regression tests for liquidity indicator bug fixes.
+
+Phases covered:
+  1 — _total_frames stabilisation (clustering.py)
+  2 — MBO action counting for stack/pull metadata (dynamics.py)
+  3 — on_book_update rate-limiting (marker.py)
+  4 — _last_emit dict pruning (marker.py)
+  5 — Resting-depth ratio edge-cases (dynamics.py)
+  6 — TRANSITIONAL regime classification (dynamics.py)
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import random
+from datetime import datetime, timedelta, timezone
+from time import perf_counter
+from unittest.mock import MagicMock, patch
+
+import pytest
+
+from booksmart.config import load_heatmap_config
+from booksmart.core.event_bus import EventBus
+from booksmart.core.types import AggregatedLevel, BBO, LiquidityMarkerEvent
+from booksmart.indicators.liquidity.clustering import LiquidityClusterer
+from booksmart.indicators.liquidity.config import HeatmapConfig
+from booksmart.indicators.liquidity.dynamics import LiquidityMarker
+from booksmart.indicators.liquidity.heatmap import LiquidityHeatmap
+
+# ── Helpers ───────────────────────────────────────────────────────────────────
+
+
+def _make_bbo(bid: float, ask: float) -> BBO:
+    return BBO(
+        bid=bid,
+        bid_size=1,
+        ask=ask,
+        ask_size=1,
+        timestamp=datetime.now(timezone.utc),
+    )
+
+
+def _make_levels(prices_and_sizes: dict[float, int], side: str) -> list[AggregatedLevel]:
+    return [
+        AggregatedLevel(price=p, side=side, total_size=s, order_count=1)
+        for p, s in prices_and_sizes.items()
+    ]
+
+
+def _make_order_book(bids: dict[float, int], asks: dict[float, int], mid: float = 3300.0):
+    """Return a mock OrderBook compatible with LiquidityMarker."""
+    bid_levels = _make_levels(bids, "BUY")
+    ask_levels = _make_levels(asks, "SELL")
+
+    book = MagicMock()
+    book.get_depth.return_value = {"bids": bid_levels, "asks": ask_levels}
+    book.get_bbo.return_value = _make_bbo(mid - 0.10, mid + 0.10)
+    return book
+
+
+def _small_heatmap_config(**overrides) -> HeatmapConfig:
+    """HeatmapConfig with tiny buffers for fast unit tests."""
+    defaults = dict(
+        tick_size=0.10,
+        cluster_ticks=5,
+        min_cluster_persistence_pct=0.30,
+        min_cluster_volume=1,
+        min_persistence_frames=10,
+        trend_shift_lookback_frames=20,
+        frame_interval_ms=100,
+    )
+    defaults.update(overrides)
+    return HeatmapConfig(**defaults)
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _run(coro):
+    """Run a coroutine in a fresh event loop (test helper)."""
+    return asyncio.run(coro)
+
+
+def test_heatmap_settings_overlay_ws_b_knobs(monkeypatch):
+    monkeypatch.setenv("HEATMAP_MIN_PERSISTENCE_FRAMES", "123")
+    monkeypatch.setenv("HEATMAP_MEMBERSHIP_SMOOTH_FRAMES", "6")
+    monkeypatch.setenv("HEATMAP_LEVEL_REMOVED_HYSTERESIS", "4")
+    monkeypatch.setenv("HEATMAP_ABSORPTION_MATCH_GRACE_REFRESHES", "7")
+    monkeypatch.setenv("HEATMAP_S1_FLIP_MIN_VOLUME", "42")
+    monkeypatch.setenv("HEATMAP_ACCEPTANCE_MAX_BEYOND_TICKS", "11")
+    monkeypatch.setenv("HEATMAP_VERIFIED_BAND_DOLLARS", "31.5")
+
+    cfg = load_heatmap_config()
+
+    assert cfg.min_persistence_frames == 123
+    assert cfg.membership_smooth_frames == 6
+    assert cfg.level_removed_hysteresis == 4
+    assert cfg.absorption_match_grace_refreshes == 7
+    assert cfg.s1_flip_min_volume == 42
+    assert cfg.acceptance_max_beyond_ticks == 11
+    assert cfg.verified_band_dollars == 31.5
+
+
+# ── Phase 1: Persistence Counter ─────────────────────────────────────────────
+
+
+class TestPersistenceCounter:
+    """Phase 1 regression: _total_frames tracks buffer size, not lifetime."""
+
+    def _make_clusterer(self, max_frames: int = 10) -> LiquidityClusterer:
+        cfg = HeatmapConfig(
+            max_frames=max_frames,
+            tick_size=0.10,
+            cluster_ticks=5,
+            min_cluster_persistence_pct=0.01,
+            min_cluster_volume=1,
+            min_persistence_frames=1,
+            trend_shift_lookback_frames=20,
+        )
+        return LiquidityClusterer(cfg)
+
+    def _add(self, cl: LiquidityClusterer, bids: dict, asks: dict):
+        cl.add_frame(bids, asks, _now())
+
+    def _remove(self, cl: LiquidityClusterer, bids: dict, asks: dict):
+        cl.remove_frame(bids, asks)
+
+    def test_total_frames_stabilises_at_buffer_size(self):
+        max_frames = 10
+        cl = self._make_clusterer(max_frames)
+        frame = {3300.0: 100}
+
+        for i in range(max_frames):
+            self._add(cl, frame, {})
+
+        assert cl._total_frames == max_frames
+
+        for i in range(max_frames):
+            self._remove(cl, frame, {})
+            self._add(cl, frame, {})
+
+        assert cl._total_frames == max_frames, (
+            f"Expected {max_frames}, got {cl._total_frames}"
+        )
+
+    def test_total_frames_never_goes_below_zero(self):
+        cl = self._make_clusterer(10)
+        cl.remove_frame({3300.0: 50}, {})
+        assert cl._total_frames == 0
+
+    def test_persistence_remains_correct_after_buffer_fills(self):
+        max_frames = 10
+        cl = self._make_clusterer(max_frames)
+        frame = {3300.0: 200}
+
+        for _ in range(max_frames * 2):
+            self._remove(cl, frame, {})
+            self._add(cl, frame, {})
+
+        bin_p = cl._round_to_bin(3300.0)
+        assert bin_p in cl._bins, "Persistent bin should exist"
+        stats = cl._bins[bin_p]
+        persistence = cl._persistence(stats)
+        assert persistence == pytest.approx(1.0, abs=0.05), (
+            f"Persistence should be ~1.0, got {persistence}"
+        )
+
+    def test_key_levels_produced_after_long_runtime(self):
+        max_frames = 10
+        cl = self._make_clusterer(max_frames)
+        frame = {3300.0: 200}
+
+        for _ in range(max_frames):
+            self._add(cl, frame, {})
+
+        for _ in range(max_frames * 2):
+            self._remove(cl, frame, {})
+            self._add(cl, frame, {})
+
+        levels = cl.compute_key_levels(3300.0)
+        assert len(levels) >= 1, "Should produce at least one key level after long runtime"
+
+
+# ── Phase 2: MBO Action Counts ────────────────────────────────────────────────
+
+
+class TestTrendIncrementalStats:
+    """WS-A: trend older/recent sums stay equivalent to brute force."""
+
+    def _sum_frames(
+        self, frames: list[tuple[dict[float, int], dict[float, int]]]
+    ) -> dict[float, int]:
+        sums: dict[float, int] = {}
+        for bid_bins, ask_bins in frames:
+            for side_bins in (bid_bins, ask_bins):
+                for bin_p, vol in side_bins.items():
+                    sums[bin_p] = sums.get(bin_p, 0) + vol
+        return sums
+
+    def _brute_trend(
+        self, frames: list[tuple[dict[float, int], dict[float, int]]], bin_p: float
+    ) -> str:
+        n = len(frames)
+        if n < 100:
+            return "stable"
+
+        half = n // 2
+        recent_sum = sum(f[0].get(bin_p, 0) + f[1].get(bin_p, 0) for f in frames[half:])
+        older_sum = sum(f[0].get(bin_p, 0) + f[1].get(bin_p, 0) for f in frames[:half])
+        recent_avg = recent_sum / half
+        older_avg = older_sum / half
+
+        if older_avg == 0:
+            return "stable"
+        ratio = recent_avg / older_avg
+        if ratio > 1.15:
+            return "building"
+        if ratio < 0.85:
+            return "thinning"
+        return "stable"
+
+    def test_incremental_trend_matches_brute_force_random_sequence(self):
+        cfg = _small_heatmap_config(
+            cluster_ticks=1,
+            trend_shift_lookback_frames=120,
+        )
+        clusterer = LiquidityClusterer(cfg)
+        rng = random.Random(42)
+        prices = [round(3299.5 + i * cfg.tick_size, 1) for i in range(12)]
+        ts = _now()
+
+        for frame_idx in range(180):
+            bids = {
+                price: rng.randint(1, 80)
+                for price in rng.sample(prices, rng.randint(1, 5))
+            }
+            asks = {
+                price: rng.randint(1, 80)
+                for price in rng.sample(prices, rng.randint(1, 5))
+            }
+            clusterer.add_frame(bids, asks, ts + timedelta(milliseconds=frame_idx))
+
+            frames = list(clusterer._trend_frames)
+            half = len(frames) // 2
+            assert clusterer._trend_older_sums == self._sum_frames(frames[:half])
+            assert clusterer._trend_recent_sums == self._sum_frames(frames[half:])
+
+            for price in prices:
+                bin_p = clusterer._round_to_bin(price)
+                assert clusterer._compute_trend(bin_p) == self._brute_trend(frames, bin_p)
+
+    def test_regime_and_trend_refresh_micro_benchmark(self):
+        cfg = _small_heatmap_config(
+            cluster_ticks=20,
+            trend_shift_lookback_frames=12_000,
+        )
+        dyn = LiquidityMarker(cfg, EventBus())
+        clusterer = LiquidityClusterer(cfg)
+        tick = cfg.tick_size
+        ts = _now()
+
+        raw_bids = {3300.0 - (i + 1) * tick: 5 + (i % 7) for i in range(150)}
+        raw_asks = {3300.0 + (i + 1) * tick: 5 + (i % 7) for i in range(150)}
+        for frame_idx in range(cfg.trend_shift_lookback_frames):
+            mid = 3300.0 + frame_idx * 0.01
+            dyn._regime_frames.append((mid - 5 * tick, 1000.0, mid + 5 * tick, 1000.0, mid))
+            clusterer.add_frame(raw_bids, raw_asks, ts + timedelta(milliseconds=frame_idx))
+
+        bins = {
+            *clusterer._trend_older_sums.keys(),
+            *clusterer._trend_recent_sums.keys(),
+        }
+        started = perf_counter()
+        dyn._detect_regime(ts, "GC")
+        for bin_p in bins:
+            clusterer._compute_trend(bin_p)
+        elapsed_ms = (perf_counter() - started) * 1000.0
+
+        assert elapsed_ms < 100.0
+
+
+class TestMboActionCounts:
+    """Phase 2 regression: raw MBO actions are counted without spoof APIs."""
+
+    def test_action_counts_increment_pending_interval(self):
+        dyn = LiquidityMarker(_small_heatmap_config(), EventBus())
+
+        dyn.on_mbo_event("ADD")
+        dyn.on_mbo_event("DELETE")
+        dyn.on_mbo_event("MODIFY")
+
+        assert dyn._mbo_add_count == 1
+        assert dyn._mbo_delete_count == 1
+        assert dyn._mbo_modify_count == 1
+
+    def test_unknown_action_is_ignored(self):
+        dyn = LiquidityMarker(_small_heatmap_config(), EventBus())
+
+        dyn.on_mbo_event("UNKNOWN")
+
+        assert dyn._mbo_add_count == 0
+        assert dyn._mbo_delete_count == 0
+        assert dyn._mbo_modify_count == 0
+
+    async def test_action_counts_emit_on_current_stack_interval(self):
+        cfg = _small_heatmap_config(
+            marker_threshold=10,
+            comparison_window_seconds=0.2,
+            sub_comparison_seconds=0.1,
+            frame_interval_ms=100,
+        )
+        bus = EventBus()
+        emitted: list[LiquidityMarkerEvent] = []
+
+        def _capture(e: LiquidityMarkerEvent):
+            emitted.append(e)
+
+        bus.subscribe(LiquidityMarkerEvent, _capture)
+        dyn = LiquidityMarker(cfg, bus)
+
+        with patch(
+            "booksmart.indicators.liquidity.dynamics.time.monotonic",
+            side_effect=[0.0, 0.1, 0.2],
+        ):
+            # Frame 1: baseline (sub-comparison saves this)
+            dyn.on_frame({3295.0: 100}, {}, 3300.0, _now(), [], "GC")
+            dyn.on_mbo_event("ADD")
+            dyn.on_mbo_event("DELETE")
+            dyn.on_mbo_event("MODIFY")
+            # Frame 2: sub-comparison detects +25 delta at 3295.0
+            dyn.on_frame({3295.0: 125}, {}, 3300.0, _now(), [], "GC")
+            # Frame 3: triggers the time-driven 0.2s window flush
+            dyn.on_frame({3295.0: 125}, {}, 3300.0, _now(), [], "GC")
+        await asyncio.sleep(0)
+
+        assert emitted
+        event = emitted[-1]
+        assert event.dominant == "STACKING"
+        assert event.mbo_add_count == 1
+        assert event.mbo_delete_count == 1
+        assert event.mbo_modify_count == 1
+
+
+# ── Phase 5: Resting Depth Ratio Edge Cases ───────────────────────────────────
+
+
+class TestLiquidityMarkerTimeWindows:
+    """WS-A: marker sub-comparison and flush cadence is monotonic-time driven."""
+
+    def _make_dynamics(
+        self, *, comparison_window_seconds: float, sub_comparison_seconds: float
+    ) -> tuple[LiquidityMarker, list[LiquidityMarkerEvent]]:
+        cfg = _small_heatmap_config(
+            marker_threshold=10,
+            comparison_window_seconds=comparison_window_seconds,
+            sub_comparison_seconds=sub_comparison_seconds,
+            frame_interval_ms=100,
+        )
+        bus = EventBus()
+        emitted: list[LiquidityMarkerEvent] = []
+        bus.subscribe(LiquidityMarkerEvent, emitted.append)
+        return LiquidityMarker(cfg, bus), emitted
+
+    async def test_thin_tape_flushes_on_wall_time_with_truthful_window_seconds(self):
+        dyn, emitted = self._make_dynamics(
+            comparison_window_seconds=60.0,
+            sub_comparison_seconds=10.0,
+        )
+        start = _now()
+
+        with patch(
+            "booksmart.indicators.liquidity.dynamics.time.monotonic",
+            side_effect=[float(i) for i in range(61)],
+        ):
+            for second in range(61):
+                dyn.on_frame(
+                    {3295.0: 100 + second},
+                    {},
+                    3300.0,
+                    start + timedelta(seconds=second),
+                    [],
+                    "GC",
+                )
+        await asyncio.sleep(0)
+
+        assert emitted
+        event = emitted[-1]
+        assert event.window_seconds == pytest.approx(60.0, abs=0.01)
+        assert event.volume_delta == 60
+
+    async def test_net_positive_mixed_subs_labels_stacking(self):
+        dyn, emitted = self._make_dynamics(
+            comparison_window_seconds=6.0,
+            sub_comparison_seconds=1.0,
+        )
+        volumes = [100, 96, 92, 88, 84, 80, 130]
+        start = _now()
+
+        with patch(
+            "booksmart.indicators.liquidity.dynamics.time.monotonic",
+            side_effect=[float(i) for i in range(len(volumes))],
+        ):
+            for second, volume in enumerate(volumes):
+                dyn.on_frame(
+                    {3295.0: volume},
+                    {},
+                    3300.0,
+                    start + timedelta(seconds=second),
+                    [],
+                    "GC",
+                )
+        await asyncio.sleep(0)
+
+        assert emitted
+        event = emitted[-1]
+        assert event.volume_delta == 30
+        assert event.stacking_count == 1
+        assert event.pulling_count == 5
+        assert event.dominant == "STACKING"
+        assert event.event_type == "STACKING"
+
+    async def test_summary_marker_entry_carries_window_seconds(self):
+        # WS-E D21: the prompt renders window_seconds from each summary marker
+        # entry (not the event). Guard the producer→renderer contract: the
+        # get_summary() stacking/pulling dicts must carry the actual window.
+        dyn, _ = self._make_dynamics(
+            comparison_window_seconds=6.0,
+            sub_comparison_seconds=1.0,
+        )
+        volumes = [100, 96, 92, 88, 84, 80, 130]
+        start = _now()
+
+        with patch(
+            "booksmart.indicators.liquidity.dynamics.time.monotonic",
+            side_effect=[float(i) for i in range(len(volumes))],
+        ):
+            for second, volume in enumerate(volumes):
+                dyn.on_frame(
+                    {3295.0: volume},
+                    {},
+                    3300.0,
+                    start + timedelta(seconds=second),
+                    [],
+                    "GC",
+                )
+        await asyncio.sleep(0)
+
+        stacking = dyn.get_summary()["active_stacking"]
+        assert stacking
+        assert stacking[-1]["window_seconds"] == pytest.approx(6.0, abs=0.01)
+
+
+class TestImbalanceRatioEdgeCases:
+    """Phase 5 regression: meaningful resting-depth ratio when one side is empty."""
+
+    def _make_dynamics(self) -> LiquidityMarker:
+        cfg = _small_heatmap_config()
+        bus = EventBus()
+        return LiquidityMarker(cfg, bus)
+
+    def test_bid_only_returns_99(self):
+        dyn = self._make_dynamics()
+        dyn._update_imbalance({3295.0: 100}, {}, 3300.0)
+        assert dyn._last_imbalance["resting_depth_ratio"] == 99.0
+
+    def test_bid_only_near_returns_99(self):
+        dyn = self._make_dynamics()
+        dyn._update_imbalance({3299.0: 100}, {}, 3300.0)
+        assert dyn._last_imbalance["near_resting_depth_ratio"] == 99.0
+
+    def test_both_empty_returns_1(self):
+        dyn = self._make_dynamics()
+        dyn._update_imbalance({}, {}, 3300.0)
+        assert dyn._last_imbalance["resting_depth_ratio"] == 1.0
+        assert dyn._last_imbalance["near_resting_depth_ratio"] == 1.0
+
+    def test_normal_case_unchanged(self):
+        dyn = self._make_dynamics()
+        dyn._update_imbalance({3295.0: 200}, {3305.0: 100}, 3300.0)
+        ratio = dyn._last_imbalance["resting_depth_ratio"]
+        assert ratio == pytest.approx(2.0, abs=0.01)
+
+    def test_ask_only_returns_small_ratio(self):
+        dyn = self._make_dynamics()
+        dyn._update_imbalance({}, {3305.0: 100}, 3300.0)
+        ratio = dyn._last_imbalance["resting_depth_ratio"]
+        assert ratio == pytest.approx(0.0, abs=0.01)
+
+
+# ── Phase 6: TRANSITIONAL Regime ─────────────────────────────────────────────
+
+
+class TestRegimeTransitional:
+    """Phase 6 regression: skew dead-zone shifts classified as TRANSITIONAL."""
+
+    def _make_dynamics(self) -> LiquidityMarker:
+        cfg = _small_heatmap_config(trend_shift_lookback_frames=20)
+        bus = EventBus()
+        return LiquidityMarker(cfg, bus)
+
+    def _inject_regime_frames(
+        self,
+        dyn: LiquidityMarker,
+        older_bid_skew: float,
+        older_ask_skew: float,
+        recent_bid_skew: float,
+        recent_ask_skew: float,
+        n_frames: int = 20,
+    ):
+        """Populate _regime_frames to produce a known mid-relative skew shift.
+
+        First half anchors the older skew; second half anchors the recent skew.
+        Skew is (side_com - mid) / tick, matching LiquidityMarker's regime input.
+        """
+        half = n_frames // 2
+        tick = dyn.config.tick_size
+        mid = 3300.0
+
+        for _ in range(half):
+            dyn._regime_frames.append(
+                (
+                    mid + older_bid_skew * tick,
+                    1000.0,
+                    mid + older_ask_skew * tick,
+                    1000.0,
+                    mid,
+                )
+            )
+        for _ in range(half):
+            dyn._regime_frames.append(
+                (
+                    mid + recent_bid_skew * tick,
+                    1000.0,
+                    mid + recent_ask_skew * tick,
+                    1000.0,
+                    mid,
+                )
+            )
+
+    def _get_regime(self, dyn: LiquidityMarker) -> str:
+        dyn._detect_regime(_now(), "GC")
+        return dyn._current_regime
+
+    def test_asymmetric_shift_is_transitional(self):
+        """bid_shift=2.6, ask_shift=0.6 -> avg=1.6 -> TRANSITIONAL."""
+        dyn = self._make_dynamics()
+        self._inject_regime_frames(
+            dyn,
+            older_bid_skew=-50.0,
+            older_ask_skew=50.0,
+            recent_bid_skew=-47.4,
+            recent_ask_skew=50.6,
+        )
+        regime = self._get_regime(dyn)
+        assert regime == "TRANSITIONAL", f"Expected TRANSITIONAL, got {regime}"
+
+    def test_range_requires_max_shift_below_2(self):
+        """bid_shift=1.8, ask_shift=0.3 → max=1.8 < 2.0 → RANGE."""
+        dyn = self._make_dynamics()
+        self._inject_regime_frames(
+            dyn,
+            older_bid_skew=-50.0,
+            older_ask_skew=50.0,
+            recent_bid_skew=-48.2,
+            recent_ask_skew=50.3,
+        )
+        regime = self._get_regime(dyn)
+        assert regime == "RANGE", f"Expected RANGE, got {regime}"
+
+    def test_static_book_in_price_trend_is_range(self):
+        """A book that follows the mid keeps constant skew and reads RANGE."""
+        dyn = self._make_dynamics()
+        tick = dyn.config.tick_size
+        for i in range(20):
+            mid = 3300.0 + i * 0.5
+            dyn._regime_frames.append(
+                (mid - 5.0 * tick, 1000.0, mid + 5.0 * tick, 1000.0, mid)
+            )
+        regime = self._get_regime(dyn)
+        assert regime == "RANGE", f"Expected RANGE, got {regime}"
+
+    def test_one_sided_near_mass_evaporation_is_breakout_imminent(self):
+        """ask_shift=6.0 with bid skew stable -> BREAKOUT_IMMINENT."""
+        dyn = self._make_dynamics()
+        self._inject_regime_frames(
+            dyn,
+            older_bid_skew=-5.0,
+            older_ask_skew=2.0,
+            recent_bid_skew=-5.0,
+            recent_ask_skew=8.0,
+        )
+        regime = self._get_regime(dyn)
+        assert regime == "BREAKOUT_IMMINENT", f"Expected BREAKOUT_IMMINENT, got {regime}"
+
+    def test_uptrend_both_sides_above_3(self):
+        """bid_shift=3.5, ask_shift=3.5 → UPTREND (not TRANSITIONAL)."""
+        dyn = self._make_dynamics()
+        self._inject_regime_frames(
+            dyn,
+            older_bid_skew=-50.0,
+            older_ask_skew=50.0,
+            recent_bid_skew=-46.5,
+            recent_ask_skew=53.5,
+        )
+        regime = self._get_regime(dyn)
+        assert regime == "UPTREND", f"Expected UPTREND, got {regime}"
+
+    def test_downtrend_both_sides_below_minus_3(self):
+        """bid_shift=-3.5, ask_shift=-3.5 → DOWNTREND."""
+        dyn = self._make_dynamics()
+        self._inject_regime_frames(
+            dyn,
+            older_bid_skew=-50.0,
+            older_ask_skew=50.0,
+            recent_bid_skew=-53.5,
+            recent_ask_skew=46.5,
+        )
+        regime = self._get_regime(dyn)
+        assert regime == "DOWNTREND", f"Expected DOWNTREND, got {regime}"
+
+    def test_regime_transition_log_includes_shift_values(self, caplog):
+        dyn = self._make_dynamics()
+        self._inject_regime_frames(
+            dyn,
+            older_bid_skew=-50.0,
+            older_ask_skew=50.0,
+            recent_bid_skew=-46.5,
+            recent_ask_skew=53.5,
+        )
+
+        with caplog.at_level(logging.INFO, logger="booksmart.indicators.liquidity.dynamics"):
+            dyn._detect_regime(_now(), "GC")
+
+        message = next(
+            record.getMessage()
+            for record in caplog.records
+            if "Liquidity regime change" in record.getMessage()
+        )
+        assert "bid_shift=3.50" in message
+        assert "ask_shift=3.50" in message
+
+    def test_regime_periodic_log_includes_shift_values(self, caplog):
+        dyn = self._make_dynamics()
+
+        with caplog.at_level(logging.INFO, logger="booksmart.indicators.liquidity.dynamics"):
+            for _ in range(12):
+                dyn._regime_frames.clear()
+                self._inject_regime_frames(
+                    dyn,
+                    older_bid_skew=-50.0,
+                    older_ask_skew=50.0,
+                    recent_bid_skew=-49.0,
+                    recent_ask_skew=51.0,
+                )
+                dyn._detect_regime(_now(), "GC")
+
+        message = next(
+            record.getMessage()
+            for record in caplog.records
+            if "Liquidity regime evaluation" in record.getMessage()
+        )
+        assert "regime=RANGE" in message
+        assert "bid_shift=1.00" in message
+        assert "ask_shift=1.00" in message
+
+
+# ── Phase 7: Heatmap Session Range ────────────────────────────────────────────
+
+
+class TestHeatmapSessionRange:
+    """Distance-clip controls for key-level clustering."""
+
+    def _make_heatmap(self, **overrides) -> LiquidityHeatmap:
+        cfg = _small_heatmap_config(
+            distance_clip_dollars=300.0,
+            **overrides,
+        )
+        return LiquidityHeatmap(EventBus(), cfg, instrument="GCM6")
+
+    def test_apply_distance_clip_filters_around_live_mid(self):
+        heatmap = self._make_heatmap()
+
+        # Window centres on the live mid_price (3300.0), not any session anchor.
+        bids, asks, bid_oc, ask_oc = heatmap._apply_distance_clip(
+            bid_levels={2999.9: 10, 3000.0: 20, 3300.0: 30, 3600.0: 40, 3600.1: 50},
+            ask_levels={2990.0: 10, 3005.0: 11, 3599.9: 12, 3610.0: 13},
+            bid_order_counts={2999.9: 1, 3000.0: 2, 3300.0: 3, 3600.0: 4, 3600.1: 5},
+            ask_order_counts={2990.0: 1, 3005.0: 2, 3599.9: 3, 3610.0: 4},
+            mid_price=3300.0,
+        )
+
+        assert set(bids.keys()) == {3000.0, 3300.0, 3600.0}
+        assert set(asks.keys()) == {3005.0, 3599.9}
+        assert set(bid_oc.keys()) == {3000.0, 3300.0, 3600.0}
+        assert set(ask_oc.keys()) == {3005.0, 3599.9}
+
+    def test_distance_clip_window_recenters_when_mid_moves(self):
+        heatmap = self._make_heatmap()
+
+        # Mid drifted to 3600: the window follows it, so 3600-area survives and
+        # the old 3300-area is now outside +/-300.
+        bids, asks, _, _ = heatmap._apply_distance_clip(
+            bid_levels={3290.0: 10, 3600.0: 20, 3899.9: 30, 3901.0: 40},
+            ask_levels={3299.0: 10, 3650.0: 11},
+            bid_order_counts={},
+            ask_order_counts={},
+            mid_price=3600.0,
+        )
+
+        assert set(bids.keys()) == {3600.0, 3899.9}
+        assert set(asks.keys()) == {3650.0}
+
+    def test_resting_beyond_200_dollar_clip_dropped(self):
+        """At the gold default clip ($200), resting beyond mid±$200 is dropped;
+        the provider clips its candidate set to the same dollar value.
+        """
+        from booksmart.indicators.liquidity.config import HeatmapConfig
+
+        cfg = HeatmapConfig.for_gold()
+        assert cfg.distance_clip_dollars == 200.0
+        heatmap = LiquidityHeatmap(EventBus(), cfg, instrument="GCM6")
+
+        mid = 3300.0
+        bids, asks, _, _ = heatmap._apply_distance_clip(
+            bid_levels={3099.9: 10, 3100.0: 20, 3300.0: 30, 3500.0: 40, 3500.1: 50},
+            ask_levels={3499.9: 11, 3500.2: 12},
+            bid_order_counts={},
+            ask_order_counts={},
+            mid_price=mid,
+        )
+        # Inside ±$200 (3100..3500) kept; 3099.9 and 3500.1 dropped.
+        assert set(bids.keys()) == {3100.0, 3300.0, 3500.0}
+        assert set(asks.keys()) == {3499.9}
+
+        # Provider clip uses the SAME dollar half-width.
+        from booksmart.indicators.liquidity.historical_levels import (
+            HistoricalLevelProvider,
+        )
+
+        provider = HistoricalLevelProvider(MagicMock(), "GCM6", cfg)
+        candidates = [
+            ("dhi:0610", 3500.0),    # exactly +$200 -> kept
+            ("dlo:0610", 3100.0),    # exactly -$200 -> kept
+            ("whi:W2406", 3500.1),   # just beyond -> dropped
+            ("wlo:W2406", 3099.9),   # just beyond -> dropped
+        ]
+        clipped = provider._clip(candidates, mid)
+        assert {tag for tag, _ in clipped} == {"dhi:0610", "dlo:0610"}
+
+    def test_reset_daily_preserves_8h_checkpoints(self):
+        heatmap = self._make_heatmap()
+        clusterer = heatmap._clusterer
+        ts = datetime.now(timezone.utc)
+
+        # Warm the clusterer and record two hourly checkpoints.
+        for _ in range(15):
+            clusterer.add_frame({3300.0: 50}, {3310.0: 40}, ts)
+        clusterer.maybe_record_hourly_checkpoint(10)
+        clusterer.maybe_record_hourly_checkpoint(11)
+        assert len(clusterer._hourly_checkpoints) == 1
+        last_hour = clusterer._last_checkpoint_hour
+
+        heatmap._frames.append(
+            MagicMock(
+                bid_levels={3320.0: 10},
+                ask_levels={3330.0: 12},
+                mid_price=3325.5,
+                timestamp=ts,
+            )
+        )
+        heatmap._known_key_level_prices = {3325.0}
+        heatmap._known_resting_prices = {3325.0}
+        heatmap._frames_since_refresh = 7
+
+        heatmap.reset_daily()
+
+        # Same clusterer instance: bins/frames cleared, checkpoints preserved.
+        assert heatmap._clusterer is clusterer
+        assert clusterer._total_frames == 0
+        assert clusterer._bins == {}
+        assert len(clusterer._hourly_checkpoints) == 1
+        assert clusterer._last_checkpoint_hour == last_hour
+        assert len(heatmap._frames) == 0
+        assert heatmap._known_key_level_prices == set()
+        assert heatmap._known_resting_prices == set()
+        assert heatmap._frames_since_refresh == 0
+
+
+# ── Phase 8: Incomplete BBO Guards ────────────────────────────────────────────
+
+
+class TestIncompleteBboGuards:
+    """Midpoint-dependent liquidity paths should ignore one-sided BBO quotes."""
+
+    def test_heatmap_on_book_update_ignores_one_sided_bbo(self):
+        heatmap = LiquidityHeatmap(
+            EventBus(),
+            _small_heatmap_config(frame_interval_ms=1),
+            instrument="GCM6",
+        )
+
+        book = MagicMock()
+        book.get_bbo.return_value = _make_bbo(3300.0, 0.0)
+        book.get_depth.return_value = {
+            "bids": _make_levels({3299.9: 12}, "BUY"),
+            "asks": _make_levels({3300.1: 10}, "SELL"),
+        }
+
+        with patch("booksmart.indicators.liquidity.heatmap.time") as mock_time:
+            mock_time.monotonic.return_value = 1000.0
+            heatmap.on_book_update(book)
+
+        assert len(heatmap._frames) == 0
+
+    def test_heatmap_on_mbo_event_forwards_action(self):
+        heatmap = LiquidityHeatmap(EventBus(), _small_heatmap_config(), instrument="GCM6")
+
+        heatmap._marker.on_mbo_event = MagicMock()
+        heatmap.on_mbo_event("ADD")
+
+        heatmap._marker.on_mbo_event.assert_called_once_with("ADD")
+
+    def test_dynamics_on_mbo_event_counts_known_actions(self):
+        dyn = LiquidityMarker(_small_heatmap_config(), EventBus())
+
+        dyn.on_mbo_event("ADD")
+        dyn.on_mbo_event("DELETE")
+        dyn.on_mbo_event("MODIFY")
+
+        assert dyn._mbo_add_count == 1
+        assert dyn._mbo_delete_count == 1
+        assert dyn._mbo_modify_count == 1
+
+
+# ── Phase 7 — Stale side volume reset ────────────────────────────────────────
+
+
+class TestStaleSideVolumes:
+    def test_last_volume_resets_when_bin_disappears(self):
+        cfg = _small_heatmap_config(cluster_ticks=1)
+        c = LiquidityClusterer(cfg)
+        ts = datetime.now(timezone.utc)
+
+        c.add_frame({3300.0: 50}, {3310.0: 40}, ts)
+        bin_3300 = c._bins[3300.0]
+        bin_3310 = c._bins[3310.0]
+        assert bin_3300.last_bid_volume == 50
+        assert bin_3310.last_ask_volume == 40
+
+        # Second frame: 3300 still has bids, but 3310 has no asks
+        c.add_frame({3300.0: 30}, {3320.0: 20}, ts)
+        assert bin_3300.last_bid_volume == 30
+        assert bin_3310.last_ask_volume == 0  # stale volume reset
+
+    def test_last_volume_updates_on_new_frame(self):
+        cfg = _small_heatmap_config(cluster_ticks=1)
+        c = LiquidityClusterer(cfg)
+        ts = datetime.now(timezone.utc)
+
+        c.add_frame({3300.0: 100}, {3300.0: 80}, ts)
+        stats = c._bins[3300.0]
+        assert stats.last_bid_volume == 100
+        assert stats.last_ask_volume == 80
+
+        c.add_frame({3300.0: 60}, {3300.0: 40}, ts)
+        assert stats.last_bid_volume == 60
+        assert stats.last_ask_volume == 40
+
+
+# ── Phase 8 — Checkpoint encapsulation ───────────────────────────────────────
+
+
+class TestCheckpointEncapsulation:
+    def _warm_clusterer(self) -> LiquidityClusterer:
+        cfg = _small_heatmap_config(cluster_ticks=1)
+        c = LiquidityClusterer(cfg)
+        ts = datetime.now(timezone.utc)
+        for _ in range(15):
+            c.add_frame({3300.0: 50}, {3310.0: 40}, ts)
+        return c
+
+    def test_first_call_initializes_hour(self):
+        c = self._warm_clusterer()
+        c.maybe_record_hourly_checkpoint(10)
+        assert c._last_checkpoint_hour == 10
+        assert len(c._hourly_checkpoints) == 0
+
+    def test_same_hour_is_noop(self):
+        c = self._warm_clusterer()
+        c.maybe_record_hourly_checkpoint(10)
+        c.maybe_record_hourly_checkpoint(10)
+        assert len(c._hourly_checkpoints) == 0
+
+    def test_new_hour_records_checkpoint(self):
+        c = self._warm_clusterer()
+        c.maybe_record_hourly_checkpoint(10)
+        c.maybe_record_hourly_checkpoint(11)
+        assert c._last_checkpoint_hour == 11
+        assert len(c._hourly_checkpoints) == 1
+
+
+# ── Phase 9 — 8h persistence count/total ─────────────────────────────────────
+
+
+class TestPersistence8h:
+    def test_no_checkpoints_returns_zeros(self):
+        cfg = _small_heatmap_config(cluster_ticks=1)
+        c = LiquidityClusterer(cfg)
+        count, total, frac = c._get_8h_persistence(3300.0)
+        assert (count, total, frac) == (0, 0, 0.0)
+
+    def test_returns_count_and_total(self):
+        cfg = _small_heatmap_config(cluster_ticks=1)
+        c = LiquidityClusterer(cfg)
+        ts = datetime.now(timezone.utc)
+        for _ in range(15):
+            c.add_frame({3300.0: 50}, {3310.0: 40}, ts)
+
+        # Record 4 hourly transitions — first call only initializes,
+        # so 4 calls yield 3 actual checkpoints
+        for hour in range(4):
+            c.maybe_record_hourly_checkpoint(hour)
+
+        count, total, frac = c._get_8h_persistence(3300.0)
+        assert count == 3
+        assert total == 3
+        assert frac == 1.0
+
+        count2, total2, frac2 = c._get_8h_persistence(9999.0)
+        assert count2 == 0
+        assert total2 == 3
+        assert frac2 == 0.0
+
+    def test_compute_key_levels_includes_persistence_fields(self):
+        cfg = _small_heatmap_config(cluster_ticks=1)
+        c = LiquidityClusterer(cfg)
+        ts = datetime.now(timezone.utc)
+        for _ in range(15):
+            c.add_frame({3300.0: 50}, {3310.0: 40}, ts)
+
+        levels = c.compute_key_levels(3305.0)
+        assert len(levels) > 0
+        lv = levels[0]
+        assert "persistence_8h" in lv
+
+
+# ── Phase 10 — Absorption baseline ───────────────────────────────────────────
+
+
+class TestAbsorptionBaseline:
+    def _make_heatmap(self) -> LiquidityHeatmap:
+        eb = EventBus()
+        cfg = _small_heatmap_config(cluster_ticks=1, absorption_proximity_ticks=10)
+        hm = LiquidityHeatmap(eb, cfg, instrument="GCM5")
+        return hm
+
+    def _populate_frames(
+        self, hm: LiquidityHeatmap, bid_vol: int, ask_vol: int, count: int = 15
+    ) -> datetime:
+        """Feed frames directly into clusterer (bypass rate-limiting).
+
+        Returns the frame timestamp so callers can build event timestamps whose
+        baseline age lands inside (or outside) the 90s validity window.
+        """
+        ts = datetime.now(timezone.utc)
+        for _ in range(count):
+            hm._clusterer.add_frame({3300.0: bid_vol}, {3300.0: ask_vol}, ts)
+        from booksmart.indicators.liquidity.heatmap import DepthFrame
+        hm._frames.append(DepthFrame(
+            timestamp=ts,
+            bid_levels={3300.0: bid_vol},
+            ask_levels={3300.0: ask_vol},
+            mid_price=3300.0,
+            spread=0.10,
+            bid_order_counts={3300.0: 1},
+            ask_order_counts={3300.0: 1},
+        ))
+        return ts
+
+    def test_captures_baseline_on_first_call(self):
+        hm = self._make_heatmap()
+        ts = self._populate_frames(hm, bid_vol=100, ask_vol=100)
+
+        # Event timestamp == frame timestamp -> baseline captured ~0s after the
+        # event, inside the 90s validity window so the book verdict is live.
+        events = [
+            {"price_level": 3300.0, "timestamp": ts.isoformat(), "volume": 50, "side": "BUY"}
+        ]
+        results = asyncio.run(
+            hm.get_absorption_at_levels("GCM5", events)
+        )
+        assert len(results) == 1
+        # BUY aggression resolves the defender to the SELL/ask side.
+        assert results[0]["resting_volume_at_start"] == 100
+        assert results[0]["baseline_age_seconds"] is not None
+        assert results[0]["baseline_age_seconds"] <= 90.0
+        # Event carries no explicit outcome -> passthrough defaults to HELD;
+        # the book-baseline computation lands in level_outcome.
+        assert results[0]["outcome"] == "HELD"
+        assert results[0]["level_outcome"] == "HELD"
+
+    def test_uses_stored_baseline_on_subsequent_calls(self):
+        hm = self._make_heatmap()
+        ts = self._populate_frames(hm, bid_vol=100, ask_vol=100)
+
+        event_ts = ts.isoformat()
+        events = [{"price_level": 3300.0, "timestamp": event_ts, "volume": 50, "side": "BUY"}]
+        asyncio.run(
+            hm.get_absorption_at_levels("GCM5", events)
+        )
+        baseline, _captured_at, defender_side = hm._absorption_baselines[(3300.0, event_ts)]
+        assert baseline == 100
+        assert defender_side == "SELL"
+
+        # Reduce volume — baseline should NOT change
+        from booksmart.indicators.liquidity.heatmap import DepthFrame
+        hm._frames[-1] = DepthFrame(
+            timestamp=hm._frames[-1].timestamp,
+            bid_levels={3300.0: 20},
+            ask_levels={3300.0: 20},
+            mid_price=3300.0,
+            spread=0.10,
+            bid_order_counts={3300.0: 1},
+            ask_order_counts={3300.0: 1},
+        )
+        results = asyncio.run(
+            hm.get_absorption_at_levels("GCM5", events)
+        )
+        assert results[0]["resting_volume_at_start"] == 100  # unchanged
+        assert results[0]["current_volume_at_level"] == 20
+        # 20 < 100 * 0.5 = 50 → book baseline BROKEN (now level_outcome);
+        # the event-level outcome passthrough is independent.
+        assert results[0]["level_outcome"] == "BROKEN"
+
+    def test_break_and_flip_bid_stack_does_not_hold_swept_resistance(self):
+        hm = self._make_heatmap()
+        ts = datetime.now(timezone.utc)
+
+        from booksmart.indicators.liquidity.heatmap import DepthFrame
+        for _ in range(15):
+            hm._clusterer.add_frame({}, {3301.0: 100}, ts)
+        hm._frames.append(DepthFrame(
+            timestamp=ts,
+            bid_levels={},
+            ask_levels={3301.0: 100},
+            mid_price=3300.0,
+            spread=0.10,
+            bid_order_counts={},
+            ask_order_counts={3301.0: 2},
+        ))
+
+        event_ts = ts.isoformat()
+        events = [{"price_level": 3301.0, "timestamp": event_ts, "volume": 50, "side": "BUY"}]
+        first = asyncio.run(
+            hm.get_absorption_at_levels("GCM5", events)
+        )
+        assert first[0]["resting_volume_at_start"] == 100
+
+        flip_ts = ts + timedelta(seconds=1)
+        hm._clusterer.add_frame({3301.0: 100}, {}, flip_ts)
+        hm._frames[-1] = DepthFrame(
+            timestamp=flip_ts,
+            bid_levels={3301.0: 100},
+            ask_levels={},
+            mid_price=3300.0,
+            spread=0.10,
+            bid_order_counts={3301.0: 2},
+            ask_order_counts={},
+        )
+
+        results = asyncio.run(
+            hm.get_absorption_at_levels("GCM5", events)
+        )
+        assert results[0]["current_volume_at_level"] == 0
+        assert results[0]["level_outcome"] == "BROKEN"
+
+    def test_defender_side_persistence_keeps_level_held(self):
+        hm = self._make_heatmap()
+        ts = self._populate_frames(hm, bid_vol=10, ask_vol=100)
+
+        event_ts = ts.isoformat()
+        events = [{"price_level": 3300.0, "timestamp": event_ts, "volume": 50, "side": "BUY"}]
+        asyncio.run(
+            hm.get_absorption_at_levels("GCM5", events)
+        )
+
+        from booksmart.indicators.liquidity.heatmap import DepthFrame
+        hm._frames[-1] = DepthFrame(
+            timestamp=ts + timedelta(seconds=1),
+            bid_levels={3300.0: 100},
+            ask_levels={3300.0: 60},
+            mid_price=3300.0,
+            spread=0.10,
+            bid_order_counts={3300.0: 4},
+            ask_order_counts={3300.0: 3},
+        )
+        results = asyncio.run(
+            hm.get_absorption_at_levels("GCM5", events)
+        )
+        assert results[0]["current_volume_at_level"] == 60
+        assert results[0]["order_count_at_level"] == 3
+        assert results[0]["level_outcome"] == "HELD"
+
+    def test_prunes_stale_baselines(self):
+        hm = self._make_heatmap()
+        self._populate_frames(hm, bid_vol=100, ask_vol=100)
+
+        events_old = [{"price_level": 3300.0, "timestamp": "t1", "volume": 50, "side": "BUY"}]
+        asyncio.run(
+            hm.get_absorption_at_levels("GCM5", events_old)
+        )
+        assert (3300.0, "t1") in hm._absorption_baselines
+
+        events_new = [{"price_level": 3300.0, "timestamp": "t2", "volume": 60, "side": "SELL"}]
+        asyncio.run(
+            hm.get_absorption_at_levels("GCM5", events_new)
+        )
+        assert (3300.0, "t1") not in hm._absorption_baselines
+        assert (3300.0, "t2") in hm._absorption_baselines
+
+
+# ── At-levels rows carry source absorption fields ────────────────────────────
+
+
+class TestAbsorptionAtLevelFields(TestAbsorptionBaseline):
+    """At-levels rows copy volume_delta_ratio/detection_method/timestamp from source."""
+
+    def test_rows_carry_source_event_fields(self):
+        hm = self._make_heatmap()
+        self._populate_frames(hm, bid_vol=100, ask_vol=100)
+
+        events = [
+            {
+                "price_level": 3300.0,
+                "timestamp": "2026-06-04T12:00:00+00:00",
+                "volume": 50,
+                "side": "BUY",
+                "detection_method": "VOLUME_DELTA",
+                "volume_delta_ratio": 0.12,
+            }
+        ]
+        results = asyncio.run(
+            hm.get_absorption_at_levels("GCM5", events)
+        )
+
+        assert len(results) == 1
+        row = results[0]
+        assert row["volume_delta_ratio"] == 0.12
+        assert row["detection_method"] == "VOLUME_DELTA"
+        assert row["timestamp"] == "2026-06-04T12:00:00+00:00"
+
+    def test_rows_default_when_source_fields_absent(self):
+        hm = self._make_heatmap()
+        self._populate_frames(hm, bid_vol=100, ask_vol=100)
+
+        events = [{"price_level": 3300.0, "timestamp": "t1", "volume": 50, "side": "BUY"}]
+        results = asyncio.run(
+            hm.get_absorption_at_levels("GCM5", events)
+        )
+
+        assert len(results) == 1
+        row = results[0]
+        assert row["volume_delta_ratio"] == 0.0
+        assert row["detection_method"] == ""
+        assert row["timestamp"] == "t1"
+
+    def test_event_outcome_passthrough_independent_of_level_outcome(self):
+        # Book baseline holds (100 >= 100*0.5 -> level_outcome HELD) while the
+        # event carries an explicit BROKEN outcome; the two coexist independently.
+        hm = self._make_heatmap()
+        ts = self._populate_frames(hm, bid_vol=100, ask_vol=100)
+
+        events = [
+            {
+                "price_level": 3300.0,
+                "timestamp": ts.isoformat(),
+                "volume": 50,
+                "side": "BUY",
+                "outcome": "BROKEN",
+            }
+        ]
+        results = asyncio.run(
+            hm.get_absorption_at_levels("GCM5", events)
+        )
+
+        assert len(results) == 1
+        row = results[0]
+        assert row["outcome"] == "BROKEN"  # event passthrough
+        assert row["level_outcome"] == "HELD"  # book baseline computation
+
+
+# ── F7: timestamped baseline + UNKNOWN past validity ─────────────────────────
+
+
+class TestAbsorptionBaselineAge(TestAbsorptionBaseline):
+    """The book baseline is captured at first cross-ref; its age vs the event
+    decides whether the level verdict is trusted or degrades to UNKNOWN.
+    """
+
+    def test_recent_event_yields_live_verdict_with_age(self):
+        # Event ~30s before the captured frame -> age inside 90s -> live verdict
+        # (here HELD, since the first-look defender-side baseline is unchanged).
+        hm = self._make_heatmap()
+        ts = self._populate_frames(hm, bid_vol=100, ask_vol=100)
+
+        from booksmart.indicators.liquidity.heatmap import DepthFrame
+        hm._frames[-1] = DepthFrame(
+            timestamp=ts,
+            bid_levels={3300.0: 20},
+            ask_levels={3300.0: 20},
+            mid_price=3300.0,
+            spread=0.10,
+            bid_order_counts={3300.0: 1},
+            ask_order_counts={3300.0: 1},
+        )
+        event_ts = (ts - timedelta(seconds=30)).isoformat()
+        events = [{"price_level": 3300.0, "timestamp": event_ts, "volume": 50, "side": "BUY"}]
+        results = asyncio.run(
+            hm.get_absorption_at_levels("GCM5", events)
+        )
+        assert results[0]["baseline_age_seconds"] == 30.0
+        # baseline captured at 20 (current_vol on first look); 20 >= 20*0.5 -> HELD.
+        assert results[0]["level_outcome"] == "HELD"
+
+    def test_late_first_crossref_is_unknown(self):
+        # Frame captured 120s after the absorption event -> baseline too stale.
+        hm = self._make_heatmap()
+        ts = self._populate_frames(hm, bid_vol=100, ask_vol=100)
+
+        event_ts = (ts - timedelta(seconds=120)).isoformat()
+        events = [{"price_level": 3300.0, "timestamp": event_ts, "volume": 50, "side": "BUY"}]
+        results = asyncio.run(
+            hm.get_absorption_at_levels("GCM5", events)
+        )
+        assert len(results) == 1
+        assert results[0]["baseline_age_seconds"] == 120.0
+        assert results[0]["level_outcome"] == "UNKNOWN"
+        # Compat field still present and computed regardless of validity.
+        assert results[0]["resting_volume_at_start"] == 100
+
+    def test_unparseable_timestamp_is_unknown(self):
+        hm = self._make_heatmap()
+        self._populate_frames(hm, bid_vol=100, ask_vol=100)
+
+        events = [{"price_level": 3300.0, "timestamp": "t1", "volume": 50, "side": "BUY"}]
+        results = asyncio.run(
+            hm.get_absorption_at_levels("GCM5", events)
+        )
+        assert len(results) == 1
+        assert results[0]["baseline_age_seconds"] is None
+        assert results[0]["level_outcome"] == "UNKNOWN"
+
+    def test_missing_timestamp_is_unknown(self):
+        hm = self._make_heatmap()
+        self._populate_frames(hm, bid_vol=100, ask_vol=100)
+
+        events = [{"price_level": 3300.0, "volume": 50, "side": "BUY"}]
+        results = asyncio.run(
+            hm.get_absorption_at_levels("GCM5", events)
+        )
+        assert len(results) == 1
+        assert results[0]["baseline_age_seconds"] is None
+        assert results[0]["level_outcome"] == "UNKNOWN"
+
+
+# ── Regime confidence lifecycle ──────────────────────────────────────────────
+
+
+class TestRegimeConfidence(TestRegimeTransitional):
+    """regime_confidence: 0.0 initially, set on regime change, zeroed on reset."""
+
+    def test_confidence_zero_before_any_detection(self):
+        dyn = self._make_dynamics()
+        assert dyn._regime_confidence == 0.0
+        assert dyn.get_summary()["regime_confidence"] == 0.0
+
+    def test_confidence_set_after_regime_change(self):
+        dyn = self._make_dynamics()
+        self._inject_regime_frames(
+            dyn,
+            older_bid_skew=-50.0,
+            older_ask_skew=50.0,
+            recent_bid_skew=-46.5,
+            recent_ask_skew=53.5,
+        )
+        regime = self._get_regime(dyn)
+
+        assert regime == "UPTREND"
+        assert 0.0 < dyn._regime_confidence <= 1.0
+        assert dyn.get_summary()["regime_confidence"] == dyn._regime_confidence
+
+    def test_confidence_zeroed_on_reset(self):
+        dyn = self._make_dynamics()
+        self._inject_regime_frames(
+            dyn,
+            older_bid_skew=-50.0,
+            older_ask_skew=50.0,
+            recent_bid_skew=-46.5,
+            recent_ask_skew=53.5,
+        )
+        self._get_regime(dyn)
+        assert dyn._regime_confidence > 0.0
+
+        dyn.reset_session()
+        assert dyn._regime_confidence == 0.0
+        assert dyn.get_summary()["regime_confidence"] == 0.0

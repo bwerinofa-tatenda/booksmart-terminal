@@ -1,0 +1,471 @@
+"""Active Instrument Provider — single source of truth for the current trading instrument.
+
+Resolution priority (highest first):
+    1. ``RITHMIC_CONTRACT_OVERRIDE`` env var (operator escape hatch)
+    2. Cached push answer from the C# bridge via :class:`NatsFeed`
+       (``rithmic.front_month.{sym}.{exch}`` subscription, freshest answer)
+    3. On-demand pull via ``NatsFeed.query_front_month()`` (async path only)
+    4. ``NATS_INSTRUMENTS`` / ``RITHMIC_INSTRUMENTS`` env fallback —
+       used at boot or during Rithmic maintenance window
+    5. :class:`GCContractCalendar` local computation — final fallback for
+       synthetic/replay modes that have no bridge
+
+The sync :meth:`get_active_instrument` skips tier 3 (no async pull). Callers
+that need to force a fresh answer should use :meth:`resolve_active_instrument_async`.
+
+Auto-roll wiring: when :meth:`set_feed` is called, the provider registers a
+listener on the feed's front-month subject. Cache updates that represent an
+actual change (not the initial seed) fire the provider's own
+``on_instrument_change(old, new)`` listeners — used by ``main.py`` to publish
+a roll command to the bridge.
+"""
+
+from __future__ import annotations
+
+import inspect
+import logging
+import os
+from dataclasses import dataclass
+from datetime import date
+from typing import Awaitable, Callable, TYPE_CHECKING
+
+from .contract_calendar import FuturesContract, GCContractCalendar
+
+if TYPE_CHECKING:
+    from ..feeds.nats_feed import NatsFeed
+
+logger = logging.getLogger(__name__)
+
+
+# ── Public types ───────────────────────────────────────────────────────────────
+
+
+@dataclass
+class ActiveInstrumentInfo:
+    """Information about the currently active instrument."""
+
+    instrument: str  # Full instrument string, e.g., "GCJ6:COMEX"
+    symbol: str  # Symbol only, e.g., "GCJ6"
+    exchange: str  # Exchange only, e.g., "COMEX"
+    contract: FuturesContract  # Full contract details
+    is_override: bool  # True if using manual override
+    days_until_roll: int  # Days until roll window begins
+    source: str  # "override" | "bridge_push" | "bridge_pull" | "env" | "calendar"
+
+
+# Change-listener signature kept backwards compatible with existing callers.
+InstrumentChangeListener = Callable[[str, str], Awaitable[None] | None]
+
+
+# ── Helpers ────────────────────────────────────────────────────────────────────
+
+
+def _decode_decade(as_of_year: int, year_digit: int) -> int:
+    """Pick the calendar year for a single-digit CME year code.
+
+    Rithmic encodes the year as the last digit of the calendar year (e.g.
+    "GCM6" = June 2026 *or* June 2036). We anchor to ``as_of_year`` and pick
+    the decade that places the resulting year closest to it. This replaces
+    the legacy ``2020 + year_digit`` hardcode which silently breaks in 2030.
+
+    Examples:
+        as_of_year=2026, digit=6 → 2026
+        as_of_year=2029, digit=0 → 2030  (close-to-rollover, pick forward)
+        as_of_year=2030, digit=9 → 2029  (just-past, pick backward)
+    """
+    decade_base = (as_of_year // 10) * 10
+    candidate = decade_base + year_digit
+    if candidate + 5 < as_of_year:
+        candidate += 10
+    elif candidate - 5 > as_of_year:
+        candidate -= 10
+    return candidate
+
+
+def _parse_env_instrument(env_value: str, root_symbol: str) -> str | None:
+    """Extract the first ``SYMBOL:EXCHANGE`` entry whose symbol starts with
+    ``root_symbol`` from a comma-separated env var value. Returns ``None``
+    if no match found."""
+    for pair in env_value.split(","):
+        pair = pair.strip()
+        if ":" not in pair:
+            continue
+        symbol, _ = pair.split(":", 1)
+        if symbol.startswith(root_symbol):
+            return pair
+    return None
+
+
+# ── Provider ───────────────────────────────────────────────────────────────────
+
+
+class ActiveInstrumentProvider:
+    """Provides the authoritative active instrument for all runtime components.
+
+    Usage::
+
+        provider = ActiveInstrumentProvider.from_env()
+        provider.set_feed(nats_feed)         # opt-in to bridge-driven resolution
+        provider.on_instrument_change(callback)
+
+        # Sync read — best-available cached answer, never blocks.
+        instrument = provider.get_active_instrument()
+
+        # Async read — forces a fresh pull through the bridge if cache empty.
+        instrument = await provider.resolve_active_instrument_async()
+    """
+
+    def __init__(
+        self,
+        roll_days: int = 5,
+        contract_override: str | None = None,
+        root_symbol: str = "GC",
+        exchange: str = "COMEX",
+    ) -> None:
+        self._calendar = GCContractCalendar(roll_days=roll_days)
+        self._override = contract_override or None
+        self._root_symbol = root_symbol
+        self._exchange = exchange
+        self._listeners: list[InstrumentChangeListener] = []
+        self._last_instrument: str | None = None
+
+        self._feed: "NatsFeed | None" = None
+
+    # ── Construction ────────────────────────────────────────────────────────
+
+    @classmethod
+    def from_env(cls) -> "ActiveInstrumentProvider":
+        """Create provider from environment variables.
+
+        Reads:
+            ``RITHMIC_CONTRACT_OVERRIDE`` — Manual override (optional)
+            ``RITHMIC_ROLL_DAYS`` — Days before expiry to roll (default: 5)
+            ``RITHMIC_ROOT_SYMBOL`` — Contract root (default: ``"GC"``)
+        """
+        override = os.getenv("RITHMIC_CONTRACT_OVERRIDE") or None
+        roll_days = int(os.getenv("RITHMIC_ROLL_DAYS", "5"))
+        root_symbol = os.getenv("RITHMIC_ROOT_SYMBOL", "GC")
+        return cls(
+            roll_days=roll_days,
+            contract_override=override,
+            root_symbol=root_symbol,
+        )
+
+    def set_feed(self, feed: "NatsFeed") -> None:
+        """Inject the :class:`NatsFeed` instance used as the bridge-source.
+
+        Registers a listener on the feed's front-month subject. Cache updates
+        for our ``(root_symbol, exchange)`` pair are propagated as
+        ``on_instrument_change(old_instrument, new_instrument)`` events,
+        skipping:
+          - the initial seed (``old is None``) — no roll, just first observation
+          - duplicate values — already filtered by the feed
+          - any change while ``RITHMIC_CONTRACT_OVERRIDE`` is set — operator
+            override takes precedence
+        """
+        self._feed = feed
+        feed.on_front_month_change(self._on_feed_front_month_change)
+
+    # ── Resolution (sync) ───────────────────────────────────────────────────
+
+    def get_active_instrument(self, as_of: date | None = None) -> str:
+        """Return the active instrument string (e.g., ``"GCJ6:COMEX"``).
+
+        Synchronous — never publishes a network request. Reads the best
+        cached/computed answer in priority order. Use
+        :meth:`resolve_active_instrument_async` if you need to force a
+        bridge pull before falling back.
+        """
+        instrument, _source = self._resolve_sync(as_of or date.today())
+        return instrument
+
+    def get_symbol(self, as_of: date | None = None) -> str:
+        """Return just the symbol (e.g., ``"GCJ6"``)."""
+        return self.get_active_instrument(as_of).split(":", 1)[0]
+
+    def get_info(self, as_of: date | None = None) -> ActiveInstrumentInfo:
+        """Return full information about the active instrument."""
+        as_of = as_of or date.today()
+        instrument, source = self._resolve_sync(as_of)
+        return self._build_info(instrument, source, as_of)
+
+    # ── Resolution (async) ──────────────────────────────────────────────────
+
+    async def resolve_active_instrument_async(
+        self,
+        as_of: date | None = None,
+        pull_timeout: float = 10.0,
+    ) -> str:
+        """Resolve the active instrument, forcing a bridge pull when no
+        cached push answer is available.
+
+        Override and cached-push tiers are checked first (synchronous). If
+        neither is set and a feed is attached, an on-demand
+        :meth:`NatsFeed.query_front_month` is issued. Failures fall through
+        to env / calendar tiers; the provider never raises — the absolute
+        worst case is a calendar-computed answer, which is always available.
+        """
+        as_of = as_of or date.today()
+
+        # Tier 1: operator override.
+        if self._override:
+            return self._override
+
+        # Tier 2: cached bridge push.
+        cached = self._cached_from_feed()
+        if cached:
+            return f"{cached}:{self._exchange}"
+
+        # Tier 3: on-demand pull through the bridge (async only).
+        if self._feed is not None:
+            try:
+                trading_symbol = await self._feed.query_front_month(
+                    self._root_symbol, self._exchange, timeout=pull_timeout
+                )
+                return f"{trading_symbol}:{self._exchange}"
+            except Exception as ex:
+                # FrontMonthMaintenanceWindow, FrontMonthTimeout,
+                # FrontMonthEmpty, FrontMonthError, plus any unexpected
+                # bridge errors. Log and fall through to env/calendar.
+                logger.warning(
+                    "active_instrument.bridge_pull_failed: %s — falling back",
+                    ex,
+                )
+
+        # Tier 4: env fallback (NATS_INSTRUMENTS / RITHMIC_INSTRUMENTS).
+        env_match = self._resolve_from_env()
+        if env_match:
+            return env_match
+
+        # Tier 5: calendar (synthetic/replay/no-bridge).
+        return self._calendar.get_front_month(as_of).instrument
+
+    # ── Listener registration ───────────────────────────────────────────────
+
+    def prime_initial_instrument(self, instrument: str) -> None:
+        """Record the instrument resolved at startup so the seed handler can
+        detect a mismatch if the bridge later reports a different front month."""
+        if self._last_instrument is None:
+            self._last_instrument = instrument
+
+    def on_instrument_change(self, callback: InstrumentChangeListener) -> None:
+        """Register a callback for instrument changes.
+
+        Args:
+            callback: ``Callable[[old_instrument, new_instrument], None]``,
+                where each is a full ``"SYMBOL:EXCHANGE"`` string. Async
+                callables are accepted and awaited if returned.
+        """
+        self._listeners.append(callback)
+
+    def check_for_roll(self, as_of: date | None = None) -> str | None:
+        """Manually check for a roll (used by synthetic/replay modes where
+        the bridge isn't pushing). Fires ``on_instrument_change`` if the
+        sync-resolved instrument has changed since last check.
+
+        Returns the new instrument when a change was detected, else None.
+        """
+        current = self.get_active_instrument(as_of)
+        if self._last_instrument is None:
+            self._last_instrument = current
+            return None
+        if current != self._last_instrument:
+            old = self._last_instrument
+            self._last_instrument = current
+            logger.info("Active instrument changed (poll): %s → %s", old, current)
+            self._fire_change_listeners_sync(old, current)
+            return current
+        return None
+
+    # ── Calendar helpers (preserved API) ────────────────────────────────────
+
+    def should_roll(self, as_of: date | None = None) -> bool:
+        """Check if within the calendar-computed roll window."""
+        if self._override:
+            return False
+        return self._calendar.should_roll(as_of or date.today())
+
+    def days_until_roll(self, as_of: date | None = None) -> int:
+        """Days until calendar-computed roll window begins."""
+        return self._calendar.days_until_roll(as_of or date.today())
+
+    def get_contract_chain(
+        self, as_of: date | None = None, count: int = 4
+    ) -> list[FuturesContract]:
+        """Get upcoming contracts from the calendar."""
+        return self._calendar.get_contract_chain(as_of or date.today(), count)
+
+    # ── Internals ───────────────────────────────────────────────────────────
+
+    def _resolve_sync(self, as_of: date) -> tuple[str, str]:
+        """Sync resolution returning (instrument, source). Source is one
+        of ``"override"``, ``"bridge_push"``, ``"env"``, ``"calendar"``."""
+        # Tier 1
+        if self._override:
+            return self._override, "override"
+
+        # Tier 2
+        cached = self._cached_from_feed()
+        if cached:
+            return f"{cached}:{self._exchange}", "bridge_push"
+
+        # Tier 4 (no async pull in sync path)
+        env_match = self._resolve_from_env()
+        if env_match:
+            return env_match, "env"
+
+        # Tier 5
+        return self._calendar.get_front_month(as_of).instrument, "calendar"
+
+    def _cached_from_feed(self) -> str | None:
+        if self._feed is None:
+            return None
+        return self._feed.get_cached_front_month(self._root_symbol, self._exchange)
+
+    def _resolve_from_env(self) -> str | None:
+        for var in ("NATS_INSTRUMENTS", "RITHMIC_INSTRUMENTS"):
+            raw = os.getenv(var)
+            if raw:
+                match = _parse_env_instrument(raw, self._root_symbol)
+                if match:
+                    return match
+        return None
+
+    def _on_feed_front_month_change(
+        self, symbol: str, exchange: str, old: str | None, new: str
+    ) -> None:
+        """Callback registered on :meth:`NatsFeed.on_front_month_change`."""
+        # Filter to our tracked pair only — a single bridge may push for
+        # multiple (sym, exch) pairs once we go multi-product.
+        if symbol != self._root_symbol or exchange != self._exchange:
+            return
+
+        # Override wins — log but don't propagate.
+        if self._override:
+            logger.info(
+                "active_instrument.push_ignored_override: %s/%s %s→%s "
+                "(override=%s)",
+                symbol, exchange, old, new, self._override,
+            )
+            return
+
+        new_instrument = f"{new}:{exchange}"
+
+        if old is None:
+            if self._last_instrument is not None and self._last_instrument != new_instrument:
+                # Startup resolved a different instrument (env/calendar fallback)
+                # but the bridge says the front month is different — missed roll.
+                old_instrument = self._last_instrument
+                logger.info(
+                    "active_instrument.seed_mismatch_roll: %s → %s",
+                    old_instrument, new_instrument,
+                )
+                self._last_instrument = new_instrument
+                self._fire_change_listeners_sync(old_instrument, new_instrument)
+                return
+
+            logger.info(
+                "active_instrument.seeded: %s (source=feed)", new_instrument
+            )
+            self._last_instrument = new_instrument
+            return
+
+        old_instrument = f"{old}:{exchange}"
+        logger.info(
+            "active_instrument.rolled: %s → %s", old_instrument, new_instrument
+        )
+        self._last_instrument = new_instrument
+        self._fire_change_listeners_sync(old_instrument, new_instrument)
+
+    def _fire_change_listeners_sync(self, old: str, new: str) -> None:
+        """Fire listeners. Async listeners are scheduled but not awaited
+        — the push pipeline must not block on slow downstream handlers."""
+        import asyncio
+
+        for listener in list(self._listeners):
+            try:
+                result = listener(old, new)
+                if inspect.isawaitable(result):
+                    try:
+                        loop = asyncio.get_running_loop()
+                        loop.create_task(result)
+                    except RuntimeError:
+                        # No running loop — drop the coroutine to avoid
+                        # an unawaited warning. Mainly hits in unit tests
+                        # that don't run in an event loop.
+                        result.close()
+            except Exception:
+                logger.exception(
+                    "active_instrument.change_listener_failed %s→%s", old, new
+                )
+
+    def _build_info(
+        self, instrument: str, source: str, as_of: date
+    ) -> ActiveInstrumentInfo:
+        """Construct :class:`ActiveInstrumentInfo` for the given instrument.
+
+        For override/bridge/env sources, attempts to recover a
+        :class:`FuturesContract` by parsing the symbol's last two
+        characters as ``{month_code}{year_digit}``. Falls back to the
+        calendar's front-month if parsing fails.
+        """
+        parts = instrument.split(":", 1)
+        symbol = parts[0]
+        exchange = parts[1] if len(parts) > 1 else self._exchange
+
+        contract: FuturesContract
+        if source == "calendar":
+            contract = self._calendar.get_front_month(as_of)
+        else:
+            contract = self._contract_from_symbol(symbol, as_of)
+
+        return ActiveInstrumentInfo(
+            instrument=instrument,
+            symbol=symbol,
+            exchange=exchange,
+            contract=contract,
+            is_override=(source == "override"),
+            days_until_roll=self._calendar.days_until_roll(as_of),
+            source=source,
+        )
+
+    def _contract_from_symbol(self, symbol: str, as_of: date) -> FuturesContract:
+        """Best-effort parse of e.g. ``"GCM6"`` into a :class:`FuturesContract`.
+
+        Uses :func:`_decode_decade` to pick the right century rather than
+        the legacy hardcoded ``2020 + digit``. On any parse failure, falls
+        back to the calendar's current front-month so callers never see a
+        broken contract object.
+        """
+        try:
+            if len(symbol) < 2:
+                raise ValueError(f"symbol too short: {symbol!r}")
+            month_code = symbol[-2]
+            year_digit = int(symbol[-1])
+            year = _decode_decade(as_of.year, year_digit)
+            return self._calendar.get_contract(month_code, year)
+        except (KeyError, ValueError, IndexError) as ex:
+            logger.warning(
+                "active_instrument.contract_parse_failed: %s (%s) — falling back",
+                symbol, ex,
+            )
+            return self._calendar.get_front_month(as_of)
+
+
+# ── Module-level singleton (preserved API) ─────────────────────────────────────
+
+
+_provider: ActiveInstrumentProvider | None = None
+
+
+def get_active_instrument_provider() -> ActiveInstrumentProvider:
+    """Get or create the global ActiveInstrumentProvider singleton."""
+    global _provider
+    if _provider is None:
+        _provider = ActiveInstrumentProvider.from_env()
+    return _provider
+
+
+def get_active_instrument() -> str:
+    """Convenience function to get the current active instrument."""
+    return get_active_instrument_provider().get_active_instrument()

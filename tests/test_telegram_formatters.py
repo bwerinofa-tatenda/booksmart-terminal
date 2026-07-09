@@ -1,0 +1,1381 @@
+import re
+from datetime import datetime, timezone
+
+from telegram.constants import ParseMode
+
+from booksmart.core.types import (
+    AbsorptionEvent,
+    FlowAbsorptionEvent,
+    HedgingDirection,
+    HedgingPressureUpdate,
+    HedgingRegime,
+    LevelReactionEvent,
+    LiquidityMarkerEvent,
+    ProgramDetectionEvent,
+    Regime,
+    SignalHorizon,
+    SignalUpdated,
+    Side,
+    SVIAlert,
+    SVIUpdate,
+    SweepEvent,
+)
+from booksmart.indicators.large_trades import LargeTradeAlert, LargeTradeFollowThroughAlert
+from booksmart.indicators.liquidity.cob import CobBlock, CobRow, CobSnapshot
+from booksmart.telegram.rendering import TelegramMessage
+from booksmart.telegram.formatters import (
+    format_absorption,
+    format_breaking_news_digest,
+    format_brief_message,
+    format_buysell_program,
+    format_delta_snapshot,
+    format_flow_absorption,
+    format_hedging_pressure,
+    format_hedging_pressure_0dte,
+    format_key_levels_snapshot,
+    format_large_trade_alert,
+    format_large_trade_followthrough,
+    format_level_reaction,
+    format_liquidity_cob,
+    format_liquidity_marker_event,
+    format_macro_release_update,
+    format_signal,
+    format_signal_update,
+    format_svi_alert,
+    format_svi_snapshot,
+    format_sweep,
+    format_weekly_macro_releases,
+)
+
+
+def _ts() -> datetime:
+    return datetime(2026, 4, 22, 8, 15, tzinfo=timezone.utc)
+
+
+def _message_text(payload: TelegramMessage | str) -> str:
+    if isinstance(payload, TelegramMessage):
+        assert payload.parse_mode == ParseMode.HTML
+        assert payload.disable_web_page_preview is True
+        return payload.text
+    return payload
+
+
+def test_format_brief_message_converts_market_brief_markdown_to_html():
+    payload = format_brief_message(
+        "15/05/26: NY6\n\n"
+        "## PRIMARY HYPOTHESIS\n"
+        "Pre-breakout compression around 4555 contested pivot.\n"
+        "Confidence: LOW · Probability: 0.40\n\n"
+        "## ALTERNATIVE HYPOTHESES\n"
+        "- Upside trap — P: 0.25 — Invalidates primary if: 4560 holds\n\n"
+        "## KEY EVIDENCE\n"
+        "- Heatmap BREAKOUT_IMMINENT + MIXED delta alignment → supports A\n\n"
+        "## KEY LEVELS & TRIGGERS\n"
+        "- 4555.00 — contested pivot — break below confirms C\n\n"
+        "## ACTION WINDOW\n"
+        "Watch whether stacking at 4559-4560 persists."
+    )
+    text = _message_text(payload)
+
+    assert "<b>GOLD MARKET BRIEF</b>" in text
+    assert "<b>15/05/26: NY6</b>" in text
+    assert "<b>PRIMARY HYPOTHESIS</b>" in text
+    assert "## PRIMARY HYPOTHESIS" not in text
+    assert "<b>Confidence</b>: LOW · <b>Probability</b>: 0.40" in text
+    assert "- Upside trap" in text
+
+
+def test_format_brief_message_accepts_daily_title_without_rewriting_body():
+    content = "SESSION_REGIME: BALANCE\nRANGE: high 2355.0 / low 2338.5 / close 2348.0"
+
+    payload = format_brief_message(content, title="GOLD DAILY BRIEF")
+    text = _message_text(payload)
+
+    assert "<b>GOLD DAILY BRIEF</b>" in text
+    assert "SESSION_REGIME: BALANCE" in text
+    assert "RANGE: high 2355.0 / low 2338.5 / close 2348.0" in text
+    assert "GOLD MARKET BRIEF" not in text
+
+
+def test_format_signal_includes_killzone_sequence_and_targets():
+    payload = format_signal(
+        {
+            "signal_type": "LONG",
+            "instrument": "GCM6",
+            "confidence": "HIGH",
+            "entry_price": 3350.0,
+            "stop_loss": 3346.5,
+            "targets": [3353.0, 3356.0],
+            "bias_reasoning": "Order flow remains supportive.",
+            "killzone": "NY2",
+            "killzone_signal_number": 1,
+            "killzone_signal_total": 3,
+            "timestamp": _ts().isoformat(),
+            "status": "ACTIVE",
+        }
+    )
+    text = _message_text(payload)
+
+    assert "<b>SIGNAL - LONG GCM6</b>" in text
+    assert "<b>Confidence</b>: HIGH" in text
+    assert "<b>Killzone</b>: NY2 (#1/3)" in text
+    assert "T1" in text and "$3,353.00" in text
+    assert "T2" in text and "$3,356.00" in text
+    assert "<pre>Order flow remains supportive.</pre>" in text
+    assert "<b>Status</b>:" not in text
+
+
+def test_format_signal_with_id_renders_coded_header():
+    payload = format_signal(
+        {
+            "id": "050626NY1",
+            "signal_type": "LONG",
+            "instrument": "GCM6",
+            "confidence": "HIGH",
+            "killzone": "NY2",
+            "timestamp": _ts().isoformat(),
+            "status": "ACTIVE",
+        }
+    )
+    text = _message_text(payload)
+
+    assert "<b>SIGNAL 050626NY1 - LONG GCM6</b>" in text
+
+
+def test_format_signal_low_tier_visual_treatment():
+    payload = format_signal(
+        {
+            "signal_type": "LONG",
+            "instrument": "GCM6",
+            "confidence": "LOW",
+            "entry_price": 3350.0,
+            "stop_loss": 3349.0,
+            "killzone": "NY2",
+            "timestamp": _ts().isoformat(),
+            "status": "ACTIVE",
+        }
+    )
+    text = _message_text(payload)
+
+    assert "<b>LOW SIGNAL - LONG GCM6</b>" in text
+    assert "EXPLORATORY" in text and "half size" in text
+
+
+def test_format_signal_high_tier_has_no_low_treatment():
+    payload = format_signal(
+        {
+            "signal_type": "LONG",
+            "instrument": "GCM6",
+            "confidence": "HIGH",
+            "killzone": "NY2",
+            "timestamp": _ts().isoformat(),
+            "status": "ACTIVE",
+        }
+    )
+    text = _message_text(payload)
+
+    assert "LOW SIGNAL" not in text
+    assert "EXPLORATORY" not in text
+
+
+def test_format_signal_reversal_against_position_prefix():
+    """P5: a reversal-against-position emission gets the REVERSAL {type} SIGNAL prefix."""
+    payload = format_signal(
+        {
+            "id": "050626NY1",
+            "signal_type": "SHORT",
+            "instrument": "GCM6",
+            "confidence": "MEDIUM",
+            "killzone": "NY2",
+            "timestamp": _ts().isoformat(),
+            "status": "ACTIVE",
+            "reversal_against_position": True,
+        }
+    )
+    text = _message_text(payload)
+
+    assert "<b>REVERSAL SHORT SIGNAL 050626NY1 - SHORT GCM6</b>" in text
+
+
+def test_format_signal_reversal_prefix_takes_precedence_over_low():
+    """A LOW reversal emission still reads REVERSAL (not LOW SIGNAL) — the flag wins."""
+    payload = format_signal(
+        {
+            "id": "050626NY1",
+            "signal_type": "LONG",
+            "instrument": "GCM6",
+            "confidence": "LOW",
+            "killzone": "NY2",
+            "timestamp": _ts().isoformat(),
+            "status": "ACTIVE",
+            "reversal_against_position": True,
+        }
+    )
+    text = _message_text(payload)
+
+    assert "REVERSAL LONG SIGNAL" in text
+    assert "LOW SIGNAL" not in text
+    # The exploratory tier note still shows (only the prefix changes).
+    assert "EXPLORATORY" in text
+
+
+def test_format_signal_without_reversal_flag_keeps_current_prefix():
+    """Absent flag ⇒ unchanged prefix (no REVERSAL leakage)."""
+    payload = format_signal(
+        {
+            "id": "050626NY1",
+            "signal_type": "SHORT",
+            "instrument": "GCM6",
+            "confidence": "MEDIUM",
+            "killzone": "NY2",
+            "timestamp": _ts().isoformat(),
+            "status": "ACTIVE",
+        }
+    )
+    text = _message_text(payload)
+
+    assert "<b>SIGNAL 050626NY1 - SHORT GCM6</b>" in text
+    assert "REVERSAL" not in text
+
+
+def test_format_liquidity_cob_renders_ladder_and_blocks():
+    snapshot = CobSnapshot(
+        mid=4496.0,
+        rows=[
+            CobRow(bin_price=4515.0, bid=0, ask=44, newest_age_s=300.0),
+            CobRow(bin_price=4505.0, bid=0, ask=20, newest_age_s=60.0),
+            CobRow(bin_price=4500.0, bid=0, ask=62, newest_age_s=0.0),
+            CobRow(bin_price=4495.0, bid=30, ask=38, newest_age_s=0.0),
+            CobRow(bin_price=4492.5, bid=77, ask=0, newest_age_s=0.0),
+        ],
+        blocks=[
+            CobBlock(price=4450.1, side="BID", size=202, age_s=360.0),
+            CobBlock(price=4515.0, side="ASK", size=44, age_s=300.0),
+            CobBlock(price=4488.0, side="BID", size=36, age_s=0.0),
+        ],
+    )
+
+    text = _message_text(format_liquidity_cob(snapshot, tick_size=0.10))
+
+    assert "<b>LIQUIDITY COB</b>" in text
+    assert "<b>Mid</b>: $4,496.0" in text
+    assert "Price" in text and "Bid" in text and "Ask" in text and "Age" in text
+    assert "<b>LARGE RESTING BLOCKS (&gt;=20)</b>" in text
+    assert "<pre>" in text
+    # Zero side renders as "-" in the correct (column-pinned) cell: the 4515
+    # ask-only row shows "-" in the Bid column and 44 in the Ask column.
+    assert re.search(r"\$4,515\.0 \|\s+- \|\s+44 \|", text)
+    # Mirror on the bid side: the 4492.5 row shows 77 bid and "-" ask.
+    assert re.search(r"\$4,492\.5 \|\s+77 \|\s+- \|", text)
+    # Block side mapping and sizes are present.
+    assert "BID" in text and "ASK" in text
+    assert "202" in text
+    assert "? = beyond $50 unverified" not in text
+    # No emoji code points leak into the rendered message.
+    assert all(ord(ch) < 0x1F000 for ch in text)
+
+
+def test_format_liquidity_cob_age_buckets_now_minutes_hours():
+    snapshot = CobSnapshot(
+        mid=4496.0,
+        rows=[
+            CobRow(bin_price=4500.0, bid=0, ask=62, newest_age_s=0.0),  # now
+            CobRow(bin_price=4505.0, bid=0, ask=20, newest_age_s=90.0),  # 1m
+            CobRow(bin_price=4515.0, bid=0, ask=44, newest_age_s=7200.0),  # 2h
+        ],
+        blocks=[],
+    )
+
+    text = _message_text(format_liquidity_cob(snapshot, tick_size=0.10))
+
+    assert "now" in text
+    assert "1m" in text
+    assert "2h" in text
+    # No blocks -> explicit none line.
+    assert "None &gt;= 20 within $100" in text
+
+
+def test_format_liquidity_cob_age_bucket_boundaries_are_inclusive():
+    # _format_cob_age boundaries via the rendered ladder: 59.9 -> "now",
+    # exactly 60.0 -> "1m", exactly 3600.0 -> "1h".
+    snapshot = CobSnapshot(
+        mid=4496.0,
+        rows=[
+            CobRow(bin_price=4515.0, bid=0, ask=44, newest_age_s=59.9),
+            CobRow(bin_price=4505.0, bid=0, ask=20, newest_age_s=60.0),
+            CobRow(bin_price=4500.0, bid=0, ask=62, newest_age_s=3600.0),
+        ],
+        blocks=[],
+    )
+
+    text = _message_text(format_liquidity_cob(snapshot, tick_size=0.10))
+
+    assert re.search(r"\$4,515\.0 \|\s+- \|\s+44 \| now", text)
+    assert re.search(r"\$4,505\.0 \|\s+- \|\s+20 \|\s+1m", text)
+    assert re.search(r"\$4,500\.0 \|\s+- \|\s+62 \|\s+1h", text)
+
+
+def test_format_liquidity_cob_empty_state():
+    snapshot = CobSnapshot(mid=4496.0, rows=[], blocks=[])
+
+    text = _message_text(format_liquidity_cob(snapshot, tick_size=0.10))
+
+    assert "<b>LIQUIDITY COB</b>" in text
+    assert "<b>Status</b>: Order book empty" in text
+
+
+def test_format_liquidity_cob_blocks_only_skips_ladder_table():
+    # Levels can sit beyond the $25 ladder window but inside the $100 block
+    # window — the post must render blocks without an empty ladder header.
+    snapshot = CobSnapshot(
+        mid=4500.0,
+        rows=[],
+        blocks=[CobBlock(price=4450.1, side="BID", size=202, age_s=360.0)],
+    )
+
+    text = _message_text(format_liquidity_cob(snapshot, tick_size=0.10))
+
+    assert "<b>LARGE RESTING BLOCKS (&gt;=20)</b>" in text
+    assert "202" in text
+    # No header-only ladder table before the blocks section ("Bid"/"Ask"
+    # column headers only exist in the ladder table; block side is "BID").
+    assert "Bid" not in text
+    assert "Ask" not in text
+
+
+def test_format_liquidity_cob_marks_far_blocks_with_age_suffix_and_footnote():
+    snapshot = CobSnapshot(
+        mid=4500.0,
+        rows=[],
+        blocks=[
+            CobBlock(
+                price=4450.1,
+                side="BID",
+                size=202,
+                age_s=360.0,
+                far_unverified=True,
+            ),
+            CobBlock(price=4515.0, side="ASK", size=44, age_s=300.0),
+        ],
+    )
+
+    text = _message_text(format_liquidity_cob(snapshot, tick_size=0.10))
+
+    assert re.search(r"\$4,450\.1 \| BID\s+\|\s+202 \| 6m\?", text)
+    assert "? = beyond $50 unverified" in text
+    match = re.search(r"<pre>(.*?)</pre>", text, re.S)
+    assert match is not None
+    assert max(len(line) for line in match.group(1).splitlines()) <= 40
+
+
+def test_format_liquidity_marker_event_renders_window_seconds():
+    event = LiquidityMarkerEvent(
+        instrument="GCM6",
+        timestamp=_ts(),
+        price_level=3350.0,
+        event_type="STACKING",
+        side="BUY",
+        volume_delta=180,
+        volume_before=320,
+        volume_after=500,
+        at_key_level=True,
+        order_count=6,
+        dominant="STACKING",
+        implication="BULLISH",
+        bucket_start=3349.5,
+        bucket_end=3350.5,
+        size_bucket="LARGE",
+        window_seconds=75.0,
+    )
+
+    text = _message_text(format_liquidity_marker_event(event))
+
+    assert "<b>LIQUIDITY MARKER - GCM6</b>" in text
+    assert "<b>Window</b>: 75s" in text
+
+
+def _key_level(**overrides) -> dict:
+    level = {
+        "price_zone": 3345.0,
+        "above_price": False,
+        "level_type": "resting",
+        "sources": ["resting"],
+        "resting_volume": 500,
+        "bid_volume": 500,
+        "ask_volume": 0,
+        "avg_volume": 480,
+        "max_volume": 900,
+        "traded_volume": 1200,
+        "persistence_pct": 0.65,
+        "persistence_8h": 0.42,
+        "newest_age_s": 0.0,
+        "oldest_age_s": 0.0,
+        "largest_resting_level": 0,
+        "largest_resting_age_s": None,
+        "block_flag": False,
+        "score": 100.0,
+        "trend": "building",
+        "distance_ticks": 8,
+        "distance_category": "near",
+        "role": "support",
+    }
+    level.update(overrides)
+    return level
+
+
+def test_format_key_levels_snapshot_splits_resistance_and_support_with_mid():
+    levels = [
+        _key_level(price_zone=3360.0, above_price=True, ask_volume=300, resting_volume=300),
+        _key_level(price_zone=3340.0, above_price=False, bid_volume=500, resting_volume=500),
+    ]
+
+    text = _message_text(
+        format_key_levels_snapshot(levels, tick_size=0.10, max_levels=5, mid_price=3350.0)
+    )
+
+    assert "<b>KEY LEVELS SNAPSHOT</b>" in text
+    assert "<b>Mid</b>: $3,350.0" in text
+    assert "<b>RESISTANCE</b>" in text
+    assert "<b>SUPPORT</b>" in text
+    assert "$3,360.0" in text
+    assert "$3,340.0" in text
+    assert "<pre>" in text
+
+
+def test_format_key_levels_snapshot_omits_mid_line_when_none():
+    levels = [_key_level(price_zone=3340.0, above_price=False)]
+    text = _message_text(format_key_levels_snapshot(levels, tick_size=0.10))
+    assert "<b>Mid</b>" not in text
+
+
+def test_format_key_levels_snapshot_renders_src_codes_and_block():
+    levels = [
+        _key_level(
+            price_zone=3360.0,
+            above_price=True,
+            level_type="confluence",
+            sources=["resting", "vah", "hvn"],
+            resting_volume=120,
+            block_flag=True,
+            largest_resting_level=85,
+        )
+    ]
+    text = _message_text(format_key_levels_snapshot(levels, tick_size=0.10, mid_price=3350.0))
+    assert "VAH+HVN+BLK" in text
+
+
+def test_format_key_levels_snapshot_renders_naked_poc_source_code():
+    levels = [
+        _key_level(
+            price_zone=3360.0,
+            above_price=True,
+            level_type="structure",
+            sources=["naked_poc"],
+            resting_volume=0,
+            newest_age_s=None,
+        )
+    ]
+
+    text = _message_text(format_key_levels_snapshot(levels, tick_size=0.10, mid_price=3350.0))
+
+    assert "nPOC" in text
+
+
+def test_format_key_levels_snapshot_renders_session_extreme_source_codes():
+    levels = [
+        _key_level(
+            price_zone=3360.0,
+            above_price=True,
+            level_type="structure",
+            sources=["prior_high", "prior_low", "session_high", "session_low"],
+            resting_volume=0,
+            newest_age_s=None,
+        )
+    ]
+
+    text = _message_text(format_key_levels_snapshot(levels, tick_size=0.10, mid_price=3350.0))
+
+    assert "pHI+pLO+sHI+sLO" in text
+
+
+def test_format_key_levels_snapshot_structure_only_rest_is_dash():
+    levels = [
+        _key_level(
+            price_zone=3360.0,
+            above_price=True,
+            level_type="structure",
+            sources=["poc"],
+            resting_volume=0,
+            newest_age_s=None,
+        )
+    ]
+    text = _message_text(format_key_levels_snapshot(levels, tick_size=0.10, mid_price=3350.0))
+    # Resting column "-" and Age column "-" for structure-only; Src code POC.
+    assert "POC" in text
+    assert re.search(r"\$3,360\.0 \|\s+POC \|\s+- \|\s+-", text)
+
+
+def test_format_key_levels_snapshot_caps_per_side():
+    # Six resistances; max_levels=5 per side -> only five render. Lowest-score
+    # resting level (3361) must be dropped.
+    levels = [
+        _key_level(
+            price_zone=3360.0 + i,
+            above_price=True,
+            resting_volume=100 + i,
+            score=float(10 * (i + 1)),
+        )
+        for i in range(6)
+    ]
+    levels[0]["score"] = 1.0  # 3360 lowest score -> dropped
+    text = _message_text(format_key_levels_snapshot(levels, tick_size=0.10, mid_price=3350.0))
+    assert "$3,365.0" in text
+    assert "$3,360.0" not in text
+
+
+def test_format_key_levels_snapshot_volume_profile_footer_renders_both_lines():
+    levels = [_key_level(price_zone=3340.0, above_price=False)]
+    vp_state = {
+        "low_volume_nodes": [
+            {"price": 3348.0, "volume": 120},
+            {"price": 3356.0, "volume": 90},
+        ],
+        "naked_prior_pocs": [
+            {"price": 3332.0, "date": "2026-06-01", "age_days": 3},
+        ],
+    }
+
+    text = _message_text(
+        format_key_levels_snapshot(
+            levels,
+            tick_size=0.10,
+            mid_price=3350.0,
+            volume_profile=vp_state,
+        )
+    )
+
+    assert "Thin zones: 3,348.0 | 3,356.0" in text
+    assert "Untested POCs: 3,332.0 (3d)" in text
+
+
+def test_format_key_levels_snapshot_volume_profile_footer_omits_empty_byte_identical():
+    levels = [_key_level(price_zone=3340.0, above_price=False)]
+    baseline = _message_text(
+        format_key_levels_snapshot(levels, tick_size=0.10, mid_price=3350.0)
+    )
+    with_empty_vp = _message_text(
+        format_key_levels_snapshot(
+            levels,
+            tick_size=0.10,
+            mid_price=3350.0,
+            volume_profile={"low_volume_nodes": [], "naked_prior_pocs": []},
+        )
+    )
+
+    assert with_empty_vp == baseline
+
+
+def test_format_key_levels_snapshot_renders_hilo_family_code_in_src():
+    # A confluence level carrying a daily-high tag renders dHI(0610) in the Src
+    # column (family decoded, dated detail kept verbatim).
+    levels = [
+        _key_level(
+            price_zone=3360.0,
+            above_price=True,
+            level_type="confluence",
+            sources=["resting", "dhi:0610"],
+            resting_volume=120,
+        )
+    ]
+    text = _message_text(format_key_levels_snapshot(levels, tick_size=0.10, mid_price=3350.0))
+    assert "dHI(0610)" in text
+
+
+def test_format_key_levels_snapshot_renders_hilo_block_when_present():
+    levels = [
+        _key_level(
+            price_zone=3360.0,
+            above_price=True,
+            level_type="structure",
+            sources=["mhi:Jun"],
+            resting_volume=0,
+            newest_age_s=None,
+        ),
+        _key_level(
+            price_zone=3340.0,
+            above_price=False,
+            level_type="structure",
+            sources=["sglo:NY:Wed0610"],
+            resting_volume=0,
+            newest_age_s=None,
+        ),
+    ]
+    text = _message_text(format_key_levels_snapshot(levels, tick_size=0.10, mid_price=3350.0))
+    assert "HISTORICAL HI/LO" in text
+    assert "mHI(Jun)" in text
+    assert "sgLO(NY:Wed0610)" in text
+
+
+def test_format_key_levels_snapshot_omits_hilo_block_when_absent():
+    # Plain resting levels (no hi/lo tags) -> block omitted entirely.
+    levels = [_key_level(price_zone=3340.0, above_price=False)]
+    text = _message_text(format_key_levels_snapshot(levels, tick_size=0.10, mid_price=3350.0))
+    assert "HISTORICAL HI/LO" not in text
+
+
+def test_format_key_levels_snapshot_resting_cap_unaffected_by_hilo_levels():
+    # Six resistances (cap 5/side) plus a hi/lo structure level. The hi/lo block
+    # is separate and must not consume a resting slot: the five highest-score
+    # resting levels still render, the lowest-score one is still dropped.
+    levels = [
+        _key_level(
+            price_zone=3360.0 + i,
+            above_price=True,
+            resting_volume=100 + i,
+            score=float(10 * (i + 1)),
+        )
+        for i in range(6)
+    ]
+    levels[0]["score"] = 1.0  # 3360 lowest score -> dropped
+    levels.append(
+        _key_level(
+            price_zone=3380.0,
+            above_price=True,
+            level_type="structure",
+            sources=["dhi:0610"],
+            resting_volume=0,
+            newest_age_s=None,
+            score=0.0,
+        )
+    )
+    text = _message_text(format_key_levels_snapshot(levels, tick_size=0.10, mid_price=3350.0))
+    assert "$3,365.0" in text
+    assert "$3,360.0" not in text
+    assert "dHI(0610)" in text  # rendered in the hi/lo block
+
+
+def _delta_state() -> dict:
+    return {
+        "instrument": "GCM6",
+        "session_cvd": 42,
+        "timeframes": {
+            "5m": {
+                "delta": 15,
+                "returns_points": 5.5,
+                "returns_pct": 0.1149,
+            }
+        },
+    }
+
+
+def test_format_delta_snapshot_includes_returns_in_points_and_percent_by_default():
+    text = _message_text(format_delta_snapshot(_delta_state()))
+
+    assert "<b>DELTA SNAPSHOT - GCM6</b>" in text
+    assert "Returns" in text
+    assert "+5.50" in text
+
+
+def test_format_delta_snapshot_supports_points_only_returns_mode():
+    text = _message_text(format_delta_snapshot(_delta_state(), returns_mode="points"))
+
+    assert "+5.50" in text
+    assert "+0.11%" not in text
+
+
+def test_format_delta_snapshot_supports_pct_only_returns_mode():
+    text = _message_text(format_delta_snapshot(_delta_state(), returns_mode="pct"))
+
+    assert "+0.11%" in text
+    assert "pts" not in text
+
+
+def _delta_row(text: str, timeframe: str) -> str:
+    """Return the rendered table row (line) for one timeframe label."""
+    for line in text.splitlines():
+        if line.lstrip().startswith(timeframe):
+            return line
+    raise AssertionError(f"row {timeframe!r} not found in: {text}")
+
+
+def test_format_delta_snapshot_renders_na_for_none_returns():
+    # Returns-unavailable is propagated as an explicit None by the tracker; that
+    # frame must render "n/a pts" rather than raising or showing a misleading
+    # +0.00. (Frames absent from this partial fixture keep the legacy 0.0.)
+    state = {
+        "instrument": "GCM6",
+        "session_cvd": 42,
+        "timeframes": {"5m": {"delta": 15, "returns_points": None, "returns_pct": None}},
+    }
+    row_5m = _delta_row(_message_text(format_delta_snapshot(state)), "5m")
+
+    assert "n/a pts" in row_5m
+    assert "+0.00" not in row_5m
+
+
+def test_format_delta_snapshot_na_in_every_returns_mode():
+    # An explicit None must render as n/a regardless of the configured returns mode.
+    state = {
+        "instrument": "GCM6",
+        "session_cvd": 0,
+        "timeframes": {"5m": {"delta": 0, "returns_points": None, "returns_pct": None}},
+    }
+    for mode in ("points", "pct", "both"):
+        row_5m = _delta_row(_message_text(format_delta_snapshot(state, returns_mode=mode)), "5m")
+        assert "n/a pts" in row_5m
+
+
+def test_format_svi_alert_is_plain_text():
+    event = SVIAlert(
+        instrument="GCM6",
+        timestamp=_ts(),
+        flow_regime="TRENDING_LONG",
+        previous_regime="DRIFT_LONG",
+        signed_pressure_short=0.42,
+        persistence_lag1=0.31,
+        message="SVI regime changed",
+    )
+
+    text = _message_text(format_svi_alert(event))
+
+    assert "<b>SVI ALERT - GCM6</b>" in text
+    assert "<b>Regime</b>: TRENDING_LONG" in text
+    assert "<b>Signed pressure</b>: +0.420" in text
+    assert "<pre>SVI regime changed</pre>" in text
+    assert "🚨" not in text
+    assert "⚠" not in text
+    assert "📊" not in text
+
+
+def test_format_svi_snapshot_includes_bucket_context():
+    event = SVIUpdate(
+        instrument="GCM6",
+        timestamp=_ts(),
+        bucket_volume=500,
+        buckets_completed=14,
+        bucket_duration_seconds=31.5,
+        signed_imbalance=0.22,
+        signed_pressure_short=0.30,
+        signed_pressure_long=0.18,
+        signed_pressure_ema=None,
+        cum_signed_volume=1200,
+        persistence_lag1=0.27,
+        persistence_lag_k=[0.27, 0.12],
+        run_length=4,
+        sign_flip_rate=0.10,
+        imbalance_dispersion=0.20,
+        lead_corr_k=0.33,
+        pressure_price_divergence=False,
+        flow_regime="DRIFT_LONG",
+    )
+
+    text = _message_text(format_svi_snapshot(event))
+
+    assert "<b>SVI SNAPSHOT - GCM6</b>" in text
+    assert "DRIFT_LONG" in text
+    assert "+0.220" in text
+    assert "+0.300" in text
+    assert "+1,200" in text
+    assert "14" in text
+    assert "31.5s" in text
+
+
+def test_format_buysell_program_includes_previous_regime():
+    event = ProgramDetectionEvent(
+        instrument="GCM6",
+        timestamp=_ts(),
+        regime=Regime.BUY_PROGRAM,
+        confidence=0.91,
+        method="THRESHOLD",
+        cumulative_volume=420,
+        duration_seconds=12.5,
+        ofi_zscore=2.3,
+        previous_regime=Regime.NEUTRAL,
+    )
+
+    text = _message_text(format_buysell_program(event))
+
+    assert "<b>BUY PROGRAM - GCM6</b>" in text
+    assert "Confidence" in text and "0.91" in text
+    assert "OFI z-score" in text and "2.3" in text
+    assert "Cumulative" in text and "420" in text
+    assert "Duration" in text and "12.5s" in text
+    assert "Previous" in text and "NEUTRAL" in text
+
+
+def test_format_large_trade_alert_includes_single_trade_threshold_metadata():
+    event = LargeTradeAlert(
+        instrument="GCM6",
+        alert_timestamp=_ts(),
+        threshold_contracts=20,
+        trade_volume=25,
+        side=Side.BUY,
+        price=3350.5,
+        trade_id="abc123",
+    )
+
+    text = _message_text(format_large_trade_alert(event))
+
+    assert "<b>LARGE TRADE ALERT - GCM6</b>" in text
+    assert "<b>Threshold</b>: 20 contracts" in text
+    assert "<b>Trade size</b>: 25 contracts" in text
+    assert "<b>Side</b>: BUY" in text
+    assert "<b>Price</b>: $3,350.50" in text
+    assert "<b>Trade ID</b>: abc123" in text
+
+
+def test_format_large_trade_followthrough_includes_window_metadata():
+    event = LargeTradeFollowThroughAlert(
+        instrument="GCM6",
+        side=Side.BUY,
+        stage="1m",
+        window_start=_ts(),
+        window_end=_ts(),
+        triggered_at=_ts(),
+        threshold=100,
+        volume_total=125,
+        opposite_volume_total=20,
+        net_volume=105,
+        contributing_trades=3,
+        originating_trade_id="abc123",
+    )
+
+    text = _message_text(format_large_trade_followthrough(event))
+
+    assert "<b>LARGE TRADE FOLLOW-THROUGH - GCM6</b>" in text
+    assert "<b>Stage</b>: 1m" in text
+    assert "<b>Side</b>: BUY" in text
+    assert "<b>Net directional</b>: 105 contracts" in text
+    assert "<b>Volume</b>: 125 contracts" in text
+    assert "<b>Opposite</b>: 20 contracts" in text
+    assert "<b>Threshold</b>: 100 contracts" in text
+    assert "<b>Contributing trades</b>: 3" in text
+    assert "<b>Origin trade ID</b>: abc123" in text
+
+
+def test_format_absorption_includes_outcome_displacement_and_aggressor():
+    event = AbsorptionEvent(
+        instrument="GCM6",
+        timestamp=_ts(),
+        price_level=3350.0,
+        volume=120,
+        side=Side.BUY,
+        time_window_ms=45_000,
+        aggressor_trades=8,
+        first_trade_time=_ts(),
+        last_trade_time=_ts(),
+        detection_method="ABSORPTION",
+        threshold_used=100,
+        signal_horizon=SignalHorizon.TACTICAL,
+        volume_delta_ratio=0.125,
+        measurement_windows_minutes=(3, 7),
+        outcome="HELD",
+        displacement_ticks=1.5,
+        peak_displacement_ticks=2.3,
+        refill_ratio=0.82,
+        aggressor_side=Side.BUY,
+        absorbing_side=Side.SELL,
+    )
+
+    text = _message_text(format_absorption(event))
+
+    assert "<b>ABSORPTION - GCM6</b>" in text
+    assert "<b>Aggressor</b>: BUY" in text
+    assert "Side" not in text
+    assert "<b>Outcome</b>: HELD" in text
+    assert "<b>Displacement</b>: +1.5 ticks" in text
+    assert "<b>Peak move</b>: +2.3 ticks" in text
+    assert "<b>Refill</b>: 0.82x" in text
+    assert "Method" in text and "ABSORPTION" in text
+    assert "Window" in text and "45s" in text
+    assert "Volume delta ratio" not in text
+    assert "Measurement windows" not in text
+
+
+def test_format_absorption_omits_refill_when_none():
+    event = AbsorptionEvent(
+        instrument="GCM6",
+        timestamp=_ts(),
+        price_level=3350.0,
+        volume=120,
+        side=Side.SELL,
+        time_window_ms=45_000,
+        aggressor_trades=8,
+        first_trade_time=_ts(),
+        last_trade_time=_ts(),
+        detection_method="ABSORPTION",
+        outcome="HELD",
+        displacement_ticks=-2.0,
+        refill_ratio=None,
+        aggressor_side=Side.SELL,
+    )
+
+    text = _message_text(format_absorption(event))
+
+    assert "Refill" not in text
+    assert "<b>Aggressor</b>: SELL" in text
+    assert "<b>Displacement</b>: -2.0 ticks" in text
+
+
+def test_format_sweep_includes_outcome_displacement_and_aggressor():
+    event = SweepEvent(
+        instrument="GCM6",
+        timestamp=_ts(),
+        price_level=3350.0,
+        volume=150,
+        side=Side.BUY,
+        time_window_ms=8_000,
+        aggressor_trades=12,
+        first_trade_time=_ts(),
+        last_trade_time=_ts(),
+        detection_method="IMPACT",
+        price_impact=3.50,
+        volume_delta_ratio=0.85,
+        displacement_ticks=6.0,
+        outcome="BROKEN",
+    )
+
+    text = _message_text(format_sweep(event))
+
+    assert "<b>SWEEP - GCM6</b>" in text
+    assert "<b>Aggressor</b>: BUY" in text
+    assert "Side" not in text
+    assert "<b>Outcome</b>: BROKEN" in text
+    assert "<b>Displacement</b>: +6.0 ticks" in text
+    assert "Method" in text and "IMPACT" in text
+    assert "Window" in text and "8s" in text
+    assert "Price impact" in text and "+3.50" in text
+
+
+def test_format_absorption_renders_rejected_outcome():
+    event = AbsorptionEvent(
+        instrument="GCM6",
+        timestamp=_ts(),
+        price_level=3350.0,
+        volume=120,
+        side=Side.BUY,
+        time_window_ms=12_000,
+        aggressor_trades=8,
+        first_trade_time=_ts(),
+        last_trade_time=_ts(),
+        detection_method="ABSORPTION",
+        outcome="REJECTED",
+        displacement_ticks=-6.0,
+        one_sided=True,
+        refill_ratio=0.91,
+        aggressor_side=Side.BUY,
+        absorbing_side=Side.SELL,
+    )
+
+    text = _message_text(format_absorption(event))
+
+    assert "<b>ABSORPTION - GCM6</b>" in text
+    assert "<b>Outcome</b>: REJECTED" in text
+    assert "<b>Aggressor</b>: BUY" in text
+    assert "<b>Displacement</b>: -6.0 ticks" in text
+
+
+def test_format_flow_absorption_delta_variant():
+    event = FlowAbsorptionEvent(
+        instrument="GCM6",
+        timestamp=_ts(),
+        detection_method="FLOW_DELTA",
+        timeframe="5m",
+        window_seconds=300,
+        side=Side.SELL,
+        returns_points=-0.80,
+        directional_return_points=0.80,
+        returns_floor_points=5.0,
+        delta=-312,
+        delta_threshold=200,
+    )
+
+    text = _message_text(format_flow_absorption(event))
+
+    assert "<b>ABSORPTION (FLOW) - GCM6</b>" in text
+    assert "<b>Method</b>: FLOW_DELTA 5m" in text
+    assert "<b>Flow</b>: SELL flow, 5m delta -312 (threshold 200)" in text
+    assert "<b>Returns</b>: 5m return +0.80 pts vs floor 5.00 - not rewarded" in text
+    assert "Aggressive SELL flow absorbed without price progress." in text
+
+
+def test_format_flow_absorption_follow_through_variant():
+    event = FlowAbsorptionEvent(
+        instrument="GCM6",
+        timestamp=_ts(),
+        detection_method="LARGE_TRADE_FT",
+        timeframe="5m",
+        window_seconds=300,
+        side=Side.BUY,
+        returns_points=1.25,
+        directional_return_points=1.25,
+        returns_floor_points=5.0,
+        delta=None,
+        delta_threshold=100,
+        ft_volume_total=612,
+        originating_trade_id="abc123",
+    )
+
+    text = _message_text(format_flow_absorption(event))
+
+    assert "<b>ABSORPTION (FLOW) - GCM6</b>" in text
+    assert "<b>Method</b>: LARGE_TRADE_FT 5m" in text
+    assert "<b>Flow</b>: BUY follow-through 612 contracts" in text
+    assert "<b>Returns</b>: 5m return +1.25 pts vs floor 5.00 - not rewarded" in text
+    assert "Aggressive BUY flow absorbed without price progress." in text
+
+
+def test_format_signal_update_includes_target_number():
+    event = SignalUpdated(
+        signal_id="050626NY1",
+        update_type="TARGET_HIT",
+        timestamp=_ts(),
+        target_index=1,
+        instrument="GCM6",
+        signal_type="LONG",
+    )
+
+    text = _message_text(format_signal_update(event))
+
+    assert "<b>SIGNAL UPDATE - 050626NY1 LONG GCM6</b>" in text
+    assert "<b>Update</b>: TARGET HIT" in text
+    assert "<b>Target</b>: T2" in text
+
+
+def test_format_signal_update_without_identity_keeps_legacy_header():
+    # Events from before instrument/signal_type were carried render the id-only header.
+    event = SignalUpdated(
+        signal_id="050626NY1",
+        update_type="TARGET_HIT",
+        timestamp=_ts(),
+        target_index=1,
+    )
+
+    text = _message_text(format_signal_update(event))
+
+    assert "<b>SIGNAL UPDATE - 050626NY1</b>" in text
+    assert "<b>Update</b>: TARGET HIT" in text
+
+
+def test_format_level_reaction_terminal_scenario():
+    event = LevelReactionEvent(
+        instrument="GC",
+        timestamp=_ts(),
+        price=3310.5,
+        role="support",
+        state="S1_CONFIRMED",
+        previous_state="REVERSAL_WATCH",
+        tier="A",
+        scenario="S1_CONFIRMED",
+        confidence=0.82,
+        block_size=120,
+        block_age_s=180.0,
+        distance_ticks=12,
+        evidence={"absorption": "HELD", "refill_ratio": 1.4, "delta_divergence": True},
+    )
+
+    text = _message_text(format_level_reaction(event))
+
+    assert "<b>LEVEL REACTION</b>" in text
+    assert "<b>Price</b>: $3,310.50" in text
+    assert "<b>Role</b>: support" in text
+    assert "<b>Tier</b>: A" in text
+    # The "->" arrow is HTML-escaped by the rendering layer.
+    assert "<b>State</b>: REVERSAL WATCH -&gt; S1 CONFIRMED" in text
+    assert "<b>Scenario</b>: S1 CONFIRMED" in text
+    assert "<b>Confidence</b>: 0.82" in text
+    # Top evidence items render compactly.
+    assert "<b>absorption</b>: HELD" in text
+    assert "<b>refill ratio</b>: 1.40" in text
+    assert "CAT" in text
+
+
+def test_format_level_reaction_omits_scenario_when_none():
+    event = LevelReactionEvent(
+        instrument="GC",
+        timestamp=_ts(),
+        price=3300.0,
+        role="resistance",
+        state="APPROACH",
+        previous_state="TRACKING",
+        tier="B",
+        scenario=None,
+        confidence=0.0,
+        evidence={},
+    )
+
+    text = _message_text(format_level_reaction(event))
+
+    assert "<b>LEVEL REACTION</b>" in text
+    assert "<b>State</b>: TRACKING -&gt; APPROACH" in text
+    assert "Scenario" not in text
+
+
+def test_format_hedging_pressure_includes_walls_and_time():
+    event = HedgingPressureUpdate(
+        symbol="GC",
+        timestamp=_ts(),
+        score=0.42,
+        direction=HedgingDirection.BULLISH,
+        regime=HedgingRegime.MEAN_REVERSION,
+        regime_intensity=0.73,
+        call_wall_strike=3360.0,
+        put_wall_strike=3325.0,
+        narrative="Positive GEX keeps price pinned between walls.",
+    )
+
+    text = _message_text(format_hedging_pressure(event))
+
+    assert "<b>HEDGING PRESSURE - GC</b>" in text
+    assert "<b>Direction</b>: BULLISH" in text
+    assert "<b>Score</b>: +0.42" in text
+    assert "<b>Call wall</b>: $3,360.00" in text
+    assert "<b>Put wall</b>: $3,325.00" in text
+    assert "Positive GEX keeps price pinned between walls." in text
+    # Component breakdown and source-chain age now render on every post.
+    assert "Components" in text
+    assert "Data age" in text
+
+
+def test_format_hedging_pressure_0dte_renders_bucket_with_dedicated_title():
+    bucket = {
+        "snapshot": {},
+        "quote_count": 12,
+        "hedging": {
+            "score": -0.31,
+            "direction": "BEARISH",
+            "regime": "MOMENTUM",
+            "regime_intensity": 0.55,
+            "gex_regime_score": -0.20,
+            "wall_gravity": -0.10,
+            "zero_gamma_score": -0.05,
+            "pc_trend_score": -0.08,
+            "call_wall_strike": 3360.0,
+            "put_wall_strike": 3325.0,
+            "narrative": "Negative GEX (MOMENTUM regime).",
+        },
+    }
+
+    text = _message_text(format_hedging_pressure_0dte(bucket, "GC", _ts()))
+
+    assert "<b>HEDGING PRESSURE 0DTE - GC</b>" in text
+    assert "<b>Direction</b>: BEARISH" in text
+    assert "<b>Score</b>: -0.31" in text
+    assert "<b>Regime</b>: MOMENTUM" in text
+    assert "<b>Call wall</b>: $3,360.00" in text
+    assert "<b>Put wall</b>: $3,325.00" in text
+    assert "Negative GEX (MOMENTUM regime)." in text
+    # 0DTE post inherits the component breakdown and data-age lines.
+    assert "Components" in text
+    assert "Data age" in text
+    # Plain text only — no emoji code points leaked into the rendered message.
+    assert all(ord(ch) < 0x1F000 for ch in text)
+
+
+def test_format_hedging_pressure_renders_gex_ladder():
+    # The OI-basis ladder renders 5-above/5-below strikes around spot; here a
+    # one-each ladder pins the header label, the K/M-scaled net GEX per side, and
+    # the spot divider between the above- and below-spot rows.
+    event = HedgingPressureUpdate(
+        symbol="GC",
+        timestamp=_ts(),
+        score=0.42,
+        direction=HedgingDirection.BULLISH,
+        regime=HedgingRegime.MEAN_REVERSION,
+        regime_intensity=0.73,
+        call_wall_strike=3360.0,
+        put_wall_strike=3325.0,
+        narrative="Positive GEX keeps price pinned between walls.",
+    )
+    ladder = {
+        "basis": "oi",
+        "spot": 3312.4,
+        "above": [{"strike": 3350.0, "net_gex": 41.2e6}],
+        "below": [{"strike": 3300.0, "net_gex": -22.0e6}],
+    }
+
+    text = _message_text(format_hedging_pressure(event, ladder=ladder))
+
+    assert "GEX LADDER (OI)" in text
+    assert "+41.2M" in text
+    assert "-22.0M" in text
+    # Spot divider separates the above-spot and below-spot rows.
+    assert "spot 3312.40" in text
+    # Plain ASCII only — no emoji code points leaked into the rendered message.
+    assert all(ord(ch) < 0x1F000 for ch in text)
+
+
+def _hedging_event() -> HedgingPressureUpdate:
+    return HedgingPressureUpdate(
+        symbol="GC",
+        timestamp=_ts(),
+        score=0.42,
+        direction=HedgingDirection.BULLISH,
+        regime=HedgingRegime.MEAN_REVERSION,
+        regime_intensity=0.73,
+        call_wall_strike=3360.0,
+        put_wall_strike=3325.0,
+        narrative="Positive GEX keeps price pinned between walls.",
+    )
+
+
+def test_format_hedging_pressure_renders_gex_basis_when_volume_fallback():
+    # When the engine weights GEX off volume (low OI coverage), the post flags it
+    # so readers discount the walls/score as flow-derived rather than inventory.
+    text = _message_text(format_hedging_pressure(_hedging_event(), gex_basis="volume_fallback"))
+    assert "<b>GEX basis</b>: volume fallback (low OI)" in text
+
+
+def test_format_hedging_pressure_omits_gex_basis_for_oi():
+    # "oi" is the nominal basis; rendering it would be noise, so it stays absent.
+    text = _message_text(format_hedging_pressure(_hedging_event(), gex_basis="oi"))
+    assert "GEX basis" not in text
+
+
+def test_format_hedging_pressure_omits_gex_basis_when_none():
+    text = _message_text(format_hedging_pressure(_hedging_event()))
+    assert "GEX basis" not in text
+
+
+def test_format_hedging_pressure_0dte_surfaces_gex_basis_from_snapshot():
+    bucket = {
+        "snapshot": {"gex_basis": "volume_fallback"},
+        "quote_count": 12,
+        "hedging": {
+            "score": -0.31,
+            "direction": "BEARISH",
+            "regime": "MOMENTUM",
+            "regime_intensity": 0.55,
+            "gex_regime_score": -0.20,
+            "wall_gravity": -0.10,
+            "zero_gamma_score": -0.05,
+            "pc_trend_score": -0.08,
+            "call_wall_strike": 3360.0,
+            "put_wall_strike": 3325.0,
+            "narrative": "Negative GEX (MOMENTUM regime).",
+        },
+    }
+
+    text = _message_text(format_hedging_pressure_0dte(bucket, "GC", _ts()))
+
+    assert "<b>GEX basis</b>: volume fallback (low OI)" in text
+
+
+def test_format_weekly_macro_releases_formats_calendar_rows():
+    text = _message_text(
+        format_weekly_macro_releases(
+            [
+                {
+                    "event_date": "2026-04-27",
+                    "event_time": "12:30",
+                    "event_name": "Core PCE Price Index m/m",
+                    "forecast": "0.3%",
+                    "previous": "0.4%",
+                },
+                {
+                    "event_date": "2026-04-29",
+                    "event_time": "18:00",
+                    "event_name": "FOMC Statement",
+                    "forecast": "-",
+                    "previous": "-",
+                },
+            ]
+        )
+    )
+
+    assert "MACRO RELEASES (THIS WEEK)" in text
+    assert "<b>Event</b>: 1. Core PCE Price Index m/m" in text
+    assert "<b>Event</b>: 2. FOMC Statement" in text
+    assert "<b>Forecast</b>: 0.3%" in text
+    assert "<b>Previous</b>: 0.4%" in text
+    assert "\n\n<b>Event</b>: 2. FOMC Statement" in text
+    assert "CAT" in text
+
+
+def test_format_macro_release_update_includes_actual_value():
+    text = _message_text(
+        format_macro_release_update(
+            {
+                "event_date": "2026-04-27",
+                "event_time": "12:30",
+                "event_name": "Core PCE Price Index m/m",
+                "forecast": "0.3%",
+                "previous": "0.4%",
+                "actual": "0.5%",
+            }
+        )
+    )
+
+    assert "MACRO RELEASE UPDATE" in text
+    assert "<b>Event</b>: Core PCE Price Index m/m" in text
+    assert "<b>Forecast</b>: 0.3%" in text
+    assert "<b>Previous</b>: 0.4%" in text
+    assert "<b>Actual</b>: 0.5%" in text
+
+
+def test_format_breaking_news_digest_lists_titles_and_links():
+    text = _message_text(
+        format_breaking_news_digest(
+            [
+                {
+                    "title": "Fed official says inflation is easing",
+                    "date": "2026-04-24T10:15:00+00:00",
+                    "url": "https://example.com/story-1",
+                },
+                {
+                    "title": "Treasury yields fall after data miss",
+                    "date": "2026-04-24T11:05:00+00:00",
+                    "url": "https://example.com/story-2",
+                },
+            ]
+        )
+    )
+
+    assert "BREAKING NEWS" in text
+    assert "Fed official says inflation is easing" in text
+    assert "https://example.com/story-1" in text
+    assert "Treasury yields fall after data miss" in text
+
+
+# ── ARMED_SETUP advisory (Phase 1 / P1) ──────────────────────────────────────
+
+
+def test_format_armed_setup_advisory_is_non_executable():
+    from booksmart.telegram.formatters import format_armed_setup_advisory
+
+    payload = {
+        "direction": "LONG",
+        "source_trigger": "squeeze_watch:LONG",
+        "primary_p": 0.62,
+        "primary_bias": "LONG",
+        "invalidation": "PRICE_CLOSE:BELOW@3300",
+        "alternatives": [
+            {"activation": "PRICE_CLOSE:ABOVE@3320", "bias": "SHORT", "p": 0.30},
+        ],
+    }
+    text = _message_text(format_armed_setup_advisory(payload))
+
+    # Unmistakably non-executable: WATCHING title + disclaimer, no trade fields.
+    assert "<b>ARMED SETUP — WATCHING LONG</b>" in text
+    assert "Not a trade signal — watching for activation" in text
+    assert "Entry" not in text and "Stop" not in text and "Target" not in text
+    # D2: concise "Armed by" descriptor, never the raw directive XML.
+    assert "squeeze_watch:LONG" in text
+    assert "<brief_directive" not in text
+    # Primary hypothesis line.
+    assert "<b>Primary</b>: LONG p=0.62" in text
+    # Conditional (if/then) map for each alternative.
+    assert "PRICE_CLOSE:ABOVE@3320" in text
+    assert "flips SHORT" in text
+    assert "p=0.30" in text
+    # Invalidation as "thesis dies IF …".
+    assert "Thesis dies IF" in text
+    assert "PRICE_CLOSE:BELOW@3300" in text
+
+
+def test_format_armed_setup_advisory_minimal_payload_does_not_crash():
+    from booksmart.telegram.formatters import format_armed_setup_advisory
+
+    text = _message_text(format_armed_setup_advisory({"direction": "SHORT"}))
+    assert "<b>ARMED SETUP — WATCHING SHORT</b>" in text
+    assert "Not a trade signal — watching for activation" in text

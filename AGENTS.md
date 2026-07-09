@@ -1,0 +1,122 @@
+# BookSmart — AGENTS.md
+
+Trading-intelligence platform for gold futures (GC on COMEX). Telegram-first delivery via an async Python pipeline. A React + Vite dashboard and WebSocket server exist in the repo but **are not started by the default runtime** (`python -m booksmart`). Production-grade.
+
+---
+
+## Agent operating rules (project-wide)
+
+These apply to every session, not just one. They override any default that conflicts.
+
+- **No autonomous bug fixes.** When a bug is found, do not silently patch it. Surface it: show the logs / errors / failing tests, explain *why* it happens (root cause), and let the operator decide the fix. This holds even when the fix looks trivial.
+- **Plan first.** Enter plan mode for any non-trivial task (3+ steps or architectural decisions). Write a spec to `tasks/todo.md` before implementation. If something goes sideways mid-task, STOP and re-plan — don't push through.
+- **Verify before done.** Never mark a task complete without proving it works. Run `python -m pytest tests -q` and `python -m ruff check src scripts tests`; show the output. Ask: "Would a staff engineer approve this?"
+- **Simplicity / minimal blast radius.** Each change touches only what's necessary. Find root causes; no temporary fixes. Senior-developer standards.
+- **Subagents for breadth.** Offload research, exploration, and parallel analysis to subagents to keep the main context clean.
+- **Self-improvement log.** After any correction from the operator, record the pattern as a concrete rule in `tasks/lessons.md`. Review `tasks/lessons.md` at session start.
+- **Respect the STOP conditions** below — they take precedence over autonomous progress.
+
+---
+
+## Architecture realities an agent will miss
+
+**The C# `rithmic-bridge` sidecar is the only path to Rithmic.** Python never opens a Rithmic connection. It subscribes to NATS subjects (`rithmic.{trade,bbo,mbp,mbo}.{symbol}.{exchange}`, plus `rithmic.options.bbo.{symbol}.{exchange}`, plus `rithmic.front_month.{symbol}.{exchange}`). The bridge handles WSS/Protobuf and accepts commands on `rithmic.command` (`subscribe`, `unsubscribe`, `roll`, `subscribe_options`, `unsubscribe_options`, `list_options`, `get_front_month`). **Do not add a Python Rithmic client.**
+
+**No bridge healthcheck.** `docker-compose.yml` uses `condition: service_started` for `rithmic-bridge`. To verify the bridge is actually connected to Rithmic, subscribe to `rithmic.status` and wait for `connected=true`. "Process up" ≠ "ready".
+
+**Two options paths.**
+- `OPTIONS_PROVIDER=rithmic` — real-time via bridge, monthly `OG` products only, greeks computed client-side. Config is split across `OptionsConfig` (`OPTIONS_PROVIDER`, `OPTIONS_RITHMIC_UNDERLYING`) and `RithmicOptionsConfig` (`RITHMIC_*`).
+- `OPTIONS_PROVIDER=oic` — delayed iVolatility snapshot using GLD as proxy (`OPTIONS_SYMBOL=GLD`, `OPTIONS_STOCK_ID=18838`); greeks provided.
+
+**Seven indicator subdirectories** under `src/booksmart/indicators/`: `absorption`, `buysell_program`, `delta`, `flow_analyst`, `iceberg`, `liquidity`, `svi`. Five of them carry gold-tuned `for_gold()` classmethods on their config dataclasses: `liquidity` (both `LiquidityConfig` and `HeatmapConfig`), `svi`, `delta`, `absorption`, `buysell_program`. `flow_analyst` and `iceberg` have configs but no gold-tuning method. **Naming gotcha:** the SVI indicator is the flow-toxicity / signed-volume-imbalance stack — `TELEGRAM_VPIN_THREAD_ID` and the frontend `VPINMonitor` panel are legacy "VPIN" names referring to it. There is no `indicators/vpin/` directory. Silent gold fallbacks live at `indicators/liquidity/heatmap.py:63` and `indicators/delta/tracker.py:273`.
+
+**`skills/*.md` drives the AI prompts.** `market_macro.md`, `options_flow.md`, and `trader_expert.md` are loaded by `src/booksmart/ai/prompt_builder.py` to generate macro, micro, and brief prompts. Compose mounts the directory at `./skills:/app/skills`.
+
+**`docs/` is gitignored.** Anything written under `docs/` is invisible to git unless a matching `!docs/<file>.md` exception is added to `.gitignore`. Surprises future contributors who write reports and assume they're tracked.
+
+**`scripts/` is NOT copied into the Docker image.** The Dockerfile's COPY block ends with `COPY skills/ skills/` — `scripts/` is never copied in. `docker compose exec booksmart python /app/scripts/...` will fail with "can't open file". Either add a `COPY scripts/ scripts/` line or run scripts from the host.
+
+**Data lives outside the repo (Windows host).** Root is `D:/booksmart-data`, mounted as `/app/data` in containers:
+- `D:/booksmart-data/options.db` — retired SQLite store (frozen archive; per-strike options data + app-state now live in Postgres `booksmart_data`)
+- `D:/booksmart-data/pgdata` — Postgres/Timescale data volume
+- `D:/booksmart-data/runtime_triggers/brief_now.txt` — file-based manual brief trigger (runtime polls every 2s, deletes after firing)
+
+**DB schema limitations to leave alone.** `market_briefs` has no `instrument` column; `system_metrics` is not product-keyed; `HedgingPressureModel` uses `symbol` instead of `instrument`. These are known and intentionally unfixed — don't touch them in unrelated work.
+
+**Silent env var:** `RITHMIC_ROOT_SYMBOL` is read by `ActiveInstrumentProvider.from_env()` but is absent from `.env.example`. Don't assume `.env.example` is exhaustive — grep before adding new env vars.
+
+**WebSocket frontend is dormant, not deleted.** `client/` (React + Vite, `:5173`) and `src/booksmart/websocket/` are preserved as a planned reactivation surface. `python -m booksmart` will not start `WebSocketServer`. If you touch frontend code, you're working against a non-running server unless you spin it up manually.
+
+---
+
+## Commands an agent will guess wrong
+
+```bash
+# Setup
+pip install -e ".[dev]"
+alembic upgrade head
+
+# Run — entry point is `python -m booksmart`, NOT `python main.py`
+python -m booksmart
+FEED_MODE=synthetic python -m booksmart    # full pipeline without Rithmic
+
+# Test (pytest-asyncio mode is `auto`; don't decorate every async test)
+python -m pytest tests -q
+python -m ruff check src scripts tests
+
+# Docker — always `docker compose exec <service>`, never `docker exec <container_name>`
+docker compose up -d timescaledb nats rithmic-bridge   # dev infra only
+docker compose up -d                                   # full stack
+docker compose exec booksmart python /app/scripts/<script>.py
+docker compose logs --tail 200 booksmart rithmic-bridge
+
+# Rithmic bridge (.NET 8 + xUnit)
+dotnet build services/rithmic-bridge
+dotnet test services/rithmic-bridge
+
+# Frontend (only if working on the dashboard)
+cd client && npm install && npm run dev     # Vite :5173
+```
+
+Manual brief trigger (host PowerShell):
+
+```powershell
+Set-Content -Path "D:\booksmart-data\runtime_triggers\brief_now.txt" -Value "smoke $(Get-Date -Format o)" -NoNewline
+```
+
+`FEED_MODE` valid values: `synthetic | replay | nats` (defined as `FeedMode` enum in `src/booksmart/config.py`). There is no `rithmic` mode — Rithmic data arrives via `nats` mode through the bridge.
+
+---
+
+## Conventions
+
+- **Telegram-first delivery.** Single supergroup, many topic threads. Thread IDs configured via `TELEGRAM_*_THREAD_ID` env vars. Three threads accept inbound input (Large Trades, Liquidity, Key Levels) which mutates in-memory runtime state — these inputs are NOT persisted to `.env`.
+- **`structlog` JSON logging** when `LOG_FORMAT=json`. Use stable event keys (e.g. `logger.info("bridge.heartbeat", rtt_ms=...)`), not f-string concatenation.
+- **`asyncio_mode = "auto"`** in `pyproject.toml` — async test functions don't need `@pytest.mark.asyncio`.
+- **No active CI.** `.github/workflows/` does not exist. Lint and test locally before committing.
+- **Async-first.** Wrap sync I/O with `asyncio.to_thread()`. Never block the event loop.
+- **No second Rithmic path.** All live Rithmic discovery/subscription goes through `rithmic.command` to the C# bridge. No direct WSS/Protobuf from Python.
+
+---
+
+## Test layout quirks
+
+- `tests/conftest.py` provides only an `event_bus` fixture. Most indicator/feed fixtures live in `tests/integration/conftest.py`.
+- `tests/integration/` may require a running NATS — read the test header before assuming pure-unit.
+- `tests/fixtures/gc_options_chain.json` is the canonical GC options chain fixture; there are no non-GC equivalents yet.
+- `tests/e2e/` runs against the full stack via `scripts/e2e_*` helpers — typically live-only, expect to skip locally.
+
+---
+
+## STOP conditions
+
+Pause and ask if any of these fire:
+
+- A Rithmic protobuf shape has changed and `feeds/rithmic/mbo_handler.py` is misaligned.
+- A test was already failing before your changes started.
+- You're about to delete substantial implemented logic that wasn't yours.
+- You're about to add a Rithmic connection path in Python (always use the bridge).
+- You're about to modify the `BaseFeed` or `BaseOptionsFeed` interfaces (cross-cutting; discuss first).
+- You're about to write `.env` from code (instead emit an `--output` snippet for the operator).
+
+---

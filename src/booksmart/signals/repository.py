@@ -1,0 +1,995 @@
+"""Async repository for AI-generated signals stored in ``booksmart_data``."""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+from datetime import datetime, timedelta, timezone
+
+from sqlalchemy import and_, func, or_, select
+
+from ..core.booksmart_data import bd_degraded, bd_ready, get_bd_session
+from ..core.booksmart_data_models import (
+    BdSignalModel as SignalModel,
+    StagingFusionPanelModel,
+    StagingMarketBriefModel,
+    StagingSignalAttemptModel,
+    StagingSignalModel,
+    StagingSpecialistFindingModel,
+)
+
+logger = logging.getLogger(__name__)
+
+# Keyset-page size for the streaming staging readers — bounds each query so a
+# growing table is never loaded whole (options-sqlite-unbounded-no-purge).
+_STREAM_BATCH = 1000
+
+
+async def save_signal(signal: dict) -> int:
+    """Persist a signal dict and return its row id."""
+    if not bd_ready():
+        bd_degraded("save_signal")
+        return 0
+    async with get_bd_session() as db:
+        model = SignalModel(
+            instrument=signal.get("instrument", ""),
+            signal_type=signal.get("signal_type", "NO_SIGNAL"),
+            confidence=signal.get("confidence"),
+            trigger=signal.get("trigger"),
+            signal_code=signal.get("id"),
+            payload=signal,
+            generated_at=datetime.now(timezone.utc),
+        )
+        db.add(model)
+        await db.flush()
+        signal_id = model.id
+    logger.debug("Saved signal id=%d type=%s", signal_id, signal.get("signal_type"))
+    return signal_id
+
+
+async def update_signal_payload(signal: dict) -> bool:
+    """Re-persist the payload of an already-saved signal, keyed on its in-memory id.
+
+    ``save_signal`` stores an opaque JSON snapshot once, at emission, when every
+    target is ``hit=False`` and ``status=ACTIVE``. The runtime lifecycle
+    (``check_signal_levels``) then mutates ``targets[*].hit`` / ``status`` on the
+    in-memory dict only. Without writing those mutations back, a container
+    restart rehydrates the stale emit-time snapshot and a stopped-out signal
+    re-activates / hit targets re-fire. This updates the persisted row's
+    ``payload`` (and ``signal_type`` so an INVALIDATED row stays loadable/visible)
+    to the current dict.
+
+    The match is on the ``signal_code`` column — the human-readable id the
+    publisher used — not the autoincrement DB row id (which is unrelated). A
+    single in-memory id maps to exactly one persisted row; the most recent is
+    updated if duplicates ever exist. Best-effort: returns ``True`` on a write,
+    ``False`` if no row matched or on any error (the caller must not break the
+    feed loop).
+    """
+    signal_id = signal.get("id")
+    if not isinstance(signal_id, str) or not signal_id:
+        return False
+    if not bd_ready():
+        bd_degraded("update_signal_payload")
+        return False
+    try:
+        async with get_bd_session() as db:
+            row: SignalModel | None = (
+                (
+                    await db.execute(
+                        select(SignalModel)
+                        .where(SignalModel.signal_code == signal_id)
+                        .order_by(SignalModel.generated_at.desc())
+                    )
+                )
+                .scalars()
+                .first()
+            )
+            if row is None:
+                return False
+            row.payload = signal
+            row.signal_type = signal.get("signal_type", row.signal_type)
+        return True
+    except Exception:  # pragma: no cover — defensive, must never raise
+        logger.warning("update_signal_payload failed for id=%s", signal_id, exc_info=True)
+        return False
+
+
+async def get_latest_signal() -> dict | None:
+    """Return the most recent signal as a dict, or None."""
+    if not bd_ready():
+        bd_degraded("get_latest_signal")
+        return None
+    async with get_bd_session() as db:
+        row: SignalModel | None = (
+            (await db.execute(select(SignalModel).order_by(SignalModel.generated_at.desc())))
+            .scalars()
+            .first()
+        )
+        if row is None:
+            return None
+        return _row_to_dict(row)
+
+
+async def load_active_signals(max_age_hours: int = 24) -> list[dict]:
+    """Return decoded payloads of recently-emitted ACTIVE signals.
+
+    Filters the ``signals`` table to rows whose ``payload`` status is ACTIVE
+    and that were generated within ``max_age_hours`` of now. Used by
+    ``AIOrchestrator.rehydrate_active_signals`` on boot so the TARGET_HIT /
+    STOP_HIT lifecycle survives a container restart (deploys always restart
+    containers and ``_active_signals`` is in-memory only).
+
+    Each returned dict is the full signal payload as it was persisted (entry /
+    stop / targets included). The ``signals`` table itself only filters on
+    emission — ``signal_type`` LONG / SHORT — so NO_SIGNAL rows are excluded
+    here too.
+
+    Best-effort and defensive: a missing table, unreadable payload, or any
+    query error yields ``[]`` rather than raising (rehydration must never break
+    boot).
+    """
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=max_age_hours)
+    if not bd_ready():
+        bd_degraded("load_active_signals")
+        return []
+    try:
+        async with get_bd_session() as db:
+            rows: list[SignalModel] = (
+                (
+                    await db.execute(
+                        select(SignalModel)
+                        .where(
+                            SignalModel.generated_at >= cutoff,
+                            SignalModel.signal_type.in_(("LONG", "SHORT")),
+                        )
+                        .order_by(SignalModel.generated_at.asc())
+                    )
+                )
+                .scalars()
+                .all()
+            )
+    except Exception:  # pragma: no cover — defensive (missing table etc.)
+        logger.warning("load_active_signals query failed", exc_info=True)
+        return []
+
+    payloads: list[dict] = []
+    for row in rows:
+        payload = row.payload
+        if not isinstance(payload, dict):
+            continue
+        if payload.get("status") != "ACTIVE":
+            continue
+        payloads.append(payload)
+    return payloads
+
+
+async def count_signals_for_session(prefix: str) -> int:
+    """Count persisted signals whose ``signal_code`` starts with ``prefix``.
+
+    ``prefix`` is the ``DDMMYY``+session string (e.g. ``050626NY``); the running
+    per-session sequence is this count + 1. Counts on the ``signal_code`` column
+    so a restart never resets the sequence (the persisted rows ARE the counter).
+
+    Best-effort and defensive: a missing table or any query error logs a warning
+    and returns 0 (sequence then restarts at 1 rather than breaking the loop).
+    """
+    if not bd_ready():
+        bd_degraded("count_signals_for_session")
+        return 0
+    try:
+        async with get_bd_session() as db:
+            return int(
+                (
+                    await db.execute(
+                        select(func.count())
+                        .select_from(SignalModel)
+                        .where(SignalModel.signal_code.like(f"{prefix}%"))
+                    )
+                ).scalar_one()
+            )
+    except Exception:  # pragma: no cover — defensive (missing table etc.)
+        logger.warning("count_signals_for_session query failed prefix=%s", prefix, exc_info=True)
+        return 0
+
+
+_SESSION_PREFIX_RE = re.compile(r"^(\d{6}(?:ASIA|LON|NY|OFF))\d+$")
+
+
+async def list_signal_sessions(limit: int = 50) -> list[dict]:
+    """Distinct signal sessions (``DDMMYY``+abbrev groups), newest first.
+
+    ``signals`` has no session/date columns, so the grouping is derived by
+    parsing ``signal_code`` (``DDMMYY`` + ASIA/LON/NY/OFF + sequence). Each
+    entry is ``{session, count, latest}`` where ``latest`` is the
+    most recent ``generated_at`` (ISO-8601). Powers the Signal Lab selector.
+    Raises on real DB errors (not swallowed to ``[]``).
+    """
+    if not bd_ready():
+        bd_degraded("list_signal_sessions")
+        return []
+    async with get_bd_session() as db:
+        rows: list[SignalModel] = (
+            (
+                await db.execute(
+                    select(SignalModel)
+                    .where(SignalModel.signal_code.isnot(None))
+                    .order_by(SignalModel.generated_at.desc())
+                )
+            )
+            .scalars()
+            .all()
+        )
+    sessions: dict[str, dict] = {}
+    for row in rows:  # newest-first → the first occurrence is the latest
+        match = _SESSION_PREFIX_RE.match(row.signal_code or "")
+        if match is None:
+            continue
+        key = match.group(1)
+        entry = sessions.get(key)
+        if entry is None:
+            sessions[key] = {
+                "session": key,
+                "count": 1,
+                "latest": row.generated_at.isoformat() if row.generated_at else None,
+            }
+        else:
+            entry["count"] += 1
+    return list(sessions.values())[:limit]
+
+
+async def list_signals(session: str, limit: int = 100) -> list[dict]:
+    """Recent signals for a session group (``signal_code`` prefix), newest
+    first, as row dicts. The caller normalizes to the wire summary shape
+    (status read from the payload, not the row ``signal_type``).
+    """
+    if not bd_ready():
+        bd_degraded("list_signals")
+        return []
+    async with get_bd_session() as db:
+        rows: list[SignalModel] = (
+            (
+                await db.execute(
+                    select(SignalModel)
+                    .where(SignalModel.signal_code.like(f"{session}%"))
+                    .order_by(SignalModel.generated_at.desc())
+                    .limit(limit)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        return [_row_to_dict(r) for r in rows]
+
+
+async def get_signal_by_code(code: str) -> dict | None:
+    """Return the full signal row dict for a ``signal_code``, or None."""
+    if not bd_ready():
+        bd_degraded("get_signal_by_code")
+        return None
+    async with get_bd_session() as db:
+        row: SignalModel | None = (
+            (
+                await db.execute(
+                    select(SignalModel)
+                    .where(SignalModel.signal_code == code)
+                    .order_by(SignalModel.generated_at.desc())
+                )
+            )
+            .scalars()
+            .first()
+        )
+        return _row_to_dict(row) if row is not None else None
+
+
+def _row_to_dict(row: SignalModel) -> dict:
+    return {
+        "id": row.id,
+        "instrument": row.instrument,
+        "signal_type": row.signal_type,
+        "confidence": row.confidence,
+        "trigger": row.trigger,
+        "payload": row.payload if row.payload is not None else {},
+        "generated_at": row.generated_at,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Shadow "staging" signals — a parallel copy of the prod signals table on its
+# own ``staging_signals`` table. Written only by the shadow orchestrator; the
+# prod signal path never touches these. Every row carries panel_id / cycle_id so
+# the specialist-runtime lineage join (panel → findings → brief → attempts →
+# signals) is connected. ``signal_stream`` distinguishes the paired control
+# (prod raw-data directive) from the specialist (fused brief).
+
+
+async def save_staging_signal(
+    signal: dict,
+    *,
+    cycle_id: str | None = None,
+    panel_id: str | None = None,
+    signal_stream: str | None = None,
+) -> int:
+    """Persist a shadow signal dict to ``staging_signals`` and return its row id.
+
+    ``cycle_id`` / ``panel_id`` / ``signal_stream`` carry the specialist-runtime
+    lineage (Phase 6d) when the signal was generated inside a specialist shadow
+    cycle; all default ``None`` so the plain shadow path is unchanged.
+    """
+    if not bd_ready():
+        bd_degraded("save_staging_signal")
+        return 0
+    async with get_bd_session() as db:
+        model = StagingSignalModel(
+            instrument=signal.get("instrument", ""),
+            signal_type=signal.get("signal_type", "NO_SIGNAL"),
+            confidence=signal.get("confidence"),
+            trigger=signal.get("trigger"),
+            signal_code=signal.get("id"),
+            payload=signal,
+            generated_at=datetime.now(timezone.utc),
+            cycle_id=cycle_id,
+            panel_id=panel_id,
+            signal_stream=signal_stream,
+        )
+        db.add(model)
+        await db.flush()
+        signal_id = model.id
+    logger.debug("Saved staging signal id=%d type=%s", signal_id, signal.get("signal_type"))
+    return signal_id
+
+
+async def update_staging_signal_payload(signal: dict) -> bool:
+    """Re-persist a shadow signal's payload, keyed on its ``signal_code``.
+
+    Mirror of :func:`update_signal_payload` operating on
+    :class:`StagingSignalModel`. Best-effort: returns ``True`` on a write,
+    ``False`` if no row matched or on any error.
+    """
+    signal_id = signal.get("id")
+    if not isinstance(signal_id, str) or not signal_id:
+        return False
+    if not bd_ready():
+        bd_degraded("update_staging_signal_payload")
+        return False
+    try:
+        async with get_bd_session() as db:
+            row: StagingSignalModel | None = (
+                (
+                    await db.execute(
+                        select(StagingSignalModel)
+                        .where(StagingSignalModel.signal_code == signal_id)
+                        .order_by(StagingSignalModel.generated_at.desc())
+                    )
+                )
+                .scalars()
+                .first()
+            )
+            if row is None:
+                return False
+            row.payload = signal
+            row.signal_type = signal.get("signal_type", row.signal_type)
+        return True
+    except Exception:  # pragma: no cover — defensive, must never raise
+        logger.warning("update_staging_signal_payload failed for id=%s", signal_id, exc_info=True)
+        return False
+
+
+async def load_active_staging_signals(max_age_hours: int = 24) -> list[dict]:
+    """Return decoded ACTIVE shadow-signal payloads from ``staging_signals``.
+
+    Mirror of :func:`load_active_signals` operating on
+    :class:`StagingSignalModel`. Best-effort: any query/parse error yields ``[]``.
+    """
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=max_age_hours)
+    if not bd_ready():
+        bd_degraded("load_active_staging_signals")
+        return []
+    try:
+        async with get_bd_session() as db:
+            rows: list[StagingSignalModel] = (
+                (
+                    await db.execute(
+                        select(StagingSignalModel)
+                        .where(
+                            StagingSignalModel.generated_at >= cutoff,
+                            StagingSignalModel.signal_type.in_(("LONG", "SHORT")),
+                        )
+                        .order_by(StagingSignalModel.generated_at.asc())
+                    )
+                )
+                .scalars()
+                .all()
+            )
+    except Exception:  # pragma: no cover — defensive (missing table etc.)
+        logger.warning("load_active_staging_signals query failed", exc_info=True)
+        return []
+
+    payloads: list[dict] = []
+    for row in rows:
+        payload = row.payload
+        if not isinstance(payload, dict):
+            continue
+        if payload.get("status") != "ACTIVE":
+            continue
+        payloads.append(payload)
+    return payloads
+
+
+async def count_staging_signals_for_session(prefix: str) -> int:
+    """Count ``staging_signals`` whose ``signal_code`` starts with ``prefix``.
+
+    Mirror of :func:`count_signals_for_session` operating on
+    :class:`StagingSignalModel`. Best-effort: any query error returns 0.
+    """
+    if not bd_ready():
+        bd_degraded("count_staging_signals_for_session")
+        return 0
+    try:
+        async with get_bd_session() as db:
+            return int(
+                (
+                    await db.execute(
+                        select(func.count())
+                        .select_from(StagingSignalModel)
+                        .where(StagingSignalModel.signal_code.like(f"{prefix}%"))
+                    )
+                ).scalar_one()
+            )
+    except Exception:  # pragma: no cover — defensive (missing table etc.)
+        logger.warning(
+            "count_staging_signals_for_session query failed prefix=%s", prefix, exc_info=True
+        )
+        return 0
+
+
+# ---------------------------------------------------------------------------
+# Specialist-runtime lineage (Phase 6a/6b/6c). These tables keep their historic
+# ``staging_*`` names, but production live-bias cycles write here too
+# (cycle_mode="live_bias"). Every row carries panel_id / cycle_id so the lineage
+# join (panel → findings → brief → attempts → signals) is connected.
+
+
+async def save_staging_specialist_findings(
+    panel,
+    *,
+    latency_ms: int | None = None,
+    provider: str | None = None,
+    model: str | None = None,
+) -> int:
+    """Persist every Finding in a ``SpecialistPanel`` to ``staging_specialist_findings``.
+
+    Returns the number of rows written. Best-effort: any error is logged and 0
+    returned (the live/shadow path never raises into the loop).
+    """
+    if not bd_ready():
+        bd_degraded("save_staging_specialist_findings")
+        return 0
+    try:
+        now = datetime.now(timezone.utc)
+        written = 0
+        # Per-call latency from the runtime (invoked keys only); cache-hit / no-call
+        # keys made no call, so they carry no per-call latency. Fall back to the
+        # whole-panel latency only when no per-key map is present (older panels).
+        latency_by_key = getattr(panel, "latency_by_key", None) or {}
+        async with get_bd_session() as db:
+            for key, finding in panel.findings.items():
+                row_latency = latency_by_key.get(key)
+                if row_latency is not None:
+                    row_latency = int(row_latency)
+                elif not latency_by_key:
+                    row_latency = latency_ms
+                db.add(
+                    StagingSpecialistFindingModel(
+                        panel_id=panel.panel_id,
+                        cycle_id=panel.cycle_id,
+                        specialist_key=key,
+                        bias=finding.bias,
+                        state=finding.state,
+                        trajectory=finding.trajectory,
+                        confidence=finding.confidence,
+                        one_line=finding.one_line,
+                        report=finding.report,
+                        primary_level=finding.primary_level,
+                        primary_level_role=finding.primary_level_role,
+                        degraded=finding.degraded,
+                        failure_class=finding.failure_class,
+                        retry_count=finding.retry_count,
+                        missing_cross_inputs=",".join(finding.missing_cross_inputs) or None,
+                        latency_ms=row_latency,
+                        provider=provider,
+                        model=model,
+                        generated_at=now,
+                        raw=finding.raw or None,
+                    )
+                )
+                written += 1
+        logger.debug("Saved %d staging specialist findings panel_id=%s", written, panel.panel_id)
+        return written
+    except Exception:  # pragma: no cover — defensive, must never raise
+        logger.warning("save_staging_specialist_findings failed", exc_info=True)
+        return 0
+
+
+async def save_staging_fusion_panel(
+    fusion,
+    *,
+    cycle_id: str | None = None,
+    cycle_mode: str | None = None,
+) -> int:
+    """Persist a ``FusionPanel`` to ``staging_fusion_panels``; return the row id (-1 on error).
+
+    Decision-8 (P3) A/B logging rides the existing ``flow_vote`` JSON blob (Text — no
+    migration): an ``advisory`` flag marks the NON-counting EMERGING lean so the A/B
+    query can isolate EMERGING events by their persisted ``direction`` + ``generated_at``
+    (timestamp) + ``cycle_id`` (joined via the COHERENT follow-through cycle by the
+    reconstructor). Subsequent-
+    COHERENT follow-through + the resulting-signal link are resolved by
+    :func:`reconstruct_emerging_ab_outcomes` — the concrete decision-8 A/B artifact —
+    which walks later rows (each persists agreement/direction/timestamp/cycle_id) and
+    joins ``cycle_id`` to ``staging_signals``, so no synchronous back-reference or extra
+    column is needed. Every EMERGING write also emits a greppable
+    breadcrumb (carrying the persisted ``row_id`` + ``generated_at``) for real-time
+    observation — AFTER the commit succeeds, so it can never claim a save that rolled back.
+    """
+    if not bd_ready():
+        bd_degraded("save_staging_fusion_panel")
+        return -1
+    try:
+        fv = fusion.flow_vote
+        is_advisory = fv.agreement == "EMERGING"
+        # Dark-default inert: the 4-key blob is byte-identical to the pre-P3 payload for
+        # every non-EMERGING row. The ``advisory`` marker is MERGED IN only for the
+        # EMERGING lean (never persisted as ``false``), so a flag-off / non-EMERGING
+        # write does not mutate the stored JSON.
+        flow_vote_payload = {
+            "direction": fv.direction,
+            "vote": fv.vote,
+            "agreement": fv.agreement,
+            "quality": fv.quality,
+        }
+        if is_advisory:
+            flow_vote_payload["advisory"] = True
+        flow_vote_json = json.dumps(flow_vote_payload)
+        generated_at = datetime.now(timezone.utc)
+        async with get_bd_session() as db:
+            row = StagingFusionPanelModel(
+                panel_id=fusion.panel_id,
+                cycle_id=cycle_id,
+                alignment_score=fusion.alignment_score,
+                dimensions_aligned=fusion.dimensions_aligned,
+                long_alignment_score=fusion.long_alignment_score,
+                short_alignment_score=fusion.short_alignment_score,
+                dominant_side=fusion.dominant_side,
+                shared_level_weight=fusion.shared_level_weight,
+                flow_vote=flow_vote_json,
+                cycle_mode=cycle_mode,
+                cycle_complete=False,  # flipped True only on a fully-persisted cycle
+                generated_at=generated_at,
+            )
+            db.add(row)
+            await db.flush()
+            row_id = row.id
+        # The EMERGING (decision-8) breadcrumb fires ONLY after the session context has
+        # exited cleanly — i.e. the commit succeeded — so the log can never claim a save
+        # that rolled back. It carries row_id + generated_at so the greppable breadcrumb
+        # joins to the persisted row (the direction/timestamp/cycle_id the A/B query uses).
+        if is_advisory:
+            logger.info(
+                "EMERGING flow advisory (P3): direction=%s vote=%d quality=%s "
+                "cycle_id=%s cycle_mode=%s panel_id=%s row_id=%d generated_at=%s",
+                fv.direction, fv.vote, fv.quality, cycle_id, cycle_mode,
+                fusion.panel_id, row_id, generated_at.isoformat(),
+            )
+        logger.debug("Saved staging fusion panel id=%d panel_id=%s", row_id, fusion.panel_id)
+        return row_id
+    except Exception:  # pragma: no cover — defensive, must never raise
+        logger.warning("save_staging_fusion_panel failed", exc_info=True)
+        return -1
+
+
+async def reconstruct_emerging_ab_outcomes() -> list[dict]:
+    """Decision-8 (P3) A/B reconstruction: resolve each persisted EMERGING lean's
+    outcome from the ``staging_fusion_panels`` ledger — NO migration, NO synchronous
+    back-reference.
+
+    For every row whose ``flow_vote`` blob is an EMERGING advisory lean this walks
+    FORWARD in time (``generated_at`` then ``id``) to the earliest COHERENT row and
+    reports whether the lean ``FOLLOWED_THROUGH`` (a later COHERENT vote in the SAME
+    direction), ``REVERSED`` (later COHERENT vote OPPOSITE), or is still ``PENDING`` (no
+    COHERENT yet). The resulting-signal link joins the COHERENT follow-through row's
+    ``cycle_id`` to ``staging_signals`` (``resulting_signal_code``); the EMERGING row's
+    own cycle is also joined (``emerging_cycle_signal_code``) for completeness. This is
+    the concrete artifact behind the decision-8 claim that
+    the follow-through + resulting-signal outcome is derivable from the persisted rows.
+
+    Single-instrument reconstruction (the shadow pipeline currently fuses one
+    instrument); a multi-instrument ledger would additionally filter by instrument.
+    The ledger is read via keyset-paged ``LIMIT`` batches (ordered by
+    ``generated_at``, ``id``) so a growing table is never loaded whole.
+    Best-effort: returns ``[]`` on any storage error.
+    """
+    if not bd_ready():
+        bd_degraded("reconstruct_emerging_ab_outcomes")
+        return []
+    try:
+        async with get_bd_session() as db:
+            # Single forward pass over the keyset-paged stream with bounded state: the
+            # only rows held are the EMERGING leans not yet resolved by a later COHERENT
+            # (``pending``); the earliest COHERENT after a lean resolves EVERY pending
+            # lean at once (each is its earliest later COHERENT), so memory is O(open
+            # leans), never O(full table).
+            outcomes: list[dict] = []
+            pending: list[dict] = []
+            async for r in _iter_fusion_panels_ordered(db):
+                try:
+                    fv = json.loads(r.flow_vote) if r.flow_vote else {}
+                except (ValueError, TypeError):
+                    fv = {}
+                agreement = fv.get("agreement")
+                if agreement == "EMERGING":
+                    entry = {
+                        "panel_id": r.panel_id,
+                        "cycle_id": r.cycle_id,
+                        "direction": fv.get("direction"),
+                        "generated_at": r.generated_at,
+                        "follow_through": "PENDING",
+                        "coherent_panel_id": None,
+                        "coherent_cycle_id": None,
+                    }
+                    outcomes.append(entry)
+                    pending.append(entry)
+                elif agreement == "COHERENT" and pending:
+                    for entry in pending:
+                        entry["coherent_panel_id"] = r.panel_id
+                        entry["coherent_cycle_id"] = r.cycle_id
+                        entry["follow_through"] = (
+                            "FOLLOWED_THROUGH"
+                            if fv.get("direction") == entry["direction"]
+                            else "REVERSED"
+                        )
+                    pending.clear()
+
+            # Signal-code links are resolved after the stream — one bounded pass over
+            # the leans found (not the ledger).
+            for entry in outcomes:
+                # The signal the lean PRODUCED: an EMERGING cycle is vote=0
+                # (non-counting) so its own cycle rarely emits — the follow-through
+                # COHERENT cycle is the producing one.
+                entry["resulting_signal_code"] = await _resulting_signal_code(
+                    db, entry["coherent_cycle_id"]
+                )
+                # Any signal on the EMERGING cycle itself (non-flow-driven).
+                entry["emerging_cycle_signal_code"] = await _resulting_signal_code(
+                    db, entry["cycle_id"]
+                )
+            return outcomes
+    except Exception:  # pragma: no cover — defensive, must never raise
+        logger.warning("reconstruct_emerging_ab_outcomes failed", exc_info=True)
+        return []
+
+
+async def _iter_fusion_panels_ordered(db, batch: int = _STREAM_BATCH):
+    """Yield ``staging_fusion_panels`` rows ordered by ``(generated_at, id)`` in
+    keyset-paged ``LIMIT`` batches (never a single full-table load)."""
+    last_gen = None
+    last_id = None
+    while True:
+        stmt = select(StagingFusionPanelModel)
+        if last_gen is not None:
+            stmt = stmt.where(
+                or_(
+                    StagingFusionPanelModel.generated_at > last_gen,
+                    and_(
+                        StagingFusionPanelModel.generated_at == last_gen,
+                        StagingFusionPanelModel.id > last_id,
+                    ),
+                )
+            )
+        stmt = stmt.order_by(
+            StagingFusionPanelModel.generated_at.asc(),
+            StagingFusionPanelModel.id.asc(),
+        ).limit(batch)
+        rows = (await db.execute(stmt)).scalars().all()
+        if not rows:
+            return
+        for r in rows:
+            yield r
+        if len(rows) < batch:
+            return
+        last_gen = rows[-1].generated_at
+        last_id = rows[-1].id
+
+
+async def _iter_by_id(db, model, conds, batch: int = _STREAM_BATCH):
+    """Yield ``model`` rows matching ``conds`` in keyset-paged ``LIMIT`` batches
+    ordered by ``id`` (never a single full-table load)."""
+    last_id = None
+    while True:
+        stmt = select(model).where(*conds)
+        if last_id is not None:
+            stmt = stmt.where(model.id > last_id)
+        stmt = stmt.order_by(model.id.asc()).limit(batch)
+        rows = (await db.execute(stmt)).scalars().all()
+        if not rows:
+            return
+        for r in rows:
+            yield r
+        if len(rows) < batch:
+            return
+        last_id = rows[-1].id
+
+
+async def _resulting_signal_code(db, cycle_id: str | None) -> str | None:
+    """``signal_code`` of any ``staging_signals`` row sharing ``cycle_id`` (None if the
+    cycle produced no persisted signal)."""
+    if not cycle_id:
+        return None
+    row = (
+        (
+            await db.execute(
+                select(StagingSignalModel)
+                .where(StagingSignalModel.cycle_id == cycle_id)
+                .order_by(StagingSignalModel.id.asc())
+            )
+        )
+        .scalars()
+        .first()
+    )
+    return row.signal_code if row is not None else None
+
+
+async def mark_specialist_cycle_complete(cycle_id: str) -> bool:
+    """Flip ``cycle_complete=True`` on a cycle's fusion panel(s) (Phase 6 integrity).
+
+    Called by the shadow orchestrator ONLY after every persistence step for the
+    cycle succeeded (findings + fusion + brief + paired signals). Returns True when a
+    row was updated. Best-effort: never raises (a failure leaves the cycle marked
+    incomplete, which is the safe default — G2/G4 simply skip it).
+    """
+    if not bd_ready():
+        bd_degraded("mark_specialist_cycle_complete")
+        return False
+    try:
+        async with get_bd_session() as db:
+            result = await db.execute(
+                select(StagingFusionPanelModel).where(
+                    StagingFusionPanelModel.cycle_id == cycle_id
+                )
+            )
+            updated = 0
+            for row in result.scalars().all():
+                row.cycle_complete = True
+                updated += 1
+        return bool(updated)
+    except Exception:  # pragma: no cover — defensive
+        logger.warning("mark_specialist_cycle_complete failed cycle_id=%s", cycle_id, exc_info=True)
+        return False
+
+
+async def save_staging_market_brief(
+    content: str,
+    *,
+    panel_id: str | None = None,
+    cycle_id: str | None = None,
+    session: str | None = None,
+    dimensions_aligned: int | None = None,
+    code_dimensions_aligned: int | None = None,
+    directive_ok: bool | None = None,
+    directive_repaired: bool | None = None,
+) -> int:
+    """Persist a fused specialist canonical brief; return the row id (-1 on error)."""
+    if not bd_ready():
+        bd_degraded("save_staging_market_brief")
+        return -1
+    try:
+        async with get_bd_session() as db:
+            row = StagingMarketBriefModel(
+                panel_id=panel_id,
+                cycle_id=cycle_id,
+                content=content,
+                session=session,
+                dimensions_aligned=dimensions_aligned,
+                code_dimensions_aligned=code_dimensions_aligned,
+                directive_ok=directive_ok,
+                directive_repaired=directive_repaired,
+                generated_at=datetime.now(timezone.utc),
+            )
+            db.add(row)
+            await db.flush()
+            row_id = row.id
+        logger.debug("Saved staging market brief id=%d panel_id=%s", row_id, panel_id)
+        return row_id
+    except Exception:  # pragma: no cover — defensive, must never raise
+        logger.warning("save_staging_market_brief failed", exc_info=True)
+        return -1
+
+
+async def summarize_staging_specialist_findings(since: datetime) -> dict:
+    """Aggregate the specialist GO/NO-GO measures since ``since`` (Phase 7 digest).
+
+    Reads ``staging_specialist_findings`` + ``staging_fusion_panels`` +
+    ``staging_market_briefs`` for the digest panel. Returns counts/rates: total
+    findings, degraded count, well-formed rate (G1), per-key degraded counts,
+    panel count, and the directive-match rate (G2 — every shadow brief's
+    dimensions_aligned == the code-owned count). The findings and briefs are read
+    via keyset-paged ``LIMIT`` batches (never full-table loads). Best-effort: any
+    error yields a zeroed summary.
+    """
+    out = {
+        "findings_total": 0,
+        "findings_degraded": 0,
+        "well_formed_rate": 0.0,
+        "degraded_by_key": {},
+        "panels": 0,
+        "complete_cycles": 0,
+        "briefs": 0,
+        "directive_match_rate": 0.0,
+    }
+    if not bd_ready():
+        bd_degraded("summarize_staging_specialist_findings")
+        return out
+    try:
+        async with get_bd_session() as db:
+            total = 0
+            degraded = 0
+            by_key: dict[str, int] = {}
+            async for f in _iter_by_id(
+                db,
+                StagingSpecialistFindingModel,
+                [StagingSpecialistFindingModel.generated_at >= since],
+            ):
+                total += 1
+                if f.degraded:
+                    degraded += 1
+                    by_key[f.specialist_key] = by_key.get(f.specialist_key, 0) + 1
+            out["findings_total"] = total
+            out["findings_degraded"] = degraded
+            out["well_formed_rate"] = (1.0 - degraded / total) if total else 0.0
+            out["degraded_by_key"] = by_key
+
+            out["panels"] = int(
+                (
+                    await db.execute(
+                        select(func.count())
+                        .select_from(StagingFusionPanelModel)
+                        .where(StagingFusionPanelModel.generated_at >= since)
+                    )
+                ).scalar_one()
+            )
+            # Cycle-integrity (Phase 6): only cycles that fully persisted feed G2/G4.
+            out["complete_cycles"] = int(
+                (
+                    await db.execute(
+                        select(func.count())
+                        .select_from(StagingFusionPanelModel)
+                        .where(
+                            StagingFusionPanelModel.generated_at >= since,
+                            StagingFusionPanelModel.cycle_complete.is_(True),
+                        )
+                    )
+                ).scalar_one()
+            )
+            briefs_total = 0
+            matched = 0
+            async for b in _iter_by_id(
+                db,
+                StagingMarketBriefModel,
+                [StagingMarketBriefModel.generated_at >= since],
+            ):
+                briefs_total += 1
+                if b.directive_ok:
+                    matched += 1
+            out["briefs"] = briefs_total
+            if briefs_total:
+                out["directive_match_rate"] = matched / briefs_total
+    except Exception:  # pragma: no cover — defensive
+        logger.warning("summarize_staging_specialist_findings failed", exc_info=True)
+    return out
+
+
+async def load_specialist_lineage(cycle_id: str) -> dict:
+    """Return the connected lineage row set for one ``cycle_id`` (Phase 6/7).
+
+    The panel → findings → brief → attempts → signals join used by the lineage
+    test + the paired control-vs-specialist comparison. Each key maps to the rows
+    sharing ``cycle_id`` (and, where present, ``panel_id``). Best-effort: any error
+    yields empty lists.
+    """
+    out = {"findings": [], "fusion": [], "briefs": [], "signals": [], "attempts": []}
+    if not bd_ready():
+        bd_degraded("load_specialist_lineage")
+        return out
+    try:
+        async with get_bd_session() as db:
+            findings = (
+                (
+                    await db.execute(
+                        select(StagingSpecialistFindingModel).where(
+                            StagingSpecialistFindingModel.cycle_id == cycle_id
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            out["findings"] = [
+                {"specialist_key": f.specialist_key, "panel_id": f.panel_id,
+                 "degraded": f.degraded, "bias": f.bias, "state": f.state}
+                for f in findings
+            ]
+            fusion = (
+                (
+                    await db.execute(
+                        select(StagingFusionPanelModel).where(
+                            StagingFusionPanelModel.cycle_id == cycle_id
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            out["fusion"] = [
+                {"panel_id": p.panel_id, "alignment_score": p.alignment_score,
+                 "dimensions_aligned": p.dimensions_aligned,
+                 "long_alignment_score": p.long_alignment_score,
+                 "short_alignment_score": p.short_alignment_score,
+                 "dominant_side": p.dominant_side,
+                 "shared_level_weight": p.shared_level_weight,
+                 "cycle_mode": p.cycle_mode or "shadow_compare",
+                 "cycle_complete": p.cycle_complete}
+                for p in fusion
+            ]
+            briefs = (
+                (
+                    await db.execute(
+                        select(StagingMarketBriefModel).where(
+                            StagingMarketBriefModel.cycle_id == cycle_id
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            out["briefs"] = [
+                {"panel_id": b.panel_id, "directive_ok": b.directive_ok,
+                 "dimensions_aligned": b.dimensions_aligned,
+                 "code_dimensions_aligned": b.code_dimensions_aligned}
+                for b in briefs
+            ]
+            signals = (
+                (
+                    await db.execute(
+                        select(StagingSignalModel).where(
+                            StagingSignalModel.cycle_id == cycle_id
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            out["signals"] = [
+                {"panel_id": s.panel_id, "signal_stream": s.signal_stream,
+                 "signal_type": s.signal_type, "signal_code": s.signal_code}
+                for s in signals
+            ]
+            attempts = (
+                (
+                    await db.execute(
+                        select(StagingSignalAttemptModel).where(
+                            StagingSignalAttemptModel.cycle_id == cycle_id
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            out["attempts"] = [
+                {"panel_id": a.panel_id, "signal_stream": a.signal_stream,
+                 "outcome": a.outcome, "failed_gate": a.failed_gate}
+                for a in attempts
+            ]
+    except Exception:  # pragma: no cover — defensive
+        logger.warning("load_specialist_lineage failed cycle_id=%s", cycle_id, exc_info=True)
+    return out

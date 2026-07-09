@@ -1,0 +1,282 @@
+<#
+Migration rehearsal harness for the booksmart-data sprint (finding
+`migration-ddl-untested-against-timescale`).
+
+Spins up a throwaway TimescaleDB container of the PINNED image on port 5439 with
+its own ephemeral (scratch) storage, runs `alembic upgrade head` against it, and
+asserts against the live database that:
+  (a) every 0013/0014 hypertable exists in timescaledb_information.hypertables
+  (b) compression + retention policies are present in timescaledb_information.jobs
+  (c) the booksmart_data tables all exist
+It then exercises `alembic downgrade -1` + `alembic upgrade head` again to prove
+the head migration's down/up path is idempotent, and always tears the container down.
+
+Run this in EVERY phase that adds a migration (P1, P5, P6, P11).
+Exit code is non-zero on any assertion or step failure.
+
+Usage: powershell -File scripts/test_migrations_timescale.ps1
+#>
+
+$ErrorActionPreference = 'Stop'
+$repo = Split-Path -Parent $PSScriptRoot
+Set-Location $repo
+
+$image     = 'timescale/timescaledb:2.26.1-pg16'  # pinned in P1.1 (P0-measured)
+$container = 'booksmart_migration_rehearsal'
+$hostPort  = 5439
+$py        = Join-Path $repo 'venv\Scripts\python.exe'
+
+$env:DATABASE_URL = "postgresql+asyncpg://postgres:test@localhost:$hostPort/postgres"
+
+# Hypertables owned by migrations 0013 (public) + 0014 (booksmart_data).
+$expectedHypertables = @(
+    'public.trades',
+    'public.bbo_quotes',
+    'public.mbp_snapshots',
+    'public.options_trades',
+    'public.large_trade_alerts',
+    'public.large_trade_followthroughs',
+    'public.svi_alerts',
+    'public.uoa_events',
+    'booksmart_data.options_strike_data'
+)
+
+# Every table migration 0014 creates in booksmart_data.
+$expectedBdTables = @(
+    'signals', 'staging_signals', 'signal_attempts', 'staging_signal_attempts',
+    'staging_specialist_findings', 'staging_fusion_panels', 'staging_market_briefs',
+    'market_briefs', 'brief_failures', 'level_reactions', 'options_snapshots',
+    'options_strike_data', 'signal_events', 'oi_daily', 'flow_absorption_events',
+    'uoa_alerts', 'ingest_loss_events'
+)
+
+function Invoke-Psql([string]$sql) {
+    $out = docker exec $container psql -U postgres -d postgres -tA -c $sql
+    if ($LASTEXITCODE -ne 0) { throw "psql failed (exit $LASTEXITCODE): $sql" }
+    return @($out | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })
+}
+
+function Invoke-Alembic([string[]]$alembicArgs) {
+    & $py -m alembic @alembicArgs
+    if ($LASTEXITCODE -ne 0) { throw "alembic $($alembicArgs -join ' ') failed (exit $LASTEXITCODE)" }
+}
+
+# Objects created by migration 0015. These must be present at head AND survive
+# `downgrade -1` (which now unwinds only 0017), so they double as the "0015 still
+# there" assertion after the head migration is rolled back.
+function Assert-0015Objects {
+    $covIdx = Invoke-Psql "SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND indexname='uq_data_coverage_natural';"
+    if ($covIdx[0] -ne '1') { throw "MISSING unique index uq_data_coverage_natural" }
+    $uoaIdx = Invoke-Psql "SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND indexname='uq_uoa_events_identity';"
+    if ($uoaIdx[0] -ne '1') { throw "MISSING unique index uq_uoa_events_identity" }
+    $uoaCols = Invoke-Psql "SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='uoa_events' AND column_name IN ('source_trade_id','event_seq');"
+    if ($uoaCols.Count -ne 2) {
+        throw "uoa_events MISSING source_trade_id/event_seq (present: $($uoaCols -join ', '))"
+    }
+}
+
+# Objects created by migration 0016. Now that 0017 is head, these must be present
+# at head AND survive `downgrade -1` (which unwinds only 0017), so they double as
+# the "0016 still there" assertion after the head migration is rolled back.
+# NOTE: single-row Invoke-Psql results are unwrapped to a scalar string on return,
+# so multi-character values (e.g. 'YES') must be re-wrapped with @(...) before
+# [0]-indexing — otherwise [0] grabs the first character.
+function Assert-0016Objects {
+    $deltaRet = @(Invoke-Psql "SELECT count(*) FROM timescaledb_information.jobs WHERE proc_name='policy_retention' AND hypertable_name='delta_metrics';")
+    if ($deltaRet[0] -ne '1') { throw "MISSING delta_metrics retention policy (0016)" }
+    $cvdRet = @(Invoke-Psql "SELECT count(*) FROM timescaledb_information.jobs WHERE proc_name='policy_retention' AND hypertable_name='session_cvd';")
+    if ($cvdRet[0] -ne '1') { throw "MISSING session_cvd retention policy (0016)" }
+    $sviRet = @(Invoke-Psql "SELECT count(*) FROM timescaledb_information.jobs WHERE proc_name='policy_retention' AND hypertable_name='svi_metrics';")
+    if ($sviRet[0] -ne '1') { throw "MISSING svi_metrics retention policy (0016)" }
+    # mbp_snapshots retention replaced 90d -> 14d (Phase 6.1).
+    $mbpRet = @(Invoke-Psql "SELECT count(*) FROM timescaledb_information.jobs WHERE proc_name='policy_retention' AND hypertable_name='mbp_snapshots' AND (config->>'drop_after')::interval = INTERVAL '14 days';")
+    if ($mbpRet[0] -ne '1') { throw "mbp_snapshots retention should be 14 days at head (0016)" }
+    # trades + minute_bars compression widened 3d -> 14d (DC-11).
+    $tradesComp = @(Invoke-Psql "SELECT count(*) FROM timescaledb_information.jobs WHERE proc_name='policy_compression' AND hypertable_name='trades' AND (config->>'compress_after')::interval = INTERVAL '14 days';")
+    if ($tradesComp[0] -ne '1') { throw "trades compression should be 14 days at head (0016)" }
+    $barsComp = @(Invoke-Psql "SELECT count(*) FROM timescaledb_information.jobs WHERE proc_name='policy_compression' AND hypertable_name='minute_bars' AND (config->>'compress_after')::interval = INTERVAL '14 days';")
+    if ($barsComp[0] -ne '1') { throw "minute_bars compression should be 14 days at head (0016)" }
+    $buyNull = @(Invoke-Psql "SELECT is_nullable FROM information_schema.columns WHERE table_schema='public' AND table_name='session_cvd' AND column_name='session_buy_volume';")
+    if ($buyNull[0] -ne 'YES') { throw "session_cvd.session_buy_volume should be NULLable at head (0016)" }
+    $sellNull = @(Invoke-Psql "SELECT is_nullable FROM information_schema.columns WHERE table_schema='public' AND table_name='session_cvd' AND column_name='session_sell_volume';")
+    if ($sellNull[0] -ne 'YES') { throw "session_cvd.session_sell_volume should be NULLable at head (0016)" }
+    # Value column renamed session_cvd -> window_cvd (schema-honesty 17A).
+    $winCvd = @(Invoke-Psql "SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='session_cvd' AND column_name='window_cvd';")
+    if ($winCvd[0] -ne '1') { throw "session_cvd value column should be renamed to window_cvd at head (0016)" }
+    $oldCvd = @(Invoke-Psql "SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='session_cvd' AND column_name='session_cvd';")
+    if ($oldCvd[0] -ne '0') { throw "old session_cvd value column should be gone after rename at head (0016)" }
+}
+
+# 0017 approved disposals: the legacy public tables are DROPPED and
+# hedging_pressure.snapshot_id is gone at head; `downgrade -1` restores them. All
+# assertions scope strictly to schema 'public' — booksmart_data.signals (the live
+# store, the collision-landmine target) must survive untouched.
+$script:Phase11DroppedTables = @(
+    'signals', 'signal_updates', 'signal_outcomes', 'rd_performance',
+    'liquidity_markers', 'max_liquidity_levels', 'absorption_at_levels',
+    'iceberg_evaluation_reports'
+)
+
+function Assert-0017Applied {
+    foreach ($t in $script:Phase11DroppedTables) {
+        $cnt = @(Invoke-Psql "SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename='$t';")
+        if ($cnt[0] -ne '0') { throw "0017 did not drop public.$t" }
+    }
+    $bd = @(Invoke-Psql "SELECT count(*) FROM pg_tables WHERE schemaname='booksmart_data' AND tablename='signals';")
+    if ($bd[0] -ne '1') { throw "0017 must NOT drop booksmart_data.signals" }
+    $snap = @(Invoke-Psql "SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='hedging_pressure' AND column_name='snapshot_id';")
+    if ($snap[0] -ne '0') { throw "0017 did not drop hedging_pressure.snapshot_id" }
+    $oi = @(Invoke-Psql "SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='hedging_pressure' AND column_name='oi_shift_score';")
+    if ($oi[0] -ne '1') { throw "0017 must KEEP hedging_pressure.oi_shift_score (decision 15 / D-e)" }
+}
+
+function Assert-0017Reverted {
+    foreach ($t in $script:Phase11DroppedTables) {
+        $cnt = @(Invoke-Psql "SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename='$t';")
+        if ($cnt[0] -ne '1') { throw "downgrade -1 did not restore public.$t (0017)" }
+    }
+    $snap = @(Invoke-Psql "SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='hedging_pressure' AND column_name='snapshot_id';")
+    if ($snap[0] -ne '1') { throw "downgrade -1 did not restore hedging_pressure.snapshot_id (0017)" }
+}
+
+# 0018 killzone removal: at head the 10 killzone columns + 3 indexes are GONE from
+# booksmart_data; `downgrade -1` (which now unwinds 0018, the head migration)
+# restores them, so they double as the "0018 rolled back" assertion.
+$script:KillzoneCols = @(
+    @('signals', 'killzone'), @('staging_signals', 'killzone'),
+    @('signal_attempts', 'killzone'), @('signal_attempts', 'killzone_slot_number'),
+    @('staging_signal_attempts', 'killzone'), @('staging_signal_attempts', 'killzone_slot_number'),
+    @('market_briefs', 'killzone'), @('staging_market_briefs', 'killzone'),
+    @('brief_failures', 'killzone'), @('level_reactions', 'killzone')
+)
+$script:KillzoneIndexes = @(
+    'ix_signal_attempts_killzone', 'ix_staging_signal_attempts_killzone', 'ix_brief_failures_killzone'
+)
+
+function Assert-0018Applied {
+    foreach ($pair in $script:KillzoneCols) {
+        $cnt = @(Invoke-Psql "SELECT count(*) FROM information_schema.columns WHERE table_schema='booksmart_data' AND table_name='$($pair[0])' AND column_name='$($pair[1])';")
+        if ($cnt[0] -ne '0') { throw "0018 did not drop booksmart_data.$($pair[0]).$($pair[1])" }
+    }
+    foreach ($ix in $script:KillzoneIndexes) {
+        $cnt = @(Invoke-Psql "SELECT count(*) FROM pg_indexes WHERE schemaname='booksmart_data' AND indexname='$ix';")
+        if ($cnt[0] -ne '0') { throw "0018 did not drop index booksmart_data.$ix" }
+    }
+}
+
+function Assert-0018Reverted {
+    foreach ($pair in $script:KillzoneCols) {
+        $cnt = @(Invoke-Psql "SELECT count(*) FROM information_schema.columns WHERE table_schema='booksmart_data' AND table_name='$($pair[0])' AND column_name='$($pair[1])';")
+        if ($cnt[0] -ne '1') { throw "downgrade -1 did not restore booksmart_data.$($pair[0]).$($pair[1]) (0018)" }
+    }
+    foreach ($ix in $script:KillzoneIndexes) {
+        $cnt = @(Invoke-Psql "SELECT count(*) FROM pg_indexes WHERE schemaname='booksmart_data' AND indexname='$ix';")
+        if ($cnt[0] -ne '1') { throw "downgrade -1 did not restore index booksmart_data.$ix (0018)" }
+    }
+}
+
+try {
+    # ── Fresh scratch container of the pinned image ──────────────────────────
+    # Native stderr is intentionally NOT redirected: under $ErrorActionPreference
+    # 'Stop', PowerShell 5.1 wraps redirected native stderr as a terminating
+    # NativeCommandError, so a stale-cleanup miss ("No such container") would
+    # otherwise abort the run. A non-zero native exit code alone never throws.
+    if (@(docker ps -aq --filter "name=^$container$").Count -gt 0) {
+        docker rm -f $container | Out-Null
+    }
+    docker run -d --name $container -e POSTGRES_PASSWORD=test -p "${hostPort}:5432" $image | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "docker run failed (exit $LASTEXITCODE)" }
+
+    # Wait for readiness.
+    $ready = $false
+    for ($i = 0; $i -lt 60; $i++) {
+        docker exec $container pg_isready -U postgres | Out-Null
+        if ($LASTEXITCODE -eq 0) { $ready = $true; break }
+        Start-Sleep -Seconds 2
+    }
+    if (-not $ready) { throw "TimescaleDB container never became ready" }
+
+    # The image provisions the timescaledb extension itself (restarting the
+    # container once to load its preload library). Poll until the extension is
+    # present so create_hypertable() resolves; do not CREATE it ourselves (that
+    # races the init and trips a duplicate-key error).
+    $extReady = $false
+    for ($i = 0; $i -lt 60; $i++) {
+        $cnt = docker exec $container psql -U postgres -d postgres -tA -c "SELECT count(*) FROM pg_extension WHERE extname = 'timescaledb';"
+        if ($LASTEXITCODE -eq 0 -and (@($cnt)[0]).Trim() -eq '1') { $extReady = $true; break }
+        Start-Sleep -Seconds 2
+    }
+    if (-not $extReady) { throw "timescaledb extension never became available" }
+
+    # ── Apply the full chain ─────────────────────────────────────────────────
+    Invoke-Alembic @('upgrade', 'head')
+
+    # (a) hypertables
+    $liveHypertables = Invoke-Psql "SELECT hypertable_schema || '.' || hypertable_name FROM timescaledb_information.hypertables;"
+    foreach ($h in $expectedHypertables) {
+        if ($liveHypertables -notcontains $h) {
+            throw "MISSING hypertable: $h (present: $($liveHypertables -join ', '))"
+        }
+    }
+    Write-Output "OK (a): all $($expectedHypertables.Count) expected 0013/0014 hypertables present"
+
+    # (b) compression + retention policy jobs
+    $procNames = Invoke-Psql "SELECT proc_name FROM timescaledb_information.jobs;"
+    if ($procNames -notcontains 'policy_compression') {
+        throw "MISSING compression policy jobs (present procs: $($procNames -join ', '))"
+    }
+    if ($procNames -notcontains 'policy_retention') {
+        throw "MISSING retention policy jobs (present procs: $($procNames -join ', '))"
+    }
+    Write-Output "OK (b): compression + retention policy jobs present"
+
+    # (c) booksmart_data tables
+    $liveBdTables = Invoke-Psql "SELECT tablename FROM pg_tables WHERE schemaname = 'booksmart_data';"
+    foreach ($t in $expectedBdTables) {
+        if ($liveBdTables -notcontains $t) {
+            throw "MISSING booksmart_data table: $t (present: $($liveBdTables -join ', '))"
+        }
+    }
+    Write-Output "OK (c): all $($expectedBdTables.Count) booksmart_data tables present"
+
+    # (d) 0015 objects: data_coverage natural key + uoa_events identity
+    Assert-0015Objects
+    Write-Output "OK (d): 0015 data_coverage natural key + uoa_events identity present"
+
+    # (e) 0016 objects: firehose retention + session_cvd honesty
+    Assert-0016Objects
+    Write-Output "OK (e): 0016 firehose retention + mbp 14d + trades/minute_bars 14d compression + session_cvd NULLable columns + window_cvd rename present"
+
+    # (f) 0017 objects: approved disposals applied
+    Assert-0017Applied
+    Write-Output "OK (f): 0017 approved disposals applied (legacy public tables dropped, hedging_pressure.snapshot_id dropped, oi_shift_score kept)"
+
+    # (g) 0018 objects: killzone columns + indexes dropped
+    Assert-0018Applied
+    Write-Output "OK (g): 0018 killzone columns + indexes dropped from booksmart_data"
+
+    # ── Idempotence: downgrade the head migration (0018), then re-apply ──────
+    Invoke-Alembic @('downgrade', '-1')
+    Assert-0018Reverted  # 0018 head rolled back: killzone columns + indexes restored
+    Assert-0017Applied   # 0017 survives a 0018-only rollback (legacy tables still dropped)
+    Assert-0016Objects   # 0016 survives a 0018-only rollback
+    Assert-0015Objects   # 0015 survives a 0018-only rollback
+    Invoke-Alembic @('upgrade', 'head')
+    $liveBdTables2 = Invoke-Psql "SELECT tablename FROM pg_tables WHERE schemaname = 'booksmart_data';"
+    foreach ($t in $expectedBdTables) {
+        if ($liveBdTables2 -notcontains $t) {
+            throw "re-upgrade MISSING booksmart_data table: $t"
+        }
+    }
+    Assert-0015Objects
+    Assert-0016Objects
+    Assert-0017Applied
+    Assert-0018Applied
+    Write-Output "OK (idempotence): downgrade -1 + upgrade head round-trips cleanly"
+
+    Write-Output "Migration rehearsal PASSED against $image"
+}
+finally {
+    docker rm -f $container | Out-Null
+    Remove-Item Env:\DATABASE_URL -ErrorAction SilentlyContinue
+}
