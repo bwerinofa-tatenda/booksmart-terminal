@@ -22,15 +22,30 @@ To move ES/NQ off placeholders and onto the slim per-asset topology:
 - **OD-1 killzones — DROPPED entirely.** No Python killzone config surface remained in this repo
   (the 14-slot machinery was already removed); the 4-band UTC session classifier serves all products.
   The ES calibration §5 "killzone remap" has no code target → treated as a **non-goal**.
-- **OD-2 retention.** Migration `0020` raises `bbo_quotes` + depth/mbp snapshots → 90d and extends
-  `delta_metrics` → 120d. It **leaves `trades` and `options_trades` at their current 730d** — I did
-  NOT shrink your calibration corpus (irreversible). Plan decision-16 says "90d raw"; **confirm whether
-  `trades` should shrink to 90d BEFORE the migration runs.**
+- **OD-2 retention — IMPLEMENTED (WP5, migration `0020`).** `0020` raises `bbo_quotes` + depth/`mbp_snapshots`
+  → 90d and extends `delta_metrics` → 120d, and `config.py` `retention_*` defaults were raised to match
+  (the weekly `reconcile_retention_policies` job reads them, so it no longer fights the migration —
+  `bbo` had been silently held at 14d by the old config default). It **leaves `trades` and `options_trades`
+  at 730d** — I did NOT shrink your calibration corpus (irreversible). Plan decision-16 says "90d raw";
+  **confirm whether `trades` should shrink to 90d BEFORE the migration runs** (this is the sole
+  decision-16 tension; everything else in `0020` is settled).
 - **OD-7 `_SESSION_GROUP_SPANS`** stays a GC-tuned module constant; revisit per-product after the soak.
 
 ## C. Hard stops — I will NOT do these; only you trigger them
 - **Execute migration `0020` against prod** (`D:/booksmart-data`) — run only in the dark window against
   a fresh backup. I author + test it (up/down + scratch DB); I do not run it against prod.
+  - **R2 (system_metrics PK surgery) — scratch-verified, one path deferred to you.** `0020` swaps the
+    `system_metrics` PK to `(time, component, metric_name, instrument)`. Because that table is a
+    **compressed** hypertable (migration 0002), the migration `decompress_chunk`s all chunks first, then
+    swaps the PK. I ran the full `0001→0020` chain on a throwaway TimescaleDB `2.26.1-pg16` container
+    (`scripts/test_migrations_timescale.ps1` extended with `Assert-0020Applied`/`Reverted`): upgrade,
+    GC+ES heartbeats coexisting under the 4-col PK, `downgrade -1`, and `upgrade head` all pass. The one
+    path a fresh scratch DB can't exercise is the decompress over **real historical compressed chunks** —
+    verify that against a fresh **prod backup** in the dark window before the prod run. The documented
+    fallback (new instrument-keyed table + compatibility view) was NOT needed — the direct PK surgery
+    succeeded. Note: the `0020` **downgrade is lossy for multi-instrument data** — it collapses rows
+    sharing a `(time, component, metric_name)` key to one before restoring the 3-col PK (a rollback returns
+    to the single-product world). Harmless on today's GC-only data.
 - Any **`mode: live` flip**, **GC relaunch**, or **launching a live-data ES/NQ observe soak**.
 - Setting `CBOE_BASE_URL` to the free gflows endpoint / launching any ES/NQ soak **is your recorded ToS
   acceptance** (OD-5). The paid same-shape endpoint is the compliant path. The adapter is endpoint-agnostic.
@@ -107,6 +122,24 @@ _Per-WP flagged items (appended as work proceeds):_
        without schema churn) but consumed by their WP (WP7b/WP7d/WP8). `tag_messages` prefixing is NOT wired
        into the bot yet — ES/NQ ship `mode: observe`, which suppresses every send, so it is never rendered
        until a shared-chat product goes live (deploy).
+
+- **WP5 (DB keying + retention + news store) — gate green, decisions:**
+  - **Gate outputs.** Full baseline: **zero net-new** failures (135 fail/err == baseline, byte-for-byte).
+    Golden config fixture **untouched** (retention `Settings` fields are the documented WP5 delta, excluded
+    from the fixture by the WP0 snapshot test). Ruff **no-new** (only the pre-existing `main.py` F841).
+    New tests: `tests/test_migration_0020.py`, `tests/test_news_store.py`, updated `TestSystemMetricModel`.
+    Live up/down verified on a scratch TimescaleDB (see §C, R2). `graphify update .` run.
+  - **Instrument keying.** `booksmart_data.market_briefs` + `brief_failures` gained `instrument`
+    (`save_brief`/`record_brief_failure` now pass the active product's root; both default to it when a caller
+    omits it, so existing call sites are unchanged). `system_metrics` PK gained `instrument`
+    (`MonitoringService` stamps `product_spec.root_symbol`; the watchdog's `_HEARTBEAT_QUERY` filters
+    `AND instrument = :instrument` bound to `GC.root_symbol` — GC-only today, per WP1b).
+  - **News store built, NOT wired into GC/ES.** `booksmart_data.news_items` + `booksmart.news.store`
+    (`upsert_news_item` insert-wins + `NewsStoreReader` exposing the calendar consumer interface for
+    `news: "off"` instances). Deliberately NOT wired into the GC/ES fetch/broadcast path — that is the
+    decision-14 Telegram arbitration + NQ-consumption integration (later WP), and touching the GC calendar
+    path now risks parity. No `news: "off"` instance exists yet (NQ is WP8), so there is nothing to consume
+    it in this WP. The upsert write API + reader are ready for that wiring.
 
 ## H. Optional cleanups (non-blocking)
 - **WP3 recorder capture dedup — same-exchange residual.** The recorder now scopes futures-tick capture by

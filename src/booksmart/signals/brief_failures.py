@@ -16,6 +16,7 @@ from sqlalchemy import select
 
 from ..core.booksmart_data import bd_degraded, bd_ready, get_bd_session
 from ..core.booksmart_data_models import BriefFailureModel
+from ..products.registry import get_active_product
 
 logger = logging.getLogger(__name__)
 
@@ -52,11 +53,15 @@ async def record_brief_failure(
     chain_length: int | None = None,
     is_macro_stage: bool = False,
     created_at: datetime | None = None,
+    instrument: str | None = None,
 ) -> int:
     """Persist one brief-failure event and return its row id.
 
     Never raises — instrumentation must not break the pipeline it
     instruments.  Returns -1 on write failure.
+
+    ``instrument`` keys the row to a product on the shared spine (WP5); it
+    defaults to the active product's root symbol when the caller omits it.
     """
     ts = created_at or datetime.now(timezone.utc)
     truncated_msg = (
@@ -65,9 +70,11 @@ async def record_brief_failure(
     if not bd_ready():
         bd_degraded("record_brief_failure")
         return -1
+    resolved_instrument = instrument or get_active_product().root_symbol
     try:
         async with get_bd_session() as db:
             row = BriefFailureModel(
+                instrument=resolved_instrument,
                 created_at=ts,
                 failure_source=failure_source,
                 trigger_source=trigger_source,

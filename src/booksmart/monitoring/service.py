@@ -196,6 +196,7 @@ class MonitoringService:
         recorder=None,
         batch_writer=None,
         db_growth_warn_gb_per_day: float = 2.0,
+        instrument: str = GC.root_symbol,
     ) -> None:
         self._bot = bot
         self._registry = registry
@@ -204,6 +205,10 @@ class MonitoringService:
         self._options_feed = options_feed
         self._recorder = recorder
         self._batch_writer = batch_writer
+        # Shared-spine keying (WP5): every system_metrics row this process writes
+        # is stamped with the product it serves, so the per-product watchdog's
+        # heartbeat query filters only its own.
+        self._instrument = instrument
         self._thresholds = [
             *_THRESHOLDS,
             {
@@ -581,8 +586,7 @@ class MonitoringService:
 
     # ── Persistence ───────────────────────────────────────────────────────
 
-    @staticmethod
-    async def _persist_metrics(points) -> None:
+    async def _persist_metrics(self, points) -> None:
         try:
             async with get_pg_session() as session:
                 for p in points:
@@ -590,6 +594,7 @@ class MonitoringService:
                         time=p.time,
                         component=p.component,
                         metric_name=p.metric_name,
+                        instrument=self._instrument,
                         value=Decimal(str(p.value)),
                         labels=p.labels or {},
                     )

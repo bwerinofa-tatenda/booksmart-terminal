@@ -2101,6 +2101,7 @@ async def main() -> None:
         recorder=capture_recorder,
         batch_writer=batch_writer,
         db_growth_warn_gb_per_day=settings.db_growth_warn_gb_per_day,
+        instrument=product_spec.root_symbol,
     )
 
     # Wire pipeline-duration WARNINGs from the options engine (built earlier,

@@ -1050,10 +1050,12 @@ class TestSystemMetricModel:
         from booksmart.core.models import SystemMetricModel
 
         col_names = {c.name for c in SystemMetricModel.__table__.columns}
-        assert col_names == {"time", "component", "metric_name", "value", "labels"}
+        # WP5 / 0020: instrument added for shared-spine keying.
+        assert col_names == {"time", "component", "metric_name", "instrument", "value", "labels"}
 
     def test_model_primary_key(self):
         from booksmart.core.models import SystemMetricModel
 
         pk_cols = {c.name for c in SystemMetricModel.__table__.primary_key.columns}
-        assert pk_cols == {"time", "component", "metric_name"}
+        # WP5 / 0020: instrument joins the PK so each product's heartbeat is distinct.
+        assert pk_cols == {"time", "component", "metric_name", "instrument"}

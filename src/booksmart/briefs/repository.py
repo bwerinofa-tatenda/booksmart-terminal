@@ -10,6 +10,7 @@ from sqlalchemy import or_, select
 from ..ai.output_quality import brief_output_quality_issue, daily_brief_schema_issue
 from ..core.booksmart_data import bd_degraded, bd_ready, get_bd_session
 from ..core.booksmart_data_models import MarketBriefModel
+from ..products.registry import get_active_product
 
 logger = logging.getLogger(__name__)
 
@@ -35,15 +36,22 @@ async def save_brief(
     session: str | None = None,
     is_weekly: bool = False,
     brief_type: str | None = None,
+    instrument: str | None = None,
 ) -> int:
-    """Persist a market brief and return its row id."""
+    """Persist a market brief and return its row id.
+
+    ``instrument`` keys the row to a product on the shared spine (WP5); it
+    defaults to the active product's root symbol when the caller omits it.
+    """
     normalized_type = _normalize_brief_type(brief_type, is_weekly=is_weekly)
     is_weekly = is_weekly or normalized_type == BRIEF_TYPE_WEEKLY
     if not bd_ready():
         bd_degraded("save_brief")
         return 0
+    resolved_instrument = instrument or get_active_product().root_symbol
     async with get_bd_session() as db:
         model = MarketBriefModel(
+            instrument=resolved_instrument,
             content=content,
             session=session,
             generated_at=datetime.now(timezone.utc),

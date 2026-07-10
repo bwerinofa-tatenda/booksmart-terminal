@@ -249,6 +249,9 @@ class MarketBriefModel(Base):
     __tablename__ = "market_briefs"
 
     id = Column(BigInteger, Identity(), primary_key=True)
+    # Shared-spine keying (WP5 / migration 0020): the active product; writers pass
+    # it, existing rows were backfilled to 'GC'.
+    instrument = Column(Text, nullable=False)
     content = Column(Text, nullable=False)
     session = Column(Text, nullable=True)
     generated_at = Column(DateTime(timezone=True), nullable=False)
@@ -264,6 +267,9 @@ class BriefFailureModel(Base):
     __tablename__ = "brief_failures"
 
     id = Column(BigInteger, Identity(), primary_key=True)
+    # Shared-spine keying (WP5 / migration 0020): the active product; writers pass
+    # it, existing rows were backfilled to 'GC'.
+    instrument = Column(Text, nullable=False)
     created_at = Column(DateTime(timezone=True), nullable=False)
     failure_source = Column(Text, nullable=False)
     trigger_source = Column(Text, nullable=True)
@@ -502,5 +508,41 @@ class IngestLossEventModel(Base):
 
     __table_args__ = (
         Index("ix_bd_ile_ts", "ts"),
+        _SCHEMA,
+    )
+
+
+class NewsItemModel(Base):
+    """DB-backed news/econ store (WP5 / migration 0020; operator news ownership).
+
+    Every fetching instance upserts items by ``natural_key`` (the UNIQUE dedup
+    anchor) ``ON CONFLICT DO NOTHING`` — the insert outcome drives insert-wins
+    broadcast arbitration (plan decision 14). ``news: "off"`` instances (NQ) read
+    the store through the calendar-consumer reader in ``booksmart.news.store``
+    instead of fetching. ``kind`` is ``econ_event | holiday | headline``. Tiny
+    rows — no prune target (decision 16).
+    """
+
+    __tablename__ = "news_items"
+
+    id = Column(BigInteger, Identity(always=True), primary_key=True)
+    kind = Column(Text, nullable=False)
+    natural_key = Column(Text, nullable=False)
+    event_time = Column(DateTime(timezone=True), nullable=True)
+    title = Column(Text, nullable=False)
+    impact = Column(Text, nullable=True)
+    country = Column(Text, nullable=True)
+    forecast = Column(Text, nullable=True)
+    previous = Column(Text, nullable=True)
+    actual = Column(Text, nullable=True)
+    source = Column(Text, nullable=False)
+    first_seen_by = Column(Text, nullable=True)
+    fetched_at = Column(DateTime(timezone=True), nullable=False)
+    payload = Column(JSONB, nullable=True)
+
+    __table_args__ = (
+        UniqueConstraint("natural_key", name="uq_news_items_natural_key"),
+        Index("ix_news_items_kind_event_time", "kind", "event_time"),
+        Index("ix_news_items_fetched_at", "fetched_at"),
         _SCHEMA,
     )

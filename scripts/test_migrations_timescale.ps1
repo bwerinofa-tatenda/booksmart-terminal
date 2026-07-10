@@ -41,13 +41,13 @@ $expectedHypertables = @(
     'booksmart_data.options_strike_data'
 )
 
-# Every table migration 0014 creates in booksmart_data.
+# Every table migration 0014 creates in booksmart_data, plus news_items (0020).
 $expectedBdTables = @(
     'signals', 'staging_signals', 'signal_attempts', 'staging_signal_attempts',
     'staging_specialist_findings', 'staging_fusion_panels', 'staging_market_briefs',
     'market_briefs', 'brief_failures', 'level_reactions', 'options_snapshots',
     'options_strike_data', 'signal_events', 'oi_daily', 'flow_absorption_events',
-    'uoa_alerts', 'ingest_loss_events'
+    'uoa_alerts', 'ingest_loss_events', 'news_items'
 )
 
 function Invoke-Psql([string]$sql) {
@@ -175,6 +175,54 @@ function Assert-0018Reverted {
     }
 }
 
+# 0019 drops program_detections. At head it is GONE and survives a 0020-only
+# rollback (downgrade -1 now unwinds 0020, leaving 0019 applied).
+function Assert-0019Applied {
+    $cnt = @(Invoke-Psql "SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename='program_detections';")
+    if ($cnt[0] -ne '0') { throw "0019 did not drop public.program_detections" }
+}
+
+# 0020 (head): instrument keying + news_items + OD-2 retention. These must be
+# present at head AND after `downgrade -1` + `upgrade head` (idempotence).
+function Assert-0020Applied {
+    $mb = @(Invoke-Psql "SELECT is_nullable FROM information_schema.columns WHERE table_schema='booksmart_data' AND table_name='market_briefs' AND column_name='instrument';")
+    if ($mb[0] -ne 'NO') { throw "market_briefs.instrument should be NOT NULL at head (0020)" }
+    $bf = @(Invoke-Psql "SELECT is_nullable FROM information_schema.columns WHERE table_schema='booksmart_data' AND table_name='brief_failures' AND column_name='instrument';")
+    if ($bf[0] -ne 'NO') { throw "brief_failures.instrument should be NOT NULL at head (0020)" }
+    $smInstr = @(Invoke-Psql "SELECT count(*) FROM information_schema.key_column_usage WHERE constraint_name='system_metrics_pkey' AND table_name='system_metrics' AND column_name='instrument';")
+    if ($smInstr[0] -ne '1') { throw "system_metrics PK should include instrument at head (0020)" }
+    $smCols = @(Invoke-Psql "SELECT count(*) FROM information_schema.key_column_usage WHERE constraint_name='system_metrics_pkey' AND table_name='system_metrics';")
+    if ($smCols[0] -ne '4') { throw "system_metrics PK should have 4 columns at head (0020)" }
+    $news = @(Invoke-Psql "SELECT count(*) FROM pg_tables WHERE schemaname='booksmart_data' AND tablename='news_items';")
+    if ($news[0] -ne '1') { throw "news_items table should exist at head (0020)" }
+    $nk = @(Invoke-Psql "SELECT count(*) FROM pg_indexes WHERE schemaname='booksmart_data' AND indexname='uq_news_items_natural_key';")
+    if ($nk[0] -ne '1') { throw "news_items natural_key unique index should exist at head (0020)" }
+    $bbo = @(Invoke-Psql "SELECT count(*) FROM timescaledb_information.jobs WHERE proc_name='policy_retention' AND hypertable_name='bbo_quotes' AND (config->>'drop_after')::interval = INTERVAL '90 days';")
+    if ($bbo[0] -ne '1') { throw "bbo_quotes retention should be 90 days at head (0020)" }
+    $mbp = @(Invoke-Psql "SELECT count(*) FROM timescaledb_information.jobs WHERE proc_name='policy_retention' AND hypertable_name='mbp_snapshots' AND (config->>'drop_after')::interval = INTERVAL '90 days';")
+    if ($mbp[0] -ne '1') { throw "mbp_snapshots retention should be 90 days at head (0020)" }
+    $delta = @(Invoke-Psql "SELECT count(*) FROM timescaledb_information.jobs WHERE proc_name='policy_retention' AND hypertable_name='delta_metrics' AND (config->>'drop_after')::interval = INTERVAL '120 days';")
+    if ($delta[0] -ne '1') { throw "delta_metrics retention should be 120 days at head (0020)" }
+    # trades + options_trades intentionally UNTOUCHED at 730d (OD-2 / OPERATOR-TODO §B).
+    $trades = @(Invoke-Psql "SELECT count(*) FROM timescaledb_information.jobs WHERE proc_name='policy_retention' AND hypertable_name='trades' AND (config->>'drop_after')::interval = INTERVAL '730 days';")
+    if ($trades[0] -ne '1') { throw "trades retention should stay 730 days at head (0020)" }
+}
+
+function Assert-0020Reverted {
+    $smInstr = @(Invoke-Psql "SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='system_metrics' AND column_name='instrument';")
+    if ($smInstr[0] -ne '0') { throw "downgrade -1 should drop system_metrics.instrument (0020)" }
+    $smCols = @(Invoke-Psql "SELECT count(*) FROM information_schema.key_column_usage WHERE constraint_name='system_metrics_pkey' AND table_name='system_metrics';")
+    if ($smCols[0] -ne '3') { throw "downgrade -1 should restore the 3-column system_metrics PK (0020)" }
+    $news = @(Invoke-Psql "SELECT count(*) FROM pg_tables WHERE schemaname='booksmart_data' AND tablename='news_items';")
+    if ($news[0] -ne '0') { throw "downgrade -1 should drop news_items (0020)" }
+    $mb = @(Invoke-Psql "SELECT count(*) FROM information_schema.columns WHERE table_schema='booksmart_data' AND table_name='market_briefs' AND column_name='instrument';")
+    if ($mb[0] -ne '0') { throw "downgrade -1 should drop market_briefs.instrument (0020)" }
+    $mbp = @(Invoke-Psql "SELECT count(*) FROM timescaledb_information.jobs WHERE proc_name='policy_retention' AND hypertable_name='mbp_snapshots' AND (config->>'drop_after')::interval = INTERVAL '14 days';")
+    if ($mbp[0] -ne '1') { throw "downgrade -1 should restore mbp_snapshots retention to 14 days (0020)" }
+    $delta = @(Invoke-Psql "SELECT count(*) FROM timescaledb_information.jobs WHERE proc_name='policy_retention' AND hypertable_name='delta_metrics' AND (config->>'drop_after')::interval = INTERVAL '30 days';")
+    if ($delta[0] -ne '1') { throw "downgrade -1 should restore delta_metrics retention to 30 days (0020)" }
+}
+
 try {
     # ── Fresh scratch container of the pinned image ──────────────────────────
     # Native stderr is intentionally NOT redirected: under $ErrorActionPreference
@@ -255,12 +303,22 @@ try {
     Assert-0018Applied
     Write-Output "OK (g): 0018 killzone columns + indexes dropped from booksmart_data"
 
-    # ── Idempotence: downgrade the head migration (0018), then re-apply ──────
+    # (h) 0019 objects: program_detections dropped
+    Assert-0019Applied
+    Write-Output "OK (h): 0019 program_detections dropped from public"
+
+    # (i) 0020 objects: instrument keying + news_items + OD-2 retention
+    Assert-0020Applied
+    Write-Output "OK (i): 0020 instrument keying + news_items + retention (bbo/mbp 90d, delta 120d, trades 730d)"
+
+    # ── Idempotence: downgrade the head migration (0020), then re-apply ──────
     Invoke-Alembic @('downgrade', '-1')
-    Assert-0018Reverted  # 0018 head rolled back: killzone columns + indexes restored
-    Assert-0017Applied   # 0017 survives a 0018-only rollback (legacy tables still dropped)
-    Assert-0016Objects   # 0016 survives a 0018-only rollback
-    Assert-0015Objects   # 0015 survives a 0018-only rollback
+    Assert-0020Reverted  # 0020 head rolled back: instrument keying + news_items + retention reverted
+    Assert-0019Applied   # 0019 survives a 0020-only rollback (program_detections still dropped)
+    Assert-0018Applied   # 0018 survives a 0020-only rollback (killzone columns still dropped)
+    Assert-0017Applied   # 0017 survives a 0020-only rollback
+    Assert-0016Objects   # 0016 survives a 0020-only rollback
+    Assert-0015Objects   # 0015 survives a 0020-only rollback
     Invoke-Alembic @('upgrade', 'head')
     $liveBdTables2 = Invoke-Psql "SELECT tablename FROM pg_tables WHERE schemaname = 'booksmart_data';"
     foreach ($t in $expectedBdTables) {
@@ -272,6 +330,8 @@ try {
     Assert-0016Objects
     Assert-0017Applied
     Assert-0018Applied
+    Assert-0019Applied
+    Assert-0020Applied
     Write-Output "OK (idempotence): downgrade -1 + upgrade head round-trips cleanly"
 
     Write-Output "Migration rehearsal PASSED against $image"

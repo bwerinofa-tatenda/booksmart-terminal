@@ -26,7 +26,8 @@ _STALE_THRESHOLD = 120  # heartbeat older than this → alert
 _COOLDOWN_SECONDS = 600  # 10-minute cooldown between repeated alerts
 
 _HEARTBEAT_QUERY = text(
-    "SELECT MAX(time) FROM system_metrics WHERE component = 'heartbeat' AND metric_name = 'alive'"
+    "SELECT MAX(time) FROM system_metrics WHERE component = 'heartbeat' "
+    "AND metric_name = 'alive' AND instrument = :instrument"
 )
 
 
@@ -39,6 +40,9 @@ async def run_watchdog() -> None:
     from ..products.gc import GC
 
     market_hours = GC.market_hours
+    # Shared-spine keying (WP5): this watchdog watches ONLY its own product's
+    # heartbeat, so GC's heartbeat can never satisfy a dead ES/NQ watchdog.
+    instrument = GC.root_symbol
 
     # Initialise database
     await init_postgres(settings.database_url)
@@ -68,7 +72,9 @@ async def run_watchdog() -> None:
             last_heartbeat: datetime | None = None
             try:
                 async with get_pg_session() as session:
-                    result = await session.execute(_HEARTBEAT_QUERY)
+                    result = await session.execute(
+                        _HEARTBEAT_QUERY, {"instrument": instrument}
+                    )
                     row = result.scalar()
                     if row is not None:
                         last_heartbeat = row

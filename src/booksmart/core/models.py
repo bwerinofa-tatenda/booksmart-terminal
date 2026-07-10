@@ -222,6 +222,9 @@ class SystemMetricModel(Base):
     time = Column(DateTime(timezone=True), primary_key=True)
     component = Column(Text, primary_key=True)
     metric_name = Column(Text, primary_key=True)
+    # Shared-spine keying (WP5 / migration 0020): each product's heartbeat is
+    # distinct so the per-product watchdog filters only its own.
+    instrument = Column(Text, primary_key=True, nullable=False)
     value = Column(Numeric(14, 4), nullable=False)
     labels = Column(JSONB, default=dict)
 

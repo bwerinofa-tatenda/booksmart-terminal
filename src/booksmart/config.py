@@ -438,11 +438,16 @@ class Settings(BaseSettings):
     seed_timeout_seconds: int = 120
     seed_delta_hours: int = 8
     retention_trades_days: int = 730
-    retention_bbo_days: int = 14
-    retention_mbp_days: int = 14
+    # OD-2 (WP5 / migration 0020): raw depth/bbo raised to 90d, delta_metrics to
+    # 120d (calibration lock harness needs >=30 trading days of per-tf |delta|).
+    # The weekly reconcile job reads these, so they track the migration policies.
+    # trades + options_trades stay 730d (irreversible corpus shrink deferred —
+    # OPERATOR-TODO §B).
+    retention_bbo_days: int = 90
+    retention_mbp_days: int = 90
     retention_options_trades_days: int = 730
     retention_indicator_events_days: int = 365
-    retention_delta_metrics_days: int = 30
+    retention_delta_metrics_days: int = 120
     retention_session_cvd_days: int = 30
     retention_svi_metrics_days: int = 30
     retention_options_strike_days: int = 90
