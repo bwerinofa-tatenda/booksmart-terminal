@@ -36,13 +36,17 @@ async def run_watchdog() -> None:
     settings = load_config()
     tg_config = TelegramConfig()
 
-    # Resolve product market hours here (no ctor to inject through). GC-only today.
-    from ..products.gc import GC
+    # Resolve the watched product from BOOKSMART_PROFILE (no ctor to inject
+    # through) — NOT a GC pin, so an ES/NQ watchdog queries its OWN product's
+    # heartbeat + uses its OWN market hours (GC heartbeats can never satisfy a dead
+    # ES/NQ watchdog — the exact failure the WP5 instrument keying prevents).
+    from ..products import get_product, load_profile_from_env
 
-    market_hours = GC.market_hours
+    _spec = get_product(load_profile_from_env().instance.product)
+    market_hours = _spec.market_hours
     # Shared-spine keying (WP5): this watchdog watches ONLY its own product's
-    # heartbeat, so GC's heartbeat can never satisfy a dead ES/NQ watchdog.
-    instrument = GC.root_symbol
+    # heartbeat.
+    instrument = _spec.root_symbol
 
     # Initialise database
     await init_postgres(settings.database_url)
