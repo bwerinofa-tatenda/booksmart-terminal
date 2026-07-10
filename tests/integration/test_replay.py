@@ -253,7 +253,7 @@ async def test_full_system_replay(event_bus: EventBus, order_book: OrderBook):
     # Initialize all indicators
     absorption = AbsorptionDetector(event_bus, order_book=order_book)
     delta = DeltaTracker(event_bus)
-    heatmap = LiquidityHeatmap(event_bus, HeatmapConfig.for_gold(), instrument="GCM5")
+    heatmap = LiquidityHeatmap(event_bus, HeatmapConfig(), instrument="GCM5")
     svi = SVITracker(event_bus)
 
     # Replay with full processing

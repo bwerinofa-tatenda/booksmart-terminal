@@ -525,7 +525,7 @@ class LargeTradeSettings(BaseSettings):
 
 def load_large_trade_config(template: "AnalysisTemplate | None" = None) -> LargeTradeConfig:
     settings = LargeTradeSettings()
-    defaults = LargeTradeConfig.for_gold()
+    defaults = LargeTradeConfig()
     section = getattr(template, "large_trades", None)
     return LargeTradeConfig(
         **{
@@ -562,7 +562,7 @@ class HeatmapSettings(BaseSettings):
 
 def load_heatmap_config(template: "AnalysisTemplate | None" = None) -> HeatmapConfig:
     settings = HeatmapSettings()
-    defaults = HeatmapConfig.for_gold()
+    defaults = HeatmapConfig()
     section = getattr(template, "heatmap", None)
     return HeatmapConfig(
         **{
@@ -586,7 +586,7 @@ class AbsorptionSettings(BaseSettings):
 
 def load_absorption_config(template: "AnalysisTemplate | None" = None) -> AbsorptionConfig:
     settings = AbsorptionSettings()
-    defaults = AbsorptionConfig.for_gold()
+    defaults = AbsorptionConfig()
     section = getattr(template, "absorption", None)
     return AbsorptionConfig(
         **{
@@ -665,7 +665,7 @@ class SVISettings(BaseSettings):
 
 def load_svi_config(template: "AnalysisTemplate | None" = None) -> SVIConfig:
     settings = SVISettings()
-    defaults = SVIConfig.for_gold()
+    defaults = SVIConfig()
     section = getattr(template, "svi", None)
     return SVIConfig(
         **{
@@ -693,7 +693,7 @@ def load_volume_profile_config(
     template: "AnalysisTemplate | None" = None,
 ) -> VolumeProfileConfig:
     settings = VolumeProfileSettings()
-    defaults = VolumeProfileConfig.for_gold()
+    defaults = VolumeProfileConfig()
     section = getattr(template, "volume_profile", None)
     return VolumeProfileConfig(
         **{

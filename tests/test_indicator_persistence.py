@@ -916,7 +916,7 @@ def test_adv_fetcher_export_restore_round_trip():
 
 
 def test_clusterer_checkpoints_are_json_serializable():
-    clusterer = LiquidityClusterer(HeatmapConfig.for_gold())
+    clusterer = LiquidityClusterer(HeatmapConfig())
     clusterer._hourly_checkpoints.extend([{3348.5, 3349.0}, {3350.0}])
 
     payload = clusterer.get_checkpoints_serializable()

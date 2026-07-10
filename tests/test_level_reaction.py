@@ -84,7 +84,7 @@ class FakeBook:
 
 
 def _config(**overrides) -> HeatmapConfig:
-    cfg = HeatmapConfig.for_gold()
+    cfg = HeatmapConfig()
     cfg.tick_size = TICK
     cfg.cluster_ticks = ZONE_W
     cfg.approach_ticks = 15

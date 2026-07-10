@@ -33,7 +33,7 @@ class SVIConfig:
     k_persistence: int = 5
     k_lead: int = 3
     warm_up_buckets: int = 20
-    directional_min_buckets: int = 10
+    directional_min_buckets: int = 5
     """Buckets below which the regime is WARMING_UP; at or above it
     NEUTRAL/DRIFT_* become reachable (CHOPPY/TRENDING need
     warm_up_buckets, ABSORBING needs snr_window)."""
@@ -105,33 +105,3 @@ class SVIConfig:
             raise ValueError("k_persistence must be positive")
         if self.k_lead <= 0:
             raise ValueError("k_lead must be positive")
-
-    @classmethod
-    def for_gold(cls) -> "SVIConfig":
-        return cls(
-            bucket_volume=500,
-            short_window=10,
-            long_window=50,
-            warm_up_buckets=20,
-            directional_min_buckets=5,
-        )
-
-    @classmethod
-    def for_es(cls) -> "SVIConfig":
-        return cls(
-            bucket_volume=5000,
-            short_window=10,
-            long_window=50,
-            warm_up_buckets=20,
-            divergence_min_price_move=0.25,
-        )
-
-    @classmethod
-    def for_nq(cls) -> "SVIConfig":
-        return cls(
-            bucket_volume=3000,
-            short_window=10,
-            long_window=50,
-            warm_up_buckets=20,
-            divergence_min_price_move=0.25,
-        )

@@ -46,38 +46,6 @@ class AbsorptionConfig:
     sweep_ratio_threshold: float = 0.70
     sweep_min_volume: int = 100
 
-    @classmethod
-    def for_gold(cls) -> "AbsorptionConfig":
-        """GC: thin book, 45s confirmation window."""
-        return cls(
-            trigger_volume=50,
-            confirmation_window_ms=45000,
-            tick_size=0.10,
-            cooldown_ms=30000,
-        )
-
-    @classmethod
-    def for_es(cls) -> "AbsorptionConfig":
-        """ES: deep book, higher thresholds."""
-        return cls(
-            trigger_volume=250,
-            confirmation_window_ms=45000,
-            tick_size=0.25,
-            cooldown_ms=30000,
-            sweep_min_volume=250,
-        )
-
-    @classmethod
-    def for_nq(cls) -> "AbsorptionConfig":
-        """NQ: medium-depth book."""
-        return cls(
-            trigger_volume=200,
-            confirmation_window_ms=45000,
-            tick_size=0.25,
-            cooldown_ms=30000,
-            sweep_min_volume=200,
-        )
-
 
 @dataclass
 class FlowAbsorptionConfig:

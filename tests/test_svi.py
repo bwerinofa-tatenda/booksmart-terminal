@@ -1046,7 +1046,7 @@ class TestSVIResetGuard:
 # D9 — production-config behavioral suite (TestGoldConfigEmission analog).
 #
 # The toy-config tests above use tiny windows and extreme imbalances; they
-# never exercise SVIConfig.for_gold() (500-lot buckets, 10/50/30 windows,
+# never exercise SVIConfig() (500-lot buckets, 10/50/30 windows,
 # 0.13/0.40/0.05 thresholds) end-to-end. That is the same blind spot that hid
 # the dead buy/sell production path before TestGoldConfigEmission. These
 # scenarios drive the *real* gold config with deterministic random.Random
@@ -1157,7 +1157,7 @@ async def _run_gold_scenario(
     alerts: list[SVIAlert] = []
     bus.subscribe(SVIUpdate, updates.append)
     bus.subscribe(SVIAlert, alerts.append)
-    tracker = SVITracker(bus, SVIConfig.for_gold())
+    tracker = SVITracker(bus, SVIConfig())
     start = datetime(2026, 5, 11, tzinfo=timezone.utc)
     for index, (buy, sell, price) in enumerate(buckets):
         ts = start + timedelta(seconds=750 * index)
@@ -1198,7 +1198,7 @@ _PIN_CHOPPY_TAIL = 99
 
 
 class TestGoldConfigRegimes:
-    """D9: end-to-end regime behaviour under the real SVIConfig.for_gold().
+    """D9: end-to-end regime behaviour under the real SVIConfig().
 
     Seed is pinned (``_GOLD_SEED``); the exact counts below were captured once
     at implementation time from the values printed by the generators and are

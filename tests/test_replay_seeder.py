@@ -559,11 +559,11 @@ def _build_bundle(event_bus: EventBus, *, options_engine=None):
     )
 
     delta = DeltaTracker(event_bus)
-    svi = SVITracker(event_bus, config=SVIConfig.for_gold())
+    svi = SVITracker(event_bus, config=SVIConfig())
     volume_profile = VolumeProfileTracker(bin_size=0.1)
-    absorption = AbsorptionDetector(event_bus, config=AbsorptionConfig.for_gold())
+    absorption = AbsorptionDetector(event_bus, config=AbsorptionConfig())
     large_trades = LargeTradeTracker()
-    clusterer = LiquidityClusterer(HeatmapConfig.for_gold())
+    clusterer = LiquidityClusterer(HeatmapConfig())
     adv_fetcher = ADVFetcher()
     uoa_detector = UOADetector(adv_fetcher=adv_fetcher)
     bundle = SimpleNamespace(
@@ -909,7 +909,7 @@ async def test_replay_seeder_restores_clusterer_into_live_heatmap_reference():
         event_bus = EventBus()
         bundle, _fake_writer, _fake_bot = _build_bundle(event_bus)
         stale_clusterer = bundle.clusterer
-        live_clusterer = LiquidityClusterer(HeatmapConfig.for_gold())
+        live_clusterer = LiquidityClusterer(HeatmapConfig())
         bundle.heatmap = SimpleNamespace(_clusterer=live_clusterer)
 
         seeder = ReplaySeeder(

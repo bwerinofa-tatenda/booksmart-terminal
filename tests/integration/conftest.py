@@ -102,7 +102,7 @@ def indicators(event_bus: EventBus, order_book: OrderBook):
     return {
         "absorption": AbsorptionDetector(event_bus, order_book=order_book),
         "delta": DeltaTracker(event_bus),
-        "heatmap": LiquidityHeatmap(event_bus, HeatmapConfig.for_gold(), instrument="GCM5"),
+        "heatmap": LiquidityHeatmap(event_bus, HeatmapConfig(), instrument="GCM5"),
         "svi": SVITracker(event_bus),
     }
 

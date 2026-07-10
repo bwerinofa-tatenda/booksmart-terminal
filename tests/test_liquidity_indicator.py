@@ -718,7 +718,7 @@ class TestHeatmapSessionRange:
         """
         from booksmart.indicators.liquidity.config import HeatmapConfig
 
-        cfg = HeatmapConfig.for_gold()
+        cfg = HeatmapConfig()
         assert cfg.distance_clip_dollars == 200.0
         heatmap = LiquidityHeatmap(EventBus(), cfg, instrument="GCM6")
 

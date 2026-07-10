@@ -52,7 +52,7 @@ def _feed_profile(tracker: VolumeProfileTracker) -> None:
 
 def test_init_defaults_to_for_gold_config() -> None:
     tracker = VolumeProfileTracker(bin_size=2.0)
-    assert tracker.get_state()["value_area_pct"] == VolumeProfileConfig.for_gold().value_area_pct
+    assert tracker.get_state()["value_area_pct"] == VolumeProfileConfig().value_area_pct
 
 
 def test_init_accepts_explicit_config() -> None:

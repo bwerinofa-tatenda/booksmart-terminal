@@ -23,7 +23,3 @@ class VolumeProfileConfig:
     developing_window_minutes: int = 120
     developing_slice_minutes: int = 30
     developing_min_coverage_minutes: int = 30
-
-    @classmethod
-    def for_gold(cls) -> "VolumeProfileConfig":
-        return cls()

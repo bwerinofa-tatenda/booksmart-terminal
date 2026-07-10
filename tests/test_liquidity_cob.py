@@ -319,7 +319,7 @@ def test_cob_blocks_as_dicts_from_built_snapshot(monkeypatch: pytest.MonkeyPatch
 
 
 def _heatmap() -> LiquidityHeatmap:
-    cfg = HeatmapConfig.for_gold()
+    cfg = HeatmapConfig()
     return LiquidityHeatmap(EventBus(), cfg, instrument="GCM6")
 
 
@@ -346,7 +346,7 @@ def test_get_cob_context_with_populated_book() -> None:
 
 
 def test_heatmap_cob_config_uses_heatmap_block_min_size() -> None:
-    cfg = HeatmapConfig.for_gold()
+    cfg = HeatmapConfig()
     cfg.block_min_size = 37
     cfg.verified_band_dollars = 31.5
     hm = LiquidityHeatmap(EventBus(), cfg, instrument="GCM6")

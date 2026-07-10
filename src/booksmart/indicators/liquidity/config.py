@@ -10,7 +10,9 @@ class HeatmapConfig:
     """Liquidity heatmap analytics configuration.
 
     Controls frame capture, clustering, marker detection, and regime
-    classification. Use the class methods to get instrument-appropriate defaults.
+    classification. The field defaults are the GC (gold-futures) values pinned by
+    the golden config snapshot; other products override the behavioral knobs via
+    their AnalysisTemplate (env > template > these defaults).
     """
 
     # Frame capture
@@ -20,16 +22,16 @@ class HeatmapConfig:
 
     # Instrument parameters
     tick_size: float = 0.10
-    depth_levels: int = 20
+    depth_levels: int = 3000
 
     # Clustering — persistent liquidity zone detection
     cluster_ticks: int = 20  # Bin width: N ticks per cluster zone
-    min_cluster_persistence_pct: float = 0.30
-    min_cluster_volume: int = 80
+    min_cluster_persistence_pct: float = 0.10
+    min_cluster_volume: int = 5
     min_persistence_frames: int = 300
     membership_smooth_frames: int = 10
     level_removed_hysteresis: int = 3
-    top_n_per_side: int = 5  # Max key levels kept per side (above/below mid)
+    top_n_per_side: int = 8  # Max key levels kept per side (above/below mid)
     block_min_size: int = 20  # Single resting level >= this flags a block
     verified_band_dollars: float = 50.0  # Blocks beyond this from mid are unverified
     near_max_ticks: int = 100
@@ -53,20 +55,20 @@ class HeatmapConfig:
     test_decay_max_tests: int = 3  # Fades disabled at a level beyond this test count
     level_reaction_wake_debounce_s: float = 30.0  # WakeGate debounce between wakes
     phantom_pull_min_count: int = 3  # Pull-on-approach count that flags S6 phantom
-    naked_near_max_ticks: int = 100  # Max distance a naked hi/lo level may track
+    naked_near_max_ticks: int = 200  # Max distance a naked hi/lo level may track
 
     # Distance clip — resting-window and historical-candidate dollar half-width
-    distance_clip_dollars: float = 0.0  # 0 disables clipping
+    distance_clip_dollars: float = 200.0  # 0 disables clipping
 
     # Historical hi/lo reference levels (multi-horizon)
-    hilo_enabled: bool = False
+    hilo_enabled: bool = True
     hilo_session_days: int = 5  # Session-group lookback (trading days)
     hilo_daily_days: int = 10  # Daily hi/lo lookback (trading days)
     hilo_weekly_weeks: int = 4  # Weekly hi/lo lookback (weeks)
     hilo_monthly_months: int = 1  # Monthly hi/lo lookback (months)
 
     # Liquidity marker detection
-    marker_threshold: int = 30  # Volume delta to qualify as marker event
+    marker_threshold: int = 10  # Volume delta to qualify as marker event
     comparison_window_seconds: float = 60.0  # Observation window
     sub_comparison_seconds: float = 10.0  # Internal sub-comparison interval
     marker_window_minutes: int = 20  # Recent-event buffer for get_summary()
@@ -83,41 +85,3 @@ class HeatmapConfig:
     # Cross-referencing with absorption events
     absorption_proximity_ticks: int = 3
     absorption_match_grace_refreshes: int = 5
-
-    @classmethod
-    def for_gold(cls) -> "HeatmapConfig":
-        """GC: thin book, $0.10 ticks, 20-tick ($2.00) cluster zones."""
-        return cls(
-            tick_size=0.10,
-            depth_levels=3000,
-            cluster_ticks=20,
-            min_cluster_persistence_pct=0.10,
-            min_cluster_volume=5,
-            marker_threshold=10,
-            distance_clip_dollars=200.0,
-            top_n_per_side=8,
-            hilo_enabled=True,
-            naked_near_max_ticks=200,
-        )
-
-    @classmethod
-    def for_es(cls) -> "HeatmapConfig":
-        """ES: deep book, $0.25 ticks, 6-tick ($1.50) cluster zones."""
-        return cls(
-            tick_size=0.25,
-            depth_levels=30,
-            cluster_ticks=6,
-            min_cluster_volume=200,
-            marker_threshold=80,
-        )
-
-    @classmethod
-    def for_nq(cls) -> "HeatmapConfig":
-        """NQ: medium-depth book, $0.25 ticks, 6-tick ($1.50) cluster zones."""
-        return cls(
-            tick_size=0.25,
-            depth_levels=25,
-            cluster_ticks=6,
-            min_cluster_volume=150,
-            marker_threshold=60,
-        )

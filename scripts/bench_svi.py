@@ -15,7 +15,7 @@ from booksmart.indicators.svi.tracker import SVITracker
 
 async def main() -> None:
     event_bus = EventBus()
-    tracker = SVITracker(event_bus, SVIConfig.for_gold())
+    tracker = SVITracker(event_bus, SVIConfig())
     start_ts = datetime(2026, 5, 11, tzinfo=timezone.utc)
     latencies_ns: list[int] = []
     bucket_close_ns: list[int] = []

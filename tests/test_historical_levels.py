@@ -67,7 +67,7 @@ class RaisingBarRepository:
 
 
 def _gold_cfg(**overrides) -> HeatmapConfig:
-    cfg = HeatmapConfig.for_gold()
+    cfg = HeatmapConfig()
     for key, value in overrides.items():
         setattr(cfg, key, value)
     return cfg

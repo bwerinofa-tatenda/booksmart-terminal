@@ -25,14 +25,3 @@ class LargeTradeConfig:
             raise ValueError("followthrough_1m_window_seconds must be positive")
         if self.followthrough_5m_window_seconds <= 0:
             raise ValueError("followthrough_5m_window_seconds must be positive")
-
-    @classmethod
-    def for_gold(cls) -> "LargeTradeConfig":
-        return cls(
-            threshold_contracts=20,
-            recent_alert_limit=10,
-            followthrough_1m_threshold=100,
-            followthrough_5m_threshold=500,
-            followthrough_1m_window_seconds=60.0,
-            followthrough_5m_window_seconds=300.0,
-        )

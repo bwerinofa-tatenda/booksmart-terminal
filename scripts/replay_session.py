@@ -225,7 +225,7 @@ async def run_replay(
 
         absorption = AbsorptionDetector(event_bus)
         delta = DeltaTracker(event_bus)
-        heatmap = LiquidityHeatmap(event_bus, HeatmapConfig.for_gold(), instrument=active_symbol)
+        heatmap = LiquidityHeatmap(event_bus, HeatmapConfig(), instrument=active_symbol)
         svi = SVITracker(event_bus)
 
         logger.info("Indicators initialized")

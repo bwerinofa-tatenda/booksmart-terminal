@@ -37,14 +37,13 @@ def _bins(spec: dict[float, tuple[int, int]]) -> dict[float, _Acc]:
 # ── Config ────────────────────────────────────────────────────────────────────
 
 
-def test_config_defaults_and_for_gold() -> None:
+def test_config_defaults() -> None:
     cfg = VolumeProfileConfig()
     assert cfg.value_area_pct == 0.70
     assert cfg.max_hvns == 9
     assert cfg.hvn_prominence_pct == 0.25
     assert cfg.lvn_max_pct == 0.40
     assert cfg.naked_poc_lookback_sessions == 10
-    assert VolumeProfileConfig.for_gold() == cfg
 
 
 # ── compute_poc ─────────────────────────────────────────────────────────────

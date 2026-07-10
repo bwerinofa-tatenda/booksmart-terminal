@@ -337,7 +337,7 @@ class TestFeedParity:
         synthetic_indicators = {
             "absorption": AbsorptionDetector(synthetic_bus, order_book=synthetic_order_book),
             "delta": DeltaTracker(synthetic_bus),
-            "heatmap": LiquidityHeatmap(synthetic_bus, HeatmapConfig.for_gold(), instrument="GCM5"),
+            "heatmap": LiquidityHeatmap(synthetic_bus, HeatmapConfig(), instrument="GCM5"),
             "svi": SVITracker(synthetic_bus),
         }
 
@@ -359,7 +359,7 @@ class TestFeedParity:
         replay_indicators = {
             "absorption": AbsorptionDetector(replay_bus, order_book=replay_order_book),
             "delta": DeltaTracker(replay_bus),
-            "heatmap": LiquidityHeatmap(replay_bus, HeatmapConfig.for_gold(), instrument="GCM5"),
+            "heatmap": LiquidityHeatmap(replay_bus, HeatmapConfig(), instrument="GCM5"),
             "svi": SVITracker(replay_bus),
         }
 
@@ -472,7 +472,7 @@ class TestIndicatorFiring:
         local_indicators = {
             "absorption": AbsorptionDetector(event_bus, order_book=order_book),
             "delta": DeltaTracker(event_bus),
-            "heatmap": LiquidityHeatmap(event_bus, HeatmapConfig.for_gold(), instrument="GCM5"),
+            "heatmap": LiquidityHeatmap(event_bus, HeatmapConfig(), instrument="GCM5"),
             "svi": SVITracker(event_bus),
         }
 

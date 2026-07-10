@@ -20,7 +20,7 @@ from booksmart.indicators.liquidity.heatmap import LiquidityHeatmap
 
 def test_heatmap_reset_clears_frames_and_relabels():
     bus = EventBus()
-    heatmap = LiquidityHeatmap(bus, HeatmapConfig.for_gold(), instrument="GCM6")
+    heatmap = LiquidityHeatmap(bus, HeatmapConfig(), instrument="GCM6")
 
     # Seed state.
     from booksmart.indicators.liquidity.heatmap import DepthFrame
