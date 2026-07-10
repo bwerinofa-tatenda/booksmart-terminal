@@ -24,8 +24,24 @@ from datetime import datetime, timezone
 
 logger = logging.getLogger(__name__)
 
-# GC tick + price tolerance, matching prompt_builder._current_price_from_context.
-_TICK_SIZE = 0.10
+def _active_product_tick_size() -> float:
+    """Tick size of the configured active product (GC → 0.10), spec-derived.
+
+    Resolves the root the same way the runtime does (``RITHMIC_ROOT_SYMBOL``,
+    default GC — encapsulated in :class:`ActiveInstrumentProvider`) so no
+    literal product symbol lives here. Uses a throwaway provider to avoid
+    touching the global singleton at import.
+    """
+    from ..core.active_instrument import ActiveInstrumentProvider
+    from ..products import get_product_by_root
+
+    root = ActiveInstrumentProvider.from_env().root_symbol
+    return get_product_by_root(root).tick_size
+
+
+# Tick + price tolerance, spec-derived from the active product (GC → 0.10),
+# matching prompt_builder._current_price_from_context.
+_TICK_SIZE = _active_product_tick_size()
 _PRICE_TOLERANCE = 5 * _TICK_SIZE  # 5 ticks = $0.50
 
 # Level-reaction confirmation recency window for BIAS-FLIP evaluation. Widened to

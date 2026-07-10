@@ -145,11 +145,11 @@ DEFAULT_UOA_CONFIG = UOAConfig()
 # TODO: Replace hardcoded seeds with a dynamic ADV data source.
 # ────────────────────────────────────────────────────────────────────────────
 
-GC_FUTURES_ADV_SEED: int = 200_000
-"""Hardcoded GC futures average daily volume (contracts/day)."""
+FUTURES_ADV_SEED: int = 200_000
+"""Hardcoded futures average daily volume seed (contracts/day)."""
 
-GC_OPTIONS_ADV_SEED_PER_STRIKE: int = 500
-"""Hardcoded GC options ADV estimate per active strike (contracts/day).
+OPTIONS_ADV_SEED_PER_STRIKE: int = 500
+"""Hardcoded options ADV estimate per active strike (contracts/day).
 
 This is a rough midpoint of the 200-800 range observed for near-ATM
 strikes.  Used as the initial ADV baseline until the 5-day rolling

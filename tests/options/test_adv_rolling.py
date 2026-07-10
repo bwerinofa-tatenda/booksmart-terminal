@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from booksmart.options.uoa import OptionSide, OptionTrade, UOADetector
 from booksmart.options.uoa.adv_fetcher import ADVFetcher
-from booksmart.options.uoa.config import GC_OPTIONS_ADV_SEED_PER_STRIKE
+from booksmart.options.uoa.config import OPTIONS_ADV_SEED_PER_STRIKE
 
 SYMBOL = "OGJ6C2800"
 
@@ -45,7 +45,7 @@ def test_seed_symbol_returns_seed_below_three_days() -> None:
     fetcher = ADVFetcher()
     _record_days(fetcher, [300, 600])  # only 2 days
 
-    assert fetcher.seed_symbol(SYMBOL) == float(GC_OPTIONS_ADV_SEED_PER_STRIKE)
+    assert fetcher.seed_symbol(SYMBOL) == float(OPTIONS_ADV_SEED_PER_STRIKE)
 
 
 def test_record_session_volumes_engages_rolling() -> None:
@@ -74,7 +74,7 @@ def test_reset_session_refreshes_state_adv_from_fetcher() -> None:
     # First sight of the symbol latches the stale 500 seed (no rolling data yet).
     detector.process_trade(_make_trade())
     state = detector._symbol_states[SYMBOL]
-    assert state.adv == float(GC_OPTIONS_ADV_SEED_PER_STRIKE)
+    assert state.adv == float(OPTIONS_ADV_SEED_PER_STRIKE)
 
     # Now 3 days of volumes accumulate; reset should pick up the rolling mean.
     _record_days(fetcher, [300, 600, 900])

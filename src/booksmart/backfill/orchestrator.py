@@ -18,6 +18,7 @@ from ..feeds.bars.repository import MinuteBarModel
 from ..feeds.bars.series import Bar
 from ..feeds.historical import HistoricalBar, HistoricalBarFetcher
 from ..products.gc import GC
+from ..products.registry import get_product_for_symbol
 
 logger = logging.getLogger(__name__)
 
@@ -803,12 +804,12 @@ class BackfillOrchestrator:
             if not symbol:
                 raise RuntimeError("backfill active instrument could not be resolved")
             self._symbol = str(symbol)
-            self._exchange = "COMEX"
+            self._exchange = get_product_for_symbol(self._symbol).exchange
             return self._symbol, self._exchange
 
         symbol, _, exchange = active_instrument.partition(":")
         self._symbol = symbol
-        self._exchange = exchange or "COMEX"
+        self._exchange = exchange or get_product_for_symbol(symbol).exchange
         return self._symbol, self._exchange
 
     def _truncate_oldest_gaps(self, gaps: list[Gap]) -> list[Gap]:

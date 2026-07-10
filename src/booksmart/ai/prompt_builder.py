@@ -413,7 +413,16 @@ RULES:
 - Output EXACTLY the schema block below and nothing before it. End with a 2-4 sentence NARRATIVE that
   synthesises the block for a human reader and introduces no new facts.
 """
-        instrument = context.get("instrument", "GC")
+        instrument = context.get("instrument")
+        if not instrument:
+            from ..core.active_instrument import get_active_instrument_provider
+
+            instrument = get_active_instrument_provider().get_symbol()
+            logger.warning(
+                "daily brief: context missing 'instrument'; using active "
+                "product symbol %r",
+                instrument,
+            )
         date_label = self._daily_date_label(context)
         close_label = self._daily_close_label(context)
         # The dimensions legend is confluence-voting machinery for signal/macro
@@ -1742,7 +1751,19 @@ Be specific about what data supports your conclusion.
 
         Gives the model immediate structural awareness before it reads data.
         """
-        instrument = context.get("instrument", "GC")
+        from ..products import get_product_for_symbol
+
+        instrument = context.get("instrument")
+        if not instrument:
+            from ..core.active_instrument import get_active_instrument_provider
+
+            instrument = get_active_instrument_provider().get_symbol()
+            logger.warning(
+                "prompt frame: context missing 'instrument'; using active "
+                "product symbol %r",
+                instrument,
+            )
+        spec = get_product_for_symbol(instrument)
         session = context.get("session", "Unknown")
         timestamp = context.get("timestamp", "N/A")
         derived = context.get("derived", {})
@@ -1756,8 +1777,8 @@ Be specific about what data supports your conclusion.
 
         return (
             "<frame>\n"
-            f"- instrument: {instrument} (COMEX gold futures)\n"
-            f"- tick_size: 0.10 USD per oz, 10 USD per tick per contract\n"
+            f"- instrument: {instrument} ({spec.prose.frame_descriptor})\n"
+            f"- {spec.prose.frame_tick_line}\n"
             f"- session_now: {session}, {timestamp} UTC, day={day}"
             f"{prev_line}\n"
             f"- audience: trader reading on Telegram, must act in next 30-60 min\n"

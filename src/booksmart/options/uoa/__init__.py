@@ -9,8 +9,8 @@ from .config import (
     UOAConfig,
     VolumeThresholds,
     DEFAULT_UOA_CONFIG,
-    GC_FUTURES_ADV_SEED,
-    GC_OPTIONS_ADV_SEED_PER_STRIKE,
+    FUTURES_ADV_SEED,
+    OPTIONS_ADV_SEED_PER_STRIKE,
 )
 from .detector import UOADetector
 from .signal_provider import RateLimitConfig, UOAAlert, UOASignalProvider
@@ -49,8 +49,8 @@ __all__ = [
     # Config
     "BlockTradeThresholds",
     "CALIBRATED_UOA_CONFIG",
-    "GC_FUTURES_ADV_SEED",
-    "GC_OPTIONS_ADV_SEED_PER_STRIKE",
+    "FUTURES_ADV_SEED",
+    "OPTIONS_ADV_SEED_PER_STRIKE",
     "MoneynessThresholds",
     "ShortDatedThresholds",
     "SkewThresholds",

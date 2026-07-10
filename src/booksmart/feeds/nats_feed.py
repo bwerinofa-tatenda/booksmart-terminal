@@ -115,6 +115,17 @@ _TICK_PENDING_MSGS_LIMIT = 500_000
 _TICK_PENDING_BYTES_LIMIT = 128 * 1024 * 1024  # 128 MiB
 
 
+def _exchange_for_symbol(symbol: str) -> str:
+    """Spec exchange for a bare trading symbol lacking a ``:EXCHANGE`` suffix.
+
+    Used only for instrument strings that omit the exchange; the exchange
+    comes from the product spec, never a hardcoded default.
+    """
+    from ..products import get_product_for_symbol
+
+    return get_product_for_symbol(symbol).exchange
+
+
 class NatsFeedConfig(BaseSettings):
     """Configuration for NatsFeed, loaded from NATS_* env vars."""
 
@@ -294,7 +305,7 @@ class NatsFeed(BaseFeed):
             if ":" in instrument:
                 symbol, exchange = instrument.split(":", 1)
             else:
-                symbol, exchange = instrument, "COMEX"
+                symbol, exchange = instrument, _exchange_for_symbol(instrument)
 
             if instrument in self._subscribed_instruments:
                 continue
@@ -334,7 +345,7 @@ class NatsFeed(BaseFeed):
             if ":" in instrument:
                 symbol, exchange = instrument.split(":", 1)
             else:
-                symbol, exchange = instrument, "COMEX"
+                symbol, exchange = instrument, _exchange_for_symbol(instrument)
 
             if instrument not in self._subscribed_instruments:
                 continue
@@ -438,7 +449,7 @@ class NatsFeed(BaseFeed):
     # ── Contract rolling ────────────────────────────────────────────────────
 
     async def roll_contract(
-        self, old_symbol: str, new_symbol: str, exchange: str = "COMEX"
+        self, old_symbol: str, new_symbol: str, exchange: str | None = None
     ) -> None:
         """Roll the active contract: switch local NATS subscriptions and
         send the roll command to the C# bridge.
@@ -448,10 +459,16 @@ class NatsFeed(BaseFeed):
         from the tracked set. Old NATS-level subscriptions are left dormant
         — they drain on the next ``disconnect()``.
 
+        ``exchange`` defaults to the new contract's spec exchange (never a
+        hardcoded gold default).
+
         Idempotent: ``old_symbol == new_symbol`` is a no-op."""
         if old_symbol == new_symbol:
             logger.debug("roll_contract noop: %s == %s", old_symbol, new_symbol)
             return
+
+        if exchange is None:
+            exchange = _exchange_for_symbol(new_symbol)
 
         if not self._nc or not self._nc.is_connected:
             raise RuntimeError("Not connected to NATS")
@@ -698,7 +715,7 @@ class NatsFeed(BaseFeed):
                 if ":" in instrument:
                     symbol, exchange = instrument.split(":", 1)
                 else:
-                    symbol, exchange = instrument, "COMEX"
+                    symbol, exchange = instrument, _exchange_for_symbol(instrument)
                 cmd = {
                     "action": "subscribe",
                     "symbol": symbol,

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta, timezone
-from typing import Any, ClassVar, Mapping, Sequence
+from typing import ClassVar, Mapping, Sequence
 from zoneinfo import ZoneInfo
 
 from ..core.contract_calendar import ContractCalendar
@@ -231,6 +231,21 @@ OptionsSpec = RithmicOptionsSpec | CboeIndexOptionsSpec
 
 
 @dataclass(frozen=True)
+class ProductProse:
+    """Per-product prose strings substituted into code-side prompt text.
+
+    WP1d populates the two ``<frame>`` strings (rendered in
+    ``PromptBuilder._format_frame``); WP4 extends this dataclass with the nine
+    persona fields + ``vocab_tokens`` from the prompt pack. For GC both fields
+    reproduce today's frame bytes verbatim, so the parameterized render stays
+    byte-identical (guarded by the golden prompt hashes).
+    """
+
+    frame_descriptor: str  # frame line 1 parenthetical (product descriptor)
+    frame_tick_line: str  # frame line 2 body (tick size + values + unit)
+
+
+@dataclass(frozen=True)
 class ProductSpec:
     """Frozen description of a single tradable product.
 
@@ -258,4 +273,4 @@ class ProductSpec:
     # Owned by later slices — safe defaults so GC constructs from facts alone.
     market_hours: "MarketHoursSpec | None" = None  # WP1b
     options: "OptionsSpec | None" = None  # WP1c
-    prose: Any = None  # WP4: ProductProse
+    prose: "ProductProse | None" = None  # frame (WP1d); persona strings (WP4)

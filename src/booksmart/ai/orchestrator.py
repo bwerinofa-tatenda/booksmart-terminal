@@ -753,7 +753,16 @@ class AIOrchestrator:
         # inside generate_brief_result (it needs the UOA summary path); we pass
         # the instrument through that flow rather than the prebuilt ctx so the
         # single canonical generation stays the one source of truth.
-        instrument = ctx.get("instrument", "GC")
+        instrument = ctx.get("instrument")
+        if not instrument:
+            from ..core.active_instrument import get_active_instrument_provider
+
+            instrument = get_active_instrument_provider().get_symbol()
+            logger.warning(
+                "canonical brief: context missing 'instrument'; using active "
+                "product symbol %r",
+                instrument,
+            )
         result = await self.generate_brief_result(instrument)
         if result is None:
             return "", None

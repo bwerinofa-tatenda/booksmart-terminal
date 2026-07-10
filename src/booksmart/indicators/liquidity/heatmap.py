@@ -57,7 +57,13 @@ class LiquidityHeatmap:
         volume_profile=None,
     ) -> None:
         self.event_bus = event_bus
-        self.config = config or HeatmapConfig.for_gold()
+        if config is None:
+            raise ValueError(
+                "LiquidityHeatmap requires an explicit HeatmapConfig "
+                "(resolve from the product template before construction; "
+                "no silent gold preset)"
+            )
+        self.config = config
         self._volume_profile = volume_profile
         if not instrument:
             raise ValueError(

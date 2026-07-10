@@ -7,14 +7,21 @@ from .base import (
     GCOptionSymbology,
     MarketHoursSpec,
     OptionsSpec,
+    ProductProse,
     ProductSpec,
     RithmicOptionsSpec,
 )
 from .gc import GC
-from .registry import get_product, get_product_by_root, register
+from .registry import (
+    get_product,
+    get_product_by_root,
+    get_product_for_symbol,
+    register,
+)
 
 __all__ = [
     "ProductSpec",
+    "ProductProse",
     "MarketHoursSpec",
     "OptionsSpec",
     "RithmicOptionsSpec",
@@ -23,5 +30,6 @@ __all__ = [
     "GC",
     "get_product",
     "get_product_by_root",
+    "get_product_for_symbol",
     "register",
 ]

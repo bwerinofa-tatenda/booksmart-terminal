@@ -46,3 +46,17 @@ To move ES/NQ off placeholders and onto the slim per-asset topology:
 
 ---
 _Per-WP flagged items (appended as work proceeds):_
+
+## F. Per-WP review records
+- **WP1d (silent defaults + prompt frame) — two decisions for the mandatory review:**
+  1. **`ProductProse` introduced early.** The spine assigns the `<frame>` to WP1d but the prompt
+     pack (§1.3) owns `spec.prose` in WP4. To render the frame from the spec byte-identically I added
+     `ProductProse` now with only the two frame fields (`frame_descriptor`, `frame_tick_line`),
+     transcribed verbatim from pack §2.1. WP4 extends this same dataclass with the nine persona
+     strings + `vocab_tokens`. The four `_GOLDEN_*` prompt hashes did NOT move.
+  2. **`volume_profile/tracker.py` uses a neutral default, not `require config`.** The plan says
+     "require config" for both `for_gold()` sites, but `VolumeProfileConfig.for_gold()` is identical
+     to the dataclass defaults (no gold-specific values), so requiring config would break ~40 passing
+     unit tests for zero de-gold benefit. I replaced the silent preset with `VolumeProfileConfig()` —
+     removes the `for_gold` reference (WP9 grep gate) with identical behaviour. `heatmap.py` (a genuine
+     GC preset) DOES require config (raises), as specified.

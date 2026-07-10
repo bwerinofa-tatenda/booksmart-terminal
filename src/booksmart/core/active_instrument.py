@@ -193,6 +193,11 @@ class ActiveInstrumentProvider:
         """Return just the symbol (e.g., ``"GCJ6"``)."""
         return self.get_active_instrument(as_of).split(":", 1)[0]
 
+    @property
+    def root_symbol(self) -> str:
+        """The configured product root — the active spec key."""
+        return self._root_symbol
+
     def get_info(self, as_of: date | None = None) -> ActiveInstrumentInfo:
         """Return full information about the active instrument."""
         as_of = as_of or date.today()

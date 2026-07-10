@@ -1559,7 +1559,7 @@ async def main() -> None:
         UOADetector,
         UOASignalProvider,
         CALIBRATED_UOA_CONFIG,
-        GC_OPTIONS_ADV_SEED_PER_STRIKE,
+        OPTIONS_ADV_SEED_PER_STRIKE,
     )
     from .options.uoa.adv_fetcher import ADVFetcher
 
@@ -1651,7 +1651,7 @@ async def main() -> None:
     # See config.py "Hardcoded ADV Seeds" for caveats.
     logger.info(
         "UOA options ADV seed: %d contracts/strike (hardcoded — see config.py)",
-        GC_OPTIONS_ADV_SEED_PER_STRIKE,
+        OPTIONS_ADV_SEED_PER_STRIKE,
     )
 
     logger.info("UOA detector and signal provider ready")

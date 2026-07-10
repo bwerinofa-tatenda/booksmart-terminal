@@ -18,7 +18,13 @@ from datetime import time
 from zoneinfo import ZoneInfo
 
 from ..core.contract_calendar import GCContractCalendar
-from .base import GCOptionSymbology, MarketHoursSpec, ProductSpec, RithmicOptionsSpec
+from .base import (
+    GCOptionSymbology,
+    MarketHoursSpec,
+    ProductProse,
+    ProductSpec,
+    RithmicOptionsSpec,
+)
 from .cme_holidays import CME_HOLIDAY_NAMES, CME_HOLIDAYS_2026
 
 GC = ProductSpec(
@@ -70,5 +76,12 @@ GC = ProductSpec(
         strike_interval_far=50.0,
         oic_proxy_symbol="GLD",
         oic_stock_id=18838,
+    ),
+    # Frame prose (WP1d), transcribed verbatim from the prompt pack §2.1 so the
+    # ``<frame>`` render stays byte-identical to today's GC text. WP4 extends
+    # ``ProductProse`` with the nine persona strings + vocab tokens.
+    prose=ProductProse(
+        frame_descriptor="COMEX gold futures",
+        frame_tick_line="tick_size: 0.10 USD per oz, 10 USD per tick per contract",
     ),
 )

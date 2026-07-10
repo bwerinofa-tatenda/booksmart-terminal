@@ -1,7 +1,7 @@
 """Average Daily Volume (ADV) fetcher for UOA detection.
 
 ADV Baseline Strategy:
-- Days 1-4: Hardcoded seed value (see config.GC_OPTIONS_ADV_SEED_PER_STRIKE)
+- Days 1-4: Hardcoded seed value (see config.OPTIONS_ADV_SEED_PER_STRIKE)
 - Days 5+: Rolling 5-day intraday baseline from own recorded volumes
 - Fallback: Previous day's ADV if rolling calc fails
 """
@@ -81,9 +81,9 @@ class HardcodedADVSource:
     """
 
     def __init__(self, seed_per_strike: float | None = None):
-        from .config import GC_OPTIONS_ADV_SEED_PER_STRIKE
+        from .config import OPTIONS_ADV_SEED_PER_STRIKE
 
-        self._seed = seed_per_strike or GC_OPTIONS_ADV_SEED_PER_STRIKE
+        self._seed = seed_per_strike or OPTIONS_ADV_SEED_PER_STRIKE
 
     async def close(self) -> None:
         pass
@@ -102,7 +102,7 @@ class ADVFetcher:
     """Fetches and manages ADV baselines for UOA detection.
 
     Transition Strategy:
-    - Days 1-4: Hardcoded seed per strike (GC_OPTIONS_ADV_SEED_PER_STRIKE)
+    - Days 1-4: Hardcoded seed per strike (OPTIONS_ADV_SEED_PER_STRIKE)
     - Day 5+: Rolling 5-day intraday baseline from own recorded volumes
 
     Call seed_symbol(symbol) when a new option symbol is first seen to
@@ -395,13 +395,13 @@ class ADVFetcher:
         >=3 distinct recorded days exist inside the rolling window (a 3-day
         floor avoids 1-day noise); otherwise returns the hardcoded seed.
         """
-        from .config import GC_OPTIONS_ADV_SEED_PER_STRIKE
+        from .config import OPTIONS_ADV_SEED_PER_STRIKE
 
         rolling = self._rolling_adv(symbol)
         if rolling is not None:
             return rolling
 
-        return float(GC_OPTIONS_ADV_SEED_PER_STRIKE)
+        return float(OPTIONS_ADV_SEED_PER_STRIKE)
 
     def get_adv(self, symbol: str) -> float | None:
         """Get current ADV for a symbol.

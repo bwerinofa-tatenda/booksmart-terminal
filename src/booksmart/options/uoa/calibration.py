@@ -24,7 +24,7 @@ from .config import (
 # Volume multipliers are multiples of per-strike DAILY ADV (daily-ADV semantics).
 #   - The trade-fed detector is the sole VOLUME_SPIKE source on the live path.
 #   - 5x = MEDIUM = the Telegram alert threshold.
-#   - GC_OPTIONS_ADV_SEED_PER_STRIKE=500 is a flat seed that suppresses wing-strike
+#   - OPTIONS_ADV_SEED_PER_STRIKE=500 is a flat seed that suppresses wing-strike
 #     spikes until the rolling 5-day baseline takes over.
 #
 # Short-dated OTM: <= 2 DTE, |delta| <= 0.30 (or strike/spot fallback), min 10 lots.

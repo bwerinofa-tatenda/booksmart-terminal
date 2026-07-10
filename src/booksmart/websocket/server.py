@@ -825,7 +825,10 @@ class WebSocketServer:
         if action == "get_bars":
             if self._bar_repo is None:
                 return {"instrument": "", "bars": []}
-            root = str(msg.get("root", "GC"))
+            from ..core.active_instrument import get_active_instrument_provider
+
+            active_root = get_active_instrument_provider().root_symbol
+            root = str(msg.get("root", active_root))
             end = int(msg.get("end") or time.time())
             limit = max(1, min(int(msg.get("limit", 1500)), 5000))
             start = end - limit * 60

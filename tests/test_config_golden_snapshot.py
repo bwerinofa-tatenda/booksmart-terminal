@@ -130,8 +130,8 @@ def _build_snapshot() -> dict:
     from booksmart.options.feeds.config import RithmicOptionsConfig
     from booksmart.options.uoa.calibration import CALIBRATED_UOA_CONFIG
     from booksmart.options.uoa.config import (
-        GC_FUTURES_ADV_SEED,
-        GC_OPTIONS_ADV_SEED_PER_STRIKE,
+        FUTURES_ADV_SEED,
+        OPTIONS_ADV_SEED_PER_STRIKE,
     )
     from booksmart.options.uoa.signal_provider import RateLimitConfig
     from booksmart.ai.prompt_builder import (
@@ -186,8 +186,8 @@ def _build_snapshot() -> dict:
         "iceberg_config": _normalize(IcebergConfig()),
         # ── UOA calibration + ADV seeds ─────────────────────────────────────
         "calibrated_uoa_config": _normalize(CALIBRATED_UOA_CONFIG),
-        "gc_futures_adv_seed": GC_FUTURES_ADV_SEED,
-        "gc_options_adv_seed_per_strike": GC_OPTIONS_ADV_SEED_PER_STRIKE,
+        "gc_futures_adv_seed": FUTURES_ADV_SEED,
+        "gc_options_adv_seed_per_strike": OPTIONS_ADV_SEED_PER_STRIKE,
         # ── Options (secrets + fetch_interval_min + Δ1 excluded) ────────────
         "options_config": _normalize(OptionsConfig(), exclude=_OPTIONS_EXCLUDE),
         "rithmic_options_config": _normalize(

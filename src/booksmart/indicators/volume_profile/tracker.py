@@ -50,7 +50,10 @@ class VolumeProfileTracker:
 
     def __init__(self, bin_size: float, config: VolumeProfileConfig | None = None) -> None:
         self._bin_size = bin_size
-        self._config = config or VolumeProfileConfig.for_gold()
+        # The former product preset was identical to the dataclass defaults
+        # (no product-specific values), so the neutral default drops the silent
+        # preset while preserving behaviour.
+        self._config = config or VolumeProfileConfig()
         self._bins: dict[float, _BinAccumulator] = {}
         self._session_high: float | None = None
         self._session_low: float | None = None

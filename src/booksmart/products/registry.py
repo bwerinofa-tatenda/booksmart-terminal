@@ -39,4 +39,21 @@ def get_product_by_root(root_symbol: str) -> ProductSpec:
     )
 
 
+def get_product_for_symbol(symbol: str) -> ProductSpec:
+    """Return the spec whose ``root_symbol`` prefixes ``symbol`` (longest match).
+
+    Length-agnostic: a full trading symbol (root + month/year, optionally with
+    an ``:EXCHANGE`` suffix) resolves to its product regardless of suffix
+    length. Raises a loud ``KeyError`` when no registered root prefixes
+    ``symbol`` — never a silent product fallback.
+    """
+    matches = [s for s in _REGISTRY.values() if symbol.startswith(s.root_symbol)]
+    if not matches:
+        raise KeyError(
+            f"No registered product root prefixes symbol {symbol!r}; "
+            f"registered roots: {sorted(s.root_symbol for s in _REGISTRY.values())}"
+        )
+    return max(matches, key=lambda s: len(s.root_symbol))
+
+
 register(GC)

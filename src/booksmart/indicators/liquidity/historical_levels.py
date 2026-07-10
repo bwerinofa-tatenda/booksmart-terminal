@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING
 from ...core.market_hours import ET_TZ
 from ...killzones.scheduler import recent_trading_dates, session_group_window_utc
 from ...products.gc import GC
+from ...products.registry import get_product_for_symbol
 
 if TYPE_CHECKING:
     from ...feeds.bars.repository import BarRepository
@@ -167,18 +168,18 @@ def _epoch(dt: datetime) -> int:
     return int(dt.timestamp())
 
 
-def _gold_root(instrument: str) -> str:
-    """Derive the product root from a gold contract symbol.
+def _product_root(instrument: str) -> str:
+    """Derive the product root from a contract symbol via the product registry.
 
-    Gold front-month symbols are ``GC`` + month-letter + year-digit (e.g.
-    ``"GCQ6"`` -> ``"GC"``), so the root is the leading two characters. Falls
-    back to the full symbol when it is shorter than a month+year suffix; in the
-    single-product gold DB the ``LIKE 'GC%'`` filter then still matches the
-    recorded contracts.
+    Length-agnostic: strips the registered root prefix regardless of the
+    month/year suffix length. Falls back to the raw symbol for an unknown
+    root, so the ``LIKE '<root>%'`` filter still matches the recorded
+    contracts.
     """
-    if len(instrument) > 2:
-        return instrument[:-2]
-    return instrument
+    try:
+        return get_product_for_symbol(instrument).root_symbol
+    except KeyError:
+        return instrument
 
 
 class HistoricalLevelProvider:
@@ -197,7 +198,7 @@ class HistoricalLevelProvider:
         # the recorded liquid front month per date is the max-volume gold contract
         # that date, which is how production chose the active contract (bridge
         # front-month push), NOT the contract calendar (it rolls ~4 weeks early).
-        self._root = _gold_root(instrument)
+        self._root = _product_root(instrument)
         self._config = config
         self._cached: list[tuple[str, float]] = []
         self._coverage: dict[str, dict] = {}
