@@ -9,9 +9,6 @@ ERROR tests/test_signal_shadow_loop.py
 ERROR tests/test_signal_wake.py
 FAILED tests/ai/test_orchestrator_attempts.py::test_emitted_path_records_attempt
 FAILED tests/ai/test_orchestrator_attempts.py::test_no_signal_path_records_attempt
-FAILED tests/ai/test_prod_orchestrator_unchanged.py::test_empty_panel_brief_prompt_matches_golden_hash
-FAILED tests/ai/test_prod_orchestrator_unchanged.py::test_empty_panel_signal_prompt_matches_golden_hash
-FAILED tests/ai/test_prod_orchestrator_unchanged.py::test_prod_brief_orchestration_sends_byte_identical_prompt_through_real_builder
 FAILED tests/e2e/test_ws_auth_gate.py::test_authenticated_connection_can_list_briefs
 FAILED tests/integration/test_replay.py::test_full_system_replay
 FAILED tests/integration/test_replay.py::test_loop_option

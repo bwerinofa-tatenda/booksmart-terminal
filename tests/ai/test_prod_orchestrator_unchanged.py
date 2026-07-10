@@ -237,10 +237,19 @@ def _golden_ctx() -> dict:
 # is now keyed/rendered as ``session_cvd`` — the unconditional "- Session CVD: N"
 # line (formerly "- Killzone CVD: N") changed BRIEF_USR/SIGNAL_USR bytes; SYS
 # hashes are untouched.
+# Re-pinned 2026-07-10 (WP0, symbol-agnostic branch — OD-4 / §2.5 stage 1): the
+# buysell removal dropped the program-detections surface from the empty-panel
+# user prompts (BRIEF_USR + SIGNAL_USR moved), and the on-branch trader_expert.md
+# scrub — embedded verbatim into the micro system prompt — moved SIGNAL_SYS.
+# BRIEF_SYS is UNCHANGED (market_macro.md is not scrubbed until WP4). These four
+# constants now pin the CURRENT post-buysell + already-scrubbed-trader_expert
+# output; the 3 corresponding node-ids were stripped from tasks/baseline-tests.txt
+# in the SAME commit (they are must-pass from here). Any further BRIEF_SYS/
+# SIGNAL_SYS movement before WP4 = stop-on-contradiction.
 _GOLDEN_BRIEF_SYS = "f537780eaf6b524c455247c9b22ec480f29fb0ffb73f350e61d5dcc583d7e343"
-_GOLDEN_BRIEF_USR = "91839003b7d0622fdb09fa3adc8c22beedf1863e70f220a65f8a150b1944a67d"
-_GOLDEN_SIGNAL_SYS = "cc7072ae752c28fdeeb3684ea1aafb286444b6e20f95bfd4ff19e49460b3688b"
-_GOLDEN_SIGNAL_USR = "dadc24acd5459a4748225ec19671b4a1be6a0089b78d0be723c18edbf22837ff"
+_GOLDEN_BRIEF_USR = "1ded7d9d026c4e53733dd45538809662601b505231f447e18ef25490e0fd1f12"
+_GOLDEN_SIGNAL_SYS = "13ff9ce91f33ff41ae481d29481a4ba8580708ae278ab98da96c28684465d09e"
+_GOLDEN_SIGNAL_USR = "d0c6106fdb04b1a3cc8d7a1a087882015399036ceee37ac761467d4d8afa0300"
 
 
 def _sha(text: str) -> str:
