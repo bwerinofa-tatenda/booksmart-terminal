@@ -17,8 +17,7 @@ from ..core.models import DailyBarModel, DataCoverageModel
 from ..feeds.bars.repository import MinuteBarModel
 from ..feeds.bars.series import Bar
 from ..feeds.historical import HistoricalBar, HistoricalBarFetcher
-from ..products.gc import GC
-from ..products.registry import get_product_for_symbol
+from ..products.registry import get_active_product, get_product_for_symbol
 
 logger = logging.getLogger(__name__)
 
@@ -893,13 +892,16 @@ def _market_open_windows(
     if end_ts <= start_ts:
         return []
 
+    # Active product's hours (no longer GC-pinned): an ES/NQ backfill honours its
+    # own session — incl. the ES 16:15-16:30 halt — instead of GC's.
+    market_hours = get_active_product().market_hours
     cursor = start_ts
     window_start: datetime | None = None
     windows: list[tuple[datetime, datetime]] = []
 
     while cursor < end_ts:
         next_cursor = min(_next_minute_boundary(cursor), end_ts)
-        if GC.market_hours.is_open(cursor):
+        if market_hours.is_open(cursor):
             if window_start is None:
                 window_start = cursor
         elif window_start is not None:

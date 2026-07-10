@@ -27,7 +27,7 @@ from ..indicators.large_trades import LargeTradeAlert
 from ..killzones.scheduler import _is_dst_active
 from ..options.feeds.config import parse_option_symbol, resolve_option_expiry_datetime
 from ..options.uoa.types import OptionSide, OptionTrade, TradeSide
-from ..products.gc import GC
+from ..products import get_active_product
 
 logger = logging.getLogger(__name__)
 
@@ -62,7 +62,9 @@ def _within_window(
 
 def _current_gc_session_open(now: datetime) -> datetime | None:
     now_utc = _coerce_utc(now)
-    if not GC.market_hours.is_open(now_utc):
+    # Active product's hours (no longer GC-pinned); the 18:00 ET open is shared by
+    # GC/ES/NQ so the session-open math below holds for all three.
+    if not get_active_product().market_hours.is_open(now_utc):
         return None
 
     # Intentional: seed against the true 18:00 ET session open, not the

@@ -23,15 +23,15 @@ from sqlalchemy import text
 from ..core.database import get_pg_session, pg_health_check
 from ..core.models import SystemMetricModel
 from ..core.timezone import format_local
-from ..products.gc import GC
+from ..products import get_active_product
 from .registry import MetricsRegistry
 
 logger = structlog.get_logger(__name__)
 
 
 def _market_open(now: datetime | None = None) -> bool:
-    """Market-hours gate — delegates to the GC product spec (single source)."""
-    return GC.market_hours.is_open(now)
+    """Market-hours gate — delegates to the ACTIVE product spec (no GC pin)."""
+    return get_active_product().market_hours.is_open(now)
 
 # ── Threshold definitions ────────────────────────────────────────────────────
 
@@ -196,7 +196,7 @@ class MonitoringService:
         recorder=None,
         batch_writer=None,
         db_growth_warn_gb_per_day: float = 2.0,
-        instrument: str = GC.root_symbol,
+        instrument: str | None = None,
     ) -> None:
         self._bot = bot
         self._registry = registry
@@ -207,8 +207,9 @@ class MonitoringService:
         self._batch_writer = batch_writer
         # Shared-spine keying (WP5): every system_metrics row this process writes
         # is stamped with the product it serves, so the per-product watchdog's
-        # heartbeat query filters only its own.
-        self._instrument = instrument
+        # heartbeat query filters only its own. Defaults to the active product's
+        # root (no longer a GC pin) when the caller omits it.
+        self._instrument = instrument or get_active_product().root_symbol
         self._thresholds = [
             *_THRESHOLDS,
             {

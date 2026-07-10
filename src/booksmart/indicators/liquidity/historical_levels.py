@@ -25,8 +25,7 @@ from typing import TYPE_CHECKING
 
 from ...core.market_hours import ET_TZ
 from ...killzones.scheduler import recent_trading_dates, session_group_window_utc
-from ...products.gc import GC
-from ...products.registry import get_product_for_symbol
+from ...products.registry import get_active_product, get_product_for_symbol
 
 if TYPE_CHECKING:
     from ...feeds.bars.repository import BarRepository
@@ -473,10 +472,11 @@ def _trading_date_window_utc(d: date) -> tuple[datetime, datetime]:
     exclusive of the 17:00 ET close. ``load_range`` returns whatever bars exist
     inside the span (gaps are fine).
     """
+    mh = get_active_product().market_hours
     open_et = datetime.combine(
-        d - timedelta(days=1), GC.market_hours.open, tzinfo=ET_TZ
+        d - timedelta(days=1), mh.open, tzinfo=ET_TZ
     )
-    close_et = datetime.combine(d, GC.market_hours.close, tzinfo=ET_TZ)
+    close_et = datetime.combine(d, mh.close, tzinfo=ET_TZ)
     start = open_et.astimezone(timezone.utc)
     # End strictly before the 17:00 ET close so the next 18:00 ET session is
     # excluded; load_range is end-inclusive on the epoch, so step back one second.

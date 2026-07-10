@@ -39,7 +39,7 @@ from ...core.models import (
     UOAEventModel,
 )
 from ...feeds.bars.repository import MinuteBarModel
-from ...products.gc import GC
+from ...products import get_active_product
 
 logger = logging.getLogger(__name__)
 
@@ -100,22 +100,24 @@ def _ensure_utc(dt: datetime | None) -> datetime | None:
 
 
 def _session_window(d: date) -> tuple[datetime, datetime]:
-    """UTC [start, end] of the CME GC trading session for trading date ``d``.
+    """UTC [start, end] of the CME trading session for trading date ``d``.
 
-    The GC session runs from the prior calendar day 18:00 ET (open) through ``d``
-    17:00 ET (close); the 17:00-18:00 ET maintenance break is dark.
+    Uses the ACTIVE product's market hours (no longer GC-pinned): the session runs
+    from the prior calendar day open (18:00 ET) through ``d`` close (17:00 ET); the
+    17:00-18:00 ET maintenance break is dark.
     """
+    mh = get_active_product().market_hours
     start = datetime.combine(
-        d - timedelta(days=1), GC.market_hours.open, tzinfo=ET_TZ
+        d - timedelta(days=1), mh.open, tzinfo=ET_TZ
     ).astimezone(timezone.utc)
-    end = datetime.combine(d, GC.market_hours.close, tzinfo=ET_TZ).astimezone(timezone.utc)
+    end = datetime.combine(d, mh.close, tzinfo=ET_TZ).astimezone(timezone.utc)
     return start, end
 
 
 def _trading_date(ts: datetime) -> date:
-    """CME trading date owning UTC instant ``ts`` (the session rolls at 18:00 ET)."""
+    """CME trading date owning UTC instant ``ts`` (the session rolls at the open)."""
     et = ts.astimezone(ET_TZ)
-    if et.time() >= GC.market_hours.open:
+    if et.time() >= get_active_product().market_hours.open:
         return et.date() + timedelta(days=1)
     return et.date()
 
