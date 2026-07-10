@@ -63,9 +63,15 @@ class OptionsEngine:
         oi_sink: "Callable[[dict[str, int]], None] | None" = None,
         options_spec: OptionsSpec | None = None,
         risk_free_curve_provider: "Callable[[], dict[str, float]] | None" = None,
+        contract_multiplier: int = GC.contract_multiplier,
     ) -> None:
         self.feed = feed
         self.config = config or OptionsEngineConfig()
+        # Per-product options/GEX contract multiplier (GC 100, ES 50, NQ 20). The
+        # GEX/hedging analytics scale by this; sourced from the active ProductSpec
+        # in main.py so ES/NQ are no longer 2x/5x overstated. Default = GC → the
+        # pre-refactor byte-identical value for any caller that omits it.
+        self._contract_multiplier = contract_multiplier
         self.event_bus = event_bus
         self.repository = repository
         self.uoa_adapter = uoa_adapter
@@ -343,9 +349,9 @@ class OptionsEngine:
         # Reference instant for the DTE gate only; the snapshot "timestamp" field
         # below stays a fresh wall-clock value as before.
         ref_now = now or datetime.now(timezone.utc)
-        # Contract multiplier sourced from the product spec (GC: 100 oz/contract);
-        # the GEX/hedging analytics stay source-agnostic through this value.
-        multiplier = GC.contract_multiplier
+        # Contract multiplier sourced from the active product spec (GC 100, ES 50,
+        # NQ 20); the GEX/hedging analytics stay source-agnostic through this value.
+        multiplier = self._contract_multiplier
 
         # Spot guard: a non-positive spot makes every GEX/Greek meaningless and would
         # produce divide-by-zero / garbage downstream. Return a minimal safe dict.
