@@ -3,6 +3,27 @@
 **Owner note:** This file is the resume anchor for the auto-timer (fires ~06:22 +0200, 2026-07-10).
 Keep it updated after every phase. Prioritize QUALITY over speed.
 
+## 🔑 RESUME CHECKLIST (read FIRST on any resume) — updated 2026-07-10 13:44
+1. **Work in flight?** Check /workflows + `find src/booksmart -name '*.py' -newermt '6 minutes ago'` + newest transcript mtime in `subagents/workflows/wf_d0509d9a-c14/agent-*.jsonl` + `git log`. If a workflow/agent is actively running → DO NOTHING, let it finish.
+2. **If stopped/dead:** (a) clean the interrupted WP: `cd repo && git checkout -- src tests config skills 2>/dev/null; git clean -fd src config skills 2>/dev/null` (preserves tasks/ docs/). (b) Resume: `Workflow({scriptPath: "<scratchpad>/impl-wp1c-wp9.js", resumeFromRunId: "wf_d0509d9a-c14"})` — completed WPs replay from cache; interrupted WP re-runs. Script is the CORRECTED one (WP4 Fable-design; WP7b two-source, NO snapshot-UOA; WP8 probed symbology). Durable copy: tasks/impl-wp1c-wp9.js.
+3. **If resumeFromRunId FAILS (session died → cache gone):** git has committed WPs (git log). Re-launch the script FRESH but FIRST edit its WPS array to drop already-committed WPs (start at the first uncommitted WP). Never re-run committed WPs on top of their commits.
+4. **After WP9 + final gates green:** COUNCIL review = **Fable 5 max + GPT-5.6 Sol xhigh** (GPT via codex plugin), briefed on tasks/reconciled-plan.md + this state + tasks/replan-recon.json + tasks/replan-critique.json + ~/.claude memories. Apply supported fixes. THEN CronList → CronDelete fb897637 and STOP.
+5. **DEFERRED (operator only — never autonomous):** Telegram ids/tokens; mode:live flip; GC relaunch; migration-0020-vs-prod (D:/booksmart-data); live ES/NQ soak; flip features.uoa true. See tasks/OPERATOR-TODO.md.
+
+## Crons (session-only, die if the Claude session is killed)
+- Recurring hedge **fb897637** ("16,46 * * * *") — DELETE when sprint complete.
+- One-shots: 06:22 ✓fired · 11:21 ✓fired · **16:22 e34f9732 (pending)**.
+
+## Durable artifacts (git-committed → survive session death)
+- tasks/reconciled-plan.md (FINAL spine, authority) — 61d94e0.
+- Checkpoint 5037295: tasks/sprint-state.md, tasks/impl-wp1c-wp9.js, tasks/wp7b-correction.md, tasks/replan-recon.json, tasks/replan-critique.json, scripts/probe_esnq_options.py.
+- tasks/OPERATOR-TODO.md · tasks/baseline-tests.txt · docs/es-nq-options-symbology-probe.md (gitignored, on disk).
+
+## WP progress (git log = source of truth)
+- COMMITTED: Pre-WP0 (b660fc5,61d94e0) · WP0 (ce4bac2,1cc884a) · WP1a (a113808) · WP1b (304e8f5) · WP1c (a012fcd) · WP1d (04689da) · WP2 (4bedcee,bef39ef,2787a9c) · WP3 (526dd4b) · checkpoint (5037295).
+- IN PROGRESS: **WP4** (Fable-design stage active — authoring ES/NQ skills → scratchpad/prompt-artifacts/, then Opus wires).
+- REMAINING: WP4(finish) → WP5 → WP6 → WP7 → WP7b → WP7c → WP7d → WP8 → WP9.
+
 ## Goal
 Implement `booksmart/docs/symbol-agnostic-implementation-plan.md` (dated 2026-07-05), RE-PLANNED by
 Fable (max effort) to account for project changes, IMPLEMENTED by Opus 4.8 (high), REVIEWED by Fable
