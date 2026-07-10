@@ -220,6 +220,9 @@ def create_uoa_tap_feed(
     contract_multiplier: int,
     spot_stale_seconds: float,
     nats_url: str | None = None,
+    strike_band_dollars: float | None = None,
+    max_days_to_expiry: int | None = None,
+    weekly_max_days_to_expiry: int | None = None,
 ):
     """Build the engine-less CME options-on-futures UOA tap feed (§5.7 slice ii).
 
@@ -230,6 +233,12 @@ def create_uoa_tap_feed(
     values from ``uoa_source`` so the tap never inherits GC symbology. The feed
     carries the spec symbology (``parse``) + the product contract multiplier
     (premium math). It is NEVER handed to ``OptionsEngine`` — trade-tap only.
+
+    The ``options_policy`` trio (``strike_band_dollars`` /
+    ``max_days_to_expiry`` / ``weekly_max_days_to_expiry``) is threaded from the
+    active product's analysis template (council #3): without it the discovery
+    filter kept GC's 200/75/14 band instead of NQ's 1200/45/14. ``None`` leaves
+    the GC dataclass default in place.
     """
     from .config import RithmicOptionsConfig
     from .nats_options_feed import NatsOptionsFeed
@@ -238,19 +247,24 @@ def create_uoa_tap_feed(
     # expiry-wall-time fields carry a ``validation_alias`` (RITHMIC_EXPIRY_*), so
     # pydantic-settings only accepts them under the alias name; the rest bind by
     # field name and win over env.
-    tap_config = RithmicOptionsConfig(
-        **{
-            "underlying": uoa_source.underlying,
-            "exchange": uoa_source.exchange,
-            "strike_interval_near": uoa_source.strike_interval_near,
-            "strike_interval_far": uoa_source.strike_interval_far,
-            "option_products": list(uoa_source.monthly_roots),
-            "weekly_option_products": list(uoa_source.weekly_roots),
-            "spot_stale_seconds": spot_stale_seconds,
-            "RITHMIC_EXPIRY_LOCAL_TIME": uoa_source.expiry_local_time,
-            "RITHMIC_EXPIRY_TIMEZONE": uoa_source.expiry_timezone,
-        }
-    )
+    config_kwargs = {
+        "underlying": uoa_source.underlying,
+        "exchange": uoa_source.exchange,
+        "strike_interval_near": uoa_source.strike_interval_near,
+        "strike_interval_far": uoa_source.strike_interval_far,
+        "option_products": list(uoa_source.monthly_roots),
+        "weekly_option_products": list(uoa_source.weekly_roots),
+        "spot_stale_seconds": spot_stale_seconds,
+        "RITHMIC_EXPIRY_LOCAL_TIME": uoa_source.expiry_local_time,
+        "RITHMIC_EXPIRY_TIMEZONE": uoa_source.expiry_timezone,
+    }
+    if strike_band_dollars is not None:
+        config_kwargs["strike_band_dollars"] = strike_band_dollars
+    if max_days_to_expiry is not None:
+        config_kwargs["max_days_to_expiry"] = max_days_to_expiry
+    if weekly_max_days_to_expiry is not None:
+        config_kwargs["weekly_max_days_to_expiry"] = weekly_max_days_to_expiry
+    tap_config = RithmicOptionsConfig(**config_kwargs)
     resolved_url = nats_url or os.getenv("NATS_URL", "").strip() or "nats://nats:4222"
     return NatsOptionsFeed(
         config=tap_config,

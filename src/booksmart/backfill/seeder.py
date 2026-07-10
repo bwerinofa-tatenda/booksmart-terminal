@@ -409,15 +409,23 @@ class ReplaySeeder:
             "symbol",
             "",
         )
+        # Council #3: parse persisted option prints with the ACTIVE product's
+        # option grammar and stamp its contract multiplier, not GC's OG parser /
+        # 100. GC injects ``GCOptionSymbology`` (parse/expiry delegate to the same
+        # module functions) + multiplier 100, so the GC replay stays byte-identical.
+        symbology = getattr(self._bundle, "uoa_symbology", None)
+        parse = symbology.parse if symbology is not None else parse_option_symbol
+        resolve_expiry = getattr(
+            symbology, "resolve_expiry_datetime", None
+        ) or resolve_option_expiry_datetime
+        contract_multiplier = int(getattr(self._bundle, "uoa_contract_multiplier", 100))
         for row in trade_rows:
-            parsed = parse_option_symbol(str(row.symbol))
+            parsed = parse(str(row.symbol))
             if not parsed:
                 continue
             # Exact expiry (weeklies use their nth-week weekday, monthlies the
             # third-Friday rule) so the replayed DTE matches the live path.
-            expiry = resolve_option_expiry_datetime(
-                str(row.symbol), parsed, as_of=now.date()
-            )
+            expiry = resolve_expiry(str(row.symbol), parsed, as_of=now.date())
             option_trade = OptionTrade(
                 timestamp=_coerce_utc(row.ts),
                 symbol=str(row.symbol),
@@ -431,6 +439,7 @@ class ReplaySeeder:
                 size=int(row.volume),
                 exchange=str(row.exchange or ""),
                 aggressor=_option_trade_side_from_db(row.aggressor),
+                contract_multiplier=contract_multiplier,
             )
             uoa_detector.process_trade(option_trade)
             replayed += 1

@@ -1,6 +1,6 @@
 """Unusual Options Activity (UOA) detection module."""
 
-from .calibration import CALIBRATED_UOA_CONFIG
+from .calibration import CALIBRATED_UOA_CONFIG, build_uoa_config
 from .config import (
     BlockTradeThresholds,
     MoneynessThresholds,
@@ -49,6 +49,7 @@ __all__ = [
     # Config
     "BlockTradeThresholds",
     "CALIBRATED_UOA_CONFIG",
+    "build_uoa_config",
     "FUTURES_ADV_SEED",
     "OPTIONS_ADV_SEED_PER_STRIKE",
     "MoneynessThresholds",

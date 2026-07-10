@@ -7,12 +7,17 @@ recalibrate. The dataclass defaults in ``config.py`` stay generic.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from .config import (
     BlockTradeThresholds,
     ShortDatedThresholds,
     UOAConfig,
     VolumeThresholds,
 )
+
+if TYPE_CHECKING:
+    from ...products.templates import UOATemplate
 
 # Calibrated 2026-06-04.
 #
@@ -48,3 +53,43 @@ CALIBRATED_UOA_CONFIG = UOAConfig(
         min_contracts=10,
     ),
 )
+
+
+def build_uoa_config(uoa: "UOATemplate | None") -> UOAConfig:
+    """Build the ``UOADetector`` config from an ``AnalysisTemplate.uoa`` section.
+
+    ``None`` (a profile whose template carries no ``uoa`` section) returns the
+    calibrated GC config, preserving the pre-fix behaviour. When the section is
+    present its values drive the detector so ES/NQ resolve their OWN
+    block/volume/short-dated thresholds (NQ $150K/$3M, ES its policy) instead of
+    silently inheriting GC's ``CALIBRATED_UOA_CONFIG``. Sub-sections the template
+    omits fall to the config-dataclass defaults — the same defaults
+    ``CALIBRATED_UOA_CONFIG`` leaves in place for skew/moneyness — so a GC
+    template (which carries all three tuned sub-sections) rebuilds the calibrated
+    values field-for-field.
+    """
+    if uoa is None:
+        return CALIBRATED_UOA_CONFIG
+    kwargs: dict = {}
+    vm = uoa.volume_adv_multipliers
+    if vm:
+        kwargs["volume"] = VolumeThresholds(
+            low_multiplier=float(vm["low"]),
+            medium_multiplier=float(vm["medium"]),
+            high_multiplier=float(vm["high"]),
+            extreme_multiplier=float(vm["extreme"]),
+        )
+    bp = uoa.block_premium_usd
+    if bp:
+        kwargs["block"] = BlockTradeThresholds(
+            min_premium_usd=float(bp["min"]),
+            extreme_premium_usd=float(bp["extreme"]),
+        )
+    sd = uoa.short_dated
+    if sd:
+        kwargs["short_dated"] = ShortDatedThresholds(
+            max_dte=int(sd["max_dte"]),
+            max_delta=float(sd["max_delta"]),
+            min_contracts=int(sd["min_contracts"]),
+        )
+    return UOAConfig(**kwargs)

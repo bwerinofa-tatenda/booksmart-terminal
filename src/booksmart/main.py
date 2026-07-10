@@ -1680,7 +1680,7 @@ async def main() -> None:
     from .options.uoa import (
         UOADetector,
         UOASignalProvider,
-        CALIBRATED_UOA_CONFIG,
+        build_uoa_config,
         OPTIONS_ADV_SEED_PER_STRIKE,
     )
     from .options.uoa.adv_fetcher import ADVFetcher
@@ -1801,8 +1801,19 @@ async def main() -> None:
     )
 
     # ── 7b. UOA Detection ────────────────────────────────────────────────────
-    adv_fetcher = ADVFetcher()
-    uoa_detector = UOADetector(config=CALIBRATED_UOA_CONFIG, adv_fetcher=adv_fetcher)
+    # Detector thresholds + options ADV seed resolve from the active product's
+    # template (council #3): ES/NQ get their OWN block/volume/short-dated ladder
+    # and per-strike seed instead of silently inheriting GC's CALIBRATED_UOA_CONFIG
+    # + 500 seed. A GC template rebuilds the calibrated values field-for-field.
+    _uoa_tmpl = analysis_template.uoa
+    _uoa_config = build_uoa_config(_uoa_tmpl)
+    _uoa_adv_seed = (
+        _uoa_tmpl.options_adv_seed_per_strike
+        if _uoa_tmpl is not None and _uoa_tmpl.options_adv_seed_per_strike is not None
+        else OPTIONS_ADV_SEED_PER_STRIKE
+    )
+    adv_fetcher = ADVFetcher(seed_per_strike=_uoa_adv_seed)
+    uoa_detector = UOADetector(config=_uoa_config, adv_fetcher=adv_fetcher)
     uoa_signal_provider = UOASignalProvider(event_bus)
 
     # Push the engine's per-strike computed deltas + open interest into the
@@ -1818,7 +1829,7 @@ async def main() -> None:
         from .options.uoa.snapshot_adapter import UOASnapshotAdapter
 
         options.uoa_adapter = UOASnapshotAdapter(
-            config=CALIBRATED_UOA_CONFIG, adv_fetcher=adv_fetcher
+            config=_uoa_config, adv_fetcher=adv_fetcher
         )
         logger.info(
             "Options provider=oic: UOA snapshot adapter wired (volume-spike only)"
@@ -1829,11 +1840,17 @@ async def main() -> None:
     # rolling 5-day baseline once enough daily volumes are recorded.
     # See config.py "Hardcoded ADV Seeds" for caveats.
     logger.info(
-        "UOA options ADV seed: %d contracts/strike (hardcoded — see config.py)",
-        OPTIONS_ADV_SEED_PER_STRIKE,
+        "UOA options ADV seed: %d contracts/strike (from analysis template — see config.py)",
+        _uoa_adv_seed,
     )
 
     logger.info("UOA detector and signal provider ready")
+
+    # UOA replay symbology (council #3): the CBOE arm (ES/NQ) carries the CME UOA
+    # grammar on ``uoa_source``; the Rithmic arm (GC) carries its own. ``None``
+    # (analytics-only / no options) binds the seeder's GC default — byte-identical.
+    _uoa_replay_spec = getattr(product_spec.options, "uoa_source", None) or product_spec.options
+    _uoa_replay_symbology = getattr(_uoa_replay_spec, "symbology", None)
 
     replay_seeder_bundle = SimpleNamespace(
         absorption=absorption,
@@ -1845,6 +1862,11 @@ async def main() -> None:
         options_engine=options,
         uoa_detector=uoa_detector,
         adv_fetcher=adv_fetcher,
+        # UOA replay symbology + premium multiplier from the active spec (council
+        # #3): the seeder parses persisted option prints with THIS product's
+        # grammar and stamps its contract multiplier, not GC's OG parser / 100.
+        uoa_symbology=_uoa_replay_symbology,
+        uoa_contract_multiplier=product_spec.contract_multiplier,
     )
 
     # Feed live option trades (NATS bridge only) into the UOA detector and
@@ -1878,11 +1900,20 @@ async def main() -> None:
     ):
         from .options.feeds import create_uoa_tap_feed
 
+        # Thread the active product's options_policy trio into the tap's discovery
+        # filter (council #3) so ES/NQ subscribe their own strike band + expiry
+        # horizon instead of GC's 200/75/14.
+        _pol = analysis_template.options_policy
         uoa_tap_feed = create_uoa_tap_feed(
             uoa_source=_opt_arm.uoa_source,
             contract_multiplier=product_spec.contract_multiplier,
             spot_stale_seconds=options_settings.spot_stale_seconds,
             nats_url=(nats_config.url if nats_config is not None else None),
+            strike_band_dollars=(_pol.strike_band_dollars if _pol is not None else None),
+            max_days_to_expiry=(_pol.max_days_to_expiry if _pol is not None else None),
+            weekly_max_days_to_expiry=(
+                _pol.weekly_max_days_to_expiry if _pol is not None else None
+            ),
         )
         # The tap resolves its discovery/spot contract from the active-instrument
         # provider (the ES/NQ front month), exactly like the analytics feed.

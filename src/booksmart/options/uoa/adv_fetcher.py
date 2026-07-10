@@ -119,8 +119,21 @@ class ADVFetcher:
         self,
         external_source: ADVDataSource | None = None,
         cache_dir: str | None = None,
+        seed_per_strike: float | None = None,
     ):
-        self._external_source = external_source or HardcodedADVSource()
+        # Instance-owned options ADV seed (council #3). Resolved once from the
+        # active product's ``uoa.options_adv_seed_per_strike`` template value so
+        # ``seed_symbol`` never re-imports the GC global (NQ 50, ES 500, GC 500).
+        # ``None`` falls back to the global so a bare ``ADVFetcher()`` (tests,
+        # tooling) stays byte-identical to the pre-fix GC seed.
+        from .config import OPTIONS_ADV_SEED_PER_STRIKE
+
+        self._seed_per_strike = float(
+            seed_per_strike if seed_per_strike is not None else OPTIONS_ADV_SEED_PER_STRIKE
+        )
+        self._external_source = external_source or HardcodedADVSource(
+            seed_per_strike=self._seed_per_strike
+        )
         self._cache_dir = cache_dir
 
         # Current baseline
@@ -393,15 +406,14 @@ class ADVFetcher:
 
         Computes the rolling mean directly from recorded daily volumes when
         >=3 distinct recorded days exist inside the rolling window (a 3-day
-        floor avoids 1-day noise); otherwise returns the hardcoded seed.
+        floor avoids 1-day noise); otherwise returns the instance-owned seed
+        (council #3 — the active product's seed, not the re-imported GC global).
         """
-        from .config import OPTIONS_ADV_SEED_PER_STRIKE
-
         rolling = self._rolling_adv(symbol)
         if rolling is not None:
             return rolling
 
-        return float(OPTIONS_ADV_SEED_PER_STRIKE)
+        return self._seed_per_strike
 
     def get_adv(self, symbol: str) -> float | None:
         """Get current ADV for a symbol.
