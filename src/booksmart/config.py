@@ -566,16 +566,23 @@ class HeatmapSettings(BaseSettings):
     model_config = {"env_prefix": "HEATMAP_", "env_file": ".env", "extra": "ignore"}
 
 
-def load_heatmap_config(template: "AnalysisTemplate | None" = None) -> HeatmapConfig:
+def load_heatmap_config(
+    template: "AnalysisTemplate | None" = None, *, tick_size: float | None = None
+) -> HeatmapConfig:
+    """Build the GC-tunable heatmap config; ``tick_size`` (an instrument fact, never
+    template-fed) is injected from the active ProductSpec and OVERWRITES the 0.10
+    dataclass default so ES/NQ (0.25) bin/tier/distance in the right units. Omitted
+    (tests/tooling) keeps the GC default → byte-identical."""
     settings = HeatmapSettings()
     defaults = HeatmapConfig()
     section = getattr(template, "heatmap", None)
-    return HeatmapConfig(
-        **{
-            f.name: _pick(settings, section, defaults, f.name)
-            for f in defaults.__dataclass_fields__.values()
-        }
-    )
+    resolved = {
+        f.name: _pick(settings, section, defaults, f.name)
+        for f in defaults.__dataclass_fields__.values()
+    }
+    if tick_size is not None:
+        resolved["tick_size"] = tick_size
+    return HeatmapConfig(**resolved)
 
 
 class AbsorptionSettings(BaseSettings):
@@ -590,16 +597,23 @@ class AbsorptionSettings(BaseSettings):
     model_config = {"env_prefix": "ABSORPTION_", "env_file": ".env", "extra": "ignore"}
 
 
-def load_absorption_config(template: "AnalysisTemplate | None" = None) -> AbsorptionConfig:
+def load_absorption_config(
+    template: "AnalysisTemplate | None" = None, *, tick_size: float | None = None
+) -> AbsorptionConfig:
+    """Build the absorption config; ``tick_size`` (an instrument fact, never
+    template-fed) is injected from the active ProductSpec and OVERWRITES the 0.10
+    dataclass default so ES/NQ (0.25) size displacement bands correctly. Omitted
+    (tests/tooling) keeps the GC default → byte-identical."""
     settings = AbsorptionSettings()
     defaults = AbsorptionConfig()
     section = getattr(template, "absorption", None)
-    return AbsorptionConfig(
-        **{
-            f.name: _pick(settings, section, defaults, f.name)
-            for f in defaults.__dataclass_fields__.values()
-        }
-    )
+    resolved = {
+        f.name: _pick(settings, section, defaults, f.name)
+        for f in defaults.__dataclass_fields__.values()
+    }
+    if tick_size is not None:
+        resolved["tick_size"] = tick_size
+    return AbsorptionConfig(**resolved)
 
 
 def load_flow_absorption_config(template: "AnalysisTemplate | None" = None) -> FlowAbsorptionConfig:
@@ -625,12 +639,15 @@ def load_concentration_config(
     *,
     price_anchor: str,
     close_on_opposite: bool,
+    tick_size: float | None = None,
 ) -> ConcentrationConfig:
     """Meta-order ConcentrationConfig: template section > dataclass default.
 
-    ``tick_size`` (instrument fact) and the per-site ``price_anchor`` /
-    ``close_on_opposite`` args are NOT template-fed — the caller supplies the two
-    per-site args, which are preserved verbatim.
+    ``tick_size`` (instrument fact) is injected from the active ProductSpec and
+    OVERWRITES the 0.10 dataclass default so ES/NQ (0.25) cluster tolerance is
+    correct; omitted (tests/tooling) keeps the GC default → byte-identical. The
+    per-site ``price_anchor`` / ``close_on_opposite`` args are NOT template-fed —
+    the caller supplies them, preserved verbatim.
     """
     from .indicators.concentration import ConcentrationConfig
 
@@ -639,8 +656,10 @@ def load_concentration_config(
     kwargs = {
         f.name: _pick(None, section, defaults, f.name)
         for f in defaults.__dataclass_fields__.values()
-        if f.name not in ("price_anchor", "close_on_opposite")
+        if f.name not in ("price_anchor", "close_on_opposite", "tick_size")
     }
+    if tick_size is not None:
+        kwargs["tick_size"] = tick_size
     return ConcentrationConfig(
         price_anchor=price_anchor, close_on_opposite=close_on_opposite, **kwargs
     )
