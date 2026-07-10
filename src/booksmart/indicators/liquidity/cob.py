@@ -23,6 +23,36 @@ class CobConfig:
     max_blocks: int = 5
 
 
+# The five COB fields carried by an ``AnalysisTemplate.cob`` section.
+_COB_TEMPLATE_FIELDS = (
+    "ladder_window_dollars",
+    "bin_dollars",
+    "block_min_size",
+    "block_window_dollars",
+    "verified_band_dollars",
+)
+
+
+def cob_config_from_template(cob) -> "CobConfig | None":
+    """Build a :class:`CobConfig` from an ``AnalysisTemplate.cob`` section.
+
+    Council #12: the heatmap only fed 2 of the 5 COB fields (``block_min_size`` /
+    ``verified_band_dollars`` from the heatmap config), so ES/NQ silently kept
+    GC's ``ladder_window``/``bin``/``block_window`` defaults (25/2/100). Returns
+    ``None`` when the template omits the section (GC), so the heatmap keeps its
+    existing heatmap-derived construction — byte-identical. Fields the section
+    omits fall to the dataclass defaults.
+    """
+    if cob is None:
+        return None
+    kwargs = {
+        name: getattr(cob, name)
+        for name in _COB_TEMPLATE_FIELDS
+        if getattr(cob, name, None) is not None
+    }
+    return CobConfig(**kwargs)
+
+
 @dataclass
 class CobRow:
     bin_price: float

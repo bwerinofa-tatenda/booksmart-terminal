@@ -55,6 +55,7 @@ class LiquidityHeatmap:
         *,
         instrument: str,
         volume_profile=None,
+        cob_config: "CobConfig | None" = None,
     ) -> None:
         self.event_bus = event_bus
         if config is None:
@@ -94,10 +95,16 @@ class LiquidityHeatmap:
         # warm between provider refreshes.
         self._historical_candidates: list[tuple[str, float]] = []
         self._order_book = None
-        self._cob_config = CobConfig(
-            block_min_size=self.config.block_min_size,
-            verified_band_dollars=self.config.verified_band_dollars,
-        )
+        # Council #12: a template-built CobConfig (ES/NQ carry a full cob section)
+        # is injected whole; GC (no cob section → cob_config=None) keeps the
+        # heatmap-derived construction so the COB ladder stays byte-identical.
+        if cob_config is not None:
+            self._cob_config = cob_config
+        else:
+            self._cob_config = CobConfig(
+                block_min_size=self.config.block_min_size,
+                verified_band_dollars=self.config.verified_band_dollars,
+            )
         self._absorption_baselines: dict[tuple[float, str], tuple[int, datetime, str]] = {}
 
         logger.info(

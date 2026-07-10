@@ -1488,7 +1488,19 @@ async def main() -> None:
     volume_profile = VolumeProfileTracker.from_heatmap_config(
         heatmap_config, vp_config=vp_config
     )
-    heatmap = LiquidityHeatmap(event_bus, heatmap_config, instrument=active_symbol, volume_profile=volume_profile)
+    # Council #12: build the COB ladder config from the active product's cob
+    # template (ES 50/4/80, NQ 200/15/600); GC omits the section → None → the
+    # heatmap keeps its byte-identical heatmap-derived COB defaults.
+    from .indicators.liquidity.cob import cob_config_from_template
+
+    cob_config = cob_config_from_template(analysis_template.cob)
+    heatmap = LiquidityHeatmap(
+        event_bus,
+        heatmap_config,
+        instrument=active_symbol,
+        volume_profile=volume_profile,
+        cob_config=cob_config,
+    )
     level_reaction_monitor = LevelReactionMonitor(
         event_bus,
         heatmap_config,
