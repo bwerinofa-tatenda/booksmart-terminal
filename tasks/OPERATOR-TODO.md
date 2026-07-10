@@ -60,3 +60,24 @@ _Per-WP flagged items (appended as work proceeds):_
      unit tests for zero de-gold benefit. I replaced the silent preset with `VolumeProfileConfig()` —
      removes the `for_gold` reference (WP9 grep gate) with identical behaviour. `heatmap.py` (a genuine
      GC preset) DOES require config (raises), as specified.
+- **WP2 (AnalysisTemplate + loader) — decisions + WP3 handoff:**
+  1. **Template applied at RUNTIME now.** `main.py` resolves the active product early and loads
+     `config/templates/<product_id>-default.yaml` (GC → `gc-default.yaml`), then `apply_template`
+     runs the three mutators + the defaults-audit log, and the template is threaded into the five
+     factories / FlowAbsorption / LargeTradeTracker / brief titles. **WP3 supersedes only the template
+     SOURCE** (profile-selected `profile.template` instead of the active-product default); the
+     `apply_template` + call-site threading is reused unchanged.
+  2. **Schema LOCKED incl. ES/NQ extensions.** `products/templates.py` encodes the full locked schema
+     (plan §WP2): the absorption/svi/heatmap extension keys + new `cob`/`tier`/`cross_context`
+     sections. `gc-default.yaml` OMITS them (dataclass defaults are GC-correct). WP2 WIRES only the
+     task's surfaces (5 factories, `flow_absorption`, the 2 `concentration` sites, 3 mutators, brief
+     titles, `options_engine.fetch_interval_min` loader-test). `cob`/`tier`/`uoa`/`options_policy`/
+     `cross_context` are schema-only (loadable, validated) until their consuming WP wires them (WP7b/
+     WP7c/WP7d/WP8) — no template-schema churn expected there.
+  3. **`options_engine.fetch_interval_min: 30` is carried + loader-tested only.** The real consumer
+     (`main.py:2743` hardcoded 30) is wired to read it in WP7b, not here; the pin is excluded from the
+     golden fixture (dataclass defaults are 20).
+  4. **Decision 12 default-pinning verified.** HeatmapConfig (8 fields) + SVIConfig
+     (`directional_min_buckets`) dataclass defaults were re-pinned to the GC (fixture) values and
+     `for_gold/for_es/for_nq` deleted; measured zero net-new failures across the liquidity/SVI suites.
+     The defaults-audit INFO log ships in the first WP2 commit (inside `apply_template`).
