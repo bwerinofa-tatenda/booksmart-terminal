@@ -246,7 +246,15 @@ def _golden_ctx() -> dict:
 # output; the 3 corresponding node-ids were stripped from tasks/baseline-tests.txt
 # in the SAME commit (they are must-pass from here). Any further BRIEF_SYS/
 # SIGNAL_SYS movement before WP4 = stop-on-contradiction.
-_GOLDEN_BRIEF_SYS = "f537780eaf6b524c455247c9b22ec480f29fb0ffb73f350e61d5dcc583d7e343"
+# Re-pinned 2026-07-10 (WP4, OD-3 scrub commit — §2.5 stage 2): the market_macro.md
+# Buy/Sell-Program scrub (flow trio→duo, PROGRAM grammar/doctrine removed, flow
+# weighting re-normalised) is embedded verbatim into the brief SYSTEM prompt, so
+# BRIEF_SYS moved. SIGNAL_SYS is UNCHANGED (trader_expert.md was already scrubbed
+# on-branch and is untouched by WP4's scrub); BRIEF_USR / SIGNAL_USR are UNCHANGED
+# (the scrub only touched the macro skill body, not any user-prompt surface). Only
+# BRIEF_SYS is re-pinned here. Any BRIEF_USR / SIGNAL_SYS / SIGNAL_USR movement in
+# this commit = stop-on-contradiction.
+_GOLDEN_BRIEF_SYS = "c90e4000d2d4d4938e8c81bd64a45c240486b0085642e02ec65d348f26c1bc22"
 _GOLDEN_BRIEF_USR = "1ded7d9d026c4e53733dd45538809662601b505231f447e18ef25490e0fd1f12"
 _GOLDEN_SIGNAL_SYS = "13ff9ce91f33ff41ae481d29481a4ba8580708ae278ab98da96c28684465d09e"
 _GOLDEN_SIGNAL_USR = "d0c6106fdb04b1a3cc8d7a1a087882015399036ceee37ac761467d4d8afa0300"
