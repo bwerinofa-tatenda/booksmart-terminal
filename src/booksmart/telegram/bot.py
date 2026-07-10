@@ -35,6 +35,7 @@ from .formatters import (
     format_signal_stats_invalid_window,
     format_signal_update,
 )
+from .rate_limiter import ChatRateLimiter
 from .rendering import TelegramMessage, split_message
 
 logger = logging.getLogger(__name__)
@@ -107,6 +108,9 @@ class BookSmartBot:
         self._bot: Bot | None = None
         self._application: Application | None = None
         self._polling_started = False
+        # Per-chat token bucket at the send choke point: isolates each chat's
+        # Telegram throughput budget (hard prerequisite before a second live chat).
+        self._rate_limiter = ChatRateLimiter()
 
     async def start(self) -> None:
         """Initialize the Telegram bot and start polling for thread-scoped inputs."""
@@ -337,6 +341,9 @@ class BookSmartBot:
             }
             if thread_id != 1:
                 kwargs["message_thread_id"] = thread_id
+            # One token per outbound part (each part is one send_message API call),
+            # throttled per chat so bursts stay within Telegram's per-group limit.
+            await self._rate_limiter.acquire(self.group_id)
             delivered = False
             for attempt in range(1, max_attempts + 1):
                 try:
