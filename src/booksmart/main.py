@@ -1166,6 +1166,7 @@ async def main() -> None:
     # mode. Load + apply the template BEFORE constructing any config-consuming
     # component. Precedence everywhere: env > template > default.
     from .products import (
+        CboeIndexOptionsSpec,
         get_product,
         load_profile_from_env,
         resolve_delivery_threads,
@@ -1243,6 +1244,13 @@ async def main() -> None:
         assert nats_config is not None
         batch_writer = BatchWriter(get_pg_session, settings)
         coverage_tracker = CoverageTracker(batch_writer)
+        # Option-symbol grammar for the capture parse-gate (WP7b): the Rithmic
+        # arm carries its own symbology; the CBOE arm carries the CME UOA
+        # symbology on ``uoa_source``. ``None`` (analytics-only / no options)
+        # binds the GC default in the recorder — byte-identical for GC.
+        _opt_spec = product_spec.options
+        _rec_uoa_spec = getattr(_opt_spec, "uoa_source", None) or _opt_spec
+        _rec_symbology = getattr(_rec_uoa_spec, "symbology", None)
         capture_recorder = CaptureRecorder(
             batch_writer,
             nats_config.url,
@@ -1251,6 +1259,7 @@ async def main() -> None:
             options_underlying=options_settings.rithmic_underlying,
             instrument_exchange=product_spec.exchange,
             coverage_tracker=coverage_tracker,
+            symbology=_rec_symbology,
         )
         logger.info("Live capture recorder configured")
 
@@ -1614,6 +1623,17 @@ async def main() -> None:
     options_config = OptionsEngineConfig(
         **{k: v for k, v in options_settings.model_dump().items() if k in _engine_fields}
     )
+    # fetch_interval_min precedence env > template(options_engine) > default (WP7b —
+    # single-sourced so the polling scheduler + OIC/CBOE feed read one value). The
+    # env value is already folded into options_settings (default 20); the template
+    # pin (gc-default 30 / ES-NQ 10) applies only when the env override is unset.
+    _oe_tmpl = analysis_template.options_engine
+    if (
+        not (os.getenv("OPTIONS_FETCH_INTERVAL_MIN") or "").strip()
+        and _oe_tmpl is not None
+        and _oe_tmpl.fetch_interval_min is not None
+    ):
+        options_config.fetch_interval_min = _oe_tmpl.fetch_interval_min
     # Label live Rithmic options analytics with the configured underlying (GC)
     # instead of the OIC default "GLD", so persisted snapshots and emitted
     # OptionsUpdate/HedgingPressureUpdate carry the real instrument. An explicit
@@ -1729,6 +1749,46 @@ async def main() -> None:
 
         options_feed.set_trade_callback(_on_option_trade)
         logger.info("UOA detector wired to live option trade stream")
+
+    # ── 7b-tap. ES/NQ CME options-on-futures UOA tap (§5.7 slice ii) ──────────
+    # CBOE index chains feed analytics ONLY; ES/NQ UOA comes from CME options
+    # TRADE prints via a SECOND, engine-less NatsOptionsFeed that reuses the GC
+    # UOA pipeline verbatim (detector, signal provider, persistence, ADV cron).
+    # Gated on: the analytics arm being CBOE AND carrying a uoa_source AND the
+    # profile's features.uoa. GC uses the Rithmic arm, so the wiring above is
+    # untouched (uoa_tap_feed stays None). Disabled in the draft profiles until
+    # the operator's Rithmic ES/NQ symbology probe + live enablement (hard stop 4).
+    uoa_tap_feed = None
+    _opt_arm = product_spec.options
+    if (
+        isinstance(_opt_arm, CboeIndexOptionsSpec)
+        and _opt_arm.uoa_source is not None
+        and profile.instance.features.uoa
+    ):
+        from .options.feeds import create_uoa_tap_feed
+
+        uoa_tap_feed = create_uoa_tap_feed(
+            uoa_source=_opt_arm.uoa_source,
+            contract_multiplier=product_spec.contract_multiplier,
+            spot_stale_seconds=options_settings.spot_stale_seconds,
+            nats_url=(nats_config.url if nats_config is not None else None),
+        )
+        # The tap resolves its discovery/spot contract from the active-instrument
+        # provider (the ES/NQ front month), exactly like the analytics feed.
+        uoa_tap_feed.set_instrument_provider(instrument_provider)
+
+        async def _on_tap_option_trade(trade):
+            if not market_data_allowed():
+                return
+            for event in uoa_detector.process_trade(trade):
+                await event_bus.publish(event)
+
+        uoa_tap_feed.set_trade_callback(_on_tap_option_trade)
+        # NOTE: the tap is NEVER handed to OptionsEngine — trade-tap only.
+        logger.info(
+            "UOA CME tap wired: %s options-on-futures → shared detector (features.uoa on)",
+            _opt_arm.uoa_source.underlying,
+        )
 
     # ── 8. Economic Calendar ──────────────────────────────────────────────────
     from .news.calendar import EconomicCalendar
@@ -2797,8 +2857,24 @@ async def main() -> None:
     # Options scheduling: only schedule polling for non-streaming feeds (OIC)
     # Streaming feeds (Rithmic) handle their own scheduling via subscribe_chain/stream
     if options_feed and not options_feed.is_streaming():
-        fetch_interval = 30  # OIC fallback: poll every 30 minutes
-        scheduler.add_interval_job(options.run, minutes=fetch_interval, job_id="options_fetch")
+        # Poll cadence single-sourced from OptionsEngineConfig.fetch_interval_min
+        # (gc-default pins 30; ES/NQ templates 10) — replaces the old hardcode.
+        fetch_interval = options_config.fetch_interval_min
+        from .options.feeds.cboe_feed import CboeOptionsFeed
+
+        if isinstance(options_feed, CboeOptionsFeed) and options_feed.rth_only:
+            # NQ (rth_only CBOE): the NDX map is RTH-only, so gate polls to
+            # RTH±15min — an off-hours poll is wasted (§5.7(6)).
+            async def _run_options_poll() -> None:
+                if options_feed.is_poll_window_open():
+                    await options.run()
+
+            _options_poll_job = _run_options_poll
+        else:
+            _options_poll_job = options.run
+        scheduler.add_interval_job(
+            _options_poll_job, minutes=fetch_interval, job_id="options_fetch"
+        )
         logger.info("Options polling scheduled: every %d min", fetch_interval)
 
     async def _broadcast_macro_actual_update(event: dict) -> None:
@@ -4271,6 +4347,29 @@ async def main() -> None:
         else:
             _set_options_status(False, "Options feed disabled")
 
+        # ES/NQ CME UOA tap (§5.7): a second, engine-less NatsOptionsFeed. Share
+        # the market NatsFeed connection (like the analytics feed) and subscribe
+        # its trade tap. Isolated try/except so a tap failure never stalls boot.
+        if uoa_tap_feed is not None:
+            try:
+                if (
+                    settings.feed_mode == FeedMode.NATS
+                    and hasattr(feed, "nats_client")
+                    and feed.nats_client
+                ):
+                    uoa_tap_feed._shared_nc = feed.nats_client
+                await uoa_tap_feed.connect()
+                await uoa_tap_feed.subscribe_chain(uoa_tap_feed._config.underlying)
+                logger.info(
+                    "UOA CME tap connected + subscribed: %s",
+                    uoa_tap_feed._config.underlying,
+                )
+            except Exception as e:
+                logger.warning(
+                    "UOA CME tap connect failed: %s. Continuing without the UOA tap.",
+                    e,
+                )
+
     async def disconnect_market_feeds(
         reason: str, *, clear_delta_windows: bool = True
     ) -> None:
@@ -4283,6 +4382,12 @@ async def main() -> None:
             if NatsOptionsFeed is not None and isinstance(options_feed, NatsOptionsFeed):
                 options_feed._shared_nc = None
             _set_options_status(False, "Options feed paused while GC market is closed")
+        if uoa_tap_feed is not None:
+            try:
+                await uoa_tap_feed.disconnect()
+            except Exception:
+                logger.exception("Failed to disconnect UOA CME tap (%s)", reason)
+            uoa_tap_feed._shared_nc = None
         try:
             await feed.disconnect()
         except Exception:

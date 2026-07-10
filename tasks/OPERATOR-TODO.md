@@ -158,3 +158,31 @@ _Per-WP flagged items (appended as work proceeds):_
   `svi.md`, `large_trades.md`, `liquidity.md`, `volume_profile.md`, `options.md`). Scrubbing them is a separate
   follow-up that MUST land together with a golden-prompt-hash + specialist-SHA refresh (the WP4 gate SHAs in
   `tests/ai/test_wp4_prompt_byte_identity.py` re-pin in the same commit) — do not fold it into token wiring.
+- **WP7b — cross-source greeks/OI enrichment (designed non-goal, §5.7).** On the ES/NQ stacks the OptionsEngine
+  computes per-symbol deltas/OI on CBOE legs while the UOA detector sees CME option symbols, so the symbol-keyed
+  greeks/OI sinks (`main.py:1633-1634`) never match: moneyness falls back to strike-vs-`underlying_price`
+  (adequate) and `volume_oi_ratio` is 0 except where a Rithmic trade tick carries OI. Optional follow-up:
+  cross-source enrichment keyed by `{expiry_date}|{C/P}|{strike}` (the engine's collision-free key already
+  exists — `options/engine.py:95-108`; CBOE strikes are basis-translated into futures points, so the keys are
+  comparable modulo basis error). Not built in the sprint.
+- **WP7b — CBOE basis carry-clamp inputs need ratification.** The additive basis is clamped to ±3× a carry
+  estimate `index × (SOFR − div) × t`. The SOFR (0.043), dividend yield (0.013) and front-quarterly horizon
+  (90 d) in `options/feeds/cboe_feed.py` are conservative ENGINEERING safety-clamp defaults — NOT calibration §9
+  values (§9 gives no carry stanza). They only bound a wild basis; they do not size the map. Ratify or override
+  (per-construction kwargs) before the ES/NQ options soak; the soak's "basis audit" (es-calibration §7) measures
+  the real front-quarterly basis (~10–30 pts) against the clamp.
+- **WP7b — backfill seeder premium multiplier (ES/NQ).** The premium multiplier fix landed on the live feed
+  path (`OptionTrade.contract_multiplier`, feed-set; GC default 100). The DB-replay backfill seeder
+  (`backfill/seeder.py:419`) still constructs `OptionTrade` without a multiplier → 100 (GC byte-identical). When
+  ES/NQ UOA backfill is enabled it must pass the product's multiplier (ES 50 / NQ 20) or replayed premiums are
+  2× the truth. Out of WP7b's feed-path scope; land it with the ES/NQ backfill enablement (post-probe).
+- **WP7b — UOA tap discovery-code root is still GC-hardwired (BLOCKS live ES/NQ UOA).** The tap's monthly
+  discovery seed codes come from `NatsOptionsFeed._candidate_option_contracts` (~:981), which builds
+  `"OG" + contract.symbol[2:]` off the resolved futures contract — correct for GC, WRONG for ES/NQ (would send
+  `OGU6`-style seeds instead of `ES/EW`). The tap's config allow-lists (`option_products`/`weekly_option_products`)
+  ARE spec-correct (ES/EW roots from `uoa_source`), and the symbology + multiplier + callback wiring are done, so
+  the tap CONSTRUCTS and idles correctly under synthetic mode (WP8 gate). But this GC-hardwired seed derivation
+  must be de-golded (use the spec's monthly roots) BEFORE `features.uoa` is flipped for a live ES/NQ tap. It was
+  left untouched on purpose: it is outside WP7b's grep-anchor scope (:23/:924/:1082/:1334/:1418/:1499 + capture)
+  and touching the GC hot path risks byte-identity. Fold it into the post-probe live-enablement change (hard
+  stop 4), together with the probed ES/NQ root families.

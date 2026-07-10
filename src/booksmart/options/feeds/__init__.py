@@ -1,7 +1,8 @@
 """Options feed implementations."""
 
 from .base import BaseOptionsFeed
-from .factory import create_options_feed, OptionsProviderError
+from .cboe_feed import CboeOptionsFeed
+from .factory import create_options_feed, create_uoa_tap_feed, OptionsProviderError
 from .oic_feed import OICOptionsFeed
 from .replay_feed import ReplayOptionsFeed
 
@@ -13,9 +14,11 @@ except ImportError:
 
 __all__ = [
     "BaseOptionsFeed",
+    "CboeOptionsFeed",
     "NatsOptionsFeed",
     "OICOptionsFeed",
     "ReplayOptionsFeed",
     "create_options_feed",
+    "create_uoa_tap_feed",
     "OptionsProviderError",
 ]

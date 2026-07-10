@@ -62,9 +62,12 @@ def create_options_feed(
         return _create_oic_feed(config)
     elif selected_provider == "rithmic":
         return _create_nats_options_feed(config)
+    elif selected_provider == "cboe":
+        return _create_cboe_feed(config)
     else:
         raise OptionsProviderError(
-            f"Unknown options provider: {selected_provider}. Valid options: 'oic', 'rithmic'"
+            f"Unknown options provider: {selected_provider}. "
+            f"Valid options: 'oic', 'rithmic', 'cboe'"
         )
 
 
@@ -158,9 +161,102 @@ def _create_nats_options_feed(config: "OptionsConfig | None" = None) -> BaseOpti
         raise OptionsProviderError(f"Failed to create NatsOptionsFeed: {e}") from e
 
 
+def _create_cboe_feed(config: "OptionsConfig | None" = None) -> BaseOptionsFeed:
+    """Create the CBOE index-options analytics feed for the active product (WP7b).
+
+    The active product's ``options`` arm must be a ``CboeIndexOptionsSpec`` (ES/NQ
+    via WP8). Endpoint base URL + optional auth are read from ``CBOE_BASE_URL`` /
+    ``CBOE_API_KEY`` — no live endpoint is ever baked in (OD-5); an unset base URL
+    boots the feed in a degraded no-data state rather than guessing a host. The
+    own-futures price source for basis translation is injected by main.py after
+    construction via ``set_futures_price_source``.
+    """
+    from ...products import CboeIndexOptionsSpec, get_active_product
+    from .cboe_feed import CboeOptionsFeed
+
+    if config is None:
+        from ...config import load_options_config
+
+        config = load_options_config()
+
+    spec = get_active_product().options
+    if not isinstance(spec, CboeIndexOptionsSpec):
+        raise OptionsProviderError(
+            "provider=cboe requires the active product's options spec to be a "
+            f"CboeIndexOptionsSpec; got {type(spec).__name__}"
+        )
+
+    base_url = _first_non_empty(os.getenv("CBOE_BASE_URL", ""))
+    api_key = _first_non_empty(os.getenv("CBOE_API_KEY", ""))
+
+    try:
+        feed = CboeOptionsFeed(
+            spec=spec,
+            base_url=base_url,
+            api_key=api_key,
+            poll_interval_minutes=spec.poll_minutes,
+            spot_stale_seconds=config.spot_stale_seconds,
+        )
+        logger.info(
+            "CboeOptionsFeed created: ticker=%s rth_only=%s endpoint=%s",
+            spec.underlying_symbol,
+            spec.rth_only,
+            "configured" if base_url else "UNSET (degraded)",
+        )
+        return feed
+    except Exception as e:
+        raise OptionsProviderError(f"Failed to create CBOE feed: {e}") from e
+
+
+def create_uoa_tap_feed(
+    *,
+    uoa_source,
+    contract_multiplier: int,
+    spot_stale_seconds: float,
+    nats_url: str | None = None,
+):
+    """Build the engine-less CME options-on-futures UOA tap feed (§5.7 slice ii).
+
+    A SECOND ``NatsOptionsFeed``, distinct from the analytics feed, that taps CME
+    ES/NQ options TRADE prints for the shared ``UOADetector``. Every GC-hardwired
+    ``RithmicOptionsConfig`` default factory (underlying / exchange / expiry
+    wall-time / strike intervals / product roots) is OVERRIDDEN with explicit
+    values from ``uoa_source`` so the tap never inherits GC symbology. The feed
+    carries the spec symbology (``parse``) + the product contract multiplier
+    (premium math). It is NEVER handed to ``OptionsEngine`` — trade-tap only.
+    """
+    from .config import RithmicOptionsConfig
+    from .nats_options_feed import NatsOptionsFeed
+
+    # Explicit kwargs override the GC-hardwired default factories. The two
+    # expiry-wall-time fields carry a ``validation_alias`` (RITHMIC_EXPIRY_*), so
+    # pydantic-settings only accepts them under the alias name; the rest bind by
+    # field name and win over env.
+    tap_config = RithmicOptionsConfig(
+        **{
+            "underlying": uoa_source.underlying,
+            "exchange": uoa_source.exchange,
+            "strike_interval_near": uoa_source.strike_interval_near,
+            "strike_interval_far": uoa_source.strike_interval_far,
+            "option_products": list(uoa_source.monthly_roots),
+            "weekly_option_products": list(uoa_source.weekly_roots),
+            "spot_stale_seconds": spot_stale_seconds,
+            "RITHMIC_EXPIRY_LOCAL_TIME": uoa_source.expiry_local_time,
+            "RITHMIC_EXPIRY_TIMEZONE": uoa_source.expiry_timezone,
+        }
+    )
+    resolved_url = nats_url or os.getenv("NATS_URL", "").strip() or "nats://nats:4222"
+    return NatsOptionsFeed(
+        config=tap_config,
+        nats_url=resolved_url,
+        symbology=uoa_source.symbology,
+        contract_multiplier=contract_multiplier,
+    )
+
+
 def get_available_providers() -> list[str]:
     """Return list of available options providers."""
-    return ["oic", "rithmic"]
+    return ["oic", "rithmic", "cboe"]
 
 
 def validate_provider(provider: str) -> bool:
