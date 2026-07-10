@@ -35,6 +35,7 @@ def _first_non_empty(*values: str) -> str:
 def create_options_feed(
     provider: str | None = None,
     config: "OptionsConfig | None" = None,
+    options_spec=None,
 ) -> BaseOptionsFeed:
     """Create an options feed based on provider selection.
 
@@ -46,6 +47,9 @@ def create_options_feed(
     Args:
         provider: Provider name ("oic" or "rithmic"). If None, uses env var or default.
         config: OptionsConfig instance. If None, loads from environment.
+        options_spec: The active product's resolved options arm (council #2). When
+            provided, the CBOE feed uses it directly instead of resolving through
+            the active-instrument singleton.
 
     Returns:
         Configured BaseOptionsFeed instance
@@ -63,7 +67,7 @@ def create_options_feed(
     elif selected_provider == "rithmic":
         return _create_nats_options_feed(config)
     elif selected_provider == "cboe":
-        return _create_cboe_feed(config)
+        return _create_cboe_feed(config, options_spec=options_spec)
     else:
         raise OptionsProviderError(
             f"Unknown options provider: {selected_provider}. "
@@ -161,7 +165,9 @@ def _create_nats_options_feed(config: "OptionsConfig | None" = None) -> BaseOpti
         raise OptionsProviderError(f"Failed to create NatsOptionsFeed: {e}") from e
 
 
-def _create_cboe_feed(config: "OptionsConfig | None" = None) -> BaseOptionsFeed:
+def _create_cboe_feed(
+    config: "OptionsConfig | None" = None, options_spec=None
+) -> BaseOptionsFeed:
     """Create the CBOE index-options analytics feed for the active product (WP7b).
 
     The active product's ``options`` arm must be a ``CboeIndexOptionsSpec`` (ES/NQ
@@ -179,7 +185,7 @@ def _create_cboe_feed(config: "OptionsConfig | None" = None) -> BaseOptionsFeed:
 
         config = load_options_config()
 
-    spec = get_active_product().options
+    spec = options_spec if options_spec is not None else get_active_product().options
     if not isinstance(spec, CboeIndexOptionsSpec):
         raise OptionsProviderError(
             "provider=cboe requires the active product's options spec to be a "
