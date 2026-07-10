@@ -186,3 +186,11 @@ _Per-WP flagged items (appended as work proceeds):_
   left untouched on purpose: it is outside WP7b's grep-anchor scope (:23/:924/:1082/:1334/:1418/:1499 + capture)
   and touching the GC hot path risks byte-identity. Fold it into the post-probe live-enablement change (hard
   stop 4), together with the probed ES/NQ root families.
+- **WP7c — dealer-flow adds an outbound FRED -> yfinance risk-free-curve fetch (CBOE path only).** The ported
+  gflows tenor-matched risk-free curve (`options/dealer_flow.py`) calls FRED (public Fed CSV) and, on failure,
+  yfinance (Yahoo scrape — same automated-use ToS grey zone as the CBOE free endpoint, R6/OD-5); it is cached 4h
+  and degrades to a static ~3% curve if both are blocked, so a firewalled/egress-locked host still runs (charm /
+  zero_delta just use the neutral curve). It fires ONLY when a CBOE chain is actually fetched — i.e. only after
+  you set `CBOE_BASE_URL` — so it is already behind your CBOE enablement; GC never calls it. Before the ES/NQ
+  options soak: whitelist `fred.stlouisfed.org` (and Yahoo if you want the fallback) on the egress firewall, or
+  inject a fixed curve via `OptionsEngine(risk_free_curve_provider=…)` if outbound calls are disallowed.
