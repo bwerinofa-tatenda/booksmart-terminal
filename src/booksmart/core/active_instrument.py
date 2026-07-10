@@ -35,6 +35,7 @@ from .contract_calendar import ContractCalendar, FuturesContract
 
 if TYPE_CHECKING:
     from ..feeds.nats_feed import NatsFeed
+    from ..products.base import ProductSpec
 
 logger = logging.getLogger(__name__)
 
@@ -152,17 +153,61 @@ class ActiveInstrumentProvider:
     # ── Construction ────────────────────────────────────────────────────────
 
     @classmethod
-    def from_env(cls) -> "ActiveInstrumentProvider":
-        """Create provider from environment variables.
+    def from_active_spec(cls, spec: "ProductSpec") -> "ActiveInstrumentProvider":
+        """Build the provider bound to the profile-resolved active ``ProductSpec``.
 
-        Reads:
-            ``RITHMIC_CONTRACT_OVERRIDE`` — Manual override (optional)
-            ``RITHMIC_ROLL_DAYS`` — Days before expiry to roll (default: 5)
-            ``RITHMIC_ROOT_SYMBOL`` — Contract root (default: ``"GC"``)
+        The root / exchange / calendar all come from ``spec`` (the product named by
+        ``BOOKSMART_PROFILE``), so ES/NQ resolve their OWN instrument instead of
+        silently inheriting GC. ``RITHMIC_ROLL_DAYS`` / ``RITHMIC_CONTRACT_OVERRIDE``
+        still read from env; a NON-BLANK ``RITHMIC_ROOT_SYMBOL`` that disagrees with
+        the profile product is REJECTED loudly (a blank one is ignored — the profile
+        product wins). For a GC profile this reduces to ``root_symbol="GC"`` — the
+        exact construction ``from_env`` used before, so GC stays byte-identical.
         """
+        explicit_root = (os.getenv("RITHMIC_ROOT_SYMBOL") or "").strip()
+        if explicit_root and explicit_root != spec.root_symbol:
+            raise ValueError(
+                f"RITHMIC_ROOT_SYMBOL={explicit_root!r} disagrees with the "
+                f"BOOKSMART_PROFILE product root {spec.root_symbol!r} "
+                f"(product={spec.product_id!r}). Leave RITHMIC_ROOT_SYMBOL blank to "
+                f"use the profile, or set it to {spec.root_symbol!r}."
+            )
         override = os.getenv("RITHMIC_CONTRACT_OVERRIDE") or None
         roll_days = int(os.getenv("RITHMIC_ROLL_DAYS", "5"))
-        root_symbol = os.getenv("RITHMIC_ROOT_SYMBOL", "GC")
+        # Passing only ``root_symbol`` lets the constructor derive exchange +
+        # a roll-window copy of the calendar from the SAME registered spec.
+        return cls(
+            roll_days=roll_days,
+            contract_override=override,
+            root_symbol=spec.root_symbol,
+        )
+
+    @classmethod
+    def from_env(cls) -> "ActiveInstrumentProvider":
+        """Create the provider, resolving the active product from ``BOOKSMART_PROFILE``.
+
+        When a profile is set (the runtime path), the root/exchange/calendar are
+        bound from the profile product via :meth:`from_active_spec` (which also
+        cross-checks an explicit ``RITHMIC_ROOT_SYMBOL``). When no profile is set
+        (unit tests / tooling), the legacy env path applies:
+
+            ``RITHMIC_CONTRACT_OVERRIDE`` — Manual override (optional)
+            ``RITHMIC_ROLL_DAYS`` — Days before expiry to roll (default: 5)
+            ``RITHMIC_ROOT_SYMBOL`` — Contract root; blank/unset normalizes to ``"GC"``
+        """
+        from ..products.profiles import PROFILE_ENV_VAR
+
+        if os.getenv(PROFILE_ENV_VAR, "").strip():
+            from ..products import get_product, load_profile_from_env
+
+            spec = get_product(load_profile_from_env().instance.product)
+            return cls.from_active_spec(spec)
+
+        override = os.getenv("RITHMIC_CONTRACT_OVERRIDE") or None
+        roll_days = int(os.getenv("RITHMIC_ROLL_DAYS", "5"))
+        # Blank/unset normalizes to GC (a bare ``RITHMIC_ROOT_SYMBOL=`` in .env no
+        # longer crashes boot via ``get_product_by_root("")``).
+        root_symbol = (os.getenv("RITHMIC_ROOT_SYMBOL") or "").strip() or "GC"
         return cls(
             roll_days=roll_days,
             contract_override=override,
@@ -482,11 +527,27 @@ _provider: ActiveInstrumentProvider | None = None
 
 
 def get_active_instrument_provider() -> ActiveInstrumentProvider:
-    """Get or create the global ActiveInstrumentProvider singleton."""
+    """Get or create the global ActiveInstrumentProvider singleton.
+
+    Lazily builds from ``BOOKSMART_PROFILE`` (via :meth:`from_env`) so every
+    module-level ``get_active_product`` / active-instrument consumer shares the
+    ONE profile-resolved provider. ``main.py`` binds it explicitly at boot with
+    :func:`set_active_instrument_provider`.
+    """
     global _provider
     if _provider is None:
         _provider = ActiveInstrumentProvider.from_env()
     return _provider
+
+
+def set_active_instrument_provider(provider: ActiveInstrumentProvider) -> None:
+    """Bind the global provider once at boot (main.py), from the active ProductSpec.
+
+    Ensures all consumers that resolve through the singleton (``get_active_product``,
+    the prompt builder's default spec, etc.) see the SAME profile-bound provider.
+    """
+    global _provider
+    _provider = provider
 
 
 def get_active_instrument() -> str:

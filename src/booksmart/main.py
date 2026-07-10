@@ -177,19 +177,24 @@ async def _broadcast_liquidity_posts(
 
 
 def _market_data_broadcasts_allowed(now: datetime | None = None) -> bool:
-    from .products.gc import GC
+    from .products import get_active_product
 
-    return GC.market_hours.is_open(now)
+    return get_active_product().market_hours.is_open(now)
 
 
 def _current_gc_session_open(now: datetime) -> datetime | None:
-    """Return the current GC session open in UTC, or None when GC is closed."""
-    from .killzones.scheduler import _is_dst_active
-    from .products.gc import GC
+    """Return the current session open in UTC, or None when the market is closed.
 
+    Uses the ACTIVE product's market hours for the open gate (no longer GC-pinned);
+    the 18:00 ET (22/23 UTC) session open is shared by GC/ES/NQ (all open 18:00 ET).
+    """
+    from .killzones.scheduler import _is_dst_active
+    from .products import get_active_product
+
+    market_hours = get_active_product().market_hours
     now_utc = now if now.tzinfo is not None else now.replace(tzinfo=timezone.utc)
     now_utc = now_utc.astimezone(timezone.utc)
-    if not GC.market_hours.is_open(now_utc):
+    if not market_hours.is_open(now_utc):
         return None
 
     open_hour = 22 if _is_dst_active(now_utc) else 23
@@ -202,16 +207,17 @@ def _current_gc_session_open(now: datetime) -> datetime | None:
 
 
 def _completed_gc_daily_session(now: datetime) -> tuple[date, datetime, datetime] | None:
-    """Return (session_date, session_open, session_close) when a GC session just closed."""
-    from .products.gc import GC
+    """Return (session_date, session_open, session_close) when a session just closed."""
+    from .products import get_active_product
 
+    market_hours = get_active_product().market_hours
     now_utc = now if now.tzinfo is not None else now.replace(tzinfo=timezone.utc)
     now_utc = now_utc.astimezone(timezone.utc)
-    if GC.market_hours.is_open(now_utc):
+    if market_hours.is_open(now_utc):
         return None
 
     close_probe = now_utc - timedelta(minutes=1)
-    if not GC.market_hours.is_open(close_probe):
+    if not market_hours.is_open(close_probe):
         return None
 
     session_open = _current_gc_session_open(close_probe)
@@ -443,9 +449,9 @@ def _coverage_audit_window(now: datetime) -> tuple[datetime, datetime]:
     The boundary is the daily 18:00 ET reopen marker, converted back to UTC so
     the audit stays aligned across DST changes without hard-coding 21/22/23.
     """
-    from .products.gc import GC
+    from .products import get_active_product
 
-    hours = GC.market_hours
+    hours = get_active_product().market_hours
     now_utc = _as_utc(now).astimezone(timezone.utc)
     now_et = now_utc.astimezone(hours.tz)
     boundary_date = now_et.date()
@@ -1147,7 +1153,6 @@ async def main() -> None:
     # ── 2. Config ───────────────────────────────────────────────────────────
     from .config import (
         FeedMode,
-        OptionsProvider,
         load_ai_config,
         load_config,
         load_large_trade_config,
@@ -1185,6 +1190,13 @@ async def main() -> None:
 
         register_market_vocab(product_spec.prose.vocab_tokens)
     delivery_threads = resolve_delivery_threads(instance.delivery)
+
+    # Active market hours bound ONCE from the profile product (council #7). Every
+    # in-loop open/closure gate below uses this instead of a per-closure GC import,
+    # so ES/NQ honour their own session (incl. the ES 16:15-16:30 halt via
+    # extra_breaks). For GC it resolves to the same spec, so the
+    # is_open/get_closure_reason results are byte-identical.
+    active_market_hours = product_spec.market_hours
 
     # Cross-market sibling context (WP7d) — built only when the profile enables
     # features.cross_context (ES↔NQ) AND the sibling product is registered. GC
@@ -1367,10 +1379,18 @@ async def main() -> None:
         logger.info("Using NATS feed (via rithmic-bridge sidecar)")
 
     # ── 5b. Active Instrument Provider ────────────────────────────────────────
-    from .core.active_instrument import ActiveInstrumentProvider
+    from .core.active_instrument import (
+        ActiveInstrumentProvider,
+        set_active_instrument_provider,
+    )
     from .feeds.nats_feed import NatsFeed
 
-    instrument_provider = ActiveInstrumentProvider.from_env()
+    # Bind the provider to the profile-resolved active product (root/exchange/
+    # calendar from product_spec), and register it as the process singleton so every
+    # module-level get_active_product consumer resolves the SAME product. A
+    # RITHMIC_ROOT_SYMBOL that disagrees with the profile is rejected here (loud).
+    instrument_provider = ActiveInstrumentProvider.from_active_spec(product_spec)
+    set_active_instrument_provider(instrument_provider)
 
     # Inject the feed as the bridge-driven source if available. NatsFeed's
     # persistent rithmic.front_month.> subscription will populate the
@@ -1431,7 +1451,9 @@ async def main() -> None:
     )
 
     absorption = AbsorptionDetector(
-        event_bus, config=load_absorption_config(analysis_template), order_book=order_book
+        event_bus,
+        config=load_absorption_config(analysis_template, tick_size=product_spec.tick_size),
+        order_book=order_book,
     )
 
     # ── 6b. OHLCV bars / bar-returns ─────────────────────────────────────────
@@ -1461,7 +1483,7 @@ async def main() -> None:
         config=load_flow_absorption_config(analysis_template),
         returns_provider=bar_returns_provider if bars_cfg.enabled else None,
     )
-    heatmap_config = load_heatmap_config(analysis_template)
+    heatmap_config = load_heatmap_config(analysis_template, tick_size=product_spec.tick_size)
     vp_config = load_volume_profile_config(analysis_template)
     volume_profile = VolumeProfileTracker.from_heatmap_config(
         heatmap_config, vp_config=vp_config
@@ -1537,7 +1559,10 @@ async def main() -> None:
     large_trades = LargeTradeTracker(
         large_trade_config,
         concentration_config=load_concentration_config(
-            analysis_template, price_anchor="last", close_on_opposite=False
+            analysis_template,
+            price_anchor="last",
+            close_on_opposite=False,
+            tick_size=product_spec.tick_size,
         ),
     )
     logger.info("Indicators initialised (incl. SVI and large trades)")
@@ -1675,18 +1700,56 @@ async def main() -> None:
         and _oe_tmpl.fetch_interval_min is not None
     ):
         options_config.fetch_interval_min = _oe_tmpl.fetch_interval_min
-    # Label live Rithmic options analytics with the configured underlying (GC)
-    # instead of the OIC default "GLD", so persisted snapshots and emitted
-    # OptionsUpdate/HedgingPressureUpdate carry the real instrument. An explicit
-    # non-default symbol is left untouched.
-    if options_settings.provider == OptionsProvider.RITHMIC and options_config.symbol == "GLD":
-        options_config.symbol = options_settings.rithmic_underlying
+
+    # ── Options provider resolution (council #2) ─────────────────────────────
+    # The analytics provider DEFAULTS from the active product's options arm
+    # (RithmicOptionsSpec→rithmic, CboeIndexOptionsSpec→cboe), so ES/NQ build the
+    # CBOE analytics feed without an env edit (the pre-fix default was always
+    # rithmic → ES/NQ silently ran the GC Rithmic feed). OPTIONS_PROVIDER still
+    # overrides, but an env value incompatible with the product arm is rejected
+    # loudly at boot. The whole options feed is gated on features.options.
+    _opt_arm = product_spec.options
+    _arm_source = getattr(_opt_arm, "source", None)  # "rithmic" | "cboe" | None
+    _ARM_ALLOWED_PROVIDERS = {"rithmic": ("rithmic", "oic"), "cboe": ("cboe",)}
+    _env_provider = (os.getenv("OPTIONS_PROVIDER") or "").strip().lower()
+    if _env_provider:
+        _allowed = _ARM_ALLOWED_PROVIDERS.get(_arm_source, ())
+        if _arm_source is not None and _env_provider not in _allowed:
+            raise ValueError(
+                f"OPTIONS_PROVIDER={_env_provider!r} is incompatible with the active "
+                f"product {product_spec.product_id!r} options arm ({_arm_source}); "
+                f"allowed for this arm: {list(_allowed)}. Leave OPTIONS_PROVIDER "
+                f"unset to use the product default."
+            )
+        effective_options_provider = _env_provider
+    else:
+        effective_options_provider = _arm_source or "rithmic"
+
+    # Label options analytics with the real underlying instead of the OIC default
+    # "GLD", so persisted snapshots and emitted OptionsUpdate/HedgingPressureUpdate
+    # carry the real instrument. The rithmic arm uses the configured underlying
+    # (GC — byte-identical); the CBOE arm (ES/NQ) uses the spec underlying_symbol.
+    # An explicit non-default OPTIONS_SYMBOL is left untouched.
+    if options_config.symbol == "GLD":
+        if effective_options_provider == "rithmic":
+            options_config.symbol = options_settings.rithmic_underlying
+        elif effective_options_provider == "cboe" and _opt_arm is not None:
+            options_config.symbol = _opt_arm.underlying_symbol
     options_repo = OptionsRepository()
 
-    options_feed = initialize_options_feed(
-        options_settings=options_settings,
-        set_options_status=_set_options_status,
-    )
+    # Gate options-feed construction on features.options (council #2): a profile
+    # with options disabled runs the rest of the pipeline without an analytics
+    # feed (OptionsEngine tolerates feed=None). All shipped profiles enable it.
+    if instance.features.options:
+        options_feed = initialize_options_feed(
+            provider=effective_options_provider,
+            options_settings=options_settings,
+            set_options_status=_set_options_status,
+            options_spec=_opt_arm,
+        )
+    else:
+        options_feed = None
+        _set_options_status(False, "Options disabled by profile (features.options=false)")
 
     if hasattr(feed, "add_bridge_restart_callback") and hasattr(
         options_feed, "resubscribe_after_bridge_restart"
@@ -1727,6 +1790,9 @@ async def main() -> None:
         # path never fires and GC output stays byte-identical; ES/NQ (CBOE arm)
         # switch it on with the gflows 0.5x-1.5x/300 profile grid.
         options_spec=product_spec.options,
+        # GEX/hedging contract multiplier from the active spec (GC 100, ES 50, NQ
+        # 20) — no longer GC-pinned, so ES/NQ GEX is not 2x/5x overstated.
+        contract_multiplier=product_spec.contract_multiplier,
     )
 
     logger.info(
@@ -1748,7 +1814,7 @@ async def main() -> None:
 
     # Snapshot/polling providers (OIC) have no trade stream, so the engine's
     # snapshot UOA hook derives volume-spike-only UOA via the snapshot adapter.
-    if options_settings.provider == OptionsProvider.OIC:
+    if effective_options_provider == "oic":
         from .options.uoa.snapshot_adapter import UOASnapshotAdapter
 
         options.uoa_adapter = UOASnapshotAdapter(
@@ -1805,7 +1871,6 @@ async def main() -> None:
     # untouched (uoa_tap_feed stays None). Disabled in the draft profiles until
     # the operator's Rithmic ES/NQ symbology probe + live enablement (hard stop 4).
     uoa_tap_feed = None
-    _opt_arm = product_spec.options
     if (
         isinstance(_opt_arm, CboeIndexOptionsSpec)
         and _opt_arm.uoa_source is not None
@@ -3261,10 +3326,9 @@ async def main() -> None:
         last 5 min) dedups the session-open brief against the 22:00 summer slot.
         """
         nonlocal _last_brief_generated_at
-        from .products.gc import GC
 
         now = datetime.now(timezone.utc)
-        if not GC.market_hours.is_open(now):
+        if not active_market_hours.is_open(now):
             logger.info("Hourly brief skipped: GC market closed (hour=%s)", now.hour)
             return None
         if (
@@ -3589,10 +3653,9 @@ async def main() -> None:
         await weekly_brief_catch_up()
 
     async def _periodic_live_bias_catch_up() -> None:
-        from .products.gc import GC
 
         now = datetime.now(timezone.utc)
-        if not GC.market_hours.is_open(now):
+        if not active_market_hours.is_open(now):
             return
         if brief_generation_lock.locked():
             logger.info("Live bias catch-up skipped: brief generation already running")
@@ -3902,7 +3965,6 @@ async def main() -> None:
     # ── 13c. Snapshot broadcast loops ───────────────────────────────────────────
     async def liquidity_snapshot_loop():
         from .core.models import liquidity_key_level_snapshot_to_row_dict
-        from .products.gc import GC
 
         last_sent: datetime | None = None
 
@@ -3916,7 +3978,7 @@ async def main() -> None:
                 if _snapshot_due(
                     last_sent=last_sent,
                     now=now,
-                    market_open=GC.market_hours.is_open(now),
+                    market_open=active_market_hours.is_open(now),
                     interval_seconds=600,
                 ):
                     key_levels = await _broadcast_liquidity_posts(
@@ -3990,7 +4052,6 @@ async def main() -> None:
             await asyncio.sleep(15)
 
     async def svi_snapshot_loop():
-        from .products.gc import GC
 
         last_sent: datetime | None = None
         last_sent_svi_timestamp: datetime | None = None
@@ -4013,7 +4074,7 @@ async def main() -> None:
                 if _snapshot_due(
                     last_sent=last_sent,
                     now=now,
-                    market_open=GC.market_hours.is_open(now),
+                    market_open=active_market_hours.is_open(now),
                     interval_seconds=600,
                 ) and _has_new_svi_update(
                     latest_update_timestamp=svi_update.timestamp,
@@ -4046,7 +4107,6 @@ async def main() -> None:
             await asyncio.sleep(10)
 
     async def delta_snapshot_loop():
-        from .products.gc import GC
 
         last_sent: datetime | None = None
 
@@ -4060,7 +4120,7 @@ async def main() -> None:
                 if _snapshot_due(
                     last_sent=last_sent,
                     now=now,
-                    market_open=GC.market_hours.is_open(now),
+                    market_open=active_market_hours.is_open(now),
                     interval_seconds=600,
                 ):
                     state = delta.get_state(active_symbol)
@@ -4084,7 +4144,6 @@ async def main() -> None:
             await asyncio.sleep(30)
 
     async def hedging_snapshot_loop():
-        from .products.gc import GC
 
         last_sent: datetime | None = None
         last_sent_0dte: datetime | None = None
@@ -4106,7 +4165,7 @@ async def main() -> None:
                 should_send = _hedging_snapshot_due(
                     last_sent=last_sent,
                     now=now,
-                    market_open=GC.market_hours.is_open(now),
+                    market_open=active_market_hours.is_open(now),
                     has_latest_hedging=hedging_event is not None,
                 )
                 if should_send:
@@ -4140,7 +4199,7 @@ async def main() -> None:
                     should_send_0dte = _hedging_snapshot_due(
                         last_sent=last_sent_0dte,
                         now=now,
-                        market_open=GC.market_hours.is_open(now),
+                        market_open=active_market_hours.is_open(now),
                         has_latest_hedging=hedging_event is not None,
                     )
                     if should_send_0dte:
@@ -4164,7 +4223,6 @@ async def main() -> None:
 
     async def specialist_live_signal_loop():
         """Run the promoted specialist-fused production loop on fixed 10-minute slots."""
-        from .products.gc import GC
         from .signals.repository import save_signal as _save_signal
 
         interval_seconds = ai_config.signal_interval_seconds
@@ -4184,7 +4242,7 @@ async def main() -> None:
                 while next_due <= now:
                     next_due += timedelta(seconds=interval_seconds)
 
-                if not GC.market_hours.is_open(now):
+                if not active_market_hours.is_open(now):
                     continue
 
                 snapshot = orchestrator.get_live_specialist_bias()
@@ -4474,11 +4532,10 @@ async def main() -> None:
                         await bot.broadcast_to_all_threads(format_market_open())
                         logger.info("Market open broadcast sent")
                 else:
-                    from .products.gc import GC
-
+            
                     holiday = calendar.get_holiday_today()
                     holiday_name = holiday["name"] if holiday else None
-                    closure = GC.market_hours.get_closure_reason(now, holiday_name=holiday_name)
+                    closure = active_market_hours.get_closure_reason(now, holiday_name=holiday_name)
                     if market_feeds_connected:
                         # closure is None during the routine daily CME break;
                         # preserve the trailing delta windows across it.
@@ -4555,12 +4612,11 @@ async def main() -> None:
     await bot.start()
 
     if not market_data_allowed(datetime.now(timezone.utc)):
-        from .products.gc import GC
         from .telegram.formatters import format_market_closed
 
         holiday = calendar.get_holiday_today()
         holiday_name = holiday["name"] if holiday else None
-        closure = GC.market_hours.get_closure_reason(datetime.now(timezone.utc), holiday_name=holiday_name)
+        closure = active_market_hours.get_closure_reason(datetime.now(timezone.utc), holiday_name=holiday_name)
         if closure is not None:
             already_sent = False
             try:
@@ -4656,10 +4712,9 @@ async def main() -> None:
     asyncio.create_task(weekly_brief_catch_up())
 
     async def _startup_bias_brief() -> None:
-        from .products.gc import GC
 
         now = datetime.now(timezone.utc)
-        if not GC.market_hours.is_open(now):
+        if not active_market_hours.is_open(now):
             logger.info("Startup brief skipped: GC market closed")
             return
         snapshot = orchestrator.get_live_specialist_bias()
