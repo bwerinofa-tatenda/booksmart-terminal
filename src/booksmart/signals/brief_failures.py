@@ -112,8 +112,14 @@ async def list_brief_failures(
     until: datetime | None = None,
     failure_source: str | None = None,
     limit: int = 200,
+    instrument: str | None = None,
 ) -> list[dict]:
-    """Return brief failure rows as plain dicts, most-recent first."""
+    """Return the active product's brief-failure rows as plain dicts, most-recent first.
+
+    Council #8: scoped to one instrument on the shared spine — ``None`` resolves
+    to the active product's root symbol (the same value ``record_brief_failure``
+    stamps), so a GC weekly recap never aggregates ES/NQ failures.
+    """
     from datetime import timedelta
 
     now = datetime.now(timezone.utc)
@@ -123,8 +129,10 @@ async def list_brief_failures(
     if not bd_ready():
         bd_degraded("list_brief_failures")
         return []
+    resolved_instrument = instrument or get_active_product().root_symbol
     async with get_bd_session() as db:
         stmt = select(BriefFailureModel).where(
+            BriefFailureModel.instrument == resolved_instrument,
             BriefFailureModel.created_at >= since_ts,
             BriefFailureModel.created_at <= until_ts,
         )
@@ -147,6 +155,7 @@ async def list_brief_failures(
 def _row_to_dict(row: BriefFailureModel) -> dict:
     return {
         "id": row.id,
+        "instrument": row.instrument,
         "created_at": row.created_at,
         "failure_source": row.failure_source,
         "trigger_source": row.trigger_source,
