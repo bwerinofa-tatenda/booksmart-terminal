@@ -1185,6 +1185,47 @@ async def main() -> None:
 
         register_market_vocab(product_spec.prose.vocab_tokens)
     delivery_threads = resolve_delivery_threads(instance.delivery)
+
+    # Cross-market sibling context (WP7d) — built only when the profile enables
+    # features.cross_context (ES↔NQ) AND the sibling product is registered. GC
+    # carries no cross_context ⇒ binding stays None ⇒ the brief is byte-identical.
+    # A misconfigured/absent sibling degrades to None (bulkhead: context lost, not
+    # boot) rather than crashing startup.
+    cross_context_binding = None
+    _cc_siblings = instance.features.cross_context
+    if _cc_siblings:
+        from .ai.cross_context import (
+            CROSS_CONTEXT_STALENESS_DEFAULT,
+            CrossContextBinding,
+        )
+
+        sibling_id = _cc_siblings[0]
+        try:
+            sibling_spec = get_product(sibling_id)
+        except KeyError:
+            logger.warning(
+                "cross_context sibling %r is not a registered product; "
+                "cross-market context disabled",
+                sibling_id,
+            )
+        else:
+            _cc_tmpl = analysis_template.cross_context
+            staleness = (
+                _cc_tmpl.staleness_minutes
+                if _cc_tmpl is not None and _cc_tmpl.staleness_minutes is not None
+                else CROSS_CONTEXT_STALENESS_DEFAULT
+            )
+            cross_context_binding = CrossContextBinding(
+                active_spec=product_spec,
+                sibling_spec=sibling_spec,
+                staleness_minutes=staleness,
+            )
+            logger.info(
+                "Cross-market context enabled: sibling=%s (staleness=%dm)",
+                sibling_spec.root_symbol,
+                staleness,
+            )
+
     _ai_tmpl = analysis_template.ai
     brief_title = (_ai_tmpl.brief_title if _ai_tmpl else None) or "GOLD MARKET BRIEF"
     daily_brief_title = (_ai_tmpl.daily_brief_title if _ai_tmpl else None) or "GOLD DAILY BRIEF"
@@ -1937,6 +1978,7 @@ async def main() -> None:
         hunt_directive_enabled=ai_config.hunt_directive_enabled,
         reversal_surfacing_enabled=ai_config.reversal_surfacing_enabled,
         value_reject_detector_active=ai_config.value_reject_enabled,
+        cross_context=cross_context_binding,
     )
 
     # ── 10b. Shadow "staging" orchestrator (ships dark) ─────────────────────

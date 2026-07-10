@@ -141,6 +141,33 @@ _Per-WP flagged items (appended as work proceeds):_
     path now risks parity. No `news: "off"` instance exists yet (NQ is WP8), so there is nothing to consume
     it in this WP. The upsert write API + reader are ready for that wiring.
 
+- **WP7d (cross-market ES↔NQ context block) — gate green, decisions:**
+  - **Gate outputs.** Full baseline: **zero net-new** failures (135 fail/err == baseline, byte-for-byte).
+    Golden config fixture **untouched** (no config values touched; `cross_context` adds no factory). Ruff
+    **no-new** (only the pre-existing `main.py` F841). New: `tests/ai/test_cross_context.py` (10 tests).
+    `graphify update .` run.
+  - **GC byte-identity proof.** GC carries no `features.cross_context` → `main.py` builds NO binding →
+    the orchestrator passes no `cross_context` kwarg. `build_brief_prompt` gained `cross_context: str = ""`
+    that renders nothing when empty: `build_brief_prompt(ctx) == build_brief_prompt(ctx, cross_context="")`
+    with no `CROSS-MARKET` marker (`test_brief_prompt_default_is_byte_identical`), and the pinned golden
+    prompt bytes (`test_prod_orchestrator_unchanged.py`) are unchanged.
+  - **Prose is VERBATIM.** The two §10 strings are byte-equal to `docs/prompt-pack.md` (guarded by
+    `test_prompt_strings_verbatim_from_pack`, which skips if docs/ is absent — it is gitignored until WP9).
+    Rendered right after `</frame>`, before the indicator sections.
+  - **Dormant until WP8.** The machinery ships now (provider + binding + prompt seam) but is only exercised
+    end-to-end once WP8 registers `products/es.py`/`nq.py` and the `es-draft`/`nq-draft` profiles set
+    `features.cross_context: [NQ]`/`[ES]`. A profile naming an UNREGISTERED sibling fails open (logs a
+    warning, disables the block — bulkhead: context lost, not boot), so a premature ES/NQ profile cannot
+    crash startup. Cross-context boot smoke belongs to the WP8 gate.
+  - **Fail-open shape I chose (ratify if you disagree).** The staleness guard renders the *unavailable*
+    variant only when the sibling has bars but its latest is older than `staleness_minutes`. The
+    data-present variant requires fresh bars AND a computable price/Δ%/rvol AND a headline; a sibling with
+    **no bars at all**, an incomputable rvol (no prior-session history), a missing headline, or any DB error
+    → the block is **omitted** (returns None), never a partial or invented-text block and never a dishonest
+    "0m ago" age. rvol = today's cumulative session volume ÷ mean cumulative volume to the same
+    elapsed-into-session point across up to 20 prior sessions (holiday-aware, sibling market-hours). The
+    read is time-boxed (2s) so a hung DB never blocks brief generation.
+
 ## H. Optional cleanups (non-blocking)
 - **WP3 recorder capture dedup — same-exchange residual.** The recorder now scopes futures-tick capture by
   the instance's exchange (`rithmic.{trade,bbo,mbp}.*.{exchange}`), so a COMEX process (GC) and a CME process

@@ -472,6 +472,7 @@ If no clear setup exists, state "NO SIGNAL" with reasoning about which framework
         value_reject_detector_active: bool = False,
         specialist_panel: str = "",
         previous_daily: str | None = None,
+        cross_context: str = "",
     ) -> tuple[str, str]:
         """Build prompt for the canonical market brief.
 
@@ -497,6 +498,10 @@ If no clear setup exists, state "NO SIGNAL" with reasoning about which framework
                 the raw data sections, and those sections are relabelled
                 ``<evidence_only>`` (cite-only, not votable). EMPTY (the prod
                 default) ⇒ the prompt is BYTE-IDENTICAL to today.
+            cross_context: Optional rendered cross-market sibling block (WP7d),
+                injected between the instrument frame and the indicator sections
+                for ES/NQ (``features.cross_context``). EMPTY (GC / feature
+                absent) ⇒ the prompt is BYTE-IDENTICAL to today.
         """
         system = self._load_skill("market_macro")
         if not system:
@@ -506,6 +511,10 @@ If no clear setup exists, state "NO SIGNAL" with reasoning about which framework
         system = self._with_panel_system_addendum(system, specialist_panel)
 
         frame = self._format_frame(context)
+        # Cross-market sibling block (WP7d) — rendered right after the frame when
+        # the profile enables features.cross_context. EMPTY ⇒ zero output, so the
+        # frame→recap bytes are unchanged (GC / feature absent stays golden-safe).
+        cross_context_section = f"{cross_context}\n\n" if cross_context else ""
         recap = self._format_previous_session(context.get("previous_session"))
         prior_daily_block = self._format_previous_daily(previous_daily)
         decision_rel = self._format_decision_relevance(context)
@@ -551,7 +560,7 @@ If no clear setup exists, state "NO SIGNAL" with reasoning about which framework
         user = f"""## Market Brief Request
 
 {frame}
-{recap}
+{cross_context_section}{recap}
 {prior_daily_block}{decision_rel}
 {squeeze_section}{detector_section}
 {uoa_section}{data_sections}

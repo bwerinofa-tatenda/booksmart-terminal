@@ -6,12 +6,13 @@ response parsing → signal storage → event publishing → Telegram delivery.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import Awaitable, Callable
+from typing import TYPE_CHECKING, Awaitable, Callable
 
 from ..core.event_bus import EventBus
 from ..core.types import SignalGenerated, SignalUpdated
@@ -27,7 +28,14 @@ from .output_quality import brief_output_quality_issue, daily_brief_schema_issue
 from .prompt_builder import PromptBuilder
 from .providers import ProviderManager
 
+if TYPE_CHECKING:
+    from .cross_context import CrossContextBinding
+
 logger = logging.getLogger(__name__)
+
+# Bulkhead budget for the cross-market sibling read (WP7d) — a hung DB read must
+# never block brief generation, so the render is wrapped in this wait_for.
+_CROSS_CONTEXT_TIMEOUT_S = 2.0
 
 
 def _parse_provider_model(entry: str, default_provider: str) -> tuple[str, str]:
@@ -324,6 +332,7 @@ class AIOrchestrator:
         external_brief_cache: bool = False,
         brief_source: "AIOrchestrator | None" = None,
         specialist_runtime=None,
+        cross_context: "CrossContextBinding | None" = None,
     ) -> None:
         self.providers = provider_manager
         self.context = context_engine
@@ -460,6 +469,11 @@ class AIOrchestrator:
         # attempt — keeps its cycle incomplete (no joinable signal-attempt evidence).
         # None/unset on prod ⇒ ignored.
         self._pending_attempt_ok: bool = False
+        # Cross-market sibling-context binding (WP7d). None on GC (and any product
+        # whose profile omits features.cross_context) ⇒ the brief carries no
+        # cross-context section and is byte-identical to today. main.py builds one
+        # for ES/NQ; generate_brief_result renders it (fail-open, staleness-guarded).
+        self._cross_context = cross_context
 
     def _build_attempt_chain(
         self,
@@ -1622,6 +1636,24 @@ class AIOrchestrator:
                 if self._value_reject_detector_active
                 else {}
             )
+            # Cross-market sibling block (WP7d) — best-effort, staleness-guarded,
+            # and bulkheaded: its read is time-boxed and any failure leaves the
+            # brief on its own evidence. Passed only when non-empty so the GC /
+            # feature-absent brief render is byte-identical.
+            cross_context_block = ""
+            if self._cross_context is not None:
+                try:
+                    rendered = await asyncio.wait_for(
+                        self._cross_context.render(),
+                        timeout=_CROSS_CONTEXT_TIMEOUT_S,
+                    )
+                    if rendered:
+                        cross_context_block = rendered
+                except Exception:
+                    logger.debug("cross-context block unavailable", exc_info=True)
+            brief_cross_kwargs = (
+                {"cross_context": cross_context_block} if cross_context_block else {}
+            )
             system, user = self.prompts.build_brief_prompt(
                 ctx,
                 uoa_summary_text,
@@ -1629,6 +1661,7 @@ class AIOrchestrator:
                 squeeze_watch_armed_minutes=sw_minutes,
                 **brief_panel_kwargs,
                 **brief_detector_kwargs,
+                **brief_cross_kwargs,
             )
             result = await self._generate_brief_text_with_fallback(
                 system,
