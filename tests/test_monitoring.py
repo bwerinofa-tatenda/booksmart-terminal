@@ -132,7 +132,7 @@ class TestMetricsRegistry:
 # Market Hours
 # ═══════════════════════════════════════════════════════════════════════════════
 
-from booksmart.monitoring.market_hours import CME_HOLIDAYS_2026, is_gc_market_open  # noqa: E402
+from booksmart.core.market_hours import CME_HOLIDAYS_2026, is_gc_market_open  # noqa: E402
 
 
 class TestMarketHours:
@@ -261,7 +261,7 @@ class TestMonitoringService:
                     return_value=mock_ctx,
                 ),
                 patch(
-                    "booksmart.monitoring.service.is_gc_market_open",
+                    "booksmart.monitoring.service._market_open",
                     return_value=market_open,
                 ),
             ):

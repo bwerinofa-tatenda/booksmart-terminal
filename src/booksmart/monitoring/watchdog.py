@@ -18,7 +18,6 @@ from telegram import Bot
 from ..config import TelegramConfig, load_config
 from ..core.database import get_pg_session, init_postgres
 from ..core.timezone import format_local
-from .market_hours import is_gc_market_open
 
 logger = structlog.get_logger(__name__)
 
@@ -35,6 +34,11 @@ async def run_watchdog() -> None:
     """Main watchdog loop — check heartbeat staleness, alert via Telegram."""
     settings = load_config()
     tg_config = TelegramConfig()
+
+    # Resolve product market hours here (no ctor to inject through). GC-only today.
+    from ..products.gc import GC
+
+    market_hours = GC.market_hours
 
     # Initialise database
     await init_postgres(settings.database_url)
@@ -56,7 +60,7 @@ async def run_watchdog() -> None:
             now = datetime.now(timezone.utc)
 
             # Skip checks when market is closed
-            if not is_gc_market_open(now):
+            if not market_hours.is_open(now):
                 await asyncio.sleep(_CHECK_INTERVAL)
                 continue
 

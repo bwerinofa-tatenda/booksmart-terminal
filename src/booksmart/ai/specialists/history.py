@@ -24,7 +24,7 @@ from __future__ import annotations
 import logging
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from sqlalchemy import select
 
@@ -39,6 +39,7 @@ from ...core.models import (
     UOAEventModel,
 )
 from ...feeds.bars.repository import MinuteBarModel
+from ...products.gc import GC
 
 logger = logging.getLogger(__name__)
 
@@ -105,16 +106,16 @@ def _session_window(d: date) -> tuple[datetime, datetime]:
     17:00 ET (close); the 17:00-18:00 ET maintenance break is dark.
     """
     start = datetime.combine(
-        d - timedelta(days=1), time(18, 0), tzinfo=ET_TZ
+        d - timedelta(days=1), GC.market_hours.open, tzinfo=ET_TZ
     ).astimezone(timezone.utc)
-    end = datetime.combine(d, time(17, 0), tzinfo=ET_TZ).astimezone(timezone.utc)
+    end = datetime.combine(d, GC.market_hours.close, tzinfo=ET_TZ).astimezone(timezone.utc)
     return start, end
 
 
 def _trading_date(ts: datetime) -> date:
     """CME trading date owning UTC instant ``ts`` (the session rolls at 18:00 ET)."""
     et = ts.astimezone(ET_TZ)
-    if et.time() >= time(18, 0):
+    if et.time() >= GC.market_hours.open:
         return et.date() + timedelta(days=1)
     return et.date()
 

@@ -13,11 +13,11 @@ from typing import Any
 from sqlalchemy import func, select, text
 
 from ..core.active_instrument import get_active_instrument
-from ..core.market_hours import is_gc_market_open
 from ..core.models import DailyBarModel, DataCoverageModel
 from ..feeds.bars.repository import MinuteBarModel
 from ..feeds.bars.series import Bar
 from ..feeds.historical import HistoricalBar, HistoricalBarFetcher
+from ..products.gc import GC
 
 logger = logging.getLogger(__name__)
 
@@ -898,7 +898,7 @@ def _market_open_windows(
 
     while cursor < end_ts:
         next_cursor = min(_next_minute_boundary(cursor), end_ts)
-        if is_gc_market_open(cursor):
+        if GC.market_hours.is_open(cursor):
             if window_start is None:
                 window_start = cursor
         elif window_start is not None:

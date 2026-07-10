@@ -55,7 +55,7 @@ class TestDiscoveryRetryLoop:
             delays.append(seconds)
 
         monkeypatch.setattr(feed_mod.asyncio, "sleep", fake_sleep)
-        monkeypatch.setattr(feed_mod, "is_gc_market_open", lambda: True)
+        monkeypatch.setattr(feed_mod, "_market_open", lambda: True)
 
         calls = {"n": 0}
 
@@ -94,7 +94,7 @@ class TestDiscoveryRetryLoop:
                 raise asyncio.CancelledError
 
         monkeypatch.setattr(feed_mod.asyncio, "sleep", fake_sleep)
-        monkeypatch.setattr(feed_mod, "is_gc_market_open", lambda: False)
+        monkeypatch.setattr(feed_mod, "_market_open", lambda: False)
 
         calls = {"n": 0}
 
@@ -122,7 +122,7 @@ class TestDiscoveryRetryLoop:
                 raise asyncio.CancelledError
 
         monkeypatch.setattr(feed_mod.asyncio, "sleep", fake_sleep)
-        monkeypatch.setattr(feed_mod, "is_gc_market_open", lambda: True)
+        monkeypatch.setattr(feed_mod, "_market_open", lambda: True)
 
         calls = {"n": 0}
 

@@ -177,19 +177,19 @@ async def _broadcast_liquidity_posts(
 
 
 def _market_data_broadcasts_allowed(now: datetime | None = None) -> bool:
-    from .core.market_hours import is_gc_market_open
+    from .products.gc import GC
 
-    return is_gc_market_open(now)
+    return GC.market_hours.is_open(now)
 
 
 def _current_gc_session_open(now: datetime) -> datetime | None:
     """Return the current GC session open in UTC, or None when GC is closed."""
-    from .core.market_hours import is_gc_market_open
     from .killzones.scheduler import _is_dst_active
+    from .products.gc import GC
 
     now_utc = now if now.tzinfo is not None else now.replace(tzinfo=timezone.utc)
     now_utc = now_utc.astimezone(timezone.utc)
-    if not is_gc_market_open(now_utc):
+    if not GC.market_hours.is_open(now_utc):
         return None
 
     open_hour = 22 if _is_dst_active(now_utc) else 23
@@ -203,15 +203,15 @@ def _current_gc_session_open(now: datetime) -> datetime | None:
 
 def _completed_gc_daily_session(now: datetime) -> tuple[date, datetime, datetime] | None:
     """Return (session_date, session_open, session_close) when a GC session just closed."""
-    from .core.market_hours import is_gc_market_open
+    from .products.gc import GC
 
     now_utc = now if now.tzinfo is not None else now.replace(tzinfo=timezone.utc)
     now_utc = now_utc.astimezone(timezone.utc)
-    if is_gc_market_open(now_utc):
+    if GC.market_hours.is_open(now_utc):
         return None
 
     close_probe = now_utc - timedelta(minutes=1)
-    if not is_gc_market_open(close_probe):
+    if not GC.market_hours.is_open(close_probe):
         return None
 
     session_open = _current_gc_session_open(close_probe)
@@ -443,17 +443,18 @@ def _coverage_audit_window(now: datetime) -> tuple[datetime, datetime]:
     The boundary is the daily 18:00 ET reopen marker, converted back to UTC so
     the audit stays aligned across DST changes without hard-coding 21/22/23.
     """
-    from .core.market_hours import COMEX_GOLD_HOURS, ET_TZ
+    from .products.gc import GC
 
+    hours = GC.market_hours
     now_utc = _as_utc(now).astimezone(timezone.utc)
-    now_et = now_utc.astimezone(ET_TZ)
+    now_et = now_utc.astimezone(hours.tz)
     boundary_date = now_et.date()
-    if now_et.time() < COMEX_GOLD_HOURS["open"]:
+    if now_et.time() < hours.open:
         boundary_date -= timedelta(days=1)
     window_end_et = datetime.combine(
         boundary_date,
-        COMEX_GOLD_HOURS["open"],
-        tzinfo=ET_TZ,
+        hours.open,
+        tzinfo=hours.tz,
     )
     window_end = window_end_et.astimezone(timezone.utc)
     return window_end - timedelta(days=1), window_end
@@ -3081,10 +3082,10 @@ async def main() -> None:
         last 5 min) dedups the session-open brief against the 22:00 summer slot.
         """
         nonlocal _last_brief_generated_at
-        from .core.market_hours import is_gc_market_open
+        from .products.gc import GC
 
         now = datetime.now(timezone.utc)
-        if not is_gc_market_open(now):
+        if not GC.market_hours.is_open(now):
             logger.info("Hourly brief skipped: GC market closed (hour=%s)", now.hour)
             return None
         if (
@@ -3409,10 +3410,10 @@ async def main() -> None:
         await weekly_brief_catch_up()
 
     async def _periodic_live_bias_catch_up() -> None:
-        from .core.market_hours import is_gc_market_open
+        from .products.gc import GC
 
         now = datetime.now(timezone.utc)
-        if not is_gc_market_open(now):
+        if not GC.market_hours.is_open(now):
             return
         if brief_generation_lock.locked():
             logger.info("Live bias catch-up skipped: brief generation already running")
@@ -3721,8 +3722,8 @@ async def main() -> None:
 
     # ── 13c. Snapshot broadcast loops ───────────────────────────────────────────
     async def liquidity_snapshot_loop():
-        from .core.market_hours import is_gc_market_open
         from .core.models import liquidity_key_level_snapshot_to_row_dict
+        from .products.gc import GC
 
         last_sent: datetime | None = None
 
@@ -3736,7 +3737,7 @@ async def main() -> None:
                 if _snapshot_due(
                     last_sent=last_sent,
                     now=now,
-                    market_open=is_gc_market_open(now),
+                    market_open=GC.market_hours.is_open(now),
                     interval_seconds=600,
                 ):
                     key_levels = await _broadcast_liquidity_posts(
@@ -3810,7 +3811,7 @@ async def main() -> None:
             await asyncio.sleep(15)
 
     async def svi_snapshot_loop():
-        from .core.market_hours import is_gc_market_open
+        from .products.gc import GC
 
         last_sent: datetime | None = None
         last_sent_svi_timestamp: datetime | None = None
@@ -3833,7 +3834,7 @@ async def main() -> None:
                 if _snapshot_due(
                     last_sent=last_sent,
                     now=now,
-                    market_open=is_gc_market_open(now),
+                    market_open=GC.market_hours.is_open(now),
                     interval_seconds=600,
                 ) and _has_new_svi_update(
                     latest_update_timestamp=svi_update.timestamp,
@@ -3866,7 +3867,7 @@ async def main() -> None:
             await asyncio.sleep(10)
 
     async def delta_snapshot_loop():
-        from .core.market_hours import is_gc_market_open
+        from .products.gc import GC
 
         last_sent: datetime | None = None
 
@@ -3880,7 +3881,7 @@ async def main() -> None:
                 if _snapshot_due(
                     last_sent=last_sent,
                     now=now,
-                    market_open=is_gc_market_open(now),
+                    market_open=GC.market_hours.is_open(now),
                     interval_seconds=600,
                 ):
                     state = delta.get_state(active_symbol)
@@ -3904,7 +3905,7 @@ async def main() -> None:
             await asyncio.sleep(30)
 
     async def hedging_snapshot_loop():
-        from .core.market_hours import is_gc_market_open
+        from .products.gc import GC
 
         last_sent: datetime | None = None
         last_sent_0dte: datetime | None = None
@@ -3926,7 +3927,7 @@ async def main() -> None:
                 should_send = _hedging_snapshot_due(
                     last_sent=last_sent,
                     now=now,
-                    market_open=is_gc_market_open(now),
+                    market_open=GC.market_hours.is_open(now),
                     has_latest_hedging=hedging_event is not None,
                 )
                 if should_send:
@@ -3953,7 +3954,7 @@ async def main() -> None:
                     should_send_0dte = _hedging_snapshot_due(
                         last_sent=last_sent_0dte,
                         now=now,
-                        market_open=is_gc_market_open(now),
+                        market_open=GC.market_hours.is_open(now),
                         has_latest_hedging=hedging_event is not None,
                     )
                     if should_send_0dte:
@@ -3977,7 +3978,7 @@ async def main() -> None:
 
     async def specialist_live_signal_loop():
         """Run the promoted specialist-fused production loop on fixed 10-minute slots."""
-        from .core.market_hours import is_gc_market_open
+        from .products.gc import GC
         from .signals.repository import save_signal as _save_signal
 
         interval_seconds = ai_config.signal_interval_seconds
@@ -3997,7 +3998,7 @@ async def main() -> None:
                 while next_due <= now:
                     next_due += timedelta(seconds=interval_seconds)
 
-                if not is_gc_market_open(now):
+                if not GC.market_hours.is_open(now):
                     continue
 
                 snapshot = orchestrator.get_live_specialist_bias()
@@ -4258,11 +4259,11 @@ async def main() -> None:
                         await bot.broadcast_to_all_threads(format_market_open())
                         logger.info("Market open broadcast sent")
                 else:
-                    from .core.market_hours import get_closure_reason
+                    from .products.gc import GC
 
                     holiday = calendar.get_holiday_today()
                     holiday_name = holiday["name"] if holiday else None
-                    closure = get_closure_reason(now, holiday_name=holiday_name)
+                    closure = GC.market_hours.get_closure_reason(now, holiday_name=holiday_name)
                     if market_feeds_connected:
                         # closure is None during the routine daily CME break;
                         # preserve the trailing delta windows across it.
@@ -4339,12 +4340,12 @@ async def main() -> None:
     await bot.start()
 
     if not market_data_allowed(datetime.now(timezone.utc)):
-        from .core.market_hours import get_closure_reason
+        from .products.gc import GC
         from .telegram.formatters import format_market_closed
 
         holiday = calendar.get_holiday_today()
         holiday_name = holiday["name"] if holiday else None
-        closure = get_closure_reason(datetime.now(timezone.utc), holiday_name=holiday_name)
+        closure = GC.market_hours.get_closure_reason(datetime.now(timezone.utc), holiday_name=holiday_name)
         if closure is not None:
             already_sent = False
             try:
@@ -4440,10 +4441,10 @@ async def main() -> None:
     asyncio.create_task(weekly_brief_catch_up())
 
     async def _startup_bias_brief() -> None:
-        from .core.market_hours import is_gc_market_open
+        from .products.gc import GC
 
         now = datetime.now(timezone.utc)
-        if not is_gc_market_open(now):
+        if not GC.market_hours.is_open(now):
             logger.info("Startup brief skipped: GC market closed")
             return
         snapshot = orchestrator.get_live_specialist_bias()

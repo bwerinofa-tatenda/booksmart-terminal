@@ -15,7 +15,7 @@ from nats.aio.client import Client as NatsClient
 from nats.errors import SlowConsumerError
 
 from ...core.contract_calendar import GCContractCalendar
-from ...core.market_hours import is_gc_market_open
+from ...products.gc import GC
 from .base import BaseOptionsFeed
 from .config import (
     RithmicOptionsConfig,
@@ -28,6 +28,12 @@ from ..types import FeedStatus, OptionsChainSnapshot, OptionQuote, OptionType
 from ..uoa.types import OptionSide, OptionTrade, TradeSide
 
 logger = logging.getLogger(__name__)
+
+
+def _market_open() -> bool:
+    """GC options market-hours gate — delegates to the GC product spec."""
+    return GC.market_hours.is_open()
+
 
 # NormalizedTick MessagePack integer keys (matches C# NormalizedTick.cs)
 _K_TYPE = 0
@@ -1162,7 +1168,7 @@ class NatsOptionsFeed(BaseOptionsFeed):
                 break
             # Don't burn discovery cost while the market is closed or another
             # discovery (subscribe / recalibration) is already running.
-            if not is_gc_market_open() or self._discovery_in_progress:
+            if not _market_open() or self._discovery_in_progress:
                 continue
 
             # Keep deferring until a real, fresh spot arrives — never subscribe a
@@ -1203,7 +1209,7 @@ class NatsOptionsFeed(BaseOptionsFeed):
 
     def is_market_open(self) -> bool:
         """Check if CME GC options market is open."""
-        return is_gc_market_open()
+        return _market_open()
 
     def get_status(self) -> FeedStatus:
         """Return current feed status."""

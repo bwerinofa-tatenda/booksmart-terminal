@@ -13,7 +13,6 @@ from sqlalchemy import and_, func, or_, select
 
 from ..core import runtime_flags
 from ..core.active_instrument import get_active_instrument
-from ..core.market_hours import is_gc_market_open
 from ..core.models import (
     BboQuoteModel,
     ClustererCheckpointModel,
@@ -28,6 +27,7 @@ from ..indicators.large_trades import LargeTradeAlert
 from ..killzones.scheduler import _is_dst_active
 from ..options.feeds.config import parse_option_symbol, resolve_option_expiry_datetime
 from ..options.uoa.types import OptionSide, OptionTrade, TradeSide
+from ..products.gc import GC
 
 logger = logging.getLogger(__name__)
 
@@ -62,7 +62,7 @@ def _within_window(
 
 def _current_gc_session_open(now: datetime) -> datetime | None:
     now_utc = _coerce_utc(now)
-    if not is_gc_market_open(now_utc):
+    if not GC.market_hours.is_open(now_utc):
         return None
 
     # Intentional: seed against the true 18:00 ET session open, not the

@@ -23,8 +23,9 @@ import logging
 from datetime import date, datetime, timedelta, timezone
 from typing import TYPE_CHECKING
 
-from ...core.market_hours import COMEX_GOLD_HOURS, ET_TZ
+from ...core.market_hours import ET_TZ
 from ...killzones.scheduler import recent_trading_dates, session_group_window_utc
+from ...products.gc import GC
 
 if TYPE_CHECKING:
     from ...feeds.bars.repository import BarRepository
@@ -472,9 +473,9 @@ def _trading_date_window_utc(d: date) -> tuple[datetime, datetime]:
     inside the span (gaps are fine).
     """
     open_et = datetime.combine(
-        d - timedelta(days=1), COMEX_GOLD_HOURS["open"], tzinfo=ET_TZ
+        d - timedelta(days=1), GC.market_hours.open, tzinfo=ET_TZ
     )
-    close_et = datetime.combine(d, COMEX_GOLD_HOURS["close"], tzinfo=ET_TZ)
+    close_et = datetime.combine(d, GC.market_hours.close, tzinfo=ET_TZ)
     start = open_et.astimezone(timezone.utc)
     # End strictly before the 17:00 ET close so the next 18:00 ET session is
     # excluded; load_range is end-inclusive on the epoch, so step back one second.

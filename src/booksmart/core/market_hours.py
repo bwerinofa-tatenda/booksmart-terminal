@@ -1,8 +1,17 @@
-"""COMEX Gold futures market hours and maintenance windows."""
+"""COMEX Gold futures market hours and maintenance windows.
+
+The canonical trading-hours logic now lives on ``products.MarketHoursSpec``
+(see ``products/gc.py``). ``is_gc_market_open`` / ``get_closure_reason`` are
+deprecated shims that delegate to the GC spec (single source of truth); new
+code should resolve ``products.get_product(...).market_hours`` directly. The
+CME holiday table moved to ``products.cme_holidays`` and is re-exported here
+(via ``__getattr__``) for backward compatibility. ``ET_TZ`` and
+``is_maintenance_window`` stay here as Rithmic platform facts.
+"""
 
 from __future__ import annotations
 
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import datetime, time, timezone
 from zoneinfo import ZoneInfo
 
 
@@ -12,30 +21,6 @@ COMEX_GOLD_HOURS = {
     "close": time(17, 0),
     "daily_break_start": time(17, 0),
     "daily_break_end": time(18, 0),
-}
-
-CME_HOLIDAYS_2026: list[date] = [
-    date(2026, 1, 1),
-    date(2026, 1, 19),
-    date(2026, 2, 16),
-    date(2026, 4, 3),
-    date(2026, 5, 25),
-    date(2026, 7, 3),
-    date(2026, 9, 7),
-    date(2026, 11, 26),
-    date(2026, 12, 25),
-]
-
-CME_HOLIDAY_NAMES: dict[date, str] = {
-    date(2026, 1, 1): "New Year's Day",
-    date(2026, 1, 19): "Martin Luther King Jr. Day",
-    date(2026, 2, 16): "Presidents' Day",
-    date(2026, 4, 3): "Good Friday",
-    date(2026, 5, 25): "Memorial Day",
-    date(2026, 7, 3): "Independence Day (Observed)",
-    date(2026, 9, 7): "Labor Day",
-    date(2026, 11, 26): "Thanksgiving",
-    date(2026, 12, 25): "Christmas Day",
 }
 
 ET_TZ = ZoneInfo("America/New_York")
@@ -58,32 +43,15 @@ def _coerce_utc(now_utc: datetime | None) -> datetime:
 
 
 def is_gc_market_open(now_utc: datetime | None = None) -> bool:
-    """Check if COMEX Gold futures market is currently open."""
-    now_et = _coerce_utc(now_utc).astimezone(ET_TZ)
-    day = now_et.weekday()
-    current_time = now_et.time()
+    """Deprecated shim — delegates to the GC product spec (single source of truth).
 
-    if now_et.date() in CME_HOLIDAYS_2026:
-        return False
+    Retained for the internal ``is_market_open`` / ``get_market_status`` chain
+    and external callers; new code should use the product's
+    ``market_hours.is_open(...)``.
+    """
+    from ..products.gc import GC
 
-    if day == 5:
-        return False
-
-    if day == 4 and current_time >= COMEX_GOLD_HOURS["close"]:
-        return False
-
-    if day == 6 and current_time < COMEX_GOLD_HOURS["open"]:
-        return False
-
-    if day in (0, 1, 2, 3):
-        if (
-            COMEX_GOLD_HOURS["daily_break_start"]
-            <= current_time
-            < COMEX_GOLD_HOURS["daily_break_end"]
-        ):
-            return False
-
-    return True
+    return GC.market_hours.is_open(now_utc)
 
 
 def is_market_open(now_utc: datetime | None = None) -> bool:
@@ -106,37 +74,10 @@ def is_maintenance_window(now_utc: datetime | None = None) -> bool:
 def get_closure_reason(
     now_utc: datetime | None = None, holiday_name: str | None = None
 ) -> dict | None:
-    """Return a dict describing why the market is closed, or ``None`` if open.
+    """Deprecated shim — delegates to the GC product spec's market hours."""
+    from ..products.gc import GC
 
-    Extended closures (holidays, weekends) return a dict; the daily
-    17:00-18:00 ET maintenance break returns ``None`` so callers can
-    distinguish broadcast-worthy closures from routine breaks.
-    """
-    now = _coerce_utc(now_utc)
-    now_et = now.astimezone(ET_TZ)
-    day = now_et.weekday()
-    current_time = now_et.time()
-
-    if is_gc_market_open(now):
-        return None
-
-    if now_et.date() in CME_HOLIDAYS_2026:
-        name = holiday_name or CME_HOLIDAY_NAMES.get(now_et.date(), "CME Holiday")
-        key = f"holiday:{now_et.date().isoformat()}"
-        return {"type": "holiday", "name": name, "next_open": "Next business day 18:00 ET", "key": key}
-
-    # Weekend closure spans Friday close → Sunday open; use the Friday date as stable key
-    if day == 5:
-        friday = now_et.date() - timedelta(days=1)
-        return {"type": "weekend", "name": "Weekend", "next_open": "Sunday 18:00 ET", "key": f"weekend:{friday.isoformat()}"}
-    if day == 4 and current_time >= COMEX_GOLD_HOURS["close"]:
-        return {"type": "weekend", "name": "Weekend", "next_open": "Sunday 18:00 ET", "key": f"weekend:{now_et.date().isoformat()}"}
-    if day == 6 and current_time < COMEX_GOLD_HOURS["open"]:
-        friday = now_et.date() - timedelta(days=2)
-        return {"type": "weekend", "name": "Weekend", "next_open": "Today 18:00 ET", "key": f"weekend:{friday.isoformat()}"}
-
-    # Daily break — not an extended closure
-    return None
+    return GC.market_hours.get_closure_reason(now_utc, holiday_name=holiday_name)
 
 
 def get_market_status(now_utc: datetime | None = None) -> dict:
@@ -167,3 +108,14 @@ def get_market_status(now_utc: datetime | None = None) -> dict:
         "next_open": next_open,
         "expect_data": market_open and not in_maintenance,
     }
+
+
+def __getattr__(name: str):
+    # Compatibility re-export: the shared CME holiday table moved to
+    # ``products.cme_holidays`` in WP1b. Existing ``from ..core.market_hours
+    # import CME_HOLIDAYS_2026`` imports keep working via PEP 562.
+    if name in ("CME_HOLIDAYS_2026", "CME_HOLIDAY_NAMES"):
+        from ..products import cme_holidays
+
+        return getattr(cme_holidays, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

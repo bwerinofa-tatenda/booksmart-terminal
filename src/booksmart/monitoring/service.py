@@ -23,10 +23,15 @@ from sqlalchemy import text
 from ..core.database import get_pg_session, pg_health_check
 from ..core.models import SystemMetricModel
 from ..core.timezone import format_local
-from .market_hours import is_gc_market_open
+from ..products.gc import GC
 from .registry import MetricsRegistry
 
 logger = structlog.get_logger(__name__)
+
+
+def _market_open(now: datetime | None = None) -> bool:
+    """Market-hours gate — delegates to the GC product spec (single source)."""
+    return GC.market_hours.is_open(now)
 
 # ── Threshold definitions ────────────────────────────────────────────────────
 
@@ -347,7 +352,7 @@ class MonitoringService:
         if points:
             await self._persist_metrics(points)
 
-        market_open = is_gc_market_open(now)
+        market_open = _market_open(now)
 
         # 3. Evaluate thresholds
         snapshot = {f"{p.component}.{p.metric_name}": p.value for p in points}
