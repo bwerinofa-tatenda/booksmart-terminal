@@ -1158,7 +1158,28 @@ async def main() -> None:
     settings = load_config()
     ai_config = load_ai_config()
     tg_config = load_telegram_config()
-    large_trade_config = load_large_trade_config()
+
+    # ── 2b. Active product spec + analysis template ─────────────────────────
+    # Resolve the active product from its root symbol (env RITHMIC_ROOT_SYMBOL,
+    # default GC) and load + apply its AnalysisTemplate BEFORE constructing any
+    # config-consuming component. Precedence everywhere: env > template > default.
+    from .core.active_instrument import ActiveInstrumentProvider
+    from .products import get_product_by_root
+    from .products.templates import apply_template, load_product_template
+
+    product_spec = get_product_by_root(ActiveInstrumentProvider.from_env().root_symbol)
+    analysis_template = load_product_template(product_spec)
+    apply_template(analysis_template, logger=logger)
+    _ai_tmpl = analysis_template.ai
+    brief_title = (_ai_tmpl.brief_title if _ai_tmpl else None) or "GOLD MARKET BRIEF"
+    daily_brief_title = (_ai_tmpl.daily_brief_title if _ai_tmpl else None) or "GOLD DAILY BRIEF"
+    logger.info(
+        "Analysis template loaded: %s (product=%s)",
+        (analysis_template.meta or {}).get("id", "?"),
+        product_spec.product_id,
+    )
+
+    large_trade_config = load_large_trade_config(analysis_template)
     options_settings = load_options_config()
     nats_config = None
     if settings.feed_mode == FeedMode.NATS:
@@ -1321,7 +1342,6 @@ async def main() -> None:
     # ── 6. Indicators ───────────────────────────────────────────────────────
     from .indicators.absorption.detector import AbsorptionDetector
     from .indicators.absorption.flow_absorption import FlowAbsorptionDetector
-    from .indicators.absorption.config import FlowAbsorptionConfig
     from .indicators.delta.tracker import DeltaTracker
     from .indicators.liquidity.heatmap import LiquidityHeatmap
     from .indicators.liquidity.historical_levels import HistoricalLevelProvider
@@ -1336,11 +1356,15 @@ async def main() -> None:
 
     from .config import (
         load_absorption_config,
+        load_concentration_config,
+        load_flow_absorption_config,
         load_heatmap_config,
         load_volume_profile_config,
     )
 
-    absorption = AbsorptionDetector(event_bus, config=load_absorption_config(), order_book=order_book)
+    absorption = AbsorptionDetector(
+        event_bus, config=load_absorption_config(analysis_template), order_book=order_book
+    )
 
     # ── 6b. OHLCV bars / bar-returns ─────────────────────────────────────────
     # Live minute bars from the bridge feed a warm in-memory BarSeries; the
@@ -1366,11 +1390,11 @@ async def main() -> None:
     )
     flow_absorption = FlowAbsorptionDetector(
         event_bus,
-        config=FlowAbsorptionConfig(),
+        config=load_flow_absorption_config(analysis_template),
         returns_provider=bar_returns_provider if bars_cfg.enabled else None,
     )
-    heatmap_config = load_heatmap_config()
-    vp_config = load_volume_profile_config()
+    heatmap_config = load_heatmap_config(analysis_template)
+    vp_config = load_volume_profile_config(analysis_template)
     volume_profile = VolumeProfileTracker.from_heatmap_config(
         heatmap_config, vp_config=vp_config
     )
@@ -1441,8 +1465,13 @@ async def main() -> None:
     from .indicators.svi.tracker import SVITracker
     from .indicators.large_trades import LargeTradeTracker
 
-    svi = SVITracker(event_bus, config=load_svi_config())
-    large_trades = LargeTradeTracker(large_trade_config)
+    svi = SVITracker(event_bus, config=load_svi_config(analysis_template))
+    large_trades = LargeTradeTracker(
+        large_trade_config,
+        concentration_config=load_concentration_config(
+            analysis_template, price_anchor="last", close_on_opposite=False
+        ),
+    )
     logger.info("Indicators initialised (incl. SVI and large trades)")
 
     # ── 6a. Auto-roll wiring ─────────────────────────────────────────────────
@@ -2025,6 +2054,7 @@ async def main() -> None:
         uoa_thread_id=tg_config.uoa_thread_id,
         briefs_thread_id=tg_config.briefs_thread_id,
         news_thread_id=tg_config.news_thread_id,
+        brief_title=brief_title,
         key_level_bucket_ticks=heatmap.config.cluster_ticks,
         price_tick_size=heatmap.config.tick_size,
         on_large_trade_threshold_update=large_trades.set_threshold_contracts,
@@ -2384,7 +2414,7 @@ async def main() -> None:
             from .telegram.formatters import format_brief_message
 
             delivered = await bot.broadcast_brief(
-                format_brief_message(content, title="GOLD DAILY BRIEF")
+                format_brief_message(content, title=daily_brief_title)
             )
             if delivered:
                 logger.info(

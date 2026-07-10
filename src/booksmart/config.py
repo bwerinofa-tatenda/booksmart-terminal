@@ -4,9 +4,15 @@ from __future__ import annotations
 
 from enum import Enum
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings
+
+if TYPE_CHECKING:
+    from .indicators.absorption.config import FlowAbsorptionConfig
+    from .indicators.concentration import ConcentrationConfig
+    from .products.templates import AnalysisTemplate
 
 from .indicators.absorption.config import AbsorptionConfig
 from .indicators.large_trades.config import LargeTradeConfig
@@ -484,6 +490,28 @@ def load_ws_auth_config() -> WebSocketAuthConfig:
     return WebSocketAuthConfig()
 
 
+# ── Three-tier precedence helper: env var > template section > dataclass default ──
+#
+# ``settings`` is the env-overlay ``BaseSettings`` (all fields Optional, ``None``
+# when unset); ``template_section`` is the matching :class:`AnalysisTemplate`
+# sub-dataclass (``None`` fields = not set in the file); ``defaults`` is the base
+# config carrying the dataclass field defaults. A template that omits a key falls
+# through to the default — the golden snapshot proves gc-default is byte-equal to
+# no template.
+
+
+def _pick(settings, template_section, defaults, name: str):
+    if settings is not None:
+        env_val = getattr(settings, name, None)
+        if env_val is not None:
+            return env_val
+    if template_section is not None:
+        tmpl_val = getattr(template_section, name, None)
+        if tmpl_val is not None:
+            return tmpl_val
+    return getattr(defaults, name)
+
+
 class LargeTradeSettings(BaseSettings):
     threshold_contracts: int | None = None
     recent_alert_limit: int | None = None
@@ -495,40 +523,15 @@ class LargeTradeSettings(BaseSettings):
     model_config = {"env_prefix": "LARGE_TRADE_", "env_file": ".env", "extra": "ignore"}
 
 
-def load_large_trade_config() -> LargeTradeConfig:
+def load_large_trade_config(template: "AnalysisTemplate | None" = None) -> LargeTradeConfig:
     settings = LargeTradeSettings()
     defaults = LargeTradeConfig.for_gold()
+    section = getattr(template, "large_trades", None)
     return LargeTradeConfig(
-        threshold_contracts=(
-            settings.threshold_contracts
-            if settings.threshold_contracts is not None
-            else defaults.threshold_contracts
-        ),
-        recent_alert_limit=(
-            settings.recent_alert_limit
-            if settings.recent_alert_limit is not None
-            else defaults.recent_alert_limit
-        ),
-        followthrough_1m_threshold=(
-            settings.followthrough_1m_threshold
-            if settings.followthrough_1m_threshold is not None
-            else defaults.followthrough_1m_threshold
-        ),
-        followthrough_5m_threshold=(
-            settings.followthrough_5m_threshold
-            if settings.followthrough_5m_threshold is not None
-            else defaults.followthrough_5m_threshold
-        ),
-        followthrough_1m_window_seconds=(
-            settings.followthrough_1m_window_seconds
-            if settings.followthrough_1m_window_seconds is not None
-            else defaults.followthrough_1m_window_seconds
-        ),
-        followthrough_5m_window_seconds=(
-            settings.followthrough_5m_window_seconds
-            if settings.followthrough_5m_window_seconds is not None
-            else defaults.followthrough_5m_window_seconds
-        ),
+        **{
+            f.name: _pick(settings, section, defaults, f.name)
+            for f in defaults.__dataclass_fields__.values()
+        }
     )
 
 
@@ -557,16 +560,13 @@ class HeatmapSettings(BaseSettings):
     model_config = {"env_prefix": "HEATMAP_", "env_file": ".env", "extra": "ignore"}
 
 
-def load_heatmap_config() -> HeatmapConfig:
+def load_heatmap_config(template: "AnalysisTemplate | None" = None) -> HeatmapConfig:
     settings = HeatmapSettings()
     defaults = HeatmapConfig.for_gold()
+    section = getattr(template, "heatmap", None)
     return HeatmapConfig(
         **{
-            f.name: (
-                getattr(settings, f.name)
-                if hasattr(settings, f.name) and getattr(settings, f.name) is not None
-                else getattr(defaults, f.name)
-            )
+            f.name: _pick(settings, section, defaults, f.name)
             for f in defaults.__dataclass_fields__.values()
         }
     )
@@ -584,18 +584,59 @@ class AbsorptionSettings(BaseSettings):
     model_config = {"env_prefix": "ABSORPTION_", "env_file": ".env", "extra": "ignore"}
 
 
-def load_absorption_config() -> AbsorptionConfig:
+def load_absorption_config(template: "AnalysisTemplate | None" = None) -> AbsorptionConfig:
     settings = AbsorptionSettings()
     defaults = AbsorptionConfig.for_gold()
+    section = getattr(template, "absorption", None)
     return AbsorptionConfig(
         **{
-            f.name: (
-                getattr(settings, f.name)
-                if hasattr(settings, f.name) and getattr(settings, f.name) is not None
-                else getattr(defaults, f.name)
-            )
+            f.name: _pick(settings, section, defaults, f.name)
             for f in defaults.__dataclass_fields__.values()
         }
+    )
+
+
+def load_flow_absorption_config(template: "AnalysisTemplate | None" = None) -> FlowAbsorptionConfig:
+    """Flow-absorption config: template section > dataclass default (no env tier).
+
+    Constructed bare at the FlowAbsorption wiring today; the template feeds its
+    thresholds. The dataclass defaults are already the GC values.
+    """
+    from .indicators.absorption.config import FlowAbsorptionConfig
+
+    defaults = FlowAbsorptionConfig()
+    section = getattr(template, "flow_absorption", None)
+    return FlowAbsorptionConfig(
+        **{
+            f.name: _pick(None, section, defaults, f.name)
+            for f in defaults.__dataclass_fields__.values()
+        }
+    )
+
+
+def load_concentration_config(
+    template: "AnalysisTemplate | None" = None,
+    *,
+    price_anchor: str,
+    close_on_opposite: bool,
+) -> ConcentrationConfig:
+    """Meta-order ConcentrationConfig: template section > dataclass default.
+
+    ``tick_size`` (instrument fact) and the per-site ``price_anchor`` /
+    ``close_on_opposite`` args are NOT template-fed — the caller supplies the two
+    per-site args, which are preserved verbatim.
+    """
+    from .indicators.concentration import ConcentrationConfig
+
+    defaults = ConcentrationConfig()
+    section = getattr(template, "concentration", None)
+    kwargs = {
+        f.name: _pick(None, section, defaults, f.name)
+        for f in defaults.__dataclass_fields__.values()
+        if f.name not in ("price_anchor", "close_on_opposite")
+    }
+    return ConcentrationConfig(
+        price_anchor=price_anchor, close_on_opposite=close_on_opposite, **kwargs
     )
 
 
@@ -622,16 +663,13 @@ class SVISettings(BaseSettings):
     model_config = {"env_prefix": "SVI_", "env_file": ".env", "extra": "ignore"}
 
 
-def load_svi_config() -> SVIConfig:
+def load_svi_config(template: "AnalysisTemplate | None" = None) -> SVIConfig:
     settings = SVISettings()
     defaults = SVIConfig.for_gold()
+    section = getattr(template, "svi", None)
     return SVIConfig(
         **{
-            f.name: (
-                getattr(settings, f.name)
-                if hasattr(settings, f.name) and getattr(settings, f.name) is not None
-                else getattr(defaults, f.name)
-            )
+            f.name: _pick(settings, section, defaults, f.name)
             for f in defaults.__dataclass_fields__.values()
         }
     )
@@ -651,16 +689,15 @@ class VolumeProfileSettings(BaseSettings):
     model_config = {"env_prefix": "VOLUME_PROFILE_", "env_file": ".env", "extra": "ignore"}
 
 
-def load_volume_profile_config() -> VolumeProfileConfig:
+def load_volume_profile_config(
+    template: "AnalysisTemplate | None" = None,
+) -> VolumeProfileConfig:
     settings = VolumeProfileSettings()
     defaults = VolumeProfileConfig.for_gold()
+    section = getattr(template, "volume_profile", None)
     return VolumeProfileConfig(
         **{
-            f.name: (
-                getattr(settings, f.name)
-                if hasattr(settings, f.name) and getattr(settings, f.name) is not None
-                else getattr(defaults, f.name)
-            )
+            f.name: _pick(settings, section, defaults, f.name)
             for f in defaults.__dataclass_fields__.values()
         }
     )

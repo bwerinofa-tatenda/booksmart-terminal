@@ -37,8 +37,18 @@ class _FollowThroughWindow:
 
 
 class LargeTradeTracker:
-    def __init__(self, config: LargeTradeConfig | None = None) -> None:
+    def __init__(
+        self,
+        config: LargeTradeConfig | None = None,
+        concentration_config: ConcentrationConfig | None = None,
+    ) -> None:
         self.config = config or LargeTradeConfig()
+        # Template-fed (env > template > default) with the per-site burst-continuation
+        # args (price_anchor="last", close_on_opposite=False) preserved. When unset,
+        # falls back to the historical bare construction.
+        self._concentration_config = concentration_config or ConcentrationConfig(
+            price_anchor="last", close_on_opposite=False
+        )
         self._recent_alerts: deque[LargeTradeAlert] = deque(maxlen=self.config.recent_alert_limit)
         self._recent_followthroughs: deque[LargeTradeFollowThroughAlert] = deque(
             maxlen=self.config.recent_alert_limit
@@ -51,9 +61,7 @@ class LargeTradeTracker:
         self._trades_seen = 0
         self._alerts_fired = 0
         self._followthroughs_fired = 0
-        self._clusterer = MetaOrderClusterer(
-            ConcentrationConfig(price_anchor="last", close_on_opposite=False)
-        )
+        self._clusterer = MetaOrderClusterer(self._concentration_config)
 
     def reset_session(self) -> None:
         self._recent_alerts.clear()
@@ -84,9 +92,7 @@ class LargeTradeTracker:
             self._recent_followthroughs,
             maxlen=self.config.recent_alert_limit,
         )
-        self._clusterer = MetaOrderClusterer(
-            ConcentrationConfig(price_anchor="last", close_on_opposite=False)
-        )
+        self._clusterer = MetaOrderClusterer(self._concentration_config)
 
     def seed_recent_alerts(self, alerts: list[LargeTradeAlert]) -> None:
         for alert in alerts:

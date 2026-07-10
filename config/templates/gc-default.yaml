@@ -1,0 +1,104 @@
+# GC AnalysisTemplate — transcribed 1:1 from code (WP2).
+# Precedence: env var > this file > dataclass default.
+# The golden snapshot test proves loading this template is byte-equivalent to
+# not loading it. Instrument facts (tick_size) live in the ProductSpec, never here.
+# Killzones (OD-1) and buysell (§5.1) sections were dropped — not present here.
+meta: { id: gc-default, product: GC, status: production, calibrated: 2026-06-04 }
+
+absorption:                        # AbsorptionConfig.for_gold()  (indicators/absorption/config.py:50)
+  trigger_volume: 50
+  confirmation_window_ms: 45000
+  cooldown_ms: 30000
+
+flow_absorption:                   # FlowAbsorptionConfig defaults (constructed bare, main.py:1368)
+  delta_threshold_5m: 200
+  returns_floor_5m_points: 5.0
+  delta_threshold_10m: 400
+  returns_floor_10m_points: 10.0
+  ft_returns_floor_points: 5.0
+  min_window_fill_pct: 0.5
+  ft_resolve_grace_s: 60.0
+  cooldown_5m_s: 300.0
+  cooldown_10m_s: 600.0
+
+concentration:                     # ConcentrationConfig defaults (2 construction sites keep their
+  burst_timeout_seconds: 5.0       # per-site price_anchor / close_on_opposite arg overrides)
+  price_tolerance_ticks: 2
+  window_seconds: 300.0
+  min_window_volume: 50
+
+svi:                               # SVIConfig.for_gold()  (svi/config.py:110)
+  bucket_volume: 500
+  short_window: 10
+  long_window: 50
+  warm_up_buckets: 20
+  directional_min_buckets: 5
+
+large_trades:                      # LargeTradeConfig.for_gold()  (large_trades/config.py:30)
+  threshold_contracts: 20
+  recent_alert_limit: 10
+  followthrough_1m_threshold: 100
+  followthrough_5m_threshold: 500
+  followthrough_1m_window_seconds: 60.0
+  followthrough_5m_window_seconds: 300.0
+
+heatmap:                           # HeatmapConfig.for_gold()  (liquidity/config.py:88); tick_size
+  depth_levels: 3000               # comes from the spec, not this file
+  cluster_ticks: 20
+  min_cluster_persistence_pct: 0.10
+  min_cluster_volume: 5
+  marker_threshold: 10
+  distance_clip_dollars: 200.0
+  top_n_per_side: 8
+  hilo_enabled: true
+  naked_near_max_ticks: 200
+
+volume_profile:                    # VolumeProfileConfig.for_gold() == dataclass defaults
+  value_area_pct: 0.70
+  max_hvns: 9
+  hvn_prominence_pct: 0.25
+  lvn_max_pct: 0.40
+  naked_poc_lookback_sessions: 10
+  developing_va_enabled: false
+  developing_window_minutes: 120
+  developing_slice_minutes: 30
+  developing_min_coverage_minutes: 30
+
+uoa:                               # options/uoa/calibration.py (calibrated 2026-06-04) + ADV seeds
+  volume_adv_multipliers: { low: 2.0, medium: 5.0, high: 10.0, extreme: 20.0 }
+  block_premium_usd: { min: 100000, extreme: 2000000 }
+  short_dated: { max_dte: 2, max_delta: 0.30, min_contracts: 10 }
+  futures_adv_seed: 200000         # today GC_FUTURES_ADV_SEED (uoa/config.py:148)
+  options_adv_seed_per_strike: 500 # today GC_OPTIONS_ADV_SEED_PER_STRIKE (uoa/config.py:151)
+
+options_policy:                    # RithmicOptionsConfig policy fields (chain-structure facts → spec)
+  strike_band_dollars: 200.0
+  max_days_to_expiry: 75
+  weekly_max_days_to_expiry: 14
+
+options_engine:                    # REQUIRED for parity (review finding): main.py:2743 hardcodes 30
+  fetch_interval_min: 30           # today, but the dataclass defaults are 20 (config.py:129,
+                                   # options/config.py:17) — omitting this key would flip GC to 20
+
+price_regime:                      # delta/price_regime.py:23 (points; 5m/10m/15m deliberately absent)
+  "30m": { drift: 20.0, trend: 40.0 }
+  "1h":  { drift: 20.0, trend: 40.0 }
+  "4h":  { drift: 30.0, trend: 60.0 }
+  "8h":  { drift: 30.0, trend: 60.0 }
+  "12h": { drift: 40.0, trend: 80.0 }
+  "24h": { drift: 60.0, trend: 120.0 }
+
+reward_floors:                     # ai/prompt_builder.py:117-120
+  delta:          { 5m: 200, 10m: 400, 15m: 500, 30m: 600, 1h: 800, 4h: 1600, 8h: 1600 }
+  returns_points: { 5m: 5.0, 10m: 10.0, 15m: 12.5, 30m: 15.0, 1h: 20.0, 4h: 40.0, 8h: 40.0 }
+
+bias_tracker:                      # signals/bias_tracker.py:45 (tick itself comes from spec)
+  price_tolerance_ticks: 5         # today: 5 x $0.10 = $0.50
+
+ai:
+  skills:                          # current root paths; WP4 moves to skills/gc/ + updates this
+    macro: skills/market_macro.md
+    trader: skills/trader_expert.md
+    options: skills/options_flow.md
+  brief_title: "GOLD MARKET BRIEF"        # telegram/formatters.py:1063
+  daily_brief_title: "GOLD DAILY BRIEF"   # main.py:2387

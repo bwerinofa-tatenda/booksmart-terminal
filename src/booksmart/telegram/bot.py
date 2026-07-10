@@ -66,6 +66,7 @@ class BookSmartBot:
         uoa_thread_id: int = 2,
         briefs_thread_id: int = 3,
         news_thread_id: int = 2353,
+        brief_title: str = "GOLD MARKET BRIEF",
         key_level_bucket_ticks: int = 25,
         key_levels_top_n: int = 5,
         price_tick_size: float = 0.10,
@@ -91,6 +92,7 @@ class BookSmartBot:
         self.uoa_thread_id = uoa_thread_id
         self.briefs_thread_id = briefs_thread_id
         self.news_thread_id = news_thread_id
+        self.brief_title = brief_title
         self.key_level_bucket_ticks = max(1, int(key_level_bucket_ticks))
         self.key_levels_top_n = max(1, int(key_levels_top_n))
         self.price_tick_size = price_tick_size if price_tick_size > 0 else 0.10
@@ -621,7 +623,9 @@ class BookSmartBot:
     async def broadcast_brief(self, text: str | TelegramMessage) -> bool:
         if isinstance(text, TelegramMessage):
             return await self._send_to_topic(self.briefs_thread_id, text)
-        return await self._send_to_topic(self.briefs_thread_id, format_brief_message(text))
+        return await self._send_to_topic(
+            self.briefs_thread_id, format_brief_message(text, title=self.brief_title)
+        )
 
     async def broadcast_news(self, text: str) -> None:
         await self._send_to_topic(self.news_thread_id, text)

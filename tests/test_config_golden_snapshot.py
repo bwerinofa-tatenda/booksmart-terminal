@@ -55,8 +55,6 @@ from pathlib import Path
 
 import pytest
 
-import booksmart
-
 # ── Serialization ───────────────────────────────────────────────────────────
 
 _FIXTURE = Path(__file__).parent / "fixtures" / "golden_config_gc.json"
@@ -242,17 +240,23 @@ def test_telegram_config_has_exactly_15_threads_and_no_buysell(monkeypatch, tmp_
 
 
 def test_brief_titles_present_in_source(monkeypatch, tmp_path):
-    """The two brief titles resolve from signature default / main.py source."""
+    """The two brief titles are template-fed (WP2); gc-default.yaml is the source.
+
+    The market-brief formatter keeps its byte-stable default ("GOLD MARKET BRIEF")
+    so an un-titled call is unchanged; the titles now flow from the template.
+    """
     monkeypatch.chdir(tmp_path)
     _scrub_env(monkeypatch)
     from booksmart.telegram.formatters import format_brief_message
+    from booksmart.products.templates import TEMPLATES_DIR, load_template
 
     assert (
         inspect.signature(format_brief_message).parameters["title"].default
         == "GOLD MARKET BRIEF"
     )
-    main_src = (Path(booksmart.__file__).parent / "main.py").read_text(encoding="utf-8")
-    assert 'title="GOLD DAILY BRIEF"' in main_src
+    tmpl = load_template(TEMPLATES_DIR / "gc-default.yaml")
+    assert tmpl.ai.brief_title == "GOLD MARKET BRIEF"
+    assert tmpl.ai.daily_brief_title == "GOLD DAILY BRIEF"
 
 
 def test_golden_config_snapshot_clean_defaults(monkeypatch, tmp_path):
