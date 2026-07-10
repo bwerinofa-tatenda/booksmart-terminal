@@ -1,6 +1,12 @@
-"""GC Futures Contract Calendar — expiry dates, roll logic, and symbol building.
+"""Futures Contract Calendar — expiry dates, roll logic, and symbol building.
 
-CME Gold (GC) trades in even months only: Feb (G), Apr (J), Jun (M), Aug (Q), Oct (V), Dec (Z).
+A base :class:`ContractCalendar` holds the machinery shared by every CME-style
+futures product (symbol building, business-day/holiday math, front-month and
+roll logic). Product-specific expiry rules live in subclasses that override
+:meth:`ContractCalendar.calculate_expiry` / :meth:`calculate_first_notice`.
+
+CME Gold (GC) trades in even months only: Feb (G), Apr (J), Jun (M), Aug (Q),
+Oct (V), Dec (Z). Its rules live in :class:`GCContractCalendar`:
 Last Trade Date = 3rd-to-last business day of month PRIOR to contract month.
 First Notice Date = last business day of month two months prior to contract month.
 """
@@ -10,6 +16,26 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import ClassVar
+
+# Full CME month-code map (module level, GAP-8): shared by every calendar and
+# by :meth:`FuturesContract.contract_month`. :class:`GCContractCalendar` keeps
+# ClassVar aliases bound to these same dicts so existing references keep working.
+MONTH_CODE_TO_NUM: dict[str, int] = {
+    "F": 1,
+    "G": 2,
+    "H": 3,
+    "J": 4,
+    "K": 5,
+    "M": 6,
+    "N": 7,
+    "Q": 8,
+    "U": 9,
+    "V": 10,
+    "X": 11,
+    "Z": 12,
+}
+
+NUM_TO_MONTH_CODE: dict[int, str] = {v: k for k, v in MONTH_CODE_TO_NUM.items()}
 
 
 @dataclass(frozen=True)
@@ -36,48 +62,33 @@ class FuturesContract:
         return date(self.year, month, 1)
 
 
-class GCContractCalendar:
-    """Calendar for CME Gold (GC) futures contracts.
+class ContractCalendar:
+    """Base calendar for CME-style futures contracts.
 
-    GC trades in even months: Feb, Apr, Jun, Aug, Oct, Dec.
+    Holds the machinery common to every product — symbol building, business-day
+    and holiday math, front-month selection, and roll logic. Expiry rules are
+    product-specific: subclasses override :meth:`calculate_expiry` and
+    :meth:`calculate_first_notice`.
     """
 
-    ROOT: ClassVar[str] = "GC"
-    EXCHANGE: ClassVar[str] = "COMEX"
-
-    # Month codes for GC (even months only)
-    GC_MONTH_CODES: ClassVar[tuple[str, ...]] = ("G", "J", "M", "Q", "V", "Z")
-
-    # Full month code mapping
-    MONTH_CODE_TO_NUM: ClassVar[dict[str, int]] = {
-        "F": 1,
-        "G": 2,
-        "H": 3,
-        "J": 4,
-        "K": 5,
-        "M": 6,
-        "N": 7,
-        "Q": 8,
-        "U": 9,
-        "V": 10,
-        "X": 11,
-        "Z": 12,
-    }
-
-    NUM_TO_MONTH_CODE: ClassVar[dict[int, str]] = {v: k for k, v in MONTH_CODE_TO_NUM.items()}
-
-    # GC contract months (even months)
-    GC_CONTRACT_MONTHS: ClassVar[tuple[int, ...]] = (2, 4, 6, 8, 10, 12)
-
-    # Default roll window: days before first notice date to start rolling
-    DEFAULT_ROLL_DAYS: ClassVar[int] = 5
-
-    def __init__(self, roll_days: int = DEFAULT_ROLL_DAYS) -> None:
-        """Initialize calendar with roll window configuration.
+    def __init__(
+        self,
+        root: str,
+        exchange: str,
+        contract_months: tuple[int, ...],
+        roll_days: int = 5,
+    ) -> None:
+        """Initialize calendar with product facts and roll window.
 
         Args:
+            root: Root symbol (e.g., "GC").
+            exchange: Exchange code (e.g., "COMEX").
+            contract_months: Delivery months (1-12) the product trades.
             roll_days: Number of business days before first notice to trigger roll.
         """
+        self.root = root
+        self.exchange = exchange
+        self.contract_months = contract_months
         self.roll_days = roll_days
 
     def build_symbol(self, root: str, month_code: str, year: int) -> str:
@@ -106,65 +117,18 @@ class GCContractCalendar:
         return contract.instrument
 
     def calculate_expiry(self, month_code: str, year: int) -> date:
-        """Calculate Last Trade Date for a GC contract.
+        """Calculate the Last Trade Date for a contract (product-specific).
 
-        GC Last Trade Date = 3rd-to-last business day of month PRIOR to contract month.
-
-        Args:
-            month_code: Contract month code (e.g., "J" for April)
-            year: Contract year
-
-        Returns:
-            Last trading date
+        Subclasses must override with the product's expiry rule.
         """
-        contract_month = self.MONTH_CODE_TO_NUM[month_code]
-
-        # Get the prior month
-        if contract_month == 1:
-            prior_month = 12
-            prior_year = year - 1
-        else:
-            prior_month = contract_month - 1
-            prior_year = year
-
-        # Find last day of prior month
-        if prior_month == 12:
-            last_day = date(prior_year, 12, 31)
-        else:
-            last_day = date(prior_year, prior_month + 1, 1) - timedelta(days=1)
-
-        # Find 3rd-to-last business day
-        return self._nth_last_business_day(last_day, 3)
+        raise NotImplementedError
 
     def calculate_first_notice(self, month_code: str, year: int) -> date:
-        """Calculate First Notice Date for a GC contract.
+        """Calculate the First Notice Date for a contract (product-specific).
 
-        First Notice Date = last business day of month two months prior to contract month.
-
-        Args:
-            month_code: Contract month code (e.g., "J" for April)
-            year: Contract year
-
-        Returns:
-            First notice date
+        Subclasses must override with the product's first-notice rule.
         """
-        contract_month = self.MONTH_CODE_TO_NUM[month_code]
-
-        # Get two months prior
-        prior_month = contract_month - 2
-        prior_year = year
-        if prior_month <= 0:
-            prior_month += 12
-            prior_year -= 1
-
-        # Find last day of that month
-        if prior_month == 12:
-            last_day = date(prior_year, 12, 31)
-        else:
-            last_day = date(prior_year, prior_month + 1, 1) - timedelta(days=1)
-
-        # Find last business day
-        return self._nth_last_business_day(last_day, 1)
+        raise NotImplementedError
 
     def _nth_last_business_day(self, from_date: date, n: int) -> date:
         """Find the nth-to-last business day ending on or before from_date.
@@ -327,16 +291,16 @@ class GCContractCalendar:
         Returns:
             FuturesContract instance
         """
-        symbol = self.build_symbol(self.ROOT, month_code, year)
+        symbol = self.build_symbol(self.root, month_code, year)
         expiry = self.calculate_expiry(month_code, year)
         first_notice = self.calculate_first_notice(month_code, year)
 
         return FuturesContract(
             symbol=symbol,
-            root=self.ROOT,
+            root=self.root,
             month_code=month_code,
             year=year,
-            exchange=self.EXCHANGE,
+            exchange=self.exchange,
             expiry_date=expiry,
             first_notice_date=first_notice,
         )
@@ -357,21 +321,21 @@ class GCContractCalendar:
         year = as_of.year
         month = as_of.month
 
-        # Find the next GC contract month
+        # Find the next contract month
         for _ in range(12):  # Max 12 iterations to find next contract
-            # Find next even month
-            if month not in self.GC_CONTRACT_MONTHS:
-                # Find next even month
-                for m in self.GC_CONTRACT_MONTHS:
+            # Find next delivery month
+            if month not in self.contract_months:
+                # Find next delivery month
+                for m in self.contract_months:
                     if m > month:
                         month = m
                         break
                 else:
                     # Wrap to next year
-                    month = self.GC_CONTRACT_MONTHS[0]
+                    month = self.contract_months[0]
                     year += 1
 
-            month_code = self.NUM_TO_MONTH_CODE[month]
+            month_code = NUM_TO_MONTH_CODE[month]
             contract = self.get_contract(month_code, year)
 
             # Check if this contract is still active (before first notice)
@@ -379,12 +343,12 @@ class GCContractCalendar:
                 return contract
 
             # Move to next contract month
-            idx = self.GC_CONTRACT_MONTHS.index(month)
-            if idx == len(self.GC_CONTRACT_MONTHS) - 1:
-                month = self.GC_CONTRACT_MONTHS[0]
+            idx = self.contract_months.index(month)
+            if idx == len(self.contract_months) - 1:
+                month = self.contract_months[0]
                 year += 1
             else:
-                month = self.GC_CONTRACT_MONTHS[idx + 1]
+                month = self.contract_months[idx + 1]
 
         # Fallback (shouldn't reach here)
         raise ValueError(f"Could not find front month contract for {as_of}")
@@ -398,18 +362,18 @@ class GCContractCalendar:
         Returns:
             Next contract in the series
         """
-        current_month = self.MONTH_CODE_TO_NUM[contract.month_code]
-        idx = self.GC_CONTRACT_MONTHS.index(current_month)
+        current_month = MONTH_CODE_TO_NUM[contract.month_code]
+        idx = self.contract_months.index(current_month)
 
-        if idx == len(self.GC_CONTRACT_MONTHS) - 1:
-            # December -> February next year
-            next_month = self.GC_CONTRACT_MONTHS[0]
+        if idx == len(self.contract_months) - 1:
+            # Last delivery month -> first delivery month next year
+            next_month = self.contract_months[0]
             next_year = contract.year + 1
         else:
-            next_month = self.GC_CONTRACT_MONTHS[idx + 1]
+            next_month = self.contract_months[idx + 1]
             next_year = contract.year
 
-        next_month_code = self.NUM_TO_MONTH_CODE[next_month]
+        next_month_code = NUM_TO_MONTH_CODE[next_month]
         return self.get_contract(next_month_code, next_year)
 
     def days_until_roll(self, as_of: date) -> int:
@@ -476,3 +440,102 @@ class GCContractCalendar:
             current = self.get_next_contract(current)
 
         return contracts
+
+
+class GCContractCalendar(ContractCalendar):
+    """Calendar for CME Gold (GC) futures contracts.
+
+    GC trades in even months: Feb, Apr, Jun, Aug, Oct, Dec.
+    """
+
+    ROOT: ClassVar[str] = "GC"
+    EXCHANGE: ClassVar[str] = "COMEX"
+
+    # Month codes for GC (even months only)
+    GC_MONTH_CODES: ClassVar[tuple[str, ...]] = ("G", "J", "M", "Q", "V", "Z")
+
+    # Full month code mapping — ClassVar aliases bound to the module-level dicts
+    # (GAP-8) so ``GCContractCalendar.MONTH_CODE_TO_NUM`` / ``self.MONTH_CODE_TO_NUM``
+    # keep resolving after the hoist.
+    MONTH_CODE_TO_NUM: ClassVar[dict[str, int]] = MONTH_CODE_TO_NUM
+    NUM_TO_MONTH_CODE: ClassVar[dict[int, str]] = NUM_TO_MONTH_CODE
+
+    # GC contract months (even months)
+    GC_CONTRACT_MONTHS: ClassVar[tuple[int, ...]] = (2, 4, 6, 8, 10, 12)
+
+    # Default roll window: days before first notice date to start rolling
+    DEFAULT_ROLL_DAYS: ClassVar[int] = 5
+
+    def __init__(self, roll_days: int = DEFAULT_ROLL_DAYS) -> None:
+        """Initialize calendar with roll window configuration.
+
+        Args:
+            roll_days: Number of business days before first notice to trigger roll.
+        """
+        super().__init__(
+            root=self.ROOT,
+            exchange=self.EXCHANGE,
+            contract_months=self.GC_CONTRACT_MONTHS,
+            roll_days=roll_days,
+        )
+
+    def calculate_expiry(self, month_code: str, year: int) -> date:
+        """Calculate Last Trade Date for a GC contract.
+
+        GC Last Trade Date = 3rd-to-last business day of month PRIOR to contract month.
+
+        Args:
+            month_code: Contract month code (e.g., "J" for April)
+            year: Contract year
+
+        Returns:
+            Last trading date
+        """
+        contract_month = self.MONTH_CODE_TO_NUM[month_code]
+
+        # Get the prior month
+        if contract_month == 1:
+            prior_month = 12
+            prior_year = year - 1
+        else:
+            prior_month = contract_month - 1
+            prior_year = year
+
+        # Find last day of prior month
+        if prior_month == 12:
+            last_day = date(prior_year, 12, 31)
+        else:
+            last_day = date(prior_year, prior_month + 1, 1) - timedelta(days=1)
+
+        # Find 3rd-to-last business day
+        return self._nth_last_business_day(last_day, 3)
+
+    def calculate_first_notice(self, month_code: str, year: int) -> date:
+        """Calculate First Notice Date for a GC contract.
+
+        First Notice Date = last business day of month two months prior to contract month.
+
+        Args:
+            month_code: Contract month code (e.g., "J" for April)
+            year: Contract year
+
+        Returns:
+            First notice date
+        """
+        contract_month = self.MONTH_CODE_TO_NUM[month_code]
+
+        # Get two months prior
+        prior_month = contract_month - 2
+        prior_year = year
+        if prior_month <= 0:
+            prior_month += 12
+            prior_year -= 1
+
+        # Find last day of that month
+        if prior_month == 12:
+            last_day = date(prior_year, 12, 31)
+        else:
+            last_day = date(prior_year, prior_month + 1, 1) - timedelta(days=1)
+
+        # Find last business day
+        return self._nth_last_business_day(last_day, 1)

@@ -29,7 +29,8 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Awaitable, Callable, TYPE_CHECKING
 
-from .contract_calendar import FuturesContract, GCContractCalendar
+from ..products.registry import get_product_by_root
+from .contract_calendar import ContractCalendar, FuturesContract
 
 if TYPE_CHECKING:
     from ..feeds.nats_feed import NatsFeed
@@ -120,9 +121,18 @@ class ActiveInstrumentProvider:
         roll_days: int = 5,
         contract_override: str | None = None,
         root_symbol: str = "GC",
-        exchange: str = "COMEX",
+        exchange: str | None = None,
+        calendar: ContractCalendar | None = None,
     ) -> None:
-        self._calendar = GCContractCalendar(roll_days=roll_days)
+        # Calendar and exchange default to the registered product for
+        # ``root_symbol`` (loud KeyError if unknown — never a gold fallback).
+        if calendar is None or exchange is None:
+            spec = get_product_by_root(root_symbol)
+            if calendar is None:
+                calendar = type(spec.calendar)(roll_days=roll_days)
+            if exchange is None:
+                exchange = spec.exchange
+        self._calendar = calendar
         self._override = contract_override or None
         self._root_symbol = root_symbol
         self._exchange = exchange

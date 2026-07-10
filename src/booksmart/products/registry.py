@@ -1,0 +1,42 @@
+"""Product registry — keyed by ``product_id``, with a lookup-by-root helper.
+
+An unknown ``product_id`` (or root) raises a loud ``KeyError`` — there is never
+a silent gold fallback.
+"""
+
+from __future__ import annotations
+
+from .base import ProductSpec
+from .gc import GC
+
+_REGISTRY: dict[str, ProductSpec] = {}
+
+
+def register(spec: ProductSpec) -> None:
+    """Register a product spec under its ``product_id``."""
+    _REGISTRY[spec.product_id] = spec
+
+
+def get_product(product_id: str) -> ProductSpec:
+    """Return the spec for ``product_id`` or raise a loud ``KeyError``."""
+    try:
+        return _REGISTRY[product_id]
+    except KeyError:
+        raise KeyError(
+            f"Unknown product_id {product_id!r}; "
+            f"registered: {sorted(_REGISTRY)}"
+        ) from None
+
+
+def get_product_by_root(root_symbol: str) -> ProductSpec:
+    """Return the spec whose ``root_symbol`` matches, or raise a loud ``KeyError``."""
+    for spec in _REGISTRY.values():
+        if spec.root_symbol == root_symbol:
+            return spec
+    raise KeyError(
+        f"No registered product with root_symbol {root_symbol!r}; "
+        f"registered roots: {sorted(s.root_symbol for s in _REGISTRY.values())}"
+    )
+
+
+register(GC)
