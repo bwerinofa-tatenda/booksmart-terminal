@@ -17,7 +17,7 @@ SKILLS_DIR = Path(__file__).parent.parent.parent / "skills"
 
 
 def _load_micro_skill() -> str:
-    return (SKILLS_DIR / "trader_expert.md").read_text(encoding="utf-8")
+    return (SKILLS_DIR / "gc" / "trader_expert.md").read_text(encoding="utf-8")
 
 
 # ---------------------------------------------------------------------------

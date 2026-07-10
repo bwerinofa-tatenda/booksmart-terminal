@@ -96,7 +96,7 @@ def test_gc_default_loads(fixture):
     assert (tmpl.meta or {})["product"] == "GC"
     assert tmpl.ai.brief_title == "GOLD MARKET BRIEF"
     assert tmpl.ai.daily_brief_title == "GOLD DAILY BRIEF"
-    assert tmpl.ai.skills.macro == "skills/market_macro.md"
+    assert tmpl.ai.skills.macro == "skills/gc/market_macro.md"  # WP4 fork
 
 
 def test_no_killzones_or_buysell_section():

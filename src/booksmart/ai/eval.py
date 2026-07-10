@@ -218,8 +218,11 @@ class BriefJudge:
 
     async def score(self, brief_text: str) -> JudgeResult:
         """Score a single brief against the rubric."""
+        from ..products import get_active_product
+
         system = (
-            "You are an expert evaluator of gold-futures (GC) macro analysis briefs. "
+            f"You are an expert evaluator of {get_active_product().prose.noun_hyphen} "
+            "macro analysis briefs. "
             "You evaluate briefs against a fixed rubric and output structured JSON scores."
         )
         user = f"{BRIEF_RUBRIC}\n\n## Brief to Evaluate\n\n{brief_text}"
@@ -273,8 +276,11 @@ class SignalJudge:
 
     async def score(self, signal_text: str) -> JudgeResult:
         """Score a single signal against the rubric."""
+        from ..products import get_active_product
+
         system = (
-            "You are an expert evaluator of gold-futures (GC) trade signals. "
+            f"You are an expert evaluator of {get_active_product().prose.noun_hyphen} "
+            "trade signals. "
             "You evaluate signal proposals against a fixed rubric and output "
             "structured JSON scores."
         )

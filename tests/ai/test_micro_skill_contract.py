@@ -10,7 +10,7 @@ SKILLS_DIR = Path(__file__).parent.parent.parent / "skills"
 
 
 def _load_micro_skill() -> str:
-    path = SKILLS_DIR / "trader_expert.md"
+    path = SKILLS_DIR / "gc" / "trader_expert.md"
     assert path.exists(), f"Micro skill file not found at {path}"
     return path.read_text(encoding="utf-8")
 

@@ -23,6 +23,7 @@ from .profiles import (
     resolve_delivery_threads,
 )
 from .registry import (
+    get_active_product,
     get_product,
     get_product_by_root,
     get_product_for_symbol,
@@ -38,6 +39,7 @@ __all__ = [
     "CboeIndexOptionsSpec",
     "GCOptionSymbology",
     "GC",
+    "get_active_product",
     "get_product",
     "get_product_by_root",
     "get_product_for_symbol",

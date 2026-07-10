@@ -30,10 +30,16 @@ def test_prompt_exceeds_500_chars(key):
 
 @pytest.mark.parametrize("key", SPECIALISTS)
 def test_prompt_resolves_under_skills_dir_not_docs(key):
+    from booksmart.ai.prompt_builder import PromptBuilder
+
     path = SKILLS_DIR / "specialists" / f"{key}.md"
     assert path.exists(), f"{key}: not under SKILLS_DIR ({path})"
-    # The file the loader reads is exactly the SKILLS_DIR artefact.
-    assert path.read_text(encoding="utf-8") == load_specialist_prompt(key)
+    # The file the loader reads is exactly the SKILLS_DIR artefact — after the WP4
+    # shared-specialist ``{{token}}`` substitution (pack §5). Every token resolves.
+    loaded = load_specialist_prompt(key)
+    raw = path.read_text(encoding="utf-8")
+    assert loaded == PromptBuilder()._substitute_skill_tokens(raw)
+    assert "{{" not in loaded
     # And it is NOT loaded from docs/ (the gitignored design source).
     resolved = str(path.resolve())
     assert (Path("docs") / "specialists").as_posix() not in Path(resolved).as_posix()

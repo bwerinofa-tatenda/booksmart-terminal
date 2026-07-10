@@ -26,7 +26,7 @@ from booksmart.options.uoa.summary import (
 
 
 def test_options_skill_large_trade_cross_check_contract() -> None:
-    content = Path("skills/options_flow.md").read_text(encoding="utf-8")
+    content = Path("skills/gc/options_flow.md").read_text(encoding="utf-8")
     lowered = content.lower()
 
     assert "futures large-trade cross-check" in lowered

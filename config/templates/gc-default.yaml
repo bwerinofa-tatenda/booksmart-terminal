@@ -96,9 +96,9 @@ bias_tracker:                      # signals/bias_tracker.py:45 (tick itself com
   price_tolerance_ticks: 5         # today: 5 x $0.10 = $0.50
 
 ai:
-  skills:                          # current root paths; WP4 moves to skills/gc/ + updates this
-    macro: skills/market_macro.md
-    trader: skills/trader_expert.md
-    options: skills/options_flow.md
+  skills:                          # WP4 fork: per-product top-level skills under skills/gc/
+    macro: skills/gc/market_macro.md
+    trader: skills/gc/trader_expert.md
+    options: skills/gc/options_flow.md
   brief_title: "GOLD MARKET BRIEF"        # telegram/formatters.py:1063
   daily_brief_title: "GOLD DAILY BRIEF"   # main.py:2387

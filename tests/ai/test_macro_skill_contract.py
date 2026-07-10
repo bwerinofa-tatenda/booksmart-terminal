@@ -10,7 +10,7 @@ SKILLS_DIR = Path(__file__).parent.parent.parent / "skills"
 
 
 def _load_macro_skill() -> str:
-    path = SKILLS_DIR / "market_macro.md"
+    path = SKILLS_DIR / "gc" / "market_macro.md"
     assert path.exists(), f"Macro skill file not found at {path}"
     return path.read_text(encoding="utf-8")
 

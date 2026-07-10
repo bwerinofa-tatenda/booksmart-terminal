@@ -24,13 +24,11 @@ _MARKET_TOKENS = {
     "breakout",
     "buyers",
     "buying",
-    "comex",
     "continuation",
     "delta",
     "futures",
     "gamma",
     "gex",
-    "gold",
     "hedging",
     "iceberg",
     "initiative",
@@ -71,6 +69,20 @@ _MARKET_TOKENS = {
     "volume",
     "vwap",
 }
+
+
+def register_market_vocab(vocab_tokens: tuple[str, ...]) -> None:
+    """Union the active product's vocabulary into ``_MARKET_TOKENS`` (pack §2.3).
+
+    The product-specific market words (``comex``/``gold`` for GC; ``cme``/``spx``/…
+    for the index products) were removed from the static set and are folded back
+    in at startup from ``spec.prose.vocab_tokens``. For GC this restores exactly
+    ``{"comex", "gold"}`` → the final set is byte-equal to today's, so the
+    degenerate-output guards behave identically.
+    """
+    _MARKET_TOKENS.update(vocab_tokens)
+
+
 _GENERIC_FILLER_TOKENS = {
     "actual",
     "adaptable",

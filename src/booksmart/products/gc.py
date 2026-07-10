@@ -77,11 +77,15 @@ GC = ProductSpec(
         oic_proxy_symbol="GLD",
         oic_stock_id=18838,
     ),
-    # Frame prose (WP1d), transcribed verbatim from the prompt pack §2.1 so the
-    # ``<frame>`` render stays byte-identical to today's GC text. WP4 extends
-    # ``ProductProse`` with the nine persona strings + vocab tokens.
+    # Persona prose (WP1d frame + WP4 nouns/vocab), transcribed VERBATIM from the
+    # prompt pack §2.1 so every parameterized code-side persona render stays
+    # byte-identical to today's GC text (golden hashes + WP4 byte-identity gate).
     prose=ProductProse(
         frame_descriptor="COMEX gold futures",
         frame_tick_line="tick_size: 0.10 USD per oz, 10 USD per tick per contract",
+        noun="gold futures (GC)",
+        noun_exchange="gold futures (GC, COMEX)",
+        noun_hyphen="gold-futures (GC)",
+        vocab_tokens=("comex", "gold"),
     ),
 )

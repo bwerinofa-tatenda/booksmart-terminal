@@ -39,6 +39,19 @@ def get_product_by_root(root_symbol: str) -> ProductSpec:
     )
 
 
+def get_active_product() -> ProductSpec:
+    """Return the spec for the active product (single-instance v1).
+
+    Resolves the configured root via the active-instrument provider — the same
+    default ``PromptBuilder`` uses — so code-side prompt personas that have no
+    ``context`` (``ai/eval.py`` judges, the orchestrator veto) can parameterize
+    from ``spec.prose`` without threading a spec through their call chains.
+    """
+    from ..core.active_instrument import get_active_instrument_provider
+
+    return get_product_by_root(get_active_instrument_provider().root_symbol)
+
+
 def get_product_for_symbol(symbol: str) -> ProductSpec:
     """Return the spec whose ``root_symbol`` prefixes ``symbol`` (longest match).
 

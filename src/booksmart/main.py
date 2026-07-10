@@ -1178,6 +1178,11 @@ async def main() -> None:
     product_spec = get_product(instance.product)
     analysis_template = load_template(resolve_path(instance.template))
     apply_template(analysis_template, logger=logger)
+    # Fold the product's market vocabulary into the brief-quality guard (pack §2.3).
+    if product_spec.prose is not None:
+        from .ai.output_quality import register_market_vocab
+
+        register_market_vocab(product_spec.prose.vocab_tokens)
     delivery_threads = resolve_delivery_threads(instance.delivery)
     _ai_tmpl = analysis_template.ai
     brief_title = (_ai_tmpl.brief_title if _ai_tmpl else None) or "GOLD MARKET BRIEF"
@@ -1832,7 +1837,7 @@ async def main() -> None:
         volume_profile_tracker=volume_profile,
         level_reaction_monitor=level_reaction_monitor,
     )
-    prompt_builder = PromptBuilder()
+    prompt_builder = PromptBuilder(spec=product_spec, template=analysis_template)
 
     def _csv_models(raw: str) -> tuple[str, ...]:
         """Parse a comma-separated OpenRouter slug list into an ordered tuple."""

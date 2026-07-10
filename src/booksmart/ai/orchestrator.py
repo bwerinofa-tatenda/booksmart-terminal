@@ -2338,6 +2338,55 @@ class AIOrchestrator:
 
     # ── Phase 3: Pre-trade Veto ─────────────────────────────────────────────
 
+    @staticmethod
+    def _build_veto_system(opposite: str) -> str:
+        """Build the veto-auditor system prompt for the active product.
+
+        Persona site 9 (``{noun}``) + the LOW-tier stop-cap quantum
+        (``{cap_ticks}``, §3 registry) parameterize per product; for GC the render
+        is byte-identical to today (``gold futures (GC)`` / ``<=5 ticks``).
+        """
+        from ..products import get_active_product
+        from ..signals import bias_tracker
+
+        noun = get_active_product().prose.noun
+        cap_ticks = bias_tracker.price_tolerance_ticks()
+        return (
+            f"You are a risk-management auditor for {noun} signals.\n"
+            "You will receive a proposed trade signal with its DECLARED "
+            "CONFIDENCE. Your job is to "
+            f"steelman the OPPOSITE case ({opposite}).\n\n"
+            "Evaluate:\n"
+            "1. Does the signal meet the INDEPENDENT-DIMENSION threshold for its "
+            "declared confidence, counted AFTER collapsing the flow duo (SVI + "
+            "Cumulative Delta count as ONE dimension, not "
+            "two)? HIGH requires >=3; MEDIUM requires >=2; LOW requires >=1 "
+            "confirming dimension AND a defined tight trigger-invalidation stop "
+            "(a structural level OR the trigger's own reversal — SVI/delta "
+            f"flip — capped at <={cap_ticks} ticks; never a wide/ATR stop). LOW is an "
+            "exploratory tier — do NOT veto it "
+            "merely for having a single dimension. Fewer dimensions than the "
+            "declared tier requires is a VETO.\n"
+            "2. Does any CRB 0.4 WAIT conflict fire against this direction? "
+            "(flow into HELD absorption / reinforcing book defense at a key "
+            "level; price/delta or pressure-price divergence; internal flow-duo "
+            "disagreement; an options mean-reversion/positive-GEX fade into the "
+            "nearer wall; chop rotating inside the value area; a sweep with no "
+            "level removed and no follow-through; a run outside value into a "
+            "single-print zone with no fresh value building). Any such conflict "
+            "is a VETO.\n"
+            "3. Does the signal pass the exhaustion check (persistence_lag1 and "
+            "lead_corr_k not degrading)?\n"
+            "4. Is the stop loss at a structurally meaningful level?\n"
+            "5. Is there an imminent calendar event that could invalidate?\n"
+            "6. Could the opposite case be stronger given the declared "
+            "confidence?\n\n"
+            "Output exactly one of:\n"
+            "- PASS (if the signal survives scrutiny for its declared tier)\n"
+            "- VETO: <one-line reason> (if the opposite case is stronger or "
+            "critical checks fail)"
+        )
+
     async def _veto_signal(
         self,
         signal_text: str,
@@ -2367,41 +2416,7 @@ class AIOrchestrator:
         if declared not in ("HIGH", "MEDIUM", "LOW"):
             declared = "MEDIUM"
 
-        veto_system = (
-            "You are a risk-management auditor for gold futures (GC) signals.\n"
-            "You will receive a proposed trade signal with its DECLARED "
-            "CONFIDENCE. Your job is to "
-            f"steelman the OPPOSITE case ({opposite}).\n\n"
-            "Evaluate:\n"
-            "1. Does the signal meet the INDEPENDENT-DIMENSION threshold for its "
-            "declared confidence, counted AFTER collapsing the flow duo (SVI + "
-            "Cumulative Delta count as ONE dimension, not "
-            "two)? HIGH requires >=3; MEDIUM requires >=2; LOW requires >=1 "
-            "confirming dimension AND a defined tight trigger-invalidation stop "
-            "(a structural level OR the trigger's own reversal — SVI/delta "
-            "flip — capped at <=5 ticks; never a wide/ATR stop). LOW is an "
-            "exploratory tier — do NOT veto it "
-            "merely for having a single dimension. Fewer dimensions than the "
-            "declared tier requires is a VETO.\n"
-            "2. Does any CRB 0.4 WAIT conflict fire against this direction? "
-            "(flow into HELD absorption / reinforcing book defense at a key "
-            "level; price/delta or pressure-price divergence; internal flow-duo "
-            "disagreement; an options mean-reversion/positive-GEX fade into the "
-            "nearer wall; chop rotating inside the value area; a sweep with no "
-            "level removed and no follow-through; a run outside value into a "
-            "single-print zone with no fresh value building). Any such conflict "
-            "is a VETO.\n"
-            "3. Does the signal pass the exhaustion check (persistence_lag1 and "
-            "lead_corr_k not degrading)?\n"
-            "4. Is the stop loss at a structurally meaningful level?\n"
-            "5. Is there an imminent calendar event that could invalidate?\n"
-            "6. Could the opposite case be stronger given the declared "
-            "confidence?\n\n"
-            "Output exactly one of:\n"
-            "- PASS (if the signal survives scrutiny for its declared tier)\n"
-            "- VETO: <one-line reason> (if the opposite case is stronger or "
-            "critical checks fail)"
-        )
+        veto_system = self._build_veto_system(opposite)
         veto_user = (
             f"## Proposed Signal (declared confidence: {declared})\n\n{signal_text}"
         )

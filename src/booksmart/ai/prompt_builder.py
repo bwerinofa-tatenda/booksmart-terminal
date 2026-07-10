@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -106,6 +107,112 @@ def _hilo_level_label(level: dict) -> str | None:
 
 
 SKILLS_DIR = Path(__file__).parent.parent.parent.parent / "skills"
+_REPO_ROOT = SKILLS_DIR.parent
+
+# ── Shared-specialist token substitution (prompt-pack §5) ─────────────────────
+# The six shared files in ``skills/specialists/`` carry ``{{token}}`` placeholders;
+# ``_load_skill`` substitutes them per product from a dict built once in
+# ``PromptBuilder.__init__``. ``root`` / ``svi_bucket`` / ``aal_trigger`` derive
+# from ``(spec, template)`` (§3-registry lockstep); the prose literals below are
+# transcribed VERBATIM from the WP4 prompt artifacts (pack §5 +
+# specialist-tokenization.md §1–§3), keyed by ``root_symbol``. For GC every value
+# reproduces today's specialist bytes, so the GC-substituted render is
+# byte-identical (WP4 byte-identity gate). ProductProse deliberately does NOT
+# carry these (pack §1.3, "no other new fields"). An unresolved ``{{…}}`` after
+# substitution raises loudly (pack §1.4).
+
+_TOKEN_RE = re.compile(r"\{\{(\w+)\}\}")
+
+# Map the top-level skill logical name → its ``AITemplate.skills`` field.
+_SKILL_TEMPLATE_FIELD = {
+    "market_macro": "macro",
+    "trader_expert": "trader",
+    "options_flow": "options",
+}
+
+# svi.md ``{{svi_session_note}}`` — six-line product-session block (pack §5.2).
+_GC_SVI_SESSION_NOTE = """- GC-specific: liquidity peaks at the London–NY overlap; overnight Globex is thin and a single sweep
+  can dominate a bucket. Off-overlap, down-weight confidence and treat a lone aggressive overnight
+  push as a possible liquidity/stop run, not a trend. GC's tick-rule aggressor accuracy is also lower
+  than ES (~67% vs ~86%) — a known data-quality risk. NOTE: no emitted field exposes the fraction of
+  buckets classified by exchange-flag vs tick-rule, so I CANNOT condition on that ratio; I hold it as a
+  standing GAP (G3, feature-request), not an operational instruction."""
+_ES_SVI_SESSION_NOTE = """- ES-specific: liquidity concentrates in the US cash session (09:30–16:00 ET carries roughly
+  two-thirds of volume); overnight Globex is far thinner and a single sweep can dominate a bucket.
+  Off-RTH, down-weight confidence and treat a lone aggressive overnight push as a possible
+  liquidity/stop run, not a trend. ES's tick-rule aggressor accuracy is the favourable case
+  (~86%, vs ~67% on metals) — a lower data-quality risk than the metals deployments. NOTE: no
+  emitted field exposes the fraction of buckets classified by exchange-flag vs tick-rule, so I
+  CANNOT condition on that ratio; I hold it as a standing GAP (G3, feature-request), not an
+  operational instruction."""
+_NQ_SVI_SESSION_NOTE = """- NQ-specific: liquidity concentrates in the US cash session (09:30–16:00 ET carries roughly
+  two-thirds of volume); overnight Globex is thin and fast — a single sweep can dominate a bucket,
+  and buckets close quickly in RTH bursts. Off-RTH, down-weight confidence and treat a lone
+  aggressive overnight push as a possible liquidity/stop run, not a trend. NQ's tick-rule aggressor
+  accuracy is closer to the ES case (~86%, vs ~67% on metals) — a lower data-quality risk. NOTE: no
+  emitted field exposes the fraction of buckets classified by exchange-flag vs tick-rule, so I
+  CANNOT condition on that ratio; I hold it as a standing GAP (G3, feature-request), not an
+  operational instruction."""
+
+# liquidity.md ``{{liq_feed_note}}`` — three-line product-feed block (pack §5.2).
+_GC_LIQ_FEED_NOTE = """- GC-specific: blocks are absent from the Rithmic GC feed, so block_flag corroboration comes from the
+  large-trades tape proxy, not a true block channel. Liquidity peaks at the London–NY overlap; off-
+  overlap a thin book produces FALSE absorption (low level_avg_volume) and phantom walls — down-weight."""
+_ES_LIQ_FEED_NOTE = """- ES-specific: blocks are absent from the Rithmic ES feed, so block_flag corroboration comes from the
+  large-trades tape proxy, not a true block channel. Liquidity concentrates in the US cash session;
+  off-RTH a thinner book produces FALSE absorption (low level_avg_volume) and phantom walls — down-weight."""
+_NQ_LIQ_FEED_NOTE = """- NQ-specific: blocks are absent from the Rithmic NQ feed, so block_flag corroboration comes from the
+  large-trades tape proxy, not a true block channel. The NQ book is thin at ALL hours — false absorption
+  (low level_avg_volume) and phantom walls are the default risk, worst off-RTH — down-weight accordingly."""
+
+_SPECIALIST_PROSE_TOKENS: dict[str, dict[str, str]] = {
+    "GC": {
+        "cd_instrument": "CME gold, GC",
+        "vp_product": "gold futures (GC)",
+        "vp_grid": "$2.0 / 20-tick",
+        "liq_instrument": "GC\ngold futures, Rithmic feed",
+        "svi_dmin_note": "= 5 on GC, the for_gold() config",
+        "obi_note": "GC is a **large-tick** instrument,",
+        "opt_surface": "gold (GC)",
+        "opt_root_note": "GC SINGLE-ROOT (multiplier 100), materially less reliable than the SPX\n"
+                         "   index literature these techniques come from",
+        "opt_discount_note": "Carry a STANDING single-root discount;",
+        "event_list": "CPI / FOMC / USD-for-gold",
+        "svi_session_note": _GC_SVI_SESSION_NOTE,
+        "liq_feed_note": _GC_LIQ_FEED_NOTE,
+    },
+    "ES": {
+        "cd_instrument": "CME E-mini S&P 500, ES",
+        "vp_product": "E-mini S&P 500 futures (ES)",
+        "vp_grid": "4.0-point / 16-tick",
+        "liq_instrument": "ES E-mini S&P 500 futures, Rithmic feed",
+        "svi_dmin_note": "= 5 on ES, the template value",
+        "obi_note": "ES is a **thick-queue, large-tick** instrument,",
+        "opt_surface": "E-mini S&P 500 (ES)",
+        "opt_root_note": "SPX INDEX options (multiplier 100) — the home turf of this literature; "
+                         "the SPY/ES-listed legs of the complex remain invisible here",
+        "opt_discount_note": "No single-root discount applies — the map is the index complex itself, "
+                             "but the dealer-net-short assumption is still unverifiable;",
+        "event_list": "CPI / FOMC / NFP",
+        "svi_session_note": _ES_SVI_SESSION_NOTE,
+        "liq_feed_note": _ES_LIQ_FEED_NOTE,
+    },
+    "NQ": {
+        "cd_instrument": "CME E-mini Nasdaq-100, NQ",
+        "vp_product": "E-mini Nasdaq-100 futures (NQ)",
+        "vp_grid": "15-point / 60-tick",
+        "liq_instrument": "NQ E-mini Nasdaq-100 futures, Rithmic feed",
+        "svi_dmin_note": "= 5 on NQ, the template value",
+        "obi_note": "NQ's book is thin and fine-ticked — the ratio is noisier here,",
+        "opt_surface": "E-mini Nasdaq-100 (NQ)",
+        "opt_root_note": "NDX INDEX options (multiplier 100) — thin OI, volume-fallback walls common; "
+                         "the QQQ complex carries most Nasdaq gamma and is invisible here",
+        "opt_discount_note": "Carry a STANDING thin-OI discount instead of the single-root discount;",
+        "event_list": "CPI / FOMC / NFP / mega-cap earnings",
+        "svi_session_note": _NQ_SVI_SESSION_NOTE,
+        "liq_feed_note": _NQ_LIQ_FEED_NOTE,
+    },
+}
 
 # Axis-R (reward) floors for the deterministic per-TF reward_check line. A
 # timeframe contributes a verdict only when its absolute delta clears its delta
@@ -142,17 +249,88 @@ class PromptBuilder:
     context dict into a focused prompt with the appropriate system prompt.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, spec=None, template=None) -> None:
+        """Build prompts for a single product (WP4).
+
+        ``spec`` / ``template`` default to the active product (single-instance v1)
+        so ``PromptBuilder()`` keeps working unchanged: the top-level personas
+        parameterize from ``spec.prose`` and the shared specialists substitute
+        ``{{token}}`` from ``(spec, template)``. For GC every render is
+        byte-identical to today's (golden hashes + WP4 byte-identity gate).
+        """
         self._skills_cache: dict[str, str] = {}
+        if spec is None:
+            from ..core.active_instrument import get_active_instrument_provider
+            from ..products import get_product_by_root
+
+            spec = get_product_by_root(get_active_instrument_provider().root_symbol)
+        if template is None:
+            from ..products.templates import load_product_template
+
+            template = load_product_template(spec)
+        self._spec = spec
+        self._template = template
+        self._skill_tokens = self._build_skill_tokens(spec, template)
+        self._skills_paths = self._build_skills_paths(template)
+
+    @staticmethod
+    def _build_skill_tokens(spec, template) -> dict[str, str]:
+        """Assemble the shared-specialist substitution dict from (spec, template).
+
+        Prose literals ← ``_SPECIALIST_PROSE_TOKENS[root]``; the numeric tokens
+        ``root`` / ``svi_bucket`` / ``aal_trigger`` derive from the spec + the
+        loaded template (§3-registry lockstep — a soak-lock to the template value
+        propagates here on the next init).
+        """
+        root = spec.root_symbol
+        tokens = dict(_SPECIALIST_PROSE_TOKENS.get(root, {}))
+        tokens["root"] = root
+        svi = getattr(template, "svi", None)
+        if svi is not None and svi.bucket_volume is not None:
+            tokens["svi_bucket"] = str(svi.bucket_volume)
+        absorption = getattr(template, "absorption", None)
+        if absorption is not None and absorption.trigger_volume is not None:
+            tokens["aal_trigger"] = f"{root} trigger_volume={absorption.trigger_volume}"
+        return tokens
+
+    @staticmethod
+    def _build_skills_paths(template) -> dict[str, str]:
+        """Map each top-level skill logical name → its repo-root-relative path from
+        ``template.ai.skills`` (WP4 forks the top-level skills per product)."""
+        ai_tmpl = getattr(template, "ai", None)
+        skills_tmpl = getattr(ai_tmpl, "skills", None) if ai_tmpl else None
+        paths: dict[str, str] = {}
+        if skills_tmpl is not None:
+            for name, field in _SKILL_TEMPLATE_FIELD.items():
+                value = getattr(skills_tmpl, field, None)
+                if value:
+                    paths[name] = value
+        return paths
+
+    def _substitute_skill_tokens(self, content: str) -> str:
+        """Substitute ``{{token}}`` placeholders; raise on any unresolved token."""
+        if "{{" not in content:
+            return content
+        for key, value in self._skill_tokens.items():
+            content = content.replace("{{" + key + "}}", value)
+        leftover = _TOKEN_RE.findall(content)
+        if leftover:
+            raise ValueError(
+                f"unresolved skill token(s) {sorted(set(leftover))} for product "
+                f"{self._spec.root_symbol!r} — no substitution value in the token dict"
+            )
+        return content
 
     def _load_skill(self, name: str) -> str:
-        """Load a skills markdown file."""
+        """Load a skills markdown file: resolve the product's forked top-level path
+        (``template.ai.skills``) and substitute shared-specialist tokens."""
         if name in self._skills_cache:
             return self._skills_cache[name]
 
-        path = SKILLS_DIR / f"{name}.md"
+        rel = self._skills_paths.get(name)
+        path = (_REPO_ROOT / rel) if rel else (SKILLS_DIR / f"{name}.md")
         if path.exists():
-            content = path.read_text(encoding="utf-8")
+            content = self._substitute_skill_tokens(path.read_text(encoding="utf-8"))
             self._skills_cache[name] = content
             return content
 
@@ -396,7 +574,7 @@ Probabilities across PRIMARY + ALTERNATIVES must sum to ≤ 1.00.
         prior_daily: dict | str | None = None,
     ) -> tuple[str, str]:
         """Build prompt for the end-of-session fact-anchored daily brief."""
-        system = """You are the end-of-session daily recap analyst for gold futures (GC, COMEX). You are given STRUCTURED
+        system = f"""You are the end-of-session daily recap analyst for {self._spec.prose.noun_exchange}. You are given STRUCTURED
 end-of-session facts (the authoritative spine) plus the day's intraday desk notes for colour. Your job
 is to compress the whole session into ONE accurate, fact-anchored daily brief that the next session and
 the weekly recap will consume.
@@ -478,7 +656,7 @@ NARRATIVE: <2-4 sentences, no new facts>
             context: Final snapshot context dict from ContextEngine.
             daily_briefs: List of daily brief dicts from SQLite for the week.
         """
-        system = """You are the weekly gold-futures (GC) recap analyst. You are given this week's DAILY briefs (already
+        system = f"""You are the weekly {self._spec.prose.noun_hyphen} recap analyst. You are given this week's DAILY briefs (already
 fact-anchored, one per trading day) plus the final end-of-week snapshot. Aggregate them into a weekly
 recap. Do NOT re-derive intraday detail — the daily briefs are your authoritative inputs. Pull the
 week's levels and regime arc from the daily CARRY_FORWARD / VALUE / LEVELS lines. Plain Markdown only;
@@ -2158,17 +2336,15 @@ Be specific about what data supports your conclusion.
 
         return "\n".join(lines)
 
-    @staticmethod
-    def _default_macro_system() -> str:
-        return """You are a senior macro-level gold futures (GC) market analyst.
+    def _default_macro_system(self) -> str:
+        return f"""You are a senior macro-level {self._spec.prose.noun} market analyst.
 You assess market regime, context, positioning, and directional bias by
 interpreting order flow, options structure, and liquidity dynamics as
 emergent properties of a complex adaptive system. Your output feeds a
 downstream signal generation model. Be structured and precise."""
 
-    @staticmethod
-    def _default_trader_system() -> str:
-        return """You are a precision gold futures (GC) signal generator.
+    def _default_trader_system(self) -> str:
+        return f"""You are a precision {self._spec.prose.noun} signal generator.
 You receive a macro brief from an upstream model and real-time microstructure
 data. You evaluate directional frameworks (OFI, absorption, SVI, liquidity
 structure, dynamics, institutional flow, iceberg detection) to determine

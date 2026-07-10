@@ -44,6 +44,17 @@ def _active_product_tick_size() -> float:
 _TICK_SIZE = _active_product_tick_size()
 _PRICE_TOLERANCE = 5 * _TICK_SIZE  # 5 ticks = $0.50
 
+
+def price_tolerance_ticks() -> int:
+    """The configured price tolerance expressed in ticks (GC → 5).
+
+    The runtime source of truth for the LOW-tier stop-cap quantum (§3 registry):
+    ``configure_bias_tracker`` rebinds ``_PRICE_TOLERANCE`` from the template's
+    ``price_tolerance_ticks`` × tick size, so this reconstructs that integer for
+    any product. Used by the orchestrator veto text (persona site parameterization).
+    """
+    return round(_PRICE_TOLERANCE / _TICK_SIZE)
+
 # Level-reaction confirmation recency window for BIAS-FLIP evaluation. Widened to
 # cover one full signal cadence (AI_SIGNAL_INTERVAL_SECONDS=600) + margin so a
 # momentary terminal confirmed just after slot N is still fresh at slot N+1 —

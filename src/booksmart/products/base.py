@@ -234,15 +234,22 @@ OptionsSpec = RithmicOptionsSpec | CboeIndexOptionsSpec
 class ProductProse:
     """Per-product prose strings substituted into code-side prompt text.
 
-    WP1d populates the two ``<frame>`` strings (rendered in
-    ``PromptBuilder._format_frame``); WP4 extends this dataclass with the nine
-    persona fields + ``vocab_tokens`` from the prompt pack. For GC both fields
-    reproduce today's frame bytes verbatim, so the parameterized render stays
-    byte-identical (guarded by the golden prompt hashes).
+    WP1d populated the two ``<frame>`` strings (rendered in
+    ``PromptBuilder._format_frame``); WP4 adds the persona-noun fields +
+    ``vocab_tokens`` (prompt pack §2.1). Each field is copied VERBATIM into one
+    of the nine code-side persona sites; for GC every value reproduces today's
+    bytes, so the parameterized render stays byte-identical (guarded by the
+    golden prompt hashes + the WP4 byte-identity gate). The shared-specialist
+    ``{{token}}`` literals are NOT ProductProse fields (pack §1.3, "no other new
+    fields") — they live in ``prompt_builder._SPECIALIST_PROSE_TOKENS``.
     """
 
     frame_descriptor: str  # frame line 1 parenthetical (product descriptor)
     frame_tick_line: str  # frame line 2 body (tick size + values + unit)
+    noun: str  # e.g. "gold futures (GC)" — sites 5, 6, 9
+    noun_exchange: str  # e.g. "gold futures (GC, COMEX)" — site 1
+    noun_hyphen: str  # e.g. "gold-futures (GC)" — sites 2, 7, 8
+    vocab_tokens: tuple[str, ...]  # output_quality._MARKET_TOKENS union (§2.3)
 
 
 @dataclass(frozen=True)
