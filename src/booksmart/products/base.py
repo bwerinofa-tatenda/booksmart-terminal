@@ -212,6 +212,13 @@ class CboeIndexOptionsSpec:
 
     A dataclass shape only — populated for ES/NQ and consumed by the CBOE
     adapter/feed factory in WP7b. GC never uses this arm.
+
+    ``uoa_source`` is the two-source ES/NQ correction (§5.7): CBOE index chains
+    are ANALYTICS ONLY; ES/NQ UOA comes from CME options-on-futures trade prints
+    via the existing Rithmic bridge. A CBOE-arm product MAY therefore carry a
+    :class:`RithmicOptionsSpec` describing that CME tap. ``None`` (GC and any
+    analytics-only product) means no UOA tap. Additive WP1c follow-up landed
+    inside WP7b — do NOT reopen WP1c.
     """
 
     source: ClassVar[str] = "cboe"
@@ -223,10 +230,13 @@ class CboeIndexOptionsSpec:
     strike_band_pct: float = 0.04
     max_days_to_expiry: int = 45
     poll_minutes: int = 10
+    uoa_source: "RithmicOptionsSpec | None" = None
 
 
-# Discriminated union (discriminator: the ``source`` ClassVar). Only the Rithmic
-# arm is populated today; the CBOE arm is consumed by WP7b.
+# Discriminated union (discriminator: the ``source`` ClassVar). The analytics
+# source is the union arm; GC uses the Rithmic arm, ES/NQ the CBOE arm. A CBOE-arm
+# product MAY additionally carry a Rithmic ``uoa_source`` (§5.7) — the arm no
+# longer implies a single source per product.
 OptionsSpec = RithmicOptionsSpec | CboeIndexOptionsSpec
 
 

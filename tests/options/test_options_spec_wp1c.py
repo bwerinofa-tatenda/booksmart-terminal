@@ -95,3 +95,32 @@ def test_cboe_arm_is_a_dataclass_shape():
     assert cboe.strike_band_pct == 0.04
     assert cboe.max_days_to_expiry == 45
     assert cboe.poll_minutes == 10
+
+
+def test_cboe_arm_uoa_source_is_additive_and_defaults_none(monkeypatch):
+    """WP7b §5.7: the CBOE arm may carry a Rithmic ``uoa_source`` (default None).
+
+    GC's spec (Rithmic arm) is untouched; the additive field leaves the WP1c
+    shape test above green.
+    """
+    # Default None — a CBOE-arm product with no CME UOA tap.
+    plain = CboeIndexOptionsSpec(
+        underlying_symbol="_SPX", endpoint_path="options/_SPX.json", rth_only=False
+    )
+    assert plain.uoa_source is None
+
+    # Populated — a Rithmic CME options-on-futures UOA source.
+    src = RithmicOptionsSpec(underlying="ES", exchange="CME", monthly_roots=("ES",))
+    carried = CboeIndexOptionsSpec(
+        underlying_symbol="_SPX",
+        endpoint_path="options/_SPX.json",
+        rth_only=False,
+        uoa_source=src,
+    )
+    assert isinstance(carried.uoa_source, RithmicOptionsSpec)
+    assert carried.uoa_source.underlying == "ES"
+    assert carried.uoa_source.exchange == "CME"
+
+    # GC stays the Rithmic arm — it has no ``uoa_source`` concept.
+    assert isinstance(GC.options, RithmicOptionsSpec)
+    assert not hasattr(GC.options, "uoa_source")

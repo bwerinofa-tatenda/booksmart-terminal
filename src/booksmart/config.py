@@ -32,6 +32,7 @@ class OptionsProvider(str, Enum):
 
     OIC = "oic"  # iVolatility/OIC (GLD, delayed, provides greeks)
     RITHMIC = "rithmic"  # CME GC options (real-time, compute greeks)
+    CBOE = "cboe"  # CBOE index chains (SPX->ES, NDX->NQ; delayed, provides greeks) — WP7b
 
 
 class RecordingMode(str, Enum):

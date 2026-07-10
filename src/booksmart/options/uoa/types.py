@@ -117,6 +117,9 @@ class OptionTrade:
         ask: Best ask at time of trade
         aggressor: Exchange-reported aggressor side (if available)
         underlying_price: Underlying futures price at trade time, if known
+        contract_multiplier: Dollars-per-point of the option contract, set by the
+            feed from the product spec (GC 100, ES 50, NQ 20). Default 100 keeps
+            the GC/OIC path byte-identical.
     """
 
     timestamp: datetime
@@ -135,11 +138,13 @@ class OptionTrade:
     underlying_price: float | None = None
     # Tape-print identity synthesized once by the feed ("{symbol}:{ssboe}:{usecs}").
     source_trade_id: str | None = None
+    # Contract multiplier ($/point) — spec-set by the feed; default 100 = GC byte-identical.
+    contract_multiplier: int = 100
 
     @property
     def premium(self) -> float:
-        """Total premium in dollars (price * size * 100)."""
-        return self.price * self.size * 100
+        """Total premium in dollars (price * size * contract_multiplier)."""
+        return self.price * self.size * self.contract_multiplier
 
     @property
     def trade_side(self) -> TradeSide:

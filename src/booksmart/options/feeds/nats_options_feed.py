@@ -87,11 +87,24 @@ class NatsOptionsFeed(BaseOptionsFeed):
         shared_nats_client: NatsClient | None = None,
         nats_url: str | None = None,
         status_callback: Callable[[bool, str], None] | None = None,
+        symbology=None,
+        contract_multiplier: int = 100,
     ) -> None:
         self._config = config or RithmicOptionsConfig()
         self._shared_nc = shared_nats_client
         self._own_nc: NatsClient | None = None
         self._nats_url = nats_url or "nats://nats:4222"
+
+        # Option-symbol grammar (WP7b symbology injection). A ``symbology`` object
+        # exposes ``.parse(symbol) -> dict | None`` (the WP1c ``GCOptionSymbology``
+        # pattern). ``None`` binds the module-level GC ``parse_option_symbol`` — so
+        # the GC/OIC feed stays byte-identical AND pays no extra call layer. The
+        # ES/NQ UOA tap passes its spec symbology so CME symbols parse.
+        self._parse_symbol = symbology.parse if symbology is not None else parse_option_symbol
+        # Contract multiplier ($/point) stamped on every emitted ``OptionTrade`` so
+        # premium math is spec-correct (GC 100, ES 50, NQ 20). Default 100 keeps GC
+        # byte-identical.
+        self._contract_multiplier = contract_multiplier
 
         # GC contract calendar from the product spec (single source; the bare
         # ``GCContractCalendar()`` construction sites were replaced by this).
@@ -921,7 +934,7 @@ class NatsOptionsFeed(BaseOptionsFeed):
                 rejected["product"] += 1
                 continue
 
-            if parse_option_symbol(symbol) is None:
+            if self._parse_symbol(symbol) is None:
                 rejected["symbol"] += 1
                 self._record_unparseable_symbol(
                     symbol,
@@ -1079,7 +1092,7 @@ class NatsOptionsFeed(BaseOptionsFeed):
         """Seed _expiry_by_root from discovered instruments' expiration dates."""
         for instr in instruments:
             symbol = instr.get("symbol") or ""
-            if parse_option_symbol(symbol) is None:
+            if self._parse_symbol(symbol) is None:
                 continue
             exp_str = (instr.get("expiration") or "").strip()
             if len(exp_str) < 8:
@@ -1331,7 +1344,7 @@ class NatsOptionsFeed(BaseOptionsFeed):
 
             # Parse-based acceptance: monthly + weekly spaced roots parse; any
             # other symbol (futures, event contracts, garbage) is recorded once.
-            parsed = parse_option_symbol(symbol)
+            parsed = self._parse_symbol(symbol)
             if not parsed:
                 self._record_unparseable_symbol(
                     symbol or "<missing>",
@@ -1415,7 +1428,7 @@ class NatsOptionsFeed(BaseOptionsFeed):
 
             # Parse-based acceptance: monthly + weekly spaced roots parse; any
             # other symbol (futures, event contracts, garbage) is recorded once.
-            parsed = parse_option_symbol(symbol)
+            parsed = self._parse_symbol(symbol)
             if not parsed:
                 self._record_unparseable_symbol(
                     symbol or "<missing>", "trade received for unsupported symbol format"
@@ -1496,7 +1509,7 @@ class NatsOptionsFeed(BaseOptionsFeed):
             g = self._tick_getter(tick)
             symbol = g(_K_SYMBOL, "") or ""
 
-            parsed = parse_option_symbol(symbol)
+            parsed = self._parse_symbol(symbol)
             if not parsed:
                 if record_unparseable:
                     self._record_unparseable_symbol(
@@ -1551,6 +1564,7 @@ class NatsOptionsFeed(BaseOptionsFeed):
                 aggressor=aggressor,
                 underlying_price=self._spot_price,
                 source_trade_id=source_trade_id,
+                contract_multiplier=self._contract_multiplier,
             )
         except Exception as e:
             logger.debug("Failed to build option trade: %s", e)

@@ -57,6 +57,7 @@ class CaptureRecorder:
         options_underlying: str = "",
         instrument_exchange: str = "",
         coverage_tracker=None,
+        symbology=None,
     ) -> None:
         self._batch_writer = batch_writer
         self._coverage_tracker = coverage_tracker
@@ -64,6 +65,11 @@ class CaptureRecorder:
         self._mbp_sample_seconds = int(mbp_sample_seconds)
         self._mbp_enabled = bool(mbp_enabled)
         self._options_underlying = options_underlying
+        # Active product's option-symbol grammar (WP7b). ``symbology`` exposes
+        # ``.parse(symbol) -> dict | None`` (WP1c ``GCOptionSymbology`` pattern);
+        # ``None`` binds the module-level GC ``parse_option_symbol`` so the GC
+        # recorder stays byte-identical.
+        self._parse_symbol = symbology.parse if symbology is not None else parse_option_symbol
         # Scope the futures tick capture to this instance's exchange (shared-spine
         # bulkhead, plan A.5): with an exchange set, the wildcard tick subjects
         # become ``rithmic.{dt}.*.{exchange}`` so a COMEX process never captures
@@ -311,8 +317,16 @@ class CaptureRecorder:
         if not symbol or price <= 0 or size <= 0:
             return None
 
-        parsed = parse_option_symbol(symbol)
-        underlying = self._options_underlying if parsed else ""
+        # Wildcard-capture parse-gate (§5.7 / plan A.5): the tap subscribes the
+        # shared ``rithmic.options.trade.>`` wildcard, so on the shared spine it
+        # sees every product's prints. A print that does not parse under THIS
+        # product's symbology is a foreign/event contract — drop it (do NOT write
+        # an ``underlying=""`` row). Intentional recorder-side delta: GC stops
+        # persisting the rare unparseable rows it used to write; capture-only
+        # table, no analytics consumer.
+        if self._parse_symbol(symbol) is None:
+            return None
+        underlying = self._options_underlying
         exchange = g(_K_EXCHANGE, "") or ""
         ts = self._timestamp(g)
         self._option_trade_seq += 1
