@@ -71,3 +71,9 @@ docs/*
 !docs/booksmart-data-phase0-measurements.md
 !docs/booksmart-data-etl-parity.md
 !docs/booksmart-data-etl-quarantine.md
+!docs/product-config-model-design.md
+!docs/calibration-guide.md
+!docs/symbol-agnostic-implementation-plan.md
+!docs/es-calibration-plan.md
+!docs/nq-calibration-plan.md
+!docs/prompt-pack.md

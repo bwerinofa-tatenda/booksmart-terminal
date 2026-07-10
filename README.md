@@ -1,6 +1,6 @@
 # BookSmart
 
-Trading intelligence platform for futures: real-time orderflow analysis, options analytics, and AI-generated signals delivered to Telegram.
+Trading intelligence platform for futures: real-time orderflow analysis, options analytics, and AI-generated signals delivered to Telegram. Symbol-agnostic — each product's instrument facts, analysis policy, and session delivery live in a **ProductSpec / AnalysisTemplate / SessionProfile** config triad. The repo ships a calibrated **GC** (COMEX gold) parity profile plus draft **ES** and **NQ** profiles; the profile is selected at startup by `BOOKSMART_PROFILE`.
 
 ---
 
@@ -71,6 +71,14 @@ Set `FEED_MODE=synthetic` in `.env` to run without a Rithmic connection (generat
 Copy `.env.example` to `.env` and fill in your values. Key variables:
 
 ```env
+# ── Product profile (required) ────────────────────────────────────────────
+BOOKSMART_PROFILE=config/profiles/gc.yaml   # REQUIRED — selects the product's
+# ProductSpec + AnalysisTemplate + Telegram delivery map + runtime mode. There
+# is no implicit-GC boot: startup aborts loudly if this is unset. Ships with
+# gc.yaml (parity default), es-draft.yaml, nq-draft.yaml. The GC-flavoured
+# values below are the GC default profile's parity settings; another profile
+# overrides them.
+
 # ── Data ──────────────────────────────────────────────────────────────────
 DATA_ROOT=D:/booksmart-data          # All recordings, logs, and runtime triggers land here
 DATABASE_URL=postgresql+asyncpg://booksmart:password@localhost:5432/booksmart
@@ -285,7 +293,7 @@ MBO data (individual orders with `exchange_order_id`) enables liquidity stacking
 ### Contract auto-roll
 
 The C# bridge opens a persistent **template-113** subscription for each pair
-in `RITHMIC_FRONT_MONTH_TRACK` (default `GC:COMEX`) with `need_updates=true`,
+in `RITHMIC_FRONT_MONTH_TRACK` (e.g. `GC:COMEX` on the default GC profile) with `need_updates=true`,
 so Rithmic pushes a **template-116** update on every front-month change. The
 bridge republishes to `rithmic.front_month.{symbol}.{exchange}` (change-only;
 duplicate values are deduped at the bridge).
@@ -296,7 +304,7 @@ duplicate values are deduped at the bridge).
 2. Cached push from the bridge — freshest production source
 3. On-demand pull via `NatsFeed.query_front_month()` (async path only)
 4. `NATS_INSTRUMENTS` / `RITHMIC_INSTRUMENTS` env — boot/maintenance fallback
-5. `GCContractCalendar` — final fallback for synthetic / replay / no-bridge modes
+5. The active product's `ContractCalendar` (from its `ProductSpec`, keyed by `RITHMIC_ROOT_SYMBOL`) — final fallback for synthetic / replay / no-bridge modes
 
 On every actual roll, `main.py` issues the bridge `roll` command (unsubscribe
 old + subscribe new) and resets the label-keyed indicators (`LiquidityHeatmap`,

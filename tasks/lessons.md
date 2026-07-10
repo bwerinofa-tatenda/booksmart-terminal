@@ -83,3 +83,40 @@ for any `ContractCalendar` subclass regardless of constructor signature and stay
 reconstructed elsewhere by `type(x)(...)` is a trap — grep for `type(<thing>)(` reconstruction
 sites before landing it. The end-to-end boot smoke (not the isolated unit test) is what catches
 these; that is exactly why GAP-6 makes the synthetic boot a WP gate.
+
+---
+
+## 2026-07-10 — WP9: symbol-agnostic sprint — three durable lessons
+
+**1. `PYTHONPATH=src` is mandatory for every test run (wrong-repo hazard).**
+A bare `python -m pytest` in this repo imports the SIBLING `Projects/booksmart` package
+(installed editable), so it silently tests the WRONG codebase and a green run means nothing here.
+Every `python`/`pytest` invocation MUST set `PYTHONPATH=src`, and every session must first confirm
+`import booksmart` resolves to `…\booksmart-terminal\src\booksmart\__init__.py` — else STOP. This is
+the single most important environment invariant of the sprint; the baseline (`tasks/baseline-tests.txt`)
+and every no-net-new gate are only valid when captured under `PYTHONPATH=src`.
+
+**2. A plan that predates code changes gets a reconciliation SPINE, not silent guessing.**
+`docs/symbol-agnostic-implementation-plan.md` (2026-07-05) predated three things that had already
+landed or were ruled: buysell-program removal (this repo), killzone-config removal, and the
+two-source ES/NQ options correction. Rather than implement the stale plan or guess, the sprint
+produced `tasks/reconciled-plan.md` — the FINAL spine, AUTHORITATIVE over the plan wherever they
+conflict, with seven applied operator rulings (OD-1…OD-7, §8) plus the §5.7 two-source correction.
+Posture: **adapt to ACTUAL current code** (drop what's gone, keep what's present), **stop-on-gap**
+(a decision not answerable from spine+plan+companions → STOP, write it to OPERATOR-TODO), and
+**stop-on-contradiction** (an OLD string / anchor / hash that doesn't match → STOP, never "correct"
+verbatim prose or transcribed config). Line numbers in the plan were treated as approximate and
+re-grepped at every edit. **Rule:** when a design doc is older than the code it targets, reconcile
+it to reality in a superseding authority doc first; never let an implementer silently bridge the gap.
+
+**3. The ES/NQ calibration §5 killzone tables were deliberately NOT transcribed (no code target).**
+`docs/es-calibration-plan.md` and `docs/nq-calibration-plan.md` §5 carry full equity-session
+"killzone remap" tables. None of them were transcribed into any config, because OD-1 dropped the
+entire killzone CONFIG surface: the 14-slot `KILLZONES` machinery / `configure_killzones()` mutator
+were already gone, and the surviving 4-band UTC `get_current_session()` classifier serves ALL
+products untuned. `AnalysisTemplate` models no `killzones:` section, so the §9 stanzas were also
+omitted from the draft templates (they would hard-error the loader) — see the WP8 GAP-3 entry above.
+The equity-session remap therefore has NO runtime target and is a documented **non-goal** until a
+killzone config surface is re-introduced (OPERATOR-TODO §B). **Rule:** "transcribe the calibration
+doc verbatim" is bounded by what the code can consume — a doc section with no loader schema and no
+runtime consumer is an explicit, flagged omission, not silent data loss.

@@ -1,10 +1,11 @@
 # OPERATOR TODO — Symbol-Agnostic BookSmart
 
-_Implementation is being carried out by Claude (Opus 4.8) while you slept, per the symbol-agnostic
-plan reconciled to this repo's current state. GC runs on its **parity profile using your existing
-real IDs** (no action needed for GC). ES/NQ ship with **placeholder IDs + `mode: observe`** — they run
-the full pipeline but never broadcast. Nothing below blocks the code build; these are the human-only
-steps I deliberately deferred. I'll append per-WP flagged items as implementation proceeds._
+_The symbol-agnostic build is **COMPLETE through WP9** — all WPs committed on branch `symbol-agnostic`,
+gates green (zero net-new failures, GC byte-identical), per `tasks/reconciled-plan.md`. GC runs on its
+**parity profile using your existing real IDs** (no action needed for GC). ES/NQ ship with **placeholder
+IDs + `mode: observe`** — they run the full pipeline but never broadcast. Nothing below blocks the code
+build; these are the human-only steps deliberately deferred. Per-WP flagged decisions and residuals are
+in §F / §H._
 
 ## A. Telegram provisioning — unblocks ES/NQ delivery + the slim topology (plan A.6)
 To move ES/NQ off placeholders and onto the slim per-asset topology:
@@ -35,6 +36,13 @@ To move ES/NQ off placeholders and onto the slim per-asset topology:
   surface; the 4-band UTC classifier serves all products) and **minus** the `buysell:` stanza (§5.1 —
   dimension removed). `AnalysisTemplate` models neither, so the loader would hard-error on them.
   The equity-session killzone remap stays a non-goal until a killzone config surface is re-introduced.
+- **ES/NQ UOA calibration — RATIFIED (no longer pending).** The premium ladders (ES $100K/$2M,
+  NQ $150K/$3M), ADV seeds (ES 500 / NQ 50), and dimension weights (45/35/20) carried in the ES/NQ
+  templates + `docs/{es,nq}-calibration-plan.md` §7/§9 are RATIFIED values, not placeholders. The
+  **2026-07-10 live probe CONFIRMED** CME ES/NQ options entitlement + symbology
+  (`docs/es-nq-options-symbology-probe.md`). What remains for you: flip `features.uoa` + run the live
+  soak (**HARD STOP 4**), after clearing the two §H tap blockers (GC-hardwired discovery seed root;
+  backfill-seeder multiplier).
 - **WP8 ES/NQ UOA source is DRAFT / probe-gated (`features.uoa: false`).** `products/es.py` / `nq.py`
   carry a real CME options-on-futures UOA source (roots + spaced-symbol grammar from the confirmed
   2026-07-10 probe, `docs/es-nq-options-symbology-probe.md`; micros MES/MNQ excluded). But the
@@ -66,6 +74,9 @@ To move ES/NQ off placeholders and onto the slim per-asset topology:
 - `RITHMIC_INSTRUMENTS` / `RITHMIC_FRONT_MONTH_TRACK`: refresh concrete contracts (e.g. GCQ6/ESU6/NQU6
   as-of 2026-07 — verify the live front months at deploy).
 - **Re-verify `alembic heads`** right before running `0020` (more cleanup migrations may have landed).
+- **Bridge symbol-count headroom.** Bringing ES/NQ live adds futures + CME options-on-futures
+  subscriptions on the shared Rithmic bridge on top of GC. Confirm the bridge's subscription headroom /
+  ticker-plant limits before the ES/NQ deploy so the added option-chain subs don't starve GC.
 
 ## E. Branch / merge (OD-6)
 - Merging `remove-buysell-program` + the symbol-agnostic branch to `main` is your call after reviewing
@@ -204,7 +215,32 @@ _Per-WP flagged items (appended as work proceeds):_
     the roots + grammar are probe-real, these numeric fallbacks are not. They have zero runtime effect
     while `features.uoa: false` (the tap never constructs). See §B.
 
+- **WP9 (docs / env / gitignore / lessons + de-gold grep gate) — final WP:**
+  - **De-gold grep gate (end state).** `rg '"GC"|GCM|for_gold|is_gc_market_open|GOLD MARKET|COMEX|"GLD"'
+    src/booksmart` returns only KNOWN-BLESSED hits: the allowlist (`products/gc.py`; the deprecated
+    `core/market_hours.py` + `feeds/rithmic/config.py` re-export shims; dead `core/types.py`;
+    `killzones/scheduler.py` comment/docstring `COMEX` + `is_gc_market_open` prose, GAP-9) PLUS the
+    GC-default-product references the plan blesses as byte-identical defaults — the GC `ContractCalendar`
+    ClassVars, `ActiveInstrumentProvider` root `"GC"` compat default, `OptionsConfig.symbol="GLD"` env
+    truth, the GC options-spec dataclass defaults (`products/base.py`), the `"GOLD MARKET BRIEF"` title
+    fallbacks (overridden by the template title), the FROZEN GC specialist-prose token map
+    (`prompt_builder.py`, byte-identity), and doc/example comments. **No net-new hardcode; nothing to
+    fix.** (`client/`, `scripts/`, `tests/` keep GC literals — outside the src gate scope.)
+  - **Docs whitelisted + design doc flipped.** `.gitignore` now un-ignores the 6 authority docs
+    (product-config-model-design, calibration-guide, symbol-agnostic-implementation-plan,
+    es/nq-calibration-plan, prompt-pack); `docs/product-config-model-design.md` status DRAFT→IMPLEMENTED.
+  - **README + `.env.example` de-golded.** README tagline / config snippet / auto-roll reframed around the
+    config triad + `BOOKSMART_PROFILE`; `.env.example` gained `BOOKSMART_PROFILE` (required), the
+    per-product `TELEGRAM_BOT_TOKEN` note, a fuller `RITHMIC_ROOT_SYMBOL` doc, and the
+    `CBOE_BASE_URL`/`CBOE_API_KEY` section + ToS caveat.
+
 ## H. Optional cleanups (non-blocking)
+- **WP9 grep-gate residual — `main.py:4645` bars-exchange fallback.** The live-bar startup derives the
+  exchange from `active_instrument.partition(":")` and falls back to the `"COMEX"` literal only when the
+  instrument string carries no `:EXCHANGE` suffix. For any configured product the `ActiveInstrumentProvider`
+  yields `ROOT:EXCHANGE` (e.g. `ESU6:CME`), so the fallback never fires — the value is inert / GC-flavoured.
+  The bars feed was not in any de-gold WP's scope. Optional: derive the fallback from the active
+  `ProductSpec.exchange` instead of the literal. Non-blocking; GC byte-identical either way.
 - **WP3 recorder capture dedup — same-exchange residual.** The recorder now scopes futures-tick capture by
   the instance's exchange (`rithmic.{trade,bbo,mbp}.*.{exchange}`), so a COMEX process (GC) and a CME process
   never double-write across exchanges. ES and NQ, however, **share CME** — exchange-token scoping cannot

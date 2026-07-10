@@ -1,0 +1,471 @@
+# BookSmart ES Edition — Calibration Plan (E-mini S&P 500)
+
+**Status:** DRAFT — seed values for the observe soak; distribution-dependent values lock only after soak measurement.
+**Date:** 2026-07-06 (all market stats as-of Jul 3–6, 2026)
+**Companions:** `docs/symbol-agnostic-implementation-plan.md` (this doc feeds WP8's `es-draft.yaml`), `docs/product-config-model-design.md`
+**Note:** `docs/*` is gitignored — add `!docs/es-calibration-plan.md` to the WP9 whitelist.
+
+---
+
+## 1. Method
+
+Every GC tunable was set by observation against production GC behavior, so the GC value is ground truth *relative to a GC market statistic*. Calibration = express each config as a **normalized quantity** against the right statistic, then re-derive it from the same statistic on ES:
+
+```
+config ÷ GC-stat = normalized quantity  →  normalized quantity × ES-stat = ES config
+```
+
+The GC side is **measured, not estimated** — computed 2026-07-06 from the production TimescaleDB (`trades`, `bbo_quotes`, `minute_bars`, `delta_metrics`, alert tables; windows: last 30 trading days for distributions, 95d for daily aggregates). The ES side is web-researched (confidence-tagged) until the observe soak re-measures it with the exact same SQL (§8).
+
+### Normalization families
+
+| Family | Statistic | Applies to |
+|---|---|---|
+| **ADV-fraction** | avg daily volume (feed-observed, front month) | volume-clock buckets, session-cumulative volume gates |
+| **RTH-rate** | per-minute volume during regular hours | burst-window gates (N contracts within seconds/minutes) |
+| **ATR-fraction** | ATR(14) / per-horizon \|move\| distribution | movement thresholds, level-reach distances |
+| **Price-fraction** | % of price | structural bin widths (price buckets) |
+| **Percentile-of-tape** | measured CDF (prints, delta, depth) | large-trade threshold, delta floors, depth thresholds |
+| **Keep-as-is** | — | z-scores, ratios, percentages, counts, durations |
+
+Where two families disagree (they do on ES — ATR% is half of GC's), the choice per config is documented in §4 with both candidates shown.
+
+### GC measured baseline (denominators)
+
+| GC statistic | Value | Source |
+|---|---|---|
+| Front-month price (Jul 3 close) | **4,187.3** | DB `minute_bars` ≡ Investing.com settle |
+| Feed-observed ADV (Apr–Jun, stable) | **~115,000** (Apr 121k / May 110k / Jun 118k) | DB `trades`/`minute_bars` |
+| Official front-month ADV | ~140,000 | Investing.com, ~21 sessions |
+| ATR(14) / avg daily range (30d) | **$120 / $117** (2.9% of price) | Barchart / DB |
+| Print size p50/p90/p95/p99/**p99.75**/p99.9 | 1 / 3 / 5 / 10 / **20** / 30 (avg 1.63) | DB `trades`, 844k prints |
+| Volume share of prints ≥20 | **5.3%** | DB `trades` |
+| Top-of-book depth p50/p75/p90/p99 | 1 / 2 / 3 / 5 (avg 1.8/side) | DB `bbo_quotes`, 5.15M quotes |
+| Avg spread | **5.2 ticks ($0.52)** | DB `bbo_quotes` |
+| Per-minute volume avg/p50/p90 | 91 / 55 / 193 | DB `minute_bars` |
+| Per-5-min volume avg/p50/p90 | 451 / 299 / 931 | DB `minute_bars` |
+| RTH (09:30–16:00 ET) volume share | **46%** | DB hourly shape |
+| \|net delta\| p95 per tf | 5m 221 · 10m 344 · 15m 431 · 30m 619 · 1h 866 · 4h 1554 · 8h 1839 | DB `delta_metrics` |
+| Alert rates/day (parity targets) | absorption **20** · large trades **25** · svi **10** · sweeps **20** | DB alert tables, 30d |
+
+**Regime-drift rule:** re-derive any ratio whose input has moved >20% from the as-of values above. The GC `trades` table only spans Jun 12–30 (raw-print persistence is recent) — re-run §8's GC baseline after another month of uptime to firm the percentiles.
+
+### Seed → soak → lock lifecycle
+
+1. **Seed** (this doc): every value below, flagged with confidence H/M/L.
+2. **Soak**: run `mode: observe` — day-1 bar backfill locks the bar-derived measurements immediately; floor = max(5 in-band days, 2 Fridays), ≥10 trading days is the comfortable default (§8 note). Measure ES-side stats with §8 SQL.
+3. **Lock**: replace L/M seeds with measured-percentile values; template `status: draft → calibrated`; alert rates must land in parity bands (§8).
+
+Rounding convention: derived values round to operator-friendly numbers (1/2.5/5×10ᵏ grid, or tick/25-point grids); raw derivation shown alongside.
+
+---
+
+## 2. Product facts — GC → ES
+
+| Fact | GC | ES | Notes |
+|---|---|---|---|
+| Root / exchange | GC / COMEX | **ES / CME** | |
+| Tick size / value | 0.10 / $10 | **0.25 / $12.50** | CME spec (H) |
+| Contract multiplier | 100 oz | **$50/pt** | notional = 50 × index |
+| Price (Jul 3) | 4,187.3 | **~7,557** | ESU26 (H) |
+| Notional/contract | $418.7k | **$377.9k** | nearly equal — notional-parity ≈ contract-parity |
+| Ticks per 1% of price | 419 | **302** | ES tick is 1.39× coarser (price-relative) |
+| ATR(14) | $120 = 2.87% | **100.3 pts = 1.33%** | ES vol% ≈ half of GC → ATR- and price-fraction diverge ~2.2× |
+| **ATR ratio (native units)** | 1× | **0.836×** | ES movement thresholds in points are *smaller* than GC's in dollars |
+| ADV front-month | ~140k | **~1.19M** | Barchart 20d (M) → **ratio 8.5×** |
+| Feed-observed ADV (predicted) | 115k measured | **~975k** | 115k × 8.5 |
+| RTH share | 46% | ~60–70% (L) | → **RTH-rate ratio ≈ 12×** |
+| Avg print size | 1.63 | **unknown** (public gap) | soak day-1 measurement |
+| Top-of-book/side | 1.8 avg | **~2,500** (M, CME liquidity-tool example) | 3 orders of magnitude — depth family scales hard |
+| Spread | 5.2 ticks | **~1 tick** | fat touch, penny-true book |
+| Sessions | 18:00–17:00 ET | same + **16:15–16:30 halt** | `extra_breaks=(("16:15","16:30"),)` |
+| Contract months | G J M Q V Z (even) | **H M U Z**, expiry 3rd Friday | FND := expiry (cash-settled) |
+| Options | OG + weeklies (live, Rithmic) | **LIVE via CBOE SPX chain** (§7) | SPX ADV ~3.9–5.4M, ~60% 0DTE — first-class dimension (decision 9) |
+
+**ProductSpec values (WP8 `products/es.py`):** `tick_size=0.25, tick_value=12.50, contract_multiplier=50, price_decimals=2, unit_label="index points", reference_price=7550.0` (refresh at soak start), quarterly third-Friday calendar (2026: Sep 18, Dec 18), CME equity hours with the 16:15–16:30 halt. *Also flagged: GC's own `reference_price=3400` is 23% stale — refresh to ~4185 in WP8 (synthetic mode + options spot fallback only).*
+
+## 3. ES market stats used (with confidence)
+
+| Stat | Value | Conf | Source |
+|---|---|---|---|
+| Price | ~7,557 | H | Yahoo/Investing, Jul 3 |
+| ADV (E-mini only) | 1.19M (20d Barchart); CME Q1'26 said 2.2M incl. spreads | M | scope divergence noted — use 1.19M (print-volume, feed-comparable) |
+| ATR(14) | 100.34 pts (1.33%) | H | Barchart |
+| Touch depth | ~5,000 combined (~2,500/side) | M | CME liquidity article (illustrative) |
+| Avg print size | not public | — | **gap → soak** |
+| RTH share | 60–70% | L | non-primary |
+| Options ADV | 1.3M | H | CME Jul 2 release |
+
+---
+
+## 4. Master calibration — per indicator
+
+Legend: **family** → rule used; **conf** H/M/L; *soak* → what measurement locks it. GC values are the production values (template `gc-default.yaml` ≡ code).
+
+### 4.1 SVI
+
+| Field | GC | Family | Derivation | **ES seed** | Conf |
+|---|---|---|---|---|---|
+| bucket_volume | 500 | ADV-fraction | 500/115k = **0.43% of ADV** → 0.0043 × 975k = 4,240 | **4000** | M |
+| short_window / long_window | 10 / 50 | keep | bucket counts — volume clock is self-normalizing | 10 / 50 | H |
+| warm_up_buckets / directional_min_buckets | 20 / 5 | keep | counts | 20 / 5 | H |
+| divergence_min_price_move | 0.10 (=1 tick) | tick-parity | minimum counter-move = 1 tick | **0.25** | H |
+| regime/pressure/snr/chop thresholds | (defaults) | keep | normalized internals (calibrated near p95 on normalized series) | defaults | M |
+| cooldown_seconds | 120 | keep | time | 120 | H |
+
+*Equivalent-time check:* GC bucket ≈ 6.3 min of average tape; ES 4,000/975k ≈ 5.9 min — parity holds. Your dead `for_es()` preset said 5,000 (0.51% of ADV) — same order; 4,000 follows the measured GC ratio. *Soak:* bucket-close rate ≈ GC's (~230/day); svi_alerts/day in 5–20 band.
+
+### 4.2 Absorption
+
+| Field | GC | Family | Derivation | **ES seed** | Conf |
+|---|---|---|---|---|---|
+| trigger_volume | 50 | RTH-rate ⊕ level-coarseness | rate ×12 → 600; ADV ×8.5 → 425; ES levels 1.39× coarser (price-relative) concentrates more volume/level | **500** (band 250–750) | L→soak |
+| confirmation_window_ms / cooldown_ms / accumulation_max_age_ms | 45000 / 30000 / 45000 | keep | time | unchanged | H |
+| break_band_ticks | 5 (=$0.50 = 0.42% ATR) | ATR-fraction | 0.0042 × 100.3 = 0.42 pts = 1.7 ticks; floor for 1-tick-book noise | **3** | M |
+| hold_band_ticks | 3 (=$0.30 = 0.25% ATR) | ATR-fraction | 0.25 pts = 1 tick; keep < break | **2** | M |
+| min_one_sided_ratio / sweep_ratio_threshold | 0.60 / 0.70 | keep | ratios | unchanged | H |
+| sd_multiplier / volume_history_warm | 2.0 / 60 | keep | z-score / count | unchanged | H |
+| sweep_min_volume | 100 | RTH-rate | ×12 → 1,200; level-coarseness tempers; dead preset 250 (stale-low) | **750** (band 500–1250) | L→soak |
+| measurement_windows_minutes | (5,10,15) | keep | time | unchanged | H |
+
+*Why not touch-depth scaling:* trigger counts **traded-through** volume at one level, not resting size — depth ratio (1,400×) is the wrong stat; tape-rate is right. GC absorption events average 59 contracts (p50 51 — events fire just above trigger), so expect ES events ≈ 550–650 avg. *Soak:* absorption_events/day in **10–40** band (GC=20); sweep_events/day 10–40 (GC=20).
+
+### 4.3 — (removed)
+
+The buy/sell "programs" detector was retired from the project — no calibration, no soak parity target.
+
+### 4.4 Concentration (3 construction sites keep per-site arg overrides)
+
+| Field | GC | Family | Derivation | **ES seed** | Conf |
+|---|---|---|---|---|---|
+| price_tolerance_ticks | 2 (=$0.20 = 0.0048% price) | price-fraction ∧ tick-parity | 0.000048 × 7557 = 0.36 pts = 1.45 ticks — both families agree ≈2 | **2** | M |
+| min_window_volume | 50 (≈11–17% of avg 5-min volume) | RTH-rate | ×8.5–12 → 425–600 | **400** (band 250–600) | L→soak |
+| burst_timeout_seconds / window_seconds | 5.0 / 300.0 | keep | time | unchanged | H |
+| price_anchor / close_on_opposite | "first" / true | keep | semantics | unchanged | H |
+
+### 4.5 Large trades
+
+| Field | GC | Family | Derivation | **ES seed** | Conf |
+|---|---|---|---|---|---|
+| threshold_contracts | 20 | **percentile-of-tape** | GC 20 = **p99.75 of prints, 5.3% of volume**. ES print CDF unknown (public gap). Notional-parity says 22; deep-book tape lore says 100–200 | **100** (band 50–150) | **L→soak day 1** |
+| recent_alert_limit | 10 | keep | UI count | 10 | H |
+| followthrough_1m_threshold | 100 (≈1.1× avg 1-min vol ≈ p99 \|delta\|₁ₘ) | RTH-rate | ES avg 1-min ≈ 707 × 1.1 | **800** | M |
+| followthrough_5m_threshold | 500 (≈1.1× avg 5-min vol) | RTH-rate | ES avg 5-min ≈ 3,533 × 1.1 | **4000** | M |
+| followthrough windows | 60 / 300 s | keep | time | unchanged | H |
+
+*Lock rule (the user-stated method, exactly):* threshold := ES print-size **p99.75**, cross-checked so prints ≥ threshold carry ~5% of volume and alerts/day land in **12–50** (GC=25, avg alert 39 = 2× threshold — expect ES avg alert ≈ 200).
+
+### 4.6 Liquidity heatmap
+
+| Field | GC | Family | Derivation | **ES seed** | Conf |
+|---|---|---|---|---|---|
+| depth_levels | 3000 | keep | top-N *book levels per side* — 3000 = whole-book sentinel, not a tick distance | **3000** | H |
+| cluster_ticks | 20 (=$2 = 0.048% price) | **price-fraction** (your bucket rule) | 0.00048 × 7557 = 3.6 pts = 14.5 ticks (ATR-alt: 6.7) | **16** (=4.0 pts) | M |
+| min_cluster_persistence_pct | 0.10 | keep | ratio | 0.10 | H |
+| min_cluster_volume | 5 (≈ p99 of GC L1 = 2.8× avg touch) | depth-percentile | ES touch ~2,500 → GC-ratio absurd if linear; walls ≈ 0.2–0.5× touch | **500** (band 200–1000) | **L→soak** |
+| marker_threshold | 10 (≈5.5× avg touch pull/stack delta) | depth-percentile | ES pulls/stacks run 100s–1000s | **500** (band 250–1000) | **L→soak** |
+| block_min_size | 20 (≈11× avg touch) | depth-percentile | resting single-level wall | **2000** | **L→soak** |
+| top_n_per_side / hilo_* / frame/buffer | 8 / gold values / 100ms/60m | keep | counts/time | unchanged | H |
+| naked_near_max_ticks | 200 (=$20 = 0.167 ATR) | ATR-fraction (reach) | 0.167 × 100.3 = 16.8 pts = 67 ticks | **70** (=17.5 pts) | M |
+| near_max_ticks / medium_max_ticks | 100 / 300 (=0.083 / 0.25 ATR) | ATR-fraction | 8.3 / 25 pts | **32 / 100** | M |
+| distance_clip_dollars | 200.0 (=1.67 ATR) | ATR-fraction | 1.67 × 100.3 ≈ 168 pts | **175.0** | M |
+| verified_band_dollars | 50.0 (=0.42 ATR) | ATR-fraction | 42 pts | **40.0** | M |
+| approach_ticks | 15 (=0.0125 ATR) | ATR-fraction | 1.25 pts | **5** | M |
+| acceptance_min_volume | 150 | RTH-rate | ×8.5 ≈ 1,275 | **1250** | L→soak |
+| acceptance_max_beyond_ticks | 30 (=0.025 ATR) | ATR-fraction | 2.5 pts | **10** | M |
+| s1_flip_min_volume | 20 | RTH-rate | ×8.5 | **150** | L→soak |
+| tier_min_t1_distance_ticks | 30 (=0.025 ATR) | ATR-fraction | 2.5 pts | **10** | M |
+| tier_front_run_ticks / strong | 2 / 3 | microstructure | ES queue-jump granularity = 1 tick | **1 / 2** | M |
+| regime_range_max_shift / breakout / trend | 2.0 / 5.0 / 3.0 | **verify units first** (open question §11) | if $/points: ×0.836 | **1.75 / 4.0 / 2.5** (provisional) | L |
+| all state-machine timers (acceptance_window_s, wake debounce, test_decay, phantom, grace) | gold values | keep | time/counts | unchanged | H |
+
+*Depth-family warning:* the three L-flagged size thresholds (cluster/marker/block) are the least transferable numbers in this doc — GC's book (1.8 at touch, $0.52 spread) and ES's (~2,500 at touch, 1-tick spread) are different regimes, and the public ES depth figure is order-of-magnitude. Expect to re-tune from soak book data (§8 harness measures resting-size CDFs from `bbo_quotes`/`mbp_snapshots`). Marker events persist to **`liquidity_dynamics`** (the legacy empty `liquidity_markers` table was dropped by the data sprint, 0017/AG-3) — measure marker parity from `liquidity_dynamics` rows.
+
+### 4.7 Volume profile — all keep (scale-free)
+
+`value_area_pct 0.70, max_hvns 9, hvn_prominence_pct 0.25, lvn_max_pct 0.40, naked_poc_lookback_sessions 10, developing_*` — percentages/counts/time; profile bins ride on tick_size from the spec. **H**.
+
+### 4.8 Price regime (dollars → points; thresholds are net displacement per window)
+
+GC's measured percentile anchors (60d): 30m drift=p94.2/trend=p99.25 · 1h p87.4/p97.1 · 4h p72.5/p94.3 · 8h p55.5/p84.3 · 12h p53.9/p84.4 · 24h p56.9/p92.3. Scale = native ATR ratio **0.836×**, then soak re-anchors to the same percentiles.
+
+| Horizon | GC drift/trend ($) | **ES seed (pts)** |
+|---|---|---|
+| 30m | 20 / 40 | **15 / 30** |
+| 1h | 20 / 40 | **15 / 30** |
+| 4h | 30 / 60 | **25 / 50** |
+| 8h | 30 / 60 | **25 / 50** |
+| 12h | 40 / 80 | **35 / 70** |
+| 24h | 60 / 120 | **50 / 100** |
+
+### 4.9 Reward floors (LLM gating — soak-review before any live briefs)
+
+**Delta floors = p95 of |net delta| per timeframe** (GC's floors sit at p93–p96 across all seven horizons — one clean rule). Interim seed = ×8.5 ADV ratio; lock = measured ES p95 from `delta_metrics`.
+
+| tf | GC delta (≈pctile) | **ES seed** | GC returns $ (≈pctile) | **ES seed pts** |
+|---|---|---|---|---|
+| 5m | 200 (p94) | **1750** | 5.0 (p84) | **4.0** |
+| 10m | 400 (p96) | **3500** | 10.0 (p92) | **8.0** |
+| 15m | 500 (p96) | **4250** | 12.5 (p93) | **10.0** |
+| 30m | 600 (p95) | **5000** | 15.0 (p89) | **12.5** |
+| 1h | 800 (p94) | **7000** | 20.0 (p87) | **17.5** |
+| 4h | 1600 (p95) | **13500** | 40.0 (p83) | **35.0** |
+| 8h | 1600 (p93) | **13500** | 40.0 (p70) | **35.0** |
+
+`flow_absorption` mirrors the 5m/10m rungs by construction: `delta_threshold_5m: 1750, returns_floor_5m_points: 4.0, delta_threshold_10m: 3500, returns_floor_10m_points: 8.0, ft_returns_floor_points: 4.0`; fill/grace/cooldown fields unchanged.
+
+### 4.10 Bias tracker
+
+GC tolerance $0.50 = 5 ticks = **1× avg spread = 0.42% ATR**. ES: 0.0042 × 100.3 = 0.42 pts ≈ 2 ticks (spread-frame says 1). **Seed: `price_tolerance_ticks: 2`** (=0.50 pts). M.
+
+### 4.11 COB ladder (`CobConfig` — gold-tuned dataclass defaults, no preset exists)
+
+| Field | GC | Family | **ES seed** |
+|---|---|---|---|
+| bin_dollars | 2.0 (≡ cluster width) | couple to cluster_ticks | **4.0** (16 ticks) |
+| ladder_window_dollars | 25.0 (12.5 bins) | bin-count parity | **50.0** |
+| block_window_dollars | 100.0 (=0.83 ATR) | ATR-fraction | **80.0** |
+| verified_band_dollars | 50.0 (=0.42 ATR) | ATR-fraction | **40.0** |
+| block_min_size / max_blocks | 20 / 5 | tie to heatmap block family / keep | **2000** / 5 |
+
+`TierConfig` mirrors: `block_min_size 2000, min_t1_distance_ticks 10, front_run 1/2, verified_band_dollars 40.0`; multipliers/ages keep.
+
+### 4.12 Iceberg — all keep (structural: dt_ns, tranche counts, precision, chain caps). H.
+
+---
+
+## 5. Killzones (equity session remap)
+
+GC's 14 windows encode **gold** liquidity (Shanghai bump, London fixes). ES volume concentrates around US cash equity events instead. Source timezone stays fixed UTC+2 (SAST, no DST — same convention/caveat as today: US DST shifts ET-anchored events ±1h in winter).
+
+| Window | UTC+2 | ET anchor | Rationale |
+|---|---|---|---|
+| GLOBEX_OPEN | 00:00–00:30 | 18:00 Sun–Thu reopen | overnight positioning |
+| ASIA1 | 02:00–02:40 | Tokyo cash open (09:00 JST) | Nikkei correlation flows |
+| ASIA2 | 03:30–04:10 | China/HK open (09:30 CST) | Asia risk tone |
+| EU1 | 09:00–09:45 | EU cash open (09:00 CET) | Eurostoxx lead |
+| EU2 | 10:00–10:30 | post-open follow-through | |
+| US_DATA | 14:25–15:00 | 08:30 ET data window | CPI/NFP/claims |
+| NY1 | 15:25–16:15 | **09:30 cash open** + first 45m | the dominant ES window |
+| NY2 | 16:25–17:00 | 10:00 data + first-hour close | ISM/sentiment |
+| EU_CLOSE | 17:20–17:50 | EU cash close (17:30 CET) | rebalance flows |
+| NY3 | 19:00–19:40 | 13:00 ET | Treasury auctions, lunch pivot |
+| NY4 | 20:30–21:00 | 14:00–15:00 ET | FOMC minutes slot, afternoon trend |
+| NY_CLOSE | 21:30–22:15 | **15:30–16:15 close ramp** | MOC imbalances, settle, halt at 16:15 |
+
+Dropped from GC: ASIA3 (Shanghai gold session), LON3/LON4 (London metals/fix windows), NY6/NY7 (post-COMEX-settle gold flows). Killzones gate broadcast cadence (600s in / 1800s out) — a mis-window costs timeliness, not correctness; refine during soak from the hourly volume shape the harness produces.
+
+## 6. Keep-as-is registry (why untouched)
+
+- **Z-scored/normalized:** absorption sd_multiplier, SVI regime internals.
+- **Ratios/percentages:** value-area 0.70, prominence, persistence pct, one-sided/sweep ratios, confidence gates, min_window_fill_pct.
+- **Counts:** windows in buckets, top-N, max_hvns, alert limits, tranche/mode counts.
+- **Durations:** every `*_seconds/_ms/_minutes` field (cooldowns, windows, debounces, grace) — CME microstructure time is comparable across products; the soak watches *alert rates*, and rate problems are fixed at triggers first, cooldowns second.
+- **depth_levels 3000** — whole-book sentinel (top-N levels per side), not a distance.
+
+## 7. Options dimension — LIVE via CBOE SPX chain (`features.options: true`)
+
+**Source** (implementation plan decision 9 / WP7b): CBOE delayed-quotes JSON for `_SPX` — per-leg bid/ask/last/volume/**OI**/IV/delta/gamma/theta/vega, ~15-min delay — polled every 10 min and **basis-translated to ES points inside the adapter** (0/1-DTE ATM put-call parity at payload timestamp vs own ES price history; median over 5 fetches; carry-formula clamp; current basis ≈ 10–30 pts front-quarterly). Vendor greeks pass through (`provides_greeks()=True`, Black-76 recompute bypassed); per-leg OI makes `gex_basis="oi"` the norm — structurally better walls than GC's BBO-only path ever produced.
+
+| Parameter | Value | Rationale / conf |
+|---|---|---|
+| underlying / endpoint | `_SPX` | SPX carries the index-gamma complex; near-24×5 GTH matches the Globex session (H) |
+| strike band | ±4% of forward ≈ **±300 pts** | put walls sit 2–4% below spot; GC's $200 band was 4.8% of price (M) |
+| max DTE | **45** | daily/weekly/monthly expiries carry the gamma; long wings add little (M) |
+| poll cadence | **10 min** (`fetch_interval_min: 10`) | 0DTE structure at 30-min staleness defeats the purpose; GC stays 30 (H) |
+| is_weekly rule | expiry ≠ 3rd-Friday AM monthly | drives weekly/monthly buckets (H) |
+| UOA capability | BLOCK_TRADE / SHORT_DATED_OTM / VOLUME_SPIKE via CME options-on-futures prints (Rithmic tap); disabled until symbology probe (features.uoa) | Rithmic CME tap, GC UOA pipeline reused (§5.7 correction) |
+| `uoa.futures_adv_seed` | 1200000 | unchanged (M) |
+| `uoa.options_adv_seed_per_strike` | **500** | old 2500 was SPX-chain volume for the snapshot adapter; CME print stream far thinner; ADVFetcher 5-day baseline supersedes in soak (L) |
+| `uoa.block_premium_usd` | min 100000 / extreme 2000000 | notional parity: ES option ≈ $378K/contract (7550×50) vs GC ≈ $418K; CME print premiums, not SPX-scale (L) |
+| `options_policy.strike_band_dollars` | **300.0** | the ±4% band expressed in points (M) |
+| WP7c enrichment | `zero_delta` + `net_vanna` + `net_charm` (per DTE bucket), tenor-matched FRED rates, profile grid 0.5–1.5× spot | gflows port (MIT — the operator-designated reference) (M) |
+
+**Soak checks (adds to §8):** (a) basis audit — adapter basis vs carry formula, error ≤ low single-digit points; (b) pin-rate audit — Friday 16:00 ET closes vs distance-to-max-gamma-strike distribution; (c) `oi_coverage` ≥ ~0.8 and `gex_basis="oi"` share near 100%; (d) UOA volume-spike alert rate (SPX flow is ~60× GC options — expect to RAISE the severity floor rather than drown); (e) wall-behavior audit — cleared call walls in MOMENTUM continue per doctrine, MEAN_REVERSION fades at walls hold.
+
+## 8. Observe-soak calibration harness
+
+**Prereqs:** WP0–WP8 landed; profile `es-draft.yaml` (`mode: observe`, **options ON via CBOE**, WP7b); bridge env gains ES additively (`RITHMIC_INSTRUMENTS=GCQ6:COMEX,ESU6:CME,NQU6:CME` — one shared bridge, implementation plan decision 11); `OPTIONS_PROVIDER=cboe` + `CBOE_BASE_URL` set; ≥10 trading days default (hard floor: max(5 consecutive in-band days, 2 Fridays) — day-1 backfill note below).
+
+**Day-1 backfill lock (Rithmic bar history, existing orchestrator):** measurements 1 and 3 need no wall-clock — the deep bar backfill at first boot measures ADV/session-shape and the move CDFs from months of history immediately, replacing the web-researched ADV/RTH-share seeds with feed-observed values (retiring the §11 ADV-scope and RTH-share questions). If the bridge's bar history carries bid/ask volume splits (implementer: verify the field), measurement 4's |delta| p95 floors join the day-1 set. Everything else is live-only by nature: the book CDFs (no vendor history for depth exists), alert-rate parity (outputs of the running stateful detectors, not market data), and the options-side audits (snapshot source — history accumulates only once our poller runs; no backfill exists, and pin-rate needs actual Fridays). **The soak is validation wall-clock, not data-collection wall-clock.**
+
+**Measurements (same SQL as the GC baseline, `instrument LIKE 'ES%'` — canonical query shapes: `docs/calibration-guide.md` §4.1; shapes normative, verify column spellings once before first run):**
+1. **ADV + session shape** — daily `sum(volume)` and ET-hour shares from `minute_bars` (killzone refinement input).
+2. **Print CDF** — percentiles of `trades.volume`; **lock `threshold_contracts` := p99.75**, cross-check ~5% volume share.
+3. **Move CDFs** — per-horizon |close-close| percentiles; **lock price_regime** at GC's percentile anchors (§4.8 table); returns floors at their §4.9 percentiles.
+4. **|Delta| CDFs** — `delta_metrics` p95 per tf; **lock delta floors := p95**.
+5. **Book stats** — spread, L1-size percentiles from `bbo_quotes`; resting-level CDFs from `mbp_snapshots`; **re-derive min_cluster_volume / marker_threshold / block_min_size** from the measured wall distribution (target: top_n_per_side stays meaningfully filled, as on GC).
+6. **Alert-rate parity** (0.5×–2× GC/day): absorption 10–40 · large trades 12–50 · svi 5–20 · sweeps 10–40. Out-of-band → adjust the L-flagged trigger for that indicator only, re-observe 2–3 days.
+
+**Acceptance to `status: calibrated`:** all six measurements taken; every L seed replaced by a measured value; rates in-band 5 consecutive days; killzone windows reviewed against measured hourly shape; `reference_price` refreshed.
+
+## 9. Resulting `config/templates/es-draft.yaml`
+
+**Assembly rule (no-Fable):** the final template file = the fenced YAML below **plus** the extended-fields / `cob` / `tier` paragraphs after it — all normative; merge into ONE file at WP8. The options sections below are LIVE (§7, decision 9) — treat any "deferred" remnant anywhere as stale and stop-and-surface.
+
+```yaml
+meta: { id: es-draft, product: ES, status: draft, calibrated: null }
+# Derivation key: [family; GC anchor; confidence H/M/L]. L = must re-measure in soak (§8).
+
+absorption:
+  trigger_volume: 500            # [RTH-rate x12 vs ADV x8.5; GC 50; L band 250-750]
+  confirmation_window_ms: 45000  # [time; H]
+  cooldown_ms: 30000             # [time; H]
+  sweep_min_volume: 750          # [RTH-rate; GC 100; L band 500-1250]
+  break_band_ticks: 3            # [ATR 0.42% -> 1.7t, noise floor; GC 5t; M]
+  hold_band_ticks: 2             # [ATR 0.25%; GC 3t; M]
+
+flow_absorption:
+  delta_threshold_5m: 1750       # [p95 |delta| rule, interim ADV x8.5; GC 200; M]
+  returns_floor_5m_points: 4.0   # [ATR x0.836; GC 5.0; M]
+  delta_threshold_10m: 3500      # [GC 400; M]
+  returns_floor_10m_points: 8.0  # [GC 10.0; M]
+  ft_returns_floor_points: 4.0   # [GC 5.0; M]
+  min_window_fill_pct: 0.5       # [ratio; H]
+  ft_resolve_grace_s: 60.0       # [time; H]
+  cooldown_5m_s: 300.0           # [time; H]
+  cooldown_10m_s: 600.0          # [time; H]
+
+concentration:
+  burst_timeout_seconds: 5.0     # [time; H]
+  price_tolerance_ticks: 2       # [price-fraction ~= tick-parity; GC 2; M]
+  window_seconds: 300.0          # [time; H]
+  min_window_volume: 400         # [RTH-rate; GC 50; L band 250-600]
+
+svi:
+  bucket_volume: 4000            # [0.43% of ADV, measured; GC 500; M]
+  short_window: 10
+  long_window: 50
+  warm_up_buckets: 20
+  directional_min_buckets: 5
+  divergence_min_price_move: 0.25  # [1 tick; H]
+
+large_trades:
+  threshold_contracts: 100       # [p99.75-of-prints rule; GC 20=p99.75 @5.3% vol; L band 50-150 -> soak day 1]
+  recent_alert_limit: 10
+  followthrough_1m_threshold: 800    # [1.1x avg 1-min vol; GC 100; M]
+  followthrough_5m_threshold: 4000   # [1.1x avg 5-min vol; GC 500; M]
+  followthrough_1m_window_seconds: 60.0
+  followthrough_5m_window_seconds: 300.0
+
+heatmap:
+  depth_levels: 3000             # [whole-book sentinel; H]
+  cluster_ticks: 16              # [price-fraction 0.048% -> 4.0 pts; GC 20t=$2; M]
+  min_cluster_persistence_pct: 0.10
+  min_cluster_volume: 500        # [depth family; GC 5 vs touch 1.8; L band 200-1000]
+  marker_threshold: 500          # [depth family; GC 10; L band 250-1000]
+  distance_clip_dollars: 175.0   # [1.67 ATR; GC $200; M]
+  top_n_per_side: 8
+  hilo_enabled: true
+  naked_near_max_ticks: 70       # [0.167 ATR = 17.5 pts; GC 200t=$20; M]
+
+volume_profile:                  # [all scale-free; H]
+  value_area_pct: 0.70
+  max_hvns: 9
+  hvn_prominence_pct: 0.25
+  lvn_max_pct: 0.40
+  naked_poc_lookback_sessions: 10
+  developing_va_enabled: false
+  developing_window_minutes: 120
+  developing_slice_minutes: 30
+  developing_min_coverage_minutes: 30
+
+uoa:                             # UOA via CME options-on-futures prints (Rithmic tap, §5.7 correction); CBOE = analytics only
+  volume_adv_multipliers: { low: 2.0, medium: 5.0, high: 10.0, extreme: 20.0 }
+  block_premium_usd: { min: 100000, extreme: 2000000 }   # [notional parity: ES option ≈ $378K/contract (7550×50) vs GC ≈ $418K; old $250K/$5M was SPX-scale for a dormant ladder (§7/B.6.2); L, soak-locked]
+  short_dated: { max_dte: 2, max_delta: 0.30, min_contracts: 10 }
+  futures_adv_seed: 1200000      # [official ES ADV; M]
+  options_adv_seed_per_strike: 500   # [old 2500 was SPX-chain volume for the snapshot adapter; CME print stream far thinner (§7/B.6.2); ADVFetcher 5-day baseline supersedes in soak; L]
+
+options_policy:                  # LIVE (§7 parameter table)
+  strike_band_dollars: 300.0     # [±4% of forward (§7); M]
+  max_days_to_expiry: 45         # [§7 — dailies/weeklies/monthlies carry the gamma]
+  weekly_max_days_to_expiry: 14
+
+options_engine:
+  fetch_interval_min: 10         # [§7 poll cadence; GC omits → default 30 (WP7b wires OptionsEngineConfig)]
+
+killzones:
+  source_tz: "+02:00"
+  windows:                       # §5 — equity remap
+    GLOBEX_OPEN: ["00:00", "00:30"]
+    ASIA1: ["02:00", "02:40"]
+    ASIA2: ["03:30", "04:10"]
+    EU1:   ["09:00", "09:45"]
+    EU2:   ["10:00", "10:30"]
+    US_DATA: ["14:25", "15:00"]
+    NY1:   ["15:25", "16:15"]
+    NY2:   ["16:25", "17:00"]
+    EU_CLOSE: ["17:20", "17:50"]
+    NY3:   ["19:00", "19:40"]
+    NY4:   ["20:30", "21:00"]
+    NY_CLOSE: ["21:30", "22:15"]
+
+price_regime:                    # [ATR x0.836, percentile-anchored (soak re-anchors); M]
+  "30m": { drift: 15.0, trend: 30.0 }
+  "1h":  { drift: 15.0, trend: 30.0 }
+  "4h":  { drift: 25.0, trend: 50.0 }
+  "8h":  { drift: 25.0, trend: 50.0 }
+  "12h": { drift: 35.0, trend: 70.0 }
+  "24h": { drift: 50.0, trend: 100.0 }
+
+reward_floors:
+  delta:          { 5m: 1750, 10m: 3500, 15m: 4250, 30m: 5000, 1h: 7000, 4h: 13500, 8h: 13500 }  # [p95 rule; M]
+  returns_points: { 5m: 4.0, 10m: 8.0, 15m: 10.0, 30m: 12.5, 1h: 17.5, 4h: 35.0, 8h: 35.0 }      # [ATR x0.836; M]
+
+bias_tracker:
+  price_tolerance_ticks: 2       # [0.42% ATR ~= 1 spread; GC 5t=$0.50; M]
+
+ai:
+  skills:
+    macro: skills/es/market_macro.md      # WP4 builds FULL content from prompt-pack §6–§8 (not stubs)
+    trader: skills/es/trader_expert.md
+    options: skills/es/options_flow.md
+  brief_title: "S&P 500 MARKET BRIEF"
+  daily_brief_title: "S&P 500 DAILY BRIEF"
+```
+
+**Template-schema deltas required (feed back into WP2):** this template sets fields the implementation plan's `gc-default.yaml` didn't carry because GC uses their dataclass defaults — but those defaults are *gold-tuned*, so ES must be able to override them: `absorption.{break_band_ticks, hold_band_ticks, sweep_min_volume}`, `svi.divergence_min_price_move`, heatmap `{block_min_size, near_max_ticks, medium_max_ticks, verified_band_dollars, approach_ticks, acceptance_*, s1_flip_min_volume, tier_*, regime_*}`, and new `cob`/`tier` sections (`CobConfig`/`TierConfig` construction sites take template values). WP2's loader should accept them; `gc-default.yaml` stays as-is (defaults already correct for GC).
+
+Heatmap extended fields not in the YAML above (template-schema delta): `block_min_size: 2000, near_max_ticks: 32, medium_max_ticks: 100, verified_band_dollars: 40.0, approach_ticks: 5, acceptance_min_volume: 1250, acceptance_max_beyond_ticks: 10, s1_flip_min_volume: 150, tier_min_t1_distance_ticks: 10, tier_front_run_ticks: 1, tier_strong_front_run_ticks: 2` · `cob: { ladder_window_dollars: 50.0, bin_dollars: 4.0, block_min_size: 2000, block_window_dollars: 80.0, verified_band_dollars: 40.0 }` · `tier: { block_min_size: 2000, min_t1_distance_ticks: 10, front_run_ticks: 1, strong_front_run_ticks: 2, verified_band_dollars: 40.0 }` — the standalone `tier:` section feeding `TierConfig`, distinct from the `heatmap.tier_*` fields above (review finding: previously unwritten).
+
+## 10. Profile + deployment
+
+```yaml
+# config/profiles/es-draft.yaml
+meta: { id: es-draft, description: "ES observation soak - options first-class via CBOE, broadcasts suppressed" }
+instances:
+  - instance_id: es
+    product: ES
+    template: config/templates/es-draft.yaml
+    mode: observe
+    delivery:                      # slim map (implementation plan decision 13/A.6);
+      chat_id: "0"                 # ids assigned when the operator's supergroup/topics exist
+      tag_messages: true
+      threads: { briefs: 0, signals: 0, news: 0 }
+    features: { options: true, news: broadcast, cross_context: [NQ] }  # decisions 9/14/15
+```
+Bridge env (no code, additive — one shared bridge): `RITHMIC_INSTRUMENTS=GCQ6:COMEX,ESU6:CME,NQU6:CME`, `RITHMIC_FRONT_MONTH_TRACK=GC:COMEX,ES:CME,NQ:CME`. Options env: `OPTIONS_PROVIDER=cboe`, `CBOE_BASE_URL=https://cdn.cboe.com/api/global` (or paid same-shape endpoint; ToS acknowledgment is the operator's — implementation plan R6). Synthetic smoke first: `FEED_MODE=synthetic BOOKSMART_PROFILE=config/profiles/es-draft.yaml python -m booksmart`.
+
+**Deployment — shared spine (implementation plan decision 11/A.5):** ES runs as a third process on the ONE existing stack — same DB (`booksmart`, instrument-keyed rows), same NATS (4222), same bridge (additive env above), own bot token, per-container resource limits. No new data root, DB, ports, or compose project — the earlier `booksmart_es` full-stack isolation is WITHDRAWN. ES news role: equity-news fetch + write to the DB news store (`booksmart_data.news_items`, WP5) + broadcast to the shared topic, insert-wins deduped against GC's overlapping macro items (decision 14); ES briefs carry the NQ sibling block (WP7d).
+
+## 11. Risks & open questions
+
+1. **Depth-family trio** (min_cluster_volume / marker_threshold / block_min_size) is the least-grounded set — public ES depth is order-of-magnitude; soak book data decides. Misset symptom: empty or spammed key-levels panel.
+2. **Print-size gap** — threshold_contracts=100 could be 2× off in either direction; day-1 soak measurement, cheap to fix.
+3. **heatmap regime_*_shift units unverified** — confirm in code (dollars vs ticks) before scaling; provisional ×0.836 values assume price units.
+4. **RTH-share (60–70%) is low-confidence** — affects RTH-rate family by ±20%; harness measures it day 1.
+5. **ES vol regime is half of GC's in %** — if equity vol regime shifts hard (ATR% doubles), ATR-anchored seeds drift; regime-drift rule applies.
+6. **CME Q1 "2.2M" vs Barchart 1.19M ADV scope mismatch** — ratios use print-volume (1.19M); if the feed reports higher observed volume in soak, recompute the ADV-family seeds from measured data (they lock from soak anyway).
+7. **Killzone windows are hypotheses** — hourly-shape measurement refines; cost of error is broadcast cadence only.
+8. **16:15–16:30 halt interaction** — time-windows (absorption confirmation, acceptance clocks) spanning the halt will behave like GC's 17:00 break; watch for stuck candidates around 16:15 in soak logs.
+
+9. **Options vendor/licensing** — free CBOE endpoint ToS bars automation (operator acceptance or paid same-shape swap; adapter is endpoint-agnostic). Implementation plan R6.
+10. **Basis estimator** — parity-leg failure degrades safely (`spot_source="stale"` → engine skips) but a silent bias would shift every wall; the soak's basis audit is mandatory before any live read leans on walls.
+11. **15-min delayed map** — structure (OI walls, zero-gamma) is fine; 0DTE volume reads are directional only; skills carry the "never time entries off the options map alone" caveat verbatim.
+
+## 12. Prompt pack (verbatim text source — do not author at implementation time)
+
+All ES prompt-surface text is FINAL in **`docs/prompt-pack.md`** (ES columns): the nine persona strings + frame (§2), the shared-specialist token values (§5), the full build specs for `skills/es/{market_macro,trader_expert,options_flow}.md` (§6–§8, including rewritten exemplar numerics and the options-FIRST-CLASS posture per §4), and the cross-market context block (§10, WP7d — ES's sibling is NQ). The implementer copies exactly; any OLD-string mismatch is a stop-and-surface, never an improvised fix.
+
+**Numeric-sync obligation (pack §3):** these prose constants live inside ES skill text and MUST equal this doc's template values — same-commit updates when a soak-lock changes them: grid `4.0-point / 16-tick` (cluster_ticks 16) · tolerance/stop quantum `2 ticks (0.50 points)` (bias tolerance) · archetype-D bar `> 15 points/30m` (price_regime 30m drift) · print threshold `100` + follow-through `800/1m, 4000/5m` · block default `2000` · T1 near-band `2.5 points / >=10-tick` · front-run `1/2` · `trigger_volume=500` · svi bucket `4000`.
