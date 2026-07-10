@@ -18,6 +18,7 @@ services:
     volumes:
       - D:/booksmart-data-dev:/app/data
       - ./skills:/app/skills
+      - ./config:/app/config
     restart: unless-stopped
 
   watchdog:
@@ -29,6 +30,8 @@ services:
     depends_on:
       timescaledb:
         condition: service_healthy
+    volumes:
+      - ./config:/app/config
     restart: unless-stopped
 
   nats:

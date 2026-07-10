@@ -16,6 +16,7 @@ COPY src/ src/
 COPY alembic/ alembic/
 COPY alembic.ini .
 COPY skills/ skills/
+COPY config/ config/
 
 # Install the package
 RUN pip install --no-cache-dir -e .

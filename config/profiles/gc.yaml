@@ -1,0 +1,30 @@
+# PARITY profile — byte-equivalent to today's env-driven GC deployment (the WP3
+# gate proves it against the WP0 golden fixture). BOOKSMART_PROFILE is REQUIRED
+# (Δ4); this file IS the GC deployment. The slim delivery topology (plan A.6)
+# replaces this 15-thread map at deploy time once the operator's supergroup /
+# topic ids exist. mode: live is inert while prod is dark.
+meta: { id: gc, description: "GC live (production parity)" }
+instances:                         # v1: exactly one instance enforced
+  - instance_id: gc
+    product: GC
+    template: config/templates/gc-default.yaml
+    mode: live                     # live | observe (observe suppresses outbound Telegram sends)
+    delivery:
+      chat_id: "-1003872663727"    # today TelegramConfig.group_id
+      threads:                     # today's 15 TELEGRAM_*_THREAD_ID values, keyed by category name;
+        liquidity: 1037            #  this is the delivery WHITELIST. The three inbound-input threads
+        key_levels: 2350           #  (large_trades, liquidity, key_levels) keep their chat-command
+        svi: 1035                  #  behavior via this map; explicit TELEGRAM_* env vars override a
+        signals: 4                 #  whitelist-present category (one precedence rule everywhere).
+        delta: 1041
+        liquidity_marker: 11249
+        hedging: 1046
+        hedging_0dte: 0            # 0 = disabled (legal zero-valued thread id)
+        signals_staging: 0        # 0 = disabled (legal zero-valued thread id)
+        large_trades: 1039
+        absorption: 1050
+        monitoring: 1
+        uoa: 2
+        briefs: 3
+        news: 2353
+    features: { options: true, news: broadcast }   # news is an enum (broadcast|fetch|off) — a YAML boolean is rejected

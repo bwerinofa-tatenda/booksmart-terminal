@@ -51,21 +51,22 @@ class BookSmartBot:
         self,
         token: str,
         group_id: str = "",
-        liquidity_thread_id: int = 1037,
-        key_levels_thread_id: int = 2350,
-        svi_thread_id: int = 1035,
-        signals_thread_id: int = 4,
-        delta_thread_id: int = 1041,
-        liquidity_marker_thread_id: int = 11249,
-        hedging_thread_id: int = 1046,
-        hedging_0dte_thread_id: int = 0,
-        signals_staging_thread_id: int = 0,
-        large_trades_thread_id: int = 1039,
-        absorption_thread_id: int = 1050,
-        monitoring_thread_id: int = 1,
-        uoa_thread_id: int = 2,
-        briefs_thread_id: int = 3,
-        news_thread_id: int = 2353,
+        mode: str = "live",
+        liquidity_thread_id: int | None = 1037,
+        key_levels_thread_id: int | None = 2350,
+        svi_thread_id: int | None = 1035,
+        signals_thread_id: int | None = 4,
+        delta_thread_id: int | None = 1041,
+        liquidity_marker_thread_id: int | None = 11249,
+        hedging_thread_id: int | None = 1046,
+        hedging_0dte_thread_id: int | None = 0,
+        signals_staging_thread_id: int | None = 0,
+        large_trades_thread_id: int | None = 1039,
+        absorption_thread_id: int | None = 1050,
+        monitoring_thread_id: int | None = 1,
+        uoa_thread_id: int | None = 2,
+        briefs_thread_id: int | None = 3,
+        news_thread_id: int | None = 2353,
         brief_title: str = "GOLD MARKET BRIEF",
         key_level_bucket_ticks: int = 25,
         key_levels_top_n: int = 5,
@@ -77,6 +78,9 @@ class BookSmartBot:
     ) -> None:
         self.token = token
         self.group_id = group_id
+        # Runtime delivery mode: "observe" suppresses every outbound send at the
+        # choke point (full pipeline + DB persistence, no Telegram). GC = "live".
+        self.mode = mode
         self.liquidity_thread_id = liquidity_thread_id
         self.key_levels_thread_id = key_levels_thread_id
         self.svi_thread_id = svi_thread_id
@@ -141,7 +145,12 @@ class BookSmartBot:
 
     # ── Internal helper ─────────────────────────────────────────────────────
 
-    def _is_matching_thread(self, update: Update, thread_id: int) -> bool:
+    def _is_matching_thread(self, update: Update, thread_id: int | None) -> bool:
+        # A suppressed category (absent from the delivery whitelist) has a None
+        # thread id; it must never match an inbound update (a General-topic
+        # message has message_thread_id None too).
+        if thread_id is None:
+            return False
         message = update.effective_message
         chat = update.effective_chat
         if message is None or chat is None:
@@ -288,14 +297,23 @@ class BookSmartBot:
         await self._send_to_topic(thread_id, text)
 
     async def _send_to_topic(
-        self, thread_id: int, text: str | TelegramMessage, parse_mode: str | None = None
+        self, thread_id: int | None, text: str | TelegramMessage, parse_mode: str | None = None
     ) -> bool:
         """Send to a topic thread, retrying transient network failures.
 
         Returns True only if every part was delivered. A False return lets
         callers (e.g. brief broadcasts) log honestly and record the failure
         instead of assuming delivery succeeded.
+
+        Two outbound suppressions live here (the single send choke point):
+        ``mode == "observe"`` drops every send; a ``None`` ``thread_id`` (category
+        absent from the delivery whitelist) drops that category's send.
         """
+        if self.mode == "observe":
+            return False
+        if thread_id is None:
+            logger.debug("Suppressed send: category absent from delivery whitelist")
+            return False
         if not self._bot or not self.group_id:
             return False
         if parse_mode is not None and isinstance(text, TelegramMessage):

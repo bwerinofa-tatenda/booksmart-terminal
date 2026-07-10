@@ -1159,24 +1159,36 @@ async def main() -> None:
     ai_config = load_ai_config()
     tg_config = load_telegram_config()
 
-    # ── 2b. Active product spec + analysis template ─────────────────────────
-    # Resolve the active product from its root symbol (env RITHMIC_ROOT_SYMBOL,
-    # default GC) and load + apply its AnalysisTemplate BEFORE constructing any
-    # config-consuming component. Precedence everywhere: env > template > default.
-    from .core.active_instrument import ActiveInstrumentProvider
-    from .products import get_product_by_root
-    from .products.templates import apply_template, load_product_template
+    # ── 2b. Session profile → product spec + analysis template ──────────────
+    # Resolve the SessionProfile named by BOOKSMART_PROFILE (REQUIRED — Δ4; no
+    # implicit-GC boot path). The profile selects the product (→ ProductSpec) and
+    # the analysis template file, and carries the Telegram delivery map + runtime
+    # mode. Load + apply the template BEFORE constructing any config-consuming
+    # component. Precedence everywhere: env > template > default.
+    from .products import (
+        get_product,
+        load_profile_from_env,
+        resolve_delivery_threads,
+    )
+    from .products.profiles import resolve_path
+    from .products.templates import apply_template, load_template
 
-    product_spec = get_product_by_root(ActiveInstrumentProvider.from_env().root_symbol)
-    analysis_template = load_product_template(product_spec)
+    profile = load_profile_from_env()
+    instance = profile.instance
+    product_spec = get_product(instance.product)
+    analysis_template = load_template(resolve_path(instance.template))
     apply_template(analysis_template, logger=logger)
+    delivery_threads = resolve_delivery_threads(instance.delivery)
     _ai_tmpl = analysis_template.ai
     brief_title = (_ai_tmpl.brief_title if _ai_tmpl else None) or "GOLD MARKET BRIEF"
     daily_brief_title = (_ai_tmpl.daily_brief_title if _ai_tmpl else None) or "GOLD DAILY BRIEF"
     logger.info(
-        "Analysis template loaded: %s (product=%s)",
-        (analysis_template.meta or {}).get("id", "?"),
+        "Session profile loaded: %s (product=%s, instance=%s, mode=%s, template=%s)",
+        (profile.meta or {}).get("id", "?"),
         product_spec.product_id,
+        instance.instance_id,
+        instance.mode,
+        (analysis_template.meta or {}).get("id", "?"),
     )
 
     large_trade_config = load_large_trade_config(analysis_template)
@@ -1232,6 +1244,7 @@ async def main() -> None:
             mbp_sample_seconds=settings.recorder_mbp_sample_seconds,
             mbp_enabled=settings.recorder_mbp_enabled,
             options_underlying=options_settings.rithmic_underlying,
+            instrument_exchange=product_spec.exchange,
             coverage_tracker=coverage_tracker,
         )
         logger.info("Live capture recorder configured")
@@ -2036,24 +2049,31 @@ async def main() -> None:
     # ── 11. Telegram bot ────────────────────────────────────────────────────
     from .telegram.bot import BookSmartBot
 
+    # Telegram delivery is driven by the profile: group/chat id + runtime mode
+    # from the instance, and the per-category thread ids from the resolved
+    # delivery whitelist (profile ids, env-overridden per whitelist category; a
+    # category absent from the whitelist resolves to None → suppressed at the
+    # send choke point). ``mode: observe`` suppresses every send. The per-product
+    # bot TOKEN still comes from env (TelegramConfig).
     bot = BookSmartBot(
         token=tg_config.bot_token,
-        group_id=tg_config.group_id,
-        liquidity_thread_id=tg_config.liquidity_thread_id,
-        key_levels_thread_id=tg_config.key_levels_thread_id,
-        signals_thread_id=tg_config.signals_thread_id,
-        signals_staging_thread_id=tg_config.signals_staging_thread_id,
-        svi_thread_id=tg_config.svi_thread_id,
-        delta_thread_id=tg_config.delta_thread_id,
-        liquidity_marker_thread_id=tg_config.liquidity_marker_thread_id,
-        hedging_thread_id=tg_config.hedging_thread_id,
-        hedging_0dte_thread_id=tg_config.hedging_0dte_thread_id,
-        large_trades_thread_id=tg_config.large_trades_thread_id,
-        absorption_thread_id=tg_config.absorption_thread_id,
-        monitoring_thread_id=tg_config.monitoring_thread_id,
-        uoa_thread_id=tg_config.uoa_thread_id,
-        briefs_thread_id=tg_config.briefs_thread_id,
-        news_thread_id=tg_config.news_thread_id,
+        group_id=instance.delivery.chat_id,
+        mode=instance.mode,
+        liquidity_thread_id=delivery_threads["liquidity"],
+        key_levels_thread_id=delivery_threads["key_levels"],
+        signals_thread_id=delivery_threads["signals"],
+        signals_staging_thread_id=delivery_threads["signals_staging"],
+        svi_thread_id=delivery_threads["svi"],
+        delta_thread_id=delivery_threads["delta"],
+        liquidity_marker_thread_id=delivery_threads["liquidity_marker"],
+        hedging_thread_id=delivery_threads["hedging"],
+        hedging_0dte_thread_id=delivery_threads["hedging_0dte"],
+        large_trades_thread_id=delivery_threads["large_trades"],
+        absorption_thread_id=delivery_threads["absorption"],
+        monitoring_thread_id=delivery_threads["monitoring"],
+        uoa_thread_id=delivery_threads["uoa"],
+        briefs_thread_id=delivery_threads["briefs"],
+        news_thread_id=delivery_threads["news"],
         brief_title=brief_title,
         key_level_bucket_ticks=heatmap.config.cluster_ticks,
         price_tick_size=heatmap.config.tick_size,

@@ -55,6 +55,7 @@ class CaptureRecorder:
         mbp_sample_seconds: int = 1,
         mbp_enabled: bool = False,
         options_underlying: str = "",
+        instrument_exchange: str = "",
         coverage_tracker=None,
     ) -> None:
         self._batch_writer = batch_writer
@@ -63,6 +64,13 @@ class CaptureRecorder:
         self._mbp_sample_seconds = int(mbp_sample_seconds)
         self._mbp_enabled = bool(mbp_enabled)
         self._options_underlying = options_underlying
+        # Scope the futures tick capture to this instance's exchange (shared-spine
+        # bulkhead, plan A.5): with an exchange set, the wildcard tick subjects
+        # become ``rithmic.{dt}.*.{exchange}`` so a COMEX process never captures
+        # CME rows (and vice versa) into the shared DB. Empty = wildcard (the
+        # single-process "one wildcard owner" case). GC (COMEX) captures the same
+        # rows as the old ``>`` wildcard, so recorded output is byte-identical.
+        self._instrument_exchange = instrument_exchange
 
         self.started_at: datetime | None = None
         self.decode_errors = 0
@@ -78,6 +86,17 @@ class CaptureRecorder:
         self._last_bbo_bid: dict[str, float] = {}
         self._last_bbo_ask: dict[str, float] = {}
         self._pending_mbp: dict[str, tuple[int, dict]] = {}
+
+    def _tick_subject(self, data_type: str) -> str:
+        """NATS subject for a futures tick stream, scoped to this instance.
+
+        With an ``instrument_exchange`` set, the symbol token is wildcarded but the
+        exchange token is pinned (``rithmic.{dt}.*.{exchange}``); otherwise the
+        full multi-token wildcard (``rithmic.{dt}.>``) is used.
+        """
+        if self._instrument_exchange:
+            return f"rithmic.{data_type}.*.{self._instrument_exchange}"
+        return f"rithmic.{data_type}.>"
 
     async def connect(self) -> None:
         if self._nc and self._nc.is_connected:
@@ -95,15 +114,17 @@ class CaptureRecorder:
         )
 
         subscriptions = [
-            ("rithmic.trade.>", self._on_trade_message),
-            ("rithmic.bbo.>", self._on_bbo_message),
+            (self._tick_subject("trade"), self._on_trade_message),
+            (self._tick_subject("bbo"), self._on_bbo_message),
+            # Options trades are keyed by underlying, not by this instance's
+            # futures exchange; the wildcard-capture parse-gate is WP7b (A.5).
             ("rithmic.options.trade.>", self._on_option_trade_message),
         ]
         # MBP snapshots are unconsumed (AG-10): only subscribe/capture them when
         # explicitly enabled, so a disabled recorder never runs _on_mbp_message
         # or _emit_mbp_row and no rows land in the (retention-bounded) table.
         if self._mbp_enabled:
-            subscriptions.append(("rithmic.mbp.>", self._on_mbp_message))
+            subscriptions.append((self._tick_subject("mbp"), self._on_mbp_message))
         for subject, callback in subscriptions:
             sub = await self._nc.subscribe(
                 subject,

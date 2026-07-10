@@ -12,6 +12,16 @@ from .base import (
     RithmicOptionsSpec,
 )
 from .gc import GC
+from .profiles import (
+    DeliveryConfig,
+    FeaturesConfig,
+    InstanceConfig,
+    ProfileError,
+    SessionProfile,
+    load_profile,
+    load_profile_from_env,
+    resolve_delivery_threads,
+)
 from .registry import (
     get_product,
     get_product_by_root,
@@ -32,4 +42,12 @@ __all__ = [
     "get_product_by_root",
     "get_product_for_symbol",
     "register",
+    "SessionProfile",
+    "InstanceConfig",
+    "DeliveryConfig",
+    "FeaturesConfig",
+    "ProfileError",
+    "load_profile",
+    "load_profile_from_env",
+    "resolve_delivery_threads",
 ]

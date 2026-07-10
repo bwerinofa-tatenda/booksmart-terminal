@@ -81,3 +81,40 @@ _Per-WP flagged items (appended as work proceeds):_
      (`directional_min_buckets`) dataclass defaults were re-pinned to the GC (fixture) values and
      `for_gold/for_es/for_nq` deleted; measured zero net-new failures across the liquidity/SVI suites.
      The defaults-audit INFO log ships in the first WP2 commit (inside `apply_template`).
+- **WP3 (SessionProfile + mandatory BOOKSMART_PROFILE) — NON-BLOCKING review record (gate green, proceeded):**
+  - **Gate outputs.** Full baseline: **zero net-new** failures (135 fail/err == baseline, byte-for-byte;
+    none removed). Golden config fixture **untouched** (Δ4 changes no config values). Ruff **no-new**
+    (only the pre-existing `main.py:1892` F841 remains). 20 new WP3 tests pass (`tests/test_session_profile.py`).
+    `graphify update .` run.
+  - **GC byte-identity proof (3 ways).** (a) Resolving `config/profiles/gc.yaml` → its selected template
+    (`gc-default.yaml`) → the six merge factories is byte-equal to the WP0 fixture (`test_profile_template_
+    factories_byte_equal_fixture`); (b) the profile's chat id + 15 thread ids equal today's `TelegramConfig`
+    defaults (`test_profile_delivery_map_matches_telegram_config_defaults`) → GC Telegram delivery unchanged;
+    (c) the recorder's COMEX-scoped tick subjects (`rithmic.{trade,bbo,mbp}.*.COMEX`) capture the identical
+    row set the old `rithmic.{dt}.>` wildcard did (only COMEX flows on GC's bridge).
+  - **Decisions taken (spec-supported).**
+    1. **Recorder capture scope = exchange-token subject scope** for the futures ticks (trade/bbo/mbp), driven
+       by `ProductSpec.exchange`. `rithmic.options.trade.>` was left a wildcard — the options wildcard-capture
+       parse-gate is WP7b (§5.7 point 4), and GC options are the only options on GC's bridge. Byte-identical
+       for GC; cleanly separates a COMEX process from a CME process on the shared spine.
+    2. **`group_id` now comes from `profile.delivery.chat_id`** (per plan A.3/decision 12); the per-product bot
+       TOKEN + `delta_returns_mode` still come from env (`TelegramConfig`). GC chat id matches the old default.
+    3. **Front-month resolution stays env-driven.** The profile drives spec/template/delivery/mode; the concrete
+       active contract still comes from `RITHMIC_ROOT_SYMBOL`/`RITHMIC_INSTRUMENTS` (`ActiveInstrumentProvider`),
+       which you refresh at deploy (§D). For GC both resolve GC — keep them consistent per product at deploy.
+    4. **Profile schema is forward-locked.** `delivery.{tag_messages, monitoring_chat_id}` and
+       `features.{uoa, cross_context}` are parsed + validated now (so the WP8 ES/NQ + A.6 slim profiles load
+       without schema churn) but consumed by their WP (WP7b/WP7d/WP8). `tag_messages` prefixing is NOT wired
+       into the bot yet — ES/NQ ship `mode: observe`, which suppresses every send, so it is never rendered
+       until a shared-chat product goes live (deploy).
+
+## H. Optional cleanups (non-blocking)
+- **WP3 recorder capture dedup — same-exchange residual.** The recorder now scopes futures-tick capture by
+  the instance's exchange (`rithmic.{trade,bbo,mbp}.*.{exchange}`), so a COMEX process (GC) and a CME process
+  never double-write across exchanges. ES and NQ, however, **share CME** — exchange-token scoping cannot
+  separate them at the NATS-subject level (the symbol is one opaque token; `*` matches a whole token, so
+  there is no root-prefix wildcard). When ES and NQ run as two live CME processes on the shared spine, each
+  would capture BOTH ES and NQ ticks → 2× rows for those two. Fully solving it needs per-front-month
+  subscription (roll-aware) or an application-level instrument filter — deferred to WP8/deploy. Until then the
+  ES/NQ stacks are `mode: observe` (WP8) and the concern is inert. Options capture is likewise still a wildcard
+  (`rithmic.options.trade.>`) — its parse-gate is WP7b (§5.7 point 4).
