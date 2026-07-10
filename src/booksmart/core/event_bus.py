@@ -1,6 +1,6 @@
 """Lightweight async event bus for inter-module communication.
 
-Events: AbsorptionDetected, ProgramDetected, DeltaUpdate,
+Events: AbsorptionDetected, DeltaUpdate,
          LiquidityChange, SignalGenerated, etc.
 Subscribers register by event type.
 Used to decouple indicators from AI engine and Telegram delivery.

@@ -30,9 +30,10 @@ PREEXISTING_MIGRATION_TABLES = {
     "uoa_adv_state",
 }
 
-# Migration 0017 (Phase 11 / AG-2..AG-4) drops these dormant legacy tables. 0005 is
-# historical and still lists them in CORE_TABLE_NAMES, but their ORM models were
-# removed, so they no longer appear among the live public-schema model tables.
+# Tables that migration 0005 still lists in CORE_TABLE_NAMES for historical
+# reasons, but whose ORM models were removed and which a later migration drops,
+# so they no longer appear among the live public-schema model tables. Migration
+# 0017 (Phase 11 / AG-2..AG-4) drops the dormant legacy tables below.
 PHASE11_DROPPED_TABLES = {
     "signals",
     "signal_updates",
@@ -41,6 +42,7 @@ PHASE11_DROPPED_TABLES = {
     "liquidity_markers",
     "max_liquidity_levels",
     "absorption_at_levels",
+    "program_detections",  # ProgramDetectionModel removed; migration 0019 drops it (buy/sell removal).
 }
 
 

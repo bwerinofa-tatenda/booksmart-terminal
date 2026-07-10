@@ -110,8 +110,8 @@ def test_signal_prompt_dimensions_and_bias_status_carry_no_horizon_label():
 
     # The new structural additions are present.
     assert "<dimensions" in user
-    assert "FLOW (collinear -> ONE vote): delta + program + svi" in user
-    # The flow-trio sections carry the flow dimension attribute.
+    assert "FLOW (collinear -> ONE vote): delta + svi" in user
+    # The flow-duo sections carry the flow dimension attribute.
     assert 'dimension="flow">' in user
     # The bias-status handoff block renders with its STATUS:NEW_BIAS + trigger.
     # The opening tag now also carries the Phase-E squeeze attributes.

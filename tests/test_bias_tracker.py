@@ -7,8 +7,8 @@ Covers:
   never silently fabricate a directive).
 - ``evaluate_trigger`` for the trigger TYPEs the brief actually emits.
 - ``evaluate_bias_status`` returning HOLDS / FLIPPED:<bias> /
-  INVALIDATED_AMBIGUOUS across the SVI_REGIME, ABSORPTION_BROKEN, PROGRAM,
-  DELTA_FLIP and VALUE_ACCEPT triggers.
+  INVALIDATED_AMBIGUOUS across the SVI_REGIME, ABSORPTION_BROKEN, DELTA_FLIP and
+  VALUE_ACCEPT triggers.
 
 The field names below mirror what ``ai.prompt_builder`` actually emits for each
 context section (e.g. ``absorption_at_levels[*].level_price_zone`` /
@@ -36,7 +36,7 @@ dimensions_aligned: 3
 invalidation: ABSORPTION_HELD@3310.5#resistance
 alternatives:
 - bias: SHORT; p: 0.25; activation: SVI_REGIME:TRENDING_SHORT
-- bias: NEUTRAL; p: 0.13; activation: PROGRAM:NEUTRAL
+- bias: NEUTRAL; p: 0.13; activation: SVI_REGIME:CHOPPY
 </brief_directive>
 
 ## PRIMARY HYPOTHESIS
@@ -70,8 +70,8 @@ def test_parse_brief_directive_well_formed():
     assert short_alt.activation.type == "SVI_REGIME"
     assert short_alt.activation.value == "TRENDING_SHORT"
     assert neutral_alt.bias == "NEUTRAL"
-    assert neutral_alt.activation.type == "PROGRAM"
-    assert neutral_alt.activation.value == "NEUTRAL"
+    assert neutral_alt.activation.type == "SVI_REGIME"
+    assert neutral_alt.activation.value == "CHOPPY"
 
 
 def test_parse_brief_directive_missing_block_returns_none():
@@ -176,7 +176,7 @@ def test_parse_squeeze_watch_absent_is_none_and_not_malformed():
 
 def test_parse_trigger_shapes():
     # TYPE only
-    assert bt.parse_trigger("PROGRAM").type == "PROGRAM"
+    assert bt.parse_trigger("DELTA_FLIP").type == "DELTA_FLIP"
     # TYPE:VALUE
     t = bt.parse_trigger("SVI_REGIME:TRENDING_SHORT")
     assert t.type == "SVI_REGIME" and t.value == "TRENDING_SHORT"
@@ -187,7 +187,7 @@ def test_parse_trigger_shapes():
     t = bt.parse_trigger("SVI_PERSISTENCE:LT0.10")
     assert t.type == "SVI_PERSISTENCE" and t.op == "LT" and t.threshold == 0.10
     # Bracketed prose token tolerated
-    assert bt.parse_trigger("[PROGRAM:BUY]").value == "BUY"
+    assert bt.parse_trigger("[SVI_REGIME:TRENDING_LONG]").value == "TRENDING_LONG"
     # Empty / garbage
     assert bt.parse_trigger(None) is None
     assert bt.parse_trigger("") is None
@@ -203,13 +203,6 @@ def test_evaluate_trigger_svi_regime():
     t = bt.parse_trigger("SVI_REGIME:TRENDING_SHORT")
     assert bt.evaluate_trigger(t, {"svi": {"flow_regime": "TRENDING_SHORT"}}) is True
     assert bt.evaluate_trigger(t, {"svi": {"flow_regime": "TRENDING_LONG"}}) is False
-
-
-def test_evaluate_trigger_program():
-    t = bt.parse_trigger("PROGRAM:BUY")
-    assert bt.evaluate_trigger(t, {"program": {"regime": "BUY_PROGRAM"}}) is True
-    assert bt.evaluate_trigger(t, {"program": {"regime": "SELL_PROGRAM"}}) is False
-    assert bt.evaluate_trigger(t, {"program": {"regime": "NEUTRAL"}}) is False
 
 
 def test_evaluate_trigger_absorption_broken_matches_level_and_role():
@@ -383,9 +376,9 @@ def _directive(invalidation: str, *alt_lines: str) -> str:
 
 def test_evaluate_bias_status_holds_when_nothing_fires():
     parsed = bt.parse_brief_directive(
-        _directive("SVI_REGIME:TRENDING_SHORT", "bias: SHORT; p: 0.30; activation: PROGRAM:SELL")
+        _directive("SVI_REGIME:TRENDING_SHORT", "bias: SHORT; p: 0.30; activation: DELTA_FLIP:SHORT")
     )
-    ctx = {"svi": {"flow_regime": "TRENDING_LONG"}, "program": {"regime": "BUY_PROGRAM"}}
+    ctx = {"svi": {"flow_regime": "TRENDING_LONG"}}
     status = bt.evaluate_bias_status(parsed, ctx)
     assert status == BiasStatus("HOLDS", None, None)
 
@@ -402,20 +395,6 @@ def test_evaluate_bias_status_flips_on_svi_regime_alt():
     assert status.status == "FLIPPED"
     assert status.new_bias == "SHORT"
     assert status.fired_trigger == "SVI_REGIME:TRENDING_SHORT"
-
-
-def test_evaluate_bias_status_flips_on_program_alt():
-    parsed = bt.parse_brief_directive(
-        _directive(
-            "SVI_REGIME:CHOPPY",
-            "bias: SHORT; p: 0.27; activation: PROGRAM:SELL",
-        )
-    )
-    ctx = {"program": {"regime": "SELL_PROGRAM"}}
-    status = bt.evaluate_bias_status(parsed, ctx)
-    assert status.status == "FLIPPED"
-    assert status.new_bias == "SHORT"
-    assert status.fired_trigger == "PROGRAM:SELL"
 
 
 def test_evaluate_bias_status_flips_on_delta_flip_alt():
@@ -460,23 +439,28 @@ def test_evaluate_bias_status_flip_picks_highest_probability_alt():
     parsed = bt.parse_brief_directive(
         _directive(
             "SVI_REGIME:CHOPPY",
-            "bias: SHORT; p: 0.20; activation: PROGRAM:SELL",
+            "bias: SHORT; p: 0.20; activation: DELTA_FLIP:SHORT",
             "bias: LONG; p: 0.35; activation: SVI_REGIME:TRENDING_LONG",
         )
     )
-    ctx = {"program": {"regime": "SELL_PROGRAM"}, "svi": {"flow_regime": "TRENDING_LONG"}}
+    ctx = {
+        "delta": {"timeframes": {
+            "5m": {"delta": -20}, "15m": {"delta": -8}, "30m": {"delta": -4},
+        }},
+        "svi": {"flow_regime": "TRENDING_LONG"},
+    }
     status = bt.evaluate_bias_status(parsed, ctx)
     assert status.status == "FLIPPED"
     assert status.new_bias == "LONG"  # p=0.35 beats SHORT p=0.20
 
 
-def test_evaluate_bias_status_invalidated_ambiguous_on_program_trigger():
+def test_evaluate_bias_status_invalidated_ambiguous_on_neutral_alt():
     # Invalidation (ABSORPTION_BROKEN) fires; the only activated alt is NEUTRAL
     # → invalidated but no clean direction to flip to.
     parsed = bt.parse_brief_directive(
         _directive(
             "ABSORPTION_BROKEN@3310.5#resistance",
-            "bias: NEUTRAL; p: 0.20; activation: PROGRAM:NEUTRAL",
+            "bias: NEUTRAL; p: 0.20; activation: SVI_REGIME:CHOPPY",
         )
     )
     ctx = {
@@ -488,7 +472,7 @@ def test_evaluate_bias_status_invalidated_ambiguous_on_program_trigger():
                 "level_role": "resistance",
             }
         ],
-        "program": {"regime": "NEUTRAL"},
+        "svi": {"flow_regime": "CHOPPY"},
     }
     status = bt.evaluate_bias_status(parsed, ctx)
     assert status.status == "INVALIDATED_AMBIGUOUS"

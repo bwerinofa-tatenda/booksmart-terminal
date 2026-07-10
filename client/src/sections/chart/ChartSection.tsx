@@ -2,7 +2,6 @@ import ChartShell from "@/features/chart/ChartShell";
 import CVDChart from "@/components/charts/CVDChart";
 import LargeTradeTracker from "@/components/panels/LargeTradeTracker";
 import UnusualOptionsActivity from "@/components/panels/UnusualOptionsActivity";
-import ProgramGauge from "@/components/panels/ProgramGauge";
 import SVIMonitor from "@/components/panels/SVIMonitor";
 import Signals from "@/components/panels/Signals";
 import MarketBrief from "@/components/panels/MarketBrief";
@@ -52,9 +51,6 @@ export default function ChartSection() {
 
       {/* ── Right Sidebar ── */}
       <aside className="layout-sidebar">
-        <div className="panel-standard">
-          <ProgramGauge />
-        </div>
         <div className="panel-standard">
           <SVIMonitor />
         </div>

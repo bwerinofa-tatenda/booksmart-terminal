@@ -167,7 +167,6 @@ def test_warming_svi_yields_flow_vote_zero():
     findings = {
         "svi": _finding("svi", degraded=True),
         "cumulative_delta": _finding("cumulative_delta", bias="LONG"),
-        "buysell_program": _finding("buysell_program", bias="LONG"),
     }
     fv = fuse_flow_vote(findings)
     assert fv.vote == 0

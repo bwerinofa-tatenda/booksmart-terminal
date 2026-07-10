@@ -4,7 +4,6 @@ This is the DATA LAYER of the AI pipeline. It gathers:
 - Delta state (all timeframes)
 - Absorption events
 - SVI regime and current state
-- Buy/sell program regime
 - Liquidity heatmap analytics
 - Options analytics + hedging pressure
 - Calendar
@@ -35,7 +34,6 @@ class ContextEngine:
         self,
         delta_tracker=None,
         absorption_detector=None,
-        detection_manager=None,
         liquidity_heatmap=None,
         options_engine=None,
         calendar=None,
@@ -48,7 +46,6 @@ class ContextEngine:
     ) -> None:
         self.delta_tracker = delta_tracker
         self.absorption_detector = absorption_detector
-        self.detection_manager = detection_manager
         self.liquidity_heatmap = liquidity_heatmap
         self.options_engine = options_engine
         self.calendar = calendar
@@ -83,10 +80,6 @@ class ContextEngine:
         if self.absorption_detector:
             context["absorption"] = await self.absorption_detector.get_recent(instrument, now=now)
             context["absorption_sweeps"] = await self.absorption_detector.get_recent_sweeps(instrument, now=now)
-
-        # 3. Buy/sell program regime
-        if self.detection_manager:
-            context["program"] = await self.detection_manager.get_current_state(instrument, now=now)
 
         if self.svi_tracker:
             context["svi"] = await self.svi_tracker.get_current_state(instrument)
@@ -208,12 +201,6 @@ class ContextEngine:
             delta_state = self.delta_tracker.get_state(instrument)
             if delta_state:
                 snapshot["session_cvd"] = delta_state.get("session_cvd", 0)
-
-        # Program regime
-        if self.detection_manager:
-            program_state = await self.detection_manager.get_current_state(instrument, now=now)
-            if program_state:
-                snapshot["program_regime"] = program_state.get("regime", "N/A")
 
         # Absorption summary
         if self.absorption_detector:
@@ -433,10 +420,6 @@ class ContextEngine:
                 "freshness": "live",
                 "coverage_complete": True,
             }
-
-        # Program — live-streamed
-        if context.get("program"):
-            meta["program"] = {"freshness": "live", "coverage_complete": True}
 
         # SVI — has warmup and bucket duration staleness concerns
         svi = context.get("svi")

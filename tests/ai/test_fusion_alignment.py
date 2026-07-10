@@ -47,7 +47,6 @@ def _all_long(**overrides):
     base = {
         "svi": _f("svi", "LONG", "TRENDING_LONG"),
         "cumulative_delta": _f("cumulative_delta", "LONG", "TRENDING"),
-        "buysell_program": _f("buysell_program", "LONG", "BUY_PROGRAM"),
         "liquidity": _f("liquidity", "LONG", "CONTINUATION", primary_level=2350.0),
         "options": _f("options", "LONG", "CONTINUATION"),
         "large_trades": _f("large_trades", "LONG", "CONTINUATION"),
@@ -162,7 +161,6 @@ def test_dominant_long_side_wins_when_unbalanced():
     findings = {
         "svi": _f("svi", "LONG", "TRENDING_LONG"),
         "cumulative_delta": _f("cumulative_delta", "LONG", "TRENDING"),
-        "buysell_program": _f("buysell_program", "LONG", "BUY_PROGRAM"),
         "liquidity": _f("liquidity", "LONG", "CONTINUATION", primary_level=2400.0),
         "options": _f("options", "LONG", "CONTINUATION"),
         "large_trades": _f("large_trades", "SHORT", "CONTINUATION"),
@@ -176,7 +174,6 @@ def test_side_specific_counts_follow_emitted_bias_not_dominant_side():
     findings = {
         "svi": _f("svi", "LONG", "TRENDING_LONG"),
         "cumulative_delta": _f("cumulative_delta", "LONG", "TRENDING"),
-        "buysell_program": _f("buysell_program", "LONG", "BUY_PROGRAM"),
         "liquidity": _f("liquidity", "SHORT", "REVERSAL", primary_level=2400.0),
         "options": _f("options", "SHORT", "REVERSAL"),
         "large_trades": _f("large_trades", "SHORT", "REVERSAL"),
@@ -195,11 +192,10 @@ def test_side_specific_counts_follow_emitted_bias_not_dominant_side():
 
 
 def test_flow_counted_once_not_thrice():
-    # Three LONG flow legs contribute exactly 1.0 to alignment_score (collapsed).
+    # Two LONG flow legs contribute exactly 1.0 to alignment_score (collapsed).
     only_flow = {
         "svi": _f("svi", "LONG", "TRENDING_LONG"),
         "cumulative_delta": _f("cumulative_delta", "LONG", "TRENDING"),
-        "buysell_program": _f("buysell_program", "LONG", "BUY_PROGRAM"),
     }
     fusion = fuse_panel(_panel(only_flow))
     assert fusion.alignment_score == 1.0
@@ -216,7 +212,7 @@ def test_render_panel_block_single_flow_vote_and_legend():
     # VP dim row carries vote_weight; the legend is verbatim.
     assert 'key="volume_profile"' in block
     assert "vote_weight=" in block
-    assert "FLOW (collinear -> ONE vote): delta + program + svi" in block
+    assert "FLOW (collinear -> ONE vote): delta + svi" in block
     assert 'dominant_dimensions_aligned="4"' in block
     assert 'dominant_alignment_score="4.5"' in block
     assert 'long_dimensions_aligned="4"' in block
@@ -330,14 +326,13 @@ def test_legend_is_five_dimensions_absorption_folded_in():
 
 
 def _emerging_flow_findings(**overrides):
-    """A panel whose flow trio is a single leading-leg lean — svi LONG with BOTH other
-    flow legs (cumulative_delta, buysell_program) NEUTRAL — while every non-flow dim
-    stays LONG. present_signs = [+1, 0, 0] ⇒ EXACTLY ONE non-zero leg, the earliest lean
+    """A panel whose flow duo is a single leading-leg lean — svi LONG with the other
+    flow leg (cumulative_delta) NEUTRAL — while every non-flow dim
+    stays LONG. present_signs = [+1, 0] ⇒ EXACTLY ONE non-zero leg, the earliest lean
     per the model-facing contract. Flow ⇒ INCONCLUSIVE (flag off) or EMERGING LONG (flag
     on); either way the flow vote is 0 so the alignment ledger is identical."""
     base = _all_long(
         cumulative_delta=_f("cumulative_delta", "NEUTRAL", "BALANCED"),
-        buysell_program=_f("buysell_program", "NEUTRAL", "BALANCED"),
     )
     base.update(overrides)
     return base

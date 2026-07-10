@@ -61,8 +61,8 @@ async def test_digest_text_summarises_seeded_findings(_init_bd):
     assert "Specialist runtime digest" in text
     assert f"findings: {len(panel.findings)}" in text
     assert "degraded 1" in text
-    # one degraded of seven ⇒ 85.7% well-formed ⇒ below the 90% NO-GO floor.
-    assert "G1 well-formed: 85.7%" in text
+    # one degraded of six ⇒ 83.3% well-formed ⇒ below the 90% NO-GO floor.
+    assert "G1 well-formed: 83.3%" in text
     assert "[NO-GO]" in text
     assert "options:1" in text
 

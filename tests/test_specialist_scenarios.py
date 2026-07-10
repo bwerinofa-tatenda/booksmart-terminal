@@ -1,11 +1,10 @@
-"""Invariant guard over the 24 specialist eval scenarios + answer keys.
+"""Invariant guard over the 21 specialist eval scenarios + answer keys.
 
 Imports ONLY `re` (transitively, via the harness) + the scenario module — no
 sqlalchemy/app imports — so it is safe to run on the host venv (per the WMI hang
-memory). It regression-covers the original 12 scenarios and the 12 added ones:
-key-set identity, six readings per tape, the expected-triple scoring as a
-correct/non-trap answer, set disjointness, legal STATE/bias/traj tokens, the
-absorption VDR>=0.20 floor.
+memory). It regression-covers all 21 scenarios: key-set identity, six readings
+per tape, the expected-triple scoring as a correct/non-trap answer, set
+disjointness, legal STATE/bias/traj tokens, the absorption VDR>=0.20 floor.
 """
 
 from __future__ import annotations
@@ -22,7 +21,6 @@ from scripts.specialist_scenarios import (
     LARGE_TRADE_STATES,
     LIQ_STATES,
     OPTIONS_STATES,
-    PROGRAM_STATES,
     SCENARIOS,
     SVI_STATES,
     VP_STATES,
@@ -36,7 +34,6 @@ _VALID_TRAJ = {"STRENGTHENING", "FADING", "REVERSED", "STABLE", "CHOPPY"}
 _TAG_OF = {
     "svi": SVI_STATES,
     "delta": DELTA_STATES,
-    "program": PROGRAM_STATES,
     "liquidity": LIQ_STATES,
     "absorption": LIQ_STATES,
     "volume_profile": VP_STATES,
@@ -52,7 +49,7 @@ def _enum_tokens(states: str) -> set[str]:
 def _scenario_states(scenario: str) -> set[str]:
     """The STATE-enum tokens legal for this scenario, keyed off its prefix."""
     for prefix in (
-        "svi", "delta", "program", "liquidity_absorption", "liquidity",
+        "svi", "delta", "liquidity_absorption", "liquidity",
         "absorption", "volume_profile", "large_trades", "options",
     ):
         if scenario.startswith(prefix):
@@ -69,8 +66,6 @@ def _readings_tag(scenario: str) -> str:
         return "svi"
     if scenario.startswith("delta"):
         return "delta"
-    if scenario.startswith("program"):
-        return "program"
     if scenario.startswith("liquidity") or scenario.startswith("absorption"):
         return "liquidity"
     if scenario.startswith("volume_profile"):
@@ -99,7 +94,7 @@ def _synth_output(bias: str, state: str, traj: str) -> str:
 
 def test_key_set_identity():
     assert set(SCENARIOS) == set(INDICATOR_OF) == set(ANSWER_KEYS)
-    assert len(SCENARIOS) == 24
+    assert len(SCENARIOS) == 21
 
 
 @pytest.mark.parametrize("scenario", sorted(SCENARIOS))

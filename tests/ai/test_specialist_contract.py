@@ -22,7 +22,6 @@ from booksmart.ai.specialists import (
 _SAMPLE: dict[str, tuple[str, str, str]] = {
     "svi": ("LONG", "TRENDING_LONG", "STRENGTHENING"),
     "cumulative_delta": ("LONG", "TRENDING", "STRENGTHENING"),
-    "buysell_program": ("LONG", "BUY_PROGRAM", "STRENGTHENING"),
     "liquidity": ("SHORT", "ABSORPTION_WALL", "REVERSED"),
     "volume_profile": ("NEUTRAL", "BALANCE", "STABLE"),
     "large_trades": ("LONG", "CONTINUATION", "STRENGTHENING"),

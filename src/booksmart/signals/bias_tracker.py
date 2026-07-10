@@ -459,16 +459,6 @@ def evaluate_trigger(trigger: Trigger | None, ctx: dict) -> bool:
             svi = ctx.get("svi") or {}
             return bool(svi.get("pressure_price_divergence"))
 
-        if ttype == "PROGRAM":
-            program = ctx.get("program") or {}
-            regime = program.get("regime")
-            want = {
-                "BUY": "BUY_PROGRAM",
-                "SELL": "SELL_PROGRAM",
-                "NEUTRAL": "NEUTRAL",
-            }.get((trigger.value or "").upper())
-            return want is not None and regime == want
-
         if ttype == "DELTA_FLIP":
             return _eval_delta_flip(trigger, ctx)
 

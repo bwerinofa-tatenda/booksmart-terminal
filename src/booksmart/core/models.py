@@ -30,7 +30,6 @@ from .types import (
     LiquidityKeyLevelEvent,
     LiquidityMarkerEvent,
     LiquidityRegimeEvent,
-    ProgramDetectionEvent,
     SVIAlert,
     SVIUpdate,
     SweepEvent,
@@ -92,29 +91,6 @@ class SweepEventModel(Base):
     one_sided = Column(Boolean)
     confirmation_window_s = Column(Numeric(8, 2))
     threshold_used = Column(Integer)
-    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
-
-
-class ProgramDetectionModel(Base):
-    __tablename__ = "program_detections"
-
-    id = Column(BigInteger, primary_key=True, autoincrement=True)
-    instrument = Column(Text, nullable=False)
-    timestamp = Column(DateTime(timezone=True), nullable=False, index=True)
-    regime = Column(Text, nullable=False)
-    confidence = Column(Numeric(4, 3), nullable=False)
-    method = Column(Text, nullable=False)
-    cumulative_volume = Column(BigInteger)
-    duration_seconds = Column(Numeric(8, 2))
-    ofi_zscore = Column(Numeric(6, 3))
-    previous_regime = Column(Text)
-    signal_horizon = Column(Text)
-    window_seconds = Column(Numeric(8, 2))
-    sample_count = Column(Integer)
-    age_seconds = Column(Numeric(8, 2))
-    window_fill_pct = Column(Numeric(5, 4))
-    flow_concentration = Column(Numeric(6, 4))
-    meta_order_top_share = Column(Numeric(6, 4))
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 
@@ -535,27 +511,6 @@ def sweep_event_to_row_dict(event: SweepEvent) -> dict:
         sweep_event_to_row(event),
         exclude={"id", "created_at"},
     )
-
-
-def program_detection_event_to_row_dict(event: ProgramDetectionEvent) -> dict:
-    return {
-        "instrument": event.instrument,
-        "timestamp": event.timestamp,
-        "regime": event.regime.value,
-        "confidence": event.confidence,
-        "method": event.method,
-        "cumulative_volume": event.cumulative_volume,
-        "duration_seconds": event.duration_seconds,
-        "ofi_zscore": event.ofi_zscore,
-        "previous_regime": event.previous_regime.value,
-        "signal_horizon": event.signal_horizon.value,
-        "window_seconds": event.window_seconds,
-        "sample_count": event.sample_count,
-        "age_seconds": event.age_seconds,
-        "window_fill_pct": event.window_fill_pct,
-        "flow_concentration": event.flow_concentration,
-        "meta_order_top_share": event.meta_order_top_share,
-    }
 
 
 def liquidity_marker_event_to_row_dict(event: LiquidityMarkerEvent) -> dict:

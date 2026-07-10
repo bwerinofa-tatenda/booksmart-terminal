@@ -23,8 +23,6 @@ from booksmart.core.types import (
     LiquidityMarkerEvent,
     MarketBriefEvent,
     MarketHolidayEvent,
-    ProgramDetectionEvent,
-    Regime,
     Side,
     SignalGenerated,
     SignalUpdated,
@@ -415,31 +413,6 @@ class TestHedgingPressureUpdateSerializer:
         result = serialize(event)
 
         assert result["direction"] == "NEUTRAL"
-
-
-class TestProgramDetectionEventSerializer:
-    def test_serialize_program_detection_event(self):
-        event = ProgramDetectionEvent(
-            instrument="GCM5",
-            timestamp=datetime(2025, 3, 30, 10, 15, 30),
-            regime=Regime.BUY_PROGRAM,
-            confidence=0.92,
-            method="CUMULATIVE",
-            cumulative_volume=50000,
-            duration_seconds=120.5,
-            ofi_zscore=2.5,
-            previous_regime=Regime.NEUTRAL,
-        )
-        result = serialize(event)
-
-        assert result["eventType"] == "PROGRAM_DETECTION"
-        assert result["regime"] == "BUY_PROGRAM"
-        assert result["confidence"] == 0.92
-        assert result["ofi_zscore"] == 2.5
-        assert result["method"] == "CUMULATIVE"
-        assert result["cumulative_volume"] == 50000
-        assert result["duration_seconds"] == 120.5
-        assert result["previous_regime"] == "NEUTRAL"
 
 
 class TestSignalGeneratedSerializer:
@@ -892,7 +865,6 @@ class TestSerializerRegistry:
             "LIQUIDITY_KEY_LEVEL",
             "ECONOMIC_CALENDAR",
             "HEDGING_PRESSURE",
-            "PROGRAM_DETECTION",
             "SIGNAL_CREATED",
             "SIGNAL_UPDATED",
             "MARKET_BRIEF",
@@ -948,7 +920,6 @@ class TestSerializerRegistry:
             HedgingPressureUpdate(
                 "GCM5", datetime.now(), 0.5, HedgingDirection.BULLISH, HedgingRegime.MOMENTUM
             ),
-            ProgramDetectionEvent("GCM5", datetime.now(), Regime.BUY_PROGRAM, 0.9, "THRESHOLD"),
             SignalGenerated(1, "GCM5", "LONG", datetime.now()),
             SignalUpdated(1, "CONFIRMATION", datetime.now()),
             MarketBriefEvent("Brief content", datetime.now()),

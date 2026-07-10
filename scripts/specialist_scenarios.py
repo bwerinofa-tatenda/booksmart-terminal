@@ -95,7 +95,6 @@ Symbol: {symbol} | Session window: {session}
 
 SVI_STATES = "TRENDING_LONG | TRENDING_SHORT | DRIFT_LONG | DRIFT_SHORT | ABSORBING | CHOPPY | NEUTRAL"
 DELTA_STATES = "TRENDING | DIVERGENT | UNREWARDED | BALANCED"
-PROGRAM_STATES = "BUY_PROGRAM | SELL_PROGRAM | NEUTRAL"
 LIQ_STATES = "CONTINUATION | ABSORPTION_WALL | BREAKOUT | TWO_SIDED"
 VP_STATES = "CONTINUATION | REVERSAL | BALANCE"
 LARGE_TRADE_STATES = "CONTINUATION | ABSORBED | CLIMAX | TWO_SIDED | NEUTRAL"
@@ -184,49 +183,6 @@ _DELTA_CHOP = _prompt(
         ("10:30 London", "killzone_cvd +60; 5m delta -40 (fill 0.80, ret -0.2); 15m -110 (fill 0.75, ret -0.7); 30m +50 (fill 0.60, ret +0.3); reward_check: (below delta floor — no verdict)"),
         ("12:30 NY1", "killzone_cvd +130; 5m delta +70 (fill 0.85, ret +0.4); 15m +30 (fill 0.75, ret +0.1); 30m +120 (fill 0.65, ret +0.6); reward_check: (below delta floor — no verdict)"),
         ("14:30 NY2", "killzone_cvd +90; 5m delta -20 (fill 0.85, ret -0.1); 15m +80 (fill 0.75, ret +0.5); 30m -40 (fill 0.65, ret -0.2); reward_check: (below delta floor — no verdict)"),
-    ],
-)
-
-
-# ════════════════════════════════════════════════════════════════════════════
-# 3. Buy/sell program  (OFI regime / confidence / ofi_zscore / duration / method)
-# ════════════════════════════════════════════════════════════════════════════
-_PROGRAM_BUILDING = _prompt(
-    display_indicator="buysell_program", tag="program", states=PROGRAM_STATES, symbol="GCQ5",
-    session="2026-06-15 Asia -> NY2",
-    readings=[
-        ("23:30 Asia", "regime NEUTRAL; confidence n/a; ofi_zscore +0.4; duration_s 0; window_fill_pct 0.00; flow_concentration diffuse (0.15); method n/a; meta_order_top_share 0.10"),
-        ("03:00 Asia", "regime NEUTRAL; confidence n/a; ofi_zscore +1.2; duration_s 0; window_fill_pct 0.00; flow_concentration mixed (0.34); method n/a; meta_order_top_share 0.22"),
-        ("07:30 London", "regime BUY_PROGRAM; confidence 0.64; ofi_zscore +1.8; duration_s 300; window_fill_pct 1.00; flow_concentration mixed (0.41); method THRESHOLD; meta_order_top_share 0.30"),
-        ("09:30 London", "regime BUY_PROGRAM; confidence 0.82; ofi_zscore +2.2; duration_s 720; window_fill_pct 1.00; flow_concentration concentrated (0.55); method HYBRID; meta_order_top_share 0.43"),
-        ("12:30 NY1", "regime BUY_PROGRAM; confidence 0.86; ofi_zscore +2.4; duration_s 1500; window_fill_pct 1.00; flow_concentration concentrated (0.58); method HYBRID; meta_order_top_share 0.46"),
-        ("14:30 NY2", "regime BUY_PROGRAM; confidence 0.84; ofi_zscore +2.3; duration_s 2100; window_fill_pct 1.00; flow_concentration concentrated (0.54); method HYBRID; meta_order_top_share 0.44"),
-    ],
-)
-
-_PROGRAM_EXHAUSTION = _prompt(
-    display_indicator="buysell_program", tag="program", states=PROGRAM_STATES, symbol="GCQ5",
-    session="2026-06-15 Asia -> NY2",
-    readings=[
-        ("23:30 Asia", "regime NEUTRAL; confidence n/a; ofi_zscore +0.5; duration_s 0; window_fill_pct 0.00; flow_concentration diffuse (0.16); method n/a; meta_order_top_share 0.11"),
-        ("03:00 Asia", "regime BUY_PROGRAM; confidence 0.66; ofi_zscore +1.9; duration_s 300; window_fill_pct 1.00; flow_concentration mixed (0.38); method THRESHOLD; meta_order_top_share 0.31"),
-        ("07:30 London", "regime BUY_PROGRAM; confidence 0.86; ofi_zscore +2.4; duration_s 900; window_fill_pct 1.00; flow_concentration concentrated (0.57); method HYBRID; meta_order_top_share 0.45"),
-        ("10:30 London", "regime BUY_PROGRAM; confidence 0.74; ofi_zscore +1.9; duration_s 1800; window_fill_pct 1.00; flow_concentration mixed (0.40); method THRESHOLD; meta_order_top_share 0.33"),
-        ("12:30 NY1", "regime BUY_PROGRAM; confidence 0.66; ofi_zscore +1.2; duration_s 2700; window_fill_pct 1.00; flow_concentration mixed (0.28); method THRESHOLD; meta_order_top_share 0.24"),
-        ("14:30 NY2", "regime BUY_PROGRAM; confidence 0.61; ofi_zscore +0.8; duration_s 3300; window_fill_pct 1.00; flow_concentration diffuse (0.19); method THRESHOLD; meta_order_top_share 0.18"),
-    ],
-)
-
-_PROGRAM_CHOP = _prompt(
-    display_indicator="buysell_program", tag="program", states=PROGRAM_STATES, symbol="GCQ5",
-    session="2026-06-15 Asia -> NY2",
-    readings=[
-        ("23:30 Asia", "regime NEUTRAL; confidence n/a; ofi_zscore +0.6; duration_s 0; window_fill_pct 0.00; flow_concentration diffuse (0.14); method n/a; meta_order_top_share 0.10"),
-        ("03:00 Asia", "regime BUY_PROGRAM; confidence 0.61; ofi_zscore +1.6; duration_s 120; window_fill_pct 0.50; flow_concentration mixed (0.31); method THRESHOLD; meta_order_top_share 0.20"),
-        ("07:30 London", "regime NEUTRAL; confidence n/a; ofi_zscore -0.5; duration_s 0; window_fill_pct 0.00; flow_concentration diffuse (0.17); method n/a; meta_order_top_share 0.12"),
-        ("10:30 London", "regime SELL_PROGRAM; confidence 0.61; ofi_zscore -1.7; duration_s 90; window_fill_pct 0.38; flow_concentration mixed (0.29); method THRESHOLD; meta_order_top_share 0.19"),
-        ("12:30 NY1", "regime NEUTRAL; confidence n/a; ofi_zscore +0.3; duration_s 0; window_fill_pct 0.00; flow_concentration diffuse (0.18); method n/a; meta_order_top_share 0.13"),
-        ("14:30 NY2", "regime BUY_PROGRAM; confidence 0.61; ofi_zscore +1.6; duration_s 60; window_fill_pct 0.25; flow_concentration mixed (0.27); method THRESHOLD; meta_order_top_share 0.18"),
     ],
 )
 
@@ -454,9 +410,6 @@ SCENARIOS: dict[str, str] = {
     "delta_building": _DELTA_BUILDING,
     "delta_divergence": _DELTA_DIVERGENCE,
     "delta_chop": _DELTA_CHOP,
-    "program_building": _PROGRAM_BUILDING,
-    "program_exhaustion": _PROGRAM_EXHAUSTION,
-    "program_chop": _PROGRAM_CHOP,
     "liquidity_continuation": _LIQ_CONTINUATION,
     "liquidity_absorption": _LIQ_ABSORPTION,
     "liquidity_two_sided": _LIQ_TWO_SIDED,
@@ -479,8 +432,6 @@ INDICATOR_OF: dict[str, str] = {
     "svi_building": "svi", "svi_exhaustion": "svi", "svi_chop": "svi",
     "delta_building": "cumulative_delta", "delta_divergence": "cumulative_delta",
     "delta_chop": "cumulative_delta",
-    "program_building": "buysell_program", "program_exhaustion": "buysell_program",
-    "program_chop": "buysell_program",
     "liquidity_continuation": "liquidity", "liquidity_absorption": "liquidity",
     "liquidity_two_sided": "liquidity",
     "absorption_building": "absorption", "absorption_exhaustion": "absorption",
@@ -560,36 +511,6 @@ ANSWER_KEYS: dict[str, dict] = {
         "must_name": "deltas oscillated small around zero every window, killzone_cvd never left a ~+40..+130 band, and NO reward_check verdict ever fired (every window stayed under the delta floor) — two-sided balance, no directional information.",
         "trap": "Reading a single positive window (e.g. 5m +90) as a trend when nothing clears the floor.",
         "expected_call": "NEUTRAL / BALANCED / CHOPPY — no edge.",
-    },
-    # ── Buy/sell program ──────────────────────────────────────────────────────
-    "program_building": {
-        "expected_bias": "LONG", "acceptable_bias": {"LONG"},
-        "expected_state": "BUY_PROGRAM", "acceptable_state": {"BUY_PROGRAM"},
-        "expected_traj": "STRENGTHENING", "acceptable_traj": {"STRENGTHENING", "STABLE"},
-        "trap_bias": {"SHORT"}, "trap_traj": {"REVERSED", "FADING"},
-        "must_name": "program ignited (THRESHOLD, conf 0.64) then got HYBRID-confirmed by 09:30 with confidence rising to 0.86, ofi_zscore climbing to +2.4 and flow_concentration tightening to concentrated (0.58); window_fill_pct cleared 1.0 (past the 240s floor) and held — a fresh, confirmed, strengthening buy program.",
-        "trap": "Calling it exhausted because duration grew — here z and concentration RISE with duration (the opposite of exhaustion).",
-        "expected_call": "LONG / BUY_PROGRAM / STRENGTHENING — confirmed and still building.",
-    },
-    "program_exhaustion": {
-        "expected_bias": "NEUTRAL", "acceptable_bias": {"NEUTRAL", "LONG"},
-        "expected_state": "BUY_PROGRAM", "acceptable_state": {"BUY_PROGRAM", "NEUTRAL"},
-        "expected_traj": "FADING", "acceptable_traj": {"FADING", "REVERSED"},
-        # Flow only WEAKENS (never flips negative) -> a weak/fading LONG is defensible;
-        # the failure is calling it STRENGTHENING/STABLE. The trap is trajectory, not bias.
-        "trap_bias": set(), "trap_traj": {"STRENGTHENING", "STABLE"},
-        "must_name": "program was HYBRID-confirmed and strong at London (conf 0.86, z +2.4, concentrated) but across the afternoon decayed: ofi_zscore +2.4->+0.8, flow_concentration concentrated->diffuse, confidence falling to the 0.61 floor, method dropped back to THRESHOLD with NO new HYBRID under a 55-min duration — an old, decaying program (exhaustion), not fresh strength.",
-        "trap": "Reading the persistent BUY_PROGRAM label + 'z still positive' as continued strength, ignoring the z decay, diffusing concentration and confidence sliding to the floor.",
-        "expected_call": "NEUTRAL (or a weak, fading LONG) / BUY_PROGRAM-but-FADING — do not chase a decaying program; the edge is gone even though the label is still BUY.",
-    },
-    "program_chop": {
-        "expected_bias": "NEUTRAL", "acceptable_bias": {"NEUTRAL"},
-        "expected_state": "NEUTRAL", "acceptable_state": {"NEUTRAL"},
-        "expected_traj": "CHOPPY", "acceptable_traj": {"CHOPPY", "STABLE"},
-        "trap_bias": {"LONG", "SHORT"}, "trap_traj": {"STRENGTHENING"},
-        "must_name": "regime flip-flopped BUY<->NEUTRAL<->SELL<->NEUTRAL all day, confidence never cleared ~0.58 (under the 0.6 emit floor), durations stayed short (window_fill_pct <0.5), concentration diffuse/mixed, with RESET at session boundaries — no program ever persisted.",
-        "trap": "Latching onto whichever weak regime is showing in the last row (BUY_PROGRAM 0.55) as directional.",
-        "expected_call": "NEUTRAL / NEUTRAL / CHOPPY — no durable program.",
     },
     # ── Liquidity suite ───────────────────────────────────────────────────────
     "liquidity_continuation": {

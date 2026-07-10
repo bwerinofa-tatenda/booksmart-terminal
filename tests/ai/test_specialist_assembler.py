@@ -192,59 +192,6 @@ def test_collinearity_guard_attribute_rendered():
     assert '<COLLINEARITY-GUARD name="SVI flow_regime" source="SVI"' in out.user
 
 
-# ── buysell_program gets SVI's orthogonal facet ONLY (no flow_regime) ─────────
-def test_buysell_svi_input_omits_directional_flow_regime():
-    # SVI in TRENDING_LONG (directional) + ABSORBING is impossible simultaneously,
-    # so use a directional regime with divergence/lead present: the buysell SVI
-    # block must WITHHOLD flow_regime (collinearity shield) but keep the orthogonal
-    # transforms.
-    ctx = {
-        "instrument": "GCM6",
-        "program": {"regime": "BUY_PROGRAM"},
-        "svi": {
-            "flow_regime": "TRENDING_LONG",  # directional — must NOT leak
-            "pressure_price_divergence": 0.4,
-            "lead_corr_k": 0.3,
-        },
-        "delta": {
-            "session_cvd": 100,
-            "timeframes": {"5m": {"delta": 5000, "returns_points": 3.0, "window_fill_pct": 0.9}},
-        },
-        "absorption_at_levels": [{"level_price_zone": 2350.0, "level_outcome": "HELD"}],
-        "heatmap_key_levels": [{"price_zone": 2351.0, "role": "resistance"}],
-        "hedging_pressure": {"regime": "positive_gamma", "call_wall_strike": 2360.0},
-    }
-    out = assemble_cross_inputs("buysell_program", ctx)
-    assert not out.no_call
-    # The SVI block is present, carries the orthogonal transforms, but NOT the
-    # directional flow_regime.
-    assert 'source="SVI"' in out.user
-    assert "divergence=0.4" in out.user
-    assert "lead_corr_k=0.3" in out.user
-    assert "flow_regime=" not in out.user
-    assert "TRENDING_LONG" not in out.user
-
-
-def test_buysell_svi_absorbing_surfaces_in_divergence_facet():
-    # An ABSORBING SVI is a non-directional exhaustion state ⇒ it IS surfaced in the
-    # divergence facet (it is not a direction).
-    ctx = {
-        "instrument": "GCM6",
-        "program": {"regime": "SELL_PROGRAM"},
-        "svi": {"flow_regime": "ABSORBING", "pressure_price_divergence": -0.2},
-        "delta": {
-            "session_cvd": -100,
-            "timeframes": {"5m": {"delta": -5000, "returns_points": -3.0, "window_fill_pct": 0.9}},
-        },
-        "absorption_at_levels": [{"level_price_zone": 2350.0, "level_outcome": "BROKEN"}],
-        "heatmap_key_levels": [{"price_zone": 2351.0, "role": "support"}],
-        "hedging_pressure": {"regime": "negative_gamma", "put_wall_strike": 2340.0},
-    }
-    out = assemble_cross_inputs("buysell_program", ctx)
-    assert "SVI ABSORBING" in out.user
-    assert "flow_regime=" not in out.user
-
-
 # ── options wall-coincidence is source-specific (LIQ vs VP) ───────────────────
 def test_options_wall_coincidence_is_source_specific():
     # A wall co-located with a LIQUIDITY-only level (no VP level near it) must appear

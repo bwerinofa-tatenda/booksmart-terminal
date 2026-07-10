@@ -1,10 +1,10 @@
 """Deterministic fusion — the single CODE-OWNED votable ledger (FORK 1).
 
-``fuse_panel(panel) -> FusionPanel`` collapses the 7 specialist findings into one
+``fuse_panel(panel) -> FusionPanel`` collapses the 6 specialist findings into one
 votable ledger the shadow brain consumes:
 
-  * ``fuse_flow_vote`` collapses the flow trio (svi + cumulative_delta +
-    buysell_program) to ONE vote. The vote is non-zero ONLY if every PRESENT flow
+  * ``fuse_flow_vote`` collapses the flow duo (svi + cumulative_delta)
+    to ONE vote. The vote is non-zero ONLY if every PRESENT flow
     leg agrees on ``CURRENT_BIAS``; opposing non-zero legs ⇒
     ``vote=0, INTERNAL_DISAGREE``; flat/mixed-flat legs ⇒
     ``vote=0, INCONCLUSIVE`` (or, under the ``emerging_enabled`` flag, an ADVISORY
@@ -36,9 +36,9 @@ from dataclasses import dataclass
 
 from booksmart.ai.specialists.contract import Finding
 
-# The flow trio — three transforms of ONE signed-volume series; collapses to ONE
+# The flow duo — two transforms of ONE signed-volume series; collapses to ONE
 # vote.
-_FLOW_LEGS = ("svi", "cumulative_delta", "buysell_program")
+_FLOW_LEGS = ("svi", "cumulative_delta")
 
 # Non-flow votable dimensions: specialist key → the <dimensions> legend dimension.
 # volume_profile is semi-independent of book-liquidity (shared traded-volume grid)
@@ -54,7 +54,7 @@ _DIM_OF_KEY = {
 _SHARED_LEVEL_GRID = 2.0
 
 # The collinearity legend, rendered VERBATIM into the panel so the brain reads the
-# same suite-to-dimension map (and is told the flow trio is already collapsed). It
+# same suite-to-dimension map (and is told the flow duo is already collapsed). It
 # is a FIVE-dimension ledger: absorption-at-levels is NOT an independent dimension —
 # it is the liquidity specialist's decisive sub-stream and its HELD/BROKEN/REJECTED
 # verdicts are ALREADY folded into the single BOOK-LIQUIDITY vote (matching
@@ -62,15 +62,15 @@ _SHARED_LEVEL_GRID = 2.0
 # would invite the brain to double-count a dimension the code cannot represent.
 _COLLINEARITY_LEGEND = (
     '<dimensions note="Confluence is counted over INDEPENDENT dimensions '
-    "(CRB 0.1), never over section count. The flow trio is collinear: "
-    "SVI, the Buy/Sell program OFI, and Cumulative Delta are three "
+    "(CRB 0.1), never over section count. The flow duo is collinear: "
+    "SVI and Cumulative Delta are two "
     "transforms of ONE signed-volume series — collapse them to ONE vote. "
     "Absorption-at-levels is NOT a separate dimension: it is the liquidity "
     "specialist's decisive sub-stream, already folded into the BOOK-LIQUIDITY "
     "vote below. Volume Profile is semi-independent of book-liquidity (shared "
     "traded-volume grid): count ~1.5 not 2 when they rest on the same "
     'level.">\n'
-    "1. FLOW (collinear -> ONE vote): delta + program + svi\n"
+    "1. FLOW (collinear -> ONE vote): delta + svi\n"
     "2. BOOK-LIQUIDITY (incl. absorption-at-levels sub-stream): heatmap + "
     "liquidity_markers + liquidity_targets + absorption_at_levels\n"
     "3. OPTIONS/GAMMA: options + hedging_pressure\n"
@@ -94,7 +94,7 @@ def _bias_sign(finding: Finding | None) -> int:
 
 @dataclass(frozen=True)
 class FlowVote:
-    """The collapsed flow trio — ONE vote, plus a non-voting quality descriptor.
+    """The collapsed flow duo — ONE vote, plus a non-voting quality descriptor.
 
     ``direction`` is LONG / SHORT / NEUTRAL; ``vote`` ∈ {-1, 0, +1}; ``agreement``
     ∈ {COHERENT, INTERNAL_DISAGREE, INCONCLUSIVE, WARMING, EMERGING}. ``EMERGING``
@@ -180,7 +180,7 @@ def fuse_flow_vote(
     emerging_enabled: bool = False,
     emerging_counts_lone_leg: bool = False,
 ) -> FlowVote:
-    """Collapse the flow trio to ONE vote (ANY disagreement ⇒ 0).
+    """Collapse the flow duo to ONE vote (ANY disagreement ⇒ 0).
 
     The vote is non-zero ONLY when EVERY present (non-degraded) flow leg carries
     EXACTLY the same LONG or SHORT bias. The load-bearing invariant is "all present
@@ -217,8 +217,8 @@ def fuse_flow_vote(
 
     # The flow legs that have a finding in this panel (a leg with NO finding at all
     # is genuinely absent — absence ≠ NEUTRAL — and does not break coherence). A
-    # leg that IS present must be HEALTHY: a degraded (DEFER) cumulative_delta or
-    # buysell_program leg is a present-but-unhealthy leg, NOT an abstention. The
+    # leg that IS present must be HEALTHY: a degraded (DEFER) cumulative_delta
+    # leg is a present-but-unhealthy leg, NOT an abstention. The
     # load-bearing invariant is "every runtime-present flow leg must be healthy AND
     # identically directional"; a single degraded present leg collapses the vote.
     present_legs = [findings[leg] for leg in _FLOW_LEGS if findings.get(leg) is not None]
@@ -227,7 +227,7 @@ def fuse_flow_vote(
 
     # Any present-but-degraded NON-SVI leg ⇒ INCONCLUSIVE (the panel cannot
     # claim a coherent flow vote when one of its legs has no usable reading). SVI is
-    # handled above as WARMING; here we cover degraded CVD / program legs.
+    # handled above as WARMING; here we cover a degraded CVD leg.
     if any(leg.degraded for leg in present_legs):
         return FlowVote(direction="NEUTRAL", vote=0, agreement="INCONCLUSIVE", quality=quality)
 
@@ -402,8 +402,8 @@ def fuse_panel(
 def render_panel_block(fusion: FusionPanel, panel) -> str:
     """Render the ``<specialist_panel>`` block the shadow prompt injects.
 
-    Emits a SINGLE ``<flow_vote>`` (the collapsed trio), a ``<flow_detail>`` with
-    the 3 raw flow findings labelled "ONE vote — ALREADY collapsed; do not
+    Emits a SINGLE ``<flow_vote>`` (the collapsed duo), a ``<flow_detail>`` with
+    the 2 raw flow findings labelled "ONE vote — ALREADY collapsed; do not
     re-count", votable ``<dim/>`` rows for the non-flow dimensions (volume_profile
     carrying its ``vote_weight``), the CODE-derived ``dimensions_aligned`` /
     ``alignment_score``, plus the collinearity legend verbatim. The block opens with
@@ -533,7 +533,7 @@ def repair_directive_hint(fusion: FusionPanel, bias: str | None) -> str:
         "Your <brief_directive> dimensions_aligned disagrees with the code-owned "
         f"specialist panel. For bias={bias_label}, the CODE count is {code_count} "
         f"(LONG={fusion.long_dimensions_aligned}, SHORT={fusion.short_dimensions_aligned}; "
-        "flow trio already collapsed to ONE vote). Re-emit the directive with "
+        "flow duo already collapsed to ONE vote). Re-emit the directive with "
         f"dimensions_aligned={code_count}; do not re-count the raw sections."
     )
 

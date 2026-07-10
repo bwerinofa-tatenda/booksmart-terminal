@@ -12,8 +12,6 @@ from ..core.types import (
     HedgingPressureUpdate,
     LevelReactionEvent,
     LiquidityMarkerEvent,
-    ProgramDetectionEvent,
-    Regime,
     SignalUpdated,
     SVIAlert,
     SVIUpdate,
@@ -504,40 +502,6 @@ def format_svi_snapshot(event: SVIUpdate) -> TelegramMessage:
             ),
         ]
     )
-
-
-def format_buysell_program(event: ProgramDetectionEvent) -> TelegramMessage:
-    title = _clean_label(event.regime)
-    # previous_regime == regime marks a same-side re-confirmation of an already
-    # active program (not a fresh detection) — flag it so repeated messages are
-    # scannable at a glance.
-    if event.previous_regime == event.regime and event.regime != Regime.NEUTRAL:
-        title = f"{title} - CONTINUING"
-    elif event.regime == Regime.NEUTRAL:
-        # A NEUTRAL event terminates an active program. Distinguish an organic
-        # termination (the program faded out) from a forced state reset
-        # (method=="RESET": contract roll, daily reset, feed reconnect).
-        title = "PROGRAM ENDED - STATE RESET" if event.method == "RESET" else "PROGRAM ENDED"
-    elif event.method == "CUMULATIVE":
-        title = f"{title} (sustained)"
-    window_s = float(getattr(event, "window_seconds", 0.0) or 0.0)
-    rows = [
-        ["Confidence", f"{event.confidence:.2f}"],
-        ["OFI z-score", f"{event.ofi_zscore:.1f}"],
-        ["Cumulative volume", f"{event.cumulative_volume:,}"],
-        ["Duration", f"{event.duration_seconds:.1f}s"],
-        ["Previous regime", _clean_label(event.previous_regime)],
-    ]
-    if window_s > 0:
-        rows.append(["Window", _format_seconds(window_s)])
-    rows.append(["Time", f"{_format_time(event.timestamp)} CAT"])
-    return _html_message(
-        [
-            bold(f"{title} - {event.instrument}"),
-            preformatted(render_table(["Metric", "Value"], rows, alignments=["left", "right"])),
-        ]
-    )
-
 
 
 def _format_targets(targets: Any) -> list[list[str]]:

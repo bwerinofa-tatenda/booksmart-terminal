@@ -18,8 +18,6 @@ from booksmart.core.types import (
     LiquidityKeyLevelEvent,
     LiquidityMarkerEvent,
     LiquidityRegimeEvent,
-    ProgramDetectionEvent,
-    Regime,
     Side,
     SignalHorizon,
     SignalUpdated,
@@ -68,9 +66,6 @@ class _FakeBot:
     def __init__(self) -> None:
         self.calls: list[tuple[str, str]] = []
 
-    async def broadcast_buysell(self, text: str) -> None:
-        self.calls.append(("broadcast_buysell", text))
-
     async def broadcast_svi_alert(self, text: str) -> None:
         self.calls.append(("broadcast_svi_alert", text))
 
@@ -99,27 +94,6 @@ class _FakeLevelReactionMonitor:
 
     def on_sweep(self, event) -> None:
         pass
-
-
-def _program_event() -> ProgramDetectionEvent:
-    return ProgramDetectionEvent(
-        instrument="GCM6",
-        timestamp=_BASE_TS,
-        regime=Regime.BUY_PROGRAM,
-        confidence=0.93,
-        method="HYBRID",
-        cumulative_volume=1200,
-        duration_seconds=45.5,
-        ofi_zscore=2.25,
-        previous_regime=Regime.NEUTRAL,
-        signal_horizon=SignalHorizon.STRUCTURAL,
-        window_seconds=120.0,
-        sample_count=12,
-        age_seconds=30.0,
-        window_fill_pct=0.95,
-        flow_concentration=0.61,
-        meta_order_top_share=0.42,
-    )
 
 
 def _marker_event() -> LiquidityMarkerEvent:
@@ -439,32 +413,6 @@ async def test_indicator_event_persistence_uses_single_batch_writer_path():
     event_bus, writer, bot, uoa_signal_provider = _build_harness()
     try:
         expected = [
-            (
-                _program_event(),
-                [
-                    (
-                        "program_detections",
-                        {
-                            "instrument": "GCM6",
-                            "timestamp": _BASE_TS,
-                            "regime": "BUY_PROGRAM",
-                            "confidence": 0.93,
-                            "method": "HYBRID",
-                            "cumulative_volume": 1200,
-                            "duration_seconds": 45.5,
-                            "ofi_zscore": 2.25,
-                            "previous_regime": "NEUTRAL",
-                            "signal_horizon": "STRUCTURAL",
-                            "window_seconds": 120.0,
-                            "sample_count": 12,
-                            "age_seconds": 30.0,
-                            "window_fill_pct": 0.95,
-                            "flow_concentration": 0.61,
-                            "meta_order_top_share": 0.42,
-                        },
-                    )
-                ],
-            ),
             (
                 _marker_event(),
                 [
@@ -829,7 +777,6 @@ async def test_indicator_event_persistence_uses_single_batch_writer_path():
         assert len(writer.rows) == sum(len(rows) for _event, rows in expected) + 2
 
         assert [name for name, _text in bot.calls] == [
-            "broadcast_buysell",
             "broadcast_liquidity_marker",
             "broadcast_uoa",
             "broadcast_large_trade",
@@ -849,7 +796,6 @@ async def test_seeding_flag_suppresses_persistence_and_broadcasts():
     runtime_flags.set_seeding_active(True)
     try:
         for event in (
-            _program_event(),
             _marker_event(),
             _key_level_event(),
             _regime_event(),

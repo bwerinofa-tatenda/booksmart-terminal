@@ -8,8 +8,8 @@ Builds the per-indicator specialist layer end to end (Phases 0-7):
   * ``adapters.py`` — typed cross-input adapters + the assembler;
   * ``runtime.py`` — the bounded per-specialist call, empty/degenerate DEFER guard,
     and the concurrency-capped session panel;
-  * ``fusion.py`` — the code-owned votable ledger (flow trio collapsed to ONE vote,
-    shared-level weight, directive validation).
+  * ``fusion.py`` — the code-owned votable ledger (flow duo, two legs, collapsed to
+    ONE vote, shared-level weight, directive validation).
 ``adapters`` is imported lazily by its callers (not eagerly here) so importing this
 package stays light. Nothing here wires into the prod signal path.
 """

@@ -103,7 +103,6 @@ def _conflict_panel() -> SpecialistPanel:
     findings = {
         "svi": _bias_finding("svi", "LONG"),
         "cumulative_delta": _bias_finding("cumulative_delta", "LONG"),
-        "buysell_program": _bias_finding("buysell_program", "LONG"),
         "liquidity": _bias_finding("liquidity", "SHORT"),
         "options": _bias_finding("options", "SHORT"),
         "large_trades": _bias_finding("large_trades", "SHORT"),

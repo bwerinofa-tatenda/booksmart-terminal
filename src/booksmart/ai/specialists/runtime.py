@@ -15,7 +15,7 @@ call (the provider layer already retried ``PRIMARY_RETRIES`` times). ``_invoke_o
 never raises; a timeout is caught and degraded.
 
 Phase 3 scope: ``SpecialistRuntime.generate_panel(ctx) -> SpecialistPanel`` fans the
-7 keys out through an ``asyncio.Semaphore`` (default 3), each wrapped in
+6 keys out through an ``asyncio.Semaphore`` (default 3), each wrapped in
 ``asyncio.wait_for`` and collected with ``gather(return_exceptions=True)`` so a
 timeout/exception for one key degrades only that key (the panel never blocks). Each
 key keeps an in-memory ring buffer (cap 6) of its rendered evolution blocks, and the
@@ -106,7 +106,6 @@ _LOOP_CHAR_THRESHOLD = int(_MAX_TOKENS * _CHARS_PER_TOKEN * _LOOP_TOKEN_FRACTION
 _FRESHNESS_META_KEY: dict[str, str] = {
     "svi": "svi",
     "cumulative_delta": "delta",
-    "buysell_program": "program",
     "liquidity": "heatmap",
     "volume_profile": "volume_profile",
     "large_trades": "large_trades",
@@ -153,7 +152,7 @@ class SpecialistPanel:
     """The fused-input-ready bundle of one fan-out cycle's specialist findings.
 
     ``findings`` maps every specialist key → its ``Finding`` (a real finding or a
-    typed DEFER); the panel ALWAYS carries all 7 keys (a timed-out / no-call key is
+    typed DEFER); the panel ALWAYS carries all 6 keys (a timed-out / no-call key is
     a DEFER, never absent). ``panel_id`` is a fresh UUID per generation;
     ``cycle_id`` ties the panel to the generating loop's cycle; ``generated_at`` is
     the wall-clock epoch (seconds).
@@ -337,7 +336,7 @@ class SpecialistRuntime:
 
     # ── Phase 3: bounded panel fan-out ───────────────────────────────────────
     async def generate_panel(self, ctx: dict, *, cycle_id: str | None = None) -> SpecialistPanel:
-        """Fan the 7 specialists out into one ``SpecialistPanel``.
+        """Fan the 6 specialists out into one ``SpecialistPanel``.
 
         For each key: append the rendered evolution block to its ring buffer,
         compute the FULL-INPUT cache key (own evolution block + ALL resolved
@@ -347,7 +346,7 @@ class SpecialistRuntime:
         ``asyncio.Semaphore(self._concurrency)``, each ``asyncio.wait_for`` bounded,
         gathered with ``return_exceptions=True`` so one timeout/exception degrades
         ONLY that key (the panel never blocks). A missing OWN input ⇒ a no-call
-        DEFER (no LLM call). The panel ALWAYS carries all 7 keys.
+        DEFER (no LLM call). The panel ALWAYS carries all 6 keys.
         """
         cycle = cycle_id or str(uuid.uuid4())
         instrument = ctx.get("instrument") or ""

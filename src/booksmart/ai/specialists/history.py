@@ -1,6 +1,6 @@
 """Specialist historical-context provider (P8, decision 3/4 CRUD read path).
 
-Each wave-1 specialist (liquidity, large_trades, buysell_program, options)
+Each wave-1 specialist (liquidity, large_trades, options)
 receives a budgeted, fail-open ``<historical_context>`` block sourced from the
 ``booksmart_data`` store plus the public indicator-event tables: today's session
 plus up to the last ``k_sessions`` sessions of the outcomes near the current
@@ -35,7 +35,6 @@ from ...core.models import (
     AbsorptionEventModel,
     HedgingPressureModel,
     LargeTradeFollowThroughModel,
-    ProgramDetectionModel,
     SweepEventModel,
     UOAEventModel,
 )
@@ -48,7 +47,7 @@ _HISTORY_LINE_BUDGET = 12
 
 # Wave-1 suites that own a history block (D-h: level history ships in liquidity).
 WAVE1_SUITES: frozenset[str] = frozenset(
-    {"liquidity", "large_trades", "buysell_program", "options"}
+    {"liquidity", "large_trades", "options"}
 )
 
 # Price band (dollars) around spot for the liquidity / level-reaction reads.
@@ -58,9 +57,6 @@ _OI_BAND_DOLLARS = 100.0
 # A minute-bar move at/above this many points away from an event price within
 # 10 minutes counts the event as "rejected" (read-time join, D-d).
 _REJECTION_POINTS = 5.0
-# Nominal GC daily session length (18:00->17:00 ET minus the break) for the
-# advisory detections/hour rate.
-_SESSION_HOURS = 23.0
 
 # LIMIT bounds (defensive; the windows are already day-bounded).
 _EVENT_LIMIT = 2000
@@ -73,13 +69,6 @@ _SEVERITY_RANK: dict[str, int] = {"LOW": 0, "MEDIUM": 1, "HIGH": 2, "EXTREME": 3
 # Level-reaction "held" scenarios (from reaction_calibration._RATE_SCENARIOS).
 _HELD_SCENARIOS: frozenset[str] = frozenset({"S1_CONFIRMED", "NAKED_HOLD"})
 _TRAP_SCENARIO = "S3_CONFIRMED"
-
-# Opposite program regimes (NEUTRAL has no opposite, so it never "fades").
-_OPPOSITE_REGIME: dict[str, str] = {
-    "BUY_PROGRAM": "SELL_PROGRAM",
-    "SELL_PROGRAM": "BUY_PROGRAM",
-}
-
 
 @dataclass(frozen=True)
 class HistoryQueryContext:
@@ -156,8 +145,6 @@ class SpecialistHistoryProvider:
                     lines = await self._liquidity_lines(db, ctx)
                 elif suite == "large_trades":
                     lines = await self._large_trades_lines(db, ctx)
-                elif suite == "buysell_program":
-                    lines = await self._buysell_lines(db, ctx)
                 else:  # options
                     lines = await self._options_lines(db, ctx)
         except Exception:  # fail-open — history never breaks the panel
@@ -486,88 +473,6 @@ class SpecialistHistoryProvider:
             if cur is None or r["we"] >= cur["we"]:
                 by_order[key] = {"side": r["side"], "net": r["net"], "we": r["we"]}
         return list(by_order.values())
-
-    # ── buysell_program ──────────────────────────────────────────────────────
-    async def _buysell_lines(self, db, ctx: HistoryQueryContext) -> list[str]:
-        today_start, today_end = self._today_window(ctx)
-        prior_dates = self._prior_dates(ctx)
-        prior_start = (
-            _session_window(min(prior_dates))[0] if prior_dates else today_start
-        )
-        rows = (
-            await db.execute(
-                select(
-                    ProgramDetectionModel.timestamp,
-                    ProgramDetectionModel.regime,
-                    ProgramDetectionModel.duration_seconds,
-                )
-                .where(
-                    ProgramDetectionModel.instrument == ctx.instrument,
-                    ProgramDetectionModel.timestamp >= prior_start,
-                    ProgramDetectionModel.timestamp <= today_end,
-                )
-                .order_by(ProgramDetectionModel.timestamp)
-                .limit(_EVENT_LIMIT)
-            )
-        ).all()
-        detections = [
-            {"ts": _ensure_utc(ts), "regime": regime or "?", "dur": _as_float(dur)}
-            for ts, regime, dur in rows
-            if ts is not None
-        ]
-        if not detections:
-            return []
-        today = [d for d in detections if today_start <= d["ts"] < today_end]
-        prior = [d for d in detections if d["ts"] < today_start]
-
-        lines: list[str] = []
-        if today:
-            n = len(today)
-            regime_counts: dict[str, int] = defaultdict(int)
-            dur_total = 0.0
-            dur_n = 0
-            for d in today:
-                regime_counts[d["regime"]] += 1
-                if d["dur"] is not None:
-                    dur_total += d["dur"]
-                    dur_n += 1
-            dir_counts = ", ".join(
-                f"{regime} x{cnt}" for regime, cnt in sorted(regime_counts.items())
-            )
-            dur = dur_total / dur_n if dur_n else 0.0
-            faded = self._faded_count(today)
-            lines.append(
-                f"PROGRAMS today: {n} ({dir_counts}), mean duration {dur:.0f}s, "
-                f"faded<=20min {faded}/{n}"
-            )
-            now = datetime.now(timezone.utc)
-            elapsed_h = max(1.0, min(_SESSION_HOURS, (now - today_start).total_seconds() / 3600.0))
-            per_hr = n / elapsed_h
-            prior_per_hr = (
-                (len(prior) / len(prior_dates) / _SESSION_HOURS) if prior_dates else 0.0
-            )
-            lines.append(
-                f"RATE: {per_hr:.1f}/hr today vs {prior_per_hr:.1f}/hr prior "
-                f"{ctx.k_sessions}-session mean"
-            )
-        return lines
-
-    @staticmethod
-    def _faded_count(detections: list[dict]) -> int:
-        """Detections with an opposite-regime detection within 20 min after."""
-        faded = 0
-        for i, d in enumerate(detections):
-            opposite = _OPPOSITE_REGIME.get(str(d["regime"]))
-            if opposite is None:
-                continue
-            limit = d["ts"] + timedelta(minutes=20)
-            for other in detections[i + 1:]:
-                if other["ts"] > limit:
-                    break
-                if other["regime"] == opposite:
-                    faded += 1
-                    break
-        return faded
 
     # ── options ──────────────────────────────────────────────────────────────
     async def _options_lines(self, db, ctx: HistoryQueryContext) -> list[str]:

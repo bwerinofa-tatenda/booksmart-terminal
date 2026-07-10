@@ -555,15 +555,10 @@ def VolumeProfileLevelAdapter(ctx: dict, **_) -> CrossInput:
     return CrossInput.present(f"developing POC={poc} VA=[{val}, {vah}]")
 
 
-def SVIRegimeAdapter(ctx: dict, *, facet: str | None = None, **_) -> CrossInput:
-    """SVI orthogonal transforms (regime / divergence / lead) — facet-aware.
+def SVIRegimeAdapter(ctx: dict, **_) -> CrossInput:
+    """SVI orthogonal transforms — regime + divergence + lead.
 
-    Default facet renders the full SVI regime line (regime + divergence + lead).
-    ``facet="divergence"`` is the COLLINEARITY-shielded view: it WITHHOLDS the
-    directional ``flow_regime`` (TRENDING/DRIFT LONG/SHORT) and exposes only the
-    non-directional transforms — an ``ABSORBING`` exhaustion flag,
-    ``pressure_price_divergence`` and ``lead_corr_k`` durability. buysell_program
-    uses this facet so the directional flow field is never handed to a flow sibling.
+    Renders the full SVI regime line (regime + divergence + lead).
     """
     svi = ctx.get("svi")
     if not isinstance(svi, dict):
@@ -571,20 +566,6 @@ def SVIRegimeAdapter(ctx: dict, *, facet: str | None = None, **_) -> CrossInput:
     regime = svi.get("flow_regime")
     divergence = svi.get("pressure_price_divergence")
     lead = svi.get("lead_corr_k")
-
-    if facet == "divergence":
-        # Orthogonal-only: NO directional flow_regime. Surface ABSORBING (a
-        # non-directional exhaustion state) and the divergence/lead transforms.
-        bits: list[str] = []
-        if regime == "ABSORBING":
-            bits.append("ABSORBING")
-        if divergence is not None:
-            bits.append(f"divergence={divergence}")
-        if lead is not None:
-            bits.append(f"lead_corr_k={lead}")
-        if not bits:
-            return CrossInput.absent("SVI has no orthogonal facet (divergence/lead/ABSORBING)")
-        return CrossInput.present("SVI " + " ".join(bits))
 
     if regime is None:
         return CrossInput.absent("SVI state has no flow_regime")
@@ -594,17 +575,6 @@ def SVIRegimeAdapter(ctx: dict, *, facet: str | None = None, **_) -> CrossInput:
     if lead is not None:
         bits.append(f"lead_corr_k={lead}")
     return CrossInput.present("SVI " + " ".join(bits))
-
-
-def ProgramRegimeAdapter(ctx: dict, **_) -> CrossInput:
-    """Buy/sell program regime level (thin wrapper)."""
-    program = ctx.get("program")
-    if not isinstance(program, dict):
-        return CrossInput.absent("no program state in context")
-    regime = program.get("regime")
-    if regime is None:
-        return CrossInput.absent("program state has no regime")
-    return CrossInput.present(f"program_regime={regime}")
 
 
 def HedgingRegimeAdapter(ctx: dict, **_) -> CrossInput:
@@ -660,7 +630,6 @@ ADAPTERS = {
     "LiquidityLevelAdapter": LiquidityLevelAdapter,
     "VolumeProfileLevelAdapter": VolumeProfileLevelAdapter,
     "SVIRegimeAdapter": SVIRegimeAdapter,
-    "ProgramRegimeAdapter": ProgramRegimeAdapter,
     "HedgingRegimeAdapter": HedgingRegimeAdapter,
     "PriceChainAdapter": PriceChainAdapter,
     "WallCoincidenceAdapter": None,  # set below (needs forward ref to itself)
@@ -765,9 +734,8 @@ def _resolve(spec: CrossInputSpec, ctx: dict, *, key: str, instrument) -> CrossI
     fn = ADAPTERS.get(spec.adapter)
     if fn is None:
         return CrossInput.absent(f"no adapter registered: {spec.adapter}")
-    # Thread the spec's facet + source + the CONSUMING key so facet-aware adapters
-    # (SVIRegimeAdapter's divergence-only view), source-aware adapters
-    # (WallCoincidenceAdapter's LIQ-vs-VP filter), and consumer-LEVEL-aware adapters
+    # Thread the spec's source + the CONSUMING key so source-aware adapters
+    # (WallCoincidenceAdapter's LIQ-vs-VP filter) and consumer-LEVEL-aware adapters
     # (AbsorptionAtLevelAdapter / LargePrintAtLevelAdapter join to the consuming
     # specialist's OWN target level) resolve the correct block. Adapters that do not
     # use these absorb them via **_.
@@ -781,7 +749,6 @@ def _resolve(spec: CrossInputSpec, ctx: dict, *, key: str, instrument) -> CrossI
         ctx,
         consumer=key,
         instrument=instrument,
-        facet=spec.facet,
         source=spec.source,
     )
 

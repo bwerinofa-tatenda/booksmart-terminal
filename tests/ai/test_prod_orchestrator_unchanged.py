@@ -152,7 +152,6 @@ def _golden_ctx() -> dict:
         "_freshness_meta": {
             "delta": {"freshness": "live", "coverage_complete": True},
             "svi": {"freshness": "live", "warmup": "complete", "coverage_complete": True},
-            "program": {"freshness": "live"},
             "absorption": {"freshness": "live"},
             "absorption_sweeps": {"freshness": "live"},
             "large_trades": {"freshness": "live"},
@@ -172,8 +171,6 @@ def _golden_ctx() -> dict:
                     "price_regime": "DRIFT_UP"},
             "12h": {"returns_points": 95.0, "returns_pct": 4.1,
                     "window_seconds": 43200, "price_regime": "TRENDING_UP"}}},
-        "program": {"regime": "BUY_PROGRAM", "flow_concentration": 0.42,
-                    "last_detection_confidence": 0.7, "last_detection_ofi_zscore": 2.1},
         "heatmap_key_levels": [{"price_zone": 2351.0, "role": "resistance"}],
         "heatmap_targets": [{"price_zone": 2355.0, "role": "resistance"}],
         "heatmap_targets_ranked": [{"price_zone": 2355.0, "role": "resistance", "tier": "A"}],

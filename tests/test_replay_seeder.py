@@ -12,21 +12,17 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
 import booksmart.core.runtime_flags as runtime_flags
-from booksmart.backfill.seeder import ReplaySeeder, _merge_program_streams
+from booksmart.backfill.seeder import ReplaySeeder
 from booksmart.core.event_bus import EventBus
 from booksmart.core.types import (
     BBOEvent,
     DeltaUpdate,
-    ProgramDetectionEvent,
-    Regime,
     SVIUpdate,
     Side,
     TradeEvent,
 )
 from booksmart.indicators.absorption.config import AbsorptionConfig
 from booksmart.indicators.absorption.detector import AbsorptionDetector
-from booksmart.indicators.buysell_program.config import BuySellConfig
-from booksmart.indicators.buysell_program.detection_manager import DetectionManager
 from booksmart.indicators.delta.tracker import DeltaTracker
 from booksmart.indicators.large_trades import LargeTradeTracker
 from booksmart.indicators.liquidity.clustering import LiquidityClusterer
@@ -65,9 +61,6 @@ class _FakeBot:
     def __init__(self) -> None:
         self.calls: list[tuple[str, str]] = []
 
-    async def broadcast_buysell(self, text: str) -> None:
-        self.calls.append(("broadcast_buysell", text))
-
     async def broadcast_svi_alert(self, text: str) -> None:
         self.calls.append(("broadcast_svi_alert", text))
 
@@ -99,16 +92,6 @@ class _FakeLevelReactionMonitor:
 
     def on_trade(self, event) -> None:
         pass
-
-
-class _TrackingDetectionManager(DetectionManager):
-    def __init__(self, event_bus, config: BuySellConfig | None = None) -> None:
-        super().__init__(event_bus, config=config or BuySellConfig.for_gold())
-        self.mark_warm_calls = 0
-
-    def mark_warm(self) -> None:
-        self.mark_warm_calls += 1
-        super().mark_warm()
 
 
 class _NoopOptionsEngine:
@@ -150,18 +133,29 @@ class _StubOptionsRepository:
 
 
 class _LateProgramPublishSeeder(ReplaySeeder):
+    """A seeder that publishes a late event during ``_seed_uoa`` (any output event
+    exercises the same publish_sync-drain-before-flag-clear guarantee)."""
+
     def __init__(self, session_factory, indicators_bundle, settings, event_bus: EventBus) -> None:
         super().__init__(session_factory, indicators_bundle, settings)
         self._event_bus = event_bus
 
     async def _seed_uoa(self, now: datetime) -> int:
         self._event_bus.publish_sync(
-            ProgramDetectionEvent(
+            DeltaUpdate(
                 instrument=INSTRUMENT,
                 timestamp=now,
-                regime=Regime.BUY_PROGRAM,
-                confidence=0.95,
-                method="THRESHOLD",
+                timeframes={
+                    "5m": {
+                        "delta": 10,
+                        "buy_volume": 10,
+                        "sell_volume": 0,
+                        "imbalance": 1.0,
+                        "delta_rate": 1.0,
+                        "trade_count": 1,
+                    }
+                },
+                session_cvd=10,
             )
         )
         return 0
@@ -560,7 +554,6 @@ def _build_bundle(event_bus: EventBus, *, options_engine=None):
         batch_writer=fake_writer,
         bot=fake_bot,
         market_data_allowed=lambda now=None: True,
-        program_broadcast_gate=0.0,
         level_reaction_monitor=_FakeLevelReactionMonitor(),
         uoa_signal_provider=None,
     )
@@ -569,7 +562,6 @@ def _build_bundle(event_bus: EventBus, *, options_engine=None):
     svi = SVITracker(event_bus, config=SVIConfig.for_gold())
     volume_profile = VolumeProfileTracker(bin_size=0.1)
     absorption = AbsorptionDetector(event_bus, config=AbsorptionConfig.for_gold())
-    programs = _TrackingDetectionManager(event_bus, config=BuySellConfig.for_gold())
     large_trades = LargeTradeTracker()
     clusterer = LiquidityClusterer(HeatmapConfig.for_gold())
     adv_fetcher = ADVFetcher()
@@ -579,7 +571,6 @@ def _build_bundle(event_bus: EventBus, *, options_engine=None):
         svi=svi,
         volume_profile=volume_profile,
         absorption=absorption,
-        programs=programs,
         large_trades=large_trades,
         clusterer=clusterer,
         options_engine=options_engine or _NoopOptionsEngine(),
@@ -587,16 +578,6 @@ def _build_bundle(event_bus: EventBus, *, options_engine=None):
         uoa_detector=uoa_detector,
     )
     return bundle, fake_writer, fake_bot
-
-
-def _program_event(ts: datetime) -> ProgramDetectionEvent:
-    return ProgramDetectionEvent(
-        instrument=INSTRUMENT,
-        timestamp=ts,
-        regime=Regime.BUY_PROGRAM,
-        confidence=0.95,
-        method="THRESHOLD",
-    )
 
 
 async def test_replay_seeder_populates_trade_suites_and_suppresses_side_effects():
@@ -649,9 +630,6 @@ async def test_replay_seeder_populates_trade_suites_and_suppresses_side_effects(
         assert vp_state["poc"] == 2300.0
 
         assert len(bundle.absorption._volume_history) > 0
-        assert bundle.programs.mark_warm_calls == 1
-        assert bundle.programs._seconds_elapsed >= bundle.programs.config.warm_up_seconds
-        assert bundle.programs._seconds_elapsed > 300
         assert bundle.clusterer.get_checkpoints_serializable() == checkpoints
         assert len(bundle.large_trades.get_state(now=NOW)["recent_alerts"]) == 1
         assert bundle.uoa_detector.get_session_volumes()[OPTION_SYMBOL] == 22
@@ -661,30 +639,6 @@ async def test_replay_seeder_populates_trade_suites_and_suppresses_side_effects(
         assert fake_writer.rows == []
         assert fake_bot.calls == []
         assert runtime_flags.is_seeding_active() is False
-    finally:
-        await engine.dispose()
-
-
-async def test_replay_seeder_leaves_programs_on_live_warmup_without_bbo_coverage():
-    engine, session_factory = await _make_session_factory()
-    try:
-        trade_rows, _expected = _build_trade_rows(NOW)
-        await _insert_trade_rows(session_factory, trade_rows)
-
-        event_bus = EventBus()
-        bundle, _fake_writer, _fake_bot = _build_bundle(event_bus)
-        seeder = ReplaySeeder(
-            session_factory,
-            bundle,
-            SimpleNamespace(active_instrument=f"{INSTRUMENT}:COMEX", seed_delta_hours=8),
-        )
-
-        await seeder.seed(NOW)
-
-        assert bundle.programs.mark_warm_calls == 0
-        assert bundle.programs._seconds_elapsed == 0
-        svi_state = await bundle.svi.get_current_state(INSTRUMENT)
-        assert svi_state["flow_regime"] != "WARMING_UP"
     finally:
         await engine.dispose()
 
@@ -748,26 +702,6 @@ async def test_replay_seeder_excludes_trades_at_or_after_live_boundary():
         await engine.dispose()
 
 
-def test_merge_program_streams_handles_interleaving_and_same_timestamp_priority():
-    base = NOW
-    trades = [
-        SimpleNamespace(ts=base + timedelta(seconds=2), trade_id="t1"),
-        SimpleNamespace(ts=base + timedelta(seconds=5), trade_id="t2"),
-    ]
-    bbo_rows = [
-        SimpleNamespace(ts=base + timedelta(seconds=1), quote_id="b1"),
-        SimpleNamespace(ts=base + timedelta(seconds=2), quote_id="b2"),
-        SimpleNamespace(ts=base + timedelta(seconds=4), quote_id="b3"),
-        SimpleNamespace(ts=base + timedelta(seconds=6), quote_id="b4"),
-    ]
-
-    merged = _merge_program_streams(trades, bbo_rows)
-
-    assert [kind for kind, _row in merged] == ["bbo", "bbo", "trade", "bbo", "trade", "bbo"]
-    assert merged[1][1].quote_id == "b2"
-    assert merged[2][1].trade_id == "t1"
-
-
 def test_capture_boundary_gate_skips_only_pre_started_at_events():
     boundary = NOW
 
@@ -815,7 +749,18 @@ def test_capture_boundary_gate_skips_only_pre_started_at_events():
         ),
         boundary,
     )
-    assert not _event_predates_capture_boundary(_program_event(boundary), None)
+    # boundary=None ⇒ never predates, regardless of event type.
+    assert not _event_predates_capture_boundary(
+        TradeEvent(
+            instrument=INSTRUMENT,
+            exchange_timestamp=boundary,
+            price=2300.0,
+            volume=1,
+            side=Side.BUY,
+            trade_id="trade-no-boundary",
+        ),
+        None,
+    )
 
 
 async def test_replay_seeder_uses_session_open_for_uoa_trade_window():

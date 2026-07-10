@@ -55,7 +55,6 @@ class BookSmartBot:
         key_levels_thread_id: int = 2350,
         svi_thread_id: int = 1035,
         signals_thread_id: int = 4,
-        buysell_thread_id: int = 1033,
         delta_thread_id: int = 1041,
         liquidity_marker_thread_id: int = 11249,
         hedging_thread_id: int = 1046,
@@ -81,7 +80,6 @@ class BookSmartBot:
         self.key_levels_thread_id = key_levels_thread_id
         self.svi_thread_id = svi_thread_id
         self.signals_thread_id = signals_thread_id
-        self.buysell_thread_id = buysell_thread_id
         self.delta_thread_id = delta_thread_id
         self.liquidity_marker_thread_id = liquidity_marker_thread_id
         self.hedging_thread_id = hedging_thread_id
@@ -584,9 +582,6 @@ class BookSmartBot:
     async def broadcast_svi(self, text: str) -> None:
         await self._send_to_topic(self.svi_thread_id, text)
 
-    async def broadcast_buysell(self, text: str) -> None:
-        await self._send_to_topic(self.buysell_thread_id, text)
-
     async def broadcast_delta_snapshot(self, text: str) -> None:
         await self._send_to_topic(self.delta_thread_id, text)
 
@@ -613,9 +608,6 @@ class BookSmartBot:
 
     async def broadcast_sweep(self, text: str) -> None:
         await self._send_to_topic(self.absorption_thread_id, text)
-
-    async def broadcast_program(self, text: str) -> None:
-        await self.broadcast_buysell(text)
 
     async def broadcast_svi_alert(self, text: str) -> None:
         await self.broadcast_svi(text)
@@ -644,7 +636,6 @@ class BookSmartBot:
             self.liquidity_thread_id,
             self.key_levels_thread_id,
             self.svi_thread_id,
-            self.buysell_thread_id,
             self.delta_thread_id,
             self.liquidity_marker_thread_id,
             self.hedging_thread_id,

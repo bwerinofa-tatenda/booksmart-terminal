@@ -129,7 +129,6 @@ class TestMicroSkillContract:
             "SVI flow_regime flips to TRENDING_{opposite}",
             "Absorption at {price} shows BROKEN",
             "Delta flips: majority of timeframes reverse direction",
-            "Buy/sell program reverses to {SELL|BUY}",
             "Pulling events at {price} within {N} minutes",
         ]
         for template in templates:

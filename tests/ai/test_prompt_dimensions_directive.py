@@ -1,7 +1,7 @@
 """Tests for the CRB-overhaul prompt scaffolding in ``ai.prompt_builder``:
 
 - the ``<dimensions>`` confluence legend (CRB 0.1) and the ``dimension="flow"``
-  attribute on the flow-trio sections (delta / program / svi) must appear in
+  attribute on the flow-duo sections (delta / svi) must appear in
   BOTH the canonical-brief (macro) prompt and the signal (micro) prompt, since
   both consumers count confluence over INDEPENDENT dimensions; and
 - the signal prompt must render the brief's machine-readable
@@ -21,18 +21,14 @@ from booksmart.ai.specialists.runtime import SpecialistPanel
 
 
 def _flow_context() -> dict:
-    """A context populating exactly the three flow-trio sections (delta /
-    program / svi) plus the frame essentials."""
+    """A context populating exactly the two flow-duo sections (delta / svi)
+    plus the frame essentials."""
     return {
         "timestamp": "2026-06-03T14:00:00Z",
         "session": "US",
         "delta": {
             "session_cvd": 5,
             "timeframes": {"5m": {"delta": 10, "returns_points": 1.0, "returns_pct": 0.02}},
-        },
-        "program": {
-            "regime": "BUY_PROGRAM", "since": "x",
-            "duration_seconds": 120, "window_fill_pct": 1.0,
         },
         "svi": {
             "flow_regime": "TRENDING_LONG", "buckets_completed": 30,
@@ -44,7 +40,6 @@ def _flow_context() -> dict:
         },
         "_freshness_meta": {
             "delta": {"freshness": "live"},
-            "program": {"freshness": "live"},
             "svi": {"freshness": "live", "warmup": "complete", "bucket_duration_s": 45},
         },
     }
@@ -72,7 +67,6 @@ def _panel() -> str:
     findings = {
         "svi": _finding("svi", "LONG", "TRENDING_LONG"),
         "cumulative_delta": _finding("cumulative_delta", "LONG", "TRENDING"),
-        "buysell_program": _finding("buysell_program", "LONG", "BUY_PROGRAM"),
         "liquidity": _finding("liquidity", "SHORT", "REVERSAL"),
         "options": _finding("options", "SHORT", "REVERSAL"),
         "large_trades": _finding("large_trades", "SHORT", "REVERSAL"),
@@ -105,10 +99,10 @@ def test_dimensions_legend_appears_in_both_macro_and_signal_prompts():
         # The confluence legend is emitted once at the top of each prompt.
         assert "<dimensions" in user, f"{label} prompt missing <dimensions> legend"
         assert "</dimensions>" in user
-        assert "FLOW (collinear -> ONE vote): delta + program + svi" in user, label
+        assert "FLOW (collinear -> ONE vote): delta + svi" in user, label
         assert "VOLUME-PROFILE VALUE: volume_profile" in user, label
-        # The flow trio is tagged dimension="flow" — exactly delta, program, svi.
-        assert user.count('dimension="flow">') == 3, f"{label}: expected 3 flow sections"
+        # The flow duo is tagged dimension="flow" — exactly delta, svi.
+        assert user.count('dimension="flow">') == 2, f"{label}: expected 2 flow sections"
         # And the other dimensions carry their own attribute, not "flow".
         assert 'dimension="book-liquidity"' not in user  # no book sections in this ctx
 

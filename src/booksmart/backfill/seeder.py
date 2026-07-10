@@ -33,7 +33,6 @@ logger = logging.getLogger(__name__)
 
 _PAGE_SIZE = 10_000
 _ABSORPTION_WINDOW = timedelta(minutes=60)
-_PROGRAM_WINDOW = timedelta(minutes=10)
 _CLUSTERER_MAX_AGE = timedelta(hours=9)
 _TRADE_SOURCES = ("live", "backfill_vp")
 
@@ -95,32 +94,6 @@ def _option_trade_side_from_db(value: Any) -> TradeSide:
     return TradeSide.UNKNOWN
 
 
-def _merge_program_streams(trades: list[Any], bbo_rows: list[Any]) -> list[tuple[str, Any]]:
-    merged: list[tuple[str, Any]] = []
-    trade_index = 0
-    bbo_index = 0
-
-    while trade_index < len(trades) and bbo_index < len(bbo_rows):
-        trade_ts = _coerce_utc(trades[trade_index].ts)
-        bbo_ts = _coerce_utc(bbo_rows[bbo_index].ts)
-        if bbo_ts <= trade_ts:
-            merged.append(("bbo", bbo_rows[bbo_index]))
-            bbo_index += 1
-        else:
-            merged.append(("trade", trades[trade_index]))
-            trade_index += 1
-
-    while trade_index < len(trades):
-        merged.append(("trade", trades[trade_index]))
-        trade_index += 1
-
-    while bbo_index < len(bbo_rows):
-        merged.append(("bbo", bbo_rows[bbo_index]))
-        bbo_index += 1
-
-    return merged
-
-
 class ReplaySeeder:
     def __init__(self, session_factory, indicators_bundle, settings) -> None:
         self._session_factory = session_factory
@@ -137,7 +110,6 @@ class ReplaySeeder:
             "svi_buckets": 0,
             "vp_summary": "skipped",
             "absorption_trades": 0,
-            "programs_mode": "skipped",
             "uoa_trades": 0,
         }
 
@@ -165,11 +137,6 @@ class ReplaySeeder:
                 summary["svi_buckets"] = int(trade_stats.get("svi_buckets", 0))
                 summary["vp_summary"] = str(trade_stats.get("vp_summary", "skipped"))
                 summary["absorption_trades"] = int(trade_stats.get("absorption_trades", 0))
-                summary["programs_mode"] = await self._run_suite(
-                    "programs",
-                    self._seed_programs(futures_replay_end, instrument),
-                    default="skipped",
-                )
                 await self._run_suite(
                     "large_trades",
                     self._seed_large_trades(instrument),
@@ -197,11 +164,10 @@ class ReplaySeeder:
         logger.info("seed.complete duration_seconds=%.3f", elapsed)
         logger.info(
             "Seeded: delta 8h/%d trades, svi %d buckets, vp %s, absorption 60m, "
-            "programs %s, uoa %d trades",
+            "uoa %d trades",
             summary["delta_trades"],
             summary["svi_buckets"],
             summary["vp_summary"],
-            summary["programs_mode"],
             summary["uoa_trades"],
         )
 
@@ -309,115 +275,6 @@ class ReplaySeeder:
             replay_start.isoformat(),
         )
         return stats
-
-    async def _seed_programs(self, now: datetime, instrument: str) -> str:
-        programs = getattr(self._bundle, "programs", None)
-        if programs is None:
-            logger.info("seed.programs_skipped: dependency unavailable")
-            return "skipped"
-
-        window_start = now - _PROGRAM_WINDOW
-        if not await self._has_full_coverage(
-            data_type="bbo",
-            instrument=instrument,
-            start_ts=window_start,
-            end_ts=now,
-            source="live",
-        ):
-            logger.info(
-                "seed.programs_live_warmup instrument=%s start=%s end=%s",
-                instrument,
-                window_start.isoformat(),
-                now.isoformat(),
-            )
-            return "live-warmup"
-
-        trade_rows = [
-            row
-            async for row in self._iter_trade_rows(
-                instrument=instrument,
-                start_ts=window_start,
-                end_ts=now,
-                end_inclusive=False,
-            )
-        ]
-        bbo_rows = await self._load_bbo_rows(
-            instrument=instrument,
-            start_ts=window_start,
-            end_ts=now,
-            end_inclusive=False,
-        )
-        if not bbo_rows:
-            logger.info(
-                "seed.programs_live_warmup instrument=%s reason=no_bbo_rows",
-                instrument,
-            )
-            return "live-warmup"
-        if not trade_rows:
-            logger.info(
-                "seed.programs_live_warmup instrument=%s reason=no_trade_rows",
-                instrument,
-            )
-            return "live-warmup"
-
-        trades_replayed = 0
-        bbo_replayed = 0
-        seconds_checked = 0
-        active_second: int | None = None
-
-        def flush_through(last_second: int) -> None:
-            nonlocal active_second, seconds_checked
-            if active_second is None:
-                active_second = last_second
-            while active_second <= last_second:
-                programs.check_detection(
-                    instrument,
-                    datetime.fromtimestamp(active_second, tz=timezone.utc),
-                )
-                active_second += 1
-                seconds_checked += 1
-
-        for kind, row in _merge_program_streams(trade_rows, bbo_rows):
-            row_ts = _coerce_utc(row.ts)
-            second = int(row_ts.timestamp())
-            if active_second is None:
-                active_second = second
-            elif second > active_second:
-                flush_through(second - 1)
-
-            if kind == "bbo":
-                programs.on_bbo_update(
-                    float(row.bid or 0.0),
-                    int(row.bid_size or 0),
-                    float(row.ask or 0.0),
-                    int(row.ask_size or 0),
-                )
-                bbo_replayed += 1
-                continue
-
-            event = TradeEvent(
-                instrument=row.instrument,
-                exchange_timestamp=row_ts,
-                price=float(row.price),
-                volume=int(row.volume),
-                side=_trade_side_from_db(row.side),
-                trade_id=str(row.trade_id),
-            )
-            programs.on_trade(event)
-            trades_replayed += 1
-
-        if active_second is not None:
-            flush_through(active_second)
-
-        programs.mark_warm()
-        logger.info(
-            "seed.programs_replayed instrument=%s trades=%d bbo=%d seconds=%d",
-            instrument,
-            trades_replayed,
-            bbo_replayed,
-            seconds_checked,
-        )
-        return "replayed"
 
     async def _seed_large_trades(self, instrument: str) -> int:
         tracker = getattr(self._bundle, "large_trades", None)

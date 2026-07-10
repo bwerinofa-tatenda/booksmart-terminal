@@ -9,7 +9,6 @@ from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings
 
 from .indicators.absorption.config import AbsorptionConfig
-from .indicators.buysell_program.config import BuySellConfig
 from .indicators.large_trades.config import LargeTradeConfig
 from .indicators.liquidity.config import HeatmapConfig
 from .indicators.svi.config import SVIConfig
@@ -356,7 +355,6 @@ class TelegramConfig(BaseSettings):
         ),
     )
     signals_thread_id: int = 4
-    buysell_thread_id: int = 1033  # Buy/sell program detections
     delta_thread_id: int = 1041
     liquidity_marker_thread_id: int = Field(
         default=11249,
@@ -581,53 +579,6 @@ def load_absorption_config() -> AbsorptionConfig:
     settings = AbsorptionSettings()
     defaults = AbsorptionConfig.for_gold()
     return AbsorptionConfig(
-        **{
-            f.name: (
-                getattr(settings, f.name)
-                if hasattr(settings, f.name) and getattr(settings, f.name) is not None
-                else getattr(defaults, f.name)
-            )
-            for f in defaults.__dataclass_fields__.values()
-        }
-    )
-
-
-class BuySellSettings(BaseSettings):
-    zscore_threshold: float | None = None
-    consecutive_intervals: int | None = None
-    min_active_fraction: float | None = None
-    neutral_threshold: float | None = None
-    termination_intervals: int | None = None
-    lambda_hazard: float | None = None
-    bocpd_prior_beta: float | None = None
-    warm_up_seconds: int | None = None
-    min_regime_duration_seconds: int | None = None
-    bocpd_max_run_length_seconds: int | None = None
-    ofi_smoothing_window: int | None = None
-    ofi_baseline_seconds: int | None = None
-    baseline_lag_seconds: int | None = None
-    reconfirmation_interval_seconds: int | None = None
-    bocpd_direction_min_zscore: float | None = None
-    tape_window_seconds: int | None = None
-    tape_min_ratio: float | None = None
-    confidence_gate: float | None = None
-    confidence_gate_bocpd: float | None = None
-    bocpd_threshold: float | None = None
-    concentration_low: float | None = None
-    concentration_high: float | None = None
-    concentration_weight: float | None = None
-    cusum_drift_k: float | None = None
-    cusum_z_clip: float | None = None
-    cusum_trigger_h: float | None = None
-    cusum_min_seconds: int | None = None
-
-    model_config = {"env_prefix": "BUYSELL_", "env_file": ".env", "extra": "ignore"}
-
-
-def load_buysell_config() -> BuySellConfig:
-    settings = BuySellSettings()
-    defaults = BuySellConfig.for_gold()
-    return BuySellConfig(
         **{
             f.name: (
                 getattr(settings, f.name)

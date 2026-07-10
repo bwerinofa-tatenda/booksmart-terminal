@@ -17,7 +17,6 @@ from booksmart.core.types import (
     LiquidityKeyLevelEvent,
     LiquidityMarkerEvent,
     OrderBookEvent,
-    ProgramDetectionEvent,
     TradeEvent,
     SVIAlert,
     SVIUpdate,
@@ -30,7 +29,6 @@ from booksmart.feeds.rithmic.order_book import OrderBook
 INDICATOR_EVENT_TYPES = [
     AbsorptionEvent,
     DeltaUpdate,
-    ProgramDetectionEvent,
     LiquidityMarkerEvent,
     LiquidityKeyLevelEvent,
     SVIUpdate,
@@ -96,7 +94,6 @@ def order_book() -> OrderBook:
 def indicators(event_bus: EventBus, order_book: OrderBook):
     """Initialize all indicators with the given EventBus."""
     from booksmart.indicators.absorption.detector import AbsorptionDetector
-    from booksmart.indicators.buysell_program.detection_manager import DetectionManager
     from booksmart.indicators.delta.tracker import DeltaTracker
     from booksmart.indicators.liquidity.config import HeatmapConfig
     from booksmart.indicators.liquidity.heatmap import LiquidityHeatmap
@@ -105,7 +102,6 @@ def indicators(event_bus: EventBus, order_book: OrderBook):
     return {
         "absorption": AbsorptionDetector(event_bus, order_book=order_book),
         "delta": DeltaTracker(event_bus),
-        "programs": DetectionManager(event_bus),
         "heatmap": LiquidityHeatmap(event_bus, HeatmapConfig.for_gold(), instrument="GCM5"),
         "svi": SVITracker(event_bus),
     }
@@ -127,12 +123,10 @@ async def run_feed_loop(
 
     event_count = 0
     event_type_counts: dict[str, int] = {"TradeEvent": 0, "BBOEvent": 0, "OrderBookEvent": 0}
-    last_detection_second = 0
     start_time = asyncio.get_event_loop().time()
 
     absorption = indicators["absorption"]
     delta = indicators["delta"]
-    programs = indicators["programs"]
     heatmap = indicators["heatmap"]
     svi = indicators["svi"]
 
@@ -154,19 +148,11 @@ async def run_feed_loop(
                 event_type_counts["TradeEvent"] += 1
                 await absorption.on_trade(event)
                 await delta.on_trade(event)
-                programs.on_trade(event)
                 await svi.on_trade(event)
-
-                # Check buy/sell program detection every second
-                second = int(event.exchange_timestamp.timestamp())
-                if second != last_detection_second:
-                    programs.check_detection(event.instrument, event.exchange_timestamp)
-                    last_detection_second = second
 
             elif isinstance(event, BBOEvent):
                 event_type_counts["BBOEvent"] += 1
                 order_book.update_bbo(event)
-                programs.on_bbo_update(event.bid, event.bid_size, event.ask, event.ask_size)
 
             elif isinstance(event, OrderBookEvent):
                 event_type_counts["OrderBookEvent"] += 1

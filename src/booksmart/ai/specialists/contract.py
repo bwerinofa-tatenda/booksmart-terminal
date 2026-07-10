@@ -99,7 +99,6 @@ STATE_ENUMS: dict[str, frozenset[str]] = {
          "ABSORBING", "CHOPPY", "NEUTRAL"}
     ),
     "cumulative_delta": frozenset({"TRENDING", "DIVERGENT", "UNREWARDED", "BALANCED"}),
-    "buysell_program": frozenset({"BUY_PROGRAM", "SELL_PROGRAM", "NEUTRAL"}),
     "liquidity": frozenset({"CONTINUATION", "ABSORPTION_WALL", "BREAKOUT", "TWO_SIDED"}),
     "volume_profile": frozenset({"CONTINUATION", "REVERSAL", "BALANCE"}),
     "large_trades": frozenset(
@@ -114,7 +113,6 @@ STATE_ENUMS: dict[str, frozenset[str]] = {
 DEFER_STATE: dict[str, str] = {
     "svi": "NEUTRAL",
     "cumulative_delta": "BALANCED",
-    "buysell_program": "NEUTRAL",
     "liquidity": "TWO_SIDED",
     "volume_profile": "BALANCE",
     "large_trades": "NEUTRAL",

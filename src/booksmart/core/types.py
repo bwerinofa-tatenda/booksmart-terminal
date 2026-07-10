@@ -16,12 +16,6 @@ class Side(str, Enum):
     SELL = "SELL"
 
 
-class Regime(str, Enum):
-    BUY_PROGRAM = "BUY_PROGRAM"
-    SELL_PROGRAM = "SELL_PROGRAM"
-    NEUTRAL = "NEUTRAL"
-
-
 class AIProvider(str, Enum):
     CLAUDE = "claude"
     GROK = "grok"
@@ -303,33 +297,6 @@ class FlowAbsorptionEvent:
     ft_volume_total: int | None = None
     originating_trade_id: str | None = None
     signal_horizon: SignalHorizon = SignalHorizon.SESSION
-
-
-@dataclass
-class ProgramDetectionEvent:
-    """Emitted when a buy/sell program is detected or terminated."""
-
-    instrument: str
-    timestamp: datetime
-    regime: Regime
-    confidence: float
-    method: str
-    cumulative_volume: int = 0
-    duration_seconds: float = 0.0
-    ofi_zscore: float = 0.0
-    previous_regime: Regime = Regime.NEUTRAL
-    # Horizon metadata. The detection window itself is the 30s
-    # consecutive_intervals; the regime persistence floor (240s / 4 min) is the
-    # confirmation horizon used for SESSION/STRUCTURAL upgrade.
-    signal_horizon: SignalHorizon = SignalHorizon.SESSION
-    window_seconds: float = 120.0
-    sample_count: int = 0
-    age_seconds: float = 0.0
-    window_fill_pct: float = 1.0
-    # Flow-concentration metadata — HHI of in-window meta-order burst volumes for
-    # the regime side, and the dominant burst's share of that volume.
-    flow_concentration: float = 0.0
-    meta_order_top_share: float = 0.0
 
 
 @dataclass

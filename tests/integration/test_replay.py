@@ -245,7 +245,6 @@ async def test_replay_feed_status():
 async def test_full_system_replay(event_bus: EventBus, order_book: OrderBook):
     """Full integration test matching main.py processing loop."""
     from booksmart.indicators.absorption.detector import AbsorptionDetector
-    from booksmart.indicators.buysell_program.detection_manager import DetectionManager
     from booksmart.indicators.delta.tracker import DeltaTracker
     from booksmart.indicators.liquidity.config import HeatmapConfig
     from booksmart.indicators.liquidity.heatmap import LiquidityHeatmap
@@ -254,7 +253,6 @@ async def test_full_system_replay(event_bus: EventBus, order_book: OrderBook):
     # Initialize all indicators
     absorption = AbsorptionDetector(event_bus, order_book=order_book)
     delta = DeltaTracker(event_bus)
-    programs = DetectionManager(event_bus)
     heatmap = LiquidityHeatmap(event_bus, HeatmapConfig.for_gold(), instrument="GCM5")
     svi = SVITracker(event_bus)
 
@@ -262,7 +260,6 @@ async def test_full_system_replay(event_bus: EventBus, order_book: OrderBook):
     feed = ReplayFeed(str(SAMPLE_SESSION), speed=0)
     await feed.connect()
 
-    last_detection_second = 0
     errors = []
 
     async for event in feed.stream():
@@ -270,17 +267,10 @@ async def test_full_system_replay(event_bus: EventBus, order_book: OrderBook):
             if isinstance(event, TradeEvent):
                 await absorption.on_trade(event)
                 await delta.on_trade(event)
-                programs.on_trade(event)
                 await svi.on_trade(event)
-
-                second = int(event.exchange_timestamp.timestamp())
-                if second != last_detection_second:
-                    programs.check_detection(event.instrument, event.exchange_timestamp)
-                    last_detection_second = second
 
             elif isinstance(event, BBOEvent):
                 order_book.update_bbo(event)
-                programs.on_bbo_update(event.bid, event.bid_size, event.ask, event.ask_size)
 
             elif isinstance(event, OrderBookEvent):
                 order_book.process_mbo_event(event)

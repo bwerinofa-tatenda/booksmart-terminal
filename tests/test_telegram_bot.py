@@ -215,7 +215,6 @@ async def test_broadcast_signal_update_routes_to_signals_thread():
         token="token",
         group_id="-1003872663727",
         signals_thread_id=4,
-        buysell_thread_id=1033,
     )
     bot._send_to_topic = AsyncMock()
     event = SignalUpdated(
@@ -242,7 +241,6 @@ async def test_broadcast_signal_routes_to_signals_thread():
         token="token",
         group_id="-1003872663727",
         signals_thread_id=4,
-        buysell_thread_id=1033,
     )
     bot._send_to_topic = AsyncMock()
 
@@ -277,16 +275,6 @@ async def test_broadcast_liquidity_marker_routes_to_liquidity_marker_thread():
     await bot.broadcast_liquidity_marker("STACKING")
 
     bot._send_to_topic.assert_awaited_once_with(11249, "STACKING")
-
-
-@pytest.mark.asyncio
-async def test_broadcast_program_routes_to_buysell_thread():
-    bot = BookSmartBot(token="token", group_id="-1003872663727", buysell_thread_id=1033)
-    bot._send_to_topic = AsyncMock()
-
-    await bot.broadcast_program("PROGRAM DETECTED")
-
-    bot._send_to_topic.assert_awaited_once_with(1033, "PROGRAM DETECTED")
 
 
 @pytest.mark.asyncio

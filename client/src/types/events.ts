@@ -129,16 +129,6 @@ export interface DeltaUpdate {
   alignment_score: number;
 }
 
-export interface ProgramDetectionEvent {
-  regime: 'BUY_PROGRAM' | 'SELL_PROGRAM' | 'NEUTRAL';
-  confidence: number;
-  ofi_zscore: number;
-  method: 'THRESHOLD' | 'BOCPD' | 'HYBRID' | 'CUMULATIVE';
-  cumulative_volume: number;
-  duration_seconds: number;
-  previous_regime: 'BUY_PROGRAM' | 'SELL_PROGRAM' | 'NEUTRAL';
-}
-
 export interface SVIUpdate {
   instrument: string;
   timestamp: string;

@@ -8,14 +8,14 @@ Priority order
 --------------
 1. **Recent threshold-crossing events** — detected from the current context
    snapshot (SVI regime flip into a trending state, absorption BROKEN at a
-   key level, fresh buy/sell program, large-trade alert, iceberg flag).
+   key level, large-trade alert, iceberg flag).
 2. **Indicator extremity ranking** — when no qualifying event is found, the
    most extreme single-indicator reading is returned as the trigger.
 
 Output format::
 
     "SVI_REGIME:TRENDING_LONG + ABSORPTION_BROKEN:3310.5"
-    "PROGRAM_FRESH:BUY_8min + SVI_PRESSURE:LONG=0.32"
+    "SVI_PRESSURE:LONG=0.32 + DELTA:TRENDING"
     "LARGE_TRADE:BUY:50 + PULLING_AT_LEVEL:3310.5"
 
 Returns ``None`` when the context is too sparse to derive anything meaningful
@@ -30,7 +30,6 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-_PROGRAM_FRESH_MINUTES = 10
 _SVI_PRESSURE_EXTREME_THRESHOLD = 0.25
 _ABSORPTION_RECENT_SECONDS = 300
 _LEVEL_REACTION_RECENT_SECONDS = 300
@@ -49,7 +48,7 @@ _LEVEL_REACTION_TOKENS = {
 # Realizable contract: ``events`` is append-ordered by check, not globally ranked —
 # SVI renders above ABSORPTION_BROKEN/S* by pre-existing order, so when such an event
 # co-exists, SQUEEZE_SETUP (placed after it) also renders below SVI. With no
-# outranking event present, SQUEEZE_SETUP renders above the SVI/PROGRAM triggers.
+# outranking event present, SQUEEZE_SETUP renders above the SVI triggers.
 _SQUEEZE_OUTRANKED_BY = (
     "S1_REVERSAL",
     "S2_BREAK",
@@ -72,7 +71,7 @@ def extract_trigger(ctx: dict[str, Any], squeeze_watch: str | None = None) -> st
         the bias state, or ``None``/``"NONE"`` when no watch is armed. When armed
         it contributes a ``SQUEEZE_SETUP:{LONG|SHORT}`` annotation trigger ranked
         below the level-reaction (S1/S2/S3) and absorption (BROKEN/HELD) tokens and
-        above the PROGRAM/SVI triggers when no such event is present (a standing
+        above the SVI triggers when no such event is present (a standing
         setup state — fresh events win; see ``_insert_squeeze_setup`` for the
         realizable ordering vs SVI).
 
@@ -90,7 +89,6 @@ def extract_trigger(ctx: dict[str, Any], squeeze_watch: str | None = None) -> st
     _check_svi(ctx, events, extremes)
     _check_absorption(ctx, events, extremes)
     _check_level_reaction(ctx, events)
-    _check_program(ctx, events, extremes)
     _check_large_trades(ctx, events)
     _check_dynamics(ctx, events, extremes)
 
@@ -217,49 +215,6 @@ def _check_level_reaction(ctx: dict, events: list[str]) -> None:
 
     price = confirmation.get("price")
     events.append(f"{token_type}@{price}" if price is not None else token_type)
-
-
-def _check_program(
-    ctx: dict,
-    events: list[str],
-    extremes: list[tuple[float, str]],
-) -> None:
-    program = ctx.get("program")
-    if not program:
-        return
-
-    regime = program.get("regime", "")
-    if regime == "BUY_PROGRAM":
-        direction = "BUY"
-    elif regime == "SELL_PROGRAM":
-        direction = "SELL"
-    else:
-        direction = ""
-
-    age_minutes_raw = None
-    duration_s = program.get("duration_seconds")
-    if duration_s is not None:
-        try:
-            age_minutes_raw = float(duration_s) / 60.0
-        except (TypeError, ValueError):
-            pass
-
-    if direction and age_minutes_raw is not None:
-        try:
-            age_minutes = float(age_minutes_raw)
-        except (TypeError, ValueError):
-            age_minutes = None
-
-        if age_minutes is not None:
-            if age_minutes <= _PROGRAM_FRESH_MINUTES:
-                events.append(f"PROGRAM_FRESH:{direction.upper()}_{int(age_minutes)}min")
-            else:
-                extremes.append(
-                    (max(0.0, 1.0 - age_minutes / 60.0),
-                     f"PROGRAM_ACTIVE:{direction.upper()}_{int(age_minutes)}min")
-                )
-    elif direction:
-        extremes.append((0.3, f"PROGRAM:{direction.upper()}"))
 
 
 def _check_large_trades(ctx: dict, events: list[str]) -> None:

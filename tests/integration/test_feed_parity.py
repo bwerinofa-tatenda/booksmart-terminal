@@ -186,7 +186,6 @@ class TestSyntheticFeedIndicators:
 
         # Verify indicators that actually publish events fired
         # Note: DeltaTracker.on_trade() updates state but doesn't publish DeltaUpdate
-        # Note: DetectionManager only publishes on regime CHANGE (threshold-based)
         # Note: LiquidityMarkerEvent requires sustained depth changes at same price
         #       levels over the comparison window, which SyntheticFeed may not produce
         # Note: AbsorptionEvent finalises only after the confirmation window (45s) and
@@ -330,7 +329,6 @@ class TestFeedParity:
         synthetic_order_book = OrderBook()
 
         from booksmart.indicators.absorption.detector import AbsorptionDetector
-        from booksmart.indicators.buysell_program.detection_manager import DetectionManager
         from booksmart.indicators.delta.tracker import DeltaTracker
         from booksmart.indicators.liquidity.config import HeatmapConfig
         from booksmart.indicators.liquidity.heatmap import LiquidityHeatmap
@@ -339,7 +337,6 @@ class TestFeedParity:
         synthetic_indicators = {
             "absorption": AbsorptionDetector(synthetic_bus, order_book=synthetic_order_book),
             "delta": DeltaTracker(synthetic_bus),
-            "programs": DetectionManager(synthetic_bus),
             "heatmap": LiquidityHeatmap(synthetic_bus, HeatmapConfig.for_gold(), instrument="GCM5"),
             "svi": SVITracker(synthetic_bus),
         }
@@ -362,7 +359,6 @@ class TestFeedParity:
         replay_indicators = {
             "absorption": AbsorptionDetector(replay_bus, order_book=replay_order_book),
             "delta": DeltaTracker(replay_bus),
-            "programs": DetectionManager(replay_bus),
             "heatmap": LiquidityHeatmap(replay_bus, HeatmapConfig.for_gold(), instrument="GCM5"),
             "svi": SVITracker(replay_bus),
         }
@@ -468,7 +464,6 @@ class TestIndicatorFiring:
         """
         # Create fresh indicators for this test to ensure isolation
         from booksmart.indicators.absorption.detector import AbsorptionDetector
-        from booksmart.indicators.buysell_program.detection_manager import DetectionManager
         from booksmart.indicators.delta.tracker import DeltaTracker
         from booksmart.indicators.liquidity.config import HeatmapConfig
         from booksmart.indicators.liquidity.heatmap import LiquidityHeatmap
@@ -477,7 +472,6 @@ class TestIndicatorFiring:
         local_indicators = {
             "absorption": AbsorptionDetector(event_bus, order_book=order_book),
             "delta": DeltaTracker(event_bus),
-            "programs": DetectionManager(event_bus),
             "heatmap": LiquidityHeatmap(event_bus, HeatmapConfig.for_gold(), instrument="GCM5"),
             "svi": SVITracker(event_bus),
         }
@@ -504,30 +498,6 @@ class TestIndicatorFiring:
         for name, tf in state["timeframes"].items():
             print(f"  {name}: trades={tf.get('trade_count', 0)}, delta={tf.get('delta', 0)}")
         assert has_activity, "DeltaTracker did not accumulate any state"
-
-    @pytest.mark.asyncio
-    async def test_detection_manager_fires(
-        self,
-        high_activity_feed: SyntheticFeed,
-        event_bus: EventBus,
-        event_capture: EventCapture,
-        order_book: OrderBook,
-        indicators: dict,
-    ):
-        """DetectionManager → ProgramDetectionEvent."""
-        event_capture.subscribe_all(event_bus)
-
-        event_count, type_counts = await run_feed_loop(
-            feed=high_activity_feed,
-            indicators=indicators,
-            order_book=order_book,
-            duration_seconds=30.0,
-            max_events=2000,
-        )
-
-        counts = event_capture.get_counts()
-        print(f"\nProgramDetectionEvent count: {counts.get('ProgramDetectionEvent', 0)}")
-        print(f"Feed events: {type_counts}")
 
     @pytest.mark.asyncio
     async def test_liquidity_marker_fires(

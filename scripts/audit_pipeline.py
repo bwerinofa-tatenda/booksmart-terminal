@@ -317,7 +317,6 @@ def audit_backend_structure() -> dict[str, str]:
         ("Monitoring Watchdog", "booksmart.monitoring.watchdog"),
         ("Delta Tracker", "booksmart.indicators.delta.tracker"),
         ("SVI Tracker", "booksmart.indicators.svi.tracker"),
-        ("Buy/Sell Detection", "booksmart.indicators.buysell_program.detection_manager"),
         ("Absorption Detector", "booksmart.indicators.absorption.detector"),
         ("Liquidity Heatmap", "booksmart.indicators.liquidity.heatmap"),
         ("Killzone Scheduler", "booksmart.killzones.scheduler"),
@@ -350,7 +349,6 @@ def audit_event_wiring() -> dict[str, str]:
     formatter_checks = {
         "format_liquidity_cob": hasattr(formatters, "format_liquidity_cob"),
         "format_svi_alert": hasattr(formatters, "format_svi_alert"),
-        "format_buysell_program": hasattr(formatters, "format_buysell_program"),
         "format_delta_snapshot": hasattr(formatters, "format_delta_snapshot"),
         "format_liquidity_marker_event": hasattr(formatters, "format_liquidity_marker_event"),
         "format_hedging_pressure": hasattr(formatters, "format_hedging_pressure"),
@@ -369,7 +367,6 @@ def audit_event_wiring() -> dict[str, str]:
     broadcast_checks = {
         "broadcast_liquidity_snapshot": hasattr(BookSmartBot, "broadcast_liquidity_snapshot"),
         "broadcast_svi": hasattr(BookSmartBot, "broadcast_svi"),
-        "broadcast_buysell": hasattr(BookSmartBot, "broadcast_buysell"),
         "broadcast_delta_snapshot": hasattr(BookSmartBot, "broadcast_delta_snapshot"),
         "broadcast_hedging": hasattr(BookSmartBot, "broadcast_hedging"),
         "broadcast_large_trade": hasattr(BookSmartBot, "broadcast_large_trade"),

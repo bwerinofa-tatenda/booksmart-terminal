@@ -212,7 +212,6 @@ async def run_replay(
     try:
         from booksmart.core.active_instrument import ActiveInstrumentProvider
         from booksmart.indicators.absorption.detector import AbsorptionDetector
-        from booksmart.indicators.buysell_program.detection_manager import DetectionManager
         from booksmart.indicators.delta.tracker import DeltaTracker
         from booksmart.indicators.liquidity.config import HeatmapConfig
         from booksmart.indicators.liquidity.heatmap import LiquidityHeatmap
@@ -226,7 +225,6 @@ async def run_replay(
 
         absorption = AbsorptionDetector(event_bus)
         delta = DeltaTracker(event_bus)
-        programs = DetectionManager(event_bus)
         heatmap = LiquidityHeatmap(event_bus, HeatmapConfig.for_gold(), instrument=active_symbol)
         svi = SVITracker(event_bus)
 
@@ -241,24 +239,15 @@ async def run_replay(
         await feed.connect()
         logger.info("Replaying: %s (speed=%.1fx)", replay_file.name, speed)
 
-        last_detection_second = 0
-
         async for event in feed.stream():
             try:
                 if isinstance(event, TradeEvent):
                     await absorption.on_trade(event)
                     await delta.on_trade(event)
-                    programs.on_trade(event)
                     await svi.on_trade(event)
-
-                    second = int(event.exchange_timestamp.timestamp())
-                    if second != last_detection_second:
-                        programs.check_detection(event.instrument, event.exchange_timestamp)
-                        last_detection_second = second
 
                 elif isinstance(event, BBOEvent):
                     order_book.update_bbo(event)
-                    programs.on_bbo_update(event.bid, event.bid_size, event.ask, event.ask_size)
 
                 elif isinstance(event, OrderBookEvent):
                     order_book.process_mbo_event(event)

@@ -21,7 +21,7 @@ export type { RightGutter } from "./chartOverlaySlice";
 const COLLAPSED_PREFIX = "booksmart:sidebar:";
 
 function loadCollapsed(): Record<string, boolean> {
-  const keys = ["program", "vpin", "signals", "brief"];
+  const keys = ["vpin", "signals", "brief"];
   const collapsed: Record<string, boolean> = {};
   for (const key of keys) {
     const val = localStorage.getItem(`${COLLAPSED_PREFIX}${key}:collapsed`);

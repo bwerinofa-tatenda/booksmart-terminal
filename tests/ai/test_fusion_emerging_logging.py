@@ -72,7 +72,6 @@ async def test_emerging_event_persists_advisory_marker(_init_bd):
     findings = {
         "svi": _f("svi", "LONG", "TRENDING_LONG"),
         "cumulative_delta": _f("cumulative_delta", "NEUTRAL", "BALANCED"),
-        "buysell_program": _f("buysell_program", "NEUTRAL", "BALANCED"),
     }
     fusion = fuse_panel(_panel(findings), emerging_enabled=True)
     assert fusion.flow_vote.agreement == "EMERGING"
@@ -98,7 +97,6 @@ async def test_coherent_event_is_not_marked_advisory(_init_bd):
     findings = {
         "svi": _f("svi", "LONG", "TRENDING_LONG"),
         "cumulative_delta": _f("cumulative_delta", "LONG", "TRENDING"),
-        "buysell_program": _f("buysell_program", "LONG", "BUY_PROGRAM"),
     }
     fusion = fuse_panel(_panel(findings), emerging_enabled=True)
     assert fusion.flow_vote.agreement == "COHERENT"
@@ -127,7 +125,6 @@ async def test_reconstruct_ab_resolves_follow_through_and_signal_link(_init_bd):
         _panel({
             "svi": _f("svi", "LONG", "TRENDING_LONG"),
             "cumulative_delta": _f("cumulative_delta", "NEUTRAL", "BALANCED"),
-            "buysell_program": _f("buysell_program", "NEUTRAL", "BALANCED"),
         }),
         emerging_enabled=True,
     )
@@ -146,7 +143,6 @@ async def test_reconstruct_ab_resolves_follow_through_and_signal_link(_init_bd):
         _panel({
             "svi": _f("svi", "LONG", "TRENDING_LONG"),
             "cumulative_delta": _f("cumulative_delta", "LONG", "TRENDING"),
-            "buysell_program": _f("buysell_program", "LONG", "BUY_PROGRAM"),
         }),
         emerging_enabled=True,
     )
@@ -185,7 +181,6 @@ async def test_reconstruct_ab_marks_reversed_and_pending(_init_bd):
     coh_short = fuse_panel(_panel({
         "svi": _f("svi", "SHORT", "TRENDING_SHORT"),
         "cumulative_delta": _f("cumulative_delta", "SHORT", "TRENDING"),
-        "buysell_program": _f("buysell_program", "SHORT", "SELL_PROGRAM"),
     }), emerging_enabled=True)
     assert coh_short.flow_vote.agreement == "COHERENT"
     await save_staging_fusion_panel(coh_short, cycle_id="coh-S", cycle_mode="shadow_compare")
@@ -218,7 +213,6 @@ async def test_reconstruct_joins_resulting_signal_on_coherent_cycle(_init_bd):
         _panel({
             "svi": _f("svi", "LONG", "TRENDING_LONG"),
             "cumulative_delta": _f("cumulative_delta", "NEUTRAL", "BALANCED"),
-            "buysell_program": _f("buysell_program", "NEUTRAL", "BALANCED"),
         }),
         emerging_enabled=True,
     )
@@ -229,7 +223,6 @@ async def test_reconstruct_joins_resulting_signal_on_coherent_cycle(_init_bd):
         _panel({
             "svi": _f("svi", "LONG", "TRENDING_LONG"),
             "cumulative_delta": _f("cumulative_delta", "LONG", "TRENDING"),
-            "buysell_program": _f("buysell_program", "LONG", "BUY_PROGRAM"),
         }),
         emerging_enabled=True,
     )

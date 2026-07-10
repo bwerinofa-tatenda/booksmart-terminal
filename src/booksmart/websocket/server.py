@@ -33,7 +33,6 @@ from booksmart.core.types import (
     LiquidityMarkerEvent,
     MarketBriefEvent,
     MarketHolidayEvent,
-    ProgramDetectionEvent,
     SignalGenerated,
     SignalUpdated,
     SVIAlert,
@@ -104,7 +103,6 @@ EVENT_TYPES: list[type] = [
     SVIAlert,
     AbsorptionEvent,
     SweepEvent,
-    ProgramDetectionEvent,
     LiquidityMarkerEvent,
     LiquidityKeyLevelEvent,
     HedgingPressureUpdate,
@@ -152,7 +150,6 @@ class WebSocketServer:
             "DELTA",
             "SVI",
             "HEDGING_PRESSURE",
-            "PROGRAM_DETECTION",
             "PRICE_TICK",
             # Bookmap consumes only the freshest depth; replaying stale frames on
             # reconnect would flash old walls. Keep latest-only.

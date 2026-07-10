@@ -217,73 +217,6 @@ def test_absorption_held_ranks_by_level_persistence_pct():
 
 
 # ---------------------------------------------------------------------------
-# Program
-# ---------------------------------------------------------------------------
-
-
-def test_fresh_program_fires_event():
-    ctx = {"program": {"regime": "BUY_PROGRAM", "duration_seconds": 300.0}}
-    result = extract_trigger(ctx)
-    assert result is not None
-    assert "PROGRAM_FRESH:BUY_5min" in result
-
-
-def test_stale_program_adds_extreme_not_event():
-    ctx = {"program": {"regime": "SELL_PROGRAM", "duration_seconds": 2100.0}}
-    result = extract_trigger(ctx)
-    assert result is None or "PROGRAM_FRESH" not in result
-
-
-def test_fresh_program_from_production_context():
-    """Test using the actual dict shape from DetectionManager.get_current_state()."""
-    ctx = {"program": {
-        "instrument": "GCM6",
-        "regime": "BUY_PROGRAM",
-        "since": _minutes_ago(5),
-        "cumulative_volume": 1500,
-        "duration_seconds": 300.0,
-        "signal_horizon": "SESSION",
-        "window_seconds": 300.0,
-        "window_fill_pct": 1.0,
-    }}
-    result = extract_trigger(ctx)
-    assert result is not None
-    assert "PROGRAM_FRESH:BUY_5min" in result
-
-
-def test_stale_program_from_production_context():
-    ctx = {"program": {
-        "instrument": "GCM6",
-        "regime": "SELL_PROGRAM",
-        "since": _minutes_ago(35),
-        "cumulative_volume": 5000,
-        "duration_seconds": 2100.0,
-        "signal_horizon": "STRUCTURAL",
-        "window_seconds": 2100.0,
-        "window_fill_pct": 1.0,
-    }}
-    result = extract_trigger(ctx)
-    assert result is None or "PROGRAM_FRESH" not in result
-    assert result is not None
-    assert "PROGRAM_ACTIVE:SELL_35min" in result
-
-
-def test_neutral_program_does_not_fire():
-    ctx = {"program": {
-        "instrument": "GCM6",
-        "regime": "NEUTRAL",
-        "since": None,
-        "cumulative_volume": 0,
-        "duration_seconds": 0.0,
-        "signal_horizon": "TACTICAL",
-        "window_seconds": 0.0,
-        "window_fill_pct": 0.0,
-    }}
-    result = extract_trigger(ctx)
-    assert result is None or "PROGRAM" not in result
-
-
-# ---------------------------------------------------------------------------
 # Multiple indicators combine
 # ---------------------------------------------------------------------------
 
@@ -299,7 +232,6 @@ def test_multiple_events_combined():
                 "timestamp": _minutes_ago(1),
             }
         ],
-        "program": {"direction": "BUY", "age_minutes": 3},
     }
     result = extract_trigger(ctx)
     assert result is not None
@@ -320,7 +252,6 @@ def test_event_cap_at_three():
                 "timestamp": _minutes_ago(1),
             },
         ],
-        "program": {"direction": "BUY", "age_minutes": 3},
         "large_trades": {
             "recent_alerts": [
                 {"side": "BUY", "trade_volume": 25},
@@ -434,19 +365,17 @@ def test_squeeze_watch_none_yields_previous_behavior():
     assert "SQUEEZE_SETUP" not in (baseline or "")
 
 
-def test_squeeze_setup_outranks_svi_and_program():
-    # SQUEEZE_SETUP ranks ABOVE the PROGRAM/SVI annotation triggers — it must be
-    # the primary token even though SVI/PROGRAM events are present.
+def test_squeeze_setup_outranks_svi():
+    # SQUEEZE_SETUP ranks ABOVE the SVI annotation trigger — it must be
+    # the primary token even though an SVI event is present.
     ctx = {
         "svi": {"flow_regime": "TRENDING_LONG", "signed_pressure_long": 0.1},
-        "program": {"regime": "BUY_PROGRAM", "duration_seconds": 300.0},
     }
     result = extract_trigger(ctx, squeeze_watch="LONG")
     assert result is not None
     parts = result.split(" + ")
     assert parts[0] == "SQUEEZE_SETUP:LONG"
     assert any("SVI_REGIME:TRENDING_LONG" in p for p in parts)
-    assert any("PROGRAM_FRESH" in p for p in parts)
 
 
 def test_fresh_absorption_broken_outranks_squeeze_setup():
@@ -460,16 +389,14 @@ def test_fresh_absorption_broken_outranks_squeeze_setup():
                 "timestamp": _minutes_ago(1),
             }
         ],
-        "program": {"regime": "BUY_PROGRAM", "duration_seconds": 300.0},
     }
     result = extract_trigger(ctx, squeeze_watch="LONG")
     assert result is not None
     parts = result.split(" + ")
     assert parts[0] == "ABSORPTION_BROKEN:3315.0"
-    # SQUEEZE_SETUP sits below absorption but above PROGRAM.
-    assert parts.index("SQUEEZE_SETUP:LONG") < parts.index(
-        next(p for p in parts if p.startswith("PROGRAM"))
-    )
+    # SQUEEZE_SETUP sits below the fresh absorption event.
+    assert "SQUEEZE_SETUP:LONG" in parts
+    assert parts.index("ABSORPTION_BROKEN:3315.0") < parts.index("SQUEEZE_SETUP:LONG")
 
 
 def test_fresh_level_reaction_outranks_squeeze_setup():
@@ -484,17 +411,13 @@ def test_fresh_level_reaction_outranks_squeeze_setup():
                 "timestamp": _now_iso(),
             }
         },
-        "program": {"regime": "BUY_PROGRAM", "duration_seconds": 300.0},
     }
     result = extract_trigger(ctx, squeeze_watch="SHORT")
     assert result is not None
     parts = result.split(" + ")
     assert parts[0] == "S1_REVERSAL@3310.5"
-    # SQUEEZE_SETUP sits below the level-reaction token but above PROGRAM.
+    # SQUEEZE_SETUP sits below the level-reaction token.
     assert parts.index("S1_REVERSAL@3310.5") < parts.index("SQUEEZE_SETUP:SHORT")
-    assert parts.index("SQUEEZE_SETUP:SHORT") < parts.index(
-        next(p for p in parts if p.startswith("PROGRAM"))
-    )
 
 
 def test_squeeze_setup_unknown_direction_adds_nothing():
@@ -566,7 +489,7 @@ def test_squeeze_setup_held_promotion_only_when_no_fresh_events():
                 "timestamp": _minutes_ago(1),
             }
         ],
-        "program": {"regime": "BUY_PROGRAM", "duration_seconds": 300.0},
+        "svi": {"flow_regime": "TRENDING_LONG", "signed_pressure_long": 0.1},
     }
     result = extract_trigger(ctx, squeeze_watch="LONG")
     parts = result.split(" + ")

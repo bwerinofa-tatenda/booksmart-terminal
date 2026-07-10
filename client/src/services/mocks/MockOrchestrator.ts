@@ -8,7 +8,6 @@ import { CalendarGenerator } from "./fixtures/CalendarGenerator";
 import { DeltaGenerator } from "./fixtures/DeltaGenerator";
 import { SVIGenerator } from "./fixtures/SVIGenerator";
 import { HedgingPressureGenerator } from "./fixtures/HedgingPressureGenerator";
-import { ProgramDetectionGenerator } from "./fixtures/ProgramDetectionGenerator";
 import { SignalGenerator } from "./fixtures/SignalGenerator";
 import { MarketBriefGenerator } from "./fixtures/MarketBriefGenerator";
 import { KillzoneGenerator } from "./fixtures/KillzoneGenerator";
@@ -34,7 +33,6 @@ export class MockOrchestrator {
   private deltaGen: DeltaGenerator;
   private sviGen: SVIGenerator;
   private hedgingGen: HedgingPressureGenerator;
-  private programGen: ProgramDetectionGenerator;
   private signalGen: SignalGenerator;
   private marketBriefGen: MarketBriefGenerator;
   private killzoneGen: KillzoneGenerator;
@@ -55,7 +53,6 @@ export class MockOrchestrator {
     this.deltaGen = new DeltaGenerator(ds);
     this.sviGen = new SVIGenerator(ds);
     this.hedgingGen = new HedgingPressureGenerator(ds);
-    this.programGen = new ProgramDetectionGenerator(ds);
     this.signalGen = new SignalGenerator(ds, this.tradeGen);
     this.marketBriefGen = new MarketBriefGenerator(ds);
     this.killzoneGen = new KillzoneGenerator(ds);
@@ -76,7 +73,6 @@ export class MockOrchestrator {
     this.deltaGen.start();
     this.sviGen.start();
     this.hedgingGen.start();
-    this.programGen.start();
     this.signalGen.start();
     this.marketBriefGen.start();
     this.killzoneGen.start();
@@ -95,7 +91,6 @@ export class MockOrchestrator {
     this.deltaGen.stop();
     this.sviGen.stop();
     this.hedgingGen.stop();
-    this.programGen.stop();
     this.signalGen.stop();
     this.marketBriefGen.stop();
     this.killzoneGen.stop();

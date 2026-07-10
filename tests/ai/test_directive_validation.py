@@ -33,7 +33,6 @@ def _fusion_with_count_4():
     findings = {
         "svi": _f("svi", "LONG", "TRENDING_LONG"),
         "cumulative_delta": _f("cumulative_delta", "LONG", "TRENDING"),
-        "buysell_program": _f("buysell_program", "LONG", "BUY_PROGRAM"),
         "liquidity": _f("liquidity", "LONG", "CONTINUATION", primary_level=2350.0),
         "options": _f("options", "LONG", "CONTINUATION"),
         "large_trades": _f("large_trades", "LONG", "CONTINUATION"),
@@ -49,7 +48,6 @@ def _fusion_with_flow_long_structure_short():
     findings = {
         "svi": _f("svi", "LONG", "TRENDING_LONG"),
         "cumulative_delta": _f("cumulative_delta", "LONG", "TRENDING"),
-        "buysell_program": _f("buysell_program", "LONG", "BUY_PROGRAM"),
         "liquidity": _f("liquidity", "SHORT", "REVERSAL"),
         "options": _f("options", "SHORT", "REVERSAL"),
         "large_trades": _f("large_trades", "SHORT", "REVERSAL"),

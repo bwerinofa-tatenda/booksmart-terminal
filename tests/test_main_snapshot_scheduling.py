@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
-from booksmart.core.types import BBOEvent, ProgramDetectionEvent, Regime
+from booksmart.core.types import BBOEvent
 from booksmart.feeds.rithmic.order_book import OrderBook
 from booksmart.killzones.scheduler import PreKillzoneBriefRun
 from booksmart.main import (
@@ -21,7 +21,6 @@ from booksmart.main import (
     _normalize_manual_brief_trigger_reason,
     _pre_killzone_due_runs_for_today,
     _record_specialist_live_pipeline_skip,
-    _should_broadcast_program,
     _snapshot_due,
     _staleness_banner,
     _startup_recovery_windows,
@@ -659,39 +658,3 @@ def test_staleness_banner_is_single_ascii_line():
     assert banner == banner.encode("ascii", errors="ignore").decode("ascii")
 
 
-def _program_event(method: str, confidence: float = 1.0) -> ProgramDetectionEvent:
-    return ProgramDetectionEvent(
-        instrument="GCM6",
-        timestamp=_utc(17, 5),
-        regime=Regime.NEUTRAL if method == "RESET" else Regime.BUY_PROGRAM,
-        confidence=confidence,
-        method=method,
-        previous_regime=Regime.BUY_PROGRAM if method == "RESET" else Regime.NEUTRAL,
-    )
-
-
-def test_program_reset_broadcasts_while_market_closed():
-    # The daily 21:00 UTC reset and market-close teardown both fire inside the
-    # COMEX daily break; the RESET terminal event must bypass the gate.
-    assert _should_broadcast_program(_program_event("RESET"), market_open=False, min_confidence=0.6)
-
-
-def test_program_non_reset_blocked_while_market_closed():
-    assert not _should_broadcast_program(
-        _program_event("ZSCORE"), market_open=False, min_confidence=0.6
-    )
-
-
-def test_program_reset_broadcasts_while_market_open():
-    assert _should_broadcast_program(_program_event("RESET"), market_open=True, min_confidence=0.6)
-
-
-def test_program_confidence_floor_tracks_detector_gate():
-    # The broadcast floor is the detector's own (env-tunable) gate, not a
-    # hard-coded 0.6 — pass it explicitly and check the boundary.
-    assert _should_broadcast_program(
-        _program_event("ZSCORE", confidence=0.6), market_open=True, min_confidence=0.6
-    )
-    assert not _should_broadcast_program(
-        _program_event("ZSCORE", confidence=0.59), market_open=True, min_confidence=0.6
-    )

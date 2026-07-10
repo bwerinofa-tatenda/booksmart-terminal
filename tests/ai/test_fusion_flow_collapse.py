@@ -1,6 +1,6 @@
-"""Phase 4 — fuse_flow_vote: the deterministic flow-trio collapse (FORK 1).
+"""Phase 4 — fuse_flow_vote: the deterministic flow-duo collapse (FORK 1).
 
-The flow trio (svi + cumulative_delta + buysell_program) collapses to ONE vote:
+The flow duo (svi + cumulative_delta) collapses to ONE vote:
   * all flow legs LONG ⇒ vote=+1, COHERENT — counted exactly ONCE;
   * ANY disagreement among present legs ⇒ vote=0, INTERNAL_DISAGREE;
   * a warming (degraded) SVI ⇒ vote=0, WARMING (flow only past WARMING_UP).
@@ -54,7 +54,6 @@ def test_all_long_flow_legs_collapse_to_single_plus_one_coherent():
     findings = {
         "svi": _finding("svi", "LONG", "TRENDING_LONG"),
         "cumulative_delta": _finding("cumulative_delta", "LONG", "TRENDING"),
-        "buysell_program": _finding("buysell_program", "LONG", "BUY_PROGRAM"),
     }
     fv = fuse_flow_vote(findings)
     assert fv.vote == 1
@@ -66,7 +65,6 @@ def test_all_short_flow_legs_collapse_to_minus_one_coherent():
     findings = {
         "svi": _finding("svi", "SHORT", "TRENDING_SHORT"),
         "cumulative_delta": _finding("cumulative_delta", "SHORT", "TRENDING"),
-        "buysell_program": _finding("buysell_program", "SHORT", "SELL_PROGRAM"),
     }
     fv = fuse_flow_vote(findings)
     assert fv.vote == -1
@@ -78,7 +76,6 @@ def test_any_disagreement_zeroes_the_vote_internal_disagree():
     findings = {
         "svi": _finding("svi", "LONG", "TRENDING_LONG"),
         "cumulative_delta": _finding("cumulative_delta", "SHORT", "TRENDING"),
-        "buysell_program": _finding("buysell_program", "LONG", "BUY_PROGRAM"),
     }
     fv = fuse_flow_vote(findings)
     assert fv.vote == 0
@@ -89,35 +86,21 @@ def test_any_disagreement_zeroes_the_vote_internal_disagree():
 def test_neutral_present_leg_is_inconclusive_not_active_disagreement():
     # LOAD-BEARING DOCTRINE: a NEUTRAL finding from a non-degraded (present) leg is
     # NOT an abstention — it declines the directional stance the other legs took, so
-    # "all present legs must agree" fails ⇒ vote collapses to 0, INTERNAL_DISAGREE.
+    # "all present legs must agree" fails ⇒ vote collapses to 0, INCONCLUSIVE.
     findings = {
         "svi": _finding("svi", "LONG", "TRENDING_LONG"),
-        "cumulative_delta": _finding("cumulative_delta", "LONG", "TRENDING"),
-        "buysell_program": _finding("buysell_program", "NEUTRAL", "NEUTRAL"),
+        "cumulative_delta": _finding("cumulative_delta", "NEUTRAL", "BALANCED"),
     }
     fv = fuse_flow_vote(findings)
     assert fv.vote == 0
     assert fv.agreement == "INCONCLUSIVE"
 
 
-def test_absent_program_leg_does_not_break_coherence():
-    # An ABSENT leg (no finding for buysell_program at all) is not present, so the
-    # two present directional legs still agree ⇒ vote stands. Absence ≠ NEUTRAL.
-    findings = {
-        "svi": _finding("svi", "LONG", "TRENDING_LONG"),
-        "cumulative_delta": _finding("cumulative_delta", "LONG", "TRENDING"),
-    }
-    fv = fuse_flow_vote(findings)
-    assert fv.vote == 1
-    assert fv.agreement == "COHERENT"
-
-
 def test_warming_svi_yields_zero_vote_warming():
-    # Even with delta + program both LONG, a degraded (warming) SVI ⇒ WARMING, 0.
+    # Even with delta LONG, a degraded (warming) SVI ⇒ WARMING, 0.
     findings = {
         "svi": _defer("svi", "NEUTRAL"),
         "cumulative_delta": _finding("cumulative_delta", "LONG", "TRENDING"),
-        "buysell_program": _finding("buysell_program", "LONG", "BUY_PROGRAM"),
     }
     fv = fuse_flow_vote(findings)
     assert fv.vote == 0
@@ -126,25 +109,12 @@ def test_warming_svi_yields_zero_vote_warming():
 
 
 def test_degraded_cvd_leg_zeroes_the_vote():
-    # LONG SVI + LONG program but a DEFER (degraded) cumulative_delta leg present:
-    # the panel cannot claim coherent flow when a present leg has no usable reading.
-    # A present-but-degraded leg is NOT an abstention ⇒ INTERNAL_DISAGREE, vote 0.
+    # LONG SVI but a DEFER (degraded) cumulative_delta leg present: the panel
+    # cannot claim coherent flow when a present leg has no usable reading. A
+    # present-but-degraded leg is NOT an abstention ⇒ INCONCLUSIVE, vote 0.
     findings = {
         "svi": _finding("svi", "LONG", "TRENDING_LONG"),
         "cumulative_delta": _defer("cumulative_delta", "BALANCED"),
-        "buysell_program": _finding("buysell_program", "LONG", "BUY_PROGRAM"),
-    }
-    fv = fuse_flow_vote(findings)
-    assert fv.vote == 0
-    assert fv.agreement == "INCONCLUSIVE"
-
-
-def test_degraded_program_leg_zeroes_the_vote():
-    # Same invariant for a degraded buysell_program leg.
-    findings = {
-        "svi": _finding("svi", "SHORT", "TRENDING_SHORT"),
-        "cumulative_delta": _finding("cumulative_delta", "SHORT", "TRENDING"),
-        "buysell_program": _defer("buysell_program", "NEUTRAL"),
     }
     fv = fuse_flow_vote(findings)
     assert fv.vote == 0
@@ -155,7 +125,6 @@ def test_svi_absorbing_flags_exhaustion_quality_without_changing_vote():
     findings = {
         "svi": _finding("svi", "LONG", "ABSORBING"),
         "cumulative_delta": _finding("cumulative_delta", "LONG", "TRENDING"),
-        "buysell_program": _finding("buysell_program", "LONG", "BUY_PROGRAM"),
     }
     fv = fuse_flow_vote(findings)
     assert fv.vote == 1
@@ -175,7 +144,7 @@ def test_svi_absorbing_flags_exhaustion_quality_without_changing_vote():
 
 
 def _emerging_findings(**overrides):
-    """SVI LONG leads; cumulative_delta present-NEUTRAL; buysell_program absent.
+    """SVI LONG leads; cumulative_delta present-NEUTRAL.
 
     present_signs = [+1, 0] ⇒ not all-agree (COHERENT ruled out), no opposing
     (INTERNAL_DISAGREE ruled out) ⇒ the terminal fall-through the EMERGING refinement
@@ -216,18 +185,9 @@ def test_emerging_short_direction_tracks_the_leading_leg_sign():
     assert fv.vote == 0
 
 
-def test_emerging_absent_third_leg_still_leans():
-    # A genuinely ABSENT third leg (buysell_program has no finding) does not block the
-    # lean: svi LONG + cvd NEUTRAL present is still ≥1 directional + ≥1 NEUTRAL, none
-    # opposing ⇒ EMERGING LONG when the flag is on.
-    fv = fuse_flow_vote(_emerging_findings(), emerging_enabled=True)
-    assert fv.agreement == "EMERGING"
-    assert fv.direction == "LONG"
-
-
-def test_lone_directional_leg_both_siblings_absent_emerges_when_flag_on():
-    # P3 / Decision 7: svi LONG with BOTH sibling flow legs genuinely ABSENT (no finding
-    # at all — NOT present-NEUTRAL). Flag OFF ⇒ "all present legs agree" is satisfied
+def test_lone_directional_leg_sibling_absent_emerges_when_flag_on():
+    # P3 / Decision 7: svi LONG with its one sibling flow leg (cumulative_delta)
+    # genuinely ABSENT (no finding at all — NOT present-NEUTRAL). Flag OFF ⇒ "all present legs agree" is satisfied
     # vacuously by the lone leg ⇒ COHERENT, vote=+1 (the pre-P3 behaviour, preserved
     # byte-identically). Flag ON ⇒ this is the EARLIEST leading-leg lean per the
     # model-facing contract (trader_expert.md "### The EMERGING flow lean": one leg
@@ -249,26 +209,6 @@ def test_lone_directional_leg_both_siblings_absent_emerges_when_flag_on():
     assert on.agreement == "EMERGING"
     assert on.vote == 0
     assert on.direction == "LONG"
-
-
-def test_emerging_two_same_direction_present_legs_is_not_emerging():
-    # [+1, +1, 0]: TWO same-direction present legs (svi + cvd both LONG) plus one present
-    # NEUTRAL leg is a PARTIAL 2-of-3 agreement — neither coherence (the NEUTRAL leg
-    # declines) nor the EARLIEST single-leg lean. The model-facing contract
-    # (trader_expert.md "### The EMERGING flow lean") defines EMERGING as EXACTLY ONE leg
-    # carrying direction while the others are NEUTRAL/absent, so the branch requires
-    # len(non_zero) == 1 and this falls through to INCONCLUSIVE even flag-on — a
-    # multi-leg lean must NEVER surface as an EMERGING advisory the model could act on.
-    findings = {
-        "svi": _finding("svi", "LONG", "TRENDING_LONG"),
-        "cumulative_delta": _finding("cumulative_delta", "LONG", "TRENDING"),
-        "buysell_program": _finding("buysell_program", "NEUTRAL", "NEUTRAL"),
-    }
-    fv = fuse_flow_vote(findings, emerging_enabled=True)
-    assert fv.agreement != "EMERGING"
-    assert fv.agreement == "INCONCLUSIVE"
-    assert fv.vote == 0
-    assert fv.direction == "NEUTRAL"
 
 
 def test_emerging_suppressed_when_svi_absorbing_exhaustion():
@@ -299,7 +239,6 @@ def test_emerging_flag_leaves_coherent_unanimity_untouched():
     findings = {
         "svi": _finding("svi", "LONG", "TRENDING_LONG"),
         "cumulative_delta": _finding("cumulative_delta", "LONG", "TRENDING"),
-        "buysell_program": _finding("buysell_program", "LONG", "BUY_PROGRAM"),
     }
     off = fuse_flow_vote(findings)
     on = fuse_flow_vote(findings, emerging_enabled=True)
@@ -352,7 +291,7 @@ def test_emerging_flag_does_not_resurrect_a_degraded_present_leg():
 
 
 def test_lone_leg_counts_when_count_flag_off():
-    # One directional svi leg, cvd/program ABSENT. Render flag on, count flag OFF ⇒
+    # One directional svi leg, cumulative_delta ABSENT. Render flag on, count flag OFF ⇒
     # the lone leg is still counted COHERENT (nothing counted changed).
     findings = {"svi": _finding("svi", "LONG", "TRENDING_LONG")}
     fv = fuse_flow_vote(findings, emerging_enabled=True)

@@ -231,8 +231,8 @@ class PromptBuilder:
             "`<evidence_only>`."
             if specialist_panel else
             "Count confluence over the INDEPENDENT dimensions in the `<dimensions>` "
-            "legend, never over how many sections agree: collapse the flow trio "
-            "(delta + program + svi) to ONE vote, and count volume_profile as "
+            "legend, never over how many sections agree: collapse the flow duo "
+            "(delta + svi) to ONE vote, and count volume_profile as "
             "semi-independent of book-liquidity."
         )
 
@@ -346,7 +346,7 @@ If no clear setup exists, state "NO SIGNAL" with reasoning about which framework
             "The directive must be consistent with PRIMARY HYPOTHESIS: `primary_p` "
             "equals the PRIMARY probability, alternatives mirror ALTERNATIVE "
             "HYPOTHESES, and `dimensions_aligned` counts INDEPENDENT dimensions "
-            "(per the `<dimensions>` legend) AFTER collapsing the flow trio."
+            "(per the `<dimensions>` legend) AFTER collapsing the flow duo."
         )
 
         # Armed-watch line — omitted entirely when NONE.
@@ -711,11 +711,6 @@ Be specific about what data supports your conclusion.
         if cvd is not None:
             lines.append(f"- Session CVD: {cvd:+d}")
 
-        # Program regime
-        regime = prev.get("program_regime")
-        if regime:
-            lines.append(f"- Program Regime: {regime}")
-
         svi_pressure = prev.get("svi_signed_pressure_long")
         svi_persistence = prev.get("svi_persistence_lag1")
         svi_regime = prev.get("svi_flow_regime")
@@ -752,21 +747,21 @@ Be specific about what data supports your conclusion.
         """Render the ``<dimensions>`` confluence legend (CRB 0.1 / Contract 3).
 
         Counted over INDEPENDENT dimensions, never over section count. The flow
-        trio (SVI / Buy-Sell program OFI / Cumulative Delta) is collinear — one
-        vote. Volume Profile is semi-independent of book-liquidity. Both the
+        duo (SVI / Cumulative Delta) is collinear — one vote. Volume Profile is
+        semi-independent of book-liquidity. Both the
         macro and signal prompts share this single block; the consuming skills
         (``market_macro``, ``trader_expert``) read it as the suite-to-dimension
         map.
         """
         return (
             '<dimensions note="Confluence is counted over INDEPENDENT dimensions '
-            "(CRB 0.1), never over section count. The flow trio is collinear: "
-            "SVI, the Buy/Sell program OFI, and Cumulative Delta are three "
+            "(CRB 0.1), never over section count. The flow duo is collinear: "
+            "SVI and Cumulative Delta are two "
             "transforms of ONE signed-volume series — collapse them to ONE vote. "
             "Volume Profile is semi-independent of book-liquidity (shared "
             "traded-volume grid): count ~1.5 not 2 when they rest on the same "
             'level.">\n'
-            "1. FLOW (collinear -> ONE vote): delta + program + svi\n"
+            "1. FLOW (collinear -> ONE vote): delta + svi\n"
             "2. BOOK-LIQUIDITY: heatmap + liquidity_markers + liquidity_targets\n"
             "3. ABSORPTION-AT-LEVEL: absorption + absorption_sweeps + absorption_at_levels\n"
             "4. OPTIONS/GAMMA: options + hedging_pressure\n"
@@ -788,7 +783,7 @@ Be specific about what data supports your conclusion.
     _EVIDENCE_ONLY_DIRECTIVE = (
         "These raw sections are for citation and trigger construction ONLY — "
         "NOT for dimension voting. The <specialist_panel> is the sole votable "
-        "ledger; the flow trio is ALREADY collapsed to <flow_vote>."
+        "ledger; the flow duo is ALREADY collapsed to <flow_vote>."
     )
 
     # System-prompt addendum appended ONLY when a specialist panel is present. The
@@ -810,7 +805,7 @@ Be specific about what data supports your conclusion.
         "is ALREADY folded into the BOOK-LIQUIDITY vote), OPTIONS/GAMMA, "
         "LARGE-PRINTS, and VOLUME-PROFILE (semi-independent of book-liquidity, ~1.5 "
         "votes max on a shared level). Do NOT count absorption-at-level as an "
-        "independent sixth dimension, and do NOT re-count the flow trio — read "
+        "independent sixth dimension, and do NOT re-count the flow duo — read "
         "`long_dimensions_aligned` / `short_dimensions_aligned` from `<fusion>` and "
         "match them to YOUR emitted bias; `<fusion dominant_dimensions_aligned>` / "
         "`dominant_alignment_score` are dominant-side telemetry only, not a "
@@ -930,34 +925,6 @@ Be specific about what data supports your conclusion.
                 f'<delta freshness="{dm.get("freshness", "live")}" '
                 f'source="delta_tracker" dimension="flow">\n'
                 f"{body}\n</delta>"
-            )
-
-        # Program
-        program = context.get("program")
-        if program:
-            pm = meta.get("program", {})
-            hhi = program.get("flow_concentration", 0) or 0.0
-            conc_label = "concentrated" if hhi >= 0.5 else "diffuse" if hhi <= 0.2 else "mixed"
-            ld_conf = program.get("last_detection_confidence")
-            ld_conf_str = f"{ld_conf:.2f}" if ld_conf is not None else "n/a"
-            ld_z = program.get("last_detection_ofi_zscore")
-            ld_z_str = f"{ld_z:+.2f}" if ld_z is not None else "n/a"
-            body = (
-                f"- Regime: **{program.get('regime', 'N/A')}**\n"
-                f"- Since: {program.get('since', 'N/A')}\n"
-                f"- duration: {program.get('duration_seconds', 0)}s | "
-                f"window_fill_pct: {program.get('window_fill_pct', 0)}\n"
-                f"- concentration: {hhi:.2f} ({conc_label}) | "
-                f"top_share: {program.get('meta_order_top_share', 0) or 0.0:.2f}\n"
-                f"- cumulative_volume: {program.get('cumulative_volume', 0)}\n"
-                f"- last detection: confidence {ld_conf_str} | "
-                f"method {program.get('last_detection_method') or 'n/a'} | "
-                f"ofi_z {ld_z_str}"
-            )
-            sections.append(
-                f'<program freshness="{pm.get("freshness", "live")}" '
-                f'source="detection_manager" dimension="flow">\n'
-                f"{body}\n</program>"
             )
 
         # SVI

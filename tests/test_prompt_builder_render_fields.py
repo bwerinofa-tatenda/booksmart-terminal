@@ -613,54 +613,6 @@ def test_options_renders_gex_basis_volume_fallback():
     assert "GEX Basis: volume_fallback" in out
 
 
-# --- F10: program cumulative_volume + last-detection ------------------------
-
-
-def _program_ctx(**prog_overrides):
-    prog = {
-        "regime": "BUY_PROGRAM",
-        "since": "2026-06-04T08:00:00+00:00",
-        "duration_seconds": 120,
-        "window_fill_pct": 0.8,
-        "flow_concentration": 0.6,
-        "meta_order_top_share": 0.4,
-        "cumulative_volume": 3400,
-        "last_detection_confidence": 0.82,
-        "last_detection_method": "OFI_ZSCORE",
-        "last_detection_ofi_zscore": 2.6,
-    }
-    prog.update(prog_overrides)
-    return _ctx(program=prog)
-
-
-def test_f10_program_renders_cumulative_volume():
-    pb = PromptBuilder()
-    out = pb._format_context_sections(_program_ctx())
-    assert "cumulative_volume: 3400" in out
-
-
-def test_f10_program_renders_last_detection_fields():
-    pb = PromptBuilder()
-    out = pb._format_context_sections(_program_ctx())
-    assert "confidence 0.82" in out
-    assert "method OFI_ZSCORE" in out
-    assert "ofi_z +2.60" in out
-
-
-def test_f10_program_last_detection_na_safe_when_none():
-    pb = PromptBuilder()
-    out = pb._format_context_sections(
-        _program_ctx(
-            last_detection_confidence=None,
-            last_detection_method=None,
-            last_detection_ofi_zscore=None,
-        )
-    )
-    assert "confidence n/a" in out
-    assert "method n/a" in out
-    assert "ofi_z n/a" in out
-
-
 # --- F11: calendar impact/forecast/previous/actual -------------------------
 
 

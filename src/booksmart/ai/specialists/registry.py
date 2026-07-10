@@ -1,4 +1,4 @@
-"""Specialist registry — the canonical 7-key roster + tracked-prompt loader.
+"""Specialist registry — the canonical 6-key roster + tracked-prompt loader.
 
 Phase 0 scope: the roster (``SPECIALISTS``), the emitted-contract-label resolver
 (``specialist_label``), and ``load_specialist_prompt`` (delegates to the existing
@@ -6,7 +6,7 @@ Phase 0 scope: the roster (``SPECIALISTS``), the emitted-contract-label resolver
 ``skills/specialists/<key>.md``, never from the gitignored ``docs/``).
 
 Absorption is NOT a standalone key — it ships inside the liquidity contract as its
-decisive sub-stream, so the roster is 7 keys and every key emits a UNIQUE
+decisive sub-stream, so the roster is 6 keys and every key emits a UNIQUE
 ``SPECIALIST:`` label.
 
 Phase 2 extends this module with the cross-input specification
@@ -23,13 +23,12 @@ from functools import lru_cache
 
 from booksmart.ai.prompt_builder import PromptBuilder
 
-# The 7 specialist keys. absorption is merged into liquidity (no standalone key);
-# the flow trio (svi / cumulative_delta / buysell_program) collapses to ONE vote
-# downstream in fusion, but each is still its own specialist here.
+# The 6 specialist keys. absorption is merged into liquidity (no standalone key);
+# the flow duo (svi / cumulative_delta) collapses to ONE vote downstream in
+# fusion, but each is still its own specialist here.
 SPECIALISTS: tuple[str, ...] = (
     "svi",
     "cumulative_delta",
-    "buysell_program",
     "liquidity",
     "volume_profile",
     "large_trades",
@@ -38,7 +37,7 @@ SPECIALISTS: tuple[str, ...] = (
 
 # The literal ``SPECIALIST:`` contract label each key emits. liquidity's prompt
 # (carrying the absorption sub-stream) emits ``SPECIALIST: liquidity``; the label
-# equals the key for all 7, so no two keys collide.
+# equals the key for all 6, so no two keys collide.
 _SPECIALIST_LABELS: dict[str, str] = {key: key for key in SPECIALISTS}
 
 # Module-level loader instance (PromptBuilder is stdlib-only + caches internally).
@@ -104,16 +103,10 @@ class CrossInputSpec:
     """
 
     adapter: str
-    source: str  # matrix column code: SVI/DLT/PRG/LIQ/ABS/OPT/LGT/VP/BAR
+    source: str  # matrix column code: SVI/DLT/LIQ/ABS/OPT/LGT/VP/BAR
     label: str
     verb: str
     guard: str | None = None
-    # Optional adapter facet selector. The only facet today is SVIRegimeAdapter's
-    # "divergence" facet, which exposes ONLY SVI's orthogonal transforms
-    # (pressure_price_divergence / ABSORBING / lead_corr_k) and WITHHOLDS the
-    # directional flow_regime — used by buysell_program so the collinearity rule is
-    # honoured (the directional field is never handed to a flow sibling).
-    facet: str | None = None
 
     def __post_init__(self) -> None:
         if self.verb not in _VERBS:
@@ -130,7 +123,7 @@ class CrossInputSpec:
 # allowed cells. Order follows each spec's own numbering.
 CROSS_INPUT_SPEC: dict[str, tuple[CrossInputSpec, ...]] = {
     # SVI (Dim 1) — matrix row: ✓DLT(reward lane) ✓LIQ ✓ABS ✓LGT.
-    # Excludes PRG (the trio-collapse guard); excludes VP, OPT.
+    # Excludes VP, OPT.
     "svi": (
         CrossInputSpec("LiquidityLevelAdapter", "LIQ",
                        "key-levels / liquidity location", "CONTEXTUALIZE"),
@@ -147,8 +140,8 @@ CROSS_INPUT_SPEC: dict[str, tuple[CrossInputSpec, ...]] = {
         CrossInputSpec("LargePrintAtLevelAdapter", "LGT",
                        "latest large print on the tape (size/side)", "CONTEXTUALIZE"),
     ),
-    # Cumulative Delta (Dim 1) — ✓(c)SVI ✓(c)PRG ✓ABS ✓VP ✓BAR.
-    # The SVI and PRG inputs are COLLINEARITY guards (no direction agreement).
+    # Cumulative Delta (Dim 1) — ✓(c)SVI ✓ABS ✓VP ✓BAR.
+    # The SVI input is a COLLINEARITY guard (no direction agreement).
     "cumulative_delta": (
         CrossInputSpec("FlowRewardAdapter", "BAR",
                        "bar returns (axis-R substrate)", "CONTEXTUALIZE"),
@@ -158,35 +151,10 @@ CROSS_INPUT_SPEC: dict[str, tuple[CrossInputSpec, ...]] = {
                        "volume-profile developing POC/VA", "CONTEXTUALIZE"),
         CrossInputSpec("SVIRegimeAdapter", "SVI",
                        "SVI flow_regime", "COLLINEARITY-GUARD", guard="COLLINEARITY"),
-        CrossInputSpec("ProgramRegimeAdapter", "PRG",
-                       "buy/sell program_regime", "COLLINEARITY-GUARD", guard="COLLINEARITY"),
-    ),
-    # Buy/Sell Program (Dim 1) — ✓SVI ✓DLT ✓LIQ ✓ABS ✓OPT.
-    # SVI is admitted only via its ORTHOGONAL transforms (divergence/lead), never
-    # direction — so it is enrichment, NOT a collinearity-guard cell here.
-    "buysell_program": (
-        CrossInputSpec("FlowRewardAdapter", "DLT",
-                       "cumulative delta reward_check", "CORROBORATE"),
-        # SVI is admitted ONLY via its orthogonal transforms (divergence/ABSORBING +
-        # lead_corr_k durability) — NEVER its directional flow_regime, which is the
-        # collinear flow direction the trio-collapse rule withholds from a sibling.
-        # facet="divergence" makes SVIRegimeAdapter OMIT flow_regime so the
-        # directional field is never rendered into the buysell_program prompt.
-        CrossInputSpec("SVIRegimeAdapter", "SVI",
-                       "SVI divergence/ABSORBING + lead_corr_k durability", "CORROBORATE",
-                       facet="divergence"),
-        CrossInputSpec("AbsorptionAtLevelAdapter", "ABS",
-                       "absorption-at-levels level_outcome + role", "CORROBORATE"),
-        # LiquidityLevelAdapter renders nearest-level + role in ONE block; the two
-        # LIQ/LIQ entries resolved the same adapter to the same body — collapsed.
-        CrossInputSpec("LiquidityLevelAdapter", "LIQ",
-                       "liquidity nearest level + heatmap regime/depth", "CONTEXTUALIZE"),
-        CrossInputSpec("HedgingRegimeAdapter", "OPT",
-                       "options hedging regime + nearest wall", "CONTEXTUALIZE"),
     ),
     # Liquidity (Dim 2, owns absorption sub-stream) — ✓DLT ✓ABS.
-    # SVI deliberately EXCLUDED (trio-collapse guard); VP fused intra-suite (·intra);
-    # PRG excluded; OPT is a (g) GAP — all omitted here.
+    # SVI deliberately EXCLUDED (flow-collapse guard); VP fused intra-suite (·intra);
+    # OPT is a (g) GAP — all omitted here.
     "liquidity": (
         CrossInputSpec("FlowRewardAdapter", "DLT",
                        "cumulative delta signed-vol + reward_check", "CORROBORATE"),
@@ -195,7 +163,7 @@ CROSS_INPUT_SPEC: dict[str, tuple[CrossInputSpec, ...]] = {
     ),
     # Volume Profile (Dim 6) — ✓DLT(flow-quality) ✓LIQ(price last-resort) ✓ABS ✓OPT
     # ✓LGT ✓BAR(price chain). SVI is NOT a second flow leg (lead facet rides in via
-    # the single Delta-fronted input #2); PRG excluded.
+    # the single Delta-fronted input #2).
     "volume_profile": (
         CrossInputSpec("PriceChainAdapter", "BAR",
                        "price chain (Delta→LargeTrades→Liquidity)", "CONTEXTUALIZE"),
@@ -210,7 +178,7 @@ CROSS_INPUT_SPEC: dict[str, tuple[CrossInputSpec, ...]] = {
                        "large print at/just beyond a VP level", "CORROBORATE"),
     ),
     # Large Trades (Dim 5) — ✓LIQ ✓ABS ✓SVI ✓DLT(tape baseline).
-    # PRG / OPT / VP excluded.
+    # OPT / VP excluded.
     "large_trades": (
         CrossInputSpec("LiquidityLevelAdapter", "LIQ",
                        "liquidity heatmap key levels/targets", "CONTEXTUALIZE"),
@@ -222,12 +190,10 @@ CROSS_INPUT_SPEC: dict[str, tuple[CrossInputSpec, ...]] = {
                        "cumulative delta reward_check + signed-vol (tape baseline)",
                        "CONTEXTUALIZE"),
     ),
-    # Options (Dim 4) — net consumer: ✓SVI ✓DLT ✓PRG ✓LIQ ✓ABS ✓LGT ✓VP.
-    # The flow trio is taken as THREE DISTINCT questions (initiation/early-late/
+    # Options (Dim 4) — net consumer: ✓SVI ✓DLT ✓LIQ ✓ABS ✓LGT ✓VP.
+    # The flow pair is taken as TWO DISTINCT questions (early-late/
     # still-leading), never an agreement tally.
     "options": (
-        CrossInputSpec("ProgramRegimeAdapter", "PRG",
-                       "buy/sell program regime (initiation gate)", "CORROBORATE"),
         CrossInputSpec("FlowRewardAdapter", "DLT",
                        "cumulative delta returns vs delta (early/late)", "CONTEXTUALIZE"),
         CrossInputSpec("SVIRegimeAdapter", "SVI",
@@ -261,7 +227,6 @@ CROSS_INPUT_SPEC: dict[str, tuple[CrossInputSpec, ...]] = {
 OWN_INPUT: dict[str, str] = {
     "svi": "svi",
     "cumulative_delta": "delta",
-    "buysell_program": "program",
     "liquidity": "heatmap_key_levels",
     "volume_profile": "volume_profile",
     "large_trades": "large_trades",
@@ -285,7 +250,6 @@ OWN_INPUT: dict[str, str] = {
 OWN_PAYLOAD_KEYS: dict[str, tuple[str, ...]] = {
     "svi": ("svi",),
     "cumulative_delta": ("delta",),
-    "buysell_program": ("program",),
     "liquidity": (
         "heatmap_key_levels",
         "heatmap_targets",
@@ -310,20 +274,18 @@ OWN_PAYLOAD_KEYS: dict[str, tuple[str, ...]] = {
 # BAR (price/returns substrate) and "via DLT" routings are treated as DLT/BAR
 # sources here; a row that admits BAR-via-DLT lists DLT and/or BAR.
 _MATRIX_ALLOWED_SOURCES: dict[str, frozenset[str]] = {
-    # SVI: ✓DLT(reward) ✓LIQ ✓ABS ✓LGT  (·PRG excluded — trio guard)
+    # SVI: ✓DLT(reward) ✓LIQ ✓ABS ✓LGT
     "svi": frozenset({"DLT", "LIQ", "ABS", "LGT"}),
-    # Cumulative Delta: ✓(c)SVI ✓(c)PRG ✓ABS ✓VP ✓BAR
-    "cumulative_delta": frozenset({"SVI", "PRG", "ABS", "VP", "BAR"}),
-    # Buy/Sell Program: ✓SVI ✓DLT ✓LIQ ✓ABS ✓OPT
-    "buysell_program": frozenset({"SVI", "DLT", "LIQ", "ABS", "OPT"}),
-    # Liquidity: ✓DLT ✓ABS ✓BAR(via DLT)  ((g)OPT, ·SVI/PRG, ·VP-intra excluded)
+    # Cumulative Delta: ✓(c)SVI ✓ABS ✓VP ✓BAR
+    "cumulative_delta": frozenset({"SVI", "ABS", "VP", "BAR"}),
+    # Liquidity: ✓DLT ✓ABS ✓BAR(via DLT)  ((g)OPT, ·SVI, ·VP-intra excluded)
     "liquidity": frozenset({"DLT", "ABS", "BAR"}),
-    # Volume Profile: ✓DLT ✓LIQ ✓ABS ✓OPT ✓LGT ✓BAR  (·SVI second-leg, ·PRG)
+    # Volume Profile: ✓DLT ✓LIQ ✓ABS ✓OPT ✓LGT ✓BAR  (·SVI second-leg)
     "volume_profile": frozenset({"DLT", "LIQ", "ABS", "OPT", "LGT", "BAR"}),
     # Large Trades: ✓SVI ✓DLT ✓LIQ ✓ABS
     "large_trades": frozenset({"SVI", "DLT", "LIQ", "ABS"}),
-    # Options: ✓SVI ✓DLT ✓PRG ✓LIQ ✓ABS ✓LGT ✓VP ✓BAR(via DLT)
-    "options": frozenset({"SVI", "DLT", "PRG", "LIQ", "ABS", "LGT", "VP", "BAR"}),
+    # Options: ✓SVI ✓DLT ✓LIQ ✓ABS ✓LGT ✓VP ✓BAR(via DLT)
+    "options": frozenset({"SVI", "DLT", "LIQ", "ABS", "LGT", "VP", "BAR"}),
 }
 
 # (g) GAP cells — spec-named but NOT active today; CROSS_INPUT_SPEC must NEVER wire
@@ -344,8 +306,7 @@ def assert_matrix_consistency() -> None:
       * every CROSS_INPUT_SPEC source is an ALLOWED (✓/(c)) matrix cell for that
         consumer — never an excluded (·) or GAP ((g)) cell;
       * no consumer wires a declared (g) GAP cell;
-      * SVI excludes program (PRG) (the trio-collapse guard);
-      * cumulative_delta's SVI and PRG inputs carry guard=COLLINEARITY;
+      * cumulative_delta's SVI input carries guard=COLLINEARITY;
       * no two specs for the SAME key share the same (adapter, source) pair (such
         a pair resolves the same adapter to the same body — redundant tokens);
       * verbs/guards are well-formed (enforced by CrossInputSpec.__post_init__).
@@ -369,25 +330,11 @@ def assert_matrix_consistency() -> None:
             )
             seen_pairs.add(pair)
 
-    # SVI excludes program (the trio-collapse guard).
-    svi_sources = {s.source for s in CROSS_INPUT_SPEC["svi"]}
-    assert "PRG" not in svi_sources, "SVI must exclude program (trio guard)"
-
-    # cumulative_delta's SVI/PRG inputs are COLLINEARITY guards.
+    # cumulative_delta's SVI input is a COLLINEARITY guard.
     for spec in CROSS_INPUT_SPEC["cumulative_delta"]:
-        if spec.source in {"SVI", "PRG"}:
+        if spec.source == "SVI":
             assert spec.guard == "COLLINEARITY", (
                 f"cumulative_delta {spec.source} input must carry guard=COLLINEARITY"
-            )
-
-    # buysell_program: its SVI input is admitted via the ORTHOGONAL facet only —
-    # it must carry facet="divergence" so the directional flow_regime is withheld
-    # (the collinearity rule the review flagged was being violated).
-    for spec in CROSS_INPUT_SPEC["buysell_program"]:
-        if spec.source == "SVI":
-            assert spec.facet == "divergence", (
-                "buysell_program SVI input must use facet='divergence' (no "
-                "directional flow_regime handed to a flow sibling)"
             )
 
     assert set(OWN_PAYLOAD_KEYS) == set(SPECIALISTS), (

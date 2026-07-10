@@ -11,8 +11,6 @@ from booksmart.core.types import (
     HedgingRegime,
     LevelReactionEvent,
     LiquidityMarkerEvent,
-    ProgramDetectionEvent,
-    Regime,
     SignalHorizon,
     SignalUpdated,
     Side,
@@ -27,7 +25,6 @@ from booksmart.telegram.formatters import (
     format_absorption,
     format_breaking_news_digest,
     format_brief_message,
-    format_buysell_program,
     format_delta_snapshot,
     format_flow_absorption,
     format_hedging_pressure,
@@ -778,29 +775,6 @@ def test_format_svi_snapshot_includes_bucket_context():
     assert "+1,200" in text
     assert "14" in text
     assert "31.5s" in text
-
-
-def test_format_buysell_program_includes_previous_regime():
-    event = ProgramDetectionEvent(
-        instrument="GCM6",
-        timestamp=_ts(),
-        regime=Regime.BUY_PROGRAM,
-        confidence=0.91,
-        method="THRESHOLD",
-        cumulative_volume=420,
-        duration_seconds=12.5,
-        ofi_zscore=2.3,
-        previous_regime=Regime.NEUTRAL,
-    )
-
-    text = _message_text(format_buysell_program(event))
-
-    assert "<b>BUY PROGRAM - GCM6</b>" in text
-    assert "Confidence" in text and "0.91" in text
-    assert "OFI z-score" in text and "2.3" in text
-    assert "Cumulative" in text and "420" in text
-    assert "Duration" in text and "12.5s" in text
-    assert "Previous" in text and "NEUTRAL" in text
 
 
 def test_format_large_trade_alert_includes_single_trade_threshold_metadata():

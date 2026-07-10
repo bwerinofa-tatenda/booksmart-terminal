@@ -2,7 +2,7 @@
 
 Covers:
   * per-suite renderer aggregates over seeded aiosqlite rows (liquidity /
-    large_trades / buysell_program / options), the 12-line budget, and empty→None;
+    large_trades / options), the 12-line budget, and empty→None;
   * fail-open: a raising session factory and a missing spot both yield None;
   * the flag-off byte-identity of ``_compose_user`` (history=None ≡ today);
   * a flag-on integration: the composed liquidity user prompt carries exactly one
@@ -34,7 +34,6 @@ from booksmart.core.models import (
     AbsorptionEventModel,
     HedgingPressureModel,
     LargeTradeFollowThroughModel,
-    ProgramDetectionModel,
     SweepEventModel,
     UOAEventModel,
 )
@@ -54,7 +53,6 @@ def _utc(y, mo, d, h, mi) -> datetime:
 _TABLES = [
     AbsorptionEventModel.__table__,
     SweepEventModel.__table__,
-    ProgramDetectionModel.__table__,
     HedgingPressureModel.__table__,
     UOAEventModel.__table__,
     LargeTradeFollowThroughModel.__table__,
@@ -208,34 +206,6 @@ def test_large_trades_block_aggregates(history_db):
     assert "PRIOR 5 SESSIONS: follow-through 100% (1 orders)" in block
 
 
-def test_buysell_block_aggregates(history_db):
-    async def _run():
-        await _seed(
-            ProgramDetectionModel(instrument=_INSTR, timestamp=_utc(2026, 6, 19, 14, 0),
-                                  regime="BUY_PROGRAM", confidence=0.8, method="OFI",
-                                  duration_seconds=60),
-            ProgramDetectionModel(instrument=_INSTR, timestamp=_utc(2026, 6, 19, 14, 5),
-                                  regime="BUY_PROGRAM", confidence=0.8, method="OFI",
-                                  duration_seconds=120),
-            ProgramDetectionModel(instrument=_INSTR, timestamp=_utc(2026, 6, 19, 14, 10),
-                                  regime="SELL_PROGRAM", confidence=0.8, method="OFI",
-                                  duration_seconds=90),
-            ProgramDetectionModel(instrument=_INSTR, timestamp=_utc(2026, 6, 18, 14, 0),
-                                  regime="BUY_PROGRAM", confidence=0.8, method="OFI",
-                                  duration_seconds=60),
-        )
-        return await _provider().build_block("buysell_program", _ctx())
-
-    block = asyncio.run(_run())
-    assert block is not None
-    assert (
-        "PROGRAMS today: 3 (BUY_PROGRAM x2, SELL_PROGRAM x1), mean duration 90s, "
-        "faded<=20min 2/3" in block
-    )
-    assert "RATE:" in block
-    assert "prior 5-session mean" in block
-
-
 def test_options_block_aggregates(history_db):
     async def _run():
         await _seed(
@@ -342,7 +312,7 @@ def test_liquidity_evening_session_event_counts_as_today(history_db):
     assert "today 1 events" in block
 
 
-@pytest.mark.parametrize("suite", ["liquidity", "large_trades", "buysell_program", "options"])
+@pytest.mark.parametrize("suite", ["liquidity", "large_trades", "options"])
 def test_empty_store_returns_none(history_db, suite):
     block = asyncio.run(_provider().build_block(suite, _ctx()))
     assert block is None
@@ -362,7 +332,7 @@ def test_raising_session_factory_returns_none():
         yield  # pragma: no cover
 
     provider = SpecialistHistoryProvider(session_factory=_boom, settings=None)
-    for suite in ("liquidity", "large_trades", "buysell_program", "options"):
+    for suite in ("liquidity", "large_trades", "options"):
         assert asyncio.run(provider.build_block(suite, _ctx())) is None
 
 

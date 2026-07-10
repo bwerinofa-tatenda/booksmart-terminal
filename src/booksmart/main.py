@@ -9,15 +9,10 @@ import signal
 from collections.abc import Iterable
 from datetime import date, datetime, time, timedelta, timezone
 from types import SimpleNamespace
-from typing import TYPE_CHECKING
 
 from dotenv import load_dotenv
 
 logger = logging.getLogger(__name__)
-
-if TYPE_CHECKING:
-    from .core.types import ProgramDetectionEvent
-
 
 _DEFAULT_MANUAL_BRIEF_TRIGGER_REASON = "manual_file_trigger"
 _MACRO_ACTUAL_SWEEP_JOB_PREFIX = "macro_actual_sweep_"
@@ -656,7 +651,6 @@ def _plain_table_prune_targets(settings) -> list[tuple[str, str, str, int]]:
         # public indicator event streams
         ("public", "absorption_events", "timestamp", indicator_days),
         ("public", "sweep_events", "timestamp", indicator_days),
-        ("public", "program_detections", "timestamp", indicator_days),
         ("public", "liquidity_dynamics", "timestamp", indicator_days),
         ("public", "liquidity_regimes", "timestamp", indicator_days),
         ("public", "liquidity_key_levels", "timestamp", indicator_days),
@@ -764,20 +758,6 @@ def _volume_profile_recovery_coverage(
     }
 
 
-def _should_broadcast_program(
-    event: ProgramDetectionEvent, market_open: bool, min_confidence: float
-) -> bool:
-    # RESET terminal events are emitted by reset_session() during the COMEX
-    # daily break / market-close teardown — exactly when the market-hours gate
-    # is closed. Exempt them so an active program never vanishes silently.
-    if not market_open and event.method != "RESET":
-        return False
-    # Broadcast everything the detector chose to emit. ``min_confidence`` tracks
-    # the detector's own (env-tunable) quality floor so retuning
-    # BUYSELL_CONFIDENCE_GATE down can never leave the broadcast gate above it.
-    return event.confidence >= min_confidence
-
-
 def _weekly_market_brief_due(now: datetime) -> bool:
     now_utc = now if now.tzinfo is not None else now.replace(tzinfo=timezone.utc)
     now_utc = now_utc.astimezone(timezone.utc)
@@ -867,7 +847,6 @@ def register_indicator_output_handlers(
     batch_writer,
     bot,
     market_data_allowed,
-    program_broadcast_gate: float,
     level_reaction_monitor,
     uoa_signal_provider,
 ) -> None:
@@ -882,7 +861,6 @@ def register_indicator_output_handlers(
         liquidity_key_level_event_to_row_dict,
         liquidity_marker_event_to_row_dict,
         liquidity_regime_event_to_row_dict,
-        program_detection_event_to_row_dict,
         svi_alert_to_row_dict,
         svi_update_to_row_dict,
         sweep_event_to_row_dict,
@@ -896,7 +874,6 @@ def register_indicator_output_handlers(
         LiquidityKeyLevelEvent,
         LiquidityMarkerEvent,
         LiquidityRegimeEvent,
-        ProgramDetectionEvent,
         SignalUpdated,
         SVIAlert,
         SVIUpdate,
@@ -906,7 +883,6 @@ def register_indicator_output_handlers(
     from .options.uoa import UOAEvent
     from .telegram.formatters import (
         format_absorption,
-        format_buysell_program,
         format_flow_absorption,
         format_large_trade_alert,
         format_large_trade_followthrough,
@@ -914,17 +890,6 @@ def register_indicator_output_handlers(
         format_svi_alert,
         format_sweep,
     )
-
-    async def on_program(event: ProgramDetectionEvent):
-        if runtime_flags.SEEDING_ACTIVE:
-            return
-        if not _should_broadcast_program(
-            event,
-            market_data_allowed(),
-            program_broadcast_gate,
-        ):
-            return
-        await bot.broadcast_buysell(format_buysell_program(event))
 
     async def on_svi_alert(event: SVIAlert):
         if runtime_flags.SEEDING_ACTIVE:
@@ -1008,14 +973,6 @@ def register_indicator_output_handlers(
             f"Bias: {alert.directional_bias} | Conviction: {alert.conviction_weight:.0%}"
         )
         await bot.broadcast_uoa(text)
-
-    async def _persist_program(event: ProgramDetectionEvent):
-        if runtime_flags.SEEDING_ACTIVE or batch_writer is None:
-            return
-        batch_writer.add(
-            "program_detections",
-            program_detection_event_to_row_dict(event),
-        )
 
     async def _persist_liquidity_marker(event: LiquidityMarkerEvent):
         if runtime_flags.SEEDING_ACTIVE or batch_writer is None:
@@ -1139,8 +1096,6 @@ def register_indicator_output_handlers(
             },
         )
 
-    event_bus.subscribe(ProgramDetectionEvent, on_program)
-    event_bus.subscribe(ProgramDetectionEvent, _persist_program)
     event_bus.subscribe(HedgingPressureUpdate, _persist_hedging)
     event_bus.subscribe(SVIAlert, on_svi_alert)
     event_bus.subscribe(SVIAlert, _persist_svi_alert)
@@ -1366,7 +1321,6 @@ async def main() -> None:
     from .indicators.absorption.detector import AbsorptionDetector
     from .indicators.absorption.flow_absorption import FlowAbsorptionDetector
     from .indicators.absorption.config import FlowAbsorptionConfig
-    from .indicators.buysell_program.detection_manager import DetectionManager
     from .indicators.delta.tracker import DeltaTracker
     from .indicators.liquidity.heatmap import LiquidityHeatmap
     from .indicators.liquidity.historical_levels import HistoricalLevelProvider
@@ -1381,7 +1335,6 @@ async def main() -> None:
 
     from .config import (
         load_absorption_config,
-        load_buysell_config,
         load_heatmap_config,
         load_volume_profile_config,
     )
@@ -1415,7 +1368,6 @@ async def main() -> None:
         config=FlowAbsorptionConfig(),
         returns_provider=bar_returns_provider if bars_cfg.enabled else None,
     )
-    programs = DetectionManager(event_bus, config=load_buysell_config())
     heatmap_config = load_heatmap_config()
     vp_config = load_volume_profile_config()
     volume_profile = VolumeProfileTracker.from_heatmap_config(
@@ -1500,7 +1452,7 @@ async def main() -> None:
     #   2. Reset Camp A indicators (label-keyed state buffers) so the new
     #      contract starts with clean state — matches the operator's full-reset
     #      preference. Camp B indicators (per-instrument-keyed state dicts:
-    #      SVI, absorption, programs) reset implicitly: the new symbol key
+    #      SVI, absorption) reset implicitly: the new symbol key
     #      gets a fresh state slot on first event.
     async def _on_instrument_change(old: str, new: str) -> None:
         nonlocal active_instrument, active_symbol, last_hilo_recompute
@@ -1557,7 +1509,6 @@ async def main() -> None:
                 )
             absorption.reset_session()
             flow_absorption.reset_session()
-            programs.reset_session()
             large_trades.reset_session()
             # Expected contract-roll wipe — tagged so it is distinguishable from
             # a reconnect incident and never counts toward the reconnect rate.
@@ -1709,7 +1660,6 @@ async def main() -> None:
         delta=delta,
         volume_profile=volume_profile,
         svi=svi,
-        programs=programs,
         large_trades=large_trades,
         heatmap=heatmap,
         options_engine=options,
@@ -1830,7 +1780,6 @@ async def main() -> None:
     context_engine = ContextEngine(
         delta_tracker=delta,
         absorption_detector=absorption,
-        detection_manager=programs,
         liquidity_heatmap=heatmap,
         options_engine=options,
         calendar=calendar,
@@ -2062,7 +2011,6 @@ async def main() -> None:
         group_id=tg_config.group_id,
         liquidity_thread_id=tg_config.liquidity_thread_id,
         key_levels_thread_id=tg_config.key_levels_thread_id,
-        buysell_thread_id=tg_config.buysell_thread_id,
         signals_thread_id=tg_config.signals_thread_id,
         signals_staging_thread_id=tg_config.signals_staging_thread_id,
         svi_thread_id=tg_config.svi_thread_id,
@@ -3088,7 +3036,6 @@ async def main() -> None:
         volume_profile.reset_session()
         absorption.reset_session()
         flow_absorption.reset_session()
-        programs.reset_session()
         large_trades.reset_session()
         # Expected session-boundary wipe — tagged so it is distinguishable from
         # a reconnect incident and never counts toward the reconnect rate.
@@ -3583,10 +3530,6 @@ async def main() -> None:
             return
         await bot.broadcast_level_reaction(event)
 
-    program_broadcast_gate = min(
-        programs.config.confidence_gate, programs.config.confidence_gate_bocpd
-    )
-
     async def on_hedging(event: HedgingPressureUpdate):
         nonlocal latest_hedging_event
         if not market_data_allowed():
@@ -3611,7 +3554,6 @@ async def main() -> None:
         batch_writer=batch_writer,
         bot=bot,
         market_data_allowed=market_data_allowed,
-        program_broadcast_gate=program_broadcast_gate,
         level_reaction_monitor=level_reaction_monitor,
         uoa_signal_provider=uoa_signal_provider,
     )
@@ -4218,7 +4160,6 @@ async def main() -> None:
         level_reaction_monitor.reset()
         absorption.reset_session()
         flow_absorption.reset_session()
-        programs.reset_session()
         large_trades.reset_session()
         latest_hedging_event = None
         latest_svi_update = None
@@ -4522,35 +4463,11 @@ async def main() -> None:
         """Main feed processing loop — routes events to indicators."""
         from .core.types import BBOEvent, OrderBookEvent, OrderBookSnapshot, TradeEvent
 
-        last_detection_second: int | None = None
         last_signal_level_second: int | None = None
         large_trade_pipeline_stats = {
             "trades_skipped_market_gate": 0,
         }
         last_large_trade_observability_log_at = datetime.now(timezone.utc)
-
-        def advance_program_clock(now_ts: datetime) -> None:
-            """Flush program features once per elapsed wall-clock second."""
-            nonlocal last_detection_second
-            now_second = int(now_ts.timestamp())
-            if last_detection_second is None:
-                last_detection_second = now_second - 1
-            if now_second <= last_detection_second:
-                return
-
-            catch_up_limit = max(
-                1,
-                programs.config.consecutive_intervals + programs.config.warm_up_seconds,
-            )
-            if now_second - last_detection_second > catch_up_limit:
-                last_detection_second = now_second - catch_up_limit
-
-            while last_detection_second < now_second:
-                last_detection_second += 1
-                programs.check_detection(
-                    active_instrument,
-                    datetime.fromtimestamp(last_detection_second, tz=timezone.utc),
-                )
 
         async def stream_with_idle_ticks():
             """Yield feed events plus one-second idle ticks without changing BaseFeed."""
@@ -4615,8 +4532,6 @@ async def main() -> None:
                     if not market_data_allowed():
                         break
                     if event is None:
-                        if settings.feed_mode == FeedMode.NATS:
-                            advance_program_clock(datetime.now(timezone.utc))
                         continue
                     event_timestamp = getattr(event, "exchange_timestamp", None) or getattr(
                         event,
@@ -4666,7 +4581,6 @@ async def main() -> None:
                         await absorption.on_trade(event)
                         await delta.on_trade(event)
                         volume_profile.on_trade(event)
-                        programs.on_trade(event)
                         await svi.on_trade(event)
                         level_reaction_monitor.on_trade(event)
 
@@ -4680,7 +4594,6 @@ async def main() -> None:
                     elif isinstance(event, BBOEvent):
                         await event_bus.publish(event)
                         order_book.update_bbo(event)
-                        programs.on_bbo_update(event.bid, event.bid_size, event.ask, event.ask_size)
 
                     elif isinstance(event, OrderBookEvent):
                         order_book.process_mbo_event(event)
@@ -4690,7 +4603,6 @@ async def main() -> None:
                         heatmap.on_mbo_event(event.action)
                         heatmap.on_book_update(order_book)
                         level_reaction_monitor.on_book(order_book)
-                        programs.on_book_update(order_book)
 
                     elif isinstance(event, OrderBookSnapshot):
                         # MBP updates can be deltas (including zero-size deletes),
@@ -4702,9 +4614,6 @@ async def main() -> None:
                         )
                         heatmap.on_book_update(order_book)
                         level_reaction_monitor.on_book(order_book)
-                        programs.on_book_update(order_book)
-                    if event_timestamp is not None:
-                        advance_program_clock(event_timestamp)
                 except Exception:
                     logger.exception("Error processing %s", type(event).__name__)
 

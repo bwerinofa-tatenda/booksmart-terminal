@@ -24,7 +24,6 @@ from booksmart.core.types import (
     LiquidityMarkerEvent,
     MarketBriefEvent,
     MarketHolidayEvent,
-    ProgramDetectionEvent,
     SignalGenerated,
     SignalUpdated,
     SVIAlert,
@@ -335,24 +334,6 @@ def serialize_hedging_pressure(event: HedgingPressureUpdate) -> dict:
         "put_wall_strike": event.put_wall_strike,
         "narrative": event.narrative,
         "timestamp": _serialize_datetime(event.timestamp),
-    }
-
-
-# ── Program Detection ────────────────────────────────────────────────────────
-
-
-@register(ProgramDetectionEvent)
-def serialize_program_detection(event: ProgramDetectionEvent) -> dict:
-    """Serialize ProgramDetectionEvent to frontend ProgramDetectionEvent interface."""
-    return {
-        "eventType": "PROGRAM_DETECTION",
-        "regime": _serialize_enum(event.regime),
-        "confidence": event.confidence,
-        "ofi_zscore": event.ofi_zscore,
-        "method": event.method,
-        "cumulative_volume": event.cumulative_volume,
-        "duration_seconds": event.duration_seconds,
-        "previous_regime": _serialize_enum(event.previous_regime),
     }
 
 
