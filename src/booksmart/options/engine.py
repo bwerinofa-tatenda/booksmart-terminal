@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Callable
 
 from ..core.event_bus import EventBus
 from ..core.types import HedgingDirection, HedgingPressureUpdate, HedgingRegime, OptionsUpdate
+from ..products.gc import GC
 from .config import OptionsEngineConfig
 from .feeds.base import BaseOptionsFeed
 from .gex import strike_gex
@@ -326,9 +327,9 @@ class OptionsEngine:
         # Reference instant for the DTE gate only; the snapshot "timestamp" field
         # below stays a fresh wall-clock value as before.
         ref_now = now or datetime.now(timezone.utc)
-        # TODO: confirm 100 is always the correct contract multiplier for the active
-        # options root, and move this to config if non-GC products are supported.
-        multiplier = 100
+        # Contract multiplier sourced from the product spec (GC: 100 oz/contract);
+        # the GEX/hedging analytics stay source-agnostic through this value.
+        multiplier = GC.contract_multiplier
 
         # Spot guard: a non-positive spot makes every GEX/Greek meaningless and would
         # produce divide-by-zero / garbage downstream. Return a minimal safe dict.

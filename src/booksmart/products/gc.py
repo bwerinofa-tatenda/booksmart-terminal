@@ -7,8 +7,9 @@ Instrument facts transcribed from current code:
   (Δ3 → 4185.0 is WP8, not now).
 
 ``market_hours`` (WP1b) encodes ``COMEX_GOLD_HOURS`` (18:00→17:00 ET, daily
-break 17:00→18:00, no extra breaks, CME holidays). ``options`` (WP1c) and
-``prose`` (WP4) are left at their ``None`` defaults; those slices populate them.
+break 17:00→18:00, no extra breaks, CME holidays). ``options`` (WP1c) carries the
+GC Rithmic symbology + strike/expiry facts (verbatim from
+``options/feeds/config.py``). ``prose`` (WP4) is left at its ``None`` default.
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ from datetime import time
 from zoneinfo import ZoneInfo
 
 from ..core.contract_calendar import GCContractCalendar
-from .base import MarketHoursSpec, ProductSpec
+from .base import GCOptionSymbology, MarketHoursSpec, ProductSpec, RithmicOptionsSpec
 from .cme_holidays import CME_HOLIDAY_NAMES, CME_HOLIDAYS_2026
 
 GC = ProductSpec(
@@ -45,5 +46,29 @@ GC = ProductSpec(
         extra_breaks=(),
         holidays=CME_HOLIDAYS_2026,
         holiday_names=CME_HOLIDAY_NAMES,
+    ),
+    # GC options facts, transcribed verbatim from ``options/feeds/config.py``:
+    # monthly OG root; the 25 live-probed weekly product codes (2026-06-04);
+    # 12:30 America/Chicago termination wall time; near/far strike intervals; and
+    # the OIC "GLD" proxy (stock_id 18838). Feeds the spec-derived defaults on
+    # ``OptionsConfig`` / ``RithmicOptionsConfig`` (env still wins).
+    options=RithmicOptionsSpec(
+        underlying="GC",
+        exchange="COMEX",
+        monthly_roots=("OG",),
+        weekly_roots=(
+            "OG1", "OG2", "OG3", "OG4", "OG5",
+            "G1M", "G2M", "G3M", "G4M", "G5M",
+            "G1T", "G2T", "G3T", "G4T", "G5T",
+            "G1W", "G2W", "G3W", "G4W", "G5W",
+            "G1R", "G2R", "G3R", "G4R", "G5R",
+        ),
+        symbology=GCOptionSymbology(),
+        expiry_local_time="12:30",
+        expiry_timezone="America/Chicago",
+        strike_interval_near=10.0,
+        strike_interval_far=50.0,
+        oic_proxy_symbol="GLD",
+        oic_stock_id=18838,
     ),
 )

@@ -88,6 +88,13 @@ class WebSocketAuthConfig(BaseSettings):
         return [o.strip() for o in self.allowed_origins.split(",") if o.strip()]
 
 
+def _gc_options_spec():
+    """Return the GC :class:`RithmicOptionsSpec` (lazy import avoids a cycle)."""
+    from .products.gc import GC
+
+    return GC.options
+
+
 class OptionsConfig(BaseSettings):
     """Options analytics settings with provider switching."""
 
@@ -115,7 +122,8 @@ class OptionsConfig(BaseSettings):
             "IVOL_BEARER_TOKEN",
         ),
     )
-    symbol: str = "GLD"
+    # OIC proxy symbol (GLD) — spec-derived default; env OPTIONS_SYMBOL still wins.
+    symbol: str = Field(default_factory=lambda: _gc_options_spec().oic_proxy_symbol)
     stock_id: int = 18838
     region_id: int = 1
     fetch_interval_min: int = 20
@@ -124,9 +132,10 @@ class OptionsConfig(BaseSettings):
 
     # Root symbol passed into the streaming Rithmic/NATS options subscription.
     # Connection details and live discovery/filter settings are loaded
-    # separately from RithmicOptionsConfig via RITHMIC_* env vars.
+    # separately from RithmicOptionsConfig via RITHMIC_* env vars. Spec-derived
+    # default (env OPTIONS_RITHMIC_UNDERLYING / RITHMIC_UNDERLYING still wins).
     rithmic_underlying: str = Field(
-        default="GC",
+        default_factory=lambda: _gc_options_spec().underlying,
         validation_alias=AliasChoices("OPTIONS_RITHMIC_UNDERLYING", "RITHMIC_UNDERLYING"),
     )
 

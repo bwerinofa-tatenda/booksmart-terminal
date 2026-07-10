@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta, timezone
-from typing import Any, Mapping, Sequence
+from typing import Any, ClassVar, Mapping, Sequence
 from zoneinfo import ZoneInfo
 
 from ..core.contract_calendar import ContractCalendar
@@ -106,6 +106,130 @@ class MarketHoursSpec:
         return None
 
 
+class GCOptionSymbology:
+    """Grammar object wrapping the GC option symbology + expiry helpers.
+
+    Delegates verbatim to the module functions in
+    ``booksmart.options.feeds.config`` — ``build_option_symbol`` /
+    ``parse_option_symbol`` plus the six expiry helpers
+    (``resolve_option_year``, ``get_third_friday``, ``expiry_datetime_utc``,
+    ``resolve_option_expiration``, ``weekly_expiry_date``,
+    ``resolve_option_expiry_datetime``). Those functions stay the single
+    implementation (the feed still imports them directly); this object gives the
+    :class:`RithmicOptionsSpec` a symbology handle. Imports are lazy so the
+    ``products`` package keeps no ``options`` top-level dependency.
+    """
+
+    def build(self, month: int, year: int, option_type: str, strike: float) -> str:
+        from ..options.feeds.config import build_option_symbol
+
+        return build_option_symbol(month, year, option_type, strike)
+
+    def parse(self, symbol: str) -> dict | None:
+        from ..options.feeds.config import parse_option_symbol
+
+        return parse_option_symbol(symbol)
+
+    def resolve_year(self, year_digit: int, as_of: date | None = None) -> int:
+        from ..options.feeds.config import resolve_option_year
+
+        return resolve_option_year(year_digit, as_of=as_of)
+
+    def third_friday(self, year: int, month: int) -> date:
+        from ..options.feeds.config import get_third_friday
+
+        return get_third_friday(year, month)
+
+    def expiry_datetime_utc(
+        self, expiration: date, local_time: str = "12:30", tz_name: str = "America/Chicago"
+    ) -> datetime:
+        from ..options.feeds.config import expiry_datetime_utc
+
+        return expiry_datetime_utc(expiration, local_time, tz_name)
+
+    def monthly_expiration(
+        self, month: int, year_digit: int, as_of: date | None = None
+    ) -> date:
+        from ..options.feeds.config import resolve_option_expiration
+
+        return resolve_option_expiration(month, year_digit, as_of=as_of)
+
+    def weekly_expiry_date(
+        self,
+        symbol: str,
+        month: int,
+        year_digit: int,
+        week: int | None,
+        as_of: date | None = None,
+    ) -> date:
+        from ..options.feeds.config import weekly_expiry_date
+
+        return weekly_expiry_date(symbol, month, year_digit, week, as_of=as_of)
+
+    def resolve_expiry_datetime(
+        self,
+        symbol: str,
+        parsed: dict,
+        local_time: str = "12:30",
+        tz_name: str = "America/Chicago",
+        as_of: date | None = None,
+    ) -> datetime:
+        from ..options.feeds.config import resolve_option_expiry_datetime
+
+        return resolve_option_expiry_datetime(
+            symbol, parsed, local_time, tz_name, as_of=as_of
+        )
+
+
+@dataclass(frozen=True)
+class RithmicOptionsSpec:
+    """Rithmic/GC arm of :data:`OptionsSpec` — today's GC fields verbatim.
+
+    Field defaults reproduce the GC options facts, so
+    ``OptionsConfig`` / ``RithmicOptionsConfig`` can spec-derive their
+    defaults (env still wins) and stay byte-identical to the pre-refactor
+    literals.
+    """
+
+    source: ClassVar[str] = "rithmic"
+
+    underlying: str = "GC"
+    exchange: str = "COMEX"
+    monthly_roots: tuple[str, ...] = ("OG",)
+    weekly_roots: tuple[str, ...] = ()
+    symbology: GCOptionSymbology = field(default_factory=GCOptionSymbology)
+    expiry_local_time: str = "12:30"
+    expiry_timezone: str = "America/Chicago"
+    strike_interval_near: float = 10.0
+    strike_interval_far: float = 50.0
+    oic_proxy_symbol: str = "GLD"
+    oic_stock_id: int = 18838
+
+
+@dataclass(frozen=True)
+class CboeIndexOptionsSpec:
+    """CBOE index-options arm of :data:`OptionsSpec`.
+
+    A dataclass shape only — populated for ES/NQ and consumed by the CBOE
+    adapter/feed factory in WP7b. GC never uses this arm.
+    """
+
+    source: ClassVar[str] = "cboe"
+
+    underlying_symbol: str
+    endpoint_path: str
+    rth_only: bool
+    translation: str = "additive"
+    strike_band_pct: float = 0.04
+    max_days_to_expiry: int = 45
+    poll_minutes: int = 10
+
+
+# Discriminated union (discriminator: the ``source`` ClassVar). Only the Rithmic
+# arm is populated today; the CBOE arm is consumed by WP7b.
+OptionsSpec = RithmicOptionsSpec | CboeIndexOptionsSpec
+
+
 @dataclass(frozen=True)
 class ProductSpec:
     """Frozen description of a single tradable product.
@@ -133,5 +257,5 @@ class ProductSpec:
 
     # Owned by later slices — safe defaults so GC constructs from facts alone.
     market_hours: "MarketHoursSpec | None" = None  # WP1b
-    options: Any = None  # WP1c: OptionsSpec | None
+    options: "OptionsSpec | None" = None  # WP1c
     prose: Any = None  # WP4: ProductProse

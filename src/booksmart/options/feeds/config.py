@@ -208,6 +208,24 @@ def resolve_option_expiry_datetime(
     return expiry_datetime_utc(exp_date, local_time, tz_name)
 
 
+def _gc_options_spec():
+    """Return the GC :class:`RithmicOptionsSpec` (lazy import avoids a cycle)."""
+    from ...products.gc import GC
+
+    return GC.options
+
+
+def _default_options_underlying_contract() -> str:
+    """Δ1: default the options underlying contract to GC's active front month.
+
+    Replaces the stale ``"GCM6"`` literal (an expired contract). The
+    ``RITHMIC_OPTIONS_UNDERLYING_CONTRACT`` env override still wins.
+    """
+    from ...products.gc import GC
+
+    return GC.calendar.get_front_month(date.today()).symbol
+
+
 class RithmicOptionsConfig(BaseSettings):
     """Configuration for RithmicOptionsFeed.
 
@@ -233,8 +251,8 @@ class RithmicOptionsConfig(BaseSettings):
     # `underlying` is the product root used when subscribing to a chain;
     # `options_underlying_contract` below is the specific futures contract
     # used for Rithmic instrument discovery.
-    underlying: str = "GC"
-    exchange: str = "COMEX"
+    underlying: str = Field(default_factory=lambda: _gc_options_spec().underlying)
+    exchange: str = Field(default_factory=lambda: _gc_options_spec().exchange)
     strike_range_pct: float = 0.15  # legacy ±% filter, superseded by strike_band_dollars
     expirations_months: int = 3  # next N monthly expirations (used only for legacy flow)
     risk_free_rate: float = 0.05  # for greeks computation
@@ -242,22 +260,32 @@ class RithmicOptionsConfig(BaseSettings):
     # Exchange-local option termination wall time (DST-aware via zoneinfo). GC
     # options expire at 12:30 America/Chicago; anchoring expiry here keeps 0DTE
     # contracts at time-to-expiry > 0 intraday so greeks/GEX stay non-zero.
-    expiry_local_time: str = Field(default="12:30", validation_alias="RITHMIC_EXPIRY_LOCAL_TIME")
+    expiry_local_time: str = Field(
+        default_factory=lambda: _gc_options_spec().expiry_local_time,
+        validation_alias="RITHMIC_EXPIRY_LOCAL_TIME",
+    )
     expiry_timezone: str = Field(
-        default="America/Chicago", validation_alias="RITHMIC_EXPIRY_TIMEZONE"
+        default_factory=lambda: _gc_options_spec().expiry_timezone,
+        validation_alias="RITHMIC_EXPIRY_TIMEZONE",
     )
 
     # Strike intervals (legacy formula-based symbology, kept for tests)
-    strike_interval_near: float = 10.0
-    strike_interval_far: float = 50.0
+    strike_interval_near: float = Field(
+        default_factory=lambda: _gc_options_spec().strike_interval_near
+    )
+    strike_interval_far: float = Field(
+        default_factory=lambda: _gc_options_spec().strike_interval_far
+    )
     near_atm_threshold: float = 0.05
 
     # ── Discovery-based options chain (RequestGetInstrumentByUnderlying) ──
     # The specific futures contract the options settle into.
     # Rithmic's ticker plant wants the full contract code (e.g. "GCM6"), not
     # the product root ("GC"). Override via RITHMIC_OPTIONS_UNDERLYING_CONTRACT.
+    # Δ1: the no-env default derives from GC's active front month (was the stale
+    # literal "GCM6"); env override still wins.
     options_underlying_contract: str = Field(
-        default="GCM6",
+        default_factory=_default_options_underlying_contract,
         validation_alias="RITHMIC_OPTIONS_UNDERLYING_CONTRACT",
     )
 

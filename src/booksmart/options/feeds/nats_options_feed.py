@@ -14,7 +14,6 @@ import nats
 from nats.aio.client import Client as NatsClient
 from nats.errors import SlowConsumerError
 
-from ...core.contract_calendar import GCContractCalendar
 from ...products.gc import GC
 from .base import BaseOptionsFeed
 from .config import (
@@ -93,6 +92,12 @@ class NatsOptionsFeed(BaseOptionsFeed):
         self._shared_nc = shared_nats_client
         self._own_nc: NatsClient | None = None
         self._nats_url = nats_url or "nats://nats:4222"
+
+        # GC contract calendar from the product spec (single source; the bare
+        # ``GCContractCalendar()`` construction sites were replaced by this).
+        # Used as the fallback for spot/underlying resolution when no
+        # ActiveInstrumentProvider is injected.
+        self._calendar = GC.calendar
 
         # Optional ActiveInstrumentProvider injected via set_instrument_provider().
         # When set, `_subscribe_spot` reads the spot futures symbol from the
@@ -233,7 +238,7 @@ class NatsOptionsFeed(BaseOptionsFeed):
         ]
         if monthly_after:
             return "GC" + min(monthly_after)[1][2:]
-        return GCContractCalendar().get_front_month(expiry.date()).symbol
+        return self._calendar.get_front_month(expiry.date()).symbol
 
     def _resolve_underlying_contract(self) -> str:
         """Resolve the active underlying contract for options discovery.
@@ -642,7 +647,7 @@ class NatsOptionsFeed(BaseOptionsFeed):
     # Reasonable fallback spot prices by underlying (updated periodically).
     # Used only if the live BBO has not been received within the wait window.
     _SPOT_FALLBACK: dict[str, float] = {
-        "GC": 3400.0,  # Gold futures (April 2026)
+        "GC": GC.reference_price,  # Gold futures spot fallback (spec.reference_price)
         "CL": 75.0,  # WTI Crude
         "NG": 3.0,  # Natural Gas
         "SI": 33.0,  # Silver
@@ -970,7 +975,7 @@ class NatsOptionsFeed(BaseOptionsFeed):
         subscription no longer settles into. Serial-month OG codes are out of
         scope for now.
         """
-        calendar = GCContractCalendar()
+        calendar = self._calendar
         contract_symbol = self._resolve_underlying_contract()
         try:
             month_code = contract_symbol[2]
@@ -1098,7 +1103,7 @@ class NatsOptionsFeed(BaseOptionsFeed):
         the new range (existing strikes stay subscribed — bridge dedups). Each
         tick also evicts cached quotes whose exact expiry instant has passed.
         """
-        last_sub_spot = self._spot_price or self._SPOT_FALLBACK.get(underlying, 3400.0)
+        last_sub_spot = self._spot_price or self._SPOT_FALLBACK.get(underlying, GC.reference_price)
         # Trigger re-subscription once spot drifts past half the dollar strike
         # band (the actual subscription filter), not the legacy percentage knob.
         drift_dollars = self._config.strike_band_dollars * 0.5
@@ -1230,8 +1235,8 @@ class NatsOptionsFeed(BaseOptionsFeed):
 
         Resolves the futures contract symbol via the injected
         :class:`ActiveInstrumentProvider` when available (so we honour
-        operator override + bridge-driven roll). Falls back to a fresh
-        :class:`GCContractCalendar` lookup when no provider is set —
+        operator override + bridge-driven roll). Falls back to the GC spec's
+        contract calendar (``self._calendar``) when no provider is set —
         e.g. tests, or callers that haven't migrated yet.
         """
         futures_symbol = self._resolve_spot_symbol(underlying)
@@ -1258,11 +1263,7 @@ class NatsOptionsFeed(BaseOptionsFeed):
                     "falling back to calendar", underlying,
                 )
 
-        from ...core.contract_calendar import GCContractCalendar
-        from datetime import date
-
-        calendar = GCContractCalendar()
-        contract = calendar.get_front_month(date.today())
+        contract = self._calendar.get_front_month(date.today())
         return contract.symbol
 
     @staticmethod
@@ -1619,7 +1620,7 @@ class NatsOptionsFeed(BaseOptionsFeed):
                 self._spot_price_ts = None
         else:
             spot_source = "fallback"
-            spot = self._SPOT_FALLBACK.get(underlying, 3400.0)
+            spot = self._SPOT_FALLBACK.get(underlying, GC.reference_price)
 
         return OptionsChainSnapshot(
             underlying=underlying,
