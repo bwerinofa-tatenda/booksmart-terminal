@@ -21,8 +21,9 @@ Keep it updated after every phase. Prioritize QUALITY over speed.
 
 ## WP progress (git log = source of truth)
 - COMMITTED: Pre-WP0 (b660fc5,61d94e0) · WP0 (ce4bac2,1cc884a) · WP1a (a113808) · WP1b (304e8f5) · WP1c (a012fcd) · WP1d (04689da) · WP2 (4bedcee,bef39ef,2787a9c) · WP3 (526dd4b) · checkpoint (5037295).
-- IN PROGRESS: **WP4** (Fable-design stage active — authoring ES/NQ skills → scratchpad/prompt-artifacts/, then Opus wires).
-- REMAINING: WP4(finish) → WP5 → WP6 → WP7 → WP7b → WP7c → WP7d → WP8 → WP9.
+- COMMITTED through **WP7b** (all gate-green): WP4 (3e43d7e,1156396,f679cdd — skills fork {gc,es,nq} + personas/specialists) · WP5 (1906298 — instrument-keying + news_items store + OD-2 retention, migration 0020 AUTHORED not run) · WP6 (1a82334 — synthetic Δ2) · WP7 (d6a4649 — per-chat rate limiter) · WP7b (e8bd75b,bf1d12d — CBOE analytics adapter + CME UOA tap, CORRECTED two-source, probed symbology, premium fix). Task w1vx5jd6f / runId wf_d0509d9a-c14.
+- **WP7c IN PROGRESS** (gflows dealer-flow port — additive, GC-safe).
+- REMAINING: WP7c → WP7d → WP8 → WP9.
 
 ## Goal
 Implement `booksmart/docs/symbol-agnostic-implementation-plan.md` (dated 2026-07-05), RE-PLANNED by
