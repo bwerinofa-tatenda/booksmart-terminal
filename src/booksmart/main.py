@@ -1681,6 +1681,11 @@ async def main() -> None:
         config=options_config,
         event_bus=event_bus,
         repository=options_repo,
+        # WP7c: the active product's options arm gates dealer-flow enrichment. GC
+        # carries the Rithmic arm, so the CBOE-only zero_delta/net_vanna/net_charm
+        # path never fires and GC output stays byte-identical; ES/NQ (CBOE arm)
+        # switch it on with the gflows 0.5x-1.5x/300 profile grid.
+        options_spec=product_spec.options,
     )
 
     logger.info(
@@ -4066,8 +4071,15 @@ async def main() -> None:
                     snapshot = await options.get_latest_snapshot()
                     ladder = (snapshot or {}).get("gex_ladder")
                     gex_basis = (snapshot or {}).get("gex_basis")
+                    # WP7c: the CBOE analytics snapshot carries the additive
+                    # dealer-flow fields; GC's does not, so this stays None there
+                    # and the digest line is not rendered (byte-identical).
+                    dealer_flow = snapshot if snapshot and "net_vanna" in snapshot else None
                     text = format_hedging_pressure(
-                        hedging_event, ladder=ladder, gex_basis=gex_basis
+                        hedging_event,
+                        ladder=ladder,
+                        gex_basis=gex_basis,
+                        dealer_flow=dealer_flow,
                     )
                     banner = _feed_staleness_banner()
                     if banner is not None:

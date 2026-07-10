@@ -775,6 +775,7 @@ def format_hedging_pressure(
     title: str = "HEDGING PRESSURE",
     ladder: dict[str, Any] | None = None,
     gex_basis: str | None = None,
+    dealer_flow: dict[str, Any] | None = None,
 ) -> TelegramMessage:
     lines = [
         bold(f"{title} - {event.symbol}"),
@@ -788,6 +789,20 @@ def format_hedging_pressure(
             f"zg {event.zero_gamma_score:+.2f} | pc {event.pc_trend_score:+.2f}",
         ),
     ]
+    # WP7c dealer-flow digest line (CBOE analytics path only): rendered ONLY when
+    # the payload carries the additive greek-exposure fields, so GC hedging
+    # messages are byte-identical. Style mirrors the Components line; net vanna /
+    # charm reuse the K/M GEX scaler, zero_delta the standard price format.
+    if dealer_flow is not None and "net_vanna" in dealer_flow:
+        zero_delta = dealer_flow.get("zero_delta")
+        zd_str = _format_price(zero_delta) if zero_delta is not None else "n/a"
+        lines.append(
+            field(
+                "Dealer flows",
+                f"zΔ {zd_str} | vanna {_scale_gex(dealer_flow.get('net_vanna', 0.0))} | "
+                f"charm {_scale_gex(dealer_flow.get('net_charm', 0.0))}",
+            )
+        )
     if event.call_wall_strike > 0 or event.put_wall_strike > 0:
         lines.append(field("Call wall", _format_price(event.call_wall_strike)))
         lines.append(field("Put wall", _format_price(event.put_wall_strike)))
@@ -831,10 +846,18 @@ def format_hedging_pressure_0dte(
         zero_gamma_score=hedging.get("zero_gamma_score", 0.0),
         pc_trend_score=hedging.get("pc_trend_score", 0.0),
     )
-    ladder = bucket.get("snapshot", {}).get("gex_ladder")
-    gex_basis = bucket.get("snapshot", {}).get("gex_basis")
+    snapshot = bucket.get("snapshot", {})
+    ladder = snapshot.get("gex_ladder")
+    gex_basis = snapshot.get("gex_basis")
+    # WP7c: the 0dte bucket snapshot carries dealer-flow on the CBOE path (absent
+    # on GC), so the digest line is rendered only for ES/NQ.
+    dealer_flow = snapshot if "net_vanna" in snapshot else None
     return format_hedging_pressure(
-        event, title="HEDGING PRESSURE 0DTE", ladder=ladder, gex_basis=gex_basis
+        event,
+        title="HEDGING PRESSURE 0DTE",
+        ladder=ladder,
+        gex_basis=gex_basis,
+        dealer_flow=dealer_flow,
     )
 
 

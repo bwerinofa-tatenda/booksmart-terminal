@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Callable
 
 from ..core.event_bus import EventBus
 from ..core.types import HedgingDirection, HedgingPressureUpdate, HedgingRegime, OptionsUpdate
+from ..products.base import CboeIndexOptionsSpec, OptionsSpec
 from ..products.gc import GC
 from .config import OptionsEngineConfig
 from .feeds.base import BaseOptionsFeed
@@ -44,6 +45,11 @@ class OptionsEngine:
     OI_COVERAGE_FALLBACK_THRESHOLD: float = 0.20  # DTE>=2 valve: <20% OI coverage -> volume
     ZERO_GAMMA_GRID_LEVELS: int = 201  # zero-gamma profile sample count (inclusive endpoints)
     ZERO_GAMMA_GRID_RANGE: float = 0.05  # zero-gamma profile half-width as fraction of spot
+    # WP7c: gflows builds its exposure profiles on a 300-level 0.5x-1.5x spot grid.
+    # The CBOE analytics path adopts that resolution (range from
+    # ``CboeIndexOptionsSpec.profile_range``); the GC/Rithmic path keeps the two
+    # constants above, so GC's zero-gamma flip stays byte-identical (golden-safe).
+    CBOE_PROFILE_GRID_LEVELS: int = 300
 
     def __init__(
         self,
@@ -55,12 +61,22 @@ class OptionsEngine:
         monitoring: "MonitoringService | None" = None,
         greeks_sink: "Callable[[dict[str, float]], None] | None" = None,
         oi_sink: "Callable[[dict[str, int]], None] | None" = None,
+        options_spec: OptionsSpec | None = None,
+        risk_free_curve_provider: "Callable[[], dict[str, float]] | None" = None,
     ) -> None:
         self.feed = feed
         self.config = config or OptionsEngineConfig()
         self.event_bus = event_bus
         self.repository = repository
         self.uoa_adapter = uoa_adapter
+        # WP7c dealer-flow enrichment gate: additive greek-exposure outputs
+        # (zero_delta / net_vanna / net_charm) are computed ONLY when the active
+        # product's options arm is the CBOE index-options spec (ES/NQ). GC uses
+        # the Rithmic arm (or None) so the dealer-flow path never fires and GC
+        # output is byte-identical. The curve provider is injectable for tests so
+        # the pipeline never hits the network in a unit test.
+        self._options_spec = options_spec
+        self._risk_free_curve_provider = risk_free_curve_provider
         # Loop-side pipeline-duration WARNING sink (2026-06-09 slow-consumer
         # incident). Set after construction in main.py because the monitoring
         # service is built later; left None in tests/degraded paths.
@@ -517,7 +533,7 @@ class OptionsEngine:
             else None
         )
 
-        return {
+        result = {
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "symbol": self.config.symbol,
             "spot_price": spot,
@@ -539,6 +555,20 @@ class OptionsEngine:
             "provider": chain.provider,
         }
 
+        # WP7c dealer-flow enrichment (CBOE analytics path only, §5.7). Additive:
+        # keys are inserted ONLY when enabled AND the profile is being computed (the
+        # same {all, 0dte} views that carry zero_gamma), so the GC/Rithmic snapshot
+        # dict is byte-identical (no keys added). None-on-no-crossing for zero_delta
+        # mirrors zero_gamma's sentinel.
+        if self._dealer_flow_enabled and compute_zero_gamma:
+            dealer_flow = self._compute_dealer_flow(weighted_records, spot, ref_now)
+            if dealer_flow is not None:
+                result["zero_delta"] = dealer_flow["zero_delta"]
+                result["net_vanna"] = dealer_flow["net_vanna"]
+                result["net_charm"] = dealer_flow["net_charm"]
+
+        return result
+
     @staticmethod
     def _top_5_gex_by_strike(
         call_gex_by_strike: dict[float, float],
@@ -554,6 +584,22 @@ class OptionsEngine:
             net_by_strike[strike] = net_by_strike.get(strike, 0.0) + agg
         top = sorted(net_by_strike, key=lambda s: abs(net_by_strike[s]), reverse=True)[:5]
         return [{"strike": s, "gex": net_by_strike[s]} for s in top]
+
+    @property
+    def _dealer_flow_enabled(self) -> bool:
+        """True when the active options arm is the CBOE index spec (ES/NQ, §5.7)."""
+        return isinstance(self._options_spec, CboeIndexOptionsSpec)
+
+    def _profile_grid(self) -> tuple[int, float]:
+        """(level count, half-width fraction) for the spot-level flip profiles.
+
+        CBOE analytics path -> gflows' 300-level 0.5x-1.5x grid (range from the
+        spec's ``profile_range``); GC/Rithmic path -> the byte-identical 201-level
+        ±5% grid. Both the zero-gamma and the WP7c zero-delta profiles share it.
+        """
+        if isinstance(self._options_spec, CboeIndexOptionsSpec):
+            return self.CBOE_PROFILE_GRID_LEVELS, self._options_spec.profile_range
+        return self.ZERO_GAMMA_GRID_LEVELS, self.ZERO_GAMMA_GRID_RANGE
 
     def _zero_gamma_profile(
         self, weighted_records: list[tuple], spot: float, multiplier: int
@@ -586,9 +632,9 @@ class OptionsEngine:
         if not contribs:
             return None
 
-        n = self.ZERO_GAMMA_GRID_LEVELS
-        lo = spot * (1.0 - self.ZERO_GAMMA_GRID_RANGE)
-        hi = spot * (1.0 + self.ZERO_GAMMA_GRID_RANGE)
+        n, grid_range = self._profile_grid()
+        lo = spot * (1.0 - grid_range)
+        hi = spot * (1.0 + grid_range)
         step = (hi - lo) / (n - 1)
         levels = [lo + step * i for i in range(n)]
 
@@ -621,6 +667,60 @@ class OptionsEngine:
         if not crossings:
             return None
         return min(crossings, key=lambda x: abs(x - spot))
+
+    def _risk_free_curve(self) -> dict[str, float]:
+        """Tenor-matched treasury curve (injectable; defaults to the cached fetch)."""
+        if self._risk_free_curve_provider is not None:
+            return self._risk_free_curve_provider()
+        from .dealer_flow import fetch_treasury_yield_curve
+
+        return fetch_treasury_yield_curve()
+
+    def _compute_dealer_flow(
+        self, weighted_records: list[tuple], spot: float, now: datetime
+    ) -> "dict | None":
+        """WP7c gflows dealer-flow: zero_delta / net_vanna / net_charm for one view.
+
+        Reuses the engine's post-valve GEX weight per quote (``weighted_records``)
+        and the vendor IV so the exposure profile matches the GEX surface's weight
+        rule. Each leg gets a tenor-matched risk-free rate from the (cached) curve;
+        the flip grid is ``_profile_grid`` (0.5x-1.5x / 300 on the CBOE path).
+        CBOE-path only — never reached for GC (guarded by ``_dealer_flow_enabled``).
+        """
+        from .dealer_flow import compute_dealer_flow, get_tenor_matched_rate
+        from .greeks import GreeksCalculator
+
+        calc = GreeksCalculator(spot_price=spot)
+        curve = self._risk_free_curve()
+        legs: list[dict] = []
+        for q, weight in weighted_records:
+            if q.iv is None or q.iv <= 0 or weight <= 0:
+                continue
+            t = max(calc._time_to_expiry(q.expiration, q.timestamp), MIN_TIME_TO_EXPIRY_YEARS)
+            if t <= 0:
+                continue
+            days = max((q.expiration.date() - now.date()).days, 0)
+            legs.append(
+                {
+                    "strike": q.strike,
+                    "iv": q.iv,
+                    "T": t,
+                    "weight": float(weight),
+                    "is_call": q.is_call,
+                    "r": get_tenor_matched_rate(days, curve),
+                }
+            )
+        if not legs:
+            return None
+
+        n, grid_range = self._profile_grid()
+        return compute_dealer_flow(
+            legs,
+            spot,
+            from_strike=spot * (1.0 - grid_range),
+            to_strike=spot * (1.0 + grid_range),
+            n_levels=n,
+        )
 
     @staticmethod
     def _build_gex_ladder(
@@ -780,7 +880,7 @@ class OptionsEngine:
         if gex_basis == "volume_fallback":
             narrative += " GEX weighting fell back to volume (low OI coverage)."
 
-        return {
+        hedging = {
             "score": round(score, 4),
             "direction": direction,
             "regime": regime,
@@ -796,6 +896,17 @@ class OptionsEngine:
             "put_wall_strike": put_wall,
             "narrative": narrative,
         }
+
+        # WP7c: carry the additive dealer-flow outputs through to the hedging
+        # payload ONLY when the snapshot produced them (CBOE analytics path). The
+        # GC/Rithmic snapshot never carries these keys, so its hedging dict is
+        # byte-identical.
+        if "net_vanna" in snapshot:
+            hedging["zero_delta"] = snapshot.get("zero_delta")
+            hedging["net_vanna"] = snapshot["net_vanna"]
+            hedging["net_charm"] = snapshot["net_charm"]
+
+        return hedging
 
     @staticmethod
     def _oi_shift_score(oi_shift) -> float:

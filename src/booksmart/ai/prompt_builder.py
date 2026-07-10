@@ -1791,6 +1791,19 @@ Be specific about what data supports your conclusion.
                 f"pc_trend={hp.get('pc_trend_score', 0):+.4f}\n"
                 f"- Narrative: {hp.get('narrative', 'N/A')}"
             )
+            # WP7c dealer-flow line (CBOE analytics path only): rendered ONLY when
+            # net_vanna is present, so GC's hedging block is byte-identical. Format
+            # follows the existing hedging-line style; zero_delta uses the same
+            # n/a sentinel as zero-gamma.
+            if "net_vanna" in hp:
+                zero_delta = hp.get("zero_delta")
+                zd_str = f"${zero_delta:.2f}" if zero_delta is not None else "n/a"
+                body = (
+                    f"{body}\n"
+                    f"- Dealer flows: zero_delta={zd_str}, "
+                    f"net_vanna={hp.get('net_vanna', 0):+,.0f}, "
+                    f"net_charm={hp.get('net_charm', 0):+,.0f}"
+                )
             sections.append(
                 f'<hedging_pressure freshness="{hpm.get("freshness", "live")}" '
                 f'source="options_engine" dimension="options">\n{body}\n</hedging_pressure>'

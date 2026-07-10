@@ -231,6 +231,11 @@ class CboeIndexOptionsSpec:
     max_days_to_expiry: int = 45
     poll_minutes: int = 10
     uoa_source: "RithmicOptionsSpec | None" = None
+    # WP7c dealer-flow profile grid half-width as a fraction of spot. gflows builds
+    # its exposure profiles over 0.5x-1.5x spot, so the CBOE analytics path uses
+    # 0.50 (0.5x-1.5x). The GC/Rithmic path keeps the engine's ±5% zero-gamma grid
+    # (this field is unread there), so GC output stays byte-identical.
+    profile_range: float = 0.50
 
 
 # Discriminated union (discriminator: the ``source`` ClassVar). The analytics
