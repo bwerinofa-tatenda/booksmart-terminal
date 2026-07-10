@@ -2,9 +2,9 @@
 
 reconciled-plan §2.4 Δ2: ``SyntheticConfig.base_price`` no longer defaults to the
 stale hardcoded gold anchor ``2350.0`` — it derives from the active product's
-``reference_price`` (GC → 3400.0). ``tick_size`` likewise derives from the spec's
-``tick_size``. These are spec-derived runtime fields, EXCLUDED from the WP0 golden
-config fixture, and are pinned here instead.
+``reference_price`` (GC → 4185.0 after the WP8 Δ3 refresh). ``tick_size`` likewise
+derives from the spec's ``tick_size``. These are spec-derived runtime fields,
+EXCLUDED from the WP0 golden config fixture, and are pinned here instead.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ def test_base_price_defaults_to_active_spec_reference_price():
     spec = get_active_product()
     cfg = SyntheticConfig()
     assert cfg.base_price == spec.reference_price
-    assert cfg.base_price == 3400.0  # GC reference price
+    assert cfg.base_price == 4185.0  # GC reference price (Δ3 refresh)
     assert cfg.base_price != 2350.0  # the retired hardcoded gold anchor
 
 
