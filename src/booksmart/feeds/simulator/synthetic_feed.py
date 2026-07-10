@@ -23,17 +23,31 @@ from typing import AsyncIterator
 
 from ...core.active_instrument import get_active_instrument
 from ...core.types import BBOEvent, OrderBookEvent, Side, TradeEvent
+from ...products.registry import get_active_product
 from ..base import BaseFeed
 
 logger = logging.getLogger(__name__)
+
+
+def _default_base_price() -> float:
+    """Synthetic random-walk base = the active product's reference price (Δ2)."""
+    return get_active_product().reference_price
+
+
+def _default_tick_size() -> float:
+    """Synthetic tick size = the active product's minimum price increment."""
+    return get_active_product().tick_size
 
 
 @dataclass
 class SyntheticConfig:
     """Configuration for synthetic data generation."""
 
-    base_price: float = 2350.0
-    tick_size: float = 0.10
+    # Instrument facts resolved at construction time from the active ProductSpec
+    # (Δ2) so synthetic mode tracks the active product rather than a hardcoded
+    # gold anchor. Callers may still pass explicit values to override.
+    base_price: float = field(default_factory=_default_base_price)
+    tick_size: float = field(default_factory=_default_tick_size)
     volatility: float = 0.5  # Price movement per second in ticks
     trade_frequency: float = 5.0  # Trades per second
     depth_levels: int = 10
