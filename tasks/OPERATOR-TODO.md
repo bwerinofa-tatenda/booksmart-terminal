@@ -118,3 +118,10 @@ _Per-WP flagged items (appended as work proceeds):_
   subscription (roll-aware) or an application-level instrument filter — deferred to WP8/deploy. Until then the
   ES/NQ stacks are `mode: observe` (WP8) and the concern is inert. Options capture is likewise still a wildcard
   (`rithmic.options.trade.>`) — its parse-gate is WP7b (§5.7 point 4).
+- **WP4 — shared specialists still carry dead Buy/Sell-Program references.** OD-3 scrubbed only the top-level
+  macro/trader/options skills (mirroring the on-branch `trader_expert.md`); the six shared
+  `skills/specialists/*.md` were deliberately NOT scrubbed, because the WP4 GC byte-identity gate pins them to
+  today's bytes (a scrub would move them). Residual program mentions remain (e.g. `cumulative_delta.md`,
+  `svi.md`, `large_trades.md`, `liquidity.md`, `volume_profile.md`, `options.md`). Scrubbing them is a separate
+  follow-up that MUST land together with a golden-prompt-hash + specialist-SHA refresh (the WP4 gate SHAs in
+  `tests/ai/test_wp4_prompt_byte_identity.py` re-pin in the same commit) — do not fold it into token wiring.
