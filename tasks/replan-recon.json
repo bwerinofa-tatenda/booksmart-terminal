@@ -1,0 +1,865 @@
+[
+  {
+    "anchors": [
+      {
+        "plan_ref": "config.py:492-707 per-field merge region",
+        "current": "config.py:489-657 (file is 657 lines total; 707 is out of range)",
+        "status": "moved",
+        "note": "5 factories with the merge comprehension: load_large_trade_config (489), load_heatmap_config (551), load_absorption_config (578), load_svi_config (616), load_volume_profile_config (645). Line numbers shifted down ~3 lines from plan due to buysell removal upstream in the file (BuySellConfig import + buysell_thread_id field deleted)."
+      },
+      {
+        "plan_ref": "6 load_*_config() outputs (bullet 47/63/64)",
+        "current": "5 outputs: load_large_trade_config, load_heatmap_config, load_absorption_config, load_svi_config, load_volume_profile_config",
+        "status": "changed",
+        "note": "git diff confirms load_buysell_config() (49 lines) + BuySellSettings + BuySellConfig import were deleted on this branch. WP0 snapshot scope is now 5, not 6."
+      },
+      {
+        "plan_ref": "FlowAbsorptionConfig bare-construct at main.py:1551",
+        "current": "main.py:1368 (`config=FlowAbsorptionConfig()`)",
+        "status": "moved",
+        "note": "main.py:1551 is now the '# ── 7. Options ──' section header/import block (unrelated). Line drift is generic code churn, not buysell/killzone related."
+      },
+      {
+        "plan_ref": "ConcentrationConfig sites: detection_manager.py:200, large_trades/tracker.py:55,88",
+        "current": "Only large_trades/tracker.py:55 and :88 survive",
+        "status": "changed",
+        "note": "detection_manager.py lived under indicators/buysell_program/ (whole directory deleted). Confirmed via `find` — no buysell_program dir, no detection_manager.py anywhere in src. WP0 snapshot must drop this site; 2 ConcentrationConfig construction shapes remain, not 3."
+      },
+      {
+        "plan_ref": "HeatmapConfig, TierConfig, CobConfig, VolumeProfileConfig, IcebergConfig snapshot entries",
+        "current": "All present: liquidity/config.py (HeatmapConfig, for_gold/for_es/for_nq intact), liquidity/tiering.py:38 (TierConfig bare-construct), liquidity/cob.py:56 + heatmap.py:91 (CobConfig bare-construct), volume_profile/config.py (VolumeProfileConfig, for_gold intact), iceberg/config.py (IcebergConfig, 3 bare-construct sites in iceberg/detector/synthetic/controller.py:19, iceberg/engine.py:54, iceberg/prediction/controller.py:32)",
+        "status": "present",
+        "note": "None of these were touched by buysell/killzone removal. Confirms plan's inventory logic still holds for everything except the two known removals."
+      },
+      {
+        "plan_ref": "CALIBRATED_UOA_CONFIG + GC_OPTIONS_ADV_SEED_PER_STRIKE ADV seed",
+        "current": "options/uoa/calibration.py:34 (CALIBRATED_UOA_CONFIG), options/uoa/config.py:151 (GC_OPTIONS_ADV_SEED_PER_STRIKE=500)",
+        "status": "present",
+        "note": "Unchanged, matches plan."
+      },
+      {
+        "plan_ref": "OptionsConfig.fetch_interval_min dataclass default (plan says config.py:120)",
+        "current": "config.py:121 (`fetch_interval_min: int = 20`)",
+        "status": "moved",
+        "note": "Off by one line only; value (20) confirmed correct."
+      },
+      {
+        "plan_ref": "OptionsEngineConfig.fetch_interval_min dataclass default (plan says options/config.py:17)",
+        "current": "options/config.py:17 (`fetch_interval_min: int = 20`)",
+        "status": "present",
+        "note": "Exact match, value 20 confirmed."
+      },
+      {
+        "plan_ref": "main.py:3245 hardcodes fetch_interval_min=30",
+        "current": "ABSENT at 3245 (that line is unrelated weekly-brief dedup logic); actual hardcode is main.py:2743 (`fetch_interval = 30  # OIC fallback: poll every 30 minutes`)",
+        "status": "moved",
+        "note": "Plan's cited line is wrong/stale by ~500 lines — this is a real drift, not caused by buysell/killzone changes. WP2 implementer must use main.py:2743, not :3245."
+      },
+      {
+        "plan_ref": "KILLZONES dict (killzones/scheduler.py:46) + killzones: template section + configure_killzones() mutator + telegram/bot.py:22 KILLZONES import-bind",
+        "current": "ABSENT — no KILLZONES dict anywhere in src/booksmart Python code",
+        "status": "absent",
+        "note": "scheduler.py's module docstring explicitly states: 'the killzone-slot machinery (slot table, activation/next-slot lookups, pre-brief run planning) has been removed.' KillzoneScheduler.get_current_session() is now a hardcoded 4-band UTC-clock classifier (SYDNEY/ASIA/LONDON/NEW_YORK) with zero config surface. telegram/bot.py:22 is an unrelated import (telegram.ext ApplicationBuilder); no KILLZONES reference anywhere in bot.py. killzones.pine (the TradingView indicator) still documents the old windows in comments only — dead reference, not consumed by Python."
+      },
+      {
+        "plan_ref": "PRICE_REGIME_THRESHOLDS (delta/price_regime.py:23), REWARD_DELTA_FLOOR/REWARD_RETURNS_FLOOR_POINTS (prompt_builder.py:117,119), bias_tracker _TICK_SIZE/_PRICE_TOLERANCE (bias_tracker.py:28-29)",
+        "current": "All present at cited or near-cited lines: price_regime.py:23, prompt_builder.py:117 and :119, bias_tracker.py:28-29",
+        "status": "present",
+        "note": "Unaffected by buysell/killzone removal — plan anchors here are accurate."
+      },
+      {
+        "plan_ref": "TelegramConfig group + 16 thread ids",
+        "current": "15 thread ids: liquidity, key_levels, svi, signals, delta, liquidity_marker, hedging, hedging_0dte, signals_staging, large_trades, absorption, monitoring, uoa, briefs, news",
+        "status": "changed",
+        "note": "git diff confirms buysell_thread_id (1033) was deleted alongside BuySellConfig. WP0 fixture count must be 15, not 16."
+      },
+      {
+        "plan_ref": "buysell: template section (plan appendix A.2, line 265) + buysell thread id 1033 (line 411)",
+        "current": "ABSENT from src; plan doc itself still contains this appendix text (docs are historical, not yet reconciled)",
+        "status": "absent",
+        "note": "Confirms known change #1 exactly. This belongs to the A.2/A.3 template-authoring group's edit surface, but is listed here because it lives inside the same WP0/WP2 config/precedence sections I was asked to verify."
+      },
+      {
+        "plan_ref": "RithmicOptionsConfig fields (strike_band_dollars, max_days_to_expiry, weekly_max_days_to_expiry) for options_policy: template section",
+        "current": "options/feeds/config.py:265,268,272 — strike_band_dollars=200.0, max_days_to_expiry=75, weekly_max_days_to_expiry=14",
+        "status": "present",
+        "note": "Values match plan's options_policy: template stanza exactly (200.0/75/14)."
+      }
+    ],
+    "deltas": [
+      "The 'buysell' removal already shrank the WP0 snapshot list from the plan's stated inventory: 6→5 load_*_config() factories, 3→2 ConcentrationConfig construction sites, 16→15 TelegramConfig thread ids. All three are mechanically forced by the branch's already-completed deletion (verified via `git diff HEAD -- src/booksmart/config.py`), not new decisions — WP0's fixture-building step should just use the current (smaller) counts.",
+      "killzones is a deeper problem than 'stale template section': it's not just that the config-driving KILLZONES dict is gone, the entire slot/window CONCEPT is gone from Python. scheduler.py's own docstring says the slot machinery 'has been removed.' There is nothing left in src for a killzones: template section to configure — the plan's WP1 mutator design (configure_killzones(), telegram/bot.py:22 import-bind rationale) describes machinery that no longer exists at all, not merely refactored machinery.",
+      "main.py:3245 does not contain the options fetch-interval hardcode; the real site is main.py:2743 (`fetch_interval = 30`). This is an independent line-drift bug in the plan, unrelated to buysell/killzone changes, and would send WP2's implementer to the wrong line if not corrected.",
+      "FlowAbsorptionConfig's bare-construct site moved from the plan's main.py:1551 to main.py:1368 — again ordinary code drift, but a WP2 anchor that will silently fail an exact-line assumption.",
+      "A new load_bars_config()/BarsSettings (src/booksmart/feeds/bars/config.py) exists that predates none of the plan's enumerated snapshot classes — it is a pure env-only Settings (env_prefix BARS_, no for_gold/template tier) holding lookback_hours=16, staleness/coverage/persistence knobs. The plan's WP1 prose separately mentions 'Co-req at flip: BARS_LOOKBACK_HOURS=25' for price_regime_enabled, meaning this config's lookback_hours is already product-relevant (ES/NQ may need different windows) but it is absent from the WP0 snapshot class enumeration entirely — not a buysell/killzone casualty, just an apparent gap in the plan's original inventory."
+    ],
+    "flags": [
+      "killzones template section (plan A.2 killzones: stanza, ~13 named windows) has NO underlying config surface left in src to bind to. Two real options for WP1/WP2: (a) drop killzones: from the AnalysisTemplate schema entirely and delete the plan's configure_killzones() mutator + R3 test — session detection is now a fixed 4-band UTC classifier that is arguably already symbol-agnostic (UTC clock time, no GC-specific tuning) since ES/NQ trade the same global sessions; or (b) if the operator actually wants ES/NQ-specific session windows (e.g. different liquidity emphasis), that's a NEW feature request, not a WP2 transcription, since there's no existing per-product killzone behavior to preserve. Recommend (a) — killzones dropped from template scope — since option (b) has no code anchor and no calibration-doc entry driving it; this needs an explicit operator call before WP1/WP2 lock the schema.",
+      "options_engine.fetch_interval_min pin: plan's rationale for pinning 30 explicitly in gc-default.yaml cites main.py:3245 (wrong) but the underlying logic still holds against the correct site, main.py:2743. Not a product decision, just needs the anchor corrected before WP2 writes the spec unit test that asserts 'the loader yields 30 under gc-default.yaml' against the right consumer line."
+    ],
+    "risks": [
+      "Any WP2 diff or spec unit test authored against the plan's literal line numbers (config.py:120, main.py:1551, main.py:3245, detection_manager.py:200) will silently target the wrong code or a now-deleted file. All four are verified-wrong above; implementer must re-grep rather than trust the plan text.",
+      "The killzones: appendix (plan lines 349-361, full window table with source_tz +02:00) is fully authored in the plan doc as if live code still consumes it. If Fable/Opus transcribes it into gc-default.yaml verbatim without checking, WP2's loader would define a schema section with zero runtime consumer — a silent dead config that could mislead future ES/NQ calibration work into thinking killzone windows are still wired up.",
+      "BaseSettings env_file usage is inconsistent across config.py: WebSocketAuthConfig, TelegramConfig, Settings (root), and all 5 load_*_config Settings classes explicitly set env_file=\".env\"; OptionsConfig and AIConfig do NOT (only env_prefix). This is currently harmless because main.py:1134 calls load_dotenv() globally before any Settings class instantiates, populating os.environ first — but if WP2's template loader ever instantiates OptionsConfig/AIConfig standalone (e.g. in a test or script) without going through main.py's load_dotenv() call first, .env values silently won't apply. Worth a one-line note in WP2, not a blocker."
+    ],
+    "group": "config-precedence",
+    "summary": "The buysell removal mechanically shrinks the WP0 snapshot scope exactly as expected (6→5 load_*_config factories, 3→2 ConcentrationConfig sites, 16→15 Telegram thread ids) and every plan anchor for the surviving indicator configs (Heatmap/Tier/Cob/VolumeProfile/Iceberg, UOA, options_policy fields) checks out against current code. The killzones situation is worse than \"stale template section\": the KILLZONES dict and all slot/window machinery are fully gone from Python (scheduler.py's own docstring confirms removal), leaving the plan's killzones: template stanza and configure_killzones() mutator with no code to bind to — a real product decision, not a mechanical drop, plus two independent line-number errors (main.py:3245 vs actual :2743 for the options fetch-interval hardcode, and FlowAbsorptionConfig's site at :1368 not :1551) that would misdirect the implementer if untouched.</summary>\n"
+  },
+  {
+    "group": "market-hours",
+    "summary": "The core/market_hours.py module and its function-level API (is_gc_market_open, get_closure_reason, is_maintenance_window) are intact and match the plan closely, but the plan's WP1b site enumeration undercounts real scope: three independent hand-rolled copies of GC's 18:00 ET session-boundary logic exist (main.py, backfill/seeder.py, ai/specialists/history.py) plus a new untracked shim (monitoring/market_hours.py), and monitoring/watchdog.py has no ctor to inject into as the plan assumes. Separately, the plan's entire killzones: template section is built against a 14-window KILLZONES dict that has been fully replaced by an unrelated 4-band session labeler with no config surface -- that part of the plan cannot be executed as written and needs an operator decision before WP2.",
+    "anchors": [
+      {
+        "plan_ref": "core/market_hours.py: is_open/get_closure_reason/get_market_status ported from",
+        "current": "src/booksmart/core/market_hours.py (whole file, 170 lines)",
+        "status": "present",
+        "note": "File exists, logic is already shape-parameterized as the plan assumed. Function is actually named is_market_open (line 89, thin alias calling is_gc_market_open), not 'is_open' as the plan's prose says -- cosmetic naming drift only. get_closure_reason at line 106, get_market_status at line 142. is_gc_market_open at line 60. is_maintenance_window at line 93 (module-level, product-agnostic per plan). CME_HOLIDAYS_2026 at line 17 (list[date]). COMEX_GOLD_HOURS dict at line 10 (open/close/daily_break -- the literal source MarketHoursSpec would be built from)."
+      },
+      {
+        "plan_ref": "get_market_status ... ported",
+        "current": "src/booksmart/core/market_hours.py:142 (definition only)",
+        "status": "present",
+        "note": "DEAD CODE: zero call sites anywhere in src/ or tests/ (grep confirms). The plan implies it's an active migration target; in reality nothing consumes it today. Still worth porting for future monitoring/service.py use, but not a live call site to rewire."
+      },
+      {
+        "plan_ref": "main.py ~15 sites",
+        "current": "13 direct is_gc_market_open(...) calls: main.py:182,192,210,214,3087,3415,3739,3836,3883,3929,3956,4000,4446. Plus 2 get_closure_reason(...) calls: def-site import 4261/4342, calls 4265/4347. Plus market_hours_feed_supervisor coroutine (def 4241, task creation 4638, cancel 4674).",
+        "status": "changed",
+        "note": "Count is close to '~15' but undercounts the indirection: nearly all of main.py's ~25 market-gate checks funnel through a single closure market_data_allowed() defined at 3478, wrapping module-level _market_data_broadcasts_allowed() (line 179) -> is_gc_market_open(). Fixing the root helpers fixes ~25 downstream call sites for free; only the 13 independent lazy `from .core.market_hours import is_gc_market_open` local imports scattered through main.py need touching individually, plus main.py:446 (COMEX_GOLD_HOURS+ET_TZ direct import, not in the plan's list at all)."
+      },
+      {
+        "plan_ref": "_current_gc_session_open() helpers at :197-232",
+        "current": "_current_gc_session_open at main.py:185-201; _completed_gc_daily_session at main.py:204-220",
+        "status": "moved",
+        "note": "Two separate functions, not one; combined span is 185-220, not 197-232 (drifted ~12 lines). Both hardcode session-open hour as 22 (DST) / 23 (non-DST) UTC via killzones.scheduler._is_dst_active -- GC-specific, needs spec.market_hours injection."
+      },
+      {
+        "plan_ref": "monitoring/service.py",
+        "current": "src/booksmart/monitoring/service.py:26 (import), :350 (call, inside MonitoringService class method)",
+        "status": "changed",
+        "note": "Import path changed: now `from .market_hours import is_gc_market_open` (a new local re-export shim, see deltas), not `from ..core.market_hours import ...` directly. MonitoringService IS a class, so ctor-param injection as the plan's architecture bullet implies is structurally straightforward here."
+      },
+      {
+        "plan_ref": "monitoring/watchdog.py (ctor param)",
+        "current": "src/booksmart/monitoring/watchdog.py:21 (import), :59 (call, inside module-level async function run_watchdog())",
+        "status": "changed",
+        "note": "FLAG/RISK: watchdog.py has NO class and NO ctor -- run_watchdog() is a bare module-level async function that calls load_config() itself. The plan's '(ctor param)' parenthetical is stale; there is nothing to add a ctor param to. Migration must instead have run_watchdog() resolve the active product's spec via config/profile loading, not constructor injection."
+      },
+      {
+        "plan_ref": "monitoring/service.py / monitoring/watchdog.py import source",
+        "current": "NEW FILE: src/booksmart/monitoring/market_hours.py (7 lines) -- not mentioned anywhere in the plan",
+        "status": "changed",
+        "note": "A compatibility re-export shim added since the plan was written: `from ..core.market_hours import CME_HOLIDAYS_2026, is_gc_market_open; __all__ = [...]`. Both service.py and watchdog.py import from THIS shim, not core.market_hours directly. WP1b must decide whether this shim becomes the spec-aware pass-through or gets bypassed/deleted -- flagged as a small product decision."
+      },
+      {
+        "plan_ref": "killzones/scheduler.py:10",
+        "current": "src/booksmart/killzones/scheduler.py:14 (`from ..core.market_hours import CME_HOLIDAYS_2026, ET_TZ`)",
+        "status": "moved",
+        "note": "Line drifted 10->14 (module docstring grew). This file no longer contains a KILLZONES dict at all (see deltas) -- the market_hours-relevant import here is just CME_HOLIDAYS_2026 (feeding _is_trading_date at 88-96, used by recent_trading_dates) and ET_TZ, consumed for the scheduler's own trading-day/session-group logic, not for a market-open/closed gate."
+      },
+      {
+        "plan_ref": "options/feeds/nats_options_feed.py",
+        "current": "src/booksmart/options/feeds/nats_options_feed.py:18 (import), :1165 and :1206 (calls, bare is_gc_market_open())",
+        "status": "present",
+        "note": "Confirmed live, matches plan's general citation (plan gave no specific line)."
+      },
+      {
+        "plan_ref": "backfill/orchestrator.py:16,901",
+        "current": "src/booksmart/backfill/orchestrator.py:16 (import), :901 (call inside _market_open_windows(), def at :888)",
+        "status": "present",
+        "note": "Exact match, both line numbers correct. _market_open_windows is a minute-by-minute walker used at :110 and :231 -- fixing the one is_gc_market_open call at 901 fixes both call sites transitively."
+      },
+      {
+        "plan_ref": "backfill/seeder.py:16,66",
+        "current": "src/booksmart/backfill/seeder.py:16 (import), :65 (call)",
+        "status": "changed",
+        "note": "Off by one (65 not 66), trivial. More significant: seeder.py has its OWN duplicate _current_gc_session_open (lines ~63-76) with the identical GC-hardcoded 22/23 UTC-hour logic as main.py's copy -- a second independent implementation the plan names as a call site but doesn't flag as a duplicated helper needing its own spec injection alongside main.py's."
+      },
+      {
+        "plan_ref": "telegram/bot.py:22 KILLZONES import-bind",
+        "current": "ABSENT -- src/booksmart/telegram/bot.py:22 is now `from ..signals import attempts as signal_attempts`",
+        "status": "absent",
+        "note": "Confirms context item 2 from the task brief: no KILLZONES import anywhere in bot.py (grep across the whole file found zero KILLZONES references). The plan's rationale for the mutate-in-place configure_killzones() pattern (bot.py import-binding the dict object) no longer applies."
+      },
+      {
+        "plan_ref": "killzones: template section (14-window ASIA1-7/LON1-4/NY1-7 map) + KILLZONES dict + configure_killzones() mutator",
+        "current": "ABSENT as designed. killzones/scheduler.py:50 has `_SESSION_GROUP_SPANS` -- a DIFFERENT 3-entry dict {ASIA, LON, NY} of (start,end) tuples in UTC+2, feeding session_group_window_utc() consumed only by indicators/liquidity/historical_levels.py:276 for liquidity-heatmap hi/lo calibration.",
+        "status": "absent",
+        "note": "MAJOR reconciliation point (see flags): the old ICT-style 14-window killzone system is fully gone from Python. KillzoneScheduler.get_current_session() (scheduler.py:126-155) now returns one of SYDNEY/ASIA/LONDON/NEW_YORK by plain UTC clock time for brief session-labeling (source_killzone field threaded through main.py/orchestrator.py/context_engine.py) -- an unrelated, much simpler mechanism than what the plan's template section assumes."
+      }
+    ],
+    "deltas": [
+      "killzones dict removed entirely: the plan's `killzones:` AnalysisTemplate section (14 named ASIA1-7/LON1-4/NY1-7 windows), the `configure_killzones()` mutator, and the `telegram/bot.py:22` KILLZONES import-bind are all built against a Python KILLZONES dict that no longer exists. Current killzones/scheduler.py has a totally different mechanism instead: (a) KillzoneScheduler.get_current_session() -- a 4-band SYDNEY/ASIA/LONDON/NEW_YORK UTC-clock labeler used for brief session tagging, no config surface; (b) _SESSION_GROUP_SPANS -- a 3-entry {ASIA,LON,NY} dict feeding session_group_window_utc(), consumed only by the liquidity-heatmap hi/lo calibration. Neither is a drop-in replacement for the plan's 14-window map -- genuine product decision, not a mechanical port.",
+      "monitoring/market_hours.py is a NEW file (a thin re-export shim: CME_HOLIDAYS_2026 + is_gc_market_open) that both monitoring/service.py and monitoring/watchdog.py now import from, instead of importing core.market_hours directly as the plan assumed. WP1b needs to decide whether this shim becomes the spec-aware seam or gets bypassed/deleted.",
+      "monitoring/watchdog.py has no class/ctor at all -- it's a bare `async def run_watchdog()`. The plan's '(ctor param)' note for this file is inaccurate; the injection point must be config/profile resolution inside the function, not constructor wiring.",
+      "The plan's WP1b site enumeration (main.py + monitoring/service.py + monitoring/watchdog.py + killzones/scheduler.py:10 + nats_options_feed.py + backfill/orchestrator.py:16,901 + backfill/seeder.py:16,66) misses four additional live consumers of core.market_hours symbols found by an exhaustive grep: ai/specialists/runtime.py:39 (ET_TZ, used at :542), ai/specialists/history.py:33 (CME_HOLIDAYS_2026 + ET_TZ, used at :108-126 in a duplicate hand-rolled trading-day/session-boundary helper with literal time(18,0)/time(17,0) -- a THIRD independent copy of GC's 18:00 ET session-open logic), indicators/liquidity/historical_levels.py:26 (COMEX_GOLD_HOURS + ET_TZ, used at :475-477 for the same kind of session-boundary math), and main.py:446 itself (COMEX_GOLD_HOURS + ET_TZ, feeding _coverage_audit_window at :440-459, a GC-session-boundary helper not gated through is_gc_market_open at all).",
+      "_current_gc_session_open exists in THREE independent copies with identical GC-hardcoded 22/23-UTC-hour logic: main.py:185-201, backfill/seeder.py:~63-76, and (in spirit, via literal time(18,0)) ai/specialists/history.py:104-110. The plan's anchor list names only the main.py copy and the seeder.py call site, not the duplication itself.",
+      "Line-number drift is minor and mechanical throughout (scheduler.py 10->14, seeder.py 66->65, _current_gc_session_open span 197-232 -> actual 185-220 across two functions) -- doesn't change the migration shape, just needs re-anchoring at implementation time.",
+      "get_market_status() (core/market_hours.py:142) has zero call sites anywhere in src or tests today -- it is dead code the plan treats as an active porting target."
+    ],
+    "flags": [
+      "PRODUCT DECISION: what happens to the plan's `killzones:` AnalysisTemplate section for ES/NQ? The old 14-window ICT killzone map has no runtime consumer in current code -- nothing left to make configurable in that shape. Options: (a) drop the `killzones:` template section entirely (matches the reconciliation brief's instruction to drop what's gone) and let ES/NQ use scheduler.py's existing product-agnostic get_current_session() unchanged; (b) make the surviving _SESSION_GROUP_SPANS (3-entry ASIA/LON/NY, used only for liquidity-heatmap hi/lo calibration) configurable per product instead, since that IS still live and IS GC-specific (UTC+2 source-time windows tuned to GC's liquidity patterns). These are different scopes of work and only the operator/plan-owner can pick. Recommendation: (a) drop the killzones: template section (no runtime target remains), but flag _SESSION_GROUP_SPANS separately for the ES/NQ calibration docs since it does affect heatmap output per product.",
+      "PRODUCT DECISION: monitoring/market_hours.py (new shim, not in the plan) and the fact that monitoring/watchdog.py is a bare function with no ctor -- the WP1b implementer needs a decided injection pattern for watchdog.py before starting (config/profile resolution inside run_watchdog(), most likely, mirroring main.py's startup order rather than constructor injection). Not blocking, but the plan's phrasing implies a ctor exists and it does not.",
+      "Recommend WP1b's scope be explicitly widened to include the three duplicated session-boundary-style helpers (main.py, backfill/seeder.py, ai/specialists/history.py) plus indicators/liquidity/historical_levels.py's COMEX_GOLD_HOURS usage as explicit migration targets -- otherwise it's easy to correctly wire main.py's copy and leave seeder.py's or history.py's silently still hardcoded to GC's 18:00 ET, poisoning ES/NQ backfill anchors and specialist-history trading-day boundaries exactly the way the plan's existing review finding already flagged for backfill/orchestrator.py and seeder.py's is_gc_market_open call."
+    ],
+    "risks": [
+      "Highest risk: the three independent hand-rolled session-open/trading-day helpers (main.py's pair, backfill/seeder.py's duplicate, ai/specialists/history.py's duplicate) are easy to miss as a set -- grepping only for `is_gc_market_open` surfaces main.py and seeder.py's CALLS into it, but ai/specialists/history.py and indicators/liquidity/historical_levels.py never call is_gc_market_open at all; they hand-roll the same 18:00/17:00 ET boundary using COMEX_GOLD_HOURS or literal times directly. An implementer grepping only for is_gc_market_open will miss these two files entirely.",
+      "main.py's market_data_allowed() closure (line 3478) fans out to ~25 call sites but all funnel through _market_data_broadcasts_allowed() (line 179) -- low risk IF the implementer edits the root helper once; HIGH risk of an incomplete migration if they instead hunt down and edit all ~25 call sites individually, since 13 of them each carry their own lazy `from .core.market_hours import is_gc_market_open` local import that would also need touching if the import target's shape changes (e.g. if is_gc_market_open becomes a method on a spec object rather than a free function).",
+      "The killzones scope ambiguity risks stalling WP1b/WP2 mid-implementation if not resolved before coding starts -- the plan's template YAML (A.2 killzones: section, 14 windows) and its wiring instructions (configure_killzones() mutator, bot.py import-bind) describe machinery that verifiably does not exist in current code, so literal execution of that part of the plan is impossible as written."
+    ]
+  },
+  {
+    "anchors": [
+      {
+        "plan_ref": "plan:54,71 — hardwired GCContractCalendar() at active_instrument.py:125",
+        "current": "src/booksmart/core/active_instrument.py:125",
+        "status": "present",
+        "note": "Line number is exactly correct: `self._calendar = GCContractCalendar(roll_days=roll_days)` inside ActiveInstrumentProvider.__init__. Still hardwired, no `calendar` param yet — this is the pre-WP1a baseline the plan describes, confirmed accurate."
+      },
+      {
+        "plan_ref": "plan:71 — base ContractCalendar(root, exchange, contract_months, roll_days), GCContractCalendar(ContractCalendar) subclass with ClassVars",
+        "current": "src/booksmart/core/contract_calendar.py (entire file)",
+        "status": "absent",
+        "note": "No base ContractCalendar class exists. GCContractCalendar is a standalone (non-subclassed) class carrying ROOT, EXCHANGE, GC_MONTH_CODES, MONTH_CODE_TO_NUM, NUM_TO_MONTH_CODE, GC_CONTRACT_MONTHS, DEFAULT_ROLL_DAYS as ClassVars, plus calculate_expiry/calculate_first_notice methods. This is exactly the pre-generalization shape the plan expects — not a discrepancy, just confirms the target doesn't exist yet."
+      },
+      {
+        "plan_ref": "plan:71 — month-code maps go module-level",
+        "current": "src/booksmart/core/contract_calendar.py:52-67 (ClassVars on GCContractCalendar), referenced at :35, :120, :151, :401",
+        "status": "present",
+        "note": "MONTH_CODE_TO_NUM/NUM_TO_MONTH_CODE are currently ClassVars, not module-level. 4 internal reference sites: FuturesContract.contract_month property (:35, via `GCContractCalendar.MONTH_CODE_TO_NUM`) plus 3 `self.MONTH_CODE_TO_NUM` uses inside GCContractCalendar methods (:120, :151, :401). All must move together when hoisted to module level."
+      },
+      {
+        "plan_ref": "plan:71 — new products/{base,gc,registry}.py",
+        "current": "ABSENT — no src/booksmart/products/ directory",
+        "status": "absent",
+        "note": "Glob for src/booksmart/products/** returns nothing. This is greenfield WP1a work as the plan states; also confirms A.1's `src/booksmart/products/gc.py` GC ProductSpec block hasn't been started."
+      },
+      {
+        "plan_ref": "plan:71 — ActiveInstrumentProvider takes calendar (default: registry lookup by root); root/exchange ctor defaults come from spec",
+        "current": "src/booksmart/core/active_instrument.py:118-152 (__init__ and from_env)",
+        "status": "absent",
+        "note": "Ctor signature is (roll_days=5, contract_override=None, root_symbol='GC', exchange='COMEX') — no `calendar` param. from_env() (:136-152) reads RITHMIC_CONTRACT_OVERRIDE, RITHMIC_ROLL_DAYS, RITHMIC_ROOT_SYMBOL but has NO exchange env var — exchange is only settable via direct ctor arg, not env. Feature not yet built, matches plan's premise."
+      },
+      {
+        "plan_ref": "plan:71 — tests/test_contract_calendar.py passes untouched",
+        "current": "tests/test_contract_calendar.py (321 lines, all present)",
+        "status": "present",
+        "note": "All tests instantiate GCContractCalendar() directly (front-month, expiry dates, roll window, contract chain, symbol building, first notice, holiday handling, plus 2 ActiveInstrumentProvider integration tests at :245-267). None reference a base ContractCalendar class or module-level maps — this is the exact regression surface WP1a's generalization must keep green."
+      },
+      {
+        "plan_ref": "not explicitly in WP1a text — other GCContractCalendar() consumers",
+        "current": "src/booksmart/options/feeds/nats_options_feed.py:230, :967, :1258",
+        "status": "present",
+        "note": "3 bare `GCContractCalendar()` instantiations outside active_instrument.py, used to resolve option-underlying front-month symbols. Neither WP1a's nor WP1c's plan text calls these out by line; they are not covered by the ActiveInstrumentProvider(calendar=...) injection point and would silently stay GC-hardcoded post-refactor unless separately updated."
+      }
+    ],
+    "deltas": [
+      "Plan's cited active_instrument.py:125 line number is verified byte-accurate against current code — rare case where the plan's original ref needs zero correction.",
+      "GCContractCalendar's month-code maps (MONTH_CODE_TO_NUM, NUM_TO_MONTH_CODE) are ClassVars today, not module-level as the plan specifies — hoisting them requires updating 4 internal reference sites within contract_calendar.py itself (not just external consumers), including one class-qualified reference inside the FuturesContract dataclass's contract_month property (:35).",
+      "products/ package is fully absent (confirmed via glob) — WP1a's base/gc/registry.py are genuinely greenfield, consistent with the plan.",
+      "No buysell-program or killzones staleness found in this group's two files — contract_calendar.py and active_instrument.py are untouched by those removals; this pair is otherwise clean of stale plan anchors.",
+      "The plan's WP1a/1c inventory of GCContractCalendar() call sites is incomplete: 3 bare instantiations in options/feeds/nats_options_feed.py (:230, :967, :1258) aren't mentioned in either slice's text, yet they resolve option-underlying front-month symbols and would remain GC-hardcoded after the ActiveInstrumentProvider(calendar=...) injection lands, since they don't go through the provider at all."
+    ],
+    "flags": [
+      "Product decision needed on exchange configurability: from_env() today only exposes RITHMIC_ROOT_SYMBOL (no exchange env var) — exchange is ctor-arg-only. Plan says 'root/exchange ctor defaults come from spec' (i.e. registry-derived from root), which implies no new RITHMIC_EXCHANGE env var is needed — root alone should key the registry lookup. Recommend confirming this reading rather than adding a parallel exchange env override, to avoid two sources of truth for exchange.",
+      "The 3 bare GCContractCalendar() calls in options/feeds/nats_options_feed.py (:230, :967, :1258) sit between WP1a (calendar generalization) and WP1c (options spec) in the plan's slice boundaries. Recommend the implementer explicitly decide in which slice these get switched to the injected/spec-derived calendar — leaving them as designed today would mean ES/NQ options underlying resolution silently keeps using GC's even-month calendar."
+    ],
+    "group": "calendar-provider",
+    "risks": [
+      "Month-code map hoist to module-level touches 4 call sites inside contract_calendar.py itself, including a class-qualified reference at FuturesContract.contract_month (:35) — easy to miss one and get a NameError or stale ClassVar shadow rather than a clean failure.",
+      "nats_options_feed.py's 3 uncovered GCContractCalendar() instantiations (risk of silent GC-only behavior surviving into ES/NQ options flows) as detailed above — implementer should not assume WP1a's active_instrument.py change alone closes all GC-calendar hardcoding.",
+      "ActiveInstrumentProvider's preserved-API methods (should_roll, days_until_roll, get_contract_chain, _build_info, _contract_from_symbol) all call self._calendar.* directly and are otherwise self-contained — once `calendar` becomes an injectable ctor param these keep working transparently, so this part of the refactor is low-risk and well-contained within active_instrument.py."
+    ],
+    "summary": "The plan's WP1a anchors for core/contract_calendar.py and core/active_instrument.py are largely accurate against current code: the cited active_instrument.py:125 hardwire is byte-exact, GCContractCalendar's ClassVar shape matches what the plan expects to subclass from a new base, and tests/test_contract_calendar.py is the clean regression surface the plan assumes. The only real gaps are that products/ is fully greenfield (expected) and that 3 additional GCContractCalendar() call sites in options/feeds/nats_options_feed.py aren't accounted for in either the 1a or 1c slice text, risking silent GC-only behavior in options underlying-symbol resolution after the refactor."
+  },
+  {
+    "group": "options (WP1c / WP7b / WP7c)",
+    "summary": "The GC options symbology/config/GEX/UOA-calibration code the plan cites for WP1c is present and matches almost exactly, including the stale GCM6 literal (Δ1) which is confirmed still live. WP7b/WP7c anchors inside main.py have drifted significantly (100-500+ lines) because buysell-program removal deleted large chunks of main.py above them; the underlying hook points (provider gate, interval-job hardcode) still exist and are structurally exactly as the plan describes, just at new line numbers.",
+    "anchors": [
+      {
+        "plan_ref": "options/feeds/config.py:21-56 (roots)",
+        "current": "src/booksmart/options/feeds/config.py:21-56",
+        "status": "present",
+        "note": "DEFAULT_GC_OPTION_PRODUCTS (21-23) and DEFAULT_GC_WEEKLY_OPTION_PRODUCTS (30-56) unchanged, values match plan A.1 verbatim."
+      },
+      {
+        "plan_ref": "options/feeds/config.py:222-320 (build/parse_option_symbol)",
+        "current": "src/booksmart/options/feeds/config.py:302-401",
+        "status": "moved",
+        "note": "build_option_symbol now 302-328, parse_option_symbol now 331-400 — plan's line range is stale (helper functions resolve_option_year/get_third_friday/expiry_datetime_utc/resolve_option_expiration/weekly_expiry_date/resolve_option_expiry_datetime were inserted above them at 79-208, pushing build/parse down). Logic/behavior unchanged."
+      },
+      {
+        "plan_ref": "RithmicOptionsConfig.options_underlying_contract stale GCM6 literal (Δ1)",
+        "current": "src/booksmart/options/feeds/config.py:259-262",
+        "status": "present",
+        "note": "Confirmed still default=\"GCM6\" via RITHMIC_OPTIONS_UNDERLYING_CONTRACT env alias — Δ1 fix target is real and unaddressed."
+      },
+      {
+        "plan_ref": "RithmicOptionsConfig underlying/exchange/expiry-walltime/strike-interval",
+        "current": "src/booksmart/options/feeds/config.py: underlying=236, exchange=237, expiry_local_time=245, expiry_timezone=246, strike_interval_near=251, strike_interval_far=252",
+        "status": "present",
+        "note": "Class starts at line 211 (plan didn't cite a line for the class itself); all cited fields present with plan-matching defaults (GC/COMEX/12:30/America/Chicago/10.0/50.0)."
+      },
+      {
+        "plan_ref": "OptionsConfig (symbol=GLD proxy, rithmic_underlying)",
+        "current": "src/booksmart/config.py:91-140 (class OptionsConfig)",
+        "status": "present",
+        "note": "symbol=\"GLD\" at :118, stock_id=18838 at :119, fetch_interval_min=20 at :121, rithmic_underlying=\"GC\" at :128 (env aliases OPTIONS_RITHMIC_UNDERLYING/RITHMIC_UNDERLYING). NOTE: this is a DIFFERENT, near-duplicate class from options/config.py's OptionsEngineConfig (same field names/values but no rithmic_underlying) — the plan's single 'OptionsConfig' label conflates two real classes; implementer needs to know both exist and which one WP1c's spec-derivation targets (booksmart/config.py:OptionsConfig is the one with rithmic_underlying and provider selection; options/config.py:OptionsEngineConfig is the engine's runtime config, constructed from the former via field-name intersection at main.py:1565-1568)."
+      },
+      {
+        "plan_ref": "gex.py:13 contract multiplier",
+        "current": "src/booksmart/options/gex.py:13",
+        "status": "present",
+        "note": "def strike_gex(..., multiplier: int = 100, ...) — exact line match."
+      },
+      {
+        "plan_ref": "engine.py:332 multiplier",
+        "current": "src/booksmart/options/engine.py:331",
+        "status": "changed",
+        "note": "Off by one line only (multiplier = 100 with a TODO comment noting it should move to config for non-GC products) — trivially re-anchored, same statement."
+      },
+      {
+        "plan_ref": "uoa/config.py GC_FUTURES_ADV_SEED ~148",
+        "current": "src/booksmart/options/uoa/config.py:148",
+        "status": "present",
+        "note": "GC_FUTURES_ADV_SEED: int = 200_000 — exact match."
+      },
+      {
+        "plan_ref": "uoa/config.py GC_OPTIONS_ADV_SEED_PER_STRIKE ~151",
+        "current": "src/booksmart/options/uoa/config.py:151",
+        "status": "present",
+        "note": "GC_OPTIONS_ADV_SEED_PER_STRIKE: int = 500 — exact match."
+      },
+      {
+        "plan_ref": "options/uoa/calibration.py",
+        "current": "src/booksmart/options/uoa/calibration.py:34-50 (CALIBRATED_UOA_CONFIG)",
+        "status": "present",
+        "note": "All values match plan A.2 uoa: block verbatim (low:2.0/medium:5.0/high:10.0/extreme:20.0, block min:100000/extreme:2000000, short_dated max_dte:2/max_delta:0.30/min_contracts:10)."
+      },
+      {
+        "plan_ref": "nats_options_feed.py:638 _SPOT_FALLBACK",
+        "current": "src/booksmart/options/feeds/nats_options_feed.py:638",
+        "status": "present",
+        "note": "Exact line match. GC:3400.0 still present — Δ3 (plan line 29) will bump this to 4185.0 in WP8, not yet done (expected, WP8 not started)."
+      },
+      {
+        "plan_ref": "options provider factory",
+        "current": "src/booksmart/options/feeds/factory.py:35 create_options_feed(); enum get_available_providers()->165",
+        "status": "present",
+        "note": "Function is named create_options_feed, not initialize_options_feed (that name belongs to the wrapper below). OptionsProvider enum (booksmart/config.py:24-28) currently has only OIC/RITHMIC — no cboe value yet, as expected pre-WP7b."
+      },
+      {
+        "plan_ref": "initialize_options_feed",
+        "current": "src/booksmart/options/startup.py:21-58",
+        "status": "present",
+        "note": "Wraps create_options_feed with degraded-mode handling (OptionsAuthConfigError/OptionsProviderError -> set_options_status(False,...)); this is the site WP7b's cboe arm must be reachable through, unchanged shape."
+      },
+      {
+        "plan_ref": "main.py:1827 provider gate (-> UOASnapshotAdapter for cboe)",
+        "current": "src/booksmart/main.py:1637",
+        "status": "moved",
+        "note": "Real gate is `if options_settings.provider == OptionsProvider.OIC:` at line 1637, which wires UOASnapshotAdapter (imported from .options.uoa.snapshot_adapter) onto options.uoa_adapter. Plan's line 1827 is now deep inside an unrelated AIOrchestrator(...) constructor call (kwargs list ending at 1827) — a ~190-line drift, most likely from buysell-program deletion shifting content between the two points. WP7b must add a third arm here (OIC or CBOE -> UOASnapshotAdapter, or a CBOE-specific branch) at line 1637, not 1827."
+      },
+      {
+        "plan_ref": "main.py:3244 interval job (fetch_interval_min hardcode)",
+        "current": "src/booksmart/main.py:2740-2745",
+        "status": "moved",
+        "note": "if options_feed and not options_feed.is_streaming(): fetch_interval = 30 # OIC fallback: poll every 30 minutes; scheduler.add_interval_job(options.run, minutes=fetch_interval, job_id=\"options_fetch\") at lines 2742-2744 (comment at 2740). ~500-line drift from plan's 3244/3245, again consistent with buysell removal shrinking main.py above this point. WP7b's stated fix (read OptionsEngineConfig.fetch_interval_min instead of the literal 30) targets this exact block; the block itself is otherwise unchanged from what the plan describes."
+      },
+      {
+        "plan_ref": "BaseOptionsFeed / BaseFeed interfaces (MUST NOT change)",
+        "current": "src/booksmart/options/feeds/base.py (BaseOptionsFeed, 8 abstract methods) and src/booksmart/feeds/base.py (BaseFeed, 6 abstract methods)",
+        "status": "present",
+        "note": "Both interfaces intact and unchanged in shape. All three current options-feed implementations (OICOptionsFeed, ReplayOptionsFeed, NatsOptionsFeed) still declare class X(BaseOptionsFeed) — safe extension point for CboeOptionsFeed(BaseOptionsFeed) in WP7b."
+      },
+      {
+        "plan_ref": "ConcentrationConfig 3 construction sites (design doc, adjacent to A.2 template, referenced by change #1)",
+        "current": "src/booksmart/indicators/large_trades/tracker.py:55,88 only",
+        "status": "changed",
+        "note": "Confirms operator's known-change #1: the third site the plan cited via detection_manager.py:200 (under buysell_program/) is gone — buysell_program/ is fully deleted from src. Only 2 ConcentrationConfig(...) construction sites survive, both in large_trades/tracker.py with identical args price_anchor=\"last\", close_on_opposite=False. The A.2 template's concentration: section comment (\"3 construction sites keep their per-site overrides\") needs correction to 2 sites when WP0/WP2 land."
+      }
+    ],
+    "deltas": [
+      "Plan-says 3 ConcentrationConfig construction sites (buysell detection_manager.py:200 + large_trades/tracker.py:55,88) -> reality: only the 2 large_trades/tracker.py sites exist; buysell_program/detection_manager.py is fully deleted. WP0's snapshot-sweep description and A.2 template comment need this correction.",
+      "Plan-says main.py:1827 is the options-provider gate for UOA-adapter wiring -> reality: it's at main.py:1637 (if options_settings.provider == OptionsProvider.OIC:). Line 1827 now falls inside an unrelated AIOrchestrator(...) kwargs block.",
+      "Plan-says main.py:3244/3245 hardcodes the OIC 30-min poll interval -> reality: it's at main.py:2740-2745 (fetch_interval = 30; scheduler.add_interval_job(...)). Both drifts are consistent with the buysell-program removal deleting a large contiguous block of main.py somewhere above these anchors.",
+      "Plan-says 'options/feeds/config.py:222-320' for build_option_symbol/parse_option_symbol -> reality: 302-401 (a ~80-line shift caused by six expiry-resolution helper functions — resolve_option_year, get_third_friday, expiry_datetime_utc, resolve_option_expiration, weekly_expiry_date, resolve_option_expiry_datetime, plus a _WEEKLY_WEEKDAY table — inserted between the roots (21-56) and the symbol build/parse functions since the plan's version. These helpers are NEW functionality beyond what plan's A.1 ProductSpec.options snippet describes ('GC grammar verbatim' for build/parse_option_symbol + roots) — weekly-option exact-expiry-date resolution is now real code that WP1c's OptionsSpec/GCOptionSymbology wrapper must also absorb, not just build/parse_option_symbol.",
+      "Plan's single 'OptionsConfig' label (used for both 'rithmic_underlying' and 'symbol=GLD proxy/fetch_interval_min') actually names TWO distinct classes: booksmart/config.py:OptionsConfig (provider selection, rithmic_underlying, oic creds — env prefix OPTIONS_) and options/config.py:OptionsEngineConfig (engine runtime fields only, no rithmic_underlying, no provider). main.py:1565-1568 bridges them by dataclass-field-name intersection. WP1c's spec-derivation work needs to target booksmart/config.py:OptionsConfig for rithmic_underlying/provider-derived fields and options/config.py:OptionsEngineConfig (or the bridging call site) for fetch_interval_min/schedule_*/symbol/stock_id."
+    ],
+    "risks": [
+      "main.py line-number drift is large and directional (deeper in the file = larger drift), consistent with a big deletion early/mid-file (buysell-program removal). Any OTHER plan anchor into main.py not explicitly re-verified by this group (e.g. the WP1b market-hours ~15 sites, main.py:1551 FlowAbsorptionConfig cited in the WP-schema section) should be assumed similarly stale and re-grepped by whichever group owns it — do not trust any remaining main.py:NNNN citation without a fresh grep.",
+      "The build/parse_option_symbol move revealed six new expiry-resolution helper functions (weekly exact-date logic) not mentioned anywhere in the plan's WP1c description. If OptionsSpec/GCOptionSymbology in WP1c is implemented as a thin wrapper around only build_option_symbol/parse_option_symbol (per the plan's literal wording, 'wraps today's build/parse_option_symbol verbatim'), the weekly expiry-date resolution path (resolve_option_expiry_datetime) would be silently left out of the spec abstraction and would keep reading module-level functions directly — worth a scope check before WP1c closes.",
+      "options/config.py:OptionsEngineConfig and booksmart/config.py:OptionsConfig field duplication (symbol/stock_id/fetch_interval_min/region_id/schedule_start_utc/schedule_end_utc/oic_* all appear near-identically in both dataclasses) is pre-existing debt, not caused by this reconciliation — flagging only because WP1c's 'derive from spec' work touches exactly these overlapping fields and needs to know which class is the actual source of truth at each call site (booksmart/config.py:OptionsConfig is loaded via BaseSettings/env; options/config.py:OptionsEngineConfig is constructed FROM it at main.py:1566-1568, so the latter is a derived/downstream copy, not independent)."
+    ],
+    "flags": [
+      "Genuine product/doc decision (not code-forced): the plan's A.2 template concentration: section comment claiming '3 construction sites' should be corrected to 2 now that buysell's site is gone — recommend the implementer update the comment/doc language when landing WP0/WP2; no functional change needed since the removed site's config values weren't part of the golden-snapshot baseline (buysell_program is fully out of src already).",
+      "No product decision needed on the WP7b/WP7c options-code anchors themselves — every underlying hook point (provider gate, interval job, factory, BaseOptionsFeed) still exists in the same functional shape the plan assumed; only line numbers moved. Recommend the downstream Fable planner/Opus implementer re-grep for `OptionsProvider.OIC` and `fetch_interval = 30` in main.py before editing rather than trusting any main.py:NNNN citation carried over from the plan text."
+    ]
+  },
+  {
+    "anchors": [
+      {
+        "plan_ref": "heatmap.py:60 — HeatmapConfig.for_gold() hard default",
+        "current": "src/booksmart/indicators/liquidity/heatmap.py:60",
+        "status": "present",
+        "note": "Exact line match: `self.config = config or HeatmapConfig.for_gold()`."
+      },
+      {
+        "plan_ref": "volume_profile/tracker.py:53 — VolumeProfileConfig.for_gold() hard default",
+        "current": "src/booksmart/indicators/volume_profile/tracker.py:53",
+        "status": "present",
+        "note": "Exact line match: `self._config = config or VolumeProfileConfig.for_gold()`."
+      },
+      {
+        "plan_ref": "nats_feed.py:297,337,701 — \"COMEX\" defaults",
+        "current": "src/booksmart/feeds/nats_feed.py:297,337,701",
+        "status": "present",
+        "note": "Exact line matches (`symbol, exchange = instrument, \"COMEX\"`). File lives at feeds/nats_feed.py, not websocket/ — plan text doesn't specify a directory so no conflict, just noting actual path for the implementer. Also a 4th COMEX default at nats_feed.py:441 (method default param `exchange: str = \"COMEX\"`) not cited by the plan — extra site to sweep."
+      },
+      {
+        "plan_ref": "backfill/orchestrator.py:806,811 — \"COMEX\" defaults",
+        "current": "src/booksmart/backfill/orchestrator.py:806,811",
+        "status": "present",
+        "note": "Exact line match on both."
+      },
+      {
+        "plan_ref": "websocket/server.py:832 — root default",
+        "current": "src/booksmart/websocket/server.py:828 (assignment); :832-836 (consuming call)",
+        "status": "changed",
+        "note": "Plan's cited line 832 is inside the resolve_front_month_instrument(...) call, not the default itself. The actual default assignment `root = str(msg.get(\"root\", \"GC\"))` is at line 828, four lines earlier."
+      },
+      {
+        "plan_ref": "historical_levels._gold_root()",
+        "current": "src/booksmart/indicators/liquidity/historical_levels.py:169-180 (def), used at :199",
+        "status": "present",
+        "note": "Function name and body unchanged."
+      },
+      {
+        "plan_ref": "bias_tracker.py:28-29 — tick constants",
+        "current": "src/booksmart/signals/bias_tracker.py:28-29",
+        "status": "present",
+        "note": "Exact match: `_TICK_SIZE = 0.10` (28), `_PRICE_TOLERANCE = 5 * _TICK_SIZE` (29)."
+      },
+      {
+        "plan_ref": "prompt_builder.py:1792-1800 — <frame> render (name/tick_size/tick_value/unit_label)",
+        "current": "src/booksmart/ai/prompt_builder.py:1740-1765 (_format_frame)",
+        "status": "moved",
+        "note": "File is only 2158 lines total (plan's 1792-1800 range falls inside an unrelated function, _format_reward_check's docstring/logic). The real _format_frame function — the one that needs spec.prose substitution — is at 1740-1765, drifted ~52 lines earlier than cited."
+      },
+      {
+        "plan_ref": "prompt_builder.py:399 — persona site 1 (daily recap)",
+        "current": "src/booksmart/ai/prompt_builder.py:399",
+        "status": "present",
+        "note": "Text verbatim matches prompt-pack.md row 1."
+      },
+      {
+        "plan_ref": "prompt_builder.py:472 — persona site 2 (weekly recap)",
+        "current": "src/booksmart/ai/prompt_builder.py:472",
+        "status": "present",
+        "note": "Text verbatim matches prompt-pack.md row 2."
+      },
+      {
+        "plan_ref": "prompt_builder.py:1794 — persona site 3 (frame line 1: instrument/COMEX gold futures)",
+        "current": "src/booksmart/ai/prompt_builder.py:1759",
+        "status": "moved",
+        "note": "Drifted -35 lines. OLD-string text (`f\"- instrument: {instrument} (COMEX gold futures)\\n\"`) matches prompt-pack.md row 3 verbatim, so the string-based patch in WP4 still applies correctly despite the stale line number."
+      },
+      {
+        "plan_ref": "prompt_builder.py:1795 — persona site 4 (frame line 2: tick_size)",
+        "current": "src/booksmart/ai/prompt_builder.py:1760",
+        "status": "moved",
+        "note": "Drifted -35 lines, same block as site 3. OLD-string text matches prompt-pack.md row 4 verbatim."
+      },
+      {
+        "plan_ref": "prompt_builder.py:2177 — persona site 5 (_default_macro_system)",
+        "current": "src/booksmart/ai/prompt_builder.py:2142",
+        "status": "moved",
+        "note": "Drifted -35 lines. OLD-string text (`a senior macro-level gold futures (GC) market analyst`) matches prompt-pack.md row 5 verbatim."
+      },
+      {
+        "plan_ref": "prompt_builder.py:2185 — persona site 6 (_default_trader_system)",
+        "current": "src/booksmart/ai/prompt_builder.py:2150",
+        "status": "moved",
+        "note": "Drifted -35 lines, same block as site 5. OLD-string text (`a precision gold futures (GC) signal generator`) matches prompt-pack.md row 6 verbatim."
+      },
+      {
+        "plan_ref": "eval.py:222 — persona site 7 (brief judge)",
+        "current": "src/booksmart/ai/eval.py:222",
+        "status": "present",
+        "note": "Exact match, text verbatim to prompt-pack.md row 7."
+      },
+      {
+        "plan_ref": "eval.py:277 — persona site 8 (signal judge)",
+        "current": "src/booksmart/ai/eval.py:277",
+        "status": "present",
+        "note": "Exact match, text verbatim to prompt-pack.md row 8."
+      },
+      {
+        "plan_ref": "orchestrator.py:2380 — persona site 9 (veto auditor)",
+        "current": "src/booksmart/ai/orchestrator.py:2362",
+        "status": "moved",
+        "note": "Drifted -18 lines. OLD-string text (`a risk-management auditor for gold futures (GC) signals`) matches prompt-pack.md row 9 verbatim, so patch is still applicable by string match."
+      },
+      {
+        "plan_ref": "prompt_builder.py:416 — context.get(\"instrument\",\"GC\") fallback #1",
+        "current": "src/booksmart/ai/prompt_builder.py:416",
+        "status": "present",
+        "note": "Exact match, inside the daily-recap function."
+      },
+      {
+        "plan_ref": "prompt_builder.py:1778 — context.get(\"instrument\",\"GC\") fallback #2",
+        "current": "src/booksmart/ai/prompt_builder.py:1745",
+        "status": "moved",
+        "note": "Drifted -33 lines, consistent with the frame-block drift above; this is the fallback inside _format_frame itself, immediately preceding the two frame-line persona sites. Extra un-cited fallback also found at orchestrator.py:756 (`ctx.get(\"instrument\",\"GC\")`) — worth sweeping in the same pass even though the plan doesn't name it."
+      },
+      {
+        "plan_ref": "output_quality._MARKET_TOKENS — drop \"comex\"/\"gold\" literals",
+        "current": "src/booksmart/ai/output_quality.py:16-... (set literal spans ~16-45; \"comex\" at :27, \"gold\" at :33)",
+        "status": "present",
+        "note": "Confirmed both literals present in the token set as described; plan cites no line number so no drift to report."
+      },
+      {
+        "plan_ref": "formatters.py:1109 — brief_title default (\"GOLD MARKET BRIEF\")",
+        "current": "src/booksmart/telegram/formatters.py:1063",
+        "status": "moved",
+        "note": "Drifted -46 lines. `def format_brief_message(content: str, *, title: str = \"GOLD MARKET BRIEF\") -> TelegramMessage:`."
+      },
+      {
+        "plan_ref": "main.py:2593 — daily brief title (\"GOLD MARKET BRIEF\"/daily variant)",
+        "current": "src/booksmart/main.py:2386",
+        "status": "moved",
+        "note": "Drifted -207 lines (large drift vs the ~35-46 line drift seen elsewhere — main.py had substantially more content removed upstream, consistent with the buysell/killzone deletions). Actual call: `format_brief_message(content, title=\"GOLD DAILY BRIEF\")` inside generate_daily_brief (def at :2294) — note the literal string differs from formatters.py's own default (\"GOLD DAILY BRIEF\" vs \"GOLD MARKET BRIEF\"), which is exactly why WP2 needs two separate template keys (brief_title, daily_brief_title) as the plan already specifies."
+      },
+      {
+        "plan_ref": "core/types.py:136-156 — Instrument/GOLD/ES/NQ dead code",
+        "current": "src/booksmart/core/types.py:113-133",
+        "status": "moved",
+        "note": "Drifted -23 lines. Block: `class Instrument` (114), `GOLD=` (123-129), `ES=` (131), `NQ=` (133). Confirmed still genuinely dead: no import of Instrument/GOLD/ES/NQ from core.types anywhere in src (only Side/SignalHorizon/TradeEvent are imported from that module elsewhere). Plan's disposition (\"untouched, flagged for later cleanup\") still applies — no action needed for WP1d/WP4."
+      }
+    ],
+    "deltas": [
+      "All 9 prompt-pack persona sites are still textually present and byte-identical to the OLD strings quoted in docs/prompt-pack.md §2.2 — the WP4 patch (which matches by literal string, not line number) will apply cleanly. Only the LINE NUMBERS have drifted, uniformly: prompt_builder.py's back half is ~33-35 lines earlier than cited (sites 3-6 and the fallback at old :1778), orchestrator.py's site is 18 lines earlier, and both are consistent with upstream code having been deleted (buysell/killzone removal) rather than any content change to the persona strings themselves.",
+      "The genuine prompt-frame render location (WP1d's ':1792-1800') is NOT at that line range at all — that range now falls inside the unrelated _format_reward_check docstring. The real _format_frame function (which needs the name/tick_size/tick_value/unit_label spec substitution) is at prompt_builder.py:1740-1765.",
+      "main.py's daily-title call site drifted by ~207 lines (2593 -> 2386), a much larger drift than every other anchor in this group (all others drifted 18-46 lines). This is consistent with main.py having lost substantially more content than other files — likely the buysell Telegram delivery thread (plan A.3) plus killzone-related code, both already flagged as removed in the reconciliation context. Worth a quick independent line-count/diff check by whichever WP touches main.py's startup/config wiring, since a 200+ line drift in one file is disproportionate.",
+      "formatters.py's brief_title default and main.py's daily title override use two DIFFERENT literal strings today (\"GOLD MARKET BRIEF\" vs \"GOLD DAILY BRIEF\") — this is not a plan/code mismatch, it's confirmation that the plan's own design (separate brief_title / daily_brief_title template keys in WP2) correctly anticipates this, so no reconciliation action needed beyond using the corrected line numbers.",
+      "The ConcentrationConfig sweep referenced in WP0 (three sites, incl. detection_manager.py:200) is confirmed down to exactly two surviving sites: large_trades/tracker.py:55 and :88. detection_manager.py is gone (lived under the deleted buysell_program/ package). This matches the reconciliation context's known change #1 and is already flagged there for the WP0-owning group, not mine — noted here only because I verified it in passing while checking ConcentrationConfig anchors."
+    ],
+    "flags": [
+      "None of the drift found in this group is a product/operator decision — every anchor is a pure line-number correction (code moved, content unchanged) and every OLD-string the WP4 patch depends on still matches verbatim. No genuine decision to surface for this group."
+    ],
+    "risks": [
+      "If the downstream Fable planner or Opus implementer trusts the plan's literal line numbers instead of grepping/matching the quoted OLD strings, they will edit the wrong code in prompt_builder.py (persona sites 3-6 land inside unrelated docstring text at the stale line numbers) and in main.py (a 207-line drift is large enough to land in a completely different function/section). Recommend the implementer treat every line number in WP1d/WP4/prompt-pack.md as approximate and resolve by grep-for-string first, consistent with the prompt-pack's own string-based patch table.",
+      "Two extra un-cited 'GC'/'COMEX' fallback sites were found while sweeping this group's anchors: nats_feed.py:441 (`exchange: str = \"COMEX\"` default param) and orchestrator.py:756 (`ctx.get(\"instrument\", \"GC\")`). Neither is named in WP1d's bullet or the prompt-pack table. If WP1d's grep-based sweep is line-list-driven rather than pattern-driven, these two will be silently skipped and survive the WP1 'de-gold grep gate' as false negatives until the end-state gate (line 164) catches them — worth confirming WP1's actual implementation greps for the patterns fresh rather than working off the plan's fixed anchor list.",
+      "output_quality._MARKET_TOKENS has no line number in the plan, so there's no drift to detect mechanically — a future refactor of that module could silently move or rename the set without any anchor catching it. Low risk since the WP4 gate diff-tests the module's behavior (byte-identity for GC), but worth the implementer double-checking the set literal is still reachable at src/booksmart/ai/output_quality.py:16 before editing."
+    ],
+    "group": "silent-defaults-prose",
+    "summary": "Every plan anchor in this group (WP1d silent defaults + WP4 prompt frame/persona sites) is still present in current code with unchanged content — nothing was removed by the buysell/killzone changes that touches this group's scope. The only issue is systematic line-number drift (typically 18-46 lines, one outlier at 207 in main.py) from upstream deletions elsewhere in the same files; because WP4's patch mechanism matches by literal OLD-string rather than line number, all nine prompt-pack persona-site patches will still apply correctly once the implementer greps fresh instead of trusting the plan's cited line numbers."
+  },
+  {
+    "anchors": [
+      {
+        "plan_ref": "alembic head 'verify actual head first — files show 0017'",
+        "current": "alembic/versions/0019_drop_program_detections.py (down_revision=0018)",
+        "status": "changed",
+        "note": "Chain is 0001→0019, no branch points; head is 0019, not 0017. 0018 (drop killzone columns, 2026-07-09) and 0019 (drop program_detections, 2026-07-10, same-day as the buysell removal) already exist and are NOT the plan's WP5 migration — they are unrelated cleanups from the killzone-removal and buysell-removal work. WP5's new migration must be numbered 0020, not 0018. script_location='alembic' (alembic.ini:2); versions dir = alembic/versions/."
+      },
+      {
+        "plan_ref": "market_briefs/brief_failures gain instrument TEXT NOT NULL (plan 'alembic 0018')",
+        "current": "src/booksmart/core/booksmart_data_models.py:246-259 (MarketBriefModel), :261-279 (BriefFailureModel); table DDL in alembic/versions/0014_booksmart_data_schema.py:213-241",
+        "status": "present",
+        "note": "Verified: neither table carries an instrument column today (0018 only dropped their killzone column, did not add instrument). The plan's 'verify whether sprint-rebuilt market_briefs/brief_failures already carry instrument — if yes, 0018's column additions shrink' resolves to NO — the column-add work is still needed in full, just under migration number 0020."
+      },
+      {
+        "plan_ref": "system_metrics PK gains instrument",
+        "current": "src/booksmart/core/models.py:219-226 (SystemMetricModel); DDL alembic/versions/0002_add_system_metrics.py:24-31",
+        "status": "present",
+        "note": "PK is (time, component, metric_name) — no instrument column. Hypertable with 1-day compression + 90d retention policy (0002) unchanged since. PK surgery is still required as WP5 describes; hypertable PK-change risk (R2) still applies."
+      },
+      {
+        "plan_ref": "main.py:699-730 plain-table prune list",
+        "current": "src/booksmart/main.py: _plain_table_prune_targets() at lines 645-675 (function), called from prune_plain_tables() 692-740",
+        "status": "moved",
+        "note": "Line numbers shifted (~54 lines earlier than plan cites) but content matches exactly what the plan describes: market_briefs=365d, brief_failures=90d, signals/level_reactions/signal_events/oi_daily=730d, staging_*=90d (settings.retention_staging_days), signal_attempts blob-strip 180d/delete 365d. liquidity_dynamics (not liquidity_markers) is in the list at line 654, confirming the AG-3 legacy-table drop already happened. No news_items entry present (correct — matches plan's 'no prune target')."
+      },
+      {
+        "plan_ref": "liquidity markers → liquidity_dynamics (legacy liquidity_markers dropped by 0017/AG-3)",
+        "current": "src/booksmart/core/models.py:150-177 (LiquidityDynamicsModel, __tablename__='liquidity_dynamics', already has instrument column); alembic/versions/0017_approved_disposals.py:664,693 (drops public.liquidity_markers + public.max_liquidity_levels)",
+        "status": "present",
+        "note": "Confirmed exactly as plan states. liquidity_dynamics already instrument-keyed — no WP5 work needed here beyond what plan already notes."
+      },
+      {
+        "plan_ref": "monitoring/watchdog.py:29 _HEARTBEAT_QUERY",
+        "current": "src/booksmart/monitoring/watchdog.py:29-30",
+        "status": "present",
+        "note": "Line number accurate. Query text verbatim: \"SELECT MAX(time) FROM system_metrics WHERE component = 'heartbeat' AND metric_name = 'alive'\" — no product filter, exactly as plan describes. Adding 'AND instrument = <product>' still required."
+      },
+      {
+        "plan_ref": "HedgingPressureModel.symbol naming untouched; oi_shift_score kept, snapshot_id dropped",
+        "current": "src/booksmart/core/models.py:198-216",
+        "status": "present",
+        "note": "Confirmed: symbol column (not instrument) still present untouched; snapshot_id column absent (dropped by 0017); oi_shift_score present. Matches plan exactly — no action needed."
+      },
+      {
+        "plan_ref": "news_items table absent (to be built in 0018)",
+        "current": "ABSENT as a table; only src/booksmart/telegram/formatters.py:1205 uses 'news_items' as a local variable name for an in-memory list",
+        "status": "absent",
+        "note": "Confirmed no booksmart_data.news_items table exists anywhere in models.py, booksmart_data_models.py, or alembic/versions/. Must be created new (now under migration 0020, not 0018 as plan says)."
+      },
+      {
+        "plan_ref": "delta_metrics retention = 30d (0016), needs extension to ≥120d",
+        "current": "src/booksmart/config.py:430 retention_delta_metrics_days: int = 30; alembic/versions/0016_retention_honesty_compression.py:596 _replace_retention('delta_metrics', 30)",
+        "status": "present",
+        "note": "Confirmed 30d default still live. Extension to ≥120d still needed exactly as plan states."
+      },
+      {
+        "plan_ref": "raw tick-grade hypertables (trades, bbo_quotes, depth snapshots) set to 90d",
+        "current": "src/booksmart/config.py:425-428: retention_trades_days=730, retention_bbo_days=14, retention_mbp_days=14, retention_options_trades_days=730",
+        "status": "changed",
+        "note": "CONFLICT, see flag below — trades is currently 730d by deliberate prior decision (docs/data-storage-sprint-plan.md:238,407 sets trades retention at 730d explicitly), not 90d. bbo_quotes and mbp_snapshots ('depth snapshots') are at 14d today, matching 0013/0016's baseline. Plan's WP5 bullet, read literally, would cut trades 8x (730d→90d) while raising bbo/mbp ~6x (14d→90d)."
+      }
+    ],
+    "deltas": [
+      "Alembic head is 0019, not 0017 as the plan's WP5 text assumed needed verification. Two migrations already landed since the plan was written that WP5 didn't anticipate: 0018 (drop killzone columns — a consequence of the separate killzone removal) and 0019 (drop program_detections — today's date, the buysell/program removal on this branch). WP5's new migration is 0020, and its docstring/rationale must not collide with or duplicate 0018/0019's killzone-column-drop work (market_briefs, brief_failures, signals, staging_signals, signal_attempts, staging_signal_attempts, level_reactions already lost their `killzone` column in 0018 — WP5 should not re-touch that).",
+      "market_briefs and brief_failures do NOT already carry an instrument column (verified against booksmart_data_models.py) — the plan's conditional 'if yes, 0018's column additions shrink' resolves to full column-add work still required, just renumbered to 0020.",
+      "The persistence-audit matrix in the plan text (WP5 paragraph on liquidity_dynamics, hedging_pressure, HedgingPressureModel.symbol, oi_shift_score/snapshot_id) is verified byte-accurate against current code — no changes needed to that paragraph beyond the migration renumbering.",
+      "news_items is confirmed absent as a table (only a same-named local variable exists in telegram/formatters.py, unrelated) — plan's WP5 news-store bullet stands, needs migration 0020 not 0018."
+    ],
+    "flags": [
+      "Migration numbering: the plan writes '0018' throughout WP5 for the instrument-keying + retention + news_items migration. Two unrelated migrations (0018 drop-killzone, 0019 drop-program-detections) already occupy that slot and the next one. Recommend: WP5's migration becomes 0020, and the plan's four occurrences of '0018' in the WP5 paragraph (market_briefs/brief_failures/system_metrics keying, news_items creation, 'Same migration' references) should be read as 0020. This is mechanical, not a product decision — flagging only so the Fable planner doesn't literally create a colliding 0018.",
+      "PRODUCT DECISION — retention target conflict on `trades`: WP5's text says raw tick-grade hypertables (trades, bbo_quotes, depth snapshots) get set to 90d. But `trades` currently retains 730d by an explicit, documented prior decision (docs/data-storage-sprint-plan.md — 730d chosen for the calibration corpus, same document family the calibration-lock harness reasoning in WP5 itself invokes for delta_metrics). Applying WP5's bullet literally would cut trades tick-data history by 8x. Two readings are possible: (a) the plan's WP5 author meant to raise bbo_quotes/mbp_snapshots from 14d→90d and left trades alone (typo/over-generalization — 'raw tick-grade hypertables' loosely including trades when only bbo/mbp needed bumping), or (b) trades genuinely needs to shrink to 90d for storage/compliance reasons not stated in WP5. Recommend (a) — do not touch retention_trades_days or retention_options_trades_days (leave at 730d), only raise retention_bbo_days and retention_mbp_days to 90d — but this is the operator's call, not inferable from code alone.",
+      "The plan's WP5 sentence 'the plain-table prune list (main.py:699-730) stays AS-IS' is directionally correct (do not touch it) but the line numbers are stale (function now at main.py:645-675). No functional risk, but the Fable planner/implementer should be told the current location so they don't go hunting at the wrong lines or assume the anchor is wrong and start 'fixing' it."
+    ],
+    "risks": [
+      "system_metrics PK surgery (time, component, metric_name) → (time, component, metric_name, instrument) is still an open Timescale-hypertable-PK-change risk exactly as R2 in the plan describes; nothing in current code reduces that risk. Confirm hypertable PK-alter mechanics in a scratch DB before running in the prod dark window, and keep the fallback (new instrument-keyed table + compatibility view) ready.",
+      "Because 0018 and 0019 landed very recently (0019 is dated today, 2026-07-10, on this branch), there is a real chance more killzone/program-detection cleanup migrations could land before WP5 actually executes, shifting the head again. The implementer should re-run `alembic heads` immediately before authoring 0020 rather than trusting this recon's '0019 is head' as static fact by execution time.",
+      "The two staging-adjacent columns dropped by 0018 (killzone on staging_signals, staging_signal_attempts, staging_market_briefs's parent tables) mean any WP5 backfill script that assumes a killzone column still exists on those tables (e.g. for join/filter convenience during the instrument backfill) will fail — verified none of the plan's WP5 text relies on killzone, so this is informational only, not a fix needed.",
+      "retention_options_trades_days (730d, config.py:428) is not mentioned anywhere in WP5's raw-tick-grade sentence; if the operator does intend to shrink trades to 90d, options_trades presumably needs the same treatment for consistency — worth deciding together rather than leaving one at 730d and the other freshly set to 90d with no stated rationale for the asymmetry."
+    ],
+    "group": "db-migrations",
+    "summary": "All of WP5's schema/code claims verify accurately against current source except the migration-number anchor: alembic head is 0019 (not 0017/0018 as the plan assumed), because two unrelated migrations — 0018 drop-killzone-columns and 0019 drop-program-detections (dated today) — landed since the plan was written, so WP5's new migration must be 0020. Every other WP5 claim (market_briefs/brief_failures/system_metrics lack instrument, liquidity_dynamics already instrument-keyed with liquidity_markers already dropped, watchdog heartbeat query unfiltered, HedgingPressureModel.symbol/oi_shift_score/snapshot_id state, news_items absent, delta_metrics=30d, plain-table prune list content) checks out byte-for-byte, just at shifted line numbers for the prune-list function."
+  },
+  {
+    "anchors": [
+      {
+        "plan_ref": "WP4: skills/{gc,es,nq}/{market_macro,trader_expert,options_flow}.md fork architecture",
+        "current": "skills/market_macro.md, skills/trader_expert.md, skills/options_flow.md (root, no gc/es/nq subdirs yet)",
+        "status": "present",
+        "note": "Pre-WP4 state as expected — three root files exist, no product subdirs created yet."
+      },
+      {
+        "plan_ref": "skills/specialists/*.md — SEVEN shared files (plan text + pack §5.2 patch list)",
+        "current": "skills/specialists/{cumulative_delta,large_trades,liquidity,options,svi,volume_profile}.md — SIX files",
+        "status": "changed",
+        "note": "buysell_program.md deleted (git status confirms D). Pack §5.1's {{bsp_instrument}} token and §5.2's buysell_program.md patch entry (pack lines 121-122, 133-135) are now orphaned/dead."
+      },
+      {
+        "plan_ref": "prompt_builder.py:399 — daily recap system (site 1)",
+        "current": "src/booksmart/ai/prompt_builder.py:399",
+        "status": "present",
+        "note": "Exact match: \"the end-of-session daily recap analyst for gold futures (GC, COMEX)\"."
+      },
+      {
+        "plan_ref": "prompt_builder.py:472 — weekly recap system (site 2)",
+        "current": "src/booksmart/ai/prompt_builder.py:472",
+        "status": "present",
+        "note": "Exact match: \"the weekly gold-futures (GC) recap analyst\"."
+      },
+      {
+        "plan_ref": "prompt_builder.py:1794 — frame line 1 (site 3)",
+        "current": "src/booksmart/ai/prompt_builder.py:1759",
+        "status": "moved",
+        "note": "f\"- instrument: {instrument} (COMEX gold futures)\\n\" — content identical, line drifted -35."
+      },
+      {
+        "plan_ref": "prompt_builder.py:1795 — frame line 2 (site 4)",
+        "current": "src/booksmart/ai/prompt_builder.py:1760",
+        "status": "moved",
+        "note": "f\"- tick_size: 0.10 USD per oz, 10 USD per tick per contract\\n\" — content identical, line drifted -35."
+      },
+      {
+        "plan_ref": "prompt_builder.py:2177 — _default_macro_system (site 5)",
+        "current": "src/booksmart/ai/prompt_builder.py:2142",
+        "status": "moved",
+        "note": "\"a senior macro-level gold futures (GC) market analyst\" — content identical, line drifted -35."
+      },
+      {
+        "plan_ref": "prompt_builder.py:2185 — _default_trader_system (site 6)",
+        "current": "src/booksmart/ai/prompt_builder.py:2150",
+        "status": "moved",
+        "note": "\"a precision gold futures (GC) signal generator\" — content identical, line drifted -35."
+      },
+      {
+        "plan_ref": "eval.py:222 — brief judge (site 7)",
+        "current": "src/booksmart/ai/eval.py:222",
+        "status": "present",
+        "note": "Exact match."
+      },
+      {
+        "plan_ref": "eval.py:277 — signal judge (site 8)",
+        "current": "src/booksmart/ai/eval.py:277",
+        "status": "present",
+        "note": "Exact match."
+      },
+      {
+        "plan_ref": "orchestrator.py:2380 — veto auditor (site 9)",
+        "current": "src/booksmart/ai/orchestrator.py:2362",
+        "status": "moved",
+        "note": "\"a risk-management auditor for gold futures (GC) signals.\" — content identical, drifted -18. Related pack §7.3 cite orchestrator.py:2391 for the \"capped at <=5 ticks\" veto text; actual current line is 2373 (same -18 drift)."
+      },
+      {
+        "plan_ref": "output_quality.py _MARKET_TOKENS — drop \"comex\"/\"gold\", union spec.prose.vocab_tokens",
+        "current": "src/booksmart/ai/output_quality.py:16-... (literals at lines 27 and 33)",
+        "status": "present",
+        "note": "Module-level set as described; mechanical to edit."
+      },
+      {
+        "plan_ref": "ProductProse / ProductSpec.prose (frozen dataclass fields noun/noun_exchange/noun_hyphen/frame_descriptor/frame_tick_line/vocab_tokens)",
+        "current": "ABSENT — no class ProductProse or ProductSpec anywhere in src/booksmart/, no src/booksmart/products/ dir",
+        "status": "absent",
+        "note": "Expected: WP4 depends on WP0/WP1 landing first per the plan's own dependency graph. Not a WP4-group problem, just confirms no partial/premature implementation exists to reconcile against."
+      },
+      {
+        "plan_ref": "config/templates/gc-default.yaml ai.skills paths",
+        "current": "ABSENT — no config/templates/ dir exists",
+        "status": "absent",
+        "note": "Expected pre-WP3 state. When created, ai.skills should point at skills/market_macro.md etc. (current root paths) until WP4 lands, then skills/gc/*."
+      },
+      {
+        "plan_ref": "pack §5.2 per-file patches for the 6 surviving specialists (cumulative_delta, large_trades, volume_profile, svi, liquidity, options) — line-2 (and other cited-line) OLD strings",
+        "current": "All spot-checked line-2 anchors match verbatim in skills/specialists/*.md",
+        "status": "present",
+        "note": "cumulative_delta.md:2, large_trades.md:2, volume_profile.md:2, svi.md:2, liquidity.md:2, options.md:2 all byte-match the pack's OLD strings exactly."
+      },
+      {
+        "plan_ref": "pack §6 line patches for skills/market_macro.md (lines 3, 38, 40, 74, 157, 474, 768, and §6.4 section at 847-855)",
+        "current": "skills/market_macro.md — all cited line numbers match exactly (spot-checked lines 3, 38, 40, 74, 157, 474, 768, 847)",
+        "status": "present",
+        "note": "File untouched by any branch edits; pack line numbers are currently byte-accurate. BUT file still contains 9 live references to the removed Buy/Sell Program (lines 35, 75, 79, 219, 222, 271, 280, 808, 836), including ctx['program']['regime'] and PROGRAM:<BUY|SELL|NEUTRAL> — see FLAG."
+      },
+      {
+        "plan_ref": "pack §7 line patches for skills/trader_expert.md (lines 3, 50, 148/166/182/333/344/353, 250, 251, 457, 488, 490-491, 538, 592-594, 611-613, 615-621, 381-386, 573, 732, 769, 774, 784, 855-857, 957-961, 974-982)",
+        "current": "skills/trader_expert.md — persona line (3) matches exactly; other cited OLD-string text is still present verbatim but at DRIFTED line numbers (e.g. Gold-Specific Knowledge section is at line 960, not 974-982)",
+        "status": "moved",
+        "note": "This file was independently hand-edited on this branch to strip Buy/Sell Program content (flow \"trio\"->\"duo\", collinearity rules, weighting %, reliability flags, trigger examples, invalidation vocabulary) — see git diff. File shrank from a longer original to 982 lines; every patch target after the edit point has a shifted line number (drift grows toward end of file, roughly -4 to -22 observed). All spot-checked OLD-string content itself is intact and locatable by content search."
+      },
+      {
+        "plan_ref": "pack §8 line patches for skills/options_flow.md (lines 3, 5, 13, 75-91, 130, 133, 140, 187, 189, 195)",
+        "current": "skills/options_flow.md — all cited line numbers match exactly (spot-checked lines 75, 130, 133, 140, 187, 189, 195)",
+        "status": "present",
+        "note": "File untouched by branch edits; pack line numbers currently byte-accurate. Contains one live Buy/Sell Program reference at line 7 (\"SVI + Buy/Sell Program OFI + Cumulative Delta are three transforms\") — see FLAG."
+      },
+      {
+        "plan_ref": "gc-default.yaml skills: block (plan text lines 383-386: macro/trader/options -> skills/market_macro.md etc.)",
+        "current": "matches current root file paths skills/market_macro.md, skills/trader_expert.md, skills/options_flow.md",
+        "status": "present",
+        "note": "No delta — root paths plan cites are correct as pre-WP4 template values."
+      }
+    ],
+    "deltas": [
+      "skills/specialists/ is SIX files, not seven — buysell_program.md deleted (confirms known change #1). Pack §5.1's {{bsp_instrument}} token row and §5.2's buysell_program.md patch entry are now dead weight; the implementer should skip that file (already gone) and drop the token from the token table it introduces into.",
+      "skills/trader_expert.md was independently hand-edited on this branch (visible in `git diff skills/trader_expert.md`) to remove all Buy/Sell Program references as part of the buysell removal — NOT by the symbol-agnostic plan. This shifted essentially every line number in the back half of the file relative to prompt-pack.md §7's citations. The plan's OLD-string content for each cited patch is still present and correct; only the line-number pointers are stale.",
+      "skills/market_macro.md and skills/options_flow.md were NOT touched by the buysell-removal edit — their prompt-pack.md line citations (§6, §8) remain exactly accurate (spot-checked 15+ anchors, zero drift). But both files still read like the Buy/Sell Program is a live data source (ctx['program']['regime'], PROGRAM:<BUY|SELL|NEUTRAL> tokens, 'Buy/Sell program OFI z-score' framing in the flow-trio/collinearity language) even though src/booksmart/ai/context_engine.py never populates a 'program' key and no buysell/program_detections/BuySellConfig symbol remains anywhere in src/booksmart/.",
+      "9 code-persona sites: 5 of 9 line numbers in pack §2.2 match exactly (prompt_builder.py:399,472; eval.py:222,277); 4 drifted by a consistent -35 within prompt_builder.py (frame lines, _default_macro_system, _default_trader_system) and orchestrator.py's veto site drifted -18 (2380->2362, and the related 2391->2373 veto-text cite in §7.3). All content itself is byte-identical to what the plan quotes — pure line-number drift from unrelated prior edits in those files, not from anything WP4-specific.",
+      "ProductProse/ProductSpec and config/templates/gc-default.yaml genuinely do not exist yet — confirms WP4 is strictly downstream of WP0-WP3 per the plan's dependency graph; no partial implementation to reconcile."
+    ],
+    "flags": [
+      "PRODUCT DECISION — skills/market_macro.md and skills/options_flow.md still instruct the LLM to read a Buy/Sell Program signal (ctx['program']['regime'], PROGRAM:BUY/SELL/NEUTRAL tokens) that no longer exists in the runtime context (context_engine.py has no 'program' key; buysell_program module tree is fully deleted from src). skills/trader_expert.md already had this content surgically removed on this branch. Since WP4's stated contract is 'gc = current files moved unchanged' into skills/gc/*, moving market_macro.md/options_flow.md as-is would carry forward instructions referencing a dead context field into the new per-product structure (and pack §6/§8's ES/NQ builds, which copy from the GC file, would propagate the same dead references into skills/es/* and skills/nq/*). Recommend: scrub the same Buy/Sell Program content from market_macro.md and options_flow.md (mirroring the trader_expert.md edit already done) BEFORE or AS PART OF WP4's 'move unchanged' step, and treat prompt-pack.md's byte-identity gate as applying to the POST-scrub GC content, not the current pre-scrub text. This is a genuine content-correctness call outside WP4's mechanical fork+tokenize scope, not something forced by any plan anchor — flagging rather than deciding.",
+      "Cross-group note (not this group's scope to resolve): skills/market_macro.md:850 contains static prose ('Primary killzones: LON2 (05:40-06:30 UTC) and NY2 (11:40-12:30 UTC)'), and skills/trader_expert.md and skills/specialists/cumulative_delta.md also mention killzones. This sits inside my WP4 file set but the underlying killzones Python-constant reconciliation (known change #2 in the task brief) is scoped to a different group — surfacing so that group's findings get cross-checked against these skills-file prose mentions too."
+    ],
+    "risks": [
+      "Implementer must NOT trust prompt-pack.md's line numbers for skills/trader_expert.md (pack §7) — verified drift up to -22 lines from a prior unrelated edit on this branch. Every §7 line-cited patch must be re-located by its OLD-string content, not by line number, or the implementer will patch the wrong text or silently miss the target (the plan's own WP4 gate says 'Any OLD-string patch mismatch -> stop and surface (never adapt)', which is the right posture here — but only works if the implementer greps for content rather than trusting the line number).",
+      "market_macro.md and options_flow.md pack line-numbers ARE currently exact — but if the Flag-1 scrub (removing dead Buy/Sell Program content) happens before or during WP4, those line numbers will drift too. Re-verify at implementation time regardless of which order operator chooses.",
+      "Pack §5.1/§5.2 still reference skills/specialists/buysell_program.md and {{bsp_instrument}} as if live; an implementer following the pack literally without cross-checking the current specialists/ directory listing would go looking for a deleted file. Low risk since it's mechanically detectable (file-not-found), but worth calling out explicitly so it isn't treated as a plan bug requiring investigation.",
+      "No ProductProse/ProductSpec/config scaffolding exists yet in src, confirming WP4 truly cannot start before WP0-WP3 land — any attempt to implement WP4's code-persona parameterization (site map, §2.1-2.3) in isolation will have nothing to hang spec.prose off of."
+    ],
+    "group": "skills-prose",
+    "summary": "WP4's mechanical scaffolding (skills/specialists/*.md — 6 files not 7 since buysell_program.md is confirmed deleted; docs/prompt-pack.md §1,2.1-2.3,4,5,6-8,10 all present and content-accurate) is sound to build from, but two of the three GC skill files have diverged since the pack was authored: market_macro.md and options_flow.md are untouched (pack line numbers exact) yet still instruct the LLM to read a dead ctx['program'] field from the removed Buy/Sell Program, while trader_expert.md was independently scrubbed of that same content on this branch, shifting its pack-cited line numbers by up to -22 with content otherwise intact. ProductProse/ProductSpec and config/templates/gc-default.yaml do not exist yet in src, confirming WP4 is correctly gated behind WP0-WP3 per the plan's dependency graph."
+  },
+  {
+    "anchors": [
+      {
+        "plan_ref": "A.2 `buysell:` template section, line 265 — `BuySellConfig.for_gold() (buysell_program/config.py:135)`",
+        "current": "ABSENT",
+        "status": "absent",
+        "note": "src/booksmart/indicators/buysell_program/ fully deleted (staged D). No BuySell/program_detection symbol anywhere in src/booksmart. skills/specialists/buysell_program.md deleted. tests/test_buysell_program.py deleted (staged)."
+      },
+      {
+        "plan_ref": "WP0/A.2 `concentration:` — 3 ConcentrationConfig construction sites: `detection_manager.py:200`, `large_trades/tracker.py:55,88`",
+        "current": "src/booksmart/indicators/large_trades/tracker.py:55, :88 only",
+        "status": "changed",
+        "note": "detection_manager.py lived under the deleted buysell_program/ dir — that site is gone. Only 2 live construction sites remain, both `ConcentrationConfig(price_anchor=\"last\", close_on_opposite=False)` in large_trades/tracker.py. Plan snapshot/template text must drop the third site."
+      },
+      {
+        "plan_ref": "A.2 `killzones:` template section, line 349 — `killzones/scheduler.py:46 KILLZONES` dict (ASIA1-3/LON1-4/NY1-7 windows, UTC+2 source)",
+        "current": "ABSENT — no KILLZONES dict anywhere in src/*.py",
+        "status": "absent",
+        "note": "Only mention of `KILLZONES` left in the killzones/ dir is inside killzones/killzones.pine (a Pine Script indicator file, not Python — irrelevant to backend config). scheduler.py (163 lines) now contains: KILLZONE_SOURCE_TZ (single tz const), _SESSION_GROUP_SPANS (3 groups: ASIA/LON/NY — coarser than the old 14 slots), session_group_window_utc(), recent_trading_dates(), and KillzoneScheduler.get_current_session() (a 4-bucket UTC-clock model: SYDNEY/ASIA/LONDON/NEW_YORK). No slot table, no activation/next-slot lookup, no per-slot config surface at all."
+      },
+      {
+        "plan_ref": "Architecture section line 53 + R3 (line 175) — `telegram/bot.py:22 import-binds the KILLZONES dict object` (hence mutate-in-place, never rebind)",
+        "current": "src/booksmart/telegram/bot.py:75,100",
+        "status": "changed",
+        "note": "bot.py does NOT import KILLZONES (doesn't exist). TelegramBot.__init__ instead takes `killzone_scheduler=None` as a constructor param (line 75), stored as `self.killzone_scheduler` (line 100). Grepped the whole file: that's the ONLY occurrence — the stored scheduler is never read again in bot.py. main.py:1549 does `killzones = KillzoneScheduler()` and passes it in at :1786 and :2032. The plan's whole rationale for a mutate-in-place configure_killzones() hook (\"rebinding would strand the import-bound dict\") no longer applies — there is no dict to strand."
+      },
+      {
+        "plan_ref": "Architecture line 53 + WP2 — `configure_killzones()` mutator",
+        "current": "ABSENT, and has no target",
+        "status": "absent",
+        "note": "No configure_killzones hook exists; there is no module-level KILLZONES constant left to mutate. This mutator concept is moot as originally scoped."
+      },
+      {
+        "plan_ref": "WP1 1b — `killzones/scheduler.py:10` as a MarketHoursSpec injection call site",
+        "current": "src/booksmart/killzones/scheduler.py:14 — `from ..core.market_hours import CME_HOLIDAYS_2026, ET_TZ`",
+        "status": "moved",
+        "note": "Import line shifted (10→14) but the anchor concept (scheduler consumes CME_HOLIDAYS_2026/ET_TZ from core.market_hours) is still valid for WP1 1b."
+      },
+      {
+        "plan_ref": "WP0/WP1 — `ai/specialists/history.py` `get_bd_session` cross-process read precedent (line 128 A.7 text)",
+        "current": "src/booksmart/ai/specialists/history.py:31 (import), :132 (default session_factory param), :143 (`async with self._session_factory() as db`)",
+        "status": "present",
+        "note": "Confirmed valid precedent: `from ...core.booksmart_data import get_bd_session`, injected as `session_factory=get_bd_session` default on SpecialistHistoryProvider, used via async context manager. WP7d cross-context read should follow this exact shape."
+      },
+      {
+        "plan_ref": "WP2 — `Add pyyaml>=6.0 to pyproject.toml (verified absent)`",
+        "current": "pyproject.toml dependencies list (lines ~10-36)",
+        "status": "absent",
+        "note": "Confirmed: no `yaml` string anywhere in pyproject.toml. Plan's claim holds — pyyaml genuinely needs adding."
+      },
+      {
+        "plan_ref": "graphify-out/ presence (project CLAUDE.md convention, not plan-specific)",
+        "current": "graphify-out/ (GRAPH_REPORT.md, cache/, cost.json, graph.json, manifest.json)",
+        "status": "present",
+        "note": "Graph exists and is queryable; downstream sessions should use graphify query/path/explain per project instructions, then `graphify update .` after edits."
+      },
+      {
+        "plan_ref": "WP7d Δ2 — `feeds/simulator/synthetic_feed.py:35-52` takes tick_size/base_price from spec",
+        "current": "src/booksmart/feeds/simulator/synthetic_feed.py — SyntheticConfig dataclass, `base_price: float = 2350.0`, `tick_size: float = 0.10` (still hardcoded literals, ~line 33-34)",
+        "status": "present",
+        "note": "Anchor is accurate (still a hardcoded dataclass default, not yet spec-derived) — this is a real, still-open TODO, not stale. Note `instrument: str = field(default_factory=get_active_instrument)` already exists — a partial multi-symbol seam is already in place; only base_price/tick_size remain gold-hardcoded."
+      },
+      {
+        "plan_ref": "WP0/A.2 — bare-constructed `FlowAbsorptionConfig()` at `main.py:1551`",
+        "current": "main.py:1551 is now `killzones = KillzoneScheduler()` (session-scheduler instantiation), NOT FlowAbsorptionConfig",
+        "status": "moved",
+        "note": "General warning, not this group's core focus: line numbers across main.py have drifted from the buysell_program deletion and other cleanup. Every plan file:line anchor — not just killzone/buysell ones — needs re-grepping by whichever WP owns it; do not trust plan line numbers anywhere in main.py."
+      }
+    ],
+    "deltas": [
+      "buysell is fully and cleanly gone from src: no BuySell/program_detection symbol survives anywhere in src/booksmart. Drop plan A.2's entire `buysell:` template section, drop the `buysell: 1033` delivery-thread line from A.3's gc.yaml profile, and drop `detection_manager.py:200` from every ConcentrationConfig citation (WP0 snapshot list line 63/64, A.2 concentration comment line 290) — leaving exactly 2 live ConcentrationConfig construction sites (large_trades/tracker.py:55,88), not 3.",
+      "killzones has NOT just lost its buysell association — the Python KILLZONES dict constant itself is entirely gone from src (confirmed via repo-wide grep; only killzones.pine, a non-Python indicator file, still mentions it). This invalidates more of the plan than the operator's framing suggested: the entire A.2 `killzones:` template section (14-slot window map), the `configure_killzones()` mutator, and the stated rationale for mutate-in-place at telegram/bot.py:22 (an import-bind that no longer exists) are all stale as written. What DOES survive in scheduler.py is a much coarser, currently-hardcoded pair of constructs: `_SESSION_GROUP_SPANS` (3 groups — ASIA/LON/NY, feeding `session_group_window_utc()` for the liquidity-heatmap hi/lo calibration) and `KillzoneScheduler.get_current_session()` (a 4-bucket UTC-clock model — SYDNEY/ASIA/LONDON/NEW_YORK — used for brief default-session labeling at main.py:2204,2373,2501,4119). Neither is currently config-driven or per-product; both are module-level constants.",
+      "TelegramBot's `killzone_scheduler` constructor param (bot.py:75, stored at :100) is dead wiring today — set but never read anywhere else in bot.py. The plan's R3 risk item (bot.py:22 import-binding KILLZONES) describes a mechanism that predates this parameter and no longer exists in this form."
+    ],
+    "flags": [
+      "The plan's ES calibration excerpt (A.4) says ES needs its own 'killzones: the calibration doc's §5 equity-session remap (NOT copied from GC)' — but the thing being remapped (a 14-slot KILLZONES window dict) no longer exists in code; only a coarse, hardcoded 3-group/4-bucket UTC-clock scheme remains, used for heatmap hi/lo calibration and brief-session labeling. This is a genuine product decision the code cannot resolve: (a) drop per-product killzone/session templating entirely since the current mechanism is UTC-wall-clock-only and arguably product-agnostic already, or (b) design a NEW per-product session/window override surface (recreating something dict-shaped, or generalizing _SESSION_GROUP_SPANS + get_current_session's hardcoded boundaries off MarketHoursSpec) to satisfy the ES-calibration-plan's §5 remap intent. Recommend surfacing this to whoever owns WP2/WP8 before they transcribe the ES/NQ template sections, since the shape genuinely changed underneath the plan.",
+      "TelegramBot.killzone_scheduler is currently unused dead wiring (stored, never read). Decide whether to keep threading it through in the symbol-agnostic refactor (in case future functionality reads it) or drop the parameter as vestigial cleanup — not mechanically forced either way by the code as it stands."
+    ],
+    "risks": [
+      "Plan file:line anchors have drifted broadly beyond the killzone/buysell surfaces themselves — e.g. main.py:1551 no longer points at FlowAbsorptionConfig() but at KillzoneScheduler() instantiation. Every WP owner must re-grep their own anchors rather than trust the plan's line numbers, including outside this group's scope.",
+      "tests/test_killzone_scheduler.py (still present, not deleted) does `from booksmart.killzones.scheduler import KILLZONES` at line 14-15 and exercises it extensively (14 references to KILLZONES[...] keys/values) — this is a live COLLECTION ERROR today (ImportError) and is very likely one of the '8 collection errors' referenced in the reconciliation context. Someone must decide to rewrite it against get_current_session()/_SESSION_GROUP_SPANS or delete it outright as testing a removed feature; it cannot be fixed as a byte-for-byte port since the underlying mechanism (14 named slots with activation windows) is gone, not renamed.",
+      "The WP0 golden-config-snapshot plan text explicitly lists `KILLZONES` as a value to serialize into the byte-equivalence fixture (line 64) — this key must simply be dropped from the snapshot scope (there is nothing left to snapshot), not treated as a byte-equivalence gap to fix.",
+      "tests/ai/test_specialist_panel.py:250 has a comment mentioning 'buysell_program' as a cache-key path fragment in a regression-test docstring — cosmetic only (not an import, not a collection error), but worth a grep-and-clean pass whenever that test file is next touched."
+    ],
+    "group": "killzone-buysell-tests",
+    "summary": "buysell is cleanly and completely gone from src (no residue anywhere), so the plan's buysell template section, its one surviving ConcentrationConfig citation, and its delivery thread can simply be deleted from the plan text with no ambiguity. killzones is a bigger surprise than the reconciliation brief implied: the Python KILLZONES dict itself (not just its buysell tie-in) is entirely gone, replaced by a much coarser hardcoded 3-group/4-bucket UTC-clock scheme with no config surface — invalidating the plan's killzones template section, its configure_killzones() mutator, and its bot.py import-bind rationale, and raising a genuine product question about whether/how ES needs its own session-window remap given the mechanism it was meant to remap no longer exists."
+  }
+]

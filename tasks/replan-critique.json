@@ -1,0 +1,82 @@
+{
+  "verdict": "needs-revision",
+  "gaps": [
+    {
+      "severity": "blocker",
+      "wp": "WP3",
+      "issue": "Spine self-contradiction: the WP3 loader guard ('mode: live with zero/placeholder chat_id/thread ids -> startup error') rejects the spine's own GC parity profile, which carries hedging_0dte: 0 and signals_staging: 0 under mode: live. These zeros are the real current defaults (src/booksmart/config.py:369 hedging_0dte_thread_id=0, :374 signals_staging_thread_id=0), so parity REQUIRES accepting them. WP3's gate loads the gc profile (gc profile == WP0 fixture), so the guard as written fails the gate -> stop-on-contradiction on the critical path while the operator sleeps; if the implementer instead weakens the guard by judgment, that violates stop-on-gap.",
+      "fix": "Pin the guard semantics to chat_id only: error iff mode == live AND delivery.chat_id in {unset, '', '0', 0}. Zero-valued THREAD ids remain legal (today's live convention). ES/NQ drafts (chat_id: '0') are still structurally blocked, which is the guard's whole purpose; mode: observe suppresses sends regardless (double-safe, unchanged). Add three guard unit tests to WP3: config/profiles/gc.yaml loads under mode: live; es-draft.yaml under mode: live errors; es-draft.yaml under mode: observe loads."
+    },
+    {
+      "severity": "major",
+      "wp": "WP0 / §2.2 gate",
+      "issue": "The no-net-new baseline mechanism silently disarms the re-pinned prompt byte-identity guard (OD-4 / §2.4). The four _GOLDEN_* sha256 pins at tests/ai/test_prod_orchestrator_unchanged.py:240-243 are captured in tasks/baseline-tests.txt as pre-existing failures. WP0 re-pins them green, but §2.2 only mandates baseline-file updates for deleted/renamed tests — so if WP1d/WP2/WP4 later breaks GC prompt bytes, these tests fail again, Compare-Object finds them already listed in the baseline, reports no net-new, and the gate passes. The exact regression §2.4 exists to catch would sail through WP1–WP4.",
+      "fix": "Amend §2.2/WP0: the WP0 re-pin commit MUST also remove the re-pinned test node-ids from tasks/baseline-tests.txt (with an explanatory commit message). Generalize the rule: any baseline failure a WP intentionally fixes is stripped from the baseline file in the same commit, so a re-break is net-new. Additionally list tests/ai/test_prod_orchestrator_unchanged.py in §2.2 gate item 2 as must-pass from WP0 onward, alongside tests/test_config_golden_snapshot.py."
+    },
+    {
+      "severity": "major",
+      "wp": "WP8",
+      "issue": "Incomplete enumeration: the ES/NQ §9 templates the spine orders transcribed 'verbatim minus killzones' both contain a buysell: stanza (docs/es-calibration-plan.md:337, docs/nq-calibration-plan.md:338). §5.1's buysell consequences cover A.2/A.3/WP0/WP4/WP5 but never WP8. A verbatim-minus-killzones transcription feeds a buysell: section to the WP2 strict loader (unknown section -> error), failing the WP8 boot smoke; a literal implementer hits transcribe-verbatim vs no-schema contradiction -> stop-on-gap overnight.",
+      "fix": "Amend the WP8 row and §5.1: es/nq-draft.yaml transcribe calibration §9 minus the killzones: stanza AND minus the buysell: stanza (both sections have no loader schema and no runtime surface). Record both omissions in tasks/lessons.md + tasks/OPERATOR-TODO.md next to the existing killzone-tables note. Cosmetic: the calibration docs' §4.3 buysell and '3 construction sites' notes are historical inputs, not corrected."
+    },
+    {
+      "severity": "major",
+      "wp": "WP0 / WP1c (Δ1)",
+      "issue": "Δ1 makes the golden fixture date-dependent. Post-Δ1 the no-env default of RithmicOptionsConfig.options_underlying_contract derives from the ACTIVE front month (calendar-clock-dependent). §2.3 prescribes 'one documented fixture update' — i.e. the fixture stores a derived literal such as GCQ6 — which starts failing the golden byte-equivalence gate spontaneously when GC's front month rolls (roll_days=5 before first notice; the GCQ6 roll lands ~late July 2026, plausibly mid-workstream and certainly before the operator's post-wake verification or the ES/NQ soak). It would present as an unexplained fixture diff = stop-on-contradiction.",
+      "fix": "Give Δ1 the same out-of-fixture treatment as fetch_interval_min/Δ2/Δ3: WP0 excludes options_underlying_contract from tests/fixtures/golden_config_gc.json (documented in the snapshot test), and WP1c adds a dedicated frozen-clock unit test asserting the derived default equals calendar.get_front_month(frozen_date).symbol for a pinned date (e.g. 2026-07-10 -> GCQ6) plus an env-override case. Amend the §2.3 Δ1 row accordingly ('fixture exclusion + frozen-clock spec test, its own commit')."
+    },
+    {
+      "severity": "major",
+      "wp": "§3 / WP3 / §7",
+      "issue": "Checkpoint self-contradiction: §3 lists '(1) after WP3' among 'operator checkpoints (hard stops)' and the WP3 row says 'CHECKPOINT after gate', while §3's own closing sentence says 'Building code/files never requires a checkpoint; only activation does' and §1/§7 mandate building ALL code to completion while the operator sleeps. At WP3 close the implementer cannot satisfy both readings: halting overnight breaks the deferral; continuing violates a listed hard stop.",
+      "fix": "Reclassify the after-WP3 checkpoint as a non-blocking review record: at WP3 close, write the gate results + a review request into tasks/OPERATOR-TODO.md and proceed immediately into the WP4/WP5/WP6/WP7/WP7b parallel set. Hard stops are exactly and only: any mode: live flip, GC relaunch, executing migration 0020 against prod (D:/booksmart-data), and launching a live-data ES/NQ observe soak. Update §3's list and the WP3 row to say 'REVIEW RECORD (non-blocking)'."
+    },
+    {
+      "severity": "minor",
+      "wp": "WP8 / §7.5",
+      "issue": "Ambiguity between WP8's gate ('boot smokes as planned' — the plan's FEED_MODE=synthetic BOOKSMART_PROFILE=... 10-minute smoke) and §7.5's checkpoint 'authorize ES/NQ observe boots'. An implementer could read the WP8 smoke as a checkpointed 'observe boot' and stall WP8 overnight.",
+      "fix": "State in the WP8 row: the synthetic-mode boot smokes (transient, mode: observe, placeholder ids, zero outbound sends) are part of the build gate and need no authorization; §7.5's checkpointed item is attaching to the live bridge/NATS for the real observe soak."
+    },
+    {
+      "severity": "minor",
+      "wp": "WP1c",
+      "issue": "Stale-anchor undercount: beyond the _SPOT_FALLBACK dict at nats_options_feed.py:638, two independent hardcoded 3400.0 literals survive as .get() defaults at nats_options_feed.py:1095 and :1616 (self._SPOT_FALLBACK.get(underlying, 3400.0)). Migrating only :638 to spec.reference_price leaves a gold-tuned fallback-of-the-fallback that diverges after Δ3 (dict says 4185.0, .get default still 3400.0).",
+      "fix": "Add to WP1c: sweep nats_options_feed.py for the 3400.0 literal — replace the :1095/:1616 .get() defaults with spec.reference_price (or drop the redundant default once the dict is spec-fed). Verify with rg '3400' on the file at WP1c close."
+    },
+    {
+      "severity": "minor",
+      "wp": "WP1a",
+      "issue": "§4 says the month-code maps have 4 internal refs that 'must move together' (contract_calendar.py:35,120,151,401); actual count is 6 — NUM_TO_MONTH_CODE is also referenced at :374 and :412. If the hoist deletes the ClassVars and rewrites only the four listed refs, :374/:412 raise at runtime on chain/roll paths.",
+      "fix": "Amend the WP1a instruction to be pattern-driven: hoist the dicts module-level and update EVERY MONTH_CODE_TO_NUM/NUM_TO_MONTH_CODE reference (currently 6: :35,:120,:151,:374,:401,:412), or keep ClassVar aliases pointing at the module-level dicts so self.-qualified refs keep working. tests/test_contract_calendar.py remains the regression surface."
+    },
+    {
+      "severity": "minor",
+      "wp": "WP9 / end-state gate",
+      "issue": "The plan's de-gold grep gate (verification 4: rg '\"GC\"|GCM|for_gold|is_gc_market_open|GOLD MARKET|COMEX|\"GLD\"' over src/booksmart) will hit killzones/scheduler.py docstrings — 'COMEX' at ~:137/:139/:154 and an 'is_gc_market_open' prose mention at ~:140 — in a module the spine explicitly leaves untouched and that the plan's allowlist (products/gc.py, deprecated market_hours shims, dead core/types.py) does not cover. Guaranteed non-allowlist hits at the final gate -> stop-on-gap. (killzones.pine has no gate-pattern tokens — verified.)",
+      "fix": "Pre-amend the end-state allowlist in the spine/WP9: add src/booksmart/killzones/scheduler.py (docstring/comment-only mentions, no live GC literals). Have WP9 re-run the gate and classify any other comment-only stragglers explicitly rather than improvising."
+    },
+    {
+      "severity": "minor",
+      "wp": "WP1b / §4",
+      "issue": "The §4 market-hours table — introduced with 'Trust this table over every plan citation' — omits options/feeds/nats_options_feed.py's two live is_gc_market_open call sites (:1165, :1206), which the plan cites and recon confirmed. The WP1b pattern sweep would catch them, but the table's implied completeness invites list-driven work that skips them.",
+      "fix": "Add the row to §4 (or an explicit 'plus options/feeds/nats_options_feed.py:1165,:1206' to the WP1b bullet). Note they are GC-only in practice (ES/NQ use the CBOE feed), so the migration is mechanical shim->spec with zero ES/NQ behavior riding on it."
+    },
+    {
+      "severity": "minor",
+      "wp": "WP4",
+      "issue": "No collision protocol between the §5.1.5 buysell scrub and the pack §6/§8 OLD-string patches. Scrub targets sit adjacent to patch targets (e.g. market_macro.md buysell ref :75 vs pack patch at :74; options_flow.md ref :7 vs patches at :5/:13). If the scrub rewrites text a pack patch's OLD string spans, the later string-match fails -> stop-on-contradiction mid-WP4 with no ruling on which text wins.",
+      "fix": "Add one rule to §5.1.5/WP4: the scrub is minimal (remove/adjust only buysell-referencing sentences; never modify text that any pack §6/§8 OLD string targets), and immediately after the scrub commit, mechanically verify every pack §6/§8 OLD string still matches (grep per patch) BEFORE starting the fork — a mismatch is a scrub defect to fix in the scrub commit, not a pack deviation."
+    }
+  ],
+  "open_decisions": [
+    "Ratify OD-1 (killzones config surface dropped entirely; 4-band UTC classifier serves all products) — default taken, verified against code: no Python killzone config surface remains.",
+    "Ratify OD-2 retention (trades/bbo/mbp -> 90d, delta_metrics -> 120d, options_trades stays 730d). Note: this is effectively already locked — plan decision 16 (2026-07-07) and the shared-spine topology ruling both say 90d raw retention; the recon's 730d dissent cites the older storage-sprint doc. Veto window stands: nothing older than 90d exists until ~mid-September 2026.",
+    "Ratify OD-3 (buysell scrub of skills/market_macro.md + skills/options_flow.md pre-WP4; byte-identity gate applies post-scrub).",
+    "Ratify OD-4 (WP0 re-pin of the four _GOLDEN_* prompt hashes in tests/ai/test_prod_orchestrator_unchanged.py) — with the required companion fix: the re-pinned test ids are removed from tasks/baseline-tests.txt in the same commit (gap #2), otherwise the guard is inert.",
+    "OD-5 CBOE endpoint/ToS: genuinely operator-owned — setting CBOE_BASE_URL to the free gflows endpoint and launching any ES/NQ soak constitutes recorded ToS acceptance; the paid same-shape endpoint is the compliant path.",
+    "OD-6 branch handling: merging remove-buysell-program and symbol-agnostic to main is the operator's call after reviewing the parity evidence.",
+    "OD-7 _SESSION_GROUP_SPANS stays a GC-tuned module constant for the ES/NQ observe soak; decide post-soak whether a session_groups: template section is warranted.",
+    "Telegram provisioning on waking (unchanged from §7): 2 new BotFather tokens (ES/NQ), supergroup + monitoring chat ids, 7 topic thread ids; then the ES/NQ placeholder swap and GC slim-topology edit.",
+    "Deploy-window actions (unchanged): fresh backup -> alembic 0020 (re-verify heads first) -> retention verification; refresh RITHMIC_INSTRUMENTS/RITHMIC_FRONT_MONTH_TRACK concrete contracts."
+  ]
+}
