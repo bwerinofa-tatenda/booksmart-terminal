@@ -30,6 +30,18 @@ To move ES/NQ off placeholders and onto the slim per-asset topology:
   **confirm whether `trades` should shrink to 90d BEFORE the migration runs** (this is the sole
   decision-16 tension; everything else in `0020` is settled).
 - **OD-7 `_SESSION_GROUP_SPANS`** stays a GC-tuned module constant; revisit per-product after the soak.
+- **WP8 draft-template omissions (GAP-3).** `config/templates/{es,nq}-draft.yaml` transcribe the
+  calibration §9 YAML verbatim **minus** the `killzones:` stanza (OD-1 — no loader schema / runtime
+  surface; the 4-band UTC classifier serves all products) and **minus** the `buysell:` stanza (§5.1 —
+  dimension removed). `AnalysisTemplate` models neither, so the loader would hard-error on them.
+  The equity-session killzone remap stays a non-goal until a killzone config surface is re-introduced.
+- **WP8 ES/NQ UOA source is DRAFT / probe-gated (`features.uoa: false`).** `products/es.py` / `nq.py`
+  carry a real CME options-on-futures UOA source (roots + spaced-symbol grammar from the confirmed
+  2026-07-10 probe, `docs/es-nq-options-symbology-probe.md`; micros MES/MNQ excluded). But the
+  **expiry wall-time (`15:00 America/Chicago`) and strike-interval fields are placeholder drafts** —
+  finalize them when you enable the tap. `features.uoa` is **false** in both draft profiles; flipping
+  it true + running a live soak is **HARD STOP 4**. Before enabling, also clear the two pre-flagged
+  blockers in §H (the GC-hardwired UOA tap discovery seed root; the backfill-seeder multiplier).
 
 ## C. Hard stops — I will NOT do these; only you trigger them
 - **Execute migration `0020` against prod** (`D:/booksmart-data`) — run only in the dark window against
@@ -167,6 +179,30 @@ _Per-WP flagged items (appended as work proceeds):_
     "0m ago" age. rvol = today's cumulative session volume ÷ mean cumulative volume to the same
     elapsed-into-session point across up to 20 prior sessions (holiday-aware, sibling market-hours). The
     read is time-boxed (2s) so a hung DB never blocks brief generation.
+
+- **WP8 (ES/NQ draft artifacts + Δ3) — gate green, decisions:**
+  - **Gate outputs.** Full baseline: **zero net-new** failures vs `tasks/baseline-tests.txt`. Golden
+    config fixture **untouched** (Δ3 `reference_price` is a ProductSpec field, excluded from the
+    fixture). Ruff **no-new** on touched files. New tests: `tests/test_equity_index_calendar.py`,
+    `tests/test_es_nq_products.py`, `tests/integration/test_wp8_boot_smoke.py`; `test_synthetic_feed_spec.py`
+    updated for Δ3. `graphify update .` run.
+  - **GAP-6 synthetic boot smoke (this WP's gate).** All three profiles boot under
+    `FEED_MODE=synthetic python -m booksmart` and log the right instrument — `Active instrument:
+    ESU6:CME` / `NQU6:CME` / `GCV6:COMEX` — with template-fed indicators (`LiquidityHeatmap … cluster=
+    16/60/20ticks`). The UOA tap is NOT constructed (features.uoa false). The only boot error is the
+    local Postgres auth (environmental, caught/degraded — not a WP8 defect). Codified deterministically
+    in `test_wp8_boot_smoke.py` (no live DB/NATS).
+  - **Integration fix (surfaced by the boot smoke).** `ActiveInstrumentProvider.__init__` rebuilt the
+    product calendar with `type(spec.calendar)(roll_days=…)` — a GC-only single-arg reconstruction that
+    broke on `EquityIndexContractCalendar` (needs root/exchange). Fixed generically with
+    `copy.copy(spec.calendar)` + roll-days override (GC byte-identical). See lessons.md.
+  - **Δ3.** GC `reference_price` refreshed 3400.0 → 4185.0 (2026-07-03 settle). Both consumers read it
+    dynamically (`SyntheticConfig.base_price`, `NatsOptionsFeed._SPOT_FALLBACK["GC"]`), so the one-line
+    spec change propagated; pinned in `test_es_nq_products.py`.
+  - **Draft uoa_source values I authored (ratify at enablement).** Expiry wall-time `15:00 America/Chicago`
+    and strike intervals (ES 5/25, NQ 25/100) on the ES/NQ `RithmicOptionsSpec` are placeholder drafts —
+    the roots + grammar are probe-real, these numeric fallbacks are not. They have zero runtime effect
+    while `features.uoa: false` (the tap never constructs). See §B.
 
 ## H. Optional cleanups (non-blocking)
 - **WP3 recorder capture dedup — same-exchange residual.** The recorder now scopes futures-tick capture by

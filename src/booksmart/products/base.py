@@ -181,6 +181,93 @@ class GCOptionSymbology:
         )
 
 
+class EquityIndexOptionSymbology:
+    """CME equity-index (ES / NQ) options-on-futures symbology — DRAFT, probe-gated.
+
+    Grammar (live Rithmic probe 2026-07-10, ``docs/es-nq-options-symbology-probe.md``)::
+
+        {root}{monthCode}{yearDigit} {C|P}{strike}
+
+    a SPACE before the C/P, an integer strike, month codes ``F G H J K M N Q U V X Z``
+    (Jan…Dec), year = last digit. Full-size roots only — the micro roots (``MES`` /
+    ``MNQ``) are intentionally NOT registered so micro prints are dropped from the
+    E-mini UOA tap. The allowed roots are passed at construction (they mirror the
+    owning :class:`RithmicOptionsSpec`'s ``monthly_roots`` / ``weekly_roots``), so a
+    print whose product root is neither an ES/NQ full-size root nor a valid month
+    code is rejected — GC (``OG``…) symbols therefore parse to ``None`` here.
+
+    Only ``parse`` is consumed (by the WP7b UOA tap, ``NatsOptionsFeed._parse_symbol``);
+    on the live path per-root expiry comes from bridge discovery, so no expiry helper
+    is wired here. FLAGGED UNVERIFIED against a live CME options subscription:
+    enabling the tap (``features.uoa``) is the operator's post-probe activation step
+    (hard stop 4).
+    """
+
+    _MONTH_CODE_TO_NUM: ClassVar[dict[str, int]] = {
+        "F": 1, "G": 2, "H": 3, "J": 4, "K": 5, "M": 6,
+        "N": 7, "Q": 8, "U": 9, "V": 10, "X": 11, "Z": 12,
+    }
+
+    def __init__(
+        self, *, monthly_roots: Sequence[str], weekly_roots: Sequence[str]
+    ) -> None:
+        self._monthly = frozenset(monthly_roots)
+        self._weekly = frozenset(weekly_roots)
+
+    def parse(self, symbol: str) -> dict | None:
+        """Parse a CME ES/NQ options-on-futures symbol into the standard shape.
+
+        Returns the same dict shape as ``options.feeds.config.parse_option_symbol``
+        (``month``, ``year_digit``, ``option_type`` as ``"CALL"``/``"PUT"``,
+        ``strike``, ``is_weekly``, ``week``) or ``None`` for an unsupported symbol.
+        """
+        if " " not in symbol:
+            return None
+        root_token, _, strike_token = symbol.partition(" ")
+        if len(root_token) < 3 or len(strike_token) < 2:
+            return None
+
+        type_field = strike_token[:1]
+        strike_field = strike_token[1:]
+        if type_field not in ("C", "P"):
+            return None
+
+        product = root_token[:-2]
+        month_code = root_token[-2]
+        year_char = root_token[-1]
+        if month_code not in self._MONTH_CODE_TO_NUM:
+            return None
+
+        is_weekly = product in self._weekly
+        if not is_weekly and product not in self._monthly:
+            # Excludes micros (MES/MNQ) and any foreign root (e.g. GC's OG).
+            return None
+
+        try:
+            year_digit = int(year_char)
+            strike = int(strike_field)
+        except ValueError:
+            return None
+
+        return {
+            "month": self._MONTH_CODE_TO_NUM[month_code],
+            "year_digit": year_digit,
+            "option_type": "CALL" if type_field == "C" else "PUT",
+            "strike": float(strike),
+            "is_weekly": is_weekly,
+            "week": self._week_of(product) if is_weekly else None,
+        }
+
+    @staticmethod
+    def _week_of(product: str) -> int | None:
+        """Week number carried by a weekly/daily root (``EW2``→2, ``QN3``→3,
+        ``E1A``→1); ``None`` for a rootful weekly with no week digit (``EW``)."""
+        for ch in product:
+            if ch.isdigit():
+                return int(ch)
+        return None
+
+
 @dataclass(frozen=True)
 class RithmicOptionsSpec:
     """Rithmic/GC arm of :data:`OptionsSpec` — today's GC fields verbatim.
@@ -197,7 +284,12 @@ class RithmicOptionsSpec:
     exchange: str = "COMEX"
     monthly_roots: tuple[str, ...] = ("OG",)
     weekly_roots: tuple[str, ...] = ()
-    symbology: GCOptionSymbology = field(default_factory=GCOptionSymbology)
+    # GC uses ``GCOptionSymbology`` (the default); the ES/NQ UOA source (§5.7)
+    # carries an ``EquityIndexOptionSymbology``. Both expose ``.parse`` (the only
+    # method the tap consumes).
+    symbology: "GCOptionSymbology | EquityIndexOptionSymbology" = field(
+        default_factory=GCOptionSymbology
+    )
     expiry_local_time: str = "12:30"
     expiry_timezone: str = "America/Chicago"
     strike_interval_near: float = 10.0

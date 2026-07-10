@@ -7,7 +7,9 @@ a silent gold fallback.
 from __future__ import annotations
 
 from .base import ProductSpec
+from .es import ES
 from .gc import GC
+from .nq import NQ
 
 _REGISTRY: dict[str, ProductSpec] = {}
 
@@ -70,3 +72,5 @@ def get_product_for_symbol(symbol: str) -> ProductSpec:
 
 
 register(GC)
+register(ES)
+register(NQ)

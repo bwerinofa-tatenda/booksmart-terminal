@@ -539,3 +539,64 @@ class GCContractCalendar(ContractCalendar):
 
         # Find last business day
         return self._nth_last_business_day(last_day, 1)
+
+
+class EquityIndexContractCalendar(ContractCalendar):
+    """Calendar for CME equity-index futures (ES / NQ).
+
+    ES and NQ trade the quarterly cycle H/M/U/Z (Mar/Jun/Sep/Dec). Both are
+    CASH-SETTLED: the contract's Last Trade Date is the **third Friday of the
+    contract month** (the same day the settlement index prints), and there is no
+    physical-delivery notice. So First Notice Date is defined as the expiry
+    itself, and the roll window is measured off it exactly as GC's is off first
+    notice. One class serves ES and NQ; ``root`` / ``exchange`` are passed at
+    construction (both CME).
+    """
+
+    EQUITY_MONTH_CODES: ClassVar[tuple[str, ...]] = ("H", "M", "U", "Z")
+
+    # ES/NQ contract months (quarterly)
+    EQUITY_CONTRACT_MONTHS: ClassVar[tuple[int, ...]] = (3, 6, 9, 12)
+
+    # Default roll window: days before first notice (= expiry here) to start rolling
+    DEFAULT_ROLL_DAYS: ClassVar[int] = 5
+
+    def __init__(
+        self, *, root: str, exchange: str, roll_days: int = DEFAULT_ROLL_DAYS
+    ) -> None:
+        """Initialize the calendar with the product's root/exchange + roll window.
+
+        Args:
+            root: Root symbol ("ES" or "NQ").
+            exchange: Exchange code ("CME").
+            roll_days: Number of business days before expiry to trigger roll.
+        """
+        super().__init__(
+            root=root,
+            exchange=exchange,
+            contract_months=self.EQUITY_CONTRACT_MONTHS,
+            roll_days=roll_days,
+        )
+
+    def calculate_expiry(self, month_code: str, year: int) -> date:
+        """Last Trade Date = third Friday of the contract month.
+
+        Args:
+            month_code: Contract month code (e.g., "U" for September).
+            year: Contract year.
+
+        Returns:
+            The third Friday of the contract month.
+        """
+        month = MONTH_CODE_TO_NUM[month_code]
+        # weekday 4 = Friday; 3rd occurrence.
+        return self._nth_weekday(year, month, 4, 3)
+
+    def calculate_first_notice(self, month_code: str, year: int) -> date:
+        """Cash-settled: no delivery notice — FND := expiry (third Friday).
+
+        The roll window (``roll_days`` business days) is measured off this date,
+        so the front month rolls a few days before the third Friday, just as GC
+        rolls a few days before first notice.
+        """
+        return self.calculate_expiry(month_code, year)

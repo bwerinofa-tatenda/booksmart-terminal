@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from .base import (
     CboeIndexOptionsSpec,
+    EquityIndexOptionSymbology,
     GCOptionSymbology,
     MarketHoursSpec,
     OptionsSpec,
@@ -11,7 +12,9 @@ from .base import (
     ProductSpec,
     RithmicOptionsSpec,
 )
+from .es import ES
 from .gc import GC
+from .nq import NQ
 from .profiles import (
     DeliveryConfig,
     FeaturesConfig,
@@ -38,7 +41,10 @@ __all__ = [
     "RithmicOptionsSpec",
     "CboeIndexOptionsSpec",
     "GCOptionSymbology",
+    "EquityIndexOptionSymbology",
     "GC",
+    "ES",
+    "NQ",
     "get_active_product",
     "get_product",
     "get_product_by_root",

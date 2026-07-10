@@ -1,0 +1,22 @@
+# ES DRAFT profile (WP8) — observation soak. mode: observe runs the FULL pipeline +
+# DB persistence but suppresses every outbound Telegram send, so the placeholder
+# delivery ids below never broadcast. Real ids are assigned when the operator's
+# supergroup / topics exist (OPERATOR-TODO §A) — the # TODO-OPERATOR lines.
+#
+# features.uoa is FALSE: the ES CME options-on-futures UOA tap (§5.7) stays
+# unconstructed until the operator flips this true post-probe. Flipping it true and
+# running a live soak is HARD STOP 4 (the symbology probe cleared entitlement on
+# 2026-07-10 but the tap remains draft/unverified — OPERATOR-TODO §B).
+meta: { id: es-draft, description: "ES observation soak - options first-class via CBOE, broadcasts suppressed" }
+instances:                         # v1: exactly one instance enforced
+  - instance_id: es
+    product: ES
+    template: config/templates/es-draft.yaml
+    mode: observe                  # observe suppresses outbound Telegram sends
+    delivery:                      # slim map (plan A.6); ids assigned at provisioning
+      chat_id: "0"                 # TODO-OPERATOR: real supergroup chat id
+      tag_messages: true           # required in shared chats (per-product tag)
+      threads: { briefs: 0, signals: 0, news: 0 }   # TODO-OPERATOR: real topic thread ids
+    # decisions 9/14/15: options LIVE via CBOE; ES broadcasts equity news to the
+    # shared topic; cross-market sibling is NQ (WP7d). uoa false — operator flip.
+    features: { options: true, news: broadcast, uoa: false, cross_context: [NQ] }

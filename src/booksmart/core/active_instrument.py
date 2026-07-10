@@ -22,6 +22,7 @@ a roll command to the bridge.
 
 from __future__ import annotations
 
+import copy
 import inspect
 import logging
 import os
@@ -129,7 +130,14 @@ class ActiveInstrumentProvider:
         if calendar is None or exchange is None:
             spec = get_product_by_root(root_symbol)
             if calendar is None:
-                calendar = type(spec.calendar)(roll_days=roll_days)
+                # Reuse the product's calendar, overriding only the roll window. A
+                # shallow copy avoids mutating the shared spec calendar and works for
+                # every calendar subclass regardless of constructor signature
+                # (GCContractCalendar takes roll_days only; EquityIndexContractCalendar
+                # needs root/exchange). Behaviour is a pure function of the calendar's
+                # attributes, so GC stays byte-identical.
+                calendar = copy.copy(spec.calendar)
+                calendar.roll_days = roll_days
             if exchange is None:
                 exchange = spec.exchange
         self._calendar = calendar

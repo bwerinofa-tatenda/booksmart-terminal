@@ -1,0 +1,139 @@
+# ES AnalysisTemplate — DRAFT (WP8). Transcribed VERBATIM from docs/es-calibration-plan.md
+# §9 (fenced YAML + the extended-fields / cob / tier paragraph), MINUS the `killzones:`
+# stanza (OD-1 — no loader schema / runtime surface) and MINUS the `buysell:` stanza
+# (§5.1 — dropped; §9 already carries none). Precedence: env var > this file > dataclass
+# default. status: draft — every [L]-flagged value re-measures in the observe soak (§8).
+meta: { id: es-draft, product: ES, status: draft, calibrated: null }
+# Derivation key: [family; GC anchor; confidence H/M/L]. L = must re-measure in soak (§8).
+
+absorption:
+  trigger_volume: 500            # [RTH-rate x12 vs ADV x8.5; GC 50; L band 250-750]
+  confirmation_window_ms: 45000  # [time; H]
+  cooldown_ms: 30000             # [time; H]
+  sweep_min_volume: 750          # [RTH-rate; GC 100; L band 500-1250]
+  break_band_ticks: 3            # [ATR 0.42% -> 1.7t, noise floor; GC 5t; M]
+  hold_band_ticks: 2             # [ATR 0.25%; GC 3t; M]
+
+flow_absorption:
+  delta_threshold_5m: 1750       # [p95 |delta| rule, interim ADV x8.5; GC 200; M]
+  returns_floor_5m_points: 4.0   # [ATR x0.836; GC 5.0; M]
+  delta_threshold_10m: 3500      # [GC 400; M]
+  returns_floor_10m_points: 8.0  # [GC 10.0; M]
+  ft_returns_floor_points: 4.0   # [GC 5.0; M]
+  min_window_fill_pct: 0.5       # [ratio; H]
+  ft_resolve_grace_s: 60.0       # [time; H]
+  cooldown_5m_s: 300.0           # [time; H]
+  cooldown_10m_s: 600.0          # [time; H]
+
+concentration:
+  burst_timeout_seconds: 5.0     # [time; H]
+  price_tolerance_ticks: 2       # [price-fraction ~= tick-parity; GC 2; M]
+  window_seconds: 300.0          # [time; H]
+  min_window_volume: 400         # [RTH-rate; GC 50; L band 250-600]
+
+svi:
+  bucket_volume: 4000            # [0.43% of ADV, measured; GC 500; M]
+  short_window: 10
+  long_window: 50
+  warm_up_buckets: 20
+  directional_min_buckets: 5
+  divergence_min_price_move: 0.25  # [1 tick; H]
+
+large_trades:
+  threshold_contracts: 100       # [p99.75-of-prints rule; GC 20=p99.75 @5.3% vol; L band 50-150 -> soak day 1]
+  recent_alert_limit: 10
+  followthrough_1m_threshold: 800    # [1.1x avg 1-min vol; GC 100; M]
+  followthrough_5m_threshold: 4000   # [1.1x avg 5-min vol; GC 500; M]
+  followthrough_1m_window_seconds: 60.0
+  followthrough_5m_window_seconds: 300.0
+
+heatmap:
+  depth_levels: 3000             # [whole-book sentinel; H]
+  cluster_ticks: 16              # [price-fraction 0.048% -> 4.0 pts; GC 20t=$2; M]
+  min_cluster_persistence_pct: 0.10
+  min_cluster_volume: 500        # [depth family; GC 5 vs touch 1.8; L band 200-1000]
+  marker_threshold: 500          # [depth family; GC 10; L band 250-1000]
+  distance_clip_dollars: 175.0   # [1.67 ATR; GC $200; M]
+  top_n_per_side: 8
+  hilo_enabled: true
+  naked_near_max_ticks: 70       # [0.167 ATR = 17.5 pts; GC 200t=$20; M]
+  # Extended fields (§9 template-schema-delta paragraph): gold-tuned dataclass
+  # defaults, so ES must override them. regime_*_shift deliberately omitted (§11
+  # risk 3 — units unverified; left at dataclass defaults until confirmed).
+  block_min_size: 2000
+  near_max_ticks: 32
+  medium_max_ticks: 100
+  verified_band_dollars: 40.0
+  approach_ticks: 5
+  acceptance_min_volume: 1250
+  acceptance_max_beyond_ticks: 10
+  s1_flip_min_volume: 150
+  tier_min_t1_distance_ticks: 10
+  tier_front_run_ticks: 1
+  tier_strong_front_run_ticks: 2
+
+volume_profile:                  # [all scale-free; H]
+  value_area_pct: 0.70
+  max_hvns: 9
+  hvn_prominence_pct: 0.25
+  lvn_max_pct: 0.40
+  naked_poc_lookback_sessions: 10
+  developing_va_enabled: false
+  developing_window_minutes: 120
+  developing_slice_minutes: 30
+  developing_min_coverage_minutes: 30
+
+uoa:                             # UOA via CME options-on-futures prints (Rithmic tap, §5.7 correction); CBOE = analytics only
+  volume_adv_multipliers: { low: 2.0, medium: 5.0, high: 10.0, extreme: 20.0 }
+  block_premium_usd: { min: 100000, extreme: 2000000 }   # [notional parity: ES option ≈ $378K/contract (7550×50) vs GC ≈ $418K; old $250K/$5M was SPX-scale for a dormant ladder (§7/B.6.2); L, soak-locked]
+  short_dated: { max_dte: 2, max_delta: 0.30, min_contracts: 10 }
+  futures_adv_seed: 1200000      # [official ES ADV; M]
+  options_adv_seed_per_strike: 500   # [old 2500 was SPX-chain volume for the snapshot adapter; CME print stream far thinner (§7/B.6.2); ADVFetcher 5-day baseline supersedes in soak; L]
+
+options_policy:                  # LIVE (§7 parameter table)
+  strike_band_dollars: 300.0     # [±4% of forward (§7); M]
+  max_days_to_expiry: 45         # [§7 — dailies/weeklies/monthlies carry the gamma]
+  weekly_max_days_to_expiry: 14
+
+options_engine:
+  fetch_interval_min: 10         # [§7 poll cadence; GC omits → default 30 (WP7b wires OptionsEngineConfig)]
+
+price_regime:                    # [ATR x0.836, percentile-anchored (soak re-anchors); M]
+  "30m": { drift: 15.0, trend: 30.0 }
+  "1h":  { drift: 15.0, trend: 30.0 }
+  "4h":  { drift: 25.0, trend: 50.0 }
+  "8h":  { drift: 25.0, trend: 50.0 }
+  "12h": { drift: 35.0, trend: 70.0 }
+  "24h": { drift: 50.0, trend: 100.0 }
+
+reward_floors:
+  delta:          { 5m: 1750, 10m: 3500, 15m: 4250, 30m: 5000, 1h: 7000, 4h: 13500, 8h: 13500 }  # [p95 rule; M]
+  returns_points: { 5m: 4.0, 10m: 8.0, 15m: 10.0, 30m: 12.5, 1h: 17.5, 4h: 35.0, 8h: 35.0 }      # [ATR x0.836; M]
+
+bias_tracker:
+  price_tolerance_ticks: 2       # [0.42% ATR ~= 1 spread; GC 5t=$0.50; M]
+
+ai:
+  skills:
+    macro: skills/es/market_macro.md
+    trader: skills/es/trader_expert.md
+    options: skills/es/options_flow.md
+  brief_title: "S&P 500 MARKET BRIEF"
+  daily_brief_title: "S&P 500 DAILY BRIEF"
+
+# Standalone structure sections (§9 template-schema-delta paragraph): CobConfig /
+# TierConfig construction sites take these template values (gold-tuned defaults
+# otherwise). The standalone `tier:` feeds TierConfig, distinct from `heatmap.tier_*`.
+cob:
+  ladder_window_dollars: 50.0
+  bin_dollars: 4.0
+  block_min_size: 2000
+  block_window_dollars: 80.0
+  verified_band_dollars: 40.0
+
+tier:
+  block_min_size: 2000
+  min_t1_distance_ticks: 10
+  front_run_ticks: 1
+  strong_front_run_ticks: 2
+  verified_band_dollars: 40.0

@@ -42,3 +42,44 @@ Corrections from the operator + patterns to never repeat. Read at session start.
 **The miss:** I treated "degenerate" mostly as placeholder loops, repeated tokens, low diversity, and exact n-grams. Bad model output can evade those checks by producing high-diversity filler that has little market vocabulary and repeats loose semantic patterns rather than exact phrases.
 
 **Rule:** For production brief acceptance, combine repetition checks with domain-shape checks: reject empty market placeholders, long outputs with weak market-term density, and excessive generic filler runs. Always run the guard against the exact operator-provided bad artifact before calling it fixed.
+
+---
+
+## 2026-07-10 — WP8: draft templates omit killzones + buysell (GAP-3, no loader surface)
+
+**Fact:** The ES/NQ draft templates (`config/templates/{es,nq}-draft.yaml`) transcribe the
+calibration-plan §9 YAML VERBATIM **minus** two stanzas: `killzones:` (OD-1 — the 14-slot
+killzone config surface was dropped; the 4-band UTC classifier serves all products) and
+`buysell:` (§5.1 — the whole buysell dimension was removed). Neither has a loader schema on
+`AnalysisTemplate` or a runtime consumer, so `load_template` would REJECT them as unknown
+sections. The §9 docs still carry a `killzones:` stanza (buysell was already scrubbed there);
+the equity-session killzone remap is a documented non-goal until a killzone config surface is
+re-introduced. Recorded in OPERATOR-TODO §B.
+
+**Rule:** When transcribing a calibration doc into a live config file, a "verbatim" transcription
+is bounded by the loader schema. A stanza the schema doesn't model is not silently dropped — it is
+an explicit, flagged omission (the loader would otherwise hard-error). Re-verify the target schema
+before assuming a doc section has a home.
+
+---
+
+## 2026-07-10 — WP8: a calendar subclass with a new constructor signature broke a reconstruction site (caught by the boot smoke)
+
+**Trigger:** The GAP-6 synthetic boot smoke (`FEED_MODE=synthetic BOOKSMART_PROFILE=…es-draft.yaml`)
+crashed at `apply_template` → `ActiveInstrumentProvider.from_env()`:
+`EquityIndexContractCalendar.__init__() missing 2 required keyword-only arguments: 'root' and 'exchange'`.
+
+**The miss:** `ActiveInstrumentProvider.__init__` rebuilt the product's calendar with
+`type(spec.calendar)(roll_days=roll_days)` — a single-arg reconstruction that assumed the GC
+calendar's constructor. `EquityIndexContractCalendar` needs `root`/`exchange` (ES vs NQ differ),
+so the reconstruction blew up. No unit test caught it because the calendar classes were tested in
+isolation; the break only surfaced when a real ES/NQ profile drove the provider.
+
+**Fix:** reconstruct generically — `copy.copy(spec.calendar)` + override `roll_days` — which works
+for any `ContractCalendar` subclass regardless of constructor signature and stays GC byte-identical
+(behaviour is a pure function of the calendar's attributes).
+
+**Rule:** Adding a subclass with a DIFFERENT constructor signature to a hierarchy that is
+reconstructed elsewhere by `type(x)(...)` is a trap — grep for `type(<thing>)(` reconstruction
+sites before landing it. The end-to-end boot smoke (not the isolated unit test) is what catches
+these; that is exactly why GAP-6 makes the synthetic boot a WP gate.
