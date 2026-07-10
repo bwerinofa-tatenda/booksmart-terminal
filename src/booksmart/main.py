@@ -1311,6 +1311,7 @@ async def main() -> None:
             mbp_enabled=settings.recorder_mbp_enabled,
             options_underlying=options_settings.rithmic_underlying,
             instrument_exchange=product_spec.exchange,
+            instrument_root=product_spec.root_symbol,
             coverage_tracker=coverage_tracker,
             symbology=_rec_symbology,
         )

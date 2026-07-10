@@ -56,6 +56,7 @@ class CaptureRecorder:
         mbp_enabled: bool = False,
         options_underlying: str = "",
         instrument_exchange: str = "",
+        instrument_root: str = "",
         coverage_tracker=None,
         symbology=None,
     ) -> None:
@@ -65,6 +66,14 @@ class CaptureRecorder:
         self._mbp_sample_seconds = int(mbp_sample_seconds)
         self._mbp_enabled = bool(mbp_enabled)
         self._options_underlying = options_underlying
+        # Active product root for the futures-tick scope (council #9). ES and NQ
+        # share the CME exchange, so the exchange-scoped subject alone lets an ES
+        # process persist NQ trades (and vice versa) into the shared DB. With a
+        # root set, a futures tick whose symbol does not start with this root is
+        # dropped. Empty = no root filter (single-owner / tests); GC (COMEX) sees
+        # only GC-prefixed symbols on its exchange, so the filter is a no-op there
+        # and recorded output stays byte-identical.
+        self._instrument_root = instrument_root
         # Active product's option-symbol grammar (WP7b). ``symbology`` exposes
         # ``.parse(symbol) -> dict | None`` (WP1c ``GCOptionSymbology`` pattern);
         # ``None`` binds the module-level GC ``parse_option_symbol`` so the GC
@@ -103,6 +112,17 @@ class CaptureRecorder:
         if self._instrument_exchange:
             return f"rithmic.{data_type}.*.{self._instrument_exchange}"
         return f"rithmic.{data_type}.>"
+
+    def _futures_symbol_in_scope(self, symbol: str) -> bool:
+        """Whether a futures tick symbol belongs to this instance's product root.
+
+        Council #9: with a root set, only symbols that start with it are in scope
+        (``ES`` matches ``ESM6`` but not ``NQM6`` or the ``MES``/``MNQ`` micros,
+        which carry the ``M`` prefix). Empty root = no filter.
+        """
+        if not self._instrument_root:
+            return True
+        return symbol.startswith(self._instrument_root)
 
     async def connect(self) -> None:
         if self._nc and self._nc.is_connected:
@@ -226,6 +246,8 @@ class CaptureRecorder:
         size = int(g(_K_TRADE_SIZE, 0) or 0)
         if not symbol or price <= 0 or size <= 0:
             return None
+        if not self._futures_symbol_in_scope(symbol):
+            return None
 
         aggressor = int(g(_K_AGGRESSOR, 0) or 0)
         if aggressor == _AGGRESSOR_BUY:
@@ -260,6 +282,8 @@ class CaptureRecorder:
         ask = float(g(_K_ASK_PRICE, 0.0) or 0.0)
         if not symbol or (bid <= 0 and ask <= 0):
             return None
+        if not self._futures_symbol_in_scope(symbol):
+            return None
         bid_size = int(g(_K_BID_SIZE, 0) or 0) if bid > 0 else 0
         ask_size = int(g(_K_ASK_SIZE, 0) or 0) if ask > 0 else 0
         if bid > 0:
@@ -281,6 +305,8 @@ class CaptureRecorder:
             return None
         symbol = g(_K_SYMBOL, "") or ""
         if not symbol:
+            return None
+        if not self._futures_symbol_in_scope(symbol):
             return None
         bid_prices = g(_K_MBP_BID_PRICES) or []
         bid_sizes = g(_K_MBP_BID_SIZES) or []
