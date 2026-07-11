@@ -41,8 +41,9 @@ To move ES/NQ off placeholders and onto the slim per-asset topology:
   templates + `docs/{es,nq}-calibration-plan.md` §7/§9 are RATIFIED values, not placeholders. The
   **2026-07-10 live probe CONFIRMED** CME ES/NQ options entitlement + symbology
   (`docs/es-nq-options-symbology-probe.md`). What remains for you: flip `features.uoa` + run the live
-  soak (**HARD STOP 4**), after clearing the **ONE** §H tap blocker that remains — the GC-hardwired
-  UOA tap discovery seed root. **WP10 (the council fix phase) resolved the rest**: the UOA runtime
+  soak (**HARD STOP 4**), after clearing the **§H residual UOA-enablement set** (the WP10 council review
+  found the tap discovery seed root is only ONE of ≥6 GC pins on the tap path — see §H, corrected). **WP10
+  (the council fix phase) resolved the runtime-config side**: the UOA runtime
   (detector config, ADV seed, options-policy trio) + `CobConfig` now build from the template, and the
   backfill-seeder premium multiplier is now stamped from the active `ProductSpec` (§H updated).
 - **WP8 ES/NQ UOA source is DRAFT / probe-gated (`features.uoa: false`).** `products/es.py` / `nq.py`
@@ -50,9 +51,10 @@ To move ES/NQ off placeholders and onto the slim per-asset topology:
   2026-07-10 probe, `docs/es-nq-options-symbology-probe.md`; micros MES/MNQ excluded). But the
   **expiry wall-time (`15:00 America/Chicago`) and strike-interval fields are placeholder drafts** —
   finalize them when you enable the tap. `features.uoa` is **false** in both draft profiles; flipping
-  it true + running a live soak is **HARD STOP 4**. Before enabling, also clear the **ONE** remaining
-  pre-flagged blocker in §H — the GC-hardwired UOA tap discovery seed root (the backfill-seeder
-  multiplier was resolved in WP10 FIX-B #3; the UOA/cob template sections are now wired).
+  it true + running a live soak is **HARD STOP 4**. Before enabling, also clear the **§H residual
+  UOA-enablement set** (the WP10 council review found ≥6 GC pins on the tap path, not one — see §H,
+  corrected; the backfill-seeder premium multiplier was resolved in WP10 FIX-B #3; the UOA/cob template
+  sections are now wired).
 
 ## C. Hard stops — I will NOT do these; only you trigger them
 - **Execute migration `0020` against prod** (`D:/booksmart-data`) — run only in the dark window against
@@ -164,8 +166,19 @@ _Per-WP flagged items (appended as work proceeds):_
     (`upsert_news_item` insert-wins + `NewsStoreReader` exposing the calendar consumer interface for
     `news: "off"` instances). Deliberately NOT wired into the GC/ES fetch/broadcast path — that is the
     decision-14 Telegram arbitration + NQ-consumption integration (later WP), and touching the GC calendar
-    path now risks parity. No `news: "off"` instance exists yet (NQ is WP8), so there is nothing to consume
-    it in this WP. The upsert write API + reader are ready for that wiring.
+    path now risks parity. The upsert write API + reader are ready for that wiring.
+  - **UPDATE (WP8/WP10) — a `news: "off"` instance now EXISTS and runs with NO macro/news context.**
+    The earlier "no `news: \"off\"` instance exists yet" note is stale: `nq-draft` ships
+    `features.news: "off"` (WP8), so `main.py` builds a `NewsStoreReader` for NQ. That reader reads
+    `booksmart_data.news_items` — but **no committed runtime caller invokes `upsert_news_item`** (the
+    producer is decision-14, still deferred), and `EconomicCalendar` is not wired to `news_items`. So NQ's
+    observe run currently has **NO economic-event / macro context** until the news-owner (a fetch/broadcast
+    instance) wires the decision-14 upsert producer. Safe today (NQ is `mode: observe` → suppresses sends;
+    GC/ES broadcast unchanged), but NQ analytical correctness is degraded until the producer lands.
+  - **Also flagged: `features.news: "fetch"` is not yet distinguished from `"broadcast"`.** The sole
+    selector (`main.py` `news_fetch_enabled = instance.features.news != "off"`) makes `"fetch"` collapse to
+    the full fetch-AND-broadcast path (fetch === broadcast). Distinguishing them (fetch-without-post) is
+    also decision-14. Flagged in-code at that site.
 
 - **WP7d (cross-market ES↔NQ context block) — gate green, decisions:**
   - **Gate outputs.** Full baseline: **zero net-new** failures (135 fail/err == baseline, byte-for-byte).
@@ -282,17 +295,34 @@ _Per-WP flagged items (appended as work proceeds):_
   100) and stamps it onto every replayed `OptionTrade`; `main.py` builds the bundle with
   `uoa_contract_multiplier=product_spec.contract_multiplier` (ES 50 / NQ 20), so replayed premiums are no
   longer 2× the truth. GC stays byte-identical (100). Proven in `tests/test_wp10_fix_b_esnq.py`.
-- **WP7b — UOA tap discovery-code root is still GC-hardwired (BLOCKS live ES/NQ UOA — SOLE remaining
-  code-side tap blocker after WP10).** The tap's monthly
-  discovery seed codes come from `NatsOptionsFeed._candidate_option_contracts` (~:981), which builds
-  `"OG" + contract.symbol[2:]` off the resolved futures contract — correct for GC, WRONG for ES/NQ (would send
-  `OGU6`-style seeds instead of `ES/EW`). The tap's config allow-lists (`option_products`/`weekly_option_products`)
-  ARE spec-correct (ES/EW roots from `uoa_source`), and the symbology + multiplier + callback wiring are done, so
-  the tap CONSTRUCTS and idles correctly under synthetic mode (WP8 gate). But this GC-hardwired seed derivation
-  must be de-golded (use the spec's monthly roots) BEFORE `features.uoa` is flipped for a live ES/NQ tap. It was
-  left untouched on purpose: it is outside WP7b's grep-anchor scope (:23/:924/:1082/:1334/:1418/:1499 + capture)
-  and touching the GC hot path risks byte-identity. Fold it into the post-probe live-enablement change (hard
-  stop 4), together with the probed ES/NQ root families.
+- **WP7b/WP10 — the ES/NQ UOA tap path carries MULTIPLE GC hardwires (BLOCKS live ES/NQ UOA — the residual
+  code-side enablement set).** The WP10 council review corrected the earlier "SOLE remaining blocker" framing:
+  the tap discovery seed root is only ONE of ≥6 GC pins on the ES/NQ UOA path. The tap CONSTRUCTS and idles
+  correctly under synthetic mode (WP8 gate) — the config allow-lists (`option_products`/`weekly_option_products`)
+  ARE spec-correct (ES/EW roots from `uoa_source`), and the symbology + multiplier + callback wiring are done —
+  but the following GC pins must be de-golded **together** BEFORE `features.uoa` is flipped for a live ES/NQ tap.
+  They were left untouched on purpose (outside WP7b's grep-anchor scope; touching the GC hot path risks
+  byte-identity). Fold the whole set into the post-probe live-enablement change (hard stop 4):
+  1. **Discovery seed codes** — `NatsOptionsFeed._candidate_option_contracts`
+     (`options/feeds/nats_options_feed.py:994-1024`) builds `"OG" + contract.symbol[2:]` off `self._calendar`,
+     so ES/NQ would send `OGU6`-style seeds instead of `ES`/`EW`. De-gold to the spec's monthly roots.
+  2. **Underlying resolution** — `_underlying_for_root` (`:258-266`) returns `"GC" + root[2:]`.
+  3. **Calendar** — `self._calendar = GC.calendar` (`:126`), the source feeding items 1 + 2.
+  4. **Market-hours gate** — `_market_open()` (`:32-34`) returns `GC.market_hours.is_open()`; used by the
+     discovery/recalibration gate (`:1204`) and the feed status (`:1245`), so the ES/NQ tap can report wrong
+     status / retry during the 16:15–16:30 CME equity-futures halt.
+  5. **Recorder options underlying (report B2)** — `main.py:1335` passes `options_settings.rithmic_underlying`
+     (default GC / blank) into `CaptureRecorder`, which stamps it on every options row (`recorder/capture.py:355`);
+     replay propagates it (`backfill/seeder.py`). Stamp from the active options/uoa spec instead
+     (`_rec_uoa_spec` is already resolved at `main.py:1328`). Inert until the Rithmic options capture runs.
+  6. **Seeder replay expiry (report B3)** — `backfill/seeder.py:419` falls back to GC monthly/weekly + 12:30 CT
+     expiry rules for replayed ES/NQ prints (`EquityIndexOptionSymbology` has no `resolve_expiry_datetime`),
+     yielding wrong DTE. Live-tap expiry comes from bridge discovery, so this bites replay only.
+
+  **Correction:** commit `c98f764`'s "discovery roots from `uoa_source`" message describes ONLY the client-side
+  discovery FILTER (the `option_products` allow-list), NOT the seed-code derivation in item 1 — the emitted
+  seeds are still GC/OG. The `_market_open()` GC-pin (item 4) is contained today by main's product-hours
+  supervisor; items 5–6 are inert until `features.uoa` runs the Rithmic options capture/replay.
 - **WP7c — dealer-flow adds an outbound FRED -> yfinance risk-free-curve fetch (CBOE path only).** The ported
   gflows tenor-matched risk-free curve (`options/dealer_flow.py`) calls FRED (public Fed CSV) and, on failure,
   yfinance (Yahoo scrape — same automated-use ToS grey zone as the CBOE free endpoint, R6/OD-5); it is cached 4h
