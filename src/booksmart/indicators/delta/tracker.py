@@ -138,9 +138,9 @@ class DeltaTracker:
         self,
         event_bus: EventBus,
         returns_provider: Any = None,
-        range_provider: Any = None,
         *,
         price_regime_enabled: bool = False,
+        range_provider: Any = None,
         vol_regime_enabled: bool = False,
     ) -> None:
         self.event_bus = event_bus
@@ -149,9 +149,9 @@ class DeltaTracker:
         # as None (not 0.0) so consumers can distinguish "no data" from "flat".
         self._returns_provider = returns_provider
         # PRICE-REGIME axis (Decision 9/12/13). When True, the ``get_state`` context
-        # path tags every standard timeframe (5m–8h) with a ``price_regime`` label and appends 12h/24h
-        # returns-only rows. Dark by default ⇒ ``get_state`` / ``DeltaUpdate`` / the
-        # DB metrics path are byte-identical to pre-sprint.
+        # path tags every standard timeframe (5m–8h) with a ``price_regime`` label
+        # and appends 12h/24h returns-only rows. Dark by default ⇒ ``get_state`` /
+        # ``DeltaUpdate`` / the DB metrics path are byte-identical to pre-sprint.
         self._price_regime_enabled = price_regime_enabled
         # RANGE axis. When True, the ``get_state`` context path tags every window
         # with ``range_points``/``vol_regime``. Dark by default ⇒ emit/DB paths
@@ -271,9 +271,9 @@ class DeltaTracker:
         5m/10m/15m etc. correctly diverge even when sharing bucket objects.
 
         ``include_price_regime`` (driven True only from ``get_state``, never from
-        ``_emit_delta_update``): tag every standard timeframe (5m–8h) with a ``price_regime`` label and
-        append 12h/24h returns-only rows (Decision 13). Default False keeps the
-        emit/DB path byte-identical.
+        ``_emit_delta_update``): tag every standard timeframe (5m–8h) with a
+        ``price_regime`` label and append 12h/24h returns-only rows (Decision 13).
+        Default False keeps the emit/DB path byte-identical.
         """
         timeframes: dict[str, Any] = {}
         for name, state in self._states.items():
