@@ -31,6 +31,11 @@ class MarketHoursSpec:
     open: time
     close: time
     daily_break: tuple[time, time]  # (start, end) of the daily maintenance break
+    # NOTE: ``holidays`` is the ``CME_HOLIDAYS_2026`` table (concrete 2026 dates)
+    # for ALL products — GC/ES/NQ share it. It only covers the 2026 calendar year;
+    # a multi-year run must extend it. (Contract-expiry holiday math is separate:
+    # ``ContractCalendar._get_us_holidays`` computes the US market holiday set per
+    # year for the equity third-Friday roll-back.)
     holidays: Sequence[date]
     holiday_names: Mapping[date, str] = field(default_factory=dict)
     extra_breaks: tuple[tuple[time, time], ...] = ()

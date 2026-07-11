@@ -1,9 +1,10 @@
 """WP8 — EquityIndexContractCalendar (ES / NQ) tests.
 
 ES and NQ trade the quarterly cycle H/M/U/Z (Mar/Jun/Sep/Dec), cash-settled, with
-Last Trade Date = the third Friday of the contract month and First Notice Date :=
-expiry (no delivery notice). Verified against the known 2026 third Fridays:
-Mar 20, Jun 19, Sep 18, Dec 18.
+Last Trade Date = the third Friday of the contract month (holiday-adjusted) and
+First Notice Date := expiry (no delivery notice). Verified against the known 2026
+third Fridays: Mar 20, Jun 19, Sep 18, Dec 18 — with June's third Friday (June 19)
+falling on Juneteenth, so the LTD rolls back to Thursday June 18.
 """
 
 from datetime import date
@@ -12,13 +13,16 @@ import pytest
 
 from booksmart.core.contract_calendar import EquityIndexContractCalendar
 
-# Known 2026 third Fridays for the quarterly months.
+# Raw third Fridays (weekday 4) for the quarterly months.
 _2026_THIRD_FRIDAYS = {
     "H": date(2026, 3, 20),
     "M": date(2026, 6, 19),
     "U": date(2026, 9, 18),
     "Z": date(2026, 12, 18),
 }
+# Holiday-adjusted Last Trade Dates: June 2026's third Friday (June 19) is
+# Juneteenth (a CME holiday), so the LTD rolls back to the prior business day.
+_2026_LTD = {**_2026_THIRD_FRIDAYS, "M": date(2026, 6, 18)}
 
 
 def _es() -> EquityIndexContractCalendar:
@@ -30,14 +34,24 @@ def _nq() -> EquityIndexContractCalendar:
 
 
 class TestThirdFridayExpiry:
-    @pytest.mark.parametrize("month_code,expected", list(_2026_THIRD_FRIDAYS.items()))
+    @pytest.mark.parametrize("month_code,expected", list(_2026_LTD.items()))
     def test_expiry_is_third_friday(self, month_code: str, expected: date) -> None:
         cal = _es()
         got = cal.calculate_expiry(month_code, 2026)
         assert got == expected
-        assert got.weekday() == 4  # Friday
+        # Every LTD is a business day (Friday, or the prior business day when the
+        # third Friday is a holiday).
+        assert got.weekday() < 5
 
-    @pytest.mark.parametrize("month_code,expected", list(_2026_THIRD_FRIDAYS.items()))
+    def test_juneteenth_holiday_adjusts_june_expiry(self) -> None:
+        """June 2026's third Friday is Juneteenth (June 19) → LTD rolls to June 18."""
+        cal = _es()
+        assert _2026_THIRD_FRIDAYS["M"].weekday() == 4  # June 19 is a Friday
+        got = cal.calculate_expiry("M", 2026)
+        assert got == date(2026, 6, 18)  # holiday-adjusted, NOT June 19
+        assert got.weekday() == 3  # Thursday
+
+    @pytest.mark.parametrize("month_code,expected", list(_2026_LTD.items()))
     def test_first_notice_equals_expiry(self, month_code: str, expected: date) -> None:
         """Cash-settled: FND := expiry (roll window measured off it)."""
         cal = _es()
@@ -45,7 +59,7 @@ class TestThirdFridayExpiry:
 
     def test_nq_shares_the_same_calendar_rule(self) -> None:
         nq = _nq()
-        for mc, expected in _2026_THIRD_FRIDAYS.items():
+        for mc, expected in _2026_LTD.items():
             assert nq.calculate_expiry(mc, 2026) == expected
 
 

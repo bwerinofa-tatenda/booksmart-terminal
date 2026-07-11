@@ -579,18 +579,29 @@ class EquityIndexContractCalendar(ContractCalendar):
         )
 
     def calculate_expiry(self, month_code: str, year: int) -> date:
-        """Last Trade Date = third Friday of the contract month.
+        """Last Trade Date = third Friday of the contract month, holiday-adjusted.
+
+        The quarterly equity-index Last Trade Date is the third Friday, but when
+        that Friday is a CME/exchange holiday it rolls back to the prior business
+        day. The load-bearing case is June 2026: the third Friday is June 19 —
+        Juneteenth — so ESM26 / NQM26 settle Thursday June 18. ``_is_business_day``
+        already encodes the US market holiday set (Juneteenth + Good Friday incl.),
+        so the adjust is a simple walk-back.
 
         Args:
             month_code: Contract month code (e.g., "U" for September).
             year: Contract year.
 
         Returns:
-            The third Friday of the contract month.
+            The third Friday of the contract month, rolled back to the prior
+            business day if it lands on a holiday.
         """
         month = MONTH_CODE_TO_NUM[month_code]
         # weekday 4 = Friday; 3rd occurrence.
-        return self._nth_weekday(year, month, 4, 3)
+        expiry = self._nth_weekday(year, month, 4, 3)
+        while not self._is_business_day(expiry):
+            expiry -= timedelta(days=1)
+        return expiry
 
     def calculate_first_notice(self, month_code: str, year: int) -> date:
         """Cash-settled: no delivery notice — FND := expiry (third Friday).
