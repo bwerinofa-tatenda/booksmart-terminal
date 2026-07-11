@@ -192,6 +192,7 @@ class OptionsEngine:
                         ),
                         quotes=persist_quotes,
                         spot_price=chain.spot_price,
+                        multiplier=self._contract_multiplier,
                     )
                 except Exception:
                     logger.exception("Failed to store options snapshot to booksmart_data")
@@ -1235,6 +1236,7 @@ class OptionsEngine:
                             snapshot_data=snapshot_data,
                             quotes=persist_quotes,
                             spot_price=pipeline_chain.spot_price,
+                            multiplier=self._contract_multiplier,
                         )
                     except Exception:
                         logger.exception(
