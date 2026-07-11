@@ -41,15 +41,18 @@ To move ES/NQ off placeholders and onto the slim per-asset topology:
   templates + `docs/{es,nq}-calibration-plan.md` §7/§9 are RATIFIED values, not placeholders. The
   **2026-07-10 live probe CONFIRMED** CME ES/NQ options entitlement + symbology
   (`docs/es-nq-options-symbology-probe.md`). What remains for you: flip `features.uoa` + run the live
-  soak (**HARD STOP 4**), after clearing the two §H tap blockers (GC-hardwired discovery seed root;
-  backfill-seeder multiplier).
+  soak (**HARD STOP 4**), after clearing the **ONE** §H tap blocker that remains — the GC-hardwired
+  UOA tap discovery seed root. **WP10 (the council fix phase) resolved the rest**: the UOA runtime
+  (detector config, ADV seed, options-policy trio) + `CobConfig` now build from the template, and the
+  backfill-seeder premium multiplier is now stamped from the active `ProductSpec` (§H updated).
 - **WP8 ES/NQ UOA source is DRAFT / probe-gated (`features.uoa: false`).** `products/es.py` / `nq.py`
   carry a real CME options-on-futures UOA source (roots + spaced-symbol grammar from the confirmed
   2026-07-10 probe, `docs/es-nq-options-symbology-probe.md`; micros MES/MNQ excluded). But the
   **expiry wall-time (`15:00 America/Chicago`) and strike-interval fields are placeholder drafts** —
   finalize them when you enable the tap. `features.uoa` is **false** in both draft profiles; flipping
-  it true + running a live soak is **HARD STOP 4**. Before enabling, also clear the two pre-flagged
-  blockers in §H (the GC-hardwired UOA tap discovery seed root; the backfill-seeder multiplier).
+  it true + running a live soak is **HARD STOP 4**. Before enabling, also clear the **ONE** remaining
+  pre-flagged blocker in §H — the GC-hardwired UOA tap discovery seed root (the backfill-seeder
+  multiplier was resolved in WP10 FIX-B #3; the UOA/cob template sections are now wired).
 
 ## C. Hard stops — I will NOT do these; only you trigger them
 - **Execute migration `0020` against prod** (`D:/booksmart-data`) — run only in the dark window against
@@ -241,7 +244,11 @@ _Per-WP flagged items (appended as work proceeds):_
   yields `ROOT:EXCHANGE` (e.g. `ESU6:CME`), so the fallback never fires — the value is inert / GC-flavoured.
   The bars feed was not in any de-gold WP's scope. Optional: derive the fallback from the active
   `ProductSpec.exchange` instead of the literal. Non-blocking; GC byte-identical either way.
-- **WP3 recorder capture dedup — same-exchange residual.** The recorder now scopes futures-tick capture by
+- **WP3 recorder capture dedup — RESOLVED (WP10 FIX-B #9).** The council found ES+NQ sharing CME would
+  double-write; WP10 FIX-B #9 added an application-level instrument-root filter (`CaptureRecorder`
+  `instrument_root` → drop any futures tick whose symbol does not start with the active root), so an ES
+  process keeps only ES prints and an NQ process only NQ. The original same-exchange analysis (kept below
+  for context) no longer describes live behavior. — The recorder now scopes futures-tick capture by
   the instance's exchange (`rithmic.{trade,bbo,mbp}.*.{exchange}`), so a COMEX process (GC) and a CME process
   never double-write across exchanges. ES and NQ, however, **share CME** — exchange-token scoping cannot
   separate them at the NATS-subject level (the symbol is one opaque token; `*` matches a whole token, so
@@ -270,12 +277,13 @@ _Per-WP flagged items (appended as work proceeds):_
   values (§9 gives no carry stanza). They only bound a wild basis; they do not size the map. Ratify or override
   (per-construction kwargs) before the ES/NQ options soak; the soak's "basis audit" (es-calibration §7) measures
   the real front-quarterly basis (~10–30 pts) against the clamp.
-- **WP7b — backfill seeder premium multiplier (ES/NQ).** The premium multiplier fix landed on the live feed
-  path (`OptionTrade.contract_multiplier`, feed-set; GC default 100). The DB-replay backfill seeder
-  (`backfill/seeder.py:419`) still constructs `OptionTrade` without a multiplier → 100 (GC byte-identical). When
-  ES/NQ UOA backfill is enabled it must pass the product's multiplier (ES 50 / NQ 20) or replayed premiums are
-  2× the truth. Out of WP7b's feed-path scope; land it with the ES/NQ backfill enablement (post-probe).
-- **WP7b — UOA tap discovery-code root is still GC-hardwired (BLOCKS live ES/NQ UOA).** The tap's monthly
+- **WP7b — backfill seeder premium multiplier (ES/NQ) — RESOLVED (WP10 FIX-B #3).** The DB-replay backfill
+  seeder now reads `uoa_contract_multiplier` off the runtime bundle (`backfill/seeder.py`, defaulting to GC
+  100) and stamps it onto every replayed `OptionTrade`; `main.py` builds the bundle with
+  `uoa_contract_multiplier=product_spec.contract_multiplier` (ES 50 / NQ 20), so replayed premiums are no
+  longer 2× the truth. GC stays byte-identical (100). Proven in `tests/test_wp10_fix_b_esnq.py`.
+- **WP7b — UOA tap discovery-code root is still GC-hardwired (BLOCKS live ES/NQ UOA — SOLE remaining
+  code-side tap blocker after WP10).** The tap's monthly
   discovery seed codes come from `NatsOptionsFeed._candidate_option_contracts` (~:981), which builds
   `"OG" + contract.symbol[2:]` off the resolved futures contract — correct for GC, WRONG for ES/NQ (would send
   `OGU6`-style seeds instead of `ES/EW`). The tap's config allow-lists (`option_products`/`weekly_option_products`)
