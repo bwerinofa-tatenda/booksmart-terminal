@@ -1134,6 +1134,29 @@ def register_indicator_output_handlers(
         )
 
 
+def _resolve_options_analytics_label(
+    current_symbol: str,
+    effective_options_provider: str,
+    rithmic_underlying: str,
+    options_spec: object | None,
+) -> str:
+    """Resolve the options-analytics instrument label (council #6, WP10 A2).
+
+    The OIC/iVolatility default proxy is ``"GLD"``; a blank ``OPTIONS_SYMBOL``
+    env (shipped in ``.env.example``) resolves to ``""`` via pydantic. Both mean
+    "use the product default", so both relabel to the real underlying: the
+    rithmic arm uses the configured underlying (GC — byte-identical), the CBOE
+    arm (ES/NQ) uses the spec ``underlying_symbol``. An explicit non-default
+    ``OPTIONS_SYMBOL`` (anything other than ``"GLD"``/``""``) is left untouched.
+    """
+    if current_symbol in ("GLD", ""):
+        if effective_options_provider == "rithmic":
+            return rithmic_underlying
+        if effective_options_provider == "cboe" and options_spec is not None:
+            return options_spec.underlying_symbol
+    return current_symbol
+
+
 async def main() -> None:
     """Main entry point — initialises all components and runs the event loop."""
 
@@ -1739,15 +1762,17 @@ async def main() -> None:
         effective_options_provider = _arm_source or "rithmic"
 
     # Label options analytics with the real underlying instead of the OIC default
-    # "GLD", so persisted snapshots and emitted OptionsUpdate/HedgingPressureUpdate
-    # carry the real instrument. The rithmic arm uses the configured underlying
-    # (GC — byte-identical); the CBOE arm (ES/NQ) uses the spec underlying_symbol.
-    # An explicit non-default OPTIONS_SYMBOL is left untouched.
-    if options_config.symbol == "GLD":
-        if effective_options_provider == "rithmic":
-            options_config.symbol = options_settings.rithmic_underlying
-        elif effective_options_provider == "cboe" and _opt_arm is not None:
-            options_config.symbol = _opt_arm.underlying_symbol
+    # "GLD" (or a blank OPTIONS_SYMBOL, which pydantic reads as ""), so persisted
+    # snapshots and emitted OptionsUpdate/HedgingPressureUpdate carry the real
+    # instrument. The rithmic arm uses the configured underlying (GC —
+    # byte-identical); the CBOE arm (ES/NQ) uses the spec underlying_symbol. An
+    # explicit non-default OPTIONS_SYMBOL is left untouched.
+    options_config.symbol = _resolve_options_analytics_label(
+        options_config.symbol,
+        effective_options_provider,
+        options_settings.rithmic_underlying,
+        _opt_arm,
+    )
     options_repo = OptionsRepository()
 
     # Gate options-feed construction on features.options (council #2): a profile
@@ -1959,6 +1984,11 @@ async def main() -> None:
     # so an ``off`` instance neither fetches nor posts.
     from .websocket.server import WebSocketServer
 
+    # NB: features.news "fetch" and "broadcast" are NOT distinguished here — the
+    # sole selector is `!= "off"`, so "fetch" currently collapses to the full
+    # fetch-AND-broadcast path (fetch === broadcast). This is intentional pending
+    # decision-14 (the news-owner arbitration that would let a "fetch" instance
+    # write news_items WITHOUT posting). See OPERATOR-TODO §F (WP5 news store).
     news_fetch_enabled = instance.features.news != "off"
     if news_fetch_enabled:
         from .news.calendar import EconomicCalendar
