@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import importlib.util
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -55,7 +56,7 @@ class TestDiscoveryRetryLoop:
             delays.append(seconds)
 
         monkeypatch.setattr(feed_mod.asyncio, "sleep", fake_sleep)
-        monkeypatch.setattr(feed_mod, "_market_open", lambda: True)
+        feed._market_hours = SimpleNamespace(is_open=lambda: True)
 
         calls = {"n": 0}
 
@@ -94,7 +95,7 @@ class TestDiscoveryRetryLoop:
                 raise asyncio.CancelledError
 
         monkeypatch.setattr(feed_mod.asyncio, "sleep", fake_sleep)
-        monkeypatch.setattr(feed_mod, "_market_open", lambda: False)
+        feed._market_hours = SimpleNamespace(is_open=lambda: False)
 
         calls = {"n": 0}
 
@@ -122,7 +123,7 @@ class TestDiscoveryRetryLoop:
                 raise asyncio.CancelledError
 
         monkeypatch.setattr(feed_mod.asyncio, "sleep", fake_sleep)
-        monkeypatch.setattr(feed_mod, "_market_open", lambda: True)
+        feed._market_hours = SimpleNamespace(is_open=lambda: True)
 
         calls = {"n": 0}
 
@@ -340,7 +341,7 @@ class TestOptionsFeedPendingLimits:
 
         wildcard_calls = [
             c for c in nc.subscribe.call_args_list
-            if c.args and c.args[0] == "rithmic.options.trade.>"
+            if c.args and c.args[0] == "rithmic.options.trade.*.COMEX"
         ]
         assert len(wildcard_calls) == 1
         call = wildcard_calls[0]

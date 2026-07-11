@@ -272,6 +272,60 @@ class EquityIndexOptionSymbology:
                 return int(ch)
         return None
 
+    # Reverse month map for code emission (explicit literal — no comprehension
+    # over the ClassVar inside the class body).
+    _NUM_TO_MONTH_CODE: ClassVar[dict[int, str]] = {
+        1: "F", 2: "G", 3: "H", 4: "J", 5: "K", 6: "M",
+        7: "N", 8: "Q", 9: "U", 10: "V", 11: "X", 12: "Z",
+    }
+
+    def candidate_monthly_contracts(self, calendar, today: date) -> list[str]:
+        """Monthly option codes to seed bridge discovery (council B1a de-gold).
+
+        For each monthly root: the FIRST TWO calendar months whose
+        holiday-adjusted third Friday (``calendar.calculate_expiry`` — walks
+        back off holidays, Juneteenth-correct) is on/after ``today`` — the
+        equity mirror of GC's [resolved, next] OG pair. ES/NQ monthlies list
+        SERIAL + quarterly months, so codes come from the option-expiry walk,
+        NOT the quarterly futures chain (a naive root+contract-month emission
+        would emit ESU6/ESZ6 and skip the serials ESN6/ESQ6). Discovered via
+        ``getattr`` by ``NatsOptionsFeed._candidate_option_contracts``; GC's
+        symbology has no such method, so the GC feed keeps its OG derivation.
+        """
+        codes: list[str] = []
+        for root in sorted(self._monthly):
+            year, month, found = today.year, today.month, 0
+            while found < 2:
+                month_code = self._NUM_TO_MONTH_CODE[month]
+                if calendar.calculate_expiry(month_code, year) >= today:
+                    codes.append(f"{root}{month_code}{year % 10}")
+                    found += 1
+                month += 1
+                if month > 12:
+                    month, year = 1, year + 1
+        return codes
+
+    def settlement_contract(self, root: str, expiry: datetime, calendar) -> str:
+        """The futures contract an option chain settles into (council B1b).
+
+        Monthly roots settle into the first quarterly future expiring ON/after
+        the option — inclusive ``>=`` via ``get_front_month(expiry - 1 day)``
+        (equity FND == expiry, and ``get_front_month`` keeps a contract while
+        ``as_of < FND``): the quarterly ESU6 option settles the SAME-day-expiring
+        ESU6 future; serials like ESN6 land on the next quarterly (no July
+        future exists). Weekly/daily/EOM roots settle STRICTLY after —
+        ``get_front_month(expiry)`` skips a future expiring the same date
+        (EW3U6, 2026-09-18 → ESZ6; EWU6, 2026-09-30 → ESZ6). DRAFT expiry-week
+        rule (operator decision 2026-07-11): soak-validated at market open — a
+        root family that never streams means this family's rule must flip
+        (OPERATOR-TODO §B). Discovered via ``getattr`` by
+        ``NatsOptionsFeed._underlying_for_root``; GC keeps its OG embed logic.
+        """
+        product = root[:-2]
+        if product in self._monthly:
+            return calendar.get_front_month(expiry.date() - timedelta(days=1)).symbol
+        return calendar.get_front_month(expiry.date()).symbol
+
 
 @dataclass(frozen=True)
 class RithmicOptionsSpec:

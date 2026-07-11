@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+from datetime import date
 from typing import TYPE_CHECKING
 
 from .base import BaseOptionsFeed
@@ -224,6 +225,8 @@ def create_uoa_tap_feed(
     max_days_to_expiry: int | None = None,
     weekly_max_days_to_expiry: int | None = None,
     spot_fallback: float | None = None,
+    calendar=None,
+    market_hours=None,
 ):
     """Build the engine-less CME options-on-futures UOA tap feed (§5.7 slice ii).
 
@@ -240,6 +243,15 @@ def create_uoa_tap_feed(
     active product's analysis template (council #3): without it the discovery
     filter kept GC's 200/75/14 band instead of NQ's 1200/45/14. ``None`` leaves
     the GC dataclass default in place.
+
+    ``calendar`` / ``market_hours`` (council B1c/B1d): the ACTIVE product's
+    contract calendar + market hours, threaded into the feed so discovery seed
+    codes, settlement resolution, the discovery-retry gate and FeedStatus are
+    product-true. ``calendar`` also pins the discovery-fallback contract
+    (``RITHMIC_OPTIONS_UNDERLYING_CONTRACT`` alias, init beats env) to the
+    product front month so a provider failure can never resolve a GOLD
+    contract. ``None`` (bare/test construction) keeps the GC defaults —
+    byte-identical.
     """
     from .config import RithmicOptionsConfig
     from .nats_options_feed import NatsOptionsFeed
@@ -265,6 +277,14 @@ def create_uoa_tap_feed(
         config_kwargs["max_days_to_expiry"] = max_days_to_expiry
     if weekly_max_days_to_expiry is not None:
         config_kwargs["weekly_max_days_to_expiry"] = weekly_max_days_to_expiry
+    if calendar is not None:
+        # B1c: bind the discovery-fallback contract to the ACTIVE product's
+        # front month under the field's validation_alias (init kwargs beat
+        # env), so ``_resolve_underlying_contract``'s provider-failure fallback
+        # can never resolve a GOLD contract.
+        config_kwargs["RITHMIC_OPTIONS_UNDERLYING_CONTRACT"] = calendar.get_front_month(
+            date.today()
+        ).symbol
     tap_config = RithmicOptionsConfig(**config_kwargs)
     resolved_url = nats_url or os.getenv("NATS_URL", "").strip() or "nats://nats:4222"
     return NatsOptionsFeed(
@@ -273,6 +293,8 @@ def create_uoa_tap_feed(
         symbology=uoa_source.symbology,
         contract_multiplier=contract_multiplier,
         spot_fallback=spot_fallback,
+        calendar=calendar,
+        market_hours=market_hours,
     )
 
 

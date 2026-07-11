@@ -12,13 +12,18 @@ Asserts the second, engine-less ``NatsOptionsFeed`` tap:
 
 from __future__ import annotations
 
+import json
+from datetime import date, datetime, timezone
+from types import SimpleNamespace
+
 import msgpack
 
 from booksmart.config import OptionsProvider
 from booksmart.options.config import OptionsEngineConfig
 from booksmart.options.engine import OptionsEngine
 from booksmart.options.feeds import CboeOptionsFeed, create_uoa_tap_feed
-from booksmart.options.feeds.config import parse_option_symbol
+from booksmart.options.feeds import nats_options_feed as feed_mod
+from booksmart.options.feeds.config import RithmicOptionsConfig, parse_option_symbol
 from booksmart.options.feeds.nats_options_feed import (
     _K_OPEN_INTEREST,
     _K_SYMBOL,
@@ -26,8 +31,11 @@ from booksmart.options.feeds.nats_options_feed import (
     _K_TRADE_SIZE,
     _K_TYPE,
     _TICK_TRADE,
+    NatsOptionsFeed,
 )
+from booksmart.products import get_product
 from booksmart.products.base import CboeIndexOptionsSpec, RithmicOptionsSpec
+from booksmart.products.gc import GC
 
 
 class _ESSymbology:
@@ -194,3 +202,224 @@ def test_cboe_feed_never_receives_uoa_adapter():
     # cboe is not oic, so the engine's uoa_adapter stays None (snapshot hook inert).
     assert engine.uoa_adapter is None
     assert OptionsProvider.CBOE != OptionsProvider.OIC
+
+
+# ── De-gold (council B): calendar/hours threading + discovery + settlement ──
+
+
+def _es_tap():
+    """Tap wired exactly as main.py wires it: spec uoa_source + spec calendar/hours."""
+    spec = get_product("ES")
+    return spec, create_uoa_tap_feed(
+        uoa_source=spec.options.uoa_source,
+        contract_multiplier=spec.contract_multiplier,
+        spot_stale_seconds=300.0,
+        nats_url="nats://test:4222",
+        calendar=spec.calendar,
+        market_hours=spec.market_hours,
+    )
+
+
+def test_tap_threads_product_calendar_and_market_hours():
+    spec, tap = _es_tap()
+    assert tap._calendar is spec.calendar
+    assert tap._market_hours is spec.market_hours
+    assert tap._symbology is spec.options.uoa_source.symbology
+    # The provider-failure discovery fallback can never resolve a GOLD contract.
+    assert tap._config.options_underlying_contract.startswith("ES")
+
+
+def test_bare_feed_keeps_gc_calendar_hours_and_contract():
+    feed = NatsOptionsFeed(config=RithmicOptionsConfig())
+    assert feed._calendar is GC.calendar
+    assert feed._market_hours is GC.market_hours
+    assert feed._config.options_underlying_contract.startswith("GC")
+
+
+class _FrozenDate(date):
+    @classmethod
+    def today(cls):
+        return date(2026, 7, 11)
+
+
+def test_es_candidate_codes_from_symbology_frozen_date(monkeypatch):
+    _, tap = _es_tap()
+    monkeypatch.setattr(feed_mod, "date", _FrozenDate)
+    assert tap._candidate_option_contracts() == ["ESN6", "ESQ6"]
+
+
+def test_gc_candidate_codes_unchanged_og_pair():
+    feed = NatsOptionsFeed(config=RithmicOptionsConfig())
+    codes = feed._candidate_option_contracts()
+    assert len(codes) == 2
+    assert all(c.startswith("OG") for c in codes)
+
+
+def test_symbology_candidate_codes_frozen_dates():
+    es = get_product("ES")
+    sym = es.options.uoa_source.symbology
+    cal = es.calendar
+    # Serial-aware walk: July (N) + August (Q), never the quarterly-chain U/Z.
+    assert sym.candidate_monthly_contracts(cal, date(2026, 7, 11)) == ["ESN6", "ESQ6"]
+    assert sym.candidate_monthly_contracts(cal, date(2026, 7, 18)) == ["ESQ6", "ESU6"]
+    # Juneteenth boundary: ESM6 expires 2026-06-18 (holiday walk-back off 06-19),
+    # so it is still a candidate ON 06-18 and gone on 06-19.
+    assert sym.candidate_monthly_contracts(cal, date(2026, 6, 18)) == ["ESM6", "ESN6"]
+    assert sym.candidate_monthly_contracts(cal, date(2026, 6, 19)) == ["ESN6", "ESQ6"]
+    nq = get_product("NQ")
+    codes = nq.options.uoa_source.symbology.candidate_monthly_contracts(
+        nq.calendar, date(2026, 7, 11)
+    )
+    assert codes == ["NQN6", "NQQ6"]
+    assert not any(c.startswith("OG") for c in codes)
+
+
+def test_settlement_contract_mappings():
+    es = get_product("ES")
+    sym = es.options.uoa_source.symbology
+    cal = es.calendar
+    utc = timezone.utc
+    # Serial monthly → next quarterly (no July future exists).
+    assert (
+        sym.settlement_contract("ESN6", datetime(2026, 7, 17, 20, 0, tzinfo=utc), cal)
+        == "ESU6"
+    )
+    # Quarterly monthly settles the SAME-day-expiring future (inclusive >=).
+    assert (
+        sym.settlement_contract("ESU6", datetime(2026, 9, 18, 20, 0, tzinfo=utc), cal)
+        == "ESU6"
+    )
+    # Weeklies/dailies/EOM settle STRICTLY after (equity FND == expiry).
+    assert (
+        sym.settlement_contract("EW2N6", datetime(2026, 7, 10, 20, 0, tzinfo=utc), cal)
+        == "ESU6"
+    )
+    assert (
+        sym.settlement_contract("EWU6", datetime(2026, 9, 30, 20, 0, tzinfo=utc), cal)
+        == "ESZ6"
+    )
+    assert (
+        sym.settlement_contract("EW3U6", datetime(2026, 9, 18, 20, 0, tzinfo=utc), cal)
+        == "ESZ6"
+    )
+    assert (
+        sym.settlement_contract("E1AN6", datetime(2026, 7, 6, 20, 0, tzinfo=utc), cal)
+        == "ESU6"
+    )
+    nq = get_product("NQ")
+    assert (
+        nq.options.uoa_source.symbology.settlement_contract(
+            "QN2N6", datetime(2026, 7, 10, 20, 0, tzinfo=utc), nq.calendar
+        )
+        == "NQU6"
+    )
+
+
+def test_feed_underlying_for_root_dispatches_to_symbology():
+    _, tap = _es_tap()
+    assert (
+        tap._underlying_for_root("EW2N6", datetime(2026, 7, 10, 20, 0, tzinfo=timezone.utc))
+        == "ESU6"
+    )
+
+
+def test_gc_underlying_for_root_unchanged():
+    feed = NatsOptionsFeed(config=RithmicOptionsConfig())
+    # Monthly OG embed slice.
+    assert (
+        feed._underlying_for_root("OGQ6", datetime(2026, 8, 25, 17, 30, tzinfo=timezone.utc))
+        == "GCQ6"
+    )
+    # Weekly anchored to the discovery-seeded monthly expiry.
+    feed._expiry_by_root = {"OGQ6": datetime(2026, 7, 28, 17, 30, tzinfo=timezone.utc)}
+    assert (
+        feed._underlying_for_root("G1RM6", datetime(2026, 7, 2, 17, 30, tzinfo=timezone.utc))
+        == "GCQ6"
+    )
+
+
+class _FakeNC:
+    def __init__(self):
+        self.published = []
+        self.is_connected = True
+
+    async def publish(self, subject, data):
+        self.published.append((subject, data))
+
+
+async def test_resubscribe_emits_es_underlying_never_gc():
+    _, tap = _es_tap()
+    tap._own_nc = _FakeNC()  # _nc is a read-only @property; inject via _own_nc
+    tap._subscribed_symbols = {"EW2N6 C10100"}
+    tap._expiry_by_root = {"EW2N6": datetime(2026, 7, 10, 20, 0, tzinfo=timezone.utc)}
+    sent = await tap.resubscribe_after_bridge_restart()
+    assert sent == 1
+    subject, payload = tap._nc.published[0]
+    assert subject == "rithmic.command"
+    cmd = json.loads(payload.decode())
+    assert cmd["action"] == "subscribe_options_underlying"
+    assert cmd["underlying"] == "ESU6"
+    assert cmd["exchange"] == "CME"
+    assert not cmd["underlying"].startswith("GC")
+
+
+# ── E1: exchange-scoped wildcard trade subject ────────────────────────────────
+
+
+def _subject_matches(pattern: str, subject: str) -> bool:
+    """Minimal NATS subject matcher: '*' = exactly one token, '>' = the rest."""
+    pt, st = pattern.split("."), subject.split(".")
+    for i, tok in enumerate(pt):
+        if tok == ">":
+            return len(st) >= i + 1
+        if i >= len(st):
+            return False
+        if tok != "*" and tok != st[i]:
+            return False
+    return len(st) == len(pt)
+
+
+def test_wildcard_subject_is_exchange_scoped():
+    feed = NatsOptionsFeed(config=RithmicOptionsConfig())
+    assert feed._wildcard_trade_subject() == "rithmic.options.trade.*.COMEX"
+    _, tap = _es_tap()
+    assert tap._wildcard_trade_subject() == "rithmic.options.trade.*.CME"
+
+
+def test_gc_grammar_accepts_es_daily_root_but_scoping_excludes_it():
+    # The hazard E1 closes: GC's grammar PARSES an ES daily print as a GC weekly…
+    parsed = parse_option_symbol("E1AN6 C4400")
+    assert parsed is not None
+    assert parsed["is_weekly"] is True
+    assert parsed["week"] == 1
+    # …but the scoped subject no longer delivers CME prints to a COMEX process.
+    cme_print = "rithmic.options.trade.E1AN6_C4400.CME"
+    comex_print = "rithmic.options.trade.OGQ6_C2650.COMEX"
+    assert _subject_matches("rithmic.options.trade.>", cme_print)  # old wildcard: exposed
+    assert not _subject_matches("rithmic.options.trade.*.COMEX", cme_print)  # E1: excluded
+    assert _subject_matches("rithmic.options.trade.*.COMEX", comex_print)  # GC stream identical
+
+
+# ── B1d: product market-hours gate ───────────────────────────────────────────
+
+
+def test_es_halt_vs_gc_hours_frozen_clock():
+    es = get_product("ES")
+    # Wednesday 2026-07-08 16:20 ET (20:20 UTC, EDT): inside the 16:15–16:30
+    # CME equity-futures halt → ES closed while GC (COMEX) is open.
+    at_halt = datetime(2026, 7, 8, 20, 20, tzinfo=timezone.utc)
+    assert es.market_hours.is_open(at_halt) is False
+    assert GC.market_hours.is_open(at_halt) is True
+    # Saturday: both closed.
+    saturday = datetime(2026, 7, 11, 15, 0, tzinfo=timezone.utc)
+    assert es.market_hours.is_open(saturday) is False
+    assert GC.market_hours.is_open(saturday) is False
+
+
+def test_feed_is_market_open_delegates_to_instance_hours():
+    feed = NatsOptionsFeed(config=RithmicOptionsConfig())
+    feed._market_hours = SimpleNamespace(is_open=lambda: False)
+    assert feed.is_market_open() is False
+    assert feed.get_status().market_open is False
+    feed._market_hours = SimpleNamespace(is_open=lambda: True)
+    assert feed.is_market_open() is True

@@ -29,11 +29,6 @@ from ..uoa.types import OptionSide, OptionTrade, TradeSide
 logger = logging.getLogger(__name__)
 
 
-def _market_open() -> bool:
-    """GC options market-hours gate — delegates to the GC product spec."""
-    return GC.market_hours.is_open()
-
-
 # NormalizedTick MessagePack integer keys (matches C# NormalizedTick.cs)
 _K_TYPE = 0
 _K_SYMBOL = 1
@@ -90,6 +85,8 @@ class NatsOptionsFeed(BaseOptionsFeed):
         symbology=None,
         contract_multiplier: int = 100,
         spot_fallback: float | None = None,
+        calendar=None,
+        market_hours=None,
     ) -> None:
         self._config = config or RithmicOptionsConfig()
         self._shared_nc = shared_nats_client
@@ -101,6 +98,10 @@ class NatsOptionsFeed(BaseOptionsFeed):
         # pattern). ``None`` binds the module-level GC ``parse_option_symbol`` — so
         # the GC/OIC feed stays byte-identical AND pays no extra call layer. The
         # ES/NQ UOA tap passes its spec symbology so CME symbols parse.
+        # The whole object is also kept for B1a/B1b strategy discovery
+        # (``candidate_monthly_contracts`` / ``settlement_contract`` via getattr);
+        # ``None`` and GC symbology objects lack those methods → GC code paths.
+        self._symbology = symbology
         self._parse_symbol = symbology.parse if symbology is not None else parse_option_symbol
         # Contract multiplier ($/point) stamped on every emitted ``OptionTrade`` so
         # premium math is spec-correct (GC 100, ES 50, NQ 20). Default 100 keeps GC
@@ -119,11 +120,17 @@ class NatsOptionsFeed(BaseOptionsFeed):
         else:
             self._default_spot_fallback = GC.reference_price
 
-        # GC contract calendar from the product spec (single source; the bare
-        # ``GCContractCalendar()`` construction sites were replaced by this).
-        # Used as the fallback for spot/underlying resolution when no
-        # ActiveInstrumentProvider is injected.
-        self._calendar = GC.calendar
+        # Product contract calendar (B1c de-gold): threaded from the ACTIVE
+        # ProductSpec by ``create_uoa_tap_feed``; ``None`` (GC / bare
+        # construction) binds GC's calendar — byte-identical. Feeds the
+        # discovery seed codes (B1a), settlement resolution (B1b) and the
+        # spot/underlying fallback when no ActiveInstrumentProvider is injected.
+        self._calendar = calendar if calendar is not None else GC.calendar
+        # Product market hours (B1d de-gold): gates the discovery retry loop and
+        # ``is_market_open()`` / FeedStatus, so an ES/NQ tap honors the
+        # 16:15–16:30 ET equity halt + CME-equity holidays instead of GC's
+        # COMEX hours. ``None`` binds GC hours — byte-identical.
+        self._market_hours = market_hours if market_hours is not None else GC.market_hours
 
         # Optional ActiveInstrumentProvider injected via set_instrument_provider().
         # When set, `_subscribe_spot` reads the spot futures symbol from the
@@ -255,6 +262,15 @@ class NatsOptionsFeed(BaseOptionsFeed):
         early roll would mis-anchor weeklies expiring in the back half of a
         monthly window (a July-2 weekly belongs to GCQ6, not GCV6).
         """
+        fn = getattr(self._symbology, "settlement_contract", None)
+        if fn is not None:
+            # Equity-index path (B1b): monthly options settle into the first
+            # quarterly future expiring ON/after the option (inclusive); weekly/
+            # daily/EOM strictly AFTER (equity FND == expiry). GC keeps the OG
+            # embed / discovery-anchored logic below. NOTE: never read the
+            # discovery payload's per-instrument ``underlying`` — the bridge
+            # computes it as 'GC'+root[2:] (informational-only).
+            return fn(root, expiry, self._calendar)
         if len(root) == 4:
             return "GC" + root[2:]
         monthly_after = [
@@ -265,6 +281,22 @@ class NatsOptionsFeed(BaseOptionsFeed):
         if monthly_after:
             return "GC" + min(monthly_after)[1][2:]
         return self._calendar.get_front_month(expiry.date()).symbol
+
+    def _wildcard_trade_subject(self) -> str:
+        """Exchange-scoped wildcard for the UOA trade tap (E1).
+
+        The bridge always publishes 5 tokens
+        (``rithmic.options.trade.{token}.{exchange}`` — NatsPublisher.cs), so
+        pinning the exchange token keeps GC's delivered stream byte-identical
+        today (only COMEX prints exist) while preventing cross-exchange
+        ingestion on the shared spine: GC's grammar ACCEPTS ES daily roots
+        ('E1AN6 C4400' parses as a GC week-1 weekly), so an unscoped ``.>``
+        would let a live GC process ingest CME prints into GC UOA the moment
+        the bridge publishes ES/NQ options. ES↔NQ (both CME) cross-talk is
+        dropped by each product's mutually-non-parsing symbology at unpack-CPU
+        cost only.
+        """
+        return f"rithmic.options.trade.*.{self._config.exchange}"
 
     def _resolve_underlying_contract(self) -> str:
         """Resolve the active underlying contract for options discovery.
@@ -760,7 +792,7 @@ class NatsOptionsFeed(BaseOptionsFeed):
         # same specific-symbol trade, so _on_wildcard_option_trade dedupes.
         if self._wildcard_trade_sub is None:
             self._wildcard_trade_sub = await self._nc.subscribe(
-                "rithmic.options.trade.>",
+                self._wildcard_trade_subject(),
                 cb=self._on_wildcard_option_trade,
                 pending_msgs_limit=_OPTIONS_PENDING_MSGS_LIMIT,
                 pending_bytes_limit=_OPTIONS_PENDING_BYTES_LIMIT,
@@ -992,15 +1024,23 @@ class NatsOptionsFeed(BaseOptionsFeed):
         return kept
 
     def _candidate_option_contracts(self) -> list[str]:
-        """Return candidate OG option contract codes for the front chain.
+        """Return candidate monthly option contract codes for the front chain.
 
-        Derived from the RESOLVED underlying futures contract (e.g. ``GCQ6`` ->
-        ``OGQ6``) and its next chain contract, NOT from ``date.today()``: the
-        calendar liquidity-rolls off a contract before its options settle, so a
-        today-driven root would point discovery at a month the live monthly
-        subscription no longer settles into. Serial-month OG codes are out of
-        scope for now.
+        Equity-index path (B1a): the spec symbology emits the codes from its
+        option-expiry walk (serial + quarterly — see
+        ``EquityIndexOptionSymbology.candidate_monthly_contracts``), never the
+        OG/GC contract-chain derivation below.
+
+        GC path: derived from the RESOLVED underlying futures contract (e.g.
+        ``GCQ6`` -> ``OGQ6``) and its next chain contract, NOT from
+        ``date.today()``: the calendar liquidity-rolls off a contract before its
+        options settle, so a today-driven root would point discovery at a month
+        the live monthly subscription no longer settles into. Serial-month OG
+        codes are out of scope for now.
         """
+        fn = getattr(self._symbology, "candidate_monthly_contracts", None)
+        if fn is not None:
+            return fn(self._calendar, date.today())
         calendar = self._calendar
         contract_symbol = self._resolve_underlying_contract()
         try:
@@ -1201,7 +1241,7 @@ class NatsOptionsFeed(BaseOptionsFeed):
                 break
             # Don't burn discovery cost while the market is closed or another
             # discovery (subscribe / recalibration) is already running.
-            if not _market_open() or self._discovery_in_progress:
+            if not self._market_hours.is_open() or self._discovery_in_progress:
                 continue
 
             # Keep deferring until a real, fresh spot arrives — never subscribe a
@@ -1241,8 +1281,8 @@ class NatsOptionsFeed(BaseOptionsFeed):
         return True
 
     def is_market_open(self) -> bool:
-        """Check if CME GC options market is open."""
-        return _market_open()
+        """Check if this feed's options market is open (instance market hours)."""
+        return self._market_hours.is_open()
 
     def get_status(self) -> FeedStatus:
         """Return current feed status."""

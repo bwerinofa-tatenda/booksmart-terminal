@@ -1955,6 +1955,11 @@ async def main() -> None:
             # Seed the tap's spot fallback from the active product's reference_price
             # (Fable minor b) so a pre-live ES/NQ tap uses ~7550 / ~29950, not GC.
             spot_fallback=product_spec.reference_price,
+            # De-gold (council B1c/B1d): the tap runs on the ACTIVE product's
+            # contract calendar + market hours, not the GC defaults baked into
+            # NatsOptionsFeed for bare construction.
+            calendar=product_spec.calendar,
+            market_hours=product_spec.market_hours,
         )
         # The tap resolves its discovery/spot contract from the active-instrument
         # provider (the ES/NQ front month), exactly like the analytics feed.
