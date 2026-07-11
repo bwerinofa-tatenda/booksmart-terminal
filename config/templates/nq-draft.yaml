@@ -109,6 +109,17 @@ price_regime:                    # [ATR x6.15, percentile-anchored (soak re-anch
   "12h": { drift: 250.0, trend: 437.5 }
   "24h": { drift: 375.0, trend: 655.0 }
 
+vol_regime:                      # [matched-anchor GC ladder x6.15; soak re-anchors at GC percentiles; M — NEW 2026-07-11]
+  "5m":  { elevated: 90.0, expanded: 170.0 }
+  "10m": { elevated: 90.0, expanded: 170.0 }
+  "15m": { elevated: 90.0, expanded: 170.0 }
+  "30m": { elevated: 185.0, expanded: 275.0 }
+  "1h":  { elevated: 185.0, expanded: 275.0 }
+  "4h":  { elevated: 340.0, expanded: 430.0 }
+  "8h":  { elevated: 340.0, expanded: 525.0 }
+  "12h": { elevated: 460.0, expanded: 645.0 }
+  "24h": { elevated: 705.0, expanded: 985.0 }
+
 reward_floors:
   delta:          { 5m: 600, 10m: 1250, 15m: 1500, 30m: 1750, 1h: 2500, 4h: 5000, 8h: 5000 }   # [p95 rule; M]
   returns_points: { 5m: 30.0, 10m: 60.0, 15m: 75.0, 30m: 90.0, 1h: 125.0, 4h: 250.0, 8h: 250.0 } # [ATR x6.15; M]

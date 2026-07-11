@@ -91,6 +91,17 @@ price_regime:                      # delta/price_regime.py:23 (points; full ladd
   "12h": { drift: 40.0, trend: 70.0 }
   "24h": { drift: 60.0, trend: 105.0 }
 
+vol_regime:                        # delta/vol_regime.py (points; matched-anchor to price_regime rungs, 60d 2026-07-11)
+  "5m":  { elevated: 15.0, expanded: 28.0 }
+  "10m": { elevated: 15.0, expanded: 28.0 }
+  "15m": { elevated: 15.0, expanded: 28.0 }
+  "30m": { elevated: 30.0, expanded: 45.0 }
+  "1h":  { elevated: 30.0, expanded: 45.0 }
+  "4h":  { elevated: 55.0, expanded: 70.0 }
+  "8h":  { elevated: 55.0, expanded: 85.0 }
+  "12h": { elevated: 75.0, expanded: 105.0 }
+  "24h": { elevated: 115.0, expanded: 160.0 }
+
 reward_floors:                     # ai/prompt_builder.py:117-120
   delta:          { 5m: 200, 10m: 400, 15m: 500, 30m: 600, 1h: 800, 4h: 1600, 8h: 1600 }
   returns_points: { 5m: 5.0, 10m: 10.0, 15m: 12.5, 30m: 15.0, 1h: 20.0, 4h: 40.0, 8h: 40.0 }

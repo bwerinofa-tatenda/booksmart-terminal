@@ -75,6 +75,19 @@ class BarSeries:
         present = sum(1 for e in self._bars if floor - window_seconds < e <= floor)
         return min(1.0, present / slots)
 
+    def bars_in_window(
+        self, window_seconds: int, *, now_epoch: int | None = None
+    ) -> list[Bar]:
+        """Bars whose end-label epoch falls in ``(floor(now) - W, floor(now)]``,
+        ascending — the same population ``coverage()`` counts."""
+        now = int(time.time()) if now_epoch is None else now_epoch
+        floor = now - (now % 60)
+        return [
+            self._bars[e]
+            for e in sorted(self._bars)
+            if floor - window_seconds < e <= floor
+        ]
+
     def clear(self) -> None:
         self._bars.clear()
 

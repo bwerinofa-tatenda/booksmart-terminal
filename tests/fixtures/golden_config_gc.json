@@ -45,7 +45,8 @@
     "veto_fallback_models": "",
     "veto_model": "deepseek-v4-pro",
     "veto_provider": "deepseek",
-    "veto_reasoning_effort": "none"
+    "veto_reasoning_effort": "none",
+    "vol_regime_enabled": false
   },
   "bias_tracker_price_tolerance": 0.5,
   "bias_tracker_tick_size": 0.1,
@@ -479,6 +480,44 @@
     "strong_front_run_ticks": 3,
     "tick_size": 0.1,
     "verified_band_dollars": 50.0
+  },
+  "vol_regime_thresholds": {
+    "10m": {
+      "elevated": 15.0,
+      "expanded": 28.0
+    },
+    "12h": {
+      "elevated": 75.0,
+      "expanded": 105.0
+    },
+    "15m": {
+      "elevated": 15.0,
+      "expanded": 28.0
+    },
+    "1h": {
+      "elevated": 30.0,
+      "expanded": 45.0
+    },
+    "24h": {
+      "elevated": 115.0,
+      "expanded": 160.0
+    },
+    "30m": {
+      "elevated": 30.0,
+      "expanded": 45.0
+    },
+    "4h": {
+      "elevated": 55.0,
+      "expanded": 70.0
+    },
+    "5m": {
+      "elevated": 15.0,
+      "expanded": 28.0
+    },
+    "8h": {
+      "elevated": 55.0,
+      "expanded": 85.0
+    }
   },
   "volume_profile_config_gc": {
     "developing_min_coverage_minutes": 30,

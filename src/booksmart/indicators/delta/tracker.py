@@ -20,6 +20,7 @@ from ...core.types import (
     classify_horizon,
 )
 from .price_regime import classify_price_regime
+from .vol_regime import classify_vol_regime
 
 logger = logging.getLogger(__name__)
 
@@ -137,8 +138,10 @@ class DeltaTracker:
         self,
         event_bus: EventBus,
         returns_provider: Any = None,
+        range_provider: Any = None,
         *,
         price_regime_enabled: bool = False,
+        vol_regime_enabled: bool = False,
     ) -> None:
         self.event_bus = event_bus
         # Duck-typed: .get_returns(window_seconds) -> dict|None with keys
@@ -150,6 +153,11 @@ class DeltaTracker:
         # returns-only rows. Dark by default ⇒ ``get_state`` / ``DeltaUpdate`` / the
         # DB metrics path are byte-identical to pre-sprint.
         self._price_regime_enabled = price_regime_enabled
+        # RANGE axis. When True, the ``get_state`` context path tags every window
+        # with ``range_points``/``vol_regime``. Dark by default ⇒ emit/DB paths
+        # byte-identical.
+        self._range_provider = range_provider
+        self._vol_regime_enabled = vol_regime_enabled
 
         # Timeframe states
         self._states: dict[str, _TimeframeState] = {}
@@ -250,7 +258,11 @@ class DeltaTracker:
         await self._emit_delta_update()
 
     def _compute_state(
-        self, instrument: str, *, include_price_regime: bool = False
+        self,
+        instrument: str,
+        *,
+        include_price_regime: bool = False,
+        include_vol_regime: bool = False,
     ) -> dict:
         """Compute metrics from flushed deques only, without side effects.
 
@@ -298,9 +310,20 @@ class DeltaTracker:
                 # Displacement label (None when returns are unavailable). PRICE
                 # axis (UP/DOWN), orthogonal to the SVI flow_regime (LONG/SHORT).
                 row["price_regime"] = classify_price_regime(returns_points, name)
+            if include_vol_regime:
+                # Range label (RANGE axis, unsigned — QUIET/ELEVATED/EXPANDED).
+                # None when range is unavailable. Orthogonal to price_regime
+                # (UP/DOWN) and the SVI flow_regime (LONG/SHORT).
+                rng = (
+                    self._range_provider.get_range(state.window_seconds)
+                    if self._range_provider
+                    else None
+                )
+                row["range_points"] = round(rng["range_points"], 4) if rng else None
+                row["vol_regime"] = classify_vol_regime(row["range_points"], name)
             timeframes[name] = row
 
-        if include_price_regime:
+        if include_price_regime or include_vol_regime:
             # 12h/24h returns-only displacement rows (Decision 13): returns + regime
             # ONLY — no delta/buy/sell (per-trade aggressor sign is unrecoverable
             # from bars). Present even when returns are cold so the window surfaces
@@ -317,8 +340,23 @@ class DeltaTracker:
                     "returns_points": ro_points,
                     "returns_pct": ro_pct,
                     "window_seconds": seconds,
-                    "price_regime": classify_price_regime(ro_points, name),
                 }
+                if include_price_regime:
+                    timeframes[name]["price_regime"] = classify_price_regime(
+                        ro_points, name
+                    )
+                if include_vol_regime:
+                    rng = (
+                        self._range_provider.get_range(seconds)
+                        if self._range_provider
+                        else None
+                    )
+                    timeframes[name]["range_points"] = (
+                        round(rng["range_points"], 4) if rng else None
+                    )
+                    timeframes[name]["vol_regime"] = classify_vol_regime(
+                        timeframes[name]["range_points"], name
+                    )
         return {
             "instrument": instrument,
             "timeframes": timeframes,
@@ -350,7 +388,9 @@ class DeltaTracker:
     def get_state(self, instrument: str) -> dict:
         """Get current state across all timeframes for context engine."""
         state = self._compute_state(
-            instrument, include_price_regime=self._price_regime_enabled
+            instrument,
+            include_price_regime=self._price_regime_enabled,
+            include_vol_regime=self._vol_regime_enabled,
         )
         # Add in-flight bucket contributions
         if self._current_bucket.trade_count > 0 and not self._current_bucket.flushed:

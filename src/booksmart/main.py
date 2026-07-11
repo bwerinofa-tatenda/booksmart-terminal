@@ -1461,7 +1461,7 @@ async def main() -> None:
 
     from .indicators.volume_profile.tracker import VolumeProfileTracker
 
-    from .feeds.bars import BarReturnsProvider, BarSeries, load_bars_config
+    from .feeds.bars import BarRangeProvider, BarReturnsProvider, BarSeries, load_bars_config
     from .feeds.bars.feed import RithmicBarFeed
     from .feeds.bars.large_trade_repository import LargeTradeRepository
     from .feeds.bars.repository import BarRepository
@@ -1493,6 +1493,12 @@ async def main() -> None:
         min_coverage=bars_cfg.min_coverage,
         span_floor=bars_cfg.returns_span_floor,
     )
+    bar_range_provider = BarRangeProvider(
+        bar_series,
+        staleness_s=bars_cfg.staleness_seconds,
+        min_coverage=bars_cfg.min_coverage,
+        span_floor=bars_cfg.returns_span_floor,
+    )
     bar_repo = BarRepository(session_factory=get_pg_session) if bars_cfg.persist else None
     large_trade_repo = LargeTradeRepository(session_factory=get_pg_session)
     bar_feed = RithmicBarFeed(bars_cfg, bar_series, repository=bar_repo) if bars_cfg.enabled else None
@@ -1500,7 +1506,9 @@ async def main() -> None:
     delta = DeltaTracker(
         event_bus,
         returns_provider=bar_returns_provider if bars_cfg.enabled else None,
+        range_provider=bar_range_provider if bars_cfg.enabled else None,
         price_regime_enabled=ai_config.price_regime_enabled,
+        vol_regime_enabled=ai_config.vol_regime_enabled,
     )
     flow_absorption = FlowAbsorptionDetector(
         event_bus,

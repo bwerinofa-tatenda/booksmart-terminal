@@ -120,6 +120,7 @@ def _build_snapshot() -> dict:
     from booksmart.indicators.absorption.config import FlowAbsorptionConfig
     from booksmart.indicators.concentration import ConcentrationConfig
     from booksmart.indicators.delta.price_regime import PRICE_REGIME_THRESHOLDS
+    from booksmart.indicators.delta.vol_regime import VOL_REGIME_THRESHOLDS
     from booksmart.indicators.iceberg.config import IcebergConfig
     from booksmart.indicators.liquidity.cob import CobConfig
     from booksmart.indicators.liquidity.config import HeatmapConfig
@@ -194,6 +195,7 @@ def _build_snapshot() -> dict:
         ),
         # ── Module tunables ─────────────────────────────────────────────────
         "price_regime_thresholds": PRICE_REGIME_THRESHOLDS,
+        "vol_regime_thresholds": VOL_REGIME_THRESHOLDS,
         "reward_delta_floor": REWARD_DELTA_FLOOR,
         "reward_returns_floor_points": REWARD_RETURNS_FLOOR_POINTS,
         "bias_tracker_tick_size": _TICK_SIZE,
