@@ -3348,7 +3348,10 @@ async def main() -> None:
                 session_end=session_end,
             )
         else:
-            logger.info("Daily brief skipped: no completed GC session at reset time")
+            logger.info(
+                "Daily brief skipped: no completed %s session at reset time",
+                product_spec.root_symbol,
+            )
 
     scheduler.add_cron_job(reset_delta_session, hour=21, minute=0, job_id="delta_reset_dst")
     scheduler.add_cron_job(reset_delta_session, hour=22, minute=0, job_id="delta_reset_std")
@@ -3381,7 +3384,11 @@ async def main() -> None:
 
         now = datetime.now(timezone.utc)
         if not active_market_hours.is_open(now):
-            logger.info("Hourly brief skipped: GC market closed (hour=%s)", now.hour)
+            logger.info(
+                "Hourly brief skipped: %s market closed (hour=%s)",
+                product_spec.root_symbol,
+                now.hour,
+            )
             return None
         if (
             _last_brief_generated_at is not None
@@ -4545,7 +4552,10 @@ async def main() -> None:
                 logger.exception("Failed to disconnect options feed (%s)", reason)
             if NatsOptionsFeed is not None and isinstance(options_feed, NatsOptionsFeed):
                 options_feed._shared_nc = None
-            _set_options_status(False, "Options feed paused while GC market is closed")
+            _set_options_status(
+                False,
+                f"Options feed paused while {product_spec.root_symbol} market is closed",
+            )
         if uoa_tap_feed is not None:
             try:
                 await uoa_tap_feed.disconnect()
@@ -4581,7 +4591,9 @@ async def main() -> None:
                             pass
                         from .telegram.formatters import format_market_open
 
-                        await bot.broadcast_to_all_threads(format_market_open())
+                        await bot.broadcast_to_all_threads(
+                            format_market_open(product_spec.root_symbol)
+                        )
                         logger.info("Market open broadcast sent")
                 else:
             
@@ -4657,8 +4669,14 @@ async def main() -> None:
     if market_data_allowed(datetime.now(timezone.utc)):
         await connect_market_feeds()
     else:
-        logger.info("GC market closed: live feed connection deferred until market re-open")
-        _set_options_status(False, "Options feed paused while GC market is closed")
+        logger.info(
+            "%s market closed: live feed connection deferred until market re-open",
+            product_spec.root_symbol,
+        )
+        _set_options_status(
+            False,
+            f"Options feed paused while {product_spec.root_symbol} market is closed",
+        )
 
     await refresh_calendar_daily()
     await bot.start()
@@ -4767,7 +4785,7 @@ async def main() -> None:
 
         now = datetime.now(timezone.utc)
         if not active_market_hours.is_open(now):
-            logger.info("Startup brief skipped: GC market closed")
+            logger.info("Startup brief skipped: %s market closed", product_spec.root_symbol)
             return
         snapshot = orchestrator.get_live_specialist_bias()
         if _live_specialist_bias_is_current(snapshot, now):

@@ -1567,10 +1567,10 @@ def format_market_closed(reason_type: str, name: str, next_open: str | None) -> 
     return message("\n".join(lines))
 
 
-def format_market_open() -> TelegramMessage:
+def format_market_open(product_label: str) -> TelegramMessage:
     lines = [
         bold("MARKET OPEN"),
         "",
-        "GC futures trading has resumed. Feeds reconnecting.",
+        f"{product_label} futures trading has resumed. Feeds reconnecting.",
     ]
     return message("\n".join(lines))

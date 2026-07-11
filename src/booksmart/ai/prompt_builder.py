@@ -393,7 +393,9 @@ class PromptBuilder:
 
         frame = self._format_frame(context)
         recap = self._format_previous_session(context.get("previous_session"))
-        decision_rel = self._format_decision_relevance(context)
+        decision_rel = self._format_decision_relevance(
+            context, root_symbol=self._spec.root_symbol
+        )
         data_sections = self._format_context_sections(
             context,
             include_dimensions_legend=not specialist_panel,
@@ -517,7 +519,9 @@ If no clear setup exists, state "NO SIGNAL" with reasoning about which framework
         cross_context_section = f"{cross_context}\n\n" if cross_context else ""
         recap = self._format_previous_session(context.get("previous_session"))
         prior_daily_block = self._format_previous_daily(previous_daily)
-        decision_rel = self._format_decision_relevance(context)
+        decision_rel = self._format_decision_relevance(
+            context, root_symbol=self._spec.root_symbol
+        )
         data_sections = self._format_context_sections(
             context,
             include_dimensions_legend=not specialist_panel,
@@ -2069,11 +2073,17 @@ Be specific about what data supports your conclusion.
         )
 
     @staticmethod
-    def _format_decision_relevance(context: dict) -> str:
+    def _format_decision_relevance(context: dict, *, root_symbol: str | None = None) -> str:
         """Build a ``<decision_relevance>`` block highlighting the top-1 actionable item.
 
         Picks the single most decision-relevant piece of data across:
         key levels, regime shifts, alerts, calendar events, and data gaps.
+
+        ``root_symbol`` parameterizes the product-specific macro-sensitivity note
+        (council #13). The instance callers pass ``self._spec.root_symbol`` (GC ⇒
+        "high GC sensitivity", byte-identical); it stays a keyword with a ``None``
+        default so the direct/unbound callers (tests) still work — those contexts
+        carry no calendar event, so the note is never reached.
         """
         items: list[tuple[int, str]] = []  # (priority, text)
 
@@ -2132,7 +2142,7 @@ Be specific about what data supports your conclusion.
                 items.append((
                     3,
                     f"{nearest.get('event_name', '?')} in {mins} min — "
-                    f"high GC sensitivity"
+                    f"high {root_symbol or 'market'} sensitivity"
                 ))
 
         # 4. Key heatmap level at tightest proximity
