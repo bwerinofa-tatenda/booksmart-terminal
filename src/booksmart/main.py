@@ -1332,7 +1332,15 @@ async def main() -> None:
             nats_config.url,
             mbp_sample_seconds=settings.recorder_mbp_sample_seconds,
             mbp_enabled=settings.recorder_mbp_enabled,
-            options_underlying=options_settings.rithmic_underlying,
+            # B2: stamp options rows from the ACTIVE spec's UOA source (ES/NQ);
+            # GC's spec underlying equals the env default — byte-identical. The
+            # env setting stays the fallback for no-options products.
+            options_underlying=(
+                getattr(_rec_uoa_spec, "underlying", "") or options_settings.rithmic_underlying
+            ),
+            # E2: exchange-scope the recorder's options wildcard (GC → COMEX,
+            # ES/NQ → CME); blank (no options spec) keeps the legacy wildcard.
+            options_exchange=getattr(_rec_uoa_spec, "exchange", "") or "",
             instrument_exchange=product_spec.exchange,
             instrument_root=product_spec.root_symbol,
             coverage_tracker=coverage_tracker,

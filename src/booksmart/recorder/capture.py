@@ -55,6 +55,7 @@ class CaptureRecorder:
         mbp_sample_seconds: int = 1,
         mbp_enabled: bool = False,
         options_underlying: str = "",
+        options_exchange: str = "",
         instrument_exchange: str = "",
         instrument_root: str = "",
         coverage_tracker=None,
@@ -66,6 +67,12 @@ class CaptureRecorder:
         self._mbp_sample_seconds = int(mbp_sample_seconds)
         self._mbp_enabled = bool(mbp_enabled)
         self._options_underlying = options_underlying
+        # E2: exchange scope for the options-trade wildcard. With it set, the
+        # capture subject pins the exchange token so a COMEX (GC) recorder never
+        # persists CME prints its grammar happens to parse (GC's parser accepts
+        # ES daily roots). Empty = the legacy full wildcard (bare construction /
+        # tests) — byte-compatible.
+        self._options_exchange = options_exchange
         # Active product root for the futures-tick scope (council #9). ES and NQ
         # share the CME exchange, so the exchange-scoped subject alone lets an ES
         # process persist NQ trades (and vice versa) into the shared DB. With a
@@ -113,6 +120,18 @@ class CaptureRecorder:
             return f"rithmic.{data_type}.*.{self._instrument_exchange}"
         return f"rithmic.{data_type}.>"
 
+    def _options_trade_subject(self) -> str:
+        """NATS subject for the options-trade capture, scoped to the UOA exchange.
+
+        With ``options_exchange`` set the symbol token is wildcarded but the
+        exchange token is pinned (``rithmic.options.trade.*.{exchange}``);
+        otherwise the legacy full wildcard (``rithmic.options.trade.>``) is
+        kept (E2 exchange scoping — see __init__).
+        """
+        if self._options_exchange:
+            return f"rithmic.options.trade.*.{self._options_exchange}"
+        return "rithmic.options.trade.>"
+
     def _futures_symbol_in_scope(self, symbol: str) -> bool:
         """Whether a futures tick symbol belongs to this instance's product root.
 
@@ -144,7 +163,9 @@ class CaptureRecorder:
             (self._tick_subject("bbo"), self._on_bbo_message),
             # Options trades are keyed by underlying, not by this instance's
             # futures exchange; the wildcard-capture parse-gate is WP7b (A.5).
-            ("rithmic.options.trade.>", self._on_option_trade_message),
+            # E2: scoped to the UOA source's exchange when configured (GC →
+            # COMEX, ES/NQ → CME); blank keeps the legacy full wildcard.
+            (self._options_trade_subject(), self._on_option_trade_message),
         ]
         # MBP snapshots are unconsumed (AG-10): only subscribe/capture them when
         # explicitly enabled, so a disabled recorder never runs _on_mbp_message

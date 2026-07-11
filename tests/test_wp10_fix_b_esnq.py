@@ -419,3 +419,73 @@ async def test_seeder_replay_es_expiry_uses_equity_resolver():
     # GC's resolver would have produced 17:30 UTC (12:30 CT).
     assert trade.expiry == datetime(2026, 7, 17, 20, 0, tzinfo=timezone.utc)
     assert trade.contract_multiplier == 50
+
+
+# ── B2/E2 recorder options rows: spec underlying + exchange-scoped capture ────
+def _options_recorder(product: str):
+    """Recorder wired exactly as main.py wires it (the B2/E2 resolution expression)."""
+    from booksmart.recorder.capture import CaptureRecorder
+
+    spec = get_product(product)
+    _opt_spec = spec.options
+    _rec_uoa_spec = getattr(_opt_spec, "uoa_source", None) or _opt_spec
+    return CaptureRecorder(
+        batch_writer=object(),
+        nats_url="",
+        options_underlying=(getattr(_rec_uoa_spec, "underlying", "") or ""),
+        options_exchange=getattr(_rec_uoa_spec, "exchange", "") or "",
+        instrument_exchange=spec.exchange,
+        instrument_root=spec.root_symbol,
+        symbology=getattr(_rec_uoa_spec, "symbology", None),
+    )
+
+
+def test_recorder_options_underlying_from_spec():
+    assert _options_recorder("ES")._options_underlying == "ES"
+    assert _options_recorder("NQ")._options_underlying == "NQ"
+    # GC: spec underlying == today's env default → byte-identical rows.
+    assert _options_recorder("GC")._options_underlying == "GC"
+
+
+def test_recorder_options_subject_exchange_scoped():
+    from booksmart.recorder.capture import CaptureRecorder
+
+    assert _options_recorder("ES")._options_trade_subject() == "rithmic.options.trade.*.CME"
+    assert _options_recorder("NQ")._options_trade_subject() == "rithmic.options.trade.*.CME"
+    assert _options_recorder("GC")._options_trade_subject() == "rithmic.options.trade.*.COMEX"
+    # Bare construction (tests/single-owner): legacy full wildcard, byte-compat.
+    bare = CaptureRecorder(batch_writer=object(), nats_url="")
+    assert bare._options_trade_subject() == "rithmic.options.trade.>"
+
+
+def _option_trade_tick(symbol: str):
+    from booksmart.feeds.nats_feed import (
+        _K_EXCHANGE,
+        _K_SSBOE,
+        _K_SYMBOL,
+        _K_TRADE_PRICE,
+        _K_TRADE_SIZE,
+        _K_TYPE,
+        _TICK_TRADE,
+    )
+
+    return {
+        _K_TYPE: _TICK_TRADE,
+        _K_SYMBOL: symbol,
+        _K_EXCHANGE: "CME",
+        _K_TRADE_PRICE: 22.0,
+        _K_TRADE_SIZE: 3,
+        _K_SSBOE: 1_800_000_000,
+    }
+
+
+def test_gc_recorder_would_parse_es_daily_so_scoping_is_load_bearing():
+    """E2 hazard documentation: the GC-grammar parse-gate PASSES an ES daily
+    print ('E1AN6 C4400' parses as a GC week-1 weekly), so only the exchange-
+    scoped subject keeps it out of a COMEX process's options_trades corpus."""
+    gc_rec = _options_recorder("GC")
+    row = gc_rec._options_trade_row(_option_trade_tick("E1AN6 C4400"))
+    assert row is not None  # the parse-gate alone does NOT stop it…
+    assert row["underlying"] == "GC"  # …and it would be stamped as a GC row.
+    # The scoped subject is what excludes CME prints from a COMEX recorder.
+    assert gc_rec._options_trade_subject() == "rithmic.options.trade.*.COMEX"
