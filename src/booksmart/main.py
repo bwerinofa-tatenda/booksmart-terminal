@@ -1948,12 +1948,31 @@ async def main() -> None:
             _opt_arm.uoa_source.underlying,
         )
 
-    # ── 8. Economic Calendar ──────────────────────────────────────────────────
-    from .news.calendar import EconomicCalendar
+    # ── 8. News source: Economic Calendar vs store reader (council #10) ────────
+    # The news implementation is selected by the profile's ``features.news`` enum:
+    #   "off"               → NewsStoreReader: reads econ events / headlines from the
+    #                         shared booksmart_data news store and computes holidays
+    #                         locally; NEVER fetches or posts (nq-draft observe soak).
+    #   "fetch"/"broadcast" → EconomicCalendar: today's in-process fetch (+ broadcast)
+    #                         path — byte-identical to the GC behavior.
+    # ``news_fetch_enabled`` gates the fetch/broadcast SCHEDULING + boot calls below
+    # so an ``off`` instance neither fetches nor posts.
     from .websocket.server import WebSocketServer
 
-    calendar_state_file = os.path.join(settings.data_root, "calendar_state.json")
-    calendar = EconomicCalendar(state_file=calendar_state_file)
+    news_fetch_enabled = instance.features.news != "off"
+    if news_fetch_enabled:
+        from .news.calendar import EconomicCalendar
+
+        calendar_state_file = os.path.join(settings.data_root, "calendar_state.json")
+        calendar = EconomicCalendar(state_file=calendar_state_file)
+    else:
+        from .news.store import NewsStoreReader
+
+        calendar = NewsStoreReader()
+        logger.info(
+            "News source: store reader (features.news=off) — reads the shared news "
+            "store, no fetch or broadcast"
+        )
     ws_server = WebSocketServer(
         event_bus,
         order_book=order_book,
@@ -3135,14 +3154,17 @@ async def main() -> None:
         calendar.mark_weekly_posted(week_key)
         logger.info("Weekly macro schedule posted to news thread (%d events)", len(upcoming))
 
-    scheduler.add_cron_job(refresh_calendar_daily, hour=0, minute=5, job_id="calendar_daily")
-    scheduler.add_cron_job(
-        publish_weekly_macro_schedule,
-        day_of_week="mon",
-        hour=0,
-        minute=10,
-        job_id="weekly_macro_schedule",
-    )
+    if news_fetch_enabled:
+        scheduler.add_cron_job(
+            refresh_calendar_daily, hour=0, minute=5, job_id="calendar_daily"
+        )
+        scheduler.add_cron_job(
+            publish_weekly_macro_schedule,
+            day_of_week="mon",
+            hour=0,
+            minute=10,
+            job_id="weekly_macro_schedule",
+        )
 
     # Daily signal-attempts digest
     if bot:
@@ -3194,13 +3216,15 @@ async def main() -> None:
             else:
                 logger.info("Breaking news fetch returned no headlines")
 
-    # Schedule both times; the function checks DST internally
-    scheduler.add_cron_job(
-        fetch_breaking_news_scheduled, hour=21, minute=0, job_id="breaking_news_dst"
-    )
-    scheduler.add_cron_job(
-        fetch_breaking_news_scheduled, hour=22, minute=0, job_id="breaking_news_std"
-    )
+    # Schedule both times; the function checks DST internally. Gated on
+    # news_fetch_enabled so an ``off`` instance never scrapes/posts breaking news.
+    if news_fetch_enabled:
+        scheduler.add_cron_job(
+            fetch_breaking_news_scheduled, hour=21, minute=0, job_id="breaking_news_dst"
+        )
+        scheduler.add_cron_job(
+            fetch_breaking_news_scheduled, hour=22, minute=0, job_id="breaking_news_std"
+        )
 
     # End-of-day UOA volume recording: record session volumes into ADVFetcher
     # for the rolling 5-day baseline, then reset detector for next session.
@@ -4678,7 +4702,8 @@ async def main() -> None:
             f"Options feed paused while {product_spec.root_symbol} market is closed",
         )
 
-    await refresh_calendar_daily()
+    if news_fetch_enabled:
+        await refresh_calendar_daily()
     await bot.start()
 
     if not market_data_allowed(datetime.now(timezone.utc)):
@@ -4716,8 +4741,9 @@ async def main() -> None:
             market_closed_broadcast_sent = True
 
     calendar.set_actual_available_callback(_broadcast_macro_actual_update)
-    await publish_unposted_macro_actuals()
-    await publish_weekly_macro_schedule()
+    if news_fetch_enabled:
+        await publish_unposted_macro_actuals()
+        await publish_weekly_macro_schedule()
 
     batch_writer_task = (
         asyncio.create_task(batch_writer.run()) if batch_writer is not None else None
