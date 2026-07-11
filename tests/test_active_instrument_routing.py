@@ -8,6 +8,7 @@ from __future__ import annotations
 from datetime import date
 from unittest.mock import patch
 
+import pytest
 
 from booksmart.core.active_instrument import (
     ActiveInstrumentInfo,
@@ -273,3 +274,50 @@ class TestInstrumentRoutingConsistency:
 
         assert p1.get_active_instrument() == "GCJ6:COMEX"
         assert p2.get_active_instrument() == "GCZ9:COMEX"
+
+
+class TestFromActiveSpecOverrideValidation:
+    """C2 — RITHMIC_CONTRACT_OVERRIDE is validated + normalized per profile spec."""
+
+    @staticmethod
+    def _spec(product: str):
+        from booksmart.products import get_product
+
+        return get_product(product)
+
+    def test_suffixless_es_override_normalizes_to_cme(self, monkeypatch):
+        monkeypatch.delenv("RITHMIC_ROOT_SYMBOL", raising=False)
+        monkeypatch.setenv("RITHMIC_CONTRACT_OVERRIDE", "ESU6")
+        provider = ActiveInstrumentProvider.from_active_spec(self._spec("ES"))
+        assert provider.get_active_instrument() == "ESU6:CME"
+        assert provider.get_info().is_override is True
+
+    def test_wrong_exchange_suffix_rejected(self, monkeypatch):
+        monkeypatch.delenv("RITHMIC_ROOT_SYMBOL", raising=False)
+        monkeypatch.setenv("RITHMIC_CONTRACT_OVERRIDE", "ESU6:COMEX")
+        with pytest.raises(ValueError, match="COMEX"):
+            ActiveInstrumentProvider.from_active_spec(self._spec("ES"))
+
+    def test_foreign_root_rejected(self, monkeypatch):
+        monkeypatch.delenv("RITHMIC_ROOT_SYMBOL", raising=False)
+        monkeypatch.setenv("RITHMIC_CONTRACT_OVERRIDE", "GCQ6")
+        with pytest.raises(ValueError, match="GCQ6"):
+            ActiveInstrumentProvider.from_active_spec(self._spec("ES"))
+
+    def test_gc_suffixless_normalizes_to_comex(self, monkeypatch):
+        monkeypatch.delenv("RITHMIC_ROOT_SYMBOL", raising=False)
+        monkeypatch.setenv("RITHMIC_CONTRACT_OVERRIDE", "GCQ8")
+        provider = ActiveInstrumentProvider.from_active_spec(self._spec("GC"))
+        assert provider.get_active_instrument() == "GCQ8:COMEX"
+
+    def test_fully_qualified_passes_through(self, monkeypatch):
+        monkeypatch.delenv("RITHMIC_ROOT_SYMBOL", raising=False)
+        monkeypatch.setenv("RITHMIC_CONTRACT_OVERRIDE", "ESU6:CME")
+        provider = ActiveInstrumentProvider.from_active_spec(self._spec("ES"))
+        assert provider.get_active_instrument() == "ESU6:CME"
+
+    def test_no_override_unaffected(self, monkeypatch):
+        monkeypatch.delenv("RITHMIC_ROOT_SYMBOL", raising=False)
+        monkeypatch.delenv("RITHMIC_CONTRACT_OVERRIDE", raising=False)
+        provider = ActiveInstrumentProvider.from_active_spec(self._spec("GC"))
+        assert provider.get_active_instrument(as_of=date(2026, 2, 1)) == "GCJ6:COMEX"

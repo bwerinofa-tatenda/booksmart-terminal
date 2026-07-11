@@ -4575,12 +4575,12 @@ async def main() -> None:
                 logger.warning(
                     "Options feed connection failed for provider=%s: %s. "
                     "Continuing in degraded mode.",
-                    options_settings.provider.value,
+                    effective_options_provider,
                     e,
                 )
                 _set_options_status(
                     False,
-                    f"Options feed unavailable (provider={options_settings.provider.value}): {e}",
+                    f"Options feed unavailable (provider={effective_options_provider}): {e}",
                 )
         else:
             _set_options_status(False, "Options feed disabled")
@@ -4663,7 +4663,6 @@ async def main() -> None:
                         )
                         logger.info("Market open broadcast sent")
                 else:
-            
                     holiday = calendar.get_holiday_today()
                     holiday_name = holiday["name"] if holiday else None
                     closure = active_market_hours.get_closure_reason(now, holiday_name=holiday_name)
@@ -4671,7 +4670,7 @@ async def main() -> None:
                         # closure is None during the routine daily CME break;
                         # preserve the trailing delta windows across it.
                         await disconnect_market_feeds(
-                            "gc_market_closed",
+                            "market_closed",
                             clear_delta_windows=closure is not None,
                         )
                     if not market_closed_broadcast_sent:

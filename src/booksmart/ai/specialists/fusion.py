@@ -53,8 +53,8 @@ _DIM_OF_KEY = {
 # Co-location grid DEFAULT — GC's $2.0 / 20-tick window (cluster_ticks 20 × tick
 # 0.10). It is the fallback when no per-product grid is threaded in (bare callers /
 # tests); the live path passes ``level_grid = heatmap.cluster_ticks × spec.tick_size``
-# so ES/NQ join on their OWN grid (ES 20×0.25 = $5, NQ 20×0.25) rather than GC's $2
-# (council #11).
+# so ES/NQ join on their OWN grid (ES 16×0.25 = $4, NQ 60×0.25 = $15) rather than
+# GC's $2 (council #11).
 _SHARED_LEVEL_GRID = 2.0
 
 # The collinearity legend, rendered VERBATIM into the panel so the brain reads the

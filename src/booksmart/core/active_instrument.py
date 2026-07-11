@@ -173,6 +173,29 @@ class ActiveInstrumentProvider:
                 f"use the profile, or set it to {spec.root_symbol!r}."
             )
         override = os.getenv("RITHMIC_CONTRACT_OVERRIDE") or None
+        if override:
+            # C2: validate + normalize the override against the profile product.
+            # A wrong-exchange or wrong-root override (a GCQ6 under an ES
+            # profile is exchange-wrong by implication) is REJECTED loudly; a
+            # suffix-less one is normalized to SYMBOL:EXCHANGE so the Tier-1
+            # override return is always fully qualified and bar startup's
+            # partition never reaches its hardcoded COMEX fallback. GC
+            # outcome-identical: 'GCQ6' → 'GCQ6:COMEX' (what that fallback
+            # produced anyway).
+            sym, _, exch = override.partition(":")
+            if exch and exch != spec.exchange:
+                raise ValueError(
+                    f"RITHMIC_CONTRACT_OVERRIDE={override!r} names exchange "
+                    f"{exch!r} but the BOOKSMART_PROFILE product "
+                    f"{spec.product_id!r} trades on {spec.exchange!r}."
+                )
+            if not sym.startswith(spec.root_symbol):
+                raise ValueError(
+                    f"RITHMIC_CONTRACT_OVERRIDE={override!r} does not match the "
+                    f"BOOKSMART_PROFILE product root {spec.root_symbol!r} "
+                    f"(product={spec.product_id!r})."
+                )
+            override = f"{sym}:{spec.exchange}"
         roll_days = int(os.getenv("RITHMIC_ROLL_DAYS", "5"))
         # Passing only ``root_symbol`` lets the constructor derive exchange +
         # a roll-window copy of the calendar from the SAME registered spec.
