@@ -115,10 +115,12 @@ async def test_profile_boots_with_right_instrument(
 
 
 @pytest.mark.parametrize("profile_path,root,exchange,mode", _PROFILES)
-def test_uoa_tap_not_constructed_when_features_uoa_false(
+def test_uoa_tap_gate_matches_shipped_profiles(
     monkeypatch, profile_path, root, exchange, mode
 ):
-    """The draft profiles ship features.uoa=false → the tap gate is closed."""
+    """es-draft/nq-draft ship features.uoa=true (observe soak — sends still
+    choke at the bot); gc.yaml has no uoa key (default False) AND its Rithmic
+    arm fails the CBOE isinstance gate, so GC never constructs a tap."""
     instance, spec, _ = _boot_construct(monkeypatch, profile_path, root)
 
     opt = spec.options
@@ -127,18 +129,15 @@ def test_uoa_tap_not_constructed_when_features_uoa_false(
         and getattr(opt, "uoa_source", None) is not None
         and instance.features.uoa
     )
-    # GC: Rithmic arm → never a tap. ES/NQ: CBOE arm w/ uoa_source, but uoa=false.
-    assert instance.features.uoa is False
-    assert gate_open is False
+    expected = root in ("ES", "NQ")
+    assert instance.features.uoa is expected
+    assert gate_open is expected
 
 
 @pytest.mark.parametrize("root,exchange,multiplier", [("ES", "CME", 50), ("NQ", "CME", 20)])
 def test_uoa_tap_constructs_idle_when_features_uoa_true(root, exchange, multiplier):
-    """Flipping features.uoa true opens the gate → the tap constructs, idle.
-
-    (The draft profiles keep it false — this exercises the operator's post-probe
-    enablement path. Construction is engine-less and never connects here.)
-    """
+    """The shipped profiles now open the gate (features.uoa=true, observe) —
+    the tap constructs engine-less and idle; nothing connects in the smoke."""
     spec = get_product(root)
     opt = spec.options
     assert isinstance(opt, CboeIndexOptionsSpec) and opt.uoa_source is not None
@@ -148,6 +147,8 @@ def test_uoa_tap_constructs_idle_when_features_uoa_true(root, exchange, multipli
         contract_multiplier=spec.contract_multiplier,
         spot_stale_seconds=300.0,
         nats_url="nats://test:4222",
+        calendar=spec.calendar,
+        market_hours=spec.market_hours,
     )
     # Config is the CME UOA source, not the GC-hardwired defaults.
     assert tap._config.underlying == root
@@ -157,5 +158,14 @@ def test_uoa_tap_constructs_idle_when_features_uoa_true(root, exchange, multipli
     own = "ESH7 C1100" if root == "ES" else "NQH7 C10000"
     assert tap._parse_symbol(own) is not None
     assert tap._parse_symbol("OGQ6 C2650") is None
+    # De-gold (B1a/B1c/B1d): product calendar + market hours are threaded, the
+    # discovery-fallback contract is the product front month, and the discovery
+    # seed codes come from the spec symbology — never OG/GOLD.
+    assert tap._calendar is spec.calendar
+    assert tap._market_hours is spec.market_hours
+    assert tap._config.options_underlying_contract.startswith(root)
+    codes = tap._candidate_option_contracts()
+    assert codes and all(c.startswith(root) for c in codes)
+    assert not any(c.startswith("OG") for c in codes)
     # Idle: never handed to OptionsEngine, never connected in the smoke.
     assert tap._connected is False

@@ -40,21 +40,45 @@ To move ES/NQ off placeholders and onto the slim per-asset topology:
   NQ $150K/$3M), ADV seeds (ES 500 / NQ 50), and dimension weights (45/35/20) carried in the ES/NQ
   templates + `docs/{es,nq}-calibration-plan.md` §7/§9 are RATIFIED values, not placeholders. The
   **2026-07-10 live probe CONFIRMED** CME ES/NQ options entitlement + symbology
-  (`docs/es-nq-options-symbology-probe.md`). What remains for you: flip `features.uoa` + run the live
-  soak (**HARD STOP 4**), after clearing the **§H residual UOA-enablement set** (the WP10 council review
-  found the tap discovery seed root is only ONE of ≥6 GC pins on the tap path — see §H, corrected). **WP10
-  (the council fix phase) resolved the runtime-config side**: the UOA runtime
-  (detector config, ADV seed, options-policy trio) + `CobConfig` now build from the template, and the
-  backfill-seeder premium multiplier is now stamped from the active `ProductSpec` (§H updated).
-- **WP8 ES/NQ UOA source is DRAFT / probe-gated (`features.uoa: false`).** `products/es.py` / `nq.py`
-  carry a real CME options-on-futures UOA source (roots + spaced-symbol grammar from the confirmed
-  2026-07-10 probe, `docs/es-nq-options-symbology-probe.md`; micros MES/MNQ excluded). But the
-  **expiry wall-time (`15:00 America/Chicago`) and strike-interval fields are placeholder drafts** —
-  finalize them when you enable the tap. `features.uoa` is **false** in both draft profiles; flipping
-  it true + running a live soak is **HARD STOP 4**. Before enabling, also clear the **§H residual
-  UOA-enablement set** (the WP10 council review found ≥6 GC pins on the tap path, not one — see §H,
-  corrected; the backfill-seeder premium multiplier was resolved in WP10 FIX-B #3; the UOA/cob template
-  sections are now wired).
+  (`docs/es-nq-options-symbology-probe.md`). **2026-07-11: the §H residual UOA-enablement set is
+  CLEARED code-side and `features.uoa` is FLIPPED TRUE in both draft profiles (`mode: observe`
+  unchanged — zero sends; it was Saturday/market-closed at flip time, so only OFFLINE gates ran:
+  unit/integration tests + full-suite failure-set diff).** What remains for you is the LIVE soak
+  validation (**HARD STOP 4**, a market-open step): the soak checklist in the next bullet, plus
+  the **E1/E2 DEPLOY RULE** in §C. **WP10 resolved the runtime-config side earlier** (detector
+  config, ADV seed, options-policy trio, `CobConfig`, seeder premium multiplier).
+- **WP8 ES/NQ UOA source — FLIPPED ON 2026-07-11 (observe). Your market-open soak checklist
+  (HARD STOP 4).** `products/es.py` / `nq.py` carry the probe-confirmed CME options-on-futures UOA
+  source (micros MES/MNQ excluded); the de-gold set (§H items 1–6 plus the NEW E1/E2
+  exchange-scoped wildcards) landed and `features.uoa` is **true** in `es-draft.yaml` /
+  `nq-draft.yaml` (`mode: observe` — every outbound send still chokes at `telegram/bot.py`;
+  persistence runs, which IS the observe corpus). Offline gates passed; the following are YOUR
+  validation steps at the first market-open session:
+  1. **First-hour discovery audit.** Per product, the first discovery log shows
+     `discovered>0 matched>0` with only ES*/EW*/E{w}{A-D}/QN*/NQ* roots; every
+     `subscribe_options_underlying` carries an ES*/NQ* quarterly underlying; zero OG/GC symbols.
+     Eyeball the `Discovery excluded unsupported option instruments: product=N` line — a large
+     product-reject count on day one means the monthly_roots/product_code mapping needs a
+     one-line correction.
+  2. **Expiry-rule empirical lock (deferred from the Saturday flip — market was closed).** Capture
+     ONE discovery reply per product and diff the bridge's real per-root expirations against the
+     computed DRAFT rules (monthly = 3rd Friday w/ holiday walk-back; EW{n}/QN{n} = nth Friday;
+     EW/QN = last business day; E{w}{A-D} = nth weekday, A=Mon…D=Thu) before trusting replayed
+     DTE. Any mismatch → correct `EquityIndexOptionSymbology.resolve_expiry_datetime` + its tests
+     (`tests/options/test_equity_expiry_resolution.py`) in the same commit.
+  3. **Expiry-week settlement check (B1b DRAFT).** In the first quarterly expiry week (Sep 2026),
+     confirm every discovered root family actually streams; a silent family ⇒ flip that family's
+     inclusive/strict rule in `settlement_contract`.
+  4. **Walltime flag (Q2 decision).** ALL ES/NQ families carry a single 15:00 America/Chicago
+     expiry walltime; AM-settled monthlies (~8:30 CT SOQ) are mis-timed ~6.5h in REPLAYED sub-day
+     DTE only (live-tap expiry comes from bridge discovery). Split `RithmicOptionsSpec` into
+     per-family walltimes if soak evidence demands it. Strike-interval fields remain drafts to
+     finalize during the soak.
+  5. **DB spot-check.** New `options_trades` rows carry `underlying` ∈ {ES,NQ} + plausible CME
+     expirations; `uoa_events`/`uoa_alerts` rows accrue with ZERO Telegram sends.
+  6. **Load watch.** Bridge `ActiveOptionSubscriptionCount` + SlowConsumer logs in the first
+     sessions; trim the `E*` daily roots in `es.py` (pre-authorized lever) if symbol count
+     strains. Stagger ES/NQ process starts — discovery is serialized on the one shared bridge.
 
 ## C. Hard stops — I will NOT do these; only you trigger them
 - **Execute migration `0020` against prod** (`D:/booksmart-data`) — run only in the dark window against
@@ -72,6 +96,13 @@ To move ES/NQ off placeholders and onto the slim per-asset topology:
     sharing a `(time, component, metric_name)` key to one before restoring the 3-col PK (a rollback returns
     to the single-product world). Harmless on today's GC-only data.
 - Any **`mode: live` flip**, **GC relaunch**, or **launching a live-data ES/NQ observe soak**.
+  - **DEPLOY RULE (E1/E2 — read before ANY relaunch):** once `features.uoa` is live on ES/NQ, NO
+    process may join the shared NATS/bridge spine on a pre-E1/E2 image. In particular the future
+    **GC relaunch MUST run the E1/E2-patched image** (exchange-scoped
+    `rithmic.options.trade.*.{exchange}` wildcards in both the tap and the recorder): GC's option
+    grammar ACCEPTS ES daily roots (`E1AN6 C4400` parses as a GC week-1 weekly), so an unpatched
+    live GC process would ingest ES daily prints into GC UOA (GC broadcasts live!) and persist
+    them as `underlying='GC'` options_trades rows the moment the bridge publishes CME options.
 - Setting `CBOE_BASE_URL` to the free gflows endpoint / launching any ES/NQ soak **is your recorded ToS
   acceptance** (OD-5). The paid same-shape endpoint is the compliant path. The adapter is endpoint-agnostic.
 
@@ -295,34 +326,44 @@ _Per-WP flagged items (appended as work proceeds):_
   100) and stamps it onto every replayed `OptionTrade`; `main.py` builds the bundle with
   `uoa_contract_multiplier=product_spec.contract_multiplier` (ES 50 / NQ 20), so replayed premiums are no
   longer 2× the truth. GC stays byte-identical (100). Proven in `tests/test_wp10_fix_b_esnq.py`.
-- **WP7b/WP10 — the ES/NQ UOA tap path carries MULTIPLE GC hardwires (BLOCKS live ES/NQ UOA — the residual
-  code-side enablement set).** The WP10 council review corrected the earlier "SOLE remaining blocker" framing:
-  the tap discovery seed root is only ONE of ≥6 GC pins on the ES/NQ UOA path. The tap CONSTRUCTS and idles
-  correctly under synthetic mode (WP8 gate) — the config allow-lists (`option_products`/`weekly_option_products`)
-  ARE spec-correct (ES/EW roots from `uoa_source`), and the symbology + multiplier + callback wiring are done —
-  but the following GC pins must be de-golded **together** BEFORE `features.uoa` is flipped for a live ES/NQ tap.
-  They were left untouched on purpose (outside WP7b's grep-anchor scope; touching the GC hot path risks
-  byte-identity). Fold the whole set into the post-probe live-enablement change (hard stop 4):
-  1. **Discovery seed codes** — `NatsOptionsFeed._candidate_option_contracts`
-     (`options/feeds/nats_options_feed.py:994-1024`) builds `"OG" + contract.symbol[2:]` off `self._calendar`,
-     so ES/NQ would send `OGU6`-style seeds instead of `ES`/`EW`. De-gold to the spec's monthly roots.
-  2. **Underlying resolution** — `_underlying_for_root` (`:258-266`) returns `"GC" + root[2:]`.
-  3. **Calendar** — `self._calendar = GC.calendar` (`:126`), the source feeding items 1 + 2.
-  4. **Market-hours gate** — `_market_open()` (`:32-34`) returns `GC.market_hours.is_open()`; used by the
-     discovery/recalibration gate (`:1204`) and the feed status (`:1245`), so the ES/NQ tap can report wrong
-     status / retry during the 16:15–16:30 CME equity-futures halt.
-  5. **Recorder options underlying (report B2)** — `main.py:1335` passes `options_settings.rithmic_underlying`
-     (default GC / blank) into `CaptureRecorder`, which stamps it on every options row (`recorder/capture.py:355`);
-     replay propagates it (`backfill/seeder.py`). Stamp from the active options/uoa spec instead
-     (`_rec_uoa_spec` is already resolved at `main.py:1328`). Inert until the Rithmic options capture runs.
-  6. **Seeder replay expiry (report B3)** — `backfill/seeder.py:419` falls back to GC monthly/weekly + 12:30 CT
-     expiry rules for replayed ES/NQ prints (`EquityIndexOptionSymbology` has no `resolve_expiry_datetime`),
-     yielding wrong DTE. Live-tap expiry comes from bridge discovery, so this bites replay only.
-
-  **Correction:** commit `c98f764`'s "discovery roots from `uoa_source`" message describes ONLY the client-side
-  discovery FILTER (the `option_products` allow-list), NOT the seed-code derivation in item 1 — the emitted
-  seeds are still GC/OG. The `_market_open()` GC-pin (item 4) is contained today by main's product-hours
-  supervisor; items 5–6 are inert until `features.uoa` runs the Rithmic options capture/replay.
+- **WP7b/WP10 — ES/NQ UOA tap GC hardwires — ALL RESOLVED 2026-07-11 (the flip landed).** The ≥6
+  GC pins the WP10 council review catalogued were de-golded together, plus TWO NEW cross-process
+  fixes the council set missed (E1/E2), and `features.uoa` was flipped true for ES/NQ (observe).
+  Per-item disposition (commits on `symbol-agnostic`):
+  1. **Discovery seed codes — RESOLVED (`78f2a2c`).** `EquityIndexOptionSymbology.
+     candidate_monthly_contracts` (serial+quarterly option-expiry walk, first two months whose
+     adjusted 3rd Friday ≥ today) feeds `_candidate_option_contracts` via getattr strategy
+     discovery; GC keeps its OG pair derivation.
+  2. **Underlying resolution — RESOLVED (`78f2a2c`).** `settlement_contract` (monthly inclusive
+     `>=` via `get_front_month(expiry-1d)`; weekly/daily/EOM strict `>` via
+     `get_front_month(expiry)`) feeds `_underlying_for_root`; GC keeps the OG embed +
+     discovery-anchored weekly logic. DRAFT expiry-week rule — soak item 3 in §B.
+  3. **Calendar — RESOLVED (`78f2a2c`).** `NatsOptionsFeed(calendar=…)` threaded from the
+     ProductSpec by `create_uoa_tap_feed` (which also pins the discovery-fallback contract to the
+     product front month); `None` → GC.calendar, byte-identical.
+  4. **Market-hours gate — RESOLVED (`78f2a2c`).** Module-level `_market_open()` deleted; the
+     discovery-retry gate and `is_market_open()`/FeedStatus read the instance market hours (ES/NQ
+     honor the 16:15–16:30 ET halt + CME-equity holidays); `None` → GC.market_hours.
+  5. **Recorder options underlying — RESOLVED (`9ba2d25`).** `main.py` stamps
+     `options_underlying` from the active spec's UOA source (`_rec_uoa_spec.underlying`); GC ==
+     env default, byte-identical rows.
+  6. **Seeder replay expiry — RESOLVED (`fa03205`).** `EquityIndexOptionSymbology.
+     resolve_expiry_datetime` (DRAFT rules: 3rd-Friday walk-back monthlies, nth-Friday weeklies,
+     EOM last business day, E{w}{A-D} dailies, single 15:00 CT walltime) is getattr-discovered by
+     the seeder with zero seeder changes. DRAFT dates + walltime — soak items 2/4 in §B.
+  - **NEW: E1 (`78f2a2c`) / E2 (`9ba2d25`) — exchange-scoped options wildcards.** The tap and the
+    recorder subscribe `rithmic.options.trade.*.{exchange}` instead of `.>`: GC's grammar ACCEPTS
+    ES daily roots (`E1AN6 C4400` parses as a GC week-1 weekly), so an unscoped live GC process
+    would ingest CME prints into GC UOA + options_trades the moment ES/NQ publish. GC's delivered
+    stream today is byte-identical (only COMEX prints exist). **See the §C DEPLOY RULE** — the GC
+    relaunch image MUST carry E1/E2. Optional follow-up only (deferred — touches the GC hot
+    path): harden `parse_option_symbol`'s weekly acceptance to the real OG1-5/G{1-5}{M,T,W,R}
+    product set.
+  - **Watchdog/override/log minors — RESOLVED (`eab9c79`).** `python -m booksmart.monitoring`
+    loads `.env`; `RITHMIC_CONTRACT_OVERRIDE` is validated + normalized against the profile
+    product (`SYMBOL:EXCHANGE`); the options-feed failure branch logs the EFFECTIVE provider;
+    `gc_market_closed` → `market_closed`; the fusion.py grid comment reads the real template
+    grids (ES 16×0.25=$4, NQ 60×0.25=$15).
 - **WP7c — dealer-flow adds an outbound FRED -> yfinance risk-free-curve fetch (CBOE path only).** The ported
   gflows tenor-matched risk-free curve (`options/dealer_flow.py`) calls FRED (public Fed CSV) and, on failure,
   yfinance (Yahoo scrape — same automated-use ToS grey zone as the CBOE free endpoint, R6/OD-5); it is cached 4h

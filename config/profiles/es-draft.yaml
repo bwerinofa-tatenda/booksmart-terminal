@@ -3,10 +3,11 @@
 # delivery ids below never broadcast. Real ids are assigned when the operator's
 # supergroup / topics exist (OPERATOR-TODO §A) — the # TODO-OPERATOR lines.
 #
-# features.uoa is FALSE: the ES CME options-on-futures UOA tap (§5.7) stays
-# unconstructed until the operator flips this true post-probe. Flipping it true and
-# running a live soak is HARD STOP 4 (the symbology probe cleared entitlement on
-# 2026-07-10 but the tap remains draft/unverified — OPERATOR-TODO §B).
+# features.uoa is TRUE (2026-07-11, observe soak): the ES CME options-on-futures UOA
+# tap (§5.7) constructs + runs live discovery, and mode: observe still chokes every
+# outbound Telegram send — persistence only. The de-gold set landed first
+# (OPERATOR-TODO §H, all items resolved); the operator's market-open discovery-audit
+# + soak checklist is HARD STOP 4 (OPERATOR-TODO §B).
 meta: { id: es-draft, description: "ES observation soak - options first-class via CBOE, broadcasts suppressed" }
 instances:                         # v1: exactly one instance enforced
   - instance_id: es
@@ -18,5 +19,5 @@ instances:                         # v1: exactly one instance enforced
       tag_messages: true           # required in shared chats (per-product tag)
       threads: { briefs: 0, signals: 0, news: 0 }   # TODO-OPERATOR: real topic thread ids
     # decisions 9/14/15: options LIVE via CBOE; ES broadcasts equity news to the
-    # shared topic; cross-market sibling is NQ (WP7d). uoa false — operator flip.
-    features: { options: true, news: broadcast, uoa: false, cross_context: [NQ] }
+    # shared topic; cross-market sibling is NQ (WP7d). uoa true — observe soak.
+    features: { options: true, news: broadcast, uoa: true, cross_context: [NQ] }
