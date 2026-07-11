@@ -46,6 +46,10 @@ _ES_DAILY_ROOTS: tuple[str, ...] = tuple(
 _ES_MONTHLY_ROOTS: tuple[str, ...] = ("ES",)
 _ES_WEEKLY_ROOTS: tuple[str, ...] = ("EW", "EW1", "EW2", "EW3", "EW4") + _ES_DAILY_ROOTS
 
+# One shared calendar instance (B3): the ProductSpec and the option symbology
+# must agree on expiry math — hoisted from the inline ProductSpec construction.
+_ES_CALENDAR = EquityIndexContractCalendar(root="ES", exchange="CME")
+
 ES = ProductSpec(
     product_id="ES",
     name="CME E-mini S&P 500",
@@ -57,7 +61,7 @@ ES = ProductSpec(
     price_decimals=2,
     unit_label="index points",
     reference_price=7550.0,  # ESU26 ≈ 7,557 on 2026-07-03 (approximate — refresh at soak)
-    calendar=EquityIndexContractCalendar(root="ES", exchange="CME"),
+    calendar=_ES_CALENDAR,
     # CME equity Globex: opens 18:00 ET (Sun), closes 17:00 ET (Fri), daily break
     # 17:00→18:00 ET, plus the 16:15–16:30 ET equity-futures halt every trading day.
     market_hours=MarketHoursSpec(
@@ -91,8 +95,16 @@ ES = ProductSpec(
             monthly_roots=_ES_MONTHLY_ROOTS,
             weekly_roots=_ES_WEEKLY_ROOTS,
             symbology=EquityIndexOptionSymbology(
-                monthly_roots=_ES_MONTHLY_ROOTS, weekly_roots=_ES_WEEKLY_ROOTS
+                monthly_roots=_ES_MONTHLY_ROOTS,
+                weekly_roots=_ES_WEEKLY_ROOTS,
+                calendar=_ES_CALENDAR,
+                expiry_local_time="15:00",
+                expiry_timezone="America/Chicago",
             ),
+            # OPERATOR-TODO (Q2, 2026-07-11): a SINGLE 15:00 CT walltime serves
+            # ALL ES option families. AM-settled monthlies (~8:30 CT SOQ) are
+            # mis-timed ~6.5h in REPLAYED sub-day DTE only (live tap expiry
+            # comes from bridge discovery) — future per-family split if needed.
             expiry_local_time="15:00",  # DRAFT (probe-gated); CME is Chicago time
             expiry_timezone="America/Chicago",
             strike_interval_near=5.0,  # DRAFT (probe-gated)

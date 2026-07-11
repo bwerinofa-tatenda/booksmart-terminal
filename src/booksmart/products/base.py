@@ -201,11 +201,14 @@ class EquityIndexOptionSymbology:
     print whose product root is neither an ES/NQ full-size root nor a valid month
     code is rejected — GC (``OG``…) symbols therefore parse to ``None`` here.
 
-    Only ``parse`` is consumed (by the WP7b UOA tap, ``NatsOptionsFeed._parse_symbol``);
-    on the live path per-root expiry comes from bridge discovery, so no expiry helper
-    is wired here. FLAGGED UNVERIFIED against a live CME options subscription:
-    enabling the tap (``features.uoa``) is the operator's post-probe activation step
-    (hard stop 4).
+    The WP7b UOA tap consumes ``parse`` (``NatsOptionsFeed._parse_symbol``) plus the
+    de-gold strategy methods (``candidate_monthly_contracts`` discovery seeds,
+    ``settlement_contract`` chain settlement — both getattr-discovered by the tap);
+    the backfill seeder getattr-discovers ``resolve_expiry_datetime`` for replayed
+    DTE (on the live path per-root expiry still comes from bridge discovery). The
+    date rules are the operator-approved DRAFTS (2026-07-11); the empirical
+    soak-lock against a live discovery reply is a market-open operator step
+    (OPERATOR-TODO §B, hard stop 4).
     """
 
     _MONTH_CODE_TO_NUM: ClassVar[dict[str, int]] = {
@@ -214,10 +217,22 @@ class EquityIndexOptionSymbology:
     }
 
     def __init__(
-        self, *, monthly_roots: Sequence[str], weekly_roots: Sequence[str]
+        self,
+        *,
+        monthly_roots: Sequence[str],
+        weekly_roots: Sequence[str],
+        calendar: ContractCalendar | None = None,
+        expiry_local_time: str = "15:00",
+        expiry_timezone: str = "America/Chicago",
     ) -> None:
         self._monthly = frozenset(monthly_roots)
         self._weekly = frozenset(weekly_roots)
+        # B3: expiry resolution needs the product calendar (holiday walk-backs)
+        # and the spec walltime. ``None`` keeps parse-only construction legal
+        # (bare tests); ``resolve_expiry_datetime`` raises loudly without it.
+        self._calendar = calendar
+        self._expiry_local_time = expiry_local_time
+        self._expiry_timezone = expiry_timezone
 
     def parse(self, symbol: str) -> dict | None:
         """Parse a CME ES/NQ options-on-futures symbol into the standard shape.
@@ -325,6 +340,91 @@ class EquityIndexOptionSymbology:
         if product in self._monthly:
             return calendar.get_front_month(expiry.date() - timedelta(days=1)).symbol
         return calendar.get_front_month(expiry.date()).symbol
+
+    # Daily-family letter → weekday (Mon=0 … Thu=3); Friday families carry a
+    # week digit instead of a letter and default to 4 below.
+    _DAILY_WEEKDAY: ClassVar[dict[str, int]] = {"A": 0, "B": 1, "C": 2, "D": 3}
+
+    @staticmethod
+    def _last_day_of_month(year: int, month: int) -> date:
+        if month == 12:
+            return date(year, 12, 31)
+        return date(year, month + 1, 1) - timedelta(days=1)
+
+    def resolve_expiry_datetime(
+        self,
+        symbol: str,
+        parsed: dict,
+        local_time: str | None = None,
+        tz_name: str | None = None,
+        as_of: date | None = None,
+    ) -> datetime:
+        """Resolve a CME equity-index option's expiry instant (B3, replay path).
+
+        Signature mirrors ``GCOptionSymbology.resolve_expiry_datetime`` so the
+        backfill seeder's ``getattr`` discovery picks it up with NO seeder
+        change. Date rules (operator-approved DRAFTS, 2026-07-11 — the
+        empirical soak-lock vs a live discovery reply is a market-open operator
+        step, OPERATOR-TODO §B):
+
+        * monthly roots (``ES``/``NQ``)   -> 3rd Friday, holiday walk-back
+          (``calculate_expiry`` — Juneteenth-correct, unlike GC's unadjusted
+          ``get_third_friday``)
+        * ``EW{n}`` / ``QN{n}`` weeklies  -> nth Friday of the month, walk back
+          to the prior business day on holidays (2026-07-03 → 07-02)
+        * ``EW`` / ``QN`` (week=None)     -> LAST business day of the month (EOM)
+        * ``E{w}{A-D}`` dailies           -> nth occurrence of the letter's
+          weekday (A=Mon … D=Thu; the letter is re-read from the symbol's root
+          token because ``parsed`` does not carry it — the same trick as GC's
+          ``_weekly_expiry_weekday``), walk back on holidays
+        * year via the GC decade rule (``resolve_option_year``)
+
+        OPERATOR-TODO (Q2 decision): a SINGLE 15:00 America/Chicago walltime
+        serves ALL families. AM-settled monthlies (~8:30 CT SOQ) are mis-timed
+        by ~6.5h in REPLAYED sub-day DTE only (the live tap takes expiry from
+        bridge discovery) — future per-family walltime split if soak evidence
+        demands it.
+        """
+        from ..options.feeds.config import expiry_datetime_utc, resolve_option_year
+
+        cal = self._calendar
+        if cal is None:
+            raise ValueError(
+                "EquityIndexOptionSymbology.resolve_expiry_datetime requires the "
+                "product calendar — construct the symbology with calendar=..."
+            )
+        root_token = symbol.partition(" ")[0]
+        product = root_token[:-2]
+        month = int(parsed["month"])
+        year = resolve_option_year(int(parsed["year_digit"]), as_of=as_of)
+
+        if product in self._monthly:
+            # Monthly: third Friday, holiday walk-back (Juneteenth-correct).
+            exp_date = cal.calculate_expiry(self._NUM_TO_MONTH_CODE[month], year)
+        else:
+            week = parsed.get("week")
+            if week is None:
+                # EW/QN with no week digit: end-of-month — LAST business day.
+                exp_date = self._last_day_of_month(year, month)
+            else:
+                weekday = self._DAILY_WEEKDAY.get(product[-1], 4)
+                last = self._last_day_of_month(year, month)
+                first_offset = (weekday - date(year, month, 1).weekday()) % 7
+                day = 1 + first_offset + (int(week) - 1) * 7
+                while day > last.day:
+                    # Overflow (a 5th occurrence that does not exist) rolls
+                    # back — mirrors GC's weekly_expiry_date.
+                    day -= 7
+                exp_date = date(year, month, day)
+            while not cal._is_business_day(exp_date):
+                # Holiday/weekend walk-back to the prior business day (e.g. the
+                # observed 2026-07-03 Independence Day Friday → Thursday 07-02).
+                exp_date -= timedelta(days=1)
+        return expiry_datetime_utc(
+            exp_date,
+            local_time or self._expiry_local_time,
+            tz_name or self._expiry_timezone,
+        )
 
 
 @dataclass(frozen=True)

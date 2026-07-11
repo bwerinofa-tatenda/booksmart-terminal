@@ -44,6 +44,10 @@ from .cme_holidays import CME_HOLIDAY_NAMES, CME_HOLIDAYS_2026
 _NQ_MONTHLY_ROOTS: tuple[str, ...] = ("NQ",)
 _NQ_WEEKLY_ROOTS: tuple[str, ...] = ("QN1", "QN2", "QN3", "QN4")
 
+# One shared calendar instance (B3): the ProductSpec and the option symbology
+# must agree on expiry math — hoisted from the inline ProductSpec construction.
+_NQ_CALENDAR = EquityIndexContractCalendar(root="NQ", exchange="CME")
+
 NQ = ProductSpec(
     product_id="NQ",
     name="CME E-mini Nasdaq-100",
@@ -55,7 +59,7 @@ NQ = ProductSpec(
     price_decimals=2,
     unit_label="index points",
     reference_price=29950.0,  # NQU26 ≈ 29,950 on 2026-07-03 (approximate — refresh at soak)
-    calendar=EquityIndexContractCalendar(root="NQ", exchange="CME"),
+    calendar=_NQ_CALENDAR,
     # CME equity Globex: opens 18:00 ET (Sun), closes 17:00 ET (Fri), daily break
     # 17:00→18:00 ET, plus the 16:15–16:30 ET equity-futures halt every trading day.
     market_hours=MarketHoursSpec(
@@ -90,8 +94,16 @@ NQ = ProductSpec(
             monthly_roots=_NQ_MONTHLY_ROOTS,
             weekly_roots=_NQ_WEEKLY_ROOTS,
             symbology=EquityIndexOptionSymbology(
-                monthly_roots=_NQ_MONTHLY_ROOTS, weekly_roots=_NQ_WEEKLY_ROOTS
+                monthly_roots=_NQ_MONTHLY_ROOTS,
+                weekly_roots=_NQ_WEEKLY_ROOTS,
+                calendar=_NQ_CALENDAR,
+                expiry_local_time="15:00",
+                expiry_timezone="America/Chicago",
             ),
+            # OPERATOR-TODO (Q2, 2026-07-11): a SINGLE 15:00 CT walltime serves
+            # ALL NQ option families. AM-settled monthlies (~8:30 CT SOQ) are
+            # mis-timed ~6.5h in REPLAYED sub-day DTE only (live tap expiry
+            # comes from bridge discovery) — future per-family split if needed.
             expiry_local_time="15:00",  # DRAFT (probe-gated); CME is Chicago time
             expiry_timezone="America/Chicago",
             strike_interval_near=25.0,  # DRAFT (probe-gated)

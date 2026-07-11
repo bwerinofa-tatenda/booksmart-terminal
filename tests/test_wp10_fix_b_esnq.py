@@ -362,3 +362,60 @@ def test_recorder_no_root_keeps_all_and_gc_is_byte_identical():
     # GC (COMEX) sees only GC-prefixed symbols on its exchange → filter is a no-op.
     gc_rec = _recorder("GC")
     assert gc_rec._trade_row(_trade_tick("GCM6")) is not None
+
+
+# ── B3 replay/seeder resolves ES/NQ expiry with the EQUITY rules ───────────────
+async def test_seeder_replay_es_expiry_uses_equity_resolver():
+    """A replayed ES print resolves expiry via the equity rules (3rd-Friday
+    walk-back family, 15:00 CT), not GC's 12:30 CT monthly/weekly rules. The
+    seeder's getattr discovery picks up EquityIndexOptionSymbology.
+    resolve_expiry_datetime with NO seeder change (backfill/seeder.py)."""
+    from types import SimpleNamespace
+
+    from booksmart.backfill.seeder import ReplaySeeder
+    from booksmart.options.uoa.adv_fetcher import ADVFetcher
+
+    # Monday 2026-07-13 12:00 UTC — inside the CME session (the seeder's
+    # session gate skips trade replay on a closed market).
+    now = datetime(2026, 7, 13, 12, 0, tzinfo=timezone.utc)
+    engine, factory = await _uoa_replay_factory()
+    try:
+        async with factory() as session:
+            await session.execute(
+                text(
+                    "INSERT INTO options_trades "
+                    "(ts, symbol, underlying, exchange, price, volume, aggressor, trade_id) "
+                    "VALUES (:ts, :symbol, :underlying, :exchange, :price, :volume, :aggressor, :trade_id)"
+                ),
+                {
+                    "ts": now - timedelta(hours=1),
+                    "symbol": "ESN6 C7500",
+                    "underlying": "ES",
+                    "exchange": "CME",
+                    "price": 10.0,
+                    "volume": 30,
+                    "aggressor": 1,
+                    "trade_id": "t-es-1",
+                },
+            )
+
+        es = get_product("ES")
+        detector = _CapturingDetector()
+        bundle = SimpleNamespace(
+            adv_fetcher=ADVFetcher(seed_per_strike=500),
+            uoa_detector=detector,
+            options_engine=SimpleNamespace(config=SimpleNamespace(symbol="ES")),
+            uoa_symbology=es.options.uoa_source.symbology,
+            uoa_contract_multiplier=es.contract_multiplier,
+        )
+        seeder = ReplaySeeder(factory, bundle, SimpleNamespace())
+        replayed = await seeder._seed_uoa(now)
+    finally:
+        await engine.dispose()
+
+    assert replayed == 1
+    trade = detector.trades[0]
+    # Equity resolver: 2026-07-17 15:00 America/Chicago (CDT) == 20:00 UTC.
+    # GC's resolver would have produced 17:30 UTC (12:30 CT).
+    assert trade.expiry == datetime(2026, 7, 17, 20, 0, tzinfo=timezone.utc)
+    assert trade.contract_multiplier == 50
