@@ -192,9 +192,16 @@ class SpecialistRuntime:
         orchestrator: AIOrchestrator,
         ai_config,
         history_provider: SpecialistHistoryProvider | None = None,
+        *,
+        level_grid: float = 2.0,
     ) -> None:
         self._orchestrator = orchestrator
         self._history_provider = history_provider
+        # Per-product co-location grid = heatmap.cluster_ticks × spec.tick_size
+        # (council #11). Threaded into the cross-input adapters + the fusion panel
+        # so ES/NQ confluence joins on their OWN grid, not GC's $2. Default 2.0
+        # keeps GC + bare-constructed runtimes (tests) byte-identical.
+        self._level_grid = level_grid
         self._provider = ai_config.specialist_provider
         self._model = ai_config.specialist_model
         self._fallback_models = self._parse_fallback_models(
@@ -369,6 +376,7 @@ class SpecialistRuntime:
                 key,
                 ctx,
                 instrument=instrument,
+                level_grid=self._level_grid,
             )
             # Missing OWN input ⇒ deterministic no-call DEFER (cost + correctness).
             if assembled.no_call:

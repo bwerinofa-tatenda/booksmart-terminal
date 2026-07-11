@@ -110,8 +110,12 @@ def _hedging_walls(hp: dict) -> list[float]:
     return walls
 
 
-# Level-join grid — $2.0 / 20-tick co-location window (GC tick = 0.10). A row is
-# "at" a consumer's target level when their prices are within this grid.
+# Level-join grid DEFAULT — GC's $2.0 / 20-tick co-location window (cluster_ticks
+# 20 × tick 0.10). A row is "at" a consumer's target level when their prices are
+# within this grid. It is the fallback when no per-product grid is threaded in
+# (bare callers / tests); ``assemble_cross_inputs`` passes ``level_grid =
+# heatmap.cluster_ticks × spec.tick_size`` so ES/NQ join on their OWN grid rather
+# than GC's $2 (council #11).
 _LEVEL_GRID = 2.0
 
 
@@ -198,11 +202,11 @@ def _consumer_target_levels(consumer: str | None, ctx: dict) -> list[float] | No
     return None
 
 
-def _within_grid(price, targets: list[float]) -> bool:
-    """True when ``price`` is within the $2.0 grid of ANY target level."""
+def _within_grid(price, targets: list[float], grid: float = _LEVEL_GRID) -> bool:
+    """True when ``price`` is within the ``grid`` co-location window of ANY target."""
     if not isinstance(price, (int, float)):
         return False
-    return any(abs(float(price) - t) <= _LEVEL_GRID for t in targets)
+    return any(abs(float(price) - t) <= grid for t in targets)
 
 
 def FlowRewardAdapter(ctx: dict, **_) -> CrossInput:
@@ -265,7 +269,9 @@ def _cvd(delta: dict):
     return None
 
 
-def AbsorptionAtLevelAdapter(ctx: dict, *, consumer: str | None = None, **_) -> CrossInput:
+def AbsorptionAtLevelAdapter(
+    ctx: dict, *, consumer: str | None = None, grid: float = _LEVEL_GRID, **_
+) -> CrossInput:
     """Signed-volume / absorption HELD/BROKEN at the CONSUMER'S tested level.
 
     Sourced from the merged liquidity suite's level+time join
@@ -297,7 +303,7 @@ def AbsorptionAtLevelAdapter(ctx: dict, *, consumer: str | None = None, **_) -> 
             continue
         saw_outcome = True
         # Level join: keep ONLY rows at the consumer's own target level.
-        if targets is not None and not _within_grid(price, targets):
+        if targets is not None and not _within_grid(price, targets, grid):
             continue
         defender = row.get("defender_type") or row.get("level_role") or row.get("role")
         tag = f"{outcome}@{price}" if price is not None else str(outcome)
@@ -309,7 +315,7 @@ def AbsorptionAtLevelAdapter(ctx: dict, *, consumer: str | None = None, **_) -> 
     if not parts:
         if targets is not None and saw_outcome:
             return CrossInput.absent(
-                f"no absorption row at the {consumer} target level (<=${_LEVEL_GRID})"
+                f"no absorption row at the {consumer} target level (<=${grid})"
             )
         return CrossInput.absent("absorption-at-levels rows carry no outcome")
     return CrossInput.present("absorption " + "; ".join(parts))
@@ -354,7 +360,12 @@ def _side_matches_direction(side, direction: str | None) -> bool:
 
 
 def LargePrintAtLevelAdapter(
-    ctx: dict, *, consumer: str | None = None, direction: str | None = None, **_
+    ctx: dict,
+    *,
+    consumer: str | None = None,
+    direction: str | None = None,
+    grid: float = _LEVEL_GRID,
+    **_,
 ) -> CrossInput:
     """A LARGE (threshold-cleared) print at the CONSUMER'S target level, with its
     follow-through and (optionally) a direction check.
@@ -403,7 +414,7 @@ def LargePrintAtLevelAdapter(
                 continue
             saw_alert = True
             price = alert.get("price")
-            if level_bound and not _within_grid(price, targets):
+            if level_bound and not _within_grid(price, targets, grid):
                 continue
             side = alert.get("side")
             if not _side_matches_direction(side, direction):
@@ -441,7 +452,7 @@ def LargePrintAtLevelAdapter(
             )
         if level_bound and saw_alert:
             return CrossInput.absent(
-                f"no large print at the {consumer} target level (<=${_LEVEL_GRID})"
+                f"no large print at the {consumer} target level (<=${grid})"
             )
 
     if level_bound:
@@ -482,9 +493,9 @@ def _round_number_proximity(price) -> bool:
     return abs(float(price) - nearest) <= _ROUND_NUMBER_TOL
 
 
-def _hvn_nearby(price, ctx: dict) -> bool:
-    """True when ``price`` is within the $2.0 grid of a VP value node (POC/VA/HVN)."""
-    return _within_grid(price, _vp_levels(ctx))
+def _hvn_nearby(price, ctx: dict, grid: float = _LEVEL_GRID) -> bool:
+    """True when ``price`` is within the ``grid`` of a VP value node (POC/VA/HVN)."""
+    return _within_grid(price, _vp_levels(ctx), grid)
 
 
 def _level_depth(lvl: dict):
@@ -496,7 +507,7 @@ def _level_depth(lvl: dict):
     return None, None
 
 
-def LiquidityLevelAdapter(ctx: dict, **_) -> CrossInput:
+def LiquidityLevelAdapter(ctx: dict, *, grid: float = _LEVEL_GRID, **_) -> CrossInput:
     """Nearest key level(s) + role + heatmap regime/depth + artifact guards.
 
     Carries the raw fields the registry labels actually claim, with provenance, so the
@@ -531,7 +542,7 @@ def LiquidityLevelAdapter(ctx: dict, **_) -> CrossInput:
             guards: list[str] = []
             if _round_number_proximity(price):
                 guards.append("round_number")
-            if _hvn_nearby(price, ctx):
+            if _hvn_nearby(price, ctx, grid):
                 guards.append("hvn_nearby")
             if guards:
                 tag += "{" + ",".join(guards) + "}"
@@ -661,7 +672,9 @@ def _resting_block_evidence(lvl: dict) -> str:
     return " ".join(bits)
 
 
-def WallCoincidenceAdapter(ctx: dict, *, source: str | None = None, **_) -> CrossInput:
+def WallCoincidenceAdapter(
+    ctx: dict, *, source: str | None = None, grid: float = _LEVEL_GRID, **_
+) -> CrossInput:
     """Does a wall coincide with a level from ONE source (LIQ or VP)?
 
     Level join over the ``$2.0``/20-tick grid between the options hedging walls and
@@ -708,7 +721,6 @@ def WallCoincidenceAdapter(ctx: dict, *, source: str | None = None, **_) -> Cros
         kind = {"LIQ": "liquidity", "VP": "VP"}.get(source, "liquidity/VP")
         return CrossInput.absent(f"no {kind} levels to test against walls")
 
-    grid = 2.0  # $2.0 / 20-tick co-location grid
     src_label = {"LIQ": "liquidity", "VP": "VP"}.get(source, "level")
     for wall in walls:
         for cand, lvl in candidates:
@@ -724,13 +736,15 @@ def WallCoincidenceAdapter(ctx: dict, *, source: str | None = None, **_) -> Cros
                     return CrossInput.present(body)
             except (TypeError, ValueError):
                 continue
-    return CrossInput.absent("no wall/level coincidence within the $2.0 grid")
+    return CrossInput.absent(f"no wall/level coincidence within the ${grid} grid")
 
 
 ADAPTERS["WallCoincidenceAdapter"] = WallCoincidenceAdapter
 
 
-def _resolve(spec: CrossInputSpec, ctx: dict, *, key: str, instrument) -> CrossInput:
+def _resolve(
+    spec: CrossInputSpec, ctx: dict, *, key: str, instrument, grid: float = _LEVEL_GRID
+) -> CrossInput:
     fn = ADAPTERS.get(spec.adapter)
     if fn is None:
         return CrossInput.absent(f"no adapter registered: {spec.adapter}")
@@ -750,6 +764,7 @@ def _resolve(spec: CrossInputSpec, ctx: dict, *, key: str, instrument) -> CrossI
         consumer=key,
         instrument=instrument,
         source=spec.source,
+        grid=grid,
     )
 
 
@@ -779,6 +794,7 @@ def assemble_cross_inputs(
     ctx: dict,
     *,
     instrument: str | None = None,
+    level_grid: float = _LEVEL_GRID,
 ) -> AssembledPrompt:
     """Assemble the cross-input block for ``key`` (or signal a no-call DEFER).
 
@@ -801,7 +817,7 @@ def assemble_cross_inputs(
     lines: list[str] = ["<cross_inputs>"]
     missing: list[str] = []
     for spec in CROSS_INPUT_SPEC.get(key, ()):  # ordered per the spec
-        ci = _resolve(spec, ctx, key=key, instrument=instr)
+        ci = _resolve(spec, ctx, key=key, instrument=instr, grid=level_grid)
         if ci.available:
             guard_attr = f' guard="{spec.guard}"' if spec.guard else ""
             as_of_attr = f' as_of="{ci.as_of}"' if ci.as_of is not None else ""

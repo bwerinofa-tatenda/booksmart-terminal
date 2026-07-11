@@ -50,7 +50,11 @@ _DIM_OF_KEY = {
     "volume_profile": "VOLUME-PROFILE",
 }
 
-# $2.0 / 20-tick co-location grid (GC tick = 0.10 → 20 ticks = $2.0).
+# Co-location grid DEFAULT — GC's $2.0 / 20-tick window (cluster_ticks 20 × tick
+# 0.10). It is the fallback when no per-product grid is threaded in (bare callers /
+# tests); the live path passes ``level_grid = heatmap.cluster_ticks × spec.tick_size``
+# so ES/NQ join on their OWN grid (ES 20×0.25 = $5, NQ 20×0.25) rather than GC's $2
+# (council #11).
 _SHARED_LEVEL_GRID = 2.0
 
 # The collinearity legend, rendered VERBATIM into the panel so the brain reads the
@@ -286,10 +290,15 @@ def _flow_quality(findings: dict[str, Finding]) -> str:
     return " ".join(bits) if bits else "NONE"
 
 
-def fuse_shared_level(vp_finding: Finding | None, liq_finding: Finding | None) -> float:
+def fuse_shared_level(
+    vp_finding: Finding | None,
+    liq_finding: Finding | None,
+    *,
+    grid: float = _SHARED_LEVEL_GRID,
+) -> float:
     """VP vote-weight: 1.5 when VP and book-liquidity AGREE on the same level, else 1.0.
 
-    Co-location is a ``PRIMARY_LEVEL`` match within the $2.0 / 20-tick grid AND the
+    Co-location is a ``PRIMARY_LEVEL`` match within the per-product ``grid`` AND the
     two findings sharing the same non-zero directional bias. The 1.5 is a confluence
     bonus for two semi-independent dimensions pointing the SAME way at one level; VP
     and book-liquidity resting on the same price but on OPPOSITE sides (e.g. VP
@@ -301,7 +310,7 @@ def fuse_shared_level(vp_finding: Finding | None, liq_finding: Finding | None) -
         return 1.0
     if liq_finding is None or liq_finding.degraded or liq_finding.primary_level is None:
         return 1.0
-    if abs(vp_finding.primary_level - liq_finding.primary_level) > _SHARED_LEVEL_GRID:
+    if abs(vp_finding.primary_level - liq_finding.primary_level) > grid:
         return 1.0
     # Same level — require the same non-zero direction (no bonus for a conflict).
     vp_sign = _bias_sign(vp_finding)
@@ -315,6 +324,7 @@ def fuse_panel(
     *,
     emerging_enabled: bool = False,
     emerging_counts_lone_leg: bool = False,
+    level_grid: float = _SHARED_LEVEL_GRID,
 ) -> FusionPanel:
     """Fuse a ``SpecialistPanel`` into the code-owned ``FusionPanel`` ledger.
 
@@ -336,7 +346,7 @@ def fuse_panel(
 
     vp_finding = findings.get("volume_profile")
     liq_finding = findings.get("liquidity")
-    shared_weight = fuse_shared_level(vp_finding, liq_finding)
+    shared_weight = fuse_shared_level(vp_finding, liq_finding, grid=level_grid)
     # A same-direction co-located VP+book pair is fused into ONE 1.5 contribution:
     # VP carries the 1.5 and liquidity's individual 1.0 is suppressed so the pair
     # totals 1.5 (semi-independent), not 2.5.

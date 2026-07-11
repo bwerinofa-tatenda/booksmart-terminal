@@ -2230,7 +2230,12 @@ async def main() -> None:
         external_brief_cache=False,  # GENERATES its own fused brief
         brief_source=orchestrator,   # CONTROL reads prod's raw-data directive
         specialist_runtime=SpecialistRuntime(
-            orchestrator, _spec_runtime_cfg, _specialist_history_provider
+            orchestrator,
+            _spec_runtime_cfg,
+            _specialist_history_provider,
+            # Per-product co-location grid (council #11): heatmap.cluster_ticks ×
+            # spec.tick_size (GC 20 × 0.10 = $2.0, byte-identical; ES/NQ 0.25-tick).
+            level_grid=heatmap_config.cluster_ticks * product_spec.tick_size,
         ),
     )
     logger.info(
