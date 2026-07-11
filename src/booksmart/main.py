@@ -1927,6 +1927,9 @@ async def main() -> None:
             weekly_max_days_to_expiry=(
                 _pol.weekly_max_days_to_expiry if _pol is not None else None
             ),
+            # Seed the tap's spot fallback from the active product's reference_price
+            # (Fable minor b) so a pre-live ES/NQ tap uses ~7550 / ~29950, not GC.
+            spot_fallback=product_spec.reference_price,
         )
         # The tap resolves its discovery/spot contract from the active-instrument
         # provider (the ES/NQ front month), exactly like the analytics feed.

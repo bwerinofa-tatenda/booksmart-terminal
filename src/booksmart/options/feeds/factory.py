@@ -223,6 +223,7 @@ def create_uoa_tap_feed(
     strike_band_dollars: float | None = None,
     max_days_to_expiry: int | None = None,
     weekly_max_days_to_expiry: int | None = None,
+    spot_fallback: float | None = None,
 ):
     """Build the engine-less CME options-on-futures UOA tap feed (§5.7 slice ii).
 
@@ -271,6 +272,7 @@ def create_uoa_tap_feed(
         nats_url=resolved_url,
         symbology=uoa_source.symbology,
         contract_multiplier=contract_multiplier,
+        spot_fallback=spot_fallback,
     )
 
 

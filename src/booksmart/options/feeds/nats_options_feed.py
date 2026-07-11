@@ -89,6 +89,7 @@ class NatsOptionsFeed(BaseOptionsFeed):
         status_callback: Callable[[bool, str], None] | None = None,
         symbology=None,
         contract_multiplier: int = 100,
+        spot_fallback: float | None = None,
     ) -> None:
         self._config = config or RithmicOptionsConfig()
         self._shared_nc = shared_nats_client
@@ -105,6 +106,18 @@ class NatsOptionsFeed(BaseOptionsFeed):
         # premium math is spec-correct (GC 100, ES 50, NQ 20). Default 100 keeps GC
         # byte-identical.
         self._contract_multiplier = contract_multiplier
+
+        # Per-instance spot fallback (Fable minor b): the class ``_SPOT_FALLBACK``
+        # table (GC + commodity defaults) plus, for a spec-injected tap (ES/NQ), the
+        # active product's ``reference_price`` keyed by ITS underlying — so an ES/NQ
+        # tap seeds ~7550 / ~29950, not GC's 4185. GC / bare construction passes
+        # ``spot_fallback=None`` → the class table + GC default, byte-identical.
+        self._spot_fallback = dict(self._SPOT_FALLBACK)
+        if spot_fallback is not None:
+            self._spot_fallback[self._config.underlying] = spot_fallback
+            self._default_spot_fallback = spot_fallback
+        else:
+            self._default_spot_fallback = GC.reference_price
 
         # GC contract calendar from the product spec (single source; the bare
         # ``GCContractCalendar()`` construction sites were replaced by this).
@@ -1116,7 +1129,9 @@ class NatsOptionsFeed(BaseOptionsFeed):
         the new range (existing strikes stay subscribed — bridge dedups). Each
         tick also evicts cached quotes whose exact expiry instant has passed.
         """
-        last_sub_spot = self._spot_price or self._SPOT_FALLBACK.get(underlying, GC.reference_price)
+        last_sub_spot = self._spot_price or self._spot_fallback.get(
+            underlying, self._default_spot_fallback
+        )
         # Trigger re-subscription once spot drifts past half the dollar strike
         # band (the actual subscription filter), not the legacy percentage knob.
         drift_dollars = self._config.strike_band_dollars * 0.5
@@ -1634,7 +1649,7 @@ class NatsOptionsFeed(BaseOptionsFeed):
                 self._spot_price_ts = None
         else:
             spot_source = "fallback"
-            spot = self._SPOT_FALLBACK.get(underlying, GC.reference_price)
+            spot = self._spot_fallback.get(underlying, self._default_spot_fallback)
 
         return OptionsChainSnapshot(
             underlying=underlying,
