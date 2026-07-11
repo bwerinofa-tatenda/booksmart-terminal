@@ -188,16 +188,21 @@ The buy/sell "programs" detector was retired from the project — no calibration
 
 ### 4.8 Price regime (dollars → points; net displacement per window)
 
-GC's measured percentile anchors (60d): 30m drift=p94.2/trend=p99.25 · 1h p87.4/p97.1 · 4h p72.5/p94.3 · 8h p55.5/p84.3 · 12h p53.9/p84.4 · 24h p56.9/p92.3. Scale = native ATR ratio **6.15×**; soak re-anchors to the same percentiles. Closing check: NQ 24h trend = 750 pts ≈ 1.0× ATR — exactly GC's relationship ($120 trend ≈ 1.0× $120 ATR).
+Measured GC anchors (60d): 5m p97.7/p99.7 · 10m p93.8/p99.2 · 15m p89.9/p98.4 · 30m p95.5/p98.7 · 1h p89.7/p95.7 · 4h p78.6/p91.2 · 8h p61.6/p86.3 · 12h p63.4/p87.2 · 24h p63.0/p85.5. Scale = native ATR ratio **6.15×**; soak re-anchors to the same percentiles. Closing check: NQ 24h trend = 655 pts ≈ 0.89× ATR — matches GC's rebalanced relationship ($105 trend ≈ 0.875× $120 ATR).
+
+Seeding rule: drift rows kept; trend = own drift × GC gap ratio (1.5× 30m–4h, 55/30 at 8h, 1.75× 12h/24h); ≤15m drift = half the 30m drift, trend = 2×.
 
 | Horizon | GC drift/trend ($) | **NQ seed (pts)** |
 |---|---|---|
-| 30m | 20 / 40 | **125 / 250** |
-| 1h | 20 / 40 | **125 / 250** |
-| 4h | 30 / 60 | **175 / 375** |
-| 8h | 30 / 60 | **175 / 375** |
-| 12h | 40 / 80 | **250 / 500** |
-| 24h | 60 / 120 | **375 / 750** |
+| 5m | 10 / 20 | **62.5 / 125** |
+| 10m | 10 / 20 | **62.5 / 125** |
+| 15m | 10 / 20 | **62.5 / 125** |
+| 30m | 20 / 30 | **125 / 187.5** |
+| 1h | 20 / 30 | **125 / 187.5** |
+| 4h | 30 / 45 | **175 / 262.5** |
+| 8h | 30 / 55 | **175 / 320** |
+| 12h | 40 / 70 | **250 / 437.5** |
+| 24h | 60 / 105 | **375 / 655** |
 
 ### 4.9 Reward floors (LLM gating — soak-review before any live briefs)
 
@@ -402,13 +407,27 @@ killzones:
     NY4:   ["20:30", "21:00"]
     NY_CLOSE: ["21:30", "22:15"]
 
-price_regime:                    # [ATR x6.15, percentile-anchored (soak re-anchors); M]
-  "30m": { drift: 125.0, trend: 250.0 }
-  "1h":  { drift: 125.0, trend: 250.0 }
-  "4h":  { drift: 175.0, trend: 375.0 }
-  "8h":  { drift: 175.0, trend: 375.0 }
-  "12h": { drift: 250.0, trend: 500.0 }
-  "24h": { drift: 375.0, trend: 750.0 }
+price_regime:                    # [ATR x6.15, percentile-anchored (soak re-anchors); M — 2026-07-11 rebalance]
+  "5m":  { drift: 62.5, trend: 125.0 }
+  "10m": { drift: 62.5, trend: 125.0 }
+  "15m": { drift: 62.5, trend: 125.0 }
+  "30m": { drift: 125.0, trend: 187.5 }
+  "1h":  { drift: 125.0, trend: 187.5 }
+  "4h":  { drift: 175.0, trend: 262.5 }
+  "8h":  { drift: 175.0, trend: 320.0 }
+  "12h": { drift: 250.0, trend: 437.5 }
+  "24h": { drift: 375.0, trend: 655.0 }
+
+vol_regime:                      # [matched-anchor GC ladder x6.15; soak re-anchors at GC percentiles; M — NEW 2026-07-11]
+  "5m":  { elevated: 90.0, expanded: 170.0 }
+  "10m": { elevated: 90.0, expanded: 170.0 }
+  "15m": { elevated: 90.0, expanded: 170.0 }
+  "30m": { elevated: 185.0, expanded: 275.0 }
+  "1h":  { elevated: 185.0, expanded: 275.0 }
+  "4h":  { elevated: 340.0, expanded: 430.0 }
+  "8h":  { elevated: 340.0, expanded: 525.0 }
+  "12h": { elevated: 460.0, expanded: 645.0 }
+  "24h": { elevated: 705.0, expanded: 985.0 }
 
 reward_floors:
   delta:          { 5m: 600, 10m: 1250, 15m: 1500, 30m: 1750, 1h: 2500, 4h: 5000, 8h: 5000 }   # [p95 rule; M]

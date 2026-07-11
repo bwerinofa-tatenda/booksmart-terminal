@@ -571,7 +571,9 @@ class _FixedReturnsProvider:
     def __init__(self, returns_points: float) -> None:
         self._returns_points = returns_points
 
-    def get_returns(self, window_seconds: int) -> dict:
+    def get_returns(
+        self, window_seconds: int, *, now_epoch: int | None = None
+    ) -> dict:
         return {"returns_points": self._returns_points, "returns_pct": 0.0}
 
 

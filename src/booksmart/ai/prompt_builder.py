@@ -1081,7 +1081,7 @@ Be specific about what data supports your conclusion.
             # render.
             tfs_rendered = {
                 name: {k: v for k, v in _strip_horizon_label(tf).items()
-                       if k != "price_regime"}
+                       if k not in ("price_regime", "vol_regime")}
                 for name, tf in tfs.items()
                 if "delta" in tf
             }
@@ -1112,10 +1112,28 @@ Be specific about what data supports your conclusion.
                 if regime_parts
                 else ""
             )
+            # Vol-regime stack line (RANGE axis) — rendered ONLY when >=1 window
+            # carries a non-None vol_regime (the classifier is live). Unsigned
+            # magnitude axis, orthogonal to price_regime (UP/DOWN) and the SVI
+            # flow_regime (LONG/SHORT); when absent the line is omitted ⇒
+            # byte-identical.
+            vol_parts = [
+                f"{name}={tf['vol_regime']}"
+                for name, tf in tfs.items()
+                if tf.get("vol_regime") is not None
+            ]
+            vol_line = (
+                "- Vol regime (range axis: high-low travel, unsigned; range >= |displacement|. "
+                "EXPANDED + BALANCED price = churn/coiling; EXPANDED + TRENDING = climax risk): "
+                + " | ".join(vol_parts) + "\n"
+                if vol_parts
+                else ""
+            )
             body = (
                 f"- Session CVD: {delta.get('session_cvd', 0):+d}\n"
                 f"- Returns: {returns_line}\n"
                 f"{regime_line}"
+                f"{vol_line}"
                 f"- Timeframes: {json.dumps(tfs_rendered, indent=2, default=str)}"
             )
             reward_line = self._format_reward_check(tfs)

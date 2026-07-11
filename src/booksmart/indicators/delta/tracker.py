@@ -7,6 +7,7 @@ computing delta, imbalance, delta rate, and returns.
 from __future__ import annotations
 
 import logging
+import time
 from collections import deque
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -20,6 +21,7 @@ from ...core.types import (
     classify_horizon,
 )
 from .price_regime import classify_price_regime
+from .vol_regime import classify_vol_regime
 
 logger = logging.getLogger(__name__)
 
@@ -139,6 +141,8 @@ class DeltaTracker:
         returns_provider: Any = None,
         *,
         price_regime_enabled: bool = False,
+        range_provider: Any = None,
+        vol_regime_enabled: bool = False,
     ) -> None:
         self.event_bus = event_bus
         # Duck-typed: .get_returns(window_seconds) -> dict|None with keys
@@ -146,10 +150,15 @@ class DeltaTracker:
         # as None (not 0.0) so consumers can distinguish "no data" from "flat".
         self._returns_provider = returns_provider
         # PRICE-REGIME axis (Decision 9/12/13). When True, the ``get_state`` context
-        # path tags 30m/1h/4h/8h with a ``price_regime`` label and appends 12h/24h
-        # returns-only rows. Dark by default ⇒ ``get_state`` / ``DeltaUpdate`` / the
-        # DB metrics path are byte-identical to pre-sprint.
+        # path tags every standard timeframe (5m–8h) with a ``price_regime`` label
+        # and appends 12h/24h returns-only rows. Dark by default ⇒ ``get_state`` /
+        # ``DeltaUpdate`` / the DB metrics path are byte-identical to pre-sprint.
         self._price_regime_enabled = price_regime_enabled
+        # RANGE axis. When True, the ``get_state`` context path tags every window
+        # with ``range_points``/``vol_regime``. Dark by default ⇒ emit/DB paths
+        # byte-identical.
+        self._range_provider = range_provider
+        self._vol_regime_enabled = vol_regime_enabled
 
         # Timeframe states
         self._states: dict[str, _TimeframeState] = {}
@@ -250,7 +259,11 @@ class DeltaTracker:
         await self._emit_delta_update()
 
     def _compute_state(
-        self, instrument: str, *, include_price_regime: bool = False
+        self,
+        instrument: str,
+        *,
+        include_price_regime: bool = False,
+        include_vol_regime: bool = False,
     ) -> dict:
         """Compute metrics from flushed deques only, without side effects.
 
@@ -259,10 +272,15 @@ class DeltaTracker:
         5m/10m/15m etc. correctly diverge even when sharing bucket objects.
 
         ``include_price_regime`` (driven True only from ``get_state``, never from
-        ``_emit_delta_update``): tag 30m/1h/4h/8h with a ``price_regime`` label and
-        append 12h/24h returns-only rows (Decision 13). Default False keeps the
-        emit/DB path byte-identical.
+        ``_emit_delta_update``): tag every standard timeframe (5m–8h) with a
+        ``price_regime`` label and append 12h/24h returns-only rows (Decision 13).
+        Default False keeps the emit/DB path byte-identical.
         """
+        # One wall-clock read for the whole snapshot: every window and both the
+        # returns and range axes resolve their floor from the same ``now_epoch``,
+        # so a minute rolling over mid-computation can never make the two axes (or
+        # two windows) accept/reject against different floors.
+        now_epoch = int(time.time())
         timeframes: dict[str, Any] = {}
         for name, state in self._states.items():
             trimmed = state.trimmed_stats()
@@ -275,7 +293,9 @@ class DeltaTracker:
             # wall-clock). Absent provider or no window data -> None (returns
             # unavailable is propagated as None, never conflated with a flat 0.0).
             r = (
-                self._returns_provider.get_returns(state.window_seconds)
+                self._returns_provider.get_returns(
+                    state.window_seconds, now_epoch=now_epoch
+                )
                 if self._returns_provider
                 else None
             )
@@ -295,20 +315,32 @@ class DeltaTracker:
                 "signal_horizon": classify_horizon(state.window_seconds).value,
             }
             if include_price_regime:
-                # Displacement label (None for 5m/10m/15m — off the ladder — and
-                # when returns are unavailable). PRICE axis (UP/DOWN), orthogonal to
-                # the SVI flow_regime (LONG/SHORT).
+                # Displacement label (None when returns are unavailable). PRICE
+                # axis (UP/DOWN), orthogonal to the SVI flow_regime (LONG/SHORT).
                 row["price_regime"] = classify_price_regime(returns_points, name)
+            if include_vol_regime:
+                # Range label (RANGE axis, unsigned — QUIET/ELEVATED/EXPANDED).
+                # None when range is unavailable. Orthogonal to price_regime
+                # (UP/DOWN) and the SVI flow_regime (LONG/SHORT).
+                rng = (
+                    self._range_provider.get_range(
+                        state.window_seconds, now_epoch=now_epoch
+                    )
+                    if self._range_provider
+                    else None
+                )
+                row["range_points"] = round(rng["range_points"], 4) if rng else None
+                row["vol_regime"] = classify_vol_regime(row["range_points"], name)
             timeframes[name] = row
 
-        if include_price_regime:
+        if include_price_regime or include_vol_regime:
             # 12h/24h returns-only displacement rows (Decision 13): returns + regime
             # ONLY — no delta/buy/sell (per-trade aggressor sign is unrecoverable
             # from bars). Present even when returns are cold so the window surfaces
             # as n/a rather than silently vanishing.
             for name, seconds in RETURNS_ONLY_TIMEFRAMES.items():
                 r = (
-                    self._returns_provider.get_returns(seconds)
+                    self._returns_provider.get_returns(seconds, now_epoch=now_epoch)
                     if self._returns_provider
                     else None
                 )
@@ -318,8 +350,23 @@ class DeltaTracker:
                     "returns_points": ro_points,
                     "returns_pct": ro_pct,
                     "window_seconds": seconds,
-                    "price_regime": classify_price_regime(ro_points, name),
                 }
+                if include_price_regime:
+                    timeframes[name]["price_regime"] = classify_price_regime(
+                        ro_points, name
+                    )
+                if include_vol_regime:
+                    rng = (
+                        self._range_provider.get_range(seconds, now_epoch=now_epoch)
+                        if self._range_provider
+                        else None
+                    )
+                    timeframes[name]["range_points"] = (
+                        round(rng["range_points"], 4) if rng else None
+                    )
+                    timeframes[name]["vol_regime"] = classify_vol_regime(
+                        timeframes[name]["range_points"], name
+                    )
         return {
             "instrument": instrument,
             "timeframes": timeframes,
@@ -351,7 +398,9 @@ class DeltaTracker:
     def get_state(self, instrument: str) -> dict:
         """Get current state across all timeframes for context engine."""
         state = self._compute_state(
-            instrument, include_price_regime=self._price_regime_enabled
+            instrument,
+            include_price_regime=self._price_regime_enabled,
+            include_vol_regime=self._vol_regime_enabled,
         )
         # Add in-flight bucket contributions
         if self._current_bucket.trade_count > 0 and not self._current_bucket.flushed:

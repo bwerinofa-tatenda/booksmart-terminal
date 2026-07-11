@@ -225,6 +225,7 @@ class AnalysisTemplate:
     cob: CobTemplate | None = None
     tier: TierTemplate | None = None
     price_regime: dict[str, dict[str, float]] | None = None
+    vol_regime: dict[str, dict[str, float]] | None = None
     reward_floors: RewardFloorsTemplate | None = None
     bias_tracker: BiasTrackerTemplate | None = None
     ai: AITemplate | None = None
@@ -283,9 +284,30 @@ def _price_regime(data: Any):
         raise TemplateError("template section 'price_regime' must be a mapping")
     result: dict[str, dict[str, float]] = {}
     for window, ladder in data.items():
-        if not isinstance(ladder, dict) or set(ladder) - {"drift", "trend"}:
+        # Require BOTH keys (exact set), not just "no extras": a ladder missing
+        # 'drift' or 'trend' would load but KeyError at classify time when
+        # |returns| first crosses the rung. Fail at load instead.
+        if not isinstance(ladder, dict) or set(ladder) != {"drift", "trend"}:
             raise TemplateError(
-                f"price_regime[{window!r}] must be a mapping with keys 'drift'/'trend', got {ladder!r}"
+                f"price_regime[{window!r}] must be a mapping with keys 'drift' and 'trend', got {ladder!r}"
+            )
+        result[str(window)] = {k: float(v) for k, v in ladder.items()}
+    return result
+
+
+def _vol_regime(data: Any):
+    if data is None:
+        return None
+    if not isinstance(data, dict):
+        raise TemplateError("template section 'vol_regime' must be a mapping")
+    result: dict[str, dict[str, float]] = {}
+    for window, ladder in data.items():
+        # Require BOTH keys (exact set), not just "no extras": a ladder missing
+        # 'elevated' or 'expanded' would load but KeyError at classify time when a
+        # range first crosses the rung. Fail at load instead.
+        if not isinstance(ladder, dict) or set(ladder) != {"elevated", "expanded"}:
+            raise TemplateError(
+                f"vol_regime[{window!r}] must be a mapping with keys 'elevated' and 'expanded', got {ladder!r}"
             )
         result[str(window)] = {k: float(v) for k, v in ladder.items()}
     return result
@@ -326,6 +348,7 @@ def load_template(path: str | Path) -> AnalysisTemplate:
         cob=_section(CobTemplate, raw.get("cob"), "cob"),
         tier=_section(TierTemplate, raw.get("tier"), "tier"),
         price_regime=_price_regime(raw.get("price_regime")),
+        vol_regime=_vol_regime(raw.get("vol_regime")),
         reward_floors=_section(RewardFloorsTemplate, raw.get("reward_floors"), "reward_floors"),
         bias_tracker=_section(BiasTrackerTemplate, raw.get("bias_tracker"), "bias_tracker"),
         ai=_ai(raw.get("ai")),
@@ -358,6 +381,22 @@ def configure_price_regime(template: AnalysisTemplate) -> None:
     PRICE_REGIME_THRESHOLDS.clear()
     PRICE_REGIME_THRESHOLDS.update(
         {window: dict(ladder) for window, ladder in template.price_regime.items()}
+    )
+
+
+def configure_vol_regime(template: AnalysisTemplate) -> None:
+    """Overwrite ``VOL_REGIME_THRESHOLDS`` in place from the template.
+
+    Mutated in place (``clear()``/``update()``) so importers that read the dict
+    by reference (``delta/vol_regime.py``) see the configured ladder.
+    """
+    if template.vol_regime is None:
+        return
+    from ..indicators.delta.vol_regime import VOL_REGIME_THRESHOLDS
+
+    VOL_REGIME_THRESHOLDS.clear()
+    VOL_REGIME_THRESHOLDS.update(
+        {window: dict(ladder) for window, ladder in template.vol_regime.items()}
     )
 
 
@@ -437,6 +476,7 @@ def apply_template(template: AnalysisTemplate, *, logger: logging.Logger | None 
     template directly); this function owns the module-state mutators + audit log.
     """
     configure_price_regime(template)
+    configure_vol_regime(template)
     configure_reward_floors(template)
     configure_bias_tracker(template)
 

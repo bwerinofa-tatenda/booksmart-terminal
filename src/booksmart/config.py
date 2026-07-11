@@ -297,6 +297,12 @@ class AIConfig(BaseSettings):
     # (24h returns need BarSeries.maxlen >= 1440; below that 24h renders n/a).
     price_regime_enabled: bool = False  # env: AI_PRICE_REGIME_ENABLED
 
+    # VOL-REGIME (2026-07-11): per-window RANGE classifier (QUIET / ELEVATED /
+    # EXPANDED) on the same get_state context path, fed by BarRangeProvider.
+    # Dark ⇒ get_state / DeltaUpdate / prompts byte-identical. Same co-req at
+    # flip: BARS_LOOKBACK_HOURS=25 (24h range needs BarSeries.maxlen >= 1440).
+    vol_regime_enabled: bool = False  # env: AI_VOL_REGIME_ENABLED
+
     # ARMED_SETUP (Phase 1 / P1): non-executable Telegram advisory emitted once at
     # a DirectionalWatch arm-edge, built from the brief's primary_p / alternatives
     # / invalidation. Dark ⇒ payload never stashed, nothing broadcast.

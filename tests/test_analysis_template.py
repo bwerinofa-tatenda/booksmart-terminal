@@ -30,6 +30,7 @@ from booksmart.products.templates import (
     configure_bias_tracker,
     configure_price_regime,
     configure_reward_floors,
+    configure_vol_regime,
     load_template,
     template_defaults_audit,
 )
@@ -141,6 +142,32 @@ def test_dropped_killzones_section_rejected(tmp_path):
         load_template(p)
 
 
+def test_vol_regime_unknown_key_rejected(tmp_path):
+    """vol_regime ladders accept only 'elevated'/'expanded' — a stray key is rejected."""
+    p = tmp_path / "bad.yaml"
+    p.write_text('vol_regime:\n  "30m": { elevated: 1, trend: 2 }\n', encoding="utf-8")
+    with pytest.raises(TemplateError, match="vol_regime"):
+        load_template(p)
+
+
+def test_vol_regime_missing_key_rejected(tmp_path):
+    """A vol_regime ladder missing 'expanded' (or 'elevated') fails at LOAD, not with
+    a runtime KeyError when a range first crosses the rung."""
+    p = tmp_path / "bad.yaml"
+    p.write_text('vol_regime:\n  "30m": { elevated: 30 }\n', encoding="utf-8")
+    with pytest.raises(TemplateError, match="vol_regime"):
+        load_template(p)
+
+
+def test_price_regime_missing_key_rejected(tmp_path):
+    """A price_regime ladder missing 'trend' (or 'drift') fails at LOAD, not with a
+    runtime KeyError when |returns| first crosses the rung."""
+    p = tmp_path / "bad.yaml"
+    p.write_text('price_regime:\n  "30m": { drift: 20 }\n', encoding="utf-8")
+    with pytest.raises(TemplateError, match="price_regime"):
+        load_template(p)
+
+
 def test_es_style_extensions_load(tmp_path):
     """The LOCKED schema accepts the ES/NQ extension keys + cob/tier/cross_context."""
     p = tmp_path / "es.yaml"
@@ -195,14 +222,17 @@ def test_factories_byte_equivalent_with_template(monkeypatch, tmp_path, fixture)
 def test_mutators_byte_equivalent_with_template(_restore_module_state, fixture):
     from booksmart.ai import prompt_builder
     from booksmart.indicators.delta.price_regime import PRICE_REGIME_THRESHOLDS
+    from booksmart.indicators.delta.vol_regime import VOL_REGIME_THRESHOLDS
     from booksmart.signals import bias_tracker
 
     tmpl = load_template(_GC_DEFAULT)
     configure_price_regime(tmpl)
+    configure_vol_regime(tmpl)
     configure_reward_floors(tmpl)
     configure_bias_tracker(tmpl)
 
     assert PRICE_REGIME_THRESHOLDS == fixture["price_regime_thresholds"]
+    assert VOL_REGIME_THRESHOLDS == fixture["vol_regime_thresholds"]
     assert prompt_builder.REWARD_DELTA_FLOOR == fixture["reward_delta_floor"]
     assert prompt_builder.REWARD_RETURNS_FLOOR_POINTS == fixture["reward_returns_floor_points"]
     assert bias_tracker._TICK_SIZE == fixture["bias_tracker_tick_size"]
