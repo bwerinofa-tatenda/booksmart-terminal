@@ -299,9 +299,12 @@ def _vol_regime(data: Any):
         raise TemplateError("template section 'vol_regime' must be a mapping")
     result: dict[str, dict[str, float]] = {}
     for window, ladder in data.items():
-        if not isinstance(ladder, dict) or set(ladder) - {"elevated", "expanded"}:
+        # Require BOTH keys (exact set), not just "no extras": a ladder missing
+        # 'elevated' or 'expanded' would load but KeyError at classify time when a
+        # range first crosses the rung. Fail at load instead.
+        if not isinstance(ladder, dict) or set(ladder) != {"elevated", "expanded"}:
             raise TemplateError(
-                f"vol_regime[{window!r}] must be a mapping with keys 'elevated'/'expanded', got {ladder!r}"
+                f"vol_regime[{window!r}] must be a mapping with keys 'elevated' and 'expanded', got {ladder!r}"
             )
         result[str(window)] = {k: float(v) for k, v in ladder.items()}
     return result

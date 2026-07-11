@@ -75,17 +75,15 @@ class BarSeries:
         present = sum(1 for e in self._bars if floor - window_seconds < e <= floor)
         return min(1.0, present / slots)
 
-    def bars_in_window(
-        self, window_seconds: int, *, now_epoch: int | None = None
-    ) -> list[Bar]:
-        """Bars whose end-label epoch falls in ``(floor(now) - W, floor(now)]``,
-        ascending — the same population ``coverage()`` counts."""
-        now = int(time.time()) if now_epoch is None else now_epoch
-        floor = now - (now % 60)
+    def bars_between(self, start_epoch: int, end_epoch: int) -> list[Bar]:
+        """Bars whose epoch lies in the inclusive range ``[start_epoch, end_epoch]``,
+        ascending. Used to measure high-low range over exactly the span the returns
+        provider measures displacement across (anchor bar through latest bar), so the
+        two axes never describe offset populations."""
         return [
             self._bars[e]
             for e in sorted(self._bars)
-            if floor - window_seconds < e <= floor
+            if start_epoch <= e <= end_epoch
         ]
 
     def clear(self) -> None:

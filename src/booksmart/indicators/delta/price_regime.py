@@ -19,9 +19,10 @@ from __future__ import annotations
 # rebalanced 2026-07-11, 60d percentile-anchored). ``|ret| < drift`` = BALANCED;
 # ``drift <= |ret| < trend`` = DRIFT_(UP|DOWN); ``|ret| >= trend`` = TRENDING_(UP|DOWN).
 # Full ladder incl. 5m/10m/15m. Trend gap: 2x drift on <=15m (short windows are
-# noisier, so TRENDING needs more headroom), 1.5x on 30m-4h, 1.75x on 8h+ (keeps
-# TRENDING ~ the empirical ~15-20% trending share while BALANCED > DRIFT > TRENDING
-# frequency ordering holds).
+# noisier, so TRENDING needs more headroom), 1.5x on 30m-4h, ~1.75x on 8h+ (8h is
+# 55/30 = 1.83x on the grid, 12h/24h are exactly 1.75x). Keeps TRENDING ~ the
+# empirical ~15-20% trending share while BALANCED > DRIFT > TRENDING frequency
+# ordering holds. Grid snap, not the ratio, is the source of truth for each value.
 PRICE_REGIME_THRESHOLDS: dict[str, dict[str, float]] = {
     "5m": {"drift": 10.0, "trend": 20.0},
     "10m": {"drift": 10.0, "trend": 20.0},

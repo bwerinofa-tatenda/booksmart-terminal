@@ -7,6 +7,7 @@ computing delta, imbalance, delta rate, and returns.
 from __future__ import annotations
 
 import logging
+import time
 from collections import deque
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -275,6 +276,11 @@ class DeltaTracker:
         ``price_regime`` label and append 12h/24h returns-only rows (Decision 13).
         Default False keeps the emit/DB path byte-identical.
         """
+        # One wall-clock read for the whole snapshot: every window and both the
+        # returns and range axes resolve their floor from the same ``now_epoch``,
+        # so a minute rolling over mid-computation can never make the two axes (or
+        # two windows) accept/reject against different floors.
+        now_epoch = int(time.time())
         timeframes: dict[str, Any] = {}
         for name, state in self._states.items():
             trimmed = state.trimmed_stats()
@@ -287,7 +293,9 @@ class DeltaTracker:
             # wall-clock). Absent provider or no window data -> None (returns
             # unavailable is propagated as None, never conflated with a flat 0.0).
             r = (
-                self._returns_provider.get_returns(state.window_seconds)
+                self._returns_provider.get_returns(
+                    state.window_seconds, now_epoch=now_epoch
+                )
                 if self._returns_provider
                 else None
             )
@@ -315,7 +323,9 @@ class DeltaTracker:
                 # None when range is unavailable. Orthogonal to price_regime
                 # (UP/DOWN) and the SVI flow_regime (LONG/SHORT).
                 rng = (
-                    self._range_provider.get_range(state.window_seconds)
+                    self._range_provider.get_range(
+                        state.window_seconds, now_epoch=now_epoch
+                    )
                     if self._range_provider
                     else None
                 )
@@ -330,7 +340,7 @@ class DeltaTracker:
             # as n/a rather than silently vanishing.
             for name, seconds in RETURNS_ONLY_TIMEFRAMES.items():
                 r = (
-                    self._returns_provider.get_returns(seconds)
+                    self._returns_provider.get_returns(seconds, now_epoch=now_epoch)
                     if self._returns_provider
                     else None
                 )
@@ -347,7 +357,7 @@ class DeltaTracker:
                     )
                 if include_vol_regime:
                     rng = (
-                        self._range_provider.get_range(seconds)
+                        self._range_provider.get_range(seconds, now_epoch=now_epoch)
                         if self._range_provider
                         else None
                     )

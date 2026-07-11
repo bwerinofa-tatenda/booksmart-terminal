@@ -11,9 +11,12 @@ class BarRangeProvider:
     """Computes ``range_points`` (max high - min low) from closed minute bars.
 
     Window-acceptance gates mirror ``BarReturnsProvider`` exactly (staleness /
-    min_coverage / anchor-at-or-after / span_floor) so the range axis and the
-    returns axis describe the same window population: a window that yields
-    returns also yields a range, and vice versa.
+    min_coverage / anchor-at-or-after / span_floor) so a window that yields
+    returns also yields a range, and vice versa. The range is taken over exactly
+    the span returns measures displacement across — the anchor bar through the
+    latest bar — which guarantees ``range >= |displacement|`` at every window
+    (max-high >= both endpoint prices, min-low <= both), the invariant the
+    vol/price axis divergence rests on.
     """
 
     def __init__(
@@ -46,9 +49,14 @@ class BarRangeProvider:
             return None
         if latest.epoch - anchor.epoch + 60 < self._span_floor * window_seconds:
             return None
-        bars = self._series.bars_in_window(window_seconds, now_epoch=now)
-        if not bars:
-            return None
+        # Range over exactly the returns span: anchor bar (its OPEN is the
+        # displacement origin) through latest bar (its CLOSE is the endpoint).
+        # ``latest`` may be a provisional bar whose end label sits ahead of
+        # ``floor`` (backfill delivers the in-progress bar — see
+        # BarReturnsProvider), so a ``floor``-capped population would drop the
+        # returns endpoint and could report range < |displacement|. Spanning
+        # [anchor, latest] cannot: both endpoints are inside the bar set.
+        bars = self._series.bars_between(anchor.epoch, latest.epoch)
         hi = max(b.high for b in bars)
         lo = min(b.low for b in bars)
         return {"range_points": round(hi - lo, 4)}

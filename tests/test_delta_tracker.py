@@ -459,7 +459,9 @@ class _FakeProvider:
         self._by_window = by_window
         self.calls: list[int] = []
 
-    def get_returns(self, window_seconds: int) -> dict[str, float] | None:
+    def get_returns(
+        self, window_seconds: int, *, now_epoch: int | None = None
+    ) -> dict[str, float] | None:
         self.calls.append(window_seconds)
         return self._by_window.get(window_seconds)
 

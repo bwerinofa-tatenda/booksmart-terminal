@@ -103,3 +103,26 @@ def test_accepts_now_epoch_kwarg() -> None:
     provider = BarRangeProvider(series)
 
     assert provider.get_range(300, now_epoch=NOW) == {"range_points": 12.0}
+
+
+def test_range_spans_provisional_future_bar_matching_returns() -> None:
+    """Returns' endpoint is the global latest bar, which may be a provisional bar
+    whose end label sits ahead of ``floor`` (backfill delivers the in-progress bar
+    — see test_bar_returns_provider.test_future_end_label_is_not_stale). The range
+    must span that bar too, or a ``floor``-capped population would drop the returns
+    endpoint and report range < |displacement|, breaking the vol/price invariant."""
+    from booksmart.feeds.bars.returns import BarReturnsProvider
+
+    series = _uniform_series(300, 100.0)
+    # Provisional next-minute bar ahead of NOW: 115 high, 110 close.
+    series.upsert(_bar(NOW + 60, open_=100.0, high=115.0, low=100.0, close=110.0))
+
+    range_result = BarRangeProvider(series).get_range(300, now_epoch=NOW)
+    returns_result = BarReturnsProvider(series).get_returns(300, now_epoch=NOW)
+
+    # Range spans [anchor .. provisional latest]: 115 high - 100 low.
+    assert range_result == {"range_points": 15.0}
+    # Returns uses the provisional close: 110 - 100 = 10 displacement.
+    assert returns_result is not None and returns_result["returns_points"] == 10.0
+    # The invariant the vol/price-axis divergence rests on.
+    assert range_result["range_points"] >= abs(returns_result["returns_points"])

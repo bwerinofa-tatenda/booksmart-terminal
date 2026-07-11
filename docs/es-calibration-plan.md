@@ -406,13 +406,27 @@ killzones:
     NY4:   ["20:30", "21:00"]
     NY_CLOSE: ["21:30", "22:15"]
 
-price_regime:                    # [ATR x0.836, percentile-anchored (soak re-anchors); M]
-  "30m": { drift: 15.0, trend: 30.0 }
-  "1h":  { drift: 15.0, trend: 30.0 }
-  "4h":  { drift: 25.0, trend: 50.0 }
-  "8h":  { drift: 25.0, trend: 50.0 }
-  "12h": { drift: 35.0, trend: 70.0 }
-  "24h": { drift: 50.0, trend: 100.0 }
+price_regime:                    # [ATR x0.836, percentile-anchored (soak re-anchors); M — 2026-07-11 rebalance]
+  "5m":  { drift: 7.5, trend: 15.0 }
+  "10m": { drift: 7.5, trend: 15.0 }
+  "15m": { drift: 7.5, trend: 15.0 }
+  "30m": { drift: 15.0, trend: 22.5 }
+  "1h":  { drift: 15.0, trend: 22.5 }
+  "4h":  { drift: 25.0, trend: 37.5 }
+  "8h":  { drift: 25.0, trend: 45.0 }
+  "12h": { drift: 35.0, trend: 60.0 }
+  "24h": { drift: 50.0, trend: 87.5 }
+
+vol_regime:                      # [matched-anchor GC ladder x0.836; soak re-anchors at GC percentiles; M — NEW 2026-07-11]
+  "5m":  { elevated: 12.5, expanded: 22.5 }
+  "10m": { elevated: 12.5, expanded: 22.5 }
+  "15m": { elevated: 12.5, expanded: 22.5 }
+  "30m": { elevated: 25.0, expanded: 37.5 }
+  "1h":  { elevated: 25.0, expanded: 37.5 }
+  "4h":  { elevated: 45.0, expanded: 57.5 }
+  "8h":  { elevated: 45.0, expanded: 70.0 }
+  "12h": { elevated: 62.5, expanded: 87.5 }
+  "24h": { elevated: 95.0, expanded: 135.0 }
 
 reward_floors:
   delta:          { 5m: 1750, 10m: 3500, 15m: 4250, 30m: 5000, 1h: 7000, 4h: 13500, 8h: 13500 }  # [p95 rule; M]
