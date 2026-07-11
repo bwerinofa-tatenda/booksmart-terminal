@@ -51,6 +51,9 @@ from booksmart.indicators.delta.price_regime import (  # noqa: E402
 # TIMEFRAMES / RETURNS_ONLY_TIMEFRAMES so every PRICE_REGIME_THRESHOLDS key
 # resolves to a duration without importing the tracker).
 _WINDOW_SECONDS: dict[str, int] = {
+    "5m": 300,
+    "10m": 600,
+    "15m": 900,
     "30m": 1800,
     "1h": 3600,
     "4h": 14400,

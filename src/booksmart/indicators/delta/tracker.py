@@ -146,7 +146,7 @@ class DeltaTracker:
         # as None (not 0.0) so consumers can distinguish "no data" from "flat".
         self._returns_provider = returns_provider
         # PRICE-REGIME axis (Decision 9/12/13). When True, the ``get_state`` context
-        # path tags 30m/1h/4h/8h with a ``price_regime`` label and appends 12h/24h
+        # path tags every standard timeframe (5m–8h) with a ``price_regime`` label and appends 12h/24h
         # returns-only rows. Dark by default ⇒ ``get_state`` / ``DeltaUpdate`` / the
         # DB metrics path are byte-identical to pre-sprint.
         self._price_regime_enabled = price_regime_enabled
@@ -259,7 +259,7 @@ class DeltaTracker:
         5m/10m/15m etc. correctly diverge even when sharing bucket objects.
 
         ``include_price_regime`` (driven True only from ``get_state``, never from
-        ``_emit_delta_update``): tag 30m/1h/4h/8h with a ``price_regime`` label and
+        ``_emit_delta_update``): tag every standard timeframe (5m–8h) with a ``price_regime`` label and
         append 12h/24h returns-only rows (Decision 13). Default False keeps the
         emit/DB path byte-identical.
         """
@@ -295,9 +295,8 @@ class DeltaTracker:
                 "signal_horizon": classify_horizon(state.window_seconds).value,
             }
             if include_price_regime:
-                # Displacement label (None for 5m/10m/15m — off the ladder — and
-                # when returns are unavailable). PRICE axis (UP/DOWN), orthogonal to
-                # the SVI flow_regime (LONG/SHORT).
+                # Displacement label (None when returns are unavailable). PRICE
+                # axis (UP/DOWN), orthogonal to the SVI flow_regime (LONG/SHORT).
                 row["price_regime"] = classify_price_regime(returns_points, name)
             timeframes[name] = row
 

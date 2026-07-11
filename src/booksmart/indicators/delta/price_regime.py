@@ -15,18 +15,23 @@ without reworking the call sites.
 
 from __future__ import annotations
 
-# Per-window (drift, trend) magnitude ladder in absolute points (Decision 12).
-# ``|ret| < drift`` = BALANCED; ``drift <= |ret| < trend`` = DRIFT_(UP|DOWN);
-# ``|ret| >= trend`` = TRENDING_(UP|DOWN). 5m/10m/15m are deliberately ABSENT —
-# they are excluded from the displacement axis (too noisy for a regime read), so
-# ``classify_price_regime`` returns None for them.
+# Per-window (drift, trend) magnitude ladder in absolute points (Decision 12;
+# rebalanced 2026-07-11, 60d percentile-anchored). ``|ret| < drift`` = BALANCED;
+# ``drift <= |ret| < trend`` = DRIFT_(UP|DOWN); ``|ret| >= trend`` = TRENDING_(UP|DOWN).
+# Full ladder incl. 5m/10m/15m. Trend gap: 2x drift on <=15m (short windows are
+# noisier, so TRENDING needs more headroom), 1.5x on 30m-4h, 1.75x on 8h+ (keeps
+# TRENDING ~ the empirical ~15-20% trending share while BALANCED > DRIFT > TRENDING
+# frequency ordering holds).
 PRICE_REGIME_THRESHOLDS: dict[str, dict[str, float]] = {
-    "30m": {"drift": 20.0, "trend": 40.0},
-    "1h": {"drift": 20.0, "trend": 40.0},
-    "4h": {"drift": 30.0, "trend": 60.0},
-    "8h": {"drift": 30.0, "trend": 60.0},
-    "12h": {"drift": 40.0, "trend": 80.0},
-    "24h": {"drift": 60.0, "trend": 120.0},
+    "5m": {"drift": 10.0, "trend": 20.0},
+    "10m": {"drift": 10.0, "trend": 20.0},
+    "15m": {"drift": 10.0, "trend": 20.0},
+    "30m": {"drift": 20.0, "trend": 30.0},
+    "1h": {"drift": 20.0, "trend": 30.0},
+    "4h": {"drift": 30.0, "trend": 45.0},
+    "8h": {"drift": 30.0, "trend": 55.0},
+    "12h": {"drift": 40.0, "trend": 70.0},
+    "24h": {"drift": 60.0, "trend": 105.0},
 }
 
 
@@ -39,7 +44,7 @@ def classify_price_regime(
         returns_points: Net signed points over the window (positive = up, negative =
             down). ``None`` (returns unavailable — no bar coverage) yields ``None``.
         window_name: The ladder key (e.g. ``"30m"``). A window absent from
-            :data:`PRICE_REGIME_THRESHOLDS` (e.g. ``"5m"``) yields ``None``.
+            :data:`PRICE_REGIME_THRESHOLDS` (e.g. ``"1m"``) yields ``None``.
 
     Returns:
         ``"BALANCED"`` / ``"DRIFT_UP"`` / ``"DRIFT_DOWN"`` / ``"TRENDING_UP"`` /

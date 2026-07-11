@@ -80,13 +80,16 @@ options_engine:                    # REQUIRED for parity (review finding): main.
   fetch_interval_min: 30           # today, but the dataclass defaults are 20 (config.py:129,
                                    # options/config.py:17) — omitting this key would flip GC to 20
 
-price_regime:                      # delta/price_regime.py:23 (points; 5m/10m/15m deliberately absent)
-  "30m": { drift: 20.0, trend: 40.0 }
-  "1h":  { drift: 20.0, trend: 40.0 }
-  "4h":  { drift: 30.0, trend: 60.0 }
-  "8h":  { drift: 30.0, trend: 60.0 }
-  "12h": { drift: 40.0, trend: 80.0 }
-  "24h": { drift: 60.0, trend: 120.0 }
+price_regime:                      # delta/price_regime.py:23 (points; full ladder — 2026-07-11 rebalance: 2x gap <=15m, 1.5x 30m-4h, 1.75x 8h+)
+  "5m":  { drift: 10.0, trend: 20.0 }
+  "10m": { drift: 10.0, trend: 20.0 }
+  "15m": { drift: 10.0, trend: 20.0 }
+  "30m": { drift: 20.0, trend: 30.0 }
+  "1h":  { drift: 20.0, trend: 30.0 }
+  "4h":  { drift: 30.0, trend: 45.0 }
+  "8h":  { drift: 30.0, trend: 55.0 }
+  "12h": { drift: 40.0, trend: 70.0 }
+  "24h": { drift: 60.0, trend: 105.0 }
 
 reward_floors:                     # ai/prompt_builder.py:117-120
   delta:          { 5m: 200, 10m: 400, 15m: 500, 30m: 600, 1h: 800, 4h: 1600, 8h: 1600 }

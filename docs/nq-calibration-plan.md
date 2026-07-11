@@ -188,16 +188,21 @@ The buy/sell "programs" detector was retired from the project — no calibration
 
 ### 4.8 Price regime (dollars → points; net displacement per window)
 
-GC's measured percentile anchors (60d): 30m drift=p94.2/trend=p99.25 · 1h p87.4/p97.1 · 4h p72.5/p94.3 · 8h p55.5/p84.3 · 12h p53.9/p84.4 · 24h p56.9/p92.3. Scale = native ATR ratio **6.15×**; soak re-anchors to the same percentiles. Closing check: NQ 24h trend = 750 pts ≈ 1.0× ATR — exactly GC's relationship ($120 trend ≈ 1.0× $120 ATR).
+Measured GC anchors (60d): 5m p97.7/p99.7 · 10m p93.8/p99.2 · 15m p89.9/p98.4 · 30m p95.5/p98.7 · 1h p89.7/p95.7 · 4h p78.6/p91.2 · 8h p61.6/p86.3 · 12h p63.4/p87.2 · 24h p63.0/p85.5. Scale = native ATR ratio **6.15×**; soak re-anchors to the same percentiles. Closing check: NQ 24h trend = 655 pts ≈ 0.89× ATR — matches GC's rebalanced relationship ($105 trend ≈ 0.875× $120 ATR).
+
+Seeding rule: drift rows kept; trend = own drift × GC gap ratio (1.5× 30m–4h, 55/30 at 8h, 1.75× 12h/24h); ≤15m drift = half the 30m drift, trend = 2×.
 
 | Horizon | GC drift/trend ($) | **NQ seed (pts)** |
 |---|---|---|
-| 30m | 20 / 40 | **125 / 250** |
-| 1h | 20 / 40 | **125 / 250** |
-| 4h | 30 / 60 | **175 / 375** |
-| 8h | 30 / 60 | **175 / 375** |
-| 12h | 40 / 80 | **250 / 500** |
-| 24h | 60 / 120 | **375 / 750** |
+| 5m | 10 / 20 | **62.5 / 125** |
+| 10m | 10 / 20 | **62.5 / 125** |
+| 15m | 10 / 20 | **62.5 / 125** |
+| 30m | 20 / 30 | **125 / 187.5** |
+| 1h | 20 / 30 | **125 / 187.5** |
+| 4h | 30 / 45 | **175 / 262.5** |
+| 8h | 30 / 55 | **175 / 320** |
+| 12h | 40 / 70 | **250 / 437.5** |
+| 24h | 60 / 105 | **375 / 655** |
 
 ### 4.9 Reward floors (LLM gating — soak-review before any live briefs)
 

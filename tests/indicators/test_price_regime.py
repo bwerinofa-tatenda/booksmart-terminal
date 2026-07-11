@@ -30,57 +30,74 @@ class TestClassifyPriceRegime:
     def test_none_returns_is_none(self):
         assert classify_price_regime(None, "30m") is None
 
-    @pytest.mark.parametrize("window", ["5m", "10m", "15m", "1m", "unknown"])
+    @pytest.mark.parametrize("window", ["1m", "unknown"])
     def test_non_ladder_window_is_none(self, window):
-        # Windows off the ladder (incl. the excluded sub-30m frames) never classify.
+        # Windows off the ladder never classify.
         assert classify_price_regime(50.0, window) is None
         assert classify_price_regime(-50.0, window) is None
 
+    @pytest.mark.parametrize("window", ["5m", "10m", "15m"])
+    def test_sub_30m_boundaries(self, window):
+        # drift=10, trend=20.
+        assert classify_price_regime(9.9, window) == "BALANCED"
+        assert classify_price_regime(10.0, window) == "DRIFT_UP"
+        assert classify_price_regime(19.9, window) == "DRIFT_UP"
+        assert classify_price_regime(20.0, window) == "TRENDING_UP"
+        assert classify_price_regime(-10.0, window) == "DRIFT_DOWN"
+        assert classify_price_regime(-20.0, window) == "TRENDING_DOWN"
+
     def test_30m_boundaries(self):
-        # drift=20, trend=40.
+        # drift=20, trend=30.
         assert classify_price_regime(19.9, "30m") == "BALANCED"
         assert classify_price_regime(0.0, "30m") == "BALANCED"
         assert classify_price_regime(20.0, "30m") == "DRIFT_UP"
-        assert classify_price_regime(39.9, "30m") == "DRIFT_UP"
-        assert classify_price_regime(40.0, "30m") == "TRENDING_UP"
+        assert classify_price_regime(29.9, "30m") == "DRIFT_UP"
+        assert classify_price_regime(30.0, "30m") == "TRENDING_UP"
         assert classify_price_regime(-19.9, "30m") == "BALANCED"
         assert classify_price_regime(-20.0, "30m") == "DRIFT_DOWN"
-        assert classify_price_regime(-40.0, "30m") == "TRENDING_DOWN"
+        assert classify_price_regime(-30.0, "30m") == "TRENDING_DOWN"
 
     def test_1h_boundaries_match_30m_ladder(self):
+        # drift=20, trend=30.
         assert classify_price_regime(20.0, "1h") == "DRIFT_UP"
-        assert classify_price_regime(40.0, "1h") == "TRENDING_UP"
-        assert classify_price_regime(-45.0, "1h") == "TRENDING_DOWN"
+        assert classify_price_regime(30.0, "1h") == "TRENDING_UP"
+        assert classify_price_regime(-30.0, "1h") == "TRENDING_DOWN"
 
-    def test_4h_and_8h_boundaries(self):
-        # drift=30, trend=60.
+    def test_4h_boundaries(self):
+        # drift=30, trend=45.
         assert classify_price_regime(29.9, "4h") == "BALANCED"
         assert classify_price_regime(30.0, "4h") == "DRIFT_UP"
-        assert classify_price_regime(59.9, "4h") == "DRIFT_UP"
-        assert classify_price_regime(60.0, "4h") == "TRENDING_UP"
-        assert classify_price_regime(-60.0, "8h") == "TRENDING_DOWN"
-        assert classify_price_regime(10.0, "8h") == "BALANCED"
+        assert classify_price_regime(44.9, "4h") == "DRIFT_UP"
+        assert classify_price_regime(45.0, "4h") == "TRENDING_UP"
+        assert classify_price_regime(-45.0, "4h") == "TRENDING_DOWN"
+
+    def test_8h_boundaries(self):
+        # drift=30, trend=55.
+        assert classify_price_regime(29.9, "8h") == "BALANCED"
+        assert classify_price_regime(30.0, "8h") == "DRIFT_UP"
+        assert classify_price_regime(54.9, "8h") == "DRIFT_UP"
+        assert classify_price_regime(55.0, "8h") == "TRENDING_UP"
+        assert classify_price_regime(-55.0, "8h") == "TRENDING_DOWN"
 
     def test_12h_boundaries(self):
-        # drift=40, trend=80.
+        # drift=40, trend=70.
         assert classify_price_regime(39.9, "12h") == "BALANCED"
         assert classify_price_regime(40.0, "12h") == "DRIFT_UP"
-        assert classify_price_regime(80.0, "12h") == "TRENDING_UP"
+        assert classify_price_regime(70.0, "12h") == "TRENDING_UP"
         assert classify_price_regime(-95.0, "12h") == "TRENDING_DOWN"
 
     def test_24h_boundaries(self):
-        # drift=60, trend=120.
+        # drift=60, trend=105.
         assert classify_price_regime(59.9, "24h") == "BALANCED"
         assert classify_price_regime(60.0, "24h") == "DRIFT_UP"
-        assert classify_price_regime(119.9, "24h") == "DRIFT_UP"
-        assert classify_price_regime(120.0, "24h") == "TRENDING_UP"
-        assert classify_price_regime(-120.0, "24h") == "TRENDING_DOWN"
+        assert classify_price_regime(104.9, "24h") == "DRIFT_UP"
+        assert classify_price_regime(105.0, "24h") == "TRENDING_UP"
+        assert classify_price_regime(-105.0, "24h") == "TRENDING_DOWN"
 
-    def test_ladder_excludes_sub_30m(self):
-        for w in ("5m", "10m", "15m"):
-            assert w not in PRICE_REGIME_THRESHOLDS
-        for w in ("30m", "1h", "4h", "8h", "12h", "24h"):
-            assert w in PRICE_REGIME_THRESHOLDS
+    def test_ladder_covers_all_nine_windows(self):
+        assert set(PRICE_REGIME_THRESHOLDS) == {
+            "5m", "10m", "15m", "30m", "1h", "4h", "8h", "12h", "24h"
+        }
 
 
 # ── Tracker integration ──────────────────────────────────────────────────────
@@ -157,7 +174,8 @@ class TestTrackerFlagOn:
         assert tfs["1h"]["price_regime"] == "TRENDING_UP"
         assert tfs["4h"]["price_regime"] == "TRENDING_DOWN"
         assert tfs["8h"]["price_regime"] == "BALANCED"
-        # Sub-30m windows are on the ladder-excluded list → tagged None.
+        # Sub-30m windows are on the ladder, but this provider supplies no returns
+        # for 300/600/900 → returns None → price_regime None.
         for w in ("5m", "10m", "15m"):
             assert tfs[w]["price_regime"] is None
             # Still full rows (delta present).
