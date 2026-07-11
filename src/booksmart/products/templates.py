@@ -284,9 +284,12 @@ def _price_regime(data: Any):
         raise TemplateError("template section 'price_regime' must be a mapping")
     result: dict[str, dict[str, float]] = {}
     for window, ladder in data.items():
-        if not isinstance(ladder, dict) or set(ladder) - {"drift", "trend"}:
+        # Require BOTH keys (exact set), not just "no extras": a ladder missing
+        # 'drift' or 'trend' would load but KeyError at classify time when
+        # |returns| first crosses the rung. Fail at load instead.
+        if not isinstance(ladder, dict) or set(ladder) != {"drift", "trend"}:
             raise TemplateError(
-                f"price_regime[{window!r}] must be a mapping with keys 'drift'/'trend', got {ladder!r}"
+                f"price_regime[{window!r}] must be a mapping with keys 'drift' and 'trend', got {ladder!r}"
             )
         result[str(window)] = {k: float(v) for k, v in ladder.items()}
     return result

@@ -159,6 +159,15 @@ def test_vol_regime_missing_key_rejected(tmp_path):
         load_template(p)
 
 
+def test_price_regime_missing_key_rejected(tmp_path):
+    """A price_regime ladder missing 'trend' (or 'drift') fails at LOAD, not with a
+    runtime KeyError when |returns| first crosses the rung."""
+    p = tmp_path / "bad.yaml"
+    p.write_text('price_regime:\n  "30m": { drift: 20 }\n', encoding="utf-8")
+    with pytest.raises(TemplateError, match="price_regime"):
+        load_template(p)
+
+
 def test_es_style_extensions_load(tmp_path):
     """The LOCKED schema accepts the ES/NQ extension keys + cob/tier/cross_context."""
     p = tmp_path / "es.yaml"
