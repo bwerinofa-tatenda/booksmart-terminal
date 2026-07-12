@@ -142,6 +142,11 @@ svg.ic{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6;str
 .lvl.res{border-right-color:var(--bear)} .lvl.sup{border-right-color:var(--bull)}
 .lvl.gex{border-right-color:var(--accent)} .lvl.zg{border-right-color:var(--ink-mid)} .lvl.cob{border-right-color:var(--ink-low)}
 #lastpx{position:absolute;right:0;transform:translateY(-50%);background:var(--accent);color:var(--bg0);font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:2px 0 0 2px}
+#histpill{position:absolute;top:22px;left:8px;z-index:20;display:none;background:var(--chip-bg);border:1px solid var(--line-soft);border-radius:999px;padding:2px 10px;font-size:9.5px;letter-spacing:.08em;color:var(--ink-low);pointer-events:none}
+#histpill.on{display:inline-flex}
+#jumplive{position:absolute;left:50%;transform:translateX(-50%);bottom:36px;z-index:20;display:none;align-items:center;gap:5px;background:var(--bg2);border:1px solid var(--line);border-radius:4px;padding:4px 10px;font-size:10px;letter-spacing:.1em;color:var(--ink-mid)}
+#jumplive:hover{color:var(--ink);border-color:var(--accent)}
+#jumplive.on{display:inline-flex}
 
 /* popovers */
 .pop{position:absolute;z-index:50;background:var(--bg2);border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 28px rgba(0,0,0,.35);padding:10px;min-width:230px;display:none}
@@ -204,6 +209,16 @@ tr:hover td{background:var(--bg2)}
 .mkrow:last-child{border-bottom:none}
 .tag{font-size:8.5px;letter-spacing:.08em;color:var(--ink-low);border:1px solid var(--line);padding:1px 5px;border-radius:2px}
 .spark{width:100%;height:46px;display:block}
+/* regime monitor (m-regime) — two orthogonal per-TF axes */
+#m-regime th,#m-regime td{text-align:left}
+#m-regime td{font-size:12px;padding:2.5px 8px;white-space:nowrap}
+#m-regime td:first-child{color:var(--ink-low);font-size:11px}
+.rgp-tu{color:var(--bull)} .rgp-td{color:var(--bear)}
+.rgp-du{color:color-mix(in srgb,var(--bull) 55%,transparent)}
+.rgp-dd{color:color-mix(in srgb,var(--bear) 55%,transparent)}
+.rgp-bal{color:var(--ink-low)}
+.rgv-q{color:var(--ink-mid)} .rgv-e{color:var(--warn)} .rgv-x{color:var(--bear)}
+.rg-null{color:color-mix(in srgb,var(--ink-low) 40%,transparent)}
 /* placeholder pages */
 .ph{max-width:520px;margin:64px auto;background:var(--bg1);border:1px solid var(--line-soft);border-radius:6px;padding:22px 24px}
 .ph h3{margin:0 0 4px;font-size:13px;letter-spacing:.04em;display:flex;gap:10px;align-items:center;color:var(--ink)}
@@ -303,6 +318,8 @@ tr:hover td{background:var(--bg2)}
       <div id="chartwrap">
         <canvas id="cv"></canvas>
         <div id="lvl-gutter"></div>
+        <div id="histpill" aria-live="polite">loading older data…</div>
+        <button id="jumplive" title="Jump back to the latest bar">⟲ LIVE</button>
         <!-- overlay popover -->
         <div class="pop" id="ovPop" style="top:8px;right:14px">
           <h4>CHART OVERLAYS</h4>
@@ -330,7 +347,7 @@ tr:hover td{background:var(--bg2)}
           <span class="title">FLOW</span>
           <button class="chip num" data-goto="m-delta"><span class="k">Δ</span> +1.24k <b class="up vd">✓R</b></button>
           <button class="chip num" data-goto="m-svi"><span class="k">SVI</span> TRENDING<span class="up">↑</span> 0.31</button>
-          <button class="chip num" data-goto="m-prog"><span class="k">PROG</span> <span class="up">BUY</span> 0.74 · 12m</button>
+          <button class="chip num" data-goto="m-regime"><span class="k">REGIME</span> 5m · <span class="up">DRIFT_UP</span> · ELEVATED</button>
           <button class="chip num" data-goto="m-cob"><span class="k">BOOK</span> 58/42 STACKING</button>
           <span class="live"><span class="dot"></span>LIVE <span class="low">· range picker on expand</span></span>
         </div>
@@ -380,20 +397,26 @@ tr:hover td{background:var(--bg2)}
             </div>
           </div>
 
-          <div class="mod collapsed" id="m-prog" style="grid-column:span 12">
-            <header><span class="t">BUY/SELL PROGRAM</span>
-              <span class="hrow num"><span class="badge bull">BUY PROGRAM</span> conf <b>0.74</b> · 12m · HYBRID · OFI z <b class="up">+2.1</b> · vol 18.4k</span>
-              <span class="sp"></span>
-              <button class="mbtn" data-collapse title="Expand module"><svg class="ic" style="width:13px;height:13px" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-              <button class="mbtn" data-toast="Expands to /gc/flow/program" title="Expand"><svg class="ic" style="width:13px;height:13px" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6m18-12-7 7M3 21l7-7"/></svg></button>
+          <div class="mod" id="m-regime" style="grid-column:span 5">
+            <header><span class="t">REGIME MONITOR</span><span class="badge neut num">5m · <span class="up">DRIFT_UP</span> · ELEVATED</span><span class="sp"></span>
+              <button class="mbtn" data-collapse title="Collapse"><svg class="ic" style="width:13px;height:13px" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+              <button class="mbtn" data-toast="Expands to /gc/flow/regime" title="Expand"><svg class="ic" style="width:13px;height:13px" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6m18-12-7 7M3 21l7-7"/></svg></button>
             </header>
             <div class="body">
-              <div class="kv">
-                <div><span>REGIME SINCE</span><b class="num">13:42:10</b></div>
-                <div><span>METHOD</span><b class="num">HYBRID</b></div>
-                <div><span>RECONFIRMS</span><b class="num">3</b></div>
-                <div><span>TAPE RATIO</span><b class="num up">+0.34</b></div>
-              </div>
+              <table>
+                <thead><tr><th>TF</th><th>PRICE</th><th>VOL</th></tr></thead>
+                <tbody class="mono">
+                  <tr><td>5m</td><td class="rgp-du">▲ DRIFT_UP</td><td class="rgv-e">● ELEVATED</td></tr>
+                  <tr><td>10m</td><td class="rgp-bal">— BALANCED</td><td class="rgv-q">○ QUIET</td></tr>
+                  <tr><td>15m</td><td class="rgp-tu">▲ TRENDING_UP</td><td class="rgv-q">○ QUIET</td></tr>
+                  <tr><td>30m</td><td class="rgp-dd">▼ DRIFT_DOWN</td><td class="rgv-q">○ QUIET</td></tr>
+                  <tr><td>1h</td><td class="rgp-bal">— BALANCED</td><td class="rgv-e">● ELEVATED</td></tr>
+                  <tr><td>4h</td><td class="rgp-td">▼ TRENDING_DOWN</td><td class="rgv-x">◆ EXPANDED</td></tr>
+                  <tr><td>8h</td><td class="rg-null">·</td><td class="rg-null">·</td></tr>
+                  <tr><td>12h</td><td class="rgp-du">▲ DRIFT_UP</td><td class="rgv-e">● ELEVATED</td></tr>
+                  <tr><td>24h</td><td class="rgp-bal">— BALANCED</td><td class="rgv-x">◆ EXPANDED</td></tr>
+                </tbody>
+              </table>
             </div>
           </div>
 
@@ -414,7 +437,7 @@ tr:hover td{background:var(--bg2)}
             </div>
           </div>
 
-          <div class="mod" id="m-cvd" style="grid-column:span 5">
+          <div class="mod" id="m-cvd" style="grid-column:span 12">
             <header><span class="t">SESSION CVD</span><span class="badge bull num">+3.2k</span><span class="sp"></span>
               <button class="mbtn" data-collapse title="Collapse"><svg class="ic" style="width:13px;height:13px" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
               <button class="mbtn" data-toast="Expands to /gc/flow/delta#cvd" title="Expand"><svg class="ic" style="width:13px;height:13px" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6m18-12-7 7M3 21l7-7"/></svg></button>
@@ -436,7 +459,7 @@ tr:hover td{background:var(--bg2)}
     <section class="page" id="page-orderflow"><div class="dash"><div class="ph">
       <h3><svg class="ic" viewBox="0 0 24 24"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>ORDERFLOW EVENTS</h3>
       <p>Unified live event tape with filters, per-type stat tiles, and locate-on-chart.</p>
-      <div class="chips"><span class="chip">Absorption + sweeps</span><span class="chip">Large trades + follow-through</span><span class="chip">Liquidity markers</span><span class="chip">Program transitions</span><span class="chip">Level reactions S1–S6</span><span class="chip">HELD/BROKEN stats by session</span></div>
+      <div class="chips"><span class="chip">Absorption + sweeps</span><span class="chip">Large trades + follow-through</span><span class="chip">Liquidity markers</span><span class="chip">Regime transitions</span><span class="chip">Level reactions S1–S6</span><span class="chip">HELD/BROKEN stats by session</span></div>
       <div class="note">SPECCED IN THE SPRINT PLAN — NOT PART OF THIS MOCKUP</div>
     </div></div></section>
     <section class="page" id="page-structure"><div class="dash"><div class="ph">
@@ -570,6 +593,8 @@ function levelsFor(p, bars){
 /* ---------- chart renderer ---------- */
 const cv=$("#cv"), wrap=$("#chartwrap"), gutter=$("#lvl-gutter");
 let cur={bars:[],lts:[]}, lvls=null, hoverI=-1, hoverY=-1;
+let histDisarmed=false, histT=0;
+function viewLive(){const n=cur.bars.length,vc=Math.round(n*0.6);state.view={off:Math.max(0,n-vc),cnt:vc};histDisarmed=false;clearTimeout(histT);}
 function draw(){
   const dpr=window.devicePixelRatio||1, W=wrap.clientWidth, H=wrap.clientHeight;
   if(!W||!H) return;
@@ -681,6 +706,15 @@ function draw(){
   lp.style.top=Math.min(H-padB-8,Math.max(12,px2y(bars[n-1].c)))+"px";lp.textContent=fmt(state.prod,bars[n-1].c);
   gutter.appendChild(lp);
   setOhlc(hoverI>=0&&hoverI<vn?vb[hoverI]:bars[n-1]);
+  // history-scrollback affordances (plan C1/C3 mock): pill at left edge, return-to-live when off latest bar
+  $("#jumplive").classList.toggle("on", vo+vc<n);
+  const pill=$("#histpill");
+  if(vo<=0){
+    pill.classList.add("on");
+    if(!histDisarmed){histDisarmed=true;pill.textContent="loading older data…";
+      clearTimeout(histT);histT=setTimeout(()=>{pill.textContent="start of history"},600);}
+    else pill.textContent="start of history";
+  } else pill.classList.remove("on");
 }
 function setOhlc(b){$("#oO").textContent=fmt(state.prod,b.o);$("#oH").textContent=fmt(state.prod,b.h);
   $("#oL").textContent=fmt(state.prod,b.l);$("#oC").textContent=fmt(state.prod,b.c);$("#oV").textContent=b.v;
@@ -696,6 +730,8 @@ cv.addEventListener("wheel",e=>{e.preventDefault();const n=cur.bars.length;let v
   } else { vo+=Math.sign(e.deltaY)*Math.max(1,Math.round(vc*0.08)); }
   state.view={off:Math.max(0,Math.min(vo,n-vc)),cnt:vc};hoverI=-1;draw();},{passive:false});
 cv.addEventListener("mouseleave",()=>{hoverI=-1;hoverY=-1;draw()});
+$("#jumplive").addEventListener("click",()=>{const n=cur.bars.length,vc=state.view.cnt>0?Math.min(state.view.cnt,n):n;
+  state.view={off:Math.max(0,n-vc),cnt:vc};hoverI=-1;draw();});
 new ResizeObserver(()=>draw()).observe(wrap);
 
 /* ---------- sparklines ---------- */
@@ -731,7 +767,7 @@ function setHedging(){
 /* ---------- state changes ---------- */
 function loadProduct(){
   const P=PRODUCTS[state.prod];
-  cur=genSeries(state.prod,state.tf); lvls=levelsFor(state.prod,cur.bars);
+  cur=genSeries(state.prod,state.tf); lvls=levelsFor(state.prod,cur.bars); viewLive();
   setHedging(); draw();
   // peek
   const peek=$("#peek");
@@ -751,7 +787,7 @@ $$(".prod").forEach(b=>b.addEventListener("click",()=>{ $$(".prod").forEach(o=>o
   b.setAttribute("aria-pressed","true"); state.prod=b.dataset.prod; loadProduct(); }));
 $("#dte").addEventListener("change",e=>{state.dte=e.target.value;setHedging()});
 $$("[data-tf]").forEach(b=>b.addEventListener("click",()=>{ $$("[data-tf]").forEach(o=>o.setAttribute("aria-pressed","false"));
-  b.setAttribute("aria-pressed","true");state.tf=b.dataset.tf;cur=genSeries(state.prod,state.tf);lvls=levelsFor(state.prod,cur.bars);draw();}));
+  b.setAttribute("aria-pressed","true");state.tf=b.dataset.tf;cur=genSeries(state.prod,state.tf);lvls=levelsFor(state.prod,cur.bars);viewLive();draw();}));
 $$("[data-ct]").forEach(b=>b.addEventListener("click",()=>{ $$("[data-ct]").forEach(o=>o.setAttribute("aria-pressed","false"));
   b.setAttribute("aria-pressed","true");state.ct=b.dataset.ct;draw();}));
 ["kl","cob","lt","gex","sess","pins","lqm"].forEach(k=>{const el=$("#ov-"+k);el&&el.addEventListener("change",()=>{state.ov[k]=el.checked;draw();
