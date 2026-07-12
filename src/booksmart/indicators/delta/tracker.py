@@ -179,6 +179,13 @@ class DeltaTracker:
         self._session_cvd: int = 0
         self._session_buy_volume: int = 0
         self._session_sell_volume: int = 0
+        # Full-trading-session CVD (frontend v2 §4.3 ``full_session_cvd``): a
+        # running signed total that SURVIVES the 4 killzone boundaries and resets
+        # ONCE per trading day at the SYDNEY session open (CME daily boundary),
+        # driven from main.py's session_monitor via reset_full_session_cvd(). It
+        # is deliberately NOT touched by reset_session_cvd() (killzone boundary)
+        # or reset_session() (intraday clear); a contract roll (reset()) clears it.
+        self._full_session_cvd: int = 0
         self._last_price: float | None = None
         self._instrument: str | None = None
 
@@ -197,6 +204,9 @@ class DeltaTracker:
         self._session_cvd = 0
         self._session_buy_volume = 0
         self._session_sell_volume = 0
+        # A contract roll is a genuinely new instrument — the full-trading-session
+        # accumulator must not carry across contracts.
+        self._full_session_cvd = 0
         self._last_price = None
         self._instrument = new_instrument
         logger.info("DeltaTracker reset: instrument=%s", new_instrument)
@@ -216,9 +226,11 @@ class DeltaTracker:
         if trade.side == Side.BUY:
             self._current_bucket.buy_volume += trade.volume
             self._session_buy_volume += trade.volume
+            self._full_session_cvd += trade.volume
         else:
             self._current_bucket.sell_volume += trade.volume
             self._session_sell_volume += trade.volume
+            self._full_session_cvd -= trade.volume
         self._current_bucket.trade_count += 1
         self._session_cvd = self._session_buy_volume - self._session_sell_volume
         self._last_price = trade.price
@@ -392,6 +404,13 @@ class DeltaTracker:
             timestamp=self._current_bucket.timestamp or datetime.now(timezone.utc),
             timeframes=state["timeframes"],
             session_cvd=self._session_cvd,
+            # Frontend v2 explicit CVD fields (additive). ``_session_cvd`` is the
+            # killzone-window accumulator (reset on each 4-session boundary);
+            # ``_full_session_cvd`` is the running trading-day total (resets once
+            # per day at the SYDNEY open). The legacy ``session_cvd`` wire field
+            # stays byte-identical (= the killzone value).
+            killzone_cvd=self._session_cvd,
+            full_session_cvd=self._full_session_cvd,
         )
         await self.event_bus.publish(event)
 
@@ -441,8 +460,21 @@ class DeltaTracker:
         logger.info("DeltaTracker session reset")
 
     def reset_session_cvd(self, session: str = "") -> None:
-        """Reset the session CVD on a 4-session (ASIA/SYDNEY/LONDON/NEW_YORK) boundary."""
+        """Reset the killzone-window CVD on a 4-session (SYDNEY/ASIA/LONDON/NEW_YORK)
+        boundary. Deliberately does NOT touch ``_full_session_cvd`` — the
+        full-trading-session total survives killzone boundaries (frontend v2 §4.3)
+        and resets once per day via :meth:`reset_full_session_cvd`."""
         self._session_cvd = 0
         self._session_buy_volume = 0
         self._session_sell_volume = 0
         logger.info("Session CVD reset: session=%s", session)
+
+    def reset_full_session_cvd(self) -> None:
+        """Reset the full-trading-session CVD (frontend v2 ``full_session_cvd``).
+
+        Called once per trading day at the SYDNEY session open (the CME daily
+        boundary) from main.py's session_monitor. Independent of the killzone
+        boundary reset so the running trading-day total is scoped to the day,
+        not the current killzone."""
+        self._full_session_cvd = 0
+        logger.info("Full-session CVD reset (trading-day boundary)")

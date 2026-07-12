@@ -546,3 +546,22 @@ class NewsItemModel(Base):
         Index("ix_news_items_fetched_at", "fetched_at"),
         _SCHEMA,
     )
+
+
+class UserSettingModel(Base):
+    """Server-persisted single-user settings blob store (frontend v2 §4.6).
+
+    One JSONB value per key; the v2 client stores its whole UI blob under
+    ``"ui.v1"``. Written via the WS ``set_settings`` action (upsert, 64 KiB
+    per-value cap enforced at the API layer).
+    """
+
+    __tablename__ = "user_settings"
+
+    key = Column(Text, primary_key=True)
+    value = Column(JSONB, nullable=False)
+    updated_at = Column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    __table_args__ = (_SCHEMA,)

@@ -29,6 +29,7 @@ from booksmart.core.types import (
     CalendarEvent,
     DeltaUpdate,
     HedgingPressureUpdate,
+    LevelReactionEvent,
     LiquidityKeyLevelEvent,
     LiquidityMarkerEvent,
     MarketBriefEvent,
@@ -40,9 +41,15 @@ from booksmart.core.types import (
     SweepEvent,
     TradeEvent,
 )
+from booksmart.indicators.large_trades import (
+    LargeTradeAlert,
+    LargeTradeFollowThroughAlert,
+)
 from booksmart.options.uoa.types import UOAEvent
 from booksmart.websocket import auth as ws_auth
 from booksmart.websocket.depth_streamer import DepthStreamer
+from booksmart.websocket.hello import build_hello
+from booksmart.websocket.history_api import BadRequestError
 from booksmart.websocket.serializers import serialize, serialize_price_tick
 
 if TYPE_CHECKING:
@@ -54,6 +61,7 @@ if TYPE_CHECKING:
     from booksmart.killzones.scheduler import KillzoneScheduler
     from booksmart.news.calendar import EconomicCalendar
     from booksmart.telegram.bot import BookSmartBot
+    from booksmart.websocket.history_api import HistoryApi
 
 # Phase 4 — Binary wire format
 #
@@ -112,7 +120,48 @@ EVENT_TYPES: list[type] = [
     MarketBriefEvent,
     MarketHolidayEvent,
     UOAEvent,
+    # Frontend v2 data plane (plan §4.3): already-bus-published events that now
+    # also reach WS clients. LargeTradeAlert gains its third subscription
+    # (Telegram + persistence exist); the FT alerts and level reactions are
+    # likewise bus-published at their existing call sites.
+    LargeTradeAlert,
+    LargeTradeFollowThroughAlert,
+    LevelReactionEvent,
 ]
+
+# Frontend v2 topic subscriptions (plan §4.2). ``subscribe`` replaces a
+# client's topic set; a client that never subscribed receives ALL topics
+# (back-compat). Control/handshake frames bypass filtering.
+TOPIC_FILTER_BYPASS = frozenset({"REPLY", "HELLO", "OPTIONS_STATUS", "UOA_STATUS"})
+
+VALID_TOPICS = frozenset(
+    {
+        "TRADE",
+        "PRICE_TICK",
+        "DEPTH_SNAPSHOT",
+        "DELTA",
+        "SVI",
+        "SVI_ALERT",
+        "ABSORPTION",
+        "SWEEP",
+        "LIQUIDITY_MARKER",
+        "LIQUIDITY_KEY_LEVEL",
+        "HEDGING_PRESSURE",
+        "ECONOMIC_CALENDAR",
+        "SIGNAL_CREATED",
+        "SIGNAL_UPDATED",
+        "MARKET_BRIEF",
+        "MARKET_HOLIDAY",
+        "UOA",
+        "LARGE_TRADE",
+        "LARGE_TRADE_FT",
+        "VOLUME_PROFILE",
+        "COB_SNAPSHOT",
+        "REGIME_UPDATE",
+        "LEVEL_REACTION",
+        "OPTIONS_LADDER",
+    }
+)
 
 
 def _build_options_status_payload(connected: bool, message: str = "") -> dict[str, bool | str]:
@@ -154,6 +203,11 @@ class WebSocketServer:
             # Bookmap consumes only the freshest depth; replaying stale frames on
             # reconnect would flash old walls. Keep latest-only.
             "DEPTH_SNAPSHOT",
+            # Frontend v2 state snapshots (plan §4.3 replay classes).
+            "VOLUME_PROFILE",
+            "COB_SNAPSHOT",
+            "REGIME_UPDATE",
+            "OPTIONS_LADDER",
         }
     )
 
@@ -169,6 +223,10 @@ class WebSocketServer:
         "SVI_ALERT": 50,
         "UOA": 50,
         "ECONOMIC_CALENDAR": 50,
+        # Frontend v2 ring buffers (plan §4.3 replay classes).
+        "LARGE_TRADE": 100,
+        "LARGE_TRADE_FT": 100,
+        "LEVEL_REACTION": 100,
     }
 
     def __init__(
@@ -183,6 +241,7 @@ class WebSocketServer:
         auth_config: "WebSocketAuthConfig | None" = None,
         bar_repo: "BarRepository | None" = None,
         large_trade_repo: "LargeTradeRepository | None" = None,
+        history_api: "HistoryApi | None" = None,
     ) -> None:
         """Initialize the WebSocket server.
 
@@ -195,6 +254,8 @@ class WebSocketServer:
             order_book: Optional OrderBook for DEPTH_SNAPSHOT streaming.
             bar_repo: Optional minute-bar history repository for chart backfill.
             large_trade_repo: Optional large-trade history repository for chart backfill.
+            history_api: Optional generic ranged-history/settings dispatcher
+                (frontend v2 ``get_history`` / ``get_settings`` / ``set_settings``).
         """
         from booksmart.config import load_ws_auth_config
 
@@ -239,6 +300,10 @@ class WebSocketServer:
         ] = {}
         self._client_wakeups: dict[WebSocketServerProtocol, asyncio.Event] = {}
         self._client_drain_tasks: dict[WebSocketServerProtocol, asyncio.Task[None]] = {}
+        # Frontend v2 topic subscriptions (plan §4.2): an absent entry means the
+        # client never subscribed → ALL topics (back-compat). A ``subscribe``
+        # action replaces the set wholesale.
+        self._client_topics: dict[WebSocketServerProtocol, frozenset[str]] = {}
         self._server: websockets.WebSocketServer | None = None
         self._running = False
         self._subscriptions_installed = False
@@ -262,6 +327,7 @@ class WebSocketServer:
         self._instrument: str = ""
         self._bar_repo = bar_repo
         self._large_trade_repo = large_trade_repo
+        self._history_api = history_api
 
     def set_brief_deps(
         self,
@@ -327,6 +393,9 @@ class WebSocketServer:
                 self._port,
                 ping_interval=20,
                 ping_timeout=20,
+                # Explicit frame-size bound (plan §4.5 / D27). Serializer size
+                # tests keep every payload well under this.
+                max_size=2 * 1024 * 1024,
                 subprotocols=SUPPORTED_SUBPROTOCOLS,
                 select_subprotocol=_select_subprotocol,
                 process_request=self._process_request,
@@ -368,6 +437,7 @@ class WebSocketServer:
         self._client_control.clear()
         self._client_wakeups.clear()
         self._client_formats.clear()
+        self._client_topics.clear()
 
         # Stop depth broadcast loop
         if self._depth_task is not None:
@@ -427,7 +497,10 @@ class WebSocketServer:
         self._client_control[websocket] = deque()
         self._client_wakeups[websocket] = asyncio.Event()
 
-        # Send initial state on connect
+        # Send initial state on connect. HELLO goes first — right after the
+        # successful authenticated handshake, before any replay (plan §4.1) —
+        # so the client has product facts before rendering anything.
+        await self._send_hello_on_connect(websocket)
         await self._send_holidays_on_connect(websocket)
         await self._send_latest_brief_on_connect(websocket)
         await self._send_uoa_status_on_connect(websocket)
@@ -451,6 +524,7 @@ class WebSocketServer:
             self._client_hot.pop(websocket, None)
             self._client_control.pop(websocket, None)
             self._client_wakeups.pop(websocket, None)
+            self._client_topics.pop(websocket, None)
             drain_task = self._client_drain_tasks.pop(websocket, None)
             if drain_task is not None:
                 drain_task.cancel()
@@ -495,6 +569,16 @@ class WebSocketServer:
             message=message,
         )
 
+    def _topics_allow(self, websocket: WebSocketServerProtocol, event_type: str) -> bool:
+        """Frontend v2 topic filter (plan §4.2). No subscribe ever received →
+        all topics (back-compat); REPLY/HELLO/OPTIONS_STATUS/UOA_STATUS bypass."""
+        topics = self._client_topics.get(websocket)
+        if topics is None:
+            return True
+        if event_type in TOPIC_FILTER_BYPASS:
+            return True
+        return event_type in topics
+
     def _enqueue_for_client(
         self,
         websocket: WebSocketServerProtocol,
@@ -503,7 +587,12 @@ class WebSocketServer:
         """Queue a message for one client. Synchronous and non-blocking: hot
         events append to a bounded deque (oldest auto-dropped under load),
         control events append to an unbounded deque (never dropped). Never
-        awaits, so the publish path is never stalled by a slow client."""
+        awaits, so the publish path is never stalled by a slow client.
+
+        This is the single per-client enqueue point (both hot and control
+        queues), so the topic filter is enforced exactly once, here."""
+        if not self._topics_allow(websocket, queued_message.event_type):
+            return
         if queued_message.hot:
             hot = self._client_hot.get(websocket)
             if hot is None:
@@ -620,6 +709,34 @@ class WebSocketServer:
         for client in tuple(self._clients):
             self._enqueue_for_client(client, queued_message)
 
+    async def _send_hello_on_connect(self, websocket: WebSocketServerProtocol) -> None:
+        """Send the HELLO product-metadata payload to a newly connected client."""
+        try:
+            await self._send_to_client(websocket, json.dumps(build_hello()))
+        except (websockets.exceptions.ConnectionClosed, BrokenPipeError):
+            return
+        except Exception:
+            logger.exception("Error sending HELLO to client %s", websocket.remote_address)
+
+    async def broadcast_payload(self, payload: dict) -> None:
+        """Buffer + broadcast a pre-serialized server-push payload.
+
+        Entry point for the frontend v2 data-plane loops in ``main.py``
+        (VOLUME_PROFILE / COB_SNAPSHOT / REGIME_UPDATE / OPTIONS_LADDER):
+        mirrors the ``_on_event`` path — always buffered per the payload's
+        replay class, even with no clients connected.
+        """
+        try:
+            message = json.dumps(payload)
+            event_type = str(payload.get("eventType", ""))
+            self._buffer_message(event_type, message)
+            if self._clients:
+                await self._broadcast(message, event_type=event_type)
+        except Exception:
+            logger.exception(
+                "Error broadcasting payload: %s", payload.get("eventType")
+            )
+
     async def _send_holidays_on_connect(self, websocket: WebSocketServerProtocol) -> None:
         """Send market holidays for the next 30 days as individual MARKET_HOLIDAY events."""
         if not self._calendar:
@@ -728,12 +845,17 @@ class WebSocketServer:
         if not getattr(websocket, "booksmart_authenticated", False):
             await self._send_reply(websocket, req_id, ok=False, error="unauthorized")
             return
+        if action == "subscribe":
+            await self._handle_subscribe(websocket, msg, req_id)
+            return
 
         try:
             data = await self._dispatch_history_action(action, msg)
             await self._send_reply(websocket, req_id, ok=True, data=data)
         except _UnknownAction:
             await self._send_reply(websocket, req_id, ok=False, error="unknown_action")
+        except BadRequestError as e:
+            await self._send_reply(websocket, req_id, ok=False, error=str(e))
         except Exception:
             logger.exception(
                 "Error handling WebSocket action %s from %s",
@@ -741,6 +863,43 @@ class WebSocketServer:
                 websocket.remote_address,
             )
             await self._send_reply(websocket, req_id, ok=False, error="internal_error")
+
+    async def _handle_subscribe(
+        self,
+        websocket: WebSocketServerProtocol,
+        msg: dict[str, Any],
+        req_id: Any,
+    ) -> None:
+        """Replace the client's topic set (plan §4.2).
+
+        An unknown topic name rejects the whole request (the current set is
+        left untouched) and the error reply lists the valid names.
+        """
+        raw_topics = msg.get("topics")
+        if not isinstance(raw_topics, list):
+            await self._send_reply(
+                websocket,
+                req_id,
+                ok=False,
+                error="invalid_topics",
+                data={"valid_topics": sorted(VALID_TOPICS)},
+            )
+            return
+        topics = [str(topic) for topic in raw_topics]
+        unknown = sorted(set(topics) - VALID_TOPICS)
+        if unknown:
+            await self._send_reply(
+                websocket,
+                req_id,
+                ok=False,
+                error="unknown_topic",
+                data={"unknown": unknown, "valid_topics": sorted(VALID_TOPICS)},
+            )
+            return
+        self._client_topics[websocket] = frozenset(topics)
+        await self._send_reply(
+            websocket, req_id, ok=True, data={"topics": sorted(set(topics))}
+        )
 
     async def _handle_login(
         self,
@@ -853,6 +1012,20 @@ class WebSocketServer:
             limit = max(1, min(int(msg.get("limit", 50)), 500))
             rows = await self._large_trade_repo.load_recent(instrument, limit=limit)
             return [ws_serializers.normalize_large_trade(row) for row in rows]
+        if action == "get_hello":
+            return build_hello()
+        if action == "get_history":
+            if self._history_api is None:
+                return {"instrument": "", "rows": []}
+            return await self._history_api.get_history(msg)
+        if action == "get_settings":
+            if self._history_api is None:
+                return {"entries": {}}
+            return await self._history_api.get_settings(msg)
+        if action == "set_settings":
+            if self._history_api is None:
+                raise BadRequestError("settings_unavailable")
+            return await self._history_api.set_settings(msg)
         raise _UnknownAction(action)
 
     async def _handle_generate_brief(self) -> None:

@@ -451,6 +451,22 @@ class LiquidityHeatmap:
             "blocks": cob_blocks_as_dicts(snapshot),
         }
 
+    def get_cob_snapshot(self):
+        """Return the full live :class:`CobSnapshot` (ladder rows + blocks).
+
+        Used by the frontend v2 COB_SNAPSHOT loop, which needs the binned
+        ladder that ``get_cob_context`` drops. Uses this heatmap's configured
+        ``_cob_config`` (product-specific for ES/NQ). Returns ``None`` on an
+        empty book or any build failure — never raises.
+        """
+        if self._order_book is None:
+            return None
+        try:
+            return build_cob_snapshot(self._order_book, self._cob_config)
+        except Exception:
+            logger.debug("get_cob_snapshot: snapshot build failed", exc_info=True)
+            return None
+
     async def get_dynamics_summary(self, instrument: str) -> dict:
         return self._marker.get_summary()
 

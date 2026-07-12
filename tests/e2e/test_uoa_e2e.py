@@ -53,6 +53,19 @@ def _auth_subprotocols() -> list[str]:
     return ["booksmart-json-v1", f"booksmart-auth.{token}"]
 
 
+async def _recv_until_event(ws, event_type: str, *, timeout: float = 2.0, max_frames: int = 6) -> dict:
+    """Read on-connect frames until the named eventType arrives.
+
+    HELLO (frontend v2 §4.1) now precedes the status/brief frames on connect;
+    this skips past it (and any brief) without asserting a fixed frame order.
+    """
+    for _ in range(max_frames):
+        frame = json.loads(await asyncio.wait_for(ws.recv(), timeout=timeout))
+        if frame.get("eventType") == event_type:
+            return frame
+    raise AssertionError(f"{event_type} not received within {max_frames} frames")
+
+
 # ---------------------------------------------------------------------------
 # Expected frontend contract fields for UOA events
 # ---------------------------------------------------------------------------
@@ -358,8 +371,9 @@ async def test_uoa_status_degraded_true_includes_message() -> None:
         import websockets
 
         async with websockets.connect("ws://localhost:18766", subprotocols=_auth_subprotocols()) as ws:
-            msg = await asyncio.wait_for(ws.recv(), timeout=2.0)
-            status = json.loads(msg)
+            # HELLO is now the first on-connect frame (frontend v2 §4.1); read
+            # past it (plus any brief) to the UOA_STATUS frame.
+            status = await _recv_until_event(ws, "UOA_STATUS")
 
             assert status["eventType"] == "UOA_STATUS"
             assert status["degraded"] is True
@@ -384,8 +398,9 @@ async def test_uoa_status_degraded_false_empty_message() -> None:
         import websockets
 
         async with websockets.connect("ws://localhost:18767", subprotocols=_auth_subprotocols()) as ws:
-            msg = await asyncio.wait_for(ws.recv(), timeout=2.0)
-            status = json.loads(msg)
+            # HELLO is now the first on-connect frame (frontend v2 §4.1); read
+            # past it (plus any brief) to the UOA_STATUS frame.
+            status = await _recv_until_event(ws, "UOA_STATUS")
 
             assert status["eventType"] == "UOA_STATUS"
             assert status["degraded"] is False

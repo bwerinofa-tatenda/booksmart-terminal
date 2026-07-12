@@ -2024,12 +2024,24 @@ async def main() -> None:
             "News source: store reader (features.news=off) — reads the shared news "
             "store, no fetch or broadcast"
         )
+    # Frontend v2 data plane (P1c): generic ranged-history + settings actions.
+    # Session factories are the module-level context-manager factories; reads
+    # degrade to empty pages when either store is unavailable.
+    from .core.booksmart_data import get_bd_session
+    from .websocket.history_api import HistoryApi
+
+    history_api = HistoryApi(
+        pg_session_factory=get_pg_session,
+        bd_session_factory=get_bd_session,
+        bar_repo=bar_repo,
+    )
     ws_server = WebSocketServer(
         event_bus,
         order_book=order_book,
         calendar=calendar,
         bar_repo=bar_repo,
         large_trade_repo=large_trade_repo,
+        history_api=history_api,
     )
     ws_server.set_options_status(*options_status)
 
@@ -3913,6 +3925,31 @@ async def main() -> None:
             return
         latest_hedging_event = event
 
+    async def on_hedging_ws_ladder(event: HedgingPressureUpdate):
+        """Frontend v2 OPTIONS_LADDER (plan §4.3): constructed at the engine-
+        cycle handler where HEDGING_PRESSURE is produced. Pulls the cycle's
+        bucket views + top-level snapshot and pushes one latest-only payload
+        to WS clients. Additive — the legacy HEDGING_PRESSURE event and the
+        Telegram hedging loop are untouched."""
+        if not market_data_allowed():
+            return
+        try:
+            from .websocket.serializers import serialize_options_ladder
+
+            latest_hp = await options.get_latest_hedging_pressure()
+            snapshot = await options.get_latest_snapshot()
+            if not latest_hp or not snapshot:
+                return
+            payload = serialize_options_ladder(
+                hedging=latest_hp,
+                snapshot=snapshot,
+                symbol=event.symbol,
+                timestamp=event.timestamp,
+            )
+            await ws_server.broadcast_payload(payload)
+        except Exception:
+            logger.exception("Error building OPTIONS_LADDER payload")
+
     async def on_svi_update(event: SVIUpdate):
         nonlocal latest_svi_update
         if not market_data_allowed(event.timestamp):
@@ -3922,6 +3959,7 @@ async def main() -> None:
 
     event_bus.subscribe(SignalUpdated, on_signal_update)
     event_bus.subscribe(HedgingPressureUpdate, on_hedging)
+    event_bus.subscribe(HedgingPressureUpdate, on_hedging_ws_ladder)
     event_bus.subscribe(LevelReactionEvent, on_level_reaction)
     event_bus.subscribe(DeltaUpdate, flow_absorption.on_delta_update)
     event_bus.subscribe(LargeTradeFollowThroughAlert, flow_absorption.on_followthrough)
@@ -4355,6 +4393,65 @@ async def main() -> None:
 
             await asyncio.sleep(30)
 
+    # ── Frontend v2 WS data-plane loops (plan §4.3) ─────────────────────────
+    # Read-only snapshot loops that push latest-only state to WS clients only
+    # (EventBus/broadcast, never NATS). Each is market-hours gated like its
+    # Telegram sibling; the shared 5/10/30s cadence adds no per-tick work (R9).
+    async def regime_ws_loop():
+        """5s REGIME_UPDATE: snapshot the delta tracker's per-TF price/vol
+        regime axes. ``null`` axes/rows are preserved as null (never coerced)."""
+        from .websocket.serializers import serialize_regime_update
+
+        while True:
+            try:
+                if market_data_allowed():
+                    state = delta.get_state(active_symbol)
+                    payload = serialize_regime_update(
+                        state, timestamp=datetime.now(timezone.utc)
+                    )
+                    await ws_server.broadcast_payload(payload)
+            except Exception:
+                logger.exception("Error in regime WS loop")
+            await asyncio.sleep(5)
+
+    async def cob_ws_loop():
+        """10s COB_SNAPSHOT: binned ladder + resting blocks + book balance +
+        liquidity regime, built from the live order book."""
+        from .websocket.serializers import serialize_cob_snapshot
+
+        while True:
+            try:
+                if market_data_allowed():
+                    snapshot = heatmap.get_cob_snapshot()
+                    if snapshot is not None:
+                        dynamics = await heatmap.get_dynamics_summary(active_symbol)
+                        payload = serialize_cob_snapshot(
+                            snapshot,
+                            dynamics,
+                            instrument=active_symbol,
+                            timestamp=datetime.now(timezone.utc),
+                        )
+                        await ws_server.broadcast_payload(payload)
+            except Exception:
+                logger.exception("Error in COB WS loop")
+            await asyncio.sleep(10)
+
+    async def volume_profile_ws_loop():
+        """30s VOLUME_PROFILE: session profile POC/VA + HVNs + prior day."""
+        from .websocket.serializers import serialize_volume_profile_state
+
+        while True:
+            try:
+                if market_data_allowed():
+                    state = volume_profile.get_state(active_symbol)
+                    payload = serialize_volume_profile_state(
+                        state, timestamp=datetime.now(timezone.utc)
+                    )
+                    await ws_server.broadcast_payload(payload)
+            except Exception:
+                logger.exception("Error in volume-profile WS loop")
+            await asyncio.sleep(30)
+
     async def specialist_live_signal_loop():
         """Run the promoted specialist-fused production loop on fixed 10-minute slots."""
         from .signals.repository import save_signal as _save_signal
@@ -4507,6 +4604,14 @@ async def main() -> None:
                         old_session,
                         current_session,
                     )
+                    # SYDNEY is the first killzone of the CME trading day
+                    # (21:00 UTC open; the maintenance break falls in the
+                    # NY→SYDNEY handoff), so a transition INTO SYDNEY is the
+                    # once-per-day boundary for the full-session CVD (frontend
+                    # v2 §4.3). The killzone-window CVD reset above still fires
+                    # on every boundary.
+                    if current_session == "SYDNEY":
+                        delta.reset_full_session_cvd()
                 tracked_session = current_session
 
             # Historical hi/lo recompute: on a session-group boundary or once the
@@ -5064,6 +5169,10 @@ async def main() -> None:
     absorption_finalize_task = asyncio.create_task(absorption_finalize_loop())
     delta_task = asyncio.create_task(delta_snapshot_loop())
     hedging_task = asyncio.create_task(hedging_snapshot_loop())
+    # Frontend v2 WS data-plane loops (plan §4.3): regime 5s / COB 10s / VP 30s.
+    regime_ws_task = asyncio.create_task(regime_ws_loop())
+    cob_ws_task = asyncio.create_task(cob_ws_loop())
+    volume_profile_ws_task = asyncio.create_task(volume_profile_ws_loop())
     # Single specialist-fed signal loop (the sole production path).
     signal_task = asyncio.create_task(specialist_live_signal_loop())
     monitoring_task = asyncio.create_task(monitoring.run_loop())
@@ -5097,6 +5206,9 @@ async def main() -> None:
         absorption_finalize_task.cancel()
         delta_task.cancel()
         hedging_task.cancel()
+        regime_ws_task.cancel()
+        cob_ws_task.cancel()
+        volume_profile_ws_task.cancel()
         signal_task.cancel()
         monitoring_task.cancel()
         if recorder_task:

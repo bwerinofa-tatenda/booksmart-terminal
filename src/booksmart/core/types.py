@@ -306,12 +306,21 @@ class DeltaUpdate:
     NOTE: ``session_cvd`` holds the CVD for the current 4-session window
     (ASIA / SYDNEY / LONDON / NEW_YORK), reset on each session boundary. The DB
     column it is persisted to was renamed to ``window_cvd`` in migration 0016.
+
+    ``killzone_cvd`` / ``full_session_cvd`` are the frontend-v2 explicit CVD
+    fields (plan §4.3, additive/defaulted). ``killzone_cvd`` is the current
+    4-session (killzone) window CVD (= the legacy ``session_cvd`` value);
+    ``full_session_cvd`` is the running trading-day total that survives killzone
+    boundaries and resets once per day at the SYDNEY open. The legacy
+    ``session_cvd`` wire field is untouched (byte-identical for the old client).
     """
 
     instrument: str
     timestamp: datetime
     timeframes: dict[str, dict[str, Any]] = field(default_factory=dict)
     session_cvd: int = 0
+    killzone_cvd: int = 0
+    full_session_cvd: int = 0
 
 
 # ── Connection / Feed Events ───────────────────────────────────────────────

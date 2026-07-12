@@ -140,7 +140,9 @@ async def test_valid_auth_token_connects_and_receives_on_connect_frames(ws_serve
         first = json.loads(await asyncio.wait_for(websocket.recv(), timeout=1.0))
         second = json.loads(await asyncio.wait_for(websocket.recv(), timeout=1.0))
 
-        assert first["eventType"] in {"UOA_STATUS", "OPTIONS_STATUS", "MARKET_BRIEF"}
+        # HELLO is the first on-connect frame (frontend v2 §4.1), followed by the
+        # status/brief frames.
+        assert first["eventType"] == "HELLO"
         assert second["eventType"] in {"UOA_STATUS", "OPTIONS_STATUS", "MARKET_BRIEF"}
 
 

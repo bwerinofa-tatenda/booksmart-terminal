@@ -20,6 +20,7 @@ from booksmart.core.types import (
     DeltaUpdate,
     HedgingDirection,
     HedgingPressureUpdate,
+    LevelReactionEvent,
     LiquidityKeyLevelEvent,
     LiquidityMarkerEvent,
     MarketBriefEvent,
@@ -30,6 +31,10 @@ from booksmart.core.types import (
     SVIUpdate,
     SweepEvent,
     TradeEvent,
+)
+from booksmart.indicators.large_trades import (
+    LargeTradeAlert,
+    LargeTradeFollowThroughAlert,
 )
 from booksmart.options.uoa.types import UOAEvent
 
@@ -134,6 +139,11 @@ def serialize_delta(event: DeltaUpdate) -> dict:
         "timestamp": _serialize_datetime(event.timestamp),
         "timeframes": timeframes,
         "session_cvd": event.session_cvd,
+        # Frontend v2 explicit CVD fields (§4.3, additive). The legacy
+        # ``session_cvd`` wire field above stays byte-identical for the old
+        # client; the v2 frontend reads ONLY the two explicit fields.
+        "killzone_cvd": event.killzone_cvd,
+        "full_session_cvd": event.full_session_cvd,
     }
 
 
@@ -585,4 +595,290 @@ def serialize_uoa_event(event: UOAEvent) -> dict:
         "severity": event.severity.value,
         "bias": bias,
         "details": details,
+    }
+
+
+# ── Frontend v2 data plane (plan §4.3) ───────────────────────────────────────
+# New broadcast events. Field names below ARE the contract
+# (frontend/contract/ws_contract.json); pure addition — nothing above changed.
+
+
+@register(LargeTradeAlert)
+def serialize_large_trade_alert(event: LargeTradeAlert) -> dict:
+    """Serialize LargeTradeAlert to the LARGE_TRADE wire shape."""
+    return {
+        "eventType": "LARGE_TRADE",
+        "ts": _serialize_datetime(event.alert_timestamp),
+        "instrument": event.instrument,
+        "price": event.price,
+        "volume": event.trade_volume,
+        "side": _serialize_enum(event.side),
+        "threshold": event.threshold_contracts,
+        "trade_id": event.trade_id,
+    }
+
+
+@register(LargeTradeFollowThroughAlert)
+def serialize_large_trade_followthrough_alert(
+    event: LargeTradeFollowThroughAlert,
+) -> dict:
+    """Serialize LargeTradeFollowThroughAlert to the LARGE_TRADE_FT wire shape."""
+    return {
+        "eventType": "LARGE_TRADE_FT",
+        "ts": _serialize_datetime(event.triggered_at),
+        "instrument": event.instrument,
+        "side": _serialize_enum(event.side),
+        "stage": event.stage,
+        "volume_total": event.volume_total,
+        "threshold": event.threshold,
+        "contributing_trades": event.contributing_trades,
+        "originating_trade_id": event.originating_trade_id,
+        "window_start": _serialize_datetime(event.window_start),
+        "window_end": _serialize_datetime(event.window_end),
+    }
+
+
+def level_reaction_naked(evidence: object) -> bool:
+    """True when a level-reaction event ran the monitor's naked (no-block) path.
+
+    The monitor stamps ``evidence["path"] = "naked"`` on every naked-level
+    transition (``_naked_test_step`` / the naked guard in ``_break_step``); the
+    event itself carries no dedicated flag. Shared by the live serializer and
+    the ``level_reactions`` history normalizer so both derive identically.
+    """
+    return bool(isinstance(evidence, dict) and evidence.get("path") == "naked")
+
+
+@register(LevelReactionEvent)
+def serialize_level_reaction(event: LevelReactionEvent) -> dict:
+    """Serialize LevelReactionEvent to the LEVEL_REACTION wire shape.
+
+    ``outcome`` carries the terminal S* scenario and is null on non-terminal
+    transitions (APPROACH/TEST/...), matching the event's ``scenario`` field.
+    """
+    return {
+        "eventType": "LEVEL_REACTION",
+        "ts": _serialize_datetime(event.timestamp),
+        "instrument": event.instrument,
+        "level_price": event.price,
+        "tier": event.tier,
+        "kind": event.role,
+        "state": event.state,
+        "prev_state": event.previous_state,
+        "outcome": event.scenario,
+        "naked": level_reaction_naked(event.evidence),
+    }
+
+
+def serialize_volume_profile_state(state: dict, *, timestamp: datetime) -> dict:
+    """Build the VOLUME_PROFILE payload from ``VolumeProfileTracker.get_state()``."""
+    prior = state.get("prior_day")
+    return {
+        "eventType": "VOLUME_PROFILE",
+        "ts": _serialize_datetime(timestamp),
+        "instrument": state.get("instrument", ""),
+        "poc": state.get("poc"),
+        "poc_volume": state.get("poc_volume"),
+        "poc_delta": state.get("poc_delta"),
+        "vah": state.get("value_area_high"),
+        "val": state.get("value_area_low"),
+        "value_area_pct": state.get("value_area_pct"),
+        "session_high": state.get("session_high"),
+        "session_low": state.get("session_low"),
+        "hvns": [
+            {
+                "price": node.get("price"),
+                "volume": node.get("volume"),
+                "delta": node.get("delta"),
+            }
+            for node in (state.get("high_volume_nodes") or [])
+        ],
+        "prior_day": (
+            {
+                "date": prior.get("date"),
+                "poc": prior.get("poc"),
+                "vah": prior.get("value_area_high"),
+                "val": prior.get("value_area_low"),
+            }
+            if prior
+            else None
+        ),
+    }
+
+
+# COB ladder bins are hard-capped on the wire (payload discipline, D27). The
+# default CobConfig yields ~25 bins; the cap only guards pathological books.
+_COB_MAX_BINS = 120
+
+
+def serialize_cob_snapshot(
+    snapshot, dynamics: dict, *, instrument: str, timestamp: datetime
+) -> dict:
+    """Build the COB_SNAPSHOT payload from a ``CobSnapshot`` + marker summary.
+
+    ``dynamics`` is ``LiquidityMarker.get_summary()`` (via
+    ``heatmap.get_dynamics_summary``) — the source of the book-balance totals
+    and the liquidity regime axes. Undefined balance (empty book) is null,
+    never a fabricated 0.5.
+    """
+    bid_total = dynamics.get("bid_total") or 0
+    ask_total = dynamics.get("ask_total") or 0
+    near_bid = dynamics.get("near_bid") or 0
+    near_ask = dynamics.get("near_ask") or 0
+    return {
+        "eventType": "COB_SNAPSHOT",
+        "ts": _serialize_datetime(timestamp),
+        "instrument": instrument,
+        "mid": snapshot.mid,
+        "bins": [
+            {"price": row.bin_price, "bid": row.bid, "ask": row.ask}
+            for row in snapshot.rows[:_COB_MAX_BINS]
+        ],
+        "blocks": [
+            {"price": block.price, "size": block.size, "side": block.side, "age_s": block.age_s}
+            for block in snapshot.blocks
+        ],
+        "balance": {
+            "bid_pct": (
+                round(bid_total / (bid_total + ask_total), 4)
+                if (bid_total + ask_total) > 0
+                else None
+            ),
+            "near_bid_pct": (
+                round(near_bid / (near_bid + near_ask), 4)
+                if (near_bid + near_ask) > 0
+                else None
+            ),
+        },
+        "regime": {
+            "state": dynamics.get("regime"),
+            "confidence": dynamics.get("regime_confidence"),
+        },
+    }
+
+
+# The 9 fixed Regime Monitor rungs (frontend-v2 plan §4.3 / data-contracts
+# RegimeUpdate). 12h/24h are returns-only context rows on the tracker.
+_REGIME_TIMEFRAMES = ("5m", "10m", "15m", "30m", "1h", "4h", "8h", "12h", "24h")
+
+
+def serialize_regime_update(state: dict, *, timestamp: datetime) -> dict:
+    """Build the REGIME_UPDATE payload from ``DeltaTracker.get_state()``.
+
+    Field names match the tracker rows exactly (no remapping). A missing row
+    or axis surfaces as ``null`` — window unfilled / off-ladder / axis dark —
+    and is NEVER coerced to 0 or to BALANCED/QUIET.
+    """
+    timeframes = state.get("timeframes") or {}
+    out: dict[str, dict] = {}
+    for name in _REGIME_TIMEFRAMES:
+        row = timeframes.get(name) or {}
+        out[name] = {
+            "price_regime": row.get("price_regime"),
+            "vol_regime": row.get("vol_regime"),
+            "returns_points": row.get("returns_points"),
+            "range_points": row.get("range_points"),
+        }
+    return {
+        "eventType": "REGIME_UPDATE",
+        "ts": _serialize_datetime(timestamp),
+        "instrument": state.get("instrument", ""),
+        "timeframes": out,
+    }
+
+
+# OPTIONS_LADDER — per-bucket keys surfaced at the bucket level (everything
+# else in the engine's hedging dict passes through as opaque ``components``,
+# so revived/new component scores — e.g. oi_shift_score, future dealer-flow
+# fields — reach the frontend without a serializer change).
+_HEDGING_NON_COMPONENT_KEYS = frozenset(
+    {
+        "score",
+        "direction",
+        "regime",
+        "regime_intensity",
+        "narrative",
+        "call_wall_strike",
+        "put_wall_strike",
+        "oi_coverage",
+        "gex_basis",
+        "buckets",
+    }
+)
+
+# Ladder rows per side, by |net GEX| (contract cap; the engine currently
+# produces up to 5/side — see run report).
+_LADDER_MAX_PER_SIDE = 12
+
+
+def _ladder_wall(strike, gex) -> dict | None:
+    """A wall dict, or null when the engine found no wall (strike 0/absent)."""
+    if strike is None or strike <= 0:
+        return None
+    return {"strike": strike, "gex": gex}
+
+
+def _ladder_rows(gex_ladder: dict | None) -> list[dict]:
+    rows: list[dict] = []
+    for side in ("above", "below"):
+        for entry in ((gex_ladder or {}).get(side) or [])[:_LADDER_MAX_PER_SIDE]:
+            rows.append({"strike": entry.get("strike"), "gex": entry.get("net_gex")})
+    return rows
+
+
+def _ladder_bucket_hedging(hedging: dict) -> dict:
+    return {
+        "score": hedging.get("score"),
+        "direction": hedging.get("direction"),
+        "regime": hedging.get("regime"),
+        "regime_intensity": hedging.get("regime_intensity"),
+        "components": {
+            key: value
+            for key, value in hedging.items()
+            if key not in _HEDGING_NON_COMPONENT_KEYS
+        },
+    }
+
+
+def serialize_options_ladder(
+    *, hedging: dict, snapshot: dict, symbol: str, timestamp: datetime
+) -> dict:
+    """Build the OPTIONS_LADDER payload from the engine's latest cycle output.
+
+    ``hedging`` is ``OptionsEngine.get_latest_hedging_pressure()`` (carries
+    ``buckets``); ``snapshot`` is ``get_latest_snapshot()`` (top-level spot /
+    coverage). Serialization rules (plan §4.3): engine-omitted buckets stay
+    ABSENT; ``zero_gamma`` exists only for the all/0dte views (null elsewhere
+    is correct, not a bug); each bucket's hedging components dict is an opaque
+    pass-through. ``basis`` (CBOE index→futures snapshot basis) is not
+    surfaced by the engine today — null, rendered "—" (degradation contract).
+    """
+    buckets_out: dict[str, dict] = {}
+    for name, bucket in (hedging.get("buckets") or {}).items():
+        bucket_snapshot = bucket.get("snapshot") or {}
+        buckets_out[name] = {
+            "net_gex": bucket_snapshot.get("total_gex"),
+            "gross_gex": bucket_snapshot.get("gross_gex"),
+            "call_wall": _ladder_wall(
+                bucket_snapshot.get("call_wall_strike"),
+                bucket_snapshot.get("call_wall_gex"),
+            ),
+            "put_wall": _ladder_wall(
+                bucket_snapshot.get("put_wall_strike"),
+                bucket_snapshot.get("put_wall_gex"),
+            ),
+            "zero_gamma": bucket_snapshot.get("zero_gamma"),
+            "pc_ratio": bucket_snapshot.get("pc_ratio"),
+            "ladder": _ladder_rows(bucket_snapshot.get("gex_ladder")),
+            "hedging": _ladder_bucket_hedging(bucket.get("hedging") or {}),
+        }
+    return {
+        "eventType": "OPTIONS_LADDER",
+        "ts": _serialize_datetime(timestamp),
+        "instrument": symbol,
+        "spot": snapshot.get("spot_price"),
+        "basis": None,
+        "oi_coverage": snapshot.get("oi_coverage"),
+        "gex_basis": snapshot.get("gex_basis"),
+        "buckets": buckets_out,
     }
