@@ -1,0 +1,51 @@
+/* §3.1 design tokens — transcribed verbatim from the sprint plan / mockup.
+   Palette is validator-passed (OKLCH band + CVD + contrast). Do not alter hex values. */
+:root{
+  /* accent pairs (dark/light variant per preset; -d validated in OKLCH band 0.48-0.67) */
+  --gold-d:#B9892F; --gold-l:#9C7118;
+  --ice-d:#4896DB;  --ice-l:#1E6FBF;
+  --violet-d:#8F71E3; --violet-l:#6742C8;
+  --slate-d:#7E8C9E;  --slate-l:#4F5D6E;
+  /* up/down semantic pairs */
+  --bull-d:#35A26C; --bull-l:#1F8A5B;
+  --bear-d:#E5484D; --bear-l:#C93438;
+  --accent-d:var(--gold-d); --accent-l:var(--gold-l);
+
+  /* dark theme (design default) */
+  --bg0:#0A0B0D; --bg1:#101216; --bg2:#14171C; --bg3:#1A1E24;
+  --line:#22262D; --line-soft:#1A1D23;
+  --ink:#E8EAED; --ink-mid:#9BA3AD; --ink-low:#5C6570;
+  --accent:var(--accent-d); --bull:var(--bull-d); --bear:var(--bear-d);
+  --warn:#C9822E; --shadow:none;
+  --chip-bg:#171A20;
+}
+:root[data-updown="cb"]{ --bull-d:#3D8FD9; --bull-l:#1E6FBF; --bear-d:#CC7A1C; --bear-l:#C56A1A; }
+@media (prefers-color-scheme: light){
+  :root{
+    --bg0:#F4F4F1; --bg1:#FCFCFB; --bg2:#FFFFFF; --bg3:#F1F1ED;
+    --line:#DDDCD5; --line-soft:#E8E7E1;
+    --ink:#1B1E22; --ink-mid:#565D66; --ink-low:#989EA6;
+    --accent:var(--accent-l); --bull:var(--bull-l); --bear:var(--bear-l);
+    --warn:#A66517; --shadow:0 1px 3px rgba(20,22,26,.08);
+    --chip-bg:#EDEDE8;
+  }
+}
+:root[data-theme="light"]{
+  --bg0:#F4F4F1; --bg1:#FCFCFB; --bg2:#FFFFFF; --bg3:#F1F1ED;
+  --line:#DDDCD5; --line-soft:#E8E7E1;
+  --ink:#1B1E22; --ink-mid:#565D66; --ink-low:#989EA6;
+  --accent:var(--accent-l); --bull:var(--bull-l); --bear:var(--bear-l);
+  --warn:#A66517; --shadow:0 1px 3px rgba(20,22,26,.08);
+  --chip-bg:#EDEDE8;
+}
+:root[data-theme="dark"]{
+  --bg0:#0A0B0D; --bg1:#101216; --bg2:#14171C; --bg3:#1A1E24;
+  --line:#22262D; --line-soft:#1A1D23;
+  --ink:#E8EAED; --ink-mid:#9BA3AD; --ink-low:#5C6570;
+  --accent:var(--accent-d); --bull:var(--bull-d); --bear:var(--bear-d);
+  --warn:#C9822E; --shadow:none;
+  --chip-bg:#171A20;
+}
+:root[data-accent="ice"]{--accent-d:var(--ice-d);--accent-l:var(--ice-l)}
+:root[data-accent="violet"]{--accent-d:var(--violet-d);--accent-l:var(--violet-l)}
+:root[data-accent="slate"]{--accent-d:var(--slate-d);--accent-l:var(--slate-l)}

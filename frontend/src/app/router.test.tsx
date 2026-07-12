@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { AppRoutes } from './router';
+
+function renderAt(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
+}
+
+describe('router (D3)', () => {
+  it('renders a section page at /{product}/{section}', () => {
+    renderAt('/gc/flow');
+    expect(screen.getByText('FLOW', { selector: '.empty h3' })).toBeInTheDocument();
+  });
+
+  it('redirects unknown paths to /gc/chart', () => {
+    renderAt('/nope/xyz');
+    expect(screen.getByText('CHART', { selector: '.empty h3' })).toBeInTheDocument();
+  });
+
+  it('redirects unknown sections to /gc/chart', () => {
+    renderAt('/gc/unknown');
+    expect(screen.getByText('CHART', { selector: '.empty h3' })).toBeInTheDocument();
+  });
+
+  it('redirects disabled products (D4: not routable)', () => {
+    renderAt('/es/flow');
+    expect(screen.getByText('CHART', { selector: '.empty h3' })).toBeInTheDocument();
+  });
+
+  it('renders the shell rail with all six sections', () => {
+    renderAt('/gc/chart');
+    const nav = screen.getByRole('navigation', { name: 'Sections' });
+    for (const label of ['CHART', 'FLOW', 'EVENTS', 'STRUCT', 'OPTIONS', 'INTEL']) {
+      expect(nav).toHaveTextContent(label);
+    }
+  });
+
+  it('marks the active rail item', () => {
+    renderAt('/gc/options');
+    const link = screen.getByRole('link', { name: /OPTIONS/ });
+    expect(link.className).toContain('active');
+  });
+});

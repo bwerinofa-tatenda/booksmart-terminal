@@ -1,0 +1,27 @@
+/* Shell layout — transcribed from the mockup (#shell / #topbar / #rail / #main). */
+.shell{display:grid;grid-template:auto 1fr / 56px 1fr;height:100vh}
+
+/* top bar */
+.topbar{grid-column:1/3;display:flex;align-items:stretch;gap:0;background:var(--bg1);border-bottom:1px solid var(--line);height:46px}
+.tb-seg{display:flex;align-items:center;gap:10px;padding:0 14px;border-right:1px solid var(--line-soft)}
+/* right cluster (P3: status dot / clocks / settings) hugs the right edge */
+.tb-seg.tb-right{border-right:none;margin-left:auto}
+.brand{font-weight:600;letter-spacing:.08em;font-size:11.5px;display:flex;align-items:center;gap:8px;font-family:var(--font-mono)}
+.brand .bx{width:8px;height:8px;background:var(--accent);border-radius:1px}
+.brand em{font-style:normal;color:var(--ink-low);font-weight:400;letter-spacing:.14em;font-size:9px}
+
+/* rail */
+.rail{background:var(--bg1);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:10px 0;gap:2px}
+.rail-btn{display:flex;flex-direction:column;align-items:center;gap:3px;width:48px;padding:7px 0 6px;border-radius:5px;color:var(--ink-low)}
+.rail-btn span{font-size:8px;letter-spacing:.08em;font-family:var(--font-mono)}
+.rail-btn:hover{color:var(--ink-mid);background:var(--bg2)}
+/* active state: EXACTLY D7 — do not improvise */
+.rail-btn.active{color:color-mix(in srgb,var(--accent) 72%,var(--ink));background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.rail .gap{flex:1}
+
+/* main + pages */
+.main{position:relative;overflow:hidden;background:var(--bg0)}
+.page{position:absolute;inset:0;display:flex;flex-direction:column}
+@media (prefers-reduced-motion:no-preference){.page{animation:pagefade .18s ease}@keyframes pagefade{from{opacity:.4}to{opacity:1}}}
+.dash{flex:1;overflow-y:auto;overflow-x:hidden}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:10px;padding:14px 16px 24px}
