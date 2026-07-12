@@ -1,0 +1,667 @@
+/**
+ * Seeded fixture generators for EVERY broadcast event in `ws_contract.json`
+ * (§5 P2). Each `build*` returns a FLAT `{eventType, ...fields}` payload whose
+ * top-level keys equal exactly the contract's required set (HELLO is delivered
+ * pre-unwrapped, matching the worker's `normalizeFrame`). GC-realistic values;
+ * ES/NQ variants via `MOCK_PRODUCT_FACTS`.
+ */
+
+import type { ProductId } from '../../../products/registry';
+import type { ContractEventType } from '../../../types/events';
+import { CONTRACT_EVENT_TYPES } from '../../../types/events';
+import type { ProductFacts } from '../../../types/hello';
+import { pick, randFloat, randInt, roundTo, roundToTick, type Rng } from '../prng';
+
+/* -- product facts (HELLO) ------------------------------------------------- */
+
+const SESSIONS = [
+  { name: 'SYDNEY', start_utc: '21:00', end_utc: '00:00' },
+  { name: 'ASIA', start_utc: '00:00', end_utc: '07:00' },
+  { name: 'LONDON', start_utc: '07:00', end_utc: '13:00' },
+  { name: 'NEW_YORK', start_utc: '13:00', end_utc: '21:00' },
+] as const;
+
+const RETENTION_DAYS = {
+  bars: null,
+  volume_profile: null,
+  delta: 30,
+  svi: 30,
+  events: 365,
+  hedging: 365,
+  uoa: 365,
+  level_reactions: 730,
+  signal_events: 730,
+  options_strikes: 90,
+} as const;
+
+export const MOCK_PRODUCT_FACTS: Record<ProductId, ProductFacts> = {
+  gc: {
+    product_id: 'GC',
+    root_symbol: 'GC',
+    exchange: 'COMEX',
+    name: 'COMEX Gold Futures',
+    tick_size: 0.1,
+    tick_value: 10.0,
+    price_decimals: 1,
+    contract: 'GCQ6',
+    sessions: SESSIONS,
+  },
+  es: {
+    product_id: 'ES',
+    root_symbol: 'ES',
+    exchange: 'CME',
+    name: 'E-mini S&P 500',
+    tick_size: 0.25,
+    tick_value: 12.5,
+    price_decimals: 2,
+    contract: 'ESU6',
+    sessions: SESSIONS,
+  },
+  nq: {
+    product_id: 'NQ',
+    root_symbol: 'NQ',
+    exchange: 'CME',
+    name: 'E-mini Nasdaq-100',
+    tick_size: 0.25,
+    tick_value: 5.0,
+    price_decimals: 2,
+    contract: 'NQU6',
+    sessions: SESSIONS,
+  },
+};
+
+const BASE_PRICE: Record<ProductId, number> = { gc: 2650, es: 5900, nq: 21000 };
+
+function facts(product: ProductId): ProductFacts {
+  return MOCK_PRODUCT_FACTS[product];
+}
+
+function basePrice(product: ProductId, rng: Rng): number {
+  const f = facts(product);
+  const drift = randFloat(rng, -1, 1) * BASE_PRICE[product] * 0.001;
+  return roundToTick(BASE_PRICE[product] + drift, f.tick_size);
+}
+
+function instrumentOf(product: ProductId): string {
+  return facts(product).contract;
+}
+
+const SIDES = ['BUY', 'SELL'] as const;
+const FLOW_REGIMES = [
+  'TRENDING_LONG',
+  'TRENDING_SHORT',
+  'DRIFT_LONG',
+  'DRIFT_SHORT',
+  'ABSORBING',
+  'CHOPPY',
+  'NEUTRAL',
+  'WARMING_UP',
+] as const;
+
+/* -- HELLO ----------------------------------------------------------------- */
+
+export function buildHello(product: ProductId): Record<string, unknown> {
+  return {
+    eventType: 'HELLO',
+    product: facts(product),
+    server: { ws_contract: 2, retention_days: { ...RETENTION_DAYS } },
+  };
+}
+
+/* -- per-event builders (exact contract keys) ------------------------------ */
+
+function buildTrade(product: ProductId, rng: Rng): Record<string, unknown> {
+  const f = facts(product);
+  return {
+    eventType: 'TRADE',
+    instrument: instrumentOf(product),
+    exchange_timestamp: new Date().toISOString(),
+    price: roundToTick(basePrice(product, rng), f.tick_size),
+    volume: randInt(rng, 1, 25),
+    side: pick(rng, SIDES),
+    trade_id: `T${randInt(rng, 100000, 999999)}`,
+  };
+}
+
+function buildPriceTick(product: ProductId, rng: Rng): Record<string, unknown> {
+  const f = facts(product);
+  return {
+    eventType: 'PRICE_TICK',
+    price: roundToTick(basePrice(product, rng), f.tick_size),
+    timestamp: Math.floor(Date.now() / 1000),
+  };
+}
+
+function deltaRow(rng: Rng, filled = true): Record<string, unknown> {
+  const buy = randInt(rng, 200, 5000);
+  const sell = randInt(rng, 200, 5000);
+  return {
+    delta: buy - sell,
+    buy_volume: buy,
+    sell_volume: sell,
+    imbalance: roundTo((buy - sell) / (buy + sell), 3),
+    delta_rate: randInt(rng, -400, 400),
+    trade_count: randInt(rng, 50, 2000),
+    returns_points: filled ? roundTo(randFloat(rng, -8, 8), 1) : null,
+    returns_pct: filled ? roundTo(randFloat(rng, -0.4, 0.4), 3) : null,
+    window_fill_pct: roundTo(filled ? randFloat(rng, 0.5, 1) : randFloat(rng, 0, 0.49), 2),
+    window_seconds: 300,
+  };
+}
+
+function buildDelta(product: ProductId, rng: Rng): Record<string, unknown> {
+  const timeframes: Record<string, unknown> = {};
+  for (const tf of ['5m', '10m', '15m', '30m', '1h', '4h', '8h']) timeframes[tf] = deltaRow(rng);
+  const full = randInt(rng, -20000, 20000);
+  return {
+    eventType: 'DELTA',
+    instrument: instrumentOf(product),
+    timestamp: Math.floor(Date.now() / 1000),
+    timeframes,
+    session_cvd: randInt(rng, -8000, 8000), // legacy (killzone cvd) — v2 ignores
+    killzone_cvd: randInt(rng, -8000, 8000),
+    full_session_cvd: full,
+  };
+}
+
+function buildSvi(product: ProductId, rng: Rng): Record<string, unknown> {
+  return {
+    eventType: 'SVI',
+    instrument: instrumentOf(product),
+    timestamp: Math.floor(Date.now() / 1000),
+    bucket_volume: randInt(rng, 100, 800),
+    buckets_completed: randInt(rng, 1, 40),
+    bucket_duration_seconds: 60,
+    signed_imbalance: roundTo(randFloat(rng, -1, 1), 3),
+    signed_pressure_short: roundTo(randFloat(rng, -1, 1), 2),
+    signed_pressure_long: roundTo(randFloat(rng, -1, 1), 2),
+    signed_pressure_ema: roundTo(randFloat(rng, -1, 1), 2),
+    cum_signed_volume: randInt(rng, -5000, 5000),
+    persistence_lag1: roundTo(randFloat(rng, -1, 1), 2),
+    persistence_lag_k: roundTo(randFloat(rng, -1, 1), 2),
+    run_length: randInt(rng, 0, 20),
+    sign_flip_rate: roundTo(randFloat(rng, 0, 1), 2),
+    imbalance_dispersion: roundTo(randFloat(rng, 0, 1), 2),
+    lead_corr_k: roundTo(randFloat(rng, -1, 1), 2),
+    pressure_price_divergence: rng() < 0.2,
+    flow_regime: pick(rng, FLOW_REGIMES),
+    window_seconds: 1800,
+    sample_count: randInt(rng, 10, 400),
+    window_fill_pct: roundTo(randFloat(rng, 0.3, 1), 2),
+  };
+}
+
+function buildSviAlert(product: ProductId, rng: Rng): Record<string, unknown> {
+  return {
+    eventType: 'SVI_ALERT',
+    instrument: instrumentOf(product),
+    timestamp: Math.floor(Date.now() / 1000),
+    flow_regime: pick(rng, FLOW_REGIMES),
+    previous_regime: pick(rng, FLOW_REGIMES),
+    signed_pressure_short: roundTo(randFloat(rng, -1, 1), 2),
+    persistence_lag1: roundTo(randFloat(rng, -1, 1), 2),
+    message: 'Flow regime transition detected',
+    window_seconds: 1800,
+  };
+}
+
+function buildAbsorption(product: ProductId, rng: Rng): Record<string, unknown> {
+  const f = facts(product);
+  return {
+    eventType: 'ABSORPTION',
+    price_level: roundToTick(basePrice(product, rng), f.tick_size),
+    volume: randInt(rng, 300, 3000),
+    side: pick(rng, SIDES),
+    timestamp: Math.floor(Date.now() / 1000),
+    time_window_ms: randInt(rng, 500, 5000),
+    aggressor_trades: randInt(rng, 5, 120),
+    detection_method: 'volume_delta',
+    threshold_used: randInt(rng, 200, 800),
+    price_impact: roundTo(randFloat(rng, 0, 3), 2),
+    volume_delta_ratio: roundTo(randFloat(rng, 0, 5), 2),
+    measurement_windows_minutes: [1, 5, 15],
+  };
+}
+
+function buildSweep(product: ProductId, rng: Rng): Record<string, unknown> {
+  const f = facts(product);
+  return {
+    eventType: 'SWEEP',
+    price_level: roundToTick(basePrice(product, rng), f.tick_size),
+    volume: randInt(rng, 300, 3000),
+    side: pick(rng, SIDES),
+    timestamp: Math.floor(Date.now() / 1000),
+    time_window_ms: randInt(rng, 200, 3000),
+    aggressor_trades: randInt(rng, 5, 120),
+    detection_method: 'sweep_detector',
+    threshold_used: randInt(rng, 200, 800),
+    price_impact: roundTo(randFloat(rng, 0, 4), 2),
+    volume_delta_ratio: roundTo(randFloat(rng, 0, 5), 2),
+  };
+}
+
+function buildLiquidityMarker(product: ProductId, rng: Rng): Record<string, unknown> {
+  const f = facts(product);
+  const eventType = pick(rng, ['STACKING', 'PULLING'] as const);
+  const delta = randInt(rng, 50, 2000) * (eventType === 'PULLING' ? -1 : 1);
+  return {
+    eventType: 'LIQUIDITY_MARKER',
+    event_type: eventType,
+    side: pick(rng, SIDES),
+    price_level: roundToTick(basePrice(product, rng), f.tick_size),
+    timestamp: Math.floor(Date.now() / 1000),
+    volume_delta: delta,
+    volume_before: randInt(rng, 100, 3000),
+    volume_after: randInt(rng, 100, 3000),
+    at_key_level: rng() < 0.4,
+    bucket_start: roundToTick(basePrice(product, rng) - f.tick_size, f.tick_size),
+    bucket_end: roundToTick(basePrice(product, rng) + f.tick_size, f.tick_size),
+    order_count: randInt(rng, 1, 40),
+    stacking_count: randInt(rng, 0, 20),
+    pulling_count: randInt(rng, 0, 20),
+    dominant: pick(rng, ['BID', 'ASK'] as const),
+    implication: pick(rng, ['SUPPORT', 'RESISTANCE', 'NEUTRAL'] as const),
+    mbo_add_count: randInt(rng, 0, 50),
+    mbo_delete_count: randInt(rng, 0, 50),
+    mbo_modify_count: randInt(rng, 0, 50),
+    size_bucket: pick(rng, ['SMALL', 'MEDIUM', 'LARGE'] as const),
+    window_seconds: 60,
+    sample_count: randInt(rng, 5, 200),
+  };
+}
+
+function buildLiquidityKeyLevel(product: ProductId, rng: Rng): Record<string, unknown> {
+  const f = facts(product);
+  return {
+    eventType: 'LIQUIDITY_KEY_LEVEL',
+    price_zone: roundToTick(basePrice(product, rng), f.tick_size),
+    zone_width_ticks: randInt(rng, 1, 8),
+    avg_volume: randInt(rng, 500, 8000),
+    role: pick(rng, ['support', 'resistance', 'contested'] as const),
+    event_type: pick(rng, ['NEW_LEVEL', 'STRENGTHENED', 'LEVEL_REMOVED'] as const),
+    persistence_pct: roundTo(randFloat(rng, 0, 1), 2),
+    distance_ticks: randInt(rng, 0, 200),
+  };
+}
+
+function buildEconomicCalendar(_product: ProductId, rng: Rng): Record<string, unknown> {
+  return {
+    eventType: 'ECONOMIC_CALENDAR',
+    event_date: new Date().toISOString().slice(0, 10),
+    event_time: '13:30',
+    country: pick(rng, ['US', 'EU', 'UK'] as const),
+    event_name: pick(rng, ['CPI', 'NFP', 'FOMC', 'PPI'] as const),
+    impact: pick(rng, ['HIGH', 'MEDIUM', 'LOW'] as const),
+    actual: '',
+    forecast: `${roundTo(randFloat(rng, 0, 5), 1)}`,
+    previous: `${roundTo(randFloat(rng, 0, 5), 1)}`,
+  };
+}
+
+function buildHedgingPressure(product: ProductId, rng: Rng): Record<string, unknown> {
+  const f = facts(product);
+  const score = roundTo(randFloat(rng, -1, 1), 2);
+  return {
+    eventType: 'HEDGING_PRESSURE',
+    score,
+    direction: directionFromScore(score),
+    regime: pick(rng, ['PINNED', 'VOLATILE', 'NEUTRAL'] as const),
+    regime_intensity: roundTo(randFloat(rng, 0, 1), 2),
+    call_wall_strike: roundToTick(basePrice(product, rng) + 20, f.tick_size),
+    put_wall_strike: roundToTick(basePrice(product, rng) - 20, f.tick_size),
+    narrative: 'Dealers positioned for range',
+    timestamp: Math.floor(Date.now() / 1000),
+  };
+}
+
+function buildSignalCreated(product: ProductId, rng: Rng): Record<string, unknown> {
+  return {
+    eventType: 'SIGNAL_CREATED',
+    signal_id: `SIG-${randInt(rng, 1000, 9999)}`,
+    instrument: instrumentOf(product),
+    signal_type: pick(rng, ['LONG', 'SHORT'] as const),
+    timestamp: Math.floor(Date.now() / 1000),
+  };
+}
+
+function buildSignalUpdated(_product: ProductId, rng: Rng): Record<string, unknown> {
+  return {
+    eventType: 'SIGNAL_UPDATED',
+    signal_id: `SIG-${randInt(rng, 1000, 9999)}`,
+    update_type: pick(rng, ['TARGET_HIT', 'INVALIDATED', 'ENTRY_FILLED'] as const),
+    target_index: randInt(rng, 0, 3),
+  };
+}
+
+function buildMarketBrief(_product: ProductId, rng: Rng): Record<string, unknown> {
+  return {
+    eventType: 'MARKET_BRIEF',
+    content: '# Market brief\n\nGold holding the range into the NY session.',
+    timestamp: Math.floor(Date.now() / 1000),
+    briefId: `B-${randInt(rng, 1000, 9999)}`,
+    isWeekly: rng() < 0.15,
+  };
+}
+
+function buildMarketHoliday(_product: ProductId, rng: Rng): Record<string, unknown> {
+  return {
+    eventType: 'MARKET_HOLIDAY',
+    date: new Date().toISOString().slice(0, 10),
+    name: pick(rng, ['Independence Day', 'Thanksgiving', 'Christmas'] as const),
+    type: 'FULL_CLOSE',
+    reason: 'Exchange holiday',
+    exchange: 'COMEX',
+  };
+}
+
+function buildUoa(product: ProductId, rng: Rng): Record<string, unknown> {
+  const f = facts(product);
+  const optionType = pick(rng, ['CALL', 'PUT'] as const);
+  const strike = roundToTick(basePrice(product, rng) + randInt(rng, -50, 50), f.tick_size);
+  return {
+    eventType: 'UOA',
+    event_id: `UOA-${randInt(rng, 100000, 999999)}`,
+    timestamp: Math.floor(Date.now() / 1000),
+    symbol: `${f.root_symbol} ${optionType} ${strike}`,
+    underlying: f.root_symbol,
+    strike,
+    strike_display: `${strike}`,
+    expiry: new Date(Date.now() + 86400000 * randInt(rng, 0, 30)).toISOString().slice(0, 10),
+    option_type: optionType,
+    signal_type: pick(rng, ['SWEEP', 'BLOCK', 'SPLIT'] as const),
+    volume: randInt(rng, 200, 8000),
+    open_interest: randInt(rng, 100, 20000),
+    volume_oi_ratio: roundTo(randFloat(rng, 0.1, 8), 2),
+    adv_multiple: roundTo(randFloat(rng, 1, 20), 1),
+    delta: roundTo(randFloat(rng, -1, 1), 2),
+    premium: randInt(rng, 50000, 5000000),
+    trade_side: pick(rng, ['ASK', 'BID', 'MID'] as const),
+    dte: randInt(rng, 0, 30),
+    moneyness: pick(rng, ['ITM', 'ATM', 'OTM'] as const),
+    severity: pick(rng, ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const),
+    bias: pick(rng, ['BULLISH', 'BEARISH', 'NEUTRAL'] as const),
+    details: { notes: 'aggressive buyer' },
+  };
+}
+
+function buildDepthSnapshot(product: ProductId, rng: Rng): Record<string, unknown> {
+  const f = facts(product);
+  const mid = roundToTick(basePrice(product, rng), f.tick_size);
+  const levels = Array.from({ length: 10 }, (_, i) => ({
+    price: roundToTick(mid + (i - 5) * f.tick_size, f.tick_size),
+    bid: randInt(rng, 0, 500),
+    ask: randInt(rng, 0, 500),
+  }));
+  return { eventType: 'DEPTH_SNAPSHOT', t: Math.floor(Date.now() / 1000), mid, levels };
+}
+
+function buildOptionsStatus(_product: ProductId, rng: Rng): Record<string, unknown> {
+  return {
+    eventType: 'OPTIONS_STATUS',
+    connected: rng() > 0.1,
+    message: 'Options feed nominal',
+  };
+}
+
+function buildUoaStatus(_product: ProductId, rng: Rng): Record<string, unknown> {
+  return {
+    eventType: 'UOA_STATUS',
+    degraded: rng() < 0.15,
+    message: 'UOA scanner running',
+    supported_signals: ['SWEEP', 'BLOCK', 'SPLIT'],
+  };
+}
+
+function buildLargeTrade(product: ProductId, rng: Rng): Record<string, unknown> {
+  const f = facts(product);
+  const threshold = randInt(rng, 20, 60);
+  return {
+    eventType: 'LARGE_TRADE',
+    ts: Math.floor(Date.now() / 1000),
+    instrument: instrumentOf(product),
+    price: roundToTick(basePrice(product, rng), f.tick_size),
+    volume: randInt(rng, threshold, threshold * 4),
+    side: pick(rng, SIDES),
+    threshold,
+    trade_id: `LT${randInt(rng, 100000, 999999)}`,
+  };
+}
+
+function buildLargeTradeFt(product: ProductId, rng: Rng): Record<string, unknown> {
+  const start = Math.floor(Date.now() / 1000) - randInt(rng, 60, 300);
+  const threshold = randInt(rng, 20, 60);
+  return {
+    eventType: 'LARGE_TRADE_FT',
+    ts: Math.floor(Date.now() / 1000),
+    instrument: instrumentOf(product),
+    side: pick(rng, SIDES),
+    stage: pick(rng, ['1m', '5m'] as const),
+    volume_total: randInt(rng, threshold * 2, threshold * 8),
+    threshold,
+    contributing_trades: randInt(rng, 2, 20),
+    originating_trade_id: `LT${randInt(rng, 100000, 999999)}`,
+    window_start: start,
+    window_end: start + randInt(rng, 60, 300),
+  };
+}
+
+function buildVolumeProfile(product: ProductId, rng: Rng): Record<string, unknown> {
+  const f = facts(product);
+  const poc = roundToTick(basePrice(product, rng), f.tick_size);
+  return {
+    eventType: 'VOLUME_PROFILE',
+    ts: Math.floor(Date.now() / 1000),
+    instrument: instrumentOf(product),
+    poc,
+    poc_volume: randInt(rng, 5000, 40000),
+    poc_delta: randInt(rng, -5000, 5000),
+    vah: roundToTick(poc + randInt(rng, 5, 30) * f.tick_size, f.tick_size),
+    val: roundToTick(poc - randInt(rng, 5, 30) * f.tick_size, f.tick_size),
+    value_area_pct: 0.7,
+    session_high: roundToTick(poc + randInt(rng, 20, 60) * f.tick_size, f.tick_size),
+    session_low: roundToTick(poc - randInt(rng, 20, 60) * f.tick_size, f.tick_size),
+    hvns: Array.from({ length: 3 }, () => ({
+      price: roundToTick(poc + randInt(rng, -40, 40) * f.tick_size, f.tick_size),
+      volume: randInt(rng, 2000, 15000),
+      delta: randInt(rng, -3000, 3000),
+    })),
+    prior_day: {
+      date: new Date(Date.now() - 86400000).toISOString().slice(0, 10),
+      poc: roundToTick(poc - randInt(rng, -20, 20) * f.tick_size, f.tick_size),
+      vah: roundToTick(poc + randInt(rng, 10, 40) * f.tick_size, f.tick_size),
+      val: roundToTick(poc - randInt(rng, 10, 40) * f.tick_size, f.tick_size),
+    },
+  };
+}
+
+function buildCobSnapshot(product: ProductId, rng: Rng): Record<string, unknown> {
+  const f = facts(product);
+  const mid = roundToTick(basePrice(product, rng), f.tick_size);
+  const bins = Array.from({ length: 20 }, (_, i) => ({
+    price: roundToTick(mid + (i - 10) * f.tick_size, f.tick_size),
+    bid: randInt(rng, 0, 400),
+    ask: randInt(rng, 0, 400),
+  }));
+  const blocks = Array.from({ length: randInt(rng, 1, 4) }, () => ({
+    price: roundToTick(mid + randInt(rng, -20, 20) * f.tick_size, f.tick_size),
+    size: randInt(rng, 100, 1500),
+    side: pick(rng, ['BID', 'ASK'] as const),
+    age_s: randInt(rng, 1, 300),
+  }));
+  const bidPct = roundTo(randFloat(rng, 0.3, 0.7), 2);
+  return {
+    eventType: 'COB_SNAPSHOT',
+    ts: Math.floor(Date.now() / 1000),
+    instrument: instrumentOf(product),
+    mid,
+    bins,
+    blocks,
+    balance: { bid_pct: bidPct, near_bid_pct: roundTo(randFloat(rng, 0.3, 0.7), 2) },
+    regime: {
+      state: pick(rng, ['BALANCED', 'BID_HEAVY', 'ASK_HEAVY'] as const),
+      confidence: roundTo(randFloat(rng, 0.3, 1), 2),
+    },
+  };
+}
+
+const PRICE_REGIMES = [
+  'TRENDING_UP',
+  'DRIFT_UP',
+  'BALANCED',
+  'DRIFT_DOWN',
+  'TRENDING_DOWN',
+] as const;
+const VOL_REGIMES = ['QUIET', 'ELEVATED', 'EXPANDED'] as const;
+
+function regimeRow(rng: Rng, filled = true): Record<string, unknown> {
+  if (!filled) return { price_regime: null, vol_regime: null, returns_points: null, range_points: null };
+  return {
+    price_regime: pick(rng, PRICE_REGIMES),
+    vol_regime: pick(rng, VOL_REGIMES),
+    returns_points: roundTo(randFloat(rng, -10, 10), 1),
+    range_points: roundTo(randFloat(rng, 1, 20), 1),
+  };
+}
+
+function buildRegimeUpdate(product: ProductId, rng: Rng): Record<string, unknown> {
+  const timeframes: Record<string, unknown> = {};
+  const keys = ['5m', '10m', '15m', '30m', '1h', '4h', '8h', '12h', '24h'];
+  keys.forEach((tf, i) => {
+    // longer windows are more likely unfilled early in the session
+    timeframes[tf] = regimeRow(rng, i < 6 || rng() < 0.5);
+  });
+  return {
+    eventType: 'REGIME_UPDATE',
+    ts: Math.floor(Date.now() / 1000),
+    instrument: instrumentOf(product),
+    timeframes,
+  };
+}
+
+function buildLevelReaction(product: ProductId, rng: Rng): Record<string, unknown> {
+  const f = facts(product);
+  const outcome = rng() < 0.5 ? pick(rng, ['S1_CONFIRMED', 'S2_CONFIRMED', 'S3_PENDING'] as const) : null;
+  return {
+    eventType: 'LEVEL_REACTION',
+    ts: Math.floor(Date.now() / 1000),
+    instrument: instrumentOf(product),
+    level_price: roundToTick(basePrice(product, rng), f.tick_size),
+    tier: pick(rng, ['A', 'B', 'C'] as const),
+    kind: pick(rng, ['TEST', 'BREAK', 'RECLAIM'] as const),
+    state: pick(rng, ['APPROACH', 'TEST', 'HOLD', 'BREAK'] as const),
+    prev_state: pick(rng, ['APPROACH', 'TEST', 'HOLD'] as const),
+    outcome,
+    naked: rng() < 0.3,
+  };
+}
+
+/* -- OPTIONS_LADDER + buckets ---------------------------------------------- */
+
+function directionFromScore(score: number): string {
+  if (score >= 0.5) return 'STRONG_BULLISH';
+  if (score >= 0.15) return 'BULLISH';
+  if (score > -0.15) return 'NEUTRAL';
+  if (score > -0.5) return 'BEARISH';
+  return 'STRONG_BEARISH';
+}
+
+function buildBucket(
+  product: ProductId,
+  rng: Rng,
+  spot: number,
+  withZeroGamma: boolean,
+): Record<string, unknown> {
+  const f = facts(product);
+  const score = roundTo(randFloat(rng, -1, 1), 2);
+  const ladder = Array.from({ length: 12 }, (_, i) => ({
+    strike: roundToTick(spot + (i - 6) * 10 * f.tick_size, f.tick_size),
+    gex: randInt(rng, -50000, 50000),
+  }));
+  return {
+    net_gex: randInt(rng, -200000, 200000),
+    gross_gex: randInt(rng, 100000, 800000),
+    call_wall: { strike: roundToTick(spot + 20, f.tick_size), gex: randInt(rng, 10000, 90000) },
+    put_wall: { strike: roundToTick(spot - 20, f.tick_size), gex: randInt(rng, -90000, -10000) },
+    zero_gamma: withZeroGamma ? roundToTick(spot + randInt(rng, -10, 10), f.tick_size) : null,
+    pc_ratio: roundTo(randFloat(rng, 0.4, 2.2), 2),
+    ladder,
+    hedging: {
+      score,
+      direction: directionFromScore(score),
+      regime: pick(rng, ['PINNED', 'VOLATILE', 'NEUTRAL'] as const),
+      regime_intensity: roundTo(randFloat(rng, 0, 1), 2),
+      components: {
+        wall_gravity: roundTo(randFloat(rng, -1, 1), 2),
+        zero_gamma: roundTo(randFloat(rng, -1, 1), 2),
+        pc_trend: roundTo(randFloat(rng, -1, 1), 2),
+        oi_shift_score: roundTo(randFloat(rng, -1, 1), 2),
+      },
+    },
+  };
+}
+
+function buildOptionsLadder(product: ProductId, rng: Rng): Record<string, unknown> {
+  const f = facts(product);
+  const spot = roundToTick(basePrice(product, rng), f.tick_size);
+  return {
+    eventType: 'OPTIONS_LADDER',
+    ts: Math.floor(Date.now() / 1000),
+    instrument: f.root_symbol,
+    spot,
+    basis: roundTo(randFloat(rng, -2, 2), 2),
+    oi_coverage: roundTo(randFloat(rng, 0.5, 1), 2),
+    gex_basis: pick(rng, ['oi', 'volume_fallback'] as const),
+    buckets: {
+      all: buildBucket(product, rng, spot, true),
+      '0dte': buildBucket(product, rng, spot, true),
+      '1dte': buildBucket(product, rng, spot, false),
+      weekly: buildBucket(product, rng, spot, false),
+      monthly: buildBucket(product, rng, spot, false),
+    },
+  };
+}
+
+/* -- dispatch -------------------------------------------------------------- */
+
+export type EventBuilder = (product: ProductId, rng: Rng) => Record<string, unknown>;
+
+export const EVENT_BUILDERS: Record<ContractEventType, EventBuilder> = {
+  HELLO: (product) => buildHello(product),
+  TRADE: buildTrade,
+  PRICE_TICK: buildPriceTick,
+  DELTA: buildDelta,
+  SVI: buildSvi,
+  SVI_ALERT: buildSviAlert,
+  ABSORPTION: buildAbsorption,
+  SWEEP: buildSweep,
+  LIQUIDITY_MARKER: buildLiquidityMarker,
+  LIQUIDITY_KEY_LEVEL: buildLiquidityKeyLevel,
+  ECONOMIC_CALENDAR: buildEconomicCalendar,
+  HEDGING_PRESSURE: buildHedgingPressure,
+  SIGNAL_CREATED: buildSignalCreated,
+  SIGNAL_UPDATED: buildSignalUpdated,
+  MARKET_BRIEF: buildMarketBrief,
+  MARKET_HOLIDAY: buildMarketHoliday,
+  UOA: buildUoa,
+  DEPTH_SNAPSHOT: buildDepthSnapshot,
+  OPTIONS_STATUS: buildOptionsStatus,
+  UOA_STATUS: buildUoaStatus,
+  LARGE_TRADE: buildLargeTrade,
+  LARGE_TRADE_FT: buildLargeTradeFt,
+  VOLUME_PROFILE: buildVolumeProfile,
+  COB_SNAPSHOT: buildCobSnapshot,
+  REGIME_UPDATE: buildRegimeUpdate,
+  LEVEL_REACTION: buildLevelReaction,
+  OPTIONS_LADDER: buildOptionsLadder,
+};
+
+export function buildEvent(
+  eventType: ContractEventType,
+  product: ProductId,
+  rng: Rng,
+): Record<string, unknown> {
+  return EVENT_BUILDERS[eventType](product, rng);
+}
+
+/** Every contract event type (for orchestrator iteration + contract tests). */
+export const ALL_EVENT_TYPES: readonly ContractEventType[] = CONTRACT_EVENT_TYPES;

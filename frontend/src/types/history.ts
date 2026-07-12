@@ -1,0 +1,64 @@
+/**
+ * Ranged-history domains (§4.4) — generated from `contract/ws_contract.json`.
+ *
+ * A `get_history` reply is EXACTLY `{instrument, rows}` inside `REPLY.data`
+ * (§4.4). There is NO `cursor`, `next_cursor`, or `truncated`. Rows are ascending
+ * by their cursor field; page older with `before = oldest raw wire epoch`; an
+ * empty `rows` page is terminal.
+ */
+
+/** The exact 22 keys of `ws_contract.history` (order matches the file). */
+export const CONTRACT_HISTORY_DOMAINS = [
+  'delta',
+  'session_cvd',
+  'daily_bars',
+  'svi',
+  'svi_alerts',
+  'absorption',
+  'sweeps',
+  'flow_absorption',
+  'large_trades',
+  'large_trade_fts',
+  'liquidity_levels',
+  'liquidity_markers',
+  'liquidity_regimes',
+  'level_reactions',
+  'volume_profile',
+  'hedging',
+  'options_snapshots',
+  'options_strikes',
+  'uoa',
+  'signal_events',
+  'market_briefs',
+  'coverage',
+] as const;
+
+export type ContractHistoryDomain = (typeof CONTRACT_HISTORY_DOMAINS)[number];
+
+const CONTRACT_HISTORY_SET: ReadonlySet<string> = new Set(CONTRACT_HISTORY_DOMAINS);
+
+export function isContractHistoryDomain(v: unknown): v is ContractHistoryDomain {
+  return typeof v === 'string' && CONTRACT_HISTORY_SET.has(v);
+}
+
+export type HistoryRow = Record<string, unknown>;
+
+/** `get_history` reply body (`REPLY.data`). */
+export interface HistoryReply<Row = HistoryRow> {
+  instrument: string;
+  rows: Row[];
+}
+
+/** Top-level `get_history` request params (§4.4). Domain filters go in `params`. */
+export interface HistoryRequest {
+  domain: ContractHistoryDomain;
+  root?: string;
+  symbol?: string;
+  underlying?: string;
+  /** epoch seconds — return rows strictly before this (default: now). */
+  before?: number;
+  /** epoch seconds — optional inclusive lower bound. */
+  since?: number | null;
+  limit?: number;
+  params?: Record<string, unknown>;
+}

@@ -1,0 +1,114 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { CONTRACT_EVENT_TYPES } from '../../../types/events';
+import { CONTRACT_HISTORY_DOMAINS } from '../../../types/history';
+import { getMockHistory } from '../history';
+import { seededStream } from '../prng';
+import { buildEvent } from './events';
+
+interface Contract {
+  ws_contract: number;
+  events: Record<string, string[]>;
+  history: Record<string, string[]>;
+}
+
+// jsdom sets `import.meta.url` to an http URL, so resolve from cwd (the frontend
+// package root under vitest) instead — the same file the Python suite loads.
+const contract: Contract = JSON.parse(
+  readFileSync(join(process.cwd(), 'contract', 'ws_contract.json'), 'utf8'),
+) as Contract;
+
+function keysExcept(obj: Record<string, unknown>, except: string): Set<string> {
+  return new Set(Object.keys(obj).filter((k) => k !== except));
+}
+
+describe('contract enumerations match ws_contract.json', () => {
+  it('event types equal the contract event keys', () => {
+    expect(new Set(CONTRACT_EVENT_TYPES)).toEqual(new Set(Object.keys(contract.events)));
+    expect(CONTRACT_EVENT_TYPES).toHaveLength(27);
+  });
+
+  it('history domains equal the contract history keys', () => {
+    expect(new Set(CONTRACT_HISTORY_DOMAINS)).toEqual(new Set(Object.keys(contract.history)));
+    expect(CONTRACT_HISTORY_DOMAINS).toHaveLength(22);
+  });
+});
+
+describe('every mock event fixture matches the contract top-level keys (exact)', () => {
+  for (const eventType of CONTRACT_EVENT_TYPES) {
+    it(`${eventType}`, () => {
+      const payload = buildEvent(eventType, 'gc', seededStream('gc', eventType));
+      expect(payload.eventType).toBe(eventType);
+      // HELLO is delivered pre-unwrapped (flat), matching the worker's normalizeFrame.
+      expect(keysExcept(payload, 'eventType')).toEqual(new Set(contract.events[eventType]));
+    });
+  }
+
+  it('produces ES/NQ variants with the same shape', () => {
+    for (const product of ['es', 'nq'] as const) {
+      const trade = buildEvent('TRADE', product, seededStream(product, 'TRADE'));
+      expect(keysExcept(trade, 'eventType')).toEqual(new Set(contract.events.TRADE));
+    }
+  });
+});
+
+describe('every mock history domain matches the contract row keys (exact)', () => {
+  for (const domain of CONTRACT_HISTORY_DOMAINS) {
+    it(`${domain}`, () => {
+      const reply = getMockHistory(domain, 'gc', { limit: 5 });
+      // Reply is EXACTLY {instrument, rows} — no cursor/next_cursor/truncated.
+      expect(new Set(Object.keys(reply))).toEqual(new Set(['instrument', 'rows']));
+      expect(typeof reply.instrument).toBe('string');
+      expect(reply.rows.length).toBeGreaterThan(0);
+      const required = new Set(contract.history[domain]);
+      for (const row of reply.rows) expect(new Set(Object.keys(row))).toEqual(required);
+    });
+  }
+});
+
+describe('getMockHistory paging semantics (§4.4)', () => {
+  it('is deterministic for identical params', () => {
+    const a = getMockHistory('large_trades', 'gc', { before: 1_780_000_000, limit: 10 });
+    const b = getMockHistory('large_trades', 'gc', { before: 1_780_000_000, limit: 10 });
+    expect(a).toEqual(b);
+  });
+
+  it('returns ascending rows strictly before `before`, paging older across disjoint pages', () => {
+    const cf = 'ts';
+    let before: number | undefined = undefined;
+    const pageOldest: number[] = [];
+    for (let page = 0; page < 3; page++) {
+      const { rows } = getMockHistory('large_trades', 'gc', { before, limit: 8 });
+      expect(rows.length).toBe(8);
+      const cursors = rows.map((r) => r[cf] as number);
+      // ascending
+      expect([...cursors].sort((x, y) => x - y)).toEqual(cursors);
+      // strictly before the previous page's oldest
+      if (before !== undefined) for (const c of cursors) expect(c).toBeLessThan(before);
+      pageOldest.push(cursors[0]);
+      before = cursors[0];
+    }
+    // pages are disjoint + strictly older
+    expect(pageOldest[0]).toBeGreaterThan(pageOldest[1]);
+    expect(pageOldest[1]).toBeGreaterThan(pageOldest[2]);
+  });
+
+  it('applies `since` as an inclusive lower bound', () => {
+    const all = getMockHistory('delta', 'gc', { limit: 240 }).rows.map((r) => r.timestamp as number);
+    const since = all[Math.floor(all.length / 2)];
+    const { rows } = getMockHistory('delta', 'gc', { since, limit: 240 });
+    for (const r of rows) expect(r.timestamp as number).toBeGreaterThanOrEqual(since);
+  });
+
+  it('an empty page is terminal (before ≤ earliest cursor)', () => {
+    const { rows } = getMockHistory('large_trades', 'gc', { before: 1, limit: 10 });
+    expect(rows).toEqual([]);
+  });
+
+  it('caps options_strikes at 2500', () => {
+    // series is only 240 long, but the cap must not throw and must clamp the limit
+    const { rows } = getMockHistory('options_strikes', 'gc', { limit: 999999 });
+    expect(rows.length).toBeLessThanOrEqual(2500);
+  });
+});

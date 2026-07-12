@@ -9,5 +9,8 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     restoreMocks: true,
+    // Tests run against the offline MockDataSource — never a live WS/worker. This
+    // also makes the AuthGate bypass login when a test mounts the full <App/>.
+    env: { VITE_USE_MOCK: 'true' },
   },
 });

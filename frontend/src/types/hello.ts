@@ -1,0 +1,41 @@
+/**
+ * HELLO product/server metadata (§4.1). Consumed by ProductContext (P3).
+ *
+ * HELLO is the ONE event that nests under `data` on the wire; the worker unwraps
+ * it so subscribers see `{eventType:'HELLO', product, server}`. The nested
+ * `product`/`server` objects cross the seam typed `unknown` and are validated by
+ * the `parseProductFacts`/`parseServerFacts` guards (§4.8 r2) before use.
+ */
+
+export interface SessionSpec {
+  name: string;
+  /** UTC `HH:MM`. */
+  start_utc: string;
+  /** UTC `HH:MM`; `end <= start` crosses midnight (SYDNEY 21:00–00:00). */
+  end_utc: string;
+}
+
+export interface ProductFacts {
+  product_id: string;
+  root_symbol: string;
+  exchange: string;
+  name: string;
+  tick_size: number;
+  tick_value: number;
+  price_decimals: number;
+  contract: string;
+  sessions: readonly SessionSpec[];
+}
+
+/** Per-domain retention in days; `null` = unlimited. Keys per §4.1. */
+export type RetentionDays = Record<string, number | null>;
+
+export interface ServerFacts {
+  ws_contract: number;
+  retention_days: RetentionDays;
+}
+
+export interface HelloData {
+  product: ProductFacts;
+  server: ServerFacts;
+}

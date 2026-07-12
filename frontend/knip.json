@@ -1,10 +1,7 @@
 {
   "project": ["src/**/*.{ts,tsx}", "scripts/**/*.mjs"],
-  // D20-pinned deps installed at P0 but first consumed later: @msgpack/msgpack (P2
-  // WS codec), @tanstack/react-virtual (P6 tape), react-markdown (P9 briefs).
-  "ignoreDependencies": [
-    "@msgpack/msgpack",
-    "@tanstack/react-virtual",
-    "react-markdown"
-  ]
+  // D20-pinned deps installed at P0 but first consumed later:
+  // @tanstack/react-virtual (P6 tape), react-markdown (P9 briefs).
+  // (@msgpack/msgpack is now consumed by the P2 WS codec.)
+  "ignoreDependencies": ["@tanstack/react-virtual", "react-markdown"]
 }

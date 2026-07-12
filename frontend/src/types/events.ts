@@ -1,0 +1,536 @@
+/**
+ * Wire event types — generated from `contract/ws_contract.json` (normative) +
+ * `serializers.py` field names. NEVER from data-contracts.md (stale).
+ *
+ * Wire-shape rule (§4.3): broadcast events are FLAT `{eventType, ...fields}`;
+ * HELLO alone nests under `data` and is unwrapped by the worker so subscribers
+ * see it flat too. REPLY (`{eventType:'REPLY', reqId, ok, data|error}`) is not a
+ * subscribe target — it is correlated by `rpc.ts`.
+ *
+ * Nested objects/arrays cross the seam typed `unknown` (§4.8 r2) and are
+ * validated by the guards in `types/guards.ts`; the typed nested SHAPES those
+ * guards produce are declared at the bottom of this file.
+ */
+
+import type { HelloData } from './hello';
+
+/** The exact 27 broadcast event keys of `ws_contract.events` (order matches the file). */
+export const CONTRACT_EVENT_TYPES = [
+  'HELLO',
+  'TRADE',
+  'PRICE_TICK',
+  'DELTA',
+  'SVI',
+  'SVI_ALERT',
+  'ABSORPTION',
+  'SWEEP',
+  'LIQUIDITY_MARKER',
+  'LIQUIDITY_KEY_LEVEL',
+  'ECONOMIC_CALENDAR',
+  'HEDGING_PRESSURE',
+  'SIGNAL_CREATED',
+  'SIGNAL_UPDATED',
+  'MARKET_BRIEF',
+  'MARKET_HOLIDAY',
+  'UOA',
+  'DEPTH_SNAPSHOT',
+  'OPTIONS_STATUS',
+  'UOA_STATUS',
+  'LARGE_TRADE',
+  'LARGE_TRADE_FT',
+  'VOLUME_PROFILE',
+  'COB_SNAPSHOT',
+  'REGIME_UPDATE',
+  'LEVEL_REACTION',
+  'OPTIONS_LADDER',
+] as const;
+
+export type ContractEventType = (typeof CONTRACT_EVENT_TYPES)[number];
+
+const CONTRACT_EVENT_SET: ReadonlySet<string> = new Set(CONTRACT_EVENT_TYPES);
+
+export function isContractEventType(v: unknown): v is ContractEventType {
+  return typeof v === 'string' && CONTRACT_EVENT_SET.has(v);
+}
+
+export type Side = 'BUY' | 'SELL' | string;
+
+/* -- flat wire payloads (nested objects/arrays typed `unknown`) ----------- */
+
+export interface HelloEvent extends HelloData {
+  eventType: 'HELLO';
+}
+
+export interface TradeEvent {
+  eventType: 'TRADE';
+  instrument: string;
+  /** ISO string; parsed to epoch ONCE in the worker/consumer (P4a). */
+  exchange_timestamp: string;
+  price: number;
+  volume: number;
+  side: Side;
+  trade_id: string | number;
+}
+
+export interface PriceTickEvent {
+  eventType: 'PRICE_TICK';
+  price: number;
+  timestamp: number;
+}
+
+export interface DeltaEvent {
+  eventType: 'DELTA';
+  instrument: string;
+  timestamp: number;
+  /** nested — `DeltaTimeframes` via `parseDeltaTimeframes`. */
+  timeframes: unknown;
+  /** legacy field: carries killzone CVD (§4.3 quirk) — v2 ignores it. */
+  session_cvd: number;
+  killzone_cvd: number;
+  full_session_cvd: number;
+}
+
+export interface SviEvent {
+  eventType: 'SVI';
+  instrument: string;
+  timestamp: number;
+  bucket_volume: number;
+  buckets_completed: number;
+  bucket_duration_seconds: number;
+  signed_imbalance: number;
+  signed_pressure_short: number;
+  signed_pressure_long: number;
+  signed_pressure_ema: number;
+  cum_signed_volume: number;
+  persistence_lag1: number;
+  persistence_lag_k: number;
+  run_length: number;
+  sign_flip_rate: number;
+  imbalance_dispersion: number;
+  lead_corr_k: number;
+  pressure_price_divergence: boolean;
+  flow_regime: string;
+  window_seconds: number;
+  sample_count: number;
+  window_fill_pct: number;
+}
+
+export interface SviAlertEvent {
+  eventType: 'SVI_ALERT';
+  instrument: string;
+  timestamp: number;
+  flow_regime: string;
+  previous_regime: string;
+  signed_pressure_short: number;
+  persistence_lag1: number;
+  message: string;
+  window_seconds: number;
+}
+
+export interface AbsorptionEvent {
+  eventType: 'ABSORPTION';
+  price_level: number;
+  volume: number;
+  side: Side;
+  timestamp: number;
+  time_window_ms: number;
+  aggressor_trades: number;
+  detection_method: string;
+  threshold_used: number;
+  price_impact: number;
+  volume_delta_ratio: number;
+  /** nested array — opaque to P2. */
+  measurement_windows_minutes: unknown;
+}
+
+export interface SweepEvent {
+  eventType: 'SWEEP';
+  price_level: number;
+  volume: number;
+  side: Side;
+  timestamp: number;
+  time_window_ms: number;
+  aggressor_trades: number;
+  detection_method: string;
+  threshold_used: number;
+  price_impact: number;
+  volume_delta_ratio: number;
+}
+
+export interface LiquidityMarkerEvent {
+  eventType: 'LIQUIDITY_MARKER';
+  event_type: string;
+  side: Side;
+  price_level: number;
+  timestamp: number;
+  volume_delta: number;
+  volume_before: number;
+  volume_after: number;
+  at_key_level: boolean;
+  bucket_start: number;
+  bucket_end: number;
+  order_count: number;
+  stacking_count: number;
+  pulling_count: number;
+  dominant: string;
+  implication: string;
+  mbo_add_count: number;
+  mbo_delete_count: number;
+  mbo_modify_count: number;
+  size_bucket: string;
+  window_seconds: number;
+  sample_count: number;
+}
+
+export interface LiquidityKeyLevelEvent {
+  eventType: 'LIQUIDITY_KEY_LEVEL';
+  price_zone: number;
+  zone_width_ticks: number;
+  avg_volume: number;
+  role: string;
+  event_type: string;
+  persistence_pct: number;
+  distance_ticks: number;
+}
+
+export interface EconomicCalendarEvent {
+  eventType: 'ECONOMIC_CALENDAR';
+  event_date: string;
+  event_time: string;
+  country: string;
+  event_name: string;
+  impact: string;
+  actual: string;
+  forecast: string;
+  previous: string;
+}
+
+export interface HedgingPressureEvent {
+  eventType: 'HEDGING_PRESSURE';
+  score: number;
+  direction: string;
+  regime: string;
+  regime_intensity: number;
+  call_wall_strike: number;
+  put_wall_strike: number;
+  narrative: string;
+  timestamp: number;
+}
+
+export interface SignalCreatedEvent {
+  eventType: 'SIGNAL_CREATED';
+  signal_id: string;
+  instrument: string;
+  signal_type: string;
+  timestamp: number;
+}
+
+export interface SignalUpdatedEvent {
+  eventType: 'SIGNAL_UPDATED';
+  signal_id: string;
+  update_type: string;
+  target_index: number;
+}
+
+export interface MarketBriefEvent {
+  eventType: 'MARKET_BRIEF';
+  content: string;
+  timestamp: number;
+  briefId: string;
+  isWeekly: boolean;
+}
+
+export interface MarketHolidayEvent {
+  eventType: 'MARKET_HOLIDAY';
+  date: string;
+  name: string;
+  type: string;
+  reason: string;
+  exchange: string;
+}
+
+export interface UoaEvent {
+  eventType: 'UOA';
+  event_id: string;
+  timestamp: number;
+  symbol: string;
+  underlying: string;
+  strike: number;
+  strike_display: string;
+  expiry: string;
+  option_type: string;
+  signal_type: string;
+  volume: number;
+  open_interest: number;
+  volume_oi_ratio: number;
+  adv_multiple: number;
+  delta: number;
+  premium: number;
+  trade_side: string;
+  dte: number;
+  moneyness: string;
+  severity: string;
+  bias: string;
+  /** nested — opaque pass-through to P8. */
+  details: unknown;
+}
+
+export interface DepthSnapshotEvent {
+  eventType: 'DEPTH_SNAPSHOT';
+  t: number;
+  mid: number;
+  /** nested array — subscribed NOWHERE in v2 (§2.2.1); opaque. */
+  levels: unknown;
+}
+
+export interface OptionsStatusEvent {
+  eventType: 'OPTIONS_STATUS';
+  connected: boolean;
+  message: string;
+}
+
+export interface UoaStatusEvent {
+  eventType: 'UOA_STATUS';
+  degraded: boolean;
+  message: string;
+  /** nested array — opaque. */
+  supported_signals: unknown;
+}
+
+export interface LargeTradeEvent {
+  eventType: 'LARGE_TRADE';
+  ts: number;
+  instrument: string;
+  price: number;
+  volume: number;
+  side: Side;
+  threshold: number;
+  trade_id: string | number;
+}
+
+export interface LargeTradeFtEvent {
+  eventType: 'LARGE_TRADE_FT';
+  ts: number;
+  instrument: string;
+  side: Side;
+  stage: string;
+  volume_total: number;
+  threshold: number;
+  contributing_trades: number;
+  originating_trade_id: string | number;
+  window_start: number;
+  window_end: number;
+}
+
+export interface VolumeProfileEvent {
+  eventType: 'VOLUME_PROFILE';
+  ts: number;
+  instrument: string;
+  poc: number;
+  poc_volume: number;
+  poc_delta: number;
+  vah: number;
+  val: number;
+  value_area_pct: number;
+  session_high: number;
+  session_low: number;
+  /** nested array — `Hvn[]` via `parseHvns`. */
+  hvns: unknown;
+  /** nested object|null — `PriorDay` via `parsePriorDay`. */
+  prior_day: unknown;
+}
+
+export interface CobSnapshotEvent {
+  eventType: 'COB_SNAPSHOT';
+  ts: number;
+  instrument: string;
+  mid: number;
+  /** nested array — `CobBin[]` via `parseCobBins`. */
+  bins: unknown;
+  /** nested array — opaque to P2 (consumed P4b/P7). */
+  blocks: unknown;
+  /** nested object — `CobBalance` via `parseCobBalance`. */
+  balance: unknown;
+  /** nested object — `CobRegime` via `parseCobRegime`. */
+  regime: unknown;
+}
+
+export interface RegimeUpdateEvent {
+  eventType: 'REGIME_UPDATE';
+  ts: number;
+  instrument: string;
+  /** nested — `RegimeTimeframes` via `parseRegimeTimeframes`. */
+  timeframes: unknown;
+}
+
+export interface LevelReactionEvent {
+  eventType: 'LEVEL_REACTION';
+  ts: number;
+  instrument: string;
+  level_price: number;
+  tier: string;
+  kind: string;
+  state: string;
+  prev_state: string;
+  outcome: string | null;
+  naked: boolean;
+}
+
+export interface OptionsLadderEvent {
+  eventType: 'OPTIONS_LADDER';
+  ts: number;
+  instrument: string;
+  spot: number;
+  basis: number;
+  oi_coverage: number;
+  gex_basis: string;
+  /** nested object — `LadderBuckets` via `parseLadderBuckets`. */
+  buckets: unknown;
+}
+
+/** Maps each contract event type to its flat wire payload. */
+export interface WireEventMap {
+  HELLO: HelloEvent;
+  TRADE: TradeEvent;
+  PRICE_TICK: PriceTickEvent;
+  DELTA: DeltaEvent;
+  SVI: SviEvent;
+  SVI_ALERT: SviAlertEvent;
+  ABSORPTION: AbsorptionEvent;
+  SWEEP: SweepEvent;
+  LIQUIDITY_MARKER: LiquidityMarkerEvent;
+  LIQUIDITY_KEY_LEVEL: LiquidityKeyLevelEvent;
+  ECONOMIC_CALENDAR: EconomicCalendarEvent;
+  HEDGING_PRESSURE: HedgingPressureEvent;
+  SIGNAL_CREATED: SignalCreatedEvent;
+  SIGNAL_UPDATED: SignalUpdatedEvent;
+  MARKET_BRIEF: MarketBriefEvent;
+  MARKET_HOLIDAY: MarketHolidayEvent;
+  UOA: UoaEvent;
+  DEPTH_SNAPSHOT: DepthSnapshotEvent;
+  OPTIONS_STATUS: OptionsStatusEvent;
+  UOA_STATUS: UoaStatusEvent;
+  LARGE_TRADE: LargeTradeEvent;
+  LARGE_TRADE_FT: LargeTradeFtEvent;
+  VOLUME_PROFILE: VolumeProfileEvent;
+  COB_SNAPSHOT: CobSnapshotEvent;
+  REGIME_UPDATE: RegimeUpdateEvent;
+  LEVEL_REACTION: LevelReactionEvent;
+  OPTIONS_LADDER: OptionsLadderEvent;
+}
+
+/* -- consumed nested shapes (produced by the `types/guards.ts` guards) ----- */
+
+/** DELTA timeframe keys (tracker.py TIMEFRAMES; §5 P2 DELTA-types pin). */
+export const DELTA_TIMEFRAME_KEYS = [
+  '5m',
+  '10m',
+  '15m',
+  '30m',
+  '1h',
+  '4h',
+  '8h',
+] as const;
+export type DeltaTimeframeKey = (typeof DELTA_TIMEFRAME_KEYS)[number];
+
+export interface DeltaTimeframeRow {
+  delta: number;
+  buy_volume: number;
+  sell_volume: number;
+  imbalance: number;
+  delta_rate: number;
+  trade_count: number;
+  returns_points: number | null;
+  returns_pct: number | null;
+  window_fill_pct: number;
+  window_seconds: number;
+}
+
+export type DeltaTimeframes = Partial<Record<DeltaTimeframeKey, DeltaTimeframeRow>>;
+
+/** REGIME_UPDATE rungs — nine fixed keys; either axis `null` = unfilled/off-ladder. */
+export const REGIME_TIMEFRAME_KEYS = [
+  '5m',
+  '10m',
+  '15m',
+  '30m',
+  '1h',
+  '4h',
+  '8h',
+  '12h',
+  '24h',
+] as const;
+export type RegimeTimeframeKey = (typeof REGIME_TIMEFRAME_KEYS)[number];
+
+export interface RegimeRow {
+  price_regime: string | null;
+  vol_regime: string | null;
+  returns_points: number | null;
+  range_points: number | null;
+}
+
+export type RegimeTimeframes = Partial<Record<RegimeTimeframeKey, RegimeRow>>;
+
+export interface WallRef {
+  strike: number;
+  gex: number;
+}
+
+export interface LadderRung {
+  strike: number;
+  gex: number;
+}
+
+export interface LadderHedging {
+  score: number;
+  direction: string;
+  regime: string;
+  regime_intensity: number;
+  /** opaque component dict — rendered dynamically from whatever keys arrive (§4.3). */
+  components: Record<string, unknown>;
+}
+
+export interface LadderBucket {
+  net_gex: number;
+  gross_gex: number;
+  call_wall: WallRef | null;
+  put_wall: WallRef | null;
+  zero_gamma: number | null;
+  pc_ratio: number;
+  ladder: readonly LadderRung[];
+  hedging: LadderHedging;
+}
+
+/** Overlapping DTE scopes (§4.3); empty scopes are OMITTED (absent = honest "—"). */
+export const LADDER_BUCKET_KEYS = ['all', '0dte', '1dte', 'weekly', 'monthly'] as const;
+export type LadderBucketKey = (typeof LADDER_BUCKET_KEYS)[number];
+export type LadderBuckets = Partial<Record<LadderBucketKey, LadderBucket>>;
+
+export interface CobBin {
+  price: number;
+  bid: number;
+  ask: number;
+}
+
+export interface CobBalance {
+  bid_pct: number | null;
+  near_bid_pct: number | null;
+}
+
+export interface CobRegime {
+  state: string | null;
+  confidence: number | null;
+}
+
+export interface Hvn {
+  price: number;
+  volume: number;
+  delta: number;
+}
+
+export interface PriorDay {
+  date: string;
+  poc: number;
+  vah: number;
+  val: number;
+}
