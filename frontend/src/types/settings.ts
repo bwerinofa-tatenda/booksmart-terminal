@@ -14,6 +14,8 @@
  * `peek` P3) are optional here; each phase extends `settingsSync` to sync them.
  */
 
+import type { ProductChartSettings } from '../store/chartSettings';
+import type { ProductOverlaySettings } from '../store/overlaySettings';
 import type { Accent, ChText, ThemePref, UpDown } from '../store/theme';
 
 export interface ThemeSettings {
@@ -45,10 +47,10 @@ export interface UiSettingsV1 {
   version: typeof UI_SETTINGS_VERSION;
   theme?: ThemeSettings;
   ui?: UiScaleSettings;
-  /** per-product chart defaults (D12) — P4 refines. */
-  chartSettings?: Record<string, unknown>;
-  /** per-product overlay settings (D9–D12) — P4b refines. */
-  overlaySettings?: Record<string, unknown>;
+  /** per-product chart defaults (D12), keyed by product id. */
+  chartSettings?: Partial<Record<string, ProductChartSettings>>;
+  /** per-product overlay settings (D9–D12), keyed by product id. */
+  overlaySettings?: Partial<Record<string, ProductOverlaySettings>>;
   peek?: PeekSettings;
   collapse?: CollapseSettings;
 }

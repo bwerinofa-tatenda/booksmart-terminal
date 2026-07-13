@@ -12,8 +12,14 @@
  * keep local + toast (GPT review).
  */
 
-import type { ProductId } from '../products/registry';
+import { PRODUCTS, type ProductId } from '../products/registry';
+import { useChartSettingsStore, withChartDefaults, type ProductChartSettings } from '../store/chartSettings';
 import { useCollapseStore } from '../store/collapse';
+import {
+  useOverlaySettingsStore,
+  withOverlayDefaults,
+  type ProductOverlaySettings,
+} from '../store/overlaySettings';
 import { usePeekStore } from '../store/peek';
 import {
   useThemeStore,
@@ -26,6 +32,8 @@ import { useUiStore } from '../store/ui';
 import { isObject } from '../lib/guard';
 import { UI_SETTINGS_VERSION, type UiScalePct, type UiSettingsV1 } from '../types/settings';
 import type { DataSource } from './datasource/DataSource';
+
+const PRODUCT_IDS: readonly ProductId[] = PRODUCTS.map((p) => p.id);
 
 const BLOB_KEY = 'ui.v1';
 const DEBOUNCE_MS = 1000;
@@ -45,6 +53,8 @@ export function collectBlob(): UiSettingsV1 {
     version: UI_SETTINGS_VERSION,
     theme: { theme: t.theme, accent: t.accent, updown: t.updown, chtext: t.chtext, tint: t.tint },
     ui: { uiScalePct: useUiStore.getState().uiScalePct },
+    chartSettings: { ...useChartSettingsStore.getState().byProduct },
+    overlaySettings: { ...useOverlaySettingsStore.getState().byProduct },
     peek: { show: p.show, position: p.position },
     collapse: useCollapseStore.getState().collapsed,
   };
@@ -69,6 +79,24 @@ export function applyBlob(blob: UiSettingsV1): void {
   }
   if (isObject(blob.ui) && isIn(blob.ui.uiScalePct, UI_SCALES)) {
     useUiStore.getState().setUiScale(blob.ui.uiScalePct);
+  }
+  if (isObject(blob.chartSettings)) {
+    const cur = useChartSettingsStore.getState().byProduct;
+    const next = { ...cur };
+    for (const id of PRODUCT_IDS) {
+      const v = blob.chartSettings[id];
+      if (isObject(v)) next[id] = withChartDefaults(v as Partial<ProductChartSettings>);
+    }
+    useChartSettingsStore.setState({ byProduct: next });
+  }
+  if (isObject(blob.overlaySettings)) {
+    const cur = useOverlaySettingsStore.getState().byProduct;
+    const next = { ...cur };
+    for (const id of PRODUCT_IDS) {
+      const v = blob.overlaySettings[id];
+      if (isObject(v)) next[id] = withOverlayDefaults(v as Partial<ProductOverlaySettings>);
+    }
+    useOverlaySettingsStore.setState({ byProduct: next });
   }
   if (isObject(blob.peek)) {
     const peek = usePeekStore.getState();
@@ -135,6 +163,8 @@ export class SettingsSync {
     const onChange = () => this.schedulePush();
     this.unsubs.push(useThemeStore.subscribe(onChange));
     this.unsubs.push(useUiStore.subscribe(onChange));
+    this.unsubs.push(useChartSettingsStore.subscribe(onChange));
+    this.unsubs.push(useOverlaySettingsStore.subscribe(onChange));
     this.unsubs.push(usePeekStore.subscribe(onChange));
     this.unsubs.push(useCollapseStore.subscribe(onChange));
   }

@@ -6,7 +6,7 @@ import { clearSession } from '../services/auth/session';
 import { useProduct } from '../products/productContext';
 import { PRODUCTS } from '../products/registry';
 import { useAuthStore } from '../store/auth';
-import { useChartSettingsStore } from '../store/chartSettings';
+import { CHART_DEFAULTS, useChartSettingsStore } from '../store/chartSettings';
 import { useConnectionStore } from '../store/connection';
 import { usePeekStore } from '../store/peek';
 import { type Accent } from '../store/theme';
@@ -37,7 +37,7 @@ export function SettingsPage() {
   const uiScalePct = useUiStore((s) => s.uiScalePct);
   const setUiScale = useUiStore((s) => s.setUiScale);
   const { show, position, setShow, setPosition } = usePeekStore();
-  const chart = useChartSettingsStore((s) => s.byProduct[active]);
+  const chart = useChartSettingsStore((s) => s.byProduct[active] ?? CHART_DEFAULTS);
   const setChart = useChartSettingsStore((s) => s.set);
 
   const token = useAuthStore((s) => s.token);

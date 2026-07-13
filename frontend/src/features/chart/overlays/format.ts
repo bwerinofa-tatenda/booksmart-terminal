@@ -1,0 +1,77 @@
+/**
+ * Small formatting + geometry helpers shared by the P4b overlay draw/compose
+ * modules. Kept local (not `products/format.ts`, which needs HELLO facts) so the
+ * overlay marker labels match the mockup verbatim (`+640` / `−280`, U+2212 minus).
+ */
+
+import type { MinuteBar } from '../engine/types';
+
+const MINUS = '−'; // U+2212 (mockup minus glyph)
+
+/** Signed compact magnitude for marker labels — `+640`, `−280`, `+1.2k`, `−3.4M`. */
+export function compactSigned(v: number): string {
+  const sign = v < 0 ? MINUS : '+';
+  return sign + compactMagnitude(Math.abs(v));
+}
+
+/** Unsigned compact magnitude — `640`, `1.2k`, `3.4M`, `2.1B`. */
+export function compactMagnitude(abs: number): string {
+  if (abs >= 1e9) return `${trim(abs / 1e9)}B`;
+  if (abs >= 1e6) return `${trim(abs / 1e6)}M`;
+  if (abs >= 1e3) return `${trim(abs / 1e3)}k`;
+  return String(Math.round(abs));
+}
+
+function trim(n: number): string {
+  return n.toFixed(1).replace(/\.0$/, '');
+}
+
+/**
+ * D10 relative marker radius: `clamp(22·sqrt(volume / maxSameKindInView), 6, 22)`.
+ * `maxSameKindInView` is the largest same-kind object CURRENTLY IN VIEW; a
+ * degenerate max (≤0) collapses to the floor.
+ */
+export function relativeRadius(volume: number, maxInView: number): number {
+  if (!(maxInView > 0) || !(volume > 0)) return 6;
+  const r = 22 * Math.sqrt(volume / maxInView);
+  return Math.max(6, Math.min(22, r));
+}
+
+/**
+ * The VISIBLE-slice index of the bar containing `tsEpoch` (epoch seconds) — the
+ * greatest bar whose time is ≤ ts. Returns -1 (CULL) when ts is left of the first
+ * visible bar OR beyond the LAST visible bar's own time window. Marks WITHIN the
+ * last bar's window — including the developing bar at the live edge — still map to
+ * `n-1`; marks newer than that window (genuinely off-screen right after a P4a
+ * scroll-back) are CULLED rather than stacked onto the rightmost candle (which
+ * would also inflate `maxSameKindInView`). Bar spacing is inferred from the last
+ * two visible bars; `fallbackSpacing` (tf aggregation seconds) covers the
+ * degenerate `n < 2` case. `vb` is ascending by time.
+ */
+export function visibleIndexForTs(
+  vb: readonly MinuteBar[],
+  tsEpoch: number,
+  fallbackSpacing = 0,
+): number {
+  const n = vb.length;
+  if (n === 0) return -1;
+  if (tsEpoch < vb[0].time) return -1;
+  const last = vb[n - 1].time;
+  const barSpacing = n >= 2 ? last - vb[n - 2].time : fallbackSpacing;
+  if (barSpacing > 0 && tsEpoch >= last + barSpacing) return -1; // beyond last bar window → cull
+  if (tsEpoch >= last) return n - 1; // within last bar window (incl. developing/live bar)
+  let lo = 0;
+  let hi = n - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (vb[mid].time <= tsEpoch) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
+}
+
+/** Round a price to the product tick grid (stack/pull one-mark-per-tick-price). */
+export function roundToTick(price: number, tickSize: number): number {
+  if (!(tickSize > 0)) return price;
+  return Math.round(price / tickSize) * tickSize;
+}

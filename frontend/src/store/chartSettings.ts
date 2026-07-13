@@ -19,12 +19,39 @@ export interface ProductChartSettings {
   wheel: WheelMode;
 }
 
-const DEFAULTS: ProductChartSettings = {
+export const CHART_DEFAULTS: ProductChartSettings = {
   timeframe: '5M',
   type: 'candles',
   cursor: 'cross',
   wheel: 'zoom',
 };
+const DEFAULTS = CHART_DEFAULTS;
+
+const CHART_TFS: readonly ChartTf[] = ['5M', '15M', '1H', '4H', '1D'];
+const CHART_TYPES: readonly ChartType[] = ['candles', 'line'];
+const CURSOR_MODES: readonly CursorMode[] = ['cross', 'pointer'];
+const WHEEL_MODES: readonly WheelMode[] = ['zoom', 'pan'];
+
+function pick<T extends string>(v: unknown, allowed: readonly T[], fallback: T): T {
+  return allowed.includes(v as T) ? (v as T) : fallback;
+}
+
+/**
+ * Coerce a (possibly server-supplied, possibly malformed) partial into a valid
+ * `ProductChartSettings`: every field is allowlisted to its enum and any
+ * invalid/missing field falls back to `CHART_DEFAULTS`. Prevents a bogus
+ * `timeframe` (e.g. `"HACK"`) from reaching `TF_SECONDS[...]` → NaN bar times.
+ * Mirrors `withOverlayDefaults`.
+ */
+export function withChartDefaults(partial?: Partial<ProductChartSettings>): ProductChartSettings {
+  const p = partial ?? {};
+  return {
+    timeframe: pick(p.timeframe, CHART_TFS, CHART_DEFAULTS.timeframe),
+    type: pick(p.type, CHART_TYPES, CHART_DEFAULTS.type),
+    cursor: pick(p.cursor, CURSOR_MODES, CHART_DEFAULTS.cursor),
+    wheel: pick(p.wheel, WHEEL_MODES, CHART_DEFAULTS.wheel),
+  };
+}
 
 export interface ChartSettingsState {
   byProduct: Record<ProductId, ProductChartSettings>;

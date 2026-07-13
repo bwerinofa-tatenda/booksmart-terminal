@@ -184,10 +184,54 @@
   display: inline-flex;
 }
 
-/* Overlays popover placeholder note (P4a — overlay toggles land in P4b). */
-.ov-note {
-  font-size: 10px;
-  color: var(--ink-low);
-  letter-spacing: 0.02em;
-  margin: 0 0 2px;
+/* Overlays popover (P4b) — master toggles + per-overlay gear back-navigation. */
+.ov-pop {
+  display: block;
+}
+.ov-back {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 8px;
+  padding: 2px 0;
+  font-size: 0.5625rem;
+  letter-spacing: 0.14em;
+  font-weight: 600;
+  color: var(--ink-mid);
+  font-family: var(--font-mono);
+}
+.ov-back:hover {
+  color: var(--accent);
+}
+.ov-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 2px;
+}
+.ov-field span {
+  flex: 1;
+  font-size: 0.71875rem;
+  color: var(--ink);
+}
+.ov-field input {
+  width: 64px;
+  padding: 3px 6px;
+  font-size: 0.6875rem;
+  text-align: right;
+  color: var(--ink);
+  background: var(--bg3);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  font-family: var(--font-mono);
+}
+.ov-select {
+  width: 100%;
+  padding: 4px 6px;
+  font-size: 0.6875rem;
+  color: var(--ink);
+  background: var(--bg3);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  font-family: var(--font-mono);
 }

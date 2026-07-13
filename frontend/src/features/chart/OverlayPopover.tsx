@@ -1,0 +1,361 @@
+/**
+ * OverlayPopover (§5 P4b) — the chart OVERLAYS popover content: the seven master
+ * toggles (mockup `#ovPop` rows, ORDER + LABELS verbatim) each with a gear that
+ * opens its per-overlay settings via BACK-NAVIGATION inside the SAME popover (the
+ * P0 `Popover` — one popover, no nested portals), then CHART TEXT + SCROLL WHEEL
+ * segs. All state is the per-product `overlaySettings` slice (+ chtext / wheel,
+ * the same slices the toolbar & settings page write).
+ */
+
+import { useState } from 'react';
+import { ChevronLeft, Settings2 } from 'lucide-react';
+import { Seg, type SegOption } from '../../components/Seg';
+import type { ProductId } from '../../products/registry';
+import { useChartSettingsStore, type WheelMode } from '../../store/chartSettings';
+import { useThemeStore, type ChText } from '../../store/theme';
+import {
+  OVERLAY_DEFAULTS,
+  useOverlaySettingsStore,
+  type GearKey,
+  type GexDte,
+  type LabelDensity,
+  type OverlaySettingsState,
+  type ProductOverlaySettings,
+  type SizeMode,
+} from '../../store/overlaySettings';
+import { SESSION_LABELS, SESSION_ORDER } from './overlays/sessions';
+
+type MasterKey = 'kl' | 'cob' | 'lt' | 'lqm' | 'gex' | 'sess' | 'pins';
+
+interface RowDef {
+  key: MasterKey;
+  gear: GearKey;
+  label: string;
+  title: string;
+}
+
+/** Mockup `#ovPop` rows — order + labels verbatim. */
+const ROWS: readonly RowDef[] = [
+  { key: 'kl', gear: 'keyLevelsGear', label: 'Key levels + descriptions', title: 'KEY LEVELS' },
+  { key: 'cob', gear: 'cobGear', label: 'High resting orders (COB)', title: 'HIGH RESTING ORDERS' },
+  { key: 'lt', gear: 'largeTradesGear', label: 'Large trades', title: 'LARGE TRADES' },
+  { key: 'lqm', gear: 'stackPullGear', label: 'Liquidity stack/pull markers', title: 'STACK / PULL' },
+  { key: 'gex', gear: 'gexGear', label: 'GEX walls + zero-gamma', title: 'GEX WALLS' },
+  { key: 'sess', gear: 'sessionsGear', label: 'Session shading', title: 'SESSION SHADING' },
+  { key: 'pins', gear: 'pinsGear', label: 'Event + signal pins', title: 'EVENT + SIGNAL PINS' },
+];
+
+const CHTEXT_OPTIONS: readonly SegOption<ChText>[] = [
+  { value: 'xs', label: 'XS' },
+  { value: 's', label: 'S' },
+  { value: 'm', label: 'M' },
+  { value: 'l', label: 'L' },
+  { value: 'xl', label: 'XL' },
+];
+const WHEEL_OPTIONS: readonly SegOption<WheelMode>[] = [
+  { value: 'zoom', label: 'ZOOM' },
+  { value: 'pan', label: 'PAN TIME' },
+];
+const DENSITY_OPTIONS: readonly SegOption<LabelDensity>[] = [
+  { value: 'all', label: 'ALL' },
+  { value: 'clustered', label: 'CLUSTERED' },
+  { value: 'minimal', label: 'MINIMAL' },
+];
+const SIZE_MODE_OPTIONS: readonly SegOption<SizeMode>[] = [
+  { value: 'relative', label: 'RELATIVE' },
+  { value: 'static', label: 'STATIC' },
+];
+const GEX_DTE_OPTIONS: readonly { value: GexDte; label: string }[] = [
+  { value: 'follow', label: 'FOLLOW HEADER' },
+  { value: 'all', label: 'ALL' },
+  { value: '0dte', label: '0DTE' },
+  { value: '1dte', label: '1DTE' },
+  { value: 'weekly', label: 'WEEKLY' },
+  { value: 'monthly', label: 'MONTHLY' },
+];
+
+export interface OverlayPopoverProps {
+  product: ProductId;
+}
+
+export function OverlayPopover({ product }: OverlayPopoverProps) {
+  const settings = useOverlaySettingsStore((s) => s.byProduct[product] ?? OVERLAY_DEFAULTS);
+  const set = useOverlaySettingsStore((s) => s.set);
+  const setGear = useOverlaySettingsStore((s) => s.setGear);
+  const chtext = useThemeStore((s) => s.chtext);
+  const setChtext = useThemeStore((s) => s.setChtext);
+  const wheel = useChartSettingsStore((s) => (s.byProduct[product] ?? { wheel: 'zoom' }).wheel);
+  const setChart = useChartSettingsStore((s) => s.set);
+
+  const [gearKey, setGearKey] = useState<GearKey | null>(null);
+  const activeRow = ROWS.find((r) => r.gear === gearKey) ?? null;
+
+  if (activeRow) {
+    return (
+      <div className="ov-pop">
+        <button type="button" className="ov-back" onClick={() => setGearKey(null)}>
+          <ChevronLeft size={14} strokeWidth={1.6} /> {activeRow.title}
+        </button>
+        {renderGear(activeRow.gear, settings, setGear, product)}
+      </div>
+    );
+  }
+
+  return (
+    <div className="ov-pop">
+      <h4>CHART OVERLAYS</h4>
+      {ROWS.map((row) => {
+        const id = `ov-${product}-${row.key}`;
+        return (
+          <div className="row" key={row.key}>
+            <input
+              type="checkbox"
+              id={id}
+              checked={settings[row.key]}
+              onChange={(e) => set(product, { [row.key]: e.target.checked })}
+            />
+            <label htmlFor={id}>{row.label}</label>
+            <button
+              type="button"
+              className="gear"
+              aria-label={`${row.title} settings`}
+              onClick={() => setGearKey(row.gear)}
+            >
+              <Settings2 size={12} strokeWidth={1.6} />
+            </button>
+          </div>
+        );
+      })}
+      <hr />
+      <h4>CHART TEXT</h4>
+      <Seg ariaLabel="Chart text size" options={CHTEXT_OPTIONS} value={chtext} onChange={setChtext} />
+      <hr />
+      <h4>SCROLL WHEEL</h4>
+      <Seg
+        ariaLabel="Scroll wheel mode"
+        options={WHEEL_OPTIONS}
+        value={wheel}
+        onChange={(v) => setChart(product, { wheel: v })}
+      />
+    </div>
+  );
+}
+
+function renderGear(
+  gear: GearKey,
+  s: ProductOverlaySettings,
+  setGear: OverlaySettingsState['setGear'],
+  product: ProductId,
+) {
+  switch (gear) {
+    case 'keyLevelsGear':
+      return (
+        <>
+          <GearLabel>LABEL DENSITY</GearLabel>
+          <Seg
+            ariaLabel="Label density"
+            options={DENSITY_OPTIONS}
+            value={s.keyLevelsGear.density}
+            onChange={(v) => setGear(product, 'keyLevelsGear', { density: v })}
+          />
+          <Check
+            id="klg-liq"
+            label="Show liquidity zones"
+            checked={s.keyLevelsGear.showLiquidity}
+            onChange={(v) => setGear(product, 'keyLevelsGear', { showLiquidity: v })}
+          />
+          <Check
+            id="klg-struct"
+            label="Show structural levels"
+            checked={s.keyLevelsGear.showStructural}
+            onChange={(v) => setGear(product, 'keyLevelsGear', { showStructural: v })}
+          />
+        </>
+      );
+    case 'cobGear':
+      return (
+        <>
+          <NumberField
+            label="Min block size"
+            value={s.cobGear.minBlockSize}
+            onChange={(v) => setGear(product, 'cobGear', { minBlockSize: v })}
+          />
+          <NumberField
+            label="Dedup ε (ticks)"
+            value={s.cobGear.dedupEpsilonTicks}
+            onChange={(v) => setGear(product, 'cobGear', { dedupEpsilonTicks: v })}
+          />
+        </>
+      );
+    case 'largeTradesGear':
+      return (
+        <>
+          <NumberField
+            label="Min print size"
+            value={s.largeTradesGear.minPrintSize}
+            onChange={(v) => setGear(product, 'largeTradesGear', { minPrintSize: v })}
+          />
+          <GearLabel>SIZE MODE</GearLabel>
+          <Seg
+            ariaLabel="Large-trade size mode"
+            options={SIZE_MODE_OPTIONS}
+            value={s.largeTradesGear.sizeMode}
+            onChange={(v) => setGear(product, 'largeTradesGear', { sizeMode: v })}
+          />
+          <NumberField
+            label="Static size (px)"
+            value={s.largeTradesGear.staticPx}
+            onChange={(v) => setGear(product, 'largeTradesGear', { staticPx: v })}
+          />
+          <Check
+            id="ltg-ft"
+            label="Follow-through badges"
+            checked={s.largeTradesGear.ftBadges}
+            onChange={(v) => setGear(product, 'largeTradesGear', { ftBadges: v })}
+          />
+        </>
+      );
+    case 'stackPullGear':
+      return (
+        <>
+          <NumberField
+            label="Lookback (min)"
+            value={s.stackPullGear.lookbackMin}
+            onChange={(v) => setGear(product, 'stackPullGear', { lookbackMin: v })}
+          />
+          <NumberField
+            label="Max marks"
+            value={s.stackPullGear.maxMarks}
+            onChange={(v) => setGear(product, 'stackPullGear', { maxMarks: v })}
+          />
+          <Check
+            id="spg-akl"
+            label="At key level only"
+            checked={s.stackPullGear.atKeyLevelOnly}
+            onChange={(v) => setGear(product, 'stackPullGear', { atKeyLevelOnly: v })}
+          />
+        </>
+      );
+    case 'gexGear':
+      return (
+        <>
+          <GearLabel>DTE SCOPE</GearLabel>
+          <select
+            className="ov-select"
+            aria-label="GEX DTE scope"
+            value={s.gexGear.dte}
+            onChange={(e) => setGear(product, 'gexGear', { dte: e.target.value as GexDte })}
+          >
+            {GEX_DTE_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          <Check
+            id="gexg-zg"
+            label="Show zero-gamma"
+            checked={s.gexGear.showZeroGamma}
+            onChange={(v) => setGear(product, 'gexGear', { showZeroGamma: v })}
+          />
+        </>
+      );
+    case 'sessionsGear':
+      return (
+        <>
+          {SESSION_ORDER.map((name) => (
+            <Check
+              key={name}
+              id={`sessg-${name}`}
+              label={SESSION_LABELS[name]}
+              checked={s.sessionsGear[name]}
+              onChange={(v) => setGear(product, 'sessionsGear', { [name]: v })}
+            />
+          ))}
+        </>
+      );
+    case 'pinsGear':
+      return (
+        <>
+          <Check
+            id="ping-abs"
+            label="Absorption"
+            checked={s.pinsGear.absorption}
+            onChange={(v) => setGear(product, 'pinsGear', { absorption: v })}
+          />
+          <Check
+            id="ping-swp"
+            label="Sweeps"
+            checked={s.pinsGear.sweeps}
+            onChange={(v) => setGear(product, 'pinsGear', { sweeps: v })}
+          />
+          <Check
+            id="ping-rea"
+            label="Reactions"
+            checked={s.pinsGear.reactions}
+            onChange={(v) => setGear(product, 'pinsGear', { reactions: v })}
+          />
+          <Check
+            id="ping-sig"
+            label="Signals"
+            checked={s.pinsGear.signals}
+            onChange={(v) => setGear(product, 'pinsGear', { signals: v })}
+          />
+          <GearLabel>SIZE MODE</GearLabel>
+          <Seg
+            ariaLabel="Pin size mode"
+            options={SIZE_MODE_OPTIONS}
+            value={s.pinsGear.sizeMode}
+            onChange={(v) => setGear(product, 'pinsGear', { sizeMode: v })}
+          />
+        </>
+      );
+    default:
+      return null;
+  }
+}
+
+function GearLabel({ children }: { children: React.ReactNode }) {
+  return <h4>{children}</h4>;
+}
+
+function Check({
+  id,
+  label,
+  checked,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <div className="row">
+      <input type="checkbox" id={id} checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <label htmlFor={id}>{label}</label>
+    </div>
+  );
+}
+
+function NumberField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  onChange: (v: number) => void;
+}) {
+  return (
+    <label className="ov-field">
+      <span>{label}</span>
+      <input
+        type="number"
+        min={0}
+        value={value}
+        onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))}
+      />
+    </label>
+  );
+}

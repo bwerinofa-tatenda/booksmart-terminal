@@ -142,6 +142,12 @@ export class ChartController {
     return rows.length ? rows[0].time : null;
   }
 
+  /** Last aggregated-bar close = the live price (P4b key-level sup/res anchor). */
+  lastPrice(): number | null {
+    const n = this.aggBuffer.length;
+    return n > 0 ? this.aggBuffer[n - 1].close : null;
+  }
+
   /* -- live ticks (hot path — NEVER through React) ------------------------ */
 
   applyPriceTick(t: PriceTickInput): void {
@@ -213,12 +219,27 @@ export class ChartController {
     this.engine.setSessions(sessions);
   }
 
+  /** Per-session shading gate (P4b sessions gear); `null` shades every session. */
+  setSessionEnabled(map: Record<string, boolean> | null): void {
+    this.engine.setSessionEnabled(map);
+  }
+
   setLevels(levels: LevelsData | null): void {
     this.engine.setLevels(levels);
   }
 
   setOverlayFlags(flags: OverlayFlags): void {
     this.engine.setOverlayFlags(flags);
+  }
+
+  /** Register a P4b overlay draw fn into the engine's single pass (D22 seam). */
+  registerOverlay(overlay: Parameters<ChartEngine['registerOverlay']>[0]): () => void {
+    return this.engine.registerOverlay(overlay);
+  }
+
+  /** Schedule one coalesced redraw (overlay ring updates that don't touch levels). */
+  invalidate(): void {
+    this.engine.invalidate();
   }
 
   setHistoryState(s: HistoryState): void {

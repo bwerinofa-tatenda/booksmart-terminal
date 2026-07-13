@@ -80,6 +80,8 @@ export class ChartEngine {
   private cursorMode: CursorMode = 'cross';
   private wheelMode: WheelMode = 'zoom';
   private sessions: readonly SessionSpec[] = [];
+  /** per-session shading gate (P4b sessions gear); null = all sessions shaded. */
+  private sessionEnabled: Record<string, boolean> | null = null;
   private levels: LevelsData | null = null;
   private ov: OverlayFlags = defaultOverlayFlags();
   private decimals = 2;
@@ -189,6 +191,12 @@ export class ChartEngine {
 
   setSessions(sessions: readonly SessionSpec[]): void {
     this.sessions = sessions;
+    this.invalidate();
+  }
+
+  /** Per-session shading gate (P4b sessions gear); `null` shades every session. */
+  setSessionEnabled(map: Record<string, boolean> | null): void {
+    this.sessionEnabled = map;
     this.invalidate();
   }
 
@@ -483,6 +491,8 @@ export class ChartEngine {
       const bands = sessionBands(vb, this.sessions);
       x.textAlign = 'left';
       for (const band of bands) {
+        // per-session gear gate (P4b): a disabled session shades/labels nothing.
+        if (this.sessionEnabled && this.sessionEnabled[band.name] === false) continue;
         const ax = (band.from / vn) * (W - gut);
         const bx = ((band.to + 1) / vn) * (W - gut);
         if (band.index % 2 === 0) {

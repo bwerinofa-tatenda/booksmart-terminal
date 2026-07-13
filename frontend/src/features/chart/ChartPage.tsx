@@ -8,17 +8,18 @@
 
 import { useEffect, useRef } from 'react';
 import { useProduct, useProductFacts } from '../../products/productContext';
-import { useChartSettingsStore } from '../../store/chartSettings';
+import { CHART_DEFAULTS, useChartSettingsStore } from '../../store/chartSettings';
 import { ChartToolbar } from './ChartToolbar';
 import { useChartController } from './useChartController';
 import { useChartData } from './useChartData';
 import { useChartHistory } from './useChartHistory';
+import { useOverlayData } from './useOverlayData';
 import './chart.css';
 
 export function ChartPage() {
   const { active } = useProduct();
   const facts = useProductFacts(active);
-  const chart = useChartSettingsStore((s) => s.byProduct[active]);
+  const chart = useChartSettingsStore((s) => s.byProduct[active] ?? CHART_DEFAULTS);
   const decimals = facts?.price_decimals ?? 2;
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -31,6 +32,7 @@ export function ChartPage() {
 
   useChartData(controller, active, facts);
   useChartHistory(controller, active, chart.timeframe);
+  useOverlayData(controller, active, facts);
 
   // Declarative settings → controller (never on the hot path).
   useEffect(() => {

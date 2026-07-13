@@ -13,11 +13,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Crosshair, MousePointer2, SlidersHorizontal } from 'lucide-react';
 import { Seg, type SegOption } from '../../components/Seg';
 import { Popover } from '../../components/Popover';
-import { useChartSettingsStore, type ChartTf, type ChartType, type CursorMode, type WheelMode } from '../../store/chartSettings';
-import { useThemeStore, type ChText } from '../../store/theme';
+import { CHART_DEFAULTS, useChartSettingsStore, type ChartTf, type ChartType, type CursorMode } from '../../store/chartSettings';
 import type { ProductId } from '../../products/registry';
 import type { MinuteBar } from './engine/types';
 import type { ChartController } from './ChartController';
+import { OverlayPopover } from './OverlayPopover';
 import './chart.css';
 
 const TF_OPTIONS: readonly SegOption<ChartTf>[] = [
@@ -35,18 +35,6 @@ const CURSOR_OPTIONS: readonly SegOption<CursorMode>[] = [
   { value: 'cross', label: <Crosshair size={12} strokeWidth={1.6} />, title: 'Crosshair' },
   { value: 'pointer', label: <MousePointer2 size={12} strokeWidth={1.6} />, title: 'Pointer' },
 ];
-const WHEEL_OPTIONS: readonly SegOption<WheelMode>[] = [
-  { value: 'zoom', label: 'ZOOM' },
-  { value: 'pan', label: 'PAN TIME' },
-];
-const CHTEXT_OPTIONS: readonly SegOption<ChText>[] = [
-  { value: 'xs', label: 'XS' },
-  { value: 's', label: 'S' },
-  { value: 'm', label: 'M' },
-  { value: 'l', label: 'L' },
-  { value: 'xl', label: 'XL' },
-];
-
 export interface ChartToolbarProps {
   controller: ChartController | null;
   product: ProductId;
@@ -54,10 +42,8 @@ export interface ChartToolbarProps {
 }
 
 export function ChartToolbar({ controller, product, decimals }: ChartToolbarProps) {
-  const chart = useChartSettingsStore((s) => s.byProduct[product]);
+  const chart = useChartSettingsStore((s) => s.byProduct[product] ?? CHART_DEFAULTS);
   const setChart = useChartSettingsStore((s) => s.set);
-  const chtext = useThemeStore((s) => s.chtext);
-  const setChtext = useThemeStore((s) => s.setChtext);
 
   const ovBtnRef = useRef<HTMLButtonElement>(null);
   const [ovOpen, setOvOpen] = useState(false);
@@ -130,19 +116,8 @@ export function ChartToolbar({ controller, product, decimals }: ChartToolbarProp
       >
         <SlidersHorizontal size={12} strokeWidth={1.6} /> OVERLAYS
       </button>
-      <Popover open={ovOpen} onClose={() => setOvOpen(false)} anchorRef={ovBtnRef} title="CHART OVERLAYS" align="end">
-        <p className="ov-note">Overlay toggles arrive with the overlay suite.</p>
-        <hr />
-        <h4>CHART TEXT</h4>
-        <Seg ariaLabel="Chart text size" options={CHTEXT_OPTIONS} value={chtext} onChange={setChtext} />
-        <hr />
-        <h4>SCROLL WHEEL</h4>
-        <Seg
-          ariaLabel="Scroll wheel mode"
-          options={WHEEL_OPTIONS}
-          value={chart.wheel}
-          onChange={(v) => setChart(product, { wheel: v })}
-        />
+      <Popover open={ovOpen} onClose={() => setOvOpen(false)} anchorRef={ovBtnRef} align="end">
+        <OverlayPopover product={product} />
       </Popover>
     </div>
   );

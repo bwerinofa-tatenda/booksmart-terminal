@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CHART_DEFAULTS, useChartSettingsStore } from '../store/chartSettings';
 import { useCollapseStore } from '../store/collapse';
+import { useOverlaySettingsStore, withOverlayDefaults } from '../store/overlaySettings';
 import { usePeekStore } from '../store/peek';
 import { useThemeStore } from '../store/theme';
 import { useUiStore } from '../store/ui';
@@ -14,6 +16,12 @@ function resetStores(): void {
   useUiStore.setState({ uiScalePct: 100 });
   usePeekStore.setState({ show: true, position: 'bottom' });
   useCollapseStore.setState({ collapsed: {} });
+  useChartSettingsStore.setState({
+    byProduct: { gc: { ...CHART_DEFAULTS }, es: { ...CHART_DEFAULTS }, nq: { ...CHART_DEFAULTS } },
+  });
+  useOverlaySettingsStore.setState({
+    byProduct: { gc: withOverlayDefaults({}), es: withOverlayDefaults({}), nq: withOverlayDefaults({}) },
+  });
 }
 
 class FakeDataSource implements DataSource {
@@ -52,17 +60,21 @@ describe('parseUiSettings', () => {
 });
 
 describe('collectBlob / applyBlob', () => {
-  it('collects the current per-store slices', () => {
+  it('collects the current per-store slices (incl. chart + overlay settings)', () => {
     useThemeStore.setState({ theme: 'dark', accent: 'ice', updown: 'cb', chtext: 'l', tint: true });
     useUiStore.setState({ uiScalePct: 90 });
     usePeekStore.setState({ show: false, position: 'top' });
     useCollapseStore.setState({ collapsed: { 'gc.flow.delta': true } });
+    useChartSettingsStore.getState().set('gc', { timeframe: '1H', wheel: 'pan' });
+    useOverlaySettingsStore.getState().set('gc', { pins: true });
     const blob = collectBlob();
     expect(blob.version).toBe(1);
     expect(blob.theme).toEqual({ theme: 'dark', accent: 'ice', updown: 'cb', chtext: 'l', tint: true });
     expect(blob.ui).toEqual({ uiScalePct: 90 });
     expect(blob.peek).toEqual({ show: false, position: 'top' });
     expect(blob.collapse).toEqual({ 'gc.flow.delta': true });
+    expect(blob.chartSettings?.gc).toMatchObject({ timeframe: '1H', wheel: 'pan' });
+    expect(blob.overlaySettings?.gc?.pins).toBe(true);
   });
 
   it('applies a server blob to the stores (server wins)', () => {
@@ -70,6 +82,8 @@ describe('collectBlob / applyBlob', () => {
       version: 1,
       theme: { theme: 'light', accent: 'violet', updown: 'cb', chtext: 'xs', tint: true },
       ui: { uiScalePct: 110 },
+      chartSettings: { gc: { ...CHART_DEFAULTS, timeframe: '4H' } },
+      overlaySettings: { gc: withOverlayDefaults({ gex: false }) },
       peek: { show: false, position: 'top' },
       collapse: { 'gc.chart.x': true },
     };
@@ -78,6 +92,8 @@ describe('collectBlob / applyBlob', () => {
     expect(useThemeStore.getState().theme).toBe('light');
     expect(useThemeStore.getState().tint).toBe(true);
     expect(useUiStore.getState().uiScalePct).toBe(110);
+    expect(useChartSettingsStore.getState().get('gc').timeframe).toBe('4H');
+    expect(useOverlaySettingsStore.getState().get('gc').gex).toBe(false);
     expect(usePeekStore.getState()).toMatchObject({ show: false, position: 'top' });
     expect(useCollapseStore.getState().collapsed).toEqual({ 'gc.chart.x': true });
   });
@@ -85,6 +101,14 @@ describe('collectBlob / applyBlob', () => {
   it('skips invalid fields without throwing', () => {
     applyBlob({ version: 1, theme: { accent: 'not-real' } } as unknown as UiSettingsV1);
     expect(useThemeStore.getState().accent).toBe('gold'); // unchanged
+  });
+
+  it('sanitizes a malformed chartSettings blob to defaults (no NaN timeframe)', () => {
+    applyBlob({
+      version: 1,
+      chartSettings: { gc: { timeframe: 'HACK', type: 'bogus', cursor: 'x', wheel: 'y' } },
+    } as unknown as UiSettingsV1);
+    expect(useChartSettingsStore.getState().get('gc')).toEqual(CHART_DEFAULTS);
   });
 });
 
@@ -149,6 +173,21 @@ describe('SettingsSync — live mode', () => {
     expect(sets).toHaveLength(1);
     const entries = sets[0].params?.entries as Record<string, UiSettingsV1>;
     expect(entries['ui.v1'].theme?.accent).toBe('violet'); // last-writer wins
+    sync.stop();
+    vi.useRealTimers();
+  });
+
+  it('start() subscribes the chart + overlay stores too', async () => {
+    vi.useFakeTimers();
+    const ds = new FakeDataSource();
+    const sync = new SettingsSync(ds, 'gc', { mock: false, toast: () => undefined });
+    sync.start();
+    useOverlaySettingsStore.getState().set('gc', { pins: true });
+    await vi.advanceTimersByTimeAsync(1000);
+    const sets = ds.requests.filter((r) => r.action === 'set_settings');
+    expect(sets).toHaveLength(1);
+    const entries = sets[0].params?.entries as Record<string, UiSettingsV1>;
+    expect(entries['ui.v1'].overlaySettings?.gc?.pins).toBe(true);
     sync.stop();
     vi.useRealTimers();
   });
