@@ -188,6 +188,40 @@ class BarRepository:
 
         return [_model_to_bar(row) for row in models]
 
+    async def load_before(
+        self, instrument: str, before_epoch: int, limit: int
+    ) -> list[Bar]:
+        """Return the ``limit`` newest bars for ``instrument`` with marker epoch
+        (Rithmic end-of-interval label) **strictly before** ``before_epoch``,
+        ascending (count-based scroll-back paging, D-H2).
+
+        Unlike :meth:`load_range` — a fixed ``[start, end]`` time window — this
+        is a COUNT query (``ORDER BY timestamp DESC LIMIT n``, then reversed), so
+        a ``before`` landing just after a session gap (e.g. GC's ~49h weekend)
+        still returns the pre-gap bars rather than a false-empty page. An empty
+        list is a genuine start-of-history. Tolerates PostgreSQL being
+        unavailable: on any error it logs and returns an empty list.
+        """
+        before_ts = datetime.fromtimestamp(before_epoch, tz=timezone.utc)
+        stmt = (
+            select(MinuteBarModel)
+            .where(
+                MinuteBarModel.instrument == instrument,
+                MinuteBarModel.timestamp < before_ts,
+            )
+            .order_by(MinuteBarModel.timestamp.desc())
+            .limit(limit)
+        )
+        try:
+            models = await self._fetch_all(stmt)
+        except Exception:
+            logger.warning(
+                "bars.load_before_failed instrument=%s", instrument, exc_info=True
+            )
+            return []
+
+        return [_model_to_bar(row) for row in reversed(models)]
+
     async def load_front_month_range(
         self, root: str, start_epoch: int, end_epoch: int
     ) -> list[Bar]:

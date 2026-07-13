@@ -993,8 +993,32 @@ class WebSocketServer:
 
             active_root = get_active_instrument_provider().root_symbol
             root = str(msg.get("root", active_root))
-            end = int(msg.get("end") or time.time())
             limit = max(1, min(int(msg.get("limit", 1500)), 5000))
+            before_raw = msg.get("before")
+            if before_raw is not None:
+                # ADDITIVE count-based scroll-back form (D-H2): the `limit`
+                # newest 1-min bars strictly before `before`, front month
+                # resolved over the window [before - limit*60, before]. The
+                # LOAD is a count query (not a fixed window) so a `before`
+                # landing just after a session gap still returns the pre-gap
+                # bars; an empty page is a genuine start-of-history.
+                before = int(before_raw)
+                window_start = before - limit * 60
+                instrument = await self._bar_repo.resolve_front_month_instrument(
+                    root,
+                    window_start,
+                    before,
+                )
+                if instrument is None:
+                    return {"instrument": "", "bars": []}
+                bars = await self._bar_repo.load_before(instrument, before, limit)
+                if not bars:
+                    return {"instrument": "", "bars": []}
+                return {
+                    "instrument": instrument,
+                    "bars": [ws_serializers.normalize_bar(bar) for bar in bars],
+                }
+            end = int(msg.get("end") or time.time())
             start = end - limit * 60
             instrument = await self._bar_repo.resolve_front_month_instrument(
                 root,

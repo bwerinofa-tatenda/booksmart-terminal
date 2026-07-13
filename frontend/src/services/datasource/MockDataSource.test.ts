@@ -43,6 +43,42 @@ describe('MockDataSource request inventory', () => {
     for (const b of reply.bars) expect(b.bidVolume + b.askVolume).toBe(b.volume);
   });
 
+  type Bars = { instrument: string; bars: { time: number }[] };
+  const getBars = (before: number, limit = 1000) =>
+    ds().request<Bars>('gc', 'get_bars', { before, limit });
+
+  it('get_bars {before} pages older deterministically and terminates', async () => {
+    // Page 1: strictly before a cursor comfortably after the series head.
+    const page1 = await getBars(2_000_000_000);
+    expect(page1.bars.length).toBeGreaterThan(0);
+    // Ascending, all strictly before the cursor.
+    for (const b of page1.bars) expect(b.time).toBeLessThan(2_000_000_000);
+    const times = page1.bars.map((b) => b.time);
+    expect([...times].sort((a, b) => a - b)).toEqual(times);
+
+    // Deterministic: an identical request returns identical bars.
+    const page1b = await getBars(2_000_000_000);
+    expect(page1b).toEqual(page1);
+
+    // Page older with before = oldest returned bar; must not re-include it.
+    const oldest = times[0];
+    const page2 = await getBars(oldest);
+    for (const b of page2.bars) expect(b.time).toBeLessThan(oldest);
+
+    // Keep paging older to the start of history — eventually an empty page.
+    let cursor = page2.bars.length ? page2.bars[0].time : oldest;
+    let terminated = page2.bars.length === 0;
+    for (let i = 0; i < 20 && !terminated; i++) {
+      const page = await getBars(cursor, 5000);
+      if (page.bars.length === 0) {
+        terminated = true;
+      } else {
+        cursor = page.bars[0].time;
+      }
+    }
+    expect(terminated).toBe(true);
+  });
+
   it('get_settings / set_settings round-trip via localStorage', async () => {
     const source = ds();
     await source.request('gc', 'set_settings', { entries: { 'ui.v1': { version: 1, x: 42 } } });

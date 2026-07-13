@@ -11,6 +11,7 @@
 import type { ProductId } from '../../products/registry';
 import type { ContractEventType } from '../../types/events';
 import { isContractHistoryDomain } from '../../types/history';
+import { getMockBarsBefore } from '../mock/bars';
 import { buildHello, MOCK_PRODUCT_FACTS } from '../mock/fixtures/events';
 import { getMockHistory } from '../mock/history';
 import { pick, randFloat, randInt, roundTo, roundToTick, seededStream, type Rng } from '../mock/prng';
@@ -193,8 +194,16 @@ export class MockDataSource implements DataSource {
     }
   }
 
-  /** Legacy `end`/`limit` bar window (§4.4). `before` form lands in P4a-0. */
+  /**
+   * `get_bars` (§4.4). The count-based `before` scroll-back form (§5 P4a-0,
+   * D-H2) when `before` is present; otherwise the legacy `end`/`limit` window
+   * (byte-identical to before this slice).
+   */
   private getBars(product: ProductId, params: Record<string, unknown>): unknown {
+    const before = numOrUndef(params.before);
+    if (before !== undefined) {
+      return getMockBarsBefore(product, before, numOrDefault(params.limit, 1500));
+    }
     const f = MOCK_PRODUCT_FACTS[product];
     const limit = Math.max(1, Math.min(numOrDefault(params.limit, 1500), 5000));
     const end = numOrDefault(params.end, Math.floor(Date.now() / 1000));
