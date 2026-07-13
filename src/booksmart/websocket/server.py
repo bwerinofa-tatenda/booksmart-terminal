@@ -50,7 +50,7 @@ from booksmart.websocket import auth as ws_auth
 from booksmart.websocket.depth_streamer import DepthStreamer
 from booksmart.websocket.hello import build_hello
 from booksmart.websocket.history_api import BadRequestError
-from booksmart.websocket.serializers import serialize, serialize_price_tick
+from booksmart.websocket.serializers import KillzoneUpdate, serialize, serialize_price_tick
 
 if TYPE_CHECKING:
     from booksmart.ai.orchestrator import AIOrchestrator
@@ -127,6 +127,8 @@ EVENT_TYPES: list[type] = [
     LargeTradeAlert,
     LargeTradeFollowThroughAlert,
     LevelReactionEvent,
+    # P3-0: the current trading session, published by the main.py killzone loop.
+    KillzoneUpdate,
 ]
 
 # Frontend v2 topic subscriptions (plan §4.2). ``subscribe`` replaces a
@@ -160,6 +162,7 @@ VALID_TOPICS = frozenset(
         "REGIME_UPDATE",
         "LEVEL_REACTION",
         "OPTIONS_LADDER",
+        "KILLZONE_UPDATE",
     }
 )
 
@@ -208,6 +211,8 @@ class WebSocketServer:
             "COB_SNAPSHOT",
             "REGIME_UPDATE",
             "OPTIONS_LADDER",
+            # P3-0: current session — latest-only (a session is always current).
+            "KILLZONE_UPDATE",
         }
     )
 

@@ -50,6 +50,7 @@ const SLOW_EVENTS: ContractEventType[] = [
   'UOA_STATUS',
   'ECONOMIC_CALENDAR',
   'HEDGING_PRESSURE',
+  'KILLZONE_UPDATE',
 ];
 
 /** Under mock, serve the active-eligible products + the ES peek sibling. */

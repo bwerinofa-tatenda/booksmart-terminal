@@ -621,6 +621,30 @@ function buildOptionsLadder(product: ProductId, rng: Rng): Record<string, unknow
   };
 }
 
+/* -- KILLZONE_UPDATE (current session; P3-0) ------------------------------- */
+
+/**
+ * Current trading session by wall-clock UTC — matches the backend scheduler
+ * boundaries (SYDNEY 21:00–00:00, ASIA 00:00–07:00, LONDON 07:00–13:00,
+ * NEW_YORK 13:00–21:00). Product-agnostic (the session is global), so the
+ * builder ignores product/rng.
+ */
+function currentSessionUtc(): string {
+  const h = new Date().getUTCHours();
+  if (h >= 21) return 'SYDNEY';
+  if (h < 7) return 'ASIA';
+  if (h < 13) return 'LONDON';
+  return 'NEW_YORK';
+}
+
+function buildKillzoneUpdate(): Record<string, unknown> {
+  return {
+    eventType: 'KILLZONE_UPDATE',
+    ts: Math.floor(Date.now() / 1000),
+    name: currentSessionUtc(),
+  };
+}
+
 /* -- dispatch -------------------------------------------------------------- */
 
 export type EventBuilder = (product: ProductId, rng: Rng) => Record<string, unknown>;
@@ -653,6 +677,7 @@ export const EVENT_BUILDERS: Record<ContractEventType, EventBuilder> = {
   REGIME_UPDATE: buildRegimeUpdate,
   LEVEL_REACTION: buildLevelReaction,
   OPTIONS_LADDER: buildOptionsLadder,
+  KILLZONE_UPDATE: buildKillzoneUpdate,
 };
 
 export function buildEvent(

@@ -14,7 +14,7 @@
 
 import type { HelloData } from './hello';
 
-/** The exact 27 broadcast event keys of `ws_contract.events` (order matches the file). */
+/** The exact 28 broadcast event keys of `ws_contract.events` (order matches the file). */
 export const CONTRACT_EVENT_TYPES = [
   'HELLO',
   'TRADE',
@@ -43,6 +43,7 @@ export const CONTRACT_EVENT_TYPES = [
   'REGIME_UPDATE',
   'LEVEL_REACTION',
   'OPTIONS_LADDER',
+  'KILLZONE_UPDATE',
 ] as const;
 
 export type ContractEventType = (typeof CONTRACT_EVENT_TYPES)[number];
@@ -388,6 +389,13 @@ export interface OptionsLadderEvent {
   buckets: unknown;
 }
 
+export interface KillzoneUpdateEvent {
+  eventType: 'KILLZONE_UPDATE';
+  ts: number;
+  /** current trading session (SYDNEY|ASIA|LONDON|NEW_YORK) — always present. */
+  name: string;
+}
+
 /** Maps each contract event type to its flat wire payload. */
 export interface WireEventMap {
   HELLO: HelloEvent;
@@ -417,6 +425,7 @@ export interface WireEventMap {
   REGIME_UPDATE: RegimeUpdateEvent;
   LEVEL_REACTION: LevelReactionEvent;
   OPTIONS_LADDER: OptionsLadderEvent;
+  KILLZONE_UPDATE: KillzoneUpdateEvent;
 }
 
 /* -- consumed nested shapes (produced by the `types/guards.ts` guards) ----- */

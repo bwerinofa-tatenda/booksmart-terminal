@@ -4452,6 +4452,28 @@ async def main() -> None:
                 logger.exception("Error in volume-profile WS loop")
             await asyncio.sleep(30)
 
+    async def killzone_ws_loop():
+        """30s KILLZONE_UPDATE: the current trading session (frontend v2 §4.3 /
+        P3-0). Polls ``get_current_session()`` like ``session_monitor`` but
+        publishes the bare session string on the EventBus (latest-only), so the
+        WS server broadcasts it to clients. Emitting every tick serves as both
+        the heartbeat and the change propagation — a reconnecting client always
+        has the current session within one cadence."""
+        from .websocket.serializers import KillzoneUpdate
+
+        while True:
+            try:
+                if market_data_allowed():
+                    event_bus.publish_sync(
+                        KillzoneUpdate(
+                            name=killzones.get_current_session(),
+                            timestamp=datetime.now(timezone.utc),
+                        )
+                    )
+            except Exception:
+                logger.exception("Error in killzone WS loop")
+            await asyncio.sleep(30)
+
     async def specialist_live_signal_loop():
         """Run the promoted specialist-fused production loop on fixed 10-minute slots."""
         from .signals.repository import save_signal as _save_signal
@@ -5169,10 +5191,12 @@ async def main() -> None:
     absorption_finalize_task = asyncio.create_task(absorption_finalize_loop())
     delta_task = asyncio.create_task(delta_snapshot_loop())
     hedging_task = asyncio.create_task(hedging_snapshot_loop())
-    # Frontend v2 WS data-plane loops (plan §4.3): regime 5s / COB 10s / VP 30s.
+    # Frontend v2 WS data-plane loops (plan §4.3): regime 5s / COB 10s / VP 30s;
+    # killzone 30s (P3-0 — KILLZONE_UPDATE current-session broadcast).
     regime_ws_task = asyncio.create_task(regime_ws_loop())
     cob_ws_task = asyncio.create_task(cob_ws_loop())
     volume_profile_ws_task = asyncio.create_task(volume_profile_ws_loop())
+    killzone_ws_task = asyncio.create_task(killzone_ws_loop())
     # Single specialist-fed signal loop (the sole production path).
     signal_task = asyncio.create_task(specialist_live_signal_loop())
     monitoring_task = asyncio.create_task(monitoring.run_loop())
@@ -5209,6 +5233,7 @@ async def main() -> None:
         regime_ws_task.cancel()
         cob_ws_task.cancel()
         volume_profile_ws_task.cancel()
+        killzone_ws_task.cancel()
         signal_task.cancel()
         monitoring_task.cancel()
         if recorder_task:

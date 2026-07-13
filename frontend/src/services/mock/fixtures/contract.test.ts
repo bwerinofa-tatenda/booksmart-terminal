@@ -26,7 +26,7 @@ function keysExcept(obj: Record<string, unknown>, except: string): Set<string> {
 describe('contract enumerations match ws_contract.json', () => {
   it('event types equal the contract event keys', () => {
     expect(new Set(CONTRACT_EVENT_TYPES)).toEqual(new Set(Object.keys(contract.events)));
-    expect(CONTRACT_EVENT_TYPES).toHaveLength(27);
+    expect(CONTRACT_EVENT_TYPES).toHaveLength(28);
   });
 
   it('history domains equal the contract history keys', () => {

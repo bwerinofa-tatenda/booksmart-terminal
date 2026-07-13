@@ -109,6 +109,7 @@ def _serializer_event_payloads() -> dict[str, dict]:
         "OPTIONS_LADDER": S.serialize_options_ladder(
             hedging=_ladder_hedging(), snapshot=_ladder_snapshot(), symbol="GC", timestamp=TS
         ),
+        "KILLZONE_UPDATE": S.serialize(E.make_killzone_update()),
     }
     return payloads
 

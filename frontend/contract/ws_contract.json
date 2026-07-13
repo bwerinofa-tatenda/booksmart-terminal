@@ -28,7 +28,8 @@
     "COB_SNAPSHOT": ["ts", "instrument", "mid", "bins", "blocks", "balance", "regime"],
     "REGIME_UPDATE": ["ts", "instrument", "timeframes"],
     "LEVEL_REACTION": ["ts", "instrument", "level_price", "tier", "kind", "state", "prev_state", "outcome", "naked"],
-    "OPTIONS_LADDER": ["ts", "instrument", "spot", "basis", "oi_coverage", "gex_basis", "buckets"]
+    "OPTIONS_LADDER": ["ts", "instrument", "spot", "basis", "oi_coverage", "gex_basis", "buckets"],
+    "KILLZONE_UPDATE": ["ts", "name"]
   },
   "history": {
     "delta": ["timestamp", "instrument", "timeframe", "delta", "buy_volume", "sell_volume", "imbalance", "delta_rate", "trade_count"],

@@ -7,6 +7,7 @@ field matching the EventType enum in client/src/services/data-source/DataSource.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
 
@@ -881,4 +882,32 @@ def serialize_options_ladder(
         "oi_coverage": snapshot.get("oi_coverage"),
         "gex_basis": snapshot.get("gex_basis"),
         "buckets": buckets_out,
+    }
+
+
+# KILLZONE_UPDATE — the current trading session (frontend v2 §4.3 / P3-0). The
+# scheduler models four continuous 24h sessions (SYDNEY/ASIA/LONDON/NEW_YORK),
+# always current — there is no multiplier/active/window field (the killzone-slot
+# machinery was removed). The static session windows ship in HELLO's ``sessions``
+# array, so the event carries only ``ts`` + ``name``.
+@dataclass(frozen=True)
+class KillzoneUpdate:
+    """WS-plane message: the current trading session and emission time.
+
+    ``name`` is ``KillzoneScheduler.get_current_session()`` verbatim (a bare
+    session string); published on the EventBus by the ``main.py`` killzone loop
+    and picked up by the WS server like the other broadcast events.
+    """
+
+    name: str
+    timestamp: datetime
+
+
+@register(KillzoneUpdate)
+def serialize_killzone_update(event: KillzoneUpdate) -> dict:
+    """Serialize KillzoneUpdate to the KILLZONE_UPDATE wire shape."""
+    return {
+        "eventType": "KILLZONE_UPDATE",
+        "ts": _serialize_datetime(event.timestamp),
+        "name": event.name,
     }

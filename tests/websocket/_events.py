@@ -41,6 +41,7 @@ from booksmart.options.uoa.types import (
     UOAEvent,
     UOASignalType,
 )
+from booksmart.websocket.serializers import KillzoneUpdate
 
 TS = datetime(2026, 6, 20, 12, 0, 0, tzinfo=timezone.utc)
 
@@ -300,3 +301,7 @@ def make_level_reaction(*, naked: bool = False, scenario: str | None = "S1_CONFI
         scenario=scenario,
         evidence={"path": "naked"} if naked else {"path": "eaten"},
     )
+
+
+def make_killzone_update(*, name: str = "NEW_YORK") -> KillzoneUpdate:
+    return KillzoneUpdate(name=name, timestamp=TS)

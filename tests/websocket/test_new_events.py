@@ -8,6 +8,7 @@ from booksmart.indicators.liquidity.cob import CobBlock, CobRow, CobSnapshot
 from booksmart.websocket import serializers as S
 from _events import (
     TS,
+    make_killzone_update,
     make_large_trade,
     make_large_trade_ft,
     make_level_reaction,
@@ -338,6 +339,24 @@ def test_options_ladder_size_cap() -> None:
         symbol="GC",
         timestamp=TS,
     )
+    assert _encoded_size(out) < SIZE_CAP
+
+
+# ── KILLZONE_UPDATE (P3-0 — current session, {ts, name}) ─────────────────────
+
+
+def test_killzone_update_fields_and_values() -> None:
+    out = S.serialize(make_killzone_update(name="LONDON"))
+    assert out["eventType"] == "KILLZONE_UPDATE"
+    assert _contract_fields("KILLZONE_UPDATE") <= set(out.keys())
+    # Bare session string, verbatim from the scheduler — no window/multiplier/
+    # active fields (sessions are continuous 24h, always current).
+    assert out["name"] == "LONDON"
+    assert out["ts"] == TS.isoformat()
+
+
+def test_killzone_update_size_cap() -> None:
+    out = S.serialize(make_killzone_update())
     assert _encoded_size(out) < SIZE_CAP
 
 
