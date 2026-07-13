@@ -218,6 +218,64 @@ describe('useChartHistory — 1D daily-branch generation race', () => {
   });
 });
 
+describe('useChartHistory — scroll-back trigger gating', () => {
+  it('does NOT auto-page at the live edge; pages only on a genuine leftward scroll', async () => {
+    const { ds, initialCall, scrollBackCalls } = makeDataSource();
+    const controller = makeController();
+    renderHook(() => useChartHistory(controller, 'gc', '5M'), { wrapper: makeWrapper(ds) });
+
+    await act(async () => {
+      const init = initialCall('gc');
+      if (!init) throw new Error('no initial gc load issued');
+      init.settled = true;
+      init.resolve({ bars: minuteBars(T0 - 599 * 60, 600) }); // → 120 5M bars, armed
+    });
+
+    // A range emit while the newest bar is visible (mount / live edge) must NOT
+    // page — `off` is small merely because the seed is < the trigger threshold.
+    act(() => {
+      controller.jumpToLive(); // emits a range change AT the live edge (atLive)
+    });
+    expect(scrollBackCalls()).toHaveLength(0);
+
+    // A genuine leftward scroll away from the live edge → one page.
+    act(() => {
+      controller.getEngine().setView({ off: 0, cnt: 12 });
+    });
+    expect(scrollBackCalls()).toHaveLength(1);
+  });
+
+  it('disarms after a non-empty page that added zero new older bars (no re-page loop)', async () => {
+    const { ds, initialCall, nextScrollBack, scrollBackCalls } = makeDataSource();
+    const controller = makeController();
+    renderHook(() => useChartHistory(controller, 'gc', '5M'), { wrapper: makeWrapper(ds) });
+
+    await act(async () => {
+      const init = initialCall('gc');
+      if (!init) throw new Error('no initial gc load issued');
+      init.settled = true;
+      init.resolve({ bars: minuteBars(T0 - 599 * 60, 600) });
+    });
+
+    act(() => {
+      controller.getEngine().setView({ off: 0, cnt: 12 });
+    });
+    const page1 = nextScrollBack();
+    if (!page1) throw new Error('no scroll-back page issued');
+
+    // The page returns only bars already in the buffer (dedup → zero new older) —
+    // treated as start of history, so a further scroll must NOT re-fire.
+    await act(async () => {
+      page1.settled = true;
+      page1.resolve({ bars: minuteBars(T0 - 599 * 60, 10) });
+    });
+    act(() => {
+      controller.getEngine().setView({ off: 5, cnt: 12 });
+    });
+    expect(scrollBackCalls()).toHaveLength(1);
+  });
+});
+
 describe('useChartHistory — 168h lookback ceiling', () => {
   it('disarms scroll-back once the raw span exceeds 168h (no empty page needed)', async () => {
     const { ds, initialCall, nextScrollBack, scrollBackCalls } = makeDataSource();

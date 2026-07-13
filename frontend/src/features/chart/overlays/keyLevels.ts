@@ -24,6 +24,9 @@ export interface KeyLevelsInput {
   tickSize: number;
   /** ε for the COB-merge (D9) + the naked-window, in ticks (COB gear default 3). */
   epsilonTicks: number;
+  /** current trading-day start (epoch s); daily rows at/after it are the developing
+   *  session and excluded from PDH/PDL/weekly. `null` → no filter (rows w/o time). */
+  dayBoundary: number | null;
   gear: KeyLevelsGear;
 }
 
@@ -42,7 +45,7 @@ interface Draft {
 
 /** Compose the displayed key-level line set from the live overlay data + gear. */
 export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
-  const { vp, keyLevels, dailyRows, naked, cobBlocks, anchorPrice, tickSize, epsilonTicks, gear } = input;
+  const { vp, keyLevels, dailyRows, naked, cobBlocks, anchorPrice, tickSize, epsilonTicks, dayBoundary, gear } = input;
   const drafts: Draft[] = [];
 
   if (gear.showStructural) {
@@ -58,12 +61,18 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
         pushValid(drafts, vp.priorDay.val, null, 'PD VAL');
       }
     }
-    // PDH/PDL = the prior (newest available) daily row; WEEKLY = last-5 extremes.
-    if (dailyRows.length > 0) {
-      const prior = dailyRows[dailyRows.length - 1];
+    // PDH/PDL = the prior (newest COMPLETED) daily row; WEEKLY = last-5 extremes.
+    // Drop the current session's row (time ≥ boundary) so PDH/PDL never collapse
+    // onto today's high/low (consistent with `tradingDay.priorDailyClose`).
+    const priorRows =
+      dayBoundary === null
+        ? dailyRows
+        : dailyRows.filter((r) => r.time === undefined || r.time < dayBoundary);
+    if (priorRows.length > 0) {
+      const prior = priorRows[priorRows.length - 1];
       pushValid(drafts, prior.high, null, 'PDH');
       pushValid(drafts, prior.low, null, 'PDL');
-      const window = dailyRows.slice(-5);
+      const window = priorRows.slice(-5);
       const wHigh = Math.max(...window.map((r) => r.high));
       const wLow = Math.min(...window.map((r) => r.low));
       pushValid(drafts, wHigh, null, 'WEEKLY HIGH');

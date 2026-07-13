@@ -88,6 +88,44 @@ describe('ChartEngine — golden-frame parity (deterministic, in jsdom)', () => 
   });
 });
 
+describe('ChartEngine — flash animation lifecycle (tracked rAF)', () => {
+  it('supersedes a prior flash chain and cancels the pending flash rAF on destroy', () => {
+    const requested: number[] = [];
+    const cancelled: number[] = [];
+    let nextId = 100;
+    // rAF that hands out unique ids and never invokes the callback (so the flash
+    // chain does not advance synchronously) — lets us observe request/cancel.
+    const raf: RafLike = {
+      request: () => {
+        const id = nextId++;
+        requested.push(id);
+        return id;
+      },
+      cancel: (h) => {
+        cancelled.push(h);
+      },
+    };
+    const canvas = document.createElement('canvas');
+    const wrap = document.createElement('div');
+    const gutter = document.createElement('div');
+    Object.defineProperty(wrap, 'clientWidth', { value: 800, configurable: true });
+    Object.defineProperty(wrap, 'clientHeight', { value: 400, configurable: true });
+    document.body.append(wrap, canvas, gutter);
+    const engine = new ChartEngine({ canvas, wrap, gutter, raf });
+    const bar = (time: number): MinuteBar => ({ time, open: 1, high: 1, low: 1, close: 1, volume: 0, bidVolume: 0, askVolume: 0 });
+    engine.setBars([bar(1_704_067_200), bar(1_704_067_500)]);
+    engine.setView({ off: 0, cnt: 2 });
+
+    engine.flashAt(1_704_067_200); // starts a chain → one flash rAF request
+    const firstFlash = requested.at(-1);
+    engine.flashAt(1_704_067_500); // supersede → cancels the prior flash rAF
+    expect(cancelled).toContain(firstFlash);
+    const pendingFlash = requested.at(-1);
+    engine.destroy(); // cancels the still-pending flash rAF
+    expect(cancelled).toContain(pendingFlash);
+  });
+});
+
 describe('ChartEngine — visible range + OHLC sink', () => {
   it('reports the visible range and feeds the hovered-else-last bar to the OHLC sink', () => {
     const { engine } = makeEngine();

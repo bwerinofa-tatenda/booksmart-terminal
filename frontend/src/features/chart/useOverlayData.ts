@@ -36,7 +36,7 @@ import { composeLevels } from './overlays/compose';
 import {
   addFtId,
   createOverlayData,
-  pushRing,
+  pushRingUnique,
   putKeyLevel,
   resetOverlayData,
   RING_CAPS,
@@ -162,7 +162,7 @@ export function useOverlayData(
         const side = markerSide(ev.event_type);
         const px = finiteNumber(ev.price_level);
         if (side === null || px === null) return;
-        pushRing(
+        const inserted = pushRingUnique(
           data.markers,
           {
             ts: finiteNumber(ev.timestamp) ?? 0,
@@ -172,8 +172,9 @@ export function useOverlayData(
             atKeyLevel: ev.at_key_level === true,
           },
           RING_CAPS.marker,
+          (a, b) => a.ts === b.ts && a.price === b.price && a.side === b.side,
         );
-        recompose();
+        if (inserted) recompose();
       }),
       ds.subscribe<OptionsLadderEvent>(product, 'OPTIONS_LADDER', (ev) => {
         data.buckets = parseLadderBuckets(ev.buckets);
@@ -184,14 +185,15 @@ export function useOverlayData(
         if (px === null) return;
         const ts = finiteNumber(ev.ts) ?? 0;
         data.naked.set(roundToTick(px, tickOf()), { ts, naked: ev.naked === true });
-        pushRing(data.reactions, { ts, price: px }, RING_CAPS.ring);
+        // naked map is keyed (idempotent); dedup only the reactions ring on replay.
+        pushRingUnique(data.reactions, { ts, price: px }, RING_CAPS.ring, (a, b) => a.ts === b.ts && a.price === b.price);
         recompose();
       }),
       ds.subscribe<LargeTradeEvent>(product, 'LARGE_TRADE', (ev) => {
         const px = finiteNumber(ev.price);
         const vol = finiteNumber(ev.volume);
         if (px === null || vol === null) return;
-        pushRing(
+        const inserted = pushRingUnique(
           data.largeTrades,
           {
             ts: finiteNumber(ev.ts) ?? 0,
@@ -202,8 +204,9 @@ export function useOverlayData(
             threshold: finiteNumber(ev.threshold) ?? Infinity,
           },
           RING_CAPS.ring,
+          (a, b) => a.tradeId === b.tradeId,
         );
-        redraw();
+        if (inserted) redraw();
       }),
       ds.subscribe<LargeTradeFtEvent>(product, 'LARGE_TRADE_FT', (ev) => {
         if (ev.originating_trade_id !== undefined && ev.originating_trade_id !== null) {
@@ -215,23 +218,25 @@ export function useOverlayData(
         const px = finiteNumber(ev.price_level);
         const vol = finiteNumber(ev.volume);
         if (px === null || vol === null) return;
-        pushRing(
+        const inserted = pushRingUnique(
           data.absorption,
           { ts: finiteNumber(ev.timestamp) ?? 0, price: px, side: sideBS(ev.side), volume: vol },
           RING_CAPS.ring,
+          (a, b) => a.ts === b.ts && a.price === b.price && a.side === b.side,
         );
-        redraw();
+        if (inserted) redraw();
       }),
       ds.subscribe<SweepEvent>(product, 'SWEEP', (ev) => {
         const px = finiteNumber(ev.price_level);
         const vol = finiteNumber(ev.volume);
         if (px === null || vol === null) return;
-        pushRing(
+        const inserted = pushRingUnique(
           data.sweeps,
           { ts: finiteNumber(ev.timestamp) ?? 0, price: px, side: sideBS(ev.side), volume: vol },
           RING_CAPS.ring,
+          (a, b) => a.ts === b.ts && a.price === b.price && a.side === b.side,
         );
-        redraw();
+        if (inserted) redraw();
       }),
     ];
 
@@ -306,7 +311,8 @@ function parseDailyLevels(reply: unknown): DailyLevel[] {
     const high = finiteNumber(raw.high);
     const low = finiteNumber(raw.low);
     if (high === null || low === null) continue;
-    out.push({ high, low });
+    const t = finiteNumber(raw.time) ?? finiteNumber(raw.ts) ?? finiteNumber(raw.timestamp);
+    out.push(t === null ? { high, low } : { high, low, time: t });
   }
   return out;
 }

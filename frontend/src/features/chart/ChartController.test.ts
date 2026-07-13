@@ -99,6 +99,19 @@ describe('ChartController — history seeding', () => {
     expect(after.toTs).toBe(before.toTs);
     expect(after.off).toBe(before.off + 60);
   });
+
+  it('scrollToTs accepts a ts inside the developing bucket, rejects one past it', () => {
+    const { controller } = makeController(); // default 5M → 300s buckets
+    controller.replaceMinuteHistory(minuteBars(T0, 300, 100));
+    const lastBucket = controller.getVisibleRange().toTs; // developing 5M bucket START
+    if (lastBucket === null) throw new Error('no visible range');
+    // 250s into the 300s developing bucket → in-window (pre-fix used last.time+1).
+    expect(controller.scrollToTs(lastBucket + 250)).toBe(true);
+    // at the next (not-yet-loaded) bucket start → outside the buffer.
+    expect(controller.scrollToTs(lastBucket + 300)).toBe(false);
+    // older than the first loaded bar → outside the buffer.
+    expect(controller.scrollToTs(T0 - 1000)).toBe(false);
+  });
 });
 
 describe('ChartController — live tick apply', () => {
@@ -112,6 +125,33 @@ describe('ChartController — live tick apply', () => {
     expect(last.close).toBe(105);
     expect(last.high).toBeGreaterThanOrEqual(105);
     expect(last.volume).toBe(volBefore + 7);
+  });
+
+  it('drops a malformed trade (NaN price/volume) without poisoning the bar', () => {
+    const { controller } = makeController();
+    controller.replaceMinuteHistory(minuteBars(T0, 10, 100));
+    const before = lastBar(controller);
+    // BBO silent → this trade would otherwise drive price + volume.
+    controller.applyTrade({ trade_id: 'bad-v', price: 105, volume: NaN, side: 'BUY', exchange_timestamp: rawLast(10) + 5 });
+    controller.applyTrade({ trade_id: 'bad-p', price: NaN, volume: 7, side: 'BUY', exchange_timestamp: rawLast(10) + 6 });
+    const after = lastBar(controller);
+    expect(after.volume).toBe(before.volume); // neither malformed trade added volume
+    expect(Number.isFinite(after.close)).toBe(true);
+    expect(after.close).toBe(before.close); // price not poisoned
+    // a subsequent VALID trade with a fresh id still applies (dedup ring not consumed)
+    controller.applyTrade({ trade_id: 'good', price: 106, volume: 4, side: 'BUY', exchange_timestamp: rawLast(10) + 7 });
+    expect(lastBar(controller).volume).toBe(before.volume + 4);
+  });
+
+  it('preserves ticks accrued before the initial hydrate (replaceMinuteHistory merges)', () => {
+    const { controller } = makeController();
+    // A trade arrives BEFORE any history load → creates a developing bar.
+    controller.applyTrade({ trade_id: 'pre', price: 111, volume: 9, side: 'BUY', exchange_timestamp: T0 + 600 });
+    expect(controller.newestRawEpoch()).toBe(T0 + 600);
+    // Initial hydrate returns only OLDER history — the accrued bar must survive.
+    controller.replaceMinuteHistory(minuteBars(T0, 5, 100));
+    expect(controller.newestRawEpoch()).toBe(T0 + 600); // not clobbered to T0+240
+    expect(controller.lastPrice()).toBe(111);
   });
 
   it('dedups by trade_id (volume added once)', () => {

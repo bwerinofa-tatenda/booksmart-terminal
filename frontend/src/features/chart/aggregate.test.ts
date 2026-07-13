@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aggregateBars, buildDailyBuffer, normalizeBarRow, normalizeBarRows, TF_SECONDS, toEpochSeconds } from './aggregate';
+import { aggregateBars, assembleDailyBuffer, buildDailyBuffer, normalizeBarRow, normalizeBarRows, TF_SECONDS, toEpochSeconds } from './aggregate';
 import type { MinuteBar } from './engine/types';
 
 function minute(time: number, o: number, h: number, l: number, c: number, v = 10): MinuteBar {
@@ -28,8 +28,13 @@ describe('normalizeBarRow', () => {
     expect(bar).toEqual({ time: 1_704_067_200, open: 10, high: 12, low: 9, close: 11, volume: 5, bidVolume: 0, askVolume: 5 });
   });
   it('accepts ts / timestamp cursor fields', () => {
-    expect(normalizeBarRow({ ts: 100, close: 5 })?.time).toBe(100);
-    expect(normalizeBarRow({ timestamp: 200, close: 5 })?.time).toBe(200);
+    expect(normalizeBarRow({ ts: 120, close: 5 })?.time).toBe(120);
+    expect(normalizeBarRow({ timestamp: 180, close: 5 })?.time).toBe(180);
+  });
+  it('floors an off-minute row time to the minute boundary (live/history dedup identity)', () => {
+    // 2024-01-01T00:00:30Z (30s past the minute) → floors to 00:00:00.
+    expect(normalizeBarRow({ time: 1_704_067_230, close: 5 })?.time).toBe(1_704_067_200);
+    expect(normalizeBarRow({ ts: 100, close: 5 })?.time).toBe(60);
   });
   it('rejects rows without a usable time or close', () => {
     expect(normalizeBarRow({ open: 1 })).toBeNull();
@@ -39,13 +44,13 @@ describe('normalizeBarRow', () => {
 describe('normalizeBarRows dedup + sort', () => {
   it('dedups by time (newest wins) and sorts ascending', () => {
     const rows = normalizeBarRows([
-      { time: 300, close: 2 },
-      { time: 100, close: 1 },
-      { time: 300, close: 9 }, // duplicate time — later wins
+      { time: 360, close: 2 },
+      { time: 120, close: 1 },
+      { time: 360, close: 9 }, // duplicate time — later wins
     ]);
     expect(rows.map((r) => [r.time, r.close])).toEqual([
-      [100, 1],
-      [300, 9],
+      [120, 1],
+      [360, 9],
     ]);
   });
 });
@@ -91,5 +96,29 @@ describe('buildDailyBuffer', () => {
   it('returns the daily rows unchanged when there is no live tail', () => {
     const buf = buildDailyBuffer([{ time: 100, close: 5 }], [], Date.UTC(2024, 0, 1, 10, 0, 0));
     expect(buf).toHaveLength(1);
+  });
+});
+
+describe('assembleDailyBuffer (incremental developing candle)', () => {
+  const boundary = 1_704_067_200; // 60-aligned
+  const daily = normalizeBarRows([
+    { time: boundary - 2 * 86_400, open: 1, high: 2, low: 1, close: 2, volume: 100 },
+    { time: boundary - 86_400, open: 2, high: 3, low: 2, close: 3, volume: 100 },
+  ]);
+
+  it('aggregates only the raw suffix at/after the boundary (older bars ignored)', () => {
+    const raw = [
+      minute(boundary - 300, 9, 9, 9, 9, 999), // BEFORE the boundary — must NOT count
+      minute(boundary + 60, 3, 4, 3, 3.5, 10),
+      minute(boundary + 120, 3.5, 5, 3, 4, 20),
+    ];
+    const buf = assembleDailyBuffer(daily, raw, boundary);
+    expect(buf).toHaveLength(3);
+    expect(buf[2]).toMatchObject({ time: boundary, open: 3, high: 5, low: 3, close: 4, volume: 30 });
+  });
+
+  it('returns the daily rows unchanged when no raw bar reaches the boundary', () => {
+    const raw = [minute(boundary - 120, 9, 9, 9, 9, 5)];
+    expect(assembleDailyBuffer(daily, raw, boundary)).toHaveLength(2);
   });
 });

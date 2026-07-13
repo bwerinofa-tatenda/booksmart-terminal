@@ -48,7 +48,13 @@ function num(v: unknown): number | null {
 export function normalizeBarRow(row: unknown): MinuteBar | null {
   if (typeof row !== 'object' || row === null) return null;
   const r = row as Record<string, unknown>;
-  const time = toEpochSeconds(r.time ?? r.ts ?? r.timestamp);
+  const rawTime = toEpochSeconds(r.time ?? r.ts ?? r.timestamp);
+  // Floor to the minute so a history row and a live tick that fall in the same
+  // minute share ONE identity (live ticks bucket via floor(epoch/60)·60 in the
+  // controller). A non-minute-aligned row would otherwise dup / trip the
+  // append-forward out-of-order guard. Daily rows are already minute-aligned
+  // (21:00/00:00 UTC), so this is a no-op for them.
+  const time = rawTime === null ? null : Math.floor(rawTime / 60) * 60;
   const close = num(r.close);
   if (time === null || close === null) return null;
   const open = num(r.open) ?? close;
@@ -119,18 +125,47 @@ export function buildDailyBuffer(
   rawBars: readonly MinuteBar[],
   nowMs: number = Date.now(),
 ): MinuteBar[] {
-  const daily = normalizeBarRows(dailyRows);
-  const boundary = tradingDayStartEpoch(nowMs);
-  const todays = rawBars.filter((b) => b.time >= boundary);
-  if (todays.length === 0) return daily;
+  return assembleDailyBuffer(normalizeBarRows(dailyRows), rawBars, tradingDayStartEpoch(nowMs));
+}
 
-  let high = todays[0].high;
-  let low = todays[0].low;
-  let close = todays[0].close;
+/** First index of `bars` (ascending by time) with `time >= boundary`, or length. */
+function firstIndexAtOrAfter(bars: readonly MinuteBar[], boundary: number): number {
+  let lo = 0;
+  let hi = bars.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (bars[mid].time < boundary) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/**
+ * Assemble the 1D buffer from PRE-NORMALIZED daily rows + the raw 1-min buffer,
+ * given the trading-day boundary. The developing candle is aggregated ONLY over
+ * today's minute slice (binary-searched suffix — never re-normalizes the daily
+ * rows nor allocates a filter over the whole raw buffer), so it is cheap enough
+ * to call on every live tick on 1D. Behavior is identical to the pre-P4 full
+ * rebuild: no live tail → the daily rows unchanged; a developing candle not
+ * strictly newer than the last daily row merges into it rather than mis-ordering.
+ */
+export function assembleDailyBuffer(
+  dailyNormalized: readonly MinuteBar[],
+  rawBars: readonly MinuteBar[],
+  boundary: number,
+): MinuteBar[] {
+  const start = firstIndexAtOrAfter(rawBars, boundary);
+  if (start >= rawBars.length) return dailyNormalized.slice();
+
+  const first = rawBars[start];
+  let high = first.high;
+  let low = first.low;
+  let close = first.close;
   let volume = 0;
   let bidVolume = 0;
   let askVolume = 0;
-  for (const b of todays) {
+  for (let i = start; i < rawBars.length; i++) {
+    const b = rawBars[i];
     if (b.high > high) high = b.high;
     if (b.low < low) low = b.low;
     close = b.close;
@@ -140,7 +175,7 @@ export function buildDailyBuffer(
   }
   const developing: MinuteBar = {
     time: boundary,
-    open: todays[0].open,
+    open: first.open,
     high,
     low,
     close,
@@ -148,7 +183,7 @@ export function buildDailyBuffer(
     bidVolume,
     askVolume,
   };
-  const lastDaily = daily.length ? daily[daily.length - 1] : null;
+  const lastDaily = dailyNormalized.length ? dailyNormalized[dailyNormalized.length - 1] : null;
   if (lastDaily && developing.time <= lastDaily.time) {
     // Developing candle not strictly newer (mock daily anchor differs from the
     // live clock) — merge into the last daily row instead of mis-ordering.
@@ -156,7 +191,7 @@ export function buildDailyBuffer(
     if (developing.high > merged.high) merged.high = developing.high;
     if (developing.low < merged.low) merged.low = developing.low;
     merged.close = developing.close;
-    return [...daily.slice(0, -1), merged];
+    return [...dailyNormalized.slice(0, -1), merged];
   }
-  return [...daily, developing];
+  return [...dailyNormalized, developing];
 }

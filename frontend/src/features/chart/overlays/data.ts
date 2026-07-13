@@ -28,10 +28,13 @@ export interface VpLive {
   priorDay: { poc: number; vah: number; val: number } | null;
 }
 
-/** A prior-session daily bar high/low (PDH/PDL/weekly composition). */
+/** A prior-session daily bar high/low (PDH/PDL/weekly composition). `time` (epoch
+ *  seconds) lets the composer drop the current session's row if the server ever
+ *  includes it; absent time → treated as a prior completed day (kept). */
 export interface DailyLevel {
   high: number;
   low: number;
+  time?: number;
 }
 
 /** Latest LEVEL_REACTION naked flag per rounded level price. */
@@ -143,11 +146,24 @@ export function resetOverlayData(d: OverlayLiveData): void {
   d.signals = [];
 }
 
-/** Push onto a bounded ring (newest-last); returns the ring for chaining. */
-export function pushRing<T>(ring: T[], item: T, cap: number): T[] {
+/**
+ * Push onto a bounded ring only if no item with the same identity is already
+ * present (§0 dedup lesson) — so a reconnect ring-buffer REPLAY doesn't double
+ * insert visible marks / consume the ring cap with duplicates. Scans the ring
+ * (bounded, small caps) newest-first. Returns true if inserted, false on a dup.
+ */
+export function pushRingUnique<T>(
+  ring: T[],
+  item: T,
+  cap: number,
+  sameKey: (a: T, b: T) => boolean,
+): boolean {
+  for (let i = ring.length - 1; i >= 0; i--) {
+    if (sameKey(ring[i], item)) return false;
+  }
   ring.push(item);
   if (ring.length > cap) ring.splice(0, ring.length - cap);
-  return ring;
+  return true;
 }
 
 /** Add an FT originating-trade id to the bounded dedup set (oldest-evicted at cap). */

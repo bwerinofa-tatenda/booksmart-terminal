@@ -9,6 +9,7 @@
 
 import type { LevelsData } from '../engine/types';
 import type { ProductOverlaySettings } from '../../../store/overlaySettings';
+import { tradingDayStartEpoch } from '../../../products/tradingDay';
 import { composeCob } from './cob';
 import { composeGex } from './gex';
 import { composeKeyLevels } from './keyLevels';
@@ -35,6 +36,7 @@ export function composeLevels(input: ComposeInput): LevelsData {
     anchorPrice: lastPrice,
     tickSize,
     epsilonTicks: settings.cobGear.dedupEpsilonTicks,
+    dayBoundary: tradingDayStartEpoch(nowSec * 1000),
     gear: settings.keyLevelsGear,
   });
 

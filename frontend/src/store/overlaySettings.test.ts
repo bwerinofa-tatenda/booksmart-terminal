@@ -52,4 +52,31 @@ describe('withOverlayDefaults', () => {
   it('undefined → a fresh default clone', () => {
     expect(withOverlayDefaults()).toEqual(OVERLAY_DEFAULTS);
   });
+
+  it('coerces junk enums + non-numeric gear fields back to defaults (settings-sync blob)', () => {
+    const filled = withOverlayDefaults({
+      pins: 'yes',
+      keyLevelsGear: { density: 'junk' },
+      largeTradesGear: { sizeMode: 42, staticPx: 'big' },
+      stackPullGear: { lookbackMin: NaN, maxMarks: null },
+      gexGear: { dte: 'nope' },
+    } as never);
+    expect(filled.pins).toBe(false); // non-boolean → default
+    expect(filled.keyLevelsGear.density).toBe('clustered'); // junk enum → default
+    expect(filled.largeTradesGear.sizeMode).toBe('relative'); // junk enum → default
+    expect(filled.largeTradesGear.staticPx).toBe(8); // non-numeric → default (no NaN radius)
+    expect(filled.stackPullGear.lookbackMin).toBe(30); // NaN → default
+    expect(filled.stackPullGear.maxMarks).toBe(50); // null → default
+    expect(filled.gexGear.dte).toBe('follow'); // junk enum → default
+  });
+
+  it('keeps valid supplied values (does not clobber good input)', () => {
+    const filled = withOverlayDefaults({
+      largeTradesGear: { sizeMode: 'static', staticPx: 12 },
+      stackPullGear: { lookbackMin: 5 },
+    } as never);
+    expect(filled.largeTradesGear.sizeMode).toBe('static');
+    expect(filled.largeTradesGear.staticPx).toBe(12);
+    expect(filled.stackPullGear.lookbackMin).toBe(5);
+  });
 });

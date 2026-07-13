@@ -13,7 +13,8 @@
  */
 
 import type { SessionSpec } from '../../types/hello';
-import { aggregateBars, buildDailyBuffer, normalizeBarRows, TF_SECONDS, toEpochSeconds } from './aggregate';
+import { tradingDayStartEpoch } from '../../products/tradingDay';
+import { aggregateBars, assembleDailyBuffer, normalizeBarRows, TF_SECONDS, toEpochSeconds } from './aggregate';
 import { ChartEngine, type ChartEngineOptions } from './engine/ChartEngine';
 import { followLive, shiftForPrepend } from './engine/view';
 import type {
@@ -63,6 +64,9 @@ export class ChartController {
   private rawBars: MinuteBar[] = [];
   private aggBuffer: MinuteBar[] = [];
   private dailyRows: unknown[] = [];
+  /** Normalized+sorted `dailyRows` cache — recomputed only when the rows change,
+   *  so the per-tick 1D developing-candle rebuild never re-normalizes them. */
+  private dailyNormalized: MinuteBar[] = [];
   private tf: ChartTf = '5M';
   private generation = 0;
 
@@ -90,7 +94,11 @@ export class ChartController {
 
   /** Initial load / re-seed the 1-min buffer; opens AT the live edge (§4.9). */
   replaceMinuteHistory(bars: MinuteBar[]): void {
-    this.rawBars = dedupSortByTime(bars);
+    // Merge newest-wins (like prependMinuteHistory) rather than replacing: ticks
+    // that accrued between subscribe and this initial (or reconnect re-)hydrate
+    // live in `rawBars`, and their trade_ids are already in the dedup ring —
+    // discarding them would drop the developing bar permanently.
+    this.rawBars = dedupSortByTime([...bars, ...this.rawBars]);
     this.reaggregate();
     this.engine.applyLiveView();
   }
@@ -108,6 +116,7 @@ export class ChartController {
   /** 1D: replace the daily-bar series (developing candle from today's 1-min). */
   replaceDailyHistory(rows: unknown[]): void {
     this.dailyRows = rows;
+    this.dailyNormalized = normalizeBarRows(rows);
     if (this.tf === '1D') {
       this.reaggregate();
       this.engine.applyLiveView();
@@ -119,6 +128,7 @@ export class ChartController {
     if (rows.length === 0) return;
     const before = this.aggBuffer.length;
     this.dailyRows = [...rows, ...this.dailyRows];
+    this.dailyNormalized = normalizeBarRows(this.dailyRows);
     if (this.tf === '1D') {
       this.reaggregate();
       const added = this.aggBuffer.length - before;
@@ -138,8 +148,7 @@ export class ChartController {
 
   /** Oldest daily row epoch (1D scroll-back cursor). */
   oldestDailyEpoch(): number | null {
-    const rows = normalizeBarRows(this.dailyRows);
-    return rows.length ? rows[0].time : null;
+    return this.dailyNormalized.length ? this.dailyNormalized[0].time : null;
   }
 
   /** Last aggregated-bar close = the live price (P4b key-level sup/res anchor). */
@@ -151,21 +160,31 @@ export class ChartController {
   /* -- live ticks (hot path — NEVER through React) ------------------------ */
 
   applyPriceTick(t: PriceTickInput): void {
+    if (this.disposed) return;
     const ts = toEpochSeconds(t.timestamp);
     if (ts === null || !Number.isFinite(t.price)) return;
-    // PRICE_TICK is primary price for 5s; each tick resets the watchdog.
+    // Only an ACCEPTED (append-forward) tick is evidence that ticks are flowing —
+    // a delayed/out-of-order tick must NOT reset the watchdog (which would keep
+    // BBO "primary" and suppress valid TRADE price for 5s).
+    if (!this.applyToBuffer(ts, t.price, 0, null, true)) return;
+    // PRICE_TICK is primary price for 5s; each accepted tick resets the watchdog.
     this.bboActive = true;
     if (this.bboWatchdog !== null) this.clearTimeoutFn(this.bboWatchdog);
     this.bboWatchdog = this.setTimeoutFn(() => {
       this.bboActive = false;
       this.bboWatchdog = null;
     }, BBO_WATCHDOG_MS);
-    this.applyToBuffer(ts, t.price, 0, null, true);
   }
 
   applyTrade(t: TradeInput): void {
+    if (this.disposed) return;
     const ts = toEpochSeconds(t.exchange_timestamp);
     if (ts === null) return;
+    // Drop a malformed print outright (mirror applyPriceTick) — one NaN/±Inf
+    // price or volume would otherwise poison the developing bar's OHLC/volume
+    // sums permanently. Guard BEFORE touching dedup state so a valid retransmit
+    // is still accepted.
+    if (!Number.isFinite(t.price) || !Number.isFinite(t.volume) || t.volume < 0) return;
     // dedup: trade_id ring + non-decreasing exchange_timestamp guard.
     if (this.tradeSet.has(t.trade_id)) return;
     if (ts < this.lastTradeTs) return;
@@ -251,7 +270,9 @@ export class ChartController {
   }
 
   scrollToTs(tsEpoch: number): boolean {
-    return this.engine.scrollToTs(tsEpoch);
+    // Pass the active TF's bucket width so a ts inside the developing (last)
+    // bucket counts as in-window instead of being rejected as "outside buffer".
+    return this.engine.scrollToTs(tsEpoch, TF_SECONDS[this.tf]);
   }
 
   flashAt(tsEpoch: number): void {
@@ -291,6 +312,7 @@ export class ChartController {
   resetForProduct(): number {
     this.rawBars = [];
     this.dailyRows = [];
+    this.dailyNormalized = [];
     this.tradeRing.length = 0;
     this.tradeSet.clear();
     this.lastTradeTs = 0;
@@ -321,7 +343,7 @@ export class ChartController {
   private reaggregate(): void {
     this.aggBuffer =
       this.tf === '1D'
-        ? buildDailyBuffer(this.dailyRows, this.rawBars)
+        ? assembleDailyBuffer(this.dailyNormalized, this.rawBars, tradingDayStartEpoch())
         : aggregateBars(this.rawBars, TF_SECONDS[this.tf]);
     this.engine.setBars(this.aggBuffer);
   }
@@ -337,11 +359,11 @@ export class ChartController {
     volume: number,
     side: 'B' | 'S' | null,
     updatePrice: boolean,
-  ): void {
-    if (this.disposed) return;
+  ): boolean {
+    if (this.disposed) return false;
     const minuteBucket = Math.floor(tsSec / MINUTE) * MINUTE;
     const rawLast = this.rawBars[this.rawBars.length - 1] as MinuteBar | undefined;
-    if (rawLast && minuteBucket < rawLast.time) return; // out of order
+    if (rawLast && minuteBucket < rawLast.time) return false; // out of order
 
     const bidAdd = side === 'B' ? volume : 0;
     const askAdd = side === 'S' ? volume : 0;
@@ -377,14 +399,16 @@ export class ChartController {
     }
 
     this.syncLastBucket();
+    return true;
   }
 
   /** Recompute the last aggregated bucket from the raw tail; follow the live edge. */
   private syncLastBucket(): void {
     if (this.tf === '1D') {
-      // developing daily candle — rebuild from daily rows + today's 1-min buffer.
+      // developing daily candle — rebuild ONLY the today-slice candle from the
+      // cached normalized daily rows (no per-tick re-normalize / full-buffer scan).
       const prevN = this.aggBuffer.length;
-      this.aggBuffer = buildDailyBuffer(this.dailyRows, this.rawBars);
+      this.aggBuffer = assembleDailyBuffer(this.dailyNormalized, this.rawBars, tradingDayStartEpoch());
       this.engine.setBars(this.aggBuffer);
       this.followOrInvalidate(prevN, this.aggBuffer.length);
       return;

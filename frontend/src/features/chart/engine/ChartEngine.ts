@@ -89,6 +89,9 @@ export class ChartEngine {
   private hoverI = -1;
   private hoverY = -1;
   private flash: { index: number; start: number } | null = null;
+  /** Handle of the in-flight flash-animation rAF (tracked so it can be cancelled
+   *  on `destroy()` and superseded by a repeat `flashAt` — no stacked chains). */
+  private flashRaf: number | null = null;
   private readonly overlays: Overlay[] = [];
 
   // -- sinks --------------------------------------------------------------
@@ -288,10 +291,13 @@ export class ChartEngine {
    * Center the view on the bar containing `tsEpoch` (§2.5 `scrollToTs`, P6
    * Locate). Returns false if `tsEpoch` is outside the loaded buffer.
    */
-  scrollToTs(tsEpoch: number): boolean {
+  scrollToTs(tsEpoch: number, bucketWidth = 1): boolean {
     const n = this.bars.length;
     if (n === 0) return false;
-    if (tsEpoch < this.bars[0].time || tsEpoch > this.bars[n - 1].time + 1) {
+    // `bars[n-1].time` is the developing bucket's START; a ts anywhere inside that
+    // bucket ([start, start+bucketWidth)) is in-window. Only reject a ts strictly
+    // older than the first bar or at/after the next (not-yet-loaded) bucket.
+    if (tsEpoch < this.bars[0].time || tsEpoch >= this.bars[n - 1].time + bucketWidth) {
       // outside the loaded buffer (older OR newer) — caller pages history / toasts.
       return false;
     }
@@ -309,6 +315,11 @@ export class ChartEngine {
   flashAt(tsEpoch: number): void {
     const index = this.indexForTs(tsEpoch);
     if (index < 0) return;
+    // Supersede any in-flight flash chain so repeated calls don't stack.
+    if (this.flashRaf !== null) {
+      this.raf.cancel(this.flashRaf);
+      this.flashRaf = null;
+    }
     this.flash = { index, start: this.now() };
     this.animateFlash();
   }
@@ -326,6 +337,10 @@ export class ChartEngine {
 
   destroy(): void {
     this.disposed = true;
+    if (this.flashRaf !== null) {
+      this.raf.cancel(this.flashRaf);
+      this.flashRaf = null;
+    }
     this.scheduler.dispose();
     this.canvas.removeEventListener('mousemove', this.onMouseMove);
     this.canvas.removeEventListener('wheel', this.onWheel);
@@ -375,6 +390,7 @@ export class ChartEngine {
   /* -- flash animation ---------------------------------------------------- */
 
   private animateFlash(): void {
+    this.flashRaf = null;
     if (this.disposed || !this.flash) return;
     this.invalidate();
     const elapsed = this.now() - this.flash.start;
@@ -383,7 +399,7 @@ export class ChartEngine {
       this.invalidate();
       return;
     }
-    this.raf.request(() => this.animateFlash());
+    this.flashRaf = this.raf.request(() => this.animateFlash());
   }
 
   /* -- helpers ------------------------------------------------------------ */
@@ -442,8 +458,16 @@ export class ChartEngine {
     const W = this.wrap.clientWidth;
     const H = this.wrap.clientHeight;
     if (!W || !H) return;
-    this.canvas.width = W * dpr;
-    this.canvas.height = H * dpr;
+    // Only reassign the backing store when the pixel size actually changes —
+    // assigning canvas.width/height reallocates the buffer even to the same value,
+    // and this runs on the hot per-frame path. `clearRect` below still clears every
+    // frame, so guarding this does not change the rendered output.
+    const pw = W * dpr;
+    const ph = H * dpr;
+    if (this.canvas.width !== pw || this.canvas.height !== ph) {
+      this.canvas.width = pw;
+      this.canvas.height = ph;
+    }
     const x = this.canvas.getContext('2d');
     if (!x) return;
     x.setTransform(dpr, 0, 0, dpr, 0, 0);

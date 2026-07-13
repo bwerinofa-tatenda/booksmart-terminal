@@ -105,19 +105,83 @@ export const OVERLAY_DEFAULTS: ProductOverlaySettings = {
   pinsGear: { absorption: true, sweeps: true, reactions: true, signals: true, sizeMode: 'relative' },
 };
 
-/** Fill any missing top-level/gear fields from defaults (older persisted blobs). */
+const DENSITIES: readonly LabelDensity[] = ['all', 'clustered', 'minimal'];
+const SIZE_MODES: readonly SizeMode[] = ['relative', 'static'];
+const GEX_DTES: readonly GexDte[] = ['follow', 'all', '0dte', '1dte', 'weekly', 'monthly'];
+
+function bool(v: unknown, fallback: boolean): boolean {
+  return typeof v === 'boolean' ? v : fallback;
+}
+function finite(v: unknown, fallback: number): number {
+  return typeof v === 'number' && Number.isFinite(v) ? v : fallback;
+}
+function enumOf<T extends string>(v: unknown, allowed: readonly T[], fallback: T): T {
+  return allowed.includes(v as T) ? (v as T) : fallback;
+}
+
+/**
+ * Coerce a (possibly server-supplied, possibly malformed) partial into a valid
+ * `ProductOverlaySettings`: every enum is allowlisted and every numeric gear field
+ * is validated finite, falling back to `OVERLAY_DEFAULTS`. This runs on the D17
+ * settings-sync server blob, so a junk `density`/`sizeMode`/non-numeric gear must
+ * not reach the draw pass (`DENSITY_CAP[undefined]`, `Math.max(1, NaN)` radii →
+ * silent no-draw). Mirrors `withChartDefaults`.
+ */
 export function withOverlayDefaults(partial?: Partial<ProductOverlaySettings>): ProductOverlaySettings {
   if (!partial) return cloneDefaults();
+  const d = OVERLAY_DEFAULTS;
+  const p = partial as Record<string, unknown> & Partial<ProductOverlaySettings>;
+  const kl = { ...d.keyLevelsGear, ...partial.keyLevelsGear };
+  const cob = { ...d.cobGear, ...partial.cobGear };
+  const lt = { ...d.largeTradesGear, ...partial.largeTradesGear };
+  const sp = { ...d.stackPullGear, ...partial.stackPullGear };
+  const gx = { ...d.gexGear, ...partial.gexGear };
+  const pn = { ...d.pinsGear, ...partial.pinsGear };
   return {
-    ...OVERLAY_DEFAULTS,
-    ...partial,
-    keyLevelsGear: { ...OVERLAY_DEFAULTS.keyLevelsGear, ...partial.keyLevelsGear },
-    cobGear: { ...OVERLAY_DEFAULTS.cobGear, ...partial.cobGear },
-    largeTradesGear: { ...OVERLAY_DEFAULTS.largeTradesGear, ...partial.largeTradesGear },
-    stackPullGear: { ...OVERLAY_DEFAULTS.stackPullGear, ...partial.stackPullGear },
-    gexGear: { ...OVERLAY_DEFAULTS.gexGear, ...partial.gexGear },
-    sessionsGear: { ...OVERLAY_DEFAULTS.sessionsGear, ...partial.sessionsGear },
-    pinsGear: { ...OVERLAY_DEFAULTS.pinsGear, ...partial.pinsGear },
+    kl: bool(p.kl, d.kl),
+    cob: bool(p.cob, d.cob),
+    lt: bool(p.lt, d.lt),
+    lqm: bool(p.lqm, d.lqm),
+    gex: bool(p.gex, d.gex),
+    sess: bool(p.sess, d.sess),
+    pins: bool(p.pins, d.pins),
+    keyLevelsGear: {
+      density: enumOf(kl.density, DENSITIES, d.keyLevelsGear.density),
+      showLiquidity: bool(kl.showLiquidity, d.keyLevelsGear.showLiquidity),
+      showStructural: bool(kl.showStructural, d.keyLevelsGear.showStructural),
+    },
+    cobGear: {
+      minBlockSize: finite(cob.minBlockSize, d.cobGear.minBlockSize),
+      dedupEpsilonTicks: finite(cob.dedupEpsilonTicks, d.cobGear.dedupEpsilonTicks),
+    },
+    largeTradesGear: {
+      minPrintSize: finite(lt.minPrintSize, d.largeTradesGear.minPrintSize),
+      sizeMode: enumOf(lt.sizeMode, SIZE_MODES, d.largeTradesGear.sizeMode),
+      staticPx: finite(lt.staticPx, d.largeTradesGear.staticPx),
+      ftBadges: bool(lt.ftBadges, d.largeTradesGear.ftBadges),
+    },
+    stackPullGear: {
+      lookbackMin: finite(sp.lookbackMin, d.stackPullGear.lookbackMin),
+      maxMarks: finite(sp.maxMarks, d.stackPullGear.maxMarks),
+      atKeyLevelOnly: bool(sp.atKeyLevelOnly, d.stackPullGear.atKeyLevelOnly),
+    },
+    gexGear: {
+      dte: enumOf(gx.dte, GEX_DTES, d.gexGear.dte),
+      showZeroGamma: bool(gx.showZeroGamma, d.gexGear.showZeroGamma),
+    },
+    sessionsGear: {
+      SYDNEY: bool(partial.sessionsGear?.SYDNEY, d.sessionsGear.SYDNEY),
+      ASIA: bool(partial.sessionsGear?.ASIA, d.sessionsGear.ASIA),
+      LONDON: bool(partial.sessionsGear?.LONDON, d.sessionsGear.LONDON),
+      NEW_YORK: bool(partial.sessionsGear?.NEW_YORK, d.sessionsGear.NEW_YORK),
+    },
+    pinsGear: {
+      absorption: bool(pn.absorption, d.pinsGear.absorption),
+      sweeps: bool(pn.sweeps, d.pinsGear.sweeps),
+      reactions: bool(pn.reactions, d.pinsGear.reactions),
+      signals: bool(pn.signals, d.pinsGear.signals),
+      sizeMode: enumOf(pn.sizeMode, SIZE_MODES, d.pinsGear.sizeMode),
+    },
   };
 }
 

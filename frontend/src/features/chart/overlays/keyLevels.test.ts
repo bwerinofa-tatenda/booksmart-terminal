@@ -25,6 +25,7 @@ function input(over: Partial<KeyLevelsInput> = {}): KeyLevelsInput {
     anchorPrice: 2650,
     tickSize: 0.1,
     epsilonTicks: 3,
+    dayBoundary: null,
     ...over,
     gear,
   };
@@ -106,5 +107,17 @@ describe('composeKeyLevels — PDH/PDL/weekly (daily rows)', () => {
     expect(descOf(lines, 'PDL')?.px).toBe(2635);
     expect(descOf(lines, 'WEEKLY HIGH')?.px).toBe(2680);
     expect(descOf(lines, 'WEEKLY LOW')?.px).toBe(2600);
+  });
+
+  it('excludes the current-session row (time ≥ boundary) from PDH/PDL', () => {
+    const boundary = 1_704_067_200;
+    const dailyRows = [
+      { high: 2665, low: 2620, time: boundary - 2 * 86_400 },
+      { high: 2658, low: 2635, time: boundary - 86_400 }, // prior COMPLETED day → PDH/PDL
+      { high: 2700, low: 2600, time: boundary + 3600 }, // TODAY (developing) → must be dropped
+    ];
+    const { lines } = composeKeyLevels(input({ vp: null, dailyRows, dayBoundary: boundary }));
+    expect(descOf(lines, 'PDH')?.px).toBe(2658); // not 2700 (today)
+    expect(descOf(lines, 'PDL')?.px).toBe(2635); // not 2600 (today)
   });
 });
