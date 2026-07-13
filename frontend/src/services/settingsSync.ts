@@ -14,6 +14,7 @@
 
 import type { ProductId } from '../products/registry';
 import { useCollapseStore } from '../store/collapse';
+import { usePeekStore } from '../store/peek';
 import {
   useThemeStore,
   type Accent,
@@ -34,14 +35,17 @@ const ACCENTS: readonly Accent[] = ['gold', 'ice', 'violet', 'slate'];
 const UPDOWNS: readonly UpDown[] = ['classic', 'cb'];
 const CHTEXTS: readonly ChText[] = ['xs', 's', 'm', 'l', 'xl'];
 const UI_SCALES: readonly UiScalePct[] = [90, 100, 110];
+const PEEK_POSITIONS = ['top', 'bottom'] as const;
 
 /** Assemble the `ui.v1` blob from the constituent per-store slices. */
 export function collectBlob(): UiSettingsV1 {
   const t = useThemeStore.getState();
+  const p = usePeekStore.getState();
   return {
     version: UI_SETTINGS_VERSION,
-    theme: { theme: t.theme, accent: t.accent, updown: t.updown, chtext: t.chtext },
+    theme: { theme: t.theme, accent: t.accent, updown: t.updown, chtext: t.chtext, tint: t.tint },
     ui: { uiScalePct: useUiStore.getState().uiScalePct },
+    peek: { show: p.show, position: p.position },
     collapse: useCollapseStore.getState().collapsed,
   };
 }
@@ -61,9 +65,15 @@ export function applyBlob(blob: UiSettingsV1): void {
     if (isIn(b.accent, ACCENTS)) theme.setAccent(b.accent);
     if (isIn(b.updown, UPDOWNS)) theme.setUpdown(b.updown);
     if (isIn(b.chtext, CHTEXTS)) theme.setChtext(b.chtext);
+    if (typeof b.tint === 'boolean') theme.setTint(b.tint);
   }
   if (isObject(blob.ui) && isIn(blob.ui.uiScalePct, UI_SCALES)) {
     useUiStore.getState().setUiScale(blob.ui.uiScalePct);
+  }
+  if (isObject(blob.peek)) {
+    const peek = usePeekStore.getState();
+    if (typeof blob.peek.show === 'boolean') peek.setShow(blob.peek.show);
+    if (isIn(blob.peek.position, PEEK_POSITIONS)) peek.setPosition(blob.peek.position);
   }
   if (isObject(blob.collapse)) {
     useCollapseStore.setState({ collapsed: { ...blob.collapse } });
@@ -125,6 +135,7 @@ export class SettingsSync {
     const onChange = () => this.schedulePush();
     this.unsubs.push(useThemeStore.subscribe(onChange));
     this.unsubs.push(useUiStore.subscribe(onChange));
+    this.unsubs.push(usePeekStore.subscribe(onChange));
     this.unsubs.push(useCollapseStore.subscribe(onChange));
   }
 

@@ -9,16 +9,25 @@ import { clearSession, currentValidToken } from '../services/auth/session';
 import { MockOrchestrator } from '../services/mock/orchestrator';
 import { SettingsSync } from '../services/settingsSync';
 import { topicsForSection } from '../services/ws/topics';
+import { tolerateTopicError } from '../services/ws/subscribeSafety';
 import { useConnectionStore } from '../store/connection';
 import { initTheme } from '../theme/theme';
+import { initUiScale } from '../theme/uiScale';
 import { DataSourceContext } from './dataSourceContext';
 
 /** Default active product for the P2 connection bootstrap (P3 drives it by route). */
 const DEFAULT_PRODUCT: ProductId = 'gc';
 
-/** Boots the theme runtime (attributes + media/observer sync). StrictMode-safe. */
+/** Boots the theme + UI-scale runtimes (attributes + media/observer sync). StrictMode-safe. */
 function ThemeBoot({ children }: { children: ReactNode }) {
-  useEffect(() => initTheme(), []);
+  useEffect(() => {
+    const stopTheme = initTheme();
+    const stopScale = initUiScale();
+    return () => {
+      stopTheme();
+      stopScale();
+    };
+  }, []);
   return children;
 }
 
@@ -65,9 +74,10 @@ export function DataSourceProvider({ children }: { children: ReactNode }) {
     cleanups.push(() => sync.stop());
 
     // Open the default active-product connection with its route topics (§2.2.1).
-    // Rejections are swallowed (e.g. a topic the live server rejects) so the
-    // bootstrap never surfaces an unhandled rejection; P3 drives topics by route.
-    void source.replaceTopics(DEFAULT_PRODUCT, topicsForSection('chart')).catch(() => undefined);
+    // Expected rejections (unknown-topic fallback, transient disconnect) are
+    // tolerated; anything unexpected is surfaced (never silently swallowed).
+    // P3's ProductProvider then drives topics by route.
+    void source.replaceTopics(DEFAULT_PRODUCT, topicsForSection('chart')).catch(tolerateTopicError);
 
     if (mock) {
       void sync.hydrate();

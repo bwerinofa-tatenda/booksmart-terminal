@@ -48,6 +48,45 @@ describe('normalizeFrame', () => {
     const trade = { eventType: 'TRADE', price: 1, volume: 2 };
     expect(normalizeFrame(trade)).toBe(trade);
   });
+
+  describe('ts/timestamp ISO → epoch normalization (mock↔live parity)', () => {
+    it('coerces an ISO `ts` string to epoch seconds', () => {
+      const iso = '2026-07-13T10:00:00Z';
+      const out = normalizeFrame({ eventType: 'OPTIONS_LADDER', ts: iso });
+      expect(out.ts).toBe(Math.round(Date.parse(iso) / 1000));
+      expect(typeof out.ts).toBe('number');
+    });
+
+    it('coerces an ISO `timestamp` string to epoch seconds', () => {
+      const iso = '2026-07-13T10:00:00Z';
+      const out = normalizeFrame({ eventType: 'DELTA', timestamp: iso });
+      expect(out.timestamp).toBe(Math.round(Date.parse(iso) / 1000));
+    });
+
+    it('passes an already-numeric epoch through untouched (same reference)', () => {
+      const frame = { eventType: 'OPTIONS_LADDER', ts: 1_780_000_000 };
+      const out = normalizeFrame(frame);
+      expect(out).toBe(frame);
+      expect(out.ts).toBe(1_780_000_000);
+    });
+
+    it('leaves an unparseable string as-is (never NaN)', () => {
+      const out = normalizeFrame({ eventType: 'DELTA', timestamp: 'not-a-date' });
+      expect(out.timestamp).toBe('not-a-date');
+    });
+
+    it('does NOT touch exchange_timestamp (stays ISO for the P4a chart path)', () => {
+      const iso = '2026-07-13T10:00:00.123Z';
+      const out = normalizeFrame({ eventType: 'TRADE', exchange_timestamp: iso, price: 1 });
+      expect(out.exchange_timestamp).toBe(iso);
+    });
+
+    it('normalizes the HELLO-unwrapped frame without inventing ts fields', () => {
+      const out = normalizeFrame({ eventType: 'HELLO', data: { product: { x: 1 }, server: { y: 2 } } });
+      expect(out).toEqual({ eventType: 'HELLO', product: { x: 1 }, server: { y: 2 } });
+      expect('ts' in out).toBe(false);
+    });
+  });
 });
 
 describe('isReplyFrame', () => {

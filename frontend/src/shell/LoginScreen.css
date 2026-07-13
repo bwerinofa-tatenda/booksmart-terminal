@@ -28,7 +28,7 @@
   font-family: var(--font-mono);
   font-weight: 600;
   letter-spacing: 0.08em;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
 }
 .login-brand .bx {
   width: 8px;
@@ -41,12 +41,12 @@
   color: var(--ink-low);
   font-weight: 400;
   letter-spacing: 0.14em;
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 .login-label {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 0.625rem;
   letter-spacing: 0.14em;
   color: var(--ink-mid);
 }
@@ -59,7 +59,7 @@
   border: 1px solid var(--line);
   border-radius: 3px;
   color: var(--ink);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .login-input::placeholder {
   color: var(--ink-low);
@@ -72,7 +72,7 @@
   color: var(--bg0);
   border-radius: 3px;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.1em;
 }
@@ -83,6 +83,6 @@
 
 .login-error {
   color: var(--bear);
-  font-size: 11px;
+  font-size: 0.6875rem;
   line-height: 1.4;
 }

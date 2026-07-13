@@ -1,11 +1,14 @@
 import { Navigate, useParams } from 'react-router';
 import { EmptyState } from '../components/EmptyState';
+import { SummaryStrip } from '../components/SummaryStrip';
+import { KillzoneChip } from '../shell/KillzoneChip';
 import { isRoutableProduct } from '../products/registry';
 import { isSectionId, SECTIONS } from './sections';
 
 /** `/{product}/{section}` (D3): validates params — unknown product/section (or a
- *  disabled product, D4 "not routable") redirects to /gc/chart. P0 renders
- *  placeholder pages; feature pages replace them per phase. */
+ *  disabled product, D4 "not routable") redirects to /gc/chart. The section body
+ *  stays the P0 placeholder until its feature phase; P3 adds the sticky summary
+ *  strip carrying the killzone chip (D14) — the LAST chip before `.live`. */
 export function SectionRoute() {
   const { product, section } = useParams();
   if (!isRoutableProduct(product) || !isSectionId(section)) {
@@ -17,6 +20,10 @@ export function SectionRoute() {
   return (
     <section className="page">
       <div className="dash">
+        <SummaryStrip title={def.title}>
+          {/* key by product so the chip remounts fresh on switch (no stale name) */}
+          <KillzoneChip key={product} />
+        </SummaryStrip>
         <EmptyState
           icon={<Icon size={15} strokeWidth={1.6} />}
           title={def.title}

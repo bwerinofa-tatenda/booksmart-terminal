@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useCollapseStore } from '../store/collapse';
+import { usePeekStore } from '../store/peek';
 import { useThemeStore } from '../store/theme';
 import { useUiStore } from '../store/ui';
 import type { ProductId } from '../products/registry';
@@ -9,8 +10,9 @@ import { type ConnectionSnapshot, idleSnapshot, type DataSource } from './dataso
 import { applyBlob, collectBlob, parseUiSettings, SettingsSync } from './settingsSync';
 
 function resetStores(): void {
-  useThemeStore.setState({ theme: 'system', accent: 'gold', updown: 'classic', chtext: 'm' });
+  useThemeStore.setState({ theme: 'system', accent: 'gold', updown: 'classic', chtext: 'm', tint: false });
   useUiStore.setState({ uiScalePct: 100 });
+  usePeekStore.setState({ show: true, position: 'bottom' });
   useCollapseStore.setState({ collapsed: {} });
 }
 
@@ -51,27 +53,32 @@ describe('parseUiSettings', () => {
 
 describe('collectBlob / applyBlob', () => {
   it('collects the current per-store slices', () => {
-    useThemeStore.setState({ theme: 'dark', accent: 'ice', updown: 'cb', chtext: 'l' });
+    useThemeStore.setState({ theme: 'dark', accent: 'ice', updown: 'cb', chtext: 'l', tint: true });
     useUiStore.setState({ uiScalePct: 90 });
+    usePeekStore.setState({ show: false, position: 'top' });
     useCollapseStore.setState({ collapsed: { 'gc.flow.delta': true } });
     const blob = collectBlob();
     expect(blob.version).toBe(1);
-    expect(blob.theme).toEqual({ theme: 'dark', accent: 'ice', updown: 'cb', chtext: 'l' });
+    expect(blob.theme).toEqual({ theme: 'dark', accent: 'ice', updown: 'cb', chtext: 'l', tint: true });
     expect(blob.ui).toEqual({ uiScalePct: 90 });
+    expect(blob.peek).toEqual({ show: false, position: 'top' });
     expect(blob.collapse).toEqual({ 'gc.flow.delta': true });
   });
 
   it('applies a server blob to the stores (server wins)', () => {
     const blob: UiSettingsV1 = {
       version: 1,
-      theme: { theme: 'light', accent: 'violet', updown: 'cb', chtext: 'xs' },
+      theme: { theme: 'light', accent: 'violet', updown: 'cb', chtext: 'xs', tint: true },
       ui: { uiScalePct: 110 },
+      peek: { show: false, position: 'top' },
       collapse: { 'gc.chart.x': true },
     };
     applyBlob(blob);
     expect(useThemeStore.getState().accent).toBe('violet');
     expect(useThemeStore.getState().theme).toBe('light');
+    expect(useThemeStore.getState().tint).toBe(true);
     expect(useUiStore.getState().uiScalePct).toBe(110);
+    expect(usePeekStore.getState()).toMatchObject({ show: false, position: 'top' });
     expect(useCollapseStore.getState().collapsed).toEqual({ 'gc.chart.x': true });
   });
 

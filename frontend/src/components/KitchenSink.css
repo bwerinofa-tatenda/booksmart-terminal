@@ -1,9 +1,7 @@
 .sink-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .sink-row+.sink-row{margin-top:10px}
-.sink-lab{font-size:9px;letter-spacing:.16em;color:var(--ink-low);font-weight:600;font-family:var(--font-mono);min-width:86px}
-.swatches{display:flex;gap:8px;padding:2px}
-.sw{width:22px;height:22px;border-radius:4px;border:1px solid var(--line);position:relative}
-.sw[aria-pressed="true"]::after{content:"";position:absolute;inset:-4px;border:1.5px solid var(--accent);border-radius:6px}
+.sink-lab{font-size:0.5625rem;letter-spacing:.16em;color:var(--ink-low);font-weight:600;font-family:var(--font-mono);min-width:86px}
+/* .swatches/.sw structural rules moved to theme/base.css (shared with Settings). */
 .sw.gold{background:#B9892F}
 .sw.ice{background:#4896DB}
 .sw.violet{background:#8F71E3}

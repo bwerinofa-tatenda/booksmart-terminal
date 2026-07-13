@@ -50,23 +50,60 @@ export function isReplyFrame(frame: Record<string, unknown>): frame is ReplyFram
   return frame.eventType === REPLY_EVENT_TYPE && typeof frame.reqId === 'string';
 }
 
-/* -- HELLO wire-shape unwrap ----------------------------------------------- */
+/* -- HELLO wire-shape unwrap + ts normalization ---------------------------- */
+
+/**
+ * The two top-level wire fields carrying an event's own epoch. The live backend
+ * serializes these as ISO strings; the mock (and `types/events.ts`) use numeric
+ * epoch SECONDS — so at ingest we coerce ISO → epoch seconds, giving both feeds
+ * the numeric shape the guards/consumers expect (§5 P3 carry-in). NOTE:
+ * `exchange_timestamp` (TRADE) is deliberately NOT in this set — it stays ISO and
+ * is parsed later on the chart hot path (P4a).
+ */
+const EPOCH_FIELDS = ['ts', 'timestamp'] as const;
+
+/**
+ * ISO-8601 string → epoch SECONDS (matching the mock's numeric shape). A value
+ * that is already a number passes through untouched; a missing field stays
+ * missing; an unparseable string is left as-is (a downstream `finiteNumber`
+ * guard then reads it as `null` → the phase's "—" state — never NaN arithmetic).
+ */
+function normalizeEpoch(v: unknown): unknown {
+  if (typeof v !== 'string') return v;
+  const ms = Date.parse(v);
+  if (Number.isNaN(ms)) return v;
+  return Math.round(ms / 1000);
+}
 
 /**
  * Broadcast events are FLAT `{eventType, ...fields}`; HELLO alone nests under
  * `data` (`{eventType:'HELLO', data:{product, server}}`). Flatten HELLO so every
- * event reaches subscribers uniformly flat. All other frames pass through.
+ * event reaches subscribers uniformly flat, and coerce the `ts`/`timestamp`
+ * epoch fields to numbers so mock and live share one numeric shape.
  */
 export function normalizeFrame(frame: Record<string, unknown>): Record<string, unknown> {
+  let out = frame;
   if (
     frame.eventType === 'HELLO' &&
     typeof frame.data === 'object' &&
     frame.data !== null &&
     !Array.isArray(frame.data)
   ) {
-    return { eventType: 'HELLO', ...(frame.data as Record<string, unknown>) };
+    out = { eventType: 'HELLO', ...(frame.data as Record<string, unknown>) };
   }
-  return frame;
+  // Coerce ISO epochs only when present as a string (real wire); copy-on-write so
+  // an already-numeric frame is returned untouched (no needless allocation).
+  for (const key of EPOCH_FIELDS) {
+    const raw = out[key];
+    if (typeof raw === 'string') {
+      const normalized = normalizeEpoch(raw);
+      if (normalized !== raw) {
+        if (out === frame) out = { ...frame };
+        out[key] = normalized;
+      }
+    }
+  }
+  return out;
 }
 
 /* -- main → worker commands ------------------------------------------------ */

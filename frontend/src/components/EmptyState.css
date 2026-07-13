@@ -1,6 +1,6 @@
 .empty{max-width:520px;margin:64px auto;background:var(--bg1);border:1px solid var(--line-soft);border-radius:6px;padding:22px 24px}
-.empty h3{margin:0 0 4px;font-size:13px;letter-spacing:.04em;display:flex;gap:10px;align-items:center;color:var(--ink)}
+.empty h3{margin:0 0 4px;font-size:0.8125rem;letter-spacing:.04em;display:flex;gap:10px;align-items:center;color:var(--ink)}
 .empty h3 svg{flex:none;color:var(--ink-mid)}
-.empty p{margin:4px 0 12px;color:var(--ink-mid);font-size:11.5px}
+.empty p{margin:4px 0 12px;color:var(--ink-mid);font-size:0.71875rem}
 .empty .chips{display:flex;flex-wrap:wrap;gap:6px}
-.empty .note{margin-top:14px;font-size:10px;color:var(--ink-low);letter-spacing:.04em}
+.empty .note{margin-top:14px;font-size:0.625rem;color:var(--ink-low);letter-spacing:.04em}

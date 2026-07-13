@@ -21,6 +21,8 @@ export interface ThemeSettings {
   accent: Accent;
   updown: UpDown;
   chtext: ChText;
+  /** product tint (D25) — optional for back-compat with pre-P3 blobs. */
+  tint?: boolean;
 }
 
 export type UiScalePct = 90 | 100 | 110;

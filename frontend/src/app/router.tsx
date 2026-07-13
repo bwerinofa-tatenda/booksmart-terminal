@@ -1,7 +1,9 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router';
 import { App } from './App';
 import { SectionRoute } from './SectionRoute';
+import { SettingsPage } from '../shell/SettingsPage';
+import { isRoutableProduct } from '../products/registry';
 
 // Dev-only kitchen sink (§3.3): the guard is statically replaced at build time,
 // so the route AND the chunk are excluded from the production bundle.
@@ -11,10 +13,18 @@ const KitchenSink = import.meta.env.DEV
     )
   : null;
 
+/** `/{product}/settings` (D18) — validates the product, else redirects. */
+function SettingsRoute() {
+  const { product } = useParams();
+  if (!isRoutableProduct(product)) return <Navigate to="/gc/settings" replace />;
+  return <SettingsPage />;
+}
+
 export function AppRoutes() {
   return (
     <Routes>
       <Route element={<App />}>
+        <Route path="/:product/settings" element={<SettingsRoute />} />
         <Route path="/:product/:section" element={<SectionRoute />} />
         {KitchenSink !== null && (
           <Route

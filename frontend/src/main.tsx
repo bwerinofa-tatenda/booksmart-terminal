@@ -9,9 +9,11 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AppRouter } from './app/router';
 import { applyStoredTheme } from './theme/theme';
+import { applyStoredUiScale } from './theme/uiScale';
 
-// Apply the persisted theme before first paint (no flash of default theme).
+// Apply the persisted theme + UI scale before first paint (no flash of defaults).
 applyStoredTheme();
+applyStoredUiScale();
 
 const rootEl = document.getElementById('root');
 if (!rootEl) throw new Error('#root element missing');

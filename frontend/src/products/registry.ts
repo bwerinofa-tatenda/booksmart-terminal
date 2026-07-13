@@ -17,7 +17,24 @@ export function isProductId(v: string | undefined): v is ProductId {
   return PRODUCTS.some((p) => p.id === v);
 }
 
+/**
+ * Effective enablement. The static registry has GC enabled and ES/NQ disabled; the
+ * mock override (§5 P2) additionally enables NQ under `VITE_USE_MOCK=true` (full +
+ * peek), while ES stays disabled so the OFFLINE tile is still exercised.
+ */
+export function isProductEnabled(id: ProductId): boolean {
+  const p = PRODUCTS.find((x) => x.id === id);
+  if (!p) return false;
+  if (p.enabled) return true;
+  return import.meta.env.VITE_USE_MOCK === 'true' && id === 'nq';
+}
+
+/** Peer of a product (ES↔NQ), or `null` (GC has no pair → no peek). */
+export function peerOf(id: ProductId): ProductId | null {
+  return PRODUCTS.find((p) => p.id === id)?.peer ?? null;
+}
+
 /** Disabled products render dimmed/OFFLINE and are not routable (D4). */
 export function isRoutableProduct(v: string | undefined): v is ProductId {
-  return PRODUCTS.some((p) => p.id === v && p.enabled);
+  return isProductId(v) && isProductEnabled(v);
 }
