@@ -112,8 +112,13 @@ const GEX_DTES: readonly GexDte[] = ['follow', 'all', '0dte', '1dte', 'weekly', 
 function bool(v: unknown, fallback: boolean): boolean {
   return typeof v === 'boolean' ? v : fallback;
 }
-function finite(v: unknown, fallback: number): number {
-  return typeof v === 'number' && Number.isFinite(v) ? v : fallback;
+/** Finite `>= 0` (threshold / count gears where zero is a meaningful value). */
+function nonNeg(v: unknown, fallback: number): number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : fallback;
+}
+/** Finite `> 0` (a drawable pixel size — zero is not a valid static marker size). */
+function positive(v: unknown, fallback: number): number {
+  return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : fallback;
 }
 function enumOf<T extends string>(v: unknown, allowed: readonly T[], fallback: T): T {
   return allowed.includes(v as T) ? (v as T) : fallback;
@@ -122,7 +127,8 @@ function enumOf<T extends string>(v: unknown, allowed: readonly T[], fallback: T
 /**
  * Coerce a (possibly server-supplied, possibly malformed) partial into a valid
  * `ProductOverlaySettings`: every enum is allowlisted and every numeric gear field
- * is validated finite, falling back to `OVERLAY_DEFAULTS`. This runs on the D17
+ * is domain-validated (finite, plus `>= 0` for thresholds/counts and `> 0` for the
+ * drawable static px), falling back to `OVERLAY_DEFAULTS`. This runs on the D17
  * settings-sync server blob, so a junk `density`/`sizeMode`/non-numeric gear must
  * not reach the draw pass (`DENSITY_CAP[undefined]`, `Math.max(1, NaN)` radii →
  * silent no-draw). Mirrors `withChartDefaults`.
@@ -151,18 +157,18 @@ export function withOverlayDefaults(partial?: Partial<ProductOverlaySettings>): 
       showStructural: bool(kl.showStructural, d.keyLevelsGear.showStructural),
     },
     cobGear: {
-      minBlockSize: finite(cob.minBlockSize, d.cobGear.minBlockSize),
-      dedupEpsilonTicks: finite(cob.dedupEpsilonTicks, d.cobGear.dedupEpsilonTicks),
+      minBlockSize: nonNeg(cob.minBlockSize, d.cobGear.minBlockSize),
+      dedupEpsilonTicks: nonNeg(cob.dedupEpsilonTicks, d.cobGear.dedupEpsilonTicks),
     },
     largeTradesGear: {
-      minPrintSize: finite(lt.minPrintSize, d.largeTradesGear.minPrintSize),
+      minPrintSize: nonNeg(lt.minPrintSize, d.largeTradesGear.minPrintSize),
       sizeMode: enumOf(lt.sizeMode, SIZE_MODES, d.largeTradesGear.sizeMode),
-      staticPx: finite(lt.staticPx, d.largeTradesGear.staticPx),
+      staticPx: positive(lt.staticPx, d.largeTradesGear.staticPx),
       ftBadges: bool(lt.ftBadges, d.largeTradesGear.ftBadges),
     },
     stackPullGear: {
-      lookbackMin: finite(sp.lookbackMin, d.stackPullGear.lookbackMin),
-      maxMarks: finite(sp.maxMarks, d.stackPullGear.maxMarks),
+      lookbackMin: nonNeg(sp.lookbackMin, d.stackPullGear.lookbackMin),
+      maxMarks: nonNeg(sp.maxMarks, d.stackPullGear.maxMarks),
       atKeyLevelOnly: bool(sp.atKeyLevelOnly, d.stackPullGear.atKeyLevelOnly),
     },
     gexGear: {

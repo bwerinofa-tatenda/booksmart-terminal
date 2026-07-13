@@ -16,7 +16,7 @@ import type { SessionSpec } from '../../types/hello';
 import { tradingDayStartEpoch } from '../../products/tradingDay';
 import { aggregateBars, assembleDailyBuffer, normalizeBarRows, TF_SECONDS, toEpochSeconds } from './aggregate';
 import { ChartEngine, type ChartEngineOptions } from './engine/ChartEngine';
-import { followLive, shiftForPrepend } from './engine/view';
+import { clampView, followLive, isAtLive, shiftForPrepend } from './engine/view';
 import type {
   ChartTf,
   ChartType,
@@ -94,13 +94,50 @@ export class ChartController {
 
   /** Initial load / re-seed the 1-min buffer; opens AT the live edge (§4.9). */
   replaceMinuteHistory(bars: MinuteBar[]): void {
-    // Merge newest-wins (like prependMinuteHistory) rather than replacing: ticks
-    // that accrued between subscribe and this initial (or reconnect re-)hydrate
-    // live in `rawBars`, and their trade_ids are already in the dedup ring —
-    // discarding them would drop the developing bar permanently.
+    // Initial hydration: merge SERVER-then-CLIENT so a locally-accrued developing
+    // bar (ticks that arrived between subscribe and the first reply, already in the
+    // dedup ring) WINS the same-minute collision — discarding it would drop the
+    // developing bar permanently. Opens AT the live edge.
     this.rawBars = dedupSortByTime([...bars, ...this.rawBars]);
     this.reaggregate();
     this.engine.applyLiveView();
+  }
+
+  /**
+   * Reconnect re-hydrate (§2.2). Unlike `replaceMinuteHistory` this must NOT snap
+   * back to the live view — a scrolled-back user keeps their viewport across a WS
+   * outage. Collision policy is server-authoritative (CLIENT-then-SERVER merge, so
+   * the complete server bar overwrites any partial the client accrued during the
+   * outage), the inverse of initial hydration's client-wins rule.
+   */
+  rehydrateMinuteHistory(bars: MinuteBar[]): void {
+    if (bars.length === 0) return;
+    // Snapshot the viewport at reply-application time (against the pre-merge buffer).
+    const n0 = this.aggBuffer.length;
+    const viewBefore = clampView(this.engine.getView(), n0);
+    const wasLive = isAtLive(this.engine.getView(), n0);
+    const firstVisibleTs = n0 > 0 ? this.aggBuffer[viewBefore.off]?.time ?? null : null;
+    const visCnt = viewBefore.cnt;
+
+    // Server-authoritative merge (server bars last → win same-minute collisions).
+    this.rawBars = dedupSortByTime([...this.rawBars, ...bars]);
+    this.reaggregate();
+
+    const n1 = this.aggBuffer.length;
+    if (n1 === 0) return;
+    if (wasLive) {
+      // Stay pinned to the (possibly advanced) live edge, preserving the user's
+      // current visible count — do NOT recompute the 60% live-view count.
+      const cnt = Math.min(visCnt > 0 ? visCnt : n1, n1);
+      this.engine.setView({ off: Math.max(0, n1 - cnt), cnt });
+    } else if (firstVisibleTs !== null) {
+      // Re-locate the exact first-visible aggregated bar after reaggregation so the
+      // same time range stays on screen even as bars shifted index.
+      const idx = this.aggBuffer.findIndex((b) => b.time === firstVisibleTs);
+      this.engine.setView({ off: idx >= 0 ? idx : viewBefore.off, cnt: visCnt });
+    } else {
+      this.engine.setView(viewBefore);
+    }
   }
 
   /** Scroll-back: prepend older 1-min bars, preserving the visible time range. */
@@ -182,9 +219,10 @@ export class ChartController {
     if (ts === null) return;
     // Drop a malformed print outright (mirror applyPriceTick) — one NaN/±Inf
     // price or volume would otherwise poison the developing bar's OHLC/volume
-    // sums permanently. Guard BEFORE touching dedup state so a valid retransmit
-    // is still accepted.
-    if (!Number.isFinite(t.price) || !Number.isFinite(t.volume) || t.volume < 0) return;
+    // sums permanently. A non-positive price is equally invalid (no instrument
+    // trades at ≤0) and would corrupt the low/close. Guard BEFORE touching dedup
+    // state so a valid retransmission of the same trade_id is still accepted.
+    if (!Number.isFinite(t.price) || t.price <= 0 || !Number.isFinite(t.volume) || t.volume < 0) return;
     // dedup: trade_id ring + non-decreasing exchange_timestamp guard.
     if (this.tradeSet.has(t.trade_id)) return;
     if (ts < this.lastTradeTs) return;
@@ -285,6 +323,11 @@ export class ChartController {
 
   onVisibleRangeChange(cb: (r: VisibleRange) => void): () => void {
     return this.engine.onVisibleRangeChange(cb);
+  }
+
+  /** Explicit user "load older history" gesture (wheel past the left edge, §4.9). */
+  onOlderHistoryIntent(cb: () => void): () => void {
+    return this.engine.onOlderHistoryIntent(cb);
   }
 
   setOhlcSink(fn: ((bar: MinuteBar | null) => void) | null): void {

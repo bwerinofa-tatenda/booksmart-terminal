@@ -97,6 +97,9 @@ export class ChartEngine {
   // -- sinks --------------------------------------------------------------
   private ohlcSink: OhlcSink | null = null;
   private readonly rangeListeners = new Set<VisibleRangeListener>();
+  /** Fired ONLY on an explicit user wheel gesture past the loaded left edge —
+   *  never from draws/hydration/setView/applyLiveView (no auto-paging). */
+  private readonly olderIntentListeners = new Set<() => void>();
   private affordances: Affordances = {};
 
   // -- lifecycle ----------------------------------------------------------
@@ -269,6 +272,20 @@ export class ChartEngine {
   }
 
   /**
+   * Subscribe to the explicit "load older history" gesture (§4.9): the user wheels
+   * PAST the loaded left edge (pan-left while `off===0`, or zoom-out while the whole
+   * buffer is already visible). This is the ONLY signal that lets a fully-visible
+   * short seed (1H/4H over 24h fits on screen → always `atLive`) request older bars;
+   * it is user-generated only, so it never re-introduces mount/live-edge auto-paging.
+   */
+  onOlderHistoryIntent(cb: () => void): () => void {
+    this.olderIntentListeners.add(cb);
+    return () => {
+      this.olderIntentListeners.delete(cb);
+    };
+  }
+
+  /**
    * DEV probe (golden-frame gate): recomputes the current pane geometry the way
    * `draw()` does — visible candle count, y-axis price labels, session-band count.
    * Read-only; used ONLY by the `/dev/golden` route's headless assertions.
@@ -294,15 +311,16 @@ export class ChartEngine {
   scrollToTs(tsEpoch: number, bucketWidth = 1): boolean {
     const n = this.bars.length;
     if (n === 0) return false;
-    // `bars[n-1].time` is the developing bucket's START; a ts anywhere inside that
-    // bucket ([start, start+bucketWidth)) is in-window. Only reject a ts strictly
-    // older than the first bar or at/after the next (not-yet-loaded) bucket.
-    if (tsEpoch < this.bars[0].time || tsEpoch >= this.bars[n - 1].time + bucketWidth) {
-      // outside the loaded buffer (older OR newer) — caller pages history / toasts.
+    // Containment (NOT nearest): find the greatest bar start `<= tsEpoch` and accept
+    // only when `tsEpoch` lands inside that bar's bucket ([start, start+bucketWidth)).
+    // A ts in an internal session gap / missing bucket has a nearest candle but no
+    // CONTAINING one, so it must fail rather than jump to an unrelated candle.
+    const index = this.bucketIndexForTs(tsEpoch);
+    if (index < 0 || tsEpoch >= this.bars[index].time + bucketWidth) {
+      // outside the loaded buffer (older than the first bar / past a bucket) — the
+      // caller pages history or toasts.
       return false;
     }
-    const index = this.indexForTs(tsEpoch);
-    if (index < 0) return false;
     const cnt = this.view.cnt > 0 ? Math.min(this.view.cnt, n) : n;
     const off = Math.round(index - cnt / 2);
     this.view = clampView({ off, cnt }, n);
@@ -349,6 +367,7 @@ export class ChartEngine {
     this.ro.disconnect();
     this.mo.disconnect();
     this.rangeListeners.clear();
+    this.olderIntentListeners.clear();
     this.ohlcSink = null;
   }
 
@@ -371,6 +390,15 @@ export class ChartEngine {
     const cur = clampView(this.view, n);
     let vo = cur.off;
     let vc = cur.cnt;
+    // Explicit "want older history" intent: the user pushes PAST the loaded left
+    // edge and the view can't move any further back. In pan mode that is a
+    // left-scroll (deltaY<0) already pinned at off===0; in zoom mode it is a
+    // zoom-out (deltaY>0) while the whole buffer already fills the pane (off===0,
+    // cnt>=n). Detected from the pre-move view so a saturated seed still qualifies.
+    const wantOlder =
+      this.wheelMode === 'pan'
+        ? e.deltaY < 0 && cur.off === 0
+        : e.deltaY > 0 && cur.off === 0 && cur.cnt >= n;
     if (this.wheelMode === 'zoom') {
       const r = this.canvas.getBoundingClientRect();
       const fx = Math.min(1, Math.max(0, (e.clientX - r.left) / (r.width - GUT)));
@@ -385,6 +413,7 @@ export class ChartEngine {
     this.hoverI = -1;
     this.invalidate();
     this.emitVisibleRange();
+    if (wantOlder) this.emitOlderIntent();
   }
 
   /* -- flash animation ---------------------------------------------------- */
@@ -406,6 +435,25 @@ export class ChartEngine {
 
   private now(): number {
     return typeof performance !== 'undefined' ? performance.now() : Date.now();
+  }
+
+  /** Greatest bar index whose start `<= tsEpoch` (containment lookup), or -1 if
+   *  `tsEpoch` is older than the first bar. Bars are ascending by time. */
+  private bucketIndexForTs(tsEpoch: number): number {
+    const n = this.bars.length;
+    let lo = 0;
+    let hi = n - 1;
+    let idx = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (this.bars[mid].time <= tsEpoch) {
+        idx = mid;
+        lo = mid + 1;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return idx;
   }
 
   /** Nearest bar index for an epoch-seconds ts (bars ascending by time). */
@@ -430,6 +478,10 @@ export class ChartEngine {
     if (this.rangeListeners.size === 0) return;
     const r = this.getVisibleRange();
     for (const cb of this.rangeListeners) cb(r);
+  }
+
+  private emitOlderIntent(): void {
+    for (const cb of this.olderIntentListeners) cb();
   }
 
   private syncAffordances(): void {
@@ -462,8 +514,14 @@ export class ChartEngine {
     // assigning canvas.width/height reallocates the buffer even to the same value,
     // and this runs on the hot per-frame path. `clearRect` below still clears every
     // frame, so guarding this does not change the rendered output.
-    const pw = W * dpr;
-    const ph = H * dpr;
+    //
+    // `canvas.width/height` are WebIDL `unsigned long`s: assigning a fractional
+    // `W*dpr` (e.g. 126.25) truncates to an integer on store, so comparing the
+    // stored int against the fractional target is NEVER equal → the guard would
+    // reallocate every frame. Floor BOTH the comparison and the assignment (which
+    // preserves the browser's own truncation) so the guard actually holds.
+    const pw = Math.floor(W * dpr);
+    const ph = Math.floor(H * dpr);
     if (this.canvas.width !== pw || this.canvas.height !== ph) {
       this.canvas.width = pw;
       this.canvas.height = ph;

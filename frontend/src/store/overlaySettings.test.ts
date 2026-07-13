@@ -70,6 +70,35 @@ describe('withOverlayDefaults', () => {
     expect(filled.gexGear.dte).toBe('follow'); // junk enum → default
   });
 
+  it('rejects negative / non-drawable numeric gears (domain-constrained fallback)', () => {
+    const filled = withOverlayDefaults({
+      cobGear: { minBlockSize: -1, dedupEpsilonTicks: -2 },
+      largeTradesGear: { minPrintSize: -3, staticPx: 0 }, // staticPx 0 is not a drawable size
+      stackPullGear: { lookbackMin: -4, maxMarks: -5 },
+    } as never);
+    expect(filled.cobGear.minBlockSize).toBe(OVERLAY_DEFAULTS.cobGear.minBlockSize); // -1 → default
+    expect(filled.cobGear.dedupEpsilonTicks).toBe(3); // -2 → default
+    expect(filled.largeTradesGear.minPrintSize).toBe(OVERLAY_DEFAULTS.largeTradesGear.minPrintSize);
+    expect(filled.largeTradesGear.staticPx).toBe(8); // 0 → default (must be > 0)
+    expect(filled.stackPullGear.lookbackMin).toBe(30); // -4 → default
+    expect(filled.stackPullGear.maxMarks).toBe(50); // -5 → default
+    // an infinite static px is also non-drawable → default
+    expect(withOverlayDefaults({ largeTradesGear: { staticPx: Infinity } } as never).largeTradesGear.staticPx).toBe(8);
+  });
+
+  it('keeps zero for threshold / count gears (zero is a meaningful value)', () => {
+    const filled = withOverlayDefaults({
+      cobGear: { minBlockSize: 0, dedupEpsilonTicks: 0 },
+      largeTradesGear: { minPrintSize: 0 },
+      stackPullGear: { lookbackMin: 0, maxMarks: 0 },
+    } as never);
+    expect(filled.cobGear.minBlockSize).toBe(0);
+    expect(filled.cobGear.dedupEpsilonTicks).toBe(0);
+    expect(filled.largeTradesGear.minPrintSize).toBe(0);
+    expect(filled.stackPullGear.lookbackMin).toBe(0);
+    expect(filled.stackPullGear.maxMarks).toBe(0);
+  });
+
   it('keeps valid supplied values (does not clobber good input)', () => {
     const filled = withOverlayDefaults({
       largeTradesGear: { sizeMode: 'static', staticPx: 12 },

@@ -18,7 +18,7 @@ import { useDataSource } from '../../app/dataSourceContext';
 import type { ProductId } from '../../products/registry';
 import { useConnectionStore } from '../../store/connection';
 import type { DataSource } from '../../services/datasource/DataSource';
-import type { ChartTf } from './engine/types';
+import type { ChartTf, VisibleRange } from './engine/types';
 import { normalizeBarRows } from './aggregate';
 import type { ChartController } from './ChartController';
 
@@ -61,13 +61,25 @@ function whenConnected(ds: DataSource, product: ProductId, fn: () => void): () =
  * of the product's connection). Unlike `whenConnected` this stays subscribed, so a
  * WS outage → reconnect re-hydrates history-dependent state (plan §2.2) instead of
  * leaving a permanent hole in the buffer. The re-hydrate is dedup-merged downstream.
+ *
+ * `fn(isReconnect)`: the FIRST connection after mount is the initial hydration
+ * (`false`) — even when the mount begins disconnected and connects later; every
+ * subsequent rising edge is a reconnect (`true`), which must preserve the viewport.
  */
-function onEachConnect(ds: DataSource, product: ProductId, fn: () => void): () => void {
+function onEachConnect(
+  ds: DataSource,
+  product: ProductId,
+  fn: (isReconnect: boolean) => void,
+): () => void {
   let connected = ds.connectionState(product).state === 'connected';
-  if (connected) fn();
+  let everConnected = connected;
+  if (connected) fn(false);
   return useConnectionStore.subscribe((s) => {
     const now = s.byProduct[product]?.state === 'connected';
-    if (now && !connected) fn(); // reconnect rising edge
+    if (now && !connected) {
+      fn(everConnected); // first-ever connect → initial (false); later → reconnect
+      everConnected = true;
+    }
     connected = now;
   });
 }
@@ -94,21 +106,35 @@ export function useChartHistory(
     const st: DetectorState = { gen, inFlight: false, armed: false, ceiling: false, cooldownUntil: 0 };
     stateRef.current = st;
 
+    // Arm from the ACTIVE timeframe's paging domain: 1D pages the daily cursor,
+    // every other TF pages the shared 1-min buffer. Async replies for the INACTIVE
+    // domain must not touch arming (guarded by the caller checking `tfRef.current`).
+    const armFromActiveDomain = () => {
+      st.armed =
+        tfRef.current === '1D'
+          ? controller.oldestDailyEpoch() !== null
+          : controller.oldestRawEpoch() !== null;
+    };
+
     // Initial minute load (~24h), gated on connected (D-H1) AND re-issued on each
     // reconnect (§2.2) so a WS outage self-heals instead of leaving a permanent
-    // hole. `replaceMinuteHistory` dedup-merges, so re-hydrate never double-renders.
-    const cleanupInitial = onEachConnect(ds, product, () => {
+    // hole. Initial hydration seeds the live view; a RECONNECT re-hydrate preserves
+    // the user's scrolled viewport and lets the server bar win same-minute collisions.
+    const cleanupInitial = onEachConnect(ds, product, (isReconnect) => {
       void ds
         .request(product, 'get_bars', { limit: HISTORY_INITIAL_BARS })
         .then((reply) => {
           if (controller.currentGeneration() !== gen) return; // product changed
           const bars = barsFromReply(reply);
-          if (bars.length > 0) controller.replaceMinuteHistory(bars);
-          st.armed = controller.oldestRawEpoch() !== null;
+          if (bars.length > 0) {
+            if (isReconnect) controller.rehydrateMinuteHistory(bars);
+            else controller.replaceMinuteHistory(bars);
+          }
+          // Re-arm from the ACTIVE domain: this minute reply must never flip a 1D
+          // chart's daily-cursor arming (arms from daily when 1D is active instead).
+          armFromActiveDomain();
         })
-        .catch(() => {
-          st.armed = controller.oldestRawEpoch() !== null;
-        });
+        .catch(armFromActiveDomain);
     });
 
     const pageOlder = () => {
@@ -116,7 +142,12 @@ export function useChartHistory(
       if (activeTf === '1D') {
         const cursor = controller.oldestDailyEpoch();
         if (cursor === null) {
+          // No daily cursor yet — a missing cursor is NOT proof of start-of-history,
+          // so disarm + back off (don't cycle loading↔idle on repeated emits). A
+          // later successful daily hydration re-arms from `oldestDailyEpoch` (#9).
           st.inFlight = false;
+          st.armed = false;
+          st.cooldownUntil = Date.now() + PAGE_ERROR_BACKOFF_MS;
           controller.setHistoryState('idle'); // don't leave the "loading" pill stuck
           return;
         }
@@ -135,6 +166,14 @@ export function useChartHistory(
               return;
             }
             controller.prependDailyHistory(rows);
+            // A non-empty page that advanced the cursor by ZERO older rows (all
+            // duplicate/current) is the effective start of history — disarm so we
+            // don't request the same overlapping page forever (mirrors minute paging).
+            const after = controller.oldestDailyEpoch();
+            if (after === null || after >= cursor) {
+              st.armed = false;
+              controller.setHistoryState('start');
+            }
           })
           .catch(() => {
             if (controller.currentGeneration() !== gen) return; // stale failure must not touch the shared controller
@@ -199,26 +238,36 @@ export function useChartHistory(
         });
     };
 
-    const unsubRange = controller.onVisibleRangeChange((range) => {
+    // Single paging gate for BOTH triggers. `olderIntent` = an explicit user wheel
+    // past the left edge, which bypasses ONLY the `atLive` requirement (so a fully
+    // on-screen 1H/4H seed can page); ordinary range events keep it. All other gates
+    // — armed, no in-flight, no ceiling, cooldown, off ≤ trigger, non-null cursor
+    // (checked in `pageOlder`) — apply to both, so neither path auto-pages.
+    const tryPage = (range: VisibleRange, olderIntent: boolean) => {
       if (!st.armed || st.inFlight) return;
       // The 168h ceiling caps the shared 1-min buffer; it does NOT gate 1D daily
       // paging (a separate cursor/lookback dimension), and it is NOT reset on TF
       // flips (so minute lookback can't drift past the cap across switches).
       if (tfRef.current !== '1D' && st.ceiling) return;
       if (Date.now() < st.cooldownUntil) return; // post-error backoff
-      // Only page on a genuine leftward scroll near the buffer start — NOT while
-      // the newest bar is visible (mount / live edge), where `off` is small merely
+      // Only page on a genuine leftward scroll near the buffer start — NOT while the
+      // newest bar is visible (mount / live edge), where `off` is small merely
       // because the seed is < SCROLLBACK_TRIGGER_OFF aggregated bars (1H/4H seeds).
-      if (range.atLive) return;
+      // An explicit older-history gesture is exempt from the at-live check only.
+      if (!olderIntent && range.atLive) return;
       if (range.off > SCROLLBACK_TRIGGER_OFF) return;
       st.inFlight = true;
       controller.setHistoryState('loading');
       pageOlder();
-    });
+    };
+
+    const unsubRange = controller.onVisibleRangeChange((range) => tryPage(range, false));
+    const unsubOlder = controller.onOlderHistoryIntent(() => tryPage(controller.getVisibleRange(), true));
 
     return () => {
       cleanupInitial();
       unsubRange();
+      unsubOlder();
     };
   }, [ds, controller, product]);
 
@@ -231,7 +280,10 @@ export function useChartHistory(
     // NOTE: do NOT reset `st.ceiling` here — the 168h cap applies to the shared
     // 1-min buffer, so re-arming it on every TF flip would let lookback drift past
     // the cap. It is re-armed only on product switch (a fresh detector state).
-    st.armed = controller.oldestRawEpoch() !== null;
+    // Arm from the ENTERED timeframe's domain: 1D from the daily cursor (null until
+    // the daily load below lands, which re-arms), every other TF from the raw buffer.
+    st.armed =
+      tf === '1D' ? controller.oldestDailyEpoch() !== null : controller.oldestRawEpoch() !== null;
 
     if (tf === '1D') {
       const gen = controller.currentGeneration();
@@ -244,6 +296,9 @@ export function useChartHistory(
               ? (reply as { rows: unknown[] }).rows
               : [];
             controller.replaceDailyHistory(rows);
+            // A successful daily load re-arms 1D paging from the daily cursor — but
+            // only while 1D is still the active TF (guard a stale post-switch reply).
+            if (tfRef.current === '1D') st.armed = controller.oldestDailyEpoch() !== null;
           })
           .catch(() => {});
       });

@@ -126,6 +126,90 @@ describe('ChartEngine — flash animation lifecycle (tracked rAF)', () => {
   });
 });
 
+describe('ChartEngine — canvas backing-store allocation (floors both sides of the guard)', () => {
+  it('allocates floored dims once for a fractional DPR size, reallocating only on a real resize', () => {
+    const canvas = document.createElement('canvas');
+    const wrap = document.createElement('div');
+    const gutter = document.createElement('div');
+    Object.defineProperty(wrap, 'clientWidth', { value: 801, configurable: true });
+    Object.defineProperty(wrap, 'clientHeight', { value: 401, configurable: true });
+    document.body.append(wrap, canvas, gutter);
+    // Model WebIDL `unsigned long` truncation (fractional store → int) + record every
+    // assignment, so we can prove the guard no longer reallocates every frame.
+    const wSets: number[] = [];
+    const hSets: number[] = [];
+    let wv = 0;
+    let hv = 0;
+    Object.defineProperty(canvas, 'width', { configurable: true, get: () => wv, set: (v: number) => { wSets.push(v); wv = Math.trunc(v); } });
+    Object.defineProperty(canvas, 'height', { configurable: true, get: () => hv, set: (v: number) => { hSets.push(v); hv = Math.trunc(v); } });
+    const prevDpr = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio');
+    Object.defineProperty(window, 'devicePixelRatio', { configurable: true, value: 1.25 });
+
+    const engine = new ChartEngine({ canvas, wrap, gutter, raf: noopRaf });
+    engine.draw();
+    engine.draw(); // second draw at the SAME fractional size must NOT reassign
+    expect(wSets).toEqual([Math.floor(801 * 1.25)]); // 1001, once
+    expect(hSets).toEqual([Math.floor(401 * 1.25)]); // 501, once
+
+    // a genuine resize allocates exactly once more
+    Object.defineProperty(wrap, 'clientWidth', { value: 900, configurable: true });
+    engine.draw();
+    expect(wSets).toEqual([Math.floor(801 * 1.25), Math.floor(900 * 1.25)]); // 1001, 1125
+
+    engine.destroy();
+    if (prevDpr) Object.defineProperty(window, 'devicePixelRatio', prevDpr);
+    else delete (window as { devicePixelRatio?: number }).devicePixelRatio;
+  });
+});
+
+describe('ChartEngine — scrollToTs containment (never a nearest candle across a gap)', () => {
+  it('locates only inside a bar bucket; a timestamp in a session gap fails', () => {
+    const { engine } = makeEngine();
+    const bar = (t: number): MinuteBar => ({ time: t, open: 1, high: 1, low: 1, close: 1, volume: 0, bidVolume: 0, askVolume: 0 });
+    engine.setBars([bar(0), bar(60), bar(180)]); // a missing [120,180) bucket = session gap
+    engine.setView({ off: 0, cnt: 3 });
+    expect(engine.scrollToTs(30, 60)).toBe(true); // inside [0,60)
+    expect(engine.scrollToTs(90, 60)).toBe(true); // inside [60,120)
+    expect(engine.scrollToTs(200, 60)).toBe(true); // inside the developing [180,240)
+    expect(engine.scrollToTs(60, 60)).toBe(true); // exact bucket start
+    expect(engine.scrollToTs(150, 60)).toBe(false); // in the gap [120,180) — no containing bar
+    expect(engine.scrollToTs(-10, 60)).toBe(false); // older than the first bar
+    expect(engine.scrollToTs(240, 60)).toBe(false); // at the next (not-yet-loaded) bucket
+  });
+});
+
+describe('ChartEngine — older-history intent (explicit wheel past the left edge only)', () => {
+  it('emits on a saturated zoom-out / pan-left at off 0, but never from draws, setView, or a normal wheel', () => {
+    const { engine, canvas } = makeEngine();
+    const bar = (t: number): MinuteBar => ({ time: t, open: 1, high: 1, low: 1, close: 1, volume: 0, bidVolume: 0, askVolume: 0 });
+    engine.setBars(Array.from({ length: 6 }, (_, i) => bar(i * 60))); // whole buffer fits → always atLive
+    engine.setView({ off: 0, cnt: 6 });
+    let intents = 0;
+    engine.onOlderHistoryIntent(() => { intents += 1; });
+
+    // draws / setView / applyLiveView must NOT emit (no auto-paging)
+    engine.draw();
+    engine.setView({ off: 0, cnt: 6 });
+    engine.applyLiveView();
+    expect(intents).toBe(0);
+
+    // zoom mode: zoom-OUT (deltaY>0) while the whole buffer is already visible → intent
+    engine.setWheelMode('zoom');
+    canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 50, clientX: 100, cancelable: true }));
+    expect(intents).toBe(1);
+    // zoom-IN (deltaY<0) is not an older-history request
+    canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: -50, clientX: 100, cancelable: true }));
+    expect(intents).toBe(1);
+
+    // pan mode: pan-LEFT (deltaY<0) at off 0 → intent; pan-RIGHT does not
+    engine.setWheelMode('pan');
+    canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: -50, clientX: 100, cancelable: true }));
+    expect(intents).toBe(2);
+    canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 50, clientX: 100, cancelable: true }));
+    expect(intents).toBe(2);
+  });
+});
+
 describe('ChartEngine — visible range + OHLC sink', () => {
   it('reports the visible range and feeds the hovered-else-last bar to the OHLC sink', () => {
     const { engine } = makeEngine();

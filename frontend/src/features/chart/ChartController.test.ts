@@ -114,6 +114,56 @@ describe('ChartController — history seeding', () => {
   });
 });
 
+describe('ChartController — reconnect re-hydrate (viewport + collision policy)', () => {
+  it('preserves a scrolled-back viewport (no snap to live)', () => {
+    const { controller } = makeController();
+    controller.replaceMinuteHistory(minuteBars(T0, 600)); // 120 5M bars, at live
+    controller.getEngine().setView({ off: 10, cnt: 30 }); // scroll back
+    const before = controller.getVisibleRange();
+    expect(before.atLive).toBe(false);
+    // reconnect: same window + 100 newer 1-min bars (live edge advanced during the outage)
+    controller.rehydrateMinuteHistory(minuteBars(T0, 700));
+    const after = controller.getVisibleRange();
+    expect(after.total).toBe(140);
+    expect(after.atLive).toBe(false); // did NOT snap to live
+    expect(after.fromTs).toBe(before.fromTs); // same first-visible bar timestamp
+    expect(after.cnt).toBe(before.cnt); // same visible count
+  });
+
+  it('keeps an at-live custom zoom pinned to the new live edge with the same count', () => {
+    const { controller } = makeController();
+    controller.replaceMinuteHistory(minuteBars(T0, 600)); // 120 5M bars
+    controller.getEngine().setView({ off: 100, cnt: 20 }); // at live, custom (non-60%) zoom
+    const before = controller.getVisibleRange();
+    expect(before.atLive).toBe(true);
+    expect(before.cnt).toBe(20);
+    controller.rehydrateMinuteHistory(minuteBars(T0, 700)); // → 140 5M bars
+    const after = controller.getVisibleRange();
+    expect(after.atLive).toBe(true); // still pinned to live
+    expect(after.cnt).toBe(20); // preserved the user's count (NOT recomputed to 60%)
+    expect(after.off).toBe(140 - 20); // pinned to the advanced live edge
+  });
+
+  it('collision policy: initial hydration keeps the client bar; reconnect lets the server bar win', () => {
+    const serverBar = { time: T0, open: 200, high: 200, low: 200, close: 200, volume: 50, bidVolume: 25, askVolume: 25 };
+
+    // -- initial hydration: a client developing bar wins the same-minute collision --
+    const h1 = makeController();
+    h1.controller.applyTrade({ trade_id: 'c', price: 111, volume: 9, side: 'BUY', exchange_timestamp: T0 + 10 });
+    h1.controller.replaceMinuteHistory([{ ...serverBar }]);
+    expect(h1.controller.lastPrice()).toBe(111); // client close won
+    expect(lastBar(h1.controller).volume).toBe(9); // client volume won
+    h1.controller.destroy();
+
+    // -- reconnect re-hydration: the complete server bar wins the same-minute collision --
+    const h2 = makeController();
+    h2.controller.applyTrade({ trade_id: 'c', price: 111, volume: 9, side: 'BUY', exchange_timestamp: T0 + 10 });
+    h2.controller.rehydrateMinuteHistory([{ ...serverBar }]);
+    expect(h2.controller.lastPrice()).toBe(200); // server close won
+    expect(lastBar(h2.controller).volume).toBe(50); // server volume won (complete bar)
+  });
+});
+
 describe('ChartController — live tick apply', () => {
   it('applyTrade adds volume + drives price when BBO is silent', () => {
     const { controller } = makeController();
@@ -152,6 +202,21 @@ describe('ChartController — live tick apply', () => {
     controller.replaceMinuteHistory(minuteBars(T0, 5, 100));
     expect(controller.newestRawEpoch()).toBe(T0 + 600); // not clobbered to T0+240
     expect(controller.lastPrice()).toBe(111);
+  });
+
+  it('rejects a non-positive price trade (no state mutation; positive retransmit still accepted)', () => {
+    const { controller } = makeController();
+    controller.replaceMinuteHistory(minuteBars(T0, 10, 100));
+    const before = lastBar(controller);
+    // BBO silent → these would otherwise drive price + add volume; a ≤0 price is invalid.
+    controller.applyTrade({ trade_id: 'neg', price: -5, volume: 7, side: 'BUY', exchange_timestamp: rawLast(10) + 5 });
+    controller.applyTrade({ trade_id: 'zero', price: 0, volume: 7, side: 'BUY', exchange_timestamp: rawLast(10) + 6 });
+    const after = lastBar(controller);
+    expect(after.volume).toBe(before.volume); // neither added volume
+    expect(after.close).toBe(before.close); // price/low not corrupted
+    // the same ids retransmitted with a positive price remain eligible (dedup ring untouched)
+    controller.applyTrade({ trade_id: 'neg', price: 106, volume: 4, side: 'BUY', exchange_timestamp: rawLast(10) + 7 });
+    expect(lastBar(controller).volume).toBe(before.volume + 4);
   });
 
   it('dedups by trade_id (volume added once)', () => {

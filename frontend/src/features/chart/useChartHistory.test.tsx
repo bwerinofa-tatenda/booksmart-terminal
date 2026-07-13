@@ -4,9 +4,10 @@ import type { ReactNode } from 'react';
 import { ChartController, type ChartControllerOptions } from './ChartController';
 import { useChartHistory } from './useChartHistory';
 import { DataSourceContext } from '../../app/dataSourceContext';
-import type { MinuteBar } from './engine/types';
+import type { ChartTf, MinuteBar } from './engine/types';
 import type { ProductId } from '../../products/registry';
 import type { ConnectionSnapshot, DataSource } from '../../services/datasource/DataSource';
+import { useConnectionStore } from '../../store/connection';
 import type { RafLike } from './engine/scheduler';
 
 /** rAF that never auto-fires (draw scheduling is irrelevant to history logic). */
@@ -108,6 +109,7 @@ afterEach(() => {
   liveController?.destroy();
   liveController = null;
   document.body.innerHTML = '';
+  useConnectionStore.getState().reset();
 });
 
 const T0 = 1_704_067_200; // 2024-01-01 00:00:00 UTC (60- and 300-aligned)
@@ -316,5 +318,213 @@ describe('useChartHistory — 168h lookback ceiling', () => {
     });
 
     expect(scrollBackCalls()).toHaveLength(1);
+  });
+});
+
+describe('useChartHistory — saturated seed pages only on an explicit older-history wheel', () => {
+  it('a fully-visible 1H seed never auto-pages, but pages once on a wheel past the left edge', async () => {
+    const { ds, initialCall, scrollBackCalls } = makeDataSource();
+    const controller = makeController();
+    renderHook(() => useChartHistory(controller, 'gc', '1H'), { wrapper: makeWrapper(ds) });
+
+    // 1440 1-min bars → 24 1H bars; the whole buffer fits on screen (always atLive).
+    await act(async () => {
+      const init = initialCall('gc');
+      if (!init) throw new Error('no initial gc load issued');
+      init.settled = true;
+      init.resolve({ bars: minuteBars(T0 - 1439 * 60, 1440) });
+    });
+    // Mount / redraw / live view must NOT auto-page even though off ≤ trigger.
+    act(() => controller.jumpToLive());
+    expect(controller.getVisibleRange().atLive).toBe(true); // saturated: full buffer visible
+    expect(scrollBackCalls()).toHaveLength(0);
+
+    // An explicit zoom-out past the left edge → exactly one page, at the oldest cursor.
+    const canvas = document.querySelector('canvas');
+    if (!canvas) throw new Error('no canvas');
+    act(() => {
+      controller.setWheelMode('zoom');
+      canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 50, clientX: 100, cancelable: true }));
+    });
+    expect(scrollBackCalls()).toHaveLength(1);
+    expect(scrollBackCalls()[0].params?.before).toBe(controller.oldestRawEpoch());
+  });
+});
+
+describe('useChartHistory — reconnect re-hydrate preserves the viewport', () => {
+  it('routes the first connect through replace (live view) and reconnects through rehydrate (no snap)', async () => {
+    const { ds, initialCall } = makeDataSource();
+    const controller = makeController();
+    const replaceSpy = vi.spyOn(controller, 'replaceMinuteHistory');
+    const rehydrateSpy = vi.spyOn(controller, 'rehydrateMinuteHistory');
+    renderHook(() => useChartHistory(controller, 'gc', '5M'), { wrapper: makeWrapper(ds) });
+
+    // First connect (mount is connected) → replaceMinuteHistory (live view).
+    await act(async () => {
+      const init = initialCall('gc');
+      if (!init) throw new Error('no initial gc load issued');
+      init.settled = true;
+      init.resolve({ bars: minuteBars(T0 - 599 * 60, 600) });
+    });
+    expect(replaceSpy).toHaveBeenCalledTimes(1);
+    expect(rehydrateSpy).not.toHaveBeenCalled();
+
+    // Scroll away from the live edge.
+    act(() => controller.getEngine().setView({ off: 5, cnt: 20 }));
+    const scrolled = controller.getVisibleRange();
+    expect(scrolled.atLive).toBe(false);
+
+    // Disconnect → reconnect rising edge (drives onEachConnect's reconnect branch).
+    act(() => {
+      useConnectionStore.getState().setSnapshot('gc', { state: 'reconnecting', since: 0, topics: [], lastError: null });
+    });
+    act(() => {
+      useConnectionStore.getState().setSnapshot('gc', { state: 'connected', since: 0, topics: [], lastError: null });
+    });
+    await act(async () => {
+      const reconnect = initialCall('gc'); // the NEW unsettled no-before request
+      if (!reconnect) throw new Error('no reconnect re-hydrate issued');
+      reconnect.settled = true;
+      reconnect.resolve({ bars: minuteBars(T0 - 599 * 60, 600) });
+    });
+    expect(rehydrateSpy).toHaveBeenCalledTimes(1);
+    const after = controller.getVisibleRange();
+    expect(after.atLive).toBe(false); // did NOT snap to live
+    expect(after.fromTs).toBe(scrolled.fromTs); // same first-visible bar
+    expect(after.cnt).toBe(scrolled.cnt);
+  });
+});
+
+describe('useChartHistory — 1D arming is domain-specific (daily cursor, not the minute buffer)', () => {
+  it('arms daily paging from the daily cursor while the minute load is outstanding; a late minute reply is inert', async () => {
+    const { ds, initialCall, initialDaily, dailyScrollBack } = makeDataSource();
+    const controller = makeController();
+    const { rerender } = renderHook(
+      ({ tf }: { tf: ChartTf }) => useChartHistory(controller, 'gc', tf),
+      { initialProps: { tf: '5M' as ChartTf }, wrapper: makeWrapper(ds) },
+    );
+
+    // Minute hydration is issued but left OUTSTANDING (models a slow/failed minute domain).
+    const minute = initialCall('gc');
+    expect(minute).toBeDefined();
+
+    // Switch to 1D; daily hydration succeeds → 1D arms from the daily cursor.
+    act(() => rerender({ tf: '1D' }));
+    await act(async () => {
+      const daily = initialDaily('gc');
+      if (!daily) throw new Error('no initial daily load issued');
+      daily.settled = true;
+      daily.resolve({ rows: dailyRows(T0 - 30 * 86_400, 30) });
+    });
+
+    // A scroll gesture pages the DAILY cursor even though minute never hydrated.
+    act(() => controller.getEngine().setView({ off: 0, cnt: 12 }));
+    const page = dailyScrollBack();
+    expect(page).toBeDefined();
+    expect(page?.params?.before).toBe(controller.oldestDailyEpoch());
+
+    // Resolve that page with strictly-older rows (paging stays armed).
+    await act(async () => {
+      if (!page) throw new Error('no daily page');
+      page.settled = true;
+      page.resolve({ rows: dailyRows(T0 - 60 * 86_400, 30) });
+    });
+    // A LATE minute reply lands while 1D is active → must NOT disturb daily arming.
+    await act(async () => {
+      if (!minute) throw new Error('no minute request');
+      minute.settled = true;
+      minute.resolve({ bars: minuteBars(T0 - 599 * 60, 600) });
+    });
+    // Still armed on the daily domain: a further gesture pages again.
+    act(() => controller.getEngine().setView({ off: 1, cnt: 12 }));
+    expect(dailyScrollBack()).toBeDefined();
+  });
+
+  it('does not page or cycle the loading pill on 1D before daily data has loaded', async () => {
+    const { ds, initialCall, initialDaily, dailyScrollBack } = makeDataSource();
+    const controller = makeController();
+    const historySpy = vi.spyOn(controller, 'setHistoryState');
+    renderHook(() => useChartHistory(controller, 'gc', '1D'), { wrapper: makeWrapper(ds) });
+
+    // Minute (raw) load resolves — raw bars exist; DAILY stays unresolved (no daily cursor).
+    await act(async () => {
+      const init = initialCall('gc');
+      if (!init) throw new Error('no initial minute load issued');
+      init.settled = true;
+      init.resolve({ bars: minuteBars(T0 - 599 * 60, 600) });
+    });
+    historySpy.mockClear();
+
+    // Scrolling to the buffer start must not page (arming derives from the empty
+    // daily domain) and must not flip the pill to loading.
+    act(() => controller.getEngine().setView({ off: 0, cnt: 12 }));
+    act(() => controller.getEngine().setView({ off: 1, cnt: 12 }));
+    expect(dailyScrollBack()).toBeUndefined();
+    expect(historySpy.mock.calls.some((c) => c[0] === 'loading')).toBe(false);
+
+    // Once daily hydrates, a scroll gesture pages the daily cursor.
+    await act(async () => {
+      const daily = initialDaily('gc');
+      if (!daily) throw new Error('no initial daily load issued');
+      daily.settled = true;
+      daily.resolve({ rows: dailyRows(T0 - 30 * 86_400, 30) });
+    });
+    act(() => controller.getEngine().setView({ off: 0, cnt: 12 }));
+    expect(dailyScrollBack()).toBeDefined();
+  });
+});
+
+describe('useChartHistory — 1D daily paging disarms on zero progress', () => {
+  async function seed1D(h: ReturnType<typeof makeDataSource>): Promise<void> {
+    await act(async () => {
+      const init = h.initialCall('gc');
+      if (!init) throw new Error('no minute load');
+      init.settled = true;
+      init.resolve({ bars: minuteBars(T0 - 599 * 60, 600) });
+    });
+    await act(async () => {
+      const daily = h.initialDaily('gc');
+      if (!daily) throw new Error('no daily load');
+      daily.settled = true;
+      daily.resolve({ rows: dailyRows(T0 - 30 * 86_400, 30) }); // oldest = T0 − 30d
+    });
+  }
+
+  it('a non-empty daily page with only duplicate rows disarms with start (no re-page loop)', async () => {
+    const h = makeDataSource();
+    const controller = makeController();
+    const historySpy = vi.spyOn(controller, 'setHistoryState');
+    renderHook(() => useChartHistory(controller, 'gc', '1D'), { wrapper: makeWrapper(h.ds) });
+    await seed1D(h);
+
+    act(() => controller.getEngine().setView({ off: 0, cnt: 12 }));
+    const page1 = h.dailyScrollBack();
+    if (!page1) throw new Error('no daily page');
+    await act(async () => {
+      page1.settled = true;
+      page1.resolve({ rows: dailyRows(T0 - 30 * 86_400, 5) }); // all duplicate/current → zero progress
+    });
+    expect(historySpy.mock.calls.some((c) => c[0] === 'start')).toBe(true);
+    act(() => controller.getEngine().setView({ off: 1, cnt: 12 }));
+    expect(h.dailyScrollBack()).toBeUndefined(); // disarmed — no further page
+  });
+
+  it('a daily page that introduces an older row stays armed with the cursor advanced', async () => {
+    const h = makeDataSource();
+    const controller = makeController();
+    renderHook(() => useChartHistory(controller, 'gc', '1D'), { wrapper: makeWrapper(h.ds) });
+    await seed1D(h);
+
+    act(() => controller.getEngine().setView({ off: 0, cnt: 12 }));
+    const page1 = h.dailyScrollBack();
+    if (!page1) throw new Error('no daily page');
+    await act(async () => {
+      page1.settled = true;
+      // mixed: duplicates of the existing head PLUS one strictly-older row
+      page1.resolve({ rows: [...dailyRows(T0 - 30 * 86_400, 3), ...dailyRows(T0 - 45 * 86_400, 1)] });
+    });
+    expect(controller.oldestDailyEpoch()).toBe(T0 - 45 * 86_400); // cursor advanced older
+    act(() => controller.getEngine().setView({ off: 1, cnt: 12 }));
+    expect(h.dailyScrollBack()).toBeDefined(); // still armed
   });
 });

@@ -11,7 +11,7 @@
 import type { ProductId } from '../../products/registry';
 import type { ContractEventType } from '../../types/events';
 import { isContractHistoryDomain } from '../../types/history';
-import { getMockBarsBefore } from '../mock/bars';
+import { getMockBarsBefore, getMockBarsLatest } from '../mock/bars';
 import { buildHello, MOCK_PRODUCT_FACTS } from '../mock/fixtures/events';
 import { getMockHistory } from '../mock/history';
 import { pick, randFloat, randInt, roundTo, roundToTick, seededStream, type Rng } from '../mock/prng';
@@ -195,33 +195,17 @@ export class MockDataSource implements DataSource {
   }
 
   /**
-   * `get_bars` (§4.4). The count-based `before` scroll-back form (§5 P4a-0,
-   * D-H2) when `before` is present; otherwise the legacy `end`/`limit` window
-   * (byte-identical to before this slice).
+   * `get_bars` (§4.4). Both forms are served from ONE canonical per-product 1-min
+   * series so they are contiguous (no gap between the initial page and a `before`
+   * scroll-back): `before` present → the count-based scroll-back page (§5 P4a-0,
+   * D-H2); absent → the newest `limit` bars of that same series (ending ≈ now).
    */
   private getBars(product: ProductId, params: Record<string, unknown>): unknown {
+    const limit = numOrDefault(params.limit, 1500);
     const before = numOrUndef(params.before);
-    if (before !== undefined) {
-      return getMockBarsBefore(product, before, numOrDefault(params.limit, 1500));
-    }
-    const f = MOCK_PRODUCT_FACTS[product];
-    const limit = Math.max(1, Math.min(numOrDefault(params.limit, 1500), 5000));
-    const end = numOrDefault(params.end, Math.floor(Date.now() / 1000));
-    const rng = seededStream(product, 'bars', end);
-    const bars: Record<string, unknown>[] = [];
-    let price = roundToTick(f.tick_size > 0 ? base(product) : 0, f.tick_size);
-    for (let i = limit - 1; i >= 0; i--) {
-      const time = (Math.floor(end / 60) - i) * 60;
-      const open = price;
-      const close = roundToTick(open + randFloat(rng, -5, 5) * f.tick_size, f.tick_size);
-      const high = roundToTick(Math.max(open, close) + randFloat(rng, 0, 4) * f.tick_size, f.tick_size);
-      const low = roundToTick(Math.min(open, close) - randFloat(rng, 0, 4) * f.tick_size, f.tick_size);
-      const volume = randInt(rng, 50, 1500);
-      const bidVolume = randInt(rng, 10, volume);
-      bars.push({ time, open, high, low, close, volume, bidVolume, askVolume: volume - bidVolume });
-      price = close;
-    }
-    return { instrument: f.contract, bars };
+    return before !== undefined
+      ? getMockBarsBefore(product, before, limit)
+      : getMockBarsLatest(product, limit);
   }
 
   private getLargeTrades(product: ProductId, params: Record<string, unknown>): unknown {

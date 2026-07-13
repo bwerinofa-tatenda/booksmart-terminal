@@ -79,6 +79,34 @@ describe('MockDataSource request inventory', () => {
     expect(terminated).toBe(true);
   });
 
+  it('serves the initial page and before-pages from ONE contiguous timeline (no gap)', async () => {
+    const source = ds(); // one session → one stable anchor for every request below
+    const p0 = await source.request<Bars>('gc', 'get_bars', { limit: 100 });
+    expect(p0.bars).toHaveLength(100);
+    // the newest initial bar sits ≈ now (within a day), not weeks in the past
+    const nowS = Math.floor(Date.now() / 1000);
+    const newest0 = p0.bars[p0.bars.length - 1].time;
+    expect(nowS - newest0).toBeGreaterThanOrEqual(0);
+    expect(nowS - newest0).toBeLessThan(86_400);
+
+    // a page strictly before the initial oldest starts exactly one minute earlier
+    const oldest0 = p0.bars[0].time;
+    const p1 = await source.request<Bars>('gc', 'get_bars', { before: oldest0, limit: 100 });
+    expect(p1.bars[p1.bars.length - 1].time).toBe(oldest0 - 60); // contiguous — no overlap, no gap
+    for (const b of p1.bars) expect(b.time).toBeLessThan(oldest0);
+
+    // further pages stay strictly ascending with continuous boundaries
+    let cursor = p1.bars[0].time;
+    for (let i = 0; i < 3; i++) {
+      const page = await source.request<Bars>('gc', 'get_bars', { before: cursor, limit: 100 });
+      if (page.bars.length === 0) break;
+      expect(page.bars[page.bars.length - 1].time).toBe(cursor - 60); // continuous boundary
+      const times = page.bars.map((b) => b.time);
+      expect([...times].sort((a, b) => a - b)).toEqual(times); // ascending
+      cursor = page.bars[0].time;
+    }
+  });
+
   it('get_settings / set_settings round-trip via localStorage', async () => {
     const source = ds();
     await source.request('gc', 'set_settings', { entries: { 'ui.v1': { version: 1, x: 42 } } });
