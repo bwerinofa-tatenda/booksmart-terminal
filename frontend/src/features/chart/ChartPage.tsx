@@ -1,0 +1,71 @@
+/**
+ * ChartPage (§5 P4a) — the chart section: toolbar + the single-canvas chart. Owns
+ * the DOM refs, creates the `ChartController` (StrictMode-safe), and wires the
+ * live feed + history paging + declarative settings into it. It renders the
+ * `#chartwrap` exactly as the mockup (`#cv` canvas, `#lvl-gutter`, `#histpill`,
+ * `#jumplive`) — no React state touches the hot render path.
+ */
+
+import { useEffect, useRef } from 'react';
+import { useProduct, useProductFacts } from '../../products/productContext';
+import { useChartSettingsStore } from '../../store/chartSettings';
+import { ChartToolbar } from './ChartToolbar';
+import { useChartController } from './useChartController';
+import { useChartData } from './useChartData';
+import { useChartHistory } from './useChartHistory';
+import './chart.css';
+
+export function ChartPage() {
+  const { active } = useProduct();
+  const facts = useProductFacts(active);
+  const chart = useChartSettingsStore((s) => s.byProduct[active]);
+  const decimals = facts?.price_decimals ?? 2;
+
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const gutterRef = useRef<HTMLDivElement>(null);
+  const jumpLiveRef = useRef<HTMLButtonElement>(null);
+  const histPillRef = useRef<HTMLDivElement>(null);
+
+  const controller = useChartController({ canvasRef, wrapRef, gutterRef });
+
+  useChartData(controller, active, facts);
+  useChartHistory(controller, active, chart.timeframe);
+
+  // Declarative settings → controller (never on the hot path).
+  useEffect(() => {
+    controller?.setChartType(chart.type);
+  }, [controller, chart.type]);
+  useEffect(() => {
+    controller?.setCursorMode(chart.cursor);
+  }, [controller, chart.cursor]);
+  useEffect(() => {
+    controller?.setWheelMode(chart.wheel);
+  }, [controller, chart.wheel]);
+
+  // Return-to-live chip + boundary pill (engine mutates them imperatively).
+  useEffect(() => {
+    if (!controller) return;
+    controller.attachAffordances({
+      jumpLiveEl: jumpLiveRef.current,
+      histPillEl: histPillRef.current,
+      onJumpLive: () => controller.jumpToLive(),
+    });
+  }, [controller]);
+
+  return (
+    <section className="page chart-page">
+      <ChartToolbar controller={controller} product={active} decimals={decimals} />
+      <div id="chartwrap" ref={wrapRef}>
+        <canvas id="cv" ref={canvasRef} />
+        <div id="lvl-gutter" ref={gutterRef} />
+        <div id="histpill" ref={histPillRef} aria-live="polite">
+          loading older data…
+        </div>
+        <button id="jumplive" ref={jumpLiveRef} type="button" title="Jump back to the latest bar">
+          ⟲ LIVE
+        </button>
+      </div>
+    </section>
+  );
+}

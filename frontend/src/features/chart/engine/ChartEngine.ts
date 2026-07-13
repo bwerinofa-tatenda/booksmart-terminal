@@ -1,0 +1,727 @@
+/**
+ * ChartEngine — the custom canvas chart engine (D22). A TYPED PORT of the mockup
+ * `<script>` renderer: `view={off,cnt}` index-based viewport, ONE immediate-mode
+ * `draw()` pass, DPR-aware, tokens re-read via `getComputedStyle` per draw,
+ * session shading, recessive grid + right price gutter (`gut=136`), NY-time
+ * x-axis via `Intl`, candles/line + gradient fill, crosshair with dashed lines +
+ * axis time/price chips, level-label gutter with collision push, last-price chip.
+ *
+ * The mockup redraws synchronously per event; production coalesces to ≤1 draw per
+ * frame via `RafScheduler` (the hard perf gate). ALL render internals live here —
+ * React sees declarative props only (§0 lesson). StrictMode-idempotent: every
+ * listener/observer is attached in the constructor and removed in `destroy()`.
+ *
+ * Overlays draw onto THIS canvas inside the single pass (a second synced canvas
+ * is FORBIDDEN — v1 hybrid bug class). P4a ships the reference levels overlay +
+ * the `registerOverlay` seam that P4b populates.
+ */
+
+import type { SessionSpec } from '../../../types/hello';
+import { computeYRange, nyTimeFormatter, sessionBands, visibleTsBounds, yLabels, GRID_STEPS } from './axes';
+import { drawLargeTrades, drawLevelLines, levelsYExtras } from './levelsOverlay';
+import { RafScheduler, type RafLike } from './scheduler';
+import { mix, readTokens } from './tokens';
+import { clampView, isAtLive, viewLive } from './view';
+import {
+  defaultOverlayFlags,
+  FS_MAP,
+  type ChartType,
+  type CursorMode,
+  type DrawContext,
+  type GutterItem,
+  type HistoryState,
+  type LevelsData,
+  type MinuteBar,
+  type Overlay,
+  type OverlayFlags,
+  type ViewState,
+  type VisibleRange,
+  type WheelMode,
+} from './types';
+
+/** Geometry constants (mockup — do NOT reconcile with the 128px DOM gutter div). */
+const GUT = 136;
+const PAD_T = 18;
+const PAD_B = 26;
+
+/** flash ring lifetime (§2.5 `flashAt`, P6 Locate). */
+const FLASH_MS = 1200;
+
+export interface ChartEngineOptions {
+  canvas: HTMLCanvasElement;
+  /** the size-defining wrapper (`#chartwrap`). */
+  wrap: HTMLElement;
+  /** the DOM level-label gutter (`#lvl-gutter`). */
+  gutter: HTMLElement;
+  /** injectable rAF (tests). */
+  raf?: RafLike;
+}
+
+type OhlcSink = (bar: MinuteBar | null) => void;
+type VisibleRangeListener = (r: VisibleRange) => void;
+
+export interface Affordances {
+  jumpLiveEl?: HTMLElement | null;
+  histPillEl?: HTMLElement | null;
+  onJumpLive?: () => void;
+}
+
+export class ChartEngine {
+  private readonly canvas: HTMLCanvasElement;
+  private readonly wrap: HTMLElement;
+  private readonly gutter: HTMLElement;
+  private readonly scheduler: RafScheduler;
+  private readonly raf: RafLike;
+
+  // -- render state (NEVER in React) --------------------------------------
+  private bars: MinuteBar[] = [];
+  private view: ViewState = { off: 0, cnt: 0 };
+  private chartType: ChartType = 'candles';
+  private cursorMode: CursorMode = 'cross';
+  private wheelMode: WheelMode = 'zoom';
+  private sessions: readonly SessionSpec[] = [];
+  private levels: LevelsData | null = null;
+  private ov: OverlayFlags = defaultOverlayFlags();
+  private decimals = 2;
+  private historyState: HistoryState = 'idle';
+  private hoverI = -1;
+  private hoverY = -1;
+  private flash: { index: number; start: number } | null = null;
+  private readonly overlays: Overlay[] = [];
+
+  // -- sinks --------------------------------------------------------------
+  private ohlcSink: OhlcSink | null = null;
+  private readonly rangeListeners = new Set<VisibleRangeListener>();
+  private affordances: Affordances = {};
+
+  // -- lifecycle ----------------------------------------------------------
+  private readonly ro: ResizeObserver;
+  private readonly mo: MutationObserver;
+  private readonly onMouseMove: (e: MouseEvent) => void;
+  private readonly onWheel: (e: WheelEvent) => void;
+  private readonly onMouseLeave: () => void;
+  private readonly onJumpLiveClick: () => void;
+  private disposed = false;
+
+  constructor(opts: ChartEngineOptions) {
+    this.canvas = opts.canvas;
+    this.wrap = opts.wrap;
+    this.gutter = opts.gutter;
+    this.raf = opts.raf ?? {
+      request: (cb) => requestAnimationFrame(cb),
+      cancel: (h) => {
+        cancelAnimationFrame(h);
+      },
+    };
+    // Pass a fresh closure (not a bound method) so tests can spy on `draw`.
+    this.scheduler = new RafScheduler(() => this.draw(), this.raf);
+
+    this.onMouseMove = (e) => this.handleMouseMove(e);
+    this.onWheel = (e) => this.handleWheel(e);
+    this.onMouseLeave = () => {
+      this.hoverI = -1;
+      this.hoverY = -1;
+      this.invalidate();
+    };
+    this.onJumpLiveClick = () => this.affordances.onJumpLive?.();
+
+    this.canvas.addEventListener('mousemove', this.onMouseMove);
+    this.canvas.addEventListener('wheel', this.onWheel, { passive: false });
+    this.canvas.addEventListener('mouseleave', this.onMouseLeave);
+
+    this.ro = new ResizeObserver(() => this.scheduler.flush());
+    this.ro.observe(this.wrap);
+
+    // Redraw on theme/accent/chart-text attribute flips (tokens + FS re-read).
+    this.mo = new MutationObserver(() => this.invalidate());
+    this.mo.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme', 'data-accent', 'data-updown', 'data-chtext'],
+    });
+
+    this.invalidate();
+  }
+
+  /* -- declarative setters (each schedules ONE coalesced draw) ------------- */
+
+  /** Replace the aggregated buffer reference (TF/product switch). */
+  setBars(bars: MinuteBar[]): void {
+    this.bars = bars;
+    this.invalidate();
+  }
+
+  /** The live buffer the engine reads (controller mutates it in place on ticks). */
+  getBars(): MinuteBar[] {
+    return this.bars;
+  }
+
+  setView(view: ViewState): void {
+    this.view = clampView(view, this.bars.length);
+    this.invalidate();
+    this.emitVisibleRange();
+  }
+
+  getView(): ViewState {
+    return this.view;
+  }
+
+  /** Re-apply the live view (mockup `viewLive`, §4.9 return-to-live). */
+  applyLiveView(): void {
+    this.view = viewLive(this.bars.length);
+    this.invalidate();
+    this.emitVisibleRange();
+  }
+
+  setChartType(t: ChartType): void {
+    this.chartType = t;
+    this.invalidate();
+  }
+
+  setCursorMode(m: CursorMode): void {
+    this.cursorMode = m;
+    if (m !== 'cross') this.hoverI = -1;
+    this.invalidate();
+  }
+
+  setWheelMode(m: WheelMode): void {
+    this.wheelMode = m;
+  }
+
+  setSessions(sessions: readonly SessionSpec[]): void {
+    this.sessions = sessions;
+    this.invalidate();
+  }
+
+  setLevels(levels: LevelsData | null): void {
+    this.levels = levels;
+    this.invalidate();
+  }
+
+  setOverlayFlags(ov: OverlayFlags): void {
+    this.ov = ov;
+    this.invalidate();
+  }
+
+  setDecimals(decimals: number): void {
+    this.decimals = decimals;
+    this.invalidate();
+  }
+
+  setHistoryState(s: HistoryState): void {
+    this.historyState = s;
+    this.syncAffordances();
+  }
+
+  setOhlcSink(fn: OhlcSink | null): void {
+    this.ohlcSink = fn;
+  }
+
+  attachAffordances(a: Affordances): void {
+    if (this.affordances.jumpLiveEl && this.affordances.jumpLiveEl !== a.jumpLiveEl) {
+      this.affordances.jumpLiveEl.removeEventListener('click', this.onJumpLiveClick);
+    }
+    this.affordances = a;
+    a.jumpLiveEl?.addEventListener('click', this.onJumpLiveClick);
+    this.syncAffordances();
+  }
+
+  /** Register an overlay draw fn into the single pass (D22 seam — P4b). */
+  registerOverlay(overlay: Overlay): () => void {
+    this.overlays.push(overlay);
+    this.invalidate();
+    return () => {
+      const i = this.overlays.indexOf(overlay);
+      if (i >= 0) this.overlays.splice(i, 1);
+      this.invalidate();
+    };
+  }
+
+  /** Re-read tokens + redraw (theme change) — never rebuilds (§2.5 `applyTheme`). */
+  applyTheme(): void {
+    this.invalidate();
+  }
+
+  /* -- read paths --------------------------------------------------------- */
+
+  getVisibleRange(): VisibleRange {
+    const n = this.bars.length;
+    const { off, cnt } = clampView(this.view, n);
+    const { fromTs, toTs } = visibleTsBounds(this.bars, this.view);
+    return { off, cnt, total: n, fromTs, toTs, atLive: isAtLive(this.view, n) };
+  }
+
+  onVisibleRangeChange(cb: VisibleRangeListener): () => void {
+    this.rangeListeners.add(cb);
+    return () => {
+      this.rangeListeners.delete(cb);
+    };
+  }
+
+  /**
+   * DEV probe (golden-frame gate): recomputes the current pane geometry the way
+   * `draw()` does — visible candle count, y-axis price labels, session-band count.
+   * Read-only; used ONLY by the `/dev/golden` route's headless assertions.
+   */
+  debugState(): { candleCount: number; yLabels: string[]; sessionBandCount: number; hi: number; lo: number } {
+    const n = this.bars.length;
+    const { off, cnt } = clampView(this.view, n);
+    const vb = this.bars.slice(off, off + cnt);
+    const yExtras = levelsYExtras(this.ov, this.levels);
+    for (const o of this.overlays) {
+      if (o.yExtras) yExtras.push(...o.yExtras(this.bars, this.view, this.ov, this.levels));
+    }
+    const range = computeYRange(vb, yExtras);
+    const labels = yLabels(range, (v) => v.toFixed(this.decimals));
+    const bands = this.ov.sess ? sessionBands(vb, this.sessions) : [];
+    return { candleCount: cnt, yLabels: labels, sessionBandCount: bands.length, hi: range.hi, lo: range.lo };
+  }
+
+  /**
+   * Center the view on the bar containing `tsEpoch` (§2.5 `scrollToTs`, P6
+   * Locate). Returns false if `tsEpoch` is outside the loaded buffer.
+   */
+  scrollToTs(tsEpoch: number): boolean {
+    const n = this.bars.length;
+    if (n === 0) return false;
+    if (tsEpoch < this.bars[0].time || tsEpoch > this.bars[n - 1].time + 1) {
+      // outside the loaded buffer (older OR newer) — caller pages history / toasts.
+      return false;
+    }
+    const index = this.indexForTs(tsEpoch);
+    if (index < 0) return false;
+    const cnt = this.view.cnt > 0 ? Math.min(this.view.cnt, n) : n;
+    const off = Math.round(index - cnt / 2);
+    this.view = clampView({ off, cnt }, n);
+    this.invalidate();
+    this.emitVisibleRange();
+    return true;
+  }
+
+  /** One-shot accent vline + fading 12px ring at the bar's close (§2.5 `flashAt`). */
+  flashAt(tsEpoch: number): void {
+    const index = this.indexForTs(tsEpoch);
+    if (index < 0) return;
+    this.flash = { index, start: this.now() };
+    this.animateFlash();
+  }
+
+  /* -- scheduling --------------------------------------------------------- */
+
+  invalidate(): void {
+    this.scheduler.invalidate();
+  }
+
+  /** Test hook: is a draw scheduled but not yet run? */
+  get drawPending(): boolean {
+    return this.scheduler.pending;
+  }
+
+  destroy(): void {
+    this.disposed = true;
+    this.scheduler.dispose();
+    this.canvas.removeEventListener('mousemove', this.onMouseMove);
+    this.canvas.removeEventListener('wheel', this.onWheel);
+    this.canvas.removeEventListener('mouseleave', this.onMouseLeave);
+    this.affordances.jumpLiveEl?.removeEventListener('click', this.onJumpLiveClick);
+    this.ro.disconnect();
+    this.mo.disconnect();
+    this.rangeListeners.clear();
+    this.ohlcSink = null;
+  }
+
+  /* -- interaction -------------------------------------------------------- */
+
+  private handleMouseMove(e: MouseEvent): void {
+    if (this.cursorMode !== 'cross') return;
+    const r = this.canvas.getBoundingClientRect();
+    const vn = this.view.cnt || this.bars.length;
+    const i = Math.floor(((e.clientX - r.left) / (r.width - GUT)) * vn);
+    this.hoverI = i >= 0 && i < vn ? i : -1;
+    this.hoverY = e.clientY - r.top;
+    this.invalidate();
+  }
+
+  private handleWheel(e: WheelEvent): void {
+    e.preventDefault();
+    const n = this.bars.length;
+    if (n === 0) return;
+    const cur = clampView(this.view, n);
+    let vo = cur.off;
+    let vc = cur.cnt;
+    if (this.wheelMode === 'zoom') {
+      const r = this.canvas.getBoundingClientRect();
+      const fx = Math.min(1, Math.max(0, (e.clientX - r.left) / (r.width - GUT)));
+      const anchor = vo + fx * vc;
+      const nc = Math.round(Math.min(n, Math.max(30, vc * (e.deltaY > 0 ? 1.18 : 1 / 1.18))));
+      vo = Math.round(anchor - fx * nc);
+      vc = nc;
+    } else {
+      vo += Math.sign(e.deltaY) * Math.max(1, Math.round(vc * 0.08));
+    }
+    this.view = clampView({ off: vo, cnt: vc }, n);
+    this.hoverI = -1;
+    this.invalidate();
+    this.emitVisibleRange();
+  }
+
+  /* -- flash animation ---------------------------------------------------- */
+
+  private animateFlash(): void {
+    if (this.disposed || !this.flash) return;
+    this.invalidate();
+    const elapsed = this.now() - this.flash.start;
+    if (elapsed >= FLASH_MS) {
+      this.flash = null;
+      this.invalidate();
+      return;
+    }
+    this.raf.request(() => this.animateFlash());
+  }
+
+  /* -- helpers ------------------------------------------------------------ */
+
+  private now(): number {
+    return typeof performance !== 'undefined' ? performance.now() : Date.now();
+  }
+
+  /** Nearest bar index for an epoch-seconds ts (bars ascending by time). */
+  private indexForTs(tsEpoch: number): number {
+    const n = this.bars.length;
+    if (n === 0) return -1;
+    let lo = 0;
+    let hi = n - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (this.bars[mid].time < tsEpoch) lo = mid + 1;
+      else hi = mid;
+    }
+    // pick the closer of lo and lo-1
+    if (lo > 0 && Math.abs(this.bars[lo - 1].time - tsEpoch) <= Math.abs(this.bars[lo].time - tsEpoch)) {
+      return lo - 1;
+    }
+    return lo;
+  }
+
+  private emitVisibleRange(): void {
+    if (this.rangeListeners.size === 0) return;
+    const r = this.getVisibleRange();
+    for (const cb of this.rangeListeners) cb(r);
+  }
+
+  private syncAffordances(): void {
+    const { jumpLiveEl, histPillEl } = this.affordances;
+    if (jumpLiveEl) {
+      jumpLiveEl.classList.toggle('on', !isAtLive(this.view, this.bars.length));
+    }
+    if (histPillEl) {
+      if (this.historyState === 'loading') {
+        histPillEl.classList.add('on');
+        histPillEl.textContent = 'loading older data…';
+      } else if (this.historyState === 'start') {
+        histPillEl.classList.add('on');
+        histPillEl.textContent = 'start of history';
+      } else {
+        histPillEl.classList.remove('on');
+      }
+    }
+  }
+
+  /* -- the single immediate-mode draw pass -------------------------------- */
+
+  draw(): void {
+    if (this.disposed) return;
+    const dpr = window.devicePixelRatio || 1;
+    const W = this.wrap.clientWidth;
+    const H = this.wrap.clientHeight;
+    if (!W || !H) return;
+    this.canvas.width = W * dpr;
+    this.canvas.height = H * dpr;
+    const x = this.canvas.getContext('2d');
+    if (!x) return;
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    x.clearRect(0, 0, W, H);
+
+    const C = readTokens();
+    const chtext = (document.documentElement.dataset.chtext ?? 'm') as keyof typeof FS_MAP;
+    const FS = FS_MAP[chtext] ?? 9.5;
+    this.canvas.style.cursor = this.cursorMode === 'cross' ? 'crosshair' : 'default';
+
+    const gut = GUT;
+    const padT = PAD_T;
+    const padB = PAD_B;
+    const bars = this.bars;
+    const n = bars.length;
+
+    // clamp the view (mockup draw() head)
+    const vc = this.view.cnt > 0 ? Math.min(this.view.cnt, n) : n;
+    const vo = Math.max(0, Math.min(this.view.off, n - vc));
+    this.view = { off: vo, cnt: vc };
+    if (n === 0) {
+      // nothing to draw yet — clear the gutter + OHLC and bail.
+      this.gutter.innerHTML = '';
+      this.ohlcSink?.(null);
+      this.syncAffordances();
+      this.emitVisibleRange();
+      return;
+    }
+    const vb = bars.slice(vo, vo + vc);
+    const vn = vb.length;
+
+    const fmt = (v: number) => v.toFixed(this.decimals);
+
+    // y-range: visible lows/highs ∪ GEX walls (levels overlay) ∪ registered yExtras
+    const yExtras = levelsYExtras(this.ov, this.levels);
+    for (const o of this.overlays) {
+      if (o.yExtras) yExtras.push(...o.yExtras(bars, this.view, this.ov, this.levels));
+    }
+    const { hi, lo } = computeYRange(vb, yExtras);
+    const px2y = (v: number) => padT + ((hi - v) / (hi - lo)) * (H - padT - padB);
+    const i2x = (i: number) => ((i + 0.5) / vn) * (W - gut);
+
+    // ---- session shading (HELLO sessions; plan supersedes mockup bands) ----
+    if (this.ov.sess && this.sessions.length > 0) {
+      const bands = sessionBands(vb, this.sessions);
+      x.textAlign = 'left';
+      for (const band of bands) {
+        const ax = (band.from / vn) * (W - gut);
+        const bx = ((band.to + 1) / vn) * (W - gut);
+        if (band.index % 2 === 0) {
+          x.fillStyle = mix(C.mid.startsWith('#') ? C.mid : '#888888', 0.045);
+          x.fillRect(ax, 0, bx - ax, H - padB);
+        }
+        x.fillStyle = C.low;
+        x.font = '8.5px Consolas,monospace';
+        x.fillText(band.name, ax + 6, 12);
+      }
+    }
+
+    // ---- horizontal grid + price labels (mockup verbatim) ----
+    x.strokeStyle = C.line;
+    x.lineWidth = 1;
+    for (let g = 0; g <= GRID_STEPS; g++) {
+      const v = lo + (hi - lo) * (g / GRID_STEPS);
+      const y = px2y(v);
+      x.beginPath();
+      x.moveTo(0, y);
+      x.lineTo(W - gut, y);
+      x.stroke();
+      x.fillStyle = C.low;
+      x.font = `${FS}px Consolas,monospace`;
+      x.textAlign = 'left';
+      x.fillText(fmt(v), W - gut + 8, y + 3);
+    }
+
+    // ---- time axis (NY-time via Intl; production uses real bar times) ----
+    x.strokeStyle = C.line;
+    x.beginPath();
+    x.moveTo(0, H - padB);
+    x.lineTo(W - gut, H - padB);
+    x.stroke();
+    const tfmt = nyTimeFormatter();
+    const kstep = Math.max(1, Math.round(vn / 8));
+    for (let i = kstep; i < vn - 2; i += kstep) {
+      x.strokeStyle = C.line;
+      x.beginPath();
+      x.moveTo(i2x(i), H - padB);
+      x.lineTo(i2x(i), H - padB + 3);
+      x.stroke();
+      x.fillStyle = C.low;
+      x.font = `${FS - 0.5}px Consolas,monospace`;
+      x.textAlign = 'center';
+      x.fillText(tfmt.format(new Date(vb[i].time * 1000)), i2x(i), H - 8);
+    }
+    x.fillStyle = C.low;
+    x.font = `${FS - 1.5}px Consolas,monospace`;
+    x.textAlign = 'left';
+    x.fillText('NY TIME', 4, H - 8);
+
+    // ---- overlay pre-price layer (level lines / COB / stack-pull + gutter) ----
+    const gutterItems: GutterItem[] = [];
+    const dc: DrawContext = {
+      ctx: x,
+      W,
+      H,
+      gut,
+      padT,
+      padB,
+      FS,
+      hi,
+      lo,
+      px2y,
+      i2x,
+      vb,
+      vo,
+      colors: C,
+      decimals: this.decimals,
+      levels: this.levels,
+      ov: this.ov,
+      mix,
+      fmt,
+      pushGutter: (item) => gutterItems.push(item),
+    };
+    drawLevelLines(dc);
+
+    // ---- price (candles / line + gradient fill) ----
+    if (this.chartType === 'candles') {
+      const bw = Math.max(2, ((W - gut) / vn) * 0.62);
+      vb.forEach((b, i) => {
+        const X = i2x(i);
+        const up = b.close >= b.open;
+        const col = up ? C.bull : C.bear;
+        x.strokeStyle = col;
+        x.lineWidth = 1;
+        x.beginPath();
+        x.moveTo(X, px2y(b.high));
+        x.lineTo(X, px2y(b.low));
+        x.stroke();
+        x.fillStyle = col;
+        const y1 = px2y(Math.max(b.open, b.close));
+        const y2 = px2y(Math.min(b.open, b.close));
+        x.fillRect(X - bw / 2, y1, bw, Math.max(1.2, y2 - y1));
+      });
+    } else {
+      x.beginPath();
+      vb.forEach((b, i) => {
+        const X = i2x(i);
+        const Y = px2y(b.close);
+        if (i) x.lineTo(X, Y);
+        else x.moveTo(X, Y);
+      });
+      x.strokeStyle = C.acc;
+      x.lineWidth = 1.6;
+      x.stroke();
+      x.lineTo(i2x(vn - 1), H - padB);
+      x.lineTo(i2x(0), H - padB);
+      x.closePath();
+      const g = x.createLinearGradient(0, padT, 0, H - padB);
+      g.addColorStop(0, mix(C.acc, 0.16));
+      g.addColorStop(1, mix(C.acc, 0));
+      x.fillStyle = g;
+      x.fill();
+      const last = vb[vn - 1];
+      x.fillStyle = C.acc;
+      x.beginPath();
+      x.arc(i2x(vn - 1), px2y(last.close), 3, 0, 7);
+      x.fill();
+    }
+
+    // ---- overlay post-price layer (large trades) ----
+    drawLargeTrades(dc);
+
+    // ---- registered overlays (P4b pins / markers) ----
+    for (const o of this.overlays) o.draw(dc);
+
+    // ---- flash ring (Locate) ----
+    if (this.flash) {
+      const vi = this.flash.index - vo;
+      if (vi >= 0 && vi < vn) {
+        const elapsed = this.now() - this.flash.start;
+        const t = Math.max(0, Math.min(1, elapsed / FLASH_MS));
+        const alpha = 1 - t;
+        const X = i2x(vi);
+        const Y = px2y(vb[vi].close);
+        x.save();
+        x.strokeStyle = mix(C.acc, alpha);
+        x.lineWidth = 1;
+        x.setLineDash([]);
+        x.beginPath();
+        x.moveTo(X, padT);
+        x.lineTo(X, H - padB);
+        x.stroke();
+        x.beginPath();
+        x.arc(X, Y, 12 * (0.4 + t), 0, 7);
+        x.strokeStyle = mix(C.acc, alpha);
+        x.lineWidth = 2;
+        x.stroke();
+        x.restore();
+      }
+    }
+
+    // ---- crosshair (dashed lines + axis time/price chips) ----
+    if (this.cursorMode === 'cross' && this.hoverI >= 0 && this.hoverI < vn) {
+      const X = i2x(this.hoverI);
+      x.strokeStyle = mix(C.mid, 0.5);
+      x.setLineDash([3, 3]);
+      x.beginPath();
+      x.moveTo(X, 0);
+      x.lineTo(X, H - padB);
+      x.stroke();
+      if (this.hoverY >= padT && this.hoverY <= H - padB) {
+        x.beginPath();
+        x.moveTo(0, this.hoverY);
+        x.lineTo(W - gut, this.hoverY);
+        x.stroke();
+        x.setLineDash([]);
+        const hp = hi - ((this.hoverY - padT) / (H - padT - padB)) * (hi - lo);
+        x.fillStyle = C.bg3;
+        x.fillRect(W - gut + 2, this.hoverY - 8, 58, 16);
+        x.strokeStyle = C.line;
+        x.strokeRect(W - gut + 2, this.hoverY - 8, 58, 16);
+        x.fillStyle = C.ink;
+        x.font = `${FS - 0.5}px Consolas,monospace`;
+        x.textAlign = 'left';
+        x.fillText(fmt(hp), W - gut + 7, this.hoverY + 4);
+      } else {
+        x.setLineDash([]);
+      }
+      const tt = tfmt.format(new Date(vb[this.hoverI].time * 1000));
+      x.fillStyle = C.bg3;
+      x.fillRect(X - 25, H - padB + 2, 50, 15);
+      x.strokeStyle = C.line;
+      x.strokeRect(X - 25, H - padB + 2, 50, 15);
+      x.fillStyle = C.ink;
+      x.font = `${FS - 0.5}px Consolas,monospace`;
+      x.textAlign = 'center';
+      x.fillText(tt, X, H - padB + 13);
+    }
+
+    // ---- DOM gutter labels (collision push) + last-price chip ----
+    this.renderGutter(gutterItems, px2y, H, padB);
+
+    // ---- OHLC readout (imperative — zero React re-render) ----
+    const shown = this.hoverI >= 0 && this.hoverI < vn ? vb[this.hoverI] : bars[n - 1];
+    this.ohlcSink?.(shown);
+
+    // ---- affordances + visible-range listeners ----
+    this.syncAffordances();
+    this.emitVisibleRange();
+  }
+
+  private renderGutter(
+    items: GutterItem[],
+    px2y: (v: number) => number,
+    H: number,
+    padB: number,
+  ): void {
+    this.gutter.innerHTML = '';
+    const sorted = [...items].sort((a, b) => a.px - b.px);
+    let lastY = 1e9;
+    for (const l of sorted) {
+      let y = Math.max(16, Math.min(H - padB - 10, px2y(l.px)));
+      if (lastY - y < 24) y = lastY - 24;
+      y = Math.max(16, y);
+      lastY = y;
+      const el = document.createElement('div');
+      el.className = `lvl ${l.cls}`;
+      el.style.top = `${y}px`;
+      el.innerHTML = `<span class="p num">${l.px.toFixed(this.decimals)}</span><span class="d">${escapeHtml(l.d)}</span>`;
+      this.gutter.appendChild(el);
+    }
+    const n = this.bars.length;
+    if (n > 0) {
+      const lp = document.createElement('div');
+      lp.id = 'lastpx';
+      lp.className = 'num';
+      lp.style.top = `${Math.min(H - padB - 8, Math.max(12, px2y(this.bars[n - 1].close)))}px`;
+      lp.textContent = this.bars[n - 1].close.toFixed(this.decimals);
+      this.gutter.appendChild(lp);
+    }
+  }
+}
+
+/** Minimal HTML-escape for gutter label descriptions (they are data-derived). */
+function escapeHtml(s: string): string {
+  return s.replace(/[&<>"']/g, (c) =>
+    c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : c === '"' ? '&quot;' : '&#39;',
+  );
+}

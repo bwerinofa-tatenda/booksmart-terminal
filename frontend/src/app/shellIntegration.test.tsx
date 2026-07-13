@@ -20,7 +20,7 @@ function renderAt(path: string) {
 describe('shell integration', () => {
   beforeEach(() => usePeekStore.setState({ show: true, position: 'bottom' }));
 
-  it('composes the shell at /gc/chart (brand, rail, product switcher, killzone chip)', async () => {
+  it('composes the shell at /gc/chart (brand, rail, product switcher, chart page)', async () => {
     renderAt('/gc/chart');
     // brand (top bar) — appears in the shell, not the login screen (mock bypass)
     expect(await screen.findByText(/BOOKSMART/)).toBeInTheDocument();
@@ -29,11 +29,17 @@ describe('shell integration', () => {
     for (const label of ['CHART', 'FLOW', 'EVENTS', 'STRUCT', 'OPTIONS', 'INTEL']) {
       expect(nav).toHaveTextContent(label);
     }
-    // product switcher tiles + killzone chip in the section strip
+    // product switcher tiles + the chart page (toolbar) — the chart has no strip
     expect(screen.getByRole('button', { name: /GC · GOLD/ })).toBeInTheDocument();
-    expect(screen.getByText('KZ')).toBeInTheDocument();
+    expect(document.querySelector('#chartbar')).not.toBeNull();
     // GC has no peer → no peek dock
     expect(document.querySelector('.peek')).toBeNull();
+  });
+
+  it('shows the killzone chip in a dashboard section strip (/gc/flow)', async () => {
+    renderAt('/gc/flow');
+    expect(await screen.findByText(/BOOKSMART/)).toBeInTheDocument();
+    expect(screen.getByText('KZ')).toBeInTheDocument();
   });
 
   it('shows the ES peek dock at /nq/chart (NQ peer = ES)', async () => {

@@ -13,6 +13,13 @@ const KitchenSink = import.meta.env.DEV
     )
   : null;
 
+// Dev-only golden-frame harness (§5 P4a golden gate) — excluded from prod.
+const GoldenChartPage = import.meta.env.DEV
+  ? lazy(() =>
+      import('../features/chart/GoldenChartPage').then((m) => ({ default: m.GoldenChartPage })),
+    )
+  : null;
+
 /** `/{product}/settings` (D18) — validates the product, else redirects. */
 function SettingsRoute() {
   const { product } = useParams();
@@ -23,6 +30,16 @@ function SettingsRoute() {
 export function AppRoutes() {
   return (
     <Routes>
+      {GoldenChartPage !== null && (
+        <Route
+          path="/dev/golden"
+          element={
+            <Suspense fallback={null}>
+              <GoldenChartPage />
+            </Suspense>
+          }
+        />
+      )}
       <Route element={<App />}>
         <Route path="/:product/settings" element={<SettingsRoute />} />
         <Route path="/:product/:section" element={<SectionRoute />} />

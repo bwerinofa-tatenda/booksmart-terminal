@@ -1,0 +1,182 @@
+/**
+ * Engine types (D22). The custom canvas chart engine is a TYPED PORT of the
+ * mockup `<script>` renderer (`docs/frontend-v2-mockup.html`) — `view={off,cnt}`
+ * index-based viewport, ONE immediate-mode draw pass. These types describe the
+ * data the engine draws; NONE of it lives in React state (§0 lesson — all render
+ * internals live in the engine/controller, React sees declarative props only).
+ */
+
+import type { ChartTf, ChartType, CursorMode, WheelMode } from '../../../store/chartSettings';
+import type { ChText } from '../../../store/theme';
+
+export type { ChartTf, ChartType, CursorMode, WheelMode };
+
+/** One aggregated OHLCV bar (r2 `MinuteBar` shape). `time` = bucket-start epoch SECONDS. */
+export interface MinuteBar {
+  time: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+  bidVolume: number;
+  askVolume: number;
+}
+
+/** Index-based viewport: `off` = first visible bar index, `cnt` = visible count. */
+export interface ViewState {
+  off: number;
+  cnt: number;
+}
+
+/** Inclusive visible range (drives relative marker sizing + scroll-back paging). */
+export interface VisibleRange {
+  /** first visible bar index. */
+  off: number;
+  /** visible bar count. */
+  cnt: number;
+  /** total bar count. */
+  total: number;
+  /** epoch SECONDS of the first visible bar (`null` when empty). */
+  fromTs: number | null;
+  /** epoch SECONDS of the last visible bar (`null` when empty). */
+  toTs: number | null;
+  /** true when the newest bar is visible (return-to-live is hidden). */
+  atLive: boolean;
+}
+
+/** #histpill state (drives the boundary affordance). */
+export type HistoryState = 'idle' | 'loading' | 'start' | 'error';
+
+/** Resolved theme tokens read via `getComputedStyle` per draw (D25 — never cached). */
+export interface ChartTokens {
+  bg: string;
+  line: string;
+  ink: string;
+  mid: string;
+  low: string;
+  bull: string;
+  bear: string;
+  acc: string;
+  bg3: string;
+  warn: string;
+}
+
+/* -- level / overlay data (mockup `levelsFor` shape; P4b feeds live data) --- */
+
+export type LevelClass = 'res' | 'sup' | 'gex' | 'zg' | 'cob' | 'con';
+
+/** A horizontal level line + its right-gutter label (mockup `.lvl`). */
+export interface LevelLine {
+  px: number;
+  cls: LevelClass;
+  d: string;
+}
+
+/** A resting-order block (mockup `lvls.cob`). */
+export interface CobLevel {
+  px: number;
+  size: number;
+  d: string;
+}
+
+/** A liquidity stack/pull marker (mockup `lvls.lqm`). */
+export interface LqmMark {
+  px: number;
+  side: 'stack' | 'pull';
+  lab: string;
+}
+
+/** A large-trade bubble keyed by bar index (mockup `cur.lts`). */
+export interface LargeTradeMark {
+  i: number;
+  px: number;
+  side: 'B' | 'S';
+  size: number;
+}
+
+/**
+ * The mockup `levelsFor` output — the reference level set the P4a levels overlay
+ * renders. P4b replaces this static shape with live-derived data + the key-level
+ * composition table, per-overlay gears, and D10 marker sizing.
+ */
+export interface LevelsData {
+  kl: LevelLine[];
+  /** exactly [call wall, put wall] when present. */
+  gex: LevelLine[];
+  zg: LevelLine | null;
+  cob: CobLevel[];
+  lqm: LqmMark[];
+  lts: LargeTradeMark[];
+}
+
+/** Master overlay enable flags (mockup `state.ov`). */
+export interface OverlayFlags {
+  kl: boolean;
+  cob: boolean;
+  lt: boolean;
+  gex: boolean;
+  sess: boolean;
+  pins: boolean;
+  lqm: boolean;
+}
+
+export function defaultOverlayFlags(): OverlayFlags {
+  // mockup `state.ov` defaults (pins off — P4b/P9 activate them).
+  return { kl: true, cob: true, lt: true, gex: true, sess: true, pins: false, lqm: true };
+}
+
+/** A gutter chip the overlay pass pushes for collision-stacked DOM rendering. */
+export interface GutterItem {
+  px: number;
+  cls: LevelClass;
+  d: string;
+}
+
+/**
+ * The per-draw context handed to overlay draw functions (D22 seam). Overlays draw
+ * onto the SAME canvas inside the ONE pass — a second synced canvas is FORBIDDEN.
+ */
+export interface DrawContext {
+  ctx: CanvasRenderingContext2D;
+  W: number;
+  H: number;
+  gut: number;
+  padT: number;
+  padB: number;
+  FS: number;
+  hi: number;
+  lo: number;
+  /** price → y pixel. */
+  px2y: (v: number) => number;
+  /** visible-bar index → x pixel (bar center). */
+  i2x: (i: number) => number;
+  /** visible bars slice. */
+  vb: readonly MinuteBar[];
+  /** first visible bar index in the full buffer (mockup `vo`). */
+  vo: number;
+  colors: ChartTokens;
+  decimals: number;
+  levels: LevelsData | null;
+  ov: OverlayFlags;
+  /** rgba() mixer (mockup `mix`). */
+  mix: (hex: string, alpha: number) => string;
+  /** format a price to the product decimals. */
+  fmt: (v: number) => string;
+  /** push a right-gutter chip (collision-stacked + rendered after the pass). */
+  pushGutter: (item: GutterItem) => void;
+}
+
+/**
+ * An overlay registered into the single draw pass (D22). `yExtras` contributes to
+ * the y-range BEFORE drawing (only GEX walls do so, per the §5 P4a y-range pin);
+ * `draw` runs inside the pass and may push gutter chips.
+ */
+export interface Overlay {
+  /** prices that must fit in the pane (GEX walls only). */
+  yExtras?: (bars: readonly MinuteBar[], view: ViewState, ov: OverlayFlags, levels: LevelsData | null) => number[];
+  draw: (dc: DrawContext) => void;
+}
+
+/** Chart-text factor (mockup FS map). */
+export const FS_MAP: Record<ChText, number> = { xs: 7.5, s: 8.5, m: 9.5, l: 11, xl: 12.5 };

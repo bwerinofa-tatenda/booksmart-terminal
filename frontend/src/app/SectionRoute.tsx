@@ -2,6 +2,7 @@ import { Navigate, useParams } from 'react-router';
 import { EmptyState } from '../components/EmptyState';
 import { SummaryStrip } from '../components/SummaryStrip';
 import { KillzoneChip } from '../shell/KillzoneChip';
+import { ChartPage } from '../features/chart/ChartPage';
 import { isRoutableProduct } from '../products/registry';
 import { isSectionId, SECTIONS } from './sections';
 
@@ -16,6 +17,8 @@ export function SectionRoute() {
   }
   const def = SECTIONS.find((s) => s.id === section);
   if (!def) return <Navigate to="/gc/chart" replace />;
+  // Chart is the first built feature section (P4a); the rest stay placeholders.
+  if (section === 'chart') return <ChartPage />;
   const Icon = def.icon;
   return (
     <section className="page">

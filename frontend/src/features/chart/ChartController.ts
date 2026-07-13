@@ -1,0 +1,403 @@
+/**
+ * ChartController (§2.5, round-2 API) — the single class that owns the
+ * `ChartEngine`, the shared 1-min buffer, timeframe aggregation, and the hot-path
+ * live-tick apply. Kills the v1 ref-bag: React talks to it through thin hooks and
+ * NEVER routes ticks through React state (the hard perf gate rides on this).
+ *
+ * Live-tick apply (r2 pin, ported from v1 `usePriceFeed`): a valid PRICE_TICK is
+ * the PRIMARY price for 5s (each tick resets the watchdog); during that window
+ * TRADE contributes volume/side/dedup but NOT price; after 5s of tick silence
+ * TRADE.price drives OHLC. Dedup = `trade_id` ring (4096) + a non-decreasing
+ * `exchange_timestamp` guard. A product-change generation token clears the
+ * buffers/dedup/watchdog and lets async replies discard late old-generation data.
+ */
+
+import type { SessionSpec } from '../../types/hello';
+import { aggregateBars, buildDailyBuffer, normalizeBarRows, TF_SECONDS, toEpochSeconds } from './aggregate';
+import { ChartEngine, type ChartEngineOptions } from './engine/ChartEngine';
+import { followLive, shiftForPrepend } from './engine/view';
+import type {
+  ChartTf,
+  ChartType,
+  CursorMode,
+  HistoryState,
+  LevelsData,
+  MinuteBar,
+  OverlayFlags,
+  VisibleRange,
+  WheelMode,
+} from './engine/types';
+
+const MINUTE = 60;
+const TRADE_RING_CAP = 4096;
+const BBO_WATCHDOG_MS = 5000;
+
+export interface TradeInput {
+  trade_id: string | number;
+  price: number;
+  volume: number;
+  side: string;
+  /** ISO string (worker parses to ms; mock passes the raw ISO). */
+  exchange_timestamp: string | number;
+}
+
+export interface PriceTickInput {
+  price: number;
+  /** epoch seconds (PRICE_TICK) — normalized defensively. */
+  timestamp: number | string;
+}
+
+export interface ChartControllerOptions extends ChartEngineOptions {
+  decimals?: number;
+  sessions?: readonly SessionSpec[];
+  /** injectable clock for the BBO watchdog (tests). */
+  setTimeoutFn?: (cb: () => void, ms: number) => ReturnType<typeof setTimeout>;
+  clearTimeoutFn?: (h: ReturnType<typeof setTimeout>) => void;
+}
+
+export class ChartController {
+  private readonly engine: ChartEngine;
+  private readonly setTimeoutFn: (cb: () => void, ms: number) => ReturnType<typeof setTimeout>;
+  private readonly clearTimeoutFn: (h: ReturnType<typeof setTimeout>) => void;
+
+  private rawBars: MinuteBar[] = [];
+  private aggBuffer: MinuteBar[] = [];
+  private dailyRows: unknown[] = [];
+  private tf: ChartTf = '5M';
+  private generation = 0;
+
+  // live-tick apply state
+  private bboActive = false;
+  private bboWatchdog: ReturnType<typeof setTimeout> | null = null;
+  private readonly tradeRing: (string | number)[] = [];
+  private readonly tradeSet = new Set<string | number>();
+  private lastTradeTs = 0;
+
+  private disposed = false;
+
+  constructor(opts: ChartControllerOptions) {
+    this.engine = new ChartEngine(opts);
+    this.setTimeoutFn = opts.setTimeoutFn ?? ((cb, ms) => setTimeout(cb, ms));
+    this.clearTimeoutFn = opts.clearTimeoutFn ?? ((h) => {
+      clearTimeout(h);
+    });
+    if (opts.decimals !== undefined) this.engine.setDecimals(opts.decimals);
+    if (opts.sessions) this.engine.setSessions(opts.sessions);
+    this.engine.setBars(this.aggBuffer);
+  }
+
+  /* -- history (round-2 API) --------------------------------------------- */
+
+  /** Initial load / re-seed the 1-min buffer; opens AT the live edge (§4.9). */
+  replaceMinuteHistory(bars: MinuteBar[]): void {
+    this.rawBars = dedupSortByTime(bars);
+    this.reaggregate();
+    this.engine.applyLiveView();
+  }
+
+  /** Scroll-back: prepend older 1-min bars, preserving the visible time range. */
+  prependMinuteHistory(bars: MinuteBar[]): void {
+    if (bars.length === 0) return;
+    const before = this.aggBuffer.length;
+    this.rawBars = dedupSortByTime([...bars, ...this.rawBars]);
+    this.reaggregate();
+    const added = this.aggBuffer.length - before;
+    if (added > 0) this.engine.setView(shiftForPrepend(this.engine.getView(), added));
+  }
+
+  /** 1D: replace the daily-bar series (developing candle from today's 1-min). */
+  replaceDailyHistory(rows: unknown[]): void {
+    this.dailyRows = rows;
+    if (this.tf === '1D') {
+      this.reaggregate();
+      this.engine.applyLiveView();
+    }
+  }
+
+  /** 1D scroll-back: prepend older daily rows. */
+  prependDailyHistory(rows: unknown[]): void {
+    if (rows.length === 0) return;
+    const before = this.aggBuffer.length;
+    this.dailyRows = [...rows, ...this.dailyRows];
+    if (this.tf === '1D') {
+      this.reaggregate();
+      const added = this.aggBuffer.length - before;
+      if (added > 0) this.engine.setView(shiftForPrepend(this.engine.getView(), added));
+    }
+  }
+
+  /** Oldest raw 1-min bar epoch (scroll-back cursor — raw wire epoch, D-H2). */
+  oldestRawEpoch(): number | null {
+    return this.rawBars.length ? this.rawBars[0].time : null;
+  }
+
+  /** Newest raw 1-min bar epoch (viewport-independent lookback-ceiling anchor). */
+  newestRawEpoch(): number | null {
+    return this.rawBars.length ? this.rawBars[this.rawBars.length - 1].time : null;
+  }
+
+  /** Oldest daily row epoch (1D scroll-back cursor). */
+  oldestDailyEpoch(): number | null {
+    const rows = normalizeBarRows(this.dailyRows);
+    return rows.length ? rows[0].time : null;
+  }
+
+  /* -- live ticks (hot path — NEVER through React) ------------------------ */
+
+  applyPriceTick(t: PriceTickInput): void {
+    const ts = toEpochSeconds(t.timestamp);
+    if (ts === null || !Number.isFinite(t.price)) return;
+    // PRICE_TICK is primary price for 5s; each tick resets the watchdog.
+    this.bboActive = true;
+    if (this.bboWatchdog !== null) this.clearTimeoutFn(this.bboWatchdog);
+    this.bboWatchdog = this.setTimeoutFn(() => {
+      this.bboActive = false;
+      this.bboWatchdog = null;
+    }, BBO_WATCHDOG_MS);
+    this.applyToBuffer(ts, t.price, 0, null, true);
+  }
+
+  applyTrade(t: TradeInput): void {
+    const ts = toEpochSeconds(t.exchange_timestamp);
+    if (ts === null) return;
+    // dedup: trade_id ring + non-decreasing exchange_timestamp guard.
+    if (this.tradeSet.has(t.trade_id)) return;
+    if (ts < this.lastTradeTs) return;
+    this.tradeSet.add(t.trade_id);
+    this.tradeRing.push(t.trade_id);
+    if (this.tradeRing.length > TRADE_RING_CAP) {
+      const evicted = this.tradeRing.shift();
+      if (evicted !== undefined) this.tradeSet.delete(evicted);
+    }
+    this.lastTradeTs = ts;
+    // TRADE drives price only when BBO has gone silent (>5s); always adds volume.
+    const side = /sell/i.test(t.side) ? 'S' : 'B';
+    this.applyToBuffer(ts, t.price, t.volume, side, !this.bboActive);
+  }
+
+  /* -- view / display (§2.5) ---------------------------------------------- */
+
+  setTimeframe(tf: ChartTf): void {
+    if (tf === this.tf) return;
+    this.tf = tf;
+    this.reaggregate();
+    this.engine.applyLiveView();
+  }
+
+  getTimeframe(): ChartTf {
+    return this.tf;
+  }
+
+  setChartType(t: ChartType): void {
+    this.engine.setChartType(t);
+  }
+
+  setCursorMode(m: CursorMode): void {
+    this.engine.setCursorMode(m);
+  }
+
+  setWheelMode(m: WheelMode): void {
+    this.engine.setWheelMode(m);
+  }
+
+  /** Chart text is the global `data-chtext` attribute; the engine re-reads it. */
+  setTextScale(): void {
+    this.engine.applyTheme();
+  }
+
+  setDecimals(decimals: number): void {
+    this.engine.setDecimals(decimals);
+  }
+
+  setSessions(sessions: readonly SessionSpec[]): void {
+    this.engine.setSessions(sessions);
+  }
+
+  setLevels(levels: LevelsData | null): void {
+    this.engine.setLevels(levels);
+  }
+
+  setOverlayFlags(flags: OverlayFlags): void {
+    this.engine.setOverlayFlags(flags);
+  }
+
+  setHistoryState(s: HistoryState): void {
+    this.engine.setHistoryState(s);
+  }
+
+  jumpToLive(): void {
+    this.engine.applyLiveView();
+  }
+
+  scrollToTs(tsEpoch: number): boolean {
+    return this.engine.scrollToTs(tsEpoch);
+  }
+
+  flashAt(tsEpoch: number): void {
+    this.engine.flashAt(tsEpoch);
+  }
+
+  getVisibleRange(): VisibleRange {
+    return this.engine.getVisibleRange();
+  }
+
+  onVisibleRangeChange(cb: (r: VisibleRange) => void): () => void {
+    return this.engine.onVisibleRangeChange(cb);
+  }
+
+  setOhlcSink(fn: ((bar: MinuteBar | null) => void) | null): void {
+    this.engine.setOhlcSink(fn);
+  }
+
+  attachAffordances(a: Parameters<ChartEngine['attachAffordances']>[0]): void {
+    this.engine.attachAffordances(a);
+  }
+
+  applyTheme(): void {
+    this.engine.applyTheme();
+  }
+
+  /** Access the engine (golden route / P4b overlay registration). */
+  getEngine(): ChartEngine {
+    return this.engine;
+  }
+
+  currentGeneration(): number {
+    return this.generation;
+  }
+
+  /** Product change: clear buffers/dedup/watchdog + bump the generation token. */
+  resetForProduct(): number {
+    this.rawBars = [];
+    this.dailyRows = [];
+    this.tradeRing.length = 0;
+    this.tradeSet.clear();
+    this.lastTradeTs = 0;
+    this.bboActive = false;
+    if (this.bboWatchdog !== null) {
+      this.clearTimeoutFn(this.bboWatchdog);
+      this.bboWatchdog = null;
+    }
+    this.aggBuffer = [];
+    this.engine.setBars(this.aggBuffer);
+    this.engine.setHistoryState('idle');
+    this.generation += 1;
+    return this.generation;
+  }
+
+  destroy(): void {
+    this.disposed = true;
+    if (this.bboWatchdog !== null) {
+      this.clearTimeoutFn(this.bboWatchdog);
+      this.bboWatchdog = null;
+    }
+    this.engine.destroy();
+  }
+
+  /* -- internals ---------------------------------------------------------- */
+
+  /** Full re-aggregation of the shared buffer (TF/product/history changes). */
+  private reaggregate(): void {
+    this.aggBuffer =
+      this.tf === '1D'
+        ? buildDailyBuffer(this.dailyRows, this.rawBars)
+        : aggregateBars(this.rawBars, TF_SECONDS[this.tf]);
+    this.engine.setBars(this.aggBuffer);
+  }
+
+  /**
+   * Fold one price/volume sample into the 1-min buffer + the last aggregated
+   * bucket. `updatePrice=false` (BBO active) adds only volume. Out-of-order
+   * (older-than-newest) samples are ignored — the buffer is append-forward.
+   */
+  private applyToBuffer(
+    tsSec: number,
+    price: number,
+    volume: number,
+    side: 'B' | 'S' | null,
+    updatePrice: boolean,
+  ): void {
+    if (this.disposed) return;
+    const minuteBucket = Math.floor(tsSec / MINUTE) * MINUTE;
+    const rawLast = this.rawBars[this.rawBars.length - 1] as MinuteBar | undefined;
+    if (rawLast && minuteBucket < rawLast.time) return; // out of order
+
+    const bidAdd = side === 'B' ? volume : 0;
+    const askAdd = side === 'S' ? volume : 0;
+
+    if (!rawLast || minuteBucket > rawLast.time) {
+      const openPx = updatePrice ? price : rawLast ? rawLast.close : price;
+      this.rawBars.push({
+        time: minuteBucket,
+        open: openPx,
+        high: openPx,
+        low: openPx,
+        close: openPx,
+        volume,
+        bidVolume: bidAdd,
+        askVolume: askAdd,
+      });
+      if (updatePrice) {
+        const b = this.rawBars[this.rawBars.length - 1];
+        b.high = Math.max(b.high, price);
+        b.low = Math.min(b.low, price);
+        b.close = price;
+      }
+    } else {
+      // same minute
+      rawLast.volume += volume;
+      rawLast.bidVolume += bidAdd;
+      rawLast.askVolume += askAdd;
+      if (updatePrice) {
+        if (price > rawLast.high) rawLast.high = price;
+        if (price < rawLast.low) rawLast.low = price;
+        rawLast.close = price;
+      }
+    }
+
+    this.syncLastBucket();
+  }
+
+  /** Recompute the last aggregated bucket from the raw tail; follow the live edge. */
+  private syncLastBucket(): void {
+    if (this.tf === '1D') {
+      // developing daily candle — rebuild from daily rows + today's 1-min buffer.
+      const prevN = this.aggBuffer.length;
+      this.aggBuffer = buildDailyBuffer(this.dailyRows, this.rawBars);
+      this.engine.setBars(this.aggBuffer);
+      this.followOrInvalidate(prevN, this.aggBuffer.length);
+      return;
+    }
+    const tfSec = TF_SECONDS[this.tf];
+    const rawLast = this.rawBars[this.rawBars.length - 1];
+    if (!rawLast) return;
+    const bucket = Math.floor(rawLast.time / tfSec) * tfSec;
+    // aggregate the raw bars belonging to this bucket
+    let i = this.rawBars.length - 1;
+    while (i >= 0 && this.rawBars[i].time >= bucket) i--;
+    const slice = this.rawBars.slice(i + 1);
+    const [aggBar] = aggregateBars(slice, tfSec);
+    if (!aggBar) return;
+    const prevN = this.aggBuffer.length;
+    const last = this.aggBuffer[prevN - 1];
+    if (last && last.time === bucket) {
+      this.aggBuffer[prevN - 1] = aggBar;
+      this.engine.invalidate();
+    } else {
+      this.aggBuffer.push(aggBar);
+      this.followOrInvalidate(prevN, this.aggBuffer.length);
+    }
+  }
+
+  private followOrInvalidate(prevN: number, n: number): void {
+    if (n > prevN) this.engine.setView(followLive(this.engine.getView(), prevN, n));
+    else this.engine.invalidate();
+  }
+}
+
+/** Dedup a bar list by `time` (newest wins) + sort ascending. */
+function dedupSortByTime(bars: readonly MinuteBar[]): MinuteBar[] {
+  const byTime = new Map<number, MinuteBar>();
+  for (const b of bars) byTime.set(b.time, b);
+  return [...byTime.values()].sort((a, b) => a.time - b.time);
+}

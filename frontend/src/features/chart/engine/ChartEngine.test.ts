@@ -1,0 +1,116 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ChartEngine } from './ChartEngine';
+import type { LevelsData, MinuteBar, OverlayFlags } from './types';
+import type { SessionSpec } from '../../../types/hello';
+import type { RafLike } from './scheduler';
+import golden from '../../../test/fixtures/mockup-golden.json';
+
+const noopRaf: RafLike = { request: () => 1, cancel: () => undefined };
+
+interface Harness {
+  engine: ChartEngine;
+  canvas: HTMLCanvasElement;
+  wrap: HTMLElement;
+  gutter: HTMLElement;
+}
+
+let live: ChartEngine | null = null;
+
+function makeEngine(w = 800, h = 400): Harness {
+  const canvas = document.createElement('canvas');
+  const wrap = document.createElement('div');
+  const gutter = document.createElement('div');
+  Object.defineProperty(wrap, 'clientWidth', { value: w, configurable: true });
+  Object.defineProperty(wrap, 'clientHeight', { value: h, configurable: true });
+  document.body.append(wrap, canvas, gutter);
+  const engine = new ChartEngine({ canvas, wrap, gutter, raf: noopRaf });
+  live = engine;
+  return { engine, canvas, wrap, gutter };
+}
+
+afterEach(() => {
+  live?.destroy();
+  live = null;
+  document.body.innerHTML = '';
+});
+
+describe('ChartEngine — lifecycle', () => {
+  it('create/destroy is idempotent-safe (no throw; draw is a no-op after destroy)', () => {
+    const { engine } = makeEngine();
+    const spy = vi.spyOn(engine, 'draw');
+    engine.destroy();
+    engine.invalidate(); // disposed scheduler never draws
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('draws an empty buffer without error (clears gutter + OHLC)', () => {
+    const { engine, gutter } = makeEngine();
+    const sink = vi.fn();
+    engine.setOhlcSink(sink);
+    engine.draw();
+    expect(gutter.querySelectorAll('.lvl')).toHaveLength(0);
+    expect(sink).toHaveBeenCalledWith(null);
+  });
+});
+
+describe('ChartEngine — golden-frame parity (deterministic, in jsdom)', () => {
+  it('reproduces the mockup y-labels, candle count, session bands, gutter stack + last-price chip', () => {
+    const { engine, gutter } = makeEngine(golden.W, golden.H);
+    engine.setDecimals(golden.decimals);
+    engine.setSessions(golden.sessions as readonly SessionSpec[]);
+    engine.setOverlayFlags(golden.overlayFlags as OverlayFlags);
+    engine.setLevels(golden.levels as unknown as LevelsData);
+    engine.setBars(golden.bars as MinuteBar[]);
+    engine.setView(golden.view);
+    engine.draw();
+
+    const dbg = engine.debugState();
+    expect(dbg.candleCount).toBe(golden.expected.candleCount);
+    expect(dbg.yLabels).toEqual(golden.expected.yLabels);
+    expect(dbg.sessionBandCount).toBe(golden.expected.sessionBandCount);
+    expect(dbg.sessionBandCount).toBeGreaterThanOrEqual(1);
+
+    // DOM gutter chips: stack order + labels + y positions (±2px, but math is exact).
+    const chips = [...gutter.querySelectorAll<HTMLElement>('.lvl')].map((el) => ({
+      cls: el.className.replace('lvl', '').trim(),
+      d: el.querySelector('.d')?.textContent ?? '',
+      top: parseFloat(el.style.top),
+    }));
+    expect(chips.map((c) => `${c.cls}:${c.d}`)).toEqual(
+      golden.expected.gutter.map((c) => `${c.cls}:${c.d}`),
+    );
+    for (let i = 0; i < chips.length; i++) {
+      expect(Math.abs(chips[i].top - golden.expected.gutter[i].top)).toBeLessThanOrEqual(2);
+    }
+    const lastPx = gutter.querySelector<HTMLElement>('#lastpx');
+    if (!lastPx) throw new Error('missing #lastpx chip');
+    expect(Math.abs(parseFloat(lastPx.style.top) - golden.expected.lastPxTop)).toBeLessThanOrEqual(2);
+  });
+});
+
+describe('ChartEngine — visible range + OHLC sink', () => {
+  it('reports the visible range and feeds the hovered-else-last bar to the OHLC sink', () => {
+    const { engine } = makeEngine();
+    const bars: MinuteBar[] = Array.from({ length: 100 }, (_, i) => ({
+      time: 1_704_067_200 + i * 300,
+      open: 10,
+      high: 11,
+      low: 9,
+      close: 10 + (i % 3),
+      volume: 5,
+      bidVolume: 3,
+      askVolume: 2,
+    }));
+    const sink = vi.fn();
+    engine.setOhlcSink(sink);
+    engine.setBars(bars);
+    engine.setView({ off: 40, cnt: 60 });
+    engine.draw();
+    const r = engine.getVisibleRange();
+    expect(r.total).toBe(100);
+    expect(r.off).toBe(40);
+    expect(r.cnt).toBe(60);
+    // last visible bar fed to OHLC when nothing is hovered
+    expect(sink).toHaveBeenCalledWith(bars[bars.length - 1]);
+  });
+});

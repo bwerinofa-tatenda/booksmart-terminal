@@ -1,0 +1,145 @@
+/**
+ * Axis + session math — ported from the mockup `<script>` (`draw()` y-range,
+ * the 6-interval price grid, the NY-time x-axis) plus the plan's HELLO-driven
+ * session model (§5 P4a session-shading pin, which supersedes the mockup's fixed
+ * fractional bands). Pure functions; the engine composes them per draw.
+ */
+
+import type { SessionSpec } from '../../../types/hello';
+import type { MinuteBar, ViewState } from './types';
+
+/** Number of horizontal grid intervals (mockup `steps`). */
+export const GRID_STEPS = 6;
+
+export interface YRange {
+  hi: number;
+  lo: number;
+}
+
+/**
+ * y-range = [min visible lows, max visible highs] ∪ yExtras (GEX walls only,
+ * per the §5 P4a pin), padded ×1.0005 / ×0.9995 (mockup `draw()` verbatim).
+ * `yExtras` is unioned into BOTH bounds — identical to the mockup's call-hi /
+ * put-lo split whenever call wall > put wall, but robust if not.
+ */
+export function computeYRange(vb: readonly MinuteBar[], yExtras: readonly number[]): YRange {
+  if (vb.length === 0) {
+    // degenerate (empty buffer) — a flat unit pane so px2y stays finite.
+    const base = yExtras.length ? yExtras[0] : 0;
+    return { hi: base + 1, lo: base - 1 };
+  }
+  let hi = -Infinity;
+  let lo = Infinity;
+  for (const b of vb) {
+    if (b.high > hi) hi = b.high;
+    if (b.low < lo) lo = b.low;
+  }
+  for (const x of yExtras) {
+    if (x > hi) hi = x;
+    if (x < lo) lo = x;
+  }
+  hi *= 1.0005;
+  lo *= 0.9995;
+  if (hi === lo) {
+    hi += 1;
+    lo -= 1;
+  }
+  return { hi, lo };
+}
+
+/** The 7 y-axis price labels (mockup grid loop) — `lo + (hi−lo)·g/6`, formatted. */
+export function yLabels(range: YRange, fmt: (v: number) => string): string[] {
+  const out: string[] = [];
+  for (let g = 0; g <= GRID_STEPS; g++) {
+    out.push(fmt(range.lo + (range.hi - range.lo) * (g / GRID_STEPS)));
+  }
+  return out;
+}
+
+/** NY-time HH:MM formatter (mockup `tfmt`) — reused across the axis + crosshair. */
+export function nyTimeFormatter(): Intl.DateTimeFormat {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'America/New_York',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+}
+
+/** `HH:MM` UTC string → minutes-of-day. */
+function hmToMinutes(hm: string): number {
+  const [h, m] = hm.split(':').map((s) => parseInt(s, 10));
+  return (Number.isFinite(h) ? h : 0) * 60 + (Number.isFinite(m) ? m : 0);
+}
+
+interface SessionHit {
+  name: string;
+  /** canonical index in the HELLO sessions array (shading uses even indices). */
+  index: number;
+}
+
+/**
+ * The HELLO session containing an epoch-seconds time (UTC), handling the SYDNEY
+ * 21:00→00:00 midnight wrap. Returns `null` if no session matches (defensive —
+ * the four HELLO sessions tile the whole day).
+ */
+function sessionOfEpoch(epochSec: number, sessions: readonly SessionSpec[]): SessionHit | null {
+  const minutesOfDay = Math.floor(((epochSec % 86400) + 86400) % 86400 / 60);
+  for (let i = 0; i < sessions.length; i++) {
+    const s = sessions[i];
+    const start = hmToMinutes(s.start_utc);
+    let end = hmToMinutes(s.end_utc);
+    if (end === 0) end = 1440; // "00:00" as an END means end-of-day
+    if (start === end) continue;
+    const inSession = start < end
+      ? minutesOfDay >= start && minutesOfDay < end
+      : minutesOfDay >= start || minutesOfDay < end % 1440;
+    if (inSession) return { name: s.name, index: i };
+  }
+  return null;
+}
+
+export interface SessionBand {
+  /** first visible-bar index of the run (inclusive). */
+  from: number;
+  /** last visible-bar index of the run (inclusive). */
+  to: number;
+  name: string;
+  index: number;
+}
+
+/**
+ * Maximal runs of consecutive VISIBLE bars sharing one HELLO session (mockup
+ * `draw()` session-shading port, plan-governed HELLO variant). Recomputed per
+ * draw from the visible slice.
+ */
+export function sessionBands(vb: readonly MinuteBar[], sessions: readonly SessionSpec[]): SessionBand[] {
+  if (sessions.length === 0 || vb.length === 0) return [];
+  const bands: SessionBand[] = [];
+  let cur: SessionBand | null = null;
+  for (let i = 0; i < vb.length; i++) {
+    const hit = sessionOfEpoch(vb[i].time, sessions);
+    if (!hit) {
+      cur = null;
+      continue;
+    }
+    if (cur && cur.index === hit.index) {
+      cur.to = i;
+    } else {
+      cur = { from: i, to: i, name: hit.name, index: hit.index };
+      bands.push(cur);
+    }
+  }
+  return bands;
+}
+
+/** Convenience: the epoch-seconds bounds of the visible slice (VisibleRange). */
+export function visibleTsBounds(bars: readonly MinuteBar[], view: ViewState): { fromTs: number | null; toTs: number | null } {
+  const n = bars.length;
+  if (n === 0) return { fromTs: null, toTs: null };
+  const cnt = view.cnt > 0 ? Math.min(view.cnt, n) : n;
+  const off = Math.max(0, Math.min(view.off, n - cnt));
+  const first = bars[off];
+  const last = bars[off + cnt - 1];
+  return { fromTs: first?.time ?? null, toTs: last?.time ?? null };
+}

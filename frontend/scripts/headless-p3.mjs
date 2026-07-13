@@ -64,8 +64,10 @@ try {
   });
   page.on('pageerror', (e) => errors.push(`[pageerror] ${e.message}`));
 
-  // ---- shell route ----
-  await page.goto(`${base}/gc/chart`, { waitUntil: 'networkidle' });
+  // ---- shell route (a dashboard section — the chart page has no summary strip,
+  // so the killzone chip lives in the dashboard strips; /nq/chart below still
+  // smoke-tests the live chart page) ----
+  await page.goto(`${base}/gc/flow`, { waitUntil: 'networkidle' });
   await page.waitForSelector('.brand', { timeout: 15_000 });
   await page.waitForTimeout(400); // fonts/mock settle
 

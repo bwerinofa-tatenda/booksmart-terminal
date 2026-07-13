@@ -19,17 +19,18 @@ describe('router (D3)', () => {
 
   it('redirects unknown paths to /gc/chart', () => {
     renderAt('/nope/xyz');
-    expect(screen.getByText('CHART', { selector: '.empty h3' })).toBeInTheDocument();
+    // landed on the chart page (its toolbar renders; chart has no placeholder)
+    expect(document.querySelector('#chartbar')).not.toBeNull();
   });
 
   it('redirects unknown sections to /gc/chart', () => {
     renderAt('/gc/unknown');
-    expect(screen.getByText('CHART', { selector: '.empty h3' })).toBeInTheDocument();
+    expect(document.querySelector('#chartbar')).not.toBeNull();
   });
 
   it('redirects disabled products (D4: not routable)', () => {
     renderAt('/es/flow');
-    expect(screen.getByText('CHART', { selector: '.empty h3' })).toBeInTheDocument();
+    expect(document.querySelector('#chartbar')).not.toBeNull();
   });
 
   it('renders the shell rail with all six sections', () => {
