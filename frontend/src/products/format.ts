@@ -35,6 +35,21 @@ export function fmtDeltaFull(v: number | null | undefined): string {
   return `${sign}${Math.abs(Math.round(v)).toLocaleString('en-US')}`;
 }
 
+/** Unsigned compact count: `|v|≥1000 → "1.2k"` (one decimal), else integer. `—` if unavailable. */
+export function fmtCompact(v: number | null | undefined): string {
+  if (v == null || !Number.isFinite(v)) return EMDASH;
+  const a = Math.abs(v);
+  if (a >= 1000) return `${(a / 1000).toFixed(1)}k`;
+  return `${Math.round(a)}`;
+}
+
+/** Signed fixed-decimal number, e.g. `+0.31` / `${MINUS}0.42`. `—` if unavailable. */
+export function fmtSigned(v: number | null | undefined, decimals: number): string {
+  if (v == null || !Number.isFinite(v)) return EMDASH;
+  const sign = v < 0 ? MINUS : '+';
+  return `${sign}${Math.abs(v).toFixed(decimals)}`;
+}
+
 /** Signed percent, e.g. `+0.30%` / `${MINUS}0.42%`. `—` if unavailable. */
 export function fmtPct(v: number | null | undefined, decimals = 2): string {
   if (v == null || !Number.isFinite(v)) return EMDASH;

@@ -1,0 +1,220 @@
+/**
+ * `useFlowLive` (§5 P5) — one subscription hub for the Flow dashboard. Subscribes
+ * the active product's flow events (DELTA, SVI, REGIME_UPDATE, COB_SNAPSHOT,
+ * LIQUIDITY_MARKER, KILLZONE_UPDATE) and exposes the latest parsed snapshot for
+ * the strip chips + every module. Nested fields cross the seam via the phase
+ * guards (§4.8): a guard failure renders the "—"/`·` null-state, never a coerced 0.
+ *
+ * The caller REMOUNTS this via `key={product}` (like KillzoneChip), so a product
+ * switch starts from a clean slate — no manual reset here.
+ */
+
+import { useEffect, useRef, useState } from 'react';
+import { useDataSource } from '../../app/dataSourceContext';
+import { finiteNumber, isObject, str } from '../../lib/guard';
+import type { ProductId } from '../../products/registry';
+import { useFlowStore } from '../../store/flow';
+import {
+  parseCobBalance,
+  parseCobBins,
+  parseCobRegime,
+  parseDeltaTimeframes,
+  parseRegimeTimeframes,
+} from '../../types/guards';
+import type {
+  CobBalance,
+  CobRegime,
+  DeltaTimeframes,
+  RegimeTimeframes,
+} from '../../types/events';
+
+const CVD_SAMPLE_MS = 10_000; // ≤ 1 sample / 10s (pin)
+const CVD_CAP = 360; // ring cap (pin)
+const MARKERS_CAP = 4; // 4 newest markers (pin)
+
+export interface SviView {
+  regime: string | null;
+  pressShort: number | null;
+  pressLong: number | null;
+  pressEma: number | null;
+  runLength: number | null;
+  flipRate: number | null;
+  persistLag1: number | null;
+  divergence: boolean;
+  bucketVolume: number | null;
+  windowFillPct: number | null;
+}
+
+export interface CobView {
+  balance: CobBalance | null;
+  regime: CobRegime | null;
+  bidTotal: number;
+  askTotal: number;
+}
+
+export interface MarkerView {
+  id: string;
+  eventType: string;
+  side: string;
+  price: number | null;
+  sizeBucket: string;
+  volumeDelta: number | null;
+  atKeyLevel: boolean;
+  ts: number | null;
+}
+
+export interface FlowLive {
+  delta: DeltaTimeframes | null;
+  svi: SviView | null;
+  regime: RegimeTimeframes | null;
+  cob: CobView | null;
+  markers: readonly MarkerView[];
+  killzone: string | null;
+  fullCvd: number | null;
+  killzoneCvd: number | null;
+  cvdSeries: readonly number[];
+  priorSessionCvd: number | null;
+}
+
+function parseSvi(ev: Record<string, unknown>): SviView {
+  return {
+    regime: str(ev.flow_regime),
+    pressShort: finiteNumber(ev.signed_pressure_short),
+    pressLong: finiteNumber(ev.signed_pressure_long),
+    pressEma: finiteNumber(ev.signed_pressure_ema),
+    runLength: finiteNumber(ev.run_length),
+    flipRate: finiteNumber(ev.sign_flip_rate),
+    persistLag1: finiteNumber(ev.persistence_lag1),
+    divergence: ev.pressure_price_divergence === true,
+    bucketVolume: finiteNumber(ev.bucket_volume),
+    windowFillPct: finiteNumber(ev.window_fill_pct),
+  };
+}
+
+function parseMarker(ev: Record<string, unknown>): MarkerView | null {
+  const eventType = str(ev.event_type);
+  if (eventType === null) return null;
+  const ts = finiteNumber(ev.timestamp);
+  const price = finiteNumber(ev.price_level);
+  return {
+    id: `${ts ?? '?'}+${price ?? '?'}+${eventType}`,
+    eventType,
+    side: str(ev.side) ?? '',
+    price,
+    sizeBucket: str(ev.size_bucket) ?? '',
+    volumeDelta: finiteNumber(ev.volume_delta),
+    atKeyLevel: ev.at_key_level === true,
+    ts,
+  };
+}
+
+const EMPTY_FLOW_LIVE: FlowLive = {
+  delta: null,
+  svi: null,
+  regime: null,
+  cob: null,
+  markers: [],
+  killzone: null,
+  fullCvd: null,
+  killzoneCvd: null,
+  cvdSeries: [],
+  priorSessionCvd: null,
+};
+
+/**
+ * `enabled` gates the subscription (default `true`). Detail pages pass
+ * `mode === 'LIVE'` so RANGE mode subscribes nothing; toggling flips the
+ * subscription (`enabled` is in the effect deps → clean unsub/re-sub). While
+ * disabled the hook returns the stable empty snapshot; the prior-session store
+ * notes persist across the unsub (they live in the store, not this hook).
+ */
+export function useFlowLive(product: ProductId, enabled: boolean = true): FlowLive {
+  const ds = useDataSource();
+  const noteFullCvd = useFlowStore((s) => s.noteFullCvd);
+  const noteSession = useFlowStore((s) => s.noteSession);
+  const priorSessionCvd = useFlowStore((s) => s.priorSessionCvd[product] ?? null);
+
+  const [delta, setDelta] = useState<DeltaTimeframes | null>(null);
+  const [svi, setSvi] = useState<SviView | null>(null);
+  const [regime, setRegime] = useState<RegimeTimeframes | null>(null);
+  const [cob, setCob] = useState<CobView | null>(null);
+  const [markers, setMarkers] = useState<readonly MarkerView[]>([]);
+  const [killzone, setKillzone] = useState<string | null>(null);
+  const [fullCvd, setFullCvd] = useState<number | null>(null);
+  const [killzoneCvd, setKillzoneCvd] = useState<number | null>(null);
+  const [cvdSeries, setCvdSeries] = useState<readonly number[]>([]);
+  const lastSampleRef = useRef(0);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const unsubs = [
+      ds.subscribe(product, 'DELTA', (ev) => {
+        if (!isObject(ev)) return;
+        setDelta(parseDeltaTimeframes(ev.timeframes));
+        const full = finiteNumber(ev.full_session_cvd);
+        setFullCvd(full);
+        setKillzoneCvd(finiteNumber(ev.killzone_cvd));
+        if (full !== null) {
+          noteFullCvd(product, full);
+          const now = Date.now();
+          if (now - lastSampleRef.current >= CVD_SAMPLE_MS) {
+            lastSampleRef.current = now;
+            setCvdSeries((prev) => [...prev.slice(-(CVD_CAP - 1)), full]);
+          }
+        }
+      }),
+      ds.subscribe(product, 'SVI', (ev) => {
+        if (isObject(ev)) setSvi(parseSvi(ev));
+      }),
+      ds.subscribe(product, 'REGIME_UPDATE', (ev) => {
+        if (isObject(ev)) setRegime(parseRegimeTimeframes(ev.timeframes));
+      }),
+      ds.subscribe(product, 'COB_SNAPSHOT', (ev) => {
+        if (!isObject(ev)) return;
+        const bins = parseCobBins(ev.bins) ?? [];
+        let bidTotal = 0;
+        let askTotal = 0;
+        for (const b of bins) {
+          bidTotal += b.bid;
+          askTotal += b.ask;
+        }
+        setCob({
+          balance: parseCobBalance(ev.balance),
+          regime: parseCobRegime(ev.regime),
+          bidTotal,
+          askTotal,
+        });
+      }),
+      ds.subscribe(product, 'LIQUIDITY_MARKER', (ev) => {
+        if (!isObject(ev)) return;
+        const m = parseMarker(ev);
+        if (m) setMarkers((prev) => [m, ...prev].slice(0, MARKERS_CAP));
+      }),
+      ds.subscribe(product, 'KILLZONE_UPDATE', (ev) => {
+        const n = str((ev as { name?: unknown }).name);
+        if (n !== null) {
+          setKillzone(n);
+          noteSession(product, n);
+        }
+      }),
+    ];
+    return () => {
+      for (const u of unsubs) u();
+    };
+  }, [ds, product, noteFullCvd, noteSession, enabled]);
+
+  if (!enabled) return EMPTY_FLOW_LIVE;
+
+  return {
+    delta,
+    svi,
+    regime,
+    cob,
+    markers,
+    killzone,
+    fullCvd,
+    killzoneCvd,
+    cvdSeries,
+    priorSessionCvd,
+  };
+}

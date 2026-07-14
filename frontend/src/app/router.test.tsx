@@ -12,9 +12,10 @@ function renderAt(path: string) {
 }
 
 describe('router (D3)', () => {
-  it('renders a section page at /{product}/{section}', () => {
-    renderAt('/gc/flow');
-    expect(screen.getByText('FLOW', { selector: '.empty h3' })).toBeInTheDocument();
+  it('renders a placeholder section page at /{product}/{section}', () => {
+    // structure is still an unbuilt placeholder (flow + chart are now real features)
+    renderAt('/gc/structure');
+    expect(screen.getByText('STRUCTURE', { selector: '.empty h3' })).toBeInTheDocument();
   });
 
   it('redirects unknown paths to /gc/chart', () => {

@@ -3,6 +3,7 @@ import { EmptyState } from '../components/EmptyState';
 import { SummaryStrip } from '../components/SummaryStrip';
 import { KillzoneChip } from '../shell/KillzoneChip';
 import { ChartPage } from '../features/chart/ChartPage';
+import { FlowPage } from '../features/flow/FlowPage';
 import { isRoutableProduct } from '../products/registry';
 import { isSectionId, SECTIONS } from './sections';
 
@@ -17,8 +18,9 @@ export function SectionRoute() {
   }
   const def = SECTIONS.find((s) => s.id === section);
   if (!def) return <Navigate to="/gc/chart" replace />;
-  // Chart is the first built feature section (P4a); the rest stay placeholders.
+  // Built feature sections; the rest stay placeholders until their phase.
   if (section === 'chart') return <ChartPage />;
+  if (section === 'flow') return <FlowPage />;
   const Icon = def.icon;
   return (
     <section className="page">

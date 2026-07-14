@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router';
 import { App } from './App';
 import { SectionRoute } from './SectionRoute';
+import { DetailRoute } from './DetailRoute';
 import { SettingsPage } from '../shell/SettingsPage';
 import { isRoutableProduct } from '../products/registry';
 
@@ -43,6 +44,7 @@ export function AppRoutes() {
       <Route element={<App />}>
         <Route path="/:product/settings" element={<SettingsRoute />} />
         <Route path="/:product/:section" element={<SectionRoute />} />
+        <Route path="/:product/:section/:detail" element={<DetailRoute />} />
         {KitchenSink !== null && (
           <Route
             path="/dev/kitchen-sink"
