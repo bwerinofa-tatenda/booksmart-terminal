@@ -13,9 +13,9 @@ function renderAt(path: string) {
 
 describe('router (D3)', () => {
   it('renders a placeholder section page at /{product}/{section}', () => {
-    // structure is still an unbuilt placeholder (flow + chart are now real features)
-    renderAt('/gc/structure');
-    expect(screen.getByText('STRUCTURE', { selector: '.empty h3' })).toBeInTheDocument();
+    // options is still an unbuilt placeholder (chart/flow/orderflow/structure are built)
+    renderAt('/gc/options');
+    expect(screen.getByText('OPTIONS', { selector: '.empty h3' })).toBeInTheDocument();
   });
 
   it('redirects unknown paths to /gc/chart', () => {

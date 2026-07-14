@@ -40,12 +40,20 @@ function cursorField(domain: ContractHistoryDomain): string {
 
 /**
  * Domains whose emitted `get_history` cursor timestamp is an ISO-8601 STRING — the
- * real backend shape (history_api `_iso`/`isoformat`). The tape (§5 P6) + flow-detail
- * (§5 P5) RANGE consumers coerce it back via `lib/historyRow`, so these gates exercise
- * the true ISO→epoch path (a numeric-only mock is why a dead RANGE feature passed every
- * gate). The internal series stays numeric so `before`/`since` paging math is unchanged;
- * only the emitted rows are ISO. daily_bars + options/etc. keep numeric cursors — their
- * consumers already coerce via `toEpochSeconds` and are out of this fix's scope.
+ * real backend shape (history_api `_iso`/`isoformat`). The tape (§5 P6), flow-detail
+ * (§5 P5) and structure (§5 P7) RANGE/hydrate consumers coerce it back via
+ * `lib/historyRow`, so these gates exercise the true ISO→epoch path (a numeric-only
+ * mock is why a dead RANGE feature passed every gate). The internal series stays
+ * numeric so `before`/`since` paging math is unchanged; only the emitted rows are ISO.
+ * daily_bars + options/etc. keep numeric cursors — their consumers already coerce via
+ * `toEpochSeconds` and are out of this fix's scope.
+ *
+ * P7 additions: `volume_profile` (cursor `ts`; real backend `row.date.isoformat()` — a
+ * DATE, mock emits a full ISO datetime, both Date.parse to epoch) feeds the profile
+ * histogram date label; `liquidity_levels` (cursor `timestamp`) feeds the KeyLevels
+ * table AGE = now − timestamp — left numeric in the mock the real-backend ISO
+ * `timestamp` would read as NaN and every AGE would be blank (the class of bug the
+ * P5/P6 review flagged). `level_reactions` is already ISO (P6).
  */
 const ISO_CURSOR_DOMAINS: ReadonlySet<ContractHistoryDomain> = new Set([
   'absorption',
@@ -54,6 +62,8 @@ const ISO_CURSOR_DOMAINS: ReadonlySet<ContractHistoryDomain> = new Set([
   'large_trade_fts',
   'liquidity_markers',
   'level_reactions',
+  'liquidity_levels',
+  'volume_profile',
   'delta',
   'svi',
   'svi_alerts',

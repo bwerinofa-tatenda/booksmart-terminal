@@ -4,7 +4,9 @@
  * range start) up to five pages, accumulating rows ascending; an empty page — or one
  * that re-reads only the over-fetched boundary — is terminal; five non-empty pages →
  * `truncated` (§2.3, no cursor fields on the wire). A route/ctx change aborts
- * in-flight pages (late replies are dropped). All flow domains key on `timestamp`.
+ * in-flight pages (late replies are dropped). The next-page cursor reads the
+ * domain's RAW wire field via `cursorField` (D-H2; default `timestamp`, but
+ * `level_reactions` serializes its cursor as `ts` — see `history_api.py`).
  */
 
 import { useEffect, useState } from 'react';
@@ -34,6 +36,7 @@ export function useRangeHistory(
   domain: ContractHistoryDomain,
   ctx: TimeContext,
   extraParams?: Record<string, unknown>,
+  cursorField: string = TS_FIELD,
 ): RangeResult {
   const ds = useDataSource();
   const [result, setResult] = useState<RangeResult>(IDLE);
@@ -81,7 +84,7 @@ export function useRangeHistory(
         if (rawRows.length === 0) break; // empty page = end of history
         // Coerce ISO ts → epoch seconds so the TS column + cumsum read the
         // real-backend shape (history rows bypass normalizeFrame).
-        const rows = normalizeHistoryRows(rawRows, TS_FIELD);
+        const rows = normalizeHistoryRows(rawRows, cursorField);
         // The `floor(oldest)+1` cursor over-fetches the boundary second (never skips);
         // drop re-fetched rows by content so the cumsum can't double-count.
         const fresh: Record<string, unknown>[] = [];
@@ -99,7 +102,7 @@ export function useRangeHistory(
           truncated = true;
           break;
         }
-        const next = nextHistoryCursor(rawRows[0], TS_FIELD);
+        const next = nextHistoryCursor(rawRows[0], cursorField);
         if (next === null) break;
         before = next;
       }
@@ -110,7 +113,7 @@ export function useRangeHistory(
     return () => {
       aborted = true;
     };
-  }, [ds, product, domain, isRange, startMs, endMs, extraKey]);
+  }, [ds, product, domain, isRange, startMs, endMs, extraKey, cursorField]);
 
   return isRange ? result : IDLE;
 }

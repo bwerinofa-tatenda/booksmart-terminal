@@ -5,6 +5,7 @@ import { KillzoneChip } from '../shell/KillzoneChip';
 import { ChartPage } from '../features/chart/ChartPage';
 import { FlowPage } from '../features/flow/FlowPage';
 import { TapePage } from '../features/orderflow/TapePage';
+import { StructurePage } from '../features/structure/StructurePage';
 import { isRoutableProduct } from '../products/registry';
 import { isSectionId, SECTIONS } from './sections';
 
@@ -23,6 +24,7 @@ export function SectionRoute() {
   if (section === 'chart') return <ChartPage />;
   if (section === 'flow') return <FlowPage />;
   if (section === 'orderflow') return <TapePage />;
+  if (section === 'structure') return <StructurePage />;
   const Icon = def.icon;
   return (
     <section className="page">

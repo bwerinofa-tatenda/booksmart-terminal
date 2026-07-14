@@ -50,6 +50,30 @@ function flowMicroDS(series: { trueTs: number; delta: number }[], pageCap: numbe
   };
 }
 
+/** DS modeling the REAL `level_reactions` history shape: rows serialize their cursor
+ *  as an ISO `ts` field (backend `normalize_level_reaction_history`), NOT `timestamp`.
+ *  Same integer-second `before` truncation + small page cap as `flowMicroDS` so paging
+ *  MUST advance past page 1 — the shape the single-page 240-row mock hides. */
+function reactionTsDS(series: { trueTs: number; outcome: string }[], pageCap: number): DataSource {
+  return {
+    subscribe: () => () => {},
+    request: (<T,>(_p: unknown, action: string, params?: Record<string, unknown>) => {
+      if (action !== 'get_history') return Promise.resolve({} as T);
+      const before = Math.floor(Number(params?.before)); // backend int(before)
+      const since = typeof params?.since === 'number' ? params.since : -Infinity;
+      let rows = series.filter((r) => r.trueTs < before && r.trueTs >= since).sort((a, b) => a.trueTs - b.trueTs);
+      if (rows.length > pageCap) rows = rows.slice(rows.length - pageCap);
+      return Promise.resolve({
+        instrument: 'GC',
+        rows: rows.map((r) => ({ ts: new Date(r.trueTs * 1000).toISOString(), outcome: r.outcome })),
+      } as T);
+    }) as DataSource['request'],
+    replaceTopics: () => Promise.resolve([]),
+    connectionState: () => ({ state: 'connected', since: 0, topics: [], lastError: null }),
+    destroy: () => {},
+  };
+}
+
 function wrapper(ds: DataSource) {
   return ({ children }: { children: ReactNode }) => (
     <DataSourceContext.Provider value={ds}>{children}</DataSourceContext.Provider>
@@ -188,6 +212,60 @@ describe('useRangeHistory', () => {
     });
     await waitFor(() => expect(result.current.status).toBe('done'));
     expect(result.current.truncated).toBe(true);
+  });
+
+  // ── P7 MAJOR: cursorField='ts' pages the `level_reactions` domain (wire cursor `ts`) ──
+  it('cursorField "ts" pages across >1 page of ISO level_reactions rows (page 2+ fetched, rows accumulate)', async () => {
+    // level_reactions history serializes its cursor as `ts` (not `timestamp`); with a
+    // page cap of 2 the hook MUST derive the next `before` from `ts` and fetch pages 2+.
+    const series = [
+      { trueTs: 100.2, outcome: 'S1' },
+      { trueTs: 200.4, outcome: 'S2' },
+      { trueTs: 300.7, outcome: 'S3' },
+      { trueTs: 400.1, outcome: 'S4' },
+      { trueTs: 500.9, outcome: 'S5' },
+    ];
+    const { result } = renderHook(
+      () => useRangeHistory('gc', 'level_reactions', range(0, 1000), undefined, 'ts'),
+      { wrapper: wrapper(reactionTsDS(series, 2)) },
+    );
+    await waitFor(() => expect(result.current.status).toBe('done'));
+    // A null cursor after page 1 (the bug) would strand this at the newest 2 rows.
+    expect(result.current.rows.length).toBe(5);
+    expect(result.current.rows.map((r) => r.outcome)).toEqual(['S1', 'S2', 'S3', 'S4', 'S5']);
+    expect(result.current.truncated).toBe(false);
+  });
+
+  it('cursorField "ts": flags truncated after five non-empty `ts`-cursor pages', async () => {
+    // >5 pages of distinct-second `ts` rows: the cursor must keep advancing off `ts`
+    // through the five-page cap for `truncated` to set (the S1–S6 matrix's overflow flag).
+    const series = Array.from({ length: 100 }, (_, i) => ({ trueTs: 1000 - i * 10, outcome: 'S1' }));
+    const { result } = renderHook(
+      () => useRangeHistory('gc', 'level_reactions', range(0, 2000), undefined, 'ts'),
+      { wrapper: wrapper(reactionTsDS(series, 3)) },
+    );
+    await waitFor(() => expect(result.current.status).toBe('done'));
+    expect(result.current.truncated).toBe(true);
+  });
+
+  it('default cursorField "timestamp" cannot page `ts`-keyed rows past page 1 (guards the fix)', async () => {
+    // Proof the field is load-bearing: the SAME ts-keyed rows under the default
+    // 'timestamp' cursor strand after page 1 (absent `timestamp` → null cursor) — the
+    // exact under-count ReactionsDetail's `undefined, 'ts'` arg repairs. Meanwhile the
+    // delta/svi tests above (wire field `timestamp`) confirm the default path is unchanged.
+    const series = [
+      { trueTs: 100.2, outcome: 'S1' },
+      { trueTs: 200.4, outcome: 'S2' },
+      { trueTs: 300.7, outcome: 'S3' },
+      { trueTs: 400.1, outcome: 'S4' },
+      { trueTs: 500.9, outcome: 'S5' },
+    ];
+    const { result } = renderHook(
+      () => useRangeHistory('gc', 'level_reactions', range(0, 1000)),
+      { wrapper: wrapper(reactionTsDS(series, 2)) },
+    );
+    await waitFor(() => expect(result.current.status).toBe('done'));
+    expect(result.current.rows.length).toBe(2); // stranded at the newest page
   });
 
   // ── Fix 3 (MINOR): a rejected page surfaces status "error" (distinct from empty) ──
