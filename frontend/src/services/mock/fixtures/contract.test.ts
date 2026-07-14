@@ -118,3 +118,48 @@ describe('getMockHistory paging semantics (§4.4)', () => {
     expect(rows.length).toBeLessThanOrEqual(2500);
   });
 });
+
+// §5 P6 Fix 5 — the live mock must emit the REAL LEVEL_REACTION / COB regime enums.
+// The old mock used 'HOLD'/'BREAK' states + book-balance regimes and NEVER emitted
+// the S1/S2 terminals, so the live tape's HELD/BROKEN path was never exercised.
+describe('live-mock enum fidelity — LEVEL_REACTION + COB regime (real wire)', () => {
+  const LR_NON_TERMINAL = new Set(['TRACKING', 'APPROACH', 'TEST', 'REVERSAL_WATCH', 'BREAK_TEST']);
+  const LR_TERMINAL = new Set([
+    'S1_CONFIRMED',
+    'S2_CONFIRMED',
+    'S3_CONFIRMED',
+    'S4_BALANCE',
+    'S5_WATCH',
+    'S6_PHANTOM',
+  ]);
+  const LR_STATES = new Set([...LR_NON_TERMINAL, ...LR_TERMINAL]);
+  const COB_REGIMES = new Set(['UNKNOWN', 'RANGE', 'UPTREND', 'DOWNTREND', 'BREAKOUT_IMMINENT', 'TRANSITIONAL']);
+
+  it('LEVEL_REACTION uses real states (incl. S1/S2 terminals), support/resistance kind, correlated outcome', () => {
+    const rng = seededStream('gc', 'LEVEL_REACTION');
+    const seenStates = new Set<string>();
+    for (let i = 0; i < 500; i++) {
+      const ev = buildEvent('LEVEL_REACTION', 'gc', rng);
+      const state = ev.state as string;
+      expect(LR_STATES.has(state)).toBe(true);
+      expect(['support', 'resistance']).toContain(ev.kind);
+      expect(LR_NON_TERMINAL.has(ev.prev_state as string)).toBe(true);
+      // the serializer sets `outcome` (scenario) only on terminal states
+      if (LR_TERMINAL.has(state)) expect(ev.outcome).toBe(state);
+      else expect(ev.outcome).toBeNull();
+      seenStates.add(state);
+    }
+    // the live HELD / BROKEN chip + terminal badges are now reachable
+    expect(seenStates.has('S1_CONFIRMED')).toBe(true);
+    expect(seenStates.has('S2_CONFIRMED')).toBe(true);
+  });
+
+  it('COB_SNAPSHOT regime.state uses the real LiquidityDynamics regime axis', () => {
+    const rng = seededStream('gc', 'COB_SNAPSHOT');
+    for (let i = 0; i < 200; i++) {
+      const ev = buildEvent('COB_SNAPSHOT', 'gc', rng);
+      const regime = ev.regime as { state: string };
+      expect(COB_REGIMES.has(regime.state)).toBe(true);
+    }
+  });
+});

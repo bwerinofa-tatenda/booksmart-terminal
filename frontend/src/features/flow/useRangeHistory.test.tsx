@@ -26,6 +26,30 @@ function makePagingDS(series: number[]): DataSource {
   };
 }
 
+/** DS modeling the REAL backend: `before` truncates to INTEGER seconds and rows are
+ *  filtered STRICTLY-before that whole second, newest `pageCap` returned ascending
+ *  with an ISO `timestamp`. Sub-second timestamps + a small page cap reproduce the
+ *  multi-page boundary the whole-second single-page mock hid. */
+function flowMicroDS(series: { trueTs: number; delta: number }[], pageCap: number): DataSource {
+  return {
+    subscribe: () => () => {},
+    request: (<T,>(_p: unknown, action: string, params?: Record<string, unknown>) => {
+      if (action !== 'get_history') return Promise.resolve({} as T);
+      const before = Math.floor(Number(params?.before)); // backend int(before)
+      const since = typeof params?.since === 'number' ? params.since : -Infinity;
+      let rows = series.filter((r) => r.trueTs < before && r.trueTs >= since).sort((a, b) => a.trueTs - b.trueTs);
+      if (rows.length > pageCap) rows = rows.slice(rows.length - pageCap);
+      return Promise.resolve({
+        instrument: 'GC',
+        rows: rows.map((r) => ({ timestamp: new Date(r.trueTs * 1000).toISOString(), delta: r.delta, timeframe: '5m' })),
+      } as T);
+    }) as DataSource['request'],
+    replaceTopics: () => Promise.resolve([]),
+    connectionState: () => ({ state: 'connected', since: 0, topics: [], lastError: null }),
+    destroy: () => {},
+  };
+}
+
 function wrapper(ds: DataSource) {
   return ({ children }: { children: ReactNode }) => (
     <DataSourceContext.Provider value={ds}>{children}</DataSourceContext.Provider>
@@ -130,5 +154,55 @@ describe('useRangeHistory', () => {
     const payload = ds.requests[0].params as Record<string, unknown>;
     expect(Object.keys(payload).sort()).toEqual(['before', 'domain', 'limit', 'since']);
     expect(payload.domain).toBe('svi');
+  });
+
+  // ── Fix 1 (MAJOR): sub-second, multi-page paging → cumsum integrity ──
+  it('sub-second multi-page: no skip, no dup → cumsum not double-counted', async () => {
+    // page-1 oldest 1000.4 has a same-second-older sibling 1000.1: the old whole-second
+    // cursor either skipped it (rounds down) or re-fetched the boundary (double-counts
+    // the DeltaRange cumsum). Each second holds fewer rows than the page cap, so the
+    // `floor(oldest)+1` over-fetch drains cleanly and dedup drops the boundary re-fetch.
+    const series = [
+      { trueTs: 998.5, delta: 1 },
+      { trueTs: 1000.1, delta: 2 },
+      { trueTs: 1000.4, delta: 3 },
+      { trueTs: 1001.7, delta: 4 },
+      { trueTs: 1002.2, delta: 5 },
+    ];
+    const { result } = renderHook(() => useRangeHistory('gc', 'delta', range(0, 1010)), {
+      wrapper: wrapper(flowMicroDS(series, 3)),
+    });
+    await waitFor(() => expect(result.current.status).toBe('done'));
+    expect(result.current.rows.length).toBe(5); // nothing skipped, nothing duplicated
+    const sum = result.current.rows.reduce((acc, r) => acc + (r.delta as number), 0);
+    expect(sum).toBe(15); // 1+2+3+4+5 — a duplicated boundary row would inflate this
+  });
+
+  // ── Fix 2 (MAJOR): truncation keys on 5 non-empty pages, NOT count-full pages ──
+  it('flags truncated after five short (byte-trimmed) non-empty pages', async () => {
+    // The real 240 KiB byte budget trims wide-row pages below PAGE_LIMIT, so a page is
+    // never count-full; truncation must key on "five non-empty pages consumed".
+    const series = Array.from({ length: 100 }, (_, i) => ({ trueTs: 1000 - i * 10, delta: i }));
+    const { result } = renderHook(() => useRangeHistory('gc', 'delta', range(0, 2000)), {
+      wrapper: wrapper(flowMicroDS(series, 3)),
+    });
+    await waitFor(() => expect(result.current.status).toBe('done'));
+    expect(result.current.truncated).toBe(true);
+  });
+
+  // ── Fix 3 (MINOR): a rejected page surfaces status "error" (distinct from empty) ──
+  it('surfaces status "error" when a page request rejects (rpc timeout / BadRequest)', async () => {
+    const ds: DataSource = {
+      subscribe: () => () => {},
+      request: (() => Promise.reject(new Error('rpc timeout'))) as DataSource['request'],
+      replaceTopics: () => Promise.resolve([]),
+      connectionState: () => ({ state: 'connected', since: 0, topics: [], lastError: null }),
+      destroy: () => {},
+    };
+    const { result } = renderHook(() => useRangeHistory('gc', 'delta', range(0, 1000)), {
+      wrapper: wrapper(ds),
+    });
+    await waitFor(() => expect(result.current.status).toBe('error'));
+    expect(result.current.rows).toEqual([]);
   });
 });

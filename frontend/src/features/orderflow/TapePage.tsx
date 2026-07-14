@@ -13,6 +13,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Chip } from '../../components/Chip';
+import { EmptyState } from '../../components/EmptyState';
 import { RangePicker, type TimeContext } from '../../components/RangePicker';
 import { SummaryStrip } from '../../components/SummaryStrip';
 import { KillzoneChip } from '../../shell/KillzoneChip';
@@ -33,12 +34,16 @@ import './orderflow.css';
 /** Tape-domain retention floor (D13): absorption/sweeps/large-trades/markers → `events` (365d). */
 const MAX_RANGE_DAYS = 365;
 
+/** LIVE stat-tile range end advances on this cadence so "today since 21:00 UTC" keeps
+ *  moving during a session, without re-paging get_history on every streamed event. */
+const TILE_REFRESH_S = 30;
+
 /** Stable empty sessions (avoids a fresh `[]` identity churning memo deps). */
 const NO_SESSIONS: readonly SessionSpec[] = [];
 
-function rangeBounds(ctx: TimeContext): { sinceS: number; beforeS: number } {
+function rangeBounds(ctx: TimeContext, liveNowS: number): { sinceS: number; beforeS: number } {
   if (ctx.mode === 'LIVE') {
-    return { sinceS: tradingDayStartEpoch(), beforeS: Math.floor(Date.now() / 1000) };
+    return { sinceS: tradingDayStartEpoch(), beforeS: liveNowS };
   }
   return { sinceS: Math.floor(ctx.start.getTime() / 1000), beforeS: Math.floor(ctx.end.getTime() / 1000) };
 }
@@ -56,9 +61,15 @@ function OrderflowDashboard({ product }: { product: ProductId }) {
   const [ctx, setCtx] = useState<TimeContext>({ mode: 'LIVE' });
   const [filter, setFilter] = useState<TapeFilter>(defaultTapeFilter);
 
-  // Bounds are captured per ctx/product change (NOT per live re-render), so the
-  // history fetch doesn't re-page on every streamed event.
-  const { sinceS, beforeS } = useMemo(() => rangeBounds(ctx), [ctx]);
+  // LIVE mode advances the range end on a coarse cadence (tileNowS) so the stat
+  // tiles keep tracking the session; RANGE mode ignores it (explicit picker bounds),
+  // so it never re-pages get_history on every streamed event.
+  const [tileNowS, setTileNowS] = useState(() => Math.floor(Date.now() / 1000));
+  useEffect(() => {
+    const id = setInterval(() => setTileNowS(Math.floor(Date.now() / 1000)), TILE_REFRESH_S * 1000);
+    return () => clearInterval(id);
+  }, []);
+  const { sinceS, beforeS } = useMemo(() => rangeBounds(ctx, tileNowS), [ctx, tileNowS]);
 
   const live = useTapeLive(product, decimals); // always on: strip + LIVE body
   const history = useOrderflowHistory(product, sinceS, beforeS, decimals, true);
@@ -119,7 +130,14 @@ function OrderflowDashboard({ product }: { product: ProductId }) {
         <div className="tp-trunc low num">showing the newest 5 pages per type</div>
       )}
 
-      <TapeList events={filtered} decimals={decimals} onLocate={onLocate} />
+      {ctx.mode === 'RANGE' && history.status === 'error' ? (
+        <EmptyState
+          title="range query failed"
+          description="the server dropped or rejected the request — retry the range"
+        />
+      ) : (
+        <TapeList events={filtered} decimals={decimals} onLocate={onLocate} />
+      )}
     </section>
   );
 }

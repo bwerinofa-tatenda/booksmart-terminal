@@ -95,7 +95,9 @@ function SviRange({
           <span className="t">SVI METRICS · RANGE</span>
         </header>
         <div className="body">
-          {sviRows.length === 0 ? (
+          {sviRange.status === 'error' ? (
+            <EmptyState title="range query failed" description="the server dropped or rejected the request — retry the range" />
+          ) : sviRows.length === 0 ? (
             <EmptyState title="no rows in range" />
           ) : (
             <DataTable columns={SVI_COLS} rows={sviRows} />
@@ -107,7 +109,9 @@ function SviRange({
           <span className="t">SVI ALERTS · RANGE</span>
         </header>
         <div className="body">
-          {alertRows.length === 0 ? (
+          {alertRange.status === 'error' ? (
+            <EmptyState title="range query failed" description="the server dropped or rejected the request — retry the range" />
+          ) : alertRows.length === 0 ? (
             <EmptyState title="no alerts in range" />
           ) : (
             <DataTable columns={ALERT_COLS} rows={alertRows} />

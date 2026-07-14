@@ -116,7 +116,9 @@ function DeltaRange({
           <span className="t">DELTA · RANGE · {tf}</span>
         </header>
         <div className="body">
-          {rows.length === 0 ? (
+          {range.status === 'error' ? (
+            <EmptyState title="range query failed" description="the server dropped or rejected the request — retry the range" />
+          ) : rows.length === 0 ? (
             <EmptyState title="no rows in range" />
           ) : (
             <DataTable columns={RANGE_COLS} rows={tableRows} />

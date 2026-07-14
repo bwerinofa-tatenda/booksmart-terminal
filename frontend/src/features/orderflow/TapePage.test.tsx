@@ -1,11 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { act, fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { ToastProvider } from '../../components/Toast';
 import { DataSourceContext } from '../../app/dataSourceContext';
+import type { DataSource } from '../../services/datasource/DataSource';
 import { ProductContext, type ProductContextValue } from '../../products/productContext';
 import { MOCK_PRODUCT_FACTS } from '../../services/mock/fixtures/events';
-import { createFakeDataSource, type FakeDataSource } from '../../test/shellHarness';
+import { createFakeDataSource } from '../../test/shellHarness';
 import { setVirtualViewport, restoreVirtualViewport } from '../../test/virtualViewport';
 import { TapePage } from './TapePage';
 
@@ -18,7 +19,7 @@ function LocationProbe() {
   return <div data-testid="loc">{l.pathname + l.search}</div>;
 }
 
-function renderTape(ds: FakeDataSource) {
+function renderTape(ds: DataSource) {
   const value: ProductContextValue = {
     active: 'gc',
     section: 'orderflow',
@@ -96,5 +97,29 @@ describe('TapePage — live tape + filter + locate', () => {
     expect(container.textContent).toContain('HELD / BROKEN');
     expect(container.textContent).toContain('FT FIRE RATE');
     expect(container.textContent).toContain('EVENTS / SESSION');
+  });
+
+  // Fix 3 (MINOR): a RANGE get_history error must read distinctly from an empty range.
+  it('RANGE query error surfaces a distinct error state (not an empty range)', async () => {
+    const ds: DataSource = {
+      subscribe: () => () => {},
+      request: ((_p: unknown, action: string) =>
+        action === 'get_history'
+          ? Promise.reject(new Error('rpc timeout'))
+          : Promise.resolve({})) as DataSource['request'],
+      replaceTopics: (_p, topics) => Promise.resolve(topics),
+      connectionState: () => ({ state: 'connected', since: 0, topics: [], lastError: null }),
+      destroy: () => {},
+    };
+    const { container } = renderTape(ds);
+    // enter RANGE mode via the 1D preset (LIVE hides the error; RANGE must show it)
+    const oneDay = [...container.querySelectorAll('.rangepicker button')].find(
+      (b) => b.textContent === '1D',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      fireEvent.click(oneDay);
+    });
+    await waitFor(() => expect(container.textContent).toContain('range query failed'));
+    expect(container.textContent).not.toContain('no rows in range');
   });
 });

@@ -1,16 +1,16 @@
 /**
  * `useRangeHistory` (§2.3 / §4.4) — ranged `get_history` for a flow detail domain.
- * On a RANGE TimeContext it pages older (`before` = the oldest returned wire epoch,
- * `since` = the range start) up to five pages, accumulating rows ascending; an
- * empty page is terminal; five full pages → `truncated` (§2.3, no cursor fields on
- * the wire). A route/ctx change aborts in-flight pages (late replies are dropped).
- * All flow domains key on `timestamp`.
+ * On a RANGE TimeContext it pages older (`before` = `floor(oldest)+1`, `since` = the
+ * range start) up to five pages, accumulating rows ascending; an empty page — or one
+ * that re-reads only the over-fetched boundary — is terminal; five non-empty pages →
+ * `truncated` (§2.3, no cursor fields on the wire). A route/ctx change aborts
+ * in-flight pages (late replies are dropped). All flow domains key on `timestamp`.
  */
 
 import { useEffect, useState } from 'react';
 import { useDataSource } from '../../app/dataSourceContext';
-import { finiteNumber, isObject } from '../../lib/guard';
-import { normalizeHistoryRows } from '../../lib/historyRow';
+import { isObject } from '../../lib/guard';
+import { historyRowKey, nextHistoryCursor, normalizeHistoryRows } from '../../lib/historyRow';
 import type { ProductId } from '../../products/registry';
 import type { ContractHistoryDomain } from '../../types/history';
 import type { TimeContext } from '../../components/RangePicker';
@@ -57,6 +57,7 @@ export function useRangeHistory(
       setResult({ rows: [], status: 'loading', truncated: false });
       let before = Math.floor(endMs / 1000);
       let all: Record<string, unknown>[] = [];
+      const seen = new Set<string>();
       let truncated = false;
       for (let page = 0; page < MAX_PAGES; page++) {
         let reply: unknown;
@@ -78,15 +79,29 @@ export function useRangeHistory(
             ? (reply.rows as Record<string, unknown>[])
             : [];
         if (rawRows.length === 0) break; // empty page = end of history
-        // Coerce ISO ts → epoch seconds so the TS column + cumsum + `before` cursor
-        // read the real-backend shape (history rows bypass normalizeFrame).
+        // Coerce ISO ts → epoch seconds so the TS column + cumsum read the
+        // real-backend shape (history rows bypass normalizeFrame).
         const rows = normalizeHistoryRows(rawRows, TS_FIELD);
-        all = [...rows, ...all]; // older page prepends (rows ascending)
-        const oldest = finiteNumber(rows[0]?.[TS_FIELD]);
-        if (oldest === null) break;
-        before = oldest;
-        // Five full pages consumed and more likely remain → truncated (§2.3).
-        if (page === MAX_PAGES - 1 && rows.length >= PAGE_LIMIT) truncated = true;
+        // The `floor(oldest)+1` cursor over-fetches the boundary second (never skips);
+        // drop re-fetched rows by content so the cumsum can't double-count.
+        const fresh: Record<string, unknown>[] = [];
+        for (let i = 0; i < rows.length; i++) {
+          const key = historyRowKey(rawRows[i]);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          fresh.push(rows[i]);
+        }
+        if (fresh.length === 0) break; // page re-read only the boundary → end of history
+        all = [...fresh, ...all]; // older page prepends (rows ascending)
+        // Five non-empty pages consumed and more likely remain → truncated (§2.3;
+        // the byte-budget trims wide rows so a short page is NOT terminal).
+        if (page === MAX_PAGES - 1) {
+          truncated = true;
+          break;
+        }
+        const next = nextHistoryCursor(rawRows[0], TS_FIELD);
+        if (next === null) break;
+        before = next;
       }
       if (!aborted) setResult({ rows: all, status: 'done', truncated });
     };

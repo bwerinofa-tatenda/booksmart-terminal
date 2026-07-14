@@ -3,8 +3,8 @@
  * over `[sinceS, beforeS]`, normalizes + merges them into one newest-first
  * `TapeEvent[]`, and (via `computeStats`) feeds the three stat tiles. Follows the
  * P5 `useRangeHistory` pager verbatim (five `before`/`since` pages per domain,
- * empty page terminal, five full pages → `truncated`), with the cursor field
- * resolved per domain (D-H2 raw wire epoch: `ts` vs `timestamp`).
+ * empty/no-fresh page terminal, five non-empty pages → `truncated`), with the cursor
+ * field resolved per domain (D-H2 raw wire epoch: `ts` vs `timestamp`).
  *
  * Runs in BOTH modes: LIVE queries the default range (today since 21:00 UTC); RANGE
  * queries the picker window — the pin's stat-tile source is NOT deferred. Raw rows
@@ -14,8 +14,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useDataSource } from '../../app/dataSourceContext';
-import { finiteNumber, isObject } from '../../lib/guard';
-import { normalizeHistoryRows } from '../../lib/historyRow';
+import { isObject } from '../../lib/guard';
+import { historyRowKey, nextHistoryCursor, normalizeHistoryRows } from '../../lib/historyRow';
 import type { ProductId } from '../../products/registry';
 import type { ContractHistoryDomain } from '../../types/history';
 import type { DataSource } from '../../services/datasource/DataSource';
@@ -52,13 +52,21 @@ interface RawResult {
 export interface OrderflowHistory {
   rows: readonly TapeEvent[];
   status: HistoryStatus;
-  /** any domain hit the five-page ceiling with a full last page. */
+  /** any domain hit the five-page cap with a still-non-empty last page. */
   truncated: boolean;
 }
 
 const IDLE: RawResult = { rows: [], status: 'idle', truncated: false };
 
-/** Page one domain older until an empty page, five pages, or abort. */
+/**
+ * Page one domain older until an empty page, a page with no NEW rows, the five-page
+ * cap, or abort. The `before` cursor is `floor(oldest)+1` (`nextHistoryCursor`) — it
+ * over-fetches the boundary second so nothing is ever skipped — and re-fetched rows
+ * are dropped by their `historyRowKey`. A page that yields zero fresh rows means the
+ * over-fetch only re-read the boundary → end-of-history (NOT truncation). Truncation
+ * = consumed all `MAX_PAGES` with the last page still bringing fresh rows (§2.3: five
+ * non-empty pages consumed; the byte-budget means a short page is NOT terminal).
+ */
 async function pageDomain(
   ds: DataSource,
   product: ProductId,
@@ -69,6 +77,7 @@ async function pageDomain(
 ): Promise<{ rows: Record<string, unknown>[]; truncated: boolean }> {
   let before = beforeS;
   let all: Record<string, unknown>[] = [];
+  const seen = new Set<string>();
   let truncated = false;
   for (let page = 0; page < MAX_PAGES; page++) {
     const reply = await ds.request(product, 'get_history', {
@@ -79,15 +88,26 @@ async function pageDomain(
     });
     if (isAborted()) return { rows: [], truncated: false };
     const rawRows = isObject(reply) && Array.isArray(reply.rows) ? (reply.rows as Record<string, unknown>[]) : [];
-    if (rawRows.length === 0) break;
+    if (rawRows.length === 0) break; // empty page = end of history
     // Coerce ISO ts → epoch seconds so the number-only normalizer/cursor read the
     // real-backend shape (the mock now emits ISO too — root-cause parity).
     const rows = normalizeHistoryRows(rawRows, spec.cursor);
-    all = [...rows, ...all];
-    const oldest = finiteNumber(rows[0]?.[spec.cursor]);
-    if (oldest === null) break;
-    before = oldest;
-    if (page === MAX_PAGES - 1 && rows.length >= PAGE_LIMIT) truncated = true;
+    const fresh: Record<string, unknown>[] = [];
+    for (let i = 0; i < rows.length; i++) {
+      const key = historyRowKey(rawRows[i]);
+      if (seen.has(key)) continue; // re-fetched boundary row → drop (no dup)
+      seen.add(key);
+      fresh.push(rows[i]);
+    }
+    if (fresh.length === 0) break; // page re-read only the boundary → end of history
+    all = [...fresh, ...all];
+    if (page === MAX_PAGES - 1) {
+      truncated = true; // hit the page cap with fresh rows → likely more remain
+      break;
+    }
+    const next = nextHistoryCursor(rawRows[0], spec.cursor);
+    if (next === null) break;
+    before = next;
   }
   return { rows: all, truncated };
 }

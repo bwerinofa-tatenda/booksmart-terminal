@@ -48,3 +48,45 @@ export function normalizeHistoryRows(
     return out;
   });
 }
+
+/**
+ * Next-page `before` cursor from a RAW (un-normalized) history row's cursor field.
+ *
+ * The backend coerces `before` to INTEGER seconds (`int(before)`) and filters
+ * STRICTLY-before that whole second (`ts_col < datetime(int(before))`, history_api
+ * §get_history), while real timestamps carry MICROSECONDS. So no single integer
+ * cursor can be both dup-free and skip-free at a page boundary: rounding down skips
+ * same-second-older rows, rounding up re-fetches the boundary. We therefore return
+ * `floor(oldest) + 1` — the whole boundary second is always re-fetched (never
+ * skipped), and the caller dedups the re-fetched rows (see `historyRowKey`). Reads
+ * the RAW row (not the `Math.round`-coerced display value) so sub-second precision
+ * isn't lost before the floor. ISO string → parsed; numeric (mock / pre-coerced) →
+ * used directly; anything else → `null` (caller stops paging).
+ */
+export function nextHistoryCursor(
+  row: Record<string, unknown> | undefined,
+  cursorField: string,
+): number | null {
+  const raw = row?.[cursorField];
+  if (typeof raw === 'number' && Number.isFinite(raw)) return Math.floor(raw) + 1;
+  if (typeof raw === 'string') {
+    const ms = Date.parse(raw);
+    if (!Number.isNaN(ms)) return Math.floor(ms / 1000) + 1;
+  }
+  return null;
+}
+
+/**
+ * Stable dedup key for a RAW history row. The `floor(oldest)+1` over-fetch cursor
+ * (see `nextHistoryCursor`) always re-fetches the boundary second, so the shared
+ * pagers dedup accumulated rows by this key. A re-fetched row is byte-identical to
+ * its first fetch (same persisted row → same serializer → same JSON), so its key
+ * collides and it is dropped; two genuinely-distinct rows differ in at least one
+ * field (incl. the microsecond ISO cursor) and are kept — this is a superset of the
+ * tape's D-H9 id, so it can never wrongly merge distinct rows. Keyed on the RAW row
+ * (pre-`normalizeHistoryRows`) so the microsecond cursor still distinguishes rows
+ * that share a rounded display second.
+ */
+export function historyRowKey(row: Record<string, unknown>): string {
+  return JSON.stringify(row);
+}

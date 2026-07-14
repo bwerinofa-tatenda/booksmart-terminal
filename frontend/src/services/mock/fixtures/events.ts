@@ -498,7 +498,9 @@ function buildCobSnapshot(product: ProductId, rng: Rng): Record<string, unknown>
     blocks,
     balance: { bid_pct: bidPct, near_bid_pct: roundTo(randFloat(rng, 0.3, 0.7), 2) },
     regime: {
-      state: pick(rng, ['BALANCED', 'BID_HEAVY', 'ASK_HEAVY'] as const),
+      // Real LiquidityDynamics regime axis (serializers.serialize_cob_snapshot →
+      // dynamics `_current_regime`); NOT the book-balance labels this once used.
+      state: pick(rng, ['UNKNOWN', 'RANGE', 'UPTREND', 'DOWNTREND', 'BREAKOUT_IMMINENT', 'TRANSITIONAL'] as const),
       confidence: roundTo(randFloat(rng, 0.3, 1), 2),
     },
   };
@@ -538,19 +540,35 @@ function buildRegimeUpdate(product: ProductId, rng: Rng): Record<string, unknown
   };
 }
 
+// Real level-reaction FSM labels (indicators/liquidity/level_reaction.py). Non-terminal
+// transition states + the S1..S6 terminals; the serializer emits `state`/`prev_state`
+// verbatim and sets `outcome` = the terminal scenario (null on non-terminal). Emitting
+// S1_CONFIRMED/S2_CONFIRMED here is what exercises the live tape's HELD/BROKEN path.
+const LR_NON_TERMINAL_STATES = ['TRACKING', 'APPROACH', 'TEST', 'REVERSAL_WATCH', 'BREAK_TEST'] as const;
+const LR_TERMINAL_STATES = [
+  'S1_CONFIRMED',
+  'S2_CONFIRMED',
+  'S3_CONFIRMED',
+  'S4_BALANCE',
+  'S5_WATCH',
+  'S6_PHANTOM',
+] as const;
+const LR_STATES = [...LR_NON_TERMINAL_STATES, ...LR_TERMINAL_STATES] as const;
+
 function buildLevelReaction(product: ProductId, rng: Rng): Record<string, unknown> {
   const f = facts(product);
-  const outcome = rng() < 0.5 ? pick(rng, ['S1_CONFIRMED', 'S2_CONFIRMED', 'S3_PENDING'] as const) : null;
+  const state = pick(rng, LR_STATES);
+  const terminal = (LR_TERMINAL_STATES as readonly string[]).includes(state);
   return {
     eventType: 'LEVEL_REACTION',
     ts: Math.floor(Date.now() / 1000),
     instrument: instrumentOf(product),
     level_price: roundToTick(basePrice(product, rng), f.tick_size),
     tier: pick(rng, ['A', 'B', 'C'] as const),
-    kind: pick(rng, ['TEST', 'BREAK', 'RECLAIM'] as const),
-    state: pick(rng, ['APPROACH', 'TEST', 'HOLD', 'BREAK'] as const),
-    prev_state: pick(rng, ['APPROACH', 'TEST', 'HOLD'] as const),
-    outcome,
+    kind: pick(rng, ['support', 'resistance'] as const),
+    state,
+    prev_state: pick(rng, LR_NON_TERMINAL_STATES),
+    outcome: terminal ? state : null, // serializer's `scenario` is set only on terminals
     naked: rng() < 0.3,
   };
 }
