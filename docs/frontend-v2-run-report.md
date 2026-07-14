@@ -147,3 +147,17 @@ Operator: "another model council of gpt xhigh + fable xhigh after all the fixes 
 **Council value (final tally):** the elevated 2-model, 2-round council + a GPT-plans/Opus-implements fix loop caught ~19 real chart bugs — including **2 regressions the round-1 fixes themselves introduced** — that two per-phase Opus 4.8 max reviews + the hard perf/golden gates all passed. Decisive certainty margin on the terminal's riskiest component, exactly as the operator intended.
 **⚠ OPERATOR PAUSE after P4 (2026-07-13):** sprint HELD here — do not start P5 until the operator says continue.
 **Assessment:** the elevated council decisively earned its cost — it caught a substantial set of real correctness/perf/robustness bugs (reconnect hole, overlay-dedup, unbounded paging loop, NaN poison, 1D per-tick blowup, dedup granularity) that the per-phase Opus-max reviews + hard gates all missed, on the terminal's riskiest code.
+
+## P5+P6 (flow + orderflow) — 2026-07-14
+
+**P5 flow (commit `4539212`):** Opus-max per-phase review = MINOR-ONLY; 2 minors fixed (RANGE single-TF server filter; `useFlowLive` LIVE-gate). Every pinned detail verified; `session_cvd` legacy confirmed unused. 383 tests.
+
+**P6 orderflow (commit `9e69f5b`):** Opus-max found 1 BLOCKING — `get_history` rows are ISO on the real wire but bypass the worker's `normalizeFrame`, so the number-only parse dropped every RANGE row (dead tape + tiles); masked because the mocks emitted numeric ts. Fixed via a shared `lib/historyRow.normalizeHistoryRows` (P5 + P6 pagers) + mock ISO flip for the 9 consumed domains. Live tape verified fine (worker coerces live frames). 425 tests.
+
+**Fable P5+P6 milestone review (fixes commit `e79913d`):** verdict HAS-MAJOR-OR-BLOCKING; **ts-normalization architecture RATIFIED** and **all pinned P5/P6 details verified against the real wire**. The mock-vs-live divergence sweep found 2 more mock-hidden real-backend defects in the shared pager: (MAJOR) integer-second paging cursor vs microsecond timestamps → dup/skip at multi-page boundaries — fixed with `floor(oldest)+1` over-fetch + content-dedup (backend verified to accept only an integer-second `before`, so a sub-second float cursor is impossible; bounded non-corrupting residual logged); (MAJOR) TRUNCATED required count-full pages but the real 240KiB byte-budget never fills wide-row pages → silent truncation — fixed to 5-non-empty-pages (§2.3). +3 minors (RANGE error state visible, LIVE tiles refresh, mock LEVEL_REACTION/COB emit real states incl. S1/S2 terminals). 434 tests, all gates + golden + perf green.
+
+**Process takeaway (see state-file FORWARD-LOG):** every future RANGE phase (P7/P8/P9) MUST flip its consumed mock `get_history` domains to ISO + run a mock-vs-live divergence sweep + coerce non-cursor ISO fields — else it repeats the P6 dead-RANGE bug verbatim. Also logged: C: disk hit 100% mid-gate (false-red ENOSPC, not code; freed 6.7 GB).
+
+**Meta:** the per-phase Opus-max reviews + the Fable milestone review together caught 3 real-backend defects (1 BLOCKING + 2 MAJOR) that ALL mock-based gates passed green — validating the layered review regime and the divergence-sweep focus.
+
+⛔ **HALTED at operator pause after P5+P6.**
