@@ -9,6 +9,7 @@
 import { Profiler, StrictMode, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { DataSourceContext } from '../../app/dataSourceContext';
 import { ProductContext, type ProductContextValue } from '../../products/productContext';
 import { MOCK_PRODUCT_FACTS } from '../../services/mock/fixtures/events';
@@ -86,13 +87,15 @@ const productValue: ProductContextValue = {
 function Harness({ ds, onCommit }: { ds: DataSource; onCommit: () => void }): ReactNode {
   return (
     <StrictMode>
-      <DataSourceContext.Provider value={ds}>
-        <ProductContext.Provider value={productValue}>
-          <Profiler id="chart" onRender={onCommit}>
-            <ChartPage />
-          </Profiler>
-        </ProductContext.Provider>
-      </DataSourceContext.Provider>
+      <MemoryRouter>
+        <DataSourceContext.Provider value={ds}>
+          <ProductContext.Provider value={productValue}>
+            <Profiler id="chart" onRender={onCommit}>
+              <ChartPage />
+            </Profiler>
+          </ProductContext.Provider>
+        </DataSourceContext.Provider>
+      </MemoryRouter>
     </StrictMode>
   );
 }

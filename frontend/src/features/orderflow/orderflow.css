@@ -1,0 +1,169 @@
+/* Orderflow tape (§5 P6). The mockup orderflow page is an explicit placeholder,
+   so the layout follows the plan's pin + the shared shell geometry
+   (strip → tiles → filter → list). Data rows use mono tabular numerals; hairline
+   separators; color reserved for semantics (bull/bear badges). */
+
+.tp-page {
+  overflow: hidden;
+}
+
+/* stat tiles — three across (span-4 each on the 12-col rhythm) */
+.tp-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 12px 16px;
+}
+.tp-tile {
+  background: var(--bg1);
+  border: 1px solid var(--line-soft);
+  border-radius: 5px;
+  box-shadow: var(--shadow);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.tp-tile-label {
+  font-size: 0.53125rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.tp-tile-value {
+  font-size: 1.05rem;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* single filter row */
+.tp-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line-soft);
+  background: var(--bg1);
+}
+.tp-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tp-chip {
+  cursor: pointer;
+}
+.tp-chip.off {
+  opacity: 0.4;
+}
+.tp-chip.on {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  color: var(--ink);
+}
+.tp-minsize {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.5625rem;
+  letter-spacing: 0.1em;
+}
+.tp-minsize input {
+  width: 72px;
+  background: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  color: var(--ink);
+  padding: 3px 6px;
+  font-size: 0.6875rem;
+  font-family: var(--font-mono);
+}
+.tp-filter-right {
+  margin-left: auto;
+}
+
+.tp-trunc {
+  padding: 4px 16px;
+  font-size: 0.5625rem;
+  letter-spacing: 0.08em;
+}
+
+/* virtualized tape list — the ONLY scroll region on the page */
+.tp-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;
+}
+.tp-rows {
+  position: relative;
+  width: 100%;
+}
+.tp-row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 0.6875rem;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.tp-bold {
+  font-weight: 700;
+}
+.tp-ts {
+  color: var(--ink-low);
+  width: 76px;
+  flex: none;
+}
+.tp-badge {
+  flex: none;
+}
+.tp-px {
+  color: var(--ink-mid);
+  width: 82px;
+  text-align: right;
+  flex: none;
+}
+.tp-size {
+  color: var(--ink-mid);
+  width: 72px;
+  text-align: right;
+  flex: none;
+}
+.tp-fields {
+  color: var(--ink);
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tp-locate {
+  color: var(--ink-low);
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 3px;
+  flex: none;
+}
+.tp-locate:hover {
+  color: var(--accent);
+  background: var(--bg3);
+}
+
+@media (max-width: 900px) {
+  .tp-tiles {
+    grid-template-columns: 1fr;
+  }
+}

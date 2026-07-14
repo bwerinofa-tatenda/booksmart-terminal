@@ -7,12 +7,14 @@
  */
 
 import { useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router';
 import { useProduct, useProductFacts } from '../../products/productContext';
 import { CHART_DEFAULTS, useChartSettingsStore } from '../../store/chartSettings';
 import { ChartToolbar } from './ChartToolbar';
 import { useChartController } from './useChartController';
 import { useChartData } from './useChartData';
 import { useChartHistory } from './useChartHistory';
+import { useChartLocate } from './useChartLocate';
 import { useOverlayData } from './useOverlayData';
 import './chart.css';
 
@@ -30,8 +32,16 @@ export function ChartPage() {
 
   const controller = useChartController({ canvasRef, wrapRef, gutterRef });
 
+  // Tape Locate: `?t=<epochSeconds>` scrolls + flashes the chart (§5 P6).
+  const [searchParams] = useSearchParams();
+  const tRaw = searchParams.get('t');
+  // `?t=` (empty value) → `Number('') === 0` is finite; guard the empty string so an
+  // absent/blank cursor stays null instead of paging back toward epoch 0.
+  const tEpoch = tRaw !== null && tRaw !== '' && Number.isFinite(Number(tRaw)) ? Number(tRaw) : null;
+
   useChartData(controller, active, facts);
   useChartHistory(controller, active, chart.timeframe);
+  useChartLocate(controller, active, tEpoch);
   useOverlayData(controller, active, facts);
 
   // Declarative settings → controller (never on the hot path).

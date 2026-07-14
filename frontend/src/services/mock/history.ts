@@ -38,6 +38,27 @@ function cursorField(domain: ContractHistoryDomain): string {
   return CURSOR_FIELD[domain] ?? 'timestamp';
 }
 
+/**
+ * Domains whose emitted `get_history` cursor timestamp is an ISO-8601 STRING — the
+ * real backend shape (history_api `_iso`/`isoformat`). The tape (§5 P6) + flow-detail
+ * (§5 P5) RANGE consumers coerce it back via `lib/historyRow`, so these gates exercise
+ * the true ISO→epoch path (a numeric-only mock is why a dead RANGE feature passed every
+ * gate). The internal series stays numeric so `before`/`since` paging math is unchanged;
+ * only the emitted rows are ISO. daily_bars + options/etc. keep numeric cursors — their
+ * consumers already coerce via `toEpochSeconds` and are out of this fix's scope.
+ */
+const ISO_CURSOR_DOMAINS: ReadonlySet<ContractHistoryDomain> = new Set([
+  'absorption',
+  'sweeps',
+  'large_trades',
+  'large_trade_fts',
+  'liquidity_markers',
+  'level_reactions',
+  'delta',
+  'svi',
+  'svi_alerts',
+]);
+
 /** Cursor step (seconds) per domain — spaces the synthetic series. */
 const STEP: Partial<Record<ContractHistoryDomain, number>> = {
   daily_bars: 86_400,
@@ -435,5 +456,10 @@ export function getMockHistory(
   if (since !== null) rows = rows.filter((r) => (r[field] as number) >= since);
   // newest `limit`, still ascending
   if (rows.length > limit) rows = rows.slice(rows.length - limit);
+  // Emit the real-backend ISO cursor shape for the P5/P6 RANGE domains (copy-on-write,
+  // never mutating the cached numeric series used for `before`/`since` filtering).
+  if (ISO_CURSOR_DOMAINS.has(domain)) {
+    rows = rows.map((r) => ({ ...r, [field]: new Date((r[field] as number) * 1000).toISOString() }));
+  }
   return { instrument: resolveInstrument(domain, product), rows };
 }

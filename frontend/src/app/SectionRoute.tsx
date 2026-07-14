@@ -4,6 +4,7 @@ import { SummaryStrip } from '../components/SummaryStrip';
 import { KillzoneChip } from '../shell/KillzoneChip';
 import { ChartPage } from '../features/chart/ChartPage';
 import { FlowPage } from '../features/flow/FlowPage';
+import { TapePage } from '../features/orderflow/TapePage';
 import { isRoutableProduct } from '../products/registry';
 import { isSectionId, SECTIONS } from './sections';
 
@@ -21,6 +22,7 @@ export function SectionRoute() {
   // Built feature sections; the rest stay placeholders until their phase.
   if (section === 'chart') return <ChartPage />;
   if (section === 'flow') return <FlowPage />;
+  if (section === 'orderflow') return <TapePage />;
   const Icon = def.icon;
   return (
     <section className="page">

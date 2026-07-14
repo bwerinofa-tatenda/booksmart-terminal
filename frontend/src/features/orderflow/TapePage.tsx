@@ -1,0 +1,130 @@
+/**
+ * TapePage (§5 P6) — the Orderflow section. Layout top→bottom: SummaryStrip
+ * (ORDERFLOW; live-derived chips + killzone) → 3 stat tiles (get_history over the
+ * visible range) → sticky filter row (+ RangePicker) → virtualized event tape.
+ *
+ * The live subscription always feeds the strip; the tape BODY shows live events in
+ * LIVE mode and `get_history` rows in RANGE mode (the RangePicker switches the whole
+ * page). Auto-on-open tape hydration is DEFERRED to backfill Phase D (P5 precedent);
+ * the stat tiles DO query get_history — that is their pinned source. Remounted per
+ * product via `key`.
+ */
+
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router';
+import { Chip } from '../../components/Chip';
+import { RangePicker, type TimeContext } from '../../components/RangePicker';
+import { SummaryStrip } from '../../components/SummaryStrip';
+import { KillzoneChip } from '../../shell/KillzoneChip';
+import { useProduct, useProductFacts } from '../../products/productContext';
+import { tradingDayStartEpoch } from '../../products/tradingDay';
+import type { ProductId } from '../../products/registry';
+import type { SessionSpec } from '../../types/hello';
+import { StatTiles } from './StatTiles';
+import { TapeFilterRow } from './TapeFilterRow';
+import { TapeList } from './TapeList';
+import { computeStats, computeStripMetrics, countSessionsInRange, fmtAge } from './orderflowStats';
+import { applyTapeFilter, defaultTapeFilter, type SideFilter, type TapeFilter } from './tapeFilter';
+import type { TapeKind } from './tapeEvent';
+import { useOrderflowHistory } from './useOrderflowHistory';
+import { useTapeLive } from './useTapeLive';
+import './orderflow.css';
+
+/** Tape-domain retention floor (D13): absorption/sweeps/large-trades/markers → `events` (365d). */
+const MAX_RANGE_DAYS = 365;
+
+/** Stable empty sessions (avoids a fresh `[]` identity churning memo deps). */
+const NO_SESSIONS: readonly SessionSpec[] = [];
+
+function rangeBounds(ctx: TimeContext): { sinceS: number; beforeS: number } {
+  if (ctx.mode === 'LIVE') {
+    return { sinceS: tradingDayStartEpoch(), beforeS: Math.floor(Date.now() / 1000) };
+  }
+  return { sinceS: Math.floor(ctx.start.getTime() / 1000), beforeS: Math.floor(ctx.end.getTime() / 1000) };
+}
+
+function pctChip(v: number | null): string {
+  return v === null ? '—' : `${Math.round(v)}%`;
+}
+
+function OrderflowDashboard({ product }: { product: ProductId }) {
+  const facts = useProductFacts(product);
+  const decimals = facts?.price_decimals ?? 2;
+  const sessions = facts?.sessions ?? NO_SESSIONS;
+  const navigate = useNavigate();
+
+  const [ctx, setCtx] = useState<TimeContext>({ mode: 'LIVE' });
+  const [filter, setFilter] = useState<TapeFilter>(defaultTapeFilter);
+
+  // Bounds are captured per ctx/product change (NOT per live re-render), so the
+  // history fetch doesn't re-page on every streamed event.
+  const { sinceS, beforeS } = useMemo(() => rangeBounds(ctx), [ctx]);
+
+  const live = useTapeLive(product, decimals); // always on: strip + LIVE body
+  const history = useOrderflowHistory(product, sinceS, beforeS, decimals, true);
+
+  // `nowS` ticks each second (strip EV/HR rolling window + LAST LT age); Date.now()
+  // stays out of render (purity) — the clock lives in an effect.
+  const [nowS, setNowS] = useState(0);
+  useEffect(() => {
+    const tick = () => setNowS(Math.floor(Date.now() / 1000));
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const strip = computeStripMetrics(live, nowS);
+  const stats = useMemo(() => computeStats(history.rows), [history.rows]);
+  const sessionCount = useMemo(
+    () => countSessionsInRange(sessions, sinceS, beforeS),
+    [sessions, sinceS, beforeS],
+  );
+
+  const bodyRows = ctx.mode === 'LIVE' ? live : history.rows;
+  const filtered = useMemo(() => applyTapeFilter(bodyRows, filter), [bodyRows, filter]);
+
+  const toggleKind = (k: TapeKind) =>
+    setFilter((f) => {
+      const kinds = new Set(f.kinds);
+      if (kinds.has(k)) kinds.delete(k);
+      else kinds.add(k);
+      return { ...f, kinds };
+    });
+  const setSide = (side: SideFilter) => setFilter((f) => ({ ...f, side }));
+  const setMinSize = (minSize: number) => setFilter((f) => ({ ...f, minSize }));
+
+  const onLocate = (tsEpoch: number) => navigate(`/${product}/chart?t=${tsEpoch}`);
+
+  return (
+    <section className="page tp-page">
+      <SummaryStrip title="ORDERFLOW">
+        <Chip k="EV/HR">{strip.evPerHour}</Chip>
+        <Chip k="FT RATE">{pctChip(strip.ftRatePct)}</Chip>
+        <Chip k="HELD">{pctChip(strip.heldPct)}</Chip>
+        <Chip k="LAST LT">{fmtAge(strip.lastLtAgeS)}</Chip>
+        <KillzoneChip key={product} />
+      </SummaryStrip>
+
+      <StatTiles stats={stats} sessions={sessionCount} loading={history.status === 'loading'} />
+
+      <TapeFilterRow
+        filter={filter}
+        onToggleKind={toggleKind}
+        onSetSide={setSide}
+        onSetMinSize={setMinSize}
+        right={<RangePicker value={ctx} onChange={setCtx} maxDays={MAX_RANGE_DAYS} />}
+      />
+
+      {ctx.mode === 'RANGE' && history.truncated && (
+        <div className="tp-trunc low num">showing the newest 5 pages per type</div>
+      )}
+
+      <TapeList events={filtered} decimals={decimals} onLocate={onLocate} />
+    </section>
+  );
+}
+
+export function TapePage() {
+  const { active } = useProduct();
+  return <OrderflowDashboard key={active} product={active} />;
+}

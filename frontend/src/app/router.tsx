@@ -21,6 +21,13 @@ const GoldenChartPage = import.meta.env.DEV
     )
   : null;
 
+// Dev-only tape virtualization perf harness (§5 P6 perf gate) — excluded from prod.
+const TapePerfPage = import.meta.env.DEV
+  ? lazy(() =>
+      import('../features/orderflow/TapePerfPage').then((m) => ({ default: m.TapePerfPage })),
+    )
+  : null;
+
 /** `/{product}/settings` (D18) — validates the product, else redirects. */
 function SettingsRoute() {
   const { product } = useParams();
@@ -37,6 +44,16 @@ export function AppRoutes() {
           element={
             <Suspense fallback={null}>
               <GoldenChartPage />
+            </Suspense>
+          }
+        />
+      )}
+      {TapePerfPage !== null && (
+        <Route
+          path="/dev/tape-perf"
+          element={
+            <Suspense fallback={null}>
+              <TapePerfPage />
             </Suspense>
           }
         />

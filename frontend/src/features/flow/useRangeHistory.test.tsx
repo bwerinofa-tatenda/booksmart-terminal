@@ -56,6 +56,33 @@ describe('useRangeHistory', () => {
     expect(result.current.truncated).toBe(false);
   });
 
+  it('coerces ISO history-row timestamps → epoch (real-backend RANGE shape, P5/P6 shared path)', async () => {
+    // The real backend serializes `timestamp` as ISO; the TS column + cumsum + `before`
+    // cursor are number-only, so without coercion the RANGE detail is dead (§5 P6 review).
+    const isoAt = (s: number) => new Date(s * 1000).toISOString();
+    const ds: DataSource = {
+      subscribe: () => () => {},
+      request: (<T,>(_p: unknown, action: string, params?: Record<string, unknown>) => {
+        if (action !== 'get_history') return Promise.resolve({} as T);
+        const before = Number(params?.before);
+        const since = typeof params?.since === 'number' ? params.since : -Infinity;
+        let rows = [100, 200, 300].filter((ts) => ts < before && ts >= since);
+        if (rows.length > 2) rows = rows.slice(rows.length - 2); // force multi-page
+        return Promise.resolve({ instrument: 'GC', rows: rows.map((ts) => ({ timestamp: isoAt(ts) })) } as T);
+      }) as DataSource['request'],
+      replaceTopics: () => Promise.resolve([]),
+      connectionState: () => ({ state: 'connected', since: 0, topics: [], lastError: null }),
+      destroy: () => {},
+    };
+    const { result } = renderHook(() => useRangeHistory('gc', 'delta', range(0, 1000)), {
+      wrapper: wrapper(ds),
+    });
+    await waitFor(() => expect(result.current.status).toBe('done'));
+    // All three coerced to numeric epoch (ISO ts would break paging after page 1 AND
+    // render "—"): proves both coercion and cursor advance across ISO pages.
+    expect(result.current.rows.map((r) => r.timestamp)).toEqual([100, 200, 300]);
+  });
+
   it('respects the `since` lower bound', async () => {
     const { result } = renderHook(() => useRangeHistory('gc', 'delta', range(250, 1000)), {
       wrapper: wrapper(makePagingDS([100, 200, 300, 400, 500])),

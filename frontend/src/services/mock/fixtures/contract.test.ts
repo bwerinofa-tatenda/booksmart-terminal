@@ -67,6 +67,12 @@ describe('every mock history domain matches the contract row keys (exact)', () =
   }
 });
 
+// The mock emits ISO-string cursors for the P5/P6 RANGE domains (real-backend
+// parity); every other domain stays numeric. Coerce either shape to epoch seconds so
+// the paging-semantics assertions hold regardless of the emitted cursor type.
+const toEpoch = (v: unknown): number =>
+  typeof v === 'number' ? v : Math.round(Date.parse(v as string) / 1000);
+
 describe('getMockHistory paging semantics (§4.4)', () => {
   it('is deterministic for identical params', () => {
     const a = getMockHistory('large_trades', 'gc', { before: 1_780_000_000, limit: 10 });
@@ -81,7 +87,7 @@ describe('getMockHistory paging semantics (§4.4)', () => {
     for (let page = 0; page < 3; page++) {
       const { rows } = getMockHistory('large_trades', 'gc', { before, limit: 8 });
       expect(rows.length).toBe(8);
-      const cursors = rows.map((r) => r[cf] as number);
+      const cursors = rows.map((r) => toEpoch(r[cf]));
       // ascending
       expect([...cursors].sort((x, y) => x - y)).toEqual(cursors);
       // strictly before the previous page's oldest
@@ -95,10 +101,10 @@ describe('getMockHistory paging semantics (§4.4)', () => {
   });
 
   it('applies `since` as an inclusive lower bound', () => {
-    const all = getMockHistory('delta', 'gc', { limit: 240 }).rows.map((r) => r.timestamp as number);
+    const all = getMockHistory('delta', 'gc', { limit: 240 }).rows.map((r) => toEpoch(r.timestamp));
     const since = all[Math.floor(all.length / 2)];
     const { rows } = getMockHistory('delta', 'gc', { since, limit: 240 });
-    for (const r of rows) expect(r.timestamp as number).toBeGreaterThanOrEqual(since);
+    for (const r of rows) expect(toEpoch(r.timestamp)).toBeGreaterThanOrEqual(since);
   });
 
   it('an empty page is terminal (before ≤ earliest cursor)', () => {

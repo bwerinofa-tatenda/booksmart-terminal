@@ -10,6 +10,7 @@
 import { useEffect, useState } from 'react';
 import { useDataSource } from '../../app/dataSourceContext';
 import { finiteNumber, isObject } from '../../lib/guard';
+import { normalizeHistoryRows } from '../../lib/historyRow';
 import type { ProductId } from '../../products/registry';
 import type { ContractHistoryDomain } from '../../types/history';
 import type { TimeContext } from '../../components/RangePicker';
@@ -72,11 +73,14 @@ export function useRangeHistory(
           return;
         }
         if (aborted) return;
-        const rows =
+        const rawRows =
           isObject(reply) && Array.isArray(reply.rows)
             ? (reply.rows as Record<string, unknown>[])
             : [];
-        if (rows.length === 0) break; // empty page = end of history
+        if (rawRows.length === 0) break; // empty page = end of history
+        // Coerce ISO ts → epoch seconds so the TS column + cumsum + `before` cursor
+        // read the real-backend shape (history rows bypass normalizeFrame).
+        const rows = normalizeHistoryRows(rawRows, TS_FIELD);
         all = [...rows, ...all]; // older page prepends (rows ascending)
         const oldest = finiteNumber(rows[0]?.[TS_FIELD]);
         if (oldest === null) break;
