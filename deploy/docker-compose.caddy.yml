@@ -18,8 +18,24 @@ services:
     environment:
       WS_HOST: "0.0.0.0"  # container-internal bind; port stays UNPUBLISHED to the host
 
+  # Production security boundary (P10 security review §6.6): the base compose
+  # publishes nats (4222/8222, no auth) and timescaledb (5432, default password)
+  # to the host for LOCAL DEV convenience. On the public VPS that contradicts
+  # "Caddy is the only exposed service", so the prod overlay clears those host
+  # port mappings — the services stay reachable only on the internal compose
+  # network (like the app's 8765). `!reset []` (Compose merge reset, supported
+  # >= v2.24 / verified on v5.1.4) wipes the merged `ports` rather than appending
+  # to it. Local dev (docker-compose.yml alone) keeps the ports.
+  nats:
+    ports: !reset []
+
+  timescaledb:
+    ports: !reset []
+
   caddy:
-    image: caddy:2
+    # Pinned to an immutable digest (hardening council r2 — no floating caddy:2).
+    # Resolved 2026-07-15: caddy:2.11.4 (alpine), multi-arch index digest below.
+    image: caddy:2.11.4@sha256:af5fdcd76f2db5e4e974ee92f96ee8c0fc3edb55bd4ba5032547cbf3f65e486d
     restart: unless-stopped
     depends_on:
       - booksmart
@@ -30,6 +46,12 @@ services:
       - "443:443"
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Built SPA (frontend/dist), served read-only. Compose resolves relative
+      # bind-mount paths against the PROJECT ROOT (the dir of the first `-f` file
+      # = the repo root, as the sibling ./deploy/Caddyfile mount confirms), NOT
+      # deploy/ — so this is ./frontend/dist (../frontend/dist would resolve one
+      # level ABOVE the repo to a nonexistent path → caddy serves no SPA).
+      - ./frontend/dist:/srv/booksmart-ui:ro
       - caddy_data:/data
       - caddy_config:/config
 

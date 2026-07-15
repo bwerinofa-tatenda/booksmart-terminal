@@ -38,6 +38,11 @@ data/
 # Docker volumes
 pgdata/
 
+# Frontend build artifacts (SPA dist + atomic-swap staging; scripts/deploy.ps1)
+frontend/dist/
+frontend/dist.next/
+frontend/dist.rollback/
+
 # Local scratch, eval outputs, and test residue
 scripts/_*
 .pytest-tmp*/
