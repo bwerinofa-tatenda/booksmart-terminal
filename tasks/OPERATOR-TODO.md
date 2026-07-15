@@ -386,10 +386,11 @@ in code and no profile ships `enforce`; the orchestrator param defaults to
   ALTER TABLE booksmart_data.staging_signal_attempts ADD COLUMN decision_json text;
   ```
   Tests get the column free via `bd_session` `create_all`; prod needs the manual ALTER.
-- **ES/NQ `emission_entry_distance_pts` placeholder.** GC ships `10.0` (5m drift rung); ES and NQ
-  inherit the `9999.0` ProductSpec default (H3 ENTRY_SANITY effectively disarmed) until their
-  regime CDFs produce a real 5m drift rung. Set them then (Plan 1 §1.6). ES/NQ stay legacy/shadow
-  per their own checkpoints regardless.
+- **ES/NQ `emission_entry_distance_pts` — SEEDED (2026-07-15, `080325b`).** GC ships `10.0`
+  (5m drift rung); ES now ships `10.0` and NQ `70.0`, each symbol's da10c4f CDF 5m drift rung
+  (H3 ENTRY_SANITY armed — exercised in shadow during the soak). Re-anchor these in lockstep
+  with the template ladder rungs after the ES/NQ shadow soak. ES/NQ stay shadow per their own
+  checkpoints regardless.
 - **Flag semantics.** `features.emission_decision: legacy | shadow | enforce` (per-product profile
   YAML). Default `shadow`: the decision is computed + persisted (attempt `decision_json`, signal
   payload `emission_decision`) with NO behavior change and an `EMISSION-DIVERGENCE` WARNING logged
@@ -414,5 +415,7 @@ defaults stay DARK-safe: no profile ships `enforce`; the code default is `shadow
   `shadow` is the default). No code path is removed; instant, deploy-time revert.
 - **Post-flip monitoring:** `GATED` outcomes + `decision_json` telemetry (the
   shadow `EMISSION-DIVERGENCE` log lines never fire in enforce).
-- **ES/NQ stay shadow/legacy** per their own checkpoints — do NOT flip them until
-  their `emission_entry_distance_pts` placeholders are replaced (H3 disarmed).
+- **ES/NQ stay shadow** per their own checkpoints — do NOT flip them until their
+  live shadow soak produces its own §C.2-style checkpoint evidence (decision ×
+  outcome telemetry incl. a soak-exercised H3; entry-distance seeds landed in
+  `080325b`, so the seed precondition is met — the soak evidence is the gate).
