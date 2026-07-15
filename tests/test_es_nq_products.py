@@ -64,6 +64,8 @@ def test_es_instrument_facts():
     assert ES.reference_price == 7550.0
     assert isinstance(ES.calendar, EquityIndexContractCalendar)
     assert ES.calendar.root == "ES" and ES.calendar.exchange == "CME"
+    # Plan 1 H3 gate: 5m drift rung from the da10c4f CDF seed ladder.
+    assert ES.emission_entry_distance_pts == 10.0
 
 
 def test_nq_instrument_facts():
@@ -76,6 +78,8 @@ def test_nq_instrument_facts():
     assert NQ.reference_price == 29950.0
     assert isinstance(NQ.calendar, EquityIndexContractCalendar)
     assert NQ.calendar.root == "NQ" and NQ.calendar.exchange == "CME"
+    # Plan 1 H3 gate: 5m drift rung from the da10c4f CDF seed ladder.
+    assert NQ.emission_entry_distance_pts == 70.0
 
 
 def test_es_nq_registered():

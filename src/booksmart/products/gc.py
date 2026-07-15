@@ -90,6 +90,6 @@ GC = ProductSpec(
         vocab_tokens=("comex", "gold"),
     ),
     # Emission-decision H3 entry-distance gate (Plan 1): 5m drift rung
-    # (gc_regime_cdf.json). ES/NQ inherit the 9999.0 placeholder until their CDFs.
+    # (gc_regime_cdf.json). ES/NQ carry their own da10c4f-seeded values.
     emission_entry_distance_pts=10.0,
 )

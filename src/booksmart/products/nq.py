@@ -119,4 +119,8 @@ NQ = ProductSpec(
         noun_hyphen="E-mini Nasdaq-100 (NQ)",
         vocab_tokens=("cme", "nasdaq", "index", "ndx"),
     ),
+    # Emission-decision H3 entry-distance gate (Plan 1): 5m drift rung
+    # (nq_regime_cdf.json / da10c4f seed ladder). Re-anchor in lockstep with the
+    # template rungs after the NQ shadow soak.
+    emission_entry_distance_pts=70.0,
 )

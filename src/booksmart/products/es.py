@@ -120,4 +120,8 @@ ES = ProductSpec(
         noun_hyphen="E-mini S&P 500 (ES)",
         vocab_tokens=("cme", "equities", "index", "spx"),
     ),
+    # Emission-decision H3 entry-distance gate (Plan 1): 5m drift rung
+    # (es_regime_cdf.json / da10c4f seed ladder). Re-anchor in lockstep with the
+    # template rungs after the ES shadow soak.
+    emission_entry_distance_pts=10.0,
 )
