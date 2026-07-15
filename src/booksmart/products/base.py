@@ -547,3 +547,7 @@ class ProductSpec:
     market_hours: "MarketHoursSpec | None" = None  # WP1b
     options: "OptionsSpec | None" = None  # WP1c
     prose: "ProductProse | None" = None  # frame (WP1d); persona strings (WP4)
+
+    # Emission-decision H3 entry-distance gate (Plan 1). Placeholder 9999.0 (H3
+    # effectively off) until a product's 5m drift rung is set from its regime CDF.
+    emission_entry_distance_pts: float = 9999.0
