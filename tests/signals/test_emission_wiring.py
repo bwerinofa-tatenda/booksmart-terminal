@@ -26,6 +26,7 @@ from booksmart.ai.orchestrator import AIOrchestrator
 from booksmart.ai.providers import AIResponse, ProviderManager
 from booksmart.core.booksmart_data_models import SignalAttemptModel
 from booksmart.core.event_bus import EventBus
+from booksmart.core.types import SignalGenerated
 
 _LONG_SIGNAL = (
     "SIGNAL TYPE: LONG\n"
@@ -99,8 +100,16 @@ class _StubPanel:
         return self._dims.get(bias, 0)
 
 
-def _orchestrator(*, mode: str, ctx: dict | None = None) -> AIOrchestrator:
-    provider = _ScriptedProvider("deepseek", responses=["macro brief", _LONG_SIGNAL])
+def _orchestrator(
+    *,
+    mode: str,
+    ctx: dict | None = None,
+    veto_enabled: bool = False,
+    responses: list[str] | None = None,
+) -> AIOrchestrator:
+    if responses is None:
+        responses = ["macro brief", _LONG_SIGNAL]
+    provider = _ScriptedProvider("deepseek", responses=responses)
     providers = ProviderManager(default="deepseek")
     providers.register("deepseek", provider)
     return AIOrchestrator(
@@ -114,7 +123,7 @@ def _orchestrator(*, mode: str, ctx: dict | None = None) -> AIOrchestrator:
         micro_model="deepseek-v4-pro",
         brief_provider="deepseek",
         brief_model="deepseek-v4-pro",
-        signal_veto_enabled=False,
+        signal_veto_enabled=veto_enabled,
         emission_decision_mode=mode,
     )
 
@@ -188,3 +197,76 @@ async def test_panel_threading_feeds_e1_from_panel_dims(bd_session, caplog):
     assert decision["final_tier"] == "MEDIUM"
     # clean emit: final tier equals declared confidence -> no divergence line
     assert "EMISSION-DIVERGENCE" not in caplog.text
+
+
+# ── Commit D: enforce mode ──────────────────────────────────────────────────
+
+
+async def test_enforce_blocked_returns_none_records_gated_no_event(bd_session):
+    """Enforce + would-block (no live price -> H2_NO_LIVE_PRICE): generate_signal
+    returns None, records exactly one GATED attempt with failed_gate set to the
+    primary reason, adds nothing to _active_signals, and publishes no
+    SignalGenerated event."""
+    orch = _orchestrator(mode="enforce")  # ctx has no delta.last_price -> live None
+    published: list[SignalGenerated] = []
+    orch.event_bus.subscribe(SignalGenerated, published.append)
+
+    signal = await orch.generate_signal("GCM6")
+
+    # blocked -> None, nothing broadcast, nothing tracked
+    assert signal is None
+    assert published == []
+    assert orch._active_signals == {}
+    assert orch.get_active_signals() == []
+
+    # exactly one attempt row, GATED, failed_gate = the primary reason
+    rows = await _attempt_rows(bd_session)
+    assert len(rows) == 1
+    assert rows[0].outcome == "GATED"
+    assert rows[0].failed_gate == "H2_NO_LIVE_PRICE"
+    assert rows[0].decision_json is not None
+    assert json.loads(rows[0].decision_json)["primary_reason"] == "H2_NO_LIVE_PRICE"
+
+
+async def test_enforce_emit_uses_code_owned_tier(bd_session):
+    """Enforce + clean emit: the signal emits with confidence == decision.final_tier
+    and confidence_explicit True (the code owns the tier)."""
+    orch = _orchestrator(mode="enforce", ctx={"delta": {"last_price": 3373.0}})
+    panel = _StubPanel({"LONG": 5, "SHORT": 0})
+
+    signal = await orch.generate_signal("GCM6", fusion_panel=panel)
+
+    assert signal is not None
+    decision = signal["emission_decision"]
+    assert decision["emit"] is True
+    assert signal["confidence"] == decision["final_tier"] == "MEDIUM"
+    assert signal["confidence_explicit"] is True
+
+
+async def test_enforce_veto_no_longer_downgrades_confidence(bd_session):
+    """Enforce: a fired veto captures its reason for the score (P1 fires) but no
+    longer mutates confidence — the emitted/recorded tier is the code-owned
+    final_tier (== the pre-veto MEDIUM), not the veto downgrade (LOW)."""
+    orch = _orchestrator(
+        mode="enforce",
+        ctx={"delta": {"last_price": 3373.0}},
+        veto_enabled=True,
+        responses=["macro brief", _LONG_SIGNAL, "VETO: opposite case is stronger"],
+    )
+    panel = _StubPanel({"LONG": 5, "SHORT": 0})
+
+    signal = await orch.generate_signal("GCM6", fusion_panel=panel)
+
+    assert signal is not None
+    decision = signal["emission_decision"]
+    # the veto reason reached the score (P1 fired) ...
+    assert decision["components"]["P1"] != 0.0
+    # ... but confidence was NOT downgraded MEDIUM->LOW; the code owns the tier.
+    assert signal["confidence"] == decision["final_tier"] == "MEDIUM"
+    assert signal["confidence_explicit"] is True
+
+    # the EMITTED attempt records the un-downgraded, code-owned tier
+    rows = await _attempt_rows(bd_session)
+    emitted = [r for r in rows if r.outcome == "EMITTED"]
+    assert len(emitted) == 1
+    assert emitted[0].confidence == "MEDIUM"

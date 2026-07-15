@@ -63,6 +63,7 @@ docs/*
 !docs/saturday-monday-critical-path.md
 !docs/market-brief-pipeline.html
 !docs/signal-generation-pipeline.html
+!docs/emission-decision.md
 !docs/sprint-eval-harness-extension.md
 !docs/sprint-specialist-runtime.md
 !docs/specialist-live-workflow-plan.md

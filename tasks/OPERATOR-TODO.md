@@ -396,3 +396,23 @@ in code and no profile ships `enforce`; the orchestrator param defaults to
   on would-block / tier-mismatch. `enforce` (Commit D) is the code-owned tier + GATED block. The
   GC relaunch flip to `enforce` is an operator deploy-time edit of the runtime profile (Plan 1
   §1.5, 2026-07-15 rollout ruling); rollback = one YAML line back to `shadow`.
+
+## Plan 1 (emission decision) — Commit D enforcement flip (2026-07-15)
+
+**The enforcement flip is operator-only, at deploy/relaunch time**, and is GATED on
+the Commit-C replay report (`tasks/emission-replay-report.md`) approval per the
+2026-07-15 rollout ruling — there is NO live shadow-soak precondition. Committed
+defaults stay DARK-safe: no profile ships `enforce`; the code default is `shadow`.
+
+- **Flip GC to enforce:** edit `config/profiles/gc*.yaml` to add
+  `features.emission_decision: enforce`. Enforce mode then (a) skips the veto
+  confidence downgrade (the veto reason still feeds the P1 score), (b) records a
+  `GATED` attempt + returns None on any BLOCK decision (no store / no broadcast /
+  no `_active_signals`), and (c) sets the code-owned `final_tier` +
+  `confidence_explicit` on EMIT before dedup and the LOW-broadcast gate.
+- **Rollback:** flip the one YAML line back to `shadow` (or remove the key —
+  `shadow` is the default). No code path is removed; instant, deploy-time revert.
+- **Post-flip monitoring:** `GATED` outcomes + `decision_json` telemetry (the
+  shadow `EMISSION-DIVERGENCE` log lines never fire in enforce).
+- **ES/NQ stay shadow/legacy** per their own checkpoints — do NOT flip them until
+  their `emission_entry_distance_pts` placeholders are replaced (H3 disarmed).

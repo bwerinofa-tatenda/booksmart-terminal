@@ -1295,15 +1295,21 @@ class AIOrchestrator:
                     downgraded_confidence = _VETO_DOWNGRADE.get(
                         original_confidence, "LOW"
                     )
-                    signal["confidence"] = downgraded_confidence
+                    # P1 (score) needs the reason in every mode, so capture it
+                    # unconditionally. In enforce mode the code owns the tier, so
+                    # the veto no longer mutates confidence (and the DOWNGRADED log,
+                    # which describes that mutation, is suppressed); legacy/shadow
+                    # are byte-identical to before.
                     veto_downgrade_reason = veto_result
-                    logger.info(
-                        "Signal DOWNGRADED for %s: %s→%s (%s)",
-                        instrument,
-                        original_confidence,
-                        downgraded_confidence,
-                        veto_result,
-                    )
+                    if self._emission_mode != "enforce":
+                        signal["confidence"] = downgraded_confidence
+                        logger.info(
+                            "Signal DOWNGRADED for %s: %s→%s (%s)",
+                            instrument,
+                            original_confidence,
+                            downgraded_confidence,
+                            veto_result,
+                        )
 
             # 4b. Apply holiday confidence adjustment
             if holiday:
@@ -1352,7 +1358,36 @@ class AIOrchestrator:
                 )
                 if emission_decision is not None:
                     signal["emission_decision"] = emission_decision.to_json()
-                    if (
+                    if self._emission_mode == "enforce":
+                        if not emission_decision.emit:
+                            # GATED: the code-owned decision blocks the signal.
+                            signal["failed_gate"] = emission_decision.primary_reason
+                            logger.warning(
+                                "EMISSION-GATED instrument=%s primary=%s tier=%s net=%.2f",
+                                instrument,
+                                emission_decision.primary_reason,
+                                emission_decision.final_tier,
+                                emission_decision.net,
+                            )
+                            await self._record_attempt_safely(
+                                instrument=instrument,
+                                outcome=signal_attempts.OUTCOME_GATED,
+                                ctx=ctx,
+                                signal=signal,
+                                macro_result=macro_result,
+                                micro_provider=response_provider,
+                                micro_model=response_model,
+                                veto_reason=veto_downgrade_reason,
+                                latency_ms=_elapsed_ms(start_perf),
+                                trigger=signal_trigger,
+                                bias_status=bias_status,
+                                decision_json=json.dumps(emission_decision.to_json()),
+                            )
+                            return None
+                        # EMIT: the code owns the tier (replaces the LLM tier).
+                        signal["confidence"] = emission_decision.final_tier
+                        signal["confidence_explicit"] = True
+                    elif (
                         not emission_decision.emit
                         or emission_decision.final_tier != signal.get("confidence")
                     ):
