@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "test": "vitest",
     "knip": "node scripts/run-knip.mjs",
+    "check:no-legacy-client": "node scripts/check-no-legacy-client.mjs",
     "headless": "node scripts/headless-check.mjs",
     "headless:p3": "node scripts/headless-p3.mjs",
     "headless:p4b": "node scripts/headless-p4b.mjs",

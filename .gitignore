@@ -22,7 +22,6 @@ ENV/
 .env
 .env.staging
 .env.prod
-client/.env
 *.session
 
 # Editor / AI tooling

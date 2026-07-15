@@ -1,8 +1,8 @@
 """Event serializers for converting Python dataclasses to JSON-ready dicts.
 
 Each serializer converts a Python event to a dict matching the frontend contract
-defined in client/src/types/events.ts. All output dicts include an 'eventType'
-field matching the EventType enum in client/src/services/data-source/DataSource.ts.
+defined in frontend/src/types/events.ts. All output dicts include an 'eventType'
+field matching the EventType enum in frontend/src/services/datasource/DataSource.ts.
 """
 
 from __future__ import annotations
@@ -540,7 +540,7 @@ def serialize_uoa_event(event: UOAEvent) -> dict:
     """Serialize UOAEvent to frontend UOAEvent interface.
 
     Maps backend UOAEvent fields to frontend contract defined in
-    client/src/types/events.ts.
+    frontend/src/types/events.ts.
     """
     global _uoa_event_counter
     _uoa_event_counter += 1

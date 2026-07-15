@@ -393,19 +393,22 @@ docker compose down
 
 ## Frontend Dashboard
 
+The terminal frontend is a Vite + React SPA under `frontend/`.
+
 ```bash
-cd client
+cd frontend
 npm install
-npm run dev        # Vite dev server (default :5173)
+npm run dev                     # Vite dev server (connects to the live WebSocket)
+VITE_USE_MOCK=true npm run dev  # offline mock mode (no running backend needed)
 ```
 
-The React app and WebSocket server code remain in the repository, but the default `python -m booksmart` runtime is now Telegram-first and does not start `WebSocketServer`.
+The app connects to the WebSocket endpoint at `/ws/gc`. User settings (theme, density, overlay toggles) persist server-side under the `ui.v1` settings key.
 
-If you are working on the frontend, keep `client/` and `src/booksmart/websocket/` as the preserved implementation surface. The app still expects the WebSocket endpoint at `ws://localhost:8765` and the existing `UOA_STATUS` / `OPTIONS_STATUS` handshake contract when that layer is wired back in.
+**Production:** run `scripts/deploy.ps1` — it builds the SPA and restarts Caddy, which serves the built `frontend/dist` and reverse-proxies `/ws/gc` to the backend.
 
 `SIGNAL_CREATED` / `SIGNAL_UPDATED` payloads may send `entry_price` and `stop_loss` as `null` until a level is known.
 
-**Panels:** Signals | ProgramGauge | VPINMonitor | UnusualOptionsActivity | LargeTradeTracker | MarketBrief
+**Sections:** Chart | Flow | Orderflow | Structure | Options | Intel
 
 ---
 

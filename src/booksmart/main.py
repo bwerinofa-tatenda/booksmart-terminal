@@ -2195,7 +2195,7 @@ async def main() -> None:
             load_active_signals=_staging_repository.load_active_staging_signals,
         )
         shadow_event_bus = EventBus()
-        shadow_orchestrator = AIOrchestrator(
+        shadow_orchestrator = AIOrchestrator(  # noqa: F841 — signal_shadow_enabled shadow-compare wiring seam, kept intentionally
             providers,
             context_engine,
             prompt_builder,
