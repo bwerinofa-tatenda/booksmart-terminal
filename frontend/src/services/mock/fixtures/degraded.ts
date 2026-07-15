@@ -66,13 +66,15 @@ export function degradedDelta(product: ProductId, rng: Rng): Record<string, unkn
   };
 }
 
-/** UOA_STATUS degraded. */
-export function degradedUoaStatus(_product: ProductId, rng: Rng): Record<string, unknown> {
+/** UOA_STATUS degraded — mirrors the real backend degraded shape (server.py:1163-1170):
+ *  the fixed degraded message + the short ['SPIKE'] set. SWEEP is not a UOA signal type
+ *  (the real vocabulary is SPIKE/BLOCK/UNUSUAL_RATIO; degraded emits exactly ['SPIKE']). */
+export function degradedUoaStatus(): Record<string, unknown> {
   return {
     eventType: 'UOA_STATUS',
     degraded: true,
-    message: 'UOA provider degraded — reduced signal set',
-    supported_signals: pick(rng, [['SWEEP'], ['SWEEP', 'BLOCK']] as const),
+    message: 'Volume-spike mode: block trades unavailable',
+    supported_signals: ['SPIKE'],
   };
 }
 

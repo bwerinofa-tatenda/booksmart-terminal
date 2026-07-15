@@ -54,6 +54,14 @@ function cursorField(domain: ContractHistoryDomain): string {
  * table AGE = now − timestamp — left numeric in the mock the real-backend ISO
  * `timestamp` would read as NaN and every AGE would be blank (the class of bug the
  * P5/P6 review flagged). `level_reactions` is already ISO (P6).
+ *
+ * P8 additions (options): `hedging` (cursor `timestamp`; real backend
+ * `normalize_hedging_history` → `_iso(row.timestamp)`) feeds the /options/hedging RANGE
+ * score history; `uoa` (cursor `timestamp`; real `_iso(row.ts)` — the DB column is `ts`
+ * but the SERIALIZED wire field is `timestamp`) feeds the /options/uoa RANGE feed;
+ * `options_snapshots` (cursor `ts`; real `_iso(row.fetched_at)` — DB `fetched_at`,
+ * wire `ts`) feeds Health's SOURCE/PROVIDER read. Left numeric, the real-backend ISO
+ * cursor reads as NaN and every RANGE row is dropped (the P5/P6 dead-RANGE bug).
  */
 const ISO_CURSOR_DOMAINS: ReadonlySet<ContractHistoryDomain> = new Set([
   'absorption',
@@ -67,6 +75,9 @@ const ISO_CURSOR_DOMAINS: ReadonlySet<ContractHistoryDomain> = new Set([
   'delta',
   'svi',
   'svi_alerts',
+  'hedging',
+  'uoa',
+  'options_snapshots',
 ]);
 
 /** Cursor step (seconds) per domain — spaces the synthetic series. */
@@ -354,6 +365,15 @@ const ROW_BUILDERS: Record<ContractHistoryDomain, RowBuilder> = {
   uoa: (p, rng, ts) => {
     const optionType = pick(rng, ['CALL', 'PUT'] as const);
     const strike = roundToTick(base(p) + randInt(rng, -50, 50), tick(p));
+    const dte = randInt(rng, 0, 30);
+    const moneyness = pick(rng, ['ITM', 'ATM', 'OTM'] as const);
+    // Real wire enums (normalize_uoa_history): signal_type ∈ SPIKE/BLOCK/UNUSUAL_RATIO
+    // (the _UOA_SIGNAL_TYPE_MAP image), trade_side ∈ BUY/SELL, details a STRING.
+    const tradeSide = pick(rng, ['BUY', 'SELL'] as const);
+    const bias =
+      tradeSide === 'BUY'
+        ? optionType === 'CALL' ? 'BULLISH' : 'BEARISH'
+        : optionType === 'CALL' ? 'BEARISH' : 'BULLISH';
     return {
       event_id: `UOA-${randInt(rng, 100000, 999999)}`,
       timestamp: ts,
@@ -363,19 +383,19 @@ const ROW_BUILDERS: Record<ContractHistoryDomain, RowBuilder> = {
       strike_display: `${strike}`,
       expiry: new Date((ts + 86400 * randInt(rng, 0, 30)) * 1000).toISOString().slice(0, 10),
       option_type: optionType,
-      signal_type: pick(rng, ['SWEEP', 'BLOCK', 'SPLIT'] as const),
+      signal_type: pick(rng, ['SPIKE', 'BLOCK', 'UNUSUAL_RATIO'] as const),
       volume: randInt(rng, 200, 8000),
       open_interest: randInt(rng, 100, 20000),
       volume_oi_ratio: roundTo(randFloat(rng, 0.1, 8), 2),
       adv_multiple: roundTo(randFloat(rng, 1, 20), 1),
       delta: roundTo(randFloat(rng, -1, 1), 2),
       premium: randInt(rng, 50000, 5000000),
-      trade_side: pick(rng, ['ASK', 'BID', 'MID'] as const),
-      dte: randInt(rng, 0, 30),
-      moneyness: pick(rng, ['ITM', 'ATM', 'OTM'] as const),
+      trade_side: tradeSide,
+      dte,
+      moneyness,
       severity: pick(rng, ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const),
-      bias: pick(rng, ['BULLISH', 'BEARISH', 'NEUTRAL'] as const),
-      details: { notes: 'block print' },
+      bias,
+      details: `${optionType} @ ${strike} | DTE: ${dte} | Moneyness: ${moneyness}`,
     };
   },
   signal_events: (p, rng, ts) => ({

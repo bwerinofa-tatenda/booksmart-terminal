@@ -112,9 +112,8 @@ export class MockOrchestrator {
 
   private emitSlow(product: ProductId): void {
     for (const event of SLOW_EVENTS) {
-      const r = this.rng(product, event);
       if (this.degradedTick % 5 === 0 && event === 'UOA_STATUS') {
-        this.ds.emit(product, event, degradedUoaStatus(product, r));
+        this.ds.emit(product, event, degradedUoaStatus());
       } else if (this.degradedTick % 5 === 0 && event === 'OPTIONS_STATUS') {
         this.ds.emit(product, event, degradedOptionsStatus());
       } else {

@@ -298,13 +298,25 @@ function buildEconomicCalendar(_product: ProductId, rng: Rng): Record<string, un
   };
 }
 
+/** Legacy HEDGING_PRESSURE.direction is passed through `_map_hedging_direction`
+ *  (serializers.py:323-332) which collapses STRONG_* → BULLISH/BEARISH — unlike the
+ *  OPTIONS_LADDER bucket direction, which the engine passes through UNMAPPED
+ *  (serializers.py:830-841, `_ladder_bucket_hedging`), so the strong tiers are the
+ *  real wire there. Only this legacy event maps them away. */
+function mappedHedgingDirection(score: number): string {
+  const d = directionFromScore(score);
+  if (d === 'STRONG_BULLISH') return 'BULLISH';
+  if (d === 'STRONG_BEARISH') return 'BEARISH';
+  return d;
+}
+
 function buildHedgingPressure(product: ProductId, rng: Rng): Record<string, unknown> {
   const f = facts(product);
   const score = roundTo(randFloat(rng, -1, 1), 2);
   return {
     eventType: 'HEDGING_PRESSURE',
     score,
-    direction: directionFromScore(score),
+    direction: mappedHedgingDirection(score),
     regime: pick(rng, ['PINNED', 'VOLATILE', 'NEUTRAL'] as const),
     regime_intensity: roundTo(randFloat(rng, 0, 1), 2),
     call_wall_strike: roundToTick(basePrice(product, rng) + 20, f.tick_size),
@@ -358,6 +370,16 @@ function buildUoa(product: ProductId, rng: Rng): Record<string, unknown> {
   const f = facts(product);
   const optionType = pick(rng, ['CALL', 'PUT'] as const);
   const strike = roundToTick(basePrice(product, rng) + randInt(rng, -50, 50), f.tick_size);
+  const dte = randInt(rng, 0, 30);
+  const moneyness = pick(rng, ['ITM', 'ATM', 'OTM'] as const);
+  // Real wire enums (serialize_uoa_event): signal_type ∈ SPIKE/BLOCK/UNUSUAL_RATIO
+  // (the _UOA_SIGNAL_TYPE_MAP image), trade_side ∈ BUY/SELL, bias derived from
+  // option_type+trade_side, details a STRING — NOT SWEEP/SPLIT, ASK/BID/MID, {obj}.
+  const tradeSide = pick(rng, ['BUY', 'SELL'] as const);
+  const bias =
+    tradeSide === 'BUY'
+      ? optionType === 'CALL' ? 'BULLISH' : 'BEARISH'
+      : optionType === 'CALL' ? 'BEARISH' : 'BULLISH';
   return {
     eventType: 'UOA',
     event_id: `UOA-${randInt(rng, 100000, 999999)}`,
@@ -368,19 +390,19 @@ function buildUoa(product: ProductId, rng: Rng): Record<string, unknown> {
     strike_display: `${strike}`,
     expiry: new Date(Date.now() + 86400000 * randInt(rng, 0, 30)).toISOString().slice(0, 10),
     option_type: optionType,
-    signal_type: pick(rng, ['SWEEP', 'BLOCK', 'SPLIT'] as const),
+    signal_type: pick(rng, ['SPIKE', 'BLOCK', 'UNUSUAL_RATIO'] as const),
     volume: randInt(rng, 200, 8000),
     open_interest: randInt(rng, 100, 20000),
     volume_oi_ratio: roundTo(randFloat(rng, 0.1, 8), 2),
     adv_multiple: roundTo(randFloat(rng, 1, 20), 1),
     delta: roundTo(randFloat(rng, -1, 1), 2),
     premium: randInt(rng, 50000, 5000000),
-    trade_side: pick(rng, ['ASK', 'BID', 'MID'] as const),
-    dte: randInt(rng, 0, 30),
-    moneyness: pick(rng, ['ITM', 'ATM', 'OTM'] as const),
+    trade_side: tradeSide,
+    dte,
+    moneyness,
     severity: pick(rng, ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const),
-    bias: pick(rng, ['BULLISH', 'BEARISH', 'NEUTRAL'] as const),
-    details: { notes: 'aggressive buyer' },
+    bias,
+    details: `${optionType} @ ${strike} | DTE: ${dte} | Moneyness: ${moneyness}`,
   };
 }
 
@@ -404,11 +426,16 @@ function buildOptionsStatus(_product: ProductId, rng: Rng): Record<string, unkno
 }
 
 function buildUoaStatus(_product: ProductId, rng: Rng): Record<string, unknown> {
+  // Real backend (server.py:1160-1170) gates BOTH fields on `degraded`: degraded →
+  // the fixed degraded message + the short ['SPIKE'] set; healthy → "" + [] (no
+  // "scanner running" prose, no full signal list). Mirror it so the module's degraded
+  // warn banner (which lists supported_signals) is wire-faithful in either state.
+  const degraded = rng() < 0.15;
   return {
     eventType: 'UOA_STATUS',
-    degraded: rng() < 0.15,
-    message: 'UOA scanner running',
-    supported_signals: ['SWEEP', 'BLOCK', 'SPLIT'],
+    degraded,
+    message: degraded ? 'Volume-spike mode: block trades unavailable' : '',
+    supported_signals: degraded ? ['SPIKE'] : [],
   };
 }
 
@@ -626,9 +653,12 @@ function buildOptionsLadder(product: ProductId, rng: Rng): Record<string, unknow
     ts: Math.floor(Date.now() / 1000),
     instrument: f.root_symbol,
     spot,
-    basis: roundTo(randFloat(rng, -2, 2), 2),
+    // Real serializer emits `basis: None` today (serializers.py:881) — the CBOE
+    // index→futures basis is not surfaced by the engine. Null exercises the GEX-kv
+    // "BASIS —" degradation path (was a numeric mock value = never-degraded gate).
+    basis: null,
     oi_coverage: roundTo(randFloat(rng, 0.5, 1), 2),
-    gex_basis: pick(rng, ['oi', 'volume_fallback'] as const),
+    gex_basis: pick(rng, ['oi', 'volume', 'volume_fallback'] as const),
     buckets: {
       all: buildBucket(product, rng, spot, true),
       '0dte': buildBucket(product, rng, spot, true),

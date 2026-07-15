@@ -1,0 +1,95 @@
+/**
+ * OptionsPage (§5 P8) — the Options dashboard: sticky SummaryStrip (NET GEX / ZERO-Γ /
+ * P/C / UOA·8H / SNAP AGE + the killzone chip) over the 12-col grid (GexLadder 7 ·
+ * Hedging 5 · Uoa 7 · ZeroDte 5 · Health 12, DOM order as listed).
+ *
+ * `useOptionsLive` feeds the live surfaces + strip (OPTIONS_LADDER/OPTIONS_STATUS/UOA/
+ * UOA_STATUS); `useOptionsSource` hydrates Health's SOURCE/PROVIDER (§4.9). The GEX
+ * ladder is LIVE-only (§4.9 exclusion). Remounted per product via `key`.
+ *
+ * Strip NET GEX/ZERO-Γ/P/C read the ALL bucket (the "header-DTE" default — the topbar
+ * hedging-strip owns per-DTE selection; FLAGGED in the run report).
+ */
+
+import { Chip } from '../../components/Chip';
+import { SummaryStrip } from '../../components/SummaryStrip';
+import { KillzoneChip } from '../../shell/KillzoneChip';
+import { fmtDeltaCompact, fmtPrice } from '../../products/format';
+import { useProduct, useProductFacts } from '../../products/productContext';
+import type { ProductId } from '../../products/registry';
+import { GexLadderModule } from './modules/GexLadderModule';
+import { HealthModule } from './modules/HealthModule';
+import { HedgingDetailModule } from './modules/HedgingDetailModule';
+import { UoaFeedModule } from './modules/UoaFeedModule';
+import { ZeroDteModule } from './modules/ZeroDteModule';
+import { useOptionsLive } from './useOptionsLive';
+import { useOptionsSource } from './useOptionsHistory';
+import './options.css';
+
+const EMDASH = '—';
+const EIGHT_HOURS_S = 8 * 3600;
+
+function OptionsDashboard({ product }: { product: ProductId }) {
+  const facts = useProductFacts(product);
+  const decimals = facts?.price_decimals ?? 2;
+
+  const live = useOptionsLive(product);
+  const source = useOptionsSource(product);
+
+  const headerBucket = live.ladder.buckets?.all;
+  const netGex = headerBucket ? fmtDeltaCompact(headerBucket.net_gex) : EMDASH;
+  const zeroGamma = headerBucket ? fmtPrice(headerBucket.zero_gamma, decimals) : EMDASH;
+  const pcRatio = headerBucket ? headerBucket.pc_ratio.toFixed(2) : EMDASH;
+
+  const nowS = Math.floor(live.nowMs / 1000);
+  const uoa8h = live.uoa.filter((r) => r.ts !== null && r.ts >= nowS - EIGHT_HOURS_S).length;
+
+  const snapAge =
+    live.ladder.ts === null ? EMDASH : (() => {
+      const s = Math.max(0, nowS - live.ladder.ts);
+      return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m`;
+    })();
+
+  return (
+    <section className="page">
+      <div className="dash">
+        <SummaryStrip title="OPTIONS">
+          <Chip k="NET GEX" goto="m-gex">
+            {netGex}
+          </Chip>
+          <Chip k="ZERO-Γ" goto="m-gex">
+            {zeroGamma}
+          </Chip>
+          <Chip k="P/C" goto="m-gex">
+            {pcRatio}
+          </Chip>
+          <Chip k="UOA·8H" goto="m-uoa">
+            {uoa8h}
+          </Chip>
+          <Chip k="SNAP AGE" goto="m-health">
+            {snapAge}
+          </Chip>
+          <KillzoneChip key={product} />
+        </SummaryStrip>
+        <div className="grid">
+          <GexLadderModule ladder={live.ladder} decimals={decimals} />
+          <HedgingDetailModule product={product} allHedging={headerBucket?.hedging ?? null} ladderTs={live.ladder.ts} />
+          <UoaFeedModule product={product} rows={live.uoa} status={live.uoaStatus} />
+          <ZeroDteModule ladder={live.ladder} decimals={decimals} />
+          <HealthModule
+            ladder={live.ladder}
+            optionsStatus={live.optionsStatus}
+            source={source}
+            nowMs={live.nowMs}
+            decimals={decimals}
+          />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function OptionsPage() {
+  const { active } = useProduct();
+  return <OptionsDashboard key={active} product={active} />;
+}
