@@ -19,6 +19,9 @@ from booksmart.core.booksmart_data_models import (
     OptionsSnapshotModel,
     OptionsStrikeDataModel,
     SignalEventModel,
+    StagingFusionPanelModel,
+    StagingMarketBriefModel,
+    StagingSpecialistFindingModel,
 )
 from booksmart.core.models import (
     AbsorptionEventModel,
@@ -298,6 +301,26 @@ def _history_model_instances() -> dict[str, object]:
         ),
         "coverage": DataCoverageModel(
             data_type="bars", instrument="GCQ6", start_ts=TS, end_ts=TS, source="rithmic",
+        ),
+        "specialist_findings": StagingSpecialistFindingModel(
+            generated_at=TS, cycle_id="cyc-1", panel_id="pan-1", specialist_key="svi",
+            bias="LONG", state="TRENDING_LONG", trajectory="STRENGTHENING", confidence=0.7,
+            one_line="flow leads long", primary_level=2350.0, primary_level_role="support",
+            degraded=False, failure_class=None, retry_count=0, latency_ms=1200,
+            provider="anthropic", model="claude",
+        ),
+        "fusion_panels": StagingFusionPanelModel(
+            generated_at=TS, cycle_id="cyc-1", panel_id="pan-1", alignment_score=3.5,
+            dimensions_aligned=3, long_alignment_score=3.5, short_alignment_score=0.0,
+            dominant_side="LONG", shared_level_weight=1.5,
+            flow_vote='{"direction": "LONG", "vote": 1, "agreement": "COHERENT", "quality": "durable"}',
+            cycle_mode="FULL", cycle_complete=True,
+        ),
+        "staging_market_briefs": StagingMarketBriefModel(
+            generated_at=TS, cycle_id="cyc-1", panel_id="pan-1", session="NEW_YORK",
+            dimensions_aligned=3, code_dimensions_aligned=3, directive_ok=True,
+            directive_repaired=False,
+            content="<brief_directive>\nregime: TREND\nbias: LONG\nconviction: HIGH\nprimary_p: 0.6\n</brief_directive>",
         ),
     }
 

@@ -44,6 +44,9 @@ from booksmart.core.booksmart_data_models import (
     OptionsSnapshotModel,
     OptionsStrikeDataModel,
     SignalEventModel,
+    StagingFusionPanelModel,
+    StagingMarketBriefModel,
+    StagingSpecialistFindingModel,
     UserSettingModel,
 )
 from booksmart.core.models import (
@@ -548,6 +551,81 @@ def normalize_coverage_history(row: DataCoverageModel) -> dict:
     }
 
 
+# ── P12-0 specialist-runtime domains (booksmart_data staging_* tables) ─────────
+# The state-of-the-specialists dashboard reads three additive per-cycle domains.
+# All key on ``generated_at`` (wire cursor), have no instrument column
+# (``keying="none"``), and pass their JSON/free-text columns through verbatim —
+# the client owns any parsing (plan §5W2 P12 / P12-0).
+
+
+def normalize_specialist_finding_history(row: StagingSpecialistFindingModel) -> dict:
+    """staging_specialist_findings row → the per-specialist Finding wire shape.
+
+    The table's ``report`` / ``missing_cross_inputs`` / ``raw`` columns are NOT
+    serialized (audit-only, byte-budget); the UI consumes the parsed field set.
+    """
+    return {
+        "generated_at": _iso(row.generated_at),
+        "cycle_id": row.cycle_id,
+        "panel_id": row.panel_id,
+        "specialist_key": row.specialist_key,
+        "bias": row.bias,
+        "state": row.state,
+        "trajectory": row.trajectory,
+        "confidence": _f(row.confidence),
+        "one_line": row.one_line,
+        "primary_level": _f(row.primary_level),
+        "primary_level_role": row.primary_level_role,
+        "degraded": row.degraded,
+        "failure_class": row.failure_class,
+        "retry_count": row.retry_count,
+        "latency_ms": row.latency_ms,
+        "provider": row.provider,
+        "model": row.model,
+    }
+
+
+def normalize_fusion_panel_history(row: StagingFusionPanelModel) -> dict:
+    """staging_fusion_panels row → the fused-panel votable-ledger wire shape.
+
+    ``flow_vote`` is a JSON STRING passed through VERBATIM (no server-side parse);
+    the client parses it behind runtime guards.
+    """
+    return {
+        "generated_at": _iso(row.generated_at),
+        "cycle_id": row.cycle_id,
+        "panel_id": row.panel_id,
+        "alignment_score": _f(row.alignment_score),
+        "dimensions_aligned": row.dimensions_aligned,
+        "long_alignment_score": _f(row.long_alignment_score),
+        "short_alignment_score": _f(row.short_alignment_score),
+        "dominant_side": row.dominant_side,
+        "shared_level_weight": _f(row.shared_level_weight),
+        "flow_vote": row.flow_vote,
+        "cycle_mode": row.cycle_mode,
+        "cycle_complete": row.cycle_complete,
+    }
+
+
+def normalize_staging_market_brief_history(row: StagingMarketBriefModel) -> dict:
+    """staging_market_briefs row → the per-cycle canonical-brief wire shape.
+
+    ``content`` is the full markdown (carries the ``<brief_directive>`` block);
+    the client extracts the directive bias behind tolerant fallbacks.
+    """
+    return {
+        "generated_at": _iso(row.generated_at),
+        "cycle_id": row.cycle_id,
+        "panel_id": row.panel_id,
+        "session": row.session,
+        "dimensions_aligned": row.dimensions_aligned,
+        "code_dimensions_aligned": row.code_dimensions_aligned,
+        "directive_ok": row.directive_ok,
+        "directive_repaired": row.directive_repaired,
+        "content": row.content,
+    }
+
+
 # ── Domain registry ──────────────────────────────────────────────────────────
 
 # Keying modes (backfill D-H3):
@@ -679,6 +757,35 @@ DOMAINS: dict[str, _DomainSpec] = {
         "pg",
         normalize_coverage_history,
         keying="optional",
+    ),
+    # P12-0 specialist-runtime domains: booksmart_data staging_* tables, keyed on
+    # generated_at, no instrument column (keying="none"). specialist_findings takes
+    # an optional params.cycle_id filter (plan §5W2 P12-0). No retention entry exists
+    # in this tree; the plan's "retention → events (365)" pin has no merged mechanism
+    # to hang on (run-report deviation) — MERGED CODE WINS, so none is invented.
+    "specialist_findings": _DomainSpec(
+        StagingSpecialistFindingModel,
+        "generated_at",
+        "bd",
+        normalize_specialist_finding_history,
+        keying="none",
+        key_attr=None,
+    ),
+    "fusion_panels": _DomainSpec(
+        StagingFusionPanelModel,
+        "generated_at",
+        "bd",
+        normalize_fusion_panel_history,
+        keying="none",
+        key_attr=None,
+    ),
+    "staging_market_briefs": _DomainSpec(
+        StagingMarketBriefModel,
+        "generated_at",
+        "bd",
+        normalize_staging_market_brief_history,
+        keying="none",
+        key_attr=None,
     ),
 }
 
@@ -856,6 +963,10 @@ class HistoryApi:
             data_type = params.get("data_type")
             if data_type:
                 filters.append(model.data_type == str(data_type))
+        if domain_name == "specialist_findings":
+            cycle_id = params.get("cycle_id")
+            if cycle_id:
+                filters.append(model.cycle_id == str(cycle_id))
 
         stmt = select(model).where(*filters).order_by(ts_col.desc()).limit(limit)
         try:
