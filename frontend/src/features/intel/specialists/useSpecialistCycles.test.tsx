@@ -89,3 +89,35 @@ describe('useSpecialistCycles (LIVE hydrate)', () => {
     expect(result.current.cycles).toEqual([]);
   });
 });
+
+describe('useSpecialistCycles (RANGE truncation)', () => {
+  /** A DS that answers `specialist_findings` with a fresh, cursor-decreasing page on
+   *  EVERY call (older domains empty) so the pager consumes all five pages → truncated. */
+  function truncatingDs(): DataSource {
+    let call = 0;
+    return {
+      subscribe: () => () => {},
+      request(_p: ProductId, _a: string, params?: Record<string, unknown>) {
+        if (String(params?.domain ?? '') !== 'specialist_findings') {
+          return Promise.resolve({ instrument: '', rows: [] }) as never;
+        }
+        call++;
+        const ts = 1_780_000_000 - call * 3600; // strictly decreasing → cursor keeps advancing
+        return Promise.resolve({
+          instrument: '',
+          rows: [{ generated_at: ISO(ts), cycle_id: `CYC-${call}`, panel_id: `PAN-${call}`, specialist_key: 'svi', bias: 'LONG', page: call }],
+        }) as never;
+      },
+      replaceTopics: (_p, topics) => Promise.resolve(topics),
+      connectionState: () => ({ state: 'connected', since: 0, topics: [], lastError: null }),
+      destroy() {},
+    };
+  }
+
+  it('sets truncated once the five-page cap is hit', async () => {
+    const ctx = { mode: 'RANGE' as const, start: new Date(0), end: new Date(2_000_000_000_000) };
+    const { result } = renderHook(() => useSpecialistCycles('gc', ctx), { wrapper: wrapper(truncatingDs()) });
+    await waitFor(() => expect(result.current.status).toBe('done'));
+    expect(result.current.truncated).toBe(true);
+  });
+});

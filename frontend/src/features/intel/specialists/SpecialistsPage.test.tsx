@@ -97,11 +97,42 @@ describe('SpecialistsPage', () => {
     await waitFor(() => expect(container.querySelector('#m-panel-now .t')?.textContent).toBe('PANEL NOW'));
   });
 
-  it('renders the empty state naming the enable dependency when domains return zero rows', async () => {
+  it('renders the honest empty state (real write-trigger, no phantom flag) when domains return zero rows', async () => {
     const ds = makeDs({ specialist_findings: [], fusion_panels: [], staging_market_briefs: [] });
     const { container } = renderPage(ds);
     await waitFor(() => expect(container.querySelector('#m-panel-now')).not.toBeNull());
-    expect(container.querySelector('#m-panel-now')?.textContent).toContain('no specialist cycles yet');
-    expect(container.querySelector('#m-panel-now')?.textContent).toContain('AI_SPECIALIST_ENABLED');
+    const text = container.querySelector('#m-panel-now')?.textContent ?? '';
+    expect(text).toContain('no specialist cycles yet');
+    expect(text).toContain('hourly cycle'); // the real write-trigger
+    expect(text).not.toContain('AI_SPECIALIST_ENABLED'); // the flag does not gate the writes
+  });
+
+  it('renders a DISTINCT error state (not the empty state) when the query rejects', async () => {
+    const ds: DataSource = {
+      subscribe: () => () => {},
+      request: () => Promise.reject(new Error('ws cold start')) as never,
+      replaceTopics: (_p, topics) => Promise.resolve(topics),
+      connectionState: () => ({ state: 'connected', since: 0, topics: [], lastError: null }),
+      destroy() {},
+    };
+    const { container } = renderPage(ds);
+    await waitFor(() => expect(container.textContent).toContain('specialist query failed'));
+    // A rejected request must NOT read as "no cycles / not enabled".
+    expect(container.querySelector('#m-panel-now')).toBeNull();
+    expect(container.textContent).not.toContain('no specialist cycles yet');
+  });
+
+  it('renders a loading state (not the empty state) while the hydrate is in flight', async () => {
+    const ds: DataSource = {
+      subscribe: () => () => {},
+      request: () => new Promise(() => {}) as never, // never settles → status stays loading
+      replaceTopics: (_p, topics) => Promise.resolve(topics),
+      connectionState: () => ({ state: 'connected', since: 0, topics: [], lastError: null }),
+      destroy() {},
+    };
+    const { container } = renderPage(ds);
+    await waitFor(() => expect(container.textContent).toContain('loading specialist cycles'));
+    expect(container.querySelector('#m-panel-now')).toBeNull();
+    expect(container.textContent).not.toContain('no specialist cycles yet');
   });
 });

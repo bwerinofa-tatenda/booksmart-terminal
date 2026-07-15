@@ -20,7 +20,9 @@ import { ModuleCard } from '../../../components/ModuleCard';
 import { fmtTs } from '../../../products/format';
 import { biasVariant, TIMELINE_DIMENSION_ROWS, type SpecialistCycle } from './specialistCycle';
 
-const MAX_COLUMNS = 72; // bound the DOM; the newest cycles sit at the right edge.
+// Plan §5W2 P12 pins the default view to the last 24 columns (the newest cycles sit
+// at the right edge); scroll within the strip or use the RANGE picker for older.
+const MAX_COLUMNS = 24;
 
 interface Cell {
   variant: 'bull' | 'bear' | 'neut';
@@ -69,9 +71,30 @@ const ROWS: RowDef[] = [
   })),
 ];
 
+/**
+ * DIRECTIVE cell — the brief's parsed bias, gated on the code-owned trust flags on
+ * the wire. A malformed (`directive_ok === false`) OR repaired (`directive_repaired
+ * === true`) directive is unproven → WAIT: it never shows a confident long/short
+ * colour, rendering neutral + hatched instead. Mirrors production's malformed→WAIT
+ * (signals/bias_tracker.parse_brief_directive) and the Fusion-strip's ⟳/✗ badge.
+ * NOTE: the backend can persist `ok=True` WITH `repaired=True` (fusion.py:589 — a
+ * repaired directive that re-matches), so gating on `directive_ok` alone would miss
+ * the repaired-but-ok (was-malformed) case; both flags are checked.
+ */
+function directiveCell(cycle: SpecialistCycle): Cell {
+  const brief = cycle.brief ?? null;
+  if (brief === null || brief.directiveBias === null) {
+    return { variant: 'neut', opacity: 0.12, degraded: false, present: false };
+  }
+  if (brief.directiveOk === false || brief.directiveRepaired === true) {
+    return { variant: 'neut', opacity: 0.5, degraded: true, present: true };
+  }
+  return sideCell(brief.directiveBias);
+}
+
 const FUSION_ROWS: RowDef[] = [
   { label: 'FUSION', cell: (c) => sideCell(c.fusion?.dominantSide) },
-  { label: 'DIRECTIVE', cell: (c) => sideCell(c.brief?.directiveBias) },
+  { label: 'DIRECTIVE', cell: directiveCell },
 ];
 
 function HeatCell({ cell }: { cell: Cell }) {

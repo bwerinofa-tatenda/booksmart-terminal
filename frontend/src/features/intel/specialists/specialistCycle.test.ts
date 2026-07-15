@@ -4,6 +4,7 @@ import { normalizeHistoryRows } from '../../../lib/historyRow';
 import { getMockHistory } from '../../../services/mock/history';
 import {
   aggregateHealth,
+  biasVariant,
   buildCycles,
   normalizeBrief,
   normalizeFinding,
@@ -182,5 +183,46 @@ describe('mock specialist domains — ISO generated_at cursor (real-backend pari
     const keys = new Set(rows.map((r) => r.specialist_key));
     expect(keys.has('svi')).toBe(true);
     expect(keys.has('cumulative_delta')).toBe(true);
+  });
+});
+
+// ── mock enum vocab: parity with the REAL backend writers (review finding 2) ──────
+// The mock must emit the values the UI has to render in production, so the gates
+// exercise them — NOT invented enum strings the backend never writes.
+
+describe('mock enum vocab — real writer parity', () => {
+  it('fusion_panels emit real dominant_side / cycle_mode / flow-quality vocab (no fakes)', () => {
+    const { rows } = getMockHistory('fusion_panels', 'gc', { limit: 200 });
+    const sides = new Set(rows.map((r) => r.dominant_side));
+    const modes = new Set(rows.map((r) => r.cycle_mode));
+    const quals = new Set(rows.map((r) => JSON.parse(String(r.flow_vote)).quality));
+    // fusion.py:164-169 · orchestrator.py:1922,2026 · fusion.py:280-290
+    for (const s of sides) expect(['LONG', 'SHORT', 'TIE', 'NONE']).toContain(s);
+    for (const m of modes) expect(['live_bias', 'shadow_compare']).toContain(m);
+    for (const q of quals) expect(['NONE', 'EXHAUSTION(svi_absorbing)']).toContain(q);
+    // the pre-fix fake vocabularies are gone
+    expect(sides.has('NEUTRAL')).toBe(false);
+    expect([...modes]).not.toContain('FULL');
+    expect([...quals]).not.toContain('durable');
+  });
+
+  it('specialist_findings degraded rows carry a real failure_class (the _defer_finding set)', () => {
+    const { rows } = getMockHistory('specialist_findings', 'gc', { limit: 600 });
+    // runtime.py _defer_finding call sites: timeout|error|empty|loop|parse|no_call|warmup
+    const REAL = ['timeout', 'error', 'empty', 'loop', 'parse', 'no_call', 'warmup'];
+    const classes = rows.map((r) => r.failure_class).filter((v) => v !== null && v !== undefined);
+    expect(classes.length).toBeGreaterThan(0);
+    for (const c of classes) expect(REAL).toContain(c);
+    expect(classes).not.toContain('parse_error'); // pre-fix fake
+    expect(classes).not.toContain('empty_output'); // pre-fix fake
+  });
+});
+
+describe('biasVariant — non-directional dominant sides degrade to neutral', () => {
+  it('TIE / NONE → neut (no bull/bear colour leak); LONG/SHORT keep their variant', () => {
+    expect(biasVariant('TIE')).toBe('neut');
+    expect(biasVariant('NONE')).toBe('neut');
+    expect(biasVariant('LONG')).toBe('bull');
+    expect(biasVariant('SHORT')).toBe('bear');
   });
 });

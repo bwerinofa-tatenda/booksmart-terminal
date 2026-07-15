@@ -1,6 +1,7 @@
 /**
- * Health tiles (#m-spec-health, span12) — per-specialist 24h aggregates computed
- * CLIENT-side from the fetched findings (the last 24 cycles): degrade %, avg
+ * Health tiles (#m-spec-health, span12) — per-specialist aggregates over the last 24
+ * CYCLES (NOT a 24h span — catch-up / manual briefs make >1 cycle/hour), computed
+ * CLIENT-side from the fetched findings: degrade %, avg
  * `latency_ms`, max `retry_count`, and the latest provider/model tag. Tile idiom
  * from the P6 stat tiles.
  */

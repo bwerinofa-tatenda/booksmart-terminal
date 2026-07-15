@@ -138,7 +138,9 @@ try {
 
   // ---- empty state (a window with no cycles) ----
   await setRange(page, EMPTY_START, EMPTY_END);
-  check('empty state names the enable dependency', (await page.locator('#m-panel-now').innerText()).includes('AI_SPECIALIST_ENABLED'));
+  const emptyText = await page.locator('#m-panel-now').innerText();
+  check('empty state names the real write-trigger (hourly cycle, market open)', emptyText.includes('hourly cycle'));
+  check('empty state does NOT name a phantom env flag', !emptyText.includes('AI_SPECIALIST_ENABLED'));
 } catch (e) {
   failures.push(`[fatal] ${e instanceof Error ? e.message : String(e)}`);
 } finally {

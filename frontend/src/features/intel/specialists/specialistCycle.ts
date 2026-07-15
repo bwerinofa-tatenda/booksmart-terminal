@@ -287,7 +287,8 @@ export interface HealthRow {
 }
 
 /**
- * Per-specialist 24h aggregates over the fetched findings (CLIENT-side): degrade %,
+ * Per-specialist aggregates over the fetched findings (CLIENT-side; the caller windows
+ * to the last 24 CYCLES — NOT a 24h span): degrade %,
  * average latency, max retry, and the latest provider/model tag. Rows come back in
  * the canonical FLOW-then-dimension key order.
  */

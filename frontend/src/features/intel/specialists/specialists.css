@@ -34,6 +34,9 @@
 .spc-conf-fill { height: 100%; background: var(--accent); border-radius: 2px; }
 .spc-conf-val { font-size: 0.5rem; color: var(--ink-low); flex: none; }
 
+/* Partial-range marker (RANGE truncation) — mirrors the P6 tape's tp-trunc. */
+.spc-trunc { padding: 4px 2px; font-size: 0.5625rem; letter-spacing: 0.08em; }
+
 /* ── Fusion strip (#m-fusion) ────────────────────────────────────────────────── */
 .spc-fusion-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .spc-fusion-empty { font-size: 0.625rem; padding: 6px 0; }

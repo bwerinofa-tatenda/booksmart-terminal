@@ -161,7 +161,7 @@ export function PanelNow({
       {cycle === null ? (
         <EmptyState
           title="no specialist cycles yet"
-          description="the specialist runtime (AI_SPECIALIST_ENABLED) writes one panel per hourly cycle"
+          description="the specialist runtime writes one panel per hourly cycle while the market is open (the production bias path — no flag gates it)"
         />
       ) : (
         <div className="spc-panel-grid">
