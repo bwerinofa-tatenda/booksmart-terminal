@@ -242,6 +242,47 @@ async def test_load_range_swallows_errors_returns_empty():
     assert bars == []
 
 
+async def test_load_before_reverses_desc_rows_to_ascending():
+    from datetime import datetime, timezone
+
+    base = 1_700_000_000
+    # The count query returns newest-first (ORDER BY timestamp DESC LIMIT n);
+    # load_before must reverse to ascending.
+    rows = [
+        MinuteBarModel(
+            timestamp=datetime.fromtimestamp(base + i * 60, tz=timezone.utc),
+            instrument="GCQ6",
+            exchange="COMEX",
+            open=2000.0 + i,
+            high=2001.0 + i,
+            low=1999.0 + i,
+            close=2000.5 + i,
+            volume=100 + i,
+            bid_volume=40 + i,
+            ask_volume=60 + i,
+            num_trades=10 + i,
+            source="rithmic",
+        )
+        for i in (2, 1, 0)  # DESC as the DB would return it
+    ]
+    executed: list = []
+    repo = BarRepository(session_factory=_make_factory(executed, select_rows=rows))
+
+    bars = await repo.load_before("GCQ6", base + 600, 3)
+
+    assert [b.epoch for b in bars] == [base, base + 60, base + 120]
+    assert isinstance(bars[0], Bar)
+    assert len(executed) == 1
+
+
+async def test_load_before_swallows_errors_returns_empty():
+    repo = BarRepository(session_factory=_make_boom_factory())
+
+    bars = await repo.load_before("GCQ6", 1_000_000, 1500)
+
+    assert bars == []
+
+
 async def test_latest_epoch_returns_open_epoch():
     from datetime import datetime, timezone
 

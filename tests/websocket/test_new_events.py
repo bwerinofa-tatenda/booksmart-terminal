@@ -1,0 +1,377 @@
+"""New broadcast-event serializer tests (frontend v2 plan §4.3 + D27 size caps)."""
+
+from __future__ import annotations
+
+import json
+
+from booksmart.indicators.liquidity.cob import CobBlock, CobRow, CobSnapshot
+from booksmart.websocket import serializers as S
+from _events import (
+    TS,
+    make_killzone_update,
+    make_large_trade,
+    make_large_trade_ft,
+    make_level_reaction,
+)
+
+SIZE_CAP = 256 * 1024
+
+
+def _contract_fields(event_type: str) -> set[str]:
+    with open("frontend/contract/ws_contract.json", encoding="utf-8") as handle:
+        return set(json.load(handle)["events"][event_type])
+
+
+def _encoded_size(payload: dict) -> int:
+    return len(json.dumps(payload).encode("utf-8"))
+
+
+# ── LARGE_TRADE / LARGE_TRADE_FT (3rd subscription to bus events) ────────────
+
+
+def test_large_trade_fields_and_values() -> None:
+    out = S.serialize(make_large_trade())
+    assert out["eventType"] == "LARGE_TRADE"
+    assert _contract_fields("LARGE_TRADE") <= set(out.keys())
+    assert out["price"] == 2352.25
+    assert out["volume"] == 48
+    assert out["side"] == "SELL"
+    assert out["threshold"] == 20
+    assert out["trade_id"] == "lt-1"
+
+
+def test_large_trade_ft_fields_and_values() -> None:
+    out = S.serialize(make_large_trade_ft())
+    assert out["eventType"] == "LARGE_TRADE_FT"
+    assert _contract_fields("LARGE_TRADE_FT") <= set(out.keys())
+    assert out["stage"] == "1m"
+    assert out["volume_total"] == 140
+    assert out["contributing_trades"] == 8
+    assert out["originating_trade_id"] == "lt-1"
+
+
+# ── LEVEL_REACTION ───────────────────────────────────────────────────────────
+
+
+def test_level_reaction_fields_and_naked_flag() -> None:
+    out = S.serialize(make_level_reaction(naked=False, scenario="S1_CONFIRMED"))
+    assert out["eventType"] == "LEVEL_REACTION"
+    assert _contract_fields("LEVEL_REACTION") <= set(out.keys())
+    assert out["level_price"] == 2348.0
+    assert out["kind"] == "support"
+    assert out["state"] == "S1_CONFIRMED"
+    assert out["prev_state"] == "TEST"
+    assert out["outcome"] == "S1_CONFIRMED"
+    assert out["naked"] is False
+
+
+def test_level_reaction_naked_path_and_null_outcome() -> None:
+    out = S.serialize(make_level_reaction(naked=True, scenario=None))
+    assert out["naked"] is True
+    # Non-terminal transition → outcome (scenario) is null, never coerced.
+    assert out["outcome"] is None
+
+
+# ── VOLUME_PROFILE ───────────────────────────────────────────────────────────
+
+
+def _vp_state(n_hvns: int = 9) -> dict:
+    return {
+        "instrument": "GCQ6",
+        "poc": 2350.0,
+        "poc_volume": 12000,
+        "poc_delta": 400,
+        "value_area_high": 2360.0,
+        "value_area_low": 2340.0,
+        "value_area_pct": 0.7,
+        "session_high": 2375.0,
+        "session_low": 2325.0,
+        "high_volume_nodes": [
+            {"price": 2340.0 + i, "volume": 5000 - i, "delta": 10 - i} for i in range(n_hvns)
+        ],
+        "prior_day": {
+            "date": "2026-06-19",
+            "poc": 2345.0,
+            "value_area_high": 2355.0,
+            "value_area_low": 2335.0,
+        },
+    }
+
+
+def test_volume_profile_fields_and_mapping() -> None:
+    out = S.serialize_volume_profile_state(_vp_state(), timestamp=TS)
+    assert out["eventType"] == "VOLUME_PROFILE"
+    assert _contract_fields("VOLUME_PROFILE") <= set(out.keys())
+    assert out["poc"] == 2350.0
+    assert out["vah"] == 2360.0
+    assert out["val"] == 2340.0
+    assert out["prior_day"]["vah"] == 2355.0
+    assert out["hvns"][0] == {"price": 2340.0, "volume": 5000, "delta": 10}
+
+
+def test_volume_profile_prior_day_null_when_absent() -> None:
+    state = _vp_state()
+    state["prior_day"] = None
+    out = S.serialize_volume_profile_state(state, timestamp=TS)
+    assert out["prior_day"] is None
+
+
+def test_volume_profile_size_cap() -> None:
+    out = S.serialize_volume_profile_state(_vp_state(n_hvns=64), timestamp=TS)
+    assert _encoded_size(out) < SIZE_CAP
+
+
+# ── COB_SNAPSHOT ─────────────────────────────────────────────────────────────
+
+
+def _cob_snapshot(n_rows: int = 150, n_blocks: int = 5) -> CobSnapshot:
+    return CobSnapshot(
+        mid=2350.0,
+        rows=[
+            CobRow(bin_price=2300.0 + i, bid=1000 + i, ask=900 + i, newest_age_s=1.0)
+            for i in range(n_rows)
+        ],
+        blocks=[
+            CobBlock(price=2350.0 + i, side="BID", size=500, age_s=3.0) for i in range(n_blocks)
+        ],
+    )
+
+
+def _dynamics() -> dict:
+    return {
+        "bid_total": 10000,
+        "ask_total": 9000,
+        "near_bid": 500,
+        "near_ask": 400,
+        "regime": "RANGE",
+        "regime_confidence": 0.7,
+    }
+
+
+def test_cob_snapshot_fields_bins_capped_and_balance() -> None:
+    out = S.serialize_cob_snapshot(
+        _cob_snapshot(), _dynamics(), instrument="GCQ6", timestamp=TS
+    )
+    assert out["eventType"] == "COB_SNAPSHOT"
+    assert _contract_fields("COB_SNAPSHOT") <= set(out.keys())
+    # 150 rows → capped at the 120-bin wire limit.
+    assert len(out["bins"]) == 120
+    assert out["bins"][0] == {"price": out["bins"][0]["price"], "bid": out["bins"][0]["bid"], "ask": out["bins"][0]["ask"]}
+    assert out["balance"]["bid_pct"] == round(10000 / 19000, 4)
+    assert out["regime"] == {"state": "RANGE", "confidence": 0.7}
+
+
+def test_cob_snapshot_null_balance_on_empty_book() -> None:
+    dyn = {"bid_total": 0, "ask_total": 0, "near_bid": 0, "near_ask": 0, "regime": None, "regime_confidence": None}
+    out = S.serialize_cob_snapshot(_cob_snapshot(), dyn, instrument="GCQ6", timestamp=TS)
+    assert out["balance"]["bid_pct"] is None
+    assert out["balance"]["near_bid_pct"] is None
+
+
+def test_cob_snapshot_size_cap() -> None:
+    out = S.serialize_cob_snapshot(
+        _cob_snapshot(), _dynamics(), instrument="GCQ6", timestamp=TS
+    )
+    assert _encoded_size(out) < SIZE_CAP
+
+
+# ── REGIME_UPDATE ────────────────────────────────────────────────────────────
+
+
+def test_regime_update_nine_rungs_nulls_preserved() -> None:
+    state = {
+        "instrument": "GCQ6",
+        "timeframes": {
+            "5m": {
+                "price_regime": "DRIFT_UP",
+                "vol_regime": "QUIET",
+                "returns_points": 1.0,
+                "range_points": 2.0,
+            },
+            # 30m present but axes null (window unfilled / off-ladder).
+            "30m": {
+                "price_regime": None,
+                "vol_regime": None,
+                "returns_points": None,
+                "range_points": None,
+            },
+        },
+    }
+    out = S.serialize_regime_update(state, timestamp=TS)
+    assert out["eventType"] == "REGIME_UPDATE"
+    assert _contract_fields("REGIME_UPDATE") <= set(out.keys())
+    # All 9 fixed rungs present.
+    assert list(out["timeframes"].keys()) == ["5m", "10m", "15m", "30m", "1h", "4h", "8h", "12h", "24h"]
+    assert out["timeframes"]["5m"]["price_regime"] == "DRIFT_UP"
+    # Missing rung → all-null row, never coerced.
+    assert out["timeframes"]["1h"] == {
+        "price_regime": None,
+        "vol_regime": None,
+        "returns_points": None,
+        "range_points": None,
+    }
+    assert out["timeframes"]["30m"]["price_regime"] is None
+
+
+# ── OPTIONS_LADDER ───────────────────────────────────────────────────────────
+
+
+def _ladder_bucket(zero_gamma) -> dict:
+    return {
+        "snapshot": {
+            "total_gex": 1.0e9,
+            "gross_gex": 2.0e9,
+            "call_wall_strike": 2400.0,
+            "call_wall_gex": 5.0e8,
+            "put_wall_strike": 2300.0,
+            "put_wall_gex": 4.0e8,
+            "zero_gamma": zero_gamma,
+            "pc_ratio": 1.1,
+            "gex_ladder": {
+                "above": [{"strike": 2400.0 + i, "net_gex": 1.0e8} for i in range(12)],
+                "below": [{"strike": 2300.0 - i, "net_gex": -1.0e8} for i in range(12)],
+            },
+        },
+        "hedging": {
+            "score": 0.5,
+            "direction": "BULLISH",
+            "regime": "MOMENTUM",
+            "regime_intensity": 0.3,
+            "wall_gravity": 0.1,
+            "zero_gamma_score": 0.2,
+            "pc_trend_score": 0.05,
+            "oi_shift_score": 0.4,
+            "call_wall_strike": 2400.0,
+            "put_wall_strike": 2300.0,
+            "oi_coverage": 0.8,
+            "gex_basis": "oi",
+            "narrative": "text",
+        },
+    }
+
+
+def _ladder_hedging(bucket_names) -> dict:
+    return {"buckets": {name: _ladder_bucket(2345.0 if name in ("all", "0dte") else None) for name in bucket_names}}
+
+
+def _ladder_snapshot() -> dict:
+    return {"spot_price": 2350.0, "oi_coverage": 0.8, "gex_basis": "oi"}
+
+
+def test_options_ladder_fields_and_bucket_shape() -> None:
+    out = S.serialize_options_ladder(
+        hedging=_ladder_hedging(["all", "0dte", "1dte", "weekly", "monthly"]),
+        snapshot=_ladder_snapshot(),
+        symbol="GC",
+        timestamp=TS,
+    )
+    assert out["eventType"] == "OPTIONS_LADDER"
+    assert _contract_fields("OPTIONS_LADDER") <= set(out.keys())
+    assert out["spot"] == 2350.0
+    assert out["basis"] is None  # not surfaced by the engine (degradation contract)
+    all_bucket = out["buckets"]["all"]
+    assert all_bucket["net_gex"] == 1.0e9
+    assert all_bucket["call_wall"] == {"strike": 2400.0, "gex": 5.0e8}
+    assert len(all_bucket["ladder"]) == 24  # 12/side
+
+
+def test_options_ladder_zero_gamma_only_all_and_0dte() -> None:
+    out = S.serialize_options_ladder(
+        hedging=_ladder_hedging(["all", "0dte", "1dte", "weekly", "monthly"]),
+        snapshot=_ladder_snapshot(),
+        symbol="GC",
+        timestamp=TS,
+    )
+    assert out["buckets"]["all"]["zero_gamma"] == 2345.0
+    assert out["buckets"]["0dte"]["zero_gamma"] == 2345.0
+    # null elsewhere is correct, not a bug.
+    assert out["buckets"]["1dte"]["zero_gamma"] is None
+    assert out["buckets"]["monthly"]["zero_gamma"] is None
+
+
+def test_options_ladder_omitted_buckets_stay_absent() -> None:
+    # Engine omits empty buckets → serializer keeps them absent.
+    out = S.serialize_options_ladder(
+        hedging=_ladder_hedging(["all"]),
+        snapshot=_ladder_snapshot(),
+        symbol="GC",
+        timestamp=TS,
+    )
+    assert set(out["buckets"].keys()) == {"all"}
+
+
+def test_options_ladder_components_are_opaque_passthrough() -> None:
+    out = S.serialize_options_ladder(
+        hedging=_ladder_hedging(["all"]),
+        snapshot=_ladder_snapshot(),
+        symbol="GC",
+        timestamp=TS,
+    )
+    components = out["buckets"]["all"]["hedging"]["components"]
+    # The revived oi_shift_score flows through without a serializer change.
+    assert components["oi_shift_score"] == 0.4
+    assert set(components.keys()) == {
+        "wall_gravity",
+        "zero_gamma_score",
+        "pc_trend_score",
+        "oi_shift_score",
+    }
+    # Non-component/scalar keys are NOT in components.
+    for excluded in ("score", "direction", "regime", "narrative", "call_wall_strike"):
+        assert excluded not in components
+
+
+def test_options_ladder_null_wall_when_engine_found_none() -> None:
+    hedging = _ladder_hedging(["all"])
+    hedging["buckets"]["all"]["snapshot"]["call_wall_strike"] = 0.0
+    hedging["buckets"]["all"]["snapshot"]["put_wall_strike"] = 0.0
+    out = S.serialize_options_ladder(
+        hedging=hedging, snapshot=_ladder_snapshot(), symbol="GC", timestamp=TS
+    )
+    assert out["buckets"]["all"]["call_wall"] is None
+    assert out["buckets"]["all"]["put_wall"] is None
+
+
+def test_options_ladder_size_cap() -> None:
+    out = S.serialize_options_ladder(
+        hedging=_ladder_hedging(["all", "0dte", "1dte", "weekly", "monthly"]),
+        snapshot=_ladder_snapshot(),
+        symbol="GC",
+        timestamp=TS,
+    )
+    assert _encoded_size(out) < SIZE_CAP
+
+
+# ── KILLZONE_UPDATE (P3-0 — current session, {ts, name}) ─────────────────────
+
+
+def test_killzone_update_fields_and_values() -> None:
+    out = S.serialize(make_killzone_update(name="LONDON"))
+    assert out["eventType"] == "KILLZONE_UPDATE"
+    assert _contract_fields("KILLZONE_UPDATE") <= set(out.keys())
+    # Bare session string, verbatim from the scheduler — no window/multiplier/
+    # active fields (sessions are continuous 24h, always current).
+    assert out["name"] == "LONDON"
+    assert out["ts"] == TS.isoformat()
+
+
+def test_killzone_update_size_cap() -> None:
+    out = S.serialize(make_killzone_update())
+    assert _encoded_size(out) < SIZE_CAP
+
+
+# ── DELTA extension (additive; legacy session_cvd byte-identical) ────────────
+
+
+def test_delta_extension_is_additive_and_legacy_field_unchanged() -> None:
+    from _events import make_delta
+
+    out = S.serialize(make_delta())
+    # Legacy field byte-identical (old client keeps working); equals killzone.
+    assert out["session_cvd"] == 555
+    assert out["killzone_cvd"] == 555
+    # full_session_cvd is a DISTINCT accumulator — it can differ from killzone.
+    assert out["full_session_cvd"] == 1200
+    assert out["full_session_cvd"] != out["killzone_cvd"]
+    # timeframes still carry the live shape.
+    assert out["timeframes"]["5m"]["delta"] == 120

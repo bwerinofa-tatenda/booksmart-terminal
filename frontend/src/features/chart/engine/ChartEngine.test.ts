@@ -1,0 +1,238 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ChartEngine } from './ChartEngine';
+import type { LevelsData, MinuteBar, OverlayFlags } from './types';
+import type { SessionSpec } from '../../../types/hello';
+import type { RafLike } from './scheduler';
+import golden from '../../../test/fixtures/mockup-golden.json';
+
+const noopRaf: RafLike = { request: () => 1, cancel: () => undefined };
+
+interface Harness {
+  engine: ChartEngine;
+  canvas: HTMLCanvasElement;
+  wrap: HTMLElement;
+  gutter: HTMLElement;
+}
+
+let live: ChartEngine | null = null;
+
+function makeEngine(w = 800, h = 400): Harness {
+  const canvas = document.createElement('canvas');
+  const wrap = document.createElement('div');
+  const gutter = document.createElement('div');
+  Object.defineProperty(wrap, 'clientWidth', { value: w, configurable: true });
+  Object.defineProperty(wrap, 'clientHeight', { value: h, configurable: true });
+  document.body.append(wrap, canvas, gutter);
+  const engine = new ChartEngine({ canvas, wrap, gutter, raf: noopRaf });
+  live = engine;
+  return { engine, canvas, wrap, gutter };
+}
+
+afterEach(() => {
+  live?.destroy();
+  live = null;
+  document.body.innerHTML = '';
+});
+
+describe('ChartEngine — lifecycle', () => {
+  it('create/destroy is idempotent-safe (no throw; draw is a no-op after destroy)', () => {
+    const { engine } = makeEngine();
+    const spy = vi.spyOn(engine, 'draw');
+    engine.destroy();
+    engine.invalidate(); // disposed scheduler never draws
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('draws an empty buffer without error (clears gutter + OHLC)', () => {
+    const { engine, gutter } = makeEngine();
+    const sink = vi.fn();
+    engine.setOhlcSink(sink);
+    engine.draw();
+    expect(gutter.querySelectorAll('.lvl')).toHaveLength(0);
+    expect(sink).toHaveBeenCalledWith(null);
+  });
+});
+
+describe('ChartEngine — golden-frame parity (deterministic, in jsdom)', () => {
+  it('reproduces the mockup y-labels, candle count, session bands, gutter stack + last-price chip', () => {
+    const { engine, gutter } = makeEngine(golden.W, golden.H);
+    engine.setDecimals(golden.decimals);
+    engine.setSessions(golden.sessions as readonly SessionSpec[]);
+    engine.setOverlayFlags(golden.overlayFlags as OverlayFlags);
+    engine.setLevels(golden.levels as unknown as LevelsData);
+    engine.setBars(golden.bars as MinuteBar[]);
+    engine.setView(golden.view);
+    engine.draw();
+
+    const dbg = engine.debugState();
+    expect(dbg.candleCount).toBe(golden.expected.candleCount);
+    expect(dbg.yLabels).toEqual(golden.expected.yLabels);
+    expect(dbg.sessionBandCount).toBe(golden.expected.sessionBandCount);
+    expect(dbg.sessionBandCount).toBeGreaterThanOrEqual(1);
+
+    // DOM gutter chips: stack order + labels + y positions (±2px, but math is exact).
+    const chips = [...gutter.querySelectorAll<HTMLElement>('.lvl')].map((el) => ({
+      cls: el.className.replace('lvl', '').trim(),
+      d: el.querySelector('.d')?.textContent ?? '',
+      top: parseFloat(el.style.top),
+    }));
+    expect(chips.map((c) => `${c.cls}:${c.d}`)).toEqual(
+      golden.expected.gutter.map((c) => `${c.cls}:${c.d}`),
+    );
+    for (let i = 0; i < chips.length; i++) {
+      expect(Math.abs(chips[i].top - golden.expected.gutter[i].top)).toBeLessThanOrEqual(2);
+    }
+    const lastPx = gutter.querySelector<HTMLElement>('#lastpx');
+    if (!lastPx) throw new Error('missing #lastpx chip');
+    expect(Math.abs(parseFloat(lastPx.style.top) - golden.expected.lastPxTop)).toBeLessThanOrEqual(2);
+  });
+});
+
+describe('ChartEngine — flash animation lifecycle (tracked rAF)', () => {
+  it('supersedes a prior flash chain and cancels the pending flash rAF on destroy', () => {
+    const requested: number[] = [];
+    const cancelled: number[] = [];
+    let nextId = 100;
+    // rAF that hands out unique ids and never invokes the callback (so the flash
+    // chain does not advance synchronously) — lets us observe request/cancel.
+    const raf: RafLike = {
+      request: () => {
+        const id = nextId++;
+        requested.push(id);
+        return id;
+      },
+      cancel: (h) => {
+        cancelled.push(h);
+      },
+    };
+    const canvas = document.createElement('canvas');
+    const wrap = document.createElement('div');
+    const gutter = document.createElement('div');
+    Object.defineProperty(wrap, 'clientWidth', { value: 800, configurable: true });
+    Object.defineProperty(wrap, 'clientHeight', { value: 400, configurable: true });
+    document.body.append(wrap, canvas, gutter);
+    const engine = new ChartEngine({ canvas, wrap, gutter, raf });
+    const bar = (time: number): MinuteBar => ({ time, open: 1, high: 1, low: 1, close: 1, volume: 0, bidVolume: 0, askVolume: 0 });
+    engine.setBars([bar(1_704_067_200), bar(1_704_067_500)]);
+    engine.setView({ off: 0, cnt: 2 });
+
+    engine.flashAt(1_704_067_200); // starts a chain → one flash rAF request
+    const firstFlash = requested.at(-1);
+    engine.flashAt(1_704_067_500); // supersede → cancels the prior flash rAF
+    expect(cancelled).toContain(firstFlash);
+    const pendingFlash = requested.at(-1);
+    engine.destroy(); // cancels the still-pending flash rAF
+    expect(cancelled).toContain(pendingFlash);
+  });
+});
+
+describe('ChartEngine — canvas backing-store allocation (floors both sides of the guard)', () => {
+  it('allocates floored dims once for a fractional DPR size, reallocating only on a real resize', () => {
+    const canvas = document.createElement('canvas');
+    const wrap = document.createElement('div');
+    const gutter = document.createElement('div');
+    Object.defineProperty(wrap, 'clientWidth', { value: 801, configurable: true });
+    Object.defineProperty(wrap, 'clientHeight', { value: 401, configurable: true });
+    document.body.append(wrap, canvas, gutter);
+    // Model WebIDL `unsigned long` truncation (fractional store → int) + record every
+    // assignment, so we can prove the guard no longer reallocates every frame.
+    const wSets: number[] = [];
+    const hSets: number[] = [];
+    let wv = 0;
+    let hv = 0;
+    Object.defineProperty(canvas, 'width', { configurable: true, get: () => wv, set: (v: number) => { wSets.push(v); wv = Math.trunc(v); } });
+    Object.defineProperty(canvas, 'height', { configurable: true, get: () => hv, set: (v: number) => { hSets.push(v); hv = Math.trunc(v); } });
+    const prevDpr = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio');
+    Object.defineProperty(window, 'devicePixelRatio', { configurable: true, value: 1.25 });
+
+    const engine = new ChartEngine({ canvas, wrap, gutter, raf: noopRaf });
+    engine.draw();
+    engine.draw(); // second draw at the SAME fractional size must NOT reassign
+    expect(wSets).toEqual([Math.floor(801 * 1.25)]); // 1001, once
+    expect(hSets).toEqual([Math.floor(401 * 1.25)]); // 501, once
+
+    // a genuine resize allocates exactly once more
+    Object.defineProperty(wrap, 'clientWidth', { value: 900, configurable: true });
+    engine.draw();
+    expect(wSets).toEqual([Math.floor(801 * 1.25), Math.floor(900 * 1.25)]); // 1001, 1125
+
+    engine.destroy();
+    if (prevDpr) Object.defineProperty(window, 'devicePixelRatio', prevDpr);
+    else delete (window as { devicePixelRatio?: number }).devicePixelRatio;
+  });
+});
+
+describe('ChartEngine — scrollToTs containment (never a nearest candle across a gap)', () => {
+  it('locates only inside a bar bucket; a timestamp in a session gap fails', () => {
+    const { engine } = makeEngine();
+    const bar = (t: number): MinuteBar => ({ time: t, open: 1, high: 1, low: 1, close: 1, volume: 0, bidVolume: 0, askVolume: 0 });
+    engine.setBars([bar(0), bar(60), bar(180)]); // a missing [120,180) bucket = session gap
+    engine.setView({ off: 0, cnt: 3 });
+    expect(engine.scrollToTs(30, 60)).toBe(true); // inside [0,60)
+    expect(engine.scrollToTs(90, 60)).toBe(true); // inside [60,120)
+    expect(engine.scrollToTs(200, 60)).toBe(true); // inside the developing [180,240)
+    expect(engine.scrollToTs(60, 60)).toBe(true); // exact bucket start
+    expect(engine.scrollToTs(150, 60)).toBe(false); // in the gap [120,180) — no containing bar
+    expect(engine.scrollToTs(-10, 60)).toBe(false); // older than the first bar
+    expect(engine.scrollToTs(240, 60)).toBe(false); // at the next (not-yet-loaded) bucket
+  });
+});
+
+describe('ChartEngine — older-history intent (explicit wheel past the left edge only)', () => {
+  it('emits on a saturated zoom-out / pan-left at off 0, but never from draws, setView, or a normal wheel', () => {
+    const { engine, canvas } = makeEngine();
+    const bar = (t: number): MinuteBar => ({ time: t, open: 1, high: 1, low: 1, close: 1, volume: 0, bidVolume: 0, askVolume: 0 });
+    engine.setBars(Array.from({ length: 6 }, (_, i) => bar(i * 60))); // whole buffer fits → always atLive
+    engine.setView({ off: 0, cnt: 6 });
+    let intents = 0;
+    engine.onOlderHistoryIntent(() => { intents += 1; });
+
+    // draws / setView / applyLiveView must NOT emit (no auto-paging)
+    engine.draw();
+    engine.setView({ off: 0, cnt: 6 });
+    engine.applyLiveView();
+    expect(intents).toBe(0);
+
+    // zoom mode: zoom-OUT (deltaY>0) while the whole buffer is already visible → intent
+    engine.setWheelMode('zoom');
+    canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 50, clientX: 100, cancelable: true }));
+    expect(intents).toBe(1);
+    // zoom-IN (deltaY<0) is not an older-history request
+    canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: -50, clientX: 100, cancelable: true }));
+    expect(intents).toBe(1);
+
+    // pan mode: pan-LEFT (deltaY<0) at off 0 → intent; pan-RIGHT does not
+    engine.setWheelMode('pan');
+    canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: -50, clientX: 100, cancelable: true }));
+    expect(intents).toBe(2);
+    canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 50, clientX: 100, cancelable: true }));
+    expect(intents).toBe(2);
+  });
+});
+
+describe('ChartEngine — visible range + OHLC sink', () => {
+  it('reports the visible range and feeds the hovered-else-last bar to the OHLC sink', () => {
+    const { engine } = makeEngine();
+    const bars: MinuteBar[] = Array.from({ length: 100 }, (_, i) => ({
+      time: 1_704_067_200 + i * 300,
+      open: 10,
+      high: 11,
+      low: 9,
+      close: 10 + (i % 3),
+      volume: 5,
+      bidVolume: 3,
+      askVolume: 2,
+    }));
+    const sink = vi.fn();
+    engine.setOhlcSink(sink);
+    engine.setBars(bars);
+    engine.setView({ off: 40, cnt: 60 });
+    engine.draw();
+    const r = engine.getVisibleRange();
+    expect(r.total).toBe(100);
+    expect(r.off).toBe(40);
+    expect(r.cnt).toBe(60);
+    // last visible bar fed to OHLC when nothing is hovered
+    expect(sink).toHaveBeenCalledWith(bars[bars.length - 1]);
+  });
+});

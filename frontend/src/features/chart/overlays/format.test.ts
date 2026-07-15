@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import type { MinuteBar } from '../engine/types';
+import { compactMagnitude, compactSigned, relativeRadius, roundToTick, visibleIndexForTs } from './format';
+
+const bar = (time: number): MinuteBar => ({
+  time,
+  open: 1,
+  high: 1,
+  low: 1,
+  close: 1,
+  volume: 0,
+  bidVolume: 0,
+  askVolume: 0,
+});
+
+describe('compact formatters', () => {
+  it('signs + suffixes magnitudes (mockup +640 / −280)', () => {
+    expect(compactSigned(640)).toBe('+640');
+    expect(compactSigned(-280)).toBe('−280'); // U+2212
+    expect(compactSigned(1500)).toBe('+1.5k');
+    expect(compactSigned(-3_400_000)).toBe('−3.4M');
+    expect(compactSigned(2_100_000_000)).toBe('+2.1B');
+  });
+  it('trims trailing .0', () => {
+    expect(compactMagnitude(1000)).toBe('1k');
+    expect(compactMagnitude(640)).toBe('640');
+  });
+});
+
+describe('relativeRadius (D10)', () => {
+  it('clamp(22·sqrt(v/max), 6, 22)', () => {
+    expect(relativeRadius(100, 100)).toBe(22); // full → ceiling
+    expect(relativeRadius(25, 100)).toBeCloseTo(11, 5); // 22·0.5
+    expect(relativeRadius(1, 1_000_000)).toBe(6); // tiny → floor
+    expect(relativeRadius(200, 100)).toBe(22); // over-max clamps to ceiling
+  });
+  it('degenerate max/volume → floor', () => {
+    expect(relativeRadius(50, 0)).toBe(6);
+    expect(relativeRadius(0, 100)).toBe(6);
+  });
+});
+
+describe('visibleIndexForTs', () => {
+  const vb = [bar(100), bar(200), bar(300)];
+  it('greatest bar with time ≤ ts', () => {
+    expect(visibleIndexForTs(vb, 150)).toBe(0);
+    expect(visibleIndexForTs(vb, 200)).toBe(1);
+    expect(visibleIndexForTs(vb, 250)).toBe(1);
+  });
+  it('left of first → -1; culls beyond the last visible bar; keeps live-edge marks', () => {
+    expect(visibleIndexForTs(vb, 99)).toBe(-1);
+    expect(visibleIndexForTs(vb, 300)).toBe(2); // exactly on the last visible bar
+    expect(visibleIndexForTs(vb, 350)).toBe(2); // within its window (developing/live bar)
+    expect(visibleIndexForTs(vb, 400)).toBe(-1); // start of the next (off-screen) bar → culled
+    expect(visibleIndexForTs(vb, 999)).toBe(-1); // scrolled-back off-screen-right → culled
+    expect(visibleIndexForTs([], 100)).toBe(-1);
+  });
+});
+
+describe('roundToTick', () => {
+  it('rounds to the tick grid; tickSize ≤ 0 is a no-op', () => {
+    expect(roundToTick(2650.07, 0.1)).toBeCloseTo(2650.1, 6);
+    expect(roundToTick(2650.07, 0)).toBe(2650.07);
+  });
+});

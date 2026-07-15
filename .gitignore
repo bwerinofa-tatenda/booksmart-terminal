@@ -22,7 +22,6 @@ ENV/
 .env
 .env.staging
 .env.prod
-client/.env
 *.session
 
 # Editor / AI tooling
@@ -37,6 +36,11 @@ data/
 
 # Docker volumes
 pgdata/
+
+# Frontend build artifacts (SPA dist + atomic-swap staging; scripts/deploy.ps1)
+frontend/dist/
+frontend/dist.next/
+frontend/dist.rollback/
 
 # Local scratch, eval outputs, and test residue
 scripts/_*
@@ -77,3 +81,7 @@ docs/*
 !docs/es-calibration-plan.md
 !docs/nq-calibration-plan.md
 !docs/prompt-pack.md
+!docs/frontend-v2-sprint-plan.md
+!docs/frontend-v2-mockup.html
+!docs/frontend-v2-sprint-state.md
+!docs/frontend-v2-run-report.md

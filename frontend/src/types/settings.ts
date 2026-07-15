@@ -1,0 +1,56 @@
+/**
+ * Server-persisted UI settings blob (D17). ONE server entry keyed `"ui.v1"`
+ * (§4.6) aggregates the per-store persisted slices. KEYS are the plan's blob
+ * shape (§5 P2 settingsSync): `{theme, ui, chartSettings, overlaySettings, peek,
+ * collapse}`; field-level typing borrows GPT's review.
+ *
+ * NOTE (plan governs): localStorage persistence is per-store `persist` middleware
+ * (`booksmart.theme`, `booksmart.ui`, `booksmart.collapse`, …), NOT a single
+ * localStorage blob — so there is no `booksmart.theme → booksmart.ui.v1`
+ * localStorage migration (the theme store keeps its own key). This blob is a
+ * SERVER concept assembled/applied by `services/settingsSync.ts`.
+ *
+ * Slices built in later phases (`chartSettings` P4, `overlaySettings` P4b,
+ * `peek` P3) are optional here; each phase extends `settingsSync` to sync them.
+ */
+
+import type { ProductChartSettings } from '../store/chartSettings';
+import type { ProductOverlaySettings } from '../store/overlaySettings';
+import type { Accent, ChText, ThemePref, UpDown } from '../store/theme';
+
+export interface ThemeSettings {
+  theme: ThemePref;
+  accent: Accent;
+  updown: UpDown;
+  chtext: ChText;
+  /** product tint (D25) — optional for back-compat with pre-P3 blobs. */
+  tint?: boolean;
+}
+
+export type UiScalePct = 90 | 100 | 110;
+
+export interface UiScaleSettings {
+  uiScalePct: UiScalePct;
+}
+
+export interface PeekSettings {
+  show: boolean;
+  position: 'top' | 'bottom';
+}
+
+export type CollapseSettings = Record<string, boolean>;
+
+/** Current settings schema version. Any other value → defaults + toast. */
+export const UI_SETTINGS_VERSION = 1;
+
+export interface UiSettingsV1 {
+  version: typeof UI_SETTINGS_VERSION;
+  theme?: ThemeSettings;
+  ui?: UiScaleSettings;
+  /** per-product chart defaults (D12), keyed by product id. */
+  chartSettings?: Partial<Record<string, ProductChartSettings>>;
+  /** per-product overlay settings (D9–D12), keyed by product id. */
+  overlaySettings?: Partial<Record<string, ProductOverlaySettings>>;
+  peek?: PeekSettings;
+  collapse?: CollapseSettings;
+}

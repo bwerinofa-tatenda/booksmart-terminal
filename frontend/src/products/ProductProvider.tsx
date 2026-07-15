@@ -1,0 +1,141 @@
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useParams } from 'react-router';
+import { isSectionId, type SectionId } from '../app/sections';
+import { useDataSource } from '../app/dataSourceContext';
+import { useConnectionStore } from '../store/connection';
+import { setActiveProductForTint } from '../theme/theme';
+import { parseProductFacts } from '../types/guards';
+import {
+  BASE_TOPICS,
+  PEEK_TOPICS,
+  WATCHLIST_TOPICS,
+  topicsForSection,
+} from '../services/ws/topics';
+import { tolerateTopicError } from '../services/ws/subscribeSafety';
+import { isProductEnabled, isProductId, peerOf, PRODUCTS, type ProductId } from './registry';
+import { ProductContext, type ProductContextValue } from './productContext';
+import { priorDailyClose, tradingDayStartEpoch } from './tradingDay';
+
+const DAY_ROLL_POLL_MS = 60_000;
+
+/**
+ * Product hub (§4.1): resolves the active product from the route, drives the
+ * per-product topic `subscribe` REPLACE (§2.2.1 — active route topics, watchlist
+ * PRICE_TICK for other enabled products, peek topics for the peer), seeds HELLO
+ * facts + prior daily closes, and keeps the product tint accent in sync.
+ *
+ * StrictMode-idempotent: every subscription/timer is created and torn down inside
+ * an effect. Connections are opened ONLY for products in the active connection set
+ * (never ES/NQ under GC-only live).
+ */
+export function ProductProvider({ children }: { children: ReactNode }) {
+  const ds = useDataSource();
+  const params = useParams();
+
+  const active: ProductId =
+    isProductId(params.product) && isProductEnabled(params.product) ? params.product : 'gc';
+  const section: SectionId | undefined = isSectionId(params.section) ? params.section : undefined;
+  const peer = peerOf(active);
+
+  const enabled = useMemo(
+    () => PRODUCTS.filter((p) => isProductEnabled(p.id)).map((p) => p.id),
+    [],
+  );
+  const connectionSet = useMemo(() => {
+    const set = new Set<ProductId>([active, ...enabled]);
+    if (peer) set.add(peer);
+    return [...set];
+  }, [active, peer, enabled]);
+
+  const [facts, setFacts] = useState<ProductContextValue['facts']>({});
+  const [priorClose, setPriorClose] = useState<ProductContextValue['priorClose']>({});
+
+  // Product tint follows the active product (D25).
+  useEffect(() => {
+    setActiveProductForTint(active);
+  }, [active]);
+
+  // Route → topic subscribe REPLACE (§2.2.1). Active gets its section topics;
+  // other enabled products get watchlist PRICE_TICK; the peer gets peek topics.
+  useEffect(() => {
+    for (const product of connectionSet) {
+      let topics;
+      if (product === active) topics = section ? topicsForSection(section) : BASE_TOPICS;
+      else if (peer && product === peer) topics = PEEK_TOPICS;
+      else topics = WATCHLIST_TOPICS;
+      void ds.replaceTopics(product, topics).catch(tolerateTopicError);
+    }
+  }, [ds, connectionSet, active, section, peer]);
+
+  // Seed HELLO facts (get_hello + push) and prior daily closes per connected
+  // product; re-seed prior closes on a trading-day roll.
+  useEffect(() => {
+    const cleanups: (() => void)[] = [];
+    const seededFacts = new Set<ProductId>();
+    const seededPrior = new Set<ProductId>();
+    let boundary = tradingDayStartEpoch();
+
+    const applyFacts = (product: ProductId, raw: unknown) => {
+      const f = parseProductFacts(raw);
+      if (f) setFacts((prev) => ({ ...prev, [product]: f }));
+    };
+    const seedFacts = (product: ProductId) => {
+      if (seededFacts.has(product)) return;
+      seededFacts.add(product);
+      void ds
+        .request<{ product?: unknown }>(product, 'get_hello')
+        .then((r) => applyFacts(product, r?.product))
+        .catch(() => seededFacts.delete(product));
+    };
+    const seedPrior = (product: ProductId) => {
+      if (seededPrior.has(product)) return;
+      seededPrior.add(product);
+      void ds
+        .request<{ rows?: unknown }>(product, 'get_history', { domain: 'daily_bars', limit: 3 })
+        .then((r) => setPriorClose((prev) => ({ ...prev, [product]: priorDailyClose(r?.rows) })))
+        .catch(() => seededPrior.delete(product));
+    };
+    const seed = (product: ProductId) => {
+      seedFacts(product);
+      seedPrior(product);
+    };
+
+    for (const product of connectionSet) {
+      cleanups.push(
+        ds.subscribe(product, 'HELLO', (ev) =>
+          applyFacts(product, (ev as { product?: unknown }).product),
+        ),
+      );
+      if (ds.connectionState(product).state === 'connected') seed(product);
+    }
+    cleanups.push(
+      useConnectionStore.subscribe((state) => {
+        for (const product of connectionSet) {
+          if (state.byProduct[product]?.state === 'connected') seed(product);
+        }
+      }),
+    );
+
+    const dayTimer = setInterval(() => {
+      const b = tradingDayStartEpoch();
+      if (b === boundary) return;
+      boundary = b;
+      seededPrior.clear();
+      for (const product of connectionSet) {
+        if (ds.connectionState(product).state === 'connected') seedPrior(product);
+      }
+    }, DAY_ROLL_POLL_MS);
+    cleanups.push(() => clearInterval(dayTimer));
+
+    return () => {
+      for (const c of cleanups) c();
+    };
+  }, [ds, connectionSet]);
+
+  const value = useMemo<ProductContextValue>(
+    () => ({ active, section, facts, priorClose }),
+    [active, section, facts, priorClose],
+  );
+
+  return <ProductContext.Provider value={value}>{children}</ProductContext.Provider>;
+}

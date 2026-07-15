@@ -550,3 +550,89 @@ class TestReturnsProvider:
                 k: v for k, v in state_without["timeframes"][name].items() if k not in ignored
             }
             assert tf_with == tf_without, f"timeframe {name} diverged ignoring returns"
+
+
+# ── Frontend v2 — full-session vs killzone CVD (§4.3) ─────────────────────────
+
+
+class TestFullSessionCvd:
+    """The full-trading-session CVD survives killzone boundaries and resets
+    once per day at the SYDNEY open; the killzone CVD resets on every boundary."""
+
+    @pytest.mark.asyncio
+    async def test_full_session_survives_killzone_reset(self):
+        tracker = _tracker()
+        # +30 net over two flushed seconds (buy 10×2 + buy 10 − sell 0 …).
+        await tracker.on_trade(_trade(Side.BUY, volume=20, ts=_BASE_TS))
+        await tracker.on_trade(_trade(Side.SELL, volume=5, ts=_BASE_TS + timedelta(seconds=1)))
+        # Roll a second so the earlier buckets flush.
+        await tracker.on_trade(_trade(Side.BUY, volume=1, ts=_BASE_TS + timedelta(seconds=2)))
+
+        state = tracker.get_state("GCM6")
+        assert state["session_cvd"] == 16  # 20 − 5 + 1
+        # full-session equals killzone before any boundary reset.
+        assert tracker._full_session_cvd == 16
+
+        # Killzone boundary (non-SYDNEY, e.g. ASIA→LONDON): killzone zeroes,
+        # full-session retains the running total.
+        tracker.reset_session_cvd("LONDON")
+        assert tracker._session_cvd == 0
+        assert tracker._full_session_cvd == 16
+
+        # More flow after the boundary accrues to BOTH accumulators.
+        await tracker.on_trade(_trade(Side.SELL, volume=6, ts=_BASE_TS + timedelta(seconds=3)))
+        await tracker.on_trade(_trade(Side.BUY, volume=1, ts=_BASE_TS + timedelta(seconds=4)))
+        assert tracker._session_cvd == -5  # post-boundary window: 1 − 6
+        assert tracker._full_session_cvd == 11  # 16 − 6 + 1 (survives the reset)
+
+    @pytest.mark.asyncio
+    async def test_reset_full_session_cvd_zeroes_only_full(self):
+        tracker = _tracker()
+        await tracker.on_trade(_trade(Side.BUY, volume=20, ts=_BASE_TS))
+        await tracker.on_trade(_trade(Side.BUY, volume=1, ts=_BASE_TS + timedelta(seconds=1)))
+        assert tracker._full_session_cvd == 21
+        assert tracker._session_cvd == 21
+
+        # SYDNEY-open (trading-day) reset zeroes only the full-session total.
+        tracker.reset_full_session_cvd()
+        assert tracker._full_session_cvd == 0
+        assert tracker._session_cvd == 21  # killzone total untouched
+
+    @pytest.mark.asyncio
+    async def test_emit_carries_distinct_full_and_killzone(self):
+        bus = EventBus()
+        captured: list[DeltaUpdate] = []
+
+        async def _capture(ev):
+            captured.append(ev)
+
+        bus.subscribe(DeltaUpdate, _capture)
+        tracker = DeltaTracker(event_bus=bus)
+
+        await tracker.on_trade(_trade(Side.BUY, volume=30, ts=_BASE_TS))
+        # Killzone boundary wipes the window CVD but not the full-session total.
+        tracker.reset_session_cvd("LONDON")
+        await tracker.on_trade(_trade(Side.SELL, volume=4, ts=_BASE_TS + timedelta(seconds=1)))
+        # Roll a second to flush + emit.
+        await tracker.on_trade(_trade(Side.BUY, volume=1, ts=_BASE_TS + timedelta(seconds=2)))
+
+        assert captured, "expected at least one DeltaUpdate emit"
+        # The last emit fires when trade3 rolls the second, flushing trade2's
+        # bucket — its state is post-trade2 (killzone window = −4 after the
+        # LONDON reset), while the full-session total still carries the 30 buys
+        # from before the boundary.
+        ev = captured[-1]
+        # Legacy field byte-identical (= killzone value).
+        assert ev.session_cvd == ev.killzone_cvd == -4
+        # full_session_cvd is distinct — it retained the pre-boundary buys.
+        assert ev.full_session_cvd == 26  # 30 − 4
+        assert ev.full_session_cvd != ev.killzone_cvd
+
+    @pytest.mark.asyncio
+    async def test_contract_roll_clears_full_session(self):
+        tracker = _tracker()
+        await tracker.on_trade(_trade(Side.BUY, volume=20, ts=_BASE_TS))
+        assert tracker._full_session_cvd == 20
+        tracker.reset("GCN6")  # contract roll → new instrument, fresh totals
+        assert tracker._full_session_cvd == 0
+        assert tracker._session_cvd == 0

@@ -8,6 +8,22 @@ param([switch]$Rollback, [switch]$Force, [switch]$SkipAIRoutePreflight)
 $Project = "booksmart"
 $EnvFile = ".env.prod"
 
+# Compose file set applied to every stack call: base services + the Caddy
+# TLS/SPA overlay (hardening council r2 — production/rollback compose calls use
+# BOTH -f files). The overlay defines the caddy service (with the frontend/dist
+# mount) and the booksmart WS_HOST=0.0.0.0 override, so caddy is a first-class
+# member of the managed stack. Splats to `-f ... -f ...` on each native call.
+$ComposeFiles = @("-f", "docker-compose.yml", "-f", "deploy/docker-compose.caddy.yml")
+
+# Built SPA lives in frontend/dist (bind-mounted read-only into caddy). A deploy
+# builds into dist.next then atomically swaps; the previous build is retained as
+# dist.rollback for -Rollback. Paths are relative to the repo root (the cwd the
+# script is invoked from, e.g. `.\scripts\deploy.ps1`).
+$FrontendDir  = "frontend"
+$Dist         = "frontend/dist"
+$DistNext     = "frontend/dist.next"
+$DistRollback = "frontend/dist.rollback"
+
 # Only the three application services are tagged/rolled back here. The infra
 # services (nats, timescaledb) use pinned upstream images and are left alone.
 $Services = @(
@@ -110,7 +126,7 @@ function Wait-TimescaleReady {
 
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
     while ((Get-Date) -lt $deadline) {
-        docker compose --env-file $EnvFile -p $Project exec -T timescaledb pg_isready -U booksmart -d booksmart | Out-Null
+        docker compose $ComposeFiles --env-file $EnvFile -p $Project exec -T timescaledb pg_isready -U booksmart -d booksmart | Out-Null
         if ($LASTEXITCODE -eq 0) {
             Write-Host "Infrastructure gate PASSED (TimescaleDB accepting connections)."
             return
@@ -119,14 +135,14 @@ function Wait-TimescaleReady {
     }
 
     Write-Host "ERROR: TimescaleDB did not become ready within $TimeoutSeconds seconds."
-    docker compose --env-file $EnvFile -p $Project logs --tail 80 timescaledb
+    docker compose $ComposeFiles --env-file $EnvFile -p $Project logs --tail 80 timescaledb
     exit 1
 }
 
 function Ensure-DeployInfrastructure {
     Write-Host ""
     Write-Host "Infrastructure gate: ensuring TimescaleDB and NATS are running ..."
-    docker compose --env-file $EnvFile -p $Project up -d timescaledb nats
+    docker compose $ComposeFiles --env-file $EnvFile -p $Project up -d timescaledb nats
     if ($LASTEXITCODE -ne 0) {
         Write-Host "ERROR: failed to start deploy infrastructure services."
         exit 1
@@ -182,6 +198,105 @@ function Test-CrashLoop {
     return $false
 }
 
+function Build-Spa {
+    # Build the SPA with the prod env into frontend/dist.next (NOT the live dist),
+    # so a build failure never disturbs the currently-served SPA and the deploy
+    # aborts before any container is touched. Prod build env (hardening pin):
+    # VITE_USE_MOCK=false, VITE_MOCK_DEMO_MODE=false, VITE_WS_URL UNSET (the app
+    # then falls back to same-origin wss://{location.host}/ws/{product}).
+    Write-Host ""
+    Write-Host "SPA build: npm ci + vite build -> $DistNext (prod env) ..."
+
+    if (Test-Path -LiteralPath $DistNext) {
+        Remove-Item -LiteralPath $DistNext -Recurse -Force
+    }
+
+    $env:VITE_USE_MOCK = "false"
+    $env:VITE_MOCK_DEMO_MODE = "false"
+    Remove-Item Env:\VITE_WS_URL -ErrorAction SilentlyContinue  # UNSET -> same-origin wss fallback
+
+    Push-Location $FrontendDir
+    try {
+        # PS 5.1-safe (no &&): gate the build on npm ci, then abort on either
+        # failure. `$?` is $true only when the native command exited 0.
+        npm ci
+        $ok = $?
+        if ($ok) {
+            npm run build -- --outDir dist.next --emptyOutDir
+            $ok = $?
+        }
+        if (-not $ok) {
+            Write-Host "ERROR: SPA build failed (npm ci or vite build) - aborting before any container is touched."
+            exit 1
+        }
+    }
+    finally {
+        Pop-Location  # runs even on `exit` inside the try
+    }
+
+    if (-not (Test-Path -LiteralPath (Join-Path $DistNext "index.html"))) {
+        Write-Host "ERROR: SPA build produced no $DistNext\index.html - aborting."
+        exit 1
+    }
+    Write-Host "SPA build PASSED ($DistNext present)."
+}
+
+function Swap-SpaDist {
+    # Atomic dist swap: previous dist -> dist.rollback, freshly-built dist.next ->
+    # dist. Run only after every other deploy gate has passed, just before the
+    # stack is brought up, so a failed build/migration never swaps the live SPA.
+    if (-not (Test-Path -LiteralPath $DistNext)) {
+        Write-Host "ERROR: $DistNext missing at swap time - aborting (SPA left as-is)."
+        exit 1
+    }
+    if (Test-Path -LiteralPath $DistRollback) {
+        Remove-Item -LiteralPath $DistRollback -Recurse -Force
+    }
+    # Wrap the two-step rename in try/catch (-ErrorAction Stop): if the first move
+    # (live dist -> rollback) succeeds but the second (dist.next -> dist) fails,
+    # the default non-terminating error would otherwise let the script print a
+    # false "swapped" and bring the stack up with a MISSING dist. Catch it, keep
+    # the "swapped" line off, and point at the (recoverable) rollback.
+    try {
+        if (Test-Path -LiteralPath $Dist) {
+            Move-Item -LiteralPath $Dist -Destination $DistRollback -ErrorAction Stop
+        }
+        Move-Item -LiteralPath $DistNext -Destination $Dist -ErrorAction Stop
+    }
+    catch {
+        Write-Host "ERROR: SPA dist swap FAILED mid-swap: $($_.Exception.Message)"
+        Write-Host "       The live dist may be gone (moved to $DistRollback before the second step failed)."
+        Write-Host "       Restore the previous SPA with: .\scripts\deploy.ps1 -Rollback"
+        exit 1
+    }
+    Write-Host "SPA dist swapped (previous build retained as $DistRollback)."
+}
+
+function Restore-SpaDist {
+    # Restore the previous SPA build captured at the last swap (single-level,
+    # mirroring the :rollback image tag). Used by -Rollback and the health-gate
+    # auto-rollback so a reverted backend never keeps serving the new SPA.
+    if (-not (Test-Path -LiteralPath $DistRollback)) {
+        Write-Host "WARNING: no $DistRollback to restore - SPA left as-is."
+        return
+    }
+    if (Test-Path -LiteralPath $Dist) {
+        Remove-Item -LiteralPath $Dist -Recurse -Force
+    }
+    Move-Item -LiteralPath $DistRollback -Destination $Dist
+    Write-Host "SPA rolled back ($DistRollback -> $Dist)."
+}
+
+function Recreate-Caddy {
+    # Force-recreate ONLY caddy so it re-resolves the frontend/dist bind mount
+    # after an atomic swap/restore (the directory inode changes on rename, which
+    # a plain `up -d` would not pick up on the container). App services untouched.
+    docker compose $ComposeFiles --env-file $EnvFile -p $Project up -d --force-recreate caddy
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "WARNING: failed to force-recreate caddy - it may still serve the previous SPA until restarted."
+    }
+}
+
 if ($Rollback) {
     Assert-Docker
 
@@ -203,13 +318,18 @@ if ($Rollback) {
         }
     }
 
-    docker compose --env-file $EnvFile -p $Project up -d
+    # Roll the SPA back in lockstep with the images so the reverted backend is not
+    # left serving the newer frontend.
+    Restore-SpaDist
+
+    docker compose $ComposeFiles --env-file $EnvFile -p $Project up -d
     if ($LASTEXITCODE -ne 0) {
         Write-Host "ERROR: 'compose up -d' failed during rollback."
         exit 1
     }
+    Recreate-Caddy
 
-    docker compose --env-file $EnvFile -p $Project ps
+    docker compose $ComposeFiles --env-file $EnvFile -p $Project ps
     Write-Host ""
     Write-Host "Rolled back to the previous :rollback images."
     Write-Host "The bad build still exists under its :<shortsha> tag (see: docker images <Repo>)."
@@ -268,7 +388,12 @@ foreach ($svc in $Services) {
     }
 }
 
-docker compose --env-file $EnvFile -p $Project build
+# Build the SPA into dist.next before touching containers. A build failure aborts
+# here (nothing built/restarted yet); the live dist + running containers are
+# untouched. The atomic swap onto the live dist happens later, just before `up -d`.
+Build-Spa
+
+docker compose $ComposeFiles --env-file $EnvFile -p $Project build
 if ($LASTEXITCODE -ne 0) {
     Write-Host "ERROR: build failed - running containers untouched, rollback tags intact."
     exit 1
@@ -302,7 +427,7 @@ Write-Host ""
 # unreachable/unreadable DB with the live app still untouched, so a separate fatal
 # 'current' gate was redundant. Kept purely for the revision readout in the deploy log.
 Write-Host "Migration gate: current DB revision (informational) ..."
-$curRev = (docker compose --env-file $EnvFile -p $Project run --rm --no-deps booksmart alembic current 2>&1 | Out-String)
+$curRev = (docker compose $ComposeFiles --env-file $EnvFile -p $Project run --rm --no-deps booksmart alembic current 2>&1 | Out-String)
 Write-Host $curRev
 # --- 0017 irreversible-drop gate --------------------------------------------
 # Migration 0017 (approved disposals) DROPs legacy public tables +
@@ -325,7 +450,7 @@ if (($curRev -match '00[0-9][0-9]') -and ($curRev -notmatch '0017')) {
     Write-Host "0017-drop gate PASSED: pre-drop archives present in $BackupDir ($($predrop.Count) table dump(s) + db archive)."
 }
 Write-Host "Migration gate: applying 'alembic upgrade head' ..."
-docker compose --env-file $EnvFile -p $Project run --rm --no-deps booksmart alembic upgrade head
+docker compose $ComposeFiles --env-file $EnvFile -p $Project run --rm --no-deps booksmart alembic upgrade head
 if ($LASTEXITCODE -ne 0) {
     Write-Host "ERROR: 'alembic upgrade head' FAILED. The live app is UNTOUCHED (still on the previous image)."
     Write-Host "       Fix the migration, then re-run deploy. This gate is what stops the 2026-06-15 crash-loop."
@@ -333,11 +458,17 @@ if ($LASTEXITCODE -ne 0) {
 }
 Write-Host "Migration gate PASSED (DB at head)."
 
-docker compose --env-file $EnvFile -p $Project up -d
+# All pre-up gates passed: atomically swap the freshly-built SPA onto the live
+# dist (previous build retained as dist.rollback), then bring the stack up.
+Swap-SpaDist
+
+docker compose $ComposeFiles --env-file $EnvFile -p $Project up -d
 if ($LASTEXITCODE -ne 0) {
     Write-Host "ERROR: up -d failed. Restore last stable with: .\scripts\deploy.ps1 -Rollback"
     exit 1
 }
+# Ensure caddy picks up the swapped dist (bind-mount inode changed on rename).
+Recreate-Caddy
 
 # --- HEALTH GATE (auto-rollback on crash-loop) -------------------------------
 # Second safety net: even with the schema migrated, any other startup failure
@@ -370,7 +501,7 @@ if ($crashed) {
     if ($missingRollback) {
         Write-Host "ERROR: no :rollback image exists (first deploy?) - cannot revert."
         Write-Host "Stopping the crash-looping app so nothing loops unattended ..."
-        docker compose --env-file $EnvFile -p $Project stop booksmart watchdog rithmic-bridge | Out-Null
+        docker compose $ComposeFiles --env-file $EnvFile -p $Project stop booksmart watchdog rithmic-bridge | Out-Null
         Write-Host "FIRST DEPLOY FAILED: app stopped, no rollback target. Fix the startup error above, then re-deploy."
         exit 1
     }
@@ -378,11 +509,14 @@ if ($crashed) {
     foreach ($svc in $Services) {
         docker tag "$($svc.Repo):rollback" "$($svc.Repo):latest" | Out-Null
     }
-    docker compose --env-file $EnvFile -p $Project up -d
+    # Roll the SPA back in lockstep with the images before the stack comes up.
+    Restore-SpaDist
+    docker compose $ComposeFiles --env-file $EnvFile -p $Project up -d
     if ($LASTEXITCODE -ne 0) {
         Write-Host "ERROR: ROLLBACK 'up -d' FAILED - stack may be partially down. Manual intervention required."
         exit 1
     }
+    Recreate-Caddy
 
     # Image rollback does NOT downgrade the DB schema, so a non-additive migration can
     # leave the rolled-back old image crash-looping against head schema. Re-watch and
@@ -392,7 +526,7 @@ if ($crashed) {
     if (Test-CrashLoop -Containers $watched -Samples 7 -IntervalSeconds 5) {
         Write-Host "ERROR: ROLLBACK ALSO FAILED - rolled-back stack is not healthy (possible schema/rollback mismatch)."
         Write-Host "Stopping the stack; manual intervention required."
-        docker compose --env-file $EnvFile -p $Project stop booksmart watchdog rithmic-bridge | Out-Null
+        docker compose $ComposeFiles --env-file $EnvFile -p $Project stop booksmart watchdog rithmic-bridge | Out-Null
         exit 1
     }
     Write-Host ""
@@ -402,11 +536,41 @@ if ($crashed) {
 }
 Write-Host "Health gate PASSED (app, watchdog, rithmic-bridge healthy)."
 
+# --- CADDY EDGE CHECK (Phase 10) --------------------------------------------
+# The health gate above watches only the three app containers; caddy - the public
+# TLS edge that serves frontend/dist and reverse-proxies /ws/* - is not in
+# $Services, and a failed Recreate-Caddy is only a warning, so without this the
+# deploy could print "healthy" while the public frontend is down or serving the
+# pre-swap dist. Surface a caddy crash-loop and an unreachable edge here. Advisory
+# (mirrors the ingest-loss style below): a caddy-only problem does not roll back
+# the healthy backend, but it is made loud instead of hidden.
+$caddyContainer = "booksmart-caddy-1"
+Write-Host ""
+Write-Host "Caddy edge check: watching $caddyContainer for ~35s (crash-loop guard) ..."
+if (Test-CrashLoop -Containers @($caddyContainer) -Samples 7 -IntervalSeconds 5) {
+    Write-Warning "CADDY EDGE DOWN: $caddyContainer is not staying up - the public frontend/TLS edge is unavailable (backend is healthy). Inspect: docker logs $caddyContainer. Advisory only; app deploy not blocked."
+}
+else {
+    # Best-effort SPA smoke, non-fatal: a transient Let's-Encrypt/TLS-provisioning
+    # delay must not hard-fail an otherwise-good deploy, but a persistent outage is
+    # surfaced. Query caddy's in-container admin API (localhost:2019, on by default)
+    # rather than the public https:// endpoint - it needs no CADDY_DOMAIN / SNI /
+    # valid cert and answers 200 only when caddy is running AND loaded its config (a
+    # broken Caddyfile or missing frontend/dist mount fails config load).
+    docker exec $caddyContainer wget -q -O /dev/null http://localhost:2019/config/
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warning "CADDY SMOKE FAILED: $caddyContainer did not answer its admin API - the frontend edge may still be provisioning TLS or failed to load its config. Verify https://<CADDY_DOMAIN>/ serves the SPA. Advisory only; app deploy not blocked."
+    }
+    else {
+        Write-Host "Caddy edge check PASSED ($caddyContainer up and serving its config)."
+    }
+}
+
 # Ingest-loss advisory (Phase 5, C-1): warn but never fail if any ingest_loss
 # rows landed in the last 10 minutes. A loss row means a batch was dropped
 # before commit and data_coverage was force-closed to preserve the gap.
 $lossSql = "SELECT count(*) FROM booksmart_data.ingest_loss_events WHERE ts > now() - interval '10 minutes';"
-$lossCount = docker compose --env-file $EnvFile -p $Project exec -T timescaledb psql -U booksmart -d booksmart -tA -c $lossSql
+$lossCount = docker compose $ComposeFiles --env-file $EnvFile -p $Project exec -T timescaledb psql -U booksmart -d booksmart -tA -c $lossSql
 if ($LASTEXITCODE -eq 0) {
     $lossCount = ("$lossCount").Trim()
     if ($lossCount -and $lossCount -ne '0') {
@@ -414,7 +578,7 @@ if ($LASTEXITCODE -eq 0) {
     }
 }
 
-docker compose --env-file $EnvFile -p $Project ps
+docker compose $ComposeFiles --env-file $EnvFile -p $Project ps
 Write-Host ""
 Write-Host "Deployed $imageTag (DB migrated to head, app healthy). Rollback available via .\scripts\deploy.ps1 -Rollback."
 Write-Host "Watch the Telegram monitoring thread for heartbeat and startup errors over the next few minutes."

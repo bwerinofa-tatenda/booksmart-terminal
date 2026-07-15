@@ -1,0 +1,43 @@
+/* Structure dashboard — module-body classes in the shared mockup idiom (the P7
+   mockup page is a placeholder; the plan pins the layout). UI font-sizes in rem
+   (D11). The badge phase classes (warn/muted) mirror flow.css — the built Badge is
+   bull/bear/neut only; warn/muted are CSS on a neutral Badge. */
+
+/* warn text utility + badge phase classes (mirror flow.css — global, unscoped, so
+   they apply on both the dashboard and the detail routes). Identical declarations to
+   flow.css; harmless if both stylesheets load. */
+.warn { color: var(--warn); }
+.badge.neut.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); }
+.badge.neut.muted { color: var(--ink-low); background: var(--chip-bg); }
+
+/* key/value grid (Volume Profile) */
+.st-kv { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; }
+.st-kv div { display: flex; justify-content: space-between; font-size: 0.6875rem; padding: 3px 0; border-bottom: 1px solid var(--line-soft); }
+.st-kv div span { color: var(--ink-low); font-size: 0.625rem; letter-spacing: .06em; }
+
+/* key-levels external sort control + horizontally-scrollable table */
+.kl-sort { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.kl-table { overflow-x: auto; }
+.kl-table .yes { color: var(--bull); }
+
+/* level-reaction rows (mockup mkrow idiom) */
+.lr-row { display: flex; align-items: center; gap: 8px; font-size: 0.6875rem; padding: 4px 0; border-bottom: 1px solid var(--line-soft); }
+.lr-row:last-child { border-bottom: none; }
+.lr-meta { color: var(--ink-low); }
+.lr-tag { font-size: 0.53125rem; letter-spacing: .08em; color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--line)); padding: 1px 5px; border-radius: 2px; }
+
+/* volume-profile snapshot label + hvn list */
+.vp-asof { font-size: 0.625rem; letter-spacing: .06em; color: var(--ink-low); margin: 8px 0 4px; }
+.vp-hvns { margin-top: 6px; }
+.vp-hvns .hvn { display: flex; justify-content: space-between; font-size: 0.6875rem; padding: 2px 0; border-bottom: 1px solid var(--line-soft); }
+.vp-hvns .hvn:last-child { border-bottom: none; }
+
+/* session-range status cell */
+.ss-live { display: inline-flex; align-items: center; gap: 5px; color: var(--ink); }
+.ss-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.ss-upcoming { color: var(--ink-low); }
+
+/* detail routes (/structure/profile, /structure/reactions) */
+.st-detail-body { padding: 14px 16px 24px; display: flex; flex-direction: column; gap: 10px; }
+.st-daybrowse { display: flex; align-items: center; gap: 10px; }
+.st-daybrowse .sp { flex: 1; }

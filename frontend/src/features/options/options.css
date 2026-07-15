@@ -1,0 +1,61 @@
+/* Options dashboard — module-body classes in the shared mockup idiom (the P8 mockup
+   page is a placeholder; the plan pins the layout). UI font-sizes in rem (D11). The
+   built Badge is bull/bear/neut only — warn/muted are CSS on a neutral Badge (mirrors
+   flow.css/structure.css; identical, harmless if several stylesheets load). */
+
+.warn { color: var(--warn); }
+.badge.neut.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); }
+.badge.neut.muted { color: var(--ink-low); background: var(--chip-bg); }
+
+/* key/value grid (GEX kv, hedging non-numeric rows) */
+.op-kv { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; margin-top: 10px; }
+.op-kv div { display: flex; justify-content: space-between; font-size: 0.6875rem; padding: 3px 0; border-bottom: 1px solid var(--line-soft); }
+.op-kv div span { color: var(--ink-low); font-size: 0.625rem; letter-spacing: .06em; }
+
+/* GEX ladder area */
+.op-ladder { margin-top: 8px; min-height: 160px; }
+.op-nodata { color: color-mix(in srgb, var(--ink-low) 55%, transparent); font-size: 1.25rem; text-align: center; padding: 24px 0; }
+
+/* hedging composite */
+.op-spark-lab { font-size: 0.5625rem; letter-spacing: .12em; color: var(--ink-low); margin-bottom: 4px; }
+.op-hedge-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.op-regime { color: var(--ink-mid); font-size: 0.6875rem; display: inline-flex; align-items: center; gap: 8px; }
+.op-gamma { font-style: normal; color: var(--ink-low); font-size: 0.625rem; }
+
+/* 0DTE + volume-preferred / degraded warn strips */
+.op-warnchip, .op-degraded {
+  font-size: 0.625rem; letter-spacing: .04em; padding: 5px 8px; margin-bottom: 8px;
+  border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--line)); border-radius: 3px;
+  background: color-mix(in srgb, var(--warn) 8%, transparent);
+}
+.op-degraded-sig { color: var(--ink-low); }
+
+/* feed health (span 12 — one wide kv row) */
+.op-health-kv { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px 20px; }
+.op-health-kv div { display: flex; flex-direction: column; gap: 2px; font-size: 0.75rem; }
+.op-health-kv div span { color: var(--ink-low); font-size: 0.5625rem; letter-spacing: .1em; }
+@media (max-width: 900px) { .op-health-kv { grid-template-columns: repeat(2, 1fr); } }
+
+/* UOA feed + filter chips */
+.uoa-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+.uoa-flab { font-size: 0.5625rem; letter-spacing: .1em; color: var(--ink-low); margin: 0 2px 0 6px; }
+.uoa-flab:first-child { margin-left: 0; }
+.chip.active { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.uoa-rows { display: flex; flex-direction: column; }
+.uoa-row { display: grid; grid-template-columns: 58px auto 1fr auto auto auto auto; align-items: center; gap: 8px; font-size: 0.6875rem; padding: 4px 0; border-bottom: 1px solid var(--line-soft); }
+.uoa-row:last-child { border-bottom: none; }
+.uoa-ts { color: var(--ink-low); }
+.uoa-contract { color: var(--ink); }
+.uoa-sig { color: var(--ink-mid); font-size: 0.625rem; letter-spacing: .04em; }
+.uoa-vol { color: var(--ink-mid); text-align: right; }
+.uoa-prem { color: var(--ink); text-align: right; }
+.uoa-bias { text-align: right; }
+
+/* severity badges (verbatim value; color by tier on a neutral Badge) */
+.badge.neut.sev-critical { color: var(--bear); background: color-mix(in srgb, var(--bear) 14%, transparent); }
+.badge.neut.sev-high { color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); }
+.badge.neut.sev-medium { color: var(--ink-mid); }
+.badge.neut.sev-low { color: var(--ink-low); background: var(--chip-bg); }
+
+/* detail routes (/options/uoa, /options/hedging) */
+.op-detail-body { padding: 14px 16px 24px; display: flex; flex-direction: column; gap: 10px; }

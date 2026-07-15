@@ -1,0 +1,208 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildKeyLevels,
+  fmtAge,
+  nearestLevel,
+  roleBadge,
+  sortKeyLevels,
+} from './keyLevels';
+import { reactionBadge } from './levelReactions';
+import { computeSessionRanges, type MinuteBar } from './sessionRanges';
+import { buildMatrix } from './reactionsMatrix';
+import type { SessionSpec } from '../../types/hello';
+
+const TICK = 0.1;
+
+function lvl(overrides: Record<string, unknown>): Record<string, unknown> {
+  return {
+    price_zone: 2650,
+    zone_width_ticks: 3,
+    avg_volume: 5000,
+    role: 'support',
+    event_type: 'NEW_LEVEL',
+    persistence_pct: 0.8,
+    distance_ticks: 10,
+    timestamp: 1_780_000_000,
+    ...overrides,
+  };
+}
+
+describe('buildKeyLevels', () => {
+  it('dedups by tick-rounded price_zone keeping the newest timestamp', () => {
+    const rows = [
+      lvl({ price_zone: 2650, timestamp: 100, role: 'support' }),
+      lvl({ price_zone: 2650.02, timestamp: 200, role: 'resistance' }), // same tick bucket, newer
+    ];
+    const out = buildKeyLevels(rows, [], [], TICK);
+    expect(out).toHaveLength(1);
+    expect(out[0].role).toBe('resistance'); // newer wins
+    expect(out[0].ts).toBe(200);
+  });
+
+  it('flags BLK for a COB block within ε=3 ticks and NAKED for a naked reaction within 1 tick', () => {
+    const rows = [lvl({ price_zone: 2650 })];
+    const out = buildKeyLevels(
+      rows,
+      [{ price: 2650 + 2 * TICK }], // 2 ticks away → BLK ✓
+      [{ price: 2650 + TICK, naked: true }], // 1 tick away, naked → NAKED ✓
+      TICK,
+    );
+    expect(out[0].blk).toBe(true);
+    expect(out[0].naked).toBe(true);
+  });
+
+  it('does not flag BLK beyond ε=3 ticks or NAKED beyond 1 tick / when naked=false', () => {
+    const rows = [lvl({ price_zone: 2650 })];
+    const out = buildKeyLevels(
+      rows,
+      [{ price: 2650 + 4 * TICK }], // 4 ticks → no BLK
+      [
+        { price: 2650 + 2 * TICK, naked: true }, // 2 ticks → too far
+        { price: 2650, naked: false }, // in range but not naked
+      ],
+      TICK,
+    );
+    expect(out[0].blk).toBe(false);
+    expect(out[0].naked).toBe(false);
+  });
+
+  it('maps every column field', () => {
+    const [row] = buildKeyLevels([lvl({})], [], [], TICK);
+    expect(row).toMatchObject({
+      price: 2650,
+      role: 'support',
+      event: 'NEW_LEVEL',
+      restVol: 5000,
+      persistPct: 0.8,
+      distTicks: 10,
+      widthTicks: 3,
+    });
+  });
+});
+
+describe('sortKeyLevels + nearestLevel', () => {
+  const rows = buildKeyLevels(
+    [
+      lvl({ price_zone: 2600, distance_ticks: 30 }),
+      lvl({ price_zone: 2650, distance_ticks: 5 }),
+      lvl({ price_zone: 2700, distance_ticks: 20 }),
+    ],
+    [],
+    [],
+    TICK,
+  );
+
+  it('sorts ascending / descending by the chosen field', () => {
+    const asc = sortKeyLevels(rows, 'distTicks', 'asc').map((r) => r.distTicks);
+    expect(asc).toEqual([5, 20, 30]);
+    const desc = sortKeyLevels(rows, 'distTicks', 'desc').map((r) => r.distTicks);
+    expect(desc).toEqual([30, 20, 5]);
+  });
+
+  it('sinks null values to the bottom regardless of direction', () => {
+    const withNull = buildKeyLevels([lvl({ price_zone: 2680, distance_ticks: null })], [], [], TICK).concat(rows);
+    const asc = sortKeyLevels(withNull, 'distTicks', 'asc');
+    expect(asc[asc.length - 1].distTicks).toBeNull();
+    const desc = sortKeyLevels(withNull, 'distTicks', 'desc');
+    expect(desc[desc.length - 1].distTicks).toBeNull();
+  });
+
+  it('nearestLevel picks the smallest |distance_ticks|', () => {
+    expect(nearestLevel(rows)?.distTicks).toBe(5);
+  });
+});
+
+describe('fmtAge + roleBadge', () => {
+  it('formats compact ages from a now clock', () => {
+    const now = 1_000_000 * 1000; // ms
+    expect(fmtAge(1_000_000 - 30, now)).toBe('30s');
+    expect(fmtAge(1_000_000 - 120, now)).toBe('2m');
+    expect(fmtAge(1_000_000 - 7200, now)).toBe('2h');
+    expect(fmtAge(1_000_000 - 2 * 86400, now)).toBe('2d');
+    expect(fmtAge(null, now)).toBe('—');
+  });
+
+  it('maps roles to badge variants (contested → warn phase class)', () => {
+    expect(roleBadge('support')).toEqual({ variant: 'bull' });
+    expect(roleBadge('resistance')).toEqual({ variant: 'bear' });
+    expect(roleBadge('contested')).toEqual({ variant: 'neut', cls: 'warn' });
+  });
+});
+
+describe('reactionBadge vocabularies', () => {
+  it('maps the six terminal outcomes', () => {
+    expect(reactionBadge('S1_CONFIRMED')).toEqual({ variant: 'bull', label: 'HELD' });
+    expect(reactionBadge('S2_CONFIRMED')).toEqual({ variant: 'bear', label: 'BROKEN' });
+    expect(reactionBadge('S3_CONFIRMED')).toEqual({ variant: 'neut', cls: 'warn', label: 'TRAP' });
+    expect(reactionBadge('S4_BALANCE')).toEqual({ variant: 'neut', label: 'BALANCE' });
+    expect(reactionBadge('S5_WATCH')).toEqual({ variant: 'neut', label: 'WATCH' });
+    expect(reactionBadge('S6_PHANTOM')).toEqual({ variant: 'neut', cls: 'muted', label: 'PHANTOM' });
+  });
+
+  it('maps non-terminal states (TRACKING neut, transitions warn)', () => {
+    expect(reactionBadge('TRACKING')).toEqual({ variant: 'neut', label: 'TRACKING' });
+    for (const s of ['APPROACH', 'TEST', 'REVERSAL_WATCH', 'BREAK_TEST']) {
+      expect(reactionBadge(s)).toEqual({ variant: 'neut', cls: 'warn', label: s });
+    }
+  });
+});
+
+describe('computeSessionRanges', () => {
+  const sessions: SessionSpec[] = [
+    { name: 'SYDNEY', start_utc: '21:00', end_utc: '00:00' },
+    { name: 'ASIA', start_utc: '00:00', end_utc: '07:00' },
+    { name: 'LONDON', start_utc: '07:00', end_utc: '13:00' },
+    { name: 'NEW_YORK', start_utc: '13:00', end_utc: '21:00' },
+  ];
+  // now = 2026-07-14T03:00Z → trading day started 2026-07-13T21:00Z; ASIA is live.
+  const nowMs = Date.UTC(2026, 6, 14, 3, 0, 0);
+  const dayStart = Math.floor(Date.UTC(2026, 6, 13, 21, 0, 0) / 1000);
+
+  it('classifies status and computes live/closed extremes with partial → "—"', () => {
+    const bars: MinuteBar[] = [
+      { t: dayStart, hi: 100, lo: 90 }, // SYDNEY open covered
+      { t: dayStart + 3600, hi: 110, lo: 95 }, // SYDNEY 22:00
+      { t: dayStart + 4 * 3600, hi: 120, lo: 100 }, // ASIA 01:00
+    ];
+    const rows = computeSessionRanges(sessions, bars, nowMs);
+    const by = Object.fromEntries(rows.map((r) => [r.name, r]));
+
+    expect(by.SYDNEY.status).toBe('CLOSED');
+    expect(by.SYDNEY.high).toBe(110); // covered from the open
+    expect(by.SYDNEY.low).toBe(90);
+    expect(by.SYDNEY.range).toBe(20);
+
+    expect(by.ASIA.status).toBe('LIVE');
+    expect(by.ASIA.high).toBe(120);
+    expect(by.ASIA.low).toBe(100);
+
+    expect(by.LONDON.status).toBe('UPCOMING');
+    expect(by.LONDON.high).toBeNull();
+    expect(by.NEW_YORK.status).toBe('UPCOMING');
+  });
+
+  it('renders "—" for a CLOSED session whose open the buffer never saw (partial)', () => {
+    const barsAsiaOnly: MinuteBar[] = [{ t: dayStart + 4 * 3600, hi: 120, lo: 100 }];
+    const rows = computeSessionRanges(sessions, barsAsiaOnly, nowMs);
+    const sydney = rows.find((r) => r.name === 'SYDNEY');
+    expect(sydney?.status).toBe('CLOSED');
+    expect(sydney?.high).toBeNull(); // earliest bar (01:00) > SYDNEY start → partial
+  });
+});
+
+describe('ReactionsDetail buildMatrix (S1–S6 × tier, counts by `outcome`)', () => {
+  it('counts terminal outcomes by tier and ignores non-terminal / out-of-vocab rows', () => {
+    const matrix = buildMatrix([
+      { outcome: 'S1_CONFIRMED', tier: 'A' },
+      { outcome: 'S1_CONFIRMED', tier: 'A' },
+      { outcome: 'S2_CONFIRMED', tier: 'B' },
+      { outcome: null, tier: 'A' }, // non-terminal → ignored
+      { outcome: 'S1_CONFIRMED', tier: 'Z' }, // bad tier → ignored
+      { outcome: 'WARMING_UP', tier: 'C' }, // out-of-vocab → ignored
+    ]);
+    expect(matrix.S1_CONFIRMED.A).toBe(2);
+    expect(matrix.S2_CONFIRMED.B).toBe(1);
+    expect(matrix.S1_CONFIRMED.B).toBe(0);
+    expect(matrix.S6_PHANTOM.C).toBe(0);
+  });
+});

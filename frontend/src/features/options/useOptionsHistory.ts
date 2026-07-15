@@ -1,0 +1,137 @@
+/**
+ * Options `get_history` hydrates (§5 P8, §4.9). On-open + 5-min-refresh reads that
+ * seed the two surfaces needing persisted rows (the GEX ladder is LIVE-only — §4.9
+ * exclusion — so it has no hydrate):
+ *  - `useHedgingScoreSeed` → `hedging` (limit 300): the score sparkline seed; the
+ *    module live-appends the ALL bucket's `hedging.score` per OPTIONS_LADDER.
+ *  - `useOptionsSource`    → `options_snapshots` (limit 1): Health SOURCE/PROVIDER =
+ *    the newest row's `spot_source` + `provider` ("—" when none — the live event has
+ *    no spot_source field).
+ *
+ * Instrument keying is SERVER-SIDE, not injected by this layer: `fetchRows` sends only
+ * `{domain, limit}` (no symbol/underlying/instrument), and the backend resolves it —
+ * `HistoryApi._resolve_key` falls back to `_active_root()` (this product process's
+ * persisted root/underlying, per the per-product-process model) when the client omits
+ * the instrument, so `hedging` keys on the options-analytics `symbol` label without the
+ * client naming it (history_api.py:761-799).
+ *
+ * Both coerce the real-backend ISO cursor via the shared `lib/historyRow` — hedging's
+ * wire cursor is `timestamp`, options_snapshots' is `ts` (DB `fetched_at`) — never a
+ * hand-rolled parse (the P5/P6 dead-RANGE lesson). Route/product change aborts the
+ * in-flight read (late replies dropped).
+ */
+
+import { useEffect, useState } from 'react';
+import { useDataSource } from '../../app/dataSourceContext';
+import { finiteNumber, isArray, isObject, str } from '../../lib/guard';
+import { normalizeHistoryRows } from '../../lib/historyRow';
+import type { DataSource } from '../../services/datasource/DataSource';
+import { onEachConnect } from '../../services/datasource/connectionGate';
+import type { ProductId } from '../../products/registry';
+
+const REFRESH_MS = 5 * 60_000;
+const HEDGING_SEED_LIMIT = 300;
+
+export type HydrateStatus = 'loading' | 'done' | 'error';
+
+async function fetchRows(
+  ds: DataSource,
+  product: ProductId,
+  domain: string,
+  limit: number,
+): Promise<Record<string, unknown>[]> {
+  const reply = await ds.request(product, 'get_history', { domain, limit });
+  return isObject(reply) && isArray(reply.rows) ? (reply.rows as Record<string, unknown>[]) : [];
+}
+
+export interface HedgingSeed {
+  /** score series ascending (numeric); the sparkline live-appends per OPTIONS_LADDER. */
+  scores: readonly number[];
+  /** newest seed-row epoch (s), or null. A live cycle at/older than this is already in the
+   *  seed (the 5-min refresh re-fetches it) → the module dedups the sparkline by ts (Fix 8). */
+  newestTs: number | null;
+  status: HydrateStatus;
+}
+
+/** Seed the hedging score sparkline (`hedging` wire cursor = `timestamp`). */
+export function useHedgingScoreSeed(product: ProductId, enabled = true): HedgingSeed {
+  const ds = useDataSource();
+  const [state, setState] = useState<HedgingSeed>({ scores: [], newestTs: null, status: 'loading' });
+
+  useEffect(() => {
+    if (!enabled) return;
+    let aborted = false;
+    const run = async () => {
+      try {
+        const raw = await fetchRows(ds, product, 'hedging', HEDGING_SEED_LIMIT);
+        if (aborted) return;
+        const rows = normalizeHistoryRows(raw, 'timestamp'); // wire cursor = timestamp
+        const scores: number[] = [];
+        let newestTs: number | null = null;
+        for (const r of rows) {
+          const s = finiteNumber(r.score);
+          if (s !== null) scores.push(s);
+          const t = finiteNumber(r.timestamp);
+          if (t !== null && (newestTs === null || t > newestTs)) newestTs = t;
+        }
+        setState({ scores, newestTs, status: 'done' });
+      } catch {
+        if (!aborted) setState({ scores: [], newestTs: null, status: 'error' });
+      }
+    };
+    // Gate the initial hydrate on connected (D-H1) + re-hydrate on reconnect; the 5-min
+    // refresh interval is the periodic backstop once connected.
+    const stopGate = onEachConnect(ds, product, () => void run());
+    const id = setInterval(() => void run(), REFRESH_MS);
+    return () => {
+      aborted = true;
+      stopGate();
+      clearInterval(id);
+    };
+  }, [ds, product, enabled]);
+
+  return state;
+}
+
+export interface OptionsSource {
+  spotSource: string | null;
+  provider: string | null;
+  status: HydrateStatus;
+}
+
+/** Hydrate the newest options_snapshots row's source + provider (wire cursor = `ts`). */
+export function useOptionsSource(product: ProductId, enabled = true): OptionsSource {
+  const ds = useDataSource();
+  const [state, setState] = useState<OptionsSource>({ spotSource: null, provider: null, status: 'loading' });
+
+  useEffect(() => {
+    if (!enabled) return;
+    let aborted = false;
+    const run = async () => {
+      try {
+        const raw = await fetchRows(ds, product, 'options_snapshots', 1);
+        if (aborted) return;
+        const rows = normalizeHistoryRows(raw, 'ts'); // wire cursor = ts (DB fetched_at)
+        const newest = rows.length > 0 ? rows[rows.length - 1] : null; // ascending
+        setState({
+          spotSource: newest ? str(newest.spot_source) : null,
+          provider: newest ? str(newest.provider) : null,
+          status: 'done',
+        });
+      } catch {
+        if (!aborted) setState({ spotSource: null, provider: null, status: 'error' });
+      }
+    };
+    // Gate the initial hydrate on connected (D-H1) + re-hydrate on reconnect; the 5-min
+    // refresh interval is the periodic backstop once connected.
+    const stopGate = onEachConnect(ds, product, () => void run());
+    const id = setInterval(() => void run(), REFRESH_MS);
+    return () => {
+      aborted = true;
+      stopGate();
+      clearInterval(id);
+    };
+  }, [ds, product, enabled]);
+
+  return state;
+}

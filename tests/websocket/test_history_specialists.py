@@ -1,0 +1,294 @@
+"""P12-0 specialist-runtime history domains (plan §5W2 P12-0).
+
+Three additive ``get_history`` domains over the booksmart_data staging_* tables:
+``specialist_findings`` / ``fusion_panels`` / ``staging_market_briefs``. All key on
+``generated_at`` (wire cursor), carry no instrument column (keying="none"), and pass
+their JSON/free-text columns through verbatim. Covers the standard paging contract
+(multi-page ``before`` walk), the ``params.cycle_id`` filter, the flow_vote/content
+pass-through, and the 256 KiB page-size guard.
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from booksmart.core.booksmart_data_models import (
+    StagingFusionPanelModel,
+    StagingMarketBriefModel,
+    StagingSpecialistFindingModel,
+    UserSettingModel,  # noqa: F401 — ensure model registered for create_all
+)
+from booksmart.websocket.history_api import DOMAINS, HistoryApi
+
+BASE = datetime(2026, 6, 20, 12, 0, 0, tzinfo=timezone.utc)
+
+# The six specialist keys per cycle (fusion._FLOW_LEGS + _DIM_OF_KEY).
+SPECIALIST_KEYS = (
+    "svi",
+    "cumulative_delta",
+    "liquidity",
+    "options",
+    "large_trades",
+    "volume_profile",
+)
+
+
+@pytest.fixture
+async def store():
+    """In-memory schema-translated store with ALL tables + a HistoryApi (both the
+    pg and bd factories point at the one engine — the schema translate map folds
+    ``booksmart_data`` to the default schema)."""
+    from booksmart.core import booksmart_data as bd
+    from booksmart.core import booksmart_data_models  # noqa: F401
+    from booksmart.core import models  # noqa: F401
+    from booksmart.core.database import Base
+
+    await bd.init_booksmart_data("sqlite+aiosqlite://")
+    engine = bd.get_bd_engine()
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+
+    api = HistoryApi(pg_session_factory=bd.get_bd_session, bd_session_factory=bd.get_bd_session)
+    try:
+        yield bd, api
+    finally:
+        await bd.close_booksmart_data()
+
+
+async def _add(bd, *rows) -> None:
+    async with bd.get_bd_session() as session:
+        for row in rows:
+            session.add(row)
+
+
+def _finding(generated_at, cycle_id, key, **overrides) -> StagingSpecialistFindingModel:
+    base = dict(
+        generated_at=generated_at,
+        cycle_id=cycle_id,
+        panel_id=f"pan-{cycle_id}",
+        specialist_key=key,
+        bias="LONG",
+        state="TRENDING_LONG",
+        trajectory="STRENGTHENING",
+        confidence=0.6,
+        one_line=f"{key} reads long",
+        primary_level=2350.0,
+        primary_level_role="support",
+        degraded=False,
+        failure_class=None,
+        retry_count=0,
+        latency_ms=1000,
+        provider="anthropic",
+        model="claude",
+    )
+    base.update(overrides)
+    return StagingSpecialistFindingModel(**base)
+
+
+async def _seed_cycles(bd, cycle_epochs) -> None:
+    """Seed one full 6-finding panel per (cycle_id, generated_at)."""
+    rows = []
+    for idx, ts in enumerate(cycle_epochs):
+        cycle_id = f"cyc-{idx}"
+        for key in SPECIALIST_KEYS:
+            rows.append(_finding(ts, cycle_id, key))
+    await _add(bd, *rows)
+
+
+# ── registry / keying ─────────────────────────────────────────────────────────
+
+
+async def test_three_domains_registered() -> None:
+    for domain in ("specialist_findings", "fusion_panels", "staging_market_briefs"):
+        assert domain in DOMAINS
+        spec = DOMAINS[domain]
+        assert spec.ts_attr == "generated_at"
+        assert spec.store == "bd"
+        assert spec.keying == "none"
+
+
+async def test_keying_none_returns_empty_instrument(store) -> None:
+    bd, api = store
+    await _seed_cycles(bd, [BASE])
+    out = await api.get_history(
+        {"domain": "specialist_findings", "before": int((BASE + timedelta(hours=1)).timestamp())}
+    )
+    # No instrument column → the reply carries an empty instrument label, and rows
+    # come back regardless of any product/root the caller passes.
+    assert out["instrument"] == ""
+    assert len(out["rows"]) == len(SPECIALIST_KEYS)
+
+
+# ── specialist_findings: fields, ascending, cycle_id filter, paging ───────────
+
+
+async def test_specialist_findings_fields_and_ascending(store) -> None:
+    bd, api = store
+    ts_list = [BASE + timedelta(hours=i) for i in range(2)]
+    await _seed_cycles(bd, ts_list)
+    out = await api.get_history(
+        {"domain": "specialist_findings", "before": int((BASE + timedelta(hours=3)).timestamp())}
+    )
+    rows = out["rows"]
+    assert len(rows) == 2 * len(SPECIALIST_KEYS)
+    # ascending by generated_at
+    assert [r["generated_at"] for r in rows] == sorted(r["generated_at"] for r in rows)
+    with open("frontend/contract/ws_contract.json", encoding="utf-8") as handle:
+        fields = set(json.load(handle)["history"]["specialist_findings"])
+    assert fields <= set(rows[0].keys())
+    assert {r["specialist_key"] for r in rows} == set(SPECIALIST_KEYS)
+
+
+async def test_specialist_findings_cycle_id_filter(store) -> None:
+    bd, api = store
+    ts_list = [BASE + timedelta(hours=i) for i in range(3)]
+    await _seed_cycles(bd, ts_list)
+    out = await api.get_history(
+        {
+            "domain": "specialist_findings",
+            "before": int((BASE + timedelta(hours=5)).timestamp()),
+            "params": {"cycle_id": "cyc-1"},
+        }
+    )
+    rows = out["rows"]
+    assert len(rows) == len(SPECIALIST_KEYS)
+    assert {r["cycle_id"] for r in rows} == {"cyc-1"}
+
+
+async def test_specialist_findings_multipage_before_walk(store) -> None:
+    bd, api = store
+    # 3 hourly cycles × 6 findings. Page a full cycle at a time via `before`.
+    ts_list = [BASE + timedelta(hours=i) for i in range(3)]
+    await _seed_cycles(bd, ts_list)
+
+    before = int((BASE + timedelta(hours=5)).timestamp())
+    page1 = await api.get_history(
+        {"domain": "specialist_findings", "before": before, "limit": len(SPECIALIST_KEYS)}
+    )
+    # The whole newest generated_at group is returned (never split) — 6 rows, cyc-2.
+    assert {r["cycle_id"] for r in page1["rows"]} == {"cyc-2"}
+
+    # The bd store round-trips DateTime(timezone=True) as a NAIVE ISO string under
+    # SQLite, so pin UTC before deriving the epoch (house pattern, test_history_api).
+    oldest = min(
+        datetime.fromisoformat(r["generated_at"]).replace(tzinfo=timezone.utc).timestamp()
+        for r in page1["rows"]
+    )
+    page2 = await api.get_history(
+        {"domain": "specialist_findings", "before": int(oldest), "limit": len(SPECIALIST_KEYS)}
+    )
+    # Strictly before → the previous cycle, disjoint from page1.
+    assert {r["cycle_id"] for r in page2["rows"]} == {"cyc-1"}
+    assert (
+        {r["panel_id"] for r in page1["rows"]} & {r["panel_id"] for r in page2["rows"]} == set()
+    )
+
+    # Page to the very start → empty page = end-of-history.
+    empty = await api.get_history(
+        {"domain": "specialist_findings", "before": int(BASE.timestamp())}
+    )
+    assert empty["rows"] == []
+
+
+async def test_specialist_findings_degraded_and_null_cycle_id(store) -> None:
+    bd, api = store
+    # A degraded row (failure_class) and a null-cycle_id row must serialize cleanly.
+    await _add(
+        bd,
+        _finding(BASE, None, "svi", degraded=True, failure_class="timeout",
+                 bias=None, confidence=None, retry_count=2),
+    )
+    out = await api.get_history(
+        {"domain": "specialist_findings", "before": int((BASE + timedelta(hours=1)).timestamp())}
+    )
+    row = out["rows"][0]
+    assert row["cycle_id"] is None
+    assert row["degraded"] is True
+    assert row["failure_class"] == "timeout"
+    assert row["bias"] is None
+    assert row["confidence"] is None
+
+
+# ── fusion_panels: flow_vote passthrough (no server-side parse) ────────────────
+
+
+async def test_fusion_panels_flow_vote_passthrough(store) -> None:
+    bd, api = store
+    flow_vote = '{"direction": "SHORT", "vote": -1, "agreement": "COHERENT", "quality": "durable"}'
+    await _add(
+        bd,
+        StagingFusionPanelModel(
+            generated_at=BASE, cycle_id="cyc-0", panel_id="pan-0", alignment_score=2.5,
+            dimensions_aligned=2, long_alignment_score=0.0, short_alignment_score=2.5,
+            dominant_side="SHORT", shared_level_weight=1.5, flow_vote=flow_vote,
+            cycle_mode="FULL", cycle_complete=True,
+        ),
+    )
+    out = await api.get_history(
+        {"domain": "fusion_panels", "before": int((BASE + timedelta(hours=1)).timestamp())}
+    )
+    row = out["rows"][0]
+    with open("frontend/contract/ws_contract.json", encoding="utf-8") as handle:
+        fields = set(json.load(handle)["history"]["fusion_panels"])
+    assert fields <= set(row.keys())
+    # flow_vote is passed through VERBATIM (byte-identical string, no server parse).
+    assert row["flow_vote"] == flow_vote
+    assert json.loads(row["flow_vote"])["direction"] == "SHORT"
+    assert row["dominant_side"] == "SHORT"
+    assert row["shared_level_weight"] == 1.5
+
+
+# ── staging_market_briefs: content + directive fields ─────────────────────────
+
+
+async def test_staging_market_briefs_fields(store) -> None:
+    bd, api = store
+    content = "<brief_directive>\nregime: TREND\nbias: SHORT\nconviction: HIGH\nprimary_p: 0.6\n</brief_directive>"
+    await _add(
+        bd,
+        StagingMarketBriefModel(
+            generated_at=BASE, cycle_id="cyc-0", panel_id="pan-0", session="NEW_YORK",
+            dimensions_aligned=2, code_dimensions_aligned=3, directive_ok=False,
+            directive_repaired=True, content=content,
+        ),
+    )
+    out = await api.get_history(
+        {"domain": "staging_market_briefs", "before": int((BASE + timedelta(hours=1)).timestamp())}
+    )
+    row = out["rows"][0]
+    with open("frontend/contract/ws_contract.json", encoding="utf-8") as handle:
+        fields = set(json.load(handle)["history"]["staging_market_briefs"])
+    assert fields <= set(row.keys())
+    assert row["content"] == content
+    assert row["directive_ok"] is False
+    assert row["directive_repaired"] is True
+    # LLM/code count divergence is preserved for the fusion-strip badge.
+    assert row["dimensions_aligned"] == 2
+    assert row["code_dimensions_aligned"] == 3
+
+
+# ── page-size guard (D27) ─────────────────────────────────────────────────────
+
+
+async def test_specialist_findings_page_under_256kib(store) -> None:
+    bd, api = store
+    # Seed many cycles worth of findings (each with a chunky one_line) across
+    # distinct generated_at timestamps; the page must stay under 256 KiB.
+    rows = []
+    for i in range(400):
+        ts = BASE + timedelta(minutes=i)
+        for key in SPECIALIST_KEYS:
+            rows.append(_finding(ts, f"cyc-{i}", key, one_line="x" * 200))
+    await _add(bd, *rows)
+    out = await api.get_history(
+        {
+            "domain": "specialist_findings",
+            "before": int((BASE + timedelta(days=1)).timestamp()),
+            "limit": 1000,
+        }
+    )
+    assert 0 < len(out["rows"]) <= 1000
+    assert len(json.dumps(out).encode("utf-8")) < 256 * 1024

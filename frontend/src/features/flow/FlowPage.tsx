@@ -1,0 +1,116 @@
+/**
+ * FlowPage (§5 P5) — the Flow dashboard: sticky SummaryStrip of headline chips
+ * (Δ / SVI / REGIME / BOOK + the D14 killzone chip) over the 12-col module grid
+ * (Delta 7 · SVI 5 · Regime 5 · COB 7 · SessionCVD 12). One `useFlowLive`
+ * subscription feeds the strip + every module. Remounted per product via `key`.
+ */
+
+import type { ReactNode } from 'react';
+import { Chip } from '../../components/Chip';
+import { SummaryStrip } from '../../components/SummaryStrip';
+import { KillzoneChip } from '../../shell/KillzoneChip';
+import { fmtDeltaCompact, fmtSigned } from '../../products/format';
+import { useProduct, useProductFacts } from '../../products/productContext';
+import type { ProductId } from '../../products/registry';
+import { axisRShort, axisRVerdict } from './axisR';
+import { priceRegimeSign, shortestNonNullRung } from './regimeCells';
+import { sviRegimeRender } from './sviRegime';
+import { DeltaModule } from './modules/DeltaModule';
+import { SviModule } from './modules/SviModule';
+import { RegimeModule } from './modules/RegimeModule';
+import { CobModule } from './modules/CobModule';
+import { SessionCvdModule } from './modules/SessionCvdModule';
+import { useFlowLive } from './useFlowLive';
+import './flow.css';
+
+function DeltaChip({ live }: { live: ReturnType<typeof useFlowLive> }) {
+  const row = live.delta?.['30m'];
+  const v = row ? axisRShort(axisRVerdict('30m', row)) : { text: '—', cls: '' };
+  return (
+    <Chip k="Δ" goto="m-delta">
+      {fmtDeltaCompact(row?.delta ?? null)}{' '}
+      <b className={v.cls ? `${v.cls} vd` : 'vd'}>{v.text}</b>
+    </Chip>
+  );
+}
+
+function SviChip({ live }: { live: ReturnType<typeof useFlowLive> }) {
+  const r = sviRegimeRender(live.svi?.regime ?? null);
+  return (
+    <Chip k="SVI" goto="m-svi">
+      {r.word}
+      {r.arrow && <span className={r.arrowClass}>{r.arrow}</span>} {fmtSigned(live.svi?.pressShort ?? null, 2)}
+    </Chip>
+  );
+}
+
+function RegimeChip({ live }: { live: ReturnType<typeof useFlowLive> }) {
+  const rung = shortestNonNullRung(live.regime);
+  let body: ReactNode = '—';
+  if (rung) {
+    body = (
+      <>
+        {rung.tf} · <span className={priceRegimeSign(rung.price)}>{rung.price}</span> ·{' '}
+        {rung.vol ?? '·'}
+      </>
+    );
+  }
+  return (
+    <Chip k="REGIME" goto="m-regime">
+      {body}
+    </Chip>
+  );
+}
+
+function BookChip({ live }: { live: ReturnType<typeof useFlowLive> }) {
+  const bp = live.cob?.balance?.bid_pct ?? null;
+  const state = live.cob?.regime?.state ?? null;
+  let text = '—';
+  if (bp !== null) {
+    const bidPct = Math.round(bp * 100);
+    text = `${bidPct}/${100 - bidPct}${state ? ` ${state}` : ''}`;
+  }
+  return (
+    <Chip k="BOOK" goto="m-cob">
+      {text}
+    </Chip>
+  );
+}
+
+function FlowDashboard({ product }: { product: ProductId }) {
+  const facts = useProductFacts(product);
+  const decimals = facts?.price_decimals ?? 2;
+  const live = useFlowLive(product);
+
+  return (
+    <section className="page">
+      <div className="dash">
+        <SummaryStrip title="FLOW" note="range picker on expand">
+          <DeltaChip live={live} />
+          <SviChip live={live} />
+          <RegimeChip live={live} />
+          <BookChip live={live} />
+          <KillzoneChip key={product} />
+        </SummaryStrip>
+        <div className="grid">
+          <DeltaModule product={product} delta={live.delta} />
+          <SviModule product={product} svi={live.svi} />
+          <RegimeModule regime={live.regime} />
+          <CobModule cob={live.cob} markers={live.markers} decimals={decimals} />
+          <SessionCvdModule
+            fullCvd={live.fullCvd}
+            killzoneCvd={live.killzoneCvd}
+            killzone={live.killzone}
+            cvdSeries={live.cvdSeries}
+            priorSessionCvd={live.priorSessionCvd}
+          />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function FlowPage() {
+  const { active } = useProduct();
+  return <FlowDashboard key={active} product={active} />;
+}

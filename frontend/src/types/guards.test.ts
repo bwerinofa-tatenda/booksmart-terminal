@@ -1,0 +1,135 @@
+import { describe, expect, it } from 'vitest';
+import {
+  nestedDegradeVariants,
+  omitKey,
+  withUnknownKey,
+} from '../services/mock/fixtures/degraded';
+import { buildEvent } from '../services/mock/fixtures/events';
+import { seededStream } from '../services/mock/prng';
+import {
+  parseCobBalance,
+  parseCobBins,
+  parseCobRegime,
+  parseDeltaTimeframes,
+  parseHvns,
+  parseLadderBuckets,
+  parsePriorDay,
+  parseProductFacts,
+  parseRegimeTimeframes,
+  parseServerFacts,
+} from './guards';
+
+/* -- valid nested samples pulled from the normal fixture builders ---------- */
+
+function ev(type: Parameters<typeof buildEvent>[0]): Record<string, unknown> {
+  return buildEvent(type, 'gc', seededStream('gc', String(type)));
+}
+const hello = ev('HELLO');
+const validProduct = hello.product as Record<string, unknown>;
+const validServer = hello.server as Record<string, unknown>;
+const validDeltaTfs = ev('DELTA').timeframes as Record<string, unknown>;
+const validBuckets = ev('OPTIONS_LADDER').buckets as Record<string, unknown>;
+const cob = ev('COB_SNAPSHOT');
+const validBalance = cob.balance as Record<string, unknown>;
+const validRegime = cob.regime as Record<string, unknown>;
+const validBins = cob.bins as unknown[];
+const vp = ev('VOLUME_PROFILE');
+const validHvns = vp.hvns as unknown[];
+const validPriorDay = vp.prior_day as Record<string, unknown>;
+
+const INVALID_NON_OBJECTS = [undefined, null, 'x', 5, true] as const;
+
+describe('strict object guards → null on absent/wrong-type; valid on extra key', () => {
+  const strict: [string, (v: unknown) => unknown, Record<string, unknown>, string][] = [
+    ['parseProductFacts', parseProductFacts, validProduct, 'tick_size'],
+    ['parseServerFacts', parseServerFacts, validServer, 'ws_contract'],
+    ['parsePriorDay', parsePriorDay, validPriorDay, 'poc'],
+  ];
+
+  for (const [name, guard, valid, requiredKey] of strict) {
+    it(`${name} — full §4.8 degrade matrix`, () => {
+      const m = nestedDegradeVariants(valid, requiredKey);
+      expect(guard(valid)).not.toBeNull(); // baseline valid
+      expect(guard(m.missingObject)).toBeNull();
+      expect(guard(m.missingKey)).toBeNull(); // required key gone → whole shape null
+      expect(guard(m.nullValue)).toBeNull();
+      expect(guard(m.wrongScalar)).toBeNull();
+      expect(guard(m.emptyArray)).toBeNull(); // array is not the object shape
+      expect(guard(m.unknownExtraKey)).not.toBeNull(); // extra key ignored
+      for (const bad of INVALID_NON_OBJECTS) expect(guard(bad)).toBeNull();
+    });
+  }
+});
+
+describe('lenient balance/regime guards — nullable fields, never coerced to 0', () => {
+  it('parseCobBalance keeps null fields as null', () => {
+    expect(parseCobBalance(validBalance)).not.toBeNull();
+    const nulled = parseCobBalance({ bid_pct: null, near_bid_pct: null });
+    expect(nulled).toEqual({ bid_pct: null, near_bid_pct: null });
+    // missing key → field null (not 0)
+    expect(parseCobBalance(omitKey(validBalance, 'bid_pct'))?.bid_pct).toBeNull();
+    // extra key tolerated
+    expect(parseCobBalance(withUnknownKey(validBalance))).not.toBeNull();
+    for (const bad of INVALID_NON_OBJECTS) expect(parseCobBalance(bad)).toBeNull();
+    expect(parseCobBalance([])).toBeNull();
+  });
+
+  it('parseCobRegime keeps null fields as null', () => {
+    expect(parseCobRegime({ state: null, confidence: null })).toEqual({ state: null, confidence: null });
+    expect(parseCobRegime(withUnknownKey(validRegime))).not.toBeNull();
+    for (const bad of INVALID_NON_OBJECTS) expect(parseCobRegime(bad)).toBeNull();
+    expect(parseCobRegime([])).toBeNull();
+  });
+});
+
+describe('object-of-rows guards — partial on missing rung, null on non-object', () => {
+  it('parseDeltaTimeframes', () => {
+    const parsed = parseDeltaTimeframes(validDeltaTfs);
+    expect(parsed).not.toBeNull();
+    // missing rung → valid partial (that TF absent, not null-the-whole)
+    const partial = parseDeltaTimeframes(omitKey(validDeltaTfs, '5m'));
+    expect(partial).not.toBeNull();
+    expect(partial?.['5m']).toBeUndefined();
+    expect(partial?.['15m']).toBeDefined();
+    // extra unknown key tolerated
+    expect(parseDeltaTimeframes(withUnknownKey(validDeltaTfs))).not.toBeNull();
+    // returns_points null stays null (no coercion)
+    const nulledRung = parseDeltaTimeframes({ '5m': { ...(validDeltaTfs['5m'] as object), returns_points: null } });
+    expect(nulledRung?.['5m']?.returns_points).toBeNull();
+    for (const bad of [undefined, null, 'x', 5, []]) expect(parseDeltaTimeframes(bad)).toBeNull();
+  });
+
+  it('parseRegimeTimeframes keeps null axes', () => {
+    const parsed = parseRegimeTimeframes({ '5m': { price_regime: null, vol_regime: null, returns_points: null, range_points: null } });
+    expect(parsed?.['5m']).toEqual({ price_regime: null, vol_regime: null, returns_points: null, range_points: null });
+    for (const bad of [undefined, null, 'x', 5, []]) expect(parseRegimeTimeframes(bad)).toBeNull();
+  });
+
+  it('parseLadderBuckets — absent bucket omitted, non-object → null', () => {
+    const parsed = parseLadderBuckets(validBuckets);
+    expect(parsed?.all).toBeDefined();
+    const absent = parseLadderBuckets(omitKey(validBuckets, '1dte'));
+    expect(absent?.['1dte']).toBeUndefined();
+    expect(absent?.all).toBeDefined();
+    // zero_gamma null outside all/0dte is valid (not a bug)
+    expect(parsed?.weekly?.zero_gamma).toBeNull();
+    for (const bad of [undefined, null, 'x', 5, []]) expect(parseLadderBuckets(bad)).toBeNull();
+  });
+});
+
+describe('array guards — [] valid empty, non-array → null, bad elements skipped', () => {
+  it('parseCobBins', () => {
+    expect(parseCobBins(validBins)?.length).toBeGreaterThan(0);
+    expect(parseCobBins([])).toEqual([]); // empty array is valid empty, not null
+    for (const bad of [undefined, null, 'x', 5]) expect(parseCobBins(bad)).toBeNull();
+    // malformed element skipped, valid ones kept
+    const mixed = parseCobBins([{ price: 1, bid: 2, ask: 3 }, { price: 'bad' }]);
+    expect(mixed).toEqual([{ price: 1, bid: 2, ask: 3 }]);
+  });
+
+  it('parseHvns', () => {
+    expect(parseHvns(validHvns)?.length).toBeGreaterThan(0);
+    expect(parseHvns([])).toEqual([]);
+    for (const bad of [undefined, null, 'x', 5]) expect(parseHvns(bad)).toBeNull();
+  });
+});

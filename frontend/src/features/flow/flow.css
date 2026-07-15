@@ -1,0 +1,52 @@
+/* Flow dashboard — module-body classes transcribed from docs/frontend-v2-mockup.html
+   (the binding appearance authority). UI font-sizes in rem (D11 UI text scale);
+   the color-mix `.rgp-*`/`.rgv-*`/`.rg-null` classes are transcribed VERBATIM. */
+
+/* key/value grid (SVI, Session CVD) */
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}
+.kv div{display:flex;justify-content:space-between;font-size:0.6875rem;padding:3px 0;border-bottom:1px solid var(--line-soft)}
+.kv div span{color:var(--ink-low);font-size:0.625rem;letter-spacing:.06em}
+
+/* COB marker rows */
+.mkrow{display:flex;align-items:center;gap:8px;font-size:0.6875rem;padding:4px 0;border-bottom:1px solid var(--line-soft)}
+.mkrow:last-child{border-bottom:none}
+.tag{font-size:0.53125rem;letter-spacing:.08em;color:var(--ink-low);border:1px solid var(--line);padding:1px 5px;border-radius:2px}
+
+/* warn text utility + badge phase classes (built Badge is bull/bear/neut only) */
+.warn{color:var(--warn)}
+.badge.neut.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)}
+.badge.neut.muted{color:var(--ink-low);background:var(--chip-bg)}
+
+/* regime monitor (#m-regime) — two orthogonal per-TF axes.
+   Base table styling is scoped here (no global table styles exist in v2). */
+#m-regime table{border-collapse:collapse;width:100%}
+#m-regime th{font-size:0.53125rem;letter-spacing:.12em;color:var(--ink-low);font-weight:600;padding:2px 8px;border-bottom:1px solid var(--line-soft)}
+#m-regime th,#m-regime td{text-align:left}
+#m-regime td{font-size:0.75rem;padding:2.5px 8px;white-space:nowrap;border-bottom:1px solid var(--line-soft);color:var(--ink)}
+#m-regime tr:last-child td{border-bottom:none}
+#m-regime td:first-child{color:var(--ink-low);font-size:0.6875rem}
+.rgp-tu{color:var(--bull)} .rgp-td{color:var(--bear)}
+.rgp-du{color:color-mix(in srgb,var(--bull) 55%,transparent)}
+.rgp-dd{color:color-mix(in srgb,var(--bear) 55%,transparent)}
+.rgp-bal{color:var(--ink-low)}
+.rgv-q{color:var(--ink-mid)} .rgv-e{color:var(--warn)} .rgv-x{color:var(--bear)}
+.rg-null{color:color-mix(in srgb,var(--ink-low) 40%,transparent)}
+
+/* changed-cell one-shot highlight fade (components.md §11) — 10% bg fading 1s.
+   Price → side color; vol → warn (bear for EXPANDED). Motion-gated. */
+@media (prefers-reduced-motion:no-preference){
+  .rg-flash-bull{animation:rgflash-bull 1s ease}
+  .rg-flash-bear{animation:rgflash-bear 1s ease}
+  .rg-flash-warn{animation:rgflash-warn 1s ease}
+  .rg-flash-neut{animation:rgflash-neut 1s ease}
+  @keyframes rgflash-bull{from{background:color-mix(in srgb,var(--bull) 10%,transparent)}to{background:transparent}}
+  @keyframes rgflash-bear{from{background:color-mix(in srgb,var(--bear) 10%,transparent)}to{background:transparent}}
+  @keyframes rgflash-warn{from{background:color-mix(in srgb,var(--warn) 10%,transparent)}to{background:transparent}}
+  @keyframes rgflash-neut{from{background:color-mix(in srgb,var(--ink-mid) 10%,transparent)}to{background:transparent}}
+}
+
+/* detail routes (/flow/delta, /flow/svi) — RangePicker header + stacked cards */
+.detail-body{padding:14px 16px 24px;display:flex;flex-direction:column;gap:10px}
+.detail-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.detail-controls{display:flex;align-items:center;gap:10px}
+@media (max-width:1080px){.detail-cols{grid-template-columns:1fr}}

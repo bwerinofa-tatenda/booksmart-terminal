@@ -1,0 +1,77 @@
+/* Intel dashboard — module-body classes in the shared mockup idiom (the P9 mockup
+   page is a placeholder; the plan pins the layout). UI font-sizes in rem (D11).
+   The badge phase class (muted) mirrors flow.css — the built Badge is bull/bear/neut
+   only; muted is CSS on a neutral Badge. */
+
+.badge.neut.muted { color: var(--ink-low); background: var(--chip-bg); }
+.sig-ok { color: var(--bull); flex: none; }
+.sig-bad { color: var(--bear); }
+
+/* ── BriefsReader (#m-briefs): 240px list pane + reader pane ─────────────────── */
+.br-split { display: grid; grid-template-columns: 240px 1fr; gap: 12px; min-height: 320px; }
+.br-list { display: flex; flex-direction: column; gap: 2px; max-height: 62vh; overflow-y: auto; border-right: 1px solid var(--line-soft); padding-right: 10px; }
+.br-item { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: none; border: none; border-radius: 3px; padding: 6px 8px; cursor: pointer; color: var(--ink-mid); font: inherit; }
+.br-item:hover { background: var(--bg2); }
+.br-item.sel { background: var(--bg3); color: var(--ink); }
+.br-type { font-size: 0.53125rem; letter-spacing: .08em; color: var(--accent); }
+.br-kz { font-size: 0.625rem; color: var(--ink-low); letter-spacing: .04em; }
+.br-item .sp { flex: 1; }
+.br-age { font-size: 0.625rem; color: var(--ink-low); }
+
+.br-pane { min-width: 0; max-height: 62vh; overflow-y: auto; }
+.br-reader { display: flex; flex-direction: column; gap: 10px; }
+.br-conf { display: flex; gap: 6px; }
+.br-section h4 { font-size: 0.5625rem; letter-spacing: .12em; color: var(--ink-low); margin: 0 0 4px; text-transform: uppercase; }
+.br-section { border-bottom: 1px solid var(--line-soft); padding-bottom: 8px; }
+.br-note { font-size: 0.6875rem; color: var(--ink-low); padding: 8px 2px; }
+
+/* react-markdown prose */
+.md { font-size: 0.6875rem; line-height: 1.5; color: var(--ink-mid); }
+.md :first-child { margin-top: 0; }
+.md :last-child { margin-bottom: 0; }
+.md p { margin: 0 0 6px; }
+.md h1, .md h2, .md h3 { font-size: 0.75rem; color: var(--ink); margin: 8px 0 4px; }
+.md ul, .md ol { margin: 0 0 6px; padding-left: 18px; }
+.md li { margin: 1px 0; }
+.md strong { color: var(--ink); }
+.md code { font-size: 0.625rem; background: var(--chip-bg); padding: 1px 4px; border-radius: 2px; }
+
+/* ── SignalBoard (#m-signals): 3 lifecycle columns ──────────────────────────── */
+.sig-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.sig-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sig-col-head { display: flex; align-items: center; justify-content: space-between; font-size: 0.53125rem; letter-spacing: .08em; color: var(--ink-low); border-bottom: 1px solid var(--line-soft); padding-bottom: 4px; }
+.sig-col-n { color: var(--ink-mid); }
+
+.sig-card { background: var(--bg2); border: 1px solid var(--line-soft); border-radius: 4px; padding: 7px 8px; display: flex; flex-direction: column; gap: 5px; }
+.sig-head { display: flex; align-items: center; gap: 6px; }
+.sig-head .sp { flex: 1; }
+.sig-conf { font-size: 0.625rem; color: var(--ink-mid); }
+
+.sig-levels { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; }
+.sig-levels div { display: flex; justify-content: space-between; font-size: 0.625rem; }
+.sig-levels span { color: var(--ink-low); font-size: 0.53125rem; letter-spacing: .06em; }
+
+.sig-targets { display: flex; flex-direction: column; gap: 2px; }
+.sig-target { display: flex; align-items: center; gap: 6px; font-size: 0.625rem; }
+.sig-target span { color: var(--ink-low); font-size: 0.53125rem; letter-spacing: .06em; min-width: 20px; }
+.sig-target b { color: var(--ink-mid); }
+
+.sig-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.sig-tag { font-size: 0.5rem; letter-spacing: .04em; color: var(--ink-low); border: 1px solid var(--line); padding: 1px 4px; border-radius: 2px; }
+
+.sig-reason-toggle { display: inline-flex; align-items: center; gap: 3px; background: none; border: none; color: var(--ink-mid); font: inherit; font-size: 0.5625rem; letter-spacing: .04em; cursor: pointer; padding: 0; }
+.sig-reason-toggle .rot { transform: rotate(90deg); }
+.sig-reason { font-size: 0.625rem; line-height: 1.45; color: var(--ink-mid); margin: 0; }
+
+.sig-timeline { display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--line-soft); padding-top: 4px; margin-top: 1px; }
+.sig-tl-row { display: flex; align-items: center; gap: 5px; font-size: 0.5625rem; color: var(--ink-mid); }
+.sig-tl-row .sp { flex: 1; }
+.sig-tl-type { letter-spacing: .04em; }
+.sig-tl-idx { color: var(--ink-low); }
+.sig-tl-ts { color: var(--ink-low); }
+.sig-tl-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--ink-low); flex: none; margin: 0 3px; }
+
+@media (max-width: 1100px) {
+  .br-split { grid-template-columns: 200px 1fr; }
+  .sig-board { grid-template-columns: 1fr; }
+}

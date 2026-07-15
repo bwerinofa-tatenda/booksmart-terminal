@@ -1,0 +1,277 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { ChartController, type ChartControllerOptions } from './ChartController';
+import type { MinuteBar } from './engine/types';
+import type { RafLike } from './engine/scheduler';
+
+/** rAF that never auto-fires (draw scheduling is irrelevant to buffer logic). */
+const noopRaf: RafLike = { request: () => 1, cancel: () => undefined };
+
+interface Harness {
+  controller: ChartController;
+  fireWatchdog: () => void;
+}
+
+let live: ChartController | null = null;
+
+function makeController(): Harness {
+  const canvas = document.createElement('canvas');
+  const wrap = document.createElement('div');
+  const gutter = document.createElement('div');
+  Object.defineProperty(wrap, 'clientWidth', { value: 800, configurable: true });
+  Object.defineProperty(wrap, 'clientHeight', { value: 400, configurable: true });
+  document.body.append(wrap, canvas, gutter);
+
+  let watchdogCb: (() => void) | null = null;
+  const opts: ChartControllerOptions = {
+    canvas,
+    wrap,
+    gutter,
+    raf: noopRaf,
+    decimals: 1,
+    setTimeoutFn: (cb) => {
+      watchdogCb = cb;
+      return 1 as unknown as ReturnType<typeof setTimeout>;
+    },
+    clearTimeoutFn: () => {
+      watchdogCb = null;
+    },
+  };
+  const controller = new ChartController(opts);
+  live = controller;
+  return {
+    controller,
+    fireWatchdog: () => {
+      watchdogCb?.();
+    },
+  };
+}
+
+/** Newest bar of the shared buffer (throws if empty — avoids non-null asserts). */
+function lastBar(c: ChartController): MinuteBar {
+  const b = c.getEngine().getBars().at(-1);
+  if (!b) throw new Error('empty buffer');
+  return b;
+}
+
+function minuteBars(startTs: number, count: number, price = 100): MinuteBar[] {
+  return Array.from({ length: count }, (_, i) => ({
+    time: startTs + i * 60,
+    open: price,
+    high: price + 1,
+    low: price - 1,
+    close: price,
+    volume: 10,
+    bidVolume: 5,
+    askVolume: 5,
+  }));
+}
+
+afterEach(() => {
+  live?.destroy();
+  live = null;
+  document.body.innerHTML = '';
+});
+
+const T0 = 1_704_067_200; // 2024-01-01 00:00:00 UTC (60- and 300-aligned)
+/** Newest raw 1-min epoch of a `minuteBars(T0, n)` buffer. */
+const rawLast = (n: number) => T0 + (n - 1) * 60;
+
+describe('ChartController — history seeding', () => {
+  it('replaceMinuteHistory opens at the live edge (~60% visible)', () => {
+    const { controller } = makeController();
+    // 600 1-min bars aggregate to 120 5M bars.
+    controller.replaceMinuteHistory(minuteBars(T0, 600));
+    const r = controller.getVisibleRange();
+    expect(r.total).toBe(120);
+    expect(r.atLive).toBe(true);
+    expect(r.cnt).toBe(Math.round(120 * 0.6));
+  });
+
+  it('prependMinuteHistory preserves the visible range (view.off shift)', () => {
+    const { controller } = makeController();
+    controller.replaceMinuteHistory(minuteBars(T0, 600)); // → 120 5M bars
+    const before = controller.getVisibleRange();
+    // prepend 300 older 1-min bars (strictly before the oldest) → +60 5M bars
+    controller.prependMinuteHistory(minuteBars(T0 - 300 * 60, 300));
+    const after = controller.getVisibleRange();
+    expect(after.total).toBe(180);
+    // same newest bar remains the visible right edge
+    expect(after.toTs).toBe(before.toTs);
+    expect(after.off).toBe(before.off + 60);
+  });
+
+  it('scrollToTs accepts a ts inside the developing bucket, rejects one past it', () => {
+    const { controller } = makeController(); // default 5M → 300s buckets
+    controller.replaceMinuteHistory(minuteBars(T0, 300, 100));
+    const lastBucket = controller.getVisibleRange().toTs; // developing 5M bucket START
+    if (lastBucket === null) throw new Error('no visible range');
+    // 250s into the 300s developing bucket → in-window (pre-fix used last.time+1).
+    expect(controller.scrollToTs(lastBucket + 250)).toBe(true);
+    // at the next (not-yet-loaded) bucket start → outside the buffer.
+    expect(controller.scrollToTs(lastBucket + 300)).toBe(false);
+    // older than the first loaded bar → outside the buffer.
+    expect(controller.scrollToTs(T0 - 1000)).toBe(false);
+  });
+});
+
+describe('ChartController — reconnect re-hydrate (viewport + collision policy)', () => {
+  it('preserves a scrolled-back viewport (no snap to live)', () => {
+    const { controller } = makeController();
+    controller.replaceMinuteHistory(minuteBars(T0, 600)); // 120 5M bars, at live
+    controller.getEngine().setView({ off: 10, cnt: 30 }); // scroll back
+    const before = controller.getVisibleRange();
+    expect(before.atLive).toBe(false);
+    // reconnect: same window + 100 newer 1-min bars (live edge advanced during the outage)
+    controller.rehydrateMinuteHistory(minuteBars(T0, 700));
+    const after = controller.getVisibleRange();
+    expect(after.total).toBe(140);
+    expect(after.atLive).toBe(false); // did NOT snap to live
+    expect(after.fromTs).toBe(before.fromTs); // same first-visible bar timestamp
+    expect(after.cnt).toBe(before.cnt); // same visible count
+  });
+
+  it('keeps an at-live custom zoom pinned to the new live edge with the same count', () => {
+    const { controller } = makeController();
+    controller.replaceMinuteHistory(minuteBars(T0, 600)); // 120 5M bars
+    controller.getEngine().setView({ off: 100, cnt: 20 }); // at live, custom (non-60%) zoom
+    const before = controller.getVisibleRange();
+    expect(before.atLive).toBe(true);
+    expect(before.cnt).toBe(20);
+    controller.rehydrateMinuteHistory(minuteBars(T0, 700)); // → 140 5M bars
+    const after = controller.getVisibleRange();
+    expect(after.atLive).toBe(true); // still pinned to live
+    expect(after.cnt).toBe(20); // preserved the user's count (NOT recomputed to 60%)
+    expect(after.off).toBe(140 - 20); // pinned to the advanced live edge
+  });
+
+  it('collision policy: initial hydration keeps the client bar; reconnect lets the server bar win', () => {
+    const serverBar = { time: T0, open: 200, high: 200, low: 200, close: 200, volume: 50, bidVolume: 25, askVolume: 25 };
+
+    // -- initial hydration: a client developing bar wins the same-minute collision --
+    const h1 = makeController();
+    h1.controller.applyTrade({ trade_id: 'c', price: 111, volume: 9, side: 'BUY', exchange_timestamp: T0 + 10 });
+    h1.controller.replaceMinuteHistory([{ ...serverBar }]);
+    expect(h1.controller.lastPrice()).toBe(111); // client close won
+    expect(lastBar(h1.controller).volume).toBe(9); // client volume won
+    h1.controller.destroy();
+
+    // -- reconnect re-hydration: the complete server bar wins the same-minute collision --
+    const h2 = makeController();
+    h2.controller.applyTrade({ trade_id: 'c', price: 111, volume: 9, side: 'BUY', exchange_timestamp: T0 + 10 });
+    h2.controller.rehydrateMinuteHistory([{ ...serverBar }]);
+    expect(h2.controller.lastPrice()).toBe(200); // server close won
+    expect(lastBar(h2.controller).volume).toBe(50); // server volume won (complete bar)
+  });
+});
+
+describe('ChartController — live tick apply', () => {
+  it('applyTrade adds volume + drives price when BBO is silent', () => {
+    const { controller } = makeController();
+    controller.replaceMinuteHistory(minuteBars(T0, 300, 100));
+    const volBefore = lastBar(controller).volume;
+    // a trade in the newest raw minute, higher price
+    controller.applyTrade({ trade_id: 'a', price: 105, volume: 7, side: 'BUY', exchange_timestamp: rawLast(300) + 10 });
+    const last = lastBar(controller);
+    expect(last.close).toBe(105);
+    expect(last.high).toBeGreaterThanOrEqual(105);
+    expect(last.volume).toBe(volBefore + 7);
+  });
+
+  it('drops a malformed trade (NaN price/volume) without poisoning the bar', () => {
+    const { controller } = makeController();
+    controller.replaceMinuteHistory(minuteBars(T0, 10, 100));
+    const before = lastBar(controller);
+    // BBO silent → this trade would otherwise drive price + volume.
+    controller.applyTrade({ trade_id: 'bad-v', price: 105, volume: NaN, side: 'BUY', exchange_timestamp: rawLast(10) + 5 });
+    controller.applyTrade({ trade_id: 'bad-p', price: NaN, volume: 7, side: 'BUY', exchange_timestamp: rawLast(10) + 6 });
+    const after = lastBar(controller);
+    expect(after.volume).toBe(before.volume); // neither malformed trade added volume
+    expect(Number.isFinite(after.close)).toBe(true);
+    expect(after.close).toBe(before.close); // price not poisoned
+    // a subsequent VALID trade with a fresh id still applies (dedup ring not consumed)
+    controller.applyTrade({ trade_id: 'good', price: 106, volume: 4, side: 'BUY', exchange_timestamp: rawLast(10) + 7 });
+    expect(lastBar(controller).volume).toBe(before.volume + 4);
+  });
+
+  it('preserves ticks accrued before the initial hydrate (replaceMinuteHistory merges)', () => {
+    const { controller } = makeController();
+    // A trade arrives BEFORE any history load → creates a developing bar.
+    controller.applyTrade({ trade_id: 'pre', price: 111, volume: 9, side: 'BUY', exchange_timestamp: T0 + 600 });
+    expect(controller.newestRawEpoch()).toBe(T0 + 600);
+    // Initial hydrate returns only OLDER history — the accrued bar must survive.
+    controller.replaceMinuteHistory(minuteBars(T0, 5, 100));
+    expect(controller.newestRawEpoch()).toBe(T0 + 600); // not clobbered to T0+240
+    expect(controller.lastPrice()).toBe(111);
+  });
+
+  it('rejects a non-positive price trade (no state mutation; positive retransmit still accepted)', () => {
+    const { controller } = makeController();
+    controller.replaceMinuteHistory(minuteBars(T0, 10, 100));
+    const before = lastBar(controller);
+    // BBO silent → these would otherwise drive price + add volume; a ≤0 price is invalid.
+    controller.applyTrade({ trade_id: 'neg', price: -5, volume: 7, side: 'BUY', exchange_timestamp: rawLast(10) + 5 });
+    controller.applyTrade({ trade_id: 'zero', price: 0, volume: 7, side: 'BUY', exchange_timestamp: rawLast(10) + 6 });
+    const after = lastBar(controller);
+    expect(after.volume).toBe(before.volume); // neither added volume
+    expect(after.close).toBe(before.close); // price/low not corrupted
+    // the same ids retransmitted with a positive price remain eligible (dedup ring untouched)
+    controller.applyTrade({ trade_id: 'neg', price: 106, volume: 4, side: 'BUY', exchange_timestamp: rawLast(10) + 7 });
+    expect(lastBar(controller).volume).toBe(before.volume + 4);
+  });
+
+  it('dedups by trade_id (volume added once)', () => {
+    const { controller } = makeController();
+    controller.replaceMinuteHistory(minuteBars(T0, 10, 100));
+    const t = rawLast(10) + 5;
+    const volBefore = lastBar(controller).volume;
+    controller.applyTrade({ trade_id: 'dup', price: 100, volume: 4, side: 'BUY', exchange_timestamp: t });
+    controller.applyTrade({ trade_id: 'dup', price: 100, volume: 4, side: 'BUY', exchange_timestamp: t + 1 });
+    expect(lastBar(controller).volume).toBe(volBefore + 4);
+  });
+
+  it('skips trades older than the last applied (non-decreasing ts guard)', () => {
+    const { controller } = makeController();
+    controller.replaceMinuteHistory(minuteBars(T0, 10, 100));
+    const base = rawLast(10) + 30;
+    const volBefore = lastBar(controller).volume;
+    controller.applyTrade({ trade_id: 'a', price: 100, volume: 5, side: 'BUY', exchange_timestamp: base });
+    controller.applyTrade({ trade_id: 'b', price: 100, volume: 5, side: 'BUY', exchange_timestamp: base - 10 });
+    expect(lastBar(controller).volume).toBe(volBefore + 5); // second skipped
+  });
+
+  it('PRICE_TICK is primary price for 5s; TRADE adds volume but not price', () => {
+    const { controller, fireWatchdog } = makeController();
+    controller.replaceMinuteHistory(minuteBars(T0, 10, 100));
+    const t = rawLast(10) + 20;
+    controller.applyPriceTick({ price: 101, timestamp: t });
+    expect(lastBar(controller).close).toBe(101);
+    // during BBO window a trade must NOT move price, but must add volume
+    const volBefore = lastBar(controller).volume;
+    controller.applyTrade({ trade_id: 'x', price: 130, volume: 6, side: 'BUY', exchange_timestamp: t + 1 });
+    const afterTrade = lastBar(controller);
+    expect(afterTrade.close).toBe(101); // unchanged — BBO primary
+    expect(afterTrade.volume).toBe(volBefore + 6);
+    // after 5s tick silence, TRADE drives price again
+    fireWatchdog();
+    controller.applyTrade({ trade_id: 'y', price: 140, volume: 3, side: 'BUY', exchange_timestamp: t + 2 });
+    expect(lastBar(controller).close).toBe(140);
+  });
+});
+
+describe('ChartController — product generation token', () => {
+  it('resetForProduct clears buffers + dedup + bumps the generation', () => {
+    const { controller } = makeController();
+    controller.replaceMinuteHistory(minuteBars(T0, 50));
+    const g0 = controller.currentGeneration();
+    const g1 = controller.resetForProduct();
+    expect(g1).toBe(g0 + 1);
+    expect(controller.getEngine().getBars()).toHaveLength(0);
+    expect(controller.oldestRawEpoch()).toBeNull();
+    // a trade_id seen before the reset is no longer deduped
+    controller.replaceMinuteHistory(minuteBars(T0, 5));
+    const t = rawLast(5) + 5;
+    const volBefore = lastBar(controller).volume;
+    controller.applyTrade({ trade_id: 'dup', price: 100, volume: 2, side: 'BUY', exchange_timestamp: t });
+    expect(lastBar(controller).volume).toBe(volBefore + 2);
+  });
+});

@@ -1,0 +1,118 @@
+/**
+ * The reference level overlay — a VERBATIM port of the mockup `draw()` level
+ * rendering (key-level / GEX / zero-γ hlines, COB blocks, liquidity stack/pull
+ * markers, large-trade bubbles, and the right-gutter chip collection). This is
+ * the first consumer of the engine's overlay seam; P4b replaces the injected
+ * static `LevelsData` with live-derived data + per-overlay gears + D10 sizing,
+ * reusing this exact geometry. A second synced canvas is FORBIDDEN — everything
+ * here draws onto the ONE pass's context.
+ */
+
+import type { DrawContext, LevelsData, OverlayFlags } from './types';
+
+/** GEX walls extend the y-range (the ONLY overlay that does — §5 P4a pin). */
+export function levelsYExtras(ov: OverlayFlags, levels: LevelsData | null): number[] {
+  if (!ov.gex || !levels) return [];
+  return levels.gex.map((l) => l.px);
+}
+
+/**
+ * Pre-price layer: kl/gex/zg hlines, COB blocks, stack/pull markers, and the
+ * gutter-chip pushes (mockup `draw()` lines up to the price render).
+ */
+export function drawLevelLines(dc: DrawContext): void {
+  const { ctx: x, W, H, gut, padB, FS, px2y, colors: C, mix, ov, levels, pushGutter } = dc;
+  if (!levels) return;
+
+  const hline = (v: number, color: string, dash: number[], alpha: number) => {
+    const y = px2y(v);
+    x.save();
+    x.strokeStyle = mix(color, alpha);
+    x.setLineDash(dash);
+    x.lineWidth = 1;
+    x.beginPath();
+    x.moveTo(0, y);
+    x.lineTo(W - gut, y);
+    x.stroke();
+    x.restore();
+  };
+
+  if (ov.kl) levels.kl.forEach((l) => hline(l.px, l.cls === 'res' ? C.bear : C.bull, [], 0.55));
+  if (ov.gex) {
+    levels.gex.forEach((l) => hline(l.px, C.acc, [6, 4], 0.8));
+    if (levels.zg) hline(levels.zg.px, C.mid, [2, 3], 0.8);
+  }
+  if (ov.cob) {
+    levels.cob.forEach((l) => {
+      const y = px2y(l.px);
+      const w = Math.min(90, l.size / 8);
+      x.fillStyle = mix(C.mid, 0.5);
+      x.fillRect(W - gut - w, y - 2.5, w, 5);
+    });
+  }
+  if (ov.lqm) {
+    levels.lqm.forEach((m) => {
+      const y = px2y(m.px);
+      const X = W - gut - 116;
+      const up = m.side === 'stack';
+      const col = up ? C.bull : C.bear;
+      x.beginPath();
+      if (up) {
+        x.moveTo(X, y + 5);
+        x.lineTo(X + 10, y + 5);
+        x.lineTo(X + 5, y - 4);
+      } else {
+        x.moveTo(X, y - 5);
+        x.lineTo(X + 10, y - 5);
+        x.lineTo(X + 5, y + 4);
+      }
+      x.closePath();
+      x.fillStyle = col;
+      x.fill();
+      x.lineWidth = 1.5;
+      x.strokeStyle = C.bg;
+      x.stroke();
+      x.fillStyle = C.mid;
+      x.font = `${FS - 1}px Consolas,monospace`;
+      x.textAlign = 'right';
+      x.fillText((up ? 'STACK ' : 'PULL ') + m.lab, X - 4, y + 3);
+    });
+  }
+  void H;
+  void padB;
+
+  // Right-gutter chips (mockup `items` collection — kl, gex, zg, cob).
+  if (ov.kl) levels.kl.forEach((l) => pushGutter({ px: l.px, cls: l.cls, d: l.d }));
+  if (ov.gex) {
+    levels.gex.forEach((l) => pushGutter({ px: l.px, cls: l.cls, d: l.d }));
+    if (levels.zg) pushGutter({ px: levels.zg.px, cls: levels.zg.cls, d: levels.zg.d });
+  }
+  if (ov.cob) levels.cob.forEach((l) => pushGutter({ px: l.px, cls: 'cob', d: l.d }));
+}
+
+/** Post-price layer: large-trade bubbles (mockup `draw()` after the price render). */
+export function drawLargeTrades(dc: DrawContext): void {
+  const { ctx: x, px2y, i2x, vb, vo, colors: C, mix, ov, levels } = dc;
+  if (!levels || !ov.lt) return;
+  const vn = vb.length;
+  levels.lts.forEach((t) => {
+    const vi = t.i - vo;
+    if (vi < 0 || vi >= vn) return;
+    const X = i2x(vi);
+    const Y = px2y(t.px);
+    const r = Math.max(4, Math.sqrt(t.size) * 0.62);
+    x.beginPath();
+    x.arc(X, Y, r, 0, 7);
+    x.fillStyle = mix(t.side === 'B' ? C.bull : C.bear, 0.78);
+    x.fill();
+    x.lineWidth = 2;
+    x.strokeStyle = C.bg;
+    x.stroke();
+    if (t.size >= 150) {
+      x.fillStyle = C.ink;
+      x.font = '8px Consolas,monospace';
+      x.textAlign = 'center';
+      x.fillText(String(t.size), X, Y - r - 3);
+    }
+  });
+}

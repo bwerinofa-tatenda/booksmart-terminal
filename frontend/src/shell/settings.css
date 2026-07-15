@@ -1,0 +1,16 @@
+/* Settings page (D18) — single column of stacked .mod cards (reused from
+   ModuleCard). Font-sizes in rem (D11). */
+.settings-page{max-width:520px;margin:0 auto;padding:16px 16px 40px;display:flex;flex-direction:column;gap:14px}
+.settings-page h2{margin:2px 0 4px;font-size:0.75rem;letter-spacing:.14em;color:var(--ink);font-weight:600;font-family:var(--font-mono)}
+.set-field{display:flex;flex-direction:column;gap:6px}
+.set-field + .set-field{margin-top:12px}
+.set-lab{font-size:0.5625rem;letter-spacing:.14em;color:var(--ink-low);font-weight:600;font-family:var(--font-mono)}
+.set-row{display:flex;align-items:center;gap:8px}
+.set-row label{font-size:0.71875rem}
+.set-kv{display:flex;justify-content:space-between;font-size:0.6875rem;padding:3px 0;border-bottom:1px solid var(--line-soft);font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.set-kv:last-child{border-bottom:none}
+.set-kv .k{color:var(--ink-low)}
+.set-logout{align-self:flex-start;border:1px solid var(--line);border-radius:3px;padding:5px 12px;color:var(--bear);font-size:0.65625rem;font-family:var(--font-mono);letter-spacing:.06em}
+.set-logout:hover{border-color:var(--bear)}
+.set-diag pre{background:var(--bg2);border:1px solid var(--line-soft);border-radius:4px;padding:8px;font-size:0.625rem;line-height:1.4;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-word;color:var(--ink-mid);font-family:var(--font-mono)}
+.set-topics{font-size:0.625rem;color:var(--ink-mid);font-family:var(--font-mono);word-break:break-word}

@@ -1,0 +1,107 @@
+import { type RefObject } from 'react';
+import { Popover } from '../components/Popover';
+import { Seg } from '../components/Seg';
+import { useTheme } from '../theme/theme';
+import { usePeekStore } from '../store/peek';
+import type { Accent } from '../store/theme';
+
+/** Accent swatches — inline hex (literal, not a var read) matching the mockup. */
+const ACCENTS: { id: Accent; hex: string; label: string }[] = [
+  { id: 'gold', hex: '#B9892F', label: 'Gold' },
+  { id: 'ice', hex: '#4896DB', label: 'Ice' },
+  { id: 'violet', hex: '#8F71E3', label: 'Violet' },
+  { id: 'slate', hex: '#7E8C9E', label: 'Slate' },
+];
+
+/**
+ * Quick-settings popover (§5 P3): theme / accent / product tint / up-down / peek.
+ * Anchored to the top-bar settings button via the P0 Popover (portal, outside-click,
+ * focus-trapped). Deeper settings live on the Settings PAGE (D18).
+ */
+export function SettingsPopover({
+  open,
+  onClose,
+  anchorRef,
+}: {
+  open: boolean;
+  onClose: () => void;
+  anchorRef: RefObject<HTMLElement | null>;
+}) {
+  const { effective, accent, tint, updown, setTheme, setAccent, setTint, setUpdown } = useTheme();
+  const { show, position, setShow, setPosition } = usePeekStore();
+
+  return (
+    <Popover open={open} onClose={onClose} anchorRef={anchorRef} align="end">
+      <h4>APPEARANCE</h4>
+      <Seg
+        ariaLabel="Theme"
+        value={effective}
+        onChange={setTheme}
+        options={[
+          { value: 'dark', label: 'DARK' },
+          { value: 'light', label: 'LIGHT' },
+        ]}
+      />
+      <hr />
+      <h4>ACCENT</h4>
+      <div className="swatches">
+        {ACCENTS.map((a) => (
+          <button
+            key={a.id}
+            type="button"
+            className="sw"
+            aria-pressed={!tint && accent === a.id}
+            title={a.label}
+            style={{ background: a.hex }}
+            onClick={() => {
+              setTint(false);
+              setAccent(a.id);
+            }}
+          />
+        ))}
+      </div>
+      <div className="row" style={{ marginTop: 6 }}>
+        <input
+          type="checkbox"
+          id="set-tint"
+          checked={tint}
+          onChange={(e) => setTint(e.target.checked)}
+        />
+        <label htmlFor="set-tint">
+          Product tint <span className="low">(accent follows GC/ES/NQ)</span>
+        </label>
+      </div>
+      <hr />
+      <h4>UP / DOWN COLORS</h4>
+      <Seg
+        ariaLabel="Up/down palette"
+        value={updown}
+        onChange={setUpdown}
+        options={[
+          { value: 'classic', label: 'GREEN / RED' },
+          { value: 'cb', label: 'CB-SAFE BLUE / ORANGE' },
+        ]}
+      />
+      <hr />
+      <h4>PEEK PANEL (ES / NQ)</h4>
+      <div className="row">
+        <input
+          type="checkbox"
+          id="set-pk-show"
+          checked={show}
+          onChange={(e) => setShow(e.target.checked)}
+        />
+        <label htmlFor="set-pk-show">Show sibling peek</label>
+      </div>
+      <Seg
+        ariaLabel="Peek position"
+        value={position}
+        onChange={setPosition}
+        options={[
+          { value: 'bottom', label: 'BOTTOM' },
+          { value: 'top', label: 'TOP' },
+        ]}
+      />
+    </Popover>
+  );
+}

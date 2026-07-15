@@ -1,0 +1,169 @@
+/**
+ * Key-level table model (§5 P7 "KeyLevels columns"). The wire has NO
+ * `level_type`/`sources`/`score`/`block flag`/`naked` fields (P4b composition note),
+ * and the LIVE `LIQUIDITY_KEY_LEVEL` event carries NO `timestamp` — so the module's
+ * AGE column (now − `timestamp`, the D-H9 history field) is sourced from
+ * `get_history liquidity_levels` (ISO `timestamp`, coerced via `lib/historyRow`),
+ * cross-referenced against LIVE COB blocks (BLK, ε=3 ticks) + LIVE naked reactions
+ * (NAKED, 1 tick). Pure — the module owns fetch + render, this owns the transforms.
+ */
+
+import { finiteNumber, str } from '../../lib/guard';
+
+/** A live COB resting block (COB_SNAPSHOT.blocks) — BLK cross-ref source. */
+export interface CobBlockRef {
+  price: number;
+}
+
+/** A latest-per-level naked flag (LEVEL_REACTION) — NAKED cross-ref source. */
+export interface NakedRef {
+  price: number;
+  naked: boolean;
+}
+
+/** One displayed key level (deduped to the newest row per tick-rounded zone). */
+export interface KeyLevelRow {
+  price: number;
+  role: string;
+  event: string;
+  restVol: number | null;
+  persistPct: number | null;
+  distTicks: number | null;
+  widthTicks: number | null;
+  ts: number | null;
+  blk: boolean;
+  naked: boolean;
+}
+
+/** The external-sort numeric fields (the P0 DataTable headers are noninteractive). */
+export type KeyLevelSortField = 'price' | 'restVol' | 'persistPct' | 'distTicks' | 'widthTicks' | 'age';
+
+export const KEY_LEVEL_SORT_FIELDS: readonly { value: KeyLevelSortField; label: string }[] = [
+  { value: 'distTicks', label: 'DIST' },
+  { value: 'price', label: 'PRICE' },
+  { value: 'restVol', label: 'REST VOL' },
+  { value: 'persistPct', label: 'PERSIST' },
+  { value: 'widthTicks', label: 'WIDTH' },
+  { value: 'age', label: 'AGE' },
+];
+
+function roundTick(price: number, tick: number): number {
+  return tick > 0 ? Math.round(price / tick) * tick : price;
+}
+
+/**
+ * ROLE → Badge (support bull, resistance bear, contested/other warn). `warn` is a
+ * phase CSS class on a neutral Badge (the built Badge is bull/bear/neut only).
+ */
+export function roleBadge(role: string): { variant: 'bull' | 'bear' | 'neut'; cls?: string } {
+  const r = role.toLowerCase();
+  if (r === 'support') return { variant: 'bull' };
+  if (r === 'resistance') return { variant: 'bear' };
+  return { variant: 'neut', cls: 'warn' }; // contested + any other
+}
+
+/**
+ * Build the displayed key-level rows from coerced `get_history liquidity_levels`
+ * rows: dedup to the NEWEST row per tick-rounded `price_zone` (the current level
+ * set), then cross-ref BLK (a COB block within ε=3 ticks) + NAKED (a naked reaction
+ * within 1 tick). Rows lacking a finite `price_zone` are dropped.
+ */
+export function buildKeyLevels(
+  rows: readonly Record<string, unknown>[],
+  cobBlocks: readonly CobBlockRef[],
+  naked: readonly NakedRef[],
+  tick: number,
+  epsilonTicks = 3,
+): KeyLevelRow[] {
+  const byZone = new Map<number, Record<string, unknown>>();
+  for (const row of rows) {
+    const price = finiteNumber(row.price_zone);
+    if (price === null) continue;
+    const key = roundTick(price, tick);
+    const prev = byZone.get(key);
+    // newest timestamp wins (rows arrive ascending, but be order-independent)
+    if (prev === undefined || (finiteNumber(row.timestamp) ?? -Infinity) >= (finiteNumber(prev.timestamp) ?? -Infinity)) {
+      byZone.set(key, row);
+    }
+  }
+
+  const blkEps = Math.max(0, epsilonTicks) * tick;
+  const nakedEps = tick;
+
+  const out: KeyLevelRow[] = [];
+  for (const row of byZone.values()) {
+    const price = finiteNumber(row.price_zone);
+    if (price === null) continue;
+    const blk = cobBlocks.some((b) => Math.abs(b.price - price) <= blkEps);
+    const isNaked = naked.some((n) => n.naked && Math.abs(n.price - price) <= nakedEps);
+    out.push({
+      price,
+      role: str(row.role) ?? '—',
+      event: str(row.event_type) ?? '—',
+      restVol: finiteNumber(row.avg_volume),
+      persistPct: finiteNumber(row.persistence_pct),
+      distTicks: finiteNumber(row.distance_ticks),
+      widthTicks: finiteNumber(row.zone_width_ticks),
+      ts: finiteNumber(row.timestamp),
+      blk,
+      naked: isNaked,
+    });
+  }
+  return out;
+}
+
+/** Sort value for a field (AGE sorts on `ts` — smaller ts = older = larger age). */
+function sortValue(r: KeyLevelRow, field: KeyLevelSortField): number | null {
+  switch (field) {
+    case 'price':
+      return r.price;
+    case 'restVol':
+      return r.restVol;
+    case 'persistPct':
+      return r.persistPct;
+    case 'distTicks':
+      return r.distTicks;
+    case 'widthTicks':
+      return r.widthTicks;
+    case 'age':
+      // AGE asc = youngest first = newest ts first; sort on ts with the direction inverted.
+      return r.ts === null ? null : -r.ts;
+  }
+}
+
+/** External sort: nulls always sink to the bottom; `dir` toggles asc/desc otherwise. */
+export function sortKeyLevels(
+  rows: readonly KeyLevelRow[],
+  field: KeyLevelSortField,
+  dir: 'asc' | 'desc',
+): KeyLevelRow[] {
+  const mult = dir === 'asc' ? 1 : -1;
+  return [...rows].sort((a, b) => {
+    const av = sortValue(a, field);
+    const bv = sortValue(b, field);
+    if (av === null && bv === null) return 0;
+    if (av === null) return 1;
+    if (bv === null) return -1;
+    return (av - bv) * mult;
+  });
+}
+
+/** The nearest level by absolute `distance_ticks` (strip NEAREST LVL chip). */
+export function nearestLevel(rows: readonly KeyLevelRow[]): KeyLevelRow | null {
+  let best: KeyLevelRow | null = null;
+  for (const r of rows) {
+    if (r.distTicks === null) continue;
+    if (best === null || Math.abs(r.distTicks) < Math.abs(best.distTicks ?? Infinity)) best = r;
+  }
+  return best;
+}
+
+/** Compact age (now − ts): `Ns` / `Nm` / `Nh` / `Nd`; `—` when ts is null. */
+export function fmtAge(ts: number | null, nowMs: number): string {
+  if (ts === null) return '—';
+  const age = Math.max(0, Math.floor(nowMs / 1000) - ts);
+  if (age < 60) return `${age}s`;
+  if (age < 3600) return `${Math.floor(age / 60)}m`;
+  if (age < 86400) return `${Math.floor(age / 3600)}h`;
+  return `${Math.floor(age / 86400)}d`;
+}
