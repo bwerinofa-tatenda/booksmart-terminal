@@ -2,7 +2,7 @@
 
 Each serializer converts a Python event to a dict matching the frontend contract
 defined in frontend/src/types/events.ts. All output dicts include an 'eventType'
-field matching the EventType enum in frontend/src/services/datasource/DataSource.ts.
+field matching the ContractEventType union in frontend/src/types/events.ts.
 """
 
 from __future__ import annotations

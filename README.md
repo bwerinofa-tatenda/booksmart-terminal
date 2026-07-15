@@ -381,6 +381,8 @@ docker compose logs -f booksmart
 docker compose down
 ```
 
+**Security:** the base-only invocation above is for a **trusted/local host only** — it publishes NATS (4222/8222, no auth) and Postgres (5432, default password) to the host. A public/internet-facing deploy MUST add the Caddy overlay (`-f docker-compose.yml -f deploy/docker-compose.caddy.yml`, which clears those host ports so Caddy is the only exposed service) **and** a cloud firewall (Docker's DNAT bypasses host `ufw`). Never expose the base compose's NATS/Postgres ports publicly. See `deploy/HARDENING.md`; for the frontend edge use `scripts/deploy.ps1` (Frontend section below).
+
 ### First-run checklist
 
 1. `docker compose ps` — confirm TimescaleDB, NATS, and rithmic-bridge are healthy/running

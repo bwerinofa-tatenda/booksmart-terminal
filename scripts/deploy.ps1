@@ -536,6 +536,36 @@ if ($crashed) {
 }
 Write-Host "Health gate PASSED (app, watchdog, rithmic-bridge healthy)."
 
+# --- CADDY EDGE CHECK (Phase 10) --------------------------------------------
+# The health gate above watches only the three app containers; caddy - the public
+# TLS edge that serves frontend/dist and reverse-proxies /ws/* - is not in
+# $Services, and a failed Recreate-Caddy is only a warning, so without this the
+# deploy could print "healthy" while the public frontend is down or serving the
+# pre-swap dist. Surface a caddy crash-loop and an unreachable edge here. Advisory
+# (mirrors the ingest-loss style below): a caddy-only problem does not roll back
+# the healthy backend, but it is made loud instead of hidden.
+$caddyContainer = "booksmart-caddy-1"
+Write-Host ""
+Write-Host "Caddy edge check: watching $caddyContainer for ~35s (crash-loop guard) ..."
+if (Test-CrashLoop -Containers @($caddyContainer) -Samples 7 -IntervalSeconds 5) {
+    Write-Warning "CADDY EDGE DOWN: $caddyContainer is not staying up - the public frontend/TLS edge is unavailable (backend is healthy). Inspect: docker logs $caddyContainer. Advisory only; app deploy not blocked."
+}
+else {
+    # Best-effort SPA smoke, non-fatal: a transient Let's-Encrypt/TLS-provisioning
+    # delay must not hard-fail an otherwise-good deploy, but a persistent outage is
+    # surfaced. Query caddy's in-container admin API (localhost:2019, on by default)
+    # rather than the public https:// endpoint - it needs no CADDY_DOMAIN / SNI /
+    # valid cert and answers 200 only when caddy is running AND loaded its config (a
+    # broken Caddyfile or missing frontend/dist mount fails config load).
+    docker exec $caddyContainer wget -q -O /dev/null http://localhost:2019/config/
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warning "CADDY SMOKE FAILED: $caddyContainer did not answer its admin API - the frontend edge may still be provisioning TLS or failed to load its config. Verify https://<CADDY_DOMAIN>/ serves the SPA. Advisory only; app deploy not blocked."
+    }
+    else {
+        Write-Host "Caddy edge check PASSED ($caddyContainer up and serving its config)."
+    }
+}
+
 # Ingest-loss advisory (Phase 5, C-1): warn but never fail if any ingest_loss
 # rows landed in the last 10 minutes. A loss row means a batch was dropped
 # before commit and data_coverage was force-closed to preserve the gap.

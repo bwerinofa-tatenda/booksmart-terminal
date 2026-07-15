@@ -3,14 +3,17 @@
 //
 // Fails (exit 1) if any legacy `client/` reference survives in an operational or code
 // file. Replaces the earlier single `rg "client/"` grep with a script that ALSO catches
-// `client\` (backslash), `./client`, `.\client`, and `cd client`, case-insensitively.
+// `client\` (backslash), `./client`, `.\client`, `cd client`, `pushd client`, and
+// `--prefix client`, case-insensitively.
 //
 // Scans BOTH tracked (`git ls-files`) and untracked-but-not-ignored
 // (`git ls-files --others --exclude-standard`) text files. Prunes `.git`, `node_modules`,
-// binaries, and `dist*` build output. Descriptive/historical surfaces are excluded exactly
-// like `docs/` (see isExcludedPath): the sprint plan/spec docs, the session bootstraps,
-// `AGENTS.md`, and the `tasks/` and `tests/` trees legitimately cite `client/src` paths as
-// history. `git show <sha>:client/...` history references are allowed on any line.
+// binaries, and the exact `dist` / `dist.next` / `dist.rollback` build-output dirs.
+// UTF-16 text (e.g. PowerShell 5.1 `Out-File`) is BOM-detected and decoded so those
+// files are scanned rather than skipped as binary. Descriptive/historical surfaces are
+// excluded exactly like `docs/` (see isExcludedPath): the sprint plan/spec docs, the
+// session bootstraps, `AGENTS.md`, and the `tasks/` and `tests/` trees legitimately cite
+// `client/src` paths as history. `git show <sha>:client/...` history refs are allowed.
 //
 // IO/parse errors are treated as FAILURES (a file the gate cannot read is not "clean").
 // Exit 1 on any hit or failure; exit 0 only when the operational surface is clean.
@@ -23,15 +26,17 @@ const REPO_ROOT = execFileSync('git', ['rev-parse', '--show-toplevel'], {
   encoding: 'utf8',
 }).trim();
 
-// The five legacy patterns, case-insensitive:
-//   client/   client\   ./client   .\client   cd client
-const HIT = /client[/\\]|\.[/\\]client|cd\s+client/i;
+// The legacy patterns, case-insensitive:
+//   client/   client\   ./client   .\client   cd client   pushd client   --prefix client
+const HIT = /client[/\\]|\.[/\\]client|cd\s+client|pushd\s+client|--prefix\s+client/i;
 
 // `git show <sha>:client/...` history references are allowed (they point at deleted history).
 const GIT_HISTORY_REF = /git\s+show\b[^\n]*:client\//i;
 
-// Directory / build-output prunes: .git, node_modules, dist, dist.next, dist.rollback, …
-const PRUNE_DIR = /(^|\/)(\.git|node_modules|dist[^/]*)(\/|$)/;
+// Directory / build-output prunes: .git, node_modules, and the EXACT build-output dirs
+// dist, dist.next, dist.rollback (not any segment merely starting with "dist", which
+// would silently skip e.g. scripts/distribute.ps1 or a district/ dir).
+const PRUNE_DIR = /(^|\/)(\.git|node_modules|dist|dist\.next|dist\.rollback)(\/|$)/;
 
 // Known-binary extensions (also caught by the NUL-byte content check below).
 const BINARY_EXT = new Set([
@@ -91,11 +96,21 @@ for (const rel of files) {
     continue;
   }
 
-  if (buf.includes(0)) continue; // NUL byte → binary, not a text file
-
+  // UTF-16 text (PowerShell 5.1 `Out-File` default) is full of NUL bytes and would be
+  // skipped as "binary" by the NUL check. Detect a UTF-16 BOM first and decode with the
+  // matching encoding so those files ARE scanned; apply the NUL→binary skip only to
+  // files with no BOM (genuinely binary).
   let text;
   try {
-    text = buf.toString('utf8');
+    if (buf.length >= 2 && buf[0] === 0xff && buf[1] === 0xfe) {
+      text = buf.toString('utf16le'); // UTF-16 LE BOM
+    } else if (buf.length >= 2 && buf[0] === 0xfe && buf[1] === 0xff) {
+      text = Buffer.from(buf).swap16().toString('utf16le'); // UTF-16 BE → byte-swap → LE
+    } else if (buf.includes(0)) {
+      continue; // NUL byte, no UTF-16 BOM → genuinely binary, not a text file
+    } else {
+      text = buf.toString('utf8');
+    }
   } catch (err) {
     failures.push(`${rel}: decode error (${err.message})`);
     continue;
