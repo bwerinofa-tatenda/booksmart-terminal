@@ -19,10 +19,12 @@ import type { ProductId } from '../../products/registry';
 import { type SignalCard, useSignalStore } from '../../store/signals';
 import { BriefsReader } from './BriefsReader';
 import { SignalBoard } from './SignalBoard';
+import { IntelTabs } from './specialists/IntelTabs';
 import { ageLabel } from './format';
 import { useBriefs } from './useBriefs';
 import { useSignalEvents } from './useSignalEvents';
 import './intel.css';
+import './specialists/specialists.css';
 
 const EMPTY: readonly SignalCard[] = [];
 
@@ -60,6 +62,7 @@ function IntelDashboard({ product }: { product: ProductId }) {
     <section className="page">
       <div className="dash">
         <SummaryStrip title="INTEL">
+          <IntelTabs product={product} active="intel" />
           <Chip k="LATEST BRIEF" goto="m-briefs">
             {latestBriefChip}
           </Chip>

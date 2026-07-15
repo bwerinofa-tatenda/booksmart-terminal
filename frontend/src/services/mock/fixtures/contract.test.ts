@@ -31,7 +31,7 @@ describe('contract enumerations match ws_contract.json', () => {
 
   it('history domains equal the contract history keys', () => {
     expect(new Set(CONTRACT_HISTORY_DOMAINS)).toEqual(new Set(Object.keys(contract.history)));
-    expect(CONTRACT_HISTORY_DOMAINS).toHaveLength(22);
+    expect(CONTRACT_HISTORY_DOMAINS).toHaveLength(25);
   });
 });
 

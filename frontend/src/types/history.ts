@@ -7,7 +7,7 @@
  * empty `rows` page is terminal.
  */
 
-/** The exact 22 keys of `ws_contract.history` (order matches the file). */
+/** The exact 25 keys of `ws_contract.history` (order matches the file). */
 export const CONTRACT_HISTORY_DOMAINS = [
   'delta',
   'session_cvd',
@@ -31,6 +31,10 @@ export const CONTRACT_HISTORY_DOMAINS = [
   'signal_events',
   'market_briefs',
   'coverage',
+  // P12-0 specialist-runtime domains (booksmart_data staging_* tables).
+  'specialist_findings',
+  'fusion_panels',
+  'staging_market_briefs',
 ] as const;
 
 export type ContractHistoryDomain = (typeof CONTRACT_HISTORY_DOMAINS)[number];
