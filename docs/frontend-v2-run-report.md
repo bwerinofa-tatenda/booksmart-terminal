@@ -161,3 +161,17 @@ Operator: "another model council of gpt xhigh + fable xhigh after all the fixes 
 **Meta:** the per-phase Opus-max reviews + the Fable milestone review together caught 3 real-backend defects (1 BLOCKING + 2 MAJOR) that ALL mock-based gates passed green — validating the layered review regime and the divergence-sweep focus.
 
 ⛔ **HALTED at operator pause after P5+P6.**
+
+## P7+P8+P9 (structure + options + intel) — 2026-07-15
+
+**P7 structure (`3c7acf8`):** Opus-max → 1 MAJOR fixed (shared useRangeHistory hardcoded cursor 'timestamp' but level_reactions keys on 'ts' → threaded a cursorField param; verified delta/svi/svi_alerts all serialize 'timestamp' so P5 unaffected). FORWARD-LOG: liquidity_levels + volume_profile flipped to ISO; KeyLevels AGE + VolumeProfile date coerced.
+
+**P8 options (`4b2b829`):** Opus-max → MINOR-ONLY. FORWARD-LOG: hedging/uoa/options_snapshots flipped; per-domain wire cursor verified (uoa='timestamp' from DB ts; options_snapshots='ts' from DB fetched_at); UOA enum drift fixed; STRONG_* bucket direction kept (unmapped on wire — the implementer corrected the directive). Instrument keying ruled correct (backend _active_root() fallback).
+
+**P9 intel (`9c503b1`):** Opus-max → 3 MAJOR fixed: signal feed lifted to shell (chart pins were never live); parseBrief no longer drops numbered-list bodies; REVERSED update_type handled as terminal (=INVALIDATED, verified vs outcomes.py — plan §5 P9 omitted it, flagged). New store/signals is the single signal source; chart useOverlayData derives pins off the hot path.
+
+**Fable P7-P9 milestone review (fixes `c9c27cf`):** HAS-MAJOR-OR-BLOCKING — per-phase fixes + cursorField pattern (7 sites) + shell-feed structure + REVERSED mapping all RATIFIED; the sweep found 6 live-backend residuals the mock hides: (1) tz-less UTC signal ts parsed as local; (2) no D-H1 connection gate on any P7-P9 hydrate (systemic — silently die on live cold start); (3) SIGNAL_* topics only chart/intel; (4) mergeById stale-wins; (5) OPTIONS_LADDER latest-only + no client cache (dark a cycle after nav); (6) cross-product signal bleed on the shared DB. All frontend-fixable ones fixed (shared isoToEpochSeconds; shared connectionGate applied to all 5 hydrates + consolidated the chart's copies; SIGNAL_* to BASE_TOPICS; incoming-wins reload; client latest-frame cache; instrument filter). 543 tests green.
+
+**Operator flags:** cross-product backend query scoping (needs instrument filter before the shared-spine cutover); client-latest-cache vs backend-replay-on-subscribe architecture; the REVERSED plan-gap (§5 P9 should list 5 update_types).
+
+**Meta:** across P7-P9, the layered reviews (3 per-phase Opus-max + the Fable milestone) caught 1+0+3+6 = 10 real-backend defects that ALL mock gates passed green — the divergence-sweep discipline (flip mock domains to ISO + hunt real-vs-mock) is the sprint's highest-leverage practice.
