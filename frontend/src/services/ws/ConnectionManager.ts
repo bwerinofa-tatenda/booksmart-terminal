@@ -20,6 +20,7 @@ import {
 } from '../datasource/DataSource';
 import { RpcDisconnectedError, RpcManager } from './rpc';
 import { isReplyFrame, type WorkerCommand, type WorkerMessage } from './protocol';
+import { isLatestOnlyTopic } from './latestFrameCache';
 import { dedupeTopics } from './topics';
 
 /* -- worker handle (injectable for tests) ---------------------------------- */
@@ -65,6 +66,9 @@ export class ManagedConnection {
   private desiredTopics: readonly ContractEventType[] = [];
   private snapshot: ConnectionSnapshot = idleSnapshot();
   private lastHello: Record<string, unknown> | null = null;
+  // Fix 5: last frame of each LATEST-ONLY event type (e.g. OPTIONS_LADDER), replayed to a
+  // NEW subscriber so a late subscribe mid-cycle isn't dark until the next connect-only replay.
+  private readonly latestFrames = new Map<ContractEventType, Record<string, unknown>>();
   private disposed = false;
 
   constructor(url: string, token: string | undefined, options: ManagedConnectionOptions = {}) {
@@ -130,6 +134,9 @@ export class ManagedConnection {
     const eventType = frame.eventType;
     if (typeof eventType !== 'string') return;
     if (eventType === 'HELLO') this.lastHello = frame;
+    if (isLatestOnlyTopic(eventType as ContractEventType)) {
+      this.latestFrames.set(eventType as ContractEventType, frame);
+    }
     const cbs = this.listeners.get(eventType as ContractEventType);
     if (cbs) for (const cb of cbs) cb(frame);
   }
@@ -148,6 +155,10 @@ export class ManagedConnection {
       this.listeners.set(eventType, set);
     }
     set.add(cb);
+    // Fix 5: replay the cached latest frame to THIS new subscriber only (never re-delivered
+    // to existing subs), so a late subscribe to a latest-only topic isn't dark for a cycle.
+    const cached = this.latestFrames.get(eventType);
+    if (cached !== undefined) cb(cached);
     return () => {
       set.delete(cb);
     };

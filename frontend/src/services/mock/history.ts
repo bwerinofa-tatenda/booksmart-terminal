@@ -422,7 +422,8 @@ const ROW_BUILDERS: Record<ContractHistoryDomain, RowBuilder> = {
   market_briefs: (_p, rng, createdAt) => ({
     id: randInt(rng, 1, 999999),
     created_at: createdAt,
-    brief_type: pick(rng, ['killzone', 'session', 'weekly'] as const),
+    // Real backend vocabulary (briefs/repository.py): market / daily / weekly.
+    brief_type: pick(rng, ['market', 'daily', 'weekly'] as const),
     killzone: pick(rng, ['NY1', 'LONDON', 'ASIA'] as const),
   }),
   coverage: (p, rng, endTs) => ({

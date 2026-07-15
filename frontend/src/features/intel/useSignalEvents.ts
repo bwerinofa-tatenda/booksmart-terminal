@@ -5,13 +5,16 @@
  *
  * The wire cursor is `timestamp` (history_api `normalize_signal_event_history` →
  * `_iso(row.ts)`; the DB column `ts` is SERIALIZED as `timestamp`), coerced
- * ISO→epoch via the shared `lib/historyRow`.
+ * ISO→epoch via the shared `lib/historyRow`. The one-shot history seed is gated on
+ * connected (D-H1); while Intel is mounted, live `SIGNAL_UPDATED` frames are appended
+ * to the matching signal's timeline so a `TARGET_HIT` shows immediately (§5 P9).
  */
 
 import { useEffect, useState } from 'react';
 import { useDataSource } from '../../app/dataSourceContext';
 import { finiteNumber, isArray, isObject, str } from '../../lib/guard';
 import { normalizeHistoryRows } from '../../lib/historyRow';
+import { onEachConnect } from '../../services/datasource/connectionGate';
 import type { ProductId } from '../../products/registry';
 
 const EVENTS_LIMIT = 500;
@@ -64,9 +67,36 @@ export function useSignalEvents(product: ProductId): SignalEventsMap {
         if (!aborted) setMap(EMPTY);
       }
     };
-    void run();
+    // Seed gated on connected (D-H1); a reconnect re-hydrates (authoritative replace,
+    // which subsumes any live rows appended since the prior seed).
+    const stopGate = onEachConnect(ds, product, () => void run());
+
+    // Live SIGNAL_UPDATED → prepend to the matching signal's timeline while Intel is
+    // mounted (the seed is one-shot), so a TARGET_HIT / STOP_HIT surfaces immediately.
+    // The wire frame carries no ts (serialize_signal_updated), so stamp the client receive
+    // time — it sorts newest-first to the top of the card timeline.
+    const unsub = ds.subscribe(product, 'SIGNAL_UPDATED', (ev) => {
+      if (!isObject(ev)) return;
+      const sid = ev.signal_id;
+      const updateType = str(ev.update_type);
+      if (sid === undefined || sid === null || updateType === null) return;
+      const key = String(sid);
+      const row: SignalEventRow = {
+        timestamp: finiteNumber(ev.timestamp) ?? Math.floor(Date.now() / 1000),
+        updateType,
+        targetIndex: finiteNumber(ev.target_index),
+      };
+      setMap((prev) => {
+        const next = new Map(prev);
+        next.set(key, [row, ...(next.get(key) ?? [])]); // newest-first
+        return next;
+      });
+    });
+
     return () => {
       aborted = true;
+      stopGate();
+      unsub();
     };
   }, [ds, product]);
 

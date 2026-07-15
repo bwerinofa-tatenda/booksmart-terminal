@@ -17,6 +17,7 @@ import { finiteNumber, isArray, isObject } from '../../lib/guard';
 import { normalizeHistoryRows } from '../../lib/historyRow';
 import type { HistogramBin } from '../../components/micro/Histogram';
 import type { DataSource } from '../../services/datasource/DataSource';
+import { onEachConnect } from '../../services/datasource/connectionGate';
 import type { ProductId } from '../../products/registry';
 
 const REFRESH_MS = 5 * 60_000;
@@ -56,10 +57,13 @@ export function useKeyLevelHistory(product: ProductId, enabled = true): KeyLevel
         if (!aborted) setState({ rows: [], status: 'error' });
       }
     };
-    void run();
+    // Gate the initial hydrate on connected (D-H1) + re-hydrate on reconnect; the 5-min
+    // refresh interval is the periodic backstop once connected.
+    const stopGate = onEachConnect(ds, product, () => void run());
     const id = setInterval(() => void run(), REFRESH_MS);
     return () => {
       aborted = true;
+      stopGate();
       clearInterval(id);
     };
   }, [ds, product, enabled]);
@@ -110,10 +114,13 @@ export function useVolumeProfileSnapshot(product: ProductId, enabled = true): Vo
         if (!aborted) setState({ bins: [], date: null, status: 'error' });
       }
     };
-    void run();
+    // Gate the initial hydrate on connected (D-H1) + re-hydrate on reconnect; the 5-min
+    // refresh interval is the periodic backstop once connected.
+    const stopGate = onEachConnect(ds, product, () => void run());
     const id = setInterval(() => void run(), REFRESH_MS);
     return () => {
       aborted = true;
+      stopGate();
       clearInterval(id);
     };
   }, [ds, product, enabled]);

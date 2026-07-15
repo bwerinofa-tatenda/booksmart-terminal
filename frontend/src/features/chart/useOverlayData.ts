@@ -14,8 +14,7 @@ import { useEffect, useRef } from 'react';
 import { useDataSource } from '../../app/dataSourceContext';
 import type { ProductId } from '../../products/registry';
 import type { ProductFacts } from '../../types/hello';
-import type { DataSource } from '../../services/datasource/DataSource';
-import { useConnectionStore } from '../../store/connection';
+import { runWhenConnected } from '../../services/datasource/connectionGate';
 import { OVERLAY_DEFAULTS, useOverlaySettingsStore } from '../../store/overlaySettings';
 import { getSignalsFor, useSignalStore } from '../../store/signals';
 import { finiteNumber, isArray, isObject } from '../../lib/guard';
@@ -54,21 +53,6 @@ const DAILY_LEVELS_LIMIT = 6; // PDH/PDL + last-5 weekly extremes
 
 function sideBS(side: string): 'B' | 'S' {
   return /sell/i.test(side) ? 'S' : 'B';
-}
-
-/** Run `fn` now if connected, else once the product's connection connects (D-H1). */
-function runWhenConnected(ds: DataSource, product: ProductId, fn: () => void): () => void {
-  if (ds.connectionState(product).state === 'connected') {
-    fn();
-    return () => {};
-  }
-  const unsub = useConnectionStore.subscribe((s) => {
-    if (s.byProduct[product]?.state === 'connected') {
-      unsub();
-      fn();
-    }
-  });
-  return unsub;
 }
 
 export function useOverlayData(

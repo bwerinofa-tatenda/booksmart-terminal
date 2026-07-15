@@ -115,3 +115,46 @@ describe('ManagedConnection dispatch + rpc', () => {
     expect(conn.getLastHello()).toEqual({ eventType: 'HELLO', product: { x: 1 }, server: { y: 2 } });
   });
 });
+
+describe('ManagedConnection latest-frame cache (Fix 5 — late-subscriber replay)', () => {
+  it('replays the cached latest OPTIONS_LADDER frame to a subscriber that arrived AFTER it', () => {
+    const fake = makeFakeWorker();
+    const conn = new ManagedConnection('ws://x', undefined, { workerFactory: () => fake.handle });
+    // A latest-only frame arrives with NO subscriber yet (the ~10-20min connect-only cadence).
+    const frame1 = { eventType: 'OPTIONS_LADDER', ts: 1, spot: 2650 };
+    fake.drive({ type: 'event', event: frame1 });
+    // Late subscribe (e.g. navigating to /options mid-cycle) → immediately gets the cached frame.
+    const cb = vi.fn();
+    conn.subscribe('OPTIONS_LADDER', cb);
+    expect(cb).toHaveBeenCalledTimes(1);
+    expect(cb).toHaveBeenCalledWith(frame1);
+    // A newer frame supersedes the cache (replace semantics) + reaches the live subscriber.
+    const frame2 = { eventType: 'OPTIONS_LADDER', ts: 2, spot: 2660 };
+    fake.drive({ type: 'event', event: frame2 });
+    expect(cb).toHaveBeenCalledTimes(2);
+    // A second late subscriber gets ONLY the newest cached frame (no double-delivery of frame1).
+    const cb2 = vi.fn();
+    conn.subscribe('OPTIONS_LADDER', cb2);
+    expect(cb2).toHaveBeenCalledTimes(1);
+    expect(cb2).toHaveBeenCalledWith(frame2);
+  });
+
+  it('does NOT replay a high-rate / non-latest-only stream (TRADE) to a late subscriber', () => {
+    const fake = makeFakeWorker();
+    const conn = new ManagedConnection('ws://x', undefined, { workerFactory: () => fake.handle });
+    fake.drive({ type: 'event', event: { eventType: 'TRADE', price: 1 } });
+    const cb = vi.fn();
+    conn.subscribe('TRADE', cb);
+    expect(cb).not.toHaveBeenCalled(); // TRADE is not cached — only forward live frames
+  });
+
+  it('does not re-deliver the cached frame to an ALREADY-subscribed callback', () => {
+    const fake = makeFakeWorker();
+    const conn = new ManagedConnection('ws://x', undefined, { workerFactory: () => fake.handle });
+    const cb = vi.fn();
+    conn.subscribe('OPTIONS_LADDER', cb); // subscribe BEFORE any frame → nothing to replay
+    expect(cb).not.toHaveBeenCalled();
+    fake.drive({ type: 'event', event: { eventType: 'OPTIONS_LADDER', ts: 1 } });
+    expect(cb).toHaveBeenCalledTimes(1); // the live frame only — not a replay on top
+  });
+});

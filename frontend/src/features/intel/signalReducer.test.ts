@@ -130,4 +130,24 @@ describe('signal store actions', () => {
     expect(gc).toHaveLength(1);
     expect(gc[0].confidence).toBe(0.9);
   });
+
+  it('loadInitial is authoritative — a reload REPLACES a stale in-store card by id (Fix 4)', () => {
+    const st = useSignalStore.getState();
+    // A card sits in the store (e.g. loaded before a product switch away), now STALE.
+    st.loadInitial('gc', [signal({ signalId: 'a', status: 'ACTIVE', confidence: 0.5, timestamp: 10 })]);
+    // Switch back → a fresh authoritative get_signal reload returns the SAME id, advanced.
+    st.loadInitial('gc', [signal({ signalId: 'a', status: 'HIT', confidence: 0.9, timestamp: 10 })]);
+    const gc = useSignalStore.getState().byProduct.gc ?? [];
+    expect(gc).toHaveLength(1);
+    expect(gc[0].status).toBe('HIT'); // incoming (authoritative) wins the id collision
+    expect(gc[0].confidence).toBe(0.9);
+  });
+
+  it('loadInitial keeps a non-colliding existing card (union) while incoming wins collisions', () => {
+    const st = useSignalStore.getState();
+    st.loadInitial('gc', [signal({ signalId: 'a', status: 'ACTIVE', timestamp: 1 })]);
+    st.loadInitial('gc', [signal({ signalId: 'b', status: 'HIT', timestamp: 2 })]);
+    const ids = (useSignalStore.getState().byProduct.gc ?? []).map((s) => s.signalId);
+    expect(new Set(ids)).toEqual(new Set(['a', 'b'])); // 'a' retained, 'b' added
+  });
 });

@@ -26,6 +26,7 @@ import { useDataSource } from '../../app/dataSourceContext';
 import { finiteNumber, isArray, isObject, str } from '../../lib/guard';
 import { normalizeHistoryRows } from '../../lib/historyRow';
 import type { DataSource } from '../../services/datasource/DataSource';
+import { onEachConnect } from '../../services/datasource/connectionGate';
 import type { ProductId } from '../../products/registry';
 
 const REFRESH_MS = 5 * 60_000;
@@ -46,13 +47,16 @@ async function fetchRows(
 export interface HedgingSeed {
   /** score series ascending (numeric); the sparkline live-appends per OPTIONS_LADDER. */
   scores: readonly number[];
+  /** newest seed-row epoch (s), or null. A live cycle at/older than this is already in the
+   *  seed (the 5-min refresh re-fetches it) → the module dedups the sparkline by ts (Fix 8). */
+  newestTs: number | null;
   status: HydrateStatus;
 }
 
 /** Seed the hedging score sparkline (`hedging` wire cursor = `timestamp`). */
 export function useHedgingScoreSeed(product: ProductId, enabled = true): HedgingSeed {
   const ds = useDataSource();
-  const [state, setState] = useState<HedgingSeed>({ scores: [], status: 'loading' });
+  const [state, setState] = useState<HedgingSeed>({ scores: [], newestTs: null, status: 'loading' });
 
   useEffect(() => {
     if (!enabled) return;
@@ -63,19 +67,25 @@ export function useHedgingScoreSeed(product: ProductId, enabled = true): Hedging
         if (aborted) return;
         const rows = normalizeHistoryRows(raw, 'timestamp'); // wire cursor = timestamp
         const scores: number[] = [];
+        let newestTs: number | null = null;
         for (const r of rows) {
           const s = finiteNumber(r.score);
           if (s !== null) scores.push(s);
+          const t = finiteNumber(r.timestamp);
+          if (t !== null && (newestTs === null || t > newestTs)) newestTs = t;
         }
-        setState({ scores, status: 'done' });
+        setState({ scores, newestTs, status: 'done' });
       } catch {
-        if (!aborted) setState({ scores: [], status: 'error' });
+        if (!aborted) setState({ scores: [], newestTs: null, status: 'error' });
       }
     };
-    void run();
+    // Gate the initial hydrate on connected (D-H1) + re-hydrate on reconnect; the 5-min
+    // refresh interval is the periodic backstop once connected.
+    const stopGate = onEachConnect(ds, product, () => void run());
     const id = setInterval(() => void run(), REFRESH_MS);
     return () => {
       aborted = true;
+      stopGate();
       clearInterval(id);
     };
   }, [ds, product, enabled]);
@@ -112,10 +122,13 @@ export function useOptionsSource(product: ProductId, enabled = true): OptionsSou
         if (!aborted) setState({ spotSource: null, provider: null, status: 'error' });
       }
     };
-    void run();
+    // Gate the initial hydrate on connected (D-H1) + re-hydrate on reconnect; the 5-min
+    // refresh interval is the periodic backstop once connected.
+    const stopGate = onEachConnect(ds, product, () => void run());
     const id = setInterval(() => void run(), REFRESH_MS);
     return () => {
       aborted = true;
+      stopGate();
       clearInterval(id);
     };
   }, [ds, product, enabled]);

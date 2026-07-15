@@ -8,15 +8,19 @@
  */
 
 import { finiteNumber, isArray, isObject, str } from '../../lib/guard';
+import { isoToEpochSeconds } from '../../services/ws/protocol';
 import type { SignalCard, SignalTarget } from '../../store/signals';
 
-/** Number, or ISO string → epoch SECONDS, or null. */
+/**
+ * Number, or ISO string → epoch SECONDS, or null. The `get_signal` reply's `timestamp`
+ * is a tz-LESS ISO UTC string (the serializer strips `+00:00`) and, unlike a live frame,
+ * is NOT run through `normalizeFrame` (it rides nested in the REPLY `data`), so the
+ * UTC-assumption is applied HERE — shared with `normalizeEpoch` so both signal paths
+ * (reply + live SIGNAL_CREATED) parse the tz-less UTC epoch identically.
+ */
 export function toEpoch(v: unknown): number | null {
   if (typeof v === 'number' && Number.isFinite(v)) return v;
-  if (typeof v === 'string') {
-    const ms = Date.parse(v);
-    if (!Number.isNaN(ms)) return Math.round(ms / 1000);
-  }
+  if (typeof v === 'string') return isoToEpochSeconds(v);
   return null;
 }
 

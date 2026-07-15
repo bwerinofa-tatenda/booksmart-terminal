@@ -10,11 +10,21 @@
  *
  * Pure side-effect hook: it writes only to the store (no React state) so mounting
  * it never re-renders its host — safe for the chart hot path if ever colocated.
+ *
+ * Cross-product scoping (Fix 6): on the shared `booksmart_data` DB the backend signal
+ * queries (`list_signals`/`get_signal`) carry NO instrument filter, so a product's load
+ * can include a SIBLING product's signals (an NQ pin on the ES axis). `instrument` is the
+ * active product's root symbol (HELLO facts) — cards + live SIGNAL_CREATED whose instrument
+ * doesn't match are dropped at the store WRITE, scoping BOTH the board and the chart pins
+ * (both read the product-keyed slice). Best-effort: a card with no instrument, or a load
+ * before HELLO facts arrive (`instrument === null`), cannot be scoped and is kept — the
+ * REAL fix is a backend instrument filter (FLAGGED for the shared-spine cutover).
  */
 
 import { useEffect } from 'react';
 import { useDataSource } from '../../app/dataSourceContext';
 import { finiteNumber, isArray, isObject, str } from '../../lib/guard';
+import { onEachConnect } from '../../services/datasource/connectionGate';
 import type { ProductId } from '../../products/registry';
 import { type SignalCard, useSignalStore } from '../../store/signals';
 import { parseSignalCard } from './signalCard';
@@ -22,13 +32,22 @@ import { parseSignalCard } from './signalCard';
 const SESSION_LIMIT = 30;
 const SIGNAL_LIMIT = 20; // cap the get_signal fan-out for the newest session
 
-export function useSignalFeed(product: ProductId): void {
+/** A card belongs to the active product when its instrument matches the product root
+ *  (full contract "GCQ6" and the bare root "GC" both start with "GC"). A null root (pre-
+ *  HELLO) or a card with no instrument can't be scoped → kept. Heuristic — see FLAG. */
+function belongsToProduct(cardInstrument: string, root: string | null): boolean {
+  if (root === null || root === '' || cardInstrument === '') return true;
+  return cardInstrument === root || cardInstrument.startsWith(root);
+}
+
+export function useSignalFeed(product: ProductId, instrument: string | null): void {
   const ds = useDataSource();
   const loadInitial = useSignalStore((s) => s.loadInitial);
   const upsertCreated = useSignalStore((s) => s.upsertCreated);
   const applyUpdated = useSignalStore((s) => s.applyUpdated);
 
-  // sessions → signals initial load.
+  // sessions → signals initial load. Gated on connected (D-H1) — the ungated on-mount
+  // request rejected on a live cold start, silently losing the board.
   useEffect(() => {
     let aborted = false;
     const run = async () => {
@@ -54,31 +73,34 @@ export function useSignalFeed(product: ProductId): void {
         const cards: SignalCard[] = [];
         for (const f of fulls) {
           const c = parseSignalCard(f);
-          if (c) cards.push(c);
+          if (c && belongsToProduct(c.instrument, instrument)) cards.push(c);
         }
         if (cards.length > 0) loadInitial(product, cards);
       } catch {
         // board stays empty on error (honest empty-state)
       }
     };
-    void run();
+    const stopGate = onEachConnect(ds, product, () => void run());
     return () => {
       aborted = true;
+      stopGate();
     };
-  }, [ds, product, loadInitial]);
+  }, [ds, product, instrument, loadInitial]);
 
   // live lifecycle.
   useEffect(() => {
     const unsubs = [
       ds.subscribe(product, 'SIGNAL_CREATED', (ev) => {
         const card = parseSignalCard(ev);
-        if (card) upsertCreated(product, card);
+        if (card && belongsToProduct(card.instrument, instrument)) upsertCreated(product, card);
       }),
       ds.subscribe(product, 'SIGNAL_UPDATED', (ev) => {
         if (!isObject(ev)) return;
         const sid = ev.signal_id;
         const updateType = str(ev.update_type);
         if (sid === undefined || sid === null || updateType === null) return;
+        // No instrument on the wire frame; applyUpdated matches by id within the already
+        // instrument-scoped product slice, so it can't touch a sibling product's card.
         applyUpdated(product, {
           signalId: String(sid),
           updateType,
@@ -89,5 +111,5 @@ export function useSignalFeed(product: ProductId): void {
     return () => {
       for (const u of unsubs) u();
     };
-  }, [ds, product, upsertCreated, applyUpdated]);
+  }, [ds, product, instrument, upsertCreated, applyUpdated]);
 }

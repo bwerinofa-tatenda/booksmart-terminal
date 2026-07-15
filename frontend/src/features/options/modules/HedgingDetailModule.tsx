@@ -26,7 +26,7 @@ export function HedgingDetailModule({
   ladderTs: number | null;
 }) {
   const seed = useHedgingScoreSeed(product);
-  const [live, setLive] = useState<readonly number[]>([]);
+  const [live, setLive] = useState<readonly { ts: number; score: number }[]>([]);
   const lastTs = useRef<number | null>(null);
 
   // Live-append the ALL bucket score once per distinct OPTIONS_LADDER `ts`.
@@ -34,10 +34,15 @@ export function HedgingDetailModule({
     if (ladderTs === null || allHedging == null) return;
     if (lastTs.current === ladderTs) return;
     lastTs.current = ladderTs;
-    setLive((prev) => [...prev, allHedging.score].slice(-MAX_LIVE));
+    setLive((prev) => [...prev, { ts: ladderTs, score: allHedging.score }].slice(-MAX_LIVE));
   }, [ladderTs, allHedging]);
 
-  const data = [...seed.scores, ...live];
+  // Dedup by ts: drop live cycles the refreshed 5-min seed now re-covers (ts ≤ seed newest),
+  // so a seed refresh doesn't double-count cycles already live-appended.
+  const liveScores = live
+    .filter((p) => seed.newestTs === null || p.ts > seed.newestTs)
+    .map((p) => p.score);
+  const data = [...seed.scores, ...liveScores];
 
   return (
     <ModuleCard title="HEDGING · COMPOSITE" moduleId="hedging" span={5} detailTo={`/${product}/options/hedging`}>

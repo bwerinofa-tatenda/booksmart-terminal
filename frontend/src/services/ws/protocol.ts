@@ -63,6 +63,29 @@ export function isReplyFrame(frame: Record<string, unknown>): frame is ReplyFram
 const EPOCH_FIELDS = ['ts', 'timestamp'] as const;
 
 /**
+ * ISO-8601 date-time → epoch SECONDS, assuming UTC for a tz-LESS date-time.
+ *
+ * The signal serializers deliberately STRIP the `+00:00` suffix (serializers.py —
+ * SIGNAL_CREATED :375-376, `normalize_signal_full` :478-479), so a signal `timestamp`
+ * arrives as a tz-LESS ISO date-time that MEANS UTC. `Date.parse` reads a no-offset
+ * date-TIME as LOCAL, skewing the epoch by the machine's UTC offset (board ages +
+ * chart pins). We append `Z` when the date-time carries NO tz designator so the epoch
+ * is tz-INDEPENDENT. A string that already carries `Z`/`±HH:MM` is parsed untouched —
+ * every OTHER wire field keeps its offset (the DB columns are `TIMESTAMPTZ`, so both
+ * the live serializers and history `_iso` emit `isoformat()` WITH `+00:00`), so this
+ * rule is UNIVERSAL-safe: a no-op on zoned strings, a correction only on the tz-less
+ * (signal) ones. A non-date-time / unparseable string returns null.
+ */
+export function isoToEpochSeconds(v: string): number | null {
+  // Only a date-TIME (`T`) with no trailing tz designator is assumed UTC; a
+  // date-only or already-zoned string is handed to Date.parse unchanged.
+  const zoned = /(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(v);
+  const s = v.includes('T') && !zoned ? `${v}Z` : v;
+  const ms = Date.parse(s);
+  return Number.isNaN(ms) ? null : Math.round(ms / 1000);
+}
+
+/**
  * ISO-8601 string → epoch SECONDS (matching the mock's numeric shape). A value
  * that is already a number passes through untouched; a missing field stays
  * missing; an unparseable string is left as-is (a downstream `finiteNumber`
@@ -70,9 +93,8 @@ const EPOCH_FIELDS = ['ts', 'timestamp'] as const;
  */
 function normalizeEpoch(v: unknown): unknown {
   if (typeof v !== 'string') return v;
-  const ms = Date.parse(v);
-  if (Number.isNaN(ms)) return v;
-  return Math.round(ms / 1000);
+  const epoch = isoToEpochSeconds(v);
+  return epoch === null ? v : epoch;
 }
 
 /**

@@ -17,6 +17,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDataSource } from '../../app/dataSourceContext';
 import { finiteNumber, isArray, isObject, str } from '../../lib/guard';
 import { normalizeHistoryRows } from '../../lib/historyRow';
+import { onEachConnect } from '../../services/datasource/connectionGate';
 import type { ProductId } from '../../products/registry';
 
 const LIST_LIMIT = 50;
@@ -97,9 +98,12 @@ export function useBriefs(product: ProductId): BriefsState {
         if (!aborted) setList([]);
       }
     };
-    void run();
+    // Gate on connected (D-H1) + re-hydrate on reconnect (the live cold-start rejects
+    // an ungated on-mount get_history, silently losing the list).
+    const stopGate = onEachConnect(ds, product, () => void run());
     return () => {
       aborted = true;
+      stopGate();
     };
   }, [ds, product]);
 
@@ -113,7 +117,9 @@ export function useBriefs(product: ProductId): BriefsState {
       const brief: BriefSummary = {
         id,
         createdAt: finiteNumber(ev.timestamp),
-        briefType: ev.isWeekly === true ? 'weekly' : 'session',
+        // Real vocabulary (briefs/repository.py _normalize_brief_type): weekly → 'weekly',
+        // else the default intraday brief type 'market' (never the legacy 'session').
+        briefType: ev.isWeekly === true ? 'weekly' : 'market',
         killzone: '',
         content: str(ev.content) ?? '',
       };

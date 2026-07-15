@@ -82,18 +82,23 @@ export function applySignalUpdate(signal: SignalCard, update: SignalUpdate): Sig
   }
 }
 
-/** Merge `incoming` into `existing` by signalId, newest-first by timestamp. On an id
- *  collision the EXISTING entry wins (a live upsert isn't clobbered by a later load). */
+/** Merge an AUTHORITATIVE reload into `existing` by signalId, newest-first by timestamp.
+ *  `loadInitial` is a fresh `get_signal` re-fetch (e.g. after a product-switch-back), so
+ *  on an id collision the INCOMING card WINS — the persisted snapshot is authoritative and
+ *  must replace a stale in-store card (wrong column / stale live pin otherwise). Existing
+ *  cards absent from the reload are kept (union); live `upsertCreated`/`applyUpdated` then
+ *  layer their incremental changes on top. */
 function mergeById(existing: readonly SignalCard[], incoming: readonly SignalCard[]): SignalCard[] {
   const byId = new Map<string, SignalCard>();
-  for (const s of incoming) byId.set(s.signalId, s);
-  for (const s of existing) byId.set(s.signalId, s); // existing wins
+  for (const s of existing) byId.set(s.signalId, s);
+  for (const s of incoming) byId.set(s.signalId, s); // incoming (authoritative reload) wins
   return [...byId.values()].sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0)).slice(0, LIST_CAP);
 }
 
 export interface SignalStoreState {
   byProduct: Partial<Record<ProductId, SignalCard[]>>;
-  /** Seed a product's list from the `sessions → signals` load (merge, live wins). */
+  /** Seed a product's list from the `sessions → signals` load (authoritative reload — the
+   *  incoming card wins an id collision; see `mergeById`). */
   loadInitial: (product: ProductId, signals: readonly SignalCard[]) => void;
   /** Upsert a live SIGNAL_CREATED (replace-or-prepend by signalId). */
   upsertCreated: (product: ProductId, signal: SignalCard) => void;

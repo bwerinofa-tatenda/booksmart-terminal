@@ -251,7 +251,8 @@ export class MockDataSource implements DataSource {
     return Array.from({ length: limit }, (_, i) => ({
       id: randInt(rng, 1, 999999),
       created_at: now - i * 3600,
-      brief_type: pick(rng, ['killzone', 'session', 'weekly'] as const),
+      // Real backend vocabulary (briefs/repository.py): market / daily / weekly.
+      brief_type: pick(rng, ['market', 'daily', 'weekly'] as const),
       killzone: pick(rng, ['NY1', 'LONDON', 'ASIA'] as const),
     }));
   }

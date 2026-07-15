@@ -16,8 +16,7 @@
 import { useEffect, useRef } from 'react';
 import { useDataSource } from '../../app/dataSourceContext';
 import type { ProductId } from '../../products/registry';
-import { useConnectionStore } from '../../store/connection';
-import type { DataSource } from '../../services/datasource/DataSource';
+import { onEachConnect, runWhenConnected as whenConnected } from '../../services/datasource/connectionGate';
 import type { ChartTf, VisibleRange } from './engine/types';
 import { normalizeBarRows } from './aggregate';
 import type { ChartController } from './ChartController';
@@ -39,49 +38,6 @@ interface DetectorState {
   ceiling: boolean;
   /** epoch-ms until which scroll-back is suppressed after a page error (backoff). */
   cooldownUntil: number;
-}
-
-/** Run `fn` now if connected, else once the product's connection reports connected. */
-function whenConnected(ds: DataSource, product: ProductId, fn: () => void): () => void {
-  if (ds.connectionState(product).state === 'connected') {
-    fn();
-    return () => {};
-  }
-  const unsub = useConnectionStore.subscribe((s) => {
-    if (s.byProduct[product]?.state === 'connected') {
-      unsub();
-      fn();
-    }
-  });
-  return unsub;
-}
-
-/**
- * Run `fn` now if connected AND again on every subsequent reconnect (rising edge
- * of the product's connection). Unlike `whenConnected` this stays subscribed, so a
- * WS outage → reconnect re-hydrates history-dependent state (plan §2.2) instead of
- * leaving a permanent hole in the buffer. The re-hydrate is dedup-merged downstream.
- *
- * `fn(isReconnect)`: the FIRST connection after mount is the initial hydration
- * (`false`) — even when the mount begins disconnected and connects later; every
- * subsequent rising edge is a reconnect (`true`), which must preserve the viewport.
- */
-function onEachConnect(
-  ds: DataSource,
-  product: ProductId,
-  fn: (isReconnect: boolean) => void,
-): () => void {
-  let connected = ds.connectionState(product).state === 'connected';
-  let everConnected = connected;
-  if (connected) fn(false);
-  return useConnectionStore.subscribe((s) => {
-    const now = s.byProduct[product]?.state === 'connected';
-    if (now && !connected) {
-      fn(everConnected); // first-ever connect → initial (false); later → reconnect
-      everConnected = true;
-    }
-    connected = now;
-  });
 }
 
 function barsFromReply(reply: unknown): ReturnType<typeof normalizeBarRows> {
