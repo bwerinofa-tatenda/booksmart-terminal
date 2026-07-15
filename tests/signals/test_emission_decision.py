@@ -475,8 +475,10 @@ def test_clamp_net_high_aligned_one_capped_low():
 
 
 def test_clamp_net_high_aligned_three_capped_medium():
-    d = _d(_inp(brief_bias=None, confidence_explicit=False, panel_aligned=3, panel_opposed=-4))
-    assert d.net == pytest.approx(7.0)
+    # Same net 8.0 as the aligned-1 case above (§A.2 mandates the identical net,
+    # clamped MEDIUM here vs LOW there): panel_opposed=-5 lifts E1 to 3-(-5)=8.
+    d = _d(_inp(brief_bias=None, confidence_explicit=False, panel_aligned=3, panel_opposed=-5))
+    assert d.net == pytest.approx(8.0)
     assert d.final_tier == "MEDIUM"
 
 
