@@ -7,10 +7,11 @@ response parsing → signal storage → event publishing → Telegram delivery.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import re
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING, Awaitable, Callable
 
@@ -30,6 +31,8 @@ from .providers import ProviderManager
 
 if TYPE_CHECKING:
     from .cross_context import CrossContextBinding
+    from .specialists.fusion import FusionPanel
+    from ..signals.emission import EmissionDecision
 
 logger = logging.getLogger(__name__)
 
@@ -244,6 +247,11 @@ class SpecialistBiasSnapshot:
     panel_block: str
     brief_text: str
     parsed_brief: ParsedBrief
+    # Plan 1: the code-owned fusion ledger for this cycle, threaded to
+    # generate_signal so the emission decision can read per-direction dims.
+    # None on paths that build no snapshot; defaulted so existing constructions
+    # and tests stay byte-identical.
+    fusion_panel: "FusionPanel | None" = None
 
 
 @dataclass(slots=True)
@@ -321,6 +329,7 @@ class AIOrchestrator:
         signal_veto_enabled: bool = True,
         signal_dedup_window_minutes: int = 0,
         bias_flip_confirmation_cycles: int = 3,
+        emission_decision_mode: str = "legacy",
         armed_setup_enabled: bool = False,
         armed_setup_min_p: float = 0.55,
         hunt_directive_enabled: bool = False,
@@ -366,6 +375,11 @@ class AIOrchestrator:
         # consecutive signal cycles (edge-triggered) before it fires.
         self._bias_tracker = bias_tracker.BiasStatusTracker(bias_flip_confirmation_cycles)
         self._bias_flip_confirmation_cycles = bias_flip_confirmation_cycles
+        # Plan 1 emission decision mode: "legacy" (off, byte-identical), "shadow"
+        # (compute + persist, no behavior change — this commit), or "enforce"
+        # (code-owned tier + GATED block — Commit D). Param default legacy keeps
+        # direct/test constructions unchanged; main.py threads the profile value.
+        self._emission_mode = emission_decision_mode
         # Per-STREAM bias trackers for the paired control/specialist shadow signals.
         # The two streams carry DIFFERENT raw directives, so sharing one tracker
         # would re-prime (reset the confirmation streak) on every alternating call —
@@ -1074,6 +1088,7 @@ class AIOrchestrator:
         specialist_panel: str = "",
         macro_brief_override: tuple[str, "ParsedBrief | None"] | None = None,
         ctx_override: dict | None = None,
+        fusion_panel: "FusionPanel | None" = None,
     ) -> dict | None:
         """Full two-stage signal generation pipeline.
 
@@ -1257,6 +1272,13 @@ class AIOrchestrator:
             if signal.get("signal_type") in ("LONG", "SHORT") and signal.get("targets"):
                 self._clamp_targets_to_blocks(signal, ctx)
 
+            # Emission decision (Plan 1): capture the PRE-veto declared tier E4
+            # reads. The veto below mutates signal["confidence"]; reading the
+            # mutated value would double-count the veto with P1 and make shadow
+            # diverge from enforce. Harmless on NO_SIGNAL (returns before the
+            # decision); confidence always present (parser default "LOW").
+            signal["declared_confidence"] = signal["confidence"]
+
             # 4a. Phase 3b: Pre-trade veto pass — downgrade-only (never blocks).
             # A fired veto no longer drops the signal; it caps the declared tier
             # one step (HIGH→MEDIUM→LOW, LOW floored) and the signal still emits,
@@ -1308,6 +1330,42 @@ class AIOrchestrator:
                     bias_status=bias_status,
                 )
                 return None
+
+            # 4c. Emission decision (Plan 1). CHOKE POINT — after NO_SIGNAL,
+            # before store. Shadow mode (this commit) computes + persists the
+            # decision but changes NO behavior: the veto still mutated confidence
+            # above and the signal still emits as today. Enforce mode (Commit D)
+            # adds the GATED block + code-owned tier here. Legacy mode skips
+            # entirely (zero new calls, byte-identical). The adapter is TOTAL — a
+            # conversion crash returns None so an otherwise-emitted signal is never
+            # dropped (shadow inertness).
+            emission_decision = None
+            if self._emission_mode != "legacy":
+                emission_decision = self._decide_emission_safely(
+                    signal=signal,
+                    ctx=ctx,
+                    sig_type=sig_type,
+                    parsed_brief=parsed_brief,
+                    bias_status=bias_status,
+                    veto_reason=veto_downgrade_reason,
+                    fusion_panel=fusion_panel,
+                )
+                if emission_decision is not None:
+                    signal["emission_decision"] = emission_decision.to_json()
+                    if (
+                        not emission_decision.emit
+                        or emission_decision.final_tier != signal.get("confidence")
+                    ):
+                        logger.warning(
+                            "EMISSION-DIVERGENCE instrument=%s would_block=%s "
+                            "primary=%s tier=%s declared=%s net=%.2f",
+                            instrument,
+                            not emission_decision.emit,
+                            emission_decision.primary_reason,
+                            emission_decision.final_tier,
+                            signal.get("declared_confidence"),
+                            emission_decision.net,
+                        )
 
             # 5. Store
             # Human-readable id: DDMMYY (source-tz date) + session
@@ -1361,6 +1419,11 @@ class AIOrchestrator:
                     trigger=signal_trigger,
                     bias_status=bias_status,
                     suppressed_duplicate=True,
+                    decision_json=(
+                        json.dumps(emission_decision.to_json())
+                        if emission_decision is not None
+                        else None
+                    ),
                 )
                 logger.info(
                     "Signal suppressed (same-direction cooldown): %s %s confidence=%s",
@@ -1428,6 +1491,11 @@ class AIOrchestrator:
                 trigger=signal_trigger,
                 bias_status=bias_status,
                 suppressed_duplicate=False,
+                decision_json=(
+                    json.dumps(emission_decision.to_json())
+                    if emission_decision is not None
+                    else None
+                ),
             )
             self._last_directional_emission[instrument] = (
                 emitted_at,
@@ -1453,6 +1521,97 @@ class AIOrchestrator:
             )
             return None
 
+    def _decide_emission_safely(
+        self,
+        *,
+        signal: dict,
+        ctx: dict,
+        sig_type: str,
+        parsed_brief: "ParsedBrief | None",
+        bias_status: "BiasStatus | None",
+        veto_reason: str | None,
+        fusion_panel: "FusionPanel | None",
+    ) -> "EmissionDecision | None":
+        """Build EmissionInputs from live locals and run the pure Plan-1 decision.
+
+        TOTAL by contract: any extraction failure is swallowed and returns None so
+        a conversion crash never drops an otherwise-emitted signal (shadow
+        inertness). ``decide_emission`` is itself pure + total; this wrapper only
+        guards the ctx/dict extraction. Returns the decision with ``mode`` stamped
+        (frozen dataclass ⇒ stamped via ``replace``).
+        """
+        try:
+            from ..products import get_active_product
+            from ..signals.emission import (
+                EmissionInputs,
+                EmissionParams,
+                decide_emission,
+            )
+
+            product = get_active_product()
+            opposite = "SHORT" if sig_type == "LONG" else "LONG"
+            if fusion_panel is not None:
+                panel_aligned = int(fusion_panel.dimensions_for_bias(sig_type))
+                panel_opposed = int(fusion_panel.dimensions_for_bias(opposite))
+            else:
+                panel_aligned = None
+                panel_opposed = None
+
+            if parsed_brief is not None:
+                brief_bias = parsed_brief.bias
+                brief_conviction = parsed_brief.conviction
+                brief_dims = parsed_brief.dimensions_aligned
+                brief_malformed = bool(parsed_brief.malformed)
+                alt_biases = [
+                    alt.bias
+                    for alt in (parsed_brief.alternatives or [])
+                    if getattr(alt, "bias", None) is not None
+                ]
+            else:
+                brief_bias = None
+                brief_conviction = None
+                brief_dims = None
+                brief_malformed = False
+                alt_biases = []
+
+            status = bias_status.status if bias_status is not None else "HOLDS"
+            flipped_to_bias = (
+                bias_status.new_bias
+                if (bias_status is not None and status == "FLIPPED")
+                else None
+            )
+
+            inputs = EmissionInputs(
+                sig_type=sig_type,
+                entry=signal.get("entry_price"),
+                stop=signal.get("stop_loss"),
+                targets=[t["price"] for t in signal["targets"]],
+                declared_confidence=str(signal.get("declared_confidence") or "LOW"),
+                confidence_explicit=bool(signal.get("confidence_explicit")),
+                live_price=bias_tracker.current_price_from_context(ctx),
+                tick_size=product.tick_size,
+                entry_distance_pts=product.emission_entry_distance_pts,
+                brief_bias=brief_bias,
+                brief_conviction=brief_conviction,
+                brief_dimensions_aligned=brief_dims,
+                brief_malformed=brief_malformed,
+                alt_biases=alt_biases,
+                flipped_to_bias=flipped_to_bias,
+                bias_status=status,
+                veto_reason=veto_reason,
+                panel_aligned=panel_aligned,
+                panel_opposed=panel_opposed,
+            )
+            decision = decide_emission(inputs, EmissionParams())
+            return replace(decision, mode=self._emission_mode)
+        except Exception:  # pragma: no cover — defensive; must never drop a signal
+            logger.exception(
+                "emission-decision adapter failed for %s (shadow-inert; signal "
+                "unaffected)",
+                signal.get("instrument"),
+            )
+            return None
+
     async def _record_attempt_safely(
         self,
         *,
@@ -1469,6 +1628,7 @@ class AIOrchestrator:
         trigger: str | None = None,
         bias_status: BiasStatus | None = None,
         suppressed_duplicate: bool | None = None,
+        decision_json: str | None = None,
     ) -> None:
         """Best-effort persistence of an attempt row. Never raises."""
         try:
@@ -1481,6 +1641,7 @@ class AIOrchestrator:
                 signal_type=signal.get("signal_type"),
                 confidence=signal.get("confidence"),
                 failed_gate=signal.get("failed_gate"),
+                decision_json=decision_json,
                 bias_status=(bias_status.status if bias_status is not None else None),
                 bias_fired_trigger=(
                     bias_status.fired_trigger if bias_status is not None else None
@@ -1892,6 +2053,7 @@ class AIOrchestrator:
                 panel_block=panel_block,
                 brief_text=shadow_brief_text,
                 parsed_brief=shadow_parsed,
+                fusion_panel=fusion,
             ),
             brief_result=brief_result,
             ctx=ctx,
@@ -2162,6 +2324,7 @@ class AIOrchestrator:
                     macro_brief_override=control_brief,
                     specialist_panel="",
                     ctx_override=dict(ctx),
+                    fusion_panel=fusion,
                 )
                 control_ran = True
                 signals_ok = signals_ok and control_ok
@@ -2184,6 +2347,7 @@ class AIOrchestrator:
                     macro_brief_override=(shadow_brief_text, shadow_parsed),
                     specialist_panel=panel_block,
                     ctx_override=dict(ctx),
+                    fusion_panel=fusion,
                 )
                 specialist_ran = True
                 signals_ok = signals_ok and specialist_ok
@@ -2233,6 +2397,7 @@ class AIOrchestrator:
         macro_brief_override: tuple[str, "ParsedBrief | None"],
         specialist_panel: str,
         ctx_override: dict | None = None,
+        fusion_panel: "FusionPanel | None" = None,
     ) -> tuple[dict | None, bool]:
         """Generate + persist ONE paired shadow signal (control or specialist).
 
@@ -2269,6 +2434,7 @@ class AIOrchestrator:
                 specialist_panel=specialist_panel,
                 macro_brief_override=macro_brief_override,
                 ctx_override=ctx_override,
+                fusion_panel=fusion_panel,
             )
         except Exception:
             logger.exception("specialist_shadow: paired %s signal failed", stream)

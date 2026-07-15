@@ -141,6 +141,7 @@ async def record_attempt(
     macro_brief_failed: bool | None = None,
     macro_brief_failure_reason: str | None = None,
     suppressed_duplicate: bool | None = None,
+    decision_json: str | None = None,
     created_at: datetime | None = None,
 ) -> int:
     """Persist one signal-pipeline attempt and return its row id.
@@ -181,6 +182,7 @@ async def record_attempt(
                 macro_brief_failed=macro_brief_failed,
                 macro_brief_failure_reason=macro_brief_failure_reason,
                 suppressed_duplicate=suppressed_duplicate,
+                decision_json=decision_json,
             )
             db.add(row)
             await db.flush()
@@ -404,6 +406,7 @@ async def record_staging_attempt(
     macro_brief_failed: bool | None = None,
     macro_brief_failure_reason: str | None = None,
     suppressed_duplicate: bool | None = None,
+    decision_json: str | None = None,
     cycle_id: str | None = None,
     panel_id: str | None = None,
     signal_stream: str | None = None,
@@ -449,6 +452,7 @@ async def record_staging_attempt(
                 macro_brief_failed=macro_brief_failed,
                 macro_brief_failure_reason=macro_brief_failure_reason,
                 suppressed_duplicate=suppressed_duplicate,
+                decision_json=decision_json,
                 cycle_id=cycle_id,
                 panel_id=panel_id,
                 signal_stream=signal_stream,

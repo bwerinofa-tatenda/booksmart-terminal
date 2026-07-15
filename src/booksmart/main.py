@@ -2167,6 +2167,7 @@ async def main() -> None:
         signal_veto_enabled=ai_config.signal_veto_enabled,
         signal_dedup_window_minutes=ai_config.signal_dedup_window_minutes,
         bias_flip_confirmation_cycles=ai_config.bias_flip_confirmation_cycles,
+        emission_decision_mode=instance.features.emission_decision,
         armed_setup_enabled=ai_config.armed_setup_enabled,
         armed_setup_min_p=ai_config.armed_setup_min_p,
         hunt_directive_enabled=ai_config.hunt_directive_enabled,
@@ -2218,6 +2219,7 @@ async def main() -> None:
             veto_reasoning_effort=ai_config.veto_reasoning_effort,
             signal_veto_enabled=ai_config.signal_veto_enabled,
             bias_flip_confirmation_cycles=ai_config.bias_flip_confirmation_cycles,
+            emission_decision_mode=instance.features.emission_decision,
             repo_binding=staging_binding,
             external_brief_cache=True,
             brief_source=orchestrator,
@@ -2304,6 +2306,7 @@ async def main() -> None:
         veto_reasoning_effort=ai_config.veto_reasoning_effort,
         signal_veto_enabled=ai_config.signal_veto_enabled,
         bias_flip_confirmation_cycles=ai_config.bias_flip_confirmation_cycles,
+        emission_decision_mode=instance.features.emission_decision,
         # P3 EMERGING advisory lives in fuse_panel, which ONLY this specialist
         # orchestrator runs — and this orchestrator IS the sole production bias
         # path, so these are live production flags (see config.py). Threaded here
@@ -4538,6 +4541,7 @@ async def main() -> None:
                     specialist_panel=_panel_block_with_age(snapshot, now),
                     macro_brief_override=(snapshot.brief_text, snapshot.parsed_brief),
                     ctx_override=live_ctx,
+                    fusion_panel=snapshot.fusion_panel,
                 )
                 # P1 ARMED_SETUP — drain + broadcast a NON-EXECUTABLE arm-edge
                 # advisory to the briefs thread (dark unless AI_ARMED_SETUP_ENABLED;

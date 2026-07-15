@@ -123,6 +123,9 @@ class SignalAttemptModel(Base):
     macro_brief_failed = Column(Boolean, nullable=True)
     macro_brief_failure_reason = Column(Text, nullable=True)
     suppressed_duplicate = Column(Boolean, nullable=True)
+    # Plan 1: serialized EmissionDecision.to_json() (nullable — populated only
+    # when the emission decision ran in shadow/enforce mode).
+    decision_json = Column(Text, nullable=True)
 
     __table_args__ = (
         Index("ix_signal_attempts_created_at", "created_at"),
@@ -160,6 +163,9 @@ class StagingSignalAttemptModel(Base):
     macro_brief_failed = Column(Boolean, nullable=True)
     macro_brief_failure_reason = Column(Text, nullable=True)
     suppressed_duplicate = Column(Boolean, nullable=True)
+    # Plan 1: serialized EmissionDecision.to_json() (nullable — populated only
+    # when the emission decision ran in shadow/enforce mode).
+    decision_json = Column(Text, nullable=True)
     cycle_id = Column(Text, nullable=True)
     panel_id = Column(Text, nullable=True)
     signal_stream = Column(Text, nullable=True)

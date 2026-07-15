@@ -372,3 +372,27 @@ _Per-WP flagged items (appended as work proceeds):_
   you set `CBOE_BASE_URL` — so it is already behind your CBOE enablement; GC never calls it. Before the ES/NQ
   options soak: whitelist `fred.stlouisfed.org` (and Yahoo if you want the fallback) on the egress firewall, or
   inject a fixed curve via `OptionsEngine(risk_free_curve_provider=…)` if outbound calls are disallowed.
+
+## Plan 1 (emission decision) — Commit B shadow wiring (2026-07-15)
+
+Takes effect at the NEXT process launch — relaunch is operator-only. Committed
+defaults are DARK-safe: `FeaturesConfig.emission_decision` defaults to `shadow`
+in code and no profile ships `enforce`; the orchestrator param defaults to
+`legacy` so direct/test constructions are byte-identical.
+
+- **Prod DB ALTERs (both attempts tables — additive, nullable, prod is DARK; run at next bring-up):**
+  ```sql
+  ALTER TABLE booksmart_data.signal_attempts ADD COLUMN decision_json text;
+  ALTER TABLE booksmart_data.staging_signal_attempts ADD COLUMN decision_json text;
+  ```
+  Tests get the column free via `bd_session` `create_all`; prod needs the manual ALTER.
+- **ES/NQ `emission_entry_distance_pts` placeholder.** GC ships `10.0` (5m drift rung); ES and NQ
+  inherit the `9999.0` ProductSpec default (H3 ENTRY_SANITY effectively disarmed) until their
+  regime CDFs produce a real 5m drift rung. Set them then (Plan 1 §1.6). ES/NQ stay legacy/shadow
+  per their own checkpoints regardless.
+- **Flag semantics.** `features.emission_decision: legacy | shadow | enforce` (per-product profile
+  YAML). Default `shadow`: the decision is computed + persisted (attempt `decision_json`, signal
+  payload `emission_decision`) with NO behavior change and an `EMISSION-DIVERGENCE` WARNING logged
+  on would-block / tier-mismatch. `enforce` (Commit D) is the code-owned tier + GATED block. The
+  GC relaunch flip to `enforce` is an operator deploy-time edit of the runtime profile (Plan 1
+  §1.5, 2026-07-15 rollout ruling); rollback = one YAML line back to `shadow`.

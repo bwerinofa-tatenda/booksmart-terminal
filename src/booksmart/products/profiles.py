@@ -72,6 +72,7 @@ _CATEGORY_ENV: dict[str, tuple[str, ...]] = {
 DELIVERY_CATEGORIES: tuple[str, ...] = tuple(_CATEGORY_ENV)
 
 _NEWS_MODES = ("broadcast", "fetch", "off")
+_EMISSION_MODES = ("legacy", "shadow", "enforce")
 _MODES = ("live", "observe")
 
 
@@ -110,6 +111,11 @@ class FeaturesConfig:
     news: str = "off"
     uoa: bool = False
     cross_context: tuple[str, ...] | None = None
+    # Plan 1 emission decision: legacy (off) | shadow (compute+persist, no
+    # behavior change) | enforce (code-owned tier + GATED block). Default shadow
+    # so a relaunch begins accumulating decision telemetry; the operator flips a
+    # profile to enforce at deploy time (no code path ships enforcing).
+    emission_decision: str = "shadow"
 
 
 @dataclass(frozen=True)
@@ -152,7 +158,11 @@ def _parse_features(data: Any) -> FeaturesConfig:
     if data is None:
         return FeaturesConfig()
     data = _require_mapping(data, "features")
-    _reject_unknown(data, {"options", "news", "uoa", "cross_context"}, "features")
+    _reject_unknown(
+        data,
+        {"options", "news", "uoa", "cross_context", "emission_decision"},
+        "features",
+    )
 
     news = data.get("news", "off")
     if isinstance(news, bool):
@@ -180,7 +190,20 @@ def _parse_features(data: Any) -> FeaturesConfig:
             )
         cross_context = tuple(cross_context)
 
-    return FeaturesConfig(options=options, news=news, uoa=uoa, cross_context=cross_context)
+    emission_decision = data.get("emission_decision", "shadow")
+    if emission_decision not in _EMISSION_MODES:
+        raise ProfileError(
+            f"features.emission_decision must be one of {list(_EMISSION_MODES)}; "
+            f"got {emission_decision!r}"
+        )
+
+    return FeaturesConfig(
+        options=options,
+        news=news,
+        uoa=uoa,
+        cross_context=cross_context,
+        emission_decision=emission_decision,
+    )
 
 
 def _parse_threads(data: Any) -> dict[str, int]:
