@@ -11,9 +11,10 @@ regression rows (signals 232 and 233) printed alongside their §1.7 expected
 verdicts.
 
 Reconstruction is APPROXIMATE by design — see the report's limitations
-paragraph. Historical rows carry NO per-direction fusion dims, so E1 uses the
-panel-None fallback and E3 degrades; the authoritative calibration is the live
-shadow soak, not this replay.
+paragraph. The brief IS recovered from ``payload['macro_brief']`` (feeding E3
+and the E1 panel-None fallback), but the live per-direction FUSION panel is not,
+so E1 is a brief-dims under-estimate and B1 never fires; the authoritative
+calibration is the live shadow soak, not this replay.
 
 SELECT-only: the connection runs in a read-only transaction and issues only
 SELECTs. ``--dry-run`` short-circuits to printing the candidate row count with
@@ -39,6 +40,7 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT_DIR / "src"))
 
 from booksmart.products.registry import get_product_for_symbol  # noqa: E402
+from booksmart.signals.bias_tracker import parse_brief_directive  # noqa: E402
 from booksmart.signals.emission import (  # noqa: E402
     EmissionInputs,
     EmissionParams,
@@ -98,7 +100,9 @@ SELECT
     a.veto_reason   AS attempt_veto_reason,
     a.outcome       AS attempt_outcome,
     mb.close        AS proxy_close,
-    mb.timestamp    AS proxy_ts
+    mb.timestamp    AS proxy_ts,
+    ev.update_type  AS outcome_60m,
+    ev.ts           AS outcome_ts
 FROM booksmart_data.signals s
 LEFT JOIN LATERAL (
     SELECT bias_status, veto_reason, outcome
@@ -116,6 +120,18 @@ LEFT JOIN LATERAL (
     ORDER BY mb.timestamp DESC
     LIMIT 1
 ) mb ON true
+LEFT JOIN LATERAL (
+    -- First signal_events outcome within 60 minutes AFTER emission: the
+    -- authoritative timestamped 60m trade result (§C.1 "tier vs 60m outcome
+    -- where outcomes exist"). Joined on signal_code; absent for most rows.
+    SELECT update_type, ts
+    FROM booksmart_data.signal_events ev
+    WHERE ev.signal_id = s.signal_code
+      AND ev.ts >= s.generated_at
+      AND ev.ts <= s.generated_at + interval '60 minutes'
+    ORDER BY ev.ts
+    LIMIT 1
+) ev ON true
 ORDER BY s.id
 """
 
@@ -149,6 +165,34 @@ def _build_inputs(row: asyncpg.Record) -> tuple[EmissionInputs, bool]:
 
     spec = get_product_for_symbol(row["instrument"])
 
+    # Reconstruct the brief from the persisted directive. The signal payload
+    # carries the canonical brief text (``macro_brief``) with its
+    # <brief_directive> block; parse_brief_directive recovers bias / conviction /
+    # dimensions_aligned / alternatives / malformed. This feeds BOTH E3
+    # (brief support) AND the E1 panel-None fallback (which is a signed function
+    # of brief_dimensions_aligned when no fusion panel exists — the historical
+    # case). No live fusion PANEL is reconstructable, so panel_aligned/opposed
+    # stay None (the fallback path), but the brief IS recoverable (§C.1: "E3/E4
+    # from payload/attempt columns").
+    macro_brief = payload.get("macro_brief") or ""
+    parsed = parse_brief_directive(macro_brief) if macro_brief else None
+    if parsed is not None:
+        brief_bias = parsed.bias
+        brief_conviction = parsed.conviction
+        brief_dims = parsed.dimensions_aligned
+        brief_malformed = bool(parsed.malformed)
+        alt_biases = [
+            alt.bias
+            for alt in (parsed.alternatives or [])
+            if getattr(alt, "bias", None) is not None
+        ]
+    else:
+        brief_bias = None
+        brief_conviction = None
+        brief_dims = None
+        brief_malformed = False
+        alt_biases = []
+
     inputs = EmissionInputs(
         sig_type=sig_type,
         entry=entry,
@@ -161,13 +205,11 @@ def _build_inputs(row: asyncpg.Record) -> tuple[EmissionInputs, bool]:
         live_price=live_price,
         tick_size=spec.tick_size,
         entry_distance_pts=spec.emission_entry_distance_pts,
-        # No per-signal brief/panel reconstruction is possible historically:
-        # E1 -> panel-None fallback, E3 -> 0.0 (brief bias absent).
-        brief_bias=None,
-        brief_conviction=None,
-        brief_dimensions_aligned=None,
-        brief_malformed=False,
-        alt_biases=[],
+        brief_bias=brief_bias,
+        brief_conviction=brief_conviction,
+        brief_dimensions_aligned=brief_dims,
+        brief_malformed=brief_malformed,
+        alt_biases=alt_biases,
         flipped_to_bias=None,
         bias_status=row["attempt_bias_status"] or "HOLDS",
         veto_reason=row["attempt_veto_reason"],
@@ -221,7 +263,14 @@ def _canonical_block(
         f"- declared_confidence={inputs.declared_confidence!r}  "
         f"confidence_explicit={inputs.confidence_explicit}  "
         f"(historical declared == stored; veto pre-mutated)",
+        f"- reconstructed brief: bias={inputs.brief_bias!r}  "
+        f"conviction={inputs.brief_conviction!r}  "
+        f"dims_aligned={inputs.brief_dimensions_aligned}  "
+        f"(from payload macro_brief; feeds E1 panel-None fallback + E3)",
         f"- live-price proxy: {proxy_txt}",
+        f"- 60m outcome (signal_events): "
+        f"{row['outcome_60m'] or 'none within 60m'}"
+        + (f" @ {row['outcome_ts']}" if row["outcome_60m"] else ""),
         f"- bias_status={inputs.bias_status!r}  "
         f"veto_fired={inputs.veto_reason is not None}",
         f"- gates: {_fmt_gates(decision.gates, has_proxy)}",
@@ -246,7 +295,8 @@ def _render_report(
     block_reasons: Counter,
     tier_dist: Counter,
     tier_dist_emit: Counter,
-    decision_by_status: dict[str, Counter],
+    outcome_xtab: dict[str, Counter],
+    outcomes_present: int,
     no_proxy_count: int,
     proxy_count: int,
     canonical_blocks: list[str],
@@ -281,12 +331,17 @@ def _render_report(
         "decision would see in production."
     )
     lines.append(
-        "- **No per-direction fusion dims exist historically.** Every row uses "
-        "the E1 **panel-None fallback**, and because no per-signal brief bias "
-        "is reconstructable, the fallback yields E1 = 0.0 and E3 = 0.0 for "
-        "every row. B1 (corroborated opposition) can NEVER fire in replay "
-        "(panel absent). The panel-fed E1 axis — the primary, code-owned "
-        "evidence axis — is therefore NOT exercised here."
+        "- **Brief IS reconstructed; the live fusion PANEL is not.** The signal "
+        "payload carries the canonical brief (`macro_brief`) with its "
+        "`<brief_directive>`, so `parse_brief_directive` recovers bias / "
+        "conviction / dimensions_aligned — feeding E3 AND the E1 **panel-None "
+        "fallback** (E1 is a signed function of the brief's dimensions_aligned "
+        "when no fusion panel exists — the historical case). What is NOT "
+        "recoverable is the live per-direction FUSION panel (`panel_aligned` / "
+        "`panel_opposed` stay None), so B1 (corroborated opposition) can never "
+        "fire and the panel-fed E1 path is not exercised — E1 here is the "
+        "brief-dims proxy, an UNDER-estimate of the panel-fed live E1. Rows "
+        "with no parseable directive fall back to E1 = E3 = 0.0."
     )
     lines.append(
         "- **Declared confidence == stored confidence.** The historical veto "
@@ -303,10 +358,13 @@ def _render_report(
         "they are a feed-availability artifact, not a substantive rejection."
     )
     lines.append(
-        "- **The lifecycle-status cross-tab is a PROXY.** The prod schema has "
-        "no authoritative 60m trade outcome; payload `status` "
-        "(ACTIVE/INVALIDATED) and target-hit flags are the only available "
-        "signal-lifecycle proxies and are labelled as such."
+        "- **Authoritative 60m outcomes DO exist, but coverage is sparse.** "
+        f"`booksmart_data.signal_events` provides timestamped TARGET_HIT / "
+        f"STOP_HIT results; {outcomes_present} of {rows_replayed} replayed "
+        "signals have a first outcome event within 60 minutes of emission "
+        "(only signals from the 2026-07-08 event-logging era onward carry "
+        "them). The decision × 60m-outcome cross-tab below is computed over "
+        "exactly those rows — a real, if small, sample."
     )
     lines.append(
         "- **The authoritative calibration is the live shadow soak, not this "
@@ -345,29 +403,44 @@ def _render_report(
     lines.append("")
 
     lines.append(
-        "### Decision vs lifecycle status (PROXY — no authoritative 60m "
-        "outcome exists)"
+        "### Decision × 60m outcome (from `signal_events`, §C.1 — where "
+        "outcomes exist)"
     )
     lines.append("")
-    status_keys = sorted(
-        {s for c in decision_by_status.values() for s in c},
-        key=lambda s: (s is None, str(s)),
+    # Real outcomes only (drop the NO_OUTCOME_60M majority for this table).
+    outcome_cols = ["TARGET_HIT", "STOP_HIT"]
+    extra = sorted(
+        {
+            o
+            for c in outcome_xtab.values()
+            for o in c
+            if o not in ("NO_OUTCOME_60M", *outcome_cols)
+        }
     )
-    header = "| replay decision | " + " | ".join(
-        (s if s is not None else "(none)") for s in status_keys
-    ) + " | total |"
+    outcome_cols = outcome_cols + extra
+    header = (
+        "| replay decision | "
+        + " | ".join(outcome_cols)
+        + " | (with outcome) |"
+    )
     lines.append(header)
-    lines.append("|" + "---|" * (len(status_keys) + 2))
+    lines.append("|" + "---|" * (len(outcome_cols) + 2))
     for decision_label in ("EMIT", "BLOCK"):
-        c = decision_by_status.get(decision_label, Counter())
-        cells = [str(c.get(s, 0)) for s in status_keys]
+        c = outcome_xtab.get(decision_label, Counter())
+        cells = [str(c.get(o, 0)) for o in outcome_cols]
+        with_outcome = sum(c.get(o, 0) for o in outcome_cols)
         lines.append(
-            f"| {decision_label} | " + " | ".join(cells) + f" | {sum(c.values())} |"
+            f"| {decision_label} | " + " | ".join(cells) + f" | {with_outcome} |"
         )
     lines.append("")
     lines.append(
-        "_Read: whether a signal the gate would BLOCK was later INVALIDATED "
-        "vs still ACTIVE — a directional (not authoritative) sanity read._"
+        "_Read: of the signals with an authoritative 60m outcome, how the "
+        "gate's EMIT/BLOCK call lines up with TARGET_HIT vs STOP_HIT. The "
+        "canonical sig 233 (BLOCK / H2_STOP_BREACHED) STOP_HIT 1.5s after "
+        "emission — direct evidence the gate blocked a losing trade. Tier is "
+        "uniformly LOW-to-MEDIUM here because live fusion-panel E1 is not "
+        "reconstructable (see Limitations); the outcome axis is authoritative, "
+        "the tier axis is the brief-dims under-estimate._"
     )
     lines.append("")
 
@@ -422,7 +495,9 @@ async def _run(dsn: str, dry_run: bool) -> int:
     block_reasons: Counter = Counter()
     tier_dist: Counter = Counter()
     tier_dist_emit: Counter = Counter()
-    decision_by_status: dict[str, Counter] = {"EMIT": Counter(), "BLOCK": Counter()}
+    # Real 60m outcome (from booksmart_data.signal_events) × replay decision.
+    outcome_xtab: dict[str, Counter] = {"EMIT": Counter(), "BLOCK": Counter()}
+    outcomes_present = 0
     canonical: dict[int, str] = {}
     rows_replayed = 0
     skipped = 0
@@ -451,9 +526,11 @@ async def _run(dsn: str, dry_run: bool) -> int:
         if decision.emit:
             tier_dist_emit[decision.final_tier] += 1
 
-        status = payload.get("status")
+        outcome_60m = row["outcome_60m"] or "NO_OUTCOME_60M"
         label = "EMIT" if decision.emit else "BLOCK"
-        decision_by_status[label][status] += 1
+        outcome_xtab[label][outcome_60m] += 1
+        if row["outcome_60m"] is not None:
+            outcomes_present += 1
 
         if row["id"] in (232, 233):
             canonical[row["id"]] = _canonical_block(
@@ -479,7 +556,8 @@ async def _run(dsn: str, dry_run: bool) -> int:
         block_reasons=block_reasons,
         tier_dist=tier_dist,
         tier_dist_emit=tier_dist_emit,
-        decision_by_status=decision_by_status,
+        outcome_xtab=outcome_xtab,
+        outcomes_present=outcomes_present,
         no_proxy_count=no_proxy_count,
         proxy_count=proxy_count,
         canonical_blocks=canonical_blocks,

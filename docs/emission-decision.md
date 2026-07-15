@@ -21,8 +21,8 @@ H2/H3/H4 record `SKIPPED_NO_PLAN` when H1 failed. B1 cannot fire without a panel
 | E1 DIMS_NET | panel: 1.0*(aligned-opposed); no panel: signed brief dims (±6) |
 | E3 BRIEF_SUPPORT | main +2.0*conv / flip +1.5 / alt +0.5 / ambig -1.0 / oppose -3.0 / none 0 |
 | E4 DECLARED_CONF | pre-veto tier if explicit: HIGH +1.0 / MED +0.5 / LOW +0.25 |
-| P1 VETO_OPPOSITION | veto fired: -1.5 * {opposed 0:0.33, 1:1.0, 2:2.0} |
-| P2 RISK_REWARD | R>=1 -> 0; 0.6<=R<1 -> -0.5; R<0.6 -> -1.5 (skip if no plan) |
+| P1 VETO_OPPOSITION | veto fired: -1.5 * mult; mult = {opposed 0:0.33, 1:1.0, 2:2.0}; opposed>=3 -> 2.0 (B1 territory, still records P1); no panel -> 1.0. Not fired -> 0 |
+| P2 RISK_REWARD | R>=1 -> 0; 0.6<=R<1 -> -0.5; R<0.6 -> -1.5 (skip if no plan / zero denom) |
 Reserved rows (TRANSITION_ALIGN/FRESH_FLOW/STALE_PRICE/UOA_CONFIRM) stay 0.0 in Plan 1.
 
 ## Floor, tiers, clamp (§1.4)

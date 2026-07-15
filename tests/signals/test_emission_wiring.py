@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import logging
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import select
@@ -37,6 +38,10 @@ _LONG_SIGNAL = (
     "T1: 3375.0 (tier:A, VP level)\n"
     "T2: 3378.0 (tier:B, wall)\n"
 )
+
+# Same plan, but the LLM declares LOW. In enforce the code OWNS the tier, so a
+# strong panel lifts the code-owned tier to MEDIUM regardless of this LOW.
+_LONG_SIGNAL_LOW = _LONG_SIGNAL.replace("CONFIDENCE: MEDIUM", "CONFIDENCE: LOW")
 
 
 class _StubContextEngine:
@@ -270,3 +275,30 @@ async def test_enforce_veto_no_longer_downgrades_confidence(bd_session):
     emitted = [r for r in rows if r.outcome == "EMITTED"]
     assert len(emitted) == 1
     assert emitted[0].confidence == "MEDIUM"
+
+
+async def test_enforce_emit_dedup_ranks_code_owned_tier(bd_session):
+    """Enforce: the code-owned tier is set BEFORE duplicate-suppression, so dedup
+    ranks on the NEW tier (§D.3). A prior LONG@LOW sits inside the cooldown; the
+    fresh signal declares LOW (LLM) but the panel lifts the code-owned tier to
+    MEDIUM — an escalation that bypasses the cooldown. Had dedup ranked on the
+    LLM's LOW it would suppress (LOW == the prior LOW); emitting proves it ranked
+    on the code-owned MEDIUM."""
+    orch = _orchestrator(
+        mode="enforce",
+        ctx={"delta": {"last_price": 3373.0}},
+        responses=["macro brief", _LONG_SIGNAL_LOW],
+    )
+    orch._signal_dedup_window = timedelta(minutes=60)
+    orch._last_directional_emission["GCM6"] = (
+        datetime.now(timezone.utc) - timedelta(minutes=1),
+        "LONG",
+        "LOW",
+    )
+    panel = _StubPanel({"LONG": 5, "SHORT": 0})
+
+    signal = await orch.generate_signal("GCM6", fusion_panel=panel)
+
+    # not suppressed: dedup saw the code-owned MEDIUM escalate over the prior LOW.
+    assert signal is not None
+    assert signal["confidence"] == signal["emission_decision"]["final_tier"] == "MEDIUM"

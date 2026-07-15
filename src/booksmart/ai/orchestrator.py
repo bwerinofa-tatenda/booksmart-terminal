@@ -1275,9 +1275,12 @@ class AIOrchestrator:
             # Emission decision (Plan 1): capture the PRE-veto declared tier E4
             # reads. The veto below mutates signal["confidence"]; reading the
             # mutated value would double-count the veto with P1 and make shadow
-            # diverge from enforce. Harmless on NO_SIGNAL (returns before the
-            # decision); confidence always present (parser default "LOW").
-            signal["declared_confidence"] = signal["confidence"]
+            # diverge from enforce. Guarded by mode so LEGACY stays byte-identical
+            # (§1.5: "legacy: behavior byte-identical to today" — no new payload
+            # key). Harmless on NO_SIGNAL (returns before the decision);
+            # confidence always present (parser default "LOW").
+            if self._emission_mode != "legacy":
+                signal["declared_confidence"] = signal["confidence"]
 
             # 4a. Phase 3b: Pre-trade veto pass — downgrade-only (never blocks).
             # A fired veto no longer drops the signal; it caps the declared tier
