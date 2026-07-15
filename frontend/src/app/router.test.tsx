@@ -12,10 +12,10 @@ function renderAt(path: string) {
 }
 
 describe('router (D3)', () => {
-  it('renders a placeholder section page at /{product}/{section}', () => {
-    // intel is still an unbuilt placeholder (chart/flow/orderflow/structure/options built)
+  it('renders the built intel section at /{product}/{section}', () => {
+    // all six sections are now built (P9 wires intel — no placeholder sections remain).
     renderAt('/gc/intel');
-    expect(screen.getByText('INTEL', { selector: '.empty h3' })).toBeInTheDocument();
+    expect(screen.getByText('INTEL', { selector: '.strip .title' })).toBeInTheDocument();
   });
 
   it('redirects unknown paths to /gc/chart', () => {

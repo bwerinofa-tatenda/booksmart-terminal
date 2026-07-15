@@ -11,6 +11,7 @@ import type { ProductId } from '../../products/registry';
 import type { ContractHistoryDomain } from '../../types/history';
 import { MOCK_PRODUCT_FACTS } from './fixtures/events';
 import { pick, randFloat, randInt, roundTo, roundToTick, seededStream, type Rng } from './prng';
+import { MOCK_SIGNAL_COUNT, mockSignalCode } from './signalIds';
 
 /** Fixed anchor (epoch s) so pages are deterministic regardless of wall clock. */
 export const HISTORY_ANCHOR_S = 1_780_000_000;
@@ -62,6 +63,13 @@ function cursorField(domain: ContractHistoryDomain): string {
  * `options_snapshots` (cursor `ts`; real `_iso(row.fetched_at)` — DB `fetched_at`,
  * wire `ts`) feeds Health's SOURCE/PROVIDER read. Left numeric, the real-backend ISO
  * cursor reads as NaN and every RANGE row is dropped (the P5/P6 dead-RANGE bug).
+ *
+ * P9 additions (intel): `market_briefs` (cursor `created_at`; real
+ * `normalize_market_brief_summary` → `_iso(row.generated_at)` — DB `generated_at`,
+ * wire `created_at`) feeds the BriefsReader list AGE; `signal_events` (cursor
+ * `timestamp`; real `normalize_signal_event_history` → `_iso(row.ts)` — DB `ts`, wire
+ * `timestamp`) feeds the SignalBoard per-signal timeline. Both consumers coerce the
+ * ISO cursor back via `lib/historyRow`; left numeric the real-backend ISO reads as NaN.
  */
 const ISO_CURSOR_DOMAINS: ReadonlySet<ContractHistoryDomain> = new Set([
   'absorption',
@@ -78,6 +86,8 @@ const ISO_CURSOR_DOMAINS: ReadonlySet<ContractHistoryDomain> = new Set([
   'hedging',
   'uoa',
   'options_snapshots',
+  'market_briefs',
+  'signal_events',
 ]);
 
 /** Cursor step (seconds) per domain — spaces the synthetic series. */
@@ -400,9 +410,11 @@ const ROW_BUILDERS: Record<ContractHistoryDomain, RowBuilder> = {
   },
   signal_events: (p, rng, ts) => ({
     timestamp: ts,
-    signal_id: `SIG-${randInt(rng, 1000, 9999)}`,
-    update_type: pick(rng, ['CREATED', 'TARGET_HIT', 'INVALIDATED'] as const),
-    target_index: randInt(rng, 0, 3),
+    // Draw from the shared per-product signal-code pool so the events match the signals
+    // loaded via list_signals/get_signal (the per-signal timeline actually renders).
+    signal_id: mockSignalCode(p, randInt(rng, 0, MOCK_SIGNAL_COUNT - 1)),
+    update_type: pick(rng, ['CONFIRMATION', 'TARGET_HIT', 'INVALIDATION', 'STOP_HIT', 'REVERSED'] as const),
+    target_index: randInt(rng, 0, 2),
     instrument: contract(p),
     signal_type: pick(rng, ['LONG', 'SHORT'] as const),
     confidence: roundTo(randFloat(rng, 0, 1), 2),

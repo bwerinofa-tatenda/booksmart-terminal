@@ -15,6 +15,7 @@ import { getMockBarsBefore, getMockBarsLatest } from '../mock/bars';
 import { buildHello, MOCK_PRODUCT_FACTS } from '../mock/fixtures/events';
 import { getMockHistory } from '../mock/history';
 import { pick, randFloat, randInt, roundTo, roundToTick, seededStream, type Rng } from '../mock/prng';
+import { MOCK_SIGNAL_COUNT, mockSessionKey, mockSignalCode } from '../mock/signalIds';
 import {
   type ConnectionSnapshot,
   type DataSource,
@@ -180,13 +181,15 @@ export class MockDataSource implements DataSource {
       case 'list_briefs':
         return this.listBriefs(numOrDefault(params.limit, 30));
       case 'get_brief':
-        return this.getBrief(strOrDefault(params.briefId, 'B-0000'));
+        // Real backend reads `{id}` (int); reply mirrors normalize_brief_history.
+        return this.getBrief(String(params.id ?? '0'));
       case 'list_signal_sessions':
-        return this.listSignalSessions(numOrDefault(params.limit, 30));
+        return this.listSignalSessions(product, numOrDefault(params.limit, 30));
       case 'list_signals':
         return this.listSignals(product, strOrDefault(params.session, ''), numOrDefault(params.limit, 100));
       case 'get_signal':
-        return this.getSignal(product, strOrDefault(params.signal_id, 'SIG-0000'));
+        // Real backend reads `{code}` (signal_code); reply is normalize_signal_full.
+        return this.getSignal(product, strOrDefault(params.code, 'SIG-0000'));
       case 'generate_brief':
         return { briefId: `B-${randInt(seededStream(product, 'genbrief'), 1000, 9999)}`, status: 'queued' };
       default:
@@ -253,44 +256,133 @@ export class MockDataSource implements DataSource {
     }));
   }
 
+  /**
+   * `get_brief` (reply mirrors `normalize_brief_history`: `{briefId, content,
+   * session, timestamp, isWeekly}`). Content is realistic brief markdown: the five
+   * canonical ALL-CAPS sections (parseBrief happy path) for most ids, and a
+   * header-less weekly recap (parseBrief raw-markdown fallback) when `id % 3 === 0`.
+   */
   private getBrief(briefId: string): unknown {
+    const n = Number(briefId);
+    const isWeekly = Number.isFinite(n) && n % 3 === 0;
     return {
-      id: briefId,
-      content: '# Brief\n\nGold consolidating below the value-area high.',
-      created_at: Math.floor(Date.now() / 1000),
+      briefId,
+      content: isWeekly ? WEEKLY_BRIEF_MD : FIVE_SECTION_BRIEF_MD,
+      session: 'NEW_YORK',
+      timestamp: new Date().toISOString().slice(0, 19), // ISO (no tz suffix), like the real serializer
+      isWeekly,
     };
   }
 
-  private listSignalSessions(limit: number): unknown {
+  private listSignalSessions(product: ProductId, limit: number): unknown {
     const rng = seededStream('mock', 'signalsessions');
-    return Array.from({ length: limit }, (_, i) => ({
-      session: `S-${1000 + i}`,
-      created_at: Math.floor(Date.now() / 1000) - i * 86400,
-      count: randInt(rng, 1, 12),
-    }));
+    const now = Math.floor(Date.now() / 1000);
+    const abbrs = ['NY', 'LON', 'ASIA', 'OFF'] as const;
+    // {session, count, latest(ISO)} newest-first — matches signals.repository.list_signal_sessions.
+    // The NEWEST session is the shared per-product pool key so the board's newest-session
+    // load (list_signals → get_signal) yields signals whose ids match the signal_events domain.
+    const current = {
+      session: mockSessionKey(product),
+      count: MOCK_SIGNAL_COUNT,
+      latest: new Date(now * 1000).toISOString().slice(0, 19),
+    };
+    const older = Array.from({ length: Math.min(Math.max(limit - 1, 0), 6) }, (_, i) => {
+      const d = new Date((now - (i + 1) * 86_400) * 1000);
+      const ddmmyy = `${String(d.getUTCDate()).padStart(2, '0')}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCFullYear()).slice(2)}`;
+      return {
+        session: `${ddmmyy}${pick(rng, abbrs)}`,
+        count: randInt(rng, 2, 10),
+        latest: d.toISOString().slice(0, 19),
+      };
+    });
+    return [current, ...older];
   }
 
   private listSignals(product: ProductId, session: string, limit: number): unknown {
     const rng = seededStream(product, 'signals', session);
-    return Array.from({ length: limit }, () => ({
-      signal_id: `SIG-${randInt(rng, 1000, 9999)}`,
-      instrument: MOCK_PRODUCT_FACTS[product].contract,
-      signal_type: pick(rng, ['LONG', 'SHORT'] as const),
-      confidence: roundTo(randFloat(rng, 0, 1), 2),
-    }));
+    const now = Math.floor(Date.now() / 1000);
+    const isCurrent = session === mockSessionKey(product);
+    const n = Math.min(limit, isCurrent ? MOCK_SIGNAL_COUNT : randInt(rng, 4, 8));
+    // Real backend: normalize_signal_summary → {signal_id, signal_code, signal_type,
+    // status, confidence, timestamp}. signal_code feeds get_signal; here id == code.
+    // The current session draws from the shared pool so timelines match.
+    return Array.from({ length: n }, (_, i) => {
+      const code = isCurrent ? mockSignalCode(product, i) : `${session}${i + 1}`;
+      return {
+        signal_id: code,
+        signal_code: code,
+        signal_type: pick(rng, ['LONG', 'SHORT'] as const),
+        status: pick(rng, ['ACTIVE', 'WAITING', 'HIT', 'INVALIDATED'] as const),
+        confidence: roundTo(randFloat(rng, 0, 1), 2),
+        timestamp: new Date((now - i * 900) * 1000).toISOString().slice(0, 19),
+      };
+    });
   }
 
-  private getSignal(product: ProductId, signalId: string): unknown {
-    const rng = seededStream(product, 'signal', signalId);
+  /** `get_signal` — the full `normalize_signal_full` shape (exhaustive card fields). */
+  private getSignal(product: ProductId, code: string): unknown {
+    const f = MOCK_PRODUCT_FACTS[product];
+    const rng = seededStream(product, 'signal', code);
+    const type = pick(rng, ['LONG', 'SHORT'] as const);
+    const dir = type === 'LONG' ? 1 : -1;
+    const entry = roundToTick(base(product) + randFloat(rng, -10, 10), f.tick_size);
+    const status = pick(rng, ['ACTIVE', 'WAITING', 'HIT', 'INVALIDATED'] as const);
+    const targets = Array.from({ length: randInt(rng, 2, 3) }, (_, i) => ({
+      label: `T${i + 1}`,
+      price: roundToTick(entry + dir * (i + 1) * 10 * f.tick_size, f.tick_size),
+      hit: status === 'HIT',
+    }));
     return {
-      signal_id: signalId,
-      instrument: MOCK_PRODUCT_FACTS[product].contract,
-      signal_type: pick(rng, ['LONG', 'SHORT'] as const),
-      entry_price: roundToTick(base(product) + randFloat(rng, -10, 10), MOCK_PRODUCT_FACTS[product].tick_size),
-      confidence: roundTo(randFloat(rng, 0, 1), 2),
+      signal_id: code,
+      instrument: f.contract,
+      signal_type: type,
+      confidence: roundTo(randFloat(rng, 0.4, 0.95), 2),
+      timestamp: new Date((Math.floor(Date.now() / 1000) - randInt(rng, 60, 7200)) * 1000)
+        .toISOString()
+        .slice(0, 19), // ISO (no tz), exercises the signal-card ISO coercion
+      entry_price: entry,
+      targets,
+      stop_loss: roundToTick(entry - dir * 12 * f.tick_size, f.tick_size),
+      status,
+      bias_reasoning: `${type} bias: momentum and dealer positioning favor a move toward ${targets[targets.length - 1].price}; invalidated on a close beyond the stop.`,
+      ai_provider: pick(rng, ['anthropic', 'openai'] as const),
+      ai_model: pick(rng, ['claude-opus-4', 'gpt-5.5'] as const),
     };
   }
 }
+
+/** Realistic brief markdown — five canonical ALL-CAPS sections (parseBrief happy path). */
+const FIVE_SECTION_BRIEF_MD = `# Market Brief — Gold (GC)
+
+## PRIMARY HYPOTHESIS
+Confidence: HIGH · Probability: 0.62
+
+Gold is grinding higher inside the London range, holding above the developing
+value-area high. Dealers are short gamma into 2665, which keeps intraday moves extended.
+
+## ALTERNATIVE HYPOTHESES
+A failed auction back below 2648 (yesterday's POC) flips the bias short toward the 2632 shelf.
+
+## KEY EVIDENCE
+- Cumulative delta positive and rising through the last three 15m bars.
+- Absorption stack at 2661 held twice; a sweep through 2664 printed 380 lots.
+- Call wall at 2670, put wall at 2645.
+
+## KEY LEVELS & TRIGGERS
+- Resistance: 2665 / 2670 (call wall)
+- Support: 2648 (POC) / 2632
+- Trigger long on a reclaim of 2665 with delta confirmation.
+
+## ACTION WINDOW
+Valid through the NY AM session; re-evaluate at the 13:30 data release.`;
+
+/** Header-less weekly recap — no canonical headers (parseBrief raw-markdown fallback). */
+const WEEKLY_BRIEF_MD = `# Weekly Recap — Gold (GC)
+
+Gold closed the week up 1.4%, printing a fresh swing high before fading into
+Friday's close. Positioning remains net long but crowded. Next week's focus is the
+CPI print and the dealer gamma roll-off — treat early-week strength as mean-reverting
+until the value area re-forms.`;
 
 /* -- helpers --------------------------------------------------------------- */
 

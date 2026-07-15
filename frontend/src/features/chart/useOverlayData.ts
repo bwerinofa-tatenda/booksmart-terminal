@@ -17,6 +17,7 @@ import type { ProductFacts } from '../../types/hello';
 import type { DataSource } from '../../services/datasource/DataSource';
 import { useConnectionStore } from '../../store/connection';
 import { OVERLAY_DEFAULTS, useOverlaySettingsStore } from '../../store/overlaySettings';
+import { getSignalsFor, useSignalStore } from '../../store/signals';
 import { finiteNumber, isArray, isObject } from '../../lib/guard';
 import { parseLadderBuckets, parsePriorDay } from '../../types/guards';
 import type {
@@ -42,6 +43,7 @@ import {
   RING_CAPS,
   type CobBlockLive,
   type DailyLevel,
+  type SignalPinLive,
 } from './overlays/data';
 import { makeLargeTradesOverlay } from './overlays/largeTrades';
 import { makePinsOverlay } from './overlays/pins';
@@ -124,6 +126,31 @@ export function useOverlayData(
       );
     };
     const redraw = () => controller.invalidate();
+
+    // ── signal pins from the SHARED signal store (P9 populates it; SIGNAL_CREATED
+    // carries no price → the store's entry_price supplies it). Ref-mutation + redraw
+    // only (never React state — the §0 hot-path lesson); empty store ⇒ no-op.
+    // The store fires on EVERY product's signal event, but this chart only cares about
+    // THIS product's pins: re-derive, and skip the assign + redraw when the derived pin
+    // set is identical to the last applied one (a sibling product's SIGNAL_UPDATED, or a
+    // target-only change that leaves ts/price/dir untouched, must not force a redraw —
+    // chartPerf's 0-re-render/1-draw contract). Pins render only ts/price/dir (pins.ts),
+    // so that triple is the full visual identity key.
+    let lastSignalsKey: string | null = null;
+    const syncSignals = () => {
+      const pins: SignalPinLive[] = [];
+      for (const s of getSignalsFor(product)) {
+        if (s.entryPrice === null || s.timestamp === null || s.status === 'INVALIDATED') continue;
+        pins.push({ ts: s.timestamp, price: s.entryPrice, dir: s.signalType === 'SHORT' ? 'S' : 'B' });
+      }
+      const key = pins.map((p) => `${p.ts}:${p.price}:${p.dir}`).join('|');
+      if (key === lastSignalsKey) return; // no change to this product's pin set → no redraw
+      lastSignalsKey = key;
+      data.signals = pins;
+      redraw();
+    };
+    syncSignals();
+    const unsubSignals = useSignalStore.subscribe(syncSignals);
 
     const unsubs: (() => void)[] = [
       ds.subscribe<LiquidityKeyLevelEvent>(product, 'LIQUIDITY_KEY_LEVEL', (ev) => {
@@ -254,6 +281,7 @@ export function useOverlayData(
 
     return () => {
       for (const u of unsubs) u();
+      unsubSignals();
       cleanupDaily();
       resetOverlayData(data);
       controller.setLevels(null);

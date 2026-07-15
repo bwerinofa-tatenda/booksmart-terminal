@@ -11,6 +11,7 @@ import type { ContractEventType } from '../../../types/events';
 import { CONTRACT_EVENT_TYPES } from '../../../types/events';
 import type { ProductFacts } from '../../../types/hello';
 import { pick, randFloat, randInt, roundTo, roundToTick, type Rng } from '../prng';
+import { MOCK_SIGNAL_COUNT, mockSignalCode } from '../signalIds';
 
 /* -- product facts (HELLO) ------------------------------------------------- */
 
@@ -327,6 +328,10 @@ function buildHedgingPressure(product: ProductId, rng: Rng): Record<string, unkn
 }
 
 function buildSignalCreated(product: ProductId, rng: Rng): Record<string, unknown> {
+  // The SIGNAL_CREATED wire contract (ws_contract.json / SignalCreatedEvent) is the
+  // MINIMAL shape; the exhaustive card fields + chart-pin price come from the
+  // sessions→signals `get_signal` load, not this frame (parseSignalCard reads the full
+  // set defensively when a full-branch backend does send it).
   return {
     eventType: 'SIGNAL_CREATED',
     signal_id: `SIG-${randInt(rng, 1000, 9999)}`,
@@ -336,24 +341,46 @@ function buildSignalCreated(product: ProductId, rng: Rng): Record<string, unknow
   };
 }
 
-function buildSignalUpdated(_product: ProductId, rng: Rng): Record<string, unknown> {
+function buildSignalUpdated(product: ProductId, rng: Rng): Record<string, unknown> {
+  // Target a loaded pool signal with the REAL lifecycle vocabulary (SignalUpdated
+  // update_type ∈ CONFIRMATION/INVALIDATION/TARGET_HIT/STOP_HIT/REVERSED) so the
+  // SignalBoard reducer actually transitions a card live (the pinned §5 P9 gate).
+  // REVERSED is emitted by the backend on an opposing signal (ai/orchestrator.py
+  // _invalidate_opposite_active) and is terminal → INVALIDATED.
   return {
     eventType: 'SIGNAL_UPDATED',
-    signal_id: `SIG-${randInt(rng, 1000, 9999)}`,
-    update_type: pick(rng, ['TARGET_HIT', 'INVALIDATED', 'ENTRY_FILLED'] as const),
-    target_index: randInt(rng, 0, 3),
+    signal_id: mockSignalCode(product, randInt(rng, 0, MOCK_SIGNAL_COUNT - 1)),
+    update_type: pick(rng, ['CONFIRMATION', 'TARGET_HIT', 'INVALIDATION', 'STOP_HIT', 'REVERSED'] as const),
+    target_index: randInt(rng, 0, 2),
   };
 }
 
 function buildMarketBrief(_product: ProductId, rng: Rng): Record<string, unknown> {
+  // briefId is an INTEGER (serialize_market_brief → briefId=event.brief_id=model.id),
+  // so the dedup `id == briefId` against the market_briefs summary ids can fire.
   return {
     eventType: 'MARKET_BRIEF',
-    content: '# Market brief\n\nGold holding the range into the NY session.',
+    content: LIVE_BRIEF_MD,
     timestamp: Math.floor(Date.now() / 1000),
-    briefId: `B-${randInt(rng, 1000, 9999)}`,
+    briefId: randInt(rng, 100000, 999999),
     isWeekly: rng() < 0.15,
   };
 }
+
+/** Live brief markdown with the canonical ALL-CAPS sections (parseBrief happy path). */
+const LIVE_BRIEF_MD = `# Market Brief
+
+## PRIMARY HYPOTHESIS
+Confidence: MEDIUM · Probability: 0.55
+
+Price is holding the range into the NY session; flow leans constructive.
+
+## KEY LEVELS & TRIGGERS
+- Resistance at the session high; support at the developing VAL.
+- Trigger on a confirmed break with delta.
+
+## ACTION WINDOW
+Valid through the NY session.`;
 
 function buildMarketHoliday(_product: ProductId, rng: Rng): Record<string, unknown> {
   return {

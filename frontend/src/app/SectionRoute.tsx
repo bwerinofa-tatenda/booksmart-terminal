@@ -7,6 +7,7 @@ import { FlowPage } from '../features/flow/FlowPage';
 import { TapePage } from '../features/orderflow/TapePage';
 import { StructurePage } from '../features/structure/StructurePage';
 import { OptionsPage } from '../features/options/OptionsPage';
+import { IntelPage } from '../features/intel/IntelPage';
 import { isRoutableProduct } from '../products/registry';
 import { isSectionId, SECTIONS } from './sections';
 
@@ -27,6 +28,7 @@ export function SectionRoute() {
   if (section === 'orderflow') return <TapePage />;
   if (section === 'structure') return <StructurePage />;
   if (section === 'options') return <OptionsPage />;
+  if (section === 'intel') return <IntelPage />;
   const Icon = def.icon;
   return (
     <section className="page">

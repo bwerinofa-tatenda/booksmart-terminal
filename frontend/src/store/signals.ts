@@ -1,0 +1,133 @@
+/**
+ * Shared signal store (§5 P9). The SINGLE source of truth for live/loaded signals,
+ * consumed by BOTH the Intel SignalBoard (via the `useSignalStore` hook) AND the
+ * chart's pins overlay (P4b — `useOverlayData` reads it imperatively via
+ * `.subscribe`/`.getState` to derive `SignalPinLive`s; SIGNAL_CREATED carries no
+ * price, so the pin's price comes from this store's `entryPrice`).
+ *
+ * P9 POPULATES it: `useSignalFeed` runs the `sessions → signals` initial load
+ * (`loadInitial`) plus the live SIGNAL_CREATED (`upsertCreated`) / SIGNAL_UPDATED
+ * (`applyUpdated`) reducer. Keyed by product so a switch reads a fresh slice.
+ */
+
+import { create } from 'zustand';
+import type { ProductId } from '../products/registry';
+
+/** Board lifecycle status. `HIT` is P9-only (every target hit); the wire status
+ *  defaults to `ACTIVE` (serializers.normalize_signal_full). */
+export type SignalStatus = 'ACTIVE' | 'WAITING' | 'HIT' | 'INVALIDATED' | string;
+
+export interface SignalTarget {
+  label: string;
+  price: number | null;
+  hit: boolean;
+}
+
+/** The exhaustive `normalize_signal_full` card shape (serializers.py:474-491). */
+export interface SignalCard {
+  signalId: string;
+  instrument: string;
+  signalType: string; // LONG / SHORT (raw wire value)
+  confidence: string | number | null; // "conviction"
+  timestamp: number | null; // epoch seconds
+  entryPrice: number | null;
+  targets: SignalTarget[];
+  stopLoss: number | null;
+  status: SignalStatus;
+  biasReasoning: string;
+  aiProvider: string;
+  aiModel: string;
+}
+
+/** A live SIGNAL_UPDATED frame / signal_events row, parsed. */
+export interface SignalUpdate {
+  signalId: string;
+  updateType: string;
+  targetIndex: number | null;
+}
+
+const LIST_CAP = 200; // bound the per-product list (a long session can't leak).
+
+/**
+ * Lifecycle reducer (pinned §5 P9). Pure + immutable:
+ *   CONFIRMATION                     → status ACTIVE (only from WAITING; a duplicate /
+ *                                      reordered frame must not resurrect a terminal card)
+ *   INVALIDATION | STOP_HIT | REVERSED → status INVALIDATED (terminal). REVERSED is a real
+ *                                      backend update_type: on an opposing emit the
+ *                                      orchestrator sets the prior signal status=INVALIDATED
+ *                                      and surfaces REVERSED (ai/orchestrator.py
+ *                                      _invalidate_opposite_active, Decision 5), so it is
+ *                                      terminal for the original direction — mirror that.
+ *   TARGET_HIT(index)                → targets[index].hit = true; status = every target hit ? HIT : unchanged
+ *   unknown update_type              → ignore + console.warn (returns the signal unchanged)
+ */
+export function applySignalUpdate(signal: SignalCard, update: SignalUpdate): SignalCard {
+  switch (update.updateType) {
+    case 'CONFIRMATION':
+      return signal.status === 'WAITING' ? { ...signal, status: 'ACTIVE' } : signal;
+    case 'INVALIDATION':
+    case 'STOP_HIT':
+    case 'REVERSED':
+      return { ...signal, status: 'INVALIDATED' };
+    case 'TARGET_HIT': {
+      const idx = update.targetIndex;
+      if (idx === null || idx < 0 || idx >= signal.targets.length) return signal;
+      const targets = signal.targets.map((t, i) => (i === idx ? { ...t, hit: true } : t));
+      const status = targets.length > 0 && targets.every((t) => t.hit) ? 'HIT' : signal.status;
+      return { ...signal, targets, status };
+    }
+    default:
+      console.warn(`[signals] unknown update_type "${update.updateType}" — ignored`);
+      return signal;
+  }
+}
+
+/** Merge `incoming` into `existing` by signalId, newest-first by timestamp. On an id
+ *  collision the EXISTING entry wins (a live upsert isn't clobbered by a later load). */
+function mergeById(existing: readonly SignalCard[], incoming: readonly SignalCard[]): SignalCard[] {
+  const byId = new Map<string, SignalCard>();
+  for (const s of incoming) byId.set(s.signalId, s);
+  for (const s of existing) byId.set(s.signalId, s); // existing wins
+  return [...byId.values()].sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0)).slice(0, LIST_CAP);
+}
+
+export interface SignalStoreState {
+  byProduct: Partial<Record<ProductId, SignalCard[]>>;
+  /** Seed a product's list from the `sessions → signals` load (merge, live wins). */
+  loadInitial: (product: ProductId, signals: readonly SignalCard[]) => void;
+  /** Upsert a live SIGNAL_CREATED (replace-or-prepend by signalId). */
+  upsertCreated: (product: ProductId, signal: SignalCard) => void;
+  /** Apply a live SIGNAL_UPDATED to the matching stored signal (no-op if absent). */
+  applyUpdated: (product: ProductId, update: SignalUpdate) => void;
+}
+
+const EMPTY: SignalCard[] = [];
+
+export const useSignalStore = create<SignalStoreState>((set) => ({
+  byProduct: {},
+  loadInitial: (product, signals) =>
+    set((s) => ({
+      byProduct: { ...s.byProduct, [product]: mergeById(s.byProduct[product] ?? EMPTY, signals) },
+    })),
+  upsertCreated: (product, signal) =>
+    set((s) => {
+      const cur = s.byProduct[product] ?? EMPTY;
+      const rest = cur.filter((x) => x.signalId !== signal.signalId);
+      const next = [signal, ...rest]
+        .sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0))
+        .slice(0, LIST_CAP);
+      return { byProduct: { ...s.byProduct, [product]: next } };
+    }),
+  applyUpdated: (product, update) =>
+    set((s) => {
+      const cur = s.byProduct[product];
+      if (!cur || !cur.some((x) => x.signalId === update.signalId)) return s;
+      const next = cur.map((x) => (x.signalId === update.signalId ? applySignalUpdate(x, update) : x));
+      return { byProduct: { ...s.byProduct, [product]: next } };
+    }),
+}));
+
+/** Current signals for a product (read outside React, e.g. the chart overlay). */
+export function getSignalsFor(product: ProductId): readonly SignalCard[] {
+  return useSignalStore.getState().byProduct[product] ?? EMPTY;
+}
