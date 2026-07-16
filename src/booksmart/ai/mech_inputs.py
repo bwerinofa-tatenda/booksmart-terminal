@@ -29,8 +29,9 @@ Key-path evidence (verified 2026-07-16 against branch ``symbol-agnostic``):
   * options regime + walls — ``ctx['hedging_pressure']`` keys ``regime`` /
     ``call_wall_strike`` / ``put_wall_strike`` (options/engine.py:890-905),
     fallback ``ctx['options']`` (engine.py:307-310).
-  * calendar — ``ctx['calendar'][0]`` keys ``event_name`` / ``minutes_until`` /
-    ``impact`` (prompt_builder.py:1886-1887).
+  * calendar — the NEAREST ``ctx['calendar'][*]`` entry by numeric
+    ``minutes_until`` (feed order is unsorted document order), keys
+    ``event_name`` / ``minutes_until`` / ``impact`` (prompt_builder.py:1886-1887).
   * price — ``current_price_from_context`` canonical helper (bias_tracker.py:388).
   * ladder — ``DeltaTracker.get_regime_ladder`` per-window ``price_regime`` /
     ``vol_regime`` (tracker.py:455-461).
@@ -79,7 +80,7 @@ KEYMAP: dict[str, str] = {
     # ladder/product). The synthesizer never emits a VALUE_REJECT token, so this is
     # inert — degrade to False (never arms a token that could not fire; §1.6).
     "value_reject_active": "CONST False (orchestrator-owned flag; synthesizer never emits VALUE_REJECT)",
-    "calendar_next": "ctx['calendar'][0]: event_name / minutes_until / impact",
+    "calendar_next": "min(ctx['calendar'][*] by minutes_until): event_name / minutes_until / impact",
     # ladder
     "trend_1h": "ladder['1h']['price_regime']",
     "trend_30m": "ladder['30m']['price_regime']",
@@ -113,6 +114,27 @@ def _age_seconds(ts: object, now: datetime) -> float | None:
     return (now - dt).total_seconds()
 
 
+def _section(ctx: dict, key: str) -> dict:
+    """A ctx section read, degrading a malformed-TYPED value to ``{}`` (totality).
+
+    Widens the ``ctx.get(key) or {}`` idiom so a section stored as a non-dict
+    (string / int / list) degrades exactly like an absent key — never an
+    ``AttributeError`` on the subsequent ``.get``.
+    """
+    v = ctx.get(key)
+    return v if isinstance(v, dict) else {}
+
+
+def _events(ctx: dict, key: str) -> tuple:
+    """A ctx event-container read, degrading any non-list/tuple to ``()`` (totality).
+
+    A container stored as a dict / string / scalar is not an event list — degrade
+    to empty rather than iterating dict keys or string characters.
+    """
+    v = ctx.get(key)
+    return tuple(v) if isinstance(v, (list, tuple)) else ()
+
+
 def build_synth_inputs(ctx, fusion, panel, ladder, product) -> SynthInputs:
     """Distil live state into ``SynthInputs`` (§1.1). TOTAL — never raises.
 
@@ -133,13 +155,13 @@ def build_synth_inputs(ctx, fusion, panel, ladder, product) -> SynthInputs:
     findings = dict(getattr(panel, "findings", None) or {})
 
     # ── ctx: value area + POC ───────────────────────────────────────────────────
-    vp = ctx.get("volume_profile") or {}
+    vp = _section(ctx, "volume_profile")
     vah = _as_float(vp.get("value_area_high"))
     val = _as_float(vp.get("value_area_low"))
     poc = _as_float(vp.get("poc"))
 
     # ── ctx: svi divergence flag ────────────────────────────────────────────────
-    svi = ctx.get("svi") or {}
+    svi = _section(ctx, "svi")
     svi_div = bool(svi.get("pressure_price_divergence"))
 
     # ── ctx: absorption-at-levels events (liquidity-owned) ──────────────────────
@@ -155,7 +177,7 @@ def build_synth_inputs(ctx, fusion, panel, ladder, product) -> SynthInputs:
             age_seconds=_age_seconds(e.get("timestamp"), now),
             outcome=e.get("level_outcome"),
         )
-        for e in (ctx.get("absorption_at_levels") or [])
+        for e in _events(ctx, "absorption_at_levels")
         if isinstance(e, dict)
     )
 
@@ -165,13 +187,13 @@ def build_synth_inputs(ctx, fusion, panel, ladder, product) -> SynthInputs:
             age_seconds=_age_seconds(s.get("timestamp"), now),
             price=_as_float(s.get("price_level")),
         )
-        for s in (ctx.get("absorption_sweeps") or [])
+        for s in _events(ctx, "absorption_sweeps")
         if isinstance(s, dict)
     )
 
     # ── ctx: options regime + walls (hedging_pressure, fallback options) ────────
-    hp = ctx.get("hedging_pressure") or {}
-    opt = ctx.get("options") or {}
+    hp = _section(ctx, "hedging_pressure")
+    opt = _section(ctx, "options")
     options_regime = hp.get("regime")
     call_wall = _pos_float(hp.get("call_wall_strike"))
     if call_wall is None:
@@ -180,15 +202,27 @@ def build_synth_inputs(ctx, fusion, panel, ladder, product) -> SynthInputs:
     if put_wall is None:
         put_wall = _pos_float(opt.get("put_wall_strike"))
 
-    # ── ctx: calendar (next event only) ─────────────────────────────────────────
-    calendar = ctx.get("calendar") or []
+    # ── ctx: calendar (NEAREST event by minutes_until, not feed order) ──────────
+    # The FF-XML news-owner path preserves unsorted document order, so select the
+    # entry with the smallest numeric minutes_until rather than binding index [0];
+    # when no entry carries a numeric minutes_until, degrade to None.
     calendar_next = None
-    if calendar and isinstance(calendar[0], dict):
-        c0 = calendar[0]
+    nearest = None
+    nearest_minutes = None
+    for e in _events(ctx, "calendar"):
+        if not isinstance(e, dict):
+            continue
+        m = _as_float(e.get("minutes_until"))
+        if m is None:
+            continue
+        if nearest_minutes is None or m < nearest_minutes:
+            nearest_minutes = m
+            nearest = e
+    if nearest is not None:
         calendar_next = CalendarNext(
-            name=c0.get("event_name"),
-            minutes_until=_as_float(c0.get("minutes_until")),
-            impact=c0.get("impact"),
+            name=nearest.get("event_name"),
+            minutes_until=nearest_minutes,
+            impact=nearest.get("impact"),
         )
 
     # ── ladder ──────────────────────────────────────────────────────────────────

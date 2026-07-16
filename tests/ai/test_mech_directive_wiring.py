@@ -183,6 +183,28 @@ def _specialist(brief_mode: str, dims: int) -> AIOrchestrator:
     )
 
 
+def _raw_hourly() -> AIOrchestrator:
+    """A NON-specialist orchestrator (``specialist_runtime`` left at its None default,
+    ``brief_mode`` at its "shadow" default) — the prod raw-hourly shape constructed at
+    main.py:2251. The mech build lives INSIDE the two specialist cycle methods, behind
+    the ``specialist_runtime``-None early return (orchestrator.py:2082/2331); this
+    orchestrator must never build a MechDirective or write a staging_mech_directives row.
+    """
+    providers = ProviderManager(default="deepseek")
+    providers.register("deepseek", _ScriptedProvider(_code_dims()))
+    return AIOrchestrator(
+        provider_manager=providers,
+        context_engine=_StubContext(),
+        prompt_builder=_StubPrompt(),
+        event_bus=EventBus(),
+        micro_provider="deepseek",
+        micro_model="deepseek-v4-pro",
+        signal_veto_enabled=False,
+        repo_binding=_staging_binding(),
+        external_brief_cache=False,
+    )
+
+
 async def _run_bias_cycle(orch: AIOrchestrator):
     return await orch.generate_specialist_live_bias(
         "GCM6", source_killzone="LON1", session="NEW_YORK"
@@ -232,6 +254,113 @@ def test_distiller_totality_empty_ctx():
     # findings threaded through untouched.
     assert set(si.findings) == set(panel.findings)
     del dims
+
+
+def test_distiller_totality_malformed_typed_ctx():
+    """Malformed-TYPED ctx sections/containers degrade like an absent key (no raise).
+
+    A section stored as a non-dict (svi/volume_profile/hedging_pressure) or an event
+    container stored as a non-list (calendar/absorption_at_levels/absorption_sweeps)
+    must resolve to None/empty exactly as an absent key would — never a KeyError on
+    ``calendar[0]`` nor an AttributeError on ``.get`` (the B.1 totality contract).
+    """
+    fusion = fuse_panel(_fixed_panel())
+    panel = _fixed_panel()
+
+    class _P:
+        tick_size = 0.10
+
+    ctx = {
+        "calendar": {},  # dict, not a list → no calendar[0]
+        "svi": "error",  # non-dict string → no .get
+        "volume_profile": 123,  # non-dict scalar
+        "hedging_pressure": "x",  # non-dict string
+        "absorption_at_levels": "bad",  # non-list container
+        "absorption_sweeps": {},  # dict, not a list
+    }
+    si = build_synth_inputs(ctx, fusion, panel, None, _P())  # must not raise
+
+    assert si.vah is None and si.val is None and si.poc is None
+    assert si.svi_pressure_price_divergence is False
+    assert si.options_regime is None
+    assert si.call_wall is None and si.put_wall is None
+    assert si.absorption_events == ()
+    assert si.sweep_events == ()
+    assert si.calendar_next is None
+
+
+def test_distiller_calendar_selects_nearest_not_feed_order():
+    """Out-of-order calendar → the NEAREST event (smallest minutes_until) is chosen,
+    not ``[0]``: the unsorted-feed-order bug the review flagged (finding 3)."""
+    fusion = fuse_panel(_fixed_panel())
+    panel = _fixed_panel()
+
+    class _P:
+        tick_size = 0.10
+
+    ctx = {
+        "calendar": [
+            {"event_name": "FOMC", "minutes_until": 120.0, "impact": "HIGH"},
+            {"event_name": "CPI", "minutes_until": 15.0, "impact": "MEDIUM"},
+            {"event_name": "PPI", "minutes_until": 45.0, "impact": "LOW"},
+        ]
+    }
+    si = build_synth_inputs(ctx, fusion, panel, None, _P())
+    assert si.calendar_next is not None
+    assert si.calendar_next.name == "CPI"
+    assert si.calendar_next.minutes_until == 15.0
+    assert si.calendar_next.impact == "MEDIUM"
+
+
+def test_distiller_calendar_all_none_minutes_degrades_to_none():
+    """A calendar whose entries carry no numeric minutes_until → calendar_next None."""
+    fusion = fuse_panel(_fixed_panel())
+    panel = _fixed_panel()
+
+    class _P:
+        tick_size = 0.10
+
+    ctx = {
+        "calendar": [
+            {"event_name": "TBD1", "minutes_until": None, "impact": "HIGH"},
+            {"event_name": "TBD2", "minutes_until": "n/a", "impact": "LOW"},
+        ]
+    }
+    si = build_synth_inputs(ctx, fusion, panel, None, _P())
+    assert si.calendar_next is None
+
+
+async def test_prod_orchestrator_unchanged(_init_bd):
+    """A non-specialist (prod raw-hourly) orchestrator builds NO MechDirective and
+    writes NO staging_mech_directives row.
+
+    The mech build sits inside ``_build_specialist_bias_cycle`` and
+    ``generate_specialist_shadow_cycle``, both guarded by the ``specialist_runtime``
+    -None early return (orchestrator.py:2082/2331). ``brief_mode`` is left at its
+    "shadow" default — the mode under which a row WOULD be written if the mech build
+    were reachable — so this test fails if a refactor lifts ``_build_mech_directive_safely``
+    above that guard or onto a shared path.
+    """
+    orch = _raw_hourly()
+    assert orch._specialist_runtime is None
+
+    # Both specialist cycle entry points early-return None at the guard ...
+    assert (
+        await orch.generate_specialist_live_bias(
+            "GCM6", source_killzone="LON1", session="NEW_YORK"
+        )
+        is None
+    )
+    assert (
+        await orch.generate_specialist_shadow_cycle(
+            "GCM6", source_killzone="LON1", session="NEW_YORK"
+        )
+        is None
+    )
+
+    # ... and NO mech directive row (and no staging brief row) was written.
+    assert await _mech_rows(_init_bd) == []
+    assert await _brief_rows(_init_bd) == []
 
 
 async def test_shadow_mode_persists_one_mech_row_with_match_flags(_init_bd):
