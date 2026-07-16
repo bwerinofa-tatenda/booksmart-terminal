@@ -584,3 +584,28 @@ digest (`monitoring/specialist_findings_digest.py` MECH DIRECTIVE section, via
   The implementer NEVER adjusts the §1 tables; any table change is a planning act
   requiring new evidence (the §1.10 July-8 REVERSAL_BOTTOM vector is canonical and
   must survive any change).
+
+## Plan 3 (mech directive) — Commit D cutover landed (2026-07-16)
+
+Commit D shipped the `mech_override` seam on `generate_brief_result` plus the
+`mech` / `mech_shadow` branches in BOTH specialist cycle methods. The committed
+default is still `AI_BRIEF_MODE=shadow` (brain canonical). The deploy-time flip
+matrix — an operator env edit in `.env.prod`, NOT a code change (all four values
+are documented in `.env.example`):
+
+- **Relaunch flip → `AI_BRIEF_MODE=mech_shadow`.** The mech directive becomes
+  canonical from day one (it authors the bias tracker, signal loop, and Telegram
+  briefs); the brain LLM runs as a `cache=False` reference call feeding the B.3
+  diff (`brain_*` + `brain_text` on `brief_mode="mech_shadow"` rows). One extra
+  brain call/cycle — no extra latency saving until the `mech` flip.
+- **Brain-retirement flip → `AI_BRIEF_MODE=mech`.** After the C.3 checkpoint
+  approval (≥5 sessions of live `mech_shadow` diff reviewed): drops the reference
+  brain call entirely (ends the brief-brain LLM spend). `mech` rows carry
+  `brain_*` NULL by design — excluded from C.1 reference-health / match cells.
+- **Rollback at any point → `AI_BRIEF_MODE=shadow`.** Brain resumes canonical; the
+  synthesizer keeps logging into `staging_mech_directives`.
+
+Safety: mech substitution activates ONLY through the explicit cycle-produced
+override, so the raw-hourly / WebSocket / cache-warm brief callers stay brain-only
+regardless of the global flag. The DDL from the Commit-B section above is the only
+prod schema change — no new table lands with Commit D.

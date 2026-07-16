@@ -8,9 +8,11 @@ branch behaviour + B.3 persistence:
     ``staging_mech_directives`` row lands with match flags computed;
   * llm mode → no ``staging_mech_directives`` row (and a byte-identical brain
     brief, proving shadow adds a row without touching the brain);
-  * mech / mech_shadow → route to the shadow branch at this tree state
-    (brief_mode="shadow" row, brain canonical);
   * distiller totality → an empty ctx yields a ``SynthInputs`` of Nones, no raise.
+
+The ``mech`` / ``mech_shadow`` end-to-end behaviour (the override cutover) lands
+in Commit D and is covered by ``tests/ai/test_mech_directive_cutover.py`` — those
+modes are no longer inert once the ``mech_override`` seam exists.
 
 Recording/scripted-provider harness mirrors
 ``tests/ai/test_specialist_shadow_lineage.py``.
@@ -436,27 +438,3 @@ async def test_shadow_leaves_brain_brief_bytes_identical_to_llm(_init_bd):
     rows = await _mech_rows(_init_bd)
     assert len(rows) == 1
     assert rows[0].cycle_id == shadow_build.snapshot.cycle_id
-
-
-@pytest.mark.parametrize("mode", ["mech", "mech_shadow"])
-async def test_mech_modes_route_as_shadow_at_commit_b(_init_bd, mode):
-    """At the Commit-B tree state mech/mech_shadow are inert: shadow-branch routing.
-
-    The mech_override seam does not exist until Commit D, so the row is written with
-    brief_mode="shadow", the brain stays canonical, and NO brain_text is stored.
-    """
-    dims = _code_dims()
-    orch = _specialist(mode, dims)
-
-    build = await _run_bias_cycle(orch)
-    assert build is not None
-
-    rows = await _mech_rows(_init_bd)
-    assert len(rows) == 1
-    # The inert branch persists brief_mode="shadow" (never the raw mech/mech_shadow).
-    assert rows[0].brief_mode == "shadow"
-    assert rows[0].brain_bias == "LONG"  # brain remained canonical + diffed
-    assert rows[0].brain_text is None
-
-    # The canonical brief the cycle returned is the BRAIN brief (no mech override).
-    assert build.brief_result.content == _stored(dims)

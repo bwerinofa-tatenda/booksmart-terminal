@@ -33,6 +33,7 @@ if TYPE_CHECKING:
     from .cross_context import CrossContextBinding
     from .specialists.fusion import FusionPanel
     from ..signals.emission import EmissionDecision
+    from .mech_directive import MechDirective
 
 logger = logging.getLogger(__name__)
 
@@ -1856,6 +1857,7 @@ class AIOrchestrator:
         ctx: dict | None = None,
         cache: bool = True,
         previous_daily: str | None = None,
+        mech_override: "MechDirective | None" = None,
     ) -> BriefGenerationResult | None:
         """Generate a market brief with provider retry and fallback metadata.
 
@@ -1867,8 +1869,56 @@ class AIOrchestrator:
         own cache); the default True preserves prod behaviour exactly.
         ``previous_daily`` optionally injects a fact-anchored prior-session
         carry-forward block.
+
+        ``mech_override`` (Plan 3 §D.1) makes the mechanical synthesizer canonical:
+        when non-None the brain LLM (and ALL of its context work) is skipped and
+        the result is built directly from the rendered directive — see the override
+        branch at the top of the try below. Only the two specialist cycle methods
+        pass it (in ``mech`` / ``mech_shadow`` modes); every other caller leaves it
+        None and gets the byte-identical brain path.
         """
         try:
+            if mech_override is not None:
+                # Plan 3 §D.1 — explicit cycle-produced override: the mechanical
+                # synthesizer is canonical, so skip ALL brain-path work (the
+                # ``if ctx is None`` context build, the UOA ``get_recent_events``
+                # read, ``_current_squeeze_watch``, the cross-context ``render``,
+                # ``build_brief_prompt``, the LLM call, and ``_strip_analysis_block``)
+                # and RETURN here. The content is fully determined by mech_override;
+                # those reads are pure but wasted — in ``mech`` mode they would be
+                # pure latency every cycle forever.
+                content = (
+                    mech_override.digest_text + "\n\n" + mech_override.directive_block
+                )
+                # Parse via the NORMAL parser (not a bypass) so the rendered block is
+                # proven grammatical, reusing the same None->malformed fallback stanza.
+                parsed = bias_tracker.parse_brief_directive(content)
+                if parsed is None:
+                    parsed = ParsedBrief(
+                        regime=None,
+                        bias=None,
+                        conviction=None,
+                        primary_p=None,
+                        dimensions_aligned=None,
+                        invalidation=None,
+                        malformed=True,
+                        raw=content,
+                    )
+                # No LLM ran: zero tokens, provider/model stamped mech, fallback_alert
+                # left unset (no fallback machinery executed). This early return skips
+                # the ``if cache:`` stanza below; per the §1.9 safety invariant both
+                # override-producing call sites pass cache=False, so that stanza would
+                # be a no-op — noted here rather than guarded at runtime.
+                return BriefGenerationResult(
+                    content=content,
+                    provider="mech",
+                    model="mech-directive-v1",
+                    prompt_tokens=0,
+                    completion_tokens=0,
+                    cached_tokens=0,
+                    total_tokens=0,
+                    parsed_brief=parsed,
+                )
             if ctx is None:
                 ctx = await self.context.build_context(instrument)
 
@@ -2023,17 +2073,31 @@ class AIOrchestrator:
             return None
 
     async def _persist_mech_directive_row(
-        self, *, mech, cycle_id, panel_id, instrument, brain_parsed
+        self,
+        *,
+        mech,
+        cycle_id,
+        panel_id,
+        instrument,
+        brief_mode,
+        brain_parsed,
+        brain_text=None,
     ) -> None:
         """Persist the B.3 mech-vs-brain diff row (Plan 3 §B.3). Best-effort.
 
-        Called only in non-``llm`` modes, AFTER the canonical brain result is
-        parsed. At the Commit-B tree state ``mech``/``mech_shadow`` route to the
-        shadow branch, so the stored ``brief_mode`` is always ``"shadow"``
-        (inert-but-safe). ``brain_*`` come from the SAME cycle's canonical brain
-        parsed brief; ``brain_text`` stays NULL (the brain brief is already
-        persisted via ``save_staging_market_brief`` — never duplicated). A failure
-        here NEVER alters the brain brief or its persistence (§B STOP-IF).
+        Called only in non-``llm`` modes, AFTER the canonical brief result is
+        parsed. ``brief_mode`` is the EFFECTIVE mode this row is written under
+        (the C.1 scope key — never inferred from NULL brain fields):
+          * ``"shadow"``      — ``brain_*`` come from the SAME cycle's canonical
+            brain parsed brief; ``brain_text`` stays NULL (the brain brief is
+            already persisted via ``save_staging_market_brief``, never duplicated).
+          * ``"mech"``        — brain retired on the bias path; ``brain_parsed`` is
+            None so every ``brain_*`` is NULL by design (no reference call).
+          * ``"mech_shadow"`` — ``brain_*`` come from the §1.9 reference call's
+            parsed brief and ``brain_text`` from its ``result.content`` (both NULL
+            on a reference-call failure).
+        A failure here NEVER alters the canonical brief or its persistence
+        (§B STOP-IF).
         """
         if mech is None:
             return
@@ -2043,7 +2107,7 @@ class AIOrchestrator:
             bp = brain_parsed
             await _repo.save_staging_mech_directive(
                 mech,
-                brief_mode="shadow",
+                brief_mode=brief_mode,
                 cycle_id=cycle_id,
                 panel_id=panel_id,
                 instrument=instrument,
@@ -2056,7 +2120,7 @@ class AIOrchestrator:
                     getattr(bp, "primary_p", None) if bp is not None else None
                 ),
                 brain_malformed=(bool(bp.malformed) if bp is not None else None),
-                brain_text=None,
+                brain_text=brain_text,
             )
         except Exception:  # pragma: no cover — defensive; mech path never breaks the cycle
             logger.warning(
@@ -2162,12 +2226,24 @@ class AIOrchestrator:
         directive_ok: bool | None = None
         brief_persisted = False
         resolved_code_dimensions_aligned = fusion.dimensions_aligned
+        # Plan 3 §B.2/§D.1: in mech / mech_shadow the synthesizer is canonical —
+        # pass the built directive as mech_override so the brain LLM is skipped.
+        # In llm mode mech_directive is None; in shadow mode we built it but keep
+        # the brain canonical, so the override is withheld. A failed mech build
+        # (None) safely falls back to the brain regardless of mode.
+        mech_override_kwargs = (
+            {"mech_override": mech_directive}
+            if mech_directive is not None
+            and self._brief_mode in {"mech", "mech_shadow"}
+            else {}
+        )
         brief_result = await self.generate_brief_result(
             instrument,
             specialist_panel=panel_block,
             ctx=ctx,
             cache=False,
             previous_daily=previous_daily,
+            **mech_override_kwargs,
         )
         if brief_result is None or not brief_result.content:
             return None
@@ -2230,15 +2306,47 @@ class AIOrchestrator:
             directive_ok=directive_ok,
             directive_repaired=directive_repaired,
         ) >= 0
-        # Plan 3 §B.3: persist the mech-vs-brain diff row against THIS cycle's
-        # canonical brain result (shadow_parsed). Independent of the brain brief
-        # persistence above — never alters it (§B STOP-IF).
+        # Plan 3 §B.2/§B.3/§1.9: persist the mech-vs-brain diff row. The brain
+        # reference fields depend on the effective mode:
+        #   shadow      -> brain_* from THIS cycle's canonical brain result.
+        #   mech        -> brain retired on the bias path; brain_* NULL by design.
+        #   mech_shadow -> one extra reference brain call (cache=False, NO
+        #                  mech_override) whose parsed directive + content feed
+        #                  brain_*. Failure-isolated: a raise/None here NEVER
+        #                  touches the canonical cycle; brain_* stay None.
+        # BINDING RULE (canonical-leak guard): the reference result binds to a
+        # FRESH local — brief_result / shadow_brief_text / shadow_parsed are NEVER
+        # reassigned from it, so the returned brief_result stays the mech result.
+        brain_parsed_for_row = shadow_parsed
+        brain_text_for_row: str | None = None
+        if self._brief_mode == "mech":
+            brain_parsed_for_row = None
+        elif self._brief_mode == "mech_shadow":
+            brain_parsed_for_row = None
+            try:
+                reference_result = await self.generate_brief_result(
+                    instrument,
+                    specialist_panel=panel_block,
+                    ctx=ctx,
+                    cache=False,
+                    previous_daily=previous_daily,
+                )
+                if reference_result is None:
+                    raise RuntimeError("reference brain brief returned None")
+                brain_parsed_for_row = reference_result.parsed_brief
+                brain_text_for_row = reference_result.content
+            except Exception:
+                logger.warning("MECH-SHADOW reference brain call failed", exc_info=True)
+                brain_parsed_for_row = None
+                brain_text_for_row = None
         await self._persist_mech_directive_row(
             mech=mech_directive,
             cycle_id=cycle_id,
             panel_id=panel.panel_id,
             instrument=instrument,
-            brain_parsed=shadow_parsed,
+            brief_mode=self._brief_mode,
+            brain_parsed=brain_parsed_for_row,
+            brain_text=brain_text_for_row,
         )
         if not brief_persisted or directive_ok is not True or shadow_parsed is None:
             return None
@@ -2424,8 +2532,22 @@ class AIOrchestrator:
         directive_ok: bool | None = None
         brief_persisted = False
         resolved_code_dimensions_aligned = fusion.dimensions_aligned
+        # Plan 3 §B.2/§D.1: in mech / mech_shadow the synthesizer is canonical —
+        # pass mech_override so the brain LLM is skipped (see the live cycle for
+        # the full rationale). llm -> None; shadow -> built but withheld; a failed
+        # mech build (None) safely falls back to the brain.
+        mech_override_kwargs = (
+            {"mech_override": mech_directive}
+            if mech_directive is not None
+            and self._brief_mode in {"mech", "mech_shadow"}
+            else {}
+        )
         brief_result = await self.generate_brief_result(
-            instrument, specialist_panel=panel_block, ctx=ctx, cache=False
+            instrument,
+            specialist_panel=panel_block,
+            ctx=ctx,
+            cache=False,
+            **mech_override_kwargs,
         )
         if brief_result is not None and brief_result.content:
             shadow_brief_text = brief_result.content
@@ -2491,15 +2613,40 @@ class AIOrchestrator:
                 directive_repaired=directive_repaired,
             ) >= 0
 
-            # Plan 3 §B.3: persist the mech-vs-brain diff row against THIS cycle's
-            # canonical brain result (shadow_parsed). Never alters the brain brief
-            # persistence above (§B STOP-IF).
+            # Plan 3 §B.2/§B.3/§1.9: persist the mech-vs-brain diff row. Brain
+            # reference fields depend on the effective mode (see the live cycle):
+            # shadow -> same-cycle canonical brain; mech -> NULL; mech_shadow -> one
+            # failure-isolated reference call (cache=False, NO mech_override).
+            # BINDING RULE: the reference result binds to a FRESH local; the
+            # canonical brief_result / shadow_* are NEVER reassigned from it.
+            brain_parsed_for_row = shadow_parsed
+            brain_text_for_row: str | None = None
+            if self._brief_mode == "mech":
+                brain_parsed_for_row = None
+            elif self._brief_mode == "mech_shadow":
+                brain_parsed_for_row = None
+                try:
+                    reference_result = await self.generate_brief_result(
+                        instrument, specialist_panel=panel_block, ctx=ctx, cache=False
+                    )
+                    if reference_result is None:
+                        raise RuntimeError("reference brain brief returned None")
+                    brain_parsed_for_row = reference_result.parsed_brief
+                    brain_text_for_row = reference_result.content
+                except Exception:
+                    logger.warning(
+                        "MECH-SHADOW reference brain call failed", exc_info=True
+                    )
+                    brain_parsed_for_row = None
+                    brain_text_for_row = None
             await self._persist_mech_directive_row(
                 mech=mech_directive,
                 cycle_id=cycle_id,
                 panel_id=panel.panel_id,
                 instrument=instrument,
-                brain_parsed=shadow_parsed,
+                brief_mode=self._brief_mode,
+                brain_parsed=brain_parsed_for_row,
+                brain_text=brain_text_for_row,
             )
 
         # 6. Paired control / specialist shadow signals on the same cycle_id (6d).
