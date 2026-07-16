@@ -436,6 +436,31 @@ class DeltaTracker:
                 tf["trade_count"] += bucket.trade_count
         return state
 
+    def get_regime_ladder(self, instrument: str) -> dict:
+        """Per-window regime read for the transition detector (Plan 2).
+
+        Forces BOTH include-flags True — the detector must see regimes even
+        while the stored prompt flags stay dark — and returns ONLY the
+        monitored windows (15m/30m/1h) with the five detector keys.
+        """
+        state = self._compute_state(
+            instrument,
+            include_price_regime=True,
+            include_vol_regime=True,
+        )
+        timeframes = state["timeframes"]
+        ladder: dict[str, dict] = {}
+        for window in ("15m", "30m", "1h"):
+            row = timeframes[window]
+            ladder[window] = {
+                "price_regime": row["price_regime"],
+                "vol_regime": row["vol_regime"],
+                "returns_points": row["returns_points"],
+                "range_points": row["range_points"],
+                "window_fill_pct": row["window_fill_pct"],
+            }
+        return ladder
+
     def reset_session(self, *, clear_windows: bool = True) -> None:
         """Reset session CVD and (optionally) clear all timeframe bucket windows.
 

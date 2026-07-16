@@ -424,6 +424,40 @@ class SignalEventModel(Base):
     )
 
 
+class BdRegimeTransitionModel(Base):
+    """Confirmed regime-label transitions (Plan 2 §1.8) — the regime history.
+
+    One row per confirmed detector transition; ``advisory_sent`` records the
+    single combined handler's send decision. Event ``direction``/``message``
+    are intentionally not columns (direction is reconstructible from
+    ``new_label``).
+    """
+
+    __tablename__ = "regime_transitions"
+
+    id = Column(BigInteger, Identity(always=True), primary_key=True)
+    created_at = Column(DateTime(timezone=True), nullable=False)
+    instrument = Column(Text, nullable=False)
+    axis = Column(Text, nullable=False)
+    window = Column(Text, nullable=False)
+    previous_label = Column(Text, nullable=False)
+    new_label = Column(Text, nullable=False)
+    kind = Column(Text, nullable=False)  # ONSET|REVERSAL|ESCALATION|FADE|FLAP_RESOLVE|VOL_SHIFT
+    magnitude = Column(Float, nullable=True)
+    vol_regime = Column(Text, nullable=True)
+    window_fill_pct = Column(Float, nullable=True)
+    confirmed_minutes = Column(Integer, nullable=False)
+    grade = Column(Text, nullable=True)
+    conjunction_json = Column(Text, nullable=True)
+    advisory_sent = Column(Boolean, nullable=False, default=False)
+
+    __table_args__ = (
+        Index("ix_bd_regtrans_created_at", "created_at"),
+        Index("ix_bd_regtrans_kind", "kind"),
+        _SCHEMA,
+    )
+
+
 class OiDailyModel(Base):
     """EOD open-interest baseline for real oi_change_1d / oi_shift_score."""
 

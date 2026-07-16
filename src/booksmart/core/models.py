@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import datetime, timezone
 
 from sqlalchemy import (
@@ -658,6 +659,31 @@ def svi_alert_to_row_dict(event: SVIAlert) -> dict:
         "signed_pressure_short": event.signed_pressure_short,
         "persistence_lag1": event.persistence_lag1,
         "message": event.message,
+    }
+
+
+def regime_transition_to_row_dict(event, advisory_sent: bool) -> dict:
+    """RegimeTransition -> regime_transitions row (Plan 2 §1.8).
+
+    ``direction``/``message`` are deliberately not columns; ``grade`` is
+    lifted out of the conjunction record for direct filtering.
+    """
+    conjunction = event.conjunction
+    return {
+        "created_at": event.timestamp,
+        "instrument": event.instrument,
+        "axis": event.axis,
+        "window": event.window,
+        "previous_label": event.previous_label,
+        "new_label": event.new_label,
+        "kind": event.kind,
+        "magnitude": event.magnitude,
+        "vol_regime": event.vol_regime,
+        "window_fill_pct": event.window_fill_pct,
+        "confirmed_minutes": event.confirmed_minutes,
+        "grade": conjunction.get("grade") if conjunction else None,
+        "conjunction_json": json.dumps(conjunction) if conjunction else None,
+        "advisory_sent": advisory_sent,
     }
 
 

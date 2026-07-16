@@ -276,6 +276,28 @@ def _live_specialist_bias_is_current(snapshot, now: datetime) -> bool:
     return (now - generated_utc).total_seconds() <= 4500
 
 
+def _regime_tick_due(
+    *,
+    enabled: bool,
+    market_open: bool,
+    last_minute: int | None,
+    now_epoch: float,
+) -> tuple[bool, int | None]:
+    """Per-tick gate for ``regime_transition_loop`` (Plan 2 §B.2). Pure.
+
+    Returns ``(due, new_last_minute)``. Evaluation is due only when the
+    detector flag is on, the market is open, and the wall-clock minute
+    (``int(now_epoch // 60)``) is new — at most one evaluation per minute.
+    Disabled/closed ticks do not advance ``last_minute``.
+    """
+    if not enabled or not market_open:
+        return False, last_minute
+    minute = int(now_epoch // 60)
+    if minute == last_minute:
+        return False, last_minute
+    return True, minute
+
+
 def _panel_block_with_age(snapshot, now: datetime) -> str:
     """The snapshot's panel block plus a <panel_age minutes="N"/> line.
 
@@ -5187,6 +5209,55 @@ async def main() -> None:
     # session_monitor detects 4-session (ASIA/SYDNEY/LONDON/NEW_YORK) transitions:
     # it captures the previous-session recap, resets the delta session CVD, and
     # drives the historical hi/lo recompute on the boundary.
+    # ── Regime-transition detector (Plan 2 §B.2) — constructed HERE, in the
+    # task-creation region, because every dependency (delta / svi /
+    # orchestrator / event_bus / ai_config) is in scope; the earlier
+    # DeltaTracker site would NameError on `orchestrator`. Dark by default:
+    # the loop below no-ops until AI_REGIME_TRANSITION_ENABLED flips.
+    from .signals.regime_transitions import RegimeTransitionDetector
+
+    def _fresh_specialist_snapshot():
+        # §B.2: never bind the raw accessor — freshness-gate the snapshot.
+        snap = orchestrator.get_live_specialist_bias()
+        if snap is not None and _live_specialist_bias_is_current(
+            snap, datetime.now(timezone.utc)
+        ):
+            return snap
+        return None
+
+    regime_transition_detector = RegimeTransitionDetector(
+        ladder_getter=lambda: delta.get_regime_ladder(active_symbol),
+        svi_getter=lambda: svi.get_current_state(active_symbol),
+        snapshot_getter=_fresh_specialist_snapshot,
+        event_bus=event_bus,
+        instrument=active_symbol,
+        confirm_minutes=ai_config.regime_transition_confirm_minutes,
+        cooldown_seconds=ai_config.regime_transition_cooldown_seconds,
+    )
+
+    async def regime_transition_loop():
+        # `time` is datetime.time in this module, so the wall-clock minute key
+        # uses now.timestamp() — identical epoch semantics to time.time().
+        last_minute: int | None = None
+
+        while True:
+            try:
+                await asyncio.sleep(15)
+                now = datetime.now(timezone.utc)
+                due, last_minute = _regime_tick_due(
+                    enabled=ai_config.regime_transition_enabled,
+                    market_open=active_market_hours.is_open(now),
+                    last_minute=last_minute,
+                    now_epoch=now.timestamp(),
+                )
+                if not due:
+                    continue
+                await regime_transition_detector.evaluate_minute(now)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                logger.exception("regime_transition_loop error")
+
     session_monitor_task = asyncio.create_task(session_monitor())
     liquidity_task = asyncio.create_task(liquidity_snapshot_loop())
     clusterer_checkpoint_task = asyncio.create_task(clusterer_checkpoint_loop())
@@ -5203,6 +5274,7 @@ async def main() -> None:
     killzone_ws_task = asyncio.create_task(killzone_ws_loop())
     # Single specialist-fed signal loop (the sole production path).
     signal_task = asyncio.create_task(specialist_live_signal_loop())
+    regime_transition_task = asyncio.create_task(regime_transition_loop())
     monitoring_task = asyncio.create_task(monitoring.run_loop())
     manual_brief_task = None
     if manual_brief_trigger_enabled:
@@ -5239,6 +5311,7 @@ async def main() -> None:
         volume_profile_ws_task.cancel()
         killzone_ws_task.cancel()
         signal_task.cancel()
+        regime_transition_task.cancel()
         monitoring_task.cancel()
         if recorder_task:
             recorder_task.cancel()

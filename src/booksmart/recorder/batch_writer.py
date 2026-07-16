@@ -15,6 +15,7 @@ from sqlalchemy import func
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from ..core.booksmart_data_models import (
+    BdRegimeTransitionModel,
     FlowAbsorptionEventModel,
     IngestLossEventModel,
     OiDailyModel,
@@ -77,6 +78,7 @@ _TABLES = {
     "flow_absorption_events": FlowAbsorptionEventModel,
     "uoa_alerts": UoaAlertModel,
     "oi_daily": OiDailyModel,
+    "regime_transitions": BdRegimeTransitionModel,
 }
 
 # Event-timestamp column per table for commit-coupled coverage. Tables absent

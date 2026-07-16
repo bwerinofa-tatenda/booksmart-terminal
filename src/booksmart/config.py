@@ -303,6 +303,18 @@ class AIConfig(BaseSettings):
     # flip: BARS_LOOKBACK_HOURS=25 (24h range needs BarSeries.maxlen >= 1440).
     vol_regime_enabled: bool = False  # env: AI_VOL_REGIME_ENABLED
 
+    # REGIME-TRANSITION detector (Plan 2, tasks/regime-transitions-build-sheet.md):
+    # streak-confirmed price/vol label transitions on 15m/30m/1h, conjunction-graded
+    # Watching advisories + TRANSITION_ALIGN emission-score row. Dark ⇒ the minute
+    # loop never calls the detector; no events, no advisories, no rows. The K /
+    # cooldown / decay knobs below are operator-tunable ONLY on planning-session
+    # instruction (§1.6) — the monitored window set and weights are code constants.
+    regime_transition_enabled: bool = False  # env: AI_REGIME_TRANSITION_ENABLED
+    regime_transition_confirm_minutes: int = 3  # env: AI_REGIME_TRANSITION_CONFIRM_MINUTES
+    regime_transition_cooldown_seconds: int = 600  # env: AI_REGIME_TRANSITION_COOLDOWN_SECONDS
+    regime_watch_max_per_hour: int = 4  # env: AI_REGIME_WATCH_MAX_PER_HOUR
+    regime_transition_align_decay_minutes: int = 30  # env: AI_REGIME_TRANSITION_ALIGN_DECAY_MINUTES
+
     # ARMED_SETUP (Phase 1 / P1): non-executable Telegram advisory emitted once at
     # a DirectionalWatch arm-edge, built from the brief's primary_p / alternatives
     # / invalidation. Dark ⇒ payload never stashed, nothing broadcast.

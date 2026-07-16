@@ -419,3 +419,33 @@ defaults stay DARK-safe: no profile ships `enforce`; the code default is `shadow
   live shadow soak produces its own §C.2-style checkpoint evidence (decision ×
   outcome telemetry incl. a soak-exercised H3; entry-distance seeds landed in
   `080325b`, so the seed precondition is met — the soak evidence is the gate).
+
+## Plan 2 (regime transitions) — Commit B prod DDL (2026-07-16)
+
+- **Prod CREATE TABLE (additive; prod is DARK — run at next bring-up).** Matches
+  `BdRegimeTransitionModel` exactly; note `"window"` must stay quoted (reserved
+  word in Postgres):
+  ```sql
+  CREATE TABLE booksmart_data.regime_transitions (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    created_at TIMESTAMPTZ NOT NULL,
+    instrument TEXT NOT NULL,
+    axis TEXT NOT NULL,
+    "window" TEXT NOT NULL,
+    previous_label TEXT NOT NULL,
+    new_label TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    magnitude FLOAT,
+    vol_regime TEXT,
+    window_fill_pct FLOAT,
+    confirmed_minutes INTEGER NOT NULL,
+    grade TEXT,
+    conjunction_json TEXT,
+    advisory_sent BOOLEAN NOT NULL DEFAULT FALSE
+  );
+  CREATE INDEX ix_bd_regtrans_created_at ON booksmart_data.regime_transitions (created_at);
+  CREATE INDEX ix_bd_regtrans_kind ON booksmart_data.regime_transitions (kind);
+  ```
+  Tests get the table free via `bd_session` create_all; prod needs this manual DDL.
+- **Env flips** for the detector/advisories live in the Commit D section (per the
+  2026-07-15 rollout ruling all five regime envs flip together at relaunch).
