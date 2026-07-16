@@ -2273,6 +2273,7 @@ async def main() -> None:
         signal_dedup_window_minutes=ai_config.signal_dedup_window_minutes,
         bias_flip_confirmation_cycles=ai_config.bias_flip_confirmation_cycles,
         emission_decision_mode=instance.features.emission_decision,
+        regime_align_decay_minutes=ai_config.regime_transition_align_decay_minutes,
         armed_setup_enabled=ai_config.armed_setup_enabled,
         armed_setup_min_p=ai_config.armed_setup_min_p,
         hunt_directive_enabled=ai_config.hunt_directive_enabled,
@@ -4090,6 +4091,10 @@ async def main() -> None:
             broadcast=bot.broadcast_signal_advisory,
             writer_add=(batch_writer.add if batch_writer is not None else None),
         )
+        # Plan 2 §D.2: TRANSITION_ALIGN feed — same single subscriber, after the
+        # decide→send→INSERT sequence (never a second RegimeTransition
+        # subscription). The setter itself filters to ALIGNED ONSET/REVERSAL.
+        orchestrator.note_regime_transition(event)
 
     event_bus.subscribe(HedgingPressureUpdate, on_hedging_ws_ladder)
     event_bus.subscribe(LevelReactionEvent, on_level_reaction)

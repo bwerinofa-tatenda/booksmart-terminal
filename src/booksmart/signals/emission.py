@@ -321,19 +321,31 @@ def decide_emission(inputs: EmissionInputs, params: EmissionParams) -> EmissionD
         else:
             p2 = params.rr_bad
 
+    # TRANSITION_ALIGN (Plan 2 §1.5 — the reserved row goes live): ±1.0 from a
+    # confirmed ALIGNED onset/reversal direction supplied by the orchestrator
+    # adapter (most-recent unexpired qualifying event, or None). Deliberately
+    # small — a transition is flip-influence, never an auto-signal; the ±1.0
+    # rides on top of E1/E3 which carry the real evidence weight.
+    if inputs.aligned_onset_direction == inputs.sig_type:
+        transition_align = 1.0
+    elif inputs.aligned_onset_direction == _opposite(inputs.sig_type):
+        transition_align = -1.0
+    else:  # None, no event, or expiry
+        transition_align = 0.0
+
     components = {
         "E1": e1,
         "E3": e3,
         "E4": e4,
         "P1": p1,
         "P2": p2,
-        # reserved rows (Plans 2-4) — always 0.0 in Plan 1
-        "TRANSITION_ALIGN": 0.0,
+        "TRANSITION_ALIGN": transition_align,
+        # reserved rows (Plans 3-4) — always 0.0 until their sheets land
         "FRESH_FLOW": 0.0,
         "UOA_CONFIRM": 0.0,
     }
 
-    net = e1 + e3 + e4 + p1 + p2
+    net = e1 + e3 + e4 + p1 + p2 + transition_align
 
     # --- tier + clamp ---
     final_tier = _min_tier(_tier_for_net(net, params), _clamp_cap(aligned, params))

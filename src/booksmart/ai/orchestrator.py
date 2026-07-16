@@ -330,6 +330,7 @@ class AIOrchestrator:
         signal_dedup_window_minutes: int = 0,
         bias_flip_confirmation_cycles: int = 3,
         emission_decision_mode: str = "legacy",
+        regime_align_decay_minutes: int = 30,
         armed_setup_enabled: bool = False,
         armed_setup_min_p: float = 0.55,
         hunt_directive_enabled: bool = False,
@@ -380,6 +381,12 @@ class AIOrchestrator:
         # (code-owned tier + GATED block — Commit D). Param default legacy keeps
         # direct/test constructions unchanged; main.py threads the profile value.
         self._emission_mode = emission_decision_mode
+        # Plan 2 §1.5: confirmed ALIGNED PRICE ONSET/REVERSAL events, noted by
+        # main's single on_regime_transition handler via note_regime_transition
+        # (never a second EventBus subscription). Pruned on both write and read;
+        # feeds EmissionInputs.aligned_onset_direction at the choke point.
+        self._recent_regime_onsets: list = []
+        self._regime_align_decay_minutes = int(regime_align_decay_minutes)
         # Per-STREAM bias trackers for the paired control/specialist shadow signals.
         # The two streams carry DIFFERENT raw directives, so sharing one tracker
         # would re-prime (reset the confirmation streak) on every alternating call —
@@ -1559,6 +1566,49 @@ class AIOrchestrator:
             )
             return None
 
+    def note_regime_transition(self, event) -> None:
+        """Plan 2 §1.5: retain ALIGNED PRICE ONSET/REVERSAL transitions.
+
+        Called ONLY by main's single ``on_regime_transition`` handler after its
+        decide→send→INSERT sequence — never by a second EventBus subscription.
+        Non-qualifying events (other kinds, other grades, VOL axis) are ignored;
+        entries older than the align decay are pruned on write.
+        """
+        try:
+            if getattr(event, "axis", None) != "PRICE":
+                return
+            if getattr(event, "kind", None) not in ("ONSET", "REVERSAL"):
+                return
+            conjunction = getattr(event, "conjunction", None) or {}
+            if conjunction.get("grade") != "ALIGNED":
+                return
+            self._recent_regime_onsets.append(event)
+            self._prune_regime_onsets(datetime.now(timezone.utc))
+        except Exception:  # pragma: no cover — advisory path must never raise
+            logger.exception("note_regime_transition failed (ignored)")
+
+    def _prune_regime_onsets(self, now: datetime) -> None:
+        horizon = timedelta(minutes=self._regime_align_decay_minutes)
+        self._recent_regime_onsets = [
+            evt
+            for evt in self._recent_regime_onsets
+            if isinstance(getattr(evt, "timestamp", None), datetime)
+            and now - evt.timestamp <= horizon
+        ]
+
+    def _current_aligned_onset_direction(self, now: datetime) -> str | None:
+        """Most-recent unexpired ALIGNED onset/reversal direction, else None.
+
+        REVERSAL arms on the NEW label direction (already stamped on the
+        event's ``direction``); if both directions remain in the window, the
+        most recent event wins (§1.5).
+        """
+        self._prune_regime_onsets(now)
+        if not self._recent_regime_onsets:
+            return None
+        latest = max(self._recent_regime_onsets, key=lambda evt: evt.timestamp)
+        return latest.direction
+
     def _decide_emission_safely(
         self,
         *,
@@ -1639,6 +1689,9 @@ class AIOrchestrator:
                 veto_reason=veto_reason,
                 panel_aligned=panel_aligned,
                 panel_opposed=panel_opposed,
+                aligned_onset_direction=self._current_aligned_onset_direction(
+                    datetime.now(timezone.utc)
+                ),
             )
             decision = decide_emission(inputs, EmissionParams())
             return replace(decision, mode=self._emission_mode)

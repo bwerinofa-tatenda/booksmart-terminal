@@ -449,3 +449,25 @@ defaults stay DARK-safe: no profile ships `enforce`; the code default is `shadow
   Tests get the table free via `bd_session` create_all; prod needs this manual DDL.
 - **Env flips** for the detector/advisories live in the Commit D section (per the
   2026-07-15 rollout ruling all five regime envs flip together at relaunch).
+
+## Plan 2 (regime transitions) — Commit D enablement (2026-07-16)
+
+- **Enable order — per the 2026-07-15 rollout ruling, ALL FIVE flip together AT
+  RELAUNCH in `.env.prod`** (the earlier one-session stagger between prompt
+  exposure and detector is WAIVED): `AI_PRICE_REGIME_ENABLED=true`,
+  `AI_VOL_REGIME_ENABLED=true`, `BARS_LOOKBACK_HOURS=25` (co-requisite —
+  `.env` currently ships 16), `AI_REGIME_TRANSITION_ENABLED=true`. LOCAL-only
+  edits, never a commit. **Takes effect at next process launch — relaunch is
+  operator-only.**
+- **Pre-flip gate (D.6 HARD STOP):** review `tasks/regime-replay-jul8.md` (the
+  July-8 replay timeline) + the advisory renderings BEFORE flipping any env.
+  Weights / window-set changes go back to a planning session.
+- **Tuning knobs** `AI_REGIME_TRANSITION_CONFIRM_MINUTES` / `_COOLDOWN_SECONDS`
+  / `_ALIGN_DECAY_MINUTES` / `AI_REGIME_WATCH_MAX_PER_HOUR` exist for operator
+  tuning ONLY on planning-session instruction.
+- **Cross-effect worth knowing:** the first env pair ALSO lights the frontend's
+  Regime Monitor — its `REGIME_UPDATE` websocket loop reads `get_state()` and
+  broadcasts all-null rungs until these flags flip (the frontend sprint-state
+  carries the mirror note: an all-· Regime Monitor before this flip is EXPECTED).
+- Prod DDL for `booksmart_data.regime_transitions` is in the Commit B section
+  above (additive; run at next bring-up).

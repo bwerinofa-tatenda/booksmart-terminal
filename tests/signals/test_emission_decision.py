@@ -551,3 +551,59 @@ def test_to_json_plain_serializable():
     assert set(payload) == {
         "emit", "final_tier", "net", "gates", "components", "primary_reason", "mode",
     }
+
+
+# --------------------------------------------------------------------------- #
+# Plan 2 §1.5 — TRANSITION_ALIGN (the reserved row goes live)
+# --------------------------------------------------------------------------- #
+
+
+def test_transition_align_matching_direction_adds_one():
+    base = _d(_inp())
+    armed = _d(_inp(aligned_onset_direction="LONG"))
+    assert armed.components["TRANSITION_ALIGN"] == 1.0
+    assert armed.net == base.net + 1.0
+
+
+def test_transition_align_opposite_direction_subtracts_one():
+    base = _d(_inp())
+    opposed = _d(_inp(aligned_onset_direction="SHORT"))
+    assert opposed.components["TRANSITION_ALIGN"] == -1.0
+    assert opposed.net == base.net - 1.0
+
+
+def test_transition_align_none_is_zero():
+    d = _d(_inp(aligned_onset_direction=None))
+    assert d.components["TRANSITION_ALIGN"] == 0.0
+
+
+def test_transition_align_aligned_reversal_arms_short_signal():
+    # An ALIGNED REVERSAL arming SHORT (new label *_DOWN) feeds the same field;
+    # a SHORT signal gets the +1.0.
+    from dataclasses import replace as _replace
+
+    short_inp = _replace(
+        _inp(sig_type="SHORT", brief_bias="SHORT"),
+        aligned_onset_direction="SHORT",
+    )
+    d = _d(short_inp)
+    assert d.components["TRANSITION_ALIGN"] == 1.0
+
+
+def test_transition_align_crosses_the_floor():
+    # _MARGINAL nets exactly 1.0 (< 2.0 floor -> SCORE_BELOW_FLOOR). A matching
+    # ALIGNED transition (+1.0) lifts it to the floor and the signal emits —
+    # the ±1.0 is behavior-bearing, not cosmetic.
+    from dataclasses import replace as _replace
+
+    blocked = _d(_MARGINAL)
+    assert blocked.emit is False
+    assert blocked.primary_reason == "SCORE_BELOW_FLOOR"
+
+    armed = _d(_replace(_MARGINAL, aligned_onset_direction="SHORT"))
+    assert armed.net == blocked.net + 1.0
+    assert armed.emit is True
+
+    opposed = _d(_replace(_MARGINAL, aligned_onset_direction="LONG"))
+    assert opposed.net == blocked.net - 1.0
+    assert opposed.emit is False

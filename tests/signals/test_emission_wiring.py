@@ -302,3 +302,73 @@ async def test_enforce_emit_dedup_ranks_code_owned_tier(bd_session):
     # not suppressed: dedup saw the code-owned MEDIUM escalate over the prior LOW.
     assert signal is not None
     assert signal["confidence"] == signal["emission_decision"]["final_tier"] == "MEDIUM"
+
+
+# ── Plan 2 §D.2/§D.3: TRANSITION_ALIGN wiring ────────────────────────────────
+
+
+def _transition(direction: str, *, minutes_ago: float = 0.0, kind: str = "ONSET",
+                grade: str = "ALIGNED", axis: str = "PRICE"):
+    from types import SimpleNamespace
+
+    return SimpleNamespace(
+        axis=axis,
+        kind=kind,
+        direction=direction,
+        timestamp=datetime.now(timezone.utc) - timedelta(minutes=minutes_ago),
+        conjunction={"C1_VOL": True, "C3_FLOW": True, "C4_BRIEF": True, "grade": grade},
+    )
+
+
+def test_note_regime_transition_filters_and_prunes():
+    orch = _orchestrator(mode="shadow")
+    # Non-qualifying events are ignored.
+    orch.note_regime_transition(_transition("LONG", grade="WATCH"))
+    orch.note_regime_transition(_transition("LONG", kind="ESCALATION", grade="ALIGNED"))
+    orch.note_regime_transition(_transition(None, axis="VOL", kind="VOL_SHIFT"))
+    assert orch._recent_regime_onsets == []
+    # Qualifying ALIGNED ONSET is retained; expired entries prune on write.
+    orch.note_regime_transition(_transition("LONG", minutes_ago=45.0))
+    assert orch._recent_regime_onsets == []  # already past the 30-min decay
+    orch.note_regime_transition(_transition("LONG", minutes_ago=5.0))
+    assert len(orch._recent_regime_onsets) == 1
+
+
+def test_most_recent_qualifying_event_wins_and_expires():
+    orch = _orchestrator(mode="shadow")
+    now = datetime.now(timezone.utc)
+    orch.note_regime_transition(_transition("LONG", minutes_ago=20.0))
+    orch.note_regime_transition(
+        _transition("SHORT", minutes_ago=2.0, kind="REVERSAL")
+    )
+    # Both directions live: the most recent (the ALIGNED REVERSAL) wins.
+    assert orch._current_aligned_onset_direction(now) == "SHORT"
+    # 15 minutes later the LONG onset (35 min old) has expired; SHORT remains.
+    later = now + timedelta(minutes=15)
+    assert orch._current_aligned_onset_direction(later) == "SHORT"
+    # After the reversal's own decay, nothing qualifies.
+    assert orch._current_aligned_onset_direction(now + timedelta(minutes=29)) is None
+
+
+async def test_aligned_onset_feeds_transition_align_component(bd_session):
+    """An ALIGNED ONSET noted → the next generate_signal decision carries the
+    component computed from the event's direction (§D.3)."""
+    orch = _orchestrator(mode="shadow")
+    orch.note_regime_transition(_transition("LONG", minutes_ago=1.0))
+
+    signal = await orch.generate_signal("GCM6")
+    assert signal is not None
+    decision = signal["emission_decision"]
+    assert decision["components"]["TRANSITION_ALIGN"] == 1.0
+
+
+async def test_aligned_reversal_opposing_signal_subtracts(bd_session):
+    orch = _orchestrator(mode="shadow")
+    orch.note_regime_transition(
+        _transition("SHORT", minutes_ago=1.0, kind="REVERSAL")
+    )
+
+    signal = await orch.generate_signal("GCM6")  # scripted signal is LONG
+    assert signal is not None
+    decision = signal["emission_decision"]
+    assert decision["components"]["TRANSITION_ALIGN"] == -1.0
