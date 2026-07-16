@@ -249,6 +249,57 @@ class StagingMarketBriefModel(Base):
     __table_args__ = (_SCHEMA,)
 
 
+class StagingMechDirectiveModel(Base):
+    """One mechanical-synthesizer directive diffed against the brain (Plan 3 B.3).
+
+    Written every non-``llm`` bias cycle: the synthesizer's ``<brief_directive>``
+    fields + ``rules_fired``/``digest_text``, alongside the brain directive it is
+    diffed against. ``brief_mode`` is the EFFECTIVE mode this row was written under
+    (``shadow`` | ``mech_shadow`` | ``mech``) — it disambiguates a mech_shadow
+    reference-failure row (NULL ``brain_*``) from a ``mech``-mode row (NULL
+    ``brain_*`` by design), so the C.1 diff scopes reference-health correctly.
+    In ``shadow`` the ``brain_*`` come from the same cycle's canonical brain brief;
+    ``brain_text`` stays NULL (that brief is already stored in
+    ``staging_market_briefs``).
+    """
+
+    __tablename__ = "staging_mech_directives"
+
+    id = Column(BigInteger, Identity(), primary_key=True)
+    created_at = Column(DateTime(timezone=True), nullable=False)
+    cycle_id = Column(Text, nullable=True)
+    panel_id = Column(Text, nullable=True)
+    instrument = Column(Text, nullable=True)
+    brief_mode = Column(Text, nullable=False)
+    regime = Column(Text, nullable=True)
+    bias = Column(Text, nullable=True)
+    conviction = Column(Text, nullable=True)
+    primary_p = Column(Float, nullable=True)
+    dimensions_aligned = Column(Integer, nullable=True)
+    invalidation = Column(Text, nullable=True)
+    squeeze_watch = Column(Text, nullable=True)
+    alt1_bias = Column(Text, nullable=True)
+    alt1_p = Column(Float, nullable=True)
+    alt1_activation = Column(Text, nullable=True)
+    alt2_bias = Column(Text, nullable=True)
+    alt2_p = Column(Float, nullable=True)
+    alt2_activation = Column(Text, nullable=True)
+    rules_fired = Column(Text, nullable=True)  # JSON list of fired-rule strings
+    digest_text = Column(Text, nullable=True)
+    brain_regime = Column(Text, nullable=True)
+    brain_bias = Column(Text, nullable=True)
+    brain_conviction = Column(Text, nullable=True)
+    brain_primary_p = Column(Float, nullable=True)
+    brain_malformed = Column(Boolean, nullable=True)
+    brain_text = Column(Text, nullable=True)
+    match_bias = Column(Boolean, nullable=True)
+    match_regime = Column(Boolean, nullable=True)
+    match_conviction = Column(Boolean, nullable=True)
+    generated_at = Column(DateTime(timezone=True), nullable=False)
+
+    __table_args__ = (_SCHEMA,)
+
+
 class MarketBriefModel(Base):
     """Persisted market briefs (from ``briefs/repository.py`` ``MarketBriefModel``)."""
 

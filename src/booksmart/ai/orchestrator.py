@@ -338,6 +338,7 @@ class AIOrchestrator:
         value_reject_detector_active: bool = False,
         flow_emerging_enabled: bool = False,
         flow_emerging_counts_lone_leg: bool = False,
+        brief_mode: str = "shadow",
         repo_binding: SignalRepoBinding | None = None,
         external_brief_cache: bool = False,
         brief_source: "AIOrchestrator | None" = None,
@@ -454,6 +455,14 @@ class AIOrchestrator:
         # on (the lone-leg demotion). Dark by default; flip with A/B evidence.
         self._flow_emerging_enabled = flow_emerging_enabled
         self._flow_emerging_counts_lone_leg = flow_emerging_counts_lone_leg
+        # Plan 3 §1.9 MECH DIRECTIVE mode ∈ {llm, shadow, mech_shadow, mech}. Only
+        # the specialist bias-path orchestrator (specialist_runtime set) is handed a
+        # non-default value from main.py; every other construction keeps "shadow"
+        # but never builds a MechDirective (its cycle methods are the sole callers).
+        # At the Commit-B tree state the mech_override seam (Commit D) does not exist,
+        # so "mech"/"mech_shadow" route to the shadow branch (inert-but-safe): build
+        # + persist the diff row under brief_mode="shadow", brain stays canonical.
+        self._brief_mode = brief_mode
         # Persistence indirection. None (the prod default) binds to the live
         # signal_repository / signal_attempts module functions, so the prod
         # path is byte-identical; the shadow pipeline injects a staging binding.
@@ -1972,6 +1981,89 @@ class AIOrchestrator:
             return None
         return result.content
 
+    def _build_mech_directive_safely(self, instrument, fusion, panel, ctx):
+        """Build the mechanical directive for the bias cycle (Plan 3 §B.2). Best-effort.
+
+        Returns the ``MechDirective``, or None when ``brief_mode == "llm"`` or on
+        any failure — the cycle then persists no B.3 row and behaves exactly as
+        before. Built BEFORE the ``generate_brief_result`` call (the §B.2 placement
+        that Commit D relies on to pass it as ``mech_override``); at the Commit-B
+        tree state it is only diffed, never overridden.
+
+        Ladder is read via the SYNC ``DeltaTracker.get_regime_ladder`` (Plan 2
+        defines it sync — no await); the incoming squeeze carry is sourced from
+        ``_current_squeeze_watch`` so ``BiasStatusTracker`` stays the sole carry
+        owner. ``level_grid`` is the live per-product grid the fusion path uses.
+        """
+        if self._brief_mode == "llm":
+            return None
+        try:
+            from ..products import get_active_product
+            from .mech_directive import SqueezeCarry, SynthParams, synthesize_directive
+            from .mech_inputs import build_synth_inputs
+
+            try:
+                ladder = self.context.delta_tracker.get_regime_ladder(instrument)
+            except Exception:
+                ladder = {}
+            sw_dir, _sw_minutes = self._current_squeeze_watch()
+            carry = (
+                SqueezeCarry(direction=sw_dir) if sw_dir in {"LONG", "SHORT"} else None
+            )
+            product = get_active_product()
+            level_grid = getattr(self._specialist_runtime, "_level_grid", 2.0)
+            inputs = build_synth_inputs(ctx, fusion, panel, ladder, product)
+            params = SynthParams(tick_size=product.tick_size, level_grid=level_grid)
+            return synthesize_directive(inputs, params, carry)
+        except Exception:  # pragma: no cover — defensive; mech path never breaks the cycle
+            logger.warning(
+                "mech-directive build failed (shadow-inert; cycle unaffected)",
+                exc_info=True,
+            )
+            return None
+
+    async def _persist_mech_directive_row(
+        self, *, mech, cycle_id, panel_id, instrument, brain_parsed
+    ) -> None:
+        """Persist the B.3 mech-vs-brain diff row (Plan 3 §B.3). Best-effort.
+
+        Called only in non-``llm`` modes, AFTER the canonical brain result is
+        parsed. At the Commit-B tree state ``mech``/``mech_shadow`` route to the
+        shadow branch, so the stored ``brief_mode`` is always ``"shadow"``
+        (inert-but-safe). ``brain_*`` come from the SAME cycle's canonical brain
+        parsed brief; ``brain_text`` stays NULL (the brain brief is already
+        persisted via ``save_staging_market_brief`` — never duplicated). A failure
+        here NEVER alters the brain brief or its persistence (§B STOP-IF).
+        """
+        if mech is None:
+            return
+        try:
+            from ..signals import repository as _repo
+
+            bp = brain_parsed
+            await _repo.save_staging_mech_directive(
+                mech,
+                brief_mode="shadow",
+                cycle_id=cycle_id,
+                panel_id=panel_id,
+                instrument=instrument,
+                brain_regime=getattr(bp, "regime", None) if bp is not None else None,
+                brain_bias=getattr(bp, "bias", None) if bp is not None else None,
+                brain_conviction=(
+                    getattr(bp, "conviction", None) if bp is not None else None
+                ),
+                brain_primary_p=(
+                    getattr(bp, "primary_p", None) if bp is not None else None
+                ),
+                brain_malformed=(bool(bp.malformed) if bp is not None else None),
+                brain_text=None,
+            )
+        except Exception:  # pragma: no cover — defensive; mech path never breaks the cycle
+            logger.warning(
+                "mech-directive persist failed (shadow-inert; cycle unaffected)",
+                exc_info=True,
+            )
+
     async def _build_specialist_bias_cycle(
         self,
         instrument: str,
@@ -2059,6 +2151,12 @@ class AIOrchestrator:
                 logger.debug("specialist_shadow: gauge publish failed", exc_info=True)
 
         panel_block = render_panel_block(fusion, panel)
+        # Plan 3 §B.2: build the mechanical directive from the same fusion/panel/
+        # ctx/ladder BEFORE the brief call (shadow-inert at Commit B — diffed only,
+        # never overridden). None in llm mode / on any failure.
+        mech_directive = self._build_mech_directive_safely(
+            instrument, fusion, panel, ctx
+        )
         shadow_brief_text = ""
         shadow_parsed = None
         directive_ok: bool | None = None
@@ -2132,6 +2230,16 @@ class AIOrchestrator:
             directive_ok=directive_ok,
             directive_repaired=directive_repaired,
         ) >= 0
+        # Plan 3 §B.3: persist the mech-vs-brain diff row against THIS cycle's
+        # canonical brain result (shadow_parsed). Independent of the brain brief
+        # persistence above — never alters it (§B STOP-IF).
+        await self._persist_mech_directive_row(
+            mech=mech_directive,
+            cycle_id=cycle_id,
+            panel_id=panel.panel_id,
+            instrument=instrument,
+            brain_parsed=shadow_parsed,
+        )
         if not brief_persisted or directive_ok is not True or shadow_parsed is None:
             return None
 
@@ -2304,6 +2412,12 @@ class AIOrchestrator:
         # 4. Render the fused panel block.
         panel_block = render_panel_block(fusion, panel)
 
+        # Plan 3 §B.2: build the mechanical directive BEFORE the brief call
+        # (shadow-inert at Commit B — diffed only). None in llm mode / on failure.
+        mech_directive = self._build_mech_directive_safely(
+            instrument, fusion, panel, ctx
+        )
+
         # 5. FUSED shadow brief + directive validation (6c).
         shadow_brief_text = ""
         shadow_parsed = None
@@ -2376,6 +2490,17 @@ class AIOrchestrator:
                 directive_ok=directive_ok,
                 directive_repaired=directive_repaired,
             ) >= 0
+
+            # Plan 3 §B.3: persist the mech-vs-brain diff row against THIS cycle's
+            # canonical brain result (shadow_parsed). Never alters the brain brief
+            # persistence above (§B STOP-IF).
+            await self._persist_mech_directive_row(
+                mech=mech_directive,
+                cycle_id=cycle_id,
+                panel_id=panel.panel_id,
+                instrument=instrument,
+                brain_parsed=shadow_parsed,
+            )
 
         # 6. Paired control / specialist shadow signals on the same cycle_id (6d).
         # ABORT-after-brief-persistence-failure: if the validated brief did NOT land

@@ -2419,6 +2419,10 @@ async def main() -> None:
         # alone; the prod/raw and shadow-compare orchestrators never fuse a panel.
         flow_emerging_enabled=ai_config.flow_emerging_enabled,
         flow_emerging_counts_lone_leg=ai_config.flow_emerging_counts_lone_leg,
+        # Plan 3 §1.9 MECH DIRECTIVE mode. This specialist orchestrator owns both
+        # bias-cycle methods (_build_specialist_bias_cycle + generate_specialist_
+        # shadow_cycle), the SOLE producers of a mech directive; threaded here alone.
+        brief_mode=ai_config.brief_mode,
         value_reject_detector_active=ai_config.value_reject_enabled,
         repo_binding=specialist_binding,
         external_brief_cache=False,  # GENERATES its own fused brief

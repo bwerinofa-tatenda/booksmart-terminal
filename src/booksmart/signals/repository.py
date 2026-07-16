@@ -14,6 +14,7 @@ from ..core.booksmart_data_models import (
     BdSignalModel as SignalModel,
     StagingFusionPanelModel,
     StagingMarketBriefModel,
+    StagingMechDirectiveModel,
     StagingSignalAttemptModel,
     StagingSignalModel,
     StagingSpecialistFindingModel,
@@ -803,6 +804,92 @@ async def save_staging_market_brief(
         return row_id
     except Exception:  # pragma: no cover — defensive, must never raise
         logger.warning("save_staging_market_brief failed", exc_info=True)
+        return -1
+
+
+async def save_staging_mech_directive(
+    directive: "MechDirective",
+    *,
+    brief_mode: str,
+    cycle_id: str | None = None,
+    panel_id: str | None = None,
+    instrument: str | None = None,
+    brain_regime: str | None = None,
+    brain_bias: str | None = None,
+    brain_conviction: str | None = None,
+    brain_primary_p: float | None = None,
+    brain_malformed: bool | None = None,
+    brain_text: str | None = None,
+) -> int:
+    """Persist one mech-vs-brain directive diff row; return the row id (-1 on error).
+
+    ``directive`` is the ``booksmart.ai.mech_directive.MechDirective``. The
+    ``brain_*`` fields are the reference/canonical brain directive this row is
+    diffed against (all None in ``mech`` mode, and on a mech_shadow reference
+    failure). Match flags are computed here (None whenever the paired brain field
+    is absent). Best-effort — never raises.
+    """
+    if not bd_ready():
+        bd_degraded("save_staging_mech_directive")
+        return -1
+    try:
+        match_bias = (
+            (directive.bias == brain_bias) if brain_bias is not None else None
+        )
+        match_regime = (
+            (directive.regime == brain_regime) if brain_regime is not None else None
+        )
+        match_conviction = (
+            (directive.conviction == brain_conviction)
+            if brain_conviction is not None
+            else None
+        )
+        now = datetime.now(timezone.utc)
+        async with get_bd_session() as db:
+            row = StagingMechDirectiveModel(
+                created_at=now,
+                cycle_id=cycle_id,
+                panel_id=panel_id,
+                instrument=instrument,
+                brief_mode=brief_mode,
+                regime=directive.regime,
+                bias=directive.bias,
+                conviction=directive.conviction,
+                primary_p=directive.primary_p,
+                dimensions_aligned=directive.dimensions_aligned,
+                invalidation=directive.invalidation,
+                squeeze_watch=directive.squeeze_watch,
+                alt1_bias=directive.alt1_bias,
+                alt1_p=directive.alt1_p,
+                alt1_activation=directive.alt1_activation,
+                alt2_bias=directive.alt2_bias,
+                alt2_p=directive.alt2_p,
+                alt2_activation=directive.alt2_activation,
+                rules_fired=json.dumps(directive.rules_fired),
+                digest_text=directive.digest_text,
+                brain_regime=brain_regime,
+                brain_bias=brain_bias,
+                brain_conviction=brain_conviction,
+                brain_primary_p=brain_primary_p,
+                brain_malformed=brain_malformed,
+                brain_text=brain_text,
+                match_bias=match_bias,
+                match_regime=match_regime,
+                match_conviction=match_conviction,
+                generated_at=now,
+            )
+            db.add(row)
+            await db.flush()
+            row_id = row.id
+        logger.debug(
+            "Saved staging mech directive id=%d mode=%s cycle_id=%s",
+            row_id,
+            brief_mode,
+            cycle_id,
+        )
+        return row_id
+    except Exception:  # pragma: no cover — defensive, must never raise
+        logger.warning("save_staging_mech_directive failed", exc_info=True)
         return -1
 
 

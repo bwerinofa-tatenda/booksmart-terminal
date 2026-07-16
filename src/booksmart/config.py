@@ -6,7 +6,7 @@ from enum import Enum
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from pydantic import AliasChoices, Field
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings
 
 if TYPE_CHECKING:
@@ -366,11 +366,34 @@ class AIConfig(BaseSettings):
     # the Decision-8 A/B evidence (reconstruct_emerging_ab_outcomes) supports it.
     flow_emerging_counts_lone_leg: bool = False  # env: AI_FLOW_EMERGING_COUNTS_LONE_LEG
 
+    # MECH DIRECTIVE (Plan 3, tasks/mech-directive-build-sheet.md §1.9): the mode
+    # for the specialist-fused BIAS brief. "llm" = brain LLM authors the brief
+    # (byte-identical to pre-plan). "shadow" (committed default) = the mechanical
+    # synthesizer also runs and its directive is diffed against the canonical brain
+    # brief into staging_mech_directives, but the brain stays canonical. "mech" =
+    # the synthesizer's directive is canonical, the brain LLM is skipped.
+    # "mech_shadow" = the synthesizer is canonical AND the brain runs as a shadowed
+    # reference (cache=False) feeding the diff. mech/mech_shadow take real effect
+    # only once Commit D lands the generate_brief_result mech_override seam; at
+    # Commit B they route to the shadow branch (inert-but-safe). Committed default
+    # stays "shadow" — mech/mech_shadow are operator deploy-time env edits.
+    brief_mode: str = "shadow"  # env: AI_BRIEF_MODE
+
     # Legacy / fallback
     model_signals: str = "deepseek-v4-pro"
     model_briefs: str = "deepseek-v4-pro"
 
     model_config = {"env_prefix": "AI_"}
+
+    @field_validator("brief_mode")
+    @classmethod
+    def _validate_brief_mode(cls, v: str) -> str:
+        allowed = {"llm", "shadow", "mech_shadow", "mech"}
+        if v not in allowed:
+            raise ValueError(
+                f"AI_BRIEF_MODE must be one of {sorted(allowed)}, got {v!r}"
+            )
+        return v
 
 
 class TelegramConfig(BaseSettings):

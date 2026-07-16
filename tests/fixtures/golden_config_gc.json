@@ -7,6 +7,7 @@
     "bias_flip_confirmation_cycles": 3,
     "bias_flip_rebroadcast_debounce_minutes": 5,
     "brief_fallback_models": "",
+    "brief_mode": "shadow",
     "brief_model": "deepseek-v4-pro",
     "brief_provider": "deepseek",
     "brief_reasoning_effort": "high",
