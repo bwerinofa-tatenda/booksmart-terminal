@@ -460,9 +460,12 @@ class AIOrchestrator:
         # the specialist bias-path orchestrator (specialist_runtime set) is handed a
         # non-default value from main.py; every other construction keeps "shadow"
         # but never builds a MechDirective (its cycle methods are the sole callers).
-        # At the Commit-B tree state the mech_override seam (Commit D) does not exist,
-        # so "mech"/"mech_shadow" route to the shadow branch (inert-but-safe): build
-        # + persist the diff row under brief_mode="shadow", brain stays canonical.
+        # With the Commit D mech_override seam landed, "mech"/"mech_shadow" activate
+        # the override in the two cycle methods: the synthesizer directive is
+        # canonical and the brain LLM is skipped. "mech_shadow" additionally fires one
+        # cache=False reference brain call (NO mech_override) whose parsed directive +
+        # content feed the diff row. The committed default stays "shadow" — brain
+        # canonical, the synthesizer only diffed.
         self._brief_mode = brief_mode
         # Persistence indirection. None (the prod default) binds to the live
         # signal_repository / signal_attempts module functions, so the prod
@@ -2312,8 +2315,13 @@ class AIOrchestrator:
         #   mech        -> brain retired on the bias path; brain_* NULL by design.
         #   mech_shadow -> one extra reference brain call (cache=False, NO
         #                  mech_override) whose parsed directive + content feed
-        #                  brain_*. Failure-isolated: a raise/None here NEVER
-        #                  touches the canonical cycle; brain_* stay None.
+        #                  brain_*, but ONLY when the mech build succeeded. A failed
+        #                  build (mech_directive None) already fell back to the brain
+        #                  on the canonical call, so the reference is SKIPPED — no
+        #                  second identical brain call (§1.9's one-brain-call-per-
+        #                  cycle economy) and _persist_mech_directive_row early-
+        #                  returns on mech=None anyway. Failure-isolated: a raise/None
+        #                  here NEVER touches the canonical cycle; brain_* stay None.
         # BINDING RULE (canonical-leak guard): the reference result binds to a
         # FRESH local — brief_result / shadow_brief_text / shadow_parsed are NEVER
         # reassigned from it, so the returned brief_result stays the mech result.
@@ -2321,7 +2329,7 @@ class AIOrchestrator:
         brain_text_for_row: str | None = None
         if self._brief_mode == "mech":
             brain_parsed_for_row = None
-        elif self._brief_mode == "mech_shadow":
+        elif self._brief_mode == "mech_shadow" and mech_directive is not None:
             brain_parsed_for_row = None
             try:
                 reference_result = await self.generate_brief_result(
@@ -2616,14 +2624,16 @@ class AIOrchestrator:
             # Plan 3 §B.2/§B.3/§1.9: persist the mech-vs-brain diff row. Brain
             # reference fields depend on the effective mode (see the live cycle):
             # shadow -> same-cycle canonical brain; mech -> NULL; mech_shadow -> one
-            # failure-isolated reference call (cache=False, NO mech_override).
+            # failure-isolated reference call (cache=False, NO mech_override), SKIPPED
+            # on a failed mech build (mech_directive None already brain-fell-back on
+            # the canonical call — no second identical brain call, no row written).
             # BINDING RULE: the reference result binds to a FRESH local; the
             # canonical brief_result / shadow_* are NEVER reassigned from it.
             brain_parsed_for_row = shadow_parsed
             brain_text_for_row: str | None = None
             if self._brief_mode == "mech":
                 brain_parsed_for_row = None
-            elif self._brief_mode == "mech_shadow":
+            elif self._brief_mode == "mech_shadow" and mech_directive is not None:
                 brain_parsed_for_row = None
                 try:
                     reference_result = await self.generate_brief_result(

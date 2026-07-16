@@ -373,10 +373,11 @@ class AIConfig(BaseSettings):
     # brief into staging_mech_directives, but the brain stays canonical. "mech" =
     # the synthesizer's directive is canonical, the brain LLM is skipped.
     # "mech_shadow" = the synthesizer is canonical AND the brain runs as a shadowed
-    # reference (cache=False) feeding the diff. mech/mech_shadow take real effect
-    # only once Commit D lands the generate_brief_result mech_override seam; at
-    # Commit B they route to the shadow branch (inert-but-safe). Committed default
-    # stays "shadow" — mech/mech_shadow are operator deploy-time env edits.
+    # reference (cache=False) feeding the diff. With the Commit D mech_override seam
+    # landed, mech/mech_shadow activate the override (synthesizer canonical, brain
+    # skipped on the canonical path); mech_shadow adds the reference brain call.
+    # Committed default stays "shadow" — mech/mech_shadow are operator deploy-time
+    # env edits.
     brief_mode: str = "shadow"  # env: AI_BRIEF_MODE
 
     # Legacy / fallback
