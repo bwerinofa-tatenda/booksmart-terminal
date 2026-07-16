@@ -18,6 +18,7 @@ from booksmart.core.booksmart_data_models import (
     MarketBriefModel,
     OptionsSnapshotModel,
     OptionsStrikeDataModel,
+    SignalAttemptModel,
     SignalEventModel,
     StagingFusionPanelModel,
     StagingMarketBriefModel,
@@ -327,6 +328,13 @@ def _history_model_instances() -> dict[str, object]:
             generated_at=TS, created_at=TS, cycle_id="cyc-1", panel_id="pan-1",
             instrument="GC", brief_mode="shadow", bias="LONG", brain_bias="SHORT",
             match_bias=False,
+        ),
+        "signal_attempts": SignalAttemptModel(
+            created_at=TS, instrument="GC", outcome="GATED", signal_id="sig-1",
+            signal_type="LONG", confidence="HIGH", failed_gate="SCORE_BELOW_FLOOR",
+            veto_reason=None, bias_status="HOLDS", suppressed_duplicate=False,
+            decision_json='{"emit": false, "final_tier": "LOW", "net": 1.0, "gates": {}, '
+            '"components": {}, "primary_reason": "SCORE_BELOW_FLOOR", "mode": "enforce"}',
         ),
     }
 

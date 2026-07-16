@@ -43,6 +43,7 @@ from booksmart.core.booksmart_data_models import (
     MarketBriefModel,
     OptionsSnapshotModel,
     OptionsStrikeDataModel,
+    SignalAttemptModel,
     SignalEventModel,
     StagingFusionPanelModel,
     StagingMarketBriefModel,
@@ -526,6 +527,32 @@ def normalize_signal_event_history(row: SignalEventModel) -> dict:
     }
 
 
+def normalize_signal_attempt_history(row: SignalAttemptModel) -> dict:
+    """signal_attempts row → the P13 blocked-attempts wire shape (plan §5W2 P13-0).
+
+    LEAN subset (plan 626): the emission-decision surface needs only the outcome +
+    identity + the primary blocked reason + the raw serialized decision. ``confidence``
+    is the Text TIER label (HIGH/MEDIUM/LOW) — NOT numeric — passed through as-is.
+    ``decision_json`` is the serialized ``EmissionDecision.to_json()`` STRING passed
+    through VERBATIM (no server-side parse; the client parses behind runtime guards); it
+    is None for pre-shadow-mode attempts. The heavier attempt columns (context_payload,
+    latency_ms, providers/models, error_class, trigger, macro_brief_failed, …) are NOT
+    serialized (audit-only, page byte budget).
+    """
+    return {
+        "created_at": _iso(row.created_at),
+        "outcome": row.outcome,
+        "signal_id": row.signal_id,
+        "signal_type": row.signal_type,
+        "confidence": row.confidence,
+        "failed_gate": row.failed_gate,
+        "veto_reason": row.veto_reason,
+        "bias_status": row.bias_status,
+        "suppressed_duplicate": row.suppressed_duplicate,
+        "decision_json": row.decision_json,
+    }
+
+
 def normalize_market_brief_summary(row: MarketBriefModel) -> dict:
     """market_briefs summary row (plan §4.4): id/created_at/brief_type/killzone.
 
@@ -823,6 +850,19 @@ DOMAINS: dict[str, _DomainSpec] = {
         normalize_mech_directive_history,
         keying="optional",
     ),
+    # P13-0 emission-decision domain (plan §5W2 P13-0): booksmart_data.signal_attempts,
+    # keyed on ``created_at`` (wire cursor). Every attempt is product-stamped (instrument
+    # Text NOT NULL at the sole orchestrator write site), so this keys like signal_events
+    # / mech_directives — keying="optional", filtering on the ``instrument`` column ONLY
+    # when the request names one (no cross-product bleed). Optional ``params.outcome``
+    # exact-match filter (e.g. "GATED") mirrors specialist_findings' ``params.cycle_id``.
+    "signal_attempts": _DomainSpec(
+        SignalAttemptModel,
+        "created_at",
+        "bd",
+        normalize_signal_attempt_history,
+        keying="optional",
+    ),
 }
 
 
@@ -1003,6 +1043,10 @@ class HistoryApi:
             cycle_id = params.get("cycle_id")
             if cycle_id:
                 filters.append(model.cycle_id == str(cycle_id))
+        if domain_name == "signal_attempts":
+            outcome = params.get("outcome")
+            if outcome:
+                filters.append(model.outcome == str(outcome))
 
         stmt = select(model).where(*filters).order_by(ts_col.desc()).limit(limit)
         try:

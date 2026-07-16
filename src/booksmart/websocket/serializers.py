@@ -476,7 +476,7 @@ def normalize_signal_full(row: dict) -> dict:
     """Map a ``signals.repository`` row dict to the full wire signal shape
     (mirrors ``serialize_signal_generated``'s full branch)."""
     payload = row.get("payload") or {}
-    return {
+    out = {
         "signal_id": str(payload.get("id") or row.get("id")),
         "instrument": payload.get("instrument") or row.get("instrument"),
         "signal_type": payload.get("signal_type") or row.get("signal_type"),
@@ -490,6 +490,16 @@ def normalize_signal_full(row: dict) -> dict:
         "ai_provider": payload.get("ai_provider") or "",
         "ai_model": payload.get("ai_model") or "",
     }
+    # P13-0 / P15 passthrough (plan §5W2 P13-0(b)): forward the emission-decision
+    # telemetry the orchestrator attaches to the signal payload — ``declared_confidence``
+    # + ``emission_decision`` (Plan 1: ai/orchestrator.py:1300 / :1380) and
+    # ``placement_path`` (Plan 4: P15's data, not yet landed — one serializer touch covers
+    # both phases). VERBATIM when present; ABSENT keys are OMITTED (never null-filled) so a
+    # pre-Plan-1 signal's wire shape stays byte-identical.
+    for _key in ("emission_decision", "declared_confidence", "placement_path"):
+        if _key in payload:
+            out[_key] = payload[_key]
+    return out
 
 
 def normalize_signal_summary(row: dict) -> dict:
