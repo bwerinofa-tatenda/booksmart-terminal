@@ -1,0 +1,755 @@
+"""Tests for the mechanical directive synthesizer (Plan 3 Commit A, sheet §A.2).
+
+Closed-loop grid round-trips every synthesized block through the REAL production
+parser ``parse_brief_directive`` (the renderer's sole downstream consumer), plus
+per-rule firing/non-firing vectors, the reversal-candidate gate, regime
+reachability/precedence, the §1.10 July-8 acceptance vector, squeeze
+arm/carry/supersede/NONE, and a grid-wide VALUE_REJECT-absence guard.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from booksmart.ai.mech_directive import (
+    AbsorptionEvent,
+    CalendarNext,
+    MechDirective,
+    SqueezeCarry,
+    SweepEvent,
+    SynthInputs,
+    SynthParams,
+    render_directive_block,
+    synthesize_directive,
+)
+from booksmart.ai.specialists.contract import Finding
+from booksmart.signals.bias_tracker import parse_brief_directive
+
+PARAMS = SynthParams(tick_size=0.10, level_grid=2.0)  # GC: near = 3 * 2.0 = $6
+
+
+def mkf(
+    key,
+    *,
+    bias=None,
+    state=None,
+    level=None,
+    role=None,
+    one_line="line",
+    confidence=0.7,
+    degraded=False,
+):
+    return Finding(
+        specialist_key=key,
+        bias=bias,
+        state=state,
+        trajectory="STABLE",
+        confidence=confidence,
+        one_line=one_line,
+        report=None,
+        primary_level=level,
+        primary_level_role=role,
+        degraded=degraded,
+        missing_cross_inputs=(),
+        retry_count=0,
+        failure_class=None,
+        raw="",
+    )
+
+
+def base_inputs(**kw) -> SynthInputs:
+    defaults = dict(
+        dominant_side="NONE",
+        long_dims=0,
+        short_dims=0,
+        flow_agreement="INCONCLUSIVE",
+        flow_direction="NEUTRAL",
+        flow_quality="NONE",
+        findings={},
+        price=None,
+        vah=None,
+        val=None,
+        poc=None,
+        svi_pressure_price_divergence=False,
+        absorption_events=(),
+        sweep_events=(),
+        options_regime=None,
+        call_wall=None,
+        put_wall=None,
+        value_reject_active=False,
+        calendar_next=None,
+        trend_1h=None,
+        trend_30m=None,
+        vol_30m=None,
+    )
+    defaults.update(kw)
+    return SynthInputs(**defaults)
+
+
+def synth(inputs, carry=None) -> MechDirective:
+    return synthesize_directive(inputs, PARAMS, carry)
+
+
+# ── Case constructors (each returns a SynthInputs, sometimes with a carry). ──
+
+
+def continuation_up(n=3):
+    return base_inputs(
+        dominant_side="LONG",
+        long_dims=n,
+        short_dims=0,
+        flow_agreement="COHERENT",
+        flow_direction="LONG",
+        findings={
+            "svi": mkf("svi", bias="LONG", state="DRIFT_LONG"),
+            "cumulative_delta": mkf("cumulative_delta", bias="LONG", state="TRENDING"),
+        },
+        price=2345.0,
+        trend_1h="TRENDING_UP",
+    )
+
+
+def continuation_down(n=3):
+    return base_inputs(
+        dominant_side="SHORT",
+        long_dims=0,
+        short_dims=n,
+        flow_agreement="COHERENT",
+        flow_direction="SHORT",
+        findings={
+            "svi": mkf("svi", bias="SHORT", state="DRIFT_SHORT"),
+            "cumulative_delta": mkf("cumulative_delta", bias="SHORT", state="TRENDING"),
+        },
+        price=2345.0,
+        trend_1h="TRENDING_DOWN",
+    )
+
+
+def reversal_bottom():
+    # July-8-style: long dominant, prior downtrend, absorbed climax under longs.
+    return base_inputs(
+        dominant_side="LONG",
+        long_dims=3,
+        short_dims=0,
+        flow_agreement="COHERENT",
+        flow_direction="LONG",
+        findings={
+            "svi": mkf("svi", bias="LONG", state="DRIFT_LONG"),
+            "cumulative_delta": mkf("cumulative_delta", bias="LONG", state="TRENDING"),
+            "options": mkf("options", bias="LONG", state="CONTINUATION"),
+            "large_trades": mkf("large_trades", bias="LONG", state="ABSORBED"),
+            "volume_profile": mkf("volume_profile", bias="NEUTRAL", state="REVERSAL"),
+        },
+        price=2328.0,
+        vah=2350.0,
+        val=2340.0,
+        poc=2345.0,
+        trend_1h="TRENDING_DOWN",
+        vol_30m="ELEVATED",
+    )
+
+
+def reversal_top():
+    # Short dominant, prior uptrend, climax print — reversal precedence over
+    # the continuation conditions (svi DRIFT_SHORT + coherent flow).
+    return base_inputs(
+        dominant_side="SHORT",
+        long_dims=0,
+        short_dims=3,
+        flow_agreement="COHERENT",
+        flow_direction="SHORT",
+        findings={
+            "svi": mkf("svi", bias="SHORT", state="DRIFT_SHORT"),
+            "cumulative_delta": mkf("cumulative_delta", bias="SHORT", state="TRENDING"),
+            "large_trades": mkf("large_trades", bias="SHORT", state="CLIMAX"),
+        },
+        price=2360.0,
+        trend_1h="TRENDING_UP",
+    )
+
+
+def balance_dominant_none():
+    return base_inputs(dominant_side="NONE", flow_agreement="WARMING")
+
+
+def balance_r6_chop():
+    return base_inputs(
+        dominant_side="LONG",
+        long_dims=2,
+        flow_agreement="COHERENT",
+        flow_direction="LONG",
+        findings={
+            "svi": mkf("svi", bias="LONG", state="CHOPPY"),
+            "cumulative_delta": mkf("cumulative_delta", bias="LONG", state="TRENDING"),
+        },
+        price=2345.0,
+    )
+
+
+def coiling():
+    return base_inputs(
+        dominant_side="NONE",
+        flow_agreement="INCONCLUSIVE",
+        findings={"svi": mkf("svi", bias="NEUTRAL", state="NEUTRAL")},
+        price=2349.0,
+        vah=2350.0,
+        val=2340.0,
+        poc=2341.0,  # price far from poc → R6 inside-value clause does NOT fire
+        vol_30m="QUIET",
+    )
+
+
+def wait_r3():
+    return base_inputs(
+        dominant_side="LONG",
+        long_dims=3,
+        flow_agreement="COHERENT",
+        flow_direction="LONG",
+        findings={
+            "svi": mkf("svi", bias="LONG", state="ABSORBING"),
+            "cumulative_delta": mkf("cumulative_delta", bias="LONG", state="TRENDING"),
+        },
+        price=2345.0,
+        trend_1h="TRENDING_UP",  # aligned → not a reversal candidate
+    )
+
+
+def wait_r8():
+    return base_inputs(
+        dominant_side="LONG",
+        long_dims=3,
+        flow_agreement="COHERENT",
+        flow_direction="LONG",
+        findings={
+            "svi": mkf("svi", bias="LONG", state="DRIFT_LONG"),
+            "cumulative_delta": mkf("cumulative_delta", bias="LONG", state="TRENDING"),
+            "volume_profile": mkf("volume_profile", bias="NEUTRAL", state="REVERSAL"),
+        },
+        price=2325.0,
+        vah=2350.0,
+        val=2340.0,
+        poc=2345.0,
+        # no PT → not a reversal candidate → R8 stays WAIT-class
+    )
+
+
+def r5_long_downgrade():
+    return base_inputs(
+        dominant_side="LONG",
+        long_dims=3,
+        flow_agreement="COHERENT",
+        flow_direction="LONG",
+        findings={
+            "svi": mkf("svi", bias="LONG", state="DRIFT_LONG"),
+            "cumulative_delta": mkf("cumulative_delta", bias="LONG", state="TRENDING"),
+        },
+        price=2345.0,
+        options_regime="MEAN_REVERSION",
+        call_wall=2360.0,
+        put_wall=2344.0,  # put nearer → flow LONG points away → R5 fires
+        trend_1h="TRENDING_UP",
+    )
+
+
+def r5_short_downgrade():
+    return base_inputs(
+        dominant_side="SHORT",
+        short_dims=3,
+        flow_agreement="COHERENT",
+        flow_direction="SHORT",
+        findings={
+            "svi": mkf("svi", bias="SHORT", state="DRIFT_SHORT"),
+            "cumulative_delta": mkf("cumulative_delta", bias="SHORT", state="TRENDING"),
+        },
+        price=2345.0,
+        options_regime="MEAN_REVERSION",
+        call_wall=2346.0,  # call nearer → flow SHORT points away → R5 fires
+        put_wall=2330.0,
+        trend_1h="TRENDING_DOWN",
+    )
+
+
+def r7_cap_on_reversal():
+    return base_inputs(
+        dominant_side="LONG",
+        long_dims=3,
+        flow_agreement="COHERENT",
+        flow_direction="LONG",
+        findings={
+            "svi": mkf("svi", bias="LONG", state="DRIFT_LONG"),
+            "cumulative_delta": mkf("cumulative_delta", bias="LONG", state="TRENDING"),
+            "large_trades": mkf("large_trades", bias="LONG", state="ABSORBED"),
+            "liquidity": mkf("liquidity", bias="LONG", state="BREAKOUT"),
+        },
+        price=2330.0,
+        sweep_events=(SweepEvent(age_seconds=100.0, price=2330.0),),
+        trend_1h="TRENDING_DOWN",  # reversal candidate (REV from ABSORBED)
+    )
+
+
+GRID = [
+    ("continuation_up_n3", continuation_up(3), None),
+    ("continuation_up_n2", continuation_up(2), None),
+    ("continuation_up_n1", continuation_up(1), None),
+    ("continuation_up_n4", continuation_up(4), None),
+    ("continuation_down_n3", continuation_down(3), None),
+    ("continuation_down_n2", continuation_down(2), None),
+    ("continuation_down_n1", continuation_down(1), None),
+    ("reversal_bottom", reversal_bottom(), None),
+    ("reversal_top", reversal_top(), None),
+    ("balance_none", balance_dominant_none(), None),
+    ("balance_r6", balance_r6_chop(), None),
+    ("coiling", coiling(), None),
+    ("wait_r3", wait_r3(), None),
+    ("wait_r8", wait_r8(), None),
+    ("r5_long", r5_long_downgrade(), None),
+    ("r5_short", r5_short_downgrade(), None),
+    ("r7_cap", r7_cap_on_reversal(), None),
+    ("carry_long", base_inputs(dominant_side="NONE"), SqueezeCarry("LONG")),
+    ("carry_short", base_inputs(dominant_side="NONE"), SqueezeCarry("SHORT")),
+    (
+        "vr_active",
+        base_inputs(
+            dominant_side="LONG",
+            long_dims=2,
+            flow_agreement="COHERENT",
+            flow_direction="LONG",
+            findings={
+                "svi": mkf("svi", bias="LONG", state="DRIFT_LONG"),
+                "cumulative_delta": mkf("cumulative_delta", bias="LONG", state="TRENDING"),
+            },
+            price=2345.0,
+            value_reject_active=True,
+            trend_1h="TRENDING_UP",
+        ),
+        None,
+    ),
+    (
+        "with_calendar",
+        base_inputs(
+            dominant_side="LONG",
+            long_dims=3,
+            flow_agreement="COHERENT",
+            flow_direction="LONG",
+            findings={
+                "svi": mkf("svi", bias="LONG", state="DRIFT_LONG"),
+                "cumulative_delta": mkf("cumulative_delta", bias="LONG", state="TRENDING"),
+            },
+            price=2345.0,
+            calendar_next=CalendarNext(name="CPI", minutes_until=30.0, impact="HIGH"),
+            trend_1h="TRENDING_UP",
+        ),
+        None,
+    ),
+    ("all_none", base_inputs(), None),
+    (
+        "internal_disagree",
+        base_inputs(
+            dominant_side="LONG",
+            long_dims=1,
+            flow_agreement="INTERNAL_DISAGREE",
+            flow_direction="NEUTRAL",
+            findings={"svi": mkf("svi", bias="LONG", state="DRIFT_LONG")},
+            price=2345.0,
+        ),
+        None,
+    ),
+]
+
+_REGIME_BIAS = {
+    "CONTINUATION_UP": "LONG",
+    "REVERSAL_BOTTOM": "LONG",
+    "CONTINUATION_DOWN": "SHORT",
+    "REVERSAL_TOP": "SHORT",
+    "BALANCE": "NEUTRAL",
+    "COILING": "NEUTRAL",
+}
+
+
+def _assert_consistent(d: MechDirective):
+    # regime ↔ bias structural mapping.
+    assert _REGIME_BIAS[d.regime] == d.bias
+    # BALANCE / COILING ⇒ WAIT conviction.
+    if d.regime in {"BALANCE", "COILING"}:
+        assert d.conviction == "WAIT"
+    # probability bounds + step.
+    assert 0.30 <= d.primary_p <= 0.75
+    assert abs((round(d.primary_p / 0.05) * 0.05) - d.primary_p) < 1e-9
+    # two alternatives, each ≥ 0.05, sum ≤ 0.95.
+    assert d.alt1_p >= 0.05 and d.alt2_p >= 0.05
+    assert d.primary_p + d.alt1_p + d.alt2_p <= 0.95 + 1e-9
+    # alt1 activation == primary invalidation (consistency by construction).
+    assert d.alt1_activation == d.invalidation
+
+
+@pytest.mark.parametrize("name,inputs,carry", GRID, ids=[c[0] for c in GRID])
+def test_grid_round_trip_and_consistency(name, inputs, carry):
+    d = synth(inputs, carry)
+
+    _assert_consistent(d)
+
+    parsed = parse_brief_directive(d.directive_block)
+    assert parsed is not None
+    assert parsed.malformed is False
+    assert parsed.bias == d.bias
+    assert parsed.conviction == d.conviction
+    assert abs(parsed.primary_p - d.primary_p) < 1e-9
+    assert parsed.dimensions_aligned == d.dimensions_aligned
+    assert parsed.invalidation is not None
+    # exactly two alternatives, probabilities + biases round-trip.
+    assert len(parsed.alternatives) == 2
+    assert parsed.alternatives[0].bias == d.alt1_bias
+    assert abs(parsed.alternatives[0].p - d.alt1_p) < 1e-9
+    assert parsed.alternatives[1].bias == d.alt2_bias
+    assert abs(parsed.alternatives[1].p - d.alt2_p) < 1e-9
+    # squeeze_watch round-trips.
+    assert parsed.squeeze_watch == d.squeeze_watch
+
+
+def test_grid_size_at_least_20():
+    assert len(GRID) >= 20
+
+
+@pytest.mark.parametrize("name,inputs,carry", GRID, ids=[c[0] for c in GRID])
+def test_value_reject_never_emitted(name, inputs, carry):
+    d = synth(inputs, carry)
+    assert "VALUE_REJECT" not in d.directive_block
+    assert "VALUE_REJECT" not in render_directive_block(d)
+    assert "VALUE_REJECT" not in d.digest_text
+
+
+def test_never_raises_on_all_none():
+    d = synth(base_inputs())
+    assert isinstance(d, MechDirective)
+    assert d.regime == "BALANCE"
+    assert d.bias == "NEUTRAL"
+    assert d.conviction == "WAIT"
+    assert parse_brief_directive(d.directive_block).malformed is False
+
+
+# ── Regime reachability + precedence ─────────────────────────────────────────
+
+
+def test_all_six_regimes_reachable():
+    assert synth(continuation_up()).regime == "CONTINUATION_UP"
+    assert synth(continuation_down()).regime == "CONTINUATION_DOWN"
+    assert synth(reversal_bottom()).regime == "REVERSAL_BOTTOM"
+    assert synth(reversal_top()).regime == "REVERSAL_TOP"
+    assert synth(balance_dominant_none()).regime == "BALANCE"
+    assert synth(coiling()).regime == "COILING"
+
+
+def test_reversal_requires_pt_and_rev():
+    # reversal_bottom minus the prior downtrend → not a reversal (falls to
+    # continuation because coherent long flow + DRIFT_LONG remains).
+    no_pt = reversal_bottom()
+    no_pt = SynthInputs(**{**no_pt.__dict__, "trend_1h": None, "trend_30m": None})
+    assert synth(no_pt).regime != "REVERSAL_BOTTOM"
+
+    # reversal_bottom minus the REV evidence (large_trades no longer ABSORBED)
+    # → |REV| == 0 → not a reversal.
+    no_rev = reversal_bottom()
+    findings = dict(no_rev.findings)
+    findings["large_trades"] = mkf("large_trades", bias="LONG", state="CONTINUATION")
+    no_rev = SynthInputs(**{**no_rev.__dict__, "findings": findings})
+    assert synth(no_rev).regime != "REVERSAL_BOTTOM"
+
+
+def test_reversal_precedence_over_continuation():
+    # reversal_top carries coherent short flow + DRIFT_SHORT (continuation-eligible)
+    # yet reversal is selected first.
+    d = synth(reversal_top())
+    assert d.regime == "REVERSAL_TOP"
+
+
+# ── §1.10 July-8 acceptance vector ───────────────────────────────────────────
+
+
+def test_july8_reversal_bottom_vector():
+    d = synth(reversal_bottom())
+    assert d.regime == "REVERSAL_BOTTOM"
+    assert d.bias == "LONG"
+    assert d.conviction == "STRONG"
+    # dimensions_aligned == N == 3 (floor(flow 1.0 + options 1.0 + large 1.0)).
+    assert d.dimensions_aligned == 3
+    assert d.dimensions_aligned == reversal_bottom().long_dims == 3
+    # primary_p = 0.65 + 0.05 (COHERENT) + 0.00 (N<4) = 0.70.
+    assert d.primary_p == 0.70
+    # R8 raw-fires (VP REVERSAL, price overextended below value) but is recorded
+    # SUSPENDED by the reversal-candidate gate and contributes no WAIT-class hit.
+    assert any("suspended (reversal candidate)" in r for r in d.rules_fired)
+    # round-trips.
+    parsed = parse_brief_directive(d.directive_block)
+    assert parsed.malformed is False
+    assert parsed.bias == "LONG"
+    assert parsed.primary_p == 0.70
+
+
+# ── Reversal-candidate gate ──────────────────────────────────────────────────
+
+
+def test_reversal_candidate_suspends_r8_but_r1_still_waits():
+    # reversal_candidate True (long dominant, prior downtrend, absorbed climax)
+    # AND R1 fires (flow long into a HELD resistance near price). R1 is WAIT-class
+    # and is NOT suspended → WAIT, proving the R3/R8 suspension cannot mask a
+    # genuine conflict.
+    inp = base_inputs(
+        dominant_side="LONG",
+        long_dims=3,
+        flow_agreement="COHERENT",
+        flow_direction="LONG",
+        findings={
+            "svi": mkf("svi", bias="LONG", state="DRIFT_LONG"),
+            "cumulative_delta": mkf("cumulative_delta", bias="LONG", state="TRENDING"),
+            "large_trades": mkf("large_trades", bias="LONG", state="ABSORBED"),
+        },
+        price=2345.0,
+        absorption_events=(
+            AbsorptionEvent(
+                side="SELL",
+                price=2348.0,
+                role="resistance",
+                age_seconds=100.0,
+                outcome="HELD",
+            ),
+        ),
+        trend_1h="TRENDING_DOWN",
+    )
+    d = synth(inp)
+    assert d.regime == "BALANCE"
+    assert d.bias == "NEUTRAL"
+    assert d.conviction == "WAIT"
+    assert any(r.startswith("R1") for r in d.rules_fired)
+
+
+# ── Per-rule firing / non-firing ─────────────────────────────────────────────
+
+
+def test_r1_fires_and_does_not_in_clean_continuation():
+    fires = synth(
+        base_inputs(
+            dominant_side="LONG",
+            long_dims=3,
+            flow_agreement="COHERENT",
+            flow_direction="LONG",
+            findings={
+                "svi": mkf("svi", bias="LONG", state="DRIFT_LONG"),
+                "cumulative_delta": mkf("cumulative_delta", bias="LONG", state="TRENDING"),
+            },
+            price=2345.0,
+            absorption_events=(
+                AbsorptionEvent(
+                    price=2348.0, role="resistance", age_seconds=60.0, outcome="HELD"
+                ),
+            ),
+            trend_1h="TRENDING_UP",
+        )
+    )
+    assert fires.conviction == "WAIT"
+    assert any(r.startswith("R1") for r in fires.rules_fired)
+
+    clean = synth(continuation_up())
+    assert clean.rules_fired == []
+
+
+def test_r2_fires_eaten_suppresses_and_archetype_d_suspends():
+    def r2_case(carry=None, options_regime=None, absorption_events=(), sweep_events=()):
+        return base_inputs(
+            dominant_side="LONG",
+            long_dims=3,
+            flow_agreement="COHERENT",
+            flow_direction="LONG",
+            findings={
+                "svi": mkf("svi", bias="LONG", state="DRIFT_LONG"),
+                "cumulative_delta": mkf("cumulative_delta", bias="LONG", state="TRENDING"),
+                "liquidity": mkf(
+                    "liquidity",
+                    bias="SHORT",
+                    state="ABSORPTION_WALL",
+                    level=2348.0,
+                    role="RESISTANCE",
+                ),
+            },
+            price=2345.0,
+            options_regime=options_regime,
+            absorption_events=absorption_events,
+            sweep_events=sweep_events,
+            trend_1h="TRENDING_UP",
+        ), carry
+
+    inp, carry = r2_case()
+    fires = synth(inp, carry)
+    assert fires.conviction == "WAIT"
+    assert any(r.startswith("R2") and "suspended" not in r for r in fires.rules_fired)
+
+    # Eaten: a BROKEN print into the wall within 900s suppresses R2 entirely.
+    inp, carry = r2_case(
+        absorption_events=(
+            AbsorptionEvent(price=2348.0, age_seconds=100.0, outcome="BROKEN"),
+        )
+    )
+    eaten = synth(inp, carry)
+    assert not any(r.startswith("R2") for r in eaten.rules_fired)
+    assert eaten.regime == "CONTINUATION_UP"
+
+    # archetype_d (carry LONG == flow LONG, options MOMENTUM) SUSPENDS R2.
+    inp, carry = r2_case(carry=SqueezeCarry("LONG"), options_regime="MOMENTUM")
+    suspended = synth(inp, carry)
+    assert any(r.startswith("R2") and "suspended" in r for r in suspended.rules_fired)
+    assert suspended.conviction != "WAIT"
+    assert suspended.regime == "CONTINUATION_UP"
+
+
+def test_r3_fires_and_absent_when_no_divergence():
+    assert synth(wait_r3()).conviction == "WAIT"
+    assert any(r.startswith("R3") and "suspended" not in r for r in synth(wait_r3()).rules_fired)
+    assert not any(r.startswith("R3") for r in synth(continuation_up()).rules_fired)
+
+
+def test_r4_fires_on_internal_disagree_low_dims():
+    fires = synth(
+        base_inputs(
+            dominant_side="LONG",
+            long_dims=1,
+            flow_agreement="INTERNAL_DISAGREE",
+            flow_direction="NEUTRAL",
+            findings={"svi": mkf("svi", bias="LONG", state="DRIFT_LONG")},
+            price=2345.0,
+        )
+    )
+    assert fires.conviction == "WAIT"
+    assert any(r.startswith("R4") and "suspended" not in r for r in fires.rules_fired)
+
+    # dims_for(dominant) >= 2 → R4 does not fire.
+    not_fire = synth(
+        base_inputs(
+            dominant_side="LONG",
+            long_dims=2,
+            flow_agreement="INTERNAL_DISAGREE",
+            flow_direction="NEUTRAL",
+            findings={"svi": mkf("svi", bias="LONG", state="DRIFT_LONG")},
+            price=2345.0,
+        )
+    )
+    assert not any(r.startswith("R4") for r in not_fire.rules_fired)
+
+
+def test_r5_nearer_wall_both_sides_and_non_firing():
+    long_dg = synth(r5_long_downgrade())
+    assert long_dg.conviction == "MODERATE"  # STRONG (N=3) downgraded one tier
+    assert any(r.startswith("R5") for r in long_dg.rules_fired)
+
+    short_dg = synth(r5_short_downgrade())
+    assert short_dg.conviction == "MODERATE"
+    assert any(r.startswith("R5") for r in short_dg.rules_fired)
+
+    # Flow toward the nearer wall → R5 does not fire.
+    toward = synth(
+        base_inputs(
+            dominant_side="LONG",
+            long_dims=3,
+            flow_agreement="COHERENT",
+            flow_direction="LONG",
+            findings={
+                "svi": mkf("svi", bias="LONG", state="DRIFT_LONG"),
+                "cumulative_delta": mkf("cumulative_delta", bias="LONG", state="TRENDING"),
+            },
+            price=2345.0,
+            options_regime="MEAN_REVERSION",
+            call_wall=2346.0,  # call nearer, flow LONG points TOWARD it → no fire
+            put_wall=2320.0,
+            trend_1h="TRENDING_UP",
+        )
+    )
+    assert not any(r.startswith("R5") for r in toward.rules_fired)
+    assert toward.conviction == "STRONG"
+
+
+def test_r7_caps_conviction_and_blocks_continuation():
+    capped = synth(r7_cap_on_reversal())
+    assert capped.regime == "REVERSAL_BOTTOM"
+    assert capped.conviction == "WEAK"  # STRONG (N=3) capped by R7
+    assert any(r.startswith("R7") for r in capped.rules_fired)
+
+    # R7 fires on a would-be continuation → CONTINUATION_* is blocked.
+    blocked = synth(
+        base_inputs(
+            dominant_side="LONG",
+            long_dims=3,
+            flow_agreement="COHERENT",
+            flow_direction="LONG",
+            findings={
+                "svi": mkf("svi", bias="LONG", state="DRIFT_LONG"),
+                "cumulative_delta": mkf("cumulative_delta", bias="LONG", state="TRENDING"),
+                "large_trades": mkf("large_trades", bias="LONG", state="NEUTRAL"),
+                "liquidity": mkf("liquidity", bias="LONG", state="BREAKOUT"),
+            },
+            price=2345.0,
+            sweep_events=(SweepEvent(age_seconds=100.0, price=2345.0),),
+            trend_1h="TRENDING_UP",
+        )
+    )
+    assert not blocked.regime.startswith("CONTINUATION")
+    assert any(r.startswith("R7") for r in blocked.rules_fired)
+
+
+def test_r8_fires_and_absent_when_inside_value():
+    assert synth(wait_r8()).conviction == "WAIT"
+    assert any(r.startswith("R8") and "suspended" not in r for r in synth(wait_r8()).rules_fired)
+    assert not any(r.startswith("R8") for r in synth(continuation_up()).rules_fired)
+
+
+# ── squeeze_watch: arm / carry / supersede / NONE ────────────────────────────
+
+
+def test_squeeze_arm_long():
+    inp = base_inputs(
+        dominant_side="NONE",
+        findings={"large_trades": mkf("large_trades", bias="LONG", state="ABSORBED")},
+        trend_1h="TRENDING_DOWN",
+    )
+    assert synth(inp, carry=None).squeeze_watch == "LONG"
+
+
+def test_squeeze_arm_short():
+    inp = base_inputs(
+        dominant_side="NONE",
+        findings={"large_trades": mkf("large_trades", bias="SHORT", state="CLIMAX")},
+        trend_1h="TRENDING_UP",
+    )
+    assert synth(inp, carry=None).squeeze_watch == "SHORT"
+
+
+def test_squeeze_carry_forward():
+    inp = base_inputs(dominant_side="NONE")
+    assert synth(inp, carry=SqueezeCarry("LONG")).squeeze_watch == "LONG"
+    assert synth(inp, carry=SqueezeCarry("SHORT")).squeeze_watch == "SHORT"
+
+
+def test_squeeze_new_arm_supersedes_opposite_carry():
+    inp = base_inputs(
+        dominant_side="NONE",
+        findings={"large_trades": mkf("large_trades", bias="LONG", state="ABSORBED")},
+        trend_1h="TRENDING_DOWN",  # arms LONG
+    )
+    assert synth(inp, carry=SqueezeCarry("SHORT")).squeeze_watch == "LONG"
+
+
+def test_squeeze_none():
+    inp = base_inputs(dominant_side="NONE")
+    assert synth(inp, carry=None).squeeze_watch == "NONE"
+
+
+# ── Conviction tiers ─────────────────────────────────────────────────────────
+
+
+def test_conviction_tiers_by_dimension_count():
+    assert synth(continuation_up(4)).conviction == "STRONG"
+    assert synth(continuation_up(3)).conviction == "STRONG"
+    assert synth(continuation_up(2)).conviction == "MODERATE"
+    assert synth(continuation_up(1)).conviction == "WEAK"
+
+
+def test_primary_p_n4_bonus_clamped():
+    # STRONG base 0.65 + 0.05 (COHERENT) + 0.05 (N>=4) = 0.75 (at the clamp).
+    assert synth(continuation_up(4)).primary_p == 0.75
