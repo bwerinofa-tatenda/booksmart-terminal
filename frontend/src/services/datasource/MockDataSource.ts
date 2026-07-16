@@ -12,6 +12,7 @@ import type { ProductId } from '../../products/registry';
 import type { ContractEventType } from '../../types/events';
 import { isContractHistoryDomain } from '../../types/history';
 import { getMockBarsBefore, getMockBarsLatest } from '../mock/bars';
+import { buildMockDecision } from '../mock/emissionDecision';
 import { buildHello, MOCK_PRODUCT_FACTS } from '../mock/fixtures/events';
 import { getMockHistory } from '../mock/history';
 import { pick, randFloat, randInt, roundTo, roundToTick, seededStream, type Rng } from '../mock/prng';
@@ -164,10 +165,17 @@ export class MockDataSource implements DataSource {
         if (!isContractHistoryDomain(domain)) {
           throw new Error(`MockDataSource: unknown history domain "${String(domain)}"`);
         }
+        // Forward the nested per-domain filters (real backend: `msg.params`, e.g.
+        // signal_attempts' `outcome`) into the flat mock bag `getMockHistory` reads.
+        const domainFilters =
+          typeof params.params === 'object' && params.params !== null
+            ? (params.params as Record<string, unknown>)
+            : {};
         return getMockHistory(domain, product, {
           before: numOrUndef(params.before),
           since: numOrNull(params.since),
           limit: numOrUndef(params.limit),
+          ...domainFilters,
         });
       }
       case 'get_bars':
@@ -333,11 +341,20 @@ export class MockDataSource implements DataSource {
       price: roundToTick(entry + dir * (i + 1) * 10 * f.tick_size, f.tick_size),
       hit: status === 'HIT',
     }));
-    return {
+    // ~40% of signals carry the Plan-1 emission telemetry (real EmissionDecision.to_json()
+    // shape via the shared builder); MOST omit it (a pre-Plan-1 signal → the card's "▸
+    // Decision" section renders NOTHING → byte-identical). When present, `confidence` is the
+    // code-owned final TIER label and `declared_confidence` is the PRE-veto declared tier —
+    // which sometimes differs (the "declared X" annotation beside the tier, §5W2 P13).
+    const withDecision = rng() < 0.4;
+    const decision = withDecision
+      ? buildMockDecision(rng, { emit: true, mode: pick(rng, ['shadow', 'enforce'] as const) })
+      : null;
+    const out: Record<string, unknown> = {
       signal_id: code,
       instrument: f.contract,
       signal_type: type,
-      confidence: roundTo(randFloat(rng, 0.4, 0.95), 2),
+      confidence: decision !== null ? decision.finalTier : roundTo(randFloat(rng, 0.4, 0.95), 2),
       timestamp: new Date((Math.floor(Date.now() / 1000) - randInt(rng, 60, 7200)) * 1000)
         .toISOString()
         .slice(0, 19), // ISO (no tz), exercises the signal-card ISO coercion
@@ -349,6 +366,12 @@ export class MockDataSource implements DataSource {
       ai_provider: pick(rng, ['anthropic', 'openai'] as const),
       ai_model: pick(rng, ['claude-opus-4', 'gpt-5.5'] as const),
     };
+    if (decision !== null) {
+      out.emission_decision = decision.json;
+      // pre-veto declared tier — half the time it differs from the code-owned final tier.
+      out.declared_confidence = rng() < 0.5 ? decision.finalTier : pick(rng, ['HIGH', 'MEDIUM', 'LOW'] as const);
+    }
+    return out;
   }
 }
 

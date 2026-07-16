@@ -71,6 +71,69 @@
 .sig-tl-ts { color: var(--ink-low); }
 .sig-tl-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--ink-low); flex: none; margin: 0 3px; }
 
+/* ── Card "▸ Decision" toggle (P13) — mirrors the reasoning toggle ───────────── */
+.sig-decision-toggle { display: inline-flex; align-items: center; gap: 3px; background: none; border: none; color: var(--ink-mid); font: inherit; font-size: 0.5625rem; letter-spacing: .04em; cursor: pointer; padding: 0; }
+.sig-decision-toggle .rot { transform: rotate(90deg); }
+
+/* ── DecisionPanel (P13): shared card section + gated-row body ───────────────── */
+.dec-panel { display: flex; flex-direction: column; gap: 6px; background: var(--bg1); border: 1px solid var(--line-soft); border-radius: 4px; padding: 7px 8px; }
+.dec-unavailable { font-size: 0.5625rem; padding: 6px 2px; border: 1px dashed var(--line); border-radius: 3px; text-align: center; }
+
+.dec-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.dec-verdict, .dec-tier { font-size: 0.5rem !important; }
+.dec-declared { font-size: 0.5625rem; color: var(--ink-low); }
+.dec-net { font-size: 0.5625rem; color: var(--ink-mid); }
+.dec-reason { font-size: 0.5rem; letter-spacing: .03em; color: var(--bear); border: 1px solid color-mix(in srgb, var(--bear) 40%, var(--line)); border-radius: 2px; padding: 0 4px; }
+
+/* gate chips — colour by PASS/FAIL/SKIP (FAIL red) */
+.dec-gates { display: flex; flex-wrap: wrap; gap: 4px; }
+.dec-gate { display: inline-flex; align-items: center; gap: 3px; font-size: 0.5rem; letter-spacing: .04em; border: 1px solid var(--line); border-radius: 2px; padding: 1px 4px; color: var(--ink-low); }
+.dec-gate b { color: inherit; font-weight: 600; }
+.dec-gate-pass { color: var(--bull); border-color: color-mix(in srgb, var(--bull) 35%, var(--line)); }
+.dec-gate-fail { color: var(--bear); border-color: color-mix(in srgb, var(--bear) 45%, var(--line)); background: color-mix(in srgb, var(--bear) 12%, transparent); }
+.dec-gate-skip { color: var(--ink-low); opacity: 0.7; }
+.dec-gate-unknown { color: var(--ink-low); }
+
+/* signed component bars */
+.dec-comps { display: flex; flex-direction: column; gap: 3px; }
+.dec-comp { display: grid; grid-template-columns: 40px 1fr 44px; align-items: center; gap: 6px; }
+.dec-comp-id { font-size: 0.5rem; letter-spacing: .03em; color: var(--ink-low); }
+.dec-comp-track { position: relative; height: 7px; background: var(--chip-bg); border-radius: 2px; }
+.dec-comp-axis { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--line); }
+.dec-comp-fill { position: absolute; top: 1px; bottom: 1px; border-radius: 1px; }
+.dec-comp-fill.pos { background: var(--bull); }
+.dec-comp-fill.neg { background: var(--bear); }
+.dec-comp-val { font-size: 0.5rem; text-align: right; }
+.dec-comp-val.pos { color: var(--bull); }
+.dec-comp-val.neg { color: var(--bear); }
+
+/* net-vs-floor scale + tier bands */
+.dec-scale { display: flex; flex-direction: column; gap: 2px; }
+.dec-scale-track { position: relative; height: 9px; border-radius: 2px; overflow: hidden; background: var(--chip-bg); }
+.dec-band { position: absolute; top: 0; bottom: 0; }
+.dec-band.below { background: color-mix(in srgb, var(--bear) 14%, transparent); }
+.dec-band.low { background: color-mix(in srgb, var(--ink-low) 12%, transparent); }
+.dec-band.medium { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.dec-band.high { background: color-mix(in srgb, var(--bull) 16%, transparent); }
+.dec-floor { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--ink-mid); }
+.dec-marker { position: absolute; top: -1px; bottom: -1px; width: 2px; transform: translateX(-1px); background: var(--ink); }
+.dec-marker.blocked { background: var(--bear); }
+.dec-marker.emit { background: var(--bull); }
+.dec-scale-lbls { display: flex; justify-content: space-between; font-size: 0.4375rem; letter-spacing: .03em; color: var(--ink-low); }
+
+/* ── Blocked attempts (#m-gated, P13) ───────────────────────────────────────── */
+.gat-trunc { padding: 3px 2px; font-size: 0.5625rem; letter-spacing: .05em; }
+.gat-list { display: flex; flex-direction: column; gap: 4px; }
+.gat-row { background: var(--bg2); border: 1px solid var(--line-soft); border-radius: 4px; }
+.gat-row-head { display: flex; align-items: center; gap: 8px; width: 100%; background: none; border: none; color: var(--ink-mid); font: inherit; font-size: 0.625rem; cursor: pointer; padding: 5px 8px; text-align: left; }
+.gat-row-head:hover { background: var(--bg3); border-radius: 4px; }
+.gat-row-head .rot { transform: rotate(90deg); }
+.gat-time { color: var(--ink-low); font-size: 0.5625rem; flex: none; }
+.gat-side { font-size: 0.5rem !important; }
+.gat-gate { color: var(--ink-mid); letter-spacing: .02em; }
+.gat-net { color: var(--ink-low); font-size: 0.5625rem; flex: none; }
+.gat-row .dec-panel { margin: 0 8px 8px; }
+
 @media (max-width: 1100px) {
   .br-split { grid-template-columns: 200px 1fr; }
   .sig-board { grid-template-columns: 1fr; }

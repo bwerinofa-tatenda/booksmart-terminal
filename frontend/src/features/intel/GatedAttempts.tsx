@@ -1,0 +1,112 @@
+/**
+ * GatedAttempts (#m-gated, §5W2 P13) — a collapsible list of GATED signal attempts under
+ * the SignalBoard. DEFAULT COLLAPSED; the header badge shows the count in range even while
+ * collapsed (the hook hydrates on mount regardless). Newest-first rows read time · side ·
+ * `failed_gate` (the primary blocked reason) · `net`; expanding a row renders the SAME
+ * DecisionPanel parsed from that attempt's `decision_json`.
+ *
+ * States are DISTINCT (the P12 F3 lesson): a query error is NOT the empty state, and the
+ * empty state names its enable dependency — the table only fills once Plan 1 runs in
+ * ENFORCE (shadow mode populates the card decision section but emits nothing, so the GATED
+ * list stays empty until enforcement). Uses the `.mod` shell classes so it reads native.
+ */
+
+import { useState } from 'react';
+import { ChevronRight, Minus, Plus } from 'lucide-react';
+import { Badge } from '../../components/Badge';
+import { EmptyState } from '../../components/EmptyState';
+import { fmtTs } from '../../products/format';
+import type { ProductId } from '../../products/registry';
+import { DecisionPanel } from './DecisionPanel';
+import type { GatedAttempt } from './gatedAttempt';
+import { useGatedAttempts } from './useGatedAttempts';
+
+function sideBadge(side: string | null): { glyph: string; variant: 'bull' | 'bear' | 'neut' } {
+  if (side === 'LONG') return { glyph: '▲', variant: 'bull' };
+  if (side === 'SHORT') return { glyph: '▼', variant: 'bear' };
+  return { glyph: '●', variant: 'neut' };
+}
+
+function GatedRow({ attempt, open, onToggle }: { attempt: GatedAttempt; open: boolean; onToggle: () => void }) {
+  const side = sideBadge(attempt.side);
+  return (
+    <div className="gat-row">
+      <button type="button" className="gat-row-head num" aria-expanded={open} onClick={onToggle}>
+        <ChevronRight size={11} strokeWidth={1.8} className={open ? 'rot' : undefined} />
+        <span className="gat-time">{fmtTs(attempt.createdAt)}</span>
+        <Badge variant={side.variant} className="num gat-side">
+          {side.glyph} {attempt.side ?? '—'}
+        </Badge>
+        <span className="gat-gate" title="primary blocked reason">
+          {attempt.failedGate ?? '—'}
+        </span>
+        <span className="sp" style={{ flex: 1 }} />
+        <span className="gat-net num">net {attempt.net != null ? attempt.net.toFixed(1) : '—'}</span>
+      </button>
+      {open && <DecisionPanel view={attempt.decision} />}
+    </div>
+  );
+}
+
+export function GatedAttempts({ product }: { product: ProductId }) {
+  const { attempts, status, truncated } = useGatedAttempts(product);
+  const [expanded, setExpanded] = useState(false); // DEFAULT COLLAPSED
+  const [openRow, setOpenRow] = useState<number | null>(null);
+
+  return (
+    <section className={`mod${expanded ? '' : ' collapsed'}`} id="m-gated" style={{ gridColumn: 'span 12' }}>
+      <header>
+        <span className="t">BLOCKED ATTEMPTS</span>
+        <Badge variant="neut" className="num">
+          {attempts.length}
+        </Badge>
+        <span className="sp" />
+        <button
+          type="button"
+          className="mbtn"
+          title={expanded ? 'Collapse' : 'Expand'}
+          aria-expanded={expanded}
+          onClick={() => setExpanded((v) => !v)}
+        >
+          {expanded ? <Minus size={13} strokeWidth={1.6} /> : <Plus size={13} strokeWidth={1.6} />}
+        </button>
+      </header>
+      {expanded && (
+        <div className="body">
+          {status === 'error' ? (
+            // Distinct from empty: a dropped/rejected request must NOT read as "not enabled".
+            <EmptyState
+              title="blocked-attempts query failed"
+              description="the server dropped or rejected the request — reconnect to retry"
+            />
+          ) : status === 'idle' || status === 'loading' ? (
+            <EmptyState title="loading blocked attempts…" description="hydrating the newest gated attempts" />
+          ) : attempts.length === 0 ? (
+            <EmptyState
+              title="no gated attempts"
+              description="emission enforcement is not active yet (Plan 1 ships in shadow)"
+            />
+          ) : (
+            <>
+              {truncated && (
+                <div className="gat-trunc low num">
+                  showing the newest {attempts.length} — older gated attempts truncated
+                </div>
+              )}
+              <div className="gat-list">
+                {attempts.map((a, i) => (
+                  <GatedRow
+                    key={`${a.createdAt ?? 0}-${a.failedGate ?? ''}-${i}`}
+                    attempt={a}
+                    open={openRow === i}
+                    onToggle={() => setOpenRow(openRow === i ? null : i)}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}

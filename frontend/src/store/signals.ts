@@ -37,6 +37,13 @@ export interface SignalCard {
   biasReasoning: string;
   aiProvider: string;
   aiModel: string;
+  // P13: the Plan-1 emission telemetry, passed through by `normalize_signal_full` ONLY
+  // when present. `hasEmissionDecision` gates the card's "▸ Decision" section (absent →
+  // no section → byte-identical). The decision value is kept RAW (parsed at render behind
+  // `parseEmissionDecision` guards) so the store stays feature-agnostic.
+  hasEmissionDecision: boolean;
+  emissionDecision: unknown;
+  declaredConfidence: string | null;
 }
 
 /** A live SIGNAL_UPDATED frame / signal_events row, parsed. */

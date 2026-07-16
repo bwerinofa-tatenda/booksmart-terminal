@@ -9,6 +9,7 @@
 
 import type { ProductId } from '../../products/registry';
 import type { ContractHistoryDomain } from '../../types/history';
+import { buildMockDecision } from './emissionDecision';
 import { MOCK_PRODUCT_FACTS } from './fixtures/events';
 import { pick, randFloat, randInt, roundTo, roundToTick, seededStream, type Rng } from './prng';
 import { MOCK_SIGNAL_COUNT, mockSignalCode } from './signalIds';
@@ -44,6 +45,9 @@ const CURSOR_FIELD: Partial<Record<ContractHistoryDomain, string>> = {
   staging_market_briefs: 'generated_at',
   // P12-1 mech-directive domain shares the per-cycle `generated_at` cursor.
   mech_directives: 'generated_at',
+  // P13-0 emission-decision domain: the wire cursor is `created_at` (history_api
+  // `normalize_signal_attempt_history` → `_iso(row.created_at)`).
+  signal_attempts: 'created_at',
 };
 function cursorField(domain: ContractHistoryDomain): string {
   return CURSOR_FIELD[domain] ?? 'timestamp';
@@ -89,6 +93,11 @@ function cursorField(domain: ContractHistoryDomain): string {
  * P12-1 addition: `mech_directives` (cursor `generated_at`; real
  * `normalize_mech_directive_history` → `_iso(row.generated_at)`) feeds the timeline's
  * MECH row; `useSpecialistCycles` coerces it via `lib/historyRow` like the P12-0 trio.
+ *
+ * P13-0 addition: `signal_attempts` (cursor `created_at`; real
+ * `normalize_signal_attempt_history` → `_iso(row.created_at)`) feeds the #m-gated blocked-
+ * attempts list; `useGatedAttempts` coerces it back via `lib/historyRow`. Left numeric the
+ * real-backend ISO `created_at` reads as NaN and every gated row drops.
  */
 const ISO_CURSOR_DOMAINS: ReadonlySet<ContractHistoryDomain> = new Set([
   'absorption',
@@ -111,6 +120,7 @@ const ISO_CURSOR_DOMAINS: ReadonlySet<ContractHistoryDomain> = new Set([
   'fusion_panels',
   'staging_market_briefs',
   'mech_directives',
+  'signal_attempts',
 ]);
 
 /** Cursor step (seconds) per domain — spaces the synthetic series. */
@@ -126,6 +136,8 @@ const STEP: Partial<Record<ContractHistoryDomain, number>> = {
   // The mech directive shares the hourly cycle anchor/step so it lands on the same
   // cursor (⇒ same cycle_id) as that cycle's findings/fusion/brief.
   mech_directives: 3_600,
+  // Signal attempts fire per signal-loop tick — spaced ~15m so ~240 rows span ~2.5 days.
+  signal_attempts: 900,
 };
 function step(domain: ContractHistoryDomain): number {
   return STEP[domain] ?? 300;
@@ -637,6 +649,56 @@ const ROW_BUILDERS: Record<ContractHistoryDomain, RowBuilder> = {
       match_bias: matchBias,
     };
   },
+  // One signal-pipeline attempt per tick. Real outcomes (attempts.py VALID_OUTCOMES:
+  // EMITTED / NO_SIGNAL / VETOED / PIPELINE_ERROR / GATED) weighted toward the two the
+  // #m-gated list + card decision section exercise (GATED, EMITTED). `decision_json` is a
+  // REAL-shape `EmissionDecision.to_json()` STRING (shared builder), null for ~30% of
+  // EMITTED (pre-shadow-mode / legacy attempts) and for NO_SIGNAL/VETOED. `failed_gate` ==
+  // the decision's primary_reason for GATED (orchestrator.py:1384). `confidence` is the
+  // Text TIER label (HIGH/MEDIUM/LOW), NOT numeric. Fields are EXACTLY the P13-0 contract set.
+  signal_attempts: (p, rng, ts) => {
+    const outcome = pick(rng, ['GATED', 'GATED', 'EMITTED', 'EMITTED', 'NO_SIGNAL', 'VETOED'] as const);
+    const sigType = outcome === 'NO_SIGNAL' ? 'NO_SIGNAL' : pick(rng, ['LONG', 'SHORT'] as const);
+    let decisionJson: string | null = null;
+    let failedGate: string | null = null;
+    let confidence: string | null = null;
+    let signalId: string | null = null;
+    let vetoReason: string | null = null;
+    if (outcome === 'GATED') {
+      const d = buildMockDecision(rng, { emit: false, mode: 'enforce' });
+      decisionJson = JSON.stringify(d.json);
+      failedGate = d.primaryReason; // the attempt row's failed_gate == the primary reason
+      confidence = d.finalTier;
+      // A gated attempt never reached the store's id-assignment step → no signal_id.
+      if (failedGate === 'B1_CORROBORATED_OPPOSITION') vetoReason = 'corroborated opposition';
+    } else if (outcome === 'EMITTED') {
+      signalId = mockSignalCode(p, randInt(rng, 0, MOCK_SIGNAL_COUNT - 1));
+      if (rng() < 0.7) {
+        const d = buildMockDecision(rng, { emit: true, mode: pick(rng, ['shadow', 'enforce'] as const) });
+        decisionJson = JSON.stringify(d.json);
+        confidence = d.finalTier;
+      } else {
+        // pre-shadow-mode (legacy) attempt: no decision ran → decision_json null.
+        confidence = pick(rng, ['HIGH', 'MEDIUM', 'LOW'] as const);
+      }
+    } else if (outcome === 'VETOED') {
+      signalId = mockSignalCode(p, randInt(rng, 0, MOCK_SIGNAL_COUNT - 1));
+      confidence = pick(rng, ['MEDIUM', 'LOW'] as const);
+      vetoReason = pick(rng, ['opposing dealer flow', 'brief bias conflict', 'exhaustion signature'] as const);
+    }
+    return {
+      created_at: ts,
+      outcome,
+      signal_id: signalId,
+      signal_type: sigType,
+      confidence,
+      failed_gate: failedGate,
+      veto_reason: vetoReason,
+      bias_status: pick(rng, ['HOLDS', 'FLIPPED', 'INVALIDATED_AMBIGUOUS'] as const),
+      suppressed_duplicate: rng() < 0.08,
+      decision_json: decisionJson,
+    };
+  },
 };
 
 /* -- deterministic series cache -------------------------------------------- */
@@ -705,7 +767,15 @@ export function getMockHistory(
   const since = typeof params.since === 'number' ? params.since : null;
   const limit = Math.max(1, Math.min(params.limit ?? DEFAULT_LIMIT, capFor(domain)));
 
-  let rows = getSeries(domain, product).filter((r) => (r[field] as number) < before);
+  let rows = getSeries(domain, product);
+  // signal_attempts carries an optional exact-match `params.outcome` filter (mirrors the
+  // backend server-side filter, history_api §_load_rows) — applied BEFORE before/since/limit
+  // so a `{outcome:"GATED"}` request pages the newest GATED rows, not the newest-of-all.
+  if (domain === 'signal_attempts' && typeof params.outcome === 'string') {
+    const outcome = params.outcome;
+    rows = rows.filter((r) => r.outcome === outcome);
+  }
+  rows = rows.filter((r) => (r[field] as number) < before);
   if (since !== null) rows = rows.filter((r) => (r[field] as number) >= since);
   // newest `limit`, still ascending
   if (rows.length > limit) rows = rows.slice(rows.length - limit);

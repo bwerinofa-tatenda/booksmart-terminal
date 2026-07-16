@@ -15,6 +15,8 @@ import { ModuleCard } from '../../components/ModuleCard';
 import { fmtPrice, fmtTs } from '../../products/format';
 import type { ProductId } from '../../products/registry';
 import { type SignalCard as SignalCardT, type SignalStatus, useSignalStore } from '../../store/signals';
+import { parseEmissionDecision } from './decision';
+import { DecisionPanel } from './DecisionPanel';
 import type { SignalEventRow, SignalEventsMap } from './useSignalEvents';
 
 const EMPTY: readonly SignalCardT[] = [];
@@ -69,6 +71,7 @@ function SignalCard({
   decimals: number;
 }) {
   const [showReasoning, setShowReasoning] = useState(false);
+  const [showDecision, setShowDecision] = useState(false);
   const side = sideOf(signal.signalType);
   const st = statusVariant(signal.status);
   return (
@@ -115,6 +118,30 @@ function SignalCard({
         {signal.aiProvider !== '' && <span className="sig-tag num">{signal.aiProvider}</span>}
         {signal.aiModel !== '' && <span className="sig-tag num">{signal.aiModel}</span>}
       </div>
+
+      {/* P13: the "▸ Decision" section renders the emission decision — ONLY when the
+          payload carried an `emission_decision` (a pre-Plan-1 signal has none → NO section,
+          byte-identical vs the P9 fixtures). Parsed behind guards: a malformed decision
+          degrades to a "decision unavailable" row inside the panel (never a crash). */}
+      {signal.hasEmissionDecision && (
+        <>
+          <button
+            type="button"
+            className="sig-decision-toggle"
+            aria-expanded={showDecision}
+            onClick={() => setShowDecision((v) => !v)}
+          >
+            <ChevronRight size={12} strokeWidth={1.8} className={showDecision ? 'rot' : undefined} />
+            Decision
+          </button>
+          {showDecision && (
+            <DecisionPanel
+              view={parseEmissionDecision(signal.emissionDecision)}
+              declaredConfidence={signal.declaredConfidence}
+            />
+          )}
+        </>
+      )}
 
       {signal.biasReasoning !== '' && (
         <>

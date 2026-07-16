@@ -58,5 +58,12 @@ export function parseSignalCard(raw: unknown): SignalCard | null {
     biasReasoning: str(raw.bias_reasoning) ?? '',
     aiProvider: str(raw.ai_provider) ?? '',
     aiModel: str(raw.ai_model) ?? '',
+    // P13: the emission-decision passthrough keys ride the wire ONLY on Plan-1 signals
+    // (`normalize_signal_full` omits absent keys). Keep the decision RAW (parsed at render);
+    // `hasEmissionDecision` reflects the KEY's presence so a pre-Plan-1 signal renders no
+    // Decision section (byte-identical vs the P9 fixtures).
+    hasEmissionDecision: 'emission_decision' in raw,
+    emissionDecision: raw.emission_decision,
+    declaredConfidence: str(raw.declared_confidence),
   };
 }

@@ -19,6 +19,7 @@
     "headless:p8": "node scripts/headless-p8.mjs",
     "headless:p9": "node scripts/headless-p9.mjs",
     "headless:p12": "node scripts/headless-p12.mjs",
+    "headless:p13": "node scripts/headless-p13.mjs",
     "golden:gen": "node scripts/gen-golden-fixture.mjs",
     "headless:golden": "node scripts/headless-golden.mjs",
     "preview": "vite preview"

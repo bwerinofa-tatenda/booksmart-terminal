@@ -24,6 +24,9 @@ function signal(over: Partial<SignalCard> = {}): SignalCard {
     biasReasoning: '',
     aiProvider: '',
     aiModel: '',
+    hasEmissionDecision: false,
+    emissionDecision: undefined,
+    declaredConfidence: null,
     ...over,
   };
 }

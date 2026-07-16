@@ -18,6 +18,7 @@ import { useProduct, useProductFacts } from '../../products/productContext';
 import type { ProductId } from '../../products/registry';
 import { type SignalCard, useSignalStore } from '../../store/signals';
 import { BriefsReader } from './BriefsReader';
+import { GatedAttempts } from './GatedAttempts';
 import { SignalBoard } from './SignalBoard';
 import { IntelTabs } from './specialists/IntelTabs';
 import { ageLabel } from './format';
@@ -77,6 +78,8 @@ function IntelDashboard({ product }: { product: ProductId }) {
         <div className="grid">
           <BriefsReader briefs={briefs} nowMs={nowMs} />
           <SignalBoard product={product} events={events} decimals={decimals} />
+          {/* P13: blocked attempts (#m-gated, span12) under the SignalBoard. */}
+          <GatedAttempts product={product} />
         </div>
       </div>
     </section>
