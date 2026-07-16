@@ -699,6 +699,42 @@ def test_r8_fires_and_absent_when_inside_value():
     assert not any(r.startswith("R8") for r in synth(continuation_up()).rules_fired)
 
 
+def test_r6_fires_on_choppy_svi():
+    # Clause 1: svi finding state CHOPPY → R6 WAIT-class (BALANCE, NEUTRAL, WAIT).
+    d = synth(balance_r6_chop())
+    assert d.regime in {"BALANCE", "COILING"}
+    assert d.bias == "NEUTRAL"
+    assert d.conviction == "WAIT"
+    assert any(r.startswith("R6") for r in d.rules_fired)
+
+
+def test_r6_fires_on_inside_value_poc_band_alone():
+    # Clause 2: svi NOT choppy, but price sits inside value within the POC band
+    # (val ≤ price ≤ vah AND |price − poc| ≤ 0.25·(vah − val)) → R6 fires ALONE.
+    inp = base_inputs(
+        dominant_side="LONG",
+        long_dims=2,
+        flow_agreement="COHERENT",
+        flow_direction="LONG",
+        findings={
+            "svi": mkf("svi", bias="LONG", state="DRIFT_LONG"),  # not CHOPPY
+            "cumulative_delta": mkf("cumulative_delta", bias="LONG", state="TRENDING"),
+        },
+        price=2345.0,
+        vah=2350.0,
+        val=2340.0,
+        poc=2345.0,  # |price − poc| = 0 ≤ 0.25·10 = 2.5 → inside-value clause fires
+    )
+    d = synth(inp)
+    assert d.regime in {"BALANCE", "COILING"}
+    assert d.bias == "NEUTRAL"
+    assert d.conviction == "WAIT"
+    assert any(r.startswith("R6") for r in d.rules_fired)
+    # Existing non-firing pin retained: coiling() has svi NEUTRAL + price OUTSIDE
+    # the POC band, so neither R6 clause fires.
+    assert not any(r.startswith("R6") for r in synth(coiling()).rules_fired)
+
+
 # ── squeeze_watch: arm / carry / supersede / NONE ────────────────────────────
 
 
@@ -753,3 +789,100 @@ def test_conviction_tiers_by_dimension_count():
 def test_primary_p_n4_bonus_clamped():
     # STRONG base 0.65 + 0.05 (COHERENT) + 0.05 (N>=4) = 0.75 (at the clamp).
     assert synth(continuation_up(4)).primary_p == 0.75
+
+
+# ── Totality: None event lists degrade to empty (A.1 contract) ────────────────
+
+
+def test_none_event_lists_degrade_without_raising():
+    # absorption_events / sweep_events = None must degrade to empty — the R1/R2/R7
+    # iteration sites must not raise TypeError (totality contract A.1).
+    inp = base_inputs(
+        dominant_side="LONG",
+        long_dims=3,
+        flow_agreement="COHERENT",
+        flow_direction="LONG",
+        findings={
+            "svi": mkf("svi", bias="LONG", state="DRIFT_LONG"),
+            "cumulative_delta": mkf("cumulative_delta", bias="LONG", state="TRENDING"),
+        },
+        price=2345.0,
+        absorption_events=None,
+        sweep_events=None,
+        trend_1h="TRENDING_UP",
+    )
+    d = synth(inp)  # must not raise
+    assert isinstance(d, MechDirective)
+    assert not any(r.startswith("R1") for r in d.rules_fired)
+    assert not any(r.startswith("R2") for r in d.rules_fired)
+    assert not any(r.startswith("R7") for r in d.rules_fired)
+    assert d.regime == "CONTINUATION_UP"  # clean continuation, no conflicts
+    assert parse_brief_directive(d.directive_block).malformed is False
+
+
+# ── R5 equidistant-wall tie (implementer-chosen: call_wall is nearer) ─────────
+
+
+def test_r5_equidistant_walls_resolve_to_call_nearer():
+    # price exactly midway between put_wall and call_wall: the strict "<" tie rule
+    # deems call_wall nearer. SHORT flow points AWAY from the (nearer) call → R5
+    # fires; LONG flow points TOWARD it → R5 does not.
+    def midway(flow_dir, dominant, dims_kw):
+        return base_inputs(
+            dominant_side=dominant,
+            flow_agreement="COHERENT",
+            flow_direction=flow_dir,
+            findings={
+                "svi": mkf("svi", bias=dominant, state=f"DRIFT_{dominant}"),
+                "cumulative_delta": mkf(
+                    "cumulative_delta", bias=dominant, state="TRENDING"
+                ),
+            },
+            price=2345.0,
+            options_regime="MEAN_REVERSION",
+            put_wall=2340.0,
+            call_wall=2350.0,  # |2340−2345| == |2350−2345| == 5 → tie → call nearer
+            trend_1h="TRENDING_UP" if dominant == "LONG" else "TRENDING_DOWN",
+            **dims_kw,
+        )
+
+    short = synth(midway("SHORT", "SHORT", {"short_dims": 3}))
+    assert any(r.startswith("R5") for r in short.rules_fired)
+
+    long_ = synth(midway("LONG", "LONG", {"long_dims": 3}))
+    assert not any(r.startswith("R5") for r in long_.rules_fired)
+
+
+# ── CAUTION line degradation (§1.8 totality) ─────────────────────────────────
+
+
+def _with_calendar(cal) -> MechDirective:
+    return synth(
+        base_inputs(
+            dominant_side="LONG",
+            long_dims=3,
+            flow_agreement="COHERENT",
+            flow_direction="LONG",
+            findings={
+                "svi": mkf("svi", bias="LONG", state="DRIFT_LONG"),
+                "cumulative_delta": mkf("cumulative_delta", bias="LONG", state="TRENDING"),
+            },
+            price=2345.0,
+            calendar_next=cal,
+            trend_1h="TRENDING_UP",
+        )
+    )
+
+
+def test_caution_line_omitted_when_name_none():
+    # A nameless calendar entry is a degraded read → omit the CAUTION line
+    # (no literal "None (…)" leak).
+    d = _with_calendar(CalendarNext(name=None, minutes_until=30.0, impact="HIGH"))
+    assert "CAUTION" not in d.digest_text
+
+
+def test_caution_line_renders_raw_fractional_minutes():
+    # minutes_until renders raw per the "{minutes_until}" template — no int()
+    # truncation of the fractional value.
+    d = _with_calendar(CalendarNext(name="CPI", minutes_until=12.5, impact="HIGH"))
+    assert "CAUTION: CPI (HIGH) in 12.5 min" in d.digest_text

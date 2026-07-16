@@ -46,6 +46,10 @@ _EVIDENCE_ORDER = (
     "large_trades",
     "volume_profile",
 )
+# §1.8 DIM-KEY labels for KEY EVIDENCE. The sheet's DIM-KEY map (via fusion
+# dim_votes) covers only the four non-flow dims below; "FLOW-SVI" / "FLOW-DELTA"
+# are implementer-chosen labels for the collapsed flow duo, pending a
+# planning-session blessing (flagged for a future byte-auditor — no behavior).
 _EVIDENCE_LABEL = {
     "svi": "FLOW-SVI",
     "cumulative_delta": "FLOW-DELTA",
@@ -260,6 +264,10 @@ def synthesize_directive(
 ) -> MechDirective:
     """Synthesize the mechanical directive (§1.2–§1.8). PURE and TOTAL."""
     findings = inputs.findings or {}
+    # Totality contract (A.1): a None event list degrades to empty — never raises
+    # at the R1/R2/R7 iteration sites (same idiom as ``inputs.findings or {}``).
+    absorption_events = inputs.absorption_events or ()
+    sweep_events = inputs.sweep_events or ()
     svi = findings.get("svi")
     delta = findings.get("cumulative_delta")
     liq = findings.get("liquidity")
@@ -321,7 +329,7 @@ def synthesize_directive(
     r1 = False
     if price is not None:
         if flow_long:
-            for e in inputs.absorption_events:
+            for e in absorption_events:
                 if (
                     e.outcome == "HELD"
                     and (e.role or "").upper() == "RESISTANCE"
@@ -333,7 +341,7 @@ def synthesize_directive(
                     r1 = True
                     break
         if not r1 and flow_short:
-            for e in inputs.absorption_events:
+            for e in absorption_events:
                 if (
                     e.outcome == "HELD"
                     and (e.role or "").upper() == "SUPPORT"
@@ -357,7 +365,7 @@ def synthesize_directive(
             wall_hit = True
         if wall_hit:
             eaten = False
-            for e in inputs.absorption_events:
+            for e in absorption_events:
                 if (
                     e.outcome == "BROKEN"
                     and e.price is not None
@@ -368,7 +376,7 @@ def synthesize_directive(
                     eaten = True
                     break
             if not eaten:
-                for s in inputs.sweep_events:
+                for s in sweep_events:
                     if (
                         s.price is not None
                         and abs(s.price - liq_level) <= grid
@@ -402,6 +410,10 @@ def synthesize_directive(
         elif pw is None and cw is not None:
             nearer = "call"
         elif cw is not None and pw is not None:
+            # Equidistant-wall tie rule (implementer-chosen — the sheet is silent
+            # on the exact-midpoint case): a strict "<" resolves a tie to
+            # call_wall (i.e. the call wall is deemed nearer when the walls are
+            # exactly equidistant from price).
             nearer = "put" if abs(pw - price) < abs(cw - price) else "call"
         if inputs.flow_direction == "LONG" and nearer == "put":
             r5 = True
@@ -425,7 +437,7 @@ def synthesize_directive(
     r7 = (
         any(
             s.age_seconds is not None and s.age_seconds <= 600
-            for s in inputs.sweep_events
+            for s in sweep_events
         )
         and _fstate(large) in {"NEUTRAL", "TWO_SIDED", "ABSORBED", None}
         and _fstate(liq) == "BREAKOUT"
@@ -875,14 +887,18 @@ def _build_digest(
     )
 
     action = "## ACTION WINDOW\nNext scheduled read in ~60 min."
+    # Totality contract: emit the CAUTION line only on a complete, imminent read —
+    # a nameless entry is a degraded calendar read, so omit the line. minutes_until
+    # renders raw per the §1.8 "{minutes_until}" template (no int() truncation).
     if (
         calendar_next is not None
         and calendar_next.minutes_until is not None
         and calendar_next.minutes_until <= 60
+        and calendar_next.name is not None
     ):
         action += (
             f"\nCAUTION: {calendar_next.name} ({calendar_next.impact}) in "
-            f"{int(calendar_next.minutes_until)} min — expect volatility, stand "
+            f"{calendar_next.minutes_until} min — expect volatility, stand "
             "down into the print."
         )
 
