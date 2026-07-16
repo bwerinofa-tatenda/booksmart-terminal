@@ -1445,7 +1445,10 @@ def test_format_regime_escalation_exact_one_liner():
         conjunction=None,
     )
     text = _message_text(format_regime_watch_advisory(payload))
-    assert text == "TREND CONFIRMED (30m) LONG — late-entry caution"
+    # Exact sheet line first; the post-plan invariant (every advisory carries
+    # NOT A SIGNAL) rides as the second line — council finding 3 resolution.
+    assert text.splitlines()[0] == "TREND CONFIRMED (30m) LONG — late-entry caution"
+    assert "NOT A SIGNAL" in text
 
 
 def test_format_regime_vol_shift_exact_one_liner():
@@ -1463,4 +1466,5 @@ def test_format_regime_vol_shift_exact_one_liner():
         window="1h",
     )
     text = _message_text(format_regime_watch_advisory(payload))
-    assert text == "VOL EXPANDED (1h) — expect displacement"
+    assert text.splitlines()[0] == "VOL EXPANDED (1h) — expect displacement"
+    assert "NOT A SIGNAL" in text

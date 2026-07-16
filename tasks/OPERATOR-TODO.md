@@ -471,3 +471,10 @@ defaults stay DARK-safe: no profile ships `enforce`; the code default is `shadow
   carries the mirror note: an all-· Regime Monitor before this flip is EXPECTED).
 - Prod DDL for `booksmart_data.regime_transitions` is in the Commit B section
   above (additive; run at next bring-up).
+- **Known limitation (council finding 2, 2026-07-16, planning item):** the detector's
+  `instrument` stamp binds `active_symbol` at construction while its ladder/SVI
+  getters follow contract rolls live — after a roll (e.g. GCQ6→GCZ6) evidence
+  comes from the new contract but events/rows stay stamped with the old symbol
+  until process restart (detector streaks + TRANSITION_ALIGN arms also survive
+  the roll). §1.1 locks `instrument: str`, so the fix is a planning-session
+  change; operationally: restart after rolls (quarterly; ES/NQ inherit this).

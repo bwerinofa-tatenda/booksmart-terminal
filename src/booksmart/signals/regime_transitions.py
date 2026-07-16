@@ -228,9 +228,13 @@ class RegimeTransitionDetector:
                     continue
                 pending = self._pending.get(key)
                 if pending is None or pending.label != fresh:
-                    self._pending[key] = _Pending(fresh)
-                    continue
-                pending.streak += 1
+                    # Fresh pending seeds at streak 1 and falls through to the
+                    # same `streak >= K` predicate, so K=1 confirms on THIS
+                    # evaluation (council finding 6) — K=3 behavior unchanged.
+                    pending = _Pending(fresh)
+                    self._pending[key] = pending
+                else:
+                    pending.streak += 1
                 if pending.streak < self._confirm_minutes:
                     continue
 
@@ -250,7 +254,11 @@ class RegimeTransitionDetector:
                     self._last_published[
                         (axis, window, confirmed, fresh)
                     ] = now
-                    self._event_bus.publish(event)
+                    # EventBus.publish is async (see _emit_delta_update's
+                    # `await self.event_bus.publish(...)` precedent) — an
+                    # un-awaited call discards the coroutine and no subscriber
+                    # ever runs (council blocker, 2026-07-16).
+                    await self._event_bus.publish(event)
                     published.append(event)
         return published
 

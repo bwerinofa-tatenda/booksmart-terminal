@@ -62,7 +62,9 @@ class BusStub:
     def __init__(self) -> None:
         self.published: list = []
 
-    def publish(self, event) -> None:
+    async def publish(self, event) -> None:
+        # The real EventBus.publish is a coroutine — the detector must AWAIT it
+        # (council blocker: a sync stub here concealed a discarded coroutine).
         self.published.append(event)
 
 
@@ -140,6 +142,16 @@ async def test_onset_confirms_only_after_k_consecutive_minutes():
     )
     assert evt.confirmed_minutes == 3
     assert bus.published == events
+
+
+async def test_k1_confirms_on_the_first_differing_minute():
+    # council finding 6: at K=1 the fresh pending (streak 1) must satisfy
+    # `streak >= K` on the SAME evaluation, not the next one.
+    det, ladder, _ = make_detector(confirm_minutes=1)
+    events = await drive(det, ladder, [("BALANCED", "QUIET"), ("DRIFT_UP", "QUIET")])
+    assert len(events) == 1
+    assert events[0].kind == "ONSET"
+    assert events[0].confirmed_minutes == 1
 
 
 async def test_two_minute_flap_then_revert_clears_pending():

@@ -1194,13 +1194,25 @@ def format_regime_watch_advisory(evt_payload: dict[str, Any]) -> TelegramMessage
         "SHORT" if new_label.endswith("_DOWN") else "?"
     )
 
+    # §1.7 gives ESCALATION/VOL_SHIFT "one line exactly" texts, but the sheet's
+    # post-plan invariant says EVERY advisory carries "NOT A SIGNAL" — an
+    # internal contradiction (council finding 3). The safety invariant wins:
+    # the exact sheet line stays verbatim as line 1, the disclaimer follows.
     if kind == "ESCALATION":
         return _html_message(
-            [f"TREND CONFIRMED ({window}) {direction_word} — late-entry caution"]
+            [
+                f"TREND CONFIRMED ({window}) {direction_word} — late-entry caution",
+                italic("NOT A SIGNAL"),
+            ]
         )
     if kind == "VOL_SHIFT":
         # Only ELEVATED→EXPANDED reaches the formatter (send matrix).
-        return _html_message([f"VOL EXPANDED ({window}) — expect displacement"])
+        return _html_message(
+            [
+                f"VOL EXPANDED ({window}) — expect displacement",
+                italic("NOT A SIGNAL"),
+            ]
+        )
 
     # ONSET / REVERSAL — shared conjunction layout.
     conjunction = evt_payload.get("conjunction") or {}

@@ -58,7 +58,7 @@ class _Bus:
     def __init__(self) -> None:
         self.events: list = []
 
-    def publish(self, event) -> None:
+    async def publish(self, event) -> None:  # EventBus.publish is async
         self.events.append(event)
 
 
@@ -127,11 +127,15 @@ async def main() -> None:
     args = parser.parse_args()
 
     day = datetime.fromisoformat(args.date).replace(tzinfo=timezone.utc)
+    # 90-minute pre-day lookback warms the 1h window + anchor tolerance so the
+    # day's first hour isn't artificially cold (council finding 5); lookback
+    # bars feed ladder computation only, never evaluation.
+    lookback_start = day - timedelta(minutes=90)
     conn = await asyncpg.connect(args.dsn)
     try:
         async with conn.transaction(readonly=True):
             rows = await conn.fetch(
-                _QUERY, args.instrument, day, day + timedelta(days=1)
+                _QUERY, args.instrument, lookback_start, day + timedelta(days=1)
             )
     finally:
         await conn.close()
@@ -166,6 +170,8 @@ async def main() -> None:
     )
 
     for idx in range(len(bars)):
+        if bars[idx]["timestamp"] < day:
+            continue  # lookback bars warm the windows; only the day evaluates
         current_ladder = _ladder_at(bars, idx)
         await detector.evaluate_minute(bars[idx]["timestamp"])
 
@@ -221,6 +227,7 @@ async def main() -> None:
             evt.axis == "PRICE"
             and evt.kind == "REVERSAL"
             and evt.direction == "LONG"
+            and evt.vol_regime in ("ELEVATED", "EXPANDED")  # §D.6: ELEVATED+ vol
             and in_span
         ):
             hits.append(evt)
