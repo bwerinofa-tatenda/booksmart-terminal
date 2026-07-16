@@ -40,6 +40,7 @@ import {
   normalizeBrief,
   normalizeFinding,
   normalizeFusion,
+  normalizeMech,
   type SpecialistCycle,
 } from './specialistCycle';
 
@@ -138,27 +139,30 @@ export function useSpecialistCycles(product: ProductId, ctx: TimeContext): Speci
     const run = async (soft = false) => {
       if (!soft) setResult({ cycles: [], status: 'loading', truncated: false });
       try {
-        const [findings, fusion, briefs] = isRange
+        const [findings, fusion, briefs, mechs] = isRange
           ? await Promise.all([
               pageRange(ds, product, 'specialist_findings', sinceS, beforeS, isAborted),
               pageRange(ds, product, 'fusion_panels', sinceS, beforeS, isAborted),
               pageRange(ds, product, 'staging_market_briefs', sinceS, beforeS, isAborted),
+              pageRange(ds, product, 'mech_directives', sinceS, beforeS, isAborted),
             ])
           : await Promise.all([
               fetchLive(ds, product, 'specialist_findings', FINDINGS_LIMIT),
               fetchLive(ds, product, 'fusion_panels', PANEL_LIMIT),
               fetchLive(ds, product, 'staging_market_briefs', PANEL_LIMIT),
+              fetchLive(ds, product, 'mech_directives', PANEL_LIMIT),
             ]);
         if (aborted) return;
         const cycles = buildCycles(
           findings.rows.map(normalizeFinding),
           fusion.rows.map(normalizeFusion),
           briefs.rows.map(normalizeBrief),
+          mechs.rows.map(normalizeMech),
         );
         setResult({
           cycles,
           status: 'done',
-          truncated: findings.truncated || fusion.truncated || briefs.truncated,
+          truncated: findings.truncated || fusion.truncated || briefs.truncated || mechs.truncated,
         });
       } catch {
         if (!aborted) setResult({ cycles: [], status: 'error', truncated: false });

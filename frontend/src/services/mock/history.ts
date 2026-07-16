@@ -42,6 +42,8 @@ const CURSOR_FIELD: Partial<Record<ContractHistoryDomain, string>> = {
   specialist_findings: 'generated_at',
   fusion_panels: 'generated_at',
   staging_market_briefs: 'generated_at',
+  // P12-1 mech-directive domain shares the per-cycle `generated_at` cursor.
+  mech_directives: 'generated_at',
 };
 function cursorField(domain: ContractHistoryDomain): string {
   return CURSOR_FIELD[domain] ?? 'timestamp';
@@ -83,6 +85,10 @@ function cursorField(domain: ContractHistoryDomain): string {
  * `staging_market_briefs` all serialize their `generated_at` cursor as an ISO string
  * (`_iso(row.generated_at)`); `useSpecialistCycles` coerces it back via `lib/historyRow`.
  * Left numeric the real-backend ISO reads as NaN and every cycle drops.
+ *
+ * P12-1 addition: `mech_directives` (cursor `generated_at`; real
+ * `normalize_mech_directive_history` → `_iso(row.generated_at)`) feeds the timeline's
+ * MECH row; `useSpecialistCycles` coerces it via `lib/historyRow` like the P12-0 trio.
  */
 const ISO_CURSOR_DOMAINS: ReadonlySet<ContractHistoryDomain> = new Set([
   'absorption',
@@ -104,6 +110,7 @@ const ISO_CURSOR_DOMAINS: ReadonlySet<ContractHistoryDomain> = new Set([
   'specialist_findings',
   'fusion_panels',
   'staging_market_briefs',
+  'mech_directives',
 ]);
 
 /** Cursor step (seconds) per domain — spaces the synthetic series. */
@@ -116,6 +123,9 @@ const STEP: Partial<Record<ContractHistoryDomain, number>> = {
   specialist_findings: 3_600,
   fusion_panels: 3_600,
   staging_market_briefs: 3_600,
+  // The mech directive shares the hourly cycle anchor/step so it lands on the same
+  // cursor (⇒ same cycle_id) as that cycle's findings/fusion/brief.
+  mech_directives: 3_600,
 };
 function step(domain: ContractHistoryDomain): number {
   return STEP[domain] ?? 300;
@@ -591,6 +601,40 @@ const ROW_BUILDERS: Record<ContractHistoryDomain, RowBuilder> = {
       directive_ok: !repaired && !diverged,
       directive_repaired: repaired,
       content,
+    };
+  },
+  // One mech directive per cycle, aligned to that cycle's cycle_id/panel_id via the
+  // shared hourly cursor. Fields are EXACTLY the P12-1 mech_directives contract set.
+  // ~15% of cycles run llm-mode (no mech directive) → NO row (the timeline's "absent"
+  // case). `brief_mode` mixes shadow / mech_shadow. The brain diff mirrors the backend
+  // rule `match_bias = (bias == brain_bias) if brain_bias is not None else None`:
+  // ~20% of referenced rows DISAGREE (brain_bias differs ⇒ match_bias false, the ✕
+  // marker), ~15% have NO brain reference (brain_bias null ⇒ match_bias null, the
+  // mech-mode / reference-miss case), the rest AGREE (match_bias true).
+  mech_directives: (_p, rng, ts) => {
+    if (rng() < 0.15) return []; // llm-mode cycle → no mech row
+    const bias = pick(rng, SPECIALIST_BIASES);
+    const roll = rng();
+    let brainBias: string | null;
+    let matchBias: boolean | null;
+    if (roll < 0.15) {
+      brainBias = null;
+      matchBias = null;
+    } else if (roll < 0.35) {
+      brainBias = pick(rng, SPECIALIST_BIASES.filter((b) => b !== bias));
+      matchBias = false;
+    } else {
+      brainBias = bias;
+      matchBias = true;
+    }
+    return {
+      generated_at: ts,
+      cycle_id: mockCycleId(ts),
+      panel_id: `PAN-${ts}`,
+      brief_mode: pick(rng, ['shadow', 'mech_shadow'] as const),
+      bias,
+      brain_bias: brainBias,
+      match_bias: matchBias,
     };
   },
 };

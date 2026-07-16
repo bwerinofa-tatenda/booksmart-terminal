@@ -96,6 +96,23 @@ export interface CycleBrief {
   directiveBias: Bias | null;
 }
 
+/**
+ * Plan-3 mech-directive diff for a cycle (P12-1). The mechanical synthesizer's
+ * `bias`, the brain-diff `brainBias` it was diffed against, and the `matchBias`
+ * flag (null when there was no brain reference — mech mode / a mech_shadow
+ * reference miss). `briefMode` disambiguates which mode the row was written under.
+ */
+export interface CycleMech {
+  key: string;
+  cycleId: string | null;
+  panelId: string | null;
+  generatedAt: number | null;
+  briefMode: string | null;
+  bias: string | null;
+  brainBias: string | null;
+  matchBias: boolean | null;
+}
+
 export interface SpecialistCycle {
   key: string;
   cycleId: string | null;
@@ -104,6 +121,8 @@ export interface SpecialistCycle {
   findings: Map<string, SpecialistFinding>;
   fusion: FusionPanel | null;
   brief: CycleBrief | null;
+  /** The mech directive for this cycle, or null (llm-mode cycles have no mech row). */
+  mech: CycleMech | null;
 }
 
 /** Group key: cycle_id when present, else panel_id, else '' (skipped upstream). */
@@ -205,6 +224,21 @@ export function parseDirectiveBias(content: unknown): Bias | null {
   }
 }
 
+export function normalizeMech(row: Record<string, unknown>): CycleMech {
+  const cycleId = str(row.cycle_id);
+  const panelId = str(row.panel_id);
+  return {
+    key: groupKey(cycleId, panelId),
+    cycleId,
+    panelId,
+    generatedAt: finiteNumber(row.generated_at),
+    briefMode: str(row.brief_mode),
+    bias: str(row.bias),
+    brainBias: str(row.brain_bias),
+    matchBias: bool(row.match_bias),
+  };
+}
+
 export function normalizeBrief(row: Record<string, unknown>): CycleBrief {
   const cycleId = str(row.cycle_id);
   const panelId = str(row.panel_id);
@@ -232,6 +266,7 @@ export function buildCycles(
   findings: readonly SpecialistFinding[],
   fusions: readonly FusionPanel[],
   briefs: readonly CycleBrief[],
+  mechs: readonly CycleMech[] = [],
 ): SpecialistCycle[] {
   const byKey = new Map<string, SpecialistCycle>();
 
@@ -239,7 +274,7 @@ export function buildCycles(
     if (key === '') return null;
     let cyc = byKey.get(key);
     if (cyc === undefined) {
-      cyc = { key, cycleId, panelId, generatedAt: null, findings: new Map(), fusion: null, brief: null };
+      cyc = { key, cycleId, panelId, generatedAt: null, findings: new Map(), fusion: null, brief: null, mech: null };
       byKey.set(key, cyc);
     }
     return cyc;
@@ -260,6 +295,11 @@ export function buildCycles(
     if (cyc === null) continue;
     cyc.brief = brief;
   }
+  for (const mech of mechs) {
+    const cyc = ensure(mech.key, mech.cycleId, mech.panelId);
+    if (cyc === null) continue;
+    cyc.mech = mech;
+  }
 
   const cycles = [...byKey.values()];
   for (const cyc of cycles) {
@@ -267,6 +307,7 @@ export function buildCycles(
     const candidates = [
       cyc.fusion?.generatedAt ?? null,
       cyc.brief?.generatedAt ?? null,
+      cyc.mech?.generatedAt ?? null,
       ...[...cyc.findings.values()].map((f) => f.generatedAt),
     ].filter((v): v is number => v !== null);
     cyc.generatedAt = candidates.length > 0 ? Math.max(...candidates) : null;

@@ -59,6 +59,9 @@ const FUSION = [
 const BRIEFS = [
   { generated_at: ISO(1_780_000_000), cycle_id: 'CYC-1', panel_id: 'PAN-1', session: 'NEW_YORK', dimensions_aligned: 3, code_dimensions_aligned: 3, directive_ok: true, directive_repaired: false, content: '<brief_directive>\nbias: LONG\n</brief_directive>' },
 ];
+const MECH = [
+  { generated_at: ISO(1_780_000_000), cycle_id: 'CYC-1', panel_id: 'PAN-1', brief_mode: 'mech_shadow', bias: 'SHORT', brain_bias: 'LONG', match_bias: false },
+];
 
 describe('useSpecialistCycles (LIVE hydrate)', () => {
   it('gated hydrate folds the three domains into one cycle (ISO generated_at coerced)', async () => {
@@ -71,6 +74,17 @@ describe('useSpecialistCycles (LIVE hydrate)', () => {
     expect(cyc.generatedAt).toBe(1_780_000_000); // ISO → epoch seconds
     expect(cyc.fusion?.dominantSide).toBe('LONG');
     expect(cyc.brief?.directiveBias).toBe('LONG');
+  });
+
+  it('folds the mech directive into the cycle (mech bias + brain diff + match flag)', async () => {
+    const { ds } = makeDs({ specialist_findings: FINDINGS, fusion_panels: FUSION, staging_market_briefs: BRIEFS, mech_directives: MECH });
+    const { result } = renderHook(() => useSpecialistCycles('gc', { mode: 'LIVE' }), { wrapper: wrapper(ds) });
+    await waitFor(() => expect(result.current.status).toBe('done'));
+    const cyc = result.current.cycles[0];
+    expect(cyc.mech?.bias).toBe('SHORT');
+    expect(cyc.mech?.brainBias).toBe('LONG');
+    expect(cyc.mech?.matchBias).toBe(false);
+    expect(cyc.mech?.briefMode).toBe('mech_shadow');
   });
 
   it('a live MARKET_BRIEF triggers a re-hydrate (refetch)', async () => {

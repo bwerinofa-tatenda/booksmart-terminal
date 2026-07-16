@@ -9,10 +9,12 @@
  * The point of this view (plan §5W2 P12): the FUSION row disagreeing with the
  * DIRECTIVE row is the failure the signal redesign exists to catch — read at a glance.
  *
- * MECH row: Plan 3's `staging_mech_directives` table does NOT exist in this tree
- * (P12 preflight) — so the mech `bias` / `match_bias` row is NOT rendered. This is
- * the extension point: add a `{ label: 'MECH', ... }` row + a `mech_directives`
- * domain when that table lands (plan §617: "until then the row is absent, not empty").
+ * MECH row (P12-1): Plan 3's `staging_mech_directives` table has landed, so a MECH
+ * row renders UNDER DIRECTIVE — the mechanical synthesizer's `bias`, with a small ✕
+ * on `match_bias === false` cells (the mech directive disagreed with the brain it was
+ * diffed against). Per plan §617 the row is ABSENT (not an empty row) when the hydrate
+ * returns zero mech rows overall; cycles with no mech row (llm-mode) render the
+ * not-present cell like every other row.
  */
 
 import { useEffect, useRef } from 'react';
@@ -29,6 +31,10 @@ interface Cell {
   opacity: number;
   degraded: boolean;
   present: boolean;
+  /** Overlay a small ✕ (the MECH row's mech-vs-brain disagreement marker). */
+  mark?: boolean;
+  /** Per-cell tooltip (the MECH row carries mech · brief_mode · brain). */
+  title?: string;
 }
 
 function findingCell(cycle: SpecialistCycle, key: string): Cell {
@@ -92,14 +98,33 @@ function directiveCell(cycle: SpecialistCycle): Cell {
   return sideCell(brief.directiveBias);
 }
 
+/**
+ * MECH cell (P12-1) — the mechanical synthesizer's `bias` (same colour idiom as the
+ * DIRECTIVE/FUSION rows via `sideCell`), with a small ✕ on `match_bias === false`
+ * cells (the mech directive disagreed with the brain it was diffed against). A cycle
+ * with no mech directive (llm-mode) renders the not-present cell like other rows. The
+ * tooltip carries mech bias · brief_mode · brain bias (when a brain reference exists).
+ */
+function mechCell(cycle: SpecialistCycle): Cell {
+  const mech = cycle.mech ?? null;
+  if (mech === null) {
+    return { variant: 'neut', opacity: 0.12, degraded: false, present: false };
+  }
+  const parts = [`mech ${mech.bias ?? '—'}`, mech.briefMode ?? '—'];
+  if (mech.brainBias !== null) parts.push(`brain ${mech.brainBias}`);
+  return { ...sideCell(mech.bias), mark: mech.matchBias === false, title: parts.join(' · ') };
+}
+
 const FUSION_ROWS: RowDef[] = [
   { label: 'FUSION', cell: (c) => sideCell(c.fusion?.dominantSide) },
   { label: 'DIRECTIVE', cell: directiveCell },
 ];
 
+const MECH_ROW: RowDef = { label: 'MECH', cell: mechCell };
+
 function HeatCell({ cell }: { cell: Cell }) {
-  const cls = `spc-cell spc-${cell.variant}${cell.degraded ? ' spc-hatch' : ''}${cell.present ? '' : ' spc-absent'}`;
-  return <span className={cls} style={{ opacity: cell.opacity }} />;
+  const cls = `spc-cell spc-${cell.variant}${cell.degraded ? ' spc-hatch' : ''}${cell.present ? '' : ' spc-absent'}${cell.mark ? ' spc-x' : ''}`;
+  return <span className={cls} style={{ opacity: cell.opacity }} title={cell.title} />;
 }
 
 export function CycleTimeline({
@@ -128,6 +153,11 @@ export function CycleTimeline({
   }, [isLive, onReturnLive]);
 
   const columns = cycles.slice(-MAX_COLUMNS); // newest at the right edge
+
+  // MECH row is ABSENT (not an empty row) until the hydrate returns mech data overall
+  // (plan §617). Computed off the full cycle set, not just the visible window.
+  const hasMech = cycles.some((c) => c.mech !== null);
+  const fusionRows = hasMech ? [...FUSION_ROWS, MECH_ROW] : FUSION_ROWS;
 
   // Default-scroll to the newest (right) edge whenever the column set changes.
   useEffect(() => {
@@ -161,7 +191,7 @@ export function CycleTimeline({
               </span>
             ))}
             <span className="spc-tl-sep" />
-            {FUSION_ROWS.map((r) => (
+            {fusionRows.map((r) => (
               <span key={r.label} className="spc-tl-label">
                 {r.label}
               </span>
@@ -184,7 +214,7 @@ export function CycleTimeline({
                     <HeatCell key={r.label} cell={r.cell(cycle)} />
                   ))}
                   <span className="spc-tl-sep" />
-                  {FUSION_ROWS.map((r) => (
+                  {fusionRows.map((r) => (
                     <HeatCell key={r.label} cell={r.cell(cycle)} />
                   ))}
                 </button>

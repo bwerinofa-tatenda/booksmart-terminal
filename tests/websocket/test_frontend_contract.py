@@ -21,6 +21,7 @@ from booksmart.core.booksmart_data_models import (
     SignalEventModel,
     StagingFusionPanelModel,
     StagingMarketBriefModel,
+    StagingMechDirectiveModel,
     StagingSpecialistFindingModel,
 )
 from booksmart.core.models import (
@@ -321,6 +322,11 @@ def _history_model_instances() -> dict[str, object]:
             dimensions_aligned=3, code_dimensions_aligned=3, directive_ok=True,
             directive_repaired=False,
             content="<brief_directive>\nregime: TREND\nbias: LONG\nconviction: HIGH\nprimary_p: 0.6\n</brief_directive>",
+        ),
+        "mech_directives": StagingMechDirectiveModel(
+            generated_at=TS, created_at=TS, cycle_id="cyc-1", panel_id="pan-1",
+            instrument="GC", brief_mode="shadow", bias="LONG", brain_bias="SHORT",
+            match_bias=False,
         ),
     }
 

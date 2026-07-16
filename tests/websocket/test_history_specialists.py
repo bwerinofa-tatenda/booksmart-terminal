@@ -18,6 +18,7 @@ import pytest
 from booksmart.core.booksmart_data_models import (
     StagingFusionPanelModel,
     StagingMarketBriefModel,
+    StagingMechDirectiveModel,
     StagingSpecialistFindingModel,
     UserSettingModel,  # noqa: F401 — ensure model registered for create_all
 )
@@ -292,3 +293,104 @@ async def test_specialist_findings_page_under_256kib(store) -> None:
     )
     assert 0 < len(out["rows"]) <= 1000
     assert len(json.dumps(out).encode("utf-8")) < 256 * 1024
+
+
+# ── mech_directives (P12-1 Plan 3): keying="optional", LEAN subset ─────────────
+# Unlike the P12-0 trio, this domain is product-stamped (instrument column) so it
+# keys like signal_events — filter on instrument ONLY when the request names one.
+
+
+def _mech(generated_at, cycle_id, **overrides) -> StagingMechDirectiveModel:
+    base = dict(
+        generated_at=generated_at,
+        created_at=generated_at,
+        cycle_id=cycle_id,
+        panel_id=f"pan-{cycle_id}" if cycle_id else None,
+        instrument="GC",
+        brief_mode="shadow",
+        bias="LONG",
+        brain_bias="LONG",
+        match_bias=True,
+    )
+    base.update(overrides)
+    return StagingMechDirectiveModel(**base)
+
+
+async def test_mech_directives_registered_optional_keying() -> None:
+    spec = DOMAINS["mech_directives"]
+    assert spec.ts_attr == "generated_at"
+    assert spec.store == "bd"
+    assert spec.keying == "optional"
+    assert spec.key_attr == "instrument"
+
+
+async def test_mech_directives_fields_and_ascending(store) -> None:
+    bd, api = store
+    await _add(bd, _mech(BASE, "cyc-0"), _mech(BASE + timedelta(hours=1), "cyc-1"))
+    out = await api.get_history(
+        {"domain": "mech_directives", "before": int((BASE + timedelta(hours=3)).timestamp())}
+    )
+    rows = out["rows"]
+    assert len(rows) == 2
+    assert [r["generated_at"] for r in rows] == sorted(r["generated_at"] for r in rows)
+    with open("frontend/contract/ws_contract.json", encoding="utf-8") as handle:
+        fields = set(json.load(handle)["history"]["mech_directives"])
+    # LEAN subset — EXACTLY the 7 contract fields, none of the heavy text columns.
+    assert set(rows[0].keys()) == fields
+    assert "rules_fired" not in rows[0]
+    assert "digest_text" not in rows[0]
+
+
+async def test_mech_directives_optional_instrument_scoping(store) -> None:
+    bd, api = store
+    await _add(
+        bd,
+        _mech(BASE, "cyc-gc", instrument="GC"),
+        _mech(BASE, "cyc-es", instrument="ES"),
+    )
+    before = int((BASE + timedelta(hours=1)).timestamp())
+    # No instrument → all rows (no cross-product filter), empty instrument label.
+    both = await api.get_history({"domain": "mech_directives", "before": before})
+    assert both["instrument"] == ""
+    assert {r["cycle_id"] for r in both["rows"]} == {"cyc-gc", "cyc-es"}
+    # An explicit instrument → product-scoped rows only.
+    scoped = await api.get_history(
+        {"domain": "mech_directives", "before": before, "instrument": "ES"}
+    )
+    assert scoped["instrument"] == "ES"
+    assert {r["cycle_id"] for r in scoped["rows"]} == {"cyc-es"}
+
+
+async def test_mech_directives_null_match_bias_passthrough(store) -> None:
+    bd, api = store
+    # A mech-mode row: no brain reference → brain_bias + match_bias NULL by design;
+    # the mech bias still renders (brief_mode disambiguates from a shadow reference miss).
+    await _add(
+        bd, _mech(BASE, "cyc-mech", brief_mode="mech", brain_bias=None, match_bias=None)
+    )
+    out = await api.get_history(
+        {"domain": "mech_directives", "before": int((BASE + timedelta(hours=1)).timestamp())}
+    )
+    row = out["rows"][0]
+    assert row["brief_mode"] == "mech"
+    assert row["brain_bias"] is None
+    assert row["match_bias"] is None
+    assert row["bias"] == "LONG"
+
+
+async def test_mech_directives_multipage_before_walk(store) -> None:
+    bd, api = store
+    await _add(bd, *[_mech(BASE + timedelta(hours=i), f"cyc-{i}") for i in range(3)])
+    before = int((BASE + timedelta(hours=5)).timestamp())
+    page1 = await api.get_history({"domain": "mech_directives", "before": before, "limit": 1})
+    assert {r["cycle_id"] for r in page1["rows"]} == {"cyc-2"}
+    oldest = min(
+        datetime.fromisoformat(r["generated_at"]).replace(tzinfo=timezone.utc).timestamp()
+        for r in page1["rows"]
+    )
+    page2 = await api.get_history({"domain": "mech_directives", "before": int(oldest), "limit": 1})
+    assert {r["cycle_id"] for r in page2["rows"]} == {"cyc-1"}
+    empty = await api.get_history(
+        {"domain": "mech_directives", "before": int(BASE.timestamp())}
+    )
+    assert empty["rows"] == []

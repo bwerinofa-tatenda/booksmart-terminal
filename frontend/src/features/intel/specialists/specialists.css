@@ -75,6 +75,18 @@
 .spc-neut { background: var(--ink-low); }
 .spc-absent { background: var(--line); }
 .spc-hatch { background-image: repeating-linear-gradient(45deg, transparent 0 1px, var(--bg0) 1px 3px); }
+/* MECH-row mech-vs-brain disagreement (match_bias === false): a small ✕ drawn in the
+   page background colour (same --bg0 token as the degraded hatch), so it reads against
+   the bull/bear/neut cell fill in both themes. */
+.spc-x { position: relative; }
+.spc-x::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(45deg, transparent calc(50% - 1px), var(--bg0) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)),
+    linear-gradient(-45deg, transparent calc(50% - 1px), var(--bg0) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px));
+}
 .spc-tl-empty { font-size: 0.625rem; padding: 8px 0; }
 
 /* ── Health tiles (#m-spec-health) ──────────────────────────────────────────── */

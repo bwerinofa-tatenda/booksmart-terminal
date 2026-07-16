@@ -9,6 +9,7 @@ import {
   normalizeBrief,
   normalizeFinding,
   normalizeFusion,
+  normalizeMech,
   parseDirectiveBias,
   parseFlowVote,
 } from './specialistCycle';
@@ -124,6 +125,46 @@ describe('buildCycles (group by cycle_id, fallback panel_id)', () => {
   });
 });
 
+describe('normalizeMech + buildCycles mech attach (P12-1)', () => {
+  it('normalizeMech coerces the wire row (bias / brain diff / match flag)', () => {
+    const mech = normalizeMech({
+      generated_at: 1_780_000_000, cycle_id: 'CYC-1', panel_id: 'PAN-1',
+      brief_mode: 'mech_shadow', bias: 'LONG', brain_bias: 'SHORT', match_bias: false,
+    });
+    expect(mech.key).toBe('CYC-1');
+    expect(mech.bias).toBe('LONG');
+    expect(mech.brainBias).toBe('SHORT');
+    expect(mech.matchBias).toBe(false);
+    expect(mech.briefMode).toBe('mech_shadow');
+  });
+
+  it('a null brain reference → brainBias null, matchBias null (mech mode)', () => {
+    const mech = normalizeMech({
+      generated_at: 1, cycle_id: 'CYC-1', panel_id: 'PAN-1',
+      brief_mode: 'mech', bias: 'SHORT', brain_bias: null, match_bias: null,
+    });
+    expect(mech.brainBias).toBeNull();
+    expect(mech.matchBias).toBeNull();
+  });
+
+  it('buildCycles folds the mech row into its cycle by the shared key', () => {
+    const findings = [normalizeFinding(finding({}))];
+    const mech = normalizeMech({
+      generated_at: 1_780_000_000, cycle_id: 'CYC-1', panel_id: 'PAN-1',
+      brief_mode: 'shadow', bias: 'LONG', brain_bias: 'LONG', match_bias: true,
+    });
+    const cycles = buildCycles(findings, [], [], [mech]);
+    expect(cycles).toHaveLength(1);
+    expect(cycles[0].mech?.bias).toBe('LONG');
+    expect(cycles[0].mech?.matchBias).toBe(true);
+  });
+
+  it('cycles with no mech row carry mech null (the default 3-arg buildCycles)', () => {
+    const cycles = buildCycles([normalizeFinding(finding({}))], [], []);
+    expect(cycles[0].mech).toBeNull();
+  });
+});
+
 describe('aggregateHealth (client-side per-specialist)', () => {
   it('computes degrade %, avg latency, max retry, latest provider/model', () => {
     const findings = [
@@ -143,7 +184,7 @@ describe('aggregateHealth (client-side per-specialist)', () => {
 // ── mock parity: the generated_at ISO cursor + multi-page paging walk ─────────
 
 describe('mock specialist domains — ISO generated_at cursor (real-backend parity)', () => {
-  for (const domain of ['specialist_findings', 'fusion_panels', 'staging_market_briefs'] as const) {
+  for (const domain of ['specialist_findings', 'fusion_panels', 'staging_market_briefs', 'mech_directives'] as const) {
     it(`${domain} generated_at is an ISO string that reads as null uncoerced`, () => {
       const { rows } = getMockHistory(domain, 'gc', { limit: 6 });
       expect(rows.length).toBeGreaterThan(0);

@@ -46,6 +46,7 @@ from booksmart.core.booksmart_data_models import (
     SignalEventModel,
     StagingFusionPanelModel,
     StagingMarketBriefModel,
+    StagingMechDirectiveModel,
     StagingSpecialistFindingModel,
     UserSettingModel,
 )
@@ -626,6 +627,28 @@ def normalize_staging_market_brief_history(row: StagingMarketBriefModel) -> dict
     }
 
 
+def normalize_mech_directive_history(row: StagingMechDirectiveModel) -> dict:
+    """staging_mech_directives row → the per-cycle MECH timeline-row wire shape.
+
+    LEAN subset (plan §5W2 P12): the timeline row is a heatmap cell + tooltip, so
+    only the mech ``bias``, the brain-diff ``brain_bias``, and the ``match_bias``
+    flag are serialized (plus ``brief_mode`` for the tooltip). The heavy text
+    columns (rules_fired / digest_text / brain_text / invalidation / squeeze_watch)
+    and the alt/conviction/primary_p fields are excluded for the page byte budget.
+    ``match_bias`` is None whenever the brain reference is absent (mech mode / a
+    mech_shadow reference failure) — the row renders the mech bias regardless.
+    """
+    return {
+        "generated_at": _iso(row.generated_at),
+        "cycle_id": row.cycle_id,
+        "panel_id": row.panel_id,
+        "brief_mode": row.brief_mode,
+        "bias": row.bias,
+        "brain_bias": row.brain_bias,
+        "match_bias": row.match_bias,
+    }
+
+
 # ── Domain registry ──────────────────────────────────────────────────────────
 
 # Keying modes (backfill D-H3):
@@ -786,6 +809,19 @@ DOMAINS: dict[str, _DomainSpec] = {
         normalize_staging_market_brief_history,
         keying="none",
         key_attr=None,
+    ),
+    # P12-1 Plan-3 mech-directive domain: the writer IS product-stamped
+    # (repository.save_staging_mech_directive(instrument=...) at the sole
+    # orchestrator call site), so this keys like signal_events — keying="optional",
+    # filtering on the ``instrument`` column ONLY when the request names one (no
+    # keying="none" cross-product bleed). Same generated_at cursor + bd store as the
+    # P12-0 trio.
+    "mech_directives": _DomainSpec(
+        StagingMechDirectiveModel,
+        "generated_at",
+        "bd",
+        normalize_mech_directive_history,
+        keying="optional",
     ),
 }
 

@@ -101,6 +101,10 @@ try {
   check('timeline renders cycle columns', colCount > 0);
   check('timeline renders heat cells', (await page.locator('#m-panel-history .spc-cell').count()) > 0);
   check('timeline row labels incl FUSION + DIRECTIVE', /FUSION[\s\S]*DIRECTIVE/.test(await page.locator('#m-panel-history .spc-tl-labels').innerText()));
+  // P12-1: the MECH row renders under DIRECTIVE (Plan 3 mech_directives), with a small
+  // ✕ on match_bias-false cells (mech directive disagreed with the brain it was diffed against).
+  check('timeline MECH row renders under DIRECTIVE (Plan 3 mech_directives)', /FUSION[\s\S]*DIRECTIVE[\s\S]*MECH/.test(await page.locator('#m-panel-history .spc-tl-labels').innerText()));
+  check('timeline MECH row shows ✕ disagreement markers (match_bias false)', (await page.locator('#m-panel-history .spc-cell.spc-x').count()) > 0);
 
   // ---- Health tiles (#m-spec-health) ----
   check('health module present', (await page.locator('#m-spec-health').count()) === 1);
@@ -160,4 +164,4 @@ if (failures.length > 0) {
   for (const f of failures) console.error(`  ${f}`);
 }
 if (failed) process.exit(1);
-console.log('\nP12 HEADLESS OK — panel now (flow super-card + dims), fusion strip (pips/dominant/directive), cycle timeline + time-travel, health tiles, tab strip + nav, RANGE paging, empty state; zero console errors; screenshots in .artifacts/');
+console.log('\nP12 HEADLESS OK — panel now (flow super-card + dims), fusion strip (pips/dominant/directive), cycle timeline + time-travel + MECH row (✕ on match_bias-false), health tiles, tab strip + nav, RANGE paging, empty state; zero console errors; screenshots in .artifacts/');
