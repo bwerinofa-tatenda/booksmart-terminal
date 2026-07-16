@@ -60,6 +60,15 @@ def _mech_directive_lines(mech: dict) -> list[str]:
     ]
     if mech["bias_compared"]:
         lines.append(f"  bias match: {mech['bias_match_rate'] * 100:.1f}%")
+    # C.3 checkpoint cell — bias match on cycles where the BRAIN is non-WAIT (the
+    # unscoped rate above is padded by brain-WAIT cycles where mech NEUTRAL trivially
+    # matches). This is the cell the OPERATOR-TODO C.3 "bias match ≥ 85%" aid reads.
+    if mech["bias_match_brain_nonwait_compared"]:
+        lines.append(
+            f"  bias match (brain non-WAIT, C.3): "
+            f"{mech['bias_match_rate_brain_nonwait'] * 100:.1f}% "
+            f"(n={mech['bias_match_brain_nonwait_compared']})"
+        )
     if mech["regime_compared"]:
         lines.append(f"  regime match: {mech['regime_match_rate'] * 100:.1f}%")
     if mech["conviction_compared"]:

@@ -198,3 +198,129 @@ async def test_summarize_mech_directive_diff_mech_only_excluded_from_cells(_init
     assert out["mech_shadow_rows"] == 0
     assert out["reference_failures"] == 0
     assert out["rule_fire_histogram"] == {"R3": 1}
+
+
+async def test_summarize_mech_directive_diff_atomic_on_iter_failure(_init_bd, monkeypatch):
+    """A mid-iteration DB failure returns the FULLY-ZEROED summary (house pattern),
+    never partial denominators with match rates stuck at 0.0% (Commit-C review fix 1).
+
+    Before the fix the loop mutated ``out`` in place, so a read that raised after N
+    rows returned partial ``*_compared`` counts with the post-loop rate assignments
+    skipped — the digest would then post e.g. 'bias match: 0.0%' over a nonzero
+    denominator after a mere read failure."""
+
+    class _Row:
+        # A fully-populated row: every counter would increment if published.
+        rules_fired = None
+        brain_bias = "LONG"
+        match_bias = True
+        brain_regime = "CONTINUATION_UP"
+        match_regime = True
+        brain_conviction = "STRONG"
+        match_conviction = True
+        conviction = "STRONG"
+        brain_primary_p = 0.70
+        primary_p = 0.70
+        brief_mode = "mech_shadow"
+        brain_malformed = False
+
+    async def _raising_iter(db, model, conds, batch=1000):
+        yield _Row()  # one populated row lands, incrementing every local counter…
+        raise RuntimeError("DB read failed mid-iteration")  # …then the read dies.
+
+    monkeypatch.setattr(r, "_iter_by_id", _raising_iter)
+    out = await r.summarize_mech_directive_diff(
+        datetime.now(timezone.utc) - timedelta(minutes=5)
+    )
+    # Fully zeroed — the partial row's counts were accumulated in locals and never
+    # published, so no denominator carries a 0.0% rate.
+    assert out["rows"] == 0
+    assert out["bias_compared"] == 0
+    assert out["bias_match_rate"] == 0.0
+    assert out["bias_match_brain_nonwait_compared"] == 0
+    assert out["bias_match_rate_brain_nonwait"] == 0.0
+    assert out["conviction_compared"] == 0
+    assert out["conviction_within_one_rate"] == 0.0
+    assert out["mech_shadow_rows"] == 0
+    assert out["brain_malformed"] == 0
+    assert out["rule_fire_histogram"] == {}
+
+
+async def test_conviction_within_one_strictly_exceeds_exact(_init_bd):
+    """A distance-1 seed row makes ±1-tier STRICTLY exceed exact — pins that the
+    cumulative within-one metric is not collapsed into exact-only (Commit-C review
+    fix 3; the original _seed had only distances 0 and 2, so within-one == exact)."""
+    since = datetime.now(timezone.utc) - timedelta(minutes=5)
+    # Row 1: exact (STRONG vs STRONG, tier distance 0).
+    await r.save_staging_mech_directive(
+        _mech(regime="CONTINUATION_UP", bias="LONG", conviction="STRONG", primary_p=0.70, rules=[]),
+        brief_mode="shadow", cycle_id="e1", instrument="GCM6",
+        brain_regime="CONTINUATION_UP", brain_bias="LONG",
+        brain_conviction="STRONG", brain_primary_p=0.70, brain_malformed=False,
+    )
+    # Row 2: distance-1 (mech STRONG vs brain MODERATE) — within-one but NOT exact.
+    await r.save_staging_mech_directive(
+        _mech(regime="CONTINUATION_UP", bias="LONG", conviction="STRONG", primary_p=0.70, rules=[]),
+        brief_mode="shadow", cycle_id="e2", instrument="GCM6",
+        brain_regime="CONTINUATION_UP", brain_bias="LONG",
+        brain_conviction="MODERATE", brain_primary_p=0.55, brain_malformed=False,
+    )
+    out = await r.summarize_mech_directive_diff(since)
+    assert out["conviction_compared"] == 2
+    assert out["conviction_exact_rate"] == pytest.approx(0.5)  # only row 1
+    assert out["conviction_within_one_rate"] == pytest.approx(1.0)  # rows 1 + 2
+    assert out["conviction_within_one_rate"] > out["conviction_exact_rate"]
+
+
+async def test_wait_both_bucketed(_init_bd):
+    """A row where BOTH mech and brain are WAIT buckets into wait_both (not brain/mech
+    -only) — pins the three-way split's both-WAIT arm, unpinned at zero before
+    (Commit-C review fix 4)."""
+    since = datetime.now(timezone.utc) - timedelta(minutes=5)
+    await r.save_staging_mech_directive(
+        _mech(regime="BALANCE", bias="NEUTRAL", conviction="WAIT", primary_p=0.30, rules=[]),
+        brief_mode="shadow", cycle_id="wb1", instrument="GCM6",
+        brain_regime="BALANCE", brain_bias="NEUTRAL",
+        brain_conviction="WAIT", brain_primary_p=0.30, brain_malformed=False,
+    )
+    out = await r.summarize_mech_directive_diff(since)
+    assert out["wait_both"] == 1
+    assert out["wait_brain_only"] == 0
+    assert out["wait_mech_only"] == 0
+
+
+async def test_bias_match_brain_nonwait_scoped_differs_from_unscoped(_init_bd):
+    """The C.3 non-WAIT-scoped bias cell differs from the unscoped bias_match_rate:
+    a brain-WAIT cycle where mech NEUTRAL trivially matches pads the unscoped rate
+    but is excluded from the scoped one (Commit-C review fix 5)."""
+    since = datetime.now(timezone.utc) - timedelta(minutes=5)
+    # Row A: brain WAIT, brain NEUTRAL, mech NEUTRAL → match (padding); EXCLUDED from scoped.
+    await r.save_staging_mech_directive(
+        _mech(regime="BALANCE", bias="NEUTRAL", conviction="WAIT", primary_p=0.30, rules=[]),
+        brief_mode="shadow", cycle_id="nw_a", instrument="GCM6",
+        brain_regime="BALANCE", brain_bias="NEUTRAL",
+        brain_conviction="WAIT", brain_primary_p=0.30, brain_malformed=False,
+    )
+    # Row B: brain non-WAIT (MODERATE), brain LONG, mech SHORT → MISMATCH; in scoped.
+    await r.save_staging_mech_directive(
+        _mech(regime="CONTINUATION_DOWN", bias="SHORT", conviction="MODERATE", primary_p=0.55, rules=[]),
+        brief_mode="shadow", cycle_id="nw_b", instrument="GCM6",
+        brain_regime="CONTINUATION_UP", brain_bias="LONG",
+        brain_conviction="MODERATE", brain_primary_p=0.55, brain_malformed=False,
+    )
+    # Row C: brain non-WAIT (MODERATE), brain LONG, mech LONG → match; in scoped.
+    await r.save_staging_mech_directive(
+        _mech(regime="CONTINUATION_UP", bias="LONG", conviction="MODERATE", primary_p=0.55, rules=[]),
+        brief_mode="shadow", cycle_id="nw_c", instrument="GCM6",
+        brain_regime="CONTINUATION_UP", brain_bias="LONG",
+        brain_conviction="MODERATE", brain_primary_p=0.55, brain_malformed=False,
+    )
+    out = await r.summarize_mech_directive_diff(since)
+    # Unscoped: A,B,C compared; A + C match → 2/3.
+    assert out["bias_compared"] == 3
+    assert out["bias_match_rate"] == pytest.approx(2 / 3)
+    # Scoped (brain non-WAIT): B,C only; C matches → 1/2.
+    assert out["bias_match_brain_nonwait_compared"] == 2
+    assert out["bias_match_rate_brain_nonwait"] == pytest.approx(0.5)
+    # The whole point of the cell: the scoped rate is not the unscoped rate.
+    assert out["bias_match_rate_brain_nonwait"] != out["bias_match_rate"]

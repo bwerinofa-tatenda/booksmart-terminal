@@ -544,9 +544,13 @@ digest (`monitoring/specialist_findings_digest.py` MECH DIRECTIVE section, via
 
 - **Interpretation aids (read the LIVE `mech_shadow` diff against these — not the
   ladder-blind replay).** Judge the numbers by:
-  - **bias match ≥ 85% on cycles where the BRAIN is non-WAIT** — the synthesizer
-    should agree with the brain's directional calls; sustained sub-85% is a
-    §1-table concern, not an implementer fix.
+  - **bias match ≥ 85% on cycles where the BRAIN is non-WAIT** — read the digest's
+    `bias match (brain non-WAIT, C.3)` cell (`bias_match_rate_brain_nonwait` /
+    `bias_match_brain_nonwait_compared` from `summarize_mech_directive_diff`), NOT
+    the unscoped `bias match` cell: the unscoped rate is padded by brain-WAIT cycles
+    where mech NEUTRAL trivially matches, so only the non-WAIT-scoped cell makes this
+    aid operable. The synthesizer should agree with the brain's directional calls;
+    sustained sub-85% is a §1-table concern, not an implementer fix.
   - **mech-only-WAIT ≤ 15%** — the synthesizer standing aside where the brain
     acted. Above 15% means the mech is over-conservative (or, live, the ladder
     reversal-gate is under-arming); take it to planning, do not tune tables here.

@@ -262,6 +262,7 @@ async def main() -> None:
     rows_out: list[dict] = []
     reconstructed = 0
     missing_panel = 0
+    malformed_brain_cids: list[str] = []
     for cid in sorted(
         brain_era_cycles, key=lambda c: maps["briefs"][c]["generated_at"]
     ):
@@ -272,6 +273,13 @@ async def main() -> None:
             continue
         reconstructed += 1
         parsed = parse_brief_directive(brief["content"])
+        # A brain directive that is absent (no <brief_directive> block → parsed is
+        # None) or present-but-ungrammatical (parsed.malformed) yields NO comparable
+        # brain fields → the row falls out of every match cell. Count these
+        # explicitly: brain ungrammaticality is itself brain-retirement evidence
+        # (the reference-health C.1 surfaces exactly this going forward).
+        if (parsed is None) or bool(parsed.malformed):
+            malformed_brain_cids.append(cid)
         b_regime = parsed.regime if parsed and not parsed.malformed else None
         b_bias = parsed.bias if parsed and not parsed.malformed else None
         b_conv = parsed.conviction if parsed and not parsed.malformed else None
@@ -338,7 +346,9 @@ async def main() -> None:
             "brain_era": len(brain_era_cycles),
             "reconstructed": reconstructed,
             "missing_panel": missing_panel,
+            "malformed_brain": len(malformed_brain_cids),
         },
+        malformed_cids=malformed_brain_cids,
         agg={
             "bias_cmp": bias_cmp,
             "bias_hit": bias_hit,
@@ -368,7 +378,7 @@ def _cell(v) -> str:
     return "—" if v is None else str(v)
 
 
-def _write_report(*, args, counts, agg, rows_out, jul8) -> None:
+def _write_report(*, args, counts, agg, rows_out, jul8, malformed_cids) -> None:
     now = datetime.now(timezone.utc)
     lines = [
         "# Mech-directive replay report (Plan 3 Commit C.2)",
@@ -390,6 +400,8 @@ def _write_report(*, args, counts, agg, rows_out, jul8) -> None:
         f"- brain-era briefs (in scope): **{counts['brain_era']}**",
         f"- reconstructed (had fusion + findings): **{counts['reconstructed']}**; "
         f"unreconstructable (missing panel/fusion): **{counts['missing_panel']}**",
+        f"- brain directives malformed/unparseable (excluded from the brain "
+        f"comparison): **{counts['malformed_brain']}**",
         "",
         "## Replay-scope window (mandatory — 2026-07-16 inversion)",
         "",
@@ -451,6 +463,37 @@ def _write_report(*, args, counts, agg, rows_out, jul8) -> None:
         "(mech-only inflated by ladder absence — see limitations)",
         "",
     ]
+
+    # ── Malformed-brain accounting (explains the reconstructed-vs-compared gap). ──
+    lines += ["## Malformed-brain accounting (brain-ungrammaticality evidence)", ""]
+    if malformed_cids:
+        lines += [
+            f"Of the **{counts['reconstructed']}** reconstructed brain-era briefs, "
+            f"**{counts['malformed_brain']}** were excluded from the mech-vs-brain "
+            "comparison because the stored BRAIN directive was malformed or "
+            "unparseable — `parse_brief_directive` recovered no usable "
+            "`<brief_directive>` block (regime/bias/conviction/primary_p absent or "
+            "non-grammatical), so the row carries no comparable brain fields and "
+            "falls out of every match cell. This is exactly the "
+            f"{counts['reconstructed']}-reconstructed vs {agg['bias_cmp']}-compared "
+            "gap in the aggregate above. Excluded cycle ids: "
+            + ", ".join(f"`{c[:8]}`" for c in malformed_cids)
+            + ".",
+            "",
+            "An ungrammatical stored brain directive is brain-retirement evidence in "
+            "its own right — not a replay artifact. It is the same signal the C.1 "
+            "reference-health `brain_malformed` cell surfaces on the LIVE "
+            "`mech_shadow` diff going forward (there the reference brain's "
+            "`parsed.malformed` is recorded per cycle, never repaired).",
+            "",
+        ]
+    else:
+        lines += [
+            "No brain-era brief was excluded for a malformed/unparseable stored brain "
+            "directive — every reconstructed cycle yielded a comparable brain "
+            "directive.",
+            "",
+        ]
 
     # ── July-8 ~17:00Z section. ──
     lines += ["## July-8 ~17:00Z cycle (§1.10 vector)", ""]

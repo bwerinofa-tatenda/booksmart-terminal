@@ -1,6 +1,6 @@
 # Mech-directive replay report (Plan 3 Commit C.2)
 
-Generated: 2026-07-16T17:35:24.801439+00:00
+Generated: 2026-07-16T18:14:54.823631+00:00
 Source (READ-ONLY): `booksmart_data.staging_fusion_panels` + `staging_specialist_findings` diffed vs `staging_market_briefs`; real `synthesize_directive`. Product constants: tick_size=0.1, level_grid=2.0 (GC — not persisted to staging; inert here since the price ctx is absent).
 
 ## Row counts
@@ -11,6 +11,7 @@ Source (READ-ONLY): `booksmart_data.staging_fusion_panels` + `staging_specialist
 - mech-era cycles (excluded — brief is mech-authored): **0**
 - brain-era briefs (in scope): **87**
 - reconstructed (had fusion + findings): **87**; unreconstructable (missing panel/fusion): **0**
+- brain directives malformed/unparseable (excluded from the brain comparison): **4**
 
 ## Replay-scope window (mandatory — 2026-07-16 inversion)
 
@@ -32,6 +33,12 @@ Panel/fusion fields persist and reconstruct at full fidelity: `dominant_side`, l
 - conviction exact: **77.1%**; ±1-tier: **84.3%** (83 compared)
 - mean |Δprimary_p|: **0.207**
 - WAIT agreement: both **64** / brain-only **0** / mech-only **19** (mech-only inflated by ladder absence — see limitations)
+
+## Malformed-brain accounting (brain-ungrammaticality evidence)
+
+Of the **87** reconstructed brain-era briefs, **4** were excluded from the mech-vs-brain comparison because the stored BRAIN directive was malformed or unparseable — `parse_brief_directive` recovered no usable `<brief_directive>` block (regime/bias/conviction/primary_p absent or non-grammatical), so the row carries no comparable brain fields and falls out of every match cell. This is exactly the 87-reconstructed vs 83-compared gap in the aggregate above. Excluded cycle ids: `6176f9a9`, `b2055f5d`, `5ba931c0`, `6039805b`.
+
+An ungrammatical stored brain directive is brain-retirement evidence in its own right — not a replay artifact. It is the same signal the C.1 reference-health `brain_malformed` cell surfaces on the LIVE `mech_shadow` diff going forward (there the reference brain's `parsed.malformed` is recorded per cycle, never repaired).
 
 ## July-8 ~17:00Z cycle (§1.10 vector)
 

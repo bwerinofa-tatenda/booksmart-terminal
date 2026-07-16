@@ -1010,6 +1010,12 @@ async def summarize_mech_directive_diff(since: datetime) -> dict:
         # match cells — per-field-populated denominators (any brief_mode).
         "bias_compared": 0,
         "bias_match_rate": 0.0,
+        # C.3 checkpoint cell — bias match restricted to NON-WAIT-brain rows. The
+        # unscoped bias_match_rate pads with brain-WAIT cycles where mech NEUTRAL
+        # trivially matches; C.3's "bias match ≥ 85% where the brain is non-WAIT"
+        # aid is only operable from this scoped rate.
+        "bias_match_brain_nonwait_compared": 0,
+        "bias_match_rate_brain_nonwait": 0.0,
         "regime_compared": 0,
         "regime_match_rate": 0.0,
         "conviction_compared": 0,
@@ -1032,11 +1038,28 @@ async def summarize_mech_directive_diff(since: datetime) -> dict:
         bd_degraded("summarize_mech_directive_diff")
         return out
     try:
+        # Accumulate EVERY counter in locals; assign into ``out`` only AFTER the
+        # loop completes (house pattern, see summarize_staging_specialist_findings).
+        # A mid-iteration DB failure then returns the fully-zeroed summary the
+        # docstring claims, never partial denominators with rates stuck at 0.0%.
+        rows = 0
+        bias_compared = 0
         bias_hits = 0
+        bias_nonwait_compared = 0
+        bias_nonwait_hits = 0
+        regime_compared = 0
         regime_hits = 0
+        conviction_compared = 0
         conv_exact = 0
         conv_within_one = 0
+        dp_compared = 0
         dp_sum = 0.0
+        wait_both = 0
+        wait_brain_only = 0
+        wait_mech_only = 0
+        mech_shadow_rows = 0
+        reference_failures = 0
+        brain_malformed = 0
         hist: dict[str, int] = {}
         async with get_bd_session() as db:
             async for r in _iter_by_id(
@@ -1044,7 +1067,7 @@ async def summarize_mech_directive_diff(since: datetime) -> dict:
                 StagingMechDirectiveModel,
                 [StagingMechDirectiveModel.generated_at >= since],
             ):
-                out["rows"] += 1
+                rows += 1
 
                 # Rule-fire histogram — EVERY row (incl. mech-mode). Each entry is
                 # ``"<id> <note>"``; the id is the leading token ("R1", "R3/R8", …).
@@ -1063,15 +1086,21 @@ async def summarize_mech_directive_diff(since: datetime) -> dict:
                 # (mech mode, or a failed mech_shadow reference) drops out here and is
                 # accounted for in reference-health below.
                 if r.brain_bias is not None:
-                    out["bias_compared"] += 1
+                    bias_compared += 1
                     if r.match_bias:
                         bias_hits += 1
+                    # C.3 non-WAIT-scoped bias match: same population as the bias cell
+                    # minus brain-WAIT cycles (where mech NEUTRAL trivially matches).
+                    if r.brain_conviction is not None and r.brain_conviction != "WAIT":
+                        bias_nonwait_compared += 1
+                        if r.match_bias:
+                            bias_nonwait_hits += 1
                 if r.brain_regime is not None:
-                    out["regime_compared"] += 1
+                    regime_compared += 1
                     if r.match_regime:
                         regime_hits += 1
                 if r.brain_conviction is not None:
-                    out["conviction_compared"] += 1
+                    conviction_compared += 1
                     if r.match_conviction:
                         conv_exact += 1
                     m_tier = _CONVICTION_TIER.get(r.conviction)
@@ -1087,36 +1116,49 @@ async def summarize_mech_directive_diff(since: datetime) -> dict:
                     mech_wait = r.conviction == "WAIT"
                     brain_wait = r.brain_conviction == "WAIT"
                     if mech_wait and brain_wait:
-                        out["wait_both"] += 1
+                        wait_both += 1
                     elif brain_wait:
-                        out["wait_brain_only"] += 1
+                        wait_brain_only += 1
                     elif mech_wait:
-                        out["wait_mech_only"] += 1
+                        wait_mech_only += 1
                 if r.brain_primary_p is not None and r.primary_p is not None:
-                    out["dp_compared"] += 1
+                    dp_compared += 1
                     dp_sum += abs(r.primary_p - r.brain_primary_p)
 
                 # Reference-health — mech_shadow rows ONLY (stored brief_mode, never
                 # inferred from NULL brain fields).
                 if r.brief_mode == "mech_shadow":
-                    out["mech_shadow_rows"] += 1
+                    mech_shadow_rows += 1
                     if r.brain_regime is None:
-                        out["reference_failures"] += 1
+                        reference_failures += 1
                     if r.brain_malformed:
-                        out["brain_malformed"] += 1
+                        brain_malformed += 1
 
+        # ── Loop completed — publish the aggregates atomically. ──
+        out["rows"] = rows
+        out["bias_compared"] = bias_compared
+        out["bias_match_brain_nonwait_compared"] = bias_nonwait_compared
+        out["regime_compared"] = regime_compared
+        out["conviction_compared"] = conviction_compared
+        out["dp_compared"] = dp_compared
+        out["wait_both"] = wait_both
+        out["wait_brain_only"] = wait_brain_only
+        out["wait_mech_only"] = wait_mech_only
+        out["mech_shadow_rows"] = mech_shadow_rows
+        out["reference_failures"] = reference_failures
+        out["brain_malformed"] = brain_malformed
         out["rule_fire_histogram"] = dict(sorted(hist.items()))
-        if out["bias_compared"]:
-            out["bias_match_rate"] = bias_hits / out["bias_compared"]
-        if out["regime_compared"]:
-            out["regime_match_rate"] = regime_hits / out["regime_compared"]
-        if out["conviction_compared"]:
-            out["conviction_exact_rate"] = conv_exact / out["conviction_compared"]
-            out["conviction_within_one_rate"] = (
-                conv_within_one / out["conviction_compared"]
-            )
-        if out["dp_compared"]:
-            out["mean_abs_dp"] = dp_sum / out["dp_compared"]
+        if bias_compared:
+            out["bias_match_rate"] = bias_hits / bias_compared
+        if bias_nonwait_compared:
+            out["bias_match_rate_brain_nonwait"] = bias_nonwait_hits / bias_nonwait_compared
+        if regime_compared:
+            out["regime_match_rate"] = regime_hits / regime_compared
+        if conviction_compared:
+            out["conviction_exact_rate"] = conv_exact / conviction_compared
+            out["conviction_within_one_rate"] = conv_within_one / conviction_compared
+        if dp_compared:
+            out["mean_abs_dp"] = dp_sum / dp_compared
     except Exception:  # pragma: no cover — defensive
         logger.warning("summarize_mech_directive_diff failed", exc_info=True)
     return out
