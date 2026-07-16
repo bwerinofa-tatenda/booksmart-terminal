@@ -667,3 +667,36 @@ class SVIAlert:
     signal_horizon: SignalHorizon = SignalHorizon.SESSION
     window_seconds: float = 0.0
     regime_age_seconds: float = 0.0
+
+
+@dataclass
+class RegimeTransition:
+    """Emitted when a CONFIRMED price/vol regime label changes (Plan 2).
+
+    The detector (signals/regime_transitions.py) runs a streak machine: a fresh
+    label differing from the confirmed one must hold ``confirmed_minutes``
+    consecutive evaluated minutes before the confirmed label moves and this
+    event publishes. ``kind`` is a total function over every distinct ordered
+    label pair (ONSET | REVERSAL | ESCALATION | FADE | FLAP_RESOLVE for PRICE;
+    VOL_SHIFT for VOL). ``direction`` is derived from the NEW label
+    (``*_UP`` -> LONG, ``*_DOWN`` -> SHORT) for ONSET/REVERSAL only.
+    ``conjunction`` carries the C1/C3/C4 actionability record + grade for
+    PRICE ONSET/REVERSAL events; None otherwise. A per-edge cooldown mutes
+    identical re-publications (state always moves; only the event is muted),
+    with ESCALATION and vol-escalation edges exempt.
+    """
+
+    instrument: str
+    timestamp: datetime
+    axis: str
+    window: str
+    previous_label: str
+    new_label: str
+    magnitude: float | None
+    vol_regime: str | None
+    window_fill_pct: float | None
+    confirmed_minutes: int
+    kind: str
+    direction: str | None
+    conjunction: dict | None
+    message: str

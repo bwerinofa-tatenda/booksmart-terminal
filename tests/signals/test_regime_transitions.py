@@ -1,0 +1,446 @@
+"""Unit tests for the regime-transition detector (Plan 2 Commit A).
+
+Local fakes only: sync ladder callable, async SVI callable, sync snapshot
+callable, recording EventBus stub. All vectors come from the build sheet
+(tasks/regime-transitions-build-sheet.md §A.3).
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+from itertools import permutations
+from types import SimpleNamespace
+
+import pytest
+
+from booksmart.signals.regime_transitions import (
+    PRICE_LABELS,
+    RegimeTransitionDetector,
+    price_kind,
+)
+
+_BASE = datetime(2026, 7, 8, 15, 0, tzinfo=timezone.utc)
+
+
+def T(minute: int) -> datetime:
+    return _BASE + timedelta(minutes=minute)
+
+
+def row(
+    price: str | None,
+    vol: str | None,
+    *,
+    returns_points: float | None = 12.0,
+    range_points: float | None = 31.0,
+    fill: float | None = 0.9,
+) -> dict:
+    return {
+        "price_regime": price,
+        "vol_regime": vol,
+        "returns_points": returns_points,
+        "range_points": range_points,
+        "window_fill_pct": fill,
+    }
+
+
+class LadderStub:
+    def __init__(self) -> None:
+        self.rows: dict[str, dict] = {}
+
+    def set(self, window: str, r: dict) -> None:
+        self.rows[window] = r
+
+    def set_all(self, r: dict) -> None:
+        for w in ("15m", "30m", "1h"):
+            self.rows[w] = dict(r)
+
+    def __call__(self) -> dict:
+        return self.rows
+
+
+class BusStub:
+    def __init__(self) -> None:
+        self.published: list = []
+
+    def publish(self, event) -> None:
+        self.published.append(event)
+
+
+class SviStub:
+    """Async fake; flow=None simulates an unavailable SVI read."""
+
+    def __init__(self, flow: str | None = None) -> None:
+        self.flow = flow
+
+    async def __call__(self):
+        if self.flow is None:
+            return None
+        return {"flow_regime": self.flow}
+
+
+def snapshot_with(bias: str | None, alt_bias: str | None = None):
+    alts = [SimpleNamespace(bias=alt_bias)] if alt_bias else []
+    return SimpleNamespace(
+        parsed_brief=SimpleNamespace(bias=bias, alternatives=alts)
+    )
+
+
+def make_detector(
+    *,
+    svi: SviStub | None = None,
+    snapshot=None,
+    confirm_minutes: int = 3,
+    cooldown_seconds: int = 600,
+):
+    ladder = LadderStub()
+    bus = BusStub()
+    det = RegimeTransitionDetector(
+        ladder_getter=ladder,
+        svi_getter=svi if svi is not None else SviStub(),
+        snapshot_getter=(lambda: snapshot),
+        event_bus=bus,
+        instrument="GCQ6",
+        confirm_minutes=confirm_minutes,
+        cooldown_seconds=cooldown_seconds,
+    )
+    return det, ladder, bus
+
+
+async def drive(det, ladder, labels: list[tuple[str | None, str | None]], start=0):
+    """Feed a per-minute (price, vol) sequence on the 15m window only.
+
+    30m/1h rows are held constant-valid so they seed once and stay quiet.
+    """
+    events = []
+    for i, (p, v) in enumerate(labels):
+        ladder.set("15m", row(p, v))
+        ladder.set("30m", row("BALANCED", "QUIET"))
+        ladder.set("1h", row("BALANCED", "QUIET"))
+        events.extend(await det.evaluate_minute(T(start + i)))
+    return events
+
+
+# 1. K-confirmation ---------------------------------------------------------
+
+
+async def test_onset_confirms_only_after_k_consecutive_minutes():
+    det, ladder, bus = make_detector()
+    seq = [("BALANCED", "QUIET")]  # seed
+    seq += [("DRIFT_UP", "QUIET")] * 2  # streak 1, 2 — below K=3
+    events = await drive(det, ladder, seq)
+    assert events == [] and bus.published == []
+
+    events = await drive(det, ladder, [("DRIFT_UP", "QUIET")], start=3)
+    assert len(events) == 1
+    evt = events[0]
+    assert (evt.previous_label, evt.new_label, evt.kind) == (
+        "BALANCED",
+        "DRIFT_UP",
+        "ONSET",
+    )
+    assert evt.confirmed_minutes == 3
+    assert bus.published == events
+
+
+async def test_two_minute_flap_then_revert_clears_pending():
+    det, ladder, _ = make_detector()
+    seq = [
+        ("BALANCED", "QUIET"),  # seed
+        ("DRIFT_UP", "QUIET"),  # streak 1
+        ("DRIFT_UP", "QUIET"),  # streak 2
+        ("BALANCED", "QUIET"),  # revert -> pending cleared
+        ("DRIFT_UP", "QUIET"),  # streak restarts at 1
+        ("DRIFT_UP", "QUIET"),  # 2
+    ]
+    events = await drive(det, ladder, seq)
+    assert events == []
+
+
+# 2. NO-READ freeze + fill is observability-only ----------------------------
+
+
+async def test_no_read_minutes_freeze_streaks_without_reset():
+    det, ladder, _ = make_detector()
+    seq = [
+        ("BALANCED", "QUIET"),  # seed
+        ("DRIFT_UP", "QUIET"),  # streak 1
+        ("DRIFT_UP", "QUIET"),  # streak 2
+        (None, "QUIET"),        # NO-READ: freeze (no advance, no reset)
+        ("DRIFT_UP", "QUIET"),  # streak 3 -> confirm
+    ]
+    events = await drive(det, ladder, seq)
+    assert len(events) == 1 and events[0].kind == "ONSET"
+    assert det.last_no_read == T(3)
+
+
+async def test_vol_none_is_also_no_read():
+    det, ladder, _ = make_detector()
+    seq = [
+        ("BALANCED", "QUIET"),
+        ("DRIFT_UP", None),  # NO-READ via vol
+        ("DRIFT_UP", "QUIET"),
+        ("DRIFT_UP", "QUIET"),
+        ("DRIFT_UP", "QUIET"),
+    ]
+    events = await drive(det, ladder, seq)
+    assert len(events) == 1  # streak counted only on the 3 valid minutes
+
+
+async def test_low_fill_does_not_freeze_and_is_retained():
+    det, ladder, _ = make_detector()
+    ladder.set_all(row("BALANCED", "QUIET"))
+    await det.evaluate_minute(T(0))  # seed
+    events = []
+    for i in range(1, 4):
+        ladder.set("15m", row("DRIFT_UP", "QUIET", fill=0.4))
+        events.extend(await det.evaluate_minute(T(i)))
+    assert len(events) == 1
+    assert events[0].window_fill_pct == 0.4
+
+
+# 3. Boot seeding ------------------------------------------------------------
+
+
+async def test_boot_seeding_emits_nothing():
+    det, ladder, bus = make_detector()
+    ladder.set_all(row("TRENDING_DOWN", "EXPANDED"))
+    events = await det.evaluate_minute(T(0))
+    assert events == [] and bus.published == []
+
+
+async def test_gap_reseed_after_2k_no_reads_emits_nothing():
+    det, ladder, _ = make_detector()
+    seq = [("BALANCED", "QUIET")]  # seed
+    seq += [(None, None)] * 6      # 2*K consecutive NO-READs
+    seq += [("TRENDING_UP", "EXPANDED")]  # recovery read -> RESEED, no event
+    seq += [("TRENDING_UP", "EXPANDED")] * 3  # stable — nothing pending
+    events = await drive(det, ladder, seq)
+    assert events == []
+
+
+# 4. Cooldown ----------------------------------------------------------------
+
+
+async def test_cooldown_mutes_identical_repeat_but_state_moves():
+    det, ladder, _ = make_detector()
+    seq = [("BALANCED", "QUIET")]
+    seq += [("DRIFT_UP", "QUIET")] * 3    # confirm ONSET (publish)
+    seq += [("BALANCED", "QUIET")] * 3    # confirm FLAP_RESOLVE (publish)
+    seq += [("DRIFT_UP", "QUIET")] * 3    # same edge again, 360s later -> muted
+    events = await drive(det, ladder, seq)
+    kinds = [e.kind for e in events]
+    assert kinds == ["ONSET", "FLAP_RESOLVE"]
+    # State still moved despite the muted event.
+    assert det._confirmed[("PRICE", "15m")] == "DRIFT_UP"
+
+
+async def test_escalation_exempt_from_cooldown():
+    det, ladder, _ = make_detector()
+    seq = [("DRIFT_UP", "QUIET")]          # seed
+    seq += [("TRENDING_UP", "QUIET")] * 3  # ESCALATION (publish)
+    seq += [("DRIFT_UP", "QUIET")] * 3     # FADE (publish, distinct edge)
+    seq += [("TRENDING_UP", "QUIET")] * 3  # ESCALATION again inside 600s
+    events = await drive(det, ladder, seq)
+    kinds = [e.kind for e in events]
+    assert kinds == ["ESCALATION", "FADE", "ESCALATION"]
+
+
+async def test_vol_escalation_edges_exempt_from_cooldown():
+    det, ladder, _ = make_detector()
+
+    async def vol_seq(labels, start):
+        events = []
+        for i, v in enumerate(labels):
+            ladder.set("15m", row("BALANCED", "QUIET"))
+            ladder.set("30m", row("BALANCED", v))
+            ladder.set("1h", row("BALANCED", "QUIET"))
+            events.extend(await det.evaluate_minute(T(start + i)))
+        return events
+
+    events = []
+    events += await vol_seq(["QUIET"], 0)               # seed
+    events += await vol_seq(["ELEVATED"] * 3, 1)        # QUIET->ELEVATED
+    events += await vol_seq(["QUIET"] * 3, 4)           # ELEVATED->QUIET
+    events += await vol_seq(["ELEVATED"] * 3, 7)        # repeat, exempt edge
+    kinds = [(e.previous_label, e.new_label) for e in events]
+    assert kinds == [
+        ("QUIET", "ELEVATED"),
+        ("ELEVATED", "QUIET"),
+        ("QUIET", "ELEVATED"),
+    ]
+
+
+# 5. Conjunction grading — all 8 C1/C3/C4 combinations -----------------------
+
+
+@pytest.mark.parametrize(
+    "c1,c3,c4,expected",
+    [
+        (True, True, True, "ALIGNED"),
+        (True, True, False, "WATCH"),
+        (True, False, True, "WATCH"),
+        (True, False, False, "MUTE"),
+        (False, True, True, "MUTE"),
+        (False, True, False, "MUTE"),
+        (False, False, True, "MUTE"),
+        (False, False, False, "MUTE"),
+    ],
+)
+async def test_conjunction_grading_table(c1, c3, c4, expected):
+    vol = "ELEVATED" if c1 else "QUIET"
+    svi = SviStub("TRENDING_LONG" if c3 else "CHOPPY")
+    snap = snapshot_with("LONG") if c4 else None
+    det, ladder, _ = make_detector(svi=svi, snapshot=snap)
+    seq = [("BALANCED", vol)] + [("DRIFT_UP", vol)] * 3
+    events = await drive(det, ladder, seq)
+    assert len(events) == 1
+    conj = events[0].conjunction
+    assert conj == {
+        "C1_VOL": c1,
+        "C3_FLOW": c3,
+        "C4_BRIEF": c4,
+        "grade": expected,
+    }
+
+
+async def test_c4_matches_alternative_bias():
+    det, ladder, _ = make_detector(
+        svi=SviStub("TRENDING_LONG"),
+        snapshot=snapshot_with("SHORT", alt_bias="LONG"),
+    )
+    seq = [("BALANCED", "ELEVATED")] + [("DRIFT_UP", "ELEVATED")] * 3
+    events = await drive(det, ladder, seq)
+    assert events[0].conjunction["C4_BRIEF"] is True
+    assert events[0].conjunction["grade"] == "ALIGNED"
+
+
+async def test_svi_none_and_missing_flow_regime_fail_c3():
+    for svi in (SviStub(None),):
+        det, ladder, _ = make_detector(svi=svi, snapshot=snapshot_with("LONG"))
+        seq = [("BALANCED", "ELEVATED")] + [("DRIFT_UP", "ELEVATED")] * 3
+        events = await drive(det, ladder, seq)
+        assert events[0].conjunction["C3_FLOW"] is False
+
+
+# 6. Fast BALANCED->TRENDING onsets ------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "new_label,direction",
+    [("TRENDING_UP", "LONG"), ("TRENDING_DOWN", "SHORT")],
+)
+async def test_balanced_to_trending_is_onset_with_conjunction(
+    new_label, direction
+):
+    det, ladder, _ = make_detector()
+    seq = [("BALANCED", "ELEVATED")] + [(new_label, "ELEVATED")] * 3
+    events = await drive(det, ladder, seq)
+    assert len(events) == 1
+    evt = events[0]
+    assert evt.kind == "ONSET"
+    assert evt.direction == direction
+    assert evt.conjunction is not None
+
+
+# 7. Reversals ---------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "prev,new,direction",
+    [
+        ("DRIFT_UP", "DRIFT_DOWN", "SHORT"),
+        ("TRENDING_UP", "TRENDING_DOWN", "SHORT"),
+        ("DRIFT_DOWN", "DRIFT_UP", "LONG"),
+        ("TRENDING_DOWN", "TRENDING_UP", "LONG"),
+        ("TRENDING_DOWN", "DRIFT_UP", "LONG"),
+        ("DRIFT_UP", "TRENDING_DOWN", "SHORT"),
+    ],
+)
+async def test_reversals_use_new_label_direction(prev, new, direction):
+    det, ladder, _ = make_detector()
+    seq = [(prev, "QUIET")] + [(new, "QUIET")] * 3
+    events = await drive(det, ladder, seq)
+    assert len(events) == 1
+    evt = events[0]
+    assert evt.kind == "REVERSAL"
+    assert evt.direction == direction
+    assert evt.conjunction is not None
+
+
+# 8. PRICE kind totality ------------------------------------------------------
+
+
+def test_price_kind_total_over_all_20_ordered_pairs():
+    kinds = {"ONSET", "REVERSAL", "ESCALATION", "FADE", "FLAP_RESOLVE"}
+    pairs = list(permutations(PRICE_LABELS, 2))
+    assert len(pairs) == 20
+    for prev, new in pairs:
+        k = price_kind(prev, new)
+        assert k is not None and k in kinds, (prev, new, k)
+
+
+def test_price_kind_specific_rows():
+    assert price_kind("DRIFT_UP", "BALANCED") == "FLAP_RESOLVE"
+    assert price_kind("DRIFT_DOWN", "BALANCED") == "FLAP_RESOLVE"
+    assert price_kind("TRENDING_UP", "BALANCED") == "FADE"
+    assert price_kind("TRENDING_DOWN", "BALANCED") == "FADE"
+    assert price_kind("BALANCED", "DRIFT_UP") == "ONSET"
+    assert price_kind("BALANCED", "TRENDING_DOWN") == "ONSET"
+    assert price_kind("DRIFT_UP", "TRENDING_UP") == "ESCALATION"
+    assert price_kind("TRENDING_UP", "DRIFT_UP") == "FADE"
+    assert price_kind("DRIFT_UP", "DRIFT_DOWN") == "REVERSAL"
+    assert price_kind("TRENDING_DOWN", "DRIFT_UP") == "REVERSAL"
+
+
+# 9. Direction mapping feeds C3/C4 from the NEW label -------------------------
+
+
+async def test_reversal_direction_drives_conjunction_checks():
+    # TRENDING_DOWN -> DRIFT_UP: new direction LONG, so LONG-side flow and a
+    # LONG brief bias must satisfy C3/C4.
+    det, ladder, _ = make_detector(
+        svi=SviStub("DRIFT_LONG"), snapshot=snapshot_with("LONG")
+    )
+    seq = [("TRENDING_DOWN", "EXPANDED")] + [("DRIFT_UP", "EXPANDED")] * 3
+    events = await drive(det, ladder, seq)
+    evt = events[0]
+    assert evt.kind == "REVERSAL" and evt.direction == "LONG"
+    assert evt.conjunction == {
+        "C1_VOL": True,
+        "C3_FLOW": True,
+        "C4_BRIEF": True,
+        "grade": "ALIGNED",
+    }
+
+
+# 10. VOL axis events ---------------------------------------------------------
+
+
+async def test_vol_shift_shape_including_direct_quiet_to_expanded():
+    det, ladder, _ = make_detector()
+    ladder.set_all(row("BALANCED", "QUIET"))
+    await det.evaluate_minute(T(0))  # seed
+    events = []
+    for i in range(1, 4):
+        ladder.set("30m", row("BALANCED", "EXPANDED"))
+        events.extend(await det.evaluate_minute(T(i)))
+    assert len(events) == 1
+    evt = events[0]
+    assert evt.axis == "VOL" and evt.window == "30m"
+    assert (evt.previous_label, evt.new_label) == ("QUIET", "EXPANDED")
+    assert evt.kind == "VOL_SHIFT"
+    assert evt.vol_regime is None
+    assert evt.direction is None
+    assert evt.conjunction is None
+    assert evt.magnitude == 31.0  # range_points, not returns_points
+
+
+async def test_vol_axis_not_monitored_on_15m():
+    det, ladder, _ = make_detector()
+    ladder.set_all(row("BALANCED", "QUIET"))
+    await det.evaluate_minute(T(0))
+    events = []
+    for i in range(1, 5):
+        ladder.set("15m", row("BALANCED", "EXPANDED"))
+        events.extend(await det.evaluate_minute(T(i)))
+    assert events == []  # vol changes on 15m never produce events

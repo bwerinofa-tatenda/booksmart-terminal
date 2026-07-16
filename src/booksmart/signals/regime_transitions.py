@@ -1,0 +1,363 @@
+"""Regime-transition detector (Plan 2, tasks/regime-transitions-build-sheet.md).
+
+Pure, injection-only: constructed with read callables and an event bus; never
+imports DeltaTracker/SVITracker (Commit B binds the real methods). Evaluated
+once per closed minute by main.py's ``regime_transition_loop``. No LLM, no DB,
+no Telegram in here — it only publishes ``RegimeTransition`` events.
+
+Locked design (verbatim from the sheet — do not redesign):
+
+Monitored (window, axis) set — exactly these windows/axes, a module constant:
+
+    | axis  | windows       | confirmed label domain                                    |
+    |-------|---------------|-----------------------------------------------------------|
+    | PRICE | 15m, 30m, 1h  | BALANCED, DRIFT_UP, DRIFT_DOWN, TRENDING_UP, TRENDING_DOWN |
+    | VOL   | 30m, 1h       | QUIET, ELEVATED, EXPANDED                                  |
+
+The table whitelists only axes/windows; it is NOT an edge whitelist. Every
+confirmed previous->new label change within a monitored axis/window updates
+detector state and produces a RegimeTransition with a total ``kind``. The
+send matrix (Commit C) alone decides which persisted events become advisories.
+
+Streak machine (per (axis, window); K = confirm_minutes, default 3):
+  - current confirmed label L; fresh label F.
+  - F == L -> clear pending.
+  - F != L: if pending.label == F -> pending.streak += 1; else pending = (F, 1).
+  - pending.streak >= K -> CONFIRMED transition L->F: publish event (subject to
+    cooldown), set confirmed label = F, clear pending.
+
+Hard NO-READ predicate per window: ``price_regime is None OR vol_regime is
+None`` -> neither axis advances or resets its streak; ``last_no_read``
+recorded. ``window_fill_pct`` is observability-only — NEVER a gate.
+
+Startup / gaps: on first evaluation (or after >= 2*K consecutive NO-READ
+minutes for a window) confirmed labels SEED from the fresh read without
+emitting events.
+
+PRICE ``kind`` — total over all 20 distinct ordered pairs (intensity
+BALANCED=0, DRIFT=1, TRENDING=2; direction from ``_UP``/``_DOWN``):
+
+    | previous->new PRICE relation                          | kind         |
+    |-------------------------------------------------------|--------------|
+    | new is BALANCED, previous is DRIFT_*                  | FLAP_RESOLVE |
+    | new is BALANCED, previous is TRENDING_*               | FADE         |
+    | BALANCED->DRIFT_* or BALANCED->TRENDING_*             | ONSET        |
+    | same direction DRIFT_x->TRENDING_x                    | ESCALATION   |
+    | same direction TRENDING_x->DRIFT_x                    | FADE         |
+    | opposite direction, either intensity (8 ordered pairs)| REVERSAL     |
+
+Every VOL label change is VOL_SHIFT. For ONSET/REVERSAL, ``direction`` derives
+from the NEW label (``*_UP``->LONG, ``*_DOWN``->SHORT); other kinds None.
+
+Cooldown: per (axis, window, previous_label->new_label) key, suppress an
+identical re-publication for ``cooldown_seconds`` (default 600). ESCALATION
+and QUIET->ELEVATED / ELEVATED->EXPANDED are EXEMPT (strictly-more-information,
+mirroring SVI's non-escalating-only cooldown). Suppressed confirmations still
+update the confirmed label.
+
+Conjunction gate (PRICE kind in {ONSET, REVERSAL} only), recorded verbatim
+into ``event.conjunction``:
+
+    | check   | predicate                                                      |
+    |---------|----------------------------------------------------------------|
+    | C1_VOL  | same-window vol label in {ELEVATED, EXPANDED}                  |
+    | C3_FLOW | NEW dir UP: flow_regime in {TRENDING_LONG, DRIFT_LONG};        |
+    |         | NEW dir DOWN mirrors {TRENDING_SHORT, DRIFT_SHORT};            |
+    |         | ``await svi_getter()`` None / missing flow_regime = fail       |
+    | C4_BRIEF| snapshot_getter() non-None AND (parsed_brief.bias == NEW dir   |
+    |         | OR any Alt.bias == NEW dir)                                    |
+
+    grade: ALIGNED = C1 AND C3 AND C4; WATCH = C1 AND exactly one of C3, C4;
+    MUTE = NOT C1, or (C1 and neither C3 nor C4).
+
+(There is no C2 — the K-minute confirmation IS the survival check.)
+"""
+
+from __future__ import annotations
+
+import logging
+from datetime import datetime
+from typing import Any, Awaitable, Callable
+
+from booksmart.core.event_bus import EventBus
+from booksmart.core.types import RegimeTransition
+
+logger = logging.getLogger(__name__)
+
+# Monitored (axis, window) pairs — design constants, not config.
+MONITORED_PRICE_WINDOWS: tuple[str, ...] = ("15m", "30m", "1h")
+MONITORED_VOL_WINDOWS: tuple[str, ...] = ("30m", "1h")
+MONITORED_WINDOWS: tuple[str, ...] = ("15m", "30m", "1h")
+
+PRICE_LABELS: tuple[str, ...] = (
+    "BALANCED",
+    "DRIFT_UP",
+    "DRIFT_DOWN",
+    "TRENDING_UP",
+    "TRENDING_DOWN",
+)
+VOL_LABELS: tuple[str, ...] = ("QUIET", "ELEVATED", "EXPANDED")
+
+# Vol edges exempt from the cooldown (strictly-more-information escalations).
+_VOL_ESCALATION_EDGES = {("QUIET", "ELEVATED"), ("ELEVATED", "EXPANDED")}
+
+_FLOW_MATCH = {
+    "LONG": ("TRENDING_LONG", "DRIFT_LONG"),
+    "SHORT": ("TRENDING_SHORT", "DRIFT_SHORT"),
+}
+
+
+def _price_direction(label: str) -> str | None:
+    if label.endswith("_UP"):
+        return "UP"
+    if label.endswith("_DOWN"):
+        return "DOWN"
+    return None
+
+
+def _signal_direction(label: str) -> str | None:
+    """NEW-label direction mapping: *_UP -> LONG, *_DOWN -> SHORT."""
+    d = _price_direction(label)
+    if d == "UP":
+        return "LONG"
+    if d == "DOWN":
+        return "SHORT"
+    return None
+
+
+def _intensity(label: str) -> int:
+    if label == "BALANCED":
+        return 0
+    if label.startswith("DRIFT"):
+        return 1
+    return 2
+
+
+def price_kind(previous_label: str, new_label: str) -> str:
+    """Total kind map over every distinct ordered PRICE label pair (20)."""
+    if new_label == "BALANCED":
+        return "FLAP_RESOLVE" if previous_label.startswith("DRIFT") else "FADE"
+    if previous_label == "BALANCED":
+        return "ONSET"
+    prev_dir = _price_direction(previous_label)
+    new_dir = _price_direction(new_label)
+    if prev_dir != new_dir:
+        return "REVERSAL"
+    # Same direction, different intensity.
+    if _intensity(previous_label) < _intensity(new_label):
+        return "ESCALATION"
+    return "FADE"
+
+
+class _Pending:
+    __slots__ = ("label", "streak")
+
+    def __init__(self, label: str) -> None:
+        self.label = label
+        self.streak = 1
+
+
+class RegimeTransitionDetector:
+    """Streak-confirmed, conjunction-graded regime-transition detector."""
+
+    def __init__(
+        self,
+        *,
+        ladder_getter: Callable[[], dict],
+        svi_getter: Callable[[], Awaitable[dict | None]],
+        snapshot_getter: Callable[[], Any | None],
+        event_bus: EventBus,
+        instrument: str,
+        confirm_minutes: int = 3,
+        cooldown_seconds: int = 600,
+    ) -> None:
+        self._ladder_getter = ladder_getter
+        self._svi_getter = svi_getter
+        self._snapshot_getter = snapshot_getter
+        self._event_bus = event_bus
+        self._instrument = instrument
+        self._confirm_minutes = max(1, int(confirm_minutes))
+        self._cooldown_seconds = int(cooldown_seconds)
+
+        # State keyed (axis, window).
+        self._confirmed: dict[tuple[str, str], str] = {}
+        self._pending: dict[tuple[str, str], _Pending] = {}
+        # Per-window consecutive NO-READ counter (predicate spans both axes).
+        self._no_read_streak: dict[str, int] = {w: 0 for w in MONITORED_WINDOWS}
+        self.last_no_read: datetime | None = None
+        # Cooldown bookkeeping: (axis, window, prev, new) -> last publish time.
+        self._last_published: dict[tuple[str, str, str, str], datetime] = {}
+
+    async def evaluate_minute(self, now: datetime) -> list[RegimeTransition]:
+        """Evaluate one closed minute; publish and return confirmed events."""
+        try:
+            ladder = self._ladder_getter() or {}
+        except Exception:
+            logger.exception("regime-transitions: ladder read failed")
+            return []
+
+        published: list[RegimeTransition] = []
+        for window in MONITORED_WINDOWS:
+            row = ladder.get(window) or {}
+            price_label = row.get("price_regime")
+            vol_label = row.get("vol_regime")
+
+            # Hard NO-READ predicate: neither axis advances nor resets.
+            if price_label is None or vol_label is None:
+                self._no_read_streak[window] += 1
+                self.last_no_read = now
+                continue
+
+            reseed = self._no_read_streak[window] >= 2 * self._confirm_minutes
+            self._no_read_streak[window] = 0
+
+            axis_reads: list[tuple[str, str]] = [("PRICE", str(price_label))]
+            if window in MONITORED_VOL_WINDOWS:
+                axis_reads.append(("VOL", str(vol_label)))
+
+            for axis, fresh in axis_reads:
+                key = (axis, window)
+                confirmed = self._confirmed.get(key)
+                if confirmed is None or reseed:
+                    # Boot / gap-recovery seeding: no event.
+                    self._confirmed[key] = fresh
+                    self._pending.pop(key, None)
+                    continue
+                if fresh == confirmed:
+                    self._pending.pop(key, None)
+                    continue
+                pending = self._pending.get(key)
+                if pending is None or pending.label != fresh:
+                    self._pending[key] = _Pending(fresh)
+                    continue
+                pending.streak += 1
+                if pending.streak < self._confirm_minutes:
+                    continue
+
+                # CONFIRMED transition confirmed -> fresh.
+                self._pending.pop(key, None)
+                self._confirmed[key] = fresh
+                event = await self._build_event(
+                    now=now,
+                    axis=axis,
+                    window=window,
+                    previous_label=confirmed,
+                    new_label=fresh,
+                    row=row,
+                    vol_label=str(vol_label),
+                )
+                if self._cooldown_allows(event, now):
+                    self._last_published[
+                        (axis, window, confirmed, fresh)
+                    ] = now
+                    self._event_bus.publish(event)
+                    published.append(event)
+        return published
+
+    # ------------------------------------------------------------------
+    # internals
+
+    def _cooldown_allows(self, event: RegimeTransition, now: datetime) -> bool:
+        if event.kind == "ESCALATION":
+            return True
+        if event.axis == "VOL" and (
+            event.previous_label,
+            event.new_label,
+        ) in _VOL_ESCALATION_EDGES:
+            return True
+        key = (event.axis, event.window, event.previous_label, event.new_label)
+        last = self._last_published.get(key)
+        if last is None:
+            return True
+        return (now - last).total_seconds() >= self._cooldown_seconds
+
+    async def _build_event(
+        self,
+        *,
+        now: datetime,
+        axis: str,
+        window: str,
+        previous_label: str,
+        new_label: str,
+        row: dict,
+        vol_label: str,
+    ) -> RegimeTransition:
+        if axis == "PRICE":
+            kind = price_kind(previous_label, new_label)
+            magnitude = row.get("returns_points")
+            event_vol = vol_label
+        else:
+            kind = "VOL_SHIFT"
+            magnitude = row.get("range_points")
+            event_vol = None
+
+        direction: str | None = None
+        conjunction: dict | None = None
+        if axis == "PRICE" and kind in ("ONSET", "REVERSAL"):
+            direction = _signal_direction(new_label)
+            conjunction = await self._compute_conjunction(direction, vol_label)
+
+        message = (
+            f"{axis} {window} {previous_label} -> {new_label} ({kind}"
+            + (f", {direction}" if direction else "")
+            + (f", grade {conjunction['grade']}" if conjunction else "")
+            + ")"
+        )
+        fill = row.get("window_fill_pct")
+        return RegimeTransition(
+            instrument=self._instrument,
+            timestamp=now,
+            axis=axis,
+            window=window,
+            previous_label=previous_label,
+            new_label=new_label,
+            magnitude=magnitude if isinstance(magnitude, (int, float)) else None,
+            vol_regime=event_vol,
+            window_fill_pct=fill if isinstance(fill, (int, float)) else None,
+            confirmed_minutes=self._confirm_minutes,
+            kind=kind,
+            direction=direction,
+            conjunction=conjunction,
+            message=message,
+        )
+
+    async def _compute_conjunction(
+        self, direction: str | None, vol_label: str
+    ) -> dict:
+        c1 = vol_label in ("ELEVATED", "EXPANDED")
+
+        c3 = False
+        try:
+            svi_state = await self._svi_getter()
+        except Exception:
+            logger.warning("regime-transitions: SVI read failed", exc_info=True)
+            svi_state = None
+        if isinstance(svi_state, dict) and direction in _FLOW_MATCH:
+            c3 = svi_state.get("flow_regime") in _FLOW_MATCH[direction]
+
+        c4 = False
+        try:
+            snapshot = self._snapshot_getter()
+        except Exception:
+            logger.warning(
+                "regime-transitions: snapshot read failed", exc_info=True
+            )
+            snapshot = None
+        if snapshot is not None and direction is not None:
+            parsed = getattr(snapshot, "parsed_brief", None)
+            if parsed is not None:
+                if getattr(parsed, "bias", None) == direction:
+                    c4 = True
+                else:
+                    for alt in getattr(parsed, "alternatives", None) or []:
+                        if getattr(alt, "bias", None) == direction:
+                            c4 = True
+                            break
+
+        if c1 and c3 and c4:
+            grade = "ALIGNED"
+        elif c1 and (c3 != c4):
+            grade = "WATCH"
+        else:
+            grade = "MUTE"
+        return {"C1_VOL": c1, "C3_FLOW": c3, "C4_BRIEF": c4, "grade": grade}
