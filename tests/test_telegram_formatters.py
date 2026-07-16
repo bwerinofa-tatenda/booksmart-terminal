@@ -1353,3 +1353,114 @@ def test_format_armed_setup_advisory_minimal_payload_does_not_crash():
     text = _message_text(format_armed_setup_advisory({"direction": "SHORT"}))
     assert "<b>ARMED SETUP — WATCHING SHORT</b>" in text
     assert "Not a trade signal — watching for activation" in text
+
+
+# ── Plan 2 §1.7: regime Watching advisories ──────────────────────────────────
+
+
+def _regime_payload(**overrides) -> dict:
+    base = {
+        "instrument": "GCQ6",
+        "timestamp": _ts(),
+        "axis": "PRICE",
+        "window": "30m",
+        "previous_label": "BALANCED",
+        "new_label": "DRIFT_UP",
+        "magnitude": 12.5,
+        "vol_regime": "ELEVATED",
+        "window_fill_pct": 0.91,
+        "confirmed_minutes": 3,
+        "kind": "ONSET",
+        "direction": "LONG",
+        "conjunction": {
+            "C1_VOL": True,
+            "C3_FLOW": True,
+            "C4_BRIEF": True,
+            "grade": "ALIGNED",
+        },
+        "message": "PRICE 30m BALANCED -> DRIFT_UP (ONSET, LONG, grade ALIGNED)",
+    }
+    base.update(overrides)
+    return base
+
+
+def test_format_regime_watch_onset_aligned():
+    from booksmart.telegram.formatters import format_regime_watch_advisory
+
+    text = _message_text(format_regime_watch_advisory(_regime_payload()))
+    assert "⚡ REGIME WATCH — LONG side (30m)" in text
+    assert "NOT A SIGNAL — conditions aligned; watching for a setup" in text
+    # 30m drift rung is 20 (PRICE_REGIME_THRESHOLDS["30m"]["drift"]).
+    assert "Price: BALANCED → DRIFT_UP (+12.5 pts vs 20 rung)" in text
+    assert "Vol: ELEVATED ✓" in text
+    assert "Flow: ✓" in text and "Brief: ✓" in text
+    assert "Held 3 min before confirming." in text
+
+
+def test_format_regime_watch_onset_watch_framing_and_cross_marks():
+    from booksmart.telegram.formatters import format_regime_watch_advisory
+
+    payload = _regime_payload(
+        conjunction={
+            "C1_VOL": True,
+            "C3_FLOW": False,
+            "C4_BRIEF": True,
+            "grade": "WATCH",
+        }
+    )
+    text = _message_text(format_regime_watch_advisory(payload))
+    assert "NOT A SIGNAL — attention: displacement starting" in text
+    assert "Flow: ✗" in text and "Brief: ✓" in text
+
+
+def test_format_regime_reversal_uses_new_label_direction():
+    from booksmart.telegram.formatters import format_regime_watch_advisory
+
+    payload = _regime_payload(
+        kind="REVERSAL",
+        previous_label="TRENDING_DOWN",
+        new_label="DRIFT_UP",
+        direction="LONG",
+        conjunction={
+            "C1_VOL": True,
+            "C3_FLOW": True,
+            "C4_BRIEF": True,
+            "grade": "ALIGNED",
+        },
+    )
+    text = _message_text(format_regime_watch_advisory(payload))
+    assert "⚡ REGIME REVERSAL — LONG side (30m)" in text
+    assert "Price: TRENDING_DOWN → DRIFT_UP" in text
+    assert "NOT A SIGNAL" in text
+
+
+def test_format_regime_escalation_exact_one_liner():
+    from booksmart.telegram.formatters import format_regime_watch_advisory
+
+    payload = _regime_payload(
+        kind="ESCALATION",
+        previous_label="DRIFT_UP",
+        new_label="TRENDING_UP",
+        direction=None,
+        conjunction=None,
+    )
+    text = _message_text(format_regime_watch_advisory(payload))
+    assert text == "TREND CONFIRMED (30m) LONG — late-entry caution"
+
+
+def test_format_regime_vol_shift_exact_one_liner():
+    from booksmart.telegram.formatters import format_regime_watch_advisory
+
+    payload = _regime_payload(
+        axis="VOL",
+        kind="VOL_SHIFT",
+        previous_label="ELEVATED",
+        new_label="EXPANDED",
+        magnitude=48.0,
+        vol_regime=None,
+        direction=None,
+        conjunction=None,
+        window="1h",
+    )
+    text = _message_text(format_regime_watch_advisory(payload))
+    assert text == "VOL EXPANDED (1h) — expect displacement"

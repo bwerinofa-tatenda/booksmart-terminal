@@ -18,6 +18,7 @@ from ..core.types import (
     SweepEvent,
     TradeEvent,
 )
+from ..indicators.delta.price_regime import PRICE_REGIME_THRESHOLDS
 from ..indicators.large_trades.types import LargeTradeAlert, LargeTradeFollowThroughAlert
 from ..indicators.liquidity.cob import CobSnapshot
 from .rendering import (
@@ -1160,6 +1161,82 @@ def format_armed_setup_advisory(payload: dict[str, Any]) -> TelegramMessage:
         lines.append("")
         lines.append(f"{bold('Thesis dies IF')} {escape_html(invalidation)}")
 
+    return _html_message(lines)
+
+
+def _regime_direction_label(new_label: str) -> str:
+    """New-label direction: ``*_UP`` → LONG side, ``*_DOWN`` → SHORT side."""
+    if str(new_label).endswith("_UP"):
+        return "LONG side"
+    if str(new_label).endswith("_DOWN"):
+        return "SHORT side"
+    return "?"
+
+
+def format_regime_watch_advisory(evt_payload: dict[str, Any]) -> TelegramMessage:
+    """Render a regime-transition Watching advisory (Plan 2 §1.7).
+
+    NOT a trade signal — every rendering carries "NOT A SIGNAL". Covers exactly
+    the kinds admitted by the §1.7 send matrix: ONSET / REVERSAL (shared HTML
+    conjunction layout), ESCALATION and VOL_SHIFT (exact one-liners). FADE and
+    FLAP_RESOLVE are rejected by the send matrix before formatting.
+
+    Noted §1.7 gap (2026-07-16, implementer): the sheet's template shows
+    ``Flow: {flow_regime}`` / ``Brief: {bias or alt}`` strings, but neither the
+    §1.2 event nor the §1.4 conjunction record (booleans + grade, pinned by
+    Commit A tests) carries them — so the Flow/Brief checks render ✓/✗ only.
+    Vol keeps its string (the event carries ``vol_regime``). Council item.
+    """
+    kind = str(evt_payload.get("kind") or "")
+    window = str(evt_payload.get("window") or "?")
+    new_label = str(evt_payload.get("new_label") or "")
+    direction_word = "LONG" if new_label.endswith("_UP") else (
+        "SHORT" if new_label.endswith("_DOWN") else "?"
+    )
+
+    if kind == "ESCALATION":
+        return _html_message(
+            [f"TREND CONFIRMED ({window}) {direction_word} — late-entry caution"]
+        )
+    if kind == "VOL_SHIFT":
+        # Only ELEVATED→EXPANDED reaches the formatter (send matrix).
+        return _html_message([f"VOL EXPANDED ({window}) — expect displacement"])
+
+    # ONSET / REVERSAL — shared conjunction layout.
+    conjunction = evt_payload.get("conjunction") or {}
+    grade = str(conjunction.get("grade") or "")
+    header_word = "REGIME WATCH" if kind == "ONSET" else "REGIME REVERSAL"
+    framing = (
+        "conditions aligned; watching for a setup"
+        if grade == "ALIGNED"
+        else "attention: displacement starting"
+    )
+    previous_label = str(evt_payload.get("previous_label") or "?")
+    magnitude = evt_payload.get("magnitude")
+    drift_rung = PRICE_REGIME_THRESHOLDS[window]["drift"]
+    magnitude_text = (
+        f"{magnitude:+.1f} pts" if isinstance(magnitude, (int, float)) else "n/a"
+    )
+
+    def _mark(flag_key: str) -> str:
+        return "✓" if conjunction.get(flag_key) else "✗"
+
+    vol_regime = str(evt_payload.get("vol_regime") or "?")
+    lines = [
+        bold(
+            f"⚡ {header_word} — {_regime_direction_label(new_label)} ({window})"
+        ),
+        italic(f"NOT A SIGNAL — {framing}"),
+        (
+            f"Price: {escape_html(previous_label)} → {escape_html(new_label)}"
+            f" ({magnitude_text} vs {drift_rung:g} rung)"
+        ),
+        (
+            f"Vol: {escape_html(vol_regime)} {_mark('C1_VOL')}   "
+            f"Flow: {_mark('C3_FLOW')}   Brief: {_mark('C4_BRIEF')}"
+        ),
+        f"Held {int(evt_payload.get('confirmed_minutes') or 0)} min before confirming.",
+    ]
     return _html_message(lines)
 
 

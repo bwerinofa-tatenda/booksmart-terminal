@@ -298,6 +298,89 @@ def _regime_tick_due(
     return True, minute
 
 
+def _decide_regime_advisory(
+    event,
+    now: datetime,
+    *,
+    sent_at: dict,
+    hour_log: list,
+    max_per_hour: int,
+) -> bool:
+    """Plan 2 §1.7 send matrix + rate limits. Sync — no await — and called
+    exactly once per event; it consumes the rate-limit tokens ONLY when it
+    returns True, so the decision is atomic w.r.t. the event loop.
+
+    Send matrix: ONSET/REVERSAL only at grade ALIGNED/WATCH; ESCALATION only
+    at 30m/1h; VOL_SHIFT only ELEVATED→EXPANDED; FADE/FLAP_RESOLVE never.
+    Per-key limit: 1 per 30 min — key (window, direction) for directional
+    kinds, (axis, window, new_label) for VOL_SHIFT. Global rolling-hour cap
+    on all advisories combined.
+    """
+    kind = event.kind
+    if kind in ("ONSET", "REVERSAL"):
+        grade = (event.conjunction or {}).get("grade")
+        if grade not in ("ALIGNED", "WATCH"):
+            return False
+        key = (event.window, event.direction)
+    elif kind == "ESCALATION":
+        if event.window not in ("30m", "1h"):
+            return False
+        direction = "LONG" if event.new_label.endswith("_UP") else "SHORT"
+        key = (event.window, direction)
+    elif kind == "VOL_SHIFT":
+        if event.previous_label != "ELEVATED" or event.new_label != "EXPANDED":
+            return False
+        key = (event.axis, event.window, event.new_label)
+    else:  # FADE / FLAP_RESOLVE never pass the send matrix
+        return False
+
+    last = sent_at.get(key)
+    if last is not None and (now - last).total_seconds() < 1800:
+        return False
+    cutoff = now - timedelta(hours=1)
+    hour_log[:] = [t for t in hour_log if t > cutoff]
+    if len(hour_log) >= max_per_hour:
+        return False
+    sent_at[key] = now
+    hour_log.append(now)
+    return True
+
+
+async def _handle_regime_transition(
+    event,
+    *,
+    now: datetime,
+    decide,
+    broadcast,
+    writer_add,
+) -> bool:
+    """Plan 2 §C.3 combined-handler order: decide ONCE (sync) → send → INSERT.
+
+    The send is exception-isolated so a Telegram failure can never drop the
+    row (transitions ARE the regime history); ``advisory_sent`` records the
+    step-1 DECISION per the sheet, not delivery success. Exactly one INSERT
+    per event; the send matrix is never re-evaluated at persistence time.
+    """
+    from dataclasses import asdict
+
+    from .core.models import regime_transition_to_row_dict
+
+    decision = decide(event, now)
+    if decision:
+        try:
+            from .telegram.formatters import format_regime_watch_advisory
+
+            await broadcast(format_regime_watch_advisory(asdict(event)))
+        except Exception:
+            logger.exception("regime advisory broadcast failed (row still persists)")
+    if writer_add is not None:
+        writer_add(
+            "regime_transitions",
+            regime_transition_to_row_dict(event, advisory_sent=decision),
+        )
+    return decision
+
+
 def _panel_block_with_age(snapshot, now: datetime) -> str:
     """The snapshot's panel block plus a <panel_age minutes="N"/> line.
 
@@ -3868,6 +3951,7 @@ async def main() -> None:
         FeedReconnected,
         HedgingPressureUpdate,
         LevelReactionEvent,
+        RegimeTransition,
         SignalUpdated,
         SVIUpdate,
     )
@@ -3984,11 +4068,35 @@ async def main() -> None:
 
     event_bus.subscribe(SignalUpdated, on_signal_update)
     event_bus.subscribe(HedgingPressureUpdate, on_hedging)
+    # Plan 2 §C.3: exactly ONE RegimeTransition subscriber. The combined
+    # handler owns decide → send → INSERT in that order — the batch writer is
+    # INSERT-only and two concurrent handlers cannot share the rate limiter
+    # (contrast the SVIAlert two-subscriber persistence pattern, deliberately
+    # NOT followed here).
+    _regime_advisory_sent_at: dict[tuple, datetime] = {}
+    _regime_advisory_hour_log: list[datetime] = []
+
+    async def on_regime_transition(event: RegimeTransition):
+        await _handle_regime_transition(
+            event,
+            now=datetime.now(timezone.utc),
+            decide=lambda evt, when: _decide_regime_advisory(
+                evt,
+                when,
+                sent_at=_regime_advisory_sent_at,
+                hour_log=_regime_advisory_hour_log,
+                max_per_hour=ai_config.regime_watch_max_per_hour,
+            ),
+            broadcast=bot.broadcast_signal_advisory,
+            writer_add=(batch_writer.add if batch_writer is not None else None),
+        )
+
     event_bus.subscribe(HedgingPressureUpdate, on_hedging_ws_ladder)
     event_bus.subscribe(LevelReactionEvent, on_level_reaction)
     event_bus.subscribe(DeltaUpdate, flow_absorption.on_delta_update)
     event_bus.subscribe(LargeTradeFollowThroughAlert, flow_absorption.on_followthrough)
     event_bus.subscribe(SVIUpdate, on_svi_update)
+    event_bus.subscribe(RegimeTransition, on_regime_transition)
     register_indicator_output_handlers(
         event_bus,
         batch_writer=batch_writer,

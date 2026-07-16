@@ -595,6 +595,11 @@ class BookSmartBot:
         text = format_signal_update(update) if hasattr(update, "signal_id") else str(update)
         await self._send_to_topic(self.signals_thread_id, text)
 
+    async def broadcast_signal_advisory(self, text: str | TelegramMessage) -> None:
+        """Regime WATCH advisory → the Signals thread (Plan 2 §1.7). Pre-formatted;
+        never routes through ``broadcast_signal`` (that would hit signal formatting)."""
+        await self._send_to_topic(self.signals_thread_id, text)
+
     async def broadcast_liquidity_snapshot(self, text: str) -> None:
         await self._send_to_topic(self.liquidity_thread_id, text)
 
