@@ -76,12 +76,28 @@ def _grade(g: str) -> dict:
         ),
         (
             "REVERSAL",
+            {"previous_label": "TRENDING_DOWN", "conjunction": _grade("WATCH")},
+            True,
+        ),
+        (
+            "REVERSAL",
             {"previous_label": "TRENDING_DOWN", "conjunction": _grade("MUTE")},
             False,
         ),
         (
             "ESCALATION",
             {
+                "previous_label": "DRIFT_UP",
+                "new_label": "TRENDING_UP",
+                "direction": None,
+                "conjunction": None,
+            },
+            True,
+        ),
+        (
+            "ESCALATION",
+            {
+                "window": "1h",
                 "previous_label": "DRIFT_UP",
                 "new_label": "TRENDING_UP",
                 "direction": None,
@@ -363,3 +379,87 @@ async def test_handler_none_writer_is_safe():
         writer_add=None,
     )
     assert result is True and len(rec.broadcasts) == 1
+
+
+# ── real-chain wiring: detector → real EventBus → handler → note ─────────────
+
+
+async def test_real_bus_chain_detector_to_handler_to_note():
+    """Council fix 2026-07-16: pin the real dispatch chain end-to-end.
+
+    A real detector publishes through a real EventBus to an async handler
+    mirroring the main.py closure body (§C.3/§D.2: decide → broadcast →
+    INSERT, then note_regime_transition). Pins the awaited publish, the
+    exact-type subscriber dispatch identity, and the call order — the class
+    of bug a sync bus stub concealed (council blocker, f518ec7).
+    """
+    from booksmart.core.event_bus import EventBus
+    from booksmart.signals.regime_transitions import RegimeTransitionDetector
+
+    ladder: dict = {}
+
+    async def none_svi():
+        return None
+
+    bus = EventBus()
+    detector = RegimeTransitionDetector(
+        ladder_getter=lambda: ladder,
+        svi_getter=none_svi,
+        snapshot_getter=(lambda: None),
+        event_bus=bus,
+        instrument="GCQ6",
+        confirm_minutes=3,
+        cooldown_seconds=600,
+    )
+
+    calls: list[str] = []
+    rows: list = []
+
+    def decide(evt, when) -> bool:
+        calls.append("decide")
+        return True
+
+    async def broadcast(message) -> None:
+        calls.append("broadcast")
+
+    def writer_add(table, row) -> bool:
+        calls.append("writer_add")
+        rows.append((table, row))
+        return True
+
+    async def on_regime_transition(event: RegimeTransition):
+        await _handle_regime_transition(
+            event,
+            now=_T0,
+            decide=decide,
+            broadcast=broadcast,
+            writer_add=writer_add,
+        )
+        calls.append("note")
+
+    bus.subscribe(RegimeTransition, on_regime_transition)
+
+    def base_row(price: str, vol: str) -> dict:
+        return {
+            "price_regime": price,
+            "vol_regime": vol,
+            "returns_points": 12.0,
+            "range_points": 31.0,
+            "window_fill_pct": 0.9,
+        }
+
+    for w in ("15m", "30m", "1h"):
+        ladder[w] = base_row("BALANCED", "QUIET")
+    await detector.evaluate_minute(_T0)  # seed, no events
+    assert calls == []
+
+    ladder["15m"] = base_row("DRIFT_UP", "QUIET")  # only 15m flips
+    for i in range(1, 4):
+        await detector.evaluate_minute(_T0 + timedelta(minutes=i))
+
+    # Exactly one confirmed ONSET delivered through the REAL bus, and the
+    # handler ran in sheet order before evaluate_minute returned.
+    assert calls == ["decide", "broadcast", "writer_add", "note"]
+    table, row = rows[0]
+    assert table == "regime_transitions"
+    assert row["instrument"] == "GCQ6" and row["advisory_sent"] is True

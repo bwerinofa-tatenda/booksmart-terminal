@@ -25,7 +25,8 @@ first failing row in table order; ALL failures recorded. H2/H3/H4 record
     | B1 | CORROBORATED_OPPOSITION | veto_fired AND opposed_dims >= 3 AND aligned_dims <= 1 | B1_CORROBORATED_OPPOSITION |
     |    |             | (panel None -> B1 CANNOT fire)                                   |                         |
 
-SCORE COMPONENTS (§1.3) — net = E1 + E3 + E4 + P1 + P2 (reserved rows 0.0):
+SCORE COMPONENTS (§1.3) — net = E1 + E3 + E4 + P1 + P2 + TRANSITION_ALIGN
+(remaining reserved rows 0.0):
 
     | id | value                                                                              | range   |
     |----|------------------------------------------------------------------------------------|---------|
@@ -51,9 +52,11 @@ FLOOR / TIERS / CLAMP (§1.4):
     clamp by aligned_dims (signal-direction): <= 1 -> cap LOW; 2..3 -> cap MEDIUM; >= 4 -> uncapped
     final_tier = min(tier(net), cap)   # order LOW < MEDIUM < HIGH
 
-Reserved rows (Plan 2-4): components TRANSITION_ALIGN, FRESH_FLOW, UOA_CONFIRM
-are always 0.0 in Plan 1; the STALE_PRICE gate is reserved (Plan 2 clock) and not
-activated here.
+TRANSITION_ALIGN (Plan 2, §1.5 of tasks/regime-transitions-build-sheet.md) is
+LIVE: +1.0 when ``aligned_onset_direction == sig_type``, -1.0 when opposite,
+0.0 otherwise (including None). Reserved rows (Plans 3-4): FRESH_FLOW and
+UOA_CONFIRM are always 0.0; the STALE_PRICE gate is reserved and not activated
+here.
 """
 
 from __future__ import annotations
@@ -82,7 +85,9 @@ class EmissionInputs:
     veto_reason: str | None
     panel_aligned: int | None          # dims for sig_type; None when panel absent
     panel_opposed: int | None
-    aligned_onset_direction: str | None = None  # reserved for Plan 2; always None in Plan 1
+    # Plan 2: populated by the orchestrator from the most recent unexpired
+    # ALIGNED PRICE ONSET/REVERSAL (None when none armed).
+    aligned_onset_direction: str | None = None
 
 
 @dataclass(frozen=True)

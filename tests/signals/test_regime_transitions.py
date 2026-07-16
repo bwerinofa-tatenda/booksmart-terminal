@@ -80,6 +80,16 @@ class SviStub:
         return {"flow_regime": self.flow}
 
 
+class SviDictStub:
+    """Async fake returning a raw dict verbatim (may lack flow_regime)."""
+
+    def __init__(self, payload: dict) -> None:
+        self.payload = payload
+
+    async def __call__(self):
+        return self.payload
+
+
 def snapshot_with(bias: str | None, alt_bias: str | None = None):
     alts = [SimpleNamespace(bias=alt_bias)] if alt_bias else []
     return SimpleNamespace(
@@ -185,6 +195,28 @@ async def test_no_read_minutes_freeze_streaks_without_reset():
     assert det.last_no_read == T(3)
 
 
+async def test_no_read_freezes_vol_axis_streak_too():
+    # Sheet A.3 family 2: NO-READ freezes BOTH axis streaks. Pin the VOL
+    # side on 30m: a price_regime=None minute must neither advance nor
+    # reset a vol pending — confirmation lands on the 3rd VALID read.
+    det, ladder, _ = make_detector()
+    ladder.set_all(row("BALANCED", "QUIET"))
+    await det.evaluate_minute(T(0))  # seed
+    events = []
+    for i in (1, 2):
+        ladder.set("30m", row("BALANCED", "ELEVATED"))  # vol streak 1, 2
+        events.extend(await det.evaluate_minute(T(i)))
+    ladder.set("30m", row(None, "ELEVATED"))  # NO-READ via price on 30m
+    events.extend(await det.evaluate_minute(T(3)))
+    assert events == []
+    ladder.set("30m", row("BALANCED", "ELEVATED"))  # streak 3 -> confirm
+    events.extend(await det.evaluate_minute(T(4)))
+    assert len(events) == 1
+    evt = events[0]
+    assert evt.axis == "VOL" and evt.window == "30m"
+    assert (evt.previous_label, evt.new_label) == ("QUIET", "ELEVATED")
+
+
 async def test_vol_none_is_also_no_read():
     det, ladder, _ = make_detector()
     seq = [
@@ -228,6 +260,43 @@ async def test_gap_reseed_after_2k_no_reads_emits_nothing():
     seq += [("TRENDING_UP", "EXPANDED")] * 3  # stable — nothing pending
     events = await drive(det, ladder, seq)
     assert events == []
+
+
+async def test_ladder_exception_minutes_accrue_no_read_and_trigger_reseed():
+    # council fix 2026-07-16: an exception-manifested ladder outage must
+    # accrue NO-READ minutes exactly like an all-None read, so a >= 2K
+    # outage reseeds on recovery instead of publishing gap artifacts.
+    ladder = LadderStub()
+    outage = {"on": False}
+
+    def getter():
+        if outage["on"]:
+            raise RuntimeError("ladder outage")
+        return ladder.rows
+
+    bus = BusStub()
+    det = RegimeTransitionDetector(
+        ladder_getter=getter,
+        svi_getter=SviStub(),
+        snapshot_getter=(lambda: None),
+        event_bus=bus,
+        instrument="GCQ6",
+        confirm_minutes=3,
+        cooldown_seconds=600,
+    )
+    ladder.set_all(row("BALANCED", "QUIET"))
+    await det.evaluate_minute(T(0))  # seed
+    outage["on"] = True
+    for i in range(1, 7):  # 2*K = 6 consecutive exception minutes
+        assert await det.evaluate_minute(T(i)) == []
+    assert det.last_no_read == T(6)
+    outage["on"] = False
+    ladder.set_all(row("TRENDING_UP", "EXPANDED"))  # flipped during outage
+    events = []
+    for i in range(7, 11):
+        events.extend(await det.evaluate_minute(T(i)))
+    assert events == [] and bus.published == []  # reseed swallowed the flip
+    assert det._confirmed[("PRICE", "15m")] == "TRENDING_UP"
 
 
 # 4. Cooldown ----------------------------------------------------------------
@@ -327,11 +396,19 @@ async def test_c4_matches_alternative_bias():
 
 
 async def test_svi_none_and_missing_flow_regime_fail_c3():
-    for svi in (SviStub(None),):
+    # §1.4: None read, a dict WITHOUT the flow_regime key, and an unknown
+    # label must all fail C3.
+    for svi in (
+        SviStub(None),
+        SviDictStub({}),
+        SviDictStub({"other_key": 1}),
+        SviDictStub({"flow_regime": "UNKNOWN_LABEL"}),
+    ):
         det, ladder, _ = make_detector(svi=svi, snapshot=snapshot_with("LONG"))
         seq = [("BALANCED", "ELEVATED")] + [("DRIFT_UP", "ELEVATED")] * 3
         events = await drive(det, ladder, seq)
         assert events[0].conjunction["C3_FLOW"] is False
+        assert events[0].conjunction["grade"] == "WATCH"  # C1+C4 only
 
 
 # 6. Fast BALANCED->TRENDING onsets ------------------------------------------
@@ -423,6 +500,49 @@ async def test_reversal_direction_drives_conjunction_checks():
         "C4_BRIEF": True,
         "grade": "ALIGNED",
     }
+
+
+@pytest.mark.parametrize("flow", ["TRENDING_SHORT", "DRIFT_SHORT"])
+async def test_short_onset_aligned_with_short_flow_and_bias(flow):
+    # Sheet A.3 family 9, SHORT side: *_DOWN -> SHORT must positively
+    # satisfy C3 (both SHORT flow labels) and C4 (SHORT primary bias).
+    det, ladder, _ = make_detector(
+        svi=SviStub(flow), snapshot=snapshot_with("SHORT")
+    )
+    seq = [("BALANCED", "ELEVATED")] + [("DRIFT_DOWN", "ELEVATED")] * 3
+    events = await drive(det, ladder, seq)
+    assert len(events) == 1
+    evt = events[0]
+    assert evt.kind == "ONSET" and evt.direction == "SHORT"
+    assert evt.conjunction == {
+        "C1_VOL": True,
+        "C3_FLOW": True,
+        "C4_BRIEF": True,
+        "grade": "ALIGNED",
+    }
+
+
+async def test_c4_matches_short_alternative_bias():
+    det, ladder, _ = make_detector(
+        svi=SviStub("TRENDING_SHORT"),
+        snapshot=snapshot_with("LONG", alt_bias="SHORT"),
+    )
+    seq = [("BALANCED", "ELEVATED")] + [("DRIFT_DOWN", "ELEVATED")] * 3
+    events = await drive(det, ladder, seq)
+    assert events[0].conjunction["C4_BRIEF"] is True
+    assert events[0].conjunction["grade"] == "ALIGNED"
+
+
+async def test_short_reversal_aligned_end_to_end():
+    det, ladder, _ = make_detector(
+        svi=SviStub("TRENDING_SHORT"), snapshot=snapshot_with("SHORT")
+    )
+    seq = [("DRIFT_UP", "EXPANDED")] + [("DRIFT_DOWN", "EXPANDED")] * 3
+    events = await drive(det, ladder, seq)
+    assert len(events) == 1
+    evt = events[0]
+    assert evt.kind == "REVERSAL" and evt.direction == "SHORT"
+    assert evt.conjunction["grade"] == "ALIGNED"
 
 
 # 10. VOL axis events ---------------------------------------------------------

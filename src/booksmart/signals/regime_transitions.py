@@ -194,6 +194,13 @@ class RegimeTransitionDetector:
             ladder = self._ladder_getter() or {}
         except Exception:
             logger.exception("regime-transitions: ladder read failed")
+            # An exception-manifested outage is the same outage as an
+            # all-None ladder read: accrue NO-READ minutes so a >= 2K outage
+            # still triggers the gap reseed instead of publishing gap
+            # artifacts on recovery (council fix, 2026-07-16).
+            for window in MONITORED_WINDOWS:
+                self._no_read_streak[window] += 1
+            self.last_no_read = now
             return []
 
         published: list[RegimeTransition] = []

@@ -478,3 +478,8 @@ defaults stay DARK-safe: no profile ships `enforce`; the code default is `shadow
   until process restart (detector streaks + TRANSITION_ALIGN arms also survive
   the roll). §1.1 locks `instrument: str`, so the fix is a planning-session
   change; operationally: restart after rolls (quarterly; ES/NQ inherit this).
+- **Council verdict + open items:** `tasks/plan2-council-report.md` (2026-07-16,
+  SOUND-WITH-FIXES, all fixes landed). Two items for future forums: marks-only
+  Flow/Brief rendering → planning session (ship as-is at relaunch); the
+  decomposed-reversal question (FADE→opposite-ONSET signature) → the
+  ≥5-session checkpoint alongside the D.6 replay review.
