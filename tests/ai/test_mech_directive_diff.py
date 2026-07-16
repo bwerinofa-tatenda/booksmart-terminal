@@ -156,10 +156,13 @@ async def test_summarize_mech_directive_diff_cell_scoping(_init_bd):
     assert out["wait_brain_only"] == 1
     assert out["wait_mech_only"] == 1
 
-    # Reference-health — mech_shadow rows ONLY (rows 3,4,5).
+    # Reference-health — mech_shadow rows ONLY (rows 3,4,5). C.1 rates over the
+    # same denominator (whole-plan F7).
     assert out["mech_shadow_rows"] == 3
     assert out["reference_failures"] == 1  # row 4 (NULL brain_regime)
     assert out["brain_malformed"] == 1  # row 5 (flag True), independent of failures
+    assert out["reference_failure_rate"] == pytest.approx(1 / 3)
+    assert out["brain_malformed_rate"] == pytest.approx(1 / 3)
 
     # Histogram — EVERY row, INCLUDING the mech-mode row 6 (R1 + R3).
     assert out["rule_fire_histogram"] == {"R1": 1, "R3": 2, "R5": 1, "R6": 1, "R7": 1}

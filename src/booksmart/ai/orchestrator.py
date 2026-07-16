@@ -2045,8 +2045,15 @@ class AIOrchestrator:
 
         Ladder is read via the SYNC ``DeltaTracker.get_regime_ladder`` (Plan 2
         defines it sync — no await); the incoming squeeze carry is sourced from
-        ``_current_squeeze_watch`` so ``BiasStatusTracker`` stays the sole carry
-        owner. ``level_grid`` is the live per-product grid the fusion path uses.
+        ``_current_squeeze_watch`` ON THE PROD ORCHESTRATOR (via the
+        ``brief_source`` seam) so ``BiasStatusTracker`` stays the sole carry
+        owner: main.py installs the cycle snapshot into the prod orchestrator,
+        whose signal-path ``evaluate()`` arms/disarms the standing watch — this
+        specialist orchestrator's own tracker never ingests a live directive, so
+        reading ``self`` here would always see NONE and archetype-D/§1.7 carry
+        could never engage. The brain-prompt squeeze reads stay on ``self``
+        (llm/shadow bytes unchanged). ``level_grid`` is the live per-product
+        grid the fusion path uses.
         """
         if self._brief_mode == "llm":
             return None
@@ -2059,7 +2066,8 @@ class AIOrchestrator:
                 ladder = self.context.delta_tracker.get_regime_ladder(instrument)
             except Exception:
                 ladder = {}
-            sw_dir, _sw_minutes = self._current_squeeze_watch()
+            sw_source = self._brief_source if self._brief_source is not None else self
+            sw_dir, _sw_minutes = sw_source._current_squeeze_watch()
             carry = (
                 SqueezeCarry(direction=sw_dir) if sw_dir in {"LONG", "SHORT"} else None
             )

@@ -22,6 +22,7 @@ Recording/scripted-provider harness mirrors ``tests/ai/test_mech_directive_wirin
 from __future__ import annotations
 
 from dataclasses import replace
+from datetime import datetime, timezone
 
 import pytest
 from sqlalchemy import select
@@ -200,7 +201,7 @@ def _staging_binding() -> SignalRepoBinding:
     )
 
 
-def _specialist(brief_mode: str, provider) -> AIOrchestrator:
+def _specialist(brief_mode: str, provider, *, brief_source=None) -> AIOrchestrator:
     providers = ProviderManager(default="deepseek")
     providers.register("deepseek", provider)
     return AIOrchestrator(
@@ -214,6 +215,7 @@ def _specialist(brief_mode: str, provider) -> AIOrchestrator:
         brief_mode=brief_mode,
         repo_binding=_staging_binding(),
         external_brief_cache=False,
+        brief_source=brief_source,
         specialist_runtime=_FakeRuntime(),
     )
 
@@ -640,3 +642,115 @@ async def test_mech_shadow_shadow_cycle_reference_failure_isolated(_init_bd):
     assert row.brain_malformed is None
     assert row.brain_text is None
     assert row.match_bias is None
+
+
+async def test_shadow_cycle_mech_build_failure_single_brain_call(_init_bd):
+    """(whole-plan F8) The SHADOW cycle's failed-mech-build pin, mirroring the live
+    cycle's: mech_shadow with a None mech build makes EXACTLY ONE brain call (the
+    canonical fallback), persists the BRAIN brief, skips the reference, writes no
+    diff row. The duplicated second-cycle branch must degrade identically."""
+    provider = _CountingProvider(_code_dims())
+    orch = _specialist("mech_shadow", provider)
+    orch._build_mech_directive_safely = lambda *a, **k: None
+
+    summary = await _run_shadow_cycle(orch)
+    assert summary is not None
+    assert provider.calls == 1
+    briefs = await _brief_rows(_init_bd)
+    assert len(briefs) == 1
+    assert _BRAIN_MARKER in briefs[0].content
+    assert await _mech_rows(_init_bd) == []
+
+
+async def test_shadow_cycle_llm_mode_routing(_init_bd):
+    """(whole-plan F8) llm-mode routing on the SHADOW cycle: brain canonical, one
+    brain call, NO staging_mech_directives row."""
+    provider = _CountingProvider(_code_dims())
+    orch = _specialist("llm", provider)
+    summary = await _run_shadow_cycle(orch)
+    assert summary is not None
+    assert provider.calls == 1
+    briefs = await _brief_rows(_init_bd)
+    assert len(briefs) == 1
+    assert _BRAIN_MARKER in briefs[0].content
+    assert await _mech_rows(_init_bd) == []
+
+
+async def test_shadow_cycle_shadow_mode_routing(_init_bd):
+    """(whole-plan F8) shadow-mode routing on the SHADOW cycle: brain canonical
+    (single call, no reference), diff row brief_mode="shadow" with brain_* parsed
+    from the SAME canonical result and brain_text NULL (the canonical brief is
+    already persisted — B.3 forbids duplicating it)."""
+    provider = _CountingProvider(_code_dims())
+    orch = _specialist("shadow", provider)
+    summary = await _run_shadow_cycle(orch)
+    assert summary is not None
+    assert provider.calls == 1
+    briefs = await _brief_rows(_init_bd)
+    assert len(briefs) == 1
+    assert _BRAIN_MARKER in briefs[0].content
+
+    rows = await _mech_rows(_init_bd)
+    assert len(rows) == 1
+    row = rows[0]
+    assert row.brief_mode == "shadow"
+    assert row.brain_bias == "LONG"
+    assert row.brain_text is None
+    assert isinstance(row.match_bias, bool)
+
+
+async def test_shadow_cycle_mech_mode_routing(_init_bd):
+    """(whole-plan F8) mech-mode routing on the SHADOW cycle: ZERO brain calls,
+    the persisted staging brief is the synthesizer's, row brief_mode="mech" with
+    every brain_* NULL by design."""
+    provider = _CountingProvider(_code_dims())
+    orch = _specialist("mech", provider)
+    summary = await _run_shadow_cycle(orch)
+    assert summary is not None
+    assert provider.calls == 0
+    briefs = await _brief_rows(_init_bd)
+    assert len(briefs) == 1
+    assert "<brief_directive>" in briefs[0].content
+    assert _BRAIN_MARKER not in briefs[0].content
+
+    rows = await _mech_rows(_init_bd)
+    assert len(rows) == 1
+    row = rows[0]
+    assert row.brief_mode == "mech"
+    assert row.brain_regime is None
+    assert row.brain_text is None
+    assert row.match_bias is None
+
+
+# ── Squeeze-carry source (whole-plan F1) ──────────────────────────────────────
+# The standing squeeze watch lives on the PROD orchestrator's tracker (main.py
+# installs the cycle snapshot there; its signal path's evaluate() arms it). The
+# mech build must read carry through the brief_source seam — this specialist
+# orchestrator's own tracker never ingests a live directive.
+
+
+async def test_mech_carry_reads_standing_watch_from_brief_source(_init_bd):
+    """(whole-plan F1) With the prod orchestrator's tracker armed LONG and the
+    specialist orchestrator's own tracker cold, the mech directive carries the
+    standing watch forward: squeeze_watch == "LONG" (no arm/supersede evidence in
+    this fixture — the ladder degrades to {} so PT is None)."""
+    prod = _specialist("llm", _CountingProvider(_code_dims()))
+    prod._bias_tracker._squeeze_watch_dir = "LONG"
+    prod._bias_tracker._squeeze_watch_armed_at = datetime.now(timezone.utc)
+
+    orch = _specialist("mech", _CountingProvider(_code_dims()), brief_source=prod)
+    assert await _run_bias_cycle(orch) is not None
+    rows = await _mech_rows(_init_bd)
+    assert len(rows) == 1
+    assert rows[0].squeeze_watch == "LONG"
+
+
+async def test_mech_carry_without_brief_source_stays_none(_init_bd):
+    """Control for the F1 pin: the identical cycle with NO brief_source (only the
+    own, never-armed tracker) emits NONE — proving the LONG above flowed through
+    the seam and not from the fixture."""
+    orch = _specialist("mech", _CountingProvider(_code_dims()))
+    assert await _run_bias_cycle(orch) is not None
+    rows = await _mech_rows(_init_bd)
+    assert len(rows) == 1
+    assert rows[0].squeeze_watch == "NONE"
