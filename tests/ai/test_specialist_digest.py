@@ -67,6 +67,43 @@ async def test_digest_text_summarises_seeded_findings(_init_bd):
     assert "options:1" in text
 
 
+async def test_digest_includes_mech_directive_section(_init_bd):
+    """The digest carries a MECH DIRECTIVE section (Plan 3 C.1) with the diff cells
+    from ``summarize_mech_directive_diff`` — a shadow row (brain populated) drives
+    the match/WAIT cells; a mech-mode row feeds only the rule-fire histogram."""
+    from booksmart.ai.mech_directive import MechDirective
+
+    def _md(regime, bias, conv, p, rules):
+        return MechDirective(
+            regime=regime, bias=bias, conviction=conv, primary_p=p,
+            dimensions_aligned=0, invalidation="SVI_REGIME:CHOPPY", squeeze_watch="NONE",
+            alt1_bias="SHORT", alt1_p=0.30, alt1_activation="SVI_REGIME:CHOPPY",
+            alt2_bias="NEUTRAL", alt2_p=0.20, alt2_activation="SVI_REGIME:CHOPPY",
+            rules_fired=list(rules), digest_text="d", directive_block="<brief_directive>",
+        )
+
+    # shadow row — brain populated, all match, both non-WAIT.
+    await signal_repository.save_staging_mech_directive(
+        _md("CONTINUATION_UP", "LONG", "STRONG", 0.70, ["R3 x"]),
+        brief_mode="shadow", cycle_id="d1", instrument="GCM6",
+        brain_regime="CONTINUATION_UP", brain_bias="LONG",
+        brain_conviction="STRONG", brain_primary_p=0.70, brain_malformed=False,
+    )
+    # mech row — histogram only.
+    await signal_repository.save_staging_mech_directive(
+        _md("BALANCE", "NEUTRAL", "WAIT", 0.30, ["R6 y"]),
+        brief_mode="mech", cycle_id="d2", instrument="GCM6",
+    )
+
+    text = await build_digest_text()
+    assert "MECH DIRECTIVE diff (last 24h)" in text
+    assert "rows: 2" in text
+    assert "bias match: 100.0%" in text  # the one brain-compared row matched
+    assert "WAIT agreement: both 0 / brain-only 0 / mech-only 0" in text
+    # Histogram counts BOTH rows (incl. the mech-mode row's R6).
+    assert "rules fired: R3:1, R6:1" in text
+
+
 async def test_digest_per_call_latency_persisted_not_shared(_init_bd):
     # The per-key latency the runtime measured is persisted per row (not one shared
     # panel latency stamped on every finding). Cache-hit/no-call keys carry None.

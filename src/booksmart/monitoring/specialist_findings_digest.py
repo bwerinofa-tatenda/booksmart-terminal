@@ -45,7 +45,46 @@ async def build_digest_text(now: datetime | None = None) -> str:
     if by_key:
         worst = ", ".join(f"{k}:{v}" for k, v in sorted(by_key.items()))
         lines.append(f"  degraded by key: {worst}")
+
+    # MECH DIRECTIVE diff (Plan 3 C.1) — same 24h window/thread.
+    mech = await signal_repository.summarize_mech_directive_diff(since)
+    lines.extend(_mech_directive_lines(mech))
     return "\n".join(lines)
+
+
+def _mech_directive_lines(mech: dict) -> list[str]:
+    """Render the MECH DIRECTIVE diff section (Plan 3 C.1) for the digest panel."""
+    lines = [
+        "MECH DIRECTIVE diff (last 24h)",
+        f"  rows: {mech['rows']}  (brain-compared: bias {mech['bias_compared']})",
+    ]
+    if mech["bias_compared"]:
+        lines.append(f"  bias match: {mech['bias_match_rate'] * 100:.1f}%")
+    if mech["regime_compared"]:
+        lines.append(f"  regime match: {mech['regime_match_rate'] * 100:.1f}%")
+    if mech["conviction_compared"]:
+        lines.append(
+            f"  conviction exact: {mech['conviction_exact_rate'] * 100:.1f}%"
+            f"  ±1-tier: {mech['conviction_within_one_rate'] * 100:.1f}%"
+        )
+    if mech["dp_compared"]:
+        lines.append(
+            f"  mean |Δp|: {mech['mean_abs_dp']:.3f} (n={mech['dp_compared']})"
+        )
+    lines.append(
+        f"  WAIT agreement: both {mech['wait_both']} / brain-only "
+        f"{mech['wait_brain_only']} / mech-only {mech['wait_mech_only']}"
+    )
+    lines.append(
+        f"  reference-health (mech_shadow {mech['mech_shadow_rows']}): "
+        f"failures {mech['reference_failures']}, "
+        f"brain-malformed {mech['brain_malformed']}"
+    )
+    hist = mech.get("rule_fire_histogram") or {}
+    if hist:
+        rendered = ", ".join(f"{k}:{v}" for k, v in sorted(hist.items()))
+        lines.append(f"  rules fired: {rendered}")
+    return lines
 
 
 async def publish_specialist_digest(

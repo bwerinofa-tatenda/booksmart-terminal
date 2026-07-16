@@ -533,3 +533,50 @@ defaults stay DARK-safe: no profile ships `enforce`; the code default is `shadow
   `generate_brief_result` `mech_override` seam — at the Commit-B tree state they
   route to the shadow branch (inert; row written `brief_mode="shadow"`). The
   relaunch flip to `mech_shadow` + the `.env.example` documentation land in D.4.
+
+## Plan 3 (mech directive) — Commit C operator checkpoint (2026-07-16)
+
+These are **guidance for your review, NOT auto-gates** — no code enforces them.
+The mech-vs-brain diff surfaces two ways: the 24h `staging_mech_directives`
+digest (`monitoring/specialist_findings_digest.py` MECH DIRECTIVE section, via
+`summarize_mech_directive_diff`) and the one-shot replay report
+(`tasks/mech-directive-replay-report.md`, from `scripts/replay_mech_directive.py`).
+
+- **Interpretation aids (read the LIVE `mech_shadow` diff against these — not the
+  ladder-blind replay).** Judge the numbers by:
+  - **bias match ≥ 85% on cycles where the BRAIN is non-WAIT** — the synthesizer
+    should agree with the brain's directional calls; sustained sub-85% is a
+    §1-table concern, not an implementer fix.
+  - **mech-only-WAIT ≤ 15%** — the synthesizer standing aside where the brain
+    acted. Above 15% means the mech is over-conservative (or, live, the ladder
+    reversal-gate is under-arming); take it to planning, do not tune tables here.
+  - **brain-only-WAIT cycles are reviewed INDIVIDUALLY** against `brain_text`
+    (populated only in `mech_shadow`): each is either a mech MISS or a brain
+    HALLUCINATION — the two July-8 failure classes. A brain-only-WAIT that reads
+    as a brain hallucination is retirement evidence; one that reads as a mech miss
+    is a §1-table concern.
+  - **reference-health (mech_shadow only):** `reference_failures` (NULL brain =
+    reference-call failure) and `brain_malformed` (ungrammatical brain directive)
+    are counted, never hidden — both are brain-retirement evidence. A brain that
+    frequently fails or emits malformed directives strengthens the retirement case.
+- **Replay caveat (do NOT read the replay as the diff).** The replay reconstructs
+  from staging panel/fusion rows only; the ctx (price/value-area/events/options)
+  and the **ladder** were never persisted, so the reversal-candidate gate can
+  never arm and every reconstructed cycle skews BALANCE/WAIT. The current report
+  shows 87/87 cycles reconstructed with the July-8 ~17:00Z cycle present
+  (`dabd60df…`, brain REVERSAL_TOP/SHORT vs ladder-blind mech BALANCE/WAIT) — that
+  divergence is a ladder-absence artifact, NOT the §1.10 flip. **The live
+  `mech_shadow` forward diff is the authoritative evidence; the replay is context.**
+- **OPERATOR CHECKPOINT (HARD STOP — reframed by the 2026-07-16 ruling).** After
+  **≥ 5 sessions of live `mech_shadow` diff** reviewed alongside the replay report,
+  the decision is the **BRAIN-RETIREMENT flip** (`AI_BRIEF_MODE=mech_shadow` →
+  `mech`, ending the brief-brain LLM spend):
+  - **approve retirement** → flip to `mech` (Commit D / D.4 seam; mech already
+    canonical under `mech_shadow`, so this only drops the reference brain call);
+  - **hold** → keep `mech_shadow` longer, gather more sessions;
+  - **bounce the §1 tables to a planning session** — with **rollback to `shadow`**
+    (brain resumes canonical, synthesizer keeps logging) if the mech directive
+    itself is in question.
+  The implementer NEVER adjusts the §1 tables; any table change is a planning act
+  requiring new evidence (the §1.10 July-8 REVERSAL_BOTTOM vector is canonical and
+  must survive any change).

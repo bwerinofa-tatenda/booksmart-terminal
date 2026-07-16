@@ -976,6 +976,152 @@ async def summarize_staging_specialist_findings(since: datetime) -> dict:
     return out
 
 
+# Conviction tier order (STRONG=0 … WAIT=3) for the ±1-tier distance in the
+# mech-vs-brain diff. Matches the market_macro.md:112-121 tier table ordering.
+_CONVICTION_TIER = {"STRONG": 0, "MODERATE": 1, "WEAK": 2, "WAIT": 3}
+
+
+async def summarize_mech_directive_diff(since: datetime) -> dict:
+    """Aggregate the mech-vs-brain directive diff over ``staging_mech_directives`` (Plan 3 C.1).
+
+    Two independent cell families + a histogram, scoped by the STORED ``brief_mode``
+    column (mode is NEVER inferred from NULL brain fields):
+
+    * **Match cells** (bias/regime match rate, conviction exact + ±1-tier rate,
+      mean ``|Δprimary_p|``, WAIT-agreement counts) compute over EVERY row whose
+      paired ``brain_*`` field is populated, regardless of ``brief_mode`` — the
+      mech-vs-brain comparison is the same cell whether the brain was canonical
+      (``shadow`` rows) or the reference (``mech_shadow`` rows). ``mech``-mode rows
+      (``brain_*`` NULL by design) and ``mech_shadow`` reference-failure rows
+      (``brain_*`` NULL) both fall out of these cells naturally via the
+      per-field-populated gate.
+    * **Rule-fire histogram** counts every fired/suspended rule id over ALL rows,
+      including ``mech``-mode rows (the synthesizer keeps logging after retirement).
+    * **Reference-health** (``mech_shadow`` rows ONLY): a NULL ``brain_regime`` is a
+      reference-call failure; ``brain_malformed`` true is an ungrammatical brain
+      directive — both are brain-retirement evidence, counted (never hidden).
+
+    The ±1-tier rate is the CUMULATIVE within-one-tier rate (tier distance ≤ 1, so
+    it includes the exact matches). Best-effort: any error yields the zeroed
+    summary; reads are keyset-paged (never a full-table load).
+    """
+    out = {
+        "rows": 0,
+        # match cells — per-field-populated denominators (any brief_mode).
+        "bias_compared": 0,
+        "bias_match_rate": 0.0,
+        "regime_compared": 0,
+        "regime_match_rate": 0.0,
+        "conviction_compared": 0,
+        "conviction_exact_rate": 0.0,
+        "conviction_within_one_rate": 0.0,
+        "dp_compared": 0,
+        "mean_abs_dp": 0.0,
+        # WAIT-agreement (over conviction-comparable rows) — the safety cell.
+        "wait_both": 0,
+        "wait_brain_only": 0,
+        "wait_mech_only": 0,
+        # rule-fire histogram — EVERY row.
+        "rule_fire_histogram": {},
+        # reference-health — mech_shadow rows ONLY.
+        "mech_shadow_rows": 0,
+        "reference_failures": 0,
+        "brain_malformed": 0,
+    }
+    if not bd_ready():
+        bd_degraded("summarize_mech_directive_diff")
+        return out
+    try:
+        bias_hits = 0
+        regime_hits = 0
+        conv_exact = 0
+        conv_within_one = 0
+        dp_sum = 0.0
+        hist: dict[str, int] = {}
+        async with get_bd_session() as db:
+            async for r in _iter_by_id(
+                db,
+                StagingMechDirectiveModel,
+                [StagingMechDirectiveModel.generated_at >= since],
+            ):
+                out["rows"] += 1
+
+                # Rule-fire histogram — EVERY row (incl. mech-mode). Each entry is
+                # ``"<id> <note>"``; the id is the leading token ("R1", "R3/R8", …).
+                try:
+                    fired = json.loads(r.rules_fired) if r.rules_fired else []
+                except (ValueError, TypeError):
+                    fired = []
+                if isinstance(fired, list):
+                    for entry in fired:
+                        rid = str(entry).split(" ", 1)[0]
+                        if rid:
+                            hist[rid] = hist.get(rid, 0) + 1
+
+                # Match cells — gate per paired brain field. A populated field means
+                # a brain read happened this cycle (canonical or reference); NULL
+                # (mech mode, or a failed mech_shadow reference) drops out here and is
+                # accounted for in reference-health below.
+                if r.brain_bias is not None:
+                    out["bias_compared"] += 1
+                    if r.match_bias:
+                        bias_hits += 1
+                if r.brain_regime is not None:
+                    out["regime_compared"] += 1
+                    if r.match_regime:
+                        regime_hits += 1
+                if r.brain_conviction is not None:
+                    out["conviction_compared"] += 1
+                    if r.match_conviction:
+                        conv_exact += 1
+                    m_tier = _CONVICTION_TIER.get(r.conviction)
+                    b_tier = _CONVICTION_TIER.get(r.brain_conviction)
+                    if (
+                        m_tier is not None
+                        and b_tier is not None
+                        and abs(m_tier - b_tier) <= 1
+                    ):
+                        conv_within_one += 1
+                    # WAIT-agreement (safety-relevant): mech-only-WAIT is the cell
+                    # that flags the synthesizer standing aside where the brain acted.
+                    mech_wait = r.conviction == "WAIT"
+                    brain_wait = r.brain_conviction == "WAIT"
+                    if mech_wait and brain_wait:
+                        out["wait_both"] += 1
+                    elif brain_wait:
+                        out["wait_brain_only"] += 1
+                    elif mech_wait:
+                        out["wait_mech_only"] += 1
+                if r.brain_primary_p is not None and r.primary_p is not None:
+                    out["dp_compared"] += 1
+                    dp_sum += abs(r.primary_p - r.brain_primary_p)
+
+                # Reference-health — mech_shadow rows ONLY (stored brief_mode, never
+                # inferred from NULL brain fields).
+                if r.brief_mode == "mech_shadow":
+                    out["mech_shadow_rows"] += 1
+                    if r.brain_regime is None:
+                        out["reference_failures"] += 1
+                    if r.brain_malformed:
+                        out["brain_malformed"] += 1
+
+        out["rule_fire_histogram"] = dict(sorted(hist.items()))
+        if out["bias_compared"]:
+            out["bias_match_rate"] = bias_hits / out["bias_compared"]
+        if out["regime_compared"]:
+            out["regime_match_rate"] = regime_hits / out["regime_compared"]
+        if out["conviction_compared"]:
+            out["conviction_exact_rate"] = conv_exact / out["conviction_compared"]
+            out["conviction_within_one_rate"] = (
+                conv_within_one / out["conviction_compared"]
+            )
+        if out["dp_compared"]:
+            out["mean_abs_dp"] = dp_sum / out["dp_compared"]
+    except Exception:  # pragma: no cover — defensive
+        logger.warning("summarize_mech_directive_diff failed", exc_info=True)
+    return out
+
+
 async def load_specialist_lineage(cycle_id: str) -> dict:
     """Return the connected lineage row set for one ``cycle_id`` (Phase 6/7).
 
