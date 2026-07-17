@@ -163,7 +163,8 @@ export function RegimeTransitionsRibbon({ product }: { product: ProductId }) {
         <RangePicker value={ctx} onChange={setCtx} maxDays={MAX_DAYS} />
         {truncated && (
           <Badge variant="neut" className="warn num">
-            TRUNCATED TO 5 PAGES
+            {/* RANGE pages older (5×1000); LIVE is a single un-paged limit:500 hydrate. */}
+            {ctx.mode === 'RANGE' ? 'TRUNCATED TO 5 PAGES' : 'SHOWING NEWEST 500'}
           </Badge>
         )}
       </div>
@@ -175,10 +176,15 @@ export function RegimeTransitionsRibbon({ product }: { product: ProductId }) {
       ) : status === 'idle' || status === 'loading' ? (
         <EmptyState title="loading regime transitions…" description="hydrating confirmed transitions" />
       ) : visible.length === 0 ? (
-        <EmptyState
-          title="no confirmed transitions"
-          description="the detector is dark until AI_REGIME_TRANSITION_ENABLED (Plan 2 rollout)"
-        />
+        ctx.mode === 'RANGE' ? (
+          // A live detector with an empty picked window — NOT the dark-detector state.
+          <EmptyState title="no confirmed transitions in range" />
+        ) : (
+          <EmptyState
+            title="no confirmed transitions"
+            description="the detector is dark until AI_REGIME_TRANSITION_ENABLED (Plan 2 rollout)"
+          />
+        )
       ) : (
         <Ribbon rows={visible} startS={startS} endS={endS} />
       )}

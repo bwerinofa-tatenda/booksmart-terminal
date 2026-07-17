@@ -126,6 +126,48 @@ describe('RegimeTransitionsRibbon #m-regime-transitions', () => {
     expect(text).toContain('the detector is dark until AI_REGIME_TRANSITION_ENABLED (Plan 2 rollout)');
   });
 
+  it('RANGE empty → a range-scoped empty state, DISTINCT from the LIVE dark-detector text', async () => {
+    const ds = createFakeDataSource();
+    ds.setReply('get_history', { instrument: 'GC', rows: [] });
+    const { container } = wrap(ds, <RegimeTransitionsRibbon product="gc" />);
+    // LIVE (default) shows the plan-verbatim dark-detector empty state.
+    await waitFor(() =>
+      expect(container.querySelector('#m-regime-transitions .empty')?.textContent ?? '').toContain(
+        'the detector is dark until AI_REGIME_TRANSITION_ENABLED (Plan 2 rollout)',
+      ),
+    );
+    // Switch to a RANGE window (1D preset) — a live detector with an empty picked window.
+    const seg = container.querySelector('.rangepicker .seg') as HTMLElement;
+    const oneDay = Array.from(seg.querySelectorAll('button')).find((b) => b.textContent === '1D') as HTMLElement;
+    fireEvent.click(oneDay);
+    await waitFor(() =>
+      expect(container.querySelector('#m-regime-transitions .empty')?.textContent ?? '').toContain(
+        'no confirmed transitions in range',
+      ),
+    );
+    // The RANGE empty must NOT reuse the dark-detector / enable-dependency wording.
+    const text = container.querySelector('#m-regime-transitions .empty')?.textContent ?? '';
+    expect(text).not.toContain('the detector is dark');
+    expect(text).not.toContain('AI_REGIME_TRANSITION_ENABLED');
+  });
+
+  it('LIVE truncated → honest "SHOWING NEWEST 500", NOT the RANGE "5 PAGES" badge', async () => {
+    const ds = createFakeDataSource();
+    // A full LIVE hydrate page (>= HYDRATE_LIMIT 500) → truncated, but LIVE is a single
+    // un-paged limit:500 fetch, so the "5 PAGES" wording would be a lie.
+    const rows = Array.from({ length: 500 }, (_, i) => ({
+      ...ONSET,
+      created_at: ISO(NOW - i * 10),
+      advisory_sent: false,
+    }));
+    ds.setReply('get_history', { instrument: 'GC', rows });
+    const { container } = wrap(ds, <RegimeTransitionsRibbon product="gc" />);
+    await waitFor(() => expect(container.querySelector('.rt-controls .badge.warn')).not.toBeNull());
+    const badge = container.querySelector('.rt-controls .badge.warn') as HTMLElement;
+    expect(badge.textContent).toContain('SHOWING NEWEST 500');
+    expect(badge.textContent).not.toContain('PAGES');
+  });
+
   it('query error → a DISTINCT error state (not the empty state)', async () => {
     const ds: DataSource = {
       subscribe: () => () => {},
