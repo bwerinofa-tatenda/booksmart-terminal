@@ -11,7 +11,7 @@
  * dark until AI_REGIME_TRANSITION_ENABLED).
  */
 
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Badge } from '../../components/Badge';
 import { EmptyState } from '../../components/EmptyState';
 import { ModuleCard } from '../../components/ModuleCard';
@@ -59,7 +59,10 @@ function ribbonWindow(ctx: TimeContext, rows: readonly RegimeTransitionRow[]): [
   for (const r of rows) if (r.createdAt != null && r.createdAt > newest) newest = r.createdAt;
   let end: number;
   if (newest <= 0) end = nowS;
-  else if (newest >= nowS - WINDOW_SECONDS) end = nowS; // recent data → live feel
+  // recent data → live feel. +1s edge slack: history rounds `created_at` (lib/historyRow,
+  // Math.round), so a just-fired frame can land at nowS+1 — without the slack it sits past
+  // `end` and stays invisible until the next re-render. +1s is imperceptible on a 24h axis.
+  else if (newest >= nowS - WINDOW_SECONDS) end = nowS + 1;
   else end = newest; // old data (mock / dead detector) → anchor to the newest transition
   return [end - WINDOW_SECONDS, end];
 }
@@ -76,9 +79,20 @@ function Triplet({ ok, label }: { ok: boolean; label: string }) {
   );
 }
 
-function RibbonTooltip({ row }: { row: RegimeTransitionRow }) {
+/**
+ * Tip edge clamp (§5W2 P14 review): the centered nowrap tip overflows the card near a track
+ * edge, so anchor it inward — right third → grow left, left third → grow right, middle →
+ * centered. Keeps a marker at >90% fully visible without measuring layout.
+ */
+function tipEdgeClass(leftPct: number): string {
+  if (leftPct >= 75) return ' edge-right';
+  if (leftPct <= 25) return ' edge-left';
+  return '';
+}
+
+function RibbonTooltip({ row, edgeClass }: { row: RegimeTransitionRow; edgeClass: string }) {
   return (
-    <div className="rt-tip num" role="tooltip">
+    <div className={`rt-tip num${edgeClass}`} role="tooltip">
       <div className="rt-tip-story">{regimeStory(row)}</div>
       {hasConjunction(row.kind) && (
         <div className="rt-tip-conj">
@@ -103,14 +117,37 @@ function Ribbon({
   const [hovered, setHovered] = useState<string | null>(null);
   const span = Math.max(1, endS - startS);
 
+  // Same-minute collision (§5W2 P14 review): one evaluate_minute stamps the SAME `created_at`
+  // on every (axis,window) confirmed that minute → identical left%, so markers stack on one
+  // pixel and only the topmost is hoverable. Fan same-`created_at` markers into a small vertical
+  // stack (CSS `--rt-stack`/`--rt-stack-size`) so each stays independently hoverable.
+  const stackSize = new Map<number, number>();
+  for (const r of rows) {
+    if (r.createdAt != null) stackSize.set(r.createdAt, (stackSize.get(r.createdAt) ?? 0) + 1);
+  }
+  const stackIdx = new Map<string, number>();
+  const seen = new Map<number, number>();
+  for (const r of rows) {
+    if (r.createdAt == null) continue;
+    const i = seen.get(r.createdAt) ?? 0;
+    seen.set(r.createdAt, i + 1);
+    stackIdx.set(regimeRowKey(r), i);
+  }
+
   return (
     <div className="rt-track">
       <div className="rt-marks">
         {rows.map((row) => {
           const key = regimeRowKey(row);
           const leftPct = clampPct((((row.createdAt ?? startS) - startS) / span) * 100);
+          const size = row.createdAt != null ? (stackSize.get(row.createdAt) ?? 1) : 1;
+          const stacked = size > 1;
+          const wrapStyle = {
+            left: `${leftPct}%`,
+            ...(stacked ? { '--rt-stack': stackIdx.get(key) ?? 0, '--rt-stack-size': size } : {}),
+          } as CSSProperties;
           return (
-            <div className="rt-mark-wrap" key={key} style={{ left: `${leftPct}%` }}>
+            <div className={`rt-mark-wrap${stacked ? ' stacked' : ''}`} key={key} style={wrapStyle}>
               <button
                 type="button"
                 className={`rt-mark ${regimeGradeClass(row.grade)}`}
@@ -128,7 +165,7 @@ function Ribbon({
                   </span>
                 )}
               </button>
-              {hovered === key && <RibbonTooltip row={row} />}
+              {hovered === key && <RibbonTooltip row={row} edgeClass={tipEdgeClass(leftPct)} />}
             </div>
           );
         })}

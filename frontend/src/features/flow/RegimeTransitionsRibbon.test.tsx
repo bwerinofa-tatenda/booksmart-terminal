@@ -168,6 +168,65 @@ describe('RegimeTransitionsRibbon #m-regime-transitions', () => {
     expect(badge.textContent).not.toContain('PAGES');
   });
 
+  it('same created_at rows (different axis/window) fan into distinct, independently hoverable markers', async () => {
+    // One evaluate_minute stamps the SAME created_at across axes/windows → identical left%.
+    const at = ISO(NOW - 3600);
+    const priceRow = { ...ONSET, created_at: at };
+    const volRow = { ...VOL_SHIFT, created_at: at };
+    const ds = createFakeDataSource();
+    ds.setReply('get_history', { instrument: 'GC', rows: [priceRow, volRow] });
+    const { container } = wrap(ds, <RegimeTransitionsRibbon product="gc" />);
+    await waitFor(() => expect(container.querySelectorAll('.rt-mark').length).toBe(2));
+
+    // Both wraps carry the collision-fan treatment with distinct stack indices.
+    const wraps = Array.from(container.querySelectorAll('.rt-mark-wrap')) as HTMLElement[];
+    expect(wraps.length).toBe(2);
+    expect(wraps.every((w) => w.classList.contains('stacked'))).toBe(true);
+    const idxs = wraps.map((w) => w.style.getPropertyValue('--rt-stack')).sort();
+    expect(idxs).toEqual(['0', '1']);
+    expect(wraps.every((w) => w.style.getPropertyValue('--rt-stack-size') === '2')).toBe(true);
+
+    // Each marker is independently hoverable → its own distinct story.
+    fireEvent.mouseEnter(container.querySelector('[data-kind="ONSET"]') as HTMLElement);
+    expect(container.querySelector('.rt-tip .rt-tip-story')?.textContent).toContain('BALANCED → TRENDING_UP');
+    fireEvent.mouseLeave(container.querySelector('[data-kind="ONSET"]') as HTMLElement);
+    fireEvent.mouseEnter(container.querySelector('[data-kind="VOL_SHIFT"]') as HTMLElement);
+    expect(container.querySelector('.rt-tip .rt-tip-story')?.textContent).toContain('QUIET → ELEVATED');
+  });
+
+  it('edge markers clamp the tooltip inward (flip); a mid marker stays centered', async () => {
+    // right ≈95.8% → grow left; mid ≈50% → centered; left ≈4% → grow right.
+    const rightRow = { ...ONSET, created_at: ISO(NOW - 3600) };
+    const midRow = { ...REVERSAL, created_at: ISO(NOW - 43200) };
+    const leftRow = { ...VOL_SHIFT, created_at: ISO(NOW - 82800) };
+    const ds = createFakeDataSource();
+    ds.setReply('get_history', { instrument: 'GC', rows: [rightRow, midRow, leftRow] });
+    const { container } = wrap(ds, <RegimeTransitionsRibbon product="gc" />);
+    await waitFor(() => expect(container.querySelectorAll('.rt-mark').length).toBe(3));
+
+    fireEvent.mouseEnter(container.querySelector('[data-kind="ONSET"]') as HTMLElement);
+    expect(container.querySelector('.rt-tip')?.classList.contains('edge-right')).toBe(true);
+    fireEvent.mouseLeave(container.querySelector('[data-kind="ONSET"]') as HTMLElement);
+
+    fireEvent.mouseEnter(container.querySelector('[data-kind="REVERSAL"]') as HTMLElement);
+    const midTip = container.querySelector('.rt-tip') as HTMLElement;
+    expect(midTip.classList.contains('edge-right')).toBe(false);
+    expect(midTip.classList.contains('edge-left')).toBe(false);
+    fireEvent.mouseLeave(container.querySelector('[data-kind="REVERSAL"]') as HTMLElement);
+
+    fireEvent.mouseEnter(container.querySelector('[data-kind="VOL_SHIFT"]') as HTMLElement);
+    expect(container.querySelector('.rt-tip')?.classList.contains('edge-left')).toBe(true);
+  });
+
+  it('a just-fired frame at nowS+1 is visible immediately (live-edge slack)', async () => {
+    // A frame whose created_at rounded up to nowS+1 must not fall past the live axis end.
+    const ds = createFakeDataSource();
+    ds.setReply('get_history', { instrument: 'GC', rows: [{ ...ONSET, created_at: ISO(NOW + 1) }] });
+    const { container } = wrap(ds, <RegimeTransitionsRibbon product="gc" />);
+    await waitFor(() => expect(container.querySelectorAll('.rt-mark').length).toBe(1));
+    expect(container.querySelector('#m-regime-transitions .badge')?.textContent).toBe('1');
+  });
+
   it('query error → a DISTINCT error state (not the empty state)', async () => {
     const ds: DataSource = {
       subscribe: () => () => {},

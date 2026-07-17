@@ -52,6 +52,12 @@
 .rt-marks{position:relative;height:40px;border-bottom:1px solid var(--line-soft)}
 .rt-mark-wrap{position:absolute;top:0;bottom:0;transform:translateX(-50%)}
 .rt-mark{display:flex;align-items:center;gap:2px;height:100%;padding:0 2px;background:none;border:none;cursor:pointer;line-height:1}
+/* same-minute collision fan: markers sharing a created_at (one evaluate_minute stamps the
+   same stamp across axes/windows) get a small vertical offset around the track center so each
+   sits in its own band and stays independently hoverable instead of occluding under the top one. */
+.rt-mark-wrap.stacked{display:flex;align-items:center}
+.rt-mark-wrap.stacked .rt-mark{height:auto;padding:1px 2px;
+  transform:translateY(calc((var(--rt-stack) - (var(--rt-stack-size) - 1) / 2) * 16px))}
 .rt-glyph{font-size:0.875rem;line-height:1}
 .rt-adv{font-size:0.5625rem;color:var(--ink-low)}
 /* grade → marker color (plan §5W2 P14) */
@@ -68,6 +74,9 @@
 .rt-tip{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);
   z-index:20;background:var(--bg3);border:1px solid var(--line);border-radius:3px;
   padding:6px 8px;min-width:180px;box-shadow:0 4px 14px rgba(0,0,0,.35);pointer-events:none}
+/* edge clamp: flip the centered tip inward near a track edge so it never overflows the card */
+.rt-tip.edge-right{left:auto;right:0;transform:none}
+.rt-tip.edge-left{left:0;right:auto;transform:none}
 .rt-tip-story{font-size:0.625rem;color:var(--ink);white-space:nowrap}
 .rt-tip-conj{display:flex;gap:8px;margin-top:5px;padding-top:4px;border-top:1px solid var(--line-soft)}
 .rt-ck{font-size:0.5625rem;letter-spacing:.04em}

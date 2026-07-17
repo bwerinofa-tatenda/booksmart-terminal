@@ -785,7 +785,17 @@ export function regimeTransitionFields(combo: RegimeCombo, rng: Rng): Record<str
     kind: combo.kind,
     // PRICE: returns_points (signed); VOL: range_points (positive).
     magnitude: roundTo(isVol ? randFloat(rng, 1, 20) : randFloat(rng, -8, 8), 1),
-    vol_regime: isVol ? null : pick(rng, ['QUIET', 'ELEVATED', 'EXPANDED'] as const),
+    // The same `vol_label` feeds BOTH the row's vol_regime and C1_VOL in the real detector
+    // (`_build_event` event_vol / `_compute_conjunction` c1 = vol_label ∈ {ELEVATED,EXPANDED}),
+    // so a PRICE conjunction row's C1 and vol_regime cannot disagree: c1 → ELEVATED/EXPANDED,
+    // ¬c1 → QUIET. VOL rows carry no vol_regime; non-conjunction kinds are unconstrained.
+    vol_regime: isVol
+      ? null
+      : combo.conj
+        ? combo.conj.c1
+          ? pick(rng, ['ELEVATED', 'EXPANDED'] as const)
+          : 'QUIET'
+        : pick(rng, ['QUIET', 'ELEVATED', 'EXPANDED'] as const),
     window_fill_pct: roundTo(randFloat(rng, 0.6, 1), 2),
     confirmed_minutes: 3,
     grade,
