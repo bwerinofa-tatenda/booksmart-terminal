@@ -567,6 +567,7 @@ Append to `tasks/OPERATOR-TODO.md`:
 - After §3.5 approval, GC enforce: change that one line to `archetype_construction: enforce`.
 - One-line rollback: change `enforce` back to `shadow`; Plan 1 base enforcement remains active, Plan 4 becomes observational immediately after operator restart.
 - ES/NQ remain `legacy`/absent. Their separate activation requires product-specific shadow samples and operator approval; no value reuse from GC.
+- ES/NQ early-soak option (operator ruling 2026-07-17, ALREADY appended to `tasks/OPERATOR-TODO.md` that day — Commit 4 must NOT duplicate it): at or after the §3.5 relaunch the operator may add `archetype_construction: shadow` to the ES/NQ profiles (valid against their shadow emission per §1.3) to begin accumulating the product-specific evidence their separate activation requires. Their enforce remains blocked by the §1.3 matrix until ES/NQ emission is enforce, plus their own evidence review and approval.
 
 No profile or environment file is edited by Commit 4. Relaunch is operator-only.
 
