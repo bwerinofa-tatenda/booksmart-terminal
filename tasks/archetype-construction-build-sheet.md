@@ -2,6 +2,7 @@
 
 **Status:** LOCKED (planned 2026-07-13)
 **Revision:** 2026-07-14 — Fable 5 max adversarial review + hardening: stale R7 references corrected (Plan 3's R7 is RESOLVED and carries the literal `R7_RESOLUTION:` marker this sheet's preflight greps); ruff-baseline bootstrap + H8 field-binding notes added; verbatim doctrine/code anchors inlined at the prompt/observer seams. All recipes, predicates, weights, thresholds, and parameters unchanged.
+**Revision:** 2026-07-17 — operator rulings closing two Commit-1 review items: §1.9 P3 `NOT_ASSESSABLE` amendment (F7 — the sheet was silent on P3's value when stop quality is unmeasurable) and §1.12 data-unavailable blessing + render rule (F3 scope extension — `required_stop: float | None`) with a matching Commit 4 test obligation in §4.2. No other recipe, predicate, weight, threshold, or parameter changed.
 **Anchor protocol:** every "Doctrine (verbatim)" and "Current code (verbatim)" block below must match its source file byte-exactly. Line numbers are orientation only — LOCATE BY MATCHING THE QUOTED TEXT. If a quoted block is not found exactly once in the named file, STOP-ON-GAP: report the file + section, do not improvise.
 **Planner:** GPT-5.6-sol xhigh (design authority — every recipe, predicate, weight, threshold, mode interaction, and parameter below is decided; do not redesign). Reviewed by Fable 5 max 2026-07-14.
 **Intended implementer:** Opus 4.8 xhigh. Execute literally. STOP-ON-GAP: if a cited shape differs, a required predecessor is absent, or two instructions cannot both hold, STOP and report; never improvise.
@@ -292,6 +293,8 @@ H11 is evaluated after counterfactual tier calculation but remains ordered after
 
 Shadow: these are recorded but excluded from behavioral net/tier. Enforce: add them to the existing post-Plan-2 net; floor/tier bands/clamp remain unchanged. This prevents excellent placement from manufacturing evidence.
 
+**P3_NOT_ASSESSABLE (operator ruling 2026-07-17, closes Commit-1 review F7):** the `-1.0` value applies only to an ASSESSED-and-invalid stop — H6 FAIL or `H7_STOP_INSIDE_VOID`. When stop quality is unmeasurable — no recipe selected (any H5 failure, including `H5_RECIPE_DATA_UNAVAILABLE`), no numeric stop, or H6/H7 `SKIPPED` — P3 is **NOT_ASSESSABLE**: the pure module returns `None` (`p3: float | None`), serialization records `p3: null`, and the §1.2 `counterfactual_net` formula treats a `None` P3 as ABSENT (the sum simply has no P3 term — it is not coerced to `0.0` or `-1.0`). Commit 2's decision JSON must make unassessable placements countable for §3.5 checkpoint evidence (the `p3: null` serialization suffices; do not add a fabricated numeric). Rationale: an H5 failure is already fully recorded by its own gate row; folding it into the stop-quality penalty double-counts one cause and corrupts the checkpoint's placement-quality evidence. §1.3's legacy rule ("P3/P4 are 0" when construction never runs) and P4's definition are unchanged. Penalty-only invariant intact: a `None` P3 adds nothing to any net.
+
 ### 1.10 Locked product parameters
 
 Common: event freshness 660s; future skew 5s; absorption persistence 0.50; baseline max age 90s; Tier-A block minimum age 60s; topology slop 1 tick; target match 1 tick; menu max 3 recipes/direction; rendered target suggestions max 5; path flush 60s; entry activation timeout 3600s; measurement horizon 3600s.
@@ -360,6 +363,8 @@ Shadow computes the menu after context assembly but does NOT add it to the LLM p
 The Task block adds: `Choose exactly one listed recipe. Emit "Construction Recipe: ID @ price" immediately before Entry Zone. Use only its stop side and canonical target prices. If none fits, NO SIGNAL: GATE_3.`
 
 Parse declaration only in the construction adapter with regex anchored to that line. Enforce H5 requires exact ID and anchor within one tick of the independently-selected candidate. Shadow records declaration if voluntarily present but does not require it. No `skills/*/trader_expert.md` file changes in this plan.
+
+**Data-unavailable candidates (operator blessing 2026-07-17, closes Commit-1 review F3 scope question):** Commit 1's normalized candidate carries `required_stop: float | None`, `None` exactly when `data_unavailable` (an otherwise-qualifying S3 lacking `break_extreme_price`) — publishing an anchor-derived stop for such a candidate would be the §0.5-forbidden "fall back to the level". The enforce menu must NEVER render a stop for a data-unavailable candidate: such candidates are excluded from the rendered `<construction_recipes>` section entirely (no line, hence no ID and no stop). They still occupy their offered slot for §1.4 independent selection — when one wins selection, enforce H5 fails `H5_RECIPE_DATA_UNAVAILABLE` (GATED) exactly as §0.5 mandates, whether or not the LLM declared some other listed recipe. They remain in `menu.candidates` telemetry throughout.
 
 ---
 
@@ -552,6 +557,7 @@ No approval means Plan 4 remains shadow. This is not a blocker to merge Commits 
 - Product tick clamp vectors: GC/ES/NQ exact half-bin/placement behavior; legacy/shadow remain current behavior.
 - Enforce emitted signal uses Plan-1 final tier and existing dedup/LOW broadcast semantics.
 - `TRANSITION_ALIGN` survives; Plan 2 transition never directly emits.
+- Data-unavailable render rule (§1.12, 2026-07-17): pin a vector where a data-unavailable S3 sits in the offered set — the rendered enforce menu contains neither its ID nor any stop derived from its anchor, it still wins §1.4 independent selection when nearest, and enforce H5 reports `H5_RECIPE_DATA_UNAVAILABLE`/GATED.
 
 ### 4.3 Operator handoff (no activation committed)
 
