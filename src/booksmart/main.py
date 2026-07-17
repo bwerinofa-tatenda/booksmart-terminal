@@ -5300,7 +5300,11 @@ async def main() -> None:
                         # TARGET_HIT / STOP_HIT, throttled to once per trade second.
                         second = int(event.exchange_timestamp.timestamp())
                         if second != last_signal_level_second:
-                            await orchestrator.check_signal_levels(active_instrument, event.price)
+                            await orchestrator.check_signal_levels(
+                                active_instrument,
+                                event.price,
+                                event.exchange_timestamp,
+                            )
                             last_signal_level_second = second
 
                     elif isinstance(event, BBOEvent):
@@ -5416,6 +5420,10 @@ async def main() -> None:
     killzone_ws_task = asyncio.create_task(killzone_ws_loop())
     # Single specialist-fed signal loop (the sole production path).
     signal_task = asyncio.create_task(specialist_live_signal_loop())
+    # Plan 4 §1.11 measurement-only observer: 60s flush of dirty placement paths
+    # (activation/target-cross/terminal already persist immediately). Inert when
+    # construction is legacy — no signal carries a placement_path then.
+    placement_path_flush_task = asyncio.create_task(orchestrator.placement_path_flush_loop())
     regime_transition_task = asyncio.create_task(regime_transition_loop())
     monitoring_task = asyncio.create_task(monitoring.run_loop())
     manual_brief_task = None
@@ -5453,6 +5461,7 @@ async def main() -> None:
         volume_profile_ws_task.cancel()
         killzone_ws_task.cancel()
         signal_task.cancel()
+        placement_path_flush_task.cancel()
         regime_transition_task.cancel()
         monitoring_task.cancel()
         if recorder_task:
