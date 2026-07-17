@@ -66,7 +66,7 @@ try {
   const nCards = await page.locator('#m-signals .sig-card').count();
   const nPlace = await page.locator('#m-signals .sig-place').count();
   check('at least the three forced placement sections render', nPlace >= 3);
-  check('some cards omit the Placement section (absent-key → no section)', nPlace <= nCards);
+  check('some cards omit the Placement section (absent-key → no section)', nPlace < nCards);
 
   const placeStates = await page.$$eval('#m-signals .sig-place', (els) =>
     els.map((e) => e.querySelector('.badge')?.textContent?.trim() ?? ''),

@@ -90,13 +90,18 @@ export function buildMockPlacement(rng: Rng, opts: MockPlacementOpts): Record<st
   // "entry never touched" TERMINAL that keeps activation/mfe/mae null).
   if (state === 'TERMINAL' && rng() < 0.18) {
     const termAt = emittedAtEpochS + 3600;
+    // Never activated ⇒ every observed print stayed STRICTLY OUTSIDE the inclusive entry zone
+    // [entry−tick, entry+tick] (an in-zone touch activates — path_metrics.py `_activation_price`).
+    // Push at least one full tick past the zone edge (entry ± 2·tick) so tick-rounding can't land
+    // inside. The timeout observe sets last_sample_price === terminal_price (one sampled price).
+    const awayPrice = rt(entry + (isLong ? -1 : 1) * (tick * 2 + randFloat(rng, 0, plannedRisk * 0.4)));
     return {
       ...base,
       last_sample_at: iso(termAt),
-      last_sample_price: rt(entry + (isLong ? -1 : 1) * randFloat(rng, 0, plannedRisk * 0.4)),
+      last_sample_price: awayPrice,
       sample_count: randInt(rng, 200, 3600),
       terminal_at: iso(termAt),
-      terminal_price: rt(entry + (isLong ? -1 : 1) * randFloat(rng, 0, plannedRisk * 0.4)),
+      terminal_price: awayPrice,
       terminal_reason: 'ENTRY_NOT_TOUCHED',
     };
   }
@@ -164,9 +169,12 @@ export function buildMockPlacement(rng: Rng, opts: MockPlacementOpts): Record<st
 
   // TERMINAL (with activation): the reason's coherent exit price.
   const termAtS = lastSampleS + randInt(rng, 1, 300);
+  // Terminal price is the last observed sample, which the sampler folds into the extrema in that
+  // SAME observe: for TARGET_LADDER_COMPLETE / HORIZON_60M / REVERSED it equals the favorable
+  // terminal extremum (max LONG / min SHORT). At a ladder completion the final-target cross IS
+  // that extremum ⇒ max_price === terminal_price; a value beyond the extremum is unreachable.
   const terminalPrice =
     reason === 'STOP_HIT' ? rt(stop)
-    : reason === 'TARGET_LADDER_COMPLETE' && farTarget !== null ? rt(farTarget)
     : isLong ? maxPrice
     : minPrice;
   return {

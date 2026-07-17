@@ -115,7 +115,10 @@ export function PlacementSection({
     `MFE ${fmtPrice(view.mfePoints, decimals)} pts${rMult !== null ? ` (${rMult.toFixed(1)}R)` : ''}`,
     `MAE ${fmtPrice(view.maePoints, decimals)} pts`,
   ];
-  if (t1cap !== null) nums.push(`T1 capture ${Math.round(t1cap * 100)}%`);
+  // T1 capture always renders, with an em-dash placeholder when undefined (mfe ≤ 0 / absent) so
+  // it stays consistent with the MFE/MAE siblings (fmtPrice renders "—"). The R-term omission
+  // above stays as-is — plan-blessed.
+  nums.push(`T1 capture ${t1cap !== null ? `${Math.round(t1cap * 100)}%` : '—'}`);
 
   return (
     <div className="sig-place">

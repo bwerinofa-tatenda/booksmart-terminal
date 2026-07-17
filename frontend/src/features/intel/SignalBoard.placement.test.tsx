@@ -185,10 +185,11 @@ describe('Placement section — absent-key byte identity + guards', () => {
     expect(board().container.querySelector('.pp-nums')?.textContent).not.toContain('R)');
   });
 
-  it('mfe 0 → T1 capture omitted (no absurd ε magnitude), R shows 0.0R', () => {
+  it('mfe 0 → T1 capture renders "—" (no absurd ε magnitude), R shows 0.0R', () => {
     seed(baseRaw({ placement_path: { ...ACTIVE_PATH, mfe_points: 0, max_price: 2650 } }));
     const nums = board().container.querySelector('.pp-nums')?.textContent ?? '';
-    expect(nums).not.toContain('T1 capture');
+    expect(nums).toContain('T1 capture —'); // em-dash placeholder, consistent with MFE/MAE siblings
+    expect(nums).not.toContain('T1 capture 0%'); // NOT a computed 0% / absurd ε magnitude
     expect(nums).toContain('(0.0R)');
   });
 
