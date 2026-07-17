@@ -38,6 +38,7 @@ from typing import Any, Callable
 from sqlalchemy import select
 
 from booksmart.core.booksmart_data_models import (
+    BdRegimeTransitionModel,
     FlowAbsorptionEventModel,
     LevelReactionModel,
     MarketBriefModel,
@@ -553,6 +554,36 @@ def normalize_signal_attempt_history(row: SignalAttemptModel) -> dict:
     }
 
 
+def normalize_regime_transition_history(row: BdRegimeTransitionModel) -> dict:
+    """regime_transitions row → the P14 ribbon wire shape (plan §5W2 P14-0).
+
+    Mirrors the durable ROW SUBSET the writer persists (core/models
+    ``regime_transition_to_row_dict``) so the live REGIME_TRANSITION frame and this
+    history domain share ONE client model. ``conjunction_json`` is the persisted JSON
+    STRING passed through VERBATIM (no server-side parse; the client parses the C1/C3/C4
+    triplet behind runtime guards); ``grade`` is the column the writer lifts out of the
+    conjunction record. ``direction`` is NOT a column and NOT on the wire — it is
+    reconstructible from ``new_label`` client-side (mirroring signals/regime_transitions
+    ``_price_direction``; VOL_SHIFT / vol-axis rows have none). The event's non-durable
+    ``message`` field is not persisted and is therefore absent.
+    """
+    return {
+        "created_at": _iso(row.created_at),
+        "axis": row.axis,
+        "window": row.window,
+        "previous_label": row.previous_label,
+        "new_label": row.new_label,
+        "kind": row.kind,
+        "magnitude": _f(row.magnitude),
+        "vol_regime": row.vol_regime,
+        "window_fill_pct": _f(row.window_fill_pct),
+        "confirmed_minutes": row.confirmed_minutes,
+        "grade": row.grade,
+        "conjunction_json": row.conjunction_json,
+        "advisory_sent": row.advisory_sent,
+    }
+
+
 def normalize_market_brief_summary(row: MarketBriefModel) -> dict:
     """market_briefs summary row (plan §4.4): id/created_at/brief_type/killzone.
 
@@ -871,6 +902,23 @@ DOMAINS: dict[str, _DomainSpec] = {
         "created_at",
         "bd",
         normalize_signal_attempt_history,
+        keying="optional",
+        product_stamped=True,
+    ),
+    # P14-0 Plan-2 regime-transitions domain (plan §5W2 P14-0): booksmart_data.regime_transitions,
+    # keyed on ``created_at`` (wire cursor). The detector stamps the row's ``instrument`` with the
+    # active CONTRACT symbol (main.py RegimeTransitionDetector(instrument=active_symbol), where
+    # active_symbol = active_instrument.split(":",1)[0] — e.g. "GCQ6", NOT the "GCQ6:COMEX" form
+    # signal_attempts/mech_directives stamp), so this keys like those product-stamped domains —
+    # keying="optional", filtering on the ``instrument`` column. ``product_stamped``: with no
+    # explicit instrument, scope to the process's own product root (prefix "GC%", which matches
+    # the bare-contract stamp too) instead of bleeding sibling products on the shared bd DB at
+    # ES/NQ relaunch. Same bd store as the P12-0/P13-0 domains.
+    "regime_transitions": _DomainSpec(
+        BdRegimeTransitionModel,
+        "created_at",
+        "bd",
+        normalize_regime_transition_history,
         keying="optional",
         product_stamped=True,
     ),

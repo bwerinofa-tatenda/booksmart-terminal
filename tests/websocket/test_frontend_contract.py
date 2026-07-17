@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 import pytest
 
 from booksmart.core.booksmart_data_models import (
+    BdRegimeTransitionModel,
     FlowAbsorptionEventModel,
     LevelReactionModel,
     MarketBriefModel,
@@ -115,6 +116,7 @@ def _serializer_event_payloads() -> dict[str, dict]:
             hedging=_ladder_hedging(), snapshot=_ladder_snapshot(), symbol="GC", timestamp=TS
         ),
         "KILLZONE_UPDATE": S.serialize(E.make_killzone_update()),
+        "REGIME_TRANSITION": S.serialize(E.make_regime_transition()),
     }
     return payloads
 
@@ -335,6 +337,13 @@ def _history_model_instances() -> dict[str, object]:
             veto_reason=None, bias_status="HOLDS", suppressed_duplicate=False,
             decision_json='{"emit": false, "final_tier": "LOW", "net": 1.0, "gates": {}, '
             '"components": {}, "primary_reason": "SCORE_BELOW_FLOOR", "mode": "enforce"}',
+        ),
+        "regime_transitions": BdRegimeTransitionModel(
+            created_at=TS, instrument="GCQ6", axis="PRICE", window="15m",
+            previous_label="BALANCED", new_label="DRIFT_UP", kind="ONSET", magnitude=3.5,
+            vol_regime="ELEVATED", window_fill_pct=0.9, confirmed_minutes=3, grade="WATCH",
+            conjunction_json='{"C1_VOL": true, "C3_FLOW": true, "C4_BRIEF": false, "grade": "WATCH"}',
+            advisory_sent=True,
         ),
     }
 

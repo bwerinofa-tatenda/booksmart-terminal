@@ -21,6 +21,7 @@ from booksmart.core.types import (
     LiquidityMarkerEvent,
     MarketBriefEvent,
     MarketHolidayEvent,
+    RegimeTransition,
     SignalGenerated,
     SignalUpdated,
     Side,
@@ -305,3 +306,36 @@ def make_level_reaction(*, naked: bool = False, scenario: str | None = "S1_CONFI
 
 def make_killzone_update(*, name: str = "NEW_YORK") -> KillzoneUpdate:
     return KillzoneUpdate(name=name, timestamp=TS)
+
+
+def make_regime_transition(
+    *,
+    axis: str = "PRICE",
+    window: str = "15m",
+    previous_label: str = "BALANCED",
+    new_label: str = "DRIFT_UP",
+    kind: str = "ONSET",
+    magnitude: float | None = 3.5,
+    vol_regime: str | None = "ELEVATED",
+    conjunction: dict | None = None,
+) -> RegimeTransition:
+    """A representative ONSET RegimeTransition with the REAL conjunction shape
+    (``_compute_conjunction`` keys C1_VOL/C3_FLOW/C4_BRIEF + grade)."""
+    if conjunction is None and kind in ("ONSET", "REVERSAL") and axis == "PRICE":
+        conjunction = {"C1_VOL": True, "C3_FLOW": True, "C4_BRIEF": False, "grade": "WATCH"}
+    return RegimeTransition(
+        instrument="GCQ6",
+        timestamp=TS,
+        axis=axis,
+        window=window,
+        previous_label=previous_label,
+        new_label=new_label,
+        magnitude=magnitude,
+        vol_regime=vol_regime,
+        window_fill_pct=0.9,
+        confirmed_minutes=3,
+        kind=kind,
+        direction="LONG" if new_label.endswith("_UP") else "SHORT" if new_label.endswith("_DOWN") else None,
+        conjunction=conjunction,
+        message=f"{axis} {window} {previous_label} -> {new_label} ({kind})",
+    )

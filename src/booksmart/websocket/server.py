@@ -34,6 +34,7 @@ from booksmart.core.types import (
     LiquidityMarkerEvent,
     MarketBriefEvent,
     MarketHolidayEvent,
+    RegimeTransition,
     SignalGenerated,
     SignalUpdated,
     SVIAlert,
@@ -129,6 +130,14 @@ EVENT_TYPES: list[type] = [
     LevelReactionEvent,
     # P3-0: the current trading session, published by the main.py killzone loop.
     KillzoneUpdate,
+    # P14-0: additive REGIME_TRANSITION bridge. A THIRD, purely READ-ONLY subscriber to
+    # the in-proc RegimeTransition event (serialize → broadcast), exactly as SVI_ALERT is
+    # bridged here. The "exactly ONE RegimeTransition subscriber" invariant (main.py §C.3)
+    # governs the advisory/persist path only — it forbids a second decide→send→INSERT
+    # handler racing the rate limiter, NOT a read-only WS broadcast (SVI_ALERT already runs
+    # its advisory + persistence + THIS WS subscriber side by side). Dark until the detector
+    # enables (AI_REGIME_TRANSITION_ENABLED): no event fires ⇒ zero behavioral change.
+    RegimeTransition,
 ]
 
 # Frontend v2 topic subscriptions (plan §4.2). ``subscribe`` replaces a
@@ -163,6 +172,7 @@ VALID_TOPICS = frozenset(
         "LEVEL_REACTION",
         "OPTIONS_LADDER",
         "KILLZONE_UPDATE",
+        "REGIME_TRANSITION",
     }
 )
 
@@ -232,6 +242,10 @@ class WebSocketServer:
         "LARGE_TRADE": 100,
         "LARGE_TRADE_FT": 100,
         "LEVEL_REACTION": 100,
+        # P14-0: confirmed regime transitions are rare (a K-minute-confirmed label change) —
+        # a short replay ring mirroring SVI_ALERT so a reconnecting Flow client re-sees the
+        # recent ribbon markers without a history round-trip.
+        "REGIME_TRANSITION": 50,
     }
 
     def __init__(

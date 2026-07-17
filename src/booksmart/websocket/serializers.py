@@ -7,6 +7,7 @@ field matching the ContractEventType union in frontend/src/types/events.ts.
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
@@ -26,6 +27,7 @@ from booksmart.core.types import (
     LiquidityMarkerEvent,
     MarketBriefEvent,
     MarketHolidayEvent,
+    RegimeTransition,
     SignalGenerated,
     SignalUpdated,
     SVIAlert,
@@ -933,4 +935,36 @@ def serialize_killzone_update(event: KillzoneUpdate) -> dict:
         "eventType": "KILLZONE_UPDATE",
         "ts": _serialize_datetime(event.timestamp),
         "name": event.name,
+    }
+
+
+# REGIME_TRANSITION — additive live broadcast (frontend v2 §5W2 P14-0). Mirrors the
+# durable ``regime_transitions`` ROW SUBSET (core/models.regime_transition_to_row_dict)
+# so a client consumes the live frame and the ``regime_transitions`` history domain with
+# ONE model: ``grade`` is lifted out of the conjunction record and ``conjunction_json`` is
+# its JSON exactly as the writer persists them. ``direction`` is deliberately NOT on the
+# wire (reconstructible from ``new_label`` client-side, per the model). ``advisory_sent``
+# is False on the live frame: the send decision is made by the combined advisory/persist
+# handler (main.py) at INSERT time — downstream of and independent from this read-only WS
+# bridge, so a live frame cannot carry it; the ✉ tick surfaces on history reload. Dark
+# until the detector enables (AI_REGIME_TRANSITION_ENABLED) — no event fires when off.
+@register(RegimeTransition)
+def serialize_regime_transition(event: RegimeTransition) -> dict:
+    """Serialize RegimeTransition to the REGIME_TRANSITION wire shape."""
+    conjunction = event.conjunction
+    return {
+        "eventType": "REGIME_TRANSITION",
+        "created_at": _serialize_datetime(event.timestamp),
+        "axis": event.axis,
+        "window": event.window,
+        "previous_label": event.previous_label,
+        "new_label": event.new_label,
+        "kind": event.kind,
+        "magnitude": event.magnitude,
+        "vol_regime": event.vol_regime,
+        "window_fill_pct": event.window_fill_pct,
+        "confirmed_minutes": event.confirmed_minutes,
+        "grade": conjunction.get("grade") if conjunction else None,
+        "conjunction_json": json.dumps(conjunction) if conjunction else None,
+        "advisory_sent": False,
     }
