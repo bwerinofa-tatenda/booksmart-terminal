@@ -40,7 +40,7 @@ const SECTION_TOPICS: Record<SectionId, readonly ContractEventType[]> = {
     'SWEEP',
     'VOLUME_PROFILE',
   ],
-  flow: ['COB_SNAPSHOT', 'REGIME_UPDATE', 'SVI_ALERT', 'LIQUIDITY_MARKER'],
+  flow: ['COB_SNAPSHOT', 'REGIME_UPDATE', 'SVI_ALERT', 'LIQUIDITY_MARKER', 'REGIME_TRANSITION'],
   orderflow: [
     'ABSORPTION',
     'SWEEP',

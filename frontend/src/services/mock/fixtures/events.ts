@@ -720,6 +720,98 @@ function buildKillzoneUpdate(): Record<string, unknown> {
   };
 }
 
+/* -- REGIME_TRANSITION (P14) ----------------------------------------------- */
+
+/**
+ * A coherent confirmed transition (mirrors `signals/regime_transitions.py`): the
+ * previous→new label pair is consistent with its `kind` per `price_kind`, ONSET/REVERSAL
+ * carry a conjunction record (REAL C1_VOL/C3_FLOW/C4_BRIEF keys) whose grade follows the
+ * detector's rule, every other kind has a null grade + null conjunction_json. The set covers
+ * ALL SIX kinds × the three grades + nulls, ONSET ▲/▼ (both directions), a ✉ advisory mix,
+ * and both axes — so the ribbon renders one of each. SHARED by the live emitter and the mock
+ * history domain so the two never drift.
+ */
+interface RegimeCombo {
+  axis: 'PRICE' | 'VOL';
+  window: string;
+  previous_label: string;
+  new_label: string;
+  kind: string;
+  conj?: { c1: boolean; c3: boolean; c4: boolean };
+  advisory: boolean;
+}
+
+export const REGIME_COMBOS: readonly RegimeCombo[] = [
+  { axis: 'PRICE', window: '15m', previous_label: 'BALANCED', new_label: 'TRENDING_UP', kind: 'ONSET', conj: { c1: true, c3: true, c4: true }, advisory: true },
+  { axis: 'PRICE', window: '30m', previous_label: 'BALANCED', new_label: 'DRIFT_DOWN', kind: 'ONSET', conj: { c1: true, c3: true, c4: false }, advisory: true },
+  { axis: 'PRICE', window: '1h', previous_label: 'BALANCED', new_label: 'DRIFT_UP', kind: 'ONSET', conj: { c1: false, c3: false, c4: false }, advisory: false },
+  { axis: 'PRICE', window: '15m', previous_label: 'TRENDING_UP', new_label: 'TRENDING_DOWN', kind: 'REVERSAL', conj: { c1: true, c3: true, c4: true }, advisory: true },
+  { axis: 'PRICE', window: '30m', previous_label: 'DRIFT_DOWN', new_label: 'DRIFT_UP', kind: 'REVERSAL', conj: { c1: true, c3: false, c4: true }, advisory: false },
+  { axis: 'PRICE', window: '1h', previous_label: 'TRENDING_DOWN', new_label: 'TRENDING_UP', kind: 'REVERSAL', conj: { c1: false, c3: true, c4: false }, advisory: false },
+  { axis: 'PRICE', window: '15m', previous_label: 'DRIFT_UP', new_label: 'TRENDING_UP', kind: 'ESCALATION', advisory: false },
+  { axis: 'PRICE', window: '30m', previous_label: 'TRENDING_UP', new_label: 'DRIFT_UP', kind: 'FADE', advisory: false },
+  { axis: 'PRICE', window: '15m', previous_label: 'DRIFT_UP', new_label: 'BALANCED', kind: 'FLAP_RESOLVE', advisory: false },
+  { axis: 'VOL', window: '30m', previous_label: 'QUIET', new_label: 'ELEVATED', kind: 'VOL_SHIFT', advisory: false },
+  { axis: 'VOL', window: '1h', previous_label: 'ELEVATED', new_label: 'EXPANDED', kind: 'VOL_SHIFT', advisory: true },
+  { axis: 'PRICE', window: '30m', previous_label: 'BALANCED', new_label: 'TRENDING_DOWN', kind: 'ONSET', conj: { c1: true, c3: true, c4: true }, advisory: true },
+];
+
+/** Detector grade rule (`_compute_conjunction`): ALIGNED = C1∧C3∧C4; WATCH = C1∧(C3≠C4); else MUTE. */
+function gradeFromConj(c1: boolean, c3: boolean, c4: boolean): string {
+  if (c1 && c3 && c4) return 'ALIGNED';
+  if (c1 && c3 !== c4) return 'WATCH';
+  return 'MUTE';
+}
+
+/** The 12 non-cursor / non-eventType wire fields for one transition (jittered magnitude etc.). */
+export function regimeTransitionFields(combo: RegimeCombo, rng: Rng): Record<string, unknown> {
+  const isVol = combo.axis === 'VOL';
+  let grade: string | null = null;
+  let conjunctionJson: string | null = null;
+  if (combo.conj) {
+    grade = gradeFromConj(combo.conj.c1, combo.conj.c3, combo.conj.c4);
+    conjunctionJson = JSON.stringify({
+      C1_VOL: combo.conj.c1,
+      C3_FLOW: combo.conj.c3,
+      C4_BRIEF: combo.conj.c4,
+      grade,
+    });
+  }
+  return {
+    axis: combo.axis,
+    window: combo.window,
+    previous_label: combo.previous_label,
+    new_label: combo.new_label,
+    kind: combo.kind,
+    // PRICE: returns_points (signed); VOL: range_points (positive).
+    magnitude: roundTo(isVol ? randFloat(rng, 1, 20) : randFloat(rng, -8, 8), 1),
+    vol_regime: isVol ? null : pick(rng, ['QUIET', 'ELEVATED', 'EXPANDED'] as const),
+    window_fill_pct: roundTo(randFloat(rng, 0.6, 1), 2),
+    confirmed_minutes: 3,
+    grade,
+    conjunction_json: conjunctionJson,
+    advisory_sent: combo.advisory,
+  };
+}
+
+// Mock live REGIME_TRANSITION frames land in the hour just AFTER the mock history series'
+// newest cursor (== mock/history HISTORY_ANCHOR_S) so the ribbon's 24h axis shows the
+// hydrated history + the live appends in ONE era. A wall-clock `new Date()` cursor would jump
+// the axis ~50 days past every history marker (the mock history is anchored in the fixed
+// past) — mirrors the mock bars' single-contiguous-series design. Real backends serialize
+// `created_at` as an ISO string ≈ now; the ribbon coerces it back via lib/historyRow either
+// way.
+const REGIME_LIVE_BASE_S = 1_780_000_000; // == mock/history HISTORY_ANCHOR_S
+
+function buildRegimeTransition(_product: ProductId, rng: Rng): Record<string, unknown> {
+  const combo = pick(rng, REGIME_COMBOS);
+  return {
+    eventType: 'REGIME_TRANSITION',
+    created_at: new Date((REGIME_LIVE_BASE_S + 3600 + randInt(rng, 0, 3600)) * 1000).toISOString(),
+    ...regimeTransitionFields(combo, rng),
+  };
+}
+
 /* -- dispatch -------------------------------------------------------------- */
 
 export type EventBuilder = (product: ProductId, rng: Rng) => Record<string, unknown>;
@@ -753,6 +845,7 @@ export const EVENT_BUILDERS: Record<ContractEventType, EventBuilder> = {
   LEVEL_REACTION: buildLevelReaction,
   OPTIONS_LADDER: buildOptionsLadder,
   KILLZONE_UPDATE: buildKillzoneUpdate,
+  REGIME_TRANSITION: buildRegimeTransition,
 };
 
 export function buildEvent(

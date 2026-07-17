@@ -45,6 +45,35 @@
   @keyframes rgflash-neut{from{background:color-mix(in srgb,var(--ink-mid) 10%,transparent)}to{background:transparent}}
 }
 
+/* regime transitions ribbon (#m-regime-transitions) — a horizontal time ribbon of
+   confirmed transitions on a 24h/RANGE axis. Grade → color; kind → glyph; ✉ = advisory. */
+.rt-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.rt-track{position:relative;padding:8px 6px 2px}
+.rt-marks{position:relative;height:40px;border-bottom:1px solid var(--line-soft)}
+.rt-mark-wrap{position:absolute;top:0;bottom:0;transform:translateX(-50%)}
+.rt-mark{display:flex;align-items:center;gap:2px;height:100%;padding:0 2px;background:none;border:none;cursor:pointer;line-height:1}
+.rt-glyph{font-size:0.875rem;line-height:1}
+.rt-adv{font-size:0.5625rem;color:var(--ink-low)}
+/* grade → marker color (plan §5W2 P14) */
+.rt-aligned .rt-glyph{color:var(--accent)}
+.rt-watch .rt-glyph{color:var(--warn)}
+.rt-mute .rt-glyph{color:var(--ink-low)}
+.rt-neut .rt-glyph{color:var(--ink-mid)}
+.rt-mark:hover .rt-glyph,.rt-mark:focus-visible .rt-glyph{filter:brightness(1.25)}
+.rt-mark:focus-visible{outline:1px solid var(--accent);outline-offset:1px;border-radius:2px}
+/* axis time labels */
+.rt-axis{display:flex;justify-content:space-between;margin-top:3px}
+.rt-axis-lbl{font-size:0.5625rem;letter-spacing:.06em;color:var(--ink-low)}
+/* hover tooltip — the full story + the C1/C3/C4 conjunction triplet */
+.rt-tip{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);
+  z-index:20;background:var(--bg3);border:1px solid var(--line);border-radius:3px;
+  padding:6px 8px;min-width:180px;box-shadow:0 4px 14px rgba(0,0,0,.35);pointer-events:none}
+.rt-tip-story{font-size:0.625rem;color:var(--ink);white-space:nowrap}
+.rt-tip-conj{display:flex;gap:8px;margin-top:5px;padding-top:4px;border-top:1px solid var(--line-soft)}
+.rt-ck{font-size:0.5625rem;letter-spacing:.04em}
+.rt-ck.ok{color:var(--bull)}
+.rt-ck.no{color:var(--bear)}
+
 /* detail routes (/flow/delta, /flow/svi) — RangePicker header + stacked cards */
 .detail-body{padding:14px 16px 24px;display:flex;flex-direction:column;gap:10px}
 .detail-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}

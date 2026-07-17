@@ -68,7 +68,8 @@ try {
   await page.waitForSelector('.grid .mod', { timeout: 15_000 });
   await page.waitForTimeout(5_000); // MID (1s) delta/svi/regime/cob + SLOW (3s) killzone
 
-  check('5 module cards', (await page.locator('.grid .mod').count()) === 5);
+  // 6 module cards: Delta · SVI · Regime · COB · SessionCVD + the P14 regime-transitions ribbon.
+  check('6 module cards', (await page.locator('.grid .mod').count()) === 6);
   check('delta table has 7 rungs', (await page.locator('#m-delta .dtable tbody tr').count()) === 7);
   check('regime table has 9 rungs', (await page.locator('#m-regime table tbody tr').count()) === 9);
 

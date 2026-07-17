@@ -20,6 +20,7 @@ import { SviModule } from './modules/SviModule';
 import { RegimeModule } from './modules/RegimeModule';
 import { CobModule } from './modules/CobModule';
 import { SessionCvdModule } from './modules/SessionCvdModule';
+import { RegimeTransitionsRibbon } from './RegimeTransitionsRibbon';
 import { useFlowLive } from './useFlowLive';
 import './flow.css';
 
@@ -97,6 +98,9 @@ function FlowDashboard({ product }: { product: ProductId }) {
           <SviModule product={product} svi={live.svi} />
           <RegimeModule regime={live.regime} />
           <CobModule cob={live.cob} markers={live.markers} decimals={decimals} />
+          {/* Directly under the Regime Monitor row (Regime 5 + COB 7): the span-12 ribbon
+              forms the next full-width row without disturbing the 5/7 pairing. */}
+          <RegimeTransitionsRibbon product={product} />
           <SessionCvdModule
             fullCvd={live.fullCvd}
             killzoneCvd={live.killzoneCvd}

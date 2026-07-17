@@ -51,6 +51,9 @@ const SLOW_EVENTS: ContractEventType[] = [
   'ECONOMIC_CALENDAR',
   'HEDGING_PRESSURE',
   'KILLZONE_UPDATE',
+  // P14: confirmed regime transitions are rare — emit on the slow cadence so the ribbon
+  // shows live appends (dedup against the hydrated 24h) without flooding.
+  'REGIME_TRANSITION',
 ];
 
 /** Under mock, serve the active-eligible products + the ES peek sibling. */

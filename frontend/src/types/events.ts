@@ -14,7 +14,7 @@
 
 import type { HelloData } from './hello';
 
-/** The exact 28 broadcast event keys of `ws_contract.events` (order matches the file). */
+/** The exact 29 broadcast event keys of `ws_contract.events` (order matches the file). */
 export const CONTRACT_EVENT_TYPES = [
   'HELLO',
   'TRADE',
@@ -44,6 +44,7 @@ export const CONTRACT_EVENT_TYPES = [
   'LEVEL_REACTION',
   'OPTIONS_LADDER',
   'KILLZONE_UPDATE',
+  'REGIME_TRANSITION',
 ] as const;
 
 export type ContractEventType = (typeof CONTRACT_EVENT_TYPES)[number];
@@ -396,6 +397,29 @@ export interface KillzoneUpdateEvent {
   name: string;
 }
 
+export interface RegimeTransitionEvent {
+  eventType: 'REGIME_TRANSITION';
+  /** ISO string; the P14 ribbon coerces it to epoch via `lib/historyRow` (the worker's
+   *  normalizeFrame coerces only `ts`/`timestamp`, so `created_at` stays ISO on the wire —
+   *  identical to the `regime_transitions` history cursor). */
+  created_at: string;
+  axis: string;
+  window: string;
+  previous_label: string;
+  new_label: string;
+  kind: string;
+  magnitude: number | null;
+  vol_regime: string | null;
+  window_fill_pct: number | null;
+  confirmed_minutes: number;
+  grade: string | null;
+  /** JSON STRING (the C1_VOL/C3_FLOW/C4_BRIEF/grade record) or null; client parses. */
+  conjunction_json: string | null;
+  /** Always false on the LIVE wire (the advisory decision is made downstream of this
+   *  read-only bridge, at persist time) — the ✉ tick surfaces on history reload. */
+  advisory_sent: boolean;
+}
+
 /** Maps each contract event type to its flat wire payload. */
 export interface WireEventMap {
   HELLO: HelloEvent;
@@ -426,6 +450,7 @@ export interface WireEventMap {
   LEVEL_REACTION: LevelReactionEvent;
   OPTIONS_LADDER: OptionsLadderEvent;
   KILLZONE_UPDATE: KillzoneUpdateEvent;
+  REGIME_TRANSITION: RegimeTransitionEvent;
 }
 
 /* -- consumed nested shapes (produced by the `types/guards.ts` guards) ----- */

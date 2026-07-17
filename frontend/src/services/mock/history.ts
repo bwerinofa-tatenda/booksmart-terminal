@@ -10,7 +10,7 @@
 import type { ProductId } from '../../products/registry';
 import type { ContractHistoryDomain } from '../../types/history';
 import { buildMockDecision } from './emissionDecision';
-import { MOCK_PRODUCT_FACTS } from './fixtures/events';
+import { MOCK_PRODUCT_FACTS, REGIME_COMBOS, regimeTransitionFields } from './fixtures/events';
 import { pick, randFloat, randInt, roundTo, roundToTick, seededStream, type Rng } from './prng';
 import { MOCK_SIGNAL_COUNT, mockSignalCode } from './signalIds';
 
@@ -48,6 +48,9 @@ const CURSOR_FIELD: Partial<Record<ContractHistoryDomain, string>> = {
   // P13-0 emission-decision domain: the wire cursor is `created_at` (history_api
   // `normalize_signal_attempt_history` → `_iso(row.created_at)`).
   signal_attempts: 'created_at',
+  // P14-0 regime-transitions domain: the wire cursor is `created_at` (history_api
+  // `normalize_regime_transition_history` → `_iso(row.created_at)`).
+  regime_transitions: 'created_at',
 };
 function cursorField(domain: ContractHistoryDomain): string {
   return CURSOR_FIELD[domain] ?? 'timestamp';
@@ -98,6 +101,11 @@ function cursorField(domain: ContractHistoryDomain): string {
  * `normalize_signal_attempt_history` → `_iso(row.created_at)`) feeds the #m-gated blocked-
  * attempts list; `useGatedAttempts` coerces it back via `lib/historyRow`. Left numeric the
  * real-backend ISO `created_at` reads as NaN and every gated row drops.
+ *
+ * P14-0 addition: `regime_transitions` (cursor `created_at`; real
+ * `normalize_regime_transition_history` → `_iso(row.created_at)`) feeds the
+ * #m-regime-transitions ribbon; `useRegimeTransitions` coerces it back via `lib/historyRow`.
+ * Left numeric the real-backend ISO `created_at` reads as NaN and every marker drops.
  */
 const ISO_CURSOR_DOMAINS: ReadonlySet<ContractHistoryDomain> = new Set([
   'absorption',
@@ -121,7 +129,12 @@ const ISO_CURSOR_DOMAINS: ReadonlySet<ContractHistoryDomain> = new Set([
   'staging_market_briefs',
   'mech_directives',
   'signal_attempts',
+  'regime_transitions',
 ]);
+
+/** Regime transitions are rare — space the synthetic series hourly (24 markers span the
+ *  ribbon's 24h window, ⇒ two full passes of the 12-combo cycle → every kind/grade shows). */
+const REGIME_STEP = 3600;
 
 /** Cursor step (seconds) per domain — spaces the synthetic series. */
 const STEP: Partial<Record<ContractHistoryDomain, number>> = {
@@ -138,6 +151,7 @@ const STEP: Partial<Record<ContractHistoryDomain, number>> = {
   mech_directives: 3_600,
   // Signal attempts fire per signal-loop tick — spaced ~15m so ~240 rows span ~2.5 days.
   signal_attempts: 900,
+  regime_transitions: REGIME_STEP,
 };
 function step(domain: ContractHistoryDomain): number {
   return STEP[domain] ?? 300;
@@ -698,6 +712,16 @@ const ROW_BUILDERS: Record<ContractHistoryDomain, RowBuilder> = {
       suppressed_duplicate: rng() < 0.08,
       decision_json: decisionJson,
     };
+  },
+  // One confirmed transition per hourly cursor, cycling the SHARED 12-combo set
+  // DETERMINISTICALLY by cursor index so any 12 consecutive rows (⊂ the ribbon's 24h/24-row
+  // window) cover ALL SIX kinds × the three grades + nulls, ONSET ▲/▼, and a ✉ advisory mix.
+  // Fields are EXACTLY the P14-0 regime_transitions contract set (magnitude/vol_regime jittered
+  // per-row; conjunction_json in the REAL C1_VOL/C3_FLOW/C4_BRIEF shape).
+  regime_transitions: (_p, rng, ts) => {
+    const idx = Math.round((HISTORY_ANCHOR_S - ts) / REGIME_STEP);
+    const combo = REGIME_COMBOS[((idx % REGIME_COMBOS.length) + REGIME_COMBOS.length) % REGIME_COMBOS.length];
+    return { created_at: ts, ...regimeTransitionFields(combo, rng) };
   },
 };
 
