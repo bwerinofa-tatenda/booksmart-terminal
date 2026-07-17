@@ -13,6 +13,7 @@ here drives a live monitor.
 
 from __future__ import annotations
 
+import json
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -599,6 +600,37 @@ def test_p3_boundary_vectors() -> None:
     # stop on the wrong side of the anchor boundary -> H6 fail -> P3 -1.0
     a = C.assess_construction(dict(base, stop_loss=3999.5), menu, 4000.0, p, require_declaration=False)
     assert a.stop_status == "H6_STOP_NOT_BEHIND_ANCHOR" and a.p3 == -1.0
+
+
+def test_p3_not_assessable_when_no_recipe_selected() -> None:
+    # §1.9 P3_NOT_ASSESSABLE ruling (2026-07-17): an H5 failure is fully recorded by
+    # its own gate row; folding it into the stop-quality penalty double-counts one
+    # cause. No recipe selected -> P3 is NOT_ASSESSABLE (None), NOT -1.0.
+    menu = C.ConstructionMenu(status="MENU_OK", live_reference=4000.0)  # no offered candidates
+    signal = {"signal_type": "LONG", "entry_price": 4000.0, "stop_loss": 3998.0, "targets": []}
+    a = C.assess_construction(signal, menu, 4000.0, _gc(), require_declaration=False)
+    assert a.recipe_status == "H5_NO_RECIPE"
+    assert a.selected_recipe_id is None
+    assert a.stop_status == "SKIPPED" and a.void_status == "SKIPPED"
+    assert a.p3 is None
+    assert a.to_json()["p3"] is None
+
+
+def test_p3_not_assessable_for_data_unavailable_s3() -> None:
+    # A data-unavailable S3 (no observed break_extreme) is selected and H5-gated as
+    # H5_RECIPE_DATA_UNAVAILABLE; H6/H7 SKIP because the stop rows refuse to score off
+    # the anchor. Stop quality is unmeasurable -> P3 is None (null in JSON), NOT the
+    # -1.0 that would double-count the already-recorded H5 failure.
+    menu = _menu(_lc_ctx("S3_CONFIRMED", 3999.0, "support", "A", 0.85, evidence={}))
+    signal = {"signal_type": "LONG", "entry_price": 4000.0, "stop_loss": 3998.7,
+              "targets": [{"price": 4004.8, "tier": "A"}]}
+    a = C.assess_construction(signal, menu, 4000.0, _gc(), require_declaration=False)
+    assert a.recipe_status == "H5_RECIPE_DATA_UNAVAILABLE"
+    assert a.selected_recipe_id == C.RECIPE_S3
+    assert a.stop_status == "SKIPPED" and a.void_status == "SKIPPED"
+    assert a.p3 is None
+    assert a.to_json()["p3"] is None
+    assert '"p3": null' in json.dumps(a.to_json())
 
 
 def test_p4_tier_and_omission_vectors() -> None:

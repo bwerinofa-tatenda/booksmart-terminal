@@ -319,7 +319,7 @@ class ConstructionAssessment:
     target_matches: tuple[dict, ...] = ()
     declaration: dict | None = None
     declaration_present: bool = False
-    p3: float = 0.0
+    p3: float | None = 0.0  # None == NOT_ASSESSABLE (§1.9 ruling); serializes to null
     p4: float = 0.0
 
     def to_json(self) -> dict:
@@ -1608,11 +1608,21 @@ def _p3(
     void_status: str,
     menu: ConstructionMenu,
     params: ConstructionParams,
-) -> float:
-    if selected is None or stop is None:
+) -> float | None:
+    # §1.9 P3_NOT_ASSESSABLE (operator ruling 2026-07-17, closes Commit-1 review
+    # F7): -1.0 applies ONLY to an ASSESSED-and-invalid stop — an H6 FAIL
+    # (H6_STOP_NOT_BEHIND_ANCHOR) or H7_STOP_INSIDE_VOID.
+    if stop_status == "H6_STOP_NOT_BEHIND_ANCHOR" or void_status == "H7_STOP_INSIDE_VOID":
         return -1.0
-    if stop_status != "PASS" or void_status == "H7_STOP_INSIDE_VOID":
-        return -1.0
+    # Unmeasurable stop quality is NOT_ASSESSABLE — return None (never 0.0 or -1.0)
+    # so the §1.2 counterfactual_net simply carries no P3 term. This covers: no
+    # recipe selected (any H5 failure — selected is None, or a data-unavailable
+    # recipe whose stop rows SKIP), no numeric stop, and H6/H7 SKIPPED (both hold
+    # the literal "SKIPPED" exactly when the stop is not assessable). Note
+    # SKIPPED_NO_VOID_GEOMETRY is NOT this case: with H6 PASS the basic boundary is
+    # known, so the stop is still graded below.
+    if selected is None or stop is None or stop_status == "SKIPPED" or void_status == "SKIPPED":
+        return None
     # ``required`` = the basic boundary extended outward through every known
     # intersected void interval.
     required = _away(selected.direction, selected.stop_reference, params.stop_buffer_ticks, params.tick)
