@@ -782,6 +782,10 @@ async def test_get_state_shape_matches_contract() -> None:
         "distance_ticks",
         "test_count",
         "evidence",
+        # Plan 4 §1.5 construction provenance.
+        "source_tags",
+        "zone_width_ticks",
+        "last_scenario_evidence",
     }
     assert row["price"] == LEVEL
     assert row["role"] == "support"
@@ -1180,3 +1184,99 @@ async def test_naked_approach_event_carries_provenance() -> None:
     assert ev.source_tags == ["dlo:0610"]
     assert ev.horizon == "daily"
     assert ev.level_age_days is not None
+
+
+# ── Plan 4 §1.5: break-extreme provenance + copied terminal evidence ─────────
+
+
+async def test_s3_downside_break_captures_min_extreme() -> None:
+    # Support trap: price pokes BELOW the level, deeper, then reclaims. The break
+    # extreme carried in S3 evidence is the furthest (minimum) mid beyond it.
+    d = _make()
+    await _approach_and_test(d)
+    await d.book_tick(mid=LEVEL - 0.60, size=10)  # pull + beyond -> BREAK_TEST
+    assert d.m.get_state()["tracked"][0]["state"] == BREAK_TEST
+    await d.book_tick(mid=LEVEL - 1.20, size=10)  # deeper poke -> new min extreme
+    await d.marker("STACKING", "BUY", price=LEVEL)
+    await d.trade(120, Side.BUY, price=LEVEL)  # reclaim prints back through
+    await d.book_tick(mid=LEVEL + 0.20, size=150)  # reclaimed (not beyond) -> S3
+
+    assert S3_CONFIRMED in d.scenarios()
+    ev = [e for e in d.events if e.scenario == S3_CONFIRMED][0]
+    assert ev.evidence["break_extreme_price"] == pytest.approx(LEVEL - 1.20)
+
+
+async def test_s3_upside_break_captures_max_extreme() -> None:
+    # Resistance trap mirror: price pokes ABOVE the level, higher, then reclaims.
+    # The break extreme is the maximum mid on an upside break.
+    bus = EventBus()
+    events: list[LevelReactionEvent] = []
+    bus.subscribe(LevelReactionEvent, lambda e: events.append(e))
+    m = LevelReactionMonitor(bus, _config(), instrument=INSTR)
+    book = FakeBook()
+    book.side = "SELL"  # resting ask (resistance)
+    m.update_tracked_levels([_resistance_row()])
+    d = _Driver(m, book, events)
+
+    await d.book_tick(mid=LEVEL - 1.0, size=200)  # approach from below
+    await d.trade(50, Side.BUY)  # buyers test resistance -> TEST
+    assert d.m.get_state()["tracked"][0]["state"] == TEST
+
+    await d.book_tick(mid=LEVEL + 0.60, size=10)  # pull + beyond up -> BREAK_TEST
+    assert d.m.get_state()["tracked"][0]["state"] == BREAK_TEST
+    await d.book_tick(mid=LEVEL + 1.30, size=10)  # higher poke -> new max extreme
+    await d.marker("STACKING", "SELL", price=LEVEL)
+    await d.trade(120, Side.SELL, price=LEVEL)  # reclaim (sell back down)
+    await d.book_tick(mid=LEVEL - 0.20, size=150)  # reclaimed -> S3
+
+    assert S3_CONFIRMED in d.scenarios()
+    ev = [e for e in d.events if e.scenario == S3_CONFIRMED][0]
+    assert ev.role == "resistance"
+    assert ev.evidence["break_extreme_price"] == pytest.approx(LEVEL + 1.30)
+
+
+async def test_break_extreme_cleared_on_reset_but_evidence_retained() -> None:
+    # After a terminal, the per-interaction extreme is cleared on recycle, but the
+    # copied terminal evidence is retained on the level and exposed in get_state.
+    d = _make()
+    await _approach_and_test(d)
+    await d.book_tick(mid=LEVEL - 0.60, size=10)  # BREAK_TEST, extreme seeded
+    await d.marker("STACKING", "BUY", price=LEVEL)
+    await d.trade(120, Side.BUY, price=LEVEL)
+    await d.book_tick(mid=LEVEL + 0.20, size=150)  # -> S3
+    assert S3_CONFIRMED in d.scenarios()
+
+    lvl = next(iter(d.m._tracked.values()))
+    assert lvl.state == TRACKING
+    assert lvl.break_extreme_price is None  # per-interaction field cleared on reset
+
+    row = d.m.get_state()["tracked"][0]
+    assert row["last_scenario_evidence"]["break_extreme_price"] == pytest.approx(
+        LEVEL - 0.60
+    )
+    assert row["source_tags"] is None  # ordinary level (no hi/lo tags)
+    assert row["zone_width_ticks"] == ZONE_W
+
+
+async def test_last_confirmation_carries_construction_provenance() -> None:
+    # Every last_confirmation now carries source_tags, zone_width_ticks, and the
+    # copied terminal evidence — under keys distinct from the VALUE_REJECT-only
+    # ``evidence`` / top-level ``flow_regime`` so the P4 dark-default is preserved.
+    row = _support_row(tier="A", sources=["resting", "dlo:0610"])
+    d = _make(row=row)
+    await _approach_and_test(d)
+    await d.book_tick(mid=LEVEL - 0.60, size=10)
+    await d.marker("STACKING", "BUY", price=LEVEL)
+    await d.trade(120, Side.BUY, price=LEVEL)
+    await d.book_tick(mid=LEVEL + 0.20, size=150)
+    assert S3_CONFIRMED in d.scenarios()
+
+    lc = d.m.get_state()["last_confirmation"]
+    assert lc["scenario"] == S3_CONFIRMED
+    assert lc["zone_width_ticks"] == ZONE_W
+    assert lc["source_tags"] == ["resting", "dlo:0610"]
+    assert lc["last_scenario_evidence"]["break_extreme_price"] == pytest.approx(
+        LEVEL - 0.60
+    )
+    assert "flow_regime" not in lc
+    assert "evidence" not in lc
