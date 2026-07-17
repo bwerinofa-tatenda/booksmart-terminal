@@ -229,7 +229,17 @@ def construction_params_for_product(
 
 @dataclass(frozen=True)
 class MachineRecipeCandidate:
-    """One normalized, qualified machine-event recipe candidate."""
+    """One normalized machine-event recipe candidate.
+
+    ``data_unavailable`` marks an otherwise-qualifying candidate whose recipe data
+    is incomplete — today only a Tier-A S3 at confidence >= 0.85 that carries no
+    numeric ``break_extreme_price`` (§1.5: "If S3 lacks the new extreme in shadow,
+    report H5_RECIPE_DATA_UNAVAILABLE; in enforce it fails. Do not fall back to the
+    level and falsely claim the stop is beyond the trap."). Such a candidate is
+    retained in telemetry and stays selectable (§1.4 "retain all normalized
+    candidates"), but H6/H7/P3 refuse to score a stop from its anchor and H5
+    reports ``H5_RECIPE_DATA_UNAVAILABLE``.
+    """
 
     recipe_id: str
     scenario: str
@@ -246,8 +256,12 @@ class MachineRecipeCandidate:
     story_label: str  # VALUE_EDGE / POC / DEFENDED_LEVEL
     priority: int
     origin: str  # last_confirmation / tracked / absorption
-    required_stop: float
+    # None exactly when ``data_unavailable``: there is no honest required stop to
+    # publish, and an anchor-derived number here would be the §1.5 fallback that
+    # falsely claims the stop is beyond the trap once a menu renders it.
+    required_stop: float | None
     target_suggestions: tuple[float, ...] = ()
+    data_unavailable: bool = False
 
 
 @dataclass(frozen=True)
@@ -384,8 +398,13 @@ def _fresh(age_seconds: float | None, params: ConstructionParams) -> bool:
     return -params.future_skew_s <= age_seconds <= params.event_freshness_s
 
 
+# §1.12: "Parse declaration only in the construction adapter with regex anchored to
+# that line." The declaration is emitted on its OWN line immediately before Entry
+# Zone, so the pattern is caret-anchored under re.MULTILINE: a menu echo, quoted
+# prose, or a mid-line mention inside a sentence can never parse as a declaration.
 _DECLARATION_RE = re.compile(
-    r"Construction\s+Recipe:\s*(?P<id>[A-Z0-9_]+)\s*@\s*(?P<price>[-+]?\d+(?:\.\d+)?)",
+    r"^[ \t]*Construction\s+Recipe:\s*(?P<id>[A-Z0-9_]+)\s*@\s*(?P<price>[-+]?\d+(?:\.\d+)?)",
+    re.MULTILINE,
 )
 
 
@@ -503,6 +522,12 @@ def _reaction_recipe(scenario: str, evidence: dict, tier, confidence, source_tag
     """Return (recipe_id, family) if the scenario qualifies, else None.
 
     family in {"reversal", "continuation"}; qualifiers per §1.4.
+
+    S3's §1.4 ``break_extreme_price`` qualifier is NOT applied here: an S3 that is
+    Tier-A at confidence >= 0.85 but carries no numeric extreme is still a
+    normalized candidate, flagged ``data_unavailable`` by the caller, so that §1.5's
+    mandated ``H5_RECIPE_DATA_UNAVAILABLE`` is producible and the S3 stays visible
+    in telemetry instead of being silently dropped.
     """
     tier = tier if isinstance(tier, str) else None
     conf = _as_float(confidence)
@@ -513,8 +538,7 @@ def _reaction_recipe(scenario: str, evidence: dict, tier, confidence, source_tag
             return (RECIPE_S1, "reversal")
         return None
     if scenario == _S3:
-        extreme = _as_float(evidence.get("break_extreme_price")) if isinstance(evidence, dict) else None
-        if tier == "A" and conf >= 0.85 and extreme is not None:
+        if tier == "A" and conf >= 0.85:
             return (RECIPE_S3, "reversal")
         return None
     if scenario == _S2:
@@ -564,6 +588,10 @@ def _collect_candidates(
             _as_float(evidence.get("break_extreme_price"))
             if isinstance(evidence, dict) else None
         )
+        # §1.5: an S3 without the observed new extreme is data-unavailable. The
+        # anchor is NOT a stop reference for it — the flag makes H6/H7/P3 refuse to
+        # score, so nothing ever claims the stop is beyond an unobserved trap.
+        data_unavailable = recipe_id == RECIPE_S3 and extreme is None
         stop_reference = extreme if (recipe_id == RECIPE_S3 and extreme is not None) else anchor_f
         candidate = _finalize_candidate(
             recipe_id=recipe_id,
@@ -582,6 +610,7 @@ def _collect_candidates(
             ranked_rows=ranked_rows,
             catalogue=catalogue,
             params=params,
+            data_unavailable=data_unavailable,
         )
         out.append(candidate)
 
@@ -667,10 +696,13 @@ def _finalize_candidate(
     *,
     recipe_id, scenario, direction, anchor, ts, age, confidence, role, tier,
     source_tags, break_extreme_price, stop_reference, origin, ranked_rows,
-    catalogue, params: ConstructionParams,
+    catalogue, params: ConstructionParams, data_unavailable: bool = False,
 ) -> MachineRecipeCandidate:
     story = _story_label(anchor, source_tags, ranked_rows, params)
-    required_stop = _away(direction, stop_reference, params.stop_buffer_ticks, params.tick)
+    required_stop = (
+        None if data_unavailable
+        else _away(direction, stop_reference, params.stop_buffer_ticks, params.tick)
+    )
     suggestions = _menu_suggestions(
         recipe_id, direction, anchor, story, catalogue, params,
     )
@@ -692,6 +724,7 @@ def _finalize_candidate(
         origin=origin,
         required_stop=required_stop,
         target_suggestions=suggestions,
+        data_unavailable=data_unavailable,
     )
 
 
@@ -908,12 +941,18 @@ def _mandatory_story_magnet(
     )
 
     if recipe_id == RECIPE_VP_EDGE:
-        # POC mandatory only when in path AND entry distance >= min_t1_ticks.
-        if poc is not None:
-            d_ticks = abs(poc.price - entry) / params.tick if params.tick else 0.0
-            if d_ticks >= params.min_t1_ticks:
-                return poc
-        return None
+        # §1.5: "POC is mandatory when it lies in direction, meets T1 floor, and is
+        # not beyond the farthest proposed target." The mandate attaches to ANY POC
+        # satisfying all three, so a nearer POC that fails the T1 floor must not
+        # mask a farther qualifying one — scan nearest-first for the first POC that
+        # SATISFIES, rather than testing only the nearest.
+        return _first(
+            m for m in usable
+            if _magnet_kind(m.source) == "POC"
+            and in_path(m)
+            and (abs(m.price - entry) / params.tick if params.tick else 0.0)
+            >= params.min_t1_ticks
+        )
     if recipe_id in (RECIPE_S3, RECIPE_S1):
         if story == "VALUE_EDGE":
             return poc
@@ -999,29 +1038,42 @@ def _assess_void(
     lvns: tuple[float, ...],
     params: ConstructionParams,
 ) -> tuple[str, list[tuple[float, float]]]:
-    """(void_status, intersected_boundable_intervals) for the anchor->stop segment."""
+    """(void_status, intersected_boundable_intervals) for the anchor->stop segment.
+
+    §1.7 evaluates "every known interval intersected by the segment from anchor to
+    proposed stop". The unit of intersection is the INTERVAL (the valley bounded by
+    its adjacent peaks), not the LVN point: a void whose LVN sits outside the
+    segment still straddles it whenever its bounding peaks do, and the stop must
+    clear it. An LVN with no bounding peak pair has no interval, so its only
+    geometry is its own point — it can merely SKIP, never pass or fail.
+    """
     if not lvns:
         return ("NO_VOID", [])
     lo, hi = (anchor, stop) if anchor <= stop else (stop, anchor)
-    seg_lvns = [p for p in lvns if lo - 1e-9 <= p <= hi + 1e-9]
-    if not seg_lvns:
-        return ("NO_VOID", [])
-    boundable: list[tuple[float, float]] = []
-    for p in seg_lvns:
+    intersected: list[tuple[float, float]] = []
+    unboundable_on_segment = False
+    for p in lvns:
         interval = _bounded_void(p, peaks)
-        if interval is not None:
-            boundable.append(interval)
-    if not boundable:
-        return ("SKIPPED_NO_VOID_GEOMETRY", [])
+        if interval is None:
+            if lo - 1e-9 <= p <= hi + 1e-9:
+                unboundable_on_segment = True
+            continue
+        lower, upper = interval
+        if lower <= hi + 1e-9 and upper >= lo - 1e-9:
+            intersected.append(interval)
+    if not intersected:
+        if unboundable_on_segment:
+            return ("SKIPPED_NO_VOID_GEOMETRY", [])
+        return ("NO_VOID", [])
     buffer = params.stop_buffer_ticks * params.tick
-    for lower, upper in boundable:
+    for lower, upper in intersected:
         if direction == "LONG":
             if stop > (lower - buffer) + 1e-9:  # stop not at/below lower_peak - buffer
-                return ("H7_STOP_INSIDE_VOID", boundable)
+                return ("H7_STOP_INSIDE_VOID", intersected)
         else:
             if stop < (upper + buffer) - 1e-9:  # stop not at/above upper_peak + buffer
-                return ("H7_STOP_INSIDE_VOID", boundable)
-    return ("PASS", boundable)
+                return ("H7_STOP_INSIDE_VOID", intersected)
+    return ("PASS", intersected)
 
 
 # ── Stop-hunt (§1.8 H8) ──────────────────────────────────────────────────────
@@ -1113,7 +1165,12 @@ def _assess_targets(
     usable = _usable_magnets(menu.catalogue, entry, direction, params)
     tol = params.target_match_ticks * params.tick
     matches: list[dict] = []
-    used_prices: list[float] = []
+    # §1.8 H9: "two targets resolve to one magnet" -> H9_DUPLICATE_MAGNET. The test
+    # is magnet IDENTITY, not target-price proximity: two targets can sit more than
+    # a match-tick apart from each other and still resolve to the same magnet.
+    # ``_usable_magnets`` has already deduped the catalogue, so each surviving
+    # magnet is a distinct instance and ``is`` identifies it exactly.
+    used_magnets: list[CanonicalMagnet] = []
     status = "PASS"
     duplicate = False
     unsourced = False
@@ -1166,9 +1223,9 @@ def _assess_targets(
         # An A/B-annotated target whose match lacks placement metadata.
         if declared_tier in ("A", "B") and magnet.placement_price is None:
             ranking_unavailable = True
-        if any(abs(price - up) <= tol + 1e-9 for up in used_prices):
+        if any(magnet is used for used in used_magnets):
             duplicate = True
-        used_prices.append(price)
+        used_magnets.append(magnet)
         matches.append(record)
 
     if unsourced:
@@ -1353,9 +1410,13 @@ def _assess_construction(
         )
 
     # ── H6 stop anchor ──────────────────────────────────────────────────────
+    # A data-unavailable recipe has no trustworthy stop reference (§1.5: "Do not
+    # fall back to the level and falsely claim the stop is beyond the trap"), so
+    # H6/H7 stay SKIPPED rather than scoring a boundary off the anchor.
+    stop_assessable = selected is not None and stop is not None and not selected.data_unavailable
     stop_status = "SKIPPED"
     stop_boundary = None
-    if selected is not None and stop is not None:
+    if stop_assessable:
         stop_boundary = _away(
             selected.direction, selected.stop_reference, params.stop_buffer_ticks, params.tick
         )
@@ -1367,7 +1428,7 @@ def _assess_construction(
 
     # ── H7 void ─────────────────────────────────────────────────────────────
     void_status = "SKIPPED"
-    if selected is not None and stop is not None:
+    if stop_assessable:
         void_status, _ = _assess_void(
             selected.anchor_price, stop, selected.direction,
             menu.void_peaks, menu.void_lvns, params,
@@ -1447,6 +1508,12 @@ def _select_recipe(
         )
     )
     selected = eligible[0]
+
+    # §1.5: the selected recipe's own data is incomplete (S3 with no observed
+    # extreme). No substitution of a lower-priority "more convenient" event is
+    # permitted (§1.4), so this reports rather than re-selects.
+    if selected.data_unavailable:
+        return "H5_RECIPE_DATA_UNAVAILABLE", selected
 
     if direction is None or selected.direction != direction:
         return "H5_RECIPE_DIRECTION", selected

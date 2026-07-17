@@ -276,14 +276,68 @@ def test_story_precedence() -> None:
 # ── 6. S3 missing extreme -> unavailable, never anchor fallback ───────────────
 
 
-def test_s3_missing_extreme_not_a_recipe() -> None:
-    # No break_extreme_price -> S3 does not qualify (and never uses the anchor).
+@pytest.mark.parametrize("evidence", [{}, {"break_extreme_price": None},
+                                      {"break_extreme_price": "n/a"}])
+def test_s3_missing_extreme_is_retained_but_data_unavailable(evidence) -> None:
+    # §1.4 retains ALL normalized candidates in telemetry; §1.5 says an S3 lacking
+    # the observed extreme is reported (H5_RECIPE_DATA_UNAVAILABLE), not silently
+    # dropped -- a dropped S3 is invisible AND makes the mandated code unproducible.
+    menu = _menu(_lc_ctx("S3_CONFIRMED", 3999.0, "support", "A", 0.85, evidence=evidence))
+    assert len(menu.candidates) == 1
+    cand = menu.candidates[0]
+    assert cand.recipe_id == C.RECIPE_S3
+    assert cand.data_unavailable is True
+    assert cand.break_extreme_price is None
+    # Never an anchor fallback: no required stop is published for it at all.
+    assert cand.required_stop is None
+    # It is still offered, so the §1.4 selection can choose it.
+    assert cand in menu.offered
+
+
+def test_s3_missing_extreme_reports_data_unavailable_not_no_recipe() -> None:
     menu = _menu(_lc_ctx("S3_CONFIRMED", 3999.0, "support", "A", 0.85, evidence={}))
-    assert menu.candidates == ()
-    # Non-numeric extreme also excluded.
+    signal = {"signal_type": "LONG", "entry_price": 4000.0, "stop_loss": 3998.7,
+              "targets": [{"price": 4004.8, "tier": "A"}]}
+    a = C.assess_construction(signal, menu, 4000.0, _gc(), require_declaration=False)
+    assert a.recipe_status == "H5_RECIPE_DATA_UNAVAILABLE"
+    assert a.selected_recipe_id == C.RECIPE_S3  # visible, not swallowed
+    # "Do not fall back to the level and falsely claim the stop is beyond the trap":
+    # the stop rows refuse to score off the anchor.
+    assert a.stop_status == "SKIPPED"
+    assert a.stop_boundary is None
+    assert a.void_status == "SKIPPED"
+
+
+def test_data_unavailable_s3_is_not_substituted_by_lower_priority_event() -> None:
+    # §1.4: selection is (entry_distance, timestamp desc, priority) over the offered
+    # set, and "no fallback to a more convenient same-side event is allowed". The
+    # nearer data-unavailable S3 must NOT hand the slot to the farther valid S1.
+    ctx = {
+        "delta": {"last_price": 4000.0},
+        "level_reaction": {"last_confirmation": None, "tracked": [
+            {"last_scenario": "S3_CONFIRMED", "price": 3999.5, "role": "support",
+             "tier": "A", "confidence": 0.85, "last_scenario_ts": _ts(60.0),
+             "source_tags": None, "zone_width_ticks": 5, "last_scenario_evidence": {}},
+            {"last_scenario": "S1_CONFIRMED", "price": 3999.0, "role": "support",
+             "tier": "A", "confidence": 0.8, "last_scenario_ts": _ts(60.0),
+             "source_tags": None, "zone_width_ticks": 5, "last_scenario_evidence": {}},
+        ]},
+    }
+    menu = _menu(ctx)
+    signal = {"signal_type": "LONG", "entry_price": 4000.0, "stop_loss": 3998.7, "targets": []}
+    a = C.assess_construction(signal, menu, 4000.0, _gc(), require_declaration=False)
+    assert a.recipe_status == "H5_RECIPE_DATA_UNAVAILABLE"
+    assert a.selected_recipe_id == C.RECIPE_S3
+
+
+def test_s3_with_extreme_is_unaffected() -> None:
+    # Positive control: a complete S3 still constructs normally.
     menu = _menu(_lc_ctx("S3_CONFIRMED", 3999.0, "support", "A", 0.85,
-                         evidence={"break_extreme_price": None}))
-    assert menu.candidates == ()
+                         evidence={"break_extreme_price": 3997.0}))
+    cand = menu.candidates[0]
+    assert cand.data_unavailable is False
+    assert cand.stop_reference == 3997.0
+    assert cand.required_stop == pytest.approx(3997.0 - 0.2)
 
 
 # ── 7. canonical catalogue / dedupe / placement / options / raw-rank ─────────
@@ -633,6 +687,510 @@ def test_entry_not_live_and_topology() -> None:
     # LONG entry below the anchor (wrong side) -> H5_ENTRY_TOPOLOGY
     a = C.assess_construction(dict(base, entry_price=3998.0), menu, 3998.0, p, require_declaration=False)
     assert a.recipe_status == "H5_ENTRY_TOPOLOGY"
+
+
+# ── §1.10 full product table (every field, all three products) ───────────────
+
+
+_EXPECTED_PRODUCT_TABLE = {
+    "GC": dict(tick=0.10, entry_anchor_max_ticks=20, entry_live_tolerance_ticks=5,
+               low_risk_cap_ticks=5, stop_buffer_ticks=2, stop_slack_ticks=2,
+               stop_hunt_entry_ticks=5, stop_hunt_beyond_ticks=5, min_t1_ticks=30,
+               front_run_ticks=2, strong_front_run_ticks=3, block_min_size=20),
+    "ES": dict(tick=0.25, entry_anchor_max_ticks=16, entry_live_tolerance_ticks=2,
+               low_risk_cap_ticks=2, stop_buffer_ticks=1, stop_slack_ticks=1,
+               stop_hunt_entry_ticks=2, stop_hunt_beyond_ticks=2, min_t1_ticks=10,
+               front_run_ticks=1, strong_front_run_ticks=2, block_min_size=2000),
+    "NQ": dict(tick=0.25, entry_anchor_max_ticks=60, entry_live_tolerance_ticks=12,
+               low_risk_cap_ticks=12, stop_buffer_ticks=4, stop_slack_ticks=4,
+               stop_hunt_entry_ticks=12, stop_hunt_beyond_ticks=12, min_t1_ticks=75,
+               front_run_ticks=4, strong_front_run_ticks=6, block_min_size=50),
+}
+
+# §1.10 "Common": one set of values shared by every product.
+_EXPECTED_COMMON = dict(
+    event_freshness_s=660.0, future_skew_s=5.0, absorption_persistence_min=0.50,
+    baseline_max_age_s=90.0, block_min_age_s=60.0, topology_slop_ticks=1,
+    target_match_ticks=1, menu_max_per_direction=3, rendered_suggestions_max=5,
+)
+
+
+@pytest.mark.parametrize("product", ["GC", "ES", "NQ"])
+def test_locked_product_table_every_field(product) -> None:
+    expected = _EXPECTED_PRODUCT_TABLE[product]
+    # The module constant itself is the locked table.
+    assert C.LOCKED_PRODUCT_PARAMS[product] == expected
+    params = C.construction_params_for_product(
+        product,
+        tick=expected["tick"],
+        level_grid_ticks=expected["entry_anchor_max_ticks"],
+        min_t1_ticks=expected["min_t1_ticks"],
+        front_run_ticks=expected["front_run_ticks"],
+        strong_front_run_ticks=expected["strong_front_run_ticks"],
+        block_min_size=expected["block_min_size"],
+    )
+    assert params.product == product
+    for field, value in expected.items():
+        assert getattr(params, field) == value, f"{product}.{field}"
+    for field, value in _EXPECTED_COMMON.items():
+        assert getattr(params, field) == value, f"{product}.{field} (common)"
+
+
+def test_locked_product_table_has_exactly_three_products() -> None:
+    assert sorted(C.LOCKED_PRODUCT_PARAMS) == ["ES", "GC", "NQ"]
+
+
+# ── §1.4 freshness edges (660s inclusive, 5s future inclusive) ───────────────
+
+
+def test_freshness_edges_are_inclusive() -> None:
+    def fresh(age: float) -> bool:
+        return bool(_menu(_lc_ctx("S1_CONFIRMED", 3999.0, "support", "A", 0.80,
+                                  age=age)).candidates)
+
+    assert fresh(660.0) is True       # 660s exactly -> still fresh
+    assert fresh(660.1) is False      # just past the window
+    assert fresh(-5.0) is True        # 5s into the future -> still valid
+    assert fresh(-5.1) is False       # more than 5s ahead -> invalid
+
+
+# ── §1.4 offered cap: 3 per direction, opposite direction never pruned ───────
+
+
+def _tracked(scenario, price, role, *, conf=0.8, age=60.0, evidence=None):
+    return {"last_scenario": scenario, "price": price, "role": role, "tier": "A",
+            "confidence": conf, "last_scenario_ts": _ts(age), "source_tags": None,
+            "zone_width_ticks": 5, "last_scenario_evidence": evidence or {}}
+
+
+def test_offered_cap_three_per_direction_opposite_survives() -> None:
+    # Four LONG events crowd the live reference; one SHORT sits far away. The cap is
+    # applied PER DIRECTION, so same-direction volume must not prune the SHORT.
+    ctx = {
+        "delta": {"last_price": 4000.0},
+        "level_reaction": {"last_confirmation": None, "tracked": [
+            _tracked("S1_CONFIRMED", 3999.9, "support"),
+            _tracked("S1_CONFIRMED", 3999.8, "support"),
+            _tracked("S1_CONFIRMED", 3999.7, "support"),
+            _tracked("S1_CONFIRMED", 3999.0, "support"),
+            _tracked("S1_CONFIRMED", 4005.0, "resistance"),
+        ]},
+    }
+    menu = _menu(ctx)
+    assert len(menu.candidates) == 5  # telemetry retains ALL normalized candidates
+    longs = sorted(c.anchor_price for c in menu.offered if c.direction == "LONG")
+    shorts = [c.anchor_price for c in menu.offered if c.direction == "SHORT"]
+    assert longs == [3999.7, 3999.8, 3999.9]  # three nearest to the live reference
+    assert 3999.0 not in longs                # the fourth LONG is capped out
+    assert shorts == [4005.0]                 # farthest of all, yet still offered
+
+
+# ── §1.5 slot-five mandatory forcing in the prompt suggestions ───────────────
+
+
+def _mag(price, source, *, tier="C", origin="vp"):
+    return C.CanonicalMagnet(price=price, tier=tier, source=source, confluence=False,
+                             qualifies_t1=None, source_tags=None, raw_price=price,
+                             placement_price=None, origin=origin)
+
+
+# Magnets must sit more than one tick apart or the canonical dedupe collapses them.
+def _spread(n, start=3999.5, step=0.3):
+    return tuple(_mag(round(start + step * i, 2), "ranked", origin="ranked")
+                 for i in range(n))
+
+
+def test_menu_suggestions_force_mandatory_into_slot_five() -> None:
+    p = _gc()
+    # Six nearer non-POC magnets would fill all five slots; the mandatory VP-edge POC
+    # sits farther out and must displace slot five, then the list is re-sorted.
+    catalogue = _spread(6) + (_mag(4005.0, "poc"),)
+    out = C._menu_suggestions(C.RECIPE_VP_EDGE, "LONG", 3999.0, "VALUE_EDGE", catalogue, p)
+    assert len(out) == 5                       # never more than five rendered
+    assert 4005.0 in out                       # the mandatory POC is forced in
+    assert 4000.7 not in out                   # the sixth-nearest is displaced
+    assert list(out) == sorted(out)            # re-sorted nearest-first for a LONG
+
+
+def test_menu_suggestions_without_mandatory_take_five_nearest() -> None:
+    p = _gc()
+    catalogue = _spread(7)
+    out = C._menu_suggestions(C.RECIPE_S2, "LONG", 3999.0, "DEFENDED_LEVEL", catalogue, p)
+    assert len(out) == 5
+    assert list(out) == sorted(out)
+    assert list(out) == [3999.5, 3999.8, 4000.1, 4000.4, 4000.7]
+
+
+# ── §1.4 live-reference precedence chain ─────────────────────────────────────
+
+
+def _nq() -> C.ConstructionParams:
+    return C.construction_params_for_product(
+        "NQ", tick=0.25, level_grid_ticks=60, min_t1_ticks=75,
+        front_run_ticks=4, strong_front_run_ticks=6, block_min_size=50,
+    )
+
+
+def test_live_reference_prefers_delta_last_price() -> None:
+    ctx = {"delta": {"last_price": 4000.0},
+           "large_trades": {"last_seen_trade_price": 3990.0}}
+    assert _menu(ctx).live_reference == 4000.0
+
+
+@pytest.mark.parametrize("delta", [{}, {"last_price": 0.0}, {"last_price": -5.0},
+                                   {"last_price": None}])
+def test_live_reference_falls_back_to_large_trades(delta) -> None:
+    # Only a POSITIVE delta price wins; otherwise the large-trades tape is next.
+    ctx = {"delta": delta, "large_trades": {"last_seen_trade_price": 3990.0}}
+    assert _menu(ctx).live_reference == 3990.0
+
+
+def test_live_reference_reconstructs_heatmap_key_using_params_tick() -> None:
+    # above_price -> price_zone - distance_ticks*tick, using params.tick (never the
+    # GC-only helper fallback): the same rows resolve differently for GC vs NQ.
+    ctx = {"heatmap_key_levels": [
+        {"price_zone": 4005.0, "distance_ticks": 50, "above_price": True},
+    ]}
+    assert C.build_construction_menu(ctx, NOW, _gc()).live_reference == pytest.approx(4000.0)
+    assert C.build_construction_menu(ctx, NOW, _nq()).live_reference == pytest.approx(3992.5)
+
+
+def test_live_reference_heatmap_key_below_price_adds_distance() -> None:
+    ctx = {"heatmap_key_levels": [
+        {"price_zone": 3995.0, "distance_ticks": 50, "above_price": False},
+    ]}
+    assert C.build_construction_menu(ctx, NOW, _gc()).live_reference == pytest.approx(4000.0)
+
+
+def test_live_reference_picks_nearest_heatmap_key() -> None:
+    ctx = {"heatmap_key_levels": [
+        {"price_zone": 4005.0, "distance_ticks": 50, "above_price": True},
+        {"price_zone": 4001.0, "distance_ticks": 10, "above_price": True},
+    ]}
+    assert C.build_construction_menu(ctx, NOW, _gc()).live_reference == pytest.approx(4000.0)
+
+
+def test_no_positive_reference_yields_menu_data_unavailable() -> None:
+    # A perfectly good S1 exists, but with no live reference the menu offers nothing.
+    ctx = {
+        "level_reaction": {"last_confirmation": None,
+                           "tracked": [_tracked("S1_CONFIRMED", 3999.0, "support")]},
+    }
+    menu = _menu(ctx)
+    assert menu.status == "MENU_DATA_UNAVAILABLE"
+    assert menu.live_reference is None
+    assert menu.offered == ()
+    assert menu.candidates == ()
+    a = C.assess_construction(
+        {"signal_type": "LONG", "entry_price": 4000.0, "stop_loss": 3999.0, "targets": []},
+        menu, 4000.0, _gc(), require_declaration=False)
+    assert a.recipe_status == "H5_RECIPE_DATA_UNAVAILABLE"
+
+
+# ── §1.8 H11 story-magnet omission ───────────────────────────────────────────
+
+
+def _value_edge_ctx() -> dict:
+    # S1 tagged `val` -> VALUE_EDGE story -> the directional POC is mandatory.
+    return {
+        "delta": {"last_price": 4000.0},
+        "level_reaction": {"last_confirmation": None, "tracked": [
+            dict(_tracked("S1_CONFIRMED", 3999.0, "support"), source_tags=["val"]),
+        ]},
+        "heatmap_targets_ranked": [
+            {"price_zone": 4005.0, "placement_price": 4004.8, "above_price": True,
+             "tier": "A", "confluence": False, "qualifies_t1": True, "sources": ["resting"]},
+        ],
+        "volume_profile": {"poc": 4010.0, "session_high": 4015.0,
+                           "high_volume_nodes": [], "low_volume_nodes": []},
+    }
+
+
+def test_h11_story_magnet_omitted_when_in_path_poc_missing() -> None:
+    menu = _menu(_value_edge_ctx())
+    assert menu.candidates[0].story_label == "VALUE_EDGE"
+    # Ladder runs past the POC (to 4015) but never cites it -> omitted.
+    signal = {"signal_type": "LONG", "entry_price": 4000.0, "stop_loss": 3998.7,
+              "targets": [{"price": 4004.8, "tier": "A"}, {"price": 4015.0, "tier": "C"}]}
+    a = C.assess_construction(signal, menu, 4000.0, _gc(), require_declaration=False)
+    assert a.story_magnet_status == "H11_STORY_MAGNET_OMITTED"
+    assert a.story_magnet_price == 4010.0
+
+
+def test_h11_passes_when_story_magnet_cited() -> None:
+    menu = _menu(_value_edge_ctx())
+    signal = {"signal_type": "LONG", "entry_price": 4000.0, "stop_loss": 3998.7,
+              "targets": [{"price": 4004.8, "tier": "A"}, {"price": 4010.0, "tier": "C"},
+                          {"price": 4015.0, "tier": "C"}]}
+    a = C.assess_construction(signal, menu, 4000.0, _gc(), require_declaration=False)
+    assert a.story_magnet_status == "PASS"
+
+
+def test_h11_skips_story_magnet_beyond_farthest_target() -> None:
+    # §1.5 bounds the mandate by the farthest proposed target.
+    menu = _menu(_value_edge_ctx())
+    signal = {"signal_type": "LONG", "entry_price": 4000.0, "stop_loss": 3998.7,
+              "targets": [{"price": 4004.8, "tier": "A"}]}
+    a = C.assess_construction(signal, menu, 4000.0, _gc(), require_declaration=False)
+    assert a.story_magnet_status == "PASS"  # POC @4010 is past the ladder -> not mandatory
+
+
+# ── §1.9 P3 through-void extension + floor ───────────────────────────────────
+
+
+def _void_menu() -> C.ConstructionMenu:
+    # S1 @3999 (LONG); peaks {3995 (HVN), 4000.5 (POC)} bound the LVN @3996.
+    return _menu({
+        "delta": {"last_price": 4000.0},
+        "level_reaction": {"last_confirmation": None,
+                           "tracked": [_tracked("S1_CONFIRMED", 3999.0, "support")]},
+        "volume_profile": {"poc": 4000.5, "high_volume_nodes": [{"price": 3995.0}],
+                           "low_volume_nodes": [{"price": 3996.0}]},
+    })
+
+
+def test_p3_required_extends_through_intersected_void() -> None:
+    p = _gc()
+    menu = _void_menu()
+    base = {"signal_type": "LONG", "entry_price": 4000.0, "targets": []}
+    # The basic boundary is 3999 - 2t = 3998.8, but the segment crosses the void, so
+    # `required` extends out to lower_peak - buffer = 3994.8. A stop AT the extended
+    # requirement scores 0.0 — under the un-extended boundary it would be -0.5.
+    a = C.assess_construction(dict(base, stop_loss=3994.8), menu, 4000.0, p,
+                              require_declaration=False)
+    assert a.stop_status == "PASS"
+    assert a.void_status == "PASS"
+    assert a.p3 == 0.0
+    # Farther out than the extended requirement by more than the 2t slack -> -0.5.
+    a = C.assess_construction(dict(base, stop_loss=3994.5), menu, 4000.0, p,
+                              require_declaration=False)
+    assert a.stop_status == "PASS"
+    assert a.void_status == "PASS"
+    assert a.p3 == -0.5
+
+
+def test_p3_floor_is_minus_one_for_invalid_stop_rows() -> None:
+    p = _gc()
+    menu = _void_menu()
+    base = {"signal_type": "LONG", "entry_price": 4000.0, "targets": []}
+    # H7 alone -> -1.0
+    a = C.assess_construction(dict(base, stop_loss=3998.0), menu, 4000.0, p,
+                              require_declaration=False)
+    assert a.void_status == "H7_STOP_INSIDE_VOID"
+    assert a.p3 == -1.0
+    # H6 and H7 together -> still exactly -1.0 (never below the floor).
+    a = C.assess_construction(dict(base, stop_loss=3999.5), menu, 4000.0, p,
+                              require_declaration=False)
+    assert a.stop_status == "H6_STOP_NOT_BEHIND_ANCHOR"
+    assert a.p3 == -1.0
+
+
+# ── §1.9 P4 B-omission and floor ─────────────────────────────────────────────
+
+
+def test_p4_b_omitted_with_no_a_omitted() -> None:
+    p = _gc()
+    menu = C.ConstructionMenu(
+        status="MENU_OK", live_reference=4000.0,
+        catalogue=(
+            C.CanonicalMagnet(price=4004.8, tier="A", source="ranked", confluence=False,
+                              qualifies_t1=True, source_tags=None, raw_price=4005.0,
+                              placement_price=4004.8, origin="ranked"),
+            C.CanonicalMagnet(price=4008.0, tier="B", source="ranked", confluence=False,
+                              qualifies_t1=True, source_tags=None, raw_price=4008.0,
+                              placement_price=4008.0, origin="ranked"),
+            _mag(4010.0, "poc"),
+        ),
+    )
+    # T1 is the A (base 0); the A is cited so no A is omitted; the in-path B @4008 is
+    # omitted -> exactly -0.25 (the `elif` arm, not -0.50).
+    signal = {"signal_type": "LONG", "entry_price": 4000.0, "stop_loss": 3999.0,
+              "targets": [{"price": 4004.8, "tier": "A"}, {"price": 4010.0, "tier": "C"}]}
+    a = C.assess_construction(signal, menu, 4000.0, p, require_declaration=False)
+    assert a.p4 == pytest.approx(-0.25)
+
+
+def test_p4_floor_is_minus_one() -> None:
+    p = _gc()
+    menu = C.ConstructionMenu(
+        status="MENU_OK", live_reference=4000.0,
+        catalogue=(
+            C.CanonicalMagnet(price=4004.8, tier="A", source="ranked", confluence=False,
+                              qualifies_t1=True, source_tags=None, raw_price=4005.0,
+                              placement_price=4004.8, origin="ranked"),
+            _mag(4010.0, "poc"),
+        ),
+    )
+    # T1 C (-0.50) + omitted in-path A (-0.50) + declared-tier contradiction (-0.25)
+    # = -1.25, floored to -1.0.
+    signal = {"signal_type": "LONG", "entry_price": 4000.0, "stop_loss": 3999.0,
+              "targets": [{"price": 4010.0, "tier": "A"}]}
+    a = C.assess_construction(signal, menu, 4000.0, p, require_declaration=False)
+    assert a.p4 == -1.0
+
+
+# ── regression: F1 void interval intersection ────────────────────────────────
+
+
+def test_void_interval_intersects_segment_even_when_lvn_point_outside() -> None:
+    # §1.7 evaluates "every known interval intersected by the segment from anchor to
+    # proposed stop". The LVN point @3996 lies BELOW the 3998->4000 segment, but the
+    # interval it bounds (3995, 4000.5) straddles that segment, so the stop must
+    # clear it. Filtering on the LVN point instead returned a false NO_VOID.
+    p = _gc()
+    status, intervals = C._assess_void(4000.0, 3998.0, "LONG", (3995.0, 4000.5), (3996.0,), p)
+    assert status == "H7_STOP_INSIDE_VOID"
+    assert intervals == [(3995.0, 4000.5)]
+
+
+def test_void_interval_intersection_p3_is_minus_one() -> None:
+    # The same vector through the full assessment: -1.0, not the -0.5 the false
+    # NO_VOID produced.
+    menu = _void_menu()
+    signal = {"signal_type": "LONG", "entry_price": 4000.0, "stop_loss": 3998.0,
+              "targets": []}
+    a = C.assess_construction(signal, menu, 4000.0, _gc(), require_declaration=False)
+    assert a.stop_status == "PASS"          # stop IS behind the anchor boundary...
+    assert a.void_status == "H7_STOP_INSIDE_VOID"  # ...but parks inside the void
+    assert a.p3 == -1.0
+
+
+def test_void_not_reached_by_segment_does_not_fire() -> None:
+    # Guard against over-firing: a void wholly below the stop is never crossed by the
+    # anchor->stop segment, so it is not an intersected interval.
+    p = _gc()
+    status, intervals = C._assess_void(4000.0, 3998.0, "LONG", (3980.0, 3990.0), (3985.0,), p)
+    assert status == "NO_VOID"
+    assert intervals == []
+
+
+def test_void_mixed_geometry_boundable_cleared_passes() -> None:
+    # RECORDED TENSION (review finding 8, behavior deliberately unchanged): a cleared
+    # known interval coexisting with an unboundable on-segment LVN returns PASS.
+    p = _gc()
+    # Peaks bound 3996 only; the LVN @3999.5 has no upper peak -> unboundable.
+    status, _ = C._assess_void(4000.0, 3994.5, "LONG", (3995.0, 3997.0),
+                               (3996.0, 3999.5), p)
+    assert status == "PASS"
+
+
+# ── regression: F2 duplicate magnet identity ─────────────────────────────────
+
+
+def test_duplicate_magnet_detected_by_identity_not_target_price() -> None:
+    # §1.8 H9: "two targets resolve to one magnet". Both targets sit within the 1-tick
+    # match band of the single POC @4010 while being 1.6 ticks apart from EACH OTHER,
+    # so a target-price proximity test misses the duplicate entirely.
+    p = _gc()
+    menu = C.ConstructionMenu(
+        status="MENU_OK", live_reference=4000.0, catalogue=(_mag(4010.0, "poc"),),
+    )
+    targets = [{"price": 4009.92, "tier": None}, {"price": 4010.08, "tier": None}]
+    assert abs(4010.08 - 4009.92) > p.target_match_ticks * p.tick  # not price-adjacent
+    status, matches = C._assess_targets(targets, entry=4000.0, direction="LONG",
+                                        menu=menu, params=p)
+    assert status == "H9_DUPLICATE_MAGNET"
+    assert [m["matched_source"] for m in matches] == ["poc", "poc"]
+
+
+def test_distinct_magnets_are_not_duplicates() -> None:
+    # Control: two targets resolving to two different magnets must still PASS.
+    p = _gc()
+    menu = C.ConstructionMenu(
+        status="MENU_OK", live_reference=4000.0,
+        catalogue=(_mag(4010.0, "poc"), _mag(4015.0, "session_high")),
+    )
+    status, _ = C._assess_targets(
+        [{"price": 4010.0, "tier": None}, {"price": 4015.0, "tier": None}],
+        entry=4000.0, direction="LONG", menu=menu, params=p)
+    assert status == "PASS"
+
+
+# ── regression: F4 POC mandate is not masked by a nearer failing POC ─────────
+
+
+def test_vp_edge_poc_mandate_not_masked_by_nearer_failing_poc() -> None:
+    # §1.5: "POC is mandatory when it lies in direction, meets T1 floor, and is not
+    # beyond the farthest proposed target." A developing POC 5t away fails the 30t
+    # floor; testing only the NEAREST POC dropped the mandate and hid the session POC
+    # 35t away, which satisfies all three conditions.
+    p = _gc()
+    usable = [_mag(4000.5, "developing_poc"), _mag(4003.5, "poc")]
+    m = C._mandatory_story_magnet(C.RECIPE_VP_EDGE, "LONG", 4000.0, "VALUE_EDGE",
+                                  usable, p, farthest_signed=None)
+    assert m is not None and m.price == 4003.5
+
+
+def test_vp_edge_poc_mandate_picks_nearest_satisfying_poc() -> None:
+    p = _gc()
+    usable = [_mag(4000.5, "developing_poc"), _mag(4003.5, "poc"),
+              _mag(4008.0, "prior_poc")]
+    m = C._mandatory_story_magnet(C.RECIPE_VP_EDGE, "LONG", 4000.0, "VALUE_EDGE",
+                                  usable, p, farthest_signed=None)
+    assert m.price == 4003.5  # nearest of the two that SATISFY, not the nearest POC
+
+
+def test_vp_edge_poc_mandate_absent_when_no_poc_satisfies() -> None:
+    p = _gc()
+    usable = [_mag(4000.5, "developing_poc"), _mag(4001.0, "poc")]  # 5t and 10t: both < 30t
+    assert C._mandatory_story_magnet(C.RECIPE_VP_EDGE, "LONG", 4000.0, "VALUE_EDGE",
+                                     usable, p, farthest_signed=None) is None
+
+
+def test_vp_edge_poc_mandate_respects_farthest_target_bound() -> None:
+    p = _gc()
+    usable = [_mag(4000.5, "developing_poc"), _mag(4003.5, "poc")]
+    # Ladder stops at 2.0 -> the qualifying POC @4003.5 is beyond it -> not mandatory.
+    assert C._mandatory_story_magnet(C.RECIPE_VP_EDGE, "LONG", 4000.0, "VALUE_EDGE",
+                                     usable, p, farthest_signed=2.0) is None
+
+
+# ── regression: F6 declaration is anchored to its own line ───────────────────
+
+
+def test_declaration_parses_on_its_own_line() -> None:
+    assert C.parse_construction_declaration(
+        "Construction Recipe: S1_DEFENDED_REVERSAL @ 3999.0\nEntry Zone: 4000"
+    ) == {"recipe_id": "S1_DEFENDED_REVERSAL", "anchor": 3999.0}
+    # Indented is still its own line.
+    assert C.parse_construction_declaration(
+        "Trigger: bounce\n   Construction Recipe: S1_DEFENDED_REVERSAL @ 3999.0\n"
+    ) == {"recipe_id": "S1_DEFENDED_REVERSAL", "anchor": 3999.0}
+
+
+def test_menu_echo_does_not_parse_as_declaration() -> None:
+    # §1.12: the declaration regex is anchored to its line. An echo of the enforce
+    # menu block must never be mistaken for the model's choice.
+    raw = (
+        '<construction_recipes mode="enforce">\n'
+        '  S1_DEFENDED_REVERSAL dir:LONG story:POC anchor:3999.0\n'
+        '  event:S1_CONFIRMED age:60s conf:0.8\n'
+        '  stop:<=3998.8 targets:4004.8,4010.0\n'
+        '</construction_recipes>\n'
+        'NO SIGNAL: GATE_3\n'
+    )
+    assert C.parse_construction_declaration(raw) is None
+
+
+@pytest.mark.parametrize("raw", [
+    "I would pick Construction Recipe: S1_DEFENDED_REVERSAL @ 3999.0 if forced.",
+    'Instruction was "Construction Recipe: S1_DEFENDED_REVERSAL @ 3999.0" but I decline.',
+    "> Construction Recipe: S1_DEFENDED_REVERSAL @ 3999.0",
+])
+def test_mid_line_and_quoted_mentions_do_not_parse(raw) -> None:
+    assert C.parse_construction_declaration(raw) is None
+
+
+def test_enforce_rejects_prose_only_declaration() -> None:
+    # End to end: a prose mention is not a declaration, so enforce H5 still fails.
+    menu = _long_menu()
+    signal = {"signal_type": "LONG", "entry_price": 4000.0, "stop_loss": 3998.7,
+              "targets": [{"price": 4004.8, "tier": "A"}],
+              "raw_response": "My pick is Construction Recipe: S1_DEFENDED_REVERSAL @ 3999.0."}
+    a = C.assess_construction(signal, menu, 4000.0, _gc(), require_declaration=True)
+    assert a.declaration is None
+    assert a.declaration_present is False
+    assert a.recipe_status == "H5_DECLARATION_MISMATCH"
 
 
 def test_totality_on_malformed_inputs() -> None:
