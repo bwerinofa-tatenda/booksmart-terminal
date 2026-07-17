@@ -295,9 +295,10 @@ async def test_specialist_findings_page_under_256kib(store) -> None:
     assert len(json.dumps(out).encode("utf-8")) < 256 * 1024
 
 
-# ── mech_directives (P12-1 Plan 3): keying="optional", LEAN subset ─────────────
-# Unlike the P12-0 trio, this domain is product-stamped (instrument column) so it
-# keys like signal_events — filter on instrument ONLY when the request names one.
+# ── mech_directives (P12-1 Plan 3): keying="optional" + product_stamped, LEAN subset ──
+# Unlike the P12-0 trio, this domain is product-stamped (instrument column). With no
+# explicit instrument it scopes to the process's own product root (prefix), matching all of
+# a root's contracts across a roll while excluding sibling products.
 
 
 def _mech(generated_at, cycle_id, **overrides) -> StagingMechDirectiveModel:
@@ -322,6 +323,8 @@ async def test_mech_directives_registered_optional_keying() -> None:
     assert spec.store == "bd"
     assert spec.keying == "optional"
     assert spec.key_attr == "instrument"
+    # product_stamped: no-explicit requests scope to the process root (prefix), not bleed.
+    assert spec.product_stamped is True
 
 
 async def test_mech_directives_fields_and_ascending(store) -> None:
@@ -341,24 +344,33 @@ async def test_mech_directives_fields_and_ascending(store) -> None:
     assert "digest_text" not in rows[0]
 
 
-async def test_mech_directives_optional_instrument_scoping(store) -> None:
+async def test_mech_directives_product_root_prefix_scoping_and_rolls(store, monkeypatch) -> None:
+    """Rows are stamped with the RESOLVED CONTRACT (the mech row's ``instrument`` is the
+    orchestrator's ``active_instrument`` — e.g. ``GCQ6:COMEX``). With no explicit instrument
+    the domain scopes to THIS process's own root as a PREFIX, so both GC contracts match
+    across a roll while the sibling product is excluded — no cross-product bleed."""
+    from booksmart.websocket.history_api import HistoryApi
+
     bd, api = store
     await _add(
         bd,
-        _mech(BASE, "cyc-gc", instrument="GC"),
-        _mech(BASE, "cyc-es", instrument="ES"),
+        _mech(BASE, "cyc-gcq6", instrument="GCQ6:COMEX"),
+        _mech(BASE, "cyc-gcz6", instrument="GCZ6:COMEX"),  # prior contract
+        _mech(BASE, "cyc-esu6", instrument="ESU6:CME"),  # sibling product
     )
     before = int((BASE + timedelta(hours=1)).timestamp())
-    # No instrument → all rows (no cross-product filter), empty instrument label.
-    both = await api.get_history({"domain": "mech_directives", "before": before})
-    assert both["instrument"] == ""
-    assert {r["cycle_id"] for r in both["rows"]} == {"cyc-gc", "cyc-es"}
-    # An explicit instrument → product-scoped rows only.
+    # No explicit instrument → scope to the process root "GC" (prefix); both GC contracts,
+    # ES excluded.
+    monkeypatch.setattr(HistoryApi, "_active_root", staticmethod(lambda: "GC"))
+    default_scoped = await api.get_history({"domain": "mech_directives", "before": before})
+    assert default_scoped["instrument"] == "GC"
+    assert {r["cycle_id"] for r in default_scoped["rows"]} == {"cyc-gcq6", "cyc-gcz6"}
+    # An explicit sibling product → product-scoped rows only.
     scoped = await api.get_history(
         {"domain": "mech_directives", "before": before, "instrument": "ES"}
     )
     assert scoped["instrument"] == "ES"
-    assert {r["cycle_id"] for r in scoped["rows"]} == {"cyc-es"}
+    assert {r["cycle_id"] for r in scoped["rows"]} == {"cyc-esu6"}
 
 
 async def test_mech_directives_null_match_bias_passthrough(store) -> None:

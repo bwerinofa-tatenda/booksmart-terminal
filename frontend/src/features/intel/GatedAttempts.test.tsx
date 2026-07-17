@@ -77,6 +77,30 @@ describe('GatedAttempts #m-gated', () => {
     expect(text).toContain('emission enforcement is not active yet (Plan 1 ships in shadow)');
   });
 
+  it('an expanded row keeps its identity when a refetch prepends a newer row (FIX 4)', async () => {
+    const ds = createFakeDataSource();
+    // Start with ONE gated row A (older).
+    ds.setReply('get_history', { instrument: 'GCQ6', rows: [gatedRow(1_780_000_000, 0.5, 'H4_GEOMETRY')] });
+    const { container } = wrap(ds, <GatedAttempts product="gc" />);
+    fireEvent.click(container.querySelector('#m-gated .mbtn') as HTMLButtonElement); // expand module
+    await waitFor(() => expect(container.querySelectorAll('.gat-row').length).toBe(1));
+    // Open row A's DecisionPanel.
+    fireEvent.click(container.querySelector('.gat-row-head') as HTMLButtonElement);
+    expect(container.querySelector('.dec-panel')).not.toBeNull();
+    // A refetch PREPENDS a newer row B (shifting A from index 0 → 1). Index-based keying would
+    // swap the open panel to B; stable identity (signal_id ?? created_at+failed_gate) keeps it on A.
+    ds.setReply('get_history', {
+      instrument: 'GCQ6',
+      rows: [gatedRow(1_780_000_000, 0.5, 'H4_GEOMETRY'), gatedRow(1_780_000_600, 1.9, 'H3_ENTRY_FAR')],
+    });
+    ds.emit('gc', 'SIGNAL_CREATED', { signal_id: 'x' });
+    await waitFor(() => expect(container.querySelectorAll('.gat-row').length).toBe(2));
+    // Exactly one panel open, and it belongs to row A (gate H4_GEOMETRY), NOT the prepended B.
+    const openRows = [...container.querySelectorAll('.gat-row')].filter((r) => r.querySelector('.dec-panel'));
+    expect(openRows).toHaveLength(1);
+    expect(openRows[0].querySelector('.gat-gate')?.textContent).toBe('H4_GEOMETRY');
+  });
+
   it('query error → a DISTINCT error state (not the empty state)', async () => {
     const ds: DataSource = {
       subscribe: () => () => {},

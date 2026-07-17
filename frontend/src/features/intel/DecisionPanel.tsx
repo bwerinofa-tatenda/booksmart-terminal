@@ -81,8 +81,14 @@ export function DecisionPanel({
   return (
     <div className="dec-panel">
       <div className="dec-head">
-        <Badge variant={view.emit === false ? 'bear' : 'bull'} className="num dec-verdict">
-          {view.emit === false ? 'BLOCKED' : 'EMIT'}
+        {/* Only a definite emit flag makes a confident verdict: true → EMIT, false →
+            BLOCKED. A null/absent emit (corrupted decision_json only — unreachable from the
+            real producer) degrades to a neutral "—" badge, never a false confident EMIT. */}
+        <Badge
+          variant={view.emit === true ? 'bull' : view.emit === false ? 'bear' : 'neut'}
+          className="num dec-verdict"
+        >
+          {view.emit === true ? 'EMIT' : view.emit === false ? 'BLOCKED' : '—'}
         </Badge>
         {view.finalTier !== null && (
           <Badge variant={tierVariant(view.emit, view.finalTier)} className="num dec-tier">

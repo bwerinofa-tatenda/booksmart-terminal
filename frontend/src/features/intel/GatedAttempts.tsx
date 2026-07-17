@@ -48,10 +48,20 @@ function GatedRow({ attempt, open, onToggle }: { attempt: GatedAttempt; open: bo
   );
 }
 
+/** Stable per-attempt identity for the expanded-row key: the signal_id when present, else
+ *  the created_at + failed_gate pair (FIX 4). Keying by LIST INDEX swapped the operator's
+ *  open DecisionPanel to a DIFFERENT attempt whenever a refetch prepended newer rows. */
+function attemptKey(a: GatedAttempt): string {
+  return a.signalId ?? `${a.createdAt ?? 0}-${a.failedGate ?? ''}`;
+}
+
 export function GatedAttempts({ product }: { product: ProductId }) {
-  const { attempts, status, truncated } = useGatedAttempts(product);
   const [expanded, setExpanded] = useState(false); // DEFAULT COLLAPSED
-  const [openRow, setOpenRow] = useState<number | null>(null);
+  // The EXPANDED flag drives the hook's periodic soft-refetch (FIX 3): a GATED attempt
+  // returns before any publish (orchestrator.py:1406), so no frame fires — the list would
+  // otherwise stay stale until an unrelated emit/reconnect.
+  const { attempts, status, truncated } = useGatedAttempts(product, expanded);
+  const [openRow, setOpenRow] = useState<string | null>(null);
 
   return (
     <section className={`mod${expanded ? '' : ' collapsed'}`} id="m-gated" style={{ gridColumn: 'span 12' }}>
@@ -94,14 +104,17 @@ export function GatedAttempts({ product }: { product: ProductId }) {
                 </div>
               )}
               <div className="gat-list">
-                {attempts.map((a, i) => (
-                  <GatedRow
-                    key={`${a.createdAt ?? 0}-${a.failedGate ?? ''}-${i}`}
-                    attempt={a}
-                    open={openRow === i}
-                    onToggle={() => setOpenRow(openRow === i ? null : i)}
-                  />
-                ))}
+                {attempts.map((a) => {
+                  const key = attemptKey(a);
+                  return (
+                    <GatedRow
+                      key={key}
+                      attempt={a}
+                      open={openRow === key}
+                      onToggle={() => setOpenRow(openRow === key ? null : key)}
+                    />
+                  );
+                })}
               </div>
             </>
           )}

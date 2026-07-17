@@ -33,6 +33,17 @@ describe('MockDataSource request inventory', () => {
     await expect(ds().request('gc', 'get_history', { domain: 'nope' })).rejects.toThrow(/unknown history domain/);
   });
 
+  it('top-level paging args win over nested params.{before,since,limit} (FIX 7)', async () => {
+    // A nested pager inside `params` must NOT shadow the real top-level paging: the mock
+    // forwards the domain filters FIRST, then the paging args, so the top-level limit wins.
+    const reply = await ds().request<{ rows: unknown[] }>('gc', 'get_history', {
+      domain: 'delta',
+      limit: 3,
+      params: { limit: 999, before: 9_999_999_999 },
+    });
+    expect(reply.rows.length).toBe(3);
+  });
+
   it('get_bars returns legacy {instrument, bars} with consistent volumes', async () => {
     const reply = await ds().request<{ instrument: string; bars: { volume: number; bidVolume: number; askVolume: number }[] }>(
       'gc',

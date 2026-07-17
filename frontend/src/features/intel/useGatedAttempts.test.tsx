@@ -5,8 +5,8 @@
  */
 
 import type { ReactNode } from 'react';
-import { renderHook, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { DataSourceContext } from '../../app/dataSourceContext';
 import type { ConnectionSnapshot, DataSource } from '../../services/datasource/DataSource';
 import { createFakeDataSource } from '../../test/shellHarness';
@@ -95,6 +95,36 @@ describe('useGatedAttempts', () => {
     const { result } = renderHook(() => useGatedAttempts('gc'), { wrapper: wrapper(ds) });
     await waitFor(() => expect(result.current.status).toBe('done'));
     expect(result.current.truncated).toBe(true);
+  });
+
+  it('periodically soft-refetches ONLY while expanded (FIX 3), cleared on collapse', async () => {
+    vi.useFakeTimers();
+    try {
+      const ds = createFakeDataSource();
+      ds.setReply('get_history', { instrument: 'GCQ6', rows: [gatedRow(1_780_000_000, 1, 'H4_GEOMETRY')] });
+      const countHistory = () => ds.requests.filter((r) => r.action === 'get_history').length;
+      const { rerender } = renderHook(({ e }: { e: boolean }) => useGatedAttempts('gc', e), {
+        wrapper: wrapper(ds),
+        initialProps: { e: true },
+      });
+      // Initial connection-gated hydrate fired synchronously on mount.
+      const initial = countHistory();
+      expect(initial).toBeGreaterThanOrEqual(1);
+      // One 60s interval tick → exactly one more soft-refetch.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(60_000);
+      });
+      expect(countHistory()).toBe(initial + 1);
+      // Collapse → the interval is cleared; advancing time makes NO further requests.
+      rerender({ e: false });
+      const afterCollapse = countHistory();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(180_000);
+      });
+      expect(countHistory()).toBe(afterCollapse);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('a rejected request → status error (DISTINCT from empty)', async () => {

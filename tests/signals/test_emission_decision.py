@@ -607,3 +607,21 @@ def test_transition_align_crosses_the_floor():
     opposed = _d(_replace(_MARGINAL, aligned_onset_direction="LONG"))
     assert opposed.net == blocked.net - 1.0
     assert opposed.emit is False
+
+
+# --------------------------------------------------------------------------- #
+# Drift pin — emission thresholds are duplicated, uncoupled, in the frontend
+# --------------------------------------------------------------------------- #
+
+
+def test_emission_thresholds_pinned_to_frontend_decision_ts():
+    """DRIFT PIN: floor / tier bands are the sheet-locked EmissionParams defaults AND are
+    HARDCODED, uncoupled, in the frontend at ``frontend/src/features/intel/decision.ts``
+    (EMISSION_FLOOR / EMISSION_TIER_MEDIUM / EMISSION_TIER_HIGH). ``EmissionDecision.to_json``
+    does NOT serialize them, so the card's net-vs-floor scale reads them from there. If a
+    retune ever changes these defaults, THIS test fails and names the coupled frontend
+    constant that must move in lockstep."""
+    p = EmissionParams()
+    assert p.floor == 2.0
+    assert p.tier_medium == 4.0
+    assert p.tier_high == 6.5

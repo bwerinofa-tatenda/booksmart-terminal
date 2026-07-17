@@ -366,7 +366,7 @@ def serialize_signal_generated(event: SignalGenerated) -> dict:
         ts = signal.get("timestamp") or _serialize_datetime(event.timestamp)
         if isinstance(ts, str) and ts.endswith("+00:00"):
             ts = ts[:-6]
-        return {
+        out = {
             "eventType": "SIGNAL_CREATED",
             "signal_id": str(signal.get("id", event.signal_id)),
             "instrument": signal.get("instrument", event.instrument),
@@ -381,6 +381,19 @@ def serialize_signal_generated(event: SignalGenerated) -> dict:
             "ai_provider": signal.get("ai_provider") or "",
             "ai_model": signal.get("ai_model") or "",
         }
+        # P13-0 / P15 passthrough (mirror of ``normalize_signal_full``): forward the
+        # emission-decision telemetry the orchestrator attaches to the LIVE signal
+        # ``full_signal`` — ``emission_decision`` + ``declared_confidence`` (Plan 1:
+        # ai/orchestrator.py:1380 / :1300) and ``placement_path`` (Plan 4, not yet
+        # landed). Without this the live SIGNAL_CREATED frame carries NO decision and the
+        # card renders no Decision section all session (there is no refetch path). VERBATIM
+        # when present; ABSENT keys are OMITTED (never null-filled) so a pre-Plan-1 signal's
+        # wire shape stays byte-identical. Kept identical to the history normalizer so
+        # live + history forward the keys the same way.
+        for _key in ("emission_decision", "declared_confidence", "placement_path"):
+            if _key in signal:
+                out[_key] = signal[_key]
+        return out
 
     # Fallback: minimal payload for backward compatibility
     return {

@@ -119,6 +119,8 @@ async def test_domain_registered_optional_keying() -> None:
     assert spec.store == "bd"
     assert spec.keying == "optional"
     assert spec.key_attr == "instrument"
+    # product_stamped: no-explicit requests scope to the process root (prefix), not bleed.
+    assert spec.product_stamped is True
 
 
 # ── fields, ascending, contract match ─────────────────────────────────────────
@@ -174,25 +176,42 @@ async def test_outcome_filter(store) -> None:
     assert len(unfiltered["rows"]) == 4
 
 
-# ── optional instrument scoping (product-stamped, like mech_directives) ────────
+# ── product-root prefix scoping + contract-roll match (product_stamped) ────────
 
 
-async def test_optional_instrument_scoping(store) -> None:
+async def test_product_root_prefix_scoping_and_rolls(store, monkeypatch) -> None:
+    """Rows are stamped with the RESOLVED CONTRACT (orchestrator ``generate_signal``
+    stamps ``active_instrument`` — e.g. ``GCQ6:COMEX`` — ai/orchestrator.py:1440). With no
+    explicit instrument the domain scopes to THIS process's own root as a PREFIX, so ALL of
+    a root's contracts match across a roll (GCQ6 + GCZ6) while sibling products (ES...) are
+    excluded — no cross-product bleed on the shared bd DB. An explicit instrument wins."""
+    from booksmart.websocket.history_api import HistoryApi
+
     bd, api = store
     await _add(
         bd,
-        _attempt(BASE, "GATED", instrument="GC", signal_id="gc-1"),
-        _attempt(BASE, "GATED", instrument="ES", signal_id="es-1"),
+        _attempt(BASE, "GATED", instrument="GCQ6:COMEX", signal_id="gcq6"),
+        _attempt(BASE, "GATED", instrument="GCZ6:COMEX", signal_id="gcz6"),  # prior contract
+        _attempt(BASE, "GATED", instrument="ESU6:CME", signal_id="esu6"),  # sibling product
     )
     before = int((BASE + timedelta(hours=1)).timestamp())
-    both = await api.get_history({"domain": "signal_attempts", "before": before})
-    assert both["instrument"] == ""
-    assert {r["signal_id"] for r in both["rows"]} == {"gc-1", "es-1"}
-    scoped = await api.get_history(
+    # No explicit instrument → scope to the process root "GC" (prefix); both GC contracts
+    # match across the roll, ES excluded.
+    monkeypatch.setattr(HistoryApi, "_active_root", staticmethod(lambda: "GC"))
+    default_scoped = await api.get_history({"domain": "signal_attempts", "before": before})
+    assert default_scoped["instrument"] == "GC"
+    assert {r["signal_id"] for r in default_scoped["rows"]} == {"gcq6", "gcz6"}
+    # An explicit root prefix-matches identically (cross-roll safe).
+    scoped_gc = await api.get_history(
+        {"domain": "signal_attempts", "before": before, "instrument": "GC"}
+    )
+    assert {r["signal_id"] for r in scoped_gc["rows"]} == {"gcq6", "gcz6"}
+    # An explicit sibling product scopes to it only.
+    scoped_es = await api.get_history(
         {"domain": "signal_attempts", "before": before, "instrument": "ES"}
     )
-    assert scoped["instrument"] == "ES"
-    assert {r["signal_id"] for r in scoped["rows"]} == {"es-1"}
+    assert scoped_es["instrument"] == "ES"
+    assert {r["signal_id"] for r in scoped_es["rows"]} == {"esu6"}
 
 
 # ── decision_json / null passthrough (no server-side parse) ────────────────────
@@ -327,3 +346,65 @@ def test_normalize_signal_full_partial_passthrough() -> None:
     assert out["emission_decision"] == decision
     assert out["declared_confidence"] == "LOW"
     assert "placement_path" not in out
+
+
+# ── live/history passthrough PARITY (serialize_signal_generated ↔ normalize_signal_full) ─
+# The LIVE full-branch serializer and the HISTORY normalizer must forward the three
+# emission-decision keys IDENTICALLY (present → verbatim, absent → omitted) so a signal
+# renders the same Decision section whether it arrives live or via history — the live path
+# has no refetch fallback.
+
+
+def _passthrough_keys(d: dict) -> dict:
+    return {k: d[k] for k in ("emission_decision", "declared_confidence", "placement_path") if k in d}
+
+
+def test_live_history_passthrough_parity_present() -> None:
+    from datetime import datetime, timezone
+
+    from booksmart.core.types import SignalGenerated
+    from booksmart.websocket.serializers import serialize_signal_generated
+
+    decision = json.loads(_decision_json(emit=True, primary=None))
+    payload = _signal_row(
+        emission_decision=decision, declared_confidence="MEDIUM"
+    )["payload"]  # carries id "SIG-1"
+    live = serialize_signal_generated(
+        SignalGenerated(
+            signal_id="SIG-1",
+            instrument="GC",
+            signal_type="LONG",
+            timestamp=datetime(2026, 6, 20, 12, 0, tzinfo=timezone.utc),
+            full_signal=payload,
+        )
+    )
+    history = normalize_signal_full({"payload": payload})
+    # Both forward the same passthrough keys with the same values.
+    assert _passthrough_keys(live) == _passthrough_keys(history)
+    assert live["emission_decision"] == decision
+    assert live["declared_confidence"] == "MEDIUM"
+    assert "placement_path" not in live
+
+
+def test_live_history_passthrough_parity_absent_byte_identical() -> None:
+    from datetime import datetime, timezone
+
+    from booksmart.core.types import SignalGenerated
+    from booksmart.websocket.serializers import serialize_signal_generated
+
+    payload = _signal_row()["payload"]  # no emission keys
+    live = serialize_signal_generated(
+        SignalGenerated(
+            signal_id="SIG-1",
+            instrument="GC",
+            signal_type="LONG",
+            timestamp=datetime(2026, 6, 20, 12, 0, tzinfo=timezone.utc),
+            full_signal=payload,
+        )
+    )
+    history = normalize_signal_full({"payload": payload})
+    # Absent on both → omitted identically (pre-Plan-1 signals stay byte-identical).
+    assert _passthrough_keys(live) == {}
+    assert _passthrough_keys(history) == {}
+    for key in ("emission_decision", "declared_confidence", "placement_path"):
+        assert key not in live

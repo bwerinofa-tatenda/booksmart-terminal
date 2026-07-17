@@ -100,4 +100,23 @@ describe('card Decision section', () => {
     expect(container.querySelector('.dec-unavailable')).not.toBeNull();
     expect(container.querySelector('.dec-gates')).toBeNull();
   });
+
+  it('live SIGNAL_CREATED carrying emission_decision → Decision section renders (no refetch)', () => {
+    // A live frame IS the serializer's full-branch output; FIX 1 makes that branch forward
+    // the emission-decision keys, so a live-emitted signal renders its Decision section
+    // straight off the frame via the store's `upsertCreated` reducer — there is NO get_signal
+    // refetch path, so without the passthrough the section would never appear all session.
+    const liveFrame = baseRaw({ emission_decision: REAL_DECISION, declared_confidence: 'HIGH' });
+    const card = parseSignalCard(liveFrame);
+    if (card === null) throw new Error('parseSignalCard returned null');
+    useSignalStore.getState().upsertCreated('gc', card);
+    const { container } = board();
+    const toggle = container.querySelector('.sig-decision-toggle') as HTMLButtonElement;
+    expect(toggle).not.toBeNull();
+    fireEvent.click(toggle);
+    const panel = container.querySelector('.dec-panel');
+    expect(panel).not.toBeNull();
+    expect(panel?.querySelectorAll('.dec-gate')).toHaveLength(5);
+    expect(panel?.textContent).toContain('declared HIGH');
+  });
 });

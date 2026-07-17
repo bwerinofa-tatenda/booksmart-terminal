@@ -9,8 +9,12 @@
  * The on-open hydrate is connection-GATED (D-H1) and re-fires on every reconnect
  * (`onEachConnect`) — the house seam every P7–P12 hook uses; a live `SIGNAL_CREATED` frame
  * triggers a soft re-hydrate (a new emit means the pipeline just ran, so a fresh GATED
- * attempt may exist). Status is DISTINCT (idle/loading/error/done) from the empty state (the
- * P12 F3 lesson), and `truncated` marks a full page (more gated attempts exist older).
+ * attempt may exist). Because a GATED attempt returns BEFORE any publish (no frame fires),
+ * `SIGNAL_CREATED` alone can miss fresh gated rows — so while the panel is EXPANDED a
+ * low-frequency periodic soft-refetch (`EXPANDED_REFRESH_MS`, P6 tile-clock idiom) backstops
+ * it; RESIDUAL: a COLLAPSED header badge may lag up to that interval. Status is DISTINCT
+ * (idle/loading/error/done) from the empty state (the P12 F3 lesson), and `truncated` marks
+ * a full page (more gated attempts exist older).
  *
  * NOTE (deviation, logged for review): the plan named "RANGE pager mechanics", but #m-gated
  * has no RangePicker (it lives under the non-ranged SignalBoard), so this is the LIVE seam —
@@ -18,7 +22,7 @@
  * — with `truncated` standing in for "older pages exist". `cursorField` is `created_at`.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useDataSource } from '../../app/dataSourceContext';
 import { isArray, isObject } from '../../lib/guard';
 import { normalizeHistoryRows } from '../../lib/historyRow';
@@ -30,6 +34,8 @@ const CURSOR = 'created_at';
 const GATED_LIMIT = 100;
 /** The exact orchestrator outcome (attempts.py `OUTCOME_GATED`). */
 const OUTCOME_GATED = 'GATED';
+/** Low-frequency soft-refetch cadence while the panel is EXPANDED (P6 tile-clock idiom). */
+const EXPANDED_REFRESH_MS = 60_000;
 
 type Status = 'idle' | 'loading' | 'error' | 'done';
 
@@ -41,9 +47,12 @@ export interface GatedAttemptsResult {
 
 const IDLE: GatedAttemptsResult = { attempts: [], status: 'idle', truncated: false };
 
-export function useGatedAttempts(product: ProductId): GatedAttemptsResult {
+export function useGatedAttempts(product: ProductId, expanded = false): GatedAttemptsResult {
   const ds = useDataSource();
   const [result, setResult] = useState<GatedAttemptsResult>(IDLE);
+  // Bridges the hydrate effect's `run` to the EXPANDED interval effect below, so toggling
+  // expanded never re-runs the hydrate (no loading flash on expand/collapse).
+  const softRefetchRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     let aborted = false;
@@ -67,6 +76,9 @@ export function useGatedAttempts(product: ProductId): GatedAttemptsResult {
         if (!aborted) setResult({ attempts: [], status: 'error', truncated: false });
       }
     };
+    softRefetchRef.current = () => {
+      if (!aborted) void run(true);
+    };
 
     // Gate the on-open hydrate on connected (D-H1) + re-hydrate on reconnect; a live
     // SIGNAL_CREATED soft-refetches (the pipeline just ran → a new GATED attempt may exist).
@@ -74,10 +86,23 @@ export function useGatedAttempts(product: ProductId): GatedAttemptsResult {
     const unsub = ds.subscribe(product, 'SIGNAL_CREATED', () => void run(true));
     return () => {
       aborted = true;
+      softRefetchRef.current = null;
       stopGate();
       unsub();
     };
   }, [ds, product]);
+
+  // FIX 3: while EXPANDED, a low-frequency periodic SOFT-refetch. A GATED attempt returns
+  // before any publish (orchestrator.py:1406), so no frame fires and the SIGNAL_CREATED
+  // trigger above only catches EMITTED cycles — the list would otherwise stay stale until an
+  // unrelated emit/reconnect. Mirrors the P6 LIVE tile-clock interval; cleared on
+  // collapse/unmount. RESIDUAL: the interval runs ONLY while expanded, so a COLLAPSED
+  // header badge may lag up to EXPANDED_REFRESH_MS (accepted — no new WS event is in scope).
+  useEffect(() => {
+    if (!expanded) return;
+    const id = setInterval(() => softRefetchRef.current?.(), EXPANDED_REFRESH_MS);
+    return () => clearInterval(id);
+  }, [expanded]);
 
   return result;
 }

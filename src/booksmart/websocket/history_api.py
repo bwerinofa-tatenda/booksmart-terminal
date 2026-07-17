@@ -698,6 +698,12 @@ class _DomainSpec:
     key_attr: str | None = "instrument"
     cap: int = DEFAULT_LIMIT
     date_keyed: bool = False  # ts column is a Date (before/since become dates)
+    # ``optional``-keyed domains whose ``instrument`` column is stamped with the RESOLVED
+    # CONTRACT (e.g. ``GCQ6:COMEX`` — orchestrator ``generate_signal(active_instrument)``,
+    # ai/orchestrator.py:1440). With no explicit instrument these default-scope to the
+    # process's own product root as a PREFIX (``GC%``) instead of bleeding sibling products
+    # on the shared booksmart_data DB. See ``_resolve_key``.
+    product_stamped: bool = False
 
 
 DOMAINS: dict[str, _DomainSpec] = {
@@ -840,28 +846,33 @@ DOMAINS: dict[str, _DomainSpec] = {
     # P12-1 Plan-3 mech-directive domain: the writer IS product-stamped
     # (repository.save_staging_mech_directive(instrument=...) at the sole
     # orchestrator call site), so this keys like signal_events — keying="optional",
-    # filtering on the ``instrument`` column ONLY when the request names one (no
-    # keying="none" cross-product bleed). Same generated_at cursor + bd store as the
-    # P12-0 trio.
+    # filtering on the ``instrument`` column. ``product_stamped``: with no explicit
+    # instrument, scope to the process's own product root (prefix) instead of bleeding
+    # sibling products on the shared bd DB at ES/NQ relaunch. Same generated_at cursor +
+    # bd store as the P12-0 trio.
     "mech_directives": _DomainSpec(
         StagingMechDirectiveModel,
         "generated_at",
         "bd",
         normalize_mech_directive_history,
         keying="optional",
+        product_stamped=True,
     ),
     # P13-0 emission-decision domain (plan §5W2 P13-0): booksmart_data.signal_attempts,
     # keyed on ``created_at`` (wire cursor). Every attempt is product-stamped (instrument
     # Text NOT NULL at the sole orchestrator write site), so this keys like signal_events
-    # / mech_directives — keying="optional", filtering on the ``instrument`` column ONLY
-    # when the request names one (no cross-product bleed). Optional ``params.outcome``
-    # exact-match filter (e.g. "GATED") mirrors specialist_findings' ``params.cycle_id``.
+    # / mech_directives — keying="optional", filtering on the ``instrument`` column.
+    # ``product_stamped``: with no explicit instrument, scope to the process's own product
+    # root (prefix) instead of bleeding sibling products on the shared bd DB at ES/NQ
+    # relaunch. Optional ``params.outcome`` exact-match filter (e.g. "GATED") mirrors
+    # specialist_findings' ``params.cycle_id``.
     "signal_attempts": _DomainSpec(
         SignalAttemptModel,
         "created_at",
         "bd",
         normalize_signal_attempt_history,
         keying="optional",
+        product_stamped=True,
     ),
 }
 
@@ -952,6 +963,14 @@ class HistoryApi:
         if spec.keying == "none":
             return None
         if spec.keying == "optional":
+            if spec.product_stamped:
+                # Contract-stamped rows (instrument e.g. "GCQ6:COMEX"). Root-PREFIX match
+                # (reusing the date-keyed futures ``key.endswith("%")`` LIKE path) so ALL of
+                # a root's contracts match across a roll (GCQ6 + GCZ6) and sibling products
+                # never do; with no explicit instrument, default to THIS process's own
+                # active root — the same server-side scoping the futures-tape hydrates rely
+                # on (they send no instrument either).
+                return f"{explicit or self._active_root()}%"
             return str(explicit) if explicit else None
         if spec.keying == "symbol":
             return str(msg.get("symbol") or explicit or self._active_root())
