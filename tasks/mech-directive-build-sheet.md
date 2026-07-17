@@ -3,6 +3,7 @@
 **Status:** LOCKED (planned 2026-07-13, Fable max; evidence verified same day against branch `symbol-agnostic`)
 **Revision:** 2026-07-14 — hardening pass (Fable max): the doctrine this sheet mechanizes is now QUOTED VERBATIM beside each mechanization (a simple-model implementer never opens the skill file to interpret); R7 resolution carries the literal `R7_RESOLUTION:` marker Plan 4's preflight greps for; all locked values unchanged. Review chain: Opus 4.8 max adversarial review (1 blocker, 3 majors — all fixed and verified), independent GPT-5.6-sol second review pending.
 **Revision:** 2026-07-16 — `mech_shadow` amendment (Fable xhigh, operator ruling 2026-07-16): adds a fourth mode inverting the shadow roles — mech canonical, brain LLM demoted to a `cache=False` reference call feeding the B.3 diff. Touches §1.9, B.2, B.3, C.1, C.3, D.1, D.3, D.4, STOP-IF(D) + both header rulings. All §1 synthesizer tables/values UNCHANGED. Reviewed by Opus 4.8 max (different family) before lock.
+**Revision:** 2026-07-17 — whole-plan-review operator rulings (F4/F5/F6 from `tasks/plan3-codex-findings.md`): R5 equidistant-wall tie ⇒ NO FIRE (R5_TIE_RESOLUTION below, code+test changed); §1.8 fixed evidence order BLESSED for v1 (|vote-weight| ordering queued as a planning amendment — see plan2-council-report planning item 4); `value_reject_active` CONST-False binding BLESSED for v1 (precondition note in §1.6). No other §1 values changed.
 **Anchor protocol:** every "Doctrine (verbatim)" and "Current code (verbatim)" block below must match its source file byte-exactly. Line numbers are orientation only — LOCATE BY MATCHING THE QUOTED TEXT. If a quoted block is not found exactly once in the named file, STOP-ON-GAP: report the file + section, do not improvise.
 **Planner:** Fable 5 (design authority — every table/value below is decided; do not redesign)
 **Intended implementer:** Opus 4.8 xhigh. Execute literally, STOP-ON-GAP.
@@ -126,6 +127,8 @@ reversal_candidate = (dir in {LONG,SHORT}) and (|REV| >= 1) and PT_opposes_dir
 
 When `reversal_candidate` is True, R3 and R8 are **SUSPENDED**: still evaluate their raw conditions and, when either raw condition fires, record `"R3/R8 suspended (reversal candidate)"` in `rules_fired`, but do not let that hit contribute WAIT-class. R1, R2, R4, R5, R6, and R7 retain their table outcomes; the gate suspends nothing else. R6 needs no suspension because its inside-value precondition (`val ≤ price ≤ vah`) is incompatible with a reversal from overextension beyond value.
 
+**R5_TIE_RESOLUTION: resolved (2026-07-17, operator) — exact equidistance ⇒ R5 does not fire.** When `abs(put_wall − price) == abs(call_wall − price)` exactly, there is no nearer wall: R5's premise (flow fighting the pin gradient toward the nearer wall) is undefined, so R5 fires for NEITHER direction. Supersedes the implementer-chosen call-nearer tie flagged as whole-plan finding F4.
+
 **R7_RESOLUTION: resolved (2026-07-13, planner) — R7 is NOT WAIT-class.** R7's sole effect is the §1.4 conviction cap (WEAK) plus a `CONTINUATION_*` block; it never contributes a WAIT-class hit and is never suspended by `reversal_candidate` (a failed sweep into emptiness stays a WEAK-conviction caution even on a reversal candidate). The "any rule → Balance/WAIT" doctrine (market_macro.md:125) governs only the WAIT-class rules R1/R2/R3/R4/R6/R8; R5 (tier-downgrade) and R7 (WEAK-cap) are explicitly excluded. FIX 2 is complete — the R3/R8 suspension above plus this R7 clarification fully determine the gate.
 
 An unsuspended WAIT-class hit ⇒ regime ∈ {BALANCE, COILING}, bias NEUTRAL, conviction WAIT (market_macro.md:125). Every fired or suspended rule id + its one-line note goes into `rules_fired`.
@@ -233,6 +236,8 @@ Exactly 2 alternatives. **Alt1 = the trap/inversion of primary** (market_macro.m
 
 ### 1.6 Invalidation + activations (Contract-2 tokens only; every @price rounded to tick; VALUE_* only with value_reject_active for VALUE_REJECT — never emitted otherwise)
 
+**BLESSED BINDING (operator, 2026-07-17, whole-plan finding F6):** `value_reject_active` is bound `CONST False` in the B.1 KEYMAP — the detector-active fact is orchestrator-owned (`_value_reject_detector_active`), not a ctx key, and the locked distiller signature cannot reach it. This is inert in v1: NO row of this section's selection tables ever chooses a `VALUE_REJECT` token (invalidations/activations draw only on ABSORPTION_*, PRICE_CLOSE, DELTA_FLIP, SVI_REGIME, VALUE_ACCEPT), and the never-emit invariant is test-pinned. **PRECONDITION:** any future planning session that adds `VALUE_REJECT` to these selection tables MUST simultaneously replace the CONST-False binding with the real orchestrator flag — do not ship one without the other.
+
 **Doctrine (verbatim, skills/gc/market_macro.md:209-216) — the invalidation-construction principles the selection table implements:**
 
 ```
@@ -306,7 +311,7 @@ The incoming `SqueezeCarry` is sourced from `orchestrator._current_squeeze_watch
   | COILING | `"Volatility is compressed inside value without directional control; stand aside until {invalidation} fires."` |
 
 - `## ALTERNATIVE HYPOTHESES` — one line per alt: `"- {bias} — P: {p:.2f} — Activates on: {activation}"`.
-- `## KEY EVIDENCE` — up to 5 bullets: `"- [{DIM-KEY}] {finding.one_line}"` from non-degraded findings, ordered flow first then dims by |vote weight|; plus one bullet per fired rule: `"- [CONFLICT {id}] {note}"`.
+- `## KEY EVIDENCE` — up to 5 bullets: `"- [{DIM-KEY}] {finding.one_line}"` from non-degraded findings, ordered flow first then dims by |vote weight|; plus one bullet per fired rule: `"- [CONFLICT {id}] {note}"`. **BLESSED DEVIATION (operator, 2026-07-17, whole-plan finding F5):** v1 ships the fixed `_EVIDENCE_ORDER` (svi, cumulative_delta, liquidity, options, large_trades, volume_profile) because §1.1's SynthInputs deliberately carries no fusion dim-vote weights — the |vote-weight| ordering is unimplementable as specced. Cosmetic surface only (digest bullet order + which finding drops when all 6 qualify); threading `dim_votes` weights through §1.1 is QUEUED as an additive planning amendment riding the same session as Plan 2's §1.4 item (plan2-council-report planning item 4).
 - `## KEY LEVELS & TRIGGERS` — bullets for each finding primary_level (`"- {level:.1f} ({key}, {role})"`) + VAH/POC/VAL + call/put walls when present.
 - `## ACTION WINDOW` — `"Next scheduled read in ~60 min."` + only when `calendar_next is not None` AND `calendar_next.minutes_until ≤ 60`: `"CAUTION: {name} ({impact}) in {minutes_until} min — expect volatility, stand down into the print."`.
 
