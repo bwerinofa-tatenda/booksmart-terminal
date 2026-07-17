@@ -14,7 +14,7 @@
  * case-insensitively, tolerant of `#`/numbered/bold heading variants.
  */
 
-export interface BriefSection {
+interface BriefSection {
   /** Canonical display title (always the upper-case schema label). */
   title: string;
   /** Section body with the heading line stripped; never empty when present. */

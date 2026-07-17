@@ -204,6 +204,26 @@ describe('ChartController — live tick apply', () => {
     expect(controller.lastPrice()).toBe(111);
   });
 
+  it('trims the 1-min buffer to the 168h ceiling on live append (no unbounded growth)', () => {
+    const { controller } = makeController();
+    // Three live trades: T0, one exactly 168h later (in-window), one just past.
+    // As `newest` advances, the T0 bar falls outside the 168h window and is
+    // front-dropped, so a live-only session never grows the buffer unbounded.
+    const mid = T0 + 168 * 3600; // exactly 168h after T0
+    const far = mid + 120; // 2 min later → pushes T0 outside the window
+    controller.applyTrade({ trade_id: 'old', price: 100, volume: 5, side: 'BUY', exchange_timestamp: T0 });
+    controller.applyTrade({ trade_id: 'mid', price: 105, volume: 5, side: 'BUY', exchange_timestamp: mid });
+    expect(controller.oldestRawEpoch()).toBe(T0); // still within 168h of `mid`
+
+    controller.applyTrade({ trade_id: 'new', price: 110, volume: 5, side: 'BUY', exchange_timestamp: far });
+
+    const newest = controller.newestRawEpoch() as number;
+    const oldest = controller.oldestRawEpoch() as number;
+    expect(newest).toBe(far); // far is 60-aligned
+    expect(oldest).toBe(mid); // T0 dropped, the in-window bar kept
+    expect(newest - oldest).toBeLessThanOrEqual(168 * 3600);
+  });
+
   it('rejects a non-positive price trade (no state mutation; positive retransmit still accepted)', () => {
     const { controller } = makeController();
     controller.replaceMinuteHistory(minuteBars(T0, 10, 100));

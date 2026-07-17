@@ -18,7 +18,7 @@ export function mulberry32(seed: number): Rng {
 }
 
 /** Stable 32-bit hash of a string — derives a seed from `{product}:{domain}`. */
-export function hashSeed(label: string): number {
+function hashSeed(label: string): number {
   let h = 2166136261;
   for (let i = 0; i < label.length; i++) {
     h ^= label.charCodeAt(i);

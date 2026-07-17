@@ -34,7 +34,7 @@ export interface WorkerHandle {
 export type WorkerFactory = (url: string, token: string | undefined) => WorkerHandle;
 
 /** Default factory — the Vite-bundled dedicated worker. */
-export const realWorkerFactory: WorkerFactory = (url, token) => {
+const realWorkerFactory: WorkerFactory = (url, token) => {
   const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
   const handle: WorkerHandle = {
     post: (cmd) => w.postMessage(cmd),

@@ -204,6 +204,12 @@ class WebSocketServer:
     # Ring buffer size for trade events replayed to new clients
     TRADE_BUFFER_SIZE = 500
 
+    # Frontend v2 §4.2/§6.2: how long to wait for a client's first `subscribe`
+    # before replaying anyway. The v2 client subscribes immediately on open, so
+    # this only bounds the wait for a legacy/no-subscribe client, which then gets
+    # the unfiltered (topics=None → all) replay after the fallback.
+    _REPLAY_SUBSCRIBE_FALLBACK_S = 0.25
+
     _HOT_EVENT_TYPES = frozenset({"TRADE", "PRICE_TICK", "DEPTH_SNAPSHOT"})
 
     # Event types where we keep only the latest value (state snapshots)
@@ -517,13 +523,22 @@ class WebSocketServer:
         self._client_wakeups[websocket] = asyncio.Event()
 
         # Send initial state on connect. HELLO goes first — right after the
-        # successful authenticated handshake, before any replay (plan §4.1) —
-        # so the client has product facts before rendering anything.
+        # successful authenticated handshake, before any replay (plan §4.1) — so
+        # the client has product facts before rendering anything. HELLO and the
+        # status frames bypass the topic filter, so they ship immediately.
         await self._send_hello_on_connect(websocket)
-        await self._send_holidays_on_connect(websocket)
-        await self._send_latest_brief_on_connect(websocket)
         await self._send_uoa_status_on_connect(websocket)
         await self._send_options_status_on_connect(websocket)
+
+        # Defer the topic-filtered pushes (holidays/brief) and the replay ring
+        # until the client's first `subscribe` is processed (plan §4.2/§6.2), so
+        # a chart-only view never receives the full ring. Blocking here BEFORE
+        # the drain task starts keeps this coroutine the sole sender on the
+        # socket during replay — the direct replay sends can never race a queued
+        # live frame or the subscribe reply.
+        await self._await_first_subscribe(websocket)
+        await self._send_holidays_on_connect(websocket)
+        await self._send_latest_brief_on_connect(websocket)
         await self._replay_buffer(websocket)
         self._client_drain_tasks[websocket] = asyncio.create_task(
             self._drain_client_queue(websocket)
@@ -656,16 +671,54 @@ class WebSocketServer:
                 continue
             await wakeup.wait()
 
+    async def _await_first_subscribe(self, websocket: WebSocketServerProtocol) -> None:
+        """Block until the client's first ``subscribe`` is processed, or a short
+        fallback elapses (plan §4.2/§6.2).
+
+        Runs BEFORE the client's drain task is created, so every send that
+        follows on this connection — the subscribe reply, the on-connect
+        holiday/brief pushes, and the replay ring — is emitted sequentially by
+        this coroutine and never races a queued live frame. The v2 client sends
+        ``subscribe`` immediately on open, so this returns within a few ms; a
+        legacy client that never subscribes falls through after the fallback and
+        receives the full replay under ``topics=None`` (all topics — unchanged
+        behaviour, at most a small startup delay). Any pre-subscribe frames it
+        processes (e.g. the subscribe reply) are direct sends; live events that
+        arrive meanwhile buffer in the client's queues and flush once the drain
+        task starts.
+        """
+        deadline = time.monotonic() + self._REPLAY_SUBSCRIBE_FALLBACK_S
+        try:
+            while websocket not in self._client_topics:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    return
+                try:
+                    raw = await asyncio.wait_for(websocket.recv(), timeout=remaining)
+                except asyncio.TimeoutError:
+                    return
+                await self._handle_client_message(websocket, raw)
+        except websockets.exceptions.ConnectionClosed:
+            return
+
     async def _replay_buffer(self, websocket: WebSocketServerProtocol) -> None:
-        """Send buffered event history to a newly connected client."""
+        """Send buffered event history to a newly connected client, filtered by
+        the client's subscribed topics (plan §4.2/§6.2): a chart-only view never
+        receives UOA/off-topic replay. A client that never subscribed has
+        ``topics=None`` → every frame passes (unchanged back-compat)."""
         messages: list[str] = []
 
         # Collect history buffers (trades first so chart draws before overlays)
         for et in self._HISTORY_TYPES:
+            if not self._topics_allow(websocket, et):
+                continue
             messages.extend(self._history_buffers[et])
 
         # Collect latest-only snapshots
-        messages.extend(self._latest_events.values())
+        for et, msg in self._latest_events.items():
+            if not self._topics_allow(websocket, et):
+                continue
+            messages.append(msg)
 
         if not messages:
             return
@@ -760,6 +813,8 @@ class WebSocketServer:
         """Send market holidays for the next 30 days as individual MARKET_HOLIDAY events."""
         if not self._calendar:
             return
+        if not self._topics_allow(websocket, "MARKET_HOLIDAY"):
+            return
 
         try:
             today = date.today()
@@ -790,6 +845,8 @@ class WebSocketServer:
 
     async def _send_latest_brief_on_connect(self, websocket: WebSocketServerProtocol) -> None:
         """Send the most recent market brief to a newly connected client."""
+        if not self._topics_allow(websocket, "MARKET_BRIEF"):
+            return
         try:
             from booksmart.briefs.repository import get_latest_brief
 

@@ -28,7 +28,7 @@ export interface ProductFacts {
 }
 
 /** Per-domain retention in days; `null` = unlimited. Keys per §4.1. */
-export type RetentionDays = Record<string, number | null>;
+type RetentionDays = Record<string, number | null>;
 
 export interface ServerFacts {
   ws_contract: number;

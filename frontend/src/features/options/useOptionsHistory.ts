@@ -32,7 +32,7 @@ import type { ProductId } from '../../products/registry';
 const REFRESH_MS = 5 * 60_000;
 const HEDGING_SEED_LIMIT = 300;
 
-export type HydrateStatus = 'loading' | 'done' | 'error';
+type HydrateStatus = 'loading' | 'done' | 'error';
 
 async function fetchRows(
   ds: DataSource,

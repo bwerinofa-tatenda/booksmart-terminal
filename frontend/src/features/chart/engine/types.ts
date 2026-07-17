@@ -88,7 +88,7 @@ export interface LqmMark {
 }
 
 /** A large-trade bubble keyed by bar index (mockup `cur.lts`). */
-export interface LargeTradeMark {
+interface LargeTradeMark {
   i: number;
   px: number;
   side: 'B' | 'S';

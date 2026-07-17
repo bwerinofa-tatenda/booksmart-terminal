@@ -12,7 +12,7 @@
 
 import { computeBackoffMs } from './backoff';
 import { decodeFrame } from './codec';
-import { classifyClose } from './reconnectPolicy';
+import { classifyClose, classifyProbeResult } from './reconnectPolicy';
 import {
   buildConnectionSubprotocols,
   buildRequestFrame,
@@ -28,6 +28,9 @@ let authToken: string | undefined;
 let intentionalClose = false;
 let reconnectAttempts = 0;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+// In-flight token-less discrimination probe for a never-opened close (§5 P2 fix).
+// Separate from `ws`; at most one at a time. See reconnectPolicy.classifyProbeResult.
+let probeWs: WebSocket | null = null;
 // Has THIS connect-session ever reached onopen? SESSION-scoped, not per-socket:
 // reset to false ONLY when a `connect`/`reconnect` COMMAND starts a fresh session,
 // never inside connect() itself (the internal reconnect loop must preserve it).
@@ -65,7 +68,50 @@ function scheduleReconnect(): void {
   }, delay);
 }
 
+function cancelProbe(): void {
+  if (!probeWs) return;
+  probeWs.onopen = null;
+  probeWs.onclose = null;
+  probeWs.onerror = null;
+  if (probeWs.readyState === WebSocket.OPEN || probeWs.readyState === WebSocket.CONNECTING) {
+    probeWs.close();
+  }
+  probeWs = null;
+}
+
+// A never-opened close is ambiguous: a real 401-at-upgrade and an unreachable
+// backend both surface as a generic 1006 with no onopen. Open ONE token-less
+// probe (login-only upgrade path — no token, no session data) to disambiguate,
+// then act on classifyProbeResult. The probe participates in the backoff cycle
+// (one per unauthorized-classification event) — it is NOT a parallel retry loop.
+function probeThenClassify(): void {
+  let probe: WebSocket;
+  try {
+    probe = new WebSocket(url); // no auth subprotocol → server treats it as login-only
+  } catch {
+    // Construction threw ⇒ treat as unreachable ⇒ keep session, keep backing off.
+    scheduleReconnect();
+    return;
+  }
+  probeWs = probe;
+  const settle = (opened: boolean): void => {
+    if (probeWs !== probe) return; // superseded by disconnect/reconnect — ignore
+    cancelProbe();
+    if (classifyProbeResult(opened) === 'unauthorized') {
+      post({ type: 'unauthorized' });
+    } else {
+      scheduleReconnect();
+    }
+  };
+  probe.onopen = () => settle(true);
+  probe.onclose = () => settle(false);
+  probe.onerror = () => {
+    // The real outcome arrives via onclose; an error alone does not settle.
+  };
+}
+
 function connect(): void {
+  cancelProbe();
   if (ws) {
     ws.onopen = null;
     ws.onclose = null;
@@ -96,7 +142,9 @@ function connect(): void {
       post({ type: 'status', status: 'disconnected' });
       const disposition = classifyClose(intentionalClose, sessionEverOpened);
       if (disposition === 'unauthorized') {
-        post({ type: 'unauthorized' });
+        // Never-opened close: a token-less probe disambiguates a real 401 from an
+        // unreachable backend BEFORE we clear the session. See probeThenClassify.
+        probeThenClassify();
         return;
       }
       if (disposition === 'reconnect') scheduleReconnect();
@@ -134,6 +182,7 @@ function connect(): void {
 function disconnect(): void {
   intentionalClose = true;
   clearReconnectTimer();
+  cancelProbe();
   if (ws) {
     ws.close();
     ws = null;

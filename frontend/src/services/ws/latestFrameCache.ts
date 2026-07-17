@@ -17,7 +17,7 @@
 
 import type { ContractEventType } from '../../types/events';
 
-export const LATEST_ONLY_TOPICS: ReadonlySet<ContractEventType> = new Set<ContractEventType>([
+const LATEST_ONLY_TOPICS: ReadonlySet<ContractEventType> = new Set<ContractEventType>([
   'OPTIONS_LADDER', // ~10-20min engine cycle — the primary gap this closes
   'OPTIONS_STATUS', // options feed health (replace)
   'UOA_STATUS', // UOA degraded banner (replace)

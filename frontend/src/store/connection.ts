@@ -21,7 +21,8 @@ export const useConnectionStore = create<ConnectionStoreState>((set) => ({
   reset: () => set({ byProduct: {} }),
 }));
 
-/** Non-hook read for imperative callers (DataSource.connectionState fallback). */
+/** Non-hook read for imperative callers (DataSource.connectionState fallback).
+ *  @public — forward-looking imperative-read API (not yet wired). */
 export function snapshotOf(product: ProductId): ConnectionSnapshot {
   return useConnectionStore.getState().byProduct[product] ?? idleSnapshot();
 }

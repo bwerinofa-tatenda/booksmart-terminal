@@ -51,14 +51,17 @@ export type ContractEventType = (typeof CONTRACT_EVENT_TYPES)[number];
 
 const CONTRACT_EVENT_SET: ReadonlySet<string> = new Set(CONTRACT_EVENT_TYPES);
 
+/** @public — contract-mirror guard (parallels `isReplyFrame`): validates a wire
+ *  string against the normative contract event set. */
 export function isContractEventType(v: unknown): v is ContractEventType {
   return typeof v === 'string' && CONTRACT_EVENT_SET.has(v);
 }
 
-export type Side = 'BUY' | 'SELL' | string;
+type Side = 'BUY' | 'SELL' | string;
 
 /* -- flat wire payloads (nested objects/arrays typed `unknown`) ----------- */
 
+/** @public — flat wire payload; mirrored by WireEventMap (contract surface). */
 export interface HelloEvent extends HelloData {
   eventType: 'HELLO';
 }
@@ -80,6 +83,7 @@ export interface PriceTickEvent {
   timestamp: number;
 }
 
+/** @public — flat wire payload; mirrored by WireEventMap (contract surface). */
 export interface DeltaEvent {
   eventType: 'DELTA';
   instrument: string;
@@ -92,6 +96,7 @@ export interface DeltaEvent {
   full_session_cvd: number;
 }
 
+/** @public — flat wire payload; mirrored by WireEventMap (contract surface). */
 export interface SviEvent {
   eventType: 'SVI';
   instrument: string;
@@ -117,6 +122,7 @@ export interface SviEvent {
   window_fill_pct: number;
 }
 
+/** @public — flat wire payload; mirrored by WireEventMap (contract surface). */
 export interface SviAlertEvent {
   eventType: 'SVI_ALERT';
   instrument: string;
@@ -195,6 +201,7 @@ export interface LiquidityKeyLevelEvent {
   distance_ticks: number;
 }
 
+/** @public — flat wire payload; mirrored by WireEventMap (contract surface). */
 export interface EconomicCalendarEvent {
   eventType: 'ECONOMIC_CALENDAR';
   event_date: string;
@@ -202,11 +209,14 @@ export interface EconomicCalendarEvent {
   country: string;
   event_name: string;
   impact: string;
-  actual: string;
-  forecast: string;
-  previous: string;
+  // The live serializer always emits null (serializers.py — the backend has no
+  // actual/forecast/previous yet); mock/live share the nullable shape.
+  actual: string | null;
+  forecast: string | null;
+  previous: string | null;
 }
 
+/** @public — flat wire payload; mirrored by WireEventMap (contract surface). */
 export interface HedgingPressureEvent {
   eventType: 'HEDGING_PRESSURE';
   score: number;
@@ -219,6 +229,7 @@ export interface HedgingPressureEvent {
   timestamp: number;
 }
 
+/** @public — flat wire payload; mirrored by WireEventMap (contract surface). */
 export interface SignalCreatedEvent {
   eventType: 'SIGNAL_CREATED';
   signal_id: string;
@@ -227,6 +238,7 @@ export interface SignalCreatedEvent {
   timestamp: number;
 }
 
+/** @public — flat wire payload; mirrored by WireEventMap (contract surface). */
 export interface SignalUpdatedEvent {
   eventType: 'SIGNAL_UPDATED';
   signal_id: string;
@@ -234,6 +246,7 @@ export interface SignalUpdatedEvent {
   target_index: number;
 }
 
+/** @public — flat wire payload; mirrored by WireEventMap (contract surface). */
 export interface MarketBriefEvent {
   eventType: 'MARKET_BRIEF';
   content: string;
@@ -242,6 +255,7 @@ export interface MarketBriefEvent {
   isWeekly: boolean;
 }
 
+/** @public — flat wire payload; mirrored by WireEventMap (contract surface). */
 export interface MarketHolidayEvent {
   eventType: 'MARKET_HOLIDAY';
   date: string;
@@ -251,6 +265,7 @@ export interface MarketHolidayEvent {
   exchange: string;
 }
 
+/** @public — flat wire payload; mirrored by WireEventMap (contract surface). */
 export interface UoaEvent {
   eventType: 'UOA';
   event_id: string;
@@ -277,6 +292,7 @@ export interface UoaEvent {
   details: unknown;
 }
 
+/** @public — flat wire payload; mirrored by WireEventMap (contract surface). */
 export interface DepthSnapshotEvent {
   eventType: 'DEPTH_SNAPSHOT';
   t: number;
@@ -285,12 +301,14 @@ export interface DepthSnapshotEvent {
   levels: unknown;
 }
 
+/** @public — flat wire payload; mirrored by WireEventMap (contract surface). */
 export interface OptionsStatusEvent {
   eventType: 'OPTIONS_STATUS';
   connected: boolean;
   message: string;
 }
 
+/** @public — flat wire payload; mirrored by WireEventMap (contract surface). */
 export interface UoaStatusEvent {
   eventType: 'UOA_STATUS';
   degraded: boolean;
@@ -357,6 +375,7 @@ export interface CobSnapshotEvent {
   regime: unknown;
 }
 
+/** @public — flat wire payload; mirrored by WireEventMap (contract surface). */
 export interface RegimeUpdateEvent {
   eventType: 'REGIME_UPDATE';
   ts: number;
@@ -390,6 +409,7 @@ export interface OptionsLadderEvent {
   buckets: unknown;
 }
 
+/** @public — flat wire payload; mirrored by WireEventMap (contract surface). */
 export interface KillzoneUpdateEvent {
   eventType: 'KILLZONE_UPDATE';
   ts: number;
@@ -397,6 +417,7 @@ export interface KillzoneUpdateEvent {
   name: string;
 }
 
+/** @public — flat wire payload; mirrored by WireEventMap (contract surface). */
 export interface RegimeTransitionEvent {
   eventType: 'REGIME_TRANSITION';
   /** ISO string; the P14 ribbon coerces it to epoch via `lib/historyRow` (the worker's
@@ -420,7 +441,11 @@ export interface RegimeTransitionEvent {
   advisory_sent: boolean;
 }
 
-/** Maps each contract event type to its flat wire payload. */
+/**
+ * Maps each contract event type to its flat wire payload.
+ * @public — the contract-mirror mapped type; anchors the `*Event` interface
+ * surface (each is referenced here) as intentional public contract API.
+ */
 export interface WireEventMap {
   HELLO: HelloEvent;
   TRADE: TradeEvent;

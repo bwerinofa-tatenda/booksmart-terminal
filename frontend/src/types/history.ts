@@ -51,15 +51,17 @@ export function isContractHistoryDomain(v: unknown): v is ContractHistoryDomain 
   return typeof v === 'string' && CONTRACT_HISTORY_SET.has(v);
 }
 
-export type HistoryRow = Record<string, unknown>;
+type HistoryRow = Record<string, unknown>;
 
-/** `get_history` reply body (`REPLY.data`). */
+/** `get_history` reply body (`REPLY.data`).
+ *  @public — contract-mirror type (ws_contract.history §4.4). */
 export interface HistoryReply<Row = HistoryRow> {
   instrument: string;
   rows: Row[];
 }
 
-/** Top-level `get_history` request params (§4.4). Domain filters go in `params`. */
+/** Top-level `get_history` request params (§4.4). Domain filters go in `params`.
+ *  @public — contract-mirror type (ws_contract.history §4.4). */
 export interface HistoryRequest {
   domain: ContractHistoryDomain;
   root?: string;

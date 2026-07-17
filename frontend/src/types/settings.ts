@@ -18,7 +18,7 @@ import type { ProductChartSettings } from '../store/chartSettings';
 import type { ProductOverlaySettings } from '../store/overlaySettings';
 import type { Accent, ChText, ThemePref, UpDown } from '../store/theme';
 
-export interface ThemeSettings {
+interface ThemeSettings {
   theme: ThemePref;
   accent: Accent;
   updown: UpDown;
@@ -29,7 +29,7 @@ export interface ThemeSettings {
 
 export type UiScalePct = 90 | 100 | 110;
 
-export interface UiScaleSettings {
+interface UiScaleSettings {
   uiScalePct: UiScalePct;
 }
 
@@ -38,7 +38,7 @@ export interface PeekSettings {
   position: 'top' | 'bottom';
 }
 
-export type CollapseSettings = Record<string, boolean>;
+type CollapseSettings = Record<string, boolean>;
 
 /** Current settings schema version. Any other value → defaults + toast. */
 export const UI_SETTINGS_VERSION = 1;

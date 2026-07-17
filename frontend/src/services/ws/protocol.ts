@@ -5,8 +5,8 @@
  * Must stay in sync with the Python server.
  */
 
-export const WIRE_PROTOCOL_BINARY = 'booksmart-binary-v1';
-export const WIRE_PROTOCOL_JSON = 'booksmart-json-v1';
+const WIRE_PROTOCOL_BINARY = 'booksmart-binary-v1';
+const WIRE_PROTOCOL_JSON = 'booksmart-json-v1';
 export const WIRE_SUBPROTOCOLS: readonly string[] = [WIRE_PROTOCOL_BINARY, WIRE_PROTOCOL_JSON];
 
 /** Auth subprotocol prefix — the session token rides as `booksmart-auth.<token>`. */
@@ -24,7 +24,7 @@ export function buildConnectionSubprotocols(token?: string): string[] {
   return base;
 }
 
-export const REPLY_EVENT_TYPE = 'REPLY';
+const REPLY_EVENT_TYPE = 'REPLY';
 
 export interface ReplyFrame {
   eventType: typeof REPLY_EVENT_TYPE;
@@ -139,7 +139,7 @@ export type WorkerCommand =
 
 /* -- worker → main messages ------------------------------------------------ */
 
-export type WorkerConnectionStatus = 'connecting' | 'connected' | 'disconnected' | 'reconnecting';
+type WorkerConnectionStatus = 'connecting' | 'connected' | 'disconnected' | 'reconnecting';
 
 export type WorkerMessage =
   | { type: 'status'; status: WorkerConnectionStatus; protocol?: string }

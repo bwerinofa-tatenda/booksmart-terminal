@@ -32,7 +32,7 @@ export interface BriefSummary {
   content?: string;
 }
 
-export type ContentStatus = 'idle' | 'loading' | 'done' | 'error';
+type ContentStatus = 'idle' | 'loading' | 'done' | 'error';
 
 export interface BriefsState {
   list: readonly BriefSummary[];

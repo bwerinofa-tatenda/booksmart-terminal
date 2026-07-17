@@ -24,3 +24,21 @@ export function classifyClose(intentionalClose: boolean, sessionEverOpened: bool
   if (!sessionEverOpened) return 'unauthorized';
   return 'reconnect';
 }
+
+/**
+ * Second stage for a never-opened close (§5 P2 fix). `classifyClose` returning
+ * `'unauthorized'` is AMBIGUOUS client-side: a real 401-at-upgrade and a
+ * connection-refused / DNS-fail / proxy-502 both surface identically (code 1006,
+ * no onopen). We disambiguate with a token-LESS probe upgrade — the server
+ * deliberately accepts token-less upgrades as login-only (server.py) — so:
+ *
+ *   probe OPENS  ⇒ server reachable ⇒ the token-bearing upgrade was genuinely
+ *                  rejected ⇒ `'unauthorized'` (route to login, clear session).
+ *   probe FAILS  ⇒ server unreachable ⇒ `'reconnect'` (KEEP the session, keep
+ *                  backing off; auto-recovers when the backend returns).
+ *
+ * Pure so the decision is unit-testable; the worker owns the probe socket I/O.
+ */
+export function classifyProbeResult(probeOpened: boolean): 'unauthorized' | 'reconnect' {
+  return probeOpened ? 'unauthorized' : 'reconnect';
+}

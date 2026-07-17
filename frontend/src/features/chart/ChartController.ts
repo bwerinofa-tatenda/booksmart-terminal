@@ -32,6 +32,11 @@ import type {
 const MINUTE = 60;
 const TRADE_RING_CAP = 4096;
 const BBO_WATCHDOG_MS = 5000;
+// 168h — the shared 1-min buffer ceiling. Mirrors useChartHistory's
+// HISTORY_MAX_LOOKBACK_S: the paging gate enforces it when the user scrolls
+// back, but a live-only session (never paged) would otherwise grow rawBars
+// unbounded, so the live-append path trims to this span as `newest` advances.
+const RAW_BUFFER_SPAN_S = 168 * 3600;
 
 export interface TradeInput {
   trade_id: string | number;
@@ -429,6 +434,13 @@ export class ChartController {
         b.low = Math.min(b.low, price);
         b.close = price;
       }
+      // Enforce the 168h ceiling on the live-append path (front-drop the oldest
+      // bars outside the window). `minuteBucket` is the just-pushed newest bar,
+      // so it is never dropped (RAW_BUFFER_SPAN_S > 0).
+      const oldestAllowed = minuteBucket - RAW_BUFFER_SPAN_S;
+      let drop = 0;
+      while (drop < this.rawBars.length && this.rawBars[drop].time < oldestAllowed) drop += 1;
+      if (drop > 0) this.rawBars.splice(0, drop);
     } else {
       // same minute
       rawLast.volume += volume;

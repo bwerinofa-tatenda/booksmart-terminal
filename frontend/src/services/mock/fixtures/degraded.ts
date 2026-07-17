@@ -83,7 +83,8 @@ export function degradedOptionsStatus(): Record<string, unknown> {
   return { eventType: 'OPTIONS_STATUS', connected: false, message: 'Options feed disconnected' };
 }
 
-/** A degraded COB block within ε of a level (unused base for later phases). */
+/** A degraded COB block within ε of a level.
+ *  @public — forward-looking fixture (a base for later phases; not yet wired). */
 export function degradedCobBlock(product: ProductId, rng: Rng): Record<string, unknown> {
   const f = MOCK_PRODUCT_FACTS[product];
   return {

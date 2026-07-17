@@ -293,7 +293,7 @@ function buildEconomicCalendar(_product: ProductId, rng: Rng): Record<string, un
     country: pick(rng, ['US', 'EU', 'UK'] as const),
     event_name: pick(rng, ['CPI', 'NFP', 'FOMC', 'PPI'] as const),
     impact: pick(rng, ['HIGH', 'MEDIUM', 'LOW'] as const),
-    actual: '',
+    actual: null, // live serializer always emits null (serializers.py:316) — match it
     forecast: `${roundTo(randFloat(rng, 0, 5), 1)}`,
     previous: `${roundTo(randFloat(rng, 0, 5), 1)}`,
   };
@@ -866,5 +866,6 @@ export function buildEvent(
   return EVENT_BUILDERS[eventType](product, rng);
 }
 
-/** Every contract event type (for orchestrator iteration + contract tests). */
+/** Every contract event type (for orchestrator iteration + contract tests).
+ *  @public — contract-mirror enumeration (alias of CONTRACT_EVENT_TYPES). */
 export const ALL_EVENT_TYPES: readonly ContractEventType[] = CONTRACT_EVENT_TYPES;

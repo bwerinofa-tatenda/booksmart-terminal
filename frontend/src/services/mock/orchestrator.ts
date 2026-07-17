@@ -57,7 +57,7 @@ const SLOW_EVENTS: ContractEventType[] = [
 ];
 
 /** Under mock, serve the active-eligible products + the ES peek sibling. */
-export const MOCK_SERVED_PRODUCTS: readonly ProductId[] = ['gc', 'nq', 'es'];
+const MOCK_SERVED_PRODUCTS: readonly ProductId[] = ['gc', 'nq', 'es'];
 
 export interface MockOrchestratorOptions {
   products?: readonly ProductId[];

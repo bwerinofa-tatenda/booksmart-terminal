@@ -15,7 +15,7 @@ import { pick, randFloat, randInt, roundTo, roundToTick, seededStream, type Rng 
 import { MOCK_SIGNAL_COUNT, mockSignalCode } from './signalIds';
 
 /** Fixed anchor (epoch s) so pages are deterministic regardless of wall clock. */
-export const HISTORY_ANCHOR_S = 1_780_000_000;
+const HISTORY_ANCHOR_S = 1_780_000_000;
 const DEFAULT_BEFORE = HISTORY_ANCHOR_S + 1;
 const SERIES_LEN = 240;
 
