@@ -73,6 +73,11 @@ DELIVERY_CATEGORIES: tuple[str, ...] = tuple(_CATEGORY_ENV)
 
 _NEWS_MODES = ("broadcast", "fetch", "off")
 _EMISSION_MODES = ("legacy", "shadow", "enforce")
+_CONSTRUCTION_MODES = ("legacy", "shadow", "enforce")
+# Ordered rank: a construction mode may never be "ahead of" the emission mode
+# (Plan 4 §1.3 cross-mode matrix — legacy+shadow/enforce and shadow+enforce are
+# invalid configurations). legacy < shadow < enforce.
+_MODE_RANK = {"legacy": 0, "shadow": 1, "enforce": 2}
 _MODES = ("live", "observe")
 
 
@@ -116,6 +121,12 @@ class FeaturesConfig:
     # so a relaunch begins accumulating decision telemetry; the operator flips a
     # profile to enforce at deploy time (no code path ships enforcing).
     emission_decision: str = "shadow"
+    # Plan 4 archetype construction: legacy (off, H5–H11/P3–P4 inert) | shadow
+    # (rows + counterfactual recorded, non-blocking) | enforce (folded into the
+    # ONE emission decision). Default legacy — GC alone is flipped to shadow at
+    # deploy time. Cross-mode: construction may never outrank emission_decision;
+    # enforce is startup-rejected until the operator checkpoint (Commit 4).
+    archetype_construction: str = "legacy"
 
 
 @dataclass(frozen=True)
@@ -160,7 +171,7 @@ def _parse_features(data: Any) -> FeaturesConfig:
     data = _require_mapping(data, "features")
     _reject_unknown(
         data,
-        {"options", "news", "uoa", "cross_context", "emission_decision"},
+        {"options", "news", "uoa", "cross_context", "emission_decision", "archetype_construction"},
         "features",
     )
 
@@ -197,12 +208,35 @@ def _parse_features(data: Any) -> FeaturesConfig:
             f"got {emission_decision!r}"
         )
 
+    archetype_construction = data.get("archetype_construction", "legacy")
+    if archetype_construction not in _CONSTRUCTION_MODES:
+        raise ProfileError(
+            f"features.archetype_construction must be one of {list(_CONSTRUCTION_MODES)}; "
+            f"got {archetype_construction!r}"
+        )
+    # Temporary pre-checkpoint guard (Commits 2/3, §1.3): enforce is never runnable
+    # until the operator soak checkpoint approves it (Commit 4 removes this line).
+    if archetype_construction == "enforce":
+        raise ProfileError(
+            "Plan4 enforce unavailable before operator checkpoint "
+            "(features.archetype_construction=enforce is rejected until the §3.5 "
+            "checkpoint; use legacy or shadow)"
+        )
+    # Cross-mode matrix (§1.3): construction may never outrank emission_decision.
+    if _MODE_RANK[archetype_construction] > _MODE_RANK[emission_decision]:
+        raise ProfileError(
+            f"invalid features configuration: archetype_construction="
+            f"{archetype_construction!r} requires emission_decision to be at least "
+            f"{archetype_construction!r} (got emission_decision={emission_decision!r})"
+        )
+
     return FeaturesConfig(
         options=options,
         news=news,
         uoa=uoa,
         cross_context=cross_context,
         emission_decision=emission_decision,
+        archetype_construction=archetype_construction,
     )
 
 

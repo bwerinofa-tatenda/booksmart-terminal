@@ -32,6 +32,7 @@ from .providers import ProviderManager
 if TYPE_CHECKING:
     from .cross_context import CrossContextBinding
     from .specialists.fusion import FusionPanel
+    from ..signals.construction import ConstructionParams
     from ..signals.emission import EmissionDecision
     from .mech_directive import MechDirective
 
@@ -331,6 +332,8 @@ class AIOrchestrator:
         signal_dedup_window_minutes: int = 0,
         bias_flip_confirmation_cycles: int = 3,
         emission_decision_mode: str = "legacy",
+        archetype_construction_mode: str = "legacy",
+        construction_params: "ConstructionParams | None" = None,
         regime_align_decay_minutes: int = 30,
         armed_setup_enabled: bool = False,
         armed_setup_min_p: float = 0.55,
@@ -383,6 +386,16 @@ class AIOrchestrator:
         # (code-owned tier + GATED block — Commit D). Param default legacy keeps
         # direct/test constructions unchanged; main.py threads the profile value.
         self._emission_mode = emission_decision_mode
+        # Plan 4 archetype construction mode ∈ {legacy, shadow, enforce} and the
+        # locked ConstructionParams (built + validated at startup in main.py against
+        # LOCKED_PRODUCT_PARAMS). legacy ⇒ no menu/assessment is built and the
+        # emission decision carries inert SKIPPED_DISABLED H5–H11 rows; shadow ⇒ the
+        # menu is assessed and nested in the decision but never blocks/mutates;
+        # enforce (Commit 4, startup-rejected until the checkpoint) folds H5–H11/
+        # P3–P4 into the ONE Plan-1 decision. params None ⇒ construction stays
+        # legacy regardless of mode (defensive; direct/test constructions).
+        self._construction_mode = archetype_construction_mode
+        self._construction_params = construction_params
         # Plan 2 §1.5: confirmed ALIGNED PRICE ONSET/REVERSAL events, noted by
         # main's single on_regime_transition handler via note_regime_transition
         # (never a second EventBus subscription). Pruned on both write and read;
@@ -1381,6 +1394,33 @@ class AIOrchestrator:
                 )
                 if emission_decision is not None:
                     signal["emission_decision"] = emission_decision.to_json()
+                    # Plan 4 shadow: log a stable construction.divergence event when
+                    # the construction counterfactual would block or re-tier the
+                    # signal versus the behavioral (base) decision. Observational
+                    # only — never changes emit/tier/payload here.
+                    if (
+                        self._construction_mode == "shadow"
+                        and emission_decision.construction is not None
+                    ):
+                        behavioral_block = not emission_decision.emit
+                        if (
+                            emission_decision.construction_would_block != behavioral_block
+                            or emission_decision.counterfactual_tier
+                            != emission_decision.final_tier
+                        ):
+                            logger.warning(
+                                "construction.divergence instrument=%s would_block=%s "
+                                "base_block=%s cf_reason=%s cf_tier=%s base_tier=%s "
+                                "cf_net=%.2f base_net=%.2f",
+                                instrument,
+                                emission_decision.construction_would_block,
+                                behavioral_block,
+                                emission_decision.construction_primary_reason,
+                                emission_decision.counterfactual_tier,
+                                emission_decision.final_tier,
+                                emission_decision.counterfactual_net,
+                                emission_decision.net,
+                            )
                     if self._emission_mode == "enforce":
                         if not emission_decision.emit:
                             # GATED: the code-owned decision blocks the signal.
@@ -1650,6 +1690,34 @@ class AIOrchestrator:
             )
 
             product = get_active_product()
+            live_price = bias_tracker.current_price_from_context(ctx)
+
+            # Plan 4 construction (Commit 2). Build ONE menu from the same ctx the
+            # prompt used and assess the UNCHANGED parsed signal. Shadow never
+            # injects the menu into the prompt (it was built above) and the
+            # assessment only rides the decision as nested telemetry / counterfactual
+            # — behavior stays on the base Plan-1 decision. The pure module is total,
+            # so no guard is needed beyond the params/mode gate; a missing params or
+            # legacy mode leaves construction unwired (legacy serialization).
+            construction_assessment = None
+            construction_mode = "legacy"
+            if self._construction_mode != "legacy" and self._construction_params is not None:
+                from ..signals.construction import (
+                    assess_construction,
+                    build_construction_menu,
+                )
+
+                menu = build_construction_menu(
+                    ctx, datetime.now(timezone.utc), self._construction_params
+                )
+                construction_assessment = assess_construction(
+                    signal,
+                    menu,
+                    live_price,
+                    self._construction_params,
+                    require_declaration=self._construction_mode == "enforce",
+                )
+                construction_mode = self._construction_mode
             opposite = "SHORT" if sig_type == "LONG" else "LONG"
             if fusion_panel is not None:
                 panel_aligned = int(fusion_panel.dimensions_for_bias(sig_type))
@@ -1689,7 +1757,7 @@ class AIOrchestrator:
                 targets=[t["price"] for t in signal["targets"]],
                 declared_confidence=str(signal.get("declared_confidence") or "LOW"),
                 confidence_explicit=bool(signal.get("confidence_explicit")),
-                live_price=bias_tracker.current_price_from_context(ctx),
+                live_price=live_price,
                 tick_size=product.tick_size,
                 entry_distance_pts=product.emission_entry_distance_pts,
                 brief_bias=brief_bias,
@@ -1705,6 +1773,8 @@ class AIOrchestrator:
                 aligned_onset_direction=self._current_aligned_onset_direction(
                     datetime.now(timezone.utc)
                 ),
+                construction_mode=construction_mode,
+                construction=construction_assessment,
             )
             decision = decide_emission(inputs, EmissionParams())
             return replace(decision, mode=self._emission_mode)

@@ -10,6 +10,7 @@ import math
 
 import pytest
 
+from booksmart.signals.construction import ConstructionAssessment
 from booksmart.signals.emission import (
     EmissionInputs,
     EmissionParams,
@@ -17,6 +18,39 @@ from booksmart.signals.emission import (
 )
 
 P = EmissionParams()
+
+_CONSTRUCTION_GATE_IDS = ("H5", "H6", "H7", "H8", "H9", "H10", "H11")
+
+
+def _assessment(**over) -> ConstructionAssessment:
+    """A fully-PASS construction assessment; override fields per test."""
+    base = dict(
+        menu_status="MENU_OK",
+        recipe_status="PASS",
+        selected_recipe_id="S3_TRAP_REVERSAL",
+        selected_direction="LONG",
+        selected_anchor=100.0,
+        selected_scenario="S3_CONFIRMED",
+        selected_story="VALUE_EDGE",
+        stop_status="PASS",
+        stop_boundary=94.8,
+        void_status="NO_VOID",
+        stop_hunt_status="PASS",
+        target_status="PASS",
+        t1_status="PASS",
+        story_magnet_status="PASS",
+        story_magnet_price=None,
+        target_count=3,
+        risk_ticks=50.0,
+        low_stop_too_wide=False,
+        target_matches=(),
+        declaration=None,
+        declaration_present=False,
+        p3=0.0,
+        p4=0.0,
+    )
+    base.update(over)
+    return ConstructionAssessment(**base)
 
 
 def _d(inp):
@@ -171,7 +205,9 @@ def test_sig_233_stop_breached_blocks():
 
 def test_strong_pass_emits_high():
     d = _d(_STRONG)
-    assert all(v == "PASS" for v in d.gates.values())
+    assert all(d.gates[g] == "PASS" for g in ("H1", "H2", "H3", "H4", "B1"))
+    # Plan 4 construction is unwired here (legacy): H5–H11 are inert.
+    assert all(d.gates[g] == "SKIPPED_DISABLED" for g in _CONSTRUCTION_GATE_IDS)
     assert d.components["E1"] == 5.0
     assert d.components["E3"] == 2.0
     assert d.components["E4"] == 1.0
@@ -183,7 +219,8 @@ def test_strong_pass_emits_high():
 
 def test_marginal_below_floor_blocks():
     d = _d(_MARGINAL)
-    assert all(v == "PASS" for v in d.gates.values())
+    assert all(d.gates[g] == "PASS" for g in ("H1", "H2", "H3", "H4", "B1"))
+    assert all(d.gates[g] == "SKIPPED_DISABLED" for g in _CONSTRUCTION_GATE_IDS)
     assert d.components["E1"] == 1.0
     assert d.components["E3"] == 1.5  # FLIPPED branch beats the opposed bias
     assert d.components["E4"] == 0.5
@@ -607,3 +644,155 @@ def test_transition_align_crosses_the_floor():
     opposed = _d(_replace(_MARGINAL, aligned_onset_direction="LONG"))
     assert opposed.net == blocked.net - 1.0
     assert opposed.emit is False
+
+
+# --------------------------------------------------------------------------- #
+# Plan 4 §1.2/§1.3/§1.8/§1.9 — construction gates (H5–H11) + penalties (P3/P4)
+# --------------------------------------------------------------------------- #
+
+
+def test_legacy_construction_rows_are_inert():
+    """No construction wired (default legacy): H5–H11 SKIPPED_DISABLED, P3/P4=0,
+    no counterfactual/nested keys, behavioral net/tier/emit exactly as base."""
+    d = _d(_STRONG)  # construction_mode defaults to "legacy", construction None
+    assert all(d.gates[g] == "SKIPPED_DISABLED" for g in _CONSTRUCTION_GATE_IDS)
+    assert d.components["P3"] == 0.0
+    assert d.components["P4"] == 0.0
+    assert d.counterfactual_net is None
+    assert d.construction is None
+    payload = d.to_json()
+    assert set(payload) == {
+        "emit", "final_tier", "net", "gates", "components", "primary_reason", "mode",
+    }
+
+
+def test_shadow_records_true_gate_failure_without_changing_behavior():
+    """Shadow: an H5 recipe failure serializes a true FAIL row and a would-block
+    counterfactual, but behavioral net/tier/emit stay on the base decision."""
+    d = _d(_inp(construction_mode="shadow", construction=_assessment(recipe_status="H5_NO_RECIPE", p3=None)))
+    # behavioral is the strong-pass base decision, untouched by construction
+    assert d.emit is True
+    assert d.net == pytest.approx(8.0)
+    assert d.final_tier == "HIGH"
+    assert d.primary_reason is None
+    # the construction row is TRUE and the counterfactual would block
+    assert d.gates["H5"] == "FAIL"
+    assert d.construction_would_block is True
+    assert d.construction_primary_reason == "H5_NO_RECIPE"
+    # counterfactual keys present + nested telemetry rides the JSON
+    payload = d.to_json()
+    assert {
+        "construction", "counterfactual_net", "counterfactual_tier",
+        "construction_would_block", "construction_primary_reason",
+    } <= set(payload)
+    assert payload["construction"]["selected_recipe_id"] == "S3_TRAP_REVERSAL"
+
+
+def test_shadow_penalties_never_enter_behavioral_net():
+    """Shadow: P3/P4 (penalty-only) are recorded and lower the counterfactual net,
+    but the behavioral net is the base net (construction excluded)."""
+    d = _d(_inp(construction_mode="shadow", construction=_assessment(p3=-1.0, p4=-1.0)))
+    assert d.net == pytest.approx(8.0)                 # base, unchanged
+    assert d.counterfactual_net == pytest.approx(6.0)  # base + (-1.0) + (-1.0)
+    assert d.counterfactual_net < d.net
+    assert d.components["P3"] == -1.0
+    assert d.components["P4"] == -1.0
+
+
+def test_enforce_folds_penalties_into_behavioral_net():
+    """Enforce: P3/P4 join the ONE net; penalties only ever LOWER it."""
+    clean = _d(_inp(construction_mode="enforce", construction=_assessment(p3=0.0, p4=0.0)))
+    assert clean.net == pytest.approx(8.0)  # zero penalties -> unchanged
+    penalized = _d(_inp(construction_mode="enforce", construction=_assessment(p3=-1.0, p4=-0.5)))
+    assert penalized.net == pytest.approx(6.5)  # 8.0 - 1.0 - 0.5
+    assert penalized.net < clean.net           # cannot increase the net
+    assert penalized.counterfactual_net == penalized.net  # enforce: cf == behavioral
+
+
+def test_none_p3_is_absent_from_counterfactual_net():
+    """§1.9: a NOT_ASSESSABLE (None) P3 contributes NOTHING to the net (not 0.0,
+    not -1.0) and serializes to null; only P4 moves the counterfactual."""
+    d = _d(_inp(construction_mode="enforce", construction=_assessment(p3=None, p4=-0.5)))
+    assert d.net == pytest.approx(7.5)  # 8.0 + (P3 absent) + (-0.5)
+    assert d.to_json()["components"]["P3"] is None
+
+
+def test_enforce_h5_failure_blocks_through_the_one_decision():
+    """Enforce: an H5 recipe failure is the primary reason (first FAIL in the
+    interleaved order) and the signal does not emit."""
+    d = _d(_inp(construction_mode="enforce", construction=_assessment(recipe_status="H5_RECIPE_DIRECTION")))
+    assert d.gates["H5"] == "FAIL"
+    assert d.emit is False
+    assert d.primary_reason == "H5_RECIPE_DIRECTION"
+
+
+def test_enforce_h11_too_few_targets_medium_high_tier():
+    """H11 is evaluated after the counterfactual tier: a MEDIUM/HIGH plan with
+    <3 targets fails H11_TOO_FEW_TARGETS."""
+    d = _d(_inp(construction_mode="enforce", construction=_assessment(target_count=2)))
+    assert d.counterfactual_tier == "HIGH"  # net 8.0, aligned 5 uncapped
+    assert d.gates["H11"] == "FAIL"
+    assert d.primary_reason == "H11_TOO_FEW_TARGETS"
+    assert d.emit is False
+
+
+def _low_tier_inp(**over):
+    """A net-4.0 / clamp-LOW vector (tier-if-emitted is LOW) for H11 LOW cases."""
+    base = dict(
+        panel_aligned=1, panel_opposed=0, brief_bias="LONG", brief_conviction="HIGH",
+        declared_confidence="HIGH", confidence_explicit=True,
+    )
+    base.update(over)
+    return _inp(**base)
+
+
+def test_enforce_h11_low_tier_too_few_targets():
+    d = _d(_low_tier_inp(construction_mode="enforce", construction=_assessment(target_count=1)))
+    assert d.counterfactual_tier == "LOW"
+    assert d.gates["H11"] == "FAIL"
+    assert d.primary_reason == "H11_TOO_FEW_TARGETS"
+
+
+def test_enforce_h11_low_stop_too_wide():
+    d = _d(
+        _low_tier_inp(
+            construction_mode="enforce",
+            construction=_assessment(target_count=2, low_stop_too_wide=True),
+        )
+    )
+    assert d.counterfactual_tier == "LOW"
+    assert d.gates["H11"] == "FAIL"
+    assert d.primary_reason == "H11_LOW_STOP_TOO_WIDE"
+
+
+def test_enforce_h11_story_magnet_omitted_beats_tier_counts():
+    d = _d(
+        _inp(
+            construction_mode="enforce",
+            construction=_assessment(story_magnet_status="H11_STORY_MAGNET_OMITTED"),
+        )
+    )
+    assert d.gates["H11"] == "FAIL"
+    assert d.primary_reason == "H11_STORY_MAGNET_OMITTED"
+
+
+def test_h1_fail_skips_construction_gates_no_plan():
+    """When H1 fails, H5–H11 record SKIPPED_NO_PLAN (not their true statuses)."""
+    d = _d(_inp(entry=None, construction_mode="shadow", construction=_assessment(recipe_status="H5_NO_RECIPE")))
+    assert d.gates["H1"] == "FAIL"
+    assert all(d.gates[g] == "SKIPPED_NO_PLAN" for g in _CONSTRUCTION_GATE_IDS)
+    assert d.primary_reason == "H1_PLAN_INCOMPLETE"
+
+
+def test_construction_preserves_transition_align():
+    """Construction never touches the Plan-2 TRANSITION_ALIGN row."""
+    d = _d(
+        _inp(
+            aligned_onset_direction="LONG",
+            construction_mode="shadow",
+            construction=_assessment(),
+        )
+    )
+    assert d.components["TRANSITION_ALIGN"] == 1.0
+    assert d.net == pytest.approx(9.0)  # base 8.0 + TRANSITION_ALIGN 1.0
+    assert d.counterfactual_net == pytest.approx(9.0)  # zero penalties
