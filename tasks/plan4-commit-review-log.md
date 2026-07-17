@@ -1,6 +1,6 @@
 # Plan 4 — per-commit review log
 
-Cadence: Opus 4.8 xhigh implements; Fable 5 high adversarial review after each commit; whole-plan Codex `gpt-5.6-sol` xhigh review (Fable xhigh verifying) after Commit 4. This log records verdicts and every record-only item so the whole-plan review inherits them.
+Cadence: Opus 4.8 xhigh implements; Fable 5 adversarial review after each commit — high for Commits 1–2, xhigh for Commits 3–4 (operator rulings 2026-07-17); whole-plan Codex `gpt-5.6-sol` xhigh review (Fable xhigh verifying) after Commit 4. This log records verdicts and every record-only item so the whole-plan review inherits them.
 
 ## Commit 1 — 3db0b8b `signals: deterministic archetype construction and placement assessment`
 
