@@ -110,7 +110,7 @@ def test_fixture_report_contains_every_bullet(tmp_path):
     assert "## Construction primary reasons" in report
     assert "H9_TARGET_UNSOURCED" in report
     # activation / no-touch / pre-entry-stop.
-    assert "activation (entry touched): 3" in report
+    assert "activation (entry touched): 4" in report
     assert "no-touch (ENTRY_NOT_TOUCHED): 1" in report
     assert "pre_entry_stop" in report
     # planned risk / T1 / P2 R / MFE / MAE / capture ratio.
@@ -118,10 +118,13 @@ def test_fixture_report_contains_every_bullet(tmp_path):
     assert "P2 R" in report
     assert "MFE" in report and "MAE" in report
     assert "T1 capture ratio" in report
-    # outcomes-by-recipe matrix + coverage + discrepancy.
+    # outcomes-by-recipe matrix + coverage + discrepancy. Coverage denominator
+    # counts the pathless eligible signal (6/7) but excludes the shadow-only
+    # attempt; the internally-consistent fixture has zero discrepancies.
     assert "## Outcomes by recipe" in report
     assert "## Sampler coverage" in report
-    assert "coverage: 100.00%" in report
+    assert "coverage: 85.71%" in report
+    assert "(6/7 eligible emitted signals)" in report
     assert "discrepancies >1 tick: 0" in report
     # limitations paragraph.
     assert "## Limitations" in report
@@ -203,3 +206,83 @@ def test_replay_records_counts_pre_entry_stop():
     assert len(pre) == 1
     # And zero replay-vs-payload discrepancies for the internally-consistent fixture.
     assert not any(r["extrema_discrepancy"] for r in replayed)
+
+
+# ── F2: live lifecycle terminal alignment ────────────────────────────────────
+
+
+def _fixture_summary(signal_id: str) -> dict:
+    replayed = replay.replay_records(replay.load_fixture_records(_FIXTURE))
+    return next(r for r in replayed if r["signal_id"] == signal_id)
+
+
+def test_reversed_terminal_stops_replay_at_live_moment():
+    # NY6 terminalised REVERSED at 14:05:03; a later 108.0 print (14:05:04) is
+    # OUTSIDE the frozen window. The replay must stop AT the live terminal so its
+    # extrema match the payload (no manufactured >1-tick discrepancy) and it
+    # reports the REVERSED terminal (populating the reversed outcome column).
+    ny6 = _fixture_summary("130726NY6")
+    assert ny6["terminal_reason"] == replay.TERMINAL_REVERSED
+    assert ny6["activated"] is True
+    assert ny6["extrema_discrepancy"] is False
+    assert ny6["mfe_points"] == 3.0  # 103 - 100, NOT 108 - 100 (post-terminal)
+
+    report = replay.build_report(
+        replay.replay_records(replay.load_fixture_records(_FIXTURE)),
+        since=None,
+        source="test",
+    )
+    # The reversed column of NY6's recipe row is populated.
+    labels = [key for key, _ in replay._TERMINAL_LABELS]
+    reversed_col = labels.index(replay.TERMINAL_REVERSED)
+    row = next(
+        line for line in report.splitlines() if line.startswith("| S1_DEFENDED_REVERSAL |")
+    )
+    cells = [c.strip() for c in row.strip("|").split("|")]
+    assert int(cells[1 + reversed_col]) >= 1
+
+
+# ── F3 / F5: coverage denominator + decision counts ──────────────────────────
+
+
+def test_coverage_counts_pathless_eligible_but_excludes_shadow_only():
+    # §3.5 #3 denominator = eligible emitted signals. A pathless eligible signal
+    # stays in it (counted uncovered); a shadow-only attempt (eligible False) is
+    # excluded from the coverage measure but still counted as a decision.
+    records = [
+        {
+            "signal_id": "010101NY1", "signal_type": "LONG", "tick": 0.5,
+            "decision_kind": "emitted", "emitted_at": "2026-07-13T14:00:00+00:00",
+            "entry_price": 100.5, "stop": 98.0, "targets": [102.0],
+            "entry_zone_low": 100.0, "entry_zone_high": 101.0,
+            "trades": [["2026-07-13T14:00:00+00:00", 100.5]],
+            "payload_placement_path": {"min_price": 100.5, "max_price": 100.5},
+        },
+        {
+            "signal_id": "010101NY2", "signal_type": "LONG", "tick": 0.5,
+            "decision_kind": "emitted", "payload_placement_path": None,
+        },  # pathless eligible ⇒ coverage gap
+        {
+            "signal_id": "010101LON3", "signal_type": "SHORT", "tick": 0.5,
+            "decision_kind": "shadow", "eligible": False,
+            "recipe": "S3_TRAP_REVERSAL", "payload_placement_path": None,
+        },  # shadow-only attempt ⇒ excluded from coverage
+    ]
+    replayed = replay.replay_records(records)
+    report = replay.build_report(replayed, since=None, source="test")
+    assert "coverage: 50.00%" in report          # 1 covered / 2 eligible
+    assert "(1/2 eligible emitted signals)" in report
+    assert "- shadow: 1" in report               # shadow-only still a decision
+    assert "S3_TRAP_REVERSAL" in report          # ... and a recipe count
+
+
+def test_fixture_shadow_only_attempt_in_decisions_and_recipes():
+    replayed = replay.replay_records(replay.load_fixture_records(_FIXTURE))
+    report = replay.build_report(replayed, since=None, source="test")
+    # 5 emitted decisions; 3 shadow decisions incl. the shadow-only attempt LON8.
+    assert "- emitted: 5" in report
+    assert "- shadow: 3" in report
+    # LON8's wrong-side-stop reason surfaces in the primary-reason counts.
+    assert "H6_STOP_NOT_BEHIND_ANCHOR" in report
+    # ... but LON8 is NOT a coverage gap (eligible False ⇒ denominator stays 7).
+    assert "(6/7 eligible emitted signals)" in report

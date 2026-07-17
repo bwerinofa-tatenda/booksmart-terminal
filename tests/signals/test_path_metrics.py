@@ -237,6 +237,36 @@ def test_horizon_terminal_after_activation():
     assert path["terminal_reason"] == TERMINAL_HORIZON
 
 
+def test_horizon_first_sample_past_boundary_not_folded():
+    # The print that TRIGGERS HORIZON is OUTSIDE the measurement window (§1.10):
+    # it terminalises but is not folded into extrema / MFE / MAE, which freeze at
+    # the last in-window sample (here: activation itself). Pre-fix this folded
+    # 110.0 in and reported MFE 9.5.
+    s = SignalPathSampler(0.5, horizon_seconds=10)
+    path = _long_path(s)
+    s.observe(path, 100.5, _at(1), signal_type="LONG", stop=98.0)  # activate @ 100.5
+    out = s.observe(path, 110.0, _at(1 + 89), signal_type="LONG", stop=98.0)  # 89s late
+    assert out.terminal == TERMINAL_HORIZON
+    assert path["mfe_points"] == 0.0        # frozen at activation, NOT 9.5
+    assert path["max_price"] == 100.5       # 110.0 excluded from extrema
+    assert path["terminal_price"] == 110.0  # terminal_price may record the print
+
+
+def test_horizon_in_window_sample_measured_then_boundary_frozen():
+    # A sample strictly inside the window IS measured; the subsequent boundary
+    # sample terminalises HORIZON without extending the frozen extrema. Targets
+    # are set far away so the in-window move does not complete the ladder.
+    s = SignalPathSampler(0.5, horizon_seconds=10)
+    path = _long_path(s, targets=[500.0])
+    s.observe(path, 100.5, _at(1), signal_type="LONG", stop=98.0)       # activate @ 100.5
+    s.observe(path, 110.0, _at(1 + 9), signal_type="LONG", stop=98.0)   # in-window (elapsed 9)
+    assert path["mfe_points"] == 9.5   # 110 - 100.5 counted
+    out = s.observe(path, 120.0, _at(1 + 10), signal_type="LONG", stop=98.0)  # boundary
+    assert out.terminal == TERMINAL_HORIZON
+    assert path["mfe_points"] == 9.5   # frozen — 120.0 NOT folded
+    assert path["max_price"] == 110.0
+
+
 def test_entry_not_touched_terminal_while_pending():
     s = SignalPathSampler(0.5, activation_timeout_seconds=10)
     path = _long_path(s)
@@ -245,6 +275,9 @@ def test_entry_not_touched_terminal_while_pending():
     assert out.terminal == TERMINAL_ENTRY_NOT_TOUCHED
     assert path["state"] == STATE_TERMINAL
     assert path["activation_at"] is None
+    # Same boundary discipline: the timeout-triggering print is never measured.
+    assert path["min_price"] is None and path["max_price"] is None
+    assert path["mfe_points"] is None and path["mae_points"] is None
 
 
 def test_lifecycle_terminal_reversed_uses_last_sample_price():

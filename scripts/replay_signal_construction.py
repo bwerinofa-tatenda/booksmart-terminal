@@ -163,6 +163,12 @@ def replay_one(record: Mapping[str, Any]) -> dict:
     recipe = record.get("recipe")
     payload = record.get("payload_placement_path")
     covered = isinstance(payload, dict)
+    # ``eligible`` marks a record that belongs in the §3.5 #3 coverage
+    # denominator — an emitted LONG/SHORT signal that SHOULD carry a live
+    # placement_path. It defaults True (every emitted signal / fixture record);
+    # DB mode sets it False only for shadow-only attempts (no emitted signal, no
+    # path), which contribute decision/recipe counts but are not a coverage gap.
+    eligible = bool(record.get("eligible", True))
 
     summary: dict[str, Any] = {
         "signal_id": record.get("signal_id"),
@@ -173,6 +179,7 @@ def replay_one(record: Mapping[str, Any]) -> dict:
         "construction_primary_reason": record.get("construction_primary_reason"),
         "p2_r": _num(record.get("p2_r")),
         "covered": covered,
+        "eligible": eligible,
         "replayable": False,
         "activated": False,
         "terminal_reason": None,
@@ -211,14 +218,31 @@ def replay_one(record: Mapping[str, Any]) -> dict:
         return summary
     summary["replayable"] = True
 
+    # Non-price-derived terminal the LIVE observer already recorded (§1.11 #3):
+    # a REVERSED / INVALIDATION lifecycle transition terminalises the path at a
+    # moment that no price print announces. The replay must stop sampling at that
+    # same moment so its extrema window aligns with the payload's frozen window
+    # (never sampling PAST the live terminal) and so the outcomes-by-recipe
+    # matrix can populate the invalidated / reversed columns.
+    lifecycle_reason, lifecycle_at = _lifecycle_terminal(record)
+
     stop = record.get("stop")
     for sample in record.get("trades") or []:
         ts, price = _unpack_sample(sample)
         if ts is None or price is None:
             continue
+        if lifecycle_at is not None and ts > lifecycle_at:
+            # This print is past the live lifecycle terminal — outside the
+            # measurement window. Stop before folding it in; terminalise below.
+            break
         sampler.observe(path, price, ts, signal_type=signal_type, stop=stop)
         if path.get("state") == STATE_TERMINAL:
             break
+
+    # If no price terminal (STOP_HIT / ladder / horizon) preceded the lifecycle
+    # moment, apply it now with the sheet's last-sampled-price rule (§1.11 #3).
+    if path.get("state") != STATE_TERMINAL and lifecycle_reason is not None:
+        sampler.observe_terminal(path, lifecycle_reason, lifecycle_at)
 
     summary["activated"] = path.get("activation_at") is not None
     summary["terminal_reason"] = path.get("terminal_reason")
@@ -267,6 +291,37 @@ def _unpack_sample(sample: Any) -> tuple[datetime | None, float | None]:
     return None, None
 
 
+_LIFECYCLE_REASONS = (TERMINAL_INVALIDATION, TERMINAL_REVERSED)
+
+
+def _lifecycle_terminal(record: Mapping[str, Any]) -> tuple[str | None, datetime | None]:
+    """Return the live non-price lifecycle terminal ``(reason, at)`` for a record.
+
+    The AUTHORITATIVE source is the payload ``placement_path.terminal_reason`` /
+    ``terminal_at`` — the frozen record of how the LIVE observer actually
+    terminalised. (A ``signal_events`` INVALIDATION / REVERSED row proves an
+    event fired, not that the observer path terminalised via it — the observer
+    may have hit STOP_HIT first — so the payload, not the event stream, decides
+    whether a lifecycle terminal applies.) DB mode additionally attaches the
+    queried ``signal_events`` rows under ``lifecycle_events`` and they are used
+    only to backfill ``at`` when the payload lacks ``terminal_at``.
+    """
+    payload = record.get("payload_placement_path")
+    if not isinstance(payload, dict):
+        return None, None
+    reason = payload.get("terminal_reason")
+    if reason not in _LIFECYCLE_REASONS:
+        return None, None
+    at = _parse_dt(payload.get("terminal_at"))
+    if at is None:
+        for ev in record.get("lifecycle_events") or []:
+            if isinstance(ev, Mapping) and ev.get("update_type") == reason:
+                at = _parse_dt(ev.get("ts"))
+                if at is not None:
+                    break
+    return reason, at
+
+
 def replay_records(records: Sequence[Mapping[str, Any]]) -> list[dict]:
     return [replay_one(r) for r in records]
 
@@ -312,9 +367,15 @@ def build_report(
         if r.get("terminal_reason") == TERMINAL_STOP_HIT and not r.get("activated")
     ]
 
-    covered = [r for r in replayed if r.get("covered")]
+    # §3.5 #3 coverage: fraction of ELIGIBLE emitted LONG/SHORT signals that
+    # carry a live placement_path. Pathless eligible signals stay in the
+    # denominator (counted uncovered); shadow-only attempts (eligible False) are
+    # excluded from the coverage measure entirely.
+    eligible = [r for r in replayed if r.get("eligible")]
+    covered = [r for r in eligible if r.get("covered")]
+    eligible_total = len(eligible)
     discrepancies = [r for r in covered if r.get("extrema_discrepancy")]
-    coverage_pct = (100.0 * len(covered) / total) if total else 0.0
+    coverage_pct = (100.0 * len(covered) / eligible_total) if eligible_total else 0.0
     disc_pct = (100.0 * len(discrepancies) / len(covered)) if covered else 0.0
 
     # Per-recipe outcome matrix.
@@ -379,7 +440,10 @@ def build_report(
     lines.append("")
 
     lines.append("## Sampler coverage")
-    lines.append(f"- payload-path coverage: {_fmt(coverage_pct)}% ({len(covered)}/{total})")
+    lines.append(
+        f"- payload-path coverage: {_fmt(coverage_pct)}% "
+        f"({len(covered)}/{eligible_total} eligible emitted signals)"
+    )
     lines.append(
         f"- replay-vs-payload extrema discrepancies >1 tick: {len(discrepancies)} "
         f"({_fmt(disc_pct)}% of covered)"
@@ -435,16 +499,8 @@ def _decode_payload(payload: Any) -> dict | None:
     return None
 
 
-def _record_from_db_row(
-    payload: dict, decision: dict | None, trades: list[tuple[datetime, float]]
-) -> dict:
-    """Build a replay record from a persisted signal payload + decision JSON."""
-    placement = payload.get("placement_path") if isinstance(payload, dict) else None
-    entry_low = entry_high = None
-    if isinstance(placement, dict):
-        entry_low = placement.get("entry_zone_low")
-        entry_high = placement.get("entry_zone_high")
-
+def _decision_recipe_reason_p2(decision: dict | None) -> tuple[str | None, str | None, float | None]:
+    """Extract (recipe, construction_primary_reason, P2 R) from a decision JSON."""
     recipe = reason = None
     p2_r = None
     if isinstance(decision, dict):
@@ -455,6 +511,29 @@ def _record_from_db_row(
         components = decision.get("components")
         if isinstance(components, dict):
             p2_r = _num(components.get("P2"))
+    return recipe, reason, p2_r
+
+
+def _record_from_db_row(
+    payload: dict,
+    decision: dict | None,
+    trades: list[tuple[datetime, float]],
+    lifecycle_events: list[dict] | None = None,
+) -> dict:
+    """Build a replay record from a persisted signal payload + decision JSON.
+
+    Every row here is an EMITTED LONG/SHORT signal (``booksmart_data.signals``),
+    so ``decision_kind`` is ``emitted`` and ``eligible`` is True — a pathless one
+    (no ``placement_path``) is a genuine coverage gap that stays in the §3.5 #3
+    denominator, counted uncovered.
+    """
+    placement = payload.get("placement_path") if isinstance(payload, dict) else None
+    entry_low = entry_high = None
+    if isinstance(placement, dict):
+        entry_low = placement.get("entry_zone_low")
+        entry_high = placement.get("entry_zone_high")
+
+    recipe, reason, p2_r = _decision_recipe_reason_p2(decision)
 
     targets = [t.get("price") for t in (payload.get("targets") or []) if isinstance(t, dict)]
     return {
@@ -462,18 +541,53 @@ def _record_from_db_row(
         "signal_type": payload.get("signal_type"),
         "session": _session_of(payload.get("id")),
         "decision_kind": "emitted",
+        "eligible": True,
         "recipe": recipe,
         "construction_primary_reason": reason,
         "p2_r": p2_r,
-        "tick": _num((placement or {}).get("_tick")),  # overridden below if absent
+        "tick": None,  # set by run_db from --tick
         "emitted_at": payload.get("timestamp") or payload.get("generated_at"),
         "entry_price": payload.get("entry_price"),
         "stop": payload.get("stop_loss"),
         "targets": targets,
         "entry_zone_low": entry_low,
         "entry_zone_high": entry_high,
-        "payload_placement_path": placement,
+        "payload_placement_path": placement if isinstance(placement, dict) else None,
+        "lifecycle_events": lifecycle_events or [],
         "trades": [[ts.isoformat(), price] for ts, price in trades],
+    }
+
+
+def _shadow_record_from_attempt(
+    signal_id: Any, signal_type: Any, decision: dict | None, *, tick: float
+) -> dict:
+    """Build a pathless SHADOW-only record from a non-emitted attempt (§3.3, F5).
+
+    A shadow-only attempt recorded a construction decision but produced no
+    emitted signal, so it has no placement_path to replay. It contributes to the
+    Decisions / recipe / primary-reason counts but is ``eligible`` False — it is
+    not a coverage gap and never enters the extrema comparison.
+    """
+    recipe, reason, p2_r = _decision_recipe_reason_p2(decision)
+    return {
+        "signal_id": signal_id,
+        "signal_type": signal_type,
+        "session": _session_of(signal_id),
+        "decision_kind": "shadow",
+        "eligible": False,
+        "recipe": recipe,
+        "construction_primary_reason": reason,
+        "p2_r": p2_r,
+        "tick": tick,
+        "emitted_at": None,
+        "entry_price": None,
+        "stop": None,
+        "targets": [],
+        "entry_zone_low": None,
+        "entry_zone_high": None,
+        "payload_placement_path": None,
+        "lifecycle_events": [],
+        "trades": [],
     }
 
 
@@ -504,17 +618,18 @@ def run_db(dsn: str, since: str, output_path: str | Path, *, tick: float) -> str
             ),
             {"since": since_dt},
         ).fetchall()
+        sampler = SignalPathSampler(tick)
+        emitted_codes: set[str] = set()
         for row in signal_rows:
+            if row.signal_code:
+                emitted_codes.add(row.signal_code)
             payload = _decode_payload(row.payload)
             if payload is None:
                 continue
-            placement = payload.get("placement_path")
-            if not isinstance(placement, dict):
-                continue  # only construction shadow/enforce signals carry a path
             emitted = _parse_dt(payload.get("timestamp")) or _parse_dt(row.generated_at)
             if emitted is None:
                 continue
-            end = emitted.timestamp() + SignalPathSampler(tick).horizon_seconds + 660
+            placement = payload.get("placement_path")
             decision_row = conn.execute(
                 text(
                     "SELECT decision_json FROM booksmart_data.signal_attempts "
@@ -529,22 +644,84 @@ def run_db(dsn: str, since: str, output_path: str | Path, *, tick: float) -> str
                     decision = json.loads(decision_row.decision_json)
                 except ValueError:
                     decision = None
-            trade_rows = conn.execute(
-                text(
-                    "SELECT ts, price FROM trades "
-                    "WHERE instrument = :instr AND ts >= :start AND ts <= :end "
-                    "ORDER BY ts"
-                ),
-                {
-                    "instr": row.instrument,
-                    "start": emitted,
-                    "end": datetime.fromtimestamp(end, tz=timezone.utc),
-                },
-            ).fetchall()
-            trades = _downsample_per_second(trade_rows)
-            record = _record_from_db_row(payload, decision, trades)
+
+            trades: list[tuple[datetime, float]] = []
+            lifecycle_events: list[dict] = []
+            if isinstance(placement, dict):
+                # F1 window: activation may occur up to the entry-activation
+                # timeout (3600s) AFTER emission, and the measurement horizon
+                # (3600s) runs from ACTIVATION — so live sampling can extend to
+                # emission + activation_timeout + horizon; +660s (the §1.10 event-
+                # freshness slot) is the existing slack for the terminal-triggering
+                # print on a quiet tape.
+                end = (
+                    emitted.timestamp()
+                    + sampler.activation_timeout_seconds
+                    + sampler.horizon_seconds
+                    + 660
+                )
+                trade_rows = conn.execute(
+                    text(
+                        "SELECT ts, price FROM trades "
+                        "WHERE instrument = :instr AND ts >= :start AND ts <= :end "
+                        "ORDER BY ts"
+                    ),
+                    {
+                        "instr": row.instrument,
+                        "start": emitted,
+                        "end": datetime.fromtimestamp(end, tz=timezone.utc),
+                    },
+                ).fetchall()
+                trades = _downsample_per_second(trade_rows)
+                # F2 terminal evidence: the lifecycle transitions the LIVE path
+                # may have terminalised on (no price print announces them).
+                event_rows = conn.execute(
+                    text(
+                        "SELECT update_type, ts FROM booksmart_data.signal_events "
+                        "WHERE signal_id = :sid "
+                        "AND update_type IN ('INVALIDATION','REVERSED') "
+                        "ORDER BY ts"
+                    ),
+                    {"sid": row.signal_code},
+                ).fetchall()
+                for ev in event_rows:
+                    ev_ts = _parse_dt(ev.ts)
+                    if ev_ts is not None:
+                        lifecycle_events.append(
+                            {"update_type": ev.update_type, "ts": ev_ts.isoformat()}
+                        )
+            # F3: a pathless emitted signal is NOT skipped — it stays an eligible,
+            # uncovered record in the coverage denominator.
+            record = _record_from_db_row(payload, decision, trades, lifecycle_events)
             record["tick"] = tick
             records.append(record)
+
+        # F5: shadow-only attempts — a recorded construction decision that did NOT
+        # emit a signal (no placement_path to replay). They populate the Decisions
+        # / recipe / primary-reason counts but never the coverage/extrema measures.
+        attempt_rows = conn.execute(
+            text(
+                "SELECT signal_id, signal_type, decision_json FROM booksmart_data.signal_attempts "
+                "WHERE created_at >= :since AND decision_json IS NOT NULL "
+                "AND outcome <> 'EMITTED' "
+                "ORDER BY created_at"
+            ),
+            {"since": since_dt},
+        ).fetchall()
+        for arow in attempt_rows:
+            if arow.signal_id and arow.signal_id in emitted_codes:
+                continue  # a retry of a signal that later emitted — not shadow-only
+            decision = None
+            if arow.decision_json:
+                try:
+                    decision = json.loads(arow.decision_json)
+                except ValueError:
+                    decision = None
+            records.append(
+                _shadow_record_from_attempt(
+                    arow.signal_id, arow.signal_type, decision, tick=tick
+                )
+            )
     finally:
         trans.rollback()  # ALWAYS — read-only replay never commits
         conn.close()
