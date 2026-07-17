@@ -134,6 +134,31 @@
 .gat-net { color: var(--ink-low); font-size: 0.5625rem; flex: none; }
 .gat-row .dec-panel { margin: 0 8px 8px; }
 
+/* ── Placement telemetry (Placement section + recipe chip, P15) ──────────────── */
+.sig-recipe { font-size: 0.5rem; letter-spacing: .04em; color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); padding: 1px 4px; border-radius: 2px; }
+
+.sig-place { display: flex; flex-direction: column; gap: 6px; background: var(--bg1); border: 1px solid var(--line-soft); border-radius: 4px; padding: 7px 8px; }
+.pp-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pp-head .sp { flex: 1; }
+.pp-title { font-size: 0.5rem; letter-spacing: .1em; color: var(--ink-low); }
+.pp-act { font-size: 0.5625rem; color: var(--ink-mid); }
+.pp-untouched { color: var(--ink-low); }
+
+.pp-bar { display: flex; flex-direction: column; gap: 3px; padding: 0 4px; }
+.pp-track { position: relative; height: 16px; border-radius: 2px; background: linear-gradient(90deg, color-mix(in srgb, var(--bear) 9%, transparent), transparent 45%, color-mix(in srgb, var(--bull) 11%, transparent)); }
+.pp-track::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 2px; transform: translateY(-1px); background: var(--line); border-radius: 1px; }
+.pp-tick { position: absolute; top: 50%; transform: translate(-50%, -50%); }
+.pp-stop, .pp-entry, .pp-mfe, .pp-mae { width: 2px; height: 14px; border-radius: 1px; }
+.pp-stop { background: var(--ink-low); }
+.pp-entry { background: var(--ink); }
+.pp-mfe { background: var(--bull); box-shadow: 0 0 0 1px color-mix(in srgb, var(--bull) 30%, transparent); }
+.pp-mae { background: var(--bear); box-shadow: 0 0 0 1px color-mix(in srgb, var(--bear) 30%, transparent); }
+.pp-target { width: 2px; height: 9px; border-radius: 1px; background: var(--line); }
+.pp-target.crossed { width: auto; height: auto; background: none; color: var(--bull); font-size: 0.5rem; line-height: 1; }
+.pp-lbls { display: flex; justify-content: space-between; font-size: 0.4375rem; letter-spacing: .03em; color: var(--ink-low); }
+
+.pp-nums { font-size: 0.5625rem; letter-spacing: .02em; color: var(--ink-mid); }
+
 @media (max-width: 1100px) {
   .br-split { grid-template-columns: 200px 1fr; }
   .sig-board { grid-template-columns: 1fr; }

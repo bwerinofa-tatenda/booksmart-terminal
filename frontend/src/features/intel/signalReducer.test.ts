@@ -27,6 +27,7 @@ function signal(over: Partial<SignalCard> = {}): SignalCard {
     hasEmissionDecision: false,
     emissionDecision: undefined,
     declaredConfidence: null,
+    placementPath: undefined,
     ...over,
   };
 }

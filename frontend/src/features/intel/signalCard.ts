@@ -65,5 +65,9 @@ export function parseSignalCard(raw: unknown): SignalCard | null {
     hasEmissionDecision: 'emission_decision' in raw,
     emissionDecision: raw.emission_decision,
     declaredConfidence: str(raw.declared_confidence),
+    // P15: the Plan-4 placement telemetry passthrough (same `normalize_signal_full` rule —
+    // omitted when absent). Kept RAW; parsed at render behind `parsePlacementPath` (absent →
+    // no Placement section → byte-identical vs the P9 fixtures).
+    placementPath: raw.placement_path,
   };
 }

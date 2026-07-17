@@ -7,7 +7,7 @@
  * and the per-signal `signal_events` timeline (✓ green target / ✗ bear stop).
  */
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Check, ChevronRight, X } from 'lucide-react';
 import { Badge } from '../../components/Badge';
 import { EmptyState } from '../../components/EmptyState';
@@ -17,6 +17,8 @@ import type { ProductId } from '../../products/registry';
 import { type SignalCard as SignalCardT, type SignalStatus, useSignalStore } from '../../store/signals';
 import { parseEmissionDecision } from './decision';
 import { DecisionPanel } from './DecisionPanel';
+import { parsePlacementPath } from './placementPath';
+import { PlacementSection } from './PlacementSection';
 import type { SignalEventRow, SignalEventsMap } from './useSignalEvents';
 
 const EMPTY: readonly SignalCardT[] = [];
@@ -74,6 +76,13 @@ function SignalCard({
   const [showDecision, setShowDecision] = useState(false);
   const side = sideOf(signal.signalType);
   const st = statusVariant(signal.status);
+  // Parse the decision ONCE (the header recipe chip needs it even while the "▸ Decision"
+  // section is collapsed; the expanded DecisionPanel reuses the same view).
+  const decisionView = useMemo(
+    () => (signal.hasEmissionDecision ? parseEmissionDecision(signal.emissionDecision) : null),
+    [signal.hasEmissionDecision, signal.emissionDecision],
+  );
+  const placement = useMemo(() => parsePlacementPath(signal.placementPath), [signal.placementPath]);
   return (
     <div className="sig-card">
       <div className="sig-head">
@@ -83,6 +92,13 @@ function SignalCard({
         <span className="sig-conf num" title="conviction">
           {fmtConviction(signal.confidence)}
         </span>
+        {/* P15: the construction recipe identity (decision JSON `construction.selected_recipe_id`),
+            when present — a chip on the card header. */}
+        {decisionView?.recipeId != null && (
+          <span className="sig-recipe num" title="construction recipe">
+            {decisionView.recipeId}
+          </span>
+        )}
         <span className="sp" />
         <Badge variant={st.variant} className={st.cls}>
           {signal.status}
@@ -135,12 +151,22 @@ function SignalCard({
             Decision
           </button>
           {showDecision && (
-            <DecisionPanel
-              view={parseEmissionDecision(signal.emissionDecision)}
-              declaredConfidence={signal.declaredConfidence}
-            />
+            <DecisionPanel view={decisionView} declaredConfidence={signal.declaredConfidence} />
           )}
         </>
+      )}
+
+      {/* P15: the Placement (MFE/MAE) telemetry — rendered ONLY when `placement_path` is
+          present (absent → no section → byte-identical vs the P9 fixtures). */}
+      {placement !== null && (
+        <PlacementSection
+          view={placement}
+          side={signal.signalType}
+          stopLoss={signal.stopLoss}
+          entryPrice={signal.entryPrice}
+          targets={signal.targets}
+          decimals={decimals}
+        />
       )}
 
       {signal.biasReasoning !== '' && (

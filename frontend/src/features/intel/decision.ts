@@ -21,10 +21,13 @@ export const EMISSION_FLOOR = 2.0;
 export const EMISSION_TIER_MEDIUM = 4.0;
 export const EMISSION_TIER_HIGH = 6.5;
 
-/** Canonical hard/blocking gate order (signals/emission.py `_GATE_ORDER`). */
-const GATE_ORDER = ['H1', 'H2', 'H3', 'H4', 'B1'];
-/** Canonical score-component order (E-adds, P-penalties, then the reserved rows). */
-const COMPONENT_ORDER = ['E1', 'E3', 'E4', 'P1', 'P2', 'TRANSITION_ALIGN', 'FRESH_FLOW', 'UOA_CONFIRM'];
+// Canonical hard/blocking gate order. Plan 4 interleaves the construction gates H5–H11
+// between H4 and B1 (signals/emission.py `_ENFORCE_GATE_ORDER`); they serialize INSIDE the
+// existing `gates` registry (SKIPPED_DISABLED when construction is legacy). Absent keys are
+// filtered out, so a pre-Plan-4 5-gate decision still renders exactly H1..H4,B1.
+const GATE_ORDER = ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'H7', 'H8', 'H9', 'H10', 'H11', 'B1'];
+// Canonical score-component order (E-adds, P-penalties incl. Plan-4 P3/P4, then reserved).
+const COMPONENT_ORDER = ['E1', 'E3', 'E4', 'P1', 'P2', 'P3', 'P4', 'TRANSITION_ALIGN', 'FRESH_FLOW', 'UOA_CONFIRM'];
 /** The five components always shown as bars; reserved/unknown rows show only when populated. */
 export const CORE_COMPONENTS: ReadonlySet<string> = new Set(['E1', 'E3', 'E4', 'P1', 'P2']);
 
@@ -49,12 +52,18 @@ export interface EmissionDecisionView {
   components: ComponentBar[];
   primaryReason: string | null;
   mode: string | null;
+  // P15: the Plan-4 construction recipe identity, nested at `construction.selected_recipe_id`
+  // (emission.py `to_json` → ConstructionAssessment). Surfaced as the card-header recipe chip;
+  // null on pre-Plan-4 / construction-legacy decisions (no `construction` object).
+  recipeId: string | null;
 }
 
 function gateStatus(raw: string): GateStatus {
   if (raw === 'PASS') return 'PASS';
   if (raw === 'FAIL') return 'FAIL';
-  if (raw === 'SKIPPED_NO_PLAN' || raw === 'SKIP') return 'SKIP';
+  // Every SKIPPED_* variant is a skip: SKIPPED_NO_PLAN (H1-fail cascade) and the Plan-4
+  // SKIPPED_DISABLED (H5–H11 when construction is legacy) both mean "not evaluated".
+  if (raw === 'SKIP' || raw.startsWith('SKIPPED')) return 'SKIP';
   return 'UNKNOWN';
 }
 
@@ -120,7 +129,13 @@ export function parseEmissionDecision(raw: unknown): EmissionDecisionView | null
     components,
     primaryReason: str(obj.primary_reason),
     mode: str(obj.mode),
+    recipeId: parseRecipeId(obj.construction),
   };
+}
+
+/** The construction recipe identity, or null when construction is absent/legacy. */
+function parseRecipeId(construction: unknown): string | null {
+  return isObject(construction) ? str(construction.selected_recipe_id) : null;
 }
 
 export type TierVariant = 'bull' | 'bear' | 'neut';

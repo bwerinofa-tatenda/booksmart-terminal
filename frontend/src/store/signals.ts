@@ -44,6 +44,12 @@ export interface SignalCard {
   hasEmissionDecision: boolean;
   emissionDecision: unknown;
   declaredConfidence: string | null;
+  // P15: the Plan-4 placement/MFE-MAE telemetry (`placement_path`), same passthrough. Kept
+  // RAW (parsed at render behind `parsePlacementPath` guards → the "Placement" section);
+  // absent → no section → byte-identical. MUTABLE (PENDING→ACTIVE→TERMINAL; MFE/MAE grow) so
+  // the store's newest-wins-by-signalId reducers (below) carry a refetched/re-created grown
+  // snapshot over a stale one — never JSON-equality dedup.
+  placementPath: unknown;
 }
 
 /** A live SIGNAL_UPDATED frame / signal_events row, parsed. */
