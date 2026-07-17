@@ -144,6 +144,13 @@ class _TrackedLevel:
     last_scenario: str | None = None
     last_scenario_ts: str | None = None
     last_scenario_confidence: float = 0.0
+    # Plan 4 §1.5: copied terminal evidence retained per tracked level (survives
+    # the recycle to TRACKING, unlike the per-interaction evidence counters).
+    last_scenario_evidence: dict | None = None
+    # Furthest mid beyond the level during BREAK_TEST (trap geometry). Seeded on
+    # BREAK_TEST entry, extended max on an upside break / min on a downside break,
+    # cleared on interaction reset.
+    break_extreme_price: float | None = None
 
     def half_bin(self, tick_size: float) -> float:
         return max(self.zone_width_ticks, 1) * tick_size / 2.0
@@ -728,6 +735,15 @@ class LevelReactionMonitor:
             lvl.break_clock_mono = now_mono
         elapsed = now_mono - lvl.break_clock_mono
 
+        # Plan 4 §1.5: extend the break extreme (trap geometry) — the furthest mid
+        # beyond the level; max on an upside break, min on a downside break.
+        if lvl.break_extreme_price is None:
+            lvl.break_extreme_price = mid
+        elif lvl.above_price:
+            lvl.break_extreme_price = max(lvl.break_extreme_price, mid)
+        else:
+            lvl.break_extreme_price = min(lvl.break_extreme_price, mid)
+
         # Naked guard FIRST (R3): a naked level has no resting block, so the S3
         # restack/reclaim logic below must never run for it — a stray STACKING
         # marker at the bin would otherwise mis-emit S3. Early-return the naked
@@ -777,6 +793,7 @@ class LevelReactionMonitor:
                     "restack_inside": lvl.restack_inside,
                     "reclaim_prints": lvl.reclaim_prints,
                     "acceptance_volume": lvl.acceptance_volume_beyond,
+                    "break_extreme_price": lvl.break_extreme_price,
                 },
             )
             self._after_terminal(lvl)
@@ -1047,6 +1064,8 @@ class LevelReactionMonitor:
         lvl.entered_state_mono = self._clock
         if new_state == BREAK_TEST and lvl.break_clock_mono is None:
             lvl.break_clock_mono = lvl.entered_state_mono
+        if new_state == BREAK_TEST and lvl.break_extreme_price is None:
+            lvl.break_extreme_price = mid
         if new_state == REVERSAL_WATCH:
             lvl.flow_at_watch_start = lvl.signed_aggressor_volume
 
@@ -1078,6 +1097,9 @@ class LevelReactionMonitor:
             lvl.last_scenario = scenario
             lvl.last_scenario_ts = timestamp
             lvl.last_scenario_confidence = confidence
+            # Plan 4 §1.5: retain a copy of the terminal evidence per tracked level
+            # (a consumer mutating it cannot corrupt the emitted event or state).
+            lvl.last_scenario_evidence = dict(evidence or {})
             # Data-collection-only terminals (the naked pair + the value BREAK)
             # must not clobber the global confirmation that trigger/bias read,
             # where a non-token scenario could mask a still-fresh S1/S2/S3 or a
@@ -1091,6 +1113,15 @@ class LevelReactionMonitor:
                     "tier": lvl.tier,
                     "timestamp": timestamp,
                     "confidence": confidence,
+                    # Plan 4 §1.5: construction provenance on every confirmation.
+                    # Distinct key from the VALUE_REJECT-only ``evidence`` below so
+                    # the P4 dark-default (no top-level flow_regime/evidence on
+                    # S1-S6/absorption) and prompt rendering stay byte-identical.
+                    "source_tags": (
+                        list(lvl.source_tags) if lvl.source_tags else None
+                    ),
+                    "zone_width_ticks": lvl.zone_width_ticks,
+                    "last_scenario_evidence": dict(evidence or {}),
                 }
                 # Only the value-reject terminal carries the SVI flow_regime + the
                 # terminal evidence (Decision 6) so get_state() consumers (and the
@@ -1137,6 +1168,7 @@ class LevelReactionMonitor:
         lvl.sweep_at_level = False
         lvl.absorption_volume = 0
         lvl.last_absorption_outcome = ""
+        lvl.break_extreme_price = None
 
     # ── consumers ────────────────────────────────────────────────────────────
 
@@ -1159,6 +1191,16 @@ class LevelReactionMonitor:
                         "distance_ticks": lvl.distance_ticks,
                         "test_count": lvl.test_count,
                         "evidence": self._level_evidence(lvl),
+                        # Plan 4 §1.5: construction provenance (copied on output).
+                        "source_tags": (
+                            list(lvl.source_tags) if lvl.source_tags else None
+                        ),
+                        "zone_width_ticks": lvl.zone_width_ticks,
+                        "last_scenario_evidence": (
+                            dict(lvl.last_scenario_evidence)
+                            if lvl.last_scenario_evidence is not None
+                            else None
+                        ),
                     }
                 )
             return {

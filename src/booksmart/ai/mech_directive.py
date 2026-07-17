@@ -410,11 +410,15 @@ def synthesize_directive(
         elif pw is None and cw is not None:
             nearer = "call"
         elif cw is not None and pw is not None:
-            # Equidistant-wall tie rule (implementer-chosen — the sheet is silent
-            # on the exact-midpoint case): a strict "<" resolves a tie to
-            # call_wall (i.e. the call wall is deemed nearer when the walls are
-            # exactly equidistant from price).
-            nearer = "put" if abs(pw - price) < abs(cw - price) else "call"
+            # Equidistant-wall tie (operator ruling 2026-07-17, R5_TIE_RESOLUTION
+            # in the sheet): at the exact midpoint there IS no nearer wall — the
+            # rule's premise (flow fighting the pin gradient toward the nearer
+            # wall) is undefined — so R5 fires for NEITHER direction.
+            d_put, d_call = abs(pw - price), abs(cw - price)
+            if d_put < d_call:
+                nearer = "put"
+            elif d_call < d_put:
+                nearer = "call"
         if inputs.flow_direction == "LONG" and nearer == "put":
             r5 = True
         elif inputs.flow_direction == "SHORT" and nearer == "call":

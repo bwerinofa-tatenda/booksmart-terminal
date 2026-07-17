@@ -820,13 +820,14 @@ def test_none_event_lists_degrade_without_raising():
     assert parse_brief_directive(d.directive_block).malformed is False
 
 
-# ── R5 equidistant-wall tie (implementer-chosen: call_wall is nearer) ─────────
+# ── R5 equidistant-wall tie (operator ruling 2026-07-17: no nearer wall) ──────
 
 
-def test_r5_equidistant_walls_resolve_to_call_nearer():
-    # price exactly midway between put_wall and call_wall: the strict "<" tie rule
-    # deems call_wall nearer. SHORT flow points AWAY from the (nearer) call → R5
-    # fires; LONG flow points TOWARD it → R5 does not.
+def test_r5_equidistant_walls_fire_neither():
+    # price exactly midway between put_wall and call_wall: there is no nearer
+    # wall — R5's premise is undefined — so R5 fires for NEITHER direction
+    # (R5_TIE_RESOLUTION, operator ruling 2026-07-17; supersedes the earlier
+    # implementer-chosen call-nearer tie).
     def midway(flow_dir, dominant, dims_kw):
         return base_inputs(
             dominant_side=dominant,
@@ -841,13 +842,13 @@ def test_r5_equidistant_walls_resolve_to_call_nearer():
             price=2345.0,
             options_regime="MEAN_REVERSION",
             put_wall=2340.0,
-            call_wall=2350.0,  # |2340−2345| == |2350−2345| == 5 → tie → call nearer
+            call_wall=2350.0,  # |2340−2345| == |2350−2345| == 5 → exact tie
             trend_1h="TRENDING_UP" if dominant == "LONG" else "TRENDING_DOWN",
             **dims_kw,
         )
 
     short = synth(midway("SHORT", "SHORT", {"short_dims": 3}))
-    assert any(r.startswith("R5") for r in short.rules_fired)
+    assert not any(r.startswith("R5") for r in short.rules_fired)
 
     long_ = synth(midway("LONG", "LONG", {"long_dims": 3}))
     assert not any(r.startswith("R5") for r in long_.rules_fired)

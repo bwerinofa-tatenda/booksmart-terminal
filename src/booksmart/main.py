@@ -2244,6 +2244,25 @@ async def main() -> None:
     )
     prompt_builder = PromptBuilder(spec=product_spec, template=analysis_template)
 
+    # Plan 4 archetype construction (Commit 2). When construction is shadow/enforce,
+    # build the locked ConstructionParams and VALIDATE the active ProductSpec tick +
+    # HeatmapConfig grid/T1/front-run/block fields against LOCKED_PRODUCT_PARAMS
+    # (§1.10) — any mismatch or unknown product raises a startup configuration error
+    # here, never a silent GC fallback. legacy ⇒ None (construction stays inert).
+    construction_params = None
+    if instance.features.archetype_construction != "legacy":
+        from .signals.construction import construction_params_for_product
+
+        construction_params = construction_params_for_product(
+            product_spec.product_id,
+            tick=product_spec.tick_size,
+            level_grid_ticks=heatmap_config.cluster_ticks,
+            min_t1_ticks=heatmap_config.tier_min_t1_distance_ticks,
+            front_run_ticks=heatmap_config.tier_front_run_ticks,
+            strong_front_run_ticks=heatmap_config.tier_strong_front_run_ticks,
+            block_min_size=heatmap_config.block_min_size,
+        )
+
     def _csv_models(raw: str) -> tuple[str, ...]:
         """Parse a comma-separated OpenRouter slug list into an ordered tuple."""
         return tuple(m.strip() for m in raw.split(",") if m.strip())
@@ -2273,6 +2292,8 @@ async def main() -> None:
         signal_dedup_window_minutes=ai_config.signal_dedup_window_minutes,
         bias_flip_confirmation_cycles=ai_config.bias_flip_confirmation_cycles,
         emission_decision_mode=instance.features.emission_decision,
+        archetype_construction_mode=instance.features.archetype_construction,
+        construction_params=construction_params,
         regime_align_decay_minutes=ai_config.regime_transition_align_decay_minutes,
         armed_setup_enabled=ai_config.armed_setup_enabled,
         armed_setup_min_p=ai_config.armed_setup_min_p,
@@ -2326,6 +2347,8 @@ async def main() -> None:
             signal_veto_enabled=ai_config.signal_veto_enabled,
             bias_flip_confirmation_cycles=ai_config.bias_flip_confirmation_cycles,
             emission_decision_mode=instance.features.emission_decision,
+            archetype_construction_mode=instance.features.archetype_construction,
+            construction_params=construction_params,
             repo_binding=staging_binding,
             external_brief_cache=True,
             brief_source=orchestrator,
@@ -2413,6 +2436,8 @@ async def main() -> None:
         signal_veto_enabled=ai_config.signal_veto_enabled,
         bias_flip_confirmation_cycles=ai_config.bias_flip_confirmation_cycles,
         emission_decision_mode=instance.features.emission_decision,
+        archetype_construction_mode=instance.features.archetype_construction,
+        construction_params=construction_params,
         # P3 EMERGING advisory lives in fuse_panel, which ONLY this specialist
         # orchestrator runs — and this orchestrator IS the sole production bias
         # path, so these are live production flags (see config.py). Threaded here
@@ -5275,7 +5300,11 @@ async def main() -> None:
                         # TARGET_HIT / STOP_HIT, throttled to once per trade second.
                         second = int(event.exchange_timestamp.timestamp())
                         if second != last_signal_level_second:
-                            await orchestrator.check_signal_levels(active_instrument, event.price)
+                            await orchestrator.check_signal_levels(
+                                active_instrument,
+                                event.price,
+                                event.exchange_timestamp,
+                            )
                             last_signal_level_second = second
 
                     elif isinstance(event, BBOEvent):
@@ -5391,6 +5420,10 @@ async def main() -> None:
     killzone_ws_task = asyncio.create_task(killzone_ws_loop())
     # Single specialist-fed signal loop (the sole production path).
     signal_task = asyncio.create_task(specialist_live_signal_loop())
+    # Plan 4 §1.11 measurement-only observer: 60s flush of dirty placement paths
+    # (activation/target-cross/terminal already persist immediately). Inert when
+    # construction is legacy — no signal carries a placement_path then.
+    placement_path_flush_task = asyncio.create_task(orchestrator.placement_path_flush_loop())
     regime_transition_task = asyncio.create_task(regime_transition_loop())
     monitoring_task = asyncio.create_task(monitoring.run_loop())
     manual_brief_task = None
@@ -5428,6 +5461,7 @@ async def main() -> None:
         volume_profile_ws_task.cancel()
         killzone_ws_task.cancel()
         signal_task.cancel()
+        placement_path_flush_task.cancel()
         regime_transition_task.cancel()
         monitoring_task.cancel()
         if recorder_task:

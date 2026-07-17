@@ -86,8 +86,10 @@ def _mech_directive_lines(mech: dict) -> list[str]:
     )
     lines.append(
         f"  reference-health (mech_shadow {mech['mech_shadow_rows']}): "
-        f"failures {mech['reference_failures']}, "
-        f"brain-malformed {mech['brain_malformed']}"
+        f"failures {mech['reference_failures']} "
+        f"({mech['reference_failure_rate'] * 100:.1f}%), "
+        f"brain-malformed {mech['brain_malformed']} "
+        f"({mech['brain_malformed_rate'] * 100:.1f}%)"
     )
     hist = mech.get("rule_fire_histogram") or {}
     if hist:

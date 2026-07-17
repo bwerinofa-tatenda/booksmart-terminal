@@ -609,3 +609,18 @@ Safety: mech substitution activates ONLY through the explicit cycle-produced
 override, so the raw-hourly / WebSocket / cache-warm brief callers stay brain-only
 regardless of the global flag. The DDL from the Commit-B section above is the only
 prod schema change — no new table lands with Commit D.
+
+## Plan 4 (archetype construction) — ES/NQ construction shadow option (operator ruling 2026-07-17)
+
+- At the relaunch (any time once Commit 3 is deployed), ES/NQ MAY start their own
+  construction soak alongside GC: add `archetype_construction: shadow` to each
+  profile. The §1.3 cross-mode matrix allows (emission shadow, construction
+  shadow), so this is valid while ES/NQ emission is still in shadow per the
+  2026-07-15 rollout ruling. It starts accumulating the PRODUCT-SPECIFIC
+  divergence/soak evidence that §4.3 requires for their separate activation —
+  GC evidence is never reused for ES/NQ.
+- ES/NQ construction ENFORCE stays structurally unavailable until their Plan-1
+  emission decision graduates to enforce (the matrix rejects shadow-emission +
+  enforce-construction at startup), and then still requires their own
+  §3.5-grade evidence review and explicit operator approval.
+- Rollback identical to GC: change the line to `legacy` (or remove it) + restart.

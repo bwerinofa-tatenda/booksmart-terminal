@@ -22,6 +22,7 @@ from ..signals import attempts as signal_attempts
 from ..signals import bias_tracker
 from ..signals import repository as signal_repository
 from ..signals.bias_tracker import BiasStatus, ParsedBrief
+from ..signals.path_metrics import FLUSH_SECONDS, SignalPathSampler
 from ..signals.signal_code import build_signal_code, session_abbrev, source_date_for
 from ..signals.trigger import extract_trigger
 from .context_engine import ContextEngine
@@ -32,6 +33,7 @@ from .providers import ProviderManager
 if TYPE_CHECKING:
     from .cross_context import CrossContextBinding
     from .specialists.fusion import FusionPanel
+    from ..signals.construction import ConstructionParams
     from ..signals.emission import EmissionDecision
     from .mech_directive import MechDirective
 
@@ -164,6 +166,31 @@ _TIER_IN_ANNOTATION_RE = re.compile(r"\btier[:\s]*([ABC])", flags=re.IGNORECASE)
 def _parse_price(raw: str) -> float:
     """Parse a price token tolerating a leading ``$`` and thousands commas."""
     return float(raw.replace("$", "").replace(",", "").strip())
+
+
+def _reparse_entry_zone_bounds(text: str) -> tuple[float, float] | None:
+    """Re-derive normalized entry-zone bounds from the raw micro response (§1.11).
+
+    Plan 4 shadow/enforce needs the RAW ``Entry Zone`` bounds (the legacy parser
+    keeps only the midpoint) so the price-path observer can detect a true entry
+    activation. This mirrors ``_extract_trade_plan``'s pre-header / last-match
+    discipline exactly and is byte-untouching to the legacy parser and payload:
+    single value → equal bounds; ``low - high`` → ``(min, max)``. Returns
+    ``None`` when no entry line parses (no observer is then attached).
+    """
+    header_match = _TARGETS_HEADER_RE.search(text)
+    pre_region = text[: header_match.start()] if header_match is not None else text
+    entry_matches = list(_ENTRY_RE.finditer(pre_region))
+    if not entry_matches:
+        return None
+    entry_match = entry_matches[-1]
+    try:
+        low = _parse_price(entry_match.group(1))
+        high_raw = entry_match.group(2)
+        high = _parse_price(high_raw) if high_raw else low
+    except (ValueError, AttributeError):  # pragma: no cover — defensive
+        return None
+    return (min(low, high), max(low, high))
 
 
 def _extract_failed_gate(text: str) -> str | None:
@@ -331,6 +358,8 @@ class AIOrchestrator:
         signal_dedup_window_minutes: int = 0,
         bias_flip_confirmation_cycles: int = 3,
         emission_decision_mode: str = "legacy",
+        archetype_construction_mode: str = "legacy",
+        construction_params: "ConstructionParams | None" = None,
         regime_align_decay_minutes: int = 30,
         armed_setup_enabled: bool = False,
         armed_setup_min_p: float = 0.55,
@@ -383,6 +412,33 @@ class AIOrchestrator:
         # (code-owned tier + GATED block — Commit D). Param default legacy keeps
         # direct/test constructions unchanged; main.py threads the profile value.
         self._emission_mode = emission_decision_mode
+        # Plan 4 archetype construction mode ∈ {legacy, shadow, enforce} and the
+        # locked ConstructionParams (built + validated at startup in main.py against
+        # LOCKED_PRODUCT_PARAMS). legacy ⇒ no menu/assessment is built and the
+        # emission decision carries inert SKIPPED_DISABLED H5–H11 rows; shadow ⇒ the
+        # menu is assessed and nested in the decision but never blocks/mutates;
+        # enforce (Commit 4, startup-rejected until the checkpoint) folds H5–H11/
+        # P3–P4 into the ONE Plan-1 decision. params None ⇒ construction stays
+        # legacy regardless of mode (defensive; direct/test constructions).
+        self._construction_mode = archetype_construction_mode
+        self._construction_params = construction_params
+        # Plan 4 §1.11 measurement-only price-path observer. Active only in
+        # shadow/enforce (a placement_path is attached to emitted signals then);
+        # legacy never builds a sampler and never attaches a path, so
+        # check_signal_levels stays byte-identical. The sampler is PURE — it only
+        # mutates the signal payload's placement_path telemetry and never touches
+        # production status/hits/events. Ordinary extrema changes are coalesced by
+        # the 60-second placement_path_flush_loop; activation/target-cross/terminal
+        # persist immediately.
+        self._path_observer_active = (
+            archetype_construction_mode != "legacy" and construction_params is not None
+        )
+        self._path_sampler = (
+            SignalPathSampler(construction_params.tick)
+            if self._path_observer_active
+            else None
+        )
+        self._dirty_placement_paths: set[str] = set()
         # Plan 2 §1.5: confirmed ALIGNED PRICE ONSET/REVERSAL events, noted by
         # main's single on_regime_transition handler via note_regime_transition
         # (never a second EventBus subscription). Pruned on both write and read;
@@ -460,9 +516,12 @@ class AIOrchestrator:
         # the specialist bias-path orchestrator (specialist_runtime set) is handed a
         # non-default value from main.py; every other construction keeps "shadow"
         # but never builds a MechDirective (its cycle methods are the sole callers).
-        # At the Commit-B tree state the mech_override seam (Commit D) does not exist,
-        # so "mech"/"mech_shadow" route to the shadow branch (inert-but-safe): build
-        # + persist the diff row under brief_mode="shadow", brain stays canonical.
+        # With the Commit D mech_override seam landed, "mech"/"mech_shadow" activate
+        # the override in the two cycle methods: the synthesizer directive is
+        # canonical and the brain LLM is skipped. "mech_shadow" additionally fires one
+        # cache=False reference brain call (NO mech_override) whose parsed directive +
+        # content feed the diff row. The committed default stays "shadow" — brain
+        # canonical, the synthesizer only diffed.
         self._brief_mode = brief_mode
         # Persistence indirection. None (the prod default) binds to the live
         # signal_repository / signal_attempts module functions, so the prod
@@ -1078,6 +1137,14 @@ class AIOrchestrator:
                 # be relabelled INVALIDATED/REVERSED by a later opposing emit.
                 continue
             prior["status"] = "INVALIDATED"
+            # Plan 4 §1.11: terminalise the prior signal's measurement path
+            # (REVERSED) with the last sampled price BEFORE persisting, so the one
+            # write captures both the status flip and the terminal telemetry. This
+            # does not alter the existing REVERSED event behavior below.
+            if self._path_sampler is not None:
+                prior_path = prior.get("placement_path")
+                if isinstance(prior_path, dict):
+                    self._path_sampler.observe_terminal(prior_path, "REVERSED", now)
             await self._persist_signal_mutation(prior)
             try:
                 await self.event_bus.publish(
@@ -1378,6 +1445,33 @@ class AIOrchestrator:
                 )
                 if emission_decision is not None:
                     signal["emission_decision"] = emission_decision.to_json()
+                    # Plan 4 shadow: log a stable construction.divergence event when
+                    # the construction counterfactual would block or re-tier the
+                    # signal versus the behavioral (base) decision. Observational
+                    # only — never changes emit/tier/payload here.
+                    if (
+                        self._construction_mode == "shadow"
+                        and emission_decision.construction is not None
+                    ):
+                        behavioral_block = not emission_decision.emit
+                        if (
+                            emission_decision.construction_would_block != behavioral_block
+                            or emission_decision.counterfactual_tier
+                            != emission_decision.final_tier
+                        ):
+                            logger.warning(
+                                "construction.divergence instrument=%s would_block=%s "
+                                "base_block=%s cf_reason=%s cf_tier=%s base_tier=%s "
+                                "cf_net=%.2f base_net=%.2f",
+                                instrument,
+                                emission_decision.construction_would_block,
+                                behavioral_block,
+                                emission_decision.construction_primary_reason,
+                                emission_decision.counterfactual_tier,
+                                emission_decision.final_tier,
+                                emission_decision.counterfactual_net,
+                                emission_decision.net,
+                            )
                     if self._emission_mode == "enforce":
                         if not emission_decision.emit:
                             # GATED: the code-owned decision blocks the signal.
@@ -1507,6 +1601,13 @@ class AIOrchestrator:
                         )
                     except Exception:  # pragma: no cover — surfacing must not abort emit
                         logger.warning("reversal invalidation failed", exc_info=True)
+
+            # Plan 4 §1.11: attach the measurement-only placement path (shadow/
+            # enforce only). Re-parses the RAW entry-zone bounds so the observer
+            # can detect a true entry activation; legacy adds no such keys.
+            if self._path_observer_active:
+                emission_price = bias_tracker.current_price_from_context(ctx)
+                self._init_placement_path(signal, response_text, emitted_at, emission_price)
 
             self._active_signals[signal["id"]] = signal
 
@@ -1647,6 +1748,34 @@ class AIOrchestrator:
             )
 
             product = get_active_product()
+            live_price = bias_tracker.current_price_from_context(ctx)
+
+            # Plan 4 construction (Commit 2). Build ONE menu from the same ctx the
+            # prompt used and assess the UNCHANGED parsed signal. Shadow never
+            # injects the menu into the prompt (it was built above) and the
+            # assessment only rides the decision as nested telemetry / counterfactual
+            # — behavior stays on the base Plan-1 decision. The pure module is total,
+            # so no guard is needed beyond the params/mode gate; a missing params or
+            # legacy mode leaves construction unwired (legacy serialization).
+            construction_assessment = None
+            construction_mode = "legacy"
+            if self._construction_mode != "legacy" and self._construction_params is not None:
+                from ..signals.construction import (
+                    assess_construction,
+                    build_construction_menu,
+                )
+
+                menu = build_construction_menu(
+                    ctx, datetime.now(timezone.utc), self._construction_params
+                )
+                construction_assessment = assess_construction(
+                    signal,
+                    menu,
+                    live_price,
+                    self._construction_params,
+                    require_declaration=self._construction_mode == "enforce",
+                )
+                construction_mode = self._construction_mode
             opposite = "SHORT" if sig_type == "LONG" else "LONG"
             if fusion_panel is not None:
                 panel_aligned = int(fusion_panel.dimensions_for_bias(sig_type))
@@ -1686,7 +1815,7 @@ class AIOrchestrator:
                 targets=[t["price"] for t in signal["targets"]],
                 declared_confidence=str(signal.get("declared_confidence") or "LOW"),
                 confidence_explicit=bool(signal.get("confidence_explicit")),
-                live_price=bias_tracker.current_price_from_context(ctx),
+                live_price=live_price,
                 tick_size=product.tick_size,
                 entry_distance_pts=product.emission_entry_distance_pts,
                 brief_bias=brief_bias,
@@ -1702,6 +1831,8 @@ class AIOrchestrator:
                 aligned_onset_direction=self._current_aligned_onset_direction(
                     datetime.now(timezone.utc)
                 ),
+                construction_mode=construction_mode,
+                construction=construction_assessment,
             )
             decision = decide_emission(inputs, EmissionParams())
             return replace(decision, mode=self._emission_mode)
@@ -2042,8 +2173,15 @@ class AIOrchestrator:
 
         Ladder is read via the SYNC ``DeltaTracker.get_regime_ladder`` (Plan 2
         defines it sync — no await); the incoming squeeze carry is sourced from
-        ``_current_squeeze_watch`` so ``BiasStatusTracker`` stays the sole carry
-        owner. ``level_grid`` is the live per-product grid the fusion path uses.
+        ``_current_squeeze_watch`` ON THE PROD ORCHESTRATOR (via the
+        ``brief_source`` seam) so ``BiasStatusTracker`` stays the sole carry
+        owner: main.py installs the cycle snapshot into the prod orchestrator,
+        whose signal-path ``evaluate()`` arms/disarms the standing watch — this
+        specialist orchestrator's own tracker never ingests a live directive, so
+        reading ``self`` here would always see NONE and archetype-D/§1.7 carry
+        could never engage. The brain-prompt squeeze reads stay on ``self``
+        (llm/shadow bytes unchanged). ``level_grid`` is the live per-product
+        grid the fusion path uses.
         """
         if self._brief_mode == "llm":
             return None
@@ -2056,7 +2194,8 @@ class AIOrchestrator:
                 ladder = self.context.delta_tracker.get_regime_ladder(instrument)
             except Exception:
                 ladder = {}
-            sw_dir, _sw_minutes = self._current_squeeze_watch()
+            sw_source = self._brief_source if self._brief_source is not None else self
+            sw_dir, _sw_minutes = sw_source._current_squeeze_watch()
             carry = (
                 SqueezeCarry(direction=sw_dir) if sw_dir in {"LONG", "SHORT"} else None
             )
@@ -2312,8 +2451,13 @@ class AIOrchestrator:
         #   mech        -> brain retired on the bias path; brain_* NULL by design.
         #   mech_shadow -> one extra reference brain call (cache=False, NO
         #                  mech_override) whose parsed directive + content feed
-        #                  brain_*. Failure-isolated: a raise/None here NEVER
-        #                  touches the canonical cycle; brain_* stay None.
+        #                  brain_*, but ONLY when the mech build succeeded. A failed
+        #                  build (mech_directive None) already fell back to the brain
+        #                  on the canonical call, so the reference is SKIPPED — no
+        #                  second identical brain call (§1.9's one-brain-call-per-
+        #                  cycle economy) and _persist_mech_directive_row early-
+        #                  returns on mech=None anyway. Failure-isolated: a raise/None
+        #                  here NEVER touches the canonical cycle; brain_* stay None.
         # BINDING RULE (canonical-leak guard): the reference result binds to a
         # FRESH local — brief_result / shadow_brief_text / shadow_parsed are NEVER
         # reassigned from it, so the returned brief_result stays the mech result.
@@ -2321,7 +2465,7 @@ class AIOrchestrator:
         brain_text_for_row: str | None = None
         if self._brief_mode == "mech":
             brain_parsed_for_row = None
-        elif self._brief_mode == "mech_shadow":
+        elif self._brief_mode == "mech_shadow" and mech_directive is not None:
             brain_parsed_for_row = None
             try:
                 reference_result = await self.generate_brief_result(
@@ -2616,14 +2760,16 @@ class AIOrchestrator:
             # Plan 3 §B.2/§B.3/§1.9: persist the mech-vs-brain diff row. Brain
             # reference fields depend on the effective mode (see the live cycle):
             # shadow -> same-cycle canonical brain; mech -> NULL; mech_shadow -> one
-            # failure-isolated reference call (cache=False, NO mech_override).
+            # failure-isolated reference call (cache=False, NO mech_override), SKIPPED
+            # on a failed mech build (mech_directive None already brain-fell-back on
+            # the canonical call — no second identical brain call, no row written).
             # BINDING RULE: the reference result binds to a FRESH local; the
             # canonical brief_result / shadow_* are NEVER reassigned from it.
             brain_parsed_for_row = shadow_parsed
             brain_text_for_row: str | None = None
             if self._brief_mode == "mech":
                 brain_parsed_for_row = None
-            elif self._brief_mode == "mech_shadow":
+            elif self._brief_mode == "mech_shadow" and mech_directive is not None:
                 brain_parsed_for_row = None
                 try:
                     reference_result = await self.generate_brief_result(
@@ -3279,7 +3425,12 @@ class AIOrchestrator:
     def get_active_signals(self) -> list[dict]:
         return [s for s in self._active_signals.values() if s.get("status") == "ACTIVE"]
 
-    async def check_signal_levels(self, instrument: str, last_price: float) -> None:
+    async def check_signal_levels(
+        self,
+        instrument: str,
+        last_price: float,
+        exchange_timestamp: datetime | None = None,
+    ) -> None:
         """Cross active signals against the latest trade price (spec 2.5).
 
         Called synchronously from the hot feed loop on each (throttled) trade
@@ -3304,6 +3455,9 @@ class AIOrchestrator:
         if not isinstance(last_price, (int, float)):
             return
         now = datetime.now(timezone.utc)
+        # Plan 4 §1.11: the observer samples at the exchange print time so replay
+        # from raw trades reconstructs the identical once-per-second samples.
+        sample_ts = exchange_timestamp if isinstance(exchange_timestamp, datetime) else now
         for signal in self._active_signals.values():
             try:
                 if signal.get("status") != "ACTIVE":
@@ -3314,6 +3468,16 @@ class AIOrchestrator:
                 if signal_type not in ("LONG", "SHORT"):
                     continue
                 is_long = signal_type == "LONG"
+
+                # Plan 4 §1.11: sample the measurement-only price path BEFORE the
+                # production stop-first logic. Telemetry only — never changes
+                # status / target hits / events. Immediate persist on activation,
+                # a new target cross, or a terminal; ordinary extrema changes are
+                # coalesced by the 60-second placement_path_flush_loop.
+                if self._path_sampler is not None:
+                    await self._sample_placement_path(
+                        signal, last_price, sample_ts, signal_type
+                    )
 
                 # Stop first — it wins ties on the same print and short-circuits
                 # target evaluation for this signal once hit.
@@ -3389,6 +3553,99 @@ class AIOrchestrator:
                 signal.get("id"),
                 exc_info=True,
             )
+
+    def _init_placement_path(
+        self,
+        signal: dict,
+        raw_response: str,
+        emitted_at: datetime,
+        emission_price: float | None,
+    ) -> None:
+        """Attach ``signal["placement_path"]`` telemetry (§1.11); shadow/enforce only.
+
+        Best-effort: any failure leaves the signal without an observer rather
+        than dropping the emission (measurement inertness). Legacy never reaches
+        here (``_path_observer_active`` gates the call site), so no new key is
+        ever added to a legacy payload.
+        """
+        sampler = self._path_sampler
+        if sampler is None:
+            return
+        try:
+            bounds = _reparse_entry_zone_bounds(raw_response or "")
+            if bounds is None:
+                return
+            low, high = bounds
+            path = sampler.initialize(
+                signal_type=signal.get("signal_type"),
+                entry_price=signal.get("entry_price"),
+                entry_zone_low=low,
+                entry_zone_high=high,
+                emission_price=emission_price,
+                emitted_at=emitted_at,
+                stop=signal.get("stop_loss"),
+                targets=signal.get("targets") or [],
+            )
+            if path is not None:
+                signal["placement_path"] = path
+        except Exception:  # pragma: no cover — measurement must never drop a signal
+            logger.warning(
+                "placement-path init failed for %s (observer skipped)",
+                signal.get("id"),
+                exc_info=True,
+            )
+
+    async def _sample_placement_path(
+        self, signal: dict, last_price: float, sample_ts: datetime, signal_type: str
+    ) -> None:
+        """Feed one price sample to the observer and persist per §1.11 cadence.
+
+        Immediate persist on activation / a new target cross / a terminal;
+        ordinary extrema changes mark the path dirty for the 60-second flush
+        loop. Telemetry only — never mutates production status/hits/events.
+        """
+        sampler = self._path_sampler
+        if sampler is None:
+            return
+        path = signal.get("placement_path")
+        if not isinstance(path, dict):
+            return
+        outcome = sampler.observe(
+            path,
+            last_price,
+            sample_ts,
+            signal_type=signal_type,
+            stop=signal.get("stop_loss"),
+        )
+        signal_id = signal.get("id")
+        if outcome.persist_now:
+            if isinstance(signal_id, str):
+                self._dirty_placement_paths.discard(signal_id)
+            await self._persist_signal_mutation(signal)
+        elif outcome.dirty and isinstance(signal_id, str):
+            self._dirty_placement_paths.add(signal_id)
+
+    async def placement_path_flush_loop(self) -> None:
+        """Persist dirty measurement paths on a 60-second cadence (§3.2).
+
+        Activation / target-cross / terminal already persisted immediately; this
+        coalesces ordinary extrema (min/max/last-sample) changes so the hot feed
+        loop is not charged one DB write per trade second. Best-effort — a write
+        failure is swallowed so the loop never dies.
+        """
+        while True:
+            await asyncio.sleep(FLUSH_SECONDS)
+            try:
+                for signal_id in list(self._dirty_placement_paths):
+                    self._dirty_placement_paths.discard(signal_id)
+                    signal = self._active_signals.get(signal_id)
+                    if signal is None:
+                        continue
+                    if not isinstance(signal.get("placement_path"), dict):
+                        continue
+                    await self._persist_signal_mutation(signal)
+            except Exception:  # pragma: no cover — the flush loop must never die
+                logger.warning("placement_path_flush_loop iteration failed", exc_info=True)
 
     async def rehydrate_active_signals(self) -> int:
         """Re-seed ``_active_signals`` from persisted ACTIVE rows on boot.

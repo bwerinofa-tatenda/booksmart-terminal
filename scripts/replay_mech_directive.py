@@ -25,16 +25,20 @@ store holds the BRAIN brief only in llm/shadow-era history; once ``mech_shadow``
 is live it holds the MECH brief, so diffing reconstructed-mech vs a mech-authored
 staging brief is mech-vs-mech (spurious agreement). This replay therefore
 restricts its brain comparison to BRAIN-ERA cycles — cycles with NO
-``staging_mech_directives`` row whose ``brief_mode`` is ``mech`` or ``mech_shadow``.
-The scoped window is stated in the report. (All current history is brain-era:
-``mech_shadow`` has never run, and the ``staging_mech_directives`` table is not yet
-created in prod — so every staging brief is brain-authored; the report states
-this and how the window was computed.)
+``staging_mech_directives`` row whose ``brief_mode`` is ``mech`` or ``mech_shadow``,
+optionally intersected with the operator window ``--brain-era-before``. The scoped
+window and how it was computed are stated in the report. The row-driven exclusion
+FAILS OPEN when the ``staging_mech_directives`` table is missing or a mech-era
+cycle's best-effort diff-row write failed (no row → classified brain-era): the
+script distinguishes table-missing from table-empty, warns loudly on the
+row-blind case, and ``--brain-era-before <relaunch instant>`` is the operator's
+tool to scope it away.
 
 Usage:
     python scripts/replay_mech_directive.py [--dry-run]
         [--dsn postgresql://booksmart:booksmart_dev@localhost:5432/booksmart]
         [--tick-size 0.10] [--level-grid 2.0]
+        [--brain-era-before 2026-07-20T00:00:00+00:00]
 """
 
 from __future__ import annotations
@@ -142,21 +146,27 @@ def _finding(row) -> Finding:
 
 
 async def _fetch_all(conn) -> dict:
-    """Read every source table in ONE read-only transaction. Missing
-    ``staging_mech_directives`` (not yet created in prod) → no mech-era rows."""
+    """Read every source table in ONE read-only transaction. A missing
+    ``staging_mech_directives`` table yields no mech-era rows AND sets
+    ``mech_table_missing`` — the caller must distinguish "table absent" (row-blind:
+    a mech era, if one ever ran, is invisible) from "table present, zero mech
+    rows" (positive evidence the full history is brain-authored)."""
     async with conn.transaction(readonly=True):
         fusion_rows = await conn.fetch(_FUSION_Q)
         findings_rows = await conn.fetch(_FINDINGS_Q)
         brief_rows = await conn.fetch(_BRIEFS_Q)
         try:
             mech_rows = await conn.fetch(_MECH_Q)
+            mech_table_missing = False
         except asyncpg.exceptions.UndefinedTableError:
             mech_rows = []
+            mech_table_missing = True
     return {
         "fusion": fusion_rows,
         "findings": findings_rows,
         "briefs": brief_rows,
         "mech": mech_rows,
+        "mech_table_missing": mech_table_missing,
     }
 
 
@@ -230,6 +240,20 @@ async def main() -> None:
     parser.add_argument("--tick-size", type=float, default=0.10)
     parser.add_argument("--level-grid", type=float, default=2.0)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument(
+        "--brain-era-before",
+        default=None,
+        help=(
+            "ISO timestamp (UTC assumed if naive) — operator scope for the C.2 "
+            "brain-era window: only staging briefs generated BEFORE this instant "
+            "are compared, in addition to the row-driven staging_mech_directives "
+            "exclusion. Required for a trustworthy report if mech_shadow/mech has "
+            "ever run while that table was missing or its best-effort diff-row "
+            "writes were failing — those mech-authored briefs carry no row and "
+            "would otherwise be misclassified as brain-era (spurious mech-vs-mech "
+            "agreement)."
+        ),
+    )
     args = parser.parse_args()
 
     conn = await asyncpg.connect(args.dsn)
@@ -243,14 +267,44 @@ async def main() -> None:
     n_findings = len(maps["findings"])
     n_briefs = len(maps["briefs"])
     n_mech_era = len(maps["mech_era"])
-    brain_era_cycles = [c for c in maps["briefs"] if c not in maps["mech_era"]]
+    cutoff = None
+    if args.brain_era_before:
+        cutoff = datetime.fromisoformat(args.brain_era_before)
+        if cutoff.tzinfo is None:
+            cutoff = cutoff.replace(tzinfo=timezone.utc)
+    brain_era_cycles = [
+        c
+        for c in maps["briefs"]
+        if c not in maps["mech_era"]
+        and (
+            cutoff is None
+            or maps["briefs"][c]["generated_at"].astimezone(timezone.utc) < cutoff
+        )
+    ]
+    # Fail-open guard (C.2 scope rule): with the mech table MISSING there is no
+    # row-driven evidence of a mech era. Pre-relaunch that is the expected state
+    # and every brief is genuinely brain-authored; but if mech_shadow/mech ever
+    # ran against this database in that state, its mech-authored briefs are
+    # indistinguishable here and every match cell would be mech-vs-mech. Only an
+    # operator-supplied window can scope that away — refuse to stay silent.
+    scope_warning = None
+    if data["mech_table_missing"] and cutoff is None:
+        scope_warning = (
+            "staging_mech_directives table NOT FOUND and no --brain-era-before "
+            "given: brain-era classification is row-blind. If AI_BRIEF_MODE="
+            "mech_shadow/mech has EVER been live against this database, its "
+            "mech-authored briefs are counted above as brain-era and every match "
+            "cell is contaminated (mech-vs-mech). Re-run with --brain-era-before "
+            "<relaunch instant> to scope the window."
+        )
+        print(f"WARNING: {scope_warning}", file=sys.stderr)
 
     print(
         f"staging rows - fusion_cycles={n_fusion} findings_cycles={n_findings} "
         f"briefs={n_briefs} mech_era_cycles={n_mech_era} "
         f"brain_era_briefs={len(brain_era_cycles)} (raw: fusion={len(data['fusion'])} "
         f"findings={len(data['findings'])} briefs={len(data['briefs'])} "
-        f"mech={len(data['mech'])})"
+        f"mech={len(data['mech'])} mech_table_missing={data['mech_table_missing']})"
     )
     if args.dry_run:
         print("--dry-run: ZERO writes (report not written).")
@@ -365,6 +419,11 @@ async def main() -> None:
         },
         rows_out=rows_out,
         jul8=jul8,
+        scope={
+            "cutoff": cutoff,
+            "table_missing": data["mech_table_missing"],
+            "warning": scope_warning,
+        },
     )
     print(f"Reconstructed {reconstructed}/{len(brain_era_cycles)} brain-era cycles; "
           f"report written to {_REPORT}")
@@ -378,7 +437,55 @@ def _cell(v) -> str:
     return "—" if v is None else str(v)
 
 
-def _write_report(*, args, counts, agg, rows_out, jul8, malformed_cids) -> None:
+def _scope_paragraph(counts: dict, scope: dict) -> str:
+    """Compose the replay-scope narrative from the ACTUAL run state — never a
+    static claim (a fixed "mech_shadow has never run" sentence goes stale the
+    day it does)."""
+    parts = [
+        "The brain comparison is restricted to **brain-era** cycles: a cycle is "
+        "excluded when a `staging_mech_directives` row exists for it with "
+        "`brief_mode` in {`mech`, `mech_shadow`} (its staging brief would then be "
+        "MECH-authored, making the diff mech-vs-mech)."
+    ]
+    if scope["table_missing"]:
+        parts.append(
+            "The `staging_mech_directives` table was NOT FOUND on this database, "
+            "so the row-driven mech-era set is empty by ABSENCE, not by evidence."
+        )
+        if scope["warning"]:
+            parts.append(f"**WARNING — {scope['warning']}**")
+        else:
+            parts.append(
+                "Brain-era scoping therefore relies entirely on the operator "
+                "cutoff below."
+            )
+    elif counts["mech_era"]:
+        parts.append(
+            f"**{counts['mech_era']}** mech-era cycle(s) were excluded via their "
+            "stored rows. Diff-row writes are best-effort: a mech-era cycle whose "
+            "row write failed carries no row and cannot be excluded this way — "
+            "supply `--brain-era-before` if write failures are suspected."
+        )
+    else:
+        parts.append(
+            "The table exists and holds no `mech`/`mech_shadow` rows — positive "
+            "evidence that every staging brief on this database is brain-authored; "
+            "the full brief history is in scope."
+        )
+    if scope["cutoff"] is not None:
+        parts.append(
+            f"Operator scope `--brain-era-before {scope['cutoff'].isoformat()}`: "
+            "only briefs generated before this instant are compared."
+        )
+    parts.append(
+        "The authoritative LIVE forward diff under `mech_shadow` is NOT this "
+        "replay; it is `staging_mech_directives.brain_*`/`brain_text` (the "
+        "reference brain) vs the same row's mech fields, summarized by C.1."
+    )
+    return " ".join(parts)
+
+
+def _write_report(*, args, counts, agg, rows_out, jul8, malformed_cids, scope) -> None:
     now = datetime.now(timezone.utc)
     lines = [
         "# Mech-directive replay report (Plan 3 Commit C.2)",
@@ -405,18 +512,7 @@ def _write_report(*, args, counts, agg, rows_out, jul8, malformed_cids) -> None:
         "",
         "## Replay-scope window (mandatory — 2026-07-16 inversion)",
         "",
-        "The brain comparison is restricted to **brain-era** cycles: a cycle is "
-        "excluded when a `staging_mech_directives` row exists for it with "
-        "`brief_mode` in {`mech`, `mech_shadow`} (its staging brief would then be "
-        "MECH-authored, making the diff mech-vs-mech). The mech-era set was "
-        f"computed from the live `staging_mech_directives` table "
-        f"({counts['mech_era']} qualifying cycles). At this writing `mech_shadow` "
-        "has never run and the `staging_mech_directives` table is not yet created "
-        "in prod, so the mech-era set is empty and **every** staging brief is "
-        "brain-authored — the full brief history is in scope. The authoritative "
-        "LIVE forward diff under `mech_shadow` is NOT this replay; it is "
-        "`staging_mech_directives.brain_*`/`brain_text` (the reference brain) vs "
-        "the same row's mech fields, summarized by C.1.",
+        _scope_paragraph(counts, scope),
         "",
         "## Coverage / limitations (read before trusting any row)",
         "",

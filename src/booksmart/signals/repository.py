@@ -1029,10 +1029,13 @@ async def summarize_mech_directive_diff(since: datetime) -> dict:
         "wait_mech_only": 0,
         # rule-fire histogram — EVERY row.
         "rule_fire_histogram": {},
-        # reference-health — mech_shadow rows ONLY.
+        # reference-health — mech_shadow rows ONLY. C.1 wants RATES (counts kept
+        # for the digest's absolute read); denominator = mech_shadow_rows.
         "mech_shadow_rows": 0,
         "reference_failures": 0,
         "brain_malformed": 0,
+        "reference_failure_rate": 0.0,
+        "brain_malformed_rate": 0.0,
     }
     if not bd_ready():
         bd_degraded("summarize_mech_directive_diff")
@@ -1159,6 +1162,9 @@ async def summarize_mech_directive_diff(since: datetime) -> dict:
             out["conviction_within_one_rate"] = conv_within_one / conviction_compared
         if dp_compared:
             out["mean_abs_dp"] = dp_sum / dp_compared
+        if mech_shadow_rows:
+            out["reference_failure_rate"] = reference_failures / mech_shadow_rows
+            out["brain_malformed_rate"] = brain_malformed / mech_shadow_rows
     except Exception:  # pragma: no cover — defensive
         logger.warning("summarize_mech_directive_diff failed", exc_info=True)
     return out
