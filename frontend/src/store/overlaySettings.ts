@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { ProductId } from '../products/registry';
+import { isObject } from '../lib/guard';
 
 /**
  * Per-product chart-overlay settings (D9–D12). Keyed `{gc,es,nq}` via the persist
@@ -17,8 +18,9 @@ export type LabelDensity = 'all' | 'clustered' | 'minimal';
 /** GEX DTE scope — `follow` tracks the header DTE (§1 D9); the rest override it. */
 export type GexDte = 'follow' | 'all' | '0dte' | '1dte' | 'weekly' | 'monthly';
 
-/** Display caps for the CLUSTERED / MINIMAL label densities (composition-table pin). */
-export const DENSITY_CAP: Record<LabelDensity, number> = { all: Infinity, clustered: 12, minimal: 6 };
+/** Display caps for the LIQUIDITY lines at CLUSTERED / MINIMAL densities — caps
+ *  apply to LIQUIDITY lines only (structural lines are never capped). */
+export const LIQ_DENSITY_CAP: Record<LabelDensity, number> = { all: Infinity, clustered: 6, minimal: 3 };
 
 export interface KeyLevelsGear {
   density: LabelDensity;
@@ -68,6 +70,9 @@ export interface ProductOverlaySettings {
   gex: boolean;
   sess: boolean;
   pins: boolean;
+  /** re-base marker: bumped when the default-on set changes so stale persisted
+   *  cob/lqm can be forced to the new defaults (operator order 2026-07-18). */
+  defaultsRev: number;
   // per-overlay gears
   keyLevelsGear: KeyLevelsGear;
   cobGear: CobGear;
@@ -88,14 +93,18 @@ export type GearKey =
   | 'sessionsGear'
   | 'pinsGear';
 
+/** Current default-on set revision (bumped 2026-07-18: cob/lqm default OFF). */
+export const OVERLAY_DEFAULTS_REV = 2;
+
 export const OVERLAY_DEFAULTS: ProductOverlaySettings = {
   kl: true,
-  cob: true,
+  cob: false,
   lt: true,
-  lqm: true,
+  lqm: false,
   gex: true,
   sess: true,
   pins: false,
+  defaultsRev: OVERLAY_DEFAULTS_REV,
   keyLevelsGear: { density: 'clustered', showLiquidity: true, showStructural: true },
   cobGear: { minBlockSize: 0, dedupEpsilonTicks: 3 },
   largeTradesGear: { minPrintSize: 0, sizeMode: 'relative', staticPx: 8, ftBadges: true },
@@ -130,13 +139,19 @@ function enumOf<T extends string>(v: unknown, allowed: readonly T[], fallback: T
  * is domain-validated (finite, plus `>= 0` for thresholds/counts and `> 0` for the
  * drawable static px), falling back to `OVERLAY_DEFAULTS`. This runs on the D17
  * settings-sync server blob, so a junk `density`/`sizeMode`/non-numeric gear must
- * not reach the draw pass (`DENSITY_CAP[undefined]`, `Math.max(1, NaN)` radii →
+ * not reach the draw pass (`LIQ_DENSITY_CAP[undefined]`, `Math.max(1, NaN)` radii →
  * silent no-draw). Mirrors `withChartDefaults`.
+ *
+ * Re-base rule (2026-07-18): a partial whose `defaultsRev` is not current has its
+ * `cob`/`lqm` toggles IGNORED (forced to the new defaults false/false) so stale
+ * persisted/server state can't keep the retired everything-on behavior; the output
+ * always carries the current `defaultsRev`.
  */
 export function withOverlayDefaults(partial?: Partial<ProductOverlaySettings>): ProductOverlaySettings {
   if (!partial) return cloneDefaults();
   const d = OVERLAY_DEFAULTS;
   const p = partial as Record<string, unknown> & Partial<ProductOverlaySettings>;
+  const revCurrent = p.defaultsRev === OVERLAY_DEFAULTS_REV;
   const kl = { ...d.keyLevelsGear, ...partial.keyLevelsGear };
   const cob = { ...d.cobGear, ...partial.cobGear };
   const lt = { ...d.largeTradesGear, ...partial.largeTradesGear };
@@ -145,12 +160,14 @@ export function withOverlayDefaults(partial?: Partial<ProductOverlaySettings>): 
   const pn = { ...d.pinsGear, ...partial.pinsGear };
   return {
     kl: bool(p.kl, d.kl),
-    cob: bool(p.cob, d.cob),
+    // cob/lqm are re-based: an outdated `defaultsRev` ignores the stored value.
+    cob: revCurrent ? bool(p.cob, d.cob) : d.cob,
     lt: bool(p.lt, d.lt),
-    lqm: bool(p.lqm, d.lqm),
+    lqm: revCurrent ? bool(p.lqm, d.lqm) : d.lqm,
     gex: bool(p.gex, d.gex),
     sess: bool(p.sess, d.sess),
     pins: bool(p.pins, d.pins),
+    defaultsRev: OVERLAY_DEFAULTS_REV,
     keyLevelsGear: {
       density: enumOf(kl.density, DENSITIES, d.keyLevelsGear.density),
       showLiquidity: bool(kl.showLiquidity, d.keyLevelsGear.showLiquidity),
@@ -204,6 +221,26 @@ export interface OverlaySettingsState {
   setGear: <K extends GearKey>(product: ProductId, gear: K, patch: Partial<ProductOverlaySettings[K]>) => void;
 }
 
+/**
+ * Persist migration (localStorage `bs.overlaySettings.v1`, store version 2): map
+ * every persisted product through `withOverlayDefaults`, which re-bases stale
+ * `cob`/`lqm` toggles that predate the 2026-07-18 default flip (they carry no
+ * current `defaultsRev`). A blob without a `byProduct` map → fresh defaults.
+ */
+export function migrateOverlaySettings(persisted: unknown): Pick<OverlaySettingsState, 'byProduct'> {
+  if (isObject(persisted) && isObject(persisted.byProduct)) {
+    const bp = persisted.byProduct;
+    return {
+      byProduct: {
+        gc: withOverlayDefaults(bp.gc as Partial<ProductOverlaySettings>),
+        es: withOverlayDefaults(bp.es as Partial<ProductOverlaySettings>),
+        nq: withOverlayDefaults(bp.nq as Partial<ProductOverlaySettings>),
+      },
+    };
+  }
+  return { byProduct: { gc: cloneDefaults(), es: cloneDefaults(), nq: cloneDefaults() } };
+}
+
 export const useOverlaySettingsStore = create<OverlaySettingsState>()(
   persist(
     (set, get) => ({
@@ -231,6 +268,10 @@ export const useOverlaySettingsStore = create<OverlaySettingsState>()(
           };
         }),
     }),
-    { name: 'bs.overlaySettings.v1' },
+    {
+      name: 'bs.overlaySettings.v1',
+      version: 2,
+      migrate: (persisted) => migrateOverlaySettings(persisted) as OverlaySettingsState,
+    },
   ),
 );

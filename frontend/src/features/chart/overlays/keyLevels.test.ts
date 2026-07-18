@@ -51,10 +51,10 @@ describe('composeKeyLevels — structural (VOLUME_PROFILE)', () => {
 
 describe('composeKeyLevels — liquidity zones', () => {
   const zones: KeyLevelLive[] = [{ price: 2651, role: 'support', persistencePct: 0.8 }];
-  it('desc "LIQ {ROLE} · {pct}%" + role class', () => {
+  it('desc "{pct}%" only (color encodes side) + role class', () => {
     const { lines } = composeKeyLevels(input({ vp: null, keyLevels: zones }));
     expect(lines).toHaveLength(1);
-    expect(lines[0].d).toBe('LIQ SUPPORT · 80%');
+    expect(lines[0].d).toBe('80%');
     expect(lines[0].cls).toBe('sup');
   });
   it('contested role → warn (con) class', () => {
@@ -62,6 +62,28 @@ describe('composeKeyLevels — liquidity zones', () => {
       input({ vp: null, keyLevels: [{ price: 2651, role: 'contested', persistencePct: 0.5 }] }),
     );
     expect(lines[0].cls).toBe('con');
+  });
+  it('0%-persistence zones never render at any density', () => {
+    const dead: KeyLevelLive[] = [{ price: 2651, role: 'support', persistencePct: 0 }];
+    for (const density of ['all', 'clustered', 'minimal'] as const) {
+      const { lines } = composeKeyLevels(
+        input({ vp: null, keyLevels: dead, gear: { density, showLiquidity: true, showStructural: false } }),
+      );
+      expect(lines).toHaveLength(0);
+    }
+  });
+  it('clustered/minimal drop liquidity zones under 50% persistence; ALL keeps them', () => {
+    const mixed: KeyLevelLive[] = [
+      { price: 2651, role: 'support', persistencePct: 0.49 },
+      { price: 2649, role: 'support', persistencePct: 0.8 },
+    ];
+    const at = (density: KeyLevelsGear['density']) =>
+      composeKeyLevels(
+        input({ vp: null, keyLevels: mixed, gear: { density, showLiquidity: true, showStructural: false } }),
+      ).lines;
+    expect(at('all')).toHaveLength(2); // 0.49 kept at ALL (only 0% is dropped)
+    expect(at('clustered').map((l) => l.px)).toEqual([2649]); // sub-50% floored out
+    expect(at('minimal').map((l) => l.px)).toEqual([2649]);
   });
 });
 
@@ -78,18 +100,50 @@ describe('composeKeyLevels — COB merge (D9) + naked (e)', () => {
     const { lines } = composeKeyLevels(input({ naked }));
     expect(descOf(lines, 'VAL')?.d).toContain('· NAKED');
   });
+  it('liq floor+cap run before COB merge/naked annotation (annotations only target displayed lines)', () => {
+    // a sub-floor liquidity zone is dropped BEFORE the merge/naked steps, so a COB
+    // block + naked reaction sitting on it find no draft to annotate.
+    const { lines, mergedCobPrices } = composeKeyLevels(
+      input({
+        vp: null,
+        keyLevels: [{ price: 2651, role: 'support', persistencePct: 0.49 }],
+        cobBlocks: [{ price: 2651, size: 640 }],
+        naked: new Map([[2651, { ts: 1, naked: true }]]),
+        gear: { density: 'clustered', showLiquidity: true, showStructural: false },
+      }),
+    );
+    expect(lines).toHaveLength(0);
+    expect(mergedCobPrices.size).toBe(0);
+  });
 });
 
-describe('composeKeyLevels — density cap (nearest anchor)', () => {
-  it('MINIMAL caps to the 6 lines nearest the anchor', () => {
-    const zones: KeyLevelLive[] = [{ price: 2651, role: 'support', persistencePct: 0.5 }];
-    const { lines } = composeKeyLevels(
+describe('composeKeyLevels — liquidity density cap (nearest anchor)', () => {
+  const isLiq = (l: LevelLine) => /^\d+%$/.test(l.d);
+  // 7 liquidity zones, all ≥50%, at increasing distance from the anchor (2650).
+  const zones: KeyLevelLive[] = [
+    { price: 2650.5, role: 'support', persistencePct: 0.9 },
+    { price: 2649.5, role: 'support', persistencePct: 0.9 },
+    { price: 2651.5, role: 'resistance', persistencePct: 0.8 },
+    { price: 2648.5, role: 'support', persistencePct: 0.8 },
+    { price: 2652.5, role: 'resistance', persistencePct: 0.7 },
+    { price: 2647.5, role: 'support', persistencePct: 0.7 },
+    { price: 2655.5, role: 'resistance', persistencePct: 0.6 }, // farthest
+  ];
+  it('clustered/minimal cap the LIQUIDITY lines nearest the anchor; structural lines are never capped', () => {
+    const structuralCount = 8; // POC/VAH/VAL/session hi-lo + PD poc/vah/val
+    const clustered = composeKeyLevels(
+      input({ keyLevels: zones, gear: { density: 'clustered', showLiquidity: true, showStructural: true } }),
+    ).lines;
+    expect(clustered.filter(isLiq)).toHaveLength(6); // 7 zones ≥50% → nearest 6
+    expect(clustered.filter((l) => !isLiq(l))).toHaveLength(structuralCount); // structural intact
+    expect(descOf(clustered, 'SESSION HIGH')).toBeDefined();
+    expect(clustered.some((l) => l.px === 2655.5)).toBe(false); // farthest liq dropped
+
+    const minimal = composeKeyLevels(
       input({ keyLevels: zones, gear: { density: 'minimal', showLiquidity: true, showStructural: true } }),
-    );
-    expect(lines).toHaveLength(6);
-    // the anchor-nearest levels survive; the far session extremes are dropped.
-    expect(descOf(lines, 'SESSION HIGH')).toBeUndefined();
-    expect(descOf(lines, 'POC')).toBeDefined();
+    ).lines;
+    expect(minimal.filter(isLiq)).toHaveLength(3); // nearest 3
+    expect(minimal.filter((l) => !isLiq(l))).toHaveLength(structuralCount); // structural intact
   });
 });
 

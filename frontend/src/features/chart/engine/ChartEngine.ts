@@ -4,7 +4,8 @@
  * `draw()` pass, DPR-aware, tokens re-read via `getComputedStyle` per draw,
  * session shading, recessive grid + right price gutter (`gut=136`), NY-time
  * x-axis via `Intl`, candles/line + gradient fill, crosshair with dashed lines +
- * axis time/price chips, level-label gutter with collision push, last-price chip.
+ * axis time/price chips, level-label gutter with collision push (off-range culled;
+ * price-chip exclusion band), last-price chip.
  *
  * The mockup redraws synchronously per event; production coalesces to ≤1 draw per
  * frame via `RafScheduler` (the hard perf gate). ALL render internals live here —
@@ -18,7 +19,7 @@
 
 import type { SessionSpec } from '../../../types/hello';
 import { computeYRange, nyTimeFormatter, sessionBands, visibleTsBounds, yLabels, GRID_STEPS } from './axes';
-import { drawLargeTrades, drawLevelLines, levelsYExtras } from './levelsOverlay';
+import { drawLargeTrades, drawLevelLines } from './levelsOverlay';
 import { RafScheduler, type RafLike } from './scheduler';
 import { mix, readTokens } from './tokens';
 import { clampView, isAtLive, viewLive } from './view';
@@ -294,11 +295,7 @@ export class ChartEngine {
     const n = this.bars.length;
     const { off, cnt } = clampView(this.view, n);
     const vb = this.bars.slice(off, off + cnt);
-    const yExtras = levelsYExtras(this.ov, this.levels);
-    for (const o of this.overlays) {
-      if (o.yExtras) yExtras.push(...o.yExtras(this.bars, this.view, this.ov, this.levels));
-    }
-    const range = computeYRange(vb, yExtras);
+    const range = computeYRange(vb);
     const labels = yLabels(range, (v) => v.toFixed(this.decimals));
     const bands = this.ov.sess ? sessionBands(vb, this.sessions) : [];
     return { candleCount: cnt, yLabels: labels, sessionBandCount: bands.length, hi: range.hi, lo: range.lo };
@@ -559,12 +556,9 @@ export class ChartEngine {
 
     const fmt = (v: number) => v.toFixed(this.decimals);
 
-    // y-range: visible lows/highs ∪ GEX walls (levels overlay) ∪ registered yExtras
-    const yExtras = levelsYExtras(this.ov, this.levels);
-    for (const o of this.overlays) {
-      if (o.yExtras) yExtras.push(...o.yExtras(bars, this.view, this.ov, this.levels));
-    }
-    const { hi, lo } = computeYRange(vb, yExtras);
+    // y-range: candles-fit (visible lows/highs + 4% pad) — overlays never extend it
+    // (operator order 2026-07-18); off-range levels are culled in the overlay pass.
+    const { hi, lo } = computeYRange(vb);
     const px2y = (v: number) => padT + ((hi - v) / (hi - lo)) * (H - padT - padB);
     const i2x = (i: number) => ((i + 0.5) / vn) * (W - gut);
 
@@ -768,7 +762,7 @@ export class ChartEngine {
     }
 
     // ---- DOM gutter labels (collision push) + last-price chip ----
-    this.renderGutter(gutterItems, px2y, H, padB);
+    this.renderGutter(gutterItems, px2y, H, padB, n > 0 ? bars[n - 1].close : null);
 
     // ---- OHLC readout (imperative — zero React re-render) ----
     const shown = this.hoverI >= 0 && this.hoverI < vn ? vb[this.hoverI] : bars[n - 1];
@@ -779,19 +773,41 @@ export class ChartEngine {
     this.emitVisibleRange();
   }
 
+  /**
+   * DOM gutter layout (single deterministic forward pass, operator order D2
+   * 2026-07-18): sorts chips ascending by price, keeps 24px separation, holds a
+   * 22px exclusion band around the price chip (chips inside it are moved out or
+   * culled), and CULLS any chip that overflows the pane top/bottom (no edge
+   * pile-ups). The `#lastpx` price chip is placed independently, exactly as before.
+   */
   private renderGutter(
     items: GutterItem[],
     px2y: (v: number) => number,
     H: number,
     padB: number,
+    lastClose: number | null,
   ): void {
     this.gutter.innerHTML = '';
+    const SEP = 24;
+    const BAND = 22;
+    const botClamp = H - padB - 10;
+    const lastPxY = lastClose === null ? null : Math.min(H - padB - 8, Math.max(12, px2y(lastClose)));
     const sorted = [...items].sort((a, b) => a.px - b.px);
     let lastY = 1e9;
     for (const l of sorted) {
-      let y = Math.max(16, Math.min(H - padB - 10, px2y(l.px)));
-      if (lastY - y < 24) y = lastY - 24;
-      y = Math.max(16, y);
+      let y = Math.max(16, Math.min(botClamp, px2y(l.px)));
+      // price-chip exclusion band: move a colliding chip to the correct side.
+      if (lastPxY !== null && lastClose !== null && Math.abs(y - lastPxY) < BAND) {
+        y = l.px <= lastClose ? lastPxY + BAND : lastPxY - BAND;
+      }
+      // keep 24px separation from the previous placed chip.
+      y = Math.min(y, lastY - SEP);
+      // the separation nudge may re-enter the band — clear it once more.
+      if (lastPxY !== null && Math.abs(y - lastPxY) < BAND) {
+        y = Math.min(lastPxY - BAND, lastY - SEP);
+      }
+      // top/bottom overflow → cull (do NOT stack at the edge, do NOT advance lastY).
+      if (y < 16 || y > botClamp) continue;
       lastY = y;
       const el = document.createElement('div');
       el.className = `lvl ${l.cls}`;

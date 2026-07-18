@@ -6,23 +6,23 @@
  * static `LevelsData` with live-derived data + per-overlay gears + D10 sizing,
  * reusing this exact geometry. A second synced canvas is FORBIDDEN — everything
  * here draws onto the ONE pass's context.
+ *
+ * Off-range culling (operator order A/D1, 2026-07-18): the y-range is candles-fit,
+ * so a level outside [lo, hi] renders NOTHING — no line, no chip — rather than
+ * being clamped to a pane edge. It re-enters the pane when price approaches.
  */
 
-import type { DrawContext, LevelsData, OverlayFlags } from './types';
-
-/** GEX walls extend the y-range (the ONLY overlay that does — §5 P4a pin). */
-export function levelsYExtras(ov: OverlayFlags, levels: LevelsData | null): number[] {
-  if (!ov.gex || !levels) return [];
-  return levels.gex.map((l) => l.px);
-}
+import type { DrawContext } from './types';
 
 /**
  * Pre-price layer: kl/gex/zg hlines, COB blocks, stack/pull markers, and the
- * gutter-chip pushes (mockup `draw()` lines up to the price render).
+ * gutter-chip pushes (mockup `draw()` lines up to the price render). Every
+ * price-anchored element is gated by `inRange` (off-range levels are culled).
  */
 export function drawLevelLines(dc: DrawContext): void {
-  const { ctx: x, W, H, gut, padB, FS, px2y, colors: C, mix, ov, levels, pushGutter } = dc;
+  const { ctx: x, W, H, gut, padB, FS, hi, lo, px2y, colors: C, mix, ov, levels, pushGutter } = dc;
   if (!levels) return;
+  const inRange = (v: number) => v >= lo && v <= hi;
 
   const hline = (v: number, color: string, dash: number[], alpha: number) => {
     const y = px2y(v);
@@ -37,13 +37,14 @@ export function drawLevelLines(dc: DrawContext): void {
     x.restore();
   };
 
-  if (ov.kl) levels.kl.forEach((l) => hline(l.px, l.cls === 'res' ? C.bear : C.bull, [], 0.55));
+  if (ov.kl) levels.kl.forEach((l) => { if (inRange(l.px)) hline(l.px, l.cls === 'res' ? C.bear : C.bull, [], 0.55); });
   if (ov.gex) {
-    levels.gex.forEach((l) => hline(l.px, C.acc, [6, 4], 0.8));
-    if (levels.zg) hline(levels.zg.px, C.mid, [2, 3], 0.8);
+    levels.gex.forEach((l) => { if (inRange(l.px)) hline(l.px, C.acc, [6, 4], 0.8); });
+    if (levels.zg && inRange(levels.zg.px)) hline(levels.zg.px, C.mid, [2, 3], 0.8);
   }
   if (ov.cob) {
     levels.cob.forEach((l) => {
+      if (!inRange(l.px)) return;
       const y = px2y(l.px);
       const w = Math.min(90, l.size / 8);
       x.fillStyle = mix(C.mid, 0.5);
@@ -52,6 +53,7 @@ export function drawLevelLines(dc: DrawContext): void {
   }
   if (ov.lqm) {
     levels.lqm.forEach((m) => {
+      if (!inRange(m.px)) return;
       const y = px2y(m.px);
       const X = W - gut - 116;
       const up = m.side === 'stack';
@@ -81,13 +83,14 @@ export function drawLevelLines(dc: DrawContext): void {
   void H;
   void padB;
 
-  // Right-gutter chips (mockup `items` collection — kl, gex, zg, cob).
-  if (ov.kl) levels.kl.forEach((l) => pushGutter({ px: l.px, cls: l.cls, d: l.d }));
+  // Right-gutter chips (mockup `items` collection — kl, gex, zg, cob). Off-range
+  // levels push NOTHING (no clamped/edge-pinned chips).
+  if (ov.kl) levels.kl.forEach((l) => { if (inRange(l.px)) pushGutter({ px: l.px, cls: l.cls, d: l.d }); });
   if (ov.gex) {
-    levels.gex.forEach((l) => pushGutter({ px: l.px, cls: l.cls, d: l.d }));
-    if (levels.zg) pushGutter({ px: levels.zg.px, cls: levels.zg.cls, d: levels.zg.d });
+    levels.gex.forEach((l) => { if (inRange(l.px)) pushGutter({ px: l.px, cls: l.cls, d: l.d }); });
+    if (levels.zg && inRange(levels.zg.px)) pushGutter({ px: levels.zg.px, cls: levels.zg.cls, d: levels.zg.d });
   }
-  if (ov.cob) levels.cob.forEach((l) => pushGutter({ px: l.px, cls: 'cob', d: l.d }));
+  if (ov.cob) levels.cob.forEach((l) => { if (inRange(l.px)) pushGutter({ px: l.px, cls: 'cob', d: l.d }); });
 }
 
 /** Post-price layer: large-trade bubbles (mockup `draw()` after the price render). */

@@ -41,13 +41,13 @@ describe('composeGex — normal orientation (call > put)', () => {
 });
 
 describe('composeGex — inverted-wall guard (carry-in)', () => {
-  it('put_wall ≥ call_wall → walls CLAMPED out of the draw/y-range + logged', () => {
+  it('put_wall ≥ call_wall → both walls excluded from the draw + logged', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const { gex, zg } = composeGex(
       bucket({ call_wall: { strike: 2630, gex: 10 }, put_wall: { strike: 2670, gex: -10 } }),
       GEAR,
     );
-    expect(gex).toEqual([]); // both walls excluded — price pane stays readable
+    expect(gex).toEqual([]); // both walls excluded (malformed bucket)
     expect(zg).not.toBeNull(); // zero-γ is independent
     expect(warn).toHaveBeenCalledOnce();
     warn.mockRestore();

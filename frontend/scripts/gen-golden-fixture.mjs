@@ -9,6 +9,11 @@
 // The engine is an INDEPENDENT TS port of the same mockup; the headless gate
 // asserts the engine's actual DOM/probe output matches these expected values —
 // so divergence between the port and the mockup is caught.
+//
+// 2026-07-18 chart-view fixes: candles-fit y-range + off-range cull + price-chip
+// band — deliberate divergence from the mockup draw(); operator order A/D
+// supersedes the P4a verbatim-port pin. The geometry section below reimplements
+// the NEW engine rules (not the mockup's) so the fixture pins the new behavior.
 
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -134,30 +139,51 @@ const cnt = Math.max(30, Math.round(n * 0.6));
 const off = Math.max(0, n - cnt);
 const vb = bars.slice(off, off + cnt);
 
-// y-range (mockup verbatim: hi uses call wall, lo uses put wall)
-const hi = Math.max(...vb.map((b) => b.high), lvls.gex[0].px) * 1.0005;
-const lo = Math.min(...vb.map((b) => b.low), lvls.gex[1].px) * 0.9995;
+// y-range = visible candle extremes + 4% range pad per side (candles-fit; NO wall
+// union) — mirrors engine axes.computeYRange.
+const rawHi = Math.max(...vb.map((b) => b.high));
+const rawLo = Math.min(...vb.map((b) => b.low));
+const Y_PAD = (rawHi - rawLo) * 0.04;
+const hi = rawHi + Y_PAD;
+const lo = rawLo - Y_PAD;
 const px2y = (v) => PAD_T + ((hi - v) / (hi - lo)) * (H - PAD_T - PAD_B);
 
 // y-axis labels (6 intervals)
 const yLabels = [];
 for (let g = 0; g <= 6; g++) yLabels.push(fmt(lo + (hi - lo) * (g / 6)));
 
-// gutter chips (kl + gex + zg + cob), sorted by px, collision-push 24
+// gutter chips (kl + gex + zg + cob): cull off-range [lo,hi] (mirrors the
+// levelsOverlay inRange gate), then the ChartEngine.renderGutter §6 walk — 24px
+// separation, 22px price-chip exclusion band, top/bottom overflow culls.
+const inRange = (v) => v >= lo && v <= hi;
 const items = [
   ...lvls.kl.map((l) => ({ px: l.px, cls: l.cls, d: l.d })),
   ...lvls.gex.map((l) => ({ px: l.px, cls: l.cls, d: l.d })),
   { px: lvls.zg.px, cls: lvls.zg.cls, d: lvls.zg.d },
   ...lvls.cob.map((l) => ({ px: l.px, cls: 'cob', d: l.d })),
-].sort((a, b) => a.px - b.px);
+]
+  .filter((l) => inRange(l.px))
+  .sort((a, b) => a.px - b.px);
+const SEP = 24;
+const BAND = 22;
+const botClamp = H - PAD_B - 10;
+const lastClose = bars[n - 1].close;
+const lastPxY = lastClose === null ? null : Math.min(H - PAD_B - 8, Math.max(12, px2y(lastClose)));
 let lastY = 1e9;
-const gutter = items.map((l) => {
-  let y = Math.max(16, Math.min(H - PAD_B - 10, px2y(l.px)));
-  if (lastY - y < 24) y = lastY - 24;
-  y = Math.max(16, y);
+const gutter = [];
+for (const l of items) {
+  let y = Math.max(16, Math.min(botClamp, px2y(l.px)));
+  if (lastPxY !== null && lastClose !== null && Math.abs(y - lastPxY) < BAND) {
+    y = l.px <= lastClose ? lastPxY + BAND : lastPxY - BAND;
+  }
+  y = Math.min(y, lastY - SEP);
+  if (lastPxY !== null && Math.abs(y - lastPxY) < BAND) {
+    y = Math.min(lastPxY - BAND, lastY - SEP);
+  }
+  if (y < 16 || y > botClamp) continue;
   lastY = y;
-  return { cls: l.cls, d: l.d, top: Math.round(y * 100) / 100 };
-});
+  gutter.push({ cls: l.cls, d: l.d, top: Math.round(y * 100) / 100 });
+}
 const lastPxTop = Math.min(H - PAD_B - 8, Math.max(12, px2y(bars[n - 1].close)));
 
 // session bands over the visible slice (4 HELLO sessions)

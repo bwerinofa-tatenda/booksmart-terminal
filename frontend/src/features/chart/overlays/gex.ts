@@ -2,15 +2,14 @@
  * GEX walls + zero-γ composition (§5 P4b "GEX walls + zero-γ"). A selected
  * OPTIONS_LADDER DTE bucket → the `gex`/`zg` slices of `LevelsData`; the engine's
  * (P4a) pre-price pass draws walls = 1px dashed [6,4] accent @0.8α and zero-γ =
- * 1px dashed [2,3] ink-mid @0.8α VERBATIM. GEX walls are the ONLY overlay that
- * extends the y-range (§5 P4a pin) via the engine's `levelsYExtras`.
+ * 1px dashed [2,3] ink-mid @0.8α VERBATIM. Walls no longer touch the y-range (it
+ * is candles-fit per operator order 2026-07-18); an off-range wall is simply
+ * culled by the draw.
  *
- * y-range inverted-wall GUARD (P4a-review carry-in): a live bucket can emit an
- * inverted `put_wall.strike ≥ call_wall.strike` that, once unioned into the
- * y-range, crushes the price pane. Per the P4a pin ("walls crush the pane → STOP
- * and log; do NOT silently distort") we CLAMP — the inverted walls are excluded
- * from the drawn set (and therefore from the y-range union) and the condition is
- * logged for arbitration. The normal case (call > put) is unaffected.
+ * Inverted-wall GUARD (P4a-review carry-in): a live bucket can emit an inverted
+ * `put_wall.strike ≥ call_wall.strike` — a malformed bucket that would draw a
+ * nonsensical wall pair. We exclude BOTH walls from the drawn set and log the
+ * condition once for arbitration. The normal case (call > put) is unaffected.
  */
 
 import type { LadderBucket } from '../../../types/events';
@@ -32,12 +31,12 @@ export function composeGex(bucket: LadderBucket | null, gear: GexGear): GexResul
 
   const gex: LevelLine[] = [];
   if (call && put && put.strike >= call.strike) {
-    // inverted walls — clamp out of the draw + y-range union, log for arbitration.
+    // inverted walls — malformed bucket; exclude from the draw, log for arbitration.
     if (!warnedInverted) {
       warnedInverted = true;
       console.warn(
         `[gex overlay] inverted walls (put_wall ${put.strike} ≥ call_wall ${call.strike}); ` +
-          'excluded from the y-range to avoid crushing the price pane (P4a-review guard).',
+          'excluded from the draw (malformed bucket) (P4a-review guard).',
       );
     }
   } else {

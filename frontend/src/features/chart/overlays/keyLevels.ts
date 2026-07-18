@@ -10,8 +10,12 @@
 
 import type { LevelClass, LevelLine } from '../engine/types';
 import type { KeyLevelsGear } from '../../../store/overlaySettings';
-import { DENSITY_CAP } from '../../../store/overlaySettings';
+import { LIQ_DENSITY_CAP } from '../../../store/overlaySettings';
 import type { CobBlockLive, DailyLevel, KeyLevelLive, NakedEntry, VpLive } from './data';
+
+/** Min persistence for a liquidity zone to display at clustered/minimal density
+ *  (density `all` keeps every zone > 0%). Zero-persistence zones never render. */
+const LIQ_MIN_PERSISTENCE = 0.5;
 
 export interface KeyLevelsInput {
   vp: VpLive | null;
@@ -81,10 +85,23 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
   }
 
   if (gear.showLiquidity) {
+    // Liquidity zones: drop 0%-persistence (non-information) always; apply the ≥50%
+    // floor except at density `all`; then cap to the nearest-anchor LIQ lines. The
+    // floor+cap run HERE (before COB-merge/naked) so annotations only target lines
+    // that will actually be displayed. Structural lines are never floored/capped.
+    const liqDrafts: Draft[] = [];
     for (const z of keyLevels) {
+      if (z.persistencePct <= 0) continue;
+      if (gear.density !== 'all' && z.persistencePct < LIQ_MIN_PERSISTENCE) continue;
       const cls = roleClass(z.role);
-      pushValid(drafts, z.price, cls, `LIQ ${z.role.toUpperCase()} · ${Math.round(z.persistencePct * 100)}%`);
+      pushValid(liqDrafts, z.price, cls, `${Math.round(z.persistencePct * 100)}%`);
     }
+    const cap = LIQ_DENSITY_CAP[gear.density];
+    if (Number.isFinite(cap) && anchorPrice !== null && liqDrafts.length > cap) {
+      liqDrafts.sort((a, b) => Math.abs(a.px - anchorPrice) - Math.abs(b.px - anchorPrice));
+      liqDrafts.length = cap;
+    }
+    drafts.push(...liqDrafts);
   }
 
   // (d) COB merge — a block within ε ticks of a level annotates it (D9 dedup).
@@ -119,15 +136,6 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
     cls: d.cls ?? (last !== null && d.px < last ? 'sup' : 'res'),
     d: d.d,
   }));
-
-  // display cap = nearest to the anchor (label-density gear). "view mid" is
-  // approximated by the live last price (anchor) — both track the live edge and
-  // this keeps the compose loop-free (no setLevels feedback on range change).
-  const cap = DENSITY_CAP[gear.density];
-  if (Number.isFinite(cap) && lines.length > cap && last !== null) {
-    lines.sort((a, b) => Math.abs(a.px - last) - Math.abs(b.px - last));
-    lines.length = cap;
-  }
 
   return { lines, mergedCobPrices };
 }

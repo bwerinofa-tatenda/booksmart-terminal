@@ -88,6 +88,109 @@ describe('ChartEngine — golden-frame parity (deterministic, in jsdom)', () => 
   });
 });
 
+describe('ChartEngine — gutter culling + candles-fit', () => {
+  const FLAT_HI = 110;
+  const FLAT_LO = 90;
+  const CLOSE = 100;
+  const flatBars = (): MinuteBar[] =>
+    Array.from({ length: 10 }, (_, i) => ({
+      time: 1_704_067_200 + i * 300,
+      open: CLOSE,
+      high: FLAT_HI,
+      low: FLAT_LO,
+      close: CLOSE,
+      volume: 1,
+      bidVolume: 0,
+      askVolume: 0,
+    }));
+  const flags = (over: Partial<OverlayFlags> = {}): OverlayFlags => ({
+    kl: true,
+    cob: false,
+    lt: false,
+    gex: false,
+    sess: false,
+    pins: false,
+    lqm: false,
+    ...over,
+  });
+  const emptyLevels = (kl: LevelsData['kl']): LevelsData => ({ kl, gex: [], zg: null, cob: [], lqm: [], lts: [] });
+
+  it('enabled GEX walls/zero-γ outside the candle range never stretch hi/lo (debugState)', () => {
+    const { engine } = makeEngine(800, 400);
+    engine.setBars(flatBars());
+    engine.setView({ off: 0, cnt: 10 });
+    engine.setOverlayFlags(flags({ gex: true }));
+    engine.setLevels({
+      kl: [],
+      gex: [
+        { px: 500, cls: 'gex', d: 'CALL WALL' },
+        { px: 10, cls: 'gex', d: 'PUT WALL' },
+      ],
+      zg: { px: 400, cls: 'zg', d: 'ZERO-Γ' },
+      cob: [],
+      lqm: [],
+      lts: [],
+    });
+    engine.draw();
+    const dbg = engine.debugState();
+    // candles-fit: hi=110, lo=90, range=20, pad=0.8 → walls (500/10/400) ignored.
+    expect(dbg.hi).toBeCloseTo(110.8, 6);
+    expect(dbg.lo).toBeCloseTo(89.2, 6);
+  });
+
+  it('off-range level lines and chips are culled — no edge-pinned labels', () => {
+    const { engine, gutter } = makeEngine(800, 400);
+    engine.setBars(flatBars());
+    engine.setView({ off: 0, cnt: 10 });
+    engine.setOverlayFlags(flags());
+    engine.setLevels(
+      emptyLevels([
+        { px: 105, cls: 'sup', d: 'IN RANGE' },
+        { px: 500, cls: 'res', d: 'OFF RANGE' },
+      ]),
+    );
+    engine.draw();
+    const descs = [...gutter.querySelectorAll('.lvl .d')].map((e) => e.textContent);
+    expect(descs).toContain('IN RANGE');
+    expect(descs).not.toContain('OFF RANGE');
+    expect(gutter.querySelectorAll('.lvl')).toHaveLength(1); // off-range chip absent, not clamped
+  });
+
+  it('chips inside the 22px price-chip band are moved out or culled', () => {
+    const { engine, gutter } = makeEngine(800, 400);
+    engine.setBars(flatBars());
+    engine.setView({ off: 0, cnt: 10 });
+    engine.setOverlayFlags(flags());
+    // a level 0.2 below the last close → its natural y is within 22px of the price chip.
+    engine.setLevels(emptyLevels([{ px: 99.8, cls: 'sup', d: 'NEAR PRICE' }]));
+    engine.draw();
+    const chip = gutter.querySelector<HTMLElement>('.lvl');
+    const lastpx = gutter.querySelector<HTMLElement>('#lastpx');
+    if (!chip || !lastpx) throw new Error('missing chip/lastpx');
+    const gap = Math.abs(parseFloat(chip.style.top) - parseFloat(lastpx.style.top));
+    expect(gap).toBeGreaterThanOrEqual(22 - 1e-6); // moved clear of the price chip
+  });
+
+  it('top-edge overflow culls chips instead of stacking at y=16', () => {
+    const { engine, gutter } = makeEngine(800, 400);
+    engine.setBars(flatBars());
+    engine.setView({ off: 0, cnt: 10 });
+    engine.setOverlayFlags(flags());
+    // five levels packed just under hi — 24px separation can't fit them near the top.
+    engine.setLevels(
+      emptyLevels(
+        [110.6, 110.5, 110.4, 110.3, 110.2].map((px, i) => ({ px, cls: 'res' as const, d: `L${i}` })),
+      ),
+    );
+    engine.draw();
+    const chips = [...gutter.querySelectorAll<HTMLElement>('.lvl')];
+    expect(chips.length).toBeLessThan(5); // overflowing chips culled
+    expect(chips.every((c) => parseFloat(c.style.top) >= 16)).toBe(true);
+    // no pile-up: at most one chip can sit at the top clamp.
+    expect(chips.filter((c) => parseFloat(c.style.top) === 16).length).toBeLessThanOrEqual(1);
+  });
+});
+
 describe('ChartEngine — flash animation lifecycle (tracked rAF)', () => {
   it('supersedes a prior flash chain and cancels the pending flash rAF on destroy', () => {
     const requested: number[] = [];

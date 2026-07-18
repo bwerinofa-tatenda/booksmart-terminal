@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { OVERLAY_DEFAULTS, useOverlaySettingsStore, withOverlayDefaults } from './overlaySettings';
+import {
+  migrateOverlaySettings,
+  OVERLAY_DEFAULTS,
+  OVERLAY_DEFAULTS_REV,
+  useOverlaySettingsStore,
+  withOverlayDefaults,
+} from './overlaySettings';
 
 function reset(): void {
   useOverlaySettingsStore.setState({
@@ -16,7 +22,8 @@ beforeEach(reset);
 describe('overlaySettings defaults', () => {
   it('reproduce the mockup checkbox states + pinned gear defaults', () => {
     const s = useOverlaySettingsStore.getState().get('gc');
-    expect([s.kl, s.cob, s.lt, s.lqm, s.gex, s.sess]).toEqual([true, true, true, true, true, true]);
+    // cob/lqm default OFF per operator order 2026-07-18 (not everything-on).
+    expect([s.kl, s.cob, s.lt, s.lqm, s.gex, s.sess]).toEqual([true, false, true, false, true, true]);
     expect(s.pins).toBe(false); // mockup: pins OFF
     expect(s.keyLevelsGear.density).toBe('clustered');
     expect(s.cobGear).toEqual({ minBlockSize: 0, dedupEpsilonTicks: 3 });
@@ -107,5 +114,36 @@ describe('withOverlayDefaults', () => {
     expect(filled.largeTradesGear.sizeMode).toBe('static');
     expect(filled.largeTradesGear.staticPx).toBe(12);
     expect(filled.stackPullGear.lookbackMin).toBe(5);
+  });
+});
+
+describe('overlaySettings re-base (defaultsRev)', () => {
+  it('re-bases cob/lqm to the new defaults when defaultsRev is absent (stale localStorage/server blob)', () => {
+    const stale = withOverlayDefaults({ cob: true, lqm: true }); // no defaultsRev
+    expect(stale.cob).toBe(false);
+    expect(stale.lqm).toBe(false);
+    expect(stale.defaultsRev).toBe(OVERLAY_DEFAULTS_REV);
+  });
+
+  it('honors stored cob/lqm when defaultsRev is current', () => {
+    const fresh = withOverlayDefaults({ defaultsRev: OVERLAY_DEFAULTS_REV, cob: true, lqm: true });
+    expect(fresh.cob).toBe(true);
+    expect(fresh.lqm).toBe(true);
+  });
+
+  it('migrateOverlaySettings maps every product through withOverlayDefaults', () => {
+    const migrated = migrateOverlaySettings({
+      byProduct: {
+        gc: { cob: true, lqm: true }, // stale (no defaultsRev) → forced false
+        es: { defaultsRev: OVERLAY_DEFAULTS_REV, cob: true }, // current → honored
+        nq: {},
+      },
+    });
+    expect(migrated.byProduct.gc.cob).toBe(false);
+    expect(migrated.byProduct.gc.lqm).toBe(false);
+    expect(migrated.byProduct.es.cob).toBe(true);
+    expect(migrated.byProduct.nq).toEqual(OVERLAY_DEFAULTS);
+    // a non-object / missing byProduct → fresh defaults
+    expect(migrateOverlaySettings('junk').byProduct.gc).toEqual(OVERLAY_DEFAULTS);
   });
 });

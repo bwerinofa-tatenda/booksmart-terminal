@@ -75,7 +75,7 @@
   line-height: 1.25;
   padding: 1px 7px 1px 6px;
   border-right: 3px solid transparent;
-  background: color-mix(in srgb, var(--bg0) 82%, transparent);
+  background: color-mix(in srgb, var(--bg0) 94%, transparent);
   border-radius: 2px 0 0 2px;
 }
 .lvl .p {

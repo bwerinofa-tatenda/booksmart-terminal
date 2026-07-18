@@ -16,17 +16,19 @@ export interface YRange {
   lo: number;
 }
 
+/** Additive y-pad = 4% of the candle range per side (candles-fit). */
+const Y_PAD_FRAC = 0.04;
+
 /**
- * y-range = [min visible lows, max visible highs] ∪ yExtras (GEX walls only,
- * per the §5 P4a pin), padded ×1.0005 / ×0.9995 (mockup `draw()` verbatim).
- * `yExtras` is unioned into BOTH bounds — identical to the mockup's call-hi /
- * put-lo split whenever call wall > put wall, but robust if not.
+ * y-range = the VISIBLE CANDLE extremes only, padded by 4% of the candle range per
+ * side (additive). Candles-fit per operator order 2026-07-18: overlay levels NEVER
+ * extend the range — this supersedes the mockup's ×1.0005/×0.9995 price-relative
+ * pad and the §5 P4a GEX-walls-union pin (off-range levels are culled in the draw).
  */
-export function computeYRange(vb: readonly MinuteBar[], yExtras: readonly number[]): YRange {
+export function computeYRange(vb: readonly MinuteBar[]): YRange {
   if (vb.length === 0) {
     // degenerate (empty buffer) — a flat unit pane so px2y stays finite.
-    const base = yExtras.length ? yExtras[0] : 0;
-    return { hi: base + 1, lo: base - 1 };
+    return { hi: 1, lo: -1 };
   }
   let hi = -Infinity;
   let lo = Infinity;
@@ -34,17 +36,9 @@ export function computeYRange(vb: readonly MinuteBar[], yExtras: readonly number
     if (b.high > hi) hi = b.high;
     if (b.low < lo) lo = b.low;
   }
-  for (const x of yExtras) {
-    if (x > hi) hi = x;
-    if (x < lo) lo = x;
-  }
-  hi *= 1.0005;
-  lo *= 0.9995;
-  if (hi === lo) {
-    hi += 1;
-    lo -= 1;
-  }
-  return { hi, lo };
+  if (hi === lo) return { hi: hi + 1, lo: lo - 1 };
+  const pad = (hi - lo) * Y_PAD_FRAC;
+  return { hi: hi + pad, lo: lo - pad };
 }
 
 /** The 7 y-axis price labels (mockup grid loop) — `lo + (hi−lo)·g/6`, formatted. */

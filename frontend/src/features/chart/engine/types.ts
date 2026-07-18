@@ -122,8 +122,8 @@ export interface OverlayFlags {
 }
 
 export function defaultOverlayFlags(): OverlayFlags {
-  // mockup `state.ov` defaults (pins off — P4b/P9 activate them).
-  return { kl: true, cob: true, lt: true, gex: true, sess: true, pins: false, lqm: true };
+  // defaults per operator order 2026-07-18 (cob/lqm off); mirrors OVERLAY_DEFAULTS.
+  return { kl: true, cob: false, lt: true, gex: true, sess: true, pins: false, lqm: false };
 }
 
 /** A gutter chip the overlay pass pushes for collision-stacked DOM rendering. */
@@ -168,13 +168,11 @@ export interface DrawContext {
 }
 
 /**
- * An overlay registered into the single draw pass (D22). `yExtras` contributes to
- * the y-range BEFORE drawing (only GEX walls do so, per the §5 P4a y-range pin);
- * `draw` runs inside the pass and may push gutter chips.
+ * An overlay registered into the single draw pass (D22). `draw` runs inside the
+ * pass and may push gutter chips. (Overlays no longer extend the y-range — it is
+ * candles-fit per operator order 2026-07-18; off-range levels are culled.)
  */
 export interface Overlay {
-  /** prices that must fit in the pane (GEX walls only). */
-  yExtras?: (bars: readonly MinuteBar[], view: ViewState, ov: OverlayFlags, levels: LevelsData | null) => number[];
   draw: (dc: DrawContext) => void;
 }
 

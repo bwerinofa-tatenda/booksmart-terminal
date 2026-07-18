@@ -1677,74 +1677,44 @@
   "expected": {
     "candleCount": 90,
     "yLabels": [
-      "4125.5",
-      "4139.7",
-      "4153.9",
-      "4168.0",
-      "4182.2",
-      "4196.3",
-      "4210.5"
+      "4159.2",
+      "4165.5",
+      "4171.8",
+      "4178.1",
+      "4184.4",
+      "4190.6",
+      "4196.9"
     ],
     "gutter": [
       {
-        "cls": "gex",
-        "d": "PUT WALL · −1.4B",
-        "top": 775.15
-      },
-      {
-        "cls": "sup",
-        "d": "PDL",
-        "top": 704.83
-      },
-      {
-        "cls": "zg",
-        "d": "ZERO-Γ",
-        "top": 610.76
-      },
-      {
-        "cls": "sup",
-        "d": "VAL",
-        "top": 564.18
-      },
-      {
         "cls": "cob",
         "d": "RESTING 640",
-        "top": 471.03
+        "top": 759.42
       },
       {
         "cls": "sup",
         "d": "POC · CONFLUENCE +RESTING · BLK",
-        "top": 435.41
+        "top": 679.18
       },
       {
         "cls": "res",
         "d": "VAH · VALUE EDGE",
-        "top": 236.31
+        "top": 238.24
       },
       {
         "cls": "cob",
         "d": "RESTING 480",
-        "top": 175.12
+        "top": 92.79
       },
       {
         "cls": "res",
         "d": "PDH · NAKED",
-        "top": 143.16
-      },
-      {
-        "cls": "res",
-        "d": "WEEKLY HIGH",
-        "top": 84.71
-      },
-      {
-        "cls": "gex",
-        "d": "CALL WALL · +2.1B",
-        "top": 37.22
+        "top": 20.78
       }
     ],
-    "lastPxTop": 229.92,
+    "lastPxTop": 216.24,
     "sessionBandCount": 2,
-    "hi": 4210.504199999999,
-    "lo": 4125.5362000000005
+    "hi": 4196.935002148999,
+    "lo": 4159.21947356355
   }
 }
