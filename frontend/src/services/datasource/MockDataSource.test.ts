@@ -150,4 +150,26 @@ describe('MockDataSource seam', () => {
   it('replaceTopics resolves with the requested topics', async () => {
     await expect(ds().replaceTopics('gc', ['PRICE_TICK', 'DELTA'])).resolves.toEqual(['PRICE_TICK', 'DELTA']);
   });
+
+  it('replays the cached latest latest-only frame to a late subscriber, product-keyed (Flow last-info)', () => {
+    const source = ds();
+    const frame = { eventType: 'COB_SNAPSHOT', ts: 1, bins: [] };
+    source.emit('gc', 'COB_SNAPSHOT', frame);
+    const gcCb = vi.fn();
+    source.subscribe('gc', 'COB_SNAPSHOT', gcCb);
+    expect(gcCb).toHaveBeenCalledTimes(1);
+    expect(gcCb).toHaveBeenCalledWith(frame);
+    // Product-keyed: nq has no cached frame → nothing replayed.
+    const nqCb = vi.fn();
+    source.subscribe('nq', 'COB_SNAPSHOT', nqCb);
+    expect(nqCb).not.toHaveBeenCalled();
+  });
+
+  it('does NOT cache/replay a non-latest-only stream (TRADE) to a late subscriber', () => {
+    const source = ds();
+    source.emit('gc', 'TRADE', { eventType: 'TRADE', price: 1 });
+    const cb = vi.fn();
+    source.subscribe('gc', 'TRADE', cb);
+    expect(cb).not.toHaveBeenCalled();
+  });
 });

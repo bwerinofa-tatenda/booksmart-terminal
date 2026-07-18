@@ -1,6 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useParams } from 'react-router';
 import { ToastProvider } from '../components/Toast';
 import { useToast } from '../components/toastContext';
+import { isSectionId, type SectionId } from './sections';
 import type { ProductId } from '../products/registry';
 import type { DataSource } from '../services/datasource/DataSource';
 import { MockDataSource } from '../services/datasource/MockDataSource';
@@ -8,7 +10,7 @@ import { WebSocketDataSource } from '../services/datasource/WebSocketDataSource'
 import { clearSession, currentValidToken } from '../services/auth/session';
 import { MockOrchestrator } from '../services/mock/orchestrator';
 import { SettingsSync } from '../services/settingsSync';
-import { topicsForSection } from '../services/ws/topics';
+import { BASE_TOPICS, topicsForSection } from '../services/ws/topics';
 import { tolerateTopicError } from '../services/ws/subscribeSafety';
 import { useConnectionStore } from '../store/connection';
 import { initTheme } from '../theme/theme';
@@ -50,6 +52,15 @@ export function DataSourceProvider({ children }: { children: ReactNode }) {
   const toast = useToast();
   const [ds, setDs] = useState<DataSource | null>(null);
 
+  // Boot topic set = the CURRENT route's section (a direct `/gc/flow` load must arm the
+  // flow topics, not a hardcoded 'chart', or the connect-only server replay culls
+  // REGIME_UPDATE/SVI_ALERT/COB_SNAPSHOT forever). Captured at mount — the source is
+  // created once; ProductProvider drives every later route change.
+  const params = useParams();
+  const bootSectionRef = useRef<SectionId | undefined>(
+    isSectionId(params.section) ? params.section : undefined,
+  );
+
   useEffect(() => {
     const mock = import.meta.env.VITE_USE_MOCK === 'true';
     const cleanups: (() => void)[] = [];
@@ -62,8 +73,11 @@ export function DataSourceProvider({ children }: { children: ReactNode }) {
       const orch = new MockOrchestrator(mockDs, {
         demo: import.meta.env.VITE_MOCK_DEMO_MODE === 'true',
       });
-      // `?live=0` suppresses the live event stream (request/reply still answers) — a
-      // deterministic "market closed" cold open for the overlay-hydrate headless gate.
+      // Server parity: the connect replay ALWAYS delivers the latest pre-close frame of
+      // each latest-only type (seeds the late-subscriber cache). `?live=0` suppresses only
+      // the ONGOING live stream (request/reply still answers) — a deterministic "market
+      // closed" cold open for the flow last-info + overlay-hydrate headless gates.
+      orch.replay();
       if (new URLSearchParams(window.location.search).get('live') !== '0') {
         orch.start();
         cleanups.push(() => orch.stop());
@@ -77,11 +91,13 @@ export function DataSourceProvider({ children }: { children: ReactNode }) {
     const sync = new SettingsSync(source, DEFAULT_PRODUCT, { mock, toast });
     cleanups.push(() => sync.stop());
 
-    // Open the default active-product connection with its route topics (§2.2.1).
-    // Expected rejections (unknown-topic fallback, transient disconnect) are
-    // tolerated; anything unexpected is surfaced (never silently swallowed).
-    // P3's ProductProvider then drives topics by route.
-    void source.replaceTopics(DEFAULT_PRODUCT, topicsForSection('chart')).catch(tolerateTopicError);
+    // Open the default active-product connection with the CURRENT route's topics
+    // (§2.2.1). Expected rejections (unknown-topic fallback, transient disconnect) are
+    // tolerated; anything unexpected is surfaced (never silently swallowed). P3's
+    // ProductProvider then drives topics by route.
+    const bootSection = bootSectionRef.current;
+    const bootTopics = bootSection ? topicsForSection(bootSection) : BASE_TOPICS;
+    void source.replaceTopics(DEFAULT_PRODUCT, bootTopics).catch(tolerateTopicError);
 
     if (mock) {
       void sync.hydrate();

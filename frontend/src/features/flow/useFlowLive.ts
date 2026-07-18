@@ -74,6 +74,10 @@ export interface FlowLive {
   killzoneCvd: number | null;
   cvdSeries: readonly number[];
   priorSessionCvd: number | null;
+  /** Newest frame ts (epoch seconds) across the dashboard panels — feeds the "AS OF
+   *  HH:MM" freshness annotation so a market-closed page shows its last-info timestamp,
+   *  never a blanked panel. `null` until the first frame. */
+  asOf: number | null;
 }
 
 function parseSvi(ev: Record<string, unknown>): SviView {
@@ -119,6 +123,7 @@ const EMPTY_FLOW_LIVE: FlowLive = {
   killzoneCvd: null,
   cvdSeries: [],
   priorSessionCvd: null,
+  asOf: null,
 };
 
 /**
@@ -143,13 +148,20 @@ export function useFlowLive(product: ProductId, enabled: boolean = true): FlowLi
   const [fullCvd, setFullCvd] = useState<number | null>(null);
   const [killzoneCvd, setKillzoneCvd] = useState<number | null>(null);
   const [cvdSeries, setCvdSeries] = useState<readonly number[]>([]);
+  const [asOf, setAsOf] = useState<number | null>(null);
   const lastSampleRef = useRef(0);
 
   useEffect(() => {
     if (!enabled) return;
+    // Advance the freshness stamp to the newest frame ts (epoch seconds) — the "AS OF"
+    // annotation; a null/older ts never regresses it.
+    const bumpAsOf = (ts: number | null) => {
+      if (ts !== null) setAsOf((prev) => (prev === null || ts > prev ? ts : prev));
+    };
     const unsubs = [
       ds.subscribe(product, 'DELTA', (ev) => {
         if (!isObject(ev)) return;
+        bumpAsOf(finiteNumber(ev.timestamp));
         setDelta(parseDeltaTimeframes(ev.timeframes));
         const full = finiteNumber(ev.full_session_cvd);
         setFullCvd(full);
@@ -164,13 +176,18 @@ export function useFlowLive(product: ProductId, enabled: boolean = true): FlowLi
         }
       }),
       ds.subscribe(product, 'SVI', (ev) => {
-        if (isObject(ev)) setSvi(parseSvi(ev));
+        if (!isObject(ev)) return;
+        bumpAsOf(finiteNumber(ev.timestamp));
+        setSvi(parseSvi(ev));
       }),
       ds.subscribe(product, 'REGIME_UPDATE', (ev) => {
-        if (isObject(ev)) setRegime(parseRegimeTimeframes(ev.timeframes));
+        if (!isObject(ev)) return;
+        bumpAsOf(finiteNumber(ev.ts));
+        setRegime(parseRegimeTimeframes(ev.timeframes));
       }),
       ds.subscribe(product, 'COB_SNAPSHOT', (ev) => {
         if (!isObject(ev)) return;
+        bumpAsOf(finiteNumber(ev.ts));
         const bins = parseCobBins(ev.bins) ?? [];
         let bidTotal = 0;
         let askTotal = 0;
@@ -191,7 +208,9 @@ export function useFlowLive(product: ProductId, enabled: boolean = true): FlowLi
         if (m) setMarkers((prev) => [m, ...prev].slice(0, MARKERS_CAP));
       }),
       ds.subscribe(product, 'KILLZONE_UPDATE', (ev) => {
-        const n = str((ev as { name?: unknown }).name);
+        if (!isObject(ev)) return;
+        bumpAsOf(finiteNumber(ev.ts));
+        const n = str(ev.name);
         if (n !== null) {
           setKillzone(n);
           noteSession(product, n);
@@ -216,5 +235,6 @@ export function useFlowLive(product: ProductId, enabled: boolean = true): FlowLi
     killzoneCvd,
     cvdSeries,
     priorSessionCvd,
+    asOf,
   };
 }

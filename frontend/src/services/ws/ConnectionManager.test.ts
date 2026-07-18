@@ -139,6 +139,21 @@ describe('ManagedConnection latest-frame cache (Fix 5 — late-subscriber replay
     expect(cb2).toHaveBeenCalledWith(frame2);
   });
 
+  it('replays the cached latest COB_SNAPSHOT / DELTA / SVI to a late subscriber (Flow last-info)', () => {
+    // The flow snapshot streams are replace-semantics (each frame is the current state);
+    // a panel hook subscribing AFTER the connect replay must get the latest frame.
+    for (const eventType of ['COB_SNAPSHOT', 'DELTA', 'SVI'] as const) {
+      const fake = makeFakeWorker();
+      const conn = new ManagedConnection('ws://x', undefined, { workerFactory: () => fake.handle });
+      const frame = { eventType, ts: 1, timestamp: 1 };
+      fake.drive({ type: 'event', event: frame });
+      const cb = vi.fn();
+      conn.subscribe(eventType, cb);
+      expect(cb).toHaveBeenCalledTimes(1);
+      expect(cb).toHaveBeenCalledWith(frame);
+    }
+  });
+
   it('does NOT replay a high-rate / non-latest-only stream (TRADE) to a late subscriber', () => {
     const fake = makeFakeWorker();
     const conn = new ManagedConnection('ws://x', undefined, { workerFactory: () => fake.handle });

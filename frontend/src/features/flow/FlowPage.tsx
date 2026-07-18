@@ -78,15 +78,24 @@ function BookChip({ live }: { live: ReturnType<typeof useFlowLive> }) {
   );
 }
 
+/** UTC HH:MM clock for the "AS OF" freshness annotation (frame ts → epoch seconds). */
+function fmtClockUtc(tsSec: number): string {
+  const d = new Date(tsSec * 1000);
+  const hh = String(d.getUTCHours()).padStart(2, '0');
+  const mm = String(d.getUTCMinutes()).padStart(2, '0');
+  return `${hh}:${mm} UTC`;
+}
+
 function FlowDashboard({ product }: { product: ProductId }) {
   const facts = useProductFacts(product);
   const decimals = facts?.price_decimals ?? 2;
   const live = useFlowLive(product);
+  const asOf = live.asOf !== null ? `AS OF ${fmtClockUtc(live.asOf)}` : undefined;
 
   return (
     <section className="page">
       <div className="dash">
-        <SummaryStrip title="FLOW" note="range picker on expand">
+        <SummaryStrip title="FLOW" note="range picker on expand" asOf={asOf}>
           <DeltaChip live={live} />
           <SviChip live={live} />
           <RegimeChip live={live} />

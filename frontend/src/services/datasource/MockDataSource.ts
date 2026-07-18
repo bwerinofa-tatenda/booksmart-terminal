@@ -10,6 +10,7 @@
 
 import type { ProductId } from '../../products/registry';
 import type { ContractEventType } from '../../types/events';
+import { isLatestOnlyTopic } from '../ws/latestFrameCache';
 import { isContractHistoryDomain } from '../../types/history';
 import { getMockBarsBefore, getMockBarsLatest } from '../mock/bars';
 import { buildMockDecision } from '../mock/emissionDecision';
@@ -56,6 +57,11 @@ export interface MockDataSourceOptions {
 export class MockDataSource implements DataSource {
   private readonly listeners = new Map<ProductId, Map<ContractEventType, Set<Listener>>>();
   private readonly snapshots = new Map<ProductId, ConnectionSnapshot>();
+  // Server parity: the last frame of each LATEST-ONLY type per product (keyed
+  // `${product}:${eventType}`), replayed to a NEW subscriber so a late `subscribe`
+  // (a `/flow` cold open under `?live=0`) hydrates from the pre-close snapshot —
+  // mirroring ManagedConnection.latestFrames on the live path.
+  private readonly latestFrames = new Map<string, Record<string, unknown>>();
   private readonly onSnapshot: ((product: ProductId, s: ConnectionSnapshot) => void) | undefined;
   private readonly latencyMs: () => number;
   private readonly latencyRng: Rng = seededStream('mock', 'latency');
@@ -69,6 +75,7 @@ export class MockDataSource implements DataSource {
   /* -- live emission (called by the orchestrator) ------------------------- */
 
   emit(product: ProductId, eventType: ContractEventType, payload: Record<string, unknown>): void {
+    if (isLatestOnlyTopic(eventType)) this.latestFrames.set(`${product}:${eventType}`, payload);
     const cbs = this.listeners.get(product)?.get(eventType);
     if (cbs) for (const cb of cbs) cb(payload);
   }
@@ -104,6 +111,11 @@ export class MockDataSource implements DataSource {
     const listener = cb as Listener;
     set.add(listener);
     this.markConnected(product);
+    // Replay the cached latest frame to THIS new subscriber only (never re-delivered to
+    // existing subs), so a late subscribe to a latest-only topic isn't dark until the
+    // next emit — the offline mirror of ManagedConnection's late-subscriber replay.
+    const cached = this.latestFrames.get(`${product}:${eventType}`);
+    if (cached !== undefined) (cb as Listener)(cached);
     return () => {
       set.delete(listener);
     };
@@ -145,6 +157,7 @@ export class MockDataSource implements DataSource {
     this.disposed = true;
     this.listeners.clear();
     this.snapshots.clear();
+    this.latestFrames.clear();
   }
 
   /* -- request handlers --------------------------------------------------- */

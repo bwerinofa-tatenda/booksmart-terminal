@@ -11,6 +11,7 @@
 import type { ProductId } from '../../products/registry';
 import type { ContractEventType } from '../../types/events';
 import type { MockDataSource } from '../datasource/MockDataSource';
+import { LATEST_ONLY_EVENT_TYPES } from '../ws/latestFrameCache';
 import {
   degradedCobSnapshot,
   degradedDelta,
@@ -121,6 +122,24 @@ export class MockOrchestrator {
         this.ds.emit(product, event, degradedOptionsStatus());
       } else {
         this.emit(product, event);
+      }
+    }
+  }
+
+  /**
+   * Connect replay (server parity): emit ONE frame of each LATEST-ONLY type per product,
+   * seeding `MockDataSource.latestFrames` so late-subscribing panels hydrate the pre-close
+   * snapshot even with the live stream suppressed (`?live=0` — the "market closed" cold
+   * open). Called ALWAYS at boot; `start()` (the ongoing stream) is the part `?live=0` gates.
+   */
+  replay(): void {
+    for (const product of this.products) {
+      // Throwaway per-{product,event} stream (NOT the shared `this.rng` cache): the connect
+      // replay seeds the latest-frame cache WITHOUT advancing the rng that `start()` draws
+      // from, so the live-mock sequence stays byte-identical to the no-replay baseline. The
+      // replay frame content is unchanged — `this.rng` was previously fresh here too.
+      for (const event of LATEST_ONLY_EVENT_TYPES) {
+        this.ds.emit(product, event, buildEvent(event, product, seededStream(product, event)));
       }
     }
   }

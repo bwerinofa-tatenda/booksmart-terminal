@@ -55,3 +55,70 @@ describe('useFlowLive — enabled gate (Fix B)', () => {
     expect(result.current.delta).toBeNull();
   });
 });
+
+describe('useFlowLive — pre-close frames (market closed, last info) + AS OF', () => {
+  it('parses each pre-close panel frame and stamps asOf = the newest frame ts', () => {
+    const ds = createFakeDataSource();
+    const { result } = renderHook(() => useFlowLive('gc'), { wrapper: wrapper(ds) });
+
+    act(() => {
+      ds.emit('gc', 'COB_SNAPSHOT', {
+        eventType: 'COB_SNAPSHOT',
+        ts: 300,
+        mid: 4022.85,
+        bins: [
+          { price: 4022.75, bid: 120, ask: 80 },
+          { price: 4022.95, bid: 60, ask: 140 },
+        ],
+        balance: { bid_pct: 0.51, near_bid_pct: 0.49 },
+        regime: { state: 'RANGE', confidence: 0.71 },
+      });
+      ds.emit('gc', 'DELTA', {
+        eventType: 'DELTA',
+        timestamp: 299,
+        full_session_cvd: 1234,
+        killzone_cvd: 200,
+        timeframes: {
+          '30m': {
+            delta: 450,
+            buy_volume: 3000,
+            sell_volume: 2550,
+            imbalance: 0.99,
+            delta_rate: 12,
+            trade_count: 40,
+            returns_points: 3.2,
+            returns_pct: 0.1,
+            window_fill_pct: 0.99,
+            window_seconds: 1800,
+          },
+        },
+      });
+      ds.emit('gc', 'SVI', { eventType: 'SVI', timestamp: 100, flow_regime: 'NEUTRAL', signed_pressure_short: 0.12 });
+      ds.emit('gc', 'REGIME_UPDATE', {
+        eventType: 'REGIME_UPDATE',
+        ts: 250,
+        timeframes: { '5m': { price_regime: null, vol_regime: null, returns_points: 2.5, range_points: 4 } },
+      });
+      ds.emit('gc', 'KILLZONE_UPDATE', { eventType: 'KILLZONE_UPDATE', ts: 300, name: 'NEW_YORK' });
+    });
+
+    // ORDER BOOK — bins summed client-side into bid/ask totals; balance present.
+    expect(result.current.cob?.balance?.bid_pct).toBe(0.51);
+    expect(result.current.cob?.bidTotal).toBe(180);
+    expect(result.current.cob?.askTotal).toBe(220);
+    expect(result.current.cob?.regime?.state).toBe('RANGE');
+    // CUMULATIVE DELTA — per-TF values + returns_points (RET PTS).
+    expect(result.current.delta?.['30m']?.delta).toBe(450);
+    expect(result.current.delta?.['30m']?.returns_points).toBe(3.2);
+    expect(result.current.fullCvd).toBe(1234);
+    // SVI · FLOW REGIME.
+    expect(result.current.svi?.regime).toBe('NEUTRAL');
+    // REGIME MONITOR — warmup: price/vol stay null (→ `·`), returns_points still present.
+    expect(result.current.regime?.['5m']?.price_regime).toBeNull();
+    expect(result.current.regime?.['5m']?.vol_regime).toBeNull();
+    expect(result.current.regime?.['5m']?.returns_points).toBe(2.5);
+    expect(result.current.killzone).toBe('NEW_YORK');
+    // AS OF = the newest frame ts (COB & killzone at 300), not the older SVI (100).
+    expect(result.current.asOf).toBe(300);
+  });
+});
