@@ -295,3 +295,27 @@ describe('ChartController — product generation token', () => {
     expect(lastBar(controller).volume).toBe(volBefore + 2);
   });
 });
+
+describe('ChartController — onHistoryChange (overlay hydrate seam)', () => {
+  it('fires on history loads (replace / rehydrate / prepend) but NOT on live ticks', () => {
+    const { controller } = makeController();
+    let fires = 0;
+    const off = controller.onHistoryChange(() => (fires += 1));
+
+    controller.replaceMinuteHistory(minuteBars(T0, 50));
+    expect(fires).toBe(1);
+    controller.prependMinuteHistory(minuteBars(T0 - 3000, 40));
+    expect(fires).toBe(2);
+    controller.rehydrateMinuteHistory(minuteBars(T0, 50));
+    expect(fires).toBe(3);
+
+    // a live tick must NOT fire the seam (overlay fan-out is history-driven only)
+    controller.applyTrade({ trade_id: 'x', price: 100, volume: 1, side: 'BUY', exchange_timestamp: rawLast(50) + 60 });
+    controller.applyPriceTick({ price: 101, timestamp: rawLast(50) + 61 });
+    expect(fires).toBe(3);
+
+    off();
+    controller.replaceMinuteHistory(minuteBars(T0, 5));
+    expect(fires).toBe(3); // unsubscribed
+  });
+});

@@ -1,0 +1,551 @@
+/**
+ * Overlay historical hydrate (backfill plan Phase B) — the chart-overlay `get_history`
+ * fan-out. Proves: each of the eight domains populates its ring/map from mock rows
+ * (ISO cursors coerced to epoch); a live/replay frame arriving AFTER hydrate dedups
+ * against the hydrated twin; a scroll-back page extends coverage over the new older
+ * span without dupes; a product switch clears the rings; a malformed volume-profile
+ * row falls back to live-only; and a no-history connect leaves the overlays exactly
+ * as today (byte-identity). Inspection is via the DEV `window.__overlayProbe`.
+ */
+
+import { afterEach, describe, expect, it } from 'vitest';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { ChartController, type ChartControllerOptions } from './ChartController';
+import { useOverlayData } from './useOverlayData';
+import { DataSourceContext } from '../../app/dataSourceContext';
+import type { MinuteBar } from './engine/types';
+import type { ProductId } from '../../products/registry';
+import type { ProductFacts } from '../../types/hello';
+import type { ConnectionSnapshot, DataSource } from '../../services/datasource/DataSource';
+import type { ContractEventType } from '../../types/events';
+import { useConnectionStore } from '../../store/connection';
+import type { RafLike } from './engine/scheduler';
+
+const noopRaf: RafLike = { request: () => 1, cancel: () => undefined };
+const ISO = (epoch: number) => new Date(epoch * 1000).toISOString();
+const toEpoch = (v: unknown): number =>
+  typeof v === 'number' ? v : Math.round(Date.parse(String(v)) / 1000);
+
+/** raw wire cursor field per overlay domain (matches history_api / the mock). */
+const CURSOR: Record<string, string> = {
+  large_trades: 'ts',
+  large_trade_fts: 'ts',
+  absorption: 'timestamp',
+  sweeps: 'timestamp',
+  liquidity_markers: 'timestamp',
+  level_reactions: 'ts',
+  liquidity_levels: 'timestamp',
+  volume_profile: 'ts',
+};
+
+type Row = Record<string, unknown>;
+
+/**
+ * A DataSource that windows a per-domain ISO-cursor series exactly like the real
+ * backend (`ts_col < before AND >= since`, newest `limit`, ascending) so the forward
+ * fan-out and the scroll-back older-span fetch return the right rows. `emit` fires a
+ * live frame (already worker-coerced to numeric epochs, as the real subscribe path
+ * sees it).
+ */
+function makeDataSource() {
+  const cbs = new Map<string, Set<(p: unknown) => void>>();
+  const series = new Map<string, Row[]>();
+  const connected: ConnectionSnapshot = { state: 'connected', since: 0, topics: [], lastError: null };
+  const historyCalls: { domain: string; since?: number; before?: number }[] = [];
+  // request resolution mode: 'auto' resolves immediately; 'defer' parks the reply until
+  // flushPending() (in-flight simulation); 'reject' fails the request (transport error).
+  let mode: 'auto' | 'defer' | 'reject' = 'auto';
+  const pending: (() => void)[] = [];
+  const dayOf = (e: number) => Math.floor(e / 86400);
+
+  const ds = {
+    subscribe: (product: ProductId, event: ContractEventType, cb: (p: unknown) => void) => {
+      const key = `${product}:${event}`;
+      let set = cbs.get(key);
+      if (!set) cbs.set(key, (set = new Set()));
+      set.add(cb);
+      return () => set.delete(cb);
+    },
+    request: (_product: ProductId, action: string, params?: Record<string, unknown>) => {
+      if (action !== 'get_history') return Promise.resolve({ rows: [] });
+      const domain = String(params?.domain);
+      const before = typeof params?.before === 'number' ? params.before : Infinity;
+      const since = typeof params?.since === 'number' ? params.since : null;
+      const limit = typeof params?.limit === 'number' ? params.limit : 1000;
+      historyCalls.push({ domain, since: params?.since as number, before: params?.before as number });
+      const cursor = CURSOR[domain] ?? 'timestamp';
+      let rows = (series.get(domain) ?? []).filter((r) => {
+        const c = toEpoch(r[cursor]);
+        // volume_profile is DATE-keyed server-side: before/since coerce to a DATE and the
+        // filter is `date < before_date AND date >= since_date`, so a `before = today`
+        // window hides today's snapshot (and a same-day since+before returns empty). Mirror
+        // that here so the VP hydrate's UNWINDOWED request is what actually reaches a
+        // same-day snapshot (F2).
+        if (domain === 'volume_profile') {
+          return (before === Infinity || dayOf(c) < dayOf(before)) && (since === null || dayOf(c) >= dayOf(since));
+        }
+        return c < before && (since === null || c >= since);
+      });
+      if (rows.length > limit) rows = rows.slice(rows.length - limit);
+      const reply = { instrument: 'GCQ6', rows };
+      if (mode === 'reject') return Promise.reject(new Error('history_unavailable'));
+      if (mode === 'defer') return new Promise((resolve) => pending.push(() => resolve(reply)));
+      return Promise.resolve(reply);
+    },
+    replaceTopics: () => Promise.resolve([]),
+    connectionState: () => connected,
+    destroy: () => undefined,
+  } as unknown as DataSource;
+
+  return {
+    ds,
+    setSeries: (domain: string, rows: Row[]) => series.set(domain, rows),
+    emit: (product: ProductId, event: ContractEventType, payload: Row) =>
+      cbs.get(`${product}:${event}`)?.forEach((cb) => cb(payload)),
+    historyCalls,
+    setMode: (m: 'auto' | 'defer' | 'reject') => {
+      mode = m;
+    },
+    flushPending: () => pending.splice(0).forEach((r) => r()),
+    pendingCount: () => pending.length,
+  };
+}
+
+/** Drive a reconnect rising edge through the shared connection store (onEachConnect). */
+function reconnect(product: ProductId) {
+  const snap = (state: ConnectionSnapshot['state']): ConnectionSnapshot => ({
+    state,
+    since: 0,
+    topics: [],
+    lastError: null,
+  });
+  useConnectionStore.getState().setSnapshot(product, snap('reconnecting'));
+  useConnectionStore.getState().setSnapshot(product, snap('connected'));
+}
+
+let liveController: ChartController | null = null;
+function makeController(): ChartController {
+  const canvas = document.createElement('canvas');
+  const wrap = document.createElement('div');
+  const gutter = document.createElement('div');
+  Object.defineProperty(wrap, 'clientWidth', { value: 800, configurable: true });
+  Object.defineProperty(wrap, 'clientHeight', { value: 400, configurable: true });
+  document.body.append(wrap, canvas, gutter);
+  const opts: ChartControllerOptions = { canvas, wrap, gutter, raf: noopRaf, decimals: 1 };
+  const controller = new ChartController(opts);
+  liveController = controller;
+  return controller;
+}
+
+function minuteBars(startTs: number, count: number, price = 2650): MinuteBar[] {
+  return Array.from({ length: count }, (_, i) => ({
+    time: startTs + i * 60,
+    open: price,
+    high: price + 1,
+    low: price - 1,
+    close: price,
+    volume: 10,
+    bidVolume: 5,
+    askVolume: 5,
+  }));
+}
+
+const FACTS = { tick_size: 0.1 } as unknown as ProductFacts;
+
+function wrapper(ds: DataSource) {
+  return ({ children }: { children: ReactNode }) => (
+    <DataSourceContext.Provider value={ds}>{children}</DataSourceContext.Provider>
+  );
+}
+
+const probe = () => window.__overlayProbe?.() ?? null;
+
+afterEach(() => {
+  liveController?.destroy();
+  liveController = null;
+  document.body.innerHTML = '';
+  useConnectionStore.getState().reset();
+  delete window.__overlayProbe;
+});
+
+// Bar window: 60 one-minute bars from T0 → [T0, T0+3540]. History rows sit inside it
+// (and < real now, so the forward `before = now` includes them).
+const T0 = 1_704_067_200; // 2024-01-01 00:00:00 UTC
+
+/** Stage one row per overlay domain at `cursorEpoch`, with ISO cursors (real-wire shape). */
+function stageOneEach(setSeries: (d: string, r: Row[]) => void, cursorEpoch: number, seed = 0) {
+  const px = 2650 + seed;
+  setSeries('large_trades', [
+    { ts: ISO(cursorEpoch), instrument: 'GCQ6', price: px, volume: 40, side: 'BUY', threshold: 20, trade_id: `LT${seed}` },
+  ]);
+  setSeries('large_trade_fts', [
+    { ts: ISO(cursorEpoch), instrument: 'GCQ6', side: 'BUY', originating_trade_id: `LT${seed}` },
+  ]);
+  setSeries('absorption', [
+    { timestamp: ISO(cursorEpoch), price_level: px, volume: 500, side: 'SELL' },
+  ]);
+  setSeries('sweeps', [{ timestamp: ISO(cursorEpoch), price_level: px + 1, volume: 700, side: 'BUY' }]);
+  setSeries('liquidity_markers', [
+    { timestamp: ISO(cursorEpoch), event_type: 'STACKING', side: 'BUY', price_level: px, volume_delta: 300, at_key_level: true },
+  ]);
+  setSeries('level_reactions', [
+    { ts: ISO(cursorEpoch), instrument: 'GCQ6', level_price: px, naked: true },
+  ]);
+  setSeries('liquidity_levels', [
+    { timestamp: ISO(cursorEpoch), price_zone: px, role: 'support', persistence_pct: 0.8 },
+  ]);
+  setSeries('volume_profile', [
+    {
+      ts: ISO(cursorEpoch),
+      instrument: 'GCQ6',
+      poc: px,
+      vah: px + 5,
+      val: px - 5,
+      session_high: px + 10,
+      session_low: px - 10,
+      total_volume: 100000,
+      price_buckets: [{ price: px, volume: 5000 }],
+    },
+  ]);
+}
+
+describe('overlay hydrate — per-domain populate', () => {
+  it('hydrates every overlay domain from mock rows (ISO cursors coerced)', async () => {
+    const { ds, setSeries } = makeDataSource();
+    stageOneEach(setSeries, T0 + 600);
+    const controller = makeController();
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(T0, 60));
+    });
+
+    await waitFor(() => {
+      const p = probe();
+      expect(p?.largeTrades).toBe(1);
+    });
+    const p = probe();
+    expect(p?.absorption).toBe(1);
+    expect(p?.sweeps).toBe(1);
+    expect(p?.markers).toBe(1);
+    expect(p?.reactions).toBe(1);
+    expect(p?.keyLevels).toBe(1);
+    expect(p?.vp).toBe(true);
+  });
+});
+
+describe('overlay hydrate — dedup against live + replay', () => {
+  it('a live frame after hydrate with the SAME identity does not duplicate', async () => {
+    const { ds, setSeries, emit } = makeDataSource();
+    const cur = T0 + 600;
+    stageOneEach(setSeries, cur);
+    const controller = makeController();
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(T0, 60));
+    });
+    await waitFor(() => expect(probe()?.absorption).toBe(1));
+
+    // Live ABSORPTION with the SAME (ts, price, side) the hydrate ingested (worker-coerced
+    // numeric epoch) → pushRingUnique drops it. Same for a large trade (trade_id).
+    act(() => {
+      emit('gc', 'ABSORPTION', { eventType: 'ABSORPTION', timestamp: cur, price_level: 2650, volume: 500, side: 'SELL' });
+      emit('gc', 'LARGE_TRADE', { eventType: 'LARGE_TRADE', ts: cur, price: 2650, volume: 40, side: 'BUY', threshold: 20, trade_id: 'LT0' });
+    });
+
+    expect(probe()?.absorption).toBe(1);
+    expect(probe()?.largeTrades).toBe(1);
+  });
+
+  it('a replay-buffer frame (identical to a hydrated row) does not duplicate a marker', async () => {
+    const { ds, setSeries, emit } = makeDataSource();
+    const cur = T0 + 600;
+    stageOneEach(setSeries, cur);
+    const controller = makeController();
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(T0, 60));
+    });
+    await waitFor(() => expect(probe()?.markers).toBe(1));
+
+    act(() => {
+      emit('gc', 'LIQUIDITY_MARKER', { eventType: 'LIQUIDITY_MARKER', timestamp: cur, event_type: 'STACKING', side: 'BUY', price_level: 2650, volume_delta: 300, at_key_level: true });
+    });
+    expect(probe()?.markers).toBe(1);
+
+    // A genuinely-distinct live marker (different ts) DOES append.
+    act(() => {
+      emit('gc', 'LIQUIDITY_MARKER', { eventType: 'LIQUIDITY_MARKER', timestamp: cur + 60, event_type: 'STACKING', side: 'BUY', price_level: 2650, volume_delta: 300, at_key_level: true });
+    });
+    expect(probe()?.markers).toBe(2);
+  });
+});
+
+// F1: a reaction's history `ts` is created_at (DB-write time) but its live/replay twin's
+// `ts` is event.timestamp — the two land ~1-2s apart. The reactions ring must dedup on
+// rounded price + a bounded ts tolerance (NOT exact ts) so the twin never double-renders,
+// in EITHER arrival order.
+describe('overlay hydrate — reaction created_at-vs-event-ts skew (F1)', () => {
+  it('a LIVE reaction after hydrate whose ts differs by 2s does NOT duplicate (but a >tolerance one does append)', async () => {
+    const { ds, setSeries, emit } = makeDataSource();
+    const cur = T0 + 600; // the hydrated (created_at) ts
+    stageOneEach(setSeries, cur);
+    const controller = makeController();
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(T0, 60));
+    });
+    await waitFor(() => expect(probe()?.reactions).toBe(1));
+
+    // Live/replay twin of the SAME reaction: same level, event.timestamp = created_at + 2s.
+    act(() => {
+      emit('gc', 'LEVEL_REACTION', { eventType: 'LEVEL_REACTION', ts: cur + 2, level_price: 2650, naked: true });
+    });
+    expect(probe()?.reactions).toBe(1); // collapsed onto the hydrated pin
+
+    // A genuinely-distinct reaction (>tolerance apart at the same level) DOES append.
+    act(() => {
+      emit('gc', 'LEVEL_REACTION', { eventType: 'LEVEL_REACTION', ts: cur + 10, level_price: 2650, naked: true });
+    });
+    expect(probe()?.reactions).toBe(2);
+  });
+
+  it('a HYDRATE row after a live/replay pin whose ts differs by 2s does NOT duplicate', async () => {
+    const { ds, setSeries, emit } = makeDataSource();
+    const cur = T0 + 600; // the hydrated (created_at) ts
+    setSeries('level_reactions', [{ ts: ISO(cur), instrument: 'GCQ6', level_price: 2650, naked: true }]);
+    const controller = makeController();
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+
+    // Live/replay pin arrives FIRST (event.timestamp = created_at + 2s), before bars load.
+    act(() => {
+      emit('gc', 'LEVEL_REACTION', { eventType: 'LEVEL_REACTION', ts: cur + 2, level_price: 2650, naked: true });
+    });
+    expect(probe()?.reactions).toBe(1);
+
+    // Bars load → hydrate merges the created_at row; the tolerance dedup drops the twin.
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(T0, 60));
+    });
+    await waitFor(() => expect(probe()?.reactions).toBe(1));
+    expect(probe()?.reactions).toBe(1);
+  });
+});
+
+describe('overlay hydrate — scroll-back extension', () => {
+  it('an older bars page extends overlay coverage over the new span without dupes', async () => {
+    const { ds, setSeries, historyCalls } = makeDataSource();
+    // Forward window row + an OLDER row (before T0) per ring domain.
+    const recent = T0 + 600;
+    const older = T0 - 600;
+    // large_trades series spans both; the fake windows it by since/before.
+    setSeries('large_trades', [
+      { ts: ISO(older), instrument: 'GCQ6', price: 2648, volume: 40, side: 'BUY', threshold: 20, trade_id: 'OLD' },
+      { ts: ISO(recent), instrument: 'GCQ6', price: 2650, volume: 40, side: 'BUY', threshold: 20, trade_id: 'NEW' },
+    ]);
+    const controller = makeController();
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(T0, 60));
+    });
+    await waitFor(() => expect(probe()?.largeTrades).toBe(1)); // only the recent row is in the forward window
+
+    // Scroll-back: prepend older bars → the fan-out re-fires over the NEW older span.
+    await act(async () => {
+      controller.prependMinuteHistory(minuteBars(T0 - 600, 10, 2648));
+    });
+    await waitFor(() => expect(probe()?.largeTrades).toBe(2)); // OLD now covered, no dup of NEW
+
+    // The older fetch used the extension window (before = previous oldest = T0).
+    const older_lt = historyCalls.filter((c) => c.domain === 'large_trades');
+    expect(older_lt.length).toBe(2);
+    expect(older_lt[1].before).toBe(T0);
+    expect(older_lt[1].since).toBe(T0 - 600);
+  });
+});
+
+// F2: volume_profile is DATE-keyed; a `before = today` window hides today's snapshot. The
+// latest-only VP request must be UNWINDOWED so a same-day snapshot is reachable.
+describe('overlay hydrate — volume-profile latest-snapshot window (F2)', () => {
+  it('seeds VP from a row dated TODAY (request omits since/before)', async () => {
+    const { ds, setSeries, historyCalls } = makeDataSource();
+    stageOneEach(setSeries, T0 + 600); // the windowed domains seed as usual
+    const today = Math.floor(Date.now() / 1000);
+    // A VP snapshot dated today — under a `since=oldest bar / before=now` window the
+    // DATE coercion (`date < today`) hides it; the unwindowed request reaches it.
+    setSeries('volume_profile', [
+      {
+        ts: ISO(today),
+        instrument: 'GCQ6',
+        poc: 2650,
+        vah: 2655,
+        val: 2645,
+        session_high: 2660,
+        session_low: 2640,
+        total_volume: 100000,
+        price_buckets: [],
+      },
+    ]);
+    const controller = makeController();
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(T0, 60));
+    });
+    await waitFor(() => expect(probe()?.vp).toBe(true));
+
+    const vpCalls = historyCalls.filter((c) => c.domain === 'volume_profile');
+    expect(vpCalls.length).toBeGreaterThan(0);
+    expect(vpCalls.every((c) => c.since === undefined && c.before === undefined)).toBe(true);
+  });
+});
+
+// F3: a coalesced hydrate rerun must carry the forward flag — a reconnect forward-hydrate
+// landing mid-flight must still forward-refetch when the in-flight extension settles.
+describe('overlay hydrate — coalesced rerun keeps the forward flag (F3)', () => {
+  it('a reconnect during an in-flight scroll-back extension still forward-refetches', async () => {
+    const { ds, setSeries, historyCalls, setMode, flushPending, pendingCount } = makeDataSource();
+    setSeries('large_trades', [
+      { ts: ISO(T0 + 600), instrument: 'GCQ6', price: 2650, volume: 40, side: 'BUY', threshold: 20, trade_id: 'LT0' },
+    ]);
+    const controller = makeController();
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+
+    // Initial forward hydrate settles → hydratedOldest = T0.
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(T0, 60));
+    });
+    await waitFor(() => expect(probe()?.largeTrades).toBe(1));
+
+    // Scroll-back extension goes IN-FLIGHT (deferred).
+    setMode('defer');
+    await act(async () => {
+      controller.prependMinuteHistory(minuteBars(T0 - 600, 10, 2648));
+    });
+    expect(pendingCount()).toBeGreaterThan(0);
+
+    // A reconnect lands mid-flight → forward intent must be carried into the coalesced rerun.
+    act(() => reconnect('gc'));
+
+    const mark = historyCalls.length;
+    // The in-flight extension settles → the coalesced rerun must be a FORWARD hydrate.
+    setMode('auto');
+    await act(async () => {
+      flushPending();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    const after = historyCalls.slice(mark);
+    expect(after.length).toBeGreaterThan(0); // a rerun actually fired
+    // Forward window end (`before` ≈ now) — NOT the "already covered" no-op the bug produced.
+    expect(after.some((c) => typeof c.before === 'number' && c.before > T0 + 1)).toBe(true);
+  });
+});
+
+// F4: if EVERY per-domain request rejected, the cursor must NOT advance — the span stays
+// uncovered so a later load re-attempts (server-empty still counts as covered).
+describe('overlay hydrate — total-failure retry (F4)', () => {
+  it('an all-rejected page leaves the cursor unmoved so a later load re-attempts the span', async () => {
+    const { ds, setSeries, historyCalls, setMode } = makeDataSource();
+    setSeries('large_trades', [
+      { ts: ISO(T0 + 600), instrument: 'GCQ6', price: 2650, volume: 40, side: 'BUY', threshold: 20, trade_id: 'LT0' },
+    ]);
+    const controller = makeController();
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+
+    // Initial forward hydrate settles → hydratedOldest = T0.
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(T0, 60));
+    });
+    await waitFor(() => expect(probe()?.largeTrades).toBe(1));
+
+    // Scroll-back page where EVERY per-domain request rejects → cursor must stay put.
+    setMode('reject');
+    await act(async () => {
+      controller.prependMinuteHistory(minuteBars(T0 - 600, 10, 2648));
+    });
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    // A later history load over the SAME older span must RE-ATTEMPT (cursor unmoved).
+    setMode('auto');
+    const mark = historyCalls.length;
+    await act(async () => {
+      controller.rehydrateMinuteHistory(minuteBars(T0, 60)); // oldest still T0-600, fires onHistoryChange
+    });
+    const retry = historyCalls.slice(mark);
+    expect(retry.some((c) => c.since === T0 - 600 && c.before === T0)).toBe(true);
+  });
+});
+
+describe('overlay hydrate — product switch', () => {
+  it('clears the rings on product switch', async () => {
+    const { ds, setSeries } = makeDataSource();
+    stageOneEach(setSeries, T0 + 600);
+    const controller = makeController();
+    const { rerender } = renderHook(({ p }: { p: ProductId }) => useOverlayData(controller, p, FACTS), {
+      wrapper: wrapper(ds),
+      initialProps: { p: 'gc' as ProductId },
+    });
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(T0, 60));
+    });
+    await waitFor(() => expect(probe()?.largeTrades).toBe(1));
+
+    // Switching product resets the controller buffers (real flow) + re-runs the effect
+    // (fresh overlay data). No new bars yet for the new product → empty rings.
+    act(() => {
+      controller.resetForProduct();
+    });
+    rerender({ p: 'nq' });
+    await waitFor(() => expect(probe()?.largeTrades).toBe(0));
+    expect(probe()?.keyLevels).toBe(0);
+    expect(probe()?.vp).toBe(false);
+  });
+});
+
+describe('overlay hydrate — volume-profile guard + byte-identity', () => {
+  it('a malformed volume-profile row leaves vp unseeded (falls back to live-only)', async () => {
+    const { ds, setSeries } = makeDataSource();
+    stageOneEach(setSeries, T0 + 600);
+    // Drop a structural level → the guard must reject the whole row.
+    setSeries('volume_profile', [
+      { ts: ISO(T0 + 600), instrument: 'GCQ6', poc: 2650, vah: 2655, val: null, session_high: 2660, session_low: 2640 },
+    ]);
+    const controller = makeController();
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(T0, 60));
+    });
+    await waitFor(() => expect(probe()?.largeTrades).toBe(1));
+    expect(probe()?.vp).toBe(false);
+  });
+
+  it('a no-history connect leaves every overlay ring empty (behaves exactly as today)', async () => {
+    const { ds } = makeDataSource(); // no series staged → every domain returns empty
+    const controller = makeController();
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(T0, 60));
+    });
+    // let the fan-out settle
+    await act(async () => {
+      await Promise.resolve();
+    });
+    const p = probe();
+    expect(p?.largeTrades).toBe(0);
+    expect(p?.absorption).toBe(0);
+    expect(p?.sweeps).toBe(0);
+    expect(p?.markers).toBe(0);
+    expect(p?.reactions).toBe(0);
+    expect(p?.keyLevels).toBe(0);
+    expect(p?.vp).toBe(false);
+  });
+});

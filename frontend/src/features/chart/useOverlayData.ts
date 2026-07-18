@@ -14,7 +14,7 @@ import { useEffect, useRef } from 'react';
 import { useDataSource } from '../../app/dataSourceContext';
 import type { ProductId } from '../../products/registry';
 import type { ProductFacts } from '../../types/hello';
-import { runWhenConnected } from '../../services/datasource/connectionGate';
+import { onEachConnect, runWhenConnected } from '../../services/datasource/connectionGate';
 import { OVERLAY_DEFAULTS, useOverlaySettingsStore } from '../../store/overlaySettings';
 import { getSignalsFor, useSignalStore } from '../../store/signals';
 import { finiteNumber, isArray, isObject } from '../../lib/guard';
@@ -40,6 +40,7 @@ import {
   putKeyLevel,
   resetOverlayData,
   RING_CAPS,
+  sameReaction,
   type CobBlockLive,
   type DailyLevel,
   type SignalPinLive,
@@ -48,6 +49,23 @@ import { makeLargeTradesOverlay } from './overlays/largeTrades';
 import { makePinsOverlay } from './overlays/pins';
 import { toSessionEnabledMap } from './overlays/sessions';
 import { roundToTick } from './overlays/format';
+import { applyOverlayHistory, OVERLAY_DOMAINS } from './overlays/hydrate';
+
+declare global {
+  interface Window {
+    /** DEV-only overlay ring/map sizes — the cold-open headless gate asserts the
+     *  hydrate dressed the overlays with zero live events. Tree-shaken from prod. */
+    __overlayProbe?: () => {
+      largeTrades: number;
+      absorption: number;
+      sweeps: number;
+      markers: number;
+      reactions: number;
+      keyLevels: number;
+      vp: boolean;
+    };
+  }
+}
 
 const DAILY_LEVELS_LIMIT = 6; // PDH/PDL + last-5 weekly extremes
 
@@ -196,8 +214,11 @@ export function useOverlayData(
         if (px === null) return;
         const ts = finiteNumber(ev.ts) ?? 0;
         data.naked.set(roundToTick(px, tickOf()), { ts, naked: ev.naked === true });
-        // naked map is keyed (idempotent); dedup only the reactions ring on replay.
-        pushRingUnique(data.reactions, { ts, price: px }, RING_CAPS.ring, (a, b) => a.ts === b.ts && a.price === b.price);
+        // naked map is keyed (idempotent); dedup only the reactions ring on replay. The
+        // dedup is rounded-price + bounded-ts-tolerance (NOT exact ts) so a live/replay
+        // pin collapses onto its hydrated twin whose ts is created_at, not event.timestamp
+        // (see sameReaction / REACTION_TS_TOLERANCE_S).
+        pushRingUnique(data.reactions, { ts, price: px }, RING_CAPS.ring, (a, b) => sameReaction(a, b, tickOf()));
         recompose();
       }),
       ds.subscribe<LargeTradeEvent>(product, 'LARGE_TRADE', (ev) => {
@@ -263,10 +284,126 @@ export function useOverlayData(
         .catch(() => {});
     });
 
+    // ── Overlay historical hydrate (backfill plan Phase B, D-H2/D-H5/D-H9) ──────
+    // On each connect (once bars have loaded post-connect) AND after each older-bars
+    // page, fan out get_history over the loaded bar span and BULK-merge each domain
+    // into the SAME rings the live path dedups on. Windowed: `since` = oldest loaded
+    // bar epoch so overlay coverage matches the bar window; an older scroll-back page
+    // extends coverage over the NEW span only (never refetches a loaded span). One
+    // shared in-flight guard + oldest-fetched cursor (all domains share one window).
+    // Stale replies (product change / generation bump) are discarded.
+    let hydratedOldest: number | null = null;
+    let hydrateInFlight = false;
+    let hydratePending = false;
+    let hydratePendingForward = false;
+
+    const runOverlayHydrate = (forward: boolean) => {
+      if (hydrateInFlight) {
+        hydratePending = true;
+        // Carry the forward intent across the coalesced rerun: a reconnect
+        // forward-hydrate landing mid-flight must still forward-refetch when the
+        // in-flight scroll-back extension settles, not be dropped as "covered".
+        hydratePendingForward = hydratePendingForward || forward;
+        return;
+      }
+      const oldest = controller.oldestRawEpoch();
+      const newest = controller.newestRawEpoch();
+      if (oldest === null || newest === null) return; // no bars yet — a later load re-fires
+
+      let since: number;
+      let before: number;
+      let latestOnly: boolean;
+      if (forward || hydratedOldest === null) {
+        since = oldest;
+        before = Math.floor(Date.now() / 1000) + 1; // window end / now (D-H2)
+        latestOnly = false; // forward covers the volume-profile latest snapshot too
+      } else if (oldest < hydratedOldest) {
+        since = oldest;
+        before = hydratedOldest; // extend over the NEW older span only
+        latestOnly = true; // VP is latest-only — skip it on older spans
+      } else {
+        return; // window already covered
+      }
+
+      hydrateInFlight = true;
+      const gen = controller.currentGeneration();
+      const spanOldest = oldest;
+      const domains = latestOnly ? OVERLAY_DOMAINS.filter((d) => !d.latestOnly) : OVERLAY_DOMAINS;
+
+      void Promise.all(
+        domains.map((spec) => {
+          // The latest-only domain (volume_profile) is DATE-keyed: since/before coerce
+          // to a DATE server-side, and `date < before(=today)` hides today's snapshot
+          // (a same-day window returns empty). It only wants the newest row, so request
+          // it unwindowed (`limit:1` newest); windowed domains keep the span window.
+          const params = spec.latestOnly
+            ? { domain: spec.domain, limit: spec.limit }
+            : { domain: spec.domain, since, before, limit: spec.limit };
+          return ds
+            .request(product, 'get_history', params)
+            .then((reply) => ({ spec, reply: reply as unknown, ok: true }))
+            .catch(() => ({ spec, reply: null as unknown, ok: false }));
+        }),
+      )
+        .then((results) => {
+          if (dataRef.current !== data || controller.currentGeneration() !== gen) return; // stale — discard
+          let any = false;
+          let anyResolved = false;
+          for (const { spec, reply, ok } of results) {
+            if (ok) anyResolved = true; // server-empty counts as resolved; a client-side reject does not
+            if (applyOverlayHistory(data, spec.domain, reply, tickOf())) any = true;
+          }
+          // Only mark the span covered if at least one request actually RESOLVED. If EVERY
+          // per-domain request rejected (WS hole / transport error) the cursor must stay put
+          // so a later history-load / reconnect re-attempts the span instead of stranding it
+          // empty until the next reconnect.
+          if (anyResolved) {
+            hydratedOldest = hydratedOldest === null ? spanOldest : Math.min(hydratedOldest, spanOldest);
+          }
+          if (any) {
+            recompose();
+            redraw();
+          }
+        })
+        .finally(() => {
+          hydrateInFlight = false;
+          if (dataRef.current === data && hydratePending) {
+            hydratePending = false;
+            const pendingForward = hydratePendingForward;
+            hydratePendingForward = false;
+            runOverlayHydrate(pendingForward);
+          }
+        });
+    };
+
+    // Bars loaded (initial post-connect / reconnect re-hydrate / scroll-back prepend)
+    // → extend overlay coverage over the loaded span.
+    const stopHistoryChange = controller.onHistoryChange(() => runOverlayHydrate(false));
+    // Reconnect → re-fetch the current window (D-H1 pull-only; self-heals a WS hole).
+    const stopHydrateReconnect = onEachConnect(ds, product, (isReconnect) => {
+      if (isReconnect) runOverlayHydrate(true);
+    });
+
+    // DEV-only probe for the cold-open headless gate (mirrors __goldenProbe).
+    if (import.meta.env.DEV) {
+      window.__overlayProbe = () => ({
+        largeTrades: dataRef.current.largeTrades.length,
+        absorption: dataRef.current.absorption.length,
+        sweeps: dataRef.current.sweeps.length,
+        markers: dataRef.current.markers.length,
+        reactions: dataRef.current.reactions.length,
+        keyLevels: dataRef.current.keyLevels.size,
+        vp: dataRef.current.vp !== null,
+      });
+    }
+
     return () => {
       for (const u of unsubs) u();
       unsubSignals();
       cleanupDaily();
+      stopHistoryChange();
+      stopHydrateReconnect();
+      if (import.meta.env.DEV) delete window.__overlayProbe;
       resetOverlayData(data);
       controller.setLevels(null);
     };

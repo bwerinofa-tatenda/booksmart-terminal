@@ -62,8 +62,12 @@ export function DataSourceProvider({ children }: { children: ReactNode }) {
       const orch = new MockOrchestrator(mockDs, {
         demo: import.meta.env.VITE_MOCK_DEMO_MODE === 'true',
       });
-      orch.start();
-      cleanups.push(() => orch.stop());
+      // `?live=0` suppresses the live event stream (request/reply still answers) — a
+      // deterministic "market closed" cold open for the overlay-hydrate headless gate.
+      if (new URLSearchParams(window.location.search).get('live') !== '0') {
+        orch.start();
+        cleanups.push(() => orch.stop());
+      }
       source = mockDs;
     } else {
       const token = currentValidToken() ?? undefined;

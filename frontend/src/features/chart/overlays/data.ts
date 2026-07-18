@@ -10,6 +10,7 @@
  */
 
 import type { LadderBuckets } from '../../../types/events';
+import { roundToTick } from './format';
 
 /** A live LIQUIDITY_KEY_LEVEL zone (latest per rounded price). */
 export interface KeyLevelLive {
@@ -166,6 +167,35 @@ export function pushRingUnique<T>(
   return true;
 }
 
+/**
+ * Bulk-merge a historical batch into a bounded ring (D-H5 "bulk seed, never replay").
+ * Union by identity — an item already present (a live/replay-buffer twin of a hydrated
+ * row, same D-H9 identity) is dropped, so hydrate + live never double-render — then
+ * re-sort ascending by `ts` and keep the NEWEST `cap` (a >cap window keeps the newest;
+ * the caps never grow). In-place, mirroring `pushRingUnique`'s mutate style. `incoming`
+ * is a fresh batch (no self-duplicates), so the O(n·m) identity scan stays small.
+ */
+export function mergeRingNewest<T>(
+  ring: T[],
+  incoming: readonly T[],
+  cap: number,
+  sameKey: (a: T, b: T) => boolean,
+  tsOf: (item: T) => number,
+): void {
+  for (const item of incoming) {
+    let dup = false;
+    for (let i = ring.length - 1; i >= 0; i--) {
+      if (sameKey(ring[i], item)) {
+        dup = true;
+        break;
+      }
+    }
+    if (!dup) ring.push(item);
+  }
+  ring.sort((a, b) => tsOf(a) - tsOf(b));
+  if (ring.length > cap) ring.splice(0, ring.length - cap);
+}
+
 /** Add an FT originating-trade id to the bounded dedup set (oldest-evicted at cap). */
 export function addFtId(set: Set<string | number>, id: string | number): void {
   if (set.has(id)) return; // already tracked — no-op keeps dedup + insertion order stable
@@ -188,3 +218,26 @@ export function putKeyLevel(map: Map<number, KeyLevelLive>, key: number, v: KeyL
 }
 
 export const RING_CAPS = { marker: MARKER_CAP, ring: RING_CAP } as const;
+
+/**
+ * LEVEL_REACTION dedup ts tolerance, seconds. The history normalizer serializes a
+ * reaction's `ts` from the DB-WRITE time (`level_reactions.created_at`, stamped
+ * `datetime.now()` at persist), while the live/replay frame carries `ts =
+ * event.timestamp`. The two twins of ONE reaction therefore land ~1-2s apart
+ * (created_at-vs-event-ts skew), so the reactions ring must NOT dedup on exact ts:
+ * a hydrated pin and its live/replay twin at the same rounded level within this
+ * window are the SAME reaction and must collapse to one. Reactions are terminal and
+ * sparse, so two genuinely-distinct reactions at one rounded level inside this window
+ * don't occur in practice. Applies ONLY to the reactions ring — every other overlay
+ * domain keeps exact-identity dedup (their history/live `ts` share one event source).
+ */
+const REACTION_TS_TOLERANCE_S = 5;
+
+/** Reactions-ring dedup identity (see {@link REACTION_TS_TOLERANCE_S}): same rounded
+ *  level price AND |Δts| ≤ tolerance. `tickSize ≤ 0` falls back to raw-price equality. */
+export function sameReaction(a: ReactionPinLive, b: ReactionPinLive, tickSize: number): boolean {
+  return (
+    Math.abs(a.ts - b.ts) <= REACTION_TS_TOLERANCE_S &&
+    roundToTick(a.price, tickSize) === roundToTick(b.price, tickSize)
+  );
+}

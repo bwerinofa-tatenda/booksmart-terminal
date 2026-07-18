@@ -22,6 +22,7 @@
     "headless:p13": "node scripts/headless-p13.mjs",
     "headless:p14": "node scripts/headless-p14.mjs",
     "headless:p15": "node scripts/headless-p15.mjs",
+    "headless:p-overlay": "node scripts/headless-p-overlay.mjs",
     "golden:gen": "node scripts/gen-golden-fixture.mjs",
     "headless:golden": "node scripts/headless-golden.mjs",
     "preview": "vite preview"

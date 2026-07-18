@@ -1,0 +1,267 @@
+/**
+ * Overlay historical hydrate (backfill plan Phase B, mapped to v2). Merges
+ * `get_history` rows for the eight chart-overlay domains into the SAME live overlay
+ * rings/maps (`OverlayLiveData`) that `useOverlayData`'s subscribe callbacks mutate,
+ * keyed on the SAME identities the live path dedups on (D-H9) — so a hydrated row and
+ * its live/replay-buffer twin never double-render.
+ *
+ * The real backend serializes each row's `ts`/`timestamp` as an ISO-8601 string
+ * (history_api `_iso`/`isoformat`); the LIVE tape gets ISO→epoch coercion for free at
+ * the worker boundary (`services/ws/protocol` EPOCH_FIELDS), but history-reply rows do
+ * NOT — so we run every batch through `lib/historyRow.normalizeHistoryRows` (the same
+ * `Math.round(Date.parse/1000)` the worker applies), giving hydrate + live one numeric
+ * epoch shape so `(ts, price, side)` identities match. Rows arrive ascending; each ring
+ * is bulk-merged, re-sorted by ts, and trimmed newest-at-cap (a >cap window keeps the
+ * newest; the caps never grow — D-H5).
+ */
+
+import { finiteNumber, isArray, isObject } from '../../../lib/guard';
+import { normalizeHistoryRows } from '../../../lib/historyRow';
+import type { ContractHistoryDomain } from '../../../types/history';
+import { parsePriorDay } from '../../../types/guards';
+import {
+  addFtId,
+  mergeRingNewest,
+  putKeyLevel,
+  RING_CAPS,
+  sameReaction,
+  type EventPinLive,
+  type LargeTradeLive,
+  type MarkerLive,
+  type OverlayLiveData,
+  type ReactionPinLive,
+} from './data';
+import { roundToTick } from './format';
+
+/** A key-level history batch reads the widest client cap; the ring domains read their
+ *  own ring cap (a full day may exceed it — the newest survive). */
+const KEY_LEVEL_LIMIT = 48;
+
+export interface OverlayDomainSpec {
+  domain: ContractHistoryDomain;
+  /** raw wire cursor field (D-H2 raw epoch: `ts` vs `timestamp`). */
+  cursor: string;
+  /** per-request row cap = the client ring/map cap (never over-fetch past it). */
+  limit: number;
+  /** latest-snapshot domain (volume profile) — fetched only on the forward hydrate,
+   *  never on an older scroll-back span. */
+  latestOnly?: boolean;
+}
+
+/** The eight overlay-hydrate domains (verified against history_api normalizers +
+ *  the `useOverlayData` live parsers). */
+export const OVERLAY_DOMAINS: readonly OverlayDomainSpec[] = [
+  { domain: 'large_trades', cursor: 'ts', limit: RING_CAPS.ring },
+  { domain: 'large_trade_fts', cursor: 'ts', limit: RING_CAPS.ring },
+  { domain: 'absorption', cursor: 'timestamp', limit: RING_CAPS.ring },
+  { domain: 'sweeps', cursor: 'timestamp', limit: RING_CAPS.ring },
+  { domain: 'liquidity_markers', cursor: 'timestamp', limit: RING_CAPS.marker },
+  { domain: 'level_reactions', cursor: 'ts', limit: RING_CAPS.ring },
+  { domain: 'liquidity_levels', cursor: 'timestamp', limit: KEY_LEVEL_LIMIT },
+  { domain: 'volume_profile', cursor: 'ts', limit: 1, latestOnly: true },
+];
+
+function sideBS(side: unknown): 'B' | 'S' {
+  return typeof side === 'string' && /sell/i.test(side) ? 'S' : 'B';
+}
+
+/** STACKING → up/bull mark, PULLING → down/bear mark; any other event_type → skip. */
+function markerSide(eventType: unknown): 'stack' | 'pull' | null {
+  if (eventType === 'STACKING') return 'stack';
+  if (eventType === 'PULLING') return 'pull';
+  return null;
+}
+
+/** Rows off the wire are objects; the reply's `rows` may be absent/malformed. */
+function rowsOf(reply: unknown): Record<string, unknown>[] {
+  return isObject(reply) && isArray(reply.rows) ? (reply.rows as Record<string, unknown>[]) : [];
+}
+
+/**
+ * Merge one domain's history reply into the overlay data. `tickSize` rounds level/naked
+ * keys exactly as the live path does. Returns true if any row was applied (drives the
+ * one recompose/redraw per batch). Malformed rows are skipped (never coerced), matching
+ * the live subscribe guards field-for-field.
+ */
+export function applyOverlayHistory(
+  data: OverlayLiveData,
+  domain: ContractHistoryDomain,
+  reply: unknown,
+  tickSize: number,
+): boolean {
+  const raw = rowsOf(reply);
+  if (raw.length === 0) return false;
+  switch (domain) {
+    case 'large_trades':
+      return applyLargeTrades(data, raw);
+    case 'large_trade_fts':
+      return applyLargeTradeFts(data, raw);
+    case 'absorption':
+      return applyEventPins(data, 'absorption', raw);
+    case 'sweeps':
+      return applyEventPins(data, 'sweeps', raw);
+    case 'liquidity_markers':
+      return applyMarkers(data, raw);
+    case 'level_reactions':
+      return applyReactions(data, raw, tickSize);
+    case 'liquidity_levels':
+      return applyKeyLevels(data, raw, tickSize);
+    case 'volume_profile':
+      return applyVolumeProfile(data, raw);
+    default:
+      return false;
+  }
+}
+
+function applyLargeTrades(data: OverlayLiveData, raw: Record<string, unknown>[]): boolean {
+  const rows = normalizeHistoryRows(raw, 'ts');
+  const incoming: LargeTradeLive[] = [];
+  for (const r of rows) {
+    const px = finiteNumber(r.price);
+    const vol = finiteNumber(r.volume);
+    const ts = finiteNumber(r.ts);
+    const tradeId = r.trade_id;
+    if (px === null || vol === null || ts === null) continue;
+    if (typeof tradeId !== 'string' && typeof tradeId !== 'number') continue;
+    incoming.push({
+      ts,
+      tradeId,
+      price: px,
+      volume: vol,
+      side: sideBS(r.side),
+      threshold: finiteNumber(r.threshold) ?? Infinity,
+    });
+  }
+  if (incoming.length === 0) return false;
+  mergeRingNewest(data.largeTrades, incoming, RING_CAPS.ring, (a, b) => a.tradeId === b.tradeId, (m) => m.ts);
+  return true;
+}
+
+function applyLargeTradeFts(data: OverlayLiveData, raw: Record<string, unknown>[]): boolean {
+  let any = false;
+  for (const r of raw) {
+    const id = r.originating_trade_id;
+    if (id === undefined || id === null) continue;
+    if (typeof id !== 'string' && typeof id !== 'number') continue;
+    addFtId(data.ftIds, id);
+    any = true;
+  }
+  return any;
+}
+
+function applyEventPins(
+  data: OverlayLiveData,
+  key: 'absorption' | 'sweeps',
+  raw: Record<string, unknown>[],
+): boolean {
+  const rows = normalizeHistoryRows(raw, 'timestamp');
+  const incoming: EventPinLive[] = [];
+  for (const r of rows) {
+    const px = finiteNumber(r.price_level);
+    const vol = finiteNumber(r.volume);
+    const ts = finiteNumber(r.timestamp);
+    if (px === null || vol === null || ts === null) continue;
+    incoming.push({ ts, price: px, side: sideBS(r.side), volume: vol });
+  }
+  if (incoming.length === 0) return false;
+  mergeRingNewest(
+    data[key],
+    incoming,
+    RING_CAPS.ring,
+    (a, b) => a.ts === b.ts && a.price === b.price && a.side === b.side,
+    (p) => p.ts,
+  );
+  return true;
+}
+
+function applyMarkers(data: OverlayLiveData, raw: Record<string, unknown>[]): boolean {
+  const rows = normalizeHistoryRows(raw, 'timestamp');
+  const incoming: MarkerLive[] = [];
+  for (const r of rows) {
+    const side = markerSide(r.event_type);
+    const px = finiteNumber(r.price_level);
+    const ts = finiteNumber(r.timestamp);
+    if (side === null || px === null || ts === null) continue;
+    incoming.push({
+      ts,
+      price: px,
+      side,
+      volumeDelta: finiteNumber(r.volume_delta) ?? 0,
+      atKeyLevel: r.at_key_level === true,
+    });
+  }
+  if (incoming.length === 0) return false;
+  mergeRingNewest(
+    data.markers,
+    incoming,
+    RING_CAPS.marker,
+    (a, b) => a.ts === b.ts && a.price === b.price && a.side === b.side,
+    (m) => m.ts,
+  );
+  return true;
+}
+
+function applyReactions(data: OverlayLiveData, raw: Record<string, unknown>[], tickSize: number): boolean {
+  const rows = normalizeHistoryRows(raw, 'ts');
+  const incoming: ReactionPinLive[] = [];
+  for (const r of rows) {
+    const px = finiteNumber(r.level_price);
+    const ts = finiteNumber(r.ts);
+    if (px === null || ts === null) continue;
+    // naked map keyed by rounded price (idempotent); never clobber a NEWER live/replay
+    // value with an older hydrated one.
+    const roundedKey = roundToTick(px, tickSize);
+    const cur = data.naked.get(roundedKey);
+    if (!cur || ts >= cur.ts) data.naked.set(roundedKey, { ts, naked: r.naked === true });
+    incoming.push({ ts, price: px });
+  }
+  if (incoming.length === 0) return false;
+  // Reactions dedup on rounded price + a bounded ts tolerance (NOT exact ts): the
+  // hydrated `ts` (created_at) skews ~1-2s from the live/replay twin's event.timestamp
+  // (see sameReaction / REACTION_TS_TOLERANCE_S). ONLY the reactions ring uses this.
+  mergeRingNewest(data.reactions, incoming, RING_CAPS.ring, (a, b) => sameReaction(a, b, tickSize), (p) => p.ts);
+  return true;
+}
+
+function applyKeyLevels(data: OverlayLiveData, raw: Record<string, unknown>[], tickSize: number): boolean {
+  // Ascending → newest history rows inserted last (putKeyLevel moves a re-set key to
+  // newest and evicts the oldest at cap), same rounding/tick idiom as the live path.
+  const rows = normalizeHistoryRows(raw, 'timestamp');
+  let any = false;
+  for (const r of rows) {
+    const px = finiteNumber(r.price_zone);
+    if (px === null) continue;
+    putKeyLevel(data.keyLevels, roundToTick(px, tickSize), {
+      price: px,
+      role: typeof r.role === 'string' ? r.role : 'contested',
+      persistencePct: finiteNumber(r.persistence_pct) ?? 0,
+    });
+    any = true;
+  }
+  return any;
+}
+
+function applyVolumeProfile(data: OverlayLiveData, raw: Record<string, unknown>[]): boolean {
+  const rows = normalizeHistoryRows(raw, 'ts');
+  const newest = rows.length > 0 ? rows[rows.length - 1] : null; // ascending → last is newest
+  if (!newest) return false;
+  const poc = finiteNumber(newest.poc);
+  const vah = finiteNumber(newest.vah);
+  const val = finiteNumber(newest.val);
+  const sh = finiteNumber(newest.session_high);
+  const sl = finiteNumber(newest.session_low);
+  // Match the live VOLUME_PROFILE guard exactly — any missing structural level → leave
+  // `data.vp` untouched (fall back silently to live-only). History omits `prior_day`
+  // → `parsePriorDay` yields null (the same guarded shape the live parser tolerates).
+  if (poc === null || vah === null || val === null || sh === null || sl === null) return false;
+  const prior = parsePriorDay(newest.prior_day);
+  data.vp = {
+    poc,
+    vah,
+    val,
+    sessionHigh: sh,
+    sessionLow: sl,
+    priorDay: prior ? { poc: prior.poc, vah: prior.vah, val: prior.val } : null,
+  };
+  return true;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pushRingUnique } from './data';
+import { mergeRingNewest, pushRingUnique } from './data';
 
 interface Mark {
   ts: number;
@@ -7,6 +7,7 @@ interface Mark {
   side: 'B' | 'S';
 }
 const sameMark = (a: Mark, b: Mark) => a.ts === b.ts && a.price === b.price && a.side === b.side;
+const tsOf = (m: Mark) => m.ts;
 
 describe('pushRingUnique (§0 dedup — reconnect replay idempotency)', () => {
   it('inserts a new item and returns true', () => {
@@ -33,5 +34,27 @@ describe('pushRingUnique (§0 dedup — reconnect replay idempotency)', () => {
     const ring: Mark[] = [];
     for (let i = 0; i < 5; i++) pushRingUnique(ring, { ts: i, price: 10, side: 'B' }, 3, sameMark);
     expect(ring.map((m) => m.ts)).toEqual([2, 3, 4]); // newest-last, cap 3
+  });
+});
+
+describe('mergeRingNewest (overlay hydrate — D-H5 bulk seed)', () => {
+  it('merges a batch ascending and keeps newest-last', () => {
+    const ring: Mark[] = [{ ts: 5, price: 10, side: 'B' }];
+    mergeRingNewest(ring, [{ ts: 2, price: 10, side: 'B' }, { ts: 8, price: 10, side: 'B' }], 50, sameMark, tsOf);
+    expect(ring.map((m) => m.ts)).toEqual([2, 5, 8]);
+  });
+
+  it('drops an incoming row whose identity already exists (hydrate ∩ live/replay)', () => {
+    const ring: Mark[] = [{ ts: 5, price: 10, side: 'B' }];
+    mergeRingNewest(ring, [{ ts: 5, price: 10, side: 'B' }, { ts: 6, price: 11, side: 'S' }], 50, sameMark, tsOf);
+    expect(ring).toHaveLength(2); // the ts:5 twin was dropped
+    expect(ring.map((m) => m.ts)).toEqual([5, 6]);
+  });
+
+  it('keeps the NEWEST cap when a >cap window is merged (caps never grow)', () => {
+    const ring: Mark[] = [];
+    const batch: Mark[] = Array.from({ length: 10 }, (_, i) => ({ ts: i, price: 10, side: 'B' }));
+    mergeRingNewest(ring, batch, 3, sameMark, tsOf);
+    expect(ring.map((m) => m.ts)).toEqual([7, 8, 9]); // newest 3 survive
   });
 });

@@ -82,6 +82,12 @@ export class ChartController {
   private readonly tradeSet = new Set<string | number>();
   private lastTradeTs = 0;
 
+  // History-load listeners (overlay hydrate): fire ONLY after a HISTORY-driven raw
+  // 1-min buffer mutation (initial load / reconnect re-hydrate / scroll-back prepend),
+  // never on the live-tick path — so the overlay fan-out re-covers exactly the loaded
+  // bar span without re-firing on every tick.
+  private readonly historyListeners = new Set<() => void>();
+
   private disposed = false;
 
   constructor(opts: ChartControllerOptions) {
@@ -106,6 +112,7 @@ export class ChartController {
     this.rawBars = dedupSortByTime([...bars, ...this.rawBars]);
     this.reaggregate();
     this.engine.applyLiveView();
+    this.emitHistoryChange();
   }
 
   /**
@@ -143,6 +150,7 @@ export class ChartController {
     } else {
       this.engine.setView(viewBefore);
     }
+    this.emitHistoryChange();
   }
 
   /** Scroll-back: prepend older 1-min bars, preserving the visible time range. */
@@ -153,6 +161,7 @@ export class ChartController {
     this.reaggregate();
     const added = this.aggBuffer.length - before;
     if (added > 0) this.engine.setView(shiftForPrepend(this.engine.getView(), added));
+    this.emitHistoryChange();
   }
 
   /** 1D: replace the daily-bar series (developing candle from today's 1-min). */
@@ -328,6 +337,22 @@ export class ChartController {
 
   onVisibleRangeChange(cb: (r: VisibleRange) => void): () => void {
     return this.engine.onVisibleRangeChange(cb);
+  }
+
+  /**
+   * Subscribe to HISTORY-load changes of the raw 1-min buffer (initial load,
+   * reconnect re-hydrate, scroll-back prepend) — the overlay hydrate fans out over
+   * the newly-loaded bar span. Fires ONLY on history mutations, never on live ticks.
+   */
+  onHistoryChange(cb: () => void): () => void {
+    this.historyListeners.add(cb);
+    return () => {
+      this.historyListeners.delete(cb);
+    };
+  }
+
+  private emitHistoryChange(): void {
+    for (const cb of this.historyListeners) cb();
   }
 
   /** Explicit user "load older history" gesture (wheel past the left edge, §4.9). */
