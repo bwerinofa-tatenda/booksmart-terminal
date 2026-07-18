@@ -18,10 +18,6 @@ export type LabelDensity = 'all' | 'clustered' | 'minimal';
 /** GEX DTE scope — `follow` tracks the header DTE (§1 D9); the rest override it. */
 export type GexDte = 'follow' | 'all' | '0dte' | '1dte' | 'weekly' | 'monthly';
 
-/** Display caps for the LIQUIDITY lines at CLUSTERED / MINIMAL densities — caps
- *  apply to LIQUIDITY lines only (structural lines are never capped). */
-export const LIQ_DENSITY_CAP: Record<LabelDensity, number> = { all: Infinity, clustered: 6, minimal: 3 };
-
 export interface KeyLevelsGear {
   density: LabelDensity;
   showLiquidity: boolean;
@@ -139,8 +135,8 @@ function enumOf<T extends string>(v: unknown, allowed: readonly T[], fallback: T
  * is domain-validated (finite, plus `>= 0` for thresholds/counts and `> 0` for the
  * drawable static px), falling back to `OVERLAY_DEFAULTS`. This runs on the D17
  * settings-sync server blob, so a junk `density`/`sizeMode`/non-numeric gear must
- * not reach the draw pass (`LIQ_DENSITY_CAP[undefined]`, `Math.max(1, NaN)` radii →
- * silent no-draw). Mirrors `withChartDefaults`.
+ * not reach the draw pass (a bogus `density` → the liq min-gap thinning, `Math.max(1,
+ * NaN)` radii → silent no-draw). Mirrors `withChartDefaults`.
  *
  * Re-base rule (2026-07-18): a partial whose `defaultsRev` is not current has its
  * `cob`/`lqm` toggles IGNORED (forced to the new defaults false/false) so stale

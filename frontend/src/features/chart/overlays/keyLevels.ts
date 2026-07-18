@@ -10,12 +10,7 @@
 
 import type { LevelClass, LevelLine } from '../engine/types';
 import type { KeyLevelsGear } from '../../../store/overlaySettings';
-import { LIQ_DENSITY_CAP } from '../../../store/overlaySettings';
 import type { CobBlockLive, DailyLevel, KeyLevelLive, NakedEntry, VpLive } from './data';
-
-/** Min persistence for a liquidity zone to display at clustered/minimal density
- *  (density `all` keeps every zone > 0%). Zero-persistence zones never render. */
-const LIQ_MIN_PERSISTENCE = 0.5;
 
 export interface KeyLevelsInput {
   vp: VpLive | null;
@@ -85,23 +80,23 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
   }
 
   if (gear.showLiquidity) {
-    // Liquidity zones: drop 0%-persistence (non-information) always; apply the ≥50%
-    // floor except at density `all`; then cap to the nearest-anchor LIQ lines. The
-    // floor+cap run HERE (before COB-merge/naked) so annotations only target lines
-    // that will actually be displayed. Structural lines are never floored/capped.
-    const liqDrafts: Draft[] = [];
-    for (const z of keyLevels) {
-      if (z.persistencePct <= 0) continue;
-      if (gear.density !== 'all' && z.persistencePct < LIQ_MIN_PERSISTENCE) continue;
-      const cls = roleClass(z.role);
-      pushValid(liqDrafts, z.price, cls, `${Math.round(z.persistencePct * 100)}%`);
+    // Liquidity zones (operator overrule 2026-07-18): render EVERY zone — far
+    // resting-order levels and 0%-persistence zones MUST show — and thin only
+    // CROWDING by a density-scaled min-gap. Walking zones nearest-anchor first
+    // (null anchor → by price), a zone is DROPPED when it sits within GAP of an
+    // already-kept one; the earlier (nearer / higher-persistence) zone wins the
+    // conflict. The thinning runs HERE (before COB-merge/naked) so annotations
+    // only target displayed lines. Structural lines are never thinned.
+    const zones = keyLevels.filter((z) => Number.isFinite(z.price));
+    const gap = liqGap(gear.density, anchorPrice, tickSize, zones);
+    const kept: KeyLevelLive[] = [];
+    for (const z of orderForThinning(zones, anchorPrice)) {
+      if (gap > 0 && kept.some((k) => Math.abs(k.price - z.price) < gap)) continue;
+      kept.push(z);
     }
-    const cap = LIQ_DENSITY_CAP[gear.density];
-    if (Number.isFinite(cap) && anchorPrice !== null && liqDrafts.length > cap) {
-      liqDrafts.sort((a, b) => Math.abs(a.px - anchorPrice) - Math.abs(b.px - anchorPrice));
-      liqDrafts.length = cap;
+    for (const z of kept) {
+      pushValid(drafts, z.price, roleClass(z.role), `${Math.round(z.persistencePct * 100)}%`);
     }
-    drafts.push(...liqDrafts);
   }
 
   // (d) COB merge — a block within ε ticks of a level annotates it (D9 dedup).
@@ -145,6 +140,50 @@ function withinNaked(naked: ReadonlyMap<number, NakedEntry>, px: number, oneTick
     if (entry.naked && Math.abs(key - px) <= oneTick) return true;
   }
   return false;
+}
+
+/** Ticks / pct-of-price min-gap per density (`all` → 0, no thinning). The pct term
+ *  keys off the anchor (last price); with no anchor it falls back to the zones'
+ *  median price. Div-by-zero guarded: a missing tick / price contributes 0, so the
+ *  gap degrades to whichever term is available (both absent → 0 → no thinning). */
+function liqGap(
+  density: KeyLevelsGear['density'],
+  anchor: number | null,
+  tickSize: number,
+  zones: readonly KeyLevelLive[],
+): number {
+  if (density === 'all') return 0;
+  const tickCount = density === 'clustered' ? 4 : 8;
+  const pct = density === 'clustered' ? 0.001 : 0.0025;
+  const tickTerm = tickSize > 0 ? tickCount * tickSize : 0;
+  const priceBase = anchor !== null && Number.isFinite(anchor) && anchor > 0 ? anchor : medianPrice(zones);
+  const pctTerm = priceBase > 0 ? priceBase * pct : 0;
+  return Math.max(tickTerm, pctTerm);
+}
+
+/** Thinning walk order: nearest the anchor first, ties broken by higher
+ *  persistence (so a gap conflict keeps the nearer / stronger zone). With no
+ *  anchor, order by ascending price. Sorts a copy — never mutates the input. */
+function orderForThinning(zones: readonly KeyLevelLive[], anchor: number | null): KeyLevelLive[] {
+  const list = [...zones];
+  if (anchor === null || !Number.isFinite(anchor)) {
+    return list.sort((a, b) => a.price - b.price || b.persistencePct - a.persistencePct);
+  }
+  return list.sort(
+    (a, b) => Math.abs(a.price - anchor) - Math.abs(b.price - anchor) || b.persistencePct - a.persistencePct,
+  );
+}
+
+/** Median of the (finite) zone prices — the pct-gap base when there is no anchor.
+ *  Empty → 0 (the gap's pct term collapses to 0). */
+function medianPrice(zones: readonly KeyLevelLive[]): number {
+  const px = zones
+    .map((z) => z.price)
+    .filter((p) => Number.isFinite(p))
+    .sort((a, b) => a - b);
+  if (px.length === 0) return 0;
+  const mid = px.length >> 1;
+  return px.length % 2 ? px[mid] : (px[mid - 1] + px[mid]) / 2;
 }
 
 function roleClass(role: string): LevelClass {

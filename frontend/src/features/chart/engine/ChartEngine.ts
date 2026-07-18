@@ -44,6 +44,10 @@ import {
 const GUT = 136;
 const PAD_T = 18;
 const PAD_B = 26;
+/** Empty right-edge margin (in bar-slots) between the newest bar and the price
+ *  gutter when the newest bar is the rightmost visible one (live-following). The
+ *  x-layout, crosshair mapping, and drag-pan all divide the plot by these slots. */
+const RIGHT_EDGE_SLOTS = 4;
 
 /** flash ring lifetime (§2.5 `flashAt`, P6 Locate). */
 const FLASH_MS = 1200;
@@ -89,6 +93,15 @@ export class ChartEngine {
   private historyState: HistoryState = 'idle';
   private hoverI = -1;
   private hoverY = -1;
+  // -- drag-to-pan state (time pan; y stays autoscaled) -------------------
+  private dragging = false;
+  private dragPointerId: number | null = null;
+  private dragStartX = 0;
+  private dragStartOff = 0;
+  /** on-screen bar-slot width (px) captured at press → drift-free absolute pan. */
+  private dragSlotPx = 1;
+  /** debounce for the "past the left edge" older-history intent (once per crossing). */
+  private dragEmittedOlder = false;
   private flash: { index: number; start: number } | null = null;
   /** Handle of the in-flight flash-animation rAF (tracked so it can be cancelled
    *  on `destroy()` and superseded by a repeat `flashAt` — no stacked chains). */
@@ -98,7 +111,8 @@ export class ChartEngine {
   // -- sinks --------------------------------------------------------------
   private ohlcSink: OhlcSink | null = null;
   private readonly rangeListeners = new Set<VisibleRangeListener>();
-  /** Fired ONLY on an explicit user wheel gesture past the loaded left edge —
+  /** Fired ONLY on an explicit user gesture past the loaded left edge — a wheel
+   *  pan-left/zoom-out (`handleWheel`) or a drag-pan into the edge (`handlePointerMove`);
    *  never from draws/hydration/setView/applyLiveView (no auto-paging). */
   private readonly olderIntentListeners = new Set<() => void>();
   private affordances: Affordances = {};
@@ -109,6 +123,9 @@ export class ChartEngine {
   private readonly onMouseMove: (e: MouseEvent) => void;
   private readonly onWheel: (e: WheelEvent) => void;
   private readonly onMouseLeave: () => void;
+  private readonly onPointerDown: (e: PointerEvent) => void;
+  private readonly onPointerMove: (e: PointerEvent) => void;
+  private readonly onPointerUp: (e: PointerEvent) => void;
   private readonly onJumpLiveClick: () => void;
   private disposed = false;
 
@@ -132,11 +149,21 @@ export class ChartEngine {
       this.hoverY = -1;
       this.invalidate();
     };
+    this.onPointerDown = (e) => this.handlePointerDown(e);
+    this.onPointerMove = (e) => this.handlePointerMove(e);
+    this.onPointerUp = (e) => this.handlePointerUp(e);
     this.onJumpLiveClick = () => this.affordances.onJumpLive?.();
 
     this.canvas.addEventListener('mousemove', this.onMouseMove);
     this.canvas.addEventListener('wheel', this.onWheel, { passive: false });
     this.canvas.addEventListener('mouseleave', this.onMouseLeave);
+    // Drag-to-pan (mouse + single-finger touch) via pointer events. `touch-action:
+    // none` lets a single-finger drag pan instead of scrolling the page.
+    this.canvas.addEventListener('pointerdown', this.onPointerDown);
+    this.canvas.addEventListener('pointermove', this.onPointerMove);
+    this.canvas.addEventListener('pointerup', this.onPointerUp);
+    this.canvas.addEventListener('pointercancel', this.onPointerUp);
+    this.canvas.style.touchAction = 'none';
 
     this.ro = new ResizeObserver(() => this.scheduler.flush());
     this.ro.observe(this.wrap);
@@ -165,7 +192,14 @@ export class ChartEngine {
   }
 
   setView(view: ViewState): void {
-    this.view = clampView(view, this.bars.length);
+    const clamped = clampView(view, this.bars.length);
+    // If the buffer is re-based under an in-flight drag (scroll-back prepend /
+    // reconnect re-hydrate shift `off` by the bars added), re-anchor the drag's
+    // start offset by the same delta. Otherwise the next pointermove recomputes
+    // `off` from the stale pre-prepend anchor and teleports the view back to the
+    // old index space (older-history teleport; FIX 2 scroll-back-detector contract).
+    if (this.dragging) this.dragStartOff += clamped.off - this.view.off;
+    this.view = clamped;
     this.invalidate();
     this.emitVisibleRange();
   }
@@ -274,10 +308,11 @@ export class ChartEngine {
 
   /**
    * Subscribe to the explicit "load older history" gesture (§4.9): the user wheels
-   * PAST the loaded left edge (pan-left while `off===0`, or zoom-out while the whole
-   * buffer is already visible). This is the ONLY signal that lets a fully-visible
-   * short seed (1H/4H over 24h fits on screen → always `atLive`) request older bars;
-   * it is user-generated only, so it never re-introduces mount/live-edge auto-paging.
+   * or drag-pans PAST the loaded left edge (pan-left / drag-right while `off===0`, or
+   * zoom-out while the whole buffer is already visible). This is the ONLY signal that
+   * lets a fully-visible short seed (1H/4H over 24h fits on screen → always `atLive`)
+   * request older bars; it is user-generated only, so it never re-introduces
+   * mount/live-edge auto-paging.
    */
   onOlderHistoryIntent(cb: () => void): () => void {
     this.olderIntentListeners.add(cb);
@@ -360,6 +395,10 @@ export class ChartEngine {
     this.canvas.removeEventListener('mousemove', this.onMouseMove);
     this.canvas.removeEventListener('wheel', this.onWheel);
     this.canvas.removeEventListener('mouseleave', this.onMouseLeave);
+    this.canvas.removeEventListener('pointerdown', this.onPointerDown);
+    this.canvas.removeEventListener('pointermove', this.onPointerMove);
+    this.canvas.removeEventListener('pointerup', this.onPointerUp);
+    this.canvas.removeEventListener('pointercancel', this.onPointerUp);
     this.affordances.jumpLiveEl?.removeEventListener('click', this.onJumpLiveClick);
     this.ro.disconnect();
     this.mo.disconnect();
@@ -372,12 +411,101 @@ export class ChartEngine {
 
   private handleMouseMove(e: MouseEvent): void {
     if (this.cursorMode !== 'cross') return;
+    if (this.dragging) return; // an active pan drag owns the pointer — no crosshair
     const r = this.canvas.getBoundingClientRect();
-    const vn = this.view.cnt || this.bars.length;
-    const i = Math.floor(((e.clientX - r.left) / (r.width - GUT)) * vn);
+    // Map through the full slot space (incl. the right-edge gap) so the crosshair
+    // stays aligned with the candles; a hover in the empty gap (i ≥ vn) shows none.
+    const { vn, slots } = this.viewSlots();
+    const i = Math.floor(((e.clientX - r.left) / (r.width - GUT)) * slots);
     this.hoverI = i >= 0 && i < vn ? i : -1;
     this.hoverY = e.clientY - r.top;
     this.invalidate();
+  }
+
+  /** Empty right-edge margin (in slots) reserved between the newest bar and the
+   *  gutter when it is the rightmost visible bar (live-following). Single source of
+   *  truth for the pad — the x-layout, crosshair, drag-pan, and zoom all read it. */
+  private rightEdgePad(vo: number, vc: number, n: number): number {
+    return n > 0 && vo + vc >= n ? RIGHT_EDGE_SLOTS : 0;
+  }
+
+  /** Visible bar count + total x-slots. `slots` includes the right-edge gap
+   *  (`RIGHT_EDGE_SLOTS`) when the newest bar is the rightmost visible one
+   *  (live-following); the x-layout, crosshair, and drag-pan all divide by it. */
+  private viewSlots(): { vn: number; slots: number } {
+    const n = this.bars.length;
+    const vc = this.view.cnt > 0 ? Math.min(this.view.cnt, n) : n;
+    const vo = Math.max(0, Math.min(this.view.off, n - vc));
+    return { vn: vc, slots: vc + this.rightEdgePad(vo, vc, n) };
+  }
+
+  /**
+   * Drag-to-pan (mouse left-button / single-finger touch): a press records the
+   * anchor x + the current on-screen bar-slot width, so the pan is a drift-free
+   * ABSOLUTE mapping (off = startOff − Δslots). Vertical movement is ignored
+   * (y stays autoscaled). Works in both cursor modes; the crosshair (cross mode)
+   * is a hover-only affordance suppressed for the duration of the drag.
+   */
+  private handlePointerDown(e: PointerEvent): void {
+    if (e.button !== 0) return; // primary button / single finger only
+    if (this.dragging) return; // a drag already owns the pointer — a 2nd finger must not steal its anchors
+    const n = this.bars.length;
+    if (n === 0) return;
+    const r = this.canvas.getBoundingClientRect();
+    const plotW = r.width - GUT;
+    if (plotW <= 0) return;
+    const { slots } = this.viewSlots();
+    this.dragging = true;
+    this.dragPointerId = e.pointerId;
+    this.dragStartX = e.clientX;
+    this.dragStartOff = clampView(this.view, n).off;
+    this.dragSlotPx = plotW / slots;
+    this.dragEmittedOlder = false;
+    this.hoverI = -1; // drop the crosshair while dragging
+    if (typeof this.canvas.setPointerCapture === 'function') this.canvas.setPointerCapture(e.pointerId);
+    this.canvas.style.cursor = 'grabbing';
+  }
+
+  private handlePointerMove(e: PointerEvent): void {
+    if (!this.dragging || (this.dragPointerId !== null && e.pointerId !== this.dragPointerId)) return;
+    const n = this.bars.length;
+    if (n === 0) return;
+    const cur = clampView(this.view, n);
+    // Dragging content RIGHT (Δx > 0) reveals OLDER bars → `off` decreases.
+    const dxSlots = Math.round((e.clientX - this.dragStartX) / this.dragSlotPx);
+    const desiredOff = this.dragStartOff - dxSlots;
+    const clamped = clampView({ off: desiredOff, cnt: cur.cnt }, n);
+    if (clamped.off !== cur.off) {
+      this.view = clamped;
+      this.invalidate();
+      this.emitVisibleRange();
+    }
+    // Dragging PAST the loaded left edge is an explicit "load older" gesture (same
+    // path as the wheel). Emitted once per crossing — downstream is single-in-flight
+    // but we don't spam it every move.
+    if (desiredOff < 0 && clamped.off === 0) {
+      if (!this.dragEmittedOlder) {
+        this.dragEmittedOlder = true;
+        this.emitOlderIntent();
+      }
+    } else {
+      this.dragEmittedOlder = false;
+    }
+  }
+
+  private handlePointerUp(e: PointerEvent): void {
+    if (!this.dragging || (this.dragPointerId !== null && e.pointerId !== this.dragPointerId)) return;
+    this.dragging = false;
+    this.dragPointerId = null;
+    this.dragEmittedOlder = false;
+    if (typeof this.canvas.releasePointerCapture === 'function') {
+      try {
+        this.canvas.releasePointerCapture(e.pointerId);
+      } catch {
+        /* pointer was never captured (e.g. jsdom) */
+      }
+    }
+    this.invalidate(); // draw() restores the crosshair/grab cursor
   }
 
   private handleWheel(e: WheelEvent): void {
@@ -399,7 +527,12 @@ export class ChartEngine {
     if (this.wheelMode === 'zoom') {
       const r = this.canvas.getBoundingClientRect();
       const fx = Math.min(1, Math.max(0, (e.clientX - r.left) / (r.width - GUT)));
-      const anchor = vo + fx * vc;
+      // Anchor on the buffer index actually under the cursor. The visual mapping
+      // (i2x / crosshair) divides the plot by `slots` = vc + the right-edge gap
+      // when live-following, so the anchor must use that same slot count — using
+      // vc alone drifts the anchored bar by up to fx·RIGHT_EDGE_SLOTS at the edge.
+      const curSlots = vc + this.rightEdgePad(vo, vc, n);
+      const anchor = vo + fx * curSlots;
       const nc = Math.round(Math.min(n, Math.max(30, vc * (e.deltaY > 0 ? 1.18 : 1 / 1.18))));
       vo = Math.round(anchor - fx * nc);
       vc = nc;
@@ -531,7 +664,7 @@ export class ChartEngine {
     const C = readTokens();
     const chtext = (document.documentElement.dataset.chtext ?? 'm') as keyof typeof FS_MAP;
     const FS = FS_MAP[chtext] ?? 9.5;
-    this.canvas.style.cursor = this.cursorMode === 'cross' ? 'crosshair' : 'default';
+    this.canvas.style.cursor = this.dragging ? 'grabbing' : this.cursorMode === 'cross' ? 'crosshair' : 'grab';
 
     const gut = GUT;
     const padT = PAD_T;
@@ -553,6 +686,11 @@ export class ChartEngine {
     }
     const vb = bars.slice(vo, vo + vc);
     const vn = vb.length;
+    // Right-edge gap (FIX 3): `rightEdgePad` reserves RIGHT_EDGE_SLOTS empty
+    // bar-slots between the newest bar and the price gutter when it is the rightmost
+    // visible bar (live-following / whole buffer visible). The clamp on `off` means
+    // panning toward the newest bar reveals at most this same gap.
+    const slots = vn + this.rightEdgePad(vo, vc, n);
 
     const fmt = (v: number) => v.toFixed(this.decimals);
 
@@ -560,7 +698,7 @@ export class ChartEngine {
     // (operator order 2026-07-18); off-range levels are culled in the overlay pass.
     const { hi, lo } = computeYRange(vb);
     const px2y = (v: number) => padT + ((hi - v) / (hi - lo)) * (H - padT - padB);
-    const i2x = (i: number) => ((i + 0.5) / vn) * (W - gut);
+    const i2x = (i: number) => ((i + 0.5) / slots) * (W - gut);
 
     // ---- session shading (HELLO sessions; plan supersedes mockup bands) ----
     if (this.ov.sess && this.sessions.length > 0) {
@@ -569,8 +707,8 @@ export class ChartEngine {
       for (const band of bands) {
         // per-session gear gate (P4b): a disabled session shades/labels nothing.
         if (this.sessionEnabled && this.sessionEnabled[band.name] === false) continue;
-        const ax = (band.from / vn) * (W - gut);
-        const bx = ((band.to + 1) / vn) * (W - gut);
+        const ax = (band.from / slots) * (W - gut);
+        const bx = ((band.to + 1) / slots) * (W - gut);
         if (band.index % 2 === 0) {
           x.fillStyle = mix(C.mid.startsWith('#') ? C.mid : '#888888', 0.045);
           x.fillRect(ax, 0, bx - ax, H - padB);
@@ -649,7 +787,7 @@ export class ChartEngine {
 
     // ---- price (candles / line + gradient fill) ----
     if (this.chartType === 'candles') {
-      const bw = Math.max(2, ((W - gut) / vn) * 0.62);
+      const bw = Math.max(2, ((W - gut) / slots) * 0.62);
       vb.forEach((b, i) => {
         const X = i2x(i);
         const up = b.close >= b.open;
