@@ -1,9 +1,9 @@
-"""WP3 — SessionProfile loader, GAP-1 guard, and GC delivery byte-parity.
+"""SessionProfile loader, delivery guards, and launch profile coverage.
 
 Proven here:
 
 1. **Loader + schema:** ``config/profiles/gc.yaml`` parses to a single-instance
-   ``SessionProfile`` (v1 enforces exactly one); the 15-thread whitelist, chat id,
+   ``SessionProfile`` (v1 enforces exactly one); the slim whitelist, chat id,
    mode, and features are correct; unknown keys / a two-instance list / a bare-off
    news boolean are hard errors.
 2. **GAP-1 live-delivery guard:** a ``mode: live`` instance whose ``chat_id`` is
@@ -13,8 +13,7 @@ Proven here:
 3. **Δ4:** ``BOOKSMART_PROFILE`` unset → a loud error naming the var + profiles dir.
 4. **Golden equality gate:** resolving the GC profile and loading its selected
    template yields merge-factory configs byte-equal to the WP0 fixture (i.e. the
-   profile indirection introduces no config drift), and the profile delivery map
-   equals today's ``TelegramConfig`` thread ids (delivery byte-parity).
+   profile indirection introduces no config drift).
 5. **Whitelist env-override scope + suppression** (loader + bot choke point).
 """
 
@@ -103,21 +102,25 @@ def test_gc_profile_single_instance_and_shape():
     assert inst.product == "GC"
     assert inst.mode == "live"
     assert inst.template == "config/templates/gc-default.yaml"
-    assert inst.delivery.chat_id == "-1003872663727"
-    assert len(inst.delivery.threads) == 15
-    assert "buysell" not in inst.delivery.threads
-    # Zero-valued THREAD ids are legal on a live profile.
-    assert inst.delivery.threads["hedging_0dte"] == 0
-    assert inst.delivery.threads["signals_staging"] == 0
+    assert inst.delivery.chat_id == "-1004419477368"
+    assert inst.delivery.tag_messages is True
+    assert inst.delivery.threads == {
+        "briefs": 12,
+        "signals": 14,
+        "news": 6,
+        "monitoring": 1,
+    }
     assert inst.features.options is True
     assert inst.features.news == "broadcast"
+    assert inst.features.emission_decision == "enforce"
+    assert inst.features.archetype_construction == "shadow"
 
 
 # ── GAP-1 guard (3 required cases) ────────────────────────────────────────────
 
 
 def test_guard_gc_shaped_live_loads():
-    """GC-shaped live profile (real chat id, zero-valued thread ids) loads."""
+    """GC-shaped live profile with the slim topic map loads."""
     prof = load_profile(_GC_PROFILE)
     assert prof.instance.mode == "live"
 
@@ -222,13 +225,20 @@ def test_unknown_feature_key_rejected(tmp_path):
 # ── Delivery whitelist + env-override scope ───────────────────────────────────
 
 
-def test_resolve_delivery_full_whitelist_matches_profile(monkeypatch):
+def test_resolve_delivery_slim_whitelist_suppresses_omitted(monkeypatch):
     _scrub_env(monkeypatch)
     inst = load_profile(_GC_PROFILE).instance
     resolved = resolve_delivery_threads(inst.delivery)
     assert set(resolved) == set(DELIVERY_CATEGORIES)
-    assert all(v is not None for v in resolved.values())
-    assert all(resolved[c] == inst.delivery.threads[c] for c in DELIVERY_CATEGORIES)
+    assert {
+        category: resolved[category]
+        for category in inst.delivery.threads
+    } == inst.delivery.threads
+    assert all(
+        resolved[category] is None
+        for category in DELIVERY_CATEGORIES
+        if category not in inst.delivery.threads
+    )
 
 
 def test_env_override_only_whitelisted_category(monkeypatch, tmp_path):
@@ -248,9 +258,14 @@ def test_env_override_only_whitelisted_category(monkeypatch, tmp_path):
     assert resolved["signals"] is None       # absent → suppressed, env cannot resurrect
 
 
-def test_env_override_honors_alias(monkeypatch):
+def test_env_override_honors_alias(monkeypatch, tmp_path):
     _scrub_env(monkeypatch)
-    inst = load_profile(_GC_PROFILE).instance
+    body = (
+        "meta: { id: x }\ninstances:\n"
+        "  - { instance_id: gc, product: GC, template: t, mode: observe, "
+        'delivery: { chat_id: "0", threads: { svi: 5 } } }\n'
+    )
+    inst = load_profile(_write(tmp_path, body)).instance
     monkeypatch.setenv("TELEGRAM_VPIN_THREAD_ID", "555")  # svi legacy alias
     resolved = resolve_delivery_threads(inst.delivery)
     assert resolved["svi"] == 555
@@ -295,32 +310,17 @@ def test_profile_template_factories_byte_equal_fixture(monkeypatch, tmp_path):
     assert _norm(load_heatmap_config()) == fixture["load_heatmap_config"]
 
 
-def test_profile_delivery_map_matches_telegram_config_defaults(monkeypatch, tmp_path):
-    """The GC profile's 15 thread ids + chat id equal today's TelegramConfig
-    defaults — GC Telegram delivery is byte-identical under the profile."""
+def test_profile_delivery_map_is_slim_launch_topology(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     _scrub_env(monkeypatch)
-    from booksmart.config import TelegramConfig
-
-    tg = TelegramConfig()
     inst = load_profile(_GC_PROFILE).instance
-    assert inst.delivery.chat_id == tg.group_id
-    threads = inst.delivery.threads
-    assert threads["liquidity"] == tg.liquidity_thread_id
-    assert threads["key_levels"] == tg.key_levels_thread_id
-    assert threads["svi"] == tg.svi_thread_id
-    assert threads["signals"] == tg.signals_thread_id
-    assert threads["delta"] == tg.delta_thread_id
-    assert threads["liquidity_marker"] == tg.liquidity_marker_thread_id
-    assert threads["hedging"] == tg.hedging_thread_id
-    assert threads["hedging_0dte"] == tg.hedging_0dte_thread_id
-    assert threads["signals_staging"] == tg.signals_staging_thread_id
-    assert threads["large_trades"] == tg.large_trades_thread_id
-    assert threads["absorption"] == tg.absorption_thread_id
-    assert threads["monitoring"] == tg.monitoring_thread_id
-    assert threads["uoa"] == tg.uoa_thread_id
-    assert threads["briefs"] == tg.briefs_thread_id
-    assert threads["news"] == tg.news_thread_id
+    assert inst.delivery.chat_id == "-1004419477368"
+    assert inst.delivery.threads == {
+        "briefs": 12,
+        "signals": 14,
+        "news": 6,
+        "monitoring": 1,
+    }
 
 
 # ── Recorder capture-subject scoping (byte-identical for GC/COMEX) ────────────

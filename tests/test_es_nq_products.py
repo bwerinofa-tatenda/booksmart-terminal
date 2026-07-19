@@ -266,15 +266,34 @@ def test_nq_template_key_values():
 def test_draft_profiles_load_observe_uoa_on():
     es = load_profile("config/profiles/es-draft.yaml").instance
     assert es.product == "ES" and es.mode == "observe"
-    assert es.delivery.chat_id == "0" and es.delivery.tag_messages is True
+    assert es.delivery.chat_id == "-1004419477368"
+    assert es.delivery.tag_messages is True
+    assert es.delivery.threads == {
+        "briefs": 2,
+        "signals": 4,
+        "news": 6,
+        "monitoring": 1,
+    }
     assert es.features.options is True
-    assert es.features.news == "broadcast"
-    # uoa flipped true 2026-07-11 (observe soak); mode: observe still chokes every send.
+    assert es.features.news == "fetch"
     assert es.features.uoa is True
     assert es.features.cross_context == ("NQ",)
+    assert es.features.emission_decision == "shadow"
+    assert es.features.archetype_construction == "shadow"
 
     nq = load_profile("config/profiles/nq-draft.yaml").instance
     assert nq.product == "NQ" and nq.mode == "observe"
-    assert nq.features.news == "off"  # quoted; DB news store consumer
+    assert nq.delivery.chat_id == "-1004419477368"
+    assert nq.delivery.tag_messages is True
+    assert nq.delivery.threads == {
+        "briefs": 8,
+        "signals": 10,
+        "news": 6,
+        "monitoring": 1,
+    }
+    assert nq.features.options is True
+    assert nq.features.news == "fetch"
     assert nq.features.uoa is True
     assert nq.features.cross_context == ("ES",)
+    assert nq.features.emission_decision == "shadow"
+    assert nq.features.archetype_construction == "shadow"

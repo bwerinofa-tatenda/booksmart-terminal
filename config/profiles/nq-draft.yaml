@@ -1,25 +1,25 @@
-# NQ DRAFT profile (WP8) — observation soak. mode: observe runs the FULL pipeline +
-# DB persistence but suppresses every outbound Telegram send, so the placeholder
-# delivery ids below never broadcast. Real ids are assigned when the operator's
-# supergroup / topics exist (OPERATOR-TODO §A) — the # TODO-OPERATOR lines.
-#
-# features.uoa is TRUE (2026-07-11, observe soak): the NQ CME options-on-futures UOA
-# tap (§5.7) constructs + runs live discovery, and mode: observe still chokes every
-# outbound Telegram send — persistence only. The de-gold set landed first
-# (OPERATOR-TODO §H, all items resolved); the operator's market-open discovery-audit
-# + soak checklist is HARD STOP 4 (OPERATOR-TODO §B).
-#
-# features.news is "off" (QUOTED — a bare off parses to a YAML boolean and is
-# rejected): NQ does not fetch news; its briefs read the DB news store populated by
-# GC/ES (decision 14, WP5). cross_context sibling is ES (WP7d).
-meta: { id: nq-draft, description: "NQ observation soak - options first-class via CBOE NDX, broadcasts suppressed" }
-instances:                         # v1: exactly one instance enforced
+meta:
+  id: nq-draft
+  description: "NQ observation soak - broadcasts suppressed"
+
+instances:
   - instance_id: nq
     product: NQ
     template: config/templates/nq-draft.yaml
-    mode: observe                  # observe suppresses outbound Telegram sends
-    delivery:                      # slim map (plan A.6); ids assigned at provisioning
-      chat_id: "0"                 # TODO-OPERATOR: real supergroup chat id
-      tag_messages: true           # required in shared chats (per-product tag)
-      threads: { briefs: 0, signals: 0 }   # TODO-OPERATOR: real topic thread ids
-    features: { options: true, news: "off", uoa: true, cross_context: [ES] }
+    mode: observe
+    delivery:
+      chat_id: "-1004419477368"
+      tag_messages: true
+      threads:
+        briefs: 8
+        signals: 10
+        news: 6
+        monitoring: 1
+    features:
+      options: true
+      news: fetch
+      uoa: true
+      cross_context:
+        - ES
+      emission_decision: shadow
+      archetype_construction: shadow

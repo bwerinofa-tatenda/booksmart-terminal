@@ -204,7 +204,7 @@ _BROADCAST_METHODS = (
 
 @pytest.mark.parametrize(
     "profile,news,fetch_enabled",
-    [(_GC_P, "broadcast", True), (_ES_P, "broadcast", True), (_NQ_P, "off", False)],
+    [(_GC_P, "broadcast", True), (_ES_P, "fetch", True), (_NQ_P, "fetch", True)],
 )
 def test_features_news_drives_source_selection(profile, news, fetch_enabled):
     """The profile's features.news enum drives main.py's news_fetch_enabled gate."""

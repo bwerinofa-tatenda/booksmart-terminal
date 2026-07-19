@@ -3,10 +3,73 @@ services:
     build: .
     env_file: .env.prod
     environment:
+      BOOKSMART_PROFILE: config/profiles/gc.yaml
+      TELEGRAM_BOT_TOKEN: "${GC_TELEGRAM_BOT_TOKEN:?set GC_TELEGRAM_BOT_TOKEN in .env.prod}"
+      GC_TELEGRAM_BOT_TOKEN: ""
+      ES_TELEGRAM_BOT_TOKEN: ""
+      NQ_TELEGRAM_BOT_TOKEN: ""
       DATABASE_URL: postgresql+asyncpg://booksmart:${DB_PASSWORD:-booksmart_dev}@timescaledb:5432/booksmart
       DATA_ROOT: /app/data
       NATS_URL: nats://nats:4222
+      BARS_NATS_URL: nats://nats:4222
       FEED_MODE: nats
+      WS_AUTH_ENABLED: "false"
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+      rithmic-bridge:
+        condition: service_started
+    volumes:
+      - D:/booksmart-data:/app/data
+      - ./skills:/app/skills
+      - ./config:/app/config
+    restart: unless-stopped
+
+  booksmart-es:
+    build: .
+    env_file: .env.prod
+    environment:
+      BOOKSMART_PROFILE: config/profiles/es-draft.yaml
+      TELEGRAM_BOT_TOKEN: "${ES_TELEGRAM_BOT_TOKEN:?set ES_TELEGRAM_BOT_TOKEN in .env.prod}"
+      GC_TELEGRAM_BOT_TOKEN: ""
+      ES_TELEGRAM_BOT_TOKEN: ""
+      NQ_TELEGRAM_BOT_TOKEN: ""
+      DATABASE_URL: postgresql+asyncpg://booksmart:${DB_PASSWORD:-booksmart_dev}@timescaledb:5432/booksmart
+      DATA_ROOT: /app/data/es
+      NATS_URL: nats://nats:4222
+      BARS_NATS_URL: nats://nats:4222
+      FEED_MODE: nats
+      WS_AUTH_ENABLED: "false"
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+      rithmic-bridge:
+        condition: service_started
+    volumes:
+      - D:/booksmart-data:/app/data
+      - ./skills:/app/skills
+      - ./config:/app/config
+    restart: unless-stopped
+
+  booksmart-nq:
+    build: .
+    env_file: .env.prod
+    environment:
+      BOOKSMART_PROFILE: config/profiles/nq-draft.yaml
+      TELEGRAM_BOT_TOKEN: "${NQ_TELEGRAM_BOT_TOKEN:?set NQ_TELEGRAM_BOT_TOKEN in .env.prod}"
+      GC_TELEGRAM_BOT_TOKEN: ""
+      ES_TELEGRAM_BOT_TOKEN: ""
+      NQ_TELEGRAM_BOT_TOKEN: ""
+      DATABASE_URL: postgresql+asyncpg://booksmart:${DB_PASSWORD:-booksmart_dev}@timescaledb:5432/booksmart
+      DATA_ROOT: /app/data/nq
+      NATS_URL: nats://nats:4222
+      BARS_NATS_URL: nats://nats:4222
+      FEED_MODE: nats
+      WS_AUTH_ENABLED: "false"
     depends_on:
       timescaledb:
         condition: service_healthy
@@ -25,6 +88,11 @@ services:
     command: python -m booksmart.monitoring
     env_file: .env.prod
     environment:
+      BOOKSMART_PROFILE: config/profiles/gc.yaml
+      TELEGRAM_BOT_TOKEN: "${GC_TELEGRAM_BOT_TOKEN:?set GC_TELEGRAM_BOT_TOKEN in .env.prod}"
+      GC_TELEGRAM_BOT_TOKEN: ""
+      ES_TELEGRAM_BOT_TOKEN: ""
+      NQ_TELEGRAM_BOT_TOKEN: ""
       DATABASE_URL: postgresql+asyncpg://booksmart:${DB_PASSWORD:-booksmart_dev}@timescaledb:5432/booksmart
     depends_on:
       timescaledb:
@@ -57,6 +125,9 @@ services:
     env_file: .env.prod
     environment:
       NATS_URL: nats://nats:4222
+      GC_TELEGRAM_BOT_TOKEN: ""
+      ES_TELEGRAM_BOT_TOKEN: ""
+      NQ_TELEGRAM_BOT_TOKEN: ""
     depends_on:
       nats:
         condition: service_healthy
