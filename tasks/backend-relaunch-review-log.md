@@ -1,0 +1,61 @@
+# Backend relaunch sprint — review log (2026-07-19/20)
+
+Routing (operator, 2026-07-19): Codex `gpt-5.6-sol` xhigh plans → Codex `gpt-5.6-sol`
+medium implements → Fable max reviews → Opus 4.8 xhigh fixes. Deviation: the PLANNER ran
+on the companion CLI's default model — flags embedded in the quoted prompt string are not
+parsed (`handleTask` parses argv tokens; gotcha recorded in memory). The sheet was
+line-by-line fact-checked by the orchestrator before use; implementer/reviewer/fixer ran
+on the specified routing with correctly passed flags.
+
+Commits: `3e3dff7` plan (build sheet + prompt) · `7406584` Commit A (migration 0022 +
+test + harness) · `a27946b` Commit B (profiles/compose/env-example/main.py + tests).
+
+## Phases
+
+- **Plan**: `tasks/backend-relaunch-build-sheet.md` — 9 Contradictions surfaced; A1
+  orchestrator amendment (news `fetch` must be fetch-only) folded into Commit B; the rest
+  recorded (tag_messages unconsumed; observe command replies bypass the send choke;
+  digest staging-thread path disabled by env removal; ES/NQ templates + UOA specs stay
+  draft-calibration).
+- **Implement** (Codex medium): 12 files per sheet + A1. Its sandbox could not run
+  python — diff shipped test-unverified; orchestrator ran the gates.
+- **Review** (Fable max, empirical): verdict NEEDS-FIXES. Migration vs models/writers,
+  harness simulation, profiles (parsed through load_profile), compose render (dummy-env),
+  main.py A1, secret sweep — all CLEAN. Findings: F1 test_migration_0022 nullable
+  exclusion missing `created_at` (test bug; migration correct — probe proved sole fix);
+  F2 construction guard obsolete vs the 2026-07-19 committed-shadow ruling (reshape to
+  no-committed-enforce); F3 NEW `tests/test_wp10_fix_c_esnq.py` stale news params — the
+  only 2 net-new failures vs baseline; F4 bridge container inherited all three bot tokens
+  via env_file (blank them); F5 hardening: wiring-level fetch-never-broadcasts assert;
+  F6 record-only: repo-wide ruff has 4 pre-existing errors (3 tracked untouched files +
+  untracked `scripts/calibrate_regime_cdf.py`) — gates scoped to sprint files; F7
+  record-only: off-mode delta observably nil (`NewsStoreReader` never invokes callback).
+- **Fix** (Opus 4.8 xhigh, workflow-wrapped): all six applied; targeted gate 172 green;
+  ruff clean on the eight sprint Python files.
+- **Orchestrator mechanical fixes** (logged deviations, gate-unblocking only):
+  `scripts/test_migrations_timescale.ps1` mbp_snapshots retention assert 14d→90d — the
+  0016-era assert was stale since 0020 raised retention back to 90d; harness python
+  fallback was Opus FIX 6.
+
+## Gates (final)
+
+1. Targeted pytest (14 files): **172 passed, 0 failed**.
+2. Ruff (sprint-touched Python files): **clean**.
+3. `scripts/test_migrations_timescale.ps1` on `timescale/timescaledb:2.26.1-pg16`:
+   **FULL PASS** — upgrade head (0022 objects/identities/indexes asserted), downgrade -1
+   (0021 + objects absent + user_settings retained), re-upgrade idempotence.
+4. Full-suite A/B vs clean-worktree baseline at `3e3dff7`: **zero net-new, zero drift**
+   (126 failed + 9 errors identical both sides; passed 3905→3911 = the 6 new tests).
+
+## Discoveries for the record
+
+- **Prod stack is RUNNING** (app/watchdog/bridge/timescaledb/nats/caddy) under the old
+  topology — the "prod DARK" memory was stale; consistent with the observed per-cycle
+  mech-write failures. The relaunch is a redeploy of a live stack; current deployment
+  includes the caddy overlay (plain-compose commands emit an orphan warning for it —
+  harmless; caddy keeps serving the SPA).
+- Runbook lives in the build sheet (§Operator runbook): env kill-list verified against
+  `products/profiles.py` alias table; `RITHMIC_INSTRUMENTS` must be explicitly blank
+  (unset falls back to a stale `GCM6:COMEX` bridge default); `OPTIONS_PROVIDER` /
+  `OPTIONS_SYMBOL` deleted so per-product defaults resolve (GC label default remains GLD
+  — byte-identical); watchdog keeps consuming `TELEGRAM_GROUP_ID` from env.
