@@ -17,11 +17,17 @@ export type SizeMode = 'relative' | 'static';
 export type LabelDensity = 'all' | 'clustered' | 'minimal';
 /** GEX DTE scope — `follow` tracks the header DTE (§1 D9); the rest override it. */
 export type GexDte = 'follow' | 'all' | '0dte' | '1dte' | 'weekly' | 'monthly';
+/** Volume-profile lookback (round-3 FIX 4). SESSION = the backend tracker snapshot +
+ *  live accumulation (unchanged, byte-identical); the rest recompute the profile
+ *  CLIENT-SIDE from the loaded minute bars over the window (VISIBLE = the visible span). */
+export type VpLookback = 'SESSION' | '4H' | '8H' | '24H' | '72H' | 'VISIBLE';
 
 export interface KeyLevelsGear {
   density: LabelDensity;
   showLiquidity: boolean;
   showStructural: boolean;
+  /** volume-profile lookback (POC/VAH/VAL source window). */
+  vpLookback: VpLookback;
 }
 export interface CobGear {
   minBlockSize: number;
@@ -101,7 +107,7 @@ export const OVERLAY_DEFAULTS: ProductOverlaySettings = {
   sess: true,
   pins: false,
   defaultsRev: OVERLAY_DEFAULTS_REV,
-  keyLevelsGear: { density: 'clustered', showLiquidity: true, showStructural: true },
+  keyLevelsGear: { density: 'clustered', showLiquidity: true, showStructural: true, vpLookback: 'SESSION' },
   cobGear: { minBlockSize: 0, dedupEpsilonTicks: 3 },
   largeTradesGear: { minPrintSize: 0, sizeMode: 'relative', staticPx: 8, ftBadges: true },
   stackPullGear: { lookbackMin: 30, maxMarks: 50, atKeyLevelOnly: false },
@@ -113,6 +119,7 @@ export const OVERLAY_DEFAULTS: ProductOverlaySettings = {
 const DENSITIES: readonly LabelDensity[] = ['all', 'clustered', 'minimal'];
 const SIZE_MODES: readonly SizeMode[] = ['relative', 'static'];
 const GEX_DTES: readonly GexDte[] = ['follow', 'all', '0dte', '1dte', 'weekly', 'monthly'];
+const VP_LOOKBACKS: readonly VpLookback[] = ['SESSION', '4H', '8H', '24H', '72H', 'VISIBLE'];
 
 function bool(v: unknown, fallback: boolean): boolean {
   return typeof v === 'boolean' ? v : fallback;
@@ -168,6 +175,7 @@ export function withOverlayDefaults(partial?: Partial<ProductOverlaySettings>): 
       density: enumOf(kl.density, DENSITIES, d.keyLevelsGear.density),
       showLiquidity: bool(kl.showLiquidity, d.keyLevelsGear.showLiquidity),
       showStructural: bool(kl.showStructural, d.keyLevelsGear.showStructural),
+      vpLookback: enumOf(kl.vpLookback, VP_LOOKBACKS, d.keyLevelsGear.vpLookback),
     },
     cobGear: {
       minBlockSize: nonNeg(cob.minBlockSize, d.cobGear.minBlockSize),

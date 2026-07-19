@@ -72,9 +72,15 @@ describe('RegimeModule', () => {
 });
 
 describe('CobModule', () => {
-  it('renders the "book empty" state when balance is null', () => {
-    const { container } = inRouter(<CobModule cob={null} markers={[]} decimals={1} />);
+  it('renders the "book empty" state when a frame is present but balance is null', () => {
+    const cob: CobView = { balance: null, regime: null, bidTotal: 0, askTotal: 0 };
+    const { container } = inRouter(<CobModule cob={cob} markers={[]} decimals={1} />);
     expect(container.textContent).toContain('book empty');
+  });
+
+  it('renders "no book data · market closed" when there is no COB frame at all (FIX 7)', () => {
+    const { container } = inRouter(<CobModule cob={null} markers={[]} decimals={1} />);
+    expect(container.textContent).toContain('no book data · market closed');
   });
 
   it('renders depth labels, header confidence, near-BBO, and an AT KEY LEVEL marker', () => {

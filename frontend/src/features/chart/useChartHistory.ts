@@ -241,8 +241,18 @@ export function useChartHistory(
     st.armed =
       tf === '1D' ? controller.oldestDailyEpoch() !== null : controller.oldestRawEpoch() !== null;
 
+    // A 1D entry sets the 'loading' pill (below), cleared ONLY by its own daily reply
+    // (guarded on `tfRef.current === '1D'`). Flipping to another TF before that reply lands
+    // would otherwise strand the pill on the new chart. Clear it on entry to a non-1D TF
+    // that has no scroll-back page in flight (whose own reply owns the state).
+    if (tf !== '1D' && !st.inFlight) controller.setHistoryState('idle');
+
     if (tf === '1D') {
       const gen = controller.currentGeneration();
+      // Show the loading state (NOT a mega-bar) until the dailies land — the buffer is
+      // empty while `dailyNormalized` is empty (assembleDailyBuffer). Skip if a prior
+      // switch already cached the dailies (cursor non-null → immediate render).
+      if (controller.oldestDailyEpoch() === null) controller.setHistoryState('loading');
       const cleanup = whenConnected(ds, product, () => {
         void ds
           .request(product, 'get_history', { domain: 'daily_bars', limit: DAILY_LIMIT })
@@ -254,9 +264,18 @@ export function useChartHistory(
             controller.replaceDailyHistory(rows);
             // A successful daily load re-arms 1D paging from the daily cursor — but
             // only while 1D is still the active TF (guard a stale post-switch reply).
-            if (tfRef.current === '1D') st.armed = controller.oldestDailyEpoch() !== null;
+            if (tfRef.current === '1D') {
+              st.armed = controller.oldestDailyEpoch() !== null;
+              // Clear the loading state: 'start' when the fallback+table are both empty
+              // (honest no-data), 'idle' once real dailies render.
+              controller.setHistoryState(rows.length === 0 ? 'start' : 'idle');
+            }
           })
-          .catch(() => {});
+          .catch(() => {
+            if (controller.currentGeneration() === gen && tfRef.current === '1D') {
+              controller.setHistoryState('error');
+            }
+          });
       });
       return cleanup;
     }

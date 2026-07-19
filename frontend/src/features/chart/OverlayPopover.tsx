@@ -22,6 +22,7 @@ import {
   type OverlaySettingsState,
   type ProductOverlaySettings,
   type SizeMode,
+  type VpLookback,
 } from '../../store/overlaySettings';
 import { SESSION_LABELS, SESSION_ORDER } from './overlays/sessions';
 
@@ -72,6 +73,14 @@ const GEX_DTE_OPTIONS: readonly { value: GexDte; label: string }[] = [
   { value: '1dte', label: '1DTE' },
   { value: 'weekly', label: 'WEEKLY' },
   { value: 'monthly', label: 'MONTHLY' },
+];
+const VP_LOOKBACK_OPTIONS: readonly { value: VpLookback; label: string }[] = [
+  { value: 'SESSION', label: 'SESSION' },
+  { value: '4H', label: '4H' },
+  { value: '8H', label: '8H' },
+  { value: '24H', label: '24H' },
+  { value: '72H', label: '72H' },
+  { value: 'VISIBLE', label: 'VISIBLE' },
 ];
 
 export interface OverlayPopoverProps {
@@ -170,6 +179,19 @@ function renderGear(
             checked={s.keyLevelsGear.showStructural}
             onChange={(v) => setGear(product, 'keyLevelsGear', { showStructural: v })}
           />
+          <GearLabel>VOLUME PROFILE LOOKBACK</GearLabel>
+          <select
+            className="ov-select"
+            aria-label="Volume profile lookback"
+            value={s.keyLevelsGear.vpLookback}
+            onChange={(e) => setGear(product, 'keyLevelsGear', { vpLookback: e.target.value as VpLookback })}
+          >
+            {VP_LOOKBACK_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
         </>
       );
     case 'cobGear':

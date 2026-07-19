@@ -14,8 +14,16 @@ const VP: VpLive = {
   priorDay: { poc: 2648, vah: 2652, val: 2644 },
 };
 
-function input(over: Partial<KeyLevelsInput> = {}): KeyLevelsInput {
-  const gear: KeyLevelsGear = { density: 'all', showLiquidity: true, showStructural: true, ...over.gear };
+function input(
+  over: Partial<Omit<KeyLevelsInput, 'gear'>> & { gear?: Partial<KeyLevelsGear> } = {},
+): KeyLevelsInput {
+  const gear: KeyLevelsGear = {
+    density: 'all',
+    showLiquidity: true,
+    showStructural: true,
+    vpLookback: 'SESSION',
+    ...over.gear,
+  };
   return {
     vp: VP,
     keyLevels: [],
@@ -47,6 +55,19 @@ describe('composeKeyLevels — structural (VOLUME_PROFILE)', () => {
     const { lines } = composeKeyLevels(input({ gear: { density: 'all', showStructural: false, showLiquidity: true } }));
     expect(lines).toHaveLength(0);
   });
+
+  it('SESSION (no marker) → labels byte-identical; a marker suffixes POC/VAH/VAL (FIX 4)', () => {
+    // SESSION: vpMarker null → labels unchanged.
+    const session = composeKeyLevels(input());
+    expect(descOf(session.lines, 'POC')?.d).toBe('POC');
+    expect(descOf(session.lines, 'VAH · VALUE EDGE')?.d).toBe('VAH · VALUE EDGE');
+    // Non-SESSION: an APPROX marker suffixes the value-area labels (not SESSION HIGH/LOW).
+    const approx = composeKeyLevels(input({ vpMarker: 'APPROX' }));
+    expect(descOf(approx.lines, 'POC')?.d).toBe('POC · APPROX');
+    expect(descOf(approx.lines, 'VAH · VALUE EDGE')?.d).toBe('VAH · VALUE EDGE · APPROX');
+    expect(descOf(approx.lines, 'VAL')?.d).toBe('VAL · APPROX');
+    expect(descOf(approx.lines, 'SESSION HIGH')?.d).toBe('SESSION HIGH');
+  });
 });
 
 describe('composeKeyLevels — liquidity zones', () => {
@@ -56,6 +77,18 @@ describe('composeKeyLevels — liquidity zones', () => {
     expect(lines).toHaveLength(1);
     expect(lines[0].d).toBe('80%');
     expect(lines[0].cls).toBe('sup');
+  });
+  it('appends resting size "· {avg_volume}" when the zone carries avg_volume', () => {
+    const withVol: KeyLevelLive[] = [{ price: 2651, role: 'support', persistencePct: 0.86, avgVolume: 234 }];
+    const { lines } = composeKeyLevels(input({ vp: null, keyLevels: withVol }));
+    expect(lines[0].d).toBe('86% · 234');
+  });
+  it('null/absent avg_volume → %-only label (never "· —")', () => {
+    const nullVol: KeyLevelLive[] = [{ price: 2651, role: 'support', persistencePct: 0.8, avgVolume: null }];
+    expect(composeKeyLevels(input({ vp: null, keyLevels: nullVol })).lines[0].d).toBe('80%');
+    // absent field (undefined) also stays %-only.
+    const noVol: KeyLevelLive[] = [{ price: 2651, role: 'support', persistencePct: 0.8 }];
+    expect(composeKeyLevels(input({ vp: null, keyLevels: noVol })).lines[0].d).toBe('80%');
   });
   it('contested role → warn (con) class', () => {
     const { lines } = composeKeyLevels(

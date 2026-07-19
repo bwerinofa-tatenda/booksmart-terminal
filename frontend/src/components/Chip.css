@@ -1,3 +1,5 @@
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--chip-bg);border:1px solid var(--line-soft);border-radius:3px;padding:3px 9px;font-size:0.65625rem;color:var(--ink)}
 button.chip:hover{border-color:var(--line);background:var(--bg3)}
 .chip .k{color:var(--ink-low);font-size:0.5625rem;letter-spacing:.1em}
+/* closed-aware killzone chip (round-3 FIX 2): dimmed tertiary "CLOSED" + muted `.k` name. */
+.chip.kz-closed{color:var(--ink-mid)}

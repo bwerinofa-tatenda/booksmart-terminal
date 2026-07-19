@@ -14,7 +14,7 @@ import { composeCob } from './cob';
 import { composeGex } from './gex';
 import { composeKeyLevels } from './keyLevels';
 import { composeStackPull } from './stackPull';
-import type { OverlayLiveData } from './data';
+import type { OverlayLiveData, VpLive } from './data';
 
 export interface ComposeInput {
   data: OverlayLiveData;
@@ -22,13 +22,20 @@ export interface ComposeInput {
   tickSize: number;
   lastPrice: number | null;
   nowSec: number;
+  /** Resolved volume profile (round-3 FIX 4): the SESSION `data.vp` OR the client-side
+   *  lookback profile. Omit → SESSION (`data.vp`), byte-identical to today. */
+  vp?: VpLive | null;
+  /** APPROX/PARTIAL marker appended to the VP labels when the profile is client-computed. */
+  vpMarker?: string | null;
 }
 
 export function composeLevels(input: ComposeInput): LevelsData {
   const { data, settings, tickSize, lastPrice, nowSec } = input;
+  const vp = input.vp !== undefined ? input.vp : data.vp;
 
   const kl = composeKeyLevels({
-    vp: data.vp,
+    vp,
+    vpMarker: input.vpMarker ?? null,
     keyLevels: [...data.keyLevels.values()],
     dailyRows: data.dailyRows,
     naked: data.naked,

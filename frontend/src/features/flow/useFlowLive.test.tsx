@@ -122,3 +122,46 @@ describe('useFlowLive — pre-close frames (market closed, last info) + AS OF', 
     expect(result.current.asOf).toBe(300);
   });
 });
+
+describe('useFlowLive — closed-market restart SVI seed (round-3 FIX 7)', () => {
+  const sviRow = { flow_regime: 'DRIFT_LONG', signed_pressure_short: 0.42, timestamp: 1712345678 };
+
+  it('no frame → seeds SVI from the newest history row (renders + AS OF stamp)', async () => {
+    const ds = createFakeDataSource();
+    ds.setReply('get_history', { rows: [sviRow] });
+    const { result } = renderHook(() => useFlowLive('gc'), { wrapper: wrapper(ds) });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(result.current.svi?.regime).toBe('DRIFT_LONG');
+    expect(result.current.svi?.pressShort).toBe(0.42);
+    expect(result.current.asOf).toBe(1712345678); // AS-OF from the seeded row
+  });
+
+  it('a synchronously-replayed cached SVI frame → NO history fetch (no double-fire)', () => {
+    const ds = createFakeDataSource();
+    ds.setReply('get_history', { rows: [sviRow] });
+    const origSub = ds.subscribe.bind(ds);
+    ds.subscribe = ((p, ev, cb) => {
+      const un = origSub(p, ev, cb);
+      // The connect-replay cache delivers the last SVI frame synchronously on subscribe.
+      if (ev === 'SVI') (cb as (x: unknown) => void)({ eventType: 'SVI', timestamp: 5, flow_regime: 'CHOPPY', signed_pressure_short: 0.1 });
+      return un;
+    }) as typeof ds.subscribe;
+    const { result } = renderHook(() => useFlowLive('gc'), { wrapper: wrapper(ds) });
+    expect(result.current.svi?.regime).toBe('CHOPPY');
+    expect(ds.requests.filter((r) => r.action === 'get_history')).toHaveLength(0);
+  });
+
+  it('a live frame that arrives before the seed lands wins (no overwrite)', async () => {
+    const ds = createFakeDataSource();
+    ds.setReply('get_history', { rows: [{ flow_regime: 'SEEDED', signed_pressure_short: 0.99, timestamp: 1 }] });
+    const { result } = renderHook(() => useFlowLive('gc'), { wrapper: wrapper(ds) });
+    act(() => ds.emit('gc', 'SVI', { eventType: 'SVI', timestamp: 9, flow_regime: 'LIVE', signed_pressure_short: 0.2 }));
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(result.current.svi?.regime).toBe('LIVE'); // the live frame, not the seed
+  });
+});

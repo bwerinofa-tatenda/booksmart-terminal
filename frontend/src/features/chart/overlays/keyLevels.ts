@@ -14,6 +14,9 @@ import type { CobBlockLive, DailyLevel, KeyLevelLive, NakedEntry, VpLive } from 
 
 export interface KeyLevelsInput {
   vp: VpLive | null;
+  /** APPROX/PARTIAL marker appended to POC/VAH/VAL labels when `vp` is client-computed
+   *  (non-SESSION lookback, round-3 FIX 4); null for the SESSION profile. */
+  vpMarker?: string | null;
   keyLevels: readonly KeyLevelLive[];
   dailyRows: readonly DailyLevel[];
   naked: ReadonlyMap<number, NakedEntry>;
@@ -49,9 +52,12 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
 
   if (gear.showStructural) {
     if (vp) {
-      pushValid(drafts, vp.poc, null, 'POC');
-      pushValid(drafts, vp.vah, null, 'VAH · VALUE EDGE');
-      pushValid(drafts, vp.val, null, 'VAL');
+      // Non-SESSION lookback appends the honest APPROX/PARTIAL marker to the value-area
+      // labels; SESSION passes null → labels are byte-identical to today.
+      const m = input.vpMarker ? ` · ${input.vpMarker}` : '';
+      pushValid(drafts, vp.poc, null, `POC${m}`);
+      pushValid(drafts, vp.vah, null, `VAH · VALUE EDGE${m}`);
+      pushValid(drafts, vp.val, null, `VAL${m}`);
       pushValid(drafts, vp.sessionHigh, null, 'SESSION HIGH');
       pushValid(drafts, vp.sessionLow, null, 'SESSION LOW');
       if (vp.priorDay) {
@@ -95,7 +101,12 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
       kept.push(z);
     }
     for (const z of kept) {
-      pushValid(drafts, z.price, roleClass(z.role), `${Math.round(z.persistencePct * 100)}%`);
+      // `86%` → `86% · 234` where 234 = the zone's resting size (wire avg_volume).
+      // Absent/null volume → just the %, never a "· —" placeholder.
+      const pct = `${Math.round(z.persistencePct * 100)}%`;
+      const label =
+        z.avgVolume != null && Number.isFinite(z.avgVolume) ? `${pct} · ${Math.round(z.avgVolume)}` : pct;
+      pushValid(drafts, z.price, roleClass(z.role), label);
     }
   }
 

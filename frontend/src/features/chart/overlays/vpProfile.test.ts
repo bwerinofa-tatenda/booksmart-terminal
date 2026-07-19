@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import { computeClientVp, deriveBinWidth } from './vpProfile';
+import type { MinuteBar } from '../engine/types';
+
+// Single-sided bars (all volume on the buy side) keep the POC/VA fixtures identical under
+// the per-side spread — buy=volume, sell=0 folds to the same distribution as one total.
+function bar(low: number, high: number, close: number, volume: number): MinuteBar {
+  return { time: 0, open: close, high, low, close, volume, bidVolume: volume, askVolume: 0 };
+}
+
+describe('deriveBinWidth', () => {
+  it('returns the minimum positive consecutive price delta (grid step)', () => {
+    // Only bins with volume are present, so a gap of 8 (skipped empty bins) must NOT be
+    // taken as the step — the min delta of 4 is the true bin width.
+    const buckets = [{ price: 2650, volume: 1 }, { price: 2654, volume: 1 }, { price: 2662, volume: 1 }];
+    expect(deriveBinWidth(buckets)).toBe(4);
+  });
+  it('returns null for < 2 usable prices or malformed input', () => {
+    expect(deriveBinWidth([{ price: 2650, volume: 1 }])).toBeNull();
+    expect(deriveBinWidth('nope')).toBeNull();
+    expect(deriveBinWidth([{ volume: 1 }, { price: 'x' }])).toBeNull();
+  });
+});
+
+describe('computeClientVp — mirrors the house POC/value-area math', () => {
+  it('known single-bin bars → known POC/VAH/VAL (70% expand-from-POC, ties favour upper)', () => {
+    // bin10=100, bin11=50, bin12=30; total=180, target=126. POC=10 (max). Expand to the
+    // heavier adjacent side (11 has 50 vs none below) → VAL=10, VAH=11 (150 ≥ 126).
+    const vp = computeClientVp([bar(10, 10, 10, 100), bar(11, 11, 11, 50), bar(12, 12, 12, 30)], 1);
+    if (vp === null) throw new Error('expected a profile');
+    expect(vp.poc).toBe(10);
+    expect(vp.val).toBe(10);
+    expect(vp.vah).toBe(11);
+    expect(vp.sessionHigh).toBe(12);
+    expect(vp.sessionLow).toBe(10);
+    expect(vp.priorDay).toBeNull();
+  });
+
+  it('spreads a wide bar uniformly across its H-L grid bins (POC ties → lowest price)', () => {
+    // low=10,high=12,close=11,vol=9,bin=1 → bins [10,11,12] each get 3 → POC ties → 10.
+    const vp = computeClientVp([bar(10, 12, 11, 9)], 1);
+    if (vp === null) throw new Error('expected a profile');
+    expect(vp.poc).toBe(10);
+  });
+
+  it('returns null when the window is empty or the bin width is unknown', () => {
+    expect(computeClientVp([], 1)).toBeNull();
+    expect(computeClientVp([bar(10, 10, 10, 100)], null)).toBeNull();
+    expect(computeClientVp([bar(10, 10, 10, 100)], 0)).toBeNull();
+  });
+
+  it('spreads each side separately: per-side remainder lands on the close bin (review #6b)', () => {
+    // low=10,high=12,close=11,bin=1 → bins [10,11,12]. buy=2 and sell=2 each floor-share to 0
+    // and drop their whole remainder (2) on the close bin (11) → bin11=4, bins 10/12 empty.
+    // The pre-fix single divmod over total(4) would instead seed 10/11/12 = 1/2/1.
+    const b: MinuteBar = { time: 0, open: 11, high: 12, low: 10, close: 11, volume: 4, bidVolume: 2, askVolume: 2 };
+    const vp = computeClientVp([b], 1);
+    if (vp === null) throw new Error('expected a profile');
+    expect(vp.poc).toBe(11);
+    expect(vp.val).toBe(11); // the single populated bin
+    expect(vp.vah).toBe(11);
+  });
+
+  it('rounds half-bin prices to even (Python banker’s, not JS half-up) (review #6a)', () => {
+    // 5 / bin(2) = 2.5 → banker’s rounds to 2 → bin 4 (JS Math.round would give 3 → bin 6).
+    const b: MinuteBar = { time: 0, open: 5, high: 5, low: 5, close: 5, volume: 10, bidVolume: 10, askVolume: 0 };
+    const vp = computeClientVp([b], 2);
+    if (vp === null) throw new Error('expected a profile');
+    expect(vp.poc).toBe(4);
+  });
+});

@@ -13,7 +13,7 @@
  */
 
 import type { SessionSpec } from '../../types/hello';
-import { tradingDayStartEpoch } from '../../products/tradingDay';
+import { currentSessionAnchor } from '../../products/tradingDay';
 import { aggregateBars, assembleDailyBuffer, normalizeBarRows, TF_SECONDS, toEpochSeconds } from './aggregate';
 import { ChartEngine, type ChartEngineOptions } from './engine/ChartEngine';
 import { clampView, followLive, isAtLive, shiftForPrepend } from './engine/view';
@@ -190,6 +190,11 @@ export class ChartController {
   /** Oldest raw 1-min bar epoch (scroll-back cursor — raw wire epoch, D-H2). */
   oldestRawEpoch(): number | null {
     return this.rawBars.length ? this.rawBars[0].time : null;
+  }
+
+  /** The shared 1-min buffer (read-only) — the non-SESSION VP lookback source (FIX 4). */
+  getRawBars(): readonly MinuteBar[] {
+    return this.rawBars;
   }
 
   /** Newest raw 1-min bar epoch (viewport-independent lookback-ceiling anchor). */
@@ -414,10 +419,12 @@ export class ChartController {
 
   /** Full re-aggregation of the shared buffer (TF/product/history changes). */
   private reaggregate(): void {
-    this.aggBuffer =
-      this.tf === '1D'
-        ? assembleDailyBuffer(this.dailyNormalized, this.rawBars, tradingDayStartEpoch())
-        : aggregateBars(this.rawBars, TF_SECONDS[this.tf]);
+    if (this.tf === '1D') {
+      const { openEpoch, tradeDateEpoch } = currentSessionAnchor();
+      this.aggBuffer = assembleDailyBuffer(this.dailyNormalized, this.rawBars, openEpoch, tradeDateEpoch);
+    } else {
+      this.aggBuffer = aggregateBars(this.rawBars, TF_SECONDS[this.tf]);
+    }
     this.engine.setBars(this.aggBuffer);
   }
 
@@ -485,10 +492,11 @@ export class ChartController {
   /** Recompute the last aggregated bucket from the raw tail; follow the live edge. */
   private syncLastBucket(): void {
     if (this.tf === '1D') {
-      // developing daily candle — rebuild ONLY the today-slice candle from the
+      // developing daily candle — rebuild ONLY the current-session-slice candle from the
       // cached normalized daily rows (no per-tick re-normalize / full-buffer scan).
       const prevN = this.aggBuffer.length;
-      this.aggBuffer = assembleDailyBuffer(this.dailyNormalized, this.rawBars, tradingDayStartEpoch());
+      const { openEpoch, tradeDateEpoch } = currentSessionAnchor();
+      this.aggBuffer = assembleDailyBuffer(this.dailyNormalized, this.rawBars, openEpoch, tradeDateEpoch);
       this.engine.setBars(this.aggBuffer);
       this.followOrInvalidate(prevN, this.aggBuffer.length);
       return;

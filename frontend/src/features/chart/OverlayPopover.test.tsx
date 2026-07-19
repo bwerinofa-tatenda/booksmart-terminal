@@ -54,4 +54,12 @@ describe('OverlayPopover', () => {
     fireEvent.change(input, { target: { value: '500' } });
     expect(useOverlaySettingsStore.getState().get('gc').cobGear.minBlockSize).toBe(500);
   });
+
+  it('the VP lookback select persists to the keyLevels gear slice (FIX 4)', () => {
+    render(<OverlayPopover product="gc" />);
+    fireEvent.click(screen.getByRole('button', { name: 'KEY LEVELS settings' }));
+    expect(useOverlaySettingsStore.getState().get('gc').keyLevelsGear.vpLookback).toBe('SESSION'); // default
+    fireEvent.change(screen.getByLabelText('Volume profile lookback'), { target: { value: '24H' } });
+    expect(useOverlaySettingsStore.getState().get('gc').keyLevelsGear.vpLookback).toBe('24H');
+  });
 });

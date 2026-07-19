@@ -474,6 +474,34 @@ describe('useChartHistory — 1D arming is domain-specific (daily cursor, not th
   });
 });
 
+describe('useChartHistory — 1D loading pill clears on flip-away (round-3 review #4)', () => {
+  it('clears the stranded loading pill when entering a non-1D timeframe before the daily reply lands', async () => {
+    const { ds, initialCall, initialDaily } = makeDataSource();
+    const controller = makeController();
+    const historySpy = vi.spyOn(controller, 'setHistoryState');
+    const { rerender } = renderHook(
+      ({ tf }: { tf: ChartTf }) => useChartHistory(controller, 'gc', tf),
+      { initialProps: { tf: '1D' as ChartTf }, wrapper: makeWrapper(ds) },
+    );
+
+    // Minute load resolves; the DAILY request stays PENDING (1D entry set the pill to loading).
+    await act(async () => {
+      const init = initialCall('gc');
+      if (!init) throw new Error('no initial minute load');
+      init.settled = true;
+      init.resolve({ bars: minuteBars(T0 - 599 * 60, 600) });
+    });
+    expect(initialDaily('gc')).toBeDefined(); // daily in flight, unresolved
+    expect(historySpy.mock.calls.some((c) => c[0] === 'loading')).toBe(true);
+    historySpy.mockClear();
+
+    // Flip to 5M BEFORE the daily reply lands → the pill would strand on 5M (its owner's
+    // success path is guarded on tfRef==='1D'); the fix clears it to idle on TF entry.
+    act(() => rerender({ tf: '5M' }));
+    expect(historySpy).toHaveBeenCalledWith('idle');
+  });
+});
+
 describe('useChartHistory — 1D daily paging disarms on zero progress', () => {
   async function seed1D(h: ReturnType<typeof makeDataSource>): Promise<void> {
     await act(async () => {

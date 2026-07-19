@@ -75,22 +75,51 @@ describe('aggregateBars', () => {
     expect(agg).toHaveLength(3);
     expect(agg.map((b) => b.time)).toEqual([0, 300, 600]);
   });
+
+  it('1M is identity over the raw 1-min buffer (one bucket per minute bar)', () => {
+    const raw = [
+      minute(0, 10, 11, 9, 10, 3),
+      minute(60, 10, 15, 10, 14, 4),
+      minute(120, 14, 14, 8, 9, 5),
+    ];
+    const agg = aggregateBars(raw, TF_SECONDS['1M']);
+    expect(agg).toEqual(raw); // identity: same bars, same OHLCV, one per minute
+  });
 });
 
 describe('buildDailyBuffer', () => {
   const dayS = 86_400;
-  it('appends a developing candle from today’s 1-min buffer (21:00 UTC start)', () => {
-    // now = 2024-01-01 10:00 UTC → trading day started 2023-12-31 21:00 UTC.
-    const nowMs = Date.UTC(2024, 0, 1, 10, 0, 0);
-    const boundaryS = Math.floor(Date.UTC(2023, 11, 31, 21, 0, 0) / 1000);
+  it('appends a developing candle stamped at the current trade date (18:00 ET session open)', () => {
+    // now = 2024-01-01 20:00 UTC (Jan → EST, UTC-5) = 15:00 ET → the session opened at the
+    // most recent 18:00 ET = 2023-12-31 23:00 UTC; trade date = 2024-01-01 (18:00 ET → next
+    // calendar day), so the developing candle is stamped at 2024-01-01 00:00 UTC (midnight-UTC).
+    const nowMs = Date.UTC(2024, 0, 1, 20, 0, 0);
+    const openS = Math.floor(Date.UTC(2023, 11, 31, 23, 0, 0) / 1000); // 18:00 EST
+    const tradeS = Math.floor(Date.UTC(2024, 0, 1, 0, 0, 0) / 1000); // midnight-UTC trade date
     const daily = [
-      { time: boundaryS - 2 * dayS, open: 1, high: 2, low: 1, close: 2, volume: 100 },
-      { time: boundaryS - dayS, open: 2, high: 3, low: 2, close: 3, volume: 100 },
+      { time: tradeS - 2 * dayS, open: 1, high: 2, low: 1, close: 2, volume: 100 },
+      { time: tradeS - dayS, open: 2, high: 3, low: 2, close: 3, volume: 100 },
     ];
-    const raw = [minute(boundaryS + 60, 3, 4, 3, 3.5, 10), minute(boundaryS + 120, 3.5, 5, 3, 4, 20)];
+    const raw = [minute(openS + 60, 3, 4, 3, 3.5, 10), minute(openS + 120, 3.5, 5, 3, 4, 20)];
     const buf = buildDailyBuffer(daily, raw, nowMs);
     expect(buf).toHaveLength(3);
-    expect(buf[2]).toMatchObject({ time: boundaryS, open: 3, high: 5, low: 3, close: 4, volume: 30 });
+    expect(buf[2]).toMatchObject({ time: tradeS, open: 3, high: 5, low: 3, close: 4, volume: 30 });
+  });
+
+  it('does NOT re-count the prior session’s final bar as a phantom candle (FIX 1: 18:00 ET boundary)', () => {
+    // Saturday 2026-07-18 00:00 UTC = Friday 20:00 ET (market closed). Friday’s final session
+    // minute stamps 17:00 ET = 21:00 UTC (EDT) — BELOW the most-recent 18:00 ET open (Friday
+    // 18:00 ET = 22:00 UTC), so it must NOT seed a second "daily" atop Friday’s server bar.
+    const nowMs = Date.UTC(2026, 6, 18, 0, 0, 0);
+    const fridayFinalMinute = Math.floor(Date.UTC(2026, 6, 17, 21, 0, 0) / 1000); // 17:00 EDT
+    const daily = [
+      { time: Math.floor(Date.UTC(2026, 6, 16, 0, 0, 0) / 1000), open: 1, high: 2, low: 1, close: 2, volume: 100 },
+      { time: Math.floor(Date.UTC(2026, 6, 17, 0, 0, 0) / 1000), open: 2, high: 3, low: 2, close: 3, volume: 100 },
+    ];
+    const raw = [minute(fridayFinalMinute, 3, 3, 3, 3, 5)];
+    const buf = buildDailyBuffer(daily, raw, nowMs);
+    expect(buf).toHaveLength(2); // only the two server dailies — no phantom candle
+    expect(buf.map((b) => b.time)).toEqual(daily.map((d) => d.time));
   });
 
   it('returns the daily rows unchanged when there is no live tail', () => {
@@ -120,5 +149,14 @@ describe('assembleDailyBuffer (incremental developing candle)', () => {
   it('returns the daily rows unchanged when no raw bar reaches the boundary', () => {
     const raw = [minute(boundary - 120, 9, 9, 9, 9, 5)];
     expect(assembleDailyBuffer(daily, raw, boundary)).toHaveLength(2);
+  });
+
+  it('renders NOTHING (no mega-bar) when there are no server dailies yet (FIX 1)', () => {
+    // The "one large bar" bug: an empty daily series + a full 24h minute buffer used to
+    // collapse into a single developing candle. It must now render an empty buffer so 1D
+    // shows the loading state until the aggregated dailies land.
+    const raw = [minute(boundary + 60, 3, 4, 3, 3.5, 10), minute(boundary + 120, 3.5, 5, 3, 4, 20)];
+    expect(assembleDailyBuffer([], raw, boundary)).toEqual([]);
+    expect(buildDailyBuffer([], raw, boundary * 1000 + 3 * 86_400_000)).toEqual([]);
   });
 });

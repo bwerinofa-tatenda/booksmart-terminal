@@ -15,7 +15,7 @@ import { useDataSource } from '../../app/dataSourceContext';
 import type { ProductId } from '../../products/registry';
 import type { ProductFacts } from '../../types/hello';
 import { onEachConnect, runWhenConnected } from '../../services/datasource/connectionGate';
-import { OVERLAY_DEFAULTS, useOverlaySettingsStore } from '../../store/overlaySettings';
+import { OVERLAY_DEFAULTS, useOverlaySettingsStore, type VpLookback } from '../../store/overlaySettings';
 import { getSignalsFor, useSignalStore } from '../../store/signals';
 import { finiteNumber, isArray, isObject } from '../../lib/guard';
 import { parseLadderBuckets, parsePriorDay } from '../../types/guards';
@@ -31,8 +31,10 @@ import type {
   SweepEvent,
   VolumeProfileEvent,
 } from '../../types/events';
+import type { MinuteBar } from './engine/types';
 import type { ChartController } from './ChartController';
 import { composeLevels } from './overlays/compose';
+import { computeClientVp } from './overlays/vpProfile';
 import {
   addFtId,
   createOverlayData,
@@ -43,7 +45,9 @@ import {
   sameReaction,
   type CobBlockLive,
   type DailyLevel,
+  type OverlayLiveData,
   type SignalPinLive,
+  type VpLive,
 } from './overlays/data';
 import { makeLargeTradesOverlay } from './overlays/largeTrades';
 import { makePinsOverlay } from './overlays/pins';
@@ -68,6 +72,55 @@ declare global {
 }
 
 const DAILY_LEVELS_LIMIT = 6; // PDH/PDL + last-5 weekly extremes
+
+/** Fixed-window lookbacks (seconds), ending now. VISIBLE uses the visible bar span. */
+const VP_LOOKBACK_SECONDS: Record<Exclude<VpLookback, 'SESSION' | 'VISIBLE'>, number> = {
+  '4H': 4 * 3600,
+  '8H': 8 * 3600,
+  '24H': 24 * 3600,
+  '72H': 72 * 3600,
+};
+
+/**
+ * Resolve the volume profile for composition (round-3 FIX 4). SESSION returns the
+ * backend `data.vp` (byte-identical to today, marker null). A non-SESSION lookback
+ * recomputes the profile CLIENT-SIDE from the loaded minute bars over the window
+ * (VISIBLE = the visible span) and marks it APPROX — or PARTIAL when the window reaches
+ * before the loaded buffer. An EMPTY window (market closed longer than the lookback, or
+ * the visible span off-buffer) falls back to the SESSION profile but is MARKED `SESSION`
+ * so the gear's lookback is never silently misrepresented (round-3 review #5a). No bin
+ * width yet → silent SESSION fallback (no grid to compute on).
+ */
+export function resolveVp(
+  controller: ChartController,
+  data: OverlayLiveData,
+  lookback: VpLookback,
+): { vp: VpLive | null; marker: string | null } {
+  if (lookback === 'SESSION') return { vp: data.vp, marker: null };
+  const raw = controller.getRawBars();
+  let windowBars: MinuteBar[];
+  let partial = false;
+  if (lookback === 'VISIBLE') {
+    const range = controller.getVisibleRange();
+    if (range.fromTs === null || range.toTs === null) return { vp: data.vp, marker: null };
+    const from = range.fromTs;
+    const to = range.toTs;
+    windowBars = raw.filter((b) => b.time >= from && b.time <= to);
+  } else {
+    const since = Math.floor(Date.now() / 1000) - VP_LOOKBACK_SECONDS[lookback];
+    windowBars = raw.filter((b) => b.time >= since);
+    const oldest = raw.length ? raw[0].time : null;
+    partial = oldest !== null && oldest > since; // window reaches before the loaded buffer
+  }
+  if (windowBars.length === 0) {
+    // The requested lookback window holds no loaded bars — show the SESSION profile but
+    // MARK it so a stale-window fallback isn't passed off as the requested lookback.
+    return { vp: data.vp, marker: data.vp ? 'SESSION' : null };
+  }
+  const vp = computeClientVp(windowBars, data.vpBinWidth);
+  if (vp === null) return { vp: data.vp, marker: null };
+  return { vp, marker: partial ? 'PARTIAL' : 'APPROX' };
+}
 
 function sideBS(side: string): 'B' | 'S' {
   return /sell/i.test(side) ? 'S' : 'B';
@@ -117,6 +170,7 @@ export function useOverlayData(
     const tickOf = () => factsRef.current?.tick_size ?? 0;
 
     const recompose = () => {
+      const { vp, marker } = resolveVp(controller, data, settingsRef.current.keyLevelsGear.vpLookback);
       controller.setLevels(
         composeLevels({
           data,
@@ -124,6 +178,8 @@ export function useOverlayData(
           tickSize: tickOf(),
           lastPrice: controller.lastPrice(),
           nowSec: Date.now() / 1000,
+          vp,
+          vpMarker: marker,
         }),
       );
     };
@@ -162,6 +218,7 @@ export function useOverlayData(
           price: px,
           role: typeof ev.role === 'string' ? ev.role : 'contested',
           persistencePct: finiteNumber(ev.persistence_pct) ?? 0,
+          avgVolume: finiteNumber(ev.avg_volume),
         });
         recompose();
       }),
@@ -376,6 +433,20 @@ export function useOverlayData(
         });
     };
 
+    // VISIBLE VP lookback tracks the viewport, but recompose otherwise runs only on overlay
+    // events / settings changes — pan/zoom would leave the VISIBLE profile lagging the
+    // viewport (round-3 review #5b). Recompute on visible-range change (rAF-coalesced so a
+    // continuous drag collapses to one recompose/frame) while VISIBLE is the active lookback.
+    let visVpRaf = 0;
+    const stopVisibleVp = controller.onVisibleRangeChange(() => {
+      if (settingsRef.current.keyLevelsGear.vpLookback !== 'VISIBLE') return;
+      if (visVpRaf) return;
+      visVpRaf = requestAnimationFrame(() => {
+        visVpRaf = 0;
+        if (dataRef.current === data) recompose();
+      });
+    });
+
     // Bars loaded (initial post-connect / reconnect re-hydrate / scroll-back prepend)
     // → extend overlay coverage over the loaded span.
     const stopHistoryChange = controller.onHistoryChange(() => runOverlayHydrate(false));
@@ -401,6 +472,8 @@ export function useOverlayData(
       for (const u of unsubs) u();
       unsubSignals();
       cleanupDaily();
+      stopVisibleVp();
+      if (visVpRaf) cancelAnimationFrame(visVpRaf);
       stopHistoryChange();
       stopHydrateReconnect();
       if (import.meta.env.DEV) delete window.__overlayProbe;
@@ -424,6 +497,7 @@ export function useOverlayData(
       lqm: settings.lqm,
     });
     controller.setSessionEnabled(toSessionEnabledMap(settings.sessionsGear));
+    const { vp, marker } = resolveVp(controller, dataRef.current, settings.keyLevelsGear.vpLookback);
     controller.setLevels(
       composeLevels({
         data: dataRef.current,
@@ -431,6 +505,8 @@ export function useOverlayData(
         tickSize: facts?.tick_size ?? 0,
         lastPrice: controller.lastPrice(),
         nowSec: Date.now() / 1000,
+        vp,
+        vpMarker: marker,
       }),
     );
     controller.invalidate();

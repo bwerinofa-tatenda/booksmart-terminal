@@ -17,6 +17,8 @@ export interface KeyLevelLive {
   price: number;
   role: string; // support | resistance | contested
   persistencePct: number; // 0..1
+  /** resting size at the zone (wire `avg_volume`); null/absent → label shows %-only. */
+  avgVolume?: number | null;
 }
 
 /** Latest VOLUME_PROFILE structural levels. */
@@ -98,6 +100,9 @@ const FT_ID_CAP = 4096; // bound the FT-id dedup set (cleared on product change;
 export interface OverlayLiveData {
   keyLevels: Map<number, KeyLevelLive>;
   vp: VpLive | null;
+  /** house VP bin width (cluster_ticks × tick_size), captured from a hydrated snapshot's
+   *  price_buckets — feeds the non-SESSION client profile (round-3 FIX 4). */
+  vpBinWidth: number | null;
   dailyRows: DailyLevel[];
   naked: Map<number, NakedEntry>;
   cobBlocks: CobBlockLive[];
@@ -116,6 +121,7 @@ export function createOverlayData(): OverlayLiveData {
   return {
     keyLevels: new Map(),
     vp: null,
+    vpBinWidth: null,
     dailyRows: [],
     naked: new Map(),
     cobBlocks: [],
@@ -134,6 +140,7 @@ export function createOverlayData(): OverlayLiveData {
 export function resetOverlayData(d: OverlayLiveData): void {
   d.keyLevels.clear();
   d.vp = null;
+  d.vpBinWidth = null;
   d.dailyRows = [];
   d.naked.clear();
   d.cobBlocks = [];

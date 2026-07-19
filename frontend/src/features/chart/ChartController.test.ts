@@ -114,6 +114,29 @@ describe('ChartController — history seeding', () => {
   });
 });
 
+describe('ChartController — 1M timeframe (identity aggregation + switch round-trip)', () => {
+  it('1M renders one bar per raw minute (no aggregation)', () => {
+    const { controller } = makeController();
+    controller.replaceMinuteHistory(minuteBars(T0, 600)); // default 5M → 120 bars
+    expect(controller.getVisibleRange().total).toBe(120);
+    controller.setTimeframe('1M');
+    // identity: 600 raw minute bars → 600 1M bars.
+    expect(controller.getTimeframe()).toBe('1M');
+    expect(controller.getVisibleRange().total).toBe(600);
+    expect(lastBar(controller).time).toBe(rawLast(600));
+  });
+
+  it('TF switch round-trips 5M → 1M → 5M', () => {
+    const { controller } = makeController();
+    controller.replaceMinuteHistory(minuteBars(T0, 600));
+    controller.setTimeframe('1M');
+    expect(controller.getVisibleRange().total).toBe(600);
+    controller.setTimeframe('5M');
+    expect(controller.getTimeframe()).toBe('5M');
+    expect(controller.getVisibleRange().total).toBe(120); // back to 5M buckets
+  });
+});
+
 describe('ChartController — reconnect re-hydrate (viewport + collision policy)', () => {
   it('preserves a scrolled-back viewport (no snap to live)', () => {
     const { controller } = makeController();

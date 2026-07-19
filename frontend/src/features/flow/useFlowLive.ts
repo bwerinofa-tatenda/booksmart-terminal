@@ -11,7 +11,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useDataSource } from '../../app/dataSourceContext';
-import { finiteNumber, isObject, str } from '../../lib/guard';
+import { finiteNumber, isArray, isObject, str } from '../../lib/guard';
+import { normalizeHistoryRows } from '../../lib/historyRow';
+import { runWhenConnected } from '../../services/datasource/connectionGate';
 import type { ProductId } from '../../products/registry';
 import { useFlowStore } from '../../store/flow';
 import {
@@ -150,9 +152,13 @@ export function useFlowLive(product: ProductId, enabled: boolean = true): FlowLi
   const [cvdSeries, setCvdSeries] = useState<readonly number[]>([]);
   const [asOf, setAsOf] = useState<number | null>(null);
   const lastSampleRef = useRef(0);
+  // FIX 7: true once ANY SVI frame (live OR the connect-replay cache) has arrived — gates
+  // the closed-market history seed so it never fires or overwrites when a frame exists.
+  const sviSeenRef = useRef(false);
 
   useEffect(() => {
     if (!enabled) return;
+    sviSeenRef.current = false;
     // Advance the freshness stamp to the newest frame ts (epoch seconds) — the "AS OF"
     // annotation; a null/older ts never regresses it.
     const bumpAsOf = (ts: number | null) => {
@@ -177,6 +183,7 @@ export function useFlowLive(product: ProductId, enabled: boolean = true): FlowLi
       }),
       ds.subscribe(product, 'SVI', (ev) => {
         if (!isObject(ev)) return;
+        sviSeenRef.current = true; // live or cached replay — the seed must stand down
         bumpAsOf(finiteNumber(ev.timestamp));
         setSvi(parseSvi(ev));
       }),
@@ -217,8 +224,33 @@ export function useFlowLive(product: ProductId, enabled: boolean = true): FlowLi
         }
       }),
     ];
+
+    // FIX 7 (closed-market backend restart): a FIX-1 deploy empties the in-memory replay
+    // ring, so with the market closed there is neither a live nor a cached SVI frame and
+    // the panel would blank. Seed the newest PERSISTED svi row through the SAME parse path
+    // (+ the AS-OF stamp). Connection-gated (D-H1 pull-only). Guards against a double-fire:
+    // the cached replay lands SYNCHRONOUSLY during subscribe above, so `sviSeenRef` is
+    // already true when a frame exists → no fetch; and the reply is discarded if a frame
+    // arrives before it lands → no overwrite. (COB/DELTA/REGIME: see the run report.)
+    const stopSeed = runWhenConnected(ds, product, () => {
+      if (sviSeenRef.current) return; // a live/cached frame is present → no history fetch
+      void ds
+        .request(product, 'get_history', { domain: 'svi', limit: 1 })
+        .then((reply) => {
+          if (!enabled || sviSeenRef.current) return; // a frame beat us — no double-fire
+          if (!isObject(reply) || !isArray(reply.rows) || reply.rows.length === 0) return;
+          const rows = normalizeHistoryRows(reply.rows as Record<string, unknown>[], 'timestamp');
+          const newest = rows[rows.length - 1]; // ascending → newest last
+          if (!isObject(newest)) return;
+          setSvi(parseSvi(newest));
+          bumpAsOf(finiteNumber(newest.timestamp)); // AS-OF stamp from the seeded row
+        })
+        .catch(() => {});
+    });
+
     return () => {
       for (const u of unsubs) u();
+      stopSeed();
     };
   }, [ds, product, noteFullCvd, noteSession, enabled]);
 

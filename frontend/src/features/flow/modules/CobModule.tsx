@@ -1,8 +1,10 @@
 /**
  * CobModule (#m-cob, span 7) — "ORDER BOOK · COB". Header badge = "{state} {conf}".
  * DepthBar from `balance.bid_pct` (a 0–1 FRACTION → ×100); BID/ASK totals are
- * CLIENT sums over the bins (not on the wire). Null balance → "book empty". Four
- * newest LIQUIDITY_MARKERs + a NEAR-BBO gauge from `near_bid_pct`.
+ * CLIENT sums over the bins (not on the wire). Empty book (frame present, null balance)
+ * → "book empty"; NO frame at all (cob null — closed-market restart, COB is not persisted
+ * so it can't be seeded, round-3 FIX 7) → "no book data · market closed". Four newest
+ * LIQUIDITY_MARKERs + a NEAR-BBO gauge from `near_bid_pct`.
  */
 
 import { Badge } from '../../../components/Badge';
@@ -57,7 +59,11 @@ export function CobModule({
   markers: readonly MarkerView[];
   decimals: number;
 }) {
-  const bidPct = cob?.balance?.bid_pct ?? null; // 0..1 fraction, or null (book empty)
+  const bidPct = cob?.balance?.bid_pct ?? null; // 0..1 fraction, or null (empty book / no frame)
+  // No COB frame at all (cob === null) means the book was never delivered — market closed
+  // after a restart (COB is not persisted → not seedable). A frame with a null balance is a
+  // genuinely EMPTY live book. The two must not read the same (round-3 FIX 7).
+  const noFrame = cob === null;
   const nearBid = cob?.balance?.near_bid_pct ?? null;
   const bidPct100 = bidPct === null ? 0 : Math.round(bidPct * 100);
   const nearPct100 = nearBid === null ? 0 : Math.round(nearBid * 100);
@@ -70,7 +76,7 @@ export function CobModule({
       badge={<Badge variant="neut">{headerBadge(cob?.regime ?? null)}</Badge>}
     >
       {bidPct === null ? (
-        <EmptyState title="book empty" />
+        <EmptyState title={noFrame ? 'no book data · market closed' : 'book empty'} />
       ) : (
         <DepthBar
           bidPct={bidPct * 100}

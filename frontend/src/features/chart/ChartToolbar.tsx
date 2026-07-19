@@ -1,6 +1,6 @@
 /**
- * Chart toolbar (§5 P4a-3) — the mockup `#chartbar`: timeframe set 5M/15M/1H/4H/1D
- * (1D appended — the mockup lacks it, the plan governs), CANDLES/LINE, cursor mode
+ * Chart toolbar (§5 P4a-3) — the mockup `#chartbar`: timeframe set 1M/5M/15M/1H/4H/1D
+ * (1M prepended + 1D appended — the mockup lacks both, the plan governs), CANDLES/LINE, cursor mode
  * crosshair/pointer, the OHLC readout, and the OVERLAYS popover (P4a: CHART TEXT +
  * SCROLL WHEEL; overlay toggles land in P4b). Segment writes go to the SAME
  * per-product `chartSettings` slice the Settings page writes.
@@ -21,6 +21,7 @@ import { OverlayPopover } from './OverlayPopover';
 import './chart.css';
 
 const TF_OPTIONS: readonly SegOption<ChartTf>[] = [
+  { value: '1M', label: '1M' },
   { value: '5M', label: '5M' },
   { value: '15M', label: '15M' },
   { value: '1H', label: '1H' },

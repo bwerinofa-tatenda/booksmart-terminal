@@ -2,7 +2,8 @@
  * Event + signal pins overlay (§5 P4b "Pins"). A registered draw fn in the
  * engine's SINGLE post-price pass (D22 seam — a second synced canvas is
  * FORBIDDEN). Glyph map LOCKED: absorption = square, sweep = diamond, level
- * reaction = flag-triangle (`var(--warn)`), signal = circle (direction color).
+ * reaction = flag-triangle (`var(--warn)`), signal = up/down arrow — a BUY is an
+ * up-arrow (▲, bull color), a SELL a down-arrow (▼, bear color).
  * Absorption/sweep are side-colored and D10-sizable by volume; reactions/signals
  * have no wire volume → static size. NO hover tooltips on any canvas mark (v2.0 —
  * crosshair only). Signal pins ACTIVATE in P9 (SIGNAL_CREATED carries no price;
@@ -106,16 +107,30 @@ function drawReactionPins(dc: DrawContext, pins: readonly ReactionPinLive[]): vo
   }
 }
 
-/** signal — direction-colored circle (P9 supplies the price). */
+/** signal — direction arrow: BUY = up-arrow (▲, bull), SELL = down-arrow (▼, bear).
+ *  Same STATIC_PX size + centered (X,Y) anchor + bg-stroke as the retired circle,
+ *  so hit-testing / positioning is unchanged (P9 supplies the price). */
 function drawSignalPins(dc: DrawContext, pins: readonly SignalPinLive[]): void {
   const { ctx: x, vb, colors: C, px2y, i2x } = dc;
+  const s = STATIC_PX;
   for (const p of pins) {
     const idx = visibleIndexForTs(vb, p.ts);
     if (idx < 0) continue;
     const X = i2x(idx);
     const Y = px2y(p.price);
     x.beginPath();
-    x.arc(X, Y, STATIC_PX, 0, 7);
+    if (p.dir === 'B') {
+      // up arrow (▲) — apex up, base down.
+      x.moveTo(X, Y - s);
+      x.lineTo(X + s, Y + s);
+      x.lineTo(X - s, Y + s);
+    } else {
+      // down arrow (▼) — apex down, base up.
+      x.moveTo(X, Y + s);
+      x.lineTo(X + s, Y - s);
+      x.lineTo(X - s, Y - s);
+    }
+    x.closePath();
     x.fillStyle = p.dir === 'B' ? C.bull : C.bear;
     x.fill();
     x.lineWidth = 1.5;

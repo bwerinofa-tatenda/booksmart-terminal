@@ -19,6 +19,7 @@ const bar = (time: number): MinuteBar => ({
 function spyCtx() {
   const arcs: number[] = [];
   const texts: string[] = [];
+  const moves: { x: number; y: number }[] = [];
   let rects = 0;
   const ctx = {
     beginPath() {},
@@ -28,7 +29,9 @@ function spyCtx() {
     rect() {
       rects += 1;
     },
-    moveTo() {},
+    moveTo(x: number, y: number) {
+      moves.push({ x, y });
+    },
     lineTo() {},
     closePath() {},
     fill() {},
@@ -46,6 +49,7 @@ function spyCtx() {
     ctx: ctx as unknown as CanvasRenderingContext2D,
     arcs,
     texts,
+    moves,
     get rects() {
       return rects;
     },
@@ -157,7 +161,7 @@ describe('pins overlay (glyph map)', () => {
     expect(s.arcs).toHaveLength(0);
   });
 
-  it('absorption → square (rect), signal → circle (arc); per-type gating', () => {
+  it('absorption → square (rect), signal → arrow (triangle, no arc); per-type gating', () => {
     const s = spyCtx();
     makePinsOverlay(() => ({
       absorption: [{ ts: 150, price: 2650, side: 'B', volume: 100 }],
@@ -167,6 +171,30 @@ describe('pins overlay (glyph map)', () => {
       gear: pinsGear({ sweeps: false, reactions: false }),
     })).draw(dc(s.ctx, { pins: true }));
     expect(s.rects).toBe(1); // one absorption square
-    expect(s.arcs).toHaveLength(1); // one signal circle
+    expect(s.arcs).toHaveLength(0); // signals are arrows, not circles
+    expect(s.moves).toHaveLength(1); // one signal-arrow triangle
+  });
+
+  it('signal glyph: BUY → up-arrow (apex above), SELL → down-arrow (apex below)', () => {
+    // px2y = identity, so the apex y is price ± STATIC_PX(8).
+    const buy = spyCtx();
+    makePinsOverlay(() => ({
+      absorption: [],
+      sweeps: [],
+      reactions: [],
+      signals: [{ ts: 250, price: 2651, dir: 'B' }],
+      gear: pinsGear(),
+    })).draw(dc(buy.ctx, { pins: true }));
+    expect(buy.moves[0].y).toBe(2651 - 8); // up-arrow apex ABOVE the price
+
+    const sell = spyCtx();
+    makePinsOverlay(() => ({
+      absorption: [],
+      sweeps: [],
+      reactions: [],
+      signals: [{ ts: 250, price: 2651, dir: 'S' }],
+      gear: pinsGear(),
+    })).draw(dc(sell.ctx, { pins: true }));
+    expect(sell.moves[0].y).toBe(2651 + 8); // down-arrow apex BELOW the price
   });
 });

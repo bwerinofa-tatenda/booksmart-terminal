@@ -18,6 +18,7 @@ from booksmart.core.models import (
     LargeTradeAlertModel,
     UOAEventModel,
 )
+from booksmart.feeds.bars.repository import MinuteBarModel
 from booksmart.websocket.history_api import BadRequestError, HistoryApi
 
 BASE = datetime(2026, 6, 20, 12, 0, 0, tzinfo=timezone.utc)
@@ -294,6 +295,162 @@ async def test_daily_bars_date_keyed_root_prefix(store) -> None:
     # normalize_bar wire shape (feeds the 1D chart).
     assert set(row.keys()) == {"time", "open", "high", "low", "close", "volume", "bidVolume", "askVolume"}
     assert row["close"] == 2350.0
+
+
+# ── daily_bars fallback: aggregate minute_bars into trade-date dailies ────────
+# The daily_bars table is empty (Rithmic quarterly-history ceiling), so the domain
+# aggregates the minute tape into dailies using the house 18:00 ET session convention.
+
+
+def _date_epoch(y: int, m: int, d: int) -> int:
+    return int(datetime(y, m, d, tzinfo=timezone.utc).timestamp())
+
+
+async def _minute(bd, *, ts, o, h, low, c, vol, bid=0, ask=0, instrument="GCQ6") -> None:
+    await _add(
+        bd,
+        MinuteBarModel(
+            timestamp=ts,
+            instrument=instrument,
+            exchange="COMEX",
+            open=o,
+            high=h,
+            low=low,
+            close=c,
+            volume=vol,
+            bid_volume=bid,
+            ask_volume=ask,
+            num_trades=1,
+            source="test",
+        ),
+    )
+
+
+async def test_daily_fallback_aggregates_ohlcv_per_trade_date(store) -> None:
+    bd, api = store
+    # Three minutes on the SAME trade date (June 17, all before 18:00 ET) → one daily.
+    # 10:00 / 11:00 / 12:00 UTC = 06:00 / 07:00 / 08:00 EDT → session date 2026-06-17.
+    await _minute(bd, ts=datetime(2026, 6, 17, 10, 0, tzinfo=timezone.utc), o=100, h=101, low=99, c=100, vol=10, bid=6, ask=4)
+    await _minute(bd, ts=datetime(2026, 6, 17, 11, 0, tzinfo=timezone.utc), o=100, h=105, low=98, c=103, vol=20, bid=11, ask=9)
+    await _minute(bd, ts=datetime(2026, 6, 17, 12, 0, tzinfo=timezone.utc), o=103, h=104, low=97, c=102, vol=30, bid=12, ask=18)
+
+    out = await api.get_history(
+        {"domain": "daily_bars", "root": "GC", "before": int((BASE + timedelta(days=1)).timestamp())}
+    )
+    assert len(out["rows"]) == 1
+    row = out["rows"][0]
+    assert row["time"] == _date_epoch(2026, 6, 17)
+    assert row["open"] == 100.0  # first minute
+    assert row["high"] == 105.0  # max
+    assert row["low"] == 97.0  # min
+    assert row["close"] == 102.0  # last minute
+    assert row["volume"] == 60  # sum
+    assert row["bidVolume"] == 29
+    assert row["askVolume"] == 31
+
+
+async def test_daily_fallback_rollover_boundary_1800_et(store) -> None:
+    bd, api = store
+    # The 18:00 ET session rollover: 17:59 ET vs 18:01 ET on the SAME calendar day land
+    # in DIFFERENT trade dates. June = EDT (UTC-4): 21:59 UTC = 17:59 EDT (session 06-18),
+    # 22:01 UTC = 18:01 EDT (session 06-19).
+    await _minute(bd, ts=datetime(2026, 6, 18, 21, 59, tzinfo=timezone.utc), o=200, h=201, low=199, c=200, vol=5)
+    await _minute(bd, ts=datetime(2026, 6, 18, 22, 1, tzinfo=timezone.utc), o=300, h=301, low=299, c=300, vol=7)
+
+    out = await api.get_history(
+        {"domain": "daily_bars", "root": "GC", "before": int((BASE + timedelta(days=1)).timestamp())}
+    )
+    times = [r["time"] for r in out["rows"]]
+    assert times == [_date_epoch(2026, 6, 18), _date_epoch(2026, 6, 19)]  # ascending, split
+    by_date = {r["time"]: r for r in out["rows"]}
+    assert by_date[_date_epoch(2026, 6, 18)]["close"] == 200.0
+    assert by_date[_date_epoch(2026, 6, 19)]["close"] == 300.0
+
+
+async def test_daily_fallback_count_based_paging_and_empty_floor(store) -> None:
+    bd, api = store
+    # One minute each on three consecutive trade dates (all 12:00 UTC = 08:00 EDT).
+    for day, price in ((15, 150.0), (16, 160.0), (17, 170.0)):
+        await _minute(
+            bd, ts=datetime(2026, 6, day, 12, 0, tzinfo=timezone.utc), o=price, h=price, low=price, c=price, vol=10
+        )
+
+    before = int((BASE + timedelta(days=1)).timestamp())  # after all three
+    page1 = await api.get_history({"domain": "daily_bars", "root": "GC", "before": before, "limit": 2})
+    assert [r["time"] for r in page1["rows"]] == [_date_epoch(2026, 6, 16), _date_epoch(2026, 6, 17)]
+
+    # Page older from the oldest returned trade date's epoch (strictly-before).
+    page2 = await api.get_history(
+        {"domain": "daily_bars", "root": "GC", "before": page1["rows"][0]["time"], "limit": 2}
+    )
+    assert [r["time"] for r in page2["rows"]] == [_date_epoch(2026, 6, 15)]
+
+    # Page to the very start → empty page = end-of-history (empty floor).
+    empty = await api.get_history(
+        {"domain": "daily_bars", "root": "GC", "before": page2["rows"][0]["time"], "limit": 2}
+    )
+    assert empty["rows"] == []
+
+
+async def test_daily_fallback_real_table_wins_over_aggregation(store) -> None:
+    bd, api = store
+    # A real daily_bars row must be returned as-is (no minute aggregation) — the fallback
+    # only fires when the table yields nothing for the request.
+    await _add(
+        bd,
+        DailyBarModel(
+            trade_date=datetime(2026, 6, 17).date(),
+            instrument="GCQ6",
+            open=1.0, high=2.0, low=0.5, close=1.5,
+            volume=999, bid_volume=500, ask_volume=499, source="real",
+        ),
+    )
+    await _minute(bd, ts=datetime(2026, 6, 17, 12, 0, tzinfo=timezone.utc), o=100, h=100, low=100, c=100, vol=10)
+    out = await api.get_history(
+        {"domain": "daily_bars", "root": "GC", "before": int((BASE + timedelta(days=1)).timestamp())}
+    )
+    assert len(out["rows"]) == 1
+    assert out["rows"][0]["close"] == 1.5  # the REAL row, not the aggregated 100.0
+
+
+async def test_daily_fallback_dedups_roll_overlap_to_higher_volume_contract(store) -> None:
+    bd, api = store
+    # Two contracts trade on the SAME trade date (roll overlap) at DIFFERENT price ladders
+    # (contango). The fallback must keep the higher-volume contract per date — NOT blend the
+    # two ladders (mirrors the real-table `_dedup_date_rows`).
+    await _minute(
+        bd, ts=datetime(2026, 6, 17, 10, 0, tzinfo=timezone.utc),
+        o=100, h=101, low=99, c=100, vol=5, instrument="GCQ6",
+    )
+    await _minute(
+        bd, ts=datetime(2026, 6, 17, 11, 0, tzinfo=timezone.utc),
+        o=2100, h=2105, low=2098, c=2103, vol=50, instrument="GCZ6",
+    )
+    out = await api.get_history(
+        {"domain": "daily_bars", "root": "GC", "before": int((BASE + timedelta(days=1)).timestamp())}
+    )
+    assert len(out["rows"]) == 1
+    row = out["rows"][0]
+    # GCZ6 (higher volume) wins the date; a blend would give high=2105, low=99, volume=55.
+    assert row["high"] == 2105.0
+    assert row["low"] == 2098.0
+    assert row["close"] == 2103.0
+    assert row["volume"] == 50
+
+
+async def test_daily_fallback_memoizes_by_before_date(store) -> None:
+    bd, api = store
+    await _minute(bd, ts=datetime(2026, 6, 17, 12, 0, tzinfo=timezone.utc), o=100, h=101, low=99, c=100, vol=10)
+    before = int((BASE + timedelta(days=1)).timestamp())
+    first = await api.get_history({"domain": "daily_bars", "root": "GC", "before": before})
+    assert first["rows"][0]["high"] == 101.0
+
+    # Mutate the tape (a higher high on the SAME completed date) then re-query with the same
+    # before-date: the memo returns the prior scan (completed sessions are immutable), proving
+    # the fallback is not re-scanning the whole tape on every 1D entry.
+    await _minute(bd, ts=datetime(2026, 6, 17, 13, 0, tzinfo=timezone.utc), o=100, h=200, low=99, c=150, vol=10)
+    second = await api.get_history({"domain": "daily_bars", "root": "GC", "before": before})
+    assert second["rows"][0]["high"] == 101.0  # cached — no re-scan
 
 
 # ── options_strikes: dte REQUIRED + band + cap ───────────────────────────────

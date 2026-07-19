@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { priorDailyClose, tradingDayStartEpoch } from './tradingDay';
+import { currentSessionAnchor, priorDailyClose, tradingDayStartEpoch } from './tradingDay';
 
 // A fixed wall clock: 2026-07-13T10:00:00Z (before 21:00 UTC → boundary is the
 // PREVIOUS day's 21:00).
@@ -13,6 +13,32 @@ describe('tradingDayStartEpoch', () => {
   it('uses today 21:00 UTC once past it', () => {
     const afterOpen = Date.UTC(2026, 6, 13, 22, 0, 0);
     expect(tradingDayStartEpoch(afterOpen)).toBe(Math.floor(Date.UTC(2026, 6, 13, 21, 0, 0) / 1000));
+  });
+});
+
+describe('currentSessionAnchor (house 18:00 ET trade-date convention)', () => {
+  it('EDT afternoon: open = prior 18:00 ET, stamp = midnight-UTC of the current trade date', () => {
+    // Fri 2026-07-17 14:00 ET = 18:00 UTC (EDT). Session opened Thu 18:00 ET = Thu 22:00 UTC;
+    // trade date Fri 2026-07-17 → stamp Fri 00:00 UTC.
+    const { openEpoch, tradeDateEpoch } = currentSessionAnchor(Date.UTC(2026, 6, 17, 18, 0, 0));
+    expect(openEpoch).toBe(Math.floor(Date.UTC(2026, 6, 16, 22, 0, 0) / 1000));
+    expect(tradeDateEpoch).toBe(Math.floor(Date.UTC(2026, 6, 17, 0, 0, 0) / 1000));
+  });
+
+  it('after 18:00 ET: open rolls to today 18:00 ET, trade date to tomorrow', () => {
+    // Tue 2026-07-14 18:05 ET = 22:05 UTC (EDT). Session opened Tue 18:00 ET = 22:00 UTC;
+    // trade date Wed 2026-07-15 → stamp Wed 00:00 UTC.
+    const { openEpoch, tradeDateEpoch } = currentSessionAnchor(Date.UTC(2026, 6, 14, 22, 5, 0));
+    expect(openEpoch).toBe(Math.floor(Date.UTC(2026, 6, 14, 22, 0, 0) / 1000));
+    expect(tradeDateEpoch).toBe(Math.floor(Date.UTC(2026, 6, 15, 0, 0, 0) / 1000));
+  });
+
+  it('EST (winter): the 18:00 ET open is DST-correct at 23:00 UTC', () => {
+    // Mon 2026-01-05 12:00 ET = 17:00 UTC (EST, UTC-5). Session opened Sun 18:00 ET = Sun
+    // 23:00 UTC; trade date Mon 2026-01-05 → stamp Mon 00:00 UTC.
+    const { openEpoch, tradeDateEpoch } = currentSessionAnchor(Date.UTC(2026, 0, 5, 17, 0, 0));
+    expect(openEpoch).toBe(Math.floor(Date.UTC(2026, 0, 4, 23, 0, 0) / 1000));
+    expect(tradeDateEpoch).toBe(Math.floor(Date.UTC(2026, 0, 5, 0, 0, 0) / 1000));
   });
 });
 

@@ -32,10 +32,13 @@ import json
 import logging
 import time
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable
 
 from sqlalchemy import select
+
+from booksmart.core.market_hours import ET_TZ
+from booksmart.feeds.bars.repository import MinuteBarModel
 
 from booksmart.core.booksmart_data_models import (
     BdRegimeTransitionModel,
@@ -125,6 +128,37 @@ def _date_epoch(value: date | None) -> int | None:
     if value is None:
         return None
     return int(datetime(value.year, value.month, value.day, tzinfo=timezone.utc).timestamp())
+
+
+def _session_trade_date(ts: datetime) -> date:
+    """CME/COMEX trade date of a bar's UTC timestamp — the house 18:00 ET session
+    convention. MIRRORS ``ai/specialists/runtime.py`` ``_session_date`` (source of
+    truth): the session for trade date ``d`` opens 18:00 ET the prior calendar day, so
+    an 18:00-or-later ET bar belongs to the NEXT calendar day's session. Computed in
+    Python (zoneinfo ET) rather than SQL because DST-correct session bucketing is not
+    portably expressible across the sqlite test harness (no tz database) and Postgres."""
+    if ts.tzinfo is None:
+        # sqlite (test harness) round-trips DateTime(timezone=True) as naive UTC; treat
+        # naive as UTC (as runtime._session_date does) so astimezone never assumes local.
+        ts = ts.replace(tzinfo=timezone.utc)
+    et = ts.astimezone(ET_TZ)
+    if et.hour >= 18:
+        return et.date() + timedelta(days=1)
+    return et.date()
+
+
+# Minute-scan lookback (in days) when aggregating minute_bars into the daily fallback:
+# enough calendar days to yield ``limit`` COMPLETE trade dates (weekend-padded) so the
+# returned page is never a partial oldest session.
+_DAILY_AGG_LOOKBACK_MULT = 2
+_DAILY_AGG_LOOKBACK_PAD_DAYS = 7
+# The daily fallback folds the whole minute tape in Python (trade-date bucketing is ET-DST
+# dependent, not portably expressible in SQL across the sqlite test harness and Postgres),
+# so each 1D hydrate/page re-scans it. Memoize per (key, before-date, since-date, limit): a
+# completed trade date's minutes are immutable, so a short TTL keeps repeated 1D entries off
+# the tape without a stale window that matters for daily bars.
+_DAILY_AGG_CACHE_TTL_S = 60.0
+_DAILY_AGG_CACHE_MAX = 16
 
 
 # ── History row normalizers (shape parity with the live serializers) ─────────
@@ -969,6 +1003,8 @@ class HistoryApi:
         self._pg = pg_session_factory
         self._bd = bd_session_factory
         self._bar_repo = bar_repo
+        # daily-fallback memo (finding: uncached full-tape scan per 1D request).
+        self._daily_agg_cache: dict[tuple, tuple[float, list]] = {}
 
     # ── get_history ─────────────────────────────────────────────────────────
 
@@ -995,10 +1031,171 @@ class HistoryApi:
         rows = await self._load_rows(
             domain_name, spec, key, before_epoch, since_epoch, limit, msg
         )
+        if domain_name == "daily_bars" and not rows:
+            # Rithmic daily replay returned nothing (quarterly-history ceiling → the
+            # daily_bars table is empty), so synthesize dailies by aggregating the
+            # minute_bars tape into trade-date OHLCV. Paging/shape are identical to the
+            # real table (count-based before/limit, ascending, normalize_bar wire shape).
+            agg_pairs = await self._aggregate_daily_from_minutes(
+                key, before_epoch, since_epoch, limit
+            )
+            if agg_pairs:
+                logger.info(
+                    "history.daily_bars_aggregated_from_minutes rows=%d", len(agg_pairs)
+                )
+            return {
+                "instrument": (key or "").rstrip("%"),
+                "rows": _apply_byte_budget(agg_pairs),
+            }
         pairs = [(getattr(row, spec.ts_attr), spec.normalize(row)) for row in rows]
         if spec.date_keyed and spec.keying == "futures":
             pairs = self._dedup_date_rows(pairs, rows)
         return {"instrument": (key or "").rstrip("%"), "rows": _apply_byte_budget(pairs)}
+
+    async def _aggregate_daily_from_minutes(
+        self,
+        key: str | None,
+        before_epoch: int,
+        since_epoch: int | None,
+        limit: int,
+    ) -> list[tuple[date, dict]]:
+        """Aggregate ``minute_bars`` into trade-date dailies (daily_bars fallback).
+
+        Buckets each minute bar by its house trade date (``_session_trade_date`` — the
+        18:00 ET session convention) and folds OHLCV: first open, max high, min low, last
+        close, summed volume/bid/ask. Count-based paging mirrors the real daily domain —
+        the ``limit`` newest trade dates STRICTLY BEFORE ``before`` (optionally at/after
+        ``since``), returned ascending. Reads are tolerant (PG down → empty page).
+        """
+        if self._pg is None or not key:
+            return []
+        before_dt = datetime.fromtimestamp(before_epoch, tz=timezone.utc)
+        before_date = before_dt.date()
+        since_dt = (
+            datetime.fromtimestamp(since_epoch, tz=timezone.utc)
+            if since_epoch is not None
+            else None
+        )
+        since_date = since_dt.date() if since_dt is not None else None
+
+        # Memo hit: the returned complete-trade-date set depends only on before_DATE (the
+        # time-of-day of `before` never changes which whole sessions clear the strictly-before
+        # cut), so repeated 1D hydrates in a day reuse one tape scan.
+        cache_key = (key, before_date, since_date, limit)
+        now_mono = time.monotonic()
+        cached = self._daily_agg_cache.get(cache_key)
+        if cached is not None and cached[0] > now_mono:
+            return cached[1]
+
+        # Bound the minute scan: `since` when given, else far enough back to cover `limit`
+        # complete trade dates (weekend-padded). The window fetches MORE dates than it
+        # returns, so the oldest returned date is always a complete session.
+        lower_dt = (
+            since_dt
+            if since_dt is not None
+            else before_dt
+            - timedelta(days=_DAILY_AGG_LOOKBACK_MULT * limit + _DAILY_AGG_LOOKBACK_PAD_DAYS)
+        )
+        model = MinuteBarModel
+        stmt = (
+            select(
+                model.timestamp,
+                model.instrument,
+                model.open,
+                model.high,
+                model.low,
+                model.close,
+                model.volume,
+                model.bid_volume,
+                model.ask_volume,
+            )
+            .where(
+                model.instrument.like(key),
+                model.timestamp < before_dt,
+                model.timestamp >= lower_dt,
+            )
+            .order_by(model.timestamp)  # ascending → first-seen = open, last = close
+        )
+        try:
+            async with self._pg() as session:
+                minute_rows = (await session.execute(stmt)).all()
+        except Exception:
+            logger.warning("history.daily_bars_minute_aggregate_failed", exc_info=True)
+            return []
+
+        # Fold per (trade_date, CONTRACT): a root-prefix ("GC%") match spans contract rolls,
+        # so two contracts can trade on one date at different price levels. Aggregate each
+        # contract's OHLCV first, then keep the higher-volume contract per date — mirroring
+        # the real-table path's ``_dedup_date_rows`` so the fallback never blends a roll's
+        # two price ladders into one contango-gapped bar.
+        per_contract: dict[tuple[date, str], dict] = {}
+        for ts, instrument, open_, high, low, close, volume, bid_volume, ask_volume in minute_rows:
+            trade_date = _session_trade_date(ts)
+            if trade_date >= before_date:  # strictly-before paging (mirrors trade_date < before)
+                continue
+            if since_date is not None and trade_date < since_date:
+                continue
+            o, h, low_f, c = float(open_), float(high), float(low), float(close)
+            vol, bidv, askv = int(volume or 0), int(bid_volume or 0), int(ask_volume or 0)
+            bar_key = (trade_date, instrument)
+            existing = per_contract.get(bar_key)
+            if existing is None:
+                per_contract[bar_key] = {
+                    "open": o, "high": h, "low": low_f, "close": c,
+                    "volume": vol, "bid": bidv, "ask": askv,
+                }
+            else:
+                if h > existing["high"]:
+                    existing["high"] = h
+                if low_f < existing["low"]:
+                    existing["low"] = low_f
+                existing["close"] = c  # rows are ascending → last wins
+                existing["volume"] += vol
+                existing["bid"] += bidv
+                existing["ask"] += askv
+
+        # Collapse to one bar per trade date: the higher-volume contract wins (ties keep the
+        # first-seen contract, as ``_dedup_date_rows`` does).
+        buckets: dict[date, dict] = {}
+        for (trade_date, _instrument), bar in per_contract.items():
+            winner = buckets.get(trade_date)
+            if winner is None or bar["volume"] > winner["volume"]:
+                buckets[trade_date] = bar
+
+        ordered = sorted(buckets)  # ascending trade dates
+        if len(ordered) > limit:
+            ordered = ordered[-limit:]  # newest `limit`, ascending
+        result = [
+            (
+                trade_date,
+                {
+                    "time": _date_epoch(trade_date),
+                    "open": buckets[trade_date]["open"],
+                    "high": buckets[trade_date]["high"],
+                    "low": buckets[trade_date]["low"],
+                    "close": buckets[trade_date]["close"],
+                    "volume": buckets[trade_date]["volume"],
+                    "bidVolume": buckets[trade_date]["bid"],
+                    "askVolume": buckets[trade_date]["ask"],
+                },
+            )
+            for trade_date in ordered
+        ]
+        self._store_daily_agg_cache(cache_key, now_mono, result)
+        return result
+
+    def _store_daily_agg_cache(
+        self, cache_key: tuple, now_mono: float, result: list
+    ) -> None:
+        """Memoize a daily-fallback result with a TTL, pruning expired/oldest entries so the
+        cache stays bounded (paging visits a handful of before-dates per session)."""
+        cache = self._daily_agg_cache
+        cache[cache_key] = (now_mono + _DAILY_AGG_CACHE_TTL_S, result)
+        if len(cache) > _DAILY_AGG_CACHE_MAX:
+            for stale in [k for k, (exp, _) in cache.items() if exp <= now_mono]:
+                cache.pop(stale, None)
+            while len(cache) > _DAILY_AGG_CACHE_MAX:
+                cache.pop(next(iter(cache)), None)  # drop oldest inserted
 
     async def _resolve_key(
         self,

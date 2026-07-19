@@ -32,6 +32,7 @@ import {
   type ReactionPinLive,
 } from './data';
 import { roundToTick } from './format';
+import { deriveBinWidth } from './vpProfile';
 
 /** A key-level history batch reads the widest client cap; the ring domains read their
  *  own ring cap (a full day may exceed it — the newest survive). */
@@ -235,6 +236,8 @@ function applyKeyLevels(data: OverlayLiveData, raw: Record<string, unknown>[], t
       price: px,
       role: typeof r.role === 'string' ? r.role : 'contested',
       persistencePct: finiteNumber(r.persistence_pct) ?? 0,
+      // history normalizer carries avg_volume (history_api normalize_key_level_history).
+      avgVolume: finiteNumber(r.avg_volume),
     });
     any = true;
   }
@@ -263,5 +266,10 @@ function applyVolumeProfile(data: OverlayLiveData, raw: Record<string, unknown>[
     sessionLow: sl,
     priorDay: prior ? { poc: prior.poc, vah: prior.vah, val: prior.val } : null,
   };
+  // Capture the house VP bin width from the snapshot's per-bin distribution — the ONLY
+  // frontend source of the grid step (the live VOLUME_PROFILE frame omits price_buckets).
+  // Feeds the non-SESSION client profile (round-3 FIX 4); a null keeps the prior value.
+  const binWidth = deriveBinWidth(newest.price_buckets);
+  if (binWidth !== null) data.vpBinWidth = binWidth;
   return true;
 }

@@ -1,8 +1,8 @@
 /**
  * 1-min → timeframe aggregation (§5 P4a). 5M/15M/1H/4H bucket the shared 1-min
  * buffer by `floor(epoch / tf_seconds)`; 1D is `get_history daily_bars` pages
- * plus a developing last candle aggregated from today's 1-min buffer (trading day
- * starts 21:00 UTC — HELLO SYDNEY open).
+ * plus a developing last candle aggregated from the current session's 1-min buffer
+ * (the house 18:00 ET trade-date convention — `currentSessionAnchor`).
  *
  * CARRY-IN (P3-review): history-row `ts`/`timestamp`/`time` values are normalized
  * to epoch SECONDS here (ISO → epoch, ms → s) so a bar's identity is the SAME
@@ -10,10 +10,13 @@
  * tick — live/backfill dedup keys on that normalized `time`.
  */
 
-import { tradingDayStartEpoch } from '../../products/tradingDay';
+import { currentSessionAnchor } from '../../products/tradingDay';
 import type { ChartTf, MinuteBar } from './engine/types';
 
 export const TF_SECONDS: Record<ChartTf, number> = {
+  // 1M = identity bucketing of the raw 1-min buffer (floor(epoch/60)·60 is already
+  // the bar time, so aggregateBars(raw, 60) returns the raw bars unchanged).
+  '1M': 60,
   '5M': 300,
   '15M': 900,
   '1H': 3600,
@@ -116,16 +119,18 @@ export function aggregateBars(rawBars: readonly MinuteBar[], tfSeconds: number):
 
 /**
  * 1D buffer: the `daily_bars` rows (ascending) plus a developing last candle
- * aggregated from today's 1-min buffer, where "today" starts at the most recent
- * 21:00 UTC boundary. The developing candle's time = that trading-day-start epoch
- * (kept strictly newer than the last daily row so it appends cleanly).
+ * aggregated from the CURRENT session's 1-min buffer. The session opens at the most
+ * recent 18:00 ET (`currentSessionAnchor.openEpoch` — the minute-selection cutoff) and
+ * the candle is stamped at its trade date's midnight-UTC (`tradeDateEpoch`), one daily
+ * grid step above the last server daily so it appends cleanly without double-counting.
  */
 export function buildDailyBuffer(
   dailyRows: unknown,
   rawBars: readonly MinuteBar[],
   nowMs: number = Date.now(),
 ): MinuteBar[] {
-  return assembleDailyBuffer(normalizeBarRows(dailyRows), rawBars, tradingDayStartEpoch(nowMs));
+  const { openEpoch, tradeDateEpoch } = currentSessionAnchor(nowMs);
+  return assembleDailyBuffer(normalizeBarRows(dailyRows), rawBars, openEpoch, tradeDateEpoch);
 }
 
 /** First index of `bars` (ascending by time) with `time >= boundary`, or length. */
@@ -141,19 +146,29 @@ function firstIndexAtOrAfter(bars: readonly MinuteBar[], boundary: number): numb
 }
 
 /**
- * Assemble the 1D buffer from PRE-NORMALIZED daily rows + the raw 1-min buffer,
- * given the trading-day boundary. The developing candle is aggregated ONLY over
- * today's minute slice (binary-searched suffix — never re-normalizes the daily
- * rows nor allocates a filter over the whole raw buffer), so it is cheap enough
- * to call on every live tick on 1D. Behavior is identical to the pre-P4 full
- * rebuild: no live tail → the daily rows unchanged; a developing candle not
+ * Assemble the 1D buffer from PRE-NORMALIZED daily rows + the raw 1-min buffer.
+ * `boundary` = the session-open cutoff (raw bars at/after it form the developing candle);
+ * `stamp` = the candle's bar time (defaults to `boundary` for callers that share one
+ * epoch, e.g. tests). Production passes the house 18:00 ET anchor: `boundary` =
+ * `currentSessionAnchor.openEpoch`, `stamp` = its `tradeDateEpoch`, so the candle sits on
+ * the daily grid one step above the last server daily and the prior session's final
+ * (sub-18:00-ET) bar is NOT re-counted. The developing candle is aggregated ONLY over the
+ * current-session minute slice (binary-searched suffix — never re-normalizes the daily
+ * rows nor allocates a filter over the whole raw buffer), so it is cheap enough to call on
+ * every live tick on 1D. No live tail → the daily rows unchanged; a developing candle not
  * strictly newer than the last daily row merges into it rather than mis-ordering.
  */
 export function assembleDailyBuffer(
   dailyNormalized: readonly MinuteBar[],
   rawBars: readonly MinuteBar[],
   boundary: number,
+  stamp: number = boundary,
 ): MinuteBar[] {
+  // No server dailies yet (Rithmic daily ceiling / the daily_bars reply still in
+  // flight): render NOTHING rather than collapsing the whole 24h minute buffer into a
+  // single developing mega-bar (the round-3 FIX 1 "one large bar" root cause). 1D shows
+  // its loading state until the aggregated dailies land, then developing appends below.
+  if (dailyNormalized.length === 0) return [];
   const start = firstIndexAtOrAfter(rawBars, boundary);
   if (start >= rawBars.length) return dailyNormalized.slice();
 
@@ -174,7 +189,7 @@ export function assembleDailyBuffer(
     askVolume += b.askVolume;
   }
   const developing: MinuteBar = {
-    time: boundary,
+    time: stamp,
     open: first.open,
     high,
     low,
