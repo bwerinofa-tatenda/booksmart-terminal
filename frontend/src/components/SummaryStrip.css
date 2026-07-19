@@ -2,4 +2,5 @@
 .strip .title{font-size:0.625rem;letter-spacing:.18em;color:var(--ink-low);font-weight:600;margin-right:6px;font-family:var(--font-mono)}
 .live{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:0.59375rem;letter-spacing:.14em;color:var(--ink-mid);font-family:var(--font-mono)}
 .live .dot{width:6px;height:6px;border-radius:50%;background:var(--bull)}
+.live .dot.down{background:var(--bear);box-shadow:0 0 0 3px color-mix(in srgb,var(--bear) 18%,transparent);animation:none}
 @media (prefers-reduced-motion:no-preference){.live .dot{animation:pulse 2s infinite}@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}}

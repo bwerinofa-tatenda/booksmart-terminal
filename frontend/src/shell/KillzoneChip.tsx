@@ -8,8 +8,8 @@ import { useMarketState } from './useMarketState';
  * market is open, so a weekend / market-closed gap leaves the last frame re-served
  * forever; instead of freezing on a stale name, a closed market — a frame OLDER than
  * the hook's staleness floor, OR no frame at all (fresh deploy / cleared state) —
- * renders the session slot as `C` (styled EXACTLY like a live session name — the
- * NY/LON idiom). A fresh frame resumes the live name at reopen.
+ * renders the session slot as the no-data dash `—` (operator 2026-07-19; the strip's
+ * MARKET CLOSED badge carries the closed state). A fresh frame resumes the name at reopen.
  *
  * Display-only: the flow dashboard's own killzone state (useFlowLive) and the chart
  * session bands (HELLO `sessions`) are untouched — only this chip's rendering knows
@@ -19,7 +19,7 @@ import { useMarketState } from './useMarketState';
 export function KillzoneChip() {
   const { name, open } = useMarketState();
 
-  // Closed = stale OR absent (both are `!open` per useMarketState) → `C`.
-  if (!open) return <Chip k="KZ">C</Chip>;
+  // Closed = stale OR absent (both are `!open` per useMarketState) → the no-data dash.
+  if (!open) return <Chip k="KZ">—</Chip>;
   return <Chip k="KZ">{name ?? '—'}</Chip>;
 }

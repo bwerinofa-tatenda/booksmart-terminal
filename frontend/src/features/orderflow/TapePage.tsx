@@ -16,6 +16,7 @@ import { Chip } from '../../components/Chip';
 import { EmptyState } from '../../components/EmptyState';
 import { RangePicker, type TimeContext } from '../../components/RangePicker';
 import { SummaryStrip } from '../../components/SummaryStrip';
+import { useMarketState } from '../../shell/useMarketState';
 import { KillzoneChip } from '../../shell/KillzoneChip';
 import { useProduct, useProductFacts } from '../../products/productContext';
 import { tradingDayStartEpoch } from '../../products/tradingDay';
@@ -116,10 +117,11 @@ function OrderflowDashboard({ product }: { product: ProductId }) {
   const setMinSize = (minSize: number) => setFilter((f) => ({ ...f, minSize }));
 
   const onLocate = (tsEpoch: number) => navigate(`/${product}/chart?t=${tsEpoch}`);
+  const market = useMarketState();
 
   return (
     <section className="page tp-page">
-      <SummaryStrip title="ORDERFLOW">
+      <SummaryStrip title="ORDERFLOW" marketOpen={market.open}>
         <Chip k="EV/HR">{strip.evPerHour}</Chip>
         <Chip k="FT RATE">{pctChip(strip.ftRatePct)}</Chip>
         <Chip k="HELD">{pctChip(strip.heldPct)}</Chip>

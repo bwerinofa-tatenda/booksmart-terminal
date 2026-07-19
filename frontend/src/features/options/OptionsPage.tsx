@@ -13,6 +13,7 @@
 
 import { Chip } from '../../components/Chip';
 import { SummaryStrip } from '../../components/SummaryStrip';
+import { useMarketState } from '../../shell/useMarketState';
 import { KillzoneChip } from '../../shell/KillzoneChip';
 import { fmtDeltaCompact, fmtPrice } from '../../products/format';
 import { useProduct, useProductFacts } from '../../products/productContext';
@@ -58,10 +59,12 @@ function OptionsDashboard({ product }: { product: ProductId }) {
       return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m`;
     })();
 
+  const market = useMarketState();
+
   return (
     <section className="page">
       <div className="dash">
-        <SummaryStrip title="OPTIONS">
+        <SummaryStrip title="OPTIONS" marketOpen={market.open}>
           <Chip k="NET GEX" goto="m-gex">
             {netGex}
           </Chip>

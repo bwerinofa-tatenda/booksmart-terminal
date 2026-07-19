@@ -8,24 +8,31 @@ export interface SummaryStripProps {
   children?: ReactNode;
   /** Show the LIVE pulse dot (default true). */
   live?: boolean;
+  /** Market state (from `useMarketState().open`): true → green pulsing LIVE,
+   *  false → red steady MARKET CLOSED. Omitted → the legacy static LIVE badge
+   *  (dev-only surfaces without the product/data contexts). */
+  marketOpen?: boolean;
   /** Muted note after the LIVE label. */
   note?: string;
-  /** Freshness annotation (e.g. "AS OF 20:59 UTC") — the last-info timestamp for a
+  /** Freshness annotation (e.g. "AS OF FRI 20:59 UTC") — the last-info timestamp for a
    *  market-closed page. Tertiary text; omitted until a frame is seen. */
   asOf?: string;
 }
 
 /** Sticky per-section summary strip (§3.3) with backdrop blur and a LIVE pulse
- *  dot; the pulse animation only runs when prefers-reduced-motion allows it. */
-export function SummaryStrip({ title, children, live = true, note, asOf }: SummaryStripProps) {
+ *  dot; the pulse animation only runs when prefers-reduced-motion allows it.
+ *  With `marketOpen` wired, the badge mirrors the market state instead of the
+ *  static design-era LIVE label. */
+export function SummaryStrip({ title, children, live = true, marketOpen, note, asOf }: SummaryStripProps) {
+  const closed = marketOpen === false;
   return (
     <div className="strip">
       <span className="title">{title}</span>
       {children}
       {live && (
         <span className="live">
-          <span className="dot" data-testid="live-dot" />
-          LIVE
+          <span className={closed ? 'dot down' : 'dot'} data-testid="live-dot" />
+          {closed ? 'MARKET CLOSED' : 'LIVE'}
           {note !== undefined && <span className="low"> · {note}</span>}
           {asOf !== undefined && <span className="low"> · {asOf}</span>}
         </span>

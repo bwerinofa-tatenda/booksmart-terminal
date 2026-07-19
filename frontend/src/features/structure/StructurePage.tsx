@@ -12,6 +12,7 @@
 import { useMemo } from 'react';
 import { Chip } from '../../components/Chip';
 import { SummaryStrip } from '../../components/SummaryStrip';
+import { useMarketState } from '../../shell/useMarketState';
 import { KillzoneChip } from '../../shell/KillzoneChip';
 import { fmtPrice } from '../../products/format';
 import { useProduct, useProductFacts } from '../../products/productContext';
@@ -65,11 +66,12 @@ function StructureDashboard({ product }: { product: ProductId }) {
       : '—';
   const liveSession = live.sessions.find((s) => s.status === 'LIVE') ?? null;
   const rangeChip = liveSession?.range == null ? '—' : liveSession.range.toFixed(decimals);
+  const market = useMarketState();
 
   return (
     <section className="page">
       <div className="dash">
-        <SummaryStrip title="STRUCTURE">
+        <SummaryStrip title="STRUCTURE" marketOpen={market.open}>
           <Chip k="POC" goto="m-profile">
             {pocChip}
           </Chip>

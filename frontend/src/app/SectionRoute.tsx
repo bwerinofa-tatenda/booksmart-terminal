@@ -2,6 +2,7 @@ import { Navigate, useParams } from 'react-router';
 import { EmptyState } from '../components/EmptyState';
 import { SummaryStrip } from '../components/SummaryStrip';
 import { KillzoneChip } from '../shell/KillzoneChip';
+import { useMarketState } from '../shell/useMarketState';
 import { ChartPage } from '../features/chart/ChartPage';
 import { FlowPage } from '../features/flow/FlowPage';
 import { TapePage } from '../features/orderflow/TapePage';
@@ -29,11 +30,18 @@ export function SectionRoute() {
   if (section === 'structure') return <StructurePage />;
   if (section === 'options') return <OptionsPage />;
   if (section === 'intel') return <IntelPage />;
+  return <PlaceholderSection def={def} product={product} />;
+}
+
+/** Placeholder body for not-yet-built sections — a separate component so the
+ *  market-state hook sits above SectionRoute's early returns (rules of hooks). */
+function PlaceholderSection({ def, product }: { def: (typeof SECTIONS)[number]; product: string }) {
+  const market = useMarketState();
   const Icon = def.icon;
   return (
     <section className="page">
       <div className="dash">
-        <SummaryStrip title={def.title}>
+        <SummaryStrip title={def.title} marketOpen={market.open}>
           {/* key by product so the chip remounts fresh on switch (no stale name) */}
           <KillzoneChip key={product} />
         </SummaryStrip>

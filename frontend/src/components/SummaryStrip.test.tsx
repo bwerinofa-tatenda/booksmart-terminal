@@ -29,4 +29,19 @@ describe('SummaryStrip', () => {
     render(<SummaryStrip title="FLOW" note="range picker on expand" />);
     expect(screen.getByText(/range picker on expand/)).toBeInTheDocument();
   });
+
+  it('marketOpen=false renders MARKET CLOSED with the down dot (note + asOf kept)', () => {
+    render(<SummaryStrip title="FLOW" marketOpen={false} note="range picker on expand" asOf="AS OF FRI 20:46 UTC" />);
+    expect(screen.getByText('MARKET CLOSED')).toBeInTheDocument();
+    expect(screen.queryByText('LIVE')).toBeNull();
+    expect(screen.getByTestId('live-dot')).toHaveClass('down');
+    expect(screen.getByText(/range picker on expand/)).toBeInTheDocument();
+    expect(screen.getByText(/AS OF FRI 20:46 UTC/)).toBeInTheDocument();
+  });
+
+  it('marketOpen=true renders LIVE with the pulse dot', () => {
+    render(<SummaryStrip title="FLOW" marketOpen />);
+    expect(screen.getByText('LIVE')).toBeInTheDocument();
+    expect(screen.getByTestId('live-dot')).not.toHaveClass('down');
+  });
 });

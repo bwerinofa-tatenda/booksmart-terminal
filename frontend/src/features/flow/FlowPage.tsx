@@ -9,6 +9,7 @@ import type { ReactNode } from 'react';
 import { Chip } from '../../components/Chip';
 import { SummaryStrip } from '../../components/SummaryStrip';
 import { KillzoneChip } from '../../shell/KillzoneChip';
+import { useMarketState } from '../../shell/useMarketState';
 import { fmtDeltaCompact, fmtSigned } from '../../products/format';
 import { useProduct, useProductFacts } from '../../products/productContext';
 import type { ProductId } from '../../products/registry';
@@ -78,24 +79,28 @@ function BookChip({ live }: { live: ReturnType<typeof useFlowLive> }) {
   );
 }
 
-/** UTC HH:MM clock for the "AS OF" freshness annotation (frame ts → epoch seconds). */
+const UTC_DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+
+/** UTC "FRI 20:46 UTC" clock for the "AS OF" freshness annotation (frame ts →
+ *  epoch seconds). The day prefix makes a weekend-stale stamp unmistakable. */
 function fmtClockUtc(tsSec: number): string {
   const d = new Date(tsSec * 1000);
   const hh = String(d.getUTCHours()).padStart(2, '0');
   const mm = String(d.getUTCMinutes()).padStart(2, '0');
-  return `${hh}:${mm} UTC`;
+  return `${UTC_DAYS[d.getUTCDay()]} ${hh}:${mm} UTC`;
 }
 
 function FlowDashboard({ product }: { product: ProductId }) {
   const facts = useProductFacts(product);
   const decimals = facts?.price_decimals ?? 2;
   const live = useFlowLive(product);
+  const market = useMarketState();
   const asOf = live.asOf !== null ? `AS OF ${fmtClockUtc(live.asOf)}` : undefined;
 
   return (
     <section className="page">
       <div className="dash">
-        <SummaryStrip title="FLOW" note="range picker on expand" asOf={asOf}>
+        <SummaryStrip title="FLOW" note="range picker on expand" asOf={asOf} marketOpen={market.open}>
           <DeltaChip live={live} />
           <SviChip live={live} />
           <RegimeChip live={live} />

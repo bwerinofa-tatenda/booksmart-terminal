@@ -7,12 +7,12 @@ import { KillzoneChip } from './KillzoneChip';
 const nowS = () => Math.floor(Date.now() / 1000);
 
 describe('KillzoneChip (D14)', () => {
-  it('renders KZ · C until the first event (absent = closed), then the session name', () => {
+  it('renders KZ · — until the first event (absent = closed), then the session name', () => {
     const ds = createFakeDataSource();
     const { container } = renderShell(<KillzoneChip />, { ds, product: { active: 'gc' } });
     expect(screen.getByText('KZ')).toBeInTheDocument();
-    expect(screen.getByText('C')).toBeInTheDocument();
-    expect(container.textContent).not.toContain('—');
+    expect(screen.getByText('—')).toBeInTheDocument();
+    expect(container.textContent).not.toContain('C');
 
     act(() => ds.emit('gc', 'KILLZONE_UPDATE', { eventType: 'KILLZONE_UPDATE', ts: nowS(), name: 'LONDON' }));
     expect(screen.getByText('LONDON')).toBeInTheDocument();
@@ -35,7 +35,7 @@ describe('KillzoneChip — closed-aware (round-4 FIX 2)', () => {
     vi.useRealTimers();
   });
 
-  it('renders the session slot as C once the newest frame ages past 90s (interval tick)', () => {
+  it('renders the session slot as the no-data dash once the newest frame ages past 90s (interval tick)', () => {
     const ds = createFakeDataSource();
     const { container } = renderShell(<KillzoneChip />, { ds, product: { active: 'gc' } });
     act(() => ds.emit('gc', 'KILLZONE_UPDATE', { eventType: 'KILLZONE_UPDATE', ts: nowS(), name: 'NEW_YORK' }));
@@ -45,8 +45,8 @@ describe('KillzoneChip — closed-aware (round-4 FIX 2)', () => {
     act(() => {
       vi.advanceTimersByTime(120_000);
     });
-    // Styled exactly like a session name: the KZ key + the bare value "C".
-    expect(screen.getByText('C')).toBeInTheDocument();
+    // The KZ key + the no-data dash (the strip's MARKET CLOSED badge carries the state).
+    expect(screen.getByText('—')).toBeInTheDocument();
     expect(container.textContent).not.toContain('CLOSED');
     expect(container.textContent).not.toContain('NEW_YORK');
   });
@@ -58,12 +58,12 @@ describe('KillzoneChip — closed-aware (round-4 FIX 2)', () => {
     act(() => {
       vi.advanceTimersByTime(120_000);
     });
-    expect(screen.getByText('C')).toBeInTheDocument();
+    expect(screen.getByText('—')).toBeInTheDocument();
 
     // Reopen: a fresh frame (current ts) restores the live name immediately.
     act(() => ds.emit('gc', 'KILLZONE_UPDATE', { eventType: 'KILLZONE_UPDATE', ts: nowS(), name: 'SYDNEY' }));
     expect(screen.getByText('SYDNEY')).toBeInTheDocument();
-    expect(screen.queryByText('C')).toBeNull();
+    expect(screen.queryByText('—')).toBeNull();
   });
 
   it('clears the interval on unmount', () => {

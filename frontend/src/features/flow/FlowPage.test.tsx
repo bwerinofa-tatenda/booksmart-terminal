@@ -133,6 +133,6 @@ describe('FlowPage — market-closed last info (pre-close frames + AS OF)', () =
     expect(container.textContent).toContain('NEUTRAL');
     expect(container.textContent).toContain('NEW_YORK');
     // AS OF stamped from the NEWEST frame ts (the 20:59Z close), not the older SVI 20:46Z.
-    expect(container.textContent).toContain('AS OF 20:59 UTC');
+    expect(container.textContent).toContain('AS OF FRI 20:59 UTC');
   });
 });
