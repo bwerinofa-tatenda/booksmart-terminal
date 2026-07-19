@@ -54,6 +54,18 @@ test + harness) · `a27946b` Commit B (profiles/compose/env-example/main.py + te
   mech-write failures. The relaunch is a redeploy of a live stack; current deployment
   includes the caddy overlay (plain-compose commands emit an orphan warning for it —
   harmless; caddy keeps serving the SPA).
+- **Relaunch-night discovery (first ES/NQ boot ever): WP2-leftover template loader.**
+  `products/templates.py:365` (`load_product_template` → `{product_id}-default.yaml`;
+  its own docstring says WP3 "supersedes this with the profile-selected template path")
+  is still called at import time via `ai/specialists/registry.py:44` → `PromptBuilder()`
+  (`ai/prompt_builder.py:270`). GC booted for months on the naming coincidence
+  (`gc-default.yaml`); ES/NQ crash-looped on FileNotFoundError at the 2026-07-20
+  relaunch. Containment: `config/templates/es-default.yaml` + `nq-default.yaml` created
+  as documented copies of the `-draft` templates (headers carry the why + keep-in-sync
+  rule). OBLIGATION (next planning session): make the bare `PromptBuilder()` default
+  resolve the active profile's template path and delete the copies. Also record: the
+  build sheet's §6 regime-writability psql probe needs `"window"` quoted (reserved
+  word); the ORM-side writer is unaffected (SQLAlchemy quotes identifiers).
 - Runbook lives in the build sheet (§Operator runbook): env kill-list verified against
   `products/profiles.py` alias table; `RITHMIC_INSTRUMENTS` must be explicitly blank
   (unset falls back to a stale `GCM6:COMEX` bridge default); `OPTIONS_PROVIDER` /
