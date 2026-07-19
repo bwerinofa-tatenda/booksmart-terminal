@@ -3,6 +3,7 @@ import type { KeyLevelsGear } from '../../../store/overlaySettings';
 import type { LevelLine } from '../engine/types';
 import { composeKeyLevels, type KeyLevelsInput } from './keyLevels';
 import { roundToTick } from './format';
+import { sessionOpenForTradeDate } from '../../../products/tradingDay';
 import type { KeyLevelLive, VpLive } from './data';
 
 const VP: VpLive = {
@@ -257,5 +258,59 @@ describe('composeKeyLevels — PDH/PDL/weekly (daily rows)', () => {
     const { lines } = composeKeyLevels(input({ vp: null, dailyRows, dayBoundary: boundary }));
     expect(descOf(lines, 'PDH')?.px).toBe(2658); // not 2700 (today)
     expect(descOf(lines, 'PDL')?.px).toBe(2635); // not 2600 (today)
+  });
+});
+
+describe('composeKeyLevels \u2014 line-extent anchors + liquidity brightness (2026-07-19)', () => {
+  it('value-area/extremes anchor at sessionOpenEpoch (SESSION) or vpWindowStart (lookback)', () => {
+    const a = composeKeyLevels(input({ sessionOpenEpoch: 5000 }));
+    expect(descOf(a.lines, 'POC')?.fromTime).toBe(5000);
+    expect(descOf(a.lines, 'SESSION HIGH')?.fromTime).toBe(5000);
+    const b = composeKeyLevels(input({ sessionOpenEpoch: 5000, vpWindowStart: 7000 }));
+    expect(descOf(b.lines, 'POC')?.fromTime).toBe(7000); // measured window wins
+    expect(descOf(b.lines, 'SESSION LOW')?.fromTime).toBe(7000);
+    const c = composeKeyLevels(input()); // no anchors at all -> full-width lines
+    expect(descOf(c.lines, 'POC')?.fromTime).toBeUndefined();
+  });
+
+  it('PDH/PDL + PD trio anchor at the prior trade-date 18:00 ET open; weekly at the window start', () => {
+    const day = 24 * 3600;
+    const d1 = Math.floor(Date.UTC(2026, 6, 13) / 1000); // Mon trade date
+    const rows = [0, 1, 2, 3, 4].map((i) => ({ high: 2700 + i, low: 2600 - i, time: d1 + i * day }));
+    const d5 = rows[4].time;
+    const { lines } = composeKeyLevels(input({ dailyRows: rows }));
+    expect(descOf(lines, 'PDH')?.fromTime).toBe(sessionOpenForTradeDate(d5));
+    expect(descOf(lines, 'PDL')?.fromTime).toBe(sessionOpenForTradeDate(d5));
+    expect(descOf(lines, 'PD POC')?.fromTime).toBe(sessionOpenForTradeDate(d5));
+    expect(descOf(lines, 'WEEKLY HIGH')?.fromTime).toBe(sessionOpenForTradeDate(d1));
+    expect(descOf(lines, 'WEEKLY LOW')?.fromTime).toBe(sessionOpenForTradeDate(d1));
+  });
+
+  it('liquidity: firstSeen anchors the line; brightness scales with resting size', () => {
+    const zones: KeyLevelLive[] = [
+      { price: 2646, role: 'support', persistencePct: 0.9, avgVolume: 400 },
+      { price: 2657, role: 'resistance', persistencePct: 0.8, avgVolume: 100 },
+      { price: 2662, role: 'contested', persistencePct: 0.7 },
+    ];
+    const firstSeen = new Map([
+      [roundToTick(2646, 0.1), 111],
+      [roundToTick(2657, 0.1), 222],
+    ]);
+    const { lines } = composeKeyLevels(
+      input({
+        keyLevels: zones,
+        firstSeen,
+        gear: { density: 'all', showStructural: false, showLiquidity: true, vpLookback: 'SESSION' },
+      }),
+    );
+    const bright = lines.find((l) => l.d.includes('400'));
+    const dim = lines.find((l) => l.d.includes('100'));
+    const noVol = lines.find((l) => l.d === '70%');
+    expect(bright?.fromTime).toBe(111);
+    expect(dim?.fromTime).toBe(222);
+    expect(noVol?.fromTime).toBeUndefined(); // never seen with a ts -> full width
+    expect(bright?.alpha).toBeCloseTo(0.85, 5); // the max-size zone is brightest
+    expect(dim?.alpha).toBeCloseTo(0.35 + 0.5 * Math.sqrt(100 / 400), 5);
+    expect(noVol?.alpha).toBeUndefined(); // unknown size -> the 0.55 class default
   });
 });

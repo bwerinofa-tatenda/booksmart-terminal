@@ -23,7 +23,7 @@ describe('resolveVp — non-SESSION lookback honesty (round-3 review #5)', () =>
   it('SESSION returns the backend profile unmarked', () => {
     const data = createOverlayData();
     data.vp = { ...SESSION_VP };
-    expect(resolveVp(stub([]), data, 'SESSION')).toEqual({ vp: data.vp, marker: null });
+    expect(resolveVp(stub([]), data, 'SESSION')).toEqual({ vp: data.vp, marker: null, windowStart: null });
   });
 
   it('marks SESSION when there are NO loaded bars to derive from (#5a)', () => {
@@ -31,13 +31,13 @@ describe('resolveVp — non-SESSION lookback honesty (round-3 review #5)', () =>
     data.vp = { ...SESSION_VP };
     data.vpBinWidth = 1;
     // With the newest-bar anchor a fixed window is empty ONLY when the buffer is empty.
-    expect(resolveVp(stub([]), data, '4H')).toEqual({ vp: data.vp, marker: 'SESSION' });
+    expect(resolveVp(stub([]), data, '4H')).toEqual({ vp: data.vp, marker: 'SESSION', windowStart: null });
   });
 
   it('empty window with no session profile → no vp, no marker (no mislabeled lines)', () => {
     const data = createOverlayData(); // vp stays null
     data.vpBinWidth = 1;
-    expect(resolveVp(stub([]), data, '4H')).toEqual({ vp: null, marker: null });
+    expect(resolveVp(stub([]), data, '4H')).toEqual({ vp: null, marker: null, windowStart: null });
   });
 
   it('re-derives from loaded bars with the market CLOSED — window anchors to the newest bar, not now (round-4 FIX 5)', () => {
@@ -76,7 +76,7 @@ describe('resolveVp — non-SESSION lookback honesty (round-3 review #5)', () =>
     const now = Math.floor(Date.now() / 1000);
     const controller = stub([bar(now - 120), bar(now - 60)]);
     expect(resolveVp(controller, data, '1H').vp).not.toBe(data.vp); // client-computed
-    expect(resolveVp(controller, data, 'SESSION')).toEqual({ vp: data.vp, marker: null }); // restored
+    expect(resolveVp(controller, data, 'SESSION')).toEqual({ vp: data.vp, marker: null, windowStart: null }); // restored
   });
 
   it('recomputes a client profile (non-stale marker) when the window has bars', () => {
@@ -100,5 +100,16 @@ describe('resolveVp — non-SESSION lookback honesty (round-3 review #5)', () =>
     const res = resolveVp(stub([bar(1000), bar(1060), bar(1120)], range), data, 'VISIBLE');
     expect(res.vp).not.toBeNull();
     expect(res.marker).toBe('APPROX');
+    expect(res.windowStart).toBe(1000); // line-extent anchor = the visible span start
+  });
+
+  it('fixed lookbacks report windowStart = newest bar - lookback (line-extent anchor)', () => {
+    const data = createOverlayData();
+    data.vp = { ...SESSION_VP };
+    data.vpBinWidth = 1;
+    const now = Math.floor(Date.now() / 1000);
+    const controller = stub([bar(now - 5 * 3600), bar(now - 120), bar(now - 60)]);
+    const res = resolveVp(controller, data, '4H');
+    expect(res.windowStart).toBe(now - 60 - 4 * 3600);
   });
 });

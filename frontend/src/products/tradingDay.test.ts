@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { currentSessionAnchor, priorDailyClose, tradingDayStartEpoch } from './tradingDay';
+import { currentSessionAnchor, priorDailyClose, sessionOpenForTradeDate, tradingDayStartEpoch } from './tradingDay';
 
 // A fixed wall clock: 2026-07-13T10:00:00Z (before 21:00 UTC → boundary is the
 // PREVIOUS day's 21:00).
@@ -61,5 +61,21 @@ describe('priorDailyClose', () => {
   it('ignores malformed rows', () => {
     const rows = [{ time: 'x', close: 1 }, { close: 2 }, { time: BOUNDARY - 10, close: 2640 }];
     expect(priorDailyClose(rows, NOW)).toBe(2640);
+  });
+});
+
+describe('sessionOpenForTradeDate (line-extent anchors)', () => {
+  it('trade date D -> 18:00 ET on D-1 (EDT: 22:00 UTC)', () => {
+    const tradeDate = Math.floor(Date.UTC(2026, 6, 17) / 1000); // Fri Jul 17 trade date
+    expect(sessionOpenForTradeDate(tradeDate)).toBe(Math.floor(Date.UTC(2026, 6, 16, 22) / 1000));
+  });
+  it('EST trade date -> 23:00 UTC open', () => {
+    const tradeDate = Math.floor(Date.UTC(2026, 0, 13) / 1000); // Tue Jan 13 (EST)
+    expect(sessionOpenForTradeDate(tradeDate)).toBe(Math.floor(Date.UTC(2026, 0, 12, 23) / 1000));
+  });
+  it('round-trips currentSessionAnchor: open(tradeDateEpoch) === openEpoch', () => {
+    const nowMs = Date.UTC(2026, 6, 16, 12, 0, 0); // mid-session
+    const { openEpoch, tradeDateEpoch } = currentSessionAnchor(nowMs);
+    expect(sessionOpenForTradeDate(tradeDateEpoch)).toBe(openEpoch);
   });
 });

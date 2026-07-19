@@ -105,34 +105,39 @@ export function resolveVp(
   controller: ChartController,
   data: OverlayLiveData,
   lookback: VpLookback,
-): { vp: VpLive | null; marker: string | null } {
-  if (lookback === 'SESSION') return { vp: data.vp, marker: null };
+): { vp: VpLive | null; marker: string | null; windowStart: number | null } {
+  if (lookback === 'SESSION') return { vp: data.vp, marker: null, windowStart: null };
   const raw = controller.getRawBars();
   let windowBars: MinuteBar[];
   let partial = false;
+  let windowStart: number;
   if (lookback === 'VISIBLE') {
     const range = controller.getVisibleRange();
-    if (range.fromTs === null || range.toTs === null) return { vp: data.vp, marker: null };
+    if (range.fromTs === null || range.toTs === null) return { vp: data.vp, marker: null, windowStart: null };
     const from = range.fromTs;
     const to = range.toTs;
     windowBars = raw.filter((b) => b.time >= from && b.time <= to);
+    windowStart = from;
   } else {
     // Anchor the window to the newest loaded bar (NOT wall-clock now) so a gear change
     // re-derives from the loaded bars even with the market closed (round-4 FIX 5).
     const newest = raw.length ? raw[raw.length - 1].time : null;
-    if (newest === null) return { vp: data.vp, marker: data.vp ? 'SESSION' : null };
+    if (newest === null) return { vp: data.vp, marker: data.vp ? 'SESSION' : null, windowStart: null };
     const since = newest - VP_LOOKBACK_SECONDS[lookback];
     windowBars = raw.filter((b) => b.time >= since);
     partial = raw[0].time > since; // buffer's oldest bar is inside the window → PARTIAL
+    windowStart = since;
   }
   if (windowBars.length === 0) {
     // The requested lookback window holds no loaded bars — show the SESSION profile but
     // MARK it so a stale-window fallback isn't passed off as the requested lookback.
-    return { vp: data.vp, marker: data.vp ? 'SESSION' : null };
+    return { vp: data.vp, marker: data.vp ? 'SESSION' : null, windowStart: null };
   }
   const vp = computeClientVp(windowBars, data.vpBinWidth);
-  if (vp === null) return { vp: data.vp, marker: null };
-  return { vp, marker: partial ? 'PARTIAL' : 'APPROX' };
+  if (vp === null) return { vp: data.vp, marker: null, windowStart: null };
+  // windowStart = the measured span's left edge (line-extent anchor); every
+  // SESSION-profile fallback above returns null → compose anchors at session open.
+  return { vp, marker: partial ? 'PARTIAL' : 'APPROX', windowStart };
 }
 
 function sideBS(side: string): 'B' | 'S' {
@@ -183,7 +188,7 @@ export function useOverlayData(
     const tickOf = () => factsRef.current?.tick_size ?? 0;
 
     const recompose = () => {
-      const { vp, marker } = resolveVp(controller, data, settingsRef.current.keyLevelsGear.vpLookback);
+      const { vp, marker, windowStart } = resolveVp(controller, data, settingsRef.current.keyLevelsGear.vpLookback);
       controller.setLevels(
         composeLevels({
           data,
@@ -193,6 +198,7 @@ export function useOverlayData(
           nowSec: Date.now() / 1000,
           vp,
           vpMarker: marker,
+          vpWindowStart: windowStart,
         }),
       );
     };
@@ -227,12 +233,24 @@ export function useOverlayData(
       ds.subscribe<LiquidityKeyLevelEvent>(product, 'LIQUIDITY_KEY_LEVEL', (ev) => {
         const px = finiteNumber(ev.price_zone);
         if (px === null) return;
-        putKeyLevel(data.keyLevels, roundToTick(px, tickOf()), {
-          price: px,
-          role: typeof ev.role === 'string' ? ev.role : 'contested',
-          persistencePct: finiteNumber(ev.persistence_pct) ?? 0,
-          avgVolume: finiteNumber(ev.avg_volume),
-        });
+        // first-seen ts: the frame stamp when present, else receipt time — literally
+        // "first appeared on the chart". Hydrated older rows still win via min-wins.
+        const evTs =
+          finiteNumber((ev as { timestamp?: unknown }).timestamp) ??
+          finiteNumber((ev as { ts?: unknown }).ts) ??
+          Math.floor(Date.now() / 1000);
+        putKeyLevel(
+          data.keyLevels,
+          roundToTick(px, tickOf()),
+          {
+            price: px,
+            role: typeof ev.role === 'string' ? ev.role : 'contested',
+            persistencePct: finiteNumber(ev.persistence_pct) ?? 0,
+            avgVolume: finiteNumber(ev.avg_volume),
+          },
+          data.keyLevelsFirstSeen,
+          evTs,
+        );
         recompose();
       }),
       ds.subscribe<VolumeProfileEvent>(product, 'VOLUME_PROFILE', (ev) => {
@@ -510,7 +528,7 @@ export function useOverlayData(
       lqm: settings.lqm,
     });
     controller.setSessionEnabled(toSessionEnabledMap(settings.sessionsGear));
-    const { vp, marker } = resolveVp(controller, dataRef.current, settings.keyLevelsGear.vpLookback);
+    const { vp, marker, windowStart } = resolveVp(controller, dataRef.current, settings.keyLevelsGear.vpLookback);
     controller.setLevels(
       composeLevels({
         data: dataRef.current,
@@ -520,6 +538,7 @@ export function useOverlayData(
         nowSec: Date.now() / 1000,
         vp,
         vpMarker: marker,
+        vpWindowStart: windowStart,
       }),
     );
     controller.invalidate();

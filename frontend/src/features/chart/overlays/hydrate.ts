@@ -232,13 +232,21 @@ function applyKeyLevels(data: OverlayLiveData, raw: Record<string, unknown>[], t
   for (const r of rows) {
     const px = finiteNumber(r.price_zone);
     if (px === null) continue;
-    putKeyLevel(data.keyLevels, roundToTick(px, tickSize), {
-      price: px,
-      role: typeof r.role === 'string' ? r.role : 'contested',
-      persistencePct: finiteNumber(r.persistence_pct) ?? 0,
-      // history normalizer carries avg_volume (history_api normalize_key_level_history).
-      avgVolume: finiteNumber(r.avg_volume),
-    });
+    putKeyLevel(
+      data.keyLevels,
+      roundToTick(px, tickSize),
+      {
+        price: px,
+        role: typeof r.role === 'string' ? r.role : 'contested',
+        persistencePct: finiteNumber(r.persistence_pct) ?? 0,
+        // history normalizer carries avg_volume (history_api normalize_key_level_history).
+        avgVolume: finiteNumber(r.avg_volume),
+      },
+      // hydrated rows carry the cursor ts — the zone's earliest in-window appearance
+      // (min-wins) anchors the liquidity line's left end.
+      data.keyLevelsFirstSeen,
+      finiteNumber(r.timestamp),
+    );
     any = true;
   }
   return any;

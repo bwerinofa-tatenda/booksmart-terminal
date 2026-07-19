@@ -11,13 +11,21 @@
 import type { LevelClass, LevelLine } from '../engine/types';
 import type { KeyLevelsGear } from '../../../store/overlaySettings';
 import type { CobBlockLive, DailyLevel, KeyLevelLive, NakedEntry, VpLive } from './data';
+import { sessionOpenForTradeDate } from '../../../products/tradingDay';
+import { roundToTick } from './format';
 
 export interface KeyLevelsInput {
   vp: VpLive | null;
   /** APPROX/PARTIAL marker appended to POC/VAH/VAL labels when `vp` is client-computed
    *  (non-SESSION lookback, round-3 FIX 4); null for the SESSION profile. */
   vpMarker?: string | null;
+  /** Measured-window start of a client-computed `vp` (epoch s); null/absent (SESSION
+   *  profile) → the value-area/extremes lines anchor at `sessionOpenEpoch`. */
+  vpWindowStart?: number | null;
   keyLevels: readonly KeyLevelLive[];
+  /** Earliest in-window appearance per zone (rounded-price key → epoch s) — the
+   *  liquidity line's left anchor. Absent key → full-width line. */
+  firstSeen?: ReadonlyMap<number, number>;
   dailyRows: readonly DailyLevel[];
   naked: ReadonlyMap<number, NakedEntry>;
   cobBlocks: readonly CobBlockLive[];
@@ -29,6 +37,9 @@ export interface KeyLevelsInput {
   /** current trading-day start (epoch s); daily rows at/after it are the developing
    *  session and excluded from PDH/PDL/weekly. `null` → no filter (rows w/o time). */
   dayBoundary: number | null;
+  /** The house 18:00 ET session open (epoch s) — anchor for session-scoped lines
+   *  (line-extent, operator 2026-07-19). null → those lines draw full-width. */
+  sessionOpenEpoch?: number | null;
   gear: KeyLevelsGear;
 }
 
@@ -43,11 +54,18 @@ interface Draft {
   /** structural lines resolve sup/res by anchor; liquidity lines carry a fixed class. */
   cls: LevelClass | null;
   d: string;
+  /** measurement-start anchor (epoch s) — see LevelLine.fromTime. */
+  fromTime?: number;
+  /** liquidity brightness (resting-size-scaled stroke alpha); structural lines omit. */
+  alpha?: number;
 }
 
 /** Compose the displayed key-level line set from the live overlay data + gear. */
 export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
   const { vp, keyLevels, dailyRows, naked, cobBlocks, anchorPrice, tickSize, epsilonTicks, dayBoundary, gear } = input;
+  const sessionOpen = input.sessionOpenEpoch ?? null;
+  // Value-area/extremes anchor: the client-computed window start, else session open.
+  const vpFrom = input.vpWindowStart ?? sessionOpen ?? undefined;
   const drafts: Draft[] = [];
 
   if (gear.showStructural) {
@@ -55,15 +73,18 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
       // Non-SESSION lookback appends the honest APPROX/PARTIAL marker to the value-area
       // labels; SESSION passes null → labels are byte-identical to today.
       const m = input.vpMarker ? ` · ${input.vpMarker}` : '';
-      pushValid(drafts, vp.poc, null, `POC${m}`);
-      pushValid(drafts, vp.vah, null, `VAH · VALUE EDGE${m}`);
-      pushValid(drafts, vp.val, null, `VAL${m}`);
-      pushValid(drafts, vp.sessionHigh, null, 'SESSION HIGH');
-      pushValid(drafts, vp.sessionLow, null, 'SESSION LOW');
+      pushValid(drafts, vp.poc, null, `POC${m}`, vpFrom);
+      pushValid(drafts, vp.vah, null, `VAH · VALUE EDGE${m}`, vpFrom);
+      pushValid(drafts, vp.val, null, `VAL${m}`, vpFrom);
+      pushValid(drafts, vp.sessionHigh, null, 'SESSION HIGH', vpFrom);
+      pushValid(drafts, vp.sessionLow, null, 'SESSION LOW', vpFrom);
       if (vp.priorDay) {
-        pushValid(drafts, vp.priorDay.poc, null, 'PD POC');
-        pushValid(drafts, vp.priorDay.vah, null, 'PD VAH');
-        pushValid(drafts, vp.priorDay.val, null, 'PD VAL');
+        // prior-day trio: measured over the PRIOR session — anchored at its 18:00 ET
+        // open (derived from the newest completed daily row's trade-date stamp).
+        const pdVpFrom = priorSessionOpen(dailyRows, dayBoundary);
+        pushValid(drafts, vp.priorDay.poc, null, 'PD POC', pdVpFrom);
+        pushValid(drafts, vp.priorDay.vah, null, 'PD VAH', pdVpFrom);
+        pushValid(drafts, vp.priorDay.val, null, 'PD VAL', pdVpFrom);
       }
     }
     // PDH/PDL = the prior (newest COMPLETED) daily row; WEEKLY = last-5 extremes.
@@ -75,13 +96,15 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
         : dailyRows.filter((r) => r.time === undefined || r.time < dayBoundary);
     if (priorRows.length > 0) {
       const prior = priorRows[priorRows.length - 1];
-      pushValid(drafts, prior.high, null, 'PDH');
-      pushValid(drafts, prior.low, null, 'PDL');
+      const pdFrom = prior.time !== undefined ? sessionOpenForTradeDate(prior.time) : undefined;
+      pushValid(drafts, prior.high, null, 'PDH', pdFrom);
+      pushValid(drafts, prior.low, null, 'PDL', pdFrom);
       const window = priorRows.slice(-5);
+      const wFrom = window[0].time !== undefined ? sessionOpenForTradeDate(window[0].time) : undefined;
       const wHigh = Math.max(...window.map((r) => r.high));
       const wLow = Math.min(...window.map((r) => r.low));
-      pushValid(drafts, wHigh, null, 'WEEKLY HIGH');
-      pushValid(drafts, wLow, null, 'WEEKLY LOW');
+      pushValid(drafts, wHigh, null, 'WEEKLY HIGH', wFrom);
+      pushValid(drafts, wLow, null, 'WEEKLY LOW', wFrom);
     }
   }
 
@@ -100,13 +123,23 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
       if (gap > 0 && kept.some((k) => Math.abs(k.price - z.price) < gap)) continue;
       kept.push(z);
     }
+    // Brightness ∝ resting size (operator 2026-07-19): stroke alpha scales with
+    // avg_volume relative to the brightest KEPT zone — sqrt-compressed so one outlier
+    // doesn't flatten the rest. Unknown volume → the 0.55 class default.
+    let maxVol = 0;
+    for (const z of kept) {
+      if (z.avgVolume != null && Number.isFinite(z.avgVolume) && z.avgVolume > maxVol) maxVol = z.avgVolume;
+    }
     for (const z of kept) {
       // `86%` → `86% · 234` where 234 = the zone's resting size (wire avg_volume).
       // Absent/null volume → just the %, never a "· —" placeholder.
       const pct = `${Math.round(z.persistencePct * 100)}%`;
-      const label =
-        z.avgVolume != null && Number.isFinite(z.avgVolume) ? `${pct} · ${Math.round(z.avgVolume)}` : pct;
-      pushValid(drafts, z.price, roleClass(z.role), label);
+      const hasVol = z.avgVolume != null && Number.isFinite(z.avgVolume);
+      const label = hasVol ? `${pct} · ${Math.round(z.avgVolume as number)}` : pct;
+      const alpha =
+        hasVol && maxVol > 0 ? 0.35 + 0.5 * Math.sqrt((z.avgVolume as number) / maxVol) : undefined;
+      const from = input.firstSeen?.get(roundToTick(z.price, tickSize));
+      pushValid(drafts, z.price, roleClass(z.role), label, from, alpha);
     }
   }
 
@@ -141,6 +174,8 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
     px: d.px,
     cls: d.cls ?? (last !== null && d.px < last ? 'sup' : 'res'),
     d: d.d,
+    ...(d.fromTime !== undefined ? { fromTime: d.fromTime } : {}),
+    ...(d.alpha !== undefined ? { alpha: d.alpha } : {}),
   }));
 
   return { lines, mergedCobPrices };
@@ -204,8 +239,32 @@ function roleClass(role: string): LevelClass {
   return 'con'; // contested (+ any other role) → warn-bordered chip
 }
 
-function pushValid(drafts: Draft[], px: number, cls: LevelClass | null, d: string): void {
-  if (Number.isFinite(px)) drafts.push({ px, cls, d });
+function pushValid(
+  drafts: Draft[],
+  px: number,
+  cls: LevelClass | null,
+  d: string,
+  fromTime?: number,
+  alpha?: number,
+): void {
+  if (!Number.isFinite(px)) return;
+  const draft: Draft = { px, cls, d };
+  if (fromTime !== undefined && Number.isFinite(fromTime)) draft.fromTime = fromTime;
+  if (alpha !== undefined) draft.alpha = alpha;
+  drafts.push(draft);
+}
+
+/** The prior session's 18:00 ET open — from the newest COMPLETED daily row's trade-date
+ *  stamp (rows at/after `dayBoundary` are the developing session, excluded exactly like
+ *  the PDH/PDL filter). No timed prior row → undefined (full-width lines). */
+function priorSessionOpen(dailyRows: readonly DailyLevel[], dayBoundary: number | null): number | undefined {
+  for (let i = dailyRows.length - 1; i >= 0; i--) {
+    const t = dailyRows[i].time;
+    if (t === undefined) continue;
+    if (dayBoundary !== null && t >= dayBoundary) continue;
+    return sessionOpenForTradeDate(t);
+  }
+  return undefined;
 }
 
 function round(px: number, tickSize: number): number {

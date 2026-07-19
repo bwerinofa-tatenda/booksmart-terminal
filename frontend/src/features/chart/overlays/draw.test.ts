@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { defaultOverlayFlags, type DrawContext, type MinuteBar, type OverlayFlags } from '../engine/types';
 import { makeLargeTradesOverlay } from './largeTrades';
+import { drawLevelLines } from '../engine/levelsOverlay';
+import type { LevelLine, LevelsData } from '../engine/types';
 import { makePinsOverlay } from './pins';
 import type { LargeTradesGear, PinsGear } from '../../../store/overlaySettings';
 
@@ -196,5 +198,75 @@ describe('pins overlay (glyph map)', () => {
       gear: pinsGear(),
     })).draw(dc(sell.ctx, { pins: true }));
     expect(sell.moves[0].y).toBe(2651 + 8); // down-arrow apex BELOW the price
+  });
+});
+
+describe('drawLevelLines \u2014 measurement-anchored start x + per-line alpha (2026-07-19)', () => {
+  const mkCtx = () => {
+    const moves: { x: number; y: number }[] = [];
+    const strokes: string[] = [];
+    const ctx = {
+      beginPath() {},
+      moveTo(x: number, y: number) {
+        moves.push({ x, y });
+      },
+      lineTo() {},
+      stroke() {
+        strokes.push(String((this as { strokeStyle?: unknown }).strokeStyle ?? ''));
+      },
+      save() {},
+      restore() {},
+      setLineDash() {},
+      strokeStyle: '',
+      lineWidth: 0,
+    };
+    return { ctx: ctx as unknown as CanvasRenderingContext2D, moves, strokes };
+  };
+  const lv = (kl: LevelLine[], gex: LevelLine[] = [], zg: LevelLine | null = null): LevelsData => ({
+    kl,
+    gex,
+    zg,
+    cob: [],
+    lqm: [],
+    lts: [],
+  });
+
+  // dc(): vb = [bar(100), bar(200), bar(300)], i2x = i * 10.
+  it('anchors at the bucket containing fromTime; clamps left; skips right-of-window', () => {
+    const s = mkCtx();
+    const d = dc(s.ctx, { kl: true });
+    d.levels = lv([
+      { px: 2650, cls: 'res', d: 'A', fromTime: 200 }, // exact bar 1 -> x = 10
+      { px: 2651, cls: 'res', d: 'B', fromTime: 250 }, // inside bucket 1 -> x = 10
+      { px: 2652, cls: 'res', d: 'C', fromTime: 50 }, // before window -> clamp x = 0
+      { px: 2653, cls: 'res', d: 'D' }, // no anchor -> full width x = 0
+      { px: 2654, cls: 'res', d: 'E', fromTime: 999 }, // right of newest visible -> skipped
+    ]);
+    drawLevelLines(d);
+    expect(s.moves.map((m) => m.x)).toEqual([10, 10, 0, 0]);
+  });
+
+  it('per-line alpha (liquidity brightness) reaches the stroke; default 0.55 otherwise', () => {
+    const s = mkCtx();
+    const d = dc(s.ctx, { kl: true });
+    d.levels = lv([
+      { px: 2650, cls: 'res', d: 'BRIGHT', alpha: 0.85 },
+      { px: 2651, cls: 'res', d: 'DIM', alpha: 0.35 },
+      { px: 2652, cls: 'res', d: 'DEFAULT' },
+    ]);
+    drawLevelLines(d);
+    expect(s.strokes).toEqual(['rgba(#ff0000,0.85)', 'rgba(#ff0000,0.35)', 'rgba(#ff0000,0.55)']);
+  });
+
+  it('GEX walls + zero-\u03b3 honor fromTime (session-anchored options field)', () => {
+    const s = mkCtx();
+    const d = dc(s.ctx, { kl: false, gex: true });
+    d.levels = lv(
+      [],
+      [{ px: 2670, cls: 'gex', d: 'CALL WALL', fromTime: 200 }],
+      { px: 2652, cls: 'zg', d: 'ZG', fromTime: 250 },
+    );
+    drawLevelLines(d);
+    expect(s.moves.map((m) => m.x)).toEqual([10, 10]);
   });
 });

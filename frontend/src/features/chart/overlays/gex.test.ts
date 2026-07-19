@@ -53,3 +53,16 @@ describe('composeGex — inverted-wall guard (carry-in)', () => {
     warn.mockRestore();
   });
 });
+
+describe('composeGex \u2014 session-anchored line extent (2026-07-19)', () => {
+  it('walls + zero-\u03b3 carry fromTime = the session open', () => {
+    const { gex, zg } = composeGex(bucket({}), GEAR, 1_752_000_000);
+    expect(gex.map((l) => l.fromTime)).toEqual([1_752_000_000, 1_752_000_000]);
+    expect(zg?.fromTime).toBe(1_752_000_000);
+  });
+  it('no session open -> no fromTime (full-width lines, back-compat)', () => {
+    const { gex, zg } = composeGex(bucket({}), GEAR);
+    expect(gex.every((l) => l.fromTime === undefined)).toBe(true);
+    expect(zg?.fromTime).toBeUndefined();
+  });
+});

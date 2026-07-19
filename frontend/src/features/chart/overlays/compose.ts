@@ -9,7 +9,7 @@
 
 import type { LevelsData } from '../engine/types';
 import type { ProductOverlaySettings } from '../../../store/overlaySettings';
-import { tradingDayStartEpoch } from '../../../products/tradingDay';
+import { currentSessionAnchor, tradingDayStartEpoch } from '../../../products/tradingDay';
 import { composeCob } from './cob';
 import { composeGex } from './gex';
 import { composeKeyLevels } from './keyLevels';
@@ -27,16 +27,25 @@ export interface ComposeInput {
   vp?: VpLive | null;
   /** APPROX/PARTIAL marker appended to the VP labels when the profile is client-computed. */
   vpMarker?: string | null;
+  /** Measured-window start (epoch s) of a client-computed `vp` — the POC/VAH/VAL/
+   *  extremes line anchor. Absent/null (SESSION profile) → the 18:00 ET session open. */
+  vpWindowStart?: number | null;
 }
 
 export function composeLevels(input: ComposeInput): LevelsData {
   const { data, settings, tickSize, lastPrice, nowSec } = input;
   const vp = input.vp !== undefined ? input.vp : data.vp;
+  // Line-extent anchors (operator 2026-07-19): the house 18:00 ET session open for
+  // session-scoped lines + the GEX walls/zero-γ; `dayBoundary` (21:00 UTC) stays the
+  // PDH/PDL developing-row FILTER exactly as before.
+  const sessionOpenEpoch = currentSessionAnchor(nowSec * 1000).openEpoch;
 
   const kl = composeKeyLevels({
     vp,
     vpMarker: input.vpMarker ?? null,
+    vpWindowStart: input.vpWindowStart ?? null,
     keyLevels: [...data.keyLevels.values()],
+    firstSeen: data.keyLevelsFirstSeen,
     dailyRows: data.dailyRows,
     naked: data.naked,
     cobBlocks: data.cobBlocks,
@@ -44,6 +53,7 @@ export function composeLevels(input: ComposeInput): LevelsData {
     tickSize,
     epsilonTicks: settings.cobGear.dedupEpsilonTicks,
     dayBoundary: tradingDayStartEpoch(nowSec * 1000),
+    sessionOpenEpoch,
     gear: settings.keyLevelsGear,
   });
 
@@ -56,7 +66,7 @@ export function composeLevels(input: ComposeInput): LevelsData {
 
   const bucketKey = settings.gexGear.dte === 'follow' ? 'all' : settings.gexGear.dte;
   const bucket = data.buckets?.[bucketKey] ?? null;
-  const { gex, zg } = composeGex(bucket, settings.gexGear);
+  const { gex, zg } = composeGex(bucket, settings.gexGear, sessionOpenEpoch);
 
   const lqm = composeStackPull({
     markers: data.markers,

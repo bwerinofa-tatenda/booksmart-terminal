@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mergeRingNewest, pushRingUnique } from './data';
+import { mergeRingNewest, pushRingUnique, putKeyLevel, type KeyLevelLive } from './data';
 
 interface Mark {
   ts: number;
@@ -56,5 +56,27 @@ describe('mergeRingNewest (overlay hydrate — D-H5 bulk seed)', () => {
     const batch: Mark[] = Array.from({ length: 10 }, (_, i) => ({ ts: i, price: 10, side: 'B' }));
     mergeRingNewest(ring, batch, 3, sameMark, tsOf);
     expect(ring.map((m) => m.ts)).toEqual([7, 8, 9]); // newest 3 survive
+  });
+});
+
+describe('putKeyLevel \u2014 first-seen tracking (line-extent 2026-07-19)', () => {
+  const zone = (price: number): KeyLevelLive => ({ price, role: 'support', persistencePct: 0.5 });
+
+  it('records the earliest ts per key (min-wins) and follows evictions', () => {
+    const map = new Map<number, KeyLevelLive>();
+    const firstSeen = new Map<number, number>();
+    putKeyLevel(map, 2650, zone(2650), firstSeen, 500);
+    putKeyLevel(map, 2650, zone(2650), firstSeen, 900); // later re-appearance -> keeps 500
+    expect(firstSeen.get(2650)).toBe(500);
+    putKeyLevel(map, 2650, zone(2650), firstSeen, 100); // hydrated OLDER row -> min-wins
+    expect(firstSeen.get(2650)).toBe(100);
+    putKeyLevel(map, 2651, zone(2651), firstSeen, null); // no ts -> no entry
+    expect(firstSeen.has(2651)).toBe(false);
+
+    // cap eviction keeps the two maps in lockstep (KEY_LEVEL_CAP = 48).
+    for (let i = 0; i < 48; i++) putKeyLevel(map, 3000 + i, zone(3000 + i), firstSeen, 1000 + i);
+    expect(map.has(2650)).toBe(false); // evicted (oldest insertion)
+    expect(firstSeen.has(2650)).toBe(false); // evicted together
+    expect(map.size).toBe(48);
   });
 });

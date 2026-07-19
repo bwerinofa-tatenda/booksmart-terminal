@@ -95,6 +95,21 @@ export function currentSessionAnchor(nowMs: number = Date.now()): { openEpoch: n
 }
 
 /**
+ * The 18:00 ET session OPEN (epoch seconds) for a daily bar's trade-date stamp
+ * (midnight-UTC epoch of trade date D → open = 18:00 ET on D−1, per
+ * `_session_trade_date`). Anchors PDH/PDL/weekly level lines at the true session
+ * open rather than the midnight-UTC grid stamp. DST-correct via `etWallClockToMs`.
+ */
+export function sessionOpenForTradeDate(tradeDateEpoch: number): number {
+  const d = new Date(tradeDateEpoch * 1000);
+  const open = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  open.setUTCDate(open.getUTCDate() - 1);
+  return Math.floor(
+    etWallClockToMs(open.getUTCFullYear(), open.getUTCMonth() + 1, open.getUTCDate(), 18) / 1000,
+  );
+}
+
+/**
  * `prior_daily_close` from a `daily_bars` reply's rows: the close of the newest
  * row with `time` strictly before the current trading-day boundary. `null` when
  * no such row exists (→ Δ% renders "—").

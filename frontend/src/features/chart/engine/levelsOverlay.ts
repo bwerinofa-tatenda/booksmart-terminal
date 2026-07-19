@@ -20,27 +20,60 @@ import type { DrawContext } from './types';
  * price-anchored element is gated by `inRange` (off-range levels are culled).
  */
 export function drawLevelLines(dc: DrawContext): void {
-  const { ctx: x, W, H, gut, padB, FS, hi, lo, px2y, colors: C, mix, ov, levels, pushGutter } = dc;
+  const { ctx: x, W, H, gut, padB, FS, hi, lo, px2y, i2x, vb, colors: C, mix, ov, levels, pushGutter } = dc;
   if (!levels) return;
   const inRange = (v: number) => v >= lo && v <= hi;
 
-  const hline = (v: number, color: string, dash: number[], alpha: number) => {
+  // Measurement-anchored start x (operator 2026-07-19 line-extent): the x of the
+  // visible bar bucket CONTAINING `fromTime`. Anchor left of the window → 0 (clamp,
+  // the span continues off-screen); anchor right of the newest visible bar → null
+  // (the measured span is not in view — no line; the gutter chip still renders).
+  const vn = vb.length;
+  const startX = (fromTime: number | undefined): number | null => {
+    if (fromTime === undefined || vn === 0 || fromTime <= vb[0].time) return 0;
+    if (fromTime > vb[vn - 1].time) return null;
+    // rightmost visible index with time <= fromTime (binary search).
+    let a = 0;
+    let b = vn - 1;
+    while (a < b) {
+      const m = (a + b + 1) >> 1;
+      if (vb[m].time <= fromTime) a = m;
+      else b = m - 1;
+    }
+    return i2x(a);
+  };
+
+  const hline = (v: number, color: string, dash: number[], alpha: number, x0 = 0) => {
     const y = px2y(v);
     x.save();
     x.strokeStyle = mix(color, alpha);
     x.setLineDash(dash);
     x.lineWidth = 1;
     x.beginPath();
-    x.moveTo(0, y);
+    x.moveTo(x0, y);
     x.lineTo(W - gut, y);
     x.stroke();
     x.restore();
   };
 
-  if (ov.kl) levels.kl.forEach((l) => { if (inRange(l.px)) hline(l.px, l.cls === 'res' ? C.bear : C.bull, [], 0.55); });
+  if (ov.kl)
+    levels.kl.forEach((l) => {
+      if (!inRange(l.px)) return;
+      const x0 = startX(l.fromTime);
+      if (x0 === null) return;
+      hline(l.px, l.cls === 'res' ? C.bear : C.bull, [], l.alpha ?? 0.55, x0);
+    });
   if (ov.gex) {
-    levels.gex.forEach((l) => { if (inRange(l.px)) hline(l.px, C.acc, [6, 4], 0.8); });
-    if (levels.zg && inRange(levels.zg.px)) hline(levels.zg.px, C.mid, [2, 3], 0.8);
+    levels.gex.forEach((l) => {
+      if (!inRange(l.px)) return;
+      const x0 = startX(l.fromTime);
+      if (x0 === null) return;
+      hline(l.px, C.acc, [6, 4], l.alpha ?? 0.8, x0);
+    });
+    if (levels.zg && inRange(levels.zg.px)) {
+      const x0 = startX(levels.zg.fromTime);
+      if (x0 !== null) hline(levels.zg.px, C.mid, [2, 3], levels.zg.alpha ?? 0.8, x0);
+    }
   }
   if (ov.cob) {
     levels.cob.forEach((l) => {

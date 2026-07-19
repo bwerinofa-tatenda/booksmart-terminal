@@ -24,10 +24,17 @@ export interface GexResult {
 
 let warnedInverted = false;
 
-export function composeGex(bucket: LadderBucket | null, gear: GexGear): GexResult {
+export function composeGex(
+  bucket: LadderBucket | null,
+  gear: GexGear,
+  /** the current 18:00 ET session open (epoch s) — walls/zero-γ line anchor
+   *  (operator 2026-07-19: options-field lines extend from session start). */
+  sessionOpenEpoch?: number | null,
+): GexResult {
   if (!bucket) return { gex: [], zg: null };
   const call = bucket.call_wall;
   const put = bucket.put_wall;
+  const from = sessionOpenEpoch ?? undefined;
 
   const gex: LevelLine[] = [];
   if (call && put && put.strike >= call.strike) {
@@ -40,13 +47,30 @@ export function composeGex(bucket: LadderBucket | null, gear: GexGear): GexResul
       );
     }
   } else {
-    if (call) gex.push({ px: call.strike, cls: 'gex', d: `CALL WALL · ${compactSigned(call.gex)}` });
-    if (put) gex.push({ px: put.strike, cls: 'gex', d: `PUT WALL · ${compactSigned(put.gex)}` });
+    if (call)
+      gex.push({
+        px: call.strike,
+        cls: 'gex',
+        d: `CALL WALL · ${compactSigned(call.gex)}`,
+        ...(from !== undefined ? { fromTime: from } : {}),
+      });
+    if (put)
+      gex.push({
+        px: put.strike,
+        cls: 'gex',
+        d: `PUT WALL · ${compactSigned(put.gex)}`,
+        ...(from !== undefined ? { fromTime: from } : {}),
+      });
   }
 
   const zg =
     gear.showZeroGamma && bucket.zero_gamma !== null
-      ? { px: bucket.zero_gamma, cls: 'zg' as const, d: 'ZERO-Γ' }
+      ? {
+          px: bucket.zero_gamma,
+          cls: 'zg' as const,
+          d: 'ZERO-Γ',
+          ...(from !== undefined ? { fromTime: from } : {}),
+        }
       : null;
 
   return { gex, zg };

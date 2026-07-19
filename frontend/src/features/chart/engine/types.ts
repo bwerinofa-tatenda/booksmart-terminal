@@ -71,6 +71,14 @@ export interface LevelLine {
   px: number;
   cls: LevelClass;
   d: string;
+  /** Measurement start (epoch s) — the line draws from this time to the right edge
+   *  (operator 2026-07-19 "extend for as far as they are measured"). Absent → full
+   *  pane width. Anchors left of the loaded window clamp to the left edge; anchors
+   *  right of the visible window skip the line (the gutter chip still renders). */
+  fromTime?: number;
+  /** Per-line stroke alpha (liquidity brightness ∝ resting size). Absent → the
+   *  class default (kl 0.55 / gex-zg 0.8). */
+  alpha?: number;
 }
 
 /** A resting-order block (mockup `lvls.cob`). */

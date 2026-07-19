@@ -99,6 +99,12 @@ const FT_ID_CAP = 4096; // bound the FT-id dedup set (cleared on product change;
 
 export interface OverlayLiveData {
   keyLevels: Map<number, KeyLevelLive>;
+  /** Earliest ts (epoch s) each zone (rounded-price key) appeared in the loaded
+   *  window — hydrated rows + live frames, min-wins. Anchors the liquidity line's
+   *  left end ("first appeared on the chart"); durable book-side first-seen needs
+   *  the flagged backend `first_seen_at` field. Kept in lockstep with `keyLevels`
+   *  (evicted/cleared together). */
+  keyLevelsFirstSeen: Map<number, number>;
   vp: VpLive | null;
   /** house VP bin width (cluster_ticks × tick_size), captured from a hydrated snapshot's
    *  price_buckets — feeds the non-SESSION client profile (round-3 FIX 4). */
@@ -120,6 +126,7 @@ export interface OverlayLiveData {
 export function createOverlayData(): OverlayLiveData {
   return {
     keyLevels: new Map(),
+    keyLevelsFirstSeen: new Map(),
     vp: null,
     vpBinWidth: null,
     dailyRows: [],
@@ -139,6 +146,7 @@ export function createOverlayData(): OverlayLiveData {
 /** Clear all live overlay state (product switch / unmount). */
 export function resetOverlayData(d: OverlayLiveData): void {
   d.keyLevels.clear();
+  d.keyLevelsFirstSeen.clear();
   d.vp = null;
   d.vpBinWidth = null;
   d.dailyRows = [];
@@ -213,14 +221,27 @@ export function addFtId(set: Set<string | number>, id: string | number): void {
   }
 }
 
-/** Insert a keyed level, evicting the oldest key once the cap is exceeded. */
-export function putKeyLevel(map: Map<number, KeyLevelLive>, key: number, v: KeyLevelLive): void {
+/** Insert a keyed level, evicting the oldest key once the cap is exceeded. With
+ *  `firstSeen`/`ts`, records the zone's earliest appearance (min-wins) and keeps the
+ *  first-seen map in lockstep on eviction. */
+export function putKeyLevel(
+  map: Map<number, KeyLevelLive>,
+  key: number,
+  v: KeyLevelLive,
+  firstSeen?: Map<number, number>,
+  ts?: number | null,
+): void {
   map.delete(key); // re-insert to move to newest (Map preserves insertion order)
   map.set(key, v);
+  if (firstSeen && ts !== undefined && ts !== null) {
+    const cur = firstSeen.get(key);
+    if (cur === undefined || ts < cur) firstSeen.set(key, ts);
+  }
   while (map.size > KEY_LEVEL_CAP) {
     const oldest = map.keys().next().value;
     if (oldest === undefined) break;
     map.delete(oldest);
+    firstSeen?.delete(oldest);
   }
 }
 
