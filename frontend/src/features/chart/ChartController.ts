@@ -328,7 +328,17 @@ export class ChartController {
   }
 
   jumpToLive(): void {
-    this.engine.applyLiveView();
+    // Snap to the live edge PRESERVING the current zoom — the return-to-live chip
+    // must not recompute the 60%-of-buffer seed view, which over a paged-up buffer
+    // zooms out to near-minimum bar size. Unseeded view (cnt 0) → default live view.
+    const n = this.aggBuffer.length;
+    const { cnt } = this.engine.getView();
+    if (n > 0 && cnt > 0) {
+      const c = Math.min(cnt, n);
+      this.engine.setView({ off: Math.max(0, n - c), cnt: c });
+    } else {
+      this.engine.applyLiveView();
+    }
   }
 
   scrollToTs(tsEpoch: number): boolean {

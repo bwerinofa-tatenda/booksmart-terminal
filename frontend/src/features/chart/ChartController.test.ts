@@ -342,3 +342,20 @@ describe('ChartController — onHistoryChange (overlay hydrate seam)', () => {
     expect(fires).toBe(3); // unsubscribed
   });
 });
+
+describe('ChartController — return-to-live (LIVE chip)', () => {
+  it('jumpToLive preserves the current zoom even over a paged-up buffer', () => {
+    const { controller } = makeController();
+    controller.replaceMinuteHistory(minuteBars(T0, 600)); // 120 5M bars
+    controller.getEngine().setView({ off: 5, cnt: 40 }); // scrolled back, custom zoom
+    // page in 3000 older 1-min bars → +600 5M bars, total 720
+    controller.prependMinuteHistory(minuteBars(T0 - 3000 * 60, 3000));
+    expect(controller.getVisibleRange().atLive).toBe(false);
+    controller.jumpToLive();
+    const r = controller.getVisibleRange();
+    expect(r.total).toBe(720);
+    expect(r.cnt).toBe(40); // preserved — NOT recomputed to round(720*0.6)=432
+    expect(r.off).toBe(720 - 40); // snapped to the live edge
+    expect(r.atLive).toBe(true);
+  });
+});
