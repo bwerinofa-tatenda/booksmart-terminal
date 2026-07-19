@@ -6,6 +6,9 @@
   --ice-d:#4896DB;  --ice-l:#1E6FBF;
   --violet-d:#8F71E3; --violet-l:#6742C8;
   --slate-d:#7E8C9E;  --slate-l:#4F5D6E;
+  /* green accent (round-4 FIX 4) — the house up/buy green family, held as an
+     INDEPENDENT accent pair so it stays green under the CB up/down palette. */
+  --green-d:#35A26C; --green-l:#1F8A5B;
   /* up/down semantic pairs */
   --bull-d:#35A26C; --bull-l:#1F8A5B;
   --bear-d:#E5484D; --bear-l:#C93438;
@@ -49,3 +52,4 @@
 :root[data-accent="ice"]{--accent-d:var(--ice-d);--accent-l:var(--ice-l)}
 :root[data-accent="violet"]{--accent-d:var(--violet-d);--accent-l:var(--violet-l)}
 :root[data-accent="slate"]{--accent-d:var(--slate-d);--accent-l:var(--slate-l)}
+:root[data-accent="green"]{--accent-d:var(--green-d);--accent-l:var(--green-l)}

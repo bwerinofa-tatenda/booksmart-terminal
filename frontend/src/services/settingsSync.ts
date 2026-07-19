@@ -39,7 +39,7 @@ const BLOB_KEY = 'ui.v1';
 const DEBOUNCE_MS = 1000;
 
 const THEME_PREFS: readonly ThemePref[] = ['system', 'dark', 'light'];
-const ACCENTS: readonly Accent[] = ['gold', 'ice', 'violet', 'slate'];
+const ACCENTS: readonly Accent[] = ['gold', 'ice', 'violet', 'slate', 'green'];
 const UPDOWNS: readonly UpDown[] = ['classic', 'cb'];
 const CHTEXTS: readonly ChText[] = ['xs', 's', 'm', 'l', 'xl'];
 const UI_SCALES: readonly UiScalePct[] = [90, 100, 110];

@@ -60,6 +60,15 @@ export function nyTimeFormatter(): Intl.DateTimeFormat {
   });
 }
 
+/** NY-calendar "18 Jul" formatter — day-boundary labels on the time axis. */
+export function nyDateFormatter(): Intl.DateTimeFormat {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'America/New_York',
+    day: 'numeric',
+    month: 'short',
+  });
+}
+
 /** `HH:MM` UTC string → minutes-of-day. */
 function hmToMinutes(hm: string): number {
   const [h, m] = hm.split(':').map((s) => parseInt(s, 10));

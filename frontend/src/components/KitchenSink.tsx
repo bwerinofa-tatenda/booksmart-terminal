@@ -89,7 +89,7 @@ const THEME_OPTIONS = [
   { value: 'system', label: 'SYSTEM' },
 ] as const;
 
-const ACCENTS = ['gold', 'ice', 'violet', 'slate'] as const;
+const ACCENTS = ['gold', 'ice', 'violet', 'slate', 'green'] as const;
 
 const UPDOWN_OPTIONS = [
   { value: 'classic', label: 'GREEN / RED' },

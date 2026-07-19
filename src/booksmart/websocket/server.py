@@ -210,6 +210,14 @@ class WebSocketServer:
     # the unfiltered (topics=None → all) replay after the fallback.
     _REPLAY_SUBSCRIBE_FALLBACK_S = 0.25
 
+    # FIX 1 (round-4): replay-state persistence. The in-memory replay rings
+    # (_latest_events / _history_buffers) are the ONLY source of each section's
+    # last-state-before-close; they die on a backend restart. Persist them to one
+    # JSON file under DATA_ROOT and restore on construction, so flow/tape/struct/
+    # options all re-show what they showed before the close. The write is debounced
+    # to at most once per this many seconds (write-side check — never per-frame IO).
+    _STATE_WRITE_DEBOUNCE_S = 5.0
+
     _HOT_EVENT_TYPES = frozenset({"TRADE", "PRICE_TICK", "DEPTH_SNAPSHOT"})
 
     # Event types where we keep only the latest value (state snapshots)
@@ -253,6 +261,14 @@ class WebSocketServer:
         # recent ribbon markers without a history round-trip.
         "REGIME_TRANSITION": 50,
     }
+
+    # FIX 1 (round-4): event types that must NOT drive replay-state persistence and are
+    # NOT written to the state file. DEPTH_SNAPSHOT re-ticks at 4Hz unconditionally (a
+    # fresh wall-clock ``t`` every 250ms even with a static book), so letting it drive
+    # the debounce would rewrite the file perpetually 24/7 with the market closed; and
+    # since Bookmap consumes only the freshest depth, a restored stale frame would flash
+    # old walls on reconnect. It stays in the in-memory ring for LIVE replay only.
+    _PERSIST_EXCLUDED_TYPES = frozenset({"DEPTH_SNAPSHOT"})
 
     def __init__(
         self,
@@ -344,6 +360,14 @@ class WebSocketServer:
         self._history_buffers: dict[str, deque[str]] = {
             et: deque(maxlen=cap) for et, cap in self._HISTORY_TYPES.items()
         }
+
+        # FIX 1 (round-4): restore the replay rings from disk before serving so a
+        # reconnecting client re-sees every section's last-before-close state. Path
+        # resolves from WS_REPLAY_STATE_PATH, else <DATA_ROOT>/ws_replay_state.json;
+        # when neither env is set (tests / no data volume) persistence is disabled.
+        self._replay_state_path = self._resolve_replay_state_path()
+        self._last_state_write = 0.0
+        self._load_state_file()
 
         # Brief pipeline dependencies (set via set_brief_deps)
         self._orchestrator: "AIOrchestrator | None" = None
@@ -439,6 +463,12 @@ class WebSocketServer:
 
     async def stop(self) -> None:
         """Stop the WebSocket server and unsubscribe from events."""
+        # FIX 1 (round-4): flush the final replay state before teardown so the newest
+        # <5s of frames — which the write-side debounce may have skipped, with no later
+        # frame to trigger a write once the feed stops — survive a graceful restart.
+        # Path-guarded no-op when persistence is disabled.
+        self._write_state_file()
+
         if not self._running and not self._subscriptions_installed:
             return
 
@@ -592,6 +622,104 @@ class WebSocketServer:
             self._latest_events[event_type] = message
         elif event_type in self._history_buffers:
             self._history_buffers[event_type].append(message)
+        else:
+            return
+        # FIX 1 (round-4): the ring changed → persist it (debounced, atomic). Excluded
+        # types (DEPTH_SNAPSHOT) stay live-only so the 4Hz depth tick never drives the
+        # debounced write, which would otherwise fire perpetually 24/7.
+        if event_type not in self._PERSIST_EXCLUDED_TYPES:
+            self._maybe_persist_state()
+
+    @staticmethod
+    def _resolve_replay_state_path() -> str | None:
+        """Resolve the replay-state file path. Explicit ``WS_REPLAY_STATE_PATH``
+        wins; else derive ``<DATA_ROOT>/ws_replay_state.json``. Returns ``None``
+        when neither env is present so persistence stays OFF outside a configured
+        data volume (tests never set these; the Docker deployment sets
+        ``DATA_ROOT=/app/data``)."""
+        explicit = os.getenv("WS_REPLAY_STATE_PATH")
+        if explicit:
+            return explicit
+        data_root = os.getenv("DATA_ROOT")
+        if not data_root:
+            return None
+        return os.path.join(data_root, "ws_replay_state.json")
+
+    def _maybe_persist_state(self) -> None:
+        """Persist the replay rings, debounced to at most once per
+        ``_STATE_WRITE_DEBOUNCE_S`` (write-side check — no per-frame IO)."""
+        if self._replay_state_path is None:
+            return
+        now = time.monotonic()
+        if now - self._last_state_write < self._STATE_WRITE_DEBOUNCE_S:
+            return
+        self._last_state_write = now
+        self._write_state_file()
+
+    def _write_state_file(self) -> None:
+        """Atomically write the replay rings to the state file (tmp + os.replace).
+        Frames are stored as their already-serialized strings — no re-serialization
+        drift. Each ring is capped by construction, so the file stays ~1-2MB."""
+        path = self._replay_state_path
+        if path is None:
+            return
+        try:
+            state = {
+                "version": 1,
+                "saved_at": time.time(),
+                "latest_events": {
+                    et: msg
+                    for et, msg in self._latest_events.items()
+                    if et not in self._PERSIST_EXCLUDED_TYPES
+                },
+                "history_buffers": {
+                    et: list(buf) for et, buf in self._history_buffers.items()
+                },
+            }
+            parent = os.path.dirname(path)
+            if parent:
+                os.makedirs(parent, exist_ok=True)
+            tmp = f"{path}.tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(state, f)
+            os.replace(tmp, path)
+        except Exception:
+            logger.exception("Failed to persist WS replay state to %s", path)
+
+    def _load_state_file(self) -> None:
+        """Seed the replay rings from the persisted state file, if present and
+        parseable. Malformed/missing → start empty (logged, never raises). Restored
+        frames are the same serialized strings the live path buffers, so they flow
+        through the identical topic-filtered replay as live-buffered ones."""
+        path = self._replay_state_path
+        if path is None:
+            return
+        try:
+            with open(path, encoding="utf-8") as f:
+                state = json.load(f)
+        except FileNotFoundError:
+            return
+        except Exception:
+            logger.warning("WS replay state file %s is malformed; starting empty", path)
+            return
+        if not isinstance(state, dict):
+            logger.warning("WS replay state file %s is not an object; starting empty", path)
+            return
+        latest = state.get("latest_events")
+        if isinstance(latest, dict):
+            for event_type, message in latest.items():
+                if event_type in self._LATEST_ONLY_TYPES and isinstance(message, str):
+                    self._latest_events[event_type] = message
+        history = state.get("history_buffers")
+        if isinstance(history, dict):
+            for event_type, messages in history.items():
+                buffer = self._history_buffers.get(event_type)
+                if buffer is None or not isinstance(messages, list):
+                    continue
+                for message in messages:
+                    if isinstance(message, str):
+                        buffer.append(message)
+        logger.info("Loaded WS replay state from %s", path)
 
     @staticmethod
     def _make_outbound_message(

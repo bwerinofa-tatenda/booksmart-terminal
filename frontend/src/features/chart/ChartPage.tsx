@@ -9,6 +9,7 @@
 import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import { useProduct, useProductFacts } from '../../products/productContext';
+import { useMarketState } from '../../shell/useMarketState';
 import { CHART_DEFAULTS, useChartSettingsStore } from '../../store/chartSettings';
 import { ChartToolbar } from './ChartToolbar';
 import { useChartController } from './useChartController';
@@ -23,6 +24,9 @@ export function ChartPage() {
   const facts = useProductFacts(active);
   const chart = useChartSettingsStore((s) => s.byProduct[active] ?? CHART_DEFAULTS);
   const decimals = facts?.price_decimals ?? 2;
+  // MARKET CLOSED watermark (round-4 FIX 6) — the SAME closed signal as the status
+  // dot / killzone chip, fed into the engine via a setter (coarse ~30s cadence).
+  const { open: marketOpen } = useMarketState();
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -54,6 +58,9 @@ export function ChartPage() {
   useEffect(() => {
     controller?.setWheelMode(chart.wheel);
   }, [controller, chart.wheel]);
+  useEffect(() => {
+    controller?.setMarketClosed(!marketOpen);
+  }, [controller, marketOpen]);
 
   // Return-to-live chip + boundary pill (engine mutates them imperatively).
   useEffect(() => {

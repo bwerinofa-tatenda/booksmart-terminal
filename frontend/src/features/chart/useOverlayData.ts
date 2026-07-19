@@ -73,8 +73,11 @@ declare global {
 
 const DAILY_LEVELS_LIMIT = 6; // PDH/PDL + last-5 weekly extremes
 
-/** Fixed-window lookbacks (seconds), ending now. VISIBLE uses the visible bar span. */
+/** Fixed-window lookbacks (seconds), ending at the newest loaded bar (round-4 FIX 5).
+ *  VISIBLE uses the visible bar span. */
 const VP_LOOKBACK_SECONDS: Record<Exclude<VpLookback, 'SESSION' | 'VISIBLE'>, number> = {
+  '30M': 30 * 60,
+  '1H': 3600,
   '4H': 4 * 3600,
   '8H': 8 * 3600,
   '24H': 24 * 3600,
@@ -82,14 +85,21 @@ const VP_LOOKBACK_SECONDS: Record<Exclude<VpLookback, 'SESSION' | 'VISIBLE'>, nu
 };
 
 /**
- * Resolve the volume profile for composition (round-3 FIX 4). SESSION returns the
- * backend `data.vp` (byte-identical to today, marker null). A non-SESSION lookback
- * recomputes the profile CLIENT-SIDE from the loaded minute bars over the window
- * (VISIBLE = the visible span) and marks it APPROX — or PARTIAL when the window reaches
- * before the loaded buffer. An EMPTY window (market closed longer than the lookback, or
- * the visible span off-buffer) falls back to the SESSION profile but is MARKED `SESSION`
- * so the gear's lookback is never silently misrepresented (round-3 review #5a). No bin
- * width yet → silent SESSION fallback (no grid to compute on).
+ * Resolve the volume profile for composition (round-3 FIX 4, root-cause fix round-4
+ * FIX 5). SESSION returns the backend `data.vp` (byte-identical to today, marker null).
+ * A non-SESSION lookback recomputes the profile CLIENT-SIDE from the loaded minute bars
+ * over the window and marks it APPROX — or PARTIAL when the window reaches before the
+ * loaded buffer.
+ *
+ * FIX 5 root cause: the fixed windows used to end at wall-clock `Date.now()`, so with the
+ * market closed (every loaded bar older than the window span) the window was ALWAYS empty
+ * and a gear change silently fell back to SESSION — the profile never updated. The fixed
+ * windows now anchor to the NEWEST LOADED BAR, so a gear change ALWAYS re-derives from the
+ * loaded bars; when the market is open the newest bar ≈ now, byte-identical to before.
+ *
+ * A genuinely empty window (VISIBLE span off-buffer, or zero loaded bars) falls back to the
+ * SESSION profile but is MARKED `SESSION` so the gear's lookback is never silently
+ * misrepresented (round-3 review #5a). No bin width yet → silent SESSION fallback.
  */
 export function resolveVp(
   controller: ChartController,
@@ -107,10 +117,13 @@ export function resolveVp(
     const to = range.toTs;
     windowBars = raw.filter((b) => b.time >= from && b.time <= to);
   } else {
-    const since = Math.floor(Date.now() / 1000) - VP_LOOKBACK_SECONDS[lookback];
+    // Anchor the window to the newest loaded bar (NOT wall-clock now) so a gear change
+    // re-derives from the loaded bars even with the market closed (round-4 FIX 5).
+    const newest = raw.length ? raw[raw.length - 1].time : null;
+    if (newest === null) return { vp: data.vp, marker: data.vp ? 'SESSION' : null };
+    const since = newest - VP_LOOKBACK_SECONDS[lookback];
     windowBars = raw.filter((b) => b.time >= since);
-    const oldest = raw.length ? raw[0].time : null;
-    partial = oldest !== null && oldest > since; // window reaches before the loaded buffer
+    partial = raw[0].time > since; // buffer's oldest bar is inside the window → PARTIAL
   }
   if (windowBars.length === 0) {
     // The requested lookback window holds no loaded bars — show the SESSION profile but

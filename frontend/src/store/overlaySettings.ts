@@ -17,10 +17,12 @@ export type SizeMode = 'relative' | 'static';
 export type LabelDensity = 'all' | 'clustered' | 'minimal';
 /** GEX DTE scope — `follow` tracks the header DTE (§1 D9); the rest override it. */
 export type GexDte = 'follow' | 'all' | '0dte' | '1dte' | 'weekly' | 'monthly';
-/** Volume-profile lookback (round-3 FIX 4). SESSION = the backend tracker snapshot +
- *  live accumulation (unchanged, byte-identical); the rest recompute the profile
- *  CLIENT-SIDE from the loaded minute bars over the window (VISIBLE = the visible span). */
-export type VpLookback = 'SESSION' | '4H' | '8H' | '24H' | '72H' | 'VISIBLE';
+/** Volume-profile lookback (round-3 FIX 4, extended round-4 FIX 5). SESSION = the
+ *  backend tracker snapshot + live accumulation (unchanged, byte-identical); the rest
+ *  recompute the profile CLIENT-SIDE from the loaded minute bars over the window
+ *  (VISIBLE = the visible span). Fixed windows anchor to the NEWEST loaded bar, so a
+ *  gear change re-derives even with the market closed (round-4 FIX 5). */
+export type VpLookback = 'SESSION' | '30M' | '1H' | '4H' | '8H' | '24H' | '72H' | 'VISIBLE';
 
 export interface KeyLevelsGear {
   density: LabelDensity;
@@ -119,7 +121,7 @@ export const OVERLAY_DEFAULTS: ProductOverlaySettings = {
 const DENSITIES: readonly LabelDensity[] = ['all', 'clustered', 'minimal'];
 const SIZE_MODES: readonly SizeMode[] = ['relative', 'static'];
 const GEX_DTES: readonly GexDte[] = ['follow', 'all', '0dte', '1dte', 'weekly', 'monthly'];
-const VP_LOOKBACKS: readonly VpLookback[] = ['SESSION', '4H', '8H', '24H', '72H', 'VISIBLE'];
+const VP_LOOKBACKS: readonly VpLookback[] = ['SESSION', '30M', '1H', '4H', '8H', '24H', '72H', 'VISIBLE'];
 
 function bool(v: unknown, fallback: boolean): boolean {
   return typeof v === 'boolean' ? v : fallback;

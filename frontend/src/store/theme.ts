@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 export type ThemePref = 'system' | 'dark' | 'light';
-export type Accent = 'gold' | 'ice' | 'violet' | 'slate';
+export type Accent = 'gold' | 'ice' | 'violet' | 'slate' | 'green';
 export type UpDown = 'classic' | 'cb';
 export type ChText = 'xs' | 's' | 'm' | 'l' | 'xl';
 

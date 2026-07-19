@@ -20,6 +20,7 @@ const ACCENTS: { id: Accent; hex: string; label: string }[] = [
   { id: 'ice', hex: '#4896DB', label: 'Ice' },
   { id: 'violet', hex: '#8F71E3', label: 'Violet' },
   { id: 'slate', hex: '#7E8C9E', label: 'Slate' },
+  { id: 'green', hex: '#35A26C', label: 'Green' },
 ];
 
 /**

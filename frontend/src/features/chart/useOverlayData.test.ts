@@ -26,20 +26,57 @@ describe('resolveVp — non-SESSION lookback honesty (round-3 review #5)', () =>
     expect(resolveVp(stub([]), data, 'SESSION')).toEqual({ vp: data.vp, marker: null });
   });
 
-  it('marks an empty non-SESSION window SESSION rather than silently misrepresenting the gear (#5a)', () => {
+  it('marks SESSION when there are NO loaded bars to derive from (#5a)', () => {
     const data = createOverlayData();
     data.vp = { ...SESSION_VP };
     data.vpBinWidth = 1;
-    const now = Math.floor(Date.now() / 1000);
-    const controller = stub([bar(now - 5 * 3600)]); // only bar is 5h old → outside the 4H window
-    expect(resolveVp(controller, data, '4H')).toEqual({ vp: data.vp, marker: 'SESSION' });
+    // With the newest-bar anchor a fixed window is empty ONLY when the buffer is empty.
+    expect(resolveVp(stub([]), data, '4H')).toEqual({ vp: data.vp, marker: 'SESSION' });
   });
 
   it('empty window with no session profile → no vp, no marker (no mislabeled lines)', () => {
     const data = createOverlayData(); // vp stays null
     data.vpBinWidth = 1;
+    expect(resolveVp(stub([]), data, '4H')).toEqual({ vp: null, marker: null });
+  });
+
+  it('re-derives from loaded bars with the market CLOSED — window anchors to the newest bar, not now (round-4 FIX 5)', () => {
+    const data = createOverlayData();
+    data.vp = { ...SESSION_VP };
+    data.vpBinWidth = 1;
+    // Every bar is 2 days old (market closed since). A now-anchored 4H window would be
+    // empty → silent SESSION fallback (the old bug). The newest-bar anchor derives a
+    // real client profile from the loaded bars instead.
+    const closedAt = Math.floor(Date.now() / 1000) - 2 * 24 * 3600;
+    const controller = stub([bar(closedAt - 5 * 3600, 101), bar(closedAt - 60, 100), bar(closedAt, 99)]);
+    const res = resolveVp(controller, data, '4H');
+    expect(res.vp).not.toBeNull();
+    expect(res.vp).not.toBe(data.vp); // client-computed, NOT the stale SESSION object
+    expect(res.marker).toBe('APPROX');
+  });
+
+  it('30M and 1H windows compute a client profile (round-4 FIX 5)', () => {
+    const data = createOverlayData();
+    data.vp = { ...SESSION_VP };
+    data.vpBinWidth = 1;
     const now = Math.floor(Date.now() / 1000);
-    expect(resolveVp(stub([bar(now - 5 * 3600)]), data, '4H')).toEqual({ vp: null, marker: null });
+    const controller = stub([bar(now - 40 * 60, 101), bar(now - 20 * 60, 100), bar(now - 60, 99)]);
+    for (const lb of ['30M', '1H'] as const) {
+      const res = resolveVp(controller, data, lb);
+      expect(res.vp).not.toBeNull();
+      expect(res.vp).not.toBe(data.vp);
+      expect(res.marker === 'APPROX' || res.marker === 'PARTIAL').toBe(true);
+    }
+  });
+
+  it('SESSION restore returns the backend tracker snapshot after a non-SESSION lookback', () => {
+    const data = createOverlayData();
+    data.vp = { ...SESSION_VP };
+    data.vpBinWidth = 1;
+    const now = Math.floor(Date.now() / 1000);
+    const controller = stub([bar(now - 120), bar(now - 60)]);
+    expect(resolveVp(controller, data, '1H').vp).not.toBe(data.vp); // client-computed
+    expect(resolveVp(controller, data, 'SESSION')).toEqual({ vp: data.vp, marker: null }); // restored
   });
 
   it('recomputes a client profile (non-stale marker) when the window has bars', () => {

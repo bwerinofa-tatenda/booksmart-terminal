@@ -115,6 +115,14 @@ describe('withOverlayDefaults', () => {
     expect(filled.largeTradesGear.staticPx).toBe(12);
     expect(filled.stackPullGear.lookbackMin).toBe(5);
   });
+
+  it('accepts the new 30M / 1H vpLookback values, coercing junk to SESSION (round-4 FIX 5)', () => {
+    // withOverlayDefaults is the persistence/settings-sync coercion path, so a
+    // persisted 30M/1H must survive a reload; an unknown value falls back to SESSION.
+    expect(withOverlayDefaults({ keyLevelsGear: { vpLookback: '30M' } } as never).keyLevelsGear.vpLookback).toBe('30M');
+    expect(withOverlayDefaults({ keyLevelsGear: { vpLookback: '1H' } } as never).keyLevelsGear.vpLookback).toBe('1H');
+    expect(withOverlayDefaults({ keyLevelsGear: { vpLookback: 'BOGUS' } } as never).keyLevelsGear.vpLookback).toBe('SESSION');
+  });
 });
 
 describe('overlaySettings re-base (defaultsRev)', () => {

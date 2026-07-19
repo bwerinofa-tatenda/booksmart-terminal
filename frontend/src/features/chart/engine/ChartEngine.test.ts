@@ -77,6 +77,32 @@ function recordingEngine(w: number, h: number): { engine: ChartEngine; fills: Ar
   return { engine, fills };
 }
 
+/** An engine whose canvas 2D context records `fillText` strings, so a test can assert
+ *  the MARKET CLOSED watermark (FIX 6) is / is not painted. */
+function textRecordingEngine(w = 800, h = 400): { engine: ChartEngine; texts: string[] } {
+  const canvas = document.createElement('canvas');
+  const wrap = document.createElement('div');
+  const gutter = document.createElement('div');
+  Object.defineProperty(wrap, 'clientWidth', { value: w, configurable: true });
+  Object.defineProperty(wrap, 'clientHeight', { value: h, configurable: true });
+  document.body.append(wrap, canvas, gutter);
+  const texts: string[] = [];
+  const grad = { addColorStop: () => undefined };
+  const ctx = {
+    setTransform: () => undefined, clearRect: () => undefined, beginPath: () => undefined,
+    closePath: () => undefined, moveTo: () => undefined, lineTo: () => undefined, arc: () => undefined,
+    rect: () => undefined, roundRect: () => undefined, fill: () => undefined, stroke: () => undefined,
+    fillRect: () => undefined, strokeRect: () => undefined,
+    fillText: (t: string) => { texts.push(t); }, setLineDash: () => undefined,
+    save: () => undefined, restore: () => undefined, translate: () => undefined, scale: () => undefined,
+    measureText: () => ({ width: 10 }), createLinearGradient: () => grad,
+  };
+  canvas.getContext = (() => ctx) as unknown as typeof canvas.getContext;
+  const engine = new ChartEngine({ canvas, wrap, gutter, raf: noopRaf });
+  live = engine;
+  return { engine, texts };
+}
+
 describe('ChartEngine — lifecycle', () => {
   it('create/destroy is idempotent-safe (no throw; draw is a no-op after destroy)', () => {
     const { engine } = makeEngine();
@@ -544,5 +570,112 @@ describe('ChartEngine — drag-to-pan (FIX 2)', () => {
     canvas.dispatchEvent(ptr('pointermove', 483, 200, 'mouse', 1)); // finger 1 still drives the pan
     expect(engine.getView().off).toBe(15); // 20 − round(83/16.6); would stay 20 if finger 2 stole it
     canvas.dispatchEvent(ptr('pointerup', 483, 200, 'mouse', 1));
+  });
+});
+
+describe('ChartEngine — MARKET CLOSED watermark (round-4 FIX 6)', () => {
+  it('paints the watermark in the draw pass when marketClosed is set', () => {
+    const { engine, texts } = textRecordingEngine();
+    engine.setBars([bar(1_704_067_200), bar(1_704_067_260)]);
+    engine.setMarketClosed(true);
+    engine.draw();
+    expect(texts).toContain('MARKET CLOSED');
+  });
+
+  it('omits the watermark when the market is open (default state)', () => {
+    const { engine, texts } = textRecordingEngine();
+    engine.setBars([bar(1_704_067_200), bar(1_704_067_260)]);
+    engine.draw();
+    expect(texts).not.toContain('MARKET CLOSED');
+  });
+
+  it('clears the watermark automatically when frames resume (closed → open)', () => {
+    const { engine, texts } = textRecordingEngine();
+    engine.setBars([bar(1_704_067_200)]);
+    engine.setMarketClosed(true);
+    engine.draw();
+    expect(texts).toContain('MARKET CLOSED');
+    texts.length = 0;
+    engine.setMarketClosed(false);
+    engine.draw();
+    expect(texts).not.toContain('MARKET CLOSED');
+  });
+});
+
+describe('ChartEngine — right-edge gap pixel floor + date axis + price line (2026-07-19)', () => {
+  it('dense views (1M-like) keep the right-edge gap >= the pixel floor', () => {
+    const { engine, fills } = recordingEngine(800, 400);
+    const bars: MinuteBar[] = [];
+    for (let i = 0; i < 900; i++) bars.push(bar(1_784_000_000 + i * 60));
+    engine.setBars(bars);
+    engine.applyLiveView(); // pinned at the newest bar → pad active
+    fills.length = 0;
+    engine.draw();
+    const paneW = 800 - 136;
+    const rightmost = Math.max(...fills.map((f) => f.x + f.wid));
+    // ≥ ~28px reserved (allow 2px slack for centering math)
+    expect(paneW - rightmost).toBeGreaterThanOrEqual(26);
+  });
+
+  it('time axis renders a date label where the NY day changes', () => {
+    const { engine, texts } = textRecordingEngine();
+    const bars: MinuteBar[] = [];
+    // hourly bars spanning ~2 NY days (crosses 04:00 UTC = NY midnight in July)
+    for (let i = 0; i < 40; i++) bars.push(bar(1_784_000_000 + i * 3600));
+    engine.setBars(bars);
+    engine.setView({ off: 0, cnt: bars.length });
+    texts.length = 0;
+    engine.draw();
+    expect(texts.some((t) => /^\d{1,2} [A-Z]{3}$/.test(t))).toBe(true);
+  });
+
+  it('draws the dashed current-price line only when the last close is in the y-range', () => {
+    const mk = (w = 800, h = 400) => {
+      const canvas = document.createElement('canvas');
+      const wrap = document.createElement('div');
+      const gutter = document.createElement('div');
+      Object.defineProperty(wrap, 'clientWidth', { value: w, configurable: true });
+      Object.defineProperty(wrap, 'clientHeight', { value: h, configurable: true });
+      document.body.append(wrap, canvas, gutter);
+      const dashes: number[][] = [];
+      const grad = { addColorStop: () => undefined };
+      const ctx = {
+        setTransform: () => undefined, clearRect: () => undefined, beginPath: () => undefined,
+        closePath: () => undefined, moveTo: () => undefined, lineTo: () => undefined,
+        arc: () => undefined, rect: () => undefined, roundRect: () => undefined,
+        fill: () => undefined, stroke: () => undefined, fillRect: () => undefined,
+        strokeRect: () => undefined, fillText: () => undefined, measureText: () => ({ width: 10 }),
+        save: () => undefined, restore: () => undefined, setLineDash: (d: number[]) => { dashes.push(d); },
+        createLinearGradient: () => grad, canvas: { style: {} },
+      } as unknown as CanvasRenderingContext2D;
+      canvas.getContext = () => ctx as never;
+      const engine = new ChartEngine({ canvas, wrap, gutter, raf: noopRaf });
+      live = engine;
+      return { engine, dashes };
+    };
+
+    // in-range: the newest bar is visible → its close is inside candles-fit → dashed line
+    const a = mk();
+    const rising: MinuteBar[] = [];
+    for (let i = 0; i < 60; i++) {
+      const px = 100 + i;
+      rising.push({ time: 1_784_000_000 + i * 60, open: px, high: px + 0.5, low: px - 0.5, close: px, volume: 1, bidVolume: 0, askVolume: 0 });
+    }
+    a.engine.setBars(rising);
+    a.engine.applyLiveView();
+    a.dashes.length = 0;
+    a.engine.draw();
+    expect(a.dashes.some((d) => d.length === 2)).toBe(true);
+    a.engine.destroy();
+    live = null;
+    document.body.innerHTML = '';
+
+    // out-of-range: scrolled back to old (lower) prices → last close above the fit → no dash
+    const b = mk();
+    b.engine.setBars(rising);
+    b.engine.setView({ off: 0, cnt: 10 }); // prices 100..109; last close 159 far above hi
+    b.dashes.length = 0;
+    b.engine.draw();
+    expect(b.dashes.some((d) => d.length === 2)).toBe(false);
   });
 });

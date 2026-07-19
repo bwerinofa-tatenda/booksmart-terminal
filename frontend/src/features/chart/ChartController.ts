@@ -308,6 +308,11 @@ export class ChartController {
     this.engine.setOverlayFlags(flags);
   }
 
+  /** Market-closed watermark gate (round-4 FIX 6) — mirrors the flag setters. */
+  setMarketClosed(closed: boolean): void {
+    this.engine.setMarketClosed(closed);
+  }
+
   /** Register a P4b overlay draw fn into the engine's single pass (D22 seam). */
   registerOverlay(overlay: Parameters<ChartEngine['registerOverlay']>[0]): () => void {
     return this.engine.registerOverlay(overlay);

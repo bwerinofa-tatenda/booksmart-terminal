@@ -76,6 +76,8 @@ const GEX_DTE_OPTIONS: readonly { value: GexDte; label: string }[] = [
 ];
 const VP_LOOKBACK_OPTIONS: readonly { value: VpLookback; label: string }[] = [
   { value: 'SESSION', label: 'SESSION' },
+  { value: '30M', label: '30M' },
+  { value: '1H', label: '1H' },
   { value: '4H', label: '4H' },
   { value: '8H', label: '8H' },
   { value: '24H', label: '24H' },

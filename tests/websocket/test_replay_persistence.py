@@ -1,0 +1,220 @@
+"""FIX 1 (round-4): replay-state persistence.
+
+The in-memory replay rings (``_latest_events`` / ``_history_buffers``) are the
+only source of each section's last-state-before-close and die on a backend
+restart. They are now persisted to ONE JSON file under ``DATA_ROOT`` (debounced,
+atomic) and restored on server construction, so a reconnecting client re-sees the
+flow book / tape / struct / options exactly as they were before the close.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+
+from booksmart.config import WebSocketAuthConfig
+from booksmart.core.event_bus import EventBus
+from booksmart.websocket import auth as ws_auth
+from booksmart.websocket.server import WebSocketServer
+
+
+def _server() -> WebSocketServer:
+    return WebSocketServer(
+        EventBus(),
+        port=0,
+        auth_config=WebSocketAuthConfig(
+            passphrase_hash=ws_auth.hash_passphrase("test-pass"),
+            secret="test-secret-0123456789abcdef0123456789abcdef",
+        ),
+    )
+
+
+class _FakeWS:
+    def __init__(self) -> None:
+        self.remote_address = ("127.0.0.1", 5555)
+        self.booksmart_authenticated = True
+        self.sent: list[str] = []
+
+    async def send(self, message: str) -> None:
+        self.sent.append(message)
+
+    async def recv(self) -> str:
+        await asyncio.sleep(3600)
+        raise AssertionError("unreachable")
+
+
+def _sent_types(ws: _FakeWS) -> list[str]:
+    return [json.loads(m).get("eventType") for m in ws.sent]
+
+
+# ── round-trip: buffer → persist → fresh server loads → topic-filtered replay ──
+
+
+async def test_persist_then_fresh_server_replays_the_frames(monkeypatch, tmp_path) -> None:
+    path = str(tmp_path / "ws_replay_state.json")
+    monkeypatch.setenv("WS_REPLAY_STATE_PATH", path)
+
+    writer = _server()
+    writer._buffer_message("TRADE", json.dumps({"eventType": "TRADE", "seq": 1}))
+    writer._buffer_message("TRADE", json.dumps({"eventType": "TRADE", "seq": 2}))
+    writer._buffer_message("DELTA", json.dumps({"eventType": "DELTA"}))  # latest-only
+    writer._buffer_message(
+        "OPTIONS_LADDER", json.dumps({"eventType": "OPTIONS_LADDER"})
+    )  # latest-only
+    writer._write_state_file()  # flush the final debounced state
+
+    # A brand-new server instance loads the persisted rings on construction.
+    reader = _server()
+    ws = _FakeWS()
+    ws2 = _FakeWS()
+
+    # Unfiltered client (never subscribed) sees every restored frame.
+    await reader._replay_buffer(ws)
+    types = _sent_types(ws)
+    assert types.count("TRADE") == 2  # both history frames restored, in order
+    assert "DELTA" in types and "OPTIONS_LADDER" in types
+    trades = [json.loads(m)["seq"] for m in ws.sent if json.loads(m)["eventType"] == "TRADE"]
+    assert trades == [1, 2]
+
+    # Restored frames flow through the SAME topic filter as live-buffered ones.
+    reader._client_topics[ws2] = frozenset({"TRADE", "DELTA"})
+    await reader._replay_buffer(ws2)
+    types2 = _sent_types(ws2)
+    assert "TRADE" in types2 and "DELTA" in types2
+    assert "OPTIONS_LADDER" not in types2
+
+
+# ── debounce: two rapid buffers → one physical write ──────────────────────────
+
+
+def test_debounced_write_collapses_rapid_buffers(monkeypatch, tmp_path) -> None:
+    monkeypatch.setenv("WS_REPLAY_STATE_PATH", str(tmp_path / "state.json"))
+    server = _server()
+    writes: list[int] = []
+    monkeypatch.setattr(server, "_write_state_file", lambda: writes.append(1))
+
+    server._buffer_message("TRADE", json.dumps({"eventType": "TRADE", "seq": 1}))
+    server._buffer_message("TRADE", json.dumps({"eventType": "TRADE", "seq": 2}))
+
+    assert writes == [1]  # second buffer is within the debounce window → no write
+
+
+# ── malformed file → clean empty start (never crashes) ────────────────────────
+
+
+def test_malformed_state_file_starts_empty(monkeypatch, tmp_path) -> None:
+    path = tmp_path / "state.json"
+    path.write_text("{ this is not valid json", encoding="utf-8")
+    monkeypatch.setenv("WS_REPLAY_STATE_PATH", str(path))
+
+    server = _server()  # must not raise
+
+    assert server._latest_events == {}
+    assert all(len(buf) == 0 for buf in server._history_buffers.values())
+
+
+def test_missing_state_file_starts_empty(monkeypatch, tmp_path) -> None:
+    monkeypatch.setenv("WS_REPLAY_STATE_PATH", str(tmp_path / "absent.json"))
+    server = _server()
+    assert server._latest_events == {}
+    assert all(len(buf) == 0 for buf in server._history_buffers.values())
+
+
+# ── atomicity: the write goes through a tmp + os.replace, never a partial ──────
+
+
+async def test_write_is_atomic_no_lingering_tmp(monkeypatch, tmp_path) -> None:
+    path = tmp_path / "state.json"
+    monkeypatch.setenv("WS_REPLAY_STATE_PATH", str(path))
+    server = _server()
+    server._buffer_message("TRADE", json.dumps({"eventType": "TRADE", "seq": 1}))
+    server._write_state_file()
+
+    # os.replace leaves no ``.tmp`` behind, and the served file is a COMPLETE,
+    # parseable snapshot (a client only ever loads the final path, never the tmp).
+    assert path.exists()
+    assert not (tmp_path / "state.json.tmp").exists()
+    parsed = json.loads(path.read_text(encoding="utf-8"))
+    assert parsed["version"] == 1
+    assert "saved_at" in parsed
+    assert parsed["history_buffers"]["TRADE"] == [json.dumps({"eventType": "TRADE", "seq": 1})]
+
+    # And a fresh server serves EXACTLY that snapshot back.
+    reader = _server()
+    ws = _FakeWS()
+    await reader._replay_buffer(ws)
+    assert _sent_types(ws) == ["TRADE"]
+
+
+# ── persistence stays OFF when no data volume is configured (default tests) ────
+
+
+def test_persistence_disabled_without_env(monkeypatch, tmp_path) -> None:
+    monkeypatch.delenv("WS_REPLAY_STATE_PATH", raising=False)
+    monkeypatch.delenv("DATA_ROOT", raising=False)
+    server = _server()
+    assert server._replay_state_path is None
+    # Buffering never touches the filesystem when persistence is disabled.
+    server._buffer_message("TRADE", json.dumps({"eventType": "TRADE"}))
+    assert list(tmp_path.iterdir()) == []
+
+
+# ── stop() flushes the final debounced state → no last-<5s loss on restart ─────
+
+
+async def test_stop_flushes_final_debounced_state(monkeypatch, tmp_path) -> None:
+    path = tmp_path / "state.json"
+    monkeypatch.setenv("WS_REPLAY_STATE_PATH", str(path))
+    server = _server()
+
+    # Leading debounce: the first buffer writes immediately; the second lands inside the
+    # 5s window and is skipped, so on disk the file still holds the FIRST value.
+    server._buffer_message("DELTA", json.dumps({"eventType": "DELTA", "v": 1}))
+    server._buffer_message("DELTA", json.dumps({"eventType": "DELTA", "v": 2}))
+    on_disk = json.loads(path.read_text(encoding="utf-8"))
+    assert on_disk["latest_events"]["DELTA"] == json.dumps({"eventType": "DELTA", "v": 1})
+
+    # stop() flushes the final debounced state so the newest frame survives a restart.
+    await server.stop()
+    flushed = json.loads(path.read_text(encoding="utf-8"))
+    assert flushed["latest_events"]["DELTA"] == json.dumps({"eventType": "DELTA", "v": 2})
+
+
+# ── DEPTH_SNAPSHOT never drives persistence and is never persisted/restored ────
+
+
+def test_depth_snapshot_does_not_drive_persistence(monkeypatch, tmp_path) -> None:
+    monkeypatch.setenv("WS_REPLAY_STATE_PATH", str(tmp_path / "state.json"))
+    server = _server()
+    writes: list[int] = []
+    monkeypatch.setattr(server, "_write_state_file", lambda: writes.append(1))
+
+    # The 4Hz depth tick buffers a fresh frame every 250ms forever — it must never drive
+    # the debounced write (which would otherwise fire perpetually 24/7, market closed).
+    server._buffer_message("DEPTH_SNAPSHOT", json.dumps({"eventType": "DEPTH_SNAPSHOT", "t": 1.0}))
+    server._buffer_message("DEPTH_SNAPSHOT", json.dumps({"eventType": "DEPTH_SNAPSHOT", "t": 2.0}))
+    assert writes == []
+
+    # …but the freshest depth is still buffered for LIVE (same-process) replay.
+    assert server._latest_events["DEPTH_SNAPSHOT"] == json.dumps(
+        {"eventType": "DEPTH_SNAPSHOT", "t": 2.0}
+    )
+
+
+def test_depth_snapshot_not_written_or_restored(monkeypatch, tmp_path) -> None:
+    path = tmp_path / "state.json"
+    monkeypatch.setenv("WS_REPLAY_STATE_PATH", str(path))
+    server = _server()
+    server._latest_events["DEPTH_SNAPSHOT"] = json.dumps({"eventType": "DEPTH_SNAPSHOT", "t": 1.0})
+    server._latest_events["DELTA"] = json.dumps({"eventType": "DELTA"})
+    server._write_state_file()
+
+    # A restored stale depth frame would flash old walls, so it is never persisted…
+    parsed = json.loads(path.read_text(encoding="utf-8"))
+    assert "DEPTH_SNAPSHOT" not in parsed["latest_events"]
+    assert "DELTA" in parsed["latest_events"]
+
+    # …and a fresh server never restores it.
+    reader = _server()
+    assert "DEPTH_SNAPSHOT" not in reader._latest_events
+    assert "DELTA" in reader._latest_events

@@ -103,6 +103,11 @@ describe('collectBlob / applyBlob', () => {
     expect(useThemeStore.getState().accent).toBe('gold'); // unchanged
   });
 
+  it('accepts the green accent from a server blob (round-4 FIX 4)', () => {
+    applyBlob({ version: 1, theme: { accent: 'green' } } as unknown as UiSettingsV1);
+    expect(useThemeStore.getState().accent).toBe('green');
+  });
+
   it('sanitizes a malformed chartSettings blob to defaults (no NaN timeframe)', () => {
     applyBlob({
       version: 1,

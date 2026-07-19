@@ -46,6 +46,12 @@ describe('theme runtime', () => {
     expect(root.dataset.theme).toBeUndefined();
   });
 
+  it('accepts the green accent and stamps data-accent="green" (round-4 FIX 4)', () => {
+    dispose = initTheme();
+    useThemeStore.getState().setAccent('green');
+    expect(root.dataset.accent).toBe('green');
+  });
+
   it('computes the effective theme from the attribute, else the media query', () => {
     expect(effectiveTheme()).toBe('dark'); // mocked matchMedia: matches=false
     root.dataset.theme = 'light';

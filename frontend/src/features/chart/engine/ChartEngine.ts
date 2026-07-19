@@ -18,7 +18,7 @@
  */
 
 import type { SessionSpec } from '../../../types/hello';
-import { computeYRange, nyTimeFormatter, sessionBands, visibleTsBounds, yLabels, GRID_STEPS } from './axes';
+import { computeYRange, nyDateFormatter, nyTimeFormatter, sessionBands, visibleTsBounds, yLabels, GRID_STEPS } from './axes';
 import { drawLargeTrades, drawLevelLines } from './levelsOverlay';
 import { RafScheduler, type RafLike } from './scheduler';
 import { mix, readTokens } from './tokens';
@@ -48,6 +48,8 @@ const PAD_B = 26;
  *  gutter when the newest bar is the rightmost visible one (live-following). The
  *  x-layout, crosshair mapping, and drag-pan all divide the plot by these slots. */
 const RIGHT_EDGE_SLOTS = 4;
+/** Pixel floor for the right-edge gap — keeps it visible on dense views (1M). */
+const RIGHT_EDGE_MIN_PX = 28;
 
 /** flash ring lifetime (§2.5 `flashAt`, P6 Locate). */
 const FLASH_MS = 1200;
@@ -89,6 +91,9 @@ export class ChartEngine {
   private sessionEnabled: Record<string, boolean> | null = null;
   private levels: LevelsData | null = null;
   private ov: OverlayFlags = defaultOverlayFlags();
+  /** MARKET CLOSED watermark gate (round-4 FIX 6) — same closed signal as the
+   *  status dot / killzone chip, fed via `setMarketClosed`. */
+  private marketClosed = false;
   private decimals = 2;
   private historyState: HistoryState = 'idle';
   private hoverI = -1;
@@ -248,6 +253,12 @@ export class ChartEngine {
 
   setOverlayFlags(ov: OverlayFlags): void {
     this.ov = ov;
+    this.invalidate();
+  }
+
+  /** Market-closed watermark gate (round-4 FIX 6) — mirrors the flag setters. */
+  setMarketClosed(closed: boolean): void {
+    this.marketClosed = closed;
     this.invalidate();
   }
 
@@ -424,9 +435,17 @@ export class ChartEngine {
 
   /** Empty right-edge margin (in slots) reserved between the newest bar and the
    *  gutter when it is the rightmost visible bar (live-following). Single source of
-   *  truth for the pad — the x-layout, crosshair, drag-pan, and zoom all read it. */
+   *  truth for the pad — the x-layout, crosshair, drag-pan, and zoom all read it.
+   *  Slot-denominated with a PIXEL floor (operator 2026-07-19): at dense views
+   *  (1M ≈ 860 visible slots) 4 slot-widths collapse below visibility, so the pad
+   *  grows to whatever slot count keeps ≥ RIGHT_EDGE_MIN_PX on screen — solved in
+   *  closed form from pad·(W−GUT)/(vc+pad) ≥ MIN. */
   private rightEdgePad(vo: number, vc: number, n: number): number {
-    return n > 0 && vo + vc >= n ? RIGHT_EDGE_SLOTS : 0;
+    if (n <= 0 || vo + vc < n) return 0;
+    const paneW = Math.max(1, this.wrap.clientWidth - GUT);
+    if (paneW <= RIGHT_EDGE_MIN_PX) return RIGHT_EDGE_SLOTS;
+    const minSlots = Math.ceil((RIGHT_EDGE_MIN_PX * vc) / (paneW - RIGHT_EDGE_MIN_PX));
+    return Math.max(RIGHT_EDGE_SLOTS, minSlots);
   }
 
   /** Visible bar count + total x-slots. `slots` includes the right-edge gap
@@ -666,6 +685,26 @@ export class ChartEngine {
     const FS = FS_MAP[chtext] ?? 9.5;
     this.canvas.style.cursor = this.dragging ? 'grabbing' : this.cursorMode === 'cross' ? 'crosshair' : 'grab';
 
+    // ---- MARKET CLOSED watermark (round-4 FIX 6) ----
+    // Faint centered tertiary-ink text, drawn in the BACKGROUND pass BEFORE the grid
+    // and candles so data stays legible. One boolean check per draw; clears
+    // automatically when `marketClosed` is unset (frames resume). Both themes (the
+    // colour is read from --ink-low each draw). Non-interactive (pure paint).
+    if (this.marketClosed) {
+      x.save();
+      x.fillStyle = mix(C.low, 0.1); // house tertiary ink at low alpha
+      x.textAlign = 'center';
+      x.textBaseline = 'middle';
+      const fontPx = Math.max(22, Math.min(W - GUT, H) * 0.11);
+      x.font = `600 ${fontPx}px Consolas,monospace`;
+      // tracking-wide (letterSpacing is not in every TS lib.dom — guarded, harmless
+      // where unsupported; restored by save/restore).
+      (x as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing =
+        `${Math.round(fontPx * 0.18)}px`;
+      x.fillText('MARKET CLOSED', (W - GUT) / 2, H / 2);
+      x.restore();
+    }
+
     const gut = GUT;
     const padT = PAD_T;
     const padB = PAD_B;
@@ -742,17 +781,27 @@ export class ChartEngine {
     x.lineTo(W - gut, H - padB);
     x.stroke();
     const tfmt = nyTimeFormatter();
+    const dfmt = nyDateFormatter();
     const kstep = Math.max(1, Math.round(vn / 8));
+    // Day-boundary labels (operator 2026-07-19): a tick whose NY calendar date
+    // differs from the PREVIOUS label's renders the date ("18 JUL") instead of
+    // HH:MM, so multi-day windows (and 1D, where every label crosses a date) stay
+    // legible. Seeded from the first visible bar so a mid-day window keeps times.
+    let prevDay = dfmt.format(new Date(vb[0].time * 1000));
     for (let i = kstep; i < vn - 2; i += kstep) {
       x.strokeStyle = C.line;
       x.beginPath();
       x.moveTo(i2x(i), H - padB);
       x.lineTo(i2x(i), H - padB + 3);
       x.stroke();
+      const day = dfmt.format(new Date(vb[i].time * 1000));
+      const label =
+        day !== prevDay ? day.toUpperCase() : tfmt.format(new Date(vb[i].time * 1000));
+      prevDay = day;
       x.fillStyle = C.low;
       x.font = `${FS - 0.5}px Consolas,monospace`;
       x.textAlign = 'center';
-      x.fillText(tfmt.format(new Date(vb[i].time * 1000)), i2x(i), H - 8);
+      x.fillText(label, i2x(i), H - 8);
     }
     x.fillStyle = C.low;
     x.font = `${FS - 1.5}px Consolas,monospace`;
@@ -827,6 +876,27 @@ export class ChartEngine {
       x.beginPath();
       x.arc(i2x(vn - 1), px2y(last.close), 3, 0, 7);
       x.fill();
+    }
+
+    // ---- current-price line (operator 2026-07-19) ----
+    // Dashed accent line at the newest close, spanning the pane to meet the
+    // highlighted #lastpx gutter chip. Skipped when the last close sits outside
+    // the candles-fit y-range (the chip clamps; a clamped line would lie).
+    {
+      const lastClose = bars[n - 1].close;
+      if (lastClose >= lo && lastClose <= hi) {
+        const y = px2y(lastClose);
+        x.save();
+        x.strokeStyle = C.acc;
+        x.globalAlpha = 0.55;
+        x.lineWidth = 1;
+        x.setLineDash([4, 3]);
+        x.beginPath();
+        x.moveTo(0, y);
+        x.lineTo(W - gut, y);
+        x.stroke();
+        x.restore();
+      }
     }
 
     // ---- overlay post-price layer (large trades) ----

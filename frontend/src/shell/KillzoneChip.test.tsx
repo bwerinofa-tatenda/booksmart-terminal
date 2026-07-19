@@ -7,11 +7,12 @@ import { KillzoneChip } from './KillzoneChip';
 const nowS = () => Math.floor(Date.now() / 1000);
 
 describe('KillzoneChip (D14)', () => {
-  it('renders KZ · — until the first event, then the session name', () => {
+  it('renders KZ · C until the first event (absent = closed), then the session name', () => {
     const ds = createFakeDataSource();
     const { container } = renderShell(<KillzoneChip />, { ds, product: { active: 'gc' } });
     expect(screen.getByText('KZ')).toBeInTheDocument();
-    expect(container.textContent).toContain('—');
+    expect(screen.getByText('C')).toBeInTheDocument();
+    expect(container.textContent).not.toContain('—');
 
     act(() => ds.emit('gc', 'KILLZONE_UPDATE', { eventType: 'KILLZONE_UPDATE', ts: nowS(), name: 'LONDON' }));
     expect(screen.getByText('LONDON')).toBeInTheDocument();
@@ -25,7 +26,7 @@ describe('KillzoneChip (D14)', () => {
   });
 });
 
-describe('KillzoneChip — closed-aware (round-3 FIX 2)', () => {
+describe('KillzoneChip — closed-aware (round-4 FIX 2)', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-07-19T13:00:00Z'));
@@ -34,7 +35,7 @@ describe('KillzoneChip — closed-aware (round-3 FIX 2)', () => {
     vi.useRealTimers();
   });
 
-  it('flips to CLOSED · last <name> once the newest frame ages past 90s (interval tick)', () => {
+  it('renders the session slot as C once the newest frame ages past 90s (interval tick)', () => {
     const ds = createFakeDataSource();
     const { container } = renderShell(<KillzoneChip />, { ds, product: { active: 'gc' } });
     act(() => ds.emit('gc', 'KILLZONE_UPDATE', { eventType: 'KILLZONE_UPDATE', ts: nowS(), name: 'NEW_YORK' }));
@@ -44,23 +45,25 @@ describe('KillzoneChip — closed-aware (round-3 FIX 2)', () => {
     act(() => {
       vi.advanceTimersByTime(120_000);
     });
-    expect(container.textContent).toContain('CLOSED');
-    expect(container.textContent).toContain('· last NEW_YORK');
+    // Styled exactly like a session name: the KZ key + the bare value "C".
+    expect(screen.getByText('C')).toBeInTheDocument();
+    expect(container.textContent).not.toContain('CLOSED');
+    expect(container.textContent).not.toContain('NEW_YORK');
   });
 
   it('a fresh frame at reopen resumes the live name', () => {
     const ds = createFakeDataSource();
-    const { container } = renderShell(<KillzoneChip />, { ds, product: { active: 'gc' } });
+    renderShell(<KillzoneChip />, { ds, product: { active: 'gc' } });
     act(() => ds.emit('gc', 'KILLZONE_UPDATE', { eventType: 'KILLZONE_UPDATE', ts: nowS(), name: 'NEW_YORK' }));
     act(() => {
       vi.advanceTimersByTime(120_000);
     });
-    expect(container.textContent).toContain('CLOSED');
+    expect(screen.getByText('C')).toBeInTheDocument();
 
-    // Reopen: a fresh frame (current ts) clears CLOSED immediately.
+    // Reopen: a fresh frame (current ts) restores the live name immediately.
     act(() => ds.emit('gc', 'KILLZONE_UPDATE', { eventType: 'KILLZONE_UPDATE', ts: nowS(), name: 'SYDNEY' }));
     expect(screen.getByText('SYDNEY')).toBeInTheDocument();
-    expect(container.textContent).not.toContain('CLOSED');
+    expect(screen.queryByText('C')).toBeNull();
   });
 
   it('clears the interval on unmount', () => {
