@@ -43,7 +43,23 @@ export function drawLevelLines(dc: DrawContext): void {
     return i2x(a);
   };
 
-  const hline = (v: number, color: string, dash: number[], alpha: number, x0 = 0) => {
+  // Measurement END x for bounded history segments: absent -> the price axis;
+  // entirely left of the window -> null (skip); right of the newest -> clamp.
+  const endX = (toTime: number | undefined): number | null => {
+    if (toTime === undefined) return W - gut;
+    if (vn === 0 || toTime < vb[0].time) return null;
+    if (toTime > vb[vn - 1].time) return W - gut;
+    let a = 0;
+    let b = vn - 1;
+    while (a < b) {
+      const m = (a + b + 1) >> 1;
+      if (vb[m].time <= toTime) a = m;
+      else b = m - 1;
+    }
+    return i2x(a);
+  };
+
+  const hline = (v: number, color: string, dash: number[], alpha: number, x0 = 0, x1 = W - gut) => {
     const y = px2y(v);
     x.save();
     x.strokeStyle = mix(color, alpha);
@@ -51,7 +67,7 @@ export function drawLevelLines(dc: DrawContext): void {
     x.lineWidth = 1;
     x.beginPath();
     x.moveTo(x0, y);
-    x.lineTo(W - gut, y);
+    x.lineTo(x1, y);
     x.stroke();
     x.restore();
   };
@@ -61,7 +77,31 @@ export function drawLevelLines(dc: DrawContext): void {
       if (!inRange(l.px)) return;
       const x0 = startX(l.fromTime);
       if (x0 === null) return;
-      hline(l.px, l.cls === 'res' ? C.bear : C.bull, [], l.alpha ?? 0.55, x0);
+      const color = l.cls === 'res' ? C.bear : C.bull;
+      if (l.heat && l.heat.length >= 2 && vn > 0) {
+        // heatline: step segments -- each sample's alpha holds until the next
+        // sample; the last holds to the axis. Samples sharing a bar are averaged.
+        const clampX = (t: number) => (t <= vb[0].time ? 0 : t > vb[vn - 1].time ? W - gut : (startX(t) as number));
+        const pts: { x: number; sum: number; n: number }[] = [];
+        for (const h of l.heat) {
+          const hx = Math.max(x0, clampX(h.t));
+          const lastPt = pts[pts.length - 1];
+          if (lastPt && lastPt.x === hx) {
+            lastPt.sum += h.a;
+            lastPt.n += 1;
+          } else {
+            pts.push({ x: hx, sum: h.a, n: 1 });
+          }
+        }
+        if (pts[0].x > x0) pts.unshift({ x: x0, sum: pts[0].sum / pts[0].n, n: 1 });
+        for (let i = 0; i < pts.length; i++) {
+          const xa = pts[i].x;
+          const xb = i + 1 < pts.length ? pts[i + 1].x : W - gut;
+          if (xb > xa) hline(l.px, color, [], pts[i].sum / pts[i].n, xa, xb);
+        }
+      } else {
+        hline(l.px, color, [], l.alpha ?? 0.55, x0);
+      }
     });
   if (ov.gex) {
     levels.gex.forEach((l) => {
@@ -74,6 +114,28 @@ export function drawLevelLines(dc: DrawContext): void {
       const x0 = startX(levels.zg.fromTime);
       if (x0 !== null) hline(levels.zg.px, C.mid, [2, 3], levels.zg.alpha ?? 0.8, x0);
     }
+  }
+  // ---- history-layer segments (bounded, dimmed, chip-less; mini-labels) ----
+  if (ov.kl && levels.hist && levels.hist.length > 0) {
+    levels.hist.forEach((l) => {
+      if (!inRange(l.px)) return;
+      const x0 = startX(l.fromTime);
+      if (x0 === null) return;
+      const x1 = endX(l.toTime);
+      if (x1 === null || x1 <= x0) return;
+      const color = l.cls === 'res' ? C.bear : l.cls === 'sup' ? C.bull : C.mid;
+      hline(l.px, color, [], l.alpha ?? 0.3, x0, x1);
+      // left-end mini-label only when the segment is wide enough to read.
+      if (l.d && x1 - x0 >= 60) {
+        const y = px2y(l.px);
+        x.save();
+        x.fillStyle = mix(color, 0.75);
+        x.font = `${FS - 2}px Consolas,monospace`;
+        x.textAlign = 'left';
+        x.fillText(l.d, x0 + 3, y - 3);
+        x.restore();
+      }
+    });
   }
   if (ov.cob) {
     levels.cob.forEach((l) => {

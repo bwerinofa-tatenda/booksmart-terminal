@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { currentSessionAnchor, priorDailyClose, sessionOpenForTradeDate, tradingDayStartEpoch } from './tradingDay';
+import { currentSessionAnchor, priorDailyClose, sessionOpenForTradeDate, sessionOpensBetween, tradingDayStartEpoch } from './tradingDay';
 
 // A fixed wall clock: 2026-07-13T10:00:00Z (before 21:00 UTC → boundary is the
 // PREVIOUS day's 21:00).
@@ -77,5 +77,15 @@ describe('sessionOpenForTradeDate (line-extent anchors)', () => {
     const nowMs = Date.UTC(2026, 6, 16, 12, 0, 0); // mid-session
     const { openEpoch, tradeDateEpoch } = currentSessionAnchor(nowMs);
     expect(sessionOpenForTradeDate(tradeDateEpoch)).toBe(openEpoch);
+  });
+});
+
+describe('sessionOpensBetween (history-layer session walk)', () => {
+  it('walks one ET calendar day at a time across the span (EDT: 22:00 UTC opens)', () => {
+    const from = Math.floor(Date.UTC(2026, 6, 16, 23) / 1000); // inside the Thu-16th 18:00 ET session
+    const to = Math.floor(Date.UTC(2026, 6, 20, 1) / 1000); // inside the Sun-19th 18:00 ET session
+    expect(sessionOpensBetween(from, to)).toEqual(
+      [16, 17, 18, 19].map((day) => Math.floor(Date.UTC(2026, 6, day, 22) / 1000)),
+    );
   });
 });

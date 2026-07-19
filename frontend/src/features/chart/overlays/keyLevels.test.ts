@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { KeyLevelsGear } from '../../../store/overlaySettings';
 import type { LevelLine } from '../engine/types';
-import { composeKeyLevels, type KeyLevelsInput } from './keyLevels';
+import { composeKeyLevels, liqAlpha, type KeyLevelsInput } from './keyLevels';
 import { roundToTick } from './format';
 import { sessionOpenForTradeDate } from '../../../products/tradingDay';
 import type { KeyLevelLive, VpLive } from './data';
@@ -312,5 +312,39 @@ describe('composeKeyLevels \u2014 line-extent anchors + liquidity brightness (20
     expect(bright?.alpha).toBeCloseTo(0.85, 5); // the max-size zone is brightest
     expect(dim?.alpha).toBeCloseTo(0.35 + 0.5 * Math.sqrt(100 / 400), 5);
     expect(noVol?.alpha).toBeUndefined(); // unknown size -> the 0.55 class default
+  });
+});
+
+describe('composeKeyLevels \u2014 liquidity heatline (2026-07-19)', () => {
+  it('emits step samples for zones with >=2 samples, normalized vs the max SAMPLE', () => {
+    const zones: KeyLevelLive[] = [{ price: 2646, role: 'support', persistencePct: 0.9, avgVolume: 100 }];
+    const key = roundToTick(2646, 0.1);
+    const samples = new Map([[key, [{ ts: 10, vol: 400 }, { ts: 20, vol: 100 }]]]);
+    const { lines } = composeKeyLevels(
+      input({
+        keyLevels: zones,
+        samples,
+        gear: { density: 'all', showStructural: false, showLiquidity: true, vpLookback: 'SESSION' },
+      }),
+    );
+    const l = lines.find((x) => x.d.includes('100'));
+    expect(l?.heat).toHaveLength(2);
+    // the max reference is the LARGEST sample (400), not the current size (100).
+    expect(l?.heat?.[0].a).toBeCloseTo(liqAlpha(400, 400), 5); // 0.85 at its peak
+    expect(l?.heat?.[1].a).toBeCloseTo(liqAlpha(100, 400), 5); // dimmer now
+    expect(l?.alpha).toBeCloseTo(liqAlpha(100, 400), 5); // uniform tail = current size
+  });
+
+  it('a single sample emits NO heat (uniform line)', () => {
+    const zones: KeyLevelLive[] = [{ price: 2646, role: 'support', persistencePct: 0.9, avgVolume: 100 }];
+    const samples = new Map([[roundToTick(2646, 0.1), [{ ts: 10, vol: 100 }]]]);
+    const { lines } = composeKeyLevels(
+      input({
+        keyLevels: zones,
+        samples,
+        gear: { density: 'all', showStructural: false, showLiquidity: true, vpLookback: 'SESSION' },
+      }),
+    );
+    expect(lines.find((x) => x.d.includes('100'))?.heat).toBeUndefined();
   });
 });

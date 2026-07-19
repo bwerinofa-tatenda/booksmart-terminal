@@ -95,6 +95,26 @@ export function currentSessionAnchor(nowMs: number = Date.now()): { openEpoch: n
 }
 
 /**
+ * Every 18:00 ET session open (epoch seconds) whose session could hold bars in
+ * [fromEpochS, toEpochS]: starts at the most recent open at/before `fromEpochS`
+ * and steps one ET calendar day at a time (DST-correct — each next open is
+ * recomputed from the next ET date, never a flat +24h). Weekends/holidays are
+ * NOT skipped here — sessions without bars are skipped by the caller.
+ */
+export function sessionOpensBetween(fromEpochS: number, toEpochS: number): number[] {
+  const out: number[] = [];
+  let open = currentSessionAnchor(fromEpochS * 1000).openEpoch;
+  while (open <= toEpochS) {
+    out.push(open);
+    // +26h lands firmly inside the NEXT ET calendar day (19:00-21:00 ET after DST
+    // shifts); its 18:00 wall clock is the next session open.
+    const et = etFields((open + 26 * 3600) * 1000);
+    open = Math.floor(etWallClockToMs(et.year, et.month, et.day, 18) / 1000);
+  }
+  return out;
+}
+
+/**
  * The 18:00 ET session OPEN (epoch seconds) for a daily bar's trade-date stamp
  * (midnight-UTC epoch of trade date D → open = 18:00 ET on D−1, per
  * `_session_trade_date`). Anchors PDH/PDL/weekly level lines at the true session

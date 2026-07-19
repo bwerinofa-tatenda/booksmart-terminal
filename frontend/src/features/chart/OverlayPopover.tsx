@@ -23,6 +23,7 @@ import {
   type ProductOverlaySettings,
   type SizeMode,
   type VpLookback,
+  type HistoryMode,
 } from '../../store/overlaySettings';
 import { SESSION_LABELS, SESSION_ORDER } from './overlays/sessions';
 
@@ -73,6 +74,11 @@ const GEX_DTE_OPTIONS: readonly { value: GexDte; label: string }[] = [
   { value: '1dte', label: '1DTE' },
   { value: 'weekly', label: 'WEEKLY' },
   { value: 'monthly', label: 'MONTHLY' },
+];
+const HISTORY_OPTIONS: readonly SegOption<HistoryMode>[] = [
+  { value: 'off', label: 'OFF' },
+  { value: 'structural', label: 'STRUCT' },
+  { value: 'structural_liq', label: '+LIQ' },
 ];
 const VP_LOOKBACK_OPTIONS: readonly { value: VpLookback; label: string }[] = [
   { value: 'SESSION', label: 'SESSION' },
@@ -194,6 +200,13 @@ function renderGear(
               </option>
             ))}
           </select>
+          <GearLabel>SESSION HISTORY</GearLabel>
+          <Seg
+            ariaLabel="Session history layer"
+            options={HISTORY_OPTIONS}
+            value={s.keyLevelsGear.history ?? 'off'}
+            onChange={(v) => setGear(product, 'keyLevelsGear', { history: v })}
+          />
         </>
       );
     case 'cobGear':

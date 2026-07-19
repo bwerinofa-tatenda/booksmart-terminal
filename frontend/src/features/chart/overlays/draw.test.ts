@@ -270,3 +270,99 @@ describe('drawLevelLines \u2014 measurement-anchored start x + per-line alpha (2
     expect(s.moves.map((m) => m.x)).toEqual([10, 10]);
   });
 });
+
+describe('drawLevelLines \u2014 heatline + history segments (2026-07-19)', () => {
+  const mk = () => {
+    const moves: { x: number; y: number }[] = [];
+    const linesTo: { x: number; y: number }[] = [];
+    const strokes: string[] = [];
+    const texts: string[] = [];
+    const ctx = {
+      beginPath() {},
+      moveTo(x: number, y: number) {
+        moves.push({ x, y });
+      },
+      lineTo(x: number, y: number) {
+        linesTo.push({ x, y });
+      },
+      stroke() {
+        strokes.push(String((this as { strokeStyle?: unknown }).strokeStyle ?? ''));
+      },
+      fillText(t: string) {
+        texts.push(t);
+      },
+      save() {},
+      restore() {},
+      setLineDash() {},
+      strokeStyle: '',
+      fillStyle: '',
+      font: '',
+      textAlign: '',
+      lineWidth: 0,
+    };
+    return { ctx: ctx as unknown as CanvasRenderingContext2D, moves, linesTo, strokes, texts };
+  };
+  const lv = (kl: LevelLine[], hist: LevelLine[] = []): LevelsData => ({
+    kl,
+    hist,
+    gex: [],
+    zg: null,
+    cob: [],
+    lqm: [],
+    lts: [],
+  });
+
+  it('heatline draws step segments with per-sample alphas (last holds to the axis)', () => {
+    const s = mk();
+    const d = dc(s.ctx, { kl: true });
+    d.levels = lv([
+      {
+        px: 2650,
+        cls: 'res',
+        d: 'HEAT',
+        fromTime: 100,
+        alpha: 0.5,
+        heat: [
+          { t: 100, a: 0.4 },
+          { t: 200, a: 0.6 },
+          { t: 300, a: 0.8 },
+        ],
+      },
+    ]);
+    drawLevelLines(d);
+    // vb = bars at 100/200/300, i2x = i*10 -> segment starts at x 0/10/20.
+    expect(s.moves.map((m) => m.x)).toEqual([0, 10, 20]);
+    expect(s.linesTo.map((m) => m.x)).toEqual([10, 20, 800 - 136]); // last runs to the axis
+    expect(s.strokes).toEqual(['rgba(#ff0000,0.4)', 'rgba(#ff0000,0.6)', 'rgba(#ff0000,0.8)']);
+  });
+
+  it('history segments draw bounded [fromTime, toTime]; narrow segments skip the mini-label', () => {
+    const s = mk();
+    const d = dc(s.ctx, { kl: true });
+    d.levels = lv([], [{ px: 2650, cls: 'sup', d: 'POC', alpha: 0.3, fromTime: 200, toTime: 300 }]);
+    drawLevelLines(d);
+    expect(s.moves.map((m) => m.x)).toEqual([10]);
+    expect(s.linesTo.map((m) => m.x)).toEqual([20]); // bounded, NOT the axis
+    expect(s.strokes).toEqual(['rgba(#00ff00,0.3)']);
+    expect(s.texts).toHaveLength(0); // 10px wide < 60 -> no label
+  });
+
+  it('wide history segments render the left-end mini-label; hist pushes NO gutter chips', () => {
+    const s = mk();
+    const chips: unknown[] = [];
+    const base = dc(s.ctx, { kl: true });
+    const d = { ...base, i2x: (i: number) => i * 40, pushGutter: (g: unknown) => chips.push(g) };
+    d.levels = lv([], [{ px: 2650, cls: 'res', d: 'S-HIGH', alpha: 0.3, fromTime: 100, toTime: 300 }]);
+    drawLevelLines(d);
+    expect(s.texts).toEqual(['S-HIGH']); // 0 -> 80px wide >= 60 -> labeled
+    expect(chips).toHaveLength(0); // history segments never chip the axis
+  });
+
+  it('a history segment entirely left of the visible window is skipped', () => {
+    const s = mk();
+    const d = dc(s.ctx, { kl: true });
+    d.levels = lv([], [{ px: 2650, cls: 'sup', d: 'POC', alpha: 0.3, fromTime: 10, toTime: 50 }]);
+    drawLevelLines(d);
+    expect(s.moves).toHaveLength(0);
+  });
+});

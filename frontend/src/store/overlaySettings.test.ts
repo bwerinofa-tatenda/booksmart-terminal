@@ -155,3 +155,14 @@ describe('overlaySettings re-base (defaultsRev)', () => {
     expect(migrateOverlaySettings('junk').byProduct.gc).toEqual(OVERLAY_DEFAULTS);
   });
 });
+
+describe('keyLevelsGear.history (session-history layer, 2026-07-19)', () => {
+  it('defaults off, passes valid modes, and coerces junk to off', () => {
+    expect(OVERLAY_DEFAULTS.keyLevelsGear.history).toBe('off');
+    expect(withOverlayDefaults({}).keyLevelsGear.history).toBe('off');
+    expect(
+      withOverlayDefaults({ keyLevelsGear: { history: 'structural_liq' } as never }).keyLevelsGear.history,
+    ).toBe('structural_liq');
+    expect(withOverlayDefaults({ keyLevelsGear: { history: 'junk' } as never }).keyLevelsGear.history).toBe('off');
+  });
+});

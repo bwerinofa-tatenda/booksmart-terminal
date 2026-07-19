@@ -7,7 +7,7 @@
  * engine's `OverlayFlags`, so the full set is always composed here.
  */
 
-import type { LevelsData } from '../engine/types';
+import type { LevelLine, LevelsData } from '../engine/types';
 import type { ProductOverlaySettings } from '../../../store/overlaySettings';
 import { currentSessionAnchor, tradingDayStartEpoch } from '../../../products/tradingDay';
 import { composeCob } from './cob';
@@ -30,6 +30,9 @@ export interface ComposeInput {
   /** Measured-window start (epoch s) of a client-computed `vp` — the POC/VAH/VAL/
    *  extremes line anchor. Absent/null (SESSION profile) → the 18:00 ET session open. */
   vpWindowStart?: number | null;
+  /** Pre-built per-session HISTORY segments (event-driven + memoized by the caller
+   *  in useOverlayData; empty/absent when the gear is OFF). */
+  historyLines?: readonly LevelLine[] | null;
 }
 
 export function composeLevels(input: ComposeInput): LevelsData {
@@ -46,6 +49,7 @@ export function composeLevels(input: ComposeInput): LevelsData {
     vpWindowStart: input.vpWindowStart ?? null,
     keyLevels: [...data.keyLevels.values()],
     firstSeen: data.keyLevelsFirstSeen,
+    samples: data.keyLevelsSamples,
     dailyRows: data.dailyRows,
     naked: data.naked,
     cobBlocks: data.cobBlocks,
@@ -75,5 +79,6 @@ export function composeLevels(input: ComposeInput): LevelsData {
     nowSec,
   });
 
-  return { kl: kl.lines, gex, zg, cob, lqm, lts: [] };
+  const hist = input.historyLines && input.historyLines.length > 0 ? [...input.historyLines] : undefined;
+  return { kl: kl.lines, ...(hist ? { hist } : {}), gex, zg, cob, lqm, lts: [] };
 }

@@ -246,6 +246,7 @@ function applyKeyLevels(data: OverlayLiveData, raw: Record<string, unknown>[], t
       // (min-wins) anchors the liquidity line's left end.
       data.keyLevelsFirstSeen,
       finiteNumber(r.timestamp),
+      data.keyLevelsSamples,
     );
     any = true;
   }

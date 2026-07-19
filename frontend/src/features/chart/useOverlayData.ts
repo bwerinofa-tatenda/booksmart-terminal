@@ -31,7 +31,7 @@ import type {
   SweepEvent,
   VolumeProfileEvent,
 } from '../../types/events';
-import type { MinuteBar } from './engine/types';
+import type { LevelLine, MinuteBar } from './engine/types';
 import type { ChartController } from './ChartController';
 import { composeLevels } from './overlays/compose';
 import { computeClientVp } from './overlays/vpProfile';
@@ -54,6 +54,7 @@ import { makePinsOverlay } from './overlays/pins';
 import { toSessionEnabledMap } from './overlays/sessions';
 import { roundToTick } from './overlays/format';
 import { applyOverlayHistory, OVERLAY_DOMAINS } from './overlays/hydrate';
+import { buildHistorySegments } from './overlays/historyLevels';
 
 declare global {
   interface Window {
@@ -155,6 +156,46 @@ export function useOverlayData(
   const dataRef = useRef(createOverlayData());
   const settingsRef = useRef(settings);
   const factsRef = useRef(facts);
+  // Per-session HISTORY segments -- event-driven + memoized (NEVER per draw frame):
+  // rebuilt when the memo key (mode/bars-span/generation/bin-width/sample-count)
+  // changes; recompose passes the cached lines through composeLevels.
+  const histRef = useRef<{ key: string; lines: LevelLine[] }>({ key: '', lines: [] });
+
+  const rebuildHistory = (controller: ChartController) => {
+    const mode = settingsRef.current.keyLevelsGear.history ?? 'off';
+    const data = dataRef.current;
+    if (mode === 'off') {
+      if (histRef.current.key !== 'off') histRef.current = { key: 'off', lines: [] };
+      return;
+    }
+    const bars = controller.getRawBars();
+    let sampleCount = 0;
+    data.keyLevelsSamples.forEach((r) => {
+      sampleCount += r.length;
+    });
+    const key = [
+      mode,
+      controller.currentGeneration(),
+      bars.length,
+      bars[0]?.time ?? 0,
+      bars[bars.length - 1]?.time ?? 0,
+      data.vpBinWidth ?? 0,
+      sampleCount,
+    ].join(':');
+    if (key === histRef.current.key) return;
+    histRef.current = {
+      key,
+      lines: buildHistorySegments({
+        bars,
+        binWidth: data.vpBinWidth,
+        mode,
+        samples: data.keyLevelsSamples,
+        keyLevels: data.keyLevels,
+        firstSeen: data.keyLevelsFirstSeen,
+        nowMs: Date.now(),
+      }),
+    };
+  };
 
   // --- register the two D10 draw overlays (per controller; StrictMode-safe) ---
   useEffect(() => {
@@ -189,6 +230,7 @@ export function useOverlayData(
 
     const recompose = () => {
       const { vp, marker, windowStart } = resolveVp(controller, data, settingsRef.current.keyLevelsGear.vpLookback);
+      rebuildHistory(controller);
       controller.setLevels(
         composeLevels({
           data,
@@ -199,6 +241,7 @@ export function useOverlayData(
           vp,
           vpMarker: marker,
           vpWindowStart: windowStart,
+          historyLines: histRef.current.lines,
         }),
       );
     };
@@ -250,6 +293,7 @@ export function useOverlayData(
           },
           data.keyLevelsFirstSeen,
           evTs,
+          data.keyLevelsSamples,
         );
         recompose();
       }),
@@ -529,6 +573,7 @@ export function useOverlayData(
     });
     controller.setSessionEnabled(toSessionEnabledMap(settings.sessionsGear));
     const { vp, marker, windowStart } = resolveVp(controller, dataRef.current, settings.keyLevelsGear.vpLookback);
+    rebuildHistory(controller);
     controller.setLevels(
       composeLevels({
         data: dataRef.current,
@@ -539,6 +584,7 @@ export function useOverlayData(
         vp,
         vpMarker: marker,
         vpWindowStart: windowStart,
+        historyLines: histRef.current.lines,
       }),
     );
     controller.invalidate();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mergeRingNewest, pushRingUnique, putKeyLevel, type KeyLevelLive } from './data';
+import { mergeRingNewest, pushRingUnique, putKeyLevel, type KeyLevelLive, type LiqSample } from './data';
 
 interface Mark {
   ts: number;
@@ -78,5 +78,35 @@ describe('putKeyLevel \u2014 first-seen tracking (line-extent 2026-07-19)', () =
     expect(map.has(2650)).toBe(false); // evicted (oldest insertion)
     expect(firstSeen.has(2650)).toBe(false); // evicted together
     expect(map.size).toBe(48);
+  });
+});
+
+describe('putKeyLevel \u2014 sample rings (heatline source, 2026-07-19)', () => {
+  const z = (price: number, vol: number | null): KeyLevelLive => ({ price, role: 'support', persistencePct: 0.5, avgVolume: vol });
+
+  it('appends ascending, sorts out-of-order inserts, dedupes per ts, skips vol-less puts', () => {
+    const map = new Map<number, KeyLevelLive>();
+    const fs = new Map<number, number>();
+    const smp = new Map<number, LiqSample[]>();
+    putKeyLevel(map, 10, z(10, 5), fs, 100, smp);
+    putKeyLevel(map, 10, z(10, 7), fs, 200, smp);
+    putKeyLevel(map, 10, z(10, 6), fs, 150, smp); // hydrated older row lands mid-ring
+    putKeyLevel(map, 10, z(10, 9), fs, 200, smp); // duplicate ts (hydrate/live twin) ignored
+    expect(smp.get(10)?.map((s) => s.ts)).toEqual([100, 150, 200]);
+    expect(smp.get(10)?.map((s) => s.vol)).toEqual([5, 6, 7]);
+    putKeyLevel(map, 11, z(11, null), fs, 300, smp); // no size -> no sample
+    expect(smp.has(11)).toBe(false);
+  });
+
+  it('caps each ring at 200 (oldest dropped) and evicts in lockstep with the zone map', () => {
+    const map = new Map<number, KeyLevelLive>();
+    const fs = new Map<number, number>();
+    const smp = new Map<number, LiqSample[]>();
+    for (let i = 0; i < 250; i++) putKeyLevel(map, 10, z(10, i), fs, 1000 + i, smp);
+    expect(smp.get(10)?.length).toBe(200);
+    expect(smp.get(10)?.[0].ts).toBe(1050); // oldest 50 dropped
+    for (let i = 0; i < 48; i++) putKeyLevel(map, 5000 + i, z(5000 + i, 1), fs, 9000 + i, smp);
+    expect(map.has(10)).toBe(false);
+    expect(smp.has(10)).toBe(false); // evicted together
   });
 });

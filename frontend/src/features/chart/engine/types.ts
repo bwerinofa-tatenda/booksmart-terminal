@@ -79,6 +79,13 @@ export interface LevelLine {
   /** Per-line stroke alpha (liquidity brightness ∝ resting size). Absent → the
    *  class default (kl 0.55 / gex-zg 0.8). */
   alpha?: number;
+  /** Measurement end (epoch s) — history-layer segments are bounded [fromTime,
+   *  toTime]; absent → the line runs to the price axis. */
+  toTime?: number;
+  /** Liquidity heatline: (ts, alpha) samples — the line draws as step segments
+   *  whose brightness follows the zone's resting size OVER TIME. ≥2 entries
+   *  required; absent/short → the uniform `alpha` stroke. */
+  heat?: readonly { t: number; a: number }[];
 }
 
 /** A resting-order block (mockup `lvls.cob`). */
@@ -110,6 +117,9 @@ interface LargeTradeMark {
  */
 export interface LevelsData {
   kl: LevelLine[];
+  /** per-session history segments (bounded [fromTime, toTime], dimmed, chip-less;
+   *  optional — absent on the P4a static fixtures + when the gear is OFF). */
+  hist?: LevelLine[];
   /** exactly [call wall, put wall] when present. */
   gex: LevelLine[];
   zg: LevelLine | null;

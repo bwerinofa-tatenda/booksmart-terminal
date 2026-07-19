@@ -12,6 +12,12 @@
 import type { LadderBuckets } from '../../../types/events';
 import { roundToTick } from './format';
 
+/** One resting-size observation of a liquidity zone (heatline sample). */
+export interface LiqSample {
+  ts: number;
+  vol: number;
+}
+
 /** A live LIQUIDITY_KEY_LEVEL zone (latest per rounded price). */
 export interface KeyLevelLive {
   price: number;
@@ -93,6 +99,7 @@ export interface SignalPinLive {
 }
 
 const KEY_LEVEL_CAP = 48;
+const LIQ_SAMPLE_CAP = 200; // per-zone (ts, vol) ring — heatline + lifespan source
 const MARKER_CAP = 400;
 const RING_CAP = 250; // per-type pins + large trades (§5 P4b "ring buffer 250/type")
 const FT_ID_CAP = 4096; // bound the FT-id dedup set (cleared on product change; capped so a long session can't leak). >> the 250 large-trade ring, so an id is never evicted while its trade is still visible.
@@ -105,6 +112,11 @@ export interface OverlayLiveData {
    *  the flagged backend `first_seen_at` field. Kept in lockstep with `keyLevels`
    *  (evicted/cleared together). */
   keyLevelsFirstSeen: Map<number, number>;
+  /** Per-zone (rounded-price key) resting-size samples over time — hydrated rows +
+   *  live frames, ascending ts, deduped per ts, capped at LIQ_SAMPLE_CAP (oldest
+   *  dropped). Feeds the liquidity heatline + the history-layer lifespans. Kept in
+   *  lockstep with `keyLevels` (evicted/cleared together). */
+  keyLevelsSamples: Map<number, LiqSample[]>;
   vp: VpLive | null;
   /** house VP bin width (cluster_ticks × tick_size), captured from a hydrated snapshot's
    *  price_buckets — feeds the non-SESSION client profile (round-3 FIX 4). */
@@ -127,6 +139,7 @@ export function createOverlayData(): OverlayLiveData {
   return {
     keyLevels: new Map(),
     keyLevelsFirstSeen: new Map(),
+    keyLevelsSamples: new Map(),
     vp: null,
     vpBinWidth: null,
     dailyRows: [],
@@ -147,6 +160,7 @@ export function createOverlayData(): OverlayLiveData {
 export function resetOverlayData(d: OverlayLiveData): void {
   d.keyLevels.clear();
   d.keyLevelsFirstSeen.clear();
+  d.keyLevelsSamples.clear();
   d.vp = null;
   d.vpBinWidth = null;
   d.dailyRows = [];
@@ -230,6 +244,7 @@ export function putKeyLevel(
   v: KeyLevelLive,
   firstSeen?: Map<number, number>,
   ts?: number | null,
+  samples?: Map<number, LiqSample[]>,
 ): void {
   map.delete(key); // re-insert to move to newest (Map preserves insertion order)
   map.set(key, v);
@@ -237,11 +252,27 @@ export function putKeyLevel(
     const cur = firstSeen.get(key);
     if (cur === undefined || ts < cur) firstSeen.set(key, ts);
   }
+  if (samples && ts !== undefined && ts !== null && v.avgVolume != null && Number.isFinite(v.avgVolume)) {
+    let ring = samples.get(key);
+    if (!ring) {
+      ring = [];
+      samples.set(key, ring);
+    }
+    // ascending-ts insert, dedup per ts (hydrate + live twins of one snapshot).
+    if (ring.length === 0 || ts > ring[ring.length - 1].ts) {
+      ring.push({ ts, vol: v.avgVolume });
+    } else if (!ring.some((s) => s.ts === ts)) {
+      ring.push({ ts, vol: v.avgVolume });
+      ring.sort((a, b) => a.ts - b.ts);
+    }
+    if (ring.length > LIQ_SAMPLE_CAP) ring.splice(0, ring.length - LIQ_SAMPLE_CAP);
+  }
   while (map.size > KEY_LEVEL_CAP) {
     const oldest = map.keys().next().value;
     if (oldest === undefined) break;
     map.delete(oldest);
     firstSeen?.delete(oldest);
+    samples?.delete(oldest);
   }
 }
 

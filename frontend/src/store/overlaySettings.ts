@@ -24,12 +24,19 @@ export type GexDte = 'follow' | 'all' | '0dte' | '1dte' | 'weekly' | 'monthly';
  *  gear change re-derives even with the market closed (round-4 FIX 5). */
 export type VpLookback = 'SESSION' | '30M' | '1H' | '4H' | '8H' | '24H' | '72H' | 'VISIBLE';
 
+/** Per-session history layer (2026-07-19): completed sessions render bounded level
+ *  segments (S-H/L + POC/VAH/VAL + PDH/PDL-in-effect; `structural_liq` adds dead-zone
+ *  liquidity lifespans). Default OFF — study mode is opt-in per product. */
+export type HistoryMode = 'off' | 'structural' | 'structural_liq';
+
 export interface KeyLevelsGear {
   density: LabelDensity;
   showLiquidity: boolean;
   showStructural: boolean;
   /** volume-profile lookback (POC/VAH/VAL source window). */
   vpLookback: VpLookback;
+  /** per-session history layer; optional — pre-existing persisted gears lack it (→ 'off'). */
+  history?: HistoryMode;
 }
 export interface CobGear {
   minBlockSize: number;
@@ -109,7 +116,7 @@ export const OVERLAY_DEFAULTS: ProductOverlaySettings = {
   sess: true,
   pins: false,
   defaultsRev: OVERLAY_DEFAULTS_REV,
-  keyLevelsGear: { density: 'clustered', showLiquidity: true, showStructural: true, vpLookback: 'SESSION' },
+  keyLevelsGear: { density: 'clustered', showLiquidity: true, showStructural: true, vpLookback: 'SESSION', history: 'off' },
   cobGear: { minBlockSize: 0, dedupEpsilonTicks: 3 },
   largeTradesGear: { minPrintSize: 0, sizeMode: 'relative', staticPx: 8, ftBadges: true },
   stackPullGear: { lookbackMin: 30, maxMarks: 50, atKeyLevelOnly: false },
@@ -122,6 +129,7 @@ const DENSITIES: readonly LabelDensity[] = ['all', 'clustered', 'minimal'];
 const SIZE_MODES: readonly SizeMode[] = ['relative', 'static'];
 const GEX_DTES: readonly GexDte[] = ['follow', 'all', '0dte', '1dte', 'weekly', 'monthly'];
 const VP_LOOKBACKS: readonly VpLookback[] = ['SESSION', '30M', '1H', '4H', '8H', '24H', '72H', 'VISIBLE'];
+const HISTORY_MODES: readonly HistoryMode[] = ['off', 'structural', 'structural_liq'];
 
 function bool(v: unknown, fallback: boolean): boolean {
   return typeof v === 'boolean' ? v : fallback;
@@ -178,6 +186,7 @@ export function withOverlayDefaults(partial?: Partial<ProductOverlaySettings>): 
       showLiquidity: bool(kl.showLiquidity, d.keyLevelsGear.showLiquidity),
       showStructural: bool(kl.showStructural, d.keyLevelsGear.showStructural),
       vpLookback: enumOf(kl.vpLookback, VP_LOOKBACKS, d.keyLevelsGear.vpLookback),
+      history: enumOf(kl.history, HISTORY_MODES, 'off'),
     },
     cobGear: {
       minBlockSize: nonNeg(cob.minBlockSize, d.cobGear.minBlockSize),

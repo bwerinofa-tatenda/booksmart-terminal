@@ -10,7 +10,7 @@
 
 import type { LevelClass, LevelLine } from '../engine/types';
 import type { KeyLevelsGear } from '../../../store/overlaySettings';
-import type { CobBlockLive, DailyLevel, KeyLevelLive, NakedEntry, VpLive } from './data';
+import type { CobBlockLive, DailyLevel, KeyLevelLive, LiqSample, NakedEntry, VpLive } from './data';
 import { sessionOpenForTradeDate } from '../../../products/tradingDay';
 import { roundToTick } from './format';
 
@@ -26,6 +26,9 @@ export interface KeyLevelsInput {
   /** Earliest in-window appearance per zone (rounded-price key → epoch s) — the
    *  liquidity line's left anchor. Absent key → full-width line. */
   firstSeen?: ReadonlyMap<number, number>;
+  /** Per-zone resting-size samples (heatline): ≥2 samples → the line's brightness
+   *  varies over time (step segments); the uniform alpha remains the current-size tail. */
+  samples?: ReadonlyMap<number, readonly LiqSample[]>;
   dailyRows: readonly DailyLevel[];
   naked: ReadonlyMap<number, NakedEntry>;
   cobBlocks: readonly CobBlockLive[];
@@ -58,6 +61,14 @@ interface Draft {
   fromTime?: number;
   /** liquidity brightness (resting-size-scaled stroke alpha); structural lines omit. */
   alpha?: number;
+  /** liquidity heatline samples — see LevelLine.heat. */
+  heat?: readonly { t: number; a: number }[];
+}
+
+/** Resting-size → stroke alpha (0.35..0.85), sqrt-compressed vs the max reference.
+ *  Shared by the uniform line, the heatline steps, and their tests. */
+export function liqAlpha(vol: number, maxRef: number): number {
+  return 0.35 + 0.5 * Math.sqrt(vol / maxRef);
 }
 
 /** Compose the displayed key-level line set from the live overlay data + gear. */
@@ -129,6 +140,8 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
     let maxVol = 0;
     for (const z of kept) {
       if (z.avgVolume != null && Number.isFinite(z.avgVolume) && z.avgVolume > maxVol) maxVol = z.avgVolume;
+      const ring = input.samples?.get(roundToTick(z.price, tickSize));
+      if (ring) for (const s of ring) if (Number.isFinite(s.vol) && s.vol > maxVol) maxVol = s.vol;
     }
     for (const z of kept) {
       // `86%` → `86% · 234` where 234 = the zone's resting size (wire avg_volume).
@@ -136,10 +149,15 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
       const pct = `${Math.round(z.persistencePct * 100)}%`;
       const hasVol = z.avgVolume != null && Number.isFinite(z.avgVolume);
       const label = hasVol ? `${pct} · ${Math.round(z.avgVolume as number)}` : pct;
-      const alpha =
-        hasVol && maxVol > 0 ? 0.35 + 0.5 * Math.sqrt((z.avgVolume as number) / maxVol) : undefined;
-      const from = input.firstSeen?.get(roundToTick(z.price, tickSize));
+      const alpha = hasVol && maxVol > 0 ? liqAlpha(z.avgVolume as number, maxVol) : undefined;
+      const key = roundToTick(z.price, tickSize);
+      const from = input.firstSeen?.get(key);
       pushValid(drafts, z.price, roleClass(z.role), label, from, alpha);
+      // heatline: with >=2 samples the drawn line steps through per-time alphas.
+      const ring = input.samples?.get(key);
+      if (ring && ring.length >= 2 && maxVol > 0) {
+        drafts[drafts.length - 1].heat = ring.map((s) => ({ t: s.ts, a: liqAlpha(s.vol, maxVol) }));
+      }
     }
   }
 
@@ -176,6 +194,7 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
     d: d.d,
     ...(d.fromTime !== undefined ? { fromTime: d.fromTime } : {}),
     ...(d.alpha !== undefined ? { alpha: d.alpha } : {}),
+    ...(d.heat !== undefined ? { heat: d.heat } : {}),
   }));
 
   return { lines, mergedCobPrices };
