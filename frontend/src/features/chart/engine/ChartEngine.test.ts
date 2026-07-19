@@ -629,7 +629,9 @@ describe('ChartEngine — right-edge gap pixel floor + date axis + price line (2
     expect(texts.some((t) => /^\d{1,2} [A-Z]{3}$/.test(t))).toBe(true);
   });
 
-  it('draws the dashed current-price line only when the last close is in the y-range', () => {
+  it('draws the solid current-price line only when the last close is in the y-range', () => {
+    // The price line is the ONLY engine pass that touches globalAlpha (0.55), so
+    // "a stroke() fired at alpha 0.55" uniquely detects it now that it is solid.
     const mk = (w = 800, h = 400) => {
       const canvas = document.createElement('canvas');
       const wrap = document.createElement('div');
@@ -638,12 +640,14 @@ describe('ChartEngine — right-edge gap pixel floor + date axis + price line (2
       Object.defineProperty(wrap, 'clientHeight', { value: h, configurable: true });
       document.body.append(wrap, canvas, gutter);
       const dashes: number[][] = [];
+      const strokeAlphas: number[] = [];
       const grad = { addColorStop: () => undefined };
       const ctx = {
         setTransform: () => undefined, clearRect: () => undefined, beginPath: () => undefined,
         closePath: () => undefined, moveTo: () => undefined, lineTo: () => undefined,
         arc: () => undefined, rect: () => undefined, roundRect: () => undefined,
-        fill: () => undefined, stroke: () => undefined, fillRect: () => undefined,
+        fill: () => undefined, fillRect: () => undefined,
+        stroke() { strokeAlphas.push((this as { globalAlpha?: number }).globalAlpha ?? 1); },
         strokeRect: () => undefined, fillText: () => undefined, measureText: () => ({ width: 10 }),
         save: () => undefined, restore: () => undefined, setLineDash: (d: number[]) => { dashes.push(d); },
         createLinearGradient: () => grad, canvas: { style: {} },
@@ -651,10 +655,10 @@ describe('ChartEngine — right-edge gap pixel floor + date axis + price line (2
       canvas.getContext = () => ctx as never;
       const engine = new ChartEngine({ canvas, wrap, gutter, raf: noopRaf });
       live = engine;
-      return { engine, dashes };
+      return { engine, dashes, strokeAlphas };
     };
 
-    // in-range: the newest bar is visible → its close is inside candles-fit → dashed line
+    // in-range: the newest bar is visible → its close is inside candles-fit → solid line
     const a = mk();
     const rising: MinuteBar[] = [];
     for (let i = 0; i < 60; i++) {
@@ -664,18 +668,20 @@ describe('ChartEngine — right-edge gap pixel floor + date axis + price line (2
     a.engine.setBars(rising);
     a.engine.applyLiveView();
     a.dashes.length = 0;
+    a.strokeAlphas.length = 0;
     a.engine.draw();
-    expect(a.dashes.some((d) => d.length === 2)).toBe(true);
+    expect(a.strokeAlphas.some((al) => al === 0.55)).toBe(true);
+    expect(a.dashes.some((d) => d.length > 0)).toBe(false); // solid — no dash pattern anywhere
     a.engine.destroy();
     live = null;
     document.body.innerHTML = '';
 
-    // out-of-range: scrolled back to old (lower) prices → last close above the fit → no dash
+    // out-of-range: scrolled back to old (lower) prices → last close above the fit → no line
     const b = mk();
     b.engine.setBars(rising);
     b.engine.setView({ off: 0, cnt: 10 }); // prices 100..109; last close 159 far above hi
-    b.dashes.length = 0;
+    b.strokeAlphas.length = 0;
     b.engine.draw();
-    expect(b.dashes.some((d) => d.length === 2)).toBe(false);
+    expect(b.strokeAlphas.some((al) => al === 0.55)).toBe(false);
   });
 });

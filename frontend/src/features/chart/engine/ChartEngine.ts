@@ -879,7 +879,7 @@ export class ChartEngine {
     }
 
     // ---- current-price line (operator 2026-07-19) ----
-    // Dashed accent line at the newest close, spanning the pane to meet the
+    // Thin solid accent line at the newest close, spanning the pane to meet the
     // highlighted #lastpx gutter chip. Skipped when the last close sits outside
     // the candles-fit y-range (the chip clamps; a clamped line would lie).
     {
@@ -890,7 +890,7 @@ export class ChartEngine {
         x.strokeStyle = C.acc;
         x.globalAlpha = 0.55;
         x.lineWidth = 1;
-        x.setLineDash([4, 3]);
+        x.setLineDash([]);
         x.beginPath();
         x.moveTo(0, y);
         x.lineTo(W - gut, y);
