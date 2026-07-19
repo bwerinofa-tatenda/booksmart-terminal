@@ -1089,9 +1089,12 @@ class HistoryApi:
 
         # Bound the minute scan: `since` when given, else far enough back to cover `limit`
         # complete trade dates (weekend-padded). The window fetches MORE dates than it
-        # returns, so the oldest returned date is always a complete session.
+        # returns, so the oldest returned date is always a complete session. When `since`
+        # is given, scan from one day earlier: trade date D's session opens 18:00 ET on
+        # D-1, so its previous-evening minute bars sit BEFORE D midnight — the
+        # `trade_date >= since_date` post-filter then keeps only whole sessions from D on.
         lower_dt = (
-            since_dt
+            since_dt - timedelta(days=1)
             if since_dt is not None
             else before_dt
             - timedelta(days=_DAILY_AGG_LOOKBACK_MULT * limit + _DAILY_AGG_LOOKBACK_PAD_DAYS)

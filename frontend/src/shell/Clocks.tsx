@@ -1,26 +1,26 @@
 import { useEffect, useState } from 'react';
 
 /**
- * Top-bar clocks (§5 P3): NY `HH:MM:SS` (bold) + a CAT line, via `Intl` with
- * explicit time zones (no tz library, D20). 1s tick; StrictMode-idempotent.
+ * Top-bar clock (§5 P3): CAT `HH:MM:SS` (bold) + the CAT date, via `Intl` with an
+ * explicit time zone (no tz library, D20). 1s tick; StrictMode-idempotent.
  */
-const NY_FMT = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'America/New_York',
+const TIME_FMT = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Africa/Harare',
   hour: '2-digit',
   minute: '2-digit',
   second: '2-digit',
   hour12: false,
 });
-const CAT_FMT = new Intl.DateTimeFormat('en-GB', {
+const DATE_FMT = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Africa/Harare',
-  hour: '2-digit',
-  minute: '2-digit',
-  hour12: false,
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
 });
 
-function read(): { ny: string; cat: string } {
+function read(): { time: string; date: string } {
   const now = new Date();
-  return { ny: NY_FMT.format(now), cat: CAT_FMT.format(now) };
+  return { time: TIME_FMT.format(now), date: DATE_FMT.format(now) };
 }
 
 export function Clocks() {
@@ -33,10 +33,8 @@ export function Clocks() {
 
   return (
     <div className="clock">
-      <b className="num">{t.ny}</b>
-      <span>
-        NY · <i className="num" style={{ fontStyle: 'normal' }}>{t.cat}</i> CAT
-      </span>
+      <b className="num">{t.time}</b>
+      <span>{t.date}</span>
     </div>
   );
 }

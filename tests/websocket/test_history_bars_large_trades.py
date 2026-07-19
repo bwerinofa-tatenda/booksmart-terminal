@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
@@ -43,6 +44,14 @@ class _FakeBarRepo:
     resolve_calls: list[tuple[str, int, int]] = field(default_factory=list)
     load_calls: list[tuple[str, int, int]] = field(default_factory=list)
     before_calls: list[tuple[str, int, int]] = field(default_factory=list)
+    latest_epoch_calls: list[tuple[str, int]] = field(default_factory=list)
+
+    async def latest_epoch_for_root(self, root: str, before_epoch: int) -> int | None:
+        # Anchor: the newest bar epoch STRICTLY before `before_epoch` across all
+        # `root` contracts (the fake carries one root's tape), else None.
+        self.latest_epoch_calls.append((root, before_epoch))
+        candidates = [b.epoch for b in self.bars if b.epoch < before_epoch]
+        return max(candidates) if candidates else None
 
     async def resolve_front_month_instrument(
         self,
@@ -194,8 +203,11 @@ async def test_dispatch_get_bars_before_returns_strictly_before_newest_ascending
         {"root": "GC", "before": before},
     )
 
-    # Default limit 1500 → front month resolved over [before - 1500*60, before].
-    assert bar_repo.resolve_calls == [("GC", before - 1500 * 60, before)]
+    # Anchor = newest bar strictly before `before` (base+120); default limit
+    # 1500 → front month resolved over [anchor - 1500*60, anchor].
+    anchor = base + 120
+    assert bar_repo.latest_epoch_calls == [("GC", before)]
+    assert bar_repo.resolve_calls == [("GC", anchor - 1500 * 60, anchor)]
     assert bar_repo.before_calls == [("GCQ6", before, 1500)]
     # Legacy load_range is NOT touched by the before form.
     assert bar_repo.load_calls == []
@@ -221,11 +233,14 @@ async def test_dispatch_get_bars_before_weekend_gap_page_is_non_empty() -> None:
     # Count semantics: the page returns the pre-gap Friday bars, NOT a false
     # empty page. A fixed-window LOAD over [reopen - 1500*60, reopen] (~25h)
     # would be empty (the Friday bars are ~49h back), which is exactly the bug
-    # the count-based form avoids. Front-month resolution still survives because
-    # the bar AT `reopen` sits at the window's inclusive upper edge.
+    # the count-based form avoids. Front-month resolution is anchored at the
+    # newest pre-cursor bar (friday+120), so its window always contains real
+    # bars regardless of how deep the gap runs.
+    anchor = friday + 120
     assert [b["time"] for b in out["bars"]] == [friday, friday + 60, friday + 120]
     assert out["bars"]  # non-empty
-    assert bar_repo.resolve_calls == [("GC", reopen - 1500 * 60, reopen)]
+    assert bar_repo.latest_epoch_calls == [("GC", reopen)]
+    assert bar_repo.resolve_calls == [("GC", anchor - 1500 * 60, anchor)]
     assert bar_repo.before_calls == [("GCQ6", reopen, 1500)]
 
 
@@ -239,7 +254,9 @@ async def test_dispatch_get_bars_before_clamps_limit_to_5000() -> None:
         {"root": "GC", "before": before, "limit": 99_999},
     )
 
-    assert bar_repo.resolve_calls == [("GC", before - 5000 * 60, before)]
+    anchor = before - 60  # the sole bar, newest strictly before `before`
+    assert bar_repo.latest_epoch_calls == [("GC", before)]
+    assert bar_repo.resolve_calls == [("GC", anchor - 5000 * 60, anchor)]
     assert bar_repo.before_calls == [("GCQ6", before, 5000)]
     assert [b["time"] for b in out["bars"]] == [before - 60]
 
@@ -264,6 +281,121 @@ async def test_dispatch_get_bars_legacy_end_form_unchanged() -> None:
         "instrument": "GCQ6",
         "bars": [serializers.normalize_bar(_bar(end - 60))],
     }
+
+
+async def test_dispatch_get_bars_default_form_returns_newest_bars_across_weekend_gap() -> None:
+    now = int(time.time())
+    # Default form (no before/end): cursor = now. The newest tape is ~32h old (a
+    # Sunday weekend gap), yet the page must still return those bars via the
+    # anchor — not a false-empty page from a now-anchored fixed window.
+    newest = now - 32 * 3600
+    bar_repo = _FakeBarRepo(
+        instrument="GCQ6", bars=[_bar(newest - i * 60) for i in range(3)]
+    )
+    server = _make_server(bar_repo=bar_repo)
+
+    out = await server._dispatch_history_action("get_bars", {"root": "GC"})
+
+    times = [b["time"] for b in out["bars"]]
+    assert times == sorted(times)  # ascending
+    assert times == [newest - 120, newest - 60, newest]
+    assert all(t < now for t in times)  # strictly before now
+    assert out["instrument"] == "GCQ6"
+    # Cursor = now (>= the `now` sampled here); anchor = the newest stored bar,
+    # so resolution runs over [newest - 1500*60, newest].
+    assert len(bar_repo.latest_epoch_calls) == 1
+    assert bar_repo.latest_epoch_calls[0][0] == "GC"
+    assert bar_repo.latest_epoch_calls[0][1] >= now
+    assert bar_repo.resolve_calls == [("GC", newest - 1500 * 60, newest)]
+
+
+async def test_dispatch_get_bars_default_form_empty_repo_is_start_of_history() -> None:
+    bar_repo = _FakeBarRepo(instrument="GCQ6", bars=[])
+    server = _make_server(bar_repo=bar_repo)
+
+    out = await server._dispatch_history_action("get_bars", {"root": "GC"})
+
+    assert out == {"instrument": "", "bars": []}
+    # Anchor is None → resolver and loader are never called.
+    assert len(bar_repo.latest_epoch_calls) == 1
+    assert bar_repo.resolve_calls == []
+    assert bar_repo.load_calls == []
+    assert bar_repo.before_calls == []
+
+
+async def test_dispatch_get_bars_before_mid_gap_cursor_returns_pre_gap_page() -> None:
+    friday = 1_700_000_000
+    friday_bars = [_bar(friday + i * 60) for i in range(3)]  # 3 pre-gap bars
+    reopen = friday + 120 + 49 * 3600  # ~49h GC weekend gap after the last bar
+    sunday_bars = [_bar(reopen + i * 60) for i in range(2)]
+    bar_repo = _FakeBarRepo(instrument="GCQ6", bars=friday_bars + sunday_bars)
+    server = _make_server(bar_repo=bar_repo)
+
+    # Cursor strictly INSIDE the gap, 40h past the last Friday bar — deeper than
+    # limit*60 (25h), so a cursor-anchored resolve window would MISS the Friday
+    # bars entirely. The anchor pulls resolution back to friday+120.
+    cursor = friday + 120 + 40 * 3600
+    out = await server._dispatch_history_action(
+        "get_bars",
+        {"root": "GC", "before": cursor},
+    )
+
+    anchor = friday + 120  # newest bar strictly before the mid-gap cursor
+    assert bar_repo.latest_epoch_calls == [("GC", cursor)]
+    assert bar_repo.resolve_calls == [("GC", anchor - 1500 * 60, anchor)]
+    assert bar_repo.before_calls == [("GCQ6", cursor, 1500)]
+    assert [b["time"] for b in out["bars"]] == [friday, friday + 60, friday + 120]
+    assert out["bars"]  # non-empty
+
+
+async def test_dispatch_get_bars_before_roll_selects_higher_volume_contract_at_anchor() -> None:
+    # A contract roll: old-contract bars, then (after a ~30h roll gap) the new
+    # front month. The `before` cursor lands in the post-roll gap. The anchor is
+    # the newest real bar (new front month), so front-month resolution runs over
+    # [anchor - limit*60, anchor] — the window where the higher-volume new
+    # contract is active — not the empty gap around the cursor.
+    base = 1_700_000_000
+    old_bars = [_bar(base + i * 60) for i in range(3)]
+    roll_anchor = base + 120 + 30 * 3600
+    new_bars = [_bar(roll_anchor + i * 60) for i in range(3)]
+    bar_repo = _FakeBarRepo(instrument="GCZ6", bars=old_bars + new_bars)
+    server = _make_server(bar_repo=bar_repo)
+
+    cursor = roll_anchor + 120 + 5 * 3600  # in the gap after the newest new bar
+    out = await server._dispatch_history_action(
+        "get_bars",
+        {"root": "GC", "before": cursor},
+    )
+
+    anchor = roll_anchor + 120  # newest bar strictly before the cursor
+    assert bar_repo.latest_epoch_calls == [("GC", cursor)]
+    assert bar_repo.resolve_calls == [("GC", anchor - 1500 * 60, anchor)]
+    assert out["instrument"] == "GCZ6"
+    assert out["bars"]  # non-empty
+
+
+async def test_dispatch_get_bars_disjoint_pages_no_overlap() -> None:
+    base = 1_700_000_000
+    bars = [_bar(base + i * 60) for i in range(6)]  # base .. base+300
+    bar_repo = _FakeBarRepo(instrument="GCQ6", bars=bars)
+    server = _make_server(bar_repo=bar_repo)
+
+    page1 = await server._dispatch_history_action(
+        "get_bars",
+        {"root": "GC", "before": base + 360, "limit": 3},
+    )
+    times1 = [b["time"] for b in page1["bars"]]
+    assert times1 == [base + 180, base + 240, base + 300]
+
+    # Page 2 pages older with before = page 1's oldest bar → strictly older,
+    # contiguous, no overlap.
+    page2 = await server._dispatch_history_action(
+        "get_bars",
+        {"root": "GC", "before": times1[0], "limit": 3},
+    )
+    times2 = [b["time"] for b in page2["bars"]]
+    assert times2 == [base, base + 60, base + 120]
+    assert set(times1).isdisjoint(times2)
 
 
 async def test_dispatch_get_large_trades_returns_normalized_rows_and_clamps_limit() -> None:

@@ -1066,39 +1066,49 @@ class WebSocketServer:
             root = str(msg.get("root", active_root))
             limit = max(1, min(int(msg.get("limit", 1500)), 5000))
             before_raw = msg.get("before")
-            if before_raw is not None:
-                # ADDITIVE count-based scroll-back form (D-H2): the `limit`
-                # newest 1-min bars strictly before `before`, front month
-                # resolved over the window [before - limit*60, before]. The
-                # LOAD is a count query (not a fixed window) so a `before`
-                # landing just after a session gap still returns the pre-gap
-                # bars; an empty page is a genuine start-of-history.
-                before = int(before_raw)
-                window_start = before - limit * 60
+            end_raw = msg.get("end")
+            if before_raw is None and end_raw is not None:
+                # Legacy explicit fixed-range form {end, limit}: the `limit`
+                # 1-min bars in the window [end - limit*60, end], byte-identical
+                # to the original. `before` always wins over `end` (below).
+                end = int(end_raw)
+                start = end - limit * 60
                 instrument = await self._bar_repo.resolve_front_month_instrument(
                     root,
-                    window_start,
-                    before,
+                    start,
+                    end,
                 )
                 if instrument is None:
                     return {"instrument": "", "bars": []}
-                bars = await self._bar_repo.load_before(instrument, before, limit)
+                bars = await self._bar_repo.load_range(instrument, start, end)
                 if not bars:
                     return {"instrument": "", "bars": []}
                 return {
                     "instrument": instrument,
                     "bars": [ws_serializers.normalize_bar(bar) for bar in bars],
                 }
-            end = int(msg.get("end") or time.time())
-            start = end - limit * 60
+            # Gap-aware count-based form (D-H2): `before` cursor (wins over
+            # `end`) or, when neither is given, now. The anchor is the newest
+            # stored bar of `root` STRICTLY BEFORE the cursor (across contract
+            # rolls); front month is resolved over the anchor window
+            # [anchor - limit*60, anchor] — inclusive of the anchor bar, so
+            # non-empty by construction unless PostgreSQL is down. The LOAD is a
+            # count query strictly before the cursor, so a cursor landing in a
+            # session gap (Sunday, or deeper than limit*60 into a weekend)
+            # still returns the pre-gap bars. A None anchor is a genuine
+            # start-of-history — resolver/loader are not called.
+            cursor = int(before_raw) if before_raw is not None else int(time.time())
+            anchor = await self._bar_repo.latest_epoch_for_root(root, cursor)
+            if anchor is None:
+                return {"instrument": "", "bars": []}
             instrument = await self._bar_repo.resolve_front_month_instrument(
                 root,
-                start,
-                end,
+                anchor - limit * 60,
+                anchor,
             )
             if instrument is None:
                 return {"instrument": "", "bars": []}
-            bars = await self._bar_repo.load_range(instrument, start, end)
+            bars = await self._bar_repo.load_before(instrument, cursor, limit)
             if not bars:
                 return {"instrument": "", "bars": []}
             return {

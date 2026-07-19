@@ -39,10 +39,13 @@ export function HealthModule({
   decimals: number;
 }) {
   const feed = feedLabel(optionsStatus);
+  // SNAP AGE + SPOT fall back to the persisted snapshot seed when no live ladder;
+  // FEED stays live-only (a persisted row cannot speak to the current connection).
+  const snapTs = ladder.ts !== null ? ladder.ts : source.ts;
   const kv: { k: string; v: string; cls?: string }[] = [
-    { k: 'SNAP AGE', v: ageLabel(ladder.ts, nowMs) },
+    { k: 'SNAP AGE', v: ageLabel(snapTs, nowMs) },
     { k: 'FEED', v: feed.text, cls: feed.cls },
-    { k: 'SPOT', v: fmtPrice(ladder.spot, decimals) },
+    { k: 'SPOT', v: fmtPrice(ladder.spot ?? source.spot, decimals) },
     { k: 'SOURCE', v: source.spotSource ?? EMDASH },
     { k: 'PROVIDER', v: source.provider ?? EMDASH },
   ];

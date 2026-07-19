@@ -14,6 +14,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDataSource } from '../../app/dataSourceContext';
 import { finiteNumber, isArray, isObject, str } from '../../lib/guard';
+import { normalizeHistoryRows } from '../../lib/historyRow';
+import { runWhenConnected } from '../../services/datasource/connectionGate';
 import { parseHvns, parsePriorDay } from '../../types/guards';
 import type { Hvn, PriorDay } from '../../types/events';
 import type { ProductId } from '../../products/registry';
@@ -21,6 +23,7 @@ import type { SessionSpec } from '../../types/hello';
 import { computeSessionRanges, type MinuteBar, type SessionRangeRow } from './sessionRanges';
 
 const REACTION_CAP = 40;
+const REACTION_SEED_LIMIT = 100;
 const BUFFER_SECONDS = 24 * 3600; // 24h 1-min buffer
 
 export interface VpView {
@@ -160,8 +163,51 @@ export function useStructureLive(
         }
       }),
     ];
+
+    // Closed-market cold start: with no live LEVEL_REACTION frames the list would be
+    // empty. One-shot connection-gated seed of the newest persisted reactions, filling
+    // ONLY level prices a live frame does not already own (live-always-wins) and never
+    // evicting a live entry (pick the newest up to the cap, insert oldest-first so cap
+    // eviction drops oldest-seeded first). Discarded on unmount.
+    let aborted = false;
+    const stopSeed = runWhenConnected(ds, product, () => {
+      void ds
+        .request(product, 'get_history', { domain: 'level_reactions', limit: REACTION_SEED_LIMIT })
+        .then((reply) => {
+          if (aborted) return;
+          if (!isObject(reply) || !isArray(reply.rows) || reply.rows.length === 0) return;
+          const rows = normalizeHistoryRows(reply.rows as Record<string, unknown>[], 'ts');
+          const map = reactionMap.current;
+          // Pick the newest persisted reactions (backend rows are oldest→newest,
+          // so iterate from the end) up to the remaining cap, skipping level
+          // prices a live frame already owns (live-always-wins) and keeping the
+          // newest row per level price.
+          const picked: ReactionView[] = [];
+          const pickedLevels = new Set<number>();
+          for (let i = rows.length - 1; i >= 0; i--) {
+            if (map.size + picked.length >= REACTION_CAP) break; // never evict a live entry
+            const r = parseReaction(rows[i]);
+            if (!r || map.has(r.levelPrice) || pickedLevels.has(r.levelPrice)) continue;
+            pickedLevels.add(r.levelPrice);
+            picked.push(r);
+          }
+          if (picked.length === 0) return;
+          // Insert OLDEST-first (reverse of the newest-first pick) so the map's
+          // insertion-order front holds the oldest seeded reaction; a later live
+          // frame pushing past the cap then evicts oldest-seeded first, matching
+          // the live LEVEL_REACTION path's move-newest-to-back eviction order.
+          for (let i = picked.length - 1; i >= 0; i--) {
+            map.set(picked[i].levelPrice, picked[i]);
+          }
+          setReactions([...map.values()].sort((a, b) => (b.ts ?? 0) - (a.ts ?? 0)));
+        })
+        .catch(() => {});
+    });
+
     return () => {
+      aborted = true;
       for (const u of unsubs) u();
+      stopSeed();
     };
   }, [ds, product, enabled]);
 

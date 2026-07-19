@@ -88,13 +88,29 @@ export interface VolumeProfileSnapshot {
   bins: readonly HistogramBin[];
   /** snapshot date (epoch s, midnight-keyed) for the label; null when no snapshot. */
   date: number | null;
+  /** Level seeds for a closed-market cold start (no live VOLUME_PROFILE frame). */
+  poc: number | null;
+  vah: number | null;
+  val: number | null;
+  sessionHigh: number | null;
+  sessionLow: number | null;
   status: HydrateStatus;
 }
 
-/** Hydrate + refresh the newest persisted volume-profile snapshot's bins + date. */
+const EMPTY_VP_SNAPSHOT: Omit<VolumeProfileSnapshot, 'status'> = {
+  bins: [],
+  date: null,
+  poc: null,
+  vah: null,
+  val: null,
+  sessionHigh: null,
+  sessionLow: null,
+};
+
+/** Hydrate + refresh the newest persisted volume-profile snapshot's bins, date + levels. */
 export function useVolumeProfileSnapshot(product: ProductId, enabled = true): VolumeProfileSnapshot {
   const ds = useDataSource();
-  const [state, setState] = useState<VolumeProfileSnapshot>({ bins: [], date: null, status: 'loading' });
+  const [state, setState] = useState<VolumeProfileSnapshot>({ ...EMPTY_VP_SNAPSHOT, status: 'loading' });
 
   useEffect(() => {
     if (!enabled) return;
@@ -108,10 +124,15 @@ export function useVolumeProfileSnapshot(product: ProductId, enabled = true): Vo
         setState({
           bins: newest ? parseBuckets(newest.price_buckets) : [],
           date: newest ? finiteNumber(newest.ts) : null,
+          poc: newest ? finiteNumber(newest.poc) : null,
+          vah: newest ? finiteNumber(newest.vah) : null,
+          val: newest ? finiteNumber(newest.val) : null,
+          sessionHigh: newest ? finiteNumber(newest.session_high) : null,
+          sessionLow: newest ? finiteNumber(newest.session_low) : null,
           status: 'done',
         });
       } catch {
-        if (!aborted) setState({ bins: [], date: null, status: 'error' });
+        if (!aborted) setState({ ...EMPTY_VP_SNAPSHOT, status: 'error' });
       }
     };
     // Gate the initial hydrate on connected (D-H1) + re-hydrate on reconnect; the 5-min

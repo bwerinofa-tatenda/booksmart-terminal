@@ -123,3 +123,75 @@ describe('TapePage — live tape + filter + locate', () => {
     expect(container.textContent).not.toContain('no rows in range');
   });
 });
+
+describe('TapePage — LIVE cold-start history merge (round-3 FIX 4c)', () => {
+  function absorptionRow(ts: number, o: Record<string, unknown> = {}) {
+    return { timestamp: ts, price_level: 2600.5, volume: 500, side: 'SELL', price_impact: 0.5, ...o };
+  }
+
+  it('LIVE body includes current-day history rows older than the first live event', async () => {
+    const ds = createFakeDataSource();
+    ds.setHistoryReply('absorption', { rows: [absorptionRow(1000)] });
+    const { container } = renderTape(ds);
+    act(() => ds.emit('gc', 'ABSORPTION', absorption(2000)));
+
+    // the older-than-oldest-live persisted row merges into the LIVE body
+    await waitFor(() =>
+      expect(container.textContent).toContain('ABSORB SELL · 500 @ 2600.5 · impact 0.50'),
+    );
+    expect(container.textContent).toContain('ABSORB BUY · 900 @ 2650.5 · impact 1.20'); // the live row
+    expect(container.querySelectorAll('.tp-row')).toHaveLength(2);
+  });
+
+  it('no duplicate rows at the live/history boundary', async () => {
+    const ds = createFakeDataSource();
+    // the persisted twin sits at the SAME ts as the oldest live event, plus an older row
+    ds.setHistoryReply('absorption', {
+      rows: [
+        absorptionRow(2000, { price_level: 2650.5, volume: 900, side: 'BUY', price_impact: 1.2 }),
+        absorptionRow(1000),
+      ],
+    });
+    const { container } = renderTape(ds);
+    act(() => ds.emit('gc', 'ABSORPTION', absorption(2000)));
+
+    await waitFor(() =>
+      expect(container.textContent).toContain('ABSORB SELL · 500 @ 2600.5 · impact 0.50'),
+    );
+    // the ts==oldestLive history twin is dropped by the strict time-partition
+    const rows = [...container.querySelectorAll('.tp-row')];
+    expect(rows).toHaveLength(2);
+    const boundary = rows.filter((r) => r.textContent?.includes('ABSORB BUY · 900 @ 2650.5'));
+    expect(boundary).toHaveLength(1); // boundary event appears once (the live row)
+  });
+
+  it('empty current-day history leaves the LIVE body live-only', async () => {
+    const ds = createFakeDataSource();
+    const { container } = renderTape(ds); // no history replies → pager resolves empty
+    act(() => ds.emit('gc', 'ABSORPTION', absorption(2000)));
+
+    await waitFor(() => expect(container.querySelectorAll('.tp-row')).toHaveLength(1));
+    expect(container.textContent).toContain('ABSORB BUY · 900 @ 2650.5 · impact 1.20');
+  });
+
+  it('RANGE body unchanged — history-only, live events do not merge', async () => {
+    const ds = createFakeDataSource();
+    ds.setHistoryReply('absorption', { rows: [absorptionRow(1000)] });
+    const { container } = renderTape(ds);
+    // enter RANGE mode via the 1D preset
+    const oneDay = [...container.querySelectorAll('.rangepicker button')].find(
+      (b) => b.textContent === '1D',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      fireEvent.click(oneDay);
+    });
+    await waitFor(() =>
+      expect(container.textContent).toContain('ABSORB SELL · 500 @ 2600.5 · impact 0.50'),
+    );
+
+    // a live event must NOT merge into the RANGE body
+    act(() => ds.emit('gc', 'ABSORPTION', absorption(9000)));
+    expect(container.textContent).not.toContain('ABSORB BUY · 900 @ 2650.5 · impact 1.20');
+    expect(container.querySelectorAll('.tp-row')).toHaveLength(1);
+  });
+});

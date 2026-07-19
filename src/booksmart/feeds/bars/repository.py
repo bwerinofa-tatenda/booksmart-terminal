@@ -307,6 +307,37 @@ class BarRepository:
             return None
         return int(ts.timestamp())
 
+    async def latest_epoch_for_root(self, root: str, before_epoch: int) -> int | None:
+        """Return the marker epoch of the newest stored bar for any contract of
+        ``root`` strictly before ``before_epoch``.
+
+        Scans ``minute_bars`` rows whose ``instrument`` starts with ``root``
+        (e.g. ``"GC"``) across contract rolls — the anchor for gap-aware
+        count-based ``get_bars`` paging. Returns ``None`` when there are no rows
+        or PostgreSQL is unavailable.
+        """
+        before_ts = datetime.fromtimestamp(before_epoch, tz=timezone.utc)
+        stmt = (
+            select(MinuteBarModel.timestamp)
+            .where(
+                MinuteBarModel.instrument.like(f"{root}%"),
+                MinuteBarModel.timestamp < before_ts,
+            )
+            .order_by(MinuteBarModel.timestamp.desc())
+            .limit(1)
+        )
+        try:
+            ts = await self._fetch_scalar(stmt)
+        except Exception:
+            logger.warning(
+                "bars.latest_epoch_for_root_failed root=%s", root, exc_info=True
+            )
+            return None
+
+        if ts is None:
+            return None
+        return int(ts.timestamp())
+
     # ── session plumbing ────────────────────────────────────────────────────
 
     async def _execute_write(self, stmt) -> None:

@@ -78,3 +78,37 @@ describe('theme runtime', () => {
     expect(raw).toContain('violet');
   });
 });
+
+describe('favicon follows the accent', () => {
+  let dispose: (() => void) | null = null;
+  let link: HTMLLinkElement;
+
+  beforeEach(() => {
+    localStorage.clear();
+    useThemeStore.setState({ theme: 'system', accent: 'gold', updown: 'classic', chtext: 'm' });
+    link = document.createElement('link');
+    link.rel = 'icon';
+    link.href = '/favicon.svg';
+    document.head.appendChild(link);
+  });
+  afterEach(() => {
+    dispose?.();
+    dispose = null;
+    link.remove();
+    delete root.dataset.theme;
+    delete root.dataset.accent;
+  });
+
+  it('stamps a data-URI icon on init and re-stamps on accent change', () => {
+    dispose = initTheme();
+    expect(link.href.startsWith('data:image/svg+xml,')).toBe(true);
+    const goldHref = link.href;
+    // jsdom resolves no CSS vars → both stamps use the fallback fill; the assert
+    // is that the accent change RE-STAMPS the icon (href write observed), not the
+    // resolved color (that's the browser's job via --accent-d/-l).
+    link.href = 'about:blank';
+    useThemeStore.getState().setAccent('ice');
+    expect(link.href.startsWith('data:image/svg+xml,')).toBe(true);
+    expect(goldHref.startsWith('data:image/svg+xml,')).toBe(true);
+  });
+});

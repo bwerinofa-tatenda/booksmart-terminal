@@ -176,4 +176,29 @@ describe('P8 hydrate hooks consume the ISO real-backend shape', () => {
     expect(result.current.spotSource).toBe('future');
     expect(result.current.provider).toBe('rithmic');
   });
+
+  it('useOptionsSource retains the snapshot summary fields (spot, net GEX, zero-γ, P/C, ts)', async () => {
+    const ds = createFakeDataSource();
+    ds.setReply('get_history', {
+      instrument: 'GLD',
+      rows: [
+        {
+          ts: new Date(1_780_000_000 * 1000).toISOString(),
+          spot_source: 'future',
+          provider: 'rithmic',
+          spot_price: 2648.5,
+          total_gex_weighted: 250_000,
+          zero_gamma: 2646,
+          pc_ratio: 0.87,
+        },
+      ],
+    });
+    const { result } = renderHook(() => useOptionsSource('gc'), { wrapper: wrapper(ds) });
+    await waitFor(() => expect(result.current.status).toBe('done'));
+    expect(result.current.spot).toBe(2648.5);
+    expect(result.current.netGex).toBe(250_000); // total_gex_weighted == live ALL net_gex
+    expect(result.current.zeroGamma).toBe(2646);
+    expect(result.current.pcRatio).toBe(0.87);
+    expect(result.current.ts).toBe(1_780_000_000); // ISO `ts` coerced to epoch seconds
+  });
 });

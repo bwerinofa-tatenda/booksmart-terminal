@@ -1,28 +1,16 @@
-import { useConnectionStore } from '../store/connection';
-import { useProduct } from '../products/productContext';
+import { useMarketState } from './useMarketState';
 
 /**
- * Feed status dot (§5 P3): the ACTIVE product's connection state → color. No
- * animation (one-shot rule). connected → bull + glow ring; connecting/reconnecting
- * → warn; disconnected / auth-failed → bear.
+ * Market status dot (§5 P3): derived from the ACTIVE product's KILLZONE_UPDATE
+ * stream via `useMarketState`. Open → the base `stat-dot` (green) design; closed
+ * (no fresh killzone frame within the staleness floor) → the `down` (red) design.
+ * No animation (one-shot rule).
  */
 export function StatusDot() {
-  const { active } = useProduct();
-  const state = useConnectionStore((s) => s.byProduct[active]?.state) ?? 'idle';
+  const { open } = useMarketState();
 
-  let cls = '';
-  let title = 'Feed connected · WS live';
-  if (state === 'idle' || state === 'connecting') {
-    cls = ' connecting';
-    title = 'Connecting…';
-  } else if (state === 'reconnecting') {
-    cls = ' connecting';
-    title = 'Reconnecting…';
-  } else if (state !== 'connected') {
-    // disconnected / unauthorized / stopped
-    cls = ' down';
-    title = 'Disconnected';
-  }
+  const cls = open ? '' : ' down';
+  const title = open ? 'Market open' : 'Market closed';
 
   return <div className={`stat-dot${cls}`} title={title} />;
 }

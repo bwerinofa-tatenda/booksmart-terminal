@@ -15,6 +15,20 @@ function inRouter(ui: ReactElement) {
   return render(<MemoryRouter>{ui}</MemoryRouter>);
 }
 
+function vpSnapshot(o: Partial<VolumeProfileSnapshot> = {}): VolumeProfileSnapshot {
+  return {
+    bins: [],
+    date: null,
+    poc: null,
+    vah: null,
+    val: null,
+    sessionHigh: null,
+    sessionLow: null,
+    status: 'done',
+    ...o,
+  };
+}
+
 describe('KeyLevelsModule', () => {
   const rows = buildKeyLevels(
     [
@@ -57,11 +71,10 @@ describe('VolumeProfileModule', () => {
   };
 
   it('renders the VA badge, live kv, and the histogram when a snapshot has bins', () => {
-    const snapshot: VolumeProfileSnapshot = {
+    const snapshot = vpSnapshot({
       bins: [{ price: 2650, volume: 100 }, { price: 2651, volume: 200 }],
       date: Math.floor(Date.UTC(2026, 6, 14) / 1000),
-      status: 'done',
-    };
+    });
     const { container } = inRouter(<VolumeProfileModule product="gc" vp={vp} snapshot={snapshot} decimals={1} />);
     const text = container.textContent ?? '';
     expect(text).toContain('VA 70%');
@@ -73,10 +86,44 @@ describe('VolumeProfileModule', () => {
   });
 
   it('shows "no persisted profile yet" with no bins while the live kv still renders', () => {
-    const snapshot: VolumeProfileSnapshot = { bins: [], date: null, status: 'done' };
+    const snapshot = vpSnapshot();
     const { container } = inRouter(<VolumeProfileModule product="gc" vp={vp} snapshot={snapshot} decimals={1} />);
     expect(container.textContent).toContain('no persisted profile yet');
     expect(container.textContent).toContain('VA 70%'); // live kv/badge still there
+  });
+
+  it('kv and histogram markers fall back to the snapshot when no live profile', () => {
+    const snapshot = vpSnapshot({
+      bins: [{ price: 2650, volume: 100 }, { price: 2651, volume: 200 }],
+      date: Math.floor(Date.UTC(2026, 6, 14) / 1000),
+      poc: 2650, vah: 2655, val: 2645, sessionHigh: 2660, sessionLow: 2640,
+    });
+    const { container } = inRouter(<VolumeProfileModule product="gc" vp={null} snapshot={snapshot} decimals={1} />);
+    const kv = container.querySelector('.st-kv')?.textContent ?? '';
+    expect(kv).toContain('POC2650.0');
+    expect(kv).toContain('VAH2655.0');
+    expect(kv).toContain('VAL2645.0');
+    expect(kv).toContain('SESSION HI2660.0');
+    expect(kv).toContain('SESSION LO2640.0');
+    // PD-* stay live-only → "—" under a null live vp.
+    expect(kv).toContain('PD POC—');
+    // the histogram still renders (bins from the snapshot).
+    expect(container.querySelector('canvas.micro')).not.toBeNull();
+  });
+
+  it('a live profile overrides the snapshot kv', () => {
+    // Snapshot values deliberately distinct from the live vp so "live wins" is visible.
+    const snapshot = vpSnapshot({
+      bins: [{ price: 2650, volume: 100 }],
+      poc: 9999, vah: 9998, val: 9997, sessionHigh: 9996, sessionLow: 9995,
+    });
+    const { container } = inRouter(<VolumeProfileModule product="gc" vp={vp} snapshot={snapshot} decimals={1} />);
+    const kv = container.querySelector('.st-kv')?.textContent ?? '';
+    expect(kv).toContain('POC2650.0'); // live vp.poc, not the 9999 snapshot
+    expect(kv).toContain('VAH2655.0');
+    expect(kv).toContain('SESSION HI2660.0');
+    expect(kv).not.toContain('9999.0');
+    expect(kv).not.toContain('9996.0');
   });
 });
 

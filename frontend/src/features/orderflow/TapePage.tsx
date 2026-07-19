@@ -91,7 +91,18 @@ function OrderflowDashboard({ product }: { product: ProductId }) {
     [sessions, sinceS, beforeS],
   );
 
-  const bodyRows = ctx.mode === 'LIVE' ? live : history.rows;
+  // LIVE body: the in-memory live tape (newest-first) plus, on a cold start where the
+  // replay ring is empty, the current trading day's persisted rows STRICTLY OLDER than
+  // the oldest live event (a clean time-partition → no fuzzy cross-source dedup). Live
+  // empty (e.g. Sunday) → just the current-day history (honestly empty when none).
+  // RANGE mode is unchanged. The history pager already runs in LIVE mode (stat tiles).
+  const bodyRows = useMemo(() => {
+    if (ctx.mode !== 'LIVE') return history.rows;
+    if (history.status !== 'done') return live;
+    if (live.length === 0) return history.rows;
+    const oldestLiveTs = live[live.length - 1].ts;
+    return [...live, ...history.rows.filter((r) => r.ts < oldestLiveTs)];
+  }, [ctx.mode, history.rows, history.status, live]);
   const filtered = useMemo(() => applyTapeFilter(bodyRows, filter), [bodyRows, filter]);
 
   const toggleKind = (k: TapeKind) =>

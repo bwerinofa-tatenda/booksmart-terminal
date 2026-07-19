@@ -95,4 +95,21 @@ describe('P7 hydrate hooks consume the ISO real-backend shape', () => {
     // "2026-07-14" (a DATE, the real backend's row.date.isoformat()) → midnight-UTC epoch
     expect(result.current.date).toBe(Math.floor(Date.UTC(2026, 6, 14) / 1000));
   });
+
+  it('useVolumeProfileSnapshot retains persisted poc/vah/val and session extremes', async () => {
+    const ds = createFakeDataSource();
+    ds.setReply('get_history', {
+      instrument: 'GCQ6',
+      rows: [
+        { ts: '2026-07-14', instrument: 'GCQ6', poc: 2650, vah: 2655, val: 2645, session_high: 2660, session_low: 2640, total_volume: 250000, price_buckets: [] },
+      ],
+    });
+    const { result } = renderHook(() => useVolumeProfileSnapshot('gc'), { wrapper: wrapper(ds) });
+    await waitFor(() => expect(result.current.status).toBe('done'));
+    expect(result.current.poc).toBe(2650);
+    expect(result.current.vah).toBe(2655);
+    expect(result.current.val).toBe(2645);
+    expect(result.current.sessionHigh).toBe(2660);
+    expect(result.current.sessionLow).toBe(2640);
+  });
 });

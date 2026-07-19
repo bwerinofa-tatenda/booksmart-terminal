@@ -9,10 +9,25 @@ import { ZeroDteModule } from './modules/ZeroDteModule';
 import { HealthModule } from './modules/HealthModule';
 import { UoaFeed } from './UoaFeed';
 import type { LadderSnapshot } from './useOptionsLive';
+import type { OptionsSource } from './useOptionsHistory';
 import type { UoaRow } from './optionsLogic';
 
 function inRouter(ui: ReactElement) {
   return render(<MemoryRouter>{ui}</MemoryRouter>);
+}
+
+function source(o: Partial<OptionsSource> = {}): OptionsSource {
+  return {
+    spotSource: null,
+    provider: null,
+    spot: null,
+    netGex: null,
+    zeroGamma: null,
+    pcRatio: null,
+    ts: null,
+    status: 'done',
+    ...o,
+  };
 }
 
 function hedging(components: Record<string, unknown>, o: Partial<LadderHedging> = {}): LadderHedging {
@@ -103,7 +118,7 @@ describe('HealthModule', () => {
       <HealthModule
         ladder={snap({ all: bucket() }, { ts: 1_780_000_000, spot: 2650 })}
         optionsStatus={{ connected: true, message: 'nominal' }}
-        source={{ spotSource: 'future', provider: 'rithmic', status: 'done' }}
+        source={source({ spotSource: 'future', provider: 'rithmic' })}
         nowMs={(1_780_000_000 + 30) * 1000}
         decimals={1}
       />,
@@ -121,13 +136,46 @@ describe('HealthModule', () => {
       <HealthModule
         ladder={snap(null, { ts: null, spot: null })}
         optionsStatus={{ connected: false, message: null }}
-        source={{ spotSource: null, provider: null, status: 'done' }}
+        source={source()}
         nowMs={Date.now()}
         decimals={1}
       />,
     );
     expect(container.textContent).toContain('DISCONNECTED');
     expect(container.querySelector('.op-health-kv .warn')).not.toBeNull();
+  });
+
+  it('SNAP AGE and SPOT fall back to the persisted snapshot when no live ladder', () => {
+    const { container } = inRouter(
+      <HealthModule
+        ladder={snap(null, { ts: null, spot: null })}
+        optionsStatus={{ connected: false, message: null }}
+        source={source({ spot: 2648, ts: 1_780_000_000, spotSource: 'future', provider: 'rithmic' })}
+        nowMs={(1_780_000_000 + 45) * 1000}
+        decimals={1}
+      />,
+    );
+    const text = container.querySelector('.op-health-kv')?.textContent ?? '';
+    expect(text).toContain('45s'); // SNAP AGE from the seed ts
+    expect(text).toContain('2648.0'); // SPOT from the seed
+    expect(text).toContain('future'); // SOURCE/PROVIDER unchanged
+    expect(text).toContain('rithmic');
+  });
+
+  it('a live ladder overrides the snapshot seed for SNAP AGE and SPOT', () => {
+    const { container } = inRouter(
+      <HealthModule
+        ladder={snap({ all: bucket() }, { ts: 1_780_000_000, spot: 2650 })}
+        optionsStatus={{ connected: true, message: null }}
+        source={source({ spot: 2648, ts: 1_780_000_000 - 3600 })}
+        nowMs={(1_780_000_000 + 30) * 1000}
+        decimals={1}
+      />,
+    );
+    const text = container.querySelector('.op-health-kv')?.textContent ?? '';
+    expect(text).toContain('30s'); // live ladder ts, not the 1h-old seed
+    expect(text).toContain('2650.0'); // live SPOT, not the 2648 seed
+    expect(text).not.toContain('2648.0');
   });
 });
 

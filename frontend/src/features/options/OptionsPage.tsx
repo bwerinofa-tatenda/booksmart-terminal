@@ -36,17 +36,25 @@ function OptionsDashboard({ product }: { product: ProductId }) {
   const live = useOptionsLive(product);
   const source = useOptionsSource(product);
 
+  // Live ALL bucket wins; a closed-market cold start (no live ladder) falls back
+  // per-cell to the persisted options_snapshots seed (net GEX = total_gex_weighted).
   const headerBucket = live.ladder.buckets?.all;
-  const netGex = headerBucket ? fmtDeltaCompact(headerBucket.net_gex) : EMDASH;
-  const zeroGamma = headerBucket ? fmtPrice(headerBucket.zero_gamma, decimals) : EMDASH;
-  const pcRatio = headerBucket ? headerBucket.pc_ratio.toFixed(2) : EMDASH;
+  const netGex = headerBucket ? fmtDeltaCompact(headerBucket.net_gex) : fmtDeltaCompact(source.netGex);
+  const zeroGamma = headerBucket ? fmtPrice(headerBucket.zero_gamma, decimals) : fmtPrice(source.zeroGamma, decimals);
+  const pcRatio = headerBucket
+    ? headerBucket.pc_ratio.toFixed(2)
+    : source.pcRatio !== null
+      ? source.pcRatio.toFixed(2)
+      : EMDASH;
 
   const nowS = Math.floor(live.nowMs / 1000);
   const uoa8h = live.uoa.filter((r) => r.ts !== null && r.ts >= nowS - EIGHT_HOURS_S).length;
 
+  // SNAP AGE falls back to the seed row's ts (large stale values are honest).
+  const snapTs = live.ladder.ts !== null ? live.ladder.ts : source.ts;
   const snapAge =
-    live.ladder.ts === null ? EMDASH : (() => {
-      const s = Math.max(0, nowS - live.ladder.ts);
+    snapTs === null ? EMDASH : (() => {
+      const s = Math.max(0, nowS - snapTs);
       return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m`;
     })();
 

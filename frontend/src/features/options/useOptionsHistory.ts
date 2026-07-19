@@ -96,13 +96,34 @@ export function useHedgingScoreSeed(product: ProductId, enabled = true): Hedging
 export interface OptionsSource {
   spotSource: string | null;
   provider: string | null;
+  /** Summary-strip / Health seeds for a closed-market cold start (no live ladder). */
+  spot: number | null;
+  netGex: number | null;
+  zeroGamma: number | null;
+  pcRatio: number | null;
+  ts: number | null;
   status: HydrateStatus;
 }
 
-/** Hydrate the newest options_snapshots row's source + provider (wire cursor = `ts`). */
+const EMPTY_OPTIONS_SOURCE: Omit<OptionsSource, 'status'> = {
+  spotSource: null,
+  provider: null,
+  spot: null,
+  netGex: null,
+  zeroGamma: null,
+  pcRatio: null,
+  ts: null,
+};
+
+/**
+ * Hydrate the newest options_snapshots row (wire cursor = `ts`): SOURCE/PROVIDER for
+ * Health, plus the summary-strip + Health seeds (spot, net GEX = `total_gex_weighted`,
+ * zero-γ, P/C, ts) so a closed-market cold start with no live ladder still renders the
+ * header cells. A live ladder always wins downstream.
+ */
 export function useOptionsSource(product: ProductId, enabled = true): OptionsSource {
   const ds = useDataSource();
-  const [state, setState] = useState<OptionsSource>({ spotSource: null, provider: null, status: 'loading' });
+  const [state, setState] = useState<OptionsSource>({ ...EMPTY_OPTIONS_SOURCE, status: 'loading' });
 
   useEffect(() => {
     if (!enabled) return;
@@ -116,10 +137,15 @@ export function useOptionsSource(product: ProductId, enabled = true): OptionsSou
         setState({
           spotSource: newest ? str(newest.spot_source) : null,
           provider: newest ? str(newest.provider) : null,
+          spot: newest ? finiteNumber(newest.spot_price) : null,
+          netGex: newest ? finiteNumber(newest.total_gex_weighted) : null,
+          zeroGamma: newest ? finiteNumber(newest.zero_gamma) : null,
+          pcRatio: newest ? finiteNumber(newest.pc_ratio) : null,
+          ts: newest ? finiteNumber(newest.ts) : null,
           status: 'done',
         });
       } catch {
-        if (!aborted) setState({ spotSource: null, provider: null, status: 'error' });
+        if (!aborted) setState({ ...EMPTY_OPTIONS_SOURCE, status: 'error' });
       }
     };
     // Gate the initial hydrate on connected (D-H1) + re-hydrate on reconnect; the 5-min

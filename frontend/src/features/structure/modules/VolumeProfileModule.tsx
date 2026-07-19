@@ -49,9 +49,9 @@ export function VolumeProfileModule({
         <>
           <Histogram
             bins={snapshot.bins}
-            poc={vp?.poc ?? undefined}
-            vah={vp?.vah ?? undefined}
-            val={vp?.val ?? undefined}
+            poc={vp?.poc ?? snapshot.poc ?? undefined}
+            vah={vp?.vah ?? snapshot.vah ?? undefined}
+            val={vp?.val ?? snapshot.val ?? undefined}
             height={180}
             decimals={decimals}
           />
@@ -65,11 +65,11 @@ export function VolumeProfileModule({
       )}
 
       <div className="st-kv" style={{ marginTop: 8 }}>
-        <div><span>POC</span><b className="num">{fmtPrice(vp?.poc ?? null, decimals)}</b></div>
-        <div><span>SESSION HI</span><b className="num">{fmtPrice(vp?.sessionHigh ?? null, decimals)}</b></div>
-        <div><span>VAH</span><b className="num">{fmtPrice(vp?.vah ?? null, decimals)}</b></div>
-        <div><span>SESSION LO</span><b className="num">{fmtPrice(vp?.sessionLow ?? null, decimals)}</b></div>
-        <div><span>VAL</span><b className="num">{fmtPrice(vp?.val ?? null, decimals)}</b></div>
+        <div><span>POC</span><b className="num">{fmtPrice(vp?.poc ?? snapshot.poc, decimals)}</b></div>
+        <div><span>SESSION HI</span><b className="num">{fmtPrice(vp?.sessionHigh ?? snapshot.sessionHigh, decimals)}</b></div>
+        <div><span>VAH</span><b className="num">{fmtPrice(vp?.vah ?? snapshot.vah, decimals)}</b></div>
+        <div><span>SESSION LO</span><b className="num">{fmtPrice(vp?.sessionLow ?? snapshot.sessionLow, decimals)}</b></div>
+        <div><span>VAL</span><b className="num">{fmtPrice(vp?.val ?? snapshot.val, decimals)}</b></div>
         <div><span>PD POC</span><b className="num">{fmtPrice(vp?.priorDay?.poc ?? null, decimals)}</b></div>
         <div><span>PD VAH</span><b className="num">{fmtPrice(vp?.priorDay?.vah ?? null, decimals)}</b></div>
         <div><span>PD VAL</span><b className="num">{fmtPrice(vp?.priorDay?.val ?? null, decimals)}</b></div>

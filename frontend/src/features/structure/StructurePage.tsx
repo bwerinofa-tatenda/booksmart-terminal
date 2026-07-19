@@ -51,9 +51,13 @@ function StructureDashboard({ product }: { product: ProductId }) {
   const nearest = useMemo(() => nearestLevel(keyLevels), [keyLevels]);
 
   const vp = live.vp;
+  // POC / VA fall back to the persisted snapshot when no live VOLUME_PROFILE frame.
+  const pocChip = fmtPrice(vp?.poc ?? snapshot.poc, decimals);
+  const vaVal = vp?.val ?? snapshot.val;
+  const vaVah = vp?.vah ?? snapshot.vah;
   const vaChip =
-    vp?.val != null && vp?.vah != null
-      ? `${fmtPrice(vp.val, decimals)}–${fmtPrice(vp.vah, decimals)}`
+    vaVal != null && vaVah != null
+      ? `${fmtPrice(vaVal, decimals)}–${fmtPrice(vaVah, decimals)}`
       : '—';
   const nearestChip =
     nearest && nearest.distTicks !== null
@@ -67,7 +71,7 @@ function StructureDashboard({ product }: { product: ProductId }) {
       <div className="dash">
         <SummaryStrip title="STRUCTURE">
           <Chip k="POC" goto="m-profile">
-            {fmtPrice(vp?.poc ?? null, decimals)}
+            {pocChip}
           </Chip>
           <Chip k="VA" goto="m-profile">
             {vaChip}

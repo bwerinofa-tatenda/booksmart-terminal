@@ -453,6 +453,38 @@ async def test_daily_fallback_memoizes_by_before_date(store) -> None:
     assert second["rows"][0]["high"] == 101.0  # cached — no re-scan
 
 
+async def test_daily_fallback_since_includes_prior_evening_segment(store) -> None:
+    bd, api = store
+    # Trade date D = 2026-06-18. Its session OPENS 18:00 ET on D-1 (2026-06-17),
+    # i.e. 22:00 UTC in June's EDT — a minute bar BEFORE D midnight that still
+    # belongs to D. A `since` = D-midnight scan must reach one day back to fold
+    # that evening segment into the D candle, not drop it.
+    await _minute(
+        bd, ts=datetime(2026, 6, 17, 22, 0, tzinfo=timezone.utc),
+        o=200, h=201, low=199, c=200, vol=5,
+    )  # 18:00 EDT → trade date 2026-06-18 (the previous-evening open)
+    await _minute(
+        bd, ts=datetime(2026, 6, 18, 12, 0, tzinfo=timezone.utc),
+        o=210, h=215, low=208, c=212, vol=7,
+    )  # 08:00 EDT → trade date 2026-06-18 (daytime segment)
+
+    out = await api.get_history({
+        "domain": "daily_bars",
+        "root": "GC",
+        "before": int(BASE.timestamp()),  # 2026-06-20, after D
+        "since": _date_epoch(2026, 6, 18),  # D midnight
+    })
+
+    assert len(out["rows"]) == 1
+    row = out["rows"][0]
+    assert row["time"] == _date_epoch(2026, 6, 18)
+    assert row["open"] == 200.0  # the 22:00 UTC previous-evening bar folds first
+    assert row["high"] == 215.0
+    assert row["low"] == 199.0
+    assert row["close"] == 212.0
+    assert row["volume"] == 12  # 5 + 7 summed across the two segments
+
+
 # ── options_strikes: dte REQUIRED + band + cap ───────────────────────────────
 
 

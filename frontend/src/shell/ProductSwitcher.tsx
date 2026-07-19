@@ -72,7 +72,7 @@ function ProductTile({ product, label, enabled, active, facts, prior, onSelect }
       <span className="sym">{label}</span>
       {enabled ? (
         <span className="px num">
-          {fmtPrice(last, decimals)}{' '}
+          {fmtPrice(last ?? prior, decimals)}{' '}
           <i className={pct == null ? '' : pct < 0 ? 'dn' : 'up'} style={{ fontStyle: 'normal' }}>
             {pct == null ? '—' : fmtPct(pct)}
           </i>

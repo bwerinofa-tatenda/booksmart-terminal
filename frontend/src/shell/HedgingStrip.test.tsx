@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { act, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { MOCK_PRODUCT_FACTS } from '../services/mock/fixtures/events';
 import { createFakeDataSource, renderShell } from '../test/shellHarness';
 import { HedgingStrip } from './HedgingStrip';
@@ -57,5 +57,106 @@ describe('HedgingStrip (§5 P3)', () => {
     expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(3);
     // asof still renders an age (ts present) — not —
     expect(screen.getByText('ASOF')).toBeInTheDocument();
+  });
+});
+
+describe('HedgingStrip — closed-market ALL-DTE header seed (round-3 FIX 3)', () => {
+  const product = { active: 'gc' as const, facts: { gc: MOCK_PRODUCT_FACTS.gc } };
+  const MINUS = '−';
+  const nowS = () => Math.floor(Date.now() / 1000);
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-07-19T13:00:00Z'));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** Drain the seed's promise chain (request → firstRow → Promise.all → setSeed). */
+  const flush = () =>
+    act(async () => {
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+    });
+
+  function hedgingReply(ts: number, over: Record<string, unknown> = {}) {
+    return {
+      rows: [{ timestamp: ts, score: -0.3, direction: 'BEARISH', regime: 'TREND', regime_intensity: 0.5, ...over }],
+    };
+  }
+  function snapReply(ts: number, over: Record<string, unknown> = {}) {
+    return { rows: [{ ts, call_wall_strike: 2680, put_wall_strike: 2620, zero_gamma: 2650, ...over }] };
+  }
+
+  it('seeds ALL-DTE cells from persisted hedging and snapshot rows when no ladder frame', async () => {
+    const ds = createFakeDataSource();
+    ds.setHistoryReply('hedging', hedgingReply(nowS() - 300));
+    ds.setHistoryReply('options_snapshots', snapReply(nowS() - 300));
+    renderShell(<HedgingStrip />, { ds, product });
+    await flush();
+
+    expect(screen.getByText(`${MINUS}0.30`)).toBeInTheDocument(); // score from hedging seed
+    expect(screen.getByText('BEARISH').className).toContain('bear'); // direction badge
+    expect(screen.getByText('TREND')).toBeInTheDocument(); // regime
+    expect(screen.getByText('0.50')).toBeInTheDocument(); // Γ (regime_intensity)
+    expect(screen.getByText('2680.0 / 2620.0')).toBeInTheDocument(); // walls from snapshot seed
+    expect(screen.getByText('2650.0')).toBeInTheDocument(); // zero-γ from snapshot seed
+  });
+
+  it('live or cached ladder frame suppresses the history fetch', async () => {
+    const ds = createFakeDataSource();
+    ds.setHistoryReply('hedging', hedgingReply(nowS() - 300));
+    ds.setHistoryReply('options_snapshots', snapReply(nowS() - 300));
+    // A cached frame present at subscribe (worker replay is synchronous).
+    ds.prime('gc', 'OPTIONS_LADDER', ladder({ all: bucket(0.42, 'BULLISH') }));
+    renderShell(<HedgingStrip />, { ds, product });
+    await flush();
+
+    // Live/cached frame wins → no seed get_history request was ever dispatched.
+    expect(ds.requests.filter((r) => r.action === 'get_history')).toHaveLength(0);
+    expect(screen.getByText('+0.42')).toBeInTheDocument(); // the live bucket, not the seed
+    expect(screen.queryByText(`${MINUS}0.30`)).toBeNull();
+  });
+
+  it('late history reply after a live frame is discarded', async () => {
+    const ds = createFakeDataSource();
+    ds.setHistoryReply('hedging', hedgingReply(nowS() - 300));
+    ds.setHistoryReply('options_snapshots', snapReply(nowS() - 300));
+    renderShell(<HedgingStrip />, { ds, product });
+    // A live frame arrives BEFORE the (already-dispatched) history reply lands.
+    act(() => ds.emit('gc', 'OPTIONS_LADDER', ladder({ all: bucket(0.42, 'BULLISH') })));
+    await flush();
+
+    // The live frame stands; the seed reply is discarded (never overwrites).
+    expect(screen.getByText('+0.42')).toBeInTheDocument();
+    expect(screen.queryByText(`${MINUS}0.30`)).toBeNull();
+  });
+
+  it('ASOF uses the older contributing timestamp', async () => {
+    const ds = createFakeDataSource();
+    ds.setHistoryReply('hedging', hedgingReply(nowS() - 300)); // 5 min ago
+    ds.setHistoryReply('options_snapshots', snapReply(nowS() - 600)); // 10 min ago (older)
+    renderShell(<HedgingStrip />, { ds, product });
+    await flush();
+
+    // ASOF age from the OLDER (10 min) contributing row, not the 5-min hedging row.
+    expect(screen.getByText('10m')).toBeInTheDocument();
+    expect(screen.queryByText('5m')).toBeNull();
+  });
+
+  it('non-ALL DTE selections stay dashed under seed', async () => {
+    const ds = createFakeDataSource();
+    ds.setHistoryReply('hedging', hedgingReply(nowS() - 300));
+    ds.setHistoryReply('options_snapshots', snapReply(nowS() - 300));
+    renderShell(<HedgingStrip />, { ds, product });
+    await flush();
+    expect(screen.getByText(`${MINUS}0.30`)).toBeInTheDocument(); // seeded under ALL
+
+    // Switch to 0DTE: the seed backs ONLY ALL-DTE → cells collapse to dashes.
+    fireEvent.change(screen.getByLabelText('DTE scope'), { target: { value: '0dte' } });
+    expect(screen.queryByText(`${MINUS}0.30`)).toBeNull();
+    expect(screen.queryByText('BEARISH')).toBeNull();
+    expect(screen.queryByText('2680.0 / 2620.0')).toBeNull();
+    expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(3);
   });
 });
