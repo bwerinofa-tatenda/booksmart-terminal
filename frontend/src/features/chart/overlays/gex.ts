@@ -63,6 +63,27 @@ export function composeGex(
       });
   }
 
+  // Top-5 |GEX| strikes AFTER the walls (operator 2026-07-19): the ladder's
+  // largest-magnitude strikes excluding the wall strikes themselves, dimmer than
+  // the walls (0.5 vs 0.8) so the hierarchy reads walls > field. Renders even when
+  // the inverted-wall guard excluded the walls (the ladder itself is independent).
+  const wallStrikes = new Set<number>();
+  if (call) wallStrikes.add(call.strike);
+  if (put) wallStrikes.add(put.strike);
+  const top = [...bucket.ladder]
+    .filter((r) => Number.isFinite(r.strike) && Number.isFinite(r.gex) && r.gex !== 0 && !wallStrikes.has(r.strike))
+    .sort((a, b) => Math.abs(b.gex) - Math.abs(a.gex))
+    .slice(0, 5);
+  for (const r of top) {
+    gex.push({
+      px: r.strike,
+      cls: 'gex',
+      d: `GEX · ${compactSigned(r.gex)}`,
+      alpha: 0.5,
+      ...(from !== undefined ? { fromTime: from } : {}),
+    });
+  }
+
   const zg =
     gear.showZeroGamma && bucket.zero_gamma !== null
       ? {

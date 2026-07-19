@@ -120,7 +120,7 @@ export interface LevelsData {
   /** per-session history segments (bounded [fromTime, toTime], dimmed, chip-less;
    *  optional — absent on the P4a static fixtures + when the gear is OFF). */
   hist?: LevelLine[];
-  /** exactly [call wall, put wall] when present. */
+  /** walls first (call, put when present), then the top-5 |GEX| field strikes. */
   gex: LevelLine[];
   zg: LevelLine | null;
   cob: CobLevel[];

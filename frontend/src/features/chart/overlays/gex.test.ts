@@ -66,3 +66,40 @@ describe('composeGex \u2014 session-anchored line extent (2026-07-19)', () => {
     expect(zg?.fromTime).toBeUndefined();
   });
 });
+
+describe('composeGex — top-5 |GEX| field strikes (operator 2026-07-19)', () => {
+  it('emits the 5 largest-|gex| non-wall strikes, dimmer + session-anchored, after the walls', () => {
+    const ladder = [
+      { strike: 2670, gex: 50_000 }, // call wall — excluded
+      { strike: 2630, gex: -40_000 }, // put wall — excluded
+      { strike: 2660, gex: 30_000 },
+      { strike: 2640, gex: -25_000 },
+      { strike: 2680, gex: 20_000 },
+      { strike: 2650, gex: -15_000 },
+      { strike: 2690, gex: 10_000 },
+      { strike: 2700, gex: 5_000 }, // 6th — dropped
+      { strike: 2710, gex: 0 }, // zero — dropped
+    ];
+    const { gex } = composeGex(bucket({ ladder }), GEAR, 1_752_000_000);
+    expect(gex).toHaveLength(7); // 2 walls + 5 field strikes
+    expect(gex[0].d.startsWith('CALL WALL')).toBe(true); // walls stay first
+    const tops = gex.filter((l) => l.d.startsWith('GEX'));
+    expect(tops.map((l) => l.px)).toEqual([2660, 2640, 2680, 2650, 2690]);
+    expect(tops[0].d).toBe('GEX · +30k');
+    expect(tops.every((l) => l.alpha === 0.5)).toBe(true); // dimmer than the 0.8 walls
+    expect(tops.every((l) => l.fromTime === 1_752_000_000)).toBe(true);
+  });
+
+  it('inverted walls still render the field strikes (ladder is independent)', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const inverted = bucket({
+      call_wall: { strike: 2600, gex: 1 },
+      put_wall: { strike: 2650, gex: -1 },
+      ladder: [{ strike: 2660, gex: 30_000 }],
+    });
+    const { gex } = composeGex(inverted, GEAR);
+    expect(gex).toHaveLength(1);
+    expect(gex[0].d.startsWith('GEX')).toBe(true);
+    warn.mockRestore();
+  });
+});
