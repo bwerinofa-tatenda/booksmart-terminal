@@ -3,7 +3,19 @@
 All soak clocks start at RELAUNCH, not calendar time. Floors are evidence-driven
 (operator ruling 2026-07-16): 5-session minimums, no calendar gates.
 
-## 0. Pre-relaunch (weekend / Mon 2026-07-20)
+## 0. Pre-relaunch (weekend / Mon 2026-07-20) — ✅ EXECUTED 2026-07-20 ~01:10 SAST
+
+All items below completed by the backend-relaunch sprint (commits 3e3dff7…a9e96d1,
+record in tasks/backend-relaunch-review-log.md): migration 0022 applied to the live DB
+(0021→0022), three product processes up (GC live/enforce, ES+NQ observe/shadow, all
+construction shadow), Telegram cutover done (profile maps, per-product tokens, env
+kill-list), AI_BRIEF_MODE=mech_shadow + all four regime envs flipped (D.6 acknowledged
+at the go-gate). Day-1 confirmations: mech_shadow rows landed for ALL THREE products
+with brain reference present; GC manual brief sent to the new supergroup; regime_transitions
+writable; decision_json columns live. Soak clock (Plan 4 §3.5 + Plan 3 C.3) STARTS NOW.
+Remaining operator-side: retire the old GC bot token via BotFather /revoke once the new
+topics look right. Watch-items (non-blocking, retrying): FF-calendar 429 on simultaneous
+3-process boot; Rithmic history-plant contention on ES/NQ minute-bar backfill.
 
 - [ ] **Telegram cutover** (topology provisioned 2026-07-17): 3 new bot tokens into
       machine-local env files (never committed); `TELEGRAM_GROUP_ID=-1004419477368`;
