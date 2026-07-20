@@ -1873,6 +1873,7 @@ async def main() -> None:
     from .options.config import OptionsEngineConfig
     from .options.engine import OptionsEngine
     from .options.feeds import NatsOptionsFeed
+    from .options.feeds.cboe_feed import CboeOptionsFeed
     from .options.repository import OptionsRepository
     from .options.startup import initialize_options_feed
     from .options.uoa import (
@@ -1975,6 +1976,24 @@ async def main() -> None:
                 )
 
         instrument_provider.on_instrument_change(_on_options_contract_roll)
+
+    if isinstance(options_feed, CboeOptionsFeed):
+        # The own-futures BBO mid is the basis leg for index→futures strike
+        # translation. Without this injection every snapshot resolves
+        # spot_source="stale" and the engine skips persistence/broadcast
+        # (the factory deliberately leaves it to main — feeds/factory.py).
+        if hasattr(feed, "latest_bbo_mid"):
+            options_feed.set_futures_price_source(feed.latest_bbo_mid)
+            logger.info(
+                "CBOE basis futures-price source wired: %s.latest_bbo_mid",
+                type(feed).__name__,
+            )
+        else:
+            logger.warning(
+                "CBOE feed left without a futures-price source (%s has no "
+                "latest_bbo_mid) — options snapshots will stay spot-stale",
+                type(feed).__name__,
+            )
 
     # The live trade-fed UOA detector (wired below to the option trade stream)
     # supersedes the snapshot adapter (degraded path) since Phase 2 live option
