@@ -218,7 +218,8 @@ export function drawLevelLines(dc: DrawContext): void {
       x.fillStyle = C.mid;
       x.font = `${FS - 1}px Consolas,monospace`;
       x.textAlign = 'right';
-      x.fillText((up ? 'STACK ' : 'PULL ') + compactSigned(c.net), X - 4, y + 3);
+      // number only (operator 2026-07-20) — the triangle already encodes stack/pull.
+      x.fillText(compactSigned(c.net), X - 4, y + 3);
     }
   }
   void H;

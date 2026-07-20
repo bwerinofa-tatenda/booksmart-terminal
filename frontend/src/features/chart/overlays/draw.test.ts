@@ -420,7 +420,7 @@ describe('drawLevelLines — time-anchored stack/pull marks + stroke width (2026
     });
     drawLevelLines(d);
     expect(s.moves.map((m) => m.x)).toEqual([5, 15]);
-    expect(s.texts).toEqual(['STACK +12', 'PULL −9']);
+    expect(s.texts).toEqual(['+12', '−9']); // number only — the triangle encodes the side
   });
 
   it('a same-bar close-price burst clusters into ONE marker with the NET (weighted y)', () => {
@@ -438,7 +438,7 @@ describe('drawLevelLines — time-anchored stack/pull marks + stroke width (2026
     expect(s.moves[0].x).toBe(5); // all in bar 1 -> anchored there
     // |dv|-weighted mean price = (2650*30 + 2652*10 + 2654*20) / 60 ≈ 2651.667; stack tri moveTo y+5.
     expect(s.moves[0].y).toBeCloseTo(2651.667 + 5, 2);
-    expect(s.texts).toEqual(['STACK +40']); // the net — same format as a single event
+    expect(s.texts).toEqual(['+40']); // the net — same format as a single event
   });
 
   it('a net-negative mixed cluster renders as PULL with the net', () => {
@@ -451,7 +451,7 @@ describe('drawLevelLines — time-anchored stack/pull marks + stroke width (2026
       ],
     });
     drawLevelLines(d);
-    expect(s.texts).toEqual(['PULL −15']);
+    expect(s.texts).toEqual(['−15']);
     expect(s.moves).toHaveLength(1);
   });
 
