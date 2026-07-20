@@ -94,6 +94,30 @@ test + harness) · `a27946b` Commit B (profiles/compose/env-example/main.py + te
   the live Plan 2 detector is recording real transitions**; RO writes correctly denied.
   LESSON: after any timescaledb recreate, verify `docker port booksmart-timescaledb-1`
   shows 5432 — non-forced recreates can drop it.
+- **Incident 3 (2026-07-20 04:30–07:52Z, resolved) — out-of-band GC recreate rolled back
+  the relaunch env; WS layer made declarative for all three products.** The frontend
+  session recreated the GC container by hand (WS auth vars added, but from a PRE-REMAP
+  env snapshot): GC silently lost `AI_BRIEF_MODE=mech_shadow` (briefs regressed to
+  `shadow` — brain canonical), ALL FOUR regime envs (Plan 2 dark on GC; transitions
+  stopped after 01:24Z while NQ kept firing), multi-pair `RITHMIC_FRONT_MONTH_TRACK`,
+  and the active contract regressed to GCQ6 (Aug) vs correct GCV6 — ~3.4h degraded
+  window, evidenced by `staging_mech_directives` GCQ6/`shadow` rows. Fix (per Codex
+  `gpt-5.6-sol` xhigh investigation, prompt at tasks/ws-esnq-investigation-prompt.md;
+  findings verified, its generated diff's context lines were fabricated and discarded):
+  compose now declares `WS_HOST=0.0.0.0` + `WS_AUTH_ENABLED=true` +
+  `WS_AUTH_ALLOWED_ORIGINS` on all three app services; secrets travel via env_file ONLY —
+  compose `${}` interpolation MANGLES the scrypt hash (`$` segments read as variables;
+  proven in-container), so `.env.prod` stores the hash with `$$` escaping and the bridge
+  blanks both WS secrets like the bot tokens. Force-recreate ×3 restored GC's full
+  relaunch env (verified) and brought ES/NQ WS up: in-network probe = tokenless 101 +
+  invalid-token 401 on all three (hash md5-verified in-container). RULE GOING FORWARD:
+  every stack mutation goes through THIS repo's compose + `.env.prod` — hand-run
+  container recreates from env snapshots are how this incident happened. Codex residual
+  risks parked for the Friday agenda: ES/NQ options ladder dead until the CBOE
+  futures-price source is wired (`set_futures_price_source` has no caller);
+  OPTIONS/UOA_STATUS can report falsely healthy; Signal Lab/specialist/fusion/settings
+  queries not product-scoped (cross-product mixing); GC-oriented killzone session labels
+  on ES/NQ sockets; WS rate-limiting keys on the proxy IP.
 - Runbook lives in the build sheet (§Operator runbook): env kill-list verified against
   `products/profiles.py` alias table; `RITHMIC_INSTRUMENTS` must be explicitly blank
   (unset falls back to a stale `GCM6:COMEX` bridge default); `OPTIONS_PROVIDER` /

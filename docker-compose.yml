@@ -13,7 +13,13 @@ services:
       NATS_URL: nats://nats:4222
       BARS_NATS_URL: nats://nats:4222
       FEED_MODE: nats
-      WS_AUTH_ENABLED: "false"
+      WS_HOST: 0.0.0.0
+      # WS_AUTH_SECRET + WS_AUTH_PASSPHRASE_HASH arrive via env_file (.env.prod)
+      # ONLY — no ${} interpolation here: the scrypt hash contains $ segments that
+      # compose interpolation mangles. The server fail-closes (RuntimeError) if
+      # WS_AUTH_ENABLED is true and either value is missing.
+      WS_AUTH_ENABLED: "true"
+      WS_AUTH_ALLOWED_ORIGINS: "${WS_AUTH_ALLOWED_ORIGINS:-https://localhost}"
     depends_on:
       timescaledb:
         condition: service_healthy
@@ -41,7 +47,13 @@ services:
       NATS_URL: nats://nats:4222
       BARS_NATS_URL: nats://nats:4222
       FEED_MODE: nats
-      WS_AUTH_ENABLED: "false"
+      WS_HOST: 0.0.0.0
+      # WS_AUTH_SECRET + WS_AUTH_PASSPHRASE_HASH arrive via env_file (.env.prod)
+      # ONLY — no ${} interpolation here: the scrypt hash contains $ segments that
+      # compose interpolation mangles. The server fail-closes (RuntimeError) if
+      # WS_AUTH_ENABLED is true and either value is missing.
+      WS_AUTH_ENABLED: "true"
+      WS_AUTH_ALLOWED_ORIGINS: "${WS_AUTH_ALLOWED_ORIGINS:-https://localhost}"
     depends_on:
       timescaledb:
         condition: service_healthy
@@ -69,7 +81,13 @@ services:
       NATS_URL: nats://nats:4222
       BARS_NATS_URL: nats://nats:4222
       FEED_MODE: nats
-      WS_AUTH_ENABLED: "false"
+      WS_HOST: 0.0.0.0
+      # WS_AUTH_SECRET + WS_AUTH_PASSPHRASE_HASH arrive via env_file (.env.prod)
+      # ONLY — no ${} interpolation here: the scrypt hash contains $ segments that
+      # compose interpolation mangles. The server fail-closes (RuntimeError) if
+      # WS_AUTH_ENABLED is true and either value is missing.
+      WS_AUTH_ENABLED: "true"
+      WS_AUTH_ALLOWED_ORIGINS: "${WS_AUTH_ALLOWED_ORIGINS:-https://localhost}"
     depends_on:
       timescaledb:
         condition: service_healthy
@@ -128,6 +146,8 @@ services:
       GC_TELEGRAM_BOT_TOKEN: ""
       ES_TELEGRAM_BOT_TOKEN: ""
       NQ_TELEGRAM_BOT_TOKEN: ""
+      WS_AUTH_SECRET: ""
+      WS_AUTH_PASSPHRASE_HASH: ""
     depends_on:
       nats:
         condition: service_healthy
