@@ -76,6 +76,24 @@ test + harness) · `a27946b` Commit B (profiles/compose/env-example/main.py + te
   (trades/CVD) dropped between 03:27 and recovery — bounded-queue losses, unrecoverable;
   bars self-heal via gap-heal. DURABLE HAZARD for a planning session: pgdata on a WSL2
   bind mount is the fragile link — consider a named-volume migration.
+- **Incident 2 (2026-07-20 ~07:00 SAST, resolved) — "migrations never landed" report from
+  the frontend session was WRONG, but its symptom was real.** All booksmart_data tables
+  exist (verified repeatedly); the INTEL/FLOW panels failed because the HOST→DB read path
+  was broken at two layers: (1) `booksmart_ro` had NEVER been created — the documented
+  cold-cutover step `scripts/sql/booksmart_ro.sql` was never applied to prod (a role-less
+  `information_schema` view shows zero tables, producing the "tables don't exist"
+  misreading; app tables also live in schema `booksmart_data`, so `\dt` in public shows
+  none of them); (2) host port 5432 was NOT published — a non-forced
+  `docker compose up -d timescaledb` recreate silently dropped the port binding
+  (PortBindings={} despite compose config rendering it); `--force-recreate` applied it.
+  Fixes: ro.sql applied (role + SELECT on all 21 booksmart_data tables + ALTER DEFAULT
+  PRIVILEGES so future migrations are covered), DB force-recreated with
+  `5432/tcp -> 0.0.0.0:5432` + policy retained. End-to-end proof over the frontend's
+  exact path (host → localhost:5432 → booksmart_ro): staging_specialist_findings 801
+  rows, signal_attempts 5193, staging_mech_directives 14, regime_transitions **11 rows —
+  the live Plan 2 detector is recording real transitions**; RO writes correctly denied.
+  LESSON: after any timescaledb recreate, verify `docker port booksmart-timescaledb-1`
+  shows 5432 — non-forced recreates can drop it.
 - Runbook lives in the build sheet (§Operator runbook): env kill-list verified against
   `products/profiles.py` alias table; `RITHMIC_INSTRUMENTS` must be explicitly blank
   (unset falls back to a stale `GCM6:COMEX` bridge default); `OPTIONS_PROVIDER` /
