@@ -99,9 +99,13 @@ test + harness) · `a27946b` Commit B (profiles/compose/env-example/main.py + te
   session recreated the GC container by hand (WS auth vars added, but from a PRE-REMAP
   env snapshot): GC silently lost `AI_BRIEF_MODE=mech_shadow` (briefs regressed to
   `shadow` — brain canonical), ALL FOUR regime envs (Plan 2 dark on GC; transitions
-  stopped after 01:24Z while NQ kept firing), multi-pair `RITHMIC_FRONT_MONTH_TRACK`,
-  and the active contract regressed to GCQ6 (Aug) vs correct GCV6 — ~3.4h degraded
-  window, evidenced by `staging_mech_directives` GCQ6/`shadow` rows. Fix (per Codex
+  stopped after 01:24Z while NQ kept firing), and multi-pair `RITHMIC_FRONT_MONTH_TRACK`
+  — ~3.4h degraded window, evidenced by `staging_mech_directives` `shadow` rows.
+  CORRECTION (verified post-fix): GCQ6:COMEX is the CORRECT active contract
+  (`source=bridge_push`, Rithmic volume-based front month — the designed authority);
+  the relaunch-night GCV6 rows were the CALENDAR fallback's early-roll opinion while
+  the bridge was still erroring during boot order. Contract identity was never part
+  of the regression. Fix (per Codex
   `gpt-5.6-sol` xhigh investigation, prompt at tasks/ws-esnq-investigation-prompt.md;
   findings verified, its generated diff's context lines were fabricated and discarded):
   compose now declares `WS_HOST=0.0.0.0` + `WS_AUTH_ENABLED=true` +
