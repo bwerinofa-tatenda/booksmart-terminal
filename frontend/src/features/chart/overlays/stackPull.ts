@@ -2,8 +2,8 @@
  * Liquidity stack/pull marker composition (§5 P4b "Stack/pull", D9). Live
  * LIQUIDITY_MARKER events (STACKING → up/bull, PULLING → down/bear — the REAL
  * vocabulary, dynamics.py:255) → the `lqm` slice of `LevelsData`; the engine's
- * (P4a) pre-price pass draws the triangle + signed label at `x = W−gut−116`
- * VERBATIM. ONE mark per tick-rounded price (newest within the lookback wins);
+ * (P4a) pre-price pass draws the triangle + signed label AT THE BAR containing
+ * the event ts (operator 2026-07-20). ONE mark per tick-rounded price (newest within the lookback wins);
  * ≤ max marks rendered newest-first. (Stack/pull has NO size mode — the gear
  * inventory omits it; magnitude is the label, not the glyph.)
  */
@@ -38,5 +38,6 @@ export function composeStackPull(input: StackPullInput): LqmMark[] {
     px: m.price,
     side: m.side,
     lab: compactSigned(m.volumeDelta),
+    t: m.ts,
   }));
 }

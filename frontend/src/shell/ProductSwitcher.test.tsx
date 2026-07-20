@@ -5,7 +5,7 @@ import { createFakeDataSource, renderShell } from '../test/shellHarness';
 import { ProductSwitcher } from './ProductSwitcher';
 
 describe('ProductSwitcher (§1 D6)', () => {
-  it('renders a tile per product; the active tile is pressed; ES is OFFLINE', () => {
+  it('renders a tile per product; the active tile is pressed; all three routable', () => {
     const ds = createFakeDataSource();
     renderShell(<ProductSwitcher />, {
       ds,
@@ -15,13 +15,10 @@ describe('ProductSwitcher (§1 D6)', () => {
     const gc = screen.getByRole('button', { name: /GC · GOLD/ });
     expect(gc).toHaveAttribute('aria-pressed', 'true');
 
-    // ES is disabled under the registry (mock enables NQ, not ES) → OFFLINE tile.
-    const es = screen.getByRole('button', { name: /ES · S&P/ });
-    expect(es).toBeDisabled();
-    expect(screen.getByText('OFFLINE')).toBeInTheDocument();
-
-    // NQ is enabled under mock (routable, not OFFLINE).
+    // ES/NQ registry-enabled (2026-07-20) → routable tiles, no OFFLINE badge.
+    expect(screen.getByRole('button', { name: /ES · S&P/ })).not.toBeDisabled();
     expect(screen.getByRole('button', { name: /NQ · NASDAQ/ })).not.toBeDisabled();
+    expect(screen.queryByText('OFFLINE')).not.toBeInTheDocument();
   });
 
   it('shows the live last + session Δ% on a PRICE_TICK', () => {

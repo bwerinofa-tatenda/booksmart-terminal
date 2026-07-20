@@ -30,6 +30,7 @@ describe('composeStackPull', () => {
     expect(out[0].side).toBe('pull');
     expect(out[0].lab).toBe('−280');
     expect(out[0].px).toBe(2650.02);
+    expect(out[0].t).toBe(200); // event ts carried — the engine anchors the mark's bar
   });
 
   it('drops marks older than the lookback window', () => {

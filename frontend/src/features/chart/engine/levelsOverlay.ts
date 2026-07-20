@@ -59,12 +59,12 @@ export function drawLevelLines(dc: DrawContext): void {
     return i2x(a);
   };
 
-  const hline = (v: number, color: string, dash: number[], alpha: number, x0 = 0, x1 = W - gut) => {
+  const hline = (v: number, color: string, dash: number[], alpha: number, x0 = 0, x1 = W - gut, w = 1) => {
     const y = px2y(v);
     x.save();
     x.strokeStyle = mix(color, alpha);
     x.setLineDash(dash);
-    x.lineWidth = 1;
+    x.lineWidth = w;
     x.beginPath();
     x.moveTo(x0, y);
     x.lineTo(x1, y);
@@ -78,6 +78,7 @@ export function drawLevelLines(dc: DrawContext): void {
       const x0 = startX(l.fromTime);
       if (x0 === null) return;
       const color = l.cls === 'res' ? C.bear : C.bull;
+      const lw = l.w ?? 1;
       if (l.heat && l.heat.length >= 2 && vn > 0) {
         // heatline: step segments -- each sample's alpha holds until the next
         // sample; the last holds to the axis. Samples sharing a bar are averaged.
@@ -97,10 +98,10 @@ export function drawLevelLines(dc: DrawContext): void {
         for (let i = 0; i < pts.length; i++) {
           const xa = pts[i].x;
           const xb = i + 1 < pts.length ? pts[i + 1].x : W - gut;
-          if (xb > xa) hline(l.px, color, [], pts[i].sum / pts[i].n, xa, xb);
+          if (xb > xa) hline(l.px, color, [], pts[i].sum / pts[i].n, xa, xb, lw);
         }
       } else {
-        hline(l.px, color, [], l.alpha ?? 0.55, x0);
+        hline(l.px, color, [], l.alpha ?? 0.55, x0, W - gut, lw);
       }
     });
   if (ov.gex) {
@@ -147,10 +148,29 @@ export function drawLevelLines(dc: DrawContext): void {
     });
   }
   if (ov.lqm) {
+    // Time-anchored (operator 2026-07-20 "appear where they happen"): each mark
+    // draws centered on the bar containing its event ts and scrolls with the
+    // chart. A ts inside the newest visible bucket pins to that bar; a ts before
+    // the window or at/after the next bucket start is off-screen → culled.
+    const lastBucketSec = vn >= 2 ? vb[vn - 1].time - vb[vn - 2].time : 60;
+    const barX = (t: number): number => {
+      let a = 0;
+      let b = vn - 1;
+      while (a < b) {
+        const m2 = (a + b + 1) >> 1;
+        if (vb[m2].time <= t) a = m2;
+        else b = m2 - 1;
+      }
+      return i2x(a);
+    };
     levels.lqm.forEach((m) => {
       if (!inRange(m.px)) return;
+      let X = W - gut - 116; // legacy fixed-x (t-less P4a fixture marks)
+      if (m.t !== undefined) {
+        if (vn === 0 || m.t < vb[0].time || m.t >= vb[vn - 1].time + lastBucketSec) return;
+        X = barX(m.t) - 5; // triangle spans X..X+10 → centered on the bar
+      }
       const y = px2y(m.px);
-      const X = W - gut - 116;
       const up = m.side === 'stack';
       const col = up ? C.bull : C.bear;
       x.beginPath();

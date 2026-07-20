@@ -366,3 +366,81 @@ describe('drawLevelLines \u2014 heatline + history segments (2026-07-19)', () =>
     expect(s.moves).toHaveLength(0);
   });
 });
+
+describe('drawLevelLines — time-anchored stack/pull marks + stroke width (2026-07-20)', () => {
+  const mk = () => {
+    const moves: { x: number; y: number }[] = [];
+    const texts: string[] = [];
+    const widths: number[] = [];
+    const ctx = {
+      beginPath() {},
+      moveTo(x: number, y: number) {
+        moves.push({ x, y });
+      },
+      lineTo() {},
+      closePath() {},
+      fill() {},
+      stroke() {
+        widths.push((this as { lineWidth?: number }).lineWidth ?? 0);
+      },
+      fillText(t: string) {
+        texts.push(t);
+      },
+      save() {},
+      restore() {},
+      setLineDash() {},
+      strokeStyle: '',
+      fillStyle: '',
+      font: '',
+      textAlign: '',
+      lineWidth: 0,
+    };
+    return { ctx: ctx as unknown as CanvasRenderingContext2D, moves, texts, widths };
+  };
+  const lvx = (over: Partial<LevelsData>): LevelsData => ({
+    kl: [],
+    gex: [],
+    zg: null,
+    cob: [],
+    lqm: [],
+    lts: [],
+    ...over,
+  });
+
+  it('marks draw centered on the bar containing their ts; off-window marks cull', () => {
+    const s = mk();
+    const d = dc(s.ctx, { lqm: true });
+    d.levels = lvx({
+      lqm: [
+        { px: 2650, side: 'stack', lab: '+12', t: 200 }, // bar 1 (x 10) -> triangle from 5
+        { px: 2660, side: 'pull', lab: '-9', t: 350 }, // developing bucket -> bar 2, from 15
+        { px: 2670, side: 'stack', lab: '+5', t: 400 }, // at the next bucket start -> culled
+        { px: 2680, side: 'pull', lab: '-3', t: 50 }, // before the window -> culled
+      ],
+    });
+    drawLevelLines(d);
+    expect(s.moves.map((m) => m.x)).toEqual([5, 15]);
+    expect(s.texts).toEqual(['STACK +12', 'PULL -9']);
+  });
+
+  it('a t-less (legacy fixture) mark keeps the fixed right-edge x', () => {
+    const s = mk();
+    const d = dc(s.ctx, { lqm: true });
+    d.levels = lvx({ lqm: [{ px: 2650, side: 'stack', lab: '+12' }] });
+    drawLevelLines(d);
+    expect(s.moves[0]?.x).toBe(800 - 136 - 116);
+  });
+
+  it('LevelLine.w flows to the stroke width (thick high-liquidity lines)', () => {
+    const s = mk();
+    const d = dc(s.ctx, { kl: true });
+    d.levels = lvx({
+      kl: [
+        { px: 2650, cls: 'res', d: 'A', w: 2 },
+        { px: 2660, cls: 'sup', d: 'B' },
+      ],
+    });
+    drawLevelLines(d);
+    expect(s.widths).toEqual([2, 1]);
+  });
+});

@@ -26,7 +26,7 @@ export type VpLookback = 'SESSION' | '30M' | '1H' | '4H' | '8H' | '24H' | '72H' 
 
 /** Per-session history layer (2026-07-19): completed sessions render bounded level
  *  segments (S-H/L + POC/VAH/VAL + PDH/PDL-in-effect; `structural_liq` adds dead-zone
- *  liquidity lifespans). Default OFF — study mode is opt-in per product. */
+ *  liquidity lifespans). Default `structural_liq` (operator 2026-07-20 "switch it on"). */
 export type HistoryMode = 'off' | 'structural' | 'structural_liq';
 
 export interface KeyLevelsGear {
@@ -35,7 +35,8 @@ export interface KeyLevelsGear {
   showStructural: boolean;
   /** volume-profile lookback (POC/VAH/VAL source window). */
   vpLookback: VpLookback;
-  /** per-session history layer; optional — pre-existing persisted gears lack it (→ 'off'). */
+  /** per-session history layer; optional — pre-existing persisted gears lack it
+   *  (→ the `structural_liq` default). */
   history?: HistoryMode;
 }
 export interface CobGear {
@@ -116,7 +117,7 @@ export const OVERLAY_DEFAULTS: ProductOverlaySettings = {
   sess: true,
   pins: false,
   defaultsRev: OVERLAY_DEFAULTS_REV,
-  keyLevelsGear: { density: 'clustered', showLiquidity: true, showStructural: true, vpLookback: 'SESSION', history: 'off' },
+  keyLevelsGear: { density: 'clustered', showLiquidity: true, showStructural: true, vpLookback: 'SESSION', history: 'structural_liq' },
   cobGear: { minBlockSize: 0, dedupEpsilonTicks: 3 },
   largeTradesGear: { minPrintSize: 0, sizeMode: 'relative', staticPx: 8, ftBadges: true },
   stackPullGear: { lookbackMin: 30, maxMarks: 50, atKeyLevelOnly: false },
@@ -186,7 +187,7 @@ export function withOverlayDefaults(partial?: Partial<ProductOverlaySettings>): 
       showLiquidity: bool(kl.showLiquidity, d.keyLevelsGear.showLiquidity),
       showStructural: bool(kl.showStructural, d.keyLevelsGear.showStructural),
       vpLookback: enumOf(kl.vpLookback, VP_LOOKBACKS, d.keyLevelsGear.vpLookback),
-      history: enumOf(kl.history, HISTORY_MODES, 'off'),
+      history: enumOf(kl.history, HISTORY_MODES, 'structural_liq'),
     },
     cobGear: {
       minBlockSize: nonNeg(cob.minBlockSize, d.cobGear.minBlockSize),

@@ -162,7 +162,7 @@ export function useOverlayData(
   const histRef = useRef<{ key: string; lines: LevelLine[] }>({ key: '', lines: [] });
 
   const rebuildHistory = (controller: ChartController) => {
-    const mode = settingsRef.current.keyLevelsGear.history ?? 'off';
+    const mode = settingsRef.current.keyLevelsGear.history ?? 'structural_liq';
     const data = dataRef.current;
     if (mode === 'off') {
       if (histRef.current.key !== 'off') histRef.current = { key: 'off', lines: [] };

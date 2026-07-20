@@ -35,17 +35,17 @@
 		Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' wss://{$CADDY_DOMAIN}"
 	}
 
-	# WebSocket API, scoped per product. GC is live today; ES/NQ paths are enabled
-	# (uncomment) when those products go live — same unpublished upstream.
+	# WebSocket API, scoped per product — each product process serves its own WS
+	# on its container's unpublished :8765 (shared-spine topology; enabled 2026-07-20).
 	handle /ws/gc* {
 		reverse_proxy booksmart:8765
 	}
-	# handle /ws/es* {
-	# 	reverse_proxy booksmart:8765
-	# }
-	# handle /ws/nq* {
-	# 	reverse_proxy booksmart:8765
-	# }
+	handle /ws/es* {
+		reverse_proxy booksmart-es:8765
+	}
+	handle /ws/nq* {
+		reverse_proxy booksmart-nq:8765
+	}
 
 	# SPA fallback: serve the requested asset if it exists, else index.html so
 	# client-side deep links (/gc/chart, /gc/flow, …) resolve to the app shell.

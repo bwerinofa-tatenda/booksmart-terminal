@@ -86,6 +86,9 @@ export interface LevelLine {
    *  whose brightness follows the zone's resting size OVER TIME. ≥2 entries
    *  required; absent/short → the uniform `alpha` stroke. */
   heat?: readonly { t: number; a: number }[];
+  /** Stroke width (px) — high-liquidity zones draw thicker (≥half the max resting
+   *  size → 2). Absent → 1. */
+  w?: number;
 }
 
 /** A resting-order block (mockup `lvls.cob`). */
@@ -100,6 +103,9 @@ export interface LqmMark {
   px: number;
   side: 'stack' | 'pull';
   lab: string;
+  /** Event ts (epoch s) — the mark draws at the bar containing it and scrolls with
+   *  the chart (operator 2026-07-20); culled off-window. Absent → legacy fixed-x. */
+  t?: number;
 }
 
 /** A large-trade bubble keyed by bar index (mockup `cur.lts`). */

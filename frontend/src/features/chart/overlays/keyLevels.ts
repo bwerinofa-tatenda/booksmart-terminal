@@ -63,12 +63,15 @@ interface Draft {
   alpha?: number;
   /** liquidity heatline samples — see LevelLine.heat. */
   heat?: readonly { t: number; a: number }[];
+  /** stroke width — see LevelLine.w (high-liquidity zones draw 2px). */
+  w?: number;
 }
 
-/** Resting-size → stroke alpha (0.35..0.85), sqrt-compressed vs the max reference.
- *  Shared by the uniform line, the heatline steps, and their tests. */
+/** Resting-size → stroke alpha (0.25..1), sqrt-compressed vs the max reference.
+ *  Range widened 2026-07-20 (operator: more visible contrast). Shared by the
+ *  uniform line, the heatline steps, and their tests. */
 export function liqAlpha(vol: number, maxRef: number): number {
-  return 0.35 + 0.5 * Math.sqrt(vol / maxRef);
+  return 0.25 + 0.75 * Math.sqrt(vol / maxRef);
 }
 
 /** Compose the displayed key-level line set from the live overlay data + gear. */
@@ -150,9 +153,12 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
       const hasVol = z.avgVolume != null && Number.isFinite(z.avgVolume);
       const label = hasVol ? `${pct} · ${Math.round(z.avgVolume as number)}` : pct;
       const alpha = hasVol && maxVol > 0 ? liqAlpha(z.avgVolume as number, maxVol) : undefined;
+      // ≥ half the max resting size → 2px stroke (operator 2026-07-20: thicker
+      // high-liquidity lines).
+      const w = hasVol && maxVol > 0 && (z.avgVolume as number) / maxVol >= 0.5 ? 2 : undefined;
       const key = roundToTick(z.price, tickSize);
       const from = input.firstSeen?.get(key);
-      pushValid(drafts, z.price, roleClass(z.role), label, from, alpha);
+      pushValid(drafts, z.price, roleClass(z.role), label, from, alpha, w);
       // heatline: with >=2 samples the drawn line steps through per-time alphas.
       const ring = input.samples?.get(key);
       if (ring && ring.length >= 2 && maxVol > 0) {
@@ -195,6 +201,7 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
     ...(d.fromTime !== undefined ? { fromTime: d.fromTime } : {}),
     ...(d.alpha !== undefined ? { alpha: d.alpha } : {}),
     ...(d.heat !== undefined ? { heat: d.heat } : {}),
+    ...(d.w !== undefined ? { w: d.w } : {}),
   }));
 
   return { lines, mergedCobPrices };
@@ -265,11 +272,13 @@ function pushValid(
   d: string,
   fromTime?: number,
   alpha?: number,
+  w?: number,
 ): void {
   if (!Number.isFinite(px)) return;
   const draft: Draft = { px, cls, d };
   if (fromTime !== undefined && Number.isFinite(fromTime)) draft.fromTime = fromTime;
   if (alpha !== undefined) draft.alpha = alpha;
+  if (w !== undefined) draft.w = w;
   drafts.push(draft);
 }
 

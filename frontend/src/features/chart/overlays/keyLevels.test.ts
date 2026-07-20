@@ -309,8 +309,8 @@ describe('composeKeyLevels \u2014 line-extent anchors + liquidity brightness (20
     expect(bright?.fromTime).toBe(111);
     expect(dim?.fromTime).toBe(222);
     expect(noVol?.fromTime).toBeUndefined(); // never seen with a ts -> full width
-    expect(bright?.alpha).toBeCloseTo(0.85, 5); // the max-size zone is brightest
-    expect(dim?.alpha).toBeCloseTo(0.35 + 0.5 * Math.sqrt(100 / 400), 5);
+    expect(bright?.alpha).toBeCloseTo(1, 5); // the max-size zone is brightest
+    expect(dim?.alpha).toBeCloseTo(0.25 + 0.75 * Math.sqrt(100 / 400), 5);
     expect(noVol?.alpha).toBeUndefined(); // unknown size -> the 0.55 class default
   });
 });
@@ -330,7 +330,7 @@ describe('composeKeyLevels \u2014 liquidity heatline (2026-07-19)', () => {
     const l = lines.find((x) => x.d.includes('100'));
     expect(l?.heat).toHaveLength(2);
     // the max reference is the LARGEST sample (400), not the current size (100).
-    expect(l?.heat?.[0].a).toBeCloseTo(liqAlpha(400, 400), 5); // 0.85 at its peak
+    expect(l?.heat?.[0].a).toBeCloseTo(liqAlpha(400, 400), 5); // 1.0 at its peak
     expect(l?.heat?.[1].a).toBeCloseTo(liqAlpha(100, 400), 5); // dimmer now
     expect(l?.alpha).toBeCloseTo(liqAlpha(100, 400), 5); // uniform tail = current size
   });
@@ -346,5 +346,22 @@ describe('composeKeyLevels \u2014 liquidity heatline (2026-07-19)', () => {
       }),
     );
     expect(lines.find((x) => x.d.includes('100'))?.heat).toBeUndefined();
+  });
+});
+
+describe('composeKeyLevels — liquidity stroke width (2026-07-20)', () => {
+  it('zones at >= half the max resting size get w 2; smaller zones stay default', () => {
+    const zones: KeyLevelLive[] = [
+      { price: 2646, role: 'support', persistencePct: 0.9, avgVolume: 400 },
+      { price: 2657, role: 'resistance', persistencePct: 0.8, avgVolume: 100 },
+    ];
+    const { lines } = composeKeyLevels(
+      input({
+        keyLevels: zones,
+        gear: { density: 'all', showStructural: false, showLiquidity: true, vpLookback: 'SESSION' },
+      }),
+    );
+    expect(lines.find((l) => l.d.includes('400'))?.w).toBe(2);
+    expect(lines.find((l) => l.d.includes('· 100'))?.w).toBeUndefined(); // 100/400 < 0.5
   });
 });

@@ -343,6 +343,33 @@ describe('ChartController — onHistoryChange (overlay hydrate seam)', () => {
   });
 });
 
+describe('ChartController — TF switch preserves the visible time span (2026-07-20)', () => {
+  it('re-expresses the span in the new TF bar count, pinned at the live edge', () => {
+    const { controller } = makeController();
+    controller.replaceMinuteHistory(minuteBars(T0, 600)); // 120 5M bars
+    controller.getEngine().setView({ off: 80, cnt: 40 }); // at live; 40×5M = 200 min
+    controller.setTimeframe('1M');
+    const r = controller.getVisibleRange();
+    expect(r.total).toBe(600);
+    expect(r.cnt).toBe(200); // 200 minutes → 200 1M bars, NOT 60% of 600 (=360)
+    expect(r.off).toBe(400);
+    expect(r.atLive).toBe(true);
+  });
+
+  it('scrolled back: keeps the same right-edge time in the new TF', () => {
+    const { controller } = makeController();
+    controller.replaceMinuteHistory(minuteBars(T0, 600));
+    controller.getEngine().setView({ off: 10, cnt: 30 }); // right edge = 5M bar 39
+    const before = controller.getVisibleRange();
+    expect(before.atLive).toBe(false);
+    controller.setTimeframe('1M');
+    const r = controller.getVisibleRange();
+    expect(r.cnt).toBe(150); // 30 × 300s ÷ 60s
+    expect(r.toTs).toBe(before.toTs); // same right-edge bucket time
+    expect(r.atLive).toBe(false);
+  });
+});
+
 describe('ChartController — return-to-live (LIVE chip)', () => {
   it('jumpToLive preserves the current zoom even over a paged-up buffer', () => {
     const { controller } = makeController();

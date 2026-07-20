@@ -204,7 +204,7 @@ function renderGear(
           <Seg
             ariaLabel="Session history layer"
             options={HISTORY_OPTIONS}
-            value={s.keyLevelsGear.history ?? 'off'}
+            value={s.keyLevelsGear.history ?? 'structural_liq'}
             onChange={(v) => setGear(product, 'keyLevelsGear', { history: v })}
           />
         </>

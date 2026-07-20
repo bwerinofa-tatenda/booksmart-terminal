@@ -29,9 +29,9 @@ describe('router (D3)', () => {
     expect(document.querySelector('#chartbar')).not.toBeNull();
   });
 
-  it('redirects disabled products (D4: not routable)', () => {
+  it('routes ES (registry-enabled 2026-07-20 — no D4 redirect)', () => {
     renderAt('/es/flow');
-    expect(document.querySelector('#chartbar')).not.toBeNull();
+    expect(document.querySelector('#chartbar')).toBeNull(); // stays on the ES flow page
   });
 
   it('renders the shell rail with all six sections', () => {

@@ -16,7 +16,7 @@ import type { SessionSpec } from '../../types/hello';
 import { currentSessionAnchor } from '../../products/tradingDay';
 import { aggregateBars, assembleDailyBuffer, normalizeBarRows, TF_SECONDS, toEpochSeconds } from './aggregate';
 import { ChartEngine, type ChartEngineOptions } from './engine/ChartEngine';
-import { clampView, followLive, isAtLive, shiftForPrepend } from './engine/view';
+import { clampView, followLive, isAtLive, MIN_VISIBLE, shiftForPrepend } from './engine/view';
 import type {
   ChartTf,
   ChartType,
@@ -261,9 +261,33 @@ export class ChartController {
 
   setTimeframe(tf: ChartTf): void {
     if (tf === this.tf) return;
+    // Preserve the visible TIME SPAN across the bar-width change (operator
+    // 2026-07-20): the same wall-clock window stays on screen re-expressed in the
+    // new TF's bar count (clamped [MIN_VISIBLE, n]); at the live edge stay pinned,
+    // scrolled back keep the same right-edge time. Unseeded → the default live view.
+    const before = this.engine.getVisibleRange();
+    const spanSec = before.cnt * TF_SECONDS[this.tf];
     this.tf = tf;
     this.reaggregate();
-    this.engine.applyLiveView();
+    const n = this.aggBuffer.length;
+    if (n === 0 || spanSec <= 0 || before.toTs === null) {
+      this.engine.applyLiveView();
+      return;
+    }
+    const cnt = Math.min(n, Math.max(MIN_VISIBLE, Math.round(spanSec / TF_SECONDS[tf])));
+    if (before.atLive) {
+      this.engine.setView({ off: Math.max(0, n - cnt), cnt });
+      return;
+    }
+    // rightmost new bar at/before the old right-edge time keeps the window anchored.
+    let a = 0;
+    let b = n - 1;
+    while (a < b) {
+      const m = (a + b + 1) >> 1;
+      if (this.aggBuffer[m].time <= before.toTs) a = m;
+      else b = m - 1;
+    }
+    this.engine.setView({ off: Math.max(0, a - cnt + 1), cnt });
   }
 
   getTimeframe(): ChartTf {

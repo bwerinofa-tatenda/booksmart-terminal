@@ -5,8 +5,10 @@
  */
 export const PRODUCTS = [
   { id: 'gc', label: 'GC · GOLD', wsPath: '/ws/gc', enabled: true, peer: null },
-  { id: 'es', label: 'ES · S&P', wsPath: '/ws/es', enabled: false, peer: 'nq' },
-  { id: 'nq', label: 'NQ · NASDAQ', wsPath: '/ws/nq', enabled: false, peer: 'es' },
+  // ES/NQ enabled 2026-07-20 (operator order): backend product processes are up;
+  // caddy routes /ws/es|nq to their containers.
+  { id: 'es', label: 'ES · S&P', wsPath: '/ws/es', enabled: true, peer: 'nq' },
+  { id: 'nq', label: 'NQ · NASDAQ', wsPath: '/ws/nq', enabled: true, peer: 'es' },
 ] as const;
 
 /** @public — forward-looking with PRODUCTS (see above). */
@@ -18,9 +20,9 @@ export function isProductId(v: string | undefined): v is ProductId {
 }
 
 /**
- * Effective enablement. The static registry has GC enabled and ES/NQ disabled; the
- * mock override (§5 P2) additionally enables NQ under `VITE_USE_MOCK=true` (full +
- * peek), while ES stays disabled so the OFFLINE tile is still exercised.
+ * Effective enablement. All three products are registry-enabled (2026-07-20); the
+ * mock override (§5 P2) is kept for any future registry-disabled product — under
+ * `VITE_USE_MOCK=true` it additionally enables NQ.
  */
 export function isProductEnabled(id: ProductId): boolean {
   const p = PRODUCTS.find((x) => x.id === id);
