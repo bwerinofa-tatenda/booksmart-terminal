@@ -117,8 +117,9 @@ test + harness) · `a27946b` Commit B (profiles/compose/env-example/main.py + te
   invalid-token 401 on all three (hash md5-verified in-container). RULE GOING FORWARD:
   every stack mutation goes through THIS repo's compose + `.env.prod` — hand-run
   container recreates from env snapshots are how this incident happened. Codex residual
-  risks parked for the Friday agenda: ES/NQ options ladder dead until the CBOE
-  futures-price source is wired (`set_futures_price_source` has no caller);
+  risks parked for the Friday agenda (F11 RESOLVED 2026-07-20 ~08:10Z, commit 60eff0a:
+  NatsFeed.latest_bbo_mid wired into the CBOE feed; CBOE_BASE_URL set machine-locally
+  under the operator's R6 ToS acceptance; 5,277 live SPX quotes parsed in-container):
   OPTIONS/UOA_STATUS can report falsely healthy; Signal Lab/specialist/fusion/settings
   queries not product-scoped (cross-product mixing); GC-oriented killzone session labels
   on ES/NQ sockets; WS rate-limiting keys on the proxy IP.
