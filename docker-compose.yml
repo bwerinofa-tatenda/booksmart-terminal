@@ -155,3 +155,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+    # Was the ONLY service without a restart policy: the 2026-07-20 03:27 SIGBUS
+    # crash (WSL2 bind-mount flakiness) left the DB down for hours while every
+    # app container kept running against it.
+    restart: unless-stopped
