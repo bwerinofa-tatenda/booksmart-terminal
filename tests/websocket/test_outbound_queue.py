@@ -59,10 +59,11 @@ def _make_trade(price: float = 4825.25) -> TradeEvent:
 
 
 def _brief_payload() -> str:
+    # Mirrors serializers.serialize_market_brief (killzone left the event when
+    # the killzone columns were retired — this helper had drifted).
     brief = MarketBriefEvent(
         content="Brief body",
         timestamp=datetime(2026, 6, 20, 10, 0, tzinfo=timezone.utc),
-        killzone="LONDON",
         brief_id=42,
     )
     return json.dumps(
@@ -70,7 +71,6 @@ def _brief_payload() -> str:
             "eventType": "MARKET_BRIEF",
             "content": brief.content,
             "timestamp": brief.timestamp.isoformat(),
-            "killzone": brief.killzone,
             "briefId": brief.brief_id,
             "isWeekly": brief.is_weekly,
         }
