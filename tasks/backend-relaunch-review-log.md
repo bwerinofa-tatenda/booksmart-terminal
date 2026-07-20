@@ -123,6 +123,18 @@ test + harness) · `a27946b` Commit B (profiles/compose/env-example/main.py + te
   OPTIONS/UOA_STATUS can report falsely healthy; Signal Lab/specialist/fusion/settings
   queries not product-scoped (cross-product mixing); GC-oriented killzone session labels
   on ES/NQ sockets; WS rate-limiting keys on the proxy IP.
+- **Incident 3b (2026-07-20 06:21Z + 06:41Z, resolved ~08:50Z) — the out-of-band deploys
+  KEEP HAPPENING.** Two more foreign recreates this morning (not from this session):
+  ES/NQ/watchdog at 06:21:32Z (current env — harmless) and GC ALONE at 06:41:01Z using
+  this repo's compose but a STALE `.env.prod` copy (compose-pinned vars present,
+  env_file vars old): GC regressed AGAIN to the OLD supergroup `-1003872663727` +
+  `shadow` brief mode + regime dark, ~2.1h degraded (its 07:02Z/08:02Z directives say
+  `shadow`; monitoring alerts posted into the OLD group — the operator saw the NEW
+  group's Monitoring go silent at 06:39Z, which was the correctly-configured GC dying).
+  Fixed by force-recreate from this repo (env verified: new group, mech_shadow, regime
+  on, CBOE base). THE RULE IS NOW BLOCKING: deploys/recreates happen ONLY from
+  `Projectsooksmart-terminal` with its `.env.prod` — any other checkout's compose or
+  env copy is forbidden; the frontend session must delete/never use its own copy.
 - Runbook lives in the build sheet (§Operator runbook): env kill-list verified against
   `products/profiles.py` alias table; `RITHMIC_INSTRUMENTS` must be explicitly blank
   (unset falls back to a stale `GCM6:COMEX` bridge default); `OPTIONS_PROVIDER` /
