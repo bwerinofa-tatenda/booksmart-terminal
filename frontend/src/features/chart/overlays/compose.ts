@@ -75,7 +75,6 @@ export function composeLevels(input: ComposeInput): LevelsData {
   const lqm = composeStackPull({
     markers: data.markers,
     gear: settings.stackPullGear,
-    tickSize,
     nowSec,
   });
 

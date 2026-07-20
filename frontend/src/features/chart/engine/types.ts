@@ -98,14 +98,17 @@ export interface CobLevel {
   d: string;
 }
 
-/** A liquidity stack/pull marker (mockup `lvls.lqm`). */
+/** A liquidity stack/pull EVENT (one wire marker). The draw pass clusters events
+ *  that land within ~a bar width × a label height in SCREEN space and renders the
+ *  cluster's NET exactly like a single event (`STACK +40`) — zooming in dissolves
+ *  groups back into singles (operator design 2026-07-20). */
 export interface LqmMark {
   px: number;
   side: 'stack' | 'pull';
-  lab: string;
-  /** Event ts (epoch s) — the mark draws at the bar containing it and scrolls with
-   *  the chart (operator 2026-07-20); culled off-window. Absent → legacy fixed-x. */
-  t?: number;
+  /** signed liquidity delta (raw wire volume_delta) — summed per cluster. */
+  dv: number;
+  /** event ts (epoch s) — anchors the bar; off-window events are culled. */
+  t: number;
 }
 
 /** A large-trade bubble keyed by bar index (mockup `cur.lts`). */

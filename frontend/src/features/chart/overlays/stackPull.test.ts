@@ -20,23 +20,21 @@ const m = (over: Partial<MarkerLive>): MarkerLive => ({
 });
 
 describe('composeStackPull', () => {
-  it('one mark per tick-rounded price — newest wins', () => {
+  it('emits EVERY in-lookback event with its raw signed size (clustering is draw-side)', () => {
     const markers = [
       m({ ts: 100, price: 2650.0, side: 'stack', volumeDelta: 640 }),
-      m({ ts: 200, price: 2650.02, side: 'pull', volumeDelta: -280 }), // same tick, newer
+      m({ ts: 200, price: 2650.02, side: 'pull', volumeDelta: -280 }), // same tick price — BOTH kept
     ];
-    const out = composeStackPull({ markers, gear: gear(), tickSize: 0.1, nowSec: 300 });
-    expect(out).toHaveLength(1);
-    expect(out[0].side).toBe('pull');
-    expect(out[0].lab).toBe('−280');
-    expect(out[0].px).toBe(2650.02);
-    expect(out[0].t).toBe(200); // event ts carried — the engine anchors the mark's bar
+    const out = composeStackPull({ markers, gear: gear(), nowSec: 300 });
+    expect(out).toHaveLength(2);
+    expect(out[0]).toEqual({ px: 2650.02, side: 'pull', dv: -280, t: 200 }); // newest first
+    expect(out[1]).toEqual({ px: 2650.0, side: 'stack', dv: 640, t: 100 });
   });
 
   it('drops marks older than the lookback window', () => {
     const markers = [m({ ts: 100 }), m({ ts: 5000, price: 2660 })];
     // lookback 30min = 1800s; nowSec 3600 → cutoff 1800 → the ts:100 mark is stale.
-    const out = composeStackPull({ markers, gear: gear(), tickSize: 0.1, nowSec: 3600 });
+    const out = composeStackPull({ markers, gear: gear(), nowSec: 3600 });
     expect(out).toHaveLength(1);
     expect(out[0].px).toBe(2660);
   });
@@ -47,14 +45,14 @@ describe('composeStackPull', () => {
       m({ ts: 200, price: 2651 }),
       m({ ts: 300, price: 2652 }),
     ];
-    const out = composeStackPull({ markers, gear: gear({ maxMarks: 2 }), tickSize: 0.1, nowSec: 400 });
+    const out = composeStackPull({ markers, gear: gear({ maxMarks: 2 }), nowSec: 400 });
     expect(out).toHaveLength(2);
     expect(out.map((o) => o.px).sort()).toEqual([2651, 2652]); // the two newest
   });
 
   it('atKeyLevelOnly filters non-key-level markers', () => {
     const markers = [m({ price: 2650, atKeyLevel: false }), m({ ts: 1100, price: 2651, atKeyLevel: true })];
-    const out = composeStackPull({ markers, gear: gear({ atKeyLevelOnly: true }), tickSize: 0.1, nowSec: 1200 });
+    const out = composeStackPull({ markers, gear: gear({ atKeyLevelOnly: true }), nowSec: 1200 });
     expect(out).toHaveLength(1);
     expect(out[0].px).toBe(2651);
   });

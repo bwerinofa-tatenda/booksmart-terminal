@@ -407,28 +407,52 @@ describe('drawLevelLines — time-anchored stack/pull marks + stroke width (2026
     ...over,
   });
 
-  it('marks draw centered on the bar containing their ts; off-window marks cull', () => {
+  it('far-apart events render individually at their bars; off-window events cull', () => {
     const s = mk();
     const d = dc(s.ctx, { lqm: true });
     d.levels = lvx({
       lqm: [
-        { px: 2650, side: 'stack', lab: '+12', t: 200 }, // bar 1 (x 10) -> triangle from 5
-        { px: 2660, side: 'pull', lab: '-9', t: 350 }, // developing bucket -> bar 2, from 15
-        { px: 2670, side: 'stack', lab: '+5', t: 400 }, // at the next bucket start -> culled
-        { px: 2680, side: 'pull', lab: '-3', t: 50 }, // before the window -> culled
+        { px: 2650, side: 'stack', dv: 12, t: 200 }, // bar 1 (x 10) -> triangle from 5
+        { px: 2900, side: 'pull', dv: -9, t: 350 }, // developing bucket -> bar 2, from 15
+        { px: 2670, side: 'stack', dv: 5, t: 400 }, // at the next bucket start -> culled
+        { px: 2680, side: 'pull', dv: -3, t: 50 }, // before the window -> culled
       ],
     });
     drawLevelLines(d);
     expect(s.moves.map((m) => m.x)).toEqual([5, 15]);
-    expect(s.texts).toEqual(['STACK +12', 'PULL -9']);
+    expect(s.texts).toEqual(['STACK +12', 'PULL −9']);
   });
 
-  it('a t-less (legacy fixture) mark keeps the fixed right-edge x', () => {
+  it('a same-bar close-price burst clusters into ONE marker with the NET (weighted y)', () => {
     const s = mk();
     const d = dc(s.ctx, { lqm: true });
-    d.levels = lvx({ lqm: [{ px: 2650, side: 'stack', lab: '+12' }] });
+    d.levels = lvx({
+      lqm: [
+        { px: 2650, side: 'stack', dv: 30, t: 210 },
+        { px: 2652, side: 'pull', dv: -10, t: 220 },
+        { px: 2654, side: 'stack', dv: 20, t: 230 },
+      ],
+    });
     drawLevelLines(d);
-    expect(s.moves[0]?.x).toBe(800 - 136 - 116);
+    expect(s.moves).toHaveLength(1); // one triangle, not three
+    expect(s.moves[0].x).toBe(5); // all in bar 1 -> anchored there
+    // |dv|-weighted mean price = (2650*30 + 2652*10 + 2654*20) / 60 ≈ 2651.667; stack tri moveTo y+5.
+    expect(s.moves[0].y).toBeCloseTo(2651.667 + 5, 2);
+    expect(s.texts).toEqual(['STACK +40']); // the net — same format as a single event
+  });
+
+  it('a net-negative mixed cluster renders as PULL with the net', () => {
+    const s = mk();
+    const d = dc(s.ctx, { lqm: true });
+    d.levels = lvx({
+      lqm: [
+        { px: 2650, side: 'stack', dv: 10, t: 210 },
+        { px: 2651, side: 'pull', dv: -25, t: 220 },
+      ],
+    });
+    drawLevelLines(d);
+    expect(s.texts).toEqual(['PULL −15']);
+    expect(s.moves).toHaveLength(1);
   });
 
   it('LevelLine.w flows to the stroke width (thick high-liquidity lines)', () => {

@@ -13,6 +13,7 @@
  */
 
 import type { DrawContext } from './types';
+import { compactSigned, visibleIndexForTs } from '../overlays/format';
 
 /**
  * Pre-price layer: kl/gex/zg hlines, COB blocks, stack/pull markers, and the
@@ -147,32 +148,57 @@ export function drawLevelLines(dc: DrawContext): void {
       x.fillRect(W - gut - w, y - 2.5, w, 5);
     });
   }
-  if (ov.lqm) {
-    // Time-anchored (operator 2026-07-20 "appear where they happen"): each mark
-    // draws centered on the bar containing its event ts and scrolls with the
-    // chart. A ts inside the newest visible bucket pins to that bar; a ts before
-    // the window or at/after the next bucket start is off-screen → culled.
-    const lastBucketSec = vn >= 2 ? vb[vn - 1].time - vb[vn - 2].time : 60;
-    const barX = (t: number): number => {
-      let a = 0;
-      let b = vn - 1;
-      while (a < b) {
-        const m2 = (a + b + 1) >> 1;
-        if (vb[m2].time <= t) a = m2;
-        else b = m2 - 1;
+  if (ov.lqm && vn > 0) {
+    // Screen-space clustering (operator design 2026-07-20): events within ~a bar
+    // width (x) and ~a label height (y) of a cluster merge into ONE marker whose
+    // side + label are the group NET, rendered IDENTICALLY to a single event
+    // (`STACK +40`) — zooming in spreads the bars and dissolves clusters back
+    // into singles, so nothing is hidden, only compacted. Net-zero → the newest
+    // event's side; x anchors at the newest event's bar, y at the |dv|-weighted
+    // mean price. Off-window events cull (same rule as large-trade bubbles).
+    const GROUP_X = 10;
+    const GROUP_Y = 14;
+    interface LqmCluster {
+      x: number;
+      ySum: number;
+      wSum: number;
+      net: number;
+      lastSide: 'stack' | 'pull';
+      lastT: number;
+    }
+    const clusters: LqmCluster[] = [];
+    for (const m of levels.lqm) {
+      if (!inRange(m.px)) continue;
+      const bi = visibleIndexForTs(vb, m.t);
+      if (bi < 0) continue;
+      const mx = i2x(bi);
+      const my = px2y(m.px);
+      const w = Math.max(1, Math.abs(m.dv));
+      let hit: LqmCluster | null = null;
+      for (const c of clusters) {
+        if (Math.abs(c.x - mx) <= GROUP_X && Math.abs(c.ySum / c.wSum - my) <= GROUP_Y) {
+          hit = c;
+          break;
+        }
       }
-      return i2x(a);
-    };
-    levels.lqm.forEach((m) => {
-      if (!inRange(m.px)) return;
-      let X = W - gut - 116; // legacy fixed-x (t-less P4a fixture marks)
-      if (m.t !== undefined) {
-        if (vn === 0 || m.t < vb[0].time || m.t >= vb[vn - 1].time + lastBucketSec) return;
-        X = barX(m.t) - 5; // triangle spans X..X+10 → centered on the bar
+      if (hit) {
+        hit.ySum += my * w;
+        hit.wSum += w;
+        hit.net += m.dv;
+        if (m.t >= hit.lastT) {
+          hit.lastT = m.t;
+          hit.lastSide = m.side;
+          hit.x = mx;
+        }
+      } else {
+        clusters.push({ x: mx, ySum: my * w, wSum: w, net: m.dv, lastSide: m.side, lastT: m.t });
       }
-      const y = px2y(m.px);
-      const up = m.side === 'stack';
+    }
+    for (const c of clusters) {
+      const y = c.ySum / c.wSum;
+      const up = c.net > 0 || (c.net === 0 && c.lastSide === 'stack');
       const col = up ? C.bull : C.bear;
+      const X = c.x - 5; // triangle spans X..X+10 → centered on the anchor bar
       x.beginPath();
       if (up) {
         x.moveTo(X, y + 5);
@@ -192,8 +218,8 @@ export function drawLevelLines(dc: DrawContext): void {
       x.fillStyle = C.mid;
       x.font = `${FS - 1}px Consolas,monospace`;
       x.textAlign = 'right';
-      x.fillText((up ? 'STACK ' : 'PULL ') + m.lab, X - 4, y + 3);
-    });
+      x.fillText((up ? 'STACK ' : 'PULL ') + compactSigned(c.net), X - 4, y + 3);
+    }
   }
   void H;
   void padB;
