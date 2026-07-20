@@ -53,4 +53,7 @@ export interface UiSettingsV1 {
   overlaySettings?: Partial<Record<string, ProductOverlaySettings>>;
   peek?: PeekSettings;
   collapse?: CollapseSettings;
+  /** collapse schema rev (store/collapse.ts COLLAPSE_REV) — `collapse` is applied
+   *  only when this matches; absent (pre-reset blob) → collapse ignored. */
+  collapseRev?: number;
 }

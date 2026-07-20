@@ -73,6 +73,7 @@ describe('collectBlob / applyBlob', () => {
     expect(blob.ui).toEqual({ uiScalePct: 90 });
     expect(blob.peek).toEqual({ show: false, position: 'top' });
     expect(blob.collapse).toEqual({ 'gc.flow.delta': true });
+    expect(blob.collapseRev).toBe(1); // pushed blobs carry the collapse schema rev
     expect(blob.chartSettings?.gc).toMatchObject({ timeframe: '1H', wheel: 'pan' });
     expect(blob.overlaySettings?.gc?.pins).toBe(true);
   });
@@ -86,6 +87,7 @@ describe('collectBlob / applyBlob', () => {
       overlaySettings: { gc: withOverlayDefaults({ gex: false }) },
       peek: { show: false, position: 'top' },
       collapse: { 'gc.chart.x': true },
+      collapseRev: 1,
     };
     applyBlob(blob);
     expect(useThemeStore.getState().accent).toBe('violet');
@@ -101,6 +103,11 @@ describe('collectBlob / applyBlob', () => {
   it('skips invalid fields without throwing', () => {
     applyBlob({ version: 1, theme: { accent: 'not-real' } } as unknown as UiSettingsV1);
     expect(useThemeStore.getState().accent).toBe('gold'); // unchanged
+  });
+
+  it('ignores collapse from a pre-rev blob (one-time expanded reset, 2026-07-20)', () => {
+    applyBlob({ version: 1, collapse: { 'gc.options.gex': true } } as unknown as UiSettingsV1);
+    expect(useCollapseStore.getState().collapsed).toEqual({}); // stuck blank-panel state dropped
   });
 
   it('accepts the green accent from a server blob (round-4 FIX 4)', () => {

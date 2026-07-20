@@ -7,6 +7,12 @@ export interface CollapseState {
   toggle: (key: string) => void;
 }
 
+/** One-time reset rev (2026-07-20 operator "make the expanded view the default"):
+ *  pre-rev persisted/server-synced collapse maps are DROPPED so every card on
+ *  every product starts EXPANDED — a stuck collapsed GEX-ladder card rendered as
+ *  a blank panel. Collapses made after the reset persist normally under this rev. */
+export const COLLAPSE_REV = 1;
+
 export const useCollapseStore = create<CollapseState>()(
   persist(
     (set) => ({
@@ -14,6 +20,11 @@ export const useCollapseStore = create<CollapseState>()(
       toggle: (key) =>
         set((s) => ({ collapsed: { ...s.collapsed, [key]: !s.collapsed[key] } })),
     }),
-    { name: 'booksmart.collapse' },
+    {
+      name: 'booksmart.collapse',
+      version: COLLAPSE_REV,
+      // any pre-rev localStorage state → wiped (the one-time expanded reset).
+      migrate: () => ({ collapsed: {} }) as CollapseState,
+    },
   ),
 );

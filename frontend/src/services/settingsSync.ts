@@ -14,7 +14,7 @@
 
 import { PRODUCTS, type ProductId } from '../products/registry';
 import { useChartSettingsStore, withChartDefaults, type ProductChartSettings } from '../store/chartSettings';
-import { useCollapseStore } from '../store/collapse';
+import { COLLAPSE_REV, useCollapseStore } from '../store/collapse';
 import {
   useOverlaySettingsStore,
   withOverlayDefaults,
@@ -57,6 +57,7 @@ export function collectBlob(): UiSettingsV1 {
     overlaySettings: { ...useOverlaySettingsStore.getState().byProduct },
     peek: { show: p.show, position: p.position },
     collapse: useCollapseStore.getState().collapsed,
+    collapseRev: COLLAPSE_REV,
   };
 }
 
@@ -103,7 +104,9 @@ export function applyBlob(blob: UiSettingsV1): void {
     if (typeof blob.peek.show === 'boolean') peek.setShow(blob.peek.show);
     if (isIn(blob.peek.position, PEEK_POSITIONS)) peek.setPosition(blob.peek.position);
   }
-  if (isObject(blob.collapse)) {
+  // Pre-rev blobs carry the pre-reset collapse map (the blank-GEX-panel state) —
+  // ignored; the next debounced push re-writes the blob under the current rev.
+  if (isObject(blob.collapse) && blob.collapseRev === COLLAPSE_REV) {
     useCollapseStore.setState({ collapsed: { ...blob.collapse } });
   }
 }

@@ -10,4 +10,7 @@
 .mod>header .mbtn:hover{color:var(--ink);background:var(--bg3)}
 .mod>.body{padding:10px 12px 12px}
 .mod.collapsed>header{border-bottom:none}
+/* a collapsed card hugs its header instead of stretching to the row height set by a
+   tall neighbor — the stretch rendered as a giant blank panel (2026-07-20 fix) */
+.mod.collapsed{align-self:start}
 @media (max-width:1080px){.grid .mod{grid-column:span 12 !important}}

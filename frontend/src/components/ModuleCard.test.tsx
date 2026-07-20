@@ -47,6 +47,15 @@ describe('ModuleCard', () => {
     expect(raw).toContain('dev.dev.delta');
   });
 
+  it('drops pre-rev persisted collapse state on rehydrate (one-time expanded reset)', async () => {
+    localStorage.setItem(
+      'booksmart.collapse',
+      JSON.stringify({ state: { collapsed: { 'gc.options.gex': true } }, version: 0 }),
+    );
+    await useCollapseStore.persist.rehydrate();
+    expect(useCollapseStore.getState().collapsed).toEqual({});
+  });
+
   it('keys collapse on real route params: {product}.{section}.{module}', () => {
     render(
       <MemoryRouter initialEntries={['/gc/flow']}>
