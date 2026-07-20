@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { DataSourceContext } from '../../../app/dataSourceContext';
+import { useConnectionStore } from '../../../store/connection';
 import type { ContractEventType } from '../../../types/events';
 import type { DataSource } from '../../../services/datasource/DataSource';
 import type { ProductId } from '../../../products/registry';
@@ -10,10 +11,18 @@ import { useSpecialistCycles } from './useSpecialistCycles';
 const ISO = (epoch: number) => new Date(epoch * 1000).toISOString();
 
 /** A DataSource double that answers `get_history` PER domain (the real backend has
- *  three distinct domains behind one action) and can emit live frames. */
-function makeDs(rowsByDomain: Record<string, Record<string, unknown>[]>) {
+ *  three distinct domains behind one action) and can emit live frames. Extras for
+ *  the cold-open resilience tests: `setFailing` (requests reject), `hold`/`release`
+ *  (park requests in flight), and a mutable connection state. */
+function makeDs(
+  rowsByDomain: Record<string, Record<string, unknown>[]>,
+  initialState: 'connected' | 'connecting' = 'connected',
+) {
   const subs = new Map<string, Set<(p: unknown) => void>>();
   let requests = 0;
+  let failing = false;
+  let parked: (() => void)[] | null = null;
+  let connState: 'connected' | 'connecting' = initialState;
   const ds: DataSource = {
     subscribe<T = unknown>(product: ProductId, event: ContractEventType, cb: (p: T) => void) {
       const key = `${product}:${event}`;
@@ -28,10 +37,19 @@ function makeDs(rowsByDomain: Record<string, Record<string, unknown>[]>) {
     request(_product: ProductId, _action: string, params?: Record<string, unknown>) {
       requests++;
       const domain = String(params?.domain ?? '');
-      return Promise.resolve({ instrument: '', rows: rowsByDomain[domain] ?? [] }) as never;
+      const settle = () =>
+        failing
+          ? Promise.reject(
+              Object.assign(new Error('request timeout'), { name: 'RpcTimeoutError', code: 'timeout', reqId: 'r-9' }),
+            )
+          : Promise.resolve({ instrument: '', rows: rowsByDomain[domain] ?? [] });
+      if (parked === null) return settle() as never;
+      return new Promise((res, rej) => {
+        parked?.push(() => void settle().then(res, rej));
+      }) as never;
     },
     replaceTopics: (_p, topics) => Promise.resolve(topics),
-    connectionState: () => ({ state: 'connected', since: 0, topics: [], lastError: null }),
+    connectionState: () => ({ state: connState, since: 0, topics: [], lastError: null }),
     destroy() {},
   };
   return {
@@ -40,6 +58,20 @@ function makeDs(rowsByDomain: Record<string, Record<string, unknown>[]>) {
       subs.get(`${product}:${event}`)?.forEach((cb) => cb(payload));
     },
     requestCount: () => requests,
+    setFailing: (v: boolean) => {
+      failing = v;
+    },
+    hold: () => {
+      parked = [];
+    },
+    release: () => {
+      const q = parked ?? [];
+      parked = null;
+      q.forEach((f) => f());
+    },
+    setConnState: (s: 'connected' | 'connecting') => {
+      connState = s;
+    },
   };
 }
 
@@ -101,6 +133,70 @@ describe('useSpecialistCycles (LIVE hydrate)', () => {
     const { result } = renderHook(() => useSpecialistCycles('gc', { mode: 'LIVE' }), { wrapper: wrapper(ds) });
     await waitFor(() => expect(result.current.status).toBe('done'));
     expect(result.current.cycles).toEqual([]);
+  });
+});
+
+describe('useSpecialistCycles — cold-open resilience (2026-07-20)', () => {
+  afterEach(() => {
+    useConnectionStore.getState().reset();
+    vi.restoreAllMocks();
+  });
+
+  it('a failed hard hydrate paints error AND logs a structured reason (never silent)', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const h = makeDs({});
+    h.setFailing(true);
+    const { result } = renderHook(() => useSpecialistCycles('gc', { mode: 'LIVE' }), { wrapper: wrapper(h.ds) });
+    await waitFor(() => expect(result.current.status).toBe('error'));
+    expect(spy).toHaveBeenCalledWith(
+      '[specialists] query failed',
+      expect.objectContaining({ product: 'gc', mode: 'LIVE', soft: false, name: 'RpcTimeoutError', code: 'timeout', reqId: 'r-9' }),
+    );
+  });
+
+  it('a failed SOFT refresh keeps the last good cycles (no error repaint)', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const h = makeDs({ specialist_findings: FINDINGS, fusion_panels: FUSION, staging_market_briefs: BRIEFS });
+    const { result } = renderHook(() => useSpecialistCycles('gc', { mode: 'LIVE' }), { wrapper: wrapper(h.ds) });
+    await waitFor(() => expect(result.current.status).toBe('done'));
+    h.setFailing(true);
+    act(() => h.emit('gc', 'MARKET_BRIEF', { eventType: 'MARKET_BRIEF' }));
+    await waitFor(() => expect(spy).toHaveBeenCalled());
+    expect(result.current.status).toBe('done'); // NOT error
+    expect(result.current.cycles).toHaveLength(1); // last good data retained
+  });
+
+  it('single-flight: a brief wave during the gate hydrate coalesces into ONE trailing refresh', async () => {
+    const h = makeDs({ specialist_findings: FINDINGS, fusion_panels: FUSION, staging_market_briefs: BRIEFS });
+    h.hold();
+    const { result } = renderHook(() => useSpecialistCycles('gc', { mode: 'LIVE' }), { wrapper: wrapper(h.ds) });
+    await waitFor(() => expect(h.requestCount()).toBe(1)); // serialized: domain 1 issued + parked
+    act(() => {
+      h.emit('gc', 'MARKET_BRIEF', { eventType: 'MARKET_BRIEF' });
+      h.emit('gc', 'MARKET_BRIEF', { eventType: 'MARKET_BRIEF' });
+      h.emit('gc', 'MARKET_BRIEF', { eventType: 'MARKET_BRIEF' });
+    });
+    expect(h.requestCount()).toBe(1); // the wave is absorbed — no overlapping runs
+    act(() => h.release());
+    await waitFor(() => expect(result.current.status).toBe('done'));
+    // 4 hydrate requests + ONE coalesced trailing soft refresh (4) — not 4 + 3×4.
+    await waitFor(() => expect(h.requestCount()).toBe(8));
+  });
+
+  it('RANGE mounted while disconnected defers, then hydrates on connect', async () => {
+    const h = makeDs(
+      { specialist_findings: FINDINGS, fusion_panels: FUSION, staging_market_briefs: BRIEFS },
+      'connecting',
+    );
+    const ctx = { mode: 'RANGE' as const, start: new Date(0), end: new Date(2_000_000_000_000) };
+    const { result } = renderHook(() => useSpecialistCycles('gc', ctx), { wrapper: wrapper(h.ds) });
+    expect(h.requestCount()).toBe(0); // gated — no ungated instant-reject on a cold start
+    h.setConnState('connected');
+    act(() => {
+      useConnectionStore.getState().setSnapshot('gc', { state: 'connected', since: 0, topics: [], lastError: null });
+    });
+    await waitFor(() => expect(result.current.status).toBe('done'));
+    expect(result.current.cycles).toHaveLength(1);
   });
 });
 

@@ -88,8 +88,9 @@ function probeThenClassify(): void {
   let probe: WebSocket;
   try {
     probe = new WebSocket(url); // no auth subprotocol → server treats it as login-only
-  } catch {
+  } catch (err) {
     // Construction threw ⇒ treat as unreachable ⇒ keep session, keep backing off.
+    console.error('[ws-worker] probe construction failed', err);
     scheduleReconnect();
     return;
   }
@@ -163,6 +164,9 @@ function connect(): void {
           post({ type: 'event', event: normalizeFrame(decoded) });
         }
       } catch (err) {
+        // Log with the raw error here too (cold-open review 2026-07-20) — the
+        // main-thread record only carries the flattened message.
+        console.error('[ws-worker] decode failed', err);
         post({
           type: 'error',
           message: `decode failed: ${err instanceof Error ? err.message : String(err)}`,

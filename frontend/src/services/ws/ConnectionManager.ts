@@ -58,6 +58,7 @@ export interface ManagedConnectionOptions {
 /* -- one connection per product -------------------------------------------- */
 
 export class ManagedConnection {
+  private readonly url: string;
   private readonly worker: WorkerHandle;
   private readonly rpc: RpcManager;
   private readonly listeners = new Map<ContractEventType, Set<Listener>>();
@@ -72,6 +73,7 @@ export class ManagedConnection {
   private disposed = false;
 
   constructor(url: string, token: string | undefined, options: ManagedConnectionOptions = {}) {
+    this.url = url;
     this.onSnapshot = options.onSnapshot;
     this.onUnauthorized = options.onUnauthorized;
     this.rpc = new RpcManager((reqId, action, params) => {
@@ -114,8 +116,10 @@ export class ManagedConnection {
         this.dispatch(msg.event);
         break;
       case 'error':
-        // Benign worker hint (WS error / decode fail) — record, do not log
-        // (keeps the console clean for the headless gate).
+        // Worker hint (WS error / decode fail / dropped send) — LOG it (cold-open
+        // review 2026-07-20: a decode failure must be visible before the request
+        // timeout expires, not only as a silent lastError) AND record it.
+        console.error('[ws] worker error', { url: this.url, message: msg.message });
         this.setState(this.snapshot.state, msg.message);
         break;
       case 'unauthorized':

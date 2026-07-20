@@ -15,7 +15,8 @@
  *    cycle ⇒ a new panel exists — plan §5W2 P12-0). No new WS topic: `MARKET_BRIEF`
  *    is already on the intel plumbing.
  *  - RANGE: pages older via `before`/`since` (the `generated_at` cursor, multi-page
- *    walk — the P5/P6 pager) over the picker window; no live re-hydrate.
+ *    walk — the P5/P6 pager) over the picker window; connection-GATED like LIVE
+ *    (cold-open review 2026-07-20) but never subscribed to live brief frames.
  *
  * NOTE (deviation, logged for review): the directive named `useRangeHistory` as the
  * seam, but that hook is RANGE-only, ungated, and drives before/since from the wall
@@ -135,24 +136,39 @@ export function useSpecialistCycles(product: ProductId, ctx: TimeContext): Speci
   useEffect(() => {
     let aborted = false;
     const isAborted = () => aborted;
+    // Single-flight (cold-open review 2026-07-20): the connect-time MARKET_BRIEF
+    // replay wave must not overlap the gate hydrate — triggers landing while a run
+    // is in flight coalesce into ONE trailing soft re-run.
+    let inFlight = false;
+    let rerun = false;
 
-    const run = async (soft = false) => {
+    const run = async (soft = false): Promise<void> => {
+      if (inFlight) {
+        rerun = true;
+        return;
+      }
+      inFlight = true;
       if (!soft) setResult({ cycles: [], status: 'loading', truncated: false });
       try {
-        const [findings, fusion, briefs, mechs] = isRange
-          ? await Promise.all([
-              pageRange(ds, product, 'specialist_findings', sinceS, beforeS, isAborted),
-              pageRange(ds, product, 'fusion_panels', sinceS, beforeS, isAborted),
-              pageRange(ds, product, 'staging_market_briefs', sinceS, beforeS, isAborted),
-              pageRange(ds, product, 'mech_directives', sinceS, beforeS, isAborted),
-            ])
-          : await Promise.all([
-              fetchLive(ds, product, 'specialist_findings', FINDINGS_LIMIT),
-              fetchLive(ds, product, 'fusion_panels', PANEL_LIMIT),
-              fetchLive(ds, product, 'staging_market_briefs', PANEL_LIMIT),
-              fetchLive(ds, product, 'mech_directives', PANEL_LIMIT),
-            ]);
-        if (aborted) return;
+        // SERIALIZED, not Promise.all (cold-open review §5): the backend answers
+        // the domains serially anyway, so parallel requests share one queue but
+        // race one timeout each — serial gives every domain its own full window.
+        const specs: [ContractHistoryDomain, number][] = [
+          ['specialist_findings', FINDINGS_LIMIT],
+          ['fusion_panels', PANEL_LIMIT],
+          ['staging_market_briefs', PANEL_LIMIT],
+          ['mech_directives', PANEL_LIMIT],
+        ];
+        const domains: DomainRows[] = [];
+        for (const [domain, limit] of specs) {
+          domains.push(
+            isRange
+              ? await pageRange(ds, product, domain, sinceS, beforeS, isAborted)
+              : await fetchLive(ds, product, domain, limit),
+          );
+          if (aborted) return;
+        }
+        const [findings, fusion, briefs, mechs] = domains;
         const cycles = buildCycles(
           findings.rows.map(normalizeFinding),
           fusion.rows.map(normalizeFusion),
@@ -164,26 +180,39 @@ export function useSpecialistCycles(product: ProductId, ctx: TimeContext): Speci
           status: 'done',
           truncated: findings.truncated || fusion.truncated || briefs.truncated || mechs.truncated,
         });
-      } catch {
-        if (!aborted) setResult({ cycles: [], status: 'error', truncated: false });
+      } catch (err) {
+        // Structured reason — a silent catch here masked the cold-open incident.
+        const e = err as { name?: unknown; message?: unknown; reqId?: unknown; code?: unknown };
+        console.error('[specialists] query failed', {
+          product,
+          mode: isRange ? 'RANGE' : 'LIVE',
+          soft,
+          name: e?.name,
+          message: e?.message,
+          reqId: e?.reqId,
+          code: e?.code,
+        });
+        // A failed SOFT refresh keeps the last good cycles (no error repaint);
+        // only a hard (initial/reconnect) hydrate failure paints the error state.
+        if (!aborted && !soft) setResult({ cycles: [], status: 'error', truncated: false });
+      } finally {
+        inFlight = false;
+        if (rerun && !aborted) {
+          rerun = false;
+          void run(true);
+        }
       }
     };
 
-    if (isRange) {
-      void run();
-      return () => {
-        aborted = true;
-      };
-    }
-
-    // LIVE: gate the on-open hydrate on connected (D-H1) + re-hydrate on reconnect;
-    // a live MARKET_BRIEF soft-refetches the newest cycle (no loading flash).
+    // BOTH modes gate on connected (D-H1) + re-hydrate on every reconnect — a
+    // RANGE mount while disconnected must defer, not error-and-never-retry
+    // (cold-open review §3). Only LIVE soft-refetches on a live MARKET_BRIEF.
     const stopGate = onEachConnect(ds, product, () => void run());
-    const unsub = ds.subscribe(product, 'MARKET_BRIEF', () => void run(true));
+    const unsub = isRange ? null : ds.subscribe(product, 'MARKET_BRIEF', () => void run(true));
     return () => {
       aborted = true;
       stopGate();
-      unsub();
+      unsub?.();
     };
   }, [ds, product, isRange, sinceS, beforeS]);
 
