@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeYRange } from './axes';
+import { axisDateFormatter, axisTimeFormatter, computeYRange } from './axes';
 import type { MinuteBar } from './types';
 
 const bar = (high: number, low: number): MinuteBar => ({
@@ -25,5 +25,13 @@ describe('computeYRange (candles-fit)', () => {
   it('degenerate ranges: empty slice → unit range, flat slice → ±1', () => {
     expect(computeYRange([])).toEqual({ hi: 1, lo: -1 });
     expect(computeYRange([bar(100, 100), bar(100, 100)])).toEqual({ hi: 101, lo: 99 });
+  });
+});
+
+describe('axis display formatters (operator-local CAT, 2026-07-20)', () => {
+  it('formats epoch times in Africa/Harare (UTC+2, no DST)', () => {
+    const t = new Date(Date.UTC(2026, 6, 16, 22, 0)); // 22:00 UTC -> 00:00 CAT Jul 17
+    expect(axisTimeFormatter().format(t)).toBe('00:00');
+    expect(axisDateFormatter().format(t)).toBe('17 Jul');
   });
 });

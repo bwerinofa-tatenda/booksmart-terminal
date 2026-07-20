@@ -18,7 +18,7 @@
  */
 
 import type { SessionSpec } from '../../../types/hello';
-import { computeYRange, nyDateFormatter, nyTimeFormatter, sessionBands, visibleTsBounds, yLabels, GRID_STEPS } from './axes';
+import { computeYRange, axisDateFormatter, axisTimeFormatter, sessionBands, visibleTsBounds, yLabels, GRID_STEPS } from './axes';
 import { drawLargeTrades, drawLevelLines } from './levelsOverlay';
 import { RafScheduler, type RafLike } from './scheduler';
 import { mix, readTokens } from './tokens';
@@ -774,16 +774,16 @@ export class ChartEngine {
       x.fillText(fmt(v), W - gut + 8, y + 3);
     }
 
-    // ---- time axis (NY-time via Intl; production uses real bar times) ----
+    // ---- time axis (operator-local CAT via Intl; production uses real bar times) ----
     x.strokeStyle = C.line;
     x.beginPath();
     x.moveTo(0, H - padB);
     x.lineTo(W - gut, H - padB);
     x.stroke();
-    const tfmt = nyTimeFormatter();
-    const dfmt = nyDateFormatter();
+    const tfmt = axisTimeFormatter();
+    const dfmt = axisDateFormatter();
     const kstep = Math.max(1, Math.round(vn / 8));
-    // Day-boundary labels (operator 2026-07-19): a tick whose NY calendar date
+    // Day-boundary labels (operator 2026-07-19): a tick whose CAT calendar date
     // differs from the PREVIOUS label's renders the date ("18 JUL") instead of
     // HH:MM, so multi-day windows (and 1D, where every label crosses a date) stay
     // legible. Seeded from the first visible bar so a mid-day window keeps times.
@@ -806,7 +806,7 @@ export class ChartEngine {
     x.fillStyle = C.low;
     x.font = `${FS - 1.5}px Consolas,monospace`;
     x.textAlign = 'left';
-    x.fillText('NY TIME', 4, H - 8);
+    x.fillText('CAT', 4, H - 8);
 
     // ---- overlay pre-price layer (level lines / COB / stack-pull + gutter) ----
     const gutterItems: GutterItem[] = [];

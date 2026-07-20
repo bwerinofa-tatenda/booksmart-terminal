@@ -1,6 +1,7 @@
 /**
  * Axis + session math — ported from the mockup `<script>` (`draw()` y-range,
- * the 6-interval price grid, the NY-time x-axis) plus the plan's HELLO-driven
+ * the 6-interval price grid, the x-axis — displayed in operator-local CAT since
+ * 2026-07-20) plus the plan's HELLO-driven
  * session model (§5 P4a session-shading pin, which supersedes the mockup's fixed
  * fractional bands). Pure functions; the engine composes them per draw.
  */
@@ -50,20 +51,25 @@ export function yLabels(range: YRange, fmt: (v: number) => string): string[] {
   return out;
 }
 
-/** NY-time HH:MM formatter (mockup `tfmt`) — reused across the axis + crosshair. */
-export function nyTimeFormatter(): Intl.DateTimeFormat {
+/** Display timezone for the time axis + crosshair (operator 2026-07-20: their
+ *  local CAT, matching the shell clocks; no DST). Session MATH stays ET/UTC —
+ *  this is presentation only. */
+const AXIS_TZ = 'Africa/Harare';
+
+/** Axis-time HH:MM formatter (mockup `tfmt`) — reused across the axis + crosshair. */
+export function axisTimeFormatter(): Intl.DateTimeFormat {
   return new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'America/New_York',
+    timeZone: AXIS_TZ,
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
   });
 }
 
-/** NY-calendar "18 Jul" formatter — day-boundary labels on the time axis. */
-export function nyDateFormatter(): Intl.DateTimeFormat {
+/** Axis-calendar "18 Jul" formatter — day-boundary labels on the time axis. */
+export function axisDateFormatter(): Intl.DateTimeFormat {
   return new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'America/New_York',
+    timeZone: AXIS_TZ,
     day: 'numeric',
     month: 'short',
   });
