@@ -303,6 +303,13 @@ class WebSocketServer:
         self._client_control: dict[
             WebSocketServerProtocol, deque[_QueuedOutboundMessage]
         ] = {}
+        # Connect-time history replay (unbounded, drained after control but
+        # before hot): keeps the receive loop free during the replay flood so
+        # RPC REPLYs can overtake up to ~1.5k buffered frames (cold-open
+        # head-of-line fix, ultra-review 2026-07-20).
+        self._client_replay: dict[
+            WebSocketServerProtocol, deque[_QueuedOutboundMessage]
+        ] = {}
         self._client_wakeups: dict[WebSocketServerProtocol, asyncio.Event] = {}
         self._client_drain_tasks: dict[WebSocketServerProtocol, asyncio.Task[None]] = {}
         # Frontend v2 topic subscriptions (plan §4.2): an absent entry means the
@@ -500,6 +507,7 @@ class WebSocketServer:
         self._clients.add(websocket)
         self._client_hot[websocket] = deque(maxlen=self._outbound_queue_size)
         self._client_control[websocket] = deque()
+        self._client_replay[websocket] = deque()
         self._client_wakeups[websocket] = asyncio.Event()
 
         # Send initial state on connect. HELLO goes first — right after the
@@ -528,6 +536,7 @@ class WebSocketServer:
             self._client_formats.pop(websocket, None)
             self._client_hot.pop(websocket, None)
             self._client_control.pop(websocket, None)
+            self._client_replay.pop(websocket, None)
             self._client_wakeups.pop(websocket, None)
             self._client_topics.pop(websocket, None)
             drain_task = self._client_drain_tasks.pop(websocket, None)
@@ -617,14 +626,22 @@ class WebSocketServer:
         flushing pending control messages before hot ones. Woken by the
         per-client event whenever work is enqueued."""
         control = self._client_control.get(websocket)
+        replay = self._client_replay.get(websocket)
+        if replay is None:
+            replay = deque()
         hot = self._client_hot.get(websocket)
         wakeup = self._client_wakeups.get(websocket)
         if control is None or hot is None or wakeup is None:
             return
 
         while True:
-            while control or hot:
-                queued_message = control.popleft() if control else hot.popleft()
+            while control or replay or hot:
+                if control:
+                    queued_message = control.popleft()
+                elif replay:
+                    queued_message = replay.popleft()
+                else:
+                    queued_message = hot.popleft()
                 try:
                     await self._send_to_client(websocket, queued_message.message)
                 except (websockets.exceptions.ConnectionClosed, BrokenPipeError):
@@ -638,12 +655,18 @@ class WebSocketServer:
                     return
             # No work left: clear, re-check for a late arrival, then sleep.
             wakeup.clear()
-            if control or hot:
+            if control or replay or hot:
                 continue
             await wakeup.wait()
 
     async def _replay_buffer(self, websocket: WebSocketServerProtocol) -> None:
-        """Send buffered event history to a newly connected client."""
+        """Queue buffered event history for a newly connected client.
+
+        Enqueued (not sent inline) so the receive loop starts immediately and
+        RPC replies — which travel on the higher-priority control queue — can
+        overtake the replay backlog. The drain task owns the actual sends
+        (single-sender discipline), draining control → replay → hot.
+        """
         messages: list[str] = []
 
         # Collect history buffers (trades first so chart draws before overlays)
@@ -656,14 +679,16 @@ class WebSocketServer:
         if not messages:
             return
 
+        replay = self._client_replay.get(websocket)
+        wakeup = self._client_wakeups.get(websocket)
+        if replay is None or wakeup is None:
+            return
         for msg in messages:
-            try:
-                await self._send_to_client(websocket, msg)
-            except (websockets.exceptions.ConnectionClosed, BrokenPipeError):
-                return
+            replay.append(self._make_outbound_message("REPLAY", msg))
+        wakeup.set()
 
         logger.info(
-            "Replayed %d buffered events to client %s",
+            "Queued %d replay events for client %s (drained behind control/REPLY)",
             len(messages),
             websocket.remote_address,
         )
@@ -858,8 +883,24 @@ class WebSocketServer:
             data = await self._dispatch_history_action(action, msg)
             await self._send_reply(websocket, req_id, ok=True, data=data)
         except _UnknownAction:
+            logger.info(
+                "ws.request_rejected action=%s reason=unknown_action req_id=%s client=%s",
+                action,
+                req_id,
+                websocket.remote_address,
+            )
             await self._send_reply(websocket, req_id, ok=False, error="unknown_action")
         except BadRequestError as e:
+            # BadRequest replies were previously invisible server-side — the
+            # ultra review's "make it observable" mandate (2026-07-20).
+            logger.info(
+                "ws.request_rejected action=%s domain=%s reason=%s req_id=%s client=%s",
+                action,
+                msg.get("domain"),
+                e,
+                req_id,
+                websocket.remote_address,
+            )
             await self._send_reply(websocket, req_id, ok=False, error=str(e))
         except Exception:
             logger.exception(
@@ -1046,7 +1087,16 @@ class WebSocketServer:
         if action == "get_history":
             if self._history_api is None:
                 return {"instrument": "", "rows": []}
-            return await self._history_api.get_history(msg)
+            _t0 = time.perf_counter()
+            result = await self._history_api.get_history(msg)
+            logger.info(
+                "ws.get_history domain=%s limit=%s rows=%d dur_ms=%d",
+                msg.get("domain"),
+                msg.get("limit"),
+                len(result.get("rows", [])) if isinstance(result, dict) else -1,
+                round((time.perf_counter() - _t0) * 1000),
+            )
+            return result
         if action == "get_settings":
             if self._history_api is None:
                 return {"entries": {}}
