@@ -66,6 +66,16 @@ test + harness) · `a27946b` Commit B (profiles/compose/env-example/main.py + te
   resolve the active profile's template path and delete the copies. Also record: the
   build sheet's §6 regime-writability psql probe needs `"window"` quoted (reserved
   word); the ORM-side writer is unaffected (SQLAlchemy quotes identifiers).
+- **Soak-night incident (2026-07-20 03:27–06:20 SAST, resolved):** Postgres died with
+  SIGBUS in autovacuum after ~30 min of WAL-segment visibility errors on the
+  `D:/booksmart-data/pgdata` WSL2 bind mount; the container stayed down for ~3 h because
+  `timescaledb` was the ONLY service without a restart policy (fixed: `5e89ddd`,
+  `restart: unless-stopped`, applied to the live container). Recovery: WAL crash recovery
+  clean, `alembic_version` 0022 intact, apps bounced, 0 connection errors post-recovery,
+  mech-directive rows at 10 and accumulating. Data impact: recorder tape batches
+  (trades/CVD) dropped between 03:27 and recovery — bounded-queue losses, unrecoverable;
+  bars self-heal via gap-heal. DURABLE HAZARD for a planning session: pgdata on a WSL2
+  bind mount is the fragile link — consider a named-volume migration.
 - Runbook lives in the build sheet (§Operator runbook): env kill-list verified against
   `products/profiles.py` alias table; `RITHMIC_INSTRUMENTS` must be explicitly blank
   (unset falls back to a stale `GCM6:COMEX` bridge default); `OPTIONS_PROVIDER` /
