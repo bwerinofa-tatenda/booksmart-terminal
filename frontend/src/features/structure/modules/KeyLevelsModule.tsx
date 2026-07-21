@@ -17,6 +17,7 @@ import { fmtCompact, fmtPrice } from '../../../products/format';
 import {
   KEY_LEVEL_SORT_FIELDS,
   fmtAge,
+  keyLevelsSummary,
   roleBadge,
   sortKeyLevels,
   type KeyLevelRow,
@@ -81,6 +82,7 @@ export function KeyLevelsModule({
       moduleId="levels"
       span={7}
       badge={<Badge variant="neut" className="num">{rows.length}</Badge>}
+      summary={rows.length > 0 ? keyLevelsSummary(rows, decimals) : undefined}
     >
       <div className="kl-sort">
         <span className="low">SORT</span>

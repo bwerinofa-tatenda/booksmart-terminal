@@ -9,6 +9,10 @@ export interface ModuleCardProps {
   /** Stable module id — collapse persists keyed `{product}.{section}.{moduleId}` (D2). */
   moduleId: string;
   badge?: ReactNode;
+  /** Compact one-line essence shown in the header ONLY when collapsed, so a
+   *  truncated data module conveys its gist instead of a blank strip (operator
+   *  2026-07-21). Absent → the collapsed card is just title/badge. */
+  summary?: ReactNode;
   /** Detail route; when present the expand button navigates there (D2 zoom level 3). */
   detailTo?: string;
   /** 12-col grid span (mockup uses 5/7/12); defaults to the CSS base span 6. */
@@ -17,7 +21,7 @@ export interface ModuleCardProps {
 }
 
 /** Dashboard module card (§3.3): header with title/badge/collapse/expand. */
-export function ModuleCard({ title, moduleId, badge, detailTo, span, children }: ModuleCardProps) {
+export function ModuleCard({ title, moduleId, badge, summary, detailTo, span, children }: ModuleCardProps) {
   const params = useParams();
   const key = `${params.product ?? 'dev'}.${params.section ?? 'dev'}.${moduleId}`;
   const collapsed = useCollapseStore((s) => Boolean(s.collapsed[key]));
@@ -33,6 +37,7 @@ export function ModuleCard({ title, moduleId, badge, detailTo, span, children }:
         <span className="t">{title}</span>
         {badge}
         <span className="sp" />
+        {collapsed && summary !== undefined && <span className="mod-summary">{summary}</span>}
         <button
           type="button"
           className="mbtn"

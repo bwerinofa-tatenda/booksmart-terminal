@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildKeyLevels,
   fmtAge,
+  keyLevelsSummary,
   nearestLevel,
   roleBadge,
   sortKeyLevels,
@@ -109,6 +110,29 @@ describe('sortKeyLevels + nearestLevel', () => {
 
   it('nearestLevel picks the smallest |distance_ticks|', () => {
     expect(nearestLevel(rows)?.distTicks).toBe(5);
+  });
+
+  it('keyLevelsSummary lists the nearest N levels as price+role-initial, nearest first', () => {
+    const summaryRows = buildKeyLevels(
+      [
+        lvl({ price_zone: 2600, distance_ticks: 30, role: 'support' }),
+        lvl({ price_zone: 2650, distance_ticks: 5, role: 'resistance' }),
+        lvl({ price_zone: 2700, distance_ticks: -12, role: 'contested' }),
+      ],
+      [],
+      [],
+      TICK,
+    );
+    // nearest by |distTicks|: 5 (R) → -12 (C) → 30 (S); decimals 1
+    expect(keyLevelsSummary(summaryRows, 1)).toBe('2650.0R · 2700.0C · 2600.0S');
+    expect(keyLevelsSummary(summaryRows, 1, 1)).toBe('2650.0R'); // top-N honored
+    expect(keyLevelsSummary([], 1)).toBe(''); // empty → ''
+  });
+
+  it('keyLevelsSummary omits the role initial for an unknown (—) role (no glued em-dash)', () => {
+    const rows = buildKeyLevels([lvl({ price_zone: 2650, distance_ticks: 5, role: undefined })], [], [], TICK);
+    expect(rows[0].role).toBe('—'); // buildKeyLevels fallback
+    expect(keyLevelsSummary(rows, 1)).toBe('2650.0'); // price only, no "—" suffix
   });
 });
 

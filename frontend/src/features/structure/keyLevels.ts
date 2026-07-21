@@ -9,6 +9,7 @@
  */
 
 import { finiteNumber, str } from '../../lib/guard';
+import { fmtPrice } from '../../products/format';
 
 /** A live COB resting block (COB_SNAPSHOT.blocks) — BLK cross-ref source. */
 export interface CobBlockRef {
@@ -156,6 +157,25 @@ export function nearestLevel(rows: readonly KeyLevelRow[]): KeyLevelRow | null {
     if (best === null || Math.abs(r.distTicks) < Math.abs(best.distTicks ?? Infinity)) best = r;
   }
   return best;
+}
+
+/**
+ * Compact collapsed-card summary (operator 2026-07-21): the `n` nearest levels by
+ * absolute `distTicks`, each `price`+role-initial (S/R/C…), joined by " · " —
+ * e.g. "4080.0R · 4068.0S · 4056.0S". Levels without a distance sink to last;
+ * empty rows → "".
+ */
+export function keyLevelsSummary(rows: readonly KeyLevelRow[], decimals: number, n = 3): string {
+  return [...rows]
+    .sort((a, b) => Math.abs(a.distTicks ?? Infinity) - Math.abs(b.distTicks ?? Infinity))
+    .slice(0, n)
+    .map((r) => {
+      // only a real role contributes an initial — the '—' fallback (missing wire role)
+      // would otherwise glue a stray em-dash onto the price (e.g. "4080.0—").
+      const initial = /^[a-z]/i.test(r.role) ? r.role[0].toUpperCase() : '';
+      return `${fmtPrice(r.price, decimals)}${initial}`;
+    })
+    .join(' · ');
 }
 
 /** Compact age (now − ts): `Ns` / `Nm` / `Nh` / `Nd`; `—` when ts is null. */

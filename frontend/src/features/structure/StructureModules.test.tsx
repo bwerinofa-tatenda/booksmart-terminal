@@ -63,6 +63,12 @@ describe('KeyLevelsModule', () => {
 });
 
 describe('VolumeProfileModule', () => {
+  const SNAP_DATE = Math.floor(Date.UTC(2026, 6, 20) / 1000); // an end-of-session date
+  // a real profile needs ≥ MIN_PROFILE_BINS (5) positive-volume bins.
+  const bins5 = [
+    { price: 2648, volume: 50 }, { price: 2649, volume: 100 }, { price: 2650, volume: 200 },
+    { price: 2651, volume: 150 }, { price: 2652, volume: 80 },
+  ];
   const vp: VpView = {
     poc: 2650, pocVolume: 12000, pocDelta: 200, vah: 2655, val: 2645,
     valueAreaPct: 0.7, sessionHigh: 2660, sessionLow: 2640,
@@ -70,16 +76,13 @@ describe('VolumeProfileModule', () => {
     priorDay: { date: '2026-07-13', poc: 2648, vah: 2653, val: 2643 },
   };
 
-  it('renders the VA badge, live kv, and the histogram when a snapshot has bins', () => {
-    const snapshot = vpSnapshot({
-      bins: [{ price: 2650, volume: 100 }, { price: 2651, volume: 200 }],
-      date: Math.floor(Date.UTC(2026, 6, 14) / 1000),
-    });
+  it('renders the VA badge, live kv, and the histogram when a snapshot has a real profile', () => {
+    const snapshot = vpSnapshot({ bins: bins5, date: SNAP_DATE });
     const { container } = inRouter(<VolumeProfileModule product="gc" vp={vp} snapshot={snapshot} decimals={1} />);
     const text = container.textContent ?? '';
     expect(text).toContain('VA 70%');
     expect(text).toContain('2650.0'); // POC
-    expect(text).toContain('SNAPSHOT · 2026-07-14');
+    expect(text).toContain('SNAPSHOT · 2026-07-20');
     expect(container.querySelector('canvas.micro')).not.toBeNull();
     // detail expand link present (only the profile module has one here)
     expect(container.querySelector('a[href="/gc/structure/profile"]')).not.toBeNull();
@@ -94,8 +97,8 @@ describe('VolumeProfileModule', () => {
 
   it('kv and histogram markers fall back to the snapshot when no live profile', () => {
     const snapshot = vpSnapshot({
-      bins: [{ price: 2650, volume: 100 }, { price: 2651, volume: 200 }],
-      date: Math.floor(Date.UTC(2026, 6, 14) / 1000),
+      bins: bins5,
+      date: SNAP_DATE,
       poc: 2650, vah: 2655, val: 2645, sessionHigh: 2660, sessionLow: 2640,
     });
     const { container } = inRouter(<VolumeProfileModule product="gc" vp={null} snapshot={snapshot} decimals={1} />);
@@ -114,7 +117,8 @@ describe('VolumeProfileModule', () => {
   it('a live profile overrides the snapshot kv', () => {
     // Snapshot values deliberately distinct from the live vp so "live wins" is visible.
     const snapshot = vpSnapshot({
-      bins: [{ price: 2650, volume: 100 }],
+      bins: bins5,
+      date: SNAP_DATE,
       poc: 9999, vah: 9998, val: 9997, sessionHigh: 9996, sessionLow: 9995,
     });
     const { container } = inRouter(<VolumeProfileModule product="gc" vp={vp} snapshot={snapshot} decimals={1} />);
@@ -124,6 +128,35 @@ describe('VolumeProfileModule', () => {
     expect(kv).toContain('SESSION HI2660.0');
     expect(kv).not.toContain('9999.0');
     expect(kv).not.toContain('9996.0');
+  });
+
+  it('a degenerate snapshot (too few usable bins) → "profile unavailable", NOT a misleading histogram', () => {
+    const snapshot = vpSnapshot({
+      bins: [{ price: 2650, volume: 100 }, { price: 2651, volume: 200 }], // 2 bins < MIN_PROFILE_BINS
+      date: SNAP_DATE,
+    });
+    const { container } = inRouter(<VolumeProfileModule product="gc" vp={vp} snapshot={snapshot} decimals={1} />);
+    const text = container.textContent ?? '';
+    expect(text).toContain('profile unavailable');
+    expect(text).toContain('malformed');
+    expect(container.querySelector('canvas.micro')).toBeNull(); // no 2-block histogram
+    expect(text).toContain('VA 70%'); // live kv/badge still render below
+  });
+
+  it('zero-volume bins do NOT count toward the profile threshold (usable bins only)', () => {
+    // 4 positive + 50 zero-volume buckets → 4 usable < 5 → still unavailable, and the
+    // ghost rows never reach the histogram (fix: Histogram gets usableBins).
+    const zeros = Array.from({ length: 50 }, (_, i) => ({ price: 2700 + i, volume: 0 }));
+    const snapshot = vpSnapshot({
+      bins: [
+        { price: 2648, volume: 10 }, { price: 2649, volume: 20 },
+        { price: 2650, volume: 30 }, { price: 2651, volume: 40 }, ...zeros,
+      ],
+      date: SNAP_DATE,
+    });
+    const { container } = inRouter(<VolumeProfileModule product="gc" vp={vp} snapshot={snapshot} decimals={1} />);
+    expect(container.textContent).toContain('profile unavailable'); // 4 usable < 5
+    expect(container.querySelector('canvas.micro')).toBeNull();
   });
 });
 

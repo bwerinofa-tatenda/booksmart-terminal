@@ -134,6 +134,12 @@ export interface LevelsData {
   zg: LevelLine | null;
   cob: CobLevel[];
   lqm: LqmMark[];
+  /** MIN SIZE threshold applied to each stack/pull cluster's NET in the draw pass
+   *  (operator 2026-07-21); 0/absent = off. Not a per-event filter — see stackPull.ts. */
+  lqmMinSize?: number;
+  /** cap on the number of drawn stack/pull CLUSTERS (newest-first) — applied draw-side
+   *  after netting so tiny events can't evict large marks; absent = uncapped. */
+  lqmMaxMarks?: number;
   lts: LargeTradeMark[];
 }
 

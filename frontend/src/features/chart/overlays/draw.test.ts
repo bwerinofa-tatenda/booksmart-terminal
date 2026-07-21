@@ -455,6 +455,43 @@ describe('drawLevelLines — time-anchored stack/pull marks + stroke width (2026
     expect(s.moves).toHaveLength(1);
   });
 
+  it('lqmMinSize drops clusters whose NET is below threshold (big offsetting pairs vanish)', () => {
+    // operator 2026-07-21 "(net) min size": the threshold gates the displayed NET,
+    // not raw events — a +50/−50 pair (each large) nets 0 and is dropped, while a
+    // separate +40 cluster survives. Same-bar, far-apart prices → distinct clusters.
+    const s = mk();
+    const d = dc(s.ctx, { lqm: true });
+    d.levels = lvx({
+      lqmMinSize: 10,
+      lqm: [
+        { px: 2650, side: 'stack', dv: 50, t: 210 }, // ┐ same price/bar → one cluster,
+        { px: 2650, side: 'pull', dv: -50, t: 220 }, // ┘ net 0 → below 10 → dropped
+        { px: 2900, side: 'stack', dv: 40, t: 215 }, // far in price → own cluster, net 40 → kept
+      ],
+    });
+    drawLevelLines(d);
+    expect(s.texts).toEqual(['+40']); // only the above-threshold net renders
+    expect(s.moves).toHaveLength(1);
+  });
+
+  it('lqmMaxMarks caps the DRAWN clusters to the newest N (tiny events cannot starve large marks)', () => {
+    // cap is draw-side (post-cluster, post-net) so it counts what is displayed; the
+    // oldest surviving cluster is dropped, the rest draw in creation order.
+    const s = mk();
+    const d = dc(s.ctx, { lqm: true });
+    d.levels = lvx({
+      lqmMaxMarks: 2,
+      lqm: [
+        { px: 2650, side: 'stack', dv: 30, t: 210 }, // oldest cluster → dropped by the cap
+        { px: 2750, side: 'stack', dv: 40, t: 220 }, // kept
+        { px: 2850, side: 'pull', dv: -50, t: 230 }, // newest → kept
+      ],
+    });
+    drawLevelLines(d);
+    expect(s.moves).toHaveLength(2); // only 2 of 3 clusters drawn
+    expect(s.texts).toEqual(['+40', '−50']); // creation order among the kept; oldest (+30) dropped
+  });
+
   it('LevelLine.w flows to the stroke width (thick high-liquidity lines)', () => {
     const s = mk();
     const d = dc(s.ctx, { kl: true });

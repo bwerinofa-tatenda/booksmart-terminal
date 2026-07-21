@@ -35,6 +35,23 @@ describe('ModuleCard', () => {
     expect(screen.getByText('module body')).toBeInTheDocument();
   });
 
+  it('renders the summary ONLY when collapsed (not while expanded)', () => {
+    render(
+      <MemoryRouter>
+        <ModuleCard title="KEY LEVELS" moduleId="levels" summary="4080.0R · 4068.0S">
+          <div>module body</div>
+        </ModuleCard>
+      </MemoryRouter>,
+    );
+    // expanded: body shows, summary hidden
+    expect(screen.getByText('module body')).toBeInTheDocument();
+    expect(screen.queryByText('4080.0R · 4068.0S')).toBeNull();
+    // collapsed: body unmounts, summary strip conveys the gist (no blank void)
+    fireEvent.click(screen.getByTitle('Collapse'));
+    expect(screen.queryByText('module body')).toBeNull();
+    expect(screen.getByText('4080.0R · 4068.0S')).toBeInTheDocument();
+  });
+
   it('persists collapse across unmount/remount via the collapse slice', () => {
     const first = renderCard();
     fireEvent.click(screen.getByTitle('Collapse'));

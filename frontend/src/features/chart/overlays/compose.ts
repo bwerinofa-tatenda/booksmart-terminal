@@ -79,5 +79,15 @@ export function composeLevels(input: ComposeInput): LevelsData {
   });
 
   const hist = input.historyLines && input.historyLines.length > 0 ? [...input.historyLines] : undefined;
-  return { kl: kl.lines, ...(hist ? { hist } : {}), gex, zg, cob, lqm, lts: [] };
+  return {
+    kl: kl.lines,
+    ...(hist ? { hist } : {}),
+    gex,
+    zg,
+    cob,
+    lqm,
+    lqmMinSize: settings.stackPullGear.minSize ?? 0,
+    lqmMaxMarks: settings.stackPullGear.maxMarks,
+    lts: [],
+  };
 }

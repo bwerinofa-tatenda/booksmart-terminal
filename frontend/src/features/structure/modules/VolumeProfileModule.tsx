@@ -15,6 +15,12 @@ import type { ProductId } from '../../../products/registry';
 import type { VpView } from '../useStructureLive';
 import type { VolumeProfileSnapshot } from '../useStructureHistory';
 
+/** A profile with fewer than this many positive-volume bins is not a meaningful
+ *  distribution — it renders as a couple of stray blocks (the "buggy VP" the
+ *  operator saw when the GC writer emitted a degenerate snapshot). Show an honest
+ *  empty state instead (operator 2026-07-21). */
+const MIN_PROFILE_BINS = 5;
+
 /** value_area_pct is a 0–1 fraction on the wire (mock 0.7 → "70%"); FLAGGED. */
 function vaBadge(pct: number | null): string {
   return pct === null ? 'VA —' : `VA ${Math.round(pct * 100)}%`;
@@ -37,6 +43,8 @@ export function VolumeProfileModule({
   decimals: number;
 }) {
   const dateLabel = snapshotDate(snapshot.date);
+  const usableBins = snapshot.bins.filter((b) => Number.isFinite(b.volume) && b.volume > 0);
+  const hasProfile = usableBins.length >= MIN_PROFILE_BINS;
   return (
     <ModuleCard
       title="VOLUME PROFILE"
@@ -45,18 +53,31 @@ export function VolumeProfileModule({
       detailTo={`/${product}/structure/profile`}
       badge={<Badge variant="neut" className="num">{vaBadge(vp?.valueAreaPct ?? null)}</Badge>}
     >
-      {snapshot.bins.length > 0 ? (
+      {hasProfile ? (
         <>
+          {/* only the positive-volume bins — zero/degenerate buckets would crush the
+              real bars into slivers among ghost rows (the "buggy VP" render). */}
           <Histogram
-            bins={snapshot.bins}
+            bins={usableBins}
             poc={vp?.poc ?? snapshot.poc ?? undefined}
             vah={vp?.vah ?? snapshot.vah ?? undefined}
             val={vp?.val ?? snapshot.val ?? undefined}
             height={180}
             decimals={decimals}
           />
+          {/* the snapshot is an END-OF-SESSION artifact by design (the writer persists
+              at session close), so a prior-day date is NORMAL during live hours — the
+              date is shown as-is, no "stale" flag (writer-down is a backend health signal). */}
           {dateLabel && <div className="vp-asof">SNAPSHOT · {dateLabel}</div>}
         </>
+      ) : snapshot.bins.length > 0 ? (
+        // bins arrived but degenerate (too few usable buckets — a broken/degenerate
+        // writer snapshot) — do NOT draw a misleading 2-bar histogram; say so honestly
+        // (the live kv still renders below).
+        <EmptyState
+          title="profile unavailable"
+          description={`snapshot malformed${dateLabel ? ` · ${dateLabel}` : ''} — live value area still renders below`}
+        />
       ) : (
         <EmptyState
           title="no persisted profile yet"

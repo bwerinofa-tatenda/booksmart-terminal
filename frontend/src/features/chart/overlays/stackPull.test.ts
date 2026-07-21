@@ -40,15 +40,15 @@ describe('composeStackPull', () => {
     expect(out[0].px).toBe(2660);
   });
 
-  it('caps to maxMarks (newest-first)', () => {
+  it('does NOT cap by maxMarks — the cap is applied to CLUSTERS in the draw pass', () => {
     const markers = [
       m({ ts: 100, price: 2650 }),
       m({ ts: 200, price: 2651 }),
       m({ ts: 300, price: 2652 }),
     ];
     const out = composeStackPull({ markers, gear: gear({ maxMarks: 2 }), nowSec: 400 });
-    expect(out).toHaveLength(2);
-    expect(out.map((o) => o.px).sort()).toEqual([2651, 2652]); // the two newest
+    expect(out).toHaveLength(3); // all emitted despite maxMarks: 2
+    expect(out.map((o) => o.px)).toEqual([2652, 2651, 2650]); // newest-first
   });
 
   it('atKeyLevelOnly filters non-key-level markers', () => {
@@ -58,32 +58,16 @@ describe('composeStackPull', () => {
     expect(out[0].px).toBe(2651);
   });
 
-  it('drops below-minSize events, keeps at-threshold (abs(dv) >= minSize)', () => {
+  it('does NOT size-filter — minSize gates the cluster NET in the draw pass, not raw events', () => {
+    // operator 2026-07-21 "(net) min size": compose emits every event regardless of
+    // its individual size; the draw pass drops clusters whose NET is below minSize
+    // (so big offsetting pairs netting ~0 vanish, but a tiny lone event that clusters
+    // with same-side neighbours into a large net survives).
     const markers = [
-      m({ ts: 100, price: 2650, volumeDelta: 100 }), // abs 100 < 300 → dropped
-      m({ ts: 200, price: 2651, volumeDelta: -300 }), // abs 300 >= 300 → kept
-      m({ ts: 300, price: 2652, volumeDelta: 500 }), // above → kept
+      m({ ts: 100, price: 2650, volumeDelta: 5 }), // tiny — still emitted
+      m({ ts: 200, price: 2651, volumeDelta: -900 }),
     ];
-    const out = composeStackPull({ markers, gear: gear({ minSize: 300 }), nowSec: 400 });
-    expect(out.map((o) => o.px)).toEqual([2652, 2651]); // newest-first, 2650 dropped
-  });
-
-  it('treats a legacy gear with no minSize as 0 (un-migrated same-version rehydrate)', () => {
-    // pre-P1 persisted gears lack `minSize`; the compose read heals it to 0 (keep all).
-    const legacy = { lookbackMin: 30, maxMarks: 50, atKeyLevelOnly: false } as StackPullGear;
-    const markers = [m({ ts: 100, price: 2650, volumeDelta: 5 }), m({ ts: 200, price: 2651, volumeDelta: -900 })];
-    const out = composeStackPull({ markers, gear: legacy, nowSec: 300 });
-    expect(out.map((o) => o.px)).toEqual([2651, 2650]); // nothing dropped — absent minSize === 0
-  });
-
-  it('below-minSize events do not consume the maxMarks cap', () => {
-    const markers = [
-      m({ ts: 100, price: 2650, volumeDelta: 400 }), // kept
-      m({ ts: 200, price: 2651, volumeDelta: 400 }), // kept
-      m({ ts: 300, price: 2652, volumeDelta: 50 }), // newest — dropped, must not eat a slot
-    ];
-    const out = composeStackPull({ markers, gear: gear({ minSize: 100, maxMarks: 2 }), nowSec: 400 });
-    expect(out).toHaveLength(2);
-    expect(out.map((o) => o.px)).toEqual([2651, 2650]); // both above-min survive; the dropped newest freed no cap
+    const out = composeStackPull({ markers, gear: gear({ minSize: 300 }), nowSec: 300 });
+    expect(out.map((o) => o.px)).toEqual([2651, 2650]); // nothing dropped by compose
   });
 });

@@ -194,7 +194,23 @@ export function drawLevelLines(dc: DrawContext): void {
         clusters.push({ x: mx, ySum: my * w, wSum: w, net: m.dv, lastSide: m.side, lastT: m.t });
       }
     }
+    // MIN SIZE gates the displayed cluster NET (operator 2026-07-21) — a cluster of
+    // large offsetting events (e.g. +50/−50 → net 0) is dropped, unlike the retired
+    // per-event filter that would have kept both and drawn a "0". The maxMarks cap is
+    // then applied to the surviving clusters, newest-first — so tiny events can never
+    // starve out the large marks (both are draw-side now, counting the SAME thing).
+    const minNet = levels.lqmMinSize ?? 0;
+    const maxMarks = levels.lqmMaxMarks ?? Infinity;
+    const passesNet = clusters.filter((c) => Math.abs(c.net) >= minNet);
+    // over the cap → keep the newest `maxMarks` by lastT, but DRAW in creation order
+    // below (stable z-order; far-apart singles keep their original order).
+    const keep =
+      passesNet.length > maxMarks
+        ? new Set([...passesNet].sort((a, b) => b.lastT - a.lastT).slice(0, maxMarks))
+        : null;
     for (const c of clusters) {
+      if (Math.abs(c.net) < minNet) continue;
+      if (keep && !keep.has(c)) continue;
       const y = c.ySum / c.wSum;
       const up = c.net > 0 || (c.net === 0 && c.lastSide === 'stack');
       const col = up ? C.bull : C.bear;
