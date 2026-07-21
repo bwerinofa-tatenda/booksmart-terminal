@@ -265,6 +265,11 @@ function renderGear(
             value={s.stackPullGear.maxMarks}
             onChange={(v) => setGear(product, 'stackPullGear', { maxMarks: v })}
           />
+          <NumberField
+            label="Min size"
+            value={s.stackPullGear.minSize ?? 0}
+            onChange={(v) => setGear(product, 'stackPullGear', { minSize: v })}
+          />
           <Check
             id="spg-akl"
             label="At key level only"

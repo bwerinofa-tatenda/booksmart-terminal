@@ -95,6 +95,22 @@ export function applySignalUpdate(signal: SignalCard, update: SignalUpdate): Sig
   }
 }
 
+/** Every target hit (and there is ≥1) — the operator's "all TPs hit" HIT trigger. */
+function allTargetsHit(signal: SignalCard): boolean {
+  return signal.targets.length > 0 && signal.targets.every((t) => t.hit);
+}
+
+/** The lifecycle status DERIVED for display/bucketing — never mutates the stored wire status
+ *  (so a later wire flip stays consistent). INVALIDATED wins; else HIT when the wire says HIT
+ *  OR every target is hit (the backend can persist status=ACTIVE after marking all targets
+ *  hit); else the wire status is kept. SHARED by the Intel SignalBoard buckets/chips AND the
+ *  IntelPage summary (ACTIVE count / LAST OUTCOME) so the board and the strip never disagree. */
+export function derivedStatus(signal: SignalCard): SignalStatus {
+  if (signal.status === 'INVALIDATED') return 'INVALIDATED';
+  if (signal.status === 'HIT' || allTargetsHit(signal)) return 'HIT';
+  return signal.status;
+}
+
 /** Merge an AUTHORITATIVE reload into `existing` by signalId, newest-first by timestamp.
  *  `loadInitial` is a fresh `get_signal` re-fetch (e.g. after a product-switch-back), so
  *  on an id collision the INCOMING card WINS — the persisted snapshot is authoritative and

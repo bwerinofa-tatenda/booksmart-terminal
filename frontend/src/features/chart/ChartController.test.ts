@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ChartController, type ChartControllerOptions } from './ChartController';
 import type { MinuteBar } from './engine/types';
 import type { RafLike } from './engine/scheduler';
+import { MIN_VISIBLE } from './engine/view';
 
 /** rAF that never auto-fires (draw scheduling is irrelevant to buffer logic). */
 const noopRaf: RafLike = { request: () => 1, cancel: () => undefined };
@@ -370,6 +371,35 @@ describe('ChartController — TF switch preserves the visible time span (2026-07
   });
 });
 
+describe('ChartController — seeded draw gate round-trip (P3)', () => {
+  it('resetForProduct closes the gate; live ticks accrue but do NOT paint until re-seeded', () => {
+    const { controller } = makeController();
+    // OHLC sink is fed the last visible bar on a painted draw, and `null` on the
+    // empty-pane path — so it reads out whether the seeded gate is open.
+    const sink = vi.fn();
+    controller.setOhlcSink(sink);
+
+    controller.replaceMinuteHistory(minuteBars(T0, 50)); // history seed → gate open
+    controller.getEngine().draw();
+    expect(sink).toHaveBeenLastCalledWith(expect.objectContaining({ time: expect.any(Number) }));
+
+    // Product switch: gate closes and the buffer is cleared.
+    controller.resetForProduct();
+    // A live trade accrues a developing bar BEFORE the first history reply lands.
+    controller.applyTrade({ trade_id: 'a', price: 100, volume: 1, side: 'BUY', exchange_timestamp: T0 + 3600 });
+    expect(controller.getEngine().getBars().length).toBeGreaterThan(0); // bars exist…
+    sink.mockClear();
+    controller.getEngine().draw();
+    expect(sink).toHaveBeenLastCalledWith(null); // …but the unseeded gate paints nothing
+
+    // The first history reply re-seeds → the merged buffer paints.
+    sink.mockClear();
+    controller.replaceMinuteHistory(minuteBars(T0 + 3600, 5));
+    controller.getEngine().draw();
+    expect(sink).toHaveBeenLastCalledWith(expect.objectContaining({ time: expect.any(Number) }));
+  });
+});
+
 describe('ChartController — return-to-live (LIVE chip)', () => {
   it('jumpToLive preserves the current zoom even over a paged-up buffer', () => {
     const { controller } = makeController();
@@ -384,5 +414,85 @@ describe('ChartController — return-to-live (LIVE chip)', () => {
     expect(r.cnt).toBe(40); // preserved — NOT recomputed to round(720*0.6)=432
     expect(r.off).toBe(720 - 40); // snapped to the live edge
     expect(r.atLive).toBe(true);
+  });
+});
+
+describe('ChartController — toolbar zoom (P4)', () => {
+  it('zoomBy(1) shrinks cnt by round(cnt/1.18), right-edge bar time unchanged', () => {
+    const { controller } = makeController();
+    controller.replaceMinuteHistory(minuteBars(T0, 600)); // 120 5M bars
+    controller.getEngine().setView({ off: 5, cnt: 60 }); // genuinely scrolled back (off+cnt=65 < 120)
+    const before = controller.getVisibleRange();
+    expect(before.atLive).toBe(false); // pin: NOT at the live edge
+    controller.zoomBy(1);
+    const after = controller.getVisibleRange();
+    expect(after.cnt).toBe(Math.round(60 / 1.18)); // 51
+    expect(after.toTs).toBe(before.toTs); // newest visible bar pinned (right edge)
+    expect(after.off).toBe(before.off + before.cnt - after.cnt); // 5+60-51 = 14
+    expect(after.atLive).toBe(false); // still scrolled back — NOT yanked to the live edge
+  });
+
+  it('zoomBy(-1) grows cnt and clamps at total', () => {
+    const { controller } = makeController();
+    controller.replaceMinuteHistory(minuteBars(T0, 600)); // 120 5M bars
+    controller.getEngine().setView({ off: 30, cnt: 90 });
+    controller.zoomBy(-1);
+    expect(controller.getVisibleRange().cnt).toBe(Math.round(90 * 1.18)); // 106, grew
+    // repeated zoom-out saturates at the buffer size
+    controller.zoomBy(-1);
+    controller.zoomBy(-1);
+    const r = controller.getVisibleRange();
+    expect(r.cnt).toBe(r.total); // clamped at total
+    expect(r.cnt).toBe(120);
+  });
+
+  it('zoomBy(-1) near the loaded left boundary pins the right edge (no slide toward live) + pages older', () => {
+    const { controller } = makeController();
+    controller.replaceMinuteHistory(minuteBars(T0, 600)); // 120 5M bars
+    controller.getEngine().setView({ off: 5, cnt: 90 }); // scrolled back near the left edge
+    const before = controller.getVisibleRange();
+    expect(before.atLive).toBe(false);
+    let intents = 0;
+    controller.onOlderHistoryIntent(() => (intents += 1));
+    // desired 106 bars, but only end(95) are available left of the pinned right edge.
+    controller.zoomBy(-1);
+    const after = controller.getVisibleRange();
+    expect(after.toTs).toBe(before.toTs); // newest visible bar time PRESERVED (not advanced toward live)
+    expect(after.off).toBe(0); // grew leftward until the loaded boundary
+    expect(after.cnt).toBe(before.off + before.cnt); // 5+90=95, truncated from the desired 106
+    expect(after.atLive).toBe(false); // NOT yanked to the live edge
+    expect(intents).toBe(1); // left clamp bound at off 0 → request older bars
+  });
+
+  it('respects the MIN_VISIBLE floor on repeated zoom-in', () => {
+    const { controller } = makeController();
+    controller.replaceMinuteHistory(minuteBars(T0, 600)); // 120 5M bars
+    controller.getEngine().setView({ off: 20, cnt: 100 });
+    for (let i = 0; i < 12; i++) controller.zoomBy(1);
+    expect(controller.getVisibleRange().cnt).toBe(MIN_VISIBLE); // floored at 30
+  });
+
+  it('zoomBy(-1) on a fully-visible buffer fires the older-history intent (toolbar page)', () => {
+    const { controller } = makeController();
+    controller.replaceMinuteHistory(minuteBars(T0, 300)); // 60 5M bars
+    controller.getEngine().setView({ off: 0, cnt: 60 }); // whole buffer fills the pane
+    let intents = 0;
+    controller.onOlderHistoryIntent(() => (intents += 1));
+    controller.zoomBy(-1); // no room to grow (cnt clamped at total) → request older bars
+    expect(intents).toBe(1);
+    expect(controller.getVisibleRange().cnt).toBe(60); // view unchanged
+    // zoom-IN has room to shrink → NOT an older-history request
+    controller.zoomBy(1);
+    expect(intents).toBe(1);
+  });
+
+  it('atLive stays true when zooming at the live edge', () => {
+    const { controller } = makeController();
+    controller.replaceMinuteHistory(minuteBars(T0, 600)); // opens at live
+    expect(controller.getVisibleRange().atLive).toBe(true);
+    controller.zoomBy(1);
+    expect(controller.getVisibleRange().atLive).toBe(true); // still pinned to live
+    controller.zoomBy(-1);
+    expect(controller.getVisibleRange().atLive).toBe(true);
   });
 });

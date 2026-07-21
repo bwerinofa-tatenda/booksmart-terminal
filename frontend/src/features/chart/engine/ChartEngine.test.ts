@@ -24,6 +24,7 @@ function makeEngine(w = 800, h = 400): Harness {
   Object.defineProperty(wrap, 'clientHeight', { value: h, configurable: true });
   document.body.append(wrap, canvas, gutter);
   const engine = new ChartEngine({ canvas, wrap, gutter, raf: noopRaf });
+  engine.setSeeded(true); // hand back a seeded engine (post-history-load state)
   live = engine;
   return { engine, canvas, wrap, gutter };
 }
@@ -73,6 +74,7 @@ function recordingEngine(w: number, h: number): { engine: ChartEngine; fills: Ar
   };
   canvas.getContext = (() => ctx) as unknown as typeof canvas.getContext;
   const engine = new ChartEngine({ canvas, wrap, gutter, raf: noopRaf });
+  engine.setSeeded(true); // hand back a seeded engine (post-history-load state)
   live = engine;
   return { engine, fills };
 }
@@ -99,6 +101,7 @@ function textRecordingEngine(w = 800, h = 400): { engine: ChartEngine; texts: st
   };
   canvas.getContext = (() => ctx) as unknown as typeof canvas.getContext;
   const engine = new ChartEngine({ canvas, wrap, gutter, raf: noopRaf });
+  engine.setSeeded(true); // hand back a seeded engine (post-history-load state)
   live = engine;
   return { engine, texts };
 }
@@ -654,6 +657,7 @@ describe('ChartEngine — right-edge gap pixel floor + date axis + price line (2
       } as unknown as CanvasRenderingContext2D;
       canvas.getContext = () => ctx as never;
       const engine = new ChartEngine({ canvas, wrap, gutter, raf: noopRaf });
+      engine.setSeeded(true); // hand back a seeded engine (post-history-load state)
       live = engine;
       return { engine, dashes, strokeAlphas };
     };
@@ -683,5 +687,56 @@ describe('ChartEngine — right-edge gap pixel floor + date axis + price line (2
     b.strokeAlphas.length = 0;
     b.engine.draw();
     expect(b.strokeAlphas.some((al) => al === 0.55)).toBe(false);
+  });
+});
+
+describe('ChartEngine — seeded draw gate (P3 giant-candle suppression)', () => {
+  /** A recording engine constructed WITHOUT seeding — models the just-after-reset
+   *  state where live ticks accrue bars before the history seed lands. Records the
+   *  candle-body `fillRect` count so the gate is observable. */
+  function unseededRecording(): { engine: ChartEngine; fillCount: () => number } {
+    const canvas = document.createElement('canvas');
+    const wrap = document.createElement('div');
+    const gutter = document.createElement('div');
+    Object.defineProperty(wrap, 'clientWidth', { value: 800, configurable: true });
+    Object.defineProperty(wrap, 'clientHeight', { value: 400, configurable: true });
+    document.body.append(wrap, canvas, gutter);
+    let fills = 0;
+    const grad = { addColorStop: () => undefined };
+    const ctx = {
+      setTransform: () => undefined, clearRect: () => undefined, beginPath: () => undefined,
+      closePath: () => undefined, moveTo: () => undefined, lineTo: () => undefined, arc: () => undefined,
+      rect: () => undefined, roundRect: () => undefined, fill: () => undefined, stroke: () => undefined,
+      fillRect: () => { fills += 1; }, strokeRect: () => undefined, fillText: () => undefined,
+      setLineDash: () => undefined, save: () => undefined, restore: () => undefined,
+      translate: () => undefined, scale: () => undefined, measureText: () => ({ width: 10 }),
+      createLinearGradient: () => grad,
+    };
+    canvas.getContext = (() => ctx) as unknown as typeof canvas.getContext;
+    const engine = new ChartEngine({ canvas, wrap, gutter, raf: noopRaf });
+    live = engine;
+    return { engine, fillCount: () => fills };
+  }
+
+  it('skips the candle draw while unseeded (even with bars), paints after a seed, re-closes on reset', () => {
+    const { engine, fillCount } = unseededRecording();
+    engine.setBars([bar(1_704_067_200), bar(1_704_067_260), bar(1_704_067_320)]);
+    engine.setView({ off: 0, cnt: 3 });
+
+    // Freshly constructed → unseeded: bars in the buffer, but the empty-pane path
+    // renders (no candles) — the giant-candle window.
+    engine.draw();
+    expect(fillCount()).toBe(0);
+
+    // First history seed → the merged buffer paints at once.
+    engine.setSeeded(true);
+    engine.draw();
+    expect(fillCount()).toBe(3); // one body per visible candle
+
+    // reset → unseeded round-trip: the gate re-closes, candles vanish again.
+    engine.setSeeded(false);
+    const before = fillCount();
+    engine.draw();
+    expect(fillCount()).toBe(before); // no further candle fills
   });
 });

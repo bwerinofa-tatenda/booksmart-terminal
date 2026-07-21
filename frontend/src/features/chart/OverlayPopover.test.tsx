@@ -55,6 +55,20 @@ describe('OverlayPopover', () => {
     expect(useOverlaySettingsStore.getState().get('gc').cobGear.minBlockSize).toBe(500);
   });
 
+  it('renders 0 for a legacy stack/pull gear that lacks minSize (controlled, not undefined)', () => {
+    // pre-P1 same-version rehydrate leaves stackPullGear without minSize; the popover
+    // read heals it to 0 so the number input stays CONTROLLED (no uncontrolled '' input).
+    const legacy = withOverlayDefaults({});
+    delete (legacy.stackPullGear as { minSize?: number }).minSize;
+    useOverlaySettingsStore.setState({
+      byProduct: { gc: legacy, es: withOverlayDefaults({}), nq: withOverlayDefaults({}) },
+    });
+    render(<OverlayPopover product="gc" />);
+    fireEvent.click(screen.getByRole('button', { name: 'STACK / PULL settings' }));
+    const input = screen.getByLabelText('Min size', { selector: 'input' }) as HTMLInputElement;
+    expect(input.value).toBe('0');
+  });
+
   it('the VP lookback select persists to the keyLevels gear slice (FIX 4)', () => {
     render(<OverlayPopover product="gc" />);
     fireEvent.click(screen.getByRole('button', { name: 'KEY LEVELS settings' }));

@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useDataSource } from '../app/dataSourceContext';
 import { finiteNumber, str } from '../lib/guard';
 import { useProduct } from '../products/productContext';
+import type { ProductId } from '../products/registry';
 
 /**
  * Market-open state derived from the ACTIVE product's KILLZONE_UPDATE stream
@@ -11,8 +12,15 @@ import { useProduct } from '../products/productContext';
  * Staleness is re-evaluated on a coarse ~30s interval tick + immediately on each
  * fresh frame — NEVER a per-render `Date.now()` in the hot path.
  *
- * `open = ts !== null && nowSec − ts <= 90` (absent OR stale → closed). Consumers
- * (StatusDot is UNKEYED in the TopBar) rely on the subscription effect resetting
+ * `open` is TRISTATE: `null` = no killzone frame seen for THIS product yet (fresh
+ * deploy / just after a product switch) → NEUTRAL, not closed; `true` = a fresh frame
+ * (`nowSec − ts <= 90`); `false` = a frame was seen but has gone stale, OR none has
+ * arrived for `STALE_AFTER_S` since the wait began (empty latest-frame cache / a product
+ * that never emits a killzone) — either way, market closed.
+ * The `null` state suppresses the product-switch MARKET CLOSED flash — consumers render
+ * neutral (no LIVE / no MARKET CLOSED / idle dot / KZ dash) for up to `STALE_AFTER_S`,
+ * i.e. until the first frame lands or the no-frame wait caps out.
+ * Consumers (StatusDot is UNKEYED in the TopBar) rely on the subscription effect resetting
  * name/ts to null on `active` change so a product switch never re-serves the
  * previous product's frame.
  */
@@ -20,8 +28,20 @@ import { useProduct } from '../products/productContext';
 const STALE_AFTER_S = 90; // 3 × the 30s broadcast cadence
 const TICK_MS = 30_000;
 
+// Epoch-sec when the no-frame wait began, keyed by PRODUCT at MODULE scope so it is shared
+// across every hook instance (the persistent TopBar StatusDot + each section page's own
+// instance). A freshly-mounted instance (section-nav remount) ADOPTS the product's existing
+// wait epoch instead of restarting its own — so once a product's wait has capped out to
+// closed, re-entering a section stays closed instead of flashing a fresh 90s neutral window
+// indefinitely. Cleared on a genuine product switch (below) so the incoming mount re-seeds a fresh
+// grace window from real time; otherwise never removed (bounded by the finite product set → no
+// leak). Every value stored here is a REAL-time epoch (once-run initializer / switch effect, never
+// the coarse tick clock), so the adopt-on-remount path can never inherit a stale `nowSec`.
+const waitStartByProduct = new Map<ProductId, number>();
+
 interface MarketState {
-  open: boolean;
+  /** null = no frame seen for this product yet (neutral); true = open; false = closed. */
+  open: boolean | null;
   name: string | null;
   ts: number | null;
   stale: boolean;
@@ -34,18 +54,60 @@ export function useMarketState(): MarketState {
   // newest frame ts (epoch seconds — the worker coerces the ISO `ts` at the boundary).
   const [ts, setTs] = useState<number | null>(null);
   const [nowSec, setNowSec] = useState<number>(() => Math.floor(Date.now() / 1000));
+  // Epoch-sec when the no-frame wait began (mount / product switch). After STALE_AFTER_S of
+  // waiting with NO frame at all, `open` caps out from null to false so a never-served product
+  // (empty latest-frame cache on a cold weekend boot) still surfaces MARKET CLOSED instead of
+  // staying neutral for hours. Seeded from the MODULE-scoped per-product epoch: a remount for a
+  // product whose wait already expired adopts that past epoch → closed AT ONCE (not a new null
+  // window); the first-ever wait for a product records `now`. (useState initializers run once,
+  // so the map read/write here is exempt from the render-purity rule.)
+  const [waitStart, setWaitStart] = useState<number>(() => {
+    const now = Math.floor(Date.now() / 1000);
+    const existing = waitStartByProduct.get(active);
+    if (existing !== undefined) return existing;
+    waitStartByProduct.set(active, now);
+    return now;
+  });
 
   // StatusDot is UNKEYED in the TopBar (no remount on product switch), so reset
   // name/ts on `active` change — otherwise the previous product's frame would keep
   // the dot "open" until the new product's first killzone frame. React's documented
   // "adjust state on prop change" pattern (a guarded setState during render, never in
-  // an effect) — runs once per switch, then the guard is false.
+  // an effect) — runs once per switch, then the guard is false. The no-frame wait
+  // restarts too, so the switch gets a fresh neutral window (no delayed MARKET CLOSED).
   const [prevActive, setPrevActive] = useState(active);
   if (prevActive !== active) {
     setPrevActive(active);
     setName(null);
     setTs(null);
+    // Genuine product switch (this persistent StatusDot instance renders BEFORE the routed page):
+    // grant a FRESH neutral grace window. We can't read real time in render (purity rule) and
+    // `nowSec` is a coarse tick that lags real time after sleep/resume — writing that stale value
+    // to the SHARED epoch would make the remounting page (which seeds nowSec from real Date.now())
+    // read an already-expired wait and flash MARKET CLOSED while this instance stays neutral. So
+    // CLEAR the epoch: the incoming page's once-run initializer re-seeds it from real time, keeping
+    // the map holding ONLY real-time values (the adopt-on-remount path never inherits a stale tick).
+    // This instance's own clock is re-synced from real time in the active-change effect below;
+    // setWaitStart(nowSec) just keeps THIS render self-consistent (neutral) until that effect runs.
+    waitStartByProduct.delete(active);
+    setWaitStart(nowSec);
   }
+
+  // Re-sync THIS instance's clock from REAL time on a genuine product switch: `nowSec` may be a
+  // stale tick after sleep/resume, so the render-adjust above only made it self-consistent, not
+  // real. Effects may be impure (Date.now() allowed). Re-seed the shared epoch too so it agrees
+  // with the remounting page's real-time seed. Runs on an active CHANGE only (ref guard) — a
+  // same-product section-nav remount must still ADOPT a capped-out epoch, not reset it; and only
+  // the unkeyed instance observes the change (a keyed page mounts fresh and skips this).
+  const switchClock = useRef(active);
+  useEffect(() => {
+    if (switchClock.current === active) return;
+    switchClock.current = active;
+    const now = Math.floor(Date.now() / 1000);
+    waitStartByProduct.set(active, now);
+    setWaitStart(now);
+    setNowSec(now);
+  }, [active]);
 
   useEffect(() => {
     return ds.subscribe(active, 'KILLZONE_UPDATE', (ev) => {
@@ -67,6 +129,10 @@ export function useMarketState(): MarketState {
   }, []);
 
   const stale = ts !== null && nowSec - ts > STALE_AFTER_S;
-  const open = ts !== null && nowSec - ts <= STALE_AFTER_S;
+  // Tristate: a seen frame → fresh (true) / stale (false). No frame yet → null (neutral)
+  // until STALE_AFTER_S of waiting elapses with none delivered, then → false (closed) so a
+  // never-served product / empty cache still surfaces MARKET CLOSED (not stuck neutral).
+  const open =
+    ts === null ? (nowSec - waitStart > STALE_AFTER_S ? false : null) : nowSec - ts <= STALE_AFTER_S;
   return { open, name, ts, stale };
 }

@@ -8,14 +8,14 @@ import { useMarketState } from './useMarketState';
 
 const nowS = () => Math.floor(Date.now() / 1000);
 
-function Probe() {
+function Probe({ p = '' }: { p?: string }) {
   const { open, name, ts, stale } = useMarketState();
   return (
     <div>
-      <span data-testid="open">{String(open)}</span>
-      <span data-testid="name">{name ?? 'null'}</span>
-      <span data-testid="ts">{ts === null ? 'null' : String(ts)}</span>
-      <span data-testid="stale">{String(stale)}</span>
+      <span data-testid={`${p}open`}>{String(open)}</span>
+      <span data-testid={`${p}name`}>{name ?? 'null'}</span>
+      <span data-testid={`${p}ts`}>{ts === null ? 'null' : String(ts)}</span>
+      <span data-testid={`${p}stale`}>{String(stale)}</span>
     </div>
   );
 }
@@ -26,6 +26,21 @@ function Harness({ ds, active }: { ds: FakeDataSource; active: ProductId }) {
     <DataSourceContext.Provider value={ds}>
       <ProductContext.Provider value={value}>
         <Probe />
+      </ProductContext.Provider>
+    </DataSourceContext.Provider>
+  );
+}
+
+// Two hook instances in ONE commit sharing the module-scoped epoch map: `persistent-` is UNKEYED
+// (the TopBar StatusDot — re-renders on switch, never remounts) and `page-` is keyed by product
+// (a routed section page — remounts on every switch). Reproduces the real cross-instance topology.
+function DualHarness({ ds, active }: { ds: FakeDataSource; active: ProductId }) {
+  const value: ProductContextValue = { active, section: 'chart', facts: {}, priorClose: {} };
+  return (
+    <DataSourceContext.Provider value={ds}>
+      <ProductContext.Provider value={value}>
+        <Probe p="persistent-" />
+        <Probe key={active} p="page-" />
       </ProductContext.Provider>
     </DataSourceContext.Provider>
   );
@@ -43,7 +58,7 @@ describe('useMarketState', () => {
   it('a fresh killzone frame opens the market', () => {
     const ds = createFakeDataSource();
     render(<Harness ds={ds} active="gc" />);
-    expect(screen.getByTestId('open').textContent).toBe('false'); // absent → closed
+    expect(screen.getByTestId('open').textContent).toBe('null'); // absent → neutral (not closed)
     act(() => ds.emit('gc', 'KILLZONE_UPDATE', { eventType: 'KILLZONE_UPDATE', ts: nowS(), name: 'LONDON' }));
     expect(screen.getByTestId('open').textContent).toBe('true');
     expect(screen.getByTestId('name').textContent).toBe('LONDON');
@@ -62,12 +77,26 @@ describe('useMarketState', () => {
     expect(screen.getByTestId('name').textContent).toBe('NEW_YORK'); // retained for the "last" label
   });
 
-  it('no frame at all is closed (absent, not stale)', () => {
+  it('no frame at all is neutral (absent → null, not stale, not closed)', () => {
     const ds = createFakeDataSource();
     render(<Harness ds={ds} active="gc" />);
-    expect(screen.getByTestId('open').textContent).toBe('false');
+    expect(screen.getByTestId('open').textContent).toBe('null'); // neutral, NOT false
     expect(screen.getByTestId('stale').textContent).toBe('false');
     expect(screen.getByTestId('ts').textContent).toBe('null');
+  });
+
+  it('with no frame at all, caps from neutral to closed after STALE_AFTER_S of waiting', () => {
+    const ds = createFakeDataSource();
+    render(<Harness ds={ds} active="gc" />);
+    expect(screen.getByTestId('open').textContent).toBe('null'); // neutral inside the wait window
+
+    // No frame ever arrives (empty latest-frame cache). Once the staleness floor elapses
+    // the wait caps out → closed, so MARKET CLOSED stays reachable on a cold weekend boot.
+    act(() => {
+      vi.advanceTimersByTime(120_000);
+    });
+    expect(screen.getByTestId('open').textContent).toBe('false');
+    expect(screen.getByTestId('ts').textContent).toBe('null'); // still no frame ever seen
   });
 
   it('a fresh frame after staleness reopens', () => {
@@ -83,14 +112,32 @@ describe('useMarketState', () => {
     expect(screen.getByTestId('name').textContent).toBe('SYDNEY');
   });
 
-  it('a product switch resets name/ts to closed (unkeyed consumer)', () => {
+  it('a remounted instance adopts the product wait epoch (closed stays closed, no fresh null window)', () => {
+    // 'es' is used by no other test → the module-scoped wait epoch stays isolated here.
+    const ds = createFakeDataSource();
+    const first = render(<Harness ds={ds} active="es" />);
+    expect(screen.getByTestId('open').textContent).toBe('null'); // neutral inside the wait window
+    act(() => {
+      vi.advanceTimersByTime(120_000);
+    });
+    expect(screen.getByTestId('open').textContent).toBe('false'); // wait capped out → closed
+    first.unmount();
+
+    // A FRESH hook instance for the SAME product (section-nav remount) must adopt the already
+    // expired module wait epoch → closed AT ONCE, NOT restart a 90s neutral window. Pre-fix the
+    // per-instance waitStart re-seeded to mount time → this read 'null' again (the bug).
+    render(<Harness ds={ds} active="es" />);
+    expect(screen.getByTestId('open').textContent).toBe('false');
+  });
+
+  it('a product switch resets name/ts to neutral (unkeyed consumer)', () => {
     const ds = createFakeDataSource();
     const { rerender } = render(<Harness ds={ds} active="gc" />);
     act(() => ds.emit('gc', 'KILLZONE_UPDATE', { eventType: 'KILLZONE_UPDATE', ts: nowS(), name: 'LONDON' }));
     expect(screen.getByTestId('open').textContent).toBe('true');
 
     rerender(<Harness ds={ds} active="nq" />);
-    expect(screen.getByTestId('open').textContent).toBe('false');
+    expect(screen.getByTestId('open').textContent).toBe('null'); // neutral until nq's first frame
     expect(screen.getByTestId('name').textContent).toBe('null');
     expect(screen.getByTestId('ts').textContent).toBe('null');
 
@@ -98,5 +145,35 @@ describe('useMarketState', () => {
     act(() => ds.emit('nq', 'KILLZONE_UPDATE', { eventType: 'KILLZONE_UPDATE', ts: nowS(), name: 'ASIA' }));
     expect(screen.getByTestId('open').textContent).toBe('true');
     expect(screen.getByTestId('name').textContent).toBe('ASIA');
+  });
+
+  it('a switch under a stale tick clock (sleep/resume) grants a fresh window both instances agree on', () => {
+    // Laptop sleep/resume: real time jumps past STALE_AFTER_S while the 30s interval that refreshes
+    // `nowSec` has NOT fired (vi.setSystemTime moves the clock WITHOUT running pending timers), so
+    // the persistent instance's tick clock is stale. Switching products in that window must NOT make
+    // the remounting page flash MARKET CLOSED (open=false) while the persistent instance shows the
+    // neutral idle dot (open=null): both must read null. Pre-fix the switch wrote the stale `nowSec`
+    // into the shared epoch; the page seeded its own nowSec from real Date.now() → open=false.
+    const ds = createFakeDataSource();
+    const { rerender } = render(<DualHarness ds={ds} active="gc" />);
+
+    // Advance REAL time 200s with NO interval tick → the persistent instance's nowSec stays stale.
+    vi.setSystemTime(new Date('2026-07-19T13:03:20Z'));
+
+    // Product switch under the stale clock: persistent re-renders (unkeyed), page remounts (keyed).
+    rerender(<DualHarness ds={ds} active="nq" />);
+
+    // The remounted page must NOT immediately report closed…
+    expect(screen.getByTestId('page-open').textContent).not.toBe('false');
+    // …and both instances agree on the fresh neutral grace window.
+    expect(screen.getByTestId('page-open').textContent).toBe('null');
+    expect(screen.getByTestId('persistent-open').textContent).toBe('null');
+
+    // The persistent instance's next interval tick jumps its nowSec to real time. Without the
+    // switch-effect re-sync of its waitStart, that tick alone would flip it to false (stale epoch
+    // vs real clock) while the page stays neutral — the same divergence via a delayed path.
+    act(() => vi.advanceTimersByTime(30_000));
+    expect(screen.getByTestId('persistent-open').textContent).toBe('null');
+    expect(screen.getByTestId('page-open').textContent).toBe('null');
   });
 });

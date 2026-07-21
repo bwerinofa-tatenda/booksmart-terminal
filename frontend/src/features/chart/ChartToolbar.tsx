@@ -89,6 +89,14 @@ export function ChartToolbar({ controller, product, decimals }: ChartToolbarProp
         value={chart.cursor}
         onChange={(v) => setChart(product, { cursor: v })}
       />
+      <div className="seg tf" role="group" aria-label="Zoom">
+        <button type="button" aria-label="Zoom in" onClick={() => controller?.zoomBy(1)}>
+          +
+        </button>
+        <button type="button" aria-label="Zoom out" onClick={() => controller?.zoomBy(-1)}>
+          -
+        </button>
+      </div>
       <div id="ohlc" className="mono">
         <span>
           O <b ref={oRef}>—</b>

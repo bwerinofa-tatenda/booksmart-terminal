@@ -47,9 +47,13 @@
 .clock b{font-size:0.71875rem;font-weight:600}
 .clock span{font-size:0.5625rem;color:var(--ink-low);letter-spacing:.08em}
 /* status dot: connected = bull + glow ring; connecting/reconnecting = warn;
-   disconnected/auth-failed = bear. No animation (one-shot rule, §5 P3 pin). */
+   disconnected/auth-failed = bear; neutral market (no killzone frame seen yet) = idle
+   (dim ink-low). No animation (one-shot rule, §5 P3 pin). */
 .stat-dot{width:7px;height:7px;border-radius:50%;background:var(--bull);box-shadow:0 0 0 3px color-mix(in srgb,var(--bull) 18%,transparent)}
 .stat-dot.connecting{background:var(--warn);box-shadow:none}
+/* neutral market state = the strips' no-data idiom (matches .live .dot.idle), NOT the
+   amber connecting warn — a switch's blank window must not read as connection trouble. */
+.stat-dot.idle{background:var(--ink-low);box-shadow:none}
 .stat-dot.down{background:var(--bear);box-shadow:0 0 0 3px color-mix(in srgb,var(--bear) 18%,transparent)}
 .iconbtn{display:grid;place-items:center;width:30px;height:30px;border-radius:4px;color:var(--ink-mid)}
 .iconbtn:hover{background:var(--bg3);color:var(--ink)}

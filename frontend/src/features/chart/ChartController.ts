@@ -16,7 +16,7 @@ import type { SessionSpec } from '../../types/hello';
 import { currentSessionAnchor } from '../../products/tradingDay';
 import { aggregateBars, assembleDailyBuffer, normalizeBarRows, TF_SECONDS, toEpochSeconds } from './aggregate';
 import { ChartEngine, type ChartEngineOptions } from './engine/ChartEngine';
-import { clampView, followLive, isAtLive, MIN_VISIBLE, shiftForPrepend } from './engine/view';
+import { clampView, followLive, isAtLive, MIN_VISIBLE, shiftForPrepend, ZOOM_FACTOR } from './engine/view';
 import type {
   ChartTf,
   ChartType,
@@ -88,6 +88,12 @@ export class ChartController {
   // bar span without re-firing on every tick.
   private readonly historyListeners = new Set<() => void>();
 
+  // "Load older history" listeners driven by the TOOLBAR zoom-out gesture (the
+  // engine owns the wheel/drag-driven copy). `onOlderHistoryIntent` registers each
+  // callback into BOTH sets so a subscriber sees either gesture, while each gesture
+  // fires exactly one set (no double page request).
+  private readonly olderIntentListeners = new Set<() => void>();
+
   private disposed = false;
 
   constructor(opts: ChartControllerOptions) {
@@ -111,6 +117,7 @@ export class ChartController {
     // developing bar permanently. Opens AT the live edge.
     this.rawBars = dedupSortByTime([...bars, ...this.rawBars]);
     this.reaggregate();
+    this.engine.setSeeded(true); // history seed → open the draw gate (P3)
     this.engine.applyLiveView();
     this.emitHistoryChange();
   }
@@ -137,6 +144,7 @@ export class ChartController {
 
     const n1 = this.aggBuffer.length;
     if (n1 === 0) return;
+    this.engine.setSeeded(true); // history seed → open the draw gate (P3)
     if (wasLive) {
       // Stay pinned to the (possibly advanced) live edge, preserving the user's
       // current visible count — do NOT recompute the 60% live-view count.
@@ -170,6 +178,7 @@ export class ChartController {
     this.dailyNormalized = normalizeBarRows(rows);
     if (this.tf === '1D') {
       this.reaggregate();
+      this.engine.setSeeded(true); // 1D history seed → open the draw gate (P3)
       this.engine.applyLiveView();
     }
   }
@@ -351,6 +360,33 @@ export class ChartController {
     this.engine.setHistoryState(s);
   }
 
+  /**
+   * Toolbar zoom (P4): change the visible bar count by the wheel factor (1.18),
+   * anchored at the RIGHT EDGE — the newest visible bar stays the newest visible
+   * bar (`off + cnt` end pinned; at the live edge this keeps the view pinned to
+   * live). `dir 1` = zoom in (fewer bars), `-1` = zoom out; `cnt` clamps to
+   * [MIN_VISIBLE, n] exactly as the engine wheel path does.
+   */
+  zoomBy(dir: 1 | -1): void {
+    const { off, cnt, total: n } = this.engine.getVisibleRange();
+    if (n === 0) return;
+    const nc = Math.round(Math.min(n, Math.max(MIN_VISIBLE, dir === 1 ? cnt / ZOOM_FACTOR : cnt * ZOOM_FACTOR)));
+    // Pin the RIGHT EDGE (`end = off + cnt`, the newest visible bar): grow/shrink LEFTWARD.
+    // When zooming out would run the left edge past the loaded left boundary, `off` clamps to 0
+    // and `cnt` shrinks to the available left span (`end`) rather than the window sliding RIGHT
+    // toward live — so the newest visible bar never moves. At the live edge `end === n`, so
+    // `off` stays pinned and `cnt` grows toward `n` (still at live).
+    const end = off + cnt;
+    const off2 = Math.max(0, end - nc);
+    this.engine.setView({ off: off2, cnt: end - off2 });
+    // Zoom-out whose leftward growth is capped by the loaded left boundary (off clamped to 0)
+    // can't show the requested older span — mirror the wheel zoom-out gesture and fire the
+    // "load older history" intent (§4.9) so repeated '-' pages older bars in instead of the
+    // window sliding right. Covers both the fully-visible short seed and a scrolled-back view
+    // whose left edge has reached bar 0.
+    if (dir === -1 && off2 === 0) this.emitOlderIntent();
+  }
+
   jumpToLive(): void {
     // Snap to the live edge PRESERVING the current zoom — the return-to-live chip
     // must not recompute the 60%-of-buffer seed view, which over a paged-up buffer
@@ -399,9 +435,19 @@ export class ChartController {
     for (const cb of this.historyListeners) cb();
   }
 
-  /** Explicit user "load older history" gesture (wheel past the left edge, §4.9). */
+  /** Explicit user "load older history" gesture (wheel/drag past the left edge or
+   *  toolbar zoom-out on a fully-visible buffer, §4.9). */
   onOlderHistoryIntent(cb: () => void): () => void {
-    return this.engine.onOlderHistoryIntent(cb);
+    const offEngine = this.engine.onOlderHistoryIntent(cb);
+    this.olderIntentListeners.add(cb);
+    return () => {
+      offEngine();
+      this.olderIntentListeners.delete(cb);
+    };
+  }
+
+  private emitOlderIntent(): void {
+    for (const cb of this.olderIntentListeners) cb();
   }
 
   setOhlcSink(fn: ((bar: MinuteBar | null) => void) | null): void {
@@ -440,6 +486,7 @@ export class ChartController {
     }
     this.aggBuffer = [];
     this.engine.setBars(this.aggBuffer);
+    this.engine.setSeeded(false); // close the draw gate until the next history seed (P3)
     this.engine.setHistoryState('idle');
     this.generation += 1;
     return this.generation;

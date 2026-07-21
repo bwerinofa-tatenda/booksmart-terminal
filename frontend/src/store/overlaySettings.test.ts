@@ -28,7 +28,7 @@ describe('overlaySettings defaults', () => {
     expect(s.keyLevelsGear.density).toBe('clustered');
     expect(s.cobGear).toEqual({ minBlockSize: 0, dedupEpsilonTicks: 3 });
     expect(s.largeTradesGear.sizeMode).toBe('relative'); // D10 default
-    expect(s.stackPullGear).toEqual({ lookbackMin: 30, maxMarks: 50, atKeyLevelOnly: false });
+    expect(s.stackPullGear).toEqual({ lookbackMin: 30, maxMarks: 50, atKeyLevelOnly: false, minSize: 0 });
     expect(s.gexGear).toEqual({ dte: 'follow', showZeroGamma: true });
   });
 });
@@ -153,6 +153,16 @@ describe('overlaySettings re-base (defaultsRev)', () => {
     expect(migrated.byProduct.nq).toEqual(OVERLAY_DEFAULTS);
     // a non-object / missing byProduct → fresh defaults
     expect(migrateOverlaySettings('junk').byProduct.gc).toEqual(OVERLAY_DEFAULTS);
+  });
+});
+
+describe('stackPullGear.minSize (P1 threshold knob)', () => {
+  it('defaults 0, coerces junk / negatives to 0, and keeps a valid value', () => {
+    expect(OVERLAY_DEFAULTS.stackPullGear.minSize).toBe(0);
+    expect(withOverlayDefaults({}).stackPullGear.minSize).toBe(0);
+    expect(withOverlayDefaults({ stackPullGear: { minSize: NaN } } as never).stackPullGear.minSize).toBe(0);
+    expect(withOverlayDefaults({ stackPullGear: { minSize: -5 } } as never).stackPullGear.minSize).toBe(0);
+    expect(withOverlayDefaults({ stackPullGear: { minSize: 400 } } as never).stackPullGear.minSize).toBe(400);
   });
 });
 

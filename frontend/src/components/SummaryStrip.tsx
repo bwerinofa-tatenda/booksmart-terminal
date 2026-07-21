@@ -9,9 +9,10 @@ export interface SummaryStripProps {
   /** Show the LIVE pulse dot (default true). */
   live?: boolean;
   /** Market state (from `useMarketState().open`): true → green pulsing LIVE,
-   *  false → red steady MARKET CLOSED. Omitted → the legacy static LIVE badge
-   *  (dev-only surfaces without the product/data contexts). */
-  marketOpen?: boolean;
+   *  false → red steady MARKET CLOSED, null → neutral idle dot (no frame seen for
+   *  this product yet — suppresses the product-switch flash). Omitted → the legacy
+   *  static LIVE badge (dev-only surfaces without the product/data contexts). */
+  marketOpen?: boolean | null;
   /** Muted note after the LIVE label. */
   note?: string;
   /** Freshness annotation (e.g. "AS OF FRI 20:59 UTC") — the last-info timestamp for a
@@ -25,16 +26,22 @@ export interface SummaryStripProps {
  *  static design-era LIVE label. */
 export function SummaryStrip({ title, children, live = true, marketOpen, note, asOf }: SummaryStripProps) {
   const closed = marketOpen === false;
+  // null = no killzone frame seen for this product yet → neutral (idle dot, no
+  // LIVE / no MARKET CLOSED word) so a product switch doesn't flash MARKET CLOSED.
+  const neutral = marketOpen === null;
+  const label = neutral ? '' : closed ? 'MARKET CLOSED' : 'LIVE';
   return (
     <div className="strip">
       <span className="title">{title}</span>
       {children}
       {live && (
         <span className="live">
-          <span className={closed ? 'dot down' : 'dot'} data-testid="live-dot" />
-          {closed ? 'MARKET CLOSED' : 'LIVE'}
-          {note !== undefined && <span className="low"> · {note}</span>}
-          {asOf !== undefined && <span className="low"> · {asOf}</span>}
+          <span className={neutral ? 'dot idle' : closed ? 'dot down' : 'dot'} data-testid="live-dot" />
+          {label}
+          {/* the ` · ` separator FOLLOWS a word — drop the leading dot when the label is
+              empty (neutral state) so the strip never shows a dangling '· note'. */}
+          {note !== undefined && <span className="low">{label ? ' · ' : ''}{note}</span>}
+          {asOf !== undefined && <span className="low">{label || note !== undefined ? ' · ' : ''}{asOf}</span>}
         </span>
       )}
     </div>

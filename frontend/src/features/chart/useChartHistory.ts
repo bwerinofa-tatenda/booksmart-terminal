@@ -82,15 +82,24 @@ export function useChartHistory(
         .then((reply) => {
           if (controller.currentGeneration() !== gen) return; // product changed
           const bars = barsFromReply(reply);
-          if (bars.length > 0) {
-            if (isReconnect) controller.rehydrateMinuteHistory(bars);
-            else controller.replaceMinuteHistory(bars);
-          }
+          // Open the P3 draw gate on load COMPLETION — even an EMPTY reply (no history
+          // exists) must seed via replaceMinuteHistory([]), or the pane stays blank
+          // forever while live ticks silently accrue. A reconnect re-hydrate preserves
+          // the viewport (empty = no-op; the gate was already opened by the initial load).
+          if (isReconnect) controller.rehydrateMinuteHistory(bars);
+          else controller.replaceMinuteHistory(bars);
           // Re-arm from the ACTIVE domain: this minute reply must never flip a 1D
           // chart's daily-cursor arming (arms from daily when 1D is active instead).
           armFromActiveDomain();
         })
-        .catch(armFromActiveDomain);
+        .catch(() => {
+          if (controller.currentGeneration() !== gen) return; // stale failure — leave the shared controller untouched
+          // A FAILED initial load still opens the draw gate (degraded-but-visible: the
+          // live-accrued bars paint) instead of a permanently blank pane; a reconnect
+          // failure needs no seed (the initial load already opened the gate).
+          if (!isReconnect) controller.replaceMinuteHistory([]);
+          armFromActiveDomain();
+        });
     });
 
     const pageOlder = () => {

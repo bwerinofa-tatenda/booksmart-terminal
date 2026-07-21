@@ -56,8 +56,9 @@
 .sig-target span { color: var(--ink-low); font-size: 0.53125rem; letter-spacing: .06em; min-width: 20px; }
 .sig-target b { color: var(--ink-mid); }
 
-.sig-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.sig-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .sig-tag { font-size: 0.5rem; letter-spacing: .04em; color: var(--ink-low); border: 1px solid var(--line); padding: 1px 4px; border-radius: 2px; }
+.sig-date { font-size: 0.5rem; letter-spacing: .04em; color: var(--ink-low); }
 
 .sig-reason-toggle { display: inline-flex; align-items: center; gap: 3px; background: none; border: none; color: var(--ink-mid); font: inherit; font-size: 0.5625rem; letter-spacing: .04em; cursor: pointer; padding: 0; }
 .sig-reason-toggle .rot { transform: rotate(90deg); }

@@ -120,3 +120,89 @@ describe('card Decision section', () => {
     expect(panel?.textContent).toContain('declared HIGH');
   });
 });
+
+describe('card creation date + all-targets-hit column (P2)', () => {
+  // The three board columns render in fixed order: ACTIVE·WAITING / HIT / INVALIDATED.
+  const cols = (container: HTMLElement) => container.querySelectorAll('.sig-col');
+  // The status chip is the LAST `.badge` in the card head (side badge is first).
+  const chip = (col: Element) => {
+    const badges = col.querySelectorAll('.sig-card .sig-head .badge');
+    return badges[badges.length - 1]?.textContent ?? null;
+  };
+
+  it('fixed epoch renders the creation date as DD MMM HH:MM in CAT', () => {
+    // 1_780_000_000s = 2026-05-28T20:26:40Z → Africa/Harare (UTC+2) = "28 May 22:26".
+    seed(baseRaw());
+    const { container } = board();
+    expect(container.querySelector('.sig-date')?.textContent).toBe('28 May 22:26');
+  });
+
+  it('absent timestamp → no date rendered (no fabricated date)', () => {
+    seed(baseRaw({ timestamp: null }));
+    const { container } = board();
+    expect(container.querySelector('.sig-date')).toBeNull();
+  });
+
+  it('a non-May month keeps MMM 3-wide (September → "Sep", not en-GB "Sept")', () => {
+    // 1_789_000_000s = 2026-09-10T00:26:40Z → Africa/Harare (UTC+2) = "10 Sep 02:26";
+    // en-GB CLDR abbreviates September as "Sept" (4), so MMM must be sliced to 3.
+    seed(baseRaw({ timestamp: 1_789_000_000 }));
+    const { container } = board();
+    expect(container.querySelector('.sig-date')?.textContent).toBe('10 Sep 02:26');
+  });
+
+  it('all targets hit but stale ACTIVE status → HIT column with the HIT chip', () => {
+    seed(baseRaw({ status: 'ACTIVE', targets: [{ label: 'T1', price: 2660, hit: true }] }));
+    const { container } = board();
+    const c = cols(container);
+    expect(c[0].querySelectorAll('.sig-card')).toHaveLength(0); // ACTIVE·WAITING empty
+    expect(c[1].querySelectorAll('.sig-card')).toHaveLength(1); // HIT holds it
+    expect(chip(c[1])).toBe('HIT'); // chip shows the derived HIT variant
+  });
+
+  it('one unhit target → stays in the ACTIVE column with the ACTIVE chip', () => {
+    seed(
+      baseRaw({
+        status: 'ACTIVE',
+        targets: [
+          { label: 'T1', price: 2660, hit: true },
+          { label: 'T2', price: 2670, hit: false },
+        ],
+      }),
+    );
+    const { container } = board();
+    const c = cols(container);
+    expect(c[0].querySelectorAll('.sig-card')).toHaveLength(1); // ACTIVE·WAITING
+    expect(c[1].querySelectorAll('.sig-card')).toHaveLength(0); // HIT empty
+    expect(chip(c[0])).toBe('ACTIVE');
+  });
+
+  it('INVALIDATED with all targets hit stays INVALIDATED (precedence)', () => {
+    seed(baseRaw({ status: 'INVALIDATED', targets: [{ label: 'T1', price: 2660, hit: true }] }));
+    const { container } = board();
+    const c = cols(container);
+    expect(c[1].querySelectorAll('.sig-card')).toHaveLength(0); // NOT the HIT column
+    expect(c[2].querySelectorAll('.sig-card')).toHaveLength(1); // INVALIDATED
+    expect(chip(c[2])).toBe('INVALIDATED');
+  });
+
+  it('timeline row time is pinned to CAT, not the host TZ', () => {
+    // The row time must agree with the card's CAT creation stamp on ANY host. Under a non-CAT
+    // host TZ, a host-local time would drift: 1_789_000_000s = 02:26:40 CAT but 20:26:40 in NY.
+    const original = process.env.TZ;
+    process.env.TZ = 'America/New_York';
+    try {
+      seed(baseRaw());
+      const events = new Map([
+        ['SIG-1', [{ timestamp: 1_789_000_000, updateType: 'TARGET_HIT', targetIndex: 0 }]],
+      ]);
+      const { container } = renderShell(<SignalBoard product="gc" events={events} decimals={1} />, {
+        ds: createFakeDataSource(),
+      });
+      expect(container.querySelector('.sig-tl-ts')?.textContent).toBe('02:26:40');
+    } finally {
+      if (original === undefined) delete process.env.TZ;
+      else process.env.TZ = original;
+    }
+  });
+});

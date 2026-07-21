@@ -44,4 +44,22 @@ describe('SummaryStrip', () => {
     expect(screen.getByText('LIVE')).toBeInTheDocument();
     expect(screen.getByTestId('live-dot')).not.toHaveClass('down');
   });
+
+  it('marketOpen=null renders neutral: idle dot, no LIVE, no MARKET CLOSED', () => {
+    render(<SummaryStrip title="FLOW" marketOpen={null} />);
+    expect(screen.queryByText('LIVE')).toBeNull();
+    expect(screen.queryByText('MARKET CLOSED')).toBeNull();
+    const dot = screen.getByTestId('live-dot');
+    expect(dot).toHaveClass('idle');
+    expect(dot).not.toHaveClass('down');
+  });
+
+  it('marketOpen=null with a note has NO dangling separator (empty label → no leading ·)', () => {
+    render(<SummaryStrip title="FLOW" marketOpen={null} note="range picker on expand" />);
+    expect(screen.queryByText('LIVE')).toBeNull();
+    expect(screen.queryByText('MARKET CLOSED')).toBeNull();
+    // Exact match: the note is NOT prefixed by a dangling '· ' in the neutral state
+    // (pre-fix the span read '· range picker on expand', so an exact match would fail).
+    expect(screen.getByText('range picker on expand')).toBeInTheDocument();
+  });
 });

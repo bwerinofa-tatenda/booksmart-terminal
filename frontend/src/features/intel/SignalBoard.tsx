@@ -12,9 +12,9 @@ import { Check, ChevronRight, X } from 'lucide-react';
 import { Badge } from '../../components/Badge';
 import { EmptyState } from '../../components/EmptyState';
 import { ModuleCard } from '../../components/ModuleCard';
-import { fmtPrice, fmtTs } from '../../products/format';
+import { fmtPrice } from '../../products/format';
 import type { ProductId } from '../../products/registry';
-import { type SignalCard as SignalCardT, type SignalStatus, useSignalStore } from '../../store/signals';
+import { derivedStatus, type SignalCard as SignalCardT, type SignalStatus, useSignalStore } from '../../store/signals';
 import { parseEmissionDecision } from './decision';
 import { DecisionPanel } from './DecisionPanel';
 import { parsePlacementPath } from './placementPath';
@@ -42,6 +42,42 @@ function sideOf(signalType: string): { glyph: string; variant: 'bull' | 'bear' |
   return { glyph: '●', variant: 'neut' };
 }
 
+/** House display TZ — operator-local CAT, matching the chart axis + shell clocks (no DST);
+ *  see chart engine axes.ts `axisTimeFormatter`. */
+const SIGNAL_DATE_FMT = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Africa/Harare',
+  day: '2-digit',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+
+/** Signal creation stamp `DD MMM HH:MM` (CAT); `null` when absent — no fabricated date.
+ *  Built from parts so the output is exactly `DD MMM HH:MM` (no locale comma separator).
+ *  Month sliced to 3 — en-GB abbreviates September as "Sept" (4), but MMM is 3-wide. */
+function fmtSignalDate(epochSeconds: number | null): string | null {
+  if (epochSeconds == null || !Number.isFinite(epochSeconds)) return null;
+  const parts = SIGNAL_DATE_FMT.formatToParts(new Date(epochSeconds * 1000));
+  const get = (t: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === t)?.value ?? '';
+  return `${get('day')} ${get('month').slice(0, 3)} ${get('hour')}:${get('minute')}`;
+}
+
+/** Timeline-event time `HH:MM:SS` — pinned to the house TZ (CAT) like the creation stamp, so
+ *  the row time stays consistent with the card's CAT date (bare `fmtTs` follows the host TZ). */
+const SIGNAL_TS_FMT = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Africa/Harare',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false,
+});
+
+function fmtSignalTs(epochSeconds: number | null): string {
+  if (epochSeconds == null || !Number.isFinite(epochSeconds)) return '—';
+  return SIGNAL_TS_FMT.format(new Date(epochSeconds * 1000));
+}
+
 function TimelineRow({ ev }: { ev: SignalEventRow }) {
   const icon =
     ev.updateType === 'TARGET_HIT' ? (
@@ -58,7 +94,7 @@ function TimelineRow({ ev }: { ev: SignalEventRow }) {
       {/* target_index is 0-based on the wire; label T1/T2 to match the target cards. */}
       {ev.targetIndex !== null && <span className="sig-tl-idx">T{ev.targetIndex + 1}</span>}
       <span className="sp" />
-      <span className="sig-tl-ts">{fmtTs(ev.timestamp)}</span>
+      <span className="sig-tl-ts">{fmtSignalTs(ev.timestamp)}</span>
     </div>
   );
 }
@@ -75,7 +111,10 @@ function SignalCard({
   const [showReasoning, setShowReasoning] = useState(false);
   const [showDecision, setShowDecision] = useState(false);
   const side = sideOf(signal.signalType);
-  const st = statusVariant(signal.status);
+  // Derive the shown status (HIT once every target is hit) without mutating the stored wire status.
+  const shownStatus = derivedStatus(signal);
+  const st = statusVariant(shownStatus);
+  const createdAt = fmtSignalDate(signal.timestamp);
   // Parse the decision ONCE (the header recipe chip needs it even while the "▸ Decision"
   // section is collapsed; the expanded DecisionPanel reuses the same view).
   const decisionView = useMemo(
@@ -101,7 +140,7 @@ function SignalCard({
         )}
         <span className="sp" />
         <Badge variant={st.variant} className={st.cls}>
-          {signal.status}
+          {shownStatus}
         </Badge>
       </div>
 
@@ -131,6 +170,7 @@ function SignalCard({
       )}
 
       <div className="sig-tags">
+        {createdAt !== null && <span className="sig-date num">{createdAt}</span>}
         {signal.aiProvider !== '' && <span className="sig-tag num">{signal.aiProvider}</span>}
         {signal.aiModel !== '' && <span className="sig-tag num">{signal.aiModel}</span>}
       </div>
@@ -230,9 +270,14 @@ export function SignalBoard({
 }) {
   const signals = useSignalStore((s) => s.byProduct[product] ?? EMPTY);
 
-  const activeWaiting = signals.filter((s) => s.status !== 'HIT' && s.status !== 'INVALIDATED');
-  const hit = signals.filter((s) => s.status === 'HIT');
-  const invalidated = signals.filter((s) => s.status === 'INVALIDATED');
+  // Bucket by the DERIVED status (all-targets-hit → HIT) — see `derivedStatus`; the store's
+  // wire status is left untouched so a later wire flip stays consistent.
+  const activeWaiting = signals.filter((s) => {
+    const ds = derivedStatus(s);
+    return ds !== 'HIT' && ds !== 'INVALIDATED';
+  });
+  const hit = signals.filter((s) => derivedStatus(s) === 'HIT');
+  const invalidated = signals.filter((s) => derivedStatus(s) === 'INVALIDATED');
 
   return (
     <ModuleCard

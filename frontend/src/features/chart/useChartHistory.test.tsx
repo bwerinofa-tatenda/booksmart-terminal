@@ -556,3 +556,59 @@ describe('useChartHistory — 1D daily paging disarms on zero progress', () => {
     expect(h.dailyScrollBack()).toBeDefined(); // still armed
   });
 });
+
+describe('useChartHistory — initial minute load seeds the draw gate on completion (P3)', () => {
+  it('an EMPTY initial reply still opens the seeded gate (degraded-but-visible, not blank forever)', async () => {
+    const { ds, initialCall } = makeDataSource();
+    const controller = makeController();
+    // The OHLC sink is fed the last bar on a painted draw, `null` on the empty-pane path —
+    // so it reads out whether the P3 seeded gate is open (mirrors ChartController's test).
+    const sink = vi.fn();
+    controller.setOhlcSink(sink);
+    renderHook(() => useChartHistory(controller, 'gc', '5M'), { wrapper: makeWrapper(ds) });
+
+    // A live trade accrues a developing bar BEFORE the reply lands; the gate is still
+    // unseeded (product reset), so the buffer paints nothing yet.
+    act(() => {
+      controller.applyTrade({ trade_id: 'a', price: 100, volume: 1, side: 'BUY', exchange_timestamp: T0 });
+    });
+    sink.mockClear();
+    controller.getEngine().draw();
+    expect(sink).toHaveBeenLastCalledWith(null); // unseeded → nothing painted
+
+    // The initial load completes EMPTY (no history exists) → the gate MUST open, or the
+    // pane would stay blank forever while live ticks keep accruing.
+    await act(async () => {
+      const init = initialCall('gc');
+      if (!init) throw new Error('no initial gc load issued');
+      init.settled = true;
+      init.resolve({ bars: [] });
+    });
+    sink.mockClear();
+    controller.getEngine().draw();
+    expect(sink).toHaveBeenLastCalledWith(expect.objectContaining({ time: expect.any(Number) }));
+  });
+
+  it('a FAILED initial reply opens the gate too (live bars paint) instead of a permanently blank pane', async () => {
+    const { ds, initialCall } = makeDataSource();
+    const controller = makeController();
+    const sink = vi.fn();
+    controller.setOhlcSink(sink);
+    renderHook(() => useChartHistory(controller, 'gc', '5M'), { wrapper: makeWrapper(ds) });
+
+    act(() => {
+      controller.applyTrade({ trade_id: 'a', price: 100, volume: 1, side: 'BUY', exchange_timestamp: T0 });
+    });
+
+    // The initial get_bars REJECTS (DB hiccup / timeout) while the WS stays connected.
+    await act(async () => {
+      const init = initialCall('gc');
+      if (!init) throw new Error('no initial gc load issued');
+      init.settled = true;
+      init.reject(new Error('rpc error'));
+    });
+    sink.mockClear();
+    controller.getEngine().draw();
+    expect(sink).toHaveBeenLastCalledWith(expect.objectContaining({ time: expect.any(Number) }));
+  });
+});

@@ -94,6 +94,12 @@ export class ChartEngine {
   /** MARKET CLOSED watermark gate (round-4 FIX 6) — same closed signal as the
    *  status dot / killzone chip, fed via `setMarketClosed`. */
   private marketClosed = false;
+  /** Draw gate (P3 giant-candle suppression): the pane renders the empty-pane path
+   *  until a HISTORY seed lands, even if live ticks have already accrued bars. Starts
+   *  unseeded (kills the flash on hard reload / product switch); the controller flips
+   *  it true on `replaceMinuteHistory` / `rehydrateMinuteHistory` / `replaceDailyHistory`
+   *  and false on `resetForProduct`. */
+  private seeded = false;
   private decimals = 2;
   private historyState: HistoryState = 'idle';
   private hoverI = -1;
@@ -259,6 +265,13 @@ export class ChartEngine {
   /** Market-closed watermark gate (round-4 FIX 6) — mirrors the flag setters. */
   setMarketClosed(closed: boolean): void {
     this.marketClosed = closed;
+    this.invalidate();
+  }
+
+  /** Draw gate (P3): unseeded → the empty-pane path even with bars in the buffer;
+   *  the first history seed lets the merged buffer paint at once. */
+  setSeeded(seeded: boolean): void {
+    this.seeded = seeded;
     this.invalidate();
   }
 
@@ -715,8 +728,10 @@ export class ChartEngine {
     const vc = this.view.cnt > 0 ? Math.min(this.view.cnt, n) : n;
     const vo = Math.max(0, Math.min(this.view.off, n - vc));
     this.view = { off: vo, cnt: vc };
-    if (n === 0) {
-      // nothing to draw yet — clear the gutter + OHLC and bail.
+    if (n === 0 || !this.seeded) {
+      // Empty-pane path: no bars yet, OR unseeded (live ticks accrued ahead of the
+      // history seed — P3 giant-candle gate). Clear the gutter + OHLC and bail; the
+      // buffer still fills, so the first seed paints it all at once.
       this.gutter.innerHTML = '';
       this.ohlcSink?.(null);
       this.syncAffordances();

@@ -3,4 +3,6 @@
 .live{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:0.59375rem;letter-spacing:.14em;color:var(--ink-mid);font-family:var(--font-mono)}
 .live .dot{width:6px;height:6px;border-radius:50%;background:var(--bull)}
 .live .dot.down{background:var(--bear);box-shadow:0 0 0 3px color-mix(in srgb,var(--bear) 18%,transparent);animation:none}
+/* neutral: no killzone frame seen for this product yet → dim, no glow, no pulse */
+.live .dot.idle{background:var(--ink-low);box-shadow:none;animation:none}
 @media (prefers-reduced-motion:no-preference){.live .dot{animation:pulse 2s infinite}@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}}

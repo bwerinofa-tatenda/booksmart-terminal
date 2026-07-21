@@ -7,6 +7,7 @@ const gear = (over: Partial<StackPullGear> = {}): StackPullGear => ({
   lookbackMin: 30,
   maxMarks: 50,
   atKeyLevelOnly: false,
+  minSize: 0,
   ...over,
 });
 
@@ -55,5 +56,34 @@ describe('composeStackPull', () => {
     const out = composeStackPull({ markers, gear: gear({ atKeyLevelOnly: true }), nowSec: 1200 });
     expect(out).toHaveLength(1);
     expect(out[0].px).toBe(2651);
+  });
+
+  it('drops below-minSize events, keeps at-threshold (abs(dv) >= minSize)', () => {
+    const markers = [
+      m({ ts: 100, price: 2650, volumeDelta: 100 }), // abs 100 < 300 → dropped
+      m({ ts: 200, price: 2651, volumeDelta: -300 }), // abs 300 >= 300 → kept
+      m({ ts: 300, price: 2652, volumeDelta: 500 }), // above → kept
+    ];
+    const out = composeStackPull({ markers, gear: gear({ minSize: 300 }), nowSec: 400 });
+    expect(out.map((o) => o.px)).toEqual([2652, 2651]); // newest-first, 2650 dropped
+  });
+
+  it('treats a legacy gear with no minSize as 0 (un-migrated same-version rehydrate)', () => {
+    // pre-P1 persisted gears lack `minSize`; the compose read heals it to 0 (keep all).
+    const legacy = { lookbackMin: 30, maxMarks: 50, atKeyLevelOnly: false } as StackPullGear;
+    const markers = [m({ ts: 100, price: 2650, volumeDelta: 5 }), m({ ts: 200, price: 2651, volumeDelta: -900 })];
+    const out = composeStackPull({ markers, gear: legacy, nowSec: 300 });
+    expect(out.map((o) => o.px)).toEqual([2651, 2650]); // nothing dropped — absent minSize === 0
+  });
+
+  it('below-minSize events do not consume the maxMarks cap', () => {
+    const markers = [
+      m({ ts: 100, price: 2650, volumeDelta: 400 }), // kept
+      m({ ts: 200, price: 2651, volumeDelta: 400 }), // kept
+      m({ ts: 300, price: 2652, volumeDelta: 50 }), // newest — dropped, must not eat a slot
+    ];
+    const out = composeStackPull({ markers, gear: gear({ minSize: 100, maxMarks: 2 }), nowSec: 400 });
+    expect(out).toHaveLength(2);
+    expect(out.map((o) => o.px)).toEqual([2651, 2650]); // both above-min survive; the dropped newest freed no cap
   });
 });

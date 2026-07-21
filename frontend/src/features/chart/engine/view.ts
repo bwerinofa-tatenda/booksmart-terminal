@@ -9,8 +9,8 @@ import type { ViewState } from './types';
 
 /** Minimum visible bars when zooming (mockup wheel `Math.max(30, …)`). */
 export const MIN_VISIBLE = 30;
-/** Zoom factor per wheel step (D12). */
-const ZOOM_FACTOR = 1.18;
+/** Zoom factor per wheel step (D12); shared with the toolbar zoom buttons (P4). */
+export const ZOOM_FACTOR = 1.18;
 /** Pan fraction of the visible window per wheel step (D12). */
 const PAN_FRACTION = 0.08;
 

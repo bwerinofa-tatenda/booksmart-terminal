@@ -19,7 +19,11 @@ import { useMarketState } from './useMarketState';
 export function KillzoneChip() {
   const { name, open } = useMarketState();
 
-  // Closed = stale OR absent (both are `!open` per useMarketState) → the no-data dash.
-  if (!open) return <Chip k="KZ">—</Chip>;
+  // Tristate: only a FRESH frame (open === true) shows the session name. Both null
+  // (no frame yet → neutral, the product-switch window) and false (a seen frame gone
+  // stale → closed) render the same no-data dash — but they are DISTINCT states, so the
+  // guard is an explicit `!== true`, not a `!open` truthiness that would silently treat
+  // any future closed-specific rendering as also covering the neutral window.
+  if (open !== true) return <Chip k="KZ">—</Chip>;
   return <Chip k="KZ">{name ?? '—'}</Chip>;
 }

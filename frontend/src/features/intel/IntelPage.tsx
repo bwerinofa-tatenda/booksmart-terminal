@@ -17,7 +17,7 @@ import { useMarketState } from '../../shell/useMarketState';
 import { KillzoneChip } from '../../shell/KillzoneChip';
 import { useProduct, useProductFacts } from '../../products/productContext';
 import type { ProductId } from '../../products/registry';
-import { type SignalCard, useSignalStore } from '../../store/signals';
+import { derivedStatus, type SignalCard, useSignalStore } from '../../store/signals';
 import { BriefsReader } from './BriefsReader';
 import { GatedAttempts } from './GatedAttempts';
 import { SignalBoard } from './SignalBoard';
@@ -51,13 +51,22 @@ function IntelDashboard({ product }: { product: ProductId }) {
     ? `${ageLabel(latestBrief.createdAt, nowMs)} · ${latestBrief.briefType}`
     : '—';
 
-  const activeCount = signals.filter((s) => s.status !== 'HIT' && s.status !== 'INVALIDATED').length;
+  // Count/outcome off the DERIVED status (all-targets-hit → HIT), matching the SignalBoard
+  // buckets exactly — otherwise a stale-ACTIVE-but-all-TPs-hit signal shows HIT on the board
+  // while the strip counts it ACTIVE and omits it from LAST OUTCOME.
+  const activeCount = signals.filter((s) => {
+    const st = derivedStatus(s);
+    return st !== 'HIT' && st !== 'INVALIDATED';
+  }).length;
 
   const lastOutcome = useMemo(() => {
     const terminal = signals
-      .filter((s) => s.status === 'HIT' || s.status === 'INVALIDATED')
+      .filter((s) => {
+        const st = derivedStatus(s);
+        return st === 'HIT' || st === 'INVALIDATED';
+      })
       .sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0));
-    return terminal.length > 0 ? terminal[0].status : '—';
+    return terminal.length > 0 ? derivedStatus(terminal[0]) : '—';
   }, [signals]);
 
   const market = useMarketState();

@@ -53,6 +53,9 @@ export interface StackPullGear {
   lookbackMin: number;
   maxMarks: number;
   atKeyLevelOnly: boolean;
+  /** drop events with `abs(volumeDelta)` below this before the cap (0 = off);
+   *  optional — pre-existing persisted gears lack it (→ the `0` default). */
+  minSize?: number;
 }
 export interface GexGear {
   dte: GexDte;
@@ -120,7 +123,7 @@ export const OVERLAY_DEFAULTS: ProductOverlaySettings = {
   keyLevelsGear: { density: 'clustered', showLiquidity: true, showStructural: true, vpLookback: 'SESSION', history: 'structural_liq' },
   cobGear: { minBlockSize: 0, dedupEpsilonTicks: 3 },
   largeTradesGear: { minPrintSize: 0, sizeMode: 'relative', staticPx: 8, ftBadges: true },
-  stackPullGear: { lookbackMin: 30, maxMarks: 50, atKeyLevelOnly: false },
+  stackPullGear: { lookbackMin: 30, maxMarks: 50, atKeyLevelOnly: false, minSize: 0 },
   gexGear: { dte: 'follow', showZeroGamma: true },
   sessionsGear: { SYDNEY: true, ASIA: true, LONDON: true, NEW_YORK: true },
   pinsGear: { absorption: true, sweeps: true, reactions: true, signals: true, sizeMode: 'relative' },
@@ -203,6 +206,10 @@ export function withOverlayDefaults(partial?: Partial<ProductOverlaySettings>): 
       lookbackMin: nonNeg(sp.lookbackMin, d.stackPullGear.lookbackMin),
       maxMarks: nonNeg(sp.maxMarks, d.stackPullGear.maxMarks),
       atKeyLevelOnly: bool(sp.atKeyLevelOnly, d.stackPullGear.atKeyLevelOnly),
+      // `minSize` is optional on the gear (pre-existing persisted gears lack it), so a
+      // literal `0` fallback keeps `nonNeg`'s `fallback: number` param satisfied —
+      // mirrors the `history` field's literal default above.
+      minSize: nonNeg(sp.minSize, 0),
     },
     gexGear: {
       dte: enumOf(gx.dte, GEX_DTES, d.gexGear.dte),
