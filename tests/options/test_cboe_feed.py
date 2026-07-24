@@ -203,3 +203,17 @@ def test_es_gth_is_open_any_weekday():
     et = timezone(__import__("datetime").timedelta(hours=-4))
     assert feed.is_market_open(datetime(2026, 3, 18, 3, 0, tzinfo=et)) is True  # overnight
     assert feed.is_market_open(datetime(2026, 3, 21, 3, 0, tzinfo=et)) is False  # Saturday
+
+
+def test_set_futures_price_source_post_construction():
+    """main.py injects the basis leg AFTER factory construction (F11 wiring):
+    a feed built without a source is stale; the setter flips it live."""
+    feed = CboeOptionsFeed(spec=_es_spec(), now_fn=lambda: _NOW)
+    snap = feed._snapshot_from_payload(_payload())
+    assert snap.spot_source == "stale"
+
+    feed.set_futures_price_source(lambda: (5010.0, _FUTURES_TS))
+    snap = feed._snapshot_from_payload(_payload())
+    assert snap.spot_source == "live"
+    assert snap.spot_price == 5010.0
+    assert _by_symbol(snap)["SPX260318C05000000"].strike == pytest.approx(5009.0)

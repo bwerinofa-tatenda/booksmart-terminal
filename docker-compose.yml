@@ -3,10 +3,91 @@ services:
     build: .
     env_file: .env.prod
     environment:
+      BOOKSMART_PROFILE: config/profiles/gc.yaml
+      TELEGRAM_BOT_TOKEN: "${GC_TELEGRAM_BOT_TOKEN:?set GC_TELEGRAM_BOT_TOKEN in .env.prod}"
+      GC_TELEGRAM_BOT_TOKEN: ""
+      ES_TELEGRAM_BOT_TOKEN: ""
+      NQ_TELEGRAM_BOT_TOKEN: ""
       DATABASE_URL: postgresql+asyncpg://booksmart:${DB_PASSWORD:-booksmart_dev}@timescaledb:5432/booksmart
       DATA_ROOT: /app/data
       NATS_URL: nats://nats:4222
+      BARS_NATS_URL: nats://nats:4222
       FEED_MODE: nats
+      WS_HOST: 0.0.0.0
+      # WS_AUTH_SECRET + WS_AUTH_PASSPHRASE_HASH arrive via env_file (.env.prod)
+      # ONLY — no ${} interpolation here: the scrypt hash contains $ segments that
+      # compose interpolation mangles. The server fail-closes (RuntimeError) if
+      # WS_AUTH_ENABLED is true and either value is missing.
+      WS_AUTH_ENABLED: "true"
+      WS_AUTH_ALLOWED_ORIGINS: "${WS_AUTH_ALLOWED_ORIGINS:-https://localhost}"
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+      rithmic-bridge:
+        condition: service_started
+    volumes:
+      - D:/booksmart-data:/app/data
+      - ./skills:/app/skills
+      - ./config:/app/config
+    restart: unless-stopped
+
+  booksmart-es:
+    build: .
+    env_file: .env.prod
+    environment:
+      BOOKSMART_PROFILE: config/profiles/es-draft.yaml
+      TELEGRAM_BOT_TOKEN: "${ES_TELEGRAM_BOT_TOKEN:?set ES_TELEGRAM_BOT_TOKEN in .env.prod}"
+      GC_TELEGRAM_BOT_TOKEN: ""
+      ES_TELEGRAM_BOT_TOKEN: ""
+      NQ_TELEGRAM_BOT_TOKEN: ""
+      DATABASE_URL: postgresql+asyncpg://booksmart:${DB_PASSWORD:-booksmart_dev}@timescaledb:5432/booksmart
+      DATA_ROOT: /app/data/es
+      NATS_URL: nats://nats:4222
+      BARS_NATS_URL: nats://nats:4222
+      FEED_MODE: nats
+      WS_HOST: 0.0.0.0
+      # WS_AUTH_SECRET + WS_AUTH_PASSPHRASE_HASH arrive via env_file (.env.prod)
+      # ONLY — no ${} interpolation here: the scrypt hash contains $ segments that
+      # compose interpolation mangles. The server fail-closes (RuntimeError) if
+      # WS_AUTH_ENABLED is true and either value is missing.
+      WS_AUTH_ENABLED: "true"
+      WS_AUTH_ALLOWED_ORIGINS: "${WS_AUTH_ALLOWED_ORIGINS:-https://localhost}"
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+      rithmic-bridge:
+        condition: service_started
+    volumes:
+      - D:/booksmart-data:/app/data
+      - ./skills:/app/skills
+      - ./config:/app/config
+    restart: unless-stopped
+
+  booksmart-nq:
+    build: .
+    env_file: .env.prod
+    environment:
+      BOOKSMART_PROFILE: config/profiles/nq-draft.yaml
+      TELEGRAM_BOT_TOKEN: "${NQ_TELEGRAM_BOT_TOKEN:?set NQ_TELEGRAM_BOT_TOKEN in .env.prod}"
+      GC_TELEGRAM_BOT_TOKEN: ""
+      ES_TELEGRAM_BOT_TOKEN: ""
+      NQ_TELEGRAM_BOT_TOKEN: ""
+      DATABASE_URL: postgresql+asyncpg://booksmart:${DB_PASSWORD:-booksmart_dev}@timescaledb:5432/booksmart
+      DATA_ROOT: /app/data/nq
+      NATS_URL: nats://nats:4222
+      BARS_NATS_URL: nats://nats:4222
+      FEED_MODE: nats
+      WS_HOST: 0.0.0.0
+      # WS_AUTH_SECRET + WS_AUTH_PASSPHRASE_HASH arrive via env_file (.env.prod)
+      # ONLY — no ${} interpolation here: the scrypt hash contains $ segments that
+      # compose interpolation mangles. The server fail-closes (RuntimeError) if
+      # WS_AUTH_ENABLED is true and either value is missing.
+      WS_AUTH_ENABLED: "true"
+      WS_AUTH_ALLOWED_ORIGINS: "${WS_AUTH_ALLOWED_ORIGINS:-https://localhost}"
     depends_on:
       timescaledb:
         condition: service_healthy
@@ -25,6 +106,11 @@ services:
     command: python -m booksmart.monitoring
     env_file: .env.prod
     environment:
+      BOOKSMART_PROFILE: config/profiles/gc.yaml
+      TELEGRAM_BOT_TOKEN: "${GC_TELEGRAM_BOT_TOKEN:?set GC_TELEGRAM_BOT_TOKEN in .env.prod}"
+      GC_TELEGRAM_BOT_TOKEN: ""
+      ES_TELEGRAM_BOT_TOKEN: ""
+      NQ_TELEGRAM_BOT_TOKEN: ""
       DATABASE_URL: postgresql+asyncpg://booksmart:${DB_PASSWORD:-booksmart_dev}@timescaledb:5432/booksmart
     depends_on:
       timescaledb:
@@ -57,6 +143,11 @@ services:
     env_file: .env.prod
     environment:
       NATS_URL: nats://nats:4222
+      GC_TELEGRAM_BOT_TOKEN: ""
+      ES_TELEGRAM_BOT_TOKEN: ""
+      NQ_TELEGRAM_BOT_TOKEN: ""
+      WS_AUTH_SECRET: ""
+      WS_AUTH_PASSPHRASE_HASH: ""
     depends_on:
       nats:
         condition: service_healthy
@@ -84,3 +175,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+    # Was the ONLY service without a restart policy: the 2026-07-20 03:27 SIGBUS
+    # crash (WSL2 bind-mount flakiness) left the DB down for hours while every
+    # app container kept running against it.
+    restart: unless-stopped

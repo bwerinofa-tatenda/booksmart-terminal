@@ -255,16 +255,29 @@ class SignalPathSampler:
 
         persist_now = activated_now
 
-        # 3. Extrema + MFE/MAE + target crosses (only once active).
-        new_cross = False
+        # 3. Measurement window boundary (§1.10 measurement horizon 3600s). A
+        # sample whose elapsed-since-activation has reached the horizon lies
+        # OUTSIDE the measurement window: it may TRIGGER the terminal but must not
+        # be folded into extrema / MFE / MAE / target crosses (those freeze at the
+        # last in-window sample). The termination threshold and the exclusion
+        # threshold are the same (``>= horizon_seconds``), so the terminal-
+        # triggering print is never measured.
+        past_horizon = False
         if path.get("state") == STATE_ACTIVE:
+            elapsed = _elapsed_seconds(path.get("activation_at"), timestamp)
+            if elapsed is not None and elapsed >= self.horizon_seconds:
+                past_horizon = True
+
+        # 4. Extrema + MFE/MAE + target crosses (only for in-window ACTIVE samples).
+        new_cross = False
+        if path.get("state") == STATE_ACTIVE and not past_horizon:
             self._update_extrema(path, p, timestamp)
             self._recompute_mfe_mae(path, is_long)
             new_cross = self._update_target_crosses(path, is_long, p, timestamp)
             if new_cross:
                 persist_now = True
 
-        # 4. Terminals in precedence order.
+        # 5. Terminals in precedence order.
         stop_p = _num(stop)
         if stop_p is not None:
             stop_hit = p <= stop_p if is_long else p >= stop_p
@@ -272,19 +285,24 @@ class SignalPathSampler:
                 self._finalize(path, TERMINAL_STOP_HIT, timestamp, p)
                 return SampleOutcome(True, True, TERMINAL_STOP_HIT, activated_now)
 
-        if path.get("state") == STATE_ACTIVE and self._ladder_complete(path):
+        if (
+            path.get("state") == STATE_ACTIVE
+            and not past_horizon
+            and self._ladder_complete(path)
+        ):
             self._finalize(path, TERMINAL_TARGET_LADDER_COMPLETE, timestamp, p)
             return SampleOutcome(True, True, TERMINAL_TARGET_LADDER_COMPLETE, activated_now)
 
-        if path.get("state") == STATE_ACTIVE:
-            elapsed = _elapsed_seconds(path.get("activation_at"), timestamp)
-            if elapsed is not None and elapsed >= self.horizon_seconds:
-                self._finalize(path, TERMINAL_HORIZON, timestamp, p)
-                return SampleOutcome(True, True, TERMINAL_HORIZON, activated_now)
+        if past_horizon:
+            self._finalize(path, TERMINAL_HORIZON, timestamp, p)
+            return SampleOutcome(True, True, TERMINAL_HORIZON, activated_now)
 
         if path.get("state") == STATE_PENDING:
             elapsed = _elapsed_seconds(path.get("emitted_at"), timestamp)
             if elapsed is not None and elapsed >= self.activation_timeout_seconds:
+                # Same boundary discipline: the timeout-triggering print
+                # terminalises ENTRY_NOT_TOUCHED but is not measured (a PENDING
+                # path never updates extrema, so activation/MFE/MAE stay null).
                 self._finalize(path, TERMINAL_ENTRY_NOT_TOUCHED, timestamp, p)
                 return SampleOutcome(True, True, TERMINAL_ENTRY_NOT_TOUCHED, activated_now)
 

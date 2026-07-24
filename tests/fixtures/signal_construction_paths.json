@@ -405,6 +405,121 @@
           2997.0
         ]
       ]
+    },
+    {
+      "signal_id": "130726NY6",
+      "signal_type": "LONG",
+      "session": "NY",
+      "decision_kind": "emitted",
+      "recipe": "S1_DEFENDED_REVERSAL",
+      "construction_primary_reason": null,
+      "p2_r": 1.5,
+      "tick": 0.1,
+      "emitted_at": "2026-07-13T14:05:00+00:00",
+      "emission_price": 100.0,
+      "entry_price": 100.0,
+      "stop": 95.0,
+      "targets": [
+        110.0,
+        120.0
+      ],
+      "entry_zone_low": 99.5,
+      "entry_zone_high": 100.5,
+      "payload_placement_path": {
+        "version": 1,
+        "state": "TERMINAL",
+        "emitted_at": "2026-07-13T14:05:00+00:00",
+        "emission_price": 100.0,
+        "entry_zone_low": 99.5,
+        "entry_zone_high": 100.5,
+        "activation_at": "2026-07-13T14:05:00+00:00",
+        "activation_price": 100.0,
+        "last_sample_at": "2026-07-13T14:05:02+00:00",
+        "last_sample_price": 102.0,
+        "sample_count": 3,
+        "min_price": 100.0,
+        "min_at": "2026-07-13T14:05:00+00:00",
+        "max_price": 103.0,
+        "max_at": "2026-07-13T14:05:01+00:00",
+        "mfe_points": 3.0,
+        "mfe_ticks": 30.0,
+        "mae_points": 0.0,
+        "mae_ticks": 0.0,
+        "planned_risk_points": 5.0,
+        "planned_risk_ticks": 50.0,
+        "t1_reward_points": 10.0,
+        "t1_reward_ticks": 100.0,
+        "target_crosses": [
+          {
+            "index": 0,
+            "planned_price": 110.0,
+            "first_cross_at": null,
+            "first_cross_price": null
+          },
+          {
+            "index": 1,
+            "planned_price": 120.0,
+            "first_cross_at": null,
+            "first_cross_price": null
+          }
+        ],
+        "terminal_at": "2026-07-13T14:05:03+00:00",
+        "terminal_price": 102.0,
+        "terminal_reason": "REVERSED"
+      },
+      "trades": [
+        [
+          "2026-07-13T14:05:00+00:00",
+          100.0
+        ],
+        [
+          "2026-07-13T14:05:01+00:00",
+          103.0
+        ],
+        [
+          "2026-07-13T14:05:02+00:00",
+          102.0
+        ],
+        [
+          "2026-07-13T14:05:04+00:00",
+          108.0
+        ]
+      ]
+    },
+    {
+      "signal_id": "130726NY7",
+      "signal_type": "LONG",
+      "session": "NY",
+      "decision_kind": "emitted",
+      "recipe": null,
+      "construction_primary_reason": null,
+      "p2_r": null,
+      "tick": 0.1,
+      "emitted_at": "2026-07-13T14:06:00+00:00",
+      "emission_price": 2500.0,
+      "entry_price": 2500.0,
+      "stop": 2498.0,
+      "targets": [
+        2503.0
+      ],
+      "entry_zone_low": 2499.5,
+      "entry_zone_high": 2500.5,
+      "payload_placement_path": null,
+      "trades": []
+    },
+    {
+      "signal_id": "130726LON8",
+      "signal_type": "SHORT",
+      "session": "LON",
+      "decision_kind": "shadow",
+      "eligible": false,
+      "recipe": "S3_TRAP_REVERSAL",
+      "construction_primary_reason": "H6_STOP_NOT_BEHIND_ANCHOR",
+      "p2_r": 1.0,
+      "tick": 0.1,
+      "emitted_at": null,
+      "payload_placement_path": null,
+      "trades": []
     }
   ]
 }

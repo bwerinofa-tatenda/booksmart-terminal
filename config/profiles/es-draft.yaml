@@ -1,23 +1,25 @@
-# ES DRAFT profile (WP8) — observation soak. mode: observe runs the FULL pipeline +
-# DB persistence but suppresses every outbound Telegram send, so the placeholder
-# delivery ids below never broadcast. Real ids are assigned when the operator's
-# supergroup / topics exist (OPERATOR-TODO §A) — the # TODO-OPERATOR lines.
-#
-# features.uoa is TRUE (2026-07-11, observe soak): the ES CME options-on-futures UOA
-# tap (§5.7) constructs + runs live discovery, and mode: observe still chokes every
-# outbound Telegram send — persistence only. The de-gold set landed first
-# (OPERATOR-TODO §H, all items resolved); the operator's market-open discovery-audit
-# + soak checklist is HARD STOP 4 (OPERATOR-TODO §B).
-meta: { id: es-draft, description: "ES observation soak - options first-class via CBOE, broadcasts suppressed" }
-instances:                         # v1: exactly one instance enforced
+meta:
+  id: es-draft
+  description: "ES observation soak - broadcasts suppressed"
+
+instances:
   - instance_id: es
     product: ES
     template: config/templates/es-draft.yaml
-    mode: observe                  # observe suppresses outbound Telegram sends
-    delivery:                      # slim map (plan A.6); ids assigned at provisioning
-      chat_id: "0"                 # TODO-OPERATOR: real supergroup chat id
-      tag_messages: true           # required in shared chats (per-product tag)
-      threads: { briefs: 0, signals: 0, news: 0 }   # TODO-OPERATOR: real topic thread ids
-    # decisions 9/14/15: options LIVE via CBOE; ES broadcasts equity news to the
-    # shared topic; cross-market sibling is NQ (WP7d). uoa true — observe soak.
-    features: { options: true, news: broadcast, uoa: true, cross_context: [NQ] }
+    mode: observe
+    delivery:
+      chat_id: "-1004419477368"
+      tag_messages: true
+      threads:
+        briefs: 2
+        signals: 4
+        news: 6
+        monitoring: 1
+    features:
+      options: true
+      news: fetch
+      uoa: true
+      cross_context:
+        - NQ
+      emission_decision: shadow
+      archetype_construction: shadow

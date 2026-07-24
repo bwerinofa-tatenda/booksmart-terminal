@@ -958,6 +958,34 @@ DOMAINS: dict[str, _DomainSpec] = {
     ),
 }
 
+# Domains whose SELECT projects only the wire-serialized columns; every name
+# listed MUST cover every attribute the domain's normalizer reads (guarded by
+# tests/websocket/test_history_specialists.py). specialist_findings excludes
+# the unbounded audit columns (report, missing_cross_inputs, raw) that
+# _load_rows previously dragged out of the database and discarded
+# (ultra-review 2026-07-20).
+_WIRE_COLUMNS: dict[str, tuple[str, ...]] = {
+    "specialist_findings": (
+        "generated_at",
+        "cycle_id",
+        "panel_id",
+        "specialist_key",
+        "bias",
+        "state",
+        "trajectory",
+        "confidence",
+        "one_line",
+        "primary_level",
+        "primary_level_role",
+        "degraded",
+        "failure_class",
+        "retry_count",
+        "latency_ms",
+        "provider",
+        "model",
+    ),
+}
+
 
 def _apply_byte_budget(pairs: list[tuple[Any, dict]]) -> list[dict]:
     """Trim the OLDEST rows so the page payload stays under the byte budget.
@@ -1315,18 +1343,29 @@ class HistoryApi:
             if outcome:
                 filters.append(model.outcome == str(outcome))
 
-        stmt = select(model).where(*filters).order_by(ts_col.desc()).limit(limit)
+        # Wire-column projection (ultra-review 2026-07-20): domains listed in
+        # _WIRE_COLUMNS select only the columns their normalizer serializes,
+        # instead of dragging unbounded audit columns (report/raw/JSONB) out of
+        # the database and discarding them. SQLAlchemy Rows are attribute-
+        # compatible with the normalizers' access pattern.
+        wire_cols = _WIRE_COLUMNS.get(domain_name)
+        if wire_cols is not None:
+            selectable = select(*[getattr(model, c) for c in wire_cols])
+            _extract = lambda result: list(result.all())  # noqa: E731
+        else:
+            selectable = select(model)
+            _extract = lambda result: list(result.scalars().all())  # noqa: E731
+
+        stmt = selectable.where(*filters).order_by(ts_col.desc()).limit(limit)
         try:
             async with factory() as session:
-                rows = list((await session.execute(stmt)).scalars().all())
+                rows = _extract(await session.execute(stmt))
                 if len(rows) == limit and rows:
                     # Never split a same-timestamp group (D-H2): replace the
                     # partial boundary group with the complete group.
                     boundary = getattr(rows[-1], spec.ts_attr)
-                    group_stmt = select(model).where(*filters, ts_col == boundary)
-                    group_rows = list(
-                        (await session.execute(group_stmt)).scalars().all()
-                    )
+                    group_stmt = selectable.where(*filters, ts_col == boundary)
+                    group_rows = _extract(await session.execute(group_stmt))
                     rows = [
                         row for row in rows if getattr(row, spec.ts_attr) != boundary
                     ] + group_rows

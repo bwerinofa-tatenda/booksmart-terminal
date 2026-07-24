@@ -36,6 +36,47 @@ _DELTA_TIMEFRAME_SECONDS = {
 }
 
 
+def _register_news_jobs(
+    scheduler,
+    *,
+    news_mode: str,
+    refresh_calendar_daily,
+    publish_weekly_macro_schedule,
+    fetch_breaking_news_scheduled,
+) -> None:
+    if news_mode == "off":
+        return
+
+    scheduler.add_cron_job(
+        refresh_calendar_daily,
+        hour=0,
+        minute=5,
+        job_id="calendar_daily",
+    )
+    if news_mode != "broadcast":
+        return
+
+    scheduler.add_cron_job(
+        publish_weekly_macro_schedule,
+        day_of_week="mon",
+        hour=0,
+        minute=10,
+        job_id="weekly_macro_schedule",
+    )
+    scheduler.add_cron_job(
+        fetch_breaking_news_scheduled,
+        hour=21,
+        minute=0,
+        job_id="breaking_news_dst",
+    )
+    scheduler.add_cron_job(
+        fetch_breaking_news_scheduled,
+        hour=22,
+        minute=0,
+        job_id="breaking_news_std",
+    )
+
+
 def _normalize_manual_brief_trigger_reason(raw_reason: str | None) -> str:
     if raw_reason is None:
         return _DEFAULT_MANUAL_BRIEF_TRIGGER_REASON
@@ -1832,6 +1873,7 @@ async def main() -> None:
     from .options.config import OptionsEngineConfig
     from .options.engine import OptionsEngine
     from .options.feeds import NatsOptionsFeed
+    from .options.feeds.cboe_feed import CboeOptionsFeed
     from .options.repository import OptionsRepository
     from .options.startup import initialize_options_feed
     from .options.uoa import (
@@ -1934,6 +1976,24 @@ async def main() -> None:
                 )
 
         instrument_provider.on_instrument_change(_on_options_contract_roll)
+
+    if isinstance(options_feed, CboeOptionsFeed):
+        # The own-futures BBO mid is the basis leg for index→futures strike
+        # translation. Without this injection every snapshot resolves
+        # spot_source="stale" and the engine skips persistence/broadcast
+        # (the factory deliberately leaves it to main — feeds/factory.py).
+        if hasattr(feed, "latest_bbo_mid"):
+            options_feed.set_futures_price_source(feed.latest_bbo_mid)
+            logger.info(
+                "CBOE basis futures-price source wired: %s.latest_bbo_mid",
+                type(feed).__name__,
+            )
+        else:
+            logger.warning(
+                "CBOE feed left without a futures-price source (%s has no "
+                "latest_bbo_mid) — options snapshots will stay spot-stale",
+                type(feed).__name__,
+            )
 
     # The live trade-fed UOA detector (wired below to the option trade stream)
     # supersedes the snapshot adapter (degraded path) since Phase 2 live option
@@ -2101,21 +2161,15 @@ async def main() -> None:
 
     # ── 8. News source: Economic Calendar vs store reader (council #10) ────────
     # The news implementation is selected by the profile's ``features.news`` enum:
-    #   "off"               → NewsStoreReader: reads econ events / headlines from the
+    #   "off"       → NewsStoreReader: reads econ events / headlines from the
     #                         shared booksmart_data news store and computes holidays
-    #                         locally; NEVER fetches or posts (nq-draft observe soak).
-    #   "fetch"/"broadcast" → EconomicCalendar: today's in-process fetch (+ broadcast)
-    #                         path — byte-identical to the GC behavior.
-    # ``news_fetch_enabled`` gates the fetch/broadcast SCHEDULING + boot calls below
-    # so an ``off`` instance neither fetches nor posts.
+    #                         locally; never fetches or posts.
+    #   "fetch"     → EconomicCalendar: refreshes in-process context without posting.
+    #   "broadcast" → EconomicCalendar: refreshes context and posts news updates.
     from .websocket.server import WebSocketServer
 
-    # NB: features.news "fetch" and "broadcast" are NOT distinguished here — the
-    # sole selector is `!= "off"`, so "fetch" currently collapses to the full
-    # fetch-AND-broadcast path (fetch === broadcast). This is intentional pending
-    # decision-14 (the news-owner arbitration that would let a "fetch" instance
-    # write news_items WITHOUT posting). See OPERATOR-TODO §F (WP5 news store).
     news_fetch_enabled = instance.features.news != "off"
+    news_broadcast_enabled = instance.features.news == "broadcast"
     if news_fetch_enabled:
         from .news.calendar import EconomicCalendar
 
@@ -3341,8 +3395,9 @@ async def main() -> None:
 
     async def refresh_calendar_daily() -> None:
         await calendar.daily_refresh()
-        upcoming = await calendar.get_upcoming(hours=24 * 7)
-        schedule_macro_actual_day_sweeps(upcoming)
+        if news_broadcast_enabled:
+            upcoming = await calendar.get_upcoming(hours=24 * 7)
+            schedule_macro_actual_day_sweeps(upcoming)
 
     async def publish_weekly_macro_schedule() -> None:
         upcoming = await calendar.get_upcoming(hours=24 * 7)
@@ -3354,18 +3409,6 @@ async def main() -> None:
         await bot.broadcast_news(format_weekly_macro_releases(upcoming))
         calendar.mark_weekly_posted(week_key)
         logger.info("Weekly macro schedule posted to news thread (%d events)", len(upcoming))
-
-    if news_fetch_enabled:
-        scheduler.add_cron_job(
-            refresh_calendar_daily, hour=0, minute=5, job_id="calendar_daily"
-        )
-        scheduler.add_cron_job(
-            publish_weekly_macro_schedule,
-            day_of_week="mon",
-            hour=0,
-            minute=10,
-            job_id="weekly_macro_schedule",
-        )
 
     # Daily signal-attempts digest
     if bot:
@@ -3417,15 +3460,13 @@ async def main() -> None:
             else:
                 logger.info("Breaking news fetch returned no headlines")
 
-    # Schedule both times; the function checks DST internally. Gated on
-    # news_fetch_enabled so an ``off`` instance never scrapes/posts breaking news.
-    if news_fetch_enabled:
-        scheduler.add_cron_job(
-            fetch_breaking_news_scheduled, hour=21, minute=0, job_id="breaking_news_dst"
-        )
-        scheduler.add_cron_job(
-            fetch_breaking_news_scheduled, hour=22, minute=0, job_id="breaking_news_std"
-        )
+    _register_news_jobs(
+        scheduler,
+        news_mode=instance.features.news,
+        refresh_calendar_daily=refresh_calendar_daily,
+        publish_weekly_macro_schedule=publish_weekly_macro_schedule,
+        fetch_breaking_news_scheduled=fetch_breaking_news_scheduled,
+    )
 
     # End-of-day UOA volume recording: record session volumes into ADVFetcher
     # for the rolling 5-day baseline, then reset detector for next session.
@@ -5085,8 +5126,8 @@ async def main() -> None:
                 logger.info("Startup market-closed broadcast skipped (already sent for %s)", closure["key"])
             market_closed_broadcast_sent = True
 
-    calendar.set_actual_available_callback(_broadcast_macro_actual_update)
-    if news_fetch_enabled:
+    if news_broadcast_enabled:
+        calendar.set_actual_available_callback(_broadcast_macro_actual_update)
         await publish_unposted_macro_actuals()
         await publish_weekly_macro_schedule()
 

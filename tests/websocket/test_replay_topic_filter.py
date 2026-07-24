@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from collections import deque
 
 from booksmart.config import WebSocketAuthConfig
 from booksmart.core.event_bus import EventBus
@@ -48,6 +49,21 @@ def _sent_types(ws: _FakeWS) -> list[str]:
     return [json.loads(m).get("eventType") for m in ws.sent]
 
 
+def _register(server: WebSocketServer, ws: _FakeWS) -> None:
+    """Replay is enqueued rather than sent inline (single-sender discipline), so
+    a client needs its replay deque + wakeup before ``_replay_buffer`` runs."""
+    server._client_replay[ws] = deque()
+    server._client_wakeups[ws] = asyncio.Event()
+
+
+def _replayed(server: WebSocketServer, ws: _FakeWS) -> list[str]:
+    return [m.message for m in server._client_replay[ws]]
+
+
+def _replayed_types(server: WebSocketServer, ws: _FakeWS) -> list[str]:
+    return [json.loads(m).get("eventType") for m in _replayed(server, ws)]
+
+
 # ── (a) replay drops off-topic frames for a subscribed (chart-only) client ──
 
 
@@ -63,9 +79,11 @@ async def test_replay_omits_offtopic_frames_for_subscribed_client() -> None:
     )  # latest-only
 
     server._client_topics[ws] = frozenset({"TRADE", "DELTA"})
+    _register(server, ws)
     await server._replay_buffer(ws)
 
-    types = _sent_types(ws)
+    assert ws.sent == []  # queued for the drain task, never sent inline
+    types = _replayed_types(server, ws)
     assert "TRADE" in types
     assert "DELTA" in types
     assert "UOA" not in types
@@ -85,12 +103,14 @@ async def test_replay_complete_and_in_order_for_subscribed_topics() -> None:
     server._buffer_message("UOA", json.dumps({"eventType": "UOA"}))  # off-topic
 
     server._client_topics[ws] = frozenset({"TRADE", "SIGNAL_CREATED"})
+    _register(server, ws)
     await server._replay_buffer(ws)
 
-    trades = [json.loads(m)["seq"] for m in ws.sent if json.loads(m)["eventType"] == "TRADE"]
+    queued = _replayed(server, ws)
+    trades = [json.loads(m)["seq"] for m in queued if json.loads(m)["eventType"] == "TRADE"]
     assert trades == [0, 1, 2, 3, 4]  # complete, original order preserved within topic
-    assert "SIGNAL_CREATED" in _sent_types(ws)
-    assert "UOA" not in _sent_types(ws)
+    assert "SIGNAL_CREATED" in _replayed_types(server, ws)
+    assert "UOA" not in _replayed_types(server, ws)
 
 
 # ── (c) a client that never subscribes gets the full (unfiltered) replay ────
@@ -104,9 +124,10 @@ async def test_replay_sends_everything_when_never_subscribed() -> None:
     server._buffer_message("DELTA", json.dumps({"eventType": "DELTA"}))
 
     assert ws not in server._client_topics  # topics=None → back-compat full replay
+    _register(server, ws)
     await server._replay_buffer(ws)
 
-    types = _sent_types(ws)
+    types = _replayed_types(server, ws)
     assert "TRADE" in types and "UOA" in types and "DELTA" in types
 
 

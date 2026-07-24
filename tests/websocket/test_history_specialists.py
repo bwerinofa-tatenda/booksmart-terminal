@@ -406,3 +406,32 @@ async def test_mech_directives_multipage_before_walk(store) -> None:
         {"domain": "mech_directives", "before": int(BASE.timestamp())}
     )
     assert empty["rows"] == []
+
+
+def test_wire_columns_cover_every_normalized_field():
+    """_WIRE_COLUMNS projection drift-guard (ultra-review 2026-07-20): every
+    attribute normalize_specialist_finding_history reads must be selected, or
+    projected Rows raise AttributeError at runtime."""
+    from booksmart.websocket.history_api import (
+        _WIRE_COLUMNS,
+        normalize_specialist_finding_history,
+    )
+
+    class _Probe:
+        def __init__(self, allowed):
+            self._allowed = set(allowed)
+            self.touched = set()
+
+        def __getattr__(self, name):
+            self.touched.add(name)
+            if name not in self._allowed:
+                raise AssertionError(
+                    f"normalizer reads {name!r} which _WIRE_COLUMNS does not select"
+                )
+            return None
+
+    probe = _Probe(_WIRE_COLUMNS["specialist_findings"])
+    normalize_specialist_finding_history(probe)
+    # And the projection lists nothing the normalizer never touches.
+    unused = set(_WIRE_COLUMNS["specialist_findings"]) - probe.touched
+    assert not unused, f"_WIRE_COLUMNS selects unread columns: {sorted(unused)}"

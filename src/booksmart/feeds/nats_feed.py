@@ -200,6 +200,7 @@ class NatsFeed(BaseFeed):
         self._last_trade_side: Side | None = None
         self._last_bbo_bid: float | None = None
         self._last_bbo_ask: float | None = None
+        self._last_bbo_at: datetime | None = None
 
         # ── Front-month state ────────────────────────────────────────────
         # Cache of last-known trading_symbol per "SYMBOL:EXCHANGE" key.
@@ -828,6 +829,19 @@ class NatsFeed(BaseFeed):
         except Exception as e:
             logger.warning("Failed to parse status message: %s", e)
 
+    def latest_bbo_mid(self) -> tuple[float, datetime] | None:
+        """Latest own-futures BBO mid + exchange timestamp, or None before the
+        first two-sided quote. The CBOE analytics feed's basis leg consumes this
+        (``CboeOptionsFeed.set_futures_price_source``); staleness is judged by
+        the consumer against the returned timestamp."""
+        if (
+            self._last_bbo_bid is None
+            or self._last_bbo_ask is None
+            or self._last_bbo_at is None
+        ):
+            return None
+        return (self._last_bbo_bid + self._last_bbo_ask) / 2.0, self._last_bbo_at
+
     async def _on_tick_message(self, msg) -> None:
         """Handle incoming NormalizedTick messages (MessagePack)."""
         tick_type_name = "unknown"
@@ -850,6 +864,7 @@ class NatsFeed(BaseFeed):
                         self._last_bbo_bid = event.bid
                     if event.ask > 0:
                         self._last_bbo_ask = event.ask
+                    self._last_bbo_at = event.timestamp
                 elif isinstance(event, TradeEvent):
                     self._trade_seq += 1
                     event.trade_id = f"{event.instrument}:{int(event.exchange_timestamp.timestamp())}:{self._trade_seq}"

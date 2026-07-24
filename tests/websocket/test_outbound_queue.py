@@ -59,10 +59,11 @@ def _make_trade(price: float = 4825.25) -> TradeEvent:
 
 
 def _brief_payload() -> str:
+    # Mirrors serializers.serialize_market_brief (killzone left the event when
+    # the killzone columns were retired — this helper had drifted).
     brief = MarketBriefEvent(
         content="Brief body",
         timestamp=datetime(2026, 6, 20, 10, 0, tzinfo=timezone.utc),
-        killzone="LONDON",
         brief_id=42,
     )
     return json.dumps(
@@ -70,7 +71,6 @@ def _brief_payload() -> str:
             "eventType": "MARKET_BRIEF",
             "content": brief.content,
             "timestamp": brief.timestamp.isoformat(),
-            "killzone": brief.killzone,
             "briefId": brief.brief_id,
             "isWeekly": brief.is_weekly,
         }
@@ -87,6 +87,7 @@ async def _attach_client(
     server._client_formats[websocket] = "json"
     server._client_hot[websocket] = deque(maxlen=server._outbound_queue_size)
     server._client_control[websocket] = deque()
+    server._client_replay[websocket] = deque()
     server._client_wakeups[websocket] = asyncio.Event()
     if start_drain:
         server._client_drain_tasks[websocket] = asyncio.create_task(
@@ -235,3 +236,55 @@ async def test_server_binds_loopback_only() -> None:
         assert socket_hosts == {"127.0.0.1"}
     finally:
         await server.stop()
+
+
+@pytest.mark.asyncio
+async def test_reply_overtakes_queued_replay_backlog() -> None:
+    """Cold-open head-of-line fix (ultra-review 2026-07-20): connect-time
+    replay is QUEUED (not sent inline), drained control -> replay -> hot — so
+    an RPC REPLY enqueued during the replay flood is sent before it."""
+    server = _make_server(queue_size=4)
+    websocket = FakeWebSocket()
+    await _attach_client(server, websocket, start_drain=False)
+
+    try:
+        # Seed a replay backlog + a hot event, then a control REPLY on top.
+        for i in range(3):
+            server._client_replay[websocket].append(
+                server._make_outbound_message("REPLAY", json.dumps({"eventType": "TRADE", "i": i}))
+            )
+        await server._broadcast(json.dumps({"eventType": "TRADE", "live": True}), event_type="TRADE")
+        server._enqueue_for_client(
+            websocket,
+            server._make_outbound_message("REPLY", json.dumps({"eventType": "REPLY", "reqId": "r1", "ok": True})),
+        )
+
+        _start_drain(server, websocket)
+        await _wait_for_messages(websocket, count=5)
+
+        order = [json.loads(m)["eventType"] for m in websocket.sent_messages]
+        assert order[0] == "REPLY"                    # control first
+        assert order[1:4] == ["TRADE", "TRADE", "TRADE"]  # replay backlog next
+        assert json.loads(websocket.sent_messages[4]).get("live") is True  # hot last
+    finally:
+        await _cleanup_clients(server)
+
+
+@pytest.mark.asyncio
+async def test_replay_buffer_enqueues_instead_of_sending_inline() -> None:
+    """_replay_buffer must return without any direct socket send — the drain
+    task owns delivery, keeping the receive loop free during cold open."""
+    server = _make_server(queue_size=4)
+    websocket = FakeWebSocket()
+    await _attach_client(server, websocket, start_drain=False)
+
+    try:
+        server._history_buffers["TRADE"].append(json.dumps({"eventType": "TRADE", "h": 1}))
+        server._history_buffers["TRADE"].append(json.dumps({"eventType": "TRADE", "h": 2}))
+        await server._replay_buffer(websocket)
+
+        assert websocket.sent_messages == []  # nothing sent inline
+        assert len(server._client_replay[websocket]) == 2
+        assert server._client_wakeups[websocket].is_set()
+    finally:
+        await _cleanup_clients(server)

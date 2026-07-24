@@ -299,11 +299,15 @@ def test_product_mismatch_rejection():
         )
 
 
-def test_no_committed_profile_ships_the_new_key():
-    """No profile YAML carries archetype_construction at merge (§2.3): GC is
-    flipped to shadow only as a deploy-time soak edit, never a committed default."""
+def test_no_committed_profile_ships_construction_enforce():
+    """No committed profile YAML ships archetype_construction: enforce. The
+    2026-07-19 relaunch ruling commits 'archetype_construction: shadow' in all
+    three profiles, so the merge-time invariant narrows to the surviving
+    pre-section-3.5 guarantee: enforce is never a committed default (profiles.py
+    rejects enforce at parse)."""
     profiles_dir = Path(__file__).resolve().parents[2] / "config" / "profiles"
     yaml_files = list(profiles_dir.glob("*.yaml"))
     assert yaml_files, f"no profile YAMLs found under {profiles_dir}"
     for path in yaml_files:
-        assert "archetype_construction" not in path.read_text(encoding="utf-8"), path
+        text = path.read_text(encoding="utf-8")
+        assert "archetype_construction: enforce" not in text, path

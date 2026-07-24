@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from collections import deque
 
 from booksmart.config import WebSocketAuthConfig
 from booksmart.core.event_bus import EventBus
@@ -43,8 +44,19 @@ class _FakeWS:
         raise AssertionError("unreachable")
 
 
-def _sent_types(ws: _FakeWS) -> list[str]:
-    return [json.loads(m).get("eventType") for m in ws.sent]
+def _register(server: WebSocketServer, ws: _FakeWS) -> None:
+    """Replay is enqueued rather than sent inline (single-sender discipline), so
+    a client needs its replay deque + wakeup before ``_replay_buffer`` runs."""
+    server._client_replay[ws] = deque()
+    server._client_wakeups[ws] = asyncio.Event()
+
+
+def _replayed(server: WebSocketServer, ws: _FakeWS) -> list[str]:
+    return [m.message for m in server._client_replay[ws]]
+
+
+def _replayed_types(server: WebSocketServer, ws: _FakeWS) -> list[str]:
+    return [json.loads(m).get("eventType") for m in _replayed(server, ws)]
 
 
 # ── round-trip: buffer → persist → fresh server loads → topic-filtered replay ──
@@ -69,17 +81,20 @@ async def test_persist_then_fresh_server_replays_the_frames(monkeypatch, tmp_pat
     ws2 = _FakeWS()
 
     # Unfiltered client (never subscribed) sees every restored frame.
+    _register(reader, ws)
     await reader._replay_buffer(ws)
-    types = _sent_types(ws)
+    types = _replayed_types(reader, ws)
     assert types.count("TRADE") == 2  # both history frames restored, in order
     assert "DELTA" in types and "OPTIONS_LADDER" in types
-    trades = [json.loads(m)["seq"] for m in ws.sent if json.loads(m)["eventType"] == "TRADE"]
+    queued = _replayed(reader, ws)
+    trades = [json.loads(m)["seq"] for m in queued if json.loads(m)["eventType"] == "TRADE"]
     assert trades == [1, 2]
 
     # Restored frames flow through the SAME topic filter as live-buffered ones.
     reader._client_topics[ws2] = frozenset({"TRADE", "DELTA"})
+    _register(reader, ws2)
     await reader._replay_buffer(ws2)
-    types2 = _sent_types(ws2)
+    types2 = _replayed_types(reader, ws2)
     assert "TRADE" in types2 and "DELTA" in types2
     assert "OPTIONS_LADDER" not in types2
 
@@ -142,8 +157,9 @@ async def test_write_is_atomic_no_lingering_tmp(monkeypatch, tmp_path) -> None:
     # And a fresh server serves EXACTLY that snapshot back.
     reader = _server()
     ws = _FakeWS()
+    _register(reader, ws)
     await reader._replay_buffer(ws)
-    assert _sent_types(ws) == ["TRADE"]
+    assert _replayed_types(reader, ws) == ["TRADE"]
 
 
 # ── persistence stays OFF when no data volume is configured (default tests) ────
