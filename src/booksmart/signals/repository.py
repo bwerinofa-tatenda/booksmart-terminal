@@ -594,7 +594,7 @@ async def save_staging_fusion_panel(
         return -1
 
 
-async def reconstruct_emerging_ab_outcomes() -> list[dict]:
+async def reconstruct_emerging_ab_outcomes(*, instrument: str | None = None) -> list[dict]:
     """Decision-8 (P3) A/B reconstruction: resolve each persisted EMERGING lean's
     outcome from the ``staging_fusion_panels`` ledger — NO migration, NO synchronous
     back-reference.
@@ -609,8 +609,17 @@ async def reconstruct_emerging_ab_outcomes() -> list[dict]:
     the concrete artifact behind the decision-8 claim that
     the follow-through + resulting-signal outcome is derivable from the persisted rows.
 
-    Single-instrument reconstruction (the shadow pipeline currently fuses one
-    instrument); a multi-instrument ledger would additionally filter by instrument.
+    ``instrument`` scopes the walk to ONE product (S12), same semantics as
+    :func:`summarize_staging_specialist_findings`: a product ROOT (``"GC"``) matched as
+    a PREFIX against the exchange-qualified stamp the writers store (``"GCQ6:COMEX"``),
+    so an equality match would return zero rows. This is the FOURTH read path over the
+    S12 tables and the only one whose unscoped mode is not merely blended: the ledger is
+    now written by GC, ES and NQ into one shared DB, so a time-ordered forward walk
+    interleaves them and resolves a lean against whichever product's COHERENT row came
+    next — a WRONG follow-through label, not just extra rows. ``None`` keeps the
+    historical all-products walk for ad-hoc callers, and is only sound on a
+    single-product ledger.
+
     The ledger is read via keyset-paged ``LIMIT`` batches (ordered by
     ``generated_at``, ``id``) so a growing table is never loaded whole.
     Best-effort: returns ``[]`` on any storage error.
@@ -627,7 +636,7 @@ async def reconstruct_emerging_ab_outcomes() -> list[dict]:
             # leans), never O(full table).
             outcomes: list[dict] = []
             pending: list[dict] = []
-            async for r in _iter_fusion_panels_ordered(db):
+            async for r in _iter_fusion_panels_ordered(db, instrument=instrument):
                 try:
                     fv = json.loads(r.flow_vote) if r.flow_vote else {}
                 except (ValueError, TypeError):
@@ -675,13 +684,20 @@ async def reconstruct_emerging_ab_outcomes() -> list[dict]:
         return []
 
 
-async def _iter_fusion_panels_ordered(db, batch: int = _STREAM_BATCH):
+async def _iter_fusion_panels_ordered(
+    db, *, instrument: str | None = None, batch: int = _STREAM_BATCH
+):
     """Yield ``staging_fusion_panels`` rows ordered by ``(generated_at, id)`` in
-    keyset-paged ``LIMIT`` batches (never a single full-table load)."""
+    keyset-paged ``LIMIT`` batches (never a single full-table load).
+
+    ``instrument`` is a product ROOT matched as a PREFIX against the exchange-qualified
+    stamp (``"GC"`` → ``"GCQ6:COMEX"``); ``None`` yields every product's rows."""
     last_gen = None
     last_id = None
     while True:
         stmt = select(StagingFusionPanelModel)
+        if instrument is not None:
+            stmt = stmt.where(StagingFusionPanelModel.instrument.like(f"{instrument}%"))
         if last_gen is not None:
             stmt = stmt.where(
                 or_(
@@ -927,6 +943,10 @@ async def summarize_staging_specialist_findings(
     of them inside the post-relaunch window where the three products ran together.
     Counting an unresolvable row toward whichever product asks would put it in all three
     denominators at once — a wrong label, which 0025 ruled is worse than an absent one.
+    They are COUNTED, though (``excluded_findings`` / ``excluded_panels`` /
+    ``excluded_briefs``), so the digest can say how short its denominators are: excluded
+    rows otherwise just stop appearing, which makes the hole visible to a code reviewer
+    and to nobody else. Zero on the unscoped view, which excludes nothing.
 
     Findings are scoped to the live ``SPECIALISTS`` roster. The table retains rows
     for RETIRED keys (flow_analyst, buysell_program) as a historical record of what
@@ -951,6 +971,9 @@ async def summarize_staging_specialist_findings(
         "complete_cycles": 0,
         "briefs": 0,
         "directive_match_rate": 0.0,
+        "excluded_findings": 0,
+        "excluded_panels": 0,
+        "excluded_briefs": 0,
     }
     if not bd_ready():
         bd_degraded("summarize_staging_specialist_findings")
@@ -1027,6 +1050,34 @@ async def summarize_staging_specialist_findings(
             out["briefs"] = briefs_total
             if briefs_total:
                 out["directive_match_rate"] = matched / briefs_total
+
+            # The NULL-instrument shortfall behind each denominator above, on the same
+            # window and (for findings) the same roster filter — so the count is what
+            # the scoped query dropped, not a whole-table tally. Only the scoped view
+            # drops anything.
+            if instrument is not None:
+                for key, model, extra in (
+                    (
+                        "excluded_findings",
+                        StagingSpecialistFindingModel,
+                        [StagingSpecialistFindingModel.specialist_key.in_(SPECIALISTS)],
+                    ),
+                    ("excluded_panels", StagingFusionPanelModel, []),
+                    ("excluded_briefs", StagingMarketBriefModel, []),
+                ):
+                    out[key] = int(
+                        (
+                            await db.execute(
+                                select(func.count())
+                                .select_from(model)
+                                .where(
+                                    model.generated_at >= since,
+                                    model.instrument.is_(None),
+                                    *extra,
+                                )
+                            )
+                        ).scalar_one()
+                    )
     except Exception:  # pragma: no cover — defensive
         logger.warning("summarize_staging_specialist_findings failed", exc_info=True)
     return out

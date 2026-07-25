@@ -51,6 +51,22 @@ async def build_digest_text(now: datetime | None = None) -> str:
         f"  panels: {summary['panels']}  briefs: {summary['briefs']}",
         f"  G2 directive-match: {directive_pct:.1f}% [{g2}]",
     ]
+    # The rows the S12 backfills could not label (~9% historically) are excluded from
+    # every product, so the three counts above are short by this much. Rendered only
+    # when non-zero: the excluded set is frozen — the deployed write path stamps every
+    # new row — so within a 24h window this line appearing at all means the stamp
+    # regressed, and a "0 excluded" line every day is noise that would hide that.
+    excluded = (
+        summary["excluded_findings"]
+        + summary["excluded_panels"]
+        + summary["excluded_briefs"]
+    )
+    if excluded:
+        lines.append(
+            f"  excluded (no instrument): findings {summary['excluded_findings']}, "
+            f"panels {summary['excluded_panels']}, briefs {summary['excluded_briefs']}"
+        )
+
     by_key = summary.get("degraded_by_key") or {}
     if by_key:
         worst = ", ".join(f"{k}:{v}" for k, v in sorted(by_key.items()))

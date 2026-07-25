@@ -18,6 +18,8 @@ context section (e.g. ``absorption_at_levels[*].level_price_zone`` /
 
 from __future__ import annotations
 
+import logging
+
 from booksmart.signals import bias_tracker as bt
 from booksmart.signals.bias_tracker import BiasStatus, ParsedBrief
 
@@ -116,6 +118,38 @@ def test_parse_brief_directive_invalid_bias_is_malformed():
 
     assert parsed is not None
     assert parsed.malformed is True
+
+
+def test_parse_brief_directive_off_vocabulary_conviction_warns(caplog):
+    # S44: an out-of-vocabulary conviction token must be LOUD, not silent. "HIGH" is
+    # the literal token that hid S42 — emission's conv_mult was keyed HIGH/MEDIUM/LOW
+    # against a STRONG/MODERATE/WEAK/WAIT vocabulary, so every brief silently took the
+    # WEAK-equivalent default with no log, no metric and no failing test.
+    drifted = _WELL_FORMED_DIRECTIVE.replace("conviction: STRONG", "conviction: HIGH", 1)
+    with caplog.at_level(logging.WARNING, logger="booksmart.signals.bias_tracker"):
+        parsed = bt.parse_brief_directive(drifted)
+
+    assert parsed is not None
+    # NOT malformed and passed through verbatim: bias tracking is unchanged, the
+    # warning is the whole behaviour change.
+    assert parsed.malformed is False
+    assert parsed.conviction == "HIGH"
+    assert parsed.bias == "LONG"
+    warnings = [r for r in caplog.records if r.levelno >= logging.WARNING]
+    assert warnings, "off-vocabulary conviction must emit a warning"
+    assert "HIGH" in warnings[0].getMessage()
+
+
+def test_parse_brief_directive_known_conviction_does_not_warn(caplog):
+    # Every §1.4 tier (skills/*/market_macro.md) parses silently — a warning on a
+    # legitimate token would fire on every cycle and train the operator to ignore it.
+    for tier in ("STRONG", "MODERATE", "WEAK", "WAIT"):
+        caplog.clear()
+        text = _WELL_FORMED_DIRECTIVE.replace("conviction: STRONG", f"conviction: {tier}", 1)
+        with caplog.at_level(logging.WARNING, logger="booksmart.signals.bias_tracker"):
+            parsed = bt.parse_brief_directive(text)
+        assert parsed is not None and parsed.conviction == tier
+        assert [r for r in caplog.records if r.levelno >= logging.WARNING] == []
 
 
 # ---------------------------------------------------------------------------

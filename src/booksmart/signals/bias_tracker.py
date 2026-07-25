@@ -277,6 +277,10 @@ _DIRECTIVE_BLOCK_RE = re.compile(
     r"<brief_directive>(?P<body>.*?)</brief_directive>",
     flags=re.DOTALL | re.IGNORECASE,
 )
+# The conviction vocabulary — the §1.4 tier table in skills/*/market_macro.md, the
+# same four tokens ai/mech_directive.py emits and signals/repository._CONVICTION_TIER
+# orders. Used to WARN on drift, never to reject: see parse_brief_directive.
+_CONVICTION_VOCABULARY = frozenset({"STRONG", "MODERATE", "WEAK", "WAIT"})
 _ALT_LINE_RE = re.compile(
     r"bias:\s*(?P<bias>LONG|SHORT|NEUTRAL)\s*;\s*"
     r"p:\s*(?P<p>[0-9]*\.?[0-9]+)\s*;\s*"
@@ -338,6 +342,26 @@ def parse_brief_directive(brief_text: str | None) -> ParsedBrief | None:
         if parsed.bias not in {"LONG", "SHORT", "NEUTRAL"}:
             parsed.malformed = True
             return parsed
+        # Conviction is WARNED on, not rejected (S44). ``bias`` above marks the brief
+        # malformed because an unknown bias has no safe reading; conviction does — every
+        # consumer already falls back (emission's conv_mult default, the WAIT default in
+        # prompt_builder), so marking malformed here would flip a merely-mislabelled
+        # brief to INVALIDATED_AMBIGUOUS and change live bias tracking, a far bigger
+        # behaviour change than the drift warrants. The fallbacks are exactly the
+        # problem, though: they are SILENT, which is how S42 (conv_mult keyed
+        # HIGH/MEDIUM/LOW against this STRONG/MODERATE/WEAK/WAIT vocabulary) survived
+        # the emission module's entire life with no log, no metric and no failing test.
+        # A log line, not a metric: this parser is a pure module-level function with no
+        # MetricsRegistry in reach (the registry is constructed in main.py and injected
+        # into MonitoringService), and threading one in for a token check would cost
+        # more than it buys.
+        if parsed.conviction not in _CONVICTION_VOCABULARY:
+            logger.warning(
+                "brief_directive conviction %r is outside the STRONG/MODERATE/WEAK/WAIT "
+                "vocabulary — passed through verbatim, so every conviction-keyed lookup "
+                "downstream silently takes its default",
+                parsed.conviction,
+            )
         parsed.primary_p = float(primary_p_raw)
         if dims_raw is not None:
             try:

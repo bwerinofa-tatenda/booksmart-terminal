@@ -243,3 +243,58 @@ async def test_reconstruct_joins_resulting_signal_on_coherent_cycle(_init_bd):
     assert o["coherent_cycle_id"] == "coh-B"
     assert o["resulting_signal_code"] == "SIG-COH-B"
     assert o["emerging_cycle_signal_code"] is None
+
+
+async def test_reconstruct_scopes_by_product_root(_init_bd):
+    """S12: the ledger is written by GC, ES and NQ into one shared DB, so an unscoped
+    forward walk resolves a GC lean against whichever product's COHERENT row came next
+    — not a volume bleed but a WRONG follow-through label. ``instrument`` is matched as
+    a root PREFIX against the exchange-qualified stamp (``GCQ6:COMEX``); equality would
+    return zero rows.
+    """
+    from booksmart.signals.repository import (
+        reconstruct_emerging_ab_outcomes,
+        save_staging_fusion_panel,
+    )
+
+    def _fuse(svi_bias, svi_state, delta_bias, delta_state):
+        return fuse_panel(
+            _panel({
+                "svi": _f("svi", svi_bias, svi_state),
+                "cumulative_delta": _f("cumulative_delta", delta_bias, delta_state),
+            }),
+            emerging_enabled=True,
+        )
+
+    emerging_long = _fuse("LONG", "TRENDING_LONG", "NEUTRAL", "BALANCED")
+    assert emerging_long.flow_vote.agreement == "EMERGING"
+    await save_staging_fusion_panel(
+        emerging_long, cycle_id="emg-gc", cycle_mode="shadow_compare",
+        instrument="GCQ6:COMEX",
+    )
+    # A SHORT COHERENT on ANOTHER product lands between the GC lean and its own
+    # follow-through: unscoped it steals the resolution and labels the GC lean REVERSED.
+    coherent_short = _fuse("SHORT", "TRENDING_SHORT", "SHORT", "TRENDING")
+    assert coherent_short.flow_vote.agreement == "COHERENT"
+    await save_staging_fusion_panel(
+        coherent_short, cycle_id="coh-es", cycle_mode="shadow_compare",
+        instrument="ESU6:CME",
+    )
+    coherent_long = _fuse("LONG", "TRENDING_LONG", "LONG", "TRENDING")
+    assert coherent_long.flow_vote.agreement == "COHERENT"
+    await save_staging_fusion_panel(
+        coherent_long, cycle_id="coh-gc", cycle_mode="shadow_compare",
+        instrument="GCQ6:COMEX",
+    )
+
+    scoped = await reconstruct_emerging_ab_outcomes(instrument="GC")
+    assert [o["cycle_id"] for o in scoped] == ["emg-gc"]
+    assert scoped[0]["follow_through"] == "FOLLOWED_THROUGH"
+    assert scoped[0]["coherent_cycle_id"] == "coh-gc"
+
+    # Unscoped keeps the historical all-products walk — the rows are excluded by
+    # scope, not missing — and shows the cross-product mislabel the scope prevents.
+    blended = await reconstruct_emerging_ab_outcomes()
+    assert [o["cycle_id"] for o in blended] == ["emg-gc"]
+    assert blended[0]["follow_through"] == "REVERSED"
+    assert blended[0]["coherent_cycle_id"] == "coh-es"

@@ -237,6 +237,106 @@ async def test_digest_excludes_unattributable_rows(_init_bd):
     assert unscoped["findings_total"] == 2 * panel_size
 
 
+async def test_digest_reports_the_excluded_unattributable_count(_init_bd):
+    """The NULL-instrument hole is SAID, not just documented.
+
+    Excluded rows previously just stopped appearing: the shortfall was visible to a
+    code reviewer reading the docstring and to nobody reading the digest. The counts
+    sit next to the three denominators they shorten, and the line renders only when
+    something was actually excluded — the set is frozen (the deployed write path stamps
+    every new row), so a non-zero count in a 24h window means the stamp regressed.
+    """
+    from booksmart.ai.specialists.fusion import fuse_panel
+
+    await signal_repository.save_staging_specialist_findings(
+        _seed_panel(degraded_keys={"options"}), latency_ms=20, instrument="GCQ6:COMEX"
+    )
+    await signal_repository.save_staging_market_brief(
+        "gc brief", cycle_id="c-gc", directive_ok=True, instrument="GCQ6:COMEX"
+    )
+    await signal_repository.save_staging_fusion_panel(
+        fuse_panel(_seed_panel()), cycle_id="fp-gc", instrument="GCQ6:COMEX"
+    )
+    # Legacy pre-S12 writes on all three tables: no instrument ⇒ excluded from every
+    # product (SQL NULL never matches LIKE).
+    await signal_repository.save_staging_specialist_findings(
+        _seed_panel(), latency_ms=20
+    )
+    await signal_repository.save_staging_market_brief(
+        "orphan brief", cycle_id="c-orphan", directive_ok=False
+    )
+    await signal_repository.save_staging_fusion_panel(
+        fuse_panel(_seed_panel()), cycle_id="fp-orphan"
+    )
+
+    # Two unattributable rows the count must NOT reach, because neither is inside the
+    # denominators it qualifies: one outside the 24h window, one on a RETIRED
+    # specialist key (the roster filter the findings query itself applies). Without
+    # both, the line reports a whole-table tally that never drops to zero.
+    from datetime import datetime, timedelta, timezone
+
+    from booksmart.core.booksmart_data_models import StagingMarketBriefModel
+    from booksmart.core.booksmart_data import get_bd_session
+
+    now = datetime.now(timezone.utc)
+    async with get_bd_session() as db:
+        db.add(
+            StagingMarketBriefModel(
+                panel_id="p-old", cycle_id="c-old", content="old brief",
+                directive_ok=False, generated_at=now - timedelta(hours=48),
+            )
+        )
+        db.add(
+            signal_repository.StagingSpecialistFindingModel(
+                panel_id="p-retired", cycle_id="c-retired",
+                specialist_key="flow_analyst", generated_at=now,
+            )
+        )
+
+    panel_size = len(_seed_panel().findings)
+    text = await build_digest_text()
+    assert (
+        f"excluded (no instrument): findings {panel_size}, panels 1, briefs 1" in text
+    )
+    # The counts are separate from the scoped denominators, which stay short.
+    assert f"findings: {panel_size} (degraded 1)" in text
+    assert "panels: 1  briefs: 1" in text
+
+    since = now - timedelta(hours=24)
+    scoped = await signal_repository.summarize_staging_specialist_findings(
+        since, instrument="GC"
+    )
+    assert scoped["excluded_findings"] == panel_size
+    assert scoped["excluded_panels"] == 1
+    assert scoped["excluded_briefs"] == 1
+    # The unscoped view excludes nothing, so it has nothing to report.
+    blended = await signal_repository.summarize_staging_specialist_findings(since)
+    assert blended["excluded_findings"] == 0
+    assert blended["excluded_panels"] == 0
+    assert blended["excluded_briefs"] == 0
+
+
+async def test_digest_excluded_line_appears_only_when_something_is_excluded(_init_bd):
+    # Every row stamped ⇒ no hole ⇒ no line. A "0 excluded" line every day is noise the
+    # operator learns to skip past, which is how the hole stayed invisible.
+    from booksmart.ai.specialists.fusion import fuse_panel
+
+    await signal_repository.save_staging_specialist_findings(
+        _seed_panel(), latency_ms=20, instrument="GCQ6:COMEX"
+    )
+    assert "excluded (no instrument)" not in await build_digest_text()
+
+    # ANY of the three tables raises it on its own — a panels-only hole must not stay
+    # silent just because the findings table is clean.
+    await signal_repository.save_staging_fusion_panel(
+        fuse_panel(_seed_panel()), cycle_id="fp-orphan"
+    )
+    assert (
+        "excluded (no instrument): findings 0, panels 1, briefs 0"
+        in await build_digest_text()
+    )
+
+
 async def test_digest_per_call_latency_persisted_not_shared(_init_bd):
     # The per-key latency the runtime measured is persisted per row (not one shared
     # panel latency stamped on every finding). Cache-hit/no-call keys carry None.
