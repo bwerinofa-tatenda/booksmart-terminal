@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import random
 import re
 import xml.etree.ElementTree as ET
 from collections import deque
@@ -356,9 +357,18 @@ class EconomicCalendar:
         self, event_key: tuple[str, str, str, str], delay_seconds: float, attempt: int
     ) -> None:
         """Create an async task to check for actual after delay."""
+        # Decorrelating jitter (bug register S27). Every product process — not
+        # just the broadcaster — schedules these, and _check_single_actual
+        # re-fetches the SAME rate-limited FF_XML_URL. Without jitter all three
+        # fire on the same clock for every high-impact release (dozens a week),
+        # which is a far more frequent 3-way burst than the daily cron.
+        # Random, not per-product deterministic like the cron: the goal here is
+        # only to decorrelate processes, and this calendar has no product
+        # identity to key off. The durable fix is S05's single-owner topology.
+        jitter = random.uniform(0, 20)
 
         async def _delayed_check() -> None:
-            await asyncio.sleep(delay_seconds)
+            await asyncio.sleep(delay_seconds + jitter)
             await self._check_single_actual(event_key, attempt)
 
         task = asyncio.create_task(_delayed_check())
@@ -528,9 +538,27 @@ class EconomicCalendar:
         previous, actual (always None from XML), url.
         Times are converted from FF Eastern Time to UTC ISO format.
         """
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            resp = await client.get(self.FF_XML_URL)
-            resp.raise_for_status()
+        # Bounded retry (bug register S27). Three product processes share this
+        # one endpoint, and a 429 here used to cost a FULL DAY of calendar data:
+        # daily_refresh swallows the exception whole and nothing re-fetches
+        # until the next cron. The observed rejection came from a 320 ms
+        # three-way burst at boot, so a short backoff clears it outright.
+        # Retries ONLY on 429/5xx — a 404 or a parse error will not fix itself,
+        # and retrying those just triples the load that caused the problem.
+        for delay in (5.0, 30.0, None):
+            async with httpx.AsyncClient(timeout=30.0) as client:
+                resp = await client.get(self.FF_XML_URL)
+            if resp.status_code != 429 and resp.status_code < 500:
+                break
+            if delay is None:
+                break
+            logger.warning(
+                "Calendar fetch got HTTP %d — retrying in %.0fs",
+                resp.status_code,
+                delay,
+            )
+            await asyncio.sleep(delay)
+        resp.raise_for_status()
 
         root = ET.fromstring(resp.content)
         events: list[dict] = []

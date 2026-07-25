@@ -6,6 +6,7 @@ import asyncio
 import logging
 import os
 import signal
+import zlib
 from collections.abc import Iterable
 from datetime import date, datetime, time, timedelta, timezone
 from types import SimpleNamespace
@@ -36,10 +37,62 @@ _DELTA_TIMEFRAME_SECONDS = {
 }
 
 
+_CALENDAR_SLOTS = {"GC": 0, "ES": 1, "NQ": 2}
+
+
+def _calendar_refresh_minute(product: str) -> int:
+    """Per-product minute for the daily calendar refresh (bug register S27).
+
+    Every instance whose ``news`` mode is not ``off`` registers this job, and
+    all three products run on ONE host behind ONE IP. A hardcoded minute meant
+    GC, ES and NQ hit the same rate-limited ForexFactory URL in the same
+    instant, every day.
+
+    ⚠ Spacing the CRON does not, on its own, stop the 429 that was actually
+    observed — that one came from the unstaggered BOOT refresh. See
+    ``_calendar_boot_delay_seconds``. Both sites need spacing.
+
+    Step of 8 rather than 7 so ES clears minute 12, which the
+    ``specialist_findings_digest`` job already owns. GC 5 / ES 13 / NQ 21.
+
+    Deterministic (not random) so a restart lands on the same minute and the
+    schedule stays predictable. This is harm reduction, NOT the durable fix:
+    the shared-spine design intends ONE fetcher writing ``news_items`` and the
+    others reading it — see S05, which is blocked on a fetch-ownership ruling.
+    """
+    return 5 + 8 * _calendar_slot(product)
+
+
+def _calendar_slot(product: str) -> int:
+    """Stable per-product slot used to space every calendar fetch site (S27).
+
+    A newly REGISTERED product must NOT silently fall back onto GC's slot —
+    that would quietly reintroduce the very collision this exists to prevent —
+    so unknown products derive a slot deterministically instead of defaulting.
+    """
+    if product in _CALENDAR_SLOTS:
+        return _CALENDAR_SLOTS[product]
+    return 3 + zlib.crc32(product.encode()) % 5
+
+
+def _calendar_boot_delay_seconds(product: str) -> float:
+    """Spacing for the STARTUP calendar refresh — GC 0s / ES 5s / NQ 10s.
+
+    This is the path that actually produced the observed 429. Every instance
+    refreshes once at boot, unstaggered: on 2026-07-25 all three containers
+    started together and fired within **320 ms** of each other, and the third
+    was rejected. Restarts are simultaneous by construction (one
+    `docker compose up`), so that burst recurs on EVERY deploy — far more often
+    than the daily cron this was first written to fix.
+    """
+    return 5.0 * _calendar_slot(product)
+
+
 def _register_news_jobs(
     scheduler,
     *,
     news_mode: str,
+    product: str,
     refresh_calendar_daily,
     publish_weekly_macro_schedule,
     fetch_breaking_news_scheduled,
@@ -50,7 +103,7 @@ def _register_news_jobs(
     scheduler.add_cron_job(
         refresh_calendar_daily,
         hour=0,
-        minute=5,
+        minute=_calendar_refresh_minute(product),
         job_id="calendar_daily",
     )
     if news_mode != "broadcast":
@@ -3470,6 +3523,7 @@ async def main() -> None:
     _register_news_jobs(
         scheduler,
         news_mode=instance.features.news,
+        product=instance.product,
         refresh_calendar_daily=refresh_calendar_daily,
         publish_weekly_macro_schedule=publish_weekly_macro_schedule,
         fetch_breaking_news_scheduled=fetch_breaking_news_scheduled,
@@ -5097,6 +5151,14 @@ async def main() -> None:
         )
 
     if news_fetch_enabled:
+        # Space the boot fetch per product (S27). All three containers come up
+        # together on one `docker compose up` and previously hit the same
+        # rate-limited ForexFactory URL within 320 ms — the third got a 429 and,
+        # because daily_refresh swallows the failure, ran the whole day on an
+        # empty calendar. GC pays 0s.
+        boot_delay = _calendar_boot_delay_seconds(instance.product)
+        if boot_delay:
+            await asyncio.sleep(boot_delay)
         await refresh_calendar_daily()
     await bot.start()
 

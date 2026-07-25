@@ -6,6 +6,7 @@ from datetime import date, datetime, timedelta, timezone
 from textwrap import dedent
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import httpx
 import pytest
 
 from booksmart.news.calendar import EconomicCalendar
@@ -360,6 +361,77 @@ class TestFFToUTC:
 # ── XML parsing tests ─────────────────────────────────────────────────────
 
 
+class TestFetchFFXMLRetry:
+    """Bounded retry on the FF XML feed (bug register S27).
+
+    Three product processes share this one rate-limited endpoint. A 429 used to
+    cost a FULL DAY of calendar data: ``daily_refresh`` swallows the exception
+    and nothing re-fetches until the next daily cron, so the instance ran on an
+    empty calendar until tomorrow. This was observed live on 2026-07-25 — all
+    three containers booted together, fired within 320 ms, and the third was
+    rejected.
+    """
+
+    @pytest.fixture
+    def calendar(self):
+        return EconomicCalendar()
+
+    @staticmethod
+    def _patch_client(responses):
+        """Serve `responses` in order from a patched httpx.AsyncClient."""
+        client = AsyncMock()
+        client.get = AsyncMock(side_effect=responses)
+        client.__aenter__ = AsyncMock(return_value=client)
+        client.__aexit__ = AsyncMock(return_value=False)
+        cls = patch("httpx.AsyncClient")
+        return cls, client
+
+    async def test_429_then_success_recovers(self, calendar):
+        """A transient 429 must NOT cost the whole day — retry and succeed."""
+        ok = _mock_http_response(text=SAMPLE_FF_XML.decode("utf-8"))
+        rate_limited = _mock_http_response(text="", status_code=429)
+        cls, client = self._patch_client([rate_limited, ok])
+
+        with cls as mock_cls, patch("asyncio.sleep", new=AsyncMock()) as slept:
+            mock_cls.return_value = client
+            events = await calendar._fetch_ff_xml()
+
+        assert events, "retry should have recovered the calendar"
+        assert client.get.await_count == 2
+        slept.assert_awaited()  # backed off rather than hammering
+
+    async def test_404_is_not_retried(self, calendar):
+        """Only 429/5xx are transient. Retrying a 404 just triples the load
+        that caused the problem, and it will never succeed."""
+        missing = _mock_http_response(text="", status_code=404)
+        missing.raise_for_status = MagicMock(side_effect=httpx.HTTPStatusError(
+            "404", request=MagicMock(), response=missing
+        ))
+        cls, client = self._patch_client([missing, missing, missing])
+
+        with cls as mock_cls, patch("asyncio.sleep", new=AsyncMock()):
+            mock_cls.return_value = client
+            with pytest.raises(httpx.HTTPStatusError):
+                await calendar._fetch_ff_xml()
+
+        assert client.get.await_count == 1, "404 must not be retried"
+
+    async def test_retry_is_bounded(self, calendar):
+        """A persistently rate-limited endpoint must give up, not loop."""
+        rate_limited = _mock_http_response(text="", status_code=429)
+        rate_limited.raise_for_status = MagicMock(side_effect=httpx.HTTPStatusError(
+            "429", request=MagicMock(), response=rate_limited
+        ))
+        cls, client = self._patch_client([rate_limited] * 10)
+
+        with cls as mock_cls, patch("asyncio.sleep", new=AsyncMock()):
+            mock_cls.return_value = client
+            with pytest.raises(httpx.HTTPStatusError):
+                await calendar._fetch_ff_xml()
+
+        assert client.get.await_count == 3, "expected initial try + 2 retries"
+
+
 class TestFetchFFXML:
     """Test FF XML feed parsing."""
 
@@ -371,6 +443,7 @@ class TestFetchFFXML:
         """XML events are parsed into normalised dicts."""
         mock_resp = MagicMock()
         mock_resp.content = SAMPLE_FF_XML
+        mock_resp.status_code = 200
         mock_resp.raise_for_status = MagicMock()
 
         with patch("httpx.AsyncClient") as mock_client_cls:
@@ -397,6 +470,7 @@ class TestFetchFFXML:
         """Impact strings are mapped to numeric values."""
         mock_resp = MagicMock()
         mock_resp.content = SAMPLE_FF_XML
+        mock_resp.status_code = 200
         mock_resp.raise_for_status = MagicMock()
 
         with patch("httpx.AsyncClient") as mock_client_cls:
@@ -417,6 +491,7 @@ class TestFetchFFXML:
         """daily_refresh only keeps high-impact events from target countries."""
         mock_resp = MagicMock()
         mock_resp.content = SAMPLE_FF_XML
+        mock_resp.status_code = 200
         mock_resp.raise_for_status = MagicMock()
 
         with patch("httpx.AsyncClient") as mock_client_cls:
@@ -479,6 +554,7 @@ class TestActualCheckRetry:
 
         mock_resp = MagicMock()
         mock_resp.content = xml_with_actual
+        mock_resp.status_code = 200
         mock_resp.raise_for_status = MagicMock()
 
         with patch("httpx.AsyncClient") as mock_client_cls:
@@ -506,6 +582,7 @@ class TestActualCheckRetry:
 
         mock_resp = MagicMock()
         mock_resp.content = SAMPLE_FF_XML
+        mock_resp.status_code = 200
         mock_resp.raise_for_status = MagicMock()
 
         with patch("httpx.AsyncClient") as mock_client_cls:
@@ -528,6 +605,7 @@ class TestActualCheckRetry:
 
         mock_resp = MagicMock()
         mock_resp.content = SAMPLE_FF_XML
+        mock_resp.status_code = 200
         mock_resp.raise_for_status = MagicMock()
 
         scraped = {"actual": "55.2", "forecast": "54.8", "previous": "56.1"}
@@ -667,6 +745,7 @@ class TestActualPostingHelpers:
 
         mock_resp = MagicMock()
         mock_resp.content = SAMPLE_FF_XML
+        mock_resp.status_code = 200
         mock_resp.raise_for_status = MagicMock()
 
         with patch("httpx.AsyncClient") as mock_client_cls:
