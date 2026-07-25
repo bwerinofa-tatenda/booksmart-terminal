@@ -10,6 +10,7 @@ import math
 
 import pytest
 
+from booksmart.signals.bias_tracker import parse_brief_directive
 from booksmart.signals.construction import ConstructionAssessment
 from booksmart.signals.emission import (
     EmissionInputs,
@@ -71,7 +72,7 @@ def _inp(**over):
         tick_size=0.25,
         entry_distance_pts=10.0,
         brief_bias="LONG",
-        brief_conviction="HIGH",
+        brief_conviction="STRONG",
         brief_dimensions_aligned=5,
         brief_malformed=False,
         alt_biases=[],
@@ -102,7 +103,7 @@ _SIG_232 = EmissionInputs(
     tick_size=0.10,
     entry_distance_pts=10.0,
     brief_bias="SHORT",
-    brief_conviction="MEDIUM",
+    brief_conviction="MODERATE",
     brief_dimensions_aligned=3,
     brief_malformed=False,
     alt_biases=[],
@@ -126,7 +127,7 @@ _SIG_233 = EmissionInputs(
     tick_size=0.10,
     entry_distance_pts=10.0,
     brief_bias="SHORT",
-    brief_conviction="MEDIUM",
+    brief_conviction="MODERATE",
     brief_dimensions_aligned=0,
     brief_malformed=False,
     alt_biases=[],
@@ -155,7 +156,7 @@ _MARGINAL = EmissionInputs(
     tick_size=0.25,
     entry_distance_pts=10.0,
     brief_bias="LONG",
-    brief_conviction="HIGH",
+    brief_conviction="STRONG",
     brief_dimensions_aligned=2,
     brief_malformed=False,
     alt_biases=["SHORT"],
@@ -392,9 +393,56 @@ def test_e3_oppose_when_nothing_matches():
 
 
 def test_e3_main_bias_scaled_by_conviction():
-    assert _d(_inp(brief_conviction="HIGH")).components["E3"] == 2.0
-    assert _d(_inp(brief_conviction="MEDIUM")).components["E3"] == 1.5
-    assert _d(_inp(brief_conviction="LOW")).components["E3"] == 1.0
+    assert _d(_inp(brief_conviction="STRONG")).components["E3"] == 2.0
+    assert _d(_inp(brief_conviction="MODERATE")).components["E3"] == 1.5
+    assert _d(_inp(brief_conviction="WEAK")).components["E3"] == 1.0
+
+
+def test_e3_conviction_vocabulary_is_the_one_production_actually_emits():
+    """S42 regression: this test previously fed HIGH/MEDIUM/LOW and passed.
+
+    Those tokens are never produced. The brief's conviction comes from
+    ``ParsedBrief.conviction``, which ``bias_tracker.parse_brief_directive`` sets
+    by straight pass-through from the directive block, and BOTH producers emit the
+    §1.4 tier vocabulary (measured live: mech 307 WAIT / 4 WEAK / 3 MODERATE /
+    1 STRONG; brain 122 / 18 / 10 / 2 — zero HIGH, MEDIUM or LOW between them).
+    So the old constant's keys intersected reality nowhere, the ``.get`` default
+    fired every cycle, and STRONG scored identically to WEAK.
+
+    Scope, stated honestly: these tokens ARE hand-written literals and
+    ``parse_brief_directive`` uppercases whatever it is handed, so this does NOT
+    catch a producer-side rename — a real gap, tracked as S44 (the parser
+    validates ``bias`` but never ``conviction``). What it does pin is that the
+    three tokens production actually emits are ``conv_mult`` keys, which is the
+    assertion whose absence let S42 survive the module's whole life.
+    """
+    for token in ("STRONG", "MODERATE", "WEAK"):
+        parsed = parse_brief_directive(
+            "<brief_directive>\n"
+            "regime: CONTINUATION_UP\n"
+            "bias: LONG\n"
+            f"conviction: {token}\n"
+            "primary_p: 0.65\n"
+            "</brief_directive>"
+        )
+        assert parsed is not None and not parsed.malformed
+        assert parsed.conviction == token
+        assert parsed.conviction in EmissionParams().conv_mult, (
+            f"{token} is emitted by production but missing from conv_mult — "
+            "E3 would silently fall back to the 0.5 default"
+        )
+
+    # STRONG must outscore WEAK. This is the assertion the old test could not make:
+    # with the mis-keyed dict every branch collapsed to the same 1.0.
+    strong = _d(_inp(brief_conviction="STRONG")).components["E3"]
+    weak = _d(_inp(brief_conviction="WEAK")).components["E3"]
+    assert strong > weak
+
+    # WAIT is intentionally absent from conv_mult. NOT because the pairing is
+    # impossible — an LLM-authored directive can emit WAIT with a directional bias
+    # (see the comment on EmissionParams.conv_mult) — but because the 0.5 default
+    # it falls to equals WEAK's multiplier. Inert by value, not by impossibility.
+    assert "WAIT" not in EmissionParams().conv_mult
 
 
 def test_e3_ambiguous_and_malformed():
@@ -437,7 +485,7 @@ def test_e1_fallback_clamp_floors_aligned_at_zero():
     # brief opposite -> E1 negative -> aligned floored at 0 -> clamp caps LOW.
     d = _d(
         _inp(sig_type="LONG", brief_bias="SHORT", brief_dimensions_aligned=4,
-             brief_conviction="HIGH", declared_confidence="HIGH",
+             brief_conviction="STRONG", declared_confidence="HIGH",
              confidence_explicit=True, panel_aligned=None, panel_opposed=None)
     )
     assert d.final_tier == "LOW"
@@ -528,7 +576,7 @@ def test_clamp_aligned_four_uncapped():
 def test_clamp_medium_net_aligned_one_capped_low():
     # realistic: net 4.0 (tier MEDIUM), aligned 1 -> capped LOW.
     d = _d(
-        _inp(panel_aligned=1, panel_opposed=0, brief_bias="LONG", brief_conviction="HIGH",
+        _inp(panel_aligned=1, panel_opposed=0, brief_bias="LONG", brief_conviction="STRONG",
              declared_confidence="HIGH", confidence_explicit=True)
     )
     assert d.net == pytest.approx(4.0)
@@ -628,20 +676,24 @@ def test_transition_align_aligned_reversal_arms_short_signal():
 
 
 def test_transition_align_crosses_the_floor():
-    # _MARGINAL nets exactly 1.0 (< 2.0 floor -> SCORE_BELOW_FLOOR). A matching
-    # ALIGNED transition (+1.0) lifts it to the floor and the signal emits —
-    # the ±1.0 is behavior-bearing, not cosmetic.
+    # _MARGINAL nets exactly 1.0; with declared HIGH (E4 0.5 -> 1.0) it nets 1.5,
+    # which is still < the 2.5 floor -> SCORE_BELOW_FLOOR. A matching ALIGNED
+    # transition (+1.0) lifts it EXACTLY to the floor and the signal emits — the
+    # ±1.0 is behavior-bearing, not cosmetic. The base was retuned from _MARGINAL
+    # to _MARGINAL+HIGH when the floor moved 2.0 -> 2.5 with S42, so the test still
+    # straddles the floor rather than sitting a half-point under it.
     from dataclasses import replace as _replace
 
-    blocked = _d(_MARGINAL)
+    _BASE = _replace(_MARGINAL, declared_confidence="HIGH")
+    blocked = _d(_BASE)
     assert blocked.emit is False
     assert blocked.primary_reason == "SCORE_BELOW_FLOOR"
 
-    armed = _d(_replace(_MARGINAL, aligned_onset_direction="SHORT"))
+    armed = _d(_replace(_BASE, aligned_onset_direction="SHORT"))
     assert armed.net == blocked.net + 1.0
     assert armed.emit is True
 
-    opposed = _d(_replace(_MARGINAL, aligned_onset_direction="LONG"))
+    opposed = _d(_replace(_BASE, aligned_onset_direction="LONG"))
     assert opposed.net == blocked.net - 1.0
     assert opposed.emit is False
 
@@ -659,7 +711,7 @@ def test_emission_thresholds_pinned_to_frontend_decision_ts():
     retune ever changes these defaults, THIS test fails and names the coupled frontend
     constant that must move in lockstep."""
     p = EmissionParams()
-    assert p.floor == 2.0
+    assert p.floor == 2.5
     assert p.tier_medium == 4.0
     assert p.tier_high == 6.5
 # Plan 4 §1.2/§1.3/§1.8/§1.9 — construction gates (H5–H11) + penalties (P3/P4)
@@ -754,7 +806,7 @@ def test_enforce_h11_too_few_targets_medium_high_tier():
 def _low_tier_inp(**over):
     """A net-4.0 / clamp-LOW vector (tier-if-emitted is LOW) for H11 LOW cases."""
     base = dict(
-        panel_aligned=1, panel_opposed=0, brief_bias="LONG", brief_conviction="HIGH",
+        panel_aligned=1, panel_opposed=0, brief_bias="LONG", brief_conviction="STRONG",
         declared_confidence="HIGH", confidence_explicit=True,
     )
     base.update(over)

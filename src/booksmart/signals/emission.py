@@ -43,11 +43,11 @@ SCORE COMPONENTS (§1.3) — net = E1 + E3 + E4 + P1 + P2 + TRANSITION_ALIGN
     | P2 | R = abs(entry-T1)/abs(entry-stop) when H1 passed AND abs(entry-stop) >= tick, else   | -1.5..0 |
     |    | 0.0 SKIP. R >= 1.0 -> 0.0; 0.6 <= R < 1.0 -> -0.5; R < 0.6 -> -1.5                   |         |
 
-    conv_mult = {"HIGH": 1.0, "MEDIUM": 0.75, "LOW": 0.5}.get(brief_conviction, 0.5)
+    conv_mult = {"STRONG": 1.0, "MODERATE": 0.75, "WEAK": 0.5}.get(brief_conviction, 0.5)
 
 FLOOR / TIERS / CLAMP (§1.4):
 
-    EMIT iff (no hard gate failed) AND (net >= 2.0)
+    EMIT iff (no hard gate failed) AND (net >= 2.5)   # 2.0 -> 2.5 with S42; see EmissionParams.floor
     tier(net): net >= 6.5 -> HIGH; net >= 4.0 -> MEDIUM; else LOW
     clamp by aligned_dims (signal-direction): <= 1 -> cap LOW; 2..3 -> cap MEDIUM; >= 4 -> uncapped
     final_tier = min(tier(net), cap)   # order LOW < MEDIUM < HIGH
@@ -107,8 +107,36 @@ class EmissionInputs:
 class EmissionParams:
     w_dim: float = 1.0
     brief_support_main: float = 2.0
+    # E3's multiplier is keyed on the BRIEF's conviction, whose vocabulary is
+    # STRONG/MODERATE/WEAK/WAIT — the §1.4 tier table in skills/*/market_macro.md,
+    # emitted by ai/mech_directive.py and passed through verbatim by
+    # signals/bias_tracker.py (`parsed.conviction = conviction.upper()`).
+    # It was keyed HIGH/MEDIUM/LOW until 2026-07-25 (S42), which intersects that
+    # vocabulary NOWHERE, so the `.get(..., 0.5)` default fired on every cycle and
+    # a STRONG brief scored exactly like a WEAK one. Do NOT "align" this with
+    # ``declared_conf`` below: that one is keyed on the SIGNAL's declared
+    # confidence, which genuinely is HIGH/MEDIUM/LOW — validated at
+    # `orchestrator.py:3140` (`declared not in ("HIGH","MEDIUM","LOW")`). Do not
+    # cite `signal_attempts.confidence` as evidence here: in enforce mode that
+    # column is the CODE-owned output tier, not the declared input, and reaching
+    # for it is the same look-alike-column mistake this comment warns about. Two
+    # adjacent fields, two different vocabularies — that is what hid the bug.
+    # WAIT is deliberately absent, and the reason is narrower than it looks. The
+    # mech synthesizer does not pair WAIT with a directional bias TODAY, but that
+    # is not self-evident and is NOT proved by "WAIT ⇒ n == 0 ⇒ BALANCE": `n` is
+    # computed AFTER regime/bias selection (`mech_directive.py:531`), so a
+    # directional regime with n == 0 would yield (LONG, WAIT) directly. It holds
+    # only via a lemma in ANOTHER module — `fusion.py` side tallies are sums of
+    # weights ∈ {1.0, 1.5}, so any non-zero side score is ≥ 1.0 and floor() ≥ 1.
+    # Add one fractional dimension weight there and this quietly becomes false.
+    # It is in no case a system invariant — `parse_brief_directive` does no
+    # cross-field validation, so an
+    # LLM-authored directive CAN emit `conviction: WAIT` with `bias: LONG`. Such a
+    # brief lands on the 0.5 default, which is numerically identical to WEAK, so
+    # it is inert by design rather than by impossibility. Do not "harden" this by
+    # adding WAIT: the default already gives the intended value.
     conv_mult: dict[str, float] = field(
-        default_factory=lambda: {"HIGH": 1.0, "MEDIUM": 0.75, "LOW": 0.5}
+        default_factory=lambda: {"STRONG": 1.0, "MODERATE": 0.75, "WEAK": 0.5}
     )
     brief_support_flipped: float = 1.5
     brief_support_alt: float = 0.5
@@ -125,7 +153,20 @@ class EmissionParams:
     rr_bad: float = -1.5
     rr_soft_threshold: float = 0.6
     rr_ok_threshold: float = 1.0
-    floor: float = 2.0
+    # 2.0 -> 2.5, operator ruling 2026-07-25 (§A.4 band approval), shipped WITH the
+    # S42 conv_mult rekey and only because of it. Rationale: the rekey activates a
+    # score dimension that had been inert since the module was written, and the
+    # 2.0 floor was empirically validated by the Commit-C replay running with
+    # conv_mult pinned at its 0.5 default. Measured A/B over 248 persisted signals,
+    # multiplier swapped and nothing else: EMIT 82 -> 106 (+29%), 24 BLOCK->EMIT
+    # flips. 2.5 holds the historical EMIT count flat (83). This deliberately
+    # DECOUPLES two decisions the rekey alone would have coupled: "conviction
+    # should affect the score" (yes — STRONG and WEAK scored identically before)
+    # and "emit 29% more signals" (a separate call, not asked for, not evidenced —
+    # the only outcome data on the newly-admitted cohort is 2 STOP_HIT / 1
+    # TARGET_HIT, n=3). Raising emission volume later is now an explicit band
+    # change with its own evidence, not a side effect of a bug fix.
+    floor: float = 2.5
     tier_medium: float = 4.0
     tier_high: float = 6.5
     clamp_low_max_aligned: int = 1

@@ -13,11 +13,11 @@
 import { bool, finiteNumber, isObject, str } from '../../lib/guard';
 
 // The floor + tier-band thresholds are the emission sheet's LOCKED constants
-// (signals/emission.py EmissionParams: floor 2.0 / tier_medium 4.0 / tier_high 6.5). They
+// (signals/emission.py EmissionParams: floor 2.5 / tier_medium 4.0 / tier_high 6.5). They
 // are NOT serialized in `EmissionDecision.to_json()` (only emit/final_tier/net/gates/
 // components/primary_reason/mode are), so the net-vs-floor scale reads them from HERE
 // (run-report deviation: the JSON carries no band thresholds). Tier order LOW < MED < HIGH.
-export const EMISSION_FLOOR = 2.0;
+export const EMISSION_FLOOR = 2.5; // 2.0 -> 2.5 with S42 (operator band ruling 2026-07-25)
 export const EMISSION_TIER_MEDIUM = 4.0;
 export const EMISSION_TIER_HIGH = 6.5;
 
