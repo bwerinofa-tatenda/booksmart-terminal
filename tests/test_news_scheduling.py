@@ -95,12 +95,22 @@ def test_es_clears_the_specialist_digest_minute():
 def test_boot_delay_is_staggered_and_gc_pays_nothing():
     """The BOOT refresh is the path that actually produced the observed 429 —
     all three containers start together on one `docker compose up`. Spacing the
-    cron alone does not cover it."""
+    cron alone does not cover it.
+
+    Spacing is in MINUTES because that is what was measured: with the products
+    already 10s apart the third still got 429 at +0s, +5s and +30s, so the
+    limiter is per-IP over a window longer than 35s. That is only affordable
+    because the boot fetch is detached — see the call site in main.py.
+    """
     delays = [_calendar_boot_delay_seconds(p) for p in ("GC", "ES", "NQ")]
 
     assert len(set(delays)) == 3, f"boot fetches still collide: {delays}"
     assert _calendar_boot_delay_seconds("GC") == 0  # someone has to go first
-    assert all(d < 60 for d in delays), "boot delay must not stall startup"
+    gaps = [b - a for a, b in zip(sorted(delays), sorted(delays)[1:])]
+    assert all(g >= 60 for g in gaps), (
+        f"gaps {gaps} are inside the measured rate-limit window; spacing this "
+        "tightly was already tried and observably failed"
+    )
 
 
 @pytest.mark.parametrize("product", ["GC", "ES", "NQ"])

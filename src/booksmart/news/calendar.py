@@ -541,11 +541,18 @@ class EconomicCalendar:
         # Bounded retry (bug register S27). Three product processes share this
         # one endpoint, and a 429 here used to cost a FULL DAY of calendar data:
         # daily_refresh swallows the exception whole and nothing re-fetches
-        # until the next cron. The observed rejection came from a 320 ms
-        # three-way burst at boot, so a short backoff clears it outright.
-        # Retries ONLY on 429/5xx — a 404 or a parse error will not fix itself,
-        # and retrying those just triples the load that caused the problem.
-        for delay in (5.0, 30.0, None):
+        # until the next cron.
+        #
+        # Delays measured, not guessed. A first attempt used (5s, 30s) on the
+        # theory that the 429 came from a sub-second three-way burst. Live on
+        # 2026-07-25 that was refuted: with the three products already spaced
+        # 10s apart, the third still got 429 at +0s, +5s AND +30s and gave up.
+        # So ForexFactory limits per-IP over a WINDOW well longer than 35s, not
+        # per burst — spacing alone can never fix it, and only a backoff on the
+        # order of minutes clears it. Retries ONLY on 429/5xx: a 404 or a parse
+        # error will not fix itself, and retrying those just multiplies the load
+        # that caused the problem.
+        for delay in (60.0, 300.0, None):
             async with httpx.AsyncClient(timeout=30.0) as client:
                 resp = await client.get(self.FF_XML_URL)
             if resp.status_code != 429 and resp.status_code < 500:

@@ -39,6 +39,11 @@ _DELTA_TIMEFRAME_SECONDS = {
 
 _CALENDAR_SLOTS = {"GC": 0, "ES": 1, "NQ": 2}
 
+# Strong references to detached startup tasks. asyncio holds only weak ones, so
+# a task without a reference here can be collected mid-flight and simply never
+# run — a silent failure with no traceback.
+_BACKGROUND_TASKS: set[asyncio.Task] = set()
+
 
 def _calendar_refresh_minute(product: str) -> int:
     """Per-product minute for the daily calendar refresh (bug register S27).
@@ -76,7 +81,7 @@ def _calendar_slot(product: str) -> int:
 
 
 def _calendar_boot_delay_seconds(product: str) -> float:
-    """Spacing for the STARTUP calendar refresh — GC 0s / ES 5s / NQ 10s.
+    """Spacing for the STARTUP calendar refresh — GC 0s / ES 120s / NQ 240s.
 
     This is the path that actually produced the observed 429. Every instance
     refreshes once at boot, unstaggered: on 2026-07-25 all three containers
@@ -84,8 +89,16 @@ def _calendar_boot_delay_seconds(product: str) -> float:
     was rejected. Restarts are simultaneous by construction (one
     `docker compose up`), so that burst recurs on EVERY deploy — far more often
     than the daily cron this was first written to fix.
+
+    MINUTES, not seconds, and that number is measured. A first attempt used
+    0/5/10s on the theory that the limiter was burst-based; live on 2026-07-25
+    the third product still got 429 at +0s, +5s and +30s and gave up. So the
+    limit is per-IP over a window well longer than 35s. This is spaced far
+    enough to clear it, which is only affordable because the caller runs it in
+    the BACKGROUND — see the call site. The durable fix remains S05's
+    single-owner topology: one fetcher, the others read the shared table.
     """
-    return 5.0 * _calendar_slot(product)
+    return 120.0 * _calendar_slot(product)
 
 
 def _register_news_jobs(
@@ -5151,15 +5164,25 @@ async def main() -> None:
         )
 
     if news_fetch_enabled:
-        # Space the boot fetch per product (S27). All three containers come up
-        # together on one `docker compose up` and previously hit the same
-        # rate-limited ForexFactory URL within 320 ms — the third got a 429 and,
-        # because daily_refresh swallows the failure, ran the whole day on an
-        # empty calendar. GC pays 0s.
-        boot_delay = _calendar_boot_delay_seconds(instance.product)
-        if boot_delay:
-            await asyncio.sleep(boot_delay)
-        await refresh_calendar_daily()
+        # Spaced per product AND detached (S27). All three containers come up
+        # together on one `docker compose up` and hit the same rate-limited
+        # ForexFactory URL. Measured live: the limiter is per-IP over a window
+        # longer than 35s, so clearing it costs minutes of spacing plus minutes
+        # of backoff — awaiting that inline would stall startup for the later
+        # products. The calendar is CONTEXT, not a precondition for trading, and
+        # a failed fetch just leaves the empty calendar we already had, so
+        # blocking boot on it would be strictly worse. GC pays 0s either way.
+        async def _staggered_calendar_boot() -> None:
+            delay = _calendar_boot_delay_seconds(instance.product)
+            if delay:
+                await asyncio.sleep(delay)
+            await refresh_calendar_daily()
+
+        boot_task = asyncio.create_task(_staggered_calendar_boot())
+        # asyncio keeps only weak references to tasks; without this the task can
+        # be garbage-collected mid-flight and the fetch silently never happens.
+        _BACKGROUND_TASKS.add(boot_task)
+        boot_task.add_done_callback(_BACKGROUND_TASKS.discard)
     await bot.start()
 
     if not market_data_allowed(datetime.now(timezone.utc)):
