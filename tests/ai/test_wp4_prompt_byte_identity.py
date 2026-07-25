@@ -40,12 +40,18 @@ def _sha(text: str) -> str:
 
 
 # LF-normalised SHA-256 of the ORIGINAL (pre-tokenization) specialist files.
+# `svi` re-pinned 2026-07-25 (SVI volume-clock recalibration, M1/S32): svi.md's
+# staleness section had to move with the code — it carried a competing ≳600s
+# watch line and the claim "there is no 600s gate in the code" (false both
+# before and after), and its warmup tier said the flow vote turns on at 5
+# buckets when the runtime forces a degraded defer below 20. The other five
+# hashes are UNCHANGED, which is the check that this edit touched only svi.
 _GOLDEN_SPECIALIST_SHA = {
     "cumulative_delta": "841ff53640dafe25ca128b3128651c2bf66c46e68a4e12edf72e46a1378ba492",
     "large_trades": "eb43079e8f9185660d90b9ab5ca8aadb87eda80c01f67127b168172b3c0fc437",
     "liquidity": "39a009d6158915bfb2cbf1456cb0ffb1c1e27ce797426f6efcdc355ff3fa7325",
     "options": "eb78b817ca83fa7559543597512da6003a70aa2aaa8a5ef9faf0319912983b76",
-    "svi": "dbf2960f1bb4a3d12bfad9cab75870c2d858220a45417ce2f97dd884b69a91ee",
+    "svi": "21bb996684249eeb17dd2aa7cb19554b5d77c2e34512f9949e9fa0861aee9d9c",
     "volume_profile": "eb639f563371f0e570eff996f3218416094d0a1cda3ddb304f2770314cec3151",
 }
 

@@ -18,6 +18,32 @@ from datetime import datetime, timezone
 from ..indicators.liquidity.tiering import rank_targets, tier_config_from_heatmap
 from ..options.engine import OptionsEngine
 
+# Volume-clock staleness ceiling, applied to BOTH the last closed bucket's
+# duration and the age of the newest update. Named because it is used twice and
+# the two uses must not drift apart. See _compute_freshness_meta for the
+# calibration; 600s was mis-set below GC's p75 and gated out normal operation.
+_SVI_STALL_SECONDS = 1800
+
+
+def _svi_update_age_seconds(svi: dict, now: datetime) -> float | None:
+    """Seconds since the newest SVI update, or None if it cannot be determined.
+
+    Returns None rather than raising or guessing: an absent/malformed timestamp
+    must not turn a freshness computation into an exception on the live path,
+    and it must not silently read as "fresh" either — callers treat None as
+    "no opinion" and let the warmup arm decide.
+    """
+    raw = svi.get("last_update_timestamp")
+    if not raw:
+        return None
+    try:
+        ts = datetime.fromisoformat(raw)
+    except (TypeError, ValueError):
+        return None
+    if ts.tzinfo is None:
+        ts = ts.replace(tzinfo=timezone.utc)
+    return (now - ts).total_seconds()
+
 logger = logging.getLogger(__name__)
 
 
@@ -428,25 +454,45 @@ class ContextEngine:
             bucket_dur = svi.get("bucket_duration_seconds", 0)
             warmup_complete = buckets >= 20
             # Volume clock stalling means metrics are stale even if "live".
-            # 1800s, not 600s: measured over 14 days, 600 sat BETWEEN GC's p50
-            # (440s) and p75 (722s), so on GC it graded ~34% of entirely normal
-            # operation "stale" (ES 18%, NQ 27%) and gated SVI out of the panel
-            # — a slow bucket in a quiet overnight session is not a stalled
-            # clock. 1800 sits at roughly p96-p99, flagging 1.5-3.6%. Note that
-            # is a judgement cut through a shoulder, NOT a gap: 1.4-3.5% of the
-            # mass lies between p95 (1206-1572s) and 1800s.
+            # 1800s, not 600s. Measured on LIVE PANEL CYCLES — the unit this
+            # gate actually samples — 600s was gating SVI out of 59.6% of GC
+            # cycles and 86.0% of NQ; at 1800s that is 14.6% / 55.3%, so 44.9%
+            # of GC and 30.7% of NQ cycles regain a flow vote. A slow bucket in
+            # a quiet overnight session is not a stalled clock.
             #
-            # ⚠ This arm does NOT detect an IN-PROGRESS stall. bucket_duration
-            # is the duration of the last CLOSED bucket, so during an outage it
-            # stays frozen at the previous (short) value and only reports the
-            # stall one cycle late, after the long bucket finally closes. That
-            # was equally true at 600s, so it is not a regression — but it does
-            # mean this threshold is not the safety net it looks like. The arm
-            # that actually catches outages is `warmup`, via reset_session() on
-            # FeedReconnected / market close / the daily CME boundary. A direct
-            # `now - ctx["svi"]["last_update_timestamp"]` age check would close
-            # the gap properly; that field is already populated and unused.
-            clock_healthy = bucket_dur <= 1800
+            # ⚠ On ES this is a measured NO-OP: 0 of 111 cycles flip, because
+            # 99.1% are warmup-gated (100 tracker resets in 5 days). ES's
+            # blocker is reconnect frequency, not this threshold. Do not read
+            # the loosening as helping ES.
+            #
+            # ⚠ Do NOT quote the per-bucket percentiles as the operational
+            # rate. svi_metrics is one row per CLOSED bucket, so long buckets
+            # are event-underweighted and clock-overweighted: the row CDF
+            # (600s -> 18-34%) and the cycle rate (600s -> 59.6% on GC) measure
+            # different things and disagree by ~2x.
+            #
+            # Calibration window is 14 days on GC but only 5 on ES/NQ — their
+            # svi_metrics tables begin 2026-07-19 and the quoted denominators
+            # are their entire tables, spanning the relaunch.
+            #
+            # The AGE arm is not optional, and it is why this is safe to loosen.
+            # bucket_duration is the duration of the last CLOSED bucket, so on
+            # its own it CANNOT see an in-progress stall: during an outage it
+            # stays frozen at the previous (short) value and reads healthy.
+            # Loosening the closed-bucket ceiling therefore widens exactly that
+            # blind spot — measured time-weighted, wall-time spent votable on
+            # frozen data would have gone from 17.7% to 27.7% on GC (~+50
+            # min/day) and 3.4% -> 8.7% on NQ. So 1800s WITHOUT this age check
+            # is strictly worse on the stall axis than the old 600s was.
+            #
+            # Same ceiling for both on purpose: a bucket legitimately open for
+            # up to _SVI_STALL_SECONDS is a quiet tape, and no update for that
+            # long is the same judgement viewed live rather than in arrears.
+            # Age is None only before the first update, where `warmup` gates.
+            age_s = _svi_update_age_seconds(svi, now)
+            clock_healthy = bucket_dur <= _SVI_STALL_SECONDS and (
+                age_s is None or age_s <= _SVI_STALL_SECONDS
+            )
             meta["svi"] = {
                 "freshness": "live" if clock_healthy else "stale",
                 "warmup": "complete" if warmup_complete else "incomplete",

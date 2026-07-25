@@ -222,7 +222,12 @@ Probability assignment is mechanical, not vibes-based:
 
 Confidence qualifier mapping (PRIMARY is the qualifier's anchor; it also drives the directive `conviction` via the tier table):
 - HIGH:   PRIMARY >= 0.65 AND ≥3 independent dimensions agree AND blind-spot is minor (data fresh, coverage complete) → conviction STRONG.
-- MEDIUM: PRIMARY 0.45-0.65 OR exactly 2 dimensions agree OR blind-spot is structural (options absent, SVI warming, SVI bucket_duration_seconds > 600) → conviction MODERATE.
+- MEDIUM: PRIMARY 0.45-0.65 OR exactly 2 dimensions agree OR blind-spot is structural (options absent, SVI warming, SVI freshness="stale") → conviction MODERATE.
+  <!-- Amended 2026-07-25: was `bucket_duration_seconds > 600`. The code-owned volume-clock
+       ceiling moved to 1800s and gained an update-age arm, so this sheet must NOT restate a
+       number — `freshness` is the single authority. `mech_directive.py` cites this sheet as its
+       spec source, so a stale threshold here becomes a stale threshold there. -->
+
 - LOW:    PRIMARY < 0.45 OR a conflict rule fired (Balance/WAIT) OR critical data missing / stale → conviction WEAK or WAIT.
 ```
 

@@ -4,23 +4,29 @@ WHAT this pins: ``_compute_freshness_meta`` grades the SVI suite stale when a
 volume bucket takes longer than **1800s**, not 600s.
 
 WHY it matters: the threshold is not cosmetic. ``runtime.py`` gates the whole
-SVI specialist on it (``_svi_warmup_incomplete`` returns True for any non-"live"
+SVI specialist on it (``_svi_defer_class`` returns a class for any non-"live"
 freshness), and ``fusion.py`` zeroes the flow vote when the SVI finding is
 degraded — so a mislabelled bucket silently removes a dimension from the panel,
 and a directional regime needs every dimension to report.
 
-WHY 1800: measured over 14 days of ``svi_metrics``, the old 600s ceiling sat
-BETWEEN GC's p50 (440s) and p75 (722s) — it was flagging roughly a third of
-entirely normal operation as a stalled clock. A slow bucket in a quiet overnight
-session is not a stall. The distribution breaks cleanly: p95 is 1206-1572s
-across products, then p99 jumps to 5270-13029s, which is where real stalls
-(feed outages, session gaps) live. 1800 flags 1.5-3.6% instead of 18-34%.
+WHY 1800: the old 600s ceiling sat BETWEEN GC's p50 (440s) and p75 (722s), so a
+quiet overnight tape was being graded a stalled clock. On LIVE PANEL CYCLES —
+the unit the gate samples — 600s gated SVI out of 59.6% of GC cycles; 1800s
+gates 14.6%. It is a judgement cut through a shoulder, NOT a gap in the
+distribution: 1.4-3.5% of the mass lies between p95 (1206-1572s) and 1800s.
 
-The regression case below (722s) is GC's measured p75 — the single most common
-value the old threshold got wrong.
+Two caveats this file deliberately does NOT paper over. The change is a measured
+no-op on ES (0 of 111 cycles flip; 99.1% are warmup-gated). And the per-bucket
+percentiles quoted above are NOT the operational rate — ``svi_metrics`` is one
+row per closed bucket, so long buckets are clock-overweighted.
+
+The regression case below (722s) is GC's measured p75 — a value the old
+threshold demonstrably got wrong on normal operation.
 """
 
 from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -30,10 +36,20 @@ from booksmart.ai.context_engine import ContextEngine
 class FakeSVITracker:
     """Minimal SVI stub: async state accessor returning fixed clock values."""
 
-    def __init__(self, bucket_duration_seconds: float, buckets_completed: int) -> None:
+    def __init__(
+        self,
+        bucket_duration_seconds: float,
+        buckets_completed: int,
+        last_update_timestamp: str | None = None,
+    ) -> None:
         self._state = {
             "bucket_duration_seconds": bucket_duration_seconds,
             "buckets_completed": buckets_completed,
+            # Defaults to "just now" so the clock-threshold tests below isolate
+            # the bucket-duration arm; the age arm has its own test.
+            "last_update_timestamp": (
+                last_update_timestamp or datetime.now(timezone.utc).isoformat()
+            ),
         }
 
     async def get_current_state(self, instrument: str) -> dict:
@@ -80,19 +96,44 @@ async def test_gate_that_actually_degrades_svi_agrees_with_the_label():
     """Pin the CONSUMER, not just the label.
 
     Every other test here asserts on ``_freshness_meta``, but the thing that
-    actually removes SVI from the panel is ``_svi_warmup_incomplete`` — it
-    returns True for any non-"live" freshness and the runtime then forces a
-    degraded WARMING defer regardless of what the model emitted. Without this
-    assertion the suite would still pass if that consumer stopped reading
-    freshness at all.
+    actually removes SVI from the panel is ``_svi_defer_class`` — it returns a
+    failure class for any non-"live" freshness and the runtime then forces a
+    degraded defer regardless of what the model emitted. Without this the suite
+    would still pass if that consumer stopped reading freshness at all.
     """
     from booksmart.ai.specialists.runtime import SpecialistRuntime
 
     healthy = {"_freshness_meta": {"svi": await _svi_meta(722)}}
     stalled = {"_freshness_meta": {"svi": await _svi_meta(1801)}}
+    warming = {"_freshness_meta": {"svi": await _svi_meta(440, buckets_completed=19)}}
 
-    assert SpecialistRuntime._svi_warmup_incomplete(healthy) is False
-    assert SpecialistRuntime._svi_warmup_incomplete(stalled) is True
+    assert SpecialistRuntime._svi_defer_class(healthy) is None
+    # The two arms must stay DISTINGUISHABLE: they were both "warmup", which
+    # made the effect of changing either unmeasurable after the fact, and they
+    # have different remedies (feed stability vs clock threshold).
+    assert SpecialistRuntime._svi_defer_class(stalled) == "stale_clock"
+    assert SpecialistRuntime._svi_defer_class(warming) == "warmup"
+
+
+@pytest.mark.asyncio
+async def test_stalled_update_is_caught_even_when_the_last_bucket_was_short():
+    """The AGE arm — the reason loosening the bucket ceiling is safe.
+
+    ``bucket_duration_seconds`` is the LAST CLOSED bucket, so during an
+    in-progress stall it stays frozen at a short value and reads healthy. Only
+    the age of the newest update can see that. Without this arm, raising the
+    bucket ceiling to 1800s would be strictly WORSE on the stall axis than the
+    old 600s (time-weighted, GC's votable-on-frozen-data share would have gone
+    17.7% -> 27.7%).
+    """
+    stale_update = (datetime.now(timezone.utc) - timedelta(seconds=3600)).isoformat()
+    engine = ContextEngine(
+        svi_tracker=FakeSVITracker(240, 30, last_update_timestamp=stale_update)
+    )
+    ctx = await engine.build_context("GCQ6")
+
+    assert ctx["_freshness_meta"]["svi"]["freshness"] == "stale"
+    assert ctx["_freshness_meta"]["svi"]["coverage_complete"] is False
 
 
 @pytest.mark.asyncio

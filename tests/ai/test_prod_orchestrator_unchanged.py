@@ -254,9 +254,19 @@ def _golden_ctx() -> dict:
 # (the scrub only touched the macro skill body, not any user-prompt surface). Only
 # BRIEF_SYS is re-pinned here. Any BRIEF_USR / SIGNAL_SYS / SIGNAL_USR movement in
 # this commit = stop-on-contradiction.
-_GOLDEN_BRIEF_SYS = "c90e4000d2d4d4938e8c81bd64a45c240486b0085642e02ec65d348f26c1bc22"
+# Re-pinned 2026-07-25 (SVI volume-clock recalibration, bug register M1/S32): the
+# code-owned staleness ceiling moved 600s -> 1800s and gained an update-age arm,
+# so the doctrine embedded verbatim in the skill bodies had to move with it or
+# the LLM leg would fight the mech leg. market_macro.md (conviction tier + BLIND
+# SPOT list) moved BRIEF_SYS; trader_expert.md (recency bullet + the freshness/
+# staleness rule, which is the micro SIGNAL system prompt) moved SIGNAL_SYS.
+# BOTH USR hashes are UNCHANGED and deliberately NOT re-pinned — only skill
+# BODIES were edited, no user-prompt surface — and that asymmetry is the check
+# that this commit did what it claims. Any BRIEF_USR / SIGNAL_USR movement here
+# = stop-on-contradiction.
+_GOLDEN_BRIEF_SYS = "93fda266f35332d555eedf4517f922d87e0d2daf504412ee4248537b747f8bea"
 _GOLDEN_BRIEF_USR = "1ded7d9d026c4e53733dd45538809662601b505231f447e18ef25490e0fd1f12"
-_GOLDEN_SIGNAL_SYS = "13ff9ce91f33ff41ae481d29481a4ba8580708ae278ab98da96c28684465d09e"
+_GOLDEN_SIGNAL_SYS = "ec787e48d9de8479fcaed2bb5d191d3279ad30a9186fa2dd4933412e11b661de"
 _GOLDEN_SIGNAL_USR = "d0c6106fdb04b1a3cc8d7a1a087882015399036ceee37ac761467d4d8afa0300"
 
 

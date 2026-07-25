@@ -484,9 +484,10 @@ class SpecialistRuntime:
         # degraded to a WARMING DEFER REGARDLESS of what the model emitted. This
         # makes "flow only past WARMING_UP" a code invariant (fuse_flow_vote reads
         # svi.degraded) rather than relying on the model wording its own DEFER.
-        if self._svi_warmup_incomplete(ctx):
+        svi_defer = self._svi_defer_class(ctx)
+        if svi_defer:
             findings["svi"] = _defer_finding(
-                "svi", "warmup", retry_count=findings["svi"].retry_count or 0, raw=""
+                "svi", svi_defer, retry_count=findings["svi"].retry_count or 0, raw=""
             )
         panel = SpecialistPanel(
             findings=findings,
@@ -553,24 +554,33 @@ class SpecialistRuntime:
         return et.date()
 
     @staticmethod
-    def _svi_warmup_incomplete(ctx: dict) -> bool:
-        """True when the SVI suite is in code-owned warmup / stalled-clock state.
+    def _svi_defer_class(ctx: dict) -> str | None:
+        """The ``failure_class`` SVI must defer with, or None when it can vote.
 
         Reads ``ctx['_freshness_meta']['svi']`` (built by
         ``context_engine._compute_freshness_meta``): warmup ``incomplete`` OR a
         non-``live`` (stalled volume clock) freshness ⇒ the SVI flow leg cannot
         carry a vote yet. Absent meta ⇒ not gated (degrade lives in the prompt).
+
+        The two arms report SEPARATELY. They both used to emit ``warmup``,
+        which made them indistinguishable in ``staging_specialist_findings`` —
+        so the effect of changing either could never be evaluated after the
+        fact. They also have completely different remedies: ``warmup`` means
+        the tracker keeps resetting (a feed-stability problem), ``stale_clock``
+        means the volume clock is not advancing (a threshold/tape problem).
         """
         meta = ctx.get("_freshness_meta")
         if not isinstance(meta, dict):
-            return False
+            return None
         svi = meta.get("svi")
         if not isinstance(svi, dict):
-            return False
+            return None
         if svi.get("warmup") == "incomplete":
-            return True
+            return "warmup"
         freshness = svi.get("freshness")
-        return freshness is not None and freshness != "live"
+        if freshness is not None and freshness != "live":
+            return "stale_clock"
+        return None
 
     def _cache_key(
         self,
