@@ -427,8 +427,26 @@ class ContextEngine:
             buckets = svi.get("buckets_completed", 0)
             bucket_dur = svi.get("bucket_duration_seconds", 0)
             warmup_complete = buckets >= 20
-            # Volume clock stalling means metrics are stale even if "live"
-            clock_healthy = bucket_dur <= 600
+            # Volume clock stalling means metrics are stale even if "live".
+            # 1800s, not 600s: measured over 14 days, 600 sat BETWEEN GC's p50
+            # (440s) and p75 (722s), so on GC it graded ~34% of entirely normal
+            # operation "stale" (ES 18%, NQ 27%) and gated SVI out of the panel
+            # — a slow bucket in a quiet overnight session is not a stalled
+            # clock. 1800 sits at roughly p96-p99, flagging 1.5-3.6%. Note that
+            # is a judgement cut through a shoulder, NOT a gap: 1.4-3.5% of the
+            # mass lies between p95 (1206-1572s) and 1800s.
+            #
+            # ⚠ This arm does NOT detect an IN-PROGRESS stall. bucket_duration
+            # is the duration of the last CLOSED bucket, so during an outage it
+            # stays frozen at the previous (short) value and only reports the
+            # stall one cycle late, after the long bucket finally closes. That
+            # was equally true at 600s, so it is not a regression — but it does
+            # mean this threshold is not the safety net it looks like. The arm
+            # that actually catches outages is `warmup`, via reset_session() on
+            # FeedReconnected / market close / the daily CME boundary. A direct
+            # `now - ctx["svi"]["last_update_timestamp"]` age check would close
+            # the gap properly; that field is already populated and unused.
+            clock_healthy = bucket_dur <= 1800
             meta["svi"] = {
                 "freshness": "live" if clock_healthy else "stale",
                 "warmup": "complete" if warmup_complete else "incomplete",

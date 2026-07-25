@@ -351,7 +351,7 @@ Probability assignment is mechanical, not vibes-based:
 
 Confidence qualifier mapping (PRIMARY is the qualifier's anchor; it also drives the directive `conviction` via the tier table):
 - HIGH:   PRIMARY >= 0.65 AND ≥3 independent dimensions agree AND blind-spot is minor (data fresh, coverage complete) → conviction STRONG.
-- MEDIUM: PRIMARY 0.45-0.65 OR exactly 2 dimensions agree OR blind-spot is structural (options absent, SVI warming, SVI bucket_duration_seconds > 600) → conviction MODERATE.
+- MEDIUM: PRIMARY 0.45-0.65 OR exactly 2 dimensions agree OR blind-spot is structural (options absent, SVI warming, SVI freshness="stale") → conviction MODERATE.
 - LOW:    PRIMARY < 0.45 OR a conflict rule fired (Balance/WAIT) OR critical data missing / stale → conviction WEAK or WAIT.
 
 ## Self-Audit (run LAST inside `<analysis>`, before writing output)
@@ -775,8 +775,8 @@ Balance-Coiling) plus the participant-intent label mapped under it.
    - Options chain absent / stale beyond the 30-min pipeline horizon while futures microstructure is live
    - SVI buckets_completed < 20 (warming up — persistence/divergence
      metrics are not yet stable, do not over-weight)
-   - SVI bucket_duration_seconds > 600 (volume clock stalling — metric
-     values are stale even if "live")
+   - SVI freshness="stale" (volume clock stalling — metric values are
+     stale even if the rest of the section is current)
    - Heatmap regime UNKNOWN / THIN
    - Volume profile thin / just reset at the CME boundary (POC/VA provisional)
    - Calendar empty within 4h but real schedule has events at hour 5+

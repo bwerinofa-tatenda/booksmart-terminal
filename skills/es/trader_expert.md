@@ -222,7 +222,7 @@ score it exactly as usual.
 
 - **Window length** — longer windows smooth noise but *lag turns*. A long or cumulative reading is durable only if the fresher, shorter windows still corroborate it.
 - **Fill / maturity** — `window_fill_pct < 0.20`, low `bucket_count`, or warming-up SVI = provisional. Never the sole anchor. For delta, `window_fill_pct` is time-coverage (how much of the window the reading spans = warmth) while `trade_count` is density (how many trades occurred); read them as distinct signals.
-- **Recency / staleness** — stale data (`bucket_duration_seconds > 600`, old `age`, `freshness` not live) is discounted.
+- **Recency / staleness** — stale data (`freshness` not live, old `age`) is discounted.
 - **Cross-window agreement** — if the recent shorter windows have flipped *against* the long/cumulative window, the cumulative reading is **lagging the prior move — i.e. STALE, not the durable anchor.**
 - **Lead vs lag vs price** — does the flow lead price (`lead_corr_k` positive) or is it the residue of an earlier move? Residue is not pressure.
 
@@ -241,7 +241,7 @@ The categorical `signal_horizon` label is deliberately **withheld** from this pr
 These materially change what you may count. Apply them before scoring dimensions.
 
 - **SVI warmup.** SVI under warmup (fewer than ~5 buckets shown, or `buckets_completed` low) → Flow vote = 0. Never a vote.
-- **Freshness / staleness.** Honour the `freshness="..."` attribute on each section and the recency fields. Anything older than its horizon is *bias context*, not a tactical trigger. `bucket_duration_seconds > 600` = the SVI volume clock stalled → SVI metrics are stale; downgrade or NO SIGNAL on HIGH drafts.
+- **Freshness / staleness.** Honour the `freshness="..."` attribute on each section and the recency fields. Anything older than its horizon is *bias context*, not a tactical trigger. `freshness="stale"` on the SVI section = the volume clock stalled → SVI metrics are stale; downgrade or NO SIGNAL on HIGH drafts. The code owns that threshold and already applies it — do NOT impose your own bucket-duration cutoff on top of it.
 - **MBO vs MBP feed-path degradation.** Key levels no longer carry the old order-level surrogates — `iceberg_flag`, `resilience`, `avg_order_count`, `volume_per_order` were **removed** (they were MBP artefacts: `order_count` is forced to 1 on the snapshot fallback, so they only measured populated price-levels-per-bin). Key-level structure now reads from **resting size + age + `block_flag`** (true per-level ages from `get_resting_levels`) plus `persistence_pct`/`persistence_8h`, robust regardless of feed path. The one MBO-dependent field still on the absorption path is `defender_type`: live **only while the MBO event stream feeds the book**, unreliable on the **MBP-snapshot fallback** — when degraded, lean on the tape proxy (`absorption_at_levels` HELD/BROKEN + `volume_delta_ratio`) plus persistence and `block_flag`.
 - **News suppression.** Around high-impact macro (CPI/FOMC/NFP/geopolitical within the calendar window), suppress tactical signals and ignore the gamma overlay — hedging flows get overwhelmed. Default to WAIT through the event (use the GATE family / WAIT_CHOP as the disposition).
 - **Order-book imbalance is a TIEBREAKER ONLY.** The bid/ask resting-depth ratio is academically real but weak (~3% OOS R², ~53% hit, one-tick horizon). ES's thick queues are the favourable case for the read, but **never base a thesis on it** — use it only to break a tie between two otherwise-equal reads.
