@@ -2,10 +2,11 @@
 
 Three additive ``get_history`` domains over the booksmart_data staging_* tables:
 ``specialist_findings`` / ``fusion_panels`` / ``staging_market_briefs``. All key on
-``generated_at`` (wire cursor), carry no instrument column (keying="none"), and pass
-their JSON/free-text columns through verbatim. Covers the standard paging contract
-(multi-page ``before`` walk), the ``params.cycle_id`` filter, the flow_vote/content
-pass-through, and the 256 KiB page-size guard.
+``generated_at`` (wire cursor), are product-stamped on ``instrument`` since S12, and
+pass their JSON/free-text columns through verbatim. Covers the standard paging
+contract (multi-page ``before`` walk), the ``params.cycle_id`` filter, the
+flow_vote/content pass-through, the 256 KiB page-size guard, and the S12 product
+scoping (own-root prefix, no sibling bleed, unattributable rows served to nobody).
 """
 
 from __future__ import annotations
@@ -59,6 +60,16 @@ async def store():
         await bd.close_booksmart_data()
 
 
+@pytest.fixture(autouse=True)
+def _pin_active_root(monkeypatch):
+    """Pin the process's own product root the S12 scoping defaults to.
+
+    ``_active_root`` reads the module-level ActiveInstrumentProvider singleton, which
+    any earlier test in the session may have rebound; these domains now consult it on
+    every no-instrument request, so pin it rather than inherit whatever ran first."""
+    monkeypatch.setattr(HistoryApi, "_active_root", staticmethod(lambda: "GC"))
+
+
 async def _add(bd, *rows) -> None:
     async with bd.get_bd_session() as session:
         for row in rows:
@@ -70,6 +81,9 @@ def _finding(generated_at, cycle_id, key, **overrides) -> StagingSpecialistFindi
         generated_at=generated_at,
         cycle_id=cycle_id,
         panel_id=f"pan-{cycle_id}",
+        # Writers stamp the exchange-qualified contract the orchestrator carries, not
+        # the bare root — the scoping has to match through the ":EXCHANGE" suffix.
+        instrument="GCQ6:COMEX",
         specialist_key=key,
         bias="LONG",
         state="TRENDING_LONG",
@@ -108,19 +122,113 @@ async def test_three_domains_registered() -> None:
         spec = DOMAINS[domain]
         assert spec.ts_attr == "generated_at"
         assert spec.store == "bd"
-        assert spec.keying == "none"
+        # S12: the instrument column exists, so these key like mech_directives —
+        # keying="optional" + product_stamped, NOT the old keying="none" that served
+        # every terminal all three products' rows off the shared bd DB.
+        assert spec.keying == "optional"
+        assert spec.key_attr == "instrument"
+        assert spec.product_stamped is True
 
 
-async def test_keying_none_returns_empty_instrument(store) -> None:
+async def test_no_instrument_request_scopes_to_the_process_root(store) -> None:
     bd, api = store
     await _seed_cycles(bd, [BASE])
     out = await api.get_history(
         {"domain": "specialist_findings", "before": int((BASE + timedelta(hours=1)).timestamp())}
     )
-    # No instrument column → the reply carries an empty instrument label, and rows
-    # come back regardless of any product/root the caller passes.
-    assert out["instrument"] == ""
+    # No explicit instrument → the reply names the root it scoped to (not ""), and the
+    # seeded GC rows still come back through the ":COMEX"-suffixed stamp.
+    assert out["instrument"] == "GC"
     assert len(out["rows"]) == len(SPECIALIST_KEYS)
+
+
+# ── S12 product scoping (every one of the three tables) ───────────────────────
+# The three tables share ONE booksmart_data DB with the sibling products, so each
+# scoping guarantee has to hold on all three — not just on the findings table that
+# happens to carry the richest fixtures.
+
+STAGING_DOMAINS = ("specialist_findings", "fusion_panels", "staging_market_briefs")
+
+
+def _staging_row(domain, generated_at, cycle_id, instrument):
+    """One row of ``domain``'s table stamped with ``instrument`` (None = unattributable)."""
+    if domain == "specialist_findings":
+        return _finding(generated_at, cycle_id, "svi", instrument=instrument)
+    if domain == "fusion_panels":
+        return StagingFusionPanelModel(
+            generated_at=generated_at, cycle_id=cycle_id, panel_id=f"pan-{cycle_id}",
+            instrument=instrument, alignment_score=2.0, dimensions_aligned=2,
+            dominant_side="LONG", flow_vote='{"direction": "LONG", "vote": 1}',
+            cycle_mode="live_bias", cycle_complete=True,
+        )
+    return StagingMarketBriefModel(
+        generated_at=generated_at, cycle_id=cycle_id, panel_id=f"pan-{cycle_id}",
+        instrument=instrument, content="brief body", session="NEW_YORK",
+        dimensions_aligned=2, code_dimensions_aligned=2, directive_ok=True,
+    )
+
+
+@pytest.mark.parametrize("domain", STAGING_DOMAINS)
+async def test_staging_domain_does_not_bleed_sibling_products(store, domain) -> None:
+    """A terminal reads its OWN product's cycles, across a roll, and nothing else.
+
+    Before S12 these were keying="none": one shared bd DB, no filter, so a GC terminal
+    was served GC + ES + NQ rows interleaved with nothing on the wire to tell them
+    apart. The root PREFIX (not an equality on the resolved contract) is what keeps
+    both GC contracts visible across a roll while the siblings stay out.
+    """
+    bd, api = store
+    await _add(
+        bd,
+        _staging_row(domain, BASE, "cyc-gcq6", "GCQ6:COMEX"),
+        _staging_row(domain, BASE, "cyc-gcm6", "GCM6:COMEX"),  # prior contract, same root
+        _staging_row(domain, BASE, "cyc-esu6", "ESU6:CME"),
+        _staging_row(domain, BASE, "cyc-nqu6", "NQU6:CME"),
+    )
+    before = int((BASE + timedelta(hours=1)).timestamp())
+
+    own = await api.get_history({"domain": domain, "before": before})
+    assert own["instrument"] == "GC"
+    assert {r["cycle_id"] for r in own["rows"]} == {"cyc-gcq6", "cyc-gcm6"}
+
+    # An explicit sibling root serves that product only — never the whole table.
+    sibling = await api.get_history({"domain": domain, "before": before, "instrument": "ES"})
+    assert sibling["instrument"] == "ES"
+    assert {r["cycle_id"] for r in sibling["rows"]} == {"cyc-esu6"}
+
+
+@pytest.mark.parametrize("domain", STAGING_DOMAINS)
+async def test_staging_domain_never_serves_unattributable_rows(store, domain) -> None:
+    """A NULL-instrument row is served to NO product — the deliberate cost of scoping.
+
+    The 0025/0026 backfills left ~9% of the historical rows unlabelled, all inside the
+    post-relaunch window where GC, ES and NQ ran together, and nothing else in the
+    database resolves them. SQL NULL never matches LIKE, so they drop out of every
+    scoped page. That is the intended ruling, not an oversight: a row that could belong
+    to any of the three would otherwise be served under ALL of them at once, which is
+    the wrong-label failure 0025 refused to commit. It is a KNOWN, bounded hole in
+    pre-fix history, not a silent one.
+    """
+    bd, api = store
+    await _add(
+        bd,
+        _staging_row(domain, BASE, "cyc-gc", "GCQ6:COMEX"),
+        _staging_row(domain, BASE, "cyc-null", None),
+    )
+    before = int((BASE + timedelta(hours=1)).timestamp())
+
+    for requested in (None, "GC", "ES", "NQ"):
+        msg = {"domain": domain, "before": before}
+        if requested is not None:
+            msg["instrument"] = requested
+        rows = (await api.get_history(msg))["rows"]
+        assert "cyc-null" not in {r["cycle_id"] for r in rows}, (
+            f"{domain}: unattributable row served to {requested or 'the own-root default'}"
+        )
+    # …and the row that IS attributable is still served, so the guard scopes rather
+    # than empties the page.
+    own = await api.get_history({"domain": domain, "before": before})
+    assert {r["cycle_id"] for r in own["rows"]} == {"cyc-gc"}
 
 
 # ── specialist_findings: fields, ascending, cycle_id filter, paging ───────────
@@ -225,7 +333,7 @@ async def test_fusion_panels_flow_vote_passthrough(store) -> None:
             generated_at=BASE, cycle_id="cyc-0", panel_id="pan-0", alignment_score=2.5,
             dimensions_aligned=2, long_alignment_score=0.0, short_alignment_score=2.5,
             dominant_side="SHORT", shared_level_weight=1.5, flow_vote=flow_vote,
-            cycle_mode="FULL", cycle_complete=True,
+            cycle_mode="FULL", cycle_complete=True, instrument="GCQ6:COMEX",
         ),
     )
     out = await api.get_history(
@@ -253,7 +361,7 @@ async def test_staging_market_briefs_fields(store) -> None:
         StagingMarketBriefModel(
             generated_at=BASE, cycle_id="cyc-0", panel_id="pan-0", session="NEW_YORK",
             dimensions_aligned=2, code_dimensions_aligned=3, directive_ok=False,
-            directive_repaired=True, content=content,
+            directive_repaired=True, content=content, instrument="GCQ6:COMEX",
         ),
     )
     out = await api.get_history(

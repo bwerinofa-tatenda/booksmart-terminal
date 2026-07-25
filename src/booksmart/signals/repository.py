@@ -899,7 +899,9 @@ async def save_staging_mech_directive(
         return -1
 
 
-async def summarize_staging_specialist_findings(since: datetime) -> dict:
+async def summarize_staging_specialist_findings(
+    since: datetime, *, instrument: str | None = None
+) -> dict:
     """Aggregate the specialist GO/NO-GO measures since ``since`` (Phase 7 digest).
 
     Reads ``staging_specialist_findings`` + ``staging_fusion_panels`` +
@@ -909,6 +911,22 @@ async def summarize_staging_specialist_findings(since: datetime) -> dict:
     dimensions_aligned == the code-owned count). The findings and briefs are read
     via keyset-paged ``LIMIT`` batches (never full-table loads). Best-effort: any
     error yields a zeroed summary.
+
+    ``instrument`` scopes every read to ONE product (S12). GC, ES and NQ write these
+    three tables into the same ``booksmart_data`` DB, so an unscoped summary averages
+    three products whose real degradation spread is enormous (SVI usability 2.2% on ES
+    vs 57.9% on GC) — the blended G1 rate names the wrong specialists, which is the
+    whole reason the column exists. It is a product ROOT (``"GC"``) or a contract,
+    matched as a PREFIX against the exchange-qualified stamp the writers store
+    (``"GCQ6:COMEX"``), so a 24h window spans a contract roll (GCM6 → GCQ6) without the
+    caller naming a contract. ``None`` keeps the historical all-products view for the
+    ad-hoc/lineage callers that have no product to name.
+
+    Rows whose ``instrument`` is NULL fall out of a scoped read (SQL NULL never matches
+    LIKE) and that is deliberate: the 0025/0026 backfills left ~9% unattributable, all
+    of them inside the post-relaunch window where the three products ran together.
+    Counting an unresolvable row toward whichever product asks would put it in all three
+    denominators at once — a wrong label, which 0025 ruled is worse than an absent one.
 
     Findings are scoped to the live ``SPECIALISTS`` roster. The table retains rows
     for RETIRED keys (flow_analyst, buysell_program) as a historical record of what
@@ -937,6 +955,13 @@ async def summarize_staging_specialist_findings(since: datetime) -> dict:
     if not bd_ready():
         bd_degraded("summarize_staging_specialist_findings")
         return out
+
+    def _product_scope(model) -> list:
+        """Product predicate for one staging table; empty = the unscoped view."""
+        if instrument is None:
+            return []
+        return [model.instrument.like(f"{instrument}%")]
+
     try:
         async with get_bd_session() as db:
             total = 0
@@ -948,6 +973,7 @@ async def summarize_staging_specialist_findings(since: datetime) -> dict:
                 [
                     StagingSpecialistFindingModel.generated_at >= since,
                     StagingSpecialistFindingModel.specialist_key.in_(SPECIALISTS),
+                    *_product_scope(StagingSpecialistFindingModel),
                 ],
             ):
                 total += 1
@@ -964,7 +990,10 @@ async def summarize_staging_specialist_findings(since: datetime) -> dict:
                     await db.execute(
                         select(func.count())
                         .select_from(StagingFusionPanelModel)
-                        .where(StagingFusionPanelModel.generated_at >= since)
+                        .where(
+                            StagingFusionPanelModel.generated_at >= since,
+                            *_product_scope(StagingFusionPanelModel),
+                        )
                     )
                 ).scalar_one()
             )
@@ -977,6 +1006,7 @@ async def summarize_staging_specialist_findings(since: datetime) -> dict:
                         .where(
                             StagingFusionPanelModel.generated_at >= since,
                             StagingFusionPanelModel.cycle_complete.is_(True),
+                            *_product_scope(StagingFusionPanelModel),
                         )
                     )
                 ).scalar_one()
@@ -986,7 +1016,10 @@ async def summarize_staging_specialist_findings(since: datetime) -> dict:
             async for b in _iter_by_id(
                 db,
                 StagingMarketBriefModel,
-                [StagingMarketBriefModel.generated_at >= since],
+                [
+                    StagingMarketBriefModel.generated_at >= since,
+                    *_product_scope(StagingMarketBriefModel),
+                ],
             ):
                 briefs_total += 1
                 if b.directive_ok:

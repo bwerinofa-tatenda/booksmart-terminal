@@ -24,6 +24,21 @@ async def _init_bd(bd_session):
     yield bd_session
 
 
+@pytest.fixture(autouse=True)
+def _pin_active_root(monkeypatch):
+    """Pin the product root the digest scopes itself to (S12).
+
+    Pins the ActiveInstrumentProvider SINGLETON rather than the digest's own import of
+    it: the singleton is process-global and any earlier test in the session may have
+    rebound it, and pinning at the source keeps these assertions about the scoping and
+    not about how the digest happens to reach the root."""
+    from types import SimpleNamespace
+
+    from booksmart.core import active_instrument
+
+    monkeypatch.setattr(active_instrument, "_provider", SimpleNamespace(root_symbol="GC"))
+
+
 def _finding(key: str, *, degraded: bool) -> Finding:
     return Finding(
         specialist_key=key,
@@ -55,7 +70,9 @@ def _seed_panel(*, degraded_keys=()) -> SpecialistPanel:
 
 async def test_digest_text_summarises_seeded_findings(_init_bd):
     panel = _seed_panel(degraded_keys={"options"})
-    await signal_repository.save_staging_specialist_findings(panel, latency_ms=20)
+    await signal_repository.save_staging_specialist_findings(
+        panel, latency_ms=20, instrument="GCQ6:COMEX"
+    )
 
     text = await build_digest_text()
     assert "Specialist runtime digest" in text
@@ -96,7 +113,10 @@ async def test_digest_includes_mech_directive_section(_init_bd):
     )
 
     text = await build_digest_text()
-    assert "MECH DIRECTIVE diff (last 24h)" in text
+    # The section is labelled ALL products: staging_mech_directives is outside the S12
+    # three-table scope, so this block still blends GC/ES/NQ under a product-scoped
+    # digest and says so rather than borrowing the header's root.
+    assert "MECH DIRECTIVE diff (last 24h, ALL products)" in text
     assert "rows: 2" in text
     assert "bias match: 100.0%" in text  # the one brain-compared row matched
     assert "WAIT agreement: both 0 / brain-only 0 / mech-only 0" in text
@@ -104,11 +124,126 @@ async def test_digest_includes_mech_directive_section(_init_bd):
     assert "rules fired: R3:1, R6:1" in text
 
 
+async def test_digest_counts_only_its_own_product(_init_bd):
+    """S12: the digest reports THIS process's product, not all three blended.
+
+    GC, ES and NQ each run this job against the ONE shared booksmart_data DB. Unscoped,
+    every container printed the same numbers and the G1 rate averaged three products
+    whose degradation spread is enormous — a blended rate names the wrong specialists,
+    which is the entire reason the instrument column exists. Here the sibling panel is
+    fully degraded: if its rows leaked in, the well-formed rate would move.
+    """
+    from booksmart.core.booksmart_data_models import StagingMarketBriefModel
+
+    await signal_repository.save_staging_specialist_findings(
+        _seed_panel(degraded_keys={"options"}), latency_ms=20, instrument="GCQ6:COMEX"
+    )
+    await signal_repository.save_staging_specialist_findings(
+        _seed_panel(degraded_keys=set(STATE_ENUMS)), latency_ms=20, instrument="ESU6:CME"
+    )
+    # G2 reads staging_market_briefs — scope it on the same axis: the sibling's brief
+    # has directive_ok False, so a leak drags the 100% match rate down.
+    await signal_repository.save_staging_market_brief(
+        "gc brief", cycle_id="c-gc", directive_ok=True, instrument="GCQ6:COMEX"
+    )
+    await signal_repository.save_staging_market_brief(
+        "es brief", cycle_id="c-es", directive_ok=False, instrument="ESU6:CME"
+    )
+
+    # `panels` and `complete_cycles` are the OTHER two scoped queries in
+    # summarize_staging_specialist_findings. Review caught that the assertions below
+    # left both unguarded — unscoping either one individually kept the whole suite
+    # green, because save_staging_specialist_findings writes no fusion row (so both
+    # counts were 0 either way) and complete_cycles is never rendered in the digest
+    # text at all. Seed a real sibling panel on each axis so all four queries are
+    # pinned, not two.
+    from booksmart.ai.specialists.fusion import fuse_panel
+
+    for cycle_id, instrument in (("fp-gc", "GCQ6:COMEX"), ("fp-es", "ESU6:CME")):
+        await signal_repository.save_staging_fusion_panel(
+            fuse_panel(_seed_panel()), cycle_id=cycle_id, instrument=instrument
+        )
+        # Only a fully-persisted cycle counts toward complete_cycles (Phase 6).
+        await signal_repository.mark_specialist_cycle_complete(cycle_id)
+
+    text = await build_digest_text()
+    # The header names the product the counts describe.
+    assert "Specialist runtime digest — GC (last 24h)" in text
+    panel_size = len(_seed_panel().findings)
+    assert f"findings: {panel_size} (degraded 1)" in text
+    assert "G1 well-formed: 83.3%" in text
+    assert f"briefs: {1}" in text
+    assert "G2 directive-match: 100.0%" in text
+    # One GC panel, not the two that exist — this kills the "unscope panels only" mutant.
+    assert "panels: 1" in text
+
+    # complete_cycles never reaches the rendered text, so assert it at the source.
+    from datetime import datetime, timedelta, timezone
+
+    since = datetime.now(timezone.utc) - timedelta(hours=24)
+    scoped = await signal_repository.summarize_staging_specialist_findings(
+        since, instrument="GC"
+    )
+    assert scoped["complete_cycles"] == 1
+    blended = await signal_repository.summarize_staging_specialist_findings(since)
+    assert blended["complete_cycles"] == 2  # both products, when unscoped
+
+    # The sibling's rows are still THERE — they are excluded by scope, not missing.
+    async with _init_bd.get_bd_session() as db:
+        from sqlalchemy import func, select
+
+        total = (
+            await db.execute(
+                select(func.count()).select_from(
+                    signal_repository.StagingSpecialistFindingModel
+                )
+            )
+        ).scalar_one()
+        briefs = (
+            await db.execute(select(func.count()).select_from(StagingMarketBriefModel))
+        ).scalar_one()
+    assert total == 2 * panel_size
+    assert briefs == 2
+
+
+async def test_digest_excludes_unattributable_rows(_init_bd):
+    """Rows the S12 backfills could not label count toward NO product.
+
+    ~9% of the historical rows are NULL-instrument, all inside the post-relaunch window
+    where the three products ran together, and nothing else in the database resolves
+    them. They drop out of every scoped read (SQL NULL never matches LIKE). Deliberate:
+    counting an unresolvable row toward whichever product asks would put it in all three
+    denominators at once — the wrong label 0025 ruled is worse than an absent one.
+    """
+    await signal_repository.save_staging_specialist_findings(
+        _seed_panel(degraded_keys={"options"}), latency_ms=20, instrument="GCQ6:COMEX"
+    )
+    # A legacy pre-S12 write: no instrument, and fully degraded so a leak is visible.
+    await signal_repository.save_staging_specialist_findings(
+        _seed_panel(degraded_keys=set(STATE_ENUMS)), latency_ms=20
+    )
+
+    text = await build_digest_text()
+    panel_size = len(_seed_panel().findings)
+    assert f"findings: {panel_size} (degraded 1)" in text
+    assert "G1 well-formed: 83.3%" in text
+
+    # The unscoped view (instrument=None) still reaches them, so the rows are excluded
+    # from the per-product digest rather than unreachable.
+    from datetime import datetime, timedelta, timezone
+
+    since = datetime.now(timezone.utc) - timedelta(hours=24)
+    unscoped = await signal_repository.summarize_staging_specialist_findings(since)
+    assert unscoped["findings_total"] == 2 * panel_size
+
+
 async def test_digest_per_call_latency_persisted_not_shared(_init_bd):
     # The per-key latency the runtime measured is persisted per row (not one shared
     # panel latency stamped on every finding). Cache-hit/no-call keys carry None.
     panel = _seed_panel(degraded_keys={"options"})  # options DEFER (no call)
-    await signal_repository.save_staging_specialist_findings(panel, latency_ms=999)
+    await signal_repository.save_staging_specialist_findings(
+        panel, latency_ms=999, instrument="GCQ6:COMEX"
+    )
 
     from sqlalchemy import select
 
@@ -127,7 +262,9 @@ async def test_digest_per_call_latency_persisted_not_shared(_init_bd):
 
 async def test_publish_guarded_by_thread_id_zero(_init_bd):
     panel = _seed_panel()
-    await signal_repository.save_staging_specialist_findings(panel, latency_ms=20)
+    await signal_repository.save_staging_specialist_findings(
+        panel, latency_ms=20, instrument="GCQ6:COMEX"
+    )
 
     posted: list[str] = []
 
@@ -153,7 +290,9 @@ async def test_publish_through_real_bot_staging_method(_init_bd):
     from booksmart.telegram.bot import BookSmartBot
 
     panel = _seed_panel()
-    await signal_repository.save_staging_specialist_findings(panel, latency_ms=20)
+    await signal_repository.save_staging_specialist_findings(
+        panel, latency_ms=20, instrument="GCQ6:COMEX"
+    )
 
     bot = BookSmartBot(
         token="token",

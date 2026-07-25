@@ -646,9 +646,9 @@ def normalize_coverage_history(row: DataCoverageModel) -> dict:
 
 # ── P12-0 specialist-runtime domains (booksmart_data staging_* tables) ─────────
 # The state-of-the-specialists dashboard reads three additive per-cycle domains.
-# All key on ``generated_at`` (wire cursor), have no instrument column
-# (``keying="none"``), and pass their JSON/free-text columns through verbatim —
-# the client owns any parsing (plan §5W2 P12 / P12-0).
+# All key on ``generated_at`` (wire cursor) and pass their JSON/free-text columns
+# through verbatim — the client owns any parsing (plan §5W2 P12 / P12-0). All three
+# are product-stamped since S12; the registry entries carry the scoping rules.
 
 
 def normalize_specialist_finding_history(row: StagingSpecialistFindingModel) -> dict:
@@ -880,33 +880,48 @@ DOMAINS: dict[str, _DomainSpec] = {
         keying="optional",
     ),
     # P12-0 specialist-runtime domains: booksmart_data staging_* tables, keyed on
-    # generated_at, no instrument column (keying="none"). specialist_findings takes
-    # an optional params.cycle_id filter (plan §5W2 P12-0). No retention entry exists
-    # in this tree; the plan's "retention → events (365)" pin has no merged mechanism
-    # to hang on (run-report deviation) — MERGED CODE WINS, so none is invented.
+    # generated_at. All three ARE product-stamped since S12 (migration 0025 added the
+    # column, 0026 backfilled the pre-relaunch era, and the orchestrator stamps every
+    # save site), so they key exactly like mech_directives — keying="optional" on the
+    # ``instrument`` column with ``product_stamped``. They were keying="none" while the
+    # column did not exist, which served every terminal all three products' rows
+    # interleaved off the shared bd DB. The stamp is the exchange-qualified contract the
+    # orchestrator passes through (``GCQ6:COMEX`` / ``ESU6:CME``), so the root PREFIX
+    # spans a roll and never reaches a sibling product.
+    # NULL ``instrument`` rows are served to NO product. The two backfills left ~9%
+    # unattributable, every one of them inside the post-relaunch window where GC, ES and
+    # NQ ran together, and nothing else in the database can resolve them (those panels
+    # have no mech-directive row and no staging_signals row). A NULL row served on a bare
+    # root request would appear under all three products at once — the wrong-label failure
+    # 0025 refused to commit ("a wrong product label is worse than an absent one"), which
+    # is exactly the blending this domain scoping exists to end.
+    # specialist_findings takes an optional params.cycle_id filter (plan §5W2 P12-0). No
+    # retention entry exists in this tree; the plan's "retention → events (365)" pin has no
+    # merged mechanism to hang on (run-report deviation) — MERGED CODE WINS, so none is
+    # invented.
     "specialist_findings": _DomainSpec(
         StagingSpecialistFindingModel,
         "generated_at",
         "bd",
         normalize_specialist_finding_history,
-        keying="none",
-        key_attr=None,
+        keying="optional",
+        product_stamped=True,
     ),
     "fusion_panels": _DomainSpec(
         StagingFusionPanelModel,
         "generated_at",
         "bd",
         normalize_fusion_panel_history,
-        keying="none",
-        key_attr=None,
+        keying="optional",
+        product_stamped=True,
     ),
     "staging_market_briefs": _DomainSpec(
         StagingMarketBriefModel,
         "generated_at",
         "bd",
         normalize_staging_market_brief_history,
-        keying="none",
-        key_attr=None,
+        keying="optional",
+        product_stamped=True,
     ),
     # P12-1 Plan-3 mech-directive domain: the writer IS product-stamped
     # (repository.save_staging_mech_directive(instrument=...) at the sole

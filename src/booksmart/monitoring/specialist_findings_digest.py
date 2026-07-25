@@ -15,6 +15,7 @@ from __future__ import annotations
 import logging
 from datetime import datetime, timedelta, timezone
 
+from ..core.active_instrument import get_active_instrument_provider
 from ..signals import repository as signal_repository
 
 logger = logging.getLogger(__name__)
@@ -24,7 +25,16 @@ async def build_digest_text(now: datetime | None = None) -> str:
     """Build the specialist GO/NO-GO digest text for the prior 24h."""
     now = now or datetime.now(timezone.utc)
     since = now - timedelta(hours=24)
-    summary = await signal_repository.summarize_staging_specialist_findings(since)
+    # Product scope (S12): GC, ES and NQ each run this job against the ONE shared
+    # booksmart_data DB, so an unscoped summary reports all three products' specialists
+    # blended and every container prints the same numbers. Scope to THIS process's own
+    # product root — the same server-side default the paired history read path applies
+    # (websocket/history_api ``_active_root``), and the same root the digest header names
+    # so the reader can tell which product the counts describe.
+    root = get_active_instrument_provider().root_symbol
+    summary = await signal_repository.summarize_staging_specialist_findings(
+        since, instrument=root
+    )
 
     well_formed_pct = summary["well_formed_rate"] * 100.0
     directive_pct = summary["directive_match_rate"] * 100.0
@@ -34,7 +44,7 @@ async def build_digest_text(now: datetime | None = None) -> str:
     g2 = "GO" if summary["directive_match_rate"] >= 1.0 else "NO-GO"
 
     lines = [
-        "Specialist runtime digest (last 24h)",
+        f"Specialist runtime digest — {root} (last 24h)",
         f"  findings: {summary['findings_total']} "
         f"(degraded {summary['findings_degraded']})",
         f"  G1 well-formed: {well_formed_pct:.1f}% [{g1}]",
@@ -53,9 +63,17 @@ async def build_digest_text(now: datetime | None = None) -> str:
 
 
 def _mech_directive_lines(mech: dict) -> list[str]:
-    """Render the MECH DIRECTIVE diff section (Plan 3 C.1) for the digest panel."""
+    """Render the MECH DIRECTIVE diff section (Plan 3 C.1) for the digest panel.
+
+    ``summarize_mech_directive_diff`` is still unscoped by product, so this section
+    blends GC/ES/NQ while the specialist section above it is scoped to one product.
+    The section header says so rather than inheriting the digest header's product —
+    ``staging_mech_directives`` is outside the S12 three-table scope, so scoping it is
+    a separate change, and an unlabelled blend under a product-labelled digest is the
+    misreading that fix exists to prevent.
+    """
     lines = [
-        "MECH DIRECTIVE diff (last 24h)",
+        "MECH DIRECTIVE diff (last 24h, ALL products)",
         f"  rows: {mech['rows']}  (brain-compared: bias {mech['bias_compared']})",
     ]
     if mech["bias_compared"]:
