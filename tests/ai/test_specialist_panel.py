@@ -247,10 +247,10 @@ def test_missing_own_input_yields_no_call_defer_in_panel():
 
 
 # ── _state_digest uses the OWN_INPUT ctx key, not the specialist key ──────────
-# Regression for the cache-correctness bug: cumulative_delta/buysell_program/
-# liquidity/options OWN slice lives under a DIFFERENT ctx key (delta/program/
-# heatmap_key_levels/hedging_pressure). Digesting ctx.get(<specialist key>) always
-# yielded None, so an own-state flip never invalidated the on-change cache.
+# Regression for the cache-correctness bug: cumulative_delta/liquidity/options
+# OWN slice lives under a DIFFERENT ctx key (delta/heatmap_key_levels/
+# hedging_pressure). Digesting ctx.get(<specialist key>) always yielded None, so
+# an own-state flip never invalidated the on-change cache.
 
 
 @pytest.mark.parametrize("key", SPECIALISTS)

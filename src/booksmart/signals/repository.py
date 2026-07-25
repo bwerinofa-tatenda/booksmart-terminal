@@ -903,7 +903,21 @@ async def summarize_staging_specialist_findings(since: datetime) -> dict:
     dimensions_aligned == the code-owned count). The findings and briefs are read
     via keyset-paged ``LIMIT`` batches (never full-table loads). Best-effort: any
     error yields a zeroed summary.
+
+    Findings are scoped to the live ``SPECIALISTS`` roster. The table retains rows
+    for RETIRED keys (flow_analyst, buysell_program) as a historical record of what
+    actually ran, so an unfiltered ``GROUP BY specialist_key`` reports specialists
+    that no longer exist — the roster filter keeps the counts and ``degraded_by_key``
+    describing only the current fleet.
     """
+    # Imported HERE, not at module scope: `ai.specialists.registry` cannot be
+    # reached without executing `ai/specialists/__init__.py`, which imports
+    # runtime -> orchestrator -> back into this module. A module-level import
+    # therefore builds a genuine cycle (it broke `tests/ai/test_armed_setup.py`
+    # collection with "partially initialized module"). Deferring to call time
+    # breaks it, and still keeps ONE source of truth for the roster.
+    from ..ai.specialists.registry import SPECIALISTS
+
     out = {
         "findings_total": 0,
         "findings_degraded": 0,
@@ -925,7 +939,10 @@ async def summarize_staging_specialist_findings(since: datetime) -> dict:
             async for f in _iter_by_id(
                 db,
                 StagingSpecialistFindingModel,
-                [StagingSpecialistFindingModel.generated_at >= since],
+                [
+                    StagingSpecialistFindingModel.generated_at >= since,
+                    StagingSpecialistFindingModel.specialist_key.in_(SPECIALISTS),
+                ],
             ):
                 total += 1
                 if f.degraded:

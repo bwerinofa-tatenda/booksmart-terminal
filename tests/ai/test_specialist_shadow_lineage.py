@@ -2,7 +2,7 @@
 connected row set, and flag-off persists nothing.
 
 A single ``generate_specialist_shadow_cycle`` must write:
-  * 8 ``staging_specialist_findings`` (one per key);
+  * 6 ``staging_specialist_findings`` (one per key);
   * 1 ``staging_fusion_panels`` row;
   * 1 ``staging_market_briefs`` row (the FUSED directive, validated);
   * 2 paired ``staging_signals`` (control + specialist) on the SAME cycle_id;
@@ -56,8 +56,8 @@ def _finding(key: str) -> Finding:
 
 def _fixed_panel() -> SpecialistPanel:
     findings = {key: _finding(key) for key in SPECIALISTS}
-    # The fake stands in for a real fan-out that INVOKED all 8 specialists, so it
-    # carries honest call accounting (invoked_keys = the 8 keys, each with a real
+    # The fake stands in for a real fan-out that INVOKED all 6 specialists, so it
+    # carries honest call accounting (invoked_keys = the 6 keys, each with a real
     # per-call latency). The orchestrator reads len(invoked_keys) for the call
     # count — a panel that made no call must NOT report calls.
     return SpecialistPanel(
@@ -264,7 +264,7 @@ async def test_one_cycle_persists_connected_lineage(_init_bd):
     assert summary is not None
     cycle_id = summary["cycle_id"]
     panel_id = summary["panel_id"]
-    assert summary["calls"] == len(SPECIALISTS)  # 8 non-degraded
+    assert summary["calls"] == len(SPECIALISTS)  # 6 non-degraded
     assert summary["dimensions_aligned"] == dims
     assert summary["directive_ok"] is True
 

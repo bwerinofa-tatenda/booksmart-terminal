@@ -3,7 +3,7 @@
 Builds the per-indicator specialist layer end to end (Phases 0-7):
   * ``contract.py`` — the shared output-contract parser + typed ``Finding`` model
     and per-key ``STATE_ENUMS`` (ONE parser, shared with the eval harness);
-  * ``registry.py`` — the 8-key roster, prompt loader, and the machine-checked
+  * ``registry.py`` — the 6-key roster, prompt loader, and the machine-checked
     cross-input matrix (``assert_matrix_consistency``);
   * ``adapters.py`` — typed cross-input adapters + the assembler;
   * ``runtime.py`` — the bounded per-specialist call, empty/degenerate DEFER guard,

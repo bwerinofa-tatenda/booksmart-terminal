@@ -8,7 +8,7 @@ state mean IN LIGHT OF that path." A late divergence can overturn an all-day
 trend; a freshly *confirmed* regime can validate one. The specialist sees only
 its own indicator — the downstream brain fuses specialists later.
 
-Nine specialists x three evolution archetypes = 27 scenarios:
+Seven indicators x three evolution archetypes = 21 scenarios:
 
   building/confirming     -> a regime builds and CONFIRMS (STRENGTHENING)
   peak -> divergence      -> strong, then the path diverges/exhausts (REVERSED/FADING)
@@ -23,8 +23,6 @@ prompt-builder layer). Fidelity notes honoured here:
   * SVI `flow_regime` is the CONFIRMED regime (k consecutive closes); TRENDING needs
     |signed_pressure|>0.13 AND |snr|>0.40 AND full warm-up; ABSORBING needs
     pressure_price_divergence True; persistence_lag1 collapses toward 0 on trends.
-  * program `window_fill_pct` = duration/240s; confidence floor 0.6; HYBRID = two
-    engines agree; a decaying ofi_zscore under a long duration = exhaustion.
 
 Fidelity conventions for the four added specialists (the answer keys honour them):
   * options short-gamma is FUEL not ignition -> a directional REVERSAL is never

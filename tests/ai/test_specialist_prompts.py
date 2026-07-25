@@ -1,6 +1,6 @@
 """Phase 0.1 — tracked, Docker-visible specialist prompts.
 
-Asserts all 8 runtime prompts load non-empty, exceed 500 chars (no empty/garbage
+Asserts all 6 runtime prompts load non-empty, exceed 500 chars (no empty/garbage
 ship), and resolve under ``SKILLS_DIR`` (Docker-copied) — never under the
 gitignored ``docs/``.
 """

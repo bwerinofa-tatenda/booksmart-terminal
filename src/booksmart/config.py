@@ -275,7 +275,7 @@ class AIConfig(BaseSettings):
     )  # env: AI_SPECIALIST_FALLBACK_MODELS
     specialist_provider: str = "deepseek"  # env: AI_SPECIALIST_PROVIDER
     specialist_timeout_seconds: int = 110  # Just under the provider httpx 120s timeout
-    specialist_concurrency: int = 8        # asyncio.Semaphore bound on the fan-out (one wave for the 8-key roster)
+    specialist_concurrency: int = 8        # asyncio.Semaphore bound on the fan-out (headroom over the 6-key roster)
     specialist_refresh_seconds: int = 300  # Panel staleness / on-change short-circuit window
     specialist_reasoning_effort: str = "medium"  # env: AI_SPECIALIST_REASONING_EFFORT
 

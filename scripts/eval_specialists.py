@@ -1,5 +1,5 @@
-"""Run the 4 candidate FREE OpenRouter specialists over the 27 time-series
-scenarios (9 specialists x 3 evolution archetypes), score deterministically
+"""Run the 4 candidate FREE OpenRouter specialists over the 21 time-series
+scenarios (7 indicators x 3 evolution archetypes), score deterministically
 against the answer keys, and emit judging packets for the Opus reasoning judge.
 
 Specialists under test (free tier):
@@ -10,9 +10,9 @@ Specialists under test (free tier):
 
 Usage (from project root):
 
-    python scripts/eval_specialists.py                 # full 108-call run
+    python scripts/eval_specialists.py                 # full 84-call run
     python scripts/eval_specialists.py --dry-run       # write prompts, no API calls
-    python scripts/eval_specialists.py --smoke         # 1 scenario / indicator (9 x 4 = 36 calls)
+    python scripts/eval_specialists.py --smoke         # 1 scenario / indicator (7 x 4 = 28 calls)
     python scripts/eval_specialists.py --scenarios svi_exhaustion delta_divergence
 
 Outputs (under specialist_eval_out/):
@@ -89,9 +89,9 @@ CONCURRENCY = 4
 
 # The exhaustion/divergence archetype per indicator — the discriminating
 # "path overturns the snapshot" cases. Used by --smoke for a cheap crux pre-flight.
-# One representative per specialist (8) so --smoke measures the whole fleet.
+# One representative per indicator (7) so --smoke measures the whole fleet.
 CRUX = [
-    "svi_exhaustion", "delta_divergence", "program_exhaustion",
+    "svi_exhaustion", "delta_divergence",
     "liquidity_absorption", "absorption_exhaustion", "volume_profile_exhaustion",
     "large_trades_exhaustion", "options_exhaustion",
 ]
