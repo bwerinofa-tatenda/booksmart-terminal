@@ -1,6 +1,8 @@
 # BookSmart
 
-Trading intelligence platform for futures: real-time orderflow analysis, options analytics, and AI-generated signals delivered to Telegram. Symbol-agnostic — each product's instrument facts, analysis policy, and session delivery live in a **ProductSpec / AnalysisTemplate / SessionProfile** config triad. The repo ships a calibrated **GC** (COMEX gold) parity profile plus draft **ES** and **NQ** profiles; the profile is selected at startup by `BOOKSMART_PROFILE`.
+Trading intelligence platform for futures: real-time orderflow analysis, options analytics, and AI-generated signals delivered to Telegram. Symbol-agnostic — each product's instrument facts, analysis policy, and session delivery live in a **ProductSpec / AnalysisTemplate / SessionProfile** config triad. The profile is selected at startup by `BOOKSMART_PROFILE`; startup aborts loudly if it is unset.
+
+**Three products run as three separate processes over one shared spine.** A single TimescaleDB, NATS, and C# Rithmic bridge serve `booksmart` (GC), `booksmart-es`, and `booksmart-nq`, each loading its own profile and its own Telegram bot. GC runs `mode: live` with `emission_decision: enforce`; ES and NQ run `mode: observe` with `emission_decision: shadow`, so they compute and record everything but broadcast nothing. Promoting a product is a profile edit, not a code change.
 
 ---
 
@@ -23,10 +25,11 @@ Trading intelligence platform for futures: real-time orderflow analysis, options
 - **Orderflow analysis** — Rithmic MBO/MBP feed → absorption & sweep detection, hybrid buy/sell program detection (threshold + BOCPD), multi-timeframe delta (5m–8h), liquidity heatmap, large-trade follow-through, volume profile, SVI (flow toxicity)
 - **Options analytics** — GEX, gamma walls, zero-gamma level, hedging pressure (live Rithmic via NATS or delayed OIC/iVolatility fallback)
 - **Unusual Options Activity (UOA)** — volume-spike detection with rolling ADV baseline; signals rated by severity and directional bias
-- **AI signals** — 8 per-indicator AI specialists fan out → deterministic fusion → a single fused bias brief feeds both the hourly market brief (macro) and a fixed 10-minute signal loop (micro) that generates trade entries with bias, confirmation, and invalidation; includes a downgrade-only signal veto pass
-- **Market briefs** — hourly while GC is open, plus a DST/STD session-open brief; two-pass generation (draft → critique → revise); fact-anchored daily recap at each session close; weekly recap on Sundays
-- **Telegram delivery** — Telegram-first supergroup routing across dedicated topics for Signals, Buy/Sell Programs, Liquidity, SVI, Delta, Stacking/Pulling, Hedging, Large Trades, Absorption, UOA, Market Briefs, News, and Monitoring
-- **React dashboard** — frontend and WebSocket code remain in the repo, but the default `python -m booksmart` runtime no longer starts the WebSocket server
+- **AI signals** — 6 per-indicator AI specialists fan out → deterministic fusion → a single fused bias brief feeds both the market brief (macro) and a fixed-cadence signal loop (micro) that generates trade entries with bias, confirmation, and invalidation; includes a downgrade-only signal veto pass
+- **Mechanical directive** — the fused panel is reduced to a bias/conviction directive by explicit, testable rules rather than by the model. The mechanical path is canonical; the LLM ("brain") output is retained alongside it as a diff reference so the two can be compared per cycle
+- **Market briefs** — killzone-scheduled while the product is open; two-pass generation (draft → critique → revise); fact-anchored daily recap at each session close; weekly recap on Sundays
+- **Telegram delivery** — one supergroup, one bot per product, and a deliberately slim topic map: per-product **Briefs** and **Signals** threads plus a **News** and a **Monitoring** topic shared across all three products
+- **React dashboard** — Vite + React SPA under `frontend/`, served by Caddy, talking to each product's own WebSocket server (`/ws/gc`, `/ws/es`, `/ws/nq`)
 
 ---
 
@@ -35,8 +38,8 @@ Trading intelligence platform for futures: real-time orderflow analysis, options
 - **Python 3.11+**
 - **Docker & Docker Compose** — TimescaleDB, NATS, and the C# Rithmic bridge all run as containers
 - **Rithmic account** with MBO data access (COMEX / GC)
-- **Telegram bot token** and a supergroup with topic threads enabled
-- **DeepSeek API key** — the specialist runtime is the sole production bias/signal source; a failed model probe blocks startup. Alibaba and/or OpenRouter keys are recommended for the cross-provider fallback chains
+- **One Telegram bot per product** (`GC_`/`ES_`/`NQ_TELEGRAM_BOT_TOKEN`) and a supergroup with topic threads enabled
+- **DeepSeek API key** — the specialist runtime is the sole production bias/signal source; a failed model probe blocks startup. Alibaba and/or OpenRouter keys are strongly recommended for the cross-provider fallback chains, which do real work: a dead primary is survivable only because the fallbacks are funded
 
 ---
 
@@ -141,34 +144,34 @@ AI_BRIEF_PROVIDER=deepseek
 AI_BRIEF_MODEL=deepseek-v4-pro
 
 # ── Specialist-fused signal pipeline (always on) ──────────────────────────
-# 8 per-indicator AI specialists fan out → deterministic fusion. The fused
+# 6 per-indicator AI specialists fan out → deterministic fusion. The fused
 # brief is the SOLE production bias source for both the hourly market brief
 # (macro) and a fixed-cadence signal loop (micro). There is no legacy/shadow
 # fallback loop — a failed specialist-model startup probe is FATAL, so the app
 # refuses to start rather than run without a bias source.
 AI_SPECIALIST_PROVIDER=deepseek
 AI_SPECIALIST_MODEL=deepseek-v4-flash
-AI_SIGNAL_INTERVAL_SECONDS=600       # Signal loop cadence (default 10min, all day while GC is open)
+AI_SIGNAL_INTERVAL_SECONDS=600       # Signal loop cadence, all day while the product is open.
+# NOTE this is a SLOT interval, not a timeout. The LLM fallback chain is bounded
+# separately; a chain that outruns the slot delays the next one.
 AI_SIGNAL_DEDUP_WINDOW_MINUTES=10
 
 # ── Telegram ──────────────────────────────────────────────────────────────
-TELEGRAM_BOT_TOKEN=
-TELEGRAM_GROUP_ID=-1003872663727    # Supergroup ID (negative number)
-TELEGRAM_SIGNALS_THREAD_ID=4         # Signals + signal updates
-TELEGRAM_LIQUIDITY_THREAD_ID=1037    # Liquidity snapshots
-TELEGRAM_KEY_LEVELS_THREAD_ID=2350   # Key-level controls
-TELEGRAM_SVI_THREAD_ID=1035          # SVI snapshots + alerts
-TELEGRAM_BUYSELL_THREAD_ID=1033      # Buy/Sell programs
-TELEGRAM_DELTA_THREAD_ID=1041        # Delta snapshots
+# One bot per product. Compose maps exactly ONE of these into the
+# TELEGRAM_BOT_TOKEN each product process actually reads, so a process can only
+# ever post as its own bot.
+GC_TELEGRAM_BOT_TOKEN=
+ES_TELEGRAM_BOT_TOKEN=
+NQ_TELEGRAM_BOT_TOKEN=
+TELEGRAM_GROUP_ID=                   # Supergroup ID (negative number)
 TELEGRAM_DELTA_RETURNS_MODE=both     # both | points | pct
-TELEGRAM_LIQUIDITY_MARKER_THREAD_ID=11249  # Liquidity marker (alias: TELEGRAM_STACKPULL_THREAD_ID)
-TELEGRAM_HEDGING_THREAD_ID=1046      # Hedging pressure
-TELEGRAM_LARGE_TRADES_THREAD_ID=1039 # Large trades
-TELEGRAM_ABSORPTION_THREAD_ID=1050   # Absorption
-TELEGRAM_MONITORING_THREAD_ID=1      # Monitoring
-TELEGRAM_UOA_THREAD_ID=2             # UOA
-TELEGRAM_BRIEFS_THREAD_ID=3          # Market briefs
-TELEGRAM_NEWS_THREAD_ID=2353         # Breaking news + weekly macro releases
+
+# ⚠ Thread IDs are PROFILE-owned, not env-owned — they live under
+# `session_profile.delivery.threads` in config/profiles/*.yaml. Do NOT define
+# TELEGRAM_*_THREAD_ID overrides in .env.prod: the delivery map is a WHITELIST,
+# so a category the profile omits resolves to None and is suppressed at the send
+# choke point. An env var can narrow delivery but can never resurrect a category
+# the profile left out, which makes env overrides silently ineffective.
 
 # ── Large Trade Alerts ────────────────────────────────────────────────────
 LARGE_TRADE_THRESHOLD_CONTRACTS=20   # Single-trade contract threshold (runtime mutable via Large Trades thread)
@@ -183,10 +186,10 @@ LARGE_TRADE_FOLLOWTHROUGH_5M_WINDOW_SECONDS=300
 # 00:00-07:00, LONDON 07:00-13:00, NEW_YORK 13:00-21:00. Used for session-
 # scoped delta CVD reset, signal-code labeling (e.g. 090726NY1), and
 # historical hi/lo session-group windows — NOT for gating signal generation,
-# which runs on a fixed cadence all day whenever GC is open.
+# which runs on a fixed cadence all day whenever the product is open.
 
 # WebSocket / Logging
-WS_PORT=8765                         # Preserved frontend/WebSocket config; not started by default runtime
+WS_PORT=8765                         # Per-product WebSocket server; Caddy proxies /ws/{product} here
 LOG_LEVEL=INFO
 LOG_FORMAT=json                      # json | console
 
@@ -199,13 +202,25 @@ PRE_KILLZONE_BRIEF_SAFETY_REBUILD_MINUTES=15
 
 ### Telegram setup
 
-BookSmart uses a single **supergroup with Topics** enabled. Create topics for Signals, Liquidity Snapshots, SVI, Buy/Sell Programs, Delta Snapshots, Stacking/Pulling, Hedging Pressure, Large Trades, Absorption, UOA, Market Briefs, News, and Monitoring. Get each `message_thread_id` via:
+BookSmart uses a single **supergroup with Topics** enabled, shared by all three products. The topic map is deliberately slim — per-product Briefs and Signals, plus one News and one Monitoring topic shared across products:
+
+| Topic | Owner |
+|---|---|
+| Monitoring (the supergroup's General topic) | shared |
+| News | shared — all products |
+| GC Briefs / GC Signals | GC bot |
+| ES Briefs / ES Signals | ES bot |
+| NQ Briefs / NQ Signals | NQ bot |
+
+Get each `message_thread_id` via:
 
 ```bash
 curl "https://api.telegram.org/bot<TOKEN>/getUpdates"
 ```
 
-Make the bot an admin with **Post Messages** permission.
+then record it in that product's profile under `session_profile.delivery.threads` — **not** in `.env`. Make each bot an admin with **Post Messages** permission in the supergroup.
+
+UOA is intentionally **not** routed to Telegram. It reaches the operator through the terminal (live WebSocket plus cold-load hydrate) only; there is no UOA topic and the send path returns before building a payload, with no fallback to General.
 
 The bot is mostly outbound-only, but two topics accept runtime input:
 
@@ -246,7 +261,7 @@ Behavior:
 - Runtime polls for the file every `MANUAL_BRIEF_TRIGGER_POLL_SECONDS` (default `2`).
 - When found, BookSmart reads the file text as a reason, generates a brief, persists it, publishes `MarketBriefEvent`, broadcasts to Telegram, and deletes the trigger file.
 - Manual briefs are tagged with label `MANUAL`.
-- A live-bias catch-up job runs every 5 minutes and regenerates the hourly brief if GC is open with no current specialist bias. Weekly-brief catch-up runs every `PRE_KILLZONE_BRIEF_SAFETY_REBUILD_MINUTES` (default `15`) as a separate safety net (name kept from the pre-killzone era; it no longer rebuilds brief jobs).
+- A live-bias catch-up job runs every 5 minutes and regenerates the brief if the product is open with no current specialist bias. Weekly-brief catch-up runs every `PRE_KILLZONE_BRIEF_SAFETY_REBUILD_MINUTES` (default `15`) as a separate safety net (name kept from the pre-killzone era; it no longer rebuilds brief jobs).
 
 Default trigger path:
 
@@ -316,6 +331,26 @@ fresh state slot on first event for the new symbol.
 
 ## Architecture
 
+### Shared spine, three product processes
+
+One bridge, one NATS, one database. Three independent Python processes each load a
+profile and own their product end to end:
+
+```
+                   ┌─ booksmart      (GC)  profile: gc.yaml       live / enforce
+timescaledb ───────┼─ booksmart-es   (ES)  profile: es-draft.yaml observe / shadow
+nats ──────────────┼─ booksmart-nq   (NQ)  profile: nq-draft.yaml observe / shadow
+rithmic-bridge ────┘
+                     watchdog  (python -m booksmart.monitoring) — posts to Monitoring
+```
+
+The processes do not talk to each other; they coordinate only through the shared
+database, and where two could act on the same row they arbitrate by insert-wins
+(`ON CONFLICT DO NOTHING`, then `rowcount == 1` decides who broadcasts).
+
+Instrument keys are stored **exchange-qualified** (`GCQ6:COMEX`, `ESU6:CME`), so
+product scoping is always a root PREFIX match, never equality on the stored value.
+
 ```
 C# rithmic-bridge (Docker) ──── Rithmic WSS/Protobuf ──── CME / COMEX
         │
@@ -334,33 +369,26 @@ Options Feed (Rithmic via NATS or OIC) ──→ OptionsEngine ──→ GEX / W
 News / Calendar ───────────────→ EconomicCalendar (Forex Factory XML + news feeds)
 
 All indicators ────────────────→ EventBus ──→ ContextEngine ──→ AIOrchestrator
-                                           │    8 per-indicator specialists (deepseek-v4-flash +
-                                           │    fallbacks) → deterministic fusion → sole macro+micro
-                                           │    bias source; hourly + session-open briefs (two-pass:
-                                           │    draft → critique → revise) + downgrade-only signal veto;
-                                           │    fixed 10-min signal loop, gated only on GC market hours
+                                           │    6 per-indicator specialists (deepseek-v4-flash +
+                                           │    cross-provider fallbacks) → deterministic fusion →
+                                           │    mechanical directive (canonical) with the LLM brain
+                                           │    kept alongside as a diff reference → sole macro+micro
+                                           │    bias source; killzone-scheduled briefs (two-pass:
+                                           │    draft → critique → revise) + downgrade-only veto
                                            │
-                                           ├─→ BookSmartBot (Telegram-first)
-                                           |     |- Thread 4: Signals + signal updates
-                                           |     |- Thread 1033: Buy/Sell Programs
-                                           |     |- Thread 1037: Liquidity Snapshots
-                                           |     |- Thread 1035: SVI snapshots + alerts
-                                           |     |- Thread 1041: Delta Snapshots
-                                           |     |- Thread 11249: Stacking / Pulling
-                                           |     |- Thread 1046: Hedging Pressure
-                                           |     |- Thread 1039: Large Trades
-                                           |     |- Thread 1050: Absorption
-                                           |     |- Thread 2: UOA alerts
-                                           |     |- Thread 3: Market Briefs
-                                           |     |- Thread 2353: News + weekly macro releases
-                                           |     \- Thread 1: Monitoring
+                                           ├─→ BookSmartBot — this product's bot only
+                                           |     |- Briefs   (per product)
+                                           |     |- Signals  (per product; suppressed in observe mode)
+                                           |     |- News     (shared across products)
+                                           |     \- Monitoring (shared, General topic)
                                            |
-                                           +--> React/WebSocket code preserved in repo
-                                                 (not started by the default main runtime)
+                                           +--> WebSocketServer :8765 ──→ Caddy ──→ React SPA
+                                                 (/ws/gc, /ws/es, /ws/nq — one per product)
+```
 
 **UOA note:** The live path is trade-fed — `NatsOptionsFeed` calls `UOADetector.process_trade` on each option trade, emitting `BLOCK_TRADE` (premium-only), `SHORT_DATED_OTM`, and `VOLUME_SPIKE` (summed execution premium vs daily-ADV multiples). The `UOASnapshotAdapter` degraded path (`VOLUME_SPIKE` only) is retained for snapshot-only feeds but is no longer wired in `main.py`. See `docs/uoa-live-limitations.md`.
 
-**Frontend/WebSocket note:** The preserved frontend/WebSocket layer still models `OPTIONS_STATUS` as `{eventType, connected, message}`, but `python -m booksmart` no longer starts that server by default.
+**Frontend/WebSocket note:** each product process starts its own `WebSocketServer` on `:8765` inside its container; Caddy routes `/ws/gc`, `/ws/es`, `/ws/nq` to the matching container. The server persists its replay rings to `$DATA_ROOT` and re-seeds them at boot, so a client connecting after a restart is handed the last session's frames — those arrive stamped `restored_from` and the terminal shows a **NOT LIVE** badge naming each stored feed and its data age.
 
 ---
 
@@ -375,13 +403,28 @@ python -m booksmart
 
 ### Production (Docker)
 
+The full stack is the base compose **plus** the Caddy overlay, run against `.env.prod`
+under an explicit project name:
+
 ```bash
-docker compose up -d
-docker compose logs -f booksmart
-docker compose down
+CADDY_DOMAIN=localhost docker compose --env-file .env.prod \
+  -f docker-compose.yml -f deploy/docker-compose.caddy.yml \
+  -p booksmart up -d --build
+
+docker compose -p booksmart logs -f booksmart
 ```
 
-**Security:** the base-only invocation above is for a **trusted/local host only** — it publishes NATS (4222/8222, no auth) and Postgres (5432, default password) to the host. A public/internet-facing deploy MUST add the Caddy overlay (`-f docker-compose.yml -f deploy/docker-compose.caddy.yml`, which clears those host ports so Caddy is the only exposed service) **and** a cloud firewall (Docker's DNAT bypasses host `ufw`). Never expose the base compose's NATS/Postgres ports publicly. See `deploy/HARDENING.md`; for the frontend edge use `scripts/deploy.ps1` (Frontend section below).
+Two things that bite in practice:
+
+- **Build services sequentially, not all at once.** A parallel build of all four Python
+  images is enough memory pressure to wedge the Docker engine on a 16 GB host.
+  Recovery is `wsl --shutdown` (containers resume on restart), after which Caddy's
+  host port-proxy is stale and needs `docker restart booksmart-caddy-1`.
+- **Verify by inspecting the running containers, not the exit code.** Piping the
+  compose output through `tail`/`head` returns *that* command's status, so a failed
+  build can still look like success.
+
+**Security:** a base-only `docker compose up -d` is for a **trusted/local host only** — it publishes NATS (4222/8222, no auth) and Postgres (5432, default password) to the host. A public/internet-facing deploy MUST add the Caddy overlay (`-f docker-compose.yml -f deploy/docker-compose.caddy.yml`, which clears those host ports so Caddy is the only exposed service) **and** a cloud firewall (Docker's DNAT bypasses host `ufw`). Never expose the base compose's NATS/Postgres ports publicly. See `deploy/HARDENING.md`; for the frontend edge use `scripts/deploy.ps1` (Frontend section below).
 
 ### First-run checklist
 
@@ -390,6 +433,34 @@ docker compose down
 3. Set `FEED_MODE=synthetic` first to verify the full pipeline without Rithmic
 4. `python -m booksmart` — watch startup logs for provider/auth warnings
 5. Switch to `FEED_MODE=nats` and start the full stack once Rithmic credentials are confirmed
+
+### Tests
+
+```bash
+PYTHONPATH=src python -m pytest
+```
+
+`PYTHONPATH=src` is **required**. A bare `pytest` resolves `booksmart` through the
+editable install, which may point at a different checkout — the tests then pass or
+fail against code you are not editing.
+
+The suite is not green on `main`, and is not expected to be: there is known drift
+between `src/` and `tests/`. Judge a change by *diffing* the failure set against a
+clean checkout, not by expecting zero failures.
+
+### Secrets
+
+`.env.prod` and `.env.staging` hold live broker credentials, database passwords, and
+Telegram bot tokens. **Do not open or copy them** — not with an editor, not to a
+scratchpad, not to a `.bak`. To inspect, print variable NAMES only:
+
+```bash
+grep -n "PATTERN" .env.prod | sed 's/=.*/=<redacted>/'
+```
+
+To change one value, do a targeted in-place `sed -i` on that single key without
+echoing the file. Container environments are readable the same way, via
+`docker inspect` piped through the same redaction.
 
 ---
 
@@ -404,9 +475,15 @@ npm run dev                     # Vite dev server (connects to the live WebSocke
 VITE_USE_MOCK=true npm run dev  # offline mock mode (no running backend needed)
 ```
 
-The app connects to the WebSocket endpoint at `/ws/gc`. User settings (theme, density, overlay toggles) persist server-side under the `ui.v1` settings key.
+The app connects to one WebSocket endpoint per product — `/ws/gc`, `/ws/es`, `/ws/nq` — and the product switcher in the top bar changes which. User settings (theme, density, overlay toggles) persist server-side under the `ui.v1` settings key.
 
-**Production:** run `scripts/deploy.ps1` — it builds the SPA and restarts Caddy, which serves the built `frontend/dist` and reverse-proxies `/ws/gc` to the backend.
+```bash
+cd frontend
+npm test          # vitest
+npx tsc --noEmit  # typecheck
+```
+
+**Production:** run `scripts/deploy.ps1` — it builds the SPA and restarts Caddy, which serves the built `frontend/dist` and reverse-proxies each `/ws/{product}` to the matching container.
 
 `SIGNAL_CREATED` / `SIGNAL_UPDATED` payloads may send `entry_price` and `stop_loss` as `null` until a level is known.
 
@@ -428,20 +505,31 @@ The app connects to the WebSocket endpoint at `/ws/gc`. User settings (theme, de
 
 **`queue_overflow_drops` increasing** — the app is falling behind real-time intake. BookSmart now preserves the freshest data by evicting older queued events/snapshots and logs the drop count; treat repeated growth as a throughput warning.
 
-**No AI signals** — check logs for `No AI providers registered`, or a fatal specialist startup-probe error (`DEEPSEEK_API_KEY` must be valid — the specialist runtime is the sole bias source and a failed probe blocks startup). Signals run on a fixed loop (`AI_SIGNAL_INTERVAL_SECONDS`, default 10min) all day whenever GC is open — there is no time-of-day gate.
+**No AI signals** — in order: is the product in `observe` mode (then emission is shadowed by design)? Then check logs for `No AI providers registered` or a fatal specialist startup-probe error (`DEEPSEEK_API_KEY` must be valid — the specialist runtime is the sole bias source and a failed probe blocks startup). Signals run on a fixed loop (`AI_SIGNAL_INTERVAL_SECONDS`) all day whenever the product is open; there is no time-of-day gate.
 
-**Telegram silent** — confirm `TELEGRAM_BOT_TOKEN` is valid, the bot is an admin in the supergroup, and `TELEGRAM_GROUP_ID` is the correct negative ID.
+**Signals thin out without errors** — check provider funding before code. The chain falls back across providers, and a dead primary is invisible in the logs as long as a fallback answers. Probe from inside the container using the app's own environment, printing HTTP status only — never echo the key.
+
+**Telegram silent** — first check the product's `mode`. ES and NQ run `observe`, where signal delivery is suppressed by design and silence is correct. Otherwise confirm the product's own `*_TELEGRAM_BOT_TOKEN` is valid, that bot is an admin in the supergroup, and `TELEGRAM_GROUP_ID` is the correct negative ID.
+
+**A category never appears in Telegram** — check the profile's `delivery.threads` map before checking env. The map is a whitelist: a category it omits resolves to `None` and is dropped at the send choke point, and no environment variable can add it back.
+
+**Terminal shows NOT LIVE** — the WebSocket server re-seeded its replay rings from disk and no live frame has replaced them yet. The badge names each stored feed and the age of its data. It clears per feed as live frames arrive; a feed that never clears has no publisher, which is a backend bug, not a display one.
+
+**A product's data looks like another product's** — instrument keys are exchange-qualified (`GCQ6:COMEX`), so any scoping done with equality on a bare root, or with no scoping at all, silently blends products. Scope by root prefix.
 
 
 ---
 
 ## Further Reading
 
+- `docs/work-inventory.md` — the single source of truth for planned work, plus a decision log recording why each judgement call was made and whether it is reversible
 - `docs/uoa-live-limitations.md` — UOA degraded mode explained
 - `docs/IMPLEMENTATION_PLAN.md` — architecture and design decisions
-- `.env.example` — fully annotated environment template
+- `deploy/HARDENING.md` — what the Caddy overlay closes, and what it does not
+- `config/profiles/` — the per-product triad; the authority on modes, delivery, and calibrated thresholds
+- `.env.example` — fully annotated environment template (names and shapes; never real values)
 - `services/rithmic-bridge/` — C# sidecar source (handles all Rithmic WSS/Protobuf)
-- `scripts/` — session replay, threshold analysis
+- `scripts/` — session replay, threshold analysis, regime calibration
 
 ---
 
