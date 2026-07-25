@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { usePeekStore } from '../store/peek';
+import { useStalenessStore } from '../store/staleness';
 import { AppRoutes } from './router';
 
 /**
@@ -18,7 +19,10 @@ function renderAt(path: string) {
 }
 
 describe('shell integration', () => {
-  beforeEach(() => usePeekStore.setState({ show: true, position: 'bottom' }));
+  beforeEach(() => {
+    usePeekStore.setState({ show: true, position: 'bottom' });
+    useStalenessStore.getState().reset();
+  });
 
   it('composes the shell at /gc/chart (brand, rail, product switcher, chart page)', async () => {
     renderAt('/gc/chart');
@@ -45,5 +49,17 @@ describe('shell integration', () => {
   it('shows the ES peek dock at /nq/chart (NQ peer = ES)', async () => {
     renderAt('/nq/chart');
     expect(await screen.findByText('PEEK · ES')).toBeInTheDocument();
+  });
+
+  it('surfaces the S43 restored-state badge in the top bar (and not while live)', async () => {
+    // The badge is only worth building if it is actually MOUNTED — a correct store and
+    // a correct component still leave the operator blind if nothing renders it.
+    renderAt('/gc/chart');
+    expect(await screen.findByText(/BOOKSMART/)).toBeInTheDocument();
+    expect(document.querySelector('.topbar .stale-asof')).toBeNull(); // live → absent
+
+    useStalenessStore.getState().observe('gc', 'DELTA', Date.UTC(2026, 6, 17, 15, 2) / 1000);
+    expect(await screen.findByText(/NOT LIVE · DELTA · AS OF/)).toBeInTheDocument();
+    expect(document.querySelector('.topbar .stale-asof')).not.toBeNull();
   });
 });

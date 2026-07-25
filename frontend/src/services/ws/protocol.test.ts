@@ -5,6 +5,8 @@ import {
   isoToEpochSeconds,
   isReplyFrame,
   normalizeFrame,
+  restoredDataEpoch,
+  restoredFrom,
   WIRE_PROTOCOL_AUTH_PREFIX,
   WIRE_SUBPROTOCOLS,
 } from './protocol';
@@ -130,5 +132,76 @@ describe('isReplyFrame', () => {
     expect(isReplyFrame({ eventType: 'REPLY', reqId: 'r', ok: true })).toBe(true);
     expect(isReplyFrame({ eventType: 'TRADE', reqId: 'r' })).toBe(false);
     expect(isReplyFrame({ eventType: 'REPLY', ok: true })).toBe(false);
+  });
+});
+
+describe('restoredFrom (S43 staleness marker)', () => {
+  it('reads the restore epoch off a frame the server served from saved state', () => {
+    expect(restoredFrom({ eventType: 'DELTA', restored_from: 1_753_030_000 })).toBe(1_753_030_000);
+  });
+
+  it('is null for a LIVE frame — the marker is absent, never zero', () => {
+    // A live frame must NOT read as "restored at epoch 0", or the badge latches on forever.
+    expect(restoredFrom({ eventType: 'DELTA', ts: 1 })).toBeNull();
+  });
+
+  it('rejects a non-finite / wrong-typed marker rather than badging a bogus date', () => {
+    expect(restoredFrom({ restored_from: '1753030000' })).toBeNull();
+    expect(restoredFrom({ restored_from: Number.NaN })).toBeNull();
+    expect(restoredFrom({ restored_from: null })).toBeNull();
+  });
+});
+
+describe('restoredDataEpoch (S43 — the age the badge DISPLAYS)', () => {
+  // The state file's `saved_at`, and the real data times measured inside it.
+  const SAVED_AT = 1_753_430_277; // 2026-07-25 07:57Z — container shutdown
+  const FRI_CLOSE = 1_753_390_740; // 2026-07-24 20:59Z — DELTA's own time
+  const FOSSIL = 1_752_966_300; // 2026-07-19 23:05Z — PRICE_TICK's own time
+
+  it('prefers the frame’s OWN time over the file’s save time', () => {
+    // The bug this exists to fix: `saved_at` is when the server last shut down, which
+    // is decoupled from when the data stopped moving and is always the NEWER of the
+    // pair — so displaying it makes dead data look FRESHER than it is.
+    expect(restoredDataEpoch({ eventType: 'DELTA', restored_from: SAVED_AT, ts: FRI_CLOSE })).toBe(
+      FRI_CLOSE,
+    );
+    expect(
+      restoredDataEpoch({ eventType: 'DELTA', restored_from: SAVED_AT, timestamp: FRI_CLOSE }),
+    ).toBe(FRI_CLOSE);
+  });
+
+  it('is a FIVE-DAY correction on the fossil rings, not a rounding one', () => {
+    const shown = restoredDataEpoch({
+      eventType: 'PRICE_TICK',
+      restored_from: SAVED_AT,
+      ts: FOSSIL,
+    });
+    expect(shown).toBe(FOSSIL);
+    expect((SAVED_AT - (shown as number)) / 86_400).toBeGreaterThan(5);
+  });
+
+  it('stays null for a live frame — an own timestamp alone is not staleness', () => {
+    // Every live frame carries `ts`. Only the marker distinguishes a dead-session
+    // replay from a legitimately slow-moving live snapshot.
+    expect(restoredDataEpoch({ eventType: 'DELTA', ts: FRI_CLOSE })).toBeNull();
+  });
+
+  it('falls back to the stamp when the frame carries no usable own epoch', () => {
+    // Still correctly flagged as restored — just dated less precisely. Failing OPEN
+    // here would mean an unmarked restore, the exact failure S43 fixes.
+    expect(restoredDataEpoch({ eventType: 'DELTA', restored_from: SAVED_AT })).toBe(SAVED_AT);
+    expect(restoredDataEpoch({ restored_from: SAVED_AT, ts: 'not-a-number' })).toBe(SAVED_AT);
+    expect(restoredDataEpoch({ restored_from: SAVED_AT, ts: Number.NaN })).toBe(SAVED_AT);
+  });
+
+  it('never dates the badge to 1970 on a zero/negative own epoch', () => {
+    expect(restoredDataEpoch({ restored_from: SAVED_AT, ts: 0 })).toBe(SAVED_AT);
+    expect(restoredDataEpoch({ restored_from: SAVED_AT, ts: -1 })).toBe(SAVED_AT);
+  });
+
+  it('ignores an own timestamp NEWER than the save — the save bounds the data', () => {
+    // A frame cannot have been produced after the file that stored it; if it claims
+    // to have been, the stamp is the trustworthy bound.
+    expect(restoredDataEpoch({ restored_from: FRI_CLOSE, ts: SAVED_AT })).toBe(FRI_CLOSE);
   });
 });

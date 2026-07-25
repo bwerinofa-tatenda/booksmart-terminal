@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 from collections import deque
 
 from booksmart.config import WebSocketAuthConfig
@@ -215,6 +216,157 @@ def test_depth_snapshot_does_not_drive_persistence(monkeypatch, tmp_path) -> Non
     assert server._latest_events["DEPTH_SNAPSHOT"] == json.dumps(
         {"eventType": "DEPTH_SNAPSHOT", "t": 2.0}
     )
+
+
+# ── S43: restored frames are MARKED stale; live ones are not ──────────────────
+
+
+def _saved_at(path) -> float:
+    return json.loads(path.read_text(encoding="utf-8"))["saved_at"]
+
+
+def _marker(message: str):
+    """``restored_from`` off a serialized frame, or ``None`` when unmarked."""
+    return json.loads(message).get("restored_from")
+
+
+async def test_restored_frames_carry_the_state_files_saved_at(monkeypatch, tmp_path) -> None:
+    """The bug: a restored frame is byte-identical to a live one on the wire, so a
+    Friday snapshot renders as current. Every frame that comes off disk must carry
+    the file's ``saved_at`` — history ring AND latest-only alike."""
+    path = tmp_path / "state.json"
+    monkeypatch.setenv("WS_REPLAY_STATE_PATH", str(path))
+
+    writer = _server()
+    writer._buffer_message("TRADE", json.dumps({"eventType": "TRADE", "seq": 1}))
+    writer._latest_events["DELTA"] = json.dumps({"eventType": "DELTA", "cvd": 7})
+    writer._write_state_file()
+    saved_at = _saved_at(path)
+
+    reader = _server()
+    ws = _FakeWS()
+    _register(reader, ws)
+    await reader._replay_buffer(ws)
+
+    replayed = _replayed(reader, ws)
+    assert len(replayed) == 2
+    assert [_marker(m) for m in replayed] == [saved_at, saved_at]
+    # The marker is ADDITIVE — the frame's own payload survives the round-trip intact.
+    by_type = {json.loads(m)["eventType"]: json.loads(m) for m in replayed}
+    assert by_type["TRADE"]["seq"] == 1
+    assert by_type["DELTA"]["cvd"] == 7
+
+
+def test_live_buffered_frames_are_never_marked(monkeypatch, tmp_path) -> None:
+    """Negative guard: marking happens at RESTORE, so a frame buffered live in this
+    process must stay unmarked — otherwise the badge would fire on a live surface."""
+    monkeypatch.setenv("WS_REPLAY_STATE_PATH", str(tmp_path / "state.json"))
+    server = _server()
+    server._buffer_message("TRADE", json.dumps({"eventType": "TRADE", "seq": 1}))
+    server._buffer_message("DELTA", json.dumps({"eventType": "DELTA"}))
+
+    assert _marker(server._history_buffers["TRADE"][0]) is None
+    assert _marker(server._latest_events["DELTA"]) is None
+
+
+def test_a_live_frame_replaces_and_clears_the_marker(monkeypatch, tmp_path) -> None:
+    """A restored frame is marked; the first live frame of that type overwrites the
+    ring string wholesale, so the marker clears on its own and the UI goes live."""
+    path = tmp_path / "state.json"
+    monkeypatch.setenv("WS_REPLAY_STATE_PATH", str(path))
+    writer = _server()
+    writer._latest_events["DELTA"] = json.dumps({"eventType": "DELTA", "v": 1})
+    writer._write_state_file()
+
+    reader = _server()
+    assert _marker(reader._latest_events["DELTA"]) == _saved_at(path)  # restored → marked
+
+    reader._buffer_message("DELTA", json.dumps({"eventType": "DELTA", "v": 2}))
+    assert _marker(reader._latest_events["DELTA"]) is None  # live → clean
+
+
+def test_marker_keeps_the_original_date_across_repeated_restarts(monkeypatch, tmp_path) -> None:
+    """A restored frame that is re-persisted and restored AGAIN must keep the FIRST
+    save's date. Re-dating it to each new ``saved_at`` would walk the reported age
+    forward on every restart until a Friday snapshot claims to be minutes old."""
+    path = tmp_path / "state.json"
+    monkeypatch.setenv("WS_REPLAY_STATE_PATH", str(path))
+    writer = _server()
+    writer._latest_events["DELTA"] = json.dumps({"eventType": "DELTA"})
+    writer._write_state_file()
+    first_saved_at = _saved_at(path)
+
+    # Restart 1: restore → marked with the first save. Then this server persists its
+    # (still un-updated) ring, and restart 2 restores that.
+    second = _server()
+    second._write_state_file()
+    assert _saved_at(path) != first_saved_at  # the file really was re-dated…
+
+    third = _server()
+    assert _marker(third._latest_events["DELTA"]) == first_saved_at  # …the FRAME was not
+
+
+def test_marker_falls_back_to_file_mtime_when_saved_at_is_absent(monkeypatch, tmp_path) -> None:
+    """``saved_at`` is always written, but a truncated/hand-edited file must still
+    mark: an UNMARKED restore is precisely the failure this fixes."""
+    path = tmp_path / "state.json"
+    path.write_text(
+        json.dumps({"version": 1, "latest_events": {"DELTA": json.dumps({"eventType": "DELTA"})}}),
+        encoding="utf-8",
+    )
+    os.utime(path, (1_600_000_000, 1_600_000_000))
+    monkeypatch.setenv("WS_REPLAY_STATE_PATH", str(path))
+
+    server = _server()
+    assert _marker(server._latest_events["DELTA"]) == 1_600_000_000
+
+
+def test_marker_is_the_only_difference_from_the_persisted_frame(monkeypatch, tmp_path) -> None:
+    """The restore re-serializes each frame ONCE; strip the marker back off and the
+    bytes must equal what was persisted. Guards the round-trip against a formatting
+    regression (``indent=``/``sort_keys=``) that would silently reshape every frame."""
+    original = json.dumps(
+        {"eventType": "SVI", "ts": 1.5, "levels": [1, 2], "note": "café", "n": None}
+    )
+    path = tmp_path / "state.json"
+    path.write_text(
+        json.dumps({"version": 1, "saved_at": 42.0, "latest_events": {"SVI": original}}),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("WS_REPLAY_STATE_PATH", str(path))
+
+    raw = _server()._latest_events["SVI"]
+    # Compare the RAW bytes: the marker is appended with default separators and the
+    # original key order, nothing reformatted. `sort_keys=`/`indent=`/`ensure_ascii=False`
+    # would each reshape EVERY restored frame on the wire and are invisible to a
+    # parse-and-re-dump comparison.
+    assert raw == json.dumps({**json.loads(original), "restored_from": 42.0})
+    # …and the change is purely ADDITIVE: strip the marker and the payload is back.
+    restored = json.loads(raw)
+    assert restored.pop("restored_from") == 42.0
+    assert json.dumps(restored) == original
+
+
+def test_unparseable_frame_restores_unchanged(monkeypatch, tmp_path) -> None:
+    """Unmarkable is not unservable: a ring entry that is not a JSON object rides
+    through untouched instead of crashing the boot or being dropped."""
+    path = tmp_path / "state.json"
+    path.write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "saved_at": 1.0,
+                "latest_events": {"DELTA": "not json at all"},
+                "history_buffers": {"TRADE": ["[1, 2]"]},  # valid JSON, not an object
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("WS_REPLAY_STATE_PATH", str(path))
+
+    server = _server()  # must not raise
+    assert server._latest_events["DELTA"] == "not json at all"
+    assert list(server._history_buffers["TRADE"]) == ["[1, 2]"]
 
 
 def test_depth_snapshot_not_written_or_restored(monkeypatch, tmp_path) -> None:

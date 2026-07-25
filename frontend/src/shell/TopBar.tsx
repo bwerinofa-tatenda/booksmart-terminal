@@ -6,11 +6,15 @@ import { Clocks } from './Clocks';
 import { HedgingStrip } from './HedgingStrip';
 import { ProductSwitcher } from './ProductSwitcher';
 import { SettingsPopover } from './SettingsPopover';
+import { StaleBadge } from './StaleBadge';
 import { StatusDot } from './StatusDot';
 
 /**
- * Top bar (§1 D6): brand · product switcher · hedging-pressure strip · feed dot ·
- * NY/CAT clocks · theme toggle · settings. Transcribed geometry (mockup #topbar).
+ * Top bar (§1 D6): brand · product switcher · hedging-pressure strip · restored-state
+ * badge · feed dot · NY/CAT clocks · theme toggle · settings. Transcribed geometry
+ * (mockup #topbar); the S43 badge is an addition — it renders nothing unless the
+ * screen is being served from saved state, so the transcribed geometry is unchanged
+ * in the normal (live) case.
  */
 export function TopBar() {
   const { active } = useProduct();
@@ -30,6 +34,7 @@ export function TopBar() {
       {/* key by active product so the strip remounts fresh on switch (no stale bucket) */}
       <HedgingStrip key={active} />
       <div className="tb-seg tb-right">
+        <StaleBadge />
         <StatusDot />
         <Clocks />
         <button

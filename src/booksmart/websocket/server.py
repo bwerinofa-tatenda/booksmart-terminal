@@ -270,6 +270,12 @@ class WebSocketServer:
     # old walls on reconnect. It stays in the in-memory ring for LIVE replay only.
     _PERSIST_EXCLUDED_TYPES = frozenset({"DEPTH_SNAPSHOT"})
 
+    # S43: envelope key stamped into every frame restored from the state file, carrying
+    # the file's ``saved_at`` epoch. Deliberately NOT a ws_contract event field — no
+    # serializer emits it and it applies to every event type; it rides alongside the
+    # event's own fields and is ignored by any client that does not look for it.
+    _RESTORED_MARKER = "restored_from"
+
     def __init__(
         self,
         event_bus: EventBus,
@@ -695,11 +701,44 @@ class WebSocketServer:
         except Exception:
             logger.exception("Failed to persist WS replay state to %s", path)
 
+    @classmethod
+    def _mark_restored(cls, message: str, saved_at: float) -> str:
+        """Stamp a frame that came off disk with the state file's ``saved_at`` epoch.
+
+        WHY a marker at all (S43): nothing else on the wire tells a restored frame
+        from a live one. ``_make_outbound_message("REPLAY", ...)`` sets "REPLAY" only
+        as the INTERNAL routing type; the string handed to the client is byte-identical
+        to the live frame. Nor can the frame's OWN timestamp settle it — a snapshot
+        that has not moved since Friday's close is indistinguishable from a
+        legitimately slow-moving live one, so the UI renders a dead session as current.
+
+        WHY at RESTORE time and not per-frame on send: the rings hold already-serialized
+        strings precisely so the send path never re-serializes (no drift, no per-frame
+        CPU — see ``_write_state_file``). Marking once at boot preserves that invariant:
+        only frames read off disk are ever re-serialized, and only once each.
+
+        A frame that ALREADY carries the marker was restored by an earlier boot and has
+        not been replaced by a live one since (a live ``_buffer_message`` overwrites the
+        string wholesale, marker and all), so its ORIGINAL date is the true age —
+        re-dating it to this file's ``saved_at`` would understate the staleness a little
+        more on every restart. A frame that is not a JSON object is passed through
+        unchanged rather than dropped: unmarkable is not unservable.
+        """
+        try:
+            frame = json.loads(message)
+        except Exception:
+            return message
+        if not isinstance(frame, dict) or cls._RESTORED_MARKER in frame:
+            return message
+        frame[cls._RESTORED_MARKER] = saved_at
+        return json.dumps(frame)
+
     def _load_state_file(self) -> None:
         """Seed the replay rings from the persisted state file, if present and
         parseable. Malformed/missing → start empty (logged, never raises). Restored
-        frames are the same serialized strings the live path buffers, so they flow
-        through the identical topic-filtered replay as live-buffered ones."""
+        frames are the same serialized strings the live path buffers — save for the
+        ``restored_from`` staleness marker stamped on here (S43) — so they flow through
+        the identical topic-filtered replay as live-buffered ones."""
         path = self._replay_state_path
         if path is None:
             return
@@ -714,11 +753,38 @@ class WebSocketServer:
         if not isinstance(state, dict):
             logger.warning("WS replay state file %s is not an object; starting empty", path)
             return
+        # Age every restored frame by the file's own save time. ``saved_at`` is always
+        # written by ``_write_state_file``; the mtime fallback covers a hand-edited or
+        # truncated file, because a frame that restores UNMARKED is exactly the failure
+        # this fixes — indistinguishable from live.
+        #
+        # ``bool`` is rejected explicitly because it is an ``int`` SUBCLASS: a
+        # hand-edited ``"saved_at": true`` would otherwise pass the isinstance check
+        # and stamp every frame ``restored_from: true``, which the client's
+        # ``typeof v === 'number'`` guard reads as LIVE — the precise false negative
+        # this marker exists to prevent.
+        #
+        # The stat is taken only on the fallback path. Inside the parse ``try`` it ran
+        # on every load, and a stat failure landed in the blanket ``except`` and
+        # discarded an otherwise-valid, already-parsed state file. If it fails here we
+        # start empty rather than invent an age: stamping ``time.time()`` would claim
+        # the fossils are current, which is worse than serving nothing.
+        saved_at = state.get("saved_at")
+        if isinstance(saved_at, bool) or not isinstance(saved_at, (int, float)):
+            try:
+                saved_at = os.path.getmtime(path)
+            except OSError:
+                logger.warning(
+                    "WS replay state file %s carries no usable saved_at and cannot be "
+                    "stat-ed; starting empty rather than restoring unmarked frames",
+                    path,
+                )
+                return
         latest = state.get("latest_events")
         if isinstance(latest, dict):
             for event_type, message in latest.items():
                 if event_type in self._LATEST_ONLY_TYPES and isinstance(message, str):
-                    self._latest_events[event_type] = message
+                    self._latest_events[event_type] = self._mark_restored(message, saved_at)
         history = state.get("history_buffers")
         if isinstance(history, dict):
             for event_type, messages in history.items():
@@ -727,8 +793,8 @@ class WebSocketServer:
                     continue
                 for message in messages:
                     if isinstance(message, str):
-                        buffer.append(message)
-        logger.info("Loaded WS replay state from %s", path)
+                        buffer.append(self._mark_restored(message, saved_at))
+        logger.info("Loaded WS replay state from %s (saved_at=%s)", path, saved_at)
 
     @staticmethod
     def _make_outbound_message(

@@ -6,6 +6,7 @@
 
 import type { ProductId } from '../../products/registry';
 import { useConnectionStore } from '../../store/connection';
+import { useStalenessStore } from '../../store/staleness';
 import type { ContractEventType } from '../../types/events';
 import { ConnectionManager, type WorkerFactory } from '../ws/ConnectionManager';
 import { type ConnectionSnapshot, type DataSource, type Unsubscribe } from './DataSource';
@@ -28,6 +29,11 @@ export class WebSocketDataSource implements DataSource {
       workerFactory: options.workerFactory,
       onSnapshot: (product, snapshot) => {
         useConnectionStore.getState().setSnapshot(product, snapshot);
+      },
+      // S43: mirror each frame's restore marker so the shell can badge a surface
+      // that is being served from the server's saved state rather than live.
+      onRestored: (product, eventType, from) => {
+        useStalenessStore.getState().observe(product, eventType, from);
       },
     });
   }
@@ -67,5 +73,6 @@ export class WebSocketDataSource implements DataSource {
   destroy(): void {
     this.manager.destroy();
     useConnectionStore.getState().reset();
+    useStalenessStore.getState().reset();
   }
 }

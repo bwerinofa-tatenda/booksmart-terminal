@@ -50,6 +50,32 @@ export function isReplyFrame(frame: Record<string, unknown>): frame is ReplyFram
   return frame.eventType === REPLY_EVENT_TYPE && typeof frame.reqId === 'string';
 }
 
+/* -- restored-frame staleness marker (S43) --------------------------------- */
+
+/**
+ * Envelope key the server stamps onto every frame it restores from its on-disk
+ * replay rings at boot (`server.py::_mark_restored`), carrying that file's
+ * `saved_at` epoch SECONDS. Not a `ws_contract` event field — it rides alongside
+ * the event's own fields on any event type, and only on frames that came off disk.
+ */
+const RESTORED_FROM_FIELD = 'restored_from';
+
+/**
+ * The frame's restore epoch (seconds), or `null` when it is LIVE.
+ *
+ * Nothing else on the wire can answer this: a restored frame is byte-identical to
+ * a live one apart from this key, and the frame's own timestamp cannot separate a
+ * dead-session replay from a legitimately slow-moving live snapshot.
+ *
+ * This answers "IS it restored", not "how old is it" — the stamp is the state
+ * file's save time, which overstates freshness by up to days. Anything DISPLAYING
+ * an age wants `restoredDataEpoch` below.
+ */
+export function restoredFrom(frame: Record<string, unknown>): number | null {
+  const v = frame[RESTORED_FROM_FIELD];
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
+}
+
 /* -- HELLO wire-shape unwrap + ts normalization ---------------------------- */
 
 /**
@@ -126,6 +152,33 @@ export function normalizeFrame(frame: Record<string, unknown>): Record<string, u
     }
   }
   return out;
+}
+
+/**
+ * The epoch (seconds) a restored frame's DATA is as of, or `null` when it is live.
+ *
+ * `restored_from` on its own is the state FILE's `saved_at` — when the server last
+ * flushed on shutdown — which is structurally decoupled from when the data stopped
+ * moving, and is always the NEWER of the pair. On the fossil rings S43 exists to
+ * expose they differ by DAYS (a PRICE_TICK whose own time is 07-19 restored from a
+ * 07-25 save), so presenting the stamp as the data's age makes dead data look
+ * FRESHER than it is — the one direction a staleness badge must never err in.
+ *
+ * The frame's own `ts`/`timestamp` is the data time, and `normalizeFrame` has
+ * already coerced both to epoch seconds by the time this runs, so take the OLDER of
+ * the two. A frame carrying no usable own epoch falls back to the stamp: still
+ * correctly flagged as restored, just dated less precisely. `> 0` rejects a
+ * zero/negative epoch, which would otherwise date the whole badge to 1970.
+ */
+export function restoredDataEpoch(frame: Record<string, unknown>): number | null {
+  const stamp = restoredFrom(frame);
+  if (stamp === null) return null;
+  let oldest = stamp;
+  for (const key of EPOCH_FIELDS) {
+    const own = frame[key];
+    if (typeof own === 'number' && Number.isFinite(own) && own > 0 && own < oldest) oldest = own;
+  }
+  return oldest;
 }
 
 /* -- main → worker commands ------------------------------------------------ */

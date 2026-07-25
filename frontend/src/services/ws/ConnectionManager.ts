@@ -19,7 +19,7 @@ import {
   idleSnapshot,
 } from '../datasource/DataSource';
 import { RpcDisconnectedError, RpcManager } from './rpc';
-import { isReplyFrame, type WorkerCommand, type WorkerMessage } from './protocol';
+import { isReplyFrame, restoredDataEpoch, type WorkerCommand, type WorkerMessage } from './protocol';
 import { isLatestOnlyTopic } from './latestFrameCache';
 import { dedupeTopics } from './topics';
 
@@ -53,6 +53,13 @@ export interface ManagedConnectionOptions {
   onSnapshot?: (snapshot: ConnectionSnapshot) => void;
   onUnauthorized?: () => void;
   workerFactory?: WorkerFactory;
+  /**
+   * S43 staleness observation, fired for EVERY dispatched broadcast frame with that
+   * frame's restore epoch (`null` = live). `dispatch` is the only point every frame
+   * of every type passes through, so it is the only place the "is this surface live?"
+   * question can be answered for the whole app.
+   */
+  onRestored?: (eventType: ContractEventType, restoredFrom: number | null) => void;
 }
 
 /* -- one connection per product -------------------------------------------- */
@@ -64,6 +71,9 @@ export class ManagedConnection {
   private readonly listeners = new Map<ContractEventType, Set<Listener>>();
   private readonly onSnapshot: ((snapshot: ConnectionSnapshot) => void) | undefined;
   private readonly onUnauthorized: (() => void) | undefined;
+  private readonly onRestored:
+    | ((eventType: ContractEventType, restoredFrom: number | null) => void)
+    | undefined;
   private desiredTopics: readonly ContractEventType[] = [];
   private snapshot: ConnectionSnapshot = idleSnapshot();
   private lastHello: Record<string, unknown> | null = null;
@@ -76,6 +86,7 @@ export class ManagedConnection {
     this.url = url;
     this.onSnapshot = options.onSnapshot;
     this.onUnauthorized = options.onUnauthorized;
+    this.onRestored = options.onRestored;
     this.rpc = new RpcManager((reqId, action, params) => {
       this.worker.post({ cmd: 'request', reqId, action, params });
     });
@@ -137,6 +148,12 @@ export class ManagedConnection {
     }
     const eventType = frame.eventType;
     if (typeof eventType !== 'string') return;
+    // S43: report EVERY frame, live ones included — a live frame is what CLEARS a
+    // previously-restored type, so reporting only the restored ones would leave the
+    // stale badge latched on for the rest of the session. The epoch reported is the
+    // frame's OWN data time where it has one, NOT the state file's save time — see
+    // `restoredDataEpoch`; the two differ by days on the fossil rings.
+    this.onRestored?.(eventType as ContractEventType, restoredDataEpoch(frame));
     if (eventType === 'HELLO') this.lastHello = frame;
     if (isLatestOnlyTopic(eventType as ContractEventType)) {
       this.latestFrames.set(eventType as ContractEventType, frame);
@@ -223,6 +240,12 @@ export interface ConnectionManagerOptions {
   onUnauthorized?: () => void;
   workerFactory?: WorkerFactory;
   onSnapshot?: (product: ProductId, snapshot: ConnectionSnapshot) => void;
+  /** S43: per-frame restore epoch (`null` = live), keyed by the owning product. */
+  onRestored?: (
+    product: ProductId,
+    eventType: ContractEventType,
+    restoredFrom: number | null,
+  ) => void;
   /** Resolve a product → WS URL (default `resolveWsUrl`); injectable for tests. */
   urlFor?: (product: Product) => string;
 }
@@ -250,6 +273,7 @@ export class ConnectionManager {
       const urlFor = this.options.urlFor ?? resolveWsUrl;
       conn = new ManagedConnection(urlFor(product), this.options.token, {
         onSnapshot: (snap) => this.options.onSnapshot?.(id, snap),
+        onRestored: (et, from) => this.options.onRestored?.(id, et, from),
         onUnauthorized: this.options.onUnauthorized,
         workerFactory: this.options.workerFactory,
       });

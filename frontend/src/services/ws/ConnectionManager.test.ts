@@ -1,5 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
-import { ManagedConnection, type WorkerHandle } from './ConnectionManager';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ConnectionManager, ManagedConnection, type WorkerHandle } from './ConnectionManager';
+import { WebSocketDataSource } from '../datasource/WebSocketDataSource';
+import { restoredAsOf, useStalenessStore } from '../../store/staleness';
 import type { WorkerCommand, WorkerMessage } from './protocol';
 import { RpcDisconnectedError } from './rpc';
 import type { ConnectionSnapshot } from '../datasource/DataSource';
@@ -171,5 +173,67 @@ describe('ManagedConnection latest-frame cache (Fix 5 — late-subscriber replay
     expect(cb).not.toHaveBeenCalled();
     fake.drive({ type: 'event', event: { eventType: 'OPTIONS_LADDER', ts: 1 } });
     expect(cb).toHaveBeenCalledTimes(1); // the live frame only — not a replay on top
+  });
+});
+
+describe('ManagedConnection restore-staleness observation (S43)', () => {
+  const FRI = 1_753_030_000;
+
+  it('reports the restore epoch of a frame the server served from saved state', () => {
+    const fake = makeFakeWorker();
+    const onRestored = vi.fn();
+    new ManagedConnection('ws://x', undefined, { workerFactory: () => fake.handle, onRestored });
+    fake.drive({ type: 'event', event: { eventType: 'DELTA', restored_from: FRI } });
+    expect(onRestored).toHaveBeenCalledWith('DELTA', FRI);
+  });
+
+  it('reports LIVE frames too — a live frame is what CLEARS a stale type', () => {
+    const fake = makeFakeWorker();
+    const onRestored = vi.fn();
+    new ManagedConnection('ws://x', undefined, { workerFactory: () => fake.handle, onRestored });
+    fake.drive({ type: 'event', event: { eventType: 'DELTA', restored_from: FRI } });
+    fake.drive({ type: 'event', event: { eventType: 'DELTA', cvd: 1 } });
+    expect(onRestored).toHaveBeenLastCalledWith('DELTA', null);
+  });
+
+  it('never fires for a REPLY frame (settled by rpc, not a rendered surface)', () => {
+    const fake = makeFakeWorker();
+    const onRestored = vi.fn();
+    new ManagedConnection('ws://x', undefined, { workerFactory: () => fake.handle, onRestored });
+    fake.drive({ type: 'event', event: { eventType: 'REPLY', reqId: 'r', ok: true } });
+    expect(onRestored).not.toHaveBeenCalled();
+  });
+});
+
+describe('restore-staleness reaches the store (S43 end-to-end wiring)', () => {
+  const FRI = 1_753_030_000;
+  beforeEach(() => useStalenessStore.getState().reset());
+
+  it('ConnectionManager tags the observation with the OWNING product', () => {
+    const fake = makeFakeWorker();
+    const onRestored = vi.fn();
+    const mgr = new ConnectionManager({
+      workerFactory: () => fake.handle,
+      urlFor: () => 'ws://x',
+      onRestored,
+    });
+    mgr.subscribe('es', 'DELTA', () => undefined); // opens the es connection
+    fake.drive({ type: 'event', event: { eventType: 'DELTA', restored_from: FRI } });
+    expect(onRestored).toHaveBeenCalledWith('es', 'DELTA', FRI);
+    mgr.destroy();
+  });
+
+  it('WebSocketDataSource mirrors a restored frame into the staleness store', () => {
+    // The seam the badge depends on: without this wiring the marker arrives and is
+    // silently dropped, which is indistinguishable from a live screen.
+    const fake = makeFakeWorker();
+    const ds = new WebSocketDataSource({ workerFactory: () => fake.handle });
+    ds.subscribe('gc', 'DELTA', () => undefined);
+    fake.drive({ type: 'event', event: { eventType: 'DELTA', restored_from: FRI } });
+    expect(restoredAsOf(useStalenessStore.getState().byProduct, 'gc')).toBe(FRI);
+
+    // …and teardown (logout) clears it, so the next session never inherits a stale badge.
+    ds.destroy();
+    expect(restoredAsOf(useStalenessStore.getState().byProduct, 'gc')).toBeNull();
   });
 });

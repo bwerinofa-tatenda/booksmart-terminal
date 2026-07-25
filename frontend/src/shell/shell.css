@@ -55,6 +55,9 @@
    amber connecting warn — a switch's blank window must not read as connection trouble. */
 .stat-dot.idle{background:var(--ink-low);box-shadow:none}
 .stat-dot.down{background:var(--bear);box-shadow:0 0 0 3px color-mix(in srgb,var(--bear) 18%,transparent)}
+/* S43 restored-state badge: reuses the bear .badge design; only needs to stay on one
+   line so a long "AS OF" never wraps the 46px bar. Absent (renders null) when live. */
+.stale-asof{display:flex;align-items:center;white-space:nowrap}
 .iconbtn{display:grid;place-items:center;width:30px;height:30px;border-radius:4px;color:var(--ink-mid)}
 .iconbtn:hover{background:var(--bg3);color:var(--ink)}
 
