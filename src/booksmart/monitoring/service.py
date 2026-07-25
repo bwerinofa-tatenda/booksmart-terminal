@@ -158,9 +158,19 @@ _RECONNECT_RATE_WINDOW_SECONDS = 1800  # 30 minutes
 _RECONNECT_ALERT_COOLDOWN_SECONDS = 1800  # one rate alert per 30-min window
 
 # Options pipeline-duration WARNING threshold (Phase A timing). Env-tunable so
-# ops can retune without a redeploy; default 5s.
+# ops can retune without a redeploy.
+#
+# 30s, not the original 5s (bug register S24): the pipeline legitimately takes
+# ~27s (measured: gex_ms=14850 + buckets_ms=12494), it runs every 30 MINUTES
+# (OptionsEngine.PIPELINE_INTERVAL_SEC), and it runs OFF the event loop via
+# asyncio.to_thread — a 1.5% duty cycle that costs nothing operationally. A 5s
+# ceiling therefore fired on EVERY run, forever; the 10-minute cooldown only
+# capped how fast it spammed. An alert that is always true is worse than no
+# alert, because it trains the operator to ignore the channel — the same
+# disease as the latched watchdog (S22). This flags a genuine regression in
+# pipeline cost while staying quiet in normal operation.
 _PIPELINE_DURATION_WARN_MS = float(
-    os.getenv("OPTIONS_PIPELINE_DURATION_WARN_MS", "5000")
+    os.getenv("OPTIONS_PIPELINE_DURATION_WARN_MS", "30000")
 )
 _PIPELINE_DURATION_COOLDOWN_SECONDS = 600  # one duration warning per 10 min
 _HYPERTABLE_SIZE_TABLES = (
