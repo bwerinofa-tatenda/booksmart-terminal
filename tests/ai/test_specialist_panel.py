@@ -509,3 +509,53 @@ def test_evolution_buffer_does_not_leak_across_instruments():
     gq_user = provider.user_by_key["volume_profile"]
     assert "4444.0" in gq_user
     assert "3333.0" not in gq_user  # the prior instrument's narrative is gone
+
+
+# ── The code-owned SVI gate must be wired, not merely present ────────────────
+# Council review 2026-07-25: deleting the gate block in runtime.generate_panel
+# left the whole suite green, because the only coverage asserted on the HELPER
+# (_svi_defer_class) rather than the CALL SITE. These pin the mechanism: a
+# stalled freshness meta must actually degrade the panel's svi finding and zero
+# the flow vote, whatever the model emitted.
+
+
+def _stalled_meta(**svi):
+    meta = {"freshness": "stale", "warmup": "complete", "coverage_complete": False}
+    meta.update(svi)
+    return {"_freshness_meta": {"svi": meta}}
+
+
+def test_stalled_svi_is_degraded_in_the_panel_even_when_the_model_answers_well():
+    """The provider returns a perfectly well-formed LONG finding for svi; the
+    gate must override it to a degraded defer anyway."""
+    rt, provider = _runtime()
+    ctx = _full_ctx(**_stalled_meta())
+
+    panel = asyncio.run(rt.generate_panel(ctx, cycle_id="stall"))
+
+    assert panel.findings["svi"].degraded is True
+    # And distinguishably so — warmup vs stale_clock have different remedies.
+    assert panel.findings["svi"].failure_class == "stale_clock"
+
+
+def test_warming_svi_reports_the_warmup_class_not_stale_clock():
+    rt, _ = _runtime()
+    ctx = _full_ctx(**_stalled_meta(freshness="live", warmup="incomplete"))
+
+    panel = asyncio.run(rt.generate_panel(ctx, cycle_id="warm"))
+
+    assert panel.findings["svi"].degraded is True
+    assert panel.findings["svi"].failure_class == "warmup"
+
+
+def test_stalled_svi_zeroes_the_flow_vote():
+    """The consequence that actually matters: a degraded svi collapses the flow
+    duo's vote to 0, which is what removes the dimension from the panel."""
+    from booksmart.ai.specialists.fusion import fuse_flow_vote
+
+    rt, _ = _runtime()
+    healthy = asyncio.run(rt.generate_panel(_full_ctx(), cycle_id="ok"))
+    stalled = asyncio.run(rt.generate_panel(_full_ctx(**_stalled_meta()), cycle_id="no"))
+
+    assert fuse_flow_vote(healthy.findings).vote != 0
+    assert fuse_flow_vote(stalled.findings).vote == 0
