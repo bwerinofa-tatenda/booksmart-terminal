@@ -458,6 +458,7 @@ async def save_staging_specialist_findings(
     latency_ms: int | None = None,
     provider: str | None = None,
     model: str | None = None,
+    instrument: str | None = None,
 ) -> int:
     """Persist every Finding in a ``SpecialistPanel`` to ``staging_specialist_findings``.
 
@@ -485,6 +486,7 @@ async def save_staging_specialist_findings(
                     StagingSpecialistFindingModel(
                         panel_id=panel.panel_id,
                         cycle_id=panel.cycle_id,
+                        instrument=instrument,
                         specialist_key=key,
                         bias=finding.bias,
                         state=finding.state,
@@ -518,6 +520,7 @@ async def save_staging_fusion_panel(
     *,
     cycle_id: str | None = None,
     cycle_mode: str | None = None,
+    instrument: str | None = None,
 ) -> int:
     """Persist a ``FusionPanel`` to ``staging_fusion_panels``; return the row id (-1 on error).
 
@@ -558,6 +561,7 @@ async def save_staging_fusion_panel(
             row = StagingFusionPanelModel(
                 panel_id=fusion.panel_id,
                 cycle_id=cycle_id,
+                instrument=instrument,
                 alignment_score=fusion.alignment_score,
                 dimensions_aligned=fusion.dimensions_aligned,
                 long_alignment_score=fusion.long_alignment_score,
@@ -779,6 +783,7 @@ async def save_staging_market_brief(
     code_dimensions_aligned: int | None = None,
     directive_ok: bool | None = None,
     directive_repaired: bool | None = None,
+    instrument: str | None = None,
 ) -> int:
     """Persist a fused specialist canonical brief; return the row id (-1 on error)."""
     if not bd_ready():
@@ -789,6 +794,7 @@ async def save_staging_market_brief(
             row = StagingMarketBriefModel(
                 panel_id=panel_id,
                 cycle_id=cycle_id,
+                instrument=instrument,
                 content=content,
                 session=session,
                 dimensions_aligned=dimensions_aligned,

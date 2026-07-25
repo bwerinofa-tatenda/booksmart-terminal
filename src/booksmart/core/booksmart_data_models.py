@@ -188,6 +188,9 @@ class StagingSpecialistFindingModel(Base):
     id = Column(BigInteger, Identity(), primary_key=True)
     panel_id = Column(Text, nullable=False)
     cycle_id = Column(Text, nullable=True)
+    # Product scope (S12). Nullable: backfilled from staging_mech_directives
+    # via panel_id where recoverable; NULL means 'not recoverable', not 'unknown'.
+    instrument = Column(Text, nullable=True)
     specialist_key = Column(Text, nullable=False)
     bias = Column(Text, nullable=True)
     state = Column(Text, nullable=True)
@@ -218,6 +221,9 @@ class StagingFusionPanelModel(Base):
     id = Column(BigInteger, Identity(), primary_key=True)
     panel_id = Column(Text, nullable=False)
     cycle_id = Column(Text, nullable=True)
+    # Product scope (S12). Nullable: backfilled from staging_mech_directives
+    # via panel_id where recoverable; NULL means 'not recoverable', not 'unknown'.
+    instrument = Column(Text, nullable=True)
     alignment_score = Column(Float, nullable=True)
     dimensions_aligned = Column(Integer, nullable=True)
     long_alignment_score = Column(Float, nullable=True)
@@ -240,6 +246,9 @@ class StagingMarketBriefModel(Base):
     id = Column(BigInteger, Identity(), primary_key=True)
     panel_id = Column(Text, nullable=True)
     cycle_id = Column(Text, nullable=True)
+    # Product scope (S12). Nullable: backfilled from staging_mech_directives
+    # via panel_id where recoverable; NULL means 'not recoverable', not 'unknown'.
+    instrument = Column(Text, nullable=True)
     content = Column(Text, nullable=False)
     session = Column(Text, nullable=True)
     dimensions_aligned = Column(Integer, nullable=True)

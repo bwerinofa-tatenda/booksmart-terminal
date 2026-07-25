@@ -851,3 +851,80 @@ async def test_flag_off_writes_no_rows(_init_bd):
     assert summary["findings_total"] == 0
     assert summary["panels"] == 0
     assert summary["briefs"] == 0
+
+
+async def test_every_staging_row_is_scoped_to_its_product(_init_bd):
+    """S12: all three staging tables must record WHICH product wrote the row.
+
+    They were keyed only by panel_id/cycle_id, so GC, ES and NQ interleaved with
+    no way to separate them. That is not cosmetic — a specialist-degradation
+    table built from these rows silently averages three products, and the
+    measured spread is enormous (SVI usability 2.2% on ES vs 57.9% on GC), so
+    the blended numbers pointed at the wrong specialists.
+
+    ``staging_mech_directives`` was already scoped and is the precedent; these
+    three now match it.
+    """
+    from sqlalchemy import select
+
+    dims = _code_dims()
+    shadow = _specialist_shadow(_prod_with_cached_brief(dims), dims)
+
+    summary = await shadow.generate_specialist_shadow_cycle("GCM6", session="NEW_YORK")
+    assert summary is not None
+    cycle_id = summary["cycle_id"]
+
+    async with _init_bd.get_bd_session() as db:
+        for model in (
+            signal_repository.StagingSpecialistFindingModel,
+            signal_repository.StagingFusionPanelModel,
+            signal_repository.StagingMarketBriefModel,
+        ):
+            rows = (
+                await db.execute(select(model).where(model.cycle_id == cycle_id))
+            ).scalars().all()
+            assert rows, f"{model.__tablename__}: no rows written"
+            assert all(r.instrument == "GCM6" for r in rows), (
+                f"{model.__tablename__}: unscoped rows "
+                f"{[r.instrument for r in rows]}"
+            )
+
+
+async def test_every_live_bias_staging_row_is_scoped_to_its_product(_init_bd):
+    """S12 on the path production ACTUALLY runs.
+
+    The shadow-cycle test above drives ``generate_specialist_shadow_cycle``,
+    which has no caller anywhere in ``src/`` — production goes
+    ``main.py -> generate_specialist_live_bias -> _build_specialist_bias_cycle``,
+    a DIFFERENT set of three ``save_staging_*`` call sites. Review proved the
+    gap mechanically: deleting ``instrument=`` from all three live-path sites
+    left the entire specialist suite green (54 passed), because every existing
+    assertion pointed at the dead path. Both paths are guarded now.
+    """
+    from sqlalchemy import select
+
+    dims = _code_dims()
+    shadow = _specialist_shadow(_prod_with_cached_brief(dims), dims)
+
+    build = await shadow.generate_specialist_live_bias(
+        "GCM6",
+        source_killzone="LON1",
+        session="NEW_YORK",
+    )
+    assert build is not None
+    cycle_id = build.snapshot.cycle_id
+
+    async with _init_bd.get_bd_session() as db:
+        for model in (
+            signal_repository.StagingSpecialistFindingModel,
+            signal_repository.StagingFusionPanelModel,
+            signal_repository.StagingMarketBriefModel,
+        ):
+            rows = (
+                await db.execute(select(model).where(model.cycle_id == cycle_id))
+            ).scalars().all()
+            assert rows, f"{model.__tablename__}: no rows written on the live path"
+            assert all(r.instrument == "GCM6" for r in rows), (
+                f"{model.__tablename__}: unscoped rows on the LIVE path "
+                f"{[r.instrument for r in rows]}"
+            )

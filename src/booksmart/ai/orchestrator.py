@@ -2319,6 +2319,7 @@ class AIOrchestrator:
             latency_ms=int(panel_latency_ms),
             provider=getattr(self._specialist_runtime, "_provider", None),
             model=getattr(self._specialist_runtime, "_model", None),
+            instrument=instrument,
         )
         if not findings_written:
             logger.warning(
@@ -2338,6 +2339,7 @@ class AIOrchestrator:
             fusion,
             cycle_id=cycle_id,
             cycle_mode=cycle_mode,
+            instrument=instrument,
         ) < 0:
             logger.warning(
                 "specialist_shadow: fusion-panel persistence failed — aborting cycle %s",
@@ -2445,6 +2447,7 @@ class AIOrchestrator:
             shadow_brief_text,
             panel_id=panel.panel_id,
             cycle_id=cycle_id,
+            instrument=instrument,
             session=session,
             dimensions_aligned=(
                 shadow_parsed.dimensions_aligned if shadow_parsed is not None else None
@@ -2624,6 +2627,7 @@ class AIOrchestrator:
             latency_ms=int(panel_latency_ms),
             provider=getattr(self._specialist_runtime, "_provider", None),
             model=getattr(self._specialist_runtime, "_model", None),
+            instrument=instrument,
         )
         if not findings_written:
             logger.warning(
@@ -2645,6 +2649,7 @@ class AIOrchestrator:
             fusion,
             cycle_id=cycle_id,
             cycle_mode="shadow_compare",
+            instrument=instrument,
         ) < 0:
             logger.warning(
                 "specialist_shadow: fusion-panel persistence failed — aborting cycle %s",
@@ -2756,6 +2761,7 @@ class AIOrchestrator:
                 shadow_brief_text,
                 panel_id=panel.panel_id,
                 cycle_id=cycle_id,
+                instrument=instrument,
                 session=session,
                 dimensions_aligned=(
                     shadow_parsed.dimensions_aligned if shadow_parsed is not None else None
