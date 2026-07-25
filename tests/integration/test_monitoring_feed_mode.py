@@ -119,6 +119,8 @@ def _patch_db(market_open: bool):
     @contextmanager
     def _ctx():
         fake_session = MagicMock()
+        fake_session.flush = AsyncMock()
+        fake_session.rollback = AsyncMock()
         mock_ctx = AsyncMock()
         mock_ctx.__aenter__ = AsyncMock(return_value=fake_session)
         mock_ctx.__aexit__ = AsyncMock(return_value=False)

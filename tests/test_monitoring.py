@@ -246,6 +246,8 @@ class TestMonitoringService:
         def _ctx():
             # Use MagicMock for session so .add() is a plain mock (no coroutine)
             fake_session = MagicMock()
+            fake_session.flush = AsyncMock()
+            fake_session.rollback = AsyncMock()
             mock_ctx = AsyncMock()
             mock_ctx.__aenter__ = AsyncMock(return_value=fake_session)
             mock_ctx.__aexit__ = AsyncMock(return_value=False)
@@ -1033,6 +1035,152 @@ class TestMonitoringService:
         ]
         # One gauge per table — not collapsed onto a single shared key.
         assert len(size_keys) == 8
+
+    # ── Persistence: one poisoned point must not kill the batch (S39) ─────
+
+    @staticmethod
+    def _patch_metrics_session(monkeypatch, reject):
+        """Patch get_pg_session with a session that rejects rows at flush time.
+
+        Models the two DB behaviours that made S39 bite: a row is rejected
+        only when the INSERT is flushed (never on ``add``), and a failed flush
+        aborts the whole transaction until it is rolled back — either fully or
+        to a SAVEPOINT. Returns the session so the test can see what landed.
+        """
+
+        class _FakeSavepoint:
+            def __init__(self, session):
+                self._session = session
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, exc_type, exc, tb):
+                if exc_type is not None:
+                    # ROLLBACK TO SAVEPOINT: drop only this point's row and
+                    # clear the abort so the transaction can carry on.
+                    self._session._pending.clear()
+                    self._session._aborted = False
+                return False
+
+        class _FakeSession:
+            def __init__(self):
+                self._pending = []
+                self._aborted = False
+                self.written = []
+
+            def add(self, row):
+                self._pending.append(row)
+
+            def add_all(self, rows):
+                self._pending.extend(rows)
+
+            async def flush(self):
+                if self._aborted:
+                    raise RuntimeError(
+                        "current transaction is aborted, commands ignored "
+                        "until end of transaction block"
+                    )
+                pending, self._pending = self._pending, []
+                if any(reject(row) for row in pending):
+                    self._aborted = True
+                    raise ValueError(
+                        "numeric field overflow: a field with precision 14, "
+                        "scale 4 must round to an absolute value less than 10^10"
+                    )
+                self.written.extend(pending)
+
+            async def rollback(self):
+                self._pending.clear()
+                self._aborted = False
+
+            def begin_nested(self):
+                return _FakeSavepoint(self)
+
+        session = _FakeSession()
+
+        class _FakeSessionCM:
+            async def __aenter__(self):
+                return session
+
+            async def __aexit__(self, exc_type, exc, tb):
+                if exc_type is None:
+                    await session.flush()  # get_pg_session commits on success
+                return False
+
+        monkeypatch.setattr(
+            "booksmart.monitoring.service.get_pg_session",
+            lambda: _FakeSessionCM(),
+        )
+        return session
+
+    @staticmethod
+    def _poisoned_points():
+        """A batch whose second point is the one the DB will reject.
+
+        The heartbeat sits *after* the poison on purpose: an isolation retry
+        that forgot the rollback would still lose it to the aborted
+        transaction.
+        """
+        now = datetime.now(timezone.utc)
+        return [
+            MetricPoint(time=now, component="process", metric_name="memory_mb", value=512.0),
+            MetricPoint(time=now, component="db", metric_name="pgdata_bytes", value=1.1e10),
+            MetricPoint(time=now, component="heartbeat", metric_name="alive", value=1.0),
+            MetricPoint(time=now, component="feed", metric_name="connected", value=1.0),
+        ]
+
+    @staticmethod
+    def _reject_oversized_pgdata(row):
+        return row.component == "db" and float(row.value) >= 1e10
+
+    @pytest.mark.asyncio
+    async def test_persist_isolates_poisoned_point_from_heartbeat(self, monkeypatch):
+        """A rejected point must not take the rest of the batch down with it.
+
+        2026-07-24 (S23/S39): db.pgdata_bytes crossed 10 GB and overflowed
+        numeric(14,4), which failed the whole batch — so component='heartbeat'
+        stopped being written and the dead-man switch (watchdog.py) latched on
+        a frozen last_seen.
+        """
+        session = self._patch_metrics_session(
+            monkeypatch, reject=self._reject_oversized_pgdata
+        )
+        svc, _, _ = self._make_service()
+
+        await svc._persist_metrics(self._poisoned_points())
+
+        written = {(r.component, r.metric_name) for r in session.written}
+        # The row the dead-man switch reads must survive above all else.
+        assert ("heartbeat", "alive") in written
+        assert ("process", "memory_mb") in written
+        assert ("feed", "connected") in written
+        # Only the poisoned point is dropped.
+        assert ("db", "pgdata_bytes") not in written
+
+    @pytest.mark.asyncio
+    async def test_persist_logs_rejected_point_with_error_text(self, monkeypatch):
+        """The dropped point is named in the log, with the driver's message.
+
+        M0b lesson: error_class alone is not diagnosable — only the message
+        text identifies which column overflowed.
+        """
+        self._patch_metrics_session(monkeypatch, reject=self._reject_oversized_pgdata)
+        svc, _, _ = self._make_service()
+
+        with patch("booksmart.monitoring.service.logger") as log:
+            await svc._persist_metrics(self._poisoned_points())
+
+        calls = [
+            c for c in log.error.call_args_list
+            if c.args and c.args[0] == "monitoring.persist_point_failed"
+        ]
+        assert len(calls) == 1
+        kwargs = calls[0].kwargs
+        assert kwargs["component"] == "db"
+        assert kwargs["metric_name"] == "pgdata_bytes"
+        assert kwargs["error_class"] == "ValueError"
+        assert "numeric field overflow" in kwargs["error"]
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

@@ -587,21 +587,84 @@ class MonitoringService:
 
     # ── Persistence ───────────────────────────────────────────────────────
 
+    def _metric_row(self, point) -> SystemMetricModel:
+        return SystemMetricModel(
+            time=point.time,
+            component=point.component,
+            metric_name=point.metric_name,
+            instrument=self._instrument,
+            value=Decimal(str(point.value)),
+            labels=point.labels or {},
+        )
+
     async def _persist_metrics(self, points) -> None:
         try:
             async with get_pg_session() as session:
-                for p in points:
-                    row = SystemMetricModel(
-                        time=p.time,
-                        component=p.component,
-                        metric_name=p.metric_name,
-                        instrument=self._instrument,
-                        value=Decimal(str(p.value)),
-                        labels=p.labels or {},
+                try:
+                    session.add_all([self._metric_row(p) for p in points])
+                    await session.flush()
+                except Exception as exc:
+                    # One poisoned point must not take the batch down with it
+                    # (S39). On 2026-07-24 db.pgdata_bytes crossed 10 GB and
+                    # overflowed numeric(14,4), which failed the whole INSERT —
+                    # including the component='heartbeat' row the dead-man
+                    # switch reads (watchdog.py) — so the watchdog latched.
+                    # Migration 0024 removed that trigger; this removes the
+                    # mechanism.
+                    logger.warning(
+                        "monitoring.persist_batch_failed",
+                        points=len(points),
+                        error_class=type(exc).__name__,
+                        # The class alone is not diagnosable (M0b lesson): only
+                        # the driver's message names the offending column/value.
+                        # `.orig` (the DBAPI error) rather than str(exc): the
+                        # SQLAlchemy wrapper appends [SQL: ...] AND the FULL
+                        # executemany [parameters: ...] list, so with ~30-40
+                        # points this is a multi-KB line emitted every 30 s for
+                        # as long as the poison persists. The incident this
+                        # guards against WAS disk growth — amplifying log
+                        # volume on that exact failure is self-defeating. The
+                        # per-point line below still names the culprit exactly.
+                        error=str(getattr(exc, "orig", exc))[:500],
                     )
-                    session.add(row)
+                    await self._persist_points_individually(session, points)
         except Exception:
             logger.exception("monitoring.persist_failed")
+
+    async def _persist_points_individually(self, session, points) -> None:
+        """Re-insert each point under its own SAVEPOINT after a batch failure.
+
+        SAVEPOINTs rather than a session per point: the rows that do succeed
+        stay in this transaction and land on the outer commit, and one bad row
+        rolls back only itself. Reached ONLY after a batch failure, so the
+        common case keeps its single flush and pays no extra round-trip per
+        point.
+        """
+        # The failed flush aborted the transaction — nothing can run until it
+        # is rolled back, and that also discards the whole poisoned batch.
+        await session.rollback()
+
+        failed = 0
+        for point in points:
+            try:
+                async with session.begin_nested():
+                    session.add(self._metric_row(point))
+                    await session.flush()
+            except Exception as exc:
+                failed += 1
+                logger.error(
+                    "monitoring.persist_point_failed",
+                    component=point.component,
+                    metric_name=point.metric_name,
+                    value=point.value,
+                    error_class=type(exc).__name__,
+                    error=str(exc),
+                )
+        logger.warning(
+            "monitoring.persist_isolated",
+            written=len(points) - failed,
+            failed=failed,
+        )
 
     # ── Threshold evaluation ──────────────────────────────────────────────
 
