@@ -179,7 +179,8 @@ class EconomicCalendar:
 
     _STATE_VERSION = 1
 
-    def __init__(self, state_file: str | None = None) -> None:
+    def __init__(self, state_file: str | None = None, product: str | None = None) -> None:
+        self._product = product
         self._events: deque[dict] = deque(maxlen=200)
         self._holidays: list[dict] = []
         self._breaking_news: list[dict] = []
@@ -311,9 +312,84 @@ class EconomicCalendar:
 
             logger.info("Calendar refreshed: %d high-impact events", len(self._events))
 
+            # Scheduling first, and over a SNAPSHOT: the persist awaits per event,
+            # and a concurrent refresh clearing the deque mid-iteration would raise
+            # "deque mutated during iteration" — which would skip scheduling
+            # entirely and log "Calendar refresh failed" for a fetch that worked.
             self._schedule_upcoming_checks()
+            await self._persist_events(list(self._events))
         except Exception:
             logger.exception("Calendar refresh failed")
+
+    async def _persist_events(self, events) -> int:
+        """Write fetched events to the shared ``news_items`` store (S05).
+
+        The store was built, tested, and never called — ``upsert_news_item`` had
+        ZERO production callers, which is why ``news_items`` sat at 0 rows
+        forever and every read surface over it silently returned nothing. This
+        is the missing call.
+
+        Best-effort by construction: ``upsert_news_item`` never raises, and this
+        is wrapped anyway. Persisting the calendar must never be able to break
+        the calendar — an in-memory refresh that succeeded is still useful even
+        if the write fails.
+
+        ``ON CONFLICT (natural_key) DO NOTHING`` means the return value is
+        "did THIS call insert", which is the insert-wins arbitration the store
+        was designed for: with more than one instance fetching, exactly one wins
+        each row. Logged at debug because on a healthy day the second and third
+        instances legitimately insert nothing.
+
+        SCOPE — this closes only half of S05, deliberately:
+
+        * Econ events only. ``KIND_HEADLINE`` still has no writer anywhere, so
+          ``NewsStoreReader.fetch_breaking_news`` keeps returning nothing.
+        * Insert-only. A later ``actual``/``forecast`` revision does NOT land:
+          ``upsert_news_item`` has no update mode, and adding a blind
+          ``DO UPDATE`` would break the insert-wins contract above (rowcount is
+          1 for updates too, so every instance would think it won). Rows are
+          not damaged by waiting — the natural key is stable, so whenever an
+          update path does land it heals the existing rows on the next refresh.
+        * A Forex-Factory time revision (``Tentative`` → concrete) mints a
+          second row, because ``event_time`` is part of the identity. Removing
+          it needs a ruling on genuine same-day/same-name repeats (Fed
+          speakers), which is not this commit's job.
+
+        Both are tracked against S05, which stays OPEN.
+        """
+        from .store import KIND_ECON_EVENT, econ_event_natural_key, upsert_news_item
+
+        inserted = 0
+        for ev in events:
+            key = econ_event_natural_key(ev)
+            if key is None:
+                continue
+            try:
+                won = await upsert_news_item(
+                    kind=KIND_ECON_EVENT,
+                    natural_key=key,
+                    title=str(ev.get("event_name") or ""),
+                    source="forexfactory_xml",
+                    event_time=self._parse_event_time(ev),
+                    impact=str(ev.get("impact")) if ev.get("impact") is not None else None,
+                    country=ev.get("country"),
+                    forecast=ev.get("forecast"),
+                    previous=ev.get("previous"),
+                    actual=ev.get("actual"),
+                    first_seen_by=self._product,
+                    # The FULL event dict, not a fragment: _row_to_event PREFERS
+                    # payload whenever it is a non-empty dict and only falls back
+                    # to the columns otherwise. A partial payload here (e.g. just
+                    # the url) silently wins that branch and every read-back loses
+                    # the name, country, impact and times.
+                    payload=dict(ev),
+                )
+            except Exception:  # pragma: no cover - defensive; upsert never raises
+                logger.warning("news_items persist failed for %s", key, exc_info=True)
+                continue
+            inserted += bool(won)
+        logger.debug("news_items: %d/%d rows inserted by this instance", inserted, len(events))
+        return inserted
 
     async def check_actuals(self) -> None:
         """DEPRECATED: Use targeted per-event checks instead.

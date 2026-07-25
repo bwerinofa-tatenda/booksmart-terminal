@@ -2247,7 +2247,9 @@ async def main() -> None:
         from .news.calendar import EconomicCalendar
 
         calendar_state_file = os.path.join(settings.data_root, "calendar_state.json")
-        calendar = EconomicCalendar(state_file=calendar_state_file)
+        calendar = EconomicCalendar(
+            state_file=calendar_state_file, product=instance.product
+        )
     else:
         from .news.store import NewsStoreReader
 

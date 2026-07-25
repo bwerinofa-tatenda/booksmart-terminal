@@ -790,3 +790,190 @@ class TestActualPostingHelpers:
 
         assert checked == 1
         checker.assert_awaited_once()
+
+
+class TestCalendarPersistsToNewsStore:
+    """S05: the shared ``news_items`` store must actually be written.
+
+    ``news/store.py:upsert_news_item`` was fully implemented, fully tested, and
+    had ZERO production callers — so ``news_items`` sat at 0 rows forever and
+    every read surface over it silently returned nothing. The defect was a
+    missing CALL, which is why no unit test caught it: the writer's own tests
+    passed the whole time. This pins the call site.
+    """
+
+    @pytest.fixture
+    def calendar(self):
+        return EconomicCalendar()
+
+    async def _refresh_with(self, calendar, upsert):
+        resp = _mock_http_response(text=SAMPLE_FF_XML.decode("utf-8"))
+        client = AsyncMock()
+        client.get = AsyncMock(return_value=resp)
+        client.__aenter__ = AsyncMock(return_value=client)
+        client.__aexit__ = AsyncMock(return_value=False)
+        with patch("httpx.AsyncClient") as cls, \
+                patch("booksmart.news.store.upsert_news_item", new=upsert):
+            cls.return_value = client
+            await calendar.daily_refresh()
+
+    async def test_daily_refresh_writes_every_high_impact_event(self, calendar):
+        upsert = AsyncMock(return_value=True)
+        await self._refresh_with(calendar, upsert)
+
+        assert upsert.await_count == len(calendar._events) > 0
+        kinds = {c.kwargs["kind"] for c in upsert.await_args_list}
+        assert kinds == {"econ_event"}
+        # natural_key drives ON CONFLICT DO NOTHING, so it must be present and
+        # distinct per event or instances would collide on one row.
+        keys = [c.kwargs["natural_key"] for c in upsert.await_args_list]
+        assert all(keys) and len(set(keys)) == len(keys)
+
+        for call, ev in zip(upsert.await_args_list, calendar._events):
+            kw = call.kwargs
+            # event_time is NOT optional: both reader queries filter on
+            # `event_time IS NOT NULL`, so writing None here reproduces S05
+            # exactly — rows present, none of them readable.
+            assert kw["event_time"] is not None
+            assert kw["title"] == ev["event_name"]
+            # The FULL event dict. _row_to_event prefers `payload` whenever it
+            # is a non-empty dict, so a fragment silently wins that branch and
+            # every read-back loses name/country/impact/times.
+            assert kw["payload"] == ev
+
+    async def test_persisted_event_reads_back_with_the_full_shape(
+        self, calendar, bd_session
+    ):
+        """End-to-end: persist → NewsStoreReader. The row must be READABLE.
+
+        Write-side mocks cannot catch a bad payload — they assert what we passed,
+        not what comes back. This goes through the real store and the real reader,
+        which is the only place the payload-preference branch is exercised.
+        """
+        from booksmart.news.store import NewsStoreReader
+
+        dt = datetime.now(timezone.utc) + timedelta(minutes=90)
+        ev = {
+            "event_date": dt.date().isoformat(),
+            "event_time": dt.strftime("%H:%M"),
+            "event_name": "CPI m/m",
+            "country": "USD",
+            "impact": 3,
+            "forecast": "0.3%",
+            "previous": "0.2%",
+            "actual": None,
+            "url": "https://www.forexfactory.com/calendar/85-us-cpi",
+        }
+        assert await calendar._persist_events([ev]) == 1
+
+        got = await NewsStoreReader().get_upcoming(hours=4)
+        assert len(got) == 1
+        assert got[0]["event_name"] == "CPI m/m"
+        assert got[0]["country"] == "USD"
+        assert got[0]["impact"] == 3
+        assert got[0]["forecast"] == "0.3%"
+        assert got[0]["previous"] == "0.2%"
+        assert 80 <= got[0]["minutes_until"] <= 90
+
+    async def test_persist_records_which_instance_won_the_insert(
+        self, bd_session
+    ):
+        """``first_seen_by`` is the audit trail for insert-wins arbitration."""
+        from booksmart.core.booksmart_data import get_bd_session
+        from booksmart.core.booksmart_data_models import NewsItemModel
+        from sqlalchemy import select
+
+        cal = EconomicCalendar(product="ES")
+        dt = datetime.now(timezone.utc) + timedelta(minutes=30)
+        await cal._persist_events([{
+            "event_date": dt.date().isoformat(),
+            "event_time": dt.strftime("%H:%M"),
+            "event_name": "NFP",
+            "country": "USD",
+            "impact": 3,
+        }])
+
+        async with get_bd_session() as db:
+            rows = (await db.execute(select(NewsItemModel))).scalars().all()
+        assert [r.first_seen_by for r in rows] == ["ES"]
+
+    async def test_one_failing_event_does_not_abort_the_rest(self, calendar):
+        """The try/except sits INSIDE the loop on purpose — per-event isolation."""
+        events = [
+            {
+                "event_date": "2026-07-30",
+                "event_time": f"1{n}:00",
+                "event_name": f"Event {n}",
+                "country": "USD",
+                "impact": 3,
+            }
+            for n in range(3)
+        ]
+        seen: list[str] = []
+
+        async def flaky(**kw):
+            seen.append(kw["natural_key"])
+            if len(seen) == 2:
+                raise RuntimeError("transient db error")
+            return True
+
+        with patch("booksmart.news.store.upsert_news_item", new=flaky):
+            assert await calendar._persist_events(events) == 2
+        assert len(seen) == 3, "a mid-loop failure must not abort the remaining events"
+
+    async def test_store_outage_still_leaves_actual_checks_scheduled(
+        self, calendar, caplog
+    ):
+        """A store outage must not cost us the actual-checks.
+
+        This previously asserted only that ``calendar._events`` was non-empty —
+        which is already true BEFORE the persist runs, so it passed with the
+        persist call deleted outright AND with the defensive try/except removed.
+        The behaviour actually worth protecting is that scheduling survived.
+        """
+        upsert = AsyncMock(side_effect=RuntimeError("db down"))
+        with caplog.at_level("ERROR"):
+            await self._refresh_with(calendar, upsert)
+
+        assert upsert.await_count > 0, "the store must actually have been called"
+        assert calendar._events, "in-memory refresh must survive a store outage"
+        assert calendar._pending_checks, "actual-checks must still be scheduled"
+        assert "Calendar refresh failed" not in caplog.text
+
+    async def test_refresh_survives_a_concurrent_deque_clear(self, calendar, caplog):
+        """The persist iterates a SNAPSHOT, not the live ``_events`` deque.
+
+        A concurrent ``daily_refresh`` calling ``_events.clear()`` mid-persist
+        raises "deque mutated during iteration". Handed the live deque, that
+        exception escapes into ``daily_refresh``'s handler and logs
+        "Calendar refresh failed" for a fetch that actually succeeded — turning
+        the honest calendar-health counter into a liar.
+        """
+        async def clear_midway(**kw):
+            calendar._events.clear()
+            return True
+
+        with caplog.at_level("ERROR"):
+            await self._refresh_with(calendar, clear_midway)
+
+        assert "Calendar refresh failed" not in caplog.text
+
+    async def test_insert_wins_arbitration_is_reported(self, calendar):
+        """The return value is 'did THIS call insert' — the arbitration the
+        store was designed for when more than one instance fetches.
+
+        Asserted INSIDE the patch: calling _persist_events outside it would hit
+        the real upsert, which returns False merely because the DB is not ready
+        under test, and the assertion would pass for the wrong reason.
+        """
+        await self._refresh_with(calendar, AsyncMock(return_value=True))
+        events = list(calendar._events)
+        assert events
+
+        with patch("booksmart.news.store.upsert_news_item",
+                   new=AsyncMock(return_value=False)):  # another instance won every row
+            assert await calendar._persist_events(events) == 0
+
+        with patch("booksmart.news.store.upsert_news_item",
+                   new=AsyncMock(return_value=True)):   # this instance won them all
+            assert await calendar._persist_events(events) == len(events)

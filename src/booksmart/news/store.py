@@ -36,6 +36,11 @@ from ..core.booksmart_data_models import NewsItemModel
 logger = logging.getLogger(__name__)
 
 # ``kind`` values (mirrors the migration comment / plan §102).
+#
+# NOTE: ``impact`` carries a DIFFERENT vocabulary per kind — Forex-Factory's
+# numeric level ("3") for ``econ_event``, the calendar's "high"/"medium"/"low"
+# label for ``headline``. Nothing filters on the column today; anything that
+# starts to must normalise per kind rather than assume one scale.
 KIND_ECON_EVENT = "econ_event"
 KIND_HOLIDAY = "holiday"
 KIND_HEADLINE = "headline"
