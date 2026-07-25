@@ -66,6 +66,37 @@ def test_each_qualifying_single_trade_can_emit_alert():
     assert second.trade_id == "b"
 
 
+def test_state_matches_an_exchange_qualified_instrument():
+    """S06/B22: alerts carry the bare contract, callers pass the qualified form.
+
+    ``ContextEngine.build_context`` calls ``get_state("GCM6:COMEX")`` while every
+    alert carries ``GCM6``, so the filters returned empty on every call. That is
+    not visibly broken — it looks like a quiet tape — and it made LARGE-PRINTS,
+    one of five votable dimensions, abstain in 99% of findings.
+
+    Existing coverage missed it because every test queried the same bare form it
+    stored.
+    """
+    tracker = LargeTradeTracker(LargeTradeConfig(threshold_contracts=20))
+    tracker.on_trade(_trade(25, side=Side.BUY, trade_id="a"))
+    tracker.on_trade(_trade(30, side=Side.SELL, trade_id="b"))
+    now = _trade(1).exchange_timestamp + timedelta(seconds=30)
+
+    bare = tracker.get_state("GCM6", now=now)
+    qualified = tracker.get_state("GCM6:COMEX", now=now)
+
+    assert bare["recent_alerts"], "precondition: the bare form must match"
+    assert qualified["recent_alerts"] == bare["recent_alerts"]
+    assert qualified["last_seen_trade_volume"] == bare["last_seen_trade_volume"]
+    assert qualified["last_alert_age_seconds"] == bare["last_alert_age_seconds"]
+
+    # A different contract must still not match — normalising to the product
+    # root would collapse the roll-contamination guard (S07/S26).
+    other = tracker.get_state("GCV6:COMEX", now=now)
+    assert other["recent_alerts"] == []
+    assert other["last_seen_trade_volume"] is None
+
+
 def test_state_exposes_recent_alerts_and_last_trade():
     tracker = LargeTradeTracker(LargeTradeConfig(threshold_contracts=20, recent_alert_limit=2))
     tracker.on_trade(_trade(25, side=Side.BUY, trade_id="a"))

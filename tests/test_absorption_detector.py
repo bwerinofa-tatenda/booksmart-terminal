@@ -374,6 +374,48 @@ async def test_get_recent_includes_outcome_fields():
 
 
 @pytest.mark.asyncio
+async def test_get_recent_matches_an_exchange_qualified_instrument():
+    """S06/B22: stored events carry the bare contract, callers pass qualified.
+
+    ``ContextEngine.build_context`` hands these methods the exchange-qualified
+    instrument (``GCM6:COMEX``) while every stored event carries the bare
+    contract (``GCM6``). A raw ``==`` therefore returned ``[]`` on EVERY call —
+    and an empty list reads as "no absorption happened", not as an error, so it
+    was invisible for weeks while permanently blinding mech rules R1/R2/R7.
+
+    Existing coverage missed it because every test queried with the same bare
+    form it stored.
+    """
+    cfg = AbsorptionConfig(
+        trigger_volume=50,
+        confirmation_window_ms=1000,
+        cooldown_ms=0,
+        hold_band_ticks=3.0,
+        break_band_ticks=5.0,
+        sweep_min_volume=10_000,
+        tick_size=0.10,
+    )
+    detector = AbsorptionDetector(
+        EventBus(), cfg, order_book=_StubOrderBook(mid=3350.0, level_volume=100)
+    )
+
+    assert await detector.on_trade(_trade(Side.BUY, 60, _BASE_TS)) is None
+    assert await detector.on_trade(
+        _trade(Side.BUY, 1, _BASE_TS + timedelta(seconds=2), price=3360.0)
+    ) is not None
+
+    now = _BASE_TS + timedelta(minutes=1)
+    bare = await detector.get_recent("GCM6", minutes=30, now=now)
+    qualified = await detector.get_recent("GCM6:COMEX", minutes=30, now=now)
+    assert bare, "precondition: the bare form must match"
+    assert qualified == bare, "the qualified form must resolve to the same events"
+
+    # A DIFFERENT contract must still not match — normalising to the product
+    # root would collapse the roll-contamination guard (S07/S26).
+    assert await detector.get_recent("GCV6:COMEX", minutes=30, now=now) == []
+
+
+@pytest.mark.asyncio
 async def test_get_recent_sweeps_includes_outcome_fields():
     cfg = AbsorptionConfig(
         trigger_volume=50,

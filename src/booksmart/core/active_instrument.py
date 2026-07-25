@@ -63,6 +63,24 @@ InstrumentChangeListener = Callable[[str, str], Awaitable[None] | None]
 # ── Helpers ────────────────────────────────────────────────────────────────────
 
 
+def contract_symbol(instrument: str | None) -> str | None:
+    """Strip the exchange suffix: ``"GCQ6:COMEX"`` -> ``"GCQ6"``.
+
+    Both forms coexist by design — the orchestrator/context path carries the
+    exchange-qualified instrument while event objects carry the bare contract —
+    so any comparison ACROSS those two worlds must normalise both sides.
+    Comparing them raw is not an error, it is a silent always-False that reads
+    as "no events" (bug register S06; it is what blinded absorption, sweeps and
+    large trades in B22).
+
+    Deliberately does NOT reduce to the product root (``"GC"``): ``GCQ6`` and
+    ``GCV6`` must stay distinct or the roll-contamination guard collapses.
+    """
+    if instrument is None:
+        return None
+    return instrument.split(":", 1)[0]
+
+
 def _decode_decade(as_of_year: int, year_digit: int) -> int:
     """Pick the calendar year for a single-digit CME year code.
 

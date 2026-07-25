@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
+from booksmart.core.active_instrument import contract_symbol
 from booksmart.core.types import Side, SignalHorizon, TradeEvent
 from booksmart.indicators.concentration import ConcentrationConfig, MetaOrderClusterer
 
@@ -144,10 +145,15 @@ class LargeTradeTracker:
     def get_state(self, instrument: str | None = None, *, now: datetime) -> dict[str, Any]:
         reference_time = now
         self._expire_followthroughs(reference_time)
+        # Alerts carry the bare contract ("GCQ6"); callers pass the
+        # exchange-qualified form ("GCQ6:COMEX"). Compared raw these never
+        # match, which reads as "no large trades" rather than as an error —
+        # see contract_symbol() and bug register S06/B22.
+        want = contract_symbol(instrument)
         alerts = [
             alert
             for alert in self._recent_alerts
-            if instrument is None or alert.instrument == instrument
+            if want is None or contract_symbol(alert.instrument) == want
         ]
         last_alert = alerts[-1] if alerts else None
         last_alert_age_seconds = None
@@ -158,8 +164,8 @@ class LargeTradeTracker:
             )
 
         last_seen_trade = self._last_seen_trade
-        if last_seen_trade is not None and instrument is not None:
-            if last_seen_trade.instrument != instrument:
+        if last_seen_trade is not None and want is not None:
+            if contract_symbol(last_seen_trade.instrument) != want:
                 last_seen_trade = None
 
         return {
@@ -176,12 +182,12 @@ class LargeTradeTracker:
             "active_followthrough_windows": [
                 self._window_to_dict(window)
                 for window in self._active_followthroughs.values()
-                if instrument is None or window.instrument == instrument
+                if want is None or contract_symbol(window.instrument) == want
             ],
             "recent_followthroughs": [
                 self._followthrough_to_dict(alert)
                 for alert in self._recent_followthroughs
-                if instrument is None or alert.instrument == instrument
+                if want is None or contract_symbol(alert.instrument) == want
             ],
         }
 

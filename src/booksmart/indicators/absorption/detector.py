@@ -34,6 +34,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
+from ...core.active_instrument import contract_symbol
 from ...core.event_bus import EventBus
 from ...core.types import AbsorptionEvent, Side, SweepEvent, TradeEvent, classify_horizon
 from .config import AbsorptionConfig
@@ -655,7 +656,8 @@ class AbsorptionDetector:
                 "peak_displacement_ticks": e.peak_displacement_ticks,
             }
             for e in self._recent_events
-            if e.instrument == instrument and e.timestamp >= cutoff
+            if contract_symbol(e.instrument) == contract_symbol(instrument)
+            and e.timestamp >= cutoff
         ]
 
     async def get_recent_sweeps(self, instrument: str, minutes: int = 30, *, now: datetime) -> list[dict]:
@@ -677,7 +679,8 @@ class AbsorptionDetector:
                 "one_sided": e.one_sided,
             }
             for e in self._recent_sweeps
-            if e.instrument == instrument and e.timestamp >= cutoff
+            if contract_symbol(e.instrument) == contract_symbol(instrument)
+            and e.timestamp >= cutoff
         ]
 
     def reset_session(self) -> None:
