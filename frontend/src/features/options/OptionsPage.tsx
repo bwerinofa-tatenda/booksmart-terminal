@@ -24,7 +24,8 @@ import { HedgingDetailModule } from './modules/HedgingDetailModule';
 import { UoaFeedModule } from './modules/UoaFeedModule';
 import { ZeroDteModule } from './modules/ZeroDteModule';
 import { useOptionsLive } from './useOptionsLive';
-import { useOptionsSource } from './useOptionsHistory';
+import { useOptionsSource, useUoaSeed } from './useOptionsHistory';
+import { mergeUoaRows } from './optionsLogic';
 import './options.css';
 
 const EMDASH = '—';
@@ -36,6 +37,10 @@ function OptionsDashboard({ product }: { product: ProductId }) {
 
   const live = useOptionsLive(product);
   const source = useOptionsSource(product);
+  // B15b: the UOA feed was live-only, so it was empty on every cold load and the
+  // 8H chip could only ever count prints that arrived since mount.
+  const uoaSeed = useUoaSeed(product);
+  const uoaRows = mergeUoaRows(live.uoa, uoaSeed.rows);
 
   // Live ALL bucket wins; a closed-market cold start (no live ladder) falls back
   // per-cell to the persisted options_snapshots seed (net GEX = total_gex_weighted).
@@ -49,7 +54,7 @@ function OptionsDashboard({ product }: { product: ProductId }) {
       : EMDASH;
 
   const nowS = Math.floor(live.nowMs / 1000);
-  const uoa8h = live.uoa.filter((r) => r.ts !== null && r.ts >= nowS - EIGHT_HOURS_S).length;
+  const uoa8h = uoaRows.filter((r) => r.ts !== null && r.ts >= nowS - EIGHT_HOURS_S).length;
 
   // SNAP AGE falls back to the seed row's ts (large stale values are honest).
   const snapTs = live.ladder.ts !== null ? live.ladder.ts : source.ts;
@@ -85,7 +90,7 @@ function OptionsDashboard({ product }: { product: ProductId }) {
         <div className="grid">
           <GexLadderModule ladder={live.ladder} decimals={decimals} />
           <HedgingDetailModule product={product} allHedging={headerBucket?.hedging ?? null} ladderTs={live.ladder.ts} />
-          <UoaFeedModule product={product} rows={live.uoa} status={live.uoaStatus} />
+          <UoaFeedModule product={product} rows={uoaRows} status={live.uoaStatus} />
           <ZeroDteModule ladder={live.ladder} decimals={decimals} />
           <HealthModule
             ladder={live.ladder}

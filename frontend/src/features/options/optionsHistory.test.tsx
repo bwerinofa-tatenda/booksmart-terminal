@@ -20,7 +20,8 @@ import { EVENT_BUILDERS } from '../../services/mock/fixtures/events';
 import { degradedUoaStatus } from '../../services/mock/fixtures/degraded';
 import { DataSourceContext } from '../../app/dataSourceContext';
 import { createFakeDataSource } from '../../test/shellHarness';
-import { useHedgingScoreSeed, useOptionsSource } from './useOptionsHistory';
+import { useHedgingScoreSeed, useOptionsSource, useUoaSeed } from './useOptionsHistory';
+import { mergeUoaRows, parseUoaRow } from './optionsLogic';
 
 function wrapper(ds: ReturnType<typeof createFakeDataSource>) {
   return ({ children }: { children: ReactNode }) => (
@@ -145,6 +146,77 @@ describe('live-mock enum drift corrected to the real wire (P8 FORWARD-LOG d)', (
     const dirs = Object.values(buckets).map((b) => b.hedging.direction);
     const allowed = ['STRONG_BULLISH', 'BULLISH', 'NEUTRAL', 'BEARISH', 'STRONG_BEARISH'];
     for (const d of dirs) expect(allowed).toContain(d);
+  });
+});
+
+describe('B15b: the UOA feed is hydrated, not live-only', () => {
+  const isoRow = (epoch: number, strike: string, seq: number) => ({
+    event_id: `GLD_${epoch}.0_${seq}`,
+    timestamp: new Date(epoch * 1000).toISOString(), // ISO, exactly as the backend serializes
+    strike_display: strike,
+    option_type: 'CALL',
+    signal_type: 'BLOCK',
+    severity: 'HIGH',
+    dte: 3,
+    volume: 900,
+    open_interest: 100,
+    volume_oi_ratio: 9,
+    premium: 120000,
+    bias: 'BULLISH',
+    moneyness: 'OTM',
+  });
+
+  it('useUoaSeed coerces the ISO `timestamp` so rows carry a usable ts', async () => {
+    const ds = createFakeDataSource();
+    ds.setReply('get_history', {
+      instrument: 'GLD',
+      rows: [isoRow(1_780_000_000, '300', 1), isoRow(1_780_000_300, '305', 2)],
+    });
+    const { result } = renderHook(() => useUoaSeed('gc'), { wrapper: wrapper(ds) });
+    await waitFor(() => expect(result.current.status).toBe('done'));
+
+    expect(result.current.rows).toHaveLength(2);
+    // Newest-first, matching the live ring.
+    expect(result.current.rows[0].ts).toBe(1_780_000_300);
+    // THE trap: skip normalizeHistoryRows and every ts is null, which silently
+    // drops every seeded row from the 8H count while the feed still looks full.
+    for (const r of result.current.rows) expect(r.ts).not.toBeNull();
+  });
+
+  it('a seeded row is not dropped by the 8H window filter', async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const ds = createFakeDataSource();
+    ds.setReply('get_history', {
+      instrument: 'GLD',
+      rows: [isoRow(now - 3600, '300', 1)], // 1h ago → inside the 8h window
+    });
+    const { result } = renderHook(() => useUoaSeed('gc'), { wrapper: wrapper(ds) });
+    await waitFor(() => expect(result.current.status).toBe('done'));
+    const within = result.current.rows.filter((r) => r.ts !== null && r.ts >= now - 8 * 3600);
+    expect(within).toHaveLength(1);
+  });
+
+  it('mergeUoaRows dedups the same print across the two id schemes', () => {
+    // History ids are symbol_ts_event_seq; live ids use a process-local counter,
+    // so the SAME print carries different ids (D-H9). Keying on id would double it.
+    // Through the SAME coercion the hook applies — an ISO `timestamp` handed
+    // straight to parseUoaRow yields ts: null and would not dedup at all.
+    const hist = parseUoaRow(normalizeHistoryRows([isoRow(1_780_000_000, '300', 7)], 'timestamp')[0]);
+    const live = parseUoaRow({ ...isoRow(1_780_000_000, '300', 7), event_id: 'GLD_1780000000.0_counter42', timestamp: 1_780_000_000 });
+    expect(hist).not.toBeNull();
+    expect(live).not.toBeNull();
+    expect(hist!.id).not.toBe(live!.id); // precondition: ids genuinely differ
+
+    const merged = mergeUoaRows([live!], [hist!]);
+    expect(merged).toHaveLength(1);
+    expect(merged[0].id).toBe(live!.id); // live wins
+  });
+
+  it('mergeUoaRows keeps distinct prints and orders newest-first', () => {
+    const a = parseUoaRow({ ...isoRow(1_780_000_000, '300', 1), timestamp: 1_780_000_000 })!;
+    const b = parseUoaRow({ ...isoRow(1_780_000_300, '305', 2), timestamp: 1_780_000_300 })!;
+    const merged = mergeUoaRows([b], [a]);
+    expect(merged.map((r) => r.ts)).toEqual([1_780_000_300, 1_780_000_000]);
   });
 });
 

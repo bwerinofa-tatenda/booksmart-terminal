@@ -122,6 +122,33 @@ export function parseUoaRow(ev: unknown): UoaRow | null {
   };
 }
 
+/**
+ * Merge the live UOA ring with the persisted seed, newest-first, live winning.
+ *
+ * Dedup canNOT use `id`: `normalize_uoa_history` derives `event_id` from the PK
+ * (symbol + ts + event_seq) while the LIVE serializer uses a process-local
+ * counter, so a history id and a live id for the SAME print never match (D-H9).
+ * Keying on id would therefore double every overlapping row rather than dedup it.
+ * The content key below is stable across both serializers.
+ */
+export function mergeUoaRows(
+  live: readonly UoaRow[],
+  seed: readonly UoaRow[],
+): readonly UoaRow[] {
+  const key = (r: UoaRow) => `${r.ts}|${r.strikeDisplay}|${r.optionType}|${r.signalType}`;
+  const seen = new Set(live.map(key));
+  const merged = [...live];
+  for (const r of seed) {
+    const k = key(r);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    merged.push(r);
+  }
+  // Newest-first, matching the live ring. Rows with no ts sort last.
+  merged.sort((a, b) => (b.ts ?? -Infinity) - (a.ts ?? -Infinity));
+  return merged;
+}
+
 /** DTE filter buckets (pin): 0 / ≤1 / ≤7 / >7. */
 export const DTE_BUCKETS = ['0', '≤1', '≤7', '>7'] as const;
 export type DteBucket = (typeof DTE_BUCKETS)[number];

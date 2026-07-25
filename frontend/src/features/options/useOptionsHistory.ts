@@ -1,12 +1,14 @@
 /**
  * Options `get_history` hydrates (§5 P8, §4.9). On-open + 5-min-refresh reads that
- * seed the two surfaces needing persisted rows (the GEX ladder is LIVE-only — §4.9
+ * seed the three surfaces needing persisted rows (the GEX ladder is LIVE-only — §4.9
  * exclusion — so it has no hydrate):
  *  - `useHedgingScoreSeed` → `hedging` (limit 300): the score sparkline seed; the
  *    module live-appends the ALL bucket's `hedging.score` per OPTIONS_LADDER.
  *  - `useOptionsSource`    → `options_snapshots` (limit 1): Health SOURCE/PROVIDER =
  *    the newest row's `spot_source` + `provider` ("—" when none — the live event has
  *    no spot_source field).
+ *  - `useUoaSeed`          → `uoa` (limit 250): the UOA feed + the UOA·8H chip. Added
+ *    for B15b — the feed was live-only, so it was empty on every cold load.
  *
  * Instrument keying is SERVER-SIDE, not injected by this layer: `fetchRows` sends only
  * `{domain, limit}` (no symbol/underlying/instrument), and the backend resolves it —
@@ -28,9 +30,14 @@ import { normalizeHistoryRows } from '../../lib/historyRow';
 import type { DataSource } from '../../services/datasource/DataSource';
 import { onEachConnect } from '../../services/datasource/connectionGate';
 import type { ProductId } from '../../products/registry';
+import { parseUoaRow } from './optionsLogic';
+import type { UoaRow } from './optionsLogic';
 
 const REFRESH_MS = 5 * 60_000;
 const HEDGING_SEED_LIMIT = 300;
+/** Matches `UOA_CAP` in useOptionsLive — seeding more than the live ring holds
+ *  would be trimmed away on the first live append anyway. */
+const UOA_SEED_LIMIT = 250;
 
 type HydrateStatus = 'loading' | 'done' | 'error';
 
@@ -146,6 +153,64 @@ export function useOptionsSource(product: ProductId, enabled = true): OptionsSou
         });
       } catch {
         if (!aborted) setState({ ...EMPTY_OPTIONS_SOURCE, status: 'error' });
+      }
+    };
+    // Gate the initial hydrate on connected (D-H1) + re-hydrate on reconnect; the 5-min
+    // refresh interval is the periodic backstop once connected.
+    const stopGate = onEachConnect(ds, product, () => void run());
+    const id = setInterval(() => void run(), REFRESH_MS);
+    return () => {
+      aborted = true;
+      stopGate();
+      clearInterval(id);
+    };
+  }, [ds, product, enabled]);
+
+  return state;
+}
+
+export interface UoaSeed {
+  /** Persisted UOA prints, newest-first to match the live ring's ordering. */
+  rows: readonly UoaRow[];
+  status: HydrateStatus;
+}
+
+/**
+ * Seed the UOA feed (`uoa` wire cursor = `timestamp`) — bug register B15b.
+ *
+ * `live.uoa` was a pure WS subscription that starts EMPTY on every mount, and no
+ * hydrate existed for it, so a cold page load always rendered "no UOA prints yet"
+ * and the UOA·8H chip always read 0 — regardless of how much UOA the backend had
+ * detected. It had detected plenty: 18,030 rows in `uoa_events`, non-zero every
+ * session. The label "8H" is unbackable from a live-only buffer by construction.
+ *
+ * `normalizeHistoryRows(raw, 'timestamp')` is MANDATORY here, not decorative:
+ * `normalize_uoa_history` emits `timestamp` as an ISO STRING while `parseUoaRow`
+ * reads it with `finiteNumber`. Skip the coercion and every seeded row lands with
+ * `ts: null`, which silently drops it from the 8H count — the module would look
+ * populated while the chip still read 0.
+ */
+export function useUoaSeed(product: ProductId, enabled = true): UoaSeed {
+  const ds = useDataSource();
+  const [state, setState] = useState<UoaSeed>({ rows: [], status: 'loading' });
+
+  useEffect(() => {
+    if (!enabled) return;
+    let aborted = false;
+    const run = async () => {
+      try {
+        const raw = await fetchRows(ds, product, 'uoa', UOA_SEED_LIMIT);
+        if (aborted) return;
+        const rows = normalizeHistoryRows(raw, 'timestamp'); // wire cursor = timestamp
+        const parsed: UoaRow[] = [];
+        for (const r of rows) {
+          const row = parseUoaRow(r);
+          if (row !== null) parsed.push(row);
+        }
+        parsed.reverse(); // history is ascending; the live ring is newest-first
+        setState({ rows: parsed, status: 'done' });
+      } catch {
+        if (!aborted) setState({ rows: [], status: 'error' });
       }
     };
     // Gate the initial hydrate on connected (D-H1) + re-hydrate on reconnect; the 5-min
