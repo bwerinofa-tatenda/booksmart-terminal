@@ -357,6 +357,120 @@ def _next_utc_interval_boundary(
     return datetime.fromtimestamp(next_stamp, tz=timezone.utc)
 
 
+# Ceiling on how many discarded boundaries one wind-forward will materialise.
+# A SINGLE overrun can lose at most ceil(cycle_latency / interval) - 1 slots, and
+# the largest latency in all 6,688 signal_attempts rows is 1560.5 s = 2.6 slots,
+# so the overrun-attributable maximum is 2. Anything longer is process downtime,
+# which this instrumentation cannot attribute anyway (``next_due`` re-initialises
+# at loop start, so a restart is invisible to it). 12 leaves 6x headroom over the
+# largest real overrun while bounding the cost: without a cap the 17.5 h
+# in-process stall of 2026-07-22..23 would have materialised ~105 boundaries and
+# fired ~105 sequential INSERTs on the live critical path, and an NTP step
+# forward is unbounded.
+_MAX_REPORTED_MISSED_SLOTS = 12
+
+
+def _missed_slot_boundaries(
+    next_due: datetime,
+    now: datetime,
+    *,
+    interval_seconds: int,
+    limit: int = _MAX_REPORTED_MISSED_SLOTS,
+) -> list[datetime]:
+    """Slot boundaries the live-loop cursor is about to discard (S09).
+
+    ``specialist_live_signal_loop`` serves the OLDEST due boundary, winds
+    ``next_due`` past every boundary already in the past, and only THEN runs the
+    cycle. So at the top of each iteration ``next_due`` is the first boundary
+    after the PREVIOUS iteration's start — not after the previous cycle's end.
+
+    The consequence is not "one boundary lost per interval of overrun": loss
+    comes from ACCUMULATED lag, not from a single overrun. Simulated against this
+    helper, on a 600 s cadence:
+
+      * ONE 720 s cycle discards NOTHING — the next boundary is simply served
+        120 s late;
+      * SUSTAINED 720 s cycles discard their first boundary only on the 6th
+        cycle, and one per five cycles thereafter (7 lost over 39);
+      * 1200 s cycles (>= 2x the interval) discard one per cycle from the second
+        on (9 lost over 10).
+
+    Coverage, honestly stated. Re-measured over 2026-07-20..24 across GC/ES/NQ
+    with the real per-product ``MarketHoursSpec.is_open`` at every boundary and
+    each attempt row attributed to the slot its cycle STARTED in: 2,024 open
+    slots expected, 498 with no attempt row = **22.9% raw loss**. Decomposed by
+    gap run-length, only 41 of those slots (**2.0%**) sit in runs of 1-2 — the
+    only runs a cycle overrun can produce, since one cycle can lose at most 2
+    slots (see ``_MAX_REPORTED_MISSED_SLOTS``). The other ~21% sit in runs of
+    4-100 consecutive slots, which is whole-process DOWNTIME, not overrun: 108 of
+    NQ's 109 missing boundaries are missing on ES too and 107 of those on GC as
+    well, and the single 100-slot GC run is the known ~17 h stall. (The council's
+    independent pass measured 1,997 / 457 / 22.88% raw and 1.50% short-run; same
+    shape, method differs only in slot attribution.)
+
+    **This instrumentation captures the ~2%, not the ~21%.** ``next_due``
+    re-initialises when the loop starts, so a boundary lost while the process was
+    down is never even a candidate here. Do not read a quiet
+    ``SPECIALIST_LIVE_SLOT_UNSERVED`` count as "no slots were lost".
+
+    Returns the discarded boundaries (never the one being served), oldest first,
+    truncated to ``limit``.
+    """
+    if interval_seconds <= 0:
+        return []
+    missed: list[datetime] = []
+    cursor = next_due + timedelta(seconds=interval_seconds)
+    while cursor <= now and len(missed) < limit:
+        missed.append(cursor)
+        cursor += timedelta(seconds=interval_seconds)
+    return missed
+
+
+async def _record_unserved_slot_boundaries(
+    *,
+    instrument: str,
+    next_due: datetime,
+    now: datetime,
+    interval_seconds: int,
+    market_hours,
+    record,
+) -> list[datetime]:
+    """Persist an attempt row for each boundary the cursor discards (S09).
+
+    Extracted from ``specialist_live_signal_loop``'s closure purely so the wiring
+    is reachable by tests: the two things that matter here — that every discarded
+    boundary is passed on, and that the open/closed test is applied to the
+    BOUNDARY rather than to ``now`` — both survived the whole suite as mutants
+    while this lived inline.
+
+    ``record`` is the persistence callable (``_record_specialist_live_pipeline_skip``
+    in production). Returns the boundaries actually recorded.
+    """
+    missed = _missed_slot_boundaries(next_due, now, interval_seconds=interval_seconds)
+    recorded: list[datetime] = []
+    for missed_at in missed:
+        # Test the BOUNDARY, not ``now``: a slot the session had already closed
+        # over is expected, and recording it would bury the real losses under a
+        # row every 10 minutes through the overnight break.
+        if not market_hours.is_open(missed_at):
+            continue
+        logger.warning(
+            "Specialist live loop: slot UNSERVED slot=%s (the loop cursor advanced "
+            "past this %ss boundary because the previous cycle had not returned by "
+            "then; the CAUSE is not determined here — an LLM overrun, event-loop "
+            "starvation, a hung broadcast and a stalled DB all produce this)",
+            missed_at.isoformat(),
+            interval_seconds,
+        )
+        await record(
+            instrument=instrument,
+            slot_at=missed_at,
+            reason="SPECIALIST_LIVE_SLOT_UNSERVED",
+        )
+        recorded.append(missed_at)
+    return recorded
+
+
 def _live_specialist_bias_is_current(snapshot, now: datetime) -> bool:
     if snapshot is None or getattr(snapshot, "parsed_brief", None) is None:
         return False
@@ -2419,6 +2533,9 @@ async def main() -> None:
         veto_reasoning_effort=ai_config.veto_reasoning_effort,
         signal_veto_enabled=ai_config.signal_veto_enabled,
         signal_dedup_window_minutes=ai_config.signal_dedup_window_minutes,
+        # S09: the slot cadence the LLM budget is derived from (see
+        # _LLM_SLOT_BUDGET_FRACTION) — read from config, never hardcoded.
+        signal_interval_seconds=ai_config.signal_interval_seconds,
         bias_flip_confirmation_cycles=ai_config.bias_flip_confirmation_cycles,
         emission_decision_mode=instance.features.emission_decision,
         archetype_construction_mode=instance.features.archetype_construction,
@@ -4776,8 +4893,26 @@ async def main() -> None:
                     continue
 
                 slot_at = next_due
+                # S09: record the boundaries the wind-forward is about to discard.
+                # The cursor ate them silently; container logs die on recreate, so
+                # the attempts table is the only durable place a lost slot shows.
+                # Bounded by _MAX_REPORTED_MISSED_SLOTS — this is up to N sequential
+                # DB round-trips on the live critical path, ahead of the gates below.
                 while next_due <= now:
                     next_due += timedelta(seconds=interval_seconds)
+
+                if await _record_unserved_slot_boundaries(
+                    instrument=active_instrument,
+                    next_due=slot_at,
+                    now=now,
+                    interval_seconds=interval_seconds,
+                    market_hours=active_market_hours,
+                    record=_record_specialist_live_pipeline_skip,
+                ):
+                    # Those inserts took wall-clock time. Re-read the clock so the
+                    # market-open and bias-freshness gates below judge the present,
+                    # not the moment before the writes.
+                    now = datetime.now(timezone.utc)
 
                 if not active_market_hours.is_open(now):
                     continue

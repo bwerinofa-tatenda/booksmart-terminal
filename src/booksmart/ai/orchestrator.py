@@ -7,6 +7,8 @@ response parsing → signal storage → event publishing → Telegram delivery.
 from __future__ import annotations
 
 import asyncio
+import contextlib
+import contextvars
 import json
 import logging
 import re
@@ -42,6 +44,133 @@ logger = logging.getLogger(__name__)
 # Bulkhead budget for the cross-market sibling read (WP7d) — a hung DB read must
 # never block brief generation, so the render is wrapped in this wait_for.
 _CROSS_CONTEXT_TIMEOUT_S = 2.0
+
+# ── Slot LLM budget (S09) ────────────────────────────────────────────────────
+# One ``generate_signal`` call runs up to THREE fallback chains (cold-start macro
+# brief, micro, veto), each of which retries a provider list with no shared
+# clock. On 2026-07-20 the 6-entry micro chain hit the providers' own 120 s httpx
+# timeout six times in a row: 39 attempts landed at 720.0-720.3 s = 6 x 120 s, on
+# a 600 s slot. A cycle that outlives its slot eats the following slot's turn, and
+# the loop's cursor wind-forward then discards that boundary without a trace.
+#
+# The fix is one deadline for the WHOLE call, shared by every chain inside it.
+# It lives in a ContextVar rather than on the instance so the deadline is scoped
+# to the asyncio task that set it: a task started from inside a budgeted call
+# inherits a COPY of the context, and anything running on another task (or on
+# this orchestrator outside ``generate_signal``) reads the ``None`` default and
+# stays unbounded. NOTE: the hourly specialist brief is NOT such a caller — it
+# runs on ``specialist_shadow_orchestrator`` (main.py:2572, invoked at :3156), a
+# DIFFERENT instance that is never handed ``signal_interval_seconds`` and so
+# carries a ``None`` budget regardless. The ContextVar is belt-and-braces for any
+# future in-process caller, not the load-bearing isolation for the brief.
+_LLM_SLOT_DEADLINE: contextvars.ContextVar[float | None] = contextvars.ContextVar(
+    "booksmart_llm_slot_deadline", default=None
+)
+
+# Fraction of the configured slot interval the LLM stages may consume. At the
+# production 600 s interval this is 480 s. Measured over the same 2026-07-21..24
+# window the original note cited (n=1,254 rows): max 394.9 s, p99 246.0 s for all
+# rows and 182.8 s for LLM-bearing rows — the "p99 327.6 s" that used to sit here
+# does not reproduce on any slicing of that window. 480 s is therefore above the
+# worst working cycle, while leaving >=20% of the slot for the non-LLM tail
+# (parse, emission decision, persistence, broadcast) and for the next slot to
+# start on time. Across the whole 6,668-row attempt history only 6 productive
+# cycles ever exceeded 480 s, and 4 of those exceeded 600 s too — they were
+# already stealing the next slot. Because the budget is strictly below the
+# interval, a loop that has fallen behind CATCHES UP by (1 - fraction) x interval
+# every cycle instead of drifting further.
+_LLM_SLOT_BUDGET_FRACTION = 0.8
+
+# Fail-fast floor: an attempt with less than this left cannot finish, so starting
+# it only guarantees a mid-flight cancellation with a CancelledError in place of a
+# diagnosable reason. The 8 fastest rows in signal_attempts are all NO_SIGNAL,
+# i.e. ONE LLM call (the veto is skipped for NO_SIGNAL), so the old "8.5 s for TWO
+# LLM calls" reading was wrong; the fastest genuine two-chain row is 42.75 s
+# (EMITTED minimum, n=278) and the fastest single call is 7.1 s. 15 s remains the
+# right floor — it is the conservative "a single call could still land" threshold
+# either way.
+_CHAIN_MIN_ATTEMPT_SECONDS = 15.0
+
+# ── Reserves carved out of the slot budget ───────────────────────────────────
+# Two things must survive a slow chain, so the budget is spent under two rules
+# that COMPOSE rather than double-count:
+#
+#   * the VETO reserve is subtracted from the deadline the macro/micro chains
+#     see, so budget still remains when the veto is reached (it is a tail
+#     reserve, applied once, across chains);
+#   * the per-ATTEMPT cap bounds a single provider call inside ONE chain, so one
+#     hung attempt cannot consume that chain's whole allowance and delete its
+#     fallbacks (it is an intra-chain cap, applied per attempt).
+#
+# Veto reserve, 120 s. Not a guess: (1) it is exactly the wall clock the
+# providers that configure one already allow themselves
+# (``httpx.AsyncClient(timeout=120.0)`` in the Grok/DeepSeek/OpenRouter/Alibaba
+# paths), so a veto attempt is never started with less time than the provider
+# itself may take; (2) it is ~3.9x the veto's MEASURED marginal cost on the live
+# instrument — GCQ6 directional rows (veto ran) sit 31.2 s above NO_SIGNAL rows
+# (veto skipped) at p50 (61.1 s vs 29.9 s) and 31.1 s above them at p90 (119.5 s
+# vs 88.4 s); (3) every one of the 65 VETOED rows completed its ENTIRE pipeline
+# — macro + micro + veto — inside 103.5 s. Cost of the reserve: macro+micro get
+# 360 s at the production cadence, and only 5 of 278 EMITTED rows and 25 of 4,561
+# NO_SIGNAL rows in the whole 6,688-row history ever ran longer than that in
+# TOTAL (veto and non-LLM tail included).
+_VETO_RESERVE_SECONDS = 120.0
+
+# ...but never more than this share of the budget, so a short configured cadence
+# (or a test running on a 1 s interval) cannot hand the entire budget to the veto
+# and starve the micro chain that produces the signal. At the production 600 s
+# interval the two rules coincide exactly: 0.25 x 480 s = 120 s.
+_VETO_RESERVE_MAX_FRACTION = 0.25
+
+# Per-attempt cap, 150 s. The greedy "this attempt may use everything that is
+# left" split deletes the fallback chain outright: one hung attempt eats the
+# budget and no second provider is ever tried. 150 s sits 25% ABOVE the 120 s the
+# timeout-configuring providers allow themselves, so a merely-slow-but-healthy
+# provider always trips its OWN timeout first and this cap never truncates it.
+# It exists for the providers that configure NO wall clock at all — ClaudeProvider
+# (anthropic.AsyncAnthropic) and GeminiProvider (genai.Client), both reachable via
+# PROVIDER_ALT_MODELS / CROSS_PROVIDER_FALLBACK — and for a server that dribbles
+# bytes forever without tripping httpx's per-phase timeout.
+_CHAIN_ATTEMPT_CAP_SECONDS = 150.0
+
+
+class SlotBudgetExhausted(RuntimeError):
+    """Raised when a fallback chain runs out of slot budget mid-chain.
+
+    A distinct class, not a bare RuntimeError: ``record_attempt`` persists
+    ``type(exc).__name__`` in ``error_class``, so a budget-abandoned slot is
+    queryable on its own (``where error_class = 'SlotBudgetExhausted'``) instead
+    of hiding among the generic ``RuntimeError`` chain exhaustions — 678 of them
+    in the 5 days to 2026-07-24, and 1,761 of the 6,688 rows overall, against
+    which the ONLY other populated class is ``NO_CURRENT_SPECIALIST_BIAS`` (20).
+    ``error_class`` has been populated for as long as the table has
+    existed; ``error_message`` only landed at 0d5a3e4 and is still NULL in ALL
+    6,688 live rows (every one predates that deploy), so the class is the trace
+    with a proven write path. Subclasses RuntimeError, leaving every existing
+    ``except Exception`` / ``except RuntimeError`` unchanged.
+    """
+
+
+# ── Veto could not run (S09 fail-closed) ─────────────────────────────────────
+# ``_veto_signal`` returns ``None`` for PASS and a reason string for VETO, so a
+# swallowed exception used to return ``None`` and become INDISTINGUISHABLE from a
+# clean PASS: ``veto_reason`` NULL in the attempt row, ``veto_fired`` False in
+# ``decide_emission``, the P1 penalty (-0.5 to -3.0, scaled by corroboration)
+# silently absent and the B1 hard block unable to fire. On the enforce path that
+# flips real GATED decisions to EMITTED — run end to end against the real
+# decide_emission with a budget-starved veto, the SAME cycle produced
+# `EMITTED / emit=true / P1 0.0 / veto_reason NULL` before and
+# `GATED / emit=false / P1 -0.495 / veto_reason 'VETO_UNAVAILABLE'` after. This
+# third return value keeps the ``str | None`` signature (no caller/test churn)
+# while making "the veto did not run" a distinct, greppable state.
+#
+# It is a plain string so it flows unchanged into the ``veto_reason`` COLUMN
+# (durable marker) and into ``EmissionInputs.veto_reason``, where
+# ``veto_fired = inputs.veto_reason is not None`` makes P1/B1 behave as if the
+# veto had fired. The score penalty alone is not a guarantee, so the enforce path
+# additionally hard-blocks on ``_VETO_UNAVAILABLE_GATE`` — see ``generate_signal``.
+VETO_UNAVAILABLE = "VETO_UNAVAILABLE"
+_VETO_UNAVAILABLE_GATE = "B0_VETO_UNAVAILABLE"
 
 
 def _parse_provider_model(entry: str, default_provider: str) -> tuple[str, str]:
@@ -356,6 +485,7 @@ class AIOrchestrator:
         veto_reasoning_effort: str | None = "none",
         signal_veto_enabled: bool = True,
         signal_dedup_window_minutes: int = 0,
+        signal_interval_seconds: int | None = None,
         bias_flip_confirmation_cycles: int = 3,
         emission_decision_mode: str = "legacy",
         archetype_construction_mode: str = "legacy",
@@ -401,6 +531,15 @@ class AIOrchestrator:
         self._signal_veto_enabled = signal_veto_enabled
         self._signal_dedup_window = timedelta(
             minutes=max(0, signal_dedup_window_minutes)
+        )
+        # S09 slot LLM budget, derived from the CONFIGURED slot cadence (never a
+        # hardcoded 600). None — the default every direct construction and test
+        # keeps — leaves the chains unbounded exactly as before; main.py threads
+        # ai_config.signal_interval_seconds in for the live loop.
+        self._llm_slot_budget_seconds = (
+            signal_interval_seconds * _LLM_SLOT_BUDGET_FRACTION
+            if signal_interval_seconds and signal_interval_seconds > 0
+            else None
         )
         self._last_directional_emission: dict[str, tuple[datetime, str, str]] = {}
         # Stateful Contract-5 evaluator: a bias trigger must persist N
@@ -670,6 +809,23 @@ class AIOrchestrator:
                 current.cycle_id,
             )
 
+    def _veto_reserve_seconds(self) -> float:
+        """Slot budget held back so the veto chain can still run (S09 fix 1a).
+
+        ``_VETO_RESERVE_SECONDS`` normally, clamped to
+        ``_VETO_RESERVE_MAX_FRACTION`` of the budget so a short configured cadence
+        cannot hand the whole slot to the veto and starve the micro chain. At the
+        production 600 s interval the two agree exactly (0.25 x 480 s = 120 s).
+
+        Zero when there is no budget, and zero when the veto is switched off —
+        holding a quarter of the slot back for a chain that will never run would
+        shorten the micro chain for nothing.
+        """
+        budget = self._llm_slot_budget_seconds
+        if budget is None or not self._signal_veto_enabled:
+            return 0.0
+        return min(_VETO_RESERVE_SECONDS, budget * _VETO_RESERVE_MAX_FRACTION)
+
     async def _generate_text_with_fallback(
         self,
         system_prompt: str,
@@ -686,7 +842,11 @@ class AIOrchestrator:
         fallback_models: tuple[str, ...] | list[str] = (),
         max_attempts: int | None = None,
         response_validator: Callable[[str], str | None] | None = None,
+        reserve_for_veto: bool = True,
     ) -> BriefGenerationResult:
+        # ``reserve_for_veto`` defaults to True so that ANY chain added inside a
+        # budgeted call preserves the veto's slice by default; only the veto chain
+        # itself opts out (it IS the reserve). Unbudgeted callers ignore it.
         attempts = self._build_attempt_chain(
             primary_provider, primary_model, fallback_models, max_attempts=max_attempts
         )
@@ -706,7 +866,48 @@ class AIOrchestrator:
         switched_to_fallback = False
         first_fallback: tuple[str, str] | None = None
 
+        # S09: the deadline the caller staked out for this whole slot, shared by
+        # every chain in the call. None (any caller outside a budgeted slot) keeps
+        # the pre-S09 unbounded behaviour.
+        deadline = _LLM_SLOT_DEADLINE.get()
+        if deadline is not None and reserve_for_veto:
+            # Tail reserve: hold back the veto's slice so a slow macro/micro chain
+            # cannot leave the veto with nothing. Applied ONCE, to the deadline the
+            # non-veto chains see; the veto chain passes reserve_for_veto=False and
+            # draws on the full remaining budget, so the two never double-count.
+            deadline -= self._veto_reserve_seconds()
+
+        def _budget_exhausted(done: int, left: float) -> SlotBudgetExhausted:
+            return SlotBudgetExhausted(
+                f"{generation_type} generation abandoned after {done}/"
+                f"{len(attempts)} attempts: slot LLM budget exhausted "
+                f"({left:.1f}s left of the slot, floor "
+                # !r, not str(): str(TimeoutError()) is '' and rendered the most
+                # common cause of an abandoned chain as an empty "Last error: ".
+                f"{_CHAIN_MIN_ATTEMPT_SECONDS:.0f}s). Last error: {last_error!r}"
+            )
+
         for idx, (provider, model) in enumerate(attempts, start=1):
+            attempt_timeout: float | None = None
+            if deadline is not None:
+                remaining = deadline - time.monotonic()
+                if remaining < _CHAIN_MIN_ATTEMPT_SECONDS:
+                    # Abandon BEFORE the fallback-switch log below, so a chain cut
+                    # short is never mis-reported as a provider switch.
+                    raise _budget_exhausted(idx - 1, remaining) from last_error
+                if idx < len(attempts):
+                    # Not the last entry: leave at least one more attempt's worth of
+                    # budget behind, so a hung call can never delete the fallbacks.
+                    headroom = min(
+                        _CHAIN_ATTEMPT_CAP_SECONDS,
+                        remaining - _CHAIN_MIN_ATTEMPT_SECONDS,
+                    )
+                    attempt_timeout = (
+                        headroom if headroom >= _CHAIN_MIN_ATTEMPT_SECONDS else remaining
+                    )
+                else:
+                    # Last entry: nothing left to preserve, so it may use the rest.
+                    attempt_timeout = remaining
             is_primary = (provider == primary_provider and model == primary_model)
             if not is_primary and not switched_to_fallback:
                 switched_to_fallback = True
@@ -722,17 +923,39 @@ class AIOrchestrator:
                     model,
                 )
             try:
-                response = await self.providers.generate_with_provider(
-                    system_prompt,
-                    user_prompt,
-                    provider_name=provider,
-                    model=model,
-                    temperature=temperature,
-                    max_tokens=max_tokens,
-                    reasoning_effort=reasoning_effort,
-                    top_p=top_p,
-                    frequency_penalty=frequency_penalty,
-                )
+                # asyncio.timeout, NOT asyncio.wait_for. Production runs Python
+                # 3.11.15 (the dev box is 3.12), and 3.11's wait_for runs the call
+                # in a CHILD task and then does:
+                #     except exceptions.CancelledError:
+                #         if fut.done(): return fut.result()
+                # — so a shutdown cancel that lands on the same loop turn as the
+                # provider response is SWALLOWED, and generate_signal walks on into
+                # parse -> veto -> emission -> EventBus -> broadcast_signal ahead of
+                # `await bot.stop()` (main.py cancels signal_task without awaiting
+                # it). asyncio.timeout has no such branch, runs the call inline on
+                # the caller's task, and is correct on 3.11 (added there) and 3.12
+                # alike. It also removes the extra Task per attempt.
+                #
+                # The timeout is the backstop for a provider whose own wall clock is
+                # missing (Claude/Gemini) or that dribbles bytes without tripping
+                # httpx's per-phase timeout; for the timeout-configuring providers
+                # httpx normally fires first (see _CHAIN_ATTEMPT_CAP_SECONDS).
+                async with (
+                    asyncio.timeout(attempt_timeout)
+                    if attempt_timeout is not None
+                    else contextlib.nullcontext()
+                ):
+                    response = await self.providers.generate_with_provider(
+                        system_prompt,
+                        user_prompt,
+                        provider_name=provider,
+                        model=model,
+                        temperature=temperature,
+                        max_tokens=max_tokens,
+                        reasoning_effort=reasoning_effort,
+                        top_p=top_p,
+                        frequency_penalty=frequency_penalty,
+                    )
                 if response_validator is not None:
                     quality_issue = response_validator(response.text)
                     if quality_issue is not None:
@@ -781,6 +1004,15 @@ class AIOrchestrator:
                 cached_tokens=getattr(response, "cached_tokens", 0),
             )
 
+        # A budget kill on the LAST chain entry lands here, not at the top-of-loop
+        # check, and used to be persisted as a generic RuntimeError — exactly the
+        # blindness SlotBudgetExhausted exists to remove. Re-check the deadline so
+        # the last entry is classified like every other one.
+        if deadline is not None:
+            left = deadline - time.monotonic()
+            if left < _CHAIN_MIN_ATTEMPT_SECONDS:
+                raise _budget_exhausted(len(attempts), left) from last_error
+
         provider_summary = ", ".join(f"{p}/{m}" for p, m in attempts)
         first_fallback_str = (
             f"{first_fallback[0]}/{first_fallback[1]}" if first_fallback else "<none>"
@@ -789,7 +1021,9 @@ class AIOrchestrator:
             f"{generation_type} generation failed after {len(attempts)} attempts "
             f"(primary={primary_provider}/{primary_model}, "
             f"first_fallback={first_fallback_str}, chain=[{provider_summary}]). "
-            f"Last error: {last_error}"
+            # !r: str(TimeoutError()) is '' — the single most common last_error on
+            # this path rendered as an empty "Last error: ".
+            f"Last error: {last_error!r}"
         ) from last_error
 
     async def _generate_brief_text_with_fallback(
@@ -1195,6 +1429,23 @@ class AIOrchestrator:
         response_model: str | None = None
         signal_trigger: str | None = None
         bias_status: BiasStatus | None = None
+        # S09: stake out this slot's LLM deadline ONCE, so the macro / micro / veto
+        # chains below draw down a single shared budget instead of each getting a
+        # fresh one. Reset in the finally so the value never outlives the call.
+        #
+        # SCOPE, plainly: this deadline bounds the LLM CHAINS ONLY. Everything else
+        # in the slot is unbounded and is NOT charged against it —
+        # ``count_signals_for_session`` (a DB round-trip taken between the decision
+        # and the store), ``_record_attempt_safely``, ``_save_signal`` and
+        # ``bot.broadcast_signal`` all run inside the slot with no clock on them. A
+        # slot can therefore still overrun on a stalled DB or a hung Telegram call;
+        # the 20% of the interval left unbudgeted is headroom for that tail, not a
+        # guarantee about it.
+        deadline_token = _LLM_SLOT_DEADLINE.set(
+            time.monotonic() + self._llm_slot_budget_seconds
+            if self._llm_slot_budget_seconds is not None
+            else None
+        )
         try:
             # 1. Build context. The paired specialist shadow streams pass the SAME
             # captured snapshot (ctx_override) so control and specialist evaluate the
@@ -1373,11 +1624,27 @@ class AIOrchestrator:
             # calibration. Trades fewer missed good signals for more LOW emits.
             sig_type = signal.get("signal_type", "")
             veto_downgrade_reason: str | None = None
+            veto_unavailable = False
             if self._signal_veto_enabled and sig_type in ("LONG", "SHORT"):
                 veto_result = await self._veto_signal(
                     response_text, sig_type, signal.get("confidence")
                 )
-                if veto_result is not None:
+                if veto_result == VETO_UNAVAILABLE:
+                    # The veto did NOT run. Fail closed (S09):
+                    #  * the marker goes into veto_downgrade_reason, so it is
+                    #    PERSISTED in the veto_reason column on every outcome row
+                    #    and is no longer byte-identical to a recorded PASS;
+                    #  * with veto_reason non-None, decide_emission's
+                    #    `veto_fired` is True, so P1 (-1.5..-3.0) is charged and
+                    #    B1 can fire — the exact effects the swallow deleted;
+                    #  * the tier is NOT downgraded. The downgrade is a calibrated
+                    #    response to a veto that actually FOUND something; an
+                    #    un-run veto found nothing, and inventing a downgrade would
+                    #    corrupt the legacy/shadow tier for ES/NQ. The fail-closed
+                    #    response lives in the hard block at 4c instead.
+                    veto_unavailable = True
+                    veto_downgrade_reason = VETO_UNAVAILABLE
+                elif veto_result is not None:
                     original_confidence = str(signal.get("confidence") or "LOW").upper()
                     downgraded_confidence = _VETO_DOWNGRADE.get(
                         original_confidence, "LOW"
@@ -1443,6 +1710,52 @@ class AIOrchestrator:
                     veto_reason=veto_downgrade_reason,
                     fusion_panel=fusion_panel,
                 )
+                if veto_unavailable and emission_decision is not None:
+                    # Stamp the un-run veto onto the RECORDED decision, in shadow as
+                    # well as enforce, so decision_json can never say emit=true for a
+                    # cycle the enforce path blocks. B0 sits with the other hard
+                    # blocks; decide_emission is a pure, locked module owned by the
+                    # build sheet, so the row is added here in the adapter layer
+                    # rather than by widening the gate table.
+                    emission_decision = replace(
+                        emission_decision,
+                        emit=False,
+                        primary_reason=_VETO_UNAVAILABLE_GATE,
+                        gates={**emission_decision.gates, "B0": "FAIL"},
+                    )
+                if veto_unavailable and self._emission_mode == "enforce":
+                    # HARD BLOCK. The P1 penalty above is a score nudge, not a
+                    # guarantee — a strong enough signal clears the floor anyway. On
+                    # the enforce path an un-vetted signal must not emit, and this
+                    # must hold even when the adapter crashed and returned None.
+                    signal["failed_gate"] = _VETO_UNAVAILABLE_GATE
+                    if emission_decision is not None:
+                        signal["emission_decision"] = emission_decision.to_json()
+                    logger.error(
+                        "EMISSION-GATED instrument=%s primary=%s (veto did not run; "
+                        "failing closed)",
+                        instrument,
+                        _VETO_UNAVAILABLE_GATE,
+                    )
+                    await self._record_attempt_safely(
+                        instrument=instrument,
+                        outcome=signal_attempts.OUTCOME_GATED,
+                        ctx=ctx,
+                        signal=signal,
+                        macro_result=macro_result,
+                        micro_provider=response_provider,
+                        micro_model=response_model,
+                        veto_reason=veto_downgrade_reason,
+                        latency_ms=_elapsed_ms(start_perf),
+                        trigger=signal_trigger,
+                        bias_status=bias_status,
+                        decision_json=(
+                            json.dumps(emission_decision.to_json())
+                            if emission_decision is not None
+                            else None
+                        ),
+                    )
+                    return None
                 if emission_decision is not None:
                     signal["emission_decision"] = emission_decision.to_json()
                     # Plan 4 shadow: log a stable construction.divergence event when
@@ -1682,6 +1995,8 @@ class AIOrchestrator:
                 bias_status=bias_status,
             )
             return None
+        finally:
+            _LLM_SLOT_DEADLINE.reset(deadline_token)
 
     def note_regime_transition(self, event) -> None:
         """Plan 2 §1.5: retain ALIGNED PRICE ONSET/REVERSAL transitions.
@@ -3124,6 +3439,13 @@ class AIOrchestrator:
         a fired veto as a one-step tier DOWNGRADE (never a block) — the signal
         still emits, capped one conviction tier lower (see ``_VETO_DOWNGRADE``).
 
+        Third return value: ``VETO_UNAVAILABLE`` when the veto could not RUN at
+        all (budget exhausted, every provider down, a parse crash). This used to
+        return ``None`` — byte-identical to a clean PASS — which erased the P1
+        penalty and the B1 block from the emission decision and flipped GATED
+        signals to EMITTED on the enforce path. Fail-CLOSED: "did not run" is now
+        its own state, and the caller blocks on it in enforce mode.
+
         The dimension threshold is CONFIDENCE-ADJUSTED to match the tier the
         micro skill emits (GATE 3 conviction tiers): HIGH needs >=3 independent
         dimensions, MEDIUM >=2, LOW >=1 + a tight trigger-invalidation stop
@@ -3163,6 +3485,9 @@ class AIOrchestrator:
                 reasoning_effort=self._veto_reasoning_effort,
                 top_p=0.85,
                 frequency_penalty=None,
+                # THIS chain is what the reserve was held back for; it draws on the
+                # full remaining budget rather than reserving a second slice.
+                reserve_for_veto=False,
             )
             result = _strip_analysis_block(veto_result.content).strip()
 
@@ -3185,12 +3510,19 @@ class AIOrchestrator:
             )
             return None
 
-        except Exception:
-            logger.warning(
-                "Signal veto pass failed — allowing signal through",
+        except Exception as exc:
+            # NOT `return None`. A veto that never ran must not be reported as a
+            # veto that ran and passed — see VETO_UNAVAILABLE. Logged at ERROR
+            # because on the enforce path this now blocks a signal, and logged
+            # WITH the exception class because container logs are the only place
+            # the class appears before the caller persists the marker.
+            logger.error(
+                "Signal veto pass could NOT RUN (%s) — signal is now treated as "
+                "un-vetted, not as passed",
+                type(exc).__name__,
                 exc_info=True,
             )
-            return None
+            return VETO_UNAVAILABLE
 
     async def check_confirmation(self, signal_id: str, instrument: str) -> dict | None:
         """Check if an active signal should be confirmed or invalidated.
