@@ -26,9 +26,10 @@ import logging
 from datetime import datetime, timezone
 from typing import Awaitable, Callable
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert as _pg_insert
 from sqlalchemy.dialects.sqlite import insert as _sqlite_insert
+from sqlalchemy.exc import IntegrityError
 
 from ..core.booksmart_data import bd_degraded, bd_ready, get_bd_session
 from ..core.booksmart_data_models import NewsItemModel
@@ -62,6 +63,107 @@ def econ_event_natural_key(ev: dict) -> str | None:
     return f"{date_str}|{time_str}|{str(country).upper()}|{str(name).lower()}"
 
 
+def headline_natural_key(item: dict) -> str | None:
+    """Dedup anchor for a scraped Forex-Factory headline.
+
+    The story URL is the identity FF itself uses, and ``fetch_breaking_news``
+    already drops any candidate without one. Namespaced by kind because
+    ``natural_key`` is UNIQUE across the whole table, not per kind.
+    """
+    url = str(item.get("url") or "").strip()
+    if not url:
+        return None
+    return f"{KIND_HEADLINE}|{url}"
+
+
+# Columns a later revision may move. Deliberately excluded:
+#
+# * ``kind`` / ``natural_key`` / ``country`` / ``title`` — identity. An FF event
+#   whose name or country changed is a DIFFERENT event and gets its own row;
+#   the only identity move that is real is a time revision, and that goes
+#   through ``supersedes_natural_key``. (A revised headline title still reaches
+#   readers: ``payload`` carries it, and both read paths prefer ``payload``.)
+# * ``source`` / ``first_seen_by`` — provenance. ``first_seen_by`` is the audit
+#   trail of which instance won the insert; a later writer must not rewrite it.
+#
+# ``event_time`` IS mutable: ``supersedes_natural_key`` re-keys a row onto a new
+# time, so the column has to follow the key.
+_MUTABLE_FIELDS = ("event_time", "impact", "forecast", "previous", "actual", "fetched_at")
+
+
+async def _rekey_row(db, *, old_key: str, new_key: str) -> None:
+    """Move an existing row onto ``new_key`` (S05 gap 3: Tentative → concrete).
+
+    Guarded on ``new_key`` being free. If BOTH keys already exist they are two
+    genuine events — Forex Factory really does list the same speaker twice in
+    one day — and folding one onto the other would silently delete a row.
+
+    The guard is a bare SELECT, so it cannot see a concurrent insert landing on
+    ``new_key`` between it and the UPDATE — and with every product process
+    writing this table that race is live. Hence the SAVEPOINT: the unique
+    violation then costs only the re-key, and the caller's insert/revision still
+    runs. Unwrapped it costs the whole upsert, because the ``IntegrityError``
+    invalidates the session and ``upsert_news_item``'s broad handler discards
+    everything it was carrying — the scraped ``actual`` included, which
+    ``_fetch_ff_xml`` does not re-derive.
+    """
+    taken = await db.scalar(
+        select(NewsItemModel.id).where(NewsItemModel.natural_key == new_key)
+    )
+    if taken is not None:
+        return
+    try:
+        async with db.begin_nested():
+            await db.execute(
+                update(NewsItemModel)
+                .where(NewsItemModel.natural_key == old_key)
+                .values(natural_key=new_key)
+            )
+    except IntegrityError:
+        logger.debug(
+            "news_items re-key lost a race: %s -> %s (row kept under the old key)",
+            old_key,
+            new_key,
+        )
+
+
+async def _apply_revision(db, natural_key: str, values: dict) -> None:
+    """Fold a later fetch into the row that already exists (S05 gap 2).
+
+    COALESCE, never assignment, and the distinction is load-bearing:
+    ``daily_refresh`` re-persists the weekly XML with ``actual=None`` on every
+    event, so a blind assignment would erase every actual the actual-checks had
+    recorded — daily. The same rule applies INSIDE ``payload``: ``_row_to_event``
+    PREFERS a non-empty payload over the columns, so a wholesale payload
+    replacement puts the stale value back on the read path even when the column
+    is right (that branch is exactly how the phase-1 payload bug hid).
+    """
+    row = (
+        await db.execute(
+            select(NewsItemModel).where(NewsItemModel.natural_key == natural_key)
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        return
+
+    revised = {f: values[f] for f in _MUTABLE_FIELDS if values.get(f) is not None}
+    new_payload = values.get("payload")
+    if isinstance(new_payload, dict):
+        merged = dict(row.payload) if isinstance(row.payload, dict) else {}
+        merged.update({k: v for k, v in new_payload.items() if v is not None})
+        revised["payload"] = merged
+    # No emptiness guard: ``fetched_at`` is in ``_MUTABLE_FIELDS`` and
+    # ``upsert_news_item`` always supplies it, so ``revised`` is never empty and
+    # a guard here would be an unreachable branch. Refreshing ``fetched_at`` on
+    # every losing write is also the point — it is the only evidence that a row
+    # is still being seen in the feed.
+    await db.execute(
+        update(NewsItemModel)
+        .where(NewsItemModel.natural_key == natural_key)
+        .values(**revised)
+    )
+
+
 async def upsert_news_item(
     *,
     kind: str,
@@ -77,12 +179,28 @@ async def upsert_news_item(
     first_seen_by: str | None = None,
     payload: dict | None = None,
     fetched_at: datetime | None = None,
+    update_on_conflict: bool = False,
+    supersedes_natural_key: str | None = None,
 ) -> bool:
     """Upsert one news item; return ``True`` iff THIS call inserted the row.
 
     ``ON CONFLICT (natural_key) DO NOTHING``: a second instance upserting the same
     ``natural_key`` gets ``False`` (insert-wins). Best-effort — a store outage
     returns ``False`` (nothing inserted) and never raises into a fetch loop.
+
+    ``update_on_conflict`` folds a later revision into the row that already
+    exists (see :func:`_apply_revision`). It is a SECOND statement on the losing
+    path, never ``DO UPDATE``, and that shape is the point: ``DO UPDATE`` reports
+    rowcount 1 for an update too, so it would make every instance believe it won
+    the insert and hand insert-wins arbitration to all of them at once. Splitting
+    the statements keeps the return value meaning exactly "did THIS call INSERT"
+    under any number of writers.
+
+    ``supersedes_natural_key`` moves an existing row onto ``natural_key`` before
+    the insert is attempted, for the one identity change that is real: Forex
+    Factory publishing a concrete time for an event it had listed ``Tentative``.
+    A re-keyed row then loses the insert and takes the revision path, so it
+    correctly returns ``False`` — nothing was inserted, the row was already ours.
     """
     if not bd_ready():
         bd_degraded("upsert_news_item")
@@ -104,6 +222,10 @@ async def upsert_news_item(
     }
     try:
         async with get_bd_session() as db:
+            if supersedes_natural_key:
+                await _rekey_row(
+                    db, old_key=supersedes_natural_key, new_key=natural_key
+                )
             dialect = db.get_bind().dialect.name
             insert_ctor = _sqlite_insert if dialect == "sqlite" else _pg_insert
             stmt = (
@@ -112,7 +234,11 @@ async def upsert_news_item(
                 .on_conflict_do_nothing(index_elements=["natural_key"])
             )
             result = await db.execute(stmt)
-            return (result.rowcount or 0) == 1
+            if (result.rowcount or 0) == 1:
+                return True
+            if update_on_conflict:
+                await _apply_revision(db, natural_key, values)
+            return False
     except Exception:  # pragma: no cover — defensive, must never raise
         logger.warning("upsert_news_item failed natural_key=%s", natural_key, exc_info=True)
         return False

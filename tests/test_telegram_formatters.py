@@ -1287,6 +1287,105 @@ def test_format_macro_release_update_includes_actual_value():
     assert "<b>Actual</b>: 0.5%" in text
 
 
+# ── S41: the calendar is no longer USD-only, and the cards must say so ────────
+
+
+def test_macro_cards_name_the_country_that_owns_the_event():
+    """FF titles the Fed's, the ECB's, the BoE's and the BoJ's events
+    identically, so a card without the country cannot say whose decision it
+    is — and the operator would read three "Monetary Policy Statement" lines
+    as three Fed events."""
+    text = _message_text(
+        format_weekly_macro_releases(
+            [
+                {
+                    "event_date": "2026-04-27",
+                    "event_time": "12:30",
+                    "event_name": "Monetary Policy Statement",
+                    "country": "USD",
+                },
+                {
+                    "event_date": "2026-04-28",
+                    "event_time": "11:45",
+                    "event_name": "Monetary Policy Statement",
+                    "country": "EUR",
+                },
+                {
+                    "event_date": "2026-04-29",
+                    "event_time": "11:00",
+                    "event_name": "Monetary Policy Statement",
+                    "country": "GBP",
+                },
+            ]
+        )
+    )
+
+    assert "<b>Country</b>: USD" in text
+    assert "<b>Country</b>: EUR" in text
+    assert "<b>Country</b>: GBP" in text
+
+
+def test_macro_release_update_names_the_country_too():
+    text = _message_text(
+        format_macro_release_update(
+            {
+                "event_date": "2026-04-27",
+                "event_time": "11:45",
+                "event_name": "Main Refinancing Rate",
+                "country": "EUR",
+                "actual": "2.15%",
+            }
+        )
+    )
+
+    assert "<b>Country</b>: EUR" in text
+
+
+def test_macro_headers_do_not_claim_the_events_are_usd():
+    """Both header strings broadcast live. Under the widened scope they would
+    assert an ECB/BoE/BoJ release is a USD one."""
+    populated = _message_text(
+        format_weekly_macro_releases(
+            [
+                {
+                    "event_date": "2026-04-28",
+                    "event_time": "11:45",
+                    "event_name": "Main Refinancing Rate",
+                    "country": "EUR",
+                }
+            ]
+        )
+    )
+    empty = _message_text(format_weekly_macro_releases([]))
+
+    assert "USD" not in populated
+    assert "USD" not in empty
+    assert "high-impact" in populated
+    assert "high-impact" in empty
+
+
+def test_weekly_macro_releases_flags_the_events_it_truncated():
+    """The list is date-sorted, so the cap always eats the END of the week.
+    S41 roughly doubled the weekly High count — silently dropping Thursday and
+    Friday would make the post look complete when it is not."""
+    events = [
+        {
+            "event_date": f"2026-04-{20 + i}",
+            "event_time": "12:30",
+            "event_name": f"Event {i}",
+            "country": "USD",
+        }
+        for i in range(9)
+    ]
+
+    truncated = _message_text(format_weekly_macro_releases(events, max_items=4))
+    assert "+5 more later this week (not shown)" in truncated
+    assert "<b>Event</b>: 5. Event 4" not in truncated
+
+    whole = _message_text(format_weekly_macro_releases(events, max_items=20))
+    assert "more later this week" not in whole
+
+
 def test_format_breaking_news_digest_lists_titles_and_links():
     text = _message_text(
         format_breaking_news_digest(

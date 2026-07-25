@@ -1256,12 +1256,18 @@ def _macro_event_card(event: dict[str, Any], *, include_actual: bool, index: int
     event_dt = _parse_calendar_event_datetime(event)
     when = format_local(event_dt, "%a %d %b %H:%M") if event_dt is not None else "TBD"
     name = str(event.get("event_name") or "Unnamed event").strip()
+    # S41: the calendar scope is USD/EUR/GBP/JPY, and Forex Factory titles the
+    # Fed's, the ECB's, the BoE's and the BoJ's events IDENTICALLY — "Monetary
+    # Policy Statement", "Press Conference", "Policy Rate". Without the country
+    # the card cannot say whose decision it is.
+    country = str(event.get("country") or "-").strip() or "-"
     forecast = str(event.get("forecast") or "-").strip() or "-"
     previous = str(event.get("previous") or "-").strip() or "-"
     actual = str(event.get("actual") or "-").strip() or "-"
     event_label = f"{index}. {name}" if index is not None else name
     lines = [
         field("Event", event_label),
+        field("Country", country),
         field("Date", f"{when} CAT"),
         field("Forecast", forecast),
         field("Previous", previous),
@@ -1279,7 +1285,9 @@ def format_weekly_macro_releases(
         return _html_message(
             [
                 bold("MACRO RELEASES (THIS WEEK)"),
-                field("Status", "No high-impact USD releases scheduled."),
+                # No "USD": S41 widened the calendar to USD/EUR/GBP/JPY, so
+                # neither line can claim the events it is describing are US.
+                field("Status", "No high-impact releases scheduled."),
             ]
         )
 
@@ -1292,14 +1300,22 @@ def format_weekly_macro_releases(
         ),
     )
     selected = sorted_events[:max(1, max_items)]
+    dropped = len(sorted_events) - len(selected)
 
     lines = [
         bold("MACRO RELEASES (THIS WEEK)"),
-        field("Upcoming high-impact USD events", len(selected)),
+        field("Upcoming high-impact events", len(selected)),
     ]
     for index, event in enumerate(selected, start=1):
         lines.append("")
         lines.extend(_macro_event_card(event, include_actual=False, index=index))
+    if dropped > 0:
+        # The list is date-sorted, so the truncation always eats the END of the
+        # week. S41 roughly doubled the weekly High count, which is what turned
+        # a cap that used to be slack into one that silently drops Thursday and
+        # Friday. Say so rather than let the post look complete.
+        lines.append("")
+        lines.append(italic(f"+{dropped} more later this week (not shown)"))
     return _html_message(lines)
 
 

@@ -28,10 +28,56 @@ class EconomicCalendar:
     - Forex Factory event page scraping (actuals after release)
     - Forex Factory news page scraping (breaking news)
 
-    Filters: impact=High (3 stars), countries: USD
+    Filters: impact=High (3 stars), countries: see :attr:`COUNTRIES`
     """
 
-    COUNTRIES = {"USD"}
+    # S41 — the country scope, and the RULING on how much weight non-USD events
+    # carry. This was `{"USD"}`, which is why the desk ran the 2026-07-23 ECB
+    # rate decision with an empty calendar: measured on the live feed, that
+    # week's 71 events held 11 High and 12 USD entries with ZERO overlap — the
+    # 11 High were CAD/NZD/GBP/AUD and EUR x3 (Main Refinancing Rate, Monetary
+    # Policy Statement, Press Conference). `Calendar refreshed: 0 high-impact
+    # events` was correct output, not a fetch bug.
+    #
+    # WHY THESE FOUR, and not more:
+    #   USD — the Fed, CPI, NFP. Gold is priced in dollars; the indices are US.
+    #   EUR — the ECB. EUR is ~58% of the dollar index, so an ECB surprise moves
+    #         the dollar leg of the gold price directly. This is the measured
+    #         miss and the reason the list had to widen at all.
+    #   GBP — the BoE. 12% of DXY, and London (LBMA) is the physical gold market.
+    #   JPY — the BoJ. A policy shift there is one of the few non-US events that
+    #         reliably moves the whole global rates complex, and gold trades off
+    #         real yields.
+    # EXCLUDED ON PURPOSE:
+    #   CNY — China is the largest physical gold consumer, but that transmission
+    #         is slow-moving demand, not a 60-minute volatility event. FF's High
+    #         CNY entries are monthly data prints around 01:00-02:00 UTC, and
+    #         admitting them would raise the CAUTION rate without adding hazard.
+    #   CAD/AUD/NZD/CHF — commodity and funding crosses. They move their own
+    #         pairs, not COMEX gold or the US indices, on a 60-minute horizon.
+    #         They were 6 of the 11 High events in the measured week, so this
+    #         exclusion is what keeps the widening from doubling the event rate.
+    #
+    # RULING — non-USD events carry the SAME weight as USD events, not a reduced
+    # one. The register asked whether they should, on the grounds that the mech
+    # directive's news gate "was tuned against a US-only stream". Checked, and
+    # the premise does not hold: that gate is `minutes_until <= 60 and name is
+    # not None` (ai/mech_directive.py). It never reads `impact`, there is no
+    # threshold, and the 60 carries no US-specific calibration — so there is
+    # nothing a widened stream de-tunes. `calendar_next` also feeds no
+    # mechanical rule anywhere: not R1-R8, not `_select_regime`, not conviction,
+    # not `primary_p`. It renders one advisory sentence. Inventing a weighting
+    # mechanism to soften one sentence would be machinery with no decision
+    # attached to it. And on the merits an ECB or BoJ decision is at least as
+    # much of a 60-minute volatility event for gold as a US retail-sales print,
+    # so a discount would be wrong even if it were free.
+    #
+    # Weight IS applied — at ADMISSION, which is the only place it can be
+    # applied without lying about the data: FF-High only (the `impact >= 3` gate
+    # in `daily_refresh` is unchanged), and only these four currencies. Demoting
+    # a non-USD event's `impact` instead would corrupt the column against FF,
+    # and would fall foul of that very gate.
+    COUNTRIES = {"USD", "EUR", "GBP", "JPY"}
     FF_XML_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.xml"
     FF_NEWS_URL = "https://www.forexfactory.com/news"
     _ET = ZoneInfo("America/New_York")
@@ -321,6 +367,44 @@ class EconomicCalendar:
         except Exception:
             logger.exception("Calendar refresh failed")
 
+    @classmethod
+    def _tentative_twin_key(cls, ev: dict) -> str | None:
+        """The natural key this event carried while FF still listed it Tentative.
+
+        ``_ff_to_utc`` collapses ``Tentative`` / ``All Day`` / unparseable times
+        onto midnight ET, so a Tentative event and the same event once FF
+        publishes a real time differ in the ``event_time`` component of their
+        identity — and used to land as two rows. Reconstructing the placeholder
+        key lets the persist move the row instead.
+
+        The FF calendar date is recovered by converting back to ET, which is
+        exact: ``_ff_to_utc`` built the UTC instant from an ET wall time, so the
+        round trip returns the same FF day even when the UTC day differs.
+
+        Returns ``None`` for an event that IS at the sentinel time — it has no
+        earlier self to supersede.
+
+        NOT sufficient on its own. The sentinel is also where ``_ff_to_utc``
+        puts ``All Day``, blank and unparseable times, so this key can name a
+        SIBLING entry rather than an earlier form of ``ev``. The caller must
+        check it against the entries FF currently lists — see
+        :meth:`_persist_events`.
+        """
+        from .store import econ_event_natural_key
+
+        event_dt = cls._parse_event_time(ev)
+        if event_dt is None:
+            return None
+        ff_date = event_dt.astimezone(cls._ET).date()
+        sentinel = datetime.combine(ff_date, time(0, 0), tzinfo=cls._ET).astimezone(
+            timezone.utc
+        )
+        twin = dict(ev)
+        twin["event_date"] = sentinel.date().isoformat()
+        twin["event_time"] = sentinel.strftime("%H:%M")
+        key = econ_event_natural_key(twin)
+        return None if key == econ_event_natural_key(ev) else key
+
     async def _persist_events(self, events) -> int:
         """Write fetched events to the shared ``news_items`` store (S05).
 
@@ -334,36 +418,72 @@ class EconomicCalendar:
         the calendar — an in-memory refresh that succeeded is still useful even
         if the write fails.
 
-        ``ON CONFLICT (natural_key) DO NOTHING`` means the return value is
-        "did THIS call insert", which is the insert-wins arbitration the store
-        was designed for: with more than one instance fetching, exactly one wins
-        each row. Logged at debug because on a healthy day the second and third
-        instances legitimately insert nothing.
+        The return value is "did THIS call insert", which is the insert-wins
+        arbitration the store was designed for: with more than one instance
+        fetching, exactly one wins each row. Logged at debug because on a
+        healthy day the second and third instances legitimately insert nothing.
+        ``update_on_conflict`` does not disturb that — it is a second statement
+        on the losing path, not ``DO UPDATE``; see the store's docstring.
 
-        SCOPE — this closes only half of S05, deliberately:
+        FETCH-OWNERSHIP RULING (S05, the ruling this was blocked on):
+        **single-owner fetch, shared read.** The ForexFactory limiter is per-IP
+        over a window measured in MINUTES — live on 2026-07-25 the third product
+        was rejected at +0s, +5s AND +30s with the fetches already spaced 10s
+        apart — so N concurrent fetchers cannot be made to work by spacing them,
+        only by there being one. The owner is the ``news: broadcast`` instance;
+        every other instance reads the table it fills. That flip is a profile
+        change (``news: fetch`` → ``off``, at which point ``NewsStoreReader``
+        replaces this class and the ownership enforces itself with no extra
+        code) and it is NOT made here: populating the table is a prerequisite
+        for reading it, and until it is populated a flipped instance would have
+        no calendar at all.
 
-        * Econ events only. ``KIND_HEADLINE`` still has no writer anywhere, so
-          ``NewsStoreReader.fetch_breaking_news`` keeps returning nothing.
-        * Insert-only. A later ``actual``/``forecast`` revision does NOT land:
-          ``upsert_news_item`` has no update mode, and adding a blind
-          ``DO UPDATE`` would break the insert-wins contract above (rowcount is
-          1 for updates too, so every instance would think it won). Rows are
-          not damaged by waiting — the natural key is stable, so whenever an
-          update path does land it heals the existing rows on the next refresh.
-        * A Forex-Factory time revision (``Tentative`` → concrete) mints a
-          second row, because ``event_time`` is part of the identity. Removing
-          it needs a ruling on genuine same-day/same-name repeats (Fed
-          speakers), which is not this commit's job.
+        So this writer is deliberately built to be correct under BOTH the
+        current all-fetch topology and the single-owner one it is heading for.
+        That is what the revision path costs: it must not assume one writer.
+        Hence the store's coalescing merge — three instances writing the same
+        row converge on the same content instead of racing each other to erase
+        it, and the only per-instance column, ``first_seen_by``, is never
+        rewritten.
 
-        Both are tracked against S05, which stays OPEN.
+        REMAINING GAP (S05 stays open on this one): the identity move only
+        handles ``sentinel -> concrete``. A ``concrete -> concrete`` revision —
+        FF really does move a scheduled speech from 12:15 to 13:00 — still mints
+        a SECOND row, because ``_tentative_twin_key`` can only reconstruct the
+        midnight-ET placeholder, not the previous concrete time (nothing here
+        knows what it was). Both rows then sit in ``news_items``, and once the
+        read half flips to ``NewsStoreReader`` the phantom is served by
+        ``get_upcoming`` — where ``mech_inputs`` takes the NEAREST by
+        ``minutes_until``, so the stale time can become ``calendar_next``.
+        Closing it needs the writer to diff against what it stored last refresh
+        (or FF's own event id), which is more than a persist call.
         """
         from .store import KIND_ECON_EVENT, econ_event_natural_key, upsert_news_item
+
+        events = list(events)
+        # Sibling guard for the identity move. ``_ff_to_utc`` collapses
+        # ``All Day``, ``Tentative``, blank AND unparseable times onto the same
+        # midnight-ET sentinel, so the twin key of ANY timed event names
+        # whatever FF listed at the sentinel for that title/country/day — which
+        # is very often a genuinely separate entry, not this event's earlier
+        # self. Re-keying onto it would steal its row and, because the store's
+        # merge COALESCES, graft its ``actual`` onto this event permanently.
+        # If FF still lists that entry, it is a SIBLING: don't supersede it.
+        # ``self._events`` is included so the single-event persist from
+        # ``_check_single_actual`` sees the same FF listing the batch does.
+        known_keys = {
+            key
+            for source in (events, self._events)
+            for key in (econ_event_natural_key(ev) for ev in source)
+            if key is not None
+        }
 
         inserted = 0
         for ev in events:
             key = econ_event_natural_key(ev)
             if key is None:
                 continue
+            twin = self._tentative_twin_key(ev)
             try:
                 won = await upsert_news_item(
                     kind=KIND_ECON_EVENT,
@@ -383,6 +503,12 @@ class EconomicCalendar:
                     # the url) silently wins that branch and every read-back loses
                     # the name, country, impact and times.
                     payload=dict(ev),
+                    # A later fetch knows more than the first one did: the XML
+                    # revises forecast/previous, and _check_single_actual arrives
+                    # with the actual. Without this the row froze at whatever the
+                    # very first refresh saw.
+                    update_on_conflict=True,
+                    supersedes_natural_key=twin if twin not in known_keys else None,
                 )
             except Exception:  # pragma: no cover - defensive; upsert never raises
                 logger.warning("news_items persist failed for %s", key, exc_info=True)
@@ -390,6 +516,58 @@ class EconomicCalendar:
             inserted += bool(won)
         logger.debug("news_items: %d/%d rows inserted by this instance", inserted, len(events))
         return inserted
+
+    async def _persist_headlines(self, headlines) -> int:
+        """Write scraped headlines to the shared ``news_items`` store (S05).
+
+        ``KIND_HEADLINE`` had no writer ANYWHERE, so
+        ``NewsStoreReader.fetch_breaking_news`` was querying a partition of the
+        table that nothing could ever have filled — guaranteed empty, silently.
+
+        Per-item isolated like :meth:`_persist_events`, and called outside the
+        scrape's own error handler — see the call site for why that matters.
+        """
+        from .store import KIND_HEADLINE, headline_natural_key, upsert_news_item
+
+        inserted = 0
+        for item in headlines:
+            key = headline_natural_key(item)
+            if key is None:
+                continue
+            try:
+                won = await upsert_news_item(
+                    kind=KIND_HEADLINE,
+                    natural_key=key,
+                    title=str(item.get("title") or ""),
+                    source="forexfactory_news",
+                    event_time=self._parse_iso(item.get("date")),
+                    # "high"/"medium"/"low" here, NOT the econ feed's numeric
+                    # level — the column carries a different vocabulary per kind
+                    # and the store's own docstring says so.
+                    impact=item.get("impact"),
+                    first_seen_by=self._product,
+                    payload=dict(item),
+                    update_on_conflict=True,
+                )
+            except Exception:  # pragma: no cover - defensive; upsert never raises
+                logger.warning("news_items headline persist failed for %s", key, exc_info=True)
+                continue
+            inserted += bool(won)
+        logger.debug(
+            "news_items: %d/%d headlines inserted by this instance", inserted, len(headlines)
+        )
+        return inserted
+
+    @staticmethod
+    def _parse_iso(value) -> datetime | None:
+        """Parse a stored ISO timestamp back to an aware UTC datetime, or None."""
+        try:
+            parsed = datetime.fromisoformat(str(value))
+        except (TypeError, ValueError):
+            return None
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed.astimezone(timezone.utc)
 
     async def check_actuals(self) -> None:
         """DEPRECATED: Use targeted per-event checks instead.
@@ -523,6 +701,18 @@ class EconomicCalendar:
                         actual,
                     )
                     break
+
+            # Before the callback, not after. The callback is operator-supplied
+            # and its body is a Telegram send: it may block for as long as the
+            # send takes (and on a wedged connection, indefinitely) before it
+            # either returns or raises. Ordered after it, the store write would
+            # inherit that latency, and a hung callback would strand the actual
+            # in the deque, where it dies with the process — S05 gap 2's other
+            # half. Swallowing the callback's exception below is NOT what makes
+            # this ordering necessary; it is only what makes the failure quiet.
+            # Pinned by ``test_the_store_write_lands_before_the_callback_runs``.
+            if updated_event is not None:
+                await self._persist_events([updated_event])
 
             if (
                 updated_event is not None
@@ -1261,6 +1451,15 @@ class EconomicCalendar:
 
         except Exception:
             logger.exception("Breaking news fetch failed")
+
+        try:
+            await self._persist_headlines(list(self._breaking_news))
+        except Exception:
+            # Its OWN handler, outside the fetch's. Inside, a store problem
+            # would be logged as "Breaking news fetch failed" for a scrape that
+            # worked; unguarded, it would escape into the scheduled job and skip
+            # the broadcast of headlines we already have in hand.
+            logger.exception("Breaking news persist failed")
 
     def get_breaking_news(self) -> list[dict]:
         """Return the current session's breaking news."""

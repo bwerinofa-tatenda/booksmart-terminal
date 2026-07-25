@@ -79,6 +79,17 @@ def _mock_http_response(*, text: str, status_code: int = 200) -> MagicMock:
     return resp
 
 
+async def _news_rows():
+    """Every ``news_items`` row currently in the (sqlite) test store."""
+    from sqlalchemy import select
+
+    from booksmart.core.booksmart_data import get_bd_session
+    from booksmart.core.booksmart_data_models import NewsItemModel
+
+    async with get_bd_session() as db:
+        return (await db.execute(select(NewsItemModel))).scalars().all()
+
+
 def _news_story_html(*, description: str, published: str) -> str:
     return dedent(
         f"""
@@ -977,3 +988,547 @@ class TestCalendarPersistsToNewsStore:
         with patch("booksmart.news.store.upsert_news_item",
                    new=AsyncMock(return_value=True)):   # this instance won them all
             assert await calendar._persist_events(events) == len(events)
+
+
+# ── Country scope (S41) ───────────────────────────────────────────────────
+
+
+MULTI_COUNTRY_FF_XML = b"""\
+<?xml version="1.0" encoding="windows-1252"?>
+<weeklyevents>
+    <event>
+        <title>Main Refinancing Rate</title>
+        <country>EUR</country>
+        <date><![CDATA[07-23-2026]]></date>
+        <time><![CDATA[8:15am]]></time>
+        <impact><![CDATA[High]]></impact>
+        <forecast><![CDATA[2.15%]]></forecast>
+        <previous><![CDATA[2.15%]]></previous>
+        <url><![CDATA[https://www.forexfactory.com/calendar/168-eur-main-refinancing-rate]]></url>
+    </event>
+    <event>
+        <title>ECB Press Conference</title>
+        <country>EUR</country>
+        <date><![CDATA[07-23-2026]]></date>
+        <time><![CDATA[8:45am]]></time>
+        <impact><![CDATA[High]]></impact>
+        <forecast />
+        <previous />
+        <url><![CDATA[https://www.forexfactory.com/calendar/171-eur-ecb-press-conference]]></url>
+    </event>
+    <event>
+        <title>German Ifo Business Climate</title>
+        <country>EUR</country>
+        <date><![CDATA[07-24-2026]]></date>
+        <time><![CDATA[4:00am]]></time>
+        <impact><![CDATA[Medium]]></impact>
+        <forecast><![CDATA[88.4]]></forecast>
+        <previous><![CDATA[88.4]]></previous>
+        <url><![CDATA[https://www.forexfactory.com/calendar/72-eur-ifo-business-climate]]></url>
+    </event>
+    <event>
+        <title>BOE Gov Bailey Speaks</title>
+        <country>GBP</country>
+        <date><![CDATA[07-22-2026]]></date>
+        <time><![CDATA[9:00am]]></time>
+        <impact><![CDATA[High]]></impact>
+        <forecast />
+        <previous />
+        <url><![CDATA[https://www.forexfactory.com/calendar/393-gbp-boe-gov-bailey-speaks]]></url>
+    </event>
+    <event>
+        <title>BOJ Policy Rate</title>
+        <country>JPY</country>
+        <date><![CDATA[07-24-2026]]></date>
+        <time><![CDATA[11:00pm]]></time>
+        <impact><![CDATA[High]]></impact>
+        <forecast><![CDATA[0.75%]]></forecast>
+        <previous><![CDATA[0.75%]]></previous>
+        <url><![CDATA[https://www.forexfactory.com/calendar/113-jpy-boj-policy-rate]]></url>
+    </event>
+    <event>
+        <title>Core CPI m/m</title>
+        <country>CAD</country>
+        <date><![CDATA[07-21-2026]]></date>
+        <time><![CDATA[8:30am]]></time>
+        <impact><![CDATA[High]]></impact>
+        <forecast><![CDATA[0.2%]]></forecast>
+        <previous><![CDATA[0.3%]]></previous>
+        <url><![CDATA[https://www.forexfactory.com/calendar/45-cad-core-cpi-mm]]></url>
+    </event>
+    <event>
+        <title>Cash Rate</title>
+        <country>AUD</country>
+        <date><![CDATA[07-21-2026]]></date>
+        <time><![CDATA[12:30am]]></time>
+        <impact><![CDATA[High]]></impact>
+        <forecast><![CDATA[3.60%]]></forecast>
+        <previous><![CDATA[3.60%]]></previous>
+        <url><![CDATA[https://www.forexfactory.com/calendar/9-aud-cash-rate]]></url>
+    </event>
+    <event>
+        <title>Official Cash Rate</title>
+        <country>NZD</country>
+        <date><![CDATA[07-22-2026]]></date>
+        <time><![CDATA[10:00pm]]></time>
+        <impact><![CDATA[High]]></impact>
+        <forecast><![CDATA[3.00%]]></forecast>
+        <previous><![CDATA[3.00%]]></previous>
+        <url><![CDATA[https://www.forexfactory.com/calendar/149-nzd-official-cash-rate]]></url>
+    </event>
+    <event>
+        <title>Core PCE Price Index m/m</title>
+        <country>USD</country>
+        <date><![CDATA[07-24-2026]]></date>
+        <time><![CDATA[8:30am]]></time>
+        <impact><![CDATA[High]]></impact>
+        <forecast><![CDATA[0.3%]]></forecast>
+        <previous><![CDATA[0.2%]]></previous>
+        <url><![CDATA[https://www.forexfactory.com/calendar/85-usd-core-pce]]></url>
+    </event>
+</weeklyevents>
+"""
+
+
+class TestCountryScope:
+    """S41: the calendar was US-only, so an ECB rate decision was invisible.
+
+    Measured on the live feed 2026-07-25: that week's 71 events held 11 High and
+    12 USD events with ZERO overlap — the 11 High were CAD/NZD/GBP/AUD and EUR×3
+    (Main Refinancing Rate, Monetary Policy Statement, Press Conference). The
+    desk therefore ran the whole ECB decision with an empty calendar.
+    """
+
+    async def _refresh(self, calendar):
+        resp = _mock_http_response(text=MULTI_COUNTRY_FF_XML.decode("utf-8"))
+        client = AsyncMock()
+        client.get = AsyncMock(return_value=resp)
+        client.__aenter__ = AsyncMock(return_value=client)
+        client.__aexit__ = AsyncMock(return_value=False)
+        with patch("httpx.AsyncClient") as cls, \
+                patch("booksmart.news.store.upsert_news_item", new=AsyncMock(return_value=True)):
+            cls.return_value = client
+            await calendar.daily_refresh()
+        return {ev["event_name"] for ev in calendar._events}
+
+    async def test_ecb_policy_events_survive_the_refresh(self):
+        kept = await self._refresh(EconomicCalendar())
+        assert "Main Refinancing Rate" in kept
+        assert "ECB Press Conference" in kept
+
+    async def test_boe_and_boj_policy_events_survive_the_refresh(self):
+        kept = await self._refresh(EconomicCalendar())
+        assert "BOE Gov Bailey Speaks" in kept
+        assert "BOJ Policy Rate" in kept
+
+    async def test_us_events_are_unaffected(self):
+        assert "Core PCE Price Index m/m" in await self._refresh(EconomicCalendar())
+
+    async def test_commodity_currency_events_are_still_dropped(self):
+        """Widening is deliberately narrow — CAD/AUD/NZD move their own crosses,
+        not COMEX gold or the US indices, so admitting them would only inflate
+        the CAUTION rate."""
+        kept = await self._refresh(EconomicCalendar())
+        assert "Core CPI m/m" not in kept
+        assert "Cash Rate" not in kept
+        assert "Official Cash Rate" not in kept
+
+    async def test_the_impact_gate_still_applies_to_the_new_countries(self):
+        """Widening the country set must not widen the impact set with it."""
+        assert "German Ifo Business Climate" not in await self._refresh(EconomicCalendar())
+
+
+# ── Store writes: revisions and identity moves (S05 phase 2) ──────────────
+
+
+class TestCalendarPersistsRevisions:
+    """S05 gap 2/3: the store was insert-only, so nothing a later refresh
+    learned about an event ever reached the row it belonged to."""
+
+    def _event(self, **overrides) -> dict:
+        ev = {
+            "event_date": "2026-07-24",
+            "event_time": "12:30",
+            "event_name": "Core PCE Price Index m/m",
+            "country": "USD",
+            "impact": 3,
+            "forecast": "0.3%",
+            "previous": "0.2%",
+            "actual": None,
+            "url": "https://www.forexfactory.com/calendar/85-usd-core-pce",
+        }
+        ev.update(overrides)
+        return ev
+
+    async def test_a_revised_forecast_reaches_the_stored_row(self, bd_session):
+        cal = EconomicCalendar()
+        assert await cal._persist_events([self._event()]) == 1
+        assert await cal._persist_events([self._event(forecast="0.4%")]) == 0
+
+        rows = await _news_rows()
+        assert len(rows) == 1, "a revision must update, not duplicate"
+        assert rows[0].forecast == "0.4%"
+        # The reader prefers payload, so the revision has to land there too.
+        assert rows[0].payload["forecast"] == "0.4%"
+
+    async def test_a_recorded_actual_reaches_the_stored_row(self, bd_session):
+        """``_check_single_actual`` updated only the in-memory deque, so the
+        actual it worked so hard to scrape never left the process."""
+        cal = EconomicCalendar()
+        ev = self._event()
+        cal._events.append(ev)
+        assert await cal._persist_events([ev]) == 1
+
+        key = cal._event_key(ev)
+        cal._pending_checks[key] = datetime.now(timezone.utc)
+
+        resp = MagicMock()
+        resp.content = SAMPLE_FF_XML
+        resp.status_code = 200
+        resp.raise_for_status = MagicMock()
+        client = AsyncMock()
+        client.get = AsyncMock(return_value=resp)
+        client.__aenter__ = AsyncMock(return_value=client)
+        client.__aexit__ = AsyncMock(return_value=False)
+        with patch("httpx.AsyncClient") as cls:
+            cls.return_value = client
+            with patch.object(
+                cal, "_scrape_event_page",
+                return_value={"actual": "0.35%", "forecast": "0.3%", "previous": "0.2%"},
+            ):
+                await cal._check_single_actual(key, attempt=1)
+
+        assert cal._events[0]["actual"] == "0.35%"
+        rows = await _news_rows()
+        assert len(rows) == 1
+        assert rows[0].actual == "0.35%"
+        assert rows[0].payload["actual"] == "0.35%"
+
+    async def test_the_next_daily_refresh_does_not_erase_a_recorded_actual(self, bd_session):
+        """The weekly XML always carries ``actual=None`` — re-persisting it must
+        not undo what the actual-check recorded."""
+        cal = EconomicCalendar()
+        await cal._persist_events([self._event()])
+        await cal._persist_events([self._event(actual="0.35%")])
+        await cal._persist_events([self._event()])  # tomorrow's refresh, actual=None
+
+        rows = await _news_rows()
+        assert rows[0].actual == "0.35%"
+        assert rows[0].payload["actual"] == "0.35%"
+
+    async def test_a_tentative_event_that_gets_a_time_moves_its_row(self, bd_session):
+        """FF lists an event ``Tentative`` (parsed as midnight ET) and later
+        publishes a concrete time. ``event_time`` is part of the identity, so
+        that used to mint a SECOND row for the same event."""
+        tentative = self._event(
+            event_date="2026-07-23", event_time="04:00",  # midnight ET → 04:00 UTC
+            event_name="Main Refinancing Rate", country="EUR",
+        )
+        concrete = self._event(
+            event_date="2026-07-23", event_time="12:15",  # 8:15am ET
+            event_name="Main Refinancing Rate", country="EUR",
+        )
+        cal = EconomicCalendar()
+        assert await cal._persist_events([tentative]) == 1
+        await cal._persist_events([concrete])
+
+        rows = await _news_rows()
+        assert len(rows) == 1, "a time revision must move the row, not duplicate it"
+        assert rows[0].natural_key == "2026-07-23|12:15|EUR|main refinancing rate"
+        assert rows[0].event_time.replace(tzinfo=timezone.utc) == datetime(
+            2026, 7, 23, 12, 15, tzinfo=timezone.utc
+        )
+
+    async def test_a_tentative_event_moves_even_across_a_utc_day_boundary(self, bd_session):
+        """The placeholder key is midnight ET on the FF calendar day, and a late
+        ET event rolls into the NEXT UTC day — so deriving it from the UTC date
+        looks right all week and silently duplicates the evening releases."""
+        cal = EconomicCalendar()
+        # FF: BOJ Policy Rate, 07-24-2026. Tentative → midnight EDT → 04:00 UTC
+        # on the 24th; concrete 11:00pm EDT → 03:00 UTC on the 25th.
+        assert await cal._persist_events([
+            self._event(event_date="2026-07-24", event_time="04:00",
+                        event_name="BOJ Policy Rate", country="JPY")
+        ]) == 1
+        await cal._persist_events([
+            self._event(event_date="2026-07-25", event_time="03:00",
+                        event_name="BOJ Policy Rate", country="JPY")
+        ])
+
+        rows = await _news_rows()
+        assert len(rows) == 1
+        assert rows[0].natural_key == "2026-07-25|03:00|JPY|boj policy rate"
+
+    async def test_the_actual_reaches_the_store_even_if_the_callback_fails(self, bd_session):
+        """The persist runs BEFORE the broadcast callback, which is allowed to
+        fail — otherwise a Telegram outage also costs us the stored actual."""
+        cal = EconomicCalendar()
+        ev = self._event()
+        cal._events.append(ev)
+        await cal._persist_events([ev])
+        key = cal._event_key(ev)
+        cal._pending_checks[key] = datetime.now(timezone.utc)
+
+        async def _explode(_event):
+            raise RuntimeError("telegram down")
+
+        cal.set_actual_available_callback(_explode)
+        resp = MagicMock()
+        resp.content = SAMPLE_FF_XML
+        resp.status_code = 200
+        resp.raise_for_status = MagicMock()
+        client = AsyncMock()
+        client.get = AsyncMock(return_value=resp)
+        client.__aenter__ = AsyncMock(return_value=client)
+        client.__aexit__ = AsyncMock(return_value=False)
+        with patch("httpx.AsyncClient") as cls:
+            cls.return_value = client
+            with patch.object(cal, "_scrape_event_page",
+                              return_value={"actual": "0.35%"}):
+                await cal._check_single_actual(key, attempt=1)
+
+        assert (await _news_rows())[0].actual == "0.35%"
+
+    async def test_two_same_day_repeats_of_one_event_stay_separate(self, bd_session):
+        """The ruling that gap 3 was waiting on: FF genuinely lists the same
+        speaker twice in a day. Neither carries the midnight-ET sentinel time,
+        so neither can be re-keyed onto the other."""
+        cal = EconomicCalendar()
+        await cal._persist_events([
+            self._event(event_time="14:00", event_name="FOMC Member Williams Speaks"),
+            self._event(event_time="18:00", event_name="FOMC Member Williams Speaks"),
+        ])
+        assert len(await _news_rows()) == 2
+
+    # ── The sentinel is shared, so the twin key can name a SIBLING ─────────
+
+    def _sentinel_and_timed(self) -> tuple[dict, dict]:
+        """One FF day, one title, one country — one entry at the midnight-ET
+        sentinel (All Day / Tentative / blank / unparseable all land there) and
+        one at a real time. The sentinel entry carries an ``actual`` so any
+        theft of its row is visible on the other event."""
+        sentinel = self._event(
+            event_date="2026-07-23", event_time="04:00",  # midnight EDT
+            event_name="BOJ Gov Ueda Speaks", country="JPY",
+            actual="ALLDAY-ACTUAL", forecast=None, previous=None,
+        )
+        timed = self._event(
+            event_date="2026-07-23", event_time="12:15",
+            event_name="BOJ Gov Ueda Speaks", country="JPY",
+            actual=None, forecast=None, previous=None,
+        )
+        return sentinel, timed
+
+    @pytest.mark.parametrize("sentinel_first", [True, False], ids=["AD-first", "timed-first"])
+    async def test_a_sentinel_sibling_is_not_stolen_by_a_timed_event(
+        self, bd_session, sentinel_first
+    ):
+        """``_tentative_twin_key`` is computed for EVERY timed event, and the
+        sentinel it reconstructs is shared by All Day / blank / unparseable
+        entries — so it can name a SIBLING that FF is still listing rather than
+        this event's earlier self. Superseding one costs three things: the
+        sibling's row disappears for a refresh, the timed event inherits the
+        sibling's ``actual`` PERMANENTLY (the merge COALESCEs, so no later
+        refresh can undo it), and which of the two happens depends on FF's
+        document order. Hence both orders here.
+        """
+        sentinel, timed = self._sentinel_and_timed()
+        batch = [sentinel, timed] if sentinel_first else [timed, sentinel]
+
+        cal = EconomicCalendar()
+        await cal._persist_events([dict(ev) for ev in batch])
+        first = {r.natural_key: r for r in await _news_rows()}
+        assert sorted(first) == [
+            "2026-07-23|04:00|JPY|boj gov ueda speaks",
+            "2026-07-23|12:15|JPY|boj gov ueda speaks",
+        ], "a sibling FF still lists must keep its own row"
+
+        # Idempotent across refreshes, not just on the first one.
+        await cal._persist_events([dict(ev) for ev in batch])
+        rows = {r.natural_key: r for r in await _news_rows()}
+        assert sorted(rows) == sorted(first)
+
+        timed_row = rows["2026-07-23|12:15|JPY|boj gov ueda speaks"]
+        assert timed_row.actual is None, "the sibling's actual must not migrate"
+        assert timed_row.payload["actual"] is None, "nor via the payload merge"
+        assert rows["2026-07-23|04:00|JPY|boj gov ueda speaks"].actual == "ALLDAY-ACTUAL"
+
+    async def test_the_single_event_persist_also_respects_a_live_sibling(self, bd_session):
+        """``_check_single_actual`` persists ONE event, so the batch alone
+        cannot tell it a sentinel sibling exists — the deque it refreshed from
+        can. This is the worse entry point of the two: it is the path that
+        carries a real scraped ``actual``."""
+        sentinel, timed = self._sentinel_and_timed()
+        cal = EconomicCalendar()
+        cal._events.extend([sentinel, timed])
+        await cal._persist_events([sentinel, timed])
+
+        await cal._persist_events([dict(timed, actual="0.35%")])
+
+        rows = {r.natural_key: r for r in await _news_rows()}
+        assert sorted(rows) == [
+            "2026-07-23|04:00|JPY|boj gov ueda speaks",
+            "2026-07-23|12:15|JPY|boj gov ueda speaks",
+        ]
+        assert rows["2026-07-23|12:15|JPY|boj gov ueda speaks"].actual == "0.35%"
+        assert rows["2026-07-23|04:00|JPY|boj gov ueda speaks"].actual == "ALLDAY-ACTUAL"
+
+    async def test_a_tentative_event_still_moves_when_ff_stopped_listing_it(
+        self, bd_session
+    ):
+        """The sibling guard must not disarm the identity move itself: once FF
+        replaces the Tentative entry with a concrete time, the sentinel key is
+        no longer in the listing and the row has to follow."""
+        cal = EconomicCalendar()
+        sentinel, timed = self._sentinel_and_timed()
+        assert await cal._persist_events([sentinel]) == 1
+        await cal._persist_events([timed])  # FF now lists ONLY the concrete one
+
+        rows = await _news_rows()
+        assert len(rows) == 1
+        assert rows[0].natural_key == "2026-07-23|12:15|JPY|boj gov ueda speaks"
+
+    async def test_the_store_write_lands_before_the_callback_runs(self, bd_session):
+        """Ordering, not just eventual arrival. The callback is an
+        operator-supplied Telegram send: it may block for as long as the send
+        takes before it returns or raises, and the actual must already be
+        durable by then. ``test_the_actual_reaches_the_store_even_if_the_callback_fails``
+        cannot pin this — the callback's exception is swallowed either way, so
+        moving the persist after it changes nothing observable there.
+        """
+        cal = EconomicCalendar()
+        ev = self._event()
+        cal._events.append(ev)
+        await cal._persist_events([ev])
+        key = cal._event_key(ev)
+        cal._pending_checks[key] = datetime.now(timezone.utc)
+
+        seen: list[str | None] = []
+
+        async def _capture(_event):
+            seen.append((await _news_rows())[0].actual)
+
+        cal.set_actual_available_callback(_capture)
+        resp = MagicMock()
+        resp.content = SAMPLE_FF_XML
+        resp.status_code = 200
+        resp.raise_for_status = MagicMock()
+        client = AsyncMock()
+        client.get = AsyncMock(return_value=resp)
+        client.__aenter__ = AsyncMock(return_value=client)
+        client.__aexit__ = AsyncMock(return_value=False)
+        with patch("httpx.AsyncClient") as cls:
+            cls.return_value = client
+            with patch.object(cal, "_scrape_event_page",
+                              return_value={"actual": "0.35%"}):
+                await cal._check_single_actual(key, attempt=1)
+
+        assert seen == ["0.35%"], "the callback must not be able to see a pre-persist row"
+
+
+# ── Headline writer (S05 gap 1) ───────────────────────────────────────────
+
+
+class TestCalendarPersistsHeadlines:
+    """S05 gap 1: ``KIND_HEADLINE`` had no writer ANYWHERE, so
+    ``NewsStoreReader.fetch_breaking_news`` was guaranteed to return nothing."""
+
+    NEWS_PAGE = dedent(
+        """
+        <html><body>
+          <h2>Breaking News / Most Viewed 12H</h2>
+          <a href="/news/100-fed-signals-policy-shift-amid-oil-supply-risk">
+            Fed signals policy shift amid oil supply risk
+          </a>
+        </body></html>
+        """
+    )
+    STORY_URL = (
+        "https://www.forexfactory.com/news/100-fed-signals-policy-shift-amid-oil-supply-risk"
+    )
+
+    def _client(self):
+        responses = {
+            EconomicCalendar.FF_NEWS_URL: _mock_http_response(text=self.NEWS_PAGE),
+            self.STORY_URL: _mock_http_response(
+                text=_news_story_html(
+                    description=(
+                        "US Fed signals emergency monetary policy response as crude oil "
+                        "supply risk raises volatility."
+                    ),
+                    published="45 min ago",
+                )
+            ),
+        }
+
+        async def _get(url, headers=None):
+            return responses[url]
+
+        client = AsyncMock()
+        client.get = AsyncMock(side_effect=_get)
+        client.__aenter__ = AsyncMock(return_value=client)
+        client.__aexit__ = AsyncMock(return_value=False)
+        return client
+
+    async def test_headlines_are_written_and_read_back(self, bd_session):
+        from booksmart.news.store import NewsStoreReader
+
+        cal = EconomicCalendar(product="GC")
+        with patch("httpx.AsyncClient") as cls:
+            cls.return_value = self._client()
+            await cal.fetch_breaking_news()
+
+        assert cal.get_breaking_news(), "precondition: the scrape found a headline"
+        rows = await _news_rows()
+        assert [r.kind for r in rows] == ["headline"]
+        assert rows[0].title == "Fed signals policy shift amid oil supply risk"
+        assert rows[0].first_seen_by == "GC"
+        assert rows[0].event_time is not None, "published_at must be stored"
+        # The headline vocabulary ("high"), NOT the econ feed's numeric level.
+        # The column is the reader's fallback when payload is missing.
+        assert rows[0].impact == "high"
+
+        # The whole point: an off instance can now see it.
+        reader = NewsStoreReader()
+        await reader.fetch_breaking_news()
+        got = reader.get_breaking_news()
+        assert len(got) == 1
+        assert got[0]["title"] == "Fed signals policy shift amid oil supply risk"
+        assert got[0]["url"] == self.STORY_URL
+
+    async def test_rescraping_the_same_story_does_not_duplicate_it(self, bd_session):
+        cal = EconomicCalendar()
+        for _ in range(2):
+            with patch("httpx.AsyncClient") as cls:
+                cls.return_value = self._client()
+                await cal.fetch_breaking_news()
+        assert len(await _news_rows()) == 1
+
+    async def test_a_store_outage_does_not_fail_the_scrape(self, caplog):
+        cal = EconomicCalendar()
+        with caplog.at_level("ERROR"):
+            with patch("httpx.AsyncClient") as cls, \
+                    patch("booksmart.news.store.upsert_news_item",
+                          new=AsyncMock(side_effect=RuntimeError("db down"))):
+                cls.return_value = self._client()
+                await cal.fetch_breaking_news()
+
+        assert cal.get_breaking_news(), "the in-memory scrape must survive"
+        assert "Breaking news fetch failed" not in caplog.text
+
+    async def test_a_broken_persist_is_neither_mislabelled_nor_fatal(self, caplog):
+        """The persist gets its OWN handler outside the fetch's. Inside the
+        fetch's, a store problem is logged as "Breaking news fetch failed" for a
+        scrape that worked; with no handler at all it escapes into the scheduled
+        job and skips the broadcast of headlines already in hand."""
+        cal = EconomicCalendar()
+        with caplog.at_level("ERROR"):
+            with patch("httpx.AsyncClient") as cls, \
+                    patch.object(cal, "_persist_headlines",
+                                 new=AsyncMock(side_effect=RuntimeError("boom"))):
+                cls.return_value = self._client()
+                await cal.fetch_breaking_news()  # must not raise
+
+        assert cal.get_breaking_news(), "the headlines must still be broadcastable"
+        assert "Breaking news persist failed" in caplog.text
+        assert "Breaking news fetch failed" not in caplog.text
