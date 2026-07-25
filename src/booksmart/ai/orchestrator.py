@@ -1671,6 +1671,12 @@ class AIOrchestrator:
                 micro_provider=response_provider,
                 micro_model=response_model,
                 error_class=type(exc).__name__,
+                # The class alone is not diagnosable: 683 rows of bare
+                # "RuntimeError" cost a source dive because str(exc) only ever
+                # reached logger.exception, and container logs die on recreate.
+                # Truncation is the writer's job (attempts._ERROR_MESSAGE_MAX),
+                # so both PIPELINE_ERROR sites are bounded by construction.
+                error_message=str(exc) or None,
                 latency_ms=_elapsed_ms(start_perf),
                 trigger=signal_trigger,
                 bias_status=bias_status,
@@ -1856,6 +1862,7 @@ class AIOrchestrator:
         micro_model: str | None,
         veto_reason: str | None = None,
         error_class: str | None = None,
+        error_message: str | None = None,
         latency_ms: int | None = None,
         trigger: str | None = None,
         bias_status: BiasStatus | None = None,
@@ -1880,6 +1887,7 @@ class AIOrchestrator:
                 ),
                 veto_reason=veto_reason,
                 error_class=error_class,
+                error_message=error_message,
                 macro_provider=(macro_result.provider if macro_result else None),
                 macro_model=(macro_result.model if macro_result else None),
                 micro_provider=micro_provider,

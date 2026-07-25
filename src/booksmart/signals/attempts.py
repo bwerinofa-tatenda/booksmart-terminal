@@ -39,6 +39,14 @@ OUTCOME_VETOED = "VETOED"
 OUTCOME_PIPELINE_ERROR = "PIPELINE_ERROR"
 OUTCOME_GATED = "GATED"
 
+# Cap on the persisted exception text. Truncation lives HERE, in the writer,
+# rather than at each call site — there are two writers and more than one
+# caller, and a slice that has to be remembered at every site is one that
+# eventually is not. Larger than brief_failures' 500 on purpose: these rows
+# capture raw provider exceptions, which can carry an entire HTML error body,
+# and the useful detail is often past the first 500 characters.
+_ERROR_MESSAGE_MAX = 2000
+
 VALID_OUTCOMES: tuple[str, ...] = (
     OUTCOME_EMITTED,
     OUTCOME_NO_SIGNAL,
@@ -109,6 +117,7 @@ class AttemptRecord:
     bias_fired_trigger: str | None
     veto_reason: str | None
     error_class: str | None
+    error_message: str | None
     macro_provider: str | None
     macro_model: str | None
     micro_provider: str | None
@@ -134,6 +143,7 @@ async def record_attempt(
     bias_fired_trigger: str | None = None,
     veto_reason: str | None = None,
     error_class: str | None = None,
+    error_message: str | None = None,
     macro_provider: str | None = None,
     macro_model: str | None = None,
     micro_provider: str | None = None,
@@ -173,6 +183,9 @@ async def record_attempt(
                 bias_fired_trigger=bias_fired_trigger,
                 veto_reason=veto_reason,
                 error_class=error_class,
+                error_message=(
+                    error_message[:_ERROR_MESSAGE_MAX] if error_message else None
+                ),
                 macro_provider=macro_provider,
                 macro_model=macro_model,
                 micro_provider=micro_provider,
@@ -366,6 +379,7 @@ def _row_to_record(row: SignalAttemptModel) -> AttemptRecord:
         bias_fired_trigger=row.bias_fired_trigger,
         veto_reason=row.veto_reason,
         error_class=row.error_class,
+        error_message=row.error_message,
         macro_provider=row.macro_provider,
         macro_model=row.macro_model,
         micro_provider=row.micro_provider,
@@ -399,6 +413,7 @@ async def record_staging_attempt(
     bias_fired_trigger: str | None = None,
     veto_reason: str | None = None,
     error_class: str | None = None,
+    error_message: str | None = None,
     macro_provider: str | None = None,
     macro_model: str | None = None,
     micro_provider: str | None = None,
@@ -443,6 +458,9 @@ async def record_staging_attempt(
                 bias_fired_trigger=bias_fired_trigger,
                 veto_reason=veto_reason,
                 error_class=error_class,
+                error_message=(
+                    error_message[:_ERROR_MESSAGE_MAX] if error_message else None
+                ),
                 macro_provider=macro_provider,
                 macro_model=macro_model,
                 micro_provider=micro_provider,

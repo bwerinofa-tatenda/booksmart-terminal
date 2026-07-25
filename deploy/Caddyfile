@@ -9,6 +9,36 @@
 # only), the security headers below, and the session-login auth gate, this is the
 # public security boundary.
 
+# SECURITY (bug register S28): the session JWT rides in the WebSocket handshake
+# as `Sec-Websocket-Protocol: booksmart-auth.<jwt>`. Caddy logs request headers
+# verbatim and redacts only the headers it knows are credentials (Authorization,
+# Cookie, Set-Cookie) — it has no way to know this one is too, so a failed
+# /ws/* upgrade writes a live session token to the log in cleartext.
+#
+# This MUST be a global options block, not a site-level `log`. The leak channel
+# is the ERROR logger (`http.log.error.*`), which a site-level filter does not
+# cover: a site `log` block only creates a named access logger, and everything
+# else falls through to `default` unfiltered. A site-level filter was tried
+# first and empirically still leaked — a 502 on /ws/* (any moment a backend
+# container is recreated, which happens routinely) logged the token in full.
+# Filtering `default` here covers the error logger AND the unmatched-Host
+# access logger, which was the second uncovered channel.
+#
+# Deliberately NOT adding a site-level `log`: access logging is off by default
+# and turning it on would append unboundedly with no rotation configured, on a
+# host already known to be disk/RAM constrained. The upgrade's status code is
+# still recorded either way, which is what diagnosing a failed handshake needs.
+{
+	log {
+		format filter {
+			wrap json
+			fields {
+				request>headers>Sec-Websocket-Protocol delete
+			}
+		}
+	}
+}
+
 {$CADDY_DOMAIN} {
 	encode zstd gzip
 

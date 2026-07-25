@@ -472,6 +472,7 @@ async def _record_specialist_live_pipeline_skip(
     reason: str,
     snapshot=None,
     error_class: str | None = None,
+    error_message: str | None = None,
 ) -> int:
     """Record a visible attempt for specialist live-loop skips before generation."""
     from .signals import attempts as signal_attempts
@@ -501,6 +502,12 @@ async def _record_specialist_live_pipeline_skip(
             context=context,
             signal_type="NO_SIGNAL",
             error_class=error_class or reason,
+            # The CALLER's exception text, never `reason`. Writing `reason` here
+            # would make error_class/error_message/macro_brief_failure_reason
+            # three copies of one constant — which is precisely the blindness
+            # this column exists to remove. None on paths with no exception
+            # (e.g. NO_CURRENT_SPECIALIST_BIAS): absent beats redundant.
+            error_message=error_message,
             macro_brief_failed=True,
             macro_brief_failure_reason=reason,
             created_at=slot_at,
@@ -4733,6 +4740,7 @@ async def main() -> None:
                         reason="SPECIALIST_LIVE_CONTEXT_BUILD_FAILED",
                         snapshot=snapshot,
                         error_class=type(exc).__name__,
+                        error_message=str(exc) or None,
                     )
                     continue
                 live_ctx["specialist_bias"] = {

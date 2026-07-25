@@ -226,7 +226,11 @@ class SystemMetricModel(Base):
     # Shared-spine keying (WP5 / migration 0020): each product's heartbeat is
     # distinct so the per-product watchdog filters only its own.
     instrument = Column(Text, primary_key=True, nullable=False)
-    value = Column(Numeric(14, 4), nullable=False)
+    # numeric(20,4), not (14,4): `db.pgdata_bytes` crossed 10 GB on 2026-07-24
+    # and overflowed the 10-digit integer part, which failed the whole metric
+    # batch and silently froze every write — including the heartbeat the
+    # watchdog reads. See migration 0024.
+    value = Column(Numeric(20, 4), nullable=False)
     labels = Column(JSONB, default=dict)
 
 
