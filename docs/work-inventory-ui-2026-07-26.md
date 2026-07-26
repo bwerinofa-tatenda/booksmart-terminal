@@ -88,6 +88,16 @@ defect** (see the withdrawn section above), so phase A collapses to a verificati
 loses its dependency — the ordering below is otherwise unchanged, and B was already running in
 parallel.
 
+> ✅ **SPRINT COMPLETE — all 14 items closed.** Commits, in the order they landed:
+> `5524f82` U2 · `0ad9f6d` U3 · `5f19da3` U4 · `b91543c` U1 (ruled) · `472fab0` U5 · `21a4fe1` U6 ·
+> `3dfe213` U7 · `15b9d16` U8 · `4d8e88a` U9 · `00102ab` U10 · `4f57d35` U5 amended (D-U22) ·
+> `bbc7c05` U11 · `3c1d647` U12 · `46af53d` U13 (D74) · `0a27146` U14.
+> **Two things deliberately left open, both requiring something this sprint cannot supply:**
+> **U1's verify step** — re-dump all three `ws_replay_state.json` ~5 min after the next Sunday 22:00Z
+> open (pre-open baseline: GC 9 types, ES and NQ 2 each — `DELTA`, `SVI` — all `saved_at`
+> 2026-07-26T17:08:06Z); and **S47's operator ruling** — whether an INVALIDATED signal should still be
+> drawn on the chart rather than hidden.
+
 | phase | items | status | why here |
 |---|---|---|---|
 | **A — source** | U1 | ⚪ **RULED — not a defect.** One re-measure after the next open confirms it. | The premise was measured off a file that was not being written. Nothing to fix. |
@@ -670,7 +680,7 @@ Also note for context, not as a defect: SNAP AGE reads GC 9794m (6.8d) vs ES 272
 (~Friday) — GC's ladder is the *stalest*, not the freshest, which is the opposite of the assumption
 that GC leads.
 
-#### ✅ DONE — written into `docs/bug-register-2026-07-24.md` (commit `<u14>`)
+#### ✅ DONE — written into `docs/bug-register-2026-07-24.md` (commit `0a27146`)
 
 Everything above was **re-measured against the running stack before it was written down**, and that
 changed the filing: three of the eight finds are existing entries, not new defects, and were folded
