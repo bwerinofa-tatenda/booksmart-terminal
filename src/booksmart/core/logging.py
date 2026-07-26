@@ -56,7 +56,11 @@ def setup_logging(
         cache_logger_on_first_use=True,
     )
 
+    # foreign_pre_chain runs shared_processors over records from stdlib loggers.
+    # Without it only structlog.get_logger() callers get timestamp/level/logger,
+    # and every logging.getLogger() line renders as a bare {"event": ...}.
     formatter = structlog.stdlib.ProcessorFormatter(
+        foreign_pre_chain=shared_processors,
         processors=[
             structlog.stdlib.ProcessorFormatter.remove_processors_meta,
             renderer,
@@ -69,6 +73,7 @@ def setup_logging(
 
     # File handler (rotating, JSON format for machine parsing)
     json_formatter = structlog.stdlib.ProcessorFormatter(
+        foreign_pre_chain=shared_processors,
         processors=[
             structlog.stdlib.ProcessorFormatter.remove_processors_meta,
             structlog.processors.JSONRenderer(),
