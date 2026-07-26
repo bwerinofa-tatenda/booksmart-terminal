@@ -42,6 +42,11 @@ differing in 13 source files.
 
 ---
 
+- [ ] **`CADDY_DOMAIN` must be in the shell env — it is deliberately NOT in `.env.prod`.**
+  `deploy.ps1` composes the caddy overlay, whose interpolation hard-fails without it
+  (`required variable CADDY_DOMAIN is missing a value`). Local form: `$env:CADDY_DOMAIN='localhost'`
+  before invoking. The first real `deploy.ps1` run (2026-07-26) failed exactly here.
+
 ## AFTER
 
 - [ ] **Confirm the deploy actually landed — image vs HEAD, not exit code.**
