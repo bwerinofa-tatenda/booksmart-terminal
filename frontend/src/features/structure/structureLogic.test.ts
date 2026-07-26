@@ -8,7 +8,7 @@ import {
   sortKeyLevels,
 } from './keyLevels';
 import { reactionBadge } from './levelReactions';
-import { computeSessionRanges, type MinuteBar } from './sessionRanges';
+import { computeSessionRanges, tradeDateLabel, type MinuteBar, type SessionRangeRow } from './sessionRanges';
 import { buildMatrix } from './reactionsMatrix';
 import type { SessionSpec } from '../../types/hello';
 
@@ -181,6 +181,8 @@ describe('computeSessionRanges', () => {
   // now = 2026-07-14T03:00Z → trading day started 2026-07-13T21:00Z; ASIA is live.
   const nowMs = Date.UTC(2026, 6, 14, 3, 0, 0);
   const dayStart = Math.floor(Date.UTC(2026, 6, 13, 21, 0, 0) / 1000);
+  const by = (rows: readonly SessionRangeRow[]): Record<string, SessionRangeRow> =>
+    Object.fromEntries(rows.map((r) => [r.name, r]));
 
   it('classifies status and computes live/closed extremes with partial → "—"', () => {
     const bars: MinuteBar[] = [
@@ -188,29 +190,99 @@ describe('computeSessionRanges', () => {
       { t: dayStart + 3600, hi: 110, lo: 95 }, // SYDNEY 22:00
       { t: dayStart + 4 * 3600, hi: 120, lo: 100 }, // ASIA 01:00
     ];
-    const rows = computeSessionRanges(sessions, bars, nowMs);
-    const by = Object.fromEntries(rows.map((r) => [r.name, r]));
+    const out = computeSessionRanges(sessions, bars, nowMs);
+    const rows = by(out.rows);
 
-    expect(by.SYDNEY.status).toBe('CLOSED');
-    expect(by.SYDNEY.high).toBe(110); // covered from the open
-    expect(by.SYDNEY.low).toBe(90);
-    expect(by.SYDNEY.range).toBe(20);
+    expect(out.fallback).toBe(false);
+    expect(out.dayStartS).toBe(dayStart);
 
-    expect(by.ASIA.status).toBe('LIVE');
-    expect(by.ASIA.high).toBe(120);
-    expect(by.ASIA.low).toBe(100);
+    expect(rows.SYDNEY.status).toBe('CLOSED');
+    expect(rows.SYDNEY.high).toBe(110); // covered from the open
+    expect(rows.SYDNEY.low).toBe(90);
+    expect(rows.SYDNEY.range).toBe(20);
 
-    expect(by.LONDON.status).toBe('UPCOMING');
-    expect(by.LONDON.high).toBeNull();
-    expect(by.NEW_YORK.status).toBe('UPCOMING');
+    expect(rows.ASIA.status).toBe('LIVE');
+    expect(rows.ASIA.high).toBe(120);
+    expect(rows.ASIA.low).toBe(100);
+
+    expect(rows.LONDON.status).toBe('UPCOMING');
+    expect(rows.LONDON.high).toBeNull();
+    expect(rows.NEW_YORK.status).toBe('UPCOMING');
   });
 
   it('renders "—" for a CLOSED session whose open the buffer never saw (partial)', () => {
     const barsAsiaOnly: MinuteBar[] = [{ t: dayStart + 4 * 3600, hi: 120, lo: 100 }];
-    const rows = computeSessionRanges(sessions, barsAsiaOnly, nowMs);
+    const { rows } = computeSessionRanges(sessions, barsAsiaOnly, nowMs);
     const sydney = rows.find((r) => r.name === 'SYDNEY');
     expect(sydney?.status).toBe('CLOSED');
     expect(sydney?.high).toBeNull(); // earliest bar (01:00) > SYDNEY start → partial
+  });
+
+  // Bug A (operator 2026-07-26): the clock alone called NEW_YORK live all Sunday
+  // afternoon. `marketOpen === false` is the only thing that can say otherwise —
+  // SessionSpec is a killzone table with no weekday or holiday awareness.
+  it('a shut market demotes the clock-live session to CLOSED; a neutral market does not', () => {
+    const bars: MinuteBar[] = [
+      { t: dayStart, hi: 100, lo: 90 },
+      { t: dayStart + 4 * 3600, hi: 120, lo: 100 },
+    ];
+    const shut = by(computeSessionRanges(sessions, bars, nowMs, false).rows);
+    expect(shut.ASIA.status).toBe('CLOSED');
+    expect(shut.ASIA.high).toBe(120); // still reports the extremes it has
+    expect(shut.LONDON.status).toBe('UPCOMING'); // an unstarted window is unaffected
+
+    // `null` = no killzone frame YET (a cold boot), not evidence of a shut market —
+    // demoting on it would flash CLOSED on every page load.
+    expect(by(computeSessionRanges(sessions, bars, nowMs, null).rows).ASIA.status).toBe('LIVE');
+    expect(by(computeSessionRanges(sessions, bars, nowMs, true).rows).ASIA.status).toBe('LIVE');
+  });
+
+  // Bug B, second half: over a weekend the CURRENT trading day holds no bars at all,
+  // and four dashes is true but useless. Describe the day that actually traded.
+  it('falls back to the newest day the bars cover when the current trading day has none', () => {
+    // now = Sunday 2026-07-26 15:00Z (trading day started Sat 21:00Z, nothing traded);
+    // the bars are Friday's trading day (Thu 21:00Z → Fri 21:00Z).
+    const sundayMs = Date.UTC(2026, 6, 26, 15, 0, 0);
+    const friStart = Math.floor(Date.UTC(2026, 6, 23, 21, 0, 0) / 1000);
+    const bars: MinuteBar[] = [
+      { t: friStart, hi: 100, lo: 90 }, // SYDNEY open covered
+      { t: friStart + 4 * 3600, hi: 120, lo: 100 }, // ASIA
+      { t: friStart + 17 * 3600, hi: 130, lo: 105 }, // NEW_YORK 14:00Z
+    ];
+    const out = computeSessionRanges(sessions, bars, sundayMs, false);
+    const rows = by(out.rows);
+
+    expect(out.fallback).toBe(true);
+    expect(out.dayStartS).toBe(friStart);
+    expect(tradeDateLabel(out.dayStartS)).toBe('2026-07-24'); // the trade date, not the boundary date
+
+    // Every session of a finished day is CLOSED — including the windows whose HOURS
+    // are in the future relative to Sunday's clock.
+    for (const name of ['SYDNEY', 'ASIA', 'LONDON', 'NEW_YORK']) {
+      expect(rows[name].status).toBe('CLOSED');
+    }
+    expect(rows.SYDNEY.range).toBe(10);
+    expect(rows.NEW_YORK.high).toBe(130);
+    expect(rows.NEW_YORK.low).toBe(105);
+    expect(rows.LONDON.high).toBeNull(); // no bar in its window → "—", not a borrowed one
+  });
+
+  it('does not fall back while the current trading day holds even one bar', () => {
+    const bars: MinuteBar[] = [
+      { t: dayStart - 20 * 3600, hi: 999, lo: 1 }, // yesterday, still in the buffer
+      { t: dayStart + 4 * 3600, hi: 120, lo: 100 },
+    ];
+    const out = computeSessionRanges(sessions, bars, nowMs);
+    expect(out.fallback).toBe(false);
+    expect(out.dayStartS).toBe(dayStart);
+    expect(by(out.rows).ASIA.high).toBe(120); // yesterday's 999 is out of window
+  });
+
+  it('an empty buffer stays on the current day (nothing to fall back to)', () => {
+    const out = computeSessionRanges(sessions, [], nowMs, false);
+    expect(out.fallback).toBe(false);
+    expect(out.dayStartS).toBe(dayStart);
+    expect(out.rows.every((r) => r.high === null)).toBe(true);
   });
 });
 

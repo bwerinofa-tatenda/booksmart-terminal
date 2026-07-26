@@ -63,4 +63,42 @@ describe('StructurePage summary strip — closed-market snapshot seed (round-3 F
     expect(strip.queryByText('2650.0')).toBeNull(); // seed no longer shown
     expect(strip.queryByText('2645.0–2655.0')).toBeNull();
   });
+
+  // Operator 2026-07-26: the Level Reactions list is gone from the dashboard and
+  // Session Ranges takes its place under Volume Profile.
+  it('renders THREE modules — key levels, volume profile, session ranges — and no reactions list', async () => {
+    const ds = createFakeDataSource();
+    const { container } = renderShell(<StructurePage />, { ds, product });
+    await flush();
+
+    expect(container.querySelector('#m-levels')).not.toBeNull();
+    expect(container.querySelector('#m-profile')).not.toBeNull();
+    expect(container.querySelector('#m-ranges')).not.toBeNull();
+    expect(container.querySelector('#m-reactions')).toBeNull();
+    expect(container.querySelectorAll('.grid > .mod')).toHaveLength(3);
+    // …and nothing links to the reactions detail route from here any more.
+    expect(container.querySelector('a[href="/gc/structure/reactions"]')).toBeNull();
+  });
+
+  it('the RANGE chip falls back to the newest CLOSED session when nothing is live', async () => {
+    // Sunday 13:00Z with no killzone frame: once the market reads CLOSED, NEW_YORK is
+    // demoted out of LIVE — so the chip has nothing to follow and would render "—"
+    // beside a table full of ranges unless it falls back.
+    const dayStart = Math.floor(Date.UTC(2026, 6, 18, 21, 0, 0) / 1000);
+    const ds = createFakeDataSource();
+    ds.setReply('get_bars', {
+      bars: [
+        { time: dayStart, high: 2660, low: 2640, close: 2650, open: 2650 }, // SYDNEY
+        { time: dayStart + 4 * 3600, high: 2680, low: 2655, close: 2670, open: 2660 }, // ASIA
+      ],
+    });
+    const { container } = renderShell(<StructurePage />, { ds, product });
+    await flush();
+    act(() => {
+      vi.advanceTimersByTime(41_000); // past the no-frame cap → MARKET CLOSED; the 1s clock recomputes
+    });
+
+    const strip = within(container.querySelector('.strip') as HTMLElement);
+    expect(strip.getByText('25.0')).toBeInTheDocument(); // ASIA 2680 − 2655, the newest closed
+  });
 });

@@ -1,11 +1,15 @@
 /**
- * SessionRangesModule (#m-ranges, span 5) — the 4 HELLO sessions of the current
- * trading day with client-computed HIGH/LOW/RANGE from the live 1-min buffer.
- * STATUS = LIVE (accent dot) / CLOSED / UPCOMING (muted). Live-only, no history, NO
- * detail route.
+ * SessionRangesModule (#m-ranges, span 5) — the 4 HELLO sessions of a trading day
+ * with client-computed HIGH/LOW/RANGE from the 1-min buffer. STATUS = LIVE (accent
+ * dot) / CLOSED / UPCOMING (muted). NO detail route.
+ *
+ * `fallbackDate` is set only when the rows are NOT the current trading day (nothing
+ * has traded today) — the header then names the trade date they ARE, so a weekend
+ * reader is never left to assume the ranges are today's.
  */
 
 import type { ReactNode } from 'react';
+import { Badge } from '../../../components/Badge';
 import { DataTable, type DataTableColumn } from '../../../components/DataTable';
 import { EmptyState } from '../../../components/EmptyState';
 import { ModuleCard } from '../../../components/ModuleCard';
@@ -35,9 +39,11 @@ function statusCell(status: SessionStatus): ReactNode {
 
 export function SessionRangesModule({
   sessions,
+  fallbackDate,
   decimals,
 }: {
   sessions: readonly SessionRangeRow[];
+  fallbackDate: string | null;
   decimals: number;
 }) {
   const rows = sessions.map((s) => ({
@@ -49,7 +55,12 @@ export function SessionRangesModule({
   }));
 
   return (
-    <ModuleCard title="SESSION RANGES" moduleId="ranges" span={5}>
+    <ModuleCard
+      title="SESSION RANGES"
+      moduleId="ranges"
+      span={5}
+      badge={fallbackDate === null ? undefined : <Badge variant="neut" className="muted num">{fallbackDate}</Badge>}
+    >
       {sessions.length === 0 ? (
         <EmptyState title="waiting for session data" description="sessions populate once HELLO arrives" />
       ) : (

@@ -4,10 +4,9 @@ import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { KeyLevelsModule } from './modules/KeyLevelsModule';
 import { VolumeProfileModule } from './modules/VolumeProfileModule';
-import { LevelReactionsModule } from './modules/LevelReactionsModule';
 import { SessionRangesModule } from './modules/SessionRangesModule';
 import { buildKeyLevels } from './keyLevels';
-import type { ReactionView, VpView } from './useStructureLive';
+import type { VpView } from './useStructureLive';
 import type { VolumeProfileSnapshot } from './useStructureHistory';
 import type { SessionRangeRow } from './sessionRanges';
 
@@ -160,29 +159,6 @@ describe('VolumeProfileModule', () => {
   });
 });
 
-describe('LevelReactionsModule', () => {
-  it('renders terminal outcome badges + a NAKED tag', () => {
-    const reactions: ReactionView[] = [
-      { levelPrice: 2650, kind: 'support', tier: 'A', state: 'S1_CONFIRMED', outcome: 'S1_CONFIRMED', naked: true, ts: 2 },
-      { levelPrice: 2640, kind: 'resistance', tier: 'B', state: 'S2_CONFIRMED', outcome: 'S2_CONFIRMED', naked: false, ts: 1 },
-      { levelPrice: 2630, kind: 'support', tier: 'C', state: 'APPROACH', outcome: null, naked: false, ts: 0 },
-    ];
-    const { container } = inRouter(<LevelReactionsModule product="gc" reactions={reactions} decimals={1} />);
-    const text = container.textContent ?? '';
-    expect(text).toContain('HELD'); // S1
-    expect(text).toContain('BROKEN'); // S2
-    expect(text).toContain('APPROACH'); // non-terminal
-    expect(text).toContain('NAKED');
-    expect(text).toContain('support A');
-    expect(container.querySelector('a[href="/gc/structure/reactions"]')).not.toBeNull();
-  });
-
-  it('shows an empty state with no reactions', () => {
-    const { container } = inRouter(<LevelReactionsModule product="gc" reactions={[]} decimals={1} />);
-    expect(container.textContent).toContain('no reactions yet');
-  });
-});
-
 describe('SessionRangesModule', () => {
   it('renders SESSION/HIGH/LOW/RANGE/STATUS with LIVE/CLOSED/UPCOMING and "—" for partial', () => {
     const sessions: SessionRangeRow[] = [
@@ -190,7 +166,7 @@ describe('SessionRangesModule', () => {
       { name: 'ASIA', high: 120, low: 100, range: 20, status: 'LIVE' },
       { name: 'LONDON', high: null, low: null, range: null, status: 'UPCOMING' },
     ];
-    const { container } = inRouter(<SessionRangesModule sessions={sessions} decimals={1} />);
+    const { container } = inRouter(<SessionRangesModule sessions={sessions} fallbackDate={null} decimals={1} />);
     const text = container.textContent ?? '';
     for (const col of ['SESSION', 'HIGH', 'LOW', 'RANGE', 'STATUS']) expect(text).toContain(col);
     expect(text).toContain('LIVE');
@@ -201,5 +177,15 @@ describe('SessionRangesModule', () => {
     expect(container.querySelector('.ss-dot')).not.toBeNull(); // LIVE accent dot
     // SessionRanges has NO detail route → no expand link
     expect(container.querySelector('a[title="Expand to detail view"]')).toBeNull();
+    expect(container.querySelector('header .badge')).toBeNull(); // current day → no date badge
+  });
+
+  it('names the trade date in the header when the rows are NOT the current trading day', () => {
+    const sessions: SessionRangeRow[] = [{ name: 'SYDNEY', high: 110, low: 90, range: 20, status: 'CLOSED' }];
+    const { container } = inRouter(
+      <SessionRangesModule sessions={sessions} fallbackDate="2026-07-24" decimals={1} />,
+    );
+    // A weekend reader must not be able to mistake Friday's ranges for today's.
+    expect(container.querySelector('header .badge')?.textContent).toBe('2026-07-24');
   });
 });

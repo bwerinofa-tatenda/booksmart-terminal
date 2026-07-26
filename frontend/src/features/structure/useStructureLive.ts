@@ -4,8 +4,13 @@
  * snapshot for the strip chips + every live module:
  *  - VOLUME_PROFILE → the live kv (POC/VAH/VAL/session hi-lo/value_area_pct/prior_day/hvns).
  *  - COB_SNAPSHOT   → resting blocks (KeyLevels BLK cross-ref).
- *  - LEVEL_REACTION → latest per `level_price` (LevelReactions list + KeyLevels NAKED).
- *  - PRICE_TICK     → a live 1-min buffer feeding SessionRanges (client-computed).
+ *  - LEVEL_REACTION → latest per `level_price` (KeyLevels NAKED cross-ref).
+ *  - PRICE_TICK     → widens the 1-min buffer feeding SessionRanges.
+ *
+ * The 1-min buffer is SEEDED from a connection-gated `get_bars` page and only then
+ * widened by live ticks. Accumulating from mount forward was the whole of the
+ * operator's "no hi/lo/range" (2026-07-26): with the market shut nothing accumulates,
+ * so all four sessions rendered "—" and the module said nothing at all.
  *
  * A 1s clock recomputes the session ranges (moving "now") and drives the KeyLevels
  * AGE re-render. Remounted per product via `key` (clean slate on switch).
@@ -15,16 +20,38 @@ import { useEffect, useRef, useState } from 'react';
 import { useDataSource } from '../../app/dataSourceContext';
 import { finiteNumber, isArray, isObject, str } from '../../lib/guard';
 import { normalizeHistoryRows } from '../../lib/historyRow';
-import { runWhenConnected } from '../../services/datasource/connectionGate';
+import { onEachConnect, runWhenConnected } from '../../services/datasource/connectionGate';
 import { parseHvns, parsePriorDay } from '../../types/guards';
+import { normalizeBarRows } from '../chart/aggregate';
 import type { Hvn, PriorDay } from '../../types/events';
 import type { ProductId } from '../../products/registry';
 import type { SessionSpec } from '../../types/hello';
-import { computeSessionRanges, type MinuteBar, type SessionRangeRow } from './sessionRanges';
+import {
+  computeSessionRanges,
+  tradeDateLabel,
+  type MinuteBar,
+  type SessionRangeRow,
+} from './sessionRanges';
 
 const REACTION_CAP = 40;
 const REACTION_SEED_LIMIT = 100;
-const BUFFER_SECONDS = 24 * 3600; // 24h 1-min buffer
+/**
+ * Bars to seed the session buffer with. `get_bars {limit}` is a count query — the
+ * newest N stored 1-min bars, gap-aware — so at ONE bar per minute this can never
+ * span less than N minutes of tape. 2000 > the 1440 minutes a trading day can hold,
+ * which is what makes "the whole rendered day is covered" true by construction
+ * rather than by luck: the only way to fall short is to exhaust stored history, and
+ * `computeSessionRanges`'s coverage guard already dashes those sessions.
+ */
+const SESSION_BAR_LIMIT = 2000;
+/**
+ * Buffer retention, measured back from the NEWEST bar rather than from `now`. Anchoring
+ * it to `now` deleted the entire seed the instant it landed on a weekend (Friday's bars
+ * are >24h old by Sunday) — the buffer's job is to cover the day being RENDERED, and
+ * that day is the newest one with bars. 48h keeps that day plus its predecessor's tail;
+ * at one entry per minute the map is bounded at 2880 entries.
+ */
+const BUFFER_SECONDS = 48 * 3600;
 
 export interface VpView {
   poc: number | null;
@@ -60,6 +87,9 @@ export interface StructureLive {
   cobBlocks: readonly CobBlockView[];
   reactions: readonly ReactionView[];
   sessions: readonly SessionRangeRow[];
+  /** Trade date the `sessions` rows describe, `YYYY-MM-DD`, ONLY when it is not the
+   *  current trading day (the module labels it); null while it is. */
+  sessionsFallbackDate: string | null;
   nowMs: number;
 }
 
@@ -105,11 +135,20 @@ function parseReaction(ev: Record<string, unknown>): ReactionView | null {
   };
 }
 
-const EMPTY: StructureLive = { vp: null, cobBlocks: [], reactions: [], sessions: [], nowMs: Date.now() };
+const EMPTY: StructureLive = {
+  vp: null,
+  cobBlocks: [],
+  reactions: [],
+  sessions: [],
+  sessionsFallbackDate: null,
+  nowMs: Date.now(),
+};
 
 export function useStructureLive(
   product: ProductId,
   sessions: readonly SessionSpec[],
+  /** `useMarketState().open` — only `false` demotes a clock-live session to CLOSED. */
+  marketOpen: boolean | null = null,
   enabled = true,
 ): StructureLive {
   const ds = useDataSource();
@@ -117,6 +156,7 @@ export function useStructureLive(
   const [cobBlocks, setCobBlocks] = useState<readonly CobBlockView[]>([]);
   const [reactions, setReactions] = useState<readonly ReactionView[]>([]);
   const [ranges, setRanges] = useState<readonly SessionRangeRow[]>([]);
+  const [fallbackDate, setFallbackDate] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   // Latest reaction per level_price (insertion-ordered map, capped). In a ref so the
@@ -204,10 +244,37 @@ export function useStructureLive(
         .catch(() => {});
     });
 
+    // Session-range buffer seed. One page of 1-min bars, gated on connected and
+    // re-issued on each reconnect (a WS outage otherwise leaves a permanent hole in
+    // the day's extremes). Bars WIDEN the buffer instead of replacing it: a live tick
+    // may already own the minute, and both describe the same minute of the same tape,
+    // so min/max of the pair is strictly better than either alone — which also makes
+    // the reconnect re-issue idempotent.
+    const stopBars = onEachConnect(ds, product, () => {
+      void ds
+        .request(product, 'get_bars', { limit: SESSION_BAR_LIMIT })
+        .then((reply) => {
+          if (aborted || !isObject(reply)) return;
+          const bars = normalizeBarRows(reply.bars ?? reply.rows);
+          const buf = minuteBuf.current;
+          for (const b of bars) {
+            const cur = buf.get(b.time);
+            if (cur === undefined) buf.set(b.time, { hi: b.high, lo: b.low });
+            else {
+              if (b.high > cur.hi) cur.hi = b.high;
+              if (b.low < cur.lo) cur.lo = b.low;
+            }
+          }
+          // The 1s clock recomputes off the buffer — no state to set here.
+        })
+        .catch(() => {});
+    });
+
     return () => {
       aborted = true;
       for (const u of unsubs) u();
       stopSeed();
+      stopBars();
     };
   }, [ds, product, enabled]);
 
@@ -216,20 +283,25 @@ export function useStructureLive(
     if (!enabled) return;
     const tick = () => {
       const now = Date.now();
-      const cutoff = Math.floor(now / 1000) - BUFFER_SECONDS;
       const buf = minuteBuf.current;
-      for (const key of buf.keys()) if (key < cutoff) buf.delete(key);
+      const newest = buf.size > 0 ? Math.max(...buf.keys()) : null;
+      if (newest !== null) {
+        const cutoff = newest - BUFFER_SECONDS;
+        for (const key of buf.keys()) if (key < cutoff) buf.delete(key);
+      }
       const bars: MinuteBar[] = [...buf.entries()]
         .sort((a, b) => a[0] - b[0])
         .map(([t, v]) => ({ t, hi: v.hi, lo: v.lo }));
-      setRanges(computeSessionRanges(sessions, bars, now));
+      const computed = computeSessionRanges(sessions, bars, now, marketOpen);
+      setRanges(computed.rows);
+      setFallbackDate(computed.fallback ? tradeDateLabel(computed.dayStartS) : null);
       setNowMs(now);
     };
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [enabled, sessions]);
+  }, [enabled, sessions, marketOpen]);
 
   if (!enabled) return EMPTY;
-  return { vp, cobBlocks, reactions, sessions: ranges, nowMs };
+  return { vp, cobBlocks, reactions, sessions: ranges, sessionsFallbackDate: fallbackDate, nowMs };
 }

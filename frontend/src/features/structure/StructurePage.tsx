@@ -1,7 +1,9 @@
 /**
  * StructurePage (§5 P7) — the Structure dashboard: sticky SummaryStrip (POC / VA /
- * NEAREST LVL / RANGE + the killzone chip) over the 12-col grid (KeyLevels 7 ·
- * VolumeProfile 5 · LevelReactions 7 · SessionRanges 5, DOM order as listed).
+ * NEAREST LVL / RANGE + the killzone chip) over the 12-col grid. THREE modules:
+ * KeyLevels 7 down the left across both rows, VolumeProfile 5 and SessionRanges 5
+ * stacked on the right (the operator dropped the LevelReactions list 2026-07-26 —
+ * LEVEL_REACTION frames are still consumed, as the KeyLevels NAKED cross-reference).
  *
  * `useStructureLive` feeds the live surfaces + strip; `useKeyLevelHistory` /
  * `useVolumeProfileSnapshot` hydrate the two persisted surfaces (§4.9). Key levels
@@ -20,7 +22,6 @@ import type { ProductId } from '../../products/registry';
 import type { SessionSpec } from '../../types/hello';
 import { buildKeyLevels, nearestLevel } from './keyLevels';
 import { KeyLevelsModule } from './modules/KeyLevelsModule';
-import { LevelReactionsModule } from './modules/LevelReactionsModule';
 import { SessionRangesModule } from './modules/SessionRangesModule';
 import { VolumeProfileModule } from './modules/VolumeProfileModule';
 import { useKeyLevelHistory, useVolumeProfileSnapshot } from './useStructureHistory';
@@ -35,7 +36,10 @@ function StructureDashboard({ product }: { product: ProductId }) {
   const tick = facts?.tick_size ?? 0.01;
   const sessions = facts?.sessions ?? NO_SESSIONS;
 
-  const live = useStructureLive(product, sessions);
+  // Market state gates the session-range STATUS column (a wall-clock-only rule called
+  // NEW_YORK live all Sunday afternoon), so it is read BEFORE the live hub.
+  const market = useMarketState();
+  const live = useStructureLive(product, sessions, market.open);
   const keyHistory = useKeyLevelHistory(product);
   const snapshot = useVolumeProfileSnapshot(product);
 
@@ -64,9 +68,13 @@ function StructureDashboard({ product }: { product: ProductId }) {
     nearest && nearest.distTicks !== null
       ? `${fmtPrice(nearest.price, decimals)} · ${nearest.distTicks}t`
       : '—';
-  const liveSession = live.sessions.find((s) => s.status === 'LIVE') ?? null;
-  const rangeChip = liveSession?.range == null ? '—' : liveSession.range.toFixed(decimals);
-  const market = useMarketState();
+  // The strip's RANGE chip follows the LIVE session; with the market shut there is
+  // none, so it falls back to the newest CLOSED row — the range that last happened.
+  const chipSession =
+    live.sessions.find((s) => s.status === 'LIVE') ??
+    [...live.sessions].reverse().find((s) => s.status === 'CLOSED' && s.range !== null) ??
+    null;
+  const rangeChip = chipSession?.range == null ? '—' : chipSession.range.toFixed(decimals);
 
   return (
     <section className="page">
@@ -89,8 +97,11 @@ function StructureDashboard({ product }: { product: ProductId }) {
         <div className="grid">
           <KeyLevelsModule rows={keyLevels} status={keyHistory.status} nowMs={live.nowMs} decimals={decimals} />
           <VolumeProfileModule product={product} vp={vp} snapshot={snapshot} decimals={decimals} />
-          <LevelReactionsModule product={product} reactions={live.reactions} decimals={decimals} />
-          <SessionRangesModule sessions={live.sessions} decimals={decimals} />
+          <SessionRangesModule
+            sessions={live.sessions}
+            fallbackDate={live.sessionsFallbackDate}
+            decimals={decimals}
+          />
         </div>
       </div>
     </section>

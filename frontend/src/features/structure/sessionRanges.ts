@@ -1,14 +1,22 @@
 /**
- * Session hi/lo/range table (§5 P7 "SessionRangesModule") — client-computed,
- * LIVE-only (no history). Rows = the 4 HELLO sessions of the CURRENT trading day
- * (SYDNEY = [21:00 prev UTC, 00:00)); HIGH/LOW = extremes of a live 1-min buffer
- * within the window; RANGE = hi − lo; STATUS = LIVE / CLOSED / UPCOMING.
+ * Session hi/lo/range table (§5 P7 "SessionRangesModule") — client-computed. Rows =
+ * the 4 HELLO sessions of one trading day (SYDNEY = [21:00 prev UTC, 00:00));
+ * HIGH/LOW = extremes of the 1-min buffer within the window; RANGE = hi − lo;
+ * STATUS = LIVE / CLOSED / UPCOMING.
  *
- * NOTE (flagged): the plan says "the shared 24h 1-min buffer", but that buffer is
- * chart-local (inside ChartController, not a global store). Since the module is
- * live-only, the buffer here is built from live PRICE_TICK from mount forward — so a
- * CLOSED session whose open predates mount is partially covered and renders "—",
- * exactly as the pin's "partial coverage → —" prescribes.
+ * The buffer is chart-independent (ChartController's is pane-local, not a store):
+ * `useStructureLive` seeds it from a `get_bars` page and keeps widening it from live
+ * PRICE_TICK. Two consequences the pure logic here has to carry:
+ *
+ *  - WHICH DAY. When the current trading day holds no bars at all — a weekend, a
+ *    holiday, any stretch where the market never opened — four dashes is true but
+ *    useless. The rows then describe the newest day the bars DO cover (`fallback`),
+ *    the session that actually happened, exactly as the product tiles fall back to
+ *    last-vs-prev over a weekend.
+ *  - LIVE IS NOT A CLOCK VERDICT. The window containing `now` is only LIVE if the
+ *    market is actually open; a wall-clock-only rule labelled NEW_YORK live all
+ *    Sunday afternoon (operator 2026-07-26). `marketOpen === false` demotes it to
+ *    CLOSED; `null` (no killzone frame yet) is left alone so the row does not flash.
  */
 
 import { tradingDayStartEpoch } from '../../products/tradingDay';
@@ -29,6 +37,15 @@ export interface SessionRangeRow {
   low: number | null;
   range: number | null;
   status: SessionStatus;
+}
+
+export interface SessionRanges {
+  rows: SessionRangeRow[];
+  /** Trading-day start (epoch s, a 21:00 UTC boundary) the rows describe. */
+  dayStartS: number;
+  /** The rows are NOT the current trading day — it holds no bars, so these are the
+   *  newest day the buffer covers. The module labels the trade date when set. */
+  fallback: boolean;
 }
 
 const DAY_MIN = 1440;
@@ -65,30 +82,41 @@ function sessionWindow(spec: SessionSpec, dayStartS: number): { startS: number; 
 }
 
 /**
- * Per-session hi/lo/range/status for the current trading day. `minuteBars` is the
- * live 1-min buffer (ascending by `t`); `nowMs` drives the status + the LIVE
- * window's right edge. A CLOSED session shows extremes only when the buffer covered
- * its open (earliest bar ≤ session start); LIVE shows the developing range; UPCOMING
- * and uncovered CLOSED render "—".
+ * Per-session hi/lo/range/status for one trading day — the current one, or the
+ * newest day `minuteBars` covers when the current one holds none of them (see the
+ * header). `minuteBars` is the 1-min buffer (ascending by `t`); `nowMs` drives the
+ * status + the LIVE window's right edge; `marketOpen` is `useMarketState().open`
+ * (only `false` demotes a clock-live session). A CLOSED session shows extremes only
+ * when the buffer covered its open (earliest bar ≤ session start); LIVE shows the
+ * developing range; UPCOMING and uncovered CLOSED render "—".
  */
 export function computeSessionRanges(
   sessions: readonly SessionSpec[],
   minuteBars: readonly MinuteBar[],
   nowMs: number = Date.now(),
-): SessionRangeRow[] {
-  const dayStartS = tradingDayStartEpoch(nowMs);
+  marketOpen: boolean | null = null,
+): SessionRanges {
+  const todayStartS = tradingDayStartEpoch(nowMs);
   const nowS = Math.floor(nowMs / 1000);
   const earliestBar = minuteBars.length > 0 ? minuteBars[0].t : null;
+  const newestBar = minuteBars.length > 0 ? minuteBars[minuteBars.length - 1].t : null;
+  // No bar above today's boundary → the market has not traded this trading day at
+  // all; describe the newest day that did trade instead.
+  const fallback = newestBar !== null && newestBar < todayStartS;
+  const dayStartS = fallback ? tradingDayStartEpoch(newestBar * 1000) : todayStartS;
 
-  return sessions.map((spec): SessionRangeRow => {
+  const rows = sessions.map((spec): SessionRangeRow => {
     const win = sessionWindow(spec, dayStartS);
     if (win === null) return { name: spec.name, high: null, low: null, range: null, status: 'UPCOMING' };
     const { startS, endS } = win;
 
     let status: SessionStatus;
-    if (nowS < startS) status = 'UPCOMING';
+    // A fallback day is wholly behind us — every one of its sessions has closed,
+    // whatever the wall clock says about the same hours today.
+    if (fallback) status = 'CLOSED';
+    else if (nowS < startS) status = 'UPCOMING';
     else if (nowS >= endS) status = 'CLOSED';
-    else status = 'LIVE';
+    else status = marketOpen === false ? 'CLOSED' : 'LIVE';
 
     if (status === 'UPCOMING') {
       return { name: spec.name, high: null, low: null, range: null, status };
@@ -112,4 +140,15 @@ export function computeSessionRanges(
     }
     return { name: spec.name, high: hi, low: lo, range: hi - lo, status };
   });
+
+  return { rows, dayStartS, fallback };
+}
+
+/**
+ * Trade date of a trading day — the day boundary is 21:00 UTC, so the date the
+ * session is booked under is the one THREE hours later (the house 18:00 ET stamp).
+ * `YYYY-MM-DD`, matching the volume-profile snapshot label.
+ */
+export function tradeDateLabel(dayStartS: number): string {
+  return new Date((dayStartS + 3 * 3600) * 1000).toISOString().slice(0, 10);
 }

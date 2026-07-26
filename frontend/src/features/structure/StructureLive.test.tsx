@@ -61,3 +61,79 @@ describe('useStructureLive — level-reaction seed (round-3 FIX 4b)', () => {
     expect(map[2650]).toBe('LIVE_2650');
   });
 });
+
+// Bug B (operator 2026-07-26): the session buffer accumulated from live PRICE_TICK
+// from MOUNT forward, so a shut market rendered four dashes. It is now seeded from a
+// `get_bars` page — these cover the seed itself, the widen-not-replace merge, and the
+// retention rule that used to delete the whole seed the instant it landed.
+describe('useStructureLive — session-range bar seed', () => {
+  const SESSIONS: readonly SessionSpec[] = [
+    { name: 'SYDNEY', start_utc: '21:00', end_utc: '00:00' },
+    { name: 'ASIA', start_utc: '00:00', end_utc: '07:00' },
+  ];
+  // now = 2026-07-19T13:00Z (a Sunday) → trading day started Sat 2026-07-18T21:00Z.
+  const DAY_START = Math.floor(Date.UTC(2026, 6, 18, 21, 0, 0) / 1000);
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-07-19T13:00:00Z'));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const flush = () =>
+    act(async () => {
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+      vi.advanceTimersByTime(1100); // the 1s clock recomputes off the buffer
+    });
+
+  const bar = (t: number, high: number, low: number) => ({ time: t, high, low, close: high, open: high });
+
+  it('seeds hi/lo from get_bars with no live tick at all', async () => {
+    const ds = createFakeDataSource();
+    ds.setReply('get_bars', {
+      bars: [bar(DAY_START, 100, 90), bar(DAY_START + 3600, 110, 95)],
+    });
+    const { result } = renderHook(() => useStructureLive('gc', SESSIONS, false), { wrapper: wrapper(ds) });
+    await flush();
+
+    const sydney = result.current.sessions.find((s) => s.name === 'SYDNEY');
+    expect(sydney?.high).toBe(110);
+    expect(sydney?.low).toBe(90);
+    expect(sydney?.range).toBe(20);
+    expect(result.current.sessionsFallbackDate).toBeNull(); // bars ARE the current day
+    expect(ds.requests.some((r) => r.action === 'get_bars' && r.params?.limit === 2000)).toBe(true);
+  });
+
+  it('a live tick WIDENS a seeded minute instead of replacing it', async () => {
+    const ds = createFakeDataSource();
+    ds.setReply('get_bars', { bars: [bar(DAY_START, 100, 90)] });
+    const { result } = renderHook(() => useStructureLive('gc', SESSIONS, false), { wrapper: wrapper(ds) });
+    await flush();
+
+    // A tick inside the SAME minute as the seeded bar, above its high.
+    act(() => ds.emit('gc', 'PRICE_TICK', { eventType: 'PRICE_TICK', price: 130, timestamp: DAY_START + 10 }));
+    await flush();
+
+    const sydney = result.current.sessions.find((s) => s.name === 'SYDNEY');
+    expect(sydney?.high).toBe(130); // the tick widened it
+    expect(sydney?.low).toBe(90); // the bar's low survived
+  });
+
+  it('keeps a seed the current trading day cannot hold, and labels the trade date', async () => {
+    // Bars from FRIDAY's trading day (Thu 21:00Z → Fri 21:00Z) read on Sunday: >24h
+    // old, so a now-anchored retention cutoff deleted every one of them on the first
+    // tick — the seed landed and vanished before it could be rendered.
+    const ds = createFakeDataSource();
+    const friStart = Math.floor(Date.UTC(2026, 6, 16, 21, 0, 0) / 1000);
+    ds.setReply('get_bars', { bars: [bar(friStart, 100, 90), bar(friStart + 3600, 110, 95)] });
+    const { result } = renderHook(() => useStructureLive('gc', SESSIONS, false), { wrapper: wrapper(ds) });
+    await flush();
+
+    const sydney = result.current.sessions.find((s) => s.name === 'SYDNEY');
+    expect(sydney?.high).toBe(110);
+    expect(sydney?.status).toBe('CLOSED');
+    expect(result.current.sessionsFallbackDate).toBe('2026-07-17');
+  });
+});

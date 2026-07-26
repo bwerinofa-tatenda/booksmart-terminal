@@ -93,7 +93,7 @@ parallel.
 | **A — source** | U1 | ⚪ **RULED — not a defect.** One re-measure after the next open confirms it. | The premise was measured off a file that was not being written. Nothing to fix. |
 | **B — chrome** | U2, U3, U4, U5 | ✅ U2 ✅ U3 ✅ U4 ✅ U5 | No data dependency, cheap, immediately visible. |
 | **C — the contract** | U6, U7, U8 | ✅ U6 ✅ U7 ✅ U8 | The "market closed → last session" principle, applied app-wide. **No longer blocked on A** — these were always UI-side decisions. |
-| **D — structure** | U9 | pending | Self-contained page surgery + two real bugs. |
+| **D — structure** | U9 | ✅ U9 | Self-contained page surgery + two real bugs. |
 | **E — options** | U10, U11 | pending | 0DTE last-session + UOA truncation + the new bias-split analytic. |
 | **F — intel** | U12 | pending | Specialists tab cache. |
 | **G — record** | U13, U14 | pending | Rulings and newly-found defects into the register. |
@@ -373,7 +373,7 @@ D-U15 for why that is the accident and not the target.
 
 ## Phase D — Structure page
 
-### U9 · Remove Level Reactions, stack Session Ranges, fix two bugs
+### U9 · Remove Level Reactions, stack Session Ranges, fix two bugs — ✅ DONE
 
 **Operator item 8, disposition: "yes lets do that, and also I agree we should fix those bugs."**
 
@@ -395,6 +395,53 @@ Three separable changes in `frontend/src/features/structure/`:
 **verify:** market closed → no LIVE session; every completed session for the current trade date shows
 hi, lo and range, reconciled against a `minute_bars` query for that window; Structure page renders
 three modules in the agreed layout with no empty lower half on the VP card.
+
+#### What was built
+
+1. **Module removed.** `LevelReactionsModule.tsx` deleted along with its `.lr-*` CSS block (used by
+   nothing else) and its two module tests. `LEVEL_REACTION` is still subscribed and still seeded from
+   `get_history` — it is the KeyLevels **NAKED** cross-reference, so the data path is untouched, as
+   the item required. `ReactionsDetail` (`/{product}/structure/reactions`) is left registered and
+   tested but is now **unlinked** — see D-U17.
+2. **Layout.** `#m-levels { grid-row: span 2 }` in `structure.css`; auto-placement then puts Session
+   Ranges at row 2 / col 8, under Volume Profile. Reset to `auto` under the ≤1080px rule where every
+   card is already forced to span 12. Measured live: `m-levels span 7 / row span 2`, `m-profile span
+   5`, `m-ranges span 5`.
+3. **Bug A.** `computeSessionRanges` takes `marketOpen: boolean | null`. Only `false` demotes a
+   clock-live session to CLOSED; `null` (no killzone frame yet) is left alone so a cold boot does not
+   flash CLOSED. `StructurePage` reads `useMarketState()` **before** the live hub and threads it in.
+4. **Bug B.** The 1-min buffer is seeded from a connection-gated `get_bars {limit: 2000}` page and
+   only then widened by live ticks (widen, not replace — both describe the same minute, which also
+   makes the reconnect re-issue idempotent). 2000 > the 1440 minutes a trading day can hold, so
+   coverage of the rendered day is true by construction. Retention was re-anchored from `now` to the
+   **newest bar** — a now-anchored 24h cutoff deleted the entire weekend seed on the first tick.
+
+Two consequences that fell out of the fix and are decided rather than assumed: **D-U16** (fall back
+to the newest day that traded, and label it) and **D-U18** (the strip's RANGE chip needed a fallback
+of its own once no session can be LIVE).
+
+#### Live verification — Sunday 2026-07-26, market shut
+
+Every rendered figure reconciled against `minute_bars` for the same window
+(`timestamp >= start AND < end`, the client's own half-open rule). All three products, all four
+sessions, **12 of 12 exact**:
+
+| session (2026-07-24) | GC rendered | GC `minute_bars` | ES rendered | ES `minute_bars` | NQ rendered | NQ `minute_bars` |
+|---|---|---|---|---|---|---|
+| SYDNEY | 4053.8 / 4049.5 / 4.3 | 4053.8000 / 4049.5000 / 4.3000 | 7456.50 / 7442.75 / 13.75 | ✓ | 28747.00 / 28624.00 / 123.00 | ✓ |
+| ASIA | 4054.1 / 4024.0 / 30.1 | 4054.1000 / 4024.0000 / 30.1000 | 7459.25 / 7433.75 / 25.50 | ✓ | 28724.00 / 28465.50 / 258.50 | ✓ |
+| LONDON | 4067.0 / 4037.5 / 29.5 | 4067.0000 / 4037.5000 / 29.5000 | 7469.00 / 7442.00 / 27.00 | ✓ | 28706.25 / 28536.50 / 169.75 | ✓ |
+| NEW_YORK | 4085.2 / 4046.9 / 38.3 | 4085.2000 / 4046.9000 / 38.3000 | 7496.50 / 7431.50 / 65.00 | ✓ | 28630.75 / 28212.50 / 418.25 | ✓ |
+
+- **No session is LIVE on any product** — four CLOSED rows each (pre-fix: NEW_YORK read LIVE, its
+  window containing Sunday's clock).
+- Header badge reads **2026-07-24** on all three, so the fallback day is named rather than implied.
+- RANGE chip: GC `38.3`, ES `65.00`, NQ `418.25` — the NEW_YORK range, i.e. the newest closed row.
+- Front months resolved as expected (`GCQ6` under the temporary override, `ESU6`, `NQU6`).
+
+Suite **1012 tests green** (was 1004; +8: 5 `computeSessionRanges`, 3 hook-level seed/merge/retention,
+plus module + page assertions replacing the deleted ones). `npx tsc -b` clean, `npm run build` →
+`index-oyNzWo_C.js`.
 
 ---
 
@@ -502,6 +549,9 @@ that GC leads.
 | **D-U13** | **`fmtClockUtc` is lifted out of `FlowPage` into `lib/clock.ts` rather than copied.** | Second consumer, identical idiom, and the two strips sit one rail-click apart — a divergent "AS OF" stamp between them would be a real reading error, not a cosmetic one. This is the only edit to a file U7 did not otherwise need to touch. | Yes. |
 | **D-U14** | **GC's fossil tick is dropped in the same change, not left for the ring fix**, even though the operator's item was only about ES/NQ. | The item was "ES/NQ show `—`". Fixing only that would have left the three tiles side by side with GC pricing gold at a week-old `3998.25` and a −1.40% move, next to two products showing Friday's real close — and it would have read as *the new fallback* being broken. The discriminator is already on the wire and already stored: the server stamps `restored_from`, `store/staleness` keeps the per-type data epoch, so the guard is a lookup, not a heuristic. Same rule as D-U12, stronger evidence. | Yes — one condition in `tileQuote`. |
 | **D-U15** | **The MARKET CLOSED cap is cut to 40s for every product, rather than chasing GC's 5s or duplicating the backend's market-hours calendar in the client.** | The 5s-vs-120s asymmetry is **not** a publisher difference — the killzone loop is shared `main.py` code gated on `market_data_allowed()`, so while shut NO product publishes. GC answered in 5s only because its ring restores a 2026-07-19 `KILLZONE_UPDATE` that is already past `STALE_AFTER_S`; ES/NQ hold no killzone frame at all and had to wait out the cap. **GC's 5s is the accident** — once that fossil is cleared GC takes the same path, so "make ES/NQ match GC" was aiming at the wrong number, and the ≤10s target came from it. The only way to hit ≤10s honestly is a client-side session calendar, and `SessionSpec` is a killzone table with no weekday or holiday awareness — it would mean re-implementing `_market_data_broadcasts_allowed` in the frontend as a second source of truth that drifts every holiday. 40s is derived instead: the server replays its latest-only killzone within milliseconds of `subscribe`, so an empty cache already *is* the answer, and one broadcast cadence plus margin is all the evidence that can ever arrive. Known cost: with the socket down, MARKET CLOSED now appears at ~41s instead of ~91s — an existing wrongness made sooner, not a new one. | Yes — one constant. |
+| **D-U16** | **When the current trading day holds no bars at all, Session Ranges describes the newest day that DID trade and names its trade date in the header** — rather than rendering four honest dashes. | Sourcing hi/lo from `minute_bars` (the item's own prescription) fixes nothing by itself on the day the operator actually looks: on a Sunday the current trading day is Saturday 21:00Z→Sunday 21:00Z, which contains zero bars on every product, so the page would still show exactly the four dashes that prompted the item. The fallback is the same principle phase C already locked for the product tiles — over a weekend `prior` collapses and `last`/`prev` is "the session that actually happened" — applied to the same question one page over. The risk it creates is misreading Friday's ranges as today's, so the day is **named**, not implied: a muted `2026-07-24` badge in the module header, present only while the fallback is engaged. A fallback day is additionally forced to CLOSED on every row, because a finished day has no live session however Sunday's clock lines up with its hours. | Yes — one branch in `computeSessionRanges` plus a header badge. |
+| **D-U17** | **`/{product}/structure/reactions` is left registered, tested and reachable by URL, even though deleting the module leaves nothing linking to it.** | The operator asked for the live reaction *list* to go — the surface they called useless. The detail route is a different artifact: an aggregate S1–S6 × tier outcome matrix over persisted rows, which is analysis rather than a live feed, and nothing in the item speaks to it. Deleting it would be scope the request does not imply, on the same reasoning as D-U3 for the writer. Flagged rather than silently kept: it is now an orphan route, and if the operator wants it gone that is one more deletion, not a rework. | Yes. |
+| **D-U18** | **The strip's RANGE chip falls back to the newest CLOSED session when no session is LIVE.** | Repairing my own change, not scope. The chip read `sessions.find(status === 'LIVE')`, so the moment Bug A's fix made "no session is LIVE while the market is shut" true, the chip would have rendered `—` permanently through every weekend — sitting directly above a table full of ranges, which reads as a broken chip rather than a closed market. Verified live: GC `38.3` / ES `65.00` / NQ `418.25`, each the NEW_YORK range. | Yes. |
 | **D-U3** | **Level Reactions removed from the UI only**; the table and its writer are untouched. | The operator asked for the card to go, not for the data to stop. Removing the writer would be scope the request does not imply, and `level_reactions` is cheap to keep. | Yes. |
 | **D-U4** | **Killzone short form is blank, not `—`, when the market is closed.** | The operator scoped it "this will apply when the market is open". A dash reads as "unknown session"; blank reads as "no session", which is the truth at 03:00 on a Sunday. | Yes. |
 

@@ -20,11 +20,15 @@
 .kl-table { overflow-x: auto; }
 .kl-table .yes { color: var(--bull); }
 
-/* level-reaction rows (mockup mkrow idiom) */
-.lr-row { display: flex; align-items: center; gap: 8px; font-size: 0.6875rem; padding: 4px 0; border-bottom: 1px solid var(--line-soft); }
-.lr-row:last-child { border-bottom: none; }
-.lr-meta { color: var(--ink-low); }
-.lr-tag { font-size: 0.53125rem; letter-spacing: .08em; color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--line)); padding: 1px 5px; border-radius: 2px; }
+/* Three-module layout (operator 2026-07-26): Key Levels owns the left column down
+   BOTH rows, Volume Profile and Session Ranges stack on the right — VP's card was
+   half empty next to the tall levels table. Auto-placement puts Session Ranges at
+   row 2 col 8 on its own once the left column is occupied. A collapsed card already
+   opts out of the stretch via ModuleCard.css `.mod.collapsed{align-self:start}`. */
+#m-levels { grid-row: span 2; }
+/* ≤1080px every card is forced to span 12 (one per row) — a row span would only
+   open a hole. */
+@media (max-width: 1080px) { #m-levels { grid-row: auto; } }
 
 /* volume-profile snapshot label + hvn list */
 .vp-asof { font-size: 0.625rem; letter-spacing: .06em; color: var(--ink-low); margin: 8px 0 4px; }
