@@ -2362,7 +2362,9 @@ async def main() -> None:
 
         calendar_state_file = os.path.join(settings.data_root, "calendar_state.json")
         calendar = EconomicCalendar(
-            state_file=calendar_state_file, product=instance.product
+            state_file=calendar_state_file,
+            product=instance.product,
+            news_broadcast=news_broadcast_enabled,
         )
     else:
         from .news.store import NewsStoreReader

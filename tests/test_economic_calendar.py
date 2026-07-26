@@ -1532,3 +1532,107 @@ class TestCalendarPersistsHeadlines:
         assert cal.get_breaking_news(), "the headlines must still be broadcastable"
         assert "Breaking news persist failed" in caplog.text
         assert "Breaking news fetch failed" not in caplog.text
+
+
+# ── Actual checks are the broadcaster's job alone (S27 fetch load) ─────────
+
+
+class TestActualChecksAreBroadcasterOnly:
+    """Per-event actual checks re-fetch the rate-limited FF_XML_URL at roughly
+    event +10s / +60s / +5min, and ``daily_refresh`` runs in EVERY product
+    process — so this was three simultaneous requests per high-impact release,
+    dozens of times a week. Only the ``features.news: broadcast`` instance has
+    any use for the result: ``_on_actual_available`` is installed solely under
+    main's ``news_broadcast_enabled`` gate.
+    """
+
+    _GC_P = "config/profiles/gc.yaml"      # features.news: broadcast
+    _ES_P = "config/profiles/es-draft.yaml"  # features.news: fetch
+    _NQ_P = "config/profiles/nq-draft.yaml"  # features.news: fetch
+
+    _UNRELEASED = {
+        "event_date": "2026-04-06",
+        "event_time": "18:00",
+        "event_name": "ISM Services PMI",
+        "country": "USD",
+        "impact": 3,
+        "forecast": "54.8",
+        "previous": "56.1",
+        "actual": None,
+        "url": "https://www.forexfactory.com/calendar/253-us-ism-services-pmi",
+    }
+
+    def _cal_with_one_unreleased_event(self, **kwargs) -> EconomicCalendar:
+        cal = EconomicCalendar(**kwargs)
+        cal._events.append(dict(self._UNRELEASED))
+        return cal
+
+    def test_a_non_broadcaster_schedules_no_actual_checks(self):
+        cal = self._cal_with_one_unreleased_event(news_broadcast=False)
+
+        with patch.object(cal, "_schedule_check_task") as scheduler:
+            cal._schedule_upcoming_checks()
+
+        assert scheduler.call_count == 0
+        assert cal._pending_checks == {}
+
+    async def test_the_deprecated_check_actuals_entry_point_is_gated_too(self):
+        """``check_actuals`` is the second door onto the same scheduler."""
+        cal = self._cal_with_one_unreleased_event(news_broadcast=False)
+
+        with patch.object(cal, "_schedule_check_task") as scheduler:
+            await cal.check_actuals()
+
+        assert scheduler.call_count == 0
+
+    def test_the_broadcast_instance_still_schedules_them(self):
+        cal = self._cal_with_one_unreleased_event(news_broadcast=True)
+
+        with patch.object(cal, "_schedule_check_task") as scheduler:
+            cal._schedule_upcoming_checks()
+
+        assert scheduler.call_count == 1
+        assert cal._pending_checks, "the broadcaster must still track the event"
+
+    def test_the_default_keeps_the_previous_unconditional_behaviour(self):
+        """~40 call sites (tests, and ``news.store``'s holiday-only instance)
+        construct with no flag at all. They must keep the old behaviour."""
+        cal = self._cal_with_one_unreleased_event()
+
+        with patch.object(cal, "_schedule_check_task") as scheduler:
+            cal._schedule_upcoming_checks()
+
+        assert scheduler.call_count == 1
+
+    def test_the_profiles_still_map_to_the_flag_main_passes(self):
+        """The gate is only correct if the profiles main reads still say what we
+        think. This is the half that lives outside the class under test."""
+        from booksmart.products import load_profile
+
+        assert load_profile(self._GC_P).instance.features.news == "broadcast"
+        for path in (self._ES_P, self._NQ_P):
+            assert load_profile(path).instance.features.news != "broadcast"
+
+    async def test_a_non_broadcaster_still_gets_its_full_calendar_context(self):
+        """The gate must cost a non-broadcaster nothing it actually consumes:
+        the refresh still populates ``_events`` (what ``get_upcoming`` — and so
+        the AI context — reads), only the actuals re-fetches are skipped."""
+        cal = EconomicCalendar(news_broadcast=False)
+
+        resp = _mock_http_response(text=SAMPLE_FF_XML.decode("utf-8"))
+        client = AsyncMock()
+        client.get = AsyncMock(return_value=resp)
+        client.__aenter__ = AsyncMock(return_value=client)
+        client.__aexit__ = AsyncMock(return_value=False)
+        with patch("httpx.AsyncClient") as cls, \
+                patch("booksmart.news.store.upsert_news_item", new=AsyncMock(return_value=True)):
+            cls.return_value = client
+            await cal.daily_refresh()
+
+        assert {ev["event_name"] for ev in cal._events} == {
+            "ISM Services PMI",
+            "Core PCE Price Index m/m",
+        }
+        assert cal._pending_checks == {}, "no actual checks on a non-broadcaster"
+        # One fetch for the refresh itself, and no follow-up actuals fetches.
+        assert client.get.await_count == 1

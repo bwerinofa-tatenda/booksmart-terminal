@@ -225,7 +225,20 @@ class EconomicCalendar:
 
     _STATE_VERSION = 1
 
-    def __init__(self, state_file: str | None = None, product: str | None = None) -> None:
+    def __init__(
+        self,
+        state_file: str | None = None,
+        product: str | None = None,
+        *,
+        news_broadcast: bool = True,
+    ) -> None:
+        # Does THIS instance broadcast news (profile ``features.news ==
+        # "broadcast"``)? Injected because ``main`` has already computed exactly
+        # this five lines before it constructs us, and it is bound before any
+        # refresh can run. Defaults True so the 40-odd test call sites and the
+        # holiday-only instance in ``news.store`` keep the previous
+        # unconditional behaviour.
+        self._news_broadcast = news_broadcast
         self._product = product
         self._events: deque[dict] = deque(maxlen=200)
         self._holidays: list[dict] = []
@@ -580,7 +593,43 @@ class EconomicCalendar:
         self._schedule_upcoming_checks()
 
     def _schedule_upcoming_checks(self) -> None:
-        """Schedule actual checks for all upcoming events."""
+        """Schedule actual checks for all upcoming events.
+
+        BROADCASTER ONLY (bug register S27). Each scheduled check re-fetches the
+        per-IP rate-limited ``FF_XML_URL`` at roughly event +10s / +60s / +5min,
+        for every high-impact event — and ``daily_refresh`` runs in EVERY product
+        process, so this was three simultaneous requests per release, dozens of
+        times a week. It is the largest recurring load of the three fetch sites.
+
+        Nothing outside the broadcaster consumes the result. ``actual`` is
+        published by ``_on_actual_available``, which ``main`` installs only under
+        its ``news_broadcast_enabled`` gate, and the day sweeps that back it up
+        (``sweep_actuals_for_day``) are likewise only scheduled on that path.
+
+        No AI context is lost by skipping this on a ``fetch`` instance. The only
+        context consumer is ``ContextEngine`` → ``get_upcoming(hours=4)``, which
+        admits an event only while ``now <= event_time``; an ``actual`` is never
+        attached before ``event_time + 10s``, so a released event has already
+        dropped out of that window. ``prompt_builder``'s ``actual`` clause and
+        ``mech_inputs.calendar_next`` both read that same future-only list.
+
+        The shared ``news_items`` store still receives actuals — from the
+        broadcaster's own ``_persist_events`` — which is exactly the single-owner
+        fetch / shared read topology :meth:`_persist_events` documents for S05.
+        ⚠ Read that as single-owner, NOT as redundancy: after this gate the
+        broadcaster's ``_check_single_actual`` page scrape is the ONLY writer of
+        a non-null ``actual`` anywhere in the system, because ``_fetch_ff_xml``
+        hardcodes ``actual: None`` (the feed carries no ``<actual>`` element at
+        all). Harmless while nothing reads ``news_items.actual``; it becomes a
+        genuine single point of failure the moment S05 Phase 2 lands.
+        """
+        if not self._news_broadcast:
+            logger.debug(
+                "Actual checks not scheduled: features.news is not 'broadcast' "
+                "on this instance"
+            )
+            return
+
         now = datetime.now(timezone.utc)
 
         for ev in self._events:
@@ -611,14 +660,16 @@ class EconomicCalendar:
         self, event_key: tuple[str, str, str, str], delay_seconds: float, attempt: int
     ) -> None:
         """Create an async task to check for actual after delay."""
-        # Decorrelating jitter (bug register S27). Every product process — not
-        # just the broadcaster — schedules these, and _check_single_actual
-        # re-fetches the SAME rate-limited FF_XML_URL. Without jitter all three
-        # fire on the same clock for every high-impact release (dozens a week),
-        # which is a far more frequent 3-way burst than the daily cron.
-        # Random, not per-product deterministic like the cron: the goal here is
-        # only to decorrelate processes, and this calendar has no product
-        # identity to key off. The durable fix is S05's single-owner topology.
+        # Decorrelating jitter (bug register S27). _check_single_actual
+        # re-fetches the SAME rate-limited FF_XML_URL, and this once fired in
+        # every product process at once for every high-impact release (dozens a
+        # week) — a far more frequent burst than the daily cron. Only the
+        # broadcaster schedules these now (see _schedule_upcoming_checks), so
+        # what is left to spread is one instance's own co-timed releases: a
+        # 12:30 UTC print is routinely three or four separate FF entries, which
+        # would otherwise re-fetch on the same clock tick. Random, not
+        # per-product deterministic like the cron — this calendar has no product
+        # identity to key off, and the events being spread share one process.
         jitter = random.uniform(0, 20)
 
         async def _delayed_check() -> None:
