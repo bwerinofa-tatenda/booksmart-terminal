@@ -1,8 +1,14 @@
-import { describe, expect, it } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { DataSourceContext } from '../../app/dataSourceContext';
-import type { ConnectionSnapshot, DataSource, Unsubscribe } from '../../services/datasource/DataSource';
+import type {
+  ConnectionSnapshot,
+  ConnectionState,
+  DataSource,
+  Unsubscribe,
+} from '../../services/datasource/DataSource';
+import { useConnectionStore } from '../../store/connection';
 import type { ContractEventType } from '../../types/events';
 import { computeStats } from './orderflowStats';
 import { useOrderflowHistory } from './useOrderflowHistory';
@@ -240,5 +246,71 @@ describe('useOrderflowHistory — per-domain cursor paging + stats', () => {
     expect(result.current.truncated).toBe(true);
     const ids = result.current.rows.map((r) => r.id);
     expect(new Set(ids).size).toBe(ids.length); // per-page boundary over-fetch still deduped
+  });
+});
+
+/**
+ * Operator item 7 (2026-07-26). This pager was the only hydrate in the app that fired
+ * ungated, so a cold load of /{product}/orderflow raced the handshake: `request`
+ * rejects INSTANTLY while connecting and the catch has no retry, leaving all six
+ * domains permanently empty. Measured against the live desk — not one tape-domain
+ * `get_history` reached the server on gc/es/nq.
+ */
+describe('useOrderflowHistory — D-H1 connection gate', () => {
+  function gatedDs(initial: ConnectionState): {
+    ds: DataSource;
+    requests: Record<string, unknown>[];
+    set: (s: ConnectionState) => void;
+  } {
+    let state = initial;
+    const requests: Record<string, unknown>[] = [];
+    const ds = {
+      subscribe: () => () => {},
+      request: ((_p: unknown, action: string, params?: Record<string, unknown>) => {
+        if (state !== 'connected') return Promise.reject(new Error('disconnected'));
+        if (action === 'get_history' && params) requests.push(params);
+        return Promise.resolve({ instrument: 'GCQ6', rows: [] });
+      }) as DataSource['request'],
+      replaceTopics: (_p: unknown, topics: readonly ContractEventType[]) => Promise.resolve(topics),
+      connectionState: (): ConnectionSnapshot => ({ state, since: 0, topics: [], lastError: null }),
+      destroy: () => {},
+    } as unknown as DataSource;
+    return { ds, requests, set: (s) => (state = s) };
+  }
+
+  const pushStore = (state: ConnectionState) =>
+    useConnectionStore.getState().setSnapshot('gc', { state, since: 0, topics: [], lastError: null });
+
+  afterEach(() => useConnectionStore.getState().reset());
+
+  it('sends NOTHING while connecting, then pages all six domains on connect', async () => {
+    const { ds, requests, set } = gatedDs('connecting');
+    const { result } = renderHook(() => useOrderflowHistory('gc', 500, 3000, 1, true), {
+      wrapper: wrap(ds),
+    });
+    expect(requests).toHaveLength(0); // the cold-start race: no request is lost, none is sent
+    expect(result.current.status).toBe('loading'); // NOT a silent 'error' with empty tiles
+
+    set('connected');
+    act(() => pushStore('connected'));
+    await waitFor(() => expect(result.current.status).toBe('done'));
+    expect(new Set(requests.map((p) => p.domain))).toEqual(
+      new Set(['absorption', 'sweeps', 'large_trades', 'large_trade_fts', 'liquidity_markers', 'level_reactions']),
+    );
+  });
+
+  it('re-pages on reconnect so a WS outage does not leave a permanent hole', async () => {
+    const { ds, requests, set } = gatedDs('connected');
+    const { result } = renderHook(() => useOrderflowHistory('gc', 500, 3000, 1, true), {
+      wrapper: wrap(ds),
+    });
+    await waitFor(() => expect(result.current.status).toBe('done'));
+    const afterFirst = requests.length;
+
+    set('disconnected');
+    act(() => pushStore('disconnected'));
+    set('connected');
+    act(() => pushStore('connected'));
+    await waitFor(() => expect(requests.length).toBeGreaterThan(afterFirst));
   });
 });

@@ -91,8 +91,8 @@ parallel.
 | phase | items | status | why here |
 |---|---|---|---|
 | **A — source** | U1 | ⚪ **RULED — not a defect.** One re-measure after the next open confirms it. | The premise was measured off a file that was not being written. Nothing to fix. |
-| **B — chrome** | U2, U3, U4, U5 | ✅ U2 ✅ U3 ✅ U4 · U5 in progress | No data dependency, cheap, immediately visible. |
-| **C — the contract** | U6, U7, U8 | pending | The "market closed → last session" principle, applied app-wide. **No longer blocked on A** — these were always UI-side decisions. |
+| **B — chrome** | U2, U3, U4, U5 | ✅ U2 ✅ U3 ✅ U4 ✅ U5 | No data dependency, cheap, immediately visible. |
+| **C — the contract** | U6, U7, U8 | ✅ U6 ✅ U7 · U8 pending | The "market closed → last session" principle, applied app-wide. **No longer blocked on A** — these were always UI-side decisions. |
 | **D — structure** | U9 | pending | Self-contained page surgery + two real bugs. |
 | **E — options** | U10, U11 | pending | 0DTE last-session + UOA truncation + the new bias-split analytic. |
 | **F — intel** | U12 | pending | Specialists tab cache. |
@@ -260,20 +260,60 @@ as unfilled instead of producing a dotted ladder with no explanation.
 **verified:** re-probed all three live. GC → `regime warming up` (it has the restored frame); ES/NQ →
 `no regime data · market closed` (no frame ever). 4 new tests; `src/features/flow` 83 green.
 
-### U7 · Events page shows nothing
+### U7 · Events page shows nothing — ✅ DONE
 
-**Operator item 7.** Friday data exists and was counted:
+**Operator item 7.** Friday data exists and was counted. Measuring it properly (the whole trading
+day, Thu 21:00Z → Fri 21:00Z, all six tape domains rather than three) gives:
 
-| | ESU6 | GCQ6 | NQU6 |
+| domain | ESU6 | GCQ6 | NQU6 |
 |---|---|---|---|
-| `absorption_events` | 8 | 12 | 13 |
-| `large_trade_alerts` | 20 | 23 | 172 |
-| `sweep_events` | 23 | 11 | 19 |
+| `absorption_events` | 7 | 12 | 12 |
+| `sweep_events` | 18 | 11 | 17 |
+| `large_trade_alerts` | 20 | 23 | 149 |
+| `large_trade_followthroughs` | 1 | 1 | 3 |
+| `liquidity_dynamics` | 41 | 1075 | 357 |
+| `booksmart_data.level_reactions` | 16 | 11 | 61 |
+| **total** | **103** | **1133** | **599** |
 
-So the page is not empty because the tape was quiet. Default the Events page to the **last session
-with data** when the market is closed, instead of an empty live window.
+So the page was not empty because the tape was quiet. **Three separate causes, all real:**
 
-**verify:** `/{gc,es,nq}/events` closed → rows present, counts reconcile against the table above.
+1. **The pager was never gated on `connected` (D-H1) — the primary defect.**
+   `useOrderflowHistory` fired its six-domain fetch from a bare `useEffect`, and
+   `ConnectionManager.request` rejects INSTANTLY while connecting (`server`-side never sees it).
+   The empty `catch` has no retry, so a cold load of `/{product}/orderflow` lost all six domains
+   permanently and the page fell back to whatever the live/replay ring happened to hold. **It was
+   the only history hydrate in the app without the gate** — chart, overlays, flow, regime
+   transitions, specialists, briefs, signals, options and structure all use it.
+   *Measured:* tapping the WS frames and the ES container log, **not one tape-domain
+   `get_history` reached the server** on any product. Only `daily_bars` / `hedging` /
+   `options_snapshots` (which are gated) got through.
+2. **The LIVE window is the CURRENT trading day, which on a weekend is empty.**
+   `rangeBounds` anchors `sinceS` to `tradingDayStartEpoch()` — on a Sunday afternoon that is
+   SATURDAY 21:00Z, one boundary ABOVE Friday's session. Verified: zero rows in
+   `[Sat 21:00Z, now]` across every domain and product.
+3. **GC's replay ring is a fossil and counted as "live".** The ring still served the
+   2026-07-19 state file, so 40 week-old liquidity markers arrived as live events, suppressed the
+   fallback, and were rendered as if they were now (first row stamped 23:05Z on 07-19). Logged to
+   U14 as a backend/ring defect in its own right.
+
+**Built:** the gate (matching the other twelve hydrates, re-firing on reconnect so an outage
+self-heals); `lastSession.ts` + a one-shot widened re-query pinned to the newest trading day it
+finds; and a live-tape freshness rule — with the market shut, a tape whose newest event predates
+the current trading day is the ring serving a fossil, not live data. Strip metrics run over the
+fallback session against its own last event, so EV/HR and LAST LT are in-session rates rather than
+`0` and `2880m`. The strip carries `AS OF FRI 20:59 UTC` (the Flow-page idiom) so the tape is never
+read as today's, and a dry 7-day sweep says so instead of falling back to the generic empty state.
+
+**verified live 2026-07-26 22:2xZ — all three reconcile exactly:**
+
+| | GC | ES | NQ |
+|---|---|---|---|
+| `EVENTS / SESSION` × 4 sessions | 283.3 → **1133** | 25.8 → **103** | 149.8 → **599** |
+| DB total (table above) | **1133** ✓ | **103** ✓ | **599** ✓ |
+| `FT FIRE RATE` | 4% = 1/23 ✓ | 5% = 1/20 ✓ | 2% = 3/149 ✓ |
+| `AS OF` | FRI 20:59 UTC ✓ | FRI 17:06 UTC ✓ | FRI 20:44 UTC ✓ |
+
+988 frontend tests green (was 968); 19 new.
 
 ### U8 · ES/NQ daily-return `—`, and the MARKET CLOSED latency
 
@@ -402,6 +442,9 @@ item there — it belongs to the emission programme, not this UI sprint.
 | **`mbp_snapshots` dead 18 days** | `max(ts) = 2026-07-08 13:07`; every other table current to 2026-07-24 21:00. Separate cause from S43. | HIGH — order-book persistence |
 | **ES options ladder is false-healthy** | ES strip reports `NET GEX −618,331,608.5k`; GC `−583,039.2k`, NQ `+1,009,761.2k`. Three orders of magnitude out. | HIGH — this is the parked "ES/NQ ladder false-healthy" risk, now visible |
 | **S43 undercounted** | Register says 3 dead types; measured 7 on GC, and ES/NQ have never published `KILLZONE_UPDATE` or `PRICE_TICK`. | amend S43 in place |
+| **GC's replay ring serves a week-old fossil as live data** | Found while fixing U7. GC's WS ring still delivers the 2026-07-19 state file: 40 `liquidity_dynamics` markers stamped 23:05Z on **07-19** arrived on the live channel and the tape rendered them as now (first row `01:05:18` local). Same root as the COB fossil book below — one frozen file, several surfaces. The frontend now refuses a live tape older than the current trading day, but that is a **guard, not a fix**: the ring itself is still wrong. | HIGH — anything reading the live channel on GC gets 07-19 data with no marker |
+| **GC's COB module renders a 07-19 fossil book with no in-module staleness mark** | Found while measuring U6. ES/NQ honestly say "no book data · market closed"; GC shows a full book from the same frozen state file. | HIGH — a stale book reads as a live one |
+| **`useOrderflowHistory` was the only ungated history hydrate in the app** | Fixed in U7 (`onEachConnect`, D-H1). Worth a register line because the class of bug is invisible: a cold-load race that silently empties a page with no error surface. Nothing else is currently missing the gate — the other twelve were checked. | resolved — record the pattern |
 
 Also note for context, not as a defect: SNAP AGE reads GC 9794m (6.8d) vs ES 2720m / NQ 2956m
 (~Friday) — GC's ladder is the *stalest*, not the freshest, which is the opposite of the assumption
@@ -420,6 +463,10 @@ that GC leads.
 | **D-U8** | **The Regime Monitor gets an honest empty state, NOT a history hydrate**, even though the operator's phase-C principle is "fall back to the last session". | There is no last session to fall back to. The ladder is LIVE-only by §4.9, and the only stored source (`regime_transitions`) covers 3 of the 9 rungs — 15m/30m/1h, PRICE and VOL only. Filling three rungs from transition rows and leaving six as `·` would put *inferred* state next to *published* state with nothing on screen distinguishing them, on a module whose entire job is to state the current regime. A partial ladder that cannot be told apart from a real one is worse than an honest blank, and it would also overturn a locked spec decision to get there. | Yes — a hydrate can be added later if the ladder is ever persisted in full. |
 | **D-U9** | **The empty state infers its cause from the FRAME, not from `useMarketState`.** | Mirrors `CobModule` on the same page, so the two read consistently, and avoids a second market-state dependency inside a module. It is also sound rather than merely convenient: the "market closed" wording is reachable **only** when no frame has ever arrived, which during live trading resolves as soon as the first one lands. A frame that classifies nothing says "warming up" and makes no claim about the market at all. | Yes. |
 | **D-U7** | **The false measurement is corrected in `StaleBadge.tsx`'s docstring, not just in the doc.** | It shipped in `0ad9f6d` before the trace finished, and a source comment asserting "ES/NQ have never published any of them at all" is exactly the kind of confident-and-wrong artifact the next reader would trust over a doc they may never open. The badge's *behaviour* was correct and is unchanged — only the claim about why it stands. | Yes. |
+| **D-U10** | **U7's closed-market fallback ships anyway, even though the connection gate alone would have made the page work during live trading.** | The gate is the primary defect and would have been enough to close "the page is broken". It would NOT have closed the operator's actual item: with the gate fixed and the market shut, the LIVE window is still the *current* trading day, which on a Sunday is Saturday 21:00Z→now — and I measured zero rows there on every product and every domain. Shipping only the gate would have looked like a fix on Monday and reverted to an empty page every weekend, which is precisely when the operator looks at it. | Yes — the fallback is one state variable and one derived window. |
+| **D-U11** | **The widened window is frozen at the moment the fallback engages, and pinned to ONE trading day**, rather than tracking `now` or showing everything the 7-day sweep returns. | Two separate reasons. Frozen: the LIVE window's `beforeS` advances every 30s, and re-paging six domains over a week on every tick would be real load for data that cannot change while the market is shut. Pinned: `countSessionsInRange` denominates `EVENTS / SESSION` over the query window, so an unpinned week would divide by ~28 sessions instead of ~4 and quietly understate the tile by 7×. Verified after pinning: 283.3 / 25.8 / 149.8 × 4 reconcile exactly to the 1133 / 103 / 599 rows in the database. | Yes. |
+| **D-U12** | **A live tape whose newest event predates the current trading day is treated as NOT live — but only while the market is shut.** | GC's ring is serving the 2026-07-19 state file, so 40 week-old markers came in on the live channel, suppressed the fallback, and rendered as now. Judging freshness off `live[0].ts` is the direct measure of exactly that. Restricting it to the closed market is what keeps it safe: while trading, live always wins, so a quiet session straddling the 21:00 roll is never discarded on a technicality. The alternative — special-casing GC, or waiting for the ring fix — leaves the operator looking at a fossil in the meantime. The ring itself is logged in U14; this is a guard, not the repair. | Yes — one comparator. |
+| **D-U13** | **`fmtClockUtc` is lifted out of `FlowPage` into `lib/clock.ts` rather than copied.** | Second consumer, identical idiom, and the two strips sit one rail-click apart — a divergent "AS OF" stamp between them would be a real reading error, not a cosmetic one. This is the only edit to a file U7 did not otherwise need to touch. | Yes. |
 | **D-U3** | **Level Reactions removed from the UI only**; the table and its writer are untouched. | The operator asked for the card to go, not for the data to stop. Removing the writer would be scope the request does not imply, and `level_reactions` is cheap to keep. | Yes. |
 | **D-U4** | **Killzone short form is blank, not `—`, when the market is closed.** | The operator scoped it "this will apply when the market is open". A dash reads as "unknown session"; blank reads as "no session", which is the truth at 03:00 on a Sunday. | Yes. |
 

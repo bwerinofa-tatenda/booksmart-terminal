@@ -8,6 +8,10 @@
  * page). Auto-on-open tape hydration is DEFERRED to backfill Phase D (P5 precedent);
  * the stat tiles DO query get_history — that is their pinned source. Remounted per
  * product via `key`.
+ *
+ * With the market CLOSED the LIVE window is an empty box (`lastSession.ts`), so the
+ * page widens once and pins itself to the newest session with data — a fallback for
+ * the shut hours only, not the deferred auto-hydrate.
  */
 
 import { useEffect, useMemo, useState } from 'react';
@@ -18,10 +22,12 @@ import { RangePicker, type TimeContext } from '../../components/RangePicker';
 import { SummaryStrip } from '../../components/SummaryStrip';
 import { useMarketState } from '../../shell/useMarketState';
 import { KillzoneChip } from '../../shell/KillzoneChip';
+import { fmtClockUtc } from '../../lib/clock';
 import { useProduct, useProductFacts } from '../../products/productContext';
 import { tradingDayStartEpoch } from '../../products/tradingDay';
 import type { ProductId } from '../../products/registry';
 import type { SessionSpec } from '../../types/hello';
+import { lastSessionWithData } from './lastSession';
 import { StatTiles } from './StatTiles';
 import { TapeFilterRow } from './TapeFilterRow';
 import { TapeList } from './TapeList';
@@ -42,9 +48,28 @@ const TILE_REFRESH_S = 30;
 /** Stable empty sessions (avoids a fresh `[]` identity churning memo deps). */
 const NO_SESSIONS: readonly SessionSpec[] = [];
 
-function rangeBounds(ctx: TimeContext, liveNowS: number): { sinceS: number; beforeS: number } {
+/** How far back the closed-market fallback looks for the last session with data. A
+ *  week clears every weekend and long-holiday gap; beyond it the page says how far it
+ *  looked rather than silently paging a month it would trim away anyway. */
+const CLOSED_FALLBACK_DAYS = 7;
+
+const DAY_S = 86_400;
+
+/** Window the widened closed-market query runs over — frozen at the moment the
+ *  fallback engages, so it does NOT re-page every `TILE_REFRESH_S` tick. Nothing new
+ *  can land in it: the market is shut. */
+interface FallbackWindow {
+  sinceS: number;
+  beforeS: number;
+}
+
+function rangeBounds(
+  ctx: TimeContext,
+  liveNowS: number,
+  fallback: FallbackWindow | null,
+): { sinceS: number; beforeS: number } {
   if (ctx.mode === 'LIVE') {
-    return { sinceS: tradingDayStartEpoch(), beforeS: liveNowS };
+    return fallback ?? { sinceS: tradingDayStartEpoch(), beforeS: liveNowS };
   }
   return { sinceS: Math.floor(ctx.start.getTime() / 1000), beforeS: Math.floor(ctx.end.getTime() / 1000) };
 }
@@ -61,6 +86,8 @@ function OrderflowDashboard({ product }: { product: ProductId }) {
 
   const [ctx, setCtx] = useState<TimeContext>({ mode: 'LIVE' });
   const [filter, setFilter] = useState<TapeFilter>(defaultTapeFilter);
+  const [fallback, setFallback] = useState<FallbackWindow | null>(null);
+  const market = useMarketState();
 
   // LIVE mode advances the range end on a coarse cadence (tileNowS) so the stat
   // tiles keep tracking the session; RANGE mode ignores it (explicit picker bounds),
@@ -70,10 +97,51 @@ function OrderflowDashboard({ product }: { product: ProductId }) {
     const id = setInterval(() => setTileNowS(Math.floor(Date.now() / 1000)), TILE_REFRESH_S * 1000);
     return () => clearInterval(id);
   }, []);
-  const { sinceS, beforeS } = useMemo(() => rangeBounds(ctx, tileNowS), [ctx, tileNowS]);
+  const { sinceS, beforeS } = useMemo(
+    () => rangeBounds(ctx, tileNowS, fallback),
+    [ctx, tileNowS, fallback],
+  );
 
   const live = useTapeLive(product, decimals); // always on: strip + LIVE body
   const history = useOrderflowHistory(product, sinceS, beforeS, decimals, true);
+
+  // A live tape whose newest event predates the current trading day is not live at
+  // all — it is the WS replay ring serving a fossil (measured 2026-07-26: GC's ring
+  // still holds the 2026-07-19 file, 40 liquidity markers a week old). Treating that
+  // as "we have data" suppressed the fallback and left GC showing week-old markers
+  // stamped as now. Only applied with the market SHUT: while it is open the live tape
+  // always wins, so a quiet session straddling the 21:00 roll is never discarded.
+  const liveIsCurrent =
+    live.length > 0 && (market.open === true || live[0].ts >= tradingDayStartEpoch());
+
+  // Closed-market fallback (operator item 7). "Today since 21:00 UTC" is an empty box
+  // on a weekend, so the Events page read as broken while Friday's tape sat one
+  // boundary below it. When the current window comes back genuinely empty, widen ONCE
+  // and let the query find the last session with data. Engages only with the market
+  // shut AND no CURRENT live event in hand, so a quiet live session still shows its own
+  // empty tape rather than yesterday's — and the first live event drops it straight
+  // back to today.
+  useEffect(() => {
+    if (ctx.mode !== 'LIVE' || market.open === true || liveIsCurrent) {
+      setFallback(null);
+      return;
+    }
+    if (fallback !== null || history.status !== 'done' || history.rows.length > 0) return;
+    setFallback({
+      sinceS: tradingDayStartEpoch() - CLOSED_FALLBACK_DAYS * DAY_S,
+      beforeS: Math.floor(Date.now() / 1000),
+    });
+  }, [ctx.mode, market.open, liveIsCurrent, fallback, history.status, history.rows.length]);
+
+  // The widened window spans several sessions — pin to the newest one so the tape is
+  // ONE session, and denominate the tiles over that session rather than the week.
+  const lastSession = useMemo(
+    () => (fallback === null ? null : lastSessionWithData(history.rows)),
+    [fallback, history.rows],
+  );
+  const tileRows = lastSession?.rows ?? history.rows;
+  const tileSinceS = lastSession?.sinceS ?? sinceS;
+  const tileBeforeS = lastSession?.beforeS ?? beforeS;
 
   // `nowS` ticks each second (strip EV/HR rolling window + LAST LT age); Date.now()
   // stays out of render (purity) — the clock lives in an effect.
@@ -85,11 +153,17 @@ function OrderflowDashboard({ product }: { product: ProductId }) {
     return () => clearInterval(id);
   }, []);
 
-  const strip = computeStripMetrics(live, nowS);
-  const stats = useMemo(() => computeStats(history.rows), [history.rows]);
+  // On the fallback the live tape is empty, so the strip would read 0 / — / — / —
+  // above a full session. Run the same pure metrics over the fallback session against
+  // its OWN last event: in-session rates, and a LAST LT age measured at the close
+  // instead of "2880m 0s since Friday".
+  const strip = lastSession
+    ? computeStripMetrics(lastSession.rows, lastSession.asOfS)
+    : computeStripMetrics(liveIsCurrent ? live : [], nowS);
+  const stats = useMemo(() => computeStats(tileRows), [tileRows]);
   const sessionCount = useMemo(
-    () => countSessionsInRange(sessions, sinceS, beforeS),
-    [sessions, sinceS, beforeS],
+    () => countSessionsInRange(sessions, tileSinceS, tileBeforeS),
+    [sessions, tileSinceS, tileBeforeS],
   );
 
   // LIVE body: the in-memory live tape (newest-first) plus, on a cold start where the
@@ -99,11 +173,11 @@ function OrderflowDashboard({ product }: { product: ProductId }) {
   // RANGE mode is unchanged. The history pager already runs in LIVE mode (stat tiles).
   const bodyRows = useMemo(() => {
     if (ctx.mode !== 'LIVE') return history.rows;
-    if (history.status !== 'done') return live;
-    if (live.length === 0) return history.rows;
+    if (history.status !== 'done') return liveIsCurrent ? live : [];
+    if (!liveIsCurrent) return tileRows;
     const oldestLiveTs = live[live.length - 1].ts;
     return [...live, ...history.rows.filter((r) => r.ts < oldestLiveTs)];
-  }, [ctx.mode, history.rows, history.status, live]);
+  }, [ctx.mode, history.rows, history.status, live, liveIsCurrent, tileRows]);
   const filtered = useMemo(() => applyTapeFilter(bodyRows, filter), [bodyRows, filter]);
 
   const toggleKind = (k: TapeKind) =>
@@ -117,11 +191,15 @@ function OrderflowDashboard({ product }: { product: ProductId }) {
   const setMinSize = (minSize: number) => setFilter((f) => ({ ...f, minSize }));
 
   const onLocate = (tsEpoch: number) => navigate(`/${product}/chart?t=${tsEpoch}`);
-  const market = useMarketState();
+
+  // Only stamped on the fallback: with a live session the tape IS now, and an AS OF
+  // there would be noise. Same wording as the Flow strip, so "MARKET CLOSED · AS OF
+  // FRI 20:55 UTC" reads the same way on both pages.
+  const asOf = lastSession ? `AS OF ${fmtClockUtc(lastSession.asOfS)}` : undefined;
 
   return (
     <section className="page tp-page">
-      <SummaryStrip title="ORDERFLOW" marketOpen={market.open}>
+      <SummaryStrip title="ORDERFLOW" marketOpen={market.open} asOf={asOf}>
         <Chip k="EV/HR">{strip.evPerHour}</Chip>
         <Chip k="FT RATE">{pctChip(strip.ftRatePct)}</Chip>
         <Chip k="HELD">{pctChip(strip.heldPct)}</Chip>
@@ -141,6 +219,12 @@ function OrderflowDashboard({ product }: { product: ProductId }) {
 
       {ctx.mode === 'RANGE' && history.truncated && (
         <div className="tp-trunc low num">showing the newest 5 pages per type</div>
+      )}
+
+      {/* The fallback search is bounded — say how far it looked rather than leaving a
+          dry 7-day sweep indistinguishable from a quiet hour. */}
+      {fallback !== null && history.status === 'done' && lastSession === null && (
+        <div className="tp-trunc low num">no events in the last {CLOSED_FALLBACK_DAYS} days</div>
       )}
 
       {ctx.mode === 'RANGE' && history.status === 'error' ? (

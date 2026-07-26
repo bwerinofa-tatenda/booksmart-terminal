@@ -5,6 +5,8 @@ import { ToastProvider } from '../../components/Toast';
 import { DataSourceContext } from '../../app/dataSourceContext';
 import type { DataSource } from '../../services/datasource/DataSource';
 import { ProductContext, type ProductContextValue } from '../../products/productContext';
+import { tradingDayStartEpoch } from '../../products/tradingDay';
+import { fmtClockUtc } from '../../lib/clock';
 import { MOCK_PRODUCT_FACTS } from '../../services/mock/fixtures/events';
 import { createFakeDataSource } from '../../test/shellHarness';
 import { setVirtualViewport, restoreVirtualViewport } from '../../test/virtualViewport';
@@ -53,11 +55,17 @@ function absorption(ts: number) {
   };
 }
 
+/** Live/history fixtures are stamped INSIDE the current trading day. The page treats a
+ *  tape whose newest event predates that boundary as the WS replay ring serving a
+ *  fossil (GC, 2026-07-26), so 1970-epoch fixtures would exercise that path instead of
+ *  the live one they are written for. */
+const T0 = tradingDayStartEpoch() + 60;
+
 describe('TapePage — live tape + filter + locate', () => {
   it('renders a live event row and its fields', () => {
     const ds = createFakeDataSource();
     const { container } = renderTape(ds);
-    act(() => ds.emit('gc', 'ABSORPTION', absorption(1000)));
+    act(() => ds.emit('gc', 'ABSORPTION', absorption(T0 + 1000)));
     const row = container.querySelector('.tp-row');
     expect(row).not.toBeNull();
     expect(container.textContent).toContain('ABSORB BUY · 900 @ 2650.5 · impact 1.20');
@@ -66,7 +74,7 @@ describe('TapePage — live tape + filter + locate', () => {
   it('type chip toggles the row off', () => {
     const ds = createFakeDataSource();
     const { container } = renderTape(ds);
-    act(() => ds.emit('gc', 'ABSORPTION', absorption(1000)));
+    act(() => ds.emit('gc', 'ABSORPTION', absorption(T0 + 1000)));
     expect(container.querySelector('.tp-row')).not.toBeNull();
 
     // click the ABSORB filter chip (inside .tp-types, not the row badge)
@@ -82,12 +90,12 @@ describe('TapePage — live tape + filter + locate', () => {
   it('Locate navigates to /{product}/chart?t=<ts>', () => {
     const ds = createFakeDataSource();
     const { container, getByTestId } = renderTape(ds);
-    act(() => ds.emit('gc', 'ABSORPTION', absorption(1000)));
+    act(() => ds.emit('gc', 'ABSORPTION', absorption(T0 + 1000)));
     const locate = container.querySelector('.tp-locate') as HTMLButtonElement;
     act(() => {
       fireEvent.click(locate);
     });
-    expect(getByTestId('loc').textContent).toBe('/gc/chart?t=1000');
+    expect(getByTestId('loc').textContent).toBe(`/gc/chart?t=${T0 + 1000}`);
   });
 
   it('shows the ORDERFLOW strip title + stat-tile labels', () => {
@@ -131,9 +139,9 @@ describe('TapePage — LIVE cold-start history merge (round-3 FIX 4c)', () => {
 
   it('LIVE body includes current-day history rows older than the first live event', async () => {
     const ds = createFakeDataSource();
-    ds.setHistoryReply('absorption', { rows: [absorptionRow(1000)] });
+    ds.setHistoryReply('absorption', { rows: [absorptionRow(T0 + 1000)] });
     const { container } = renderTape(ds);
-    act(() => ds.emit('gc', 'ABSORPTION', absorption(2000)));
+    act(() => ds.emit('gc', 'ABSORPTION', absorption(T0 + 2000)));
 
     // the older-than-oldest-live persisted row merges into the LIVE body
     await waitFor(() =>
@@ -148,12 +156,12 @@ describe('TapePage — LIVE cold-start history merge (round-3 FIX 4c)', () => {
     // the persisted twin sits at the SAME ts as the oldest live event, plus an older row
     ds.setHistoryReply('absorption', {
       rows: [
-        absorptionRow(2000, { price_level: 2650.5, volume: 900, side: 'BUY', price_impact: 1.2 }),
-        absorptionRow(1000),
+        absorptionRow(T0 + 2000, { price_level: 2650.5, volume: 900, side: 'BUY', price_impact: 1.2 }),
+        absorptionRow(T0 + 1000),
       ],
     });
     const { container } = renderTape(ds);
-    act(() => ds.emit('gc', 'ABSORPTION', absorption(2000)));
+    act(() => ds.emit('gc', 'ABSORPTION', absorption(T0 + 2000)));
 
     await waitFor(() =>
       expect(container.textContent).toContain('ABSORB SELL · 500 @ 2600.5 · impact 0.50'),
@@ -168,7 +176,7 @@ describe('TapePage — LIVE cold-start history merge (round-3 FIX 4c)', () => {
   it('empty current-day history leaves the LIVE body live-only', async () => {
     const ds = createFakeDataSource();
     const { container } = renderTape(ds); // no history replies → pager resolves empty
-    act(() => ds.emit('gc', 'ABSORPTION', absorption(2000)));
+    act(() => ds.emit('gc', 'ABSORPTION', absorption(T0 + 2000)));
 
     await waitFor(() => expect(container.querySelectorAll('.tp-row')).toHaveLength(1));
     expect(container.textContent).toContain('ABSORB BUY · 900 @ 2650.5 · impact 1.20');
@@ -176,7 +184,7 @@ describe('TapePage — LIVE cold-start history merge (round-3 FIX 4c)', () => {
 
   it('RANGE body unchanged — history-only, live events do not merge', async () => {
     const ds = createFakeDataSource();
-    ds.setHistoryReply('absorption', { rows: [absorptionRow(1000)] });
+    ds.setHistoryReply('absorption', { rows: [absorptionRow(T0 + 1000)] });
     const { container } = renderTape(ds);
     // enter RANGE mode via the 1D preset
     const oneDay = [...container.querySelectorAll('.rangepicker button')].find(
@@ -190,8 +198,104 @@ describe('TapePage — LIVE cold-start history merge (round-3 FIX 4c)', () => {
     );
 
     // a live event must NOT merge into the RANGE body
-    act(() => ds.emit('gc', 'ABSORPTION', absorption(9000)));
+    act(() => ds.emit('gc', 'ABSORPTION', absorption(T0 + 9000)));
     expect(container.textContent).not.toContain('ABSORB BUY · 900 @ 2650.5 · impact 1.20');
     expect(container.querySelectorAll('.tp-row')).toHaveLength(1);
+  });
+});
+
+// Operator item 7 (2026-07-26): the Events page read "no events" on all three products
+// over a weekend while the six tape domains held a full Friday. The LIVE window is
+// "today since 21:00 UTC" — on a Sunday afternoon that is SATURDAY 21:00, one boundary
+// ABOVE Friday's session.
+describe('TapePage — closed-market fallback to the last session with data', () => {
+  const DAY_S = 86_400;
+  const TODAY = tradingDayStartEpoch();
+  const FRIDAY = TODAY - 2 * DAY_S; // the weekend gap: two boundaries back
+
+  /** A DataSource that HONOURS `since`/`before`, because a wider `since` is the whole
+   *  mechanism under test — the shared fake replies the same rows to every window. */
+  function sinceAwareDs(tss: number[]): DataSource {
+    const rows = tss
+      .slice()
+      .sort((a, b) => a - b) // backend order: ascending, so `rawRows[0]` is the page's oldest
+      .map((ts) => ({ timestamp: ts, price_level: 2650.5, volume: 900, side: 'BUY', price_impact: 1.2 }));
+    return {
+      subscribe: () => () => {},
+      request: ((_p: unknown, action: string, params?: Record<string, unknown>) => {
+        if (action !== 'get_history' || params?.domain !== 'absorption') return Promise.resolve({});
+        const since = Number(params?.since ?? 0);
+        const before = Number(params?.before ?? Number.MAX_SAFE_INTEGER);
+        return Promise.resolve({ rows: rows.filter((r) => r.timestamp >= since && r.timestamp < before) });
+      }) as DataSource['request'],
+      replaceTopics: (_p, topics) => Promise.resolve(topics),
+      connectionState: () => ({ state: 'connected', since: 0, topics: [], lastError: null }),
+      destroy: () => {},
+    };
+  }
+
+  it('widens past an empty trading day and renders the last session that has rows', async () => {
+    const { container } = renderTape(sinceAwareDs([FRIDAY + 3600]));
+    await waitFor(() => expect(container.querySelectorAll('.tp-row')).toHaveLength(1));
+    expect(container.textContent).toContain('ABSORB BUY · 900 @ 2650.5 · impact 1.20');
+    expect(container.textContent).not.toContain('no events in the last 7 days');
+  });
+
+  it('stamps the strip AS OF the last event so the tape is never read as today', async () => {
+    const { container } = renderTape(sinceAwareDs([FRIDAY + 3600]));
+    await waitFor(() => expect(container.textContent).toContain('AS OF'));
+    expect(container.textContent).toContain(fmtClockUtc(FRIDAY + 3600));
+  });
+
+  it('shows ONE session — rows from older sessions inside the lookback are trimmed', async () => {
+    const { container } = renderTape(sinceAwareDs([FRIDAY + 3600, FRIDAY - DAY_S + 3600]));
+    await waitFor(() => expect(container.querySelectorAll('.tp-row')).toHaveLength(1));
+  });
+
+  it('says how far the bounded search looked when it comes back dry', async () => {
+    const { container } = renderTape(sinceAwareDs([TODAY - 30 * DAY_S]));
+    await waitFor(() => expect(container.textContent).toContain('no events in the last 7 days'));
+    expect(container.querySelectorAll('.tp-row')).toHaveLength(0);
+  });
+
+  it('never engages while the current trading day has rows of its own', async () => {
+    const { container } = renderTape(sinceAwareDs([TODAY + 60, FRIDAY + 3600]));
+    await waitFor(() => expect(container.querySelectorAll('.tp-row')).toHaveLength(1));
+    // today's row won, and no AS OF stamp: the tape IS now.
+    expect(container.textContent).not.toContain('AS OF');
+  });
+
+  it('a live event drops the fallback straight back to today', async () => {
+    const ds = createFakeDataSource();
+    const { container } = renderTape(ds); // no history replies → today's window is empty
+    await waitFor(() => expect(container.textContent).toContain('no events in the last 7 days'));
+    act(() => ds.emit('gc', 'ABSORPTION', absorption(TODAY + 120)));
+    await waitFor(() => expect(container.textContent).not.toContain('no events in the last 7 days'));
+    expect(container.querySelectorAll('.tp-row')).toHaveLength(1);
+  });
+
+  it('a week-old replay ring does not count as live and does not block the fallback', async () => {
+    // GC measured 2026-07-26: the WS ring still served the 2026-07-19 state file, so 40
+    // liquidity markers arrived as "live" events and pinned the tape to a fossil.
+    const ds = createFakeDataSource();
+    const fossilTs = TODAY - 7 * DAY_S;
+    const { container } = renderTape(ds);
+    act(() => ds.emit('gc', 'ABSORPTION', absorption(fossilTs)));
+    await waitFor(() => expect(container.textContent).toContain('no events in the last 7 days'));
+    expect(container.querySelectorAll('.tp-row')).toHaveLength(0); // the fossil is not shown as now
+  });
+
+  it('leaves RANGE mode alone — the picker window is explicit, never widened', async () => {
+    const { container } = renderTape(sinceAwareDs([FRIDAY + 3600]));
+    await waitFor(() => expect(container.querySelectorAll('.tp-row')).toHaveLength(1));
+    const oneDay = [...container.querySelectorAll('.rangepicker button')].find(
+      (b) => b.textContent === '1D',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      fireEvent.click(oneDay);
+    });
+    // 1D back from now cannot reach Friday → an honest empty range, not a silent widen
+    await waitFor(() => expect(container.querySelectorAll('.tp-row')).toHaveLength(0));
+    expect(container.textContent).not.toContain('AS OF');
   });
 });

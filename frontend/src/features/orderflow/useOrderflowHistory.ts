@@ -10,6 +10,13 @@
  * queries the picker window — the pin's stat-tile source is NOT deferred. Raw rows
  * are stored so a HELLO `decimals` change re-derives the row strings WITHOUT
  * re-fetching (normalization is a `useMemo`, not part of the fetch effect).
+ *
+ * Gated on `connected` (D-H1) like every other hydrate in the app. This pager was the
+ * one that missed it: `ConnectionManager.request` rejects INSTANTLY while connecting,
+ * and the empty catch below has no retry — so a cold load of /{product}/orderflow lost
+ * all six domains permanently and the page fell back to whatever the live/replay ring
+ * happened to hold. Measured on 2026-07-26: not one tape-domain `get_history` reached
+ * the server on any product (operator item 7).
  */
 
 import { useEffect, useMemo, useState } from 'react';
@@ -19,6 +26,7 @@ import { historyRowKey, nextHistoryCursor, normalizeHistoryRows } from '../../li
 import type { ProductId } from '../../products/registry';
 import type { ContractHistoryDomain } from '../../types/history';
 import type { DataSource } from '../../services/datasource/DataSource';
+import { onEachConnect } from '../../services/datasource/connectionGate';
 import { normalizeTapeEvent, sortTapeNewestFirst, type TapeEvent, type TapeKind } from './tapeEvent';
 
 const MAX_PAGES = 5;
@@ -126,8 +134,11 @@ export function useOrderflowHistory(
     if (!enabled) return; // disabled → return IDLE below, no fetch, no sync setState
     let aborted = false;
     const isAborted = () => aborted;
+    // Loading is entered on the WINDOW change, not per run: the gate may hold the fetch
+    // until the handshake lands, and a reconnect re-hydrate must not flash the tiles
+    // back to `—` over rows that are still on screen.
+    setResult({ rows: [], status: 'loading', truncated: false });
     const run = async () => {
-      setResult({ rows: [], status: 'loading', truncated: false });
       try {
         const pages = await Promise.all(
           DOMAINS.map((spec) => pageDomain(ds, product, spec, sinceS, beforeS, isAborted)),
@@ -144,9 +155,12 @@ export function useOrderflowHistory(
         if (!aborted) setResult({ rows: [], status: 'error', truncated: false });
       }
     };
-    void run();
+    // D-H1: fire once connected, and again on every reconnect so a WS outage self-heals
+    // instead of leaving the tape permanently empty.
+    const stopGate = onEachConnect(ds, product, () => void run());
     return () => {
       aborted = true;
+      stopGate();
     };
   }, [ds, product, sinceS, beforeS, enabled]);
 
