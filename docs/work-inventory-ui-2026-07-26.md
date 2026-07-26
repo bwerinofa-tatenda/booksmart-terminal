@@ -96,7 +96,7 @@ parallel.
 | **D — structure** | U9 | ✅ U9 | Self-contained page surgery + two real bugs. |
 | **E — options** | U10, U11 | ✅ U10 ✅ U11 | 0DTE last-session + UOA truncation + the new bias-split analytic. |
 | **F — intel** | U12 | ✅ U12 | Specialists tab cache. |
-| **G — record** | U13, U14 | pending | Rulings and newly-found defects into the register. |
+| **G — record** | U13, U14 | ✅ U13 | Rulings and newly-found defects into the register. |
 
 **Model routing** (per the standing policy): plan at `max` (`opus-planner`) → implement at `high` →
 per-phase review at `xhigh` (`opus-phase-reviewer`) → **two-model council** (`opus-reviewer`) at the
@@ -588,7 +588,7 @@ the cached cycles immediately, refresh in the background, never blank on remount
 **verify:** click away from Specialists and back — content is visible on the first frame, no loading
 state, and the network panel shows the refresh happening behind the already-rendered list.
 
-#### ✅ DONE — commit `<u12>`
+#### ✅ DONE — commit `3c1d647`
 
 `specialistCache` (zustand, keyed `{product}|{window}`) replaces the hook's local `useState`. The
 hydrate still runs on every mount and every reconnect — nothing was made lazier — it just no longer
@@ -627,13 +627,32 @@ as an entry signal"), disposition: "yes I approve."**
 
 Plan 2 **is** live and has been since the 2026-07-20 relaunch: the detector, the
 `booksmart_data.regime_transitions` table and the `TRANSITION_ALIGN` term in the emission score.
-Row counts through 2026-07-24: GCQ6 50, ESU6 150, NQU6 116.
+Row counts at 2026-07-26 22:30Z: GCQ6 50, ESU6 150, NQU6 **117** (was 116 — NQ's newest row is
+2026-07-26 22:18Z, so the detector is still writing).
 
 What was *deliberately* not wired is drift **onset** as a standalone entry trigger — 63–83% of fresh
 onsets revert to BALANCED within 3 minutes, ~10 false onsets/day at 5m. The operator has now approved
 the council's recommended alternative: **FADE followed by an opposite-direction ONSET** as the
 reversal signature. Record the ruling in `docs/work-inventory.md`'s decision log and open the build
 item there — it belongs to the emission programme, not this UI sprint.
+
+#### ✅ DONE — ruling recorded as **D74**, build item opened, no code (commit `<u13>`)
+
+Both landed in `docs/work-inventory.md`: **D74** in the decision log, and a `not-started` item under
+`### Signal quality & regime`. Nothing was built — this is the live emission path.
+
+The ruling was measured before it was written, and the measurement changed what the build item says:
+
+| question | measured (live table, 2026-07-26 22:30Z) |
+|---|---|
+| PRICE-axis transition kinds | ONSET 120 · FLAP_RESOLVE 106 · FADE 22 · ESCALATION 20 (VOL_SHIFT 49 is the VOL axis) |
+| is it a two-row sequence? | **No — three.** All 22 FADEs leave `TRENDING_*`; all 120 ONSETs enter from `BALANCED`. On the 16 FADEs landing on `DRIFT_*` the hop to BALANCED is a separate `FLAP_RESOLVE` row |
+| how often does the signature fire? | **1 / 6 / 9 / 10** hits at a ≤30 / 60 / 90 / 120-minute confirmation window |
+| how many market events is that? | **Two.** 07-23 13:18–15:49 (down→up) and 07-24 15:30–16:13 (up→down) — each on 15m/30m/1h *and* on both index products |
+
+The third row is the one that matters for the build: un-deduped across ladder rungs and across ES↔NQ,
+a single turn emits up to six signals. Two episodes in six days is also not a sample, so the build
+item says shadow-and-count, not enforce.
 
 ### U14 · New defects found while measuring — log to the bug register
 
