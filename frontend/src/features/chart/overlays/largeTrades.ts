@@ -24,13 +24,22 @@ export interface LargeTradesState {
 }
 
 /**
- * Follow-through marker: a five-point star at the bubble's CENTRE, the same size
- * on every bubble regardless of the bubble's own (operator 2026-07-26). Static by
- * design — FT is a yes/no flag, and sizing it with the print would make it a
- * second magnitude channel competing with the radius that already carries one.
- * 4.2px fits inside the smallest bubble `relativeRadius` can return (6).
+ * Follow-through marker: a five-point star at the bubble's CENTRE, sized as a
+ * FRACTION of that bubble (operator 2026-07-26, revising the flat 4.2px it shipped
+ * with the same morning — the star was unreadable on the large prints that matter
+ * most). A star scaled by its own bubble is not a second magnitude channel: it
+ * carries no information the bubble does not already carry, so it cannot disagree
+ * with it — which is what the earlier "static by design" note was guarding against.
+ *
+ * 0.7 is derived, not chosen. `relativeRadius` floors bubbles at 6, so `0.7 × 6`
+ * is exactly the 4.2 this replaced — the smallest prints keep the star they have
+ * and every larger one grows, up to 15.4 at the 22px ceiling. It is also the
+ * largest ratio that still leaves the bubble visible around the star: the bubble's
+ * fill ends at `r − 1` under its 2px background stroke, which at the minimum radius
+ * is 5px against a 4.2px star. No clamp is needed — a ratio below 1 cannot exceed
+ * the bubble, including when "Static size (px)" is typed down to 1.
  */
-const FT_R = 4.2;
+const FT_RATIO = 0.7;
 const FT_INNER_RATIO = 0.42;
 
 /** `#rrggbb` → true when the token is a LIGHT surface. Read off `--bg0`, so the
@@ -100,11 +109,7 @@ export function makeLargeTradesOverlay(getState: () => LargeTradesState): Overla
           // side colour rather than the accent keeps FT reading as a property of
           // THIS print instead of as a separate mark laid over it.
           x.fillStyle = shade(m.side === 'B' ? C.bull : C.bear, isLightSurface(C.bg) ? -0.55 : 0.6);
-          // Static everywhere the sizes actually live — `relativeRadius` floors at 6
-          // and the static default is 8. The clamp only bites if the operator types a
-          // radius under 4.2 into "Static size (px)" (the field's min is 0), where an
-          // unclamped star would be four times the bubble it is meant to annotate.
-          const sr = Math.min(FT_R, r);
+          const sr = r * FT_RATIO;
           x.beginPath();
           for (let i = 0; i < 10; i++) {
             const rr = i % 2 === 0 ? sr : sr * FT_INNER_RATIO;

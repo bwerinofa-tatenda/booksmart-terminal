@@ -91,7 +91,7 @@ parallel.
 | phase | items | status | why here |
 |---|---|---|---|
 | **A — source** | U1 | ⚪ **RULED — not a defect.** One re-measure after the next open confirms it. | The premise was measured off a file that was not being written. Nothing to fix. |
-| **B — chrome** | U2, U3, U4, U5 | ✅ U2 ✅ U3 ✅ U4 ✅ U5 | No data dependency, cheap, immediately visible. |
+| **B — chrome** | U2, U3, U4, U5 | ✅ U2 ✅ U3 ✅ U4 ✅ U5 (amended — D-U22) | No data dependency, cheap, immediately visible. |
 | **C — the contract** | U6, U7, U8 | ✅ U6 ✅ U7 ✅ U8 | The "market closed → last session" principle, applied app-wide. **No longer blocked on A** — these were always UI-side decisions. |
 | **D — structure** | U9 | ✅ U9 | Self-contained page surgery + two real bugs. |
 | **E — options** | U10, U11 | ✅ U10 · U11 pending | 0DTE last-session + UOA truncation + the new bias-split analytic. |
@@ -216,6 +216,30 @@ bubble in the accent colour. Replace with a filled star **at the bubble centre**
 
 **verify:** visual check on `/gc/chart` in both themes with `ftBadges` on; star sits at the bubble
 centre, same size on every bubble, legible against both a bull and a bear bubble in both themes.
+
+#### ✅ AMENDED — the star is PROPORTIONAL, not fixed (D-U22, commit `<u5b>`)
+
+"Fixed radius / same size on every bubble" above is **superseded**. Operator, same day: the flat
+4.2px star was unreadable on exactly the large prints that matter. It is now `0.7 × r`, and the
+clamp that guarded the old constant is deleted — a ratio below 1 cannot exceed its bubble.
+
+The verify line's "same size on every bubble" is retired with it; the two-size comparison moved
+into the unit test, because **follow-throughs are too rare to compare two on one screen**: the whole
+`large_trade_followthroughs` table holds 42 GC rows since 15 June, and the 3-day hydrate window the
+chart requests contained exactly one (2026-07-24 05:09:06, `GCQ6:1784869746:651265`).
+
+Verified by tracing the live canvas rather than by eye, since one mark cannot show a ratio:
+
+| | measured on `https://localhost/gc/chart` |
+|---|---|
+| bubble radius | 12.25 |
+| star outer / inner | 8.57 / 3.60 |
+| **outer ÷ bubble** | **0.700** |
+| inner ÷ outer | 0.420 |
+| centre | coincident with the bubble's own `arc()` |
+
+Same figures on the 1H and 4H views (the 5M view stops short of 24 July). 8.57px on a *mid-sized*
+bubble already clears the 8px static-pin parity the operator originally asked for.
 
 ---
 
@@ -463,7 +487,7 @@ truncation."**
 **verify:** closed board shows a populated 0DTE panel labelled with Friday's date; UOA module renders
 a bounded list with a working link to the full view.
 
-#### ✅ DONE — commit `<u10>`
+#### ✅ DONE — commit `00102ab`
 
 **The 0DTE half of the premise was stale.** It reads "Once U1 restores a Friday ladder the bucket
 exists" — but U1 was ruled not-a-defect, so nothing is coming to restore it. Measured at HEAD: GC's

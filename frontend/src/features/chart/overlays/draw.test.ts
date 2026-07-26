@@ -160,15 +160,21 @@ describe('largeTrades overlay (D10)', () => {
       threshold: 10,
     });
 
-    /**
-     * The x of every star's TOP vertex — a 5-point star's path starts there, so it
-     * pins the centre and the radius at once. Matched on y with a tolerance because
-     * `cos(-π/2)` is 2.6e-16 rather than 0, which puts the x a hair off the centre.
-     */
-    const starTopXs = (s: ReturnType<typeof spyCtx>) =>
-      s.moves.filter((p) => Math.abs(p.y - (2650 - 4.2)) < 1e-9).map((p) => p.x);
+    /** Star radius for a bubble of radius `r` — the production ratio, restated so a
+     *  change to it fails these tests loudly rather than silently re-deriving. */
+    const starR = (bubbleR: number) => bubbleR * 0.7;
 
-    /** Draw one FT mark and hand back the spy. `X = i2x(0) = 0`, `Y = px2y(2650)`. */
+    /**
+     * The x of every star's TOP vertex at the radius a bubble of `bubbleR` produces —
+     * a 5-point star's path starts there, so it pins the centre and the radius at
+     * once. Matched on y with a tolerance because `cos(-π/2)` is 2.6e-16 rather than
+     * 0, which puts the x a hair off the centre.
+     */
+    const starTopXs = (s: ReturnType<typeof spyCtx>, bubbleR: number) =>
+      s.moves.filter((p) => Math.abs(p.y - (2650 - starR(bubbleR))) < 1e-9).map((p) => p.x);
+
+    /** Draw one FT mark and hand back the spy. `X = i2x(0) = 0`, `Y = px2y(2650)`.
+     *  A lone mark is its own in-view max → bubble radius 22. */
     function drawOne(colorOverrides: Partial<ChartTokens> = {}, side: 'B' | 'S' = 'B') {
       const s = spyCtx();
       makeLargeTradesOverlay(() => ({
@@ -184,24 +190,40 @@ describe('largeTrades overlay (D10)', () => {
       // The old badge was `fillText('FT', X, Y + r + 8)` — outside the bubble, and at
       // 7.5px unreadable at the sizes these bubbles actually render.
       expect(s.texts).not.toContain('FT');
-      expect(starTopXs(s)).toHaveLength(1);
-      expect(starTopXs(s)[0]).toBeCloseTo(0, 6); // x = X, the bubble's own centre
+      expect(starTopXs(s, 22)).toHaveLength(1);
+      expect(starTopXs(s, 22)[0]).toBeCloseTo(0, 6); // x = X, the bubble's own centre
     });
 
-    it('keeps the star the SAME size on a small and a large bubble', () => {
-      // Operator: "their size will be static". The bubble radius already carries
-      // magnitude; a second size channel on top of it would compete with that.
+    it('SCALES the star with the bubble it annotates (operator 2026-07-26, revised)', () => {
+      // Supersedes the flat 4.2px this shipped with earlier the same day: on the large
+      // prints the operator actually cares about, a static star was lost inside the
+      // bubble. Sized by its OWN bubble it adds no magnitude channel — it cannot say
+      // anything the bubble does not already say.
       const s = spyCtx();
       makeLargeTradesOverlay(() => ({
         marks: [ftMark(100, 150, 'big'), ftMark(25, 250, 'small')],
         ftIds: new Set(['big', 'small']),
         gear: ltGear(),
       })).draw(dc(s.ctx, { lt: true }));
-      expect([...s.arcs].sort((a, b) => a - b)).toEqual([11, 22]); // bubbles DO differ
-      const tops = starTopXs(s).sort((a, b) => a - b);
-      expect(tops).toHaveLength(2); // ...both stars sit at the same offset from centre
-      expect(tops[0]).toBeCloseTo(0, 6);
-      expect(tops[1]).toBeCloseTo(10, 6);
+      expect([...s.arcs].sort((a, b) => a - b)).toEqual([11, 22]); // bubbles differ 2:1
+      // big bubble (r 22) sits at x 0, small (r 11) at x 10 — each star at 0.7 of ITS own
+      expect(starTopXs(s, 22)).toEqual([expect.closeTo(0, 6)]);
+      expect(starTopXs(s, 11)).toEqual([expect.closeTo(10, 6)]);
+    });
+
+    it('keeps the star INSIDE the bubble at the smallest radius the sizer can return', () => {
+      // `relativeRadius` floors at 6 and the bubble's fill ends at r−1 under its 2px
+      // background stroke: 0.7×6 = 4.2 against a 5px fill edge. Any larger ratio and
+      // the star's points would collide with the outline instead of sitting on the mark.
+      const s = spyCtx();
+      makeLargeTradesOverlay(() => ({
+        // volume 1 against an in-view max of 100 → 22·√0.01 = 2.2, clamped up to the floor 6
+        marks: [ftMark(100, 150, 'big'), ftMark(1, 250, 'tiny')],
+        ftIds: new Set(['tiny']),
+        gear: ltGear(),
+      })).draw(dc(s.ctx, { lt: true }));
+      expect(s.arcs).toContain(6);
+      expect(starTopXs(s, 6)).toHaveLength(1); // 4.2 — exactly the size it had before D-U22
     });
 
     it('is much LIGHTER than the bubble on a dark theme', () => {
@@ -225,12 +247,13 @@ describe('largeTrades overlay (D10)', () => {
       // real colour rather than silently becoming `rgb(NaN,...)` and disappearing.
       const s = drawOne({ bg: '', bull: 'not-a-hex' });
       expect(s.ctx.fillStyle).toBe('not-a-hex');
-      expect(starTopXs(s)).toHaveLength(1);
+      expect(starTopXs(s, 22)).toHaveLength(1);
     });
 
     it('never draws a star wider than the bubble it annotates', () => {
-      // "Static size (px)" has min=0, so a 2px bubble is one keystroke away; a fixed
-      // 4.2px star there would be 4× the mark. Static everywhere real sizes live.
+      // "Static size (px)" has min=0, so a 2px bubble is one keystroke away, where the
+      // old flat 4.2px star was 2× the mark it annotated. A ratio below 1 makes that
+      // impossible by construction — which is why the clamp that used to guard it is gone.
       const s = spyCtx();
       makeLargeTradesOverlay(() => ({
         marks: [ftMark(100, 150, 'a')],
@@ -238,7 +261,7 @@ describe('largeTrades overlay (D10)', () => {
         gear: ltGear({ sizeMode: 'static', staticPx: 2 }),
       })).draw(dc(s.ctx, { lt: true }));
       expect(s.arcs[0]).toBe(2);
-      expect(s.moves.filter((p) => Math.abs(p.y - (2650 - 2)) < 1e-9)).toHaveLength(1);
+      expect(starTopXs(s, 2)).toHaveLength(1); // 1.4 — inside the 2px bubble
     });
 
     it('draws no star when the gear toggle is off', () => {
@@ -248,7 +271,7 @@ describe('largeTrades overlay (D10)', () => {
         ftIds: new Set(['a']),
         gear: ltGear({ ftBadges: false }),
       })).draw(dc(s.ctx, { lt: true }));
-      expect(starTopXs(s)).toHaveLength(0);
+      expect(starTopXs(s, 22)).toHaveLength(0);
     });
 
     it('draws no star on a bubble that is not a follow-through', () => {
@@ -259,7 +282,7 @@ describe('largeTrades overlay (D10)', () => {
         gear: ltGear(),
       })).draw(dc(s.ctx, { lt: true }));
       expect(s.arcs).toHaveLength(1); // the bubble is still there
-      expect(starTopXs(s)).toHaveLength(0);
+      expect(starTopXs(s, 22)).toHaveLength(0);
     });
   });
 });
