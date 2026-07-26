@@ -224,15 +224,41 @@ centre, same size on every bubble, legible against both a bull and a bear bubble
 **Operator granted the general principle** ("yes") — when the market is closed, every surface falls
 back to the last session it had data for, rather than rendering blanks.
 
-### U6 · Flow page blanks
+### U6 · Flow page blanks — ✅ DONE
 
-**Operator item 6.** With ES/NQ having no restored `PRICE_TICK`/`COB_SNAPSHOT` and GC's being a week
-old, the Flow modules render empty. After U1 the ring will hold Friday's frames; the remaining work
-is the modules that have **no** history hydrate and depend purely on live subscription.
+**Operator item 6.** ⚠ The original framing here (Flow renders empty because the ring is frozen) went
+with U1. **Measured instead** by loading all three `/flow` pages against the live system: the page is
+not blank. Delta, SVI, Session CVD and the Regime Transitions ribbon all render Friday's data on all
+three products (GC Δ +23 · ES Δ +299 · NQ Δ −202, `AS OF FRI 20:59 UTC`). The fallback contract was
+already being honoured everywhere a stored source exists.
 
-**verify:** load `/{gc,es,nq}/flow` with the market closed; no module shows an empty state where the
-DB holds Friday rows. Cross-check each module's emptiness against a direct DB count for that product
-and Friday's date — an empty module is only acceptable if the query returns zero.
+What was actually empty, and why — each checked against the DB rather than assumed:
+
+| surface | state | stored source? | verdict |
+|---|---|---|---|
+| **Regime Monitor** | 9 rungs of `·`, all three products | **no** — LIVE-only by §4.9; `regime_transitions` covers 3 of the 9 windows (15m/30m/1h) | ⬅ **the defect** |
+| COB, ES/NQ | "no book data · market closed" | no — `mbp_snapshots` dead since 2026-07-08 | already honest |
+| COB, GC | full book, no in-module staleness mark | it is a 2026-07-19 fossil | new find → U14 |
+| `PRIOR SESSION —` | all three | no — client-side store, only fills by observing a session roll live | honest |
+| `PRESSURE · EMA —` | all three | no — backend sends null during warm-up | honest |
+
+**Root cause of the one real blank.** The ladder is LIVE-only *by design*, so with no live frame there
+is nothing to fall back to — but it rendered nine `·`, which reads as "computed, and the answer is
+nothing" rather than "no data". Confirmed at source: GC's restored `REGIME_UPDATE` carries
+`price_regime: null` on **every** rung with `returns_points` populated — the engine had data but not
+yet enough history to classify. The frontend was rendering exactly what it was sent.
+
+**Fix.** `RegimeModule` now uses the `EmptyState` its neighbour `CobModule` already uses, keeping the
+two causes apart: **no frame at all** → `no regime data · market closed`; **a frame that classifies
+no rung** → `regime warming up`. The "market closed" wording is unreachable while a frame is
+arriving, so it cannot appear during live trading. `hasRenderedRung` measures through the cell
+mapping, not raw nulls, so an unrecognised backend label (which `priceCell` folds to `·`) also counts
+as unfilled instead of producing a dotted ladder with no explanation.
+
+**No hydrate was added** — see D-U8.
+
+**verified:** re-probed all three live. GC → `regime warming up` (it has the restored frame); ES/NQ →
+`no regime data · market closed` (no frame ever). 4 new tests; `src/features/flow` 83 green.
 
 ### U7 · Events page shows nothing
 
@@ -391,6 +417,8 @@ that GC leads.
 | **D-U2** | ~~**U1 sequenced before every UI item**~~ — **SUPERSEDED by D-U5.** | Six of eleven items were believed to be symptoms of the frozen publishers. That premise was withdrawn; the sequencing rationale went with it. Phase B had already started in parallel, so nothing was built against the bad premise. | — |
 | **D-U5** | **U1 is ruled NOT A DEFECT and closed with zero code changes**, rather than kept open "to be safe" pending the next open. | The premise was measured off `ws_replay_state.json`; the code that writes that file was not in the deployed image until 1h39m after the week's last session closed, so the file could not have recorded live frames and its contents carry no information about publisher health. The publish path is affirmatively healthy on the surface that *was* live: ES served 517–554-frame replay rings to clients across Friday against a 500-frame `TRADE` maxlen, on the product the withdrawn claim said had never published. Holding a P0 open against disproven evidence would keep mis-sequencing the sprint. The one open item is a re-measure, not a fix. | Yes — the re-measure reopens it if the ring is genuinely empty after the next open. |
 | **D-U6** | **Neither a restore TTL nor per-type buffer counters** are added, though the trace surfaced both as candidates. | Both solve conditions that no longer exist. The 19-Jul tape GC replays is an artifact of the file being frozen, and the file is no longer frozen — future restores can only be "since the last close", which is what the weekend surface is *for*; a TTL would blank it. And `ws_replay_state.json` already **is** the per-type census the counters would duplicate; it just was not being written when I looked. Adding either would be building for a past that cannot recur. | Yes. |
+| **D-U8** | **The Regime Monitor gets an honest empty state, NOT a history hydrate**, even though the operator's phase-C principle is "fall back to the last session". | There is no last session to fall back to. The ladder is LIVE-only by §4.9, and the only stored source (`regime_transitions`) covers 3 of the 9 rungs — 15m/30m/1h, PRICE and VOL only. Filling three rungs from transition rows and leaving six as `·` would put *inferred* state next to *published* state with nothing on screen distinguishing them, on a module whose entire job is to state the current regime. A partial ladder that cannot be told apart from a real one is worse than an honest blank, and it would also overturn a locked spec decision to get there. | Yes — a hydrate can be added later if the ladder is ever persisted in full. |
+| **D-U9** | **The empty state infers its cause from the FRAME, not from `useMarketState`.** | Mirrors `CobModule` on the same page, so the two read consistently, and avoids a second market-state dependency inside a module. It is also sound rather than merely convenient: the "market closed" wording is reachable **only** when no frame has ever arrived, which during live trading resolves as soon as the first one lands. A frame that classifies nothing says "warming up" and makes no claim about the market at all. | Yes. |
 | **D-U7** | **The false measurement is corrected in `StaleBadge.tsx`'s docstring, not just in the doc.** | It shipped in `0ad9f6d` before the trace finished, and a source comment asserting "ES/NQ have never published any of them at all" is exactly the kind of confident-and-wrong artifact the next reader would trust over a doc they may never open. The badge's *behaviour* was correct and is unchanged — only the claim about why it stands. | Yes. |
 | **D-U3** | **Level Reactions removed from the UI only**; the table and its writer are untouched. | The operator asked for the card to go, not for the data to stop. Removing the writer would be scope the request does not imply, and `level_reactions` is cheap to keep. | Yes. |
 | **D-U4** | **Killzone short form is blank, not `—`, when the market is closed.** | The operator scoped it "this will apply when the market is open". A dash reads as "unknown session"; blank reads as "no session", which is the truth at 03:00 on a Sunday. | Yes. |

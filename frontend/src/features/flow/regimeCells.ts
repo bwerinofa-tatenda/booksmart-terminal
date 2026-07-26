@@ -57,6 +57,23 @@ export function priceRegimeSign(regime: string | null): 'up' | 'dn' | '' {
   }
 }
 
+/**
+ * True when at least one rung would RENDER something. Measured through the cell
+ * mapping rather than off raw nulls: `priceCell`/`volCell` also fold an
+ * unrecognised backend label into `·`, and a ladder of nine dots explained by
+ * nothing is the very state this guards against.
+ */
+export function hasRenderedRung(tfs: RegimeTimeframes | null): boolean {
+  if (!tfs) return false;
+  return REGIME_TIMEFRAME_KEYS.some((tf) => {
+    const row = tfs[tf];
+    return (
+      priceCell(row?.price_regime ?? null) !== NULL_CELL ||
+      volCell(row?.vol_regime ?? null) !== NULL_CELL
+    );
+  });
+}
+
 export interface ShortestRung {
   tf: RegimeTimeframeKey;
   price: string | null;

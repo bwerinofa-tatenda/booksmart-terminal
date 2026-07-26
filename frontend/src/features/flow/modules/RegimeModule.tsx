@@ -3,14 +3,18 @@
  * over 9 fixed rungs (5m→24h): Price (signed) + Vol (unsigned). Raw table (mockup
  * markup) so the `.rgp-*`/`.rgv-*`/`.rg-null` cell classes + the changed-cell flash
  * live on the `<td>`. `null` renders `·`, NEVER 0/BALANCED/QUIET. Header summary =
- * the shortest non-null rung. LIVE-only (§4.9 history exclusion) — never hydrated.
+ * the shortest non-null rung. LIVE-only (§4.9 history exclusion) — never hydrated,
+ * so with no live frame there is nothing to fall back to and the module says which
+ * nothing it is instead of rendering a ladder of nine `·`.
  */
 
 import { useState } from 'react';
 import { Badge } from '../../../components/Badge';
+import { EmptyState } from '../../../components/EmptyState';
 import { ModuleCard } from '../../../components/ModuleCard';
 import { REGIME_TIMEFRAME_KEYS, type RegimeTimeframes } from '../../../types/events';
 import {
+  hasRenderedRung,
   priceCell,
   priceRegimeSign,
   shortestNonNullRung,
@@ -101,6 +105,15 @@ function RegimeHeaderBadge({ regime }: { regime: RegimeTimeframes | null }) {
 
 export function RegimeModule({ regime }: { regime: RegimeTimeframes | null }) {
   const flashes = useRegimeFlashes(regime);
+  // A ladder of nine `·` reads as "computed, and the answer is nothing" — the
+  // operator read the closed-market Flow page as blank (2026-07-26). Say WHICH
+  // nothing, the way CobModule beside it already does, and keep the two causes
+  // apart: no frame at all is a closed market; a frame that classifies no rung is
+  // the ladder warming up (it needs 10/20 periods before it will label one). The
+  // "market closed" wording is only reachable with NO frame, so it cannot be on
+  // screen during live trading for longer than the first frame takes to arrive.
+  const noFrame = regime === null;
+  const filled = hasRenderedRung(regime);
 
   return (
     <ModuleCard
@@ -109,6 +122,9 @@ export function RegimeModule({ regime }: { regime: RegimeTimeframes | null }) {
       span={5}
       badge={<RegimeHeaderBadge regime={regime} />}
     >
+      {!filled ? (
+        <EmptyState title={noFrame ? 'no regime data · market closed' : 'regime warming up'} />
+      ) : (
       <table className="rgtable">
         <thead>
           <tr>
@@ -138,6 +154,7 @@ export function RegimeModule({ regime }: { regime: RegimeTimeframes | null }) {
           })}
         </tbody>
       </table>
+      )}
     </ModuleCard>
   );
 }

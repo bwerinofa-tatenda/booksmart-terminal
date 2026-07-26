@@ -69,6 +69,50 @@ describe('RegimeModule', () => {
     expect(container.textContent).toContain('◆ EXPANDED');
     expect(container.textContent).toContain('·'); // 5m placeholder
   });
+
+  it('renders "no regime data · market closed" when no frame ever arrived', () => {
+    // The operator read the closed-market Flow page as blank (2026-07-26). A ladder
+    // of nine `·` is indistinguishable from a computed all-null answer.
+    const { container } = inRouter(<RegimeModule regime={null} />);
+    expect(container.textContent).toContain('no regime data · market closed');
+    expect(container.querySelector('.rgtable')).toBeNull();
+  });
+
+  it('says "warming up" — NOT "market closed" — when a frame classifies no rung', () => {
+    // Measured on the live GC ring: every rung `price_regime: null` with
+    // `returns_points` populated, i.e. the engine has data but not yet enough
+    // history to label a regime. Claiming the market is closed there would be false
+    // during live trading.
+    const regime: RegimeTimeframes = {
+      '5m': { price_regime: null, vol_regime: null, returns_points: -0.4, range_points: null },
+      '1h': { price_regime: null, vol_regime: null, returns_points: -2.1, range_points: null },
+    };
+    const { container } = inRouter(<RegimeModule regime={regime} />);
+    expect(container.textContent).toContain('regime warming up');
+    expect(container.textContent).not.toContain('market closed');
+  });
+
+  it('treats an UNRECOGNISED backend label as unfilled rather than a dotted ladder', () => {
+    // `priceCell` folds an unknown label into `·`, so counting raw non-nulls would
+    // render nine dots and no explanation — the exact state being fixed.
+    const regime: RegimeTimeframes = {
+      '5m': { price_regime: 'SOMETHING_NEW', vol_regime: null, returns_points: 1, range_points: null },
+    };
+    const { container } = inRouter(<RegimeModule regime={regime} />);
+    expect(container.textContent).toContain('regime warming up');
+  });
+
+  it('still renders the table when only the VOL axis is classified', () => {
+    // Vol is orthogonal to price — a rung with vol only is real data and must not
+    // be swallowed by the empty state (`shortestNonNullRung` looks at price alone).
+    const regime: RegimeTimeframes = {
+      '15m': { price_regime: null, vol_regime: 'QUIET', returns_points: null, range_points: null },
+    };
+    const { container } = inRouter(<RegimeModule regime={regime} />);
+    expect(container.querySelector('.rgtable')).not.toBeNull();
+    expect(container.textContent).toContain('○ QUIET');
+    expect(container.textContent).not.toContain('market closed');
+  });
 });
 
 describe('CobModule', () => {
