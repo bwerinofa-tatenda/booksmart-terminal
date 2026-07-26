@@ -68,6 +68,7 @@ services/rithmic-bridge/**/obj/
 Thumbs.db
 
 docs/*
+!docs/work-inventory.md
 !docs/deploy-notes.md
 !docs/large-trade-alert-sprint-plan.md
 !docs/ohlcv-bars-sprint-plan.md
@@ -98,3 +99,5 @@ docs/*
 !docs/frontend-v2-mockup.html
 !docs/frontend-v2-sprint-state.md
 !docs/frontend-v2-run-report.md
+!docs/documentation/
+!docs/documentation/**

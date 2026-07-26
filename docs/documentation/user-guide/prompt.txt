@@ -1,0 +1,17 @@
+This prompt will be run to generate the contents section by section:
+
+Using the approved outline at docs/table-of-contents.md and the project 
+source files, write **Section [N] — [Section Title]** of the BookSmart 
+User Guide.
+
+Tone: modern, practical, and direct. Written for a trader who understands 
+markets but is new to BookSmart.
+
+For each sub-section (N.1, N.2, etc.) in this section:
+- **What it is:** What this feature or element does and why it matters.
+- **How to use it:** Step-by-step interaction, referencing exact UI element 
+  names in bold (e.g., **Chart Settings**, **VPIN Monitor**).
+- **Pro Tip:** One sharp, practical tip to get more value from the feature.
+
+Format in Markdown. Use headers (##, ###) matching the outline numbering.
+Save the output to docs/user-guide/ug-[NN]-[slug].md.

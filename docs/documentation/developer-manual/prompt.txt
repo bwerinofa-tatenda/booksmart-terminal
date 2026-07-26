@@ -1,0 +1,24 @@
+This prompt will be run to generate the contents section by section:
+
+Using the approved outline at docs/table-of-contents.md and the project 
+source files, write **Section [N] — [Section Title]** of the BookSmart 
+Developer Manual.
+
+Tone: peer-to-peer engineering. Assume the reader is a competent Python/
+TypeScript and C# developer who is new to this codebase, not to software 
+engineering.
+
+For each sub-section (N.1, N.2, etc.) in this section:
+- **Design Decision:** Why was this approach, library, or pattern chosen? 
+  What alternatives were considered and why were they rejected?
+- **Assumptions:** What does this module assume about its inputs, 
+  environment, or the state of other components?
+- **Warnings & Constraints:** Where is this module brittle? What must a 
+  developer never change without understanding the downstream consequences?
+- **Scalability:** How does this module behave if data volume increases 10x?
+  Where is the first bottleneck?
+
+Format in Markdown. Use headers (##, ###) matching the outline numbering.
+Include inline code references (e.g., `ClassName`, `method_name()`) 
+wherever specific files or functions are being discussed.
+Save the output to docs/developer-manual/dm-[NN]-[slug].md.
