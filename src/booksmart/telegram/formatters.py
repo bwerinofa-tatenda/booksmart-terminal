@@ -136,10 +136,6 @@ def _format_signed_decimal(value: object, decimals: int) -> str:
     return f"{number:+.{decimals}f}"
 
 
-def _format_contracts(value: int | float) -> str:
-    return f"{int(round(value)):,} contracts"
-
-
 def _format_seconds(seconds: float) -> str:
     """Render a duration in seconds as a compact human-readable string.
 

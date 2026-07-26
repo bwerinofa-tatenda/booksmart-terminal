@@ -75,10 +75,6 @@ export function restoredAsOf(
   return oldest;
 }
 
-export function useRestoredAsOf(product: ProductId): number | null {
-  return useStalenessStore((s) => restoredAsOf(s.byProduct, product));
-}
-
 /**
  * The full eventType → data-epoch map for a product, or `undefined` when nothing it
  * has seen is restored.

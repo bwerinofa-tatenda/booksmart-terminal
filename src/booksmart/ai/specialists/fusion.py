@@ -498,17 +498,6 @@ def render_panel_block(fusion: FusionPanel, panel) -> str:
 # ── Directive validation (FORK 1) ────────────────────────────────────────────
 
 
-class DirectiveMismatch(Exception):
-    """The brain's ``dimensions_aligned`` disagreed with the code-owned count."""
-
-    def __init__(self, brain_count: int | None, code_count: int) -> None:
-        self.brain_count = brain_count
-        self.code_count = code_count
-        super().__init__(
-            f"brain dimensions_aligned={brain_count} != code count={code_count}"
-        )
-
-
 @dataclass(frozen=True)
 class DirectiveValidation:
     """Outcome of validating a brain directive against the code-owned count.

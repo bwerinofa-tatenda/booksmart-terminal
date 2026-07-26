@@ -152,8 +152,12 @@ def unframe(data: bytes) -> bytes:
 # ---------------------------------------------------------------------------
 
 
-async def scan_gateway(gw_host: str, port: int, target_system: str, ssl_ctx) -> list[str]:
-    """Query a gateway for available systems. Returns list of system names."""
+async def scan_gateway(gw_host: str, port: int, ssl_ctx) -> list[str]:
+    """Query a gateway for available systems. Returns list of system names.
+
+    Takes no target system: it reports everything the gateway advertises, and the
+    caller decides whether the one it wants is in the list.
+    """
     uri = f"wss://{gw_host}:{port}/"
     # Try strict SSL first, then relaxed (for hostname mismatch)
     for ctx in [ssl_ctx, None]:
@@ -238,7 +242,7 @@ async def test_connection():
             print()
             tasks = []
             for gw_host, label in GATEWAYS:
-                tasks.append((gw_host, label, scan_gateway(gw_host, port, system, ssl_ctx)))
+                tasks.append((gw_host, label, scan_gateway(gw_host, port, ssl_ctx)))
 
             for gw_host, label, coro in tasks:
                 gw_systems = await coro

@@ -1401,7 +1401,6 @@ class AIOrchestrator:
     async def generate_signal(
         self,
         instrument: str,
-        slot_number: int | None = None,
         *,
         specialist_panel: str = "",
         macro_brief_override: tuple[str, "ParsedBrief | None"] | None = None,
