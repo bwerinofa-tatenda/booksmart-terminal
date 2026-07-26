@@ -1,6 +1,8 @@
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
+from telegram.constants import ParseMode
+
 from booksmart.core.types import BBOEvent
 from booksmart.feeds.rithmic.order_book import OrderBook
 from booksmart.main import (
@@ -23,6 +25,7 @@ from booksmart.main import (
     _weekly_brief_catch_up_is_cooling_down,
     _weekly_market_brief_due,
 )
+from booksmart.telegram.rendering import TelegramMessage
 
 
 def _utc(hour: int, minute: int = 0) -> datetime:
@@ -451,7 +454,9 @@ async def test_broadcast_liquidity_posts_threads_volume_profile_footer():
     )
 
     payload = bot.key_levels_calls[0]
-    text = payload.text if hasattr(payload, "text") else str(payload)
+    # Not `hasattr(payload, "text") else str(payload)`: that shim is where the
+    # banner defect hid, since it silently accepts a flattened payload.
+    text = payload.text
     assert volume_profile.calls == ["GCM6"]
     assert "Thin zones: 4,496.0" in text
     assert "Untested POCs: 4,488.0 (3d)" in text
@@ -492,6 +497,15 @@ async def test_broadcast_liquidity_posts_skips_key_levels_when_empty():
 
 
 async def test_broadcast_liquidity_posts_prepends_staleness_banner():
+    """The banner must ride along INSIDE the envelope, not flatten it.
+
+    The previous version of this test asserted
+    ``bot.liquidity_calls[0].startswith(...)``, which can only pass when the
+    payload is a bare ``str`` — and it was, because the banner branch used an
+    f-string on a ``TelegramMessage``. That pinned the defect: the operator
+    received the dataclass repr, with ``parse_mode`` dropped, on exactly the
+    branch that fires when the feed is stale. Assert the envelope survives.
+    """
     order_book = _seeded_order_book()
     heatmap = _StubHeatmap([_key_level()])
     bot = _StubBot()
@@ -501,8 +515,12 @@ async def test_broadcast_liquidity_posts_prepends_staleness_banner():
         order_book, heatmap, bot, "GCM6", staleness_banner=banner
     )
 
-    assert bot.liquidity_calls[0].startswith(f"{banner}\n\n")
-    assert bot.key_levels_calls[0].startswith(f"{banner}\n\n")
+    for payload in (bot.liquidity_calls[0], bot.key_levels_calls[0]):
+        assert isinstance(payload, TelegramMessage)
+        assert payload.parse_mode == ParseMode.HTML
+        assert payload.text.startswith(f"{banner}\n\n")
+        # The repr leaking into the message is the whole failure mode.
+        assert "TelegramMessage(" not in payload.text
 
 
 def test_staleness_banner_none_when_age_unknown():

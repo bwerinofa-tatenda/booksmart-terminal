@@ -264,7 +264,7 @@ async def _broadcast_liquidity_posts(
     if cob is not None:
         text = format_liquidity_cob(cob, heatmap.config.tick_size)
         if staleness_banner is not None:
-            text = f"{staleness_banner}\n\n{text}"
+            text = text.with_banner(staleness_banner)
         await bot.broadcast_liquidity_snapshot(text)
     key_levels = await heatmap.get_key_levels(active_symbol)
     if key_levels:
@@ -278,7 +278,7 @@ async def _broadcast_liquidity_posts(
             volume_profile=volume_profile.get_state(active_symbol) if volume_profile else None,
         )
         if staleness_banner is not None:
-            text = f"{staleness_banner}\n\n{text}"
+            text = text.with_banner(staleness_banner)
         await bot.broadcast_key_levels_snapshot(text)
     return key_levels
 
@@ -4655,7 +4655,7 @@ async def main() -> None:
                     text = format_svi_snapshot(svi_update)
                     banner = _feed_staleness_banner()
                     if banner is not None:
-                        text = f"{banner}\n\n{text}"
+                        text = text.with_banner(banner)
                     await bot.broadcast_svi(text)
                     last_sent = now
                     last_sent_svi_timestamp = svi_update.timestamp
@@ -4707,7 +4707,7 @@ async def main() -> None:
                         )
                         banner = _feed_staleness_banner()
                         if banner is not None:
-                            text = f"{banner}\n\n{text}"
+                            text = text.with_banner(banner)
                         await bot.broadcast_delta_snapshot(text)
                         last_sent = now
             except Exception:
@@ -4756,7 +4756,7 @@ async def main() -> None:
                     )
                     banner = _feed_staleness_banner()
                     if banner is not None:
-                        text = f"{banner}\n\n{text}"
+                        text = text.with_banner(banner)
                     await bot.broadcast_hedging(text)
                     last_sent = now
                     idle_logged = False
@@ -4785,7 +4785,7 @@ async def main() -> None:
                             )
                             banner = _feed_staleness_banner()
                             if banner is not None:
-                                text = f"{banner}\n\n{text}"
+                                text = text.with_banner(banner)
                             await bot.broadcast_hedging_0dte(text)
                             last_sent_0dte = now
             except Exception:

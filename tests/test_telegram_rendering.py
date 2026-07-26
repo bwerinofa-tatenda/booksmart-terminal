@@ -87,3 +87,60 @@ def test_split_message_preserves_envelope_options():
     assert [part.text for part in parts] == ["A" * 10, "B" * 10]
     assert all(part.parse_mode == ParseMode.HTML for part in parts)
     assert all(part.disable_web_page_preview is False for part in parts)
+
+
+def test_with_banner_preserves_the_envelope():
+    message = TelegramMessage(
+        f"{bold('DELTA')} body",
+        parse_mode=ParseMode.HTML,
+        disable_web_page_preview=False,
+    )
+
+    banded = message.with_banner("STALE DATA: no market data for 10 min")
+
+    assert banded.text.startswith("STALE DATA: no market data for 10 min\n\n")
+    assert banded.text.endswith(f"{bold('DELTA')} body")
+    assert banded.parse_mode == ParseMode.HTML
+    assert banded.disable_web_page_preview is False
+
+
+def test_with_banner_never_embeds_the_dataclass_repr():
+    """The regression this method exists for.
+
+    ``f"{banner}\n\n{message}"`` yielded the repr of the dataclass and
+    downgraded the result to ``str``, so the operator saw
+    ``TelegramMessage(text='<b>...')`` on precisely the stale-feed branch.
+    """
+    message = TelegramMessage("<b>hi</b>", parse_mode=ParseMode.HTML)
+
+    banded = message.with_banner("STALE")
+
+    assert "TelegramMessage(" not in banded.text
+    assert "parse_mode=" not in banded.text
+    assert isinstance(banded, TelegramMessage)
+
+
+def test_with_banner_escapes_the_banner_in_html_mode():
+    message = TelegramMessage("body", parse_mode=ParseMode.HTML)
+
+    banded = message.with_banner("stale & <frozen>")
+
+    # Unescaped, this would fail the whole send with a BadRequest.
+    assert banded.text.startswith("stale &amp; &lt;frozen&gt;\n\n")
+
+
+def test_with_banner_leaves_the_banner_verbatim_when_not_html():
+    message = TelegramMessage("body", parse_mode=None)
+
+    banded = message.with_banner("stale & <frozen>")
+
+    assert banded.text.startswith("stale & <frozen>\n\n")
+    assert banded.parse_mode is None
+
+
+def test_with_banner_does_not_mutate_the_original():
+    message = TelegramMessage("body", parse_mode=ParseMode.HTML)
+
+    message.with_banner("STALE")
+
+    assert message.text == "body"

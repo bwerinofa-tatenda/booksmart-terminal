@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from html import escape as _escape
 from typing import Iterable, Literal, Sequence
 from urllib.parse import urlparse
@@ -17,6 +17,23 @@ class TelegramMessage:
     text: str
     parse_mode: str | None = ParseMode.HTML
     disable_web_page_preview: bool = True
+
+    def with_banner(self, banner: str) -> TelegramMessage:
+        """Return a copy with a PLAIN-TEXT ``banner`` prepended, parse mode intact.
+
+        Exists because ``f"{banner}\\n\\n{message}"`` does the wrong thing here and
+        does it silently: this is a dataclass with no ``__str__``, so the f-string
+        interpolates its *repr* — the operator receives
+        ``TelegramMessage(text='<b>…', parse_mode='HTML', …)`` instead of the
+        message — and the result is a plain ``str``, so ``parse_mode`` is dropped
+        as well. Both failures land only on the banner branch, i.e. only when the
+        feed is already degraded and the message matters most.
+
+        The banner is escaped rather than trusted: it is plain text by contract,
+        and in HTML mode a bare ``&`` or ``<`` in it would fail the whole send.
+        """
+        prefix = escape_html(banner) if self.parse_mode == ParseMode.HTML else banner
+        return replace(self, text=f"{prefix}\n\n{self.text}")
 
 
 def escape_html(value: object) -> str:

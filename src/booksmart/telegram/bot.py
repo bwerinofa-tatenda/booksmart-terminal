@@ -600,10 +600,10 @@ class BookSmartBot:
         never routes through ``broadcast_signal`` (that would hit signal formatting)."""
         await self._send_to_topic(self.signals_thread_id, text)
 
-    async def broadcast_liquidity_snapshot(self, text: str) -> None:
+    async def broadcast_liquidity_snapshot(self, text: str | TelegramMessage) -> None:
         await self._send_to_topic(self.liquidity_thread_id, text)
 
-    async def broadcast_key_levels_snapshot(self, text: str) -> None:
+    async def broadcast_key_levels_snapshot(self, text: str | TelegramMessage) -> None:
         await self._send_to_topic(self.key_levels_thread_id, text)
 
     async def broadcast_level_reaction(self, event: object) -> None:
@@ -611,20 +611,20 @@ class BookSmartBot:
         text = format_level_reaction(event) if hasattr(event, "state") else str(event)
         await self._send_to_topic(self.key_levels_thread_id, text)
 
-    async def broadcast_svi(self, text: str) -> None:
+    async def broadcast_svi(self, text: str | TelegramMessage) -> None:
         await self._send_to_topic(self.svi_thread_id, text)
 
-    async def broadcast_delta_snapshot(self, text: str) -> None:
+    async def broadcast_delta_snapshot(self, text: str | TelegramMessage) -> None:
         await self._send_to_topic(self.delta_thread_id, text)
 
 
-    async def broadcast_liquidity_marker(self, text: str) -> None:
+    async def broadcast_liquidity_marker(self, text: str | TelegramMessage) -> None:
         await self._send_to_topic(self.liquidity_marker_thread_id, text)
 
-    async def broadcast_hedging(self, text: str) -> None:
+    async def broadcast_hedging(self, text: str | TelegramMessage) -> None:
         await self._send_to_topic(self.hedging_thread_id, text)
 
-    async def broadcast_hedging_0dte(self, text: str) -> None:
+    async def broadcast_hedging_0dte(self, text: str | TelegramMessage) -> None:
         # Disabled until the 0DTE thread id is configured — keeps prod silent
         # until TELEGRAM_HEDGING_0DTE_THREAD_ID is set in the env.
         if not self.hedging_0dte_thread_id:
@@ -632,19 +632,19 @@ class BookSmartBot:
             return
         await self._send_to_topic(self.hedging_0dte_thread_id, text)
 
-    async def broadcast_large_trade(self, text: str) -> None:
+    async def broadcast_large_trade(self, text: str | TelegramMessage) -> None:
         await self._send_to_topic(self.large_trades_thread_id, text)
 
-    async def broadcast_absorption(self, text: str) -> None:
+    async def broadcast_absorption(self, text: str | TelegramMessage) -> None:
         await self._send_to_topic(self.absorption_thread_id, text)
 
-    async def broadcast_sweep(self, text: str) -> None:
+    async def broadcast_sweep(self, text: str | TelegramMessage) -> None:
         await self._send_to_topic(self.absorption_thread_id, text)
 
-    async def broadcast_svi_alert(self, text: str) -> None:
+    async def broadcast_svi_alert(self, text: str | TelegramMessage) -> None:
         await self.broadcast_svi(text)
 
-    async def broadcast_uoa(self, text: str) -> None:
+    async def broadcast_uoa(self, text: str | TelegramMessage) -> None:
         await self._send_to_topic(self.uoa_thread_id, text)
 
     async def broadcast_brief_alert(self, text: str | TelegramMessage) -> None:
@@ -657,10 +657,10 @@ class BookSmartBot:
             self.briefs_thread_id, format_brief_message(text, title=self.brief_title)
         )
 
-    async def broadcast_news(self, text: str) -> None:
+    async def broadcast_news(self, text: str | TelegramMessage) -> None:
         await self._send_to_topic(self.news_thread_id, text)
 
-    async def broadcast_monitoring(self, text: str) -> None:
+    async def broadcast_monitoring(self, text: str | TelegramMessage) -> None:
         await self._send_to_topic(self.monitoring_thread_id, text)
 
     async def broadcast_to_all_threads(self, text: str | TelegramMessage) -> None:
