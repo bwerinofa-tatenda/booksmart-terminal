@@ -536,10 +536,16 @@ def format_signal(signal: dict[str, Any]) -> TelegramMessage:
         prefix = f"REVERSAL {signal_type} SIGNAL"
     else:
         prefix = "LOW SIGNAL" if is_low else "SIGNAL"
+    # Direction glyph, not a topic badge: the point is telling long from short at
+    # a glance in a list of signals. Anything that is not LONG/SHORT gets the
+    # neutral marker rather than defaulting to one of the two directions — an
+    # UNKNOWN signal_type reaching here (old persisted payloads do) must not read
+    # as a long.
+    direction = {"LONG": "🟢", "SHORT": "🔴"}.get(str(signal_type).upper(), "⚪")
     if signal_id:
-        header = bold(f"{prefix} {signal_id} - {signal_type} {instrument}")
+        header = f"{direction} " + bold(f"{prefix} {signal_id} - {signal_type} {instrument}")
     else:
-        header = bold(f"{prefix} - {signal_type} {instrument}")
+        header = f"{direction} " + bold(f"{prefix} - {signal_type} {instrument}")
 
     lines = [
         header,
@@ -580,9 +586,9 @@ def format_signal(signal: dict[str, Any]) -> TelegramMessage:
 def format_signal_update(event: SignalUpdated) -> TelegramMessage:
     # Events persisted before instrument/signal_type were carried keep the id-only header.
     if event.signal_type and event.instrument:
-        header = bold(f"SIGNAL UPDATE - {event.signal_id} {event.signal_type} {event.instrument}")
+        header = "🔄 " + bold(f"SIGNAL UPDATE - {event.signal_id} {event.signal_type} {event.instrument}")
     else:
-        header = bold(f"SIGNAL UPDATE - {event.signal_id}")
+        header = "🔄 " + bold(f"SIGNAL UPDATE - {event.signal_id}")
     lines = [
         header,
         field("Update", _clean_label(event.update_type)),
@@ -1082,15 +1088,19 @@ def _format_brief_body(content: str, *, title: str) -> str:
 
 def format_brief_message(content: str, *, title: str = "GOLD MARKET BRIEF") -> TelegramMessage:
     body = _format_brief_body(content, title=title)
+    # Built once so both branches carry the glyph. The second return is the
+    # ordinary path — a brief that actually has content — so glyphing only the
+    # first would badge empty briefs and leave every real one bare.
+    header = "📝 " + bold(title)
     if not body:
-        return _html_message([bold(title), field("Status", "No brief content")])
-    return _html_message([bold(title), "", body])
+        return _html_message([header, field("Status", "No brief content")])
+    return _html_message([header, "", body])
 
 
 def format_brief_fallback_alert(alert_text: str) -> TelegramMessage:
     raw = str(alert_text or "").strip()
     if not raw:
-        return _html_message([bold("MARKET BRIEF ALERT"), field("Status", "Fallback provider used")])
+        return _html_message(["⚠️ " + bold("MARKET BRIEF ALERT"), field("Status", "Fallback provider used")])
 
     match = _BRIEF_FALLBACK_PATTERN.search(" ".join(raw.split()))
     if match is None:
@@ -1101,14 +1111,14 @@ def format_brief_fallback_alert(alert_text: str) -> TelegramMessage:
         # nobody is looking at.
         return _html_message(
             [
-                bold("MARKET BRIEF ALERT"),
+                "⚠️ " + bold("MARKET BRIEF ALERT"),
                 preformatted(_strip_brief_title(raw, "MARKET BRIEF ALERT")),
             ]
         )
 
     return _html_message(
         [
-            bold("MARKET BRIEF ALERT"),
+            "⚠️ " + bold("MARKET BRIEF ALERT"),
             field(
                 "Primary",
                 f"{match.group('primary_provider')} ({match.group('primary_model')})",
@@ -1132,7 +1142,7 @@ def format_armed_setup_advisory(payload: dict[str, Any]) -> TelegramMessage:
     """
     direction = str(payload.get("direction") or "").upper() or "?"
     lines = [
-        bold(f"ARMED SETUP — WATCHING {direction}"),
+        "🎯 " + bold(f"ARMED SETUP — WATCHING {direction}"),
         italic("Not a trade signal — watching for activation"),
     ]
 
@@ -1290,7 +1300,7 @@ def format_weekly_macro_releases(
     if not events:
         return _html_message(
             [
-                bold("MACRO RELEASES (THIS WEEK)"),
+                "🗓️ " + bold("MACRO RELEASES (THIS WEEK)"),
                 # No "USD": S41 widened the calendar to USD/EUR/GBP/JPY, so
                 # neither line can claim the events it is describing are US.
                 field("Status", "No high-impact releases scheduled."),
@@ -1309,7 +1319,7 @@ def format_weekly_macro_releases(
     dropped = len(sorted_events) - len(selected)
 
     lines = [
-        bold("MACRO RELEASES (THIS WEEK)"),
+        "🗓️ " + bold("MACRO RELEASES (THIS WEEK)"),
         field("Upcoming high-impact events", len(selected)),
     ]
     for index, event in enumerate(selected, start=1):
@@ -1328,7 +1338,7 @@ def format_weekly_macro_releases(
 def format_macro_release_update(event: dict[str, Any]) -> TelegramMessage:
     return _html_message(
         [
-            bold("MACRO RELEASE UPDATE"),
+            "🗓️ " + bold("MACRO RELEASE UPDATE"),
             "",
             *_macro_event_card(event, include_actual=True),
         ]
@@ -1340,10 +1350,10 @@ def format_breaking_news_digest(
     max_items: int = 8,
 ) -> TelegramMessage:
     if not news_items:
-        return _html_message([bold("BREAKING NEWS"), field("Status", "No headlines captured.")])
+        return _html_message(["📰 " + bold("BREAKING NEWS"), field("Status", "No headlines captured.")])
 
     selected = news_items[:max(1, max_items)]
-    lines = [bold("BREAKING NEWS"), field("Latest headlines", len(selected))]
+    lines = ["📰 " + bold("BREAKING NEWS"), field("Latest headlines", len(selected))]
 
     for index, item in enumerate(selected, start=1):
         published = f"{_format_time(item.get('date'))} CAT"
@@ -1360,7 +1370,7 @@ def format_breaking_news_digest(
 def format_monitoring_started(now: datetime, feed_mode: str) -> TelegramMessage:
     return _html_message(
         [
-            bold("BOOKSMART STARTED"),
+            "▶️ " + bold("BOOKSMART STARTED"),
             field("Time", f"{_format_time(now)} CAT"),
             field("Feed mode", feed_mode),
         ]
@@ -1370,16 +1380,22 @@ def format_monitoring_started(now: datetime, feed_mode: str) -> TelegramMessage:
 def format_monitoring_stopped(now: datetime) -> TelegramMessage:
     return _html_message(
         [
-            bold("BOOKSMART STOPPING"),
+            "⏹️ " + bold("BOOKSMART STOPPING"),
             field("Time", f"{_format_time(now)} CAT"),
         ]
     )
 
 
 def format_monitoring_alert(severity: str, alert_message: str) -> TelegramMessage:
+    upper = str(severity).upper()
+    # Severity glyph, so a CRITICAL is distinguishable from an INFO in the
+    # notification preview without reading the word. An unrecognised severity
+    # falls back to the warning glyph rather than the calm one: an alert nobody
+    # anticipated should not look quieter than one that was.
+    glyph = {"INFO": "ℹ️", "WARNING": "⚠️", "CRITICAL": "⛔"}.get(upper, "⚠️")
     return _html_message(
         [
-            bold(f"MONITORING ALERT - {str(severity).upper()}"),
+            f"{glyph} " + bold(f"MONITORING ALERT - {upper}"),
             preformatted(alert_message),
         ]
     )
@@ -1407,7 +1423,7 @@ def format_monitoring_heartbeat(
     )
     return _html_message(
         [
-            bold("BOOKSMART ALIVE"),
+            "✅ " + bold("BOOKSMART ALIVE"),
             field("Time", f"{_format_time(now)} CAT"),
             preformatted(render_table(["Metric", "Value"], rows, alignments=["left", "right"])),
         ]
@@ -1526,7 +1542,7 @@ def format_signal_stats(summary: dict[str, Any]) -> TelegramMessage:
     veto_reasons = summary.get("veto_reasons") or {}
 
     lines: list[str] = [
-        bold("SIGNAL STATS"),
+        "📈 " + bold("SIGNAL STATS"),
         field("Window", window),
         field("Total attempts", f"{total:,}"),
     ]
@@ -1643,7 +1659,7 @@ def _append_lifecycle_block(lines: list[str], lifecycle: dict[str, Any] | None) 
 def format_signal_stats_invalid_window() -> TelegramMessage:
     return _html_message(
         [
-            bold("SIGNAL STATS"),
+            "⚠️ " + bold("SIGNAL STATS"),
             field(
                 "Status",
                 "Invalid window. Use /signal_stats [Nh|Nd] (e.g. /signal_stats 6h)",
@@ -1675,7 +1691,7 @@ def _format_window_endpoint(value: object) -> str:
 def format_market_closed(reason_type: str, name: str, next_open: str | None) -> TelegramMessage:
     reason_label = f"{name} (CME Holiday)" if reason_type == "holiday" else name
     lines = [
-        bold("MARKET CLOSED"),
+        "🔕 " + bold("MARKET CLOSED"),
         "",
         field("Reason", reason_label),
     ]
@@ -1688,7 +1704,7 @@ def format_market_closed(reason_type: str, name: str, next_open: str | None) -> 
 
 def format_market_open(product_label: str) -> TelegramMessage:
     lines = [
-        bold("MARKET OPEN"),
+        "🔔 " + bold("MARKET OPEN"),
         "",
         f"{product_label} futures trading has resumed. Feeds reconnecting.",
     ]
