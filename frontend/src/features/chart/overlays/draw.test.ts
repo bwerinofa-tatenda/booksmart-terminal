@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { defaultOverlayFlags, type DrawContext, type MinuteBar, type OverlayFlags } from '../engine/types';
+import {
+  defaultOverlayFlags,
+  type ChartTokens,
+  type DrawContext,
+  type MinuteBar,
+  type OverlayFlags,
+} from '../engine/types';
 import { makeLargeTradesOverlay } from './largeTrades';
 import { drawLevelLines } from '../engine/levelsOverlay';
 import type { LevelLine, LevelsData } from '../engine/types';
@@ -58,7 +64,11 @@ function spyCtx() {
   };
 }
 
-function dc(ctx: CanvasRenderingContext2D, ov: Partial<OverlayFlags>): DrawContext {
+function dc(
+  ctx: CanvasRenderingContext2D,
+  ov: Partial<OverlayFlags>,
+  colorOverrides: Partial<ChartTokens> = {},
+): DrawContext {
   return {
     ctx,
     W: 800,
@@ -84,6 +94,7 @@ function dc(ctx: CanvasRenderingContext2D, ov: Partial<OverlayFlags>): DrawConte
       acc: '#ffaa00',
       bg3: '#222222',
       warn: '#cc8800',
+      ...colorOverrides,
     },
     decimals: 1,
     levels: null,
@@ -137,6 +148,119 @@ describe('largeTrades overlay (D10)', () => {
       gear: ltGear({ sizeMode: 'static', staticPx: 9 }),
     })).draw(dc(s.ctx, { lt: true }));
     expect(s.arcs[0]).toBe(9);
+  });
+
+  describe('follow-through star (operator 2026-07-26)', () => {
+    const ftMark = (volume: number, ts: number, id: string, side: 'B' | 'S' = 'B') => ({
+      ts,
+      tradeId: id,
+      price: 2650,
+      volume,
+      side,
+      threshold: 10,
+    });
+
+    /**
+     * The x of every star's TOP vertex — a 5-point star's path starts there, so it
+     * pins the centre and the radius at once. Matched on y with a tolerance because
+     * `cos(-π/2)` is 2.6e-16 rather than 0, which puts the x a hair off the centre.
+     */
+    const starTopXs = (s: ReturnType<typeof spyCtx>) =>
+      s.moves.filter((p) => Math.abs(p.y - (2650 - 4.2)) < 1e-9).map((p) => p.x);
+
+    /** Draw one FT mark and hand back the spy. `X = i2x(0) = 0`, `Y = px2y(2650)`. */
+    function drawOne(colorOverrides: Partial<ChartTokens> = {}, side: 'B' | 'S' = 'B') {
+      const s = spyCtx();
+      makeLargeTradesOverlay(() => ({
+        marks: [ftMark(100, 150, 'a', side)],
+        ftIds: new Set(['a']),
+        gear: ltGear(),
+      })).draw(dc(s.ctx, { lt: true }, colorOverrides));
+      return s;
+    }
+
+    it('draws a star at the bubble CENTRE instead of the FT text below it', () => {
+      const s = drawOne();
+      // The old badge was `fillText('FT', X, Y + r + 8)` — outside the bubble, and at
+      // 7.5px unreadable at the sizes these bubbles actually render.
+      expect(s.texts).not.toContain('FT');
+      expect(starTopXs(s)).toHaveLength(1);
+      expect(starTopXs(s)[0]).toBeCloseTo(0, 6); // x = X, the bubble's own centre
+    });
+
+    it('keeps the star the SAME size on a small and a large bubble', () => {
+      // Operator: "their size will be static". The bubble radius already carries
+      // magnitude; a second size channel on top of it would compete with that.
+      const s = spyCtx();
+      makeLargeTradesOverlay(() => ({
+        marks: [ftMark(100, 150, 'big'), ftMark(25, 250, 'small')],
+        ftIds: new Set(['big', 'small']),
+        gear: ltGear(),
+      })).draw(dc(s.ctx, { lt: true }));
+      expect([...s.arcs].sort((a, b) => a - b)).toEqual([11, 22]); // bubbles DO differ
+      const tops = starTopXs(s).sort((a, b) => a - b);
+      expect(tops).toHaveLength(2); // ...both stars sit at the same offset from centre
+      expect(tops[0]).toBeCloseTo(0, 6);
+      expect(tops[1]).toBeCloseTo(10, 6);
+    });
+
+    it('is much LIGHTER than the bubble on a dark theme', () => {
+      // Nothing else sets fillStyle after the star, so the trailing value is its
+      // colour. `#00ff00` pushed 60% toward white.
+      expect(drawOne({ bg: '#0A0B0D' }).ctx.fillStyle).toBe('rgb(153,255,153)');
+    });
+
+    it('is much DARKER than the bubble on a light theme', () => {
+      // Same hue, driven the other way: 55% toward black. The operator's objection
+      // was that an equal-tone star vanishes into the bubble it sits on.
+      expect(drawOne({ bg: '#F4F4F1' }).ctx.fillStyle).toBe('rgb(0,115,0)');
+    });
+
+    it('takes the hue from the PRINT SIDE, not the accent', () => {
+      expect(drawOne({ bg: '#0A0B0D' }, 'S').ctx.fillStyle).toBe('rgb(255,153,153)'); // bear
+    });
+
+    it('falls back to the raw side colour when the surface token is not hex', () => {
+      // A missing custom property reads as '' — the star must still be drawn in a
+      // real colour rather than silently becoming `rgb(NaN,...)` and disappearing.
+      const s = drawOne({ bg: '', bull: 'not-a-hex' });
+      expect(s.ctx.fillStyle).toBe('not-a-hex');
+      expect(starTopXs(s)).toHaveLength(1);
+    });
+
+    it('never draws a star wider than the bubble it annotates', () => {
+      // "Static size (px)" has min=0, so a 2px bubble is one keystroke away; a fixed
+      // 4.2px star there would be 4× the mark. Static everywhere real sizes live.
+      const s = spyCtx();
+      makeLargeTradesOverlay(() => ({
+        marks: [ftMark(100, 150, 'a')],
+        ftIds: new Set(['a']),
+        gear: ltGear({ sizeMode: 'static', staticPx: 2 }),
+      })).draw(dc(s.ctx, { lt: true }));
+      expect(s.arcs[0]).toBe(2);
+      expect(s.moves.filter((p) => Math.abs(p.y - (2650 - 2)) < 1e-9)).toHaveLength(1);
+    });
+
+    it('draws no star when the gear toggle is off', () => {
+      const s = spyCtx();
+      makeLargeTradesOverlay(() => ({
+        marks: [ftMark(100, 150, 'a')],
+        ftIds: new Set(['a']),
+        gear: ltGear({ ftBadges: false }),
+      })).draw(dc(s.ctx, { lt: true }));
+      expect(starTopXs(s)).toHaveLength(0);
+    });
+
+    it('draws no star on a bubble that is not a follow-through', () => {
+      const s = spyCtx();
+      makeLargeTradesOverlay(() => ({
+        marks: [ftMark(100, 150, 'a')],
+        ftIds: new Set(['someone-else']),
+        gear: ltGear(),
+      })).draw(dc(s.ctx, { lt: true }));
+      expect(s.arcs).toHaveLength(1); // the bubble is still there
+      expect(starTopXs(s)).toHaveLength(0);
+    });
   });
 });
 

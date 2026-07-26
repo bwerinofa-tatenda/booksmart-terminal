@@ -246,7 +246,7 @@ function renderGear(
           />
           <Check
             id="ltg-ft"
-            label="Follow-through badges"
+            label="Follow-through stars"
             checked={s.largeTradesGear.ftBadges}
             onChange={(v) => setGear(product, 'largeTradesGear', { ftBadges: v })}
           />
