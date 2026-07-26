@@ -1,6 +1,9 @@
+import re
+
 from telegram.constants import ParseMode
 
 from booksmart.telegram.rendering import (
+    DEFAULT_MESSAGE_MAX_CHARS,
     TelegramMessage,
     bold,
     code,
@@ -13,6 +16,24 @@ from booksmart.telegram.rendering import (
     split_message,
     split_text,
 )
+
+
+def _assert_balanced(part: str) -> None:
+    """Fail if ``part`` opens a tag it does not close (or vice versa).
+
+    This is the exact property Telegram enforces per message: an unbalanced
+    entity fails the whole send with a 400 and the part is dropped (#96).
+    """
+    stack: list[str] = []
+    for match in re.finditer(r"<(/?)([a-zA-Z][a-zA-Z0-9-]*)(?:\s[^<>]*)?>", part):
+        if match.group(1):
+            assert stack and stack[-1] == match.group(2), (
+                f"unmatched </{match.group(2)}> in part: {part[:80]!r}..."
+            )
+            stack.pop()
+        else:
+            stack.append(match.group(2))
+    assert not stack, f"unclosed {stack} at end of part: ...{part[-80:]!r}"
 
 
 def test_escape_helpers_escape_dynamic_text():
@@ -73,6 +94,77 @@ def test_split_text_prefers_section_boundaries():
     parts = split_text("Alpha\n\nBeta\n\nGamma", max_chars=13)
 
     assert parts == ["Alpha\n\nBeta", "Gamma"]
+
+
+def test_split_text_closes_and_reopens_a_pre_block_spanning_parts():
+    # The #96 shape measured live: a signal's unbounded reasoning wrapped in
+    # <pre> pushes the body past one message. The old splitter shipped part 1
+    # with <pre> left open and part 2 with a bare </pre>; Telegram 400-dropped
+    # BOTH — silently, and on exactly the long, high-value signals.
+    prose = " ".join(f"word{index}" for index in range(900))
+    text = f"{bold('SIGNAL 418 - LONG GC')}\n{preformatted(prose)}"
+
+    parts = split_text(text)
+
+    assert len(parts) >= 2
+    for part in parts:
+        _assert_balanced(part)
+        assert len(part) <= DEFAULT_MESSAGE_MAX_CHARS
+    # The boundary search cuts at the newline after the title first (that part
+    # carries no open tag), then the <pre> block spans every remaining part —
+    # each must close it at its end and the next must reopen it at its start.
+    pre_parts = [part for part in parts if "word" in part]
+    assert len(pre_parts) >= 2
+    for part in pre_parts:
+        assert part.startswith("<pre>")
+        assert part.endswith("</pre>")
+    # No content is lost to the balancing.
+    joined = re.sub(r"</?pre>", "", "".join(parts))
+    assert "word0" in joined
+    assert "word899" in joined
+
+
+def test_split_text_reopens_nested_tags_innermost_last():
+    text = "<b><i>" + "alpha beta " * 6 + "</i></b>"
+
+    parts = split_text(text, max_chars=40)
+
+    assert len(parts) >= 2
+    for part in parts:
+        _assert_balanced(part)
+        assert len(part) <= 40
+    assert parts[0].endswith("</i></b>")
+    assert parts[1].startswith("<b><i>")
+
+
+def test_split_text_reopens_links_with_attributes_intact():
+    label = "very long headline text " * 8
+    text = f'<a href="https://example.com/x?a=1&amp;b=2">{label}</a>'
+
+    parts = split_text(text, max_chars=90)
+
+    assert len(parts) >= 2
+    for part in parts:
+        _assert_balanced(part)
+    # The reopened tag must keep its href — a bare <a> loses the link.
+    assert parts[1].startswith('<a href="https://example.com/x?a=1&amp;b=2">')
+
+
+def test_split_text_without_balancing_never_invents_tags():
+    parts = split_text("keep <this literally " + "x" * 30, max_chars=20, balance_html=False)
+
+    assert all("</" not in part for part in parts)
+
+
+def test_split_message_balances_html_mode_only():
+    html = TelegramMessage(
+        f"{bold('HEDGING')}\n{preformatted('n ' * 2600)}", parse_mode=ParseMode.HTML
+    )
+    for part in split_message(html):
+        _assert_balanced(part.text)
+
+    plain = TelegramMessage("z " * 2500 + "tail <b", parse_mode=None)
+    assert all("</" not in part.text for part in split_message(plain))
 
 
 def test_split_message_preserves_envelope_options():

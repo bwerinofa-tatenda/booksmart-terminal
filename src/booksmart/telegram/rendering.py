@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, replace
 from html import escape as _escape
 from typing import Iterable, Literal, Sequence
@@ -134,22 +135,59 @@ def render_table(
     return "\n".join(lines)
 
 
-def split_text(text: str, *, max_chars: int = DEFAULT_MESSAGE_MAX_CHARS) -> list[str]:
+_HTML_TAG_RE = re.compile(r"<(/?)([a-zA-Z][a-zA-Z0-9-]*)(\s[^<>]*)?>")
+
+
+def _open_tags(text: str) -> list[tuple[str, str]]:
+    """Stack of tags still open at the end of ``text``.
+
+    Entries are ``(name, full_opening_tag)`` so a reopen keeps attributes
+    (``<a href="...">``). The input is our own generated HTML — every helper
+    escapes dynamic text, so a literal ``<`` in content arrives as ``&lt;`` and
+    only real tags match. A stray close that does not match the innermost open
+    tag is ignored rather than trusted.
+    """
+    stack: list[tuple[str, str]] = []
+    for match in _HTML_TAG_RE.finditer(text):
+        name = match.group(2).lower()
+        if match.group(1):
+            if stack and stack[-1][0] == name:
+                stack.pop()
+        else:
+            stack.append((name, match.group(0)))
+    return stack
+
+
+def split_text(
+    text: str,
+    *,
+    max_chars: int = DEFAULT_MESSAGE_MAX_CHARS,
+    balance_html: bool = True,
+) -> list[str]:
+    """Split ``text`` into parts of at most ``max_chars``, tag-safe.
+
+    Telegram parses each message independently, so a tag left open at a split
+    boundary makes the API 400 — and DROP — both halves (#96: a long signal's
+    ``<pre>``-wrapped reasoning was exactly this shape). With ``balance_html``
+    every part therefore closes the tags still open at its end and the next
+    part reopens them; the reopened tags are plain text in the remainder, so
+    the following iteration accounts for them naturally. Tag-free text splits
+    exactly as before. Pass ``balance_html=False`` for non-HTML messages, where
+    an angle bracket is literal content and must not be "repaired".
+    """
     if max_chars <= 0:
         raise ValueError("max_chars must be positive")
     if len(text) <= max_chars:
         return [text]
 
-    parts: list[str] = []
-    remaining = text
-    while len(remaining) > max_chars:
-        split_at = remaining.rfind("\n\n", 0, max_chars + 1)
+    def cut(limit: int) -> tuple[str, int]:
+        split_at = remaining.rfind("\n\n", 0, limit + 1)
         if split_at <= 0:
-            split_at = remaining.rfind("\n", 0, max_chars + 1)
+            split_at = remaining.rfind("\n", 0, limit + 1)
         if split_at <= 0:
-            split_at = remaining.rfind(" ", 0, max_chars + 1)
+            split_at = remaining.rfind(" ", 0, limit + 1)
         if split_at <= 0:
-            split_at = max_chars
+            split_at = limit
 
         candidate = remaining[:split_at].rstrip()
         if candidate.rfind("<") > candidate.rfind(">"):
@@ -159,10 +197,39 @@ def split_text(text: str, *, max_chars: int = DEFAULT_MESSAGE_MAX_CHARS) -> list
                 split_at = safe_split
 
         if not candidate:
-            candidate = remaining[:max_chars]
-            split_at = max_chars
-        parts.append(candidate)
-        remaining = remaining[split_at:].lstrip()
+            candidate = remaining[:limit]
+            split_at = limit
+        return candidate, split_at
+
+    parts: list[str] = []
+    remaining = text
+    while len(remaining) > max_chars:
+        candidate, split_at = cut(max_chars)
+
+        closers = ""
+        stack: list[tuple[str, str]] = []
+        if balance_html:
+            stack = _open_tags(candidate)
+            closers = "".join(f"</{name}>" for name, _ in reversed(stack))
+            # The appended closers must not push the part past max_chars. Walk
+            # the budget down and re-derive the cut — shrinking the candidate
+            # moves content into the next part, never drops it. The budget
+            # strictly decreases, so this terminates; in practice one pass
+            # suffices (closers are a few tags at most).
+            budget = max_chars
+            while stack and len(candidate) + len(closers) > max_chars and budget > 1:
+                budget = min(budget - 1, max_chars - len(closers))
+                if budget < 1:
+                    budget = 1
+                candidate, split_at = cut(budget)
+                stack = _open_tags(candidate)
+                closers = "".join(f"</{name}>" for name, _ in reversed(stack))
+
+        parts.append(candidate + closers)
+        rest = remaining[split_at:].lstrip()
+        if stack:
+            rest = "".join(tag for _, tag in stack) + rest
+        remaining = rest
 
     if remaining:
         parts.append(remaining)
@@ -181,5 +248,11 @@ def split_message(
             parse_mode=rendered.parse_mode,
             disable_web_page_preview=rendered.disable_web_page_preview,
         )
-        for part in split_text(rendered.text, max_chars=max_chars)
+        for part in split_text(
+            rendered.text,
+            max_chars=max_chars,
+            # Only HTML mode has tags to balance; in plain mode an angle
+            # bracket is literal operator-visible text.
+            balance_html=rendered.parse_mode == ParseMode.HTML,
+        )
     ]
