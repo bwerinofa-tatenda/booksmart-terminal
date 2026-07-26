@@ -15,14 +15,20 @@ import { useRestoredTypes } from '../store/staleness';
  * It clears per event TYPE as live frames replace the restored ones, and hides
  * entirely once everything on screen is live.
  *
- * ⚠ It is NOT transient today. Measured 2026-07-26 across all three products: since
- * the 2026-07-20 relaunch the ONLY types ever published to the replay ring are
- * `DELTA` and `SVI`. Seven more restore on GC and are never overwritten
- * (`PRICE_TICK`, `KILLZONE_UPDATE`, `REGIME_UPDATE`, `VOLUME_PROFILE`,
- * `COB_SNAPSHOT`, `OPTIONS_LADDER`, `HEDGING_PRESSURE`), and ES/NQ have never
- * published any of them at all — so on GC the badge stands through live trading.
- * That is bug register §S43 / U1, not a badge defect; when the publish side is
- * fixed the badge goes back to being transient on its own with no wording change.
+ * ⚠ On GC it may stand through live trading for one more session, for a reason that
+ * is NOT a publisher fault. The server-side persistence that writes the replay
+ * state file only reached production on 2026-07-24T22:39Z — after that week's last
+ * close — so GC's file is still the fossil the pre-relaunch container left at
+ * 2026-07-19T23:05, and seven types (`PRICE_TICK`, `KILLZONE_UPDATE`,
+ * `REGIME_UPDATE`, `VOLUME_PROFILE`, `COB_SNAPSHOT`, `OPTIONS_LADDER`,
+ * `HEDGING_PRESSURE`) restore from it looking a week old. The publish path itself is
+ * healthy — measured on the surface that was actually live, ES served 517–554-frame
+ * replay rings to clients right through Friday 2026-07-24. The first live session
+ * overwrites the fossil and the badge goes back to being transient by itself, with
+ * no change here. (An earlier revision of this comment asserted the opposite — that
+ * the publishers were dead and ES/NQ had never published anything. That was measured
+ * off the same not-yet-written file and is withdrawn; see
+ * docs/work-inventory-ui-2026-07-26.md U1.)
  *
  * The headline carries the date only. Naming or counting the held feeds was tried
  * and removed at the operator's instruction (2026-07-26): the pill is read as "the

@@ -1,0 +1,417 @@
+# Work Inventory — UI / last-session surfaces (2026-07-26)
+
+**Source:** operator observation list + 4 screenshots, 2026-07-26, with dispositions given the same
+day. Every item below is **operator-approved**; nothing here is speculative scope.
+
+**Relationship to the other documents.** This does **not** supersede `docs/work-inventory.md` — that
+remains the single source of truth for the backend/emission/infra programme. This is a *sprint
+inventory* for one bounded surface: the terminal UI and the "what do we show when the market is
+closed" contract. Defects discovered while measuring it are cross-referenced into
+`docs/bug-register-2026-07-24.md` rather than duplicated.
+
+**Branch:** `main`. **Working tree is shared with a second session** — commit path-scoped, never
+`git add -A`, never stage `docker-compose.yml` (it carries the temporary `RITHMIC_CONTRACT_OVERRIDE`)
+or `docs/frontend-v2-sprint-state.md` (the other session's in-flight file).
+
+---
+
+## 🔴 ~~The single root cause~~ — WITHDRAWN 2026-07-26, read this before picking up any item
+
+> **This section originally claimed seven of GC's nine WebSocket feeds had been frozen since the
+> 2026-07-20 relaunch, and that ES/NQ had never published anything. That is FALSE.** The claim was
+> measured off `ws_replay_state.json`, a file that **was not being written** during the period in
+> question. The publish path was healthy the whole time. The corrected finding is below; the
+> superseded table is kept in the git history of this file, not here, so nobody re-reads it as fact.
+
+**What was actually happening.** The replay-state persistence code (`_resolve_replay_state_path` /
+`_load_state_file` / `_write_state_file`) landed in `e9b013f` on `sprint/frontend-v2`, and reached
+production only with the `075b626` merge deploy. Verified:
+
+```
+git merge-base --is-ancestor e9b013f a27946b  → NOT an ancestor   (a27946b = the 07-20 relaunch)
+git merge-base --is-ancestor e9b013f 075b626  → IS an ancestor    (075b626 = merge, 2026-07-25)
+```
+
+**The relaunch image had no state-file code at all.** The logs agree exactly — in
+`D:/booksmart-data/logs/booksmart.log` the GC process boots eight times between 07-20 and
+2026-07-24T20:16Z and logs `Loaded WS replay state` on **none** of them, although GC's file existed
+on disk from 07-19. The first such line in the file's entire history is:
+
+| | |
+|---|---|
+| GC, first-ever `Loaded WS replay state` | **2026-07-24T22:39Z** (adjacent `monitoring.started` 22:39:46Z) |
+| the boot immediately before it | 2026-07-24T20:16Z — no load line |
+| ES, first-ever load | 2026-07-25T00:46Z |
+
+Friday's close was 21:00Z. **Persistence went live 1h39m after the last session of the week ended**,
+so no live frame has ever had the opportunity to be written to those files. GC's 19-Jul entries are
+a pre-relaunch fossil from the frontend-v2 container; ES/NQ's `DELTA`+`SVI`-only content is
+`ReplaySeeder` output (`backfill/seeder.py:255,263` → the delta/svi trackers → `event_bus.publish`),
+produced at boot, which is why they are stamped at the last *stored* trade.
+
+**The rings themselves were full and live all week.** `_replay_buffer` logs the ring size at every
+client connect. ES, Friday 2026-07-24:
+
+| time | frames served |
+|---|---|
+| 03:53Z | 518 |
+| 07:56Z | 544 |
+| 08:34Z | 554 |
+| 08:51Z | 517 |
+| 20:36Z | 548 |
+
+The `TRADE` ring's `maxlen` is 500 (`websocket/server.py:245`), so a 548-frame serve means TRADE
+alone was essentially full of live trades — on the product the withdrawn section claimed had *never
+published anything*. GC served 756 / 809 / 835 / 1001 over the same period.
+
+**The engines are healthy and so is the publish side.** Friday row counts in the production DB —
+`trades` 857,224 · `delta_metrics` 556,094 · `options_trades` 204,205 · `svi_metrics` 401 ·
+`hedging_pressure` 113 · `volume_profile_snapshots` 6 — are consistent with a working pipeline end to
+end, not with a live compute path feeding a dead publisher.
+
+**Consequences for this sprint:** items 2, 4, 5, 6, 7 and 9 are **not** symptoms of a shared backend
+defect. Each is a UI-side question about what to render when the market is closed and the only frames
+available are restored ones — which is exactly the "market closed → last session" contract in phase C.
+They are now independent items with no phase-A dependency.
+
+**Separate, genuinely dead:** `mbp_snapshots` has `max(ts) = 2026-07-08 13:07` — order-book
+persistence has been down 18 days. That is a *different* gap and is logged as U14 below. It was
+found on a valid surface (the DB) and survives this withdrawal.
+
+---
+
+## ▶ EXECUTION ORDER
+
+Priority delegated to me by the operator and confirmed ("I'll go with your recommendation"). The
+original ordering principle was *fix the source before the symptoms*. **U1 turned out not to be a
+defect** (see the withdrawn section above), so phase A collapses to a verification step and phase C
+loses its dependency — the ordering below is otherwise unchanged, and B was already running in
+parallel.
+
+| phase | items | status | why here |
+|---|---|---|---|
+| **A — source** | U1 | ⚪ **RULED — not a defect.** One re-measure after the next open confirms it. | The premise was measured off a file that was not being written. Nothing to fix. |
+| **B — chrome** | U2, U3, U4, U5 | ✅ U2 ✅ U3 ✅ U4 · U5 in progress | No data dependency, cheap, immediately visible. |
+| **C — the contract** | U6, U7, U8 | pending | The "market closed → last session" principle, applied app-wide. **No longer blocked on A** — these were always UI-side decisions. |
+| **D — structure** | U9 | pending | Self-contained page surgery + two real bugs. |
+| **E — options** | U10, U11 | pending | 0DTE last-session + UOA truncation + the new bias-split analytic. |
+| **F — intel** | U12 | pending | Specialists tab cache. |
+| **G — record** | U13, U14 | pending | Rulings and newly-found defects into the register. |
+
+**Model routing** (per the standing policy): plan at `max` (`opus-planner`) → implement at `high` →
+per-phase review at `xhigh` (`opus-phase-reviewer`) → **two-model council** (`opus-reviewer`) at the
+whole-sprint close. The `xhigh`-implement + council carve-out existed for U1 because it touched the
+live publish path; with U1 ruled out, **no item in this sprint touches backend code** and everything
+remaining is UI-only, so phase review is the gate throughout.
+
+---
+
+## Phase A — the source
+
+### U1 · ~~Revive the seven dead publishers~~ — **RULED: not a defect** (2026-07-26)
+
+**Operator items formerly covered:** 2, 4, 5, 6, 7, 9. They are now independent UI items; see phase C.
+
+**Original claim.** Seven WS publishers dead on GC since the 07-20 relaunch, all nine dead on ES/NQ.
+
+**Why it was wrong.** The evidence was `ws_replay_state.json`, and the persistence code that writes
+that file was not in the deployed image until `075b626` (2026-07-24T22:39Z) — 1h39m *after* the last
+market session of the week closed. Every file I measured was either a pre-relaunch fossil (GC,
+frozen at 07-19T23:05 because that is genuinely the last time the then-current code wrote it) or
+boot-time `ReplaySeeder` output (ES/NQ, hence `DELTA`+`SVI` only). The rings were full of live data
+throughout: ES served 517–554-frame replays to clients across Friday against a 500-frame `TRADE`
+`maxlen`. Full evidence in the withdrawn section at the top of this file.
+
+**Code changed: none.** No fix is warranted. Two consequences were recorded instead:
+
+1. `frontend/src/shell/StaleBadge.tsx` carried the false measurement in its docstring (landed in
+   `0ad9f6d` before the trace completed) — **corrected in the same commit as this ruling.**
+2. The S43 badge is behaving correctly. On GC it currently stands during trading because the
+   restored frames really are from 07-19 — a *self-correcting* artifact of the frozen file, not a
+   badge defect. The first live session after `075b626` overwrites them.
+
+**Considered and rejected — a max-age TTL on restore** (drop restored frames older than N hours in
+`_load_state_file`). GC today replays a 500-frame 19-Jul tape to every connecting client, which
+argues for it. Rejected because the pathology *is* the frozen file, and the frozen file is already
+fixed: from now on the newest restore can only ever be "since the last close", which is precisely
+what the weekend surface is supposed to show. A TTL would blank the weekend screen — deleting
+information the operator uses — to solve a condition that cannot recur. Revisit only if a restore is
+ever observed to be older than the previous session's close.
+
+**Considered and rejected — per-type counters in `_buffer_message`.** The gap that made this
+expensive to diagnose was that `_replay_buffer` logs only a ring *total*, so "which types are live"
+was unanswerable from logs. But `ws_replay_state.json` now works, and it *is* a per-type census —
+the observability already exists, it just was not being written when I looked.
+
+**verify (the one open step):** after the next Sunday 22:00Z open, dump all three
+`<DATA_ROOT>/ws_replay_state.json` ~5 minutes in. Expect `TRADE`, `PRICE_TICK`, `REGIME_UPDATE`,
+`COB_SNAPSHOT`, `KILLZONE_UPDATE` &c. populated with frames stamped inside that window, on all three
+products. **If they are not, that is a new finding on a valid surface** and U1 reopens with real
+evidence behind it. Last feed activity on record: `Subscribing to active instrument via NATS:
+ESU6:CME` 2026-07-24T20:30:44Z → `Market feeds disconnected: market_closed` 21:00:12Z.
+
+**Not proven, and deliberately left so:** per-type liveness on Friday. `_replay_buffer` logs only the
+total, so `TRADE` is proven full (548 > maxlen 500) but the other six are supported circumstantially
+— on the ES boot at 20:27Z, before the feed connected at 20:30:44Z, the ring plateaued at exactly
+5–6 frames (seeder `DELTA`+`SVI` plus the four latest-only gated loops), then jumped to 548 once
+trades flowed. The re-measure above settles it directly, which is why no further tracing was done.
+
+---
+
+## Phase B — chrome (parallel with A)
+
+### U2 · Header out of frame
+
+**Operator item 1.** Product tiles overflow the 46px topbar by ↑13.9/↓12.9 at **every** width tested
+(1680→1280); the hedging segment additionally overflows ↑3.5/↓2.5 at **≤1536px**. Cause: the price
+line inside `.prod` wraps to two lines (34.8px), and the segments are allowed to shrink.
+
+**Fix.** `frontend/src/shell/shell.css` — `white-space: nowrap` on `.prod .px`, and stop the products
+and hedging segments from shrinking below their content. Do not grow the bar height; the 46px row is
+part of the grid template (`.shell{grid-template:auto 1fr / 56px 1fr}`).
+
+**verify:** re-run `headerprobe3.mjs`; every segment must report `↑0/↓0` at 1280, 1366, 1440, 1536,
+1680. Zero overflow at all five, or the item is not done.
+
+### U3 · Stale pill — drop the feed count
+
+**Operator item 2, disposition: "I dont need to know the number of feeds you can remove that, the
+rest of the pill is fine, it shows the last time we got data."**
+
+`frontend/src/shell/StaleBadge.tsx` currently renders
+`NOT LIVE · {label} · AS OF {when}` where `label` is the feed name when one feed is restored and
+`${n} FEEDS` when several. Remove the count. Keep the per-feed breakdown in the `title` tooltip —
+that is where the detail belongs, and it costs nothing.
+
+**Semantics ruling (see D-U1 below): keep OLDEST.** After U1 lands, all restored feeds come from the
+same shutdown, so oldest ≈ newest and the "Mon 20 Jul" complaint dissolves on its own.
+
+**verify:** pill reads `NOT LIVE · AS OF <date>` with no count; tooltip still lists every restored
+feed and its own date.
+
+### U4 · Clock is missing the killzone
+
+**Operator item 2b: "the info next to it (with the current date and time) is missing the killzone
+name in short (this will apply when the market is open)."**
+
+`frontend/src/shell/Clocks.tsx` renders time + date only. Add the short session name, shown only when
+the market is open (`useMarketState().open === true`) — blank, not `—`, when closed, so the closed
+board stays quiet.
+
+Vocabulary from `src/booksmart/killzones/scheduler.py:125` (UTC): `SYDNEY` 21:00–00:00 → **SYD**,
+`ASIA` 00:00–07:00 → **ASIA**, `LONDON` 07:00–13:00 → **LDN**, `NEW_YORK` 13:00–21:00 → **NY**.
+
+**verify:** market open → clock shows the current session short form and it matches
+`KillzoneChip`; market closed → no session text.
+
+### U5 · Follow-through star
+
+**Operator item 3, disposition: "star will be on the bubble centre… make it much darker than the
+bubble in light mode and much lighter than the bubble in dark mode", static size.**
+
+`frontend/src/features/chart/overlays/largeTrades.ts:61-66` currently draws the text `FT` below the
+bubble in the accent colour. Replace with a filled star **at the bubble centre**, **fixed radius**
+(independent of `gear.sizeMode` and of `gear.staticPx`), coloured from the bubble's own side colour
+(`C.bull` / `C.bear`): substantially darkened in light theme, substantially lightened in dark theme.
+
+**verify:** visual check on `/gc/chart` in both themes with `ftBadges` on; star sits at the bubble
+centre, same size on every bubble, legible against both a bull and a bear bubble in both themes.
+
+---
+
+## Phase C — the "market closed → last session" contract
+
+**Operator granted the general principle** ("yes") — when the market is closed, every surface falls
+back to the last session it had data for, rather than rendering blanks.
+
+### U6 · Flow page blanks
+
+**Operator item 6.** With ES/NQ having no restored `PRICE_TICK`/`COB_SNAPSHOT` and GC's being a week
+old, the Flow modules render empty. After U1 the ring will hold Friday's frames; the remaining work
+is the modules that have **no** history hydrate and depend purely on live subscription.
+
+**verify:** load `/{gc,es,nq}/flow` with the market closed; no module shows an empty state where the
+DB holds Friday rows. Cross-check each module's emptiness against a direct DB count for that product
+and Friday's date — an empty module is only acceptable if the query returns zero.
+
+### U7 · Events page shows nothing
+
+**Operator item 7.** Friday data exists and was counted:
+
+| | ESU6 | GCQ6 | NQU6 |
+|---|---|---|---|
+| `absorption_events` | 8 | 12 | 13 |
+| `large_trade_alerts` | 20 | 23 | 172 |
+| `sweep_events` | 23 | 11 | 19 |
+
+So the page is not empty because the tape was quiet. Default the Events page to the **last session
+with data** when the market is closed, instead of an empty live window.
+
+**verify:** `/{gc,es,nq}/events` closed → rows present, counts reconcile against the table above.
+
+### U8 · ES/NQ daily-return `—`, and the MARKET CLOSED latency
+
+**Operator item 5** ("the es and nq tabs still show `—` next to the symbols where daily return should
+be — this was fixed for gc"), disposition **"yes we can use that as a fix"** for the daily-bar
+fallback.
+
+Two parts:
+
+- **Δ% fallback.** `ProductSwitcher.tsx` computes `sessionChangePct(last, prior)` where `last` is a
+  live `PRICE_TICK`. ES/NQ have no restored tick → `null` → `—`. Fall back to the last **daily bar
+  close** vs prior close when no tick is available. `public.daily_bars` is empty, but
+  `history_api.py:1076` already detects that and aggregates from `minute_bars` with house 18:00 ET
+  trade-date bucketing — the seed path in `ProductProvider.tsx:90-97` already uses it.
+- **MARKET CLOSED latency.** Measured: `gc/options` shows the watermark after **5s**, `es/options`
+  and `nq/options` after **120s**. The logic is intact and shared (`useMarketState.ts`) — ES/NQ have
+  no `KILLZONE_UPDATE` frame ever, so they must wait out the 90s no-frame cap plus a 30s tick. U1
+  fixes the cause; if the ES/NQ killzone publisher proves separable, derive closed from the session
+  calendar rather than waiting out the cap.
+
+**verify:** `/es` and `/nq` tiles show a signed Δ% with the market closed; `closedprobe.mjs` reports
+all three products reaching MARKET CLOSED in the same order of magnitude (target: ≤10s each).
+
+---
+
+## Phase D — Structure page
+
+### U9 · Remove Level Reactions, stack Session Ranges, fix two bugs
+
+**Operator item 8, disposition: "yes lets do that, and also I agree we should fix those bugs."**
+
+Three separable changes in `frontend/src/features/structure/`:
+
+1. **Remove `LevelReactionsModule`** from `StructurePage.tsx:89-94`. Delete the module and any
+   imports/props it alone required; leave `booksmart_data.level_reactions` and its backend writer
+   alone — this is a UI removal, not a data-path change.
+2. **Layout.** Session Ranges moves under Volume Profile on the right column (the VP card's lower
+   half is empty); Key Levels spans both rows on the left.
+3. **Bug A — "New York is LIVE" while the market is closed.** `sessionRanges.ts` derives status from
+   pure wall-clock (`nowS < startS → UPCOMING`, `nowS >= endS → CLOSED`, else `LIVE`). It never
+   consults market state. Status must require **market-open AND clock**; when closed, no session is
+   LIVE.
+4. **Bug B — no hi/lo/range.** Hi/lo are accumulated from live `PRICE_TICK` **from component mount
+   forward** — a known deviation documented in the module's own docstring. With no ticks there is
+   nothing to accumulate. Source hi/lo from `minute_bars` history for the session window instead.
+
+**verify:** market closed → no LIVE session; every completed session for the current trade date shows
+hi, lo and range, reconciled against a `minute_bars` query for that window; Structure page renders
+three modules in the agreed layout with no empty lower half on the VP card.
+
+---
+
+## Phase E — Options page
+
+### U10 · 0DTE Focus from the last session, and UOA truncation
+
+**Operator item 9, disposition: "yes lets fix that, and i also like the placement and agree with the
+truncation."**
+
+- **0DTE.** `ZeroDteModule.tsx:48` shows `no 0DTE chain today` because the restored ladder is from
+  Sunday 19 Jul 23:00, whose buckets start at `1dte`. Once U1 restores a Friday ladder the bucket
+  exists; the module must additionally label what session it is showing, consistent with the rest of
+  the app's last-connected views.
+- **UOA truncation.** `UoaFeed.tsx:107-113` renders `filtered` unbounded (module body 15,110 chars of
+  rows in the screenshot). Cap the rendered list (~25 rows) with scroll, and link through to the
+  ranged `/options/uoa` view for the full set.
+
+**verify:** closed board shows a populated 0DTE panel labelled with Friday's date; UOA module renders
+a bounded list with a working link to the full view.
+
+### U11 · UOA bias split — new analytic
+
+**Operator item 9c: "an analytic that shows the split between bearish/bullish and neutral for the
+last 100 events can be useful somewhere on the page (not sure where — I will need your help with
+this)." Placement approved: the UOA module header.**
+
+A 3-segment horizontal bar over the **last 100 UOA events**, bullish / bearish / neutral, with
+counts. No new plumbing needed — `row.bias` already carries `BULLISH` / `BEARISH` / `NEUTRAL`.
+
+**verify:** segment widths and counts reconcile against a manual tally of the 100 most recent rows in
+the feed's own data.
+
+---
+
+## Phase F — Intel
+
+### U12 · Specialists tab reloads on every click
+
+**Operator item 10, disposition: "yes lets fix that."**
+
+`useSpecialistCycles.ts` holds its result in a local `useState` and, on every mount, serially
+re-fetches four history domains (`specialist_findings` 300, `fusion_panels` 50,
+`staging_market_briefs` 50, `mech_directives` 50) after blanking the view
+(`if (!soft) setResult({ cycles: [], status: 'loading', … })`). `IntelTabs.tsx` uses `<Link>`, so
+switching tabs is a route change → unmount → full cold reload.
+
+**Fix.** Hoist the result into a store keyed by `product + window`, stale-while-revalidate: render
+the cached cycles immediately, refresh in the background, never blank on remount.
+
+**verify:** click away from Specialists and back — content is visible on the first frame, no loading
+state, and the network panel shows the refresh happening behind the already-rendered list.
+
+---
+
+## Phase G — record
+
+### U13 · Ruling: FADE → opposite-ONSET is the reversal signature
+
+**Operator item 11 ("I wanted to check if you wired in the logic we surfaced on 8 July… regime flip
+as an entry signal"), disposition: "yes I approve."**
+
+Plan 2 **is** live and has been since the 2026-07-20 relaunch: the detector, the
+`booksmart_data.regime_transitions` table and the `TRANSITION_ALIGN` term in the emission score.
+Row counts through 2026-07-24: GCQ6 50, ESU6 150, NQU6 116.
+
+What was *deliberately* not wired is drift **onset** as a standalone entry trigger — 63–83% of fresh
+onsets revert to BALANCED within 3 minutes, ~10 false onsets/day at 5m. The operator has now approved
+the council's recommended alternative: **FADE followed by an opposite-direction ONSET** as the
+reversal signature. Record the ruling in `docs/work-inventory.md`'s decision log and open the build
+item there — it belongs to the emission programme, not this UI sprint.
+
+### U14 · New defects found while measuring — log to the bug register
+
+| find | evidence | severity |
+|---|---|---|
+| **`mbp_snapshots` dead 18 days** | `max(ts) = 2026-07-08 13:07`; every other table current to 2026-07-24 21:00. Separate cause from S43. | HIGH — order-book persistence |
+| **ES options ladder is false-healthy** | ES strip reports `NET GEX −618,331,608.5k`; GC `−583,039.2k`, NQ `+1,009,761.2k`. Three orders of magnitude out. | HIGH — this is the parked "ES/NQ ladder false-healthy" risk, now visible |
+| **S43 undercounted** | Register says 3 dead types; measured 7 on GC, and ES/NQ have never published `KILLZONE_UPDATE` or `PRICE_TICK`. | amend S43 in place |
+
+Also note for context, not as a defect: SNAP AGE reads GC 9794m (6.8d) vs ES 2720m / NQ 2956m
+(~Friday) — GC's ladder is the *stalest*, not the freshest, which is the opposite of the assumption
+that GC leads.
+
+---
+
+## 📋 DECISION LOG — 2026-07-26 UI sprint
+
+| # | Decision | Reasoning | Reversible? |
+|---|---|---|---|
+| **D-U1** | **The stale pill keeps OLDEST-feed semantics** after the count is removed, rather than switching to newest. | The operator's objection ("as of Monday 20 Jul isn't accurate, we got data long after that") is correct on the facts — `DELTA`/`SVI` ran to Fri 24 Jul 20:59 while the pill dates to `PRICE_TICK`'s 19 Jul 23:05Z (= Mon 20 Jul 01:05 SAST). But the pill's job is to state the **worst** thing on the board, and switching to newest would make a board with 7 dead feeds read as fresh — the exact direction D38 established a staleness badge must never err. The honest fix is U1, after which oldest ≈ newest and the complaint dissolves without changing the semantics. Per-feed detail stays in the tooltip. | Yes — one comparator. |
+| **D-U2** | ~~**U1 sequenced before every UI item**~~ — **SUPERSEDED by D-U5.** | Six of eleven items were believed to be symptoms of the frozen publishers. That premise was withdrawn; the sequencing rationale went with it. Phase B had already started in parallel, so nothing was built against the bad premise. | — |
+| **D-U5** | **U1 is ruled NOT A DEFECT and closed with zero code changes**, rather than kept open "to be safe" pending the next open. | The premise was measured off `ws_replay_state.json`; the code that writes that file was not in the deployed image until 1h39m after the week's last session closed, so the file could not have recorded live frames and its contents carry no information about publisher health. The publish path is affirmatively healthy on the surface that *was* live: ES served 517–554-frame replay rings to clients across Friday against a 500-frame `TRADE` maxlen, on the product the withdrawn claim said had never published. Holding a P0 open against disproven evidence would keep mis-sequencing the sprint. The one open item is a re-measure, not a fix. | Yes — the re-measure reopens it if the ring is genuinely empty after the next open. |
+| **D-U6** | **Neither a restore TTL nor per-type buffer counters** are added, though the trace surfaced both as candidates. | Both solve conditions that no longer exist. The 19-Jul tape GC replays is an artifact of the file being frozen, and the file is no longer frozen — future restores can only be "since the last close", which is what the weekend surface is *for*; a TTL would blank it. And `ws_replay_state.json` already **is** the per-type census the counters would duplicate; it just was not being written when I looked. Adding either would be building for a past that cannot recur. | Yes. |
+| **D-U7** | **The false measurement is corrected in `StaleBadge.tsx`'s docstring, not just in the doc.** | It shipped in `0ad9f6d` before the trace finished, and a source comment asserting "ES/NQ have never published any of them at all" is exactly the kind of confident-and-wrong artifact the next reader would trust over a doc they may never open. The badge's *behaviour* was correct and is unchanged — only the claim about why it stands. | Yes. |
+| **D-U3** | **Level Reactions removed from the UI only**; the table and its writer are untouched. | The operator asked for the card to go, not for the data to stop. Removing the writer would be scope the request does not imply, and `level_reactions` is cheap to keep. | Yes. |
+| **D-U4** | **Killzone short form is blank, not `—`, when the market is closed.** | The operator scoped it "this will apply when the market is open". A dash reads as "unknown session"; blank reads as "no session", which is the truth at 03:00 on a Sunday. | Yes. |
+
+---
+
+## Traps — read before touching anything here
+
+- **`docker-compose.yml` must never be committed.** It carries the temporary
+  `RITHMIC_CONTRACT_OVERRIDE: "GCQ6:COMEX"` on the GC service. Deploy uses `-Force` and tags
+  `:sha-dirty`. Path-scoped `git add` only, verified with `git diff --cached --name-only`.
+- **Never `git stash`** — the tree is shared with a second live session.
+- **`docs/frontend-v2-sprint-state.md`** belongs to the other session. Do not stage it.
+- **Playwright probes:** browsers at `D:/pw-browsers` (`PLAYWRIGHT_BROWSERS_PATH`), playwright
+  resolved via `createRequire` off `frontend/package.json`, `https://localhost` with
+  `ignoreHTTPSErrors`, login via `input.login-input` / `button.login-submit`. **Never pipe a
+  backgrounded node run through `tail`** — output buffers until EOF and the task file stays empty.
+- **Query `information_schema` before writing any DB check.** Timestamp columns are not uniform:
+  `trade_date` (daily_bars), `timestamp` (minute_bars, absorption, sweeps, hedging, svi, delta),
+  `ts` (large_trade_alerts, mbp_snapshots, options_trades, trades), `created_at`
+  (volume_profile_snapshots), `triggered_at`/`created_at` (large_trade_followthroughs). Schemas split
+  across `public.*` and `booksmart_data.*`.
+- **`.env.prod` / `.env.staging`:** never Read, Edit, Write, copy or `cat`. Names only, via a
+  redacting `grep`. Applies to subagents.

@@ -11,6 +11,15 @@ this document is *planned work*, not a bug list. Read from BOTH the frontend and
 > sequences **both** this inventory and the bug register into 9 phases, and it is the only place the
 > cross-document ordering exists. Gate 0 is fully ruled — nothing is waiting on the operator. *(2026-07-26 close-out: the operative waits are the D53/#80 ratification and S25/S17's external Rithmic answer — see the Phase 4 note.)*
 
+> 📎 **Sprint inventory, 2026-07-26:** `docs/work-inventory-ui-2026-07-26.md` holds the UI /
+> last-session-fallback sprint (operator's 11 screenshot observations). It does **not** supersede this
+> document — it is one bounded surface. Its P0 (U1) was this register's **S43 / task #75**; it is now
+> **RULED not a defect** (D-U5, 2026-07-26) — the "dead publishers" were measured off
+> `ws_replay_state.json`, whose writer only reached production 1h39m after that week's last close, so
+> the file held a fossil rather than a record. The live ring was healthy (ES served 517–554-frame
+> replays through Friday against a 500-frame `TRADE` maxlen). **S43 closes with no code change**,
+> pending one confirmatory re-measure after the next open. Full evidence in the sprint inventory.
+
 **Consolidated:** 2026-07-24. **Branch:** `main` (`symbol-agnostic` merged as `075b626` and retired —
 branch new work from `main`).
 
