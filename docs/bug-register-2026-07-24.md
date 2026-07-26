@@ -55,6 +55,20 @@ Raw artefacts: `D:/bs-sweep-out/` (`report.json`, `<product>-<section>.txt`, `.p
 Backed by a read-only inventory of **all 46 DB tables** across the `booksmart_data` and `public`
 schemas, plus container-log and config analysis.
 
+> **Re-run 2026-07-26 (interaction sweep, post close-out deploy).** Same 18-route walk on the live
+> stack (image `sha-dirty` @ `7b02584` src) PLUS a click-everything phase: every button/tab/switch/
+> checkbox/radio clicked, every select cycled and restored, every module collapse toggled via its
+> `aria-expanded` header button. Results: login OK (after the operator-authorized passphrase reset —
+> the 04:09 rotation's passphrase was lost on both sides), **0 page errors, 0 click-attributed console
+> errors, 54 WS opened / 0 closed**, module inventory **identical to the 07-24 baseline**, collapse
+> 6/6 toggle+restore. **B05/B19 re-verified fixed live**: `m-regime-transitions` renders transition
+> history on all three products (WS frames are MessagePack now, so the check moved from frame types to
+> rendered content). **1 new LOW**: an embedded `data:font/woff2` fails to decode — one console error
+> on every route (text renders via fallback). Observation, unranked: MARKET CLOSED banners cover 5 GC
+> sections but only `flow` on ES/NQ — check intent at the Sunday reopen. Mass "element not attached"
+> click failures were sweep artifacts (live re-renders detaching handles between snapshot and click),
+> not defects. Raw artefacts: `D:/bs-sweep-out-0726/`.
+
 **Timing context (matters for several verdicts).** Docker Desktop was found **completely down** at
 session start — no daemon, both WSL distros `Stopped`, zero containers. Every DB table stops at
 **17:01–17:16 UTC**. Services were restarted ~20:16 UTC; the sweep ran ~11 minutes later, at
