@@ -16,6 +16,22 @@ export function tradingDayStartEpoch(nowMs: number = Date.now()): number {
   return Math.floor(boundaryMs / 1000);
 }
 
+/**
+ * Trade date of the trading day CONTAINING `epochS`, as `YYYY-MM-DD` — the day
+ * boundary is 21:00 UTC, so the date a session is booked under is the one three
+ * hours later (the house 18:00 ET stamp). The label every surface uses when it is
+ * showing a past session rather than the current one.
+ */
+export function tradeDateLabel(epochS: number): string {
+  return new Date((tradingDayStartEpoch(epochS * 1000) + 3 * 3600) * 1000).toISOString().slice(0, 10);
+}
+
+/** True when `epochS` falls before the current trading day — i.e. whatever carries
+ *  that stamp is from a PAST session, however recently it was restored or read. */
+export function isPastSession(epochS: number, nowMs: number = Date.now()): boolean {
+  return epochS < tradingDayStartEpoch(nowMs);
+}
+
 // ── House 18:00 ET session convention (1D developing candle, round-3 FIX 1) ──────
 // The daily-bar grid is stamped by the backend's CME/COMEX trade date
 // (`websocket/history_api.py` `_session_trade_date`, mirroring

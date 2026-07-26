@@ -26,12 +26,8 @@ import { normalizeBarRows } from '../chart/aggregate';
 import type { Hvn, PriorDay } from '../../types/events';
 import type { ProductId } from '../../products/registry';
 import type { SessionSpec } from '../../types/hello';
-import {
-  computeSessionRanges,
-  tradeDateLabel,
-  type MinuteBar,
-  type SessionRangeRow,
-} from './sessionRanges';
+import { tradeDateLabel } from '../../products/tradingDay';
+import { computeSessionRanges, type MinuteBar, type SessionRangeRow } from './sessionRanges';
 
 const REACTION_CAP = 40;
 const REACTION_SEED_LIMIT = 100;

@@ -143,12 +143,3 @@ export function computeSessionRanges(
 
   return { rows, dayStartS, fallback };
 }
-
-/**
- * Trade date of a trading day — the day boundary is 21:00 UTC, so the date the
- * session is booked under is the one THREE hours later (the house 18:00 ET stamp).
- * `YYYY-MM-DD`, matching the volume-profile snapshot label.
- */
-export function tradeDateLabel(dayStartS: number): string {
-  return new Date((dayStartS + 3 * 3600) * 1000).toISOString().slice(0, 10);
-}

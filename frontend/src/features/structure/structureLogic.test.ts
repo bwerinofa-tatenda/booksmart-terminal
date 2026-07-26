@@ -8,7 +8,8 @@ import {
   sortKeyLevels,
 } from './keyLevels';
 import { reactionBadge } from './levelReactions';
-import { computeSessionRanges, tradeDateLabel, type MinuteBar, type SessionRangeRow } from './sessionRanges';
+import { computeSessionRanges, type MinuteBar, type SessionRangeRow } from './sessionRanges';
+import { tradeDateLabel } from '../../products/tradingDay';
 import { buildMatrix } from './reactionsMatrix';
 import type { SessionSpec } from '../../types/hello';
 

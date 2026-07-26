@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactElement } from 'react';
 import { fireEvent, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
@@ -99,6 +99,18 @@ describe('GexLadderModule (LIVE-only per DTE tab)', () => {
 });
 
 describe('ZeroDteModule', () => {
+  // Fri 29 May 2026 14:00Z — inside the trading day that opened 28 May 21:00Z.
+  const NOW_MS = Date.UTC(2026, 4, 29, 14, 0, 0);
+  const DAY_START_S = Date.UTC(2026, 4, 28, 21, 0, 0) / 1000;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW_MS);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('renders the volume-preferred warn chip when gex_basis is volume_fallback', () => {
     const { container } = inRouter(
       <ZeroDteModule ladder={snap({ '0dte': bucket() }, { gexBasis: 'volume_fallback' })} decimals={1} />,
@@ -106,9 +118,40 @@ describe('ZeroDteModule', () => {
     expect(container.textContent).toContain('GEX weighted by VOLUME (low OI coverage)');
   });
 
-  it('absent 0dte bucket → EmptyState "no 0DTE chain today"', () => {
-    const { container } = inRouter(<ZeroDteModule ladder={snap({ all: bucket() })} decimals={1} />);
+  it('absent 0dte bucket on a CURRENT ladder → "no 0DTE chain today", no date badge', () => {
+    const { container } = inRouter(
+      <ZeroDteModule ladder={snap({ all: bucket() }, { ts: DAY_START_S + 3600 })} decimals={1} />,
+    );
     expect(container.textContent).toContain('no 0DTE chain today');
+    expect(container.textContent).toContain('this cycle');
+    expect(container.querySelector('#m-0dte header .badge')).toBeNull();
+  });
+
+  it('a PAST session ladder names its trade date and drops the "omitted" claim', () => {
+    // 28 May 20:00Z — one hour BELOW the boundary, so its trading day is the one that
+    // opened 27 May 21:00Z → trade date 2026-05-28.
+    const { container } = inRouter(
+      <ZeroDteModule ladder={snap({ all: bucket() }, { ts: DAY_START_S - 3600 })} decimals={1} />,
+    );
+    expect(container.querySelector('#m-0dte header .badge')?.textContent).toBe('2026-05-28');
+    expect(container.textContent).toContain('no 0DTE chain in the 2026-05-28 session');
+    // the old copy blamed the engine for omitting a bucket that simply expired
+    expect(container.textContent).not.toContain('omitted');
+  });
+
+  it('no ladder at all → waiting copy, not a claim about any cycle', () => {
+    const { container } = inRouter(<ZeroDteModule ladder={snap(null, { ts: null })} decimals={1} />);
+    expect(container.textContent).toContain('no options ladder yet');
+    expect(container.textContent).not.toContain('omitted');
+    expect(container.querySelector('#m-0dte header .badge')).toBeNull();
+  });
+
+  it('a present 0dte bucket still gets the date badge when the ladder is a past session', () => {
+    const { container } = inRouter(
+      <ZeroDteModule ladder={snap({ '0dte': bucket() }, { ts: DAY_START_S - 3600 })} decimals={1} />,
+    );
+    expect(container.querySelector('#m-0dte header .badge')?.textContent).toBe('2026-05-28');
+    expect(container.querySelector('.op-kv')?.textContent).toContain('1.20'); // body still renders
   });
 });
 
@@ -206,5 +249,65 @@ describe('UoaFeed', () => {
     fireEvent.click(chip as Element);
     expect(container.querySelectorAll('.uoa-row')).toHaveLength(1);
     expect(container.textContent).toContain('2650 CALL 0d');
+  });
+});
+
+describe('UoaFeed — row cap (dashboard module vs detail route)', () => {
+  function many(n: number, severityOfLast = 'LOW'): UoaRow[] {
+    return Array.from({ length: n }, (_, i) => ({
+      id: `r${i}`,
+      ts: 1_780_000_000 + i,
+      severity: i === n - 1 ? severityOfLast : 'LOW',
+      strikeDisplay: String(2600 + i),
+      optionType: 'CALL',
+      dte: 3,
+      signalType: 'BLOCK',
+      volume: 100,
+      openInterest: 1000,
+      volumeOiRatio: 0.1,
+      premium: 10_000,
+      bias: 'NEUTRAL',
+      moneyness: 'OTM',
+    }));
+  }
+
+  it('renders only `limit` rows and states what it dropped, with a link to the full view', () => {
+    const { container } = inRouter(
+      <UoaFeed rows={many(30)} emptyTitle="none" limit={25} moreTo="/gc/options/uoa" />,
+    );
+    expect(container.querySelectorAll('.uoa-row')).toHaveLength(25);
+    const more = container.querySelector('.uoa-more');
+    expect(more?.textContent).toContain('showing 25 of 30');
+    expect(more?.querySelector('a')?.getAttribute('href')).toBe('/gc/options/uoa');
+    expect(container.querySelector('.uoa-rows-capped')).not.toBeNull(); // scrolls
+  });
+
+  it('NO limit → every row, no footer and no scroll block (the detail route contract)', () => {
+    const { container } = inRouter(<UoaFeed rows={many(30)} emptyTitle="none" />);
+    expect(container.querySelectorAll('.uoa-row')).toHaveLength(30);
+    expect(container.querySelector('.uoa-more')).toBeNull();
+    expect(container.querySelector('.uoa-rows-capped')).toBeNull();
+  });
+
+  it('rows at or under the limit render whole, with no footer', () => {
+    const { container } = inRouter(<UoaFeed rows={many(25)} emptyTitle="none" limit={25} />);
+    expect(container.querySelectorAll('.uoa-row')).toHaveLength(25);
+    expect(container.querySelector('.uoa-more')).toBeNull();
+  });
+
+  it('the chips select from the WHOLE feed, not from the capped slice', () => {
+    // the only CRITICAL row is the 30th — beyond a cap of 5. Capping before filtering
+    // would make it unreachable and the chip would render an empty feed.
+    const { container } = inRouter(
+      <UoaFeed rows={many(30, 'CRITICAL')} emptyTitle="none" limit={5} moreTo="/gc/options/uoa" />,
+    );
+    expect(container.querySelectorAll('.uoa-row')).toHaveLength(5);
+    const chip = [...container.querySelectorAll('.uoa-filters .chip')].find(
+      (c) => c.textContent === 'CRITICAL',
+    );
+    fireEvent.click(chip as Element);
+    expect(container.querySelectorAll('.uoa-row')).toHaveLength(1);
+    expect(container.textContent).toContain('2629 CALL 3d');
+    expect(container.querySelector('.uoa-more')).toBeNull(); // 1 of 1 — nothing dropped
   });
 });

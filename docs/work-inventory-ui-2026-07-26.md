@@ -94,7 +94,7 @@ parallel.
 | **B — chrome** | U2, U3, U4, U5 | ✅ U2 ✅ U3 ✅ U4 ✅ U5 | No data dependency, cheap, immediately visible. |
 | **C — the contract** | U6, U7, U8 | ✅ U6 ✅ U7 ✅ U8 | The "market closed → last session" principle, applied app-wide. **No longer blocked on A** — these were always UI-side decisions. |
 | **D — structure** | U9 | ✅ U9 | Self-contained page surgery + two real bugs. |
-| **E — options** | U10, U11 | pending | 0DTE last-session + UOA truncation + the new bias-split analytic. |
+| **E — options** | U10, U11 | ✅ U10 · U11 pending | 0DTE last-session + UOA truncation + the new bias-split analytic. |
 | **F — intel** | U12 | pending | Specialists tab cache. |
 | **G — record** | U13, U14 | pending | Rulings and newly-found defects into the register. |
 
@@ -463,6 +463,49 @@ truncation."**
 **verify:** closed board shows a populated 0DTE panel labelled with Friday's date; UOA module renders
 a bounded list with a working link to the full view.
 
+#### ✅ DONE — commit `<u10>`
+
+**The 0DTE half of the premise was stale.** It reads "Once U1 restores a Friday ladder the bucket
+exists" — but U1 was ruled not-a-defect, so nothing is coming to restore it. Measured at HEAD: GC's
+replay ring still serves the **2026-07-19T23:00:37Z** ladder with buckets `['1dte','all','monthly',
+'weekly']`, and ES/NQ hold no `OPTIONS_LADDER` at all. A populated 0DTE panel was therefore not
+buildable, and would not have been *honest* if it were — a 0DTE expiry is a property of the session
+that built it, so a restored ladder can never carry a meaningful one.
+
+What ships instead is the half the item actually asked for and the half that was reachable: **say
+which session you are looking at**, and stop making a false claim about why the bucket is missing.
+The old copy — "the engine omitted the 0dte bucket this cycle" — blames a pipeline for a bucket that
+simply expired a week ago, on a cycle that never ran.
+
+**What was built**
+
+| surface | change |
+|---|---|
+| `products/tradingDay.ts` | `tradeDateLabel(epochS)` + `isPastSession(epochS)` — U9's structure-local helper generalised and moved here, so Options labels a past session without importing from Structure. |
+| `ZeroDteModule.tsx` | Header badge naming the ladder's trade date when `ladder.ts` predates the current trading day (same idiom as SessionRanges' fallback badge). Empty state split three ways: no ladder / past session / current cycle. |
+| `UoaFeed.tsx` | Optional `limit` + `moreTo`. Cap applied **after** filtering. Footer states "showing N of M" and links to the full view. |
+| `UoaFeedModule.tsx` | Passes `limit={25}` + the detail route. |
+| `options.css` | `.uoa-rows-capped` (300px scroll block) + `.uoa-more` footer. |
+| `detail/UoaDetail.tsx` | LIVE pane seeded with `useUoaSeed` — see D-U21. |
+
+**Live verification, market shut, Sunday 2026-07-26** — all three products:
+
+| | GC | ES | NQ |
+|---|---|---|---|
+| 0DTE badge | `2026-07-20` | — | — |
+| 0DTE body | "no 0DTE chain in the 2026-07-20 session" | "no options ladder yet" | "no options ladder yet" |
+| UOA rows rendered | 25 | 25 | 25 |
+| UOA footer | showing 25 of **248** | 25 of **252** | 25 of **246** |
+| footer href | `/gc/options/uoa` | `/es/options/uoa` | `/nq/options/uoa` |
+| module height | 424px (scroll block 300 of 668) | same | same |
+
+GC's badge reads `2026-07-20`, not `07-19`: the ladder is stamped 19 Jul **23:00Z**, which is above
+the 21:00Z boundary, so it belongs to the session booked as Monday 20 Jul — the same house convention
+U9's badge uses.
+
+Suite **1019 tests green** (was 1012; +7: 4 ZeroDte session/empty-state arms, 4 UOA cap arms, less
+the two superseded). `npx tsc -b` clean, `npm run build` → `index-DiArWw6a.js`.
+
 ### U11 · UOA bias split — new analytic
 
 **Operator item 9c: "an analytic that shows the split between bearish/bullish and neutral for the
@@ -552,6 +595,10 @@ that GC leads.
 | **D-U16** | **When the current trading day holds no bars at all, Session Ranges describes the newest day that DID trade and names its trade date in the header** — rather than rendering four honest dashes. | Sourcing hi/lo from `minute_bars` (the item's own prescription) fixes nothing by itself on the day the operator actually looks: on a Sunday the current trading day is Saturday 21:00Z→Sunday 21:00Z, which contains zero bars on every product, so the page would still show exactly the four dashes that prompted the item. The fallback is the same principle phase C already locked for the product tiles — over a weekend `prior` collapses and `last`/`prev` is "the session that actually happened" — applied to the same question one page over. The risk it creates is misreading Friday's ranges as today's, so the day is **named**, not implied: a muted `2026-07-24` badge in the module header, present only while the fallback is engaged. A fallback day is additionally forced to CLOSED on every row, because a finished day has no live session however Sunday's clock lines up with its hours. | Yes — one branch in `computeSessionRanges` plus a header badge. |
 | **D-U17** | **`/{product}/structure/reactions` is left registered, tested and reachable by URL, even though deleting the module leaves nothing linking to it.** | The operator asked for the live reaction *list* to go — the surface they called useless. The detail route is a different artifact: an aggregate S1–S6 × tier outcome matrix over persisted rows, which is analysis rather than a live feed, and nothing in the item speaks to it. Deleting it would be scope the request does not imply, on the same reasoning as D-U3 for the writer. Flagged rather than silently kept: it is now an orphan route, and if the operator wants it gone that is one more deletion, not a rework. | Yes. |
 | **D-U18** | **The strip's RANGE chip falls back to the newest CLOSED session when no session is LIVE.** | Repairing my own change, not scope. The chip read `sessions.find(status === 'LIVE')`, so the moment Bug A's fix made "no session is LIVE while the market is shut" true, the chip would have rendered `—` permanently through every weekend — sitting directly above a table full of ranges, which reads as a broken chip rather than a closed market. Verified live: GC `38.3` / ES `65.00` / NQ `418.25`, each the NEW_YORK range. | Yes. |
+| **D-U19** | **U10's 0DTE half ships as a session LABEL plus honest empty-state copy, not as a populated panel.** | The item's premise ("once U1 restores a Friday ladder the bucket exists") died with U1's ruling — nothing is going to restore it, and I measured what is actually there: GC's ring serves a 2026-07-19T23:00Z ladder whose buckets are `1dte/all/monthly/weekly`, and ES/NQ hold no ladder at all. Building toward a populated panel would have meant waiting on a fix that is not coming. The deeper point is that it could never be right anyway: a 0DTE expiry is a property of the session that built the ladder, so a restored snapshot cannot carry a meaningful one however it is plumbed. What was wrong and fixable was the *claim* — "the engine omitted the 0dte bucket this cycle" blames a pipeline for an expiry that lapsed a week ago on a cycle that never ran. | Yes — one badge, one three-arm copy function. |
+| **D-U20** | **The UOA cap is applied AFTER filtering, and the dropped count is always stated.** | Capping first would silently change what the filter chips can reach: with 25 of 250 rows kept, clicking `CRITICAL` would search only the newest 25 and render "no prints" for a severity the feed demonstrably holds. Filtering first costs nothing (the filter already runs over every row) and keeps the chips meaning what they say. The stated count is the other half — a bounded list with no footer is indistinguishable from a feed that only has 25 rows, which is the same silent-truncation failure the module already had, just inverted. 25 is chosen against the seed: `useUoaSeed` hydrates 250, and the DB holds ES 5,596 / NQ 1,822 / GC 1,761 alerts, so "all of them" was never a coherent module-level target. | Yes. |
+| **D-U21** | **`/{product}/options/uoa`'s LIVE pane is seeded in the same commit, though the item never mentions the detail route.** | Repairing my own change, on the D-U18 principle. The footer I added up-sells that route as "the full feed" — and I probed it: it rendered "no UOA prints yet". Its LIVE pane was a pure WS subscription with no hydrate, the exact defect B15b fixed on the dashboard module and never applied here, so with the market shut the page the operator is now being *sent to* was empty over a database holding thousands of rows. Adding a link to a broken page is worse than not linking. The fix is the same hook the dashboard already uses, gated on LIVE mode so RANGE does not fire a redundant hydrate, and left uncapped — reading them all is the reason to be on that page. | Yes — one hook call and a merge. |
+| **D-U22** | **The follow-through star becomes PROPORTIONAL to its bubble at 0.7×, rather than the flat 8px the operator first asked for.** | Operator-approved 2026-07-26 after I put the tradeoff up. The original ask was parity with the static event pins (`STATIC_PX = 8`), but bubbles run `22·√(v/vmax)` clamped to [6, 22], so a flat 8 either overflows the smallest bubbles or gets clamped back — losing the "same size on every bubble" property U5 locked. 0.7 is derived, not taste: `0.7 × 6 = 4.2` is **exactly** today's star, so nothing regresses; it is the largest ratio that still leaves a gap inside the bubble's 2px stroke at the minimum radius; and it clears the requested 8px for every print at ≥27% of the in-view max, topping out at 15.4. This reverses U5's "static by design — sizing it would make it a second magnitude channel" note, correctly: a star sized by *the bubble* is redundant with the bubble, not a competing channel. The clamp is deleted — a ratio below 1 cannot exceed the bubble by construction. Known cost: in static size mode every bubble is `staticPx` (default 8) so the star is a uniform 5.6, short of 8; relative is the default mode and the operator accepted it. | Yes — one constant, one line, one inverted test. |
 | **D-U3** | **Level Reactions removed from the UI only**; the table and its writer are untouched. | The operator asked for the card to go, not for the data to stop. Removing the writer would be scope the request does not imply, and `level_reactions` is cheap to keep. | Yes. |
 | **D-U4** | **Killzone short form is blank, not `—`, when the market is closed.** | The operator scoped it "this will apply when the market is open". A dash reads as "unknown session"; blank reads as "no session", which is the truth at 03:00 on a Sunday. | Yes. |
 

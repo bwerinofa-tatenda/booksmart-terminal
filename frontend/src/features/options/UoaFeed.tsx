@@ -8,9 +8,15 @@
  * facet is highlighted; an empty facet imposes no filter. Rows are already source-local
  * deduped by the caller (live `event_id` / history-derived id — cross-source dedup is
  * P8-0-deferred, FLAGGED).
+ *
+ * `limit` bounds the rendered rows (dashboard module only — the detail route is the
+ * place to read them all). The seed alone is 250 rows, so unbounded the module grew a
+ * body taller than the rest of the page put together (operator 2026-07-26). The count is
+ * always stated and `moreTo` links to the full view, so the cap is never silent.
  */
 
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router';
 import { Badge } from '../../components/Badge';
 import { Chip } from '../../components/Chip';
 import { EmptyState } from '../../components/EmptyState';
@@ -57,7 +63,19 @@ function UoaRowView({ row }: { row: UoaRow }) {
   );
 }
 
-export function UoaFeed({ rows, emptyTitle }: { rows: readonly UoaRow[]; emptyTitle: string }) {
+export function UoaFeed({
+  rows,
+  emptyTitle,
+  limit,
+  moreTo,
+}: {
+  rows: readonly UoaRow[];
+  emptyTitle: string;
+  /** Max rows to render; omitted → all of them (the detail route's contract). */
+  limit?: number;
+  /** Full-view route named in the "showing N of M" footer. */
+  moreTo?: string;
+}) {
   const [sev, setSev] = useState<ReadonlySet<string>>(new Set());
   const [dte, setDte] = useState<ReadonlySet<DteBucket>>(new Set());
   const [money, setMoney] = useState<ReadonlySet<string>>(new Set());
@@ -69,6 +87,10 @@ export function UoaFeed({ rows, emptyTitle }: { rows: readonly UoaRow[]; emptyTi
     () => rows.filter((r) => uoaMatchesFilters(r, { severity: sev, dte, moneyness: money })),
     [rows, sev, dte, money],
   );
+  // Cap AFTER filtering, so the chips select from the whole feed rather than from
+  // whatever the cap happened to leave behind.
+  const shown = limit === undefined ? filtered : filtered.slice(0, limit);
+  const truncated = shown.length < filtered.length;
 
   return (
     <div className="uoa-feed">
@@ -104,13 +126,21 @@ export function UoaFeed({ rows, emptyTitle }: { rows: readonly UoaRow[]; emptyTi
           </Chip>
         ))}
       </div>
-      <div className="uoa-rows">
+      <div className={limit === undefined ? 'uoa-rows' : 'uoa-rows uoa-rows-capped'}>
         {filtered.length === 0 ? (
           <EmptyState title={emptyTitle} />
         ) : (
-          filtered.map((r) => <UoaRowView key={r.id} row={r} />)
+          shown.map((r) => <UoaRowView key={r.id} row={r} />)
         )}
       </div>
+      {truncated && (
+        <div className="uoa-more">
+          <span className="num">
+            showing {shown.length} of {filtered.length}
+          </span>
+          {moreTo !== undefined && <Link to={moreTo}>full feed →</Link>}
+        </div>
+      )}
     </div>
   );
 }

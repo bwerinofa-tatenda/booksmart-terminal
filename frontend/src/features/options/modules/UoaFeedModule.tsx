@@ -3,6 +3,9 @@
  * local deduped) + severity/dte/moneyness filter chips (UoaFeed). `UOA_STATUS.degraded`
  * → a warn banner atop the module listing `supported_signals`. Expands to /options/uoa
  * (ranged UOA + RangePicker).
+ *
+ * The dashboard body is CAPPED and scrolls; the detail route is where the whole feed
+ * lives (the footer states the count it dropped and links there).
  */
 
 import { ModuleCard } from '../../../components/ModuleCard';
@@ -10,6 +13,10 @@ import type { ProductId } from '../../../products/registry';
 import { UoaFeed } from '../UoaFeed';
 import type { UoaStatusView } from '../useOptionsLive';
 import type { UoaRow } from '../optionsLogic';
+
+/** Rows the dashboard module renders. The hydrate alone seeds 250 (`useUoaSeed`), which
+ *  unbounded made this one module taller than the whole rest of the page. */
+const MODULE_ROWS = 25;
 
 export function UoaFeedModule({
   product,
@@ -31,7 +38,12 @@ export function UoaFeedModule({
           )}
         </div>
       )}
-      <UoaFeed rows={rows} emptyTitle="no UOA prints yet" />
+      <UoaFeed
+        rows={rows}
+        emptyTitle="no UOA prints yet"
+        limit={MODULE_ROWS}
+        moreTo={`/${product}/options/uoa`}
+      />
     </ModuleCard>
   );
 }

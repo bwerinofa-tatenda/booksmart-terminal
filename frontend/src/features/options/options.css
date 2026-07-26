@@ -42,6 +42,12 @@
 .uoa-flab:first-child { margin-left: 0; }
 .chip.active { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
 .uoa-rows { display: flex; flex-direction: column; }
+/* dashboard module only — the row cap still leaves ~25 rows, which is taller than the
+   modules beside it, so the capped list scrolls inside a fixed block. */
+.uoa-rows-capped { max-height: 300px; overflow-y: auto; }
+.uoa-more { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line-soft); font-size: 0.625rem; letter-spacing: .04em; color: var(--ink-low); }
+.uoa-more a { color: var(--accent); text-decoration: none; }
+.uoa-more a:hover { text-decoration: underline; }
 .uoa-row { display: grid; grid-template-columns: 58px auto 1fr auto auto auto auto; align-items: center; gap: 8px; font-size: 0.6875rem; padding: 4px 0; border-bottom: 1px solid var(--line-soft); }
 .uoa-row:last-child { border-bottom: none; }
 .uoa-ts { color: var(--ink-low); }
