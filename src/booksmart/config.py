@@ -401,7 +401,17 @@ class TelegramConfig(BaseSettings):
     """Telegram bot and topic-thread settings for supergroup."""
 
     bot_token: str = ""
-    group_id: str = "-1003872663727"
+    # Empty, NOT a hardcoded group. This default has already misdelivered once:
+    # on 2026-07-20 GC was recreated with this repo's compose but a STALE
+    # `.env.prod` whose `TELEGRAM_GROUP_ID` was missing, so the watchdog fell
+    # back to the old supergroup and alerted into a group the operator had
+    # migrated away from for ~2.1h. It was noticed only because the NEW group's
+    # Monitoring went quiet. A blank group makes that fail closed: the send is
+    # skipped and logged as undeliverable instead of going somewhere unwatched.
+    # The main pipeline does not read this at all — it takes its chat id from the
+    # SessionProfile (`instance.delivery.chat_id`, main.py) — the watchdog is the
+    # one consumer, because it is deliberately cross-product and env-driven.
+    group_id: str = ""
     # Data channels
     liquidity_thread_id: int = 1037
     key_levels_thread_id: int = 2350

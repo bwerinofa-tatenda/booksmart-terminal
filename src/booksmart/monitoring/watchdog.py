@@ -126,6 +126,15 @@ async def run_watchdog() -> None:
                         await bot.send_message(**kwargs)
                     except Exception:
                         logger.exception("watchdog.telegram_send_failed")
+                elif bot:
+                    # ``group_id`` defaults to empty precisely so a stale env
+                    # cannot silently send this to an unwatched group. Say so:
+                    # otherwise the only trace is the critical below, which does
+                    # not distinguish "alerted" from "could not alert".
+                    logger.error(
+                        "watchdog.dead_man_alert_undeliverable",
+                        reason="TELEGRAM_GROUP_ID is not set",
+                    )
 
                 logger.critical(
                     "watchdog.dead_man_triggered",

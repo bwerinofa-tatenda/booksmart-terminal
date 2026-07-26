@@ -238,7 +238,10 @@ def test_telegram_config_has_exactly_15_threads_and_no_buysell(monkeypatch, tmp_
     thread_ids = [k for k in dumped if k.endswith("_thread_id")]
     assert len(thread_ids) == 15, thread_ids
     assert "buysell" not in " ".join(dumped).lower()
-    assert dumped["group_id"] == "-1003872663727"
+    # Empty by design, not an oversight: a hardcoded group here misdelivered the
+    # watchdog's alerts to the retired supergroup for ~2.1h on 2026-07-20 when a
+    # stale env_file dropped TELEGRAM_GROUP_ID. Fail closed instead.
+    assert dumped["group_id"] == ""
     assert "bot_token" not in dumped
 
 

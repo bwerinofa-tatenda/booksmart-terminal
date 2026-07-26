@@ -1206,3 +1206,102 @@ class TestSystemMetricModel:
         pk_cols = {c.name for c in SystemMetricModel.__table__.primary_key.columns}
         # WP5 / 0020: instrument joins the PK so each product's heartbeat is distinct.
         assert pk_cols == {"time", "component", "metric_name", "instrument"}
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Watchdog dead-man delivery
+# ═══════════════════════════════════════════════════════════════════════════════
+
+
+class TestWatchdogDeadManDelivery:
+    """The dead-man alert reaches the CONFIGURED group, or says it could not.
+
+    ``TelegramConfig.group_id`` defaults to empty rather than to a group id
+    because a hardcoded default has already misdelivered: on 2026-07-20 GC ran
+    with a stale ``.env.prod`` that carried no ``TELEGRAM_GROUP_ID``, the default
+    took over, and ~2.1h of alerts went to the supergroup the operator had
+    migrated away from. Silence in the new group was the only symptom.
+
+    The watchdog is the only ``src/`` reader of this field — the main pipeline
+    takes its chat id from the SessionProfile — so these tests are where the
+    fail-closed contract lives: no send, plus an explicit ``undeliverable``
+    record, so a misconfigured env reads as broken rather than as healthy.
+    """
+
+    @staticmethod
+    async def _run_one_check(group_id: str):
+        """Drive ``run_watchdog`` through exactly one stale-heartbeat check.
+
+        Returns ``(bot mock, list of structlog event names)``. Events come from
+        ``structlog.testing.capture_logs``, not ``caplog``: this logger is a
+        structlog one and the configured factory prints straight to stdout, so
+        nothing reaches the stdlib handlers pytest captures.
+
+        The loop is a bare ``while True`` whose only exit is the trailing
+        ``asyncio.sleep``, and ``CancelledError`` is the one exception it
+        re-raises instead of swallowing (watchdog.py:146), so raising it from the
+        patched sleep ends the iteration on the loop's own documented path — it
+        cannot be mistaken for ``watchdog.loop_error``.
+        """
+        bot = AsyncMock()
+        tg = MagicMock(bot_token="token", group_id=group_id, monitoring_thread_id=1)
+
+        result = MagicMock()
+        result.scalar.return_value = None  # no heartbeat row at all → stale
+        session = AsyncMock()
+        session.execute = AsyncMock(return_value=result)
+        db_ctx = AsyncMock()
+        db_ctx.__aenter__ = AsyncMock(return_value=session)
+        db_ctx.__aexit__ = AsyncMock(return_value=False)
+
+        spec = MagicMock(root_symbol="GC")
+        spec.market_hours.is_open.return_value = True  # closed markets skip the check
+
+        async def _stop(_seconds):
+            raise asyncio.CancelledError
+
+        from structlog.testing import capture_logs
+
+        from booksmart.monitoring import watchdog
+
+        with (
+            patch.object(watchdog, "load_config", return_value=MagicMock()),
+            patch.object(watchdog, "TelegramConfig", return_value=tg),
+            patch.object(watchdog, "init_postgres", new_callable=AsyncMock),
+            patch.object(watchdog, "get_pg_session", return_value=db_ctx),
+            patch.object(watchdog, "Bot", return_value=bot),
+            # Resolved by a function-local import, so patch the products module.
+            patch("booksmart.products.get_product", return_value=spec),
+            patch("booksmart.products.load_profile_from_env"),
+            patch.object(watchdog.asyncio, "sleep", _stop),
+        ):
+            with capture_logs() as logs:
+                with pytest.raises(asyncio.CancelledError):
+                    await watchdog.run_watchdog()
+
+        return bot, [entry["event"] for entry in logs]
+
+    def test_group_id_default_is_empty(self, monkeypatch):
+        """No env var → no group, never the retired supergroup."""
+        monkeypatch.delenv("TELEGRAM_GROUP_ID", raising=False)
+        from booksmart.config import TelegramConfig
+
+        assert TelegramConfig().group_id == ""
+
+    @pytest.mark.asyncio
+    async def test_blank_group_logs_undeliverable_instead_of_sending(self):
+        bot, events = await self._run_one_check(group_id="")
+
+        bot.send_message.assert_not_awaited()
+        assert "watchdog.dead_man_alert_undeliverable" in events
+        # The critical still fires — the process is down either way. The pair is
+        # the point: "down" AND "nobody was told".
+        assert "watchdog.dead_man_triggered" in events
+
+    @pytest.mark.asyncio
+    async def test_configured_group_still_receives_the_alert(self):
+        bot, events = await self._run_one_check(group_id="-1004419477368")
+
+        bot.send_message.assert_awaited_once()
+        assert bot.send_message.await_args.kwargs["chat_id"] == "-1004419477368"
+        assert "watchdog.dead_man_alert_undeliverable" not in events
