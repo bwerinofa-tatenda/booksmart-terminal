@@ -350,7 +350,7 @@ class TestReplayBufferUnit:
 
     @pytest.mark.asyncio
     async def test_replay_buffer_sends_to_new_client(self) -> None:
-        """_replay_buffer should send all buffered messages to a newly connected client."""
+        """_replay_buffer should queue all buffered messages for a newly connected client."""
         server = _make_server()
         event = _make_svi_event()
         hedging = _make_hedging_event()
@@ -359,16 +359,22 @@ class TestReplayBufferUnit:
         server._buffer_message("SVI", json.dumps(serialize(event)))
         server._buffer_message("HEDGING_PRESSURE", json.dumps(serialize(hedging)))
 
-        sent_messages: list[str] = []
         mock_ws = MagicMock()
-        mock_ws.send = AsyncMock(side_effect=lambda msg: sent_messages.append(msg))
         mock_ws.remote_address = ("127.0.0.1", 12345)
+        # Replay is enqueued for the drain task, not sent inline (single-sender
+        # discipline). The live path registers both of these at connect time,
+        # before _replay_buffer is called.
+        server._client_replay[mock_ws] = deque()
+        server._client_wakeups[mock_ws] = asyncio.Event()
 
         await server._replay_buffer(mock_ws)
 
-        event_types = {json.loads(m)["eventType"] for m in sent_messages}
+        event_types = {
+            json.loads(q.message)["eventType"] for q in server._client_replay[mock_ws]
+        }
         assert "SVI" in event_types
         assert "HEDGING_PRESSURE" in event_types
+        assert server._client_wakeups[mock_ws].is_set()
 
     @pytest.mark.asyncio
     async def test_options_status_sent_on_connect(self) -> None:
@@ -572,20 +578,23 @@ class TestDepthSnapshotContract:
 
     @pytest.mark.asyncio
     async def test_depth_snapshot_replayed_to_new_client(self) -> None:
-        """DEPTH_SNAPSHOT messages in the buffer should be sent to a new client."""
+        """DEPTH_SNAPSHOT messages in the buffer should reach a new client."""
         server = _make_server()
         message = _make_depth_snapshot_message()
         server._buffer_message("DEPTH_SNAPSHOT", message)
 
-        sent_messages: list[str] = []
         mock_ws = MagicMock()
-        mock_ws.send = AsyncMock(side_effect=lambda msg: sent_messages.append(msg))
         mock_ws.remote_address = ("127.0.0.1", 12345)
+        server._client_replay[mock_ws] = deque()
+        server._client_wakeups[mock_ws] = asyncio.Event()
 
         await server._replay_buffer(mock_ws)
 
-        event_types = {json.loads(m)["eventType"] for m in sent_messages}
+        event_types = {
+            json.loads(q.message)["eventType"] for q in server._client_replay[mock_ws]
+        }
         assert "DEPTH_SNAPSHOT" in event_types
+        assert server._client_wakeups[mock_ws].is_set()
 
     def test_depth_snapshot_empty_levels_is_valid(self) -> None:
         """An empty levels list (book offline/sparse) is a valid snapshot shape."""
