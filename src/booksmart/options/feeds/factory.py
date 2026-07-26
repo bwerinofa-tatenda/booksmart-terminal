@@ -18,7 +18,6 @@ logger = logging.getLogger(__name__)
 class OptionsProviderError(Exception):
     """Raised when options provider initialization fails."""
 
-    pass
 
 
 class OptionsAuthConfigError(OptionsProviderError):
@@ -65,15 +64,14 @@ def create_options_feed(
 
     if selected_provider == "oic":
         return _create_oic_feed(config)
-    elif selected_provider == "rithmic":
+    if selected_provider == "rithmic":
         return _create_nats_options_feed(config)
-    elif selected_provider == "cboe":
+    if selected_provider == "cboe":
         return _create_cboe_feed(config, options_spec=options_spec)
-    else:
-        raise OptionsProviderError(
-            f"Unknown options provider: {selected_provider}. "
-            f"Valid options: 'oic', 'rithmic', 'cboe'"
-        )
+    raise OptionsProviderError(
+        f"Unknown options provider: {selected_provider}. "
+        f"Valid options: 'oic', 'rithmic', 'cboe'"
+    )
 
 
 def _create_oic_feed(config: "OptionsConfig | None" = None) -> BaseOptionsFeed:

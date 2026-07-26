@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Callable
 
-from .types import Severity, UOAEvent, UOASignalType, OptionSide, TradeSide
+from .types import OptionSide, Severity, TradeSide, UOAEvent, UOASignalType
 
 if TYPE_CHECKING:
     from ...core.event_bus import EventBus
@@ -184,8 +184,8 @@ class UOASignalProvider:
             return elapsed >= self._rate_config.extreme_cooldown_sec
         if event.severity == Severity.HIGH:
             return elapsed >= self._rate_config.high_cooldown_sec
-        else:  # MEDIUM or LOW
-            return elapsed >= self._rate_config.low_medium_cooldown_sec
+        # MEDIUM or LOW
+        return elapsed >= self._rate_config.low_medium_cooldown_sec
 
     def _update_rate_limit(self, event: UOAEvent) -> None:
         """Update rate limit tracking after alert."""
@@ -230,12 +230,12 @@ class UOASignalProvider:
         if is_call:
             if is_buy:
                 return "BULLISH"
-            elif is_sell:
+            if is_sell:
                 return "BEARISH"
         else:  # PUT
             if is_buy:
                 return "BEARISH"
-            elif is_sell:
+            if is_sell:
                 return "BULLISH"
 
         return "NEUTRAL"

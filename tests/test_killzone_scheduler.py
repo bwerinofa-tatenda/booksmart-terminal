@@ -24,7 +24,6 @@ from booksmart.killzones.scheduler import (
     session_group_window_utc,
 )
 
-
 # ── Phase 4a — DST Detection Regression ──────────────────────────────────────
 
 

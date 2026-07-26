@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from datetime import date
 
-
 CME_HOLIDAYS_2026: list[date] = [
     date(2026, 1, 1),
     date(2026, 1, 19),

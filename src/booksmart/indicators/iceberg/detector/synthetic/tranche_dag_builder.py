@@ -176,7 +176,7 @@ class TrancheDAGBuilder:
             for child_order_id in node.child_order_ids:
                 edges.add((node.order_id, child_order_id))
 
-        nodes = {order_id: node for order_id, node in component.node_states.items()}
+        nodes = dict(component.node_states.items())
         roots = tuple(sorted(component.root_order_ids))
         return TrancheTree(root_order_ids=roots, nodes=nodes, edges=frozenset(edges))
 

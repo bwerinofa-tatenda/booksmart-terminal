@@ -21,7 +21,7 @@ from booksmart.options.config import OptionsEngineConfig
 from booksmart.options.engine import OptionsEngine
 from booksmart.options.gex import strike_gex
 from booksmart.options.repository import OptionsRepository
-from booksmart.options.types import OptionsChainSnapshot, OptionQuote, OptionType
+from booksmart.options.types import OptionQuote, OptionsChainSnapshot, OptionType
 
 NOW = datetime(2026, 6, 10, 12, 0, tzinfo=timezone.utc)
 FIXED_EXPIRY = datetime(2026, 7, 28, 18, 0, tzinfo=timezone.utc)

@@ -13,7 +13,12 @@ load_dotenv(ROOT / ".env")
 sys.path.insert(0, str(ROOT / "src"))
 
 from booksmart.core.active_instrument import ActiveInstrumentProvider  # noqa: E402
-from booksmart.core.types import BBOEvent, OrderBookEvent, OrderBookSnapshot, TradeEvent  # noqa: E402
+from booksmart.core.types import (  # noqa: E402
+    BBOEvent,
+    OrderBookEvent,
+    OrderBookSnapshot,
+    TradeEvent,
+)
 from booksmart.feeds.nats_feed import NatsFeed, NatsFeedConfig  # noqa: E402
 from booksmart.feeds.rithmic.order_book import OrderBook  # noqa: E402
 

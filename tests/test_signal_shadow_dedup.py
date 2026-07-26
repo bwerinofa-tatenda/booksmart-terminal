@@ -6,7 +6,6 @@ from datetime import datetime, timedelta, timezone
 
 from booksmart.main import _shadow_should_suppress
 
-
 _NOW = datetime(2026, 6, 18, 14, 0, tzinfo=timezone.utc)
 
 

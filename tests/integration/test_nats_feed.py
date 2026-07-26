@@ -17,28 +17,25 @@ import pytest
 try:
     import msgpack  # noqa: F401
     import nats  # noqa: F401
-    from booksmart.core.types import BBOEvent, OrderBookEvent, OrderBookSnapshot, Side, TradeEvent
     from nats.errors import SlowConsumerError
+
+    from booksmart.core.types import BBOEvent, OrderBookEvent, OrderBookSnapshot, Side, TradeEvent
     from booksmart.feeds.nats_feed import (
-        NatsFeed,
-        NatsFeedConfig,
         _AGGRESSOR_BUY,
-        _TICK_PENDING_BYTES_LIMIT,
-        _TICK_PENDING_MSGS_LIMIT,
         _K_AGGRESSOR,
         _K_ASK_PRICE,
         _K_ASK_SIZE,
         _K_BID_PRICE,
         _K_BID_SIZE,
+        _K_MBO_ACTION,
+        _K_MBO_PRICE,
+        _K_MBO_SIDE,
+        _K_MBO_SIZE,
         _K_MBP_ASK_PRICES,
         _K_MBP_ASK_SIZES,
         _K_MBP_BID_PRICES,
         _K_MBP_BID_SIZES,
         _K_MBP_UPDATE_TYPE,
-        _K_MBO_ACTION,
-        _K_MBO_PRICE,
-        _K_MBO_SIDE,
-        _K_MBO_SIZE,
         _K_ORDER_ID,
         _K_SSBOE,
         _K_SYMBOL,
@@ -47,9 +44,13 @@ try:
         _K_TYPE,
         _K_USECS,
         _TICK_BBO,
-        _TICK_MBP,
         _TICK_MBO,
+        _TICK_MBP,
+        _TICK_PENDING_BYTES_LIMIT,
+        _TICK_PENDING_MSGS_LIMIT,
         _TICK_TRADE,
+        NatsFeed,
+        NatsFeedConfig,
     )
 
     HAS_NATS = True

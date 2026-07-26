@@ -54,15 +54,14 @@ class OICAuth:
                         self._parse_expiry()
                         logger.info("OIC login successful")
                         return
-                    elif resp.status_code == 401:
+                    if resp.status_code == 401:
                         logger.error("OIC login failed: invalid credentials")
                         raise ValueError("Invalid OIC credentials")
-                    else:
-                        logger.warning(
-                            "OIC login attempt %d failed: %d",
-                            attempt + 1,
-                            resp.status_code,
-                        )
+                    logger.warning(
+                        "OIC login attempt %d failed: %d",
+                        attempt + 1,
+                        resp.status_code,
+                    )
                 except httpx.RequestError as e:
                     logger.warning("OIC login network error (attempt %d): %s", attempt + 1, e)
 

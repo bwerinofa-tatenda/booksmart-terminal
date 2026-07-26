@@ -64,7 +64,7 @@ def _seed_panel(*, degraded_keys=()) -> SpecialistPanel:
     invoked = tuple(k for k in keys if k not in degraded_keys)
     return SpecialistPanel(
         findings=findings, generated_at=0.0, cycle_id="c-digest", panel_id="p-digest",
-        invoked_keys=invoked, latency_by_key={k: 10.0 for k in invoked},
+        invoked_keys=invoked, latency_by_key=dict.fromkeys(invoked, 10.0),
     )
 
 
@@ -275,8 +275,8 @@ async def test_digest_reports_the_excluded_unattributable_count(_init_bd):
     # both, the line reports a whole-table tally that never drops to zero.
     from datetime import datetime, timedelta, timezone
 
-    from booksmart.core.booksmart_data_models import StagingMarketBriefModel
     from booksmart.core.booksmart_data import get_bd_session
+    from booksmart.core.booksmart_data_models import StagingMarketBriefModel
 
     now = datetime.now(timezone.utc)
     async with get_bd_session() as db:

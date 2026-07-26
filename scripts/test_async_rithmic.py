@@ -32,7 +32,7 @@ print()
 
 
 async def test_connection():
-    from async_rithmic import RithmicClient, SysInfraType, DataType, ReconnectionSettings
+    from async_rithmic import DataType, ReconnectionSettings, RithmicClient, SysInfraType
 
     # Track received messages
     msg_counts = {"tick": 0, "bbo": 0, "depth": 0, "order_book": 0, "heartbeat": 0}

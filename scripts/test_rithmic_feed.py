@@ -22,8 +22,9 @@ print("=== RithmicFeed MBO Integration Test ===\n")
 
 
 async def test_feed():
-    from booksmart.core.event_bus import EventBus
     from booksmart.feeds.rithmic.client import RithmicFeed
+
+    from booksmart.core.event_bus import EventBus
 
     # Build config manually to avoid pydantic parsing issues
     class ManualConfig:

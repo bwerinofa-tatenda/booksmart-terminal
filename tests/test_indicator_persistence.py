@@ -43,7 +43,6 @@ from booksmart.options.uoa import (
     UOASignalType,
 )
 
-
 _BASE_TS = datetime(2026, 6, 14, 12, 0, tzinfo=timezone.utc)
 
 

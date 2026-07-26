@@ -398,7 +398,7 @@ class NewsStoreReader:
 
     async def daily_refresh(self) -> None:
         """No-op — an ``off`` instance does not fetch; reads are live from the store."""
-        return None
+        return
 
     def get_unposted_actual_events(self) -> list[dict]:
         """Empty — an ``off`` instance never posts news actuals."""

@@ -31,8 +31,8 @@ shadow prompt injects; ``validate_directive`` enforces that the LLM's emitted
 from __future__ import annotations
 
 import math
-from datetime import datetime, timezone
 from dataclasses import dataclass
+from datetime import datetime, timezone
 
 from booksmart.ai.specialists.contract import Finding
 
@@ -386,7 +386,7 @@ def fuse_panel(
     side_tally: dict[int, float] = {1: 0.0, -1: 0.0}
     if flow_vote.vote != 0:
         side_tally[flow_vote.vote] += 1.0
-    for dimension, dv in dim_votes.items():
+    for dv in dim_votes.values():
         if dv.vote == 0:
             continue
         if colocated_pair and dv.key == "liquidity":

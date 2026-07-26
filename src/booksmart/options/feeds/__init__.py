@@ -2,7 +2,7 @@
 
 from .base import BaseOptionsFeed
 from .cboe_feed import CboeOptionsFeed
-from .factory import create_options_feed, create_uoa_tap_feed, OptionsProviderError
+from .factory import OptionsProviderError, create_options_feed, create_uoa_tap_feed
 from .oic_feed import OICOptionsFeed
 from .replay_feed import ReplayOptionsFeed
 

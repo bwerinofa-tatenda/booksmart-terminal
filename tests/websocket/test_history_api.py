@@ -45,8 +45,10 @@ async def store():
     public and booksmart_data models coexist.
     """
     from booksmart.core import booksmart_data as bd
-    from booksmart.core import booksmart_data_models  # noqa: F401
-    from booksmart.core import models  # noqa: F401
+    from booksmart.core import (
+        booksmart_data_models,  # noqa: F401
+        models,  # noqa: F401
+    )
     from booksmart.core.database import Base
 
     await bd.init_booksmart_data("sqlite+aiosqlite://")

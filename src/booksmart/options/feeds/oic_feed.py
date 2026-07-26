@@ -196,9 +196,8 @@ class OICOptionsFeed(BaseOptionsFeed):
             if resp.status_code == 200:
                 data = resp.json()
                 return data if isinstance(data, list) else data.get("data", [])
-            else:
-                logger.error("iVol API error: %d", resp.status_code)
-                return []
+            logger.error("iVol API error: %d", resp.status_code)
+            return []
 
     def _parse_chain(self, underlying: str, raw_data: list[dict]) -> OptionsChainSnapshot:
         """Parse raw iVolatility data into OptionsChainSnapshot."""

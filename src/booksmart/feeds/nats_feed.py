@@ -8,7 +8,7 @@ import json
 import logging
 import time
 from datetime import datetime, timedelta, timezone
-from typing import Awaitable, Callable, AsyncIterator
+from typing import AsyncIterator, Awaitable, Callable
 
 import msgpack
 import nats
@@ -1008,7 +1008,7 @@ class NatsFeed(BaseFeed):
                 side=side,
             )
 
-        elif tick_type == _TICK_BBO:
+        if tick_type == _TICK_BBO:
             bid = _g(_K_BID_PRICE, 0.0)
             ask = _g(_K_ASK_PRICE, 0.0)
             if (not bid or bid <= 0) and (not ask or ask <= 0):
@@ -1023,7 +1023,7 @@ class NatsFeed(BaseFeed):
                 ask_size=_g(_K_ASK_SIZE, 0) if ask and ask > 0 else 0,
             )
 
-        elif tick_type == _TICK_MBO:
+        if tick_type == _TICK_MBO:
             mbo_action = _g(_K_MBO_ACTION, 0)
             mbo_side_val = _g(_K_MBO_SIDE, 0)
             return OrderBookEvent(
@@ -1036,7 +1036,7 @@ class NatsFeed(BaseFeed):
                 size=_g(_K_MBO_SIZE, 0),
             )
 
-        elif tick_type == _TICK_MBP:
+        if tick_type == _TICK_MBP:
             bid_prices = _g(_K_MBP_BID_PRICES) or []
             bid_sizes = _g(_K_MBP_BID_SIZES) or []
             ask_prices = _g(_K_MBP_ASK_PRICES) or []

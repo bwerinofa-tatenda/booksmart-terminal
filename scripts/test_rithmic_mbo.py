@@ -91,8 +91,9 @@ print("(This will test if MBO data is available)\n")
 
 
 async def test_connection():
-    from booksmart.core.event_bus import EventBus
     from booksmart.feeds.rithmic.client import RithmicFeed
+
+    from booksmart.core.event_bus import EventBus
     from booksmart.feeds.rithmic.order_book import OrderBook
 
     event_bus = EventBus()

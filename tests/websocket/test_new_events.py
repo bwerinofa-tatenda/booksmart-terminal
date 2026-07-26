@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import json
 
-from booksmart.indicators.liquidity.cob import CobBlock, CobRow, CobSnapshot
-from booksmart.websocket import serializers as S
 from _events import (
     TS,
     make_killzone_update,
@@ -13,6 +11,9 @@ from _events import (
     make_large_trade_ft,
     make_level_reaction,
 )
+
+from booksmart.indicators.liquidity.cob import CobBlock, CobRow, CobSnapshot
+from booksmart.websocket import serializers as S
 
 SIZE_CAP = 256 * 1024
 

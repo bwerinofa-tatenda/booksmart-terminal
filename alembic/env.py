@@ -5,16 +5,19 @@ import os
 import sys
 from pathlib import Path
 
-from alembic import context
 from sqlalchemy import pool
 from sqlalchemy.ext.asyncio import async_engine_from_config
+
+from alembic import context
 
 # Add project to path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
+from booksmart.core import (
+    booksmart_data_models,  # noqa: F401 — force model registration
+    models,  # noqa: F401 — force model registration
+)
 from booksmart.core.database import Base
-from booksmart.core import models  # noqa: F401 — force model registration
-from booksmart.core import booksmart_data_models  # noqa: F401 — force model registration
 
 target_metadata = Base.metadata
 

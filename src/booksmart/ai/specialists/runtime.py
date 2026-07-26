@@ -36,9 +36,6 @@ from collections import deque
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 
-from booksmart.core.market_hours import ET_TZ
-from booksmart.signals.bias_tracker import current_price_from_context
-
 from booksmart.ai.orchestrator import AIOrchestrator, _strip_analysis_block
 from booksmart.ai.specialists.adapters import assemble_cross_inputs
 from booksmart.ai.specialists.contract import (
@@ -57,6 +54,8 @@ from booksmart.ai.specialists.registry import (
     SPECIALISTS,
     load_specialist_prompt,
 )
+from booksmart.core.market_hours import ET_TZ
+from booksmart.signals.bias_tracker import current_price_from_context
 
 logger = logging.getLogger(__name__)
 

@@ -1,6 +1,5 @@
 from booksmart.ai.prompt_builder import PromptBuilder
 
-
 _ABSORPTION_CONTEXT = {
     "absorption": [
         {

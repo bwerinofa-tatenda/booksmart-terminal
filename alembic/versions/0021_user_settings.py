@@ -13,8 +13,9 @@ Standalone table — orderable anywhere in the chain (plan D31: next free head).
 from typing import Sequence, Union
 
 import sqlalchemy as sa
-from alembic import op
 from sqlalchemy.dialects import postgresql
+
+from alembic import op
 
 revision: str = "0021"
 down_revision: Union[str, None] = "0020"

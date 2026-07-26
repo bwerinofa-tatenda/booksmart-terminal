@@ -504,6 +504,8 @@ class TestNatsOptionsFeed:
         """Without a discovery entry, _resolve_expiry uses the third-Friday heuristic."""
         from booksmart.options.feeds.config import (
             parse_option_symbol as _p,
+        )
+        from booksmart.options.feeds.config import (
             resolve_option_expiration,
         )
 

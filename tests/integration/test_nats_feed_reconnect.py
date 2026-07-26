@@ -14,6 +14,7 @@ import pytest
 try:
     import msgpack  # noqa: F401
     import nats  # noqa: F401
+
     from booksmart.core.event_bus import EventBus
     from booksmart.core.types import FeedReconnected
     from booksmart.feeds.nats_feed import NatsFeed, NatsFeedConfig

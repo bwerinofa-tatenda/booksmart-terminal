@@ -10,10 +10,10 @@ from datetime import datetime
 from typing import Any
 
 from ...core.types import (
+    Side,
     SignalHorizon,
     SVIAlert,
     SVIUpdate,
-    Side,
     TradeEvent,
     classify_horizon,
 )
@@ -463,7 +463,7 @@ class SVITracker:
         if k_lead <= 0 or len(imbs) <= k_lead or len(rets) != len(imbs):
             return 0.0
         future_returns = []
-        for index in range(0, len(rets) - k_lead):
+        for index in range(len(rets) - k_lead):
             future_returns.append(sum(rets[index + 1 : index + k_lead + 1]))
         return _pearson(imbs[: len(future_returns)], future_returns)
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from decimal import Decimal, ROUND_HALF_EVEN, localcontext
+from decimal import ROUND_HALF_EVEN, Decimal, localcontext
 
 from ..types import ClassificationMetrics, EvaluationReport, RegressionMetrics
 from .accumulator import MetricAccumulator

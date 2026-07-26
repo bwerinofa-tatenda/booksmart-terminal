@@ -3,9 +3,8 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 
-from booksmart.core.database import Base
 from booksmart.core import models  # noqa: F401
-
+from booksmart.core.database import Base
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 MIGRATION_PATH = PROJECT_ROOT / "alembic" / "versions" / "0005_add_core_postgres_tables.py"

@@ -14,9 +14,9 @@ from __future__ import annotations
 import asyncio
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timezone
+from types import SimpleNamespace
 
 import pytest
-from types import SimpleNamespace
 
 from booksmart.ai.orchestrator import AIOrchestrator
 from booksmart.ai.providers import AIResponse, ProviderManager

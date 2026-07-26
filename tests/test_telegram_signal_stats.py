@@ -27,7 +27,6 @@ from booksmart.telegram.formatters import (
     format_signal_stats_invalid_window,
 )
 
-
 # ---------------------------------------------------------------------------
 # Fixtures
 

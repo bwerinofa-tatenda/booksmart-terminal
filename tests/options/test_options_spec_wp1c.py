@@ -30,7 +30,6 @@ from booksmart.products import (
     RithmicOptionsSpec,
 )
 
-
 # ── Δ1: options_underlying_contract derives from the active front month ───────
 
 

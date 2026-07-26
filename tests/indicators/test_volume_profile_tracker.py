@@ -482,12 +482,12 @@ def test_set_bin_size_no_change_is_noop() -> None:
 
 
 def _dev_config(**overrides) -> VolumeProfileConfig:
-    base = dict(
-        developing_va_enabled=True,
-        developing_window_minutes=120,
-        developing_slice_minutes=30,
-        developing_min_coverage_minutes=30,
-    )
+    base = {
+        "developing_va_enabled": True,
+        "developing_window_minutes": 120,
+        "developing_slice_minutes": 30,
+        "developing_min_coverage_minutes": 30,
+    }
     base.update(overrides)
     return VolumeProfileConfig(**base)
 

@@ -117,8 +117,7 @@ def event_bus() -> EventBus:
 @pytest.fixture
 def uoa_adapter() -> UOASnapshotAdapter:
     """Create a UOASnapshotAdapter with short warmup for testing."""
-    adapter = UOASnapshotAdapter(adv_warmup_snapshots=2)
-    return adapter
+    return UOASnapshotAdapter(adv_warmup_snapshots=2)
 
 
 def make_option_quote(

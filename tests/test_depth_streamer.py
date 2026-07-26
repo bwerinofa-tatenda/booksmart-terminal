@@ -15,7 +15,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from booksmart.core.types import AggregatedLevel, BBO
+from booksmart.core.types import BBO, AggregatedLevel
 from booksmart.feeds.rithmic.order_book import OrderBook
 from booksmart.websocket.depth_streamer import DepthStreamer
 

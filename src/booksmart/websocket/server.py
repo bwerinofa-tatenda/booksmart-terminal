@@ -1092,20 +1092,20 @@ class WebSocketServer:
     async def _process_request(self, connection: Any, request: Any) -> Any:
         origin = request.headers.get("Origin")
         if self._allowed_origins and origin not in self._allowed_origins:
-            setattr(connection, "booksmart_authenticated", False)
+            connection.booksmart_authenticated = False
             return connection.respond(http.HTTPStatus.FORBIDDEN, "Forbidden\n")
 
         token = self._extract_auth_token(request)
         # Deliberate refinement: missing token means login-only, not 401, so the
         # client can obtain its first session token without leaking any data.
         if token is None:
-            setattr(connection, "booksmart_authenticated", False)
+            connection.booksmart_authenticated = False
             return None
         if ws_auth.verify_session_token(token, self._auth.secret):
-            setattr(connection, "booksmart_authenticated", True)
+            connection.booksmart_authenticated = True
             return None
 
-        setattr(connection, "booksmart_authenticated", False)
+        connection.booksmart_authenticated = False
         return connection.respond(http.HTTPStatus.UNAUTHORIZED, "Unauthorized\n")
 
     @staticmethod

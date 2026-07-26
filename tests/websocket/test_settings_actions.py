@@ -10,8 +10,10 @@ from booksmart.websocket.history_api import BadRequestError, HistoryApi
 @pytest.fixture
 async def settings_api():
     from booksmart.core import booksmart_data as bd
-    from booksmart.core import booksmart_data_models  # noqa: F401
-    from booksmart.core import models  # noqa: F401
+    from booksmart.core import (
+        booksmart_data_models,  # noqa: F401
+        models,  # noqa: F401
+    )
     from booksmart.core.database import Base
 
     await bd.init_booksmart_data("sqlite+aiosqlite://")

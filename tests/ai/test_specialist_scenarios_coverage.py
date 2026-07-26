@@ -10,7 +10,6 @@ import pytest
 
 from booksmart.ai.specialists.contract import DEFER_STATE, STATE_ENUMS, parse_finding
 from booksmart.ai.specialists.registry import SPECIALISTS
-
 from scripts.specialist_scenarios import INDICATOR_OF
 
 

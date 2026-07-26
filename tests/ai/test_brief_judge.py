@@ -11,8 +11,6 @@ Uses a stub AI provider so no real API calls are made.
 
 from __future__ import annotations
 
-
-
 import pytest
 
 from booksmart.ai.eval import (
@@ -24,7 +22,6 @@ from booksmart.ai.eval import (
     format_eval_report,
 )
 from booksmart.ai.providers import AIResponse, ProviderManager
-
 
 # ── Sample data ─────────────────────────────────────────────────────────────
 

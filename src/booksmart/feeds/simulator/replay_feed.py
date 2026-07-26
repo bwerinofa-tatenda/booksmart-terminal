@@ -167,7 +167,7 @@ class ReplayFeed(BaseFeed):
                     side=Side(data.get("side", "BUY")),
                     trade_id=data.get("trade_id") or str(uuid.uuid4()),
                 )
-            elif event_type == "order_book":
+            if event_type == "order_book":
                 return OrderBookEvent(
                     instrument=data["instrument"],
                     timestamp=ts,
@@ -177,7 +177,7 @@ class ReplayFeed(BaseFeed):
                     price=float(data["price"]),
                     size=int(data["size"]),
                 )
-            elif event_type == "bbo":
+            if event_type == "bbo":
                 return BBOEvent(
                     instrument=data["instrument"],
                     timestamp=ts,

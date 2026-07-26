@@ -16,7 +16,6 @@ from booksmart.feeds.rithmic.mbo_handler import MBOHandler
 from booksmart.feeds.rithmic.order_book import OrderBook
 from booksmart.feeds.rithmic.trade_handler import TradeHandler
 
-
 # ── Mock Protobuf Payloads ───────────────────────────────────────────────────
 
 

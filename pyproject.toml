@@ -56,3 +56,46 @@ pythonpath = ["."]
 [tool.ruff]
 target-version = "py311"
 line-length = 100
+
+[tool.ruff.lint]
+# Widened 2026-07-26 (#90). Every family below was measured across src/ tests/
+# scripts/ before being adopted; the counts in the comments are what had to be
+# cleared to turn it on. Families are in, or out, on evidence — not taste.
+select = [
+    "E4", "E7", "E9",  # pycodestyle errors — ruff's default subset
+    "F",               # pyflakes
+    "I",               # isort — 150, all autofixable
+    "C4",              # comprehensions — 40
+    "RET",             # return simplification — 32
+    "PIE",             # misc lints — 9
+    "B",               # bugbear — 68, the one family that finds real defects
+    "LOG", "G",        # logging correctness — 2
+    "A",               # builtin shadowing — 0 today; guards the future
+    "ISC",             # implicit string concat — 0 today; guards the future
+]
+ignore = [
+    # B905 (bare zip()) is 28 sites, 13 of them on the live indicator path.
+    # `strict=True` turns today's SILENT TRUNCATION into a raise, which is a
+    # behaviour change, not a lint fix: each site needs a ruling on whether the
+    # shorter sequence is expected. Tracked separately; do not blanket-fix.
+    "B905",
+]
+
+# Deliberately NOT selected, with the measured reason:
+#   UP   1434 (97% autofixable) — mechanical but enormous; its own commit, not
+#        this one, so a real finding cannot hide inside 1.4k rewritten lines.
+#   DTZ   107 — naive datetimes genuinely matter in a trading system, but every
+#        fix is a judgement call about which tz was meant. Own item.
+#   E501  536 — line-length is declared above but was never enforced; reflowing
+#        536 lines is pure churn with no defect-finding value.
+#   ARG   453, TID 476, T20 906, RUF 378, PTH 59 — noise-dominated here: unused
+#        interface args, deliberate relative imports, prints in scripts/tests.
+
+[tool.ruff.lint.per-file-ignores]
+# All 9 B023 findings in the repo are in this one offline study script, and all
+# 9 are false alarms in effect: `onset_frame` is defined in the loop but INVOKED
+# in the same iteration (the four `onset_frame(...)` calls sit directly below
+# it), so no closure ever outlives the binding it captured. The study's results
+# are unaffected. Scoped to this file so a genuine late-binding capture
+# anywhere else still fires.
+"scripts/regime_onset_study.py" = ["B023"]

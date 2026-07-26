@@ -341,7 +341,7 @@ class ADVFetcher:
             if recent:
                 # Calculate average
                 total_volume = sum(v for _, v in recent)
-                days_count = len(set(d for d, _ in recent))
+                days_count = len({d for d, _ in recent})
                 adv = total_volume / days_count if days_count > 0 else 0
 
                 strike_info = self._parse_option_symbol(symbol)

@@ -11,10 +11,10 @@ from collections import deque
 from dataclasses import dataclass, field
 from datetime import datetime
 
+from ...core.types import Side, TradeEvent
+from ..liquidity.config import HeatmapConfig
 from . import analytics
 from .config import VolumeProfileConfig
-from ..liquidity.config import HeatmapConfig
-from ...core.types import Side, TradeEvent
 
 logger = logging.getLogger(__name__)
 

@@ -487,7 +487,7 @@ async def run_audit() -> None:
     skipped = 0
 
     for section in [backend_results, wiring_results, config_results, telegram_results, ai_results]:
-        for key, value in section.items():
+        for _key, value in section.items():
             total_checks += 1
             status = value.get("status", value) if isinstance(value, dict) else value
             if status in ("OK", "SET", "KEY SET"):

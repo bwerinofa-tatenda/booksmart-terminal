@@ -115,16 +115,16 @@ async def test_upsert_returns_false_when_store_down():
 
 
 async def _seed(natural_key: str = "k1", **overrides) -> None:
-    values = dict(
-        kind=KIND_ECON_EVENT,
-        natural_key=natural_key,
-        title="ISM Services PMI",
-        source="forexfactory_xml",
-        forecast="54.8",
-        previous="56.1",
-        actual=None,
-        payload={"event_name": "ISM Services PMI", "forecast": "54.8", "actual": None},
-    )
+    values = {
+        "kind": KIND_ECON_EVENT,
+        "natural_key": natural_key,
+        "title": "ISM Services PMI",
+        "source": "forexfactory_xml",
+        "forecast": "54.8",
+        "previous": "56.1",
+        "actual": None,
+        "payload": {"event_name": "ISM Services PMI", "forecast": "54.8", "actual": None},
+    }
     values.update(overrides)
     assert await upsert_news_item(**values) is True
 

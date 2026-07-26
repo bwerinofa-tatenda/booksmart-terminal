@@ -8,11 +8,11 @@ Tries both raw SSL (port 56000) and WebSocket approaches.
 """
 
 import asyncio
-import os
-import ssl
-import socket
-import struct
 import logging
+import os
+import socket
+import ssl
+import struct
 from enum import Enum
 from pathlib import Path
 

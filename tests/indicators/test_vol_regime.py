@@ -13,14 +13,14 @@ import pytest
 
 from booksmart.core.event_bus import EventBus
 from booksmart.core.types import DeltaUpdate, Side, TradeEvent
-from booksmart.indicators.delta.vol_regime import (
-    VOL_REGIME_THRESHOLDS,
-    classify_vol_regime,
-)
 from booksmart.indicators.delta.tracker import (
     RETURNS_ONLY_TIMEFRAMES,
     TIMEFRAMES,
     DeltaTracker,
+)
+from booksmart.indicators.delta.vol_regime import (
+    VOL_REGIME_THRESHOLDS,
+    classify_vol_regime,
 )
 
 # ── Classifier (pure function) ───────────────────────────────────────────────
@@ -215,7 +215,7 @@ class TestVolFlagOnPriceOn:
         await _feed_two_seconds(tracker)
 
         tfs = tracker.get_state("GCM6")["timeframes"]
-        for name, seconds in RETURNS_ONLY_TIMEFRAMES.items():
+        for name, _seconds in RETURNS_ONLY_TIMEFRAMES.items():
             assert set(tfs[name]) == {
                 "returns_points", "returns_pct", "window_seconds",
                 "price_regime", "range_points", "vol_regime",

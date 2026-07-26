@@ -6,7 +6,6 @@ to the frontend in the expected format.
 
 from datetime import datetime, timezone
 
-
 from booksmart.options.uoa.types import (
     Moneyness,
     OptionSide,

@@ -11,16 +11,15 @@ from booksmart.core.types import (
     HedgingRegime,
     LevelReactionEvent,
     LiquidityMarkerEvent,
+    Side,
     SignalHorizon,
     SignalUpdated,
-    Side,
     SVIAlert,
     SVIUpdate,
     SweepEvent,
 )
 from booksmart.indicators.large_trades import LargeTradeAlert, LargeTradeFollowThroughAlert
 from booksmart.indicators.liquidity.cob import CobBlock, CobRow, CobSnapshot
-from booksmart.telegram.rendering import TelegramMessage
 from booksmart.telegram.formatters import (
     format_absorption,
     format_breaking_news_digest,
@@ -43,6 +42,7 @@ from booksmart.telegram.formatters import (
     format_sweep,
     format_weekly_macro_releases,
 )
+from booksmart.telegram.rendering import TelegramMessage
 
 
 def _ts() -> datetime:

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timedelta, timezone
+
 from ...core.event_bus import EventBus
 from ...core.types import BBOEvent, OrderBookEvent
 from .order_book import OrderBook

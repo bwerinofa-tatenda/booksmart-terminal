@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 
-from .config import UOAConfig, DEFAULT_UOA_CONFIG
+from .config import DEFAULT_UOA_CONFIG, UOAConfig
 from .types import (
     Moneyness,
     OptionSide,
@@ -596,12 +596,11 @@ class UOADetector:
 
         if volume_ratio >= cfg.extreme_multiplier:
             return Severity.EXTREME
-        elif volume_ratio >= cfg.high_multiplier:
+        if volume_ratio >= cfg.high_multiplier:
             return Severity.HIGH
-        elif volume_ratio >= cfg.medium_multiplier:
+        if volume_ratio >= cfg.medium_multiplier:
             return Severity.MEDIUM
-        else:
-            return Severity.LOW
+        return Severity.LOW
 
     def _classify_moneyness(
         self,
@@ -622,10 +621,9 @@ class UOADetector:
 
             if abs_delta >= cfg.atm_delta_max:
                 return Moneyness.ITM
-            elif abs_delta >= cfg.atm_delta_min:
+            if abs_delta >= cfg.atm_delta_min:
                 return Moneyness.ATM
-            else:
-                return Moneyness.OTM
+            return Moneyness.OTM
 
         # Fallback: use strike vs spot price
         if strike is not None and spot_price is not None and spot_price > 0:
@@ -633,16 +631,15 @@ class UOADetector:
             if is_call:
                 if ratio > 1.03:
                     return Moneyness.OTM
-                elif ratio < 0.97:
-                    return Moneyness.ITM
-                return Moneyness.ATM
-            else:
-                # For puts: higher strike = ITM, lower strike = OTM
                 if ratio < 0.97:
-                    return Moneyness.OTM
-                elif ratio > 1.03:
                     return Moneyness.ITM
                 return Moneyness.ATM
+            # For puts: higher strike = ITM, lower strike = OTM
+            if ratio < 0.97:
+                return Moneyness.OTM
+            if ratio > 1.03:
+                return Moneyness.ITM
+            return Moneyness.ATM
 
         # True fallback — no information available
         return Moneyness.ATM

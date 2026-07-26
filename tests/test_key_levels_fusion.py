@@ -71,17 +71,17 @@ class FakeVolumeProfile:
 
 
 def _cfg(**overrides) -> HeatmapConfig:
-    defaults = dict(
-        tick_size=0.10,
-        cluster_ticks=1,
-        min_cluster_persistence_pct=0.30,
-        min_cluster_volume=1,
-        min_persistence_frames=10,
-        block_min_size=20,
-        top_n_per_side=5,
-        trend_shift_lookback_frames=20,
-        frame_interval_ms=100,
-    )
+    defaults = {
+        "tick_size": 0.10,
+        "cluster_ticks": 1,
+        "min_cluster_persistence_pct": 0.30,
+        "min_cluster_volume": 1,
+        "min_persistence_frames": 10,
+        "block_min_size": 20,
+        "top_n_per_side": 5,
+        "trend_shift_lookback_frames": 20,
+        "frame_interval_ms": 100,
+    }
     defaults.update(overrides)
     return HeatmapConfig(**defaults)
 

@@ -6,8 +6,8 @@ for MARKET_HOLIDAY and SIGNAL_CREATED events.
 from __future__ import annotations
 
 import asyncio
-from collections import deque
 import json
+from collections import deque
 from datetime import datetime
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, MagicMock
@@ -827,7 +827,11 @@ class TestBinaryWireFormat:
         assert _select_subprotocol(None, []) is None
 
     def test_select_subprotocol_prefers_binary_when_multiple_match(self) -> None:
-        from booksmart.websocket.server import WIRE_PROTOCOL_BINARY, WIRE_PROTOCOL_JSON, _select_subprotocol
+        from booksmart.websocket.server import (
+            WIRE_PROTOCOL_BINARY,
+            WIRE_PROTOCOL_JSON,
+            _select_subprotocol,
+        )
 
         assert _select_subprotocol(None, [WIRE_PROTOCOL_JSON, WIRE_PROTOCOL_BINARY]) == WIRE_PROTOCOL_BINARY
 

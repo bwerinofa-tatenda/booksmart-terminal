@@ -30,11 +30,12 @@ load_dotenv(env_path)
 # Add src to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
+from booksmart.options.feeds.rithmic_feed import RithmicOptionsFeed  # noqa: E402
+
 from booksmart.config import load_config  # noqa: E402
 from booksmart.killzones.scheduler import KillzoneScheduler  # noqa: E402
-from booksmart.options.feeds.rithmic_feed import RithmicOptionsFeed  # noqa: E402
 from booksmart.options.feeds.config import RithmicOptionsConfig  # noqa: E402
-from booksmart.options.types import OptionsChainSnapshot, OptionQuote  # noqa: E402
+from booksmart.options.types import OptionQuote, OptionsChainSnapshot  # noqa: E402
 
 logging.basicConfig(
     level=logging.INFO,

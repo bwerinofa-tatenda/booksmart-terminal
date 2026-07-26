@@ -58,30 +58,30 @@ def mkf(
 
 
 def base_inputs(**kw) -> SynthInputs:
-    defaults = dict(
-        dominant_side="NONE",
-        long_dims=0,
-        short_dims=0,
-        flow_agreement="INCONCLUSIVE",
-        flow_direction="NEUTRAL",
-        flow_quality="NONE",
-        findings={},
-        price=None,
-        vah=None,
-        val=None,
-        poc=None,
-        svi_pressure_price_divergence=False,
-        absorption_events=(),
-        sweep_events=(),
-        options_regime=None,
-        call_wall=None,
-        put_wall=None,
-        value_reject_active=False,
-        calendar_next=None,
-        trend_1h=None,
-        trend_30m=None,
-        vol_30m=None,
-    )
+    defaults = {
+        "dominant_side": "NONE",
+        "long_dims": 0,
+        "short_dims": 0,
+        "flow_agreement": "INCONCLUSIVE",
+        "flow_direction": "NEUTRAL",
+        "flow_quality": "NONE",
+        "findings": {},
+        "price": None,
+        "vah": None,
+        "val": None,
+        "poc": None,
+        "svi_pressure_price_divergence": False,
+        "absorption_events": (),
+        "sweep_events": (),
+        "options_regime": None,
+        "call_wall": None,
+        "put_wall": None,
+        "value_reject_active": False,
+        "calendar_next": None,
+        "trend_1h": None,
+        "trend_30m": None,
+        "vol_30m": None,
+    }
     defaults.update(kw)
     return SynthInputs(**defaults)
 
@@ -914,30 +914,30 @@ def _short_flow(**kw) -> SynthInputs:
     The prior trend agrees with the dominant side, so PT_opposes_dir is False
     and reversal_candidate stays False (:114) — these cases isolate R1/R2.
     """
-    defaults = dict(
-        dominant_side="SHORT",
-        short_dims=3,
-        flow_agreement="COHERENT",
-        flow_direction="SHORT",
-        findings={
+    defaults = {
+        "dominant_side": "SHORT",
+        "short_dims": 3,
+        "flow_agreement": "COHERENT",
+        "flow_direction": "SHORT",
+        "findings": {
             "svi": mkf("svi", bias="SHORT", state="DRIFT_SHORT"),
             "cumulative_delta": mkf("cumulative_delta", bias="SHORT", state="TRENDING"),
         },
-        price=2345.0,
-        trend_1h="TRENDING_DOWN",
-    )
+        "price": 2345.0,
+        "trend_1h": "TRENDING_DOWN",
+    }
     defaults.update(kw)
     return base_inputs(**defaults)
 
 
 def _long_wall(level: float, **kw) -> SynthInputs:
     """Coherent LONG flow with an ABSORPTION_WALL at ``level`` (RESISTANCE)."""
-    defaults = dict(
-        dominant_side="LONG",
-        long_dims=3,
-        flow_agreement="COHERENT",
-        flow_direction="LONG",
-        findings={
+    defaults = {
+        "dominant_side": "LONG",
+        "long_dims": 3,
+        "flow_agreement": "COHERENT",
+        "flow_direction": "LONG",
+        "findings": {
             "svi": mkf("svi", bias="LONG", state="DRIFT_LONG"),
             "cumulative_delta": mkf("cumulative_delta", bias="LONG", state="TRENDING"),
             "liquidity": mkf(
@@ -948,9 +948,9 @@ def _long_wall(level: float, **kw) -> SynthInputs:
                 role="RESISTANCE",
             ),
         },
-        price=2345.0,
-        trend_1h="TRENDING_UP",
-    )
+        "price": 2345.0,
+        "trend_1h": "TRENDING_UP",
+    }
     defaults.update(kw)
     return base_inputs(**defaults)
 

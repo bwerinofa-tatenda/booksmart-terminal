@@ -19,8 +19,7 @@ from datetime import datetime, timezone
 
 from booksmart.options.config import OptionsEngineConfig
 from booksmart.options.engine import OptionsEngine
-from booksmart.options.types import OptionsChainSnapshot, OptionQuote, OptionType
-
+from booksmart.options.types import OptionQuote, OptionsChainSnapshot, OptionType
 
 _EXP = datetime(2026, 6, 19, 17, 30, tzinfo=timezone.utc)
 NOW = datetime(2026, 6, 5, 12, 0, tzinfo=timezone.utc)

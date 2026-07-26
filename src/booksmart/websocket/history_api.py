@@ -37,9 +37,6 @@ from typing import Any, Callable
 
 from sqlalchemy import select
 
-from booksmart.core.market_hours import ET_TZ
-from booksmart.feeds.bars.repository import MinuteBarModel
-
 from booksmart.core.booksmart_data_models import (
     BdRegimeTransitionModel,
     FlowAbsorptionEventModel,
@@ -55,6 +52,7 @@ from booksmart.core.booksmart_data_models import (
     StagingSpecialistFindingModel,
     UserSettingModel,
 )
+from booksmart.core.market_hours import ET_TZ
 from booksmart.core.models import (
     AbsorptionEventModel,
     DailyBarModel,
@@ -73,6 +71,7 @@ from booksmart.core.models import (
     UOAEventModel,
     VolumeProfileSnapshotModel,
 )
+from booksmart.feeds.bars.repository import MinuteBarModel
 from booksmart.websocket.serializers import (
     _UOA_SIGNAL_TYPE_MAP,
     level_reaction_naked,

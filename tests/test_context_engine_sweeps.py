@@ -4,7 +4,6 @@ import pytest
 
 from booksmart.ai.context_engine import ContextEngine
 
-
 _BASE_TS = datetime(2026, 5, 15, 8, 0, tzinfo=timezone.utc)
 
 _FAKE_ABSORPTION = [

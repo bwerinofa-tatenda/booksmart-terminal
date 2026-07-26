@@ -156,11 +156,11 @@ class OptionTrade:
         mid = (self.bid + self.ask) / 2
         if self.price >= self.ask:
             return TradeSide.BUY
-        elif self.price <= self.bid:
+        if self.price <= self.bid:
             return TradeSide.SELL
-        elif self.price > mid:
+        if self.price > mid:
             return TradeSide.BUY
-        elif self.price < mid:
+        if self.price < mid:
             return TradeSide.SELL
         return TradeSide.UNKNOWN
 

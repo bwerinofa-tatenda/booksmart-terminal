@@ -25,31 +25,31 @@ _CONSTRUCTION_GATE_IDS = ("H5", "H6", "H7", "H8", "H9", "H10", "H11")
 
 def _assessment(**over) -> ConstructionAssessment:
     """A fully-PASS construction assessment; override fields per test."""
-    base = dict(
-        menu_status="MENU_OK",
-        recipe_status="PASS",
-        selected_recipe_id="S3_TRAP_REVERSAL",
-        selected_direction="LONG",
-        selected_anchor=100.0,
-        selected_scenario="S3_CONFIRMED",
-        selected_story="VALUE_EDGE",
-        stop_status="PASS",
-        stop_boundary=94.8,
-        void_status="NO_VOID",
-        stop_hunt_status="PASS",
-        target_status="PASS",
-        t1_status="PASS",
-        story_magnet_status="PASS",
-        story_magnet_price=None,
-        target_count=3,
-        risk_ticks=50.0,
-        low_stop_too_wide=False,
-        target_matches=(),
-        declaration=None,
-        declaration_present=False,
-        p3=0.0,
-        p4=0.0,
-    )
+    base = {
+        "menu_status": "MENU_OK",
+        "recipe_status": "PASS",
+        "selected_recipe_id": "S3_TRAP_REVERSAL",
+        "selected_direction": "LONG",
+        "selected_anchor": 100.0,
+        "selected_scenario": "S3_CONFIRMED",
+        "selected_story": "VALUE_EDGE",
+        "stop_status": "PASS",
+        "stop_boundary": 94.8,
+        "void_status": "NO_VOID",
+        "stop_hunt_status": "PASS",
+        "target_status": "PASS",
+        "t1_status": "PASS",
+        "story_magnet_status": "PASS",
+        "story_magnet_price": None,
+        "target_count": 3,
+        "risk_ticks": 50.0,
+        "low_stop_too_wide": False,
+        "target_matches": (),
+        "declaration": None,
+        "declaration_present": False,
+        "p3": 0.0,
+        "p4": 0.0,
+    }
     base.update(over)
     return ConstructionAssessment(**base)
 
@@ -61,27 +61,27 @@ def _d(inp):
 
 def _inp(**over):
     """A plan-complete, all-gates-pass LONG signal; override fields per test."""
-    base = dict(
-        sig_type="LONG",
-        entry=100.0,
-        stop=95.0,
-        targets=[109.0],  # R = 9/5 = 1.8
-        declared_confidence="HIGH",
-        confidence_explicit=True,
-        live_price=100.0,
-        tick_size=0.25,
-        entry_distance_pts=10.0,
-        brief_bias="LONG",
-        brief_conviction="STRONG",
-        brief_dimensions_aligned=5,
-        brief_malformed=False,
-        alt_biases=[],
-        flipped_to_bias=None,
-        bias_status="HOLDS",
-        veto_reason=None,
-        panel_aligned=5,
-        panel_opposed=0,
-    )
+    base = {
+        "sig_type": "LONG",
+        "entry": 100.0,
+        "stop": 95.0,
+        "targets": [109.0],  # R = 9/5 = 1.8
+        "declared_confidence": "HIGH",
+        "confidence_explicit": True,
+        "live_price": 100.0,
+        "tick_size": 0.25,
+        "entry_distance_pts": 10.0,
+        "brief_bias": "LONG",
+        "brief_conviction": "STRONG",
+        "brief_dimensions_aligned": 5,
+        "brief_malformed": False,
+        "alt_biases": [],
+        "flipped_to_bias": None,
+        "bias_status": "HOLDS",
+        "veto_reason": None,
+        "panel_aligned": 5,
+        "panel_opposed": 0,
+    }
     base.update(over)
     return EmissionInputs(**base)
 
@@ -805,10 +805,10 @@ def test_enforce_h11_too_few_targets_medium_high_tier():
 
 def _low_tier_inp(**over):
     """A net-4.0 / clamp-LOW vector (tier-if-emitted is LOW) for H11 LOW cases."""
-    base = dict(
-        panel_aligned=1, panel_opposed=0, brief_bias="LONG", brief_conviction="STRONG",
-        declared_confidence="HIGH", confidence_explicit=True,
-    )
+    base = {
+        "panel_aligned": 1, "panel_opposed": 0, "brief_bias": "LONG", "brief_conviction": "STRONG",
+        "declared_confidence": "HIGH", "confidence_explicit": True,
+    }
     base.update(over)
     return _inp(**base)
 

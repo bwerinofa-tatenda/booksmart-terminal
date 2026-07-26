@@ -408,7 +408,10 @@ def synthesize_directive(
     svi = findings.get("svi")
     delta = findings.get("cumulative_delta")
     liq = findings.get("liquidity")
-    options = findings.get("options")
+    # No `options` local: alone among the six dimensions, options reaches synthesis
+    # PRE-DERIVED as `inputs.options_regime` (SynthInputs, MOMENTUM/MEAN_REVERSION/
+    # None), which is what the archetype-D gate and R5 read. Absence is encoded as
+    # None there, so `findings["options"]` carries nothing the rules need.
     large = findings.get("large_trades")
     vp = findings.get("volume_profile")
 

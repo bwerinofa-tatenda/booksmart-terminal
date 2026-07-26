@@ -33,7 +33,6 @@ from booksmart.options.feeds.replay_feed import ReplayOptionsFeed
 from booksmart.options.greeks import GreeksCalculator
 from booksmart.options.types import OptionQuote, OptionsChainSnapshot, OptionType
 
-
 # ── Test Fixtures ─────────────────────────────────────────────────────────────
 
 
@@ -662,7 +661,7 @@ class TestExtendedSessionStability:
 
         # Process more snapshots than in file (tests looping)
         count = 0
-        async for snapshot in feed.stream():
+        async for _snapshot in feed.stream():
             count += 1
             if count >= 10:  # More than 3 snapshots
                 break

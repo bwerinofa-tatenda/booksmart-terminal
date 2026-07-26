@@ -27,8 +27,8 @@ from booksmart.products import (
     get_product,
     get_product_by_root,
 )
-from booksmart.products.templates import load_template
 from booksmart.products.profiles import load_profile
+from booksmart.products.templates import load_template
 
 _ET = ZoneInfo("America/New_York")
 

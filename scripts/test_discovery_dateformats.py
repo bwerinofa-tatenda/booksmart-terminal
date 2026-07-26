@@ -16,7 +16,6 @@ import json
 
 import nats
 
-
 # Real expirations echoed back by Rithmic for underlying GCM6 / exchange COMEX.
 # Pick a handful (earliest monthly + a couple of weeklies) and confirm each.
 EXPIRATIONS: list[str] = [

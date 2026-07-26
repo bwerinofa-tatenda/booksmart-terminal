@@ -22,7 +22,7 @@ import pytest
 
 from booksmart.config import load_heatmap_config
 from booksmart.core.event_bus import EventBus
-from booksmart.core.types import AggregatedLevel, BBO, LiquidityMarkerEvent
+from booksmart.core.types import BBO, AggregatedLevel, LiquidityMarkerEvent
 from booksmart.indicators.liquidity.clustering import LiquidityClusterer
 from booksmart.indicators.liquidity.config import HeatmapConfig
 from booksmart.indicators.liquidity.dynamics import LiquidityMarker
@@ -61,15 +61,15 @@ def _make_order_book(bids: dict[float, int], asks: dict[float, int], mid: float 
 
 def _small_heatmap_config(**overrides) -> HeatmapConfig:
     """HeatmapConfig with tiny buffers for fast unit tests."""
-    defaults = dict(
-        tick_size=0.10,
-        cluster_ticks=5,
-        min_cluster_persistence_pct=0.30,
-        min_cluster_volume=1,
-        min_persistence_frames=10,
-        trend_shift_lookback_frames=20,
-        frame_interval_ms=100,
-    )
+    defaults = {
+        "tick_size": 0.10,
+        "cluster_ticks": 5,
+        "min_cluster_persistence_pct": 0.30,
+        "min_cluster_volume": 1,
+        "min_persistence_frames": 10,
+        "trend_shift_lookback_frames": 20,
+        "frame_interval_ms": 100,
+    }
     defaults.update(overrides)
     return HeatmapConfig(**defaults)
 
@@ -132,12 +132,12 @@ class TestPersistenceCounter:
         cl = self._make_clusterer(max_frames)
         frame = {3300.0: 100}
 
-        for i in range(max_frames):
+        for _i in range(max_frames):
             self._add(cl, frame, {})
 
         assert cl._total_frames == max_frames
 
-        for i in range(max_frames):
+        for _i in range(max_frames):
             self._remove(cl, frame, {})
             self._add(cl, frame, {})
 
@@ -953,8 +953,7 @@ class TestAbsorptionBaseline:
     def _make_heatmap(self) -> LiquidityHeatmap:
         eb = EventBus()
         cfg = _small_heatmap_config(cluster_ticks=1, absorption_proximity_ticks=10)
-        hm = LiquidityHeatmap(eb, cfg, instrument="GCM5")
-        return hm
+        return LiquidityHeatmap(eb, cfg, instrument="GCM5")
 
     def _populate_frames(
         self, hm: LiquidityHeatmap, bid_vol: int, ask_vol: int, count: int = 15

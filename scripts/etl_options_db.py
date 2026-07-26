@@ -189,7 +189,9 @@ def _coerce_int(value: Any) -> int:
             f = float(s)  # raises ValueError if non-numeric
             if f.is_integer():
                 return int(f)
-            raise ValueError(f"non-integer string: {value!r}")
+            # `from None`: the caught int() failure is expected here (that is why
+            # we tried float), so chaining it would bury the real reason.
+            raise ValueError(f"non-integer string: {value!r}") from None
     raise ValueError(f"not an int: {value!r}")
 
 

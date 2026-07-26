@@ -188,7 +188,7 @@ def is_weekly_gold_product(name: str) -> bool:
     n = name.upper()
     if "MICRO" in n:
         return False
-    return n.startswith("COMEX GOLD WEEKLY") or n.startswith("GOLD WEEKLY")
+    return n.startswith(("COMEX GOLD WEEKLY", "GOLD WEEKLY"))
 
 
 async def _collect_responses(ws, resp_template: int, corr_id: str, budget_s: float = 25.0):
@@ -422,7 +422,7 @@ async def main() -> bool:
         """
         nonlocal ws
         last_exc: Exception | None = None
-        for attempt in (1, 2, 3):
+        for _attempt in (1, 2, 3):
             try:
                 return await op(ws)
             except websockets.exceptions.ConnectionClosed as e:

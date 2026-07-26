@@ -125,9 +125,9 @@ async def _call(provider, model, system, user, *, max_tokens=400, attempts=5):
 
 async def test_specialist_pipeline():
     """Specialist primary must emit a parseable Finding (non-degraded)."""
-    from booksmart.config import load_ai_config
+    from booksmart.ai.providers import AlibabaProvider, DeepSeekProvider, OpenRouterProvider
     from booksmart.ai.specialists.contract import parse_finding
-    from booksmart.ai.providers import DeepSeekProvider, AlibabaProvider, OpenRouterProvider
+    from booksmart.config import load_ai_config
 
     cfg = load_ai_config()
     print(f"\n{'=' * 60}")
@@ -178,8 +178,8 @@ async def test_specialist_pipeline():
 
 async def test_brief_pipeline():
     """Brief/macro primary must emit a parseable bias directive."""
+    from booksmart.ai.providers import AlibabaProvider, DeepSeekProvider, OpenRouterProvider
     from booksmart.config import load_ai_config
-    from booksmart.ai.providers import DeepSeekProvider, AlibabaProvider, OpenRouterProvider
 
     cfg = load_ai_config()
     print(f"\n{'=' * 60}")
@@ -222,8 +222,8 @@ async def test_brief_pipeline():
 
 async def test_veto_pipeline():
     """Veto primary must emit a PASS/VETO verdict."""
+    from booksmart.ai.providers import AlibabaProvider, DeepSeekProvider, OpenRouterProvider
     from booksmart.config import load_ai_config
-    from booksmart.ai.providers import DeepSeekProvider, AlibabaProvider, OpenRouterProvider
 
     cfg = load_ai_config()
     print(f"\n{'=' * 60}")

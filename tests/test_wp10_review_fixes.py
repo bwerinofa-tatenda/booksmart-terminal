@@ -27,8 +27,8 @@ from booksmart.options.engine import OptionsEngine
 from booksmart.options.feeds.base import BaseOptionsFeed
 from booksmart.options.types import (
     FeedStatus,
-    OptionsChainSnapshot,
     OptionQuote,
+    OptionsChainSnapshot,
     OptionType,
 )
 from booksmart.products import get_product

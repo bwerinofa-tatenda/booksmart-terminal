@@ -23,6 +23,7 @@ data_coverage de-dupe is not reversible).
 from typing import Sequence, Union
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "0015"

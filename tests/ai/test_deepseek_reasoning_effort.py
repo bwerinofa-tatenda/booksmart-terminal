@@ -19,7 +19,6 @@ import pytest
 
 from booksmart.ai.providers import DeepSeekProvider, _deepseek_reasoning_effort
 
-
 # ── _deepseek_reasoning_effort ───────────────────────────────────────────────
 
 

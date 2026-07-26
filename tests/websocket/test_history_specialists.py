@@ -44,8 +44,10 @@ async def store():
     pg and bd factories point at the one engine — the schema translate map folds
     ``booksmart_data`` to the default schema)."""
     from booksmart.core import booksmart_data as bd
-    from booksmart.core import booksmart_data_models  # noqa: F401
-    from booksmart.core import models  # noqa: F401
+    from booksmart.core import (
+        booksmart_data_models,  # noqa: F401
+        models,  # noqa: F401
+    )
     from booksmart.core.database import Base
 
     await bd.init_booksmart_data("sqlite+aiosqlite://")
@@ -77,28 +79,28 @@ async def _add(bd, *rows) -> None:
 
 
 def _finding(generated_at, cycle_id, key, **overrides) -> StagingSpecialistFindingModel:
-    base = dict(
-        generated_at=generated_at,
-        cycle_id=cycle_id,
-        panel_id=f"pan-{cycle_id}",
+    base = {
+        "generated_at": generated_at,
+        "cycle_id": cycle_id,
+        "panel_id": f"pan-{cycle_id}",
         # Writers stamp the exchange-qualified contract the orchestrator carries, not
         # the bare root — the scoping has to match through the ":EXCHANGE" suffix.
-        instrument="GCQ6:COMEX",
-        specialist_key=key,
-        bias="LONG",
-        state="TRENDING_LONG",
-        trajectory="STRENGTHENING",
-        confidence=0.6,
-        one_line=f"{key} reads long",
-        primary_level=2350.0,
-        primary_level_role="support",
-        degraded=False,
-        failure_class=None,
-        retry_count=0,
-        latency_ms=1000,
-        provider="anthropic",
-        model="claude",
-    )
+        "instrument": "GCQ6:COMEX",
+        "specialist_key": key,
+        "bias": "LONG",
+        "state": "TRENDING_LONG",
+        "trajectory": "STRENGTHENING",
+        "confidence": 0.6,
+        "one_line": f"{key} reads long",
+        "primary_level": 2350.0,
+        "primary_level_role": "support",
+        "degraded": False,
+        "failure_class": None,
+        "retry_count": 0,
+        "latency_ms": 1000,
+        "provider": "anthropic",
+        "model": "claude",
+    }
     base.update(overrides)
     return StagingSpecialistFindingModel(**base)
 
@@ -410,17 +412,17 @@ async def test_specialist_findings_page_under_256kib(store) -> None:
 
 
 def _mech(generated_at, cycle_id, **overrides) -> StagingMechDirectiveModel:
-    base = dict(
-        generated_at=generated_at,
-        created_at=generated_at,
-        cycle_id=cycle_id,
-        panel_id=f"pan-{cycle_id}" if cycle_id else None,
-        instrument="GC",
-        brief_mode="shadow",
-        bias="LONG",
-        brain_bias="LONG",
-        match_bias=True,
-    )
+    base = {
+        "generated_at": generated_at,
+        "created_at": generated_at,
+        "cycle_id": cycle_id,
+        "panel_id": f"pan-{cycle_id}" if cycle_id else None,
+        "instrument": "GC",
+        "brief_mode": "shadow",
+        "bias": "LONG",
+        "brain_bias": "LONG",
+        "match_bias": True,
+    }
     base.update(overrides)
     return StagingMechDirectiveModel(**base)
 
@@ -536,7 +538,7 @@ def test_wire_columns_cover_every_normalized_field():
                 raise AssertionError(
                     f"normalizer reads {name!r} which _WIRE_COLUMNS does not select"
                 )
-            return None
+            return
 
     probe = _Probe(_WIRE_COLUMNS["specialist_findings"])
     normalize_specialist_finding_history(probe)

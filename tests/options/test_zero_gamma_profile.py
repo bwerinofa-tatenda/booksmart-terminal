@@ -23,7 +23,7 @@ from datetime import datetime, timedelta, timezone
 
 from booksmart.options.config import OptionsEngineConfig
 from booksmart.options.engine import OptionsEngine
-from booksmart.options.types import OptionsChainSnapshot, OptionQuote, OptionType
+from booksmart.options.types import OptionQuote, OptionsChainSnapshot, OptionType
 
 NOW = datetime(2026, 6, 5, 12, 0, tzinfo=timezone.utc)
 # DTE20 expiry: well beyond the DTE>=2 OI-strict boundary, so OI-backed quotes weight

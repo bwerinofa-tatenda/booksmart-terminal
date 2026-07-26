@@ -1793,20 +1793,6 @@ async def main() -> None:
     )
 
     # ── 6. Indicators ───────────────────────────────────────────────────────
-    from .indicators.absorption.detector import AbsorptionDetector
-    from .indicators.absorption.flow_absorption import FlowAbsorptionDetector
-    from .indicators.delta.tracker import DeltaTracker
-    from .indicators.liquidity.heatmap import LiquidityHeatmap
-    from .indicators.liquidity.historical_levels import HistoricalLevelProvider
-    from .indicators.liquidity.level_reaction import LevelReactionMonitor
-
-    from .indicators.volume_profile.tracker import VolumeProfileTracker
-
-    from .feeds.bars import BarRangeProvider, BarReturnsProvider, BarSeries, load_bars_config
-    from .feeds.bars.feed import RithmicBarFeed
-    from .feeds.bars.large_trade_repository import LargeTradeRepository
-    from .feeds.bars.repository import BarRepository
-
     from .config import (
         load_absorption_config,
         load_concentration_config,
@@ -1814,6 +1800,17 @@ async def main() -> None:
         load_heatmap_config,
         load_volume_profile_config,
     )
+    from .feeds.bars import BarRangeProvider, BarReturnsProvider, BarSeries, load_bars_config
+    from .feeds.bars.feed import RithmicBarFeed
+    from .feeds.bars.large_trade_repository import LargeTradeRepository
+    from .feeds.bars.repository import BarRepository
+    from .indicators.absorption.detector import AbsorptionDetector
+    from .indicators.absorption.flow_absorption import FlowAbsorptionDetector
+    from .indicators.delta.tracker import DeltaTracker
+    from .indicators.liquidity.heatmap import LiquidityHeatmap
+    from .indicators.liquidity.historical_levels import HistoricalLevelProvider
+    from .indicators.liquidity.level_reaction import LevelReactionMonitor
+    from .indicators.volume_profile.tracker import VolumeProfileTracker
 
     absorption = AbsorptionDetector(
         event_bus,
@@ -1937,8 +1934,8 @@ async def main() -> None:
     await _recompute_historical_levels()
 
     from .config import load_svi_config
-    from .indicators.svi.tracker import SVITracker
     from .indicators.large_trades import LargeTradeTracker
+    from .indicators.svi.tracker import SVITracker
 
     svi = SVITracker(event_bus, config=load_svi_config(analysis_template))
     large_trades = LargeTradeTracker(
@@ -2064,10 +2061,10 @@ async def main() -> None:
     from .options.repository import OptionsRepository
     from .options.startup import initialize_options_feed
     from .options.uoa import (
+        OPTIONS_ADV_SEED_PER_STRIKE,
         UOADetector,
         UOASignalProvider,
         build_uoa_config,
-        OPTIONS_ADV_SEED_PER_STRIKE,
     )
     from .options.uoa.adv_fetcher import ADVFetcher
 
@@ -4227,8 +4224,8 @@ async def main() -> None:
         format_delta_snapshot,
         format_hedging_pressure,
         format_hedging_pressure_0dte,
-        format_weekly_macro_releases,
         format_svi_snapshot,
+        format_weekly_macro_releases,
     )
 
     latest_hedging_event: HedgingPressureUpdate | None = None

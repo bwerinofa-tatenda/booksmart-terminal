@@ -232,13 +232,13 @@ No significant unusual options activity detected in the prior session."""
         # Strong directional flow
         if net_premium > 100_000 or (net_premium > 50_000 and ratio > 1.5):
             return PositioningBias.BULLISH
-        elif net_premium < -100_000 or (net_premium < -50_000 and ratio < 0.67):
+        if net_premium < -100_000 or (net_premium < -50_000 and ratio < 0.67):
             return PositioningBias.BEARISH
 
         # Moderate flow
         if net_premium > 25_000 and ratio > 1.2:
             return PositioningBias.BULLISH
-        elif net_premium < -25_000 and ratio < 0.83:
+        if net_premium < -25_000 and ratio < 0.83:
             return PositioningBias.BEARISH
 
         return PositioningBias.NEUTRAL

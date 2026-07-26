@@ -19,7 +19,6 @@ from scipy.stats import norm
 
 from booksmart.options import dealer_flow as df
 
-
 # ── Independent oracle (scipy.stats.norm) ─────────────────────────────────────
 
 

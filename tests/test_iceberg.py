@@ -17,7 +17,9 @@ from booksmart.indicators.iceberg.detector.synthetic.candidate_ingester import (
     RecentDeletePool,
 )
 from booksmart.indicators.iceberg.detector.synthetic.chain_enumerator import ChainEnumerator
-from booksmart.indicators.iceberg.detector.synthetic.price_level_monitor import TrancheCandidateState
+from booksmart.indicators.iceberg.detector.synthetic.price_level_monitor import (
+    TrancheCandidateState,
+)
 from booksmart.indicators.iceberg.detector.synthetic.synthetic_iceberg_emitter import (
     SyntheticIcebergEmitter,
 )
@@ -34,7 +36,6 @@ from booksmart.indicators.iceberg.types import (
     OrderAction,
     OrderActionType,
 )
-
 
 # ── helpers ──────────────────────────────────────────────────────────────────
 

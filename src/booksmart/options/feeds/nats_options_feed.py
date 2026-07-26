@@ -15,6 +15,8 @@ from nats.aio.client import Client as NatsClient
 from nats.errors import SlowConsumerError
 
 from ...products.gc import GC
+from ..types import FeedStatus, OptionQuote, OptionsChainSnapshot, OptionType
+from ..uoa.types import OptionSide, OptionTrade, TradeSide
 from .base import BaseOptionsFeed
 from .config import (
     RithmicOptionsConfig,
@@ -23,8 +25,6 @@ from .config import (
     parse_option_symbol,
     resolve_option_expiry_datetime,
 )
-from ..types import FeedStatus, OptionsChainSnapshot, OptionQuote, OptionType
-from ..uoa.types import OptionSide, OptionTrade, TradeSide
 
 logger = logging.getLogger(__name__)
 

@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 from datetime import datetime, timezone
 
+import _events as E
 import pytest
 
 from booksmart.core.booksmart_data_models import (
@@ -48,7 +49,6 @@ from booksmart.websocket import serializers as S
 from booksmart.websocket.hello import build_hello
 from booksmart.websocket.history_api import DOMAINS
 from booksmart.websocket.server import _build_options_status_payload
-import _events as E
 
 TS = datetime(2026, 6, 20, 12, 0, 0, tzinfo=timezone.utc)
 
@@ -80,7 +80,7 @@ def test_contract_lists_the_seven_new_events() -> None:
 
 def _serializer_event_payloads() -> dict[str, dict]:
     """eventType → a representative serialized payload for every event."""
-    payloads = {
+    return {
         "HELLO": build_hello(),
         "TRADE": S.serialize(E.make_trade()),
         "PRICE_TICK": S.serialize_price_tick(E.make_trade()),
@@ -118,7 +118,6 @@ def _serializer_event_payloads() -> dict[str, dict]:
         "KILLZONE_UPDATE": S.serialize(E.make_killzone_update()),
         "REGIME_TRANSITION": S.serialize(E.make_regime_transition()),
     }
-    return payloads
 
 
 def _vp_state() -> dict:

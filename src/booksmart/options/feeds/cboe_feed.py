@@ -43,7 +43,7 @@ from zoneinfo import ZoneInfo
 import httpx
 
 from ...products.base import CboeIndexOptionsSpec
-from ..types import FeedStatus, OptionsChainSnapshot, OptionQuote, OptionType
+from ..types import FeedStatus, OptionQuote, OptionsChainSnapshot, OptionType
 from .base import BaseOptionsFeed
 from .config import get_third_friday
 

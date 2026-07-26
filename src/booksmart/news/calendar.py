@@ -16,7 +16,6 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
-
 logger = logging.getLogger(__name__)
 
 
@@ -1174,7 +1173,7 @@ class EconomicCalendar:
             return None
         if value.startswith("/"):
             return f"https://www.forexfactory.com{value}"
-        if value.startswith("http://") or value.startswith("https://"):
+        if value.startswith(("http://", "https://")):
             return value
         return None
 
@@ -1186,7 +1185,7 @@ class EconomicCalendar:
         lowered = text.lower()
         if lowered.startswith("from "):
             return False
-        if lowered.endswith(" comments") or lowered.endswith(" comment"):
+        if lowered.endswith((" comments", " comment")):
             return False
         if lowered in {"more", "older stories"}:
             return False
@@ -1307,7 +1306,7 @@ class EconomicCalendar:
             unit = relative_match.group(2)
             if unit.startswith("min"):
                 return now - timedelta(minutes=qty)
-            if unit.startswith("hr") or unit.startswith("hour"):
+            if unit.startswith(("hr", "hour")):
                 return now - timedelta(hours=qty)
             return now - timedelta(days=qty)
 
@@ -1428,12 +1427,11 @@ class EconomicCalendar:
         if market_moving_hits == 0:
             return False
 
-        is_high_impact = (
+        return (
             section == "breaking"
             or impact_hint == "high"
             or (section == "latest" and market_moving_hits >= 2)
         )
-        return is_high_impact
 
     async def fetch_breaking_news(self) -> None:
         """Fetch breaking news from Forex Factory news page.

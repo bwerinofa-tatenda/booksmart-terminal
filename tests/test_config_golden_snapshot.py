@@ -104,11 +104,15 @@ def _build_snapshot() -> dict:
     MUST be called under a clean, prefix-scrubbed, tmp-cwd environment so the
     result is the pure default (spec-parity) serialization.
     """
+    from booksmart.ai.prompt_builder import (
+        REWARD_DELTA_FLOOR,
+        REWARD_RETURNS_FLOOR_POINTS,
+    )
     from booksmart.config import (
+        AIConfig,
         OptionsConfig,
         TelegramConfig,
         WebSocketAuthConfig,
-        AIConfig,
         load_absorption_config,
         load_heatmap_config,
         load_large_trade_config,
@@ -134,10 +138,6 @@ def _build_snapshot() -> dict:
         OPTIONS_ADV_SEED_PER_STRIKE,
     )
     from booksmart.options.uoa.signal_provider import RateLimitConfig
-    from booksmart.ai.prompt_builder import (
-        REWARD_DELTA_FLOOR,
-        REWARD_RETURNS_FLOOR_POINTS,
-    )
     from booksmart.signals.bias_tracker import _PRICE_TOLERANCE, _TICK_SIZE
     from booksmart.telegram.formatters import format_brief_message
 
@@ -250,8 +250,8 @@ def test_brief_titles_present_in_source(monkeypatch, tmp_path):
     """
     monkeypatch.chdir(tmp_path)
     _scrub_env(monkeypatch)
-    from booksmart.telegram.formatters import format_brief_message
     from booksmart.products.templates import TEMPLATES_DIR, load_template
+    from booksmart.telegram.formatters import format_brief_message
 
     assert (
         inspect.signature(format_brief_message).parameters["title"].default
@@ -299,9 +299,14 @@ def test_golden_config_snapshot_env_overrides(monkeypatch, tmp_path):
     monkeypatch.setenv("HEATMAP_MARKER_THRESHOLD", "77")
     monkeypatch.setenv("AI_SPECIALIST_CONCURRENCY", "4")
 
-    from booksmart.config import OptionsConfig, TelegramConfig, AIConfig, load_large_trade_config
+    from booksmart.config import (
+        AIConfig,
+        OptionsConfig,
+        TelegramConfig,
+        load_heatmap_config,
+        load_large_trade_config,
+    )
     from booksmart.feeds.bars.config import load_bars_config
-    from booksmart.config import load_heatmap_config
 
     assert load_bars_config().lookback_hours == 25
     assert TelegramConfig().group_id == "-100999000"

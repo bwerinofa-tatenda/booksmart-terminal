@@ -6,12 +6,15 @@ import json
 import logging
 import re
 from datetime import datetime, timedelta, timezone
+from typing import TYPE_CHECKING
 
 from sqlalchemy import and_, func, or_, select
 
 from ..core.booksmart_data import bd_degraded, bd_ready, get_bd_session
 from ..core.booksmart_data_models import (
     BdSignalModel as SignalModel,
+)
+from ..core.booksmart_data_models import (
     StagingFusionPanelModel,
     StagingMarketBriefModel,
     StagingMechDirectiveModel,
@@ -19,6 +22,11 @@ from ..core.booksmart_data_models import (
     StagingSignalModel,
     StagingSpecialistFindingModel,
 )
+
+if TYPE_CHECKING:  # `save_staging_mech_directive`'s annotation only — importing
+    # booksmart.ai at runtime from a signals-layer repository would invert the
+    # dependency direction (ai imports signals, not the other way round).
+    from ..ai.mech_directive import MechDirective
 
 logger = logging.getLogger(__name__)
 

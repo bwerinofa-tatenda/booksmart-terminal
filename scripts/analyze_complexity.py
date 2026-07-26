@@ -156,7 +156,7 @@ def print_distribution(rows: list[dict]) -> None:
 
 
 def print_table(rows: list[dict], limit: int) -> None:
-    print(f"\n  own CC  nested  lines  location")
+    print("\n  own CC  nested  lines  location")
     print(f"  {'-' * 74}")
     for r in rows[:limit]:
         print(f"  {r['cc']:>6}  {r['nested']:>6}  {r['lines']:>5}  "

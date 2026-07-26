@@ -32,16 +32,16 @@ def _at(seconds: float) -> datetime:
 
 
 def _long_path(sampler: SignalPathSampler, **overrides) -> dict:
-    kw = dict(
-        signal_type="LONG",
-        entry_price=100.5,
-        entry_zone_low=100.0,
-        entry_zone_high=101.0,
-        emission_price=100.4,
-        emitted_at=T0,
-        stop=98.0,
-        targets=[103.0, 105.0],
-    )
+    kw = {
+        "signal_type": "LONG",
+        "entry_price": 100.5,
+        "entry_zone_low": 100.0,
+        "entry_zone_high": 101.0,
+        "emission_price": 100.4,
+        "emitted_at": T0,
+        "stop": 98.0,
+        "targets": [103.0, 105.0],
+    }
     kw.update(overrides)
     return sampler.initialize(**kw)
 

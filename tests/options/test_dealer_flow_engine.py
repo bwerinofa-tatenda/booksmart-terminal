@@ -17,7 +17,7 @@ from booksmart.ai.prompt_builder import PromptBuilder
 from booksmart.core.types import HedgingDirection, HedgingPressureUpdate, HedgingRegime
 from booksmart.options.config import OptionsEngineConfig
 from booksmart.options.engine import OptionsEngine
-from booksmart.options.types import OptionsChainSnapshot, OptionQuote, OptionType
+from booksmart.options.types import OptionQuote, OptionsChainSnapshot, OptionType
 from booksmart.products.base import CboeIndexOptionsSpec
 from booksmart.telegram.formatters import format_hedging_pressure
 

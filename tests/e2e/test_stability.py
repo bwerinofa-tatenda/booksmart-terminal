@@ -129,7 +129,7 @@ async def test_no_event_gaps(ws_client: WSTestClient) -> None:
     while time.monotonic() < end_time:
         await asyncio.sleep(0.5)
 
-        for event in ws_client.events[len(event_times) :]:
+        for _event in ws_client.events[len(event_times) :]:
             event_times.append(time.monotonic())
 
     if len(event_times) < 2:

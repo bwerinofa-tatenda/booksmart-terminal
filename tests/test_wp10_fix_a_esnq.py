@@ -184,7 +184,8 @@ def test_market_data_broadcasts_allowed_uses_active_product(bind_profile, profil
 def test_watchdog_resolution_targets_profile_product(monkeypatch):
     """Mirrors run_watchdog()'s resolution: an ES watchdog watches ES + ES hours."""
     monkeypatch.setenv("BOOKSMART_PROFILE", _ES)
-    from booksmart.products import get_product as _gp, load_profile_from_env
+    from booksmart.products import get_product as _gp
+    from booksmart.products import load_profile_from_env
 
     spec = _gp(load_profile_from_env().instance.product)
     assert spec.root_symbol == "ES"

@@ -153,17 +153,17 @@ async def test_coverage_audit_fills_fillable_and_warns_for_unfillable_gaps() -> 
 
 
 def _full_retention_settings(**overrides) -> SimpleNamespace:
-    base = dict(
-        retention_trades_days=730,
-        retention_bbo_days=14,
-        retention_mbp_days=14,
-        retention_options_trades_days=730,
-        retention_indicator_events_days=365,
-        retention_delta_metrics_days=30,
-        retention_session_cvd_days=30,
-        retention_svi_metrics_days=30,
-        retention_options_strike_days=90,
-    )
+    base = {
+        "retention_trades_days": 730,
+        "retention_bbo_days": 14,
+        "retention_mbp_days": 14,
+        "retention_options_trades_days": 730,
+        "retention_indicator_events_days": 365,
+        "retention_delta_metrics_days": 30,
+        "retention_session_cvd_days": 30,
+        "retention_svi_metrics_days": 30,
+        "retention_options_strike_days": 90,
+    }
     base.update(overrides)
     return SimpleNamespace(**base)
 

@@ -183,7 +183,7 @@ class RegimeTransitionDetector:
         self._confirmed: dict[tuple[str, str], str] = {}
         self._pending: dict[tuple[str, str], _Pending] = {}
         # Per-window consecutive NO-READ counter (predicate spans both axes).
-        self._no_read_streak: dict[str, int] = {w: 0 for w in MONITORED_WINDOWS}
+        self._no_read_streak: dict[str, int] = dict.fromkeys(MONITORED_WINDOWS, 0)
         self.last_no_read: datetime | None = None
         # Cooldown bookkeeping: (axis, window, prev, new) -> last publish time.
         self._last_published: dict[tuple[str, str, str, str], datetime] = {}

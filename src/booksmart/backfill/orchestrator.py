@@ -569,7 +569,7 @@ class BackfillOrchestrator:
 
         try:
             await self._batch_writer.write_immediately("trades", rows)
-        except Exception:
+        except Exception as exc:
             logger.warning(
                 "backfill.trade_write_failed instrument=%s start=%s end=%s rows=%d "
                 "reason=possible_compressed_chunk_or_upsert_error",
@@ -578,7 +578,7 @@ class BackfillOrchestrator:
                 end_ts.isoformat(),
                 len(rows),
             )
-            raise RuntimeError("synthetic trade upsert failed")
+            raise RuntimeError("synthetic trade upsert failed") from exc
         return len(rows), False
 
     async def _live_trades_present(

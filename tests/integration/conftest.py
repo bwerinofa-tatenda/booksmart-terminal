@@ -17,13 +17,12 @@ from booksmart.core.types import (
     LiquidityKeyLevelEvent,
     LiquidityMarkerEvent,
     OrderBookEvent,
-    TradeEvent,
     SVIAlert,
     SVIUpdate,
+    TradeEvent,
 )
 from booksmart.feeds.base import BaseFeed
 from booksmart.feeds.rithmic.order_book import OrderBook
-
 
 # Event types we expect indicators to publish
 INDICATOR_EVENT_TYPES = [

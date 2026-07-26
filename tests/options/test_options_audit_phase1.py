@@ -19,8 +19,7 @@ import pytest
 from booksmart.options.config import OptionsEngineConfig
 from booksmart.options.engine import OptionsEngine
 from booksmart.options.gex import strike_gex
-from booksmart.options.types import OptionsChainSnapshot, OptionQuote, OptionType
-
+from booksmart.options.types import OptionQuote, OptionsChainSnapshot, OptionType
 
 # ── A2: strike_gex unit convention ────────────────────────────────────────────
 

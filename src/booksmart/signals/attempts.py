@@ -247,7 +247,7 @@ async def summarize(
             "total": 0,
             "since": since_ts.isoformat(),
             "until": until_ts.isoformat(),
-            "outcomes": {o: 0 for o in VALID_OUTCOMES},
+            "outcomes": dict.fromkeys(VALID_OUTCOMES, 0),
             "suppressed_duplicates": 0,
             "failed_gates": {},
             "veto_reasons": {},
@@ -277,7 +277,7 @@ async def summarize(
                 .group_by(SignalAttemptModel.outcome)
             )
         ).all()
-        outcomes: dict[str, int] = {o: 0 for o in VALID_OUTCOMES}
+        outcomes: dict[str, int] = dict.fromkeys(VALID_OUTCOMES, 0)
         for outcome, count in outcome_rows:
             outcomes[outcome] = int(count)
 

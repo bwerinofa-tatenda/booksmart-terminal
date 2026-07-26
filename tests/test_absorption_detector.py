@@ -9,7 +9,6 @@ from booksmart.core.types import AbsorptionEvent, Side, SweepEvent, TradeEvent
 from booksmart.indicators.absorption.config import AbsorptionConfig
 from booksmart.indicators.absorption.detector import AbsorptionDetector
 
-
 _BASE_TS = datetime(2026, 5, 15, 8, 0, tzinfo=timezone.utc)
 
 
@@ -467,15 +466,15 @@ async def test_exchange_timestamp_used_not_wallclock():
 
 
 def _impact_cfg(**overrides) -> AbsorptionConfig:
-    base = dict(
-        trigger_volume=50,
-        confirmation_window_ms=60_000,
-        cooldown_ms=0,
-        hold_band_ticks=3.0,
-        break_band_ticks=5.0,
-        sweep_min_volume=10_000,
-        tick_size=0.10,
-    )
+    base = {
+        "trigger_volume": 50,
+        "confirmation_window_ms": 60_000,
+        "cooldown_ms": 0,
+        "hold_band_ticks": 3.0,
+        "break_band_ticks": 5.0,
+        "sweep_min_volume": 10_000,
+        "tick_size": 0.10,
+    }
     base.update(overrides)
     return AbsorptionConfig(**base)
 

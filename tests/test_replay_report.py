@@ -10,7 +10,6 @@ from signal_lab.tier_1_measure.replay_harness.report import (
     write_csv,
 )
 
-
 _BASELINE_ROWS = [
     {
         "id": "1",

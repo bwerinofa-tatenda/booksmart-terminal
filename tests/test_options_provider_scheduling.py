@@ -19,8 +19,7 @@ from booksmart.config import OptionsProvider, load_options_config
 from booksmart.core.event_bus import EventBus
 from booksmart.options.config import OptionsEngineConfig
 from booksmart.options.engine import OptionsEngine
-from booksmart.options.types import OptionsChainSnapshot, OptionQuote, OptionType
-
+from booksmart.options.types import OptionQuote, OptionsChainSnapshot, OptionType
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -141,8 +140,9 @@ class TestFactoryDefaultFallback:
 
     def test_factory_fallback_string_is_rithmic(self, monkeypatch):
         """Verify the fallback string in the factory is 'rithmic'."""
-        import booksmart.options.feeds.factory as factory_mod
         import inspect
+
+        import booksmart.options.feeds.factory as factory_mod
 
         source = inspect.getsource(factory_mod.create_options_feed)
         assert 'or "rithmic"' in source
@@ -411,9 +411,9 @@ class TestSignalModelRename:
 
     def test_signal_model_dataclass_in_types(self):
         """types.SignalModel dataclass exists and has correct fields."""
-        from booksmart.core.types import SignalModel
-
         import dataclasses
+
+        from booksmart.core.types import SignalModel
 
         field_names = {f.name for f in dataclasses.fields(SignalModel)}
         expected = {

@@ -3,7 +3,13 @@
 from __future__ import annotations
 
 from ...config import IcebergConfig
-from ...types import IcebergStatus, MatchEvent, OrderActionType, SyntheticIceberg, SyntheticInFlightSnapshot
+from ...types import (
+    IcebergStatus,
+    MatchEvent,
+    OrderActionType,
+    SyntheticIceberg,
+    SyntheticInFlightSnapshot,
+)
 from .candidate_ingester import CandidateIngester, RecentDeletePool
 from .chain_enumerator import ChainEnumerator
 from .dag_lifecycle_controller import CompletionDetector

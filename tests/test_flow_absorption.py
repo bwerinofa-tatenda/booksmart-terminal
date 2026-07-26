@@ -9,7 +9,6 @@ from booksmart.indicators.absorption.config import FlowAbsorptionConfig
 from booksmart.indicators.absorption.flow_absorption import FlowAbsorptionDetector
 from booksmart.indicators.large_trades.types import LargeTradeFollowThroughAlert
 
-
 _BASE_TS = datetime(2026, 5, 15, 8, 0, tzinfo=timezone.utc)
 
 

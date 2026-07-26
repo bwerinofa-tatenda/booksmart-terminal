@@ -27,7 +27,6 @@ from booksmart.core.event_bus import EventBus
 from booksmart.core.types import SignalGenerated
 from booksmart.signals.bias_tracker import ParsedBrief
 
-
 # ── Stubs ────────────────────────────────────────────────────────────────────
 
 

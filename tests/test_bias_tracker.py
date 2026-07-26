@@ -23,7 +23,6 @@ import logging
 from booksmart.signals import bias_tracker as bt
 from booksmart.signals.bias_tracker import BiasStatus, ParsedBrief
 
-
 # ---------------------------------------------------------------------------
 # Directive parsing (Contract 1)
 # ---------------------------------------------------------------------------

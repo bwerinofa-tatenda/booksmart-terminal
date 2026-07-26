@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from booksmart.core.event_bus import EventBus
-from booksmart.core.types import SignalHorizon, SVIAlert, SVIUpdate, Side, TradeEvent
+from booksmart.core.types import Side, SignalHorizon, SVIAlert, SVIUpdate, TradeEvent
 from booksmart.indicators.svi.config import SVIConfig
 from booksmart.indicators.svi.tracker import FLOW_REGIMES, SVITracker
 

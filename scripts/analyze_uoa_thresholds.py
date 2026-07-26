@@ -594,7 +594,7 @@ def sweep_thresholds(
     header = f"{'Config':<28} {'Passes':>6} {'Worst':>7}"
     print(f"\n{header}")
     print("-" * 45)
-    for name, config, worst, passes in scored[:15]:
+    for name, _config, worst, passes in scored[:15]:
         marker = " ***" if passes == len(scenarios) else ""
         print(f"{name:<28} {passes:>4}/{len(scenarios)} {worst:>7.4f}{marker}")
     print("-" * 45)

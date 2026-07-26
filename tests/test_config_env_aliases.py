@@ -13,7 +13,6 @@ from booksmart.config import (
     load_volume_profile_config,
 )
 
-
 CONFIG_ENV_VARS = [
     "ANTHROPIC_API_KEY",
     "AI_ANTHROPIC_API_KEY",

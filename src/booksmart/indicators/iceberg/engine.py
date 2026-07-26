@@ -136,14 +136,13 @@ class IcebergEngine:
         test_window_start_ns: int,
         test_window_end_ns: int,
     ) -> tuple[EvaluationReport, ...]:
-        reports = self.evaluation_registry.rebuild_all(
+        return self.evaluation_registry.rebuild_all(
             self._accumulators.values(),
             training_window_start_ns=training_window_start_ns,
             training_window_end_ns=training_window_end_ns,
             test_window_start_ns=test_window_start_ns,
             test_window_end_ns=test_window_end_ns,
         )
-        return reports
 
     def _process_match_events(self, match_events: tuple[MatchEvent, ...]) -> IcebergEngineResult:
         native_records: list[NativeIceberg] = []

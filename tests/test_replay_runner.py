@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
+from booksmart.ai.prompt_builder import PromptBuilder
 from signal_lab.tier_1_measure.replay_harness.runner import (
     StubReplayProvider,
     _parse_replay_response,
     replay_one,
 )
-from booksmart.ai.prompt_builder import PromptBuilder
 
 
 class TestParseReplayResponse:

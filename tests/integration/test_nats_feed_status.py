@@ -15,6 +15,7 @@ import pytest
 try:
     import msgpack  # noqa: F401
     import nats  # noqa: F401
+
     from booksmart.feeds.nats_feed import NatsFeed, NatsFeedConfig
 
     HAS_NATS = True

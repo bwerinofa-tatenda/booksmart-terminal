@@ -24,27 +24,27 @@ _TS = datetime(2026, 7, 8, 16, 13, tzinfo=timezone.utc)
 
 
 def _event(**overrides) -> RegimeTransition:
-    base = dict(
-        instrument="GCQ6",
-        timestamp=_TS,
-        axis="PRICE",
-        window="30m",
-        previous_label="BALANCED",
-        new_label="DRIFT_UP",
-        magnitude=12.5,
-        vol_regime="ELEVATED",
-        window_fill_pct=0.91,
-        confirmed_minutes=3,
-        kind="ONSET",
-        direction="LONG",
-        conjunction={
+    base = {
+        "instrument": "GCQ6",
+        "timestamp": _TS,
+        "axis": "PRICE",
+        "window": "30m",
+        "previous_label": "BALANCED",
+        "new_label": "DRIFT_UP",
+        "magnitude": 12.5,
+        "vol_regime": "ELEVATED",
+        "window_fill_pct": 0.91,
+        "confirmed_minutes": 3,
+        "kind": "ONSET",
+        "direction": "LONG",
+        "conjunction": {
             "C1_VOL": True,
             "C3_FLOW": True,
             "C4_BRIEF": False,
             "grade": "WATCH",
         },
-        message="PRICE 30m BALANCED -> DRIFT_UP (ONSET, LONG, grade WATCH)",
-    )
+        "message": "PRICE 30m BALANCED -> DRIFT_UP (ONSET, LONG, grade WATCH)",
+    }
     base.update(overrides)
     return RegimeTransition(**base)
 

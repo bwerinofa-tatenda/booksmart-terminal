@@ -66,7 +66,7 @@ def _readings_tag(scenario: str) -> str:
         return "svi"
     if scenario.startswith("delta"):
         return "delta"
-    if scenario.startswith("liquidity") or scenario.startswith("absorption"):
+    if scenario.startswith(("liquidity", "absorption")):
         return "liquidity"
     if scenario.startswith("volume_profile"):
         return "volume_profile"
@@ -164,7 +164,7 @@ _ABSORPTION_SCENARIOS = [s for s in SCENARIOS if s.startswith("absorption")]
 # min_one_sided_ratio=0.60 event gate implies |buy-sell|/total >= 0.20. Covers
 # the repaired liquidity_two_sided (0.20-0.22) so its regression is guarded.
 _VDR_FLOOR_SCENARIOS = [
-    s for s in SCENARIOS if s.startswith("absorption") or s.startswith("liquidity")
+    s for s in SCENARIOS if s.startswith(("absorption", "liquidity"))
 ]
 _VDR_RE = re.compile(r"(?:vdr|volume_delta_ratio)[:\s]+(\d+\.\d+)")
 

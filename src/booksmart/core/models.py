@@ -18,12 +18,12 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import DOUBLE_PRECISION, JSONB
 
-from .database import Base
 from ..indicators.large_trades.types import (
     LargeTradeAlert,
     LargeTradeFollowThroughAlert,
 )
 from ..options.uoa.types import UOAEvent
+from .database import Base
 from .types import (
     AbsorptionEvent,
     DeltaUpdate,

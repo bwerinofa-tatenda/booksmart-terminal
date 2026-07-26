@@ -1,6 +1,5 @@
 from booksmart.ai.prompt_builder import PromptBuilder
 
-
 _VP_STATE = {
     "instrument": "GCM6",
     "total_volume": 5000,

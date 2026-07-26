@@ -17,7 +17,6 @@ import structlog
 
 from booksmart.core.logging import setup_logging
 
-
 # setup_logging() also pins these to WARNING; restoring root alone would leave
 # them clamped for every test that runs after this module.
 _THIRD_PARTY_LOGGERS = ("httpx", "httpcore", "asyncio", "sqlalchemy.engine")

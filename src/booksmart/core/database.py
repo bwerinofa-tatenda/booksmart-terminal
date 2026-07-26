@@ -27,7 +27,6 @@ logger = logging.getLogger(__name__)
 class Base(DeclarativeBase):
     """Shared declarative base for all SQLAlchemy models."""
 
-    pass
 
 
 # ── Async PostgreSQL / TimescaleDB ──────────────────────────────────────────

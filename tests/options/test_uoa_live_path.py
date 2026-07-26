@@ -20,7 +20,7 @@ from booksmart.options.feeds.nats_options_feed import (
     _K_TRADE_SIZE,
     NatsOptionsFeed,
 )
-from booksmart.options.types import OptionQuote, OptionType, OptionsChainSnapshot
+from booksmart.options.types import OptionQuote, OptionsChainSnapshot, OptionType
 from booksmart.options.uoa.snapshot_adapter import UOASnapshotAdapter
 from booksmart.options.uoa.types import Moneyness, OptionTrade, Severity, UOASignalType
 

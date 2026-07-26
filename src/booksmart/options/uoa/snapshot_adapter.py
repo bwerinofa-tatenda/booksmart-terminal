@@ -20,11 +20,11 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 
-from .config import UOAConfig, DEFAULT_UOA_CONFIG
+from .config import DEFAULT_UOA_CONFIG, UOAConfig
 from .types import Moneyness, OptionSide, Severity, TradeSide, UOAEvent, UOASignalType
 
 if TYPE_CHECKING:
-    from ...options.types import OptionsChainSnapshot, OptionQuote
+    from ...options.types import OptionQuote, OptionsChainSnapshot
     from .adv_fetcher import ADVFetcher
 
 logger = logging.getLogger(__name__)
@@ -295,10 +295,9 @@ class UOASnapshotAdapter:
 
             if abs_delta >= cfg.atm_delta_max:
                 return Moneyness.ITM
-            elif abs_delta >= cfg.atm_delta_min:
+            if abs_delta >= cfg.atm_delta_min:
                 return Moneyness.ATM
-            else:
-                return Moneyness.OTM
+            return Moneyness.OTM
 
         # Fallback: use strike vs spot price
         if strike is not None and spot_price is not None and spot_price > 0:
@@ -306,16 +305,15 @@ class UOASnapshotAdapter:
             if is_call:
                 if ratio > 1.03:
                     return Moneyness.OTM
-                elif ratio < 0.97:
-                    return Moneyness.ITM
-                return Moneyness.ATM
-            else:
-                # For puts: higher strike = ITM, lower strike = OTM
                 if ratio < 0.97:
-                    return Moneyness.OTM
-                elif ratio > 1.03:
                     return Moneyness.ITM
                 return Moneyness.ATM
+            # For puts: higher strike = ITM, lower strike = OTM
+            if ratio < 0.97:
+                return Moneyness.OTM
+            if ratio > 1.03:
+                return Moneyness.ITM
+            return Moneyness.ATM
 
         # True fallback — no information available
         return Moneyness.ATM

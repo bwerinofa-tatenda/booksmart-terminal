@@ -1,6 +1,5 @@
 from booksmart.ai.prompt_builder import PromptBuilder
 
-
 _SWEEP_CONTEXT = {
     "absorption_sweeps": [
         {

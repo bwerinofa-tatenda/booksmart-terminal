@@ -8,8 +8,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import AsyncIterator
 
+from ..types import FeedStatus, OptionQuote, OptionsChainSnapshot, OptionType
 from .base import BaseOptionsFeed
-from ..types import FeedStatus, OptionsChainSnapshot, OptionQuote, OptionType
 
 logger = logging.getLogger(__name__)
 

@@ -8,6 +8,7 @@ from __future__ import annotations
 import logging
 from collections import deque
 from datetime import datetime, timedelta, timezone
+
 from ...core.event_bus import EventBus
 from ...core.types import Side, TradeEvent
 

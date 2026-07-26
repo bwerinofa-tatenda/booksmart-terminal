@@ -33,11 +33,11 @@ from .prompt_builder import PromptBuilder
 from .providers import ProviderManager
 
 if TYPE_CHECKING:
-    from .cross_context import CrossContextBinding
-    from .specialists.fusion import FusionPanel
     from ..signals.construction import ConstructionParams
     from ..signals.emission import EmissionDecision
+    from .cross_context import CrossContextBinding
     from .mech_directive import MechDirective
+    from .specialists.fusion import FusionPanel
 
 logger = logging.getLogger(__name__)
 
@@ -3516,11 +3516,10 @@ class AIOrchestrator:
             # because on the enforce path this now blocks a signal, and logged
             # WITH the exception class because container logs are the only place
             # the class appears before the caller persists the marker.
-            logger.error(
+            logger.exception(
                 "Signal veto pass could NOT RUN (%s) — signal is now treated as "
                 "un-vetted, not as passed",
                 type(exc).__name__,
-                exc_info=True,
             )
             return VETO_UNAVAILABLE
 

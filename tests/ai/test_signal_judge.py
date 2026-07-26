@@ -11,18 +11,15 @@ Uses a stub AI provider so no real API calls are made.
 
 from __future__ import annotations
 
-
-
 from booksmart.ai.eval import (
     SIGNAL_AXES,
     AxisScore,
-    SignalJudge,
     JudgeResult,
+    SignalJudge,
     _parse_judge_response,
     format_eval_report,
 )
 from booksmart.ai.providers import AIResponse, ProviderManager
-
 
 # ── Sample data ─────────────────────────────────────────────────────────────
 

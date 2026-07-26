@@ -33,7 +33,6 @@ from .conftest import (
     run_feed_loop,
 )
 
-
 # ── BaseFeed Interface Compliance ────────────────────────────────────────────
 
 
@@ -57,43 +56,43 @@ class TestNatsFeedInterface:
         """NatsFeed must implement connect()."""
         cls = self._get_cls()
         assert hasattr(cls, "connect")
-        assert callable(getattr(cls, "connect"))
+        assert callable(cls.connect)
 
     def test_nats_feed_has_disconnect(self):
         """NatsFeed must implement disconnect()."""
         cls = self._get_cls()
         assert hasattr(cls, "disconnect")
-        assert callable(getattr(cls, "disconnect"))
+        assert callable(cls.disconnect)
 
     def test_nats_feed_has_subscribe(self):
         """NatsFeed must implement subscribe()."""
         cls = self._get_cls()
         assert hasattr(cls, "subscribe")
-        assert callable(getattr(cls, "subscribe"))
+        assert callable(cls.subscribe)
 
     def test_nats_feed_has_unsubscribe(self):
         """NatsFeed must implement unsubscribe()."""
         cls = self._get_cls()
         assert hasattr(cls, "unsubscribe")
-        assert callable(getattr(cls, "unsubscribe"))
+        assert callable(cls.unsubscribe)
 
     def test_nats_feed_has_stream(self):
         """NatsFeed must implement stream()."""
         cls = self._get_cls()
         assert hasattr(cls, "stream")
-        assert callable(getattr(cls, "stream"))
+        assert callable(cls.stream)
 
     def test_nats_feed_has_is_connected(self):
         """NatsFeed must implement is_connected()."""
         cls = self._get_cls()
         assert hasattr(cls, "is_connected")
-        assert callable(getattr(cls, "is_connected"))
+        assert callable(cls.is_connected)
 
     def test_nats_feed_has_get_status(self):
         """NatsFeed must implement get_status()."""
         cls = self._get_cls()
         assert hasattr(cls, "get_status")
-        assert callable(getattr(cls, "get_status"))
+        assert callable(cls.get_status)
 
 
 # ── SyntheticFeed Indicator Tests ────────────────────────────────────────────

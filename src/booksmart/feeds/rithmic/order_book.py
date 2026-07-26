@@ -12,7 +12,7 @@ import time
 from datetime import datetime, timezone
 from typing import Iterable
 
-from ...core.types import AggregatedLevel, BBO, Order, OrderBookEvent
+from ...core.types import BBO, AggregatedLevel, Order, OrderBookEvent
 
 logger = logging.getLogger(__name__)
 

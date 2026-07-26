@@ -725,26 +725,26 @@ def test_entry_not_live_and_topology() -> None:
 
 
 _EXPECTED_PRODUCT_TABLE = {
-    "GC": dict(tick=0.10, entry_anchor_max_ticks=20, entry_live_tolerance_ticks=5,
-               low_risk_cap_ticks=5, stop_buffer_ticks=2, stop_slack_ticks=2,
-               stop_hunt_entry_ticks=5, stop_hunt_beyond_ticks=5, min_t1_ticks=30,
-               front_run_ticks=2, strong_front_run_ticks=3, block_min_size=20),
-    "ES": dict(tick=0.25, entry_anchor_max_ticks=16, entry_live_tolerance_ticks=2,
-               low_risk_cap_ticks=2, stop_buffer_ticks=1, stop_slack_ticks=1,
-               stop_hunt_entry_ticks=2, stop_hunt_beyond_ticks=2, min_t1_ticks=10,
-               front_run_ticks=1, strong_front_run_ticks=2, block_min_size=2000),
-    "NQ": dict(tick=0.25, entry_anchor_max_ticks=60, entry_live_tolerance_ticks=12,
-               low_risk_cap_ticks=12, stop_buffer_ticks=4, stop_slack_ticks=4,
-               stop_hunt_entry_ticks=12, stop_hunt_beyond_ticks=12, min_t1_ticks=75,
-               front_run_ticks=4, strong_front_run_ticks=6, block_min_size=50),
+    "GC": {"tick": 0.10, "entry_anchor_max_ticks": 20, "entry_live_tolerance_ticks": 5,
+               "low_risk_cap_ticks": 5, "stop_buffer_ticks": 2, "stop_slack_ticks": 2,
+               "stop_hunt_entry_ticks": 5, "stop_hunt_beyond_ticks": 5, "min_t1_ticks": 30,
+               "front_run_ticks": 2, "strong_front_run_ticks": 3, "block_min_size": 20},
+    "ES": {"tick": 0.25, "entry_anchor_max_ticks": 16, "entry_live_tolerance_ticks": 2,
+               "low_risk_cap_ticks": 2, "stop_buffer_ticks": 1, "stop_slack_ticks": 1,
+               "stop_hunt_entry_ticks": 2, "stop_hunt_beyond_ticks": 2, "min_t1_ticks": 10,
+               "front_run_ticks": 1, "strong_front_run_ticks": 2, "block_min_size": 2000},
+    "NQ": {"tick": 0.25, "entry_anchor_max_ticks": 60, "entry_live_tolerance_ticks": 12,
+               "low_risk_cap_ticks": 12, "stop_buffer_ticks": 4, "stop_slack_ticks": 4,
+               "stop_hunt_entry_ticks": 12, "stop_hunt_beyond_ticks": 12, "min_t1_ticks": 75,
+               "front_run_ticks": 4, "strong_front_run_ticks": 6, "block_min_size": 50},
 }
 
 # §1.10 "Common": one set of values shared by every product.
-_EXPECTED_COMMON = dict(
-    event_freshness_s=660.0, future_skew_s=5.0, absorption_persistence_min=0.50,
-    baseline_max_age_s=90.0, block_min_age_s=60.0, topology_slop_ticks=1,
-    target_match_ticks=1, menu_max_per_direction=3, rendered_suggestions_max=5,
-)
+_EXPECTED_COMMON = {
+    "event_freshness_s": 660.0, "future_skew_s": 5.0, "absorption_persistence_min": 0.50,
+    "baseline_max_age_s": 90.0, "block_min_age_s": 60.0, "topology_slop_ticks": 1,
+    "target_match_ticks": 1, "menu_max_per_direction": 3, "rendered_suggestions_max": 5,
+}
 
 
 @pytest.mark.parametrize("product", ["GC", "ES", "NQ"])

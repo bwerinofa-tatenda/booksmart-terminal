@@ -2,15 +2,15 @@
 
 from .calibration import CALIBRATED_UOA_CONFIG, build_uoa_config
 from .config import (
+    DEFAULT_UOA_CONFIG,
+    FUTURES_ADV_SEED,
+    OPTIONS_ADV_SEED_PER_STRIKE,
     BlockTradeThresholds,
     MoneynessThresholds,
     ShortDatedThresholds,
     SkewThresholds,
     UOAConfig,
     VolumeThresholds,
-    DEFAULT_UOA_CONFIG,
-    FUTURES_ADV_SEED,
-    OPTIONS_ADV_SEED_PER_STRIKE,
 )
 from .detector import UOADetector
 from .signal_provider import RateLimitConfig, UOAAlert, UOASignalProvider

@@ -27,18 +27,18 @@ _TS = datetime(2026, 1, 15, 12, 0, 0, tzinfo=timezone.utc)
 
 
 def _cfg(**overrides) -> HeatmapConfig:
-    defaults = dict(
-        tick_size=0.10,
-        cluster_ticks=1,  # 1 tick per bin -> each $1.00 price is its own bin
-        min_cluster_persistence_pct=0.10,
-        min_cluster_volume=1,
-        min_persistence_frames=10,
-        block_min_size=20,
-        top_n_per_side=5,
-        trend_shift_lookback_frames=20,
-        frame_interval_ms=100,
-        tier_min_t1_distance_ticks=30,
-    )
+    defaults = {
+        "tick_size": 0.10,
+        "cluster_ticks": 1,  # 1 tick per bin -> each $1.00 price is its own bin
+        "min_cluster_persistence_pct": 0.10,
+        "min_cluster_volume": 1,
+        "min_persistence_frames": 10,
+        "block_min_size": 20,
+        "top_n_per_side": 5,
+        "trend_shift_lookback_frames": 20,
+        "frame_interval_ms": 100,
+        "tier_min_t1_distance_ticks": 30,
+    }
     defaults.update(overrides)
     return HeatmapConfig(**defaults)
 

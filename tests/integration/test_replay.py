@@ -172,7 +172,7 @@ async def test_loop_option():
     events_seen = 0
     target = 60  # 2 loops of 30 events
 
-    async for event in feed.stream():
+    async for _event in feed.stream():
         events_seen += 1
         if events_seen >= target:
             await feed.disconnect()

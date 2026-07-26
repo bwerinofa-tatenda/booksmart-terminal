@@ -25,8 +25,8 @@ import nats
 from nats.errors import SlowConsumerError
 
 from ..historical import HistoricalBarFetcher, _decode_bar
-from .series import Bar, BarSeries
 from .config import BarsSettings
+from .series import Bar, BarSeries
 
 logger = logging.getLogger(__name__)
 

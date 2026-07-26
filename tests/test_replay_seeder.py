@@ -17,8 +17,8 @@ from booksmart.core.event_bus import EventBus
 from booksmart.core.types import (
     BBOEvent,
     DeltaUpdate,
-    SVIUpdate,
     Side,
+    SVIUpdate,
     TradeEvent,
 )
 from booksmart.indicators.absorption.config import AbsorptionConfig
@@ -32,10 +32,9 @@ from booksmart.indicators.svi.tracker import SVITracker
 from booksmart.indicators.volume_profile.tracker import VolumeProfileTracker
 from booksmart.main import _event_predates_capture_boundary, register_indicator_output_handlers
 from booksmart.options.engine import OptionsEngine
-from booksmart.options.types import OptionQuote, OptionType, OptionsChainSnapshot
+from booksmart.options.types import OptionQuote, OptionsChainSnapshot, OptionType
 from booksmart.options.uoa.adv_fetcher import ADVFetcher
 from booksmart.options.uoa.detector import UOADetector
-
 
 NOW = datetime(2026, 6, 15, 12, 0, tzinfo=timezone.utc)
 INSTRUMENT = "GCM6"

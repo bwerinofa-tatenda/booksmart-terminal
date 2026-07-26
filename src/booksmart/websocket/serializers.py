@@ -11,10 +11,9 @@ import json
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
-
-from booksmart.core.timezone import to_local
 from typing import Any, Callable, TypeVar
 
+from booksmart.core.timezone import to_local
 from booksmart.core.types import (
     AbsorptionEvent,
     BBOEvent,

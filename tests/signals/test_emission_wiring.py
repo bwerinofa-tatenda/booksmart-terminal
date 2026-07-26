@@ -20,7 +20,6 @@ import json
 import logging
 from datetime import datetime, timedelta, timezone
 
-import pytest
 from sqlalchemy import select
 
 from booksmart.ai.orchestrator import AIOrchestrator

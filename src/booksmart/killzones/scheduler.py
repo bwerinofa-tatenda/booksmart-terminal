@@ -13,7 +13,6 @@ from datetime import date, datetime, time, timedelta, timezone
 
 from ..core.market_hours import CME_HOLIDAYS_2026, ET_TZ
 
-
 logger = logging.getLogger(__name__)
 
 KILLZONE_SOURCE_TZ = timezone(timedelta(hours=2))

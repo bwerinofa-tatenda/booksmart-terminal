@@ -28,7 +28,7 @@ import logging
 import os
 from dataclasses import dataclass
 from datetime import date
-from typing import Awaitable, Callable, TYPE_CHECKING
+from typing import TYPE_CHECKING, Awaitable, Callable
 
 from ..products.registry import get_product_by_root
 from .contract_calendar import ContractCalendar, FuturesContract

@@ -17,7 +17,6 @@ from typing import Any, Protocol
 
 from booksmart.ai.prompt_builder import PromptBuilder
 
-
 # ---------------------------------------------------------------------------
 # Regex copies from orchestrator — kept in sync via tests
 # ---------------------------------------------------------------------------

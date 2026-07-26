@@ -18,7 +18,6 @@ from booksmart.ai.orchestrator import AIOrchestrator
 from booksmart.ai.providers import AIResponse, ProviderManager
 from booksmart.core.event_bus import EventBus
 
-
 # ---------------------------------------------------------------------------
 # Stubs
 

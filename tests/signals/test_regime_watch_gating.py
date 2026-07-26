@@ -18,27 +18,27 @@ _T0 = datetime(2026, 7, 8, 16, 0, tzinfo=timezone.utc)
 
 
 def _evt(**overrides) -> RegimeTransition:
-    base = dict(
-        instrument="GCQ6",
-        timestamp=_T0,
-        axis="PRICE",
-        window="30m",
-        previous_label="BALANCED",
-        new_label="DRIFT_UP",
-        magnitude=12.5,
-        vol_regime="ELEVATED",
-        window_fill_pct=0.9,
-        confirmed_minutes=3,
-        kind="ONSET",
-        direction="LONG",
-        conjunction={
+    base = {
+        "instrument": "GCQ6",
+        "timestamp": _T0,
+        "axis": "PRICE",
+        "window": "30m",
+        "previous_label": "BALANCED",
+        "new_label": "DRIFT_UP",
+        "magnitude": 12.5,
+        "vol_regime": "ELEVATED",
+        "window_fill_pct": 0.9,
+        "confirmed_minutes": 3,
+        "kind": "ONSET",
+        "direction": "LONG",
+        "conjunction": {
             "C1_VOL": True,
             "C3_FLOW": True,
             "C4_BRIEF": True,
             "grade": "ALIGNED",
         },
-        message="test",
-    )
+        "message": "test",
+    }
     base.update(overrides)
     return RegimeTransition(**base)
 
@@ -216,15 +216,15 @@ def test_directional_30min_key_shared_by_onset_reversal_escalation():
 def test_vol_key_is_directionless_axis_window_label():
     sent_at: dict = {}
     hour_log: list = []
-    vol = dict(
-        axis="VOL",
-        kind="VOL_SHIFT",
-        previous_label="ELEVATED",
-        new_label="EXPANDED",
-        direction=None,
-        conjunction=None,
-        vol_regime=None,
-    )
+    vol = {
+        "axis": "VOL",
+        "kind": "VOL_SHIFT",
+        "previous_label": "ELEVATED",
+        "new_label": "EXPANDED",
+        "direction": None,
+        "conjunction": None,
+        "vol_regime": None,
+    }
     assert _decide(_evt(**vol), _T0, sent_at=sent_at, hour_log=hour_log) is True
     assert ("VOL", "30m", "EXPANDED") in sent_at
     # Same edge on the other window is a different key.

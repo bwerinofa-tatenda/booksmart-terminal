@@ -14,10 +14,11 @@ rungs, so points are comparable within a root).
 
 Usage:  python regime_onset_study.py [GC|ES|NQ]
 """
-import numpy as np
-import pandas as pd
 import os
 import sys
+
+import numpy as np
+import pandas as pd
 
 SCRATCH = os.path.dirname(os.path.abspath(__file__))
 ROLL = pd.Timestamp("2026-05-27 00:00:00+00:00")
@@ -199,11 +200,11 @@ def analyze_era(era_name, grid, flow, windows):
             fwd[:-h] = c[h:] - c[:-h]
             m = ~np.isnan(fwd)
             r = fwd[m]
-            base[hname] = dict(N=int(m.sum()), mean=float(np.mean(r)),
-                               med=float(np.median(r)),
-                               pup=float(np.mean(r > 0)))
-        results[wlab] = dict(drift=drift_on, trend=trend_on, base=base,
-                             horizons=horizons)
+            base[hname] = {"N": int(m.sum()), "mean": float(np.mean(r)),
+                               "med": float(np.median(r)),
+                               "pup": float(np.mean(r > 0))}
+        results[wlab] = {"drift": drift_on, "trend": trend_on, "base": base,
+                             "horizons": horizons}
     return results
 
 
@@ -269,7 +270,9 @@ def main():
     A("")
     A("| W | Era | horizon | N | mean | median | P(up) |")
     A("|---|-----|---------|---|------|--------|-------|")
-    for W, drift, trend, vq, ve, wlab in windows:
+    # Underscored: the baseline table keys on `wlab` alone. The same tuple is
+    # unpacked under its real names in the per-window loop below.
+    for _W, _drift, _trend, _vq, _ve, wlab in windows:
         for era in era_names:
             b = res[era][wlab]["base"]
             hz = res[era][wlab]["horizons"]
@@ -279,7 +282,7 @@ def main():
                   f"{num(d['med'])} | {pct(d['pup'])}% |")
 
     # ---- per-window drift/trend onset tables ----
-    for W, drift, trend, vq, ve, wlab in windows:
+    for _W, drift, trend, vq, ve, wlab in windows:
         hz = res[era_names[0]][wlab]["horizons"]
         h1, h2, h3 = hz["h1"], hz["h2"], hz["h3"]
         A(f"\n## Window {wlab} (drift {drift}, trend {trend}, vol {vq}/{ve}; "

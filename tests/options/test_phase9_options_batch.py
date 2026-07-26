@@ -16,11 +16,11 @@ from booksmart.core.models import uoa_event_to_row_dict
 from booksmart.options.config import OptionsEngineConfig
 from booksmart.options.engine import OptionsEngine
 from booksmart.options.feeds.config import (
+    parse_option_symbol,
     resolve_option_expiry_datetime,
     weekly_expiry_date,
-    parse_option_symbol,
 )
-from booksmart.options.types import OptionsChainSnapshot, OptionQuote, OptionType
+from booksmart.options.types import OptionQuote, OptionsChainSnapshot, OptionType
 from booksmart.options.uoa.adv_fetcher import (
     _ADV_FLOOR,
     _PREMIUM_ADV_FLOOR,
@@ -30,25 +30,24 @@ from booksmart.options.uoa.calibration import CALIBRATED_UOA_CONFIG
 from booksmart.options.uoa.detector import UOADetector, calendar_dte
 from booksmart.options.uoa.types import OptionSide, OptionTrade, Severity, UOASignalType
 
-
 NOW = datetime(2026, 6, 4, 12, 0, tzinfo=timezone.utc)
 
 
 def _trade(**kw) -> OptionTrade:
-    base = dict(
-        timestamp=datetime.now(timezone.utc),
-        symbol="OGJ6C2800",
-        underlying="GC",
-        strike=2800.0,
-        expiry=datetime.now(timezone.utc) + timedelta(days=30),
-        option_type=OptionSide.CALL,
-        price=15.0,
-        size=50,
-        exchange="COMEX",
-        delta=0.45,
-        bid=14.9,
-        ask=15.1,
-    )
+    base = {
+        "timestamp": datetime.now(timezone.utc),
+        "symbol": "OGJ6C2800",
+        "underlying": "GC",
+        "strike": 2800.0,
+        "expiry": datetime.now(timezone.utc) + timedelta(days=30),
+        "option_type": OptionSide.CALL,
+        "price": 15.0,
+        "size": 50,
+        "exchange": "COMEX",
+        "delta": 0.45,
+        "bid": 14.9,
+        "ask": 15.1,
+    }
     base.update(kw)
     return OptionTrade(**base)
 

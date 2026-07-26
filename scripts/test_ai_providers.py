@@ -37,8 +37,8 @@ def _mask(key: str) -> str:
 
 
 async def test_deepseek():
-    from booksmart.config import load_ai_config
     from booksmart.ai.providers import DeepSeekProvider
+    from booksmart.config import load_ai_config
 
     cfg = load_ai_config()
     print(f"\n{'=' * 50}")
@@ -70,8 +70,8 @@ async def test_deepseek():
 
 
 async def test_anthropic():
-    from booksmart.config import load_ai_config
     from booksmart.ai.providers import ClaudeProvider
+    from booksmart.config import load_ai_config
 
     cfg = load_ai_config()
     print(f"\n{'=' * 50}")
@@ -105,8 +105,8 @@ async def test_alibaba():
     that the explicit context-cache marker is accepted. The second call reuses
     the same system prompt so the prefix cache should hit (cached_tokens > 0
     once the prefix is >= ~1024 tokens)."""
-    from booksmart.config import load_ai_config
     from booksmart.ai.providers import AlibabaProvider
+    from booksmart.config import load_ai_config
 
     cfg = load_ai_config()
     print(f"\n{'=' * 50}")
@@ -161,7 +161,6 @@ async def test_alibaba():
 
 
 async def test_provider_manager():
-    from booksmart.config import load_ai_config
     from booksmart.ai.providers import (
         AlibabaProvider,
         ClaudeProvider,
@@ -169,6 +168,7 @@ async def test_provider_manager():
         OpenRouterProvider,
         ProviderManager,
     )
+    from booksmart.config import load_ai_config
 
     cfg = load_ai_config()
     print(f"\n{'=' * 50}")
@@ -213,8 +213,8 @@ async def print_routing_chains():
     """Build each role's attempt chain from the live config and print it, so the
     cross-provider hops are visible without forcing a failure. Uses a stub
     ProviderManager so every provider/model is 'registered' for the print."""
+    from booksmart.ai.providers import BaseProvider, ProviderManager
     from booksmart.config import load_ai_config
-    from booksmart.ai.providers import ProviderManager, BaseProvider
 
     cfg = load_ai_config()
 

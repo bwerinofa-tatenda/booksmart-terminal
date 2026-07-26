@@ -43,7 +43,6 @@ from booksmart.ai.prompt_builder import PromptBuilder
 from . import loaders, report, runner
 
 
-
 def _parse_date(s: str) -> datetime:
     return datetime.fromisoformat(s).replace(tzinfo=timezone.utc)
 

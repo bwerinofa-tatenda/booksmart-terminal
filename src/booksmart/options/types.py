@@ -105,12 +105,12 @@ class OptionsChainSnapshot:
     @property
     def expirations(self) -> list[datetime]:
         """Unique expiration dates in the chain, sorted."""
-        return sorted(set(q.expiration for q in self.quotes))
+        return sorted({q.expiration for q in self.quotes})
 
     @property
     def strikes(self) -> list[float]:
         """Unique strike prices in the chain, sorted."""
-        return sorted(set(q.strike for q in self.quotes))
+        return sorted({q.strike for q in self.quotes})
 
 
 @dataclass(slots=True)

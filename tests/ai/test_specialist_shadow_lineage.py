@@ -64,7 +64,7 @@ def _fixed_panel() -> SpecialistPanel:
         findings=findings, generated_at=0.0, cycle_id="will_be_overwritten",
         panel_id="fixed-panel-uuid",
         invoked_keys=tuple(SPECIALISTS),
-        latency_by_key={key: 12.0 for key in SPECIALISTS},
+        latency_by_key=dict.fromkeys(SPECIALISTS, 12.0),
     )
 
 
@@ -112,7 +112,7 @@ def _conflict_panel() -> SpecialistPanel:
         findings=findings, generated_at=0.0, cycle_id="will_be_overwritten",
         panel_id="conflict-panel-uuid",
         invoked_keys=tuple(SPECIALISTS),
-        latency_by_key={key: 12.0 for key in SPECIALISTS},
+        latency_by_key=dict.fromkeys(SPECIALISTS, 12.0),
     )
 
 

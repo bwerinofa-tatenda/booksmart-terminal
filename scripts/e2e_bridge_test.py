@@ -204,7 +204,7 @@ async def run_e2e_test(nats_url: str, duration_s: int) -> dict:
 
     # Build results
     total_events = sum(event_counts.values())
-    results = {
+    return {
         "duration_s": duration_s,
         "total_events": total_events,
         "trades": event_counts["trade"],
@@ -221,7 +221,6 @@ async def run_e2e_test(nats_url: str, duration_s: int) -> dict:
         "latency_violations_gt5ms": latency.violations,
     }
 
-    return results
 
 
 def check_json_logs() -> tuple[bool, str]:

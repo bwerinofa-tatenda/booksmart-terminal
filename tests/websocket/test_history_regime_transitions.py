@@ -47,8 +47,10 @@ async def store():
     bd factories point at the one engine — the schema translate map folds
     ``booksmart_data`` to the default schema)."""
     from booksmart.core import booksmart_data as bd
-    from booksmart.core import booksmart_data_models  # noqa: F401
-    from booksmart.core import models  # noqa: F401
+    from booksmart.core import (
+        booksmart_data_models,  # noqa: F401
+        models,  # noqa: F401
+    )
     from booksmart.core.database import Base
 
     await bd.init_booksmart_data("sqlite+aiosqlite://")
@@ -70,22 +72,22 @@ async def _add(bd, *rows) -> None:
 
 
 def _row(created_at, **overrides) -> BdRegimeTransitionModel:
-    base = dict(
-        created_at=created_at,
-        instrument="GCQ6",
-        axis="PRICE",
-        window="15m",
-        previous_label="BALANCED",
-        new_label="DRIFT_UP",
-        kind="ONSET",
-        magnitude=3.5,
-        vol_regime="ELEVATED",
-        window_fill_pct=0.9,
-        confirmed_minutes=3,
-        grade="WATCH",
-        conjunction_json=json.dumps(_CONJ),
-        advisory_sent=True,
-    )
+    base = {
+        "created_at": created_at,
+        "instrument": "GCQ6",
+        "axis": "PRICE",
+        "window": "15m",
+        "previous_label": "BALANCED",
+        "new_label": "DRIFT_UP",
+        "kind": "ONSET",
+        "magnitude": 3.5,
+        "vol_regime": "ELEVATED",
+        "window_fill_pct": 0.9,
+        "confirmed_minutes": 3,
+        "grade": "WATCH",
+        "conjunction_json": json.dumps(_CONJ),
+        "advisory_sent": True,
+    }
     base.update(overrides)
     return BdRegimeTransitionModel(**base)
 
@@ -299,7 +301,7 @@ def test_live_serializer_size_cap() -> None:
 
 def test_ws_server_wiring_additive() -> None:
     from booksmart.core.types import RegimeTransition
-    from booksmart.websocket.server import EVENT_TYPES, WebSocketServer, VALID_TOPICS
+    from booksmart.websocket.server import EVENT_TYPES, VALID_TOPICS, WebSocketServer
 
     assert RegimeTransition in EVENT_TYPES
     assert "REGIME_TRANSITION" in VALID_TOPICS

@@ -207,16 +207,14 @@ class GreeksCalculator:
         if sigma <= 0 or time_to_expiry <= 0:
             if is_call:
                 return 1.0 if self.spot_price > strike else 0.0
-            else:
-                return -1.0 if self.spot_price < strike else 0.0
+            return -1.0 if self.spot_price < strike else 0.0
 
         d1 = self._d1(strike, time_to_expiry, sigma)
         discount_div = math.exp(-self.dividend_yield * time_to_expiry)
 
         if is_call:
             return discount_div * norm.cdf(d1)
-        else:
-            return discount_div * (norm.cdf(d1) - 1.0)
+        return discount_div * (norm.cdf(d1) - 1.0)
 
     def _gamma(self, strike: float, time_to_expiry: float, sigma: float) -> float:
         """Calculate option gamma (same for calls and puts) using scipy.stats.norm."""
@@ -229,8 +227,7 @@ class GreeksCalculator:
         if sigma <= 0 or time_to_expiry <= 0:
             if is_call:
                 return max(0.0, self.spot_price - strike)
-            else:
-                return max(0.0, strike - self.spot_price)
+            return max(0.0, strike - self.spot_price)
 
         d1 = self._d1(strike, time_to_expiry, sigma)
         d2 = self._d2(strike, time_to_expiry, sigma)
@@ -241,10 +238,9 @@ class GreeksCalculator:
             return self.spot_price * discount_div * norm.cdf(
                 d1
             ) - strike * discount_rate * norm.cdf(d2)
-        else:
-            return strike * discount_rate * norm.cdf(
-                -d2
-            ) - self.spot_price * discount_div * norm.cdf(-d1)
+        return strike * discount_rate * norm.cdf(
+            -d2
+        ) - self.spot_price * discount_div * norm.cdf(-d1)
 
     def _vega(self, strike: float, time_to_expiry: float, sigma: float) -> float:
         """Calculate option vega (sensitivity to IV)."""

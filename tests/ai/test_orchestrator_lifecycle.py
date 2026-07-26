@@ -26,7 +26,6 @@ from booksmart.ai.providers import AIResponse, ProviderManager
 from booksmart.core.event_bus import EventBus
 from booksmart.core.types import SignalUpdated
 
-
 # ---------------------------------------------------------------------------
 # Stubs (no AI round-trip is exercised here)
 

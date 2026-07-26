@@ -912,9 +912,10 @@ class TestCalendarPersistsToNewsStore:
         self, bd_session
     ):
         """``first_seen_by`` is the audit trail for insert-wins arbitration."""
+        from sqlalchemy import select
+
         from booksmart.core.booksmart_data import get_bd_session
         from booksmart.core.booksmart_data_models import NewsItemModel
-        from sqlalchemy import select
 
         cal = EconomicCalendar(product="ES")
         dt = datetime.now(timezone.utc) + timedelta(minutes=30)

@@ -29,7 +29,7 @@ print()
 
 
 async def test_mbo_subscription():
-    from async_rithmic import RithmicClient, SysInfraType, DataType, ReconnectionSettings
+    from async_rithmic import DataType, ReconnectionSettings, RithmicClient, SysInfraType
     from async_rithmic import protocol_buffers as pb
 
     # Track messages

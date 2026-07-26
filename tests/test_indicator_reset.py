@@ -14,7 +14,6 @@ from booksmart.indicators.delta.tracker import DeltaTracker
 from booksmart.indicators.liquidity.config import HeatmapConfig
 from booksmart.indicators.liquidity.heatmap import LiquidityHeatmap
 
-
 # ── LiquidityHeatmap ───────────────────────────────────────────────────────────
 
 

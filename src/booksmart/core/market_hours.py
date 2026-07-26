@@ -14,7 +14,6 @@ from __future__ import annotations
 from datetime import datetime, time, timezone
 from zoneinfo import ZoneInfo
 
-
 # CME/COMEX Gold futures trading hours (US/Eastern exchange time)
 COMEX_GOLD_HOURS = {
     "open": time(18, 0),

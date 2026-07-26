@@ -279,7 +279,7 @@ class TestFeedStartupIntegration:
 
         # Simulate what startup should log
         with caplog.at_level(logging.INFO):
-            logging.info(
+            logging.getLogger(__name__).info(
                 "Contract status: symbol=%s, expiry=%s, days_until_roll=%d",
                 front.symbol,
                 front.expiry_date,

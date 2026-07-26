@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 
 from booksmart.options.config import OptionsEngineConfig
 from booksmart.options.engine import OptionsEngine
-from booksmart.options.types import OptionsChainSnapshot, OptionQuote, OptionType
+from booksmart.options.types import OptionQuote, OptionsChainSnapshot, OptionType
 
 # Fixed reference instant: noon on the synthetic 0DTE expiry day.
 NOW = datetime(2026, 6, 4, 12, 0, tzinfo=timezone.utc)

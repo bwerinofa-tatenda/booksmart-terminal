@@ -1,6 +1,5 @@
 from booksmart.ai.output_quality import brief_output_quality_issue, daily_brief_schema_issue
 
-
 _GOOD_DAILY = """DAILY BRIEF - GCM6 - 2026-06-30 (session close 21:00 UTC)
 SESSION_REGIME: BALANCE
 RANGE: high 2355.0 / low 2338.5 / close 2348.0 / net +4.0 (+0.17%)

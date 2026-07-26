@@ -21,7 +21,7 @@ import pytest
 from booksmart.options.config import OptionsEngineConfig
 from booksmart.options.engine import OptionsEngine
 from booksmart.options.feeds.base import BaseOptionsFeed
-from booksmart.options.types import FeedStatus, OptionsChainSnapshot, OptionQuote, OptionType
+from booksmart.options.types import FeedStatus, OptionQuote, OptionsChainSnapshot, OptionType
 
 
 class MockOICFeed(BaseOptionsFeed):

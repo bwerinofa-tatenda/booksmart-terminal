@@ -32,6 +32,7 @@ from booksmart.core.event_bus import EventBus
 from booksmart.options.uoa import (
     CALIBRATED_UOA_CONFIG,
     DEFAULT_UOA_CONFIG,
+    BlockTradeThresholds,
     Moneyness,
     OptionSide,
     OptionTrade,
@@ -45,9 +46,7 @@ from booksmart.options.uoa import (
     UOASignalType,
     UOASummaryGenerator,
     VolumeThresholds,
-    BlockTradeThresholds,
 )
-
 
 # ── Test Fixtures ─────────────────────────────────────────────────────────────
 
@@ -388,7 +387,7 @@ class TestUOAPipelineIntegration:
             severity=Severity.EXTREME,
         )
 
-        for i in range(3):
+        for _i in range(3):
             await event_bus.publish(extreme_event)
             await asyncio.sleep(0.05)
 
@@ -734,7 +733,7 @@ class TestExtendedSessionStability:
         """Session resets don't cause memory issues."""
         detector = UOADetector(DEFAULT_UOA_CONFIG)
 
-        for session in range(10):
+        for _session in range(10):
             detector.set_adv("OGJ6C3050", 200.0)
 
             now = datetime.now(timezone.utc)

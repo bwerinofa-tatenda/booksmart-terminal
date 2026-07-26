@@ -12,7 +12,6 @@ import pytest
 # ═══════════════════════════════════════════════════════════════════════════════
 # MetricsRegistry
 # ═══════════════════════════════════════════════════════════════════════════════
-
 from booksmart.monitoring.registry import MetricPoint, MetricsRegistry
 
 

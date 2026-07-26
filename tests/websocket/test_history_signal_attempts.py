@@ -39,8 +39,10 @@ async def store():
     bd factories point at the one engine — the schema translate map folds
     ``booksmart_data`` to the default schema)."""
     from booksmart.core import booksmart_data as bd
-    from booksmart.core import booksmart_data_models  # noqa: F401
-    from booksmart.core import models  # noqa: F401
+    from booksmart.core import (
+        booksmart_data_models,  # noqa: F401
+        models,  # noqa: F401
+    )
     from booksmart.core.database import Base
 
     await bd.init_booksmart_data("sqlite+aiosqlite://")
@@ -92,19 +94,19 @@ def _decision_json(*, emit: bool, primary: str | None) -> str:
 
 
 def _attempt(created_at, outcome, **overrides) -> SignalAttemptModel:
-    base = dict(
-        created_at=created_at,
-        instrument="GC",
-        outcome=outcome,
-        signal_id=f"sig-{int(created_at.timestamp())}",
-        signal_type="LONG",
-        confidence="HIGH",  # Text TIER label — NOT numeric
-        failed_gate=None,
-        bias_status="HOLDS",
-        veto_reason=None,
-        suppressed_duplicate=False,
-        decision_json=None,
-    )
+    base = {
+        "created_at": created_at,
+        "instrument": "GC",
+        "outcome": outcome,
+        "signal_id": f"sig-{int(created_at.timestamp())}",
+        "signal_type": "LONG",
+        "confidence": "HIGH",  # Text TIER label — NOT numeric
+        "failed_gate": None,
+        "bias_status": "HOLDS",
+        "veto_reason": None,
+        "suppressed_duplicate": False,
+        "decision_json": None,
+    }
     base.update(overrides)
     return SignalAttemptModel(**base)
 

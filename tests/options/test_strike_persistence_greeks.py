@@ -20,8 +20,8 @@ from booksmart.options.feeds.base import BaseOptionsFeed
 from booksmart.options.repository import OptionsRepository
 from booksmart.options.types import (
     FeedStatus,
-    OptionsChainSnapshot,
     OptionQuote,
+    OptionsChainSnapshot,
     OptionType,
 )
 

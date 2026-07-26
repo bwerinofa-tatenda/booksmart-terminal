@@ -8,6 +8,7 @@ import pytest
 
 from booksmart.options.uoa import (
     CALIBRATED_UOA_CONFIG,
+    BlockTradeThresholds,
     Moneyness,
     OptionSide,
     OptionTrade,
@@ -17,9 +18,7 @@ from booksmart.options.uoa import (
     UOADetector,
     UOASignalType,
     VolumeThresholds,
-    BlockTradeThresholds,
 )
-
 
 # ── Fixtures ────────────────────────────────────────────────────────────────
 

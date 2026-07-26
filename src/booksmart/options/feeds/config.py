@@ -8,7 +8,6 @@ from zoneinfo import ZoneInfo
 from pydantic import Field
 from pydantic_settings import BaseSettings
 
-
 # Rithmic option product codes for COMEX Gold (GCM6 and similar roots).
 # Discovered via RTrader Pro's Product dropdown — listed instruments returned by
 # RequestGetInstrumentByUnderlying will carry one of these as their product_code.

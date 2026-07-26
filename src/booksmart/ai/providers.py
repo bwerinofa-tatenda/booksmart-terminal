@@ -213,8 +213,9 @@ class ClaudeProvider(BaseProvider):
         frequency_penalty: float | None = None,
         presence_penalty: float | None = None,
     ) -> AIResponse:
-        import anthropic
         import time
+
+        import anthropic
 
         client = anthropic.AsyncAnthropic(api_key=self.api_key)
         start = time.monotonic()
@@ -334,6 +335,7 @@ class GeminiProvider(BaseProvider):
         presence_penalty: float | None = None,
     ) -> AIResponse:
         import time
+
         from google import genai
 
         start = time.monotonic()
