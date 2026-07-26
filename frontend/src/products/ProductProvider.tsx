@@ -14,7 +14,7 @@ import {
 import { tolerateTopicError } from '../services/ws/subscribeSafety';
 import { isProductEnabled, isProductId, peerOf, PRODUCTS, type ProductId } from './registry';
 import { ProductContext, type ProductContextValue } from './productContext';
-import { priorDailyClose, tradingDayStartEpoch } from './tradingDay';
+import { sessionCloses, tradingDayStartEpoch } from './tradingDay';
 
 const DAY_ROLL_POLL_MS = 60_000;
 
@@ -48,7 +48,7 @@ export function ProductProvider({ children }: { children: ReactNode }) {
   }, [active, peer, enabled]);
 
   const [facts, setFacts] = useState<ProductContextValue['facts']>({});
-  const [priorClose, setPriorClose] = useState<ProductContextValue['priorClose']>({});
+  const [closes, setCloses] = useState<ProductContextValue['closes']>({});
 
   // Product tint follows the active product (D25).
   useEffect(() => {
@@ -92,7 +92,7 @@ export function ProductProvider({ children }: { children: ReactNode }) {
       seededPrior.add(product);
       void ds
         .request<{ rows?: unknown }>(product, 'get_history', { domain: 'daily_bars', limit: 3 })
-        .then((r) => setPriorClose((prev) => ({ ...prev, [product]: priorDailyClose(r?.rows) })))
+        .then((r) => setCloses((prev) => ({ ...prev, [product]: sessionCloses(r?.rows) })))
         .catch(() => seededPrior.delete(product));
     };
     const seed = (product: ProductId) => {
@@ -133,8 +133,8 @@ export function ProductProvider({ children }: { children: ReactNode }) {
   }, [ds, connectionSet]);
 
   const value = useMemo<ProductContextValue>(
-    () => ({ active, section, facts, priorClose }),
-    [active, section, facts, priorClose],
+    () => ({ active, section, facts, closes }),
+    [active, section, facts, closes],
   );
 
   return <ProductContext.Provider value={value}>{children}</ProductContext.Provider>;

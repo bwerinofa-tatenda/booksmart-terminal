@@ -2,11 +2,12 @@ import { createContext, useContext } from 'react';
 import type { SectionId } from '../app/sections';
 import type { ProductFacts } from '../types/hello';
 import type { ProductId } from './registry';
+import type { SessionCloses } from './tradingDay';
 
 /**
- * Active product + per-product HELLO facts + prior daily closes (§4.1). Provided
- * by `ProductProvider`. Facts are `null` until HELLO arrives (the UI renders "—",
- * never a guessed format); `priorClose` feeds the switcher/peek session Δ%.
+ * Active product + per-product HELLO facts + daily closes (§4.1). Provided by
+ * `ProductProvider`. Facts are `null` until HELLO arrives (the UI renders "—",
+ * never a guessed format); `closes` feeds the switcher/peek session Δ%.
  */
 export interface ProductContextValue {
   /** The routed active product (defaults to `gc` off-route, e.g. dev routes). */
@@ -14,7 +15,7 @@ export interface ProductContextValue {
   /** The routed section, or `undefined` on the settings route. */
   section: SectionId | undefined;
   facts: Partial<Record<ProductId, ProductFacts | null>>;
-  priorClose: Partial<Record<ProductId, number | null>>;
+  closes: Partial<Record<ProductId, SessionCloses>>;
 }
 
 export const ProductContext = createContext<ProductContextValue | null>(null);

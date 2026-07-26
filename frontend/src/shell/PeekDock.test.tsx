@@ -18,7 +18,7 @@ describe('PeekDock (D5)', () => {
     const ds = createFakeDataSource();
     renderShell(<PeekDock />, {
       ds,
-      product: { active: 'nq', facts: { es: MOCK_PRODUCT_FACTS.es }, priorClose: { es: 5900 } },
+      product: { active: 'nq', facts: { es: MOCK_PRODUCT_FACTS.es }, closes: { es: { last: 5900, prev: null, prior: 5900 } } },
     });
 
     expect(screen.getByText('PEEK · ES')).toBeInTheDocument();

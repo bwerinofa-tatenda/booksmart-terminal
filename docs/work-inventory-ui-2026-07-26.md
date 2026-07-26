@@ -92,7 +92,7 @@ parallel.
 |---|---|---|---|
 | **A — source** | U1 | ⚪ **RULED — not a defect.** One re-measure after the next open confirms it. | The premise was measured off a file that was not being written. Nothing to fix. |
 | **B — chrome** | U2, U3, U4, U5 | ✅ U2 ✅ U3 ✅ U4 ✅ U5 | No data dependency, cheap, immediately visible. |
-| **C — the contract** | U6, U7, U8 | ✅ U6 ✅ U7 · U8 pending | The "market closed → last session" principle, applied app-wide. **No longer blocked on A** — these were always UI-side decisions. |
+| **C — the contract** | U6, U7, U8 | ✅ U6 ✅ U7 ✅ U8 | The "market closed → last session" principle, applied app-wide. **No longer blocked on A** — these were always UI-side decisions. |
 | **D — structure** | U9 | pending | Self-contained page surgery + two real bugs. |
 | **E — options** | U10, U11 | pending | 0DTE last-session + UOA truncation + the new bias-split analytic. |
 | **F — intel** | U12 | pending | Specialists tab cache. |
@@ -315,27 +315,59 @@ read as today's, and a dry 7-day sweep says so instead of falling back to the ge
 
 988 frontend tests green (was 968); 19 new.
 
-### U8 · ES/NQ daily-return `—`, and the MARKET CLOSED latency
+### U8 · ES/NQ daily-return `—`, and the MARKET CLOSED latency — ✅ DONE
 
 **Operator item 5** ("the es and nq tabs still show `—` next to the symbols where daily return should
 be — this was fixed for gc"), disposition **"yes we can use that as a fix"** for the daily-bar
 fallback.
 
-Two parts:
+**One root cause under both halves, measured** — the persisted replay ring, dumped per container:
 
-- **Δ% fallback.** `ProductSwitcher.tsx` computes `sessionChangePct(last, prior)` where `last` is a
-  live `PRICE_TICK`. ES/NQ have no restored tick → `null` → `—`. Fall back to the last **daily bar
-  close** vs prior close when no tick is available. `public.daily_bars` is empty, but
-  `history_api.py:1076` already detects that and aggregates from `minute_bars` with house 18:00 ET
-  trade-date bucketing — the seed path in `ProductProvider.tsx:90-97` already uses it.
-- **MARKET CLOSED latency.** Measured: `gc/options` shows the watermark after **5s**, `es/options`
-  and `nq/options` after **120s**. The logic is intact and shared (`useMarketState.ts`) — ES/NQ have
-  no `KILLZONE_UPDATE` frame ever, so they must wait out the 90s no-frame cap plus a 30s tick. U1
-  fixes the cause; if the ES/NQ killzone publisher proves separable, derive closed from the session
-  calendar rather than waiting out the cap.
+| `latest_events` in `<DATA_ROOT>/ws_replay_state.json` | GC | ES | NQ |
+|---|---|---|---|
+| types held | 9 | **2** | **2** |
+| `PRICE_TICK` | `3998.25` @ 2026-07-19T23:05Z | **absent** | **absent** |
+| `KILLZONE_UPDATE` | `SYDNEY` @ 2026-07-19T23:05Z | **absent** | **absent** |
 
-**verify:** `/es` and `/nq` tiles show a signed Δ% with the market closed; `closedprobe.mjs` reports
-all three products reaching MARKET CLOSED in the same order of magnitude (target: ≤10s each).
+ES/NQ hold only `DELTA` and `SVI`. That single fact produced both symptoms: no tick → the Δ%
+dashed, and no killzone frame → `useMarketState` had to wait out its no-frame cap. **And GC was not
+"working" — it was wrong in the other direction:** its tile priced gold at the week-old `3998.25`
+against Friday's `4055.2`, inventing a −1.40% move and showing it as now.
+
+So the operator's framing ("this was fixed for gc") does not survive measurement, and neither does
+this section's own earlier claim that ES/NQ "have no `KILLZONE_UPDATE` frame ever" — see D-U15.
+
+**What was built**
+
+- `products/tradingDay.ts` — `priorDailyClose` → **`sessionCloses`**, returning three closes with
+  three jobs: `prior` (newest strictly below the trading-day boundary — the live-tick denominator,
+  and the only one right in a session's first minutes), and `last`/`prev` (the two newest closes
+  whatever day they fall on — the pair that still means something when the market is shut, where
+  `prior` collapses onto `last` and would render a false 0%).
+- `products/quote.ts` (new) — **`tileQuote`**, one pure function behind both the switcher tiles and
+  the peek dock: a live tick prices against `prior`; no usable tick falls back to `last` vs `prev`;
+  a **restored** tick whose data predates the current trading day is dropped rather than rendered
+  (the `restored_from` marker, via the existing `store/staleness`). Same fossil rule U7 applied to
+  the tape's live ring, with a stronger discriminator than a timestamp heuristic.
+- `productContext` — `priorClose` (a bare number per product) → `closes` (a `SessionCloses`).
+- `shell/useMarketState.ts` — the no-frame wait split off `STALE_AFTER_S` into **`NO_FRAME_CAP_S =
+  40`**, plus a one-shot timer that fires *at* the cap instead of deferring the verdict to the next
+  coarse 30s tick.
+
+**Verified live** (2026-07-26, market shut; DB values from `minute_bars` bucketed on the house
+18:00 ET trade date):
+
+| | GC | ES | NQ |
+|---|---|---|---|
+| tile | `4055.2 +0.08%` | `7445.25 −0.14%` | `28304.75 −1.51%` |
+| Fri close / Thu close (DB) | 4055.20 / 4052.00 | 7445.25 / 7455.75 | 28304.75 / 28739.25 |
+| computed | +0.079% ✓ | −0.141% ✓ | −1.512% ✓ |
+| MARKET CLOSED after | 1.1s | **40.6s** (was 120s) | **41.7s** (was 120s) |
+
+GC's tile no longer shows the fossil. GC's 1.1s is still the fossil frame answering instantly — see
+D-U15 for why that is the accident and not the target.
+
+1004 frontend tests green (was 988); 16 new.
 
 ---
 
@@ -441,7 +473,8 @@ item there — it belongs to the emission programme, not this UI sprint.
 |---|---|---|
 | **`mbp_snapshots` dead 18 days** | `max(ts) = 2026-07-08 13:07`; every other table current to 2026-07-24 21:00. Separate cause from S43. | HIGH — order-book persistence |
 | **ES options ladder is false-healthy** | ES strip reports `NET GEX −618,331,608.5k`; GC `−583,039.2k`, NQ `+1,009,761.2k`. Three orders of magnitude out. | HIGH — this is the parked "ES/NQ ladder false-healthy" risk, now visible |
-| **S43 undercounted** | Register says 3 dead types; measured 7 on GC, and ES/NQ have never published `KILLZONE_UPDATE` or `PRICE_TICK`. | amend S43 in place |
+| **S43 undercounted** | Register says 3 dead types; measured 7 on GC. ~~and ES/NQ have never published `KILLZONE_UPDATE` or `PRICE_TICK`~~ — **corrected 2026-07-26 (U8)**: what was measured is that ES/NQ's *persisted replay rings* hold neither (their `latest_events` carry only `DELTA` and `SVI`, 2–3 KB files against GC's 272 KB). That is a fact about the on-disk file, not about the publishers, and D-U5 already withdrew the "never published" premise. | amend S43 in place |
+| **GC's product tile priced gold off the same 07-19 fossil** | Found while fixing U8. The switcher tile showed `3998.25 −1.40%` — the restored `PRICE_TICK` from 2026-07-19T23:05Z against Friday's real close of `4055.2`. A third surface of the frozen ring, and the only one that rendered an invented *number* rather than stale rows. The UI now drops a restored tick older than the current trading day (D-U14) — again a guard, not the repair. | HIGH — a fabricated daily return on the always-visible chrome |
 | **GC's replay ring serves a week-old fossil as live data** | Found while fixing U7. GC's WS ring still delivers the 2026-07-19 state file: 40 `liquidity_dynamics` markers stamped 23:05Z on **07-19** arrived on the live channel and the tape rendered them as now (first row `01:05:18` local). Same root as the COB fossil book below — one frozen file, several surfaces. The frontend now refuses a live tape older than the current trading day, but that is a **guard, not a fix**: the ring itself is still wrong. | HIGH — anything reading the live channel on GC gets 07-19 data with no marker |
 | **GC's COB module renders a 07-19 fossil book with no in-module staleness mark** | Found while measuring U6. ES/NQ honestly say "no book data · market closed"; GC shows a full book from the same frozen state file. | HIGH — a stale book reads as a live one |
 | **`useOrderflowHistory` was the only ungated history hydrate in the app** | Fixed in U7 (`onEachConnect`, D-H1). Worth a register line because the class of bug is invisible: a cold-load race that silently empties a page with no error surface. Nothing else is currently missing the gate — the other twelve were checked. | resolved — record the pattern |
@@ -467,6 +500,8 @@ that GC leads.
 | **D-U11** | **The widened window is frozen at the moment the fallback engages, and pinned to ONE trading day**, rather than tracking `now` or showing everything the 7-day sweep returns. | Two separate reasons. Frozen: the LIVE window's `beforeS` advances every 30s, and re-paging six domains over a week on every tick would be real load for data that cannot change while the market is shut. Pinned: `countSessionsInRange` denominates `EVENTS / SESSION` over the query window, so an unpinned week would divide by ~28 sessions instead of ~4 and quietly understate the tile by 7×. Verified after pinning: 283.3 / 25.8 / 149.8 × 4 reconcile exactly to the 1133 / 103 / 599 rows in the database. | Yes. |
 | **D-U12** | **A live tape whose newest event predates the current trading day is treated as NOT live — but only while the market is shut.** | GC's ring is serving the 2026-07-19 state file, so 40 week-old markers came in on the live channel, suppressed the fallback, and rendered as now. Judging freshness off `live[0].ts` is the direct measure of exactly that. Restricting it to the closed market is what keeps it safe: while trading, live always wins, so a quiet session straddling the 21:00 roll is never discarded on a technicality. The alternative — special-casing GC, or waiting for the ring fix — leaves the operator looking at a fossil in the meantime. The ring itself is logged in U14; this is a guard, not the repair. | Yes — one comparator. |
 | **D-U13** | **`fmtClockUtc` is lifted out of `FlowPage` into `lib/clock.ts` rather than copied.** | Second consumer, identical idiom, and the two strips sit one rail-click apart — a divergent "AS OF" stamp between them would be a real reading error, not a cosmetic one. This is the only edit to a file U7 did not otherwise need to touch. | Yes. |
+| **D-U14** | **GC's fossil tick is dropped in the same change, not left for the ring fix**, even though the operator's item was only about ES/NQ. | The item was "ES/NQ show `—`". Fixing only that would have left the three tiles side by side with GC pricing gold at a week-old `3998.25` and a −1.40% move, next to two products showing Friday's real close — and it would have read as *the new fallback* being broken. The discriminator is already on the wire and already stored: the server stamps `restored_from`, `store/staleness` keeps the per-type data epoch, so the guard is a lookup, not a heuristic. Same rule as D-U12, stronger evidence. | Yes — one condition in `tileQuote`. |
+| **D-U15** | **The MARKET CLOSED cap is cut to 40s for every product, rather than chasing GC's 5s or duplicating the backend's market-hours calendar in the client.** | The 5s-vs-120s asymmetry is **not** a publisher difference — the killzone loop is shared `main.py` code gated on `market_data_allowed()`, so while shut NO product publishes. GC answered in 5s only because its ring restores a 2026-07-19 `KILLZONE_UPDATE` that is already past `STALE_AFTER_S`; ES/NQ hold no killzone frame at all and had to wait out the cap. **GC's 5s is the accident** — once that fossil is cleared GC takes the same path, so "make ES/NQ match GC" was aiming at the wrong number, and the ≤10s target came from it. The only way to hit ≤10s honestly is a client-side session calendar, and `SessionSpec` is a killzone table with no weekday or holiday awareness — it would mean re-implementing `_market_data_broadcasts_allowed` in the frontend as a second source of truth that drifts every holiday. 40s is derived instead: the server replays its latest-only killzone within milliseconds of `subscribe`, so an empty cache already *is* the answer, and one broadcast cadence plus margin is all the evidence that can ever arrive. Known cost: with the socket down, MARKET CLOSED now appears at ~41s instead of ~91s — an existing wrongness made sooner, not a new one. | Yes — one constant. |
 | **D-U3** | **Level Reactions removed from the UI only**; the table and its writer are untouched. | The operator asked for the card to go, not for the data to stop. Removing the writer would be scope the request does not imply, and `level_reactions` is cheap to keep. | Yes. |
 | **D-U4** | **Killzone short form is blank, not `—`, when the market is closed.** | The operator scoped it "this will apply when the market is open". A dash reads as "unknown session"; blank reads as "no session", which is the truth at 03:00 on a Sunday. | Yes. |
 

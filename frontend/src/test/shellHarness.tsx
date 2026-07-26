@@ -83,7 +83,7 @@ export function renderShell(ui: ReactElement, opts: RenderShellOptions): RenderR
     active: 'gc',
     section: 'chart',
     facts: {},
-    priorClose: {},
+    closes: {},
     ...opts.product,
   };
   return render(

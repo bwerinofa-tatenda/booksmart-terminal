@@ -103,7 +103,7 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
     }
     // PDH/PDL = the prior (newest COMPLETED) daily row; WEEKLY = last-5 extremes.
     // Drop the current session's row (time ≥ boundary) so PDH/PDL never collapse
-    // onto today's high/low (consistent with `tradingDay.priorDailyClose`).
+    // onto today's high/low (consistent with `tradingDay.sessionCloses`'s `prior`).
     const priorRows =
       dayBoundary === null
         ? dailyRows

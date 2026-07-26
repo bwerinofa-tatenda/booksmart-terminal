@@ -21,7 +21,7 @@ function Probe({ p = '' }: { p?: string }) {
 }
 
 function Harness({ ds, active }: { ds: FakeDataSource; active: ProductId }) {
-  const value: ProductContextValue = { active, section: 'chart', facts: {}, priorClose: {} };
+  const value: ProductContextValue = { active, section: 'chart', facts: {}, closes: {} };
   return (
     <DataSourceContext.Provider value={ds}>
       <ProductContext.Provider value={value}>
@@ -35,7 +35,7 @@ function Harness({ ds, active }: { ds: FakeDataSource; active: ProductId }) {
 // (the TopBar StatusDot — re-renders on switch, never remounts) and `page-` is keyed by product
 // (a routed section page — remounts on every switch). Reproduces the real cross-instance topology.
 function DualHarness({ ds, active }: { ds: FakeDataSource; active: ProductId }) {
-  const value: ProductContextValue = { active, section: 'chart', facts: {}, priorClose: {} };
+  const value: ProductContextValue = { active, section: 'chart', facts: {}, closes: {} };
   return (
     <DataSourceContext.Provider value={ds}>
       <ProductContext.Provider value={value}>
@@ -85,18 +85,53 @@ describe('useMarketState', () => {
     expect(screen.getByTestId('ts').textContent).toBe('null');
   });
 
-  it('with no frame at all, caps from neutral to closed after STALE_AFTER_S of waiting', () => {
+  it('with no frame at all, caps from neutral to closed after NO_FRAME_CAP_S of waiting', () => {
     const ds = createFakeDataSource();
     render(<Harness ds={ds} active="gc" />);
     expect(screen.getByTestId('open').textContent).toBe('null'); // neutral inside the wait window
 
-    // No frame ever arrives (empty latest-frame cache). Once the staleness floor elapses
-    // the wait caps out → closed, so MARKET CLOSED stays reachable on a cold weekend boot.
+    // No frame ever arrives (empty latest-frame cache). Once the cap elapses the wait
+    // caps out → closed, so MARKET CLOSED stays reachable on a cold weekend boot.
     act(() => {
       vi.advanceTimersByTime(120_000);
     });
     expect(screen.getByTestId('open').textContent).toBe('false');
     expect(screen.getByTestId('ts').textContent).toBe('null'); // still no frame ever seen
+  });
+
+  // Operator item 8: `es|nq/options` took 120s to say MARKET CLOSED where `gc/options`
+  // took 5s. GC's 5s is the accident (its ring restores a 2026-07-19 killzone frame,
+  // already stale); this path is the real one, and it was 90s of cap plus up to a full
+  // 30s tick before the verdict could land.
+  it('the no-frame verdict lands at the cap, not at the next coarse tick', () => {
+    const ds = createFakeDataSource();
+    render(<Harness ds={ds} active="nq" />);
+
+    act(() => {
+      vi.advanceTimersByTime(30_000); // one broadcast cadence — still inside the cap
+    });
+    expect(screen.getByTestId('open').textContent).toBe('null');
+
+    act(() => {
+      vi.advanceTimersByTime(11_500); // 41.5s total: past the cap, before the 60s tick
+    });
+    expect(screen.getByTestId('open').textContent).toBe('false');
+  });
+
+  it('a frame arriving inside the cap window keeps the market open (no early flash)', () => {
+    const ds = createFakeDataSource();
+    render(<Harness ds={ds} active="gc" />);
+    act(() => {
+      vi.advanceTimersByTime(35_000);
+    });
+    act(() => ds.emit('gc', 'KILLZONE_UPDATE', { eventType: 'KILLZONE_UPDATE', ts: nowS(), name: 'LONDON' }));
+    expect(screen.getByTestId('open').textContent).toBe('true');
+
+    // The one-shot cap timer must not fire a verdict over a frame we now hold.
+    act(() => {
+      vi.advanceTimersByTime(20_000);
+    });
+    expect(screen.getByTestId('open').textContent).toBe('true');
   });
 
   it('a fresh frame after staleness reopens', () => {

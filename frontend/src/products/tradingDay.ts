@@ -1,7 +1,7 @@
 /**
  * Trading-day helpers for the session Δ% (§5 P3 pin). The trading day boundary is
- * 21:00 UTC (HELLO SYDNEY open); `prior_daily_close` is the newest `daily_bars`
- * row whose time is strictly before the CURRENT trading day.
+ * 21:00 UTC (HELLO SYDNEY open); `sessionCloses` reduces a `daily_bars` reply to the
+ * closes a Δ% can be denominated against, open market or shut.
  */
 
 import { finiteNumber, isObject } from '../lib/guard';
@@ -130,20 +130,47 @@ export function sessionOpenForTradeDate(tradeDateEpoch: number): number {
 }
 
 /**
- * `prior_daily_close` from a `daily_bars` reply's rows: the close of the newest
- * row with `time` strictly before the current trading-day boundary. `null` when
- * no such row exists (→ Δ% renders "—").
+ * The closes a session Δ% can be built from (§5 P3 pin) — three, because no single
+ * one is right in every market state:
+ *
+ *  - `prior` — the newest close STRICTLY BEFORE the current trading day. The
+ *    denominator for a LIVE tick, and the only one that holds in the first minutes of
+ *    a session, before the developing bar exists.
+ *  - `last` / `prev` — the two newest closes, whatever day they fall on. With the
+ *    market SHUT there is no bar above the boundary, so `prior` collapses onto `last`
+ *    and `last vs prior` would render a false 0%; this pair is the session that
+ *    actually happened.
+ *
+ * Every field is `null` when the rows cannot supply it (→ the caller renders "—",
+ * never a fabricated 0%).
  */
-export function priorDailyClose(rows: unknown, nowMs: number = Date.now()): number | null {
-  if (!Array.isArray(rows)) return null;
-  const boundary = tradingDayStartEpoch(nowMs);
-  let best: { time: number; close: number } | null = null;
+export interface SessionCloses {
+  last: number | null;
+  prev: number | null;
+  prior: number | null;
+}
+
+/** Stable empty value for a product whose `daily_bars` seed has not landed. */
+export const NO_CLOSES: SessionCloses = { last: null, prev: null, prior: null };
+
+/** `SessionCloses` from a `daily_bars` reply's rows (any order; the backend sends
+ *  ascending). Rows without a finite `time`/`close` pair are skipped. */
+export function sessionCloses(rows: unknown, nowMs: number = Date.now()): SessionCloses {
+  if (!Array.isArray(rows)) return NO_CLOSES;
+  const bars: { time: number; close: number }[] = [];
   for (const r of rows) {
     if (!isObject(r)) continue;
     const time = finiteNumber(r.time);
     const close = finiteNumber(r.close);
     if (time === null || close === null) continue;
-    if (time < boundary && (best === null || time > best.time)) best = { time, close };
+    bars.push({ time, close });
   }
-  return best?.close ?? null;
+  if (bars.length === 0) return NO_CLOSES;
+  bars.sort((a, b) => b.time - a.time); // newest first
+  const boundary = tradingDayStartEpoch(nowMs);
+  return {
+    last: bars[0].close,
+    prev: bars[1]?.close ?? null,
+    prior: bars.find((b) => b.time < boundary)?.close ?? null,
+  };
 }

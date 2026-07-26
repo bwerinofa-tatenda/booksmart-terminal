@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { currentSessionAnchor, priorDailyClose, sessionOpenForTradeDate, sessionOpensBetween, tradingDayStartEpoch } from './tradingDay';
+import { currentSessionAnchor, sessionCloses, sessionOpenForTradeDate, sessionOpensBetween, tradingDayStartEpoch } from './tradingDay';
 
 // A fixed wall clock: 2026-07-13T10:00:00Z (before 21:00 UTC → boundary is the
 // PREVIOUS day's 21:00).
@@ -42,25 +42,56 @@ describe('currentSessionAnchor (house 18:00 ET trade-date convention)', () => {
   });
 });
 
-describe('priorDailyClose', () => {
-  it('takes the newest row strictly before the trading-day boundary', () => {
+describe('sessionCloses', () => {
+  it('prior = the newest row strictly before the trading-day boundary', () => {
     const rows = [
       { time: BOUNDARY - 2 * 86400, close: 2600 },
-      { time: BOUNDARY - 86400, close: 2650 }, // newest before boundary → picked
-      { time: BOUNDARY + 3600, close: 2700 }, // after boundary → ignored
+      { time: BOUNDARY - 86400, close: 2650 }, // newest before boundary → prior
+      { time: BOUNDARY + 3600, close: 2700 }, // the developing session's bar
     ];
-    expect(priorDailyClose(rows, NOW)).toBe(2650);
+    expect(sessionCloses(rows, NOW)).toEqual({ last: 2700, prev: 2650, prior: 2650 });
   });
 
-  it('returns null when no row precedes the boundary', () => {
-    expect(priorDailyClose([{ time: BOUNDARY + 10, close: 2700 }], NOW)).toBeNull();
-    expect(priorDailyClose([], NOW)).toBeNull();
-    expect(priorDailyClose(null, NOW)).toBeNull();
+  it('last/prev are the two newest rows regardless of the boundary (market shut)', () => {
+    // A weekend: no bar above the boundary, so `prior` collapses onto `last` and only
+    // last-vs-prev still describes a session that happened.
+    const rows = [
+      { time: BOUNDARY - 2 * 86400, close: 2600 },
+      { time: BOUNDARY - 86400, close: 2650 },
+    ];
+    expect(sessionCloses(rows, NOW)).toEqual({ last: 2650, prev: 2600, prior: 2650 });
+  });
+
+  it('sorts by time — the wire order is ascending, and unsorted rows must not win', () => {
+    const rows = [
+      { time: BOUNDARY - 86400, close: 2650 },
+      { time: BOUNDARY - 2 * 86400, close: 2600 },
+      { time: BOUNDARY - 3 * 86400, close: 2500 },
+    ];
+    expect(sessionCloses(rows, NOW)).toEqual({ last: 2650, prev: 2600, prior: 2650 });
+  });
+
+  it('a single row yields no prev (Δ% dashes rather than a fabricated 0%)', () => {
+    expect(sessionCloses([{ time: BOUNDARY - 10, close: 2640 }], NOW)).toEqual({
+      last: 2640,
+      prev: null,
+      prior: 2640,
+    });
+  });
+
+  it('prior stays null when every row is at/after the boundary', () => {
+    expect(sessionCloses([{ time: BOUNDARY + 10, close: 2700 }], NOW).prior).toBeNull();
+  });
+
+  it('no usable rows → all null', () => {
+    const empty = { last: null, prev: null, prior: null };
+    expect(sessionCloses([], NOW)).toEqual(empty);
+    expect(sessionCloses(null, NOW)).toEqual(empty);
   });
 
   it('ignores malformed rows', () => {
     const rows = [{ time: 'x', close: 1 }, { close: 2 }, { time: BOUNDARY - 10, close: 2640 }];
-    expect(priorDailyClose(rows, NOW)).toBe(2640);
+    expect(sessionCloses(rows, NOW)).toEqual({ last: 2640, prev: null, prior: 2640 });
   });
 });
 

@@ -55,7 +55,7 @@ function renderPage(ds: DataSource) {
     active: 'gc',
     section: 'intel',
     facts: { gc: MOCK_PRODUCT_FACTS.gc },
-    priorClose: {},
+    closes: {},
   };
   return render(
     <MemoryRouter initialEntries={['/gc/intel/specialists']}>

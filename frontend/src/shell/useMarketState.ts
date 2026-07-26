@@ -15,10 +15,10 @@ import type { ProductId } from '../products/registry';
  * `open` is TRISTATE: `null` = no killzone frame seen for THIS product yet (fresh
  * deploy / just after a product switch) → NEUTRAL, not closed; `true` = a fresh frame
  * (`nowSec − ts <= 90`); `false` = a frame was seen but has gone stale, OR none has
- * arrived for `STALE_AFTER_S` since the wait began (empty latest-frame cache / a product
+ * arrived for `NO_FRAME_CAP_S` since the wait began (empty latest-frame cache / a product
  * that never emits a killzone) — either way, market closed.
  * The `null` state suppresses the product-switch MARKET CLOSED flash — consumers render
- * neutral (no LIVE / no MARKET CLOSED / idle dot / KZ dash) for up to `STALE_AFTER_S`,
+ * neutral (no LIVE / no MARKET CLOSED / idle dot / KZ dash) for up to `NO_FRAME_CAP_S`,
  * i.e. until the first frame lands or the no-frame wait caps out.
  * Consumers (StatusDot is UNKEYED in the TopBar) rely on the subscription effect resetting
  * name/ts to null on `active` change so a product switch never re-serves the
@@ -28,11 +28,29 @@ import type { ProductId } from '../products/registry';
 const STALE_AFTER_S = 90; // 3 × the 30s broadcast cadence
 const TICK_MS = 30_000;
 
+/**
+ * How long to wait with NO killzone frame at all before calling the market closed —
+ * deliberately SHORTER than `STALE_AFTER_S`, which measures the decay of a frame we
+ * HAVE seen (3 missed cadences ⇒ genuinely dead). Nothing has to decay here: the
+ * server replays its latest-only KILLZONE_UPDATE within milliseconds of `subscribe`,
+ * so an empty cache means the killzone loop has not published since boot, and one
+ * broadcast cadence plus margin is all the evidence that can ever arrive.
+ *
+ * Measured 2026-07-26 (market shut): `gc/options` reached MARKET CLOSED in 5s and
+ * `es|nq/options` in 120s. Not a publisher difference — the loop is shared and gated
+ * on `market_data_allowed()`, so NO product publishes while shut. GC was fast only
+ * because its on-disk ring still holds a 2026-07-19 KILLZONE_UPDATE that restores
+ * pre-stale; ES/NQ's rings hold no killzone at all (`latest_events`: DELTA, SVI) and
+ * so had to wait out the 90s cap plus up to a 30s tick. GC's 5s is the accident —
+ * once that fossil is cleared it takes this path too.
+ */
+const NO_FRAME_CAP_S = 40;
+
 // Epoch-sec when the no-frame wait began, keyed by PRODUCT at MODULE scope so it is shared
 // across every hook instance (the persistent TopBar StatusDot + each section page's own
 // instance). A freshly-mounted instance (section-nav remount) ADOPTS the product's existing
 // wait epoch instead of restarting its own — so once a product's wait has capped out to
-// closed, re-entering a section stays closed instead of flashing a fresh 90s neutral window
+// closed, re-entering a section stays closed instead of flashing a fresh neutral window
 // indefinitely. Cleared on a genuine product switch (below) so the incoming mount re-seeds a fresh
 // grace window from real time; otherwise never removed (bounded by the finite product set → no
 // leak). Every value stored here is a REAL-time epoch (once-run initializer / switch effect, never
@@ -54,7 +72,7 @@ export function useMarketState(): MarketState {
   // newest frame ts (epoch seconds — the worker coerces the ISO `ts` at the boundary).
   const [ts, setTs] = useState<number | null>(null);
   const [nowSec, setNowSec] = useState<number>(() => Math.floor(Date.now() / 1000));
-  // Epoch-sec when the no-frame wait began (mount / product switch). After STALE_AFTER_S of
+  // Epoch-sec when the no-frame wait began (mount / product switch). After NO_FRAME_CAP_S of
   // waiting with NO frame at all, `open` caps out from null to false so a never-served product
   // (empty latest-frame cache on a cold weekend boot) still surfaces MARKET CLOSED instead of
   // staying neutral for hours. Seeded from the MODULE-scoped per-product epoch: a remount for a
@@ -128,11 +146,22 @@ export function useMarketState(): MarketState {
     return () => clearInterval(id);
   }, []);
 
+  // The coarse tick alone would defer the no-frame verdict to whenever it next fires —
+  // up to a full TICK_MS past the cap (the measured 120s was 90s + that lag). Fire once,
+  // at the cap, only while still waiting; a frame arriving first makes it a no-op.
+  useEffect(() => {
+    if (ts !== null) return;
+    const dueMs = (waitStart + NO_FRAME_CAP_S + 1) * 1000 - Date.now();
+    if (dueMs <= 0) return;
+    const id = setTimeout(() => setNowSec(Math.floor(Date.now() / 1000)), dueMs);
+    return () => clearTimeout(id);
+  }, [ts, waitStart]);
+
   const stale = ts !== null && nowSec - ts > STALE_AFTER_S;
   // Tristate: a seen frame → fresh (true) / stale (false). No frame yet → null (neutral)
-  // until STALE_AFTER_S of waiting elapses with none delivered, then → false (closed) so a
+  // until NO_FRAME_CAP_S of waiting elapses with none delivered, then → false (closed) so a
   // never-served product / empty cache still surfaces MARKET CLOSED (not stuck neutral).
   const open =
-    ts === null ? (nowSec - waitStart > STALE_AFTER_S ? false : null) : nowSec - ts <= STALE_AFTER_S;
+    ts === null ? (nowSec - waitStart > NO_FRAME_CAP_S ? false : null) : nowSec - ts <= STALE_AFTER_S;
   return { open, name, ts, stale };
 }

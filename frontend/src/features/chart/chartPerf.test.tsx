@@ -81,7 +81,7 @@ const productValue: ProductContextValue = {
   active: 'gc',
   section: 'chart',
   facts: { gc: MOCK_PRODUCT_FACTS.gc },
-  priorClose: {},
+  closes: {},
 };
 
 function Harness({ ds, onCommit }: { ds: DataSource; onCommit: () => void }): ReactNode {

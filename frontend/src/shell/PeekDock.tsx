@@ -5,11 +5,13 @@ import { Sparkline } from '../components/micro/Sparkline';
 import { useToast } from '../components/toastContext';
 import { useDataSource } from '../app/dataSourceContext';
 import { finiteNumber, str } from '../lib/guard';
-import { fmtDeltaCompact, fmtPct, fmtPrice, sessionChangePct } from '../products/format';
+import { fmtDeltaCompact, fmtPct, fmtPrice } from '../products/format';
 import { useProduct } from '../products/productContext';
+import { tileQuote } from '../products/quote';
 import { peerOf, type ProductId } from '../products/registry';
 import { usePeekStore } from '../store/peek';
-import { tradingDayStartEpoch } from '../products/tradingDay';
+import { NO_CLOSES, tradingDayStartEpoch, type SessionCloses } from '../products/tradingDay';
+import { useRestoredTypes } from '../store/staleness';
 import { flowRegimeShort } from './flowRegimeShort';
 import './peek.css';
 
@@ -68,7 +70,7 @@ function nonConfirmationCue(
  * position toggle. StrictMode-idempotent subscriptions.
  */
 export function PeekDock() {
-  const { active, section, facts, priorClose } = useProduct();
+  const { active, section, facts, closes } = useProduct();
   const peer = peerOf(active);
   const { show, position, setPosition, setShow } = usePeekStore();
 
@@ -80,7 +82,7 @@ export function PeekDock() {
       peer={peer}
       section={section}
       peerDecimals={facts[peer]?.price_decimals ?? 2}
-      peerPrior={priorClose[peer] ?? null}
+      peerCloses={closes[peer] ?? NO_CLOSES}
       position={position}
       onTogglePosition={() => setPosition(position === 'bottom' ? 'top' : 'bottom')}
       onHide={() => setShow(false)}
@@ -93,7 +95,7 @@ interface PeekCardProps {
   peer: ProductId;
   section: string | undefined;
   peerDecimals: number;
-  peerPrior: number | null;
+  peerCloses: SessionCloses;
   position: 'top' | 'bottom';
   onTogglePosition: () => void;
   onHide: () => void;
@@ -104,7 +106,7 @@ function PeekCard({
   peer,
   section,
   peerDecimals,
-  peerPrior,
+  peerCloses,
   position,
   onTogglePosition,
   onHide,
@@ -114,6 +116,7 @@ function PeekCard({
   const toast = useToast();
 
   const [peerLast, setPeerLast] = useState<number | null>(null);
+  const peerRestored = useRestoredTypes(peer);
   const [cvdLatest, setCvdLatest] = useState<number | null>(null);
   const [cvdSeries, setCvdSeries] = useState<number[]>([]);
   const [regime, setRegime] = useState<string | null>(null);
@@ -176,7 +179,7 @@ function PeekCard({
     return () => clearInterval(id);
   }, [activeName, peerName]);
 
-  const pct = sessionChangePct(peerLast, peerPrior);
+  const { price: peerPrice, pct } = tileQuote(peerLast, peerRestored?.PRICE_TICK, peerCloses);
   const svi = flowRegimeShort(regime);
 
   const swap = () => navigate(`/${peer}/${section ?? 'chart'}`);
@@ -190,7 +193,7 @@ function PeekCard({
       <div>
         <div className="lab">PEEK · {peerName}</div>
         <div className="px num">
-          {fmtPrice(peerLast, peerDecimals)}{' '}
+          {fmtPrice(peerPrice, peerDecimals)}{' '}
           <span className={pct == null ? '' : pct < 0 ? 'dn' : 'up'} style={{ fontSize: '0.625rem' }}>
             {pct == null ? '—' : fmtPct(pct)}
           </span>

@@ -26,7 +26,7 @@ function renderTape(ds: DataSource) {
     active: 'gc',
     section: 'orderflow',
     facts: { gc: MOCK_PRODUCT_FACTS.gc },
-    priorClose: {},
+    closes: {},
   };
   return render(
     <MemoryRouter initialEntries={['/gc/orderflow']}>
