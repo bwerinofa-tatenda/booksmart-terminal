@@ -7,6 +7,7 @@ import { ComponentGauges } from './ComponentGauges';
 import { GexLadderModule } from './modules/GexLadderModule';
 import { ZeroDteModule } from './modules/ZeroDteModule';
 import { HealthModule } from './modules/HealthModule';
+import { UoaBiasSplit } from './UoaBiasSplit';
 import { UoaFeed } from './UoaFeed';
 import type { LadderSnapshot } from './useOptionsLive';
 import type { OptionsSource } from './useOptionsHistory';
@@ -309,5 +310,54 @@ describe('UoaFeed — row cap (dashboard module vs detail route)', () => {
     expect(container.querySelectorAll('.uoa-row')).toHaveLength(1);
     expect(container.textContent).toContain('2629 CALL 3d');
     expect(container.querySelector('.uoa-more')).toBeNull(); // 1 of 1 — nothing dropped
+  });
+});
+
+describe('UoaBiasSplit — the last-100 bias analytic (operator item 9c)', () => {
+  const feed = (bull: number, bear: number, neut: number): UoaRow[] =>
+    [
+      ...Array.from({ length: bull }, () => 'BULLISH'),
+      ...Array.from({ length: bear }, () => 'BEARISH'),
+      ...Array.from({ length: neut }, () => 'NEUTRAL'),
+    ].map((bias, i) => ({ id: `r${i}`, bias }) as UoaRow);
+
+  it('states the counts and the window it measured', () => {
+    // GC's real shape at the time this shipped: 60 bearish / 31 bullish / 9 neutral
+    const { container } = render(<UoaBiasSplit rows={feed(31, 60, 9)} />);
+    expect(container.querySelector('.uoa-split-lab')?.textContent).toBe('LAST 100');
+    expect(container.querySelector('.uoa-split-n')?.textContent).toBe('31/60/9');
+  });
+
+  it('segment weights ARE the counts, so the bar cannot disagree with the numbers', () => {
+    const { container } = render(<UoaBiasSplit rows={feed(31, 60, 9)} />);
+    const grow = (sel: string) =>
+      (container.querySelector(`.uoa-split-bar .seg.${sel}`) as HTMLElement).style.flexGrow;
+    expect([grow('bull'), grow('bear'), grow('neut')]).toEqual(['31', '60', '9']);
+  });
+
+  it('names the REAL count while the feed is shallower than the window', () => {
+    const { container } = render(<UoaBiasSplit rows={feed(2, 1, 0)} />);
+    expect(container.querySelector('.uoa-split-lab')?.textContent).toBe('LAST 3');
+    expect(container.querySelector('.uoa-split-n')?.textContent).toBe('2/1/0');
+  });
+
+  it('measures only the newest 100 of a deeper feed', () => {
+    // 100 bullish, then 50 bearish that the window must not reach
+    const { container } = render(<UoaBiasSplit rows={feed(100, 50, 0)} />);
+    expect(container.querySelector('.uoa-split-lab')?.textContent).toBe('LAST 100');
+    expect(container.querySelector('.uoa-split-n')?.textContent).toBe('100/0/0');
+  });
+
+  it('renders NOTHING on an empty feed — 0/0/0 is not a reading of the market', () => {
+    const { container } = render(<UoaBiasSplit rows={[]} />);
+    expect(container.querySelector('.uoa-split')).toBeNull();
+    expect(container.textContent).toBe('');
+  });
+
+  it('drops a zero segment out of the bar rather than drawing a hairline for it', () => {
+    const { container } = render(<UoaBiasSplit rows={feed(5, 0, 1)} />);
+    const bear = container.querySelector('.uoa-split-bar .seg.bear') as HTMLElement;
+    expect(bear.style.display).toBe('none');
+    expect((container.querySelector('.uoa-split-bar .seg.bull') as HTMLElement).style.display).toBe('');
   });
 });

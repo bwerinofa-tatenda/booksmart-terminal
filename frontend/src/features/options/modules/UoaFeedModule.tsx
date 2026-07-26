@@ -5,11 +5,14 @@
  * (ranged UOA + RangePicker).
  *
  * The dashboard body is CAPPED and scrolls; the detail route is where the whole feed
- * lives (the footer states the count it dropped and links there).
+ * lives (the footer states the count it dropped and links there). The header carries the
+ * bias split over the last 100 prints (UoaBiasSplit) — a read of the feed as a whole,
+ * which the 25 visible rows cannot give.
  */
 
 import { ModuleCard } from '../../../components/ModuleCard';
 import type { ProductId } from '../../../products/registry';
+import { UoaBiasSplit } from '../UoaBiasSplit';
 import { UoaFeed } from '../UoaFeed';
 import type { UoaStatusView } from '../useOptionsLive';
 import type { UoaRow } from '../optionsLogic';
@@ -29,7 +32,13 @@ export function UoaFeedModule({
 }) {
   const degraded = status?.degraded === true;
   return (
-    <ModuleCard title="UNUSUAL OPTIONS ACTIVITY" moduleId="uoa" span={7} detailTo={`/${product}/options/uoa`}>
+    <ModuleCard
+      title="UNUSUAL OPTIONS ACTIVITY"
+      moduleId="uoa"
+      span={7}
+      detailTo={`/${product}/options/uoa`}
+      badge={<UoaBiasSplit rows={rows} />}
+    >
       {degraded && (
         <div className="op-degraded warn">
           UOA FEED DEGRADED{status?.message ? ` · ${status.message}` : ''}

@@ -94,7 +94,7 @@ parallel.
 | **B — chrome** | U2, U3, U4, U5 | ✅ U2 ✅ U3 ✅ U4 ✅ U5 (amended — D-U22) | No data dependency, cheap, immediately visible. |
 | **C — the contract** | U6, U7, U8 | ✅ U6 ✅ U7 ✅ U8 | The "market closed → last session" principle, applied app-wide. **No longer blocked on A** — these were always UI-side decisions. |
 | **D — structure** | U9 | ✅ U9 | Self-contained page surgery + two real bugs. |
-| **E — options** | U10, U11 | ✅ U10 · U11 pending | 0DTE last-session + UOA truncation + the new bias-split analytic. |
+| **E — options** | U10, U11 | ✅ U10 ✅ U11 | 0DTE last-session + UOA truncation + the new bias-split analytic. |
 | **F — intel** | U12 | pending | Specialists tab cache. |
 | **G — record** | U13, U14 | pending | Rulings and newly-found defects into the register. |
 
@@ -217,7 +217,7 @@ bubble in the accent colour. Replace with a filled star **at the bubble centre**
 **verify:** visual check on `/gc/chart` in both themes with `ftBadges` on; star sits at the bubble
 centre, same size on every bubble, legible against both a bull and a bear bubble in both themes.
 
-#### ✅ AMENDED — the star is PROPORTIONAL, not fixed (D-U22, commit `<u5b>`)
+#### ✅ AMENDED — the star is PROPORTIONAL, not fixed (D-U22, commit `4f57d35`)
 
 "Fixed radius / same size on every bubble" above is **superseded**. Operator, same day: the flat
 4.2px star was unreadable on exactly the large prints that matter. It is now `0.7 × r`, and the
@@ -542,6 +542,32 @@ counts. No new plumbing needed — `row.bias` already carries `BULLISH` / `BEARI
 **verify:** segment widths and counts reconcile against a manual tally of the 100 most recent rows in
 the feed's own data.
 
+#### ✅ DONE — commit `<u11>`
+
+`biasSplit(rows, 100)` (pure, in `optionsLogic`) + `UoaBiasSplit` in the ModuleCard `badge` slot, so
+it sits on the header line beside the title. Bucketed through `dirVariant` — the *same* mapping the
+row's own bias Badge uses, so a print can never be counted one way and coloured another.
+
+**It reads the RAW feed, not the filtered one** (D-U23). The chips filter severity, dte and
+moneyness — never bias — so a header analytic that followed them would silently answer a different
+question on every click while still claiming to describe "the last 100 events". The label names its
+own window instead (`LAST 100`, or the true count while the feed is shallower), which is also what
+makes it safe to sit above a 25-row list: it is visibly measuring something the visible rows cannot
+show. An empty feed renders nothing at all — 0/0/0 is not a reading of the market.
+
+Verified live against the detail route's own uncapped rows, market shut:
+
+| | header | tally of the feed's newest 100 | |
+|---|---|---|---|
+| GC | `LAST 100` · 29/57/14 | 29 / 57 / 14 | **match** |
+| ES | `LAST 100` · 42/17/41 | 42 / 17 / 41 | **match** |
+| NQ | `LAST 100` · 13/17/70 | 13 / 17 / 70 | **match** |
+
+Segment pixel widths track the counts (GC 32.4 / 59.9 / 17.7 px of 110). These differ from the raw
+`uoa_alerts` tally taken while scoping the item (GC 60/31/9) because the client feed is the live
+stream merged with the 250-row seed and source-local deduped — the criterion was the feed's own
+data, which is what a reader of that header is looking at.
+
 ---
 
 ## Phase F — Intel
@@ -623,6 +649,7 @@ that GC leads.
 | **D-U20** | **The UOA cap is applied AFTER filtering, and the dropped count is always stated.** | Capping first would silently change what the filter chips can reach: with 25 of 250 rows kept, clicking `CRITICAL` would search only the newest 25 and render "no prints" for a severity the feed demonstrably holds. Filtering first costs nothing (the filter already runs over every row) and keeps the chips meaning what they say. The stated count is the other half — a bounded list with no footer is indistinguishable from a feed that only has 25 rows, which is the same silent-truncation failure the module already had, just inverted. 25 is chosen against the seed: `useUoaSeed` hydrates 250, and the DB holds ES 5,596 / NQ 1,822 / GC 1,761 alerts, so "all of them" was never a coherent module-level target. | Yes. |
 | **D-U21** | **`/{product}/options/uoa`'s LIVE pane is seeded in the same commit, though the item never mentions the detail route.** | Repairing my own change, on the D-U18 principle. The footer I added up-sells that route as "the full feed" — and I probed it: it rendered "no UOA prints yet". Its LIVE pane was a pure WS subscription with no hydrate, the exact defect B15b fixed on the dashboard module and never applied here, so with the market shut the page the operator is now being *sent to* was empty over a database holding thousands of rows. Adding a link to a broken page is worse than not linking. The fix is the same hook the dashboard already uses, gated on LIVE mode so RANGE does not fire a redundant hydrate, and left uncapped — reading them all is the reason to be on that page. | Yes — one hook call and a merge. |
 | **D-U22** | **The follow-through star becomes PROPORTIONAL to its bubble at 0.7×, rather than the flat 8px the operator first asked for.** | Operator-approved 2026-07-26 after I put the tradeoff up. The original ask was parity with the static event pins (`STATIC_PX = 8`), but bubbles run `22·√(v/vmax)` clamped to [6, 22], so a flat 8 either overflows the smallest bubbles or gets clamped back — losing the "same size on every bubble" property U5 locked. 0.7 is derived, not taste: `0.7 × 6 = 4.2` is **exactly** today's star, so nothing regresses; it is the largest ratio that still leaves a gap inside the bubble's 2px stroke at the minimum radius; and it clears the requested 8px for every print at ≥27% of the in-view max, topping out at 15.4. This reverses U5's "static by design — sizing it would make it a second magnitude channel" note, correctly: a star sized by *the bubble* is redundant with the bubble, not a competing channel. The clamp is deleted — a ratio below 1 cannot exceed the bubble by construction. Known cost: in static size mode every bubble is `staticPx` (default 8) so the star is a uniform 5.6, short of 8; relative is the default mode and the operator accepted it. | Yes — one constant, one line, one inverted test. |
+| **D-U23** | **The UOA bias split measures the RAW feed, not the filtered rows**, and names its own window in the label. | Placement is the module header, which sits outside `UoaFeed` and so cannot see the chip state anyway — but the reason to keep it that way is stronger than the plumbing. The chips filter severity, dte and moneyness and *never* bias, so a bar that followed them would answer a different question on every click while still reading as “the last 100 events”. Naming the window (`LAST 100`, or the true count on a shallower feed) removes the only real objection to a header analytic sitting over a 25-row list: a reader can see at a glance that it is not describing the rows beneath it. Rejected alternative: compute over `filtered`, which is defensible (“of the last 100 CRITICAL prints, 70% bearish”) but makes a header number that silently changes meaning. | Yes — one component, one pure function. |
 | **D-U3** | **Level Reactions removed from the UI only**; the table and its writer are untouched. | The operator asked for the card to go, not for the data to stop. Removing the writer would be scope the request does not imply, and `level_reactions` is cheap to keep. | Yes. |
 | **D-U4** | **Killzone short form is blank, not `—`, when the market is closed.** | The operator scoped it "this will apply when the market is open". A dash reads as "unknown session"; blank reads as "no session", which is the truth at 03:00 on a Sunday. | Yes. |
 

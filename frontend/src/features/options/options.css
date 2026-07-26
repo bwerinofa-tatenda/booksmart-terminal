@@ -48,6 +48,19 @@
 .uoa-more { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line-soft); font-size: 0.625rem; letter-spacing: .04em; color: var(--ink-low); }
 .uoa-more a { color: var(--accent); text-decoration: none; }
 .uoa-more a:hover { text-decoration: underline; }
+/* bias split — header analytic, sits beside the module title */
+.uoa-split { display: inline-flex; align-items: center; gap: 6px; font-size: 0.5625rem; letter-spacing: .08em; }
+.uoa-split-lab { color: var(--ink-low); }
+.uoa-split-bar { display: flex; width: 110px; height: 6px; border-radius: 2px; overflow: hidden; background: var(--chip-bg); }
+.uoa-split-bar .seg { flex-basis: 0; min-width: 1px; }
+.uoa-split-bar .seg.bull { background: var(--bull); }
+.uoa-split-bar .seg.bear { background: var(--bear); }
+.uoa-split-bar .seg.neut { background: color-mix(in srgb, var(--ink-low) 45%, transparent); }
+.uoa-split-n { letter-spacing: 0; }
+.uoa-split-n .bull { color: var(--bull); }
+.uoa-split-n .bear { color: var(--bear); }
+.uoa-split-n .neut { color: var(--ink-low); }
+.uoa-split-n .sep { color: var(--ink-low); opacity: .5; margin: 0 1px; }
 .uoa-row { display: grid; grid-template-columns: 58px auto 1fr auto auto auto auto; align-items: center; gap: 8px; font-size: 0.6875rem; padding: 4px 0; border-bottom: 1px solid var(--line-soft); }
 .uoa-row:last-child { border-bottom: none; }
 .uoa-ts { color: var(--ink-low); }

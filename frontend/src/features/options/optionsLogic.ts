@@ -181,6 +181,27 @@ export function uoaMatchesFilters(row: UoaRow, f: UoaFilters): boolean {
   return true;
 }
 
+/** Directional split of the most recent `window` rows (operator 2026-07-26, item 9c).
+ *
+ *  Rows arrive newest-first, so "the last N events" is the HEAD of the array. Bucketed
+ *  through `dirVariant`, the same mapping the row's own bias Badge uses — so a row can
+ *  never be counted as one thing and coloured as another. A row with no bias (`—`) is
+ *  neutral, matching that badge.
+ *
+ *  `n` is the number actually tallied, which is `window` only once the feed is that
+ *  deep; the caller states it rather than implying a hundred prints that do not exist. */
+export function biasSplit(
+  rows: readonly UoaRow[],
+  window: number,
+): { bull: number; bear: number; neut: number; n: number } {
+  const out = { bull: 0, bear: 0, neut: 0, n: 0 };
+  for (const r of rows.slice(0, window)) {
+    out[dirVariant(r.bias)] += 1;
+    out.n += 1;
+  }
+  return out;
+}
+
 /** Distinct observed values (insertion order) for a facet — forms the chip set. */
 export function observedValues(rows: readonly UoaRow[], pick: (r: UoaRow) => string): string[] {
   const seen: string[] = [];

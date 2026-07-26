@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DTE_BUCKETS,
+  biasSplit,
   dirVariant,
   dteInBucket,
   fmtPremium,
@@ -136,5 +137,34 @@ describe('observedValues', () => {
       { severity: 'HIGH' }, { severity: 'LOW' }, { severity: 'HIGH' }, { severity: '—' },
     ] as UoaRow[];
     expect(observedValues(rows, (r) => r.severity)).toEqual(['HIGH', 'LOW']);
+  });
+});
+
+describe('biasSplit', () => {
+  const of = (...biases: string[]) => biases.map((bias) => ({ bias })) as UoaRow[];
+
+  it('tallies the three buckets and reports how many it counted', () => {
+    expect(biasSplit(of('BULLISH', 'BEARISH', 'BEARISH', 'NEUTRAL'), 100)).toEqual({
+      bull: 1, bear: 2, neut: 1, n: 4,
+    });
+  });
+
+  it('windows the HEAD of the array — rows are newest-first, so that IS the last N', () => {
+    // 3 bullish then 3 bearish; a window of 3 must see only the bullish ones
+    expect(biasSplit(of('BULLISH', 'BULLISH', 'BULLISH', 'BEARISH', 'BEARISH', 'BEARISH'), 3)).toEqual({
+      bull: 3, bear: 0, neut: 0, n: 3,
+    });
+  });
+
+  it('n is the real count, never the window, while the feed is shallower', () => {
+    expect(biasSplit(of('BULLISH', 'BEARISH'), 100).n).toBe(2);
+    expect(biasSplit([], 100)).toEqual({ bull: 0, bear: 0, neut: 0, n: 0 });
+  });
+
+  it('buckets through dirVariant, so a row cannot be counted one way and badged another', () => {
+    // the engine's only three values, plus the parser's placeholder for a missing one
+    expect(biasSplit(of('BULLISH', 'BEARISH', 'NEUTRAL', '—'), 100)).toEqual({
+      bull: 1, bear: 1, neut: 2, n: 4,
+    });
   });
 });
