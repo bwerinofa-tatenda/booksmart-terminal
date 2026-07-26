@@ -1,0 +1,30 @@
+{"type": "bbo", "instrument": "GCM5:COMEX", "timestamp": "2026-03-29T14:00:00.000000+00:00", "bid": 2999.90, "bid_size": 50, "ask": 3000.00, "ask_size": 45}
+{"type": "trade", "instrument": "GCM5:COMEX", "timestamp": "2026-03-29T14:00:00.100000+00:00", "price": 3000.00, "volume": 5, "side": "BUY", "trade_id": "T000001"}
+{"type": "order_book", "instrument": "GCM5:COMEX", "timestamp": "2026-03-29T14:00:00.150000+00:00", "order_id": "O000001", "action": "ADD", "side": "BUY", "price": 2999.80, "size": 25}
+{"type": "trade", "instrument": "GCM5:COMEX", "timestamp": "2026-03-29T14:00:00.200000+00:00", "price": 3000.00, "volume": 3, "side": "BUY", "trade_id": "T000002"}
+{"type": "bbo", "instrument": "GCM5:COMEX", "timestamp": "2026-03-29T14:00:00.250000+00:00", "bid": 2999.90, "bid_size": 55, "ask": 3000.00, "ask_size": 40}
+{"type": "trade", "instrument": "GCM5:COMEX", "timestamp": "2026-03-29T14:00:00.300000+00:00", "price": 2999.90, "volume": 2, "side": "SELL", "trade_id": "T000003"}
+{"type": "order_book", "instrument": "GCM5:COMEX", "timestamp": "2026-03-29T14:00:00.350000+00:00", "order_id": "O000002", "action": "ADD", "side": "SELL", "price": 3000.10, "size": 30}
+{"type": "trade", "instrument": "GCM5:COMEX", "timestamp": "2026-03-29T14:00:00.400000+00:00", "price": 3000.00, "volume": 10, "side": "BUY", "trade_id": "T000004"}
+{"type": "bbo", "instrument": "GCM5:COMEX", "timestamp": "2026-03-29T14:00:00.450000+00:00", "bid": 2999.90, "bid_size": 60, "ask": 3000.00, "ask_size": 30}
+{"type": "trade", "instrument": "GCM5:COMEX", "timestamp": "2026-03-29T14:00:00.500000+00:00", "price": 3000.00, "volume": 8, "side": "BUY", "trade_id": "T000005"}
+{"type": "order_book", "instrument": "GCM5:COMEX", "timestamp": "2026-03-29T14:00:00.550000+00:00", "order_id": "O000001", "action": "MODIFY", "side": "BUY", "price": 2999.80, "size": 20}
+{"type": "trade", "instrument": "GCM5:COMEX", "timestamp": "2026-03-29T14:00:00.600000+00:00", "price": 2999.90, "volume": 4, "side": "SELL", "trade_id": "T000006"}
+{"type": "bbo", "instrument": "GCM5:COMEX", "timestamp": "2026-03-29T14:00:00.650000+00:00", "bid": 2999.90, "bid_size": 56, "ask": 3000.00, "ask_size": 28}
+{"type": "trade", "instrument": "GCM5:COMEX", "timestamp": "2026-03-29T14:00:00.700000+00:00", "price": 3000.00, "volume": 15, "side": "BUY", "trade_id": "T000007"}
+{"type": "order_book", "instrument": "GCM5:COMEX", "timestamp": "2026-03-29T14:00:00.750000+00:00", "order_id": "O000003", "action": "ADD", "side": "BUY", "price": 2999.70, "size": 40}
+{"type": "trade", "instrument": "GCM5:COMEX", "timestamp": "2026-03-29T14:00:00.800000+00:00", "price": 3000.00, "volume": 6, "side": "BUY", "trade_id": "T000008"}
+{"type": "bbo", "instrument": "GCM5:COMEX", "timestamp": "2026-03-29T14:00:00.850000+00:00", "bid": 2999.90, "bid_size": 62, "ask": 3000.00, "ask_size": 22}
+{"type": "trade", "instrument": "GCM5:COMEX", "timestamp": "2026-03-29T14:00:00.900000+00:00", "price": 2999.90, "volume": 7, "side": "SELL", "trade_id": "T000009"}
+{"type": "order_book", "instrument": "GCM5:COMEX", "timestamp": "2026-03-29T14:00:00.950000+00:00", "order_id": "O000002", "action": "DELETE", "side": "SELL", "price": 3000.10, "size": 0}
+{"type": "trade", "instrument": "GCM5:COMEX", "timestamp": "2026-03-29T14:00:01.000000+00:00", "price": 3000.00, "volume": 12, "side": "BUY", "trade_id": "T000010"}
+{"type": "bbo", "instrument": "GCM5:COMEX", "timestamp": "2026-03-29T14:00:01.050000+00:00", "bid": 2999.90, "bid_size": 55, "ask": 3000.00, "ask_size": 10}
+{"type": "trade", "instrument": "GCM5:COMEX", "timestamp": "2026-03-29T14:00:01.100000+00:00", "price": 3000.10, "volume": 5, "side": "BUY", "trade_id": "T000011"}
+{"type": "order_book", "instrument": "GCM5:COMEX", "timestamp": "2026-03-29T14:00:01.150000+00:00", "order_id": "O000004", "action": "ADD", "side": "SELL", "price": 3000.20, "size": 35}
+{"type": "trade", "instrument": "GCM5:COMEX", "timestamp": "2026-03-29T14:00:01.200000+00:00", "price": 3000.10, "volume": 8, "side": "BUY", "trade_id": "T000012"}
+{"type": "bbo", "instrument": "GCM5:COMEX", "timestamp": "2026-03-29T14:00:01.250000+00:00", "bid": 3000.00, "bid_size": 48, "ask": 3000.10, "ask_size": 25}
+{"type": "trade", "instrument": "GCM5:COMEX", "timestamp": "2026-03-29T14:00:01.300000+00:00", "price": 3000.00, "volume": 3, "side": "SELL", "trade_id": "T000013"}
+{"type": "order_book", "instrument": "GCM5:COMEX", "timestamp": "2026-03-29T14:00:01.350000+00:00", "order_id": "O000003", "action": "MODIFY", "side": "BUY", "price": 2999.70, "size": 35}
+{"type": "trade", "instrument": "GCM5:COMEX", "timestamp": "2026-03-29T14:00:01.400000+00:00", "price": 3000.10, "volume": 10, "side": "BUY", "trade_id": "T000014"}
+{"type": "bbo", "instrument": "GCM5:COMEX", "timestamp": "2026-03-29T14:00:01.450000+00:00", "bid": 3000.00, "bid_size": 45, "ask": 3000.10, "ask_size": 15}
+{"type": "trade", "instrument": "GCM5:COMEX", "timestamp": "2026-03-29T14:00:01.500000+00:00", "price": 3000.10, "volume": 15, "side": "BUY", "trade_id": "T000015"}

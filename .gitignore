@@ -40,6 +40,10 @@ src/booksmart/graphify-out/
 # Data (excluded from version control)
 data/
 *.jsonl
+# ...except checked-in test fixtures. tests/integration/test_replay.py needs
+# sample_session.jsonl to exist; the blanket rule above is why it never made it
+# into this repo at the 2026-07-10 seed (it is untracked in the origin repo too).
+!tests/fixtures/*.jsonl
 
 # Docker volumes
 pgdata/
