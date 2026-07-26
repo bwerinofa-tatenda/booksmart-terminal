@@ -92,15 +92,50 @@ parallel.
 > `5524f82` U2 · `0ad9f6d` U3 · `5f19da3` U4 · `b91543c` U1 (ruled) · `472fab0` U5 · `21a4fe1` U6 ·
 > `3dfe213` U7 · `15b9d16` U8 · `4d8e88a` U9 · `00102ab` U10 · `4f57d35` U5 amended (D-U22) ·
 > `bbc7c05` U11 · `3c1d647` U12 · `46af53d` U13 (D74) · `0a27146` U14.
-> **Two things deliberately left open, both requiring something this sprint cannot supply:**
-> **U1's verify step** — re-dump all three `ws_replay_state.json` ~5 min after the next Sunday 22:00Z
-> open (pre-open baseline: GC 9 types, ES and NQ 2 each — `DELTA`, `SVI` — all `saved_at`
-> 2026-07-26T17:08:06Z); and **S47's operator ruling** — whether an INVALIDATED signal should still be
-> drawn on the chart rather than hidden.
+> ✅ **U1's verify step RAN — the Sunday open landed during the close-out and the result is
+> conclusive** (see below). **One thing left open: S47's operator ruling** — whether an INVALIDATED
+> signal should still be drawn on the chart rather than hidden.
+
+#### ✅ U1 VERIFIED — 2026-07-26 22:50Z, ~50 min after the Sunday 22:00Z open
+
+**The re-measure was NOT taken from the state file, and that is the point.** `_write_state_file` runs
+from `stop()`, i.e. container shutdown, so with the stack up the file still holds its pre-open
+snapshot no matter what the ring is doing — re-dumping it would have re-run the exact measurement
+error that produced S43. The valid surface is the **live channel**: connect a client per product and
+tally what the server actually sends. (Frames are **msgpack**, not JSON, and the envelope key is
+**`eventType`** — two takes returned an empty tally before that was established.)
+
+**All seven types S43 called dead publishers arrive live on all three products, `restored=0`:**
+
+| type | GC | ES | NQ |
+|---|---|---|---|
+| `PRICE_TICK` | 322 | 767 | 278 |
+| `OPTIONS_LADDER` | 1 | 2 | — |
+| `VOLUME_PROFILE` | 2 | 1 | 2 |
+| `REGIME_UPDATE` | 1 | 1 | 2 |
+| `KILLZONE_UPDATE` | 2 | 1 | 2 |
+| `COB_SNAPSHOT` | 2 | 1 | 3 |
+| `HEDGING_PRESSURE` | 1 | 1 | — |
+| **total distinct types** | **23** | **19** | **19** |
+
+GC's only restored frames were history-ring replay (`LIQUIDITY_MARKER` 113/200, `LEVEL_REACTION` 5/12,
+`UOA` 2/2) — the ring doing its job, not a fossil on the live channel. **This closes S43 on its own
+stated terms** (*"if the seven types populate, this is closed for good"*) and confirms **D-U5**.
+
+⚠ **One probe artifact worth recording so it is not read as a finding:** a first pass reported
+*"ES — no frames"*. ES was ingesting normally throughout (707 trades in the preceding 10 minutes,
+newest 83 s old), and an ES-only re-run captured **1,422 frames across 19 types in 25 s**. The tally
+keyed sockets on `ws.url().split('/ws/')[1]`, which does not survive a query string — the frames were
+captured and filed under a key nobody read. Checking the DB before believing the probe is what
+stopped it becoming S52.
+
+🔎 **S46's first surface has already self-corrected:** GC's product tile now reads `4094.1 +0.96%`
+against the `3998.25 −1.40%` fossil the sprint found. The other three fossil surfaces need a cold
+load to re-check.
 
 | phase | items | status | why here |
 |---|---|---|---|
-| **A — source** | U1 | ⚪ **RULED — not a defect.** One re-measure after the next open confirms it. | The premise was measured off a file that was not being written. Nothing to fix. |
+| **A — source** | U1 | ✅ **RULED not a defect, and CONFIRMED at the 2026-07-26 22:00Z open** — all 7 disputed types live on all 3 products, `restored=0`. | The premise was measured off a file that was not being written. Nothing to fix. |
 | **B — chrome** | U2, U3, U4, U5 | ✅ U2 ✅ U3 ✅ U4 ✅ U5 (amended — D-U22) | No data dependency, cheap, immediately visible. |
 | **C — the contract** | U6, U7, U8 | ✅ U6 ✅ U7 ✅ U8 | The "market closed → last session" principle, applied app-wide. **No longer blocked on A** — these were always UI-side decisions. |
 | **D — structure** | U9 | ✅ U9 | Self-contained page surgery + two real bugs. |
