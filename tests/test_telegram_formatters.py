@@ -94,7 +94,7 @@ def test_format_brief_message_accepts_daily_title_without_rewriting_body():
     assert "GOLD MARKET BRIEF" not in text
 
 
-def test_format_signal_includes_killzone_sequence_and_targets():
+def test_format_signal_includes_targets_and_reasoning():
     payload = format_signal(
         {
             "signal_type": "LONG",
@@ -104,9 +104,6 @@ def test_format_signal_includes_killzone_sequence_and_targets():
             "stop_loss": 3346.5,
             "targets": [3353.0, 3356.0],
             "bias_reasoning": "Order flow remains supportive.",
-            "killzone": "NY2",
-            "killzone_signal_number": 1,
-            "killzone_signal_total": 3,
             "timestamp": _ts().isoformat(),
             "status": "ACTIVE",
         }
@@ -115,7 +112,11 @@ def test_format_signal_includes_killzone_sequence_and_targets():
 
     assert "<b>SIGNAL - LONG GCM6</b>" in text
     assert "<b>Confidence</b>: HIGH" in text
-    assert "<b>Killzone</b>: NY2 (#1/3)" in text
+    # The "Killzone: NY2 (#1/3)" line was dropped with the killzone model; the
+    # session now reaches the operator through the signal CODE instead (see
+    # test_format_signal_with_id_renders_coded_header). Pinned negatively so the
+    # line cannot silently come back on a payload that still carries the key.
+    assert "Killzone" not in text
     assert "T1" in text and "$3,353.00" in text
     assert "T2" in text and "$3,356.00" in text
     assert "<pre>Order flow remains supportive.</pre>" in text
@@ -129,7 +130,6 @@ def test_format_signal_with_id_renders_coded_header():
             "signal_type": "LONG",
             "instrument": "GCM6",
             "confidence": "HIGH",
-            "killzone": "NY2",
             "timestamp": _ts().isoformat(),
             "status": "ACTIVE",
         }
@@ -147,7 +147,6 @@ def test_format_signal_low_tier_visual_treatment():
             "confidence": "LOW",
             "entry_price": 3350.0,
             "stop_loss": 3349.0,
-            "killzone": "NY2",
             "timestamp": _ts().isoformat(),
             "status": "ACTIVE",
         }
@@ -164,7 +163,6 @@ def test_format_signal_high_tier_has_no_low_treatment():
             "signal_type": "LONG",
             "instrument": "GCM6",
             "confidence": "HIGH",
-            "killzone": "NY2",
             "timestamp": _ts().isoformat(),
             "status": "ACTIVE",
         }
@@ -183,7 +181,6 @@ def test_format_signal_reversal_against_position_prefix():
             "signal_type": "SHORT",
             "instrument": "GCM6",
             "confidence": "MEDIUM",
-            "killzone": "NY2",
             "timestamp": _ts().isoformat(),
             "status": "ACTIVE",
             "reversal_against_position": True,
@@ -202,7 +199,6 @@ def test_format_signal_reversal_prefix_takes_precedence_over_low():
             "signal_type": "LONG",
             "instrument": "GCM6",
             "confidence": "LOW",
-            "killzone": "NY2",
             "timestamp": _ts().isoformat(),
             "status": "ACTIVE",
             "reversal_against_position": True,
@@ -224,7 +220,6 @@ def test_format_signal_without_reversal_flag_keeps_current_prefix():
             "signal_type": "SHORT",
             "instrument": "GCM6",
             "confidence": "MEDIUM",
-            "killzone": "NY2",
             "timestamp": _ts().isoformat(),
             "status": "ACTIVE",
         }

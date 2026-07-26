@@ -320,7 +320,6 @@ def _delta_update() -> DeltaUpdate:
             }
         },
         session_cvd=640,
-        killzone_name="LON1",
     )
 
 
@@ -389,13 +388,12 @@ def _build_harness():
     event_bus = EventBus()
     writer = _FakeBatchWriter()
     bot = _FakeBot()
-    uoa_signal_provider = UOASignalProvider(event_bus, killzone_filter=False)
+    uoa_signal_provider = UOASignalProvider(event_bus)
     register_indicator_output_handlers(
         event_bus,
         batch_writer=writer,
         bot=bot,
         market_data_allowed=lambda *_args, **_kwargs: True,
-        program_broadcast_gate=0.5,
         level_reaction_monitor=_FakeLevelReactionMonitor(),
         uoa_signal_provider=uoa_signal_provider,
     )

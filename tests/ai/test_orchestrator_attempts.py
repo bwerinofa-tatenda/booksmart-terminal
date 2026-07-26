@@ -25,9 +25,13 @@ from booksmart.core.event_bus import EventBus
 
 class _StubContextEngine:
     def __init__(self, ctx: dict | None = None) -> None:
+        # `session` is a bare four-session label, not the old {name, slot} dict:
+        # the context engine writes it straight from the scheduler
+        # (context_engine.py:200) and the orchestrator feeds it to
+        # `session_abbrev` when minting the signal code (orchestrator.py:1838).
         self._ctx = ctx or {
             "instrument": "GCM6",
-            "killzone": {"name": "LON1", "slot": 1},
+            "session": "LONDON",
         }
 
     async def build_context(self, instrument: str) -> dict:
@@ -169,10 +173,18 @@ async def test_emitted_path_records_attempt(_init_bd):
     row = rows[0]
     assert row.outcome == attempts.OUTCOME_EMITTED
     assert row.instrument == "GCM6"
-    assert row.killzone == "LON1"
     assert row.signal_type == "LONG"
     assert row.confidence == "MEDIUM"
     assert row.signal_id == signal["id"]
+    # `signal_attempts.killzone` is gone, but the context's session did not stop
+    # mattering — it survives in the signal CODE, which the orchestrator mints as
+    # DDMMYY + session_abbrev(ctx["session"]) + seq (orchestrator.py:1838). Pin it
+    # there so a context that stops carrying `session` still fails loudly rather
+    # than silently minting an OFF-session code.
+    from booksmart.signals.signal_code import source_date_for
+
+    expected_prefix = source_date_for(datetime.now(timezone.utc)).strftime("%d%m%y") + "LON"
+    assert signal["id"].startswith(expected_prefix), signal["id"]
     # Post-CRB-overhaul: the signal loop reuses the cached canonical brief and
     # no longer re-claims its provenance per attempt. macro_provider is recorded
     # ONLY when a cold-start provider-fallback fires; a clean brief generation
@@ -328,7 +340,6 @@ async def test_no_signal_path_records_attempt(_init_bd):
     row = rows[0]
     assert row.outcome == attempts.OUTCOME_NO_SIGNAL
     assert row.instrument == "GCM6"
-    assert row.killzone == "LON1"
     assert row.signal_type == "NO_SIGNAL"
     assert row.signal_id is None  # never reached store step
 
@@ -427,7 +438,7 @@ async def test_market_closed_does_not_record_attempt(_init_bd):
 
     closed_ctx = {
         "instrument": "GCM6",
-        "killzone": {"name": "LON1"},
+        "session": "LONDON",
         "macro": {"holiday": {"type": "CLOSED", "name": "Christmas Day"}},
     }
 
@@ -545,7 +556,7 @@ async def test_emitted_long_parses_plan_and_clamps_offending_target(_init_bd):
     }
     ctx = {
         "instrument": "GCM6",
-        "killzone": {"name": "LON1", "slot": 1},
+        "session": "LONDON",
         "heatmap_targets_ranked": [ranked_row],
     }
 
@@ -643,7 +654,7 @@ async def test_bias_tracker_stateful_wiring_suppresses_born_true_flip(_init_bd):
 
     ctx = {
         "instrument": "GCM6",
-        "killzone": {"name": "LON1", "slot": 1},
+        "session": "LONDON",
         "delta": {"last_price": 3330.0},  # PRICE_CLOSE:ABOVE@3320 true at birth
     }
     deepseek = _ScriptedProvider(
