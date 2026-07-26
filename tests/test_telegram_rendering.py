@@ -156,6 +156,59 @@ def test_split_text_without_balancing_never_invents_tags():
     assert all("</" not in part for part in parts)
 
 
+def _visible(part: str) -> str:
+    return re.sub(r"</?[a-zA-Z][^<>]*>", "", part).strip()
+
+
+def test_split_text_terminates_when_the_only_boundary_is_inside_a_tag():
+    # Retro-review repro of the #96 splitter hang: on a continuation part the
+    # window's only space sits INSIDE the reopened <a href=...> tag (between
+    # "a" and "href"), the mid-tag guard pulls the cut back to the tag start,
+    # and everything before that is exactly the reopened stack — so the old
+    # loop reproduced its input verbatim forever, synchronously inside the
+    # send path, freezing the whole product process.
+    url = "https://example.com/" + "q" * 223
+    text = f'<b><s><a href="{url}">\n</a></s></b>' + "z" * 9000
+
+    parts = split_text(text)  # pre-fix: never returns
+
+    assert len(parts) >= 2
+    for part in parts:
+        _assert_balanced(part)
+        assert len(part) <= DEFAULT_MESSAGE_MAX_CHARS
+    assert "".join(parts).count("z") == 9000
+
+
+def test_split_text_terminates_on_tight_windows_with_reopened_links():
+    # Same mechanism at a tight window — the class where the retro review's
+    # fuzz found the majority of inputs non-terminating pre-fix.
+    url = "https://x.io/" + "q" * 30
+    text = f'<b><a href="{url}">\n</a></b>' + "z" * 400
+
+    parts = split_text(text, max_chars=100)
+
+    assert parts
+    for part in parts:
+        _assert_balanced(part)
+        assert len(part) <= 100
+    assert "".join(parts).count("z") == 400
+
+
+def test_split_text_never_emits_an_entity_only_part():
+    # A cut landing immediately after an opening tag used to emit
+    # "<pre></pre>" — Telegram 400s it ("message text is empty") and the send
+    # loop stops at the first failed part, discarding the whole remainder of
+    # the message. Such parts are skipped; their open tags carry over.
+    parts = split_text("<pre>\n" + "z" * 9000 + "</pre>")
+
+    assert len(parts) >= 3
+    for part in parts:
+        _assert_balanced(part)
+        assert len(part) <= DEFAULT_MESSAGE_MAX_CHARS
+        assert _visible(part), f"entity-only part emitted: {part[:60]!r}"
+    assert "".join(parts).count("z") == 9000
+
+
 def test_split_message_balances_html_mode_only():
     html = TelegramMessage(
         f"{bold('HEDGING')}\n{preformatted('n ' * 2600)}", parse_mode=ParseMode.HTML

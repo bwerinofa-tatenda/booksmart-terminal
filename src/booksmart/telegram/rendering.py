@@ -195,6 +195,17 @@ def split_text(
             if safe_split > 0:
                 candidate = candidate[:safe_split].rstrip()
                 split_at = safe_split
+            elif balance_html:
+                # The unclosed tag starts the window, so cutting back would
+                # empty the candidate. Advance past the tag end instead — a
+                # bare "<a" part leaks its attributes as text AND fails the
+                # Telegram parse, dropping the rest of the message. May exceed
+                # ``limit`` for a tag longer than the window: the degenerate
+                # acceptance, mirroring the no-progress recovery below.
+                tag_end = remaining.find(">", split_at)
+                if tag_end != -1:
+                    split_at = tag_end + 1
+                    candidate = remaining[:split_at]
 
         if not candidate:
             candidate = remaining[:limit]
@@ -225,13 +236,46 @@ def split_text(
                 stack = _open_tags(candidate)
                 closers = "".join(f"</{name}>" for name, _ in reversed(stack))
 
-        parts.append(candidate + closers)
         rest = remaining[split_at:].lstrip()
         if stack:
             rest = "".join(tag for _, tag in stack) + rest
+        if len(rest) >= len(remaining):
+            # No progress (#96 review): the boundary search settled on a space
+            # INSIDE a long tag, the mid-tag guard pulled the cut back to the
+            # tag start, and on a continuation part everything before that is
+            # exactly the reopened stack — so the reopen reproduces the input
+            # verbatim and the loop would spin forever, synchronously inside
+            # the send path. Re-cut hard at the window edge instead (pulling
+            # forward past a tag if the edge lands inside one), re-balance
+            # within budget, and as a last resort drop the reopen: progress
+            # beats balance.
+            budget = max_chars
+            while True:
+                split_at = budget
+                if remaining.rfind("<", 0, split_at) > remaining.rfind(">", 0, split_at):
+                    tag_end = remaining.find(">", split_at)
+                    split_at = tag_end + 1 if tag_end != -1 else len(remaining)
+                candidate = remaining[:split_at].rstrip()
+                stack = _open_tags(candidate) if balance_html else []
+                closers = "".join(f"</{name}>" for name, _ in reversed(stack))
+                if len(candidate) + len(closers) <= max_chars or budget <= 1:
+                    break
+                budget = max(1, min(budget - 1, max_chars - len(closers)))
+            rest = remaining[split_at:].lstrip()
+            if stack:
+                rest = "".join(tag for _, tag in stack) + rest
+            if len(rest) >= len(remaining):
+                rest = remaining[split_at:].lstrip()
+
+        # An entity-only part ("<pre></pre>") makes Telegram 400 with
+        # "message text is empty", and the send loop stops at the first
+        # failed part — one degenerate part would discard the whole rest of
+        # the message. Skip emitting it; its open tags carry over via `rest`.
+        if not balance_html or _HTML_TAG_RE.sub("", candidate).strip():
+            parts.append(candidate + closers)
         remaining = rest
 
-    if remaining:
+    if remaining and (not balance_html or _HTML_TAG_RE.sub("", remaining).strip()):
         parts.append(remaining)
     return parts
 
