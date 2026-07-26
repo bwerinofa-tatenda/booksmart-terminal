@@ -15,43 +15,48 @@ from booksmart.signals.signal_code import (
 
 
 @pytest.mark.parametrize(
-    "killzone, expected",
-    [
-        ("ASIA1", "ASIA"),
-        ("ASIA3", "ASIA"),
-        ("LON1", "LON"),
-        ("LON4", "LON"),
-        ("LONCLOSE", "LON"),
-        ("NY1", "NY"),
-        ("NY7", "NY"),
-    ],
-)
-def test_session_abbrev_from_killzone_prefix(killzone, expected):
-    # Killzone prefix wins regardless of the (possibly conflicting) session.
-    assert session_abbrev(killzone, None) == expected
-    assert session_abbrev(killzone, "OFF_HOURS") == expected
-
-
-@pytest.mark.parametrize(
     "session, expected",
     [
+        ("SYDNEY", "SYD"),
         ("ASIA", "ASIA"),
         ("LONDON", "LON"),
         ("NEW_YORK", "NY"),
-        ("OFF_HOURS", "OFF"),
-        (None, "OFF"),
-        ("", "OFF"),
     ],
 )
-def test_session_abbrev_from_session_when_no_killzone(session, expected):
-    assert session_abbrev(None, session) == expected
-    assert session_abbrev("", session) == expected
+def test_session_abbrev_maps_each_live_session(session, expected):
+    assert session_abbrev(session) == expected
 
 
-def test_session_abbrev_unknown_killzone_falls_back_to_session():
-    # A killzone that matches no prefix falls through to the session label.
-    assert session_abbrev("WEEKLY", "NEW_YORK") == "NY"
-    assert session_abbrev("WEEKLY", None) == "OFF"
+@pytest.mark.parametrize("session", ["OFF_HOURS", None, "", "WEEKLY", "NY1", "new_york"])
+def test_session_abbrev_falls_back_to_off(session):
+    # Anything outside the four-session model — including the retired killzone
+    # names and a wrong-case label — is OFF rather than an error.
+    assert session_abbrev(session) == "OFF"
+
+
+def test_every_session_the_scheduler_emits_survives_into_a_valid_code():
+    """Cross-module pin: get_current_session() ▸ session_abbrev() ▸ SIGNAL_CODE_RE.
+
+    A session the scheduler can return but ``session_abbrev`` does not know would
+    silently label every signal in that band ``OFF``, and a code the regex rejects
+    breaks the backfill's idempotence check. Neither failure is visible from
+    inside either module alone.
+    """
+    from unittest.mock import patch
+
+    from booksmart.killzones.scheduler import KillzoneScheduler
+
+    sessions = set()
+    with patch("booksmart.killzones.scheduler.datetime", wraps=datetime) as mock_dt:
+        for hour in range(24):
+            mock_dt.now.return_value = datetime(2026, 6, 5, hour, tzinfo=timezone.utc)
+            sessions.add(KillzoneScheduler().get_current_session())
+    assert sessions == {"SYDNEY", "ASIA", "LONDON", "NEW_YORK"}
+
+    for session in sessions:
+        abbrev = session_abbrev(session)
+        assert abbrev != "OFF", session
+        assert SIGNAL_CODE_RE.match(build_signal_code(date(2026, 6, 5), abbrev, 1))
 
 
 def test_build_signal_code_format():
@@ -74,7 +79,7 @@ def test_source_date_rollover_past_2200_utc():
 
 
 def test_signal_code_regex_matches_built_codes():
-    for session in ("ASIA", "LON", "NY", "OFF"):
+    for session in ("SYD", "ASIA", "LON", "NY", "OFF"):
         code = build_signal_code(date(2026, 6, 5), session, 7)
         assert SIGNAL_CODE_RE.match(code), code
 

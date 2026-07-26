@@ -2,10 +2,14 @@
 
 Covers:
 - briefs/repository.py: save, get_latest, get_for_date, get_for_week
-- MarketBriefEvent serialization with killzone + brief_id fields
-- Pre-killzone brief loop duplicate-guard logic
+- MarketBriefEvent serialization
 - On-demand brief generation via WebSocket handler
 - Latest brief sent on WebSocket connect
+
+The per-killzone label is gone from the row, the event and the wire frame: a brief
+now carries ``session`` (four-session model) plus ``brief_type``/``is_weekly``, and
+labels like ON_DEMAND / WEEKLY survive only in the content prefix that
+``prepend_market_brief_prefix`` writes.
 """
 
 from __future__ import annotations
@@ -23,8 +27,8 @@ from booksmart.core.types import MarketBriefEvent
 from booksmart.websocket.serializers import serialize
 
 
-def _assert_prefixed_market_brief(content: str, killzone: str, body: str) -> None:
-    pattern = rf"^\d{{2}}/\d{{2}}/\d{{2}}: {re.escape(killzone)}\n\n{re.escape(body)}$"
+def _assert_prefixed_market_brief(content: str, label: str, body: str) -> None:
+    pattern = rf"^\d{{2}}/\d{{2}}/\d{{2}}: {re.escape(label)}\n\n{re.escape(body)}$"
     assert re.match(pattern, content)
 
 
@@ -74,32 +78,31 @@ class TestBriefRepository:
     """Unit tests for briefs/repository.py."""
 
     async def test_save_brief_returns_positive_id(self, brief_repo):
-        brief_id = await brief_repo.save_brief(content="Test brief", killzone="NY1", session="NEW_YORK")
+        brief_id = await brief_repo.save_brief(content="Test brief", session="NEW_YORK")
         assert isinstance(brief_id, int)
         assert brief_id > 0
 
     async def test_save_brief_increments_id(self, brief_repo):
-        id1 = await brief_repo.save_brief(content="First", killzone="LON1")
-        id2 = await brief_repo.save_brief(content="Second", killzone="LON2")
+        id1 = await brief_repo.save_brief(content="First")
+        id2 = await brief_repo.save_brief(content="Second")
         assert id2 > id1
 
     async def test_save_brief_with_defaults(self, brief_repo):
         brief_id = await brief_repo.save_brief(content="Minimal brief")
         assert brief_id > 0
         latest = await brief_repo.get_latest_brief()
-        assert latest["killzone"] is None
         assert latest["session"] is None
         assert latest["is_weekly"] is False
         assert latest["brief_type"] == "market"
 
     async def test_save_brief_weekly_flag(self, brief_repo):
-        await brief_repo.save_brief(content="Weekly summary", killzone=None, session=None, is_weekly=True)
+        await brief_repo.save_brief(content="Weekly summary", session=None, is_weekly=True)
         latest = await brief_repo.get_latest_brief()
         assert latest["is_weekly"] is True
         assert latest["brief_type"] == "weekly"
 
     async def test_save_brief_daily_type(self, brief_repo):
-        await brief_repo.save_brief(content=_valid_daily_brief(), killzone="DAILY", brief_type="daily")
+        await brief_repo.save_brief(content=_valid_daily_brief(), brief_type="daily")
         latest = await brief_repo.get_latest_brief()
         assert latest["is_weekly"] is False
         assert latest["brief_type"] == "daily"
@@ -110,7 +113,6 @@ class TestBriefRepository:
 
         await brief_repo.save_brief(
             content=bad_weekly,
-            killzone="WEEKLY",
             session="NEW_YORK",
             is_weekly=True,
         )
@@ -122,7 +124,6 @@ class TestBriefRepository:
                 "Weekly recap: Gold held 4052 support, rejected 4064 resistance, "
                 "and closed balanced with options pressure neutral into next week."
             ),
-            killzone="WEEKLY",
             session="NEW_YORK",
             is_weekly=True,
         )
@@ -134,19 +135,19 @@ class TestBriefRepository:
         assert result is None
 
     async def test_get_latest_brief_returns_most_recent(self, brief_repo):
-        await brief_repo.save_brief(content="Old brief", killzone="ASIA1")
-        await brief_repo.save_brief(content="New brief", killzone="NY2")
+        await brief_repo.save_brief(content="Old brief", session="ASIA")
+        await brief_repo.save_brief(content="New brief", session="NEW_YORK")
         latest = await brief_repo.get_latest_brief()
         assert latest["content"] == "New brief"
-        assert latest["killzone"] == "NY2"
+        assert latest["session"] == "NEW_YORK"
 
     async def test_get_latest_brief_dict_shape(self, brief_repo):
-        await brief_repo.save_brief(content="Shape test", killzone="LON1", session="LONDON")
+        await brief_repo.save_brief(content="Shape test", session="LONDON")
         latest = await brief_repo.get_latest_brief()
         assert set(latest.keys()) == {
             "id",
+            "instrument",
             "content",
-            "killzone",
             "session",
             "generated_at",
             "is_weekly",
@@ -157,8 +158,8 @@ class TestBriefRepository:
         assert isinstance(latest["generated_at"], datetime)
 
     async def test_get_briefs_for_date_filters_correctly(self, brief_repo):
-        await brief_repo.save_brief(content="Today brief 1", killzone="NY1")
-        await brief_repo.save_brief(content="Today brief 2", killzone="NY2")
+        await brief_repo.save_brief(content="Today brief 1")
+        await brief_repo.save_brief(content="Today brief 2")
 
         today = datetime.now(timezone.utc).date()
         results = await brief_repo.get_briefs_for_date(today)
@@ -173,8 +174,8 @@ class TestBriefRepository:
         assert results == []
 
     async def test_get_briefs_for_week_range(self, brief_repo):
-        await brief_repo.save_brief(content="Brief A", killzone="LON1")
-        await brief_repo.save_brief(content="Brief B", killzone="NY1")
+        await brief_repo.save_brief(content="Brief A")
+        await brief_repo.save_brief(content="Brief B")
 
         today = datetime.now(timezone.utc).date()
         week_start = today - timedelta(days=today.weekday())  # Monday
@@ -195,13 +196,13 @@ class TestBriefRepository:
         assert results == []
 
     async def test_get_daily_briefs_for_week_filters_market_rows(self, brief_repo):
-        await brief_repo.save_brief(content="Market note", killzone="H10", brief_type="market")
-        await brief_repo.save_brief(content="not a daily schema", killzone="DAILY", brief_type="daily")
+        await brief_repo.save_brief(content="Market note", brief_type="market")
+        await brief_repo.save_brief(content="not a daily schema", brief_type="daily")
         # A schema-VALID market row: only the brief_type filter can exclude it (the
         # schema/quality filter passes it), so this row pins the SQL type filter —
         # without it the test would still pass if the type filter were dropped.
-        await brief_repo.save_brief(content=_valid_daily_brief(), killzone="H12", brief_type="market")
-        await brief_repo.save_brief(content=_valid_daily_brief(), killzone="DAILY", brief_type="daily")
+        await brief_repo.save_brief(content=_valid_daily_brief(), brief_type="market")
+        await brief_repo.save_brief(content=_valid_daily_brief(), brief_type="daily")
 
         today = datetime.now(timezone.utc).date()
         week_start = today - timedelta(days=today.weekday())
@@ -217,22 +218,18 @@ class TestBriefRepository:
 
         evening_id = await brief_repo.save_brief(
             content="Prior evening session-open note",
-            killzone="H22",
             brief_type="market",
         )
         day_id = await brief_repo.save_brief(
             content="Same session daytime note",
-            killzone="H14",
             brief_type="market",
         )
         outside_id = await brief_repo.save_brief(
             content="Outside interval note",
-            killzone="H21",
             brief_type="market",
         )
         daily_id = await brief_repo.save_brief(
             content=_valid_daily_brief(),
-            killzone="DAILY",
             brief_type="daily",
         )
         async with get_bd_session() as db:
@@ -262,22 +259,20 @@ class TestBriefRepository:
 
     async def test_daily_brief_exists_for_date_requires_usable_schema(self, brief_repo):
         today = datetime.now(timezone.utc).date()
-        await brief_repo.save_brief(content="not a daily schema", killzone="DAILY", brief_type="daily")
+        await brief_repo.save_brief(content="not a daily schema", brief_type="daily")
         assert not await brief_repo.daily_brief_exists_for_date(today)
 
-        await brief_repo.save_brief(content=_valid_daily_brief(), killzone="DAILY", brief_type="daily")
+        await brief_repo.save_brief(content=_valid_daily_brief(), brief_type="daily")
         assert await brief_repo.daily_brief_exists_for_date(today)
 
     async def test_get_latest_daily_brief_skips_malformed_rows_without_limit(self, brief_repo):
         good_id = await brief_repo.save_brief(
             content=_valid_daily_brief(),
-            killzone="DAILY",
             brief_type="daily",
         )
         for idx in range(12):
             await brief_repo.save_brief(
                 content=f"malformed daily {idx}",
-                killzone="DAILY",
                 brief_type="daily",
             )
 
@@ -286,10 +281,15 @@ class TestBriefRepository:
         assert latest is not None
         assert latest["id"] == good_id
 
-    async def test_save_brief_on_demand_killzone(self, brief_repo):
-        await brief_repo.save_brief(content="On-demand brief", killzone="ON_DEMAND", session="NEW_YORK")
+    async def test_save_brief_stamps_the_active_instrument(self, brief_repo):
+        # instrument is the shared-spine key (WP5): GC/ES/NQ write to one DB, and
+        # every read is scoped by it, so an unstamped row is invisible to its owner.
+        from booksmart.products.registry import get_active_product
+
+        await brief_repo.save_brief(content="On-demand brief", session="NEW_YORK")
         latest = await brief_repo.get_latest_brief()
-        assert latest["killzone"] == "ON_DEMAND"
+        assert latest["instrument"] == get_active_product().root_symbol
+        assert latest["session"] == "NEW_YORK"
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -298,22 +298,21 @@ class TestBriefRepository:
 
 
 class TestMarketBriefEventSerialization:
-    """Verify the serializer handles killzone + brief_id fields."""
+    """Verify the serializer handles the brief_id / is_weekly fields."""
 
-    def test_serialize_with_killzone_and_brief_id(self):
+    def test_serialize_with_brief_id(self):
         event = MarketBriefEvent(
-            content="Gold consolidated ahead of NY2 killzone.",
+            content="Gold consolidated ahead of the NY session.",
             timestamp=datetime(2026, 4, 5, 14, 30, 0),
-            killzone="NY2",
             brief_id=42,
         )
         result = serialize(event)
 
         assert result["eventType"] == "MARKET_BRIEF"
-        assert result["content"] == "Gold consolidated ahead of NY2 killzone."
+        assert result["content"] == "Gold consolidated ahead of the NY session."
         assert result["timestamp"] == "2026-04-05T14:30:00"
-        assert result["killzone"] == "NY2"
         assert result["briefId"] == 42
+        assert result["isWeekly"] is False
 
     def test_serialize_with_none_defaults(self):
         event = MarketBriefEvent(
@@ -323,19 +322,18 @@ class TestMarketBriefEventSerialization:
         result = serialize(event)
 
         assert result["eventType"] == "MARKET_BRIEF"
-        assert result["killzone"] is None
         assert result["briefId"] is None
 
-    def test_serialize_on_demand_killzone(self):
+    def test_serialize_weekly_flag(self):
         event = MarketBriefEvent(
-            content="On-demand brief.",
+            content="Weekly recap.",
             timestamp=datetime(2026, 4, 5, 15, 0, 0),
-            killzone="ON_DEMAND",
             brief_id=99,
+            is_weekly=True,
         )
         result = serialize(event)
 
-        assert result["killzone"] == "ON_DEMAND"
+        assert result["isWeekly"] is True
         assert result["briefId"] == 99
 
     def test_market_brief_payload_shape(self):
@@ -343,69 +341,15 @@ class TestMarketBriefEventSerialization:
         event = MarketBriefEvent(
             content="Shape test",
             timestamp=datetime(2026, 4, 5, 12, 0, 0),
-            killzone="LON1",
             brief_id=7,
         )
         result = serialize(event)
-        expected_keys = {"eventType", "content", "timestamp", "killzone", "briefId", "isWeekly"}
+        expected_keys = {"eventType", "content", "timestamp", "briefId", "isWeekly"}
         assert set(result.keys()) == expected_keys
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# 3. Pre-Killzone Brief Loop — Duplicate Guard
-# ═══════════════════════════════════════════════════════════════════════════════
-
-
-class TestPreKillzoneBriefDuplicateGuard:
-    """Test the duplicate-prevention logic used in main.py's pre_killzone_brief_loop."""
-
-    def test_key_prevents_duplicate_generation(self):
-        """Simulate the key-based guard: '{kz_name}_{date}'."""
-        generated: set[str] = set()
-        today = "2026-04-05"
-
-        kz_name = "NY2"
-        key = f"{kz_name}_{today}"
-
-        # First time: should generate
-        assert key not in generated
-        generated.add(key)
-
-        # Second time: should skip
-        assert key in generated
-
-    def test_daily_reset_clears_tracking(self):
-        """Tracking set resets when date changes."""
-        generated: set[str] = set()
-        tracked_date = "2026-04-05"
-
-        generated.add("NY2_2026-04-05")
-        assert len(generated) == 1
-
-        # Simulate date change
-        new_date = "2026-04-06"
-        if new_date != tracked_date:
-            generated = set()
-            tracked_date = new_date
-
-        assert len(generated) == 0
-        assert "NY2_2026-04-05" not in generated
-
-    def test_different_killzones_same_day_allowed(self):
-        """Each killzone gets its own key so multiple KZs per day are fine."""
-        generated: set[str] = set()
-        today = "2026-04-05"
-
-        generated.add(f"NY1_{today}")
-        generated.add(f"NY2_{today}")
-
-        assert f"NY1_{today}" in generated
-        assert f"NY2_{today}" in generated
-        assert f"LON1_{today}" not in generated
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# 4. On-Demand Brief Generation (WebSocket handler)
+# 3. On-Demand Brief Generation (WebSocket handler)
 # ═══════════════════════════════════════════════════════════════════════════════
 
 
@@ -454,8 +398,9 @@ class TestOnDemandBriefGeneration:
         # Should have saved to SQLite
         latest = await get_latest_brief()
         assert latest is not None
+        # ON_DEMAND survives only in the content prefix — there is no label column,
+        # and the row's session is the scheduler's, not the trigger's.
         _assert_prefixed_market_brief(latest["content"], "ON_DEMAND", "Generated brief content")
-        assert latest["killzone"] == "ON_DEMAND"
         assert latest["session"] == "NEW_YORK"
 
     async def test_on_demand_broadcasts_to_telegram(self, ws_server):
@@ -515,7 +460,6 @@ class TestOnDemandBriefGeneration:
 
         assert len(received) == 1
         _assert_prefixed_market_brief(received[0].content, "ON_DEMAND", "Generated brief content")
-        assert received[0].killzone == "ON_DEMAND"
         assert received[0].brief_id is not None
 
     async def test_on_demand_none_content_aborts(self, _init_bd):
@@ -564,7 +508,7 @@ class TestOnDemandBriefGeneration:
 
         latest = await get_latest_brief()
         assert latest is not None
-        assert latest["killzone"] == "ON_DEMAND"
+        _assert_prefixed_market_brief(latest["content"], "ON_DEMAND", "Generated brief content")
 
     async def test_handle_client_message_unknown_action_no_error(self, ws_server):
         """Unknown actions should be silently ignored."""
@@ -592,7 +536,7 @@ class TestLatestBriefOnConnect:
         from booksmart.briefs.repository import save_brief
         from booksmart.websocket.server import WebSocketServer
 
-        await save_brief(content="Latest brief", killzone="NY1", session="NEW_YORK")
+        await save_brief(content="Latest brief", session="NEW_YORK")
 
         bus = EventBus()
         server = WebSocketServer(bus)
@@ -605,7 +549,6 @@ class TestLatestBriefOnConnect:
         payload = json.loads(mock_ws.send.call_args[0][0])
         assert payload["eventType"] == "MARKET_BRIEF"
         assert payload["content"] == "Latest brief"
-        assert payload["killzone"] == "NY1"
         assert payload["briefId"] is not None
 
     async def test_sends_weekly_flag_to_client(self, _init_bd):
@@ -614,7 +557,6 @@ class TestLatestBriefOnConnect:
 
         await save_brief(
             content="WEEKLY BRIEF: 21/04/26 - 25/04/26\n\nWeekly summary",
-            killzone="WEEKLY",
             session="NEW_YORK",
             is_weekly=True,
         )
@@ -646,7 +588,7 @@ class TestLatestBriefOnConnect:
         from booksmart.briefs.repository import save_brief
         from booksmart.websocket.server import WebSocketServer
 
-        brief_id = await save_brief(content="Match test", killzone="LON2", session="LONDON")
+        brief_id = await save_brief(content="Match test", session="LONDON")
 
         bus = EventBus()
         server = WebSocketServer(bus)
@@ -656,7 +598,7 @@ class TestLatestBriefOnConnect:
         await server._send_latest_brief_on_connect(mock_ws)
 
         payload = json.loads(mock_ws.send.call_args[0][0])
-        expected_keys = {"eventType", "content", "timestamp", "killzone", "briefId", "isWeekly"}
+        expected_keys = {"eventType", "content", "timestamp", "briefId", "isWeekly"}
         assert set(payload.keys()) == expected_keys
         assert payload["briefId"] == brief_id
 
@@ -680,8 +622,8 @@ class TestBriefsTableCreation:
             )
         assert columns == {
             "id",
+            "instrument",
             "content",
-            "killzone",
             "session",
             "generated_at",
             "is_weekly",

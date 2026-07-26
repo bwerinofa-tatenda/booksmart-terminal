@@ -39,7 +39,6 @@ class TestSignalAttemptsTableCreation:
             "id",
             "created_at",
             "instrument",
-            "killzone",
             "outcome",
             "signal_id",
             "signal_type",
@@ -71,8 +70,7 @@ class TestRecordAttempt:
         attempt_id = await attempts.record_attempt(
             instrument="GCM6",
             outcome=attempts.OUTCOME_EMITTED,
-            context={"foo": "bar", "killzone": {"name": "LON1"}},
-            killzone="LON1",
+            context={"foo": "bar", "session": {"name": "LONDON"}},
             signal_type="LONG",
             confidence="MEDIUM",
         )
@@ -84,7 +82,6 @@ class TestRecordAttempt:
         await attempts.record_attempt(
             instrument="GCM6",
             outcome=attempts.OUTCOME_EMITTED,
-            killzone="NY1",
             signal_id="050626NY1",
             signal_type="LONG",
             confidence="HIGH",
@@ -100,7 +97,6 @@ class TestRecordAttempt:
         attempt_id = await attempts.record_attempt(
             instrument="GCM6",
             outcome=attempts.OUTCOME_NO_SIGNAL,
-            killzone="NY1",
             signal_type="NO_SIGNAL",
             failed_gate="GATE_4b",
         )
@@ -117,7 +113,6 @@ class TestRecordAttempt:
         await attempts.record_attempt(
             instrument="GCM6",
             outcome=attempts.OUTCOME_VETOED,
-            killzone="LON1",
             signal_type="LONG",
             confidence="HIGH",
             veto_reason="insufficient_frameworks",
@@ -159,7 +154,7 @@ class TestContextPayload:
         from booksmart.signals import attempts
 
         ctx = {
-            "killzone": {"name": "LON1", "slot": 1},
+            "session": {"name": "LONDON"},
             "macro": {"holiday": None, "regime": "BULLISH"},
             "indicators": {"svi": "TRENDING_LONG", "delta": 0.42},
             "list_field": [1, 2, 3, "abc"],
@@ -287,27 +282,6 @@ class TestSummarize:
         assert summary["total"] == 2
         assert summary["outcomes"][attempts.OUTCOME_EMITTED] == 1
         assert summary["suppressed_duplicates"] == 1
-
-    async def test_summarize_filters_by_killzone(self, bd_session):
-        from booksmart.signals import attempts
-
-        await attempts.record_attempt(
-            instrument="GCM6", outcome=attempts.OUTCOME_EMITTED, killzone="LON1",
-        )
-        await attempts.record_attempt(
-            instrument="GCM6", outcome=attempts.OUTCOME_NO_SIGNAL, killzone="NY1",
-        )
-        await attempts.record_attempt(
-            instrument="GCM6", outcome=attempts.OUTCOME_NO_SIGNAL, killzone="NY1",
-        )
-
-        lon = await attempts.summarize(killzone="LON1")
-        ny = await attempts.summarize(killzone="NY1")
-
-        assert lon["total"] == 1
-        assert lon["outcomes"][attempts.OUTCOME_EMITTED] == 1
-        assert ny["total"] == 2
-        assert ny["outcomes"][attempts.OUTCOME_NO_SIGNAL] == 2
 
     async def test_summarize_filters_by_time_window(self, bd_session):
         from booksmart.signals import attempts

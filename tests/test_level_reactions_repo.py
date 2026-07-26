@@ -81,7 +81,6 @@ class TestLevelReactionsTableCreation:
             "id",
             "created_at",
             "instrument",
-            "killzone",
             "price",
             "role",
             "tier",
@@ -129,13 +128,12 @@ class TestRecordLevelReaction:
             evidence=evidence,
         )
 
-        await level_reactions.record_level_reaction(event, killzone="LON1", signal_id=7)
+        await level_reactions.record_level_reaction(event, signal_id=7)
 
         rows = await level_reactions.list_level_reactions()
         assert len(rows) == 1
         row = rows[0]
         assert row["instrument"] == "GCM6"
-        assert row["killzone"] == "LON1"
         assert row["price"] == 3375.00
         assert row["role"] == "resistance"
         assert row["tier"] == "A"
@@ -159,7 +157,7 @@ class TestRecordLevelReaction:
             level_age_days=6.0,
         )
 
-        await level_reactions.record_level_reaction(event, killzone="LON1")
+        await level_reactions.record_level_reaction(event)
 
         rows = await level_reactions.list_level_reactions()
         assert len(rows) == 1
@@ -172,7 +170,7 @@ class TestRecordLevelReaction:
         from booksmart.signals import level_reactions
 
         # A non-hi/lo level carries no provenance — all three cols stay None.
-        await level_reactions.record_level_reaction(_make_event(), killzone="LON1")
+        await level_reactions.record_level_reaction(_make_event())
 
         row = (await level_reactions.list_level_reactions())[0]
         assert row["source_tags"] is None
@@ -187,11 +185,10 @@ class TestRecordLevelReaction:
             state="S6_PHANTOM",
             block_age_s=None,
         )
-        await level_reactions.record_level_reaction(event, killzone=None, signal_id=None)
+        await level_reactions.record_level_reaction(event, signal_id=None)
 
         rows = await level_reactions.list_level_reactions()
         assert len(rows) == 1
-        assert rows[0]["killzone"] is None
         assert rows[0]["signal_id"] is None
         assert rows[0]["block_age_s"] is None
         assert rows[0]["scenario"] == "S6_PHANTOM"
@@ -210,7 +207,7 @@ class TestRecordLevelReaction:
             confidence=0.55,
             evidence={"test_count": 3, "refill_history": [190, 160, 130]},
         )
-        await level_reactions.record_level_reaction(event, killzone="LON1")
+        await level_reactions.record_level_reaction(event)
 
         rows = await level_reactions.list_level_reactions(scenario="S5_WATCH")
         assert len(rows) == 1
@@ -237,7 +234,7 @@ class TestRecordLevelReaction:
             horizon="daily",
             level_age_days=6.0,
         )
-        await level_reactions.record_level_reaction(event, killzone="LON1")
+        await level_reactions.record_level_reaction(event)
 
         rows = await level_reactions.list_level_reactions(scenario="NAKED_BREAK")
         assert len(rows) == 1
@@ -258,7 +255,7 @@ class TestRecordLevelReaction:
         ts = datetime(2026, 6, 5, 12, 0, tzinfo=timezone.utc)
         event = _make_event(evidence={"first_test_ts": ts, "tests": 1})
 
-        await level_reactions.record_level_reaction(event, killzone="NY1")
+        await level_reactions.record_level_reaction(event)
 
         rows = await level_reactions.list_level_reactions()
         assert len(rows) == 1
@@ -280,7 +277,7 @@ async def test_record_on_missing_db_does_not_raise():
     await close_booksmart_data()
 
     # Must not raise even though there is no store to write to.
-    await level_reactions.record_level_reaction(_make_event(), killzone="LON1", signal_id=1)
+    await level_reactions.record_level_reaction(_make_event(), signal_id=1)
 
 
 # ---------------------------------------------------------------------------
@@ -292,15 +289,13 @@ class TestListLevelReactions:
         from booksmart.signals import level_reactions
 
         await level_reactions.record_level_reaction(
-            _make_event(scenario="S1_CONFIRMED", state="S1_CONFIRMED"), killzone="LON1"
+            _make_event(scenario="S1_CONFIRMED", state="S1_CONFIRMED")
         )
         await level_reactions.record_level_reaction(
             _make_event(scenario="S2_CONFIRMED", state="S2_CONFIRMED", role="support"),
-            killzone="LON1",
         )
         await level_reactions.record_level_reaction(
             _make_event(scenario="S2_CONFIRMED", state="S2_CONFIRMED", role="support"),
-            killzone="NY1",
         )
 
         s1 = await level_reactions.list_level_reactions(scenario="S1_CONFIRMED")
@@ -314,7 +309,7 @@ class TestListLevelReactions:
         from booksmart.signals import level_reactions
 
         for _ in range(10):
-            await level_reactions.record_level_reaction(_make_event(), killzone="LON1")
+            await level_reactions.record_level_reaction(_make_event())
 
         rows = await level_reactions.list_level_reactions(limit=3)
         assert len(rows) == 3
@@ -327,11 +322,9 @@ class TestListLevelReactions:
         # deterministic regardless of insert timing.
         await level_reactions.record_level_reaction(
             _make_event(price=1.0, scenario="S4_BALANCE", state="S4_BALANCE"),
-            killzone="LON1",
         )
         await level_reactions.record_level_reaction(
             _make_event(price=2.0, scenario="S1_CONFIRMED", state="S1_CONFIRMED"),
-            killzone="LON1",
         )
         async with bd_session.get_bd_session() as db:
             first = (
@@ -352,8 +345,8 @@ class TestListLevelReactions:
         from booksmart.signals import level_reactions
 
         now = datetime.now(timezone.utc)
-        await level_reactions.record_level_reaction(_make_event(price=10.0), killzone="LON1")
-        await level_reactions.record_level_reaction(_make_event(price=20.0), killzone="LON1")
+        await level_reactions.record_level_reaction(_make_event(price=10.0))
+        await level_reactions.record_level_reaction(_make_event(price=20.0))
 
         # Back-date the first row well outside a 1-day window.
         async with bd_session.get_bd_session() as db:

@@ -177,7 +177,7 @@ async def test_login_only_connection_cannot_list_briefs(ws_server) -> None:
 @pytest.mark.asyncio
 async def test_authenticated_connection_can_list_briefs(ws_server) -> None:
     _, url = ws_server
-    await briefs_repo.save_brief("Seeded brief", killzone="NY", session="NEW_YORK")
+    await briefs_repo.save_brief("Seeded brief", session="NEW_YORK")
     token = ws_auth.issue_session_token(_SECRET, 3600)
 
     async with websockets.connect(

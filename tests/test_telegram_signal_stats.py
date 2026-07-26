@@ -56,48 +56,42 @@ class TestParseSignalStatsWindow:
     def test_empty_args_defaults_to_24h(self):
         result = BookSmartBot._parse_signal_stats_window(None)
         assert result is not None
-        delta, label, killzone = result
+        delta, label = result
         assert delta == timedelta(hours=24)
         assert "24" in label
-        assert killzone is None
 
     def test_empty_list_defaults_to_24h(self):
         result = BookSmartBot._parse_signal_stats_window([])
         assert result is not None
-        delta, _, killzone = result
+        delta, _ = result
         assert delta == timedelta(hours=24)
-        assert killzone is None
 
     def test_hours_token(self):
         result = BookSmartBot._parse_signal_stats_window(["6h"])
         assert result is not None
-        delta, label, killzone = result
+        delta, label = result
         assert delta == timedelta(hours=6)
         assert "6h" in label
-        assert killzone is None
 
     def test_minutes_token(self):
         result = BookSmartBot._parse_signal_stats_window(["30m"])
         assert result is not None
-        delta, label, killzone = result
+        delta, label = result
         assert delta == timedelta(minutes=30)
         assert "30m" in label
-        assert killzone is None
 
     def test_days_token(self):
         result = BookSmartBot._parse_signal_stats_window(["2d"])
         assert result is not None
-        delta, label, killzone = result
+        delta, label = result
         assert delta == timedelta(days=2)
         assert "2d" in label
-        assert killzone is None
 
     def test_unit_is_case_insensitive(self):
         result = BookSmartBot._parse_signal_stats_window(["6H"])
         assert result is not None
-        delta, _, killzone = result
+        delta, _ = result
         assert delta == timedelta(hours=6)
-        assert killzone is None
 
     def test_rejects_missing_unit(self):
         assert BookSmartBot._parse_signal_stats_window(["6"]) is None
@@ -117,41 +111,11 @@ class TestParseSignalStatsWindow:
         assert BookSmartBot._parse_signal_stats_window(["9999d"]) is None
 
     def test_rejects_multiple_tokens(self):
+        # The second token used to be a killzone filter. Now ANY second token is
+        # rejected — a stale "/signal_stats 6h LON1" must fall through to the
+        # guidance reply rather than being silently read as a bare 6h window.
         assert BookSmartBot._parse_signal_stats_window(["6h", "extra"]) is None
-
-    def test_parses_window_and_killzone(self):
-        result = BookSmartBot._parse_signal_stats_window(["6h", "LON1"])
-        assert result is not None
-        delta, label, killzone = result
-        assert delta == timedelta(hours=6)
-        assert "6h" in label
-        assert killzone == "LON1"
-
-    def test_killzone_only_defaults_window(self):
-        result = BookSmartBot._parse_signal_stats_window(["LON1"])
-        assert result is not None
-        delta, label, killzone = result
-        assert delta == timedelta(hours=24)
-        assert killzone == "LON1"
-
-    def test_killzone_case_insensitive(self):
-        result = BookSmartBot._parse_signal_stats_window(["lon1"])
-        assert result is not None
-        _, _, killzone = result
-        assert killzone == "LON1"
-
-    def test_rejects_unknown_killzone(self):
-        assert BookSmartBot._parse_signal_stats_window(["6h", "FAKE"]) is None
-
-    def test_rejects_three_tokens(self):
-        assert BookSmartBot._parse_signal_stats_window(["6h", "LON1", "extra"]) is None
-
-    def test_killzone_and_window_order_independent(self):
-        result = BookSmartBot._parse_signal_stats_window(["NY2", "2d"])
-        assert result is not None
-        delta, _, killzone = result
-        assert delta == timedelta(days=2)
-        assert killzone == "NY2"
+        assert BookSmartBot._parse_signal_stats_window(["6h", "LON1"]) is None
 
 
 # ---------------------------------------------------------------------------
@@ -164,7 +128,6 @@ class TestFormatSignalStats:
             "total": 0,
             "since": "2026-05-16T12:00:00+00:00",
             "until": "2026-05-16T18:00:00+00:00",
-            "killzone": None,
             "outcomes": {
                 "EMITTED": 0, "NO_SIGNAL": 0, "VETOED": 0, "PIPELINE_ERROR": 0,
             },
@@ -183,7 +146,6 @@ class TestFormatSignalStats:
             "total": 10,
             "since": "2026-05-16T00:00:00+00:00",
             "until": "2026-05-17T00:00:00+00:00",
-            "killzone": None,
             "outcomes": {
                 "EMITTED": 2,
                 "NO_SIGNAL": 6,
@@ -208,19 +170,6 @@ class TestFormatSignalStats:
         assert "Veto reasons" in text
         assert "insufficient_frameworks" in text
 
-    def test_killzone_filter_surfaced(self):
-        summary = {
-            "total": 1,
-            "since": "2026-05-16T00:00:00+00:00",
-            "until": "2026-05-17T00:00:00+00:00",
-            "killzone": "LON1",
-            "outcomes": {"EMITTED": 1, "NO_SIGNAL": 0, "VETOED": 0, "PIPELINE_ERROR": 0},
-            "failed_gates": {},
-            "veto_reasons": {},
-        }
-        msg = format_signal_stats(summary)
-        assert "Killzone" in msg.text and "LON1" in msg.text
-
     def test_invalid_window_message_present(self):
         msg = format_signal_stats_invalid_window()
         assert msg.parse_mode == ParseMode.HTML
@@ -232,7 +181,6 @@ class TestFormatSignalStats:
             "total": 5,
             "since": "2026-05-16T00:00:00+00:00",
             "until": "2026-05-17T00:00:00+00:00",
-            "killzone": None,
             "outcomes": {"EMITTED": 5, "NO_SIGNAL": 0, "VETOED": 0, "PIPELINE_ERROR": 0},
             "failed_gates": {},
             "veto_reasons": {},
@@ -258,7 +206,6 @@ class TestFormatSignalStats:
             "total": 5,
             "since": "2026-05-16T00:00:00+00:00",
             "until": "2026-05-17T00:00:00+00:00",
-            "killzone": None,
             "outcomes": {"EMITTED": 5, "NO_SIGNAL": 0, "VETOED": 0, "PIPELINE_ERROR": 0},
             "failed_gates": {},
             "veto_reasons": {},
@@ -272,7 +219,6 @@ class TestFormatSignalStats:
             "total": 0,
             "since": "2026-05-16T00:00:00+00:00",
             "until": "2026-05-17T00:00:00+00:00",
-            "killzone": None,
             "outcomes": {"EMITTED": 0, "NO_SIGNAL": 0, "VETOED": 0, "PIPELINE_ERROR": 0},
             "failed_gates": {},
             "veto_reasons": {},
