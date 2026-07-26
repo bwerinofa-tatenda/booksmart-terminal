@@ -108,28 +108,24 @@ class TestSeverityFiltering:
         sample_uoa_event.severity = Severity.HIGH
         assert signal_provider._should_alert(sample_uoa_event) is True
 
-    def test_medium_alerts_during_killzone(
+    def test_medium_always_alerts_with_no_time_gate(
         self, signal_provider: UOASignalProvider, sample_uoa_event: UOAEvent
     ):
+        # MEDIUM used to alert only inside a killzone. The provider now has NO
+        # temporal gate at all (signal_provider.py:164) — the only one left is
+        # `market_data_allowed()` at delivery, pinned in test_indicator_persistence
+        # (`test_uoa_alert_suppressed_outside_market_hours`). There is therefore no
+        # provider state to set, and no arrangement of it can block a MEDIUM.
         sample_uoa_event.severity = Severity.MEDIUM
-        signal_provider.set_killzone_active(True, "NY2")
         assert signal_provider._should_alert(sample_uoa_event) is True
-
-    def test_medium_blocked_outside_killzone(
-        self, signal_provider: UOASignalProvider, sample_uoa_event: UOAEvent
-    ):
-        sample_uoa_event.severity = Severity.MEDIUM
-        signal_provider.set_killzone_active(False)
-        assert signal_provider._should_alert(sample_uoa_event) is False
 
     def test_low_never_alerts(self, signal_provider: UOASignalProvider, sample_uoa_event: UOAEvent):
         sample_uoa_event.severity = Severity.LOW
-        signal_provider.set_killzone_active(True, "NY2")
         assert signal_provider._should_alert(sample_uoa_event) is False
 
 
 class TestCalibratedBlockAlerting:
-    """End-to-end: a calibrated MEDIUM block alerts only during killzones."""
+    """End-to-end: a calibrated MEDIUM block alerts, whatever the clock says."""
 
     def _medium_block_event(self) -> UOAEvent:
         # 80 contracts * $15 * 100 = $120,000 -> MEDIUM block under the calibration.
@@ -150,19 +146,12 @@ class TestCalibratedBlockAlerting:
         assert event.severity == Severity.MEDIUM
         return event
 
-    def test_calibrated_medium_block_alerts_in_killzone(
-        self, signal_provider: UOASignalProvider
-    ):
+    def test_calibrated_medium_block_alerts(self, signal_provider: UOASignalProvider):
+        # The $120k calibration is the whole gate now: clear it and the alert
+        # fires. Its "…_blocked_outside_killzone" twin asserted the removed
+        # temporal gate and had no successor to point at, so it is gone.
         event = self._medium_block_event()
-        signal_provider.set_killzone_active(True, "NY2")
         assert signal_provider._should_alert(event) is True
-
-    def test_calibrated_medium_block_blocked_outside_killzone(
-        self, signal_provider: UOASignalProvider
-    ):
-        event = self._medium_block_event()
-        signal_provider.set_killzone_active(False)
-        assert signal_provider._should_alert(event) is False
 
 
 class TestRateLimiting:
@@ -513,21 +502,6 @@ class TestDirectionalSummary:
         assert summary["net_bias"] == "NEUTRAL"
 
 
-class TestKillzoneState:
-    """Test killzone state management."""
-
-    def test_set_killzone_active(self, signal_provider: UOASignalProvider):
-        signal_provider.set_killzone_active(True, "NY2")
-        assert signal_provider._is_killzone_active is True
-        assert signal_provider._current_killzone == "NY2"
-
-    def test_set_killzone_inactive(self, signal_provider: UOASignalProvider):
-        signal_provider.set_killzone_active(True, "NY2")
-        signal_provider.set_killzone_active(False)
-        assert signal_provider._is_killzone_active is False
-        assert signal_provider._current_killzone is None
-
-
 class TestAlertHandlers:
     """Test alert handler registration and invocation."""
 
@@ -537,7 +511,7 @@ class TestAlertHandlers:
         assert handler in signal_provider._alert_handlers
 
     def test_handler_called_on_alert(self, event_bus: EventBus, sample_uoa_event: UOAEvent):
-        provider = UOASignalProvider(event_bus, killzone_filter=False)
+        provider = UOASignalProvider(event_bus)
         provider.start()
 
         handler = MagicMock()

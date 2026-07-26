@@ -112,7 +112,7 @@ def uoa_signal_provider(event_bus: EventBus) -> UOASignalProvider:
         high_cooldown_sec=0,
         extreme_cooldown_sec=0,
     )
-    return UOASignalProvider(event_bus, config, killzone_filter=False)
+    return UOASignalProvider(event_bus, config)
 
 
 def generate_option_trade(
@@ -310,7 +310,7 @@ class TestUOAPipelineIntegration:
             high_cooldown_sec=30,
             extreme_cooldown_sec=0,
         )
-        provider = UOASignalProvider(event_bus, config, killzone_filter=False)
+        provider = UOASignalProvider(event_bus, config)
 
         alerts = []
         provider.on_alert(lambda a: alerts.append(a))
@@ -358,7 +358,7 @@ class TestUOAPipelineIntegration:
             high_cooldown_sec=60,
             extreme_cooldown_sec=0,
         )
-        provider = UOASignalProvider(event_bus, config, killzone_filter=False)
+        provider = UOASignalProvider(event_bus, config)
 
         alerts = []
         provider.on_alert(lambda a: alerts.append(a))
@@ -533,7 +533,7 @@ class TestUOABriefLiveWiring:
         event_bus = EventBus()
 
         # Started provider subscribed to the live UOAEvent stream (the B1 source).
-        provider = UOASignalProvider(event_bus, killzone_filter=False)
+        provider = UOASignalProvider(event_bus)
         provider.start()
 
         # Two snapshot-derived volume-spike events: HIGH severity (so the summary is

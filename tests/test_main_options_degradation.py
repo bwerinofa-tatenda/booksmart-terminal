@@ -88,46 +88,60 @@ def test_hedging_snapshot_due_is_false_without_latest_update():
         _hedging_snapshot_due(
             last_sent=None,
             now=now,
-            killzone_active=True,
+            market_open=True,
             has_latest_hedging=False,
         )
         is False
     )
 
 
-def test_hedging_snapshot_due_uses_killzone_and_offhours_intervals():
+def test_hedging_snapshot_due_uses_a_flat_30m_interval_inside_market_hours():
     now = datetime(2026, 4, 25, 12, 0, tzinfo=timezone.utc)
 
     assert _hedging_snapshot_due(
         last_sent=None,
         now=now,
-        killzone_active=True,
+        market_open=True,
         has_latest_hedging=True,
     )
 
+    # The killzone/off-hours split cadence (10 min in-zone, 60 min out) is gone:
+    # one flat 1800s interval now (main.py:185), and the boundary is inclusive.
     assert not _hedging_snapshot_due(
-        last_sent=now - timedelta(minutes=9),
+        last_sent=now - timedelta(minutes=29),
         now=now,
-        killzone_active=True,
+        market_open=True,
         has_latest_hedging=True,
     )
     assert _hedging_snapshot_due(
-        last_sent=now - timedelta(minutes=10),
+        last_sent=now - timedelta(minutes=30),
         now=now,
-        killzone_active=True,
+        market_open=True,
         has_latest_hedging=True,
     )
 
+
+def test_hedging_snapshot_never_due_while_the_market_is_closed():
+    """The off-hours arm did not slow down — it stopped.
+
+    `killzone_active=False` used to mean "still send, just hourly". Its successor
+    `market_open=False` is an outright block (main.py:183), and both live call
+    sites feed it from `active_market_hours.is_open(now)`, so no elapsed time can
+    make a closed-market snapshot due.
+    """
+    now = datetime(2026, 4, 25, 12, 0, tzinfo=timezone.utc)
+
+    for elapsed in (timedelta(minutes=30), timedelta(minutes=60), timedelta(days=1)):
+        assert not _hedging_snapshot_due(
+            last_sent=now - elapsed,
+            now=now,
+            market_open=False,
+            has_latest_hedging=True,
+        )
     assert not _hedging_snapshot_due(
-        last_sent=now - timedelta(minutes=59),
+        last_sent=None,
         now=now,
-        killzone_active=False,
-        has_latest_hedging=True,
-    )
-    assert _hedging_snapshot_due(
-        last_sent=now - timedelta(minutes=60),
-        now=now,
-        killzone_active=False,
+        market_open=False,
         has_latest_hedging=True,
     )
 
@@ -156,7 +170,7 @@ async def _run_0dte_tick(bot: BookSmartBot, latest_hp: dict | None, *, has_lates
     if not bot.hedging_0dte_thread_id:
         return False
     if not _hedging_snapshot_due(
-        last_sent=None, now=datetime.now(timezone.utc), killzone_active=True,
+        last_sent=None, now=datetime.now(timezone.utc), market_open=True,
         has_latest_hedging=has_latest,
     ):
         return False

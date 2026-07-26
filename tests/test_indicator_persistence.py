@@ -384,7 +384,7 @@ def _signal_updated() -> SignalUpdated:
     )
 
 
-def _build_harness():
+def _build_harness(*, market_data_allowed=True):
     event_bus = EventBus()
     writer = _FakeBatchWriter()
     bot = _FakeBot()
@@ -393,7 +393,7 @@ def _build_harness():
         event_bus,
         batch_writer=writer,
         bot=bot,
-        market_data_allowed=lambda *_args, **_kwargs: True,
+        market_data_allowed=lambda *_args, **_kwargs: market_data_allowed,
         level_reaction_monitor=_FakeLevelReactionMonitor(),
         uoa_signal_provider=uoa_signal_provider,
     )
@@ -887,6 +887,26 @@ async def test_uoa_alert_persisted():
         assert alert_rows[0]["severity"] == "HIGH"
         assert alert_rows[0]["ts"] == _BASE_TS + timedelta(seconds=5)
         assert [name for name, _t in bot.calls] == ["broadcast_uoa"]
+    finally:
+        uoa_signal_provider.stop()
+
+
+@pytest.mark.asyncio
+async def test_uoa_alert_suppressed_outside_market_hours():
+    """`market_data_allowed()` is the ONLY temporal gate left on UOA alerts.
+
+    UOASignalProvider used to block MEDIUM severities outside a killzone; that
+    gate is gone (signal_provider.py:164) and every MEDIUM+ event now reaches
+    `on_uoa_alert`. The single surviving suppression is market hours, applied at
+    delivery — and it must suppress the DB write as well as the broadcast, or a
+    closed-market alert would be persisted for the frontend to replay.
+    """
+    event_bus, writer, bot, uoa_signal_provider = _build_harness(market_data_allowed=False)
+    try:
+        await event_bus.publish(_uoa_event())
+        await _drain_tasks()
+        assert [row for name, row in writer.rows if name == "uoa_alerts"] == []
+        assert bot.calls == []
     finally:
         uoa_signal_provider.stop()
 

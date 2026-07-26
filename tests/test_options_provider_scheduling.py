@@ -1,12 +1,11 @@
-"""Tests for options provider default change, pipeline throttle, and killzone-aware UOA.
+"""Tests for the options provider default, the pipeline throttle, and model renames.
 
-Covers today's changes:
+Covers:
 1. Default provider → RITHMIC (config.py + factory.py)
 2. 30-minute pipeline throttle in OptionsEngine.run_stream()
-3. Killzone-aware UOA cadence (30s during killzones, 30min outside)
-4. main.py wiring (killzone_scheduler passed, OIC fallback 30min)
-5. AISignalModel → SignalModel rename (models.py + types.py)
-6. PsychologyLogModel removal
+3. AISignalModel → SignalModel rename (models.py + types.py)
+4. PsychologyLogModel removal
+5. SignalGenerated comment update
 """
 
 import importlib.util
@@ -394,21 +393,13 @@ class TestPipelineThrottle:
         repository.insert_snapshot_with_strikes.assert_awaited_once()
 
 
-# ── 3. Killzone-Aware UOA Tests ─────────────────────────────────────────────
+# Section 3 was "Killzone-Aware UOA": a single test pinning that
+# OptionsEngine.__init__ accepts a killzone_scheduler. The engine takes no
+# scheduler of any kind now (engine.py:54) and nothing in the options package
+# is time-aware, so the injection point has no successor to retarget onto.
 
 
-class TestKillzoneAwareUOA:
-    def test_engine_accepts_killzone_scheduler(self):
-        """OptionsEngine.__init__ accepts killzone_scheduler parameter."""
-        from booksmart.killzones.scheduler import KillzoneScheduler
-
-        ks = KillzoneScheduler()
-        engine = OptionsEngine(killzone_scheduler=ks)
-        assert engine._killzone_scheduler is ks
-
-
-
-# ── 4. SQLAlchemy Model Rename Tests ────────────────────────────────────────
+# ── 3. SQLAlchemy Model Rename Tests ────────────────────────────────────────
 
 
 class TestSignalModelRename:
@@ -435,7 +426,6 @@ class TestSignalModelRename:
             "stop_loss",
             "status",
             "bias_reasoning",
-            "killzone",
             "ai_provider",
             "ai_model",
         }
@@ -448,7 +438,7 @@ class TestSignalModelRename:
         assert not hasattr(types_mod, "AISignalModel")
 
 
-# ── 5. PsychologyLogModel Removal ───────────────────────────────────────────
+# ── 4. PsychologyLogModel Removal ───────────────────────────────────────────
 
 
 class TestPsychologyRemoval:
@@ -459,7 +449,7 @@ class TestPsychologyRemoval:
         assert not hasattr(models_mod, "PsychologyLogModel")
 
 
-# ── 6. SignalGenerated Comment Update ────────────────────────────────────────
+# ── 5. SignalGenerated Comment Update ────────────────────────────────────────
 
 
 class TestSignalGeneratedComment:
