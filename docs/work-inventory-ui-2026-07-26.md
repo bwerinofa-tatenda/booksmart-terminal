@@ -95,7 +95,7 @@ parallel.
 | **C — the contract** | U6, U7, U8 | ✅ U6 ✅ U7 ✅ U8 | The "market closed → last session" principle, applied app-wide. **No longer blocked on A** — these were always UI-side decisions. |
 | **D — structure** | U9 | ✅ U9 | Self-contained page surgery + two real bugs. |
 | **E — options** | U10, U11 | ✅ U10 ✅ U11 | 0DTE last-session + UOA truncation + the new bias-split analytic. |
-| **F — intel** | U12 | pending | Specialists tab cache. |
+| **F — intel** | U12 | ✅ U12 | Specialists tab cache. |
 | **G — record** | U13, U14 | pending | Rulings and newly-found defects into the register. |
 
 **Model routing** (per the standing policy): plan at `max` (`opus-planner`) → implement at `high` →
@@ -542,7 +542,7 @@ counts. No new plumbing needed — `row.bias` already carries `BULLISH` / `BEARI
 **verify:** segment widths and counts reconcile against a manual tally of the 100 most recent rows in
 the feed's own data.
 
-#### ✅ DONE — commit `<u11>`
+#### ✅ DONE — commit `bbc7c05`
 
 `biasSplit(rows, 100)` (pure, in `optionsLogic`) + `UoaBiasSplit` in the ModuleCard `badge` slot, so
 it sits on the header line beside the title. Bucketed through `dirVariant` — the *same* mapping the
@@ -587,6 +587,34 @@ the cached cycles immediately, refresh in the background, never blank on remount
 
 **verify:** click away from Specialists and back — content is visible on the first frame, no loading
 state, and the network panel shows the refresh happening behind the already-rendered list.
+
+#### ✅ DONE — commit `<u12>`
+
+`specialistCache` (zustand, keyed `{product}|{window}`) replaces the hook's local `useState`. The
+hydrate still runs on every mount and every reconnect — nothing was made lazier — it just no longer
+blanks the view while it is in flight. One condition carries the whole change: a hard run blanks
+**only when the cache is cold**, and that same flag now also decides whether a failure may repaint
+the error state, so a refresh that fails over warm cycles leaves them on screen instead of replacing
+a working panel with "specialist query failed".
+
+Keyed on the window as well as the product: cached LIVE cycles must never satisfy a RANGE mount, or
+the picker would look ignored. Not persisted — a reload should go to the server rather than paint
+yesterday's panels.
+
+**Live, market shut, two round trips INTEL → SPECIALISTS:**
+
+| | round 1 | round 2 |
+|---|---|---|
+| loading state seen | never | never |
+| panels at the first frame after navigating | 192 | 192 |
+| `specialist_findings` requests in the round | 1 | 1 |
+
+The refresh is still there — one request per return — it is simply behind the content now.
+
+⚠ Both test files needed `useSpecialistCache.getState().clear()` in `beforeEach`: cycles now outlive
+an unmount, so a warm entry from the previous test suppressed the very loading/error states three
+existing tests assert. That is the cache working, not a regression, but it is a trap for anyone
+adding a test here later.
 
 ---
 

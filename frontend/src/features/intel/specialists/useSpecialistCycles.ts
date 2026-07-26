@@ -18,6 +18,13 @@
  *    walk — the P5/P6 pager) over the picker window; connection-GATED like LIVE
  *    (cold-open review 2026-07-20) but never subscribed to live brief frames.
  *
+ * The result is held in `specialistCache`, keyed `{product}|{window}`, NOT in local
+ * component state: `IntelTabs` navigates with `<Link>`, so leaving the tab unmounted
+ * the page and every return paid for a full cold reload behind an empty state. A
+ * remount now renders the cached cycles on the first frame and refreshes behind them
+ * (operator 2026-07-26, item 10) — the hydrate still runs on every mount and every
+ * reconnect, it just no longer blanks the view while it is in flight.
+ *
  * NOTE (deviation, logged for review): the directive named `useRangeHistory` as the
  * seam, but that hook is RANGE-only, ungated, and drives before/since from the wall
  * clock — which returns zero rows against the mock's fixed history anchor. The
@@ -27,8 +34,9 @@
  * `generated_at` throughout.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useDataSource } from '../../../app/dataSourceContext';
+import { useSpecialistCache } from './specialistCache';
 import { isObject } from '../../../lib/guard';
 import { historyRowKey, nextHistoryCursor, normalizeHistoryRows } from '../../../lib/historyRow';
 import { onEachConnect } from '../../../services/datasource/connectionGate';
@@ -127,11 +135,13 @@ async function pageRange(
 
 export function useSpecialistCycles(product: ProductId, ctx: TimeContext): SpecialistCyclesResult {
   const ds = useDataSource();
-  const [result, setResult] = useState<SpecialistCyclesResult>(IDLE);
 
   const isRange = ctx.mode === 'RANGE';
   const sinceS = isRange ? Math.floor(ctx.start.getTime() / 1000) : 0;
   const beforeS = isRange ? Math.floor(ctx.end.getTime() / 1000) : 0;
+  const key = isRange ? `${product}|${sinceS}-${beforeS}` : `${product}|LIVE`;
+
+  const cached = useSpecialistCache((s) => s.entries[key]);
 
   useEffect(() => {
     let aborted = false;
@@ -142,13 +152,23 @@ export function useSpecialistCycles(product: ProductId, ctx: TimeContext): Speci
     let inFlight = false;
     let rerun = false;
 
+    const setResult = (value: SpecialistCyclesResult) => {
+      useSpecialistCache.getState().put(key, value);
+    };
+    /** Read fresh, never off a closure — the effect outlives many cache writes. */
+    const isWarm = () => useSpecialistCache.getState().entries[key]?.status === 'done';
+
     const run = async (soft = false): Promise<void> => {
       if (inFlight) {
         rerun = true;
         return;
       }
       inFlight = true;
-      if (!soft) setResult({ cycles: [], status: 'loading', truncated: false });
+      // A hard run over a WARM cache refreshes silently: blanking here is exactly the
+      // cold reload the cache exists to remove. Cold, it still shows the loading state,
+      // because there is genuinely nothing to look at yet.
+      const blank = !soft && !isWarm();
+      if (blank) setResult({ cycles: [], status: 'loading', truncated: false });
       try {
         // SERIALIZED, not Promise.all (cold-open review §5): the backend answers
         // the domains serially anyway, so parallel requests share one queue but
@@ -192,9 +212,10 @@ export function useSpecialistCycles(product: ProductId, ctx: TimeContext): Speci
           reqId: e?.reqId,
           code: e?.code,
         });
-        // A failed SOFT refresh keeps the last good cycles (no error repaint);
-        // only a hard (initial/reconnect) hydrate failure paints the error state.
-        if (!aborted && !soft) setResult({ cycles: [], status: 'error', truncated: false });
+        // A failed refresh keeps the last good cycles (no error repaint); only a
+        // hydrate that had nothing to fall back on paints the error state. `blank`
+        // carries both conditions — soft, and warm-cache-behind-a-hard-run.
+        if (!aborted && blank) setResult({ cycles: [], status: 'error', truncated: false });
       } finally {
         inFlight = false;
         if (rerun && !aborted) {
@@ -214,7 +235,7 @@ export function useSpecialistCycles(product: ProductId, ctx: TimeContext): Speci
       stopGate();
       unsub?.();
     };
-  }, [ds, product, isRange, sinceS, beforeS]);
+  }, [ds, product, isRange, sinceS, beforeS, key]);
 
-  return result;
+  return cached ?? IDLE;
 }

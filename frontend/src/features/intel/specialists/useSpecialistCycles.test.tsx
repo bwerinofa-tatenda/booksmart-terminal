@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { DataSourceContext } from '../../../app/dataSourceContext';
@@ -7,8 +7,15 @@ import type { ContractEventType } from '../../../types/events';
 import type { DataSource } from '../../../services/datasource/DataSource';
 import type { ProductId } from '../../../products/registry';
 import { useSpecialistCycles } from './useSpecialistCycles';
+import { useSpecialistCache } from './specialistCache';
 
 const ISO = (epoch: number) => new Date(epoch * 1000).toISOString();
+
+// The result now lives in an app-session cache (U12), so a warm entry from the
+// previous test would suppress the very loading/error states some of these assert.
+beforeEach(() => {
+  useSpecialistCache.getState().clear();
+});
 
 /** A DataSource double that answers `get_history` PER domain (the real backend has
  *  three distinct domains behind one action) and can emit live frames. Extras for
@@ -197,6 +204,69 @@ describe('useSpecialistCycles — cold-open resilience (2026-07-20)', () => {
     });
     await waitFor(() => expect(result.current.status).toBe('done'));
     expect(result.current.cycles).toHaveLength(1);
+  });
+});
+
+describe('useSpecialistCycles — the tab-switch cache (U12, operator item 10)', () => {
+  it('a remount renders the cached cycles on the FIRST frame — never a loading blank', async () => {
+    const first = makeDs({ specialist_findings: FINDINGS, fusion_panels: FUSION, staging_market_briefs: BRIEFS });
+    const a = renderHook(() => useSpecialistCycles('gc', { mode: 'LIVE' }), { wrapper: wrapper(first.ds) });
+    await waitFor(() => expect(a.result.current.status).toBe('done'));
+    a.unmount(); // ← what <Link> does to the Specialists page
+
+    // The remount's own hydrate is PARKED, so anything rendered here is the cache.
+    const second = makeDs({ specialist_findings: FINDINGS, fusion_panels: FUSION, staging_market_briefs: BRIEFS });
+    second.hold();
+    const b = renderHook(() => useSpecialistCycles('gc', { mode: 'LIVE' }), { wrapper: wrapper(second.ds) });
+    expect(b.result.current.status).toBe('done'); // first frame, not 'loading'
+    expect(b.result.current.cycles).toHaveLength(1);
+
+    // …and the refresh really is running behind that content.
+    expect(second.requestCount()).toBeGreaterThan(0);
+    act(() => second.release());
+    await waitFor(() => expect(b.result.current.cycles).toHaveLength(1));
+  });
+
+  it('a DIFFERENT product does not read the cached cycles', async () => {
+    const h = makeDs({ specialist_findings: FINDINGS, fusion_panels: FUSION, staging_market_briefs: BRIEFS });
+    const a = renderHook(() => useSpecialistCycles('gc', { mode: 'LIVE' }), { wrapper: wrapper(h.ds) });
+    await waitFor(() => expect(a.result.current.status).toBe('done'));
+    a.unmount();
+
+    const other = makeDs({ specialist_findings: FINDINGS, fusion_panels: FUSION, staging_market_briefs: BRIEFS });
+    other.hold();
+    const b = renderHook(() => useSpecialistCycles('es', { mode: 'LIVE' }), { wrapper: wrapper(other.ds) });
+    expect(b.result.current.status).toBe('loading');
+    expect(b.result.current.cycles).toHaveLength(0);
+  });
+
+  it('a RANGE mount does not read the cached LIVE cycles — the picker must be obeyed', async () => {
+    const h = makeDs({ specialist_findings: FINDINGS, fusion_panels: FUSION, staging_market_briefs: BRIEFS });
+    const a = renderHook(() => useSpecialistCycles('gc', { mode: 'LIVE' }), { wrapper: wrapper(h.ds) });
+    await waitFor(() => expect(a.result.current.status).toBe('done'));
+    a.unmount();
+
+    const ranged = makeDs({ specialist_findings: FINDINGS, fusion_panels: FUSION, staging_market_briefs: BRIEFS });
+    ranged.hold();
+    const ctx = { mode: 'RANGE' as const, start: new Date(0), end: new Date(2_000_000_000_000) };
+    const b = renderHook(() => useSpecialistCycles('gc', ctx), { wrapper: wrapper(ranged.ds) });
+    expect(b.result.current.status).toBe('loading');
+  });
+
+  it('a refresh that FAILS over a warm cache keeps the cycles — no error repaint', async () => {
+    const h = makeDs({ specialist_findings: FINDINGS, fusion_panels: FUSION, staging_market_briefs: BRIEFS });
+    const a = renderHook(() => useSpecialistCycles('gc', { mode: 'LIVE' }), { wrapper: wrapper(h.ds) });
+    await waitFor(() => expect(a.result.current.status).toBe('done'));
+    a.unmount();
+
+    const dead = makeDs({ specialist_findings: FINDINGS, fusion_panels: FUSION, staging_market_briefs: BRIEFS });
+    dead.setFailing(true);
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const b = renderHook(() => useSpecialistCycles('gc', { mode: 'LIVE' }), { wrapper: wrapper(dead.ds) });
+    await waitFor(() => expect(spy).toHaveBeenCalled()); // the failure DID happen…
+    expect(b.result.current.status).toBe('done'); // …and the operator still sees the panels
+    expect(b.result.current.cycles).toHaveLength(1);
+    spy.mockRestore();
   });
 });
 

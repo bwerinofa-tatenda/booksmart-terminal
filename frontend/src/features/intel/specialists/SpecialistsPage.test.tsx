@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { fireEvent, render, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { ToastProvider } from '../../../components/Toast';
@@ -8,8 +8,15 @@ import type { DataSource } from '../../../services/datasource/DataSource';
 import type { ProductId } from '../../../products/registry';
 import { MOCK_PRODUCT_FACTS } from '../../../services/mock/fixtures/events';
 import { SpecialistsPage } from './SpecialistsPage';
+import { useSpecialistCache } from './specialistCache';
 
 const ISO = (epoch: number) => new Date(epoch * 1000).toISOString();
+
+// Cycles survive an unmount now (U12) — clear between tests or a warm entry hides
+// the loading and error states these assert.
+beforeEach(() => {
+  useSpecialistCache.getState().clear();
+});
 
 function makeDs(rowsByDomain: Record<string, Record<string, unknown>[]>): DataSource {
   return {
