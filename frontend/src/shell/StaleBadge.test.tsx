@@ -34,8 +34,13 @@ describe('StaleBadge (S43)', () => {
     expect(badge.textContent).toContain('AS OF');
     expect(badge.textContent).toContain('Fri');
     expect(badge.textContent).toContain('17:02');
-    // A lone dead feed is NAMED, not counted — "1 FEEDS" tells the operator nothing.
-    expect(badge.textContent).toContain('DELTA');
+    // The headline is the DATE only (operator, 2026-07-26). Feed names and counts
+    // were both removed from it: the pill is read as "the last time we got data",
+    // and the longer headline was wide enough to push the hedging strip off the bar.
+    expect(badge.textContent).not.toContain('DELTA');
+    expect(badge.textContent).not.toContain('FEEDS');
+    // The naming did not disappear — it moved to where it costs no layout.
+    expect(badge.getAttribute('title')).toContain('DELTA');
     // Red (bear) — this is an alarm, not a neutral annotation.
     expect(badge.querySelector('.badge')).toHaveClass('bear');
     expect(badge).toHaveAttribute('role', 'status');
@@ -57,7 +62,7 @@ describe('StaleBadge (S43)', () => {
     expect(badge.textContent).toContain('Jul');
   });
 
-  it('reports the OLDEST feed and counts the rest, listing every one in the tooltip', () => {
+  it('dates by the OLDEST feed, listing every one in the tooltip', () => {
     const { container } = render();
     // The mixed case S43 exists for: DELTA stopped at Friday's close, PRICE_TICK has
     // been fossilised since the relaunch. Dating the screen by DELTA would understate
@@ -72,7 +77,7 @@ describe('StaleBadge (S43)', () => {
     });
 
     const badge = container.querySelector('.stale-asof') as HTMLElement;
-    expect(badge.textContent).toContain('2 FEEDS');
+    expect(badge.textContent).not.toContain('FEEDS');
     expect(badge.textContent).toContain('12'); // 12 Jul — the OLDER of the two
     expect(badge.textContent).toContain('16:02');
     expect(badge.textContent).not.toContain('17:02'); // NOT dated by the fresher feed
@@ -93,9 +98,10 @@ describe('StaleBadge (S43)', () => {
 
     const badge = container.querySelector('.stale-asof') as HTMLElement;
     expect(badge).not.toBeNull();
-    // Falls back to naming the single survivor, and re-dates to it.
-    expect(badge.textContent).toContain('PRICE_TICK');
-    expect(badge.textContent).not.toContain('FEEDS');
+    // Re-dates to the surviving feed; the headline never names it, the tooltip does.
+    expect(badge.textContent).not.toContain('PRICE_TICK');
+    expect(badge.getAttribute('title')).toContain('PRICE_TICK');
+    expect(badge.getAttribute('title')).not.toContain('DELTA');
   });
 
   it('disappears again once a live frame replaces the restored one', () => {

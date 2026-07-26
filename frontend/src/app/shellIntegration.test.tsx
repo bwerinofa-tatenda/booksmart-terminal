@@ -59,7 +59,7 @@ describe('shell integration', () => {
     expect(document.querySelector('.topbar .stale-asof')).toBeNull(); // live → absent
 
     useStalenessStore.getState().observe('gc', 'DELTA', Date.UTC(2026, 6, 17, 15, 2) / 1000);
-    expect(await screen.findByText(/NOT LIVE · DELTA · AS OF/)).toBeInTheDocument();
+    expect(await screen.findByText(/NOT LIVE · AS OF/)).toBeInTheDocument();
     expect(document.querySelector('.topbar .stale-asof')).not.toBeNull();
   });
 });
