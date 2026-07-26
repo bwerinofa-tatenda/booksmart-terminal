@@ -595,11 +595,14 @@ class EconomicCalendar:
     def _schedule_upcoming_checks(self) -> None:
         """Schedule actual checks for all upcoming events.
 
-        BROADCASTER ONLY (bug register S27). Each scheduled check re-fetches the
-        per-IP rate-limited ``FF_XML_URL`` at roughly event +10s / +60s / +5min,
-        for every high-impact event — and ``daily_refresh`` runs in EVERY product
-        process, so this was three simultaneous requests per release, dozens of
-        times a week. It is the largest recurring load of the three fetch sites.
+        BROADCASTER ONLY (bug register S27). Each scheduled check used to
+        re-fetch the per-IP rate-limited ``FF_XML_URL`` at roughly
+        event +10s / +60s / +5min, for every high-impact event — and
+        ``daily_refresh`` runs in EVERY product process, so this was three
+        simultaneous requests per release, dozens of times a week: the largest
+        recurring load of the three fetch sites. This gate removed two thirds of
+        it; deleting the re-fetch itself (see :meth:`_check_single_actual`)
+        removed the rest, leaving one GET of the event's own page per attempt.
 
         Nothing outside the broadcaster consumes the result. ``actual`` is
         published by ``_on_actual_available``, which ``main`` installs only under
@@ -660,16 +663,21 @@ class EconomicCalendar:
         self, event_key: tuple[str, str, str, str], delay_seconds: float, attempt: int
     ) -> None:
         """Create an async task to check for actual after delay."""
-        # Decorrelating jitter (bug register S27). _check_single_actual
-        # re-fetches the SAME rate-limited FF_XML_URL, and this once fired in
+        # Decorrelating jitter (bug register S27). _check_single_actual used to
+        # re-fetch the SAME rate-limited FF_XML_URL, and this once fired in
         # every product process at once for every high-impact release (dozens a
-        # week) — a far more frequent burst than the daily cron. Only the
-        # broadcaster schedules these now (see _schedule_upcoming_checks), so
-        # what is left to spread is one instance's own co-timed releases: a
-        # 12:30 UTC print is routinely three or four separate FF entries, which
-        # would otherwise re-fetch on the same clock tick. Random, not
-        # per-product deterministic like the cron — this calendar has no product
-        # identity to key off, and the events being spread share one process.
+        # week) — a far more frequent burst than the daily cron. Two fixes since
+        # narrowed it: only the broadcaster schedules these (see
+        # _schedule_upcoming_checks), and the dead XML re-fetch is gone, so a
+        # check now costs ONE GET of the event's own page.
+        #
+        # The jitter still earns its place: those pages are the same
+        # forexfactory.com host behind the same per-IP window, and what is left
+        # to spread is one instance's own co-timed releases — a 12:30 UTC print
+        # is routinely three or four separate FF entries, which would otherwise
+        # fire on the same clock tick. Random, not per-product deterministic
+        # like the cron — this calendar has no product identity to key off, and
+        # the events being spread share one process.
         jitter = random.uniform(0, 20)
 
         async def _delayed_check() -> None:
@@ -685,9 +693,29 @@ class EconomicCalendar:
     ) -> None:
         """Check for actual value of a single event.
 
-        Strategy: re-fetch FF XML first (single cheap request). If the XML
-        doesn't have the actual yet, fall back to scraping the individual
-        FF event page.
+        The individual FF **event page** is the only source of an ``actual``.
+
+        ⚠ There used to be a "primary, cheap" ``_fetch_ff_xml`` re-fetch ahead of
+        the scrape, described as the fast path with the scrape as its fallback.
+        It was **unconditionally dead** and is removed. Two independent reasons,
+        both structural rather than feed-dependent:
+
+        * :meth:`_fetch_ff_xml` hardcodes ``"actual": None`` and never looks for
+          an ``<actual>`` node, so ``actual`` came back ``None`` on every call —
+          the ``if not actual`` fallback therefore always ran.
+        * Reaching the update block below requires a truthy ``actual``, which
+          only :meth:`_scrape_event_page` can supply, and that branch reassigns
+          ``latest = scraped`` — so the XML row could not reach the
+          ``previous``/``forecast`` graft either. Nothing it produced was
+          reachable.
+
+        The cost was real: one GET of the per-IP rate-limited ``FF_XML_URL`` per
+        attempt per event — and ``_fetch_ff_xml``'s own S27 backoff means a
+        throttled call sleeps up to 60 s + 300 s *before* the scrape it was
+        supposedly saving. That made it a larger share of the S27 429 exposure
+        than the scheduling gate D46 fixed. Restoring the feed's ``actual``
+        would take a parser change in :meth:`_fetch_ff_xml` first; re-add this
+        call site deliberately at that point, not before.
 
         Retry logic:
         - If actual found: update event, remove from pending, done
@@ -704,34 +732,19 @@ class EconomicCalendar:
         actual = None
         latest = None
 
-        # Primary: re-fetch XML feed (cheap, one request for all events)
-        try:
-            fresh_events = await self._fetch_ff_xml()
-            lookup: dict[tuple[str, str, str, str], dict] = {}
-            for ev in fresh_events:
-                k = self._event_key(ev)
-                if k:
-                    lookup[k] = ev
-            latest = lookup.get(event_key)
-            actual = latest.get("actual") if latest else None
-        except Exception:
-            logger.exception("Calendar XML re-fetch failed for %s", event_key)
-
-        # Fallback: scrape the individual FF event page
-        if not actual:
-            event_url = None
-            for ev in self._events:
-                if self._event_key(ev) == event_key:
-                    event_url = ev.get("url")
-                    break
-            if event_url:
-                try:
-                    scraped = await self._scrape_event_page(event_url)
-                    if scraped:
-                        actual = scraped.get("actual")
-                        latest = scraped
-                except Exception:
-                    logger.debug("Event page scrape failed for %s", event_url)
+        event_url = None
+        for ev in self._events:
+            if self._event_key(ev) == event_key:
+                event_url = ev.get("url")
+                break
+        if event_url:
+            try:
+                scraped = await self._scrape_event_page(event_url)
+                if scraped:
+                    actual = scraped.get("actual")
+                    latest = scraped
+            except Exception:
+                logger.debug("Event page scrape failed for %s", event_url)
 
         if actual:
             updated_event: dict | None = None

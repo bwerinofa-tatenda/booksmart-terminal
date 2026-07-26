@@ -553,38 +553,60 @@ class TestActualCheckRetry:
         )
         return cal
 
-    async def test_actual_found_via_xml_refetch(self, calendar):
-        """When XML re-fetch has actual, it updates the event."""
+    async def test_an_actual_check_never_refetches_the_xml_feed(self, calendar):
+        """The dead "primary, cheap" XML re-fetch is gone — pin that it stays gone.
+
+        It was described as the fast path with the page scrape as its fallback,
+        but ``_fetch_ff_xml`` hardcodes ``"actual": None`` and never parses an
+        ``<actual>`` node, so it returned one on no call ever made. Its only
+        effect was a GET of the per-IP rate-limited ``FF_XML_URL`` per attempt
+        per event — and on a 429 that call sleeps 60 s then 300 s *before* the
+        scrape it was meant to save.
+
+        Restoring the block fails this test, which is the point: it was the
+        predecessor test (``test_actual_found_via_xml_refetch``) that hid it —
+        its name claimed the XML path worked, its own comment admitted it did
+        not, and it ended on ``assert len(...) >= 0``, which is true of every
+        list there has ever been.
+        """
         event_key = calendar._event_key(calendar._events[0])
         calendar._pending_checks[event_key] = datetime.now(timezone.utc)
 
-        xml_with_actual = SAMPLE_FF_XML.replace(
-            b"<forecast><![CDATA[54.8]]></forecast>",
-            b"<forecast><![CDATA[54.8]]></forecast>\n\t\t<actual><![CDATA[55.2]]></actual>",
-        )
+        with patch.object(
+            calendar, "_fetch_ff_xml", new_callable=AsyncMock
+        ) as xml, patch.object(
+            calendar, "_scrape_event_page", new_callable=AsyncMock
+        ) as scrape:
+            scrape.return_value = {"actual": "55.2", "forecast": None, "previous": None}
+            await calendar._check_single_actual(event_key, attempt=1)
 
-        mock_resp = MagicMock()
-        mock_resp.content = xml_with_actual
-        mock_resp.status_code = 200
-        mock_resp.raise_for_status = MagicMock()
+        xml.assert_not_awaited()
+        scrape.assert_awaited_once_with(calendar._events[0]["url"])
+        assert calendar._events[0]["actual"] == "55.2"
 
-        with patch("httpx.AsyncClient") as mock_client_cls:
-            mock_client = AsyncMock()
-            mock_client.get = AsyncMock(return_value=mock_resp)
-            mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-            mock_client.__aexit__ = AsyncMock(return_value=False)
-            mock_client_cls.return_value = mock_client
+    async def test_a_check_that_finds_nothing_still_makes_exactly_one_request(self, calendar):
+        """The no-actual-yet path is the common one — it retries ~6× per event.
 
-            # Note: the XML parser currently doesn't parse <actual> tags
-            # because the FF XML doesn't include them. The actual check
-            # will fall through to the event page scrape fallback.
-            # This test validates the retry/timeout logic works correctly.
-            with patch.object(calendar, "_scrape_event_page", return_value=None):
-                await calendar._check_single_actual(event_key, attempt=1)
+        Pinning the request count here is what keeps the S27 exposure bounded:
+        one GET per attempt, not two, and none of them to the shared weekly feed.
+        """
+        event_key = calendar._event_key(calendar._events[0])
+        calendar._pending_checks[event_key] = datetime.now(timezone.utc)
 
-        # Event should still be pending (no actual found from either source)
-        # Retry was scheduled
-        assert len(calendar._check_tasks) >= 0  # Tasks may have been scheduled
+        with patch.object(
+            calendar, "_fetch_ff_xml", new_callable=AsyncMock
+        ) as xml, patch.object(
+            calendar, "_scrape_event_page", new_callable=AsyncMock, return_value=None
+        ) as scrape:
+            await calendar._check_single_actual(event_key, attempt=1)
+
+        assert xml.await_count == 0
+        assert scrape.await_count == 1
+        # Not found ⇒ still pending, and a retry was scheduled.
+        assert event_key in calendar._pending_checks
+        assert len(calendar._check_tasks) == 1
+        for task in list(calendar._check_tasks):
+            task.cancel()
 
     async def test_timeout_after_20_minutes(self, calendar):
         """After 20 min with no actual, check gives up."""
