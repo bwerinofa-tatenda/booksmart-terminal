@@ -30,7 +30,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from booksmart.ai.specialists.contract import Finding
+from booksmart.ai.specialists.contract import DEFER_STATE, Finding
 
 # ── Ladder price-regime labels that count as a directional PRIOR TREND (§1.2). ──
 _TREND_LABELS = frozenset({"DRIFT_UP", "TRENDING_UP", "DRIFT_DOWN", "TRENDING_DOWN"})
@@ -58,6 +58,143 @@ _EVIDENCE_LABEL = {
     "large_trades": "LARGE-PRINTS",
     "volume_profile": "VOLUME-PROFILE",
 }
+
+# ── M3 — the KEY EVIDENCE sentences (operator ruling 2026-07-25, option A) ──
+# Before M3 the five dimension one-liners were the ONE section of the digest that
+# was not templated: `findings[key].one_line` spliced raw specialist LLM prose
+# into an otherwise mechanical brief. These tables replace it.
+#
+# Keyed on (specialist_key, STATE) over the FULL contract enum, not over the
+# states observed in production. Four members — svi TRENDING_LONG/TRENDING_SHORT/
+# ABSORBING and large_trades CLIMAX — are reachable but had never occurred as of
+# 2026-07-26, so a table derived from `staging_specialist_findings` would have
+# been complete right up until the first time one fired on the enforce path.
+#
+# `{bias}` and `{traj}` interpolate the finding's OWN bias/trajectory. They are
+# not decoration: sampling live rows shows STATE alone loses direction (the same
+# liquidity BREAKOUT reads bullish in one session and bearish in the next) and
+# loses momentum ("weakened", "strengthening", "fading"). Both fields belong to
+# the dimension being described, so this stays single-dimension. Cross-dimension
+# synthesis is NOT added here and must not be — `ai/specialists/fusion.py` owns
+# it and emits the `[CONFLICT Rn]` lines below.
+_BIAS_WORD = {"LONG": "long", "SHORT": "short", "NEUTRAL": "neutral"}
+_TRAJ_WORD = {
+    "STRENGTHENING": "strengthening",
+    "FADING": "fading",
+    "REVERSED": "reversed",
+    "STABLE": "steady",
+    "CHOPPY": "choppy",
+}
+
+_EVIDENCE_SENTENCE: dict[tuple[str, str], str] = {
+    # svi — direction lives in the STATE for the four trend/drift members.
+    ("svi", "TRENDING_LONG"): "Signed volume imbalance is trending long; pressure is {traj}.",
+    ("svi", "TRENDING_SHORT"): "Signed volume imbalance is trending short; pressure is {traj}.",
+    ("svi", "DRIFT_LONG"): "Signed volume imbalance shows a modest long drift; pressure is {traj}.",
+    ("svi", "DRIFT_SHORT"): (
+        "Signed volume imbalance shows a modest short drift; pressure is {traj}."
+    ),
+    ("svi", "ABSORBING"): (
+        "Signed volume imbalance is being absorbed: aggression is meeting resting size."
+    ),
+    ("svi", "CHOPPY"): (
+        "Signed volume imbalance is choppy with no coherent direction; bias reads {bias}."
+    ),
+    ("svi", "NEUTRAL"): "Signed volume imbalance is neutral, with weak and lagging pressure.",
+    # cumulative_delta
+    ("cumulative_delta", "TRENDING"): (
+        "Cumulative delta is trending {bias} and the move is {traj}."
+    ),
+    ("cumulative_delta", "DIVERGENT"): (
+        "Cumulative delta is diverging from price and aggression is not being rewarded; "
+        "bias reads {bias}."
+    ),
+    ("cumulative_delta", "UNREWARDED"): (
+        "Cumulative delta shows aggression without reward; bias reads {bias} and is {traj}."
+    ),
+    ("cumulative_delta", "BALANCED"): (
+        "Cumulative delta is balanced, with no sustained aggressive flow on either side."
+    ),
+    # liquidity — BREAKOUT and CONTINUATION are direction-agnostic in the enum.
+    ("liquidity", "CONTINUATION"): (
+        "Resting liquidity supports continuation; the book leans {bias} and is {traj}."
+    ),
+    ("liquidity", "ABSORPTION_WALL"): (
+        "A persistent wall is absorbing aggression; the book leans {bias}."
+    ),
+    ("liquidity", "BREAKOUT"): (
+        "Stacking and pulling point to a break; the book leans {bias} and is {traj}."
+    ),
+    ("liquidity", "TWO_SIDED"): (
+        "The book is two-sided: balanced stacking, with no tested wall or absorption event."
+    ),
+    # volume_profile
+    ("volume_profile", "CONTINUATION"): (
+        "Value is migrating with price and acceptance favours continuation; bias reads {bias}."
+    ),
+    ("volume_profile", "REVERSAL"): (
+        "Price is probing outside value without volume and the extension is failing; "
+        "bias reads {bias}."
+    ),
+    ("volume_profile", "BALANCE"): (
+        "Price is inside a balanced profile near the POC, with no directional edge."
+    ),
+    # large_trades
+    ("large_trades", "CONTINUATION"): (
+        "Large prints are showing follow-through; bias reads {bias} and is {traj}."
+    ),
+    ("large_trades", "ABSORBED"): (
+        "Large prints surfaced but failed to follow through, so the aggression was absorbed."
+    ),
+    ("large_trades", "CLIMAX"): (
+        "Large-print activity has spiked to a climax, carrying exhaustion risk; "
+        "bias reads {bias}."
+    ),
+    ("large_trades", "TWO_SIDED"): (
+        "Large prints are two-sided, with no net follow-through either way."
+    ),
+    ("large_trades", "NEUTRAL"): (
+        "No qualifying large prints, so this dimension carries no directional signal."
+    ),
+    # options — deliberately NOT phrased as "dealer gamma is short/long". The STATE
+    # enum here is the same CONTINUATION/REVERSAL/BALANCE triple volume_profile
+    # uses; it does not carry the gamma sign. Live samples happen to line up
+    # (CONTINUATION with short-gamma, REVERSAL with long-gamma) but the contract
+    # does not guarantee it, and asserting an unguaranteed mechanism is exactly the
+    # false confidence the M3 ruling warns about. The walls themselves already
+    # reach the reader through KEY LEVELS & TRIGGERS.
+    ("options", "CONTINUATION"): (
+        "Options positioning favours continuation of the move; bias reads {bias}."
+    ),
+    ("options", "REVERSAL"): (
+        "Options positioning favours mean reversion back toward the magnet; "
+        "bias reads {bias}."
+    ),
+    ("options", "BALANCE"): (
+        "Options positioning is balanced, with no directional edge."
+    ),
+}
+
+
+def _evidence_sentence(key: str, f: Finding) -> str:
+    """Render one dimension's KEY EVIDENCE line from that dimension's own fields.
+
+    ``key`` comes from ``_EVIDENCE_ORDER``, so it is always one of the six.
+    A non-degraded ``Finding`` is guaranteed to carry bias/state/trajectory and an
+    in-enum STATE (``parse_finding`` returns None otherwise, and the runtime turns
+    that into a degraded DEFER), so the lookup below always hits in practice —
+    ``tests/ai/test_mech_evidence.py`` pins full enum coverage. The fallback exists
+    only because this is the live enforce path and the module's totality contract
+    says it NEVER raises: an unmapped STATE degrades to the key's own neutral
+    sentence rather than aborting the whole brief.
+    """
+    template = _EVIDENCE_SENTENCE.get((key, f.state or ""))
+    if template is None:
+        template = _EVIDENCE_SENTENCE[(key, DEFER_STATE[key])]
+    return template.format(
+        bias=_BIAS_WORD.get(f.bias or "", "neutral"),
+        traj=_TRAJ_WORD.get(f.trajectory or "", "steady"),
+    )
 
 # §1.8 — the SIX exact PRIMARY HYPOTHESIS sentence templates (module constants;
 # the implementer authors NO prose — these are transcribed from the build sheet).
@@ -843,7 +980,13 @@ def _build_digest(
     put_wall: float | None,
     calendar_next: CalendarNext | None,
 ) -> str:
-    """§1.8 — five templated sections. No prose beyond these constants."""
+    """§1.8 — five templated sections. No prose beyond these constants.
+
+    Accurate as of M3. It was NOT before: until then the KEY EVIDENCE dimension
+    lines spliced ``findings[key].one_line`` — raw specialist LLM prose — into an
+    otherwise mechanical digest, and this docstring was a known lie. Every string
+    the digest can now emit is a module constant.
+    """
     sentence = _PRIMARY_SENTENCE[regime].format(invalidation=invalidation)
     primary = (
         "## PRIMARY HYPOTHESIS\n"
@@ -862,8 +1005,11 @@ def _build_digest(
     evidence_lines: list[str] = []
     for key in _EVIDENCE_ORDER:
         f = findings.get(key)
-        if f is not None and not f.degraded and f.one_line:
-            evidence_lines.append(f"- [{_EVIDENCE_LABEL[key]}] {f.one_line}")
+        # No `and f.one_line` guard any more (M3): the line is rendered from the
+        # finding's typed fields, so a specialist whose ONE_LINE regex missed is
+        # no longer silently dropped out of KEY EVIDENCE entirely.
+        if f is not None and not f.degraded:
+            evidence_lines.append(f"- [{_EVIDENCE_LABEL[key]}] {_evidence_sentence(key, f)}")
         if len(evidence_lines) >= 5:
             break
     for rid, note in fired:
