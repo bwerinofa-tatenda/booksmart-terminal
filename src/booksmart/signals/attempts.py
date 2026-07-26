@@ -28,6 +28,7 @@ from sqlalchemy import func, select
 
 from ..core.booksmart_data import bd_degraded, bd_ready, get_bd_session
 from ..core.booksmart_data_models import SignalAttemptModel, StagingSignalAttemptModel
+from .product_scope import product_scope
 
 logger = logging.getLogger(__name__)
 
@@ -221,8 +222,16 @@ async def summarize(
     *,
     since: datetime | None = None,
     until: datetime | None = None,
+    instrument: str | None = None,
 ) -> dict[str, Any]:
-    """Aggregate per-outcome counts and gate histogram over a time window.
+    """Aggregate THIS PRODUCT's per-outcome counts and gate histogram over a window.
+
+    Product-scoped by default (``instrument=None`` means the active product, not
+    every product). Both readers — the hourly ``signal_attempts_digest`` and the
+    Telegram ``/signal_stats`` command — run inside one product process and post
+    to that product's own topic, so an unscoped summary attributed all three
+    products' vetoes and gate failures to whichever process happened to render
+    it. That is a diagnosis surface, so the numbers being wrong is the whole cost.
 
     If ``since`` is None, defaults to "last 24 hours". If ``until`` is None,
     defaults to "now". Returns a dict with shape::
@@ -256,6 +265,7 @@ async def summarize(
     conds = [
         SignalAttemptModel.created_at >= since_ts,
         SignalAttemptModel.created_at <= until_ts,
+        *product_scope(SignalAttemptModel.instrument, instrument),
     ]
 
     async with get_bd_session() as db:
@@ -320,8 +330,14 @@ async def list_attempts(
     until: datetime | None = None,
     outcome: str | None = None,
     limit: int = 100,
+    instrument: str | None = None,
 ) -> list[AttemptRecord]:
-    """Read raw attempt rows, ordered most-recent-first."""
+    """Read this product's raw attempt rows, ordered most-recent-first.
+
+    Product-scoped by default, as in :func:`summarize`. The ``limit`` makes it
+    worse than a cosmetic mix: unscoped, siblings' rows consume the page, so the
+    newest N attempts could contain none of this product's at all.
+    """
     now = datetime.now(timezone.utc)
     until_ts = until or now
     since_ts = since or (now - timedelta(hours=24))
@@ -336,6 +352,7 @@ async def list_attempts(
         stmt = select(SignalAttemptModel).where(
             SignalAttemptModel.created_at >= since_ts,
             SignalAttemptModel.created_at <= until_ts,
+            *product_scope(SignalAttemptModel.instrument, instrument),
         )
         if outcome is not None:
             stmt = stmt.where(SignalAttemptModel.outcome == outcome)
@@ -495,14 +512,21 @@ async def record_staging_attempt(
         return -1
 
 
-async def mark_last_staging_attempt_suppressed(signal_id: str) -> bool:
-    """Flag the most-recent ``staging_signal_attempts`` row for ``signal_id``.
+async def mark_last_staging_attempt_suppressed(
+    signal_id: str, instrument: str | None = None
+) -> bool:
+    """Flag this product's most-recent ``staging_signal_attempts`` row for ``signal_id``.
 
     Sets ``suppressed_duplicate=True`` on the latest staging attempt whose
     ``signal_id`` matches (the EMITTED attempt the shadow ``generate_signal``
     already wrote). Match-on-code / most-recent pattern, mirroring
-    ``update_signal_payload``. Best-effort: returns ``True`` on a write,
-    ``False`` if no row matched or on any error.
+    ``update_signal_payload`` — including its product scope, and for the same
+    reason: ``signal_id`` here is the ``signal_code``, which is not unique across
+    products, so unscoped this write could flag a SIBLING's attempt as a
+    suppressed duplicate. That row is the measurement unit for the shadow soak,
+    so the damage is silent and lands in the evidence rather than in the feed.
+    Best-effort: returns ``True`` on a write, ``False`` if no row matched or on
+    any error.
     """
     if not isinstance(signal_id, str) or not signal_id:
         return False
@@ -515,7 +539,10 @@ async def mark_last_staging_attempt_suppressed(signal_id: str) -> bool:
                 (
                     await db.execute(
                         select(StagingSignalAttemptModel)
-                        .where(StagingSignalAttemptModel.signal_id == signal_id)
+                        .where(
+                            StagingSignalAttemptModel.signal_id == signal_id,
+                            *product_scope(StagingSignalAttemptModel.instrument, instrument),
+                        )
                         .order_by(StagingSignalAttemptModel.created_at.desc())
                     )
                 )

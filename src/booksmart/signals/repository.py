@@ -22,6 +22,8 @@ from ..core.booksmart_data_models import (
     StagingSignalModel,
     StagingSpecialistFindingModel,
 )
+from ..products.registry import get_active_product
+from .product_scope import product_scope
 
 if TYPE_CHECKING:  # `save_staging_mech_directive`'s annotation only — importing
     # booksmart.ai at runtime from a signals-layer repository would invert the
@@ -36,13 +38,20 @@ _STREAM_BATCH = 1000
 
 
 async def save_signal(signal: dict) -> int:
-    """Persist a signal dict and return its row id."""
+    """Persist a signal dict and return its row id.
+
+    A missing ``instrument`` falls back to the active product's root rather than
+    to ``""``: an empty instrument is a row that no product-scoped read can ever
+    match (see :mod:`.product_scope`), i.e. a signal that is persisted and
+    simultaneously invisible. The root is the weakest honest answer — we know
+    which process wrote the row even when the payload lost its contract.
+    """
     if not bd_ready():
         bd_degraded("save_signal")
         return 0
     async with get_bd_session() as db:
         model = SignalModel(
-            instrument=signal.get("instrument", ""),
+            instrument=signal.get("instrument") or get_active_product().root_symbol,
             signal_type=signal.get("signal_type", "NO_SIGNAL"),
             confidence=signal.get("confidence"),
             trigger=signal.get("trigger"),
@@ -70,11 +79,20 @@ async def update_signal_payload(signal: dict) -> bool:
     to the current dict.
 
     The match is on the ``signal_code`` column — the human-readable id the
-    publisher used — not the autoincrement DB row id (which is unrelated). A
-    single in-memory id maps to exactly one persisted row; the most recent is
-    updated if duplicates ever exist. Best-effort: returns ``True`` on a write,
-    ``False`` if no row matched or on any error (the caller must not break the
-    feed loop).
+    publisher used — not the autoincrement DB row id (which is unrelated).
+    ``signal_code`` is indexed but NOT unique-constrained, and it carries no
+    product component (``060726NY3`` and nothing else), so with the sequence
+    counter now per-product the SAME code is expected to exist for GC, ES and NQ
+    in one session. Matching on the code alone would therefore let one product's
+    lifecycle update overwrite another product's payload — the scope predicate is
+    what keeps this write on its own product's rows. It is taken from the
+    signal's own ``instrument`` so the update follows the row it came from, and
+    falls back to the active product when the payload has none.
+
+    Within one product a single in-memory id maps to exactly one persisted row;
+    the most recent is updated if duplicates ever exist. Best-effort: returns
+    ``True`` on a write, ``False`` if no row matched or on any error (the caller
+    must not break the feed loop).
     """
     signal_id = signal.get("id")
     if not isinstance(signal_id, str) or not signal_id:
@@ -88,7 +106,10 @@ async def update_signal_payload(signal: dict) -> bool:
                 (
                     await db.execute(
                         select(SignalModel)
-                        .where(SignalModel.signal_code == signal_id)
+                        .where(
+                            SignalModel.signal_code == signal_id,
+                            *product_scope(SignalModel.instrument, signal.get("instrument")),
+                        )
                         .order_by(SignalModel.generated_at.desc())
                     )
                 )
@@ -105,14 +126,26 @@ async def update_signal_payload(signal: dict) -> bool:
         return False
 
 
-async def get_latest_signal() -> dict | None:
-    """Return the most recent signal as a dict, or None."""
+async def get_latest_signal(instrument: str | None = None) -> dict | None:
+    """Return this product's most recent signal as a dict, or None.
+
+    Scoped because the caller that matters is the orchestrator's directional
+    cooldown restore (``_rehydrate_directional_cooldown``), which keys the
+    cooldown anchor on the LOADED row's instrument: unscoped, GC's process could
+    boot and anchor its cooldown on an ES emission.
+    """
     if not bd_ready():
         bd_degraded("get_latest_signal")
         return None
     async with get_bd_session() as db:
         row: SignalModel | None = (
-            (await db.execute(select(SignalModel).order_by(SignalModel.generated_at.desc())))
+            (
+                await db.execute(
+                    select(SignalModel)
+                    .where(*product_scope(SignalModel.instrument, instrument))
+                    .order_by(SignalModel.generated_at.desc())
+                )
+            )
             .scalars()
             .first()
         )
@@ -121,8 +154,8 @@ async def get_latest_signal() -> dict | None:
         return _row_to_dict(row)
 
 
-async def load_active_signals(max_age_hours: int = 24) -> list[dict]:
-    """Return decoded payloads of recently-emitted ACTIVE signals.
+async def load_active_signals(max_age_hours: int = 24, instrument: str | None = None) -> list[dict]:
+    """Return decoded payloads of this product's recently-emitted ACTIVE signals.
 
     Filters the ``signals`` table to rows whose ``payload`` status is ACTIVE
     and that were generated within ``max_age_hours`` of now. Used by
@@ -134,6 +167,11 @@ async def load_active_signals(max_age_hours: int = 24) -> list[dict]:
     stop / targets included). The ``signals`` table itself only filters on
     emission — ``signal_type`` LONG / SHORT — so NO_SIGNAL rows are excluded
     here too.
+
+    Product-scoped: ``rehydrate_active_signals`` keys ``_active_signals`` by
+    ``signal_code``, which has no product component, so an unscoped load lets a
+    sibling product's entry occupy this product's slot for the same code and the
+    real one is silently dropped from the lifecycle.
 
     Best-effort and defensive: a missing table, unreadable payload, or any
     query error yields ``[]`` rather than raising (rehydration must never break
@@ -152,6 +190,7 @@ async def load_active_signals(max_age_hours: int = 24) -> list[dict]:
                         .where(
                             SignalModel.generated_at >= cutoff,
                             SignalModel.signal_type.in_(("LONG", "SHORT")),
+                            *product_scope(SignalModel.instrument, instrument),
                         )
                         .order_by(SignalModel.generated_at.asc())
                     )
@@ -174,12 +213,22 @@ async def load_active_signals(max_age_hours: int = 24) -> list[dict]:
     return payloads
 
 
-async def count_signals_for_session(prefix: str) -> int:
-    """Count persisted signals whose ``signal_code`` starts with ``prefix``.
+async def count_signals_for_session(prefix: str, instrument: str | None = None) -> int:
+    """Count THIS PRODUCT's signals whose ``signal_code`` starts with ``prefix``.
 
     ``prefix`` is the ``DDMMYY``+session string (e.g. ``050626NY``); the running
     per-session sequence is this count + 1. Counts on the ``signal_code`` column
     so a restart never resets the sequence (the persisted rows ARE the counter).
+
+    The product scope makes the counter PER-PRODUCT. Unscoped, the three
+    processes shared one sequence over a table they all write, so GC's second
+    signal of a session could be numbered ``5`` because ES and NQ had emitted
+    three between them — the gaps read as lost signals, and the number no longer
+    means "the Nth signal of this session on this product". Signal codes carry no
+    product component and do not need one: each product has its own Telegram
+    group, its own WS endpoint and its own bot, so the code is only ever read
+    inside a context that already fixes the product. Row identity stays the
+    ``signals.id`` autoincrement PK, which is globally unique regardless.
 
     Best-effort and defensive: a missing table or any query error logs a warning
     and returns 0 (sequence then restarts at 1 rather than breaking the loop).
@@ -194,7 +243,10 @@ async def count_signals_for_session(prefix: str) -> int:
                     await db.execute(
                         select(func.count())
                         .select_from(SignalModel)
-                        .where(SignalModel.signal_code.like(f"{prefix}%"))
+                        .where(
+                            SignalModel.signal_code.like(f"{prefix}%"),
+                            *product_scope(SignalModel.instrument, instrument),
+                        )
                     )
                 ).scalar_one()
             )
@@ -206,14 +258,18 @@ async def count_signals_for_session(prefix: str) -> int:
 _SESSION_PREFIX_RE = re.compile(r"^(\d{6}(?:ASIA|LON|NY|OFF))\d+$")
 
 
-async def list_signal_sessions(limit: int = 50) -> list[dict]:
-    """Distinct signal sessions (``DDMMYY``+abbrev groups), newest first.
+async def list_signal_sessions(limit: int = 50, instrument: str | None = None) -> list[dict]:
+    """Distinct signal sessions (``DDMMYY``+abbrev groups) for this product, newest first.
 
     ``signals`` has no session/date columns, so the grouping is derived by
     parsing ``signal_code`` (``DDMMYY`` + ASIA/LON/NY/OFF + sequence). Each
     entry is ``{session, count, latest}`` where ``latest`` is the
     most recent ``generated_at`` (ISO-8601). Powers the Signal Lab selector.
     Raises on real DB errors (not swallowed to ``[]``).
+
+    Product-scoped: each product process serves its own WS endpoint
+    (``/ws/gc``, ``/ws/es``, ``/ws/nq``), so an unscoped listing put all three
+    products' sessions — and their summed counts — behind every product's tab.
     """
     if not bd_ready():
         bd_degraded("list_signal_sessions")
@@ -223,7 +279,10 @@ async def list_signal_sessions(limit: int = 50) -> list[dict]:
             (
                 await db.execute(
                     select(SignalModel)
-                    .where(SignalModel.signal_code.isnot(None))
+                    .where(
+                        SignalModel.signal_code.isnot(None),
+                        *product_scope(SignalModel.instrument, instrument),
+                    )
                     .order_by(SignalModel.generated_at.desc())
                 )
             )
@@ -248,10 +307,14 @@ async def list_signal_sessions(limit: int = 50) -> list[dict]:
     return list(sessions.values())[:limit]
 
 
-async def list_signals(session: str, limit: int = 100) -> list[dict]:
-    """Recent signals for a session group (``signal_code`` prefix), newest
-    first, as row dicts. The caller normalizes to the wire summary shape
+async def list_signals(session: str, limit: int = 100, instrument: str | None = None) -> list[dict]:
+    """This product's recent signals for a session group (``signal_code`` prefix),
+    newest first, as row dicts. The caller normalizes to the wire summary shape
     (status read from the payload, not the row ``signal_type``).
+
+    Product-scoped for the same reason as :func:`list_signal_sessions`, and more
+    sharply: with a per-product sequence the same ``signal_code`` exists on more
+    than one product, so an unscoped list showed duplicate ids in one view.
     """
     if not bd_ready():
         bd_degraded("list_signals")
@@ -261,7 +324,10 @@ async def list_signals(session: str, limit: int = 100) -> list[dict]:
             (
                 await db.execute(
                     select(SignalModel)
-                    .where(SignalModel.signal_code.like(f"{session}%"))
+                    .where(
+                        SignalModel.signal_code.like(f"{session}%"),
+                        *product_scope(SignalModel.instrument, instrument),
+                    )
                     .order_by(SignalModel.generated_at.desc())
                     .limit(limit)
                 )
@@ -272,8 +338,13 @@ async def list_signals(session: str, limit: int = 100) -> list[dict]:
         return [_row_to_dict(r) for r in rows]
 
 
-async def get_signal_by_code(code: str) -> dict | None:
-    """Return the full signal row dict for a ``signal_code``, or None."""
+async def get_signal_by_code(code: str, instrument: str | None = None) -> dict | None:
+    """Return this product's full signal row dict for a ``signal_code``, or None.
+
+    Scoped because ``signal_code`` is not unique across products: the Signal Lab
+    detail view asking for ``060726NY3`` on the ES tab must not be served GC's
+    row because GC happened to write it later.
+    """
     if not bd_ready():
         bd_degraded("get_signal_by_code")
         return None
@@ -282,7 +353,10 @@ async def get_signal_by_code(code: str) -> dict | None:
             (
                 await db.execute(
                     select(SignalModel)
-                    .where(SignalModel.signal_code == code)
+                    .where(
+                        SignalModel.signal_code == code,
+                        *product_scope(SignalModel.instrument, instrument),
+                    )
                     .order_by(SignalModel.generated_at.desc())
                 )
             )
@@ -325,13 +399,16 @@ async def save_staging_signal(
     ``cycle_id`` / ``panel_id`` / ``signal_stream`` carry the specialist-runtime
     lineage (Phase 6d) when the signal was generated inside a specialist shadow
     cycle; all default ``None`` so the plain shadow path is unchanged.
+
+    The ``instrument`` fallback matches :func:`save_signal`: the active product's
+    root, never ``""``, so the row stays visible to product-scoped reads.
     """
     if not bd_ready():
         bd_degraded("save_staging_signal")
         return 0
     async with get_bd_session() as db:
         model = StagingSignalModel(
-            instrument=signal.get("instrument", ""),
+            instrument=signal.get("instrument") or get_active_product().root_symbol,
             signal_type=signal.get("signal_type", "NO_SIGNAL"),
             confidence=signal.get("confidence"),
             trigger=signal.get("trigger"),
@@ -353,8 +430,12 @@ async def update_staging_signal_payload(signal: dict) -> bool:
     """Re-persist a shadow signal's payload, keyed on its ``signal_code``.
 
     Mirror of :func:`update_signal_payload` operating on
-    :class:`StagingSignalModel`. Best-effort: returns ``True`` on a write,
-    ``False`` if no row matched or on any error.
+    :class:`StagingSignalModel`, product scope included — and it matters more
+    here, not less: ES and NQ run their emission in SHADOW, so this table is
+    where two of the three products actually live, and staging codes repeat by
+    design (a suppressed LONG/SHORT writes an attempt row but no signal row, so
+    the next signal reuses its sequence). Best-effort: returns ``True`` on a
+    write, ``False`` if no row matched or on any error.
     """
     signal_id = signal.get("id")
     if not isinstance(signal_id, str) or not signal_id:
@@ -368,7 +449,10 @@ async def update_staging_signal_payload(signal: dict) -> bool:
                 (
                     await db.execute(
                         select(StagingSignalModel)
-                        .where(StagingSignalModel.signal_code == signal_id)
+                        .where(
+                            StagingSignalModel.signal_code == signal_id,
+                            *product_scope(StagingSignalModel.instrument, signal.get("instrument")),
+                        )
                         .order_by(StagingSignalModel.generated_at.desc())
                     )
                 )
@@ -385,11 +469,14 @@ async def update_staging_signal_payload(signal: dict) -> bool:
         return False
 
 
-async def load_active_staging_signals(max_age_hours: int = 24) -> list[dict]:
-    """Return decoded ACTIVE shadow-signal payloads from ``staging_signals``.
+async def load_active_staging_signals(
+    max_age_hours: int = 24, instrument: str | None = None
+) -> list[dict]:
+    """Return this product's ACTIVE shadow-signal payloads from ``staging_signals``.
 
     Mirror of :func:`load_active_signals` operating on
-    :class:`StagingSignalModel`. Best-effort: any query/parse error yields ``[]``.
+    :class:`StagingSignalModel`, product scope included. Best-effort: any
+    query/parse error yields ``[]``.
     """
     cutoff = datetime.now(timezone.utc) - timedelta(hours=max_age_hours)
     if not bd_ready():
@@ -404,6 +491,7 @@ async def load_active_staging_signals(max_age_hours: int = 24) -> list[dict]:
                         .where(
                             StagingSignalModel.generated_at >= cutoff,
                             StagingSignalModel.signal_type.in_(("LONG", "SHORT")),
+                            *product_scope(StagingSignalModel.instrument, instrument),
                         )
                         .order_by(StagingSignalModel.generated_at.asc())
                     )
@@ -426,11 +514,14 @@ async def load_active_staging_signals(max_age_hours: int = 24) -> list[dict]:
     return payloads
 
 
-async def count_staging_signals_for_session(prefix: str) -> int:
-    """Count ``staging_signals`` whose ``signal_code`` starts with ``prefix``.
+async def count_staging_signals_for_session(prefix: str, instrument: str | None = None) -> int:
+    """Count THIS PRODUCT's ``staging_signals`` whose ``signal_code`` starts with ``prefix``.
 
     Mirror of :func:`count_signals_for_session` operating on
-    :class:`StagingSignalModel`. Best-effort: any query error returns 0.
+    :class:`StagingSignalModel`, so the shadow sequence is per-product too. Both
+    counters have to move together: ES and NQ emit through the shadow path, so
+    scoping only the live one would leave the collision in place for exactly the
+    two products that have it. Best-effort: any query error returns 0.
     """
     if not bd_ready():
         bd_degraded("count_staging_signals_for_session")
@@ -442,7 +533,10 @@ async def count_staging_signals_for_session(prefix: str) -> int:
                     await db.execute(
                         select(func.count())
                         .select_from(StagingSignalModel)
-                        .where(StagingSignalModel.signal_code.like(f"{prefix}%"))
+                        .where(
+                            StagingSignalModel.signal_code.like(f"{prefix}%"),
+                            *product_scope(StagingSignalModel.instrument, instrument),
+                        )
                     )
                 ).scalar_one()
             )
