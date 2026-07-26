@@ -96,7 +96,7 @@ parallel.
 | **D — structure** | U9 | ✅ U9 | Self-contained page surgery + two real bugs. |
 | **E — options** | U10, U11 | ✅ U10 ✅ U11 | 0DTE last-session + UOA truncation + the new bias-split analytic. |
 | **F — intel** | U12 | ✅ U12 | Specialists tab cache. |
-| **G — record** | U13, U14 | ✅ U13 | Rulings and newly-found defects into the register. |
+| **G — record** | U13, U14 | ✅ U13, ✅ U14 | Rulings and newly-found defects into the register. |
 
 **Model routing** (per the standing policy): plan at `max` (`opus-planner`) → implement at `high` →
 per-phase review at `xhigh` (`opus-phase-reviewer`) → **two-model council** (`opus-reviewer`) at the
@@ -636,7 +636,7 @@ the council's recommended alternative: **FADE followed by an opposite-direction 
 reversal signature. Record the ruling in `docs/work-inventory.md`'s decision log and open the build
 item there — it belongs to the emission programme, not this UI sprint.
 
-#### ✅ DONE — ruling recorded as **D74**, build item opened, no code (commit `<u13>`)
+#### ✅ DONE — ruling recorded as **D74**, build item opened, no code (commit `46af53d`)
 
 Both landed in `docs/work-inventory.md`: **D74** in the decision log, and a `not-started` item under
 `### Signal quality & regime`. Nothing was built — this is the live emission path.
@@ -669,6 +669,40 @@ item says shadow-and-count, not enforce.
 Also note for context, not as a defect: SNAP AGE reads GC 9794m (6.8d) vs ES 2720m / NQ 2956m
 (~Friday) — GC's ladder is the *stalest*, not the freshest, which is the opposite of the assumption
 that GC leads.
+
+#### ✅ DONE — written into `docs/bug-register-2026-07-24.md` (commit `<u14>`)
+
+Everything above was **re-measured against the running stack before it was written down**, and that
+changed the filing: three of the eight finds are existing entries, not new defects, and were folded
+into their owners rather than double-counted.
+
+| find as carried in | disposition |
+|---|---|
+| GC fossil ring — COB book, liquidity tape, product tile, SNAP AGE | **new → S46** (HIGH). One entry, four surfaces |
+| signal pins hidden while INVALIDATED | **new → S47** (MED, *needs an operator ruling*) |
+| `useOrderflowHistory` ungated hydrate | **new → S50**, filed already-resolved, for the pattern |
+| `mbp_snapshots` dead 18 days | **folded into S34** — same 2,045 rows, same 46-minute window on 07-08, re-confirmed unchanged |
+| ES `NET GEX` three orders out | **folded into B16** — measured at source, it *is* the missing index→futures conversion |
+| S43 undercounted / ES-NQ premise | **already amended in place** — S43 carries the 7-type count and the 2026-07-26 withdrawal |
+
+**Two finds nobody was looking for**, surfaced by the re-measurement rather than by the sprint:
+
+- **S48 (HIGH)** — the options snapshot queue is overflowing on **all three** products and the
+  magnitudes differ by three orders of magnitude: `dropped=` **GC 10 · NQ 8,000 · ES 13,000** in one
+  6-hour window **on a closed market**, ES still climbing ~1,000 per 2 minutes. Evict-oldest, so it is
+  load-shedding by design — but a global FIFO, so a thinly-updated strike can starve. Not diagnosed;
+  the GC↔ES spread is the lead. The Part 2b sweep could not have caught it: it ran cold-start → +20 min,
+  and the counter logs at 1/10/100 then every 1,000.
+- **S49 (MED)** — NQ's options snapshots land **only** inside a ~13:30–20:30 UTC band, every day,
+  while ES on the same CBOE provider covers 00:03–23:43. Friday: ES 42 rows `00:03→20:56`, GC 32 rows
+  `00:00→20:55`, **NQ 11 rows `13:31→17:02`**. Flagged with the check that would settle it (NDX may
+  simply not quote on the global session), not called a defect.
+
+Two register entries also got their open questions **closed by measurement**: **S21** asked whether the
+LLM fallbacks were carrying the load past DeepSeek's 402 — they are (43 × 402 in 6 h on NQ, every chain
+recovered via `alibaba/qwen3.7-plus` or OpenRouter free); and **S45** was still flagged *"not deployed"*
+— it is live, every container line now carries `level`/`logger`/`timestamp`, **including APScheduler's**,
+which is the only reason S49 could be dated at all.
 
 ---
 
