@@ -887,3 +887,311 @@ def test_caution_line_renders_raw_fractional_minutes():
     # truncation of the fractional value.
     d = _with_calendar(CalendarNext(name="CPI", minutes_until=12.5, impact="HIGH"))
     assert "CAUTION: CPI (HIGH) in 12.5 min" in d.digest_text
+
+
+# ── R1/R2/R4: short-side mirrors + the suppression paths (sheet §1.2). ────────
+#
+# Every assertion below is bound to tasks/mech-directive-build-sheet.md:
+#   :104  near = 3*level_grid; flow_short = flow_direction==SHORT and
+#         flow_agreement==COHERENT; archetype_d = carry.direction==flow_direction
+#         and options_regime=="MOMENTUM"
+#   :119  R1 "mirror short/support"
+#   :120  R2 "Mirror short"; eaten by absorption_event(BROKEN) OR sweep_event at
+#         that level (±level_grid) with age ≤ 900s; SUSPENDED when archetype_d
+#   :122  R4 SUSPENDED when archetype_d
+#   :128  a SUSPENDED rule is recorded in rules_fired but contributes no WAIT-class
+#   :172  dominant_side TIE/NONE takes the BALANCE path
+#   :200  STRONG = N≥3 and R1 not fired; WEAK = N==1; WAIT = unsuspended
+#         WAIT-class hit or N==0
+#
+# PARAMS (level_grid=2.0) ⇒ near = $6.00, level_grid band = ±$2.00. Price is
+# 2345.00 throughout, so the SHORT support band is [2339.00, 2345.00).
+
+
+def _short_flow(**kw) -> SynthInputs:
+    """Coherent SHORT flow, 3 aligned dims, price 2345.00, prior downtrend.
+
+    The prior trend agrees with the dominant side, so PT_opposes_dir is False
+    and reversal_candidate stays False (:114) — these cases isolate R1/R2.
+    """
+    defaults = dict(
+        dominant_side="SHORT",
+        short_dims=3,
+        flow_agreement="COHERENT",
+        flow_direction="SHORT",
+        findings={
+            "svi": mkf("svi", bias="SHORT", state="DRIFT_SHORT"),
+            "cumulative_delta": mkf("cumulative_delta", bias="SHORT", state="TRENDING"),
+        },
+        price=2345.0,
+        trend_1h="TRENDING_DOWN",
+    )
+    defaults.update(kw)
+    return base_inputs(**defaults)
+
+
+def _long_wall(level: float, **kw) -> SynthInputs:
+    """Coherent LONG flow with an ABSORPTION_WALL at ``level`` (RESISTANCE)."""
+    defaults = dict(
+        dominant_side="LONG",
+        long_dims=3,
+        flow_agreement="COHERENT",
+        flow_direction="LONG",
+        findings={
+            "svi": mkf("svi", bias="LONG", state="DRIFT_LONG"),
+            "cumulative_delta": mkf("cumulative_delta", bias="LONG", state="TRENDING"),
+            "liquidity": mkf(
+                "liquidity",
+                bias="SHORT",
+                state="ABSORPTION_WALL",
+                level=level,
+                role="RESISTANCE",
+            ),
+        },
+        price=2345.0,
+        trend_1h="TRENDING_UP",
+    )
+    defaults.update(kw)
+    return base_inputs(**defaults)
+
+
+def test_r1_fires_on_short_side_mirror():
+    """Sheet :119 mirror — flow_short + HELD absorption at SUPPORT inside the
+    near band BELOW price, age ≤ 1800s, is WAIT-class exactly as the long side is.
+    """
+    fires = synth(
+        _short_flow(
+            absorption_events=(
+                AbsorptionEvent(
+                    price=2342.0, role="support", age_seconds=60.0, outcome="HELD"
+                ),
+            )
+        )
+    )
+    assert any(r.startswith("R1") and "suspended" not in r for r in fires.rules_fired)
+    assert fires.conviction == "WAIT"  # :134 unsuspended WAIT-class ⇒ WAIT
+    assert fires.bias == "NEUTRAL"
+
+    # 2338.00 sits below price - near (2339.00): outside the band, R1 must not fire.
+    outside = synth(
+        _short_flow(
+            absorption_events=(
+                AbsorptionEvent(
+                    price=2338.0, role="support", age_seconds=60.0, outcome="HELD"
+                ),
+            )
+        )
+    )
+    assert not any(r.startswith("R1") for r in outside.rules_fired)
+    assert outside.conviction == "STRONG"  # :200 N==3 and R1 not fired
+
+    # Age 1801s exceeds the 1800s recency bound, inside the band.
+    stale = synth(
+        _short_flow(
+            absorption_events=(
+                AbsorptionEvent(
+                    price=2342.0, role="support", age_seconds=1801.0, outcome="HELD"
+                ),
+            )
+        )
+    )
+    assert not any(r.startswith("R1") for r in stale.rules_fired)
+
+    # Age EXACTLY 1800s — the bound is ``<=``, so this must still fire. Without
+    # this case a `<=` → `<` off-by-one passes the whole file.
+    at_bound = synth(
+        _short_flow(
+            absorption_events=(
+                AbsorptionEvent(
+                    price=2342.0, role="support", age_seconds=1800.0, outcome="HELD"
+                ),
+            )
+        )
+    )
+    assert any(r.startswith("R1") and "suspended" not in r for r in at_bound.rules_fired)
+
+
+def test_r2_fires_on_short_side_mirror():
+    """Sheet :120 mirror — flow_short + ABSORPTION_WALL at SUPPORT inside the
+    near band BELOW price is WAIT-class.
+    """
+    fires = synth(
+        _short_flow(
+            findings={
+                "svi": mkf("svi", bias="SHORT", state="DRIFT_SHORT"),
+                "cumulative_delta": mkf(
+                    "cumulative_delta", bias="SHORT", state="TRENDING"
+                ),
+                "liquidity": mkf(
+                    "liquidity",
+                    bias="LONG",
+                    state="ABSORPTION_WALL",
+                    level=2342.0,
+                    role="SUPPORT",
+                ),
+            }
+        )
+    )
+    assert any(r.startswith("R2") and "suspended" not in r for r in fires.rules_fired)
+    assert fires.conviction == "WAIT"
+
+    # Wall at 2336.00 is below price - near (2339.00) ⇒ no defense in front of flow.
+    outside = synth(
+        _short_flow(
+            findings={
+                "svi": mkf("svi", bias="SHORT", state="DRIFT_SHORT"),
+                "cumulative_delta": mkf(
+                    "cumulative_delta", bias="SHORT", state="TRENDING"
+                ),
+                "liquidity": mkf(
+                    "liquidity",
+                    bias="LONG",
+                    state="ABSORPTION_WALL",
+                    level=2336.0,
+                    role="SUPPORT",
+                ),
+            }
+        )
+    )
+    assert not any(r.startswith("R2") for r in outside.rules_fired)
+    assert outside.conviction == "STRONG"
+
+
+def test_r2_eaten_by_sweep_event():
+    """Sheet :120 — a sweep_event at the wall level (±level_grid) with age ≤ 900s
+    eats the defense, exactly like a BROKEN absorption print does.
+    """
+    eaten = synth(
+        _long_wall(2348.0, sweep_events=(SweepEvent(age_seconds=100.0, price=2348.0),))
+    )
+    assert not any(r.startswith("R2") for r in eaten.rules_fired)
+    assert eaten.regime == "CONTINUATION_UP"
+    assert eaten.conviction == "STRONG"
+
+    # 901s is outside the 900s recency bound ⇒ the wall still stands.
+    stale = synth(
+        _long_wall(2348.0, sweep_events=(SweepEvent(age_seconds=901.0, price=2348.0),))
+    )
+    assert any(r.startswith("R2") and "suspended" not in r for r in stale.rules_fired)
+    assert stale.conviction == "WAIT"
+
+    # 2351.00 is $3.00 from the wall — outside the ±level_grid ($2.00) band.
+    off_level = synth(
+        _long_wall(2348.0, sweep_events=(SweepEvent(age_seconds=100.0, price=2351.0),))
+    )
+    assert any(r.startswith("R2") and "suspended" not in r for r in off_level.rules_fired)
+    assert off_level.conviction == "WAIT"
+
+    # Both bounds are ``<=``, so the exact values must still EAT the defense.
+    # Without these two cases a `<=` → `<` off-by-one on either passes the file.
+    at_age_bound = synth(
+        _long_wall(2348.0, sweep_events=(SweepEvent(age_seconds=900.0, price=2348.0),))
+    )
+    assert not any(r.startswith("R2") for r in at_age_bound.rules_fired)
+
+    # 2350.00 is exactly ±level_grid ($2.00) from the wall.
+    at_grid_edge = synth(
+        _long_wall(2348.0, sweep_events=(SweepEvent(age_seconds=100.0, price=2350.0),))
+    )
+    assert not any(r.startswith("R2") for r in at_grid_edge.rules_fired)
+
+
+def test_r2_absent_when_wall_outside_near_band():
+    """Sheet :120 — an ABSORPTION_WALL beyond `near` is not defense in front of
+    flow, so R2 must not fire and the continuation read must survive intact.
+    """
+    d = synth(_long_wall(2360.0))  # price + near = 2351.00
+    assert not any(r.startswith("R2") for r in d.rules_fired)
+    assert d.regime == "CONTINUATION_UP"
+    assert d.conviction == "STRONG"
+
+
+def test_r4_suspended_by_archetype_d():
+    """Sheet :122 — R4 is SUSPENDED inside archetype D, contributing no WAIT-class
+    outcome (:128).
+
+    The suspension is only OBSERVABLE on the reversal path. R4's own precondition
+    is flow_agreement==INTERNAL_DISAGREE, which permanently closes cascade step 2
+    (:175 requires COHERENT), so a suspended R4 outside a reversal candidate still
+    lands on BALANCE ⇒ NEUTRAL/WAIT by :181. Step 1 (:174) has no COHERENT
+    requirement, so there the suspension decides WAIT vs a live REVERSAL read.
+    """
+
+    def r4_reversal(options_regime=None):
+        # dir==LONG, PT down, |REV| >= 1 (large_trades ABSORBED) ⇒ reversal
+        # candidate (:114). flow_direction LONG matches the carry, so MOMENTUM
+        # is the only remaining archetype_d term (:104).
+        return base_inputs(
+            dominant_side="LONG",
+            long_dims=1,
+            flow_agreement="INTERNAL_DISAGREE",
+            flow_direction="LONG",
+            findings={
+                "svi": mkf("svi", bias="LONG", state="DRIFT_LONG"),
+                "large_trades": mkf("large_trades", bias="LONG", state="ABSORBED"),
+            },
+            price=2345.0,
+            trend_1h="TRENDING_DOWN",
+            options_regime=options_regime,
+        )
+
+    suspended = synth(r4_reversal(options_regime="MOMENTUM"), SqueezeCarry("LONG"))
+    assert any(r.startswith("R4") and "suspended" in r for r in suspended.rules_fired)
+    assert suspended.regime == "REVERSAL_BOTTOM"  # :174 candidate selects REVERSAL
+    assert suspended.bias == "LONG"
+    assert suspended.conviction == "WEAK"  # :200 N==1, no unsuspended WAIT-class
+
+    # Not archetype D ⇒ R4 is WAIT-class ⇒ :174's "unless another unsuspended
+    # WAIT-class rule fired" preempts the reversal read entirely.
+    unsuspended = synth(r4_reversal(), SqueezeCarry("LONG"))
+    assert any(
+        r.startswith("R4") and "suspended" not in r for r in unsuspended.rules_fired
+    )
+    assert unsuspended.regime == "BALANCE"
+    assert unsuspended.conviction == "WAIT"
+
+    # Off the reversal path the suspension is recorded but cannot change the
+    # outcome — :181 pins BALANCE to WAIT "always in v1 for determinism" even
+    # with an N==1 lean. Pinned so a future WEAK-lean change is a deliberate one.
+    cosmetic = synth(
+        base_inputs(
+            dominant_side="LONG",
+            long_dims=1,
+            flow_agreement="INTERNAL_DISAGREE",
+            flow_direction="LONG",
+            findings={"svi": mkf("svi", bias="LONG", state="DRIFT_LONG")},
+            price=2345.0,
+            options_regime="MOMENTUM",
+        ),
+        SqueezeCarry("LONG"),
+    )
+    assert any(r.startswith("R4") and "suspended" in r for r in cosmetic.rules_fired)
+    assert cosmetic.regime == "BALANCE"
+    assert cosmetic.conviction == "WAIT"
+    assert cosmetic.dimensions_aligned == 0
+
+
+def test_non_directional_dominant_takes_balance_path():
+    """Sheet :172 — a TIE/NONE dominant side takes the BALANCE path, and :200
+    makes N==0 a WAIT conviction. This also exercises dims_for() on a
+    non-directional side, which R4's predicate (:122) evaluates.
+    """
+    for side in ("TIE", "NONE"):
+        d = synth(
+            base_inputs(
+                dominant_side=side,
+                flow_agreement="INTERNAL_DISAGREE",
+                flow_direction="NEUTRAL",
+                findings={"svi": mkf("svi", bias="LONG", state="DRIFT_LONG")},
+                price=2345.0,
+            )
+        )
+        assert d.regime == "BALANCE", side
+        assert d.bias == "NEUTRAL", side
+        assert d.conviction == "WAIT", side
+        assert d.dimensions_aligned == 0, side
+        # The sheet does not spell out dims_for() on a non-directional side, but
+        # :179 and :200 both fix a non-directional read at N=0. Binding that
+        # convention here: 0 < 2, so R4's predicate (:122) holds and the rule is
+        # recorded. Without this the 0-fallback is unobservable in the output.
+        assert any(r.startswith("R4") for r in d.rules_fired), side
