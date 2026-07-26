@@ -3,7 +3,6 @@ from types import SimpleNamespace
 
 from booksmart.core.types import BBOEvent
 from booksmart.feeds.rithmic.order_book import OrderBook
-from booksmart.killzones.scheduler import PreKillzoneBriefRun
 from booksmart.main import (
     _HOURLY_MARKET_BRIEF_CRON_HOURS,
     _broadcast_liquidity_posts,
@@ -16,14 +15,11 @@ from booksmart.main import (
     _current_gc_session_open,
     _has_new_svi_update,
     _hilo_recompute_due,
-    _missing_pre_killzone_brief_runs,
     _market_data_broadcasts_allowed,
     _normalize_manual_brief_trigger_reason,
-    _pre_killzone_due_runs_for_today,
     _record_specialist_live_pipeline_skip,
     _snapshot_due,
     _staleness_banner,
-    _startup_recovery_windows,
     _volume_profile_recovery_coverage,
     _weekly_market_brief_due,
 )
@@ -37,47 +33,41 @@ def test_snapshot_due_is_immediately_true_when_never_sent():
     assert _snapshot_due(
         last_sent=None,
         now=_utc(10, 0),
-        killzone_active=False,
-        killzone_interval_seconds=600,
-        outside_killzone_interval_seconds=1800,
+        market_open=True,
+        interval_seconds=600,
     )
 
 
-def test_svi_snapshot_due_inside_killzone_after_ten_minutes():
+def test_snapshot_due_is_false_whenever_the_market_is_closed():
+    # The market gate wins over both the never-sent case and an elapsed interval.
+    assert not _snapshot_due(
+        last_sent=None,
+        now=_utc(10, 0),
+        market_open=False,
+        interval_seconds=600,
+    )
+    assert not _snapshot_due(
+        last_sent=_utc(10, 0),
+        now=_utc(12, 0),
+        market_open=False,
+        interval_seconds=600,
+    )
+
+
+def test_snapshot_due_only_once_the_interval_has_fully_elapsed():
     last_sent = _utc(10, 0)
 
     assert not _snapshot_due(
         last_sent=last_sent,
         now=last_sent + timedelta(minutes=9, seconds=59),
-        killzone_active=True,
-        killzone_interval_seconds=600,
-        outside_killzone_interval_seconds=1800,
+        market_open=True,
+        interval_seconds=600,
     )
     assert _snapshot_due(
         last_sent=last_sent,
         now=last_sent + timedelta(minutes=10),
-        killzone_active=True,
-        killzone_interval_seconds=600,
-        outside_killzone_interval_seconds=1800,
-    )
-
-
-def test_snapshot_due_outside_killzone_after_thirty_minutes():
-    last_sent = _utc(10, 0)
-
-    assert not _snapshot_due(
-        last_sent=last_sent,
-        now=last_sent + timedelta(minutes=29, seconds=59),
-        killzone_active=False,
-        killzone_interval_seconds=300,
-        outside_killzone_interval_seconds=1800,
-    )
-    assert _snapshot_due(
-        last_sent=last_sent,
-        now=last_sent + timedelta(minutes=30),
-        killzone_active=False,
-        killzone_interval_seconds=300,
-        outside_killzone_interval_seconds=1800,
+        market_open=True,
+        interval_seconds=600,
     )
 
 
@@ -248,28 +238,14 @@ async def test_record_specialist_live_pipeline_skip_records_attempt(monkeypatch)
     assert attempt_id == 123
     assert captured["instrument"] == "GCM6"
     assert captured["outcome"] == "PIPELINE_ERROR"
-    assert captured["killzone"] == "H14"
     assert captured["signal_type"] == "NO_SIGNAL"
     assert captured["error_class"] == "NO_CURRENT_SPECIALIST_BIAS"
     assert captured["macro_brief_failed"] is True
     assert captured["created_at"] == slot_at
     assert captured["context"]["specialist_bias"]["cycle_id"] == "cycle-1"
-
-
-def test_startup_recovery_windows_keep_delta_filter_and_session_anchor_vp():
-    now = datetime(2026, 6, 7, 22, 30, tzinfo=timezone.utc)
-    killzone_anchor = datetime(2026, 6, 7, 22, 0, tzinfo=timezone.utc)
-
-    fetch_start, delta_start, vp_session_open = _startup_recovery_windows(
-        now, killzone_anchor
-    )
-
-    assert fetch_start == datetime(2026, 6, 7, 21, 0, tzinfo=timezone.utc)
-    assert delta_start == datetime(2026, 6, 7, 21, 0, tzinfo=timezone.utc)
-    assert vp_session_open == datetime(2026, 6, 7, 22, 0, tzinfo=timezone.utc)
-    bar_before_session = datetime(2026, 6, 7, 21, 30, tzinfo=timezone.utc)
-    assert bar_before_session >= delta_start
-    assert bar_before_session < vp_session_open
+    # The snapshot's killzone is no longer a column on the attempt — it rides
+    # inside the context blob, which is the only place it survives now.
+    assert captured["context"]["specialist_bias"]["source_killzone"] == "H14"
 
 
 def test_volume_profile_recovery_coverage_marks_full_session():
@@ -358,103 +334,6 @@ def test_missing_ai_role_providers_ignores_blank_inherited_roles():
         registered_providers=("deepseek",),
     ) == []
 
-
-def test_pre_killzone_due_runs_for_today_filters_to_due_runs(monkeypatch):
-    now = datetime(2026, 5, 1, 12, 0, tzinfo=timezone.utc)
-    runs = [
-        PreKillzoneBriefRun(
-            killzone="NY1",
-            run_at=datetime(2026, 5, 1, 10, 57, tzinfo=timezone.utc),
-            killzone_start=datetime(2026, 5, 1, 11, 0, tzinfo=timezone.utc),
-        ),
-        PreKillzoneBriefRun(
-            killzone="NY2",
-            run_at=datetime(2026, 5, 1, 12, 37, tzinfo=timezone.utc),
-            killzone_start=datetime(2026, 5, 1, 12, 40, tzinfo=timezone.utc),
-        ),
-        # ASIA2 run_at is previous UTC day but same source-TZ day (UTC+2)
-        PreKillzoneBriefRun(
-            killzone="ASIA2",
-            run_at=datetime(2026, 4, 30, 22, 27, tzinfo=timezone.utc),
-            killzone_start=datetime(2026, 4, 30, 22, 30, tzinfo=timezone.utc),
-        ),
-        # ASIA run from two source-TZ days ago should still be excluded
-        PreKillzoneBriefRun(
-            killzone="ASIA1",
-            run_at=datetime(2026, 4, 29, 21, 55, tzinfo=timezone.utc),
-            killzone_start=datetime(2026, 4, 29, 22, 0, tzinfo=timezone.utc),
-        ),
-    ]
-
-    monkeypatch.setattr("booksmart.killzones.scheduler.get_pre_killzone_brief_runs", lambda *args, **kwargs: runs)
-
-    due_runs = _pre_killzone_due_runs_for_today(now)
-
-    # ASIA2 is now included: its run_at (Apr 30 22:27 UTC = May 1 00:27 UTC+2)
-    # shares the same source-TZ date as now (May 1 12:00 UTC = May 1 14:00 UTC+2).
-    # ASIA1 from Apr 29 is excluded (different source-TZ day).
-    assert [run.killzone for run in due_runs] == ["NY1", "ASIA2"]
-
-
-def test_pre_killzone_due_runs_includes_cross_day_asia_without_monkeypatch():
-    """Regression: real scheduler must return ASIA runs whose run_at falls
-    on the previous UTC day but whose killzone_start belongs to the current
-    source-TZ (UTC+2) day.  Previous code started the probe window at UTC
-    midnight, which excluded these runs before the date filter saw them."""
-    # Friday 00:10 UTC = Friday 02:10 UTC+2.  ASIA1 for this source day
-    # starts at Thu 22:00 UTC (00:00 UTC+2 Fri), brief at Thu 21:55 UTC.
-    now = datetime(2026, 5, 1, 0, 10, tzinfo=timezone.utc)
-
-    due = _pre_killzone_due_runs_for_today(now)
-
-    asia1 = [r for r in due if r.killzone == "ASIA1"]
-    assert len(asia1) == 1, f"ASIA1 must be included; got killzones: {[r.killzone for r in due]}"
-    assert asia1[0].run_at.day == 30  # run_at on previous UTC day (Apr 30)
-    assert asia1[0].killzone_start.hour == 22  # 22:00 UTC
-
-
-def test_missing_pre_killzone_brief_runs_detects_unsaved_killzones():
-    expected_runs = [
-        PreKillzoneBriefRun(
-            killzone="LON1",
-            run_at=datetime(2026, 5, 1, 4, 27, tzinfo=timezone.utc),
-            killzone_start=datetime(2026, 5, 1, 4, 30, tzinfo=timezone.utc),
-        ),
-        PreKillzoneBriefRun(
-            killzone="NY2",
-            run_at=datetime(2026, 5, 1, 11, 37, tzinfo=timezone.utc),
-            killzone_start=datetime(2026, 5, 1, 11, 40, tzinfo=timezone.utc),
-        ),
-    ]
-    briefs_for_date = [
-        {"killzone": "NY2", "generated_at": datetime(2026, 5, 1, 11, 37, tzinfo=timezone.utc)},
-        {"killzone": "WEEKLY", "is_weekly": True},
-    ]
-
-    missing = _missing_pre_killzone_brief_runs(expected_runs, briefs_for_date)
-
-    assert [run.killzone for run in missing] == ["LON1"]
-
-
-def test_missing_pre_killzone_brief_runs_ignores_stale_yesterday_brief():
-    """Yesterday's same-named killzone brief should not suppress today's run."""
-    expected_runs = [
-        PreKillzoneBriefRun(
-            killzone="ASIA1",
-            run_at=datetime(2026, 5, 2, 21, 55, tzinfo=timezone.utc),
-            killzone_start=datetime(2026, 5, 2, 22, 0, tzinfo=timezone.utc),
-        ),
-    ]
-    briefs_for_date = [
-        {
-            "killzone": "ASIA1",
-            "generated_at": datetime(2026, 5, 1, 21, 55, tzinfo=timezone.utc),
-        },
-    ]
-
-    missing = _missing_pre_killzone_brief_runs(expected_runs, briefs_for_date)
-
-    assert [run.killzone for run in missing] == ["ASIA1"]
 
 
 def test_normalize_manual_brief_reason_uses_default_for_blank_input():

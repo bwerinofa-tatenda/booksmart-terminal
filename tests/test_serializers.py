@@ -16,9 +16,6 @@ from booksmart.core.types import (
     HedgingDirection,
     HedgingPressureUpdate,
     HedgingRegime,
-    Killzone,
-    KillzoneActivated,
-    KillzoneDeactivated,
     LiquidityKeyLevelEvent,
     LiquidityMarkerEvent,
     MarketBriefEvent,
@@ -484,36 +481,6 @@ class TestMarketBriefEventSerializer:
         assert result["timestamp"] == "2025-03-30T10:15:30"
 
 
-class TestKillzoneActivatedSerializer:
-    def test_serialize_killzone_activated(self):
-        event = KillzoneActivated(
-            killzone=Killzone.NY1,
-            timestamp=datetime(2025, 3, 30, 13, 30, 0),
-            start="13:30",
-            end="15:00",
-        )
-        result = serialize(event)
-
-        assert result["eventType"] == "KILLZONE_ACTIVATED"
-        assert result["killzone"] == "NY1"
-        assert result["timestamp"] == "2025-03-30T13:30:00"
-        assert result["start"] == "13:30"
-        assert result["end"] == "15:00"
-
-
-class TestKillzoneDeactivatedSerializer:
-    def test_serialize_killzone_deactivated(self):
-        event = KillzoneDeactivated(
-            killzone=Killzone.LON1,
-            timestamp=datetime(2025, 3, 30, 10, 0, 0),
-        )
-        result = serialize(event)
-
-        assert result["eventType"] == "KILLZONE_DEACTIVATED"
-        assert result["killzone"] == "LON1"
-        assert result["timestamp"] == "2025-03-30T10:00:00"
-
-
 class TestMarketHolidayEventSerializer:
     def test_serialize_market_holiday_event(self):
         event = MarketHolidayEvent(
@@ -565,7 +532,6 @@ class TestSignalGeneratedFullSerializer:
             "stop_loss": 3040.0,
             "status": "ACTIVE",
             "bias_reasoning": "Strong bullish momentum with absorption at support",
-            "killzone": "NY1",
             "ai_provider": "deepseek",
             "ai_model": "deepseek-v4-pro",
         }
@@ -587,7 +553,6 @@ class TestSignalGeneratedFullSerializer:
         assert result["stop_loss"] == 3040.0
         assert result["status"] == "ACTIVE"
         assert result["bias_reasoning"] == "Strong bullish momentum with absorption at support"
-        assert result["killzone"] == "NY1"
         assert result["ai_provider"] == "deepseek"
         assert result["ai_model"] == "deepseek-v4-pro"
         assert len(result["targets"]) == 2
@@ -617,8 +582,8 @@ class TestSignalGeneratedFullSerializer:
     def test_serialize_signal_generated_with_null_fields_in_full_signal(self):
         """Test that null values in full_signal don't break serialization.
 
-        The orchestrator's _parse_signal_response can produce entry_price=None,
-        stop_loss=None, killzone=None. The serializer must handle these safely.
+        The orchestrator's _parse_signal_response can produce entry_price=None
+        and stop_loss=None. The serializer must handle these safely.
         """
         full_signal = {
             "id": 7,
@@ -630,7 +595,6 @@ class TestSignalGeneratedFullSerializer:
             "stop_loss": None,
             "status": None,
             "bias_reasoning": "Strong bearish divergence",
-            "killzone": None,
             "ai_provider": None,
             "ai_model": None,
         }
@@ -649,7 +613,6 @@ class TestSignalGeneratedFullSerializer:
         assert result["stop_loss"] is None
         # None coerced to safe defaults via `or` pattern
         assert result["status"] == "ACTIVE"
-        assert result["killzone"] == ""
         assert result["ai_provider"] == ""
         assert result["ai_model"] == ""
         # Timestamp should have +00:00 stripped
@@ -715,14 +678,19 @@ class TestSignalCreatedPayloadRegression:
         "stop_loss",
         "status",
         "bias_reasoning",
-        "killzone",
         "ai_provider",
         "ai_model",
         "confidence",
     }
 
     def test_full_signal_payload_has_all_card_fields(self):
-        """Full-signal path must emit every field the AI signals card renders."""
+        """Full-signal path must emit every field the AI signals card renders.
+
+        The ``killzone`` in the input is deliberate: the orchestrator payload may
+        still carry it, but it is NOT part of the wire contract (the v2 card reads
+        no such field — frontend/src/features/intel/signalCard.ts), so the exact
+        key-set assertion below doubles as a pin that it is dropped, not forwarded.
+        """
         full_signal = {
             "id": 99,
             "instrument": "GCM6",
@@ -774,7 +742,6 @@ class TestSignalCreatedPayloadRegression:
             "stop_loss": None,
             "status": None,
             "bias_reasoning": "",
-            "killzone": None,
             "ai_provider": None,
             "ai_model": None,
         }
@@ -787,7 +754,6 @@ class TestSignalCreatedPayloadRegression:
         )
         result = serialize(event)
         assert result["status"] == "ACTIVE"
-        assert isinstance(result["killzone"], str)
         assert isinstance(result["ai_provider"], str)
         assert isinstance(result["ai_model"], str)
 
@@ -803,7 +769,6 @@ class TestSignalCreatedPayloadRegression:
             "stop_loss": 2790.0,
             "status": "ACTIVE",
             "bias_reasoning": "",
-            "killzone": "NY1",
             "ai_provider": "claude",
             "ai_model": "x",
         }
@@ -868,8 +833,6 @@ class TestSerializerRegistry:
             "SIGNAL_CREATED",
             "SIGNAL_UPDATED",
             "MARKET_BRIEF",
-            "KILLZONE_ACTIVATED",
-            "KILLZONE_DEACTIVATED",
             "MARKET_HOLIDAY",
             "UOA",
         }
@@ -923,8 +886,6 @@ class TestSerializerRegistry:
             SignalGenerated(1, "GCM5", "LONG", datetime.now()),
             SignalUpdated(1, "CONFIRMATION", datetime.now()),
             MarketBriefEvent("Brief content", datetime.now()),
-            KillzoneActivated(Killzone.NY1, datetime.now()),
-            KillzoneDeactivated(Killzone.NY1, datetime.now()),
             MarketHolidayEvent(
                 "2025-04-18", "Good Friday", "CLOSED", "US markets closed for Good Friday"
             ),

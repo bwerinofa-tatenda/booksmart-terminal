@@ -1,9 +1,13 @@
-"""Sprint 3 Phase 4: Regression tests for killzone scheduler DST detection and schedule.
+"""Regression tests for what survives of the killzone scheduler.
 
-Tests verify:
-1. _is_dst_active() produces correct results at DST boundary timestamps
-2. KILLZONES dict times match the frontend KILLZONE_SCHEDULE
-3. get_current_killzone() correctly applies DST offset at boundaries
+The per-killzone schedule (KILLZONES, get_current_killzone, get_next_killzone,
+get_most_recent_killzone_start/end) was narrowed into the four-session model, so
+the tests for those symbols went with them. What remains:
+
+1. ``_is_dst_active()`` at DST boundary timestamps — still the frontend's twin
+2. ``KillzoneScheduler.get_current_session()`` at its four UTC boundaries
+3. ``session_group_window_utc()`` — the frozen spans the hi/lo calibration reads
+4. ``recent_trading_dates()`` — weekend/holiday skipping
 """
 
 from __future__ import annotations
@@ -11,14 +15,11 @@ from __future__ import annotations
 from datetime import date, datetime, timezone
 from unittest.mock import patch as _patch
 
+import pytest
+
 from booksmart.killzones.scheduler import (
-    KILLZONES,
     KillzoneScheduler,
     _is_dst_active,
-    _killzone_datetime_utc,
-    _parse_time,
-    get_most_recent_killzone_end,
-    get_most_recent_killzone_start,
     recent_trading_dates,
     session_group_window_utc,
 )
@@ -104,474 +105,82 @@ class TestDSTDetection:
         assert not _is_dst_active(dt)
 
 
-# ── Phase 4b — Killzone Schedule Alignment ────────────────────────────────────
+# ── Current session (four-session model) ──────────────────────────────────────
 
 
-class TestKillzoneSchedule:
-    """Verify KILLZONES dict has correct UTC+2 source times."""
+class TestGetCurrentSession:
+    """``KillzoneScheduler.get_current_session()`` at its four UTC boundaries.
 
-    def test_all_expected_killzones_present(self):
-        """Every killzone the frontend knows about must exist in the backend dict."""
-        expected = {"ASIA1", "ASIA2", "ASIA3", "LON1", "LON2", "LON3", "LON4",
-                    "NY1", "NY2", "NY3", "NY4", "NY5", "NY6", "NY7"}
-        assert expected == set(KILLZONES.keys())
-
-    def test_lon1_standard_times(self):
-        """LON1 source schedule remains 06:30–07:25 in UTC+2 definitions."""
-        start, end = KILLZONES["LON1"]
-        assert start == "06:30"
-        assert end == "07:25"
-
-    def test_lon1_utc_plus_2_conversion(self):
-        """LON1 converts to 04:30 UTC from UTC+2 source definitions."""
-        start, _ = KILLZONES["LON1"]
-        parsed = _parse_time(start)
-        assert parsed.hour == 4
-        assert parsed.minute == 30
-
-    def test_ny2_standard_times(self):
-        """NY2 source schedule remains 13:40–14:30 in UTC+2 definitions."""
-        start, end = KILLZONES["NY2"]
-        assert start == "13:40"
-        assert end == "14:30"
-
-    def test_ny2_utc_plus_2_conversion(self):
-        """NY2 converts to 11:40 UTC from UTC+2 source definitions."""
-        start, _ = KILLZONES["NY2"]
-        parsed = _parse_time(start)
-        assert parsed.hour == 11
-        assert parsed.minute == 40
-
-    def test_asia1_converts_from_utc_plus_2_and_wraps_day(self):
-        """ASIA1 00:00 UTC+2 converts to 22:00 UTC on the prior UTC day."""
-        start, _ = KILLZONES["ASIA1"]
-        parsed = _parse_time(start)
-        assert parsed.hour == 22
-        assert parsed.minute == 0
-
-    def test_asia3_standard_times(self):
-        """ASIA3 source schedule is 03:40-04:40 in UTC+2 definitions."""
-        start, end = KILLZONES["ASIA3"]
-        assert start == "03:40"
-        assert end == "04:40"
-
-    def test_asia3_utc_plus_2_conversion(self):
-        """ASIA3 converts to 01:40 UTC from UTC+2 source definitions."""
-        start, _ = KILLZONES["ASIA3"]
-        parsed = _parse_time(start)
-        assert parsed.hour == 1
-        assert parsed.minute == 40
-
-    def test_ny5_standard_times(self):
-        """NY5 (formerly LONCLOSE) source schedule is 16:40-17:30 in UTC+2 definitions."""
-        start, end = KILLZONES["NY5"]
-        assert start == "16:40"
-        assert end == "17:30"
-
-    def test_ny5_utc_plus_2_conversion(self):
-        """NY5 (formerly LONCLOSE) converts to 14:40 UTC from UTC+2 source definitions."""
-        start, _ = KILLZONES["NY5"]
-        parsed = _parse_time(start)
-        assert parsed.hour == 14
-        assert parsed.minute == 40
-
-    def test_no_killzone_windows_overlap(self):
-        """No two killzone windows overlap in the UTC+2 source schedule.
-
-        Each window is [start, end] in UTC+2 minutes-since-midnight; sorted by
-        start, every window must end strictly before the next one begins.
-        """
-        def _minutes(value: str) -> int:
-            hour_str, minute_str = value.split(":")
-            return int(hour_str) * 60 + int(minute_str)
-
-        windows = sorted(
-            ((_minutes(start), _minutes(end)) for start, end in KILLZONES.values()),
-            key=lambda window: window[0],
-        )
-        for (start, end), (next_start, _next_end) in zip(windows, windows[1:]):
-            assert end < next_start, (
-                f"window ending at {end} overlaps the next starting at {next_start}"
-            )
-
-    def test_asia3_sits_in_asia2_to_lon1_gap(self):
-        """ASIA3 starts after ASIA2 ends and ends before LON1 starts (UTC+2)."""
-        def _minutes(value: str) -> int:
-            hour_str, minute_str = value.split(":")
-            return int(hour_str) * 60 + int(minute_str)
-
-        asia2_end = _minutes(KILLZONES["ASIA2"][1])
-        asia3_start = _minutes(KILLZONES["ASIA3"][0])
-        asia3_end = _minutes(KILLZONES["ASIA3"][1])
-        lon1_start = _minutes(KILLZONES["LON1"][0])
-        assert asia2_end < asia3_start
-        assert asia3_end < lon1_start
-
-    def test_ny5_sits_in_ny4_to_ny6_gap(self):
-        """NY5 (formerly LONCLOSE) starts after NY4 ends and ends before NY6 starts (UTC+2)."""
-        def _minutes(value: str) -> int:
-            hour_str, minute_str = value.split(":")
-            return int(hour_str) * 60 + int(minute_str)
-
-        ny4_end = _minutes(KILLZONES["NY4"][1])
-        ny5_start = _minutes(KILLZONES["NY5"][0])
-        ny5_end = _minutes(KILLZONES["NY5"][1])
-        ny6_start = _minutes(KILLZONES["NY6"][0])
-        assert ny4_end < ny5_start
-        assert ny5_end < ny6_start
-
-
-# ── Phase 4c — get_current_killzone DST boundary ──────────────────────────────
-
-
-class TestGetCurrentKillzoneDST:
-    """Integration: scheduler correctly reports active killzone at DST boundaries."""
-
-    scheduler = KillzoneScheduler()
-
-    @staticmethod
-    def _fake_now(year: int, month: int, day: int, hour: int, minute: int = 0) -> datetime:
-        return datetime(year, month, day, hour, minute, tzinfo=timezone.utc)
-
-    def test_lon1_active_during_standard_time(self):
-        """LON1 is active at 04:35 UTC in standard time (UTC+2 source converted)."""
-        fake_now = self._fake_now(2026, 1, 15, 4, 35)
-        with _patch("booksmart.killzones.scheduler.datetime", wraps=datetime) as mock_dt:
-            mock_dt.now.return_value = fake_now
-            result = self.scheduler.get_current_killzone()
-        assert result is not None
-        assert result["name"] == "LON1"
-
-    def test_lon1_active_during_dst_at_dst_adjusted_time(self):
-        """During DST, LON1 still follows the UTC+2 source schedule."""
-        fake_now = self._fake_now(2026, 7, 15, 4, 45)
-        with _patch("booksmart.killzones.scheduler.datetime", wraps=datetime) as mock_dt:
-            mock_dt.now.return_value = fake_now
-            result = self.scheduler.get_current_killzone()
-        assert result is not None
-        assert result["name"] == "LON1"
-
-    def test_lon1_not_active_during_dst_at_standard_start_time(self):
-        """LON1 is not active before its UTC+2 source-time conversion."""
-        fake_now = self._fake_now(2026, 7, 15, 4, 25)
-        with _patch("booksmart.killzones.scheduler.datetime", wraps=datetime) as mock_dt:
-            mock_dt.now.return_value = fake_now
-            result = self.scheduler.get_current_killzone()
-        assert result is None or result["name"] != "LON1"
-
-    def test_lon1_not_active_after_end_standard(self):
-        """Standard time: LON1 ends at 05:25 UTC. At 05:30 UTC it should NOT be active."""
-        fake_now = self._fake_now(2026, 1, 15, 5, 30)
-        with _patch("booksmart.killzones.scheduler.datetime", wraps=datetime) as mock_dt:
-            mock_dt.now.return_value = fake_now
-            result = self.scheduler.get_current_killzone()
-        assert result is None or result["name"] != "LON1"
-
-    def test_saturday_closed_market_has_no_active_killzone(self):
-        fake_now = self._fake_now(2026, 5, 2, 11, 45)
-        with _patch("booksmart.killzones.scheduler.datetime", wraps=datetime) as mock_dt:
-            mock_dt.now.return_value = fake_now
-            result = self.scheduler.get_current_killzone()
-        assert result is None
-
-    def test_asia3_active_during_standard_time(self):
-        """ASIA3 (03:40-04:40 UTC+2 = 01:40-02:40 UTC) is active at 02:00 UTC."""
-        fake_now = self._fake_now(2026, 1, 15, 2, 0)
-        with _patch("booksmart.killzones.scheduler.datetime", wraps=datetime) as mock_dt:
-            mock_dt.now.return_value = fake_now
-            result = self.scheduler.get_current_killzone()
-        assert result is not None
-        assert result["name"] == "ASIA3"
-
-    def test_asia3_active_during_dst(self):
-        """During DST, ASIA3 still follows the UTC+2 source schedule (02:00 UTC)."""
-        fake_now = self._fake_now(2026, 7, 15, 2, 0)
-        with _patch("booksmart.killzones.scheduler.datetime", wraps=datetime) as mock_dt:
-            mock_dt.now.return_value = fake_now
-            result = self.scheduler.get_current_killzone()
-        assert result is not None
-        assert result["name"] == "ASIA3"
-
-    def test_no_killzone_in_asia2_to_asia3_gap(self):
-        """At 01:00 UTC, after ASIA2 ends (00:50 UTC) and before ASIA3 (01:40 UTC)."""
-        fake_now = self._fake_now(2026, 1, 15, 1, 0)
-        with _patch("booksmart.killzones.scheduler.datetime", wraps=datetime) as mock_dt:
-            mock_dt.now.return_value = fake_now
-            result = self.scheduler.get_current_killzone()
-        assert result is None
-
-    def test_no_killzone_in_asia3_to_lon1_gap(self):
-        """At 03:00 UTC, after ASIA3 ends (02:40 UTC) and before LON1 (04:30 UTC)."""
-        fake_now = self._fake_now(2026, 1, 15, 3, 0)
-        with _patch("booksmart.killzones.scheduler.datetime", wraps=datetime) as mock_dt:
-            mock_dt.now.return_value = fake_now
-            result = self.scheduler.get_current_killzone()
-        assert result is None
-
-    def test_ny5_active_during_standard_time(self):
-        """NY5 (formerly LONCLOSE; 16:40-17:30 UTC+2 = 14:40-15:30 UTC) is active at 15:00 UTC."""
-        fake_now = self._fake_now(2026, 1, 15, 15, 0)
-        with _patch("booksmart.killzones.scheduler.datetime", wraps=datetime) as mock_dt:
-            mock_dt.now.return_value = fake_now
-            result = self.scheduler.get_current_killzone()
-        assert result is not None
-        assert result["name"] == "NY5"
-
-    def test_ny5_active_during_dst(self):
-        """During DST, NY5 (formerly LONCLOSE) still follows the UTC+2 source schedule (15:00 UTC)."""
-        fake_now = self._fake_now(2026, 7, 15, 15, 0)
-        with _patch("booksmart.killzones.scheduler.datetime", wraps=datetime) as mock_dt:
-            mock_dt.now.return_value = fake_now
-            result = self.scheduler.get_current_killzone()
-        assert result is not None
-        assert result["name"] == "NY5"
-
-    def test_no_killzone_in_ny4_to_ny5_gap(self):
-        """At 14:30 UTC, after NY4 ends (14:20 UTC) and before NY5 (14:40 UTC)."""
-        fake_now = self._fake_now(2026, 1, 15, 14, 30)
-        with _patch("booksmart.killzones.scheduler.datetime", wraps=datetime) as mock_dt:
-            mock_dt.now.return_value = fake_now
-            result = self.scheduler.get_current_killzone()
-        assert result is None
-
-    def test_no_killzone_in_ny5_to_ny6_gap(self):
-        """At 16:00 UTC, after NY5 ends (15:30 UTC) and before NY6 (16:40 UTC)."""
-        fake_now = self._fake_now(2026, 1, 15, 16, 0)
-        with _patch("booksmart.killzones.scheduler.datetime", wraps=datetime) as mock_dt:
-            mock_dt.now.return_value = fake_now
-            result = self.scheduler.get_current_killzone()
-        assert result is None
-
-
-# ── Production Bug Fix — get_next_killzone() Wrap-around ───────────────────────
-
-
-class TestGetNextKillzoneWrapAround:
-    """Regression: after the last converted killzone of the UTC day,
-    get_next_killzone() must wrap around to the next day's ASIA1 and return
-    the actual seconds until it starts.
-
-    The original bug: the wrap-around code computed
-        next_start = now.replace(hour=0, minute=0, ...)
-    without checking whether that time was already in the past on the *same*
-    calendar day — so between NY7-end and midnight it would compute a
-    next_start that was today at 00:00 (already past), yielding a negative
-    or ~86400s result instead of the correct time to tomorrow 00:00.
+    This is the successor to the deleted ``get_current_killzone()`` DST tests. It
+    feeds the 30s KILLZONE_UPDATE broadcast and the brief session labels, and is
+    mocked everywhere else, so these are its only direct assertions. The four
+    bands are contiguous and cover all 24h — there is no OFF_HOURS gap.
     """
 
-    scheduler = KillzoneScheduler()
+    def _at(self, hour: int, minute: int = 0, second: int = 0) -> str:
+        """Evaluate get_current_session() as if the UTC clock read this time."""
+        frozen = datetime(2026, 7, 15, hour, minute, second, tzinfo=timezone.utc)
+        with _patch("booksmart.killzones.scheduler.datetime", wraps=datetime) as mock_dt:
+            mock_dt.now.return_value = frozen
+            return KillzoneScheduler().get_current_session()
 
-    def _fake_now(self, year: int, month: int, day: int, hour: int, minute: int = 0):
-        """Return a UTC datetime for use as a patched now()."""
-        return datetime(year, month, day, hour, minute, tzinfo=timezone.utc)
+    def test_each_band_opens_on_its_boundary_minute(self):
+        assert self._at(21, 0) == "SYDNEY"
+        assert self._at(0, 0) == "ASIA"
+        assert self._at(7, 0) == "LONDON"
+        assert self._at(13, 0) == "NEW_YORK"
 
-    def test_post_ny7_returns_seconds_to_next_open_killzone_not_86400(self):
-        """At 21:50 UTC standard time, ASIA1 is during maintenance so ASIA2 is next.
+    def test_each_band_still_holds_one_second_before_the_next(self):
+        assert self._at(23, 59, 59) == "SYDNEY"
+        assert self._at(6, 59, 59) == "ASIA"
+        assert self._at(12, 59, 59) == "LONDON"
+        assert self._at(20, 59, 59) == "NEW_YORK"
 
-        Before the fix this either raised or returned ~86400 (1 day) when the
-        wrap-around branch failed to advance the date by one day.
-        """
-        fake_now = self._fake_now(2026, 1, 15, 21, 50)
-        with _patch(
-            "booksmart.killzones.scheduler.datetime",
-            wraps=datetime,
-        ) as mock_dt:
-            mock_dt.now.return_value = fake_now
-            result = self.scheduler.get_next_killzone()
-
-        assert result is not None
-        next_kz, seconds_until = result
-        assert next_kz["name"] == "ASIA2", (
-            f"Expected next KZ to be ASIA2, got {next_kz['name']}"
-        )
-        assert seconds_until < 7_200, (
-            f"Expected seconds_until < 7200 (2h) for wrap-around to ASIA2, "
-            f"got {seconds_until}s ({seconds_until / 3600:.2f}h). "
-            "This indicates the wrap-around fix is not working correctly."
-        )
-        assert seconds_until > 0, f"seconds_until must be positive, got {seconds_until}"
-
-    def test_post_ny7_one_minute_after_end(self):
-        """At 21:41 UTC standard time, wrap-around returns ASIA2 at 23:30 UTC."""
-        fake_now = self._fake_now(2026, 1, 15, 21, 41)
-        with _patch(
-            "booksmart.killzones.scheduler.datetime",
-            wraps=datetime,
-        ) as mock_dt:
-            mock_dt.now.return_value = fake_now
-            result = self.scheduler.get_next_killzone()
-
-        assert result is not None
-        next_kz, seconds_until = result
-        assert next_kz["name"] == "ASIA2"
-        assert 6500 <= seconds_until <= 6600, (
-            f"Expected ~6540s until ASIA2, got {seconds_until}s"
-        )
-
-    def test_one_minute_before_midnight_returns_asia3(self):
-        """At 23:59 UTC (inside ASIA2), the next future killzone is ASIA3,
-        whose 03:40 UTC+2 source start converts to 01:40 UTC the next day."""
-        fake_now = self._fake_now(2026, 1, 15, 23, 59)
-        with _patch(
-            "booksmart.killzones.scheduler.datetime",
-            wraps=datetime,
-        ) as mock_dt:
-            mock_dt.now.return_value = fake_now
-            result = self.scheduler.get_next_killzone()
-
-        assert result is not None
-        next_kz, seconds_until = result
-        assert next_kz["name"] == "ASIA3"
-        assert 6_000 <= seconds_until <= 6_120, (
-            f"Expected ~6060s until ASIA3 at 23:59, got {seconds_until}s"
-        )
-
-    def test_mid_session_returns_correct_next_killzone(self):
-        """Sanity: at 12:00 UTC (standard) NY1/NY2 have passed, so next is NY3.
-        """
-        fake_now = self._fake_now(2026, 1, 15, 12, 0)
-        with _patch(
-            "booksmart.killzones.scheduler.datetime",
-            wraps=datetime,
-        ) as mock_dt:
-            mock_dt.now.return_value = fake_now
-            result = self.scheduler.get_next_killzone()
-
-        assert result is not None
-        next_kz, seconds_until = result
-        assert next_kz["name"] == "NY3", (
-            f"Expected NY3 as next KZ at 12:00 UTC standard, got {next_kz['name']}"
-        )
-        assert 2300 <= seconds_until <= 2500, (
-            f"Expected ~2400s until NY3 at 12:00 UTC, got {seconds_until}s"
-        )
-
-
-# ── Startup recovery helper — get_most_recent_killzone_end ────────────────────
-
-
-class TestGetMostRecentKillzoneEnd:
-    """``get_most_recent_killzone_end`` powers the startup-recovery window.
-
-    It must return the UTC end of the most recently completed killzone,
-    walking back across day boundaries when needed.
-    """
-
-    def test_between_lon2_and_lon3_returns_lon2_end(self):
-        """At 06:43 UTC on Mon May 18 2026 (08:43 CAT) we are between
-        LON2 (ends 06:30 CAT / 04:30 UTC) and LON3 (starts 09:40 CAT)."""
-        now = datetime(2026, 5, 18, 6, 43, tzinfo=timezone.utc)
-        result = get_most_recent_killzone_end(now)
-
-        assert result is not None
-        # LON2 ends 08:30 CAT = 06:30 UTC.
-        assert result == datetime(2026, 5, 18, 6, 30, tzinfo=timezone.utc)
-
-    def test_inside_lon3_returns_lon2_end(self):
-        """At 08:00 UTC = 10:00 CAT we are inside LON3 (09:40 - 10:25 CAT)."""
-        now = datetime(2026, 5, 18, 8, 0, tzinfo=timezone.utc)
-        result = get_most_recent_killzone_end(now)
-
-        # LON2 still the most recent COMPLETED killzone.
-        assert result is not None
-        assert result == datetime(2026, 5, 18, 6, 30, tzinfo=timezone.utc)
-
-    def test_pre_asia1_uses_previous_day(self):
-        """At 21:55 UTC = 23:55 CAT, before ASIA1 (00:00 CAT next day),
-        the most recent end is NY7 from the same UTC day."""
-        now = datetime(2026, 5, 18, 21, 55, tzinfo=timezone.utc)
-        result = get_most_recent_killzone_end(now)
-
-        assert result is not None
-        # NY7 (formerly NY6) ends 21:40 CAT = 19:40 UTC.
-        assert result == datetime(2026, 5, 18, 19, 40, tzinfo=timezone.utc)
-
-    def test_naive_datetime_is_treated_as_utc(self):
-        now_naive = datetime(2026, 5, 18, 6, 43)
-        result = get_most_recent_killzone_end(now_naive)
-
-        assert result is not None
-        assert result.tzinfo is timezone.utc
-
-
-# ── Startup recovery helper — get_most_recent_killzone_start ──────────────────
-
-
-class TestGetMostRecentKillzoneStart:
-    """``get_most_recent_killzone_start`` returns the UTC start of the most
-    recently opened killzone, used to anchor the recovery window."""
-
-    def test_between_lon2_and_lon3_returns_lon2_start(self):
-        """At 06:43 UTC on Mon May 18 2026 (08:43 CAT) we are between
-        LON2 (starts 07:40 CAT / 05:40 UTC) and LON3 (starts 09:40 CAT)."""
-        now = datetime(2026, 5, 18, 6, 43, tzinfo=timezone.utc)
-        result = get_most_recent_killzone_start(now)
-
-        assert result is not None
-        # LON2 starts 07:40 CAT = 05:40 UTC.
-        assert result == datetime(2026, 5, 18, 5, 40, tzinfo=timezone.utc)
-
-    def test_inside_lon3_returns_lon3_start(self):
-        """At 08:00 UTC = 10:00 CAT we are inside LON3 (09:40 - 10:25 CAT).
-        The most recent start is LON3 itself."""
-        now = datetime(2026, 5, 18, 8, 0, tzinfo=timezone.utc)
-        result = get_most_recent_killzone_start(now)
-
-        assert result is not None
-        # LON3 starts 09:40 CAT = 07:40 UTC.
-        assert result == datetime(2026, 5, 18, 7, 40, tzinfo=timezone.utc)
-
-    def test_pre_asia1_uses_previous_day(self):
-        """At 21:55 UTC = 23:55 CAT, before ASIA1 (00:00 CAT next day),
-        the most recent start is NY7 from the same UTC day."""
-        now = datetime(2026, 5, 18, 21, 55, tzinfo=timezone.utc)
-        result = get_most_recent_killzone_start(now)
-
-        assert result is not None
-        # NY7 (formerly NY6) starts 21:20 CAT = 19:20 UTC.
-        assert result == datetime(2026, 5, 18, 19, 20, tzinfo=timezone.utc)
-
-    def test_naive_datetime_is_treated_as_utc(self):
-        now_naive = datetime(2026, 5, 18, 6, 43)
-        result = get_most_recent_killzone_start(now_naive)
-
-        assert result is not None
-        assert result.tzinfo is timezone.utc
+    def test_every_hour_of_the_day_lands_in_a_band(self):
+        # No OFF_HOURS band exists; an unmapped hour would be a silent gap in the
+        # KILLZONE_UPDATE broadcast rather than a visible failure.
+        seen = {self._at(h) for h in range(24)}
+        assert seen == {"SYDNEY", "ASIA", "LONDON", "NEW_YORK"}
 
 
 # ── Session-group window span (multi-horizon hi/lo) ───────────────────────────
 
 
 class TestSessionGroupWindowUtc:
-    """``session_group_window_utc`` brackets all killzones in a group."""
+    """``session_group_window_utc`` spans, pinned to literal UTC.
 
-    def test_ny_span_on_dst_date_runs_ny1_start_to_ny7_end(self):
-        # 2026-07-15 is DST-active; the span must run from NY1's start to NY7's
-        # end in UTC, derived via the same DST-aware converter.
-        source_date = date(2026, 7, 15)
-        start, end = session_group_window_utc("NY", source_date)
-        assert start == _killzone_datetime_utc(source_date, KILLZONES["NY1"][0])
-        assert end == _killzone_datetime_utc(source_date, KILLZONES["NY7"][1])
+    The spans are FROZEN: they reproduce the windows the former killzone-derived
+    schedule produced, because the liquidity-heatmap hi/lo calibration reads them
+    and must stay byte-for-byte unchanged. Asserting literals rather than
+    re-deriving from ``_SESSION_GROUP_SPANS`` is the point — a test that recomputed
+    from the same dict would agree with any edit to it.
+    """
+
+    SOURCE_DATE = date(2026, 7, 15)  # source TZ is a fixed UTC+2, so DST is irrelevant
+
+    def test_ny_span_is_1100_to_1940_utc(self):
+        start, end = session_group_window_utc("NY", self.SOURCE_DATE)
+        assert start == datetime(2026, 7, 15, 11, 0, tzinfo=timezone.utc)
+        assert end == datetime(2026, 7, 15, 19, 40, tzinfo=timezone.utc)
         assert start < end
         assert start.tzinfo is timezone.utc
 
-    def test_lon_span_brackets_all_lon_killzones(self):
-        source_date = date(2026, 7, 15)
-        start, end = session_group_window_utc("LON", source_date)
-        assert start == _killzone_datetime_utc(source_date, KILLZONES["LON1"][0])
-        assert end == _killzone_datetime_utc(source_date, KILLZONES["LON4"][1])
+    def test_lon_span_is_0430_to_0930_utc(self):
+        start, end = session_group_window_utc("LON", self.SOURCE_DATE)
+        assert start == datetime(2026, 7, 15, 4, 30, tzinfo=timezone.utc)
+        assert end == datetime(2026, 7, 15, 9, 30, tzinfo=timezone.utc)
 
-    def test_asia_span_brackets_all_asia_killzones(self):
-        source_date = date(2026, 7, 15)
-        start, end = session_group_window_utc("ASIA", source_date)
-        assert start == _killzone_datetime_utc(source_date, KILLZONES["ASIA1"][0])
-        assert end == _killzone_datetime_utc(source_date, KILLZONES["ASIA3"][1])
+    def test_asia_span_starts_on_the_previous_utc_day(self):
+        # ASIA opens at 00:00 in the UTC+2 source schedule, so its UTC start is
+        # 22:00 the day BEFORE the source date — the one span that crosses midnight.
+        start, end = session_group_window_utc("ASIA", self.SOURCE_DATE)
+        assert start == datetime(2026, 7, 14, 22, 0, tzinfo=timezone.utc)
+        assert end == datetime(2026, 7, 15, 2, 40, tzinfo=timezone.utc)
+        assert start.date() != self.SOURCE_DATE
 
     def test_unknown_group_raises(self):
-        import pytest
-
         with pytest.raises(ValueError):
-            session_group_window_utc("TOKYO", date(2026, 7, 15))
+            session_group_window_utc("TOKYO", self.SOURCE_DATE)
 
 
 # ── Recent trading dates (holiday/weekend skipping) ───────────────────────────
