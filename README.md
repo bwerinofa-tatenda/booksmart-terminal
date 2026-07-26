@@ -530,6 +530,9 @@ npx tsc --noEmit  # typecheck
 - `.env.example` — fully annotated environment template (names and shapes; never real values)
 - `services/rithmic-bridge/` — C# sidecar source (handles all Rithmic WSS/Protobuf)
 - `scripts/` — session replay, threshold analysis, regime calibration
+- `scripts/analyze_complexity.py` · `scripts/report_dark_branches.py` — test-maintenance pair: rank
+  functions by own cyclomatic complexity, then list the decision arms no test has ever taken. Read-only,
+  and both work while the suite is red. See `docs/work-inventory.md` Phase 9 bucket D.
 
 ---
 
