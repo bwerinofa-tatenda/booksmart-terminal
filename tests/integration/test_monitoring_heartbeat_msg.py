@@ -2,6 +2,11 @@
 
 Verifies that the 5-minute Telegram heartbeat includes bridge state + RTT
 when a NatsFeed with bridge data is connected.
+
+The heartbeat is rendered by ``format_monitoring_heartbeat`` (wired 2026-07-26),
+so these assert on the parsed table rather than on the old one-line text. What is
+verified is unchanged: that ``_send_heartbeat`` maps the snapshot onto the right
+metrics, and that the Bridge rows appear only when the feed reports them.
 """
 
 from __future__ import annotations
@@ -42,6 +47,24 @@ def _make_bridge_feed(*, bridge_state="STREAMING", rtt_ms=12.0, connected=True):
     return feed
 
 
+def _metric_rows(msg_text: str) -> dict[str, str]:
+    """Parse the heartbeat's rendered ``Metric | Value`` table into a dict.
+
+    ``render_table`` pads every column to its widest cell, so the padding in any
+    given row depends on which other rows are present in that same message —
+    which is why these are parsed rather than substring-matched. Parsing also
+    makes the assertions equality (``rows["DB"] == "healthy"``) rather than
+    containment, and lets an absent Bridge row be asserted as a missing KEY
+    instead of as the absence of a string that could appear elsewhere.
+    """
+    body = msg_text.split("<pre>", 1)[1].split("</pre>", 1)[0]
+    rows: dict[str, str] = {}
+    for line in body.splitlines()[2:]:  # skip the header row and the separator
+        label, _, value = line.partition("|")
+        rows[label.strip()] = value.strip()
+    return rows
+
+
 class TestHeartbeatMessageWithBridge:
     """Verify Telegram heartbeat includes bridge state and RTT."""
 
@@ -62,9 +85,9 @@ class TestHeartbeatMessageWithBridge:
         await svc._send_heartbeat(now, snapshot)
 
         bot.broadcast_monitoring.assert_called_once()
-        msg = bot.broadcast_monitoring.call_args[0][0]
-        assert "Bridge: STREAMING" in msg
-        assert "HB RTT: 12ms" in msg
+        rows = _metric_rows(bot.broadcast_monitoring.call_args[0][0].text)
+        assert rows["Bridge"] == "STREAMING"
+        assert rows["Bridge RTT"] == "12ms"
 
     @pytest.mark.asyncio
     async def test_heartbeat_includes_feed_connected(self):
@@ -81,8 +104,8 @@ class TestHeartbeatMessageWithBridge:
         }
 
         await svc._send_heartbeat(now, snapshot)
-        msg = bot.broadcast_monitoring.call_args[0][0]
-        assert "Feed: connected" in msg
+        rows = _metric_rows(bot.broadcast_monitoring.call_args[0][0].text)
+        assert rows["Feed"] == "connected"
 
     @pytest.mark.asyncio
     async def test_heartbeat_shows_disconnected_feed(self):
@@ -99,8 +122,8 @@ class TestHeartbeatMessageWithBridge:
         }
 
         await svc._send_heartbeat(now, snapshot)
-        msg = bot.broadcast_monitoring.call_args[0][0]
-        assert "Feed: disconnected" in msg
+        rows = _metric_rows(bot.broadcast_monitoring.call_args[0][0].text)
+        assert rows["Feed"] == "disconnected"
 
     @pytest.mark.asyncio
     async def test_heartbeat_includes_memory_and_db(self):
@@ -117,9 +140,9 @@ class TestHeartbeatMessageWithBridge:
         }
 
         await svc._send_heartbeat(now, snapshot)
-        msg = bot.broadcast_monitoring.call_args[0][0]
-        assert "Memory: 512 MB" in msg
-        assert "DB: healthy" in msg
+        rows = _metric_rows(bot.broadcast_monitoring.call_args[0][0].text)
+        assert rows["Memory"] == "512 MB"
+        assert rows["DB"] == "healthy"
 
     @pytest.mark.asyncio
     async def test_heartbeat_shows_db_unreachable(self):
@@ -136,8 +159,8 @@ class TestHeartbeatMessageWithBridge:
         }
 
         await svc._send_heartbeat(now, snapshot)
-        msg = bot.broadcast_monitoring.call_args[0][0]
-        assert "DB: unreachable" in msg
+        rows = _metric_rows(bot.broadcast_monitoring.call_args[0][0].text)
+        assert rows["DB"] == "unreachable"
 
     @pytest.mark.asyncio
     async def test_heartbeat_includes_cat_time(self):
@@ -154,8 +177,8 @@ class TestHeartbeatMessageWithBridge:
         }
 
         await svc._send_heartbeat(now, snapshot)
-        msg = bot.broadcast_monitoring.call_args[0][0]
-        assert "BookSmart alive" in msg
+        msg = bot.broadcast_monitoring.call_args[0][0].text
+        assert "BOOKSMART ALIVE" in msg
         assert "CAT" in msg
 
 
@@ -178,10 +201,10 @@ class TestHeartbeatMessageWithoutBridge:
         }
 
         await svc._send_heartbeat(now, snapshot)
-        msg = bot.broadcast_monitoring.call_args[0][0]
-        assert "Bridge:" not in msg
-        assert "HB RTT:" not in msg
-        assert "Feed: connected" in msg
+        rows = _metric_rows(bot.broadcast_monitoring.call_args[0][0].text)
+        assert "Bridge" not in rows
+        assert "Bridge RTT" not in rows
+        assert rows["Feed"] == "connected"
 
     @pytest.mark.asyncio
     async def test_heartbeat_no_feed(self):
@@ -194,9 +217,9 @@ class TestHeartbeatMessageWithoutBridge:
         }
 
         await svc._send_heartbeat(now, snapshot)
-        msg = bot.broadcast_monitoring.call_args[0][0]
-        assert "BookSmart alive" in msg
-        assert "Bridge:" not in msg
+        msg = bot.broadcast_monitoring.call_args[0][0].text
+        assert "BOOKSMART ALIVE" in msg
+        assert "Bridge" not in _metric_rows(msg)
 
 
 class TestHeartbeatWithHighRtt:
@@ -217,9 +240,9 @@ class TestHeartbeatWithHighRtt:
         }
 
         await svc._send_heartbeat(now, snapshot)
-        msg = bot.broadcast_monitoring.call_args[0][0]
+        rows = _metric_rows(bot.broadcast_monitoring.call_args[0][0].text)
         # RTT should be formatted with :.0f (no decimals)
-        assert "HB RTT: 123ms" in msg
+        assert rows["Bridge RTT"] == "123ms"
 
     @pytest.mark.asyncio
     async def test_bridge_state_uppercased(self):
@@ -236,5 +259,5 @@ class TestHeartbeatWithHighRtt:
         }
 
         await svc._send_heartbeat(now, snapshot)
-        msg = bot.broadcast_monitoring.call_args[0][0]
-        assert "Bridge: STREAMING" in msg
+        rows = _metric_rows(bot.broadcast_monitoring.call_args[0][0].text)
+        assert rows["Bridge"] == "STREAMING"

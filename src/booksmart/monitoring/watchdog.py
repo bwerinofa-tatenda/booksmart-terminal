@@ -1,7 +1,14 @@
 """Standalone watchdog — separate process that monitors the main BookSmart heartbeat.
 
-Runs as its own Docker service.  Only imports ``core.database`` and ``config``
-from the main package to avoid circular dependencies.
+Runs as its own Docker service. Imports are kept deliberately narrow so this
+process stays cheap to start and cannot pull a cycle back through ``monitoring``:
+``config``, ``core.database``, ``core.timezone``, ``telegram.formatters``, plus
+``products`` resolved function-locally.
+
+``telegram.formatters`` was measured before it was added (2026-07-26): +7ms and
++11 modules against this module's existing 973ms / 1060, it pulls in no
+``booksmart.monitoring`` module, and it does not drag in sqlalchemy on its own.
+The alternative was a second hand-rolled copy of the dead-man alert text.
 
 Entry point: ``python -m booksmart.monitoring.watchdog``
 """
@@ -18,6 +25,7 @@ from telegram import Bot
 from ..config import TelegramConfig, load_config
 from ..core.database import get_pg_session, init_postgres
 from ..core.timezone import format_local
+from ..telegram.formatters import format_watchdog_dead_man_alert
 
 logger = structlog.get_logger(__name__)
 
@@ -109,17 +117,24 @@ async def run_watchdog() -> None:
                     continue
 
                 last_seen = format_local(last_heartbeat, "%H:%M:%S") if last_heartbeat else "never"
-                alert_text = (
-                    f"\U0001f6a8 DEAD MAN TRIGGERED | {format_local(now, '%H:%M')} CAT\n"
-                    f"No heartbeat from BookSmart for {stale_seconds:.0f}s\n"
-                    f"Last seen: {last_seen}"
+                alert = format_watchdog_dead_man_alert(
+                    now,
+                    stale_seconds=stale_seconds,
+                    last_seen=last_seen,
                 )
 
                 if bot and tg_config.group_id:
                     try:
+                        # ``parse_mode`` is not optional here. This is a raw
+                        # ``telegram.Bot``, not BookSmartBot, so nothing downstream
+                        # reads it off the message — and the formatter returns HTML.
+                        # Omit it and the dead-man alert arrives as literal
+                        # ``<b>DEAD MAN TRIGGERED</b>`` markup, on the one message
+                        # that only ever fires when the system is already down.
                         kwargs: dict[str, object] = {
                             "chat_id": tg_config.group_id,
-                            "text": alert_text,
+                            "text": alert.text,
+                            "parse_mode": alert.parse_mode,
                         }
                         if tg_config.monitoring_thread_id != 1:
                             kwargs["message_thread_id"] = tg_config.monitoring_thread_id

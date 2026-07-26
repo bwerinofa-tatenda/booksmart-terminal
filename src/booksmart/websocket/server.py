@@ -1397,8 +1397,12 @@ class WebSocketServer:
         fallback_alert = brief_result.fallback_alert
 
         if self._bot and fallback_alert:
+            from booksmart.telegram.formatters import format_brief_fallback_alert
+
             try:
-                await self._bot.broadcast_brief_alert(fallback_alert)
+                await self._bot.broadcast_brief_alert(
+                    format_brief_fallback_alert(fallback_alert)
+                )
             except Exception:
                 logger.exception("Failed to broadcast on-demand brief fallback alert")
 

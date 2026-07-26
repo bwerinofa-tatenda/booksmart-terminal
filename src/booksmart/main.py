@@ -1229,6 +1229,7 @@ def register_indicator_output_handlers(
         format_liquidity_marker_event,
         format_svi_alert,
         format_sweep,
+        format_uoa_alert,
     )
 
     async def on_svi_alert(event: SVIAlert):
@@ -1306,13 +1307,7 @@ def register_indicator_output_handlers(
                     "conviction_weight": alert.conviction_weight,
                 },
             )
-        text = (
-            f"UOA ALERT - {alert.underlying}\n"
-            f"{alert.headline}\n"
-            f"{alert.details}\n"
-            f"Bias: {alert.directional_bias} | Conviction: {alert.conviction_weight:.0%}"
-        )
-        await bot.broadcast_uoa(text)
+        await bot.broadcast_uoa(format_uoa_alert(alert))
 
     async def _persist_liquidity_marker(event: LiquidityMarkerEvent):
         if runtime_flags.SEEDING_ACTIVE or batch_writer is None:
@@ -2867,8 +2862,10 @@ async def main() -> None:
     ) -> None:
         if not alert_text:
             return
+        from .telegram.formatters import format_brief_fallback_alert
+
         try:
-            await bot.broadcast_brief_alert(alert_text)
+            await bot.broadcast_brief_alert(format_brief_fallback_alert(alert_text))
             logger.warning(
                 "Brief fallback alert sent: source=%s label=%s",
                 trigger_source,
@@ -2897,8 +2894,10 @@ async def main() -> None:
         """
         if not alert_text:
             return
+        from .telegram.formatters import format_brief_fallback_alert
+
         try:
-            await bot.broadcast_brief_alert(alert_text)
+            await bot.broadcast_brief_alert(format_brief_fallback_alert(alert_text))
             logger.warning(
                 "Macro fallback alert sent: instrument=%s label=%s",
                 instrument,

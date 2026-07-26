@@ -1562,3 +1562,151 @@ def test_format_regime_vol_shift_exact_one_liner():
     text = _message_text(format_regime_watch_advisory(payload))
     assert text.splitlines()[0] == "VOL EXPANDED (1h) — expect displacement"
     assert "NOT A SIGNAL" in text
+
+
+# ── Operational formatters (wired 2026-07-26, #94) ──────────────────────────
+# These seven shipped in the formatting sprint but were never called, so they had
+# no tests either. Now that they are on the live delivery paths, the behaviours
+# their callers depend on are pinned here. ``_message_text`` asserts
+# ParseMode.HTML on the way past, which is the invariant that makes the markup
+# render instead of arriving as literal tags.
+
+
+def test_format_brief_fallback_alert_parses_the_real_producer_text():
+    """The shape ``orchestrator.py`` actually emits must hit the PARSE branch.
+
+    The pattern is strict (provider, model, attempt count, fallback provider and
+    model), and the only in-tree fixture for this alert predates it and does not
+    match — so without this test the branch that renders structured fields was
+    live and uncovered.
+    """
+    from booksmart.telegram.formatters import format_brief_fallback_alert
+
+    text = _message_text(
+        format_brief_fallback_alert(
+            "MARKET BRIEF ALERT\n\n"
+            "Primary anthropic (claude-opus-5) unavailable after 3 attempts. "
+            "Switched to deepseek (deepseek-v4-pro)."
+        )
+    )
+    assert "<b>Primary</b>: anthropic (claude-opus-5)" in text
+    assert "<b>Attempts</b>: 3" in text
+    assert "<b>Fallback</b>: deepseek (deepseek-v4-pro)" in text
+
+
+def test_format_brief_fallback_alert_does_not_repeat_the_title_when_unparsed():
+    """Non-matching text echoes verbatim — minus the duplicated title.
+
+    The producer prefixes its own ``<TYPE> ALERT`` heading, so echoing the raw
+    text under the bold title printed it twice.
+    """
+    from booksmart.telegram.formatters import format_brief_fallback_alert
+
+    text = _message_text(
+        format_brief_fallback_alert("MARKET BRIEF ALERT\n\nWording drifted entirely.")
+    )
+    assert text.count("MARKET BRIEF ALERT") == 1
+    assert "Wording drifted entirely." in text
+
+
+def test_format_uoa_alert_survives_a_missing_conviction():
+    """A ``None`` conviction must render, not raise.
+
+    The inline text this replaced formatted ``conviction_weight`` with ``:.0%``,
+    which raises TypeError on None and would have taken out the UOA broadcast.
+    """
+    from booksmart.telegram.formatters import format_uoa_alert
+
+    class _Alert:
+        underlying = "GC"
+        headline = "Large call sweep"
+        details = ""
+        directional_bias = "BULLISH"
+        conviction_weight = None
+        timestamp = None
+
+    text = _message_text(format_uoa_alert(_Alert()))
+    assert "<b>UOA ALERT - GC</b>" in text
+    assert "<b>Conviction</b>: N/A" in text
+
+
+def test_format_monitoring_alert_puts_severity_in_the_header():
+    from booksmart.telegram.formatters import format_monitoring_alert
+
+    text = _message_text(format_monitoring_alert("critical", "Rithmic bridge unreachable"))
+    assert "<b>MONITORING ALERT - CRITICAL</b>" in text
+    assert "Rithmic bridge unreachable" in text
+
+
+def test_format_monitoring_heartbeat_omits_bridge_rows_when_absent():
+    """Bridge rows are conditional — a feed with no bridge metrics shows neither.
+
+    ``_send_heartbeat`` passes None for both when the snapshot carries no
+    ``bridge.connected``, so this is the contract that keeps a non-NATS feed from
+    reporting a phantom bridge at 0ms.
+    """
+    from booksmart.telegram.formatters import format_monitoring_heartbeat
+
+    now = datetime(2026, 7, 26, 14, 5, tzinfo=timezone.utc)
+    without = _message_text(
+        format_monitoring_heartbeat(
+            now, feed_status="connected", memory_mb=300.0, db_status="healthy"
+        )
+    )
+    assert "Bridge" not in without
+
+    with_bridge = _message_text(
+        format_monitoring_heartbeat(
+            now,
+            feed_status="connected",
+            memory_mb=300.0,
+            db_status="healthy",
+            bridge_state="streaming",
+            bridge_heartbeat_rtt_ms=123.456,
+        )
+    )
+    assert "STREAMING" in with_bridge
+    assert "123ms" in with_bridge  # :.0f — no decimals
+
+
+def test_format_watchdog_dead_man_alert_reports_staleness_and_last_seen():
+    from booksmart.telegram.formatters import format_watchdog_dead_man_alert
+
+    text = _message_text(
+        format_watchdog_dead_man_alert(
+            datetime(2026, 7, 26, 14, 5, tzinfo=timezone.utc),
+            stale_seconds=185.4,
+            last_seen="16:02:11",
+        )
+    )
+    assert "<b>DEAD MAN TRIGGERED</b>" in text
+    assert "185s" in text
+    assert "16:02:11" in text
+    # Parity with the inline text this formatter replaced, which led with a marker
+    # glyph. Pinned because wiring the formatter up silently dropped it, and this
+    # is the one alert where scannability matters most — it fires only when the
+    # system is already down. The glyph is ⚠️ rather than the original 🚨 by
+    # operator ruling (2026-07-26). Emoji are not banned in this project; see
+    # tests/test_monitoring_db_threshold.py for the ruling that retired the ban.
+    #
+    # The escape includes U+FE0F deliberately: bare U+26A0 renders monochrome on
+    # most clients, so dropping the selector would silently lose the yellow
+    # triangle the ruling asked for while still passing a laxer assertion.
+    assert text.startswith("⚠️ ")
+
+
+def test_format_monitoring_started_and_stopped_carry_feed_mode_and_time():
+    from booksmart.telegram.formatters import (
+        format_monitoring_started,
+        format_monitoring_stopped,
+    )
+
+    now = datetime(2026, 7, 26, 14, 5, tzinfo=timezone.utc)
+    started = _message_text(format_monitoring_started(now, "nats"))
+    assert "<b>BOOKSMART STARTED</b>" in started
+    assert "<b>Feed mode</b>: nats" in started
+    assert "CAT" in started
+
+    stopped = _message_text(format_monitoring_stopped(now))
+    assert "<b>BOOKSMART STOPPING</b>" in stopped
+    assert "CAT" in stopped

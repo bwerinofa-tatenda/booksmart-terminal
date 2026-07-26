@@ -1094,7 +1094,17 @@ def format_brief_fallback_alert(alert_text: str) -> TelegramMessage:
 
     match = _BRIEF_FALLBACK_PATTERN.search(" ".join(raw.split()))
     if match is None:
-        return _html_message([bold("MARKET BRIEF ALERT"), preformatted(raw)])
+        # The producer prefixes its own "<TYPE> ALERT" heading (orchestrator.py),
+        # so echoing ``raw`` verbatim under the bold title printed it twice. Only
+        # visible since this formatter was wired (2026-07-26) — and only on the
+        # branch that fires precisely when the wording has drifted, i.e. the one
+        # nobody is looking at.
+        return _html_message(
+            [
+                bold("MARKET BRIEF ALERT"),
+                preformatted(_strip_brief_title(raw, "MARKET BRIEF ALERT")),
+            ]
+        )
 
     return _html_message(
         [
@@ -1412,7 +1422,15 @@ def format_watchdog_dead_man_alert(
 ) -> TelegramMessage:
     return _html_message(
         [
-            bold("DEAD MAN TRIGGERED"),
+            # The inline text this replaced led with a 🚨; the marker is kept
+            # because dropping it was never part of wiring the formatter up, but
+            # the glyph is ⚠️ by operator ruling (2026-07-26) — the revolving
+            # light was too cartoonish for the desk. U+FE0F is required: bare
+            # U+26A0 renders as a monochrome text glyph on most clients, and the
+            # ruling was specifically for the yellow triangle.
+            # Outside the ``<b>`` rather than inside it so the bold span stays
+            # exactly "DEAD MAN TRIGGERED".
+            f"⚠️ {bold('DEAD MAN TRIGGERED')}",
             field("Time", f"{_format_time(now)} CAT"),
             preformatted(
                 render_table(

@@ -14,6 +14,7 @@ import pytest
 
 from booksmart.monitoring.registry import MetricsRegistry
 from booksmart.monitoring.service import MonitoringService
+from booksmart.telegram.rendering import field
 
 
 def _make_service(*, feed=None):
@@ -87,8 +88,8 @@ class TestStartupFeedMode:
         await svc.start()
 
         bot.broadcast_monitoring.assert_called_once()
-        msg = bot.broadcast_monitoring.call_args[0][0]
-        assert "Feed mode: nats" in msg
+        msg = bot.broadcast_monitoring.call_args[0][0].text
+        assert field("Feed mode", "nats") in msg
 
     @pytest.mark.asyncio
     async def test_startup_message_synthetic(self):
@@ -97,16 +98,16 @@ class TestStartupFeedMode:
         svc, bot, _ = _make_service(feed=feed)
         await svc.start()
 
-        msg = bot.broadcast_monitoring.call_args[0][0]
-        assert "Feed mode: synthetic" in msg
+        msg = bot.broadcast_monitoring.call_args[0][0].text
+        assert field("Feed mode", "synthetic") in msg
 
     @pytest.mark.asyncio
     async def test_startup_message_unknown(self):
         svc, bot, _ = _make_service(feed=None)
         await svc.start()
 
-        msg = bot.broadcast_monitoring.call_args[0][0]
-        assert "Feed mode: unknown" in msg
+        msg = bot.broadcast_monitoring.call_args[0][0].text
+        assert field("Feed mode", "unknown") in msg
 
 
 # ── Watchdog Chain Tests ───────────────────────────────────────────────────────

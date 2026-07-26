@@ -224,8 +224,8 @@ class TestMonitoringService:
         svc, bot, _ = self._make_service()
         await svc.start()
         bot.broadcast_monitoring.assert_called_once()
-        msg = bot.broadcast_monitoring.call_args[0][0]
-        assert "BookSmart started" in msg
+        msg = bot.broadcast_monitoring.call_args[0][0].text
+        assert "BOOKSMART STARTED" in msg
         assert "CAT" in msg
 
     @pytest.mark.asyncio
@@ -233,8 +233,8 @@ class TestMonitoringService:
         svc, bot, _ = self._make_service()
         await svc.stop()
         bot.broadcast_monitoring.assert_called_once()
-        msg = bot.broadcast_monitoring.call_args[0][0]
-        assert "BookSmart stopping" in msg
+        msg = bot.broadcast_monitoring.call_args[0][0].text
+        assert "BOOKSMART STOPPING" in msg
 
     @staticmethod
     def _patch_db(market_open: bool):
@@ -289,10 +289,13 @@ class TestMonitoringService:
 
         # First cycle with market open → heartbeat sent
         bot.broadcast_monitoring.assert_called_once()
-        msg = bot.broadcast_monitoring.call_args[0][0]
-        assert "BookSmart alive" in msg
-        assert "Feed:" in msg
-        assert "DB:" in msg
+        msg = bot.broadcast_monitoring.call_args[0][0].text
+        assert "BOOKSMART ALIVE" in msg
+        # Feed/DB are table rows now, not "Feed:" prefixes — see
+        # tests/integration/test_monitoring_heartbeat_msg.py for the row-level
+        # assertions. Here it is enough that both metrics reached the message.
+        assert "Feed" in msg
+        assert "DB" in msg
 
     @pytest.mark.asyncio
     async def test_feed_connected_metric_with_connected_feed(self):
@@ -418,7 +421,7 @@ class TestMonitoringService:
         # 121s later → fires
         await svc._evaluate_thresholds(snapshot, now + timedelta(seconds=121))
         bot.broadcast_monitoring.assert_called_once()
-        msg = bot.broadcast_monitoring.call_args[0][0]
+        msg = bot.broadcast_monitoring.call_args[0][0].text
         assert "Database unreachable" in msg
 
     @pytest.mark.asyncio
@@ -485,7 +488,7 @@ class TestMonitoringService:
         await svc._evaluate_thresholds(snapshot, now)
         await svc._evaluate_thresholds(snapshot, now + timedelta(seconds=121))
         bot.broadcast_monitoring.assert_called_once()
-        msg = bot.broadcast_monitoring.call_args[0][0]
+        msg = bot.broadcast_monitoring.call_args[0][0].text
         assert "Memory high: 1600 MB" in msg
 
     @pytest.mark.asyncio
@@ -497,7 +500,7 @@ class TestMonitoringService:
         await svc._evaluate_thresholds(snapshot, now)
         await svc._evaluate_thresholds(snapshot, now + timedelta(seconds=121))
         bot.broadcast_monitoring.assert_called_once()
-        msg = bot.broadcast_monitoring.call_args[0][0]
+        msg = bot.broadcast_monitoring.call_args[0][0].text
         assert "Feed disconnected" in msg
 
     @pytest.mark.asyncio
@@ -518,7 +521,7 @@ class TestMonitoringService:
         )
 
         bot.broadcast_monitoring.assert_called_once()
-        msg = bot.broadcast_monitoring.call_args[0][0]
+        msg = bot.broadcast_monitoring.call_args[0][0].text
         assert "WARNING" in msg
         assert "Recorder dropping rows: 5 total" in msg
 
@@ -588,13 +591,13 @@ class TestMonitoringService:
                 await svc._collect_cycle()  # connected → arms gate, no alert
                 mock_dt.now.return_value = t1
                 await svc._collect_cycle()  # down → records first-seen
-                msgs = [c[0][0] for c in bot.broadcast_monitoring.call_args_list]
+                msgs = [c[0][0].text for c in bot.broadcast_monitoring.call_args_list]
                 assert not any("Options feed down" in m for m in msgs)
 
                 mock_dt.now.return_value = t2
                 await svc._collect_cycle()  # down 301s later → fires
 
-        msgs = [c[0][0] for c in bot.broadcast_monitoring.call_args_list]
+        msgs = [c[0][0].text for c in bot.broadcast_monitoring.call_args_list]
         opt_alerts = [m for m in msgs if "Options feed down" in m]
         assert len(opt_alerts) == 1
         assert "CRITICAL" in opt_alerts[0]
@@ -614,7 +617,7 @@ class TestMonitoringService:
                     mock_dt.now.return_value = t0 + timedelta(seconds=offset)
                     await svc._collect_cycle()
 
-        msgs = [c[0][0] for c in bot.broadcast_monitoring.call_args_list]
+        msgs = [c[0][0].text for c in bot.broadcast_monitoring.call_args_list]
         assert not any("Options feed down" in m for m in msgs)
         assert "options.connected" not in svc._alert_state
         assert svc._options_seen_connected is False
@@ -639,7 +642,7 @@ class TestMonitoringService:
                 mock_dt.now.return_value = t0 + timedelta(seconds=151)
                 await svc._collect_cycle()  # 121s of downtime — past 120s, under 300s
 
-        msgs = [c[0][0] for c in bot.broadcast_monitoring.call_args_list]
+        msgs = [c[0][0].text for c in bot.broadcast_monitoring.call_args_list]
         assert not any("Options feed down" in m for m in msgs)
 
     @pytest.mark.asyncio
@@ -662,7 +665,7 @@ class TestMonitoringService:
                 mock_dt.now.return_value = t0 + timedelta(seconds=60)
                 await svc._collect_cycle()  # back up → clears state
 
-        msgs = [c[0][0] for c in bot.broadcast_monitoring.call_args_list]
+        msgs = [c[0][0].text for c in bot.broadcast_monitoring.call_args_list]
         assert not any("Options feed down" in m for m in msgs)
         assert "options.connected" not in svc._alert_state
 
@@ -683,7 +686,7 @@ class TestMonitoringService:
                 mock_dt.now.return_value = t1
                 await svc._collect_cycle()
 
-        msgs = [c[0][0] for c in bot.broadcast_monitoring.call_args_list]
+        msgs = [c[0][0].text for c in bot.broadcast_monitoring.call_args_list]
         assert not any("Options feed down" in m for m in msgs)
         assert "options.connected" not in svc._alert_state
 
@@ -778,7 +781,7 @@ class TestMonitoringService:
         svc.record_feed_reconnect(base + timedelta(minutes=10))  # second — fires
         await self._drain_alerts()
         assert bot.broadcast_monitoring.call_count == 1
-        msg = bot.broadcast_monitoring.call_args[0][0]
+        msg = bot.broadcast_monitoring.call_args[0][0].text
         assert "reconnect" in msg.lower()
         assert "WARNING" in msg
 
@@ -813,7 +816,7 @@ class TestMonitoringService:
         await self._drain_alerts()
 
         bot.broadcast_monitoring.assert_called_once()
-        msg = bot.broadcast_monitoring.call_args[0][0]
+        msg = bot.broadcast_monitoring.call_args[0][0].text
         assert "reset" in msg.lower()
         assert "reconnect" in msg
 
@@ -827,7 +830,7 @@ class TestMonitoringService:
         await self._drain_alerts()
 
         # Both reset incidents announced...
-        msgs = [c[0][0] for c in bot.broadcast_monitoring.call_args_list]
+        msgs = [c[0][0].text for c in bot.broadcast_monitoring.call_args_list]
         assert any("roll" in m for m in msgs)
         assert any("daily" in m for m in msgs)
         # ...but none counted as a reconnect or produced a rate alert.
@@ -863,7 +866,7 @@ class TestMonitoringService:
         await self._drain_alerts()
 
         bot.broadcast_monitoring.assert_called_once()
-        msg = bot.broadcast_monitoring.call_args[0][0]
+        msg = bot.broadcast_monitoring.call_args[0][0].text
         assert "WARNING" in msg
         assert "6000" in msg
         assert "insert_ms=5500" in msg
@@ -926,7 +929,7 @@ class TestMonitoringService:
         later = t0 + timedelta(seconds=121)
         await svc._evaluate_thresholds({"event_loop.lag_ms": 3000.0}, later)
         assert bot.broadcast_monitoring.call_count == 1
-        msg = bot.broadcast_monitoring.call_args[0][0]
+        msg = bot.broadcast_monitoring.call_args[0][0].text
         assert "lag" in msg.lower()
         assert "WARNING" in msg
 
@@ -956,7 +959,7 @@ class TestMonitoringService:
             t0 + timedelta(seconds=121),
         )
         assert bot.broadcast_monitoring.call_count == 1
-        msg = bot.broadcast_monitoring.call_args[0][0]
+        msg = bot.broadcast_monitoring.call_args[0][0].text
         assert "WARNING" in msg
         assert "growth" in msg.lower()
 
@@ -1305,3 +1308,20 @@ class TestWatchdogDeadManDelivery:
         bot.send_message.assert_awaited_once()
         assert bot.send_message.await_args.kwargs["chat_id"] == "-1004419477368"
         assert "watchdog.dead_man_alert_undeliverable" not in events
+
+    @pytest.mark.asyncio
+    async def test_dead_man_alert_is_sent_with_html_parse_mode(self):
+        """The alert body is HTML, so ``parse_mode`` must travel with it.
+
+        This is a raw ``telegram.Bot``, not BookSmartBot — nothing downstream
+        reads ``parse_mode`` off the TelegramMessage, so omitting the kwarg would
+        deliver literal ``<b>DEAD MAN TRIGGERED</b>`` markup on the one alert that
+        only fires when the system is already down.
+        """
+        from telegram.constants import ParseMode
+
+        bot, _ = await self._run_one_check(group_id="-1004419477368")
+
+        kwargs = bot.send_message.await_args.kwargs
+        assert kwargs["parse_mode"] == ParseMode.HTML
+        assert "<b>DEAD MAN TRIGGERED</b>" in kwargs["text"]

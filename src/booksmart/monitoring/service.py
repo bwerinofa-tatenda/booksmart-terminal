@@ -22,8 +22,13 @@ from sqlalchemy import text
 
 from ..core.database import get_pg_session, pg_health_check
 from ..core.models import SystemMetricModel
-from ..core.timezone import format_local
 from ..products import get_active_product
+from ..telegram.formatters import (
+    format_monitoring_alert,
+    format_monitoring_heartbeat,
+    format_monitoring_started,
+    format_monitoring_stopped,
+)
 from .registry import MetricsRegistry
 
 logger = structlog.get_logger(__name__)
@@ -267,15 +272,13 @@ class MonitoringService:
         """Send startup message and prepare for collection (loop started externally)."""
         now = datetime.now(timezone.utc)
         feed_mode = self._resolve_feed_mode()
-        text = f"BookSmart started | {format_local(now, '%H:%M')} CAT\nFeed mode: {feed_mode}"
-        await self._bot.broadcast_monitoring(text)
+        await self._bot.broadcast_monitoring(format_monitoring_started(now, feed_mode))
         logger.info("monitoring.started", feed_mode=feed_mode)
 
     async def stop(self) -> None:
         """Send shutdown message."""
         now = datetime.now(timezone.utc)
-        text = f"BookSmart stopping | {format_local(now, '%H:%M')} CAT"
-        await self._bot.broadcast_monitoring(text)
+        await self._bot.broadcast_monitoring(format_monitoring_stopped(now))
         logger.info("monitoring.stopped")
 
     def set_gauge(
@@ -721,8 +724,9 @@ class MonitoringService:
                 # Fire alert
                 severity = rule["severity"]
                 message = rule["template"].format(value=value)
-                text = f"{severity}: {message}"
-                await self._bot.broadcast_monitoring(text)
+                await self._bot.broadcast_monitoring(
+                    format_monitoring_alert(severity, message)
+                )
                 logger.warning(
                     "monitoring.alert_fired",
                     key=key,
@@ -738,16 +742,21 @@ class MonitoringService:
 
     # ── Incident alerting (called from critical reset/reconnect paths) ────
 
-    def _safe_alert(self, text: str) -> None:
+    def _safe_alert(self, text: str, *, severity: str) -> None:
         """Deliver a Telegram alert without ever raising into the caller.
 
         Reset/reconnect handlers run on critical paths (2026-06-09 incident):
         a failing alert send must never abort the indicator reset. The send is
         scheduled as a fire-and-forget task; any failure is logged, not raised.
+
+        ``severity`` is passed separately rather than baked into ``text`` as a
+        ``"WARNING: "`` prefix. The prefix was not universal — the indicator-reset
+        alert never carried one — so recovering it by splitting on ``": "`` would
+        have been guesswork on exactly the message that has no severity to find.
         """
         try:
             loop = asyncio.get_running_loop()
-            loop.create_task(self._deliver_alert(text))
+            loop.create_task(self._deliver_alert(text, severity=severity))
         except RuntimeError:
             # No running loop (e.g. called from a sync context without one):
             # the alert is best-effort, so drop it rather than crash the caller.
@@ -755,9 +764,9 @@ class MonitoringService:
         except Exception:
             logger.exception("monitoring.alert_schedule_failed")
 
-    async def _deliver_alert(self, text: str) -> None:
+    async def _deliver_alert(self, text: str, *, severity: str) -> None:
         try:
-            await self._bot.broadcast_monitoring(text)
+            await self._bot.broadcast_monitoring(format_monitoring_alert(severity, text))
         except Exception:
             logger.exception("monitoring.alert_send_failed")
 
@@ -791,9 +800,10 @@ class MonitoringService:
 
         window_min = _RECONNECT_RATE_WINDOW_SECONDS // 60
         self._safe_alert(
-            f"WARNING: Feed reconnecting repeatedly: "
+            f"Feed reconnecting repeatedly: "
             f"{len(self._reconnect_window)} reconnects in {window_min} min "
-            f"(total {self._feed_reconnects})"
+            f"(total {self._feed_reconnects})",
+            severity="WARNING",
         )
         self._reconnect_alert_last = now
         logger.warning(
@@ -811,7 +821,11 @@ class MonitoringService:
         :meth:`record_feed_reconnect`, not this method, so roll/daily resets
         cannot trip it.
         """
-        self._safe_alert(f"Indicator state reset ({reason})")
+        # INFO, not WARNING: roll/daily resets are expected boundaries. Only the
+        # ``reconnect`` reason is the incident signature, and that is alerted by
+        # ``record_feed_reconnect``, so tagging this WARNING would cry wolf twice
+        # a day on the two benign reasons.
+        self._safe_alert(f"Indicator state reset ({reason})", severity="INFO")
         logger.info("monitoring.indicator_reset", reason=reason)
 
     def report_pipeline_duration_ms(
@@ -840,10 +854,10 @@ class MonitoringService:
         ):
             return
 
-        text = f"WARNING: Options pipeline slow: {duration_ms:.0f}ms"
+        text = f"Options pipeline slow: {duration_ms:.0f}ms"
         if breakdown:
             text = f"{text} ({breakdown})"
-        self._safe_alert(text)
+        self._safe_alert(text, severity="WARNING")
         self._alert_cooldown["options.pipeline_duration_ms"] = now
         logger.warning(
             "monitoring.pipeline_duration_alert",
@@ -858,8 +872,11 @@ class MonitoringService:
         mem = snapshot.get("process.memory_mb", 0)
         db_status = "healthy" if snapshot.get("db.healthy", 1.0) == 1.0 else "unreachable"
 
-        # Include bridge status if available (NatsFeed)
-        bridge_line = ""
+        # Include bridge status if available (NatsFeed). Both stay None when the
+        # feed publishes no bridge metrics, which is what keeps the Bridge rows
+        # out of the rendered table entirely rather than showing them as zero.
+        bridge_state: str | None = None
+        bridge_rtt: float | None = None
         if "bridge.connected" in snapshot:
             bridge_state = "unknown"
             bridge_rtt = snapshot.get("bridge.heartbeat_rtt_ms", 0)
@@ -871,14 +888,17 @@ class MonitoringService:
                         bridge_state = fs.get("bridge.state", "unknown")
                 except Exception:
                     pass
-            bridge_line = f" | Bridge: {bridge_state.upper()} | HB RTT: {bridge_rtt:.0f}ms"
 
-        text = (
-            f"BookSmart alive | {format_local(now, '%H:%M')} CAT\n"
-            f"Feed: {feed_status}{bridge_line}\n"
-            f"Memory: {mem:.0f} MB | DB: {db_status}"
+        await self._bot.broadcast_monitoring(
+            format_monitoring_heartbeat(
+                now,
+                feed_status=feed_status,
+                memory_mb=mem,
+                db_status=db_status,
+                bridge_state=bridge_state,
+                bridge_heartbeat_rtt_ms=bridge_rtt,
+            )
         )
-        await self._bot.broadcast_monitoring(text)
 
     # ── Helpers ───────────────────────────────────────────────────────────
 

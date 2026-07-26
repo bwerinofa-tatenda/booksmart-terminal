@@ -411,18 +411,22 @@ class TestOnDemandBriefGeneration:
 
     async def test_on_demand_fallback_alert_broadcasts_before_brief(self, _init_bd):
         from booksmart.ai.orchestrator import BriefGenerationResult
+        from booksmart.telegram.formatters import format_brief_fallback_alert
         from booksmart.websocket.server import WebSocketServer
 
         bus = EventBus()
         server = WebSocketServer(bus)
 
+        alert_text = (
+            "MARKET BRIEF ALERT\n\nClaude unavailable after 2 retries. Switching to DeepSeek."
+        )
         mock_orchestrator = AsyncMock()
         mock_orchestrator.generate_brief_result = AsyncMock(
             return_value=BriefGenerationResult(
                 content="DeepSeek fallback brief",
                 provider="deepseek",
                 model="deepseek-v4-pro",
-                fallback_alert="MARKET BRIEF ALERT\n\nClaude unavailable after 2 retries. Switching to DeepSeek.",
+                fallback_alert=alert_text,
             )
         )
 
@@ -439,16 +443,16 @@ class TestOnDemandBriefGeneration:
 
         await server._handle_generate_brief()
 
-        mock_bot.broadcast_brief_alert.assert_awaited_once_with(
-            "MARKET BRIEF ALERT\n\nClaude unavailable after 2 retries. Switching to DeepSeek."
-        )
+        # Compared against the formatter's own output rather than a hand-written
+        # HTML literal: this test is about ORDERING (alert before brief), and
+        # duplicating the rendering here would make it fail on any restyle.
+        expected_alert = format_brief_fallback_alert(alert_text)
+        mock_bot.broadcast_brief_alert.assert_awaited_once_with(expected_alert)
         mock_bot.broadcast_brief.assert_awaited_once()
         sent = mock_bot.broadcast_brief.await_args.args[0]
         _assert_prefixed_market_brief(sent, "ON_DEMAND", "DeepSeek fallback brief")
         assert mock_bot.method_calls[:2] == [
-            call.broadcast_brief_alert(
-                "MARKET BRIEF ALERT\n\nClaude unavailable after 2 retries. Switching to DeepSeek."
-            ),
+            call.broadcast_brief_alert(expected_alert),
             call.broadcast_brief(sent),
         ]
 

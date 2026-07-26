@@ -57,7 +57,7 @@ class TestBridgeDisconnectedThreshold:
         await svc._evaluate_thresholds(snapshot, now + timedelta(seconds=121))
 
         bot.broadcast_monitoring.assert_called_once()
-        msg = bot.broadcast_monitoring.call_args[0][0]
+        msg = bot.broadcast_monitoring.call_args[0][0].text
         assert "CRITICAL" in msg
         assert "Rithmic bridge unreachable" in msg
 
@@ -144,7 +144,7 @@ class TestBridgeRttThreshold:
         await svc._evaluate_thresholds(snapshot, now + timedelta(seconds=121))
 
         bot.broadcast_monitoring.assert_called_once()
-        msg = bot.broadcast_monitoring.call_args[0][0]
+        msg = bot.broadcast_monitoring.call_args[0][0].text
         assert "WARNING" in msg
         assert "Bridge heartbeat RTT high" in msg
         assert "6000" in msg
@@ -180,7 +180,7 @@ class TestMultipleBridgeThresholdsSimultaneous:
 
         # Both should fire
         assert bot.broadcast_monitoring.call_count == 2
-        msgs = [call[0][0] for call in bot.broadcast_monitoring.call_args_list]
+        msgs = [call[0][0].text for call in bot.broadcast_monitoring.call_args_list]
         assert any("Rithmic bridge unreachable" in m for m in msgs)
         assert any("Bridge heartbeat RTT high" in m for m in msgs)
 
@@ -199,6 +199,6 @@ class TestMultipleBridgeThresholdsSimultaneous:
 
         # Both should fire
         assert bot.broadcast_monitoring.call_count == 2
-        msgs = [call[0][0] for call in bot.broadcast_monitoring.call_args_list]
+        msgs = [call[0][0].text for call in bot.broadcast_monitoring.call_args_list]
         assert any("Feed disconnected" in m for m in msgs)
         assert any("Rithmic bridge unreachable" in m for m in msgs)
