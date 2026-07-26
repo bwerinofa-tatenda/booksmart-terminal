@@ -32,6 +32,71 @@ $Services = @(
     @{ Container = "booksmart-rithmic-bridge-1";   Repo = "booksmart-rithmic-bridge" }
 )
 
+# Deploy-time notes register. Every "do this before" / "check this after" item lives in
+# this one file so nothing deploy-time depends on anyone remembering it at the moment it
+# matters. See Show-DeployNotes for the format contract.
+$DeployNotes = "docs/deploy-notes.md"
+
+function Show-DeployNotes {
+    # Print the OPEN items from $DeployNotes for one section. Parses `- [ ]` bullets under
+    # the requested `## <Section>` heading and their indented continuation lines; `- [x]`
+    # bullets are retired and skipped.
+    #
+    # Advisory, never fatal: blocking a deploy because a docs file is absent would be worse
+    # than the problem it solves. But the absence is WARNED loudly - a notes mechanism that
+    # can go missing quietly is a notes mechanism that has already failed.
+    param([string]$Section)
+
+    Write-Host ""
+    Write-Host "======================== DEPLOY NOTES: $Section ========================"
+    if (-not (Test-Path -LiteralPath $DeployNotes)) {
+        Write-Warning "$DeployNotes is MISSING - deploy-time notes are NOT being surfaced. Restore it before trusting this deploy."
+        return
+    }
+
+    $inSection = $false
+    $printing = $false
+    $count = 0
+    # -Encoding UTF8 is required: PS 5.1's Get-Content defaults to the system ANSI
+    # codepage, which turns every em-dash and smart quote in the notes into mojibake.
+    foreach ($line in Get-Content -LiteralPath $DeployNotes -Encoding UTF8) {
+        if ($line -match '^##\s+(\S+)') {
+            $inSection = ($matches[1] -eq $Section)
+            $printing = $false
+            continue
+        }
+        if (-not $inSection) { continue }
+
+        if ($line -match '^- \[ \]') {
+            $printing = $true
+            $count = $count + 1
+            Write-Host ""
+            Write-Host $line
+            continue
+        }
+        if ($line -match '^- \[[xX]\]') {
+            $printing = $false
+            continue
+        }
+        if ($printing) {
+            # Indented text and blank lines continue the bullet; anything flush-left (a
+            # `---` rule, loose prose) ends it.
+            if (($line -match '^\s+\S') -or (-not $line.Trim())) {
+                Write-Host $line
+            }
+            else {
+                $printing = $false
+            }
+        }
+    }
+
+    if ($count -eq 0) {
+        Write-Host "(no open $Section items)"
+    }
+    Write-Host "======================================================================="
+    Write-Host ""
+}
+
 function Assert-Docker {
     docker info | Out-Null
     if ($LASTEXITCODE -ne 0) {
@@ -298,6 +363,7 @@ function Recreate-Caddy {
 }
 
 if ($Rollback) {
+    Show-DeployNotes -Section "BEFORE"
     Assert-Docker
 
     # All three rollback images must exist before any retagging, so a partial
@@ -337,6 +403,9 @@ if ($Rollback) {
 }
 
 # --- DEPLOY PATH ---
+# Notes first, before any gate can exit: an operator who is about to be stopped by the
+# dirty-tree or preflight gate still needs to have read the standing notes.
+Show-DeployNotes -Section "BEFORE"
 Assert-ProdAIRoute
 Assert-Docker
 
@@ -581,4 +650,7 @@ if ($LASTEXITCODE -eq 0) {
 docker compose $ComposeFiles --env-file $EnvFile -p $Project ps
 Write-Host ""
 Write-Host "Deployed $imageTag (DB migrated to head, app healthy). Rollback available via .\scripts\deploy.ps1 -Rollback."
-Write-Host "Watch the Telegram monitoring thread for heartbeat and startup errors over the next few minutes."
+
+# The health gate proves the containers stay up - it proves nothing about whether the
+# change did what it was deployed to do. These are the checks that close that gap.
+Show-DeployNotes -Section "AFTER"

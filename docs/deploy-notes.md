@@ -1,0 +1,106 @@
+# Deploy notes
+
+Everything that must be **done before** or **checked after** a deploy. `scripts/deploy.ps1`
+prints the open items here automatically — the `BEFORE` block as the first thing the deploy
+does, the `AFTER` block once the health gate passes — so none of it depends on anyone
+remembering at the moment it matters.
+
+**Format is parsed, not decorative.** The script reads `- [ ]` bullets under the `## BEFORE`
+and `## AFTER` headings and ignores everything else in the file. Indented continuation lines
+print with their bullet. A note is *standing* — it prints on every deploy until you retire it
+by ticking the box (`- [x]`) or deleting the line.
+
+**This only fires on `.\scripts\deploy.ps1`.** A raw `docker compose ... up -d --build`
+bypasses it entirely. Deploy through the script.
+
+Last audited against the running stack: **2026-07-26**. At that audit the deployed image was
+built `2026-07-25 07:57:09Z` and **13 commits** (`3a40eda`..`ea28080`) were undeployed,
+differing in 13 source files.
+
+---
+
+## BEFORE
+
+- [ ] **The tracked tree is intentionally dirty — the dirty-tree gate will stop you.**
+  `docker-compose.yml:11` carries `RITHMIC_CONTRACT_OVERRIDE: "GCQ6:COMEX"`, the temporary pin
+  that keeps GC off the premature GCV6 roll. It is deliberately uncommitted and must **never**
+  enter git history. `deploy.ps1` refuses with *"tracked working tree is dirty"*; re-run with
+  `-Force` and expect a `:<sha>-dirty` image tag. Retire this note when the volume-crossover
+  roll fix lands and the override is removed.
+
+- [ ] **DeepSeek has no balance — the AI preflight cannot see this.**
+  `Assert-ProdAIRoute` only checks that `DEEPSEEK_API_KEY` is non-empty. The account ran dry on
+  2026-07-22: the micro path fell from 260 `deepseek-v4-pro` calls/day to 0, and has run on
+  `qwen3.7-plus@alibaba` (paid) ever since. Briefs fall back to the free OpenRouter Nemotrons.
+  A deploy will pass preflight and still have no DeepSeek. Decide the top-up separately; just
+  do not read a green preflight as "the AI route is funded".
+
+- [ ] **Never let `.env.prod` reach a terminal, a transcript, or a file tool.**
+  Inspect variable *names* only: `grep -n "PATTERN" .env.prod | sed 's/=.*/=<redacted>/'`.
+  Change one value with a targeted in-place `sed -i` on that key. Same rule for container env:
+  pipe `docker inspect` output through a redacting `sed`.
+
+---
+
+## AFTER
+
+- [ ] **Confirm the deploy actually landed — image vs HEAD, not exit code.**
+  A zero exit does not prove the running image contains your commit. This diff is the only
+  proof, and it should print nothing:
+  ```bash
+  docker exec booksmart-booksmart-1 sh -c "cd /app/src && find . -name '*.py' -exec md5sum {} +" \
+    | sed 's/ \*\?\.\// /' | awk '{print $2" "$1}' | sort > /tmp/c.txt
+  (cd src && find . -name '*.py' -exec md5sum {} +) \
+    | sed 's/ \*\?\.\// /' | awk '{print $2" "$1}' | sort > /tmp/h.txt
+  join /tmp/c.txt /tmp/h.txt | awk '$2!=$3{print "STILL UNDEPLOYED: "$1}'
+  ```
+  Note `/app/src` is **not** a bind mount (only `skills`, `config` and `D:/booksmart-data`
+  are), so this genuinely compares the image against the working tree.
+
+- [ ] **S41 — the news country filter must start persisting rows.**
+  The deployed image filtered on `COUNTRIES = {"USD"}`; HEAD widens it to
+  `{"USD","EUR","GBP","JPY"}`. `booksmart_data.news_items` sat at **0 rows** because the
+  measured week's 11 high-impact events were all CAD/NZD/GBP/AUD/EUR and none survived the
+  filter, so `_persist_events` was handed an empty list every refresh. After deploy:
+  ```bash
+  docker exec booksmart-timescaledb-1 psql -U booksmart -d booksmart \
+    -tAc "SELECT count(*), max(fetched_at) FROM booksmart_data.news_items;"
+  ```
+  Still 0 an hour past the next calendar refresh → S05 Phase 2 is still broken; do not close it.
+
+- [ ] **S45 — stdlib log records must carry timestamp/level/logger.**
+  The deployed `core/logging.py` has no `foreign_pre_chain`, so 92,192 of 93,248 lines render
+  as a bare `{"event": ...}` with no way to date them. After deploy this should be ~50/50, not
+  ~1/50:
+  ```bash
+  docker logs booksmart-booksmart-1 --tail 50 | grep -c '"timestamp"'
+  ```
+
+- [ ] **M0b — already live but never exercised. This is its first real test.**
+  `signals/attempts.py` is byte-identical between the running image and HEAD, so M0b shipped in
+  the 2026-07-25 07:57 image. All 1,038 `PIPELINE_ERROR` rows still have `error_message IS NULL`
+  because the last attempt of any kind was 2026-07-24 20:52 UTC — eleven hours *before* that
+  image existed. They predate the fix; they are not evidence it failed. The first
+  `PIPELINE_ERROR` after the next session is the verdict:
+  ```bash
+  docker exec booksmart-timescaledb-1 psql -U booksmart -d booksmart -tAc \
+    "SELECT count(*), count(error_message) FROM booksmart_data.signal_attempts
+     WHERE outcome='PIPELINE_ERROR' AND created_at > now() - interval '6 hours';"
+  ```
+  Rows present but `count(error_message)` still 0 → **M0b is broken**, and that is a defect to
+  raise, not a thing to keep waiting on. This matters: `PIPELINE_ERROR` ran at 14% of attempts
+  on 07-21 and ~70% on 07-23/07-24, and nothing currently explains the jump.
+
+- [ ] **S09 — the veto now fails CLOSED on GC. Watch that it does not mute the product.**
+  GC runs `emission_decision: enforce`, so a veto that cannot run now blocks the signal instead
+  of passing it. The primary (`deepseek-v4-flash`) 402s while DeepSeek is dry and falls to a
+  single free OpenRouter Nemotron; if that leg also fails, GC stops emitting **silently**.
+  ```bash
+  docker logs booksmart-booksmart-1 --since 2h 2>&1 | grep -c "could NOT RUN"
+  ```
+
+- [ ] **S42 — expect fewer GC emissions.** The emission band floor moved 2.0 → 2.5. A drop in
+  emission count is the intended behaviour, not a regression. Do not chase it.
+
+- [ ] **Re-read the Telegram monitoring thread for the first few minutes.** Heartbeat and
+  startup errors surface there before they surface anywhere queryable.

@@ -64,6 +64,7 @@ services/rithmic-bridge/**/obj/
 Thumbs.db
 
 docs/*
+!docs/deploy-notes.md
 !docs/large-trade-alert-sprint-plan.md
 !docs/ohlcv-bars-sprint-plan.md
 !docs/frontend-spec/
