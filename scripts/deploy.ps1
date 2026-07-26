@@ -503,9 +503,14 @@ Write-Host $curRev
 # hedging_pressure.snapshot_id. Plan Decision 12 / Phase 11 requires those be
 # pg_dump-archived FIRST. Refuse to apply 0017 unless the pre-drop archives
 # exist in BACKUP_DIR, so a routine deploy can never drop un-archived data.
-# Active only when a pre-0017 revision is applied (skips fresh DBs with nothing
-# to drop, and is a no-op once 0017 is already applied).
-if (($curRev -match '00[0-9][0-9]') -and ($curRev -notmatch '0017')) {
+# Active only when the applied revision is numerically BEFORE 0017 (skips fresh
+# DBs with nothing to drop, and is a no-op once 0017+ is applied). Parse the
+# revision from its own line: $curRev also carries docker-compose stderr status
+# noise, and the old whole-blob substring test ("contains 00xx but not 0017")
+# misfired on every revision EXCEPT literally 0017 — first hit 2026-07-26 with
+# the DB at 0026 (head), where nothing is pending and no archive is needed.
+$revLine = [regex]::Match($curRev, '(?m)^(00\d\d)\b')
+if ($revLine.Success -and ([int]$revLine.Groups[1].Value -lt 17)) {
     $BackupDir = if ($env:BACKUP_DIR) { $env:BACKUP_DIR } else { 'C:\booksmart-backups' }
     $predrop = @(Get-ChildItem -Path $BackupDir -Filter 'predrop_*.sql.gz' -ErrorAction SilentlyContinue)
     $dbArchive = @(Get-ChildItem -Path $BackupDir -Filter 'options-db-final-*.zip' -ErrorAction SilentlyContinue)
