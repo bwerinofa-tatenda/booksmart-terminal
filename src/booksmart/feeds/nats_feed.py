@@ -1045,14 +1045,21 @@ class NatsFeed(BaseFeed):
 
             # Zip parallel arrays, keep zero-size rows so downstream can apply
             # delete updates for MBP levels.
+            # ``strict`` because unequal price/size arrays mean a malformed MBP
+            # frame, and truncating to the shorter one would feed a PARTIAL book
+            # into the order-book state (invisible corruption downstream in
+            # liquidity/absorption/SVI). ``_on_tick_message`` wraps this decode in
+            # try/except and turns the raise into a counted, logged drop
+            # (``_deserialize_errors`` + the per-type counter), so the frame is
+            # lost either way — this way it is lost VISIBLY.
             bids = [
                 (float(p), int(s))
-                for p, s in zip(bid_prices, bid_sizes)
+                for p, s in zip(bid_prices, bid_sizes, strict=True)
                 if p and p > 0 and s is not None and s >= 0
             ]
             asks = [
                 (float(p), int(s))
-                for p, s in zip(ask_prices, ask_sizes)
+                for p, s in zip(ask_prices, ask_sizes, strict=True)
                 if p and p > 0 and s is not None and s >= 0
             ]
 

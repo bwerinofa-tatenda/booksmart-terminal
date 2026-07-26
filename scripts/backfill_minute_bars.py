@@ -486,11 +486,15 @@ def _summarize(sym, bars_by_ssboe, written, now, elapsed, kind):
         if kind == "daily":
             gap_label = "gaps >1d"
             gap_count = sum(
-                1 for a, b in zip(ssboes, ssboes[1:]) if b - a > SECONDS_PER_DAY + 120
+                1
+                for a, b in zip(ssboes, ssboes[1:], strict=False)
+                if b - a > SECONDS_PER_DAY + 120
             )
         else:
             gap_label = "gaps >2min"
-            gap_count = sum(1 for a, b in zip(ssboes, ssboes[1:]) if b - a > 120)
+            gap_count = sum(
+                1 for a, b in zip(ssboes, ssboes[1:], strict=False) if b - a > 120
+            )
         print(f"    first bar: {fmt_ts(ssboes[0])} UTC   last bar: {fmt_ts(ssboes[-1])} UTC")
         print(f"    {gap_label}: {gap_count}")
     else:

@@ -461,7 +461,10 @@ class SpecialistRuntime:
         results = await asyncio.gather(
             *(_run(key) for key in scheduled), return_exceptions=True
         )
-        for key, result in zip(scheduled, results):
+        # gather returns one result per awaitable, in order — strict pins that
+        # against a future refactor filtering one side and silently misaligning
+        # every finding with the wrong specialist key.
+        for key, result in zip(scheduled, results, strict=True):
             if isinstance(result, BaseException):
                 # gather caught an unexpected error (never from _invoke_one, which
                 # never raises) ⇒ DEFER, never blocks the panel.
@@ -527,7 +530,7 @@ class SpecialistRuntime:
                 return None
 
         results = await asyncio.gather(*(_one(s) for s in suites))
-        return dict(zip(suites, results))
+        return dict(zip(suites, results, strict=True))  # gather preserves count+order
 
     @staticmethod
     def _session_date(ctx: dict):

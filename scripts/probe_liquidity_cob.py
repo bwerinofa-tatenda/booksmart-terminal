@@ -43,9 +43,14 @@ K_MBP_BP, K_MBP_BS, K_MBP_AP, K_MBP_AS, K_MBP_UT = 19, 20, 21, 22, 23
 
 
 def parse_side(prices, sizes):
-    """Mirror nats_feed.py:866-875 row filter (keeps size==0 rows for deletes)."""
+    """Mirror nats_feed.py's row filter (keeps size==0 rows for deletes).
+
+    NOT strict, unlike the production decoder it mirrors: this is the diagnostic
+    that exists to FIND malformed bridge frames, and it has to survive one to
+    report it.
+    """
     rows = []
-    for p, s in zip(prices or [], sizes or []):
+    for p, s in zip(prices or [], sizes or [], strict=False):
         if p and p > 0 and s is not None and s >= 0:
             rows.append((float(p), int(s)))
     return rows
@@ -320,7 +325,7 @@ async def main() -> None:
     dupes = []
     for side in ("BUY", "SELL"):
         ps = sorted(p for (p, sd) in book.levels if sd == side)
-        for a, b in zip(ps, ps[1:]):
+        for a, b in zip(ps, ps[1:], strict=False):
             if 0 < b - a < TICK - 1e-6 and len(dupes) < 20:
                 dupes.append({"side": side, "a": a, "b": b, "gap": round(b - a, 6)})
 

@@ -538,6 +538,27 @@ class TestNatsFeedDeserializeArrayFormat:
         tick[_K_TYPE] = 99
         assert NatsFeed._deserialize_tick(tick) is None
 
+    def test_ragged_mbp_arrays_raise_instead_of_truncating(self):
+        """A missing size must not decode to a shorter, plausible-looking book.
+
+        The MBP zip is ``strict=True``: unequal parallel arrays mean a malformed
+        frame, and truncating to the shorter one would feed a book with a level
+        missing into the order-book state — silent corruption with no trace. The
+        raise is contained by ``_on_tick_message`` (asserted separately).
+        """
+        tick = self._make_array_tick()
+        tick[_K_TYPE] = _TICK_MBP
+        tick[_K_SYMBOL] = "GCM6"
+        tick[_K_SSBOE] = 1744000000
+        tick[_K_MBP_BID_PRICES] = [3049.9, 3049.8]
+        tick[_K_MBP_BID_SIZES] = [4]  # bridge dropped the second size
+        tick[_K_MBP_ASK_PRICES] = [3050.1]
+        tick[_K_MBP_ASK_SIZES] = [8]
+        tick[_K_MBP_UPDATE_TYPE] = 7
+
+        with pytest.raises(ValueError):
+            NatsFeed._deserialize_tick(tick)
+
 
 # ── Message Handler Tests ──────────────────────────────────────────────────────
 
@@ -581,6 +602,32 @@ class TestNatsFeedOnTickMessage:
         status = feed.get_status()
         assert status["deserialize_errors"] == 1
         assert status["deserialize_drops_by_type"] == {"unknown": 1}
+
+    @pytest.mark.asyncio
+    async def test_ragged_mbp_frame_is_counted_not_crashed(self):
+        """The strict-zip raise reaches this handler and becomes a counted drop.
+
+        This is what makes ``strict=True`` safe on the live tick path: one
+        malformed MBP frame is lost either way, but it is now lost VISIBLY
+        (``deserialize_errors`` + the per-type counter, both on ``get_status()``)
+        instead of arriving as a book with a level quietly missing.
+        """
+        feed = NatsFeed(config=NatsFeedConfig(url="nats://fake:4222"))
+        msg = FakeMsg(
+            _make_mbp_tick(
+                bid_prices=[3049.9, 3049.8],
+                bid_sizes=[4],  # bridge dropped the second size
+                ask_prices=[3050.1],
+                ask_sizes=[8],
+            )
+        )
+
+        await feed._on_tick_message(msg)
+
+        status = feed.get_status()
+        assert feed._event_queue.qsize() == 0
+        assert status["deserialize_errors"] == 1
+        assert status["deserialize_drops_by_type"] == {"mbp": 1}
 
     @pytest.mark.asyncio
     async def test_invalid_trade_drop_is_counted_by_type(self):

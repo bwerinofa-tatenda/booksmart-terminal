@@ -862,7 +862,7 @@ class TestCalendarPersistsToNewsStore:
         keys = [c.kwargs["natural_key"] for c in upsert.await_args_list]
         assert all(keys) and len(set(keys)) == len(keys)
 
-        for call, ev in zip(upsert.await_args_list, calendar._events):
+        for call, ev in zip(upsert.await_args_list, calendar._events, strict=True):
             kw = call.kwargs
             # event_time is NOT optional: both reader queries filter on
             # `event_time IS NOT NULL`, so writing None here reproduces S05

@@ -417,7 +417,7 @@ class TestRollAwareContinuity:
             expected = "GCM6" if d < _CROSSOVER else "GCQ6"
             served = {
                 w
-                for (start, end), w in zip(repo.calls, repo.served)
+                for (start, end), w in zip(repo.calls, repo.served, strict=True)
                 if w is not None and start <= epoch <= end
             }
             assert served == {expected}, f"{d}: {served} != {{{expected}}}"

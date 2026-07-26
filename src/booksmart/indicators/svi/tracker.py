@@ -177,7 +177,7 @@ class SVITracker:
         # close to the next (telescopes to the window span when nonzero).
         price_moves = [divergence_recent[0].price_return] + [
             b.end_price - prev.end_price
-            for prev, b in zip(divergence_recent, divergence_recent[1:])
+            for prev, b in zip(divergence_recent, divergence_recent[1:], strict=False)
         ]
         # Population sd of per-bucket moves times sqrt(n) estimates the
         # window-span sd; the divergence counter-move floor scales with it.
@@ -447,7 +447,7 @@ class SVITracker:
         nonzero = [sign for sign in signs if sign != 0]
         if len(nonzero) < 2:
             return 0.0
-        flips = sum(1 for prev, cur in zip(nonzero, nonzero[1:]) if prev != cur)
+        flips = sum(1 for prev, cur in zip(nonzero, nonzero[1:], strict=False) if prev != cur)
         return flips / (len(nonzero) - 1)
 
     @staticmethod
@@ -654,7 +654,11 @@ def _pearson(x: list[float], y: list[float]) -> float:
     var_y = sum(value * value for value in dy)
     if var_x == 0.0 or var_y == 0.0:
         return 0.0
-    return sum(left * right for left, right in zip(dx, dy)) / math.sqrt(var_x * var_y)
+    # len(x) != len(y) already returned 0.0 above, so strict is free here and
+    # keeps that guard load-bearing.
+    return sum(
+        left * right for left, right in zip(dx, dy, strict=True)
+    ) / math.sqrt(var_x * var_y)
 
 
 def _sign(value: float) -> int:

@@ -166,7 +166,7 @@ async def run_eval(
             "total_briefs": len(briefs),
             "results": [],
         }
-        for brief, result in zip(briefs, results):
+        for brief, result in zip(briefs, results, strict=True):
             entry = {
                 "brief_id": brief.get("id"),
                 "killzone": brief.get("killzone"),

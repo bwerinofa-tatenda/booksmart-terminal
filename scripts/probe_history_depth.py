@@ -479,7 +479,7 @@ async def probe_minute_coverage(cfg, sym, exch, now, lookback_hours, results):
     if markers:
         print(f"  first: {fmt_ts(markers[0])}  last: {fmt_ts(markers[-1])} "
               f"(last-bar age: {(now - markers[-1]) / 60:.1f} min)")
-        gaps = [(a, b) for a, b in zip(markers, markers[1:]) if b - a > 120]
+        gaps = [(a, b) for a, b in zip(markers, markers[1:], strict=False) if b - a > 120]
         if gaps:
             print(f"  gaps >2min: {len(gaps)} (largest first)")
             for a, b in sorted(gaps, key=lambda g: g[1] - g[0], reverse=True)[:6]:

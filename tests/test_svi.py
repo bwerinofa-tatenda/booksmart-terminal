@@ -1297,7 +1297,7 @@ class TestGoldConfigRegimes:
         # Classified buckets = those past directional_min_buckets (5).
         classified = [u for u in updates if u.buckets_completed >= 5]
         absorbing = sum(1 for u in classified if u.flow_regime == "ABSORBING")
-        changes = sum(1 for a, b in zip(confirmed, confirmed[1:]) if a != b)
+        changes = sum(1 for a, b in zip(confirmed, confirmed[1:], strict=False) if a != b)
         run_lengths = _confirmed_run_lengths(confirmed)
 
         # Semantic bounds:

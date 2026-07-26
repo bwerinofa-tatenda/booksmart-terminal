@@ -334,14 +334,18 @@ class CaptureRecorder:
         ask_prices = g(_K_MBP_ASK_PRICES) or []
         ask_sizes = g(_K_MBP_ASK_SIZES) or []
         update_type = int(g(_K_MBP_UPDATE_TYPE, 0) or 0)
+        # ``strict`` for the same reason as the live decoder in nats_feed: unequal
+        # price/size arrays mean a malformed frame, and silently recording the
+        # truncation would bake a partial book into the replay tape. The caller
+        # (``_on_mbp_message``) counts and logs the drop.
         bids = [
             [float(price), int(size)]
-            for price, size in zip(bid_prices, bid_sizes)
+            for price, size in zip(bid_prices, bid_sizes, strict=True)
             if price and price > 0 and size is not None and size >= 0
         ]
         asks = [
             [float(price), int(size)]
-            for price, size in zip(ask_prices, ask_sizes)
+            for price, size in zip(ask_prices, ask_sizes, strict=True)
             if price and price > 0 and size is not None and size >= 0
         ]
         if not bids and not asks and update_type not in (1, 2):

@@ -73,13 +73,15 @@ select = [
     "A",               # builtin shadowing — 0 today; guards the future
     "ISC",             # implicit string concat — 0 today; guards the future
 ]
-ignore = [
-    # B905 (bare zip()) is 28 sites, 13 of them on the live indicator path.
-    # `strict=True` turns today's SILENT TRUNCATION into a raise, which is a
-    # behaviour change, not a lint fix: each site needs a ruling on whether the
-    # shorter sequence is expected. Tracked separately; do not blanket-fix.
-    "B905",
-]
+ignore = []
+# B905 (bare zip()) was ignored here for 28 unruled sites. All 28 now carry an
+# explicit `strict=`, so the rule is enforced and a new bare zip() fails the gate.
+# The split, for anyone adding one: `strict=False` where the operands differ by
+# construction — `zip(xs, xs[1:])` sliding windows, where `strict=True` would raise
+# on EVERY call. `strict=True` where the lengths are equal by construction (a 1:1
+# comprehension, `asyncio.gather`, a DB cursor description, an explicit length
+# guard) or where a mismatch means malformed input that would otherwise truncate
+# silently. Ruling per site is in the D66 entry of docs/work-inventory.md.
 
 # Deliberately NOT selected, with the measured reason:
 #   UP   1434 (97% autofixable) — mechanical but enormous; its own commit, not

@@ -152,7 +152,9 @@ def compute_lvns(
         return []
 
     lvns: list[dict] = []
-    for (left_price, left_volume), (right_price, right_volume) in zip(peaks, peaks[1:]):
+    for (left_price, left_volume), (right_price, right_volume) in zip(
+        peaks, peaks[1:], strict=False
+    ):
         valley_bins: list[tuple[float, int]] = []
         price = round(left_price + step, 6)
         while price < right_price - 1e-9:
@@ -236,7 +238,7 @@ def _grid_step(bins: dict[float, _BinLike], min_separation: float) -> float:
     prices = sorted(bins)
     deltas = [
         round(b - a, 6)
-        for a, b in zip(prices, prices[1:])
+        for a, b in zip(prices, prices[1:], strict=False)
         if b > a
     ]
     return min(deltas) if deltas else 0.0

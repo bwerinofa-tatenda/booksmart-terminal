@@ -150,7 +150,7 @@ async def run_eval(
             "total_signals": len(signals),
             "results": [],
         }
-        for signal, result in zip(signals, results):
+        for signal, result in zip(signals, results, strict=True):
             entry = {
                 "signal_type": signal.get("signal_type"),
                 "timestamp": signal.get("timestamp"),

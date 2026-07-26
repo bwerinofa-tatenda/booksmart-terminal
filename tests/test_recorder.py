@@ -530,6 +530,35 @@ async def test_mbp_one_per_second_latest_wins():
     ]
 
 
+async def test_ragged_mbp_arrays_are_a_counted_drop_not_a_truncated_tape():
+    """Unequal price/size arrays must not be recorded as a partial book.
+
+    The MBP zip is ``strict=True``, so a bridge frame with a missing size raises
+    instead of silently keeping only the levels that happen to have both. This is
+    the handler that makes that safe: it counts the drop in ``decode_errors`` and
+    logs it. Without strict, the frame below would have been written to the replay
+    tape as a one-level book — a fabricated snapshot no later reader could detect.
+    """
+    fake_writer = _FakeWriter()
+    recorder = _recorder(fake_writer)
+
+    tick = _tick()
+    tick[_K_TYPE] = _TICK_MBP
+    tick[_K_SYMBOL] = "GCM6"
+    tick[_K_SSBOE] = 1_700_000_000
+    tick[_K_MBP_BID_PRICES] = [2399.9, 2399.8]
+    tick[_K_MBP_BID_SIZES] = [1]  # bridge dropped the second size
+    tick[_K_MBP_ASK_PRICES] = [2400.1]
+    tick[_K_MBP_ASK_SIZES] = [2]
+    tick[_K_MBP_UPDATE_TYPE] = 7
+
+    await recorder._on_mbp_message(_FakeMsg("rithmic.mbp.GCM6.COMEX", _pack(tick)))
+    recorder.flush_pending_mbp()
+
+    assert recorder.decode_errors == 1
+    assert fake_writer.rows == []
+
+
 async def test_mbp_same_instrument_different_seconds_emits_each_second():
     fake_writer = _FakeWriter()
     recorder = _recorder(fake_writer)

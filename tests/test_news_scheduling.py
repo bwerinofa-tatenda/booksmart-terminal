@@ -106,7 +106,7 @@ def test_boot_delay_is_staggered_and_gc_pays_nothing():
 
     assert len(set(delays)) == 3, f"boot fetches still collide: {delays}"
     assert _calendar_boot_delay_seconds("GC") == 0  # someone has to go first
-    gaps = [b - a for a, b in zip(sorted(delays), sorted(delays)[1:])]
+    gaps = [b - a for a, b in zip(sorted(delays), sorted(delays)[1:], strict=False)]
     assert all(g >= 60 for g in gaps), (
         f"gaps {gaps} are inside the measured rate-limit window; spacing this "
         "tightly was already tried and observably failed"

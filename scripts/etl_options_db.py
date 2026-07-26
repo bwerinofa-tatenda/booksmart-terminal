@@ -408,7 +408,7 @@ async def _migrate_table(
         if not rows:
             break
         for raw_row in rows:
-            source_row = dict(zip(col_names, raw_row))
+            source_row = dict(zip(col_names, raw_row, strict=True))
             try:
                 target = _build_row(model, source_row, snapshot_map, raw_wrap)
             except QuarantineError as qe:

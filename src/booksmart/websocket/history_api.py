@@ -1396,7 +1396,9 @@ class HistoryApi:
         """Root-prefix matches on date-keyed tables can yield two contracts on
         one date (roll overlap); keep the higher-volume row per date."""
         by_date: dict[Any, tuple[Any, dict, int]] = {}
-        for (ts_value, normalized), row in zip(pairs, rows):
+        # ``pairs`` is a 1:1 comprehension over ``rows`` at the call site, so
+        # strict costs nothing and pins the pairing this dedup depends on.
+        for (ts_value, normalized), row in zip(pairs, rows, strict=True):
             volume = int(getattr(row, "volume", None) or getattr(row, "total_volume", None) or 0)
             existing = by_date.get(ts_value)
             if existing is None or volume > existing[2]:

@@ -269,7 +269,7 @@ def _geometry_fails(
     if abs(entry - stop) < tick:
         return True
     # targets after T1 must be (non-strictly) monotone in the trade direction
-    for prev, cur in zip(targets, targets[1:]):
+    for prev, cur in zip(targets, targets[1:], strict=False):
         if sig_type == "SHORT" and cur > prev:
             return True
         if sig_type == "LONG" and cur < prev:
