@@ -8,8 +8,11 @@
 > two orderings would diverge exactly the way the two work-inventory documents did before consolidation.
 >
 > Fast index of where this register's items land (**updated 2026-07-26** — struck items are done):
-> ~~**Phase 0** S28, S23~~ · **Phase 2** B05/B19/S01 verification, **S31**, B02/S03 (B15 closed: UI half
-> `3a40eda`, Telegram half WONTFIX) · ~~**Phase 3** B22~~ (ruled 2026-07-26, D53: not a fusion defect — folded into M1; ratification pending) · **Phase 4** ~~S22, S24, S27~~, **S05 Phase 2**,
+> ~~**Phase 0** S28, S23~~ · ~~**Phase 2** B05/B19/S01 verification, **S31**, B02/S03 (B15 closed: UI half
+> `3a40eda`, Telegram half WONTFIX)~~ — **RUN 2026-07-27, all five items closed (D94/D95/D96): B05/B19/S01
+> verified · S31 works as designed (table empty BY DESIGN, aggregated from minutes) · `error_message`
+> settles that **veto was not the culprit** (DeepSeek 402) · B15 already closed · **B02 REFUTED** and
+> **S03 re-rooted**. Spawned **#111** (ES/NQ 4.4 h outage) and **#112** (break-banner UX ruling).** · ~~**Phase 3** B22~~ (ruled 2026-07-26, D53: not a fusion defect — folded into M1; ratification pending) · **Phase 4** ~~S22, S24, S27~~, **S05 Phase 2**,
 > S25, S17 · **Phase 6** S12 NOT NULL follow-up · **Phase 7** B13, B09, B10/B11 · **Phase 8** S34 ·
 > **not scheduled** S33, S37.
 >
@@ -133,7 +136,31 @@ same lifecycle data.
 **Next:** BE ships `first_seen_at` + a consumed/removed terminal event; FE then specifies and
 implements the gradient. `NEEDS-UI-VERIFY` for current shading behaviour.
 
-### B02 — "Market Closed" watermark while market is open · `CONFIRMED` · BE
+### B02 — "Market Closed" watermark while market is open · ❌ `REFUTED 2026-07-27` · not a defect
+
+> ## ❌ REFUTED — the UI was telling the truth, and the root cause below is wrong twice over (D95)
+>
+> **ES/NQ were genuinely closed at the sweep instant.** Their `MarketHoursSpec` carries
+> `extra_breaks=((16:15, 16:30) ET)` — the **CME equity-index maintenance break** — while GC's is
+> `extra_breaks=()`. **The sweep ran at 16:27 ET, inside that break.** Evaluated inside the live
+> containers at that exact timestamp: GC `is_open=True`, **ES `False`, NQ `False`**; at 16:10 and
+> 16:35 all three are `True`. That reproduces every reported symptom — watermark on `es/flow` and
+> `nq/flow` only, `KZ —`, `BOOK —`, GC fine at the same moment — with no defect anywhere.
+>
+> **The "missing killzone stanza" cause below fails on two independent grounds:**
+> 1. **GC's template omits killzones too** (`gc-default.yaml:5` — "Killzones (OD-1) and buysell
+>    (§5.1) sections were dropped — not present here"), yet GC renders `KZ NEW_YORK / LIVE`. A
+>    stanza absent from the *working* product cannot explain the broken one.
+> 2. **The resolver takes no config at all.** `KillzoneScheduler.get_current_session()` is a pure
+>    UTC-clock function over four fixed bands — structurally incapable of returning a session for
+>    one product and nothing for another. The only gate on the 30 s `KILLZONE_UPDATE` publish is
+>    `market_data_allowed()` → `get_active_product().market_hours.is_open()`.
+>
+> **Do not implement the fix below** — there is nothing to fix in the backend. What remains is a
+> **UX ruling** (filed **#112**): the banner reappears for 15 minutes every weekday and will keep
+> being re-reported, so decide whether a scheduled intraday break should read "market closed" or
+> something narrower. **S03 is therefore NOT downstream of this** — see its own re-rooting (D96).
+
 **Evidence.** Sweep at **16:27 ET Friday** (markets open). Watermark present on **`es/flow` and
 `nq/flow`**, absent on all GC routes. Same pages: `KZ —`, `REGIME —`, `BOOK —`, COB empty-state
 `"no book data · market closed"`. GC at the same instant: `KZ NEW_YORK / LIVE`.
@@ -735,7 +762,7 @@ the same emptiness would flatten signal rationales identically. Fix once, verify
 |---|---|---|
 | **S01** | ~~HIGH~~ **RESOLVED 2026-07-25** | **Caddy config landmine.** `symbol-agnostic` HEAD (= C:, the sanctioned deploy source) still had `/ws/es*` and `/ws/nq*` **commented out** in `deploy/Caddyfile`; only `/ws/gc*` was routed. The running proxy worked only because it mounted **D:'s** copy, where `1543c4a` enabled all three. **Recreating caddy from C: would have taken ES and NQ completely dark.** ✅ **Fixed by merging `symbol-agnostic` into `main` (`075b626`)** — `main` carries all three handle blocks. Verified live after the redeploy: `/ws/gc`, `/ws/es`, `/ws/nq` each reach the WS server (403 = auth gate) while an unknown route falls through to the SPA (200). |
 | **S02** | MED | Embedded woff2 font fails to load on **all 18 routes** (`Loading the font 'data:font/woff2;base64,…' failed`) — the only console error in the entire sweep. Cosmetic but 100% reproducible. |
-| **S03** | HIGH | **ES and NQ product tiles show `— —` (no price) on every page**, including from the GC pages. GC shows `4056.0`. Downstream of B02. |
+| **S03** | HIGH → **RE-ROOTED 2026-07-27 (D96)** | **ES and NQ product tiles show `— —` (no price) on every page**, including from the GC pages. GC shows `4056.0`. ~~Downstream of B02.~~ ❌ **NOT downstream of B02** (B02 is refuted). `ProductTile` dashes only when the live tick is absent **and** `SessionCloses` is empty, and `SessionCloses` is built from a **`daily_bars` reply** (`tradingDay.ts:213`). At the sweep both legs were down at once: ES/NQ were inside the 16:15–16:30 ET break (no tick) **and** the deployed backend still lacked the minute-bar aggregation (**S31**'s deployment gap), so the closes fallback returned nothing. **S31 is now fixed, removing the second leg permanently.** A separate live availability defect surfaced while tracing this — ES/NQ unreachable ~4.4 h of a live session, caddy 502s — filed **#111**. ⚠️ The frontend is **not** at fault (bundle resolves per-product `wsPath`; the browser dials correctly). ⚠️ Tiles are **not** confirmed rendering: nothing has dialled ES/NQ since the recreate. |
 | **S04** | MED | `0DTE FOCUS` empty on all three: *"no 0DTE chain today / the engine omitted the 0dte bucket this cycle"* — on a Friday with 0DTE listed. |
 | **S05** | MED — **ROOT-CAUSED 2026-07-25** | **`news_items` is empty because NOTHING EVER WRITES TO IT.** The writer `news/store.py:60 upsert_news_item` has **zero production callers** — a whole-repo search finds it only in (a) its own definition, (b) `tests/test_news_store.py`, and (c) three planning docs. It is fully implemented (PG/SQLite dialect switch, `ON CONFLICT (natural_key) DO NOTHING`, insert-wins return value for broadcast arbitration) and fully tested, and **never invoked**. So this is not a persistence bug, a permissions bug, or a fetch bug — the shared news store was **designed, built, tested, and never wired up**. The read surfaces in the same module (upcoming ECON_EVENT, headlines) therefore query an empty table forever and return nothing, silently. ⚠ **Fix is feature-wiring, not a patch:** the calendar/news fetch paths must call `upsert_news_item`, and the existing insert-wins return value is what decides which instance broadcasts. Needs a design ruling on fetch ownership first (see S27) — do not bolt a write call into one path in isolation. **→ WRITER LANDED `7d501e4` (2026-07-25). S05 REMAINS OPEN.** Ownership ruled as **D25 — single-owner fetch, shared read**, split into two phases; this commit is Phase 1 (the writer) only, so `news_items` currently goes from *written by nobody* to *written by all three, read by nobody*. Phase-1 review (`opus-phase-reviewer`) returned **fix-first** and caught the first cut writing `payload={"url": …}`: `_row_to_event` **prefers** `payload` whenever it is a non-empty dict, and every FF event has a `url`, so the fragment always won that branch and every read-back lost `event_name`/`country`/`impact`/both times — rows present, none usable, i.e. S05 in disguise. Fixed to the full event dict, plus persist-after-scheduling over a `list()` snapshot (a concurrent `_events.clear()` raised *"deque mutated during iteration"*, which skipped `_schedule_upcoming_checks()` and logged `"Calendar refresh failed"` for a fetch that succeeded), the store's own `econ_event_natural_key()`, and `first_seen_by`. **STILL OPEN, tracked here and in the `_persist_events` docstring:** (1) `KIND_HEADLINE` has no writer anywhere, so `NewsStoreReader.fetch_breaking_news` still returns nothing; (2) insert-only — a later `actual`/`forecast` revision never lands, and a blind `DO UPDATE` would break insert-wins (rowcount is 1 for updates too), though the stable natural key means a later update path heals existing rows; (3) an FF `Tentative`→concrete time revision mints a second row, since `event_time` is part of the identity — removing it needs a ruling on genuine same-day/same-name repeats (Fed speakers); (4) **Phase 2 not started** — no profile is `news: off`, so nothing reads the table yet. **→ ✅ ALL THREE WRITER GAPS CLOSED 2026-07-25 (`19562e5`).** (2) revisions now land — `_rekey_row` is wrapped in `async with db.begin_nested()` **plus** an `except IntegrityError`, so a losing racer rolls back its savepoint instead of poisoning the outer transaction. (3) the `Tentative`→concrete twin no longer mints a second row: `_persist_events` builds `known_keys` from `events ∪ self._events` and passes `supersedes_natural_key=twin` **only when the twin is not already known**, which is what stops a sibling's row being stolen. (1) headlines still have no writer — genuinely a separate surface, left open. ⚠ **`news_items` is still 0 rows** because the writer is in `7d501e4`/`19562e5` and **neither is deployed yet**; verify it populates after the next rebuild, not before. Phase 2 (switch `news: fetch` instances to READ the shared table) remains open. |
 | **S06** | LOW→HIGH | **Three incompatible instrument-key formats across tables:** root (`GC`/`ES`/`NQ`), contract (`GCQ6`/`ESU6`), contract+exchange (`GCQ6:COMEX`). Low as a schema nit, **HIGH as the prime suspect for B22**. |
