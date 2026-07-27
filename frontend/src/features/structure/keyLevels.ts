@@ -68,12 +68,24 @@ export function roleBadge(role: string): { variant: 'bull' | 'bear' | 'neut'; cl
  * rows: dedup to the NEWEST row per tick-rounded `price_zone` (the current level
  * set), then cross-ref BLK (a COB block within ε=3 ticks) + NAKED (a naked reaction
  * within 1 tick). Rows lacking a finite `price_zone` are dropped.
+ *
+ * `lastPrice` (B12) makes DIST a LIVE distance. The wire's `distance_ticks` is a
+ * value frozen at the moment the level was emitted and never recomputed — measured
+ * against one sweep frame at GC 4056.2, levels refreshed 11 s earlier were exact,
+ * every level last touched 10 m earlier was off by exactly −11 ticks (all computed
+ * when price was 4055.1), and 3 h-old levels read `0`. Given a price, DIST is derived
+ * here instead: `|price − lastPrice| / tick`, rounded, ABSOLUTE — matching the wire's
+ * own convention (at 4056.2 the wire shipped 18 for 4058.0 and 22 for 4054.0, both
+ * positive), which is what keeps `sortKeyLevels(…, 'distTicks', 'asc')` meaning
+ * "nearest first". Pass `null` and the stale wire value is used unchanged.
  */
 export function buildKeyLevels(
   rows: readonly Record<string, unknown>[],
   cobBlocks: readonly CobBlockRef[],
   naked: readonly NakedRef[],
   tick: number,
+  /** Live last price — `null` falls back to the wire's frozen `distance_ticks`. */
+  lastPrice: number | null = null,
   epsilonTicks = 3,
 ): KeyLevelRow[] {
   const byZone = new Map<number, Record<string, unknown>>();
@@ -90,6 +102,9 @@ export function buildKeyLevels(
 
   const blkEps = Math.max(0, epsilonTicks) * tick;
   const nakedEps = tick;
+  // A zero/absent tick size would make the division meaningless, so it falls back
+  // rather than emitting Infinity.
+  const live = lastPrice !== null && Number.isFinite(lastPrice) && tick > 0 ? lastPrice : null;
 
   const out: KeyLevelRow[] = [];
   for (const row of byZone.values()) {
@@ -103,7 +118,7 @@ export function buildKeyLevels(
       event: str(row.event_type) ?? '—',
       restVol: finiteNumber(row.avg_volume),
       persistPct: finiteNumber(row.persistence_pct),
-      distTicks: finiteNumber(row.distance_ticks),
+      distTicks: live === null ? finiteNumber(row.distance_ticks) : Math.round(Math.abs(price - live) / tick),
       widthTicks: finiteNumber(row.zone_width_ticks),
       ts: finiteNumber(row.timestamp),
       blk,

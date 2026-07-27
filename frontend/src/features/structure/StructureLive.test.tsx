@@ -162,6 +162,58 @@ describe('useStructureLive — session-range bar seed', () => {
     expect(b.result.current.sessions.find((s) => s.name === 'SYDNEY')?.high).toBe(110);
   });
 
+  /**
+   * B12 — the hook is also the source of the live price the KeyLevels DIST column is
+   * derived against. The bar-seed half is what makes DIST correct with the market
+   * shut, which is precisely when the wire's frozen `distance_ticks` is furthest out.
+   */
+  describe('last price for the DIST derivation', () => {
+    const ohlc = (t: number, close: number) => ({ time: t, high: close, low: close, open: close, close });
+
+    it('publishes the newest seeded bar close when no tick has ever arrived', async () => {
+      const ds = createFakeDataSource();
+      ds.setReply('get_bars', { bars: [ohlc(DAY_START, 100), ohlc(DAY_START + 3600, 118)] });
+      const { result } = renderHook(() => useStructureLive('gc', SESSIONS, false), { wrapper: wrapper(ds) });
+      await flush();
+
+      expect(result.current.lastPrice).toBe(118); // newest bar, not the first
+    });
+
+    it('a live tick supersedes the seeded close', async () => {
+      const ds = createFakeDataSource();
+      ds.setReply('get_bars', { bars: [ohlc(DAY_START, 100)] });
+      const { result } = renderHook(() => useStructureLive('gc', SESSIONS, false), { wrapper: wrapper(ds) });
+      await flush();
+      expect(result.current.lastPrice).toBe(100);
+
+      act(() => ds.emit('gc', 'PRICE_TICK', { eventType: 'PRICE_TICK', price: 137, timestamp: DAY_START + 70 }));
+      await flush();
+      expect(result.current.lastPrice).toBe(137);
+    });
+
+    it('a seed landing AFTER a newer tick does not walk the price backwards', async () => {
+      // The reconnect case: `onEachConnect` re-issues `get_bars`, and its newest bar is
+      // stamped at the minute START, so an un-ordered write would replace a live price
+      // with a value up to a minute stale every time the socket bounced.
+      const ds = createFakeDataSource();
+      ds.setReply('get_bars', { bars: [ohlc(DAY_START + 60, 100)] });
+      const { result } = renderHook(() => useStructureLive('gc', SESSIONS, false), { wrapper: wrapper(ds) });
+
+      // Tick inside that same minute, emitted before the seed reply resolves.
+      act(() => ds.emit('gc', 'PRICE_TICK', { eventType: 'PRICE_TICK', price: 137, timestamp: DAY_START + 70 }));
+      await flush();
+
+      expect(result.current.lastPrice).toBe(137);
+    });
+
+    it('is null before anything lands', () => {
+      const ds = createFakeDataSource();
+      ds.setReply('get_bars', { bars: [] });
+      const { result } = renderHook(() => useStructureLive('gc', SESSIONS, false), { wrapper: wrapper(ds) });
+      expect(result.current.lastPrice).toBeNull();
+    });
+  });
+
   it('a DIFFERENT product does not read the cached ranges', async () => {
     const ds = createFakeDataSource();
     ds.setReply('get_bars', { bars: [bar(DAY_START, 100, 90)] });

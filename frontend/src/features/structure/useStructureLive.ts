@@ -5,7 +5,8 @@
  *  - VOLUME_PROFILE → the live kv (POC/VAH/VAL/session hi-lo/value_area_pct/prior_day/hvns).
  *  - COB_SNAPSHOT   → resting blocks (KeyLevels BLK cross-ref).
  *  - LEVEL_REACTION → latest per `level_price` (KeyLevels NAKED cross-ref).
- *  - PRICE_TICK     → widens the 1-min buffer feeding SessionRanges.
+ *  - PRICE_TICK     → widens the 1-min buffer feeding SessionRanges, and carries the
+ *                     last price the KeyLevels DIST column is derived against (B12).
  *
  * The 1-min buffer is SEEDED from a connection-gated `get_bars` page and only then
  * widened by live ticks. Accumulating from mount forward was the whole of the
@@ -90,6 +91,9 @@ export interface StructureLive {
   vp: VpView | null;
   cobBlocks: readonly CobBlockView[];
   reactions: readonly ReactionView[];
+  /** Newest known traded price — live PRICE_TICK, else the newest seeded bar's
+   *  close. Feeds the key-level DIST derivation (B12). Null before either lands. */
+  lastPrice: number | null;
   sessions: readonly SessionRangeRow[];
   /** Trade date the `sessions` rows describe, `YYYY-MM-DD`, ONLY when it is not the
    *  current trading day (the module labels it); null while it is. */
@@ -143,6 +147,7 @@ const EMPTY: StructureLive = {
   vp: null,
   cobBlocks: [],
   reactions: [],
+  lastPrice: null,
   sessions: [],
   sessionsFallbackDate: null,
   nowMs: Date.now(),
@@ -153,11 +158,19 @@ interface LiveSnapshot {
   vp: VpView | null;
   cobBlocks: readonly CobBlockView[];
   reactions: readonly ReactionView[];
+  lastPrice: number | null;
   ranges: readonly SessionRangeRow[];
   fallbackDate: string | null;
 }
 
-const COLD: LiveSnapshot = { vp: null, cobBlocks: [], reactions: [], ranges: [], fallbackDate: null };
+const COLD: LiveSnapshot = {
+  vp: null,
+  cobBlocks: [],
+  reactions: [],
+  lastPrice: null,
+  ranges: [],
+  fallbackDate: null,
+};
 
 export const useStructureLiveCache = createViewCache<LiveSnapshot>();
 
@@ -177,6 +190,15 @@ interface Buffers {
   reactions: Map<number, ReactionView>;
   /** minute epoch → extremes, feeding SessionRanges. */
   minutes: Map<number, { hi: number; lo: number }>;
+  /**
+   * Newest known price and the epoch SECONDS it is as of, feeding the key-level DIST
+   * derivation (B12). Carried here rather than in the snapshot because a store write
+   * per PRICE_TICK would re-render the whole dashboard several times a second; the 1s
+   * clock publishes it, on the same cadence that already re-renders the AGE column.
+   * Stamped so the two writers can be ordered: a live tick beats the bar seed on a
+   * tie (the seed's stamp is the minute START, so any tick inside that minute is ≥ it).
+   */
+  price: { value: number; ts: number } | null;
 }
 
 const buffers = new Map<ProductId, Buffers>();
@@ -184,7 +206,7 @@ const buffers = new Map<ProductId, Buffers>();
 function buffersFor(product: ProductId): Buffers {
   let b = buffers.get(product);
   if (!b) {
-    b = { reactions: new Map(), minutes: new Map() };
+    b = { reactions: new Map(), minutes: new Map(), price: null };
     buffers.set(product, b);
   }
   return b;
@@ -238,7 +260,9 @@ export function useStructureLive(
         if (price === null) return;
         const ts = finiteNumber(ev.timestamp) ?? Math.floor(Date.now() / 1000);
         const minute = Math.floor(ts / 60) * 60;
-        const buf = buffersFor(product).minutes;
+        const b = buffersFor(product);
+        if (b.price === null || ts >= b.price.ts) b.price = { value: price, ts };
+        const buf = b.minutes;
         const cur = buf.get(minute);
         if (cur === undefined) buf.set(minute, { hi: price, lo: price });
         else {
@@ -302,7 +326,8 @@ export function useStructureLive(
         .then((reply) => {
           if (aborted || !isObject(reply)) return;
           const bars = normalizeBarRows(reply.bars ?? reply.rows);
-          const buf = buffersFor(product).minutes;
+          const buffer = buffersFor(product);
+          const buf = buffer.minutes;
           for (const b of bars) {
             const cur = buf.get(b.time);
             if (cur === undefined) buf.set(b.time, { hi: b.high, lo: b.low });
@@ -310,6 +335,15 @@ export function useStructureLive(
               if (b.high > cur.hi) cur.hi = b.high;
               if (b.low < cur.lo) cur.lo = b.low;
             }
+          }
+          // Seed the DIST price from the newest bar's close (B12). Without this the
+          // key-level distances would sit on the stale wire value until the first live
+          // tick — i.e. permanently while the market is shut, which is exactly when the
+          // frozen value is furthest from the truth. `>` not `>=`: the stamp is the
+          // minute START, so a live tick already inside that minute stays authoritative.
+          const newest = bars.length > 0 ? bars[bars.length - 1] : null;
+          if (newest !== null && (buffer.price === null || newest.time > buffer.price.ts)) {
+            buffer.price = { value: newest.close, ts: newest.time };
           }
           // The 1s clock recomputes off the buffer — no state to set here.
         })
@@ -329,7 +363,8 @@ export function useStructureLive(
     if (!enabled) return;
     const tick = () => {
       const now = Date.now();
-      const buf = buffersFor(product).minutes;
+      const buffer = buffersFor(product);
+      const buf = buffer.minutes;
       const newest = buf.size > 0 ? Math.max(...buf.keys()) : null;
       if (newest !== null) {
         const cutoff = newest - BUFFER_SECONDS;
@@ -342,6 +377,7 @@ export function useStructureLive(
       patchSnapshot(product, {
         ranges: computed.rows,
         fallbackDate: computed.fallback ? tradeDateLabel(computed.dayStartS) : null,
+        lastPrice: buffer.price?.value ?? null,
       });
       setNowMs(now);
     };
@@ -355,6 +391,7 @@ export function useStructureLive(
     vp: snap.vp,
     cobBlocks: snap.cobBlocks,
     reactions: snap.reactions,
+    lastPrice: snap.lastPrice,
     sessions: snap.ranges,
     sessionsFallbackDate: snap.fallbackDate,
     nowMs,

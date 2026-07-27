@@ -50,8 +50,9 @@ function StructureDashboard({ product }: { product: ProductId }) {
         live.cobBlocks.map((b) => ({ price: b.price })),
         live.reactions.map((r) => ({ price: r.levelPrice, naked: r.naked })),
         tick,
+        live.lastPrice,
       ),
-    [keyHistory.rows, live.cobBlocks, live.reactions, tick],
+    [keyHistory.rows, live.cobBlocks, live.reactions, tick, live.lastPrice],
   );
   const nearest = useMemo(() => nearestLevel(keyLevels), [keyLevels]);
 

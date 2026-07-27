@@ -137,6 +137,65 @@ describe('sortKeyLevels + nearestLevel', () => {
   });
 });
 
+/**
+ * B12 — DIST is derived from the live price, not the wire's frozen `distance_ticks`.
+ * The fixture IS the measured sweep frame from the register: GC last 4056.2, where
+ * levels refreshed 11 s earlier were exact, 10-minute-old levels were off by exactly
+ * −11 ticks (all computed when price was 4055.1), and 3-hour-old levels read 0.
+ */
+describe('buildKeyLevels DIST derivation (B12)', () => {
+  const LAST = 4056.2;
+  //            price    stale wire value   true distance from LAST
+  const FRAME: readonly [number, number, number][] = [
+    [4058.0, 18, 18], // 11s old — wire happened to be right
+    [4054.0, 22, 22], // 11s old — wire happened to be right
+    [4050.0, 51, 62], // 10m old — wire off by −11
+    [4042.0, 131, 142], // 10m old — wire off by −11
+    [4074.0, 0, 178], // 3h old — wire reads 0
+    [4080.0, 0, 238], // 3h old — wire reads 0
+  ];
+  const rows = FRAME.map(([price_zone, distance_ticks]) => lvl({ price_zone, distance_ticks }));
+
+  it('recomputes every distance against the live price, ignoring the stale wire value', () => {
+    const out = buildKeyLevels(rows, [], [], TICK, LAST);
+    const byPrice = new Map(out.map((r) => [r.price, r.distTicks]));
+    for (const [price, stale, actual] of FRAME) {
+      expect(byPrice.get(price)).toBe(actual);
+      if (stale !== actual) expect(byPrice.get(price)).not.toBe(stale);
+    }
+  });
+
+  it('is absolute, so levels above and below both read positive', () => {
+    // 4058.0 is above LAST and 4054.0 below; the wire's own convention is unsigned.
+    const out = buildKeyLevels(rows, [], [], TICK, LAST);
+    for (const r of out) expect(r.distTicks).toBeGreaterThanOrEqual(0);
+  });
+
+  it('fixes the ORDERING, not just the number — the nearest level sorts first', () => {
+    // The stale frame sorts the two 3h-old levels (wire value 0) to the top, 178 and
+    // 238 ticks away, while the genuinely nearest level at 18 ticks sinks below them.
+    const stale = sortKeyLevels(buildKeyLevels(rows, [], [], TICK), 'distTicks', 'asc');
+    expect(stale[0].price).toBe(4074.0);
+
+    const live = sortKeyLevels(buildKeyLevels(rows, [], [], TICK, LAST), 'distTicks', 'asc');
+    expect(live[0].price).toBe(4058.0);
+    expect(live[1].price).toBe(4054.0);
+  });
+
+  it('corrects the NEAREST LVL chip, which reads the same field', () => {
+    expect(nearestLevel(buildKeyLevels(rows, [], [], TICK))?.price).toBe(4074.0);
+    expect(nearestLevel(buildKeyLevels(rows, [], [], TICK, LAST))?.price).toBe(4058.0);
+  });
+
+  it('falls back to the wire value with no live price, and on a zero tick size', () => {
+    const noPrice = buildKeyLevels(rows, [], [], TICK, null);
+    expect(noPrice.find((r) => r.price === 4050.0)?.distTicks).toBe(51);
+    // tick 0 would make the division meaningless rather than merely wrong.
+    const noTick = buildKeyLevels(rows, [], [], 0, LAST);
+    expect(noTick.find((r) => r.price === 4050.0)?.distTicks).toBe(51);
+  });
+});
+
 describe('fmtAge + roleBadge', () => {
   it('formats compact ages from a now clock', () => {
     const now = 1_000_000 * 1000; // ms
