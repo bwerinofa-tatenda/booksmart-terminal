@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CHART_DEFAULTS, useChartSettingsStore } from '../store/chartSettings';
 import { useCollapseStore } from '../store/collapse';
+import { migrateEventFilters, useEventFiltersStore } from '../store/eventFilters';
 import { useOverlaySettingsStore, withOverlayDefaults } from '../store/overlaySettings';
 import { usePeekStore } from '../store/peek';
 import { useThemeStore } from '../store/theme';
@@ -22,6 +23,7 @@ function resetStores(): void {
   useOverlaySettingsStore.setState({
     byProduct: { gc: withOverlayDefaults({}), es: withOverlayDefaults({}), nq: withOverlayDefaults({}) },
   });
+  useEventFiltersStore.setState(migrateEventFilters(undefined) as never);
 }
 
 class FakeDataSource implements DataSource {
@@ -76,6 +78,24 @@ describe('collectBlob / applyBlob', () => {
     expect(blob.collapseRev).toBe(1); // pushed blobs carry the collapse schema rev
     expect(blob.chartSettings?.gc).toMatchObject({ timeframe: '1H', wheel: 'pan' });
     expect(blob.overlaySettings?.gc?.pins).toBe(true);
+  });
+
+  // B10/B11 — the EVENTS filters follow the operator across machines like the rest.
+  it('round-trips the EVENTS filter slice through the server blob', () => {
+    useEventFiltersStore.getState().set('gc', { kinds: ['SWEEP'], minSize: 25, side: 'BUY' });
+    const blob = collectBlob();
+    expect(blob.eventFilters?.gc).toEqual({ kinds: ['SWEEP'], side: 'BUY', minSize: 25 });
+
+    // A server blob replaces local, and is coerced on the way in.
+    applyBlob({
+      version: 1,
+      eventFilters: { gc: { kinds: ['ABSORPTION', 'junk'], side: 'nope', minSize: -1 } },
+    } as unknown as UiSettingsV1);
+    expect(useEventFiltersStore.getState().get('gc')).toEqual({
+      kinds: ['ABSORPTION'],
+      side: 'ALL',
+      minSize: 0,
+    });
   });
 
   it('applies a server blob to the stores (server wins)', () => {

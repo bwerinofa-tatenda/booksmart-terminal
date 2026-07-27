@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { ToastProvider } from '../../components/Toast';
@@ -8,6 +8,7 @@ import { ProductContext, type ProductContextValue } from '../../products/product
 import { tradingDayStartEpoch } from '../../products/tradingDay';
 import { fmtClockUtc } from '../../lib/clock';
 import { MOCK_PRODUCT_FACTS } from '../../services/mock/fixtures/events';
+import { migrateEventFilters, useEventFiltersStore } from '../../store/eventFilters';
 import { createFakeDataSource } from '../../test/shellHarness';
 import { setVirtualViewport, restoreVirtualViewport } from '../../test/virtualViewport';
 import { TapePage } from './TapePage';
@@ -15,6 +16,11 @@ import { TapePage } from './TapePage';
 // jsdom reports 0 for offsetHeight/offsetWidth; give react-virtual a viewport.
 beforeAll(setVirtualViewport);
 afterAll(restoreVirtualViewport);
+
+// The filter row is backed by a PERSISTED store now (B10/B11), so it deliberately
+// outlives an unmount — the chip-toggle test would otherwise leave ABSORB switched
+// off for every test after it, and each one asserts on an absorption row.
+beforeEach(() => useEventFiltersStore.setState(migrateEventFilters(undefined) as never));
 
 function LocationProbe() {
   const l = useLocation();

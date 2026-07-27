@@ -15,6 +15,7 @@
  */
 
 import type { ProductChartSettings } from '../store/chartSettings';
+import type { ProductEventFilter } from '../store/eventFilters';
 import type { ProductOverlaySettings } from '../store/overlaySettings';
 import type { Accent, ChText, ThemePref, UpDown } from '../store/theme';
 
@@ -51,6 +52,9 @@ export interface UiSettingsV1 {
   chartSettings?: Partial<Record<string, ProductChartSettings>>;
   /** per-product overlay settings (D9–D12), keyed by product id. */
   overlaySettings?: Partial<Record<string, ProductOverlaySettings>>;
+  /** per-product EVENTS tape filters (B10/B11), keyed by product id. Optional —
+   *  blobs written before the slice existed simply lack it. */
+  eventFilters?: Partial<Record<string, ProductEventFilter>>;
   peek?: PeekSettings;
   collapse?: CollapseSettings;
   /** collapse schema rev (store/collapse.ts COLLAPSE_REV) — `collapse` is applied

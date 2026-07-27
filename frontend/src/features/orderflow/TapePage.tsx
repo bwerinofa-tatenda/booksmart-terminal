@@ -32,7 +32,8 @@ import { StatTiles } from './StatTiles';
 import { TapeFilterRow } from './TapeFilterRow';
 import { TapeList } from './TapeList';
 import { computeStats, computeStripMetrics, countSessionsInRange, fmtAge } from './orderflowStats';
-import { applyTapeFilter, defaultTapeFilter, type SideFilter, type TapeFilter } from './tapeFilter';
+import { applyTapeFilter, type SideFilter } from './tapeFilter';
+import { EVENT_FILTER_DEFAULTS, toTapeFilter, useEventFiltersStore } from '../../store/eventFilters';
 import type { TapeKind } from './tapeEvent';
 import { useOrderflowHistory } from './useOrderflowHistory';
 import { useTapeLive } from './useTapeLive';
@@ -85,7 +86,12 @@ function OrderflowDashboard({ product }: { product: ProductId }) {
   const navigate = useNavigate();
 
   const [ctx, setCtx] = useState<TimeContext>({ mode: 'LIVE' });
-  const [filter, setFilter] = useState<TapeFilter>(defaultTapeFilter);
+  // Persisted per product (B10/B11) — a reload or a rail navigate used to reset the
+  // type chips and MIN SIZE to defaults, silently widening the tape the operator had
+  // narrowed. `kinds` is stored as an array; the Set is rebuilt here.
+  const stored = useEventFiltersStore((s) => s.byProduct[product]) ?? EVENT_FILTER_DEFAULTS;
+  const setStored = useEventFiltersStore((s) => s.set);
+  const filter = useMemo(() => toTapeFilter(stored), [stored]);
   const [fallback, setFallback] = useState<FallbackWindow | null>(null);
   const market = useMarketState();
 
@@ -181,14 +187,11 @@ function OrderflowDashboard({ product }: { product: ProductId }) {
   const filtered = useMemo(() => applyTapeFilter(bodyRows, filter), [bodyRows, filter]);
 
   const toggleKind = (k: TapeKind) =>
-    setFilter((f) => {
-      const kinds = new Set(f.kinds);
-      if (kinds.has(k)) kinds.delete(k);
-      else kinds.add(k);
-      return { ...f, kinds };
+    setStored(product, {
+      kinds: stored.kinds.includes(k) ? stored.kinds.filter((x) => x !== k) : [...stored.kinds, k],
     });
-  const setSide = (side: SideFilter) => setFilter((f) => ({ ...f, side }));
-  const setMinSize = (minSize: number) => setFilter((f) => ({ ...f, minSize }));
+  const setSide = (side: SideFilter) => setStored(product, { side });
+  const setMinSize = (minSize: number) => setStored(product, { minSize });
 
   const onLocate = (tsEpoch: number) => navigate(`/${product}/chart?t=${tsEpoch}`);
 

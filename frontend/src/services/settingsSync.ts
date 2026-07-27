@@ -16,6 +16,11 @@ import { PRODUCTS, type ProductId } from '../products/registry';
 import { useChartSettingsStore, withChartDefaults, type ProductChartSettings } from '../store/chartSettings';
 import { COLLAPSE_REV, useCollapseStore } from '../store/collapse';
 import {
+  useEventFiltersStore,
+  withEventFilterDefaults,
+  type ProductEventFilter,
+} from '../store/eventFilters';
+import {
   useOverlaySettingsStore,
   withOverlayDefaults,
   type ProductOverlaySettings,
@@ -55,6 +60,7 @@ export function collectBlob(): UiSettingsV1 {
     ui: { uiScalePct: useUiStore.getState().uiScalePct },
     chartSettings: { ...useChartSettingsStore.getState().byProduct },
     overlaySettings: { ...useOverlaySettingsStore.getState().byProduct },
+    eventFilters: { ...useEventFiltersStore.getState().byProduct },
     peek: { show: p.show, position: p.position },
     collapse: useCollapseStore.getState().collapsed,
     collapseRev: COLLAPSE_REV,
@@ -98,6 +104,15 @@ export function applyBlob(blob: UiSettingsV1): void {
       if (isObject(v)) next[id] = withOverlayDefaults(v as Partial<ProductOverlaySettings>);
     }
     useOverlaySettingsStore.setState({ byProduct: next });
+  }
+  if (isObject(blob.eventFilters)) {
+    const cur = useEventFiltersStore.getState().byProduct;
+    const next = { ...cur };
+    for (const id of PRODUCT_IDS) {
+      const v = blob.eventFilters[id];
+      if (isObject(v)) next[id] = withEventFilterDefaults(v as Partial<ProductEventFilter>);
+    }
+    useEventFiltersStore.setState({ byProduct: next });
   }
   if (isObject(blob.peek)) {
     const peek = usePeekStore.getState();
@@ -168,6 +183,7 @@ export class SettingsSync {
     this.unsubs.push(useUiStore.subscribe(onChange));
     this.unsubs.push(useChartSettingsStore.subscribe(onChange));
     this.unsubs.push(useOverlaySettingsStore.subscribe(onChange));
+    this.unsubs.push(useEventFiltersStore.subscribe(onChange));
     this.unsubs.push(usePeekStore.subscribe(onChange));
     this.unsubs.push(useCollapseStore.subscribe(onChange));
   }
