@@ -1079,13 +1079,42 @@ Added 2026-07-25 after the operator flagged that `flow_analyst` and `buysell_pro
     **narrowed slightly**, while REGIME TRANSITIONS needs **more width than the current REGIME MONITOR**.
     So the two rows cannot share one column template.
   - Reference screenshot: `Pictures/Screenshot 2026-07-27 133602.png` (operator's, machine-local).
-  ⚠ **Open design questions to settle before building** — the table drops the one thing the timeline
-  strip does best (positional time, so clustering is visible at a glance: the 1W view bunches markers
-  around 00:45). Also unsettled: what the non-transition markers on the strip become; row density (61
-  transitions in the live 1W window vs ~10-12 visible rows) → scroll/paginate/virtualise; which of
-  from→to / TF / Δpts / vol / held / timestamp are columns vs. inside the expand; and accordion vs
-  multi-open. **Not yet grounded against the actual transition record shape — do that first.**
-  `queued — design dialogue open, no code`
+  ✅ **DESIGN LOCKED 2026-07-27 (operator).** The first draft — a chronological event table, unified or
+  not — was **rejected on the right grounds**: *"there's no reason why a trader would want to see the
+  same type of transitions in a table, that's not very informational."* A chronological list answers
+  *"what happened"*; a trader at this page is asking *"is there an edge now, which way, do I trust it."*
+  Operator set the standing basis for all design work from here: **argue from the decision a trader
+  makes** ([[feedback-design-for-trader-decisions]] in memory). The locked design:
+  1. **The row is a SIGNATURE, not an event** — `BALANCED → DRIFT_UP · 15m` — and the columns are its
+     track record over the selected window: fire count, median held, count held past the noise floor,
+     and a compact check-summary (`● ● ○`, filled = pass).
+  2. **The expand carries the instances**: each occurrence with its timestamp, Δpts, vol regime and its
+     own C1/C3/C4. That is where today's hover-tooltip content goes.
+  3. **Anchor on the LIVE state.** Pin the current regime at the top (`NOW BALANCED · 15m · held 47m`)
+     and default the table to its **exits only** — only transitions out of where you are can happen
+     next. This is what makes the card actionable instead of encyclopaedic.
+  4. **5 rows visible + an expand section; SESSION CVD stretched.** Note the convergence: the
+     exits-from-current filter naturally yields 3-5 signatures, so 5 is the *natural* size, not an
+     arbitrary truncation of 61 events.
+  5. **The timeline strip is DEMOTED, not deleted** — a thin forensic header above the table
+     (positional time, so clustering stays visible at a glance; click a marker to drill in). Its job
+     shrinks to "what happened around 00:45", which is exactly the right size for a header strip.
+  6. **Widths** — row 1 ≈ 38/62, row 2 ≈ 46/54. Satisfies both stated constraints (monitor slightly
+     narrower; transitions wider than the current monitor). Eyeball before committing to the numbers.
+
+  🔑 **Why this is decision support where the log was not:** it gives a **base rate** ("if this fires
+  now, what usually follows"), it **separates signal from chatter** (61/week is mostly flicker — a
+  signature with a 4-minute median hold is noise the log gives equal visual weight to), and it makes
+  the check flags **earn their place** (do C1-confirmed instances actually hold longer? if not, C1 is
+  decoration). Nothing on the page can answer any of the three today.
+
+  ⛔ **PREREQUISITE before any layout work — the design needs an outcome measure and it is UNVERIFIED.**
+  `held` is the natural one and already appears in the tooltip, but it is **not established** that it is
+  stored per instance in a queryable form rather than computed for display. Check that first. If it is
+  not queryable the design does not work as drawn and needs a different quality column. Also still
+  unruled: what the non-transition marker glyphs (diamond, envelope-square) become under the strip's
+  demoted role.
+  `queued — design LOCKED, blocked on the `held` data check, no code`
 - **Chart drawing tools** — ✅ **STILL OPEN**: `ChartToolbar.tsx` carries only TF / CANDLES-LINE /
   cursor / zoom / OVERLAYS controls; no draw tooling anywhere.
   ⚠ **NOT "correctly queued" — this is the item that prompted the D80 audit.** It has never been a build
