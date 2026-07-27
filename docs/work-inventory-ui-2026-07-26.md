@@ -93,8 +93,11 @@ parallel.
 > `3dfe213` U7 · `15b9d16` U8 · `4d8e88a` U9 · `00102ab` U10 · `4f57d35` U5 amended (D-U22) ·
 > `bbc7c05` U11 · `3c1d647` U12 · `46af53d` U13 (D74) · `0a27146` U14.
 > ✅ **U1's verify step RAN — the Sunday open landed during the close-out and the result is
-> conclusive** (see below). **One thing left open: S47's operator ruling** — whether an INVALIDATED
-> signal should still be drawn on the chart rather than hidden.
+> conclusive** (see below). ✅ **S47 RULED AND FIXED 2026-07-27 (`a8b52f0`, D75): dimmed, not hidden.**
+> The re-measure taken while shipping it says the entry understated the problem — across the last
+> **14 days the signals table holds ONLY invalidated rows** (ES 3, GC 4, zero in any other status),
+> so the chart's signal layer had been drawing nothing at all rather than merely hiding some pins.
+> **Nothing from this sprint is left open.**
 
 #### ✅ U1 VERIFIED — 2026-07-26 22:50Z, ~50 min after the Sunday 22:00Z open
 
@@ -724,7 +727,7 @@ into their owners rather than double-counted.
 | find as carried in | disposition |
 |---|---|
 | GC fossil ring — COB book, liquidity tape, product tile, SNAP AGE | **new → S46** (HIGH). One entry, four surfaces |
-| signal pins hidden while INVALIDATED | **new → S47** (MED, *needs an operator ruling*) |
+| signal pins hidden while INVALIDATED | **new → S47** — ✅ ruled *dimmed* + shipped 07-27 (`a8b52f0`, D75) |
 | `useOrderflowHistory` ungated hydrate | **new → S50**, filed already-resolved, for the pattern |
 | `mbp_snapshots` dead 18 days | **folded into S34** — same 2,045 rows, same 46-minute window on 07-08, re-confirmed unchanged |
 | ES `NET GEX` three orders out | **folded into B16** — measured at source, it *is* the missing index→futures conversion |
