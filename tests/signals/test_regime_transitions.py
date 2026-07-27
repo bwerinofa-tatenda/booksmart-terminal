@@ -315,6 +315,65 @@ async def test_cooldown_mutes_identical_repeat_but_state_moves():
     assert det._confirmed[("PRICE", "15m")] == "DRIFT_UP"
 
 
+async def test_held_minutes_measures_from_the_SUPPRESSED_change_not_the_last_publish():
+    """The reason ``held_minutes`` is tracked in the detector instead of derived
+    from the persisted rows (D92).
+
+    The cooldown mutes an event while still advancing the confirmed label, so a
+    hold measured between PUBLISHED transitions spans every muted one in between
+    and reports one long regime where there were several short ones. Here the
+    label really changed at minute 12; the last published row before that is at
+    minute 6. A correct implementation reports 3 minutes, one that only advances
+    on publish reports 9 — so this test discriminates them by 3x, not by a
+    rounding error.
+    """
+    det, ladder, _ = make_detector()
+    seq = [("BALANCED", "QUIET")]         # 0      seed
+    seq += [("DRIFT_UP", "QUIET")] * 3    # 1-3    ONSET        published @3
+    seq += [("BALANCED", "QUIET")] * 3    # 4-6    FLAP_RESOLVE published @6
+    seq += [("DRIFT_UP", "QUIET")] * 3    # 7-9    ONSET        MUTED (360s < 600s)
+    seq += [("BALANCED", "QUIET")] * 3    # 10-12  FLAP_RESOLVE MUTED (360s < 600s)
+    seq += [("DRIFT_UP", "QUIET")] * 3    # 13-15  ONSET        published @15 (720s >= 600s)
+    events = await drive(det, ladder, seq)
+
+    assert [e.kind for e in events] == ["ONSET", "FLAP_RESOLVE", "ONSET"]
+    # BALANCED became the confirmed label at minute 12 — the MUTED transition —
+    # so the ONSET published at minute 15 held it for 3 minutes, not 9.
+    assert events[-1].held_minutes == pytest.approx(3.0)
+
+
+async def test_held_minutes_is_none_out_of_a_seeded_label():
+    """A seed does not know when the label began, so the first transition out of
+    one reports None rather than timing from boot. Same on gap recovery — a
+    2*K NO-READ outage reseeds, and the label was in force throughout."""
+    det, ladder, _ = make_detector()
+    seq = [("BALANCED", "QUIET")]         # 0     boot seed
+    seq += [("DRIFT_UP", "QUIET")] * 3    # 1-3   first transition out of the seed
+    events = await drive(det, ladder, seq)
+    assert len(events) == 1 and events[0].held_minutes is None
+
+    det2, ladder2, _ = make_detector()
+    seq2 = [("BALANCED", "QUIET")]        # 0     seed
+    seq2 += [("DRIFT_UP", "QUIET")] * 3   # 1-3   real transition, held None
+    seq2 += [(None, None)] * 6            # 4-9   2*K NO-READs -> gap
+    seq2 += [("BALANCED", "QUIET")]       # 10    recovery read RESEEDS, no event
+    seq2 += [("TRENDING_UP", "QUIET")] * 3  # 11-13 transition out of the RESEED
+    events2 = await drive(det2, ladder2, seq2)
+    assert [e.kind for e in events2] == ["ONSET", "ONSET"]
+    assert events2[-1].held_minutes is None
+
+
+async def test_held_minutes_measures_a_plain_uninterrupted_hold():
+    det, ladder, _ = make_detector()
+    seq = [("BALANCED", "QUIET")]          # 0      seed
+    seq += [("DRIFT_UP", "QUIET")] * 3     # 1-3    ONSET published @3
+    seq += [("DRIFT_UP", "QUIET")] * 7     # 4-10   held
+    seq += [("TRENDING_UP", "QUIET")] * 3  # 11-13  ESCALATION published @13
+    events = await drive(det, ladder, seq)
+    assert [e.kind for e in events] == ["ONSET", "ESCALATION"]
+    assert events[-1].held_minutes == pytest.approx(10.0)  # minute 3 -> minute 13
+
+
 async def test_escalation_exempt_from_cooldown():
     det, ladder, _ = make_detector()
     seq = [("DRIFT_UP", "QUIET")]          # seed

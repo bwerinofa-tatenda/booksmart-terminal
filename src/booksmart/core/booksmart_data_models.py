@@ -493,6 +493,15 @@ class BdRegimeTransitionModel(Base):
     single combined handler's send decision. Event ``direction``/``message``
     are intentionally not columns (direction is reconstructible from
     ``new_label``).
+
+    ``held_minutes`` is NOT reconstructible the same way, which is why it is a
+    column: the detector's cooldown suppresses re-publications while still
+    advancing the confirmed label, so two consecutive rows for an (axis, window)
+    need not be consecutive labels and differencing their ``created_at`` would
+    silently span the muted changes between them. NULL where the previous label
+    was seeded at boot or after a NO-READ gap — its start is genuinely unknown —
+    and NULL on every row written before migration 0027, for which no backfill
+    is possible for exactly that reason.
     """
 
     __tablename__ = "regime_transitions"
@@ -509,6 +518,7 @@ class BdRegimeTransitionModel(Base):
     vol_regime = Column(Text, nullable=True)
     window_fill_pct = Column(Float, nullable=True)
     confirmed_minutes = Column(Integer, nullable=False)
+    held_minutes = Column(Float, nullable=True)
     grade = Column(Text, nullable=True)
     conjunction_json = Column(Text, nullable=True)
     advisory_sent = Column(Boolean, nullable=False, default=False)

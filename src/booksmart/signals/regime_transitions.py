@@ -55,6 +55,16 @@ and QUIET->ELEVATED / ELEVATED->EXPANDED are EXEMPT (strictly-more-information,
 mirroring SVI's non-escalating-only cooldown). Suppressed confirmations still
 update the confirmed label.
 
+``held_minutes`` (added 2026-07-27, D92 — an addition to the sheet, not a
+redesign of it): how long ``previous_label`` was confirmed before this
+transition. Tracked here, in ``_label_started``, because it CANNOT be recovered
+from the persisted rows — the line above is exactly why. A suppressed
+confirmation moves the label without writing a row, so consecutive rows for an
+(axis, window) are not consecutive labels, and a hold derived by differencing
+their timestamps would silently span every muted change in between. ``None``
+where the previous label was SEEDED (boot or gap recovery) rather than observed
+beginning, since a seed genuinely does not know when the label started.
+
 Conjunction gate (PRICE kind in {ONSET, REVERSAL} only), recorded verbatim
 into ``event.conjunction``:
 
@@ -181,6 +191,12 @@ class RegimeTransitionDetector:
 
         # State keyed (axis, window).
         self._confirmed: dict[tuple[str, str], str] = {}
+        # When the CURRENT confirmed label began. None = seeded, so its true
+        # start is unknown. This is the only place that knows: the cooldown
+        # suppresses events but not label movement, so the persisted rows are a
+        # record of PUBLISHED transitions, not of every label change, and a hold
+        # time derived from them would silently span suppressed ones.
+        self._label_started: dict[tuple[str, str], datetime | None] = {}
         self._pending: dict[tuple[str, str], _Pending] = {}
         # Per-window consecutive NO-READ counter (predicate spans both axes).
         self._no_read_streak: dict[str, int] = dict.fromkeys(MONITORED_WINDOWS, 0)
@@ -226,8 +242,12 @@ class RegimeTransitionDetector:
                 key = (axis, window)
                 confirmed = self._confirmed.get(key)
                 if confirmed is None or reseed:
-                    # Boot / gap-recovery seeding: no event.
+                    # Boot / gap-recovery seeding: no event. The label was
+                    # already in force when we started looking, so its start is
+                    # unknown — None, not `now`, which would understate the
+                    # first hold on every boot and after every outage.
                     self._confirmed[key] = fresh
+                    self._label_started[key] = None
                     self._pending.pop(key, None)
                     continue
                 if fresh == confirmed:
@@ -247,7 +267,19 @@ class RegimeTransitionDetector:
 
                 # CONFIRMED transition confirmed -> fresh.
                 self._pending.pop(key, None)
+                # Both of these move ABOVE the cooldown gate, deliberately and
+                # for the same reason the confirmed label does: a suppressed
+                # event is still a real label change. If the start only advanced
+                # on PUBLISHED transitions, the next published hold would span
+                # every muted one in between and read as a single long regime.
+                started = self._label_started.get(key)
+                held_minutes = (
+                    (now - started).total_seconds() / 60.0
+                    if started is not None
+                    else None
+                )
                 self._confirmed[key] = fresh
+                self._label_started[key] = now
                 event = await self._build_event(
                     now=now,
                     axis=axis,
@@ -256,6 +288,7 @@ class RegimeTransitionDetector:
                     new_label=fresh,
                     row=row,
                     vol_label=str(vol_label),
+                    held_minutes=held_minutes,
                 )
                 if self._cooldown_allows(event, now):
                     self._last_published[
@@ -296,6 +329,7 @@ class RegimeTransitionDetector:
         new_label: str,
         row: dict,
         vol_label: str,
+        held_minutes: float | None = None,
     ) -> RegimeTransition:
         if axis == "PRICE":
             kind = price_kind(previous_label, new_label)
@@ -334,6 +368,7 @@ class RegimeTransitionDetector:
             direction=direction,
             conjunction=conjunction,
             message=message,
+            held_minutes=held_minutes,
         )
 
     async def _compute_conjunction(

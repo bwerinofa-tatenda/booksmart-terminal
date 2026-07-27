@@ -683,6 +683,14 @@ class RegimeTransition:
     PRICE ONSET/REVERSAL events; None otherwise. A per-edge cooldown mutes
     identical re-publications (state always moves; only the event is muted),
     with ESCALATION and vol-escalation edges exempt.
+
+    ``held_minutes`` is how long ``previous_label`` was the confirmed label
+    before this transition. It is carried on the EVENT rather than derived
+    downstream because it cannot be recovered from the persisted rows: the
+    cooldown mutes re-publications while still advancing the confirmed label,
+    so consecutive rows for an (axis, window) are NOT necessarily consecutive
+    labels. None means the previous label's start is genuinely unknown — it was
+    seeded at boot or after a NO-READ gap rather than observed beginning.
     """
 
     instrument: str
@@ -699,3 +707,4 @@ class RegimeTransition:
     direction: str | None
     conjunction: dict | None
     message: str
+    held_minutes: float | None = None

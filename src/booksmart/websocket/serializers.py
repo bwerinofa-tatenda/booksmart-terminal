@@ -963,6 +963,7 @@ def serialize_regime_transition(event: RegimeTransition) -> dict:
         "vol_regime": event.vol_regime,
         "window_fill_pct": event.window_fill_pct,
         "confirmed_minutes": event.confirmed_minutes,
+        "held_minutes": event.held_minutes,
         "grade": conjunction.get("grade") if conjunction else None,
         "conjunction_json": json.dumps(conjunction) if conjunction else None,
         "advisory_sent": False,

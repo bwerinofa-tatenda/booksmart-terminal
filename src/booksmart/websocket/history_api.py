@@ -599,6 +599,13 @@ def normalize_regime_transition_history(row: BdRegimeTransitionModel) -> dict:
     reconstructible from ``new_label`` client-side (mirroring signals/regime_transitions
     ``_price_direction``; VOL_SHIFT / vol-axis rows have none). The event's non-durable
     ``message`` field is not persisted and is therefore absent.
+
+    ``held_minutes`` is how long ``previous_label`` was held, and it is NULL on
+    every row written before migration 0027 as well as on any transition out of
+    a seeded label. The client must render those as "—": the value is not
+    derivable from neighbouring rows (the cooldown mutes publications without
+    stopping the label from moving), so a client-side fallback would invent a
+    hold time that spans suppressed transitions.
     """
     return {
         "created_at": _iso(row.created_at),
@@ -611,6 +618,7 @@ def normalize_regime_transition_history(row: BdRegimeTransitionModel) -> dict:
         "vol_regime": row.vol_regime,
         "window_fill_pct": _f(row.window_fill_pct),
         "confirmed_minutes": row.confirmed_minutes,
+        "held_minutes": _f(row.held_minutes),
         "grade": row.grade,
         "conjunction_json": row.conjunction_json,
         "advisory_sent": row.advisory_sent,
