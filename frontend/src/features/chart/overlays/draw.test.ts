@@ -6,7 +6,7 @@ import {
   type MinuteBar,
   type OverlayFlags,
 } from '../engine/types';
-import { makeLargeTradesOverlay } from './largeTrades';
+import { makeLargeTradesOverlay, type LargeTradesState } from './largeTrades';
 import { drawLevelLines } from '../engine/levelsOverlay';
 import type { LevelLine, LevelsData } from '../engine/types';
 import { makePinsOverlay } from './pins';
@@ -129,27 +129,48 @@ const ltGear = (over: Partial<LargeTradesGear> = {}): LargeTradesGear => ({
   ...over,
 });
 
+/**
+ * Production registers this overlay TWICE — `base` under the pins, `ft` over them
+ * (D77) — so no single layer is what the operator looks at. Draw both into one spy,
+ * in engine registration order, and assert the composite.
+ */
+function drawLt(
+  state: LargeTradesState,
+  ov: Partial<OverlayFlags>,
+  colorOverrides: Partial<ChartTokens> = {},
+  s = spyCtx(),
+) {
+  const get = () => state;
+  makeLargeTradesOverlay(get, 'base').draw(dc(s.ctx, ov, colorOverrides));
+  makeLargeTradesOverlay(get, 'ft').draw(dc(s.ctx, ov, colorOverrides));
+  return s;
+}
+
 describe('largeTrades overlay (D10)', () => {
   it('respects the master toggle (ov.lt=false → no draw)', () => {
-    const s = spyCtx();
-    makeLargeTradesOverlay(() => ({
-      marks: [{ ts: 150, tradeId: 'a', price: 2650, volume: 100, side: 'B', threshold: 10 }],
-      ftIds: new Set(),
-      gear: ltGear(),
-    })).draw(dc(s.ctx, { lt: false }));
+    const s = drawLt(
+      {
+        marks: [{ ts: 150, tradeId: 'a', price: 2650, volume: 100, side: 'B', threshold: 10 }],
+        ftIds: new Set(),
+        gear: ltGear(),
+      },
+      { lt: false },
+    );
     expect(s.arcs).toHaveLength(0);
   });
 
   it('sizes bubbles relative-in-view (maxSameKindInView) + labels ≥3×threshold', () => {
-    const s = spyCtx();
-    makeLargeTradesOverlay(() => ({
-      marks: [
-        { ts: 150, tradeId: 'a', price: 2650, volume: 100, side: 'B', threshold: 10 },
-        { ts: 250, tradeId: 'b', price: 2651, volume: 25, side: 'S', threshold: 10 },
-      ],
-      ftIds: new Set(),
-      gear: ltGear(),
-    })).draw(dc(s.ctx, { lt: true }));
+    const s = drawLt(
+      {
+        marks: [
+          { ts: 150, tradeId: 'a', price: 2650, volume: 100, side: 'B', threshold: 10 },
+          { ts: 250, tradeId: 'b', price: 2651, volume: 25, side: 'S', threshold: 10 },
+        ],
+        ftIds: new Set(),
+        gear: ltGear(),
+      },
+      { lt: true },
+    );
     const radii = [...s.arcs].sort((x, y) => x - y);
     expect(radii[0]).toBeCloseTo(11, 5); // 22·sqrt(25/100)
     expect(radii[1]).toBe(22); // 22·sqrt(100/100)
@@ -157,12 +178,14 @@ describe('largeTrades overlay (D10)', () => {
   });
 
   it('static mode uses the gear px', () => {
-    const s = spyCtx();
-    makeLargeTradesOverlay(() => ({
-      marks: [{ ts: 150, tradeId: 'a', price: 2650, volume: 100, side: 'B', threshold: 10 }],
-      ftIds: new Set(),
-      gear: ltGear({ sizeMode: 'static', staticPx: 9 }),
-    })).draw(dc(s.ctx, { lt: true }));
+    const s = drawLt(
+      {
+        marks: [{ ts: 150, tradeId: 'a', price: 2650, volume: 100, side: 'B', threshold: 10 }],
+        ftIds: new Set(),
+        gear: ltGear({ sizeMode: 'static', staticPx: 9 }),
+      },
+      { lt: true },
+    );
     expect(s.arcs[0]).toBe(9);
   });
 
@@ -192,13 +215,11 @@ describe('largeTrades overlay (D10)', () => {
     /** Draw one FT mark and hand back the spy. `X = i2x(0) = 0`, `Y = px2y(2650)`.
      *  A lone mark is its own in-view max → bubble radius 22. */
     function drawOne(colorOverrides: Partial<ChartTokens> = {}, side: 'B' | 'S' = 'B') {
-      const s = spyCtx();
-      makeLargeTradesOverlay(() => ({
-        marks: [ftMark(100, 150, 'a', side)],
-        ftIds: new Set(['a']),
-        gear: ltGear(),
-      })).draw(dc(s.ctx, { lt: true }, colorOverrides));
-      return s;
+      return drawLt(
+        { marks: [ftMark(100, 150, 'a', side)], ftIds: new Set(['a']), gear: ltGear() },
+        { lt: true },
+        colorOverrides,
+      );
     }
 
     it('draws a star at the bubble CENTRE instead of the FT text below it', () => {
@@ -215,12 +236,14 @@ describe('largeTrades overlay (D10)', () => {
       // prints the operator actually cares about, a static star was lost inside the
       // bubble. Sized by its OWN bubble it adds no magnitude channel — it cannot say
       // anything the bubble does not already say.
-      const s = spyCtx();
-      makeLargeTradesOverlay(() => ({
-        marks: [ftMark(100, 150, 'big'), ftMark(25, 250, 'small')],
-        ftIds: new Set(['big', 'small']),
-        gear: ltGear(),
-      })).draw(dc(s.ctx, { lt: true }));
+      const s = drawLt(
+        {
+          marks: [ftMark(100, 150, 'big'), ftMark(25, 250, 'small')],
+          ftIds: new Set(['big', 'small']),
+          gear: ltGear(),
+        },
+        { lt: true },
+      );
       expect([...s.arcs].sort((a, b) => a - b)).toEqual([11, 22]); // bubbles differ 2:1
       // big bubble (r 22) sits at x 0, small (r 11) at x 10 — each star at 0.7 of ITS own
       expect(starTopXs(s, 22)).toEqual([expect.closeTo(0, 6)]);
@@ -231,38 +254,41 @@ describe('largeTrades overlay (D10)', () => {
       // `relativeRadius` floors at 6 and the bubble's fill ends at r−1 under its 2px
       // background stroke: 0.7×6 = 4.2 against a 5px fill edge. Any larger ratio and
       // the star's points would collide with the outline instead of sitting on the mark.
-      const s = spyCtx();
-      makeLargeTradesOverlay(() => ({
-        // volume 1 against an in-view max of 100 → 22·√0.01 = 2.2, clamped up to the floor 6
-        marks: [ftMark(100, 150, 'big'), ftMark(1, 250, 'tiny')],
-        ftIds: new Set(['tiny']),
-        gear: ltGear(),
-      })).draw(dc(s.ctx, { lt: true }));
+      const s = drawLt(
+        {
+          // volume 1 against an in-view max of 100 → 22·√0.01 = 2.2, clamped up to the floor 6
+          marks: [ftMark(100, 150, 'big'), ftMark(1, 250, 'tiny')],
+          ftIds: new Set(['tiny']),
+          gear: ltGear(),
+        },
+        { lt: true },
+      );
       expect(s.arcs).toContain(6);
       expect(starTopXs(s, 6)).toHaveLength(1); // 4.2 — exactly the size it had before D-U22
     });
 
-    it('is much LIGHTER than the bubble on a dark theme', () => {
+    it('is WHITE on a dark theme (operator 2026-07-27)', () => {
       // Nothing else sets fillStyle after the star, so the trailing value is its
-      // colour. `#00ff00` pushed 60% toward white.
-      expect(drawOne({ bg: '#0A0B0D' }).ctx.fillStyle).toBe('rgb(153,255,153)');
+      // colour. Supersedes the side-hue shading of the day before.
+      expect(drawOne({ bg: '#0A0B0D' }).ctx.fillStyle).toBe('#ffffff');
     });
 
-    it('is much DARKER than the bubble on a light theme', () => {
-      // Same hue, driven the other way: 55% toward black. The operator's objection
-      // was that an equal-tone star vanishes into the bubble it sits on.
-      expect(drawOne({ bg: '#F4F4F1' }).ctx.fillStyle).toBe('rgb(0,115,0)');
+    it('is BLACK on a light theme', () => {
+      expect(drawOne({ bg: '#F4F4F1' }).ctx.fillStyle).toBe('#000000');
     });
 
-    it('takes the hue from the PRINT SIDE, not the accent', () => {
-      expect(drawOne({ bg: '#0A0B0D' }, 'S').ctx.fillStyle).toBe('rgb(255,153,153)'); // bear
+    it('is the SAME colour on both sides — the bubble already carries the side', () => {
+      // The star sits inside a saturated bubble, so it never has to be identifiable
+      // on its own; one tone stops FT reading as two different marks.
+      expect(drawOne({ bg: '#0A0B0D' }, 'S').ctx.fillStyle).toBe('#ffffff');
+      expect(drawOne({ bg: '#F4F4F1' }, 'S').ctx.fillStyle).toBe('#000000');
     });
 
-    it('falls back to the raw side colour when the surface token is not hex', () => {
-      // A missing custom property reads as '' — the star must still be drawn in a
-      // real colour rather than silently becoming `rgb(NaN,...)` and disappearing.
-      const s = drawOne({ bg: '', bull: 'not-a-hex' });
-      expect(s.ctx.fillStyle).toBe('not-a-hex');
+    it('degrades to the dark-theme star when the surface token is not hex', () => {
+      // A missing custom property reads as '' — assume dark rather than emit
+      // `rgb(NaN,...)`, which is what the retired shading did on a bad token.
+      const s = drawOne({ bg: '' });
+      expect(s.ctx.fillStyle).toBe('#ffffff');
       expect(starTopXs(s, 22)).toHaveLength(1);
     });
 
@@ -270,35 +296,95 @@ describe('largeTrades overlay (D10)', () => {
       // "Static size (px)" has min=0, so a 2px bubble is one keystroke away, where the
       // old flat 4.2px star was 2× the mark it annotated. A ratio below 1 makes that
       // impossible by construction — which is why the clamp that used to guard it is gone.
-      const s = spyCtx();
-      makeLargeTradesOverlay(() => ({
-        marks: [ftMark(100, 150, 'a')],
-        ftIds: new Set(['a']),
-        gear: ltGear({ sizeMode: 'static', staticPx: 2 }),
-      })).draw(dc(s.ctx, { lt: true }));
+      const s = drawLt(
+        {
+          marks: [ftMark(100, 150, 'a')],
+          ftIds: new Set(['a']),
+          gear: ltGear({ sizeMode: 'static', staticPx: 2 }),
+        },
+        { lt: true },
+      );
       expect(s.arcs[0]).toBe(2);
       expect(starTopXs(s, 2)).toHaveLength(1); // 1.4 — inside the 2px bubble
     });
 
     it('draws no star when the gear toggle is off', () => {
-      const s = spyCtx();
-      makeLargeTradesOverlay(() => ({
-        marks: [ftMark(100, 150, 'a')],
-        ftIds: new Set(['a']),
-        gear: ltGear({ ftBadges: false }),
-      })).draw(dc(s.ctx, { lt: true }));
+      const s = drawLt(
+        {
+          marks: [ftMark(100, 150, 'a')],
+          ftIds: new Set(['a']),
+          gear: ltGear({ ftBadges: false }),
+        },
+        { lt: true },
+      );
+      expect(s.arcs).toHaveLength(1); // the bubble is drawn exactly once, not zero or twice
       expect(starTopXs(s, 22)).toHaveLength(0);
     });
 
     it('draws no star on a bubble that is not a follow-through', () => {
-      const s = spyCtx();
-      makeLargeTradesOverlay(() => ({
-        marks: [ftMark(100, 150, 'a')],
-        ftIds: new Set(['someone-else']),
-        gear: ltGear(),
-      })).draw(dc(s.ctx, { lt: true }));
+      const s = drawLt(
+        {
+          marks: [ftMark(100, 150, 'a')],
+          ftIds: new Set(['someone-else']),
+          gear: ltGear(),
+        },
+        { lt: true },
+      );
       expect(s.arcs).toHaveLength(1); // the bubble is still there
       expect(starTopXs(s, 22)).toHaveLength(0);
+    });
+  });
+
+  describe('z-order split across the pins overlay (D77)', () => {
+    const mark = (id: string, ts: number) => ({
+      ts,
+      tradeId: id,
+      price: 2650,
+      volume: 100,
+      side: 'B' as const,
+      threshold: 10,
+    });
+    const state = (): LargeTradesState => ({
+      marks: [mark('plain', 150), mark('ft', 250)],
+      ftIds: new Set(['ft']),
+      gear: ltGear(),
+    });
+
+    /** Draw the real registration order into one spy and report, for each arc, whether
+     *  it landed before or after the pins pass. `rects` counts absorption squares. */
+    function stack() {
+      const s = spyCtx();
+      const get = state;
+      const ctx = dc(s.ctx, { lt: true, pins: true });
+      makeLargeTradesOverlay(get, 'base').draw(ctx);
+      const beforePins = s.arcs.length;
+      makePinsOverlay(() => ({
+        absorption: [{ ts: 250, price: 2650, side: 'B', volume: 100 }],
+        sweeps: [],
+        reactions: [],
+        signals: [],
+        gear: pinsGear(),
+      })).draw(ctx);
+      const afterPins = s.arcs.length;
+      makeLargeTradesOverlay(get, 'ft').draw(ctx);
+      return { s, beforePins, afterPins };
+    }
+
+    it('draws the follow-through bubble AFTER the pins and the plain one before', () => {
+      // The operator's report: an absorption square landing on the same price and
+      // minute was covering the follow-through print. Later registration = on top.
+      const { s, beforePins, afterPins } = stack();
+      expect(beforePins).toBe(1); // the plain bubble, under the pins
+      expect(afterPins).toBe(1); // the pins pass drew no arcs of its own
+      expect(s.arcs).toHaveLength(2); // the FT bubble arrived last
+      expect(s.rects).toBe(1); // ...and the square it was losing to is beneath it
+    });
+
+    it('draws every print exactly once across the two layers', () => {
+      // The split is z-order only: a mark belongs to one layer or the other, never
+      // both, or the FT bubble would be stroked twice and read heavier than it is.
+      const { s } = stack();
+      expect(s.arcs).toEqual([22, 22]); // one per mark, both at the shared in-view max
     });
   });
 });

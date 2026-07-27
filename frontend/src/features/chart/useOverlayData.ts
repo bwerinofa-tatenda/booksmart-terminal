@@ -197,14 +197,17 @@ export function useOverlayData(
     };
   };
 
-  // --- register the two D10 draw overlays (per controller; StrictMode-safe) ---
+  // --- register the D10 draw overlays (per controller; StrictMode-safe) ---
+  // Registration order IS z-order (ChartEngine draws the array front to back), and
+  // large trades are split across the pins so a follow-through print always wins the
+  // overlap against an absorption square or sweep diamond on the same price (D77).
   useEffect(() => {
     if (!controller) return;
-    const ltOverlay = makeLargeTradesOverlay(() => ({
+    const ltState = () => ({
       marks: dataRef.current.largeTrades,
       ftIds: dataRef.current.ftIds,
       gear: settingsRef.current.largeTradesGear,
-    }));
+    });
     const pinsOverlay = makePinsOverlay(() => ({
       absorption: dataRef.current.absorption,
       sweeps: dataRef.current.sweeps,
@@ -212,11 +215,13 @@ export function useOverlayData(
       signals: dataRef.current.signals,
       gear: settingsRef.current.pinsGear,
     }));
-    const un1 = controller.registerOverlay(ltOverlay);
+    const un1 = controller.registerOverlay(makeLargeTradesOverlay(ltState, 'base'));
     const un2 = controller.registerOverlay(pinsOverlay);
+    const un3 = controller.registerOverlay(makeLargeTradesOverlay(ltState, 'ft'));
     return () => {
       un1();
       un2();
+      un3();
     };
   }, [controller]);
 

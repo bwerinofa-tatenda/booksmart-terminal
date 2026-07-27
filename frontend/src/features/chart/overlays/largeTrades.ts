@@ -6,6 +6,12 @@
  * (calculations.md, supersedes the mock's absolute 150), and an optional
  * follow-through star at the bubble's centre.
  *
+ * Registered TWICE, as two `layer`s (D77): `base` under the pins overlay, `ft`
+ * over it, so a follow-through print is never buried by an absorption square or a
+ * sweep diamond landing on the same price and minute. Both layers still size from
+ * the SAME in-view maximum — the split is z-order only and must not become a
+ * second D10 denominator.
+ *
  * D10 is computed IN-PASS from the visible slice (`dc.vb`) — `maxSameKindInView`
  * is the largest in-view large-trade volume — so it recomputes on every draw (i.e.
  * on visible-range change AND data update), rAF-coalesced by the P4a scheduler,
@@ -45,7 +51,9 @@ const FT_INNER_RATIO = 0.42;
 /** `#rrggbb` → true when the token is a LIGHT surface. Read off `--bg0`, so the
  *  star follows the theme without the draw pass needing to know which one is
  *  active (D25 — tokens are re-read per draw, never cached). BT.601 weights;
- *  the two themes sit at #F4F4F1 and #0A0B0D, so the threshold is not delicate. */
+ *  the two themes sit at #F4F4F1 and #0A0B0D, so the threshold is not delicate.
+ *  A non-hex token (missing custom property, themeless test double) reads as
+ *  DARK — the star then draws white, which is the pre-theme default. */
 function isLightSurface(hex: string): boolean {
   if (!hex.startsWith('#') || hex.length < 7) return false;
   const n = parseInt(hex.slice(1, 7), 16);
@@ -53,39 +61,36 @@ function isLightSurface(hex: string): boolean {
   return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 140;
 }
 
-/** Push `#rrggbb` toward black (`t < 0`) or white (`t > 0`) by `|t|`. Returns the
- *  input untouched when it is not a hex token, so a themeless test double or a
- *  missing custom property degrades to the plain side colour rather than to grey. */
-function shade(hex: string, t: number): string {
-  if (!hex.startsWith('#') || hex.length < 7) return hex;
-  const n = parseInt(hex.slice(1, 7), 16);
-  if (Number.isNaN(n)) return hex;
-  const target = t > 0 ? 255 : 0;
-  const k = Math.abs(t);
-  const ch = (v: number) => Math.round(v + (target - v) * k);
-  return `rgb(${ch((n >> 16) & 255)},${ch((n >> 8) & 255)},${ch(n & 255)})`;
-}
+/** Which z-layer of the split registration this instance draws (D77). */
+export type LargeTradeLayer = 'base' | 'ft';
 
-export function makeLargeTradesOverlay(getState: () => LargeTradesState): Overlay {
+export function makeLargeTradesOverlay(
+  getState: () => LargeTradesState,
+  layer: LargeTradeLayer,
+): Overlay {
   return {
     draw(dc) {
       if (!dc.ov.lt) return;
       const { marks, ftIds, gear } = getState();
       const { ctx: x, vb, colors: C, mix, px2y, i2x } = dc;
 
-      const inView: { idx: number; m: LargeTradeLive }[] = [];
+      const inView: { idx: number; m: LargeTradeLive; ft: boolean }[] = [];
       for (const m of marks) {
         if (m.volume < gear.minPrintSize) continue;
         const idx = visibleIndexForTs(vb, m.ts);
         if (idx < 0) continue;
-        inView.push({ idx, m });
+        inView.push({ idx, m, ft: gear.ftBadges && ftIds.has(m.tradeId) });
       }
       if (inView.length === 0) return;
 
+      // Over EVERY in-view print, not just this layer's share — the two layers must
+      // agree on `maxSameKindInView` or the same print would change radius when it
+      // gains a follow-through.
       let maxVol = 1;
       for (const e of inView) if (e.m.volume > maxVol) maxVol = e.m.volume;
 
-      for (const { idx, m } of inView) {
+      for (const { idx, m, ft } of inView) {
+        if (ft !== (layer === 'ft')) continue;
         const X = i2x(idx);
         const Y = px2y(m.price);
         const r = gear.sizeMode === 'relative' ? relativeRadius(m.volume, maxVol) : Math.max(1, gear.staticPx);
@@ -102,13 +107,13 @@ export function makeLargeTradesOverlay(getState: () => LargeTradesState): Overla
           x.textAlign = 'center';
           x.fillText(String(Math.round(m.volume)), X, Y - r - 3);
         }
-        if (gear.ftBadges && ftIds.has(m.tradeId)) {
-          // Same hue as the bubble it sits on, driven hard AWAY from the page: much
-          // darker on a light theme, much lighter on a dark one (operator
-          // 2026-07-26 — "the same colour would make it hard to see"). Taking the
-          // side colour rather than the accent keeps FT reading as a property of
-          // THIS print instead of as a separate mark laid over it.
-          x.fillStyle = shade(m.side === 'B' ? C.bull : C.bear, isLightSurface(C.bg) ? -0.55 : 0.6);
+        if (ft) {
+          // Achromatic, one colour per theme: white on dark, black on light (operator
+          // 2026-07-27). Supersedes the side-hue shading of the day before — a star
+          // is only ever drawn INSIDE a bubble, so it always has a saturated backdrop
+          // and never needs the hue to say which side it belongs to; the bubble
+          // already does. One tone also stops FT reading as two different marks.
+          x.fillStyle = isLightSurface(C.bg) ? '#000000' : '#ffffff';
           const sr = r * FT_RATIO;
           x.beginPath();
           for (let i = 0; i < 10; i++) {
