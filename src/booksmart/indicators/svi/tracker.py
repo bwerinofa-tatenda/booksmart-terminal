@@ -632,6 +632,33 @@ class SVITracker:
         self._last_update = None
         logger.info("SVI tracker reset")
 
+    def on_feed_gap(self) -> None:
+        """Drop the in-flight bucket across a feed gap; keep every closed one.
+
+        A reconnect — or the scheduled market break — interrupts the trade tape
+        but does not end the session, and it does not invalidate buckets that
+        already closed. Those are historical fact, so the warm-up count, the
+        EMAs, the cumulative signed volume and the confirmed regime all survive.
+
+        Only ``_current_bucket`` is discarded. It holds pre-gap volume and would
+        otherwise keep filling from post-gap trades, yielding a single bucket
+        that straddles the gap with its middle missing and ``start_price`` /
+        ``end_price`` measured across it.
+
+        Contrast ``reset_session()``, which a genuine CME session boundary and a
+        contract roll still call: there the prior tape belongs to another session
+        (or another instrument) and must not carry over.
+        """
+        # Same D8 hazard as reset_session: bump the generation FIRST so a
+        # _close_bucket awaiting mid-flight abandons its post-await tail rather
+        # than restoring carry volume into the bucket we are about to replace.
+        self._reset_generation += 1
+        self._current_bucket = _VolumeBucket()
+        logger.info(
+            "SVI feed gap — in-flight bucket dropped, %d completed buckets retained",
+            self._total_buckets_completed,
+        )
+
     def _price_return(self, window: int) -> float:
         buckets = list(self._completed_buckets)[-window:]
         if not buckets:

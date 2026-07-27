@@ -5120,7 +5120,19 @@ async def main() -> None:
     ) -> None:
         nonlocal latest_hedging_event, latest_svi_update
         order_book.clear()
-        svi.reset_session()
+        # A feed gap interrupts the tape without ending the session, so closed
+        # SVI buckets stay valid and only the straddling in-flight one is
+        # dropped. Wiping the warm-up here is what kept ES/NQ svi-gated:
+        # _compute_freshness_meta needs 20 closed buckets and ES closes 1-2 an
+        # hour on a quiet overnight tape, so 20 is 10-20h away — unreachable
+        # between reconnects. ES/NQ also take a daily wipe GC cannot: their
+        # 16:15-16:30 ET CME equity-index break closes the feed here, while
+        # COMEX metals carry no such break. Measured 2026-07-27 over 48h:
+        # svi degraded on 55.9% of specialist slots, and panels with zero
+        # degraded specialists ran ES 4.2% / NQ 8.7% / GC 23.8%.
+        # The genuine session boundary still calls reset_session() from the
+        # 21:00/22:00 UTC cron, and a contract roll calls it too.
+        svi.on_feed_gap()
         delta.reset_session(clear_windows=clear_delta_windows)
         heatmap.reset_session()
         level_reaction_monitor.reset()
