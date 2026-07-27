@@ -3,6 +3,7 @@ import type { MinuteBar } from '../engine/types';
 import {
   compactMagnitude,
   compactSigned,
+  fracIndexToTs,
   relativeRadius,
   roundToTick,
   tsToFracIndex,
@@ -103,6 +104,36 @@ describe('tsToFracIndex', () => {
     expect(tsToFracIndex([bar(100)], 130)).toBe(0); // no spacing known
     expect(tsToFracIndex([bar(100)], 130, 60)).toBeCloseTo(0.5, 9); // tf spacing given
     expect(tsToFracIndex([bar(100), bar(100)], 100)).toBe(1);
+  });
+});
+
+describe('fracIndexToTs', () => {
+  const vb = [bar(100), bar(200), bar(300), bar(400)];
+
+  it('round-trips tsToFracIndex across the window, gaps included', () => {
+    // uneven spacing on purpose — a session gap must not break the inverse
+    const gapped = [bar(100), bar(200), bar(500), bar(600)];
+    for (const ts of [100, 150, 200, 275, 350, 500, 560, 600]) {
+      expect(fracIndexToTs(gapped, tsToFracIndex(gapped, ts))).toBeCloseTo(ts, 6);
+    }
+  });
+
+  it('is the inverse in the other direction too', () => {
+    for (const i of [0, 0.5, 1, 2.25, 3]) {
+      expect(tsToFracIndex(vb, fracIndexToTs(vb, i))).toBeCloseTo(i, 9);
+    }
+  });
+
+  it('extrapolates past both ends instead of clamping — a drag off-window is a real move', () => {
+    expect(fracIndexToTs(vb, -1)).toBe(0); // one bar before the first
+    expect(fracIndexToTs(vb, -2.5)).toBe(-150);
+    expect(fracIndexToTs(vb, 5)).toBe(600); // two bars past the last
+  });
+
+  it('degenerates safely', () => {
+    expect(fracIndexToTs([], 3)).toBe(0);
+    expect(fracIndexToTs([bar(100)], 3)).toBe(100); // no spacing known
+    expect(fracIndexToTs([bar(100)], 3, 60)).toBe(280); // tf spacing given
   });
 });
 

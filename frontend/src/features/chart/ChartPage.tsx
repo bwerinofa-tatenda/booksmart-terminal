@@ -16,6 +16,7 @@ import { useChartController } from './useChartController';
 import { useChartData } from './useChartData';
 import { useChartHistory } from './useChartHistory';
 import { useChartLocate } from './useChartLocate';
+import { useDrawings } from './useDrawings';
 import { useOverlayData } from './useOverlayData';
 import './chart.css';
 
@@ -47,6 +48,8 @@ export function ChartPage() {
   useChartHistory(controller, active, chart.timeframe);
   useChartLocate(controller, active, tEpoch);
   useOverlayData(controller, active, facts);
+  // Registered LAST so hand-drawn marks paint above the live overlays.
+  useDrawings(controller, active);
 
   // Declarative settings → controller (never on the hot path).
   useEffect(() => {

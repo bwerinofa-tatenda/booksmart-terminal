@@ -117,6 +117,28 @@ export function tsToFracIndex(
   return span > 0 ? lo + (tsEpoch - vb[lo].time) / span : lo;
 }
 
+/**
+ * The inverse of `tsToFracIndex` — a fractional visible index back to an epoch
+ * second. The drag path needs it and cannot do without it: a pointer x becomes a
+ * fractional index through `x2i`, but an anchor is stored in DATA space (§3), so a
+ * move has to land back on a time. Extrapolates past both ends on the nearest
+ * known interval, mirroring the forward map, so dragging an endpoint beyond the
+ * visible window is a real move rather than a silent clamp onto the edge bar.
+ */
+export function fracIndexToTs(
+  vb: readonly MinuteBar[],
+  i: number,
+  fallbackSpacing = 0,
+): number {
+  const n = vb.length;
+  if (n === 0) return 0;
+  if (n === 1) return vb[0].time + (fallbackSpacing > 0 ? i * fallbackSpacing : 0);
+  if (i <= 0) return vb[0].time + i * (vb[1].time - vb[0].time);
+  if (i >= n - 1) return vb[n - 1].time + (i - (n - 1)) * (vb[n - 1].time - vb[n - 2].time);
+  const k = Math.floor(i);
+  return vb[k].time + (i - k) * (vb[k + 1].time - vb[k].time);
+}
+
 /** Round a price to the product tick grid (stack/pull one-mark-per-tick-price). */
 export function roundToTick(price: number, tickSize: number): number {
   if (!(tickSize > 0)) return price;

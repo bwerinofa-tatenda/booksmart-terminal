@@ -25,6 +25,7 @@ import type {
   LevelsData,
   MinuteBar,
   OverlayFlags,
+  PointerClient,
   VisibleRange,
   WheelMode,
 } from './engine/types';
@@ -349,6 +350,12 @@ export class ChartController {
   /** Register a P4b overlay draw fn into the engine's single pass (D22 seam). */
   registerOverlay(overlay: Parameters<ChartEngine['registerOverlay']>[0]): () => void {
     return this.engine.registerOverlay(overlay);
+  }
+
+  /** The ONE pointer client the engine consults BEFORE starting a drag-to-pan
+   *  (drawing tools, spec §5). `null` restores plain pan on every press. */
+  setPointerClient(client: PointerClient | null): void {
+    this.engine.setPointerClient(client);
   }
 
   /** Schedule one coalesced redraw (overlay ring updates that don't touch levels). */
