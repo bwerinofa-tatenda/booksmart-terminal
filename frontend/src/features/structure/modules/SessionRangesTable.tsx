@@ -1,18 +1,19 @@
 /**
- * SessionRangesModule (#m-ranges, span 5) — the 4 HELLO sessions of a trading day
- * with client-computed HIGH/LOW/RANGE from the 1-min buffer. STATUS = LIVE (accent
- * dot) / CLOSED / UPCOMING (muted). NO detail route.
+ * SessionRangesTable — the 4 HELLO sessions of a trading day with client-computed
+ * HIGH/LOW/RANGE from the 1-min buffer. STATUS = LIVE (accent dot) / CLOSED /
+ * UPCOMING (muted).
+ *
+ * This is a plain table, NOT a ModuleCard: the operator's 2026-07-24 spec moves it
+ * into the lower region of the Volume Profile card, and cards do not nest. It has no
+ * collapse toggle and no detail route of its own — it collapses with its host.
  *
  * `fallbackDate` is set only when the rows are NOT the current trading day (nothing
- * has traded today) — the header then names the trade date they ARE, so a weekend
- * reader is never left to assume the ranges are today's.
+ * has traded today). It is rendered beside the heading rather than as a card badge,
+ * so a weekend reader is still never left to assume the ranges are today's.
  */
 
 import type { ReactNode } from 'react';
-import { Badge } from '../../../components/Badge';
 import { DataTable, type DataTableColumn } from '../../../components/DataTable';
-import { EmptyState } from '../../../components/EmptyState';
-import { ModuleCard } from '../../../components/ModuleCard';
 import { fmtPrice } from '../../../products/format';
 import type { SessionRangeRow, SessionStatus } from '../sessionRanges';
 
@@ -37,7 +38,7 @@ function statusCell(status: SessionStatus): ReactNode {
   return <span className="low">CLOSED</span>;
 }
 
-export function SessionRangesModule({
+export function SessionRangesTable({
   sessions,
   fallbackDate,
   decimals,
@@ -50,22 +51,23 @@ export function SessionRangesModule({
     session: s.name,
     high: fmtPrice(s.high, decimals),
     low: fmtPrice(s.low, decimals),
-    range: s.range === null ? '—' : s.range.toFixed(decimals),
+    // RANGE is a SPAN, not a price, and it sat in a row of price-formatted columns
+    // reading as one (operator: "range in points"). The unit is stated on the value.
+    range: s.range === null ? '—' : `${s.range.toFixed(decimals)} pts`,
     status: statusCell(s.status),
   }));
 
   return (
-    <ModuleCard
-      title="SESSION RANGES"
-      moduleId="ranges"
-      span={5}
-      badge={fallbackDate === null ? undefined : <Badge variant="neut" className="muted num">{fallbackDate}</Badge>}
-    >
+    <div className="ss-block">
+      <div className="vp-asof">
+        SESSION RANGES
+        {fallbackDate !== null && <span className="ss-asof num"> · {fallbackDate}</span>}
+      </div>
       {sessions.length === 0 ? (
-        <EmptyState title="waiting for session data" description="sessions populate once HELLO arrives" />
+        <div className="ss-wait low">waiting for session data</div>
       ) : (
         <DataTable columns={COLUMNS} rows={rows} rowKey={(r) => String(r.session)} />
       )}
-    </ModuleCard>
+    </div>
   );
 }

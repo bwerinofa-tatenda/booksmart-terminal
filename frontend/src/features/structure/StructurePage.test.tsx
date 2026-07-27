@@ -66,16 +66,18 @@ describe('StructurePage summary strip — closed-market snapshot seed (round-3 F
 
   // Operator 2026-07-26: the Level Reactions list is gone from the dashboard and
   // Session Ranges takes its place under Volume Profile.
-  it('renders THREE modules — key levels, volume profile, session ranges — and no reactions list', async () => {
+  it('renders TWO modules — key levels and volume profile, with session ranges inside the latter — and no reactions list', async () => {
     const ds = createFakeDataSource();
     const { container } = renderShell(<StructurePage />, { ds, product });
     await flush();
 
     expect(container.querySelector('#m-levels')).not.toBeNull();
     expect(container.querySelector('#m-profile')).not.toBeNull();
-    expect(container.querySelector('#m-ranges')).not.toBeNull();
+    // Session ranges moved INTO the profile card (2026-07-24 spec) — no slot of its own.
+    expect(container.querySelector('#m-ranges')).toBeNull();
+    expect(container.querySelector('#m-profile .ss-block')).not.toBeNull();
     expect(container.querySelector('#m-reactions')).toBeNull();
-    expect(container.querySelectorAll('.grid > .mod')).toHaveLength(3);
+    expect(container.querySelectorAll('.grid > .mod')).toHaveLength(2);
     // …and nothing links to the reactions detail route from here any more.
     expect(container.querySelector('a[href="/gc/structure/reactions"]')).toBeNull();
   });

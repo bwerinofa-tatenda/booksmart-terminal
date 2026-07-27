@@ -36,6 +36,12 @@
 .vp-hvns .hvn { display: flex; justify-content: space-between; font-size: 0.6875rem; padding: 2px 0; border-bottom: 1px solid var(--line-soft); }
 .vp-hvns .hvn:last-child { border-bottom: none; }
 
+/* session ranges — hosted in the lower region of the profile card, so it needs a
+   rule off the card body above it rather than a card border of its own. */
+.ss-block { margin-top: 10px; border-top: 1px solid var(--line-soft); }
+.ss-wait { font-size: 0.6875rem; padding: 6px 0; }
+.ss-asof { color: var(--ink-low); }
+
 /* session-range status cell */
 .ss-live { display: inline-flex; align-items: center; gap: 5px; color: var(--ink); }
 .ss-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }

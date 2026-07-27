@@ -4,7 +4,7 @@ import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { KeyLevelsModule } from './modules/KeyLevelsModule';
 import { VolumeProfileModule } from './modules/VolumeProfileModule';
-import { SessionRangesModule } from './modules/SessionRangesModule';
+import { SessionRangesTable } from './modules/SessionRangesTable';
 import { buildKeyLevels } from './keyLevels';
 import type { VpView } from './useStructureLive';
 import type { VolumeProfileSnapshot } from './useStructureHistory';
@@ -77,7 +77,7 @@ describe('VolumeProfileModule', () => {
 
   it('renders the VA badge, live kv, and the histogram when a snapshot has a real profile', () => {
     const snapshot = vpSnapshot({ bins: bins5, date: SNAP_DATE });
-    const { container } = inRouter(<VolumeProfileModule product="gc" vp={vp} snapshot={snapshot} decimals={1} />);
+    const { container } = inRouter(<VolumeProfileModule product="gc" vp={vp} snapshot={snapshot} decimals={1} sessions={[]} sessionsFallbackDate={null} />);
     const text = container.textContent ?? '';
     expect(text).toContain('VA 70%');
     expect(text).toContain('2650.0'); // POC
@@ -89,7 +89,7 @@ describe('VolumeProfileModule', () => {
 
   it('shows "no persisted profile yet" with no bins while the live kv still renders', () => {
     const snapshot = vpSnapshot();
-    const { container } = inRouter(<VolumeProfileModule product="gc" vp={vp} snapshot={snapshot} decimals={1} />);
+    const { container } = inRouter(<VolumeProfileModule product="gc" vp={vp} snapshot={snapshot} decimals={1} sessions={[]} sessionsFallbackDate={null} />);
     expect(container.textContent).toContain('no persisted profile yet');
     expect(container.textContent).toContain('VA 70%'); // live kv/badge still there
   });
@@ -100,7 +100,7 @@ describe('VolumeProfileModule', () => {
       date: SNAP_DATE,
       poc: 2650, vah: 2655, val: 2645, sessionHigh: 2660, sessionLow: 2640,
     });
-    const { container } = inRouter(<VolumeProfileModule product="gc" vp={null} snapshot={snapshot} decimals={1} />);
+    const { container } = inRouter(<VolumeProfileModule product="gc" vp={null} snapshot={snapshot} decimals={1} sessions={[]} sessionsFallbackDate={null} />);
     const kv = container.querySelector('.st-kv')?.textContent ?? '';
     expect(kv).toContain('POC2650.0');
     expect(kv).toContain('VAH2655.0');
@@ -120,7 +120,7 @@ describe('VolumeProfileModule', () => {
       date: SNAP_DATE,
       poc: 9999, vah: 9998, val: 9997, sessionHigh: 9996, sessionLow: 9995,
     });
-    const { container } = inRouter(<VolumeProfileModule product="gc" vp={vp} snapshot={snapshot} decimals={1} />);
+    const { container } = inRouter(<VolumeProfileModule product="gc" vp={vp} snapshot={snapshot} decimals={1} sessions={[]} sessionsFallbackDate={null} />);
     const kv = container.querySelector('.st-kv')?.textContent ?? '';
     expect(kv).toContain('POC2650.0'); // live vp.poc, not the 9999 snapshot
     expect(kv).toContain('VAH2655.0');
@@ -134,7 +134,7 @@ describe('VolumeProfileModule', () => {
       bins: [{ price: 2650, volume: 100 }, { price: 2651, volume: 200 }], // 2 bins < MIN_PROFILE_BINS
       date: SNAP_DATE,
     });
-    const { container } = inRouter(<VolumeProfileModule product="gc" vp={vp} snapshot={snapshot} decimals={1} />);
+    const { container } = inRouter(<VolumeProfileModule product="gc" vp={vp} snapshot={snapshot} decimals={1} sessions={[]} sessionsFallbackDate={null} />);
     const text = container.textContent ?? '';
     expect(text).toContain('profile unavailable');
     expect(text).toContain('malformed');
@@ -153,20 +153,23 @@ describe('VolumeProfileModule', () => {
       ],
       date: SNAP_DATE,
     });
-    const { container } = inRouter(<VolumeProfileModule product="gc" vp={vp} snapshot={snapshot} decimals={1} />);
+    const { container } = inRouter(<VolumeProfileModule product="gc" vp={vp} snapshot={snapshot} decimals={1} sessions={[]} sessionsFallbackDate={null} />);
     expect(container.textContent).toContain('profile unavailable'); // 4 usable < 5
     expect(container.querySelector('canvas.micro')).toBeNull();
   });
 });
 
-describe('SessionRangesModule', () => {
+describe('SessionRangesTable', () => {
+  const THREE: SessionRangeRow[] = [
+    { name: 'SYDNEY', high: 110, low: 90, range: 20, status: 'CLOSED' },
+    { name: 'ASIA', high: 120, low: 100, range: 20, status: 'LIVE' },
+    { name: 'LONDON', high: null, low: null, range: null, status: 'UPCOMING' },
+  ];
+
   it('renders SESSION/HIGH/LOW/RANGE/STATUS with LIVE/CLOSED/UPCOMING and "—" for partial', () => {
-    const sessions: SessionRangeRow[] = [
-      { name: 'SYDNEY', high: 110, low: 90, range: 20, status: 'CLOSED' },
-      { name: 'ASIA', high: 120, low: 100, range: 20, status: 'LIVE' },
-      { name: 'LONDON', high: null, low: null, range: null, status: 'UPCOMING' },
-    ];
-    const { container } = inRouter(<SessionRangesModule sessions={sessions} fallbackDate={null} decimals={1} />);
+    const { container } = inRouter(
+      <SessionRangesTable sessions={THREE} fallbackDate={null} decimals={1} />,
+    );
     const text = container.textContent ?? '';
     for (const col of ['SESSION', 'HIGH', 'LOW', 'RANGE', 'STATUS']) expect(text).toContain(col);
     expect(text).toContain('LIVE');
@@ -175,17 +178,52 @@ describe('SessionRangesModule', () => {
     expect(text).toContain('110.0');
     expect(text).toContain('—'); // UPCOMING extremes
     expect(container.querySelector('.ss-dot')).not.toBeNull(); // LIVE accent dot
-    // SessionRanges has NO detail route → no expand link
+    // It is a plain table now, not a card — no header, no collapse, no expand link.
+    expect(container.querySelector('header')).toBeNull();
     expect(container.querySelector('a[title="Expand to detail view"]')).toBeNull();
-    expect(container.querySelector('header .badge')).toBeNull(); // current day → no date badge
   });
 
-  it('names the trade date in the header when the rows are NOT the current trading day', () => {
-    const sessions: SessionRangeRow[] = [{ name: 'SYDNEY', high: 110, low: 90, range: 20, status: 'CLOSED' }];
+  // Part 4 of the 2026-07-24 spec: RANGE is a span, and sat unlabelled among
+  // price-formatted columns.
+  it('states the RANGE unit so it does not read as another price', () => {
     const { container } = inRouter(
-      <SessionRangesModule sessions={sessions} fallbackDate="2026-07-24" decimals={1} />,
+      <SessionRangesTable sessions={THREE} fallbackDate={null} decimals={1} />,
+    );
+    expect(container.textContent).toContain('20.0 pts');
+  });
+
+  it('names the trade date when the rows are NOT the current trading day', () => {
+    const { container } = inRouter(
+      <SessionRangesTable sessions={[THREE[0]]} fallbackDate="2026-07-24" decimals={1} />,
     );
     // A weekend reader must not be able to mistake Friday's ranges for today's.
-    expect(container.querySelector('header .badge')?.textContent).toBe('2026-07-24');
+    expect(container.textContent).toContain('2026-07-24');
+  });
+
+  // Part 2 of the spec: it lives in the profile card now, not its own grid slot.
+  it('is rendered INSIDE the Volume Profile card', () => {
+    const snapshot = vpSnapshot({
+      bins: [
+        { price: 2648, volume: 50 }, { price: 2649, volume: 100 }, { price: 2650, volume: 200 },
+        { price: 2651, volume: 150 }, { price: 2652, volume: 80 },
+      ],
+      date: Math.floor(Date.UTC(2026, 6, 20) / 1000),
+    });
+    const { container } = inRouter(
+      <VolumeProfileModule
+        product="gc"
+        vp={null}
+        snapshot={snapshot}
+        decimals={1}
+        sessions={THREE}
+        sessionsFallbackDate={null}
+      />,
+    );
+    const card = container.querySelector('#m-profile');
+    expect(card).not.toBeNull();
+    expect(card?.querySelector('.ss-block')).not.toBeNull();
+    expect(card?.textContent).toContain('SESSION RANGES');
+    // and it no longer has a card of its own to scroll to
+    expect(container.querySelector('#m-ranges')).toBeNull();
   });
 });
