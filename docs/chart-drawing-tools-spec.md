@@ -241,15 +241,26 @@ one drag places one line, then the cursor returns to the previous mode.
 
 ## 6 · Build order
 
-| # | Step | Verify |
-|---|---|---|
-| 1 | `store/drawings.ts` + coercion + 150-cap; second `settingsSync` key `drawings.v1` pushed in its **own** `set_settings` call | unit: cap refuses at 150, malformed blob → defaults, per-product isolation; **a rejected drawings push leaves `ui.v1` synced** |
-| 2 | `DrawContext.y2px`/`x2i` extracted; crosshair rewired to them | existing engine tests stay green (pure refactor) |
-| 3 | `tsToFracIndex(vb, ts)` + `i2x` accepting a float; `visibleIndexForTs` untouched | unit: a ts exactly on a bar open → integer index matching `visibleIndexForTs`; a ts mid-bar → fractional; past the last bar → extrapolates on nominal duration, never −1 |
-| 4 | `PointerClient` hook in `ChartEngine` | unit: declining client → pan unchanged; claiming client → no pan, move/up routed |
-| 5 | `overlays/drawings.ts` — paint + screen-geometry cache | unit: clip-not-cull, TF change keeps a line on its price/time |
-| 6 | Interaction: place → select → drag → delete (`Del`/`Backspace`) | RTL: place, reselect after a pan, endpoint-beats-body |
-| 7 | Toolbar segment (3 tools + clear-all) | render test |
+| # | Step | Verify | Shipped |
+|---|---|---|---|
+| 1 | `store/drawings.ts` + coercion + 150-cap; second `settingsSync` key `drawings.v1` pushed in its **own** `set_settings` call | unit: cap refuses at 150, malformed blob → defaults, per-product isolation; **a rejected drawings push leaves `ui.v1` synced** | `c6a3392` |
+| 2 | `DrawContext.y2px`/`x2i` extracted; crosshair rewired to them | existing engine tests stay green (pure refactor) | `53ae947` |
+| 3 | `tsToFracIndex(vb, ts)` + `i2x` accepting a float; `visibleIndexForTs` untouched | unit: a ts exactly on a bar open → integer index matching `visibleIndexForTs`; a ts mid-bar → fractional; past the last bar → extrapolates on nominal duration, never −1 | `1705954` |
+| 4 | `PointerClient` hook in `ChartEngine` | unit: declining client → pan unchanged; claiming client → no pan, move/up routed | `c6db1d5` |
+| 5 | `overlays/drawings.ts` — paint + screen-geometry cache | unit: clip-not-cull, TF change keeps a line on its price/time | `7512c52` |
+| 6 | Interaction: place → select → drag → delete (`Del`/`Backspace`) | RTL: place, reselect after a pan, endpoint-beats-body | `7c2e293` |
+| 7 | Toolbar segment (3 tools + clear-all) | render test | this commit |
+
+**Two things the build added that the spec did not name**, both recorded here so the
+document stays the whole story:
+
+- **`fracIndexToTs`** — the inverse of §3's helper. The drag path has no alternative: `x2i`
+  gives a fractional index, an anchor is stored in data space, so a move must land back on a
+  *time*. It extrapolates past both ends the same way the forward map does, so dragging an
+  endpoint off-window is a real move rather than a silent clamp onto the edge bar.
+- **Escape disarms, and a press under 3 px places nothing.** §5 ruled the tool transient and
+  auto-clearing but named no way out of an armed tool that hasn't been used, and a click with
+  no drag would otherwise leave a zero-length trend line that is invisible and ungrabbable.
 
 Gates as usual: `npx vitest run`, `npx tsc -b --force` (the solution-file trap — plain `--noEmit`
 typechecks nothing), eslint against the 16 pre-existing, `npm run build` = the deploy.

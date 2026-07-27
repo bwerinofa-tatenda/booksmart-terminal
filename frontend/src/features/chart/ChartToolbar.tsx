@@ -17,6 +17,7 @@ import { CHART_DEFAULTS, useChartSettingsStore, type ChartTf, type ChartType, ty
 import type { ProductId } from '../../products/registry';
 import type { MinuteBar } from './engine/types';
 import type { ChartController } from './ChartController';
+import { ChartDrawTools } from './ChartDrawTools';
 import { OverlayPopover } from './OverlayPopover';
 import './chart.css';
 
@@ -89,6 +90,7 @@ export function ChartToolbar({ controller, product, decimals }: ChartToolbarProp
         value={chart.cursor}
         onChange={(v) => setChart(product, { cursor: v })}
       />
+      <ChartDrawTools product={product} />
       <div className="seg tf" role="group" aria-label="Zoom">
         <button type="button" aria-label="Zoom in" onClick={() => controller?.zoomBy(1)}>
           +
