@@ -111,6 +111,7 @@ reasoning, so it can be reversed on inspection rather than rediscovered.
 | **D77** | **Operator ruling (2026-07-27): the follow-through star is ACHROMATIC — white on dark, black on light — and a follow-through print DRAWS ABOVE the pins. Shipped `f86bdbb`.** | 🔑 **These are two different defects wearing one report, and only one of them is about colour.** The colour half supersedes the side-hue shading that shipped the previous day (D-U22): the operator's argument is that a star only ever exists *inside* a bubble, so it always has a saturated backdrop and never has to identify its own side — the bubble already does that, and one tone stops a buy FT and a sell FT reading as two different marks. The overlap half is **z-order**, not styling: `ChartEngine` draws `this.overlays` front-to-back in registration order (`ChartEngine.ts:921`), and `useOverlayData` registered the large-trade overlay *before* the pins overlay, so an absorption square or sweep diamond on the same price and minute drew over the print it annotated — exactly the symptom reported. 🔎 **Three design points.** **(1) Split the marks, don't raise the overlay.** Registering large trades wholesale after the pins would put *every* bubble over the signal arrows and reaction flags, which is not what was objected to. The overlay now registers twice — `base` under the pins, `ft` over them — and each instance skips the marks that belong to the other layer. **(2) The D10 denominator must not fork.** Both layers compute `maxSameKindInView` over EVERY in-view print, not their own share; scoped per layer, a print would change radius the moment it gained a follow-through, turning a z-order fix into a silent sizing bug. **(3) FT membership is gated on `gear.ftBadges`, so turning the badge off restores the old stacking** — with no star drawn there is nothing to keep clear of. ⚠ The old shading helper returned `rgb(NaN,…)` on a malformed token and needed a fallback; an achromatic star cannot, but `isLightSurface('')` still reads a missing custom property as DARK → white star, which is the pre-theme default and is now asserted rather than assumed. ✅ tsc clean, 115 files / **1038** passed (+2 z-order tests), lint unchanged at 17 pre-existing errors in untouched files, bundle `index-Bol_Jg3F.js` confirmed served by caddy. | Yes — `git revert f86bdbb`. Frontend-only (`frontend/src/features/chart/`); `npm run build` is the deploy, no container rebuild. |
 | **D78** | **U17 (operator 2026-07-27, "events and struct load afresh every time they are clicked on"): the four EVENTS/STRUCT hydrates now cache their result per app session in a new `lib/viewCache.ts`, so a rail `<Link>` return is stale-while-revalidate instead of a cold reload.** | 🔑 **Nothing was made lazier, and that is the whole design.** Every hydrate still fires on mount and on every reconnect (D-H1) and the 5-min refreshes still run — what changed is that the unmount no longer *throws the answer away*, so the return frame renders the last good rows behind the refresh instead of an empty table. This is D-U12 (specialists) generalised after a third and fourth page showed the same defect; `specialistCache` is deliberately left alone. 🔎 **Three design points, one of them the thing that would have made a naive port fail.** **(1) `useStructureLive` had to hoist its two accumulating buffers as well as its rendered snapshot.** The reaction map and the 1-min session buffer were `useRef`s; caching only the snapshot would have shown the session ranges for exactly one frame and then let the 1s clock recompute them from an empty buffer — a blank arriving a second late is *worse* than the one it replaces. Falsified rather than assumed: re-clearing the buffers on mount fails the new remount test (`expected null to be 110`) and nothing else. **(2) The EVENTS key carries the window** (`{product}\|{since}-{before}`), because cached LIVE rows satisfying a RANGE mount would make the picker look ignored. **(3) `isCold()` is read fresh via `getState()` on every call, never off a closure** — the effect outlives many cache writes, and the same flag decides both whether to blank and whether a failure may repaint `error`, so a refresh that fails over rows already on screen leaves them there. ⚠ **D-U12's trap was fixed at the root instead of repeated.** A cached entry outlives an unmount, so a warm entry from the previous test suppresses the loading/error state the next one asserts — three suites broke the moment the hoist landed. U12 answered with a per-file `beforeEach` clear, which is a trap for whoever adds the *next* cache; now `createViewCache` registers its own reset and `src/test/setup.ts` calls `resetAllViewCaches()` in the global `afterEach`. ✅ tsc clean, 112/112 orderflow + structure (**+8** cache tests), 1040/1040 full suite before them, **lint 17 → 16** — the EVENTS hydrate's synchronous `setResult(loading)` was a genuine `react-hooks/set-state-in-effect` error and is now a store write, confirmed by linting the pre-change file out of `git show HEAD:` rather than inferring it from the total. Bundle `index-DC_xt93-.js` confirmed served by caddy. | Yes — one revert. Frontend-only (`frontend/src/`); `npm run build` is the deploy, no container rebuild. |
 | **D79** | **U18 (operator 2026-07-27, "session ranges is not showing information for closed sessions"): `computeSessionRanges`'s CLOSED-session coverage guard is REMOVED, not re-tuned. A row now reports the extremes of whatever tape falls in its window.** | 🔑 **The blank session is SYDNEY, and it is blank because SYDNEY opens into the CME daily maintenance halt.** The guard showed a CLOSED session's extremes only if the buffer's earliest bar was at or before the session start. SYDNEY starts 21:00 UTC = the first minute of the CME/COMEX break (17:00–18:00 ET) — the repo's own `killzones/scheduler.py:138` says the break "falls inside the NY→SYDNEY handoff" — so SYDNEY's own tape can never contain a 21:00 bar, and the guard could only ever be satisfied by the PREVIOUS day's tail still sitting in the buffer. 📏 **Measured on the live DB before anything was written** (8 days of `public.minute_bars`, GCQ6): SYDNEY **62–67 % covered every single day**, the missing ~60 minutes always its first hour; ASIA/LONDON/NEW_YORK **99–100 %**. 180 − 60 = 120 minutes and GC records 111–120 bars — **the hour is not missing data, it is the halt.** 🔎 **Why it read as intermittent:** the buffer's retention is 48 h from the newest bar, so after a weekend or holiday the previous day's NEW_YORK tail (…20:59) is gone and the earliest surviving bar is the new day's first at 22:01 — **the module went blank every Monday**, on the one session whose absent hour was never traded. Whether a 21:00 boundary-minute bar happened to exist (07-20/21/22 yes, 07-19/23/26 no) made it a coin flip on top of that. ⚠ **Re-tuning was considered and rejected.** Any predicate anchored on "a bar at or before the session start" fails for SYDNEY by construction, and a coverage-ratio threshold would have to be ~90 % (SYDNEY always partial) or ~60 % (a genuinely half-dark session slips through) — an invented number either way. What the guard protected against survives in practice: the left edge sits ~48 h back while the rendered day starts at most 24 h back, so it can only land inside a rendered session after a ≥1-day closure — exactly the case where the head of the day is untraded. A window with no bars at all still renders "—" (the `hi === -Infinity` branch, untouched). ✅ Reproduction written FIRST from the measured shape and confirmed failing (`expected null to be 110`) before the guard came out; 1049/1049 suite, tsc clean, lint 16 unchanged, bundle `index-DILuk1yB.js` served by caddy. | Yes — one revert. Frontend-only; `npm run build` is the deploy, no container rebuild. |
+| **D80** | **Backlog-line audit (operator 2026-07-27, "check what else was carried as a backlog line and not a build item — seems like there may be some oversights"). Four oversights found, and the drawing-tools case was the least serious of them.** | 🔑 **The audit found the inventory wrong in BOTH directions, which is why a status-only review would have missed most of it.** Everything below is verified against source, not against the documents that were being audited. **(1) B12 — key-level DIST — was tracked nowhere at all.** It is a `CONFIRMED` register bug with a clean constant-offset proof (11 s-old levels exact, 10 m-old off by exactly −11 ticks, 3 h-old reading `0`) and it appears in **zero** lines of `work-inventory.md` — not even in the Phase 7 list that carries its four siblings. Still live: `keyLevels.ts:106` takes the server's stored `distance_ticks` verbatim. It is also worse than "a wrong number", because `distTicks` is the table's **sort field** and feeds the NEAREST LVL chip, so the ordering is wrong too. **(2) Two of the four items Phase 7 listed as open are already FIXED** — B13's prescribed fix ("hydrate the buffer from history on mount and on reconnect") is verbatim what `useStructureLive.ts:299` now does via `onEachConnect`, and B09's root cause ("defaults to LIVE, does not hydrate history on load") is contradicted by `TapePage.tsx:106`, which runs the history pager with the enable flag hard-true and merges it into the LIVE body. Both were closed as a side-effect of U-numbered work that never traced back to the B-number. **(3) The Session Ranges item read `not-started` when part 1 of its 4 parts had shipped.** **(4) Drawing tools + the backend "signal-quality sprint" seed are the same defect class** — a comma-separated line standing in for 1 and 4 build items respectively. ⚠ **The mechanism, and it will recur:** the U-sprint (`work-inventory-ui-2026-07-26.md`) drove all recent frontend work and contains **zero** references to B09/B10/B11/B12/B13 — two documents describing the same surface with no shared key, so work landing under a U-number could neither close a B-number nor be blocked by one. 📏 **Post-audit Phase 7 is B10/B11 · B12 · Session Ranges parts 2–4 · drawing tools (spec first)** — a different list from the one it carried, in both membership and size. Drawing tools is reclassified `blocked on a spec, not on effort`: five things are undecided (hit-testing/selection, drag handles, price-time vs pixel anchoring across zoom and TF change, persistence scope, and how an interactive layer lives inside the D22 single-pass seam). | n/a — documentation + reclassification; no code. |
 | **D13** | **S05 root-caused but NOT fixed tonight.** | `upsert_news_item` has zero production callers — the shared news store was built, tested, and never wired. Fixing it means choosing who fetches and who reads (the insert-wins return value exists precisely to arbitrate that), which is a design ruling, not a patch. Bolting a write call into one path in isolation would lock in the wrong topology. Same reasoning as D7: do not write blind. | Yes — nothing changed. |
 
 > **⚠ Repo layout, 2026-07-25.** The `D:\booksmart-terminal-frontend` worktree is **deleted** — the
@@ -301,8 +302,21 @@ news surface is dead) · **S25 / S17** (history-plant contention).
 staging `instrument` column (S12) · VP restart-safety · `first_seen_at` on the key-level wire.
 
 ### Phase 7 — frontend
-Session Ranges rebuild + relocate · remove the Level Reactions **card** (data stays — see the trap) ·
-B13 · B09 · B10/B11 · chart drawing tools.
+⚠ **This line was a bare backlog list and it was wrong in both directions — audited against source
+2026-07-27 (D80), and the phase has never formally been entered.** Half of what it listed had already
+shipped under a U-number; one confirmed bug it never listed at all. Corrected state:
+
+| Was listed | Measured now |
+|---|---|
+| Session Ranges rebuild + relocate | **Part 1 of 4 DONE** (history hydrate on mount + reconnect, `useStructureLive.ts:299`). Parts 2–4 open. |
+| remove the Level Reactions **card** | ✅ **DONE** — no `LevelReactionsModule.tsx` exists; `StructurePage.tsx:5` records the 2026-07-26 removal. Data + writer retained as ruled. |
+| **B13** session ranges wrong | ✅ **FIXED.** Its prescribed fix *is* `useStructureLive.ts:299`; U18 (`5535d9f`) removed the last blocker. |
+| **B09** blank Events page | ✅ **FIXED.** `TapePage.tsx:106` runs the history pager unconditionally and merges it into the LIVE body. |
+| **B10/B11** filters do not persist | ❌ **STILL OPEN** — `tapeFilter.ts:21` returns fresh defaults; no `bs.eventFilters` key anywhere in `frontend/src`. |
+| — *(never listed)* | ❌ **B12 stale key-level DIST — STILL OPEN and was tracked NOWHERE in this document.** `keyLevels.ts:106` reads the server's stored `distance_ticks`; DIST is a sort field (`:43`), so the ordering is wrong too. |
+| chart drawing tools | ❌ **`not-started` and still un-specced** — see the build item. |
+
+Remaining Phase 7 work is therefore: **B10/B11** · **B12** · Session Ranges parts 2–4 · drawing tools (spec first).
 
 ### Phase 8 — deferred
 GC roll durable fix · gateway failover · `RITHMIC_HISTORY_SINGLE_OWNER` · OIC removal · CBOE (GLD)
@@ -876,10 +890,19 @@ a single 46-minute window on 2026-07-08 (GC-only, never any ES/NQ row) — so th
 frontend's line thickness/brightness needs has no live source at all**. `first_seen_at` alone will not
 unblock that surface. `not-started`
 
-**8. Signal-quality backend sprint (queued seed)** — exhaustion-at-session-extreme reversal signal,
-generalize the July-8 early-flip, WATCH/MUTE-conjunction + confirm-window review + latency
-instrumentation; spec at kickoff against clean data. ⚠ Sits **behind the full-mech switch**, which
-presumes a working emission path. `not-started`
+**8. Signal-quality backend sprint (queued seed)** — ⚠ **D80 audit: this is FOUR items compressed into
+one line**, the same shape as the drawing-tools oversight, and it is the backend counterpart of it
+(`bug-register-2026-07-24.md:901-902`). Enumerated so none can be silently dropped:
+  1. **Exhaustion-at-session-extreme reversal signal** — new detector.
+  2. **Generalize the July-8 early-flip** — currently a one-off; make it a rule.
+  3. **WATCH/MUTE-conjunction + confirm-window review** — rule review, not a detector.
+  4. **Latency instrumentation** — measurement, and the only one of the four that is not gated on
+     signal semantics.
+
+Unlike drawing tools this line does at least name its own preconditions, so it is a legitimate seed
+rather than a hole: **spec at kickoff against clean data**, and it sits **behind the full-mech switch**,
+which presumes a working emission path. Item 4 is separable and could be pulled forward if latency ever
+becomes the question. `not-started`
 
 ### GC contract roll
 
@@ -1034,18 +1057,64 @@ Added 2026-07-25 after the operator flagged that `flow_analyst` and `buysell_pro
 
 ### Build items
 
-- **Chart drawing tools** — ✅ **STILL OPEN, correctly queued**: `ChartToolbar.tsx` carries only
-  TF / CANDLES-LINE / cursor / zoom / OVERLAYS controls; no draw tooling anywhere. `not-started`
+- **Chart drawing tools** — ✅ **STILL OPEN**: `ChartToolbar.tsx` carries only TF / CANDLES-LINE /
+  cursor / zoom / OVERLAYS controls; no draw tooling anywhere.
+  ⚠ **NOT "correctly queued" — this is the item that prompted the D80 audit.** It has never been a build
+  item anywhere: the build spec (`frontend-v2-sprint-plan.md:84`) specifies the toolbar as TF set /
+  CANDLES-LINE / cursor mode / OVERLAYS popover / OHLC readout and it shipped that way in P4a, so
+  drawing tools were never dropped from a plan — they were never *in* one. Every occurrence is a bare
+  line (`bug-register-2026-07-24.md:900`, the Phase 7 list, here). **It cannot be started as written**,
+  because it is the only remaining item that introduces a genuinely new interaction model, and none of
+  the following is decided anywhere: hit-testing and selection, drag handles, whether anchors are
+  price/time (surviving zoom + timeframe change) or pixel, persistence scope (per product? per
+  timeframe? server `ui.v1` or local?), and how it lives inside the **D22 single-draw-pass seam** —
+  the engine runs ONE post-price pass and a second synced canvas is forbidden, so an interactive layer
+  has to register as an overlay like every other. **Left: a short spec ruling those five, then build.**
+  `not-started — blocked on a spec, not on effort`
 - **Session Ranges card — rebuild + relocate (operator spec, 2026-07-24)** *(absorbs the former backend
-  §5 item)*. Four parts:
-  1. **Hydrate from history.** `sessionRanges.ts:1-12` is LIVE-only from mount forward, so closed sessions
-     render `—` and the live session's range is only what accumulated since page load. Hydrate the buffer
-     from history **on mount AND on reconnect** (reconnect is the half that gets forgotten).
-  2. **Relocate into the Volume Profile card.** The VP card has dead space in its lower region; the
-     Session Ranges card moves there rather than occupying its own STRUCT slot.
-  3. **Add session delta** per session row.
-  4. **Add range in points** per session row (explicit points value, not just hi/lo).
-  `not-started`
+  §5 item; **also closes B13**, which prescribed part 1 in the same words)*. Four parts:
+  1. ✅ **DONE — hydrate from history.** `useStructureLive.ts:299` seeds the 1-min buffer from a
+     `get_bars {limit: 2000}` page through `onEachConnect`, so it re-issues on **every reconnect**, not
+     just mount — the half the spec warned gets forgotten. Bars **widen** the buffer rather than replace
+     it, which is what makes the reconnect re-issue idempotent against live ticks that already own the
+     minute. U18 (`5535d9f`) then removed the CLOSED-session coverage guard that was still blanking
+     SYDNEY on top of a correctly-hydrated buffer (D79).
+  2. **Relocate into the Volume Profile card.** ❌ Open — `StructurePage.tsx:100` still renders
+     `<SessionRangesModule span={5}>` as its own grid slot beside `<VolumeProfileModule>`. The VP card
+     has dead space in its lower region; Session Ranges moves there rather than holding a STRUCT slot.
+  3. **Add session delta** per session row. ❌ Open — no delta column
+     (`SessionRangesModule.tsx:19-25` = SESSION/HIGH/LOW/RANGE/STATUS). ⚠ Note the buffer feeding this
+     module carries **hi/lo only** (`MinuteBar` = `{t, hi, lo}`); a delta column needs a new source, so
+     this part is not the cosmetic one it looks like.
+  4. **Add range in points** per session row (explicit points value, not just hi/lo). ❌ Open — `range`
+     renders as `s.range.toFixed(decimals)`, i.e. price units.
+  `in-progress — 1 of 4 parts shipped`
+- **B10 / B11 — EVENTS filters do not persist** — ✅ **CONFIRMED STILL OPEN 2026-07-27** (was carried
+  only as a bare "B10/B11" token in the Phase 7 line; never a build item until D80).
+  `tapeFilter.ts:21` `defaultTapeFilter()` returns a fresh `{kinds: all, side: ALL, minSize: 0}` on every
+  mount and **no `bs.eventFilters` key exists anywhere in `frontend/src`** — neither the MIN SIZE value
+  nor the type-chip selection survives a reload or a navigate-away-and-back. Fix per the register: add
+  the EVENTS filter slice to the persisted zustand store, **versioned**, and include it in the server
+  `ui.v1` blob so it follows the operator across machines. ⚠ Register's own gotcha: a same-version
+  rehydrate shallow-merges, so new fields need an optional type + `?? fallback`. ⚠ `kinds` is a `Set` —
+  not JSON-serialisable; it has to persist as an array and rehydrate back. `not-started`
+- **B12 — key-level DIST is a frozen snapshot, not a live distance** — ✅ **CONFIRMED STILL OPEN
+  2026-07-27, and it was tracked NOWHERE in this document before D80** (absent even from the Phase 7
+  line). `keyLevels.ts:106` takes the server's stored `distance_ticks` verbatim and never recomputes it
+  against live price. Register evidence is a clean constant-offset signature: levels refreshed 11 s ago
+  exact, every level 10 m old off by exactly −11 ticks, 3 h-old levels reading `0`. **Two consequences,
+  and the second is the one that makes this more than a wrong number:** `distTicks` is a **sort field**
+  (`keyLevels.ts:40,43`) so the table's ordering is wrong — genuinely near levels sink below stale ones —
+  and it feeds the strip's **NEAREST LVL** chip (`nearestLevel`, `:152-157`) and the levels one-liner
+  (`:164-170`). Fix (FE): derive `dist` client-side from the live last price on every render, ignore the
+  server field, sort on the derived value. (BE should stop shipping a stale field, but that is not a
+  prerequisite.) `not-started`
+- **~~B09 — blank data across the EVENTS page~~** — ✅ **CLOSED 2026-07-27 (D80), verified in source.**
+  Root cause was "the page defaults to LIVE and does not hydrate history on load". It does now:
+  `TapePage.tsx:106` calls `useOrderflowHistory(product, sinceS, beforeS, decimals, true)` with the
+  enable flag **hard-true**, so the pager runs in LIVE mode for the stat tiles (`:173`) and its rows are
+  merged into the LIVE body on a cold start (`:169-175`); the closed-market fallback (`:117-132`) widens
+  an empty "today since 21:00 UTC" box to the last session. `closed`
 - **~~Level-reactions role relative to live price~~** — ❌ **CLOSED by the 2026-07-24 ruling: the STRUCT
   *card* is being REMOVED**, so the display fix is moot. Backend role logic was already correct
   (`clustering.py:473/537, 811/830, 873/880`) and needs no work either.
