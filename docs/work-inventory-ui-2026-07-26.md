@@ -767,7 +767,7 @@ as a new one because they are the same surface and the same contract.
 | # | item | status |
 |---|---|---|
 | **U15** | Follow-through prints: achromatic star + drawn above the pins | ✅ **DONE** — `f86bdbb`, **D77** |
-| **U16** | Session shading labels overlap — shorten `SYDNEY` to `SYD` | queued |
+| **U16** | Session shading labels overlap — shorten `SYDNEY` to `SYD` | ✅ **DONE** — `sessionBandLabel()` |
 | **U17** | EVENTS and STRUCT refetch on every click | queued |
 | **U18** | Session Ranges shows nothing for CLOSED sessions | queued — needs a data check first |
 | **Q1** | "did the drawing tools work land properly?" | **answered — never built** |
@@ -786,16 +786,26 @@ the side hue for one tone per theme, and the overlay now registers **twice** —
 `ft` over them — because registration order is z-order (`ChartEngine.ts:921`) and large trades were
 registered first, so an absorption square on the same price drew over the print it annotated.
 
-### U16 · Session shading labels overlap
+### U16 · Session shading labels overlap ✅ DONE
 
 **Operator: "Sydney and Asia labelling for session shading overlaps, shorten Sydney to SYD."**
 
-Distinct surface from **U4**, which put the short form in the *clock* — this is the shading band on
-the chart. Same vocabulary applies (`scheduler.py:125`): `SYDNEY` → **SYD**, `ASIA` → **ASIA**,
-`LONDON` → **LDN**, `NEW_YORK` → **NY**.
+Distinct surface from **U4**, which put the short form in the *clock*: this is the band label the
+engine draws in its pre-price pass (`ChartEngine.ts:772`, `fillText(band.name, ax + 6, 12)` — the raw
+wire name, no map). Shipped `sessionBandLabel()` in `engine/axes.ts`, which owns the session model
+including the SYDNEY midnight wrap.
 
-**verify:** at the zoom level where the two bands are adjacent, both labels are legible and neither
-is clipped by the other.
+**Only SYDNEY is abbreviated, and that is the fix rather than a shortfall.** The four bands are
+SYDNEY 3 h, ASIA 7 h, LONDON 6 h, NEW_YORK 8 h — SYDNEY is the one band routinely narrower than its
+own 6-character label, which is why it was the one running into its neighbour. Shortening `LONDON` →
+`LDN` as well would change a label that was not reported and that has room. **Deliberately not
+reusing U4's `KZ_SHORT`** (`shell/Clocks.tsx`): the clock shortens all four because it has one small
+fixed slot, and importing a shell constant into the chart engine inverts the dependency.
+
+**verify:** ✅ 5/5 `axes.test.ts` (incl. an unknown-name passthrough — the gear gate keys on the wire
+name, so the map must never invent one), 43/43 engine tests, `fillText(G(…))` confirmed in the
+shipped bundle `index-D4SpYPKg.js`, served by caddy. Visual confirmation is the operator's, at the
+zoom where the two bands are adjacent.
 
 ### U17 · EVENTS and STRUCT reload on every click
 

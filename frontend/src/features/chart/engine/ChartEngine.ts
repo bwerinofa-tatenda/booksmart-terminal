@@ -18,7 +18,7 @@
  */
 
 import type { SessionSpec } from '../../../types/hello';
-import { computeYRange, axisDateFormatter, axisTimeFormatter, sessionBands, visibleTsBounds, yLabels, GRID_STEPS } from './axes';
+import { computeYRange, axisDateFormatter, axisTimeFormatter, sessionBandLabel, sessionBands, visibleTsBounds, yLabels, GRID_STEPS } from './axes';
 import { drawLargeTrades, drawLevelLines } from './levelsOverlay';
 import { RafScheduler, type RafLike } from './scheduler';
 import { mix, readTokens } from './tokens';
@@ -769,7 +769,7 @@ export class ChartEngine {
         }
         x.fillStyle = C.low;
         x.font = '8.5px Consolas,monospace';
-        x.fillText(band.name, ax + 6, 12);
+        x.fillText(sessionBandLabel(band.name), ax + 6, 12);
       }
     }
 

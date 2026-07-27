@@ -118,6 +118,22 @@ export interface SessionBand {
 }
 
 /**
+ * The text drawn in a session band's top-left corner. Only SYDNEY is abbreviated
+ * (operator 2026-07-27): its 21:00→00:00 window is 3 hours against ASIA's 7,
+ * LONDON's 6 and NEW_YORK's 8, so it is the one band routinely narrower than its own
+ * 6-character label, which then ran on into ASIA's. The others are left alone —
+ * nothing else overlapped, and this is display only: the per-session gear gate still
+ * keys on the wire name.
+ *
+ * Deliberately NOT the clock's `KZ_SHORT` (`shell/Clocks.tsx`, U4), which shortens all
+ * four because it has one tiny fixed slot. A band is as wide as its session, so only
+ * the narrow one needs it.
+ */
+export function sessionBandLabel(name: string): string {
+  return name === 'SYDNEY' ? 'SYD' : name;
+}
+
+/**
  * Maximal runs of consecutive VISIBLE bars sharing one HELLO session (mockup
  * `draw()` session-shading port, plan-governed HELLO variant). Recomputed per
  * draw from the visible slice.

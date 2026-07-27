@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { axisDateFormatter, axisTimeFormatter, computeYRange } from './axes';
+import { axisDateFormatter, axisTimeFormatter, computeYRange, sessionBandLabel } from './axes';
 import type { MinuteBar } from './types';
 
 const bar = (high: number, low: number): MinuteBar => ({
@@ -33,5 +33,24 @@ describe('axis display formatters (operator-local CAT, 2026-07-20)', () => {
     const t = new Date(Date.UTC(2026, 6, 16, 22, 0)); // 22:00 UTC -> 00:00 CAT Jul 17
     expect(axisTimeFormatter().format(t)).toBe('00:00');
     expect(axisDateFormatter().format(t)).toBe('17 Jul');
+  });
+});
+
+describe('sessionBandLabel (operator 2026-07-27)', () => {
+  it('abbreviates SYDNEY and leaves the other three sessions alone', () => {
+    // SYDNEY is the only 3-hour band, so it is the only label that outgrew its own
+    // shading and ran into ASIA's. The rest were not reported and are not touched.
+    expect(sessionBandLabel('SYDNEY')).toBe('SYD');
+    expect(['ASIA', 'LONDON', 'NEW_YORK'].map(sessionBandLabel)).toEqual([
+      'ASIA',
+      'LONDON',
+      'NEW_YORK',
+    ]);
+  });
+
+  it('passes an unknown session name straight through', () => {
+    // The gear gate keys on the WIRE name, so the label map must never invent one —
+    // a session the backend adds should render as itself, not vanish.
+    expect(sessionBandLabel('TOKYO')).toBe('TOKYO');
   });
 });
