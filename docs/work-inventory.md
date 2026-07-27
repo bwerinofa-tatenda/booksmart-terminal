@@ -1076,7 +1076,18 @@ Added 2026-07-25 after the operator flagged that `flow_analyst` and `buysell_pro
   timeframe? server `ui.v1` or local?), and how it lives inside the **D22 single-draw-pass seam** —
   the engine runs ONE post-price pass and a second synced canvas is forbidden, so an interactive layer
   has to register as an overlay like every other. **Left: a short spec ruling those five, then build.**
-  `not-started — blocked on a spec, not on effort`
+  ✅ **The spec is WRITTEN — `docs/chart-drawing-tools-spec.md` (2026-07-27), awaiting the operator's
+  ruling** (they ruled the process: *"I draft the spec, you rule"*). It rules all five against source:
+  screen-space hit-testing off the geometry the draw pass already produced; handles only on the
+  selected object, endpoint-beats-body; **`(time, price)` data anchors — never pixels, never bar
+  index**, because the y-range is recomputed candles-fit every draw (`ChartEngine.ts:753`), the index
+  space is re-based by history prepends (the engine already re-anchors an in-flight drag for this,
+  `:212`), and a TF change re-buckets the buffer; per-product-not-per-timeframe persistence into
+  `ui.v1` with a **measured** cap (live blob 3,422 B against the API's 65,536 B, so 60/product ≈ 20 KB);
+  and one registered overlay plus a **`PointerClient` first-refusal hook** on the engine, because the
+  engine already owns pointerdown/move/up with `setPointerCapture` for drag-to-pan and a second
+  listener would race it. Five questions are put back to the operator at §7.
+  `spec-drafted — blocked on the ruling, not on effort`
 - **Session Ranges card — rebuild + relocate (operator spec, 2026-07-24)** *(absorbs the former backend
   §5 item; **also closes B13**, which prescribed part 1 in the same words)*. Four parts:
   1. ✅ **DONE — hydrate from history.** `useStructureLive.ts:299` seeds the 1-min buffer from a
