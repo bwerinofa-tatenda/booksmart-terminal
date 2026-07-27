@@ -421,6 +421,7 @@ class NatsFeed(BaseFeed):
             "subscribed_instruments": list(self._subscribed_instruments),
             "status_age_seconds": round(status_age, 1),
             "queue_overflow_drops": self._queue_overflow_drops,
+            "event_queue_depth": self._event_queue.qsize(),
             "queue_overflow_drops_by_type": dict(self._queue_overflow_drops_by_type),
             "dropped_from_queue_by_type": dict(self._dropped_from_queue_by_type),
             "deserialize_drops_by_type": dict(self._deserialize_drops_by_type),
@@ -445,6 +446,11 @@ class NatsFeed(BaseFeed):
             # Computed
             "connected": self.is_connected(),
             "warming_up": self.is_warming_up(),
+            # Data freshness, distinct from "connected": the NATS link and the
+            # bridge status stream both stay healthy while Rithmic itself is
+            # silent, so this is the only field that goes bad during a source
+            # outage. None until the first tick of the process lifetime.
+            "last_tick_age_seconds": self.last_tick_age_seconds(),
         }
 
     # ── Contract rolling ────────────────────────────────────────────────────

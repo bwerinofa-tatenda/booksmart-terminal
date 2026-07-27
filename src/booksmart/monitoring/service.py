@@ -77,6 +77,37 @@ _THRESHOLDS: list[dict] = [
         "template": "Bridge heartbeat RTT high: {value:.0f}ms",
     },
     {
+        # Data freshness (2026-07-27 blackout, #119). The feed went dark for
+        # 3h36m and NOTHING fired: feed.connected and bridge.connected both read
+        # 1 the whole time because they measure the NATS link and the bridge's
+        # status stream, neither of which notices that Rithmic stopped sending.
+        # This is the only rule that watches the data itself.
+        #
+        # 120s is calibrated, not guessed: over 2026-07-27's open-and-connected
+        # windows the worst gap between consecutive quotes was 15.0s (GCQ6,
+        # thin overnight Globex; ES 6.6s, NQ 2.2s). Every gap above 60s that day
+        # began within ~100ms across all three products and ended on the same
+        # second — a shared-source outage, not market quiet. 120s is 8x the
+        # worst legitimate gap, so an instrument that is merely illiquid cannot
+        # trip it. The stamp behind this covers ALL tick types (trade, BBO,
+        # book), so a product that simply is not printing still looks fresh.
+        #
+        # sustain 0 because the metric IS a duration — a 120s age already means
+        # 120s of measured silence, and the default 120s sustain would only
+        # double-count it. Evaluation still needs two consecutive violating
+        # cycles (see _evaluate_thresholds), so this pages at ~150-180s of
+        # silence rather than the 3h36m it took a human to notice.
+        "key": "feed.last_tick_age_seconds",
+        "op": "gt",
+        "value": 120,
+        "severity": "CRITICAL",
+        "template": (
+            "FEED STALE: no market data for {value:.0f}s — the link is up but "
+            "the source is silent; check the Rithmic gateway."
+        ),
+        "sustain": 0,
+    },
+    {
         "key": "options.connected",
         "op": "eq",
         "value": 0,
@@ -386,6 +417,11 @@ class MonitoringService:
             self._alert_state.pop("bridge.connected", None)
             self._alert_state.pop("bridge.heartbeat_rtt_ms", None)
             self._alert_state.pop("options.connected", None)
+            # Required, not redundant with the filter above: _evaluate_thresholds
+            # skips an absent key without clearing its state, so a sustain clock
+            # started before the 17:00-18:00 ET break (or the ES/NQ 16:15 halt)
+            # would survive it and fire on the first cycle after reopen.
+            self._alert_state.pop("feed.last_tick_age_seconds", None)
         await self._evaluate_thresholds(threshold_snapshot, now)
 
         # 4. Heartbeat to Telegram (every 5 min, market hours only)
@@ -412,10 +448,33 @@ class MonitoringService:
             connected = 1.0  # no feed object → skip; assume OK
         self._registry.set_gauge("feed.connected", connected)
 
+        # Data freshness (#119). Read from the accessor rather than get_status()
+        # so the staleness alarm's only input does not sit behind the bridge
+        # block's blanket `except Exception: pass` — a diagnostic may fail
+        # silently, a CRITICAL alarm may not.
+        #
+        # Left unset while None (no tick yet this process lifetime), which is
+        # what keeps a cold open or a Sunday reopen from firing: an absent key
+        # makes _evaluate_thresholds skip the rule entirely.
+        age_fn = getattr(self._feed, "last_tick_age_seconds", None)
+        if callable(age_fn):
+            age = age_fn()
+            if age is not None:
+                self._registry.set_gauge("feed.last_tick_age_seconds", float(age))
+
         # Collect bridge metrics if the feed exposes get_status() with bridge data
         if self._feed is not None and hasattr(self._feed, "get_status"):
             try:
                 status = self._feed.get_status()
+                if isinstance(status, dict) and "event_queue_depth" in status:
+                    # Indicator-path backlog (#118): the recorder and the
+                    # indicator feed hold separate NATS connections, and only
+                    # this one buffers (50k slots). Exported for observation
+                    # under load; no threshold until the normal range is known.
+                    self._registry.set_gauge(
+                        "feed.event_queue_depth",
+                        float(status.get("event_queue_depth", 0)),
+                    )
                 if isinstance(status, dict) and "bridge.state" in status:
                     # Bridge-aware feed (NatsFeed)
                     # "connected" only covers the NATS link; the bridge keeps publishing
