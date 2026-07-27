@@ -263,6 +263,18 @@ def test_nq_template_key_values():
     assert t.bias_tracker.price_tolerance_ticks == 12
 
 
+def test_options_poll_phase_offset_separates_es_and_nq():
+    """ES and NQ are the two polling (CBOE) products and boot together, so they must
+    not share a poll phase — see ``options_fetch`` in main.py. Asserted against the
+    ``-default.yaml`` files because those are what ``load_product_template`` reads.
+    """
+    es = load_template("config/templates/es-default.yaml")
+    nq = load_template("config/templates/nq-default.yaml")
+
+    assert es.options_engine.fetch_phase_offset_min is None  # ES holds phase 0
+    assert nq.options_engine.fetch_phase_offset_min == 10
+
+
 def test_draft_profiles_load_observe_uoa_on():
     es = load_profile("config/profiles/es-draft.yaml").instance
     assert es.product == "ES" and es.mode == "observe"

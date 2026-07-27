@@ -157,6 +157,7 @@ class OptionsPolicyTemplate:
 @dataclass(frozen=True)
 class OptionsEngineTemplate:
     fetch_interval_min: int | None = None
+    fetch_phase_offset_min: int | None = None
 
 
 @dataclass(frozen=True)

@@ -9,7 +9,7 @@ from __future__ import annotations
 import asyncio
 import inspect
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Awaitable, Callable
 
 from apscheduler.events import EVENT_JOB_MISSED, JobExecutionEvent
@@ -112,17 +112,36 @@ class Scheduler:
         job_id: str | None = None,
         args: list | None = None,
         kwargs: dict | None = None,
+        phase_offset_seconds: int = 0,
     ) -> str:
-        """Schedule a function to run at a fixed interval."""
+        """Schedule a function to run at a fixed interval.
+
+        ``phase_offset_seconds`` shifts every fire later by that much; the
+        interval itself is unchanged. Two processes started by one ``compose
+        up`` share a boot instant, so an interval job added at boot has the
+        SAME phase in both and collides on every fire — permanently, since
+        equal intervals never drift apart. A per-process offset is what
+        separates them. Left at 0 the trigger is built exactly as before.
+        """
+        trigger_kwargs: dict[str, Any] = {}
+        if phase_offset_seconds:
+            # IntervalTrigger's own default start_date is ``now + interval``, so
+            # the first fire is one interval out. Reproduce that and add the
+            # offset — ``now + offset`` would instead pull the first run forward
+            # into boot, when everything else is still warming up.
+            trigger_kwargs["start_date"] = datetime.now(self._scheduler.timezone) + timedelta(
+                minutes=minutes, seconds=seconds + phase_offset_seconds
+            )
         job = self._scheduler.add_job(
             func,
-            IntervalTrigger(minutes=minutes, seconds=seconds),
+            IntervalTrigger(minutes=minutes, seconds=seconds, **trigger_kwargs),
             id=job_id,
             args=args or [],
             kwargs=kwargs or {},
             replace_existing=True,
         )
-        logger.info("Added interval job %s (every %dm %ds)", job.id, minutes, seconds)
+        phase = f", phase +{phase_offset_seconds}s" if phase_offset_seconds else ""
+        logger.info("Added interval job %s (every %dm %ds%s)", job.id, minutes, seconds, phase)
         return job.id
 
     def add_cron_job(

@@ -1,11 +1,14 @@
 import asyncio
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
 
 from booksmart.core.scheduler import Scheduler
-from booksmart.main import _MACRO_ACTUAL_SWEEP_JOB_PREFIX
+from booksmart.main import (
+    _MACRO_ACTUAL_SWEEP_JOB_PREFIX,
+    _options_poll_phase_offset_sec,
+)
 
 
 def test_add_date_job_registers_one_off_run():
@@ -19,6 +22,75 @@ def test_add_date_job_registers_one_off_run():
     assert len(jobs) == 1
     assert jobs[0].id == "one_off"
     assert jobs[0].trigger.run_date == run_date
+
+
+def test_add_interval_job_default_phase_is_one_interval_out():
+    """No offset ⇒ the trigger is built exactly as before (IntervalTrigger's own
+    default start_date is ``now + interval``)."""
+    scheduler = Scheduler()
+    before = datetime.now(timezone.utc)
+
+    scheduler.add_interval_job(lambda: None, minutes=20, job_id="options_fetch")
+
+    trigger = scheduler.get_jobs()[0].trigger
+    assert trigger.interval == timedelta(minutes=20)
+    assert (trigger.start_date - before).total_seconds() == pytest.approx(20 * 60, abs=5)
+
+
+def test_add_interval_job_phase_offset_shifts_the_first_fire():
+    scheduler = Scheduler()
+    before = datetime.now(timezone.utc)
+
+    scheduler.add_interval_job(
+        lambda: None, minutes=20, job_id="options_fetch", phase_offset_seconds=600
+    )
+
+    trigger = scheduler.get_jobs()[0].trigger
+    # The cadence is untouched — only the phase moves.
+    assert trigger.interval == timedelta(minutes=20)
+    assert (trigger.start_date - before).total_seconds() == pytest.approx(30 * 60, abs=5)
+
+
+def test_phase_offset_separates_two_jobs_added_in_the_same_instant_forever():
+    """The live case: ES and NQ boot from one ``compose up``, so both register
+    options_fetch in the same second with the same interval. Equal intervals never
+    drift apart, so the offset is the ONLY thing holding them apart — and it holds
+    for every fire, not just the first."""
+    scheduler = Scheduler()
+    scheduler.add_interval_job(lambda: None, minutes=20, job_id="es_fetch")
+    scheduler.add_interval_job(
+        lambda: None, minutes=20, job_id="nq_fetch", phase_offset_seconds=600
+    )
+
+    jobs = {job.id: job for job in scheduler.get_jobs()}
+    es = jobs["es_fetch"].trigger
+    nq = jobs["nq_fetch"].trigger
+
+    es_fire, nq_fire = es.start_date, nq.start_date
+    gaps = []
+    for _ in range(5):
+        gaps.append((nq_fire - es_fire).total_seconds())
+        es_fire = es.get_next_fire_time(es_fire, es_fire)
+        nq_fire = nq.get_next_fire_time(nq_fire, nq_fire)
+
+    assert gaps == [pytest.approx(600, abs=1)] * 5
+
+
+@pytest.mark.parametrize(
+    "offset_min,interval_min,expected",
+    [
+        (10, 20, 600),  # the live ES/NQ pair
+        (0, 20, 0),
+        (20, 20, 0),  # a whole interval is the same phase as no offset
+        (25, 20, 300),  # wraps
+        (10, 0, 0),  # interval unset — nothing to phase against
+        (-5, 20, 0),
+    ],
+)
+def test_options_poll_phase_offset_normalizes_against_the_interval(
+    offset_min, interval_min, expected
+):
+    assert _options_poll_phase_offset_sec(offset_min, interval_min) == expected
 
 
 def test_remove_jobs_with_prefix_cleans_matching_jobs():

@@ -101,6 +101,25 @@ def _calendar_boot_delay_seconds(product: str) -> float:
     return 120.0 * _calendar_slot(product)
 
 
+def _options_poll_phase_offset_sec(offset_min: int, interval_min: int) -> int:
+    """Normalize the configured options-poll phase offset against the interval.
+
+    Same family as ``_calendar_boot_delay_seconds`` — products collide because
+    one ``compose up`` starts them together — but the spacing cannot be derived
+    from ``_calendar_slot``: there the gap is set by an external rate limit and
+    is uniform per product, here it must exceed the OTHER product's pipeline run
+    time, which is measured and differs per product. So it is configured per
+    template (``options_engine.fetch_phase_offset_min``) rather than computed.
+
+    An offset at a whole multiple of the interval is the same phase as no offset
+    at all, so it collapses to 0 — the caller warns rather than shifting by an
+    amount that silently does nothing.
+    """
+    if interval_min <= 0 or offset_min <= 0:
+        return 0
+    return (offset_min * 60) % (interval_min * 60)
+
+
 def _register_news_jobs(
     scheduler,
     *,
@@ -3500,10 +3519,32 @@ async def main() -> None:
             _options_poll_job = _run_options_poll
         else:
             _options_poll_job = options.run
+        # Phase offset (2026-07-27): ES and NQ come up from one `compose up`, so
+        # both added options_fetch in the same second and every fire landed on the
+        # same instant — the CBOE run is a 4-7 min GIL-bound compute, and the two
+        # computing together starved the NATS read path badly enough for the
+        # server to cut the feed three times in four minutes (against once in the
+        # preceding two hours of ES computing alone).
+        _phase_min = (_oe_tmpl.fetch_phase_offset_min if _oe_tmpl else None) or 0
+        phase_offset_sec = _options_poll_phase_offset_sec(_phase_min, fetch_interval)
+        if _phase_min and not phase_offset_sec:
+            logger.warning(
+                "Options poll phase offset %d min is a multiple of the %d min interval "
+                "— phase unshifted; this product's polls collide with the other's",
+                _phase_min,
+                fetch_interval,
+            )
         scheduler.add_interval_job(
-            _options_poll_job, minutes=fetch_interval, job_id="options_fetch"
+            _options_poll_job,
+            minutes=fetch_interval,
+            job_id="options_fetch",
+            phase_offset_seconds=phase_offset_sec,
         )
-        logger.info("Options polling scheduled: every %d min", fetch_interval)
+        logger.info(
+            "Options polling scheduled: every %d min (phase +%d min)",
+            fetch_interval,
+            phase_offset_sec // 60,
+        )
 
     async def _broadcast_macro_actual_update(event: dict) -> None:
         from .telegram.formatters import format_macro_release_update
