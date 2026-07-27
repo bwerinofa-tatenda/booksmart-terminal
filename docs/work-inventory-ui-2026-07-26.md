@@ -97,7 +97,10 @@ parallel.
 > The re-measure taken while shipping it says the entry understated the problem — across the last
 > **14 days the signals table holds ONLY invalidated rows** (ES 3, GC 4, zero in any other status),
 > so the chart's signal layer had been drawing nothing at all rather than merely hiding some pins.
-> **Nothing from this sprint is left open.**
+> **Nothing from the first batch is left open.**
+> 🔄 **REOPENED 2026-07-27 with a second batch — see Phase H.** Six operator observations off the
+> deployed build: two were questions (drawing tools, SVI staleness) and are answered there;
+> four are work. **U15 done** (`f86bdbb`, D77); **U16–U18 queued.**
 
 #### ✅ U1 VERIFIED — 2026-07-26 22:50Z, ~50 min after the Sunday 22:00Z open
 
@@ -145,6 +148,7 @@ load to re-check.
 | **E — options** | U10, U11 | ✅ U10 ✅ U11 | 0DTE last-session + UOA truncation + the new bias-split analytic. |
 | **F — intel** | U12 | ✅ U12 | Specialists tab cache. |
 | **G — record** | U13, U14 | ✅ U13, ✅ U14 | Rulings and newly-found defects into the register. |
+| **H — second batch** | U15–U18 (+ 2 questions) | ✅ U15 · U16 U17 U18 queued | Operator observations off the deployed build, 2026-07-27. Same surface, same contract. |
 
 **Model routing** (per the standing policy): plan at `max` (`opus-planner`) → implement at `high` →
 per-phase review at `xhigh` (`opus-phase-reviewer`) → **two-model council** (`opus-reviewer`) at the
@@ -751,6 +755,85 @@ LLM fallbacks were carrying the load past DeepSeek's 402 — they are (43 × 402
 recovered via `alibaba/qwen3.7-plus` or OpenRouter free); and **S45** was still flagged *"not deployed"*
 — it is live, every container line now carries `level`/`logger`/`timestamp`, **including APScheduler's**,
 which is the only reason S49 could be dated at all.
+
+---
+
+## Phase H — second batch, from the 2026-07-27 deployment
+
+Six observations from the operator after the U1–U14 deploy went live. **Two were questions and are
+answered here rather than built; four are work.** They are appended to this sprint rather than filed
+as a new one because they are the same surface and the same contract.
+
+| # | item | status |
+|---|---|---|
+| **U15** | Follow-through prints: achromatic star + drawn above the pins | ✅ **DONE** — `f86bdbb`, **D77** |
+| **U16** | Session shading labels overlap — shorten `SYDNEY` to `SYD` | queued |
+| **U17** | EVENTS and STRUCT refetch on every click | queued |
+| **U18** | Session Ranges shows nothing for CLOSED sessions | queued — needs a data check first |
+| **Q1** | "did the drawing tools work land properly?" | **answered — never built** |
+| **Q2** | "did the svi work land properly? it still looks stale" | **answered — not stale; the leg is not voting** |
+
+### U15 · Follow-through prints — achromatic, and above the pins ✅ DONE
+
+**Operator: "since large trade with follow through will always be in a bubble we can make them all
+white… white for dark theme and black for [light], in addition I want it to layer on top of other
+markers (if possible) currently it sometimes overlapped by the events markers."**
+
+Read as white-on-dark / black-on-light — the message says "black for dark", but "white for dark
+theme" in the same clause already covers dark, and a literal reading makes the star invisible on one
+theme. Shipped `f86bdbb`; reasoning in **D77** (`docs/work-inventory.md`). Two parts: the star drops
+the side hue for one tone per theme, and the overlay now registers **twice** — `base` under the pins,
+`ft` over them — because registration order is z-order (`ChartEngine.ts:921`) and large trades were
+registered first, so an absorption square on the same price drew over the print it annotated.
+
+### U16 · Session shading labels overlap
+
+**Operator: "Sydney and Asia labelling for session shading overlaps, shorten Sydney to SYD."**
+
+Distinct surface from **U4**, which put the short form in the *clock* — this is the shading band on
+the chart. Same vocabulary applies (`scheduler.py:125`): `SYDNEY` → **SYD**, `ASIA` → **ASIA**,
+`LONDON` → **LDN**, `NEW_YORK` → **NY**.
+
+**verify:** at the zoom level where the two bands are adjacent, both labels are legible and neither
+is clipped by the other.
+
+### U17 · EVENTS and STRUCT reload on every click
+
+**Operator: "events and struct load afresh every time they are clicked on."**
+
+Same class as **U12** (specialists tab) and **S50** (`useOrderflowHistory`) — an ungated or
+unmemoised hydrate re-firing on mount. U12's fix is the reference implementation.
+
+**verify:** click away and back; no second fetch on the network panel, no visible re-blank.
+
+### U18 · Session Ranges is blank for closed sessions
+
+**Operator: "session ranges is not showing information for closed sessions, but the live session
+info is now working as expected so that fix landed well."**
+
+Confirms **U9** landed. The closed-session half may not be a frontend defect at all — the same sprint
+found `daily_bars` empty — so this one is **measured before it is built**: check whether the rows
+exist for the closed sessions being rendered before touching the page.
+
+### Q1 · Drawing tools — never built
+
+Not a regression: no drawing-tool code has ever existed. `ChartToolbar.tsx` carries bar-period,
+chart-type, cursor, zoom ± and OVERLAYS, and nothing else. Correctly queued as `not-started` in
+`docs/work-inventory.md:1034`, waiting on its own frontend sprint.
+
+### Q2 · SVI is not stale — the leg is refusing to vote
+
+The operator's read ("the one in flow looks like it works fine") is right, and so is the suspicion,
+but the mechanism is not staleness. Specialist cycles run **hourly with no gaps** through 05:00Z, so
+a 49-minute-old reading on the Specialists panel is the *correct* age for an hourly snapshot — Flow
+looks live because it is a WS stream, not because SVI is broken.
+
+What is actually wrong is that the SVI leg declines to produce a call. Over four days
+`runtime.py:571-585` gated it as **`warmup`** on **ESU6 97.8 %** of cycles, NQU6 75.0 %, GCQ6 58.1 %.
+A leg that never votes renders a never-changing NEUTRAL, which is indistinguishable from a frozen
+one. That is **M1 / task #68** (specialist starvation), already open — not a new defect. Two adjacent
+finds from the same query, worth their own look: `buysell_program` has produced nothing for **13
+days** and `flow_analyst` for **25**.
 
 ---
 
