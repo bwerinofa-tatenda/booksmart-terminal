@@ -1,7 +1,8 @@
 /**
  * SessionRangesTable — the 4 HELLO sessions of a trading day with client-computed
- * HIGH/LOW/RANGE from the 1-min buffer. STATUS = LIVE (accent dot) / CLOSED /
- * UPCOMING (muted).
+ * HIGH/LOW/RANGE/DELTA from the 1-min buffer. STATUS = LIVE (accent dot) / CLOSED /
+ * UPCOMING (muted). DELTA is the session's signed VOLUME delta (buy − sell), the
+ * sense "delta" carries everywhere else in the app — not a price change.
  *
  * This is a plain table, NOT a ModuleCard: the operator's 2026-07-24 spec moves it
  * into the lower region of the Volume Profile card, and cards do not nest. It has no
@@ -14,7 +15,7 @@
 
 import type { ReactNode } from 'react';
 import { DataTable, type DataTableColumn } from '../../../components/DataTable';
-import { fmtPrice } from '../../../products/format';
+import { fmtDeltaCompact, fmtPrice } from '../../../products/format';
 import type { SessionRangeRow, SessionStatus } from '../sessionRanges';
 
 const COLUMNS: readonly DataTableColumn[] = [
@@ -22,8 +23,15 @@ const COLUMNS: readonly DataTableColumn[] = [
   { key: 'high', label: 'HIGH' },
   { key: 'low', label: 'LOW' },
   { key: 'range', label: 'RANGE' },
+  { key: 'delta', label: 'DELTA' },
   { key: 'status', label: 'STATUS', align: 'left' },
 ];
+
+/** Signed volume delta, coloured like every other delta surface (`DeltaTable.tsx:24`). */
+function deltaCell(delta: number | null): ReactNode {
+  if (delta === null) return <span className="low">—</span>;
+  return <span className={delta > 0 ? 'up' : delta < 0 ? 'dn' : ''}>{fmtDeltaCompact(delta)}</span>;
+}
 
 function statusCell(status: SessionStatus): ReactNode {
   if (status === 'LIVE') {
@@ -54,6 +62,7 @@ export function SessionRangesTable({
     // RANGE is a SPAN, not a price, and it sat in a row of price-formatted columns
     // reading as one (operator: "range in points"). The unit is stated on the value.
     range: s.range === null ? '—' : `${s.range.toFixed(decimals)} pts`,
+    delta: deltaCell(s.delta),
     status: statusCell(s.status),
   }));
 

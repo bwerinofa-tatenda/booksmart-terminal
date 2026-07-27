@@ -161,9 +161,9 @@ describe('VolumeProfileModule', () => {
 
 describe('SessionRangesTable', () => {
   const THREE: SessionRangeRow[] = [
-    { name: 'SYDNEY', high: 110, low: 90, range: 20, status: 'CLOSED' },
-    { name: 'ASIA', high: 120, low: 100, range: 20, status: 'LIVE' },
-    { name: 'LONDON', high: null, low: null, range: null, status: 'UPCOMING' },
+    { name: 'SYDNEY', high: 110, low: 90, range: 20, delta: 1200, status: 'CLOSED' },
+    { name: 'ASIA', high: 120, low: 100, range: 20, delta: -840, status: 'LIVE' },
+    { name: 'LONDON', high: null, low: null, range: null, delta: null, status: 'UPCOMING' },
   ];
 
   it('renders SESSION/HIGH/LOW/RANGE/STATUS with LIVE/CLOSED/UPCOMING and "—" for partial', () => {
@@ -181,6 +181,23 @@ describe('SessionRangesTable', () => {
     // It is a plain table now, not a card — no header, no collapse, no expand link.
     expect(container.querySelector('header')).toBeNull();
     expect(container.querySelector('a[title="Expand to detail view"]')).toBeNull();
+  });
+
+  // Part 3 of the 2026-07-24 spec, ruled to mean the signed VOLUME delta — so it is
+  // formatted and coloured like every other delta surface, not like the price columns
+  // it sits beside.
+  it('renders DELTA as a signed, sign-coloured volume figure', () => {
+    const { container } = inRouter(
+      <SessionRangesTable sessions={THREE} fallbackDate={null} decimals={1} />,
+    );
+    const text = container.textContent ?? '';
+    expect(text).toContain('DELTA');
+    expect(text).toContain('+1.2k'); // SYDNEY 1200 — compact, signed
+    expect(text).toContain('−840'); // ASIA — U+2212 minus, per fmtDeltaCompact
+    expect(container.querySelector('.up')).not.toBeNull();
+    expect(container.querySelector('.dn')).not.toBeNull();
+    // LONDON's volume is unknown, and an unknown delta must not read as balanced.
+    expect(text).not.toContain('+0');
   });
 
   // Part 4 of the 2026-07-24 spec: RANGE is a span, and sat unlabelled among

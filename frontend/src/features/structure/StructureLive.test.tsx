@@ -214,6 +214,100 @@ describe('useStructureLive — session-range bar seed', () => {
     });
   });
 
+  /**
+   * Part 3 of the 2026-07-24 spec — the DELTA column's source. The extremes come from
+   * PRICE_TICK and the bar seed; the signed volume can only come from TRADE (a tick
+   * carries no size) and from the seed's bid/ask split.
+   */
+  describe('session volume delta', () => {
+    const trade = (t: number, volume: number, side: string, id: string, price = 100) => ({
+      eventType: 'TRADE',
+      exchange_timestamp: t,
+      price,
+      volume,
+      side,
+      trade_id: id,
+    });
+    const volBar = (t: number, high: number, low: number, bidVolume: number, askVolume: number) => ({
+      time: t,
+      high,
+      low,
+      open: high,
+      close: high,
+      volume: bidVolume + askVolume,
+      bidVolume,
+      askVolume,
+    });
+
+    it('sums live TRADE volume into the session, signed by side', async () => {
+      const ds = createFakeDataSource();
+      ds.setReply('get_bars', { bars: [] });
+      const { result } = renderHook(() => useStructureLive('gc', SESSIONS, false), { wrapper: wrapper(ds) });
+      await flush();
+
+      act(() => {
+        ds.emit('gc', 'TRADE', trade(DAY_START + 10, 500, 'BUY', 't1'));
+        ds.emit('gc', 'TRADE', trade(DAY_START + 70, 200, 'SELL', 't2'));
+      });
+      await flush();
+
+      expect(result.current.sessions.find((s) => s.name === 'SYDNEY')?.delta).toBe(300);
+    });
+
+    it('a replayed trade_id is not counted twice', async () => {
+      // The WS ring re-delivers its buffered TRADEs on every reconnect, and a delta is
+      // a SUM — undeduped, one bounce inflates the session by a whole replay window.
+      const ds = createFakeDataSource();
+      ds.setReply('get_bars', { bars: [] });
+      const { result } = renderHook(() => useStructureLive('gc', SESSIONS, false), { wrapper: wrapper(ds) });
+      await flush();
+
+      act(() => {
+        ds.emit('gc', 'TRADE', trade(DAY_START + 10, 500, 'BUY', 't1'));
+        ds.emit('gc', 'TRADE', trade(DAY_START + 10, 500, 'BUY', 't1')); // replay
+      });
+      await flush();
+
+      expect(result.current.sessions.find((s) => s.name === 'SYDNEY')?.delta).toBe(500);
+    });
+
+    it('the bar seed fills a blind minute but never overwrites one we were live for', async () => {
+      // hi/lo merge by widening, which is order-free. A delta cannot: the bar carries a
+      // COMPLETE minute's sum, so adding it to a minute TRADE already summed would
+      // double-count. Gap-fill only — under-count a reconnect's sub-minute slice at
+      // worst, never invent volume.
+      const ds = createFakeDataSource();
+      ds.setReply('get_bars', {
+        bars: [
+          volBar(DAY_START, 100, 90, 100, 400), // blind minute → +300 from the seed
+          volBar(DAY_START + 60, 100, 90, 0, 900), // a minute we were live for
+        ],
+      });
+      const { result } = renderHook(() => useStructureLive('gc', SESSIONS, false), { wrapper: wrapper(ds) });
+
+      // Lands before the seed reply resolves — the live sum owns that minute.
+      act(() => ds.emit('gc', 'TRADE', trade(DAY_START + 70, 50, 'BUY', 't1')));
+      await flush();
+
+      // 300 (seeded gap) + 50 (live), NOT 300 + 900 (overwritten) or 300 + 950 (added).
+      expect(result.current.sessions.find((s) => s.name === 'SYDNEY')?.delta).toBe(350);
+    });
+
+    it('a PRICE_TICK-only session has extremes but no delta', async () => {
+      const ds = createFakeDataSource();
+      ds.setReply('get_bars', { bars: [] });
+      const { result } = renderHook(() => useStructureLive('gc', SESSIONS, false), { wrapper: wrapper(ds) });
+      await flush();
+
+      act(() => ds.emit('gc', 'PRICE_TICK', { eventType: 'PRICE_TICK', price: 130, timestamp: DAY_START + 10 }));
+      await flush();
+
+      const sydney = result.current.sessions.find((s) => s.name === 'SYDNEY');
+      expect(sydney?.high).toBe(130); // the price is known
+      expect(sydney?.delta).toBeNull(); // the size is not — "—", not a flat 0
+    });
+  });
+
   it('a DIFFERENT product does not read the cached ranges', async () => {
     const ds = createFakeDataSource();
     ds.setReply('get_bars', { bars: [bar(DAY_START, 100, 90)] });

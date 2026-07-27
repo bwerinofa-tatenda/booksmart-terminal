@@ -246,9 +246,9 @@ describe('computeSessionRanges', () => {
 
   it('classifies status and computes live/closed extremes with partial → "—"', () => {
     const bars: MinuteBar[] = [
-      { t: dayStart, hi: 100, lo: 90 }, // SYDNEY open covered
-      { t: dayStart + 3600, hi: 110, lo: 95 }, // SYDNEY 22:00
-      { t: dayStart + 4 * 3600, hi: 120, lo: 100 }, // ASIA 01:00
+      { t: dayStart, hi: 100, lo: 90, delta: null }, // SYDNEY open covered
+      { t: dayStart + 3600, hi: 110, lo: 95, delta: null }, // SYDNEY 22:00
+      { t: dayStart + 4 * 3600, hi: 120, lo: 100, delta: null }, // ASIA 01:00
     ];
     const out = computeSessionRanges(sessions, bars, nowMs);
     const rows = by(out.rows);
@@ -271,7 +271,7 @@ describe('computeSessionRanges', () => {
   });
 
   it('reports the extremes it has for a CLOSED session, even without the open (U18)', () => {
-    const barsAsiaOnly: MinuteBar[] = [{ t: dayStart + 4 * 3600, hi: 120, lo: 100 }];
+    const barsAsiaOnly: MinuteBar[] = [{ t: dayStart + 4 * 3600, hi: 120, lo: 100, delta: null }];
     const { rows } = computeSessionRanges(sessions, barsAsiaOnly, nowMs);
     const sydney = rows.find((r) => r.name === 'SYDNEY');
     expect(sydney?.status).toBe('CLOSED');
@@ -293,9 +293,9 @@ describe('computeSessionRanges', () => {
     const monNow = Date.UTC(2026, 6, 27, 6, 50, 0);
     const monStart = Math.floor(Date.UTC(2026, 6, 26, 21, 0, 0) / 1000);
     const bars: MinuteBar[] = [
-      { t: monStart + 61 * 60, hi: 100, lo: 90 }, // 22:01 — first tape after the halt
-      { t: monStart + 120 * 60, hi: 110, lo: 95 }, // 23:00
-      { t: monStart + 240 * 60, hi: 130, lo: 120 }, // 01:00, ASIA
+      { t: monStart + 61 * 60, hi: 100, lo: 90, delta: null }, // 22:01 — first tape after the halt
+      { t: monStart + 120 * 60, hi: 110, lo: 95, delta: null }, // 23:00
+      { t: monStart + 240 * 60, hi: 130, lo: 120, delta: null }, // 01:00, ASIA
     ];
     const rows = by(computeSessionRanges(sessions, bars, monNow, true).rows);
     expect(rows.SYDNEY.status).toBe('CLOSED');
@@ -311,8 +311,8 @@ describe('computeSessionRanges', () => {
   // SessionSpec is a killzone table with no weekday or holiday awareness.
   it('a shut market demotes the clock-live session to CLOSED; a neutral market does not', () => {
     const bars: MinuteBar[] = [
-      { t: dayStart, hi: 100, lo: 90 },
-      { t: dayStart + 4 * 3600, hi: 120, lo: 100 },
+      { t: dayStart, hi: 100, lo: 90, delta: null },
+      { t: dayStart + 4 * 3600, hi: 120, lo: 100, delta: null },
     ];
     const shut = by(computeSessionRanges(sessions, bars, nowMs, false).rows);
     expect(shut.ASIA.status).toBe('CLOSED');
@@ -333,9 +333,9 @@ describe('computeSessionRanges', () => {
     const sundayMs = Date.UTC(2026, 6, 26, 15, 0, 0);
     const friStart = Math.floor(Date.UTC(2026, 6, 23, 21, 0, 0) / 1000);
     const bars: MinuteBar[] = [
-      { t: friStart, hi: 100, lo: 90 }, // SYDNEY open covered
-      { t: friStart + 4 * 3600, hi: 120, lo: 100 }, // ASIA
-      { t: friStart + 17 * 3600, hi: 130, lo: 105 }, // NEW_YORK 14:00Z
+      { t: friStart, hi: 100, lo: 90, delta: null }, // SYDNEY open covered
+      { t: friStart + 4 * 3600, hi: 120, lo: 100, delta: null }, // ASIA
+      { t: friStart + 17 * 3600, hi: 130, lo: 105, delta: null }, // NEW_YORK 14:00Z
     ];
     const out = computeSessionRanges(sessions, bars, sundayMs, false);
     const rows = by(out.rows);
@@ -357,8 +357,8 @@ describe('computeSessionRanges', () => {
 
   it('does not fall back while the current trading day holds even one bar', () => {
     const bars: MinuteBar[] = [
-      { t: dayStart - 20 * 3600, hi: 999, lo: 1 }, // yesterday, still in the buffer
-      { t: dayStart + 4 * 3600, hi: 120, lo: 100 },
+      { t: dayStart - 20 * 3600, hi: 999, lo: 1, delta: null }, // yesterday, still in the buffer
+      { t: dayStart + 4 * 3600, hi: 120, lo: 100, delta: null },
     ];
     const out = computeSessionRanges(sessions, bars, nowMs);
     expect(out.fallback).toBe(false);
@@ -371,6 +371,57 @@ describe('computeSessionRanges', () => {
     expect(out.fallback).toBe(false);
     expect(out.dayStartS).toBe(dayStart);
     expect(out.rows.every((r) => r.high === null)).toBe(true);
+  });
+
+  // Part 3 of the 2026-07-24 spec: a DELTA column, ruled to mean the SIGNED VOLUME
+  // delta (buy − sell) — the sense "delta" carries everywhere else in the app.
+  describe('session volume delta', () => {
+    it('sums the signed minute deltas inside each window, and only those', () => {
+      const bars: MinuteBar[] = [
+        { t: dayStart, hi: 100, lo: 90, delta: 300 }, // SYDNEY
+        { t: dayStart + 3600, hi: 110, lo: 95, delta: -120 }, // SYDNEY
+        { t: dayStart + 4 * 3600, hi: 120, lo: 100, delta: 45 }, // ASIA
+      ];
+      const rows = by(computeSessionRanges(sessions, bars, nowMs).rows);
+      expect(rows.SYDNEY.delta).toBe(180); // 300 − 120, ASIA's 45 excluded
+      expect(rows.ASIA.delta).toBe(45);
+    });
+
+    it('an UPCOMING window has no delta', () => {
+      const bars: MinuteBar[] = [{ t: dayStart, hi: 100, lo: 90, delta: 300 }];
+      const rows = by(computeSessionRanges(sessions, bars, nowMs).rows);
+      expect(rows.LONDON.status).toBe('UPCOMING');
+      expect(rows.LONDON.delta).toBeNull();
+    });
+
+    // The two absences are different and must not collapse into one another: a minute
+    // built from PRICE_TICK alone has a price but no size, and reading it as a flat 0
+    // would publish "balanced" for a session whose volume is simply unknown.
+    it('a window of volume-less minutes reports "—", not a fabricated 0', () => {
+      const bars: MinuteBar[] = [
+        { t: dayStart, hi: 100, lo: 90, delta: null },
+        { t: dayStart + 3600, hi: 110, lo: 95, delta: null },
+      ];
+      const sydney = by(computeSessionRanges(sessions, bars, nowMs).rows).SYDNEY;
+      expect(sydney.high).toBe(110); // the extremes are still known
+      expect(sydney.delta).toBeNull(); // the volume is not
+    });
+
+    it('a partially-known window reports the delta of the minutes it does know', () => {
+      const bars: MinuteBar[] = [
+        { t: dayStart, hi: 100, lo: 90, delta: null }, // tick-only
+        { t: dayStart + 3600, hi: 110, lo: 95, delta: 250 },
+      ];
+      expect(by(computeSessionRanges(sessions, bars, nowMs).rows).SYDNEY.delta).toBe(250);
+    });
+
+    it('a genuine zero is reported as 0, distinct from unknown', () => {
+      const bars: MinuteBar[] = [
+        { t: dayStart, hi: 100, lo: 90, delta: 400 },
+        { t: dayStart + 3600, hi: 110, lo: 95, delta: -400 },
+      ];
+      expect(by(computeSessionRanges(sessions, bars, nowMs).rows).SYDNEY.delta).toBe(0);
+    });
   });
 });
 

@@ -36,11 +36,18 @@
 import { tradingDayStartEpoch } from '../../products/tradingDay';
 import type { SessionSpec } from '../../types/hello';
 
-/** A 1-min OHLC-lite bucket (only the extremes matter here). `t` = minute epoch (s). */
+/**
+ * A 1-min bucket: the extremes, plus the minute's signed volume delta (buy − sell).
+ * `t` = minute epoch (s). `delta` is `null` for a minute whose volume is unknown —
+ * a minute built from PRICE_TICK alone, since a tick carries no size. A null minute
+ * is skipped rather than counted as zero, so a partially-known session reports the
+ * delta of what it does know instead of silently understating it.
+ */
 export interface MinuteBar {
   t: number;
   hi: number;
   lo: number;
+  delta: number | null;
 }
 
 export type SessionStatus = 'LIVE' | 'CLOSED' | 'UPCOMING';
@@ -50,6 +57,9 @@ export interface SessionRangeRow {
   high: number | null;
   low: number | null;
   range: number | null;
+  /** Session volume delta (buy − sell) summed over the window; `null` when no minute
+   *  in the window carried volume at all. */
+  delta: number | null;
   status: SessionStatus;
 }
 
@@ -120,7 +130,9 @@ export function computeSessionRanges(
 
   const rows = sessions.map((spec): SessionRangeRow => {
     const win = sessionWindow(spec, dayStartS);
-    if (win === null) return { name: spec.name, high: null, low: null, range: null, status: 'UPCOMING' };
+    if (win === null) {
+      return { name: spec.name, high: null, low: null, range: null, delta: null, status: 'UPCOMING' };
+    }
     const { startS, endS } = win;
 
     let status: SessionStatus;
@@ -132,22 +144,38 @@ export function computeSessionRanges(
     else status = marketOpen === false ? 'CLOSED' : 'LIVE';
 
     if (status === 'UPCOMING') {
-      return { name: spec.name, high: null, low: null, range: null, status };
+      return { name: spec.name, high: null, low: null, range: null, delta: null, status };
     }
 
     const rightS = Math.min(nowS, endS);
     let hi = -Infinity;
     let lo = Infinity;
+    // Summed separately from the extremes: a minute can have a price but no known
+    // volume (PRICE_TICK-only), so "no bars at all" and "no volume at all" are
+    // different absences and get different nulls.
+    let delta = 0;
+    let sawVolume = false;
     for (const bar of minuteBars) {
       if (bar.t < startS) continue;
       if (bar.t >= rightS) break; // ascending — past the window
       if (bar.hi > hi) hi = bar.hi;
       if (bar.lo < lo) lo = bar.lo;
+      if (bar.delta !== null) {
+        delta += bar.delta;
+        sawVolume = true;
+      }
     }
     if (hi === -Infinity) {
-      return { name: spec.name, high: null, low: null, range: null, status };
+      return { name: spec.name, high: null, low: null, range: null, delta: null, status };
     }
-    return { name: spec.name, high: hi, low: lo, range: hi - lo, status };
+    return {
+      name: spec.name,
+      high: hi,
+      low: lo,
+      range: hi - lo,
+      delta: sawVolume ? delta : null,
+      status,
+    };
   });
 
   return { rows, dayStartS, fallback };
