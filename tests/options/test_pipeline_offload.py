@@ -7,6 +7,9 @@ Covers:
   the per-quote ``strike_gex`` arithmetic, deterministically across runs.
 - ``run_stream`` executes GEX/hedging compute via ``asyncio.to_thread`` (off the
   event loop thread) while the async persist + event publishing stay on the loop.
+- ``run`` (the POLLING path) does the same. It did not until 2026-07-27: it
+  computed inline on the loop, which on the CBOE path stalled ES for 2.5-4.8 min
+  per run and got the process cut as a NATS slow consumer every ~20 minutes.
 """
 
 from __future__ import annotations
@@ -322,3 +325,107 @@ async def test_run_stream_swallows_worker_exception_and_advances_clock(monkeypat
     assert engine._latest_snapshot is None
     assert engine._latest_hedging_pressure is None
     assert bus.events == []
+
+
+# ── run (polling): same offload — this is the path that starved ES ────────────
+
+
+class _PollingFeed:
+    """Single-chain polling feed stub for ``run`` (the CBOE/OIC path)."""
+
+    def __init__(self, chain: OptionsChainSnapshot) -> None:
+        self._chain = chain
+        self.fetch_calls = 0
+
+    def provides_greeks(self) -> bool:
+        return True
+
+    def is_streaming(self) -> bool:
+        return False
+
+    async def fetch_chain(self, symbol: str) -> OptionsChainSnapshot:
+        self.fetch_calls += 1
+        return self._chain
+
+
+@pytest.mark.asyncio
+async def test_run_offloads_compute_and_persists_loop_side():
+    """The polling path must offload exactly like run_stream.
+
+    Until 2026-07-27 ``run`` computed GEX/hedging/buckets inline. On the CBOE
+    path that carries the full-chain greeks AND _compute_dealer_flow's profile
+    grid — 2.5-4.8 min per run on ES, which blew the NATS 30s write deadline,
+    got the client cut as a slow consumer every ~20 min, and wiped SVI's warmup
+    on each reconnect (main.py reset_market_runtime_state).
+    """
+    chain = _chain(expiration=datetime.now(timezone.utc) + timedelta(days=45))
+    feed = _PollingFeed(chain)
+    repo = _RecordingRepository()
+    bus = _RecordingBus()
+    engine = OptionsEngine(
+        feed=feed,
+        config=OptionsEngineConfig(symbol="GC"),
+        event_bus=bus,
+        repository=repo,
+    )
+
+    loop_thread = threading.get_ident()
+    compute_threads: list[int] = []
+    real_pipeline = engine._run_pipeline_blocking
+
+    def _recording_pipeline(*args, **kwargs):
+        compute_threads.append(threading.get_ident())
+        return real_pipeline(*args, **kwargs)
+
+    engine._run_pipeline_blocking = _recording_pipeline
+
+    await engine.run()
+
+    assert feed.fetch_calls == 1
+    # The compute ran OFF the loop thread. This is the whole point of the fix.
+    assert compute_threads and all(t != loop_thread for t in compute_threads)
+    # Persist + publish stayed ON it (async work is not thread-safe off-loop).
+    assert repo.thread_ids and all(t == loop_thread for t in repo.thread_ids)
+    assert bus.thread_ids and all(t == loop_thread for t in bus.thread_ids)
+    assert len(bus.events) == 2  # OptionsUpdate + HedgingPressureUpdate
+
+    # Same persist payload the inline version produced: enriched quotes copied
+    # out of the worker, bucket metrics attached, live spot provenance.
+    call = repo.calls[0]
+    assert call["spot_price"] == chain.spot_price
+    assert call["quotes"] and call["quotes"] is not chain.quotes
+    assert call["snapshot_data"]["symbol"] == "GC"
+    assert call["snapshot_data"]["spot_source"] == "live"
+    assert call["snapshot_data"]["bucket_metrics"]
+
+    snapshot = await engine.get_latest_snapshot()
+    hedging = await engine.get_latest_hedging_pressure()
+    assert snapshot is not None and snapshot["total_gex"] != 0.0
+    assert hedging is not None and "buckets" in hedging
+
+
+@pytest.mark.asyncio
+async def test_run_swallows_worker_exception(monkeypatch):
+    """A worker-thread failure propagates back through asyncio.to_thread into
+    run's except block: no raise, no stale publish, no half-written state."""
+    chain = _chain(expiration=datetime.now(timezone.utc) + timedelta(days=45))
+    bus = _RecordingBus()
+    repo = _RecordingRepository()
+    engine = OptionsEngine(
+        feed=_PollingFeed(chain),
+        config=OptionsEngineConfig(symbol="GC"),
+        event_bus=bus,
+        repository=repo,
+    )
+
+    def _boom(*args, **kwargs):
+        raise RuntimeError("compute exploded in worker")
+
+    monkeypatch.setattr(engine, "_run_pipeline_blocking", _boom)
+
+    await engine.run()  # must not raise
+
+    assert engine._latest_snapshot is None
+    assert engine._latest_hedging_pressure is None
+    assert bus.events == []
+    assert repo.calls == []

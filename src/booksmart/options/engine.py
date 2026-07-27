@@ -164,32 +164,39 @@ class OptionsEngine:
             # One reference instant for the whole calc so the DTE gate is consistent
             # between the top-level snapshot and the per-bucket subsets.
             now = datetime.now(timezone.utc)
-            snapshot = self._calculate_from_chain(chain, now)
-            # Capture the FULL "all" chain's delta map + enriched quotes BEFORE
-            # _compute_buckets overwrites the _last_calc_* stashes.
-            delta_map = dict(self._last_calc_deltas)
-            persist_quotes = list(self._last_calc_quotes)
             # Real OI-shift score from the EOD oi_daily baselines (once per run).
+            # Loaded loop-side (async repo read) and handed to the worker, which
+            # must never touch the repository. Ordering vs the GEX calc is free:
+            # it keys off chain.spot_price only, which is set before either.
             oi_shift = await self._load_oi_shift(chain.spot_price)
-            hedging = self._compute_hedging_pressure(snapshot, oi_shift)
-
-            # Expiry-filter buckets reuse the already-enriched quotes (single
-            # greeks pass per run); computed AFTER the top-level "all" snapshot/
-            # hedging so those stay byte-identical; never fed back into them.
-            buckets = self._compute_buckets(
-                self._enriched_chain(chain, persist_quotes), now, pre_enriched=True
-            )
-            hedging["buckets"] = buckets
+            # Compute on a worker thread — SAME reason run_stream does (2026-06-09
+            # incident, see _run_pipeline_blocking). This POLLING path never got
+            # the fix: on the CBOE path _calculate_from_chain carries the
+            # full-chain greeks AND _compute_dealer_flow's 300-point profile grid,
+            # measured at 2.5-4.8 min per run on ES — far past the NATS write
+            # deadline, so the server cut the feed every ~20 min, and each
+            # reconnect wiped SVI's warmup (main.py reset_market_runtime_state).
+            # GC never hit it: _compute_dealer_flow is CBOE-only and GC streams.
+            (
+                snapshot,
+                hedging,
+                _total_ms,
+                _breakdown,
+                delta_map,
+                snapshot_data,
+                persist_quotes,
+            ) = await asyncio.to_thread(self._run_pipeline_blocking, chain, now, oi_shift)
 
             self._latest_snapshot = snapshot
             self._latest_hedging_pressure = hedging
 
             if self.repository:
                 try:
+                    # snapshot_data is built in the worker; it hardcodes a "live"
+                    # spot_source, which is exact here — the guard above returns
+                    # early on anything else.
                     await self.repository.insert_snapshot_with_strikes(
-                        snapshot_data=self._build_snapshot_data(
-                            chain.provider, snapshot, buckets, now, spot_source
-                        ),
+                        snapshot_data=snapshot_data,
                         quotes=persist_quotes,
                         spot_price=chain.spot_price,
                         multiplier=self._contract_multiplier,
