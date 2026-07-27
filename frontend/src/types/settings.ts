@@ -15,6 +15,7 @@
  */
 
 import type { ProductChartSettings } from '../store/chartSettings';
+import type { Drawing } from '../store/drawings';
 import type { ProductEventFilter } from '../store/eventFilters';
 import type { ProductOverlaySettings } from '../store/overlaySettings';
 import type { Accent, ChText, ThemePref, UpDown } from '../store/theme';
@@ -60,4 +61,18 @@ export interface UiSettingsV1 {
   /** collapse schema rev (store/collapse.ts COLLAPSE_REV) — `collapse` is applied
    *  only when this matches; absent (pre-reset blob) → collapse ignored. */
   collapseRev?: number;
+}
+
+/** Current drawings schema version. Any other value → keep local + toast. */
+export const DRAWINGS_SETTINGS_VERSION = 1;
+
+/**
+ * Chart drawings — a SECOND server entry keyed `"drawings.v1"`, deliberately not
+ * part of `UiSettingsV1` (spec §4). Drawings are the only setting that grows with
+ * use, so they get their own 64 KiB budget instead of sharing the preferences one.
+ */
+export interface DrawingsSettingsV1 {
+  version: typeof DRAWINGS_SETTINGS_VERSION;
+  /** per-product drawing lists, keyed by product id. */
+  byProduct?: Partial<Record<string, readonly Drawing[]>>;
 }

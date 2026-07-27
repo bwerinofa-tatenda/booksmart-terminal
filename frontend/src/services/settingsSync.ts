@@ -1,12 +1,22 @@
 /**
  * Settings sync (D17). localStorage persistence is the per-store `persist`
- * middleware; THIS layer is the SERVER blob (`ui.v1`) sync on top.
+ * middleware; THIS layer is the SERVER sync on top.
  *
  * Order (§5 P2): persist-middleware localStorage hydrate → first render → on
  * login `get_settings` → server value REPLACES local (server wins at hydrate) →
- * thereafter every store change debounced 1s into one `set_settings
- * {entries:{"ui.v1": blob}}` (last-writer wins). Mock mode: localStorage only,
- * NO settings RPC.
+ * thereafter every store change debounced 1s into `set_settings` (last-writer
+ * wins). Mock mode: localStorage only, NO settings RPC.
+ *
+ * TWO server keys, and the split is load-bearing (drawing-tools spec §4).
+ * `ui.v1` is the preferences blob; `drawings.v1` is the chart drawings, which are
+ * the only setting that grows without bound with use. They are READ together (one
+ * `get_settings` — a read cannot be rejected for size) but WRITTEN in two
+ * independent `set_settings` calls, because the server size-checks EVERY value in
+ * an `entries` map before writing ANY of them (`history_api.py:1512-1515`). One
+ * over-cap drawings value in a shared call would abort the preferences write too —
+ * storage isolation without failure isolation, which is the coupling the separate
+ * key exists to break. Each key also tracks its own dirty flag, so a theme change
+ * does not re-upload every drawing.
  *
  * Malformed / unknown-version blob → keep defaults + toast; request failure →
  * keep local + toast (GPT review).
@@ -15,6 +25,7 @@
 import { PRODUCTS, type ProductId } from '../products/registry';
 import { useChartSettingsStore, withChartDefaults, type ProductChartSettings } from '../store/chartSettings';
 import { COLLAPSE_REV, useCollapseStore } from '../store/collapse';
+import { coerceDrawings, useDrawingsStore, type Drawing } from '../store/drawings';
 import {
   useEventFiltersStore,
   withEventFilterDefaults,
@@ -35,12 +46,19 @@ import {
 } from '../store/theme';
 import { useUiStore } from '../store/ui';
 import { isObject } from '../lib/guard';
-import { UI_SETTINGS_VERSION, type UiScalePct, type UiSettingsV1 } from '../types/settings';
+import {
+  DRAWINGS_SETTINGS_VERSION,
+  UI_SETTINGS_VERSION,
+  type DrawingsSettingsV1,
+  type UiScalePct,
+  type UiSettingsV1,
+} from '../types/settings';
 import type { DataSource } from './datasource/DataSource';
 
 const PRODUCT_IDS: readonly ProductId[] = PRODUCTS.map((p) => p.id);
 
 const BLOB_KEY = 'ui.v1';
+const DRAWINGS_KEY = 'drawings.v1';
 const DEBOUNCE_MS = 1000;
 
 const THEME_PREFS: readonly ThemePref[] = ['system', 'dark', 'light'];
@@ -126,6 +144,29 @@ export function applyBlob(blob: UiSettingsV1): void {
   }
 }
 
+/** Assemble the `drawings.v1` value — the second server key, never folded into `ui.v1`. */
+export function collectDrawings(): DrawingsSettingsV1 {
+  return {
+    version: DRAWINGS_SETTINGS_VERSION,
+    byProduct: { ...useDrawingsStore.getState().byProduct },
+  };
+}
+
+/** Parse the drawings value; `null` if not a version-1 object (→ keep local + toast). */
+export function parseDrawings(blob: unknown): DrawingsSettingsV1 | null {
+  if (!isObject(blob) || blob.version !== DRAWINGS_SETTINGS_VERSION) return null;
+  return blob as unknown as DrawingsSettingsV1;
+}
+
+/** Apply drawings to the store (server wins). Junk is dropped per entry by the coercion. */
+export function applyDrawings(blob: DrawingsSettingsV1): void {
+  if (!isObject(blob.byProduct)) return;
+  const cur = useDrawingsStore.getState().byProduct;
+  const next = { ...cur };
+  for (const id of PRODUCT_IDS) next[id] = coerceDrawings(blob.byProduct[id] as Drawing[]);
+  useDrawingsStore.setState({ byProduct: next });
+}
+
 function isIn<T extends string | number>(v: unknown, allowed: readonly T[]): v is T {
   return allowed.includes(v as T);
 }
@@ -142,7 +183,9 @@ export class SettingsSync {
   private readonly toast: (message: string) => void;
   private unsubs: (() => void)[] = [];
   private debounceTimer: ReturnType<typeof setTimeout> | undefined;
-  private pendingDirty = false;
+  /** Per-KEY dirty flags: a theme change must not re-upload every drawing. */
+  private pendingUi = false;
+  private pendingDrawings = false;
   private started = false;
 
   constructor(ds: DataSource, product: ProductId, options: SettingsSyncOptions) {
@@ -152,14 +195,18 @@ export class SettingsSync {
     this.toast = options.toast;
   }
 
-  /** On login: fetch the server blob and let it REPLACE local (server wins). */
+  /**
+   * On login: fetch both server values and let them REPLACE local (server wins).
+   * ONE `get_settings` — reads are not size-checked, so batching them is safe here
+   * in a way that batching the WRITES is not.
+   */
   async hydrate(): Promise<void> {
     if (this.mock) return; // localStorage only — persist middleware already hydrated
     try {
       const reply = await this.ds.request<{ entries?: Record<string, unknown> }>(
         this.product,
         'get_settings',
-        { keys: [BLOB_KEY] },
+        { keys: [BLOB_KEY, DRAWINGS_KEY] },
       );
       const raw = reply?.entries?.[BLOB_KEY];
       if (raw !== undefined) {
@@ -167,10 +214,18 @@ export class SettingsSync {
         if (parsed) applyBlob(parsed);
         else this.toast('Settings were incompatible; defaults loaded');
       }
+      const rawDrawings = reply?.entries?.[DRAWINGS_KEY];
+      if (rawDrawings !== undefined) {
+        const parsed = parseDrawings(rawDrawings);
+        if (parsed) applyDrawings(parsed);
+        // Local drawings are hand-drawn work — an unreadable server value keeps
+        // them rather than clearing the canvas.
+        else this.toast('Saved drawings were incompatible; your local ones were kept');
+      }
     } catch {
       this.toast('Settings unavailable; defaults loaded');
     }
-    if (this.pendingDirty) this.push();
+    if (this.pendingUi || this.pendingDrawings) this.push();
   }
 
   /** After hydrate: mirror local store changes to the server, debounced 1s. */
@@ -178,7 +233,7 @@ export class SettingsSync {
     if (this.started) return;
     this.started = true;
     if (this.mock) return; // no server sync in mock
-    const onChange = () => this.schedulePush();
+    const onChange = () => this.schedulePush('ui');
     this.unsubs.push(useThemeStore.subscribe(onChange));
     this.unsubs.push(useUiStore.subscribe(onChange));
     this.unsubs.push(useChartSettingsStore.subscribe(onChange));
@@ -186,23 +241,41 @@ export class SettingsSync {
     this.unsubs.push(useEventFiltersStore.subscribe(onChange));
     this.unsubs.push(usePeekStore.subscribe(onChange));
     this.unsubs.push(useCollapseStore.subscribe(onChange));
+    this.unsubs.push(useDrawingsStore.subscribe(() => this.schedulePush('drawings')));
   }
 
-  private schedulePush(): void {
-    this.pendingDirty = true;
+  private schedulePush(key: 'ui' | 'drawings'): void {
+    if (key === 'ui') this.pendingUi = true;
+    else this.pendingDrawings = true;
     clearTimeout(this.debounceTimer);
     this.debounceTimer = setTimeout(() => this.push(), DEBOUNCE_MS);
   }
 
+  /**
+   * TWO independent calls, never one `entries` map with both keys. `set_settings`
+   * size-checks every value before writing any of them, so a shared call lets an
+   * over-cap drawings value abort the preferences write as collateral.
+   */
   private push(): void {
     if (this.mock) return;
+    if (this.pendingUi) {
+      this.pushKey(BLOB_KEY, collectBlob(), () => {
+        this.pendingUi = false;
+      });
+    }
+    if (this.pendingDrawings) {
+      this.pushKey(DRAWINGS_KEY, collectDrawings(), () => {
+        this.pendingDrawings = false;
+      });
+    }
+  }
+
+  private pushKey(key: string, value: unknown, onSent: () => void): void {
     void this.ds
-      .request(this.product, 'set_settings', { entries: { [BLOB_KEY]: collectBlob() } })
-      .then(() => {
-        this.pendingDirty = false;
-      })
+      .request(this.product, 'set_settings', { entries: { [key]: value } })
+      .then(onSent)
       .catch(() => {
-        // Keep the newest unsent blob; retry on the next change / hydrate.
+        // Keep the newest unsent value; retry on the next change / hydrate.
       });
   }
 

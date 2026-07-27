@@ -140,8 +140,9 @@ loss, and it is the reason anchoring is time-based in §3.
 
 **Server sync** — every other setting follows the operator across machines via `SettingsSync`
 (D17), and drawings are the thing they would most miss. Shape copies `bs.eventFilters.v1` (D82), the
-most recent precedent: `persist` middleware for localStorage, a `withDrawingDefaults` coercion so a
-malformed server blob cannot reach the canvas.
+most recent precedent: `persist` middleware for localStorage, a `coerceDrawings` pass so a malformed
+server blob cannot reach the canvas — per ENTRY, since one junk drawing must not cost the operator
+the other 149.
 
 **Its own server key, not `ui.v1`.** `set_settings` writes whatever keys it is handed —
 `session.merge(UserSettingModel(key=str(key), …))`, `history_api.py:1520`, no whitelist — and

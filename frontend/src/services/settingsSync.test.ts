@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CHART_DEFAULTS, useChartSettingsStore } from '../store/chartSettings';
 import { useCollapseStore } from '../store/collapse';
+import { migrateDrawings, useDrawingsStore } from '../store/drawings';
 import { migrateEventFilters, useEventFiltersStore } from '../store/eventFilters';
 import { useOverlaySettingsStore, withOverlayDefaults } from '../store/overlaySettings';
 import { usePeekStore } from '../store/peek';
@@ -8,9 +9,17 @@ import { useThemeStore } from '../store/theme';
 import { useUiStore } from '../store/ui';
 import type { ProductId } from '../products/registry';
 import type { ContractEventType } from '../types/events';
-import type { UiSettingsV1 } from '../types/settings';
+import type { DrawingsSettingsV1, UiSettingsV1 } from '../types/settings';
 import { type ConnectionSnapshot, idleSnapshot, type DataSource } from './datasource/DataSource';
-import { applyBlob, collectBlob, parseUiSettings, SettingsSync } from './settingsSync';
+import {
+  applyBlob,
+  applyDrawings,
+  collectBlob,
+  collectDrawings,
+  parseDrawings,
+  parseUiSettings,
+  SettingsSync,
+} from './settingsSync';
 
 function resetStores(): void {
   useThemeStore.setState({ theme: 'system', accent: 'gold', updown: 'classic', chtext: 'm', tint: false });
@@ -24,18 +33,23 @@ function resetStores(): void {
     byProduct: { gc: withOverlayDefaults({}), es: withOverlayDefaults({}), nq: withOverlayDefaults({}) },
   });
   useEventFiltersStore.setState(migrateEventFilters(undefined) as never);
+  useDrawingsStore.setState(migrateDrawings(undefined) as never);
 }
 
 class FakeDataSource implements DataSource {
   requests: { action: string; params?: Record<string, unknown> }[] = [];
   reply: unknown = { entries: {} };
   fail = false;
+  /** Reject a `set_settings` carrying this key — the server's `value_too_large`. */
+  rejectKey: string | undefined;
   subscribe() {
     return () => undefined;
   }
   async request<T = unknown>(_p: ProductId, action: string, params?: Record<string, unknown>): Promise<T> {
     this.requests.push({ action, params });
     if (this.fail) throw new Error('offline');
+    const entries = params?.entries as Record<string, unknown> | undefined;
+    if (this.rejectKey && entries && this.rejectKey in entries) throw new Error('value_too_large');
     return this.reply as T;
   }
   replaceTopics(_p: ProductId, topics: readonly ContractEventType[]): Promise<readonly ContractEventType[]> {
@@ -220,6 +234,109 @@ describe('SettingsSync — live mode', () => {
     expect(sets).toHaveLength(1);
     const entries = sets[0].params?.entries as Record<string, UiSettingsV1>;
     expect(entries['ui.v1'].overlaySettings?.gc?.pins).toBe(true);
+    sync.stop();
+    vi.useRealTimers();
+  });
+});
+
+/**
+ * Drawings live under their own server key. The split is not tidiness: the server
+ * size-checks EVERY value in an `entries` map before writing ANY of them, so two
+ * keys in one call would still let an over-cap drawings value abort the
+ * preferences write. The last test here is the one that proves the split works.
+ */
+describe('drawings.v1 — the second server key (spec §4)', () => {
+  const A = { ts: 1_700_000_000, px: 2400.5 };
+
+  it('collects into its own value and stays out of the ui.v1 blob', () => {
+    useDrawingsStore.getState().add('gc', { kind: 'hline', a: A });
+    expect(collectDrawings().byProduct?.gc).toHaveLength(1);
+    expect(collectBlob()).not.toHaveProperty('drawings');
+  });
+
+  it('parseDrawings rejects a wrong/absent version or a non-object', () => {
+    expect(parseDrawings({ version: 1, byProduct: {} })).not.toBeNull();
+    expect(parseDrawings({ version: 2 })).toBeNull();
+    expect(parseDrawings({})).toBeNull();
+    expect(parseDrawings(null)).toBeNull();
+  });
+
+  it('applyDrawings coerces junk out of a server value before it reaches the canvas', () => {
+    applyDrawings({
+      version: 1,
+      byProduct: { gc: [{ id: 'a', kind: 'hline', a: A }, { id: 'b', kind: 'fib', a: A }] },
+    } as unknown as DrawingsSettingsV1);
+    expect(useDrawingsStore.getState().get('gc').map((d) => d.id)).toEqual(['a']);
+  });
+
+  it('hydrate asks for both keys in ONE read and applies each', async () => {
+    const ds = new FakeDataSource();
+    ds.reply = {
+      entries: {
+        'ui.v1': { version: 1, ui: { uiScalePct: 110 } },
+        'drawings.v1': { version: 1, byProduct: { gc: [{ id: 'a', kind: 'hline', a: A }] } },
+      },
+    };
+    const sync = new SettingsSync(ds, 'gc', { mock: false, toast: () => undefined });
+    await sync.hydrate();
+    expect(ds.requests).toHaveLength(1); // reads are not size-checked — batching them is safe
+    expect(ds.requests[0].params?.keys).toEqual(['ui.v1', 'drawings.v1']);
+    expect(useUiStore.getState().uiScalePct).toBe(110);
+    expect(useDrawingsStore.getState().get('gc')).toHaveLength(1);
+    sync.stop();
+  });
+
+  it('KEEPS local drawings when the server value is unreadable', async () => {
+    useDrawingsStore.getState().add('gc', { kind: 'hline', a: A });
+    const ds = new FakeDataSource();
+    ds.reply = { entries: { 'drawings.v1': { version: 9 } } };
+    const toast = vi.fn();
+    const sync = new SettingsSync(ds, 'gc', { mock: false, toast });
+    await sync.hydrate();
+    expect(toast).toHaveBeenCalledWith('Saved drawings were incompatible; your local ones were kept');
+    expect(useDrawingsStore.getState().get('gc')).toHaveLength(1); // hand-drawn work survives
+    sync.stop();
+  });
+
+  it('pushes only the key that changed', async () => {
+    vi.useFakeTimers();
+    const ds = new FakeDataSource();
+    const sync = new SettingsSync(ds, 'gc', { mock: false, toast: () => undefined });
+    sync.start();
+    useDrawingsStore.getState().add('gc', { kind: 'hline', a: A });
+    await vi.advanceTimersByTimeAsync(1000);
+    const sets = ds.requests.filter((r) => r.action === 'set_settings');
+    expect(sets).toHaveLength(1);
+    expect(Object.keys(sets[0].params?.entries as object)).toEqual(['drawings.v1']);
+    sync.stop();
+    vi.useRealTimers();
+  });
+
+  it('a REJECTED drawings push does not take the ui.v1 write down with it', async () => {
+    vi.useFakeTimers();
+    const ds = new FakeDataSource();
+    ds.rejectKey = 'drawings.v1'; // the server's value_too_large
+    const sync = new SettingsSync(ds, 'gc', { mock: false, toast: () => undefined });
+    sync.start();
+    useThemeStore.setState({ accent: 'ice' });
+    useDrawingsStore.getState().add('gc', { kind: 'hline', a: A });
+    await vi.advanceTimersByTimeAsync(1000);
+
+    const sets = ds.requests.filter((r) => r.action === 'set_settings');
+    expect(sets).toHaveLength(2);
+    // Never both keys in one entries map — that is exactly what the server would
+    // reject wholesale.
+    for (const s of sets) expect(Object.keys(s.params?.entries as object)).toHaveLength(1);
+    const ui = sets.find((s) => 'ui.v1' in (s.params?.entries as object));
+    expect((ui?.params?.entries as Record<string, UiSettingsV1>)['ui.v1'].theme?.accent).toBe('ice');
+
+    // ui.v1 is CLEAN (it landed); drawings are still dirty and retry on the next
+    // change. If the rejection had been shared, ui.v1 would resend here too.
+    useDrawingsStore.getState().add('gc', { kind: 'vline', a: A });
+    await vi.advanceTimersByTimeAsync(1000);
+    const after = ds.requests.filter((r) => r.action === 'set_settings').slice(2);
+    expect(after).toHaveLength(1);
+    expect(Object.keys(after[0].params?.entries as object)).toEqual(['drawings.v1']);
     sync.stop();
     vi.useRealTimers();
   });
