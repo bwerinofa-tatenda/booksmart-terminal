@@ -633,7 +633,19 @@ async def test_replay_seeder_populates_trade_suites_and_suppresses_side_effects(
         assert len(bundle.large_trades.get_state(now=NOW)["recent_alerts"]) == 1
         assert bundle.uoa_detector.get_session_volumes()[OPTION_SYMBOL] == 22
 
-        assert delta_events
+        # R2 (2026-07-27): delta is SILENT during the replay — this used to assert
+        # the opposite. Nothing consumed those updates even then: the two
+        # DeltaUpdate subscribers are ``_persist_delta_update``, which returns on
+        # this very flag (and the empty ``fake_writer.rows`` below is that same
+        # fact), and ``flow_absorption.on_delta_update``, which gates on
+        # ``returns_points`` — None throughout, because the bar series it reads is
+        # warmed AFTER the seed. Building each update is quadratic in flushed
+        # trade-seconds, and on the real ES 8h window that measured 32.23s of a
+        # 120s ``seed_timeout_seconds`` budget: the ES and NQ seeds were cancelled
+        # every restart, truncating the volume profile fed by the same loop.
+        assert delta_events == []
+        # SVI still emits, deliberately: its arm measured 0.23s on that same
+        # window, so it costs nothing worth gating.
         assert svi_updates
         assert fake_writer.rows == []
         assert fake_bot.calls == []

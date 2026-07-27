@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from ...core import runtime_flags
 from ...core.event_bus import EventBus
 from ...core.types import (
     DeltaUpdate,
@@ -387,7 +388,30 @@ class DeltaTracker:
         }
 
     async def _emit_delta_update(self) -> None:
-        """Build and publish a DeltaUpdate event from current state."""
+        """Build and publish a DeltaUpdate event from current state.
+
+        Silent during startup replay. Both DeltaUpdate subscribers already
+        discard what a replay produces — ``_persist_delta_update`` returns on
+        the same flag, and ``flow_absorption.on_delta_update`` gates on
+        ``returns_points``, which is None throughout because the bar series it
+        reads is warmed AFTER the seed. So the emit was pure cost, and the cost
+        is quadratic: ``_compute_state`` calls ``trimmed_stats`` per timeframe,
+        each rebuilding a list over a deque holding up to ``window_seconds``
+        buckets (28,800 at 8h), once per flushed trade-second.
+
+        Measured on the real ES 8h window (237,451 trades, 12,263 flushes):
+        32.23s with the emit, 0.23s without, ``full_session_cvd`` identical.
+        That 32s sat inside a 120s ``seed_timeout_seconds`` budget the ES and NQ
+        seeds were blowing every restart, which truncated the volume profile —
+        it is fed from the same replay loop and only ever got the prefix that
+        streamed before the cancel.
+
+        The buckets themselves are appended in ``_flush_second`` BEFORE this
+        call, so skipping it costs no delta state; the first live trade after
+        the seed flushes and emits a full snapshot.
+        """
+        if runtime_flags.SEEDING_ACTIVE:
+            return
         # `_instrument` is set by `on_trade` on the first trade ever processed
         # (before any flush emits an update — flush only fires when
         # trade_count > 0). If we still see None here, something upstream is

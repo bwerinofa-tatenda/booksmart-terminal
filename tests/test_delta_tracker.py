@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from booksmart.core import runtime_flags
 from booksmart.core.event_bus import EventBus
 from booksmart.core.types import DeltaUpdate, Side, TradeEvent
 from booksmart.indicators.delta.tracker import DeltaTracker, _SecondBucket
@@ -636,3 +637,88 @@ class TestFullSessionCvd:
         tracker.reset("GCN6")  # contract roll → new instrument, fresh totals
         assert tracker._full_session_cvd == 0
         assert tracker._session_cvd == 0
+
+
+# ── R2 (2026-07-27) — the startup replay accumulates but must not publish ─────
+
+
+class TestSeedingSuppressesEmit:
+    """``_emit_delta_update`` is silent while ``SEEDING_ACTIVE``.
+
+    The emit is quadratic in flushed trade-seconds (``_compute_state`` rebuilds a
+    per-timeframe list over a deque up to ``window_seconds`` long, once per
+    flush). On the real ES 8h window that measured 32.23s of a 120s
+    ``seed_timeout_seconds`` budget, so the ES and NQ seeds were cancelled every
+    restart — truncating the volume profile, which is fed from the same replay
+    loop and only received the prefix that streamed before the cancel.
+    """
+
+    @staticmethod
+    async def _replay(*, seeding: bool) -> tuple[list[DeltaUpdate], DeltaTracker]:
+        """Drive the REAL tracker through five trade-seconds under the real flag."""
+        received: list[DeltaUpdate] = []
+
+        async def handler(event: DeltaUpdate) -> None:
+            received.append(event)
+
+        eb = EventBus()
+        eb.subscribe(DeltaUpdate, handler)
+        tracker = _tracker(event_bus=eb)
+
+        runtime_flags.set_seeding_active(seeding)
+        try:
+            for i in range(5):
+                ts = _BASE_TS + timedelta(seconds=i)
+                await tracker.on_trade(_trade(Side.BUY, volume=7, ts=ts))
+                await tracker.on_trade(_trade(Side.SELL, volume=3, ts=ts))
+            await asyncio.sleep(0)
+        finally:
+            # Process-global: never leak True into the next test.
+            runtime_flags.set_seeding_active(False)
+        return received, tracker
+
+    @pytest.mark.asyncio
+    async def test_nothing_is_published_while_seeding(self):
+        received, _ = await self._replay(seeding=True)
+        assert received == []
+
+    @pytest.mark.asyncio
+    async def test_the_guard_is_load_bearing(self):
+        """The same replay with the flag CLEAR must publish.
+
+        Without this the test above passes just as well against a tracker that
+        never emits at all, which is the mistake that would hide a broken guard.
+        Four publishes, not five: the first trade rolls an empty bucket, and
+        ``_flush_second`` returns on ``trade_count == 0`` before reaching the emit.
+        """
+        received, _ = await self._replay(seeding=False)
+        assert len(received) == 4
+
+    @pytest.mark.asyncio
+    async def test_the_seed_still_builds_identical_delta_state(self):
+        """Skipping the emit must cost NO state — that is what makes it safe.
+
+        The buckets are appended in ``_flush_second`` before the emit call, so a
+        suppressed replay must land on exactly the state a published one does.
+        """
+        _, seeded = await self._replay(seeding=True)
+        _, live = await self._replay(seeding=False)
+
+        assert seeded.get_state("GCM6")["timeframes"] == live.get_state("GCM6")["timeframes"]
+        assert seeded._full_session_cvd == live._full_session_cvd == 20  # 5 × (7 − 3)
+        assert seeded._session_cvd == live._session_cvd == 20
+
+    @pytest.mark.asyncio
+    async def test_suppression_does_not_latch_past_the_seed(self):
+        """Seed ends → the next live flush publishes, carrying the SEEDED state."""
+        received, tracker = await self._replay(seeding=True)
+        assert received == []
+
+        # _replay's finally already cleared the flag: the seed is over.
+        await tracker.on_trade(_trade(Side.BUY, volume=11, ts=_BASE_TS + timedelta(seconds=9)))
+        await asyncio.sleep(0)
+
+        assert len(received) == 1
+        # 5 × 7 — the volume the SEED accumulated, not the 11 that just arrived
+        # (still in the unflushed bucket). Proves the replay's work survived.
+        assert received[0].timeframes["5m"]["buy_volume"] == 35
