@@ -769,7 +769,7 @@ as a new one because they are the same surface and the same contract.
 | **U15** | Follow-through prints: achromatic star + drawn above the pins | ✅ **DONE** — `f86bdbb`, **D77** |
 | **U16** | Session shading labels overlap — shorten `SYDNEY` to `SYD` | ✅ **DONE** — `sessionBandLabel()` |
 | **U17** | EVENTS and STRUCT refetch on every click | ✅ **DONE** — `lib/viewCache.ts`, 4 hooks |
-| **U18** | Session Ranges shows nothing for CLOSED sessions | queued — needs a data check first |
+| **U18** | Session Ranges shows nothing for CLOSED sessions | ✅ **DONE** — the guard could never pass for SYDNEY |
 | **Q1** | "did the drawing tools work land properly?" | **answered — never built** |
 | **Q2** | "did the svi work land properly? it still looks stale" | **answered — not stale; the leg is not voting** |
 
@@ -858,14 +858,60 @@ and is now a store write, so the hoist retired it. Verified by linting the pre-c
 `git show HEAD:` — not inferred from the total. The remaining 16 are pre-existing and in untouched
 files (`optionsHistory.test.tsx`, `TapePage.tsx`, `lastSession.test.ts`).
 
-### U18 · Session Ranges is blank for closed sessions
+### U18 · Session Ranges is blank for closed sessions ✅ DONE
 
 **Operator: "session ranges is not showing information for closed sessions, but the live session
 info is now working as expected so that fix landed well."**
 
-Confirms **U9** landed. The closed-session half may not be a frontend defect at all — the same sprint
-found `daily_bars` empty — so this one is **measured before it is built**: check whether the rows
-exist for the closed sessions being rendered before touching the page.
+Confirms **U9** landed. This one was **measured before it was built**, and the measurement moved the
+answer: it is a frontend defect, but not the one the phrasing suggests, and the rows were there all
+along.
+
+**The blank session is SYDNEY, and it is blank because SYDNEY opens into the CME daily maintenance
+halt.** `computeSessionRanges` carried a coverage guard — a CLOSED session showed its extremes only
+if the buffer's *earliest* bar was at or before the session start, otherwise `—`. SYDNEY starts
+21:00 UTC, which is the first minute of the CME/COMEX break (17:00–18:00 ET); the repo's own
+`killzones/scheduler.py:138` says the break "falls inside the NY→SYDNEY handoff". So SYDNEY's own
+tape can never contain a 21:00 bar, and the guard could only ever be satisfied by the *previous*
+day's tail still sitting in the buffer.
+
+Measured on the live DB, 8 days of `public.minute_bars`, GCQ6:
+
+| trading day | SYDNEY | ASIA | LONDON | NEW_YORK |
+|---|---|---|---|---|
+| 07-26 | **65.6 %** (first bar 22:01) | 97.9 % | — | — |
+| 07-23 | **61.7 %** (22:01) | 99.3 % | 99.7 % | 99.8 % |
+| 07-22 | **66.7 %** (21:00) | 99.8 % | 99.4 % | 99.6 % |
+| 07-21 | **62.2 %** (21:00) | 100 % | 99.7 % | 100 % |
+| 07-20 | **65.6 %** (21:00) | 99.5 % | 99.7 % | 99.8 % |
+| 07-19 | **65.6 %** (22:01) | 99.5 % | 99.7 % | 99.4 % |
+
+SYDNEY is 62–67 % covered **every single day** and the missing ~60 minutes are always its first hour;
+the other three sit at 99–100 %. 180 − 60 = 120 minutes, and GC records 111–120 bars. **The hour is
+not missing data — it is the halt.**
+
+**Why it looked intermittent.** The guard passes when the previous day's NEW_YORK tail (…20:59) is
+still in the 1-min buffer, which is the normal Tue–Fri case. The buffer's retention is 48 h from the
+newest bar, so after a weekend or a holiday that tail is gone and the earliest surviving bar is the
+new day's first, at 22:01. **The module therefore went blank every Monday**, on the one session whose
+absent hour was never traded. Whether a 21:00 boundary-minute bar happens to exist (it did on 07-20 /
+07-21 / 07-22, not on 07-19 / 07-23 / 07-26) made the guard a coin flip on top of that.
+
+**Fix: the guard is removed, not re-tuned.** A row reports the extremes of whatever tape falls in its
+window and asks for nothing more; a window with no bars at all still renders `—` (unchanged — that
+path is the `hi === -Infinity` branch, not the guard). Re-tuning was considered and rejected: any
+predicate anchored on "a bar at or before the session start" fails for SYDNEY by construction, and a
+coverage-ratio threshold would have to be either ~90 % (SYDNEY always partial) or ~60 % (a genuinely
+half-dark session slips through) — an invented number either way. **What the guard protected against
+survives in practice**: the buffer's left edge sits ~48 h back while the rendered day starts at most
+24 h back, so the left edge can only land inside a rendered session after a ≥1-day closure — exactly
+the case where the head of the day is untraded anyway.
+
+**verify:** ✅ reproduction written first from the measured shape (first bar +61 min) and confirmed
+failing — `expected null to be 110` — before the guard came out; 51/51 structure, 1049/1049 full
+suite, `tsc -b` clean (the guard's `earliestBar` was left orphaned and removed with it), lint 16
+unchanged, bundle `index-DILuk1yB.js` confirmed served by caddy. Visual confirmation is the
+operator's: SYDNEY should now carry a high/low/range on a Monday.
 
 ### Q1 · Drawing tools — never built
 

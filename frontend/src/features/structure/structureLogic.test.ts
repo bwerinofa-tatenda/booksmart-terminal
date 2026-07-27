@@ -211,12 +211,40 @@ describe('computeSessionRanges', () => {
     expect(rows.NEW_YORK.status).toBe('UPCOMING');
   });
 
-  it('renders "—" for a CLOSED session whose open the buffer never saw (partial)', () => {
+  it('reports the extremes it has for a CLOSED session, even without the open (U18)', () => {
     const barsAsiaOnly: MinuteBar[] = [{ t: dayStart + 4 * 3600, hi: 120, lo: 100 }];
     const { rows } = computeSessionRanges(sessions, barsAsiaOnly, nowMs);
     const sydney = rows.find((r) => r.name === 'SYDNEY');
     expect(sydney?.status).toBe('CLOSED');
-    expect(sydney?.high).toBeNull(); // earliest bar (01:00) > SYDNEY start → partial
+    expect(sydney?.high).toBeNull(); // no bar in SYDNEY's window at all — nothing to report
+  });
+
+  /**
+   * U18 (operator 2026-07-27: "session ranges is not showing information for closed
+   * sessions"). SYDNEY opens at 21:00 UTC, which is the FIRST minute of the CME/COMEX
+   * daily maintenance break (17:00–18:00 ET — `killzones/scheduler.py:138` says so, and
+   * eight days of `minute_bars` confirm it: SYDNEY runs 62–67 % covered every single
+   * day, the missing 60 minutes always the first hour, while ASIA/LONDON/NEW_YORK run
+   * 99–100 %). A guard that demanded a bar at or before the session start could
+   * therefore never be satisfied for SYDNEY out of SYDNEY's own tape.
+   */
+  it('shows SYDNEY through the CME maintenance halt at its open', () => {
+    // Measured shape, Monday 2026-07-27 06:50Z: first bar of the trading day 22:01Z,
+    // an hour and a minute after the 21:00Z boundary, because 21:00–22:00 is the halt.
+    const monNow = Date.UTC(2026, 6, 27, 6, 50, 0);
+    const monStart = Math.floor(Date.UTC(2026, 6, 26, 21, 0, 0) / 1000);
+    const bars: MinuteBar[] = [
+      { t: monStart + 61 * 60, hi: 100, lo: 90 }, // 22:01 — first tape after the halt
+      { t: monStart + 120 * 60, hi: 110, lo: 95 }, // 23:00
+      { t: monStart + 240 * 60, hi: 130, lo: 120 }, // 01:00, ASIA
+    ];
+    const rows = by(computeSessionRanges(sessions, bars, monNow, true).rows);
+    expect(rows.SYDNEY.status).toBe('CLOSED');
+    expect(rows.SYDNEY.high).toBe(110); // was "—": the guard wanted a 21:00 bar
+    expect(rows.SYDNEY.low).toBe(90);
+    expect(rows.SYDNEY.range).toBe(20);
+    expect(rows.ASIA.status).toBe('LIVE'); // the half the operator said already worked
+    expect(rows.ASIA.high).toBe(130);
   });
 
   // Bug A (operator 2026-07-26): the clock alone called NEW_YORK live all Sunday

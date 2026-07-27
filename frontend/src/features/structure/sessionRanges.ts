@@ -17,6 +17,20 @@
  *    market is actually open; a wall-clock-only rule labelled NEW_YORK live all
  *    Sunday afternoon (operator 2026-07-26). `marketOpen === false` demotes it to
  *    CLOSED; `null` (no killzone frame yet) is left alone so the row does not flash.
+ *
+ * A row reports the extremes of whatever tape falls inside its window, and asks for
+ * nothing more. There used to be a further guard — a CLOSED session showed its
+ * extremes only if the buffer's earliest bar was at or before the session start,
+ * otherwise "—" — and it was removed for U18 (operator 2026-07-27: "session ranges is
+ * not showing information for closed sessions"). It could not do its job, for a reason
+ * specific to this session table: SYDNEY opens at 21:00 UTC, the first minute of the
+ * CME/COMEX daily maintenance break (17:00–18:00 ET, `killzones/scheduler.py:138`), so
+ * SYDNEY's own tape can never contain a 21:00 bar. Eight days of `minute_bars` measured
+ * on the live DB: SYDNEY 62–67 % covered EVERY day, the missing 60 minutes always the
+ * first hour; ASIA/LONDON/NEW_YORK 99–100 %. The guard was satisfied only by the
+ * PREVIOUS day's tail surviving in the buffer — which the 48h retention drops after a
+ * weekend or a holiday, so the module went blank every Monday, on the one session whose
+ * "missing" hour was never traded in the first place.
  */
 
 import { tradingDayStartEpoch } from '../../products/tradingDay';
@@ -86,9 +100,9 @@ function sessionWindow(spec: SessionSpec, dayStartS: number): { startS: number; 
  * newest day `minuteBars` covers when the current one holds none of them (see the
  * header). `minuteBars` is the 1-min buffer (ascending by `t`); `nowMs` drives the
  * status + the LIVE window's right edge; `marketOpen` is `useMarketState().open`
- * (only `false` demotes a clock-live session). A CLOSED session shows extremes only
- * when the buffer covered its open (earliest bar ≤ session start); LIVE shows the
- * developing range; UPCOMING and uncovered CLOSED render "—".
+ * (only `false` demotes a clock-live session). CLOSED and LIVE report the extremes of
+ * the bars inside the window — LIVE's right edge is `now`, so it develops. UPCOMING, and
+ * any window the buffer holds no bar for at all, render "—".
  */
 export function computeSessionRanges(
   sessions: readonly SessionSpec[],
@@ -98,7 +112,6 @@ export function computeSessionRanges(
 ): SessionRanges {
   const todayStartS = tradingDayStartEpoch(nowMs);
   const nowS = Math.floor(nowMs / 1000);
-  const earliestBar = minuteBars.length > 0 ? minuteBars[0].t : null;
   const newestBar = minuteBars.length > 0 ? minuteBars[minuteBars.length - 1].t : null;
   // No bar above today's boundary → the market has not traded this trading day at
   // all; describe the newest day that did trade instead.
@@ -119,10 +132,6 @@ export function computeSessionRanges(
     else status = marketOpen === false ? 'CLOSED' : 'LIVE';
 
     if (status === 'UPCOMING') {
-      return { name: spec.name, high: null, low: null, range: null, status };
-    }
-    // CLOSED but the buffer never saw the open → partial coverage → "—".
-    if (status === 'CLOSED' && (earliestBar === null || earliestBar > startS)) {
       return { name: spec.name, high: null, low: null, range: null, status };
     }
 
