@@ -1064,6 +1064,28 @@ Added 2026-07-25 after the operator flagged that `flow_analyst` and `buysell_pro
 
 ### Build items
 
+- **FLOW page restructure — REGIME TRANSITIONS as a table, SESSION CVD beside it (operator brief,
+  2026-07-27)** — 🆕 **QUEUED, not started. Operator is brainstorming and asked for design help**
+  (*"I'm adding this here so I don't forget, we will need to work on it later"*). Their brief, as given:
+  - **REGIME TRANSITIONS becomes a table with line-by-line items.** Each line is the transition itself
+    — `BALANCED → DRIFT_UP` etc. **The expand/drop-down carries the checks and crosses** (`✓ C1 vol`,
+    `✗ C3 flow`, `✓ C4 brief`) — i.e. exactly what the current hover tooltip shows, moved into the row.
+  - **Card header unchanged** — the timeframe pills (LIVE/1D/3D/1W/1M/3M) and the date-range picker
+    stay under the title, as now.
+  - **The marker moves onto the line item** carrying the transition event.
+  - **SESSION CVD moves up beside REGIME TRANSITIONS** (currently a full-width row below it).
+  - **Widths — two rows, DIFFERENT splits, stated explicitly.** Row 2 echoes row 1 (REGIME MONITOR /
+    ORDER BOOK·COB) in that the left side is smaller, *but not the same numbers*: REGIME MONITOR
+    **narrowed slightly**, while REGIME TRANSITIONS needs **more width than the current REGIME MONITOR**.
+    So the two rows cannot share one column template.
+  - Reference screenshot: `Pictures/Screenshot 2026-07-27 133602.png` (operator's, machine-local).
+  ⚠ **Open design questions to settle before building** — the table drops the one thing the timeline
+  strip does best (positional time, so clustering is visible at a glance: the 1W view bunches markers
+  around 00:45). Also unsettled: what the non-transition markers on the strip become; row density (61
+  transitions in the live 1W window vs ~10-12 visible rows) → scroll/paginate/virtualise; which of
+  from→to / TF / Δpts / vol / held / timestamp are columns vs. inside the expand; and accordion vs
+  multi-open. **Not yet grounded against the actual transition record shape — do that first.**
+  `queued — design dialogue open, no code`
 - **Chart drawing tools** — ✅ **STILL OPEN**: `ChartToolbar.tsx` carries only TF / CANDLES-LINE /
   cursor / zoom / OVERLAYS controls; no draw tooling anywhere.
   ⚠ **NOT "correctly queued" — this is the item that prompted the D80 audit.** It has never been a build
