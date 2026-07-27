@@ -722,3 +722,76 @@ class TestSeedingSuppressesEmit:
         # 5 × 7 — the volume the SEED accumulated, not the 11 that just arrived
         # (still in the unflushed bucket). Proves the replay's work survived.
         assert received[0].timeframes["5m"]["buy_volume"] == 35
+
+
+# ── #107 — "window fully populated" is a FIRST-fill notice ────────────────────
+
+
+class TestWindowFilledLogsOnce:
+    """The line says "fully populated", so it must mark the transition.
+
+    Measured live 2026-07-27: the GC container emitted **472 of these in one
+    hour**, because the test was ``len(buckets) == window_seconds`` AFTER the
+    append and the deque is ``maxlen=window_seconds`` — once full it stays full,
+    so the equality holds on every subsequent flush forever.
+    """
+
+    async def _fill_5m(self, tracker: DeltaTracker, extra_seconds: int = 0) -> None:
+        """Flush ``window_seconds`` distinct seconds, plus ``extra_seconds`` more.
+
+        One trade per second, so each new second flushes the previous one; the
+        (n+1)th trade is what flushes the nth bucket into the deques.
+        """
+        window = tracker._states["5m"].window_seconds
+        for index in range(window + 1 + extra_seconds):
+            await tracker.on_trade(_trade(Side.BUY, ts=_BASE_TS + timedelta(seconds=index)))
+
+    @pytest.mark.asyncio
+    async def test_logs_exactly_once_no_matter_how_long_the_feed_runs(self, caplog):
+        tracker = _tracker()
+        with caplog.at_level("INFO", logger="booksmart.indicators.delta.tracker"):
+            await self._fill_5m(tracker, extra_seconds=120)
+
+        lines = [r for r in caplog.records if "fully populated" in r.getMessage()]
+        # Two hundred flushes past the fill; the pre-fix code logged 121 of them.
+        assert len(lines) == 1
+        assert len(tracker._states["5m"].buckets) == tracker._states["5m"].window_seconds
+
+    @pytest.mark.asyncio
+    async def test_it_still_fires_on_the_fill_itself(self, caplog):
+        """The control: silencing the repeat must not silence the notice.
+
+        Stops one flush SHORT of full, asserts silence, then delivers the trade
+        that completes the window and asserts the line appears — so a fix that
+        simply never logs cannot pass.
+        """
+        tracker = _tracker()
+        window = tracker._states["5m"].window_seconds
+        with caplog.at_level("INFO", logger="booksmart.indicators.delta.tracker"):
+            for index in range(window):  # flushes window-1 buckets
+                await tracker.on_trade(_trade(Side.BUY, ts=_BASE_TS + timedelta(seconds=index)))
+            assert len(tracker._states["5m"].buckets) == window - 1
+            assert not [r for r in caplog.records if "fully populated" in r.getMessage()]
+
+            await tracker.on_trade(_trade(Side.BUY, ts=_BASE_TS + timedelta(seconds=window)))
+
+        lines = [r for r in caplog.records if "fully populated" in r.getMessage()]
+        assert len(lines) == 1
+
+    @pytest.mark.asyncio
+    async def test_a_cleared_window_re_arms_the_notice(self, caplog):
+        """A genuine re-warm is worth one line — that is what the notice is for.
+
+        The transition test re-arms itself because a clear drops the depth back
+        below the bound; this pins that, so nobody replaces it with a one-shot
+        flag that goes quiet forever after the first session.
+        """
+        tracker = _tracker()
+        await self._fill_5m(tracker)
+        tracker.reset_session()  # session boundary — windows cleared
+
+        with caplog.at_level("INFO", logger="booksmart.indicators.delta.tracker"):
+            await self._fill_5m(tracker)
+
+        lines = [r for r in caplog.records if "fully populated" in r.getMessage()]
+        assert len(lines) == 1

@@ -246,13 +246,22 @@ class DeltaTracker:
             return
         if self._current_bucket.flushed:
             return
+        # Phase 2: log when the 5m window first fills (no more warm-up). The
+        # depth is read BEFORE the append because the deque is bounded at
+        # window_seconds, so once full it stays full and `len == window_seconds`
+        # is true on every subsequent flush forever — the "first fills" line was
+        # re-logging at ~470/hour on GC (#107). Testing the transition instead
+        # also re-arms itself for free: any path that clears the windows drops
+        # the depth back below the bound, so the next genuine fill logs again
+        # without a flag to reset.
+        state_5m = self._states.get("5m")
+        was_full = state_5m is not None and len(state_5m.buckets) >= state_5m.window_seconds
+
         self._current_bucket.flushed = True
         for state in self._states.values():
             state.buckets.append(self._current_bucket)
 
-        # Phase 2: log when the 5m window first fills (no more warm-up)
-        state_5m = self._states.get("5m")
-        if state_5m and len(state_5m.buckets) == state_5m.window_seconds:
+        if state_5m and not was_full and len(state_5m.buckets) == state_5m.window_seconds:
             logger.info(
                 "5m timeframe window fully populated (%d buckets) — all timeframes now diverging",
                 state_5m.window_seconds,
