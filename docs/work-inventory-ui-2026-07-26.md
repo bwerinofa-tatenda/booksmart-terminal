@@ -768,7 +768,7 @@ as a new one because they are the same surface and the same contract.
 |---|---|---|
 | **U15** | Follow-through prints: achromatic star + drawn above the pins | ✅ **DONE** — `f86bdbb`, **D77** |
 | **U16** | Session shading labels overlap — shorten `SYDNEY` to `SYD` | ✅ **DONE** — `sessionBandLabel()` |
-| **U17** | EVENTS and STRUCT refetch on every click | queued |
+| **U17** | EVENTS and STRUCT refetch on every click | ✅ **DONE** — `lib/viewCache.ts`, 4 hooks |
 | **U18** | Session Ranges shows nothing for CLOSED sessions | queued — needs a data check first |
 | **Q1** | "did the drawing tools work land properly?" | **answered — never built** |
 | **Q2** | "did the svi work land properly? it still looks stale" | **answered — not stale; the leg is not voting** |
@@ -807,14 +807,56 @@ name, so the map must never invent one), 43/43 engine tests, `fillText(G(…))` 
 shipped bundle `index-D4SpYPKg.js`, served by caddy. Visual confirmation is the operator's, at the
 zoom where the two bands are adjacent.
 
-### U17 · EVENTS and STRUCT reload on every click
+### U17 · EVENTS and STRUCT reload on every click ✅ DONE
 
 **Operator: "events and struct load afresh every time they are clicked on."**
 
-Same class as **U12** (specialists tab) and **S50** (`useOrderflowHistory`) — an ungated or
-unmemoised hydrate re-firing on mount. U12's fix is the reference implementation.
+Same class as **U12** (specialists tab), and U12's fix is the reference implementation — hoist the
+result out of the component so a remount is stale-while-revalidate. It was hand-rolled there; with a
+third and fourth page showing the same defect it is now `lib/viewCache.ts` (`createViewCache<T>()`).
 
-**verify:** click away and back; no second fetch on the network panel, no visible re-blank.
+**The reads were never the problem and were not touched.** Every hydrate still fires on mount and on
+every reconnect (D-H1); the 5-min refreshes still run. What changed is that the rail's `<Link>`
+unmount no longer *throws the answer away*, so the return frame renders the last good rows instead of
+an empty table with a spinner. Four hooks:
+
+| hook | page | cache key |
+|---|---|---|
+| `useOrderflowHistory` | EVENTS | `{product}\|{since}-{before}` |
+| `useKeyLevelHistory` | STRUCT | `{product}` |
+| `useVolumeProfileSnapshot` | STRUCT | `{product}` |
+| `useStructureLive` | STRUCT | `{product}` |
+
+**The window is in the EVENTS key on purpose.** Cached LIVE rows must never satisfy a RANGE mount, or
+the picker would look as though it had been ignored — pinned by a test.
+
+**`useStructureLive` had to move its two accumulating buffers as well, not just its rendered
+snapshot.** The reaction map and the 1-min session buffer were `useRef`s. Caching only the snapshot
+would have shown the session ranges for exactly one frame and then let the 1s clock recompute them
+from an empty buffer — a blank that arrives a second late is worse than the one it replaced. Both now
+live in a module-level `Map<ProductId, Buffers>`. Falsified rather than assumed: re-clearing the
+buffers on mount fails the remount test (`expected null to be 110`) and nothing else.
+
+**A failed refresh over warm data must not repaint the error state**, and `isCold()` is read fresh via
+`getState()` on every call — never off a closure, because the effect outlives many cache writes.
+
+⚠ **U12's trap, fixed at the root this time.** A cached entry outlives an unmount, so a warm entry
+from the previous test suppresses the loading/error state the next one asserts — three suites failed
+the moment the hoist landed. U12 answered that with a per-file `beforeEach` clear, which is a trap for
+whoever adds the next cache. Instead `createViewCache` registers its own reset and `src/test/setup.ts`
+calls `resetAllViewCaches()` in the global `afterEach`, next to `cleanup()`. `registerViewCacheReset()`
+is exported for state that is cached per app session but is not itself a cache — the structure
+buffers use it. **`specialistCache` (U12) is deliberately left alone**: it works, and its key shape is
+its own.
+
+**verify:** ✅ 112/112 orderflow + structure (8 new: first-frame-not-loading on remount, refresh runs
+behind the content, a different product/window does NOT read the cache, a failed refresh keeps the
+rows, and the buffer-survives-the-tick case above), 1040/1040 full suite green before the new tests,
+`tsc -b` clean, bundle `index-DC_xt93-.js` built and confirmed served by caddy. Lint **17 → 16**: the
+EVENTS hydrate's synchronous `setResult(loading)` was a real `react-hooks/set-state-in-effect` error
+and is now a store write, so the hoist retired it. Verified by linting the pre-change file out of
+`git show HEAD:` — not inferred from the total. The remaining 16 are pre-existing and in untouched
+files (`optionsHistory.test.tsx`, `TapePage.tsx`, `lastSession.test.ts`).
 
 ### U18 · Session Ranges is blank for closed sessions
 

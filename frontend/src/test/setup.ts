@@ -1,9 +1,14 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
+import { resetAllViewCaches } from '../lib/viewCache';
 
 afterEach(() => {
   cleanup();
+  // A view cache deliberately outlives an unmount (U17), so `cleanup()` alone no
+  // longer gets back to a cold app — the next test would inherit warm rows and
+  // never see the loading state it asserts.
+  resetAllViewCaches();
 });
 
 /* ---- jsdom polyfills ---------------------------------------------------- */

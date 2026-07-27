@@ -14,12 +14,20 @@
  *
  * A 1s clock recomputes the session ranges (moving "now") and drives the KeyLevels
  * AGE re-render. Remounted per product via `key` (clean slate on switch).
+ *
+ * The snapshot AND the two accumulating buffers live per product OUTSIDE the component
+ * (U17, operator 2026-07-27: "struct loads afresh every time it is clicked on"). The
+ * rail navigates with `<Link>`, so leaving STRUCT threw away the reaction map and the
+ * whole 1-min session buffer and every return re-paid for the `get_bars` seed behind an
+ * empty module. Both had to move together: caching only the rendered rows would have
+ * shown them for one frame and then had the 1s tick recompute them from an empty buffer.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useDataSource } from '../../app/dataSourceContext';
 import { finiteNumber, isArray, isObject, str } from '../../lib/guard';
 import { normalizeHistoryRows } from '../../lib/historyRow';
+import { createViewCache, registerViewCacheReset } from '../../lib/viewCache';
 import { onEachConnect, runWhenConnected } from '../../services/datasource/connectionGate';
 import { parseHvns, parsePriorDay } from '../../types/guards';
 import { normalizeBarRows } from '../chart/aggregate';
@@ -140,6 +148,52 @@ const EMPTY: StructureLive = {
   nowMs: Date.now(),
 };
 
+/** Everything the modules render, minus the clock. Cached per product (U17). */
+interface LiveSnapshot {
+  vp: VpView | null;
+  cobBlocks: readonly CobBlockView[];
+  reactions: readonly ReactionView[];
+  ranges: readonly SessionRangeRow[];
+  fallbackDate: string | null;
+}
+
+const COLD: LiveSnapshot = { vp: null, cobBlocks: [], reactions: [], ranges: [], fallbackDate: null };
+
+export const useStructureLiveCache = createViewCache<LiveSnapshot>();
+
+function patchSnapshot(product: ProductId, p: Partial<LiveSnapshot>): void {
+  const c = useStructureLiveCache.getState();
+  c.put(product, { ...(c.entries[product] ?? COLD), ...p });
+}
+
+/**
+ * The two accumulating buffers, per product. Plain Maps rather than cache entries
+ * because they are mutated in place by every tick and every reaction frame — putting
+ * them through a store would allocate a copy per PRICE_TICK for nothing, and nothing
+ * renders off them directly.
+ */
+interface Buffers {
+  /** latest reaction per `level_price`, insertion-ordered, capped. */
+  reactions: Map<number, ReactionView>;
+  /** minute epoch → extremes, feeding SessionRanges. */
+  minutes: Map<number, { hi: number; lo: number }>;
+}
+
+const buffers = new Map<ProductId, Buffers>();
+
+function buffersFor(product: ProductId): Buffers {
+  let b = buffers.get(product);
+  if (!b) {
+    b = { reactions: new Map(), minutes: new Map() };
+    buffers.set(product, b);
+  }
+  return b;
+}
+
+// The buffers now outlive an unmount by design, so a leftover would seed the next
+// test. Cleared with the caches themselves, not by hand in each suite.
+registerViewCacheReset(() => buffers.clear());
+
 export function useStructureLive(
   product: ProductId,
   sessions: readonly SessionSpec[],
@@ -148,33 +202,24 @@ export function useStructureLive(
   enabled = true,
 ): StructureLive {
   const ds = useDataSource();
-  const [vp, setVp] = useState<VpView | null>(null);
-  const [cobBlocks, setCobBlocks] = useState<readonly CobBlockView[]>([]);
-  const [reactions, setReactions] = useState<readonly ReactionView[]>([]);
-  const [ranges, setRanges] = useState<readonly SessionRangeRow[]>([]);
-  const [fallbackDate, setFallbackDate] = useState<string | null>(null);
+  const snap = useStructureLiveCache((s) => s.entries[product]) ?? COLD;
   const [nowMs, setNowMs] = useState(() => Date.now());
-
-  // Latest reaction per level_price (insertion-ordered map, capped). In a ref so the
-  // subscribe callback mutates without a stale closure; state carries the snapshot.
-  const reactionMap = useRef(new Map<number, ReactionView>());
-  // Live 1-min buffer (minute epoch → extremes) for SessionRanges.
-  const minuteBuf = useRef(new Map<number, { hi: number; lo: number }>());
 
   useEffect(() => {
     if (!enabled) return;
+    const { reactions: reactionMap } = buffersFor(product);
     const unsubs = [
       ds.subscribe(product, 'VOLUME_PROFILE', (ev) => {
-        if (isObject(ev)) setVp(parseVp(ev));
+        if (isObject(ev)) patchSnapshot(product, { vp: parseVp(ev) });
       }),
       ds.subscribe(product, 'COB_SNAPSHOT', (ev) => {
-        if (isObject(ev)) setCobBlocks(parseBlocks(ev.blocks));
+        if (isObject(ev)) patchSnapshot(product, { cobBlocks: parseBlocks(ev.blocks) });
       }),
       ds.subscribe(product, 'LEVEL_REACTION', (ev) => {
         if (!isObject(ev)) return;
         const r = parseReaction(ev);
         if (!r) return;
-        const map = reactionMap.current;
+        const map = reactionMap;
         map.delete(r.levelPrice); // re-insert to move newest-last
         map.set(r.levelPrice, r);
         while (map.size > REACTION_CAP) {
@@ -183,7 +228,9 @@ export function useStructureLive(
           map.delete(oldest);
         }
         // newest reaction first
-        setReactions([...map.values()].sort((a, b) => (b.ts ?? 0) - (a.ts ?? 0)));
+        patchSnapshot(product, {
+          reactions: [...map.values()].sort((a, b) => (b.ts ?? 0) - (a.ts ?? 0)),
+        });
       }),
       ds.subscribe(product, 'PRICE_TICK', (ev) => {
         if (!isObject(ev)) return;
@@ -191,8 +238,9 @@ export function useStructureLive(
         if (price === null) return;
         const ts = finiteNumber(ev.timestamp) ?? Math.floor(Date.now() / 1000);
         const minute = Math.floor(ts / 60) * 60;
-        const cur = minuteBuf.current.get(minute);
-        if (cur === undefined) minuteBuf.current.set(minute, { hi: price, lo: price });
+        const buf = buffersFor(product).minutes;
+        const cur = buf.get(minute);
+        if (cur === undefined) buf.set(minute, { hi: price, lo: price });
         else {
           if (price > cur.hi) cur.hi = price;
           if (price < cur.lo) cur.lo = price;
@@ -213,7 +261,7 @@ export function useStructureLive(
           if (aborted) return;
           if (!isObject(reply) || !isArray(reply.rows) || reply.rows.length === 0) return;
           const rows = normalizeHistoryRows(reply.rows as Record<string, unknown>[], 'ts');
-          const map = reactionMap.current;
+          const map = reactionMap;
           // Pick the newest persisted reactions (backend rows are oldest→newest,
           // so iterate from the end) up to the remaining cap, skipping level
           // prices a live frame already owns (live-always-wins) and keeping the
@@ -235,7 +283,9 @@ export function useStructureLive(
           for (let i = picked.length - 1; i >= 0; i--) {
             map.set(picked[i].levelPrice, picked[i]);
           }
-          setReactions([...map.values()].sort((a, b) => (b.ts ?? 0) - (a.ts ?? 0)));
+          patchSnapshot(product, {
+            reactions: [...map.values()].sort((a, b) => (b.ts ?? 0) - (a.ts ?? 0)),
+          });
         })
         .catch(() => {});
     });
@@ -252,7 +302,7 @@ export function useStructureLive(
         .then((reply) => {
           if (aborted || !isObject(reply)) return;
           const bars = normalizeBarRows(reply.bars ?? reply.rows);
-          const buf = minuteBuf.current;
+          const buf = buffersFor(product).minutes;
           for (const b of bars) {
             const cur = buf.get(b.time);
             if (cur === undefined) buf.set(b.time, { hi: b.high, lo: b.low });
@@ -279,7 +329,7 @@ export function useStructureLive(
     if (!enabled) return;
     const tick = () => {
       const now = Date.now();
-      const buf = minuteBuf.current;
+      const buf = buffersFor(product).minutes;
       const newest = buf.size > 0 ? Math.max(...buf.keys()) : null;
       if (newest !== null) {
         const cutoff = newest - BUFFER_SECONDS;
@@ -289,15 +339,24 @@ export function useStructureLive(
         .sort((a, b) => a[0] - b[0])
         .map(([t, v]) => ({ t, hi: v.hi, lo: v.lo }));
       const computed = computeSessionRanges(sessions, bars, now, marketOpen);
-      setRanges(computed.rows);
-      setFallbackDate(computed.fallback ? tradeDateLabel(computed.dayStartS) : null);
+      patchSnapshot(product, {
+        ranges: computed.rows,
+        fallbackDate: computed.fallback ? tradeDateLabel(computed.dayStartS) : null,
+      });
       setNowMs(now);
     };
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [enabled, sessions, marketOpen]);
+  }, [enabled, product, sessions, marketOpen]);
 
   if (!enabled) return EMPTY;
-  return { vp, cobBlocks, reactions, sessions: ranges, sessionsFallbackDate: fallbackDate, nowMs };
+  return {
+    vp: snap.vp,
+    cobBlocks: snap.cobBlocks,
+    reactions: snap.reactions,
+    sessions: snap.ranges,
+    sessionsFallbackDate: snap.fallbackDate,
+    nowMs,
+  };
 }

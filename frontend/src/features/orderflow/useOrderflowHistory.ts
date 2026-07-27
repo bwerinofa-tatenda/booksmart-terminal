@@ -17,12 +17,18 @@
  * all six domains permanently and the page fell back to whatever the live/replay ring
  * happened to hold. Measured on 2026-07-26: not one tape-domain `get_history` reached
  * the server on any product (operator item 7).
+ *
+ * The result lives in `orderflowHistoryCache`, keyed `{product}|{since}-{before}`, NOT
+ * in local component state: the rail navigates with `<Link>`, so leaving EVENTS threw
+ * six domains of paging away and every return re-paged them behind an empty tape
+ * (operator 2026-07-27, U17).
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useDataSource } from '../../app/dataSourceContext';
 import { isObject } from '../../lib/guard';
 import { historyRowKey, nextHistoryCursor, normalizeHistoryRows } from '../../lib/historyRow';
+import { createViewCache } from '../../lib/viewCache';
 import type { ProductId } from '../../products/registry';
 import type { ContractHistoryDomain } from '../../types/history';
 import type { DataSource } from '../../services/datasource/DataSource';
@@ -65,6 +71,10 @@ export interface OrderflowHistory {
 }
 
 const IDLE: RawResult = { rows: [], status: 'idle', truncated: false };
+
+/** Keyed `{product}|{since}-{before}`: cached LIVE rows must never satisfy a RANGE
+ *  mount, or the picker would look as though it had been ignored. */
+export const useOrderflowHistoryCache = createViewCache<RawResult>();
 
 /**
  * Page one domain older until an empty page, a page with no NEW rows, the five-page
@@ -128,16 +138,24 @@ export function useOrderflowHistory(
   enabled: boolean,
 ): OrderflowHistory {
   const ds = useDataSource();
-  const [result, setResult] = useState<RawResult>(IDLE);
+  const key = `${product}|${sinceS}-${beforeS}`;
+  const cached = useOrderflowHistoryCache((s) => s.entries[key]);
+  const result = cached ?? IDLE;
 
   useEffect(() => {
     if (!enabled) return; // disabled → return IDLE below, no fetch, no sync setState
     let aborted = false;
     const isAborted = () => aborted;
+    const setResult = (value: RawResult) => useOrderflowHistoryCache.getState().put(key, value);
     // Loading is entered on the WINDOW change, not per run: the gate may hold the fetch
     // until the handshake lands, and a reconnect re-hydrate must not flash the tiles
-    // back to `—` over rows that are still on screen.
-    setResult({ rows: [], status: 'loading', truncated: false });
+    // back to `—` over rows that are still on screen. Over a WARM cache it is not
+    // entered at all — blanking a remount is the cold reload the cache exists to
+    // remove — and the same flag decides whether a failure may repaint `error`, so a
+    // refresh that fails over rows already on screen leaves them there (U17, U12's rule).
+    // Read fresh, never off a closure — the effect outlives many cache writes.
+    const isCold = () => useOrderflowHistoryCache.getState().entries[key]?.status !== 'done';
+    if (isCold()) setResult({ rows: [], status: 'loading', truncated: false });
     const run = async () => {
       try {
         const pages = await Promise.all(
@@ -152,7 +170,7 @@ export function useOrderflowHistory(
         });
         setResult({ rows, status: 'done', truncated });
       } catch {
-        if (!aborted) setResult({ rows: [], status: 'error', truncated: false });
+        if (!aborted && isCold()) setResult({ rows: [], status: 'error', truncated: false });
       }
     };
     // D-H1: fire once connected, and again on every reconnect so a WS outage self-heals
@@ -162,7 +180,7 @@ export function useOrderflowHistory(
       aborted = true;
       stopGate();
     };
-  }, [ds, product, sinceS, beforeS, enabled]);
+  }, [ds, product, sinceS, beforeS, enabled, key]);
 
   // Normalize + merge + sort separately from the fetch so a decimals change (HELLO)
   // re-derives strings without re-paging.

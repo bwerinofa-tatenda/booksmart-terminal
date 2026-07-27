@@ -136,4 +136,42 @@ describe('useStructureLive — session-range bar seed', () => {
     expect(sydney?.status).toBe('CLOSED');
     expect(result.current.sessionsFallbackDate).toBe('2026-07-17');
   });
+
+  /**
+   * U17 (operator 2026-07-27: "struct loads afresh every time it is clicked on").
+   * The rail navigates with `<Link>`, so leaving STRUCT unmounts the hook.
+   */
+  it('a remount keeps the ranges through the 1s tick — snapshot AND buffer survive', async () => {
+    const ds = createFakeDataSource();
+    ds.setReply('get_bars', { bars: [bar(DAY_START, 100, 90), bar(DAY_START + 3600, 110, 95)] });
+    const a = renderHook(() => useStructureLive('gc', SESSIONS, false), { wrapper: wrapper(ds) });
+    await flush();
+    expect(a.result.current.sessions.find((s) => s.name === 'SYDNEY')?.high).toBe(110);
+    a.unmount();
+
+    // The remount's own seed answers with NOTHING, so anything rendered is the cache.
+    const empty = createFakeDataSource();
+    empty.setReply('get_bars', { bars: [] });
+    const b = renderHook(() => useStructureLive('gc', SESSIONS, false), { wrapper: wrapper(empty) });
+    expect(b.result.current.sessions.find((s) => s.name === 'SYDNEY')?.high).toBe(110); // first frame
+
+    // …and it SURVIVES the 1s tick. Caching only the rendered rows would show them for
+    // one frame and then have the clock recompute them from an empty minute buffer —
+    // which is why the buffers had to be hoisted out of the component too.
+    await flush();
+    expect(b.result.current.sessions.find((s) => s.name === 'SYDNEY')?.high).toBe(110);
+  });
+
+  it('a DIFFERENT product does not read the cached ranges', async () => {
+    const ds = createFakeDataSource();
+    ds.setReply('get_bars', { bars: [bar(DAY_START, 100, 90)] });
+    const a = renderHook(() => useStructureLive('gc', SESSIONS, false), { wrapper: wrapper(ds) });
+    await flush();
+    a.unmount();
+
+    const empty = createFakeDataSource();
+    empty.setReply('get_bars', { bars: [] });
+    const b = renderHook(() => useStructureLive('es', SESSIONS, false), { wrapper: wrapper(empty) });
+    expect(b.result.current.sessions.find((s) => s.name === 'SYDNEY')?.high).toBeNull();
+  });
 });

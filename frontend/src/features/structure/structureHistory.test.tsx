@@ -113,3 +113,64 @@ describe('P7 hydrate hooks consume the ISO real-backend shape', () => {
     expect(result.current.sessionLow).toBe(2640);
   });
 });
+
+/**
+ * U17 (operator 2026-07-27: "struct loads afresh every time it is clicked on"). The
+ * rail navigates with `<Link>`, so every return to STRUCT re-ran both reads behind an
+ * empty KeyLevels table and an empty profile.
+ */
+describe('P7 hydrate hooks — the tab-switch cache (U17)', () => {
+  const LEVEL_ROW = {
+    timestamp: new Date(1_780_000_000 * 1000).toISOString(),
+    price_zone: 2650, role: 'support', event_type: 'NEW_LEVEL',
+    avg_volume: 5000, persistence_pct: 0.8, distance_ticks: 5, zone_width_ticks: 3,
+  };
+  const VP_ROW = {
+    ts: '2026-07-14', instrument: 'GCQ6', poc: 2650, vah: 2655, val: 2645,
+    session_high: 2660, session_low: 2640, total_volume: 250000,
+    price_buckets: [{ price: 2650, volume: 100 }],
+  };
+
+  it('a KeyLevels remount renders the cached rows on the FIRST frame', async () => {
+    const ds = createFakeDataSource();
+    ds.setReply('get_history', { instrument: 'GCQ6', rows: [LEVEL_ROW] });
+    const a = renderHook(() => useKeyLevelHistory('gc'), { wrapper: wrapper(ds) });
+    await waitFor(() => expect(a.result.current.status).toBe('done'));
+    a.unmount(); // ← what <Link> does to the STRUCT page
+
+    // The remount's own read answers with NOTHING, so anything rendered is the cache.
+    const empty = createFakeDataSource();
+    const b = renderHook(() => useKeyLevelHistory('gc'), { wrapper: wrapper(empty) });
+    expect(b.result.current.status).toBe('done'); // first frame, not 'loading'
+    expect(b.result.current.rows).toHaveLength(1);
+    // …and the refresh really did run behind it — nothing was made lazier.
+    await waitFor(() => expect(empty.requests.some((r) => r.action === 'get_history')).toBe(true));
+  });
+
+  it('a VolumeProfile remount renders the cached bins on the FIRST frame', async () => {
+    const ds = createFakeDataSource();
+    ds.setReply('get_history', { instrument: 'GCQ6', rows: [VP_ROW] });
+    const a = renderHook(() => useVolumeProfileSnapshot('gc'), { wrapper: wrapper(ds) });
+    await waitFor(() => expect(a.result.current.status).toBe('done'));
+    a.unmount();
+
+    const empty = createFakeDataSource();
+    const b = renderHook(() => useVolumeProfileSnapshot('gc'), { wrapper: wrapper(empty) });
+    expect(b.result.current.status).toBe('done');
+    expect(b.result.current.bins).toHaveLength(1);
+    expect(b.result.current.poc).toBe(2650);
+  });
+
+  it('a DIFFERENT product does not read the cached rows', async () => {
+    const ds = createFakeDataSource();
+    ds.setReply('get_history', { instrument: 'GCQ6', rows: [LEVEL_ROW] });
+    const a = renderHook(() => useKeyLevelHistory('gc'), { wrapper: wrapper(ds) });
+    await waitFor(() => expect(a.result.current.status).toBe('done'));
+    a.unmount();
+
+    const empty = createFakeDataSource();
+    const b = renderHook(() => useKeyLevelHistory('es'), { wrapper: wrapper(empty) });
+    expect(b.result.current.status).toBe('loading');
+    expect(b.result.current.rows).toHaveLength(0);
+  });
+});

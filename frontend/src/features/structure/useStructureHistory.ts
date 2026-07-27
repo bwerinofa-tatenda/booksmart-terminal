@@ -9,12 +9,18 @@
  * Both coerce the real-backend ISO cursor (`timestamp`/`ts`) back to epoch seconds via
  * the shared `lib/historyRow` — never a hand-rolled parse (the P5/P6 dead-RANGE lesson).
  * Route/product change aborts the in-flight read (late replies are dropped).
+ *
+ * Both results live in a `viewCache` keyed by product rather than in local state: the
+ * rail navigates with `<Link>`, so every return to STRUCT re-ran both reads behind an
+ * empty KeyLevels table and an empty profile (operator 2026-07-27, U17). The reads
+ * still happen on every mount and every reconnect — they just no longer blank first.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useDataSource } from '../../app/dataSourceContext';
 import { finiteNumber, isArray, isObject } from '../../lib/guard';
 import { normalizeHistoryRows } from '../../lib/historyRow';
+import { createViewCache } from '../../lib/viewCache';
 import type { HistogramBin } from '../../components/micro/Histogram';
 import type { DataSource } from '../../services/datasource/DataSource';
 import { onEachConnect } from '../../services/datasource/connectionGate';
@@ -40,21 +46,30 @@ export interface KeyLevelHistory {
   status: HydrateStatus;
 }
 
+const KEY_LEVELS_COLD: KeyLevelHistory = { rows: [], status: 'loading' };
+
+export const useKeyLevelCache = createViewCache<KeyLevelHistory>();
+
 /** Hydrate + refresh the KeyLevels rows (ISO `timestamp` coerced to epoch). */
 export function useKeyLevelHistory(product: ProductId, enabled = true): KeyLevelHistory {
   const ds = useDataSource();
-  const [state, setState] = useState<KeyLevelHistory>({ rows: [], status: 'loading' });
+  const cached = useKeyLevelCache((s) => s.entries[product]);
 
   useEffect(() => {
     if (!enabled) return;
     let aborted = false;
+    const setState = (v: KeyLevelHistory) => useKeyLevelCache.getState().put(product, v);
+    // Read fresh, never off a closure — the 5-min refresh outlives many cache writes.
+    const isCold = () => useKeyLevelCache.getState().entries[product]?.status !== 'done';
     const run = async () => {
       try {
         const raw = await fetchRows(ds, product, 'liquidity_levels', KEY_LEVEL_LIMIT);
         if (aborted) return;
         setState({ rows: normalizeHistoryRows(raw, 'timestamp'), status: 'done' });
       } catch {
-        if (!aborted) setState({ rows: [], status: 'error' });
+        // A refresh that fails over rows already on screen leaves them there; only a
+        // hydrate with nothing to fall back on paints the error state (U17).
+        if (!aborted && isCold()) setState({ rows: [], status: 'error' });
       }
     };
     // Gate the initial hydrate on connected (D-H1) + re-hydrate on reconnect; the 5-min
@@ -68,7 +83,7 @@ export function useKeyLevelHistory(product: ProductId, enabled = true): KeyLevel
     };
   }, [ds, product, enabled]);
 
-  return state;
+  return cached ?? KEY_LEVELS_COLD;
 }
 
 export function parseBuckets(v: unknown): HistogramBin[] {
@@ -107,14 +122,20 @@ const EMPTY_VP_SNAPSHOT: Omit<VolumeProfileSnapshot, 'status'> = {
   sessionLow: null,
 };
 
+const VP_COLD: VolumeProfileSnapshot = { ...EMPTY_VP_SNAPSHOT, status: 'loading' };
+
+export const useVolumeProfileCache = createViewCache<VolumeProfileSnapshot>();
+
 /** Hydrate + refresh the newest persisted volume-profile snapshot's bins, date + levels. */
 export function useVolumeProfileSnapshot(product: ProductId, enabled = true): VolumeProfileSnapshot {
   const ds = useDataSource();
-  const [state, setState] = useState<VolumeProfileSnapshot>({ ...EMPTY_VP_SNAPSHOT, status: 'loading' });
+  const cached = useVolumeProfileCache((s) => s.entries[product]);
 
   useEffect(() => {
     if (!enabled) return;
     let aborted = false;
+    const setState = (v: VolumeProfileSnapshot) => useVolumeProfileCache.getState().put(product, v);
+    const isCold = () => useVolumeProfileCache.getState().entries[product]?.status !== 'done';
     const run = async () => {
       try {
         const raw = await fetchRows(ds, product, 'volume_profile', 1);
@@ -132,7 +153,7 @@ export function useVolumeProfileSnapshot(product: ProductId, enabled = true): Vo
           status: 'done',
         });
       } catch {
-        if (!aborted) setState({ ...EMPTY_VP_SNAPSHOT, status: 'error' });
+        if (!aborted && isCold()) setState({ ...EMPTY_VP_SNAPSHOT, status: 'error' });
       }
     };
     // Gate the initial hydrate on connected (D-H1) + re-hydrate on reconnect; the 5-min
@@ -146,5 +167,5 @@ export function useVolumeProfileSnapshot(product: ProductId, enabled = true): Vo
     };
   }, [ds, product, enabled]);
 
-  return state;
+  return cached ?? VP_COLD;
 }

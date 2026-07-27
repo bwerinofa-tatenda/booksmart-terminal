@@ -314,3 +314,101 @@ describe('useOrderflowHistory — D-H1 connection gate', () => {
     await waitFor(() => expect(requests.length).toBeGreaterThan(afterFirst));
   });
 });
+
+/**
+ * U17 (operator 2026-07-27: "events and struct load afresh every time they are clicked
+ * on"). The rail navigates with `<Link>`, so leaving EVENTS unmounts the page — six
+ * domains of paging thrown away, and every return re-paged them behind an empty tape.
+ * The reads still happen on every mount; they just no longer blank first.
+ */
+describe('useOrderflowHistory — the tab-switch cache (U17)', () => {
+  /** DS that can PARK its replies, so anything rendered while parked came from the cache. */
+  function pausableDs(): {
+    ds: DataSource;
+    count: () => number;
+    hold: () => void;
+    release: () => void;
+    fail: () => void;
+  } {
+    let parked: (() => void)[] | null = null;
+    let failing = false;
+    let count = 0;
+    const ds = {
+      subscribe: () => () => {},
+      request: ((_p: unknown, action: string, params?: Record<string, unknown>) => {
+        if (action !== 'get_history') return Promise.resolve({ instrument: 'GCQ6', rows: [] });
+        count++;
+        if (failing) return Promise.reject(new Error('backend down'));
+        const rows =
+          params?.domain === 'large_trades'
+            ? [{ ts: 1500, price: 2650, volume: 50, side: 'BUY', threshold: 30, trade_id: 'LT1' }]
+            : [];
+        const reply: unknown = { instrument: 'GCQ6', rows };
+        if (!parked) return Promise.resolve(reply);
+        return new Promise<unknown>((resolve) => parked?.push(() => resolve(reply)));
+      }) as DataSource['request'],
+      replaceTopics: (_p: unknown, topics: readonly ContractEventType[]) => Promise.resolve(topics),
+      connectionState: (): ConnectionSnapshot => ({ state: 'connected', since: 0, topics: [], lastError: null }),
+      destroy: () => {},
+    } as unknown as DataSource;
+    return {
+      ds,
+      count: () => count,
+      hold: () => (parked = []),
+      release: () => {
+        const q = parked ?? [];
+        parked = null;
+        for (const r of q) r();
+      },
+      fail: () => (failing = true),
+    };
+  }
+
+  it('a remount renders the cached rows on the FIRST frame — never a loading blank', async () => {
+    const first = pausableDs();
+    const a = renderHook(() => useOrderflowHistory('gc', 500, 3000, 1, true), { wrapper: wrap(first.ds) });
+    await waitFor(() => expect(a.result.current.status).toBe('done'));
+    expect(a.result.current.rows).toHaveLength(1);
+    a.unmount(); // ← what <Link> does to the EVENTS page
+
+    // The remount's own paging is PARKED, so anything rendered here is the cache.
+    const second = pausableDs();
+    second.hold();
+    const b = renderHook(() => useOrderflowHistory('gc', 500, 3000, 1, true), { wrapper: wrap(second.ds) });
+    expect(b.result.current.status).toBe('done'); // first frame, not 'loading'
+    expect(b.result.current.rows).toHaveLength(1);
+
+    // …and the refresh really is running behind that content — nothing was made lazier.
+    expect(second.count()).toBeGreaterThan(0);
+    act(() => second.release());
+    await waitFor(() => expect(b.result.current.rows).toHaveLength(1));
+  });
+
+  it('a DIFFERENT window does not read the cached rows — the picker must be obeyed', async () => {
+    const first = pausableDs();
+    const a = renderHook(() => useOrderflowHistory('gc', 500, 3000, 1, true), { wrapper: wrap(first.ds) });
+    await waitFor(() => expect(a.result.current.status).toBe('done'));
+    a.unmount();
+
+    const ranged = pausableDs();
+    ranged.hold();
+    const b = renderHook(() => useOrderflowHistory('gc', 100, 400, 1, true), { wrapper: wrap(ranged.ds) });
+    expect(b.result.current.status).toBe('loading');
+    expect(b.result.current.rows).toHaveLength(0);
+  });
+
+  it('a refresh that FAILS over a warm cache keeps the rows — no error repaint', async () => {
+    const first = pausableDs();
+    const a = renderHook(() => useOrderflowHistory('gc', 500, 3000, 1, true), { wrapper: wrap(first.ds) });
+    await waitFor(() => expect(a.result.current.status).toBe('done'));
+    a.unmount();
+
+    const dead = pausableDs();
+    dead.fail();
+    const b = renderHook(() => useOrderflowHistory('gc', 500, 3000, 1, true), { wrapper: wrap(dead.ds) });
+    await waitFor(() => expect(dead.count()).toBeGreaterThan(0)); // the failure DID happen…
+    await act(async () => undefined); // …let the rejection settle
+    expect(b.result.current.status).toBe('done'); // …and the operator still sees the tape
+    expect(b.result.current.rows).toHaveLength(1);
+  });
+});
