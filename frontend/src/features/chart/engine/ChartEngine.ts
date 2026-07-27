@@ -753,6 +753,16 @@ export class ChartEngine {
     const { hi, lo } = computeYRange(vb);
     const px2y = (v: number) => padT + ((hi - v) / (hi - lo)) * (H - padT - padB);
     const i2x = (i: number) => ((i + 0.5) / slots) * (W - gut);
+    // The inverses (drawing-tools spec §5). `hi`/`lo`/`padT`/`padB`/`slots` are
+    // draw-locals an overlay cannot reach, so the seam has to expose them; the
+    // crosshair price below is the same arithmetic and now calls this one copy.
+    const y2px = (y: number) => hi - ((y - padT) / (H - padT - padB)) * (hi - lo);
+    // EXACT inverse of `i2x`, so it returns a FRACTIONAL index. Deliberately not
+    // the same question as the crosshair's `handleMouseMove`, which floors
+    // `(x/plotW)·slots` to ask "which bar slot contains x" — half a slot away.
+    // Rounding here would re-snap a placed anchor to a bar centre, which is the
+    // error ruling 2C removed.
+    const x2i = (px: number) => (px / (W - gut)) * slots - 0.5;
 
     // ---- session shading (HELLO sessions; plan supersedes mockup bands) ----
     if (this.ov.sess && this.sessions.length > 0) {
@@ -837,6 +847,8 @@ export class ChartEngine {
       lo,
       px2y,
       i2x,
+      y2px,
+      x2i,
       vb,
       vo,
       colors: C,
@@ -961,7 +973,7 @@ export class ChartEngine {
         x.lineTo(W - gut, this.hoverY);
         x.stroke();
         x.setLineDash([]);
-        const hp = hi - ((this.hoverY - padT) / (H - padT - padB)) * (hi - lo);
+        const hp = y2px(this.hoverY);
         x.fillStyle = C.bg3;
         x.fillRect(W - gut + 2, this.hoverY - 8, 58, 16);
         x.strokeStyle = C.line;

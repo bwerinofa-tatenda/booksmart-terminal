@@ -740,3 +740,45 @@ describe('ChartEngine — seeded draw gate (P3 giant-candle suppression)', () =>
     expect(fillCount()).toBe(before); // no further candle fills
   });
 });
+
+/**
+ * The DrawContext inverses (drawing-tools spec §5). The drawing layer cannot
+ * compute them itself — `hi`/`lo`/`padT`/`padB`/`slots` are draw-locals.
+ */
+describe('ChartEngine — DrawContext inverses', () => {
+  function captureDc() {
+    const { engine } = makeEngine(800, 400);
+    let seen: import('./types').DrawContext | null = null;
+    engine.registerOverlay({ draw: (dc) => { seen = dc; } });
+    engine.setBars(
+      Array.from({ length: 10 }, (_, i) => ({
+        time: 1_704_067_200 + i * 300,
+        open: 100, high: 110, low: 90, close: 100, volume: 1, bidVolume: 0, askVolume: 0,
+      })),
+    );
+    engine.setView({ off: 0, cnt: 10 });
+    engine.draw();
+    if (!seen) throw new Error('overlay never drew');
+    return seen as import('./types').DrawContext;
+  }
+
+  it('y2px is the exact inverse of px2y', () => {
+    const dc = captureDc();
+    for (const y of [dc.padT, 150, 222.5, dc.H - dc.padB]) {
+      expect(dc.px2y(dc.y2px(y))).toBeCloseTo(y, 6);
+    }
+    expect(dc.y2px(dc.padT)).toBeCloseTo(dc.hi, 6); // top of the plot = the high
+  });
+
+  it('x2i is the exact inverse of i2x — and stays FRACTIONAL between bars', () => {
+    const dc = captureDc();
+    for (const i of [0, 3, 7.5]) expect(dc.x2i(dc.i2x(i))).toBeCloseTo(i, 6);
+
+    // Halfway between two bar centres must NOT resolve to a bar. Rounding here is
+    // the ±half-slot snap ruling 2C removed; at 800px/136 gutter that is ~3.3px,
+    // more than half the 6px hit tolerance.
+    const mid = (dc.i2x(3) + dc.i2x(4)) / 2;
+    expect(dc.x2i(mid)).toBeCloseTo(3.5, 6);
+    expect(Number.isInteger(dc.x2i(mid))).toBe(false);
+  });
+});

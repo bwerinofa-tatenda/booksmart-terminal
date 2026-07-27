@@ -184,6 +184,13 @@ export interface DrawContext {
   px2y: (v: number) => number;
   /** visible-bar index → x pixel (bar center). */
   i2x: (i: number) => number;
+  /** y pixel → price. Inverse of `px2y`; the crosshair chip reads the same one. */
+  y2px: (y: number) => number;
+  /** x pixel → FRACTIONAL visible-bar index. Exact inverse of `i2x` — NOT the
+   *  crosshair's slot-containment floor, which asks a different question and sits
+   *  half a slot away. Fractional on purpose: rounding it would re-snap a placed
+   *  drawing anchor to a bar centre (drawing-tools spec §3). */
+  x2i: (px: number) => number;
   /** visible bars slice. */
   vb: readonly MinuteBar[];
   /** first visible bar index in the full buffer (mockup `vo`). */

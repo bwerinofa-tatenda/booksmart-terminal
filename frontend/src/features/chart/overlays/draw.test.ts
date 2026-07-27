@@ -97,6 +97,8 @@ function dc(
     lo: 2000,
     px2y: (v) => v,
     i2x: (i) => i * 10,
+    y2px: (y) => y,
+    x2i: (px) => px / 10,
     vb: [bar(100), bar(200), bar(300)],
     vo: 0,
     colors: {

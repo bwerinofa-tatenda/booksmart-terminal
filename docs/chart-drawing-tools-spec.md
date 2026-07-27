@@ -219,10 +219,18 @@ and nothing is selected** — the default experience does not regress. ~30 lines
 is the *only* engine change.
 
 **`DrawContext` gains the two inverses.** The layer cannot compute them: `hi`/`lo`/`padT`/`padB`/
-`slots`/`GUT` live in the engine. Today only the forward maps are exposed, and the engine computes
-both inverses inline for the crosshair — price at `ChartEngine.ts:964`, index at `:443`. Adding
-`y2px(y)` and `x2i(x)` to `DrawContext` is an **extraction of arithmetic that already exists**, and it
-deletes the duplicate rather than adding a second copy.
+`slots`/`GUT` live in the engine. Only the forward maps were exposed.
+
+`y2px(y)` is a pure **extraction** — the crosshair price chip computed the identical expression inline
+(`ChartEngine.ts:964`) and now calls the one copy.
+
+⚠️ `x2i(px)` is **new arithmetic, not a dedup — the draft was wrong to imply otherwise.** The
+crosshair's index at `:443` looks like the same inverse but answers a different question: it floors
+`(x/plotW)·slots` to find *which slot contains x*, whereas `i2x(i) = ((i+0.5)/slots)·plotW` inverts to
+`(x/plotW)·slots − 0.5`. **Half a slot apart.** Merging them would have moved the crosshair onto the
+neighbouring bar across half of every slot. So `x2i` is its own function, returns a **fractional**
+index (rounding it would re-snap a placed anchor, the error §3 exists to remove), and
+`handleMouseMove` is left alone.
 
 **Tool mode is TRANSIENT.** `CursorMode = 'cross' | 'pointer'` is *persisted* in
 `chartSettings` (`store/chartSettings.ts:12`); adding `'draw'` there would boot the terminal into draw
