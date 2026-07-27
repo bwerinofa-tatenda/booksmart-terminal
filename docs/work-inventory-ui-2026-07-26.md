@@ -98,9 +98,10 @@ parallel.
 > **14 days the signals table holds ONLY invalidated rows** (ES 3, GC 4, zero in any other status),
 > so the chart's signal layer had been drawing nothing at all rather than merely hiding some pins.
 > **Nothing from the first batch is left open.**
-> 🔄 **REOPENED 2026-07-27 with a second batch — see Phase H.** Six operator observations off the
-> deployed build: two were questions (drawing tools, SVI staleness) and are answered there;
-> four are work. **U15 done** (`f86bdbb`, D77); **U16–U18 queued.**
+> 🔄 **REOPENED 2026-07-27 with a second batch — see Phase H, now also CLOSED.** Six operator
+> observations off the deployed build: two were questions (drawing tools, SVI staleness) and are
+> answered there; four were work and all four shipped — **U15** `f86bdbb` (D77), **U16** `54669c8`,
+> **U17** `17412e3` (D78), **U18** `5535d9f` (D79). Nothing from either batch is left open.
 
 #### ✅ U1 VERIFIED — 2026-07-26 22:50Z, ~50 min after the Sunday 22:00Z open
 
@@ -767,9 +768,9 @@ as a new one because they are the same surface and the same contract.
 | # | item | status |
 |---|---|---|
 | **U15** | Follow-through prints: achromatic star + drawn above the pins | ✅ **DONE** — `f86bdbb`, **D77** |
-| **U16** | Session shading labels overlap — shorten `SYDNEY` to `SYD` | ✅ **DONE** — `sessionBandLabel()` |
-| **U17** | EVENTS and STRUCT refetch on every click | ✅ **DONE** — `lib/viewCache.ts`, 4 hooks |
-| **U18** | Session Ranges shows nothing for CLOSED sessions | ✅ **DONE** — the guard could never pass for SYDNEY |
+| **U16** | Session shading labels overlap — shorten `SYDNEY` to `SYD` | ✅ **DONE** — `54669c8`, `sessionBandLabel()` |
+| **U17** | EVENTS and STRUCT refetch on every click | ✅ **DONE** — `17412e3`, **D78**, `lib/viewCache.ts` |
+| **U18** | Session Ranges shows nothing for CLOSED sessions | ✅ **DONE** — `5535d9f`, **D79**; the guard could never pass for SYDNEY |
 | **Q1** | "did the drawing tools work land properly?" | **answered — never built** |
 | **Q2** | "did the svi work land properly? it still looks stale" | **answered — not stale; the leg is not voting** |
 
