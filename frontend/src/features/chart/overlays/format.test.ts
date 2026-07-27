@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { MinuteBar } from '../engine/types';
-import { compactMagnitude, compactSigned, relativeRadius, roundToTick, visibleIndexForTs } from './format';
+import {
+  compactMagnitude,
+  compactSigned,
+  relativeRadius,
+  roundToTick,
+  tsToFracIndex,
+  visibleIndexForTs,
+} from './format';
 
 const bar = (time: number): MinuteBar => ({
   time,
@@ -54,6 +61,48 @@ describe('visibleIndexForTs', () => {
     expect(visibleIndexForTs(vb, 400)).toBe(-1); // start of the next (off-screen) bar → culled
     expect(visibleIndexForTs(vb, 999)).toBe(-1); // scrolled-back off-screen-right → culled
     expect(visibleIndexForTs([], 100)).toBe(-1);
+  });
+});
+
+/**
+ * The drawing anchor map (spec §3, ruling 2C). Its whole reason to exist is that
+ * `visibleIndexForTs` SNAPS, which is right for pins and wrong for a freehand mark.
+ */
+describe('tsToFracIndex', () => {
+  const vb = [bar(100), bar(200), bar(300)];
+
+  it('agrees with the snapping map exactly ON a bar', () => {
+    expect(tsToFracIndex(vb, 100)).toBe(0);
+    expect(tsToFracIndex(vb, 200)).toBe(1);
+    expect(tsToFracIndex(vb, 300)).toBe(2);
+  });
+
+  it('interpolates BETWEEN bars instead of snapping', () => {
+    expect(tsToFracIndex(vb, 150)).toBeCloseTo(0.5, 9);
+    expect(tsToFracIndex(vb, 275)).toBeCloseTo(1.75, 9);
+    expect(visibleIndexForTs(vb, 275)).toBe(1); // what the snap would have given
+  });
+
+  it('extrapolates past the ends — never −1, so a drawing clips instead of vanishing', () => {
+    expect(tsToFracIndex(vb, 400)).toBeCloseTo(3, 9); // one nominal bar past the last
+    expect(tsToFracIndex(vb, 999)).toBeCloseTo(8.99, 9);
+    expect(tsToFracIndex(vb, 50)).toBeCloseTo(-0.5, 9); // left of the first bar
+    expect(visibleIndexForTs(vb, 999)).toBe(-1); // the snap map culls both of those
+    expect(visibleIndexForTs(vb, 50)).toBe(-1);
+  });
+
+  it('interpolates across an uneven gap using the bracketing bars', () => {
+    // A session gap: [0, 60] then a jump to 600. The x axis compresses the gap,
+    // so a ts inside it belongs proportionally between the two bars either side.
+    const gapped = [bar(0), bar(60), bar(600)];
+    expect(tsToFracIndex(gapped, 330)).toBeCloseTo(1.5, 9);
+  });
+
+  it('degenerates safely: no bars, one bar, and a zero span', () => {
+    expect(tsToFracIndex([], 100)).toBe(0);
+    expect(tsToFracIndex([bar(100)], 130)).toBe(0); // no spacing known
+    expect(tsToFracIndex([bar(100)], 130, 60)).toBeCloseTo(0.5, 9); // tf spacing given
+    expect(tsToFracIndex([bar(100), bar(100)], 100)).toBe(1);
   });
 });
 

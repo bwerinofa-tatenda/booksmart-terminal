@@ -70,6 +70,53 @@ export function visibleIndexForTs(
   return lo;
 }
 
+/**
+ * The FRACTIONAL visible-slice index for `tsEpoch` — for the bar `i` containing it,
+ * `i + (ts − t_i)/(t_{i+1} − t_i)`. This is the DRAWING anchor map (spec §3);
+ * `visibleIndexForTs` above is left alone on purpose. Snapping to a bar centre is
+ * right for point marks (pins, prints) and wrong for a mark the operator placed by
+ * eye: `i2x` is index-linear, so the snap is a ±half-slot error at EVERY timeframe
+ * (~±3.7 px at a typical 150 slots across 1100 px) — more than half the 6 px hit
+ * tolerance, so the endpoint would land visibly away from where the pointer released.
+ *
+ * NEVER returns −1. Out of range it EXTRAPOLATES on the nearest known interval (or
+ * `fallbackSpacing`), so a drawing with one end off-screen clips at the pane edge
+ * instead of vanishing — a drawing that disappears when you pan is
+ * indistinguishable from a drawing you lost. Bars need not be evenly spaced: a ts
+ * inside a session gap interpolates across the two bars bracketing it, which is
+ * what the index-based x axis does with the gap anyway. `vb` is ascending by time.
+ */
+export function tsToFracIndex(
+  vb: readonly MinuteBar[],
+  tsEpoch: number,
+  fallbackSpacing = 0,
+): number {
+  const n = vb.length;
+  // No bars = no time axis. The draw pass bails before overlays run in that state.
+  if (n === 0) return 0;
+  if (n === 1) {
+    return fallbackSpacing > 0 ? (tsEpoch - vb[0].time) / fallbackSpacing : 0;
+  }
+  if (tsEpoch < vb[0].time) {
+    const span = vb[1].time - vb[0].time;
+    return span > 0 ? (tsEpoch - vb[0].time) / span : 0;
+  }
+  const last = vb[n - 1].time;
+  if (tsEpoch >= last) {
+    const span = last - vb[n - 2].time || fallbackSpacing;
+    return span > 0 ? n - 1 + (tsEpoch - last) / span : n - 1;
+  }
+  let lo = 0;
+  let hi = n - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (vb[mid].time <= tsEpoch) lo = mid;
+    else hi = mid - 1;
+  }
+  const span = vb[lo + 1].time - vb[lo].time;
+  return span > 0 ? lo + (tsEpoch - vb[lo].time) / span : lo;
+}
+
 /** Round a price to the product tick grid (stack/pull one-mark-per-tick-price). */
 export function roundToTick(price: number, tickSize: number): number {
   if (!(tickSize > 0)) return price;
