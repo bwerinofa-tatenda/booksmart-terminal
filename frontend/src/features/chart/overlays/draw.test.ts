@@ -28,9 +28,18 @@ function spyCtx() {
   const arcs: number[] = [];
   const texts: string[] = [];
   const moves: { x: number; y: number }[] = [];
+  // alpha captured at each fill() — the only way to see the D75 invalidated dim.
+  const fillAlphas: number[] = [];
+  const alphaStack: number[] = [];
   let rects = 0;
   const ctx = {
     beginPath() {},
+    save() {
+      alphaStack.push((this as { globalAlpha?: number }).globalAlpha ?? 1);
+    },
+    restore() {
+      (this as { globalAlpha: number }).globalAlpha = alphaStack.pop() ?? 1;
+    },
     arc(_x: number, _y: number, r: number) {
       arcs.push(r);
     },
@@ -42,7 +51,9 @@ function spyCtx() {
     },
     lineTo() {},
     closePath() {},
-    fill() {},
+    fill() {
+      fillAlphas.push((this as { globalAlpha?: number }).globalAlpha ?? 1);
+    },
     stroke() {},
     fillText(t: string) {
       texts.push(t);
@@ -50,6 +61,7 @@ function spyCtx() {
     fillStyle: '',
     strokeStyle: '',
     lineWidth: 0,
+    globalAlpha: 1,
     font: '',
     textAlign: '',
   };
@@ -58,6 +70,10 @@ function spyCtx() {
     arcs,
     texts,
     moves,
+    fillAlphas,
+    get alpha() {
+      return ctx.globalAlpha;
+    },
     get rects() {
       return rects;
     },
@@ -316,7 +332,7 @@ describe('pins overlay (glyph map)', () => {
       absorption: [{ ts: 150, price: 2650, side: 'B', volume: 100 }],
       sweeps: [],
       reactions: [],
-      signals: [{ ts: 250, price: 2651, dir: 'B' }],
+      signals: [{ ts: 250, price: 2651, dir: 'B', invalidated: false }],
       gear: pinsGear({ sweeps: false, reactions: false }),
     })).draw(dc(s.ctx, { pins: true }));
     expect(s.rects).toBe(1); // one absorption square
@@ -331,7 +347,7 @@ describe('pins overlay (glyph map)', () => {
       absorption: [],
       sweeps: [],
       reactions: [],
-      signals: [{ ts: 250, price: 2651, dir: 'B' }],
+      signals: [{ ts: 250, price: 2651, dir: 'B', invalidated: false }],
       gear: pinsGear(),
     })).draw(dc(buy.ctx, { pins: true }));
     expect(buy.moves[0].y).toBe(2651 - 8); // up-arrow apex ABOVE the price
@@ -341,10 +357,50 @@ describe('pins overlay (glyph map)', () => {
       absorption: [],
       sweeps: [],
       reactions: [],
-      signals: [{ ts: 250, price: 2651, dir: 'S' }],
+      signals: [{ ts: 250, price: 2651, dir: 'S', invalidated: false }],
       gear: pinsGear(),
     })).draw(dc(sell.ctx, { pins: true }));
     expect(sell.moves[0].y).toBe(2651 + 8); // down-arrow apex BELOW the price
+  });
+
+  // D75 — an INVALIDATED signal is DIMMED, not hidden. Before this it was dropped in
+  // useOverlayData, which left the chart with no renderable pin at all for weeks on end
+  // (126 INVALIDATED vs 122 ACTIVE at the time of the ruling).
+  describe('INVALIDATED signal pins (D75)', () => {
+    const oneSignal = (invalidated: boolean) => ({
+      absorption: [],
+      sweeps: [],
+      reactions: [],
+      signals: [{ ts: 250, price: 2651, dir: 'B' as const, invalidated }],
+      gear: pinsGear(),
+    });
+
+    it('draws the SAME glyph at the same anchor — only the alpha differs', () => {
+      const live = spyCtx();
+      makePinsOverlay(() => oneSignal(false)).draw(dc(live.ctx, { pins: true }));
+      const dead = spyCtx();
+      makePinsOverlay(() => oneSignal(true)).draw(dc(dead.ctx, { pins: true }));
+
+      expect(dead.moves).toEqual(live.moves); // same arrow, same apex
+      expect(live.fillAlphas).toEqual([1]);
+      expect(dead.fillAlphas).toEqual([0.35]);
+    });
+
+    it('restores alpha after each pin — a dead pin cannot dim what draws next', () => {
+      const s = spyCtx();
+      makePinsOverlay(() => ({
+        absorption: [],
+        sweeps: [],
+        reactions: [],
+        signals: [
+          { ts: 250, price: 2651, dir: 'B', invalidated: true },
+          { ts: 250, price: 2652, dir: 'S', invalidated: false },
+        ],
+        gear: pinsGear(),
+      })).draw(dc(s.ctx, { pins: true }));
+      expect(s.fillAlphas).toEqual([0.35, 1]); // dim is per-pin, not sticky
+      expect(s.alpha).toBe(1); // and the shared pass gets alpha=1 handed back
+    });
   });
 });
 

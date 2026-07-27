@@ -63,7 +63,7 @@ describe('applySignalUpdate (pinned reducer)', () => {
       updateType: 'REVERSED',
       targetIndex: null,
     });
-    expect(out.status).toBe('INVALIDATED'); // moves out of ACTIVE; chart pin filtered like INVALIDATED
+    expect(out.status).toBe('INVALIDATED'); // moves out of ACTIVE; chart pin dimmed like INVALIDATED
     expect(warn).not.toHaveBeenCalled(); // REVERSED is a KNOWN update_type, not the warn default
   });
 

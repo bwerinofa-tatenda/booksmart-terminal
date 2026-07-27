@@ -26,6 +26,9 @@ export interface PinsState {
 }
 
 const STATIC_PX = 8;
+/** Alpha for an INVALIDATED signal arrow (D75). Same glyph, same anchor, same
+ *  color — only the opacity says "this call is dead". */
+const INVALID_ALPHA = 0.35;
 
 export function makePinsOverlay(getState: () => PinsState): Overlay {
   return {
@@ -109,7 +112,9 @@ function drawReactionPins(dc: DrawContext, pins: readonly ReactionPinLive[]): vo
 
 /** signal — direction arrow: BUY = up-arrow (▲, bull), SELL = down-arrow (▼, bear).
  *  Same STATIC_PX size + centered (X,Y) anchor + bg-stroke as the retired circle,
- *  so hit-testing / positioning is unchanged (P9 supplies the price). */
+ *  so hit-testing / positioning is unchanged (P9 supplies the price).
+ *  An INVALIDATED signal draws the SAME arrow at INVALID_ALPHA (D75) — save/restore
+ *  around it so the shared post-price pass hands the next overlay alpha=1 back. */
 function drawSignalPins(dc: DrawContext, pins: readonly SignalPinLive[]): void {
   const { ctx: x, vb, colors: C, px2y, i2x } = dc;
   const s = STATIC_PX;
@@ -118,6 +123,10 @@ function drawSignalPins(dc: DrawContext, pins: readonly SignalPinLive[]): void {
     if (idx < 0) continue;
     const X = i2x(idx);
     const Y = px2y(p.price);
+    if (p.invalidated) {
+      x.save();
+      x.globalAlpha = INVALID_ALPHA;
+    }
     x.beginPath();
     if (p.dir === 'B') {
       // up arrow (▲) — apex up, base down.
@@ -136,5 +145,6 @@ function drawSignalPins(dc: DrawContext, pins: readonly SignalPinLive[]): void {
     x.lineWidth = 1.5;
     x.strokeStyle = C.bg;
     x.stroke();
+    if (p.invalidated) x.restore();
   }
 }

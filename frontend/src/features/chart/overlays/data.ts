@@ -96,6 +96,10 @@ export interface SignalPinLive {
   ts: number;
   price: number;
   dir: 'B' | 'S';
+  /** Terminal-INVALIDATED: still drawn, at reduced alpha (D75). The chart is the
+   *  record of what was called and how it resolved, so an invalidated call is
+   *  de-emphasised rather than erased. */
+  invalidated: boolean;
 }
 
 const KEY_LEVEL_CAP = 48;

@@ -253,17 +253,23 @@ export function useOverlayData(
     // The store fires on EVERY product's signal event, but this chart only cares about
     // THIS product's pins: re-derive, and skip the assign + redraw when the derived pin
     // set is identical to the last applied one (a sibling product's SIGNAL_UPDATED, or a
-    // target-only change that leaves ts/price/dir untouched, must not force a redraw —
-    // chartPerf's 0-re-render/1-draw contract). Pins render only ts/price/dir (pins.ts),
-    // so that triple is the full visual identity key.
+    // target-only change that leaves ts/price/dir/invalidated untouched, must not force a
+    // redraw — chartPerf's 0-re-render/1-draw contract). Pins render ts/price/dir and the
+    // invalidated alpha (pins.ts), so those four are the full visual identity key — the
+    // ACTIVE→INVALIDATED flip changes the pixels and MUST get through this gate (D75).
     let lastSignalsKey: string | null = null;
     const syncSignals = () => {
       const pins: SignalPinLive[] = [];
       for (const s of getSignalsFor(product)) {
-        if (s.entryPrice === null || s.timestamp === null || s.status === 'INVALIDATED') continue;
-        pins.push({ ts: s.timestamp, price: s.entryPrice, dir: s.signalType === 'SHORT' ? 'S' : 'B' });
+        if (s.entryPrice === null || s.timestamp === null) continue;
+        pins.push({
+          ts: s.timestamp,
+          price: s.entryPrice,
+          dir: s.signalType === 'SHORT' ? 'S' : 'B',
+          invalidated: s.status === 'INVALIDATED',
+        });
       }
-      const key = pins.map((p) => `${p.ts}:${p.price}:${p.dir}`).join('|');
+      const key = pins.map((p) => `${p.ts}:${p.price}:${p.dir}:${p.invalidated ? 1 : 0}`).join('|');
       if (key === lastSignalsKey) return; // no change to this product's pin set → no redraw
       lastSignalsKey = key;
       data.signals = pins;
