@@ -265,14 +265,34 @@ def test_nq_template_key_values():
 
 def test_options_poll_phase_offset_separates_es_and_nq():
     """ES and NQ are the two polling (CBOE) products and boot together, so they must
-    not share a poll phase — see ``options_fetch`` in main.py. Asserted against the
-    ``-default.yaml`` files because those are what ``load_product_template`` reads.
+    not share a poll phase — see ``options_fetch`` in main.py.
+
+    Resolved THROUGH THE PROFILE, deliberately. An earlier version of this test read
+    ``{product}-default.yaml`` directly and passed while the live NQ process still
+    polled on phase 0: ``main.py`` builds its template from ``profile.instance.template``,
+    which for ES/NQ is the ``-draft.yaml`` file, whereas ``-default.yaml`` is a generated
+    copy that only ``load_product_template`` (prompt_builder) reads. Asserting on the
+    file the runtime does NOT read is how a config fix ships inert, so the test starts
+    from the same place the process does.
     """
-    es = load_template("config/templates/es-default.yaml")
-    nq = load_template("config/templates/nq-default.yaml")
+    es = load_template(load_profile("config/profiles/es-draft.yaml").instance.template)
+    nq = load_template(load_profile("config/profiles/nq-draft.yaml").instance.template)
 
     assert es.options_engine.fetch_phase_offset_min is None  # ES holds phase 0
     assert nq.options_engine.fetch_phase_offset_min == 10
+
+
+def test_default_templates_mirror_the_runtime_options_engine():
+    """``{product}-default.yaml`` is a generated copy of ``-draft.yaml`` and its own
+    header says "keep in sync". Nothing enforced that, so the two could disagree about
+    the poll cadence — and the copy is what the prompt builder reads. Pin the whole
+    section rather than one key, since any future divergence has the same shape.
+    """
+    for draft, default in (
+        ("config/templates/es-draft.yaml", "config/templates/es-default.yaml"),
+        ("config/templates/nq-draft.yaml", "config/templates/nq-default.yaml"),
+    ):
+        assert load_template(draft).options_engine == load_template(default).options_engine
 
 
 def test_draft_profiles_load_observe_uoa_on():

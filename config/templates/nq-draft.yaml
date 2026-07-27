@@ -97,6 +97,13 @@ options_policy:                  # LIVE (§7 parameter table)
 
 options_engine:
   fetch_interval_min: 10         # [§7 — RTH-gated ±15min by the spec's rth_only; GC omits → default 30]
+  fetch_phase_offset_min: 10     # [2026-07-27 — ES and NQ boot from one compose up and polled on an
+                                 #  identical phase; a CBOE run is 4-7 min of GIL-bound compute, and the
+                                 #  overlap starved the NATS read path until the server cut the feed.
+                                 #  ES stays at phase 0; NQ polls this much later. Production runs a
+                                 #  20 min interval via OPTIONS_FETCH_INTERVAL_MIN, so 10 = half a
+                                 #  cycle. Must exceed ES's run length, and is taken modulo the
+                                 #  interval — at a full interval it would be no shift at all.]
 
 price_regime:                    # [30d empirical CDF seed 2026-06-14..07-14 NQU6; calibrate_regime_cdf.py at GC anchor-pcts; final-lock after soak]
   "5m":  { drift: 70.0, trend: 135.0 }
