@@ -4422,7 +4422,7 @@ async def main() -> None:
     async def on_feed_reconnected(event: FeedReconnected):
         logger.info("Feed reconnected — resetting indicator state (warm-up until %s)", event.warm_up_until)
         monitoring.record_feed_reconnect()
-        reset_market_runtime_state()
+        reset_market_runtime_state(feed_gap=True)
         if bar_feed is not None:
             asyncio.create_task(_heal_bars_on_reconnect())
 
@@ -5116,7 +5116,10 @@ async def main() -> None:
     _broadcast_sentinel = os.path.join(settings.data_root, ".market_closed_sent")
 
     def reset_market_runtime_state(
-        reason: str | None = "reconnect", *, clear_delta_windows: bool = True
+        reason: str | None = "reconnect",
+        *,
+        clear_delta_windows: bool = True,
+        feed_gap: bool = False,
     ) -> None:
         nonlocal latest_hedging_event, latest_svi_update
         order_book.clear()
@@ -5133,7 +5136,18 @@ async def main() -> None:
         # The genuine session boundary still calls reset_session() from the
         # 21:00/22:00 UTC cron, and a contract roll calls it too.
         svi.on_feed_gap()
-        delta.reset_session(clear_windows=clear_delta_windows)
+        # Same argument as the SVI line above, applied to delta (#117). A
+        # reconnect was classifying itself as a session end and wiping every
+        # timeframe deque: measured 2026-07-27, GC's 8h window held 14,948
+        # trades before a NATS blip and restarted at 1, still only 373 half an
+        # hour later. The 8h delta then reads over 25 minutes of tape for the
+        # next 8 hours. Note the inversion this fixes — the SCHEDULED hour-long
+        # CME break already preserved the windows (clear_delta_windows=False
+        # below), while a 10-second network blip cleared them.
+        if feed_gap:
+            delta.on_feed_gap()
+        else:
+            delta.reset_session(clear_windows=clear_delta_windows)
         heatmap.reset_session()
         level_reaction_monitor.reset()
         absorption.reset_session()

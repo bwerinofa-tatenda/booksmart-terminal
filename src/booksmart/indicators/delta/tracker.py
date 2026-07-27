@@ -508,6 +508,40 @@ class DeltaTracker:
         self._session_sell_volume = 0
         logger.info("DeltaTracker session reset")
 
+    def on_feed_gap(self) -> None:
+        """Retain every accumulator across a feed gap, and log what survived.
+
+        A reconnect interrupts the trade tape without ending the session, so
+        nothing here is invalidated by it:
+
+        * The timeframe deques hold CLOSED one-second buckets. Each is a
+          historical fact that the gap does not revise, and the deques trim by
+          time, so the outage reads as a hole in the window — which is what it
+          was. Clearing them turns "most of the window plus a hole" into
+          nothing, which is strictly less true.
+        * The in-flight bucket is already complete. Unlike SVI's VOLUME-keyed
+          buckets — where an open one really does straddle a gap and must be
+          dropped (see ``SVITracker.on_feed_gap``) — these are keyed on the
+          wall-clock second, so every trade in the open bucket landed before
+          the gap and the next trade, being in a later second, flushes it
+          through the normal ``on_trade`` path.
+        * Session CVD is a running total for a session that has not ended.
+          ``session_monitor`` owns its scoping and resets it on the killzone
+          boundary; zeroing it here desynchronises it from the killzone.
+
+        Contrast ``reset_session()``, which a genuine session boundary still
+        calls, and ``reset()``, which a contract roll calls: there the prior
+        tape belongs to another session or another instrument and must not
+        carry over.
+        """
+        retained = max((len(state.buckets) for state in self._states.values()), default=0)
+        logger.info(
+            "DeltaTracker feed gap — state retained (%d buckets in the widest window, "
+            "session_cvd=%+d)",
+            retained,
+            self._session_cvd,
+        )
+
     def reset_session_cvd(self, session: str = "") -> None:
         """Reset the killzone-window CVD on a 4-session (SYDNEY/ASIA/LONDON/NEW_YORK)
         boundary. Deliberately does NOT touch ``_full_session_cvd`` — the
