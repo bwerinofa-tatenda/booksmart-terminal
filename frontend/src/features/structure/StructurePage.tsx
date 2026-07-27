@@ -1,10 +1,12 @@
 /**
  * StructurePage (§5 P7) — the Structure dashboard: sticky SummaryStrip (POC / VA /
- * NEAREST LVL / RANGE + the killzone chip) over the 12-col grid. TWO modules:
- * KeyLevels 7 down the left, VolumeProfile 5 on the right with SESSION RANGES in its
- * lower region (the operator dropped the LevelReactions list 2026-07-26 —
- * LEVEL_REACTION frames are still consumed, as the KeyLevels NAKED cross-reference —
- * and folded Session Ranges into the profile card rather than leave it a slot).
+ * NEAREST LVL / RANGE + the killzone chip) over the 12-col grid. THREE modules:
+ * KeyLevels 7 down BOTH rows of the left column, VolumeProfile 5 and SessionRanges 5
+ * stacked on the right. The LevelReactions list is gone (operator 2026-07-26) —
+ * LEVEL_REACTION frames are still consumed, as the KeyLevels NAKED cross-reference.
+ *
+ * Session Ranges spent 2026-07-27 nested inside the profile card (9cc2f32) and is a
+ * card again by operator ruling the same day.
  *
  * `useStructureLive` feeds the live surfaces + strip; `useKeyLevelHistory` /
  * `useVolumeProfileSnapshot` hydrate the two persisted surfaces (§4.9). Key levels
@@ -23,6 +25,7 @@ import type { ProductId } from '../../products/registry';
 import type { SessionSpec } from '../../types/hello';
 import { buildKeyLevels, nearestLevel } from './keyLevels';
 import { KeyLevelsModule } from './modules/KeyLevelsModule';
+import { SessionRangesModule } from './modules/SessionRangesModule';
 import { VolumeProfileModule } from './modules/VolumeProfileModule';
 import { useKeyLevelHistory, useVolumeProfileSnapshot } from './useStructureHistory';
 import { useStructureLive } from './useStructureLive';
@@ -90,22 +93,18 @@ function StructureDashboard({ product }: { product: ProductId }) {
           <Chip k="NEAREST LVL" goto="m-levels">
             {nearestChip}
           </Chip>
-          {/* SESSION RANGES moved INTO the profile card (2026-07-24 spec), so the
-              chip's scroll target moved with it — `m-ranges` no longer exists. */}
-          <Chip k="RANGE" goto="m-profile">
+          <Chip k="RANGE" goto="m-ranges">
             {rangeChip}
           </Chip>
           <KillzoneChip key={product} />
         </SummaryStrip>
         <div className="grid">
           <KeyLevelsModule rows={keyLevels} status={keyHistory.status} nowMs={live.nowMs} decimals={decimals} />
-          <VolumeProfileModule
-            product={product}
-            vp={vp}
-            snapshot={snapshot}
-            decimals={decimals}
+          <VolumeProfileModule product={product} vp={vp} snapshot={snapshot} decimals={decimals} />
+          <SessionRangesModule
             sessions={live.sessions}
-            sessionsFallbackDate={live.sessionsFallbackDate}
+            fallbackDate={live.sessionsFallbackDate}
+            decimals={decimals}
           />
         </div>
       </div>

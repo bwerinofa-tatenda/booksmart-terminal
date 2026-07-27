@@ -1,20 +1,27 @@
 /**
- * SessionRangesTable — the 4 HELLO sessions of a trading day with client-computed
- * HIGH/LOW/RANGE/DELTA from the 1-min buffer. STATUS = LIVE (accent dot) / CLOSED /
- * UPCOMING (muted). DELTA is the session's signed VOLUME delta (buy − sell), the
- * sense "delta" carries everywhere else in the app — not a price change.
+ * SessionRangesModule (#m-ranges, span 5) — the 4 HELLO sessions of a trading day with
+ * client-computed HIGH/LOW/RANGE/DELTA from the 1-min buffer. STATUS = LIVE (accent
+ * dot) / CLOSED / UPCOMING (muted). DELTA is the session's signed VOLUME delta
+ * (buy − sell), the sense "delta" carries everywhere else in the app — not a price
+ * change. No detail route.
  *
- * This is a plain table, NOT a ModuleCard: the operator's 2026-07-24 spec moves it
- * into the lower region of the Volume Profile card, and cards do not nest. It has no
- * collapse toggle and no detail route of its own — it collapses with its host.
+ * This is a ModuleCard again as of 2026-07-27. 9cc2f32 demoted it to a plain table in
+ * the Volume Profile card's lower region; the operator has ruled it back to a card of
+ * its own. As a card it regains what nesting cost it: its own collapse toggle and
+ * persisted collapse key (nested, it could only collapse WITH the profile), its own
+ * `#m-ranges` anchor for the strip's RANGE chip, and the fallback date as a header
+ * badge instead of text spliced into a heading.
  *
  * `fallbackDate` is set only when the rows are NOT the current trading day (nothing
- * has traded today). It is rendered beside the heading rather than as a card badge,
- * so a weekend reader is still never left to assume the ranges are today's.
+ * has traded today) — the header then names the trade date they ARE, so a weekend
+ * reader is never left to assume the ranges are today's.
  */
 
 import type { ReactNode } from 'react';
+import { Badge } from '../../../components/Badge';
 import { DataTable, type DataTableColumn } from '../../../components/DataTable';
+import { EmptyState } from '../../../components/EmptyState';
+import { ModuleCard } from '../../../components/ModuleCard';
 import { fmtDeltaCompact, fmtPrice } from '../../../products/format';
 import type { SessionRangeRow, SessionStatus } from '../sessionRanges';
 
@@ -46,7 +53,7 @@ function statusCell(status: SessionStatus): ReactNode {
   return <span className="low">CLOSED</span>;
 }
 
-export function SessionRangesTable({
+export function SessionRangesModule({
   sessions,
   fallbackDate,
   decimals,
@@ -67,16 +74,17 @@ export function SessionRangesTable({
   }));
 
   return (
-    <div className="ss-block">
-      <div className="vp-asof">
-        SESSION RANGES
-        {fallbackDate !== null && <span className="ss-asof num"> · {fallbackDate}</span>}
-      </div>
+    <ModuleCard
+      title="SESSION RANGES"
+      moduleId="ranges"
+      span={5}
+      badge={fallbackDate === null ? undefined : <Badge variant="neut" className="muted num">{fallbackDate}</Badge>}
+    >
       {sessions.length === 0 ? (
-        <div className="ss-wait low">waiting for session data</div>
+        <EmptyState title="waiting for session data" description="sessions populate once HELLO arrives" />
       ) : (
         <DataTable columns={COLUMNS} rows={rows} rowKey={(r) => String(r.session)} />
       )}
-    </div>
+    </ModuleCard>
   );
 }

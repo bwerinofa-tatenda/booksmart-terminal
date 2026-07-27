@@ -64,22 +64,49 @@ describe('StructurePage summary strip — closed-market snapshot seed (round-3 F
     expect(strip.queryByText('2645.0–2655.0')).toBeNull();
   });
 
-  // Operator 2026-07-26: the Level Reactions list is gone from the dashboard and
-  // Session Ranges takes its place under Volume Profile.
-  it('renders TWO modules — key levels and volume profile, with session ranges inside the latter — and no reactions list', async () => {
+  // Operator 2026-07-26: the Level Reactions list is gone from the dashboard.
+  // Operator 2026-07-27: Session Ranges is a card of its own again (reversing 9cc2f32,
+  // which nested it in the profile card).
+  it('renders THREE grid modules — key levels, volume profile, session ranges — and no reactions list', async () => {
     const ds = createFakeDataSource();
     const { container } = renderShell(<StructurePage />, { ds, product });
     await flush();
 
     expect(container.querySelector('#m-levels')).not.toBeNull();
     expect(container.querySelector('#m-profile')).not.toBeNull();
-    // Session ranges moved INTO the profile card (2026-07-24 spec) — no slot of its own.
-    expect(container.querySelector('#m-ranges')).toBeNull();
-    expect(container.querySelector('#m-profile .ss-block')).not.toBeNull();
+    // A GRID child, not a descendant of the profile card — the distinction the
+    // regression turned on, so assert the parent rather than mere presence.
+    expect(container.querySelector('.grid > #m-ranges')).not.toBeNull();
+    expect(container.querySelector('#m-profile #m-ranges')).toBeNull();
+    expect(container.querySelector('#m-profile')?.textContent).not.toContain('SESSION RANGES');
     expect(container.querySelector('#m-reactions')).toBeNull();
-    expect(container.querySelectorAll('.grid > .mod')).toHaveLength(2);
+    expect(container.querySelectorAll('.grid > .mod')).toHaveLength(3);
     // …and nothing links to the reactions detail route from here any more.
     expect(container.querySelector('a[href="/gc/structure/reactions"]')).toBeNull();
+  });
+
+  // `goto` is a click-handler closure over `getElementById`, not an attribute, so a
+  // chip pointing at an id that no longer exists fails SILENTLY — which is what 9cc2f32
+  // would have left behind either way. Drive the click and assert which element the
+  // scroll actually lands on.
+  it('clicking the RANGE chip scrolls to the session-ranges card', async () => {
+    const ds = createFakeDataSource();
+    const { container } = renderShell(<StructurePage />, { ds, product });
+    await flush();
+
+    const ranges = container.querySelector('#m-ranges') as HTMLElement;
+    const profile = container.querySelector('#m-profile') as HTMLElement;
+    const onRanges = vi.spyOn(ranges, 'scrollIntoView');
+    const onProfile = vi.spyOn(profile, 'scrollIntoView');
+
+    const chip = Array.from(container.querySelectorAll('.strip .chip')).find((c) =>
+      c.textContent?.includes('RANGE'),
+    ) as HTMLElement;
+    expect(chip).toBeDefined();
+    act(() => chip.click());
+
+    expect(onRanges).toHaveBeenCalled();
+    expect(onProfile).not.toHaveBeenCalled(); // where 9cc2f32 pointed it
   });
 
   it('the RANGE chip falls back to the newest CLOSED session when nothing is live', async () => {

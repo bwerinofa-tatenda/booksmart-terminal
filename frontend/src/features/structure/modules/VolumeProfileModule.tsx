@@ -5,9 +5,8 @@
  * `prior_day` + `hvns` kv from the LIVE event. Header badge "VA {pct}%". No snapshot →
  * EmptyState in the histogram area while the live kv still renders. Detail = day browser.
  *
- * SESSION RANGES sits in this card's lower region (operator spec 2026-07-24) rather
- * than holding a STRUCT grid slot of its own — the two describe the same day's tape,
- * and this card had the dead space.
+ * SESSION RANGES was hosted in this card's lower region between 9cc2f32 and 2026-07-27;
+ * the operator has ruled it back to a card of its own (`SessionRangesModule`).
  */
 
 import { Badge } from '../../../components/Badge';
@@ -16,10 +15,8 @@ import { ModuleCard } from '../../../components/ModuleCard';
 import { Histogram } from '../../../components/micro/Histogram';
 import { fmtCompact, fmtDeltaFull, fmtPrice } from '../../../products/format';
 import type { ProductId } from '../../../products/registry';
-import type { SessionRangeRow } from '../sessionRanges';
 import type { VpView } from '../useStructureLive';
 import type { VolumeProfileSnapshot } from '../useStructureHistory';
-import { SessionRangesTable } from './SessionRangesTable';
 
 /** A profile with fewer than this many positive-volume bins is not a meaningful
  *  distribution — it renders as a couple of stray blocks (the "buggy VP" the
@@ -42,15 +39,11 @@ export function VolumeProfileModule({
   vp,
   snapshot,
   decimals,
-  sessions,
-  sessionsFallbackDate,
 }: {
   product: ProductId;
   vp: VpView | null;
   snapshot: VolumeProfileSnapshot;
   decimals: number;
-  sessions: readonly SessionRangeRow[];
-  sessionsFallbackDate: string | null;
 }) {
   const dateLabel = snapshotDate(snapshot.date);
   const usableBins = snapshot.bins.filter((b) => Number.isFinite(b.volume) && b.volume > 0);
@@ -118,8 +111,6 @@ export function VolumeProfileModule({
           ))}
         </div>
       )}
-
-      <SessionRangesTable sessions={sessions} fallbackDate={sessionsFallbackDate} decimals={decimals} />
     </ModuleCard>
   );
 }
