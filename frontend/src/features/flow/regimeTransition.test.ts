@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import type { RegimeTimeframes } from '../../types/events';
+import type { RegimeDetectorAnchor, RegimeTimeframeKey, RegimeTimeframes } from '../../types/events';
 import {
   buildRegimeAnchors,
   fmtHold,
@@ -303,6 +303,100 @@ describe('buildRegimeAnchors — live label + how long held', () => {
   it('ignores rows for windows the detector does not monitor', () => {
     const anchors = buildRegimeAnchors([tx('PRICE', '4h', 'DRIFT_UP', 10)], ladder, NOW_MS);
     expect(anchors.map((a) => a.window)).not.toContain('4h');
+  });
+
+  /* ── live detector anchors (#109) ────────────────────────────────────────────────────
+   * Everything above pins the FALLBACK — what an older backend, which sends no anchors,
+   * still gets. These pin the preferred path.
+   */
+  describe('with the detector anchors on the frame', () => {
+    const anchor = (
+      axis: 'PRICE' | 'VOL',
+      window: RegimeTimeframeKey,
+      confirmed_label: string,
+      agoMin: number | null,
+    ): RegimeDetectorAnchor => ({
+      axis,
+      window,
+      confirmed_label,
+      label_started: agoMin === null ? null : NOW_S - agoMin * 60,
+    });
+
+    it('the detector start wins over the newest published row', () => {
+      const anchors = buildRegimeAnchors(
+        [tx('PRICE', '15m', 'DRIFT_UP', 300)],
+        ladder,
+        NOW_MS,
+        [anchor('PRICE', '15m', 'DRIFT_UP', 20)],
+      );
+      expect(fmtHold(find(anchors, 'PRICE', '15m').heldMinutes)).toBe('20m');
+    });
+
+    /**
+     * The residual this whole path exists to close (was D93). Both edges of an A→B→A flap
+     * were muted by the cooldown, so the newest PUBLISHED row is an arrival into the SAME
+     * label the ladder now shows — the history gate passes and the hold silently spans the
+     * flap. The detector stamped its last entry into A, so the live path reports it.
+     */
+    it('a fully-suppressed flap no longer overstates the hold', () => {
+      const rows = [tx('PRICE', '15m', 'DRIFT_UP', 180)]; // the pre-flap publication
+      const stale = buildRegimeAnchors(rows, ladder, NOW_MS);
+      expect(fmtHold(find(stale, 'PRICE', '15m').heldMinutes)).toBe('3h'); // the overstatement
+
+      const fixed = buildRegimeAnchors(rows, ladder, NOW_MS, [anchor('PRICE', '15m', 'DRIFT_UP', 9)]);
+      expect(fmtHold(find(fixed, 'PRICE', '15m').heldMinutes)).toBe('9m');
+    });
+
+    it('a pending streak withholds the hold rather than dating the incoming label', () => {
+      // The ladder already reads DRIFT_UP; the detector has not confirmed it yet, so its
+      // stamp still belongs to BALANCED. Crediting DRIFT_UP with it would be a fabrication.
+      const anchors = buildRegimeAnchors([], ladder, NOW_MS, [
+        anchor('PRICE', '15m', 'BALANCED', 240),
+      ]);
+      const a = find(anchors, 'PRICE', '15m');
+      expect(a.label).toBe('DRIFT_UP');
+      expect(a.heldMinutes).toBeNull();
+    });
+
+    it('a seeded anchor is "cannot be stated", not a fall back to history', () => {
+      // A restart reseeds the label. History still holds a matching row from the previous
+      // era, and using it would date the label from before the process that lost the start.
+      const anchors = buildRegimeAnchors(
+        [tx('PRICE', '15m', 'DRIFT_UP', 900)],
+        ladder,
+        NOW_MS,
+        [anchor('PRICE', '15m', 'DRIFT_UP', null)],
+      );
+      expect(find(anchors, 'PRICE', '15m').heldMinutes).toBeNull();
+    });
+
+    it('a pair absent from a non-empty array does not fall back either', () => {
+      // The detector is demonstrably live (it spoke for PRICE 15m), so a missing VOL 30m
+      // means it has nothing confirmed there — not that history should answer.
+      const anchors = buildRegimeAnchors(
+        [tx('VOL', '30m', 'ELEVATED', 45)],
+        ladder,
+        NOW_MS,
+        [anchor('PRICE', '15m', 'DRIFT_UP', 20)],
+      );
+      expect(find(anchors, 'VOL', '30m').label).toBe('ELEVATED');
+      expect(find(anchors, 'VOL', '30m').heldMinutes).toBeNull();
+    });
+
+    it('an EMPTY array is not a claim — history still answers', () => {
+      // The control: this is what an old backend sends, and it must be indistinguishable
+      // from the pre-#109 behaviour, or every hold vanishes the moment the two disagree.
+      const anchors = buildRegimeAnchors([tx('PRICE', '15m', 'DRIFT_UP', 47)], ladder, NOW_MS, []);
+      expect(fmtHold(find(anchors, 'PRICE', '15m').heldMinutes)).toBe('47m');
+    });
+
+    it('the LABEL still comes from the ladder, never from confirmed_label', () => {
+      const anchors = buildRegimeAnchors([], ladder, NOW_MS, [
+        anchor('PRICE', '1h', 'TRENDING_DOWN', 30),
+      ]);
+      expect(find(anchors, 'PRICE', '1h').label).toBe('BALANCED'); // the ladder's 1h rung
+      expect(find(anchors, 'PRICE', '1h').heldMinutes).toBeNull();
+    });
   });
 });
 

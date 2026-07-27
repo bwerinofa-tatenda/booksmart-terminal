@@ -635,3 +635,120 @@ async def test_vol_axis_not_monitored_on_15m():
         ladder.set("15m", row("BALANCED", "EXPANDED"))
         events.extend(await det.evaluate_minute(T(i)))
     assert events == []  # vol changes on 15m never produce events
+
+
+# 11. confirmed_anchors — the live label's start (#109) ------------------------
+
+
+def _anchor(det, axis: str, window: str) -> dict:
+    for a in det.confirmed_anchors():
+        if a["axis"] == axis and a["window"] == window:
+            return a
+    raise AssertionError(f"no anchor emitted for {axis} {window}")
+
+
+async def test_anchors_are_empty_before_the_first_read():
+    # "has not looked yet" must be distinguishable from "looked and cannot say".
+    det, _, _ = make_detector()
+    assert det.confirmed_anchors() == []
+
+
+async def test_a_seeded_label_reports_no_start():
+    det, ladder, _ = make_detector()
+    ladder.set_all(row("BALANCED", "QUIET"))
+    await det.evaluate_minute(T(0))
+    anchors = det.confirmed_anchors()
+    assert [(a["axis"], a["window"]) for a in anchors] == [
+        ("PRICE", "15m"),
+        ("PRICE", "30m"),
+        ("PRICE", "1h"),
+        ("VOL", "30m"),
+        ("VOL", "1h"),
+    ]
+    for a in anchors:
+        assert a["label_started"] is None, a
+    # NOT the seed minute: substituting it would report every label as freshly
+    # born on each boot, which is the opposite of what the hold is read for.
+    assert all(a["label_started"] != T(0).isoformat() for a in anchors)
+
+
+async def test_the_start_is_the_confirming_minute_not_the_first_of_the_streak():
+    det, ladder, _ = make_detector()
+    seq = [("BALANCED", "QUIET")] + [("DRIFT_UP", "QUIET")] * 3
+    events = await drive(det, ladder, seq)
+    assert len(events) == 1
+    a = _anchor(det, "PRICE", "15m")
+    assert a["confirmed_label"] == "DRIFT_UP"
+    assert a["label_started"] == T(3).isoformat()
+    # The streak opened at T(1); the label was not in force until it confirmed.
+    assert a["label_started"] != T(1).isoformat()
+
+
+async def test_a_pending_streak_leaves_the_anchor_on_the_outgoing_label():
+    # Why `confirmed_label` ships beside the stamp: for K-1 minutes the ladder
+    # already reads DRIFT_UP while the stamp still dates BALANCED. A consumer
+    # that renders the stamp against the ladder without checking would credit
+    # the incoming regime with the outgoing one's whole lifetime.
+    det, ladder, _ = make_detector()
+    events = await drive(det, ladder, [("BALANCED", "QUIET")] + [("DRIFT_UP", "QUIET")] * 3)
+    assert len(events) == 1  # confirmed at T(3)
+    events = await drive(det, ladder, [("BALANCED", "QUIET")] * 2, start=4)
+    assert events == []  # streak 1, 2 — still pending
+    a = _anchor(det, "PRICE", "15m")
+    assert a["confirmed_label"] == "DRIFT_UP"
+    assert a["label_started"] == T(3).isoformat()
+
+
+async def test_a_gap_reseed_drops_the_start_back_to_unknown():
+    det, ladder, _ = make_detector()
+    await drive(det, ladder, [("BALANCED", "QUIET")] + [("DRIFT_UP", "QUIET")] * 3)
+    assert _anchor(det, "PRICE", "15m")["label_started"] == T(3).isoformat()
+    # 2K NO-READ minutes, then a read: the recovery reseeds, and a seeded label
+    # has no honest start even though one was known a minute ago.
+    await drive(det, ladder, [(None, None)] * 6, start=4)
+    await drive(det, ladder, [("DRIFT_UP", "QUIET")], start=10)
+    a = _anchor(det, "PRICE", "15m")
+    assert a["confirmed_label"] == "DRIFT_UP"
+    assert a["label_started"] is None
+
+
+async def test_a_fully_suppressed_flap_moves_the_start_though_no_row_is_written():
+    """THE reason this method exists (D93 residual, #109).
+
+    A->B->A with both return edges muted by the cooldown: the ladder ends on A,
+    the newest PUBLISHED row is also an arrival into A, so a consumer
+    differencing that row's timestamp passes its own gate and reports one
+    unbroken regime across the flap. `_label_started` is assigned above the
+    cooldown gate, so it holds the LAST entry into A and reports the truth.
+    """
+    det, ladder, bus = make_detector()  # K=3, cooldown 600s
+    seq = [("BALANCED", "QUIET")]  # m0 seed  -> A
+    seq += [("DRIFT_UP", "QUIET")] * 3  # m1-3   -> B confirmed  (published)
+    seq += [("BALANCED", "QUIET")] * 3  # m4-6   -> A confirmed  (published)
+    seq += [("DRIFT_UP", "QUIET")] * 3  # m7-9   -> B confirmed  (SUPPRESSED)
+    seq += [("BALANCED", "QUIET")] * 3  # m10-12 -> A confirmed  (SUPPRESSED)
+    events = await drive(det, ladder, seq)
+
+    # Both flap edges repeat an edge published 6 minutes earlier, inside the
+    # 600s cooldown — so the record stops at m6 while the label kept moving.
+    assert len(events) == 2 and len(bus.published) == 2
+    newest_row = events[-1]
+    assert newest_row.new_label == "BALANCED" and newest_row.timestamp == T(6)
+
+    a = _anchor(det, "PRICE", "15m")
+    assert a["confirmed_label"] == "BALANCED"
+    assert a["label_started"] == T(12).isoformat()
+    # The whole point: it is NOT the newest published row's timestamp, which is
+    # what a history-derived hold would use — that reads 6 minutes too long.
+    assert a["label_started"] != newest_row.timestamp.isoformat()
+
+
+async def test_an_unread_window_is_omitted_rather_than_nulled():
+    det, ladder, _ = make_detector()
+    ladder.set("15m", row("BALANCED", "QUIET"))
+    ladder.set("30m", row(None, None))  # dark window
+    ladder.set("1h", row("BALANCED", "QUIET"))
+    await det.evaluate_minute(T(0))
+    pairs = [(a["axis"], a["window"]) for a in det.confirmed_anchors()]
+    assert ("PRICE", "30m") not in pairs and ("VOL", "30m") not in pairs
+    assert ("PRICE", "15m") in pairs and ("VOL", "1h") in pairs

@@ -22,12 +22,14 @@ import {
   parseCobBins,
   parseCobRegime,
   parseDeltaTimeframes,
+  parseRegimeAnchors,
   parseRegimeTimeframes,
 } from '../../types/guards';
 import type {
   CobBalance,
   CobRegime,
   DeltaTimeframes,
+  RegimeDetectorAnchor,
   RegimeTimeframes,
 } from '../../types/events';
 
@@ -72,6 +74,9 @@ export interface FlowLive {
   delta: DeltaTimeframes | null;
   svi: SviView | null;
   regime: RegimeTimeframes | null;
+  /** Rides on the SAME REGIME_UPDATE frame as `regime` (#109): per monitored pair, the
+   *  detector's confirmed label and when it began. `[]` on a backend that predates it. */
+  regimeAnchors: readonly RegimeDetectorAnchor[];
   cob: CobView | null;
   markers: readonly MarkerView[];
   killzone: string | null;
@@ -121,6 +126,7 @@ const EMPTY_FLOW_LIVE: FlowLive = {
   delta: null,
   svi: null,
   regime: null,
+  regimeAnchors: [],
   cob: null,
   markers: [],
   killzone: null,
@@ -153,6 +159,7 @@ export function useFlowLive(
   const [delta, setDelta] = useState<DeltaTimeframes | null>(null);
   const [svi, setSvi] = useState<SviView | null>(null);
   const [regime, setRegime] = useState<RegimeTimeframes | null>(null);
+  const [regimeAnchors, setRegimeAnchors] = useState<readonly RegimeDetectorAnchor[]>([]);
   const [cob, setCob] = useState<CobView | null>(null);
   const [markers, setMarkers] = useState<readonly MarkerView[]>([]);
   const [killzone, setKillzone] = useState<string | null>(null);
@@ -199,6 +206,9 @@ export function useFlowLive(
         if (!isObject(ev)) return;
         bumpAsOf(finiteNumber(ev.ts));
         setRegime(parseRegimeTimeframes(ev.timeframes));
+        // Set from the SAME frame as the ladder, so the anchor's `confirmed_label` gate is
+        // always compared against the ladder reading it was emitted with — never a stale one.
+        setRegimeAnchors(parseRegimeAnchors(ev.anchors));
       }),
       ds.subscribe(product, 'COB_SNAPSHOT', (ev) => {
         if (!isObject(ev)) return;
@@ -307,6 +317,7 @@ export function useFlowLive(
     delta,
     svi,
     regime,
+    regimeAnchors,
     cob,
     markers,
     killzone,

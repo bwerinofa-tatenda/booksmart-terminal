@@ -15,6 +15,7 @@ import {
   parseLadderBuckets,
   parsePriorDay,
   parseProductFacts,
+  parseRegimeAnchors,
   parseRegimeTimeframes,
   parseServerFacts,
 } from './guards';
@@ -131,5 +132,52 @@ describe('array guards — [] valid empty, non-array → null, bad elements skip
     expect(parseHvns(validHvns)?.length).toBeGreaterThan(0);
     expect(parseHvns([])).toEqual([]);
     for (const bad of [undefined, null, 'x', 5]) expect(parseHvns(bad)).toBeNull();
+  });
+});
+
+describe('parseRegimeAnchors — [] for anything unusable, never null', () => {
+  const iso = '2026-06-20T11:12:00+00:00';
+  const valid = { axis: 'PRICE', window: '15m', confirmed_label: 'DRIFT_UP', label_started: iso };
+
+  it('coerces label_started ISO → epoch SECONDS', () => {
+    // The unit matters: the consumer subtracts it from `Date.now()/1000` beside a
+    // history row's `createdAt`. Milliseconds here would render a 56-year hold.
+    expect(parseRegimeAnchors([valid])).toEqual([
+      { axis: 'PRICE', window: '15m', confirmed_label: 'DRIFT_UP', label_started: Date.parse(iso) / 1000 },
+    ]);
+  });
+
+  it('a seeded anchor keeps a null start rather than being dropped', () => {
+    // The pair is still authoritative — it is the START that is unknown. Dropping
+    // the entry would send the consumer back to history for that pair.
+    const parsed = parseRegimeAnchors([{ ...valid, label_started: null }]);
+    expect(parsed).toHaveLength(1);
+    expect(parsed[0]?.label_started).toBeNull();
+    expect(parsed[0]?.confirmed_label).toBe('DRIFT_UP');
+  });
+
+  it('an unparseable start is null, never NaN', () => {
+    const parsed = parseRegimeAnchors([{ ...valid, label_started: 'not a date' }]);
+    expect(parsed[0]?.label_started).toBeNull();
+    // A number is NOT accepted: seconds-vs-milliseconds cannot be told apart, and a
+    // confidently wrong duration is worse than "—".
+    expect(parseRegimeAnchors([{ ...valid, label_started: 1_780_000_000 }])[0]?.label_started).toBeNull();
+  });
+
+  it('drops entries outside the closed axis/window sets and keeps the rest', () => {
+    const mixed = parseRegimeAnchors([
+      { ...valid, axis: 'FLOW' },
+      { ...valid, window: '3m' },
+      { ...valid, confirmed_label: null },
+      'nonsense',
+      valid,
+    ]);
+    expect(mixed).toEqual([
+      { axis: 'PRICE', window: '15m', confirmed_label: 'DRIFT_UP', label_started: Date.parse(iso) / 1000 },
+    ]);
+  });
+
+  it('absent / non-array → [] (an older backend simply omits the key)', () => {
+    for (const bad of [undefined, null, 'x', 5, {}]) expect(parseRegimeAnchors(bad)).toEqual([]);
   });
 });

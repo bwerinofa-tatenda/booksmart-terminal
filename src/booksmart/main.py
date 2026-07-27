@@ -4846,8 +4846,23 @@ async def main() -> None:
             try:
                 if market_data_allowed():
                     state = delta.get_state(active_symbol)
+                    # #109: the detector's confirmed label + its start ride
+                    # along, so the frontend anchor can state how long the
+                    # current regime has held instead of differencing the
+                    # newest published transition (which spans every
+                    # cooldown-suppressed change in between). Isolated because
+                    # a failure here must cost the anchor, not the whole
+                    # REGIME_UPDATE frame — the ladder is the older and more
+                    # widely consumed half of this payload.
+                    try:
+                        anchors = regime_transition_detector.confirmed_anchors()
+                    except Exception:
+                        logger.exception("regime WS loop: anchor read failed")
+                        anchors = []
                     payload = serialize_regime_update(
-                        state, timestamp=datetime.now(timezone.utc)
+                        state,
+                        timestamp=datetime.now(timezone.utc),
+                        anchors=anchors,
                     )
                     await ws_server.broadcast_payload(payload)
             except Exception:

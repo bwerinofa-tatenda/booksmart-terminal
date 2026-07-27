@@ -13,7 +13,7 @@
 
 import { finiteNumber, isObject, str } from '../../lib/guard';
 import { fmtSigned } from '../../products/format';
-import type { RegimeTimeframeKey, RegimeTimeframes } from '../../types/events';
+import type { RegimeDetectorAnchor, RegimeTimeframeKey, RegimeTimeframes } from '../../types/events';
 
 export type PriceDirection = 'UP' | 'DOWN' | null;
 
@@ -220,27 +220,39 @@ export interface RegimeAnchor {
 }
 
 /**
- * Current label per monitored pair (from the LIVE ladder) + how long it has been held (from
- * the newest published transition into it).
+ * Current label per monitored pair (from the LIVE ladder) + how long it has been held.
  *
- * The two sources are split on purpose. The ladder is the only authority on WHICH label is in
- * force, so the anchor never guesses that from history. The hold has no live source at all —
- * the detector's `_label_started` is in-memory and is never emitted for the CURRENT label —
- * so it is measured from the newest transition row, GATED on that row's `newLabel` still
- * matching the ladder. When they disagree the label moved through a transition the cooldown
- * suppressed, the elapsed time would span it, and the anchor says "—" instead of a number it
- * cannot stand behind.
+ * The label and the hold come from different places on purpose. The ladder is the only
+ * authority on WHICH label is in force, so the anchor never guesses that from anywhere else.
  *
- * Residual, accepted knowingly (D93): a fully-suppressed EVEN-length flap chain (A→B→A, both
- * edges muted) returns the ladder to the same label, so the gate passes and the hold is
- * overstated — it counts the flap as part of one continuous regime. Detecting it needs the
- * live ladder frame to carry the label's start, which is a change to the live emission path;
- * it is filed, not forgotten. The label itself stays correct in that case.
+ * The hold has two sources, in strict preference order:
+ *
+ * 1. `liveAnchors` — the detector's own `_label_started`, carried on REGIME_UPDATE since #109.
+ *    This is exact: the detector stamps it on EVERY confirmation, above the cooldown gate, so
+ *    it holds the last entry into the label even when the re-publication was muted.
+ * 2. The newest published transition INTO the live label — the only source available before
+ *    #109, and still the one in play against an older backend.
+ *
+ * Both are gated on agreeing with the ladder (`confirmed_label` / `newLabel` must match), for
+ * the same reason: the ladder reads a change immediately while the detector confirms only
+ * after K minutes, so during a pending streak the stamp belongs to the OUTGOING label and
+ * dating the incoming one with it would be a fabrication. Ungated, the anchor says "—".
+ *
+ * A non-empty `liveAnchors` is proof the backend emits them, which makes the detector
+ * authoritative for EVERY monitored pair — a pair missing from it has no confirmed label, and
+ * reaching back into history there would date the current label from a pre-restart era.
+ * Empty means old backend (or RANGE mode, where the card passes nothing), so history stands.
+ *
+ * This is what closes D93: a fully-suppressed EVEN-length flap (A→B→A, both edges muted)
+ * leaves the ladder on A with the newest PUBLISHED row also on A, so the history gate passes
+ * and the hold silently spans the flap. `label_started` moved to the second entry into A, so
+ * the live path reports the flap for what it is.
  */
 export function buildRegimeAnchors(
   rows: readonly RegimeTransitionRow[],
   regime: RegimeTimeframes | null,
   nowMs: number,
+  liveAnchors: readonly RegimeDetectorAnchor[] = [],
 ): RegimeAnchor[] {
   const newest = new Map<string, RegimeTransitionRow>();
   for (const r of rows) {
@@ -250,24 +262,35 @@ export function buildRegimeAnchors(
     if (prev == null || (prev.createdAt ?? 0) < r.createdAt) newest.set(k, r);
   }
 
+  const live = new Map<string, RegimeDetectorAnchor>();
+  for (const a of liveAnchors) live.set(`${a.axis}|${a.window}`, a);
+
   const pairs: [RegimeAnchor['axis'], readonly RegimeTimeframeKey[]][] = [
     ['PRICE', MONITORED_PRICE_WINDOWS],
     ['VOL', MONITORED_VOL_WINDOWS],
   ];
+
+  const heldSince = (startedS: number) => Math.max(0, nowMs / 1000 - startedS) / 60;
 
   const out: RegimeAnchor[] = [];
   for (const [axis, windows] of pairs) {
     for (const window of windows) {
       const rung = regime?.[window];
       const label = (axis === 'PRICE' ? rung?.price_regime : rung?.vol_regime) ?? null;
-      const row = newest.get(`${axis}|${window}`);
-      const trusted = label != null && row?.createdAt != null && row.newLabel === label;
-      out.push({
-        axis,
-        window,
-        label,
-        heldMinutes: trusted ? Math.max(0, nowMs / 1000 - (row?.createdAt ?? 0)) / 60 : null,
-      });
+      const key = `${axis}|${window}`;
+      let heldMinutes: number | null = null;
+      if (label !== null) {
+        if (live.size > 0) {
+          const anchor = live.get(key);
+          if (anchor?.confirmed_label === label && anchor.label_started !== null) {
+            heldMinutes = heldSince(anchor.label_started);
+          }
+        } else {
+          const row = newest.get(key);
+          if (row?.createdAt != null && row.newLabel === label) heldMinutes = heldSince(row.createdAt);
+        }
+      }
+      out.push({ axis, window, label, heldMinutes });
     }
   }
   return out;

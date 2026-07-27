@@ -12,7 +12,7 @@ import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { DataSourceContext } from '../../app/dataSourceContext';
 import type { ConnectionSnapshot, DataSource } from '../../services/datasource/DataSource';
-import type { RegimeTimeframes } from '../../types/events';
+import type { RegimeDetectorAnchor, RegimeTimeframes } from '../../types/events';
 import { createFakeDataSource } from '../../test/shellHarness';
 import { RegimeTransitionsRibbon } from './RegimeTransitionsRibbon';
 
@@ -63,6 +63,12 @@ const LADDER: RegimeTimeframes = {
   '30m': rung('BALANCED', 'ELEVATED'),
   '1h': rung('DRIFT_UP', 'QUIET'),
 };
+/** Default `liveAnchors` to none, which is the HISTORY-derived path (#109): every case
+ *  below predates the detector anchors and must keep behaving exactly as it did. The live
+ *  path has its own cases at the end, which pass anchors explicitly. */
+const ribbon = (regime: RegimeTimeframes | null, liveAnchors: readonly RegimeDetectorAnchor[] = []) => (
+  <RegimeTransitionsRibbon product="gc" regime={regime} liveAnchors={liveAnchors} />
+);
 const anchorCells = (c: HTMLElement) => Array.from(c.querySelectorAll('.rt-anchor-cell')) as HTMLElement[];
 const cellFor = (c: HTMLElement, pair: string) =>
   anchorCells(c).find((el) => el.querySelector('.rt-anchor-pair')?.textContent === pair);
@@ -71,7 +77,7 @@ describe('RegimeTransitionsRibbon #m-regime-transitions', () => {
   it('renders the span-12 module + RangePicker + a marker per transition (glyph/grade/✉)', async () => {
     const ds = createFakeDataSource();
     ds.setReply('get_history', { instrument: 'GC', rows: [ONSET, REVERSAL, VOL_SHIFT] });
-    const { container } = wrap(ds, <RegimeTransitionsRibbon product="gc" regime={null} />);
+    const { container } = wrap(ds, ribbon(null));
     const mod = container.querySelector('#m-regime-transitions');
     expect(mod).not.toBeNull();
     expect((mod as HTMLElement).style.gridColumn).toBe('span 12');
@@ -99,7 +105,7 @@ describe('RegimeTransitionsRibbon #m-regime-transitions', () => {
   it('hover shows the full story + the C1/C3/C4 triplet for ONSET; none for VOL_SHIFT', async () => {
     const ds = createFakeDataSource();
     ds.setReply('get_history', { instrument: 'GC', rows: [ONSET, VOL_SHIFT] });
-    const { container } = wrap(ds, <RegimeTransitionsRibbon product="gc" regime={null} />);
+    const { container } = wrap(ds, ribbon(null));
     await waitFor(() => expect(container.querySelectorAll('.rt-mark').length).toBe(2));
 
     fireEvent.mouseEnter(container.querySelector('[data-kind="ONSET"]') as HTMLElement);
@@ -132,7 +138,7 @@ describe('RegimeTransitionsRibbon #m-regime-transitions', () => {
   it('a WATCH reversal shows a ✗ for the failed check (C3 flow false)', async () => {
     const ds = createFakeDataSource();
     ds.setReply('get_history', { instrument: 'GC', rows: [REVERSAL] });
-    const { container } = wrap(ds, <RegimeTransitionsRibbon product="gc" regime={null} />);
+    const { container } = wrap(ds, ribbon(null));
     await waitFor(() => expect(container.querySelectorAll('.rt-mark').length).toBe(1));
     fireEvent.mouseEnter(container.querySelector('[data-kind="REVERSAL"]') as HTMLElement);
     const triplet = container.querySelector('.rt-tip-conj');
@@ -144,7 +150,7 @@ describe('RegimeTransitionsRibbon #m-regime-transitions', () => {
   it('empty → the EXACT enable-dependency empty state (detector dark)', async () => {
     const ds = createFakeDataSource();
     ds.setReply('get_history', { instrument: 'GC', rows: [] });
-    const { container } = wrap(ds, <RegimeTransitionsRibbon product="gc" regime={null} />);
+    const { container } = wrap(ds, ribbon(null));
     await waitFor(() => expect(container.querySelector('.empty')).not.toBeNull());
     const text = container.querySelector('#m-regime-transitions .empty')?.textContent ?? '';
     expect(text).toContain('no confirmed transitions');
@@ -154,7 +160,7 @@ describe('RegimeTransitionsRibbon #m-regime-transitions', () => {
   it('RANGE empty → a range-scoped empty state, DISTINCT from the LIVE dark-detector text', async () => {
     const ds = createFakeDataSource();
     ds.setReply('get_history', { instrument: 'GC', rows: [] });
-    const { container } = wrap(ds, <RegimeTransitionsRibbon product="gc" regime={null} />);
+    const { container } = wrap(ds, ribbon(null));
     // LIVE (default) shows the plan-verbatim dark-detector empty state.
     await waitFor(() =>
       expect(container.querySelector('#m-regime-transitions .empty')?.textContent ?? '').toContain(
@@ -186,7 +192,7 @@ describe('RegimeTransitionsRibbon #m-regime-transitions', () => {
       advisory_sent: false,
     }));
     ds.setReply('get_history', { instrument: 'GC', rows });
-    const { container } = wrap(ds, <RegimeTransitionsRibbon product="gc" regime={null} />);
+    const { container } = wrap(ds, ribbon(null));
     await waitFor(() => expect(container.querySelector('.rt-controls .badge.warn')).not.toBeNull());
     const badge = container.querySelector('.rt-controls .badge.warn') as HTMLElement;
     expect(badge.textContent).toContain('SHOWING NEWEST 500');
@@ -200,7 +206,7 @@ describe('RegimeTransitionsRibbon #m-regime-transitions', () => {
     const volRow = { ...VOL_SHIFT, created_at: at };
     const ds = createFakeDataSource();
     ds.setReply('get_history', { instrument: 'GC', rows: [priceRow, volRow] });
-    const { container } = wrap(ds, <RegimeTransitionsRibbon product="gc" regime={null} />);
+    const { container } = wrap(ds, ribbon(null));
     await waitFor(() => expect(container.querySelectorAll('.rt-mark').length).toBe(2));
 
     // Both wraps carry the collision-fan treatment with distinct stack indices.
@@ -226,7 +232,7 @@ describe('RegimeTransitionsRibbon #m-regime-transitions', () => {
     const leftRow = { ...VOL_SHIFT, created_at: ISO(NOW - 82800) };
     const ds = createFakeDataSource();
     ds.setReply('get_history', { instrument: 'GC', rows: [rightRow, midRow, leftRow] });
-    const { container } = wrap(ds, <RegimeTransitionsRibbon product="gc" regime={null} />);
+    const { container } = wrap(ds, ribbon(null));
     await waitFor(() => expect(container.querySelectorAll('.rt-mark').length).toBe(3));
 
     fireEvent.mouseEnter(container.querySelector('[data-kind="ONSET"]') as HTMLElement);
@@ -247,7 +253,7 @@ describe('RegimeTransitionsRibbon #m-regime-transitions', () => {
     // A frame whose created_at rounded up to nowS+1 must not fall past the live axis end.
     const ds = createFakeDataSource();
     ds.setReply('get_history', { instrument: 'GC', rows: [{ ...ONSET, created_at: ISO(NOW + 1) }] });
-    const { container } = wrap(ds, <RegimeTransitionsRibbon product="gc" regime={null} />);
+    const { container } = wrap(ds, ribbon(null));
     await waitFor(() => expect(container.querySelectorAll('.rt-mark').length).toBe(1));
     expect(container.querySelector('#m-regime-transitions .badge')?.textContent).toBe('1');
   });
@@ -255,7 +261,7 @@ describe('RegimeTransitionsRibbon #m-regime-transitions', () => {
   it('the live anchor heads the card: five monitored pairs, label + hold', async () => {
     const ds = createFakeDataSource();
     ds.setReply('get_history', { instrument: 'GC', rows: [ONSET, REVERSAL, VOL_SHIFT] });
-    const { container } = wrap(ds, <RegimeTransitionsRibbon product="gc" regime={LADDER} />);
+    const { container } = wrap(ds, ribbon(LADDER));
     await waitFor(() => expect(container.querySelector('.rt-anchor')).not.toBeNull());
 
     expect(anchorCells(container).map((el) => el.querySelector('.rt-anchor-pair')?.textContent)).toEqual([
@@ -282,7 +288,7 @@ describe('RegimeTransitionsRibbon #m-regime-transitions', () => {
     const ds = createFakeDataSource();
     ds.setReply('get_history', { instrument: 'GC', rows: [ONSET] });
     const moved: RegimeTimeframes = { ...LADDER, '15m': rung('BALANCED', 'QUIET') };
-    const { container } = wrap(ds, <RegimeTransitionsRibbon product="gc" regime={moved} />);
+    const { container } = wrap(ds, ribbon(moved));
     await waitFor(() => expect(container.querySelector('.rt-anchor')).not.toBeNull());
 
     const p15 = cellFor(container, 'PRICE 15m') as HTMLElement;
@@ -291,10 +297,28 @@ describe('RegimeTransitionsRibbon #m-regime-transitions', () => {
     expect(p15.querySelector('.rt-anchor-held')?.textContent).toBe('held —');
   });
 
+  it('a live detector anchor supersedes the newest row (#109)', async () => {
+    // Same fixture as the case above, whose ONSET row is an hour old and reads "held 1h".
+    // The detector says the label was re-entered 12 minutes ago — through a transition the
+    // cooldown muted, so no row records it. The card must show the detector's answer.
+    const ds = createFakeDataSource();
+    ds.setReply('get_history', { instrument: 'GC', rows: [ONSET, REVERSAL, VOL_SHIFT] });
+    const live: RegimeDetectorAnchor[] = [
+      { axis: 'PRICE', window: '15m', confirmed_label: 'TRENDING_UP', label_started: NOW - 720 },
+    ];
+    const { container } = wrap(ds, ribbon(LADDER, live));
+    await waitFor(() => expect(container.querySelector('.rt-anchor')).not.toBeNull());
+
+    expect(cellFor(container, 'PRICE 15m')?.querySelector('.rt-anchor-held')?.textContent).toBe('held 12m');
+    // A pair the detector did not speak for is not answered from history either — the
+    // REVERSAL row would otherwise date PRICE 30m.
+    expect(cellFor(container, 'PRICE 30m')?.querySelector('.rt-anchor-held')?.textContent).toBe('held —');
+  });
+
   it('no ladder frame → NO anchor (closed market; RegimeModule says which nothing it is)', async () => {
     const ds = createFakeDataSource();
     ds.setReply('get_history', { instrument: 'GC', rows: [ONSET] });
-    const { container } = wrap(ds, <RegimeTransitionsRibbon product="gc" regime={null} />);
+    const { container } = wrap(ds, ribbon(null));
     await waitFor(() => expect(container.querySelectorAll('.rt-mark').length).toBe(1));
     expect(container.querySelector('.rt-anchor')).toBeNull();
   });
@@ -302,7 +326,7 @@ describe('RegimeTransitionsRibbon #m-regime-transitions', () => {
   it('RANGE mode drops the anchor — a live state pinned to a historical window is a lie', async () => {
     const ds = createFakeDataSource();
     ds.setReply('get_history', { instrument: 'GC', rows: [ONSET] });
-    const { container } = wrap(ds, <RegimeTransitionsRibbon product="gc" regime={LADDER} />);
+    const { container } = wrap(ds, ribbon(LADDER));
     await waitFor(() => expect(container.querySelector('.rt-anchor')).not.toBeNull());
 
     const seg = container.querySelector('.rangepicker .seg') as HTMLElement;
@@ -319,7 +343,7 @@ describe('RegimeTransitionsRibbon #m-regime-transitions', () => {
       connectionState: (): ConnectionSnapshot => ({ state: 'connected', since: 0, topics: [], lastError: null }),
       destroy: () => {},
     };
-    const { container } = wrap(ds, <RegimeTransitionsRibbon product="gc" regime={LADDER} />);
+    const { container } = wrap(ds, ribbon(LADDER));
     await waitFor(() => expect(container.querySelector('.rt-anchor')).not.toBeNull());
     expect(cellFor(container, 'PRICE 15m')?.querySelector('.rt-anchor-lbl')?.textContent).toContain('TRENDING_UP');
     // ...but with no rows there is no start time for any of them.
@@ -334,7 +358,7 @@ describe('RegimeTransitionsRibbon #m-regime-transitions', () => {
       connectionState: (): ConnectionSnapshot => ({ state: 'connected', since: 0, topics: [], lastError: null }),
       destroy: () => {},
     };
-    const { container } = wrap(ds, <RegimeTransitionsRibbon product="gc" regime={null} />);
+    const { container } = wrap(ds, ribbon(null));
     await waitFor(() => expect(container.querySelector('.empty')).not.toBeNull());
     const text = container.querySelector('#m-regime-transitions')?.textContent ?? '';
     expect(text).toContain('regime transitions query failed');

@@ -25,6 +25,7 @@ import type {
   LadderHedging,
   LadderRung,
   PriorDay,
+  RegimeDetectorAnchor,
   RegimeRow,
   RegimeTimeframeKey,
   RegimeTimeframes,
@@ -169,6 +170,54 @@ export function parseRegimeTimeframes(v: unknown): RegimeTimeframes | null {
   for (const key of REGIME_TIMEFRAME_KEYS) {
     const row = parseRegimeRow(v[key]);
     if (row !== null) out[key as RegimeTimeframeKey] = row;
+  }
+  return out;
+}
+
+/* -- REGIME_UPDATE.anchors ------------------------------------------------- */
+
+const REGIME_AXES: readonly string[] = ['PRICE', 'VOL'];
+
+/**
+ * One detector anchor (#109). `axis` and `window` are validated against the closed sets
+ * rather than taken on trust, because a bad pair would key an anchor no consumer looks up
+ * and vanish silently; dropping the entry keeps the array's length honest.
+ *
+ * `label_started` is coerced ISO → epoch SECONDS here so it shares a unit with the history
+ * path's `createdAt`. Only a string is accepted: `null` renders as "cannot be stated", which
+ * is a safe null-state, while guessing at seconds-vs-milliseconds for some other shape would
+ * put a confidently wrong duration on the page.
+ */
+function parseRegimeAnchor(v: unknown): RegimeDetectorAnchor | null {
+  if (!isObject(v)) return null;
+  const axis = str(v.axis);
+  const window = str(v.window);
+  const confirmed_label = str(v.confirmed_label);
+  if (axis === null || !REGIME_AXES.includes(axis)) return null;
+  if (window === null || !(REGIME_TIMEFRAME_KEYS as readonly string[]).includes(window)) return null;
+  if (confirmed_label === null) return null;
+  let label_started: number | null = null;
+  const started = str(v.label_started);
+  if (started !== null) {
+    const ms = Date.parse(started);
+    if (!Number.isNaN(ms)) label_started = Math.round(ms / 1000);
+  }
+  return {
+    axis: axis as RegimeDetectorAnchor['axis'],
+    window: window as RegimeTimeframeKey,
+    confirmed_label,
+    label_started,
+  };
+}
+
+/** `[]` for absent/non-array — an older backend simply does not send the key, and that is
+ *  the signal the consumer uses to fall back to the published history. */
+export function parseRegimeAnchors(v: unknown): readonly RegimeDetectorAnchor[] {
+  if (!isArray(v)) return [];
+  const out: RegimeDetectorAnchor[] = [];
+  for (const raw of v) {
+    const anchor = parseRegimeAnchor(raw);
+    if (anchor !== null) out.push(anchor);
   }
   return out;
 }

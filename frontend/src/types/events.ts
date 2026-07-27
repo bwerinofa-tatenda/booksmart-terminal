@@ -382,6 +382,9 @@ export interface RegimeUpdateEvent {
   instrument: string;
   /** nested — `RegimeTimeframes` via `parseRegimeTimeframes`. */
   timeframes: unknown;
+  /** nested array — `RegimeDetectorAnchor[]` via `parseRegimeAnchors`. Absent on any
+   *  backend older than #109, which the consumer reads as "fall back to history". */
+  anchors: unknown;
 }
 
 export interface LevelReactionEvent {
@@ -534,6 +537,27 @@ export interface RegimeRow {
 }
 
 export type RegimeTimeframes = Partial<Record<RegimeTimeframeKey, RegimeRow>>;
+
+/**
+ * REGIME_UPDATE.anchors — one entry per monitored (axis, window) pair, straight from
+ * `RegimeTransitionDetector.confirmed_anchors()` (#109). Distinct from the ribbon's rendered
+ * `RegimeAnchor`: this is what the DETECTOR has confirmed, which during a pending streak
+ * legitimately differs from the ladder's live label — hence `confirmed_label` travelling
+ * beside the stamp, so a consumer can refuse to date the wrong label.
+ *
+ * Pairs the detector has not read yet are ABSENT from the array, never present-with-nulls.
+ */
+export interface RegimeDetectorAnchor {
+  axis: 'PRICE' | 'VOL';
+  window: RegimeTimeframeKey;
+  confirmed_label: string;
+  /**
+   * Epoch SECONDS — the wire sends ISO and `parseRegimeAnchors` coerces, so it shares a unit
+   * with `RegimeTransitionRow.createdAt` and the two paths cannot drift on it. `null` = the
+   * label was SEEDED (boot / NO-READ recovery) and its start is genuinely unknown.
+   */
+  label_started: number | null;
+}
 
 export interface WallRef {
   strike: number;

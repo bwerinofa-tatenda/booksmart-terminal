@@ -302,6 +302,57 @@ class RegimeTransitionDetector:
                     published.append(event)
         return published
 
+    def confirmed_anchors(self) -> list[dict[str, Any]]:
+        """The CONFIRMED label per monitored pair, and when it began (#109).
+
+        This is the only honest source for "how long has the current regime
+        held". The persisted rows are a record of PUBLISHED transitions, so a
+        hold differenced from them spans every cooldown-suppressed change in
+        between — and in the even-length flap A->B->A, with both edges muted,
+        the ladder returns to A and the difference silently counts the flap as
+        one continuous regime. ``_label_started`` does not, because it is
+        assigned ABOVE the cooldown gate on every confirmation (see
+        ``evaluate_minute``), so it already holds the LAST entry into A.
+
+        ``confirmed_label`` is emitted alongside the stamp deliberately, and
+        consumers must gate on it. It is NOT the same thing as the ladder's
+        label: the ladder shows a fresh reading immediately, while this only
+        moves after K consecutive minutes, so during a pending streak the two
+        legitimately disagree and the stamp belongs to the OLD label. A
+        consumer that renders the stamp against the ladder's label without
+        checking would report the incoming regime as having held for the
+        outgoing one's lifetime.
+
+        ``label_started`` is ``None`` where the label was SEEDED — at boot or
+        after a NO-READ gap recovery — because a seed genuinely does not know
+        when the label began. Render that as unknown; never substitute the
+        seed time, which would understate every hold after a restart.
+
+        Pairs with no confirmed label yet are OMITTED rather than emitted with
+        nulls, so "the detector has not looked yet" and "the detector looked
+        and cannot say" stay distinguishable.
+        """
+        anchors: list[dict[str, Any]] = []
+        for axis, windows in (
+            ("PRICE", MONITORED_PRICE_WINDOWS),
+            ("VOL", MONITORED_VOL_WINDOWS),
+        ):
+            for window in windows:
+                key = (axis, window)
+                confirmed = self._confirmed.get(key)
+                if confirmed is None:
+                    continue
+                started = self._label_started.get(key)
+                anchors.append(
+                    {
+                        "axis": axis,
+                        "window": window,
+                        "confirmed_label": confirmed,
+                        "label_started": started.isoformat() if started else None,
+                    }
+                )
+        return anchors
+
     # ------------------------------------------------------------------
     # internals
 

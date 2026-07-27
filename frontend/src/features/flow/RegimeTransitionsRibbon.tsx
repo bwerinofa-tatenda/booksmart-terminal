@@ -22,7 +22,7 @@ import { EmptyState } from '../../components/EmptyState';
 import { ModuleCard } from '../../components/ModuleCard';
 import { RangePicker, type TimeContext } from '../../components/RangePicker';
 import type { ProductId } from '../../products/registry';
-import type { RegimeTimeframes } from '../../types/events';
+import type { RegimeDetectorAnchor, RegimeTimeframes } from '../../types/events';
 import { priceCell, volCell } from './regimeCells';
 import {
   buildRegimeAnchors,
@@ -245,9 +245,11 @@ function Ribbon({
 export function RegimeTransitionsRibbon({
   product,
   regime,
+  liveAnchors,
 }: {
   product: ProductId;
   regime: RegimeTimeframes | null;
+  liveAnchors: readonly RegimeDetectorAnchor[];
 }) {
   const [ctx, setCtx] = useState<TimeContext>({ mode: 'LIVE' });
   const { rows, status, truncated } = useRegimeTransitions(product, ctx);
@@ -265,8 +267,11 @@ export function RegimeTransitionsRibbon({
   const settled = status !== 'idle' && status !== 'loading';
   // Anchors read every loaded row, not `visible`: the newest transition into a long-running
   // regime is often older than the 24h axis, and that is precisely the established case the
-  // hold exists to name.
-  const anchors = live && settled && regime !== null ? buildRegimeAnchors(rows, regime, nowMs) : null;
+  // hold exists to name. `liveAnchors` supersedes those rows wherever the backend sends them
+  // (#109); it is passed only in LIVE mode by construction, since this whole expression is
+  // gated on it.
+  const anchors =
+    live && settled && regime !== null ? buildRegimeAnchors(rows, regime, nowMs, liveAnchors) : null;
 
   return (
     <ModuleCard

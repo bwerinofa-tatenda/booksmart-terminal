@@ -579,6 +579,42 @@ function regimeRow(rng: Rng, filled = true): Record<string, unknown> {
   };
 }
 
+/** The detector's monitored pairs — mirrors `signals/regime_transitions.py`
+ *  MONITORED_PRICE_WINDOWS / MONITORED_VOL_WINDOWS. */
+const ANCHOR_PAIRS: readonly (readonly ['PRICE' | 'VOL', string])[] = [
+  ['PRICE', '15m'],
+  ['PRICE', '30m'],
+  ['PRICE', '1h'],
+  ['VOL', '30m'],
+  ['VOL', '1h'],
+];
+
+/**
+ * Anchors echo the SAME frame's rungs, so `confirmed_label` always agrees with the ladder
+ * the consumer gates it against. Drawing labels independently would disagree on nearly every
+ * frame, every hold would render "—", and the offline harness would never exercise the live
+ * anchor path at all — precisely the mock/live drift the contract exists to kill.
+ *
+ * An unfilled rung is omitted rather than emitted with nulls, as the real detector omits a
+ * pair it has not read.
+ */
+function regimeAnchors(timeframes: Record<string, unknown>, rng: Rng): Record<string, unknown>[] {
+  const out: Record<string, unknown>[] = [];
+  for (const [axis, window] of ANCHOR_PAIRS) {
+    const rung = timeframes[window] as Record<string, unknown> | undefined;
+    const label = axis === 'PRICE' ? rung?.price_regime : rung?.vol_regime;
+    if (typeof label !== 'string') continue;
+    const agoMin = Math.floor(randFloat(rng, 4, 300));
+    out.push({
+      axis,
+      window,
+      confirmed_label: label,
+      label_started: new Date(Date.now() - agoMin * 60_000).toISOString(),
+    });
+  }
+  return out;
+}
+
 function buildRegimeUpdate(product: ProductId, rng: Rng): Record<string, unknown> {
   const timeframes: Record<string, unknown> = {};
   const keys = ['5m', '10m', '15m', '30m', '1h', '4h', '8h', '12h', '24h'];
@@ -591,6 +627,7 @@ function buildRegimeUpdate(product: ProductId, rng: Rng): Record<string, unknown
     ts: Math.floor(Date.now() / 1000),
     instrument: instrumentOf(product),
     timeframes,
+    anchors: regimeAnchors(timeframes, rng),
   };
 }
 

@@ -787,12 +787,32 @@ def serialize_cob_snapshot(
 _REGIME_TIMEFRAMES = ("5m", "10m", "15m", "30m", "1h", "4h", "8h", "12h", "24h")
 
 
-def serialize_regime_update(state: dict, *, timestamp: datetime) -> dict:
+def serialize_regime_update(
+    state: dict,
+    *,
+    timestamp: datetime,
+    anchors: list[dict] | None = None,
+) -> dict:
     """Build the REGIME_UPDATE payload from ``DeltaTracker.get_state()``.
 
     Field names match the tracker rows exactly (no remapping). A missing row
     or axis surfaces as ``null`` — window unfilled / off-ladder / axis dark —
     and is NEVER coerced to 0 or to BALANCED/QUIET.
+
+    ``anchors`` (#109) carries ``RegimeTransitionDetector.confirmed_anchors()``
+    verbatim: per monitored (axis, window) pair, the detector's CONFIRMED label
+    and when it began. It is a sibling of ``timeframes`` rather than a field on
+    each rung on purpose — the detector watches five pairs (PRICE 15m/30m/1h,
+    VOL 30m/1h) out of the ladder's many rungs, and folding it in would imply
+    every rung has a confirmed label. It also travels beside the ladder, not
+    inside it, because the two answer different questions: the ladder says what
+    the label is NOW, the anchor says which label the detector has confirmed
+    and since when, and during a pending streak those legitimately differ.
+
+    Absent detector -> ``[]``, which reads as "nothing confirmed yet" and makes
+    a consumer render the hold as unknown. Never omit the key: a consumer that
+    distinguishes missing-from-empty would then treat an old frame and a quiet
+    detector as the same thing.
     """
     timeframes = state.get("timeframes") or {}
     out: dict[str, dict] = {}
@@ -809,6 +829,7 @@ def serialize_regime_update(state: dict, *, timestamp: datetime) -> dict:
         "ts": _serialize_datetime(timestamp),
         "instrument": state.get("instrument", ""),
         "timeframes": out,
+        "anchors": list(anchors or []),
     }
 
 

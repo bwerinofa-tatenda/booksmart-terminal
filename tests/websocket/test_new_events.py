@@ -214,6 +214,43 @@ def test_regime_update_nine_rungs_nulls_preserved() -> None:
     assert out["timeframes"]["30m"]["price_regime"] is None
 
 
+def test_regime_update_anchors_key_is_always_present() -> None:
+    # A caller with no detector still emits the key, empty. Omitting it would let
+    # a consumer read "no detector" and "detector with nothing confirmed" as the
+    # same state — and the frontend distinguishes them (empty = fall back to the
+    # published history; non-empty = the detector is authoritative).
+    out = S.serialize_regime_update({"instrument": "GCQ6", "timeframes": {}}, timestamp=TS)
+    assert out["anchors"] == []
+
+
+def test_regime_update_carries_the_anchors_verbatim() -> None:
+    anchors = [
+        {
+            "axis": "PRICE",
+            "window": "15m",
+            "confirmed_label": "DRIFT_UP",
+            "label_started": "2026-06-20T11:12:00+00:00",
+        },
+        # A seeded label: the start is unknown and stays null, never backfilled
+        # with the frame's own timestamp.
+        {
+            "axis": "VOL",
+            "window": "1h",
+            "confirmed_label": "QUIET",
+            "label_started": None,
+        },
+    ]
+    out = S.serialize_regime_update(
+        {"instrument": "GCQ6", "timeframes": {}}, timestamp=TS, anchors=anchors
+    )
+    assert out["anchors"] == anchors
+    assert out["anchors"][1]["label_started"] is None
+    # Copied, not aliased — a later mutation of the detector's list must not
+    # reach a payload already handed to the broadcaster.
+    anchors.append({"axis": "PRICE", "window": "1h"})
+    assert len(out["anchors"]) == 2
+
+
 # ── OPTIONS_LADDER ───────────────────────────────────────────────────────────
 
 
