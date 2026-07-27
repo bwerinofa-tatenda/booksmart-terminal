@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { usePeekStore } from '../store/peek';
-import { useStalenessStore } from '../store/staleness';
+import { restoredAsOf, useStalenessStore } from '../store/staleness';
 import { AppRoutes } from './router';
 
 /**
@@ -51,15 +51,25 @@ describe('shell integration', () => {
     expect(await screen.findByText('PEEK · ES')).toBeInTheDocument();
   });
 
-  it('surfaces the S43 restored-state badge in the top bar (and not while live)', async () => {
-    // The badge is only worth building if it is actually MOUNTED — a correct store and
-    // a correct component still leave the operator blind if nothing renders it.
+  it('keeps the restored-state pill OUT of the top bar even when a frame is restored', async () => {
+    // Inverted 2026-07-27: this test used to assert the S43 pill was mounted here.
+    // It was removed because it displaced the hedging strip (the bar's only
+    // shrinkable segment) and because `store/staleness` clears a type only on a live
+    // frame of that SAME type — VOLUME_PROFILE publishes once a day, so any restart
+    // left it standing over a live screen.
+    //
+    // Driving the store is the point: the pill's absence must survive the exact
+    // condition that used to render it, otherwise this passes for the trivial reason
+    // that nothing was ever restored.
     renderAt('/gc/chart');
     expect(await screen.findByText(/BOOKSMART/)).toBeInTheDocument();
-    expect(document.querySelector('.topbar .stale-asof')).toBeNull(); // live → absent
 
     useStalenessStore.getState().observe('gc', 'DELTA', Date.UTC(2026, 6, 17, 15, 2) / 1000);
-    expect(await screen.findByText(/NOT LIVE · AS OF/)).toBeInTheDocument();
-    expect(document.querySelector('.topbar .stale-asof')).not.toBeNull();
+    expect(restoredAsOf(useStalenessStore.getState().byProduct, 'gc')).not.toBeNull();
+
+    expect(document.querySelector('.topbar .stale-asof')).toBeNull();
+    expect(screen.queryByText(/NOT LIVE · AS OF/)).toBeNull();
+    // The strip the pill used to squeeze is still there.
+    expect(document.querySelector('.topbar .tb-seg.hedging')).not.toBeNull();
   });
 });

@@ -27,8 +27,14 @@
 .prod:disabled{opacity:.5;cursor:default}
 .prod .off{font-size:0.625rem;font-weight:600;letter-spacing:.08em;color:var(--ink-low)}
 
-/* hedging strip */
-.hedging{gap:12px;flex:0 1 auto;min-width:0}
+/* hedging strip.
+   `overflow:hidden` is load-bearing, not tidying. This is the bar's ONLY shrinkable
+   segment, so every other segment's width comes out of it, and `min-width:0` lets it
+   shrink below its own content. Its children are nowrap and do not shrink, so without
+   a clip they paint OUTSIDE this box and land on top of the right cluster — which is
+   how the removed S43 pill put "NOT LIVE · AS OF" over ZERO-Γ/ASOF. Clipping keeps a
+   too-wide bar's damage inside the strip that opted into shrinking. */
+.hedging{gap:12px;flex:0 1 auto;min-width:0;overflow:hidden}
 .hp-lab{font-size:0.5625rem;letter-spacing:.16em;color:var(--ink-low)}
 .hp-score-wrap{width:120px}
 .hp-bar{position:relative;height:5px;background:var(--bg3);border-radius:2px;overflow:hidden}
@@ -57,9 +63,7 @@
    amber connecting warn — a switch's blank window must not read as connection trouble. */
 .stat-dot.idle{background:var(--ink-low);box-shadow:none}
 .stat-dot.down{background:var(--bear);box-shadow:0 0 0 3px color-mix(in srgb,var(--bear) 18%,transparent)}
-/* S43 restored-state badge: reuses the bear .badge design; only needs to stay on one
-   line so a long "AS OF" never wraps the 46px bar. Absent (renders null) when live. */
-.stale-asof{display:flex;align-items:center;white-space:nowrap}
+/* (.stale-asof removed 2026-07-27 with the S43 top-bar pill — see TopBar.tsx.) */
 .iconbtn{display:grid;place-items:center;width:30px;height:30px;border-radius:4px;color:var(--ink-mid)}
 .iconbtn:hover{background:var(--bg3);color:var(--ink)}
 
