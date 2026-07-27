@@ -18,7 +18,7 @@
  */
 
 import type { SessionSpec } from '../../../types/hello';
-import { computeYRange, axisDateFormatter, axisTimeFormatter, sessionBandLabel, sessionBands, visibleTsBounds, yLabels, GRID_STEPS } from './axes';
+import { computeYRange, axisDateFormatter, axisTimeFormatter, paneMaps, sessionBandLabel, sessionBands, visibleTsBounds, yLabels, GRID_STEPS } from './axes';
 import { drawLargeTrades, drawLevelLines } from './levelsOverlay';
 import { RafScheduler, type RafLike } from './scheduler';
 import { mix, readTokens } from './tokens';
@@ -31,9 +31,11 @@ import {
   type DrawContext,
   type GutterItem,
   type HistoryState,
+  type HitContext,
   type LevelsData,
   type MinuteBar,
   type Overlay,
+  type PointerClient,
   type OverlayFlags,
   type ViewState,
   type VisibleRange,
@@ -113,6 +115,10 @@ export class ChartEngine {
   private dragSlotPx = 1;
   /** debounce for the "past the left edge" older-history intent (once per crossing). */
   private dragEmittedOlder = false;
+  // -- pointer client (drawing layer, spec §5) — consulted BEFORE a pan starts --
+  private pointerClient: PointerClient | null = null;
+  private clientOwnsPointer = false;
+  private clientPointerId: number | null = null;
   private flash: { index: number; start: number } | null = null;
   /** Handle of the in-flight flash-animation rAF (tracked so it can be cancelled
    *  on `destroy()` and superseded by a repeat `flashAt` — no stacked chains). */
@@ -309,6 +315,41 @@ export class ChartEngine {
     };
   }
 
+  /**
+   * Install (or clear) the ONE pointer client consulted before a pan starts —
+   * the drawing layer's seam (spec §5). `null` restores plain drag-to-pan and
+   * drops any press the client currently owns.
+   */
+  setPointerClient(client: PointerClient | null): void {
+    this.pointerClient = client;
+    if (!client) {
+      this.clientOwnsPointer = false;
+      this.clientPointerId = null;
+    }
+  }
+
+  /**
+   * The pane geometry at POINTER time. A press does not happen inside a draw, so
+   * this recomputes hi/lo/slots the way `debugState` does and composes the SAME
+   * `paneMaps` the draw pass uses. `null` when there is nothing to hit-test
+   * against (no bars / zero-size pane).
+   */
+  private hitContext(e: { clientX: number; clientY: number }, rect?: DOMRect): HitContext | null {
+    const n = this.bars.length;
+    if (n === 0) return null;
+    const W = this.wrap.clientWidth;
+    const H = this.wrap.clientHeight;
+    if (!W || !H || W <= GUT) return null;
+    const { off, cnt } = clampView(this.view, n);
+    const vb = this.bars.slice(off, off + cnt);
+    if (vb.length === 0) return null;
+    const { hi, lo } = computeYRange(vb);
+    const { slots } = this.viewSlots();
+    const r = rect ?? this.canvas.getBoundingClientRect();
+    const maps = paneMaps({ hi, lo, padT: PAD_T, padB: PAD_B, H, plotW: W - GUT, slots });
+    return { x: e.clientX - r.left, y: e.clientY - r.top, ...maps, vb };
+  }
+
   /** Re-read tokens + redraw (theme change) — never rebuilds (§2.5 `applyTheme`). */
   applyTheme(): void {
     this.invalidate();
@@ -429,11 +470,20 @@ export class ChartEngine {
     this.rangeListeners.clear();
     this.olderIntentListeners.clear();
     this.ohlcSink = null;
+    this.pointerClient = null;
+    this.clientOwnsPointer = false;
   }
 
   /* -- interaction -------------------------------------------------------- */
 
   private handleMouseMove(e: MouseEvent): void {
+    // Hover affordance for the pointer client (cursor over a drawing) — BEFORE the
+    // cross-mode gate, since a drawing must stay grabbable in pointer mode too.
+    // Never claims the pointer.
+    if (this.pointerClient?.onHoverMove && !this.dragging && !this.clientOwnsPointer) {
+      const hc = this.hitContext(e);
+      if (hc) this.pointerClient.onHoverMove(e as unknown as PointerEvent, hc);
+    }
     if (this.cursorMode !== 'cross') return;
     if (this.dragging) return; // an active pan drag owns the pointer — no crosshair
     const r = this.canvas.getBoundingClientRect();
@@ -486,6 +536,20 @@ export class ChartEngine {
     const r = this.canvas.getBoundingClientRect();
     const plotW = r.width - GUT;
     if (plotW <= 0) return;
+    // First refusal (spec §5): the drawing layer gets to claim the press before it
+    // becomes a pan. It cannot listen for itself — both handlers would claim the
+    // same primary button and whichever captured the pointer would starve the other.
+    if (this.pointerClient && !this.clientOwnsPointer) {
+      const hc = this.hitContext(e, r);
+      if (hc && this.pointerClient.onPointerDown(e, hc)) {
+        this.clientOwnsPointer = true;
+        this.clientPointerId = e.pointerId;
+        this.hoverI = -1; // drop the crosshair while the client drags
+        if (typeof this.canvas.setPointerCapture === 'function') this.canvas.setPointerCapture(e.pointerId);
+        this.invalidate();
+        return; // claimed → NO pan
+      }
+    }
     const { slots } = this.viewSlots();
     this.dragging = true;
     this.dragPointerId = e.pointerId;
@@ -499,6 +563,12 @@ export class ChartEngine {
   }
 
   private handlePointerMove(e: PointerEvent): void {
+    if (this.clientOwnsPointer) {
+      if (this.clientPointerId !== null && e.pointerId !== this.clientPointerId) return;
+      const hc = this.hitContext(e);
+      if (hc) this.pointerClient?.onPointerMove(e, hc);
+      return;
+    }
     if (!this.dragging || (this.dragPointerId !== null && e.pointerId !== this.dragPointerId)) return;
     const n = this.bars.length;
     if (n === 0) return;
@@ -526,18 +596,30 @@ export class ChartEngine {
   }
 
   private handlePointerUp(e: PointerEvent): void {
+    if (this.clientOwnsPointer) {
+      if (this.clientPointerId !== null && e.pointerId !== this.clientPointerId) return;
+      this.clientOwnsPointer = false;
+      this.clientPointerId = null;
+      this.pointerClient?.onPointerUp(e);
+      this.releaseCapture(e.pointerId);
+      this.invalidate();
+      return;
+    }
     if (!this.dragging || (this.dragPointerId !== null && e.pointerId !== this.dragPointerId)) return;
     this.dragging = false;
     this.dragPointerId = null;
     this.dragEmittedOlder = false;
-    if (typeof this.canvas.releasePointerCapture === 'function') {
-      try {
-        this.canvas.releasePointerCapture(e.pointerId);
-      } catch {
-        /* pointer was never captured (e.g. jsdom) */
-      }
-    }
+    this.releaseCapture(e.pointerId);
     this.invalidate(); // draw() restores the crosshair/grab cursor
+  }
+
+  private releaseCapture(pointerId: number): void {
+    if (typeof this.canvas.releasePointerCapture !== 'function') return;
+    try {
+      this.canvas.releasePointerCapture(pointerId);
+    } catch {
+      /* pointer was never captured (e.g. jsdom) */
+    }
   }
 
   private handleWheel(e: WheelEvent): void {
@@ -751,18 +833,9 @@ export class ChartEngine {
     // y-range: candles-fit (visible lows/highs + 4% pad) — overlays never extend it
     // (operator order 2026-07-18); off-range levels are culled in the overlay pass.
     const { hi, lo } = computeYRange(vb);
-    const px2y = (v: number) => padT + ((hi - v) / (hi - lo)) * (H - padT - padB);
-    const i2x = (i: number) => ((i + 0.5) / slots) * (W - gut);
-    // The inverses (drawing-tools spec §5). `hi`/`lo`/`padT`/`padB`/`slots` are
-    // draw-locals an overlay cannot reach, so the seam has to expose them; the
-    // crosshair price below is the same arithmetic and now calls this one copy.
-    const y2px = (y: number) => hi - ((y - padT) / (H - padT - padB)) * (hi - lo);
-    // EXACT inverse of `i2x`, so it returns a FRACTIONAL index. Deliberately not
-    // the same question as the crosshair's `handleMouseMove`, which floors
-    // `(x/plotW)·slots` to ask "which bar slot contains x" — half a slot away.
-    // Rounding here would re-snap a placed anchor to a bar centre, which is the
-    // error ruling 2C removed.
-    const x2i = (px: number) => (px / (W - gut)) * slots - 0.5;
+    // The four coordinate maps (incl. the inverses the drawing layer needs — spec
+    // §5). Shared with `hitContext()`, which needs them outside a draw pass.
+    const { px2y, i2x, y2px, x2i } = paneMaps({ hi, lo, padT, padB, H, plotW: W - gut, slots });
 
     // ---- session shading (HELLO sessions; plan supersedes mockup bands) ----
     if (this.ov.sess && this.sessions.length > 0) {

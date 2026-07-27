@@ -42,6 +42,43 @@ export function computeYRange(vb: readonly MinuteBar[]): YRange {
   return { hi: hi + pad, lo: lo - pad };
 }
 
+/** The pane geometry the four coordinate maps are built from. */
+export interface PaneGeometry extends YRange {
+  padT: number;
+  padB: number;
+  /** pane height (CSS px). */
+  H: number;
+  /** plot width = pane width − gutter (CSS px). */
+  plotW: number;
+  /** x slots across the plot, incl. the right-edge gap. */
+  slots: number;
+}
+
+/**
+ * The four coordinate maps for a pane. ONE definition, composed by the draw pass
+ * AND by the pointer-hit path (which runs outside a draw, so it recomputes the
+ * geometry the same way `debugState` does) — the drawing layer needs the inverses
+ * at pointerdown, and two hand-written copies would be free to drift apart.
+ */
+export function paneMaps(g: PaneGeometry): {
+  px2y: (v: number) => number;
+  i2x: (i: number) => number;
+  y2px: (y: number) => number;
+  x2i: (px: number) => number;
+} {
+  const plotH = g.H - g.padT - g.padB;
+  return {
+    px2y: (v) => g.padT + ((g.hi - v) / (g.hi - g.lo)) * plotH,
+    i2x: (i) => ((i + 0.5) / g.slots) * g.plotW,
+    y2px: (y) => g.hi - ((y - g.padT) / plotH) * (g.hi - g.lo),
+    // EXACT inverse of `i2x`, hence FRACTIONAL. Deliberately not the crosshair's
+    // slot-containment floor (`ChartEngine.handleMouseMove`), which is half a slot
+    // away and answers a different question; rounding here would re-snap a placed
+    // drawing anchor to a bar centre.
+    x2i: (px) => (px / g.plotW) * g.slots - 0.5,
+  };
+}
+
 /** The 7 y-axis price labels (mockup grid loop) — `lo + (hi−lo)·g/6`, formatted. */
 export function yLabels(range: YRange, fmt: (v: number) => string): string[] {
   const out: string[] = [];

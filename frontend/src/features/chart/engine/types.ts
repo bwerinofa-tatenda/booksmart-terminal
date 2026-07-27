@@ -216,5 +216,44 @@ export interface Overlay {
   draw: (dc: DrawContext) => void;
 }
 
+/**
+ * The pane geometry at POINTER time — the same maps `DrawContext` carries, but
+ * recomputed outside the draw pass (a press does not happen inside one).
+ * `x`/`y` are CSS pixels relative to the canvas.
+ */
+export interface HitContext {
+  x: number;
+  y: number;
+  /** price → y pixel. */
+  px2y: (v: number) => number;
+  /** visible-bar index → x pixel (bar center); accepts a FRACTIONAL index. */
+  i2x: (i: number) => number;
+  /** y pixel → price. */
+  y2px: (y: number) => number;
+  /** x pixel → fractional visible-bar index. */
+  x2i: (px: number) => number;
+  /** visible bars slice — for the ts ⇄ index conversion. */
+  vb: readonly MinuteBar[];
+}
+
+/**
+ * ONE optional pointer client the engine consults BEFORE it starts a drag-to-pan
+ * (drawing-tools spec §5). The engine already owns `pointerdown/move/up` on the
+ * canvas and calls `setPointerCapture`; a layer that added its own listeners would
+ * RACE it for the same primary-button press, and whichever captured the pointer
+ * first would starve the other. First refusal instead: the client returns true to
+ * claim the press, and the engine then routes move/up to it and does not pan. Pan
+ * runs exactly when the client declines, so the default experience is unchanged
+ * whenever no tool is armed and nothing is selected.
+ */
+export interface PointerClient {
+  /** true = "I own this press" → the engine does NOT pan and routes move/up here. */
+  onPointerDown: (e: PointerEvent, hc: HitContext) => boolean;
+  onPointerMove: (e: PointerEvent, hc: HitContext) => void;
+  onPointerUp: (e: PointerEvent) => void;
+  /** Hover affordance only (cursor / highlight). Never claims the pointer. */
+  onHoverMove?: (e: PointerEvent, hc: HitContext) => void;
+}
+
 /** Chart-text factor (mockup FS map). */
 export const FS_MAP: Record<ChText, number> = { xs: 7.5, s: 8.5, m: 9.5, l: 11, xl: 12.5 };

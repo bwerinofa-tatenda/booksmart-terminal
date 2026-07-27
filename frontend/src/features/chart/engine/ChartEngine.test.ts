@@ -782,3 +782,79 @@ describe('ChartEngine — DrawContext inverses', () => {
     expect(Number.isInteger(dc.x2i(mid))).toBe(false);
   });
 });
+
+/**
+ * The pointer seam (spec §5). The engine owns pointerdown/move/up for drag-to-pan
+ * and captures the pointer, so a drawing layer with its own listeners would race
+ * it. First refusal instead — and the crucial property is that DECLINING leaves
+ * panning byte-for-byte as it was.
+ */
+describe('ChartEngine — PointerClient first refusal', () => {
+  const bars100 = () => Array.from({ length: 100 }, (_, i) => bar(1_704_067_200 + i * 300));
+
+  function armed(claim: boolean) {
+    const { engine, canvas } = makeEngine(800, 400);
+    engine.setBars(bars100());
+    engine.setView({ off: 20, cnt: 40 });
+    stubRect(canvas, 800, 400);
+    const calls: string[] = [];
+    let downCtx: import('./types').HitContext | null = null;
+    engine.setPointerClient({
+      onPointerDown: (_e, hc) => { calls.push('down'); downCtx = hc; return claim; },
+      onPointerMove: () => { calls.push('move'); },
+      onPointerUp: () => { calls.push('up'); },
+      onHoverMove: () => { calls.push('hover'); },
+    });
+    return { engine, canvas, calls, ctx: () => downCtx };
+  }
+
+  it('a DECLINING client leaves drag-to-pan exactly as it was', () => {
+    const { engine, canvas, calls } = armed(false);
+    canvas.dispatchEvent(ptr('pointerdown', 400, 200));
+    canvas.dispatchEvent(ptr('pointermove', 483, 200));
+    expect(engine.getView().off).toBe(15); // identical to the no-client drag test
+    canvas.dispatchEvent(ptr('pointerup', 483, 200));
+    expect(calls).toEqual(['down']); // consulted once, then never routed to
+  });
+
+  it('a CLAIMING client suppresses the pan and receives move/up', () => {
+    const { engine, canvas, calls } = armed(true);
+    canvas.dispatchEvent(ptr('pointerdown', 400, 200));
+    canvas.dispatchEvent(ptr('pointermove', 483, 200));
+    canvas.dispatchEvent(ptr('pointerup', 483, 200));
+    expect(engine.getView().off).toBe(20); // the view never moved
+    expect(calls).toEqual(['down', 'move', 'up']);
+  });
+
+  it('hands the claiming client a usable HitContext (pointer px → data space)', () => {
+    const { canvas, ctx } = armed(true);
+    canvas.dispatchEvent(ptr('pointerdown', 400, 200));
+    const hc = ctx();
+    if (!hc) throw new Error('no hit context');
+    expect(hc.x).toBe(400);
+    expect(hc.y).toBe(200);
+    expect(hc.px2y(hc.y2px(200))).toBeCloseTo(200, 6); // y ⇄ price round-trips
+    expect(hc.i2x(hc.x2i(400))).toBeCloseTo(400, 6); // x ⇄ index round-trips
+    expect(hc.vb).toHaveLength(40); // the visible slice, for ts ⇄ index
+  });
+
+  it('hover is offered in POINTER mode too, and never claims the pointer', () => {
+    const { engine, canvas, calls } = armed(false);
+    engine.setCursorMode('pointer'); // crosshair off — a drawing must still be grabbable
+    canvas.dispatchEvent(new MouseEvent('mousemove', { clientX: 300, clientY: 200 }));
+    expect(calls).toEqual(['hover']);
+    canvas.dispatchEvent(ptr('pointerdown', 400, 200));
+    canvas.dispatchEvent(ptr('pointermove', 483, 200));
+    expect(engine.getView().off).toBe(15); // hover changed nothing about the pan
+  });
+
+  it('clearing the client mid-press drops its ownership instead of stranding the pan', () => {
+    const { engine, canvas, calls } = armed(true);
+    canvas.dispatchEvent(ptr('pointerdown', 400, 200));
+    engine.setPointerClient(null);
+    canvas.dispatchEvent(ptr('pointermove', 483, 200));
+    canvas.dispatchEvent(ptr('pointerup', 483, 200));
+    expect(calls).toEqual(['down']); // no further routing
+    expect(engine.getView().off).toBe(20); // and no half-started pan either
+  });
+});
