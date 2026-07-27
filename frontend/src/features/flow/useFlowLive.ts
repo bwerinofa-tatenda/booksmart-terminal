@@ -15,7 +15,8 @@ import { finiteNumber, isArray, isObject, str } from '../../lib/guard';
 import { normalizeHistoryRows } from '../../lib/historyRow';
 import { runWhenConnected } from '../../services/datasource/connectionGate';
 import type { ProductId } from '../../products/registry';
-import { useFlowStore } from '../../store/flow';
+import { sessionWindowEpoch, tradingDayStartEpoch } from '../../products/tradingDay';
+import type { SessionSpec } from '../../types/hello';
 import {
   parseCobBalance,
   parseCobBins,
@@ -33,6 +34,8 @@ import type {
 const CVD_SAMPLE_MS = 10_000; // ≤ 1 sample / 10s (pin)
 const CVD_CAP = 360; // ring cap (pin)
 const MARKERS_CAP = 4; // 4 newest markers (pin)
+/** Stable empty default so the sessions dep does not re-run the effect every render. */
+const NO_SESSIONS: readonly SessionSpec[] = [];
 
 export interface SviView {
   regime: string | null;
@@ -132,15 +135,21 @@ const EMPTY_FLOW_LIVE: FlowLive = {
  * `enabled` gates the subscription (default `true`). Detail pages pass
  * `mode === 'LIVE'` so RANGE mode subscribes nothing; toggling flips the
  * subscription (`enabled` is in the effect deps → clean unsub/re-sub). While
- * disabled the hook returns the stable empty snapshot; the prior-session store
- * notes persist across the unsub (they live in the store, not this hook).
+ * disabled the hook returns the stable empty snapshot.
+ *
+ * `sessions` are the HELLO session specs, needed ONLY to locate the current
+ * killzone's start for the PRIOR SESSION CVD lookup. The detail pages omit them —
+ * they render no prior-session stat — and get `null`, which is the honest answer
+ * rather than a value nothing displays.
  */
-export function useFlowLive(product: ProductId, enabled: boolean = true): FlowLive {
+export function useFlowLive(
+  product: ProductId,
+  enabled: boolean = true,
+  sessions: readonly SessionSpec[] = NO_SESSIONS,
+): FlowLive {
   const ds = useDataSource();
-  const noteFullCvd = useFlowStore((s) => s.noteFullCvd);
-  const noteSession = useFlowStore((s) => s.noteSession);
-  const priorSessionCvd = useFlowStore((s) => s.priorSessionCvd[product] ?? null);
 
+  const [priorSessionCvd, setPriorSessionCvd] = useState<number | null>(null);
   const [delta, setDelta] = useState<DeltaTimeframes | null>(null);
   const [svi, setSvi] = useState<SviView | null>(null);
   const [regime, setRegime] = useState<RegimeTimeframes | null>(null);
@@ -173,7 +182,6 @@ export function useFlowLive(product: ProductId, enabled: boolean = true): FlowLi
         setFullCvd(full);
         setKillzoneCvd(finiteNumber(ev.killzone_cvd));
         if (full !== null) {
-          noteFullCvd(product, full);
           const now = Date.now();
           if (now - lastSampleRef.current >= CVD_SAMPLE_MS) {
             lastSampleRef.current = now;
@@ -218,10 +226,7 @@ export function useFlowLive(product: ProductId, enabled: boolean = true): FlowLi
         if (!isObject(ev)) return;
         bumpAsOf(finiteNumber(ev.ts));
         const n = str(ev.name);
-        if (n !== null) {
-          setKillzone(n);
-          noteSession(product, n);
-        }
+        if (n !== null) setKillzone(n);
       }),
     ];
 
@@ -252,7 +257,49 @@ export function useFlowLive(product: ProductId, enabled: boolean = true): FlowLi
       for (const u of unsubs) u();
       stopSeed();
     };
-  }, [ds, product, noteFullCvd, noteSession, enabled]);
+  }, [ds, product, enabled]);
+
+  /**
+   * PRIOR SESSION CVD — read from persisted history, not captured live.
+   *
+   * There is no wire field for it: `full_session_cvd` is the running TRADING-DAY
+   * total (`core/types.py:312`) and `killzone_cvd` is the session in progress, so
+   * the previous session's final figure exists only in the `session_cvd` table,
+   * whose `window_cvd` column IS the killzone-window CVD the backend resets at
+   * every boundary. Asking for the newest row STRICTLY BEFORE the current session's
+   * start therefore returns that session's closing value — and it does so on mount,
+   * so the stat is populated on the first frame instead of waiting for a rollover
+   * to happen while the page is open, which was the old capture's fatal condition.
+   *
+   * Re-runs on a killzone change, which is exactly the rollover: the row that was
+   * "live" a second ago becomes the prior one. Connection-gated (D-H1 pull-only).
+   */
+  useEffect(() => {
+    if (!enabled || killzone === null) return;
+    const spec = sessions.find((s) => s.name === killzone);
+    if (spec === undefined) return;
+    const win = sessionWindowEpoch(spec, tradingDayStartEpoch());
+    if (win === null) return;
+    let aborted = false;
+    const stop = runWhenConnected(ds, product, () => {
+      void ds
+        // `before` is STRICTLY before, so the boundary second itself is excluded —
+        // which is the safe direction: the backend's reset lands ~1s after the
+        // boundary, and including it would return the NEW session's opening 0.
+        .request(product, 'get_history', { domain: 'session_cvd', before: win.startS, limit: 1 })
+        .then((reply) => {
+          if (aborted || !isObject(reply) || !isArray(reply.rows) || reply.rows.length === 0) return;
+          const newest = reply.rows[reply.rows.length - 1]; // ascending → newest last
+          if (!isObject(newest)) return;
+          setPriorSessionCvd(finiteNumber(newest.window_cvd));
+        })
+        .catch(() => {});
+    });
+    return () => {
+      aborted = true;
+      stop();
+    };
+  }, [ds, product, enabled, killzone, sessions]);
 
   if (!enabled) return EMPTY_FLOW_LIVE;
 

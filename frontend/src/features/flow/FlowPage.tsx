@@ -14,6 +14,7 @@ import { fmtClockUtc } from '../../lib/clock';
 import { fmtDeltaCompact, fmtSigned } from '../../products/format';
 import { useProduct, useProductFacts } from '../../products/productContext';
 import type { ProductId } from '../../products/registry';
+import type { SessionSpec } from '../../types/hello';
 import { axisRShort, axisRVerdict } from './axisR';
 import { priceRegimeSign, shortestNonNullRung } from './regimeCells';
 import { sviRegimeRender } from './sviRegime';
@@ -25,6 +26,9 @@ import { SessionCvdModule } from './modules/SessionCvdModule';
 import { RegimeTransitionsRibbon } from './RegimeTransitionsRibbon';
 import { useFlowLive } from './useFlowLive';
 import './flow.css';
+
+/** Stable empty ref for the pre-HELLO render, so the sessions dep does not churn. */
+const NO_SESSIONS: readonly SessionSpec[] = [];
 
 function DeltaChip({ live }: { live: ReturnType<typeof useFlowLive> }) {
   const row = live.delta?.['30m'];
@@ -83,7 +87,9 @@ function BookChip({ live }: { live: ReturnType<typeof useFlowLive> }) {
 function FlowDashboard({ product }: { product: ProductId }) {
   const facts = useProductFacts(product);
   const decimals = facts?.price_decimals ?? 2;
-  const live = useFlowLive(product);
+  // The session specs locate the current killzone's start, which is what the
+  // PRIOR SESSION CVD lookup pages `session_cvd` history back from.
+  const live = useFlowLive(product, true, facts?.sessions ?? NO_SESSIONS);
   const market = useMarketState();
   const asOf = live.asOf !== null ? `AS OF ${fmtClockUtc(live.asOf)}` : undefined;
 

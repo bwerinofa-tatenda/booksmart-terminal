@@ -33,7 +33,7 @@
  * "missing" hour was never traded in the first place.
  */
 
-import { tradingDayStartEpoch } from '../../products/tradingDay';
+import { sessionWindowEpoch, tradingDayStartEpoch } from '../../products/tradingDay';
 import type { SessionSpec } from '../../types/hello';
 
 /**
@@ -72,39 +72,6 @@ export interface SessionRanges {
   fallback: boolean;
 }
 
-const DAY_MIN = 1440;
-const BOUNDARY_MIN = 21 * 60; // 21:00 UTC — SYDNEY open / trading-day start
-
-/** "HH:MM" → minutes of day, or null. */
-function parseHm(hm: string): number | null {
-  const m = /^(\d{2}):(\d{2})$/.exec(hm);
-  if (!m) return null;
-  const h = Number(m[1]);
-  const min = Number(m[2]);
-  if (h > 23 || min > 59) return null;
-  return h * 60 + min;
-}
-
-/** Minutes-of-day → offset from the 21:00 trading-day boundary (0..1439). */
-function offsetFromBoundary(mins: number): number {
-  return (((mins - BOUNDARY_MIN) % DAY_MIN) + DAY_MIN) % DAY_MIN;
-}
-
-/**
- * Concrete [startS, endS) epoch window of one session on the current trading day.
- * `end <= start` (crosses midnight, or NY's 21:00 close = the next boundary) wraps
- * to the full day end. Returns null on an unparseable spec.
- */
-function sessionWindow(spec: SessionSpec, dayStartS: number): { startS: number; endS: number } | null {
-  const start = parseHm(spec.start_utc);
-  const end = parseHm(spec.end_utc);
-  if (start === null || end === null) return null;
-  const startOff = offsetFromBoundary(start);
-  let endOff = offsetFromBoundary(end);
-  if (endOff <= startOff) endOff += DAY_MIN; // 00:00 / 21:00 wrap
-  return { startS: dayStartS + startOff * 60, endS: dayStartS + endOff * 60 };
-}
-
 /**
  * Per-session hi/lo/range/status for one trading day — the current one, or the
  * newest day `minuteBars` covers when the current one holds none of them (see the
@@ -129,7 +96,7 @@ export function computeSessionRanges(
   const dayStartS = fallback ? tradingDayStartEpoch(newestBar * 1000) : todayStartS;
 
   const rows = sessions.map((spec): SessionRangeRow => {
-    const win = sessionWindow(spec, dayStartS);
+    const win = sessionWindowEpoch(spec, dayStartS);
     if (win === null) {
       return { name: spec.name, high: null, low: null, range: null, delta: null, status: 'UPCOMING' };
     }

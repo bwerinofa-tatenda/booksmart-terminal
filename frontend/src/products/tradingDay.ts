@@ -5,8 +5,11 @@
  */
 
 import { finiteNumber, isObject } from '../lib/guard';
+import type { SessionSpec } from '../types/hello';
 
 const DAY_MS = 86_400_000;
+const DAY_MIN = 1440;
+const BOUNDARY_MIN = 21 * 60; // 21:00 UTC — SYDNEY open / trading-day start
 
 /** Epoch SECONDS of the current trading day's start (most recent 21:00 UTC). */
 export function tradingDayStartEpoch(nowMs: number = Date.now()): number {
@@ -30,6 +33,44 @@ export function tradeDateLabel(epochS: number): string {
  *  that stamp is from a PAST session, however recently it was restored or read. */
 export function isPastSession(epochS: number, nowMs: number = Date.now()): boolean {
   return epochS < tradingDayStartEpoch(nowMs);
+}
+
+/** "HH:MM" → minutes of day, or null. */
+function parseHm(hm: string): number | null {
+  const m = /^(\d{2}):(\d{2})$/.exec(hm);
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  if (h > 23 || min > 59) return null;
+  return h * 60 + min;
+}
+
+/** Minutes-of-day → offset from the 21:00 trading-day boundary (0..1439). */
+function offsetFromBoundary(mins: number): number {
+  return (((mins - BOUNDARY_MIN) % DAY_MIN) + DAY_MIN) % DAY_MIN;
+}
+
+/**
+ * Concrete `[startS, endS)` epoch window of one HELLO session on the trading day
+ * starting at `dayStartS`. `end <= start` (crosses midnight, or NY's 21:00 close =
+ * the next boundary) wraps to the full day end. Returns null on an unparseable spec.
+ *
+ * Shared by the STRUCT session-range table and the FLOW prior-session-CVD lookup —
+ * both need the same boundary arithmetic and it must not drift between them, since
+ * the backend derives its own session buckets from ONE hardcoded table
+ * (`killzones/scheduler.py:144`) that HELLO's `SESSIONS` mirrors.
+ */
+export function sessionWindowEpoch(
+  spec: SessionSpec,
+  dayStartS: number,
+): { startS: number; endS: number } | null {
+  const start = parseHm(spec.start_utc);
+  const end = parseHm(spec.end_utc);
+  if (start === null || end === null) return null;
+  const startOff = offsetFromBoundary(start);
+  let endOff = offsetFromBoundary(end);
+  if (endOff <= startOff) endOff += DAY_MIN; // 00:00 / 21:00 wrap
+  return { startS: dayStartS + startOff * 60, endS: dayStartS + endOff * 60 };
 }
 
 // ── House 18:00 ET session convention (1D developing candle, round-3 FIX 1) ──────

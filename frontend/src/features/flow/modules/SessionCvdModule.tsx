@@ -1,9 +1,10 @@
 /**
  * SessionCvdModule (#m-cvd, span 12) — "SESSION CVD". Sparkline + header badge from
  * `full_session_cvd` (§4.3 extension field — NEVER the legacy `session_cvd`).
- * KILLZONE stat = `killzone_cvd` + the current session name; PRIOR SESSION =
- * client-captured `full_session_cvd` at the last rollover ("—" until one observed).
- * LIVE-only (§4.9 history exclusion).
+ * KILLZONE stat = `killzone_cvd` + the current session name; PRIOR SESSION = the
+ * previous killzone's closing window CVD, read from `session_cvd` history on mount
+ * (see `useFlowLive` — there is no wire field for it).
+ * The sparkline is LIVE-only (§4.9 history exclusion).
  */
 
 import { Badge } from '../../../components/Badge';
