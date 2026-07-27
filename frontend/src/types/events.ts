@@ -433,6 +433,11 @@ export interface RegimeTransitionEvent {
   vol_regime: string | null;
   window_fill_pct: number | null;
   confirmed_minutes: number;
+  /** How long the PREVIOUS label was held, in minutes — the detector's constant K lives in
+   *  `confirmed_minutes` and is NOT a hold. null wherever the backend cannot know it: out of
+   *  a label seeded at boot or after a NO-READ gap, and on every row predating migration
+   *  0027 (no backfill is possible). Render "—"; never substitute a client-side value. */
+  held_minutes: number | null;
   grade: string | null;
   /** JSON STRING (the C1_VOL/C3_FLOW/C4_BRIEF/grade record) or null; client parses. */
   conjunction_json: string | null;

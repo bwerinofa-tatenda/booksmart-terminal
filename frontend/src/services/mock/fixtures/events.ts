@@ -798,6 +798,11 @@ export function regimeTransitionFields(combo: RegimeCombo, rng: Rng): Record<str
         : pick(rng, ['QUIET', 'ELEVATED', 'EXPANDED'] as const),
     window_fill_pct: roundTo(randFloat(rng, 0.6, 1), 2),
     confirmed_minutes: 3,
+    // The REAL hold of the label this row ended. Deliberately spread wide and deliberately
+    // never 3, so a surface that sourced "held" from the `confirmed_minutes` constant above
+    // looks obviously wrong under the mock instead of plausibly right. ~15% null: out of a
+    // seeded label the detector genuinely does not know, and that path needs exercising too.
+    held_minutes: randFloat(rng, 0, 1) < 0.15 ? null : roundTo(randFloat(rng, 4, 900), 1),
     grade,
     conjunction_json: conjunctionJson,
     advisory_sent: combo.advisory,

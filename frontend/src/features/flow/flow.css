@@ -47,6 +47,17 @@
 
 /* regime transitions ribbon (#m-regime-transitions) — a horizontal time ribbon of
    confirmed transitions on a 24h/RANGE axis. Grade → color; kind → glyph; ✉ = advisory. */
+/* live anchor (#105) — the card's head: current label + how long held, per monitored
+   (axis, window). Reuses the Regime Monitor's `.rgp-*`/`.rgv-*`/`.rg-null` color classes
+   (top-level selectors, not table-scoped) so one label reads identically in both places. */
+.rt-anchor{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline;
+  padding:0 2px 8px;margin-bottom:8px;border-bottom:1px solid var(--line-soft)}
+.rt-anchor-cell{display:flex;align-items:baseline;gap:6px}
+.rt-anchor-pair{font-size:0.5625rem;letter-spacing:.06em;color:var(--ink-low)}
+.rt-anchor-lbl{font-size:0.6875rem;letter-spacing:.02em}
+.rt-anchor-gly{font-size:0.625rem}
+.rt-anchor-held{font-size:0.5625rem;letter-spacing:.04em;color:var(--ink-low)}
+.rt-anchor-held .num{color:var(--ink-mid)}
 .rt-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .rt-track{position:relative;padding:8px 6px 2px}
 .rt-marks{position:relative;height:40px;border-bottom:1px solid var(--line-soft)}

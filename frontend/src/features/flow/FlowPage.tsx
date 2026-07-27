@@ -110,7 +110,7 @@ function FlowDashboard({ product }: { product: ProductId }) {
           <CobModule cob={live.cob} markers={live.markers} decimals={decimals} />
           {/* Directly under the Regime Monitor row (Regime 5 + COB 7): the span-12 ribbon
               forms the next full-width row without disturbing the 5/7 pairing. */}
-          <RegimeTransitionsRibbon product={product} />
+          <RegimeTransitionsRibbon product={product} regime={live.regime} />
           <SessionCvdModule
             fullCvd={live.fullCvd}
             killzoneCvd={live.killzoneCvd}

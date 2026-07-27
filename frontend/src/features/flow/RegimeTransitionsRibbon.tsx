@@ -9,20 +9,30 @@
  * triplet for ONSET/REVERSAL. Live REGIME_TRANSITION frames append (dedup); DISTINCT
  * loading/error/empty states — the empty state names the enable dependency (the detector is
  * dark until AI_REGIME_TRANSITION_ENABLED).
+ *
+ * Headed by the LIVE ANCHOR (#105): current label + how long held, per monitored (axis,
+ * window). The ribbon on its own is a chronological record, and a chronological record is not
+ * a decision aid — fade-or-follow turns on whether the regime is fresh or established, and
+ * reading that off the track meant finding the rightmost marker per pair and subtracting.
  */
 
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { Badge } from '../../components/Badge';
 import { EmptyState } from '../../components/EmptyState';
 import { ModuleCard } from '../../components/ModuleCard';
 import { RangePicker, type TimeContext } from '../../components/RangePicker';
 import type { ProductId } from '../../products/registry';
+import type { RegimeTimeframes } from '../../types/events';
+import { priceCell, volCell } from './regimeCells';
 import {
+  buildRegimeAnchors,
+  fmtHold,
   hasConjunction,
   regimeGlyph,
   regimeGradeClass,
   regimeRowKey,
   regimeStory,
+  type RegimeAnchor,
   type RegimeTransitionRow,
 } from './regimeTransition';
 import { useRegimeTransitions } from './useRegimeTransitions';
@@ -69,6 +79,59 @@ function ribbonWindow(ctx: TimeContext, rows: readonly RegimeTransitionRow[]): [
 
 function inWindow(rows: readonly RegimeTransitionRow[], startS: number, endS: number): RegimeTransitionRow[] {
   return rows.filter((r) => r.createdAt != null && r.createdAt >= startS && r.createdAt <= endS);
+}
+
+/**
+ * Wall clock for the anchor's hold times. Local to this card rather than added to
+ * `useFlowLive`: no other Flow module needs a clock, and a value that ticks on the shared
+ * hook would re-render every module on the page. 30s against minute-resolution holds.
+ *
+ * Ticks unconditionally, including in RANGE mode where no hold is rendered. Pausing it there
+ * would freeze the clock at the moment the card switched away, so the first frame back would
+ * understate every hold by however long RANGE stayed open — and un-freezing it needs a fresh
+ * read either during render or synchronously in the effect, both of which the React purity
+ * rules forbid, correctly. One idle 30s timer is the cheaper end of that trade.
+ */
+function useTickingNow(): number {
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNowMs(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, []);
+  return nowMs;
+}
+
+/**
+ * The live anchor — the head of the card, and the reason it is more than an archive. The
+ * ribbon below is chronological; answering "what am I in, and is it fresh?" off it meant
+ * finding the rightmost marker per pair and subtracting. This states it.
+ *
+ * It shows no label the Regime Monitor does not already show — the point is the HOLD beside
+ * it, which exists nowhere else on the page. Cells are rendered through `priceCell`/`volCell`
+ * so a label reads identically in both places.
+ */
+function AnchorStrip({ anchors }: { anchors: readonly RegimeAnchor[] }) {
+  return (
+    <div className="rt-anchor">
+      {anchors.map((a) => {
+        const cell = a.axis === 'PRICE' ? priceCell(a.label) : volCell(a.label);
+        return (
+          <div className="rt-anchor-cell" key={`${a.axis}|${a.window}`}>
+            <span className="rt-anchor-pair">
+              {a.axis} {a.window}
+            </span>
+            <span className={`rt-anchor-lbl ${cell.cls}`}>
+              {cell.glyph && <span className="rt-anchor-gly">{cell.glyph} </span>}
+              {cell.label}
+            </span>
+            <span className="rt-anchor-held">
+              held <span className="num">{fmtHold(a.heldMinutes)}</span>
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 function Triplet({ ok, label }: { ok: boolean; label: string }) {
@@ -179,11 +242,31 @@ function Ribbon({
   );
 }
 
-export function RegimeTransitionsRibbon({ product }: { product: ProductId }) {
+export function RegimeTransitionsRibbon({
+  product,
+  regime,
+}: {
+  product: ProductId;
+  regime: RegimeTimeframes | null;
+}) {
   const [ctx, setCtx] = useState<TimeContext>({ mode: 'LIVE' });
   const { rows, status, truncated } = useRegimeTransitions(product, ctx);
   const [startS, endS] = ribbonWindow(ctx, rows);
   const visible = inWindow(rows, startS, endS);
+  const live = ctx.mode === 'LIVE';
+  const nowMs = useTickingNow();
+
+  // Three gates, each for its own reason. RANGE mode is a historical view and a LIVE state
+  // pinned to its head would be a category error. `regime === null` is no ladder frame at all
+  // (closed market) — five `·` explained by nothing is exactly what RegimeModule beside it was
+  // fixed for, so show nothing and let that module say which nothing it is. And an unsettled
+  // history query has no rows yet, which would render every hold as "—" — the SAME mark that
+  // permanently means "cannot be stated". The card already says it is loading.
+  const settled = status !== 'idle' && status !== 'loading';
+  // Anchors read every loaded row, not `visible`: the newest transition into a long-running
+  // regime is often older than the 24h axis, and that is precisely the established case the
+  // hold exists to name.
+  const anchors = live && settled && regime !== null ? buildRegimeAnchors(rows, regime, nowMs) : null;
 
   return (
     <ModuleCard
@@ -196,6 +279,7 @@ export function RegimeTransitionsRibbon({ product }: { product: ProductId }) {
         </Badge>
       }
     >
+      {anchors && <AnchorStrip anchors={anchors} />}
       <div className="rt-controls">
         <RangePicker value={ctx} onChange={setCtx} maxDays={MAX_DAYS} />
         {truncated && (

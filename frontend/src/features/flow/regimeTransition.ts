@@ -13,6 +13,7 @@
 
 import { finiteNumber, isObject, str } from '../../lib/guard';
 import { fmtSigned } from '../../products/format';
+import type { RegimeTimeframeKey, RegimeTimeframes } from '../../types/events';
 
 export type PriceDirection = 'UP' | 'DOWN' | null;
 
@@ -34,6 +35,13 @@ export interface RegimeTransitionRow {
   volRegime: string | null;
   windowFillPct: number | null;
   confirmedMinutes: number | null;
+  /**
+   * How long `previousLabel` was held, in minutes — NOT the constant `confirmedMinutes`.
+   * NULL wherever the backend genuinely cannot know it: out of a label seeded at boot or
+   * after a NO-READ gap, and on every row written before migration 0027 (no backfill is
+   * possible). Render "—", never a client-side substitute.
+   */
+  heldMinutes: number | null;
   grade: string | null;
   advisorySent: boolean;
   conjunction: ConjunctionView | null;
@@ -134,6 +142,7 @@ export function parseRegimeTransition(row: Record<string, unknown>): RegimeTrans
     volRegime: str(row.vol_regime),
     windowFillPct: finiteNumber(row.window_fill_pct),
     confirmedMinutes: finiteNumber(row.confirmed_minutes),
+    heldMinutes: finiteNumber(row.held_minutes),
     grade: str(row.grade),
     advisorySent: row.advisory_sent === true,
     conjunction: parseConjunction(row.conjunction_json),
@@ -142,15 +151,34 @@ export function parseRegimeTransition(row: Record<string, unknown>): RegimeTrans
 }
 
 /**
+ * Compact hold duration from MINUTES, on the same unit ladder the rest of the app uses for
+ * age (`intel/format.ts:ageLabel`): `47m` / `2h` / `3d`. Coarse on purpose — the decision the
+ * number serves is fresh-vs-established, and `1h` vs `1h50m` does not change it. null → "—".
+ */
+export function fmtHold(minutes: number | null): string {
+  if (minutes == null) return '—';
+  const m = Math.max(0, Math.round(minutes));
+  if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60);
+  return h < 24 ? `${h}h` : `${Math.floor(h / 24)}d`;
+}
+
+/**
  * The hover story line (plan §5W2 P14):
- * `{previous_label} → {new_label} ({window}) · {magnitude:+.1f} pts · vol {vol_regime} · held {confirmed_minutes}m`.
- * Nullable magnitude/vol_regime/confirmed_minutes render "—" gracefully.
+ * `{previous_label} → {new_label} ({window}) · {magnitude:+.1f} pts · vol {vol_regime} · held {held_minutes}`.
+ *
+ * "held" is how long `previousLabel` — the regime this row ENDED — was in force, which is what
+ * makes the row readable: an ONSET out of four hours of BALANCED is a different event from one
+ * out of six minutes of chop. It reads `heldMinutes`, NOT `confirmedMinutes`: the latter is the
+ * detector's constant K (every one of the 373 live rows carries the same 3), so from P14 until
+ * migration 0027 every hover on this ribbon said "held 3m".
+ *
+ * Nullable magnitude/vol_regime/held_minutes render "—" gracefully.
  */
 export function regimeStory(row: RegimeTransitionRow): string {
   const mag = row.magnitude != null ? `${fmtSigned(row.magnitude, 1)} pts` : '—';
   const vol = row.volRegime ?? '—';
-  const held = row.confirmedMinutes != null ? `${row.confirmedMinutes}m` : '—';
-  return `${row.previousLabel} → ${row.newLabel} (${row.window}) · ${mag} · vol ${vol} · held ${held}`;
+  return `${row.previousLabel} → ${row.newLabel} (${row.window}) · ${mag} · vol ${vol} · held ${fmtHold(row.heldMinutes)}`;
 }
 
 /**
@@ -163,4 +191,84 @@ export function regimeStory(row: RegimeTransitionRow): string {
  */
 export function regimeRowKey(row: RegimeTransitionRow): string {
   return `${row.createdAt ?? '?'}|${row.axis}|${row.window}|${row.previousLabel}→${row.newLabel}`;
+}
+
+/* ── Live anchor ─────────────────────────────────────────────────────────────────────────
+ * The ribbon is a chronological record, and a chronological record is not a decision aid:
+ * to answer "what regime am I in, and is it fresh or established?" the operator had to find
+ * the rightmost marker per (axis, window) and subtract. The anchor states it outright.
+ *
+ * It deliberately does NOT restate the label alone — the Regime Monitor beside it already
+ * does. What is missing there, and only derivable here, is HOW LONG.
+ */
+
+/** The (axis, window) pairs the detector watches — mirrors `signals/regime_transitions.py`
+ *  MONITORED_PRICE_WINDOWS / MONITORED_VOL_WINDOWS, "design constants, not config" in both
+ *  places. Every value is also a `REGIME_TIMEFRAME_KEYS` rung, which is what lets the live
+ *  ladder be read for the same pair (verified against the live table: PRICE 15m/30m/1h and
+ *  VOL 30m/1h are the only pairs present in 373 rows). */
+export const MONITORED_PRICE_WINDOWS = ['15m', '30m', '1h'] as const satisfies readonly RegimeTimeframeKey[];
+export const MONITORED_VOL_WINDOWS = ['30m', '1h'] as const satisfies readonly RegimeTimeframeKey[];
+
+export interface RegimeAnchor {
+  axis: 'PRICE' | 'VOL';
+  window: RegimeTimeframeKey;
+  /** The LIVE ladder's label — authoritative. null = that rung is unfilled or there is no frame. */
+  label: string | null;
+  /** Minutes the live label has been in force; null when it cannot be stated honestly. */
+  heldMinutes: number | null;
+}
+
+/**
+ * Current label per monitored pair (from the LIVE ladder) + how long it has been held (from
+ * the newest published transition into it).
+ *
+ * The two sources are split on purpose. The ladder is the only authority on WHICH label is in
+ * force, so the anchor never guesses that from history. The hold has no live source at all —
+ * the detector's `_label_started` is in-memory and is never emitted for the CURRENT label —
+ * so it is measured from the newest transition row, GATED on that row's `newLabel` still
+ * matching the ladder. When they disagree the label moved through a transition the cooldown
+ * suppressed, the elapsed time would span it, and the anchor says "—" instead of a number it
+ * cannot stand behind.
+ *
+ * Residual, accepted knowingly (D93): a fully-suppressed EVEN-length flap chain (A→B→A, both
+ * edges muted) returns the ladder to the same label, so the gate passes and the hold is
+ * overstated — it counts the flap as part of one continuous regime. Detecting it needs the
+ * live ladder frame to carry the label's start, which is a change to the live emission path;
+ * it is filed, not forgotten. The label itself stays correct in that case.
+ */
+export function buildRegimeAnchors(
+  rows: readonly RegimeTransitionRow[],
+  regime: RegimeTimeframes | null,
+  nowMs: number,
+): RegimeAnchor[] {
+  const newest = new Map<string, RegimeTransitionRow>();
+  for (const r of rows) {
+    if (r.createdAt == null) continue;
+    const k = `${r.axis}|${r.window}`;
+    const prev = newest.get(k);
+    if (prev == null || (prev.createdAt ?? 0) < r.createdAt) newest.set(k, r);
+  }
+
+  const pairs: [RegimeAnchor['axis'], readonly RegimeTimeframeKey[]][] = [
+    ['PRICE', MONITORED_PRICE_WINDOWS],
+    ['VOL', MONITORED_VOL_WINDOWS],
+  ];
+
+  const out: RegimeAnchor[] = [];
+  for (const [axis, windows] of pairs) {
+    for (const window of windows) {
+      const rung = regime?.[window];
+      const label = (axis === 'PRICE' ? rung?.price_regime : rung?.vol_regime) ?? null;
+      const row = newest.get(`${axis}|${window}`);
+      const trusted = label != null && row?.createdAt != null && row.newLabel === label;
+      out.push({
+        axis,
+        window,
+        label,
+        heldMinutes: trusted ? Math.max(0, nowMs / 1000 - (row?.createdAt ?? 0)) / 60 : null,
+      });
+    }
+  }
+  return out;
 }
