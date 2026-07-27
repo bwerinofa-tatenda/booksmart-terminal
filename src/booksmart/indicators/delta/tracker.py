@@ -399,14 +399,24 @@ class DeltaTracker:
     async def _emit_delta_update(self) -> None:
         """Build and publish a DeltaUpdate event from current state.
 
-        Silent during startup replay. Both DeltaUpdate subscribers already
-        discard what a replay produces — ``_persist_delta_update`` returns on
-        the same flag, and ``flow_absorption.on_delta_update`` gates on
-        ``returns_points``, which is None throughout because the bar series it
-        reads is warmed AFTER the seed. So the emit was pure cost, and the cost
-        is quadratic: ``_compute_state`` calls ``trimmed_stats`` per timeframe,
-        each rebuilding a list over a deque holding up to ``window_seconds``
-        buckets (28,800 at 8h), once per flushed trade-second.
+        Silent during startup replay. Two of the three DeltaUpdate subscribers
+        already discard what a replay produces — ``_persist_delta_update``
+        returns on the same flag, and ``flow_absorption.on_delta_update`` gates
+        on ``returns_points``, which is None throughout because the bar series
+        it reads is warmed AFTER the seed. So the emit was pure cost, and the
+        cost is quadratic: ``_compute_state`` calls ``trimmed_stats`` per
+        timeframe, each rebuilding a list over a deque holding up to
+        ``window_seconds`` buckets (28,800 at 8h), once per flushed
+        trade-second.
+
+        The THIRD subscriber is ``WebSocketServer._on_event``, reached through
+        ``EVENT_TYPES`` rather than an explicit ``subscribe`` call, which is why
+        the original of this comment undercounted. It does NOT discard: it
+        buffers and broadcasts, so skipping the emit leaves the latest-only
+        DELTA buffer empty from boot until the first live trade. That is
+        tolerable rather than free — ``delta`` is a hydratable history domain,
+        so a client connecting in that window is served persisted
+        ``delta_metrics`` rows instead of nothing.
 
         Measured on the real ES 8h window (237,451 trades, 12,263 flushes):
         32.23s with the emit, 0.23s without, ``full_session_cvd`` identical.
