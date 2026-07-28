@@ -55,63 +55,14 @@
   @keyframes rgflash-neut{from{background:color-mix(in srgb,var(--ink-mid) 10%,transparent)}to{background:transparent}}
 }
 
-/* regime transitions ribbon (#m-regime-transitions) — a horizontal time ribbon of
-   confirmed transitions on a 24h/RANGE axis. Grade → color; kind → glyph; ✉ = advisory. */
-/* live anchor (#105) — the card's head: current label + how long held, per monitored
-   (axis, window). Reuses the Regime Monitor's `.rgp-*`/`.rgv-*`/`.rg-null` color classes
-   (top-level selectors, not table-scoped) so one label reads identically in both places. */
-.rt-anchor{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline;
-  padding:0 2px 8px;margin-bottom:8px;border-bottom:1px solid var(--line-soft)}
-.rt-anchor-cell{display:flex;align-items:baseline;gap:6px}
-.rt-anchor-pair{font-size:0.5625rem;letter-spacing:.06em;color:var(--ink-low)}
-.rt-anchor-lbl{font-size:0.6875rem;letter-spacing:.02em}
-.rt-anchor-gly{font-size:0.625rem}
-.rt-anchor-held{font-size:0.5625rem;letter-spacing:.04em;color:var(--ink-low)}
-.rt-anchor-held .num{color:var(--ink-mid)}
+/* regime transitions (#m-regime-transitions). The card is a signature table; the timeline
+   ribbon and the live anchor strip that preceded it were removed 2026-07-28 (operator ruling),
+   so all that survives here is the controls row and the C1/C3/C4 check marks the instance rows
+   still use. */
 .rt-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
-.rt-track{position:relative;padding:8px 6px 2px}
-.rt-marks{position:relative;height:40px;border-bottom:1px solid var(--line-soft)}
-.rt-mark-wrap{position:absolute;top:0;bottom:0;transform:translateX(-50%)}
-.rt-mark{display:flex;align-items:center;gap:2px;height:100%;padding:0 2px;background:none;border:none;cursor:pointer;line-height:1}
-/* same-minute collision fan: markers sharing a created_at (one evaluate_minute stamps the
-   same stamp across axes/windows) get a small vertical offset around the track center so each
-   sits in its own band and stays independently hoverable instead of occluding under the top one. */
-.rt-mark-wrap.stacked{display:flex;align-items:center}
-.rt-mark-wrap.stacked .rt-mark{height:auto;padding:1px 2px;
-  transform:translateY(calc((var(--rt-stack) - (var(--rt-stack-size) - 1) / 2) * 16px))}
-.rt-glyph{font-size:0.875rem;line-height:1}
-.rt-adv{font-size:0.5625rem;color:var(--ink-low)}
-/* grade → marker color (plan §5W2 P14) */
-.rt-aligned .rt-glyph{color:var(--accent)}
-.rt-watch .rt-glyph{color:var(--warn)}
-.rt-mute .rt-glyph{color:var(--ink-low)}
-.rt-neut .rt-glyph{color:var(--ink-mid)}
-.rt-mark:hover .rt-glyph,.rt-mark:focus-visible .rt-glyph{filter:brightness(1.25)}
-.rt-mark:focus-visible{outline:1px solid var(--accent);outline-offset:1px;border-radius:2px}
-/* axis time labels */
-.rt-axis{display:flex;justify-content:space-between;margin-top:3px}
-.rt-axis-lbl{font-size:0.5625rem;letter-spacing:.06em;color:var(--ink-low)}
-/* hover tooltip — the full story + the C1/C3/C4 conjunction triplet */
-.rt-tip{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);
-  z-index:20;background:var(--bg3);border:1px solid var(--line);border-radius:3px;
-  padding:6px 8px;min-width:180px;box-shadow:0 4px 14px rgba(0,0,0,.35);pointer-events:none}
-/* edge clamp: flip the centered tip inward near a track edge so it never overflows the card */
-.rt-tip.edge-right{left:auto;right:0;transform:none}
-.rt-tip.edge-left{left:0;right:auto;transform:none}
-.rt-tip-story{font-size:0.625rem;color:var(--ink);white-space:nowrap}
-.rt-tip-conj{display:flex;gap:8px;margin-top:5px;padding-top:4px;border-top:1px solid var(--line-soft)}
 .rt-ck{font-size:0.5625rem;letter-spacing:.04em}
 .rt-ck.ok{color:var(--bull)}
 .rt-ck.no{color:var(--bear)}
-
-/* the DEMOTED timeline strip: the former full-height ribbon, now a thin forensic header over
-   the signature table. Positional time is kept — clustering stays legible at a glance, which
-   is the whole of its remaining job — only the vertical room it used to claim is not. */
-.rt-track.compact{padding:2px 6px 0}
-.rt-track.compact .rt-marks{height:22px}
-.rt-track.compact .rt-glyph{font-size:0.6875rem}
-.rt-track.compact .rt-mark-wrap.stacked .rt-mark{
-  transform:translateY(calc((var(--rt-stack) - (var(--rt-stack-size) - 1) / 2) * 9px))}
 
 /* ── signature table — the body of the card. Row = a signature, columns = its track record. */
 .rs-table{margin-top:10px}
@@ -148,8 +99,9 @@
 .rs-inst-row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;
   font-size:0.5625rem;color:var(--ink-low);padding:2px 0}
 .rs-inst-gly{font-size:0.6875rem}
-/* the grade classes are written for the ribbon's `.rt-aligned .rt-glyph` DESCENDANT shape;
-   here the grade and the glyph land on ONE element, so they need the flat form too. */
+/* grade → glyph color. `regimeGradeClass` returns the ribbon-era `.rt-*` names, and the
+   descendant rules they were written for went with the ribbon, so these flat forms are now
+   the only ones. */
 .rs-inst-gly.rt-aligned{color:var(--accent)}
 .rs-inst-gly.rt-watch{color:var(--warn)}
 .rs-inst-gly.rt-mute{color:var(--ink-low)}

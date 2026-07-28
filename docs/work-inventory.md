@@ -1022,6 +1022,54 @@ becomes the question. `not-started`
 
 ### Signal quality & regime
 
+- **#129 — the regime ladder is not a defect but it is MIS-CALIBRATED: the top five rungs read
+  `BALANCED`/`QUIET` 88–98 % of the time** — opened 2026-07-28 from the operator's report that the
+  REGIME MONITOR "seems buggy, price and vol are always balanced and quiet for all timeframes".
+  ✅ **NOT a data bug — controlled and refuted.** `classify_price_regime` / `classify_vol_regime`
+  both null-propagate (`None` in → `None` out → `·` on the card), and `BarReturnsProvider` /
+  `BarRangeProvider` gate on staleness (180s), coverage (≥0.25) and a window-proportional span
+  floor (≥0.75·W), so a label is never a stand-in for missing data. Measured against `minute_bars`
+  at the moment of the screenshot, GC's nine rungs really were all below threshold, with healthy
+  coverage (0.80–0.99) and span (0.80–0.999):
+  `5m −2.6/5.8 · 15m −1.7/6.4 · 1h −2.9/13.1 · 4h −9.5/24.0 · 24h −47.8/79.2` (disp/range pts)
+  against `24h drift 60 / elevated 115`. Everything on the card was correct.
+  ⚠ **The operator's instinct is right anyway, and this is the finding.** 90 days of `minute_bars`
+  replayed through the production window semantics and gates — % of time each rung reads
+  `BALANCED` / `QUIET`:
+
+  | rung | GC bal/quiet | ES bal/quiet | NQ bal/quiet |
+  |------|--------------|--------------|--------------|
+  | 15m  | 89.8 / 88.3  | 88.0 / 88.4  | 88.9 / 90.1  |
+  | 30m  | **95.6 / 95.7** | **94.6 / 94.2** | **94.7 / 95.5** |
+  | 1h   | 90.0 / 87.0  | 87.8 / 85.2  | 87.7 / 87.6  |
+  | 4h   | 79.2 / 81.1  | 75.0 / 75.7  | 76.9 / 77.5  |
+  | 24h  | 62.7 / 69.5  | 56.4 / 58.2  | 62.3 / 65.5  |
+
+  (5m/10m are tighter still: GC 97.7 / 98.1 and 93.8 / 93.8.) A label that says the same thing
+  nine times out of ten carries no information, which is exactly what the operator saw.
+  🔑 **The specific, objective defect is the 30m rung: it is NON-MONOTONE.** It reads *more*
+  balanced than both its neighbours (95.6 vs 89.8 at 15m and 90.0 at 1h) on all three products.
+  No market fact makes a 30-minute window less likely to be trending than a 15-minute one — it is
+  a seeding artefact. The ladder steps `drift 10 → 20` and `elevated 15 → 30` from 15m to 30m, a
+  **2× jump**, while the underlying quantiles only grow ~**1.4×** (√2, as a random walk must). GC
+  |disp| percentiles: `15m p85 8.3 / p95 13.4` · `30m p85 11.6 / p95 19.0` · `1h p85 16.6 / p95
+  27.2` · `4h p85 35.2 / p95 53.8` · `24h p85 99.4 / p95 138.0`; range: `15m 13.7/19.9` ·
+  `30m 19.7/28.7` · `1h 28.5/40.7` · `4h 58.4/79.9` · `24h 151.5/181.2`.
+  So the threshold sits at ~p96 on the 30m rung and falls to ~p63 by 24h — the ladder is not a
+  constant percentile at all, which is what its own comments claim it is (`gc-default.yaml:83`
+  "2x gap <=15m, 1.5x 30m-4h, 1.75x 8h+"; ES/NQ "at GC anchor-pcts").
+  ⚠ **Systemic, not GC-only.** ES and NQ were CDF-seeded *at GC's anchor percentiles*
+  (`es-default.yaml:107`, `nq-default.yaml:114`), so they inherited the same shape — the table
+  above shows all three within ~2 points of each other at every rung.
+  ⛔ **NEEDS AN OPERATOR RULING before any change — do not re-tune unilaterally.** Two decisions:
+  (a) **what base rate should `BALANCED` have?** ~p90 across the ladder makes it monotone and
+  matches where 15m/1h already sit; a lower anchor (say p75) makes the card move but reclassifies
+  a lot of chop as DRIFT. (b) **fix only the 30m outlier, or re-seed the whole ladder to a constant
+  percentile?** Blast radius is the live emission path: these thresholds feed the terminal, the
+  specialist cross-inputs, the brief prompts and `regime_transitions` (which is what the signature
+  table's base rates are computed over), so a re-seed rewrites the meaning of the historical record
+  too. Prior art: `scripts/calibrate_regime_cdf.py` + the `*_regime_cdf.json` seeds already do this
+  arithmetic. `needs-ruling`
 - **Stop sizing: stops are placed INSIDE the noise band** — opened 2026-07-27 from the operator's
   question "why are so many signals invalidated". **SHELVED by the operator the same day — resume
   from this entry; every number below is measured, so the investigation does not need repeating.**
@@ -1231,9 +1279,29 @@ Added 2026-07-25 after the operator flagged that `flow_analyst` and `buysell_pro
   sound lower bound, so `label_seeded_at` now travels beside `label_started` and the strip renders
   `held ≥3h`. Gated on the same ladder agreement as the exact start.
 
-  ⛔ **Still unruled (deferred, not dropped):** what the non-transition marker glyphs (diamond,
-  envelope-square) become under the strip's demoted role.
-  `SHIPPED — deployed, visual confirmation with the operator outstanding`
+  ✅ **AMENDED 2026-07-28 by operator ruling on the live card — BOTH remaining strips REMOVED.**
+  Seeing it live, the operator circled the two bands that survived the restructure and struck them:
+  - **The live ANCHOR strip (locked item 3's visible half).** It restated the labels the Regime
+    Monitor already prints beside it, and it did so five times in a row reading identically —
+    which is item #129 below showing through: those labels are `BALANCED`/`QUIET` ~90 % of the
+    time, so the strip was five copies of the same word.
+  - **The DEMOTED timeline strip (locked item 5).** Its remaining job — "what happened around
+    00:45" — is carried by the row expands one instance at a time, with more detail than a marker.
+  This closes the "still unruled" question about the non-transition marker glyphs: there is no
+  strip left to render them on. `buildRegimeAnchors` still runs and is still tested — the
+  exits-from-current default is defined against the labels in force, so the card must know them
+  even though it no longer prints them. Consequence recorded as **#128** below: the HOLD (`held
+  ≥3h`) now has no surface anywhere on the page.
+  `SHIPPED — signature table live; both strips removed 2026-07-28`
+- **#128 — the regime HOLD has no surface (opened 2026-07-28 by the ruling above)** — `label_started`
+  / `label_seeded_at` are computed by the detector, carried on `REGIME_UPDATE`, parsed by the
+  frontend guards, folded into `RegimeAnchor.heldMinutes` / `isLowerBound`, and rendered nowhere.
+  🔑 **"How long has this label been in force" is a real question with no other answer on the page,
+  and it is worth more now, not less:** on a card whose nine rungs read `BALANCED · QUIET` most of
+  the time (#129), *how long* it has read that is the only thing that varies. **Proposed home: the
+  REGIME MONITOR card itself** — a hold beside each rung's label, where the label already lives,
+  rather than a separate strip restating it. Needs an operator ruling on placement before building;
+  the whole pipeline behind it is already live, so this is a render-only change. `not-started`
 - **Chart drawing tools** — ✅ **STILL OPEN**: `ChartToolbar.tsx` carries only TF / CANDLES-LINE /
   cursor / zoom / OVERLAYS controls; no draw tooling anywhere.
   ⚠ **NOT "correctly queued" — this is the item that prompted the D80 audit.** It has never been a build

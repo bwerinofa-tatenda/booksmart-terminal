@@ -1,9 +1,9 @@
 /**
- * Regime-transitions ribbon domain (§5W2 P14). Asserts the CLIENT-side direction derivation
- * mirrors `signals/regime_transitions.py:_price_direction` (incl. BALANCED + the vol axis),
- * the kind→glyph map (covering every `price_kind` output + VOL_SHIFT), the grade→color class,
- * the conjunction triplet parse (REAL keys + malformed/null guards), the graceful-null tooltip
- * story, and the dedup identity.
+ * Regime-transitions domain (§5W2 P14). Asserts the CLIENT-side direction derivation mirrors
+ * `signals/regime_transitions.py:_price_direction` (incl. BALANCED + the vol axis), the
+ * kind→glyph map (covering every `price_kind` output + VOL_SHIFT), the grade→color class, the
+ * conjunction triplet parse (REAL keys + malformed/null guards), the hold formatter, the live
+ * anchor, and the dedup identity.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -17,7 +17,6 @@ import {
   regimeGlyph,
   regimeGradeClass,
   regimeRowKey,
-  regimeStory,
   type RegimeTransitionRow,
 } from './regimeTransition';
 
@@ -75,44 +74,6 @@ describe('parseConjunction — REAL keys + guards', () => {
     expect(parseConjunction(undefined)).toBeNull();
     expect(parseConjunction('not json {')).toBeNull();
     expect(parseConjunction('42')).toBeNull(); // valid JSON but not an object
-  });
-});
-
-describe('regimeStory — graceful nulls', () => {
-  const base: RegimeTransitionRow = {
-    createdAt: 1_780_000_000,
-    axis: 'PRICE',
-    window: '15m',
-    previousLabel: 'BALANCED',
-    newLabel: 'TRENDING_UP',
-    kind: 'ONSET',
-    magnitude: 3.5,
-    volRegime: 'ELEVATED',
-    windowFillPct: 0.9,
-    confirmedMinutes: 3,
-    heldMinutes: 47,
-    grade: 'ALIGNED',
-    advisorySent: true,
-    conjunction: null,
-    direction: 'UP',
-  };
-  it('full story with the +.1f magnitude', () => {
-    expect(regimeStory(base)).toBe('BALANCED → TRENDING_UP (15m) · +3.5 pts · vol ELEVATED · held 47m');
-  });
-  it('null magnitude / vol_regime / held_minutes render "—"', () => {
-    const s = regimeStory({ ...base, magnitude: null, volRegime: null, heldMinutes: null });
-    expect(s).toBe('BALANCED → TRENDING_UP (15m) · — · vol — · held —');
-  });
-  /**
-   * The regression this feature was built on. `confirmed_minutes` is the detector's constant
-   * K — all 373 live rows carry 3 — so a story sourced from it said "held 3m" on every hover
-   * ever rendered. The earlier version of the test above set `confirmedMinutes: 3` and
-   * asserted "held 3m", which is why the defect survived P14 review: it was pinned.
-   */
-  it('reads heldMinutes, NOT the constant confirmedMinutes', () => {
-    const s = regimeStory({ ...base, confirmedMinutes: 3, heldMinutes: 240 });
-    expect(s).toContain('held 4h');
-    expect(s).not.toContain('held 3m');
   });
 });
 

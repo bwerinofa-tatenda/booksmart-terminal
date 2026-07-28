@@ -1,8 +1,8 @@
 /**
- * Regime-transitions ribbon domain model (§5W2 P14). One `regime_transitions` row (or the
- * live REGIME_TRANSITION frame — the SAME wire shape) → the ribbon marker: glyph by `kind`
+ * Regime-transitions domain model (§5W2 P14). One `regime_transitions` row (or the live
+ * REGIME_TRANSITION frame — the SAME wire shape) → a signature-table instance: glyph by `kind`
  * (+ derived direction for ONSET), color by `grade`, a ✉ tick when `advisory_sent`, plus the
- * hover story + the conjunction ✓/✗ triplet.
+ * conjunction triplet the row expand grades.
  *
  * `direction` is deliberately NOT on the wire (the backend column is dropped — "reconstructible
  * from new_label"). We derive it CLIENT-side mirroring `signals/regime_transitions.py`
@@ -12,7 +12,6 @@
  */
 
 import { finiteNumber, isObject, str } from '../../lib/guard';
-import { fmtSigned } from '../../products/format';
 import type { RegimeDetectorAnchor, RegimeTimeframeKey, RegimeTimeframes } from '../../types/events';
 
 export type PriceDirection = 'UP' | 'DOWN' | null;
@@ -48,9 +47,6 @@ export interface RegimeTransitionRow {
   /** Derived client-side from `new_label` (mirrors `_price_direction`); null for VOL rows. */
   direction: PriceDirection;
 }
-
-/** The kinds that carry a conjunction record + a price direction (plan §5W2 P14). */
-const CONJUNCTION_KINDS = new Set(['ONSET', 'REVERSAL']);
 
 /**
  * Client-side twin of `signals/regime_transitions.py:_price_direction` (`:129`). A `*_UP`
@@ -100,11 +96,6 @@ export function regimeGradeClass(grade: string | null): string {
     default:
       return 'rt-neut';
   }
-}
-
-/** True when the ✓/✗ triplet is meaningful (ONSET/REVERSAL carry a conjunction record). */
-export function hasConjunction(kind: string): boolean {
-  return CONJUNCTION_KINDS.has(kind);
 }
 
 /** Parse the persisted `conjunction_json` STRING → the C1/C3/C4 triplet + grade (REAL keys
@@ -164,24 +155,6 @@ export function fmtHold(minutes: number | null): string {
 }
 
 /**
- * The hover story line (plan §5W2 P14):
- * `{previous_label} → {new_label} ({window}) · {magnitude:+.1f} pts · vol {vol_regime} · held {held_minutes}`.
- *
- * "held" is how long `previousLabel` — the regime this row ENDED — was in force, which is what
- * makes the row readable: an ONSET out of four hours of BALANCED is a different event from one
- * out of six minutes of chop. It reads `heldMinutes`, NOT `confirmedMinutes`: the latter is the
- * detector's constant K (every one of the 373 live rows carries the same 3), so from P14 until
- * migration 0027 every hover on this ribbon said "held 3m".
- *
- * Nullable magnitude/vol_regime/held_minutes render "—" gracefully.
- */
-export function regimeStory(row: RegimeTransitionRow): string {
-  const mag = row.magnitude != null ? `${fmtSigned(row.magnitude, 1)} pts` : '—';
-  const vol = row.volRegime ?? '—';
-  return `${row.previousLabel} → ${row.newLabel} (${row.window}) · ${mag} · vol ${vol} · held ${fmtHold(row.heldMinutes)}`;
-}
-
-/**
  * Stable dedup identity for a transition (plan's "standard dedup guard"): a confirmed
  * transition is unique per (created_at minute, axis, window, previous→new edge) — the same
  * identity the detector's cooldown key uses (axis, window, prev, new) plus the timestamp.
@@ -194,12 +167,15 @@ export function regimeRowKey(row: RegimeTransitionRow): string {
 }
 
 /* ── Live anchor ─────────────────────────────────────────────────────────────────────────
- * The ribbon is a chronological record, and a chronological record is not a decision aid:
- * to answer "what regime am I in, and is it fresh or established?" the operator had to find
- * the rightmost marker per (axis, window) and subtract. The anchor states it outright.
+ * Which label is in force per monitored (axis, window), and how long it has been. The label
+ * half is what the signature table's exits-from-current filter is defined against: only a
+ * transition out of where you are can happen next, and that needs to know where you are.
  *
- * It deliberately does NOT restate the label alone — the Regime Monitor beside it already
- * does. What is missing there, and only derivable here, is HOW LONG.
+ * The HOLD half currently has no renderer. Its strip was removed on 2026-07-28 (operator
+ * ruling) because it restated the Regime Monitor's labels; the hold beside them was the one
+ * thing it added, and it went with the strip. It is kept here — computed, tested, and carried
+ * on the wire — because "how long has this held" is a real question with no other answer on
+ * the page, and its natural home is the Regime Monitor itself (work-inventory #128).
  */
 
 /** The (axis, window) pairs the detector watches — mirrors `signals/regime_transitions.py`
