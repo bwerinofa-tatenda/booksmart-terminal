@@ -56,7 +56,12 @@
 #m-regime table{border-collapse:collapse;width:100%}
 #m-regime th{font-size:0.53125rem;letter-spacing:.12em;color:var(--ink-low);font-weight:600;padding:2px 8px;border-bottom:1px solid var(--line-soft)}
 #m-regime th,#m-regime td{text-align:left}
-#m-regime td{font-size:0.75rem;padding:2.5px 8px;white-space:nowrap;border-bottom:1px solid var(--line-soft);color:var(--ink)}
+/* NO `color` here (#132): this rule is (1,0,1) and every cell class below is (0,1,0), so a
+   table-wide colour silently outranked all of them and the whole ladder rendered flat
+   `--ink` — direction, heat and the dimmed `·` alike. Every td that is not the TF column
+   carries an `.rgp-*` / `.rgv-*` / `.rg-null` class, so colour is fully covered without it.
+   The TF column keeps its own scoped rule below, which is (1,0,2) and still wins. */
+#m-regime td{font-size:0.75rem;padding:2.5px 8px;white-space:nowrap;border-bottom:1px solid var(--line-soft)}
 #m-regime tr:last-child td{border-bottom:none}
 #m-regime td:first-child{color:var(--ink-low);font-size:0.6875rem}
 .rgp-tu{color:var(--bull)} .rgp-td{color:var(--bear)}
