@@ -41,7 +41,8 @@ def sqlite_engine():
         conn.execute(
             text(
                 "CREATE TABLE uoa_alerts "
-                "(ts TEXT, severity TEXT, symbol TEXT, conviction_weight REAL)"
+                "(ts TEXT, severity TEXT, symbol TEXT, signal_type TEXT, "
+                "conviction_weight REAL)"
             )
         )
     return engine
@@ -86,8 +87,8 @@ def test_outcome_calibration_uoa_alerts_stream(sqlite_engine, monkeypatch):
         conn.execute(
             text(
                 "INSERT INTO uoa_alerts VALUES "
-                "('2026-06-14T12:00:00+00:00','HIGH','OGQ6C3400',0.6),"
-                "('2026-06-14T13:00:00+00:00','EXTREME','OGQ6C3400',0.9)"
+                "('2026-06-14T12:00:00+00:00','HIGH','OGQ6C3400','VOLUME_SPIKE',0.6),"
+                "('2026-06-14T13:00:00+00:00','EXTREME','OGQ6C3400','VOLUME_SPIKE',0.9)"
             )
         )
     _patch_conn(monkeypatch, sqlite_engine)
@@ -98,6 +99,47 @@ def test_outcome_calibration_uoa_alerts_stream(sqlite_engine, monkeypatch):
     assert "By severity" in report
     assert "rate-limit behaviour" in report
     assert "OGQ6C3400" in report
+    # A clean stream says nothing about duplicates: the notice must be evidence,
+    # not decoration, or it stops meaning anything when it does appear.
+    assert "duplicate row(s) dropped" not in report
+
+
+def test_outcome_calibration_uoa_alerts_drops_double_written_rows(
+    sqlite_engine, monkeypatch
+):
+    """S10 / #79 — a re-persisted alert must not be counted twice.
+
+    All three rows share one ``ts`` because that is what ``ts`` IS on this table:
+    ``UOASnapshotAdapter.process_snapshot`` stamps every event of a poll cycle
+    with a single ``datetime.now()``. Two rows are byte-identical on
+    ``(ts, symbol, signal_type, severity)`` — the same alert written twice — and
+    the third differs only in ``severity``, which the provider's
+    ``symbol:severity`` rate limiter permits and which must therefore SURVIVE.
+    """
+    with sqlite_engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO uoa_alerts VALUES "
+                "('2026-06-14T12:00:02+00:00','EXTREME','OGQ6C3400','VOLUME_SPIKE',0.9),"
+                "('2026-06-14T12:00:02+00:00','EXTREME','OGQ6C3400','VOLUME_SPIKE',0.9),"
+                "('2026-06-14T12:00:02+00:00','MEDIUM','OGQ6C3400','VOLUME_SPIKE',0.3)"
+            )
+        )
+    _patch_conn(monkeypatch, sqlite_engine)
+
+    report = oc.build_report(":memory:", stream="uoa_alerts")
+
+    # The copy is dropped and the differing-severity row is kept: 2, not 3 and not 1.
+    assert "2026-06-14      2 alerts" in report
+    assert "EXTREME=1 MEDIUM=1" in report
+    # Conviction is the number that reaches signal weight, so it is the one that
+    # matters: (0.9 + 0.3) / 2, NOT the inflated (0.9 + 0.9 + 0.3) / 3.
+    assert "mean=0.60" in report
+    assert "mean=0.70" not in report
+    # And the drop is reported rather than laundered — the write-side cause is
+    # still open, so this rate is the evidence that chases it.
+    assert "1 duplicate row(s) dropped" in report
+    assert "33.3% of 3 fetched" in report
 
 
 def test_outcome_calibration_flow_absorption_stream(sqlite_engine, monkeypatch):

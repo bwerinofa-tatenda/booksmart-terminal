@@ -320,11 +320,43 @@ def _report_flow_absorption(conn: Connection, *, since: str | None, until: str |
     return lines
 
 
+def _dedupe_uoa_alerts(rows: list) -> tuple[list, int]:
+    """Drop re-persisted UOA alerts. Returns ``(unique_rows, dropped)`` (S10 / #79).
+
+    ``uoa_alerts.ts`` is the POLL-CYCLE stamp, not a per-alert instant:
+    ``UOASnapshotAdapter.process_snapshot`` captures one ``datetime.now()`` and
+    stamps every event of that cycle with it, so same-``ts`` rows are the norm and
+    ``ts`` alone identifies nothing.
+
+    A collision on the full ``(ts, symbol, signal_type, severity)`` key is always
+    the SAME alert persisted twice, never two real ones: ``UOASignalProvider``
+    rate-limits on ``symbol:severity`` for 60-300s within one product process, the
+    three products' option symbols never overlap, and a restart re-alerts under a
+    fresh cycle stamp. Counting the copies inflates every number this report
+    exists to produce — the per-day total, the severity buckets, the per-symbol
+    rate-limit proxy and the conviction mean that feeds UOA signal weight.
+
+    The dropped count is RETURNED, not swallowed. The write-side cause is still
+    unisolated, so the duplicate rate is the evidence that will chase it; a silent
+    dedup would launder a live-path defect out of the only report that can see it.
+    """
+    seen: set[tuple] = set()
+    unique: list = []
+    for row in rows:
+        key = (row["ts"], row["symbol"], row["signal_type"], row["severity"])
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(row)
+    return unique, len(rows) - len(unique)
+
+
 def _report_uoa_alerts(conn: Connection, *, since: str | None, until: str | None) -> list[str]:
-    rows = _fetch_stream(
-        conn, "uoa_alerts", "ts, severity, symbol, conviction_weight",
+    fetched = _fetch_stream(
+        conn, "uoa_alerts", "ts, severity, symbol, signal_type, conviction_weight",
         since=since, until=until,
     )
+    rows, duplicates = _dedupe_uoa_alerts(fetched)
     # Per-day total, severity buckets, per-symbol alert counts (rate-limit proxy),
     # and conviction (the premium-ADV bump feeds it), so a multi-day run shows
     # daily rate-limit + conviction behaviour rather than a window blur.
@@ -345,6 +377,13 @@ def _report_uoa_alerts(conn: Connection, *, since: str | None, until: str | None
             rec["conviction"].append(float(conviction))
 
     lines: list[str] = ["## UOA alerts per day", ""]
+    if duplicates:
+        lines.append(
+            f"  ({duplicates} duplicate row(s) dropped, "
+            f"{_rate(duplicates, len(fetched)).strip()} of {len(fetched)} fetched — "
+            "same (ts, symbol, signal_type, severity); write-side cause open, S10)"
+        )
+        lines.append("")
     if not per_day:
         lines.append("  (no rows)")
         return lines
