@@ -36,6 +36,54 @@ describe('SettingsPopover — green accent swatch (round-4 FIX 4)', () => {
     expect(useThemeStore.getState().tint).toBe(false);
   });
 
+  it('every swatch paints through BOTH variants of its OWN accent pair', () => {
+    // A swatch is a picker: its whole job is to show the colour selecting it will
+    // apply. Two ways the literal hexes it used to carry got that wrong —
+    //   * variant: `#B9892F` is `--gold-d`, so under LIGHT every swatch showed the
+    //     dark variant while the app painted `--gold-l`; and
+    //   * scheme:  tokens.css re-points `--green-d/-l` to the operator's MetaTrader
+    //     green under [data-scheme="custom"], and [data-accent="green"] resolves
+    //     the accent THROUGH that pair, so the Green swatch stayed house green
+    //     while every other surface changed.
+    // Both are pinned here: each background must name its own stem's -l AND -d, and
+    // no other accent's stem (which a copy-paste would).
+    const STEMS = ['gold', 'ice', 'violet', 'slate', 'green'] as const;
+    const ds = createFakeDataSource();
+    const anchorRef = createRef<HTMLElement>();
+    renderShell(<SettingsPopover open onClose={() => undefined} anchorRef={anchorRef} />, {
+      ds,
+      product: { active: 'gc' },
+    });
+
+    for (const stem of STEMS) {
+      const label = stem[0].toUpperCase() + stem.slice(1);
+      const bg = screen.getByTitle(label).style.background;
+      expect(bg).toContain(`--${stem}-l`);
+      expect(bg).toContain(`--${stem}-d`);
+      for (const other of STEMS.filter((s) => s !== stem)) {
+        expect(bg).not.toContain(`--${other}-`);
+      }
+    }
+  });
+
+  it('no swatch names a colour literal — #35A26C especially is NOT the green', () => {
+    // #35A26C is the house green the Green swatch used to hard-code. It is still a
+    // real token value (`--green-d` under the HOUSE scheme), which is exactly why
+    // asserting it is absent is the load-bearing check: the swatch must reach the
+    // colour by reference, so that CUSTOM's #31B95F reaches it too.
+    const ds = createFakeDataSource();
+    const anchorRef = createRef<HTMLElement>();
+    renderShell(<SettingsPopover open onClose={() => undefined} anchorRef={anchorRef} />, {
+      ds,
+      product: { active: 'gc' },
+    });
+
+    for (const label of ['Gold', 'Ice', 'Violet', 'Slate', 'Green']) {
+      expect(screen.getByTitle(label).style.background).not.toMatch(/#[0-9a-f]{3,8}/i);
+    }
+    expect(screen.getByTitle('Green').style.background).not.toContain('35A26C');
+  });
+
   it('CUSTOM selects the scheme WITHOUT disturbing the theme (operator 2026-07-28)', () => {
     // The two controls are orthogonal axes. If CUSTOM were wired as a third theme
     // it would have to overwrite `theme`, and the operator's DARK/LIGHT choice —

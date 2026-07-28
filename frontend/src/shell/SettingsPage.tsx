@@ -11,16 +11,17 @@ import { useConnectionStore } from '../store/connection';
 import { usePeekStore } from '../store/peek';
 import { type Accent } from '../store/theme';
 import { useUiStore } from '../store/ui';
-import { useTheme } from '../theme/theme';
+import { accentSwatch, useTheme } from '../theme/theme';
 import type { UiScalePct } from '../types/settings';
 import './settings.css';
 
-const ACCENTS: { id: Accent; hex: string; label: string }[] = [
-  { id: 'gold', hex: '#B9892F', label: 'Gold' },
-  { id: 'ice', hex: '#4896DB', label: 'Ice' },
-  { id: 'violet', hex: '#8F71E3', label: 'Violet' },
-  { id: 'slate', hex: '#7E8C9E', label: 'Slate' },
-  { id: 'green', hex: '#35A26C', label: 'Green' },
+/** Painted through accentSwatch(), not a literal — see the popover's copy. */
+const ACCENTS: { id: Accent; label: string }[] = [
+  { id: 'gold', label: 'Gold' },
+  { id: 'ice', label: 'Ice' },
+  { id: 'violet', label: 'Violet' },
+  { id: 'slate', label: 'Slate' },
+  { id: 'green', label: 'Green' },
 ];
 
 /**
@@ -124,7 +125,7 @@ export function SettingsPage() {
                       className="sw"
                       aria-pressed={!tint && accent === a.id}
                       title={a.label}
-                      style={{ background: a.hex }}
+                      style={{ background: accentSwatch(a.id) }}
                       onClick={() => {
                         setTint(false);
                         setAccent(a.id);

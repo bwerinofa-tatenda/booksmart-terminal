@@ -12,6 +12,19 @@ import {
 /** Product → accent mapping used when product tint is on (D25). */
 const PRODUCT_ACCENT: Record<ProductId, Accent> = { gc: 'gold', es: 'ice', nq: 'violet' };
 
+/**
+ * The colour an accent SWATCH must paint to be honest about what picking it does.
+ * Reads the accent's own token pair rather than a literal hex, on two counts:
+ * `light-dark()` picks the -l/-d variant off the `color-scheme` base.css keeps in
+ * step with the theme, and it follows the CUSTOM scheme's re-pointed `--green-*`
+ * (tokens.css) — a literal left the Green swatch showing house green while every
+ * other surface painted the operator's MetaTrader green. Accent ids ARE the token
+ * stems (`--gold-d` … `--green-l`), by construction.
+ */
+export function accentSwatch(accent: Accent): string {
+  return `light-dark(var(--${accent}-l), var(--${accent}-d))`;
+}
+
 /** The active product, for tint resolution. Set by ProductProvider on route change. */
 let tintProduct: ProductId | null = null;
 
