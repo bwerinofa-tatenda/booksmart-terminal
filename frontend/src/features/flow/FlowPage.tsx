@@ -28,6 +28,7 @@ import { RegimeModule } from './modules/RegimeModule';
 import { CobModule } from './modules/CobModule';
 import { SessionCvdModule } from './modules/SessionCvdModule';
 import { RegimeTransitionsRibbon } from './RegimeTransitionsRibbon';
+import { useSessionCvdHistory } from './sessionCvdHistory';
 import { useFlowLive } from './useFlowLive';
 import './flow.css';
 
@@ -91,9 +92,11 @@ function BookChip({ live }: { live: ReturnType<typeof useFlowLive> }) {
 function FlowDashboard({ product }: { product: ProductId }) {
   const facts = useProductFacts(product);
   const decimals = facts?.price_decimals ?? 2;
-  // The session specs locate the current killzone's start, which is what the
-  // PRIOR SESSION CVD lookup pages `session_cvd` history back from.
-  const live = useFlowLive(product, true, facts?.sessions ?? NO_SESSIONS);
+  const sessions = facts?.sessions ?? NO_SESSIONS;
+  const live = useFlowLive(product, true);
+  // The session specs give the SESSION CVD list its window arithmetic — which boundary each
+  // session closed at, and where the same session sat on the trading days before this one.
+  const cvdHistory = useSessionCvdHistory(product, true, sessions, live.killzone);
   const market = useMarketState();
   const asOf = live.asOf !== null ? `AS OF ${fmtClockUtc(live.asOf)}` : undefined;
 
@@ -125,7 +128,7 @@ function FlowDashboard({ product }: { product: ProductId }) {
             killzoneCvd={live.killzoneCvd}
             killzone={live.killzone}
             cvdSeries={live.cvdSeries}
-            priorSessionCvd={live.priorSessionCvd}
+            history={cvdHistory}
           />
         </div>
       </div>

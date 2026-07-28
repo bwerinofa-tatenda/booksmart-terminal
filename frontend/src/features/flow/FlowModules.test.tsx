@@ -8,6 +8,7 @@ import { RegimeModule } from './modules/RegimeModule';
 import { CobModule } from './modules/CobModule';
 import { SessionCvdModule } from './modules/SessionCvdModule';
 import { SviModule } from './modules/SviModule';
+import type { SessionCvdHistory, SessionCvdRow } from './sessionCvdHistory';
 import type { CobView, MarkerView, SviView } from './useFlowLive';
 
 function inRouter(ui: ReactElement) {
@@ -155,6 +156,30 @@ describe('CobModule', () => {
 });
 
 describe('SessionCvdModule', () => {
+  const DAY_START = Math.floor(Date.UTC(2026, 6, 27, 21, 0, 0) / 1000);
+  const row = (over: Partial<SessionCvdRow>): SessionCvdRow => ({
+    key: `${over.name}:${over.startS}`,
+    name: 'NEW_YORK',
+    startS: DAY_START + 16 * 3600,
+    endS: DAY_START + 24 * 3600,
+    cvd: null,
+    deltaPts: null,
+    partial: false,
+    live: false,
+    pending: false,
+    ...over,
+  });
+  const HISTORY: SessionCvdHistory = {
+    status: 'ready',
+    today: [
+      row({ name: 'SYDNEY', startS: DAY_START, endS: DAY_START + 3 * 3600, cvd: 4, deltaPts: 1.4 }),
+      row({ name: 'ASIA', startS: DAY_START + 3 * 3600, endS: DAY_START + 10 * 3600, cvd: -691, deltaPts: 17.1, partial: true }),
+      row({ name: 'LONDON', startS: DAY_START + 10 * 3600, endS: DAY_START + 16 * 3600, cvd: null }),
+      row({ live: true }), // NEW_YORK, in force — no `cvd` of its own
+    ],
+    prior: [row({ startS: DAY_START - 86_400 + 16 * 3600, cvd: -1800, deltaPts: -22.6 })],
+  };
+
   it('uses full_session_cvd for the badge and killzone_cvd for the killzone stat', () => {
     const { container } = inRouter(
       <SessionCvdModule
@@ -162,14 +187,62 @@ describe('SessionCvdModule', () => {
         killzoneCvd={840}
         killzone="NEW_YORK"
         cvdSeries={[1, 2, 3]}
-        priorSessionCvd={null}
+        history={{ today: [], prior: [], status: 'idle' }}
       />,
     );
     expect(container.textContent).toContain('+3.2k'); // header badge
     expect(container.textContent).toContain('KILLZONE · NEW_YORK');
     expect(container.textContent).toContain('+840');
-    expect(container.textContent).toContain('PRIOR SESSION');
-    expect(container.textContent).toContain('—'); // prior session until a rollover
+    expect(container.querySelector('.scv-hist')).toBeNull(); // nothing loaded → no list
+  });
+
+  it('renders both blocks, and the live row takes the killzone frame, not a fetched close', () => {
+    const { container } = inRouter(
+      <SessionCvdModule
+        fullCvd={3200}
+        killzoneCvd={840}
+        killzone="NEW_YORK"
+        cvdSeries={[1, 2, 3]}
+        history={HISTORY}
+      />,
+    );
+    const rows = [...container.querySelectorAll('.scv-row')].map((el) => el.textContent);
+    expect(rows).toEqual([
+      'SYDNEY+4+1.4',
+      'ASIA~−691+17.1', // `~` = the feed died before the boundary
+      'LONDON——', // no row retained inside the window, and no bars either
+      'NEW_YORK live+840—', // the live stat, not `row.cvd`
+      '27 Jul−1.8k−22.6', // a prior instance is identified by its DAY, not its name
+    ]);
+    expect(container.textContent).toContain('NEW_YORK · LAST 1');
+  });
+
+  it('one scale spans both blocks — the widest bar is the largest magnitude anywhere on the card', () => {
+    const { container } = inRouter(
+      <SessionCvdModule
+        fullCvd={3200}
+        killzoneCvd={840}
+        killzone="NEW_YORK"
+        cvdSeries={[]}
+        history={HISTORY}
+      />,
+    );
+    // Per-block scales would draw the prior −1800 and today's +840 at the SAME length, which
+    // is the one comparison the card exists to make. Against the shared 1800 the live row is
+    // 840/1800 of the half-axis; against a today-only scale it would be the full 50.
+    const widths = [...container.querySelectorAll('.scv-fill')].map((el) =>
+      parseFloat((el as HTMLElement).style.width),
+    );
+    // LONDON draws no bar, so the four fills are SYDNEY, ASIA, the live NEW_YORK, the prior.
+    expect(widths).toHaveLength(4);
+    expect(widths[2]).toBeCloseTo((840 / 1800) * 50, 4); // live NEW_YORK
+    expect(widths[3]).toBeCloseTo(50, 4); // the prior −1800 IS the scale
+    expect(widths[0]).toBeCloseTo(1, 4); // SYDNEY +4 would be 0.1% — held at the 2% floor
+    // sign → side of the axis, so the direction reads before the number does
+    const sold = [...container.querySelectorAll('.scv-fill.dn')] as HTMLElement[];
+    expect(sold).toHaveLength(2); // ASIA −691 and the prior −1800
+    expect(sold.map((el) => el.style.right)).toEqual(['50%', '50%']);
+    expect((container.querySelector('.scv-fill.up') as HTMLElement).style.left).toBe('50%');
   });
 });
 

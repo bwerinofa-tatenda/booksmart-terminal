@@ -8,12 +8,17 @@ import type { ProductId } from '../products/registry';
 import type { ContractEventType } from '../types/events';
 import { type ConnectionSnapshot, type DataSource, type Unsubscribe } from '../services/datasource/DataSource';
 
+/** A reply computed from the request params (see `setReply`). */
+export type ReplyFn = (params: Record<string, unknown> | undefined) => unknown;
+
 /** A DataSource test double with `emit` + request-reply stubs (shell RTL tests). */
 export interface FakeDataSource extends DataSource {
   emit(product: ProductId, event: ContractEventType, payload: Record<string, unknown>): void;
-  setReply(action: string, value: unknown): void;
+  /** A fixed reply, or a function of the request params when one call is not enough — a
+   *  hook that pages the same action at several cursors needs a different row per cursor. */
+  setReply(action: string, value: unknown | ReplyFn): void;
   /** Per-`get_history`-domain reply; takes precedence over the action-keyed reply. */
-  setHistoryReply(domain: string, value: unknown): void;
+  setHistoryReply(domain: string, value: unknown | ReplyFn): void;
   /** Prime a cached frame replayed SYNCHRONOUSLY to each new subscriber (worker cache parity). */
   prime(product: ProductId, event: ContractEventType, payload: Record<string, unknown>): void;
   requests: { product: ProductId; action: string; params?: Record<string, unknown> }[];
@@ -45,19 +50,20 @@ class FakeDataSourceImpl implements FakeDataSource {
   prime(product: ProductId, event: ContractEventType, payload: Record<string, unknown>): void {
     this.primed.set(`${product}:${event}`, payload);
   }
-  setReply(action: string, value: unknown): void {
+  setReply(action: string, value: unknown | ReplyFn): void {
     this.replies.set(action, value);
   }
-  setHistoryReply(domain: string, value: unknown): void {
+  setHistoryReply(domain: string, value: unknown | ReplyFn): void {
     this.historyReplies.set(domain, value);
   }
   request<T = unknown>(product: ProductId, action: string, params?: Record<string, unknown>): Promise<T> {
     this.requests.push({ product, action, params });
     const domain = params?.domain;
-    if (action === 'get_history' && typeof domain === 'string' && this.historyReplies.has(domain)) {
-      return Promise.resolve(this.historyReplies.get(domain) as T);
-    }
-    return Promise.resolve((this.replies.get(action) ?? {}) as T);
+    const stub =
+      action === 'get_history' && typeof domain === 'string' && this.historyReplies.has(domain)
+        ? this.historyReplies.get(domain)
+        : (this.replies.get(action) ?? {});
+    return Promise.resolve((typeof stub === 'function' ? (stub as ReplyFn)(params) : stub) as T);
   }
   replaceTopics(_p: ProductId, topics: readonly ContractEventType[]): Promise<readonly ContractEventType[]> {
     return Promise.resolve(topics);

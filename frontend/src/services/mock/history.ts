@@ -238,10 +238,14 @@ const ROW_BUILDERS: Record<ContractHistoryDomain, RowBuilder> = {
       trade_count: randInt(rng, 50, 2000),
     };
   },
+  // Killzone-window CVD, so the magnitude is a session's net signed volume — not the
+  // trading-day total. Measured on GC's retained window: |close| runs ~170 (SYDNEY median)
+  // to 1800 (the largest NEW_YORK in 30 days). The old ±20000 draw put the SESSION CVD
+  // list's bars an order of magnitude off what the live card shows.
   session_cvd: (p, rng, ts) => ({
     timestamp: ts,
     instrument: contract(p),
-    window_cvd: randInt(rng, -20000, 20000),
+    window_cvd: randInt(rng, -1800, 1800),
   }),
   daily_bars: (p, rng, t) => {
     const o = px(p, rng);
