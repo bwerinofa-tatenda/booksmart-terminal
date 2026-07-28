@@ -13,9 +13,11 @@ by ticking the box (`- [x]`) or deleting the line.
 **This only fires on `.\scripts\deploy.ps1`.** A raw `docker compose ... up -d --build`
 bypasses it entirely. Deploy through the script.
 
-Last audited against the running stack: **2026-07-26**. At that audit the deployed image was
-built `2026-07-25 07:57:09Z` and **13 commits** (`3a40eda`..`ea28080`) were undeployed,
-differing in 13 source files.
+Last audited against the running stack: **2026-07-28**, immediately after deploying `d48dd96-dirty`.
+All four app containers are hash-identical to the working tree (207/207 `.py` files under `src/`).
+Note what the previous audit could not see: the three products were on **different images** going in
+— GC 39h old on `7b02584-dirty`, ES and NQ 11h old — because a service-scoped rebuild had touched
+ES/NQ alone. Audit per container, not per stack.
 
 ---
 
@@ -47,6 +49,19 @@ differing in 13 source files.
   (`required variable CADDY_DOMAIN is missing a value`). Local form: `$env:CADDY_DOMAIN='localhost'`
   before invoking. The first real `deploy.ps1` run (2026-07-26) failed exactly here.
 
+- [ ] **`-Rollback` only reverts GC. ES and NQ have no rollback image unless you make one (#125).**
+  `$Services` (`deploy.ps1:29-33`) lists `booksmart`, `watchdog`, `rithmic-bridge`. It drives the
+  pre-build `:rollback` snapshot, the `:<sha>` recovery tag, the crash-loop health gate *and* the
+  `-Rollback` path — but `up -d` replaces `booksmart-es`/`booksmart-nq` anyway, and those run their
+  own image repos. Two of three products deploy unguarded. Until #125 lands, snapshot them by hand
+  **before** the build:
+  ```powershell
+  foreach ($p in @(@("booksmart-booksmart-es-1","booksmart-booksmart-es"),
+                   @("booksmart-booksmart-nq-1","booksmart-booksmart-nq"))) {
+      docker tag (docker inspect $p[0] --format "{{.Image}}") "$($p[1]):rollback"
+  }
+  ```
+
 ## AFTER
 
 - [ ] **Confirm the deploy actually landed — image vs HEAD, not exit code.**
@@ -62,7 +77,18 @@ differing in 13 source files.
   Note `/app/src` is **not** a bind mount (only `skills`, `config` and `D:/booksmart-data`
   are), so this genuinely compares the image against the working tree.
 
-- [ ] **S41 — the news country filter must start persisting rows.**
+- [ ] **The caddy smoke ALWAYS warns. Ignore the warning; check the edge yourself (#126).**
+  `deploy.ps1:634` dials `http://localhost:2019/config/` inside the caddy container. `localhost`
+  resolves to `::1` there while caddy binds its admin API on `127.0.0.1`, so it is refused on every
+  deploy regardless of caddy's health. Until #126 lands, verify the edge directly — this is the
+  check that actually proves the swapped SPA is being served:
+  ```powershell
+  curl.exe -sk -o NUL -w "HTTP %{http_code}`n" https://localhost/
+  curl.exe -sk https://localhost/ | Select-String -Pattern "index-[A-Za-z0-9_-]+\.js" -AllMatches |
+      ForEach-Object { $_.Matches.Value }   # must match frontend/dist/assets/index-*.js
+  ```
+
+- [x] **S41 — the news country filter must start persisting rows.**
   The deployed image filtered on `COUNTRIES = {"USD"}`; HEAD widens it to
   `{"USD","EUR","GBP","JPY"}`. `booksmart_data.news_items` sat at **0 rows** because the
   measured week's 11 high-impact events were all CAD/NZD/GBP/AUD/EUR and none survived the
@@ -73,7 +99,7 @@ differing in 13 source files.
   ```
   Still 0 an hour past the next calendar refresh → S05 Phase 2 is still broken; do not close it.
 
-- [ ] **S45 — stdlib log records must carry timestamp/level/logger.**
+- [x] **S45 — stdlib log records must carry timestamp/level/logger.**
   The deployed `core/logging.py` has no `foreign_pre_chain`, so 92,192 of 93,248 lines render
   as a bare `{"event": ...}` with no way to date them. After deploy this should be ~50/50, not
   ~1/50:
@@ -81,7 +107,11 @@ differing in 13 source files.
   docker logs booksmart-booksmart-1 --tail 50 | grep -c '"timestamp"'
   ```
 
-- [ ] **M0b — already live but never exercised. This is its first real test.**
+- [x] **M0b — VERIFIED 2026-07-28. Retired, but note the query below is the wrong shape.**
+  It reads 11 rows / 6 messages, which looks like a partial failure and is not. The 5 NULLs are
+  `NO_CURRENT_SPECIALIST_BIAS` and `SPECIALIST_LIVE_SLOT_UNSERVED` — mechanical outcome classes with
+  no exception to record. Every row whose `error_class` is a real exception carries a message (6/6).
+  Group by `error_class` before judging: `... GROUP BY error_class, (error_message IS NOT NULL)`.
   `signals/attempts.py` is byte-identical between the running image and HEAD, so M0b shipped in
   the 2026-07-25 07:57 image. All 1,038 `PIPELINE_ERROR` rows still have `error_message IS NULL`
   because the last attempt of any kind was 2026-07-24 20:52 UTC — eleven hours *before* that
