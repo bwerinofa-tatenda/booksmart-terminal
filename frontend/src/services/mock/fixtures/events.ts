@@ -569,11 +569,33 @@ const PRICE_REGIMES = [
 ] as const;
 const VOL_REGIMES = ['QUIET', 'ELEVATED', 'EXPANDED'] as const;
 
-function regimeRow(rng: Rng, filled = true): Record<string, unknown> {
+/**
+ * The ladder label the mock PINS on each monitored rung (#110). Drawing these at random per
+ * frame made the offline harness incoherent in two ways: the ladder wandered while the
+ * transition series said otherwise, and — the reason it blocks the signature table — the
+ * current label rarely matched any combo's `previous_label`, so the exits-from-current filter
+ * had nothing to show.
+ *
+ * Every value here MUST be the `previous_label` of some REGIME_COMBOS entry on the same
+ * (axis, window); `regimeCoherence.test.ts` asserts exactly that, so a combo edit that orphans
+ * a rung fails there instead of silently emptying the table. The spread is chosen to yield
+ * SEVEN exit signatures — past the table's 5-row fold, so the expand path is exercised too.
+ *
+ * Only the monitored rungs are pinned. Every other timeframe stays random, which is what keeps
+ * the Regime Monitor beside it visually varied.
+ */
+export const ANCHOR_LADDER: Record<string, { price?: string; vol?: string }> = {
+  '15m': { price: 'DRIFT_UP' }, // exits: →TRENDING_UP (ESCALATION), →BALANCED (FLAP_RESOLVE)
+  '30m': { price: 'BALANCED', vol: 'QUIET' }, // exits: →DRIFT_DOWN, →TRENDING_DOWN; →ELEVATED
+  '1h': { price: 'BALANCED', vol: 'ELEVATED' }, // exits: →DRIFT_UP; →EXPANDED
+};
+
+function regimeRow(rng: Rng, tf: string, filled = true): Record<string, unknown> {
   if (!filled) return { price_regime: null, vol_regime: null, returns_points: null, range_points: null };
+  const pinned = ANCHOR_LADDER[tf];
   return {
-    price_regime: pick(rng, PRICE_REGIMES),
-    vol_regime: pick(rng, VOL_REGIMES),
+    price_regime: pinned?.price ?? pick(rng, PRICE_REGIMES),
+    vol_regime: pinned?.vol ?? pick(rng, VOL_REGIMES),
     returns_points: roundTo(randFloat(rng, -10, 10), 1),
     range_points: roundTo(randFloat(rng, 1, 20), 1),
   };
@@ -605,11 +627,17 @@ function regimeAnchors(timeframes: Record<string, unknown>, rng: Rng): Record<st
     const label = axis === 'PRICE' ? rung?.price_regime : rung?.vol_regime;
     if (typeof label !== 'string') continue;
     const agoMin = Math.floor(randFloat(rng, 4, 300));
+    const iso = new Date(Date.now() - agoMin * 60_000).toISOString();
+    // VOL 1h is the SEEDED pair — exactly one, and always the same one, so the offline
+    // harness renders the "≥" lower bound beside four exact holds instead of leaving that
+    // branch (every pair, for hours after every restart) unexercised.
+    const seeded = axis === 'VOL' && window === '1h';
     out.push({
       axis,
       window,
       confirmed_label: label,
-      label_started: new Date(Date.now() - agoMin * 60_000).toISOString(),
+      label_started: seeded ? null : iso,
+      label_seeded_at: seeded ? iso : null,
     });
   }
   return out;
@@ -620,7 +648,7 @@ function buildRegimeUpdate(product: ProductId, rng: Rng): Record<string, unknown
   const keys = ['5m', '10m', '15m', '30m', '1h', '4h', '8h', '12h', '24h'];
   keys.forEach((tf, i) => {
     // longer windows are more likely unfilled early in the session
-    timeframes[tf] = regimeRow(rng, i < 6 || rng() < 0.5);
+    timeframes[tf] = regimeRow(rng, tf, i < 6 || rng() < 0.5);
   });
   return {
     eventType: 'REGIME_UPDATE',

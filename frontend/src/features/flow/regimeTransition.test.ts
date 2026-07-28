@@ -284,6 +284,7 @@ describe('buildRegimeAnchors — live label + how long held', () => {
       window: '30m',
       label: 'ELEVATED',
       heldMinutes: null,
+      isLowerBound: false,
     });
   });
 
@@ -315,11 +316,15 @@ describe('buildRegimeAnchors — live label + how long held', () => {
       window: RegimeTimeframeKey,
       confirmed_label: string,
       agoMin: number | null,
+      /** Minutes since the label was SEEDED — the lower bound (#127). Only ever set when
+       *  `agoMin` is null, exactly as the detector emits it. */
+      seededAgoMin: number | null = null,
     ): RegimeDetectorAnchor => ({
       axis,
       window,
       confirmed_label,
       label_started: agoMin === null ? null : NOW_S - agoMin * 60,
+      label_seeded_at: seededAgoMin === null ? null : NOW_S - seededAgoMin * 60,
     });
 
     it('the detector start wins over the newest published row', () => {
@@ -358,16 +363,56 @@ describe('buildRegimeAnchors — live label + how long held', () => {
       expect(a.heldMinutes).toBeNull();
     });
 
-    it('a seeded anchor is "cannot be stated", not a fall back to history', () => {
+    it('a seeded anchor with NO bound is "cannot be stated", not a fall back to history', () => {
       // A restart reseeds the label. History still holds a matching row from the previous
       // era, and using it would date the label from before the process that lost the start.
+      // This is also the pre-#127 backend, which sends no `label_seeded_at` at all.
       const anchors = buildRegimeAnchors(
         [tx('PRICE', '15m', 'DRIFT_UP', 900)],
         ladder,
         NOW_MS,
         [anchor('PRICE', '15m', 'DRIFT_UP', null)],
       );
-      expect(find(anchors, 'PRICE', '15m').heldMinutes).toBeNull();
+      const a = find(anchors, 'PRICE', '15m');
+      expect(a.heldMinutes).toBeNull();
+      expect(a.isLowerBound).toBe(false);
+    });
+
+    it('a seeded anchor WITH a seed time reports the bound — still not history (#127)', () => {
+      // Same 900m history row as above, deliberately: the bound must come from the seed
+      // (90m), never from the pre-restart era the null start exists to disown.
+      const anchors = buildRegimeAnchors(
+        [tx('PRICE', '15m', 'DRIFT_UP', 900)],
+        ladder,
+        NOW_MS,
+        [anchor('PRICE', '15m', 'DRIFT_UP', null, 90)],
+      );
+      const a = find(anchors, 'PRICE', '15m');
+      expect(fmtHold(a.heldMinutes)).toBe('1h');
+      expect(a.isLowerBound).toBe(true);
+    });
+
+    it('an exact start beats the bound, and is never flagged as one', () => {
+      // Both fields populated is not a state the detector emits — it clears the seed on the
+      // first real confirmation — but the preference order must not depend on that.
+      const anchors = buildRegimeAnchors([], ladder, NOW_MS, [
+        anchor('PRICE', '15m', 'DRIFT_UP', 20, 600),
+      ]);
+      const a = find(anchors, 'PRICE', '15m');
+      expect(fmtHold(a.heldMinutes)).toBe('20m');
+      expect(a.isLowerBound).toBe(false);
+    });
+
+    it('the bound is gated on the ladder agreeing, exactly as the exact start is', () => {
+      // A pending streak: the ladder reads DRIFT_UP, the detector still confirms BALANCED.
+      // A bound dated against the wrong label is as wrong as an exact hold dated against it.
+      const anchors = buildRegimeAnchors([], ladder, NOW_MS, [
+        anchor('PRICE', '15m', 'BALANCED', null, 240),
+      ]);
+      const a = find(anchors, 'PRICE', '15m');
+      expect(a.label).toBe('DRIFT_UP');
+      expect(a.heldMinutes).toBeNull();
+      expect(a.isLowerBound).toBe(false);
     });
 
     it('a pair absent from a non-empty array does not fall back either', () => {

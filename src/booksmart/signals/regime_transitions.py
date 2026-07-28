@@ -197,6 +197,14 @@ class RegimeTransitionDetector:
         # record of PUBLISHED transitions, not of every label change, and a hold
         # time derived from them would silently span suppressed ones.
         self._label_started: dict[tuple[str, str], datetime | None] = {}
+        # When the CURRENT label was SEEDED, for the pairs whose start is
+        # unknown. Not a substitute for ``_label_started`` — it dates the
+        # OBSERVATION, not the regime — but it is a sound LOWER BOUND: the
+        # label has been in force at least since we started watching. A
+        # restart-blind "—" throws that away and reads the same as a pair the
+        # detector cannot speak about at all. Cleared on the first real
+        # confirmation, which replaces the bound with the true start.
+        self._label_seeded_at: dict[tuple[str, str], datetime | None] = {}
         self._pending: dict[tuple[str, str], _Pending] = {}
         # Per-window consecutive NO-READ counter (predicate spans both axes).
         self._no_read_streak: dict[str, int] = dict.fromkeys(MONITORED_WINDOWS, 0)
@@ -248,6 +256,7 @@ class RegimeTransitionDetector:
                     # first hold on every boot and after every outage.
                     self._confirmed[key] = fresh
                     self._label_started[key] = None
+                    self._label_seeded_at[key] = now
                     self._pending.pop(key, None)
                     continue
                 if fresh == confirmed:
@@ -280,6 +289,7 @@ class RegimeTransitionDetector:
                 )
                 self._confirmed[key] = fresh
                 self._label_started[key] = now
+                self._label_seeded_at[key] = None
                 event = await self._build_event(
                     now=now,
                     axis=axis,
@@ -325,8 +335,15 @@ class RegimeTransitionDetector:
 
         ``label_started`` is ``None`` where the label was SEEDED — at boot or
         after a NO-READ gap recovery — because a seed genuinely does not know
-        when the label began. Render that as unknown; never substitute the
-        seed time, which would understate every hold after a restart.
+        when the label began. Never substitute the seed time FOR it, which
+        would understate every hold after a restart.
+
+        ``label_seeded_at`` carries that seed time separately, as what it
+        actually is: a LOWER BOUND, present only while ``label_started`` is
+        None. The label has been in force at least that long, and after a
+        restart on a quiet 1h rung that is the difference between "≥3h" and a
+        "—" indistinguishable from a pair the detector cannot speak about.
+        Consumers must render it as a bound, never as the hold.
 
         Pairs with no confirmed label yet are OMITTED rather than emitted with
         nulls, so "the detector has not looked yet" and "the detector looked
@@ -343,12 +360,14 @@ class RegimeTransitionDetector:
                 if confirmed is None:
                     continue
                 started = self._label_started.get(key)
+                seeded = self._label_seeded_at.get(key)
                 anchors.append(
                     {
                         "axis": axis,
                         "window": window,
                         "confirmed_label": confirmed,
                         "label_started": started.isoformat() if started else None,
+                        "label_seeded_at": seeded.isoformat() if seeded else None,
                     }
                 )
         return anchors

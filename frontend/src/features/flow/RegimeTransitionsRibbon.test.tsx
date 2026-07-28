@@ -1,9 +1,11 @@
 /**
- * RegimeTransitionsRibbon (#m-regime-transitions, §5W2 P14). Asserts the span-12 module +
- * RangePicker; a marker per transition with the right glyph (kind + derived direction), grade
- * color class, and ✉ advisory tick; the hover tooltip (full story + the C1/C3/C4 ✓/✗ triplet
- * for ONSET/REVERSAL, none for VOL_SHIFT); and the DISTINCT empty (enable-dependency) / error
- * states.
+ * RegimeTransitionsRibbon (#m-regime-transitions). Asserts the module span + RangePicker; the
+ * demoted timeline strip's marker per transition with the right glyph (kind + derived
+ * direction), grade color class, and ✉ advisory tick; the hover tooltip (full story + the
+ * C1/C3/C4 ✓/✗ triplet for ONSET/REVERSAL, none for VOL_SHIFT); the DISTINCT empty
+ * (enable-dependency) / error states; and the SIGNATURE TABLE that is now the card's body —
+ * one row per signature rather than per event, the exits-from-current default, and the two
+ * columns that must read "—" rather than borrow a number they do not have.
  */
 
 import type { ReactNode } from 'react';
@@ -74,13 +76,14 @@ const cellFor = (c: HTMLElement, pair: string) =>
   anchorCells(c).find((el) => el.querySelector('.rt-anchor-pair')?.textContent === pair);
 
 describe('RegimeTransitionsRibbon #m-regime-transitions', () => {
-  it('renders the span-12 module + RangePicker + a marker per transition (glyph/grade/✉)', async () => {
+  it('renders the span-11 module + RangePicker + a marker per transition (glyph/grade/✉)', async () => {
     const ds = createFakeDataSource();
     ds.setReply('get_history', { instrument: 'GC', rows: [ONSET, REVERSAL, VOL_SHIFT] });
     const { container } = wrap(ds, ribbon(null));
     const mod = container.querySelector('#m-regime-transitions');
     expect(mod).not.toBeNull();
-    expect((mod as HTMLElement).style.gridColumn).toBe('span 12');
+    // 11 of FLOW's 24 columns — the table sits beside SESSION CVD (13), not on its own row.
+    expect((mod as HTMLElement).style.gridColumn).toBe('span 11');
     expect(mod?.querySelector('.rangepicker')).not.toBeNull();
     await waitFor(() => expect(container.querySelectorAll('.rt-mark').length).toBe(3));
 
@@ -304,7 +307,13 @@ describe('RegimeTransitionsRibbon #m-regime-transitions', () => {
     const ds = createFakeDataSource();
     ds.setReply('get_history', { instrument: 'GC', rows: [ONSET, REVERSAL, VOL_SHIFT] });
     const live: RegimeDetectorAnchor[] = [
-      { axis: 'PRICE', window: '15m', confirmed_label: 'TRENDING_UP', label_started: NOW - 720 },
+      {
+        axis: 'PRICE',
+        window: '15m',
+        confirmed_label: 'TRENDING_UP',
+        label_started: NOW - 720,
+        label_seeded_at: null,
+      },
     ];
     const { container } = wrap(ds, ribbon(LADDER, live));
     await waitFor(() => expect(container.querySelector('.rt-anchor')).not.toBeNull());
@@ -313,6 +322,32 @@ describe('RegimeTransitionsRibbon #m-regime-transitions', () => {
     // A pair the detector did not speak for is not answered from history either — the
     // REVERSAL row would otherwise date PRICE 30m.
     expect(cellFor(container, 'PRICE 30m')?.querySelector('.rt-anchor-held')?.textContent).toBe('held —');
+  });
+
+  it('a SEEDED pair renders the "≥" lower bound, not a bare "—" (#127)', async () => {
+    // After a restart the detector knows the label but not when it started — it has been in
+    // force at least since the seed. "held —" throws that away and reads identically to a
+    // pair the detector cannot speak about, for hours after every deploy.
+    const ds = createFakeDataSource();
+    ds.setReply('get_history', { instrument: 'GC', rows: [ONSET] });
+    const live: RegimeDetectorAnchor[] = [
+      {
+        axis: 'PRICE',
+        window: '15m',
+        confirmed_label: 'TRENDING_UP',
+        label_started: null,
+        label_seeded_at: NOW - 10_800,
+      },
+    ];
+    const { container } = wrap(ds, ribbon(LADDER, live));
+    await waitFor(() => expect(container.querySelector('.rt-anchor')).not.toBeNull());
+
+    const held = cellFor(container, 'PRICE 15m')?.querySelector('.rt-anchor-held');
+    expect(held?.textContent).toBe('held ≥3h');
+    // The bound is labelled where it is rendered — the glyph alone does not explain itself.
+    expect(held?.getAttribute('title')).toContain('at least this long');
+    // The exact holds beside it stay unlabelled, so "≥" means something on this strip.
+    expect(cellFor(container, 'PRICE 30m')?.querySelector('.rt-anchor-held')?.getAttribute('title')).toBeNull();
   });
 
   it('no ladder frame → NO anchor (closed market; RegimeModule says which nothing it is)', async () => {
@@ -363,5 +398,125 @@ describe('RegimeTransitionsRibbon #m-regime-transitions', () => {
     const text = container.querySelector('#m-regime-transitions')?.textContent ?? '';
     expect(text).toContain('regime transitions query failed');
     expect(text).not.toContain('no confirmed transitions');
+  });
+});
+
+/**
+ * A ladder sitting on the labels the fixtures EXIT — the complement of LADDER, which sits on
+ * labels none of them exits. The pair pins the exits-from-current filter from both sides: one
+ * must show every signature, the other none, off the SAME three rows.
+ */
+const EXIT_LADDER: RegimeTimeframes = {
+  '15m': rung('BALANCED', 'QUIET'), //  ONSET:     BALANCED     → TRENDING_UP
+  '30m': rung('TRENDING_UP', 'QUIET'), // REVERSAL:  TRENDING_UP  → TRENDING_DOWN
+  //                                       VOL_SHIFT: QUIET        → ELEVATED
+  '1h': rung('DRIFT_UP', 'QUIET'),
+};
+
+const sigRows = (c: HTMLElement) => Array.from(c.querySelectorAll('.rs-row')) as HTMLElement[];
+const numCells = (row: HTMLElement) => Array.from(row.querySelectorAll('.rs-num')) as HTMLElement[];
+
+describe('RegimeSignatureTable — the card body is signatures, not events', () => {
+  const THREE = { instrument: 'GC', rows: [ONSET, REVERSAL, VOL_SHIFT] };
+
+  it('collapses repeat occurrences into ONE row carrying a fire count', async () => {
+    const ds = createFakeDataSource();
+    ds.setReply('get_history', {
+      instrument: 'GC',
+      rows: [ONSET, { ...ONSET, created_at: ISO(NOW - 5400) }, REVERSAL],
+    });
+    const { container } = wrap(ds, ribbon(null));
+    // Three transitions, TWO signatures — this is the whole point of the restructure.
+    await waitFor(() => {
+      expect(sigRows(container)).toHaveLength(2);
+    });
+    // Matched on BALANCED, not TRENDING_UP — REVERSAL's row text contains "TRENDING_UP" too.
+    const onset = sigRows(container).find((r) => r.textContent?.includes('BALANCED')) as HTMLElement;
+    expect(numCells(onset)[0].textContent).toBe('2');
+  });
+
+  it('defaults to EXITS FROM CURRENT — a ladder with no recorded exits shows none until cleared', async () => {
+    const ds = createFakeDataSource();
+    ds.setReply('get_history', THREE);
+    const { container } = wrap(ds, ribbon(LADDER));
+    await waitFor(() => {
+      expect(container.querySelector('.rs-table')).not.toBeNull();
+    });
+    expect(sigRows(container)).toHaveLength(0);
+    expect(container.textContent).toContain('no recorded exits');
+
+    fireEvent.click(container.querySelector('.rs-tog') as HTMLElement);
+    await waitFor(() => {
+      expect(sigRows(container)).toHaveLength(3);
+    });
+  });
+
+  it('the SAME three rows fill the table when the ladder sits on labels they exit', async () => {
+    const ds = createFakeDataSource();
+    ds.setReply('get_history', THREE);
+    const { container } = wrap(ds, ribbon(EXIT_LADDER));
+    await waitFor(() => {
+      expect(sigRows(container)).toHaveLength(3);
+    });
+  });
+
+  it('MED HELD carries its sample size, so a median over one fire cannot read as a base rate', async () => {
+    const ds = createFakeDataSource();
+    ds.setReply('get_history', { instrument: 'GC', rows: [ONSET] });
+    const { container } = wrap(ds, ribbon(null));
+    await waitFor(() => {
+      expect(sigRows(container)).toHaveLength(1);
+    });
+    const cells = numCells(sigRows(container)[0]);
+    expect(cells[1].textContent).toContain('47m');
+    expect(cells[1].textContent).toContain('n=1');
+    expect(cells[2].textContent).toBe('1/1'); // 47m ≥ the 15m window floor
+  });
+
+  it('a signature with NO measured hold reads "—" in both hold columns, never 0', async () => {
+    const ds = createFakeDataSource();
+    ds.setReply('get_history', { instrument: 'GC', rows: [VOL_SHIFT] });
+    const { container } = wrap(ds, ribbon(null));
+    await waitFor(() => {
+      expect(sigRows(container)).toHaveLength(1);
+    });
+    const cells = numCells(sigRows(container)[0]);
+    expect(cells[1].textContent).toBe('—');
+    expect(cells[2].textContent).toBe('—');
+  });
+
+  it('CHECKS shows dots for a graded signature and "—" for an ungraded one (operator ruling)', async () => {
+    const ds = createFakeDataSource();
+    ds.setReply('get_history', { instrument: 'GC', rows: [ONSET, VOL_SHIFT] });
+    const { container } = wrap(ds, ribbon(null));
+    await waitFor(() => {
+      expect(sigRows(container)).toHaveLength(2);
+    });
+    const graded = sigRows(container).find((r) => r.textContent?.includes('BALANCED')) as HTMLElement;
+    const ungraded = sigRows(container).find((r) => r.textContent?.includes('QUIET')) as HTMLElement;
+    // ONSET is C1✓ C3✓ C4✓ → three filled dots.
+    expect(graded.querySelectorAll('.rs-dot.on')).toHaveLength(3);
+    // VOL_SHIFT carries no conjunction record — no dots at all, rather than three empty ones
+    // that would read as "every check failed".
+    expect(ungraded.querySelector('.rs-dots')).toBeNull();
+  });
+
+  it('a row expands to its instances — the old hover tooltip, once per occurrence', async () => {
+    const ds = createFakeDataSource();
+    ds.setReply('get_history', {
+      instrument: 'GC',
+      rows: [ONSET, { ...ONSET, created_at: ISO(NOW - 5400), held_minutes: 12 }],
+    });
+    const { container } = wrap(ds, ribbon(null));
+    await waitFor(() => {
+      expect(sigRows(container)).toHaveLength(1);
+    });
+    expect(container.querySelector('.rs-inst')).toBeNull();
+
+    fireEvent.click(sigRows(container)[0]);
+    const insts = container.querySelectorAll('.rs-inst-row');
+    expect(insts).toHaveLength(2);
+    expect(insts[0].textContent).toContain('C1');
+    expect(insts[0].textContent).toContain('held');
   });
 });

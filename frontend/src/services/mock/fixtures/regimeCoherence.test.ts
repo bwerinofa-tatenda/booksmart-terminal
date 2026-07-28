@@ -7,8 +7,23 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import {
+  MONITORED_PRICE_WINDOWS,
+  MONITORED_VOL_WINDOWS,
+} from '../../../features/flow/regimeTransition';
 import { mulberry32 } from '../prng';
-import { REGIME_COMBOS, regimeTransitionFields } from './events';
+import { ANCHOR_LADDER, REGIME_COMBOS, regimeTransitionFields } from './events';
+
+/** The monitored pairs, read from the PRODUCTION constants rather than restated here — so a
+ *  change to the detector's monitored set surfaces as a mock failure, not as a blank card. */
+const MONITORED: readonly (readonly ['PRICE' | 'VOL', readonly string[]])[] = [
+  ['PRICE', MONITORED_PRICE_WINDOWS],
+  ['VOL', MONITORED_VOL_WINDOWS],
+];
+
+function pinnedLabel(axis: 'PRICE' | 'VOL', window: string): string | undefined {
+  return axis === 'PRICE' ? ANCHOR_LADDER[window]?.price : ANCHOR_LADDER[window]?.vol;
+}
 
 describe('regimeTransitionFields — C1_VOL ⇔ vol_regime coupling', () => {
   it('c1 true → ELEVATED/EXPANDED; c1 false → QUIET; VOL rows → null (all combos, many seeds)', () => {
@@ -35,5 +50,44 @@ describe('regimeTransitionFields — C1_VOL ⇔ vol_regime coupling', () => {
       const volElevated = fields.vol_regime === 'ELEVATED' || fields.vol_regime === 'EXPANDED';
       expect(conj.C1_VOL).toBe(volElevated);
     }
+  });
+});
+
+/**
+ * #110. The signature table defaults to the current label's EXITS, so a mock ladder drawn at
+ * random per frame left it empty: the pinned label had to be some combo's `previous_label` on
+ * the same pair for any row to exist at all. These pin that coupling from both ends — a combo
+ * edit that orphans a rung fails here, rather than silently emptying the card offline.
+ */
+describe('ANCHOR_LADDER ⇔ REGIME_COMBOS — the pinned ladder has somewhere to go', () => {
+  it('pins a label on every monitored rung', () => {
+    for (const [axis, windows] of MONITORED) {
+      for (const window of windows) {
+        expect(pinnedLabel(axis, window), `${axis} ${window} is monitored but unpinned`).toBeTypeOf(
+          'string',
+        );
+      }
+    }
+  });
+
+  it('every pinned label is exited by at least one combo on the SAME (axis, window)', () => {
+    for (const [axis, windows] of MONITORED) {
+      for (const window of windows) {
+        const pinned = pinnedLabel(axis, window);
+        const exits = REGIME_COMBOS.filter(
+          (c) => c.axis === axis && c.window === window && c.previous_label === pinned,
+        );
+        expect(exits.length, `${axis} ${window} pinned ${pinned} — no combo exits it`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('the exits-from-current set OVERFLOWS the 5-row fold, so the expand path is exercised', () => {
+    const signatures = new Set(
+      REGIME_COMBOS.filter((c) => c.previous_label === pinnedLabel(c.axis, c.window)).map(
+        (c) => `${c.axis}|${c.window}|${c.previous_label}→${c.new_label}`,
+      ),
+    );
+    expect(signatures.size).toBeGreaterThan(5);
   });
 });

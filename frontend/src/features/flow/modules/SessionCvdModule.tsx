@@ -34,7 +34,7 @@ export function SessionCvdModule({
     <ModuleCard
       title="SESSION CVD"
       moduleId="cvd"
-      span={12}
+      span={13}
       badge={
         <Badge variant={badgeVariant} className="num">
           {fmtDeltaCompact(fullCvd)}

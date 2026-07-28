@@ -557,6 +557,13 @@ export interface RegimeDetectorAnchor {
    * label was SEEDED (boot / NO-READ recovery) and its start is genuinely unknown.
    */
   label_started: number | null;
+  /**
+   * Epoch SECONDS, and present ONLY while `label_started` is null: when the label was seeded
+   * (boot / NO-READ recovery). A LOWER BOUND on the hold, never the hold — the label was
+   * already in force when the detector started looking. Render it as a bound ("≥3h"); a bare
+   * "—" after every restart reads the same as a pair the detector cannot speak about at all.
+   */
+  label_seeded_at: number | null;
 }
 
 export interface WallRef {

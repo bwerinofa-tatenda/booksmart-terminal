@@ -1,19 +1,25 @@
 /**
- * RegimeTransitionsRibbon (#m-regime-transitions, span 12, §5W2 P14) — a horizontal time
- * ribbon of confirmed regime transitions, directly under the Regime Monitor in Flow. Markers
- * sit on a 24h axis (LIVE) or the RangePicker's range (pages older via `before`): glyph by
- * `kind` (ONSET ▲/▼ per derived direction · REVERSAL ⇄ · ESCALATION ↟ · FADE ↓ · FLAP_RESOLVE
- * · · VOL_SHIFT ◆), color by `grade` (ALIGNED accent / WATCH amber / MUTE dim grey; a
- * non-conjunction kind is neutral), a ✉ tick when `advisory_sent`. Hover = the full story
- * `{prev} → {new} ({window}) · {mag:+.1f} pts · vol {vol} · held {n}m` + the C1/C3/C4 ✓/✗
- * triplet for ONSET/REVERSAL. Live REGIME_TRANSITION frames append (dedup); DISTINCT
- * loading/error/empty states — the empty state names the enable dependency (the detector is
- * dark until AI_REGIME_TRANSITION_ENABLED).
+ * RegimeTransitionsRibbon (#m-regime-transitions) — the FLOW regime card, in three bands.
  *
- * Headed by the LIVE ANCHOR (#105): current label + how long held, per monitored (axis,
- * window). The ribbon on its own is a chronological record, and a chronological record is not
- * a decision aid — fade-or-follow turns on whether the regime is fresh or established, and
- * reading that off the track meant finding the rightmost marker per pair and subtracting.
+ * 1. The LIVE ANCHOR (#105): current label + how long held, per monitored (axis, window).
+ * 2. A DEMOTED timeline strip: the former full-height ribbon, now a thin forensic header.
+ *    Positional time, so clustering stays visible at a glance; its job shrinks to "what
+ *    happened around 00:45", which is exactly the right size for a header.
+ * 3. The SIGNATURE TABLE — the body of the card, defaulting to the current label's exits.
+ *
+ * The restructure (operator design ruling, 2026-07-27) replaced a chronological event ribbon
+ * as the primary surface. A chronological record answers "what happened"; a trader at this
+ * card is asking "is there an edge now, which way, do I trust it", and the ribbon gave a
+ * one-off flicker and a four-hour regime the same visual weight. The table answers it with a
+ * base rate per signature. The strip stays because forensics is a real second question — just
+ * not the first one.
+ *
+ * Marker vocabulary (unchanged, now in the strip and the row expands): glyph by `kind`
+ * (ONSET ▲/▼ per derived direction · REVERSAL ⇄ · ESCALATION ↟ · FADE ↓ · FLAP_RESOLVE · ·
+ * VOL_SHIFT ◆), color by `grade` (ALIGNED accent / WATCH amber / MUTE dim grey; a
+ * non-conjunction kind is neutral), a ✉ tick when `advisory_sent`. Live REGIME_TRANSITION
+ * frames append (dedup); DISTINCT loading/error/empty states — the empty state names the
+ * enable dependency (the detector is dark until AI_REGIME_TRANSITION_ENABLED).
  */
 
 import { useEffect, useState, type CSSProperties } from 'react';
@@ -35,6 +41,8 @@ import {
   type RegimeAnchor,
   type RegimeTransitionRow,
 } from './regimeTransition';
+import { buildSignatures, exitsFromCurrent } from './regimeSignature';
+import { RegimeSignatureTable } from './RegimeSignatureTable';
 import { useRegimeTransitions } from './useRegimeTransitions';
 import './flow.css';
 
@@ -124,8 +132,19 @@ function AnchorStrip({ anchors }: { anchors: readonly RegimeAnchor[] }) {
               {cell.glyph && <span className="rt-anchor-gly">{cell.glyph} </span>}
               {cell.label}
             </span>
-            <span className="rt-anchor-held">
-              held <span className="num">{fmtHold(a.heldMinutes)}</span>
+            <span
+              className="rt-anchor-held"
+              title={
+                a.isLowerBound
+                  ? 'at least this long — the label was already in force when the detector started watching (boot or feed gap), so its true start is unknown'
+                  : undefined
+              }
+            >
+              held{' '}
+              <span className="num">
+                {a.isLowerBound && '≥'}
+                {fmtHold(a.heldMinutes)}
+              </span>
             </span>
           </div>
         );
@@ -198,7 +217,7 @@ function Ribbon({
   }
 
   return (
-    <div className="rt-track">
+    <div className="rt-track compact">
       <div className="rt-marks">
         {rows.map((row) => {
           const key = regimeRowKey(row);
@@ -252,6 +271,9 @@ export function RegimeTransitionsRibbon({
   liveAnchors: readonly RegimeDetectorAnchor[];
 }) {
   const [ctx, setCtx] = useState<TimeContext>({ mode: 'LIVE' });
+  // Exits-from-current is the DEFAULT view: only a transition out of the label in force can
+  // happen next, so the rest of the record is history rather than possibility.
+  const [exitsOnly, setExitsOnly] = useState(true);
   const { rows, status, truncated } = useRegimeTransitions(product, ctx);
   const [startS, endS] = ribbonWindow(ctx, rows);
   const visible = inWindow(rows, startS, endS);
@@ -273,14 +295,21 @@ export function RegimeTransitionsRibbon({
   const anchors =
     live && settled && regime !== null ? buildRegimeAnchors(rows, regime, nowMs, liveAnchors) : null;
 
+  // The table aggregates EVERY loaded row, not the strip's 24h slice. A base rate wants depth,
+  // and 24h of one monitored pair is a handful of fires; the strip keeps the 24h axis because
+  // its question — "what happened around 00:45" — is the recent one. In RANGE the two coincide,
+  // since `rows` there IS the picked range.
+  const allSignatures = buildSignatures(rows);
+  const shown = exitsOnly && anchors !== null ? exitsFromCurrent(allSignatures, anchors) : allSignatures;
+
   return (
     <ModuleCard
       title="REGIME TRANSITIONS"
       moduleId="regime-transitions"
-      span={12}
+      span={11}
       badge={
         <Badge variant="neut" className="num">
-          {visible.length}
+          {rows.length}
         </Badge>
       }
     >
@@ -301,7 +330,7 @@ export function RegimeTransitionsRibbon({
         />
       ) : status === 'idle' || status === 'loading' ? (
         <EmptyState title="loading regime transitions…" description="hydrating confirmed transitions" />
-      ) : visible.length === 0 ? (
+      ) : rows.length === 0 ? (
         ctx.mode === 'RANGE' ? (
           // A live detector with an empty picked window — NOT the dark-detector state.
           <EmptyState title="no confirmed transitions in range" />
@@ -312,7 +341,23 @@ export function RegimeTransitionsRibbon({
           />
         )
       ) : (
-        <Ribbon rows={visible} startS={startS} endS={endS} />
+        <>
+          {/* Gated on the 24h slice, not on `rows`: a long-quiet detector still has a track
+              record worth tabulating, and an axis with nothing on it is noise. */}
+          {visible.length > 0 && <Ribbon rows={visible} startS={startS} endS={endS} />}
+          <RegimeSignatureTable
+            signatures={shown}
+            exitsOnly={exitsOnly}
+            onExitsOnlyChange={setExitsOnly}
+            exitsAvailable={anchors !== null}
+          />
+          {shown.length === 0 && (
+            <EmptyState
+              title="no recorded exits from the current labels"
+              description="nothing loaded has transitioned out of where the ladder sits — clear EXITS FROM CURRENT for the full record"
+            />
+          )}
+        </>
       )}
     </ModuleCard>
   );

@@ -13,7 +13,7 @@ export function SviModule({ product, svi }: { product: ProductId; svi: SviView |
     <ModuleCard
       title="SVI · FLOW REGIME"
       moduleId="svi"
-      span={5}
+      span={10}
       detailTo={`/${product}/flow/svi`}
       badge={<SviBadge regime={svi?.regime ?? null} />}
     >

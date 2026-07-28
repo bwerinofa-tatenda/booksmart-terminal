@@ -217,6 +217,9 @@ export interface RegimeAnchor {
   label: string | null;
   /** Minutes the live label has been in force; null when it cannot be stated honestly. */
   heldMinutes: number | null;
+  /** True when `heldMinutes` is a LOWER BOUND (the label was seeded, so it was already in
+   *  force when the detector started watching) rather than the measured hold. Renders "≥". */
+  isLowerBound: boolean;
 }
 
 /**
@@ -232,6 +235,13 @@ export interface RegimeAnchor {
  *    it holds the last entry into the label even when the re-publication was muted.
  * 2. The newest published transition INTO the live label — the only source available before
  *    #109, and still the one in play against an older backend.
+ * 3. `label_seeded_at` — a LOWER BOUND, taken only when the detector has no exact start (the
+ *    label was seeded at boot or after a gap). Flagged `isLowerBound` and rendered "≥", so it
+ *    is never mistaken for a measurement. Without it every pair reads "—" after every restart,
+ *    for hours, which is indistinguishable from a pair the detector cannot speak about — and
+ *    "this regime has held at least three hours" is a real answer to the question the card is
+ *    asked. Ordered last on purpose: it is the weakest of the three, so it only ever fills a
+ *    gap the exact sources left.
  *
  * Both are gated on agreeing with the ladder (`confirmed_label` / `newLabel` must match), for
  * the same reason: the ladder reads a change immediately while the detector confirms only
@@ -279,18 +289,29 @@ export function buildRegimeAnchors(
       const label = (axis === 'PRICE' ? rung?.price_regime : rung?.vol_regime) ?? null;
       const key = `${axis}|${window}`;
       let heldMinutes: number | null = null;
+      let isLowerBound = false;
       if (label !== null) {
         if (live.size > 0) {
           const anchor = live.get(key);
-          if (anchor?.confirmed_label === label && anchor.label_started !== null) {
-            heldMinutes = heldSince(anchor.label_started);
+          // Both sources are gated on the SAME agreement check — a bound dated against the
+          // wrong label is as wrong as an exact hold dated against it.
+          if (anchor?.confirmed_label === label) {
+            // `!= null` (loose) on both, matching the history branch below: an older backend
+            // omits `label_seeded_at` entirely, and `undefined !== null` would let it through
+            // to arithmetic and paint NaN on the card.
+            if (anchor.label_started != null) {
+              heldMinutes = heldSince(anchor.label_started);
+            } else if (anchor.label_seeded_at != null) {
+              heldMinutes = heldSince(anchor.label_seeded_at);
+              isLowerBound = true;
+            }
           }
         } else {
           const row = newest.get(key);
           if (row?.createdAt != null && row.newLabel === label) heldMinutes = heldSince(row.createdAt);
         }
       }
-      out.push({ axis, window, label, heldMinutes });
+      out.push({ axis, window, label, heldMinutes, isLowerBound });
     }
   }
   return out;

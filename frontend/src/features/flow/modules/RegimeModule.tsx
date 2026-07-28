@@ -119,7 +119,7 @@ export function RegimeModule({ regime }: { regime: RegimeTimeframes | null }) {
     <ModuleCard
       title="REGIME MONITOR"
       moduleId="regime"
-      span={5}
+      span={9}
       badge={<RegimeHeaderBadge regime={regime} />}
     >
       {!filled ? (

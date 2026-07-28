@@ -2,6 +2,16 @@
    (the binding appearance authority). UI font-sizes in rem (D11 UI text scale);
    the color-mix `.rgp-*`/`.rgv-*`/`.rg-null` classes are transcribed VERBATIM. */
 
+/* FLOW runs a 24-COLUMN grid so its lower two rows can take the splits the design asks for —
+   ≈38/62 for REGIME MONITOR / ORDER BOOK and ≈46/54 for REGIME TRANSITIONS / SESSION CVD.
+   Neither is expressible on the shared 12-col template, and the two rows deliberately do not
+   share one: the monitor narrows slightly while the transitions table needs more width than
+   the monitor ever had. Scoped to this page — the global grid and every other section's spans
+   are untouched, and FLOW's own spans are simply doubled (14/10, 9/15, 11/13).
+   The stacking override needs the extra class to outrank `.grid .mod`'s own `!important`. */
+.grid.flow-grid{grid-template-columns:repeat(24,1fr)}
+@media (max-width:1080px){.grid.flow-grid .mod{grid-column:span 24 !important}}
+
 /* key/value grid (SVI, Session CVD) */
 .kv{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}
 .kv div{display:flex;justify-content:space-between;font-size:0.6875rem;padding:3px 0;border-bottom:1px solid var(--line-soft)}
@@ -93,6 +103,60 @@
 .rt-ck{font-size:0.5625rem;letter-spacing:.04em}
 .rt-ck.ok{color:var(--bull)}
 .rt-ck.no{color:var(--bear)}
+
+/* the DEMOTED timeline strip: the former full-height ribbon, now a thin forensic header over
+   the signature table. Positional time is kept — clustering stays legible at a glance, which
+   is the whole of its remaining job — only the vertical room it used to claim is not. */
+.rt-track.compact{padding:2px 6px 0}
+.rt-track.compact .rt-marks{height:22px}
+.rt-track.compact .rt-glyph{font-size:0.6875rem}
+.rt-track.compact .rt-mark-wrap.stacked .rt-mark{
+  transform:translateY(calc((var(--rt-stack) - (var(--rt-stack-size) - 1) / 2) * 9px))}
+
+/* ── signature table — the body of the card. Row = a signature, columns = its track record. */
+.rs-table{margin-top:10px}
+.rs-filter{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.rs-tog{font-size:0.5625rem;letter-spacing:.06em;padding:2px 7px;border-radius:2px;
+  background:none;border:1px solid var(--line);color:var(--ink-low);cursor:pointer;font-family:inherit}
+.rs-tog.on{border-color:var(--accent);color:var(--accent)}
+.rs-count{font-size:0.5625rem;letter-spacing:.04em;color:var(--ink-low);margin-left:auto}
+.rs-head,.rs-row{display:grid;grid-template-columns:minmax(0,1fr) 44px 86px 60px 54px;
+  align-items:center;gap:8px;padding:4px 2px;text-align:left}
+.rs-head{font-size:0.5625rem;letter-spacing:.06em;color:var(--ink-low);
+  border-bottom:1px solid var(--line-soft)}
+.rs-row{background:none;border:none;border-bottom:1px solid var(--line-soft);
+  cursor:pointer;width:100%;font-family:inherit;color:var(--ink)}
+.rs-row:hover,.rs-row.open{background:var(--bg3)}
+.rs-row:focus-visible{outline:1px solid var(--accent);outline-offset:-1px}
+.rs-num{text-align:right}
+.rs-sig{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;font-size:0.6875rem}
+.rs-lbl{letter-spacing:.02em;white-space:nowrap}
+.rs-gly{font-size:0.625rem}
+.rs-arrow{color:var(--ink-low)}
+.rs-pair{font-size:0.5625rem;letter-spacing:.06em;color:var(--ink-low);white-space:nowrap}
+.rs-n{font-size:0.5rem;color:var(--ink-low)}
+.rs-dim{color:var(--ink-low)}
+.rs-dots{display:flex;gap:3px;font-size:0.625rem}
+.rs-dot{color:var(--ink-low)}
+.rs-dot.on{color:var(--accent)}
+.rs-more{display:block;width:100%;margin-top:6px;padding:4px;font-size:0.5625rem;
+  letter-spacing:.06em;background:none;border:1px dashed var(--line);border-radius:2px;
+  color:var(--ink-low);cursor:pointer;font-family:inherit}
+.rs-more:hover{color:var(--ink-mid);border-color:var(--ink-low)}
+/* row expand — every occurrence behind the signature (what the hover tooltip used to carry) */
+.rs-inst{padding:4px 2px 8px 10px;border-bottom:1px solid var(--line-soft);background:var(--bg3)}
+.rs-inst-row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;
+  font-size:0.5625rem;color:var(--ink-low);padding:2px 0}
+.rs-inst-gly{font-size:0.6875rem}
+/* the grade classes are written for the ribbon's `.rt-aligned .rt-glyph` DESCENDANT shape;
+   here the grade and the glyph land on ONE element, so they need the flat form too. */
+.rs-inst-gly.rt-aligned{color:var(--accent)}
+.rs-inst-gly.rt-watch{color:var(--warn)}
+.rs-inst-gly.rt-mute{color:var(--ink-low)}
+.rs-inst-gly.rt-neut{color:var(--ink-mid)}
+.rs-inst-when{color:var(--ink-mid);min-width:92px}
+.rs-inst-held{color:var(--ink-mid)}
+.rs-inst-conj{display:flex;gap:7px}
 
 /* detail routes (/flow/delta, /flow/svi) — RangePicker header + stacked cards */
 .detail-body{padding:14px 16px 24px;display:flex;flex-direction:column;gap:10px}

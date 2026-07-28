@@ -672,6 +672,31 @@ async def test_a_seeded_label_reports_no_start():
     assert all(a["label_started"] != T(0).isoformat() for a in anchors)
 
 
+async def test_a_seeded_label_carries_the_seed_time_as_a_separate_lower_bound():
+    # The seed minute is useless AS the start and sound as a BOUND: the label
+    # has been in force at least since we started looking. It travels in its own
+    # field so the two can never be confused for one another.
+    det, ladder, _ = make_detector()
+    ladder.set_all(row("BALANCED", "QUIET"))
+    await det.evaluate_minute(T(0))
+    for a in det.confirmed_anchors():
+        assert a["label_started"] is None, a
+        assert a["label_seeded_at"] == T(0).isoformat(), a
+
+
+async def test_learning_the_real_start_clears_the_bound():
+    # Once the start is known the bound is strictly worse information, and
+    # leaving it populated invites a consumer to render the weaker number.
+    det, ladder, _ = make_detector()
+    await drive(det, ladder, [("BALANCED", "QUIET")] + [("DRIFT_UP", "QUIET")] * 3)
+    a = _anchor(det, "PRICE", "15m")
+    assert a["label_started"] == T(3).isoformat()
+    assert a["label_seeded_at"] is None
+    # The VOL axis on the same window never transitioned, so it is still seeded
+    # — the clear is per (axis, window), not per evaluation.
+    assert _anchor(det, "VOL", "30m")["label_seeded_at"] == T(0).isoformat()
+
+
 async def test_the_start_is_the_confirming_minute_not_the_first_of_the_streak():
     det, ladder, _ = make_detector()
     seq = [("BALANCED", "QUIET")] + [("DRIFT_UP", "QUIET")] * 3
@@ -710,6 +735,11 @@ async def test_a_gap_reseed_drops_the_start_back_to_unknown():
     a = _anchor(det, "PRICE", "15m")
     assert a["confirmed_label"] == "DRIFT_UP"
     assert a["label_started"] is None
+    # The bound RE-ARMS at the recovery minute, not at boot: everything before
+    # the gap is unwitnessed, so claiming the label held across it would be the
+    # same fabrication the null start exists to prevent.
+    assert a["label_seeded_at"] == T(10).isoformat()
+    assert a["label_seeded_at"] != T(0).isoformat()
 
 
 async def test_a_fully_suppressed_flap_moves_the_start_though_no_row_is_written():

@@ -72,7 +72,7 @@ export function CobModule({
     <ModuleCard
       title="ORDER BOOK · COB"
       moduleId="cob"
-      span={7}
+      span={15}
       badge={<Badge variant="neut">{headerBadge(cob?.regime ?? null)}</Badge>}
     >
       {bidPct === null ? (

@@ -1,8 +1,12 @@
 /**
  * FlowPage (§5 P5) — the Flow dashboard: sticky SummaryStrip of headline chips
- * (Δ / SVI / REGIME / BOOK + the D14 killzone chip) over the 12-col module grid
- * (Delta 7 · SVI 5 · Regime 5 · COB 7 · SessionCVD 12). One `useFlowLive`
- * subscription feeds the strip + every module. Remounted per product via `key`.
+ * (Δ / SVI / REGIME / BOOK + the D14 killzone chip) over a 24-col module grid
+ * (Delta 14 · SVI 10 / Regime 9 · COB 15 / Transitions 11 · SessionCVD 13). One
+ * `useFlowLive` subscription feeds the strip + every module. Remounted per product via `key`.
+ *
+ * The 24-col template is FLOW-only (`.flow-grid`, see flow.css): the three rows take three
+ * different splits — 58/42, ≈38/62 and ≈46/54 — and none of the lower two is expressible on
+ * the shared 12-col grid. Row 0 is unchanged, just doubled.
  */
 
 import type { ReactNode } from 'react';
@@ -103,13 +107,14 @@ function FlowDashboard({ product }: { product: ProductId }) {
           <BookChip live={live} />
           <KillzoneChip key={product} />
         </SummaryStrip>
-        <div className="grid">
+        <div className="grid flow-grid">
           <DeltaModule product={product} delta={live.delta} />
           <SviModule product={product} svi={live.svi} />
           <RegimeModule regime={live.regime} />
           <CobModule cob={live.cob} markers={live.markers} decimals={decimals} />
-          {/* Directly under the Regime Monitor row (Regime 5 + COB 7): the span-12 ribbon
-              forms the next full-width row without disturbing the 5/7 pairing. */}
+          {/* Row 2 — the regime signature table beside SESSION CVD (11 + 13 of 24). Both were
+              full-width rows before; pairing them is what the restructure asked for, and the
+              table is the wider of the two because its rows carry five columns. */}
           <RegimeTransitionsRibbon
             product={product}
             regime={live.regime}

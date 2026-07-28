@@ -143,7 +143,13 @@ describe('parseRegimeAnchors — [] for anything unusable, never null', () => {
     // The unit matters: the consumer subtracts it from `Date.now()/1000` beside a
     // history row's `createdAt`. Milliseconds here would render a 56-year hold.
     expect(parseRegimeAnchors([valid])).toEqual([
-      { axis: 'PRICE', window: '15m', confirmed_label: 'DRIFT_UP', label_started: Date.parse(iso) / 1000 },
+      {
+        axis: 'PRICE',
+        window: '15m',
+        confirmed_label: 'DRIFT_UP',
+        label_started: Date.parse(iso) / 1000,
+        label_seeded_at: null,
+      },
     ]);
   });
 
@@ -164,6 +170,18 @@ describe('parseRegimeAnchors — [] for anything unusable, never null', () => {
     expect(parseRegimeAnchors([{ ...valid, label_started: 1_780_000_000 }])[0]?.label_started).toBeNull();
   });
 
+  it('label_seeded_at gets the SAME coercion and the same refusals (#127)', () => {
+    // It renders as a "≥" bound on the same strip, so a millisecond stamp here would put a
+    // 56-year lower bound on the card just as readily.
+    const seedIso = '2026-06-20T09:12:00+00:00';
+    const seeded = parseRegimeAnchors([{ ...valid, label_started: null, label_seeded_at: seedIso }]);
+    expect(seeded[0]?.label_seeded_at).toBe(Date.parse(seedIso) / 1000);
+    expect(seeded[0]?.label_started).toBeNull();
+    for (const bad of ['not a date', 1_780_000_000, undefined, null]) {
+      expect(parseRegimeAnchors([{ ...valid, label_seeded_at: bad }])[0]?.label_seeded_at).toBeNull();
+    }
+  });
+
   it('drops entries outside the closed axis/window sets and keeps the rest', () => {
     const mixed = parseRegimeAnchors([
       { ...valid, axis: 'FLOW' },
@@ -173,7 +191,13 @@ describe('parseRegimeAnchors — [] for anything unusable, never null', () => {
       valid,
     ]);
     expect(mixed).toEqual([
-      { axis: 'PRICE', window: '15m', confirmed_label: 'DRIFT_UP', label_started: Date.parse(iso) / 1000 },
+      {
+        axis: 'PRICE',
+        window: '15m',
+        confirmed_label: 'DRIFT_UP',
+        label_started: Date.parse(iso) / 1000,
+        label_seeded_at: null,
+      },
     ]);
   });
 

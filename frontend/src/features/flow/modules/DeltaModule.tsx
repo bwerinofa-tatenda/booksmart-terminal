@@ -33,7 +33,7 @@ export function DeltaModule({
     <ModuleCard
       title="CUMULATIVE DELTA"
       moduleId="delta"
-      span={7}
+      span={14}
       detailTo={`/${product}/flow/delta`}
       badge={<Badge variant={badge.variant}>{badge.text}</Badge>}
     >
