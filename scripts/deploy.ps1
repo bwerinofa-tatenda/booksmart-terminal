@@ -24,12 +24,29 @@ $Dist         = "frontend/dist"
 $DistNext     = "frontend/dist.next"
 $DistRollback = "frontend/dist.rollback"
 
-# Only the three application services are tagged/rolled back here. The infra
-# services (nats, timescaledb) use pinned upstream images and are left alone.
+# Every application service is tagged/rolled back here. The infra services (nats,
+# timescaledb) use pinned upstream images and are left alone; caddy runs a pinned
+# upstream image too and gets its own edge check at the end of the deploy path.
+#
+# booksmart-es / booksmart-nq were MISSING from this list until #125 (found by
+# using the script, 2026-07-27). `up -d` deployed them like everything else, but
+# they were snapshotted to no :rollback image, pinned under no :$sha tag and
+# watched by no crash-loop guard: two of the three products deployed with the
+# safety net off, and the health gate printed PASSED without ever looking at them.
+# Note what including them means - the auto-rollback below is stack-wide, so an
+# NQ-only crash-loop now reverts GC too. That is the right default: all five
+# images are built from one tree at one commit, so a crash in any of them
+# condemns the commit, not the container.
+#
+# Service is the compose service name (what `stop` takes), Container the runtime
+# name (what `inspect` takes), Repo the built image (what `tag` takes). All three
+# live on one row so the lists cannot drift apart again.
 $Services = @(
-    @{ Container = "booksmart-booksmart-1";       Repo = "booksmart-booksmart" },
-    @{ Container = "booksmart-watchdog-1";         Repo = "booksmart-watchdog" },
-    @{ Container = "booksmart-rithmic-bridge-1";   Repo = "booksmart-rithmic-bridge" }
+    @{ Service = "booksmart";       Container = "booksmart-booksmart-1";       Repo = "booksmart-booksmart" },
+    @{ Service = "booksmart-es";    Container = "booksmart-booksmart-es-1";    Repo = "booksmart-booksmart-es" },
+    @{ Service = "booksmart-nq";    Container = "booksmart-booksmart-nq-1";    Repo = "booksmart-booksmart-nq" },
+    @{ Service = "watchdog";        Container = "booksmart-watchdog-1";        Repo = "booksmart-watchdog" },
+    @{ Service = "rithmic-bridge";  Container = "booksmart-rithmic-bridge-1";  Repo = "booksmart-rithmic-bridge" }
 )
 
 # Deploy-time notes register. Every "do this before" / "check this after" item lives in
@@ -366,8 +383,8 @@ if ($Rollback) {
     Show-DeployNotes -Section "BEFORE"
     Assert-Docker
 
-    # All three rollback images must exist before any retagging, so a partial
-    # set never leaves :latest half-reverted.
+    # EVERY rollback image must exist before any retagging, so a partial set never
+    # leaves :latest half-reverted.
     foreach ($svc in $Services) {
         docker image inspect "$($svc.Repo):rollback" | Out-Null
         if ($LASTEXITCODE -ne 0) {
@@ -548,14 +565,22 @@ Recreate-Caddy
 # Second safety net: even with the schema migrated, any other startup failure
 # (bad config, missing data) would crash-loop. Watch the freshly-built app
 # containers and auto-roll-back if any cannot stay up, so a crash-loop never runs
-# unattended like the 96x incident. All three app services are watched (not just
-# booksmart): a crash-looping rithmic-bridge means prod has no market data, and
-# watchdog is the alerting process. The window is long enough (~85s) that a slow
-# crasher accumulates RestartCount >= 2 before the gate passes.
+# unattended like the 96x incident. EVERY app service in $Services is watched, not
+# just booksmart: a crash-looping rithmic-bridge means prod has no market data,
+# watchdog is the alerting process, and booksmart-es/nq are two thirds of the
+# products. The window is long enough (~85s) that a slow crasher accumulates
+# RestartCount >= 2 before the gate passes.
 $appContainer = "booksmart-booksmart-1"
 $watched = $Services | ForEach-Object { $_.Container }
+# Compose service names for the stop-on-failure paths below, which take services
+# rather than containers. Derived, never re-typed - a hand-kept second copy of
+# this list is what #125 was.
+$watchedServices = $Services | ForEach-Object { $_.Service }
 Write-Host ""
-Write-Host "Health gate: watching app + watchdog + rithmic-bridge for ~85s (crash-loop guard) ..."
+# Name them rather than describing them: this line hard-coded "app + watchdog +
+# rithmic-bridge", so it could only ever tell the truth about a three-entry
+# $Services, and would have gone on claiming it after the list grew.
+Write-Host "Health gate: watching $($watched -join ', ') for ~85s (crash-loop guard) ..."
 Start-Sleep -Seconds 10
 $crashed = Test-CrashLoop -Containers $watched -Samples 15 -IntervalSeconds 5
 if ($crashed) {
@@ -575,7 +600,7 @@ if ($crashed) {
     if ($missingRollback) {
         Write-Host "ERROR: no :rollback image exists (first deploy?) - cannot revert."
         Write-Host "Stopping the crash-looping app so nothing loops unattended ..."
-        docker compose $ComposeFiles --env-file $EnvFile -p $Project stop booksmart watchdog rithmic-bridge | Out-Null
+        docker compose $ComposeFiles --env-file $EnvFile -p $Project stop $watchedServices | Out-Null
         Write-Host "FIRST DEPLOY FAILED: app stopped, no rollback target. Fix the startup error above, then re-deploy."
         exit 1
     }
@@ -600,7 +625,7 @@ if ($crashed) {
     if (Test-CrashLoop -Containers $watched -Samples 7 -IntervalSeconds 5) {
         Write-Host "ERROR: ROLLBACK ALSO FAILED - rolled-back stack is not healthy (possible schema/rollback mismatch)."
         Write-Host "Stopping the stack; manual intervention required."
-        docker compose $ComposeFiles --env-file $EnvFile -p $Project stop booksmart watchdog rithmic-bridge | Out-Null
+        docker compose $ComposeFiles --env-file $EnvFile -p $Project stop $watchedServices | Out-Null
         exit 1
     }
     Write-Host ""
@@ -608,10 +633,10 @@ if ($crashed) {
     Write-Host "The bad build is kept under its :$imageTag tag. Investigate the startup error above before re-deploying."
     exit 1
 }
-Write-Host "Health gate PASSED (app, watchdog, rithmic-bridge healthy)."
+Write-Host "Health gate PASSED ($($watched.Count) containers healthy: $($watched -join ', '))."
 
 # --- CADDY EDGE CHECK (Phase 10) --------------------------------------------
-# The health gate above watches only the three app containers; caddy - the public
+# The health gate above watches only the $Services app containers; caddy - the public
 # TLS edge that serves frontend/dist and reverse-proxies /ws/* - is not in
 # $Services, and a failed Recreate-Caddy is only a warning, so without this the
 # deploy could print "healthy" while the public frontend is down or serving the
@@ -627,11 +652,19 @@ if (Test-CrashLoop -Containers @($caddyContainer) -Samples 7 -IntervalSeconds 5)
 else {
     # Best-effort SPA smoke, non-fatal: a transient Let's-Encrypt/TLS-provisioning
     # delay must not hard-fail an otherwise-good deploy, but a persistent outage is
-    # surfaced. Query caddy's in-container admin API (localhost:2019, on by default)
+    # surfaced. Query caddy's in-container admin API (127.0.0.1:2019, on by default)
     # rather than the public https:// endpoint - it needs no CADDY_DOMAIN / SNI /
     # valid cert and answers 200 only when caddy is running AND loaded its config (a
     # broken Caddyfile or missing frontend/dist mount fails config load).
-    docker exec $caddyContainer wget -q -O /dev/null http://localhost:2019/config/
+    #
+    # 127.0.0.1, NOT localhost (#126). Caddy's admin endpoint binds the v4 loopback
+    # only, while `localhost` inside the container resolves to ::1 first, so the
+    # original `http://localhost:2019/config/` was refused on every deploy that has
+    # ever run this check - a false negative by construction, not a flaky one, which
+    # is also why the warning below could never have been trusted. Both forms were
+    # dialled against the live container (localhost: "Connection refused", exit 1;
+    # 127.0.0.1: exit 0) rather than reasoned about.
+    docker exec $caddyContainer wget -q -O /dev/null http://127.0.0.1:2019/config/
     if ($LASTEXITCODE -ne 0) {
         Write-Warning "CADDY SMOKE FAILED: $caddyContainer did not answer its admin API - the frontend edge may still be provisioning TLS or failed to load its config. Verify https://<CADDY_DOMAIN>/ serves the SPA. Advisory only; app deploy not blocked."
     }
