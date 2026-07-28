@@ -22,7 +22,6 @@
   --warn:#C9822E; --shadow:none;
   --chip-bg:#171A20;
 }
-:root[data-updown="cb"]{ --bull-d:#3D8FD9; --bull-l:#1E6FBF; --bear-d:#CC7A1C; --bear-l:#C56A1A; }
 @media (prefers-color-scheme: light){
   :root{
     --bg0:#F4F4F1; --bg1:#FCFCFB; --bg2:#FFFFFF; --bg3:#F1F1ED;
@@ -49,6 +48,70 @@
   --warn:#C9822E; --shadow:none;
   --chip-bg:#171A20;
 }
+/* ── CUSTOM scheme (operator 2026-07-28) ───────────────────────────────────────
+   The operator's MetaTrader palette, added as a SCHEME rather than a theme: it
+   carries its own dark AND light variant, so `data-theme` (or, under `system`,
+   prefers-color-scheme) still picks the variant. `data-scheme` absent = house.
+
+   Given verbatim, and these five land on tokens EXACTLY as specified — the three
+   the chart reads are `--bg0` (background), `--line-soft` (grid) and `--ink-low`
+   (axis + label text, what `readTokens().low` draws with):
+
+     dark   background 36,39,45   foreground 158,165,178   grid 59,64,73
+     light  background 194,194,194  foreground 70,74,74
+     both   bar up 49,185,95      bar down 255,43,43
+
+   Everything else is DERIVED, because MetaTrader has one background where this
+   app has a surface ramp: bg1/bg2/bg3 keep the house theme's own steps off bg0
+   (dark: +6/+10/+16; light: the operator ruled grey page + lighter cards), and
+   ink/ink-mid step away from the given foreground so the three emphasis levels
+   survive. `--warn` and the accent pairs are deliberately untouched — accent is
+   its own user axis and a scheme has no business overriding it. */
+:root[data-scheme="custom"]{
+  /* dark variant — the default, mirroring the base `:root` block above */
+  --bg0:#24272D; --bg1:#2A2E36; --bg2:#2E333C; --bg3:#343A44;
+  --line:#434953; --line-soft:#3B4049;
+  --ink:#E8ECF2; --ink-mid:#BFC6D1; --ink-low:#9EA5B2;
+  --shadow:none;
+  --chip-bg:#313640;
+  /* "all greens and reds will take this" — the semantic up/down pair AND the
+     green accent preset, identical in both variants (operator: greens and reds
+     are the same as dark). The pairs, not `--bull`/`--bear`, so the CB-safe
+     override below still wins. */
+  --bull-d:#31B95F; --bull-l:#31B95F;
+  --bear-d:#FF2B2B; --bear-l:#FF2B2B;
+  --green-d:#31B95F; --green-l:#31B95F;
+}
+@media (prefers-color-scheme: light){
+  :root[data-scheme="custom"]{
+    --bg0:#C2C2C2; --bg1:#D6D6D6; --bg2:#E0E0E0; --bg3:#BFBFBF;
+    --line:#A0A0A0; --line-soft:#ABABAB;
+    --ink:#1E2121; --ink-mid:#363A3A; --ink-low:#464A4A;
+    --shadow:0 1px 3px rgba(20,22,26,.10);
+    --chip-bg:#BBBBBB;
+  }
+}
+/* Explicit theme beats prefers-color-scheme: (0,3,0) vs the media block's (0,2,0),
+   so these win in BOTH directions regardless of source order — the base theme
+   rules rely on ordering for the same job, which is why they are spelled out. */
+:root[data-scheme="custom"][data-theme="light"]{
+  --bg0:#C2C2C2; --bg1:#D6D6D6; --bg2:#E0E0E0; --bg3:#BFBFBF;
+  --line:#A0A0A0; --line-soft:#ABABAB;
+  --ink:#1E2121; --ink-mid:#363A3A; --ink-low:#464A4A;
+  --shadow:0 1px 3px rgba(20,22,26,.10);
+  --chip-bg:#BBBBBB;
+}
+:root[data-scheme="custom"][data-theme="dark"]{
+  --bg0:#24272D; --bg1:#2A2E36; --bg2:#2E333C; --bg3:#343A44;
+  --line:#434953; --line-soft:#3B4049;
+  --ink:#E8ECF2; --ink-mid:#BFC6D1; --ink-low:#9EA5B2;
+  --shadow:none;
+  --chip-bg:#313640;
+}
+/* CB-safe up/down is an ACCESSIBILITY mode, so it outranks every palette: moved
+   below the custom scheme (equal specificity, later wins) so selecting CB-safe
+   still yields blue/orange under `custom`, not the custom green/red. */
+:root[data-updown="cb"]{ --bull-d:#3D8FD9; --bull-l:#1E6FBF; --bear-d:#CC7A1C; --bear-l:#C56A1A; }
 :root[data-accent="ice"]{--accent-d:var(--ice-d);--accent-l:var(--ice-l)}
 :root[data-accent="violet"]{--accent-d:var(--violet-d);--accent-l:var(--violet-l)}
 :root[data-accent="slate"]{--accent-d:var(--slate-d);--accent-l:var(--slate-l)}

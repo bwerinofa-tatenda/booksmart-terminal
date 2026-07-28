@@ -18,7 +18,7 @@ import type { ProductChartSettings } from '../store/chartSettings';
 import type { Drawing } from '../store/drawings';
 import type { ProductEventFilter } from '../store/eventFilters';
 import type { ProductOverlaySettings } from '../store/overlaySettings';
-import type { Accent, ChText, ThemePref, UpDown } from '../store/theme';
+import type { Accent, ChText, Scheme, ThemePref, UpDown } from '../store/theme';
 
 interface ThemeSettings {
   theme: ThemePref;
@@ -27,6 +27,9 @@ interface ThemeSettings {
   chtext: ChText;
   /** product tint (D25) — optional for back-compat with pre-P3 blobs. */
   tint?: boolean;
+  /** colour scheme (2026-07-28) — optional: a blob written before the axis
+   *  existed simply lacks it, and the applier then leaves the store's `house`. */
+  scheme?: Scheme;
 }
 
 export type UiScalePct = 90 | 100 | 110;

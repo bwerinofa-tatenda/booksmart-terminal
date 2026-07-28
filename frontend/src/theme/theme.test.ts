@@ -1,14 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { waitFor } from '@testing-library/react';
-import { initTheme, effectiveTheme } from './theme';
+import { renderHook, waitFor } from '@testing-library/react';
+import { initTheme, effectiveTheme, useThemeVersion } from './theme';
 import { useThemeStore } from '../store/theme';
 
 const root = document.documentElement;
 
 function resetStore() {
   localStorage.clear();
-  useThemeStore.setState({ theme: 'system', accent: 'gold', updown: 'classic', chtext: 'm' });
+  useThemeStore.setState({
+    theme: 'system',
+    scheme: 'house',
+    accent: 'gold',
+    updown: 'classic',
+    chtext: 'm',
+  });
   delete root.dataset.theme;
+  delete root.dataset.scheme;
   delete root.dataset.accent;
   delete root.dataset.updown;
   delete root.dataset.chtext;
@@ -27,6 +34,7 @@ describe('theme runtime', () => {
   it('applies persisted attributes on init (system → no data-theme, defaults unset)', () => {
     dispose = initTheme();
     expect(root.dataset.theme).toBeUndefined();
+    expect(root.dataset.scheme).toBeUndefined();
     expect(root.dataset.accent).toBeUndefined();
     expect(root.dataset.updown).toBeUndefined();
     expect(root.dataset.chtext).toBe('m');
@@ -44,6 +52,38 @@ describe('theme runtime', () => {
     expect(root.dataset.chtext).toBe('xl');
     useThemeStore.getState().setTheme('system');
     expect(root.dataset.theme).toBeUndefined();
+  });
+
+  it('stamps data-scheme for custom and DELETES it for house (operator 2026-07-28)', () => {
+    // Scheme is a second axis, not a third theme: it must compose with data-theme
+    // rather than replace it, and `house` must leave NO attribute — the base tokens
+    // are the default, so a stray data-scheme="house" would be a selector waiting
+    // for someone to write a rule against it.
+    dispose = initTheme();
+    useThemeStore.getState().setTheme('light');
+    useThemeStore.getState().setScheme('custom');
+    expect(root.dataset.scheme).toBe('custom');
+    expect(root.dataset.theme).toBe('light'); // theme survives the scheme flip
+    useThemeStore.getState().setScheme('house');
+    expect(root.dataset.scheme).toBeUndefined();
+    expect(root.dataset.theme).toBe('light');
+  });
+
+  it('a host-written data-scheme bumps the theme version, so canvases repaint', async () => {
+    // The observer's attributeFilter is an EXPLICIT list, and 'data-scheme' had to
+    // be added to it. Written as a HOST toggle on purpose: a store-driven flip runs
+    // applyThemeAttrs, which unconditionally re-stamps data-chtext and so fires the
+    // observer whatever the filter says — that route would pass with 'data-scheme'
+    // deleted from the list and prove nothing. This one does not: drop it and the
+    // chart/sparkline canvases, which re-read tokens through useThemeVersion rather
+    // than React state, keep the old palette until something else forces a draw.
+    dispose = initTheme();
+    const { result } = renderHook(() => useThemeVersion());
+    const before = result.current;
+    root.dataset.scheme = 'custom';
+    await waitFor(() => {
+      expect(result.current).toBeGreaterThan(before);
+    });
   });
 
   it('accepts the green accent and stamps data-accent="green" (round-4 FIX 4)', () => {
@@ -91,7 +131,13 @@ describe('favicon follows the accent', () => {
 
   beforeEach(() => {
     localStorage.clear();
-    useThemeStore.setState({ theme: 'system', accent: 'gold', updown: 'classic', chtext: 'm' });
+    useThemeStore.setState({
+      theme: 'system',
+      scheme: 'house',
+      accent: 'gold',
+      updown: 'classic',
+      chtext: 'm',
+    });
     link = document.createElement('link');
     link.rel = 'icon';
     link.href = '/favicon.svg';
@@ -102,6 +148,7 @@ describe('favicon follows the accent', () => {
     dispose = null;
     link.remove();
     delete root.dataset.theme;
+    delete root.dataset.scheme;
     delete root.dataset.accent;
   });
 

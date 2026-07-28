@@ -620,16 +620,23 @@ describe('ChartEngine — right-edge gap pixel floor + date axis + price line (2
     expect(paneW - rightmost).toBeGreaterThanOrEqual(26);
   });
 
-  it('time axis renders a date label where the NY day changes', () => {
+  it('every time-axis label is a full date+time stamp (MetaTrader, 2026-07-28)', () => {
+    // Supersedes the 2026-07-19 day-boundary scheme this test used to pin: a bare
+    // `HH:MM` on most ticks and an uppercase `18 JUL` on the one that crossed
+    // midnight. Both of those old shapes are asserted ABSENT — a label must not
+    // need its neighbours to say when it is.
     const { engine, texts } = textRecordingEngine();
     const bars: MinuteBar[] = [];
-    // hourly bars spanning ~2 NY days (crosses 04:00 UTC = NY midnight in July)
+    // hourly bars spanning ~2 days, so the window contains a date change
     for (let i = 0; i < 40; i++) bars.push(bar(1_784_000_000 + i * 3600));
     engine.setBars(bars);
     engine.setView({ off: 0, cnt: bars.length });
     texts.length = 0;
     engine.draw();
-    expect(texts.some((t) => /^\d{1,2} [A-Z]{3}$/.test(t))).toBe(true);
+    const stamps = texts.filter((t) => /^\d{1,2} [A-Za-z]{3,4} \d{2}:\d{2}$/.test(t));
+    expect(stamps.length).toBeGreaterThanOrEqual(3);
+    expect(texts.filter((t) => /^\d{2}:\d{2}$/.test(t))).toEqual([]);
+    expect(texts.filter((t) => /^\d{1,2} [A-Z]{3}$/.test(t))).toEqual([]);
   });
 
   it('draws the solid current-price line only when the last close is in the y-range', () => {

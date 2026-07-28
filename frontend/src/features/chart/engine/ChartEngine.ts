@@ -18,7 +18,7 @@
  */
 
 import type { SessionSpec } from '../../../types/hello';
-import { computeYRange, axisDateFormatter, axisTimeFormatter, paneMaps, sessionBandLabel, sessionBands, visibleTsBounds, yLabels, GRID_STEPS } from './axes';
+import { computeYRange, axisStampFormatter, axisStampSample, axisTimeFormatter, paneMaps, sessionBandLabel, sessionBands, visibleTsBounds, yLabels, AXIS_LABEL_GAP, GRID_STEPS } from './axes';
 import { drawLargeTrades, drawLevelLines } from './levelsOverlay';
 import { RafScheduler, type RafLike } from './scheduler';
 import { mix, readTokens } from './tokens';
@@ -878,28 +878,25 @@ export class ChartEngine {
     x.moveTo(0, H - padB);
     x.lineTo(W - gut, H - padB);
     x.stroke();
-    const tfmt = axisTimeFormatter();
-    const dfmt = axisDateFormatter();
-    const kstep = Math.max(1, Math.round(vn / 8));
-    // Day-boundary labels (operator 2026-07-19): a tick whose CAT calendar date
-    // differs from the PREVIOUS label's renders the date ("18 JUL") instead of
-    // HH:MM, so multi-day windows (and 1D, where every label crosses a date) stay
-    // legible. Seeded from the first visible bar so a mid-day window keeps times.
-    let prevDay = dfmt.format(new Date(vb[0].time * 1000));
+    const stamp = axisStampFormatter();
+    x.fillStyle = C.low;
+    x.font = `${FS - 0.5}px Consolas,monospace`;
+    x.textAlign = 'center';
+    // Tick density. The nominal 8 labels is what the mockup drew with `HH:MM`; the
+    // MetaTrader stamp is 12 characters against 5, so 8 of them collide on a narrow
+    // pane or at a small CHART TEXT size. Measure the widest stamp in the font that
+    // is actually about to draw with (hence the font set above, before measureText)
+    // and widen the step until adjacent stamps clear each other — thinning the
+    // labels is the lesser harm; overlapping ones are unreadable at any count.
+    const slotW = (W - gut) / slots;
+    const minStep = Math.ceil((x.measureText(axisStampSample()).width + AXIS_LABEL_GAP) / slotW);
+    const kstep = Math.max(1, Math.round(vn / 8), minStep);
     for (let i = kstep; i < vn - 2; i += kstep) {
-      x.strokeStyle = C.line;
       x.beginPath();
       x.moveTo(i2x(i), H - padB);
       x.lineTo(i2x(i), H - padB + 3);
       x.stroke();
-      const day = dfmt.format(new Date(vb[i].time * 1000));
-      const label =
-        day !== prevDay ? day.toUpperCase() : tfmt.format(new Date(vb[i].time * 1000));
-      prevDay = day;
-      x.fillStyle = C.low;
-      x.font = `${FS - 0.5}px Consolas,monospace`;
-      x.textAlign = 'center';
-      x.fillText(label, i2x(i), H - 8);
+      x.fillText(stamp(new Date(vb[i].time * 1000)), i2x(i), H - 8);
     }
     x.fillStyle = C.low;
     x.font = `${FS - 1.5}px Consolas,monospace`;
@@ -1058,7 +1055,11 @@ export class ChartEngine {
       } else {
         x.setLineDash([]);
       }
-      const tt = tfmt.format(new Date(vb[this.hoverI].time * 1000));
+      // The crosshair chip stays HH:MM while the axis behind it carries the full
+      // MetaTrader stamp (2026-07-28): the chip covers the axis at the hover
+      // column, so the date is one label away either side, and widening a 50px
+      // box to 12 characters would hide two of them instead of one.
+      const tt = axisTimeFormatter().format(new Date(vb[this.hoverI].time * 1000));
       x.fillStyle = C.bg3;
       x.fillRect(X - 25, H - padB + 2, 50, 15);
       x.strokeStyle = C.line;

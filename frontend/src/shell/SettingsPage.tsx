@@ -33,8 +33,20 @@ export function SettingsPage() {
   const ds = useDataSource();
   const toast = useToast();
 
-  const { effective, accent, tint, updown, setTheme, setAccent, setTint, setUpdown, chtext, setChtext } =
-    useTheme();
+  const {
+    effective,
+    scheme,
+    accent,
+    tint,
+    updown,
+    setTheme,
+    setScheme,
+    setAccent,
+    setTint,
+    setUpdown,
+    chtext,
+    setChtext,
+  } = useTheme();
   const uiScalePct = useUiStore((s) => s.uiScalePct);
   const setUiScale = useUiStore((s) => s.setUiScale);
   const { show, position, setShow, setPosition } = usePeekStore();
@@ -85,6 +97,20 @@ export function SettingsPage() {
                   options={[
                     { value: 'dark', label: 'DARK' },
                     { value: 'light', label: 'LIGHT' },
+                  ]}
+                />
+              </div>
+              <div className="set-field">
+                <span className="set-lab">SCHEME</span>
+                {/* Orthogonal to THEME: each scheme carries its own dark and light
+                    variant, so the two controls compose (operator 2026-07-28). */}
+                <Seg
+                  ariaLabel="Color scheme"
+                  value={scheme}
+                  onChange={setScheme}
+                  options={[
+                    { value: 'house', label: 'HOUSE' },
+                    { value: 'custom', label: 'CUSTOM' },
                   ]}
                 />
               </div>

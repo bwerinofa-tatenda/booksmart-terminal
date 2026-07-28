@@ -4,6 +4,7 @@ import {
   useThemeStore,
   type Accent,
   type ChText,
+  type Scheme,
   type ThemePref,
   type UpDown,
 } from '../store/theme';
@@ -15,9 +16,10 @@ const PRODUCT_ACCENT: Record<ProductId, Accent> = { gc: 'gold', es: 'ice', nq: '
 let tintProduct: ProductId | null = null;
 
 /**
- * Theme runtime (D25): applies data-theme / data-accent / data-updown / data-chtext
- * attributes on <html>, keeps the effective theme in sync with prefers-color-scheme,
- * and watches for host-driven attribute toggles via MutationObserver.
+ * Theme runtime (D25): applies data-theme / data-scheme / data-accent / data-updown
+ * / data-chtext attributes on <html>, keeps the effective theme in sync with
+ * prefers-color-scheme, and watches for host-driven attribute toggles via
+ * MutationObserver.
  *
  * Components re-render on any theme change through useTheme() / useThemeVersion();
  * canvas renderers re-read tokens via getComputedStyle per draw.
@@ -25,6 +27,7 @@ let tintProduct: ProductId | null = null;
 
 interface ThemeAttrs {
   theme: ThemePref;
+  scheme: Scheme;
   accent: Accent;
   updown: UpDown;
   chtext: ChText;
@@ -35,6 +38,12 @@ function applyThemeAttrs(s: ThemeAttrs): void {
   const root = document.documentElement;
   if (s.theme === 'system') delete root.dataset.theme;
   else root.dataset.theme = s.theme;
+  // Scheme is orthogonal to theme: `custom` carries its OWN dark and light
+  // variants, so this attribute selects the palette while data-theme (or
+  // prefers-color-scheme) still selects the variant. `house` is the default →
+  // no attribute, so the base tokens apply untouched.
+  if (s.scheme === 'house') delete root.dataset.scheme;
+  else root.dataset.scheme = s.scheme;
   // Product tint (D25) resolves the accent through the active product; otherwise
   // the manual accent applies. `gold` is the default → no attribute (tokens fall
   // through to `--accent-d/-l`).
@@ -140,7 +149,7 @@ export function initTheme(): () => void {
   });
   mo.observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ['data-theme', 'data-accent', 'data-updown', 'data-chtext'],
+    attributeFilter: ['data-theme', 'data-scheme', 'data-accent', 'data-updown', 'data-chtext'],
   });
 
   return () => {
@@ -157,12 +166,14 @@ export function useThemeVersion(): number {
 
 export interface UseTheme {
   theme: ThemePref;
+  scheme: Scheme;
   accent: Accent;
   updown: UpDown;
   chtext: ChText;
   tint: boolean;
   effective: 'dark' | 'light';
   setTheme: (t: ThemePref) => void;
+  setScheme: (s: Scheme) => void;
   setAccent: (a: Accent) => void;
   setUpdown: (u: UpDown) => void;
   setChtext: (c: ChText) => void;
@@ -171,11 +182,13 @@ export interface UseTheme {
 
 export function useTheme(): UseTheme {
   const theme = useThemeStore((s) => s.theme);
+  const scheme = useThemeStore((s) => s.scheme);
   const accent = useThemeStore((s) => s.accent);
   const updown = useThemeStore((s) => s.updown);
   const chtext = useThemeStore((s) => s.chtext);
   const tint = useThemeStore((s) => s.tint);
   const setTheme = useThemeStore((s) => s.setTheme);
+  const setScheme = useThemeStore((s) => s.setScheme);
   const setAccent = useThemeStore((s) => s.setAccent);
   const setUpdown = useThemeStore((s) => s.setUpdown);
   const setChtext = useThemeStore((s) => s.setChtext);
@@ -183,12 +196,14 @@ export function useTheme(): UseTheme {
   useThemeVersion(); // stay fresh on host toggles / prefers-color-scheme flips
   return {
     theme,
+    scheme,
     accent,
     updown,
     chtext,
     tint,
     effective: effectiveTheme(),
     setTheme,
+    setScheme,
     setAccent,
     setUpdown,
     setChtext,

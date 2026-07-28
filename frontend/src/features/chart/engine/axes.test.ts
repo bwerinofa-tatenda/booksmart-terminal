@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { axisDateFormatter, axisTimeFormatter, computeYRange, sessionBandLabel } from './axes';
+import {
+  axisDateFormatter,
+  axisStampFormatter,
+  axisStampSample,
+  axisTimeFormatter,
+  computeYRange,
+  sessionBandLabel,
+} from './axes';
 import type { MinuteBar } from './types';
 
 const bar = (high: number, low: number): MinuteBar => ({
@@ -33,6 +40,50 @@ describe('axis display formatters (operator-local CAT, 2026-07-20)', () => {
     const t = new Date(Date.UTC(2026, 6, 16, 22, 0)); // 22:00 UTC -> 00:00 CAT Jul 17
     expect(axisTimeFormatter().format(t)).toBe('00:00');
     expect(axisDateFormatter().format(t)).toBe('17 Jul');
+  });
+});
+
+describe('axisStampFormatter (MetaTrader stamp, operator 2026-07-28)', () => {
+  it('stamps date AND time, in CAT, with a space separator', () => {
+    // The exact label from the operator's MetaTrader screenshot.
+    const t = new Date(Date.UTC(2026, 6, 17, 2, 40)); // 02:40 UTC -> 04:40 CAT
+    expect(axisStampFormatter()(t)).toBe('17 Jul 04:40');
+  });
+
+  it('carries the date on EVERY tick, not only the one that crosses midnight', () => {
+    // The defect this supersedes: the 2026-07-19 scheme printed the date on the
+    // first tick of a new day and bare HH:MM on all the rest, so a label only told
+    // you WHEN if you first read its neighbours. Three consecutive same-day ticks
+    // must each be self-contained — a formatter that reverted to day-boundary
+    // behaviour would return '05:20'/'06:00' for the second and third.
+    const stamp = axisStampFormatter();
+    const ticks = [
+      new Date(Date.UTC(2026, 6, 17, 2, 40)),
+      new Date(Date.UTC(2026, 6, 17, 3, 20)),
+      new Date(Date.UTC(2026, 6, 17, 4, 0)),
+    ];
+    expect(ticks.map(stamp)).toEqual(['17 Jul 04:40', '17 Jul 05:20', '17 Jul 06:00']);
+  });
+
+  it('axisStampSample() is at least as wide as any stamp the formatter can emit', () => {
+    // Load-bearing: the axis measures this string to decide how many labels fit, so
+    // a sample shorter than a real stamp under-measures and the labels overlap. The
+    // axis font is monospace, hence length is the width proxy. Swept against the
+    // production formatter across every month and every day width — a hand-written
+    // '30 Sep 00:00' passes a spot check and still fails here, because current CLDR
+    // abbreviates September to 'Sept' in en-GB.
+    const stamp = axisStampFormatter();
+    const sample = axisStampSample();
+    for (let m = 0; m < 12; m++) {
+      const lastDay = new Date(Date.UTC(2026, m + 1, 0)).getUTCDate();
+      for (const day of [1, 9, 28, lastDay]) {
+        // 12:00 UTC keeps the CAT (UTC+2) calendar day equal to the UTC one.
+        const s = stamp(new Date(Date.UTC(2026, m, day, 12, 0)));
+        expect(s.length).toBeLessThanOrEqual(sample.length);
+      }
+    }
+    // ...and not needlessly wide either: the sample IS a stamp the formatter emits.
+    expect(sample).toMatch(/^\d{2} [A-Za-z]+ \d{2}:\d{2}$/);
   });
 });
 

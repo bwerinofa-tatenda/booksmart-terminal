@@ -28,7 +28,8 @@ export function SettingsPopover({
   onClose: () => void;
   anchorRef: RefObject<HTMLElement | null>;
 }) {
-  const { effective, accent, tint, updown, setTheme, setAccent, setTint, setUpdown } = useTheme();
+  const { effective, scheme, accent, tint, updown, setTheme, setScheme, setAccent, setTint, setUpdown } =
+    useTheme();
   const { show, position, setShow, setPosition } = usePeekStore();
 
   return (
@@ -41,6 +42,17 @@ export function SettingsPopover({
         options={[
           { value: 'dark', label: 'DARK' },
           { value: 'light', label: 'LIGHT' },
+        ]}
+      />
+      {/* Scheme is a second axis, not a third theme — each scheme has a dark and a
+          light variant, so this composes with the switch above (operator 2026-07-28). */}
+      <Seg
+        ariaLabel="Color scheme"
+        value={scheme}
+        onChange={setScheme}
+        options={[
+          { value: 'house', label: 'HOUSE' },
+          { value: 'custom', label: 'CUSTOM' },
         ]}
       />
       <hr />

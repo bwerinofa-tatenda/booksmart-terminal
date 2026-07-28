@@ -103,7 +103,7 @@ export function axisTimeFormatter(): Intl.DateTimeFormat {
   });
 }
 
-/** Axis-calendar "18 Jul" formatter — day-boundary labels on the time axis. */
+/** Axis-calendar "18 Jul" formatter — the date half of the axis stamp. */
 export function axisDateFormatter(): Intl.DateTimeFormat {
   return new Intl.DateTimeFormat('en-GB', {
     timeZone: AXIS_TZ,
@@ -111,6 +111,58 @@ export function axisDateFormatter(): Intl.DateTimeFormat {
     month: 'short',
   });
 }
+
+/**
+ * The time-axis label: `"17 Jul 04:40"` — the MetaTrader stamp, operator-adopted
+ * 2026-07-28 for EVERY tick and every theme. It supersedes the 2026-07-19
+ * day-boundary scheme (`HH:MM`, swapped for an uppercase `"18 JUL"` on the first
+ * tick of a new day), where reading a label meant first checking whether the
+ * neighbouring labels had crossed midnight — the date was only ever present on
+ * the one tick that did not carry a time.
+ *
+ * Composed from the two formatters rather than one `Intl` call with all four
+ * fields: `en-GB` renders that as `"17 Jul, 04:40"`, and the comma is both wider
+ * and not what MetaTrader shows. The separator is ours, so it cannot drift with
+ * the platform's ICU.
+ *
+ * Returns a FUNCTION, not a `DateTimeFormat`, because the two formatters are
+ * built once per call site and reused across a draw's ticks.
+ */
+export function axisStampFormatter(): (d: Date) => string {
+  const dfmt = axisDateFormatter();
+  const tfmt = axisTimeFormatter();
+  return (d) => `${dfmt.format(d)} ${tfmt.format(d)}`;
+}
+
+let stampSample: string | null = null;
+
+/**
+ * The widest stamp the formatter can emit, for tick-density measurement — DERIVED
+ * by running the production formatter over all twelve months, never written out as
+ * a literal. The month abbreviation is not a fixed three letters: current CLDR
+ * renders September as `Sept` in `en-GB`, so a hard-coded `'30 Sep 00:00'`
+ * under-measures by a character on any browser with a modern ICU and the axis then
+ * packs labels that overlap. Day 28 exists in every month and is two digits, which
+ * is the widest a day gets; the time is always five.
+ *
+ * Memoised: ICU data cannot change inside a session, and this is on the draw path.
+ */
+export function axisStampSample(): string {
+  if (stampSample !== null) return stampSample;
+  const stamp = axisStampFormatter();
+  let widest = '';
+  for (let m = 0; m < 12; m++) {
+    const s = stamp(new Date(Date.UTC(2026, m, 28, 12, 0)));
+    if (s.length > widest.length) widest = s;
+  }
+  stampSample = widest;
+  return widest;
+}
+
+/** Minimum clear px between two adjacent time-axis stamps. Small on purpose: it
+ *  buys legibility, not whitespace — the label count only drops once the stamps
+ *  would genuinely touch. */
+export const AXIS_LABEL_GAP = 10;
 
 /** `HH:MM` UTC string → minutes-of-day. */
 function hmToMinutes(hm: string): number {

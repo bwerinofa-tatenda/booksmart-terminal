@@ -22,7 +22,7 @@ import {
 } from './settingsSync';
 
 function resetStores(): void {
-  useThemeStore.setState({ theme: 'system', accent: 'gold', updown: 'classic', chtext: 'm', tint: false });
+  useThemeStore.setState({ theme: 'system', scheme: 'house', accent: 'gold', updown: 'classic', chtext: 'm', tint: false });
   useUiStore.setState({ uiScalePct: 100 });
   usePeekStore.setState({ show: true, position: 'bottom' });
   useCollapseStore.setState({ collapsed: {} });
@@ -77,7 +77,7 @@ describe('parseUiSettings', () => {
 
 describe('collectBlob / applyBlob', () => {
   it('collects the current per-store slices (incl. chart + overlay settings)', () => {
-    useThemeStore.setState({ theme: 'dark', accent: 'ice', updown: 'cb', chtext: 'l', tint: true });
+    useThemeStore.setState({ theme: 'dark', scheme: 'custom', accent: 'ice', updown: 'cb', chtext: 'l', tint: true });
     useUiStore.setState({ uiScalePct: 90 });
     usePeekStore.setState({ show: false, position: 'top' });
     useCollapseStore.setState({ collapsed: { 'gc.flow.delta': true } });
@@ -85,7 +85,14 @@ describe('collectBlob / applyBlob', () => {
     useOverlaySettingsStore.getState().set('gc', { pins: true });
     const blob = collectBlob();
     expect(blob.version).toBe(1);
-    expect(blob.theme).toEqual({ theme: 'dark', accent: 'ice', updown: 'cb', chtext: 'l', tint: true });
+    expect(blob.theme).toEqual({
+      theme: 'dark',
+      scheme: 'custom',
+      accent: 'ice',
+      updown: 'cb',
+      chtext: 'l',
+      tint: true,
+    });
     expect(blob.ui).toEqual({ uiScalePct: 90 });
     expect(blob.peek).toEqual({ show: false, position: 'top' });
     expect(blob.collapse).toEqual({ 'gc.flow.delta': true });
@@ -115,7 +122,7 @@ describe('collectBlob / applyBlob', () => {
   it('applies a server blob to the stores (server wins)', () => {
     const blob: UiSettingsV1 = {
       version: 1,
-      theme: { theme: 'light', accent: 'violet', updown: 'cb', chtext: 'xs', tint: true },
+      theme: { theme: 'light', scheme: 'custom', accent: 'violet', updown: 'cb', chtext: 'xs', tint: true },
       ui: { uiScalePct: 110 },
       chartSettings: { gc: { ...CHART_DEFAULTS, timeframe: '4H' } },
       overlaySettings: { gc: withOverlayDefaults({ gex: false }) },
@@ -126,6 +133,7 @@ describe('collectBlob / applyBlob', () => {
     applyBlob(blob);
     expect(useThemeStore.getState().accent).toBe('violet');
     expect(useThemeStore.getState().theme).toBe('light');
+    expect(useThemeStore.getState().scheme).toBe('custom');
     expect(useThemeStore.getState().tint).toBe(true);
     expect(useUiStore.getState().uiScalePct).toBe(110);
     expect(useChartSettingsStore.getState().get('gc').timeframe).toBe('4H');
@@ -147,6 +155,19 @@ describe('collectBlob / applyBlob', () => {
   it('accepts the green accent from a server blob (round-4 FIX 4)', () => {
     applyBlob({ version: 1, theme: { accent: 'green' } } as unknown as UiSettingsV1);
     expect(useThemeStore.getState().accent).toBe('green');
+  });
+
+  it('leaves the scheme alone for a blob written before the axis existed', () => {
+    // Every machine's stored ui.v1 predates the scheme (2026-07-28). The blob is
+    // server-wins, so an absent key must NOT be read as `house` and stomp a Custom
+    // the operator just selected on this machine — `scheme` is optional on the type
+    // for exactly this reason, and the applier must gate on presence, not truthiness.
+    useThemeStore.setState({ scheme: 'custom' });
+    applyBlob({ version: 1, theme: { accent: 'ice' } } as unknown as UiSettingsV1);
+    expect(useThemeStore.getState().scheme).toBe('custom');
+    // ...and a junk value is skipped like every other invalid field.
+    applyBlob({ version: 1, theme: { scheme: 'metatrader' } } as unknown as UiSettingsV1);
+    expect(useThemeStore.getState().scheme).toBe('custom');
   });
 
   it('sanitizes a malformed chartSettings blob to defaults (no NaN timeframe)', () => {

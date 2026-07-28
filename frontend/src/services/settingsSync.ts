@@ -41,6 +41,7 @@ import {
   useThemeStore,
   type Accent,
   type ChText,
+  type Scheme,
   type ThemePref,
   type UpDown,
 } from '../store/theme';
@@ -62,6 +63,7 @@ const DRAWINGS_KEY = 'drawings.v1';
 const DEBOUNCE_MS = 1000;
 
 const THEME_PREFS: readonly ThemePref[] = ['system', 'dark', 'light'];
+const SCHEMES: readonly Scheme[] = ['house', 'custom'];
 const ACCENTS: readonly Accent[] = ['gold', 'ice', 'violet', 'slate', 'green'];
 const UPDOWNS: readonly UpDown[] = ['classic', 'cb'];
 const CHTEXTS: readonly ChText[] = ['xs', 's', 'm', 'l', 'xl'];
@@ -74,7 +76,14 @@ export function collectBlob(): UiSettingsV1 {
   const p = usePeekStore.getState();
   return {
     version: UI_SETTINGS_VERSION,
-    theme: { theme: t.theme, accent: t.accent, updown: t.updown, chtext: t.chtext, tint: t.tint },
+    theme: {
+      theme: t.theme,
+      scheme: t.scheme,
+      accent: t.accent,
+      updown: t.updown,
+      chtext: t.chtext,
+      tint: t.tint,
+    },
     ui: { uiScalePct: useUiStore.getState().uiScalePct },
     chartSettings: { ...useChartSettingsStore.getState().byProduct },
     overlaySettings: { ...useOverlaySettingsStore.getState().byProduct },
@@ -97,6 +106,7 @@ export function applyBlob(blob: UiSettingsV1): void {
   if (isObject(blob.theme)) {
     const b = blob.theme;
     if (isIn(b.theme, THEME_PREFS)) theme.setTheme(b.theme);
+    if (isIn(b.scheme, SCHEMES)) theme.setScheme(b.scheme);
     if (isIn(b.accent, ACCENTS)) theme.setAccent(b.accent);
     if (isIn(b.updown, UPDOWNS)) theme.setUpdown(b.updown);
     if (isIn(b.chtext, CHTEXTS)) theme.setChtext(b.chtext);
