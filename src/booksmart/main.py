@@ -5166,7 +5166,15 @@ async def main() -> None:
         heatmap.reset_session()
         level_reaction_monitor.reset()
         absorption.reset_session()
-        flow_absorption.reset_session()
+        # flow_absorption reads the delta window above as its TRIGGER and holds
+        # its own latch/cooldown as the SUPPRESSION (#123). Wiping it here while
+        # #117 preserves the trigger keeps the reason to emit and destroys the
+        # reason not to, so the next DeltaUpdate re-emits flow the latch exists
+        # to emit once. The two legs of the D111 council agreed on this line.
+        if feed_gap:
+            flow_absorption.on_feed_gap()
+        else:
+            flow_absorption.reset_session()
         large_trades.reset_session()
         latest_hedging_event = None
         latest_svi_update = None

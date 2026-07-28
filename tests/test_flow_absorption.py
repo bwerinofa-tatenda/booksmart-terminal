@@ -633,3 +633,147 @@ async def test_sparse_tape_real_delta_update_fires_flow_delta():
     assert received[0].detection_method == "FLOW_DELTA"
     assert received[0].timeframe == "5m"
     assert received[0].side == Side.BUY
+
+
+class TestFeedGapKeepsSuppression:
+    """A feed gap must not clear the latch and cooldown (#123, ruled in D111).
+
+    #117 made the delta timeframe windows survive a reconnect. That is the
+    TRIGGER for this detector. Its SUPPRESSION lives here in ``_states``, and
+    ``reset_market_runtime_state`` was still wiping it three lines below the
+    line #117 changed — keeping the reason to emit and destroying the reason
+    not to. Both legs of the D111 council sustained this independently.
+
+    Option (d), "a post-gap re-emission is arguably correct, the flow condition
+    is genuinely still true", was argued rather than dismissed and both legs
+    rejected it on the same ground: ``config.py`` documents the cooldown as one
+    window length, which is a turnover rule and not a rate limit. The post-gap
+    window has not turned over — it is largely the same tape.
+    """
+
+    @pytest.mark.asyncio
+    async def test_latch_survives_a_gap_so_the_same_flow_is_not_re_emitted(self):
+        bus = EventBus()
+        received: list[FlowAbsorptionEvent] = []
+        bus.subscribe(FlowAbsorptionEvent, received.append)
+        det = _make_detector(bus)
+
+        # Absorption: heavy BUY delta, price refuses to reward it.
+        update = _delta_update(ts=_BASE_TS, delta_5m=500, returns_5m=1.0)
+        await det.on_delta_update(update)
+        await asyncio.sleep(0)
+        assert len(received) == 1, "expected the first window to emit"
+
+        det.on_feed_gap()
+
+        # The SAME window, re-delivered after the reconnect. Deliberately a
+        # repeat rather than a fresh one: the defect is that the post-gap
+        # DeltaUpdate replays pre-gap tape, so this is the shape production
+        # produces, not a convenient one.
+        await det.on_delta_update(_delta_update(ts=_BASE_TS, delta_5m=500, returns_5m=1.0))
+        await asyncio.sleep(0)
+
+        assert len(received) == 1, "the gap re-armed a latch it should have kept"
+
+    @pytest.mark.asyncio
+    async def test_reset_session_still_clears_the_latch(self):
+        """The control: a genuine session boundary must still re-arm.
+
+        Without this, ``on_feed_gap`` could be made to pass the test above by
+        breaking emission outright.
+        """
+        bus = EventBus()
+        received: list[FlowAbsorptionEvent] = []
+        bus.subscribe(FlowAbsorptionEvent, received.append)
+        det = _make_detector(bus)
+
+        await det.on_delta_update(_delta_update(ts=_BASE_TS, delta_5m=500, returns_5m=1.0))
+        await asyncio.sleep(0)
+        assert len(received) == 1
+
+        det.reset_session()
+
+        await det.on_delta_update(_delta_update(ts=_BASE_TS, delta_5m=500, returns_5m=1.0))
+        await asyncio.sleep(0)
+        assert len(received) == 2, "a session boundary must re-arm the latch"
+
+    @pytest.mark.asyncio
+    async def test_pendings_and_dedupe_ids_survive_a_gap(self):
+        """``_pendings`` was the one point the two council legs disagreed on.
+
+        Resolved from the code rather than by preference: ``resolve_due`` reads
+        ``get_returns(300)``, and the real provider already fails closed on a
+        gap-shaped window, so a retained pending cannot resolve WRONGLY — it
+        sits until ``deadline`` drops it. Clearing is the unbounded side, since
+        it discards follow-throughs taken before a ten-second blip and drops
+        ``_seen_ft_ids`` with them, re-arming a duplicate on any redelivery.
+        """
+        det = _make_detector(EventBus())
+        await det.on_followthrough(
+            _ft_alert(side=Side.BUY, window_end=_BASE_TS + timedelta(seconds=300))
+        )
+        assert len(det._pendings) == 1
+        assert det._seen_ft_ids == {"T1"}
+
+        det.on_feed_gap()
+
+        assert len(det._pendings) == 1, "a blip discarded a legitimate pending"
+        assert det._seen_ft_ids == {"T1"}, "dropping the dedupe ids re-arms a duplicate"
+
+
+def test_feed_gap_is_wired_to_on_feed_gap_not_reset_session():
+    """The line that actually has to change, pinned by AST.
+
+    ``reset_market_runtime_state`` is a closure inside ``main()`` with no import
+    seam, so the branch cannot be driven directly. A perfect ``on_feed_gap``
+    that nothing calls fixes nothing — which is exactly how #117's own defect
+    survived having a correct tracker.
+
+    Structural, not textual: it finds the ``if feed_gap:`` branch and reads
+    which method each arm calls, so reformatting does not fake a pass.
+    """
+    import ast
+    import inspect
+
+    from booksmart import main as main_module
+
+    tree = ast.parse(inspect.getsource(main_module))
+
+    fns = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef) and node.name == "reset_market_runtime_state"
+    ]
+    assert len(fns) == 1, "expected exactly one reset_market_runtime_state"
+
+    def _calls_on(node) -> set[str]:
+        """``obj.method`` names called anywhere under ``node``."""
+        return {
+            f"{n.func.value.id}.{n.func.attr}"
+            for n in ast.walk(node)
+            if isinstance(n, ast.Call)
+            and isinstance(n.func, ast.Attribute)
+            and isinstance(n.func.value, ast.Name)
+        }
+
+    branches = [
+        node
+        for node in ast.walk(fns[0])
+        if isinstance(node, ast.If)
+        and isinstance(node.test, ast.Name)
+        and node.test.id == "feed_gap"
+    ]
+    gap_arm: set[str] = set()
+    normal_arm: set[str] = set()
+    for branch in branches:
+        for stmt in branch.body:
+            gap_arm |= _calls_on(stmt)
+        for stmt in branch.orelse:
+            normal_arm |= _calls_on(stmt)
+
+    assert "flow_absorption.on_feed_gap" in gap_arm, (
+        "a reconnect must not wipe flow_absorption's latch and cooldown"
+    )
+    assert "flow_absorption.reset_session" not in gap_arm
+    # The genuine session boundary must still clear it.
+    assert "flow_absorption.reset_session" in normal_arm

@@ -282,6 +282,39 @@ class FlowAbsorptionDetector:
             if e.instrument == instrument and e.timestamp >= cutoff
         ]
 
+    def on_feed_gap(self) -> None:
+        """Retain everything across a feed gap (#123).
+
+        A gap interrupts the tape without ending the session, so nothing here
+        has been invalidated — and #117 made the delta windows survive one,
+        which is what makes the distinction load-bearing rather than tidy. The
+        TRIGGERING input (the delta window, still above threshold) now survives
+        a reconnect. If ``reset_session`` still ran, the SUPPRESSION would not:
+        clearing ``_states`` drops the latch and the cooldown together, so the
+        next ``DeltaUpdate`` re-emits flow the latch existed to emit once.
+
+        ``_pendings`` is retained for the same reason and one of its own. A gap
+        cannot make a pending resolve WRONGLY: ``resolve_due`` reads
+        ``get_returns(300)``, and ``BarReturnsProvider`` already fails closed on
+        a gap-shaped window (staleness above 180s, and its span floor), so the
+        pending sits unresolved and ``deadline`` drops it after the grace. The
+        downside of keeping it is bounded and already handled. Clearing is what
+        is unbounded: it discards follow-throughs taken legitimately before a
+        ten-second blip, and dropping ``_seen_ft_ids`` with them re-arms the
+        duplicate on any alert the bus redelivers — the same defect one table
+        over.
+
+        A pure retain-and-log, like ``DeltaTracker.on_feed_gap``. It exists as a
+        method rather than as a skipped call in ``reset_market_runtime_state``
+        so the gap semantics live next to the state they protect, where anyone
+        adding a field will meet them.
+        """
+        logger.info(
+            "Flow absorption: feed gap — retaining %d latch/cooldown states, %d pendings",
+            len(self._states),
+            len(self._pendings),
+        )
+
     def reset_session(self) -> None:
         self._states.clear()
         self._pendings.clear()
