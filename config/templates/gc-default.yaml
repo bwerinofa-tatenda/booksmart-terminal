@@ -38,7 +38,7 @@ large_trades:                      # LargeTradeConfig.for_gold()  (large_trades/
   threshold_contracts: 20
   recent_alert_limit: 10
   followthrough_1m_threshold: 100
-  followthrough_5m_threshold: 500
+  followthrough_5m_threshold: 250  # [p99 alert-anchored 300s NET 239; was 500 = 5x the 1m bar, unreachable; D130]
   followthrough_1m_window_seconds: 60.0
   followthrough_5m_window_seconds: 300.0
 

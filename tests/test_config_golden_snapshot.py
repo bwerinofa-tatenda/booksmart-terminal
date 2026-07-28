@@ -6,6 +6,17 @@ The fixture is generated on first run and MUST NEVER CHANGE thereafter: any late
 diff is a stop-on-contradiction (a GC config value moved undocumented). See
 ``tasks/reconciled-plan.md`` §2.2 / §2.4 / §6 (WP0).
 
+AUTHORIZED MOVES (the "documented" half of that rule — append, never rewrite):
+  1. 2026-07-29, ``load_large_trade_config.followthrough_5m_threshold`` 500 → 250
+     (#120 / D130, operator-approved). The old value was unreachable, not strict:
+     0 of 1,046 real alert-anchored 300 s windows over 10 days cleared it on any
+     product, because the bar was set at 5× the 1 m bar (linear in window length)
+     while the NET quantity it gates grows only ~1.4× from 60 s to 300 s. 250 is
+     the measured p99 (239) of that distribution. The dataclass default and
+     ``gc-default.yaml`` moved with it — this fixture pins all three equal, so
+     they can only move together. Reachability is pinned by
+     ``test_large_trade_alerts.py::test_followthrough_5m_bar_is_measured_not_5x_the_1m_bar``.
+
 Scope (grep-confirmed against current code, buysell/killzones removed):
   - The 5 ``load_*_config()`` factory outputs (there is NO ``load_buysell_config``).
   - ``load_bars_config`` / ``BarsSettings`` (env-only, ``BARS_`` prefix).

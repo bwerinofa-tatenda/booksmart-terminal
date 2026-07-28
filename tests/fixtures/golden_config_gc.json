@@ -278,7 +278,7 @@
   "load_large_trade_config": {
     "followthrough_1m_threshold": 100,
     "followthrough_1m_window_seconds": 60.0,
-    "followthrough_5m_threshold": 500,
+    "followthrough_5m_threshold": 250,
     "followthrough_5m_window_seconds": 300.0,
     "recent_alert_limit": 10,
     "threshold_contracts": 20

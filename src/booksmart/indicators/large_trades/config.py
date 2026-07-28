@@ -8,7 +8,7 @@ class LargeTradeConfig:
     threshold_contracts: int = 20
     recent_alert_limit: int = 10
     followthrough_1m_threshold: int = 100
-    followthrough_5m_threshold: int = 500
+    followthrough_5m_threshold: int = 250  # measured p99, NOT 5x the 1m bar — D130
     followthrough_1m_window_seconds: float = 60.0
     followthrough_5m_window_seconds: float = 300.0
 

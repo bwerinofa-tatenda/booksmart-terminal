@@ -452,3 +452,85 @@ def test_reset_session_clears_all_state():
 def test_invalid_config_values_fail_fast(kwargs):
     with pytest.raises(ValueError):
         LargeTradeConfig(**kwargs)
+
+
+# ── #120 / D130: the 5 m bar must be MEASURED, not the 1 m bar × 5 ────────────
+
+# Resolved through the PROFILE, the way main.py resolves it. An earlier config fix
+# shipped inert by landing in ``{product}-default.yaml`` while the ES/NQ runtime
+# reads ``-draft.yaml`` — see test_es_nq_products.py::
+# test_options_poll_phase_offset_separates_es_and_nq. So start where the process does.
+_RUNTIME_PROFILES = {
+    "GC": "config/profiles/gc.yaml",
+    "ES": "config/profiles/es-draft.yaml",
+    "NQ": "config/profiles/nq-draft.yaml",
+}
+
+
+def _runtime_large_trades(product: str):
+    from booksmart.products.profiles import load_profile
+    from booksmart.products.templates import load_template
+
+    profile = load_profile(_RUNTIME_PROFILES[product])
+    section = load_template(profile.instance.template).large_trades
+    assert section is not None, f"{product} template has no large_trades section"
+    return section
+
+
+@pytest.mark.parametrize("product", ["GC", "NQ"])
+def test_followthrough_5m_bar_is_measured_not_5x_the_1m_bar(product):
+    """The 5 m stage gates ``net_volume`` (``tracker.py:36-37``) — signed, so opposing
+    flow CANCELS and it grows SUB-linearly in window length: measured growth of max
+    running net from 60 s to 300 s was GC 1.36x, NQ 1.71x, ES 1.17x, below even the
+    sqrt(5) = 2.24 a driftless random walk predicts. Every product nonetheless set the
+    5 m bar at exactly the window ratio x the 1 m bar — linear — which made the stage
+    unreachable rather than selective: 0 of 1,046 real alert-anchored 300 s windows
+    over 10 days cleared it on any product (D130).
+
+    Pinned here: ``1 m bar < 5 m bar < 5 x 1 m bar``. Both bounds are structural.
+    Below the 1 m bar, the 5 m stage fires on strictly more than the stage feeding it
+    and says nothing. At or above linear scaling it is, by construction, harder to
+    clear in 5 minutes than the 1 m stage is in 1 minute, because the quantity cannot
+    grow that fast — which is the defect.
+
+    Deliberately NOT tighter. The 1 m bar is not a percentile of its own distribution,
+    it is a value that empirically fires ~10x/10 d, so the 5m:1m ratio cannot validate
+    the calibration and any tighter bound here would be a number invented to fit. The
+    calibration is a FIRE RATE: the shipped 250 / 550 are the measured p99s of the
+    alert-anchored 300 s distribution (~10 fires/10 d, matching the 1 m stage). The
+    absolute GC value is pinned by ``tests/fixtures/golden_config_gc.json``.
+    """
+    lt = _runtime_large_trades(product)
+    one_m, five_m = lt.followthrough_1m_threshold, lt.followthrough_5m_threshold
+    assert one_m and five_m, f"{product} must set both follow-through thresholds"
+
+    window_ratio = lt.followthrough_5m_window_seconds / lt.followthrough_1m_window_seconds
+
+    assert five_m > one_m, (
+        f"{product}: the 5 m bar ({five_m}) must exceed the 1 m bar ({one_m}) — "
+        "below it the 5 m stage fires on strictly more than the 1 m stage and says nothing."
+    )
+    assert five_m < window_ratio * one_m, (
+        f"{product}: 5 m bar {five_m} is at or above {window_ratio:.0f}x the 1 m bar "
+        f"({one_m}), i.e. scaled by window length. Net volume cannot grow that fast, so "
+        "the stage becomes unreachable — and an unreachable stage is a false negative "
+        "every single time, not a quiet one (D130)."
+    )
+
+
+def test_es_5m_bar_is_the_documented_uncalibrated_exemption():
+    """ES is deliberately NOT ratified. Its bar is still window-scaled and still
+    unreachable (threshold 4000 vs 2026 highest observed), but no replacement is
+    settable: the replay predicted 0 ES fires where production recorded 2, so ES's
+    persisted tick data is incomplete (~68-74 % feed uptime, #68) and any percentile
+    drawn from it is drawn from a hole. Holding a known-wrong value beats inventing
+    a number — but the exemption must not go quiet, so it is pinned here.
+    """
+    lt = _runtime_large_trades("ES")
+    window_ratio = lt.followthrough_5m_window_seconds / lt.followthrough_1m_window_seconds
+
+    assert lt.followthrough_5m_threshold == window_ratio * lt.followthrough_1m_threshold, (
+        "ES's 5 m bar is no longer window-scaled. If ES has been recalibrated against "
+        "complete tick data (#68), that is the goal — DELETE this test and add 'ES' to "
+        "the parametrize list of test_followthrough_5m_bar_is_measured_not_5x_the_1m_bar."
+    )

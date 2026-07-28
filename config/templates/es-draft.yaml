@@ -43,7 +43,7 @@ large_trades:
   threshold_contracts: 100       # [p99.75-of-prints rule; GC 20=p99.75 @5.3% vol; L band 50-150 -> soak day 1]
   recent_alert_limit: 10
   followthrough_1m_threshold: 800    # [1.1x avg 1-min vol; GC 100; M]
-  followthrough_5m_threshold: 4000   # [1.1x avg 5-min vol; GC 500; M]
+  followthrough_5m_threshold: 4000   # [HELD, not ratified: unreachable (max seen 2026) but ES ticks are incomplete, so no value is settable — #68; D130]
   followthrough_1m_window_seconds: 60.0
   followthrough_5m_window_seconds: 300.0
 
