@@ -49,7 +49,11 @@ ES/NQ alone. Audit per container, not per stack.
   (`required variable CADDY_DOMAIN is missing a value`). Local form: `$env:CADDY_DOMAIN='localhost'`
   before invoking. The first real `deploy.ps1` run (2026-07-26) failed exactly here.
 
-- [ ] **`-Rollback` only reverts GC. ES and NQ have no rollback image unless you make one (#125).**
+- [x] **RETIRED 2026-07-29 — #125 landed (`79dcd0f`).** `$Services` (`deploy.ps1:44-50`) now carries all
+  five app services on one row each, so the snapshot / recovery tag / health gate / `-Rollback` paths
+  all cover ES and NQ. The script runs from the working tree, so this was true the moment the commit
+  existed, image or not. The manual snapshot below is no longer needed. Original note:
+  **`-Rollback` only reverts GC. ES and NQ have no rollback image unless you make one (#125).**
   `$Services` (`deploy.ps1:29-33`) lists `booksmart`, `watchdog`, `rithmic-bridge`. It drives the
   pre-build `:rollback` snapshot, the `:<sha>` recovery tag, the crash-loop health gate *and* the
   `-Rollback` path — but `up -d` replaces `booksmart-es`/`booksmart-nq` anyway, and those run their
@@ -77,7 +81,11 @@ ES/NQ alone. Audit per container, not per stack.
   Note `/app/src` is **not** a bind mount (only `skills`, `config` and `D:/booksmart-data`
   are), so this genuinely compares the image against the working tree.
 
-- [ ] **The caddy smoke ALWAYS warns. Ignore the warning; check the edge yourself (#126).**
+- [x] **RETIRED 2026-07-29 — #126 landed (`79dcd0f`).** `deploy.ps1:667` now dials
+  `http://127.0.0.1:2019/config/`, matching caddy's v4-only admin bind, so the smoke is a real signal
+  again and a warning here means something. The edge check below is still the better proof that the
+  swapped SPA is being served — keep running it, just not because the smoke is broken. Original note:
+  **The caddy smoke ALWAYS warns. Ignore the warning; check the edge yourself (#126).**
   `deploy.ps1:634` dials `http://localhost:2019/config/` inside the caddy container. `localhost`
   resolves to `::1` there while caddy binds its admin API on `127.0.0.1`, so it is refused on every
   deploy regardless of caddy's health. Until #126 lands, verify the edge directly — this is the
