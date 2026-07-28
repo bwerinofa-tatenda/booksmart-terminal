@@ -1162,8 +1162,10 @@ Added 2026-07-25 after the operator flagged that `flow_analyst` and `buysell_pro
 ### Build items
 
 - **FLOW page restructure — REGIME TRANSITIONS as a table, SESSION CVD beside it (operator brief,
-  2026-07-27)** — 🆕 **QUEUED, not started. Operator is brainstorming and asked for design help**
-  (*"I'm adding this here so I don't forget, we will need to work on it later"*). Their brief, as given:
+  2026-07-27)** — ✅ **SHIPPED `6552292`, deployed `6552292-dirty` 2026-07-28.** All six locked items
+  built; the prerequisite below is answered (measurements at the foot of this entry). Originally filed
+  as design help (*"I'm adding this here so I don't forget, we will need to work on it later"*).
+  Their brief, as given:
   - **REGIME TRANSITIONS becomes a table with line-by-line items.** Each line is the transition itself
     — `BALANCED → DRIFT_UP` etc. **The expand/drop-down carries the checks and crosses** (`✓ C1 vol`,
     `✗ C3 flow`, `✓ C4 brief`) — i.e. exactly what the current hover tooltip shows, moved into the row.
@@ -1205,13 +1207,33 @@ Added 2026-07-25 after the operator flagged that `flow_analyst` and `buysell_pro
   the check flags **earn their place** (do C1-confirmed instances actually hold longer? if not, C1 is
   decoration). Nothing on the page can answer any of the three today.
 
-  ⛔ **PREREQUISITE before any layout work — the design needs an outcome measure and it is UNVERIFIED.**
-  `held` is the natural one and already appears in the tooltip, but it is **not established** that it is
-  stored per instance in a queryable form rather than computed for display. Check that first. If it is
-  not queryable the design does not work as drawn and needs a different quality column. Also still
-  unruled: what the non-transition marker glyphs (diamond, envelope-square) become under the strip's
-  demoted role.
-  `queued — design LOCKED, blocked on the `held` data check, no code`
+  ✅ **PREREQUISITE ANSWERED (measured 2026-07-28), and the answer is "yes, but thin."** `held_minutes`
+  IS a persisted, queryable column on `booksmart_data.regime_transitions` (migration 0027) — not a
+  display-time computation. But only **9 of 439 rows carry it**, because it is written forward from
+  the detector's own `_label_started` (#109) and **cannot be backfilled**: differencing consecutive
+  PUBLISHED rows spans every cooldown-suppressed flap, which biases holds LONG — the one direction
+  that makes chop look durable. Accrual is bursty rather than a trickle (5 of the 9 landed inside one
+  29-minute window on GC PRICE 1h). Per-column viability: signature rows, FIRES and the exits filter
+  all work off today's data; MED HELD and > FLOOR are the thin ones, so **MED HELD carries its own
+  `n`** and a signature with no measured hold reads `—` rather than borrowing a number.
+
+  ⚠️ **A second hole found while building — the CHECK column.** `conjunction_json` is populated only
+  on GRADED rows, and the detector grades entries INTO a directional label, not returns to BALANCED.
+  So a return-to-BALANCED signature has no checks at all, and this interacts with the exits-only
+  filter: sitting in BALANCED the column is full, sitting in a directional label it is empty on every
+  visible row. **Operator ruling: render `—`** where a signature has no graded instance — no
+  inheritance from a sibling signature, no conditional column set. `—` beats three empty circles,
+  which would read as "every check failed".
+
+  📌 **Also shipped alongside: the anchor lower bound.** A seeded label (boot / feed-gap recovery) had
+  no start, so every pair read a bare `held —` for hours after each deploy — indistinguishable from a
+  pair the detector cannot speak about. The detector does know when it started watching, which is a
+  sound lower bound, so `label_seeded_at` now travels beside `label_started` and the strip renders
+  `held ≥3h`. Gated on the same ladder agreement as the exact start.
+
+  ⛔ **Still unruled (deferred, not dropped):** what the non-transition marker glyphs (diamond,
+  envelope-square) become under the strip's demoted role.
+  `SHIPPED — deployed, visual confirmation with the operator outstanding`
 - **Chart drawing tools** — ✅ **STILL OPEN**: `ChartToolbar.tsx` carries only TF / CANDLES-LINE /
   cursor / zoom / OVERLAYS controls; no draw tooling anywhere.
   ⚠ **NOT "correctly queued" — this is the item that prompted the D80 audit.** It has never been a build
