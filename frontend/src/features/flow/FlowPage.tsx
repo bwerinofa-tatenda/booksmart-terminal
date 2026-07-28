@@ -113,7 +113,7 @@ function FlowDashboard({ product }: { product: ProductId }) {
         <div className="grid flow-grid">
           <DeltaModule product={product} delta={live.delta} />
           <SviModule product={product} svi={live.svi} />
-          <RegimeModule regime={live.regime} />
+          <RegimeModule regime={live.regime} liveAnchors={live.regimeAnchors} />
           <CobModule cob={live.cob} markers={live.markers} decimals={decimals} />
           {/* Row 2 — the regime signature table beside SESSION CVD (11 + 13 of 24). Both were
               full-width rows before; pairing them is what the restructure asked for, and the

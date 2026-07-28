@@ -65,6 +65,10 @@
 .rgp-bal{color:var(--ink-low)}
 .rgv-q{color:var(--ink-mid)} .rgv-e{color:var(--warn)} .rgv-x{color:var(--bear)}
 .rg-null{color:color-mix(in srgb,var(--ink-low) 40%,transparent)}
+/* the in-cell hold (#128 / D122) — `↑ UP_STRONG · held 2h`. Dimmer and smaller than
+   the label it qualifies, so the label stays what the eye lands on first: the hold
+   answers "how established", which is the second question, never the first. */
+.rg-hold{color:var(--ink-low);font-size:0.6875rem}
 
 /* changed-cell one-shot highlight fade (components.md §11) — 10% bg fading 1s.
    Price → side color; vol → warn (bear for EXPANDED). Motion-gated. */

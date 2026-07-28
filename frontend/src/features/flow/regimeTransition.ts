@@ -171,11 +171,14 @@ export function regimeRowKey(row: RegimeTransitionRow): string {
  * half is what the signature table's exits-from-current filter is defined against: only a
  * transition out of where you are can happen next, and that needs to know where you are.
  *
- * The HOLD half currently has no renderer. Its strip was removed on 2026-07-28 (operator
- * ruling) because it restated the Regime Monitor's labels; the hold beside them was the one
- * thing it added, and it went with the strip. It is kept here — computed, tested, and carried
- * on the wire — because "how long has this held" is a real question with no other answer on
- * the page, and its natural home is the Regime Monitor itself (work-inventory #128).
+ * The HOLD half is rendered by the REGIME MONITOR, beside each watched rung's label (#128,
+ * ruled D122). Its own strip was removed on 2026-07-28 (operator ruling) because it restated
+ * the Monitor's labels; the hold beside them was the one thing it added, so the hold moved to
+ * where those labels already live rather than keeping a strip alive to carry it.
+ *
+ * The Monitor calls this with NO rows and non-empty `liveAnchors` — it is a LIVE-only card, so
+ * the detector's anchors are its only source. The ribbon still calls it with rows, for the
+ * exits-from-current filter and for the pre-#109 fallback.
  */
 
 /** The (axis, window) pairs the detector watches — mirrors `signals/regime_transitions.py`

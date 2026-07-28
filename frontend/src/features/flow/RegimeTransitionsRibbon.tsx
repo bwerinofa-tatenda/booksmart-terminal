@@ -13,7 +13,7 @@
  * removed on 2026-07-28 (operator ruling): the demoted timeline strip, whose markers restated
  * what the row expands already carry one instance at a time, and the live anchor strip, which
  * restated the labels the Regime Monitor prints beside it. The HOLD the anchor uniquely showed
- * has no surface on the page for now — see work-inventory #128.
+ * moved INTO the Regime Monitor's cells rather than dying with the strip (#128, ruled D122).
  *
  * `buildRegimeAnchors` still runs. The exits-from-current default is defined against the labels
  * in force, so the card needs to know them even though it no longer prints them.

@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { ReactElement } from 'react';
 import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import type { DeltaTimeframeRow, DeltaTimeframes, RegimeTimeframes } from '../../types/events';
+import type {
+  DeltaTimeframeRow,
+  DeltaTimeframes,
+  RegimeDetectorAnchor,
+  RegimeTimeframeKey,
+  RegimeTimeframes,
+} from '../../types/events';
 import { DeltaModule } from './modules/DeltaModule';
 import { RegimeModule } from './modules/RegimeModule';
 import { CobModule } from './modules/CobModule';
@@ -63,7 +69,7 @@ describe('RegimeModule', () => {
       '10m': { price_regime: 'DRIFT_UP', vol_regime: 'ELEVATED', returns_points: 1, range_points: 2 },
       '4h': { price_regime: 'TRENDING_DOWN', vol_regime: 'EXPANDED', returns_points: -3, range_points: 5 },
     };
-    const { container } = inRouter(<RegimeModule regime={regime} />);
+    const { container } = inRouter(<RegimeModule regime={regime} liveAnchors={[]} />);
     // header summary = shortest non-null rung (10m, since 5m is null)
     expect(container.textContent).toContain('10m · DRIFT_UP · ELEVATED');
     expect(container.textContent).toContain('▲ DRIFT_UP');
@@ -74,7 +80,7 @@ describe('RegimeModule', () => {
   it('renders "no regime data · market closed" when no frame ever arrived', () => {
     // The operator read the closed-market Flow page as blank (2026-07-26). A ladder
     // of nine `·` is indistinguishable from a computed all-null answer.
-    const { container } = inRouter(<RegimeModule regime={null} />);
+    const { container } = inRouter(<RegimeModule regime={null} liveAnchors={[]} />);
     expect(container.textContent).toContain('no regime data · market closed');
     expect(container.querySelector('.rgtable')).toBeNull();
   });
@@ -88,7 +94,7 @@ describe('RegimeModule', () => {
       '5m': { price_regime: null, vol_regime: null, returns_points: -0.4, range_points: null },
       '1h': { price_regime: null, vol_regime: null, returns_points: -2.1, range_points: null },
     };
-    const { container } = inRouter(<RegimeModule regime={regime} />);
+    const { container } = inRouter(<RegimeModule regime={regime} liveAnchors={[]} />);
     expect(container.textContent).toContain('regime warming up');
     expect(container.textContent).not.toContain('market closed');
   });
@@ -99,7 +105,7 @@ describe('RegimeModule', () => {
     const regime: RegimeTimeframes = {
       '5m': { price_regime: 'SOMETHING_NEW', vol_regime: null, returns_points: 1, range_points: null },
     };
-    const { container } = inRouter(<RegimeModule regime={regime} />);
+    const { container } = inRouter(<RegimeModule regime={regime} liveAnchors={[]} />);
     expect(container.textContent).toContain('regime warming up');
   });
 
@@ -109,10 +115,174 @@ describe('RegimeModule', () => {
     const regime: RegimeTimeframes = {
       '15m': { price_regime: null, vol_regime: 'QUIET', returns_points: null, range_points: null },
     };
-    const { container } = inRouter(<RegimeModule regime={regime} />);
+    const { container } = inRouter(<RegimeModule regime={regime} liveAnchors={[]} />);
     expect(container.querySelector('.rgtable')).not.toBeNull();
     expect(container.textContent).toContain('○ QUIET');
     expect(container.textContent).not.toContain('market closed');
+  });
+
+  /* ── the in-cell hold (#128, D122) ──────────────────────────────────────────── */
+
+  // A ladder filled on every rung the detector could possibly watch, so a missing hold
+  // is always the ANCHOR's absence and never an unfilled rung. `1h` is watched on both
+  // axes, `15m` on PRICE only, `5m` on neither — which is the whole coverage question.
+  const heldLadder: RegimeTimeframes = {
+    '5m': { price_regime: 'BALANCED', vol_regime: 'QUIET', returns_points: 0, range_points: 1 },
+    '15m': { price_regime: 'DRIFT_UP', vol_regime: 'QUIET', returns_points: 1, range_points: 2 },
+    '30m': { price_regime: 'DRIFT_UP', vol_regime: 'QUIET', returns_points: 1, range_points: 2 },
+    '1h': { price_regime: 'TRENDING_UP', vol_regime: 'ELEVATED', returns_points: 3, range_points: 4 },
+  };
+
+  function anchor(
+    axis: 'PRICE' | 'VOL',
+    window: RegimeTimeframeKey,
+    label: string,
+    minutesAgo: number | null,
+    seededMinutesAgo: number | null = null,
+  ): RegimeDetectorAnchor {
+    const back = (m: number | null) => (m === null ? null : Math.floor(Date.now() / 1000) - m * 60);
+    return {
+      axis,
+      window,
+      confirmed_label: label,
+      label_started: back(minutesAgo),
+      label_seeded_at: back(seededMinutesAgo),
+    };
+  }
+
+  it('prints the hold beside the label it qualifies, in the same cell', () => {
+    const { container } = inRouter(
+      <RegimeModule
+        regime={heldLadder}
+        liveAnchors={[anchor('PRICE', '1h', 'TRENDING_UP', 125)]}
+      />,
+    );
+    // The whole point of D122: label and hold in ONE cell, not two columns.
+    const cell = [...container.querySelectorAll('td')].find((td) =>
+      td.textContent?.includes('TRENDING_UP'),
+    );
+    expect(cell?.textContent).toBe('▲ TRENDING_UP · held 2h');
+    // …and the hold is the dimmed half, so the label still leads.
+    expect(cell?.querySelector('.rg-hold')?.textContent).toBe(' · held 2h');
+  });
+
+  it('renders a SEEDED start as a bound, never as a measurement', () => {
+    // `label_seeded_at` means the label was already in force when the detector started
+    // looking, so the number is a floor. Dropping the ≥ would state a hold it cannot know.
+    const { container } = inRouter(
+      <RegimeModule
+        regime={heldLadder}
+        liveAnchors={[anchor('PRICE', '1h', 'TRENDING_UP', null, 200)]}
+      />,
+    );
+    expect(container.textContent).toContain('held ≥3h');
+    expect(container.textContent).not.toContain('held 3h ');
+  });
+
+  it('holds appear on the five WATCHED cells and on no others', () => {
+    // This is the measurement that ruled out a HELD column (D122): the detector watches
+    // PRICE 15m/30m/1h and VOL 30m/1h — 5 of 18 cells — so a column would be ~72% empty.
+    // The five all speak, whether or not this frame confirmed them; the thirteen say
+    // nothing at all. Those two silences are different and must stay different.
+    const { container } = inRouter(
+      <RegimeModule regime={heldLadder} liveAnchors={[anchor('PRICE', '15m', 'DRIFT_UP', 47)]} />,
+    );
+    const holds = [...container.querySelectorAll('.rg-hold')];
+    expect(holds).toHaveLength(5);
+    // DOM order is row-then-column over REGIME_TIMEFRAME_KEYS: 15m PRICE is first, and it
+    // is the only pair this frame confirmed. The rest are watched-but-unconfirmed.
+    expect(holds[0].textContent).toBe(' · held 47m');
+    expect(holds.slice(1).map((h) => h.textContent)).toEqual([' · held —', ' · held —', ' · held —', ' · held —']);
+    // 5m is on NEITHER monitored axis, so its filled BALANCED/QUIET cells stay bare —
+    // this is the assertion a HELD column could not satisfy.
+    const fiveM = [...container.querySelectorAll('tr')].find(
+      (tr) => tr.querySelector('td')?.textContent === '5m',
+    );
+    expect(fiveM?.textContent).toBe('5m— BALANCED○ QUIET');
+    expect(fiveM?.querySelector('.rg-hold')).toBeNull();
+  });
+
+  it('says "held —" on a WATCHED pair the detector has not confirmed yet', () => {
+    // The ladder reads a change immediately; the detector confirms after K minutes. During
+    // that streak the anchor still names the OUTGOING label, and dating the incoming one
+    // with it would be a fabrication — so the pair reports that it cannot say, and the
+    // silence stays distinguishable from an unwatched cell.
+    const { container } = inRouter(
+      <RegimeModule
+        regime={heldLadder}
+        liveAnchors={[anchor('PRICE', '1h', 'BALANCED', 90)]} // ladder says TRENDING_UP
+      />,
+    );
+    const cell = [...container.querySelectorAll('td')].find((td) =>
+      td.textContent?.includes('TRENDING_UP'),
+    );
+    expect(cell?.textContent).toBe('▲ TRENDING_UP · held —');
+  });
+
+  it('drops the hold entirely against a backend that sends no anchors', () => {
+    // Pre-#109 the module has NO source for a hold. Five cells reading `held —` forever
+    // would be worse than saying nothing — this is why an empty list is a gate, not an
+    // input. Guard: the ladder itself must still render in full.
+    const { container } = inRouter(<RegimeModule regime={heldLadder} liveAnchors={[]} />);
+    expect(container.querySelectorAll('.rg-hold')).toHaveLength(0);
+    expect(container.textContent).not.toContain('held');
+    expect(container.textContent).toContain('▲ TRENDING_UP');
+  });
+
+  it('stays bare on a WATCHED rung the ladder has not filled', () => {
+    // `buildRegimeAnchors` returns an entry for all five watched pairs even when the
+    // rung is blank, so without the `label === null` guard this cell would read
+    // `· · held —` — a hold attached to no label at all.
+    const partial: RegimeTimeframes = {
+      '1h': { price_regime: null, vol_regime: 'ELEVATED', returns_points: 1, range_points: 2 },
+    };
+    const { container } = inRouter(
+      <RegimeModule regime={partial} liveAnchors={[anchor('VOL', '1h', 'ELEVATED', 30)]} />,
+    );
+    const row = [...container.querySelectorAll('tr')].find(
+      (tr) => tr.querySelector('td')?.textContent === '1h',
+    );
+    // vol is filled AND confirmed → hold; price is blank → the `·` stands alone.
+    expect(row?.textContent).toBe('1h·● ELEVATED · held 30m');
+  });
+
+  it('a hold change alone does NOT flash, but a label change still does', () => {
+    // Two halves of one guarantee. `diffFlashes` compares LABELS, so the minute clock
+    // cannot make the ladder twitch — and the flash still has to work with a hold in the
+    // cell, since the `<td>` key is the flash nonce and the hold is a child of it.
+    // A fresh object with identical labels is what exercises the diff at all: passing the
+    // same object back makes `regime !== prev` false and tests nothing.
+    const { container, rerender } = inRouter(
+      <RegimeModule regime={heldLadder} liveAnchors={[anchor('PRICE', '1h', 'TRENDING_UP', 59)]} />,
+    );
+    expect(container.textContent).toContain('held 59m');
+
+    rerender(
+      <MemoryRouter>
+        <RegimeModule
+          regime={{ ...heldLadder }}
+          liveAnchors={[anchor('PRICE', '1h', 'TRENDING_UP', 61)]}
+        />
+      </MemoryRouter>,
+    );
+    expect(container.textContent).toContain('held 1h');
+    expect(container.querySelector('[class*="rg-flash"]')).toBeNull();
+
+    rerender(
+      <MemoryRouter>
+        <RegimeModule
+          regime={{
+            ...heldLadder,
+            '1h': { price_regime: 'BALANCED', vol_regime: 'ELEVATED', returns_points: 0, range_points: 4 },
+          }}
+          liveAnchors={[anchor('PRICE', '1h', 'BALANCED', 1)]}
+        />
+      </MemoryRouter>,
+    );
+    const flashed = container.querySelector('[class*="rg-flash"]');
+    expect(flashed).not.toBeNull();
+    // …and the hold rode through the flash rather than being replaced by it.
+    expect(flashed?.textContent).toBe('— BALANCED · held 1m');
   });
 });
 
