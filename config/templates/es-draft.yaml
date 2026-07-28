@@ -98,27 +98,27 @@ options_policy:                  # LIVE (§7 parameter table)
 options_engine:
   fetch_interval_min: 10         # [§7 poll cadence; GC omits → default 30 (WP7b wires OptionsEngineConfig)]
 
-price_regime:                    # [30d empirical CDF seed 2026-06-14..07-14 ESU6; calibrate_regime_cdf.py at GC anchor-pcts; final-lock after soak]
-  "5m":  { drift: 10.0, trend: 20.0 }
-  "10m": { drift: 10.0, trend: 20.0 }
-  "15m": { drift: 10.0, trend: 20.0 }
-  "30m": { drift: 20.0, trend: 30.0 }
-  "1h":  { drift: 20.0, trend: 30.0 }
-  "4h":  { drift: 25.0, trend: 38.0 }
-  "8h":  { drift: 25.0, trend: 42.0 }
-  "12h": { drift: 30.0, trend: 48.0 }
-  "24h": { drift: 40.0, trend: 65.0 }
+price_regime:                    # [120d ESU6 CDF 2026-03-30..07-28; tapered anchors p85->p63 drift / p96->p86.5 trend — #129/D118]
+  "5m":  { drift: 5.0, trend: 10.0 }
+  "10m": { drift: 6.5, trend: 12.0 }
+  "15m": { drift: 8.0, trend: 14.0 }
+  "30m": { drift: 10.0, trend: 18.0 }
+  "1h":  { drift: 13.0, trend: 24.0 }
+  "4h":  { drift: 22.0, trend: 41.0 }
+  "8h":  { drift: 29.0, trend: 50.0 }
+  "12h": { drift: 34.0, trend: 59.0 }
+  "24h": { drift: 46.0, trend: 84.0 }
 
-vol_regime:                      # [30d empirical range-CDF seed 2026-06-14..07-14 ESU6; matched-anchor to price rungs; final-lock after soak]
-  "5m":  { elevated: 17.0, expanded: 31.0 }
-  "10m": { elevated: 17.0, expanded: 31.0 }
-  "15m": { elevated: 17.0, expanded: 31.0 }
-  "30m": { elevated: 31.0, expanded: 48.0 }
-  "1h":  { elevated: 31.0, expanded: 48.0 }
-  "4h":  { elevated: 49.0, expanded: 72.0 }
-  "8h":  { elevated: 51.0, expanded: 80.0 }
-  "12h": { elevated: 70.0, expanded: 96.0 }
-  "24h": { elevated: 92.0, expanded: 119.0 }
+vol_regime:                      # [same 120d window/anchors on the ESU6 RANGE CDF — #129/D118]
+  "5m":  { elevated: 9.5, expanded: 16.0 }
+  "10m": { elevated: 12.0, expanded: 20.0 }
+  "15m": { elevated: 14.0, expanded: 23.0 }
+  "30m": { elevated: 19.0, expanded: 30.0 }
+  "1h":  { elevated: 25.0, expanded: 40.0 }
+  "4h":  { elevated: 45.0, expanded: 72.0 }
+  "8h":  { elevated: 61.0, expanded: 92.0 }
+  "12h": { elevated: 73.0, expanded: 106.0 }
+  "24h": { elevated: 100.0, expanded: 140.0 }
 
 reward_floors:
   delta:          { 5m: 1750, 10m: 3500, 15m: 4250, 30m: 5000, 1h: 7000, 4h: 13500, 8h: 13500 }  # [p95 rule; M]

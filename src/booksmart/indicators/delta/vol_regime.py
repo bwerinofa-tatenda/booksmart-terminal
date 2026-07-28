@@ -13,8 +13,8 @@ DIVERGENCE between the axes: EXPANDED range + BALANCED price = churn/coiling
 
 Thresholds are GC-calibrated points, matched-anchor derived (each rung sits at
 the same percentile of the range CDF as the price rung's drift/trend on the
-displacement CDF; 60d minute_bars, 2026-07-11). Config-shaped like
-``PRICE_REGIME_THRESHOLDS`` and template-overridable per product.
+displacement CDF). Config-shaped like ``PRICE_REGIME_THRESHOLDS`` and
+template-overridable per product.
 """
 
 from __future__ import annotations
@@ -22,16 +22,24 @@ from __future__ import annotations
 # Per-window (elevated, expanded) magnitude ladder in absolute points.
 # ``range < elevated`` = QUIET; ``elevated <= range < expanded`` = ELEVATED;
 # ``range >= expanded`` = EXPANDED.
+#
+# Re-seeded 2026-07-28 (#129 / D118) alongside the price ladder, from GCQ6's own
+# 120d RANGE CDF (2026-03-30..07-28) at the same tapered anchors — p85@5m ->
+# p63@24h for ``elevated``, p96@5m -> p86.5@24h for ``expanded``. See
+# ``price_regime.py`` for why the anchors taper rather than being flat. Kept
+# byte-identical to ``config/templates/gc-default.yaml``; the template overwrites
+# this dict in place at boot. ``elevated`` exceeds the same window's ``drift``
+# rung everywhere, as range >= |displacement| by construction requires.
 VOL_REGIME_THRESHOLDS: dict[str, dict[str, float]] = {
-    "5m": {"elevated": 15.0, "expanded": 28.0},
-    "10m": {"elevated": 15.0, "expanded": 28.0},
-    "15m": {"elevated": 15.0, "expanded": 28.0},
-    "30m": {"elevated": 30.0, "expanded": 45.0},
-    "1h": {"elevated": 30.0, "expanded": 45.0},
-    "4h": {"elevated": 55.0, "expanded": 70.0},
-    "8h": {"elevated": 55.0, "expanded": 85.0},
-    "12h": {"elevated": 75.0, "expanded": 105.0},
-    "24h": {"elevated": 115.0, "expanded": 160.0},
+    "5m": {"elevated": 9.0, "expanded": 14.0},
+    "10m": {"elevated": 12.0, "expanded": 18.0},
+    "15m": {"elevated": 14.0, "expanded": 21.0},
+    "30m": {"elevated": 18.0, "expanded": 28.0},
+    "1h": {"elevated": 25.0, "expanded": 37.0},
+    "4h": {"elevated": 46.0, "expanded": 66.0},
+    "8h": {"elevated": 63.0, "expanded": 89.0},
+    "12h": {"elevated": 77.0, "expanded": 106.0},
+    "24h": {"elevated": 112.0, "expanded": 160.0},
 }
 
 

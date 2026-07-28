@@ -8,6 +8,7 @@ only, emit/DB path byte-identical).
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from math import nextafter
 
 import pytest
 
@@ -25,6 +26,8 @@ from booksmart.indicators.delta.tracker import (
 
 # ── Classifier (pure function) ───────────────────────────────────────────────
 
+_LADDER_WINDOWS = ("5m", "10m", "15m", "30m", "1h", "4h", "8h", "12h", "24h")
+
 
 class TestClassifyPriceRegime:
     def test_none_returns_is_none(self):
@@ -36,68 +39,59 @@ class TestClassifyPriceRegime:
         assert classify_price_regime(50.0, window) is None
         assert classify_price_regime(-50.0, window) is None
 
-    @pytest.mark.parametrize("window", ["5m", "10m", "15m"])
-    def test_sub_30m_boundaries(self, window):
-        # drift=10, trend=20.
-        assert classify_price_regime(9.9, window) == "BALANCED"
-        assert classify_price_regime(10.0, window) == "DRIFT_UP"
-        assert classify_price_regime(19.9, window) == "DRIFT_UP"
-        assert classify_price_regime(20.0, window) == "TRENDING_UP"
-        assert classify_price_regime(-10.0, window) == "DRIFT_DOWN"
-        assert classify_price_regime(-20.0, window) == "TRENDING_DOWN"
+    @pytest.mark.parametrize("window", _LADDER_WINDOWS)
+    def test_boundaries_resolve_through_the_live_ladder(self, window):
+        """The rung VALUES are not the subject here — the split convention is.
 
-    def test_30m_boundaries(self):
-        # drift=20, trend=30.
-        assert classify_price_regime(19.9, "30m") == "BALANCED"
-        assert classify_price_regime(0.0, "30m") == "BALANCED"
-        assert classify_price_regime(20.0, "30m") == "DRIFT_UP"
-        assert classify_price_regime(29.9, "30m") == "DRIFT_UP"
-        assert classify_price_regime(30.0, "30m") == "TRENDING_UP"
-        assert classify_price_regime(-19.9, "30m") == "BALANCED"
-        assert classify_price_regime(-20.0, "30m") == "DRIFT_DOWN"
-        assert classify_price_regime(-30.0, "30m") == "TRENDING_DOWN"
+        These used to transcribe the ladder (``# drift=10, trend=20.``), which
+        made them a copy of the implementation: the #129/D118 re-seed moved
+        every rung and the transcription would have had to be re-copied from
+        the thing under test to go green again. Resolving through the
+        production dict instead pins ``|x| < drift`` = BALANCED,
+        ``drift <= |x| < trend`` = DRIFT, ``|x| >= trend`` = TRENDING for
+        whatever ladder is deployed. A re-seed must NOT touch this test; a
+        change to the comparison operators must break it.
 
-    def test_1h_boundaries_match_30m_ladder(self):
-        # drift=20, trend=30.
-        assert classify_price_regime(20.0, "1h") == "DRIFT_UP"
-        assert classify_price_regime(30.0, "1h") == "TRENDING_UP"
-        assert classify_price_regime(-30.0, "1h") == "TRENDING_DOWN"
+        The ladder's own shape and level are pinned elsewhere — shape in
+        ``test_regime_ladder_shape.py``, level by ``scripts/calibrate_regime_cdf.py``
+        against real bars.
+        """
+        drift = PRICE_REGIME_THRESHOLDS[window]["drift"]
+        trend = PRICE_REGIME_THRESHOLDS[window]["trend"]
+        # ``nextafter`` toward zero is the largest float strictly below the rung,
+        # so the strict ``<`` is what is tested — not a hand-picked epsilon that
+        # merely happens to be smaller than the gap between rungs.
+        assert classify_price_regime(0.0, window) == "BALANCED"
+        assert classify_price_regime(nextafter(drift, 0.0), window) == "BALANCED"
+        assert classify_price_regime(drift, window) == "DRIFT_UP"
+        assert classify_price_regime(nextafter(trend, 0.0), window) == "DRIFT_UP"
+        assert classify_price_regime(trend, window) == "TRENDING_UP"
+        # Magnitude picks the rung; sign only picks the label.
+        assert classify_price_regime(-nextafter(drift, 0.0), window) == "BALANCED"
+        assert classify_price_regime(-drift, window) == "DRIFT_DOWN"
+        assert classify_price_regime(nextafter(-trend, 0.0), window) == "DRIFT_DOWN"
+        assert classify_price_regime(-trend, window) == "TRENDING_DOWN"
 
-    def test_4h_boundaries(self):
-        # drift=30, trend=45.
-        assert classify_price_regime(29.9, "4h") == "BALANCED"
-        assert classify_price_regime(30.0, "4h") == "DRIFT_UP"
-        assert classify_price_regime(44.9, "4h") == "DRIFT_UP"
-        assert classify_price_regime(45.0, "4h") == "TRENDING_UP"
-        assert classify_price_regime(-45.0, "4h") == "TRENDING_DOWN"
+    def test_classifier_reads_the_ladder_by_reference(self, monkeypatch):
+        """Mutation proof, and an R3 binding guard.
 
-    def test_8h_boundaries(self):
-        # drift=30, trend=55.
-        assert classify_price_regime(29.9, "8h") == "BALANCED"
-        assert classify_price_regime(30.0, "8h") == "DRIFT_UP"
-        assert classify_price_regime(54.9, "8h") == "DRIFT_UP"
-        assert classify_price_regime(55.0, "8h") == "TRENDING_UP"
-        assert classify_price_regime(-55.0, "8h") == "TRENDING_DOWN"
-
-    def test_12h_boundaries(self):
-        # drift=40, trend=70.
-        assert classify_price_regime(39.9, "12h") == "BALANCED"
-        assert classify_price_regime(40.0, "12h") == "DRIFT_UP"
-        assert classify_price_regime(70.0, "12h") == "TRENDING_UP"
-        assert classify_price_regime(-95.0, "12h") == "TRENDING_DOWN"
-
-    def test_24h_boundaries(self):
-        # drift=60, trend=105.
-        assert classify_price_regime(59.9, "24h") == "BALANCED"
-        assert classify_price_regime(60.0, "24h") == "DRIFT_UP"
-        assert classify_price_regime(104.9, "24h") == "DRIFT_UP"
-        assert classify_price_regime(105.0, "24h") == "TRENDING_UP"
-        assert classify_price_regime(-105.0, "24h") == "TRENDING_DOWN"
+        ``products/templates.py:configure_price_regime`` overwrites this dict
+        IN PLACE at boot (``clear()``/``update()``) — every product's live
+        ladder arrives that way, and the module literal is only the pre-boot
+        fallback. So the classifier must read the dict by reference: swap a
+        rung and the same input has to change label. A classifier that bound
+        the thresholds at import (default arg, module-level copy) would pass
+        every other test in this file and silently ignore ES/NQ's ladders.
+        """
+        monkeypatch.setitem(
+            PRICE_REGIME_THRESHOLDS, "5m", {"drift": 1000.0, "trend": 2000.0}
+        )
+        assert classify_price_regime(999.0, "5m") == "BALANCED"
+        assert classify_price_regime(1000.0, "5m") == "DRIFT_UP"
+        assert classify_price_regime(2000.0, "5m") == "TRENDING_UP"
 
     def test_ladder_covers_all_nine_windows(self):
-        assert set(PRICE_REGIME_THRESHOLDS) == {
-            "5m", "10m", "15m", "30m", "1h", "4h", "8h", "12h", "24h"
-        }
+        assert set(PRICE_REGIME_THRESHOLDS) == set(_LADDER_WINDOWS)
 
 
 # ── Tracker integration ──────────────────────────────────────────────────────
@@ -135,14 +129,44 @@ class _FakeProvider:
         return self._by_window.get(window_seconds)
 
 
+_ALL_TIMEFRAMES = {**TIMEFRAMES, **RETURNS_ONLY_TIMEFRAMES}
+
+
+def _returns_for(window: str, label: str) -> float:
+    """A displacement that lands squarely in ``label`` under the LIVE ladder.
+
+    Derived from the production thresholds rather than transcribed: what the
+    tracker tests are about is PLUMBING (does the provider's number reach the
+    row and get tagged), not the rung values, so a re-seed must not be able to
+    silently retarget a fixture row at a different bucket. Before #129/D118
+    these were literals and ``25.0`` meant DRIFT_UP at 30m; after it, the same
+    literal means TRENDING_UP.
+    """
+    drift = PRICE_REGIME_THRESHOLDS[window]["drift"]
+    trend = PRICE_REGIME_THRESHOLDS[window]["trend"]
+    sign = -1.0 if label.endswith("_DOWN") else 1.0
+    if label == "BALANCED":
+        return sign * drift / 2.0  # nonzero, so a falsy-check bug still shows
+    if label.startswith("DRIFT"):
+        return sign * (drift + trend) / 2.0
+    return sign * trend * 1.5
+
+
 # A provider hitting every regime bucket across the ladder windows.
+_LADDER_LABELS = {
+    "30m": "DRIFT_UP",
+    "1h": "TRENDING_UP",
+    "4h": "TRENDING_DOWN",
+    "8h": "BALANCED",
+    "12h": "TRENDING_UP",
+    "24h": "DRIFT_DOWN",
+}
 _LADDER_RETURNS = {
-    1800: {"returns_points": 25.0, "returns_pct": 1.0},    # 30m → DRIFT_UP
-    3600: {"returns_points": 45.0, "returns_pct": 1.8},    # 1h  → TRENDING_UP
-    14400: {"returns_points": -70.0, "returns_pct": -2.8}, # 4h  → TRENDING_DOWN
-    28800: {"returns_points": 10.0, "returns_pct": 0.4},   # 8h  → BALANCED
-    43200: {"returns_points": 85.0, "returns_pct": 3.4},   # 12h → TRENDING_UP
-    86400: {"returns_points": -90.0, "returns_pct": -3.6}, # 24h → DRIFT_DOWN
+    _ALL_TIMEFRAMES[window]: {
+        "returns_points": _returns_for(window, label),
+        "returns_pct": _returns_for(window, label) / 25.0,
+    }
+    for window, label in _LADDER_LABELS.items()
 }
 
 
@@ -200,9 +224,9 @@ class TestTrackerFlagOn:
             assert "buy_volume" not in row and "sell_volume" not in row
             assert row["window_seconds"] == seconds
             assert set(row) == {"returns_points", "returns_pct", "window_seconds", "price_regime"}
-        assert tfs["12h"]["returns_points"] == 85.0
+        assert tfs["12h"]["returns_points"] == _returns_for("12h", "TRENDING_UP")
         assert tfs["12h"]["price_regime"] == "TRENDING_UP"
-        assert tfs["24h"]["returns_points"] == -90.0
+        assert tfs["24h"]["returns_points"] == _returns_for("24h", "DRIFT_DOWN")
         assert tfs["24h"]["price_regime"] == "DRIFT_DOWN"
         # The provider was asked for the two long windows.
         assert 43200 in provider.calls and 86400 in provider.calls

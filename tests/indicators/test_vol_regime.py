@@ -8,11 +8,13 @@ the vol keys are purely additive over the price-regime render).
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from math import nextafter
 
 import pytest
 
 from booksmart.core.event_bus import EventBus
 from booksmart.core.types import DeltaUpdate, Side, TradeEvent
+from booksmart.indicators.delta.price_regime import PRICE_REGIME_THRESHOLDS
 from booksmart.indicators.delta.tracker import (
     RETURNS_ONLY_TIMEFRAMES,
     TIMEFRAMES,
@@ -25,6 +27,8 @@ from booksmart.indicators.delta.vol_regime import (
 
 # ── Classifier (pure function) ───────────────────────────────────────────────
 
+_LADDER_WINDOWS = ("5m", "10m", "15m", "30m", "1h", "4h", "8h", "12h", "24h")
+
 
 class TestClassifyVolRegime:
     def test_none_range_is_none(self):
@@ -35,57 +39,45 @@ class TestClassifyVolRegime:
         assert classify_vol_regime(50.0, window) is None
         assert classify_vol_regime(0.0, window) is None
 
-    @pytest.mark.parametrize("window", ["5m", "10m", "15m"])
-    def test_sub_30m_boundaries(self, window):
-        # elevated=15, expanded=28.
-        assert classify_vol_regime(14.9, window) == "QUIET"
-        assert classify_vol_regime(15.0, window) == "ELEVATED"
-        assert classify_vol_regime(27.9, window) == "ELEVATED"
-        assert classify_vol_regime(28.0, window) == "EXPANDED"
+    @pytest.mark.parametrize("window", _LADDER_WINDOWS)
+    def test_boundaries_resolve_through_the_live_ladder(self, window):
+        """The rung VALUES are not the subject here — the split convention is.
 
-    def test_30m_boundaries(self):
-        # elevated=30, expanded=45.
-        assert classify_vol_regime(29.9, "30m") == "QUIET"
-        assert classify_vol_regime(30.0, "30m") == "ELEVATED"
-        assert classify_vol_regime(44.9, "30m") == "ELEVATED"
-        assert classify_vol_regime(45.0, "30m") == "EXPANDED"
+        These used to transcribe the ladder (``# elevated=15, expanded=28.``),
+        i.e. they were a copy of the implementation and the #129/D118 re-seed
+        would have been "fixed" by re-copying from the thing under test.
+        Resolving through the production dict pins ``range < elevated`` =
+        QUIET, ``elevated <= range < expanded`` = ELEVATED, ``>= expanded`` =
+        EXPANDED for whatever ladder is deployed. Ladder shape is pinned in
+        ``test_regime_ladder_shape.py``; the level is the calibration script's.
+        """
+        elevated = VOL_REGIME_THRESHOLDS[window]["elevated"]
+        expanded = VOL_REGIME_THRESHOLDS[window]["expanded"]
+        # ``nextafter`` toward zero is the largest float strictly below the rung,
+        # so the strict ``<`` is what is tested rather than a hand-picked epsilon.
+        assert classify_vol_regime(0.0, window) == "QUIET"
+        assert classify_vol_regime(nextafter(elevated, 0.0), window) == "QUIET"
+        assert classify_vol_regime(elevated, window) == "ELEVATED"
+        assert classify_vol_regime(nextafter(expanded, 0.0), window) == "ELEVATED"
+        assert classify_vol_regime(expanded, window) == "EXPANDED"
 
-    def test_1h_boundaries_match_30m_ladder(self):
-        # elevated=30, expanded=45.
-        assert classify_vol_regime(30.0, "1h") == "ELEVATED"
-        assert classify_vol_regime(45.0, "1h") == "EXPANDED"
+    def test_classifier_reads_the_ladder_by_reference(self, monkeypatch):
+        """Mutation proof, and an R3 binding guard.
 
-    def test_4h_boundaries(self):
-        # elevated=55, expanded=70.
-        assert classify_vol_regime(54.9, "4h") == "QUIET"
-        assert classify_vol_regime(55.0, "4h") == "ELEVATED"
-        assert classify_vol_regime(69.9, "4h") == "ELEVATED"
-        assert classify_vol_regime(70.0, "4h") == "EXPANDED"
-
-    def test_8h_boundaries(self):
-        # elevated=55, expanded=85.
-        assert classify_vol_regime(54.9, "8h") == "QUIET"
-        assert classify_vol_regime(55.0, "8h") == "ELEVATED"
-        assert classify_vol_regime(84.9, "8h") == "ELEVATED"
-        assert classify_vol_regime(85.0, "8h") == "EXPANDED"
-
-    def test_12h_boundaries(self):
-        # elevated=75, expanded=105.
-        assert classify_vol_regime(74.9, "12h") == "QUIET"
-        assert classify_vol_regime(75.0, "12h") == "ELEVATED"
-        assert classify_vol_regime(105.0, "12h") == "EXPANDED"
-
-    def test_24h_boundaries(self):
-        # elevated=115, expanded=160.
-        assert classify_vol_regime(114.9, "24h") == "QUIET"
-        assert classify_vol_regime(115.0, "24h") == "ELEVATED"
-        assert classify_vol_regime(159.9, "24h") == "ELEVATED"
-        assert classify_vol_regime(160.0, "24h") == "EXPANDED"
+        ``configure_vol_regime`` overwrites this dict IN PLACE at boot, so every
+        product's live ladder arrives by reference and the module literal is only
+        the pre-boot fallback. A classifier that bound its thresholds at import
+        would pass every other test here and silently ignore ES/NQ.
+        """
+        monkeypatch.setitem(
+            VOL_REGIME_THRESHOLDS, "5m", {"elevated": 1000.0, "expanded": 2000.0}
+        )
+        assert classify_vol_regime(999.0, "5m") == "QUIET"
+        assert classify_vol_regime(1000.0, "5m") == "ELEVATED"
+        assert classify_vol_regime(2000.0, "5m") == "EXPANDED"
 
     def test_ladder_covers_all_nine_windows(self):
-        assert set(VOL_REGIME_THRESHOLDS) == {
-            "5m", "10m", "15m", "30m", "1h", "4h", "8h", "12h", "24h"
-        }
+        assert set(VOL_REGIME_THRESHOLDS) == set(_LADDER_WINDOWS)
 
 
 # ── Tracker integration ──────────────────────────────────────────────────────
@@ -132,26 +124,54 @@ class _FakeRangeProvider:
         return self._by_window.get(window_seconds)
 
 
+_ALL_TIMEFRAMES = {**TIMEFRAMES, **RETURNS_ONLY_TIMEFRAMES}
+
+
+def _range_for(window: str, bucket: str) -> float:
+    """A range that lands squarely in ``bucket`` under the LIVE ladder.
+
+    Derived from the production thresholds rather than transcribed: these rows
+    exercise PLUMBING (does the provider's number reach the row and get tagged),
+    so a re-seed must not be able to silently retarget one at a different
+    bucket. It could before — #129/D118 moved 5m ``elevated`` 15.0 -> 9.0, which
+    turned the old literal ``16.0`` from ELEVATED into EXPANDED.
+    """
+    elevated = VOL_REGIME_THRESHOLDS[window]["elevated"]
+    expanded = VOL_REGIME_THRESHOLDS[window]["expanded"]
+    if bucket == "QUIET":
+        return elevated / 2.0
+    if bucket == "ELEVATED":
+        return (elevated + expanded) / 2.0
+    return expanded * 1.5
+
+
+# The price axis is not under test in this file; a BALANCED read at every window
+# keeps the fixture coherent with ``range >= |displacement|`` (half a drift rung
+# is below half an elevated rung, since elevated > drift everywhere — the
+# invariant pinned in ``test_regime_ladder_shape.py``).
 _LADDER_RETURNS = {
-    1800: {"returns_points": 25.0, "returns_pct": 1.0},    # 30m → DRIFT_UP
-    3600: {"returns_points": 45.0, "returns_pct": 1.8},    # 1h  → TRENDING_UP
-    14400: {"returns_points": -70.0, "returns_pct": -2.8}, # 4h  → TRENDING_DOWN
-    28800: {"returns_points": 10.0, "returns_pct": 0.4},   # 8h  → BALANCED
-    43200: {"returns_points": 85.0, "returns_pct": 3.4},   # 12h → TRENDING_UP
-    86400: {"returns_points": -90.0, "returns_pct": -3.6}, # 24h → DRIFT_DOWN
+    seconds: {
+        "returns_points": PRICE_REGIME_THRESHOLDS[window]["drift"] / 2.0,
+        "returns_pct": 0.5,
+    }
+    for window, seconds in _ALL_TIMEFRAMES.items()
 }
 
-# range >= |displacement| by construction; each hits a distinct vol bucket.
+# Each window hits a distinct vol bucket.
+_LADDER_BUCKETS = {
+    "5m": "ELEVATED",
+    "10m": "QUIET",
+    "15m": "EXPANDED",
+    "30m": "EXPANDED",
+    "1h": "ELEVATED",
+    "4h": "EXPANDED",
+    "8h": "ELEVATED",
+    "12h": "ELEVATED",
+    "24h": "EXPANDED",
+}
 _LADDER_RANGES = {
-    300: {"range_points": 16.0},    # 5m  elevated=15  → ELEVATED
-    600: {"range_points": 14.0},    # 10m               → QUIET
-    900: {"range_points": 30.0},    # 15m expanded=28  → EXPANDED
-    1800: {"range_points": 46.0},   # 30m expanded=45  → EXPANDED
-    3600: {"range_points": 30.0},   # 1h  elevated=30  → ELEVATED
-    14400: {"range_points": 72.0},  # 4h  expanded=70  → EXPANDED
-    28800: {"range_points": 60.0},  # 8h  elevated=55  → ELEVATED
-    43200: {"range_points": 80.0},  # 12h elevated=75  → ELEVATED
-    86400: {"range_points": 200.0}, # 24h expanded=160 → EXPANDED
+    _ALL_TIMEFRAMES[window]: {"range_points": _range_for(window, bucket)}
+    for window, bucket in _LADDER_BUCKETS.items()
 }
 
 
@@ -194,13 +214,9 @@ class TestVolFlagOnPriceOn:
         await _feed_two_seconds(tracker)
 
         tfs = tracker.get_state("GCM6")["timeframes"]
-        assert tfs["5m"]["range_points"] == 16.0
-        assert tfs["5m"]["vol_regime"] == "ELEVATED"
-        assert tfs["10m"]["vol_regime"] == "QUIET"
-        assert tfs["15m"]["vol_regime"] == "EXPANDED"
-        assert tfs["30m"]["vol_regime"] == "EXPANDED"
-        assert tfs["4h"]["vol_regime"] == "EXPANDED"
-        assert tfs["8h"]["vol_regime"] == "ELEVATED"
+        assert tfs["5m"]["range_points"] == _range_for("5m", "ELEVATED")
+        for window in TIMEFRAMES:
+            assert tfs[window]["vol_regime"] == _LADDER_BUCKETS[window]
 
     @pytest.mark.asyncio
     async def test_returns_only_rows_exact_key_set(self):
@@ -220,8 +236,8 @@ class TestVolFlagOnPriceOn:
                 "returns_points", "returns_pct", "window_seconds",
                 "price_regime", "range_points", "vol_regime",
             }
-        assert tfs["12h"]["vol_regime"] == "ELEVATED"
-        assert tfs["24h"]["vol_regime"] == "EXPANDED"
+        assert tfs["12h"]["vol_regime"] == _LADDER_BUCKETS["12h"]
+        assert tfs["24h"]["vol_regime"] == _LADDER_BUCKETS["24h"]
         # The range provider was asked for the two long windows.
         assert 43200 in rng.calls and 86400 in rng.calls
 

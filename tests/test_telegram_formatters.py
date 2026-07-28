@@ -1479,16 +1479,43 @@ def _regime_payload(**overrides) -> dict:
 
 
 def test_format_regime_watch_onset_aligned():
+    from booksmart.indicators.delta.price_regime import PRICE_REGIME_THRESHOLDS
     from booksmart.telegram.formatters import format_regime_watch_advisory
 
     text = _message_text(format_regime_watch_advisory(_regime_payload()))
     assert "⚡ REGIME WATCH — LONG side (30m)" in text
     assert "NOT A SIGNAL — conditions aligned; watching for a setup" in text
-    # 30m drift rung is 20 (PRICE_REGIME_THRESHOLDS["30m"]["drift"]).
-    assert "Price: BALANCED → DRIFT_UP (+12.5 pts vs 20 rung)" in text
+    # The rung is resolved, not transcribed: this line used to read "vs 20 rung"
+    # with a comment claiming 20 came from PRICE_REGIME_THRESHOLDS, and the
+    # #129/D118 re-seed (30m drift 20.0 -> 10.0) proved it was a stale copy.
+    # The fixture's 12.5 pts now sits between the 30m drift and trend rungs, so
+    # the payload is a coherent DRIFT_UP rather than one labelled below its rung.
+    rung = PRICE_REGIME_THRESHOLDS["30m"]["drift"]
+    assert f"Price: BALANCED → DRIFT_UP (+12.5 pts vs {rung:g} rung)" in text
     assert "Vol: ELEVATED ✓" in text
     assert "Flow: ✓" in text and "Brief: ✓" in text
     assert "Held 3 min before confirming." in text
+
+
+def test_regime_watch_rung_follows_the_live_ladder_for_the_event_window(monkeypatch):
+    """The rendered rung is looked up live, per event window.
+
+    Resolving the expected value from the same dict the formatter reads would be
+    tautological on its own, so this pins the behaviour underneath: swap the
+    ladder (which is what ``configure_price_regime`` does in place at boot, and
+    is why ES/NQ render their own rungs) and the advisory must follow — and it
+    must read the EVENT's window, not a hardcoded 30m.
+    """
+    from booksmart.indicators.delta.price_regime import PRICE_REGIME_THRESHOLDS
+    from booksmart.telegram.formatters import format_regime_watch_advisory
+
+    monkeypatch.setitem(PRICE_REGIME_THRESHOLDS, "30m", {"drift": 111.0, "trend": 222.0})
+    monkeypatch.setitem(PRICE_REGIME_THRESHOLDS, "1h", {"drift": 333.0, "trend": 444.0})
+
+    text = _message_text(format_regime_watch_advisory(_regime_payload()))
+    assert "vs 111 rung" in text
+    text_1h = _message_text(format_regime_watch_advisory(_regime_payload(window="1h")))
+    assert "vs 333 rung" in text_1h
 
 
 def test_format_regime_watch_onset_watch_framing_and_cross_marks():

@@ -120,7 +120,9 @@ NQ = ProductSpec(
         vocab_tokens=("cme", "nasdaq", "index", "ndx"),
     ),
     # Emission-decision H3 entry-distance gate (Plan 1): 5m drift rung
-    # (nq_regime_cdf.json / da10c4f seed ladder). Re-anchor in lockstep with the
-    # template rungs after the NQ shadow soak.
+    # (nq_regime_cdf.json / da10c4f seed ladder). The "re-anchor in lockstep with
+    # the template rungs" instruction that stood here was NOT followed by the
+    # #129/D118 re-seed (5m drift 70.0 -> 35.0): halving a live emission gate is
+    # not a side effect a display calibration gets to have. Needs its own control.
     emission_entry_distance_pts=70.0,
 )

@@ -89,7 +89,11 @@ GC = ProductSpec(
         noun_hyphen="gold-futures (GC)",
         vocab_tokens=("comex", "gold"),
     ),
-    # Emission-decision H3 entry-distance gate (Plan 1): 5m drift rung
-    # (gc_regime_cdf.json). ES/NQ carry their own da10c4f-seeded values.
+    # Emission-decision H3 entry-distance gate (Plan 1). Seeded from the 5m drift
+    # rung (gc_regime_cdf.json); ES/NQ carry their own da10c4f-seeded values.
+    # DELIBERATELY NOT re-anchored by the #129/D118 ladder re-seed: that moved 5m
+    # drift 10.0 -> 5.0, and following it would halve a LIVE EMISSION gate as a
+    # side effect of a display calibration. Which signals may emit is its own
+    # ruling with its own control; this value stays until that runs.
     emission_entry_distance_pts=10.0,
 )
