@@ -13,7 +13,7 @@ Covers:
 
 from __future__ import annotations
 
-from datetime import datetime, time
+from datetime import datetime, time, timezone
 from zoneinfo import ZoneInfo
 
 from booksmart.core.contract_calendar import EquityIndexContractCalendar
@@ -132,6 +132,62 @@ def test_equity_halt_closes_market():
 def test_daily_break_still_applies():
     """The 17:00–18:00 ET maintenance break still closes the market."""
     assert ES.market_hours.is_open(datetime(2026, 3, 18, 17, 30, tzinfo=_ET)) is False
+
+
+def test_market_phase_separates_a_scheduled_break_from_a_closure():
+    """#112 — the wire tristate: a routine halt is ``break``, never ``closed``.
+
+    The whole point of the state is that a trader can tell "the exchange is on a
+    15-minute timer" from "this page has stopped working", so every window that is
+    NOT open is asserted here, not just the halt.
+    """
+    for spec in (ES, NQ):
+        mh = spec.market_hours
+        # Wed 16:10 ET — trading.
+        assert mh.market_phase(datetime(2026, 3, 18, 16, 10, tzinfo=_ET)) == "open"
+        # Wed 16:20 ET — inside the equity-futures halt.
+        assert mh.market_phase(datetime(2026, 3, 18, 16, 20, tzinfo=_ET)) == "break"
+        # Wed 17:30 ET — the daily maintenance break is ALSO a break, not a closure.
+        assert mh.market_phase(datetime(2026, 3, 18, 17, 30, tzinfo=_ET)) == "break"
+        # Sat 21 Mar / Mon 25 May (Memorial Day) — extended closures.
+        assert mh.market_phase(datetime(2026, 3, 21, 12, 0, tzinfo=_ET)) == "closed"
+        assert mh.market_phase(datetime(2026, 5, 25, 12, 0, tzinfo=_ET)) == "closed"
+        # Fri 17:30 ET — the weekend outranks the maintenance window it overlaps.
+        assert mh.market_phase(datetime(2026, 3, 20, 17, 30, tzinfo=_ET)) == "closed"
+
+
+def test_market_phase_reads_the_product_spec_not_a_hardcoded_halt():
+    """CONTROL: GC has no ``extra_breaks``, so 16:20 ET is an ordinary open minute.
+
+    Pins that ``market_phase`` is derived from THIS product's calendar. A hardcoded
+    16:15–16:30 window — the failure mode #112 exists to rule out — would break GC's
+    gold session here while every ES/NQ assertion above still passed.
+    """
+    assert GC.market_hours.extra_breaks == ()
+    assert GC.market_hours.market_phase(datetime(2026, 3, 18, 16, 20, tzinfo=_ET)) == "open"
+    # GC still keeps the maintenance break and the weekend.
+    assert GC.market_hours.market_phase(datetime(2026, 3, 18, 17, 30, tzinfo=_ET)) == "break"
+    assert GC.market_hours.market_phase(datetime(2026, 3, 21, 12, 0, tzinfo=_ET)) == "closed"
+
+
+def test_break_resumes_at_is_the_end_of_the_break_in_progress():
+    """#112 — the resume instant the client renders, in UTC, only during a break."""
+    mh = ES.market_hours
+    # The halt ends at 16:30 ET = 20:30 UTC (EDT on 18 Mar 2026).
+    assert mh.break_resumes_at(datetime(2026, 3, 18, 16, 20, tzinfo=_ET)) == datetime(
+        2026, 3, 18, 20, 30, tzinfo=timezone.utc
+    )
+    # The maintenance break ends at 18:00 ET = 22:00 UTC.
+    assert mh.break_resumes_at(datetime(2026, 3, 18, 17, 30, tzinfo=_ET)) == datetime(
+        2026, 3, 18, 22, 0, tzinfo=timezone.utc
+    )
+    # Open, weekend and holiday all have no break in progress → no resume time.
+    assert mh.break_resumes_at(datetime(2026, 3, 18, 16, 10, tzinfo=_ET)) is None
+    assert mh.break_resumes_at(datetime(2026, 3, 21, 12, 0, tzinfo=_ET)) is None
+    assert mh.break_resumes_at(datetime(2026, 5, 25, 12, 0, tzinfo=_ET)) is None
+    # Friday 17:30 ET is the weekend, not a break — a resume time there would tell the
+    # trader the market comes back at 18:00 on a night it does not.
+    assert mh.break_resumes_at(datetime(2026, 3, 20, 17, 30, tzinfo=_ET)) is None
 
 
 # ── Options arm (CBOE analytics) + CME UOA source (§5.7) ─────────────────────

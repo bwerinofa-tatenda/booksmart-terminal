@@ -17,6 +17,14 @@ import type { ProductId } from '../products/registry';
  * (`nowSec − ts <= 90`); `false` = a frame was seen but has gone stale, OR none has
  * arrived for `NO_FRAME_CAP_S` since the wait began (empty latest-frame cache / a product
  * that never emits a killzone) — either way, market closed.
+ *
+ * A fresh frame carrying `phase: "break"` (#112, D123) ALSO maps to `open: null`. A
+ * scheduled halt — the 16:15–16:30 ET equity-futures break, five times a week on ES and
+ * NQ — is not "the page has stopped working", and an alarm that routine becomes wallpaper
+ * before the day it matters. Neutral is the correct inheritance for every existing
+ * consumer: idle status dot, no chart MARKET CLOSED watermark, and `useStructureLive`
+ * keeps a clock-live session (only `false` demotes it). The one surface that says
+ * anything is `SummaryStrip`, off `phase`/`resumesAt` below.
  * The `null` state suppresses the product-switch MARKET CLOSED flash — consumers render
  * neutral (no LIVE / no MARKET CLOSED / idle dot / KZ dash) for up to `NO_FRAME_CAP_S`,
  * i.e. until the first frame lands or the no-frame wait caps out.
@@ -57,9 +65,17 @@ const NO_FRAME_CAP_S = 40;
 // the coarse tick clock), so the adopt-on-remount path can never inherit a stale `nowSec`.
 const waitStartByProduct = new Map<ProductId, number>();
 
-interface MarketState {
-  /** null = no frame seen for this product yet (neutral); true = open; false = closed. */
+/** Market tristate as the WIRE carries it, plus `null` for "no frame seen yet". */
+export type MarketPhase = 'open' | 'break' | 'closed';
+
+export interface MarketState {
+  /** null = no frame seen yet OR a scheduled break (neutral); true = open; false = closed. */
   open: boolean | null;
+  /** The wire's tristate, or `null` before the first frame. `'closed'` is never SENT —
+   *  it is what a stale/absent frame means, so it is derived here, not received. */
+  phase: MarketPhase | null;
+  /** ISO end of the current scheduled break; non-null only while `phase === 'break'`. */
+  resumesAt: string | null;
   name: string | null;
   ts: number | null;
   stale: boolean;
@@ -71,6 +87,10 @@ export function useMarketState(): MarketState {
   const [name, setName] = useState<string | null>(null);
   // newest frame ts (epoch seconds — the worker coerces the ISO `ts` at the boundary).
   const [ts, setTs] = useState<number | null>(null);
+  // Phase + resume instant of the NEWEST frame. Written only alongside `ts` (below) so
+  // they can never describe a different frame than the one staleness is measured on.
+  const [framePhase, setFramePhase] = useState<'open' | 'break'>('open');
+  const [resumesAt, setResumesAt] = useState<string | null>(null);
   const [nowSec, setNowSec] = useState<number>(() => Math.floor(Date.now() / 1000));
   // Epoch-sec when the no-frame wait began (mount / product switch). After NO_FRAME_CAP_S of
   // waiting with NO frame at all, `open` caps out from null to false so a never-served product
@@ -98,6 +118,8 @@ export function useMarketState(): MarketState {
     setPrevActive(active);
     setName(null);
     setTs(null);
+    setFramePhase('open');
+    setResumesAt(null);
     // Genuine product switch (this persistent StatusDot instance renders BEFORE the routed page):
     // grant a FRESH neutral grace window. We can't read real time in render (purity rule) and
     // `nowSec` is a coarse tick that lags real time after sleep/resume — writing that stale value
@@ -134,6 +156,11 @@ export function useMarketState(): MarketState {
       if (n) setName(n);
       if (frameTs !== null) {
         setTs(frameTs);
+        // A frame with no `phase` is a pre-#112 backend: it only ever published while
+        // the gate was open, so `open` preserves today's behaviour exactly.
+        const p = str((ev as { phase?: unknown }).phase);
+        setFramePhase(p === 'break' ? 'break' : 'open');
+        setResumesAt(p === 'break' ? str((ev as { resumesAt?: unknown }).resumesAt) : null);
         // A fresh frame re-evaluates staleness immediately (reopen at once).
         setNowSec(Math.floor(Date.now() / 1000));
       }
@@ -158,10 +185,37 @@ export function useMarketState(): MarketState {
   }, [ts, waitStart]);
 
   const stale = ts !== null && nowSec - ts > STALE_AFTER_S;
-  // Tristate: a seen frame → fresh (true) / stale (false). No frame yet → null (neutral)
-  // until NO_FRAME_CAP_S of waiting elapses with none delivered, then → false (closed) so a
-  // never-served product / empty cache still surfaces MARKET CLOSED (not stuck neutral).
+  // Tristate: a FRESH frame → open (true) unless it says `break` (null, neutral — a
+  // scheduled halt is not a broken page); a stale frame → false. No frame yet → null
+  // (neutral) until NO_FRAME_CAP_S of waiting elapses with none delivered, then → false
+  // (closed) so a never-served product / empty cache still surfaces MARKET CLOSED.
   const open =
-    ts === null ? (nowSec - waitStart > NO_FRAME_CAP_S ? false : null) : nowSec - ts <= STALE_AFTER_S;
-  return { open, name, ts, stale };
+    ts === null
+      ? nowSec - waitStart > NO_FRAME_CAP_S
+        ? false
+        : null
+      : stale
+        ? false
+        : framePhase === 'break'
+          ? null
+          : true;
+  // Staleness outranks the frame's own label: a `break` frame that stopped arriving is a
+  // dead feed, not a break that never ended. `'closed'` is only ever DERIVED here.
+  const phase: MarketPhase | null = ts === null ? null : stale ? 'closed' : framePhase;
+  return { open, phase, resumesAt: phase === 'break' ? resumesAt : null, name, ts, stale };
+}
+
+/**
+ * The three props `SummaryStrip` reads off this hook, as one spread. Every page's strip
+ * wires them TOGETHER or not at all: a page that passed `marketOpen` alone would sit
+ * blank through a scheduled break instead of saying SCHEDULED BREAK — silently, and only
+ * on the ~15 minutes a week nobody is looking at that page. That is the same failure #112
+ * exists to fix, so the wiring is not left to be remembered per page.
+ */
+export function marketStripProps(m: MarketState): {
+  marketOpen: boolean | null;
+  marketPhase: MarketPhase | null;
+  resumesAt: string | null;
+} {
+  return { marketOpen: m.open, marketPhase: m.phase, resumesAt: m.resumesAt };
 }

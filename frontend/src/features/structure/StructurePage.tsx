@@ -17,7 +17,7 @@
 import { useMemo } from 'react';
 import { Chip } from '../../components/Chip';
 import { SummaryStrip } from '../../components/SummaryStrip';
-import { useMarketState } from '../../shell/useMarketState';
+import { marketStripProps, useMarketState } from '../../shell/useMarketState';
 import { KillzoneChip } from '../../shell/KillzoneChip';
 import { fmtPrice } from '../../products/format';
 import { useProduct, useProductFacts } from '../../products/productContext';
@@ -83,7 +83,7 @@ function StructureDashboard({ product }: { product: ProductId }) {
   return (
     <section className="page">
       <div className="dash">
-        <SummaryStrip title="STRUCTURE" marketOpen={market.open}>
+        <SummaryStrip title="STRUCTURE" {...marketStripProps(market)}>
           <Chip k="POC" goto="m-profile">
             {pocChip}
           </Chip>

@@ -20,7 +20,7 @@ import { Chip } from '../../components/Chip';
 import { EmptyState } from '../../components/EmptyState';
 import { RangePicker, type TimeContext } from '../../components/RangePicker';
 import { SummaryStrip } from '../../components/SummaryStrip';
-import { useMarketState } from '../../shell/useMarketState';
+import { marketStripProps, useMarketState } from '../../shell/useMarketState';
 import { KillzoneChip } from '../../shell/KillzoneChip';
 import { fmtClockUtc } from '../../lib/clock';
 import { useProduct, useProductFacts } from '../../products/productContext';
@@ -202,7 +202,7 @@ function OrderflowDashboard({ product }: { product: ProductId }) {
 
   return (
     <section className="page tp-page">
-      <SummaryStrip title="ORDERFLOW" marketOpen={market.open} asOf={asOf}>
+      <SummaryStrip title="ORDERFLOW" {...marketStripProps(market)} asOf={asOf}>
         <Chip k="EV/HR">{strip.evPerHour}</Chip>
         <Chip k="FT RATE">{pctChip(strip.ftRatePct)}</Chip>
         <Chip k="HELD">{pctChip(strip.heldPct)}</Chip>

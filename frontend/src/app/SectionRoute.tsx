@@ -2,7 +2,7 @@ import { Navigate, useParams } from 'react-router';
 import { EmptyState } from '../components/EmptyState';
 import { SummaryStrip } from '../components/SummaryStrip';
 import { KillzoneChip } from '../shell/KillzoneChip';
-import { useMarketState } from '../shell/useMarketState';
+import { marketStripProps, useMarketState } from '../shell/useMarketState';
 import { ChartPage } from '../features/chart/ChartPage';
 import { FlowPage } from '../features/flow/FlowPage';
 import { TapePage } from '../features/orderflow/TapePage';
@@ -41,7 +41,7 @@ function PlaceholderSection({ def, product }: { def: (typeof SECTIONS)[number]; 
   return (
     <section className="page">
       <div className="dash">
-        <SummaryStrip title={def.title} marketOpen={market.open}>
+        <SummaryStrip title={def.title} {...marketStripProps(market)}>
           {/* key by product so the chip remounts fresh on switch (no stale name) */}
           <KillzoneChip key={product} />
         </SummaryStrip>

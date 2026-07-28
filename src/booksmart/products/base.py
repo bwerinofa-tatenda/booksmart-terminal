@@ -110,6 +110,44 @@ class MarketHoursSpec:
         # Daily break — not an extended closure
         return None
 
+    def market_phase(self, now_utc: datetime | None = None) -> str:
+        """``"open"`` / ``"break"`` / ``"closed"`` — the tristate the wire carries.
+
+        #112 (ruled D123): a scheduled halt must not render as MARKET CLOSED. That
+        alarm tells the trader to stop trusting the page, and the 16:15-16:30 ET
+        equity-futures break fires five times a week on ES and NQ with nothing to
+        act on — an alarm that routine becomes wallpaper before the day it matters.
+
+        Derived from the two predicates already above so the exchange calendar
+        stays in ONE place: ``get_closure_reason`` returns a dict for the extended
+        closures (holiday, weekend) and ``None`` for a routine break, which is
+        exactly the line this needs. Both ``daily_break`` and ``extra_breaks``
+        fall through to that ``None`` and are therefore ``"break"``.
+        """
+        now = self._coerce_utc(now_utc)
+        if self.is_open(now):
+            return "open"
+        return "closed" if self.get_closure_reason(now) is not None else "break"
+
+    def break_resumes_at(self, now_utc: datetime | None = None) -> datetime | None:
+        """UTC instant the CURRENT scheduled break ends, or ``None`` outside one.
+
+        The client's "resumes 16:30 ET" line reads this rather than owning a clock:
+        a second copy of the break windows in the frontend is how #112 gets
+        re-reported a third time (D123).
+        """
+        now = self._coerce_utc(now_utc)
+        if self.market_phase(now) != "break":
+            return None
+        now_et = now.astimezone(self.tz)
+        current = now_et.time()
+        for _start, end in (self.daily_break, *self.extra_breaks):
+            if _start <= current < end:
+                return datetime.combine(now_et.date(), end, tzinfo=self.tz).astimezone(
+                    timezone.utc
+                )
+        return None
+
 
 class GCOptionSymbology:
     """Grammar object wrapping the GC option symbology + expiry helpers.

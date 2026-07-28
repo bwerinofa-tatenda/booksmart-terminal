@@ -304,8 +304,13 @@ def make_level_reaction(*, naked: bool = False, scenario: str | None = "S1_CONFI
     )
 
 
-def make_killzone_update(*, name: str = "NEW_YORK") -> KillzoneUpdate:
-    return KillzoneUpdate(name=name, timestamp=TS)
+def make_killzone_update(
+    *,
+    name: str = "NEW_YORK",
+    phase: str = "open",
+    resumes_at: datetime | None = None,
+) -> KillzoneUpdate:
+    return KillzoneUpdate(name=name, timestamp=TS, phase=phase, resumes_at=resumes_at)
 
 
 def make_regime_transition(

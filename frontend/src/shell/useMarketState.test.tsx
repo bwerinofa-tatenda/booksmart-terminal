@@ -9,10 +9,12 @@ import { useMarketState } from './useMarketState';
 const nowS = () => Math.floor(Date.now() / 1000);
 
 function Probe({ p = '' }: { p?: string }) {
-  const { open, name, ts, stale } = useMarketState();
+  const { open, phase, resumesAt, name, ts, stale } = useMarketState();
   return (
     <div>
       <span data-testid={`${p}open`}>{String(open)}</span>
+      <span data-testid={`${p}phase`}>{phase ?? 'null'}</span>
+      <span data-testid={`${p}resumesAt`}>{resumesAt ?? 'null'}</span>
       <span data-testid={`${p}name`}>{name ?? 'null'}</span>
       <span data-testid={`${p}ts`}>{ts === null ? 'null' : String(ts)}</span>
       <span data-testid={`${p}stale`}>{String(stale)}</span>
@@ -180,6 +182,92 @@ describe('useMarketState', () => {
     act(() => ds.emit('nq', 'KILLZONE_UPDATE', { eventType: 'KILLZONE_UPDATE', ts: nowS(), name: 'ASIA' }));
     expect(screen.getByTestId('open').textContent).toBe('true');
     expect(screen.getByTestId('name').textContent).toBe('ASIA');
+  });
+
+  // ── #112: the scheduled-break phase ────────────────────────────────────────
+
+  it('a break frame is NEUTRAL, not closed, and carries the resume time', () => {
+    // The whole point of #112: the 16:15–16:30 ET halt must not read as a broken page.
+    // `open: null` is what every existing consumer already renders neutrally.
+    const ds = createFakeDataSource();
+    render(<Harness ds={ds} active="gc" />);
+    act(() =>
+      ds.emit('gc', 'KILLZONE_UPDATE', {
+        eventType: 'KILLZONE_UPDATE',
+        ts: nowS(),
+        name: 'NEW_YORK',
+        phase: 'break',
+        resumesAt: '2026-07-19T20:30:00Z',
+      }),
+    );
+    expect(screen.getByTestId('open').textContent).toBe('null');
+    expect(screen.getByTestId('phase').textContent).toBe('break');
+    expect(screen.getByTestId('resumesAt').textContent).toBe('2026-07-19T20:30:00Z');
+    // The frame is FRESH — neutral here is the label, not staleness.
+    expect(screen.getByTestId('stale').textContent).toBe('false');
+    expect(screen.getByTestId('name').textContent).toBe('NEW_YORK');
+  });
+
+  it('a frame with NO phase field opens the market (pre-#112 backend)', () => {
+    // A partial rollout must not turn every page neutral: the old loop published only
+    // while the gate was open, so an absent `phase` is `open`, never `break`.
+    const ds = createFakeDataSource();
+    render(<Harness ds={ds} active="gc" />);
+    act(() => ds.emit('gc', 'KILLZONE_UPDATE', { eventType: 'KILLZONE_UPDATE', ts: nowS(), name: 'LONDON' }));
+    expect(screen.getByTestId('open').textContent).toBe('true');
+    expect(screen.getByTestId('phase').textContent).toBe('open');
+    expect(screen.getByTestId('resumesAt').textContent).toBe('null');
+  });
+
+  it('a break frame that goes stale becomes CLOSED — staleness outranks the label', () => {
+    // A halt whose frames stopped arriving is a dead feed, not a break that never
+    // ended. Without this the strip would sit on SCHEDULED BREAK indefinitely while
+    // the backend was down — the exact false-reassurance the alarm exists to prevent.
+    const ds = createFakeDataSource();
+    render(<Harness ds={ds} active="gc" />);
+    act(() =>
+      ds.emit('gc', 'KILLZONE_UPDATE', {
+        eventType: 'KILLZONE_UPDATE',
+        ts: nowS(),
+        name: 'NEW_YORK',
+        phase: 'break',
+        resumesAt: '2026-07-19T20:30:00Z',
+      }),
+    );
+    expect(screen.getByTestId('phase').textContent).toBe('break');
+    act(() => {
+      vi.advanceTimersByTime(120_000);
+    });
+    expect(screen.getByTestId('open').textContent).toBe('false');
+    expect(screen.getByTestId('phase').textContent).toBe('closed');
+    // No resume time survives: a stale halt has no promise left to make.
+    expect(screen.getByTestId('resumesAt').textContent).toBe('null');
+  });
+
+  it('an open frame after a break clears the break state', () => {
+    const ds = createFakeDataSource();
+    render(<Harness ds={ds} active="gc" />);
+    act(() =>
+      ds.emit('gc', 'KILLZONE_UPDATE', {
+        eventType: 'KILLZONE_UPDATE',
+        ts: nowS(),
+        name: 'NEW_YORK',
+        phase: 'break',
+        resumesAt: '2026-07-19T20:30:00Z',
+      }),
+    );
+    act(() =>
+      ds.emit('gc', 'KILLZONE_UPDATE', {
+        eventType: 'KILLZONE_UPDATE',
+        ts: nowS(),
+        name: 'NEW_YORK',
+        phase: 'open',
+        resumesAt: null,
+      }),
+    );
+    expect(screen.getByTestId('open').textContent).toBe('true');
+    expect(screen.getByTestId('phase').textContent).toBe('open');
+    expect(screen.getByTestId('resumesAt').textContent).toBe('null');
   });
 
   it('a switch under a stale tick clock (sleep/resume) grants a fresh window both instances agree on', () => {

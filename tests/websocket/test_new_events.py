@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 
 from _events import (
     TS,
@@ -396,6 +397,26 @@ def test_killzone_update_fields_and_values() -> None:
 def test_killzone_update_size_cap() -> None:
     out = S.serialize(make_killzone_update())
     assert _encoded_size(out) < SIZE_CAP
+
+
+def test_killzone_update_carries_the_market_phase() -> None:
+    """#112 — the frame is what makes a scheduled break distinguishable from silence.
+
+    The client infers closure from the ABSENCE of these frames, so a halt that
+    published nothing would be byte-identical to a dead feed. `phase` is the only
+    thing on the wire that separates them, and `resumesAt` is the only reason to say
+    anything more than "not now".
+    """
+    open_out = S.serialize(make_killzone_update())
+    assert open_out["phase"] == "open"
+    assert open_out["resumesAt"] is None
+
+    resumes = datetime(2026, 6, 20, 20, 30, tzinfo=timezone.utc)
+    brk = S.serialize(make_killzone_update(phase="break", resumes_at=resumes))
+    assert brk["phase"] == "break"
+    assert brk["resumesAt"] == resumes.isoformat()
+    # The session name still rides the break frame — the killzone does not pause.
+    assert brk["name"] == "NEW_YORK"
 
 
 # ── DELTA extension (additive; legacy session_cvd byte-identical) ────────────

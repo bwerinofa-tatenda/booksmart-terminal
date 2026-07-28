@@ -782,6 +782,10 @@ function buildKillzoneUpdate(): Record<string, unknown> {
     eventType: 'KILLZONE_UPDATE',
     ts: Math.floor(Date.now() / 1000),
     name: currentSessionUtc(),
+    // The mock feed never halts, so it is always `open` with no resume time (#112).
+    // Carried explicitly because the contract shape is matched EXACTLY, not as a subset.
+    phase: 'open',
+    resumesAt: null,
   };
 }
 

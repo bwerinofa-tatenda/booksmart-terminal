@@ -29,7 +29,7 @@
     "REGIME_UPDATE": ["ts", "instrument", "timeframes", "anchors"],
     "LEVEL_REACTION": ["ts", "instrument", "level_price", "tier", "kind", "state", "prev_state", "outcome", "naked"],
     "OPTIONS_LADDER": ["ts", "instrument", "spot", "basis", "oi_coverage", "gex_basis", "buckets"],
-    "KILLZONE_UPDATE": ["ts", "name"],
+    "KILLZONE_UPDATE": ["ts", "name", "phase", "resumesAt"],
     "REGIME_TRANSITION": ["created_at", "axis", "window", "previous_label", "new_label", "kind", "magnitude", "vol_regime", "window_fill_pct", "confirmed_minutes", "held_minutes", "grade", "conjunction_json", "advisory_sent"]
   },
   "history": {

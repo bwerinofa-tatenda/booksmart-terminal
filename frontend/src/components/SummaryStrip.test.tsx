@@ -62,4 +62,57 @@ describe('SummaryStrip', () => {
     // (pre-fix the span read '· range picker on expand', so an exact match would fail).
     expect(screen.getByText('range picker on expand')).toBeInTheDocument();
   });
+
+  // ── #112: the scheduled break is the one thing that fills the neutral label ──
+
+  it('a scheduled break says SCHEDULED BREAK with the ET resume time, not MARKET CLOSED', () => {
+    // 20:30Z is 16:30 EDT — the end of the CME equity-futures halt. The time is derived
+    // from the backend instant, never a window hardcoded in the frontend.
+    render(
+      <SummaryStrip title="FLOW" marketOpen={null} marketPhase="break" resumesAt="2026-07-19T20:30:00Z" />,
+    );
+    expect(screen.getByText(/SCHEDULED BREAK · RESUMES 16:30 ET/)).toBeInTheDocument();
+    expect(screen.queryByText('MARKET CLOSED')).toBeNull();
+    expect(screen.queryByText('LIVE')).toBeNull();
+    // The dot stays IDLE — a routine halt is not an alarm.
+    const dot = screen.getByTestId('live-dot');
+    expect(dot).toHaveClass('idle');
+    expect(dot).not.toHaveClass('down');
+  });
+
+  it('a break in EST resolves to the same 16:30 wall clock (offset comes from the zone)', () => {
+    // 21:30Z in January is 16:30 EST. A fixed −4h would print 17:30 here — the DST bug
+    // a UTC-offset shortcut would hide for eight months of the year.
+    render(
+      <SummaryStrip title="FLOW" marketOpen={null} marketPhase="break" resumesAt="2026-01-14T21:30:00Z" />,
+    );
+    expect(screen.getByText(/SCHEDULED BREAK · RESUMES 16:30 ET/)).toBeInTheDocument();
+  });
+
+  it('a break with no resume time says SCHEDULED BREAK alone (never a fabricated clock)', () => {
+    render(<SummaryStrip title="FLOW" marketOpen={null} marketPhase="break" resumesAt={null} />);
+    expect(screen.getByText('SCHEDULED BREAK')).toBeInTheDocument();
+    expect(screen.queryByText(/RESUMES/)).toBeNull();
+  });
+
+  it('an unparseable resume time degrades to SCHEDULED BREAK instead of throwing', () => {
+    // `Intl.format` throws on an Invalid Date; a malformed wire value must not take the
+    // whole strip — and the page under it — down.
+    render(<SummaryStrip title="FLOW" marketOpen={null} marketPhase="break" resumesAt="not-a-date" />);
+    expect(screen.getByText('SCHEDULED BREAK')).toBeInTheDocument();
+    expect(screen.queryByText(/RESUMES/)).toBeNull();
+  });
+
+  it('marketPhase=closed still renders MARKET CLOSED (break is the only special case)', () => {
+    render(<SummaryStrip title="FLOW" marketOpen={false} marketPhase="closed" resumesAt={null} />);
+    expect(screen.getByText('MARKET CLOSED')).toBeInTheDocument();
+    expect(screen.queryByText(/SCHEDULED BREAK/)).toBeNull();
+    expect(screen.getByTestId('live-dot')).toHaveClass('down');
+  });
+
+  it('marketPhase=open renders LIVE', () => {
+    render(<SummaryStrip title="FLOW" marketOpen marketPhase="open" resumesAt={null} />);
+    expect(screen.getByText('LIVE')).toBeInTheDocument();
+    expect(screen.queryByText(/SCHEDULED BREAK/)).toBeNull();
+  });
 });

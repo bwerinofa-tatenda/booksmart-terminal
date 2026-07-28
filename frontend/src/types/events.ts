@@ -418,6 +418,16 @@ export interface KillzoneUpdateEvent {
   ts: number;
   /** current trading session (SYDNEY|ASIA|LONDON|NEW_YORK) — always present. */
   name: string;
+  /** market tristate (#112): `"open"` | `"break"`. There is no `"closed"` frame —
+   *  an extended closure publishes nothing, which is what the client already reads
+   *  as closed. `useMarketState` still tolerates it being ABSENT (a pre-#112 backend
+   *  under a partial rollout) and reads that as `"open"`: the old loop only ever
+   *  published while the gate was open. */
+  phase: string;
+  /** ISO — end of the CURRENT scheduled break; null unless `phase === "break"`.
+   *  Stays an ISO string on the wire: the worker's `normalizeFrame` coerces only
+   *  `ts`/`timestamp`. */
+  resumesAt: string | null;
 }
 
 /** @public — flat wire payload; mirrored by WireEventMap (contract surface). */

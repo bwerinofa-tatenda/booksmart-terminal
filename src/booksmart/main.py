@@ -10,8 +10,12 @@ import zlib
 from collections.abc import Iterable
 from datetime import date, datetime, time, timedelta, timezone
 from types import SimpleNamespace
+from typing import TYPE_CHECKING
 
 from dotenv import load_dotenv
+
+if TYPE_CHECKING:  # annotation only — the runtime import stays inside the function
+    from .websocket.serializers import KillzoneUpdate
 
 logger = logging.getLogger(__name__)
 
@@ -306,6 +310,47 @@ def _market_data_broadcasts_allowed(now: datetime | None = None) -> bool:
     from .products import get_active_product
 
     return get_active_product().market_hours.is_open(now)
+
+
+def _market_data_phase(now: datetime | None = None) -> tuple[str, datetime | None]:
+    """``(phase, resumes_at)`` for the wire — ``open`` / ``break`` / ``closed``.
+
+    Sibling of :func:`_market_data_broadcasts_allowed`, off the SAME
+    ``MarketHoursSpec``, so the gate and the label can never disagree (#112, D123).
+    """
+    from .products import get_active_product
+
+    hours = get_active_product().market_hours
+    return hours.market_phase(now), hours.break_resumes_at(now)
+
+
+def _killzone_frame(
+    session: str, *, live_gate: bool, now: datetime | None = None
+) -> KillzoneUpdate | None:
+    """The KILLZONE_UPDATE this tick should publish, or ``None`` while the market is shut.
+
+    The killzone loop is the ONE publisher that runs THROUGH the market-hours gate
+    (#112, ruled D123). The client infers closure from the ABSENCE of these frames, so
+    during a scheduled 15-minute halt silence is byte-identical to a dead feed and no
+    frontend logic can separate them. A ``break`` frame is what makes them
+    distinguishable — and only the LABEL moves: no data is synthesized here, and every
+    other publisher stays gated on ``market_data_allowed``.
+
+    ``live_gate`` mirrors that gate's switch. With it off (replay / mock feeds) every
+    publisher runs unconditionally, so the honest label is ``open`` — announcing a break
+    the gate is not enforcing would put a banner on a page that is still updating.
+    """
+    from .websocket.serializers import KillzoneUpdate
+
+    phase, resumes_at = _market_data_phase(now) if live_gate else ("open", None)
+    if phase == "closed":
+        return None
+    return KillzoneUpdate(
+        name=session,
+        timestamp=now or datetime.now(timezone.utc),
+        phase=phase,
+        resumes_at=resumes_at,
+    )
 
 
 def _current_gc_session_open(now: datetime) -> datetime | None:
@@ -4913,18 +4958,18 @@ async def main() -> None:
         publishes the bare session string on the EventBus (latest-only), so the
         WS server broadcasts it to clients. Emitting every tick serves as both
         the heartbeat and the change propagation — a reconnecting client always
-        has the current session within one cadence."""
-        from .websocket.serializers import KillzoneUpdate
+        has the current session within one cadence.
 
+        This loop runs THROUGH the market-hours gate every other publisher stops at —
+        see :func:`_killzone_frame`, which owns that decision (#112, ruled D123)."""
         while True:
             try:
-                if market_data_allowed():
-                    event_bus.publish_sync(
-                        KillzoneUpdate(
-                            name=killzones.get_current_session(),
-                            timestamp=datetime.now(timezone.utc),
-                        )
-                    )
+                frame = _killzone_frame(
+                    killzones.get_current_session(),
+                    live_gate=live_market_hours_gate_enabled,
+                )
+                if frame is not None:
+                    event_bus.publish_sync(frame)
             except Exception:
                 logger.exception("Error in killzone WS loop")
             await asyncio.sleep(30)

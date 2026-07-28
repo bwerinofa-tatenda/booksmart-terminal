@@ -180,6 +180,76 @@ def test_market_data_broadcasts_allowed_uses_active_product(bind_profile, profil
     assert _market_data_broadcasts_allowed(_HALT_INSTANT) is expected
 
 
+@pytest.mark.parametrize("profile,root,phase", [(_ES, "ES", "break"), (_GC, "GC", "open")])
+def test_market_data_phase_agrees_with_the_gate_it_labels(bind_profile, profile, root, phase):
+    """#112 — the label and the gate come off the SAME product's ``MarketHoursSpec``.
+
+    They are read at different call sites (every publisher gates on
+    ``_market_data_broadcasts_allowed``; only the killzone loop labels), so the risk is
+    that they drift and the strip claims a break while the page is still updating — or
+    the reverse. Asserted together, on the same instant, for both products.
+    """
+    from booksmart.main import _market_data_broadcasts_allowed, _market_data_phase
+
+    prov = bind_profile(profile)
+    assert prov.root_symbol == root
+    got_phase, resumes_at = _market_data_phase(_HALT_INSTANT)
+    assert got_phase == phase
+    # "open" and "not open" must be the same fact on both sides of the seam.
+    assert (got_phase == "open") is _market_data_broadcasts_allowed(_HALT_INSTANT)
+    # A resume time exists exactly when there is a break to resume from — 16:30 ET.
+    assert resumes_at == (
+        datetime(2026, 7, 6, 16, 30, tzinfo=_ET).astimezone(timezone.utc)
+        if phase == "break"
+        else None
+    )
+
+
+def test_killzone_frame_publishes_through_a_break_but_not_a_closure(bind_profile):
+    """#112 — the killzone loop is the ONE publisher that survives the gate.
+
+    The client reads the ABSENCE of these frames as closed, so a halt that published
+    nothing would be byte-identical to a dead feed. This pins BOTH halves: a frame
+    exists during the halt (carrying the label), and silence is preserved for a real
+    closure — publishing through the weekend would make MARKET CLOSED unreachable.
+    """
+    from booksmart.main import _killzone_frame
+
+    bind_profile(_ES)
+    halt = _killzone_frame("NEW_YORK", live_gate=True, now=_HALT_INSTANT)
+    assert halt is not None
+    assert halt.phase == "break"
+    assert halt.resumes_at == datetime(2026, 7, 6, 16, 30, tzinfo=_ET).astimezone(timezone.utc)
+    assert halt.name == "NEW_YORK"
+
+    trading = _killzone_frame("NEW_YORK", live_gate=True, now=_PRE_HALT_INSTANT)
+    assert trading is not None
+    assert trading.phase == "open"
+    assert trading.resumes_at is None
+
+    # Saturday — an extended closure still publishes NOTHING.
+    weekend = datetime(2026, 7, 4, 12, 0, tzinfo=_ET).astimezone(timezone.utc)
+    assert _killzone_frame("NEW_YORK", live_gate=True, now=weekend) is None
+
+
+def test_killzone_frame_reports_open_when_the_live_gate_is_off(bind_profile):
+    """Replay / mock feeds run every publisher unconditionally, so the label is ``open``.
+
+    Announcing a break the gate is not enforcing would put a banner on a page that is
+    still updating — and the weekend case is what a `market_phase()`-always call would
+    get wrong, since it would go silent on a replay the operator is watching.
+    """
+    from booksmart.main import _killzone_frame
+
+    bind_profile(_ES)
+    weekend = datetime(2026, 7, 4, 12, 0, tzinfo=_ET).astimezone(timezone.utc)
+    for instant in (_HALT_INSTANT, weekend):
+        frame = _killzone_frame("LONDON", live_gate=False, now=instant)
+        assert frame is not None
+        assert frame.phase == "open"
+        assert frame.resumes_at is None
+
+
 # ── #4 Watchdog resolves the profile product (not GC) ─────────────────────────
 def test_watchdog_resolution_targets_profile_product(monkeypatch):
     """Mirrors run_watchdog()'s resolution: an ES watchdog watches ES + ES hours."""

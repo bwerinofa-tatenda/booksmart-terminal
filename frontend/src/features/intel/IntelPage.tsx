@@ -13,7 +13,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Chip } from '../../components/Chip';
 import { SummaryStrip } from '../../components/SummaryStrip';
-import { useMarketState } from '../../shell/useMarketState';
+import { marketStripProps, useMarketState } from '../../shell/useMarketState';
 import { KillzoneChip } from '../../shell/KillzoneChip';
 import { useProduct, useProductFacts } from '../../products/productContext';
 import type { ProductId } from '../../products/registry';
@@ -74,7 +74,7 @@ function IntelDashboard({ product }: { product: ProductId }) {
   return (
     <section className="page">
       <div className="dash">
-        <SummaryStrip title="INTEL" marketOpen={market.open}>
+        <SummaryStrip title="INTEL" {...marketStripProps(market)}>
           <IntelTabs product={product} active="intel" />
           <Chip k="LATEST BRIEF" goto="m-briefs">
             {latestBriefChip}

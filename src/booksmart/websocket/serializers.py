@@ -942,10 +942,19 @@ class KillzoneUpdate:
     ``name`` is ``KillzoneScheduler.get_current_session()`` verbatim (a bare
     session string); published on the EventBus by the ``main.py`` killzone loop
     and picked up by the WS server like the other broadcast events.
+
+    ``phase`` is the market tristate (#112, D123): ``"open"`` or ``"break"``. There
+    is no ``"closed"`` frame — an extended closure publishes nothing at all, which
+    is the behaviour the client already reads as closed. ``resumes_at`` is the end
+    of the CURRENT scheduled break in UTC, set only when ``phase == "break"``, so
+    the client can say how long the halt has left without owning a second copy of
+    the exchange calendar.
     """
 
     name: str
     timestamp: datetime
+    phase: str = "open"
+    resumes_at: datetime | None = None
 
 
 @register(KillzoneUpdate)
@@ -955,6 +964,8 @@ def serialize_killzone_update(event: KillzoneUpdate) -> dict:
         "eventType": "KILLZONE_UPDATE",
         "ts": _serialize_datetime(event.timestamp),
         "name": event.name,
+        "phase": event.phase,
+        "resumesAt": _serialize_datetime(event.resumes_at) if event.resumes_at else None,
     }
 
 

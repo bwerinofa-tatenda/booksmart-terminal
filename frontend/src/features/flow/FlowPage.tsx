@@ -13,7 +13,7 @@ import type { ReactNode } from 'react';
 import { Chip } from '../../components/Chip';
 import { SummaryStrip } from '../../components/SummaryStrip';
 import { KillzoneChip } from '../../shell/KillzoneChip';
-import { useMarketState } from '../../shell/useMarketState';
+import { marketStripProps, useMarketState } from '../../shell/useMarketState';
 import { fmtClockUtc } from '../../lib/clock';
 import { fmtDeltaCompact, fmtSigned } from '../../products/format';
 import { useProduct, useProductFacts } from '../../products/productContext';
@@ -103,7 +103,7 @@ function FlowDashboard({ product }: { product: ProductId }) {
   return (
     <section className="page">
       <div className="dash">
-        <SummaryStrip title="FLOW" note="range picker on expand" asOf={asOf} marketOpen={market.open}>
+        <SummaryStrip title="FLOW" note="range picker on expand" asOf={asOf} {...marketStripProps(market)}>
           <DeltaChip live={live} />
           <SviChip live={live} />
           <RegimeChip live={live} />
