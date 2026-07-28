@@ -49,19 +49,25 @@ _BASE_TS = datetime(2026, 7, 27, 12, 0, 0, tzinfo=timezone.utc)
 _SECONDS_OF_TAPE = 40
 
 
-async def _warmed_tracker(n_seconds: int = _SECONDS_OF_TAPE) -> DeltaTracker:
+async def _warmed_tracker(
+    n_seconds: int = _SECONDS_OF_TAPE, base: datetime = _BASE_TS
+) -> DeltaTracker:
     """A tracker carrying ``n_seconds`` of flushed one-second buckets.
 
     One trade per distinct second, so each new second flushes the previous one.
     A final trailing trade leaves the last second in flight, exactly as a live
     tape does at any instant.
+
+    ``base`` is overridable because ``window_fill_pct`` is measured against the
+    wall clock: tape pinned to a fixed date is one window-wide hole, which would
+    satisfy a "the hole is visible" assertion without the hole under test.
     """
     tracker = DeltaTracker(event_bus=EventBus())
     for index in range(n_seconds + 1):
         await tracker.on_trade(
             TradeEvent(
                 instrument="GCQ6",
-                exchange_timestamp=_BASE_TS + timedelta(seconds=index),
+                exchange_timestamp=base + timedelta(seconds=index),
                 price=2000.0 + index,
                 volume=10,
                 side=Side.BUY if index % 2 == 0 else Side.SELL,
@@ -199,49 +205,47 @@ class TestSessionEndStillClears:
 
 
 class TestWindowFillPctSeesTheHole:
-    """A SECOND defect in the same scenario, found reviewing #117 (D103).
+    """A SECOND defect in the same scenario, found reviewing #117 (D103), now fixed.
 
-    #117 made the windows SURVIVE a gap. That is right, and it exposes the next
-    question: a survived window is mostly hole, and nothing downstream can tell.
+    #117 made the windows SURVIVE a gap. That is right, and it exposed the next
+    question: a survived window is mostly hole, and nothing downstream could
+    tell.
 
-    ``window_fill_pct`` is the field two live consumers use as exactly that
+    ``window_fill_pct`` is the field four live consumers use as exactly that
     warmth gate — ``flow_absorption.on_delta_update`` (``min_window_fill_pct``,
-    default 0.5, and failing it freezes the timeframe entirely) and
-    ``prompt_builder._format_reward_check`` (the same 0.5, hardcoded). It is
-    computed as a SPAN, ``(last_ts - first_ts) / window_seconds``, so tape at
-    both ends of a window spans the whole of it however large the hole between
-    them. ``_flush_second`` returns early on ``trade_count == 0``, so a hole
-    appends no buckets and leaves nothing to read the hole off.
+    default 0.5, and failing it freezes the timeframe entirely),
+    ``prompt_builder._format_reward_check`` (the same 0.5, hardcoded), the same
+    ``_format_reward_check`` reached a second way through
+    ``specialists/adapters.py`` as the ``FlowRewardAdapter`` cross-input to the
+    liquidity specialist (D112), and the persisted row itself. It WAS computed
+    as a SPAN, ``(last_ts - first_ts) / window_seconds``, so tape at both ends
+    of a window spanned the whole of it however large the hole between them.
+    ``_flush_second`` returns early on ``trade_count == 0``, so a hole appends
+    no buckets and leaves nothing to read the hole off.
 
-    The docstrings on ``trimmed_stats`` and ``_compute_state`` both call this
-    "wall-clock" trimming. It is not: ``trimmed_buckets`` takes its reference
-    point from ``self.buckets[-1].timestamp`` — the newest BUCKET, not the
-    clock.
+    It is now time-COVERAGE: wall-clock reach MINUS every hole longer than
+    ``_gap_threshold``. Both halves are load-bearing and each test below kills a
+    different wrong repair, because both were measured and both are wrong alone:
 
-    Not yet live: ``31fbf35`` (#117) is committed and undeployed, so no gap has
-    ever reached this path in production. Pinned rather than fixed because both
-    obvious repairs were measured against this scenario and both are wrong:
-
-    * trimming against the WALL CLOCK still reads 0.7500 here. The hole is
-      INTERIOR, and tape at both ends of a window spans the whole of it whatever
-      the reference point is. It does fix the TRAILING hole (feed still down:
-      0.7500 → 0.0027), which is a different shape;
-    * ``bucket_count / window_seconds`` reads this case right (0.0029) and
+    * WALL CLOCK alone still reads 0.7500 on the gap case. The hole is INTERIOR,
+      and tape at both ends of a window spans the whole of it whatever the
+      reference point is. It does fix the TRAILING hole (feed still down: 0.7500
+      → 0.0027), which is a different shape. Killed by ``honest_ceiling`` below;
+    * ``bucket_count / window_seconds`` reads the gap case right (0.0029) and
       healthy QUIET tape wrong — one trade every 5s across a complete 4h window
-      scores 0.1999 and would be frozen out by the same 0.5 gate, where the span
-      correctly reads 0.9993. Overnight GC (02:00–07:00 UTC, 7d) runs a p01 of
-      3 trades/min, so that is the live shape, not a synthetic one.
+      scores 0.1999 and would be frozen out by the same 0.5 gate. Overnight GC
+      (02:00–07:00 UTC, 7d) runs a p01 of 3 trades/min, so that is the live
+      shape, not a synthetic one. Killed by
+      ``test_quiet_but_connected_tape_still_reads_warm``.
 
-    What both numbers point at: the field conflates REACH (does the window
-    extend back far enough) with CONTINUITY (is there a hole), and only reach is
-    computed. Wall-clock reach MINUS inter-bucket gaps above a threshold scores
-    all three shapes correctly (0.0029 / 1.0000 / 0.0027). See D108.
+    The field used to conflate REACH (does the window extend back far enough)
+    with CONTINUITY (is there a hole), and computed only reach. See D108.
 
-    ``elapsed_seconds`` is wrong by the same span, which makes ``delta_rate``
-    (delta ÷ elapsed) read a gap-sized denominator — 2.32/min here for a delta
-    that accrued inside 42 seconds. Deliberately not asserted: under
-    ``strict=True`` a second assertion would let a fix that repairs only the
-    gated field go on reading as an unchanged xfail.
+    ``elapsed_seconds`` is still wrong by the same span, which makes
+    ``delta_rate`` (delta ÷ elapsed) read a gap-sized denominator — 2.32/min
+    here for a delta that accrued inside 42 seconds. Left alone deliberately:
+    repairing it moves ``delta_rate`` for every consumer and the persisted
+    column, which is a separate blast radius from the gated field.
     """
 
     # Shorter than the 4h window under test, so the pre-gap buckets stay inside
@@ -253,13 +257,15 @@ class TestWindowFillPctSeesTheHole:
     _CONSUMER_GATE = 0.5
 
     @pytest.mark.asyncio
-    @pytest.mark.xfail(
-        strict=True,
-        reason="window_fill_pct is a span, so a 3h hole inside a 4h window "
-        "reads 0.75 and clears the 0.5 warmth gate (D108)",
-    )
     async def test_a_window_that_is_mostly_hole_does_not_read_warm(self):
-        tracker = await _warmed_tracker()
+        # Anchored so the RESUMED tape lands on the wall clock the tracker reads.
+        # Otherwise the window is stale end to end and reads empty for a reason
+        # that has nothing to do with the interior hole under test.
+        base = (
+            datetime.now(timezone.utc).replace(microsecond=0)
+            - timedelta(seconds=self._GAP_SECONDS + 1)
+        )
+        tracker = await _warmed_tracker(base=base)
 
         tracker.on_feed_gap()
 
@@ -271,7 +277,7 @@ class TestWindowFillPctSeesTheHole:
             await tracker.on_trade(
                 TradeEvent(
                     instrument="GCQ6",
-                    exchange_timestamp=_BASE_TS + timedelta(seconds=offset),
+                    exchange_timestamp=base + timedelta(seconds=offset),
                     price=2100.0,
                     volume=7,
                     side=Side.BUY,
@@ -290,6 +296,41 @@ class TestWindowFillPctSeesTheHole:
 
         assert row["window_fill_pct"] <= honest_ceiling
         assert row["window_fill_pct"] < self._CONSUMER_GATE
+
+    @pytest.mark.asyncio
+    async def test_quiet_but_connected_tape_still_reads_warm(self):
+        """The other half of the contract: quiet is not the same as absent.
+
+        One print every 30s for a full 4h window — sparser than the live
+        overnight p01 — is CONTINUOUS tape with no hole in it, so coverage is
+        total even though density is 1.7%. Without this, a density-based
+        ``bucket_count / window_seconds`` would satisfy the gap test above and
+        silently freeze the 0.5 gate shut all night.
+        """
+        spacing = 30
+        base = (
+            datetime.now(timezone.utc).replace(microsecond=0)
+            - timedelta(seconds=self._WINDOW_SECONDS)
+        )
+        tracker = DeltaTracker(event_bus=EventBus())
+        for offset in range(0, self._WINDOW_SECONDS + 1, spacing):
+            await tracker.on_trade(
+                TradeEvent(
+                    instrument="GCQ6",
+                    exchange_timestamp=base + timedelta(seconds=offset),
+                    price=2000.0,
+                    volume=10,
+                    side=Side.BUY,
+                )
+            )
+
+        row = tracker.get_state("GCQ6")["timeframes"]["4h"]
+        assert row["window_seconds"] == self._WINDOW_SECONDS
+        assert row["window_fill_pct"] == 1.0
+        assert row["window_fill_pct"] >= self._CONSUMER_GATE
+        # Density really is low — this is coverage, not a restatement of it.
+        density = row["trade_count"] / self._WINDOW_SECONDS
+        assert density < 0.05
 
 
 def test_reconnect_is_wired_as_a_feed_gap():

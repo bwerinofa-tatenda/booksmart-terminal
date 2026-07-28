@@ -586,13 +586,17 @@ async def test_sparse_tape_real_delta_update_fires_flow_delta():
     # +1.0pt directional move: heavy BUY flow barely rewarded (< 5 floor).
     tracker = DeltaTracker(event_bus=delta_bus, returns_provider=_FixedReturnsProvider(1.0))
 
-    # Sparse tape: 25 BUY trades of 10 contracts, one every 10s -> spans 240s
-    # (time-coverage 240/300 = 0.8 over the 5m window), delta +250 (>= 200).
+    # Sparse tape: 25 BUY trades of 10 contracts, one every 10s -> covers the
+    # 5m window continuously (10s apart is well inside the gap floor, so no
+    # hole is subtracted), delta +250 (>= 200). Anchored on the wall clock
+    # because window_fill_pct is time-COVERAGE measured against it; tape pinned
+    # to a fixed date is one window-wide hole.
+    base = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(seconds=250)
     for i in range(25):
         await tracker.on_trade(
             TradeEvent(
                 instrument="GCM6",
-                exchange_timestamp=_BASE_TS + timedelta(seconds=i * 10),
+                exchange_timestamp=base + timedelta(seconds=i * 10),
                 price=2000.0,
                 volume=10,
                 side=Side.BUY,
@@ -602,7 +606,7 @@ async def test_sparse_tape_real_delta_update_fires_flow_delta():
     await tracker.on_trade(
         TradeEvent(
             instrument="GCM6",
-            exchange_timestamp=_BASE_TS + timedelta(seconds=250),
+            exchange_timestamp=base + timedelta(seconds=250),
             price=2000.0,
             volume=10,
             side=Side.BUY,
@@ -613,7 +617,7 @@ async def test_sparse_tape_real_delta_update_fires_flow_delta():
 
     latest = updates[-1]
     tf_5m = latest.timeframes["5m"]
-    # Density would be ~26/300 = 0.087; time-coverage spans ~0.8.
+    # Density would be ~26/300 = 0.087; time-coverage reads it as continuous.
     assert tf_5m["window_fill_pct"] >= 0.5
     assert tf_5m["delta"] >= 200
 

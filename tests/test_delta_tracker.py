@@ -377,16 +377,25 @@ class TestWindowFill:
         """window_fill_pct is TIME-COVERAGE (warmth), not trade density.
 
         Sparse buckets one per minute: the 5m window trims to the last 6
-        buckets, which span 5 minutes = the full window → fill 1.0, even though
-        only 6 of 300 seconds traded (density would read 6/300).
+        buckets, which cover the whole window → fill 1.0, even though only 6 of
+        300 seconds traded (density would read 6/300).
+
+        60s spacing is deliberately the ``_GAP_FLOOR_SECONDS`` boundary: one
+        print a minute is the sparsest tape that still counts as continuous, so
+        this is the case that pins where quiet stops and a hole begins.
+
+        Anchored on the wall clock because ``_compute_state`` measures coverage
+        against ``time.time()``; buckets pinned to a fixed date would be one
+        window-wide hole.
         """
         tracker = _tracker()
         state_5m = tracker._states["5m"]
 
+        newest = datetime.now(timezone.utc).replace(microsecond=0)
         for i in range(70):
             state_5m.buckets.append(
                 _SecondBucket(
-                    timestamp=_BASE_TS + timedelta(minutes=i),
+                    timestamp=newest - timedelta(minutes=69 - i),
                     buy_volume=1,
                     trade_count=1,
                     flushed=True,
@@ -395,7 +404,7 @@ class TestWindowFill:
 
         stats = state_5m.trimmed_stats()
 
-        # Trimmed to 6 buckets spanning minutes 64..69 = 300s = full window.
+        # Trimmed to 6 buckets spanning the last 5 minutes = the full window.
         assert stats["bucket_count"] == 6
         assert stats["elapsed_seconds"] == 300.0
         assert stats["window_fill_pct"] == 1.0
@@ -404,25 +413,25 @@ class TestWindowFill:
         assert tf["window_fill_pct"] == 1.0
 
     def test_window_fill_pct_partial_span_is_time_coverage(self):
-        """A trimmed span shorter than the window yields a proportional fill."""
+        """A cold start covers only the part of the window it has reached."""
         tracker = _tracker()
         state_5m = tracker._states["5m"]
 
-        # Two buckets 75s apart, both inside the 5m window → span 75s.
-        state_5m.buckets.append(
-            _SecondBucket(timestamp=_BASE_TS, buy_volume=1, trade_count=1, flushed=True)
-        )
-        state_5m.buckets.append(
-            _SecondBucket(
-                timestamp=_BASE_TS + timedelta(seconds=75),
-                buy_volume=1,
-                trade_count=1,
-                flushed=True,
+        # 75s of continuous tape ending now: the remaining 225s of the window
+        # predates the first trade and is uncovered.
+        newest = datetime.now(timezone.utc).replace(microsecond=0)
+        for i in range(76):
+            state_5m.buckets.append(
+                _SecondBucket(
+                    timestamp=newest - timedelta(seconds=75 - i),
+                    buy_volume=1,
+                    trade_count=1,
+                    flushed=True,
+                )
             )
-        )
 
-        stats = state_5m.trimmed_stats()
-        assert stats["bucket_count"] == 2
+        stats = state_5m.trimmed_stats(now_epoch=int(newest.timestamp()))
+        assert stats["bucket_count"] == 76
         assert stats["window_fill_pct"] == 75 / 300
 
     def test_window_fill_pct_zero_with_single_bucket(self):

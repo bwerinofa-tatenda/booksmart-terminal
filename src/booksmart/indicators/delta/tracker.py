@@ -42,6 +42,16 @@ class _SecondBucket:
         return self.buy_volume - self.sell_volume
 
 
+# A silence longer than this is a hole in the tape, not a quiet stretch, and is
+# subtracted from ``window_fill_pct``. The fraction is 300s on the 4h window;
+# the floor keeps short windows from reading ordinary quiet spacing as a hole.
+# Measured over 14 days of ``delta_metrics``, the 1st-percentile 5m window holds
+# 31 (ES) / 35 (GC) / 150 (NQ) trades — under 10s apart — so one print a minute
+# still counts as continuous tape at every window length.
+_GAP_FLOOR_SECONDS = 60.0
+_GAP_WINDOW_FRACTION = 1 / 48
+
+
 @dataclass
 class _TimeframeState:
     """Rolling window state for one timeframe."""
@@ -62,7 +72,7 @@ class _TimeframeState:
             if b.timestamp is not None and b.timestamp >= cutoff
         ]
 
-    def trimmed_stats(self) -> dict:
+    def trimmed_stats(self, now_epoch: int | None = None) -> dict:
         """Compute delta stats only from buckets within the actual wall-clock window.
 
         This fixes the identical-timeframe bug: when trades are sparse, all
@@ -70,10 +80,17 @@ class _TimeframeState:
         whose timestamps fall within the last `window_seconds`, each
         timeframe correctly reflects its own time horizon.
 
-        ``window_fill_pct`` is time-coverage (warmth): the fraction of the
-        window that the trimmed buckets actually span,
-        ``min(1.0, (last_ts - first_ts) / window_seconds)`` — 0.0 with fewer
-        than 2 buckets. This is distinct from ``trade_count`` (density).
+        ``window_fill_pct`` is time-COVERAGE: the fraction of the window that is
+        actually backed by tape. The window is anchored on ``now_epoch`` (the
+        wall clock), not on the newest bucket, and every hole longer than
+        ``_gap_threshold`` is subtracted — leading, interior and trailing alike.
+        A quiet but connected window still reads 1.0; a window that is mostly
+        hole reads near 0.0 wherever the surviving buckets sit. Distinct from
+        ``trade_count`` (density).
+
+        ``now_epoch`` defaults to the newest bucket's timestamp, which by
+        construction cannot see a trailing hole. Production always passes the
+        wall clock.
         """
         buckets = self.trimmed_buckets()
         if not buckets:
@@ -93,7 +110,7 @@ class _TimeframeState:
             if first_ts is None:
                 first_ts = b.timestamp
         elapsed = (now - first_ts).total_seconds() if first_ts else 0.0
-        fill = min(1.0, elapsed / self.window_seconds) if self.window_seconds else 0.0
+        fill = self._coverage_pct(buckets, now, now_epoch)
         return {
             "delta": buy - sell,
             "buy_volume": buy,
@@ -103,6 +120,47 @@ class _TimeframeState:
             "elapsed_seconds": round(elapsed, 1),
             "window_fill_pct": fill,
         }
+
+    def _gap_threshold(self) -> float:
+        return max(_GAP_FLOOR_SECONDS, self.window_seconds * _GAP_WINDOW_FRACTION)
+
+    def _coverage_pct(
+        self,
+        buckets: list[_SecondBucket],
+        newest: datetime,
+        now_epoch: int | None,
+    ) -> float:
+        """Fraction of ``[now - window, now]`` that tape actually covers.
+
+        Walks the bucket timestamps between the two window edges — the edges
+        included, so a leading or trailing hole counts the same as an interior
+        one — and subtracts every step longer than ``_gap_threshold``.
+        """
+        if not self.window_seconds:
+            return 0.0
+        # Built in the buckets' own frame: production stamps them tz-aware UTC,
+        # but a naive fixture must not raise on the subtraction below.
+        right_edge = (
+            datetime.fromtimestamp(now_epoch, tz=newest.tzinfo)
+            if now_epoch is not None
+            else newest
+        )
+        left_edge = right_edge - timedelta(seconds=self.window_seconds)
+        marks = [left_edge]
+        marks += [
+            b.timestamp for b in buckets
+            if b.timestamp is not None and left_edge <= b.timestamp <= right_edge
+        ]
+        marks.append(right_edge)
+        threshold = self._gap_threshold()
+        holes = 0.0
+        # strict=False: pairwise walk, so the shifted list is one shorter.
+        for prev, nxt in zip(marks, marks[1:], strict=False):
+            step = (nxt - prev).total_seconds()
+            if step > threshold:
+                holes += step
+        covered = max(0.0, self.window_seconds - holes)
+        return covered / self.window_seconds
 
 
 TIMEFRAMES = {
@@ -289,9 +347,11 @@ class DeltaTracker:
     ) -> dict:
         """Compute metrics from flushed deques only, without side effects.
 
-        Uses wall-clock trimming: each timeframe sums only buckets whose
-        timestamps fall within the last N seconds for that window, so
-        5m/10m/15m etc. correctly diverge even when sharing bucket objects.
+        Each timeframe sums only buckets within the last N seconds for that
+        window, so 5m/10m/15m etc. correctly diverge even when sharing bucket
+        objects. That trim is anchored on the newest bucket; only
+        ``window_fill_pct`` is measured against the wall clock, which is why
+        ``now_epoch`` is threaded into ``trimmed_stats``.
 
         ``include_price_regime`` (driven True only from ``get_state``, never from
         ``_emit_delta_update``): tag every standard timeframe (5m–8h) with a
@@ -305,7 +365,7 @@ class DeltaTracker:
         now_epoch = int(time.time())
         timeframes: dict[str, Any] = {}
         for name, state in self._states.items():
-            trimmed = state.trimmed_stats()
+            trimmed = state.trimmed_stats(now_epoch=now_epoch)
             total = trimmed["buy_volume"] + trimmed["sell_volume"]
             imbalance = trimmed["delta"] / total if total > 0 else 0.0
             # Compute delta rate from trimmed elapsed
