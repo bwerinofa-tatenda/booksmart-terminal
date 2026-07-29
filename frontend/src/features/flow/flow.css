@@ -22,7 +22,9 @@
    The bar is centred so sign reads before the number does — sold left, bought right — and
    every row on the card is drawn against one scale. */
 .scv-hist{margin-top:10px}
-.scv-head,.scv-row{display:grid;grid-template-columns:74px minmax(40px,1fr) 54px 58px;
+/* VOL sits between the bar and the CVD; the bar's floor drops to 32px to pay for the column
+   rather than squeezing the three numeric ones, which must not wrap. */
+.scv-head,.scv-row{display:grid;grid-template-columns:74px minmax(32px,1fr) 46px 54px 58px;
   align-items:center;gap:8px;padding:3px 0}
 .scv-head{font-size:0.5625rem;letter-spacing:.06em;color:var(--ink-low);
   border-bottom:1px solid var(--line-soft);margin-top:8px}
@@ -33,7 +35,8 @@
 .scv-row.pending{opacity:.45}
 .scv-when{color:var(--ink-mid);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .scv-live{color:var(--accent);font-size:0.5rem;letter-spacing:.06em}
-.scv-num,.scv-cvd,.scv-dpts{text-align:right}
+.scv-num,.scv-vol,.scv-cvd,.scv-dpts{text-align:right}
+.scv-vol{color:var(--ink-low)}
 .scv-partial{color:var(--ink-low);margin-right:1px}
 .scv-bar{position:relative;display:block;height:7px}
 .scv-bar::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--line)}
@@ -120,9 +123,11 @@
 .rs-pair{font-size:0.5625rem;letter-spacing:.06em;color:var(--ink-low);white-space:nowrap}
 .rs-n{font-size:0.5rem;color:var(--ink-low)}
 .rs-dim{color:var(--ink-low)}
-.rs-dots{display:flex;gap:3px;font-size:0.625rem}
-.rs-dot{color:var(--ink-low)}
-.rs-dot.on{color:var(--accent)}
+.rs-dots{display:flex;align-items:center;gap:4px}
+/* Drawn, not typed — see the Checks docstring: as glyphs, ● and ○ have different metrics and
+   the passed dot read larger than the failed one. Same box, same radius, fill is the variable. */
+.rs-dot{width:7px;height:7px;box-sizing:border-box;border-radius:50%;border:1px solid var(--ink-low)}
+.rs-dot.on{border-color:var(--accent);background:var(--accent)}
 .rs-more{display:block;width:100%;margin-top:6px;padding:4px;font-size:0.5625rem;
   letter-spacing:.06em;background:none;border:1px dashed var(--line);border-radius:2px;
   color:var(--ink-low);cursor:pointer;font-family:inherit}

@@ -334,6 +334,7 @@ describe('SessionCvdModule', () => {
     endS: DAY_START + 24 * 3600,
     cvd: null,
     deltaPts: null,
+    volume: null,
     partial: false,
     live: false,
     pending: false,
@@ -342,12 +343,12 @@ describe('SessionCvdModule', () => {
   const HISTORY: SessionCvdHistory = {
     status: 'ready',
     today: [
-      row({ name: 'SYDNEY', startS: DAY_START, endS: DAY_START + 3 * 3600, cvd: 4, deltaPts: 1.4 }),
-      row({ name: 'ASIA', startS: DAY_START + 3 * 3600, endS: DAY_START + 10 * 3600, cvd: -691, deltaPts: 17.1, partial: true }),
+      row({ name: 'SYDNEY', startS: DAY_START, endS: DAY_START + 3 * 3600, cvd: 4, deltaPts: 1.4, volume: 4200 }),
+      row({ name: 'ASIA', startS: DAY_START + 3 * 3600, endS: DAY_START + 10 * 3600, cvd: -691, deltaPts: 17.1, partial: true, volume: 18_600 }),
       row({ name: 'LONDON', startS: DAY_START + 10 * 3600, endS: DAY_START + 16 * 3600, cvd: null }),
-      row({ live: true }), // NEW_YORK, in force — no `cvd` of its own
+      row({ live: true, volume: 9100 }), // NEW_YORK, in force — no `cvd` of its own
     ],
-    prior: [row({ startS: DAY_START - 86_400 + 16 * 3600, cvd: -1800, deltaPts: -22.6 })],
+    prior: [row({ startS: DAY_START - 86_400 + 16 * 3600, cvd: -1800, deltaPts: -22.6, volume: 41_200 })],
   };
 
   it('uses full_session_cvd for the badge and killzone_cvd for the killzone stat', () => {
@@ -377,12 +378,13 @@ describe('SessionCvdModule', () => {
       />,
     );
     const rows = [...container.querySelectorAll('.scv-row')].map((el) => el.textContent);
+    // Column order is VOL then CVD: the scale is read before the net taken out of it.
     expect(rows).toEqual([
-      'SYDNEY+4+1.4',
-      'ASIA~−691+17.1', // `~` = the feed died before the boundary
-      'LONDON——', // no row retained inside the window, and no bars either
-      'NEW_YORK live+840—', // the live stat, not `row.cvd`
-      '27 Jul−1.8k−22.6', // a prior instance is identified by its DAY, not its name
+      'SYDNEY4.2k+4+1.4',
+      'ASIA18.6k~−691+17.1', // `~` = the feed died before the boundary
+      'LONDON———', // no row retained inside the window, and no bars either — so no volume
+      'NEW_YORK live9.1k+840—', // the live stat, not `row.cvd`
+      '27 Jul41.2k−1.8k−22.6', // a prior instance is identified by its DAY, not its name
     ]);
     expect(container.textContent).toContain('NEW_YORK · LAST 1');
   });

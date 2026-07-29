@@ -57,6 +57,11 @@ function Label({ axis, label }: { axis: string; label: string }) {
  * signature's graded instances — the question the column answers is "when this fires, does C1
  * usually confirm it", which is a rate, not a single event. The exact fraction is in the title,
  * and the instance list below carries every individual verdict.
+ *
+ * The dots are DRAWN in CSS, not typed. `●` (U+25CF) and `○` (U+25CB) are different glyphs with
+ * different metrics, so as text a passed check rendered visibly larger than a failed one and the
+ * column read as a size ranking rather than three equal verdicts. One box, one radius, fill is
+ * the only thing that varies.
  */
 function Checks({ checks }: { checks: RegimeSignatureChecks | null }) {
   if (checks === null) {
@@ -78,9 +83,7 @@ function Checks({ checks }: { checks: RegimeSignatureChecks | null }) {
           key={label}
           className={passed * 2 >= checks.n ? 'rs-dot on' : 'rs-dot'}
           title={`${label}: passed ${passed}/${checks.n} graded`}
-        >
-          {passed * 2 >= checks.n ? '●' : '○'}
-        </span>
+        />
       ))}
     </span>
   );

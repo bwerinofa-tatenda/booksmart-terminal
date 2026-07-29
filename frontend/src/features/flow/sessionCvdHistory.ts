@@ -69,6 +69,8 @@ export interface SessionCvdRow extends SessionWindow {
   cvd: number | null;
   /** close − open over the same window, or null when the bars do not cover it. */
   deltaPts: number | null;
+  /** Contracts traded over the same window, or null when the bars do not cover it. */
+  volume: number | null;
   /** The feed went quiet well before the boundary — the close is where it died, not the close. */
   partial: boolean;
   /** The session in force. Its CVD is the live `killzone_cvd`, not a history read. */
@@ -188,6 +190,9 @@ interface Bar {
   time: number;
   open: number;
   close: number;
+  /** Nullable on purpose: a bar missing its volume must not cost the row its Δ, which needs
+   *  only open/close. The volume sum drops to null instead — see `sessionVolume`. */
+  volume: number | null;
 }
 
 /** `get_bars` rows reduced to what a session Δ needs; anything malformed is dropped. */
@@ -200,7 +205,7 @@ function parseBars(reply: unknown): Bar[] {
     const open = finiteNumber(raw.open);
     const close = finiteNumber(raw.close);
     if (time === null || open === null || close === null) continue;
-    out.push({ time, open, close });
+    out.push({ time, open, close, volume: finiteNumber(raw.volume) });
   }
   return out.sort((a, b) => a.time - b.time);
 }
@@ -223,6 +228,31 @@ export function sessionDelta(
   const inWindow = bars.filter((b) => b.time >= win.startS && b.time < win.endS);
   if (inWindow.length < BAR_COVERAGE_FLOOR * expectedMinutes) return null;
   return inWindow[inWindow.length - 1].close - inWindow[0].open;
+}
+
+/**
+ * Contracts traded across `win`, summed from the same in-window bars the Δ is taken from.
+ *
+ * It is the CVD's denominator. `−1.8k` sold is a different reading on a 40k session than on a
+ * 4k one — the first is noise inside a busy tape, the second is most of what traded going one
+ * way — and the tally alone cannot tell those apart. Same coverage floor as the Δ, and any bar
+ * missing its volume voids the sum: a partial total would read as a quiet session, which is the
+ * one wrong answer this column must not give.
+ */
+export function sessionVolume(
+  bars: readonly Bar[],
+  win: SessionWindow,
+  expectedMinutes: number,
+): number | null {
+  if (expectedMinutes <= 0) return null;
+  const inWindow = bars.filter((b) => b.time >= win.startS && b.time < win.endS);
+  if (inWindow.length < BAR_COVERAGE_FLOOR * expectedMinutes) return null;
+  let total = 0;
+  for (const bar of inWindow) {
+    if (bar.volume === null) return null;
+    total += bar.volume;
+  }
+  return total;
 }
 
 async function readBars(
@@ -270,6 +300,7 @@ async function loadHistory(
       key: `today:${win.name}`,
       cvd: close?.cvd ?? null,
       deltaPts: pending ? null : sessionDelta(dayBars, win, expected),
+      volume: pending ? null : sessionVolume(dayBars, win, expected),
       partial: close !== null && close.rowTs < win.endS - PARTIAL_TOLERANCE_S,
       live,
       pending,
@@ -292,6 +323,7 @@ async function loadHistory(
         key: `prior:${win.startS}`,
         cvd: close.cvd,
         deltaPts: sessionDelta(bars, win, windowMinutes(win)),
+        volume: sessionVolume(bars, win, windowMinutes(win)),
         partial: close.rowTs < win.endS - PARTIAL_TOLERANCE_S,
         live: false,
         pending: false,

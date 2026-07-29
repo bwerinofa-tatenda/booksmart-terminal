@@ -19,6 +19,7 @@ import {
   dayWindows,
   priorWindows,
   sessionDelta,
+  sessionVolume,
   useSessionCvdHistory,
   windowMinutes,
 } from './sessionCvdHistory';
@@ -109,11 +110,12 @@ describe('sessionCvdHistory — window arithmetic', () => {
 
 describe('sessionCvdHistory — bar-derived Δ', () => {
   const win = { name: 'ASIA', startS: 1000, endS: 2000 };
-  const bars = (from: number, to: number, base = 0) =>
+  const bars = (from: number, to: number, base = 0, vol: number | null = 10) =>
     Array.from({ length: Math.floor((to - from) / 60) }, (_, i) => ({
       time: from + i * 60,
       open: base + i,
       close: base + i,
+      volume: vol,
     }));
 
   it('bars outside the window are not part of the window\'s move', () => {
@@ -132,6 +134,31 @@ describe('sessionCvdHistory — bar-derived Δ', () => {
   it('no bars, or no elapsed window, is "—" and never 0', () => {
     expect(sessionDelta([], win, 16)).toBeNull();
     expect(sessionDelta(bars(1000, 2000), win, 0)).toBeNull();
+  });
+
+  it('volume is summed from the in-window slice, not the page', () => {
+    // Same count-based paging hazard as the Δ. A neighbouring session's contracts added to
+    // this row would inflate the very number the CVD is meant to be read against.
+    const page = [...bars(0, 1000, 100, 999), ...bars(1000, 2000, 0, 10)];
+    expect(sessionVolume(page, win, 16)).toBe(160); // 16 in-window bars x 10, and no 999s
+  });
+
+  it('a window the bars do not cover has no volume rather than an understated one', () => {
+    // The failure this guards is specific: 4 minutes of a 16-minute session summing to a
+    // small number reads as a QUIET session, which is the one wrong answer this column
+    // must not give. Null says "not measured"; a small integer would say "barely traded".
+    expect(sessionVolume(bars(1000, 1240), win, 16)).toBeNull();
+    expect(sessionVolume([], win, 16)).toBeNull();
+    expect(sessionVolume(bars(1000, 2000), win, 0)).toBeNull();
+  });
+
+  it('one bar missing its volume voids the sum, and does not cost the row its Δ', () => {
+    const page = bars(1000, 2000);
+    page[5] = { ...page[5], volume: null };
+    expect(sessionVolume(page, win, 16)).toBeNull();
+    // The same page still yields a Δ — open/close are intact, which is why `volume` is
+    // nullable on the bar rather than a parse requirement.
+    expect(sessionDelta(page, win, 16)).toBe(15);
   });
 });
 

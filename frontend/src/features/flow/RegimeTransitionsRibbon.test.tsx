@@ -295,6 +295,24 @@ describe('RegimeSignatureTable — the card body is signatures, not events', () 
     expect(ungraded.querySelector('.rs-dots')).toBeNull();
   });
 
+  it('the CHECKS dots are drawn, not typed, so a passed check is not a bigger mark than a failed one', async () => {
+    const ds = createFakeDataSource();
+    ds.setReply('get_history', { instrument: 'GC', rows: [REVERSAL] });
+    const { container } = wrap(ds, ribbon(null));
+    await waitFor(() => {
+      expect(sigRows(container)).toHaveLength(1);
+    });
+    const dots = [...sigRows(container)[0].querySelectorAll('.rs-dot')];
+    // REVERSAL is C1✓ C3✗ C4✓, so BOTH states are on show — that is what makes the last
+    // assertion discriminating rather than a statement about one of them.
+    expect(dots).toHaveLength(3);
+    expect(dots.filter((d) => d.classList.contains('on'))).toHaveLength(2);
+    // No glyph in any of them. `●` (U+25CF) and `○` (U+25CB) have different metrics, so as text
+    // the two passed dots rendered visibly larger than the failed one and the column read as a
+    // size ranking. Size now comes from CSS alone; the states differ only by the `on` class.
+    expect(dots.every((d) => d.textContent === '')).toBe(true);
+  });
+
   it('a row expands to its instances — the old hover tooltip, once per occurrence', async () => {
     const ds = createFakeDataSource();
     ds.setReply('get_history', {

@@ -8,12 +8,15 @@
  * 2026-07-28). It subsumes the old PRIOR SESSION stat — that number is row 2 of the first
  * block — and pairs every session's closing CVD with what price did over the same window,
  * because the tally alone carries neither scale nor outcome.
+ *
+ * VOL (operator request, 2026-07-29) supplies the scale half directly: the same window's
+ * traded contracts, printed to the left of the CVD it is the denominator of.
  */
 
 import { Badge } from '../../../components/Badge';
 import { ModuleCard } from '../../../components/ModuleCard';
 import { Sparkline } from '../../../components/micro/Sparkline';
-import { fmtDeltaCompact, fmtSigned } from '../../../products/format';
+import { fmtCompact, fmtDeltaCompact, fmtSigned } from '../../../products/format';
 import { barPct, barScale, type SessionCvdHistory, type SessionCvdRow } from '../sessionCvdHistory';
 
 function signClass(v: number | null): string {
@@ -70,6 +73,9 @@ function HistRow({
         {row.live && <span className="scv-live"> live</span>}
       </span>
       <FlowBar cvd={cvd} scale={scale} />
+      {/* Left of the CVD because it is that number's denominator — read the size of the tape
+          first, then the net that came out of it. */}
+      <span className="scv-vol num">{fmtCompact(row.volume)}</span>
       <span className={`scv-cvd num ${signClass(cvd)}`}>
         {row.partial && (
           <span
@@ -130,6 +136,7 @@ export function SessionCvdModule({
           <div className="scv-head">
             <span>THIS TRADING DAY</span>
             <span />
+            <span className="scv-num">VOL</span>
             <span className="scv-num">CVD</span>
             <span className="scv-num">Δ PTS</span>
           </div>
@@ -141,6 +148,7 @@ export function SessionCvdModule({
               {killzone ?? '—'} ·{' '}
               {history.prior.length > 0 ? `LAST ${history.prior.length}` : 'NO PRIOR SESSIONS RETAINED'}
             </span>
+            <span />
             <span />
             <span />
             <span />
