@@ -59,8 +59,17 @@ def setup_logging(
     # foreign_pre_chain runs shared_processors over records from stdlib loggers.
     # Without it only structlog.get_logger() callers get timestamp/level/logger,
     # and every logging.getLogger() line renders as a bare {"event": ...}.
+    #
+    # ExtraAdder belongs to the foreign chain ONLY: it lifts a stdlib record's
+    # extra={...} keys into the event dict, and structlog's own records have no
+    # LogRecord to read. Without it those keys are computed, handed to the
+    # logger and discarded — which is how `queue_overflow_drops`, the sole count
+    # of events the 50k indicator buffer dropped, came to exist nowhere readable
+    # (#118). It copies only genuine extras, not LogRecord internals.
+    foreign_pre_chain: list = [*shared_processors, structlog.stdlib.ExtraAdder()]
+
     formatter = structlog.stdlib.ProcessorFormatter(
-        foreign_pre_chain=shared_processors,
+        foreign_pre_chain=foreign_pre_chain,
         processors=[
             structlog.stdlib.ProcessorFormatter.remove_processors_meta,
             renderer,
@@ -73,7 +82,7 @@ def setup_logging(
 
     # File handler (rotating, JSON format for machine parsing)
     json_formatter = structlog.stdlib.ProcessorFormatter(
-        foreign_pre_chain=shared_processors,
+        foreign_pre_chain=foreign_pre_chain,
         processors=[
             structlog.stdlib.ProcessorFormatter.remove_processors_meta,
             structlog.processors.JSONRenderer(),

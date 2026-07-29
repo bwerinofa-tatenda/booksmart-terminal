@@ -87,3 +87,41 @@ def test_structlog_records_keep_their_context(tmp_path, isolated_logging):
     assert record["timestamp"].endswith("Z")
     assert record["level"] == "info"
     assert record["feed_mode"] == "nats"
+
+
+def test_stdlib_extra_payload_reaches_the_record(tmp_path, isolated_logging):
+    """``extra={...}`` on a stdlib logger must survive into the rendered record.
+
+    Found while answering #118. ``main.log_large_trade_observability`` fires every
+    60s on all three products carrying nine diagnostic fields in ``extra`` --
+    including ``queue_overflow_drops``, the only count of events the 50k indicator
+    buffer discarded. Every one of them was dropped by the formatter, so the line
+    rendered as a bare event name and the counter existed nowhere an operator
+    could read it. The values below are arbitrary literals, not anything the
+    production code computes.
+    """
+    setup_logging(level="INFO", fmt="json", log_dir=str(tmp_path))
+
+    logging.getLogger("booksmart.main").info(
+        "large_trade.pipeline_observability",
+        extra={"queue_overflow_drops": 41, "tracker_trades_seen": 9137},
+    )
+
+    record = _records(tmp_path, "large_trade.pipeline_observability")
+    assert record["queue_overflow_drops"] == 41
+    assert record["tracker_trades_seen"] == 9137
+
+
+def test_records_without_extra_gain_no_logrecord_internals(tmp_path, isolated_logging):
+    """Carrying ``extra`` through must not also dump stdlib LogRecord attributes.
+
+    The cheap way to expose ``extra`` is to copy the record's ``__dict__``, which
+    would put ``msecs``, ``relativeCreated``, ``threadName`` and friends into every
+    line in the file. This pins that only genuine extras come through.
+    """
+    setup_logging(level="INFO", fmt="json", log_dir=str(tmp_path))
+
+    logging.getLogger("booksmart.plain").info("plain_event")
+
+    record = _records(tmp_path, "plain_event")
+    assert set(record) == {"event", "timestamp", "level", "logger"}
