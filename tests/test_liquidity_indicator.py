@@ -1324,11 +1324,14 @@ class TestWindowFlushCensus:
 
     @staticmethod
     def _accumulators() -> dict[float, _PriceAccumulator]:
-        # gross = |120| + |-80| = 200, net = 120 - 80 = 40, both worked out by
-        # hand from these two literals rather than from the implementation.
+        # gross = |120| + |-180| = 300, net = 120 - 180 = -60, max|.| = 180, all
+        # three worked out by hand from these two literals rather than from the
+        # implementation. The NEGATIVE value is the dominant one deliberately:
+        # with a positive maximum, dropping the abs() from max_abs_impact still
+        # returns the same answer and the mutation survives.
         return {
             3299.0: _PriceAccumulator(net_impact=120, order_count=3),
-            3301.0: _PriceAccumulator(net_impact=-80, order_count=2),
+            3301.0: _PriceAccumulator(net_impact=-180, order_count=2),
         }
 
     def _flush(self, caplog, threshold: int):
@@ -1347,22 +1350,34 @@ class TestWindowFlushCensus:
         record = self._flush(caplog, threshold=500)
 
         assert record.accumulator_count == 2
-        assert record.gross_impact == 200
-        assert record.net_impact == 40
+        assert record.gross_impact == 300
+        assert record.net_impact == -60
         assert record.markers_emitted == 0
         assert record.suppressed_by_threshold == 2
         assert record.marker_threshold == 500
         assert record.instrument == "ESU6"
+        # 180 -- distinct from the gross 300 and from the net -60, and the only
+        # one of the three that decides whether ANY marker fires, since firing
+        # tests a SINGLE level. Without it the census can say a window was
+        # suppressed but not by how far, which is why D149's re-calibration had
+        # to be estimated from a cross-product ratio instead of measured.
+        assert record.max_abs_impact == 180
 
     def test_census_splits_emitted_from_suppressed(self, caplog):
         """Same accumulators, lower threshold: the split must move, the totals must not."""
-        record = self._flush(caplog, threshold=100)
+        # 150 sits between the two levels, so the 180 fires and the 120 does not.
+        record = self._flush(caplog, threshold=150)
 
         assert record.markers_emitted == 1
         assert record.suppressed_by_threshold == 1
         assert record.accumulator_count == 2
-        assert record.gross_impact == 200
-        assert record.net_impact == 40
+        assert record.gross_impact == 300
+        assert record.net_impact == -60
+        # The window's maximum is the level that FIRED, so this is the case that
+        # separates a max over every accumulator from a max over the suppressed
+        # ones only. Restricted to the suppressed it would read 120, and the
+        # census would understate exactly the windows that are working.
+        assert record.max_abs_impact == 180
 
     def test_empty_window_is_still_reported(self, caplog):
         dyn = LiquidityMarker(_small_heatmap_config(marker_threshold=10), EventBus())
@@ -1376,3 +1391,7 @@ class TestWindowFlushCensus:
         assert record.accumulator_count == 0
         assert record.gross_impact == 0
         assert record.markers_emitted == 0
+        # An empty window must report 0, not None and not a missing key: the
+        # census is read by comparing windows, and a hole would be indistinguishable
+        # from a window this instrumentation never covered.
+        assert record.max_abs_impact == 0

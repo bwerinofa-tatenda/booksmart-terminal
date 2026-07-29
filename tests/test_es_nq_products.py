@@ -13,9 +13,11 @@ Covers:
 
 from __future__ import annotations
 
+import os
 from datetime import datetime, time, timezone
 from zoneinfo import ZoneInfo
 
+from booksmart.config import load_heatmap_config
 from booksmart.core.contract_calendar import EquityIndexContractCalendar
 from booksmart.products import (
     ES,
@@ -338,17 +340,120 @@ def test_options_poll_phase_offset_separates_es_and_nq():
     assert nq.options_engine.fetch_phase_offset_min == 10
 
 
-def test_default_templates_mirror_the_runtime_options_engine():
+def test_default_templates_mirror_the_runtime_sections():
     """``{product}-default.yaml`` is a generated copy of ``-draft.yaml`` and its own
     header says "keep in sync". Nothing enforced that, so the two could disagree about
     the poll cadence — and the copy is what the prompt builder reads. Pin the whole
     section rather than one key, since any future divergence has the same shape.
+
+    ``heatmap`` joins it under D149: re-calibrating ``marker_threshold`` means editing
+    the pair by hand, so the copy can be left behind by exactly the same hand-sync gap.
     """
     for draft, default in (
         ("config/templates/es-draft.yaml", "config/templates/es-default.yaml"),
         ("config/templates/nq-draft.yaml", "config/templates/nq-default.yaml"),
     ):
-        assert load_template(draft).options_engine == load_template(default).options_engine
+        d, f = load_template(draft), load_template(default)
+        assert d.options_engine == f.options_engine
+        assert d.heatmap == f.heatmap
+
+
+def _live_marker_threshold(profile: str, monkeypatch) -> int:
+    """Resolve ``marker_threshold`` the way the running process does.
+
+    Two hops, both of which have hidden a config change before. ``main.py:1915`` builds
+    the live object as ``load_heatmap_config(analysis_template, tick_size=...)``, and
+    ``config.py:561`` ``_pick`` resolves **env > template > dataclass default** — so a
+    template read on its own is one layer short, and would stay green while the runtime
+    ran on a ``HEATMAP_`` override or on the dataclass default after a field rename.
+    The profile hop is the other one (see the poll-phase test above): ``es-default.yaml``
+    is not the file the ES process reads.
+
+    ``HEATMAP_`` is scrubbed so a developer's shell cannot decide the result. Scrubbing
+    ``os.environ`` is not the same as determinism, though: ``HeatmapSettings`` declares
+    ``env_file=".env"`` (``config.py:618``), so pydantic-settings would still read a
+    repo-root ``.env`` — and ``.env.example`` ships a full ``HEATMAP_`` block that a
+    developer copying it would activate. No ``.env`` exists in the repo today, so this
+    is latent rather than live.
+
+    The other gap no unit test can close: an override in the deployed ``.env.prod``
+    would win at runtime and nothing here would see it. That is checked by a redacted
+    name-only grep at deploy time — done for this change, and it is what turned up the
+    two ``HEATMAP_`` keys now filed as D151.
+    """
+    for key in list(os.environ):
+        if key.startswith("HEATMAP_"):
+            monkeypatch.delenv(key, raising=False)
+    template = load_template(load_profile(profile).instance.template)
+    return load_heatmap_config(template).marker_threshold
+
+
+def test_es_marker_threshold_is_not_arithmetically_unfireable(monkeypatch):
+    """#121/D149 — ES emitted no depth markers at all, and the census answered why on
+    its first four windows: 406 of 406 accumulators suppressed, ``markers_emitted: 0``.
+
+    A marker fires when a SINGLE level's ``|net_impact|`` clears the threshold
+    (``dynamics.py:257``), while ``gross_impact`` (``:252``) sums ``|net_impact|`` over
+    that same dict. Every term is non-negative, so the window sum bounds every level in
+    it: a threshold above a window's gross impact **cannot** fire that window. The
+    census measured 568 / 291 / 951 / 239 against a threshold of 500.
+
+    The bound is deliberately NECESSARY ONLY — hence the name. 238 would satisfy it and
+    leave ES almost as dark as 500; this pins impossibility, not sufficiency, because
+    impossibility is what caused the silence. It is a sample minimum over n=4, so more
+    data can only lower or preserve it — the bound TIGHTENS with evidence, it does not
+    loosen. A later 72-window sample bears that out: min gross 9, well under 239.
+    Sufficiency is not testable from the config at all and is checked live (D149).
+
+    ``<=``, not ``<``: ``dynamics.py`` suppresses on ``abs(...) < threshold``, so it
+    emits on equality and a threshold of exactly 239 is fireable in a 239-gross window.
+    Immaterial at 90 — it is the docstring's own principle applied consistently.
+    """
+    assert _live_marker_threshold("config/profiles/es-draft.yaml", monkeypatch) <= 239
+
+
+def test_es_marker_threshold_shares_nqs_scaling_family(monkeypatch):
+    """The cause under D149 was a scaling-family mis-assignment, still legible in the
+    two config comments: ES carried ``[depth family; L band 250-1000]`` where NQ carried
+    ``[depth-ratio; L band 20-60]``. One indicator, one unit, two different ladders.
+
+    The ~3x is MEASURED, and re-measured. It comes from per-window per-level impact
+    (``gross_impact / accumulator_count``), never from the emitted-marker sample — that
+    one is truncated at each product's own threshold, so ES's min is 500 by construction
+    and it cannot produce a ratio. Two independent samples agree:
+
+      * the 4-window census that opened D149 — ES 6.3 per level at its busiest;
+      * a 72/89-window live sample over one shared 87-minute wall clock (2026-07-29,
+        recorded in D149) — MEDIAN per level ES 4.341 vs NQ 1.441 = **3.012**, which
+        puts the ladder-implied ES threshold at 30 x 3.012 = 90.
+
+    Use the median, not the pool: pooled means give ES 7.131 vs NQ 1.471 = 4.85x,
+    inflated by a tail that runs to 11,383 gross in one window. The typical window is
+    what the ladder is scaling, so the ratio guard is anchored on the median.
+
+    GC does NOT sit on the same rung, and that is worth knowing before trusting this
+    band too far: NQ runs threshold/per-level = 20.8 where GC runs 9.6, so anchoring ES
+    on GC instead would imply 42, not 90. The "shared ladder" is shared between ES and
+    NQ; GC is calibrated more permissively than either.
+
+    Pin the ratio rather than the number: a re-derivation that puts ES back on the depth
+    family fails here and names the family, where ``== 90`` would only say it moved.
+    The band is a CHOSEN tolerance around the measured 3.01 — wide enough to survive a
+    re-measurement drifting, tight enough to kill the 16.7x that started this. Note the
+    two guards are not independent: at NQ 30 this band admits ES in [60, 135], entirely
+    inside the 239 bound, so that bound is the backstop for NQ moving rather than a
+    second opinion on ES.
+    """
+    es = _live_marker_threshold("config/profiles/es-draft.yaml", monkeypatch)
+    nq = _live_marker_threshold("config/profiles/nq-draft.yaml", monkeypatch)
+    ratio = es / nq
+
+    assert 2.0 <= ratio <= 4.5, (
+        f"ES {es} / NQ {nq} = {ratio:.1f}x against a measured median per-level 3.01x: "
+        "one of the "
+        "two has moved off the shared depth-ratio ladder. NQ is itself [L->soak] with a "
+        "documented 20-60 band, so check which value changed before assuming it was ES"
+    )
 
 
 def test_draft_profiles_load_observe_uoa_on():

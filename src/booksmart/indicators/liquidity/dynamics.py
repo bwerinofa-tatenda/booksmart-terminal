@@ -251,6 +251,13 @@ class LiquidityMarker:
         accumulator_count = len(self._accumulators)
         gross_impact = sum(abs(acc.net_impact) for acc in self._accumulators.values())
         net_impact = sum(acc.net_impact for acc in self._accumulators.values())
+        # The gross bounds the threshold from above but cannot say how far under
+        # it a window fell — and firing tests ONE level, so this is the number a
+        # re-calibration needs. D149 had to estimate ES's from a cross-product
+        # ratio for want of it; with this the next one is measured (#121/D149).
+        max_abs_impact = max(
+            (abs(acc.net_impact) for acc in self._accumulators.values()), default=0
+        )
         markers_emitted = 0
 
         for price, acc in self._accumulators.items():
@@ -339,6 +346,7 @@ class LiquidityMarker:
                 "accumulator_count": accumulator_count,
                 "gross_impact": gross_impact,
                 "net_impact": net_impact,
+                "max_abs_impact": max_abs_impact,
                 "markers_emitted": markers_emitted,
                 "suppressed_by_threshold": accumulator_count - markers_emitted,
                 "marker_threshold": threshold,

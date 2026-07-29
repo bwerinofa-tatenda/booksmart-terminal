@@ -163,7 +163,7 @@ The buy/sell "programs" detector was retired from the project — no calibration
 | cluster_ticks | 20 (=$2 = 0.048% price) | **price-fraction** (your bucket rule) | 0.00048 × 7557 = 3.6 pts = 14.5 ticks (ATR-alt: 6.7) | **16** (=4.0 pts) | M |
 | min_cluster_persistence_pct | 0.10 | keep | ratio | 0.10 | H |
 | min_cluster_volume | 5 (≈ p99 of GC L1 = 2.8× avg touch) | depth-percentile | ES touch ~2,500 → GC-ratio absurd if linear; walls ≈ 0.2–0.5× touch | **500** (band 200–1000) | **L→soak** |
-| marker_threshold | 10 (≈5.5× avg touch pull/stack delta) | depth-percentile | ES pulls/stacks run 100s–1000s | **500** (band 250–1000) | **L→soak** |
+| marker_threshold | 10 (≈5.5× avg touch pull/stack delta) | ~~depth-percentile~~ → **depth-ratio** (re-assigned, D149) | ~~ES pulls/stacks run 100s–1000s~~ — **measured wrong**: the #121 census found 406/406 ES accumulators suppressed, whole-window gross impact 239–951 against the threshold | ~~500~~ → **90** (NQ's 30 × the measured ~3× per-level impact; band floor of 250 was itself the error) | **census-refuted 500; 90 RULED, not measured — D149** |
 | block_min_size | 20 (≈11× avg touch) | depth-percentile | resting single-level wall | **2000** | **L→soak** |
 | top_n_per_side / hilo_* / frame/buffer | 8 / gold values / 100ms/60m | keep | counts/time | unchanged | H |
 | naked_near_max_ticks | 200 (=$20 = 0.167 ATR) | ATR-fraction (reach) | 0.167 × 100.3 = 16.8 pts = 67 ticks | **70** (=17.5 pts) | M |
@@ -358,7 +358,7 @@ heatmap:
   cluster_ticks: 16              # [price-fraction 0.048% -> 4.0 pts; GC 20t=$2; M]
   min_cluster_persistence_pct: 0.10
   min_cluster_volume: 500        # [depth family; GC 5 vs touch 1.8; L band 200-1000]
-  marker_threshold: 500          # [depth family; GC 10; L band 250-1000]
+  marker_threshold: 90           # [depth-ratio; GC 10; NQ 30 x3.0 per-level; D149]
   distance_clip_dollars: 175.0   # [1.67 ATR; GC $200; M]
   top_n_per_side: 8
   hilo_enabled: true
@@ -470,7 +470,7 @@ Bridge env (no code, additive — one shared bridge): `RITHMIC_INSTRUMENTS=GCQ6:
 
 ## 11. Risks & open questions
 
-1. **Depth-family trio** (min_cluster_volume / marker_threshold / block_min_size) is the least-grounded set — public ES depth is order-of-magnitude; soak book data decides. Misset symptom: empty or spammed key-levels panel.
+1. **Depth-family trio** (min_cluster_volume / marker_threshold / block_min_size) is the least-grounded set — public ES depth is order-of-magnitude; soak book data decides. Misset symptom: empty or spammed key-levels panel. **PARTLY RESOLVED, and the resolution indicts the other two (D149):** `marker_threshold` was measured by the #121 census and found wrong by ~5.5× *in the empty direction* — the predicted symptom, realised. It was on the wrong scaling family entirely, not merely mis-sized. `min_cluster_volume: 500` and `block_min_size: 2000` share that single "ES touch ~2,500" derivation and remain **unmeasured**; note `min_cluster_volume` gates `avg_total_volume` (resting depth, `clustering.py:448`) rather than a windowed net delta, so it is not automatically wrong at the same ratio — it needs its own measurement, not a copied correction.
 2. **Print-size gap** — threshold_contracts=100 could be 2× off in either direction; day-1 soak measurement, cheap to fix.
 3. **heatmap regime_*_shift units unverified** — confirm in code (dollars vs ticks) before scaling; provisional ×0.836 values assume price units.
 4. **RTH-share (60–70%) is low-confidence** — affects RTH-rate family by ±20%; harness measures it day 1.

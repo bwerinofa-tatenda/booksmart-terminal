@@ -58,7 +58,7 @@ heatmap:
   cluster_ticks: 16              # [price-fraction 0.048% -> 4.0 pts; GC 20t=$2; M]
   min_cluster_persistence_pct: 0.10
   min_cluster_volume: 500        # [depth family; GC 5 vs touch 1.8; L band 200-1000]
-  marker_threshold: 500          # [depth family; GC 10; L band 250-1000]
+  marker_threshold: 90           # [depth-ratio; GC 10; NQ 30 x3.0 per-level; D149]
   distance_clip_dollars: 175.0   # [1.67 ATR; GC $200; M]
   top_n_per_side: 8
   hilo_enabled: true
