@@ -69,6 +69,7 @@ Thumbs.db
 
 docs/*
 !docs/work-inventory.md
+!docs/signal-lab-research-sprint.md
 !docs/bug-register-2026-07-24.md
 !docs/deploy-notes.md
 !docs/large-trade-alert-sprint-plan.md
