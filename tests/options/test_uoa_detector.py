@@ -19,6 +19,7 @@ from booksmart.options.uoa import (
     UOASignalType,
     VolumeThresholds,
 )
+from booksmart.options.uoa import detector as uoa_detector
 
 # ── Fixtures ────────────────────────────────────────────────────────────────
 
@@ -79,6 +80,7 @@ def make_trade(
     strike: float = 2800.0,
     option_type: OptionSide = OptionSide.CALL,
     underlying_price: float | None = None,
+    source_trade_id: str | None = None,
 ) -> OptionTrade:
     """Helper to create trades with custom parameters."""
     return OptionTrade(
@@ -95,6 +97,7 @@ def make_trade(
         bid=bid,
         ask=ask,
         underlying_price=underlying_price,
+        source_trade_id=source_trade_id,
     )
 
 
@@ -109,6 +112,127 @@ def _clear_spike_latch(detector: UOADetector, symbol: str) -> None:
     if state is not None:
         state.last_spike_tier = 0
         state.last_spike_mult = 0.0
+
+
+# ── replayed-print guard (#133) ─────────────────────────────────────────────
+
+_REPLAY_ID = "OGJ6C2800:1785327430:825082"
+
+
+def _block_print(
+    source_trade_id: str | None = _REPLAY_ID,
+    size: int = 50,
+    price: float = 150.0,
+) -> OptionTrade:
+    """One print that trips BLOCK_TRADE and nothing else.
+
+    750,000 of premium (150.00 x 50 x 100) clears the 500,000 block floor, and
+    the expiry is a year out so short-dated OTM cannot fire. No ADV is seeded,
+    so the volume spike has a zero denominator and stays silent. Exactly one
+    event, which is what makes "the second call returned nothing" unambiguous.
+    """
+    ts = datetime(2026, 7, 29, 13, 30, tzinfo=timezone.utc)
+    return make_trade(
+        size=size,
+        price=price,
+        timestamp=ts,
+        expiry=ts + timedelta(days=365),
+        source_trade_id=source_trade_id,
+    )
+
+
+class TestReplayedPrintIsDeclined:
+    """A re-subscription republishes a symbol's most recent print (#133/D143).
+
+    The tape table has always declined it -- options_trades is UNIQUE on
+    (ts, symbol, trade_id) where trade_id is the same symbol:ssboe:usecs recipe
+    -- and the detector was the one path that did not.
+    """
+
+    def test_a_replayed_print_produces_no_second_event(self, detector: UOADetector) -> None:
+        first = detector.process_trade(_block_print())
+        second = detector.process_trade(_block_print())
+
+        assert [e.signal_type for e in first] == [UOASignalType.BLOCK_TRADE]
+        assert second == []
+
+    def test_a_replayed_print_does_not_double_count_session_volume(
+        self, detector: UOADetector
+    ) -> None:
+        """The state mutation runs before every check, so a replay inflated the
+        spike denominator as well as duplicating the row."""
+        detector.process_trade(_block_print())
+        detector.process_trade(_block_print())
+
+        # 50 is the size of ONE print, not a multiple of anything the code reads.
+        assert detector.get_session_volumes()["OGJ6C2800"] == 50
+
+    def test_a_distinct_fill_in_the_same_microsecond_is_not_dropped(
+        self, detector: UOADetector
+    ) -> None:
+        """Two real fills of one option CAN share symbol:ssboe:usecs -- CME
+        reports it routinely -- so size and price are part of the identity."""
+        first = detector.process_trade(_block_print(size=50))
+        second = detector.process_trade(_block_print(size=60))
+
+        assert len(first) == 1
+        assert len(second) == 1
+        assert detector.get_session_volumes()["OGJ6C2800"] == 110
+
+    def test_a_print_at_the_same_size_but_a_different_price_is_not_dropped(
+        self, detector: UOADetector
+    ) -> None:
+        assert len(detector.process_trade(_block_print(price=150.0))) == 1
+        assert len(detector.process_trade(_block_print(price=151.0))) == 1
+
+    def test_a_print_without_an_id_is_never_dropped(self, detector: UOADetector) -> None:
+        """Every row before 2026-07-08 carries a NULL source_trade_id, and the
+        snapshot adapter still does. The guard must fail OPEN there rather than
+        collapse an entire era's identical prints into one."""
+        first = detector.process_trade(_block_print(source_trade_id=None))
+        second = detector.process_trade(_block_print(source_trade_id=None))
+
+        assert len(first) == 1
+        assert len(second) == 1
+        assert detector.get_session_volumes()["OGJ6C2800"] == 100
+
+    def test_the_guard_is_bounded_and_eviction_fails_open(
+        self, detector: UOADetector, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Past the cap the oldest id is forgotten, and a forgotten print is
+        processed again rather than dropped forever. Failing open is the safe
+        direction: the worst case is today's behaviour for that one print."""
+        monkeypatch.setattr(uoa_detector, "_SEEN_TRADES_MAX", 3)
+        ids = [f"OGJ6C2800:178532743{i}:1" for i in range(4)]
+
+        for tid in ids:
+            assert len(detector.process_trade(_block_print(source_trade_id=tid))) == 1
+
+        # The fourth insert pushed the first id out, so it is unknown again.
+        assert len(detector.process_trade(_block_print(source_trade_id=ids[0]))) == 1
+        # ...while an id still inside the window is declined.
+        assert detector.process_trade(_block_print(source_trade_id=ids[3])) == []
+
+    def test_reset_session_clears_the_guard(self, detector: UOADetector) -> None:
+        """Ids embed an absolute epoch second so they cannot recur across days;
+        clearing at the session boundary reclaims the memory."""
+        detector.process_trade(_block_print())
+        assert detector.process_trade(_block_print()) == []
+
+        detector.reset_session()
+
+        assert len(detector.process_trade(_block_print())) == 1
+
+    def test_declined_replays_are_counted(self, detector: UOADetector) -> None:
+        """A silent drop with no counter is the defect this codebase has already
+        paid for twice (D141, #121)."""
+        assert detector.replayed_trades_declined == 0
+
+        detector.process_trade(_block_print())
+        detector.process_trade(_block_print())
+        detector.process_trade(_block_print())
+
+        assert detector.replayed_trades_declined == 2
 
 
 # ── UOAEvent Tests ──────────────────────────────────────────────────────────

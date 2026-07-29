@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from collections import defaultdict
+from collections import OrderedDict, defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING
@@ -38,6 +38,20 @@ def calendar_dte(expiry: datetime, now: datetime | None = None) -> int:
         expiry = expiry.replace(tzinfo=timezone.utc)
     return (expiry.date() - ref.date()).days
 
+
+# Replayed-print guard (#133/D143). A re-subscription republishes a symbol's
+# most recent print, so one trade reaches the detector many times.
+#
+# Sized from the tape, not guessed: over 2026-07-22..29 the busiest single hour
+# was 23,591 option prints for ES (GC 10,612, NQ 7,983), and a print stays a
+# symbol's "most recent" -- i.e. replayable -- for a median of 279 s and a p95
+# of 4,826 s. 50,000 keys therefore covers >2 h even at ES's peak hour and far
+# longer at typical rates, which clears that p95. It is also the cap the feed's
+# event queue already uses, so there is one number to reason about.
+#
+# Overflow evicts oldest-first and so fails OPEN: a forgotten print is processed
+# again, which is merely today's behaviour, rather than dropped forever.
+_SEEN_TRADES_MAX = 50_000
 
 # Volume-spike severity tiers (ordered) for the storm latch and conviction bump.
 _SEVERITY_ORDER = [Severity.LOW, Severity.MEDIUM, Severity.HIGH, Severity.EXTREME]
@@ -115,11 +129,26 @@ class UOADetector:
         # Per-(ts, symbol, signal_type) sequence so events colliding at the same
         # instant persist as distinct rows (uoa_events PK carries event_seq).
         self._event_seq_counter: dict[tuple, int] = defaultdict(int)
+        # Tape prints already seen, oldest first (#133). Bounded; see
+        # _SEEN_TRADES_MAX.
+        self._seen_trades: OrderedDict[tuple[str, int, float], None] = OrderedDict()
+        self._replayed_trades_declined = 0
 
     @property
     def config(self) -> UOAConfig:
         """Current configuration."""
         return self._config
+
+    @property
+    def replayed_trades_declined(self) -> int:
+        """Prints declined this session as republished copies (#133).
+
+        Exposed because a suppression nothing can count is the failure mode
+        this codebase has already paid for twice (D141's discarded overflow
+        counter, #121's traceless window flush). Nothing exports it to
+        ``system_metrics`` yet.
+        """
+        return self._replayed_trades_declined
 
     def set_adv(self, symbol: str, adv: float) -> None:
         """Set ADV baseline for a symbol."""
@@ -176,6 +205,10 @@ class UOADetector:
         """Reset session state for new trading day."""
         self._events.clear()
         self._event_seq_counter.clear()
+        # Tape ids embed an absolute epoch second, so yesterday's cannot recur;
+        # clearing reclaims the memory (#133).
+        self._seen_trades.clear()
+        self._replayed_trades_declined = 0
         self._session_start = datetime.now(timezone.utc)
         for state in self._symbol_states.values():
             state.session_volume = 0
@@ -239,6 +272,35 @@ class UOADetector:
         Returns:
             List of UOA events detected (empty when nothing tripped).
         """
+        # #133. A re-subscription republishes the symbol's most recent print, so
+        # this can be a copy of a trade already counted. Decline it BEFORE the
+        # state mutation below: session_volume and session_premium accumulate
+        # ahead of every check, so a replay inflated the volume-spike numerator
+        # as well as duplicating the row.
+        #
+        # Identity is the tape id PLUS size and price. The id alone is
+        # ``symbol:ssboe:usecs``, which two genuinely distinct fills of one
+        # option in the same microsecond share -- CME reports that routinely --
+        # and the detector, unlike the options_trades primary key, holds the
+        # whole trade and can afford to be stricter. A republished copy carries
+        # identical size and price, so nothing that is really a replay escapes.
+        #
+        # No id means the snapshot adapter or a pre-2026-07-08 row: fail open.
+        if trade.source_trade_id is not None:
+            seen_key = (trade.source_trade_id, trade.size, trade.price)
+            if seen_key in self._seen_trades:
+                self._replayed_trades_declined += 1
+                logger.debug(
+                    "Declined republished option print %s (size=%s price=%s)",
+                    trade.source_trade_id,
+                    trade.size,
+                    trade.price,
+                )
+                return []
+            self._seen_trades[seen_key] = None
+            if len(self._seen_trades) > _SEEN_TRADES_MAX:
+                self._seen_trades.popitem(last=False)
+
         if self._session_start is None:
             self._session_start = datetime.now(timezone.utc)
 
