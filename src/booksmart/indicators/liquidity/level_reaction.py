@@ -80,9 +80,6 @@ _TERMINAL_STATES = frozenset(
         VALUE_BREAK,
     }
 )
-# Deliberately NOT extended with the value terminals: VAH/VAL are Tier-C and must
-# never wake the signal loop (dark-safe, thread-noise control).
-_WAKE_SCENARIOS = frozenset({S1_CONFIRMED, S2_CONFIRMED, S3_CONFIRMED})
 
 _MAX_TRACKED_PER_SIDE = 8
 _MAX_NAKED_TRACKED_PER_SIDE = 4  # naked hi/lo levels tracked, on top of confluence
@@ -157,30 +154,6 @@ class _TrackedLevel:
 
     def in_bin(self, price: float, tick_size: float) -> bool:
         return abs(price - self.price_zone) <= self.half_bin(tick_size)
-
-
-class WakeGate:
-    """Decide whether a level-reaction event should wake the signal loop.
-
-    Wakes only for a terminal break/reversal scenario at a Tier-A level, and at
-    most once per ``debounce_s`` (monotonic).
-    """
-
-    def __init__(self, debounce_s: float) -> None:
-        self.debounce_s = float(debounce_s)
-        self._last_wake_mono: float | None = None
-
-    def should_wake(self, event: LevelReactionEvent, now_mono: float) -> bool:
-        if event.scenario not in _WAKE_SCENARIOS:
-            return False
-        if event.tier != "A":
-            return False
-        if self._last_wake_mono is not None and (
-            now_mono - self._last_wake_mono < self.debounce_s
-        ):
-            return False
-        self._last_wake_mono = now_mono
-        return True
 
 
 class LevelReactionMonitor:

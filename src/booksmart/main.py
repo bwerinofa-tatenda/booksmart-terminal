@@ -4354,18 +4354,12 @@ async def main() -> None:
             return True
         return _market_data_broadcasts_allowed(now)
 
-    # Off-cycle wake on a confirmed reaction (spec 2.5/C3). The WakeGate sets this
-    # event only for a Tier-A S1/S2/S3 confirmation, debounced.
     from .indicators.liquidity.level_reaction import (
         NAKED_BREAK,
         NAKED_HOLD,
         VALUE_BREAK,
         VALUE_REJECT_CONFIRMED,
-        WakeGate,
     )
-
-    signal_wake = asyncio.Event()
-    level_reaction_wake_gate = WakeGate(heatmap_config.level_reaction_wake_debounce_s)
 
     async def on_signal_update(event: SignalUpdated):
         if not market_data_allowed():
@@ -4380,24 +4374,17 @@ async def main() -> None:
         await bot.broadcast_signal_update(event)
 
     async def on_level_reaction(event: LevelReactionEvent):
-        # Terminal scenarios only: persist for signal_lab calibration, post to
-        # the key-levels thread, and wake the signal loop on a Tier-A
-        # confirmation. Non-terminal transitions (APPROACH/TEST/...) carry no
-        # scenario and are intentionally not broadcast (thread-noise control).
+        # Terminal scenarios only: persist for signal_lab calibration and post to
+        # the key-levels thread. Non-terminal transitions (APPROACH/TEST/...) carry
+        # no scenario and are intentionally not broadcast (thread-noise control).
         if event.scenario is None:
             return
         from .signals.level_reactions import record_level_reaction
 
         await record_level_reaction(event)
-        # ``time`` at module scope is ``datetime.time``; use the loop's monotonic
-        # clock for the WakeGate debounce (consistent epoch per process).
-        if level_reaction_wake_gate.should_wake(
-            event, asyncio.get_running_loop().time()
-        ):
-            signal_wake.set()
         # Naked hi/lo and ephemeral value-edge (VAH/VAL) terminals are persisted
-        # for calibration but never broadcast to the key-levels thread (Tier-C,
-        # non-wake; thread-noise control).
+        # for calibration but never broadcast to the key-levels thread (Tier-C;
+        # thread-noise control).
         if event.scenario in (NAKED_HOLD, NAKED_BREAK, VALUE_REJECT_CONFIRMED, VALUE_BREAK):
             return
         if not market_data_allowed():

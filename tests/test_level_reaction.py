@@ -43,7 +43,6 @@ from booksmart.indicators.liquidity.level_reaction import (
     TEST,
     TRACKING,
     LevelReactionMonitor,
-    WakeGate,
 )
 
 TICK = 0.10
@@ -844,59 +843,6 @@ async def test_resistance_approach_and_test() -> None:
     assert d.m.get_state()["tracked"][0]["state"] == APPROACH
     await d.trade(50, Side.BUY)  # buyers test resistance -> TEST
     assert d.m.get_state()["tracked"][0]["state"] == TEST
-
-
-# ── WakeGate ─────────────────────────────────────────────────────────────────
-
-
-def _evt(scenario: str | None, tier: str, state: str | None = None) -> LevelReactionEvent:
-    return LevelReactionEvent(
-        instrument=INSTR,
-        timestamp=datetime.now(timezone.utc),
-        price=LEVEL,
-        role="support",
-        state=state or (scenario or TRACKING),
-        previous_state=BREAK_TEST,
-        tier=tier,
-        scenario=scenario,
-    )
-
-
-def test_wakegate_wakes_on_s1_tier_a() -> None:
-    gate = WakeGate(debounce_s=30.0)
-    assert gate.should_wake(_evt(S1_CONFIRMED, "A"), now_mono=100.0)
-
-
-def test_wakegate_wakes_on_s2_and_s3_tier_a() -> None:
-    assert WakeGate(30.0).should_wake(_evt(S2_CONFIRMED, "A"), now_mono=10.0)
-    assert WakeGate(30.0).should_wake(_evt(S3_CONFIRMED, "A"), now_mono=10.0)
-
-
-def test_wakegate_ignores_tier_b() -> None:
-    gate = WakeGate(debounce_s=30.0)
-    assert not gate.should_wake(_evt(S1_CONFIRMED, "B"), now_mono=100.0)
-
-
-def test_wakegate_ignores_non_terminal() -> None:
-    gate = WakeGate(debounce_s=30.0)
-    assert not gate.should_wake(_evt(None, "A", state=TEST), now_mono=100.0)
-    assert not gate.should_wake(_evt(None, "A", state=APPROACH), now_mono=100.0)
-
-
-def test_wakegate_ignores_non_wake_scenarios() -> None:
-    gate = WakeGate(debounce_s=30.0)
-    assert not gate.should_wake(_evt(S4_BALANCE, "A"), now_mono=100.0)
-    assert not gate.should_wake(_evt(S5_WATCH, "A"), now_mono=100.0)
-    assert not gate.should_wake(_evt(S6_PHANTOM, "A"), now_mono=100.0)
-
-
-def test_wakegate_debounce_suppresses() -> None:
-    gate = WakeGate(debounce_s=30.0)
-    assert gate.should_wake(_evt(S1_CONFIRMED, "A"), now_mono=100.0)
-    # Within debounce window: suppressed.
-    assert not gate.should_wake(_evt(S1_CONFIRMED, "A"), now_mono=120.0)
-    # After debounce elapses: wakes again.
-    assert gate.should_wake(_evt(S1_CONFIRMED, "A"), now_mono=131.0)
 
 
 # ── F1/E4: reaction provenance (hi/lo enters via confluence; no cap change) ──

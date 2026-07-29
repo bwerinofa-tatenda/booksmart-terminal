@@ -53,7 +53,9 @@ class HeatmapConfig:
     retest_grace_windows: int = 2  # Marker windows to await re-stack (S3 vs S2b)
     test_decay_lookback_min: int = 45  # S5 repeated-test counter window
     test_decay_max_tests: int = 3  # Fades disabled at a level beyond this test count
-    level_reaction_wake_debounce_s: float = 30.0  # WakeGate debounce between wakes
+    # Orphaned (#140): the off-cycle wake it debounced was deleted with its
+    # WakeGate. Retained because golden_config_gc.json is write-once.
+    level_reaction_wake_debounce_s: float = 30.0
     phantom_pull_min_count: int = 3  # Pull-on-approach count that flags S6 phantom
     naked_near_max_ticks: int = 200  # Max distance a naked hi/lo level may track
 
