@@ -106,6 +106,14 @@ def _news_story_html(*, description: str, published: str) -> str:
     )
 
 
+# The fixtures below date their stories relatively ("2 hr ago"), and
+# `fetch_breaking_news` keeps same-UTC-day stories only (calendar.py:1485). Against
+# the wall clock that makes the whole class fail during the first hours of any UTC
+# day — a "2 hr ago" story resolves to yesterday at 00:53 UTC and is dropped, which
+# is exactly how this surfaced (2026-07-29 00:53 UTC: only the 45-min story
+# survived). Noon leaves room for every relative age used here while keeping the
+# "2 days ago" case genuinely stale.
+@pytest.mark.freeze_time("2026-07-29 12:00:00")
 class TestBreakingNewsFiltering:
     async def test_fetch_breaking_news_uses_breaking_plus_latest_with_scope_filters(self):
         cal = EconomicCalendar()
