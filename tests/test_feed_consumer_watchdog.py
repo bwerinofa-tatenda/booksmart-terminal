@@ -230,3 +230,46 @@ class TestItReportsWhatItSaw:
         with caplog.at_level("ERROR"):
             wd.observe(None)
         assert "63" in caplog.text
+
+
+class TestItSaysItStarted:
+    """The probe is silent by design until a stall, which makes "armed and
+    quiet" indistinguishable from "never started" — and the live 20-minute
+    window after the 271cbba deploy produced exactly that ambiguity. One line
+    at startup resolves it.
+    """
+
+    @pytest.mark.asyncio
+    async def test_watch_announces_itself_before_it_polls(self, caplog):
+        # Both values differ from the module defaults (10.0 / 2.0) AND survive
+        # the "%.1f" the message formats them with. An earlier version passed
+        # poll_seconds=0.01, which renders as "0.0" and so could not be told
+        # apart from a hardcoded default — the poll mutation survived it.
+        wd = FeedConsumerWatchdog(stall_seconds=7.5, poll_seconds=3.5)
+        done = asyncio.create_task(asyncio.sleep(0))
+        await done
+
+        with caplog.at_level("INFO"):
+            await wd.watch(done)  # returns immediately: the task is done
+
+        # It must announce even when the loop body never runs, or the line is
+        # not evidence that the watchdog was armed. Exactly once, so announcing
+        # from inside the poll loop cannot pass by arriving late or repeatedly.
+        armed = [r for r in caplog.records if "watchdog" in r.getMessage().lower()]
+        assert len(armed) == 1
+        message = armed[0].getMessage()
+
+        # BOTH thresholds it reports must be the ones in force, not the module
+        # defaults, or the line cannot be trusted to describe THIS instance.
+        # The negatives are scoped to this record: asserted over caplog.text an
+        # unrelated INFO line carrying "2.0" would fail this for the wrong reason.
+        assert "10.0" not in message and "2.0" not in message
+
+        # Each number must be attached to ITS OWN label. Asserting only that both
+        # appear somewhere lets the two logger arguments be swapped -- the message
+        # still carries "7.5" and "3.5", still omits both defaults, and reads
+        # "after 3.5s ... every 7.5s", i.e. it passes while describing a watchdog
+        # that does not exist. The stall is the bigger number here so the swap is
+        # visible rather than merely wrong.
+        assert "after 7.5s without a tick" in message
+        assert "polling every 3.5s" in message

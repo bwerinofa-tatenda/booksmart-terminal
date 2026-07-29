@@ -129,6 +129,18 @@ class FeedConsumerWatchdog:
         )
 
     async def watch(self, task: Any) -> None:
+        # Announced before the first poll, and unconditionally. Everything else
+        # here is silent until a stall, so without this line a quiet log is
+        # indistinguishable from a watchdog that never started — which is
+        # exactly the ambiguity the first 20 minutes after the 271cbba deploy
+        # produced. The thresholds are echoed so the line describes THIS
+        # instance rather than the module defaults.
+        logger.info(
+            "Feed consumer watchdog armed: will report the parked await after "
+            "%.1fs without a tick, polling every %.1fs (#68/D147)",
+            self._stall_seconds,
+            self._poll_seconds,
+        )
         while not task.done():
             await asyncio.sleep(self._poll_seconds)
             try:
