@@ -16,6 +16,33 @@ These apply to every session, not just one. They override any default that confl
 - **Self-improvement log.** After any correction from the operator, record the pattern as a concrete rule in `tasks/lessons.md`. Review `tasks/lessons.md` at session start.
 - **Respect the STOP conditions** below — they take precedence over autonomous progress.
 
+### Skills that bind (`.claude/skills/`)
+
+Three procedures are written down as skills rather than left as habits, because each exists to stop a
+mistake this project has actually made more than once. They are versioned in the repo; the rest of
+`.claude/` is machine-local.
+
+- **`diagnose`** — binds the moment something is reported broken, dark, stuck, slow, or wrong,
+  *before* any theory is formed. Its Phase 1 is the gate: name one command you have already run and
+  paste its output. No probe, no hypothesis. Then 3–5 ranked falsifiable hypotheses before testing
+  any, and **run the control** — does the healthy product also have the cause you are alleging?
+- **`pin-the-defect`** — binds whenever a test is written or judged. A green test is only evidence
+  that the test and the code agree; the bar is that changing the behaviour makes *this* test fail.
+  Every guard gets a mutation, applied, killed, reverted, and reported.
+- **`trace-to-request`** — binds before declaring a body of work done. The second review axis:
+  what is missing, what nobody asked for, what implements a different reading of the request. It is
+  deliberately **not** the defect review — run it separately so neither axis masks the other.
+
+**Red before green is binding for behaviour changes.** Write the failing test, show it failing for the
+stated reason, then write only enough code to pass it. This is not a new rule — it is the existing
+"transform tasks into verifiable goals" rule, which has been quietly overridden by writing the
+implementation first and the tests after. Mutation testing does not substitute for it: mutation proves
+a test is load-bearing, red-first prevents the test from being derived from the implementation in the
+first place, which is how two green, reviewed tests here came to encode the very bug they guarded.
+
+Exempt: investigation whose answer is a measurement rather than a crash (`diagnose` has its own branch
+for that), and changes with no behaviour to pin — copy, colour, pure layout.
+
 ---
 
 ## Architecture realities an agent will miss
