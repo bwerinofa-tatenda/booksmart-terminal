@@ -57,7 +57,9 @@ def test_measured_gap_is_not_the_threshold():
     )
 
 
-def _make_feed(*, age, connected=True, bridge_state="STREAMING", queue_depth=0):
+def _make_feed(
+    *, age, connected=True, bridge_state="STREAMING", queue_depth=0, overflow_drops=0
+):
     """A feed wearing the blackout signature: link up, source silent."""
     feed = MagicMock()
     feed.is_connected = MagicMock(return_value=connected)
@@ -67,6 +69,7 @@ def _make_feed(*, age, connected=True, bridge_state="STREAMING", queue_depth=0):
             "connected": connected,
             "bridge.state": bridge_state,
             "event_queue_depth": queue_depth,
+            "queue_overflow_drops": overflow_drops,
             "last_tick_age_seconds": age,
         }
     )
@@ -283,6 +286,47 @@ class TestQueueDepthInstrumentation:
         await svc._collect_feed_metric()
         keys = {f"{p.component}.{p.metric_name}" for p in registry.flush()}
         assert "feed.event_queue_depth" not in keys
+
+    @pytest.mark.asyncio
+    async def test_overflow_drops_exported(self):
+        """#68 fix 2: how much was destroyed, not just how deep the backlog got.
+
+        D141 found this count readable only from a 60 s log line, so there was
+        no way to ask how much market data ES had lost over any window.
+        """
+        svc, _, registry = _make_service(_make_feed(age=1.0, overflow_drops=8137))
+
+        await svc._collect_feed_metric()
+        gauges = {f"{p.component}.{p.metric_name}": p.value for p in registry.flush()}
+        assert gauges["feed.queue_overflow_drops"] == 8137.0
+
+    @pytest.mark.asyncio
+    async def test_a_healthy_feed_still_writes_a_zero(self):
+        """GC loses nothing, and that has to be readable as 0 rather than as silence.
+
+        An absent series and a healthy one look identical — the #118 gotcha
+        (a gauge queried under the wrong name read exactly like code that had
+        never shipped).
+        """
+        svc, _, registry = _make_service(_make_feed(age=1.0, overflow_drops=0))
+
+        await svc._collect_feed_metric()
+        gauges = {f"{p.component}.{p.metric_name}": p.value for p in registry.flush()}
+        assert gauges["feed.queue_overflow_drops"] == 0.0
+
+    @pytest.mark.asyncio
+    async def test_overflow_drops_absent_when_feed_does_not_report_it(self):
+        feed = MagicMock()
+        feed.is_connected = MagicMock(return_value=True)
+        feed.last_tick_age_seconds = MagicMock(return_value=1.0)
+        feed.get_status = MagicMock(
+            return_value={"connected": True, "bridge.state": "STREAMING"}
+        )
+        svc, _, registry = _make_service(feed)
+
+        await svc._collect_feed_metric()
+        keys = {f"{p.component}.{p.metric_name}" for p in registry.flush()}
+        assert "feed.queue_overflow_drops" not in keys
 
 
 class TestStalenessGaugeIsIndependentOfBridgeCollection:

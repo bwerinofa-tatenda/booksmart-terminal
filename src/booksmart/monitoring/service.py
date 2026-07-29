@@ -475,6 +475,18 @@ class MonitoringService:
                         "feed.event_queue_depth",
                         float(status.get("event_queue_depth", 0)),
                     )
+                if isinstance(status, dict) and "queue_overflow_drops" in status:
+                    # #68 fix 2: depth says how far behind the consumer is;
+                    # this says how much market data was destroyed getting
+                    # there. Cumulative per process and exported like
+                    # `bridge.reconnects`, so the reading that matters is the
+                    # delta between samples. No threshold — D141 measured ES at
+                    # the cap on 2.30 % of samples, so any alarm set today would
+                    # sit permanently lit; the shape is an operator call.
+                    self._registry.set_gauge(
+                        "feed.queue_overflow_drops",
+                        float(status.get("queue_overflow_drops", 0)),
+                    )
                 if isinstance(status, dict) and "bridge.state" in status:
                     # Bridge-aware feed (NatsFeed)
                     # "connected" only covers the NATS link; the bridge keeps publishing

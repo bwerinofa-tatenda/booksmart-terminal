@@ -896,6 +896,24 @@ class NatsFeed(BaseFeed):
                 self._queue_overflow_drops_by_type, self._event_type_name(event)
             )
 
+        # A full queue costs exactly one event; this chooses which one (#68).
+        #
+        # A quote is replaceable: `OrderBook.update_bbo` assigns `self._bbo`
+        # outright, the next quote supersedes a shed one, and both book
+        # consumers are already rate-limited to ~1 Hz. The side-inference
+        # context the feed keeps for itself (`_last_bbo_bid`/`_ask`) is updated
+        # in `_on_tick_message` BEFORE this call, so shedding here cannot
+        # change how a later trade is classified.
+        #
+        # Nothing else is replaceable. A trade accumulates into CVD, delta, the
+        # volume profile and the SVI volume buckets, so a lost one is wrong
+        # forever; MBO/MBP carry increments, so a lost one corrupts the book.
+        # Shed the incoming quote and leave the queue alone; everything else
+        # evicts the oldest, as before.
+        if isinstance(event, BBOEvent):
+            self._log_overflow_if_due()
+            return
+
         try:
             dropped_event = self._event_queue.get_nowait()
             self._increment_counter(
@@ -912,6 +930,9 @@ class NatsFeed(BaseFeed):
                 self._queue_overflow_drops_by_type, self._event_type_name(event)
             )
 
+        self._log_overflow_if_due()
+
+    def _log_overflow_if_due(self) -> None:
         if self._queue_overflow_drops in (1, 10, 100) or self._queue_overflow_drops % 1000 == 0:
             logger.warning(
                 "NATS event queue overflow: dropped=%d maxsize=%d",

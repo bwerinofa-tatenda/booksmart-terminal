@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import time
+from datetime import datetime, timezone
 from unittest.mock import MagicMock
 
 import pytest
@@ -16,6 +17,7 @@ try:
     import msgpack  # noqa: F401
     import nats  # noqa: F401
 
+    from booksmart.core.types import BBOEvent, OrderBookSnapshot, Side, TradeEvent
     from booksmart.feeds.nats_feed import NatsFeed, NatsFeedConfig
 
     HAS_NATS = True
@@ -136,6 +138,109 @@ class TestNatsFeedGetStatus:
 
         assert feed._queue_overflow_drops == 1
         assert feed._event_queue.get_nowait() is second
+
+
+_TS = datetime(2026, 7, 29, 13, 30, tzinfo=timezone.utc)
+
+
+def _trade(price: float = 5000.0):
+    return TradeEvent(
+        instrument="ESU6",
+        exchange_timestamp=_TS,
+        price=price,
+        volume=7,
+        side=Side.BUY,
+        trade_id=f"ESU6:1:{price}",
+    )
+
+
+def _bbo(bid: float = 4999.75):
+    return BBOEvent(
+        instrument="ESU6", timestamp=_TS, bid=bid, bid_size=10, ask=bid + 0.25, ask_size=12
+    )
+
+
+def _mbp():
+    return OrderBookSnapshot(
+        instrument="ESU6",
+        timestamp=_TS,
+        bids=[(4999.75, 10)],
+        asks=[(5000.0, 12)],
+        update_type=1,
+    )
+
+
+class TestOverflowShedsTheQuoteNotTheTrade:
+    """#68 fix 2 — a full queue costs exactly one event; these pin WHICH one.
+
+    D141 measured ES pinned at the 50,000 cap on 2.30 % of samples (GC never),
+    and eviction was unconditionally drop-oldest, so the destroyed event was
+    whatever sat at the head — trades included. A trade is unrecoverable: it
+    accumulates into CVD, delta, the volume profile and the SVI volume buckets.
+    A quote is a pure overwrite and the next one supersedes it.
+    """
+
+    @staticmethod
+    def _full_feed(head):
+        feed = NatsFeed(config=NatsFeedConfig(url="nats://test:4222"))
+        feed._event_queue = asyncio.Queue(maxsize=1)
+        feed._event_queue.put_nowait(head)
+        return feed
+
+    def test_an_incoming_quote_is_shed_rather_than_the_queued_trade(self):
+        trade = _trade()
+        feed = self._full_feed(trade)
+
+        feed._enqueue_event(_bbo())
+
+        assert feed._event_queue.get_nowait() is trade, (
+            "a queued trade was evicted to make room for a replaceable quote"
+        )
+
+    def test_shedding_a_quote_evicts_nothing(self):
+        feed = self._full_feed(_trade())
+
+        feed._enqueue_event(_bbo())
+
+        assert feed._event_queue.qsize() == 1
+        assert feed.get_status()["dropped_from_queue_by_type"] == {}
+
+    def test_a_shed_quote_is_still_counted_as_a_lost_event(self):
+        feed = self._full_feed(_trade())
+
+        feed._enqueue_event(_bbo())
+
+        status = feed.get_status()
+        assert status["queue_overflow_drops"] == 1
+        assert status["queue_overflow_drops_by_type"] == {"bbo": 1}
+
+    def test_an_incoming_trade_still_evicts_the_oldest(self):
+        feed = self._full_feed(_bbo())
+        trade = _trade()
+
+        feed._enqueue_event(trade)
+
+        assert feed._event_queue.get_nowait() is trade
+        assert feed.get_status()["dropped_from_queue_by_type"] == {"bbo": 1}
+
+    def test_a_book_delta_is_never_shed(self):
+        """MBO/MBP carry increments, not snapshots — shedding one corrupts the book."""
+        feed = self._full_feed(_bbo())
+        mbp = _mbp()
+
+        feed._enqueue_event(mbp)
+
+        assert feed._event_queue.get_nowait() is mbp
+        assert feed.get_status()["dropped_from_queue_by_type"] == {"bbo": 1}
+
+    def test_a_queue_of_trades_still_admits_the_newest_trade(self):
+        first, second = _trade(price=5000.0), _trade(price=5000.25)
+        feed = self._full_feed(first)
+
+        feed._enqueue_event(second)
+
+        assert feed._event_queue.get_nowait() is second
+        assert feed.get_status()["dropped_from_queue_by_type"] == {"trade": 1}
 
 
 class TestNatsFeedGetStatusBridgeKeys:
