@@ -25,7 +25,7 @@ from booksmart.core.event_bus import EventBus
 from booksmart.core.types import BBO, AggregatedLevel, LiquidityMarkerEvent
 from booksmart.indicators.liquidity.clustering import LiquidityClusterer
 from booksmart.indicators.liquidity.config import HeatmapConfig
-from booksmart.indicators.liquidity.dynamics import LiquidityMarker
+from booksmart.indicators.liquidity.dynamics import LiquidityMarker, _PriceAccumulator
 from booksmart.indicators.liquidity.heatmap import LiquidityHeatmap
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -1305,3 +1305,74 @@ class TestRegimeConfidence(TestRegimeTransitional):
         dyn.reset_session()
         assert dyn._regime_confidence == 0.0
         assert dyn.get_summary()["regime_confidence"] == 0.0
+
+
+class TestWindowFlushCensus:
+    """#121: a flush that publishes nothing must still say why it published nothing.
+
+    ES markers are near-dark and two hypotheses were already eliminated without
+    isolating the cause. The flush loop `continue`s past every sub-threshold
+    accumulator and records nothing, so "no data reached the book", "data reached
+    it but every level sat under the threshold" and "markers fired but did not
+    reach the surface" are indistinguishable from outside. This census
+    distinguishes them. It is observability only -- no marker is emitted or
+    suppressed differently because of it.
+
+    ES runs marker_threshold 500 against GC's 10, which is the first thing the
+    census should be able to confirm or kill.
+    """
+
+    @staticmethod
+    def _accumulators() -> dict[float, _PriceAccumulator]:
+        # gross = |120| + |-80| = 200, net = 120 - 80 = 40, both worked out by
+        # hand from these two literals rather than from the implementation.
+        return {
+            3299.0: _PriceAccumulator(net_impact=120, order_count=3),
+            3301.0: _PriceAccumulator(net_impact=-80, order_count=2),
+        }
+
+    def _flush(self, caplog, threshold: int):
+        dyn = LiquidityMarker(_small_heatmap_config(marker_threshold=threshold), EventBus())
+        dyn._last_mid_price = 3300.0
+        dyn._accumulators = self._accumulators()
+        with caplog.at_level(
+            logging.INFO, logger="booksmart.indicators.liquidity.dynamics"
+        ):
+            dyn._flush_window({}, {}, _now(), [], "ESU6", 60.0)
+        matching = [r for r in caplog.records if r.msg == "liquidity.window_flush"]
+        assert matching, "no liquidity.window_flush record was emitted"
+        return matching[-1]
+
+    def test_flush_reports_the_census_when_nothing_clears_the_threshold(self, caplog):
+        record = self._flush(caplog, threshold=500)
+
+        assert record.accumulator_count == 2
+        assert record.gross_impact == 200
+        assert record.net_impact == 40
+        assert record.markers_emitted == 0
+        assert record.suppressed_by_threshold == 2
+        assert record.marker_threshold == 500
+        assert record.instrument == "ESU6"
+
+    def test_census_splits_emitted_from_suppressed(self, caplog):
+        """Same accumulators, lower threshold: the split must move, the totals must not."""
+        record = self._flush(caplog, threshold=100)
+
+        assert record.markers_emitted == 1
+        assert record.suppressed_by_threshold == 1
+        assert record.accumulator_count == 2
+        assert record.gross_impact == 200
+        assert record.net_impact == 40
+
+    def test_empty_window_is_still_reported(self, caplog):
+        dyn = LiquidityMarker(_small_heatmap_config(marker_threshold=10), EventBus())
+        dyn._last_mid_price = 3300.0
+        with caplog.at_level(
+            logging.INFO, logger="booksmart.indicators.liquidity.dynamics"
+        ):
+            dyn._flush_window({}, {}, _now(), [], "ESU6", 60.0)
+
+        record = [r for r in caplog.records if r.msg == "liquidity.window_flush"][-1]
+        assert record.accumulator_count == 0
+        assert record.gross_impact == 0
+        assert record.markers_emitted == 0

@@ -241,9 +241,22 @@ class LiquidityMarker:
 
         threshold = self.config.marker_threshold
 
+        # #121 census. The loop below `continue`s past every sub-threshold level
+        # and leaves no trace, so a silent window is indistinguishable from an
+        # empty one from outside the process. Recording the accumulator count,
+        # the gross and net impact and the emitted/suppressed split separates
+        # "no depth reached the book" from "depth arrived but sat under the
+        # threshold" — which is the question #121 is stuck on, with ES running
+        # marker_threshold 500 against GC's 10.
+        accumulator_count = len(self._accumulators)
+        gross_impact = sum(abs(acc.net_impact) for acc in self._accumulators.values())
+        net_impact = sum(acc.net_impact for acc in self._accumulators.values())
+        markers_emitted = 0
+
         for price, acc in self._accumulators.items():
             if abs(acc.net_impact) < threshold:
                 continue
+            markers_emitted += 1
 
             vol_before = self._window_bid.get(price, 0) + self._window_ask.get(price, 0)
             vol_after = bid_levels.get(price, 0) + ask_levels.get(price, 0)
@@ -318,6 +331,23 @@ class LiquidityMarker:
                     sample_count=mbo_add + mbo_del + mbo_mod,
                 )
             )
+
+        logger.info(
+            "liquidity.window_flush",
+            extra={
+                "instrument": instrument,
+                "accumulator_count": accumulator_count,
+                "gross_impact": gross_impact,
+                "net_impact": net_impact,
+                "markers_emitted": markers_emitted,
+                "suppressed_by_threshold": accumulator_count - markers_emitted,
+                "marker_threshold": threshold,
+                "window_seconds": window_seconds,
+                "mbo_add_count": mbo_add,
+                "mbo_delete_count": mbo_del,
+                "mbo_modify_count": mbo_mod,
+            },
+        )
 
         self._accumulators.clear()
         self._window_bid = dict(bid_levels)
