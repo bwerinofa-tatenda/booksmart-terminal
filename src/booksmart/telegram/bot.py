@@ -301,7 +301,12 @@ class BookSmartBot:
         await self._send_to_topic(thread_id, text)
 
     async def _send_to_topic(
-        self, thread_id: int | None, text: str | TelegramMessage, parse_mode: str | None = None
+        self,
+        thread_id: int | None,
+        text: str | TelegramMessage,
+        parse_mode: str | None = None,
+        *,
+        allow_in_observe: bool = False,
     ) -> bool:
         """Send to a topic thread, retrying transient network failures.
 
@@ -310,10 +315,17 @@ class BookSmartBot:
         instead of assuming delivery succeeded.
 
         Two outbound suppressions live here (the single send choke point):
-        ``mode == "observe"`` drops every send; a ``None`` ``thread_id`` (category
-        absent from the delivery whitelist) drops that category's send.
+        ``mode == "observe"`` drops every send *except* those a caller marks
+        ``allow_in_observe``; a ``None`` ``thread_id`` (category absent from the
+        delivery whitelist) drops that category's send.
+
+        ``allow_in_observe`` is granted per CALL SITE, not per thread id: News and
+        Monitoring are shared topics, so an id-keyed allow-set could match a
+        category it was never meant to release. Only the brief broadcasters set
+        it — an observe-mode product publishes its briefs and stays silent on
+        everything else, shadow signals included.
         """
-        if self.mode == "observe":
+        if self.mode == "observe" and not allow_in_observe:
             return False
         if thread_id is None:
             logger.debug("Suppressed send: category absent from delivery whitelist")
@@ -648,13 +660,15 @@ class BookSmartBot:
         await self._send_to_topic(self.uoa_thread_id, text)
 
     async def broadcast_brief_alert(self, text: str | TelegramMessage) -> None:
-        await self._send_to_topic(self.briefs_thread_id, text)
+        await self._send_to_topic(self.briefs_thread_id, text, allow_in_observe=True)
 
     async def broadcast_brief(self, text: str | TelegramMessage) -> bool:
         if isinstance(text, TelegramMessage):
-            return await self._send_to_topic(self.briefs_thread_id, text)
+            return await self._send_to_topic(self.briefs_thread_id, text, allow_in_observe=True)
         return await self._send_to_topic(
-            self.briefs_thread_id, format_brief_message(text, title=self.brief_title)
+            self.briefs_thread_id,
+            format_brief_message(text, title=self.brief_title),
+            allow_in_observe=True,
         )
 
     async def broadcast_news(self, text: str | TelegramMessage) -> None:

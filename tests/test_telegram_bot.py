@@ -315,7 +315,7 @@ async def test_broadcast_brief_alert_routes_to_briefs_thread():
 
     await bot.broadcast_brief_alert("MARKET BRIEF ALERT")
 
-    bot._send_to_topic.assert_awaited_once_with(3, "MARKET BRIEF ALERT")
+    bot._send_to_topic.assert_awaited_once_with(3, "MARKET BRIEF ALERT", allow_in_observe=True)
 
 
 @pytest.mark.asyncio
@@ -332,3 +332,98 @@ async def test_broadcast_brief_formats_markdown_for_briefs_thread():
     assert "<b>GOLD MARKET BRIEF</b>" in text
     assert "<b>PRIMARY HYPOTHESIS</b>" in text
     assert "## PRIMARY HYPOTHESIS" not in text
+
+
+# ── observe mode: briefs are the one category that survives ──────────────────
+#
+# ES and NQ run mode="observe", which suppressed EVERY outbound send at the
+# single choke point, so both products generated briefs nobody ever saw. The
+# exemption is granted per call site, not per thread id: News and Monitoring are
+# shared topics, so a thread-id allow-set could match a category it was never
+# meant to let through.
+
+
+@pytest.mark.asyncio
+async def test_observe_mode_delivers_briefs():
+    bot = BookSmartBot(
+        token="token",
+        group_id="-1003872663727",
+        briefs_thread_id=3,
+        mode="observe",
+    )
+    bot._bot = AsyncMock()
+
+    delivered = await bot.broadcast_brief("15/05/26: NY6\n\n## PRIMARY HYPOTHESIS\nCompression.")
+
+    assert delivered is True
+    bot._bot.send_message.assert_awaited_once()
+    assert bot._bot.send_message.await_args.kwargs["message_thread_id"] == 3
+
+
+@pytest.mark.asyncio
+async def test_observe_mode_delivers_brief_alerts():
+    bot = BookSmartBot(
+        token="token",
+        group_id="-1003872663727",
+        briefs_thread_id=3,
+        mode="observe",
+    )
+    bot._bot = AsyncMock()
+
+    await bot.broadcast_brief_alert("MARKET BRIEF ALERT")
+
+    bot._bot.send_message.assert_awaited_once()
+    assert bot._bot.send_message.await_args.kwargs["text"] == "MARKET BRIEF ALERT"
+
+
+@pytest.mark.asyncio
+async def test_observe_mode_still_suppresses_signals():
+    bot = BookSmartBot(
+        token="token",
+        group_id="-1003872663727",
+        briefs_thread_id=3,
+        signals_thread_id=7,
+        mode="observe",
+    )
+    bot._bot = AsyncMock()
+
+    await bot.broadcast_signal("LONG GC 3421.5")
+
+    bot._bot.send_message.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_observe_mode_exempts_the_call_site_not_the_briefs_thread():
+    """broadcast_to_all_threads targets the briefs thread too, and must stay silent.
+
+    The exemption belongs to the brief broadcasters. Anything else addressing
+    thread 3 is not a brief and does not inherit it.
+    """
+    bot = BookSmartBot(
+        token="token",
+        group_id="-1003872663727",
+        briefs_thread_id=3,
+        signals_thread_id=7,
+        mode="observe",
+    )
+    bot._bot = AsyncMock()
+
+    await bot.broadcast_to_all_threads("STARTUP NOTICE")
+
+    bot._bot.send_message.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_live_mode_delivers_signals_unchanged():
+    bot = BookSmartBot(
+        token="token",
+        group_id="-1003872663727",
+        signals_thread_id=7,
+        mode="live",
+    )
+    bot._bot = AsyncMock()
+
+    await bot.broadcast_signal("LONG GC 3421.5")
+
+    bot._bot.send_message.assert_awaited_once()
+    assert bot._bot.send_message.await_args.kwargs["message_thread_id"] == 7
