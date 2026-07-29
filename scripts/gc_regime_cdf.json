@@ -1,0 +1,576 @@
+{
+  "meta": {
+    "generated_utc": "2026-07-11T20:57:36Z",
+    "consumed_by": "src/booksmart/products/gc.py H3 entry-distance gate (5m drift rung), which cites this file by name. The GC ladder rungs it also seeded were superseded at the short end by cfee48a (#129, 2026-07-28); that re-seed deliberately did NOT re-anchor the gate.",
+    "instrument_root": "GC",
+    "front_month_contract": "GCQ6",
+    "roll_handling": "single volume-resolved contract over the whole window (BarRepository.load_front_month_range); no stitching",
+    "window_start_utc": "2026-05-11T20:59:00+00:00",
+    "window_end_utc": "2026-07-10T20:59:00+00:00",
+    "first_bar_utc": "2026-05-11T22:01:00+00:00",
+    "last_bar_utc": "2026-07-10T20:59:00+00:00",
+    "lookback_days": 60,
+    "bar_count": 56072
+  },
+  "windows": {
+    "5m": {
+      "seconds": 300,
+      "n_samples": 53657,
+      "displacement": {
+        "anchor_percentiles": {
+          "p97.7": 10.4,
+          "p99.7": 19.7
+        },
+        "grid": {
+          "p50": 2.0,
+          "p60": 2.6,
+          "p70": 3.3,
+          "p80": 4.3,
+          "p90": 6.1,
+          "p95": 8.0,
+          "p99": 13.5
+        }
+      },
+      "range": {
+        "anchor_percentiles": {
+          "p97.7": 16.3,
+          "p99.7": 28.9
+        },
+        "grid": {
+          "p50": 5.0,
+          "p60": 5.8,
+          "p70": 6.7,
+          "p80": 8.0,
+          "p90": 10.3,
+          "p95": 12.8,
+          "p99": 20.7
+        }
+      },
+      "current_price_rungs": {
+        "drift": 10.0,
+        "trend": 20.0
+      },
+      "price_rung_pct_rank": {
+        "drift": 97.49,
+        "trend": 99.72
+      },
+      "current_vol_rungs": {
+        "elevated": 15.0,
+        "expanded": 28.0
+      },
+      "vol_rung_pct_rank": {
+        "elevated": 97.03,
+        "expanded": 99.67
+      },
+      "implied_label_freq": {
+        "price": {
+          "BALANCED": 0.9741,
+          "DRIFT": 0.0231,
+          "TRENDING": 0.0029
+        },
+        "vol": {
+          "QUIET": 0.9697,
+          "ELEVATED": 0.027,
+          "EXPANDED": 0.0033
+        }
+      }
+    },
+    "10m": {
+      "seconds": 600,
+      "n_samples": 53393,
+      "displacement": {
+        "anchor_percentiles": {
+          "p93.8": 10.4,
+          "p99.2": 20.4
+        },
+        "grid": {
+          "p50": 2.9,
+          "p60": 3.7,
+          "p70": 4.6,
+          "p80": 6.0,
+          "p90": 8.5,
+          "p95": 11.2,
+          "p99": 19.4
+        }
+      },
+      "range": {
+        "anchor_percentiles": {
+          "p93.8": 16.3,
+          "p99.2": 29.4864
+        },
+        "grid": {
+          "p50": 7.0,
+          "p60": 8.0,
+          "p70": 9.2,
+          "p80": 10.9,
+          "p90": 13.9,
+          "p95": 17.5,
+          "p99": 27.8
+        }
+      },
+      "current_price_rungs": {
+        "drift": 10.0,
+        "trend": 20.0
+      },
+      "price_rung_pct_rank": {
+        "drift": 93.27,
+        "trend": 99.14
+      },
+      "current_vol_rungs": {
+        "elevated": 15.0,
+        "expanded": 28.0
+      },
+      "vol_rung_pct_rank": {
+        "elevated": 92.03,
+        "expanded": 99.03
+      },
+      "implied_label_freq": {
+        "price": {
+          "BALANCED": 0.9309,
+          "DRIFT": 0.0603,
+          "TRENDING": 0.0088
+        },
+        "vol": {
+          "QUIET": 0.9184,
+          "ELEVATED": 0.0717,
+          "EXPANDED": 0.0099
+        }
+      }
+    },
+    "15m": {
+      "seconds": 900,
+      "n_samples": 53191,
+      "displacement": {
+        "anchor_percentiles": {
+          "p89.9": 10.4,
+          "p98.4": 20.5
+        },
+        "grid": {
+          "p50": 3.5,
+          "p60": 4.4,
+          "p70": 5.6,
+          "p80": 7.3,
+          "p90": 10.4,
+          "p95": 14.0,
+          "p99": 23.8
+        }
+      },
+      "range": {
+        "anchor_percentiles": {
+          "p89.9": 16.9,
+          "p98.4": 30.196
+        },
+        "grid": {
+          "p50": 8.5,
+          "p60": 9.7,
+          "p70": 11.1,
+          "p80": 13.2,
+          "p90": 17.0,
+          "p95": 21.6,
+          "p99": 33.5
+        }
+      },
+      "current_price_rungs": {
+        "drift": 10.0,
+        "trend": 20.0
+      },
+      "price_rung_pct_rank": {
+        "drift": 89.18,
+        "trend": 98.27
+      },
+      "current_vol_rungs": {
+        "elevated": 15.0,
+        "expanded": 28.0
+      },
+      "vol_rung_pct_rank": {
+        "elevated": 85.95,
+        "expanded": 97.95
+      },
+      "implied_label_freq": {
+        "price": {
+          "BALANCED": 0.8894,
+          "DRIFT": 0.093,
+          "TRENDING": 0.0176
+        },
+        "vol": {
+          "QUIET": 0.8568,
+          "ELEVATED": 0.1225,
+          "EXPANDED": 0.0207
+        }
+      }
+    },
+    "30m": {
+      "seconds": 1800,
+      "n_samples": 52622,
+      "displacement": {
+        "anchor_percentiles": {
+          "p95.5": 20.6,
+          "p98.7": 31.4
+        },
+        "grid": {
+          "p50": 4.9,
+          "p60": 6.3,
+          "p70": 8.0,
+          "p80": 10.3,
+          "p90": 14.7,
+          "p95": 19.8,
+          "p99": 34.4
+        }
+      },
+      "range": {
+        "anchor_percentiles": {
+          "p95.5": 31.5,
+          "p98.7": 44.2
+        },
+        "grid": {
+          "p50": 11.9,
+          "p60": 13.5,
+          "p70": 15.5,
+          "p80": 18.4,
+          "p90": 24.5,
+          "p95": 30.5,
+          "p99": 46.0
+        }
+      },
+      "current_price_rungs": {
+        "drift": 20.0,
+        "trend": 30.0
+      },
+      "price_rung_pct_rank": {
+        "drift": 95.14,
+        "trend": 98.53
+      },
+      "current_vol_rungs": {
+        "elevated": 30.0,
+        "expanded": 45.0
+      },
+      "vol_rung_pct_rank": {
+        "elevated": 94.68,
+        "expanded": 98.8
+      },
+      "implied_label_freq": {
+        "price": {
+          "BALANCED": 0.9509,
+          "DRIFT": 0.0344,
+          "TRENDING": 0.0148
+        },
+        "vol": {
+          "QUIET": 0.946,
+          "ELEVATED": 0.0418,
+          "EXPANDED": 0.0121
+        }
+      }
+    },
+    "1h": {
+      "seconds": 3600,
+      "n_samples": 51488,
+      "displacement": {
+        "anchor_percentiles": {
+          "p89.7": 20.6,
+          "p95.7": 30.8
+        },
+        "grid": {
+          "p50": 7.0,
+          "p60": 8.9,
+          "p70": 11.3,
+          "p80": 14.7,
+          "p90": 20.8,
+          "p95": 29.0,
+          "p99": 51.413
+        }
+      },
+      "range": {
+        "anchor_percentiles": {
+          "p89.7": 34.1,
+          "p95.7": 45.9
+        },
+        "grid": {
+          "p50": 17.0,
+          "p60": 19.3,
+          "p70": 22.2,
+          "p80": 26.9,
+          "p90": 34.4,
+          "p95": 43.565,
+          "p99": 67.3
+        }
+      },
+      "current_price_rungs": {
+        "drift": 20.0,
+        "trend": 30.0
+      },
+      "price_rung_pct_rank": {
+        "drift": 89.1,
+        "trend": 95.42
+      },
+      "current_vol_rungs": {
+        "elevated": 30.0,
+        "expanded": 45.0
+      },
+      "vol_rung_pct_rank": {
+        "elevated": 84.93,
+        "expanded": 95.4
+      },
+      "implied_label_freq": {
+        "price": {
+          "BALANCED": 0.8899,
+          "DRIFT": 0.0638,
+          "TRENDING": 0.0463
+        },
+        "vol": {
+          "QUIET": 0.8482,
+          "ELEVATED": 0.1055,
+          "EXPANDED": 0.0463
+        }
+      }
+    },
+    "4h": {
+      "seconds": 14400,
+      "n_samples": 49455,
+      "displacement": {
+        "anchor_percentiles": {
+          "p78.6": 30.6,
+          "p91.2": 46.2
+        },
+        "grid": {
+          "p50": 14.6,
+          "p60": 18.7,
+          "p70": 24.3,
+          "p80": 31.8,
+          "p90": 43.7,
+          "p95": 56.3,
+          "p99": 98.4
+        }
+      },
+      "range": {
+        "anchor_percentiles": {
+          "p78.6": 54.4,
+          "p91.2": 69.8
+        },
+        "grid": {
+          "p50": 35.2,
+          "p60": 40.7,
+          "p70": 46.2,
+          "p80": 55.6,
+          "p90": 66.6,
+          "p95": 83.8,
+          "p99": 123.976
+        }
+      },
+      "current_price_rungs": {
+        "drift": 30.0,
+        "trend": 45.0
+      },
+      "price_rung_pct_rank": {
+        "drift": 77.93,
+        "trend": 90.65
+      },
+      "current_vol_rungs": {
+        "elevated": 55.0,
+        "expanded": 70.0
+      },
+      "vol_rung_pct_rank": {
+        "elevated": 79.43,
+        "expanded": 91.32
+      },
+      "implied_label_freq": {
+        "price": {
+          "BALANCED": 0.7783,
+          "DRIFT": 0.1278,
+          "TRENDING": 0.0939
+        },
+        "vol": {
+          "QUIET": 0.7911,
+          "ELEVATED": 0.1219,
+          "EXPANDED": 0.087
+        }
+      }
+    },
+    "8h": {
+      "seconds": 28800,
+      "n_samples": 47364,
+      "displacement": {
+        "anchor_percentiles": {
+          "p61.6": 30.7,
+          "p86.3": 56.2
+        },
+        "grid": {
+          "p50": 22.8,
+          "p60": 29.5,
+          "p70": 38.0,
+          "p80": 48.1,
+          "p90": 63.4,
+          "p95": 79.7,
+          "p99": 127.4
+        }
+      },
+      "range": {
+        "anchor_percentiles": {
+          "p61.6": 59.4,
+          "p86.3": 87.4
+        },
+        "grid": {
+          "p50": 53.5,
+          "p60": 58.5,
+          "p70": 65.3,
+          "p80": 77.3,
+          "p90": 93.7,
+          "p95": 115.8,
+          "p99": 166.2
+        }
+      },
+      "current_price_rungs": {
+        "drift": 30.0,
+        "trend": 55.0
+      },
+      "price_rung_pct_rank": {
+        "drift": 60.78,
+        "trend": 85.5
+      },
+      "current_vol_rungs": {
+        "elevated": 55.0,
+        "expanded": 85.0
+      },
+      "vol_rung_pct_rank": {
+        "elevated": 52.23,
+        "expanded": 84.33
+      },
+      "implied_label_freq": {
+        "price": {
+          "BALANCED": 0.6062,
+          "DRIFT": 0.2482,
+          "TRENDING": 0.1456
+        },
+        "vol": {
+          "QUIET": 0.5178,
+          "ELEVATED": 0.3253,
+          "EXPANDED": 0.1569
+        }
+      }
+    },
+    "12h": {
+      "seconds": 43200,
+      "n_samples": 45396,
+      "displacement": {
+        "anchor_percentiles": {
+          "p63.4": 41.3,
+          "p87.2": 72.0
+        },
+        "grid": {
+          "p50": 30.3,
+          "p60": 38.0,
+          "p70": 48.2,
+          "p80": 60.6,
+          "p90": 79.3,
+          "p95": 99.8,
+          "p99": 129.4
+        }
+      },
+      "range": {
+        "anchor_percentiles": {
+          "p63.4": 77.4,
+          "p87.2": 107.8
+        },
+        "grid": {
+          "p50": 65.7,
+          "p60": 73.6,
+          "p70": 86.8,
+          "p80": 95.3,
+          "p90": 115.8,
+          "p95": 145.825,
+          "p99": 170.7
+        }
+      },
+      "current_price_rungs": {
+        "drift": 40.0,
+        "trend": 70.0
+      },
+      "price_rung_pct_rank": {
+        "drift": 62.19,
+        "trend": 86.13
+      },
+      "current_vol_rungs": {
+        "elevated": 75.0,
+        "expanded": 105.0
+      },
+      "vol_rung_pct_rank": {
+        "elevated": 61.37,
+        "expanded": 85.69
+      },
+      "implied_label_freq": {
+        "price": {
+          "BALANCED": 0.6211,
+          "DRIFT": 0.2397,
+          "TRENDING": 0.1392
+        },
+        "vol": {
+          "QUIET": 0.6136,
+          "ELEVATED": 0.2424,
+          "EXPANDED": 0.1439
+        }
+      }
+    },
+    "24h": {
+      "seconds": 86400,
+      "n_samples": 42591,
+      "displacement": {
+        "anchor_percentiles": {
+          "p63": 63.5,
+          "p85.5": 109.8
+        },
+        "grid": {
+          "p50": 45.8,
+          "p60": 58.5,
+          "p70": 74.9,
+          "p80": 95.4,
+          "p90": 125.8,
+          "p95": 144.6,
+          "p99": 174.61
+        }
+      },
+      "range": {
+        "anchor_percentiles": {
+          "p63": 118.0,
+          "p85.5": 163.3
+        },
+        "grid": {
+          "p50": 102.9,
+          "p60": 113.4,
+          "p70": 128.8,
+          "p80": 151.7,
+          "p90": 168.7,
+          "p95": 194.4,
+          "p99": 206.5
+        }
+      },
+      "current_price_rungs": {
+        "drift": 60.0,
+        "trend": 105.0
+      },
+      "price_rung_pct_rank": {
+        "drift": 60.95,
+        "trend": 83.85
+      },
+      "current_vol_rungs": {
+        "elevated": 115.0,
+        "expanded": 160.0
+      },
+      "vol_rung_pct_rank": {
+        "elevated": 61.43,
+        "expanded": 84.96
+      },
+      "implied_label_freq": {
+        "price": {
+          "BALANCED": 0.6089,
+          "DRIFT": 0.2292,
+          "TRENDING": 0.1619
+        },
+        "vol": {
+          "QUIET": 0.6143,
+          "ELEVATED": 0.2353,
+          "EXPANDED": 0.1504
+        }
+      }
+    }
+  },
+  "anomalies": []
+}

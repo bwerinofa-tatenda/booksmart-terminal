@@ -1,0 +1,324 @@
+{
+  "meta": {
+    "generated_utc": "2026-07-14T22:51:41Z",
+    "consumed_by": "da10c4f (ES/NQ empirical seed ladders) and 080325b (H3 entry-distance gate in src/booksmart/products/es.py). Ladder short end superseded by cfee48a (#129, 2026-07-28); the gate was deliberately not re-anchored.",
+    "instrument_root": "ES",
+    "front_month_contract": "ESU6",
+    "roll_handling": "single volume-resolved contract over the whole window (BarRepository.load_front_month_range); no stitching",
+    "window_start_utc": "2026-06-14T22:47:00+00:00",
+    "window_end_utc": "2026-07-14T22:47:00+00:00",
+    "first_bar_utc": "2026-06-14T22:47:00+00:00",
+    "last_bar_utc": "2026-07-14T22:47:00+00:00",
+    "lookback_days": 30,
+    "bar_count": 29881
+  },
+  "windows": {
+    "5m": {
+      "seconds": 300,
+      "n_samples": 29766,
+      "displacement": {
+        "anchor_percentiles": {
+          "p97.7": 10.25,
+          "p99.7": 20.6762
+        },
+        "grid": {
+          "p50": 1.75,
+          "p60": 2.25,
+          "p70": 2.75,
+          "p80": 3.75,
+          "p90": 5.5,
+          "p95": 7.5,
+          "p99": 13.75
+        }
+      },
+      "range": {
+        "anchor_percentiles": {
+          "p97.7": 17.5,
+          "p99.7": 31.25
+        },
+        "grid": {
+          "p50": 4.25,
+          "p60": 5.0,
+          "p70": 6.0,
+          "p80": 7.25,
+          "p90": 10.0,
+          "p95": 13.25,
+          "p99": 22.25
+        }
+      }
+    },
+    "10m": {
+      "seconds": 600,
+      "n_samples": 29651,
+      "displacement": {
+        "anchor_percentiles": {
+          "p93.8": 9.5,
+          "p99.2": 20.75
+        },
+        "grid": {
+          "p50": 2.5,
+          "p60": 3.0,
+          "p70": 4.0,
+          "p80": 5.25,
+          "p90": 7.5,
+          "p95": 10.5,
+          "p99": 19.0
+        }
+      },
+      "range": {
+        "anchor_percentiles": {
+          "p93.8": 16.75,
+          "p99.2": 31.75
+        },
+        "grid": {
+          "p50": 5.75,
+          "p60": 6.75,
+          "p70": 8.0,
+          "p80": 10.0,
+          "p90": 14.0,
+          "p95": 18.0,
+          "p99": 29.75
+        }
+      }
+    },
+    "15m": {
+      "seconds": 900,
+      "n_samples": 29536,
+      "displacement": {
+        "anchor_percentiles": {
+          "p89.9": 9.25,
+          "p98.4": 20.0
+        },
+        "grid": {
+          "p50": 3.0,
+          "p60": 3.75,
+          "p70": 4.75,
+          "p80": 6.25,
+          "p90": 9.25,
+          "p95": 12.75,
+          "p99": 24.0
+        }
+      },
+      "range": {
+        "anchor_percentiles": {
+          "p89.9": 17.0,
+          "p98.4": 31.25
+        },
+        "grid": {
+          "p50": 7.0,
+          "p60": 8.25,
+          "p70": 9.75,
+          "p80": 12.25,
+          "p90": 17.0,
+          "p95": 21.5,
+          "p99": 36.5
+        }
+      }
+    },
+    "30m": {
+      "seconds": 1800,
+      "n_samples": 29191,
+      "displacement": {
+        "anchor_percentiles": {
+          "p95.5": 18.5,
+          "p98.7": 30.75
+        },
+        "grid": {
+          "p50": 4.0,
+          "p60": 5.25,
+          "p70": 6.75,
+          "p80": 9.0,
+          "p90": 13.0,
+          "p95": 17.75,
+          "p99": 34.25
+        }
+      },
+      "range": {
+        "anchor_percentiles": {
+          "p95.5": 30.5,
+          "p98.7": 50.5
+        },
+        "grid": {
+          "p50": 10.0,
+          "p60": 11.5,
+          "p70": 13.75,
+          "p80": 17.25,
+          "p90": 23.0,
+          "p95": 29.5,
+          "p99": 53.275
+        }
+      }
+    },
+    "1h": {
+      "seconds": 3600,
+      "n_samples": 28514,
+      "displacement": {
+        "anchor_percentiles": {
+          "p89.7": 19.25,
+          "p95.7": 27.0
+        },
+        "grid": {
+          "p50": 5.75,
+          "p60": 7.5,
+          "p70": 9.75,
+          "p80": 13.0,
+          "p90": 19.5,
+          "p95": 25.5,
+          "p99": 46.7175
+        }
+      },
+      "range": {
+        "anchor_percentiles": {
+          "p89.7": 32.5,
+          "p95.7": 46.0
+        },
+        "grid": {
+          "p50": 14.25,
+          "p60": 16.75,
+          "p70": 19.75,
+          "p80": 24.25,
+          "p90": 32.75,
+          "p95": 43.25,
+          "p99": 72.0
+        }
+      }
+    },
+    "4h": {
+      "seconds": 14400,
+      "n_samples": 27661,
+      "displacement": {
+        "anchor_percentiles": {
+          "p78.6": 24.0,
+          "p91.2": 38.0
+        },
+        "grid": {
+          "p50": 12.5,
+          "p60": 15.5,
+          "p70": 19.25,
+          "p80": 25.25,
+          "p90": 35.75,
+          "p95": 49.75,
+          "p99": 71.75
+        }
+      },
+      "range": {
+        "anchor_percentiles": {
+          "p78.6": 48.75,
+          "p91.2": 72.0
+        },
+        "grid": {
+          "p50": 29.0,
+          "p60": 33.75,
+          "p70": 39.5,
+          "p80": 50.5,
+          "p90": 69.75,
+          "p95": 80.25,
+          "p99": 105.5
+        }
+      }
+    },
+    "8h": {
+      "seconds": 28800,
+      "n_samples": 26461,
+      "displacement": {
+        "anchor_percentiles": {
+          "p61.6": 22.75,
+          "p86.3": 41.5
+        },
+        "grid": {
+          "p50": 17.25,
+          "p60": 22.0,
+          "p70": 28.25,
+          "p80": 35.0,
+          "p90": 46.0,
+          "p95": 55.0,
+          "p99": 83.6
+        }
+      },
+      "range": {
+        "anchor_percentiles": {
+          "p61.6": 50.75,
+          "p86.3": 79.5
+        },
+        "grid": {
+          "p50": 42.0,
+          "p60": 50.5,
+          "p70": 58.75,
+          "p80": 72.0,
+          "p90": 89.0,
+          "p95": 99.5,
+          "p99": 121.0
+        }
+      }
+    },
+    "12h": {
+      "seconds": 43200,
+      "n_samples": 25261,
+      "displacement": {
+        "anchor_percentiles": {
+          "p63.4": 31.25,
+          "p87.2": 48.0
+        },
+        "grid": {
+          "p50": 23.25,
+          "p60": 29.25,
+          "p70": 35.0,
+          "p80": 41.5,
+          "p90": 52.0,
+          "p95": 63.75,
+          "p99": 95.85
+        }
+      },
+      "range": {
+        "anchor_percentiles": {
+          "p63.4": 69.5,
+          "p87.2": 96.0
+        },
+        "grid": {
+          "p50": 58.0,
+          "p60": 67.0,
+          "p70": 73.25,
+          "p80": 82.5,
+          "p90": 99.5,
+          "p95": 114.25,
+          "p99": 132.0
+        }
+      }
+    },
+    "24h": {
+      "seconds": 86400,
+      "n_samples": 22981,
+      "displacement": {
+        "anchor_percentiles": {
+          "p63": 39.75,
+          "p85.5": 64.75
+        },
+        "grid": {
+          "p50": 32.0,
+          "p60": 37.75,
+          "p70": 45.25,
+          "p80": 56.5,
+          "p90": 74.5,
+          "p95": 95.25,
+          "p99": 123.25
+        }
+      },
+      "range": {
+        "anchor_percentiles": {
+          "p63": 92.25,
+          "p85.5": 118.5
+        },
+        "grid": {
+          "p50": 82.25,
+          "p60": 92.25,
+          "p70": 102.0,
+          "p80": 114.25,
+          "p90": 132.0,
+          "p95": 140.25,
+          "p99": 177.5
+        }
+      }
+    }
+  },
+  "anomalies": []
+}

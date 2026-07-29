@@ -339,6 +339,12 @@ def main() -> int:
     out_path = Path(__file__).with_name(f"{root.lower()}_regime_cdf.json")
     result = {
         "meta": {
+            # Dated by construction. These files are not read at runtime — they are
+            # the recorded provenance for ladder rungs and for the H3 entry-distance
+            # gates in products/{gc,es,nq}.py, which cite them by filename. A run
+            # that produced no date left the next reader unable to tell a current
+            # calibration from a superseded one.
+            "generated_utc": datetime.now(timezone.utc).isoformat(),
             "instrument_root": root,
             "front_month_contract": instrument,
             "roll_handling": (
