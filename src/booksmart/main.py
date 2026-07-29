@@ -5603,6 +5603,14 @@ async def main() -> None:
     logger.info("BookSmart is LIVE")
 
     # ── 15. Main processing loop ────────────────────────────────────────────
+    # #68/D147: the ES consumer was measured taking ZERO events for seven
+    # minutes while the loop stayed alive, so the queue filled at the full
+    # arrival rate until NATS shed the client. The watchdog names the await
+    # holding it — the one thing the counters could not say.
+    from .monitoring.consumer_stall import FeedConsumerWatchdog
+
+    feed_watchdog = FeedConsumerWatchdog()
+
     async def process_feed():
         """Main feed processing loop — routes events to indicators."""
         from .core.types import BBOEvent, OrderBookEvent, OrderBookSnapshot, TradeEvent
@@ -5668,10 +5676,17 @@ async def main() -> None:
 
         while True:
             if not market_data_allowed():
+                # A closed market is not a stall — measured queue depth while
+                # the gate is CLOSED averages 11.4, against 7446 while OPEN.
+                feed_watchdog.tick()
                 await asyncio.sleep(1)
                 continue
 
             async for event in stream_with_idle_ticks():
+                # Before the body, so a stall duration is time spent in the
+                # body — `stream_with_idle_ticks` yields None every 1 s, so
+                # this ticks at >= 1 Hz even on a silent tape.
+                feed_watchdog.tick()
                 try:
                     if not market_data_allowed():
                         break
@@ -5783,6 +5798,7 @@ async def main() -> None:
             pass
 
     feed_task = asyncio.create_task(process_feed())
+    feed_watchdog_task = asyncio.create_task(feed_watchdog.watch(feed_task))
     market_hours_task = asyncio.create_task(market_hours_feed_supervisor())
     # session_monitor detects 4-session (ASIA/SYDNEY/LONDON/NEW_YORK) transitions:
     # it captures the previous-session recap, resets the delta session CVD, and
@@ -5879,6 +5895,7 @@ async def main() -> None:
     finally:
         logger.info("Shutting down...")
         feed_task.cancel()
+        feed_watchdog_task.cancel()
         market_hours_task.cancel()
         session_monitor_task.cancel()
         liquidity_task.cancel()
