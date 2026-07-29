@@ -279,6 +279,87 @@ class ReplaySeeder:
         )
         return stats
 
+    async def reseed_svi(self, now: datetime) -> int:
+        """Re-warm the SVI tracker after the daily session reset.
+
+        ``reset_session()`` zeroes ``_total_buckets_completed``, and the gate that
+        defers the specialist wants ``warm_up_buckets`` buckets back — 20 x
+        ``bucket_volume`` contracts, i.e. 10k on GC, 30k on NQ, 80k on ES. ES
+        closes 1-2 buckets/hour overnight, so without this the reset leaves it
+        warm-up gated from the 18:00 ET reopen through most of the European
+        session on a perfect feed. Replaying the tape the reset just discarded
+        restores the warm-up at once.
+
+        This is not new behaviour: it is the same volume-anchored replay startup
+        already runs (``_seed_trade_indicators``), which deliberately reaches back
+        across a session boundary for SVI — only the volume profile is gated on
+        the session open. The daily reset was simply missing the call.
+
+        SVI alone is touched. Delta, absorption and the volume profile were not
+        reset and would double-count.
+        """
+        svi = getattr(self._bundle, "svi", None)
+        if svi is None:
+            return 0
+
+        now_utc = _coerce_utc(now)
+        instrument = await self._resolve_instrument()
+        if instrument is None:
+            logger.warning("svi_reseed.skipped reason=instrument_unavailable")
+            return 0
+
+        lookback_hours = int(getattr(self._settings, "seed_delta_hours", 8))
+        cutoff = await self._compute_svi_cutoff(
+            instrument,
+            now_utc - timedelta(hours=lookback_hours),
+            now_utc,
+            end_inclusive=False,
+        )
+        if cutoff is None:
+            logger.warning(
+                "svi_reseed.no_tape instrument=%s lookback_hours=%d",
+                instrument,
+                lookback_hours,
+            )
+            return 0
+
+        # The indicator output handlers and the delta tracker read SEEDING_ACTIVE
+        # directly; without it this replay would broadcast and persist every
+        # bucket close as though it had just happened live.
+        runtime_flags.set_seeding_active(True)
+        trades = 0
+        try:
+            async for row in self._iter_trade_rows(
+                instrument=instrument,
+                start_ts=cutoff,
+                end_ts=now_utc,
+                end_inclusive=False,
+            ):
+                await svi.on_trade(
+                    TradeEvent(
+                        instrument=row.instrument,
+                        exchange_timestamp=_coerce_utc(row.ts),
+                        price=float(row.price),
+                        volume=int(row.volume),
+                        side=_trade_side_from_db(row.side),
+                        trade_id=str(row.trade_id),
+                    )
+                )
+                trades += 1
+        finally:
+            runtime_flags.set_seeding_active(False)
+
+        state = await svi.get_current_state(instrument)
+        buckets = int(state.get("buckets_completed", 0))
+        logger.info(
+            "svi_reseed.complete instrument=%s trades=%d buckets=%d cutoff=%s",
+            instrument,
+            trades,
+            buckets,
+            cutoff.isoformat(),
+        )
+        return buckets
+
     async def _seed_large_trades(self, instrument: str) -> int:
         tracker = getattr(self._bundle, "large_trades", None)
         if tracker is None:

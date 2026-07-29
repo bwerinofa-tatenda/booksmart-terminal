@@ -989,3 +989,159 @@ async def test_seed_oi_baseline_uses_collision_free_symbol_key():
     )
 
     assert snapshot["oi_coverage"] == 1.0
+
+
+# ── reseed_svi: the daily 21/22 UTC reset used to wipe SVI with no re-warm ────
+# D134 / #68. reset_session() zeroes _total_buckets_completed, and nothing put it
+# back, so every product re-entered the 18:00 ET reopen warm-up gated. ES needs
+# warm_up_buckets * bucket_volume = 80k contracts at 1-2 buckets/hour overnight,
+# i.e. 10-20h — gated by construction on a perfect feed, which is why this looked
+# like a feed defect for three re-rootings.
+
+
+async def test_reseed_svi_restores_the_warmup_the_daily_reset_wiped():
+    engine, session_factory = await _make_session_factory()
+    try:
+        trade_rows, _expected = _build_trade_rows(NOW)
+        await _insert_trade_rows(session_factory, trade_rows)
+
+        event_bus = EventBus()
+        bundle, _fake_writer, _fake_bot = _build_bundle(event_bus)
+        seeder = ReplaySeeder(
+            session_factory,
+            bundle,
+            SimpleNamespace(active_instrument=f"{INSTRUMENT}:COMEX", seed_delta_hours=8),
+        )
+
+        await seeder.seed(NOW)
+        warm = await bundle.svi.get_current_state(INSTRUMENT)
+        assert warm["buckets_completed"] >= bundle.svi.config.warm_up_buckets
+
+        # The 21:00/22:00 UTC cron wipe.
+        bundle.svi.reset_session()
+        wiped = await bundle.svi.get_current_state(INSTRUMENT)
+        assert wiped["buckets_completed"] == 0
+        assert wiped["flow_regime"] == "WARMING_UP"
+
+        buckets = await seeder.reseed_svi(NOW)
+
+        rewarmed = await bundle.svi.get_current_state(INSTRUMENT)
+        assert buckets >= bundle.svi.config.warm_up_buckets
+        assert rewarmed["buckets_completed"] == buckets
+        assert rewarmed["flow_regime"] != "WARMING_UP"
+    finally:
+        await engine.dispose()
+
+
+async def test_reseed_svi_touches_only_svi_so_live_indicators_do_not_double_count():
+    """Delta/VP/absorption/large-trades were NOT reset — replaying them double-counts.
+
+    This is the test that rejects the obvious wrong fix of calling ``seed()``
+    again from the reset cron.
+    """
+    engine, session_factory = await _make_session_factory()
+    try:
+        trade_rows, _expected = _build_trade_rows(NOW)
+        await _insert_trade_rows(session_factory, trade_rows)
+        await _insert_large_trade_alert(session_factory)
+
+        event_bus = EventBus()
+        bundle, _fake_writer, _fake_bot = _build_bundle(event_bus)
+        seeder = ReplaySeeder(
+            session_factory,
+            bundle,
+            SimpleNamespace(active_instrument=f"{INSTRUMENT}:COMEX", seed_delta_hours=8),
+        )
+
+        await seeder.seed(NOW)
+        delta_before = bundle.delta.get_state(INSTRUMENT)["timeframes"]["1h"]["trade_count"]
+        vp_before = bundle.volume_profile.get_state(INSTRUMENT)
+        absorption_before = len(bundle.absorption._volume_history)
+        alerts_before = len(bundle.large_trades.get_state(now=NOW)["recent_alerts"])
+        assert delta_before > 0 and absorption_before > 0
+
+        bundle.svi.reset_session()
+        await seeder.reseed_svi(NOW)
+
+        assert (
+            bundle.delta.get_state(INSTRUMENT)["timeframes"]["1h"]["trade_count"]
+            == delta_before
+        )
+        assert bundle.volume_profile.get_state(INSTRUMENT) == vp_before
+        assert len(bundle.absorption._volume_history) == absorption_before
+        assert len(bundle.large_trades.get_state(now=NOW)["recent_alerts"]) == alerts_before
+    finally:
+        await engine.dispose()
+
+
+async def test_reseed_svi_holds_seeding_active_for_the_whole_replay():
+    """Otherwise the replay broadcasts and persists ~20 bucket closes as if live.
+
+    The output handlers and the delta tracker read ``runtime_flags.SEEDING_ACTIVE``
+    directly, so the flag — not the call site — is what suppresses them.
+    """
+    engine, session_factory = await _make_session_factory()
+    try:
+        trade_rows, _expected = _build_trade_rows(NOW)
+        await _insert_trade_rows(session_factory, trade_rows)
+
+        event_bus = EventBus()
+        bundle, fake_writer, fake_bot = _build_bundle(event_bus)
+        seeder = ReplaySeeder(
+            session_factory,
+            bundle,
+            SimpleNamespace(active_instrument=f"{INSTRUMENT}:COMEX", seed_delta_hours=8),
+        )
+
+        await seeder.seed(NOW)
+        bundle.svi.reset_session()
+        fake_writer.rows.clear()
+        fake_bot.calls.clear()
+
+        flag_during_replay: list[bool] = []
+        original_on_trade = bundle.svi.on_trade
+
+        async def _observe(trade):
+            flag_during_replay.append(runtime_flags.SEEDING_ACTIVE)
+            await original_on_trade(trade)
+
+        bundle.svi.on_trade = _observe
+
+        await seeder.reseed_svi(NOW)
+
+        assert flag_during_replay, "the replay fed no trades — the assertion is vacuous"
+        assert all(flag_during_replay), "SEEDING_ACTIVE must be held for every replayed trade"
+        assert runtime_flags.SEEDING_ACTIVE is False, "the flag must be released afterwards"
+        assert fake_bot.calls == []
+        assert fake_writer.rows == []
+    finally:
+        await engine.dispose()
+
+
+async def test_reseed_svi_with_no_tape_releases_the_suppression_flag():
+    """A re-seed that finds nothing must not leave SEEDING_ACTIVE latched on.
+
+    This runs from a cron, unattended, once a day. If an empty or unreachable
+    tape left the flag set, every indicator broadcast and every batch-writer row
+    would be silently dropped for the rest of the process's life — the failure
+    would look like "the product went quiet", with nothing in the logs tying it
+    to the reset.
+    """
+    engine, session_factory = await _make_session_factory()
+    try:
+        event_bus = EventBus()
+        bundle, fake_writer, fake_bot = _build_bundle(event_bus)
+        seeder = ReplaySeeder(
+            session_factory,
+            bundle,
+            SimpleNamespace(active_instrument=f"{INSTRUMENT}:COMEX", seed_delta_hours=8),
+        )
+
+        buckets = await seeder.reseed_svi(NOW)
+
+        assert buckets == 0
+        assert runtime_flags.SEEDING_ACTIVE is False
+        assert fake_bot.calls == []
+        assert fake_writer.rows == []
+    finally:
+        await engine.dispose()

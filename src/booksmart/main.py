@@ -3826,7 +3826,19 @@ async def main() -> None:
     scheduler.add_cron_job(record_options_eod_oi, hour=22, minute=12, job_id="oi_eod_std")
 
     async def reset_svi_session():
-        """Reset SVI state at CME session boundary."""
+        """Reset SVI state at CME session boundary, then re-warm it.
+
+        The wipe on its own leaves SVI below the warm-up gate across the 18:00 ET
+        reopen — on ES, which needs 80k contracts at 1-2 buckets/hour overnight,
+        for most of the session that follows. The re-seed replays the tape the
+        reset just discarded, exactly as startup does.
+
+        This cron fires inside the 17:00-18:00 ET break, which is also the
+        cheapest moment to hold SEEDING_ACTIVE: it suppresses indicator
+        broadcasts and persistence for the length of the replay, and there is
+        no live tape to suppress. The contract-roll reset is deliberately left
+        alone — a roll's new front month has no history worth replaying.
+        """
         now = datetime.now(timezone.utc)
         is_dst = _is_dst_active(now)
         expected_hour = 21 if is_dst else 22
@@ -3834,6 +3846,22 @@ async def main() -> None:
             return
         svi.reset_session()
         logger.info("SVI session reset (DST=%s)", is_dst)
+
+        from .backfill import ReplaySeeder
+
+        try:
+            buckets = await asyncio.wait_for(
+                ReplaySeeder(get_pg_session, replay_seeder_bundle, settings).reseed_svi(now),
+                timeout=settings.seed_timeout_seconds,
+            )
+            logger.info("SVI session re-seeded buckets=%d", buckets)
+        except asyncio.TimeoutError:
+            # reseed_svi clears SEEDING_ACTIVE in its own finally on cancellation.
+            logger.warning(
+                "svi_reseed.timeout timeout_seconds=%d", settings.seed_timeout_seconds
+            )
+        except Exception:
+            logger.warning("svi_reseed.failed", exc_info=True)
 
     scheduler.add_cron_job(reset_svi_session, hour=21, minute=0, job_id="svi_reset_dst")
     scheduler.add_cron_job(reset_svi_session, hour=22, minute=0, job_id="svi_reset_std")
