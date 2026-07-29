@@ -16,11 +16,11 @@ These apply to every session, not just one. They override any default that confl
 - **Self-improvement log.** After any correction from the operator, record the pattern as a concrete rule in `tasks/lessons.md`. Review `tasks/lessons.md` at session start.
 - **Respect the STOP conditions** below — they take precedence over autonomous progress.
 
-### Skills that bind (`.claude/skills/`)
+### Skills that bind
 
 Three procedures are written down as skills rather than left as habits, because each exists to stop a
-mistake this project has actually made more than once. They are versioned in the repo; the rest of
-`.claude/` is machine-local.
+mistake this project has actually made more than once. They live in `~/.claude/skills/` and apply to
+every project — the procedure is not BookSmart-specific. The facts each one needs *here* are below it.
 
 - **`diagnose`** — binds the moment something is reported broken, dark, stuck, slow, or wrong,
   *before* any theory is formed. Its Phase 1 is the gate: name one command you have already run and
@@ -32,6 +32,24 @@ mistake this project has actually made more than once. They are versioned in the
 - **`trace-to-request`** — binds before declaring a body of work done. The second review axis:
   what is missing, what nobody asked for, what implements a different reading of the request. It is
   deliberately **not** the defect review — run it separately so neither axis masks the other.
+
+**Premise traps on this repo** — `diagnose` Phase 2 sends you here:
+
+- **Config ships on a container restart; code needs the deploy.** `./config:/app/config` is a bind
+  mount on all three product services, so a template or profile change is live the moment a container
+  has restarted. "Not deployed yet" is wrong for it. Check the container's start time against the edit.
+- **ES and NQ resolve `{es,nq}-draft.yaml`** through the profile; the `-default.yaml` files serve the
+  prompt builder. A config edit aimed at the wrong file ships inert and reads as a refuted hypothesis.
+- **A chain reports the first leg's error as the last leg's cause.** Specialist DEFERs blame DeepSeek
+  for what is an OpenRouter rate-limit. Confirm the named component is the one that actually failed.
+- **Blocked probes.** Production DB reads via `docker compose exec psql`, `scripts/deploy.ps1` and
+  `schtasks /Create` are refused by the permission layer. Name the blocked command and hand it to the
+  operator; never substitute inference for it silently.
+
+**Where requests live on this project** — `trace-to-request` step 1, most authoritative first: the
+operator's own words in the conversation → the task and any `#nnn` in the commits → the
+`docs/work-inventory.md` line item, its `## ▶ EXECUTION ORDER` entry and the decision-log row that
+ruled it → the sprint document under `docs/` that owns the surface.
 
 **Red before green is binding for behaviour changes.** Write the failing test, show it failing for the
 stated reason, then write only enough code to pass it. This is not a new rule — it is the existing

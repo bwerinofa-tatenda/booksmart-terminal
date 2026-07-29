@@ -33,11 +33,7 @@ ENV/
 
 # Editor / AI tooling
 .windsurf/
-# `.claude/*` rather than `.claude/`: an excluded directory is never descended into, so a
-# negation below it cannot re-include anything. Skills are versioned — they are process rules,
-# and both sessions on this tree read them. Everything else under .claude stays local.
-.claude/*
-!.claude/skills/
+.claude/
 graphify-out/
 src/booksmart/graphify-out/
 
