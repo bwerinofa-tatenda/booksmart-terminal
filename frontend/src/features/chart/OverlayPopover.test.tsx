@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { OverlayPopover } from './OverlayPopover';
 import { useOverlaySettingsStore, withOverlayDefaults } from '../../store/overlaySettings';
+import { useOverlayFloorsStore } from '../../store/overlayFloors';
 
 beforeEach(() => {
   useOverlaySettingsStore.setState({
     byProduct: { gc: withOverlayDefaults({}), es: withOverlayDefaults({}), nq: withOverlayDefaults({}) },
   });
+  useOverlayFloorsStore.getState().reset();
 });
 
 describe('OverlayPopover', () => {
@@ -75,5 +77,66 @@ describe('OverlayPopover', () => {
     expect(useOverlaySettingsStore.getState().get('gc').keyLevelsGear.vpLookback).toBe('SESSION'); // default
     fireEvent.change(screen.getByLabelText('Volume profile lookback'), { target: { value: '24H' } });
     expect(useOverlaySettingsStore.getState().get('gc').keyLevelsGear.vpLookback).toBe('24H');
+  });
+});
+
+/**
+ * #144 — the backend already floors the quantity these two fields filter, so every
+ * value below the floor is a silent no-op. The gear has to say so; a plausible small
+ * number that changes nothing reads as a broken filter.
+ */
+describe('OverlayPopover — the backend floor under a numeric filter (#144)', () => {
+  function openLargeTrades(product: 'gc' | 'es' | 'nq') {
+    render(<OverlayPopover product={product} />);
+    fireEvent.click(screen.getByRole('button', { name: 'LARGE TRADES settings' }));
+  }
+
+  it('warns that a min print size below the observed floor filters nothing', () => {
+    // ES prints only reach the tape at threshold_contracts=100, so 50 excludes nothing.
+    useOverlayFloorsStore.getState().observe('es', 'largeTrades', 100);
+    useOverlaySettingsStore.getState().setGear('es', 'largeTradesGear', { minPrintSize: 50 });
+    openLargeTrades('es');
+    expect(screen.getByText('No effect below the 100 feed floor')).toBeInTheDocument();
+  });
+
+  it('states the floor without warning once the value can actually exclude something', () => {
+    useOverlayFloorsStore.getState().observe('es', 'largeTrades', 100);
+    useOverlaySettingsStore.getState().setGear('es', 'largeTradesGear', { minPrintSize: 150 });
+    openLargeTrades('es');
+    expect(screen.queryByText(/No effect/)).not.toBeInTheDocument();
+    expect(screen.getByText('Feed floor: 100')).toBeInTheDocument();
+  });
+
+  it('does not warn at the floor itself — >= the floor is a real (if total) selection', () => {
+    useOverlayFloorsStore.getState().observe('es', 'largeTrades', 100);
+    useOverlaySettingsStore.getState().setGear('es', 'largeTradesGear', { minPrintSize: 100 });
+    openLargeTrades('es');
+    expect(screen.queryByText(/No effect/)).not.toBeInTheDocument();
+  });
+
+  it('does not warn at 0 — 0 is the OFF sentinel, not a dead filter', () => {
+    useOverlayFloorsStore.getState().observe('es', 'largeTrades', 100);
+    openLargeTrades('es'); // minPrintSize stays at its 0 default
+    expect(screen.queryByText(/No effect/)).not.toBeInTheDocument();
+    expect(screen.getByText('Feed floor: 100')).toBeInTheDocument();
+  });
+
+  it('says nothing about a floor it has not observed (never a frontend constant)', () => {
+    // The floors are live backend config that #145 may move. A hardcoded table would
+    // print a stale number here instead of staying silent.
+    useOverlaySettingsStore.getState().setGear('gc', 'largeTradesGear', { minPrintSize: 5 });
+    openLargeTrades('gc');
+    expect(screen.queryByText(/No effect/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Feed floor/)).not.toBeInTheDocument();
+  });
+
+  it('reads the floor per product — ES 100 does not leak onto GC', () => {
+    useOverlayFloorsStore.getState().observe('es', 'largeTrades', 100);
+    useOverlayFloorsStore.getState().observe('gc', 'largeTrades', 20);
+    useOverlaySettingsStore.getState().setGear('gc', 'largeTradesGear', { minPrintSize: 50 });
+    openLargeTrades('gc');
+    // 50 is inert on ES (floor 100) but a live filter on GC (floor 20).
+    expect(screen.queryByText(/No effect/)).not.toBeInTheDocument();
+    expect(screen.getByText('Feed floor: 20')).toBeInTheDocument();
   });
 });

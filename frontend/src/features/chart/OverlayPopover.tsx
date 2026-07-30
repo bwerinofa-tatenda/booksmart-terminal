@@ -25,7 +25,10 @@ import {
   type VpLookback,
   type HistoryMode,
 } from '../../store/overlaySettings';
+import { isInertFloor, useOverlayFloors, type FloorKey } from '../../store/overlayFloors';
 import { SESSION_LABELS, SESSION_ORDER } from './overlays/sessions';
+
+type Floors = Readonly<Partial<Record<FloorKey, number>>> | undefined;
 
 type MasterKey = 'kl' | 'cob' | 'lt' | 'lqm' | 'gex' | 'sess' | 'pins';
 
@@ -104,6 +107,8 @@ export function OverlayPopover({ product }: OverlayPopoverProps) {
   const wheel = useChartSettingsStore((s) => (s.byProduct[product] ?? { wheel: 'zoom' }).wheel);
   const setChart = useChartSettingsStore((s) => s.set);
 
+  const floors = useOverlayFloors(product);
+
   const [gearKey, setGearKey] = useState<GearKey | null>(null);
   const activeRow = ROWS.find((r) => r.gear === gearKey) ?? null;
 
@@ -113,7 +118,7 @@ export function OverlayPopover({ product }: OverlayPopoverProps) {
         <button type="button" className="ov-back" onClick={() => setGearKey(null)}>
           <ChevronLeft size={14} strokeWidth={1.6} /> {activeRow.title}
         </button>
-        {renderGear(activeRow.gear, settings, setGear, product)}
+        {renderGear(activeRow.gear, settings, setGear, product, floors)}
       </div>
     );
   }
@@ -163,6 +168,7 @@ function renderGear(
   s: ProductOverlaySettings,
   setGear: OverlaySettingsState['setGear'],
   product: ProductId,
+  floors: Floors,
 ) {
   switch (gear) {
     case 'keyLevelsGear':
@@ -216,6 +222,7 @@ function renderGear(
             label="Min block size"
             value={s.cobGear.minBlockSize}
             onChange={(v) => setGear(product, 'cobGear', { minBlockSize: v })}
+            floor={floors?.cobBlock}
           />
           <NumberField
             label="Dedup ε (ticks)"
@@ -231,6 +238,7 @@ function renderGear(
             label="Min print size"
             value={s.largeTradesGear.minPrintSize}
             onChange={(v) => setGear(product, 'largeTradesGear', { minPrintSize: v })}
+            floor={floors?.largeTrades}
           />
           <GearLabel>SIZE MODE</GearLabel>
           <Seg
@@ -380,24 +388,42 @@ function Check({
   );
 }
 
+/**
+ * `floor` (#144) is the backend's own minimum for the quantity this field filters, as
+ * OBSERVED on the wire — undefined until a frame has carried one, and never a frontend
+ * constant. Note it sits OUTSIDE the `<label>`: inside, it would join the field's
+ * accessible name.
+ *
+ * `min` stays 0 rather than clamping to the floor, because 0 is the OFF sentinel.
+ */
 function NumberField({
   label,
   value,
   onChange,
+  floor,
 }: {
   label: string;
   value: number;
   onChange: (v: number) => void;
+  floor?: number;
 }) {
+  const inert = isInertFloor(value, floor);
   return (
-    <label className="ov-field">
-      <span>{label}</span>
-      <input
-        type="number"
-        min={0}
-        value={value}
-        onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))}
-      />
-    </label>
+    <>
+      <label className="ov-field">
+        <span>{label}</span>
+        <input
+          type="number"
+          min={0}
+          value={value}
+          onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))}
+        />
+      </label>
+      {floor === undefined ? null : (
+        <p className={inert ? 'ov-floor warn' : 'ov-floor'}>
+          {inert ? `No effect below the ${floor} feed floor` : `Feed floor: ${floor}`}
+        </p>
+      )}
+    </>
   );
 }

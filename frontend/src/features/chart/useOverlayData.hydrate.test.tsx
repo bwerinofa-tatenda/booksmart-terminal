@@ -20,6 +20,7 @@ import type { ProductFacts } from '../../types/hello';
 import type { ConnectionSnapshot, DataSource } from '../../services/datasource/DataSource';
 import type { ContractEventType } from '../../types/events';
 import { useConnectionStore } from '../../store/connection';
+import { useOverlayFloorsStore } from '../../store/overlayFloors';
 import type { RafLike } from './engine/scheduler';
 
 const noopRaf: RafLike = { request: () => 1, cancel: () => undefined };
@@ -166,6 +167,7 @@ afterEach(() => {
   liveController = null;
   document.body.innerHTML = '';
   useConnectionStore.getState().reset();
+  useOverlayFloorsStore.getState().reset();
   delete window.__overlayProbe;
 });
 
@@ -547,5 +549,66 @@ describe('overlay hydrate — volume-profile guard + byte-identity', () => {
     expect(p?.reactions).toBe(0);
     expect(p?.keyLevels).toBe(0);
     expect(p?.vp).toBe(false);
+  });
+});
+
+/**
+ * #144 — the LARGE TRADES gear's MIN PRINT SIZE filters a volume the backend already
+ * floored at `threshold_contracts`, so the gear has to know that floor to flag a value
+ * that can exclude nothing. Every mark carries the threshold it cleared
+ * (`serializers.py:641` / `history_api.py:310`), so the floor is read off the wire —
+ * the only source that stays right when the config moves.
+ */
+describe('overlay hydrate — the large-trade floor reaches the gear (#144)', () => {
+  const floorOf = (product: ProductId) => useOverlayFloorsStore.getState().byProduct[product]?.largeTrades;
+
+  it('hydrate publishes the threshold the historical marks cleared', async () => {
+    const { ds, setSeries } = makeDataSource();
+    stageOneEach(setSeries, T0 + 600); // stages large_trades with threshold: 20
+    const controller = makeController();
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+
+    expect(floorOf('gc')).toBeUndefined(); // nothing claimed before any data arrives
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(T0, 60));
+    });
+    await waitFor(() => expect(probe()?.largeTrades).toBe(1));
+    expect(floorOf('gc')).toBe(20);
+  });
+
+  it('a live frame publishes its threshold, and a config move overwrites the old floor', async () => {
+    const { ds, setSeries, emit } = makeDataSource();
+    stageOneEach(setSeries, T0 + 600); // threshold: 20
+    const controller = makeController();
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(T0, 60));
+    });
+    await waitFor(() => expect(floorOf('gc')).toBe(20));
+
+    // A retune deploys (#145 may do exactly this) and the next mark carries the new floor.
+    act(() => {
+      emit('gc', 'LARGE_TRADE', {
+        eventType: 'LARGE_TRADE', ts: T0 + 700, price: 2651, volume: 90, side: 'BUY', threshold: 25, trade_id: 'LT-NEW',
+      });
+    });
+    expect(floorOf('gc')).toBe(25);
+  });
+
+  it('claims no floor from a mark that carries no threshold', async () => {
+    const { ds, setSeries, emit } = makeDataSource();
+    setSeries('large_trades', []); // hydrate contributes nothing
+    const controller = makeController();
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(T0, 60));
+    });
+    act(() => {
+      emit('gc', 'LARGE_TRADE', {
+        eventType: 'LARGE_TRADE', ts: T0 + 700, price: 2651, volume: 90, side: 'BUY', trade_id: 'LT-NOTHR',
+      });
+    });
+    expect(probe()?.largeTrades).toBe(1); // the mark itself still renders
+    expect(floorOf('gc')).toBeUndefined(); // ...but no floor is invented for it
   });
 });

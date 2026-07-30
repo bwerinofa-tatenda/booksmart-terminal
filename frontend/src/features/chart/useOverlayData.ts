@@ -15,6 +15,7 @@ import { useDataSource } from '../../app/dataSourceContext';
 import type { ProductId } from '../../products/registry';
 import type { ProductFacts } from '../../types/hello';
 import { onEachConnect, runWhenConnected } from '../../services/datasource/connectionGate';
+import { useOverlayFloorsStore } from '../../store/overlayFloors';
 import { OVERLAY_DEFAULTS, useOverlaySettingsStore, type VpLookback } from '../../store/overlaySettings';
 import { getSignalsFor, useSignalStore } from '../../store/signals';
 import { finiteNumber, isArray, isObject } from '../../lib/guard';
@@ -252,6 +253,22 @@ export function useOverlayData(
     };
     const redraw = () => controller.invalidate();
 
+    /**
+     * #144 — publish the backend's own large-trade floor for the LARGE TRADES gear, so
+     * a MIN PRINT SIZE below it can be flagged as excluding nothing. Every mark carries
+     * the `threshold_contracts` it cleared, and the ring is ascending by ts, so the
+     * newest mark carrying one names the CURRENT config. Read off the DATA, never from a
+     * frontend table: the thresholds are live config and a copy would go stale silently
+     * (#145 is a live proposal to move ES's).
+     */
+    const observeLargeTradeFloor = () => {
+      const newest = data.largeTrades[data.largeTrades.length - 1];
+      // A mark with no threshold on the wire parses to Infinity, which the store rejects
+      // (so the floor stays unknown rather than being invented) — the finite check lives
+      // there, once, instead of being duplicated at every observation site.
+      if (newest) useOverlayFloorsStore.getState().observe(product, 'largeTrades', newest.threshold);
+    };
+
     // ── signal pins from the SHARED signal store (P9 populates it; SIGNAL_CREATED
     // carries no price → the store's entry_price supplies it). Ref-mutation + redraw
     // only (never React state — the §0 hot-path lesson); empty store ⇒ no-op.
@@ -381,6 +398,7 @@ export function useOverlayData(
           RING_CAPS.ring,
           (a, b) => a.tradeId === b.tradeId,
         );
+        observeLargeTradeFloor();
         if (inserted) redraw();
       }),
       ds.subscribe<LargeTradeFtEvent>(product, 'LARGE_TRADE_FT', (ev) => {
@@ -504,6 +522,7 @@ export function useOverlayData(
             hydratedOldest = hydratedOldest === null ? spanOldest : Math.min(hydratedOldest, spanOldest);
           }
           if (any) {
+            observeLargeTradeFloor();
             recompose();
             redraw();
           }

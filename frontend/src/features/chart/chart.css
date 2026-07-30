@@ -225,6 +225,17 @@
   border-radius: 3px;
   font-family: var(--font-mono);
 }
+/* #144 — the backend floor under a numeric filter, under the field it applies to. */
+.ov-floor {
+  margin: -3px 2px 4px;
+  font-size: 0.5625rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-low);
+  font-family: var(--font-mono);
+}
+.ov-floor.warn {
+  color: var(--warn);
+}
 .ov-select {
   width: 100%;
   padding: 4px 6px;
