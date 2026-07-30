@@ -30,12 +30,31 @@ ES/NQ alone. Audit per container, not per stack.
   `-Force` and expect a `:<sha>-dirty` image tag. Retire this note when the volume-crossover
   roll fix lands and the override is removed.
 
-- [ ] **DeepSeek has no balance — the AI preflight cannot see this.**
-  `Assert-ProdAIRoute` only checks that `DEEPSEEK_API_KEY` is non-empty. The account ran dry on
-  2026-07-22: the micro path fell from 260 `deepseek-v4-pro` calls/day to 0, and has run on
-  `qwen3.7-plus@alibaba` (paid) ever since. Briefs fall back to the free OpenRouter Nemotrons.
-  A deploy will pass preflight and still have no DeepSeek. Decide the top-up separately; just
-  do not read a green preflight as "the AI route is funded".
+- [ ] **Do NOT try to clean the tree. Three tracked files are dirty ON PURPOSE and none of them may be committed.**
+  `docker-compose.yml` (the GC roll override, above) plus `docs/frontend-v2-sprint-state.md` and
+  `docs/signal-lab-research-sprint.md`, which belong to a **second Claude session working in this same
+  working tree**. There are no branches, so nothing will warn you. Committing them lands another
+  session's half-finished work. The correct action is always `-Force`, never `git add`/`git commit`/
+  `git stash` to make the gate happy. Verify with `git status --porcelain --untracked-files=no` and
+  expect exactly those three.
+
+- [x] **RETIRED 2026-07-30 — DeepSeek is funded again, measured not assumed.** GC's logs carry both
+  legs live within the same 10 minutes: `deepseek-v4-pro` (the micro path, which had fallen to 0
+  calls/day) at 09:10:31Z and `deepseek-v4-flash` (the veto primary, which had been 402ing) at
+  09:00:28Z. Re-open this note only on fresh evidence of 402s, not on suspicion. Original note:
+  **DeepSeek has no balance — the AI preflight cannot see this.** The account ran dry on
+  2026-07-22: the micro path fell from 260 `deepseek-v4-pro` calls/day to 0, and ran on
+  `qwen3.7-plus@alibaba` (paid) ever since, with briefs falling back to the free OpenRouter
+  Nemotrons.
+
+- [ ] **A green AI preflight means the key is non-empty — not that the account is funded.**
+  `Assert-ProdAIRoute` checks `DEEPSEEK_API_KEY` is set and nothing more. Balance, rate limits and
+  402s are all invisible to it. This is the durable half of the note retired above: the deploy will
+  pass preflight against a dry account. Confirm spend-dependent behaviour from the logs, not the gate:
+  ```powershell
+  docker logs booksmart-booksmart-1 --since 2h 2>&1 | Select-String "deepseek" -SimpleMatch |
+      Select-Object -Last 5
+  ```
 
 - [ ] **Never let `.env.prod` reach a terminal, a transcript, or a file tool.**
   Inspect variable *names* only: `grep -n "PATTERN" .env.prod | sed 's/=.*/=<redacted>/'`.
@@ -80,6 +99,58 @@ ES/NQ alone. Audit per container, not per stack.
   ```
   Note `/app/src` is **not** a bind mount (only `skills`, `config` and `D:/booksmart-data`
   are), so this genuinely compares the image against the working tree.
+
+- [ ] **#139 — the two `HEATMAP_` env overrides must be GONE from all three product containers.**
+  They were removed from `.env.prod` on 2026-07-29 but that file resolves at container **CREATE**,
+  so the change was inert until this deploy recreated them. An env var outranks the template
+  (`config.py:_pick`, env > template > default), so while either survives, the yaml values below
+  are dead letters and #143/D168 did nothing. Run **exactly this** — the `sed` is not optional,
+  it is what keeps the rest of the environment out of your terminal:
+  ```bash
+  for c in booksmart-booksmart-1 booksmart-booksmart-es-1 booksmart-booksmart-nq-1; do
+    echo "== $c"
+    docker inspect $c --format '{{range .Config.Env}}{{println .}}{{end}}' \
+      | sed 's/=.*/=<redacted>/' | grep HEATMAP_
+  done
+  ```
+  **Correct result is no `HEATMAP_` lines at all** (just the three `==` headers). Any line printed
+  → the container was not recreated, or the key is still set. Do not print the file to find out.
+
+- [ ] **D168 — ES `min_cluster_volume` must read 45 in the running process.**
+  `clustering.py:448` gates a persistent zone on `avg_total_volume >= min_cluster_volume`, so this
+  is the block detector's admission test; at the old 500 an ES level had to carry 100× GC's volume
+  to register at all. `./config` is a bind mount, so the yaml is already in the container — this
+  checks that nothing upstream overrides it:
+  ```bash
+  docker exec booksmart-booksmart-es-1 python -c "from booksmart.products.profiles import load_profile; from booksmart.products.templates import load_template; from booksmart.config import load_heatmap_config; print(load_heatmap_config(load_template(load_profile('config/profiles/es-draft.yaml').instance.template)).min_cluster_volume)"
+  ```
+  Must print `45`. Prints `500` → the image is stale; prints anything else → an env override
+  survived, see the `HEATMAP_` check above. Expect ES to start showing block-classified levels
+  where it showed none; that is the intended effect, not a regression.
+
+- [ ] **#141 — `up -d` ZEROES the overflow counters. A fresh 0 is not a fix.**
+  `queue_overflow_drops` is an in-process integer initialised in `nats_feed.py:169`, so every
+  recreate resets it to 0 and it climbs again only under load. **This deploy contains no fix for
+  #141** — the ruling is still open. Reading a low or zero count in the first hours and concluding
+  the drops stopped is the specific mistake to avoid; ES was measured losing 507 trades
+  permanently in 3 hours. Judge it against elapsed uptime, not against zero:
+  ```bash
+  docker exec booksmart-timescaledb-1 psql -U booksmart -d booksmart -tAc \
+    "SELECT product, max(value) FROM booksmart_data.system_metrics
+     WHERE metric='feed.queue_overflow_drops' AND recorded_at > now() - interval '6 hours'
+     GROUP BY product;"
+  ```
+
+- [ ] **#68 — read the feed-consumer watchdog's own lines; silence here is the GOOD outcome.**
+  The probe shipped in `79e213a` and reports the parked `await` chain when the consumer takes no
+  events. Two distinct lines matter:
+  ```bash
+  docker logs booksmart-booksmart-es-1 --since 30m 2>&1 | grep "Feed consumer"
+  ```
+  `watchdog armed` = the probe is running (this one must appear, or the probe never started).
+  `has taken no events` = it caught a stall and the multi-line stack after it names the frame —
+  **capture that stack verbatim, it is the entire point of #68.** Armed with nothing after it
+  means no stall occurred, which is a real result and not a failed check.
 
 - [x] **RETIRED 2026-07-29 — #126 landed (`79dcd0f`).** `deploy.ps1:667` now dials
   `http://127.0.0.1:2019/config/`, matching caddy's v4-only admin bind, so the smoke is a real signal
@@ -136,8 +207,10 @@ ES/NQ alone. Audit per container, not per stack.
 
 - [ ] **S09 — the veto now fails CLOSED on GC. Watch that it does not mute the product.**
   GC runs `emission_decision: enforce`, so a veto that cannot run now blocks the signal instead
-  of passing it. The primary (`deepseek-v4-flash`) 402s while DeepSeek is dry and falls to a
-  single free OpenRouter Nemotron; if that leg also fails, GC stops emitting **silently**.
+  of passing it. The chain is short — `deepseek-v4-flash` primary, then `qwen3.7-plus@alibaba`,
+  then a free OpenRouter Nemotron — and if every leg fails, GC stops emitting **silently**. The
+  402s that motivated this note are resolved (see the retired DeepSeek note above), so the risk is
+  now an outage rather than an empty balance; the failure mode and this check are unchanged.
   ```bash
   docker logs booksmart-booksmart-1 --since 2h 2>&1 | grep -c "could NOT RUN"
   ```
