@@ -128,6 +128,24 @@ ES/NQ alone. Audit per container, not per stack.
   survived, see the `HEATMAP_` check above. Expect ES to start showing block-classified levels
   where it showed none; that is the intended effect, not a regression.
 
+- [ ] **NO-LLM SWITCH (`51ce0ab`) — every directional signal must carry a stop. Check this first.**
+  This deploy takes the LLM off the signal path (`AI_BRIEF_MODE` now defaults to `mech`) and darkens
+  the specialist lane (`AI_SPECIALIST_ENABLED=false`). The brain was the ONLY producer of the trade
+  plan, so a new mechanical filler supplies stop/targets from the live 15-minute range. **It is
+  wired into exactly one call site and its reachability under `mech` mode was never verified**, so
+  the failure mode is signals emitting with no stop at all. Read a few directional signals:
+  ```bash
+  docker exec booksmart-timescaledb-1 psql -U booksmart -d booksmart -tAc \
+    "SELECT product, signal_type, stop_loss FROM booksmart_data.signals
+     WHERE signal_type IN ('LONG','SHORT') AND created_at > now() - interval '6 hours'
+     ORDER BY created_at DESC LIMIT 10;"
+  ```
+  Every row must have a non-NULL `stop_loss`. **A NULL means the filler is unreachable — set
+  `AI_BRIEF_MODE=shadow`, recreate, and report it.** Full risk list, including two unverified key
+  guesses and an unresolved question about whether specialists feed the live loop:
+  `docs/no-llm-switchoff-2026-07-30.md`. Also expect the test suite to be red on `brief_mode`
+  defaults; that is this change, not a new defect.
+
 - [ ] **#141 — `up -d` ZEROES the overflow counters. A fresh 0 is not a fix.**
   `queue_overflow_drops` is an in-process integer initialised in `nats_feed.py:169`, so every
   recreate resets it to 0 and it climbs again only under load. **This deploy contains no fix for
