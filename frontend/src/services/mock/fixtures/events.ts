@@ -528,17 +528,35 @@ function buildVolumeProfile(product: ProductId, rng: Rng): Record<string, unknow
   };
 }
 
+/**
+ * The live `cob.block_min_size` per product (`LOCKED_PRODUCT_PARAMS`, `construction.py`).
+ *
+ * The mock carries the real spread rather than one shared number because the 100x gap IS
+ * the thing #144's floor field exists for: on ES a MIN BLOCK SIZE of 500 excludes nothing,
+ * on GC it excludes almost everything, and a mock that declared the same floor everywhere
+ * could never show the inert-value warning behaving differently per product.
+ *
+ * Mock-only. The chart reads its floor off the wire (`overlayFloors.ts`), never from here,
+ * so #145 leg 3 moving these leaves the live path correct and only makes the OFFLINE
+ * harness optimistic — the direction that cannot cause a wrong on-screen claim.
+ */
+const COB_BLOCK_MIN_SIZE: Record<ProductId, number> = { gc: 20, es: 2000, nq: 50 };
+
 function buildCobSnapshot(product: ProductId, rng: Rng): Record<string, unknown> {
   const f = facts(product);
   const mid = roundToTick(basePrice(product, rng), f.tick_size);
+  const blockMinSize = COB_BLOCK_MIN_SIZE[product];
   const bins = Array.from({ length: 20 }, (_, i) => ({
     price: roundToTick(mid + (i - 10) * f.tick_size, f.tick_size),
     bid: randInt(rng, 0, 400),
     ask: randInt(rng, 0, 400),
   }));
+  // Sizes are drawn FROM the floor up: `cob.py:108` cannot emit a block below it, so a
+  // mock that declared 2000 while emitting 100-1500 would contradict its own payload
+  // (the #110 incoherence class — a harness that shows a state live can never produce).
   const blocks = Array.from({ length: randInt(rng, 1, 4) }, () => ({
     price: roundToTick(mid + randInt(rng, -20, 20) * f.tick_size, f.tick_size),
-    size: randInt(rng, 100, 1500),
+    size: randInt(rng, blockMinSize, blockMinSize * 8),
     side: pick(rng, ['BID', 'ASK'] as const),
     age_s: randInt(rng, 1, 300),
   }));
@@ -550,6 +568,7 @@ function buildCobSnapshot(product: ProductId, rng: Rng): Record<string, unknown>
     mid,
     bins,
     blocks,
+    block_min_size: blockMinSize,
     balance: { bid_pct: bidPct, near_bid_pct: roundTo(randFloat(rng, 0.3, 0.7), 2) },
     regime: {
       // Real LiquidityDynamics regime axis (serializers.serialize_cob_snapshot →

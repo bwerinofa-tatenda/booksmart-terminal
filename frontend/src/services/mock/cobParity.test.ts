@@ -74,7 +74,19 @@ describe('COB_SNAPSHOT bins/blocks parity (serialize_cob_snapshot)', () => {
   it('serialize_cob_snapshot exposes the pinned field sets (cross-repo drift guard)', () => {
     // Guards the extraction AND the wire contract: a backend rename fails HERE first.
     expect(serializerTopKeys).toEqual(
-      new Set(['eventType', 'ts', 'instrument', 'mid', 'bins', 'blocks', 'balance', 'regime']),
+      new Set([
+        'eventType',
+        'ts',
+        'instrument',
+        'mid',
+        'bins',
+        'blocks',
+        'balance',
+        // #144 — per-SNAPSHOT (one config value gates every block), so it belongs here
+        // and NOT in the block element set below.
+        'block_min_size',
+        'regime',
+      ]),
     );
     expect(serializerBinKeys).toEqual(new Set(['price', 'bid', 'ask']));
     expect(serializerBlockKeys).toEqual(new Set(['price', 'size', 'side', 'age_s']));

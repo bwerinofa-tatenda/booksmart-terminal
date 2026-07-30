@@ -13,7 +13,15 @@ from _events import (
     make_level_reaction,
 )
 
-from booksmart.indicators.liquidity.cob import CobBlock, CobRow, CobSnapshot
+from booksmart.core.types import BBO
+from booksmart.feeds.rithmic.order_book import OrderBook
+from booksmart.indicators.liquidity.cob import (
+    CobBlock,
+    CobConfig,
+    CobRow,
+    CobSnapshot,
+    build_cob_snapshot,
+)
 from booksmart.websocket import serializers as S
 
 SIZE_CAP = 256 * 1024
@@ -168,6 +176,39 @@ def test_cob_snapshot_null_balance_on_empty_book() -> None:
     out = S.serialize_cob_snapshot(_cob_snapshot(), dyn, instrument="GCQ6", timestamp=TS)
     assert out["balance"]["bid_pct"] is None
     assert out["balance"]["near_bid_pct"] is None
+
+
+def test_cob_snapshot_publishes_the_floor_its_blocks_were_filtered_by() -> None:
+    """#144 — the COB gear's MIN BLOCK SIZE filters a size the backend has ALREADY
+    floored (``cob.py:108`` drops every level below ``block_min_size``), so any gear
+    value under that floor excludes nothing and reads as a broken filter. The floor
+    differs 100x by product (GC 20 / ES 2000 / NQ 50) and is live config, so the client's
+    only honest source is the wire — a frontend copy would go stale on the next retune.
+
+    Resolved through the production path — ``CobConfig`` → ``build_cob_snapshot`` →
+    serializer — because what must reach the client is the gate that was actually
+    applied, not a plausible number the payload happens to carry. 50 is chosen precisely
+    because it is NOT ``CobConfig()``'s default 20: emitting the default, or any constant,
+    passes a snapshot built at the default and fails here.
+
+    The surviving sizes are hand-derived from the levels below rather than read back off
+    the config: 80 and 50 clear a floor of 50 and 30 and 12 do not, with 50 included
+    because the gate is ``>=``. That pins the wire number to BE the gate rather than
+    merely be present.
+    """
+    book = OrderBook()
+    book.update_bbo(BBO(bid=4495.0, bid_size=1, ask=4497.0, ask_size=1, timestamp=TS))
+    book.replace_mbp_levels(
+        [(4495.0, 80), (4494.0, 30)],
+        [(4497.0, 50), (4498.0, 12)],
+        update_type=7,
+    )
+    snapshot = build_cob_snapshot(book, CobConfig(block_min_size=50))
+    assert snapshot is not None
+
+    out = S.serialize_cob_snapshot(snapshot, _dynamics(), instrument="ESU6", timestamp=TS)
+    assert out["block_min_size"] == 50
+    assert sorted(block["size"] for block in out["blocks"]) == [50, 80]
 
 
 def test_cob_snapshot_size_cap() -> None:

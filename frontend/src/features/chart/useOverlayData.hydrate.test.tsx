@@ -612,3 +612,78 @@ describe('overlay hydrate — the large-trade floor reaches the gear (#144)', ()
     expect(floorOf('gc')).toBeUndefined(); // ...but no floor is invented for it
   });
 });
+
+/**
+ * #144, COB half — the same defect one gear over. MIN BLOCK SIZE filters a size the
+ * backend already floored at `block_min_size` (`cob.py:108`), and on ES that floor is
+ * 2000, so every plausible small value a user types excludes nothing.
+ *
+ * The gate is per-SNAPSHOT rather than per-element — one config value filters every block
+ * on the frame — so it rides the frame itself (`serializers.py serialize_cob_snapshot`),
+ * which is why the observation hangs off the COB_SNAPSHOT handler and not off a parsed
+ * block. COB has no history domain, so live frames are the only source.
+ */
+describe('overlay live — the COB block floor reaches the gear (#144)', () => {
+  const floorOf = (product: ProductId) => useOverlayFloorsStore.getState().byProduct[product]?.cobBlock;
+
+  /** A real-shaped COB_SNAPSHOT frame (worker-coerced, as `subscribe` sees it). */
+  const cobFrame = (extra: Row): Row => ({
+    eventType: 'COB_SNAPSHOT',
+    ts: T0 + 700,
+    instrument: 'GCQ6',
+    mid: 2650,
+    bins: [{ price: 2650, bid: 40, ask: 38 }],
+    blocks: [{ price: 2651, size: 640, side: 'BID', age_s: 12 }],
+    balance: { bid_pct: 0.5, near_bid_pct: 0.5 },
+    regime: { state: 'RANGE', confidence: 0.6 },
+    ...extra,
+  });
+
+  async function mounted(ds: DataSource) {
+    const controller = makeController();
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(T0, 60));
+    });
+  }
+
+  it('a live frame publishes the floor its blocks cleared', async () => {
+    const { ds, emit } = makeDataSource();
+    await mounted(ds);
+
+    expect(floorOf('gc')).toBeUndefined(); // nothing claimed before any frame arrives
+    act(() => {
+      emit('gc', 'COB_SNAPSHOT', cobFrame({ block_min_size: 20 }));
+    });
+    expect(floorOf('gc')).toBe(20);
+  });
+
+  it('claims no floor from a frame that carries none, but still renders its blocks', async () => {
+    const { ds, emit } = makeDataSource();
+    await mounted(ds);
+
+    // A pre-#144 backend: `blocks` present, no `block_min_size`. The distinction matters —
+    // "frame ignored" and "floor withheld" are different failures and the block count
+    // separates them, so this cannot pass by the handler simply dropping the frame.
+    act(() => {
+      emit('gc', 'COB_SNAPSHOT', cobFrame({}));
+    });
+    expect(probe()?.cobBlocks).toBe(1);
+    expect(floorOf('gc')).toBeUndefined();
+  });
+
+  it('a retune overwrites the old floor', async () => {
+    const { ds, emit } = makeDataSource();
+    await mounted(ds);
+    act(() => {
+      emit('gc', 'COB_SNAPSHOT', cobFrame({ block_min_size: 20 }));
+    });
+    expect(floorOf('gc')).toBe(20);
+
+    // #145 leg 3 is a live proposal to move exactly this value; the newest frame wins.
+    act(() => {
+      emit('gc', 'COB_SNAPSHOT', cobFrame({ ts: T0 + 800, block_min_size: 45 }));
+    });
+    expect(floorOf('gc')).toBe(45);
+  });
+});

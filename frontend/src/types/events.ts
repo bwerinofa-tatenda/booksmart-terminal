@@ -369,6 +369,10 @@ export interface CobSnapshotEvent {
   bins: unknown;
   /** nested array — opaque to P2 (consumed P4b/P7). */
   blocks: unknown;
+  /** #144 — the `block_min_size` gate every block above cleared (`cob.py:108`), so the
+   *  COB gear can flag a MIN BLOCK SIZE that excludes nothing. `unknown`: absent on any
+   *  backend older than #144, which the consumer reads as "floor unknown". */
+  block_min_size: unknown;
   /** nested object — `CobBalance` via `parseCobBalance`. */
   balance: unknown;
   /** nested object — `CobRegime` via `parseCobRegime`. */

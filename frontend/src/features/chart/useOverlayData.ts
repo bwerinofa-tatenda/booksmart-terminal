@@ -69,6 +69,7 @@ declare global {
       reactions: number;
       keyLevels: number;
       vp: boolean;
+      cobBlocks: number;
     };
   }
 }
@@ -345,6 +346,15 @@ export function useOverlayData(
       }),
       ds.subscribe<CobSnapshotEvent>(product, 'COB_SNAPSHOT', (ev) => {
         data.cobBlocks = parseCobBlocks(ev.blocks);
+        // #144 — publish the backend's own block floor for the COB gear, the same move as
+        // observeLargeTradeFloor above. The difference is where the floor lives: this gate
+        // is per-SNAPSHOT (`cob.py:108` filters every block on the frame by one config
+        // value), so it rides the frame rather than each element. A pre-#144 backend sends
+        // no floor → NaN, which the store rejects, so the floor stays unknown instead of
+        // being invented.
+        useOverlayFloorsStore
+          .getState()
+          .observe(product, 'cobBlock', finiteNumber(ev.block_min_size) ?? NaN);
         recompose();
       }),
       ds.subscribe<LiquidityMarkerEvent>(product, 'LIQUIDITY_MARKER', (ev) => {
@@ -570,6 +580,7 @@ export function useOverlayData(
         reactions: dataRef.current.reactions.length,
         keyLevels: dataRef.current.keyLevels.size,
         vp: dataRef.current.vp !== null,
+        cobBlocks: dataRef.current.cobBlocks.length,
       });
     }
 

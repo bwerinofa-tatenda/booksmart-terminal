@@ -763,6 +763,12 @@ def serialize_cob_snapshot(
             {"price": block.price, "size": block.size, "side": block.side, "age_s": block.age_s}
             for block in snapshot.blocks
         ],
+        # #144 — the gate the blocks above were filtered by (``cob.py:108``). The chart's
+        # MIN BLOCK SIZE gear filters a size the backend has already floored, so without
+        # this the client has no honest source for its own floor and any value under it
+        # silently excludes nothing. Per-SNAPSHOT, not per-block: one config value gates
+        # them all. Snapshot-sourced, never ``CobConfig()`` — see the serializer test.
+        "block_min_size": snapshot.block_min_size,
         "balance": {
             "bid_pct": (
                 round(bid_total / (bid_total + ask_total), 4)
