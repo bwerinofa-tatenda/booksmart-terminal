@@ -268,6 +268,14 @@ class AIConfig(BaseSettings):
     # immediately and is FATAL (the fused brief is the sole production bias
     # source for both macro and micro).
     specialist_model: str = "deepseek-v4-flash"  # env: AI_SPECIALIST_MODEL
+
+    # Master switch for the specialist lane, OFF by operator ruling 2026-07-30:
+    # specialists must not require an LLM, and every specialist cycle is an LLM
+    # call by construction. False makes _build_specialist_bias_cycle return None,
+    # which both callers already treat as "no cycle this slot". There is NO
+    # mechanical replacement — the lane is simply dark until the mechanization
+    # sprint builds one. Set AI_SPECIALIST_ENABLED=true to restore it.
+    specialist_enabled: bool = False  # env: AI_SPECIALIST_ENABLED
     # Fallback entries may use model@provider when they cross providers.
     specialist_fallback_models: str = (
         "nvidia/nemotron-3-super-120b-a12b:free@openrouter,"
@@ -376,9 +384,13 @@ class AIConfig(BaseSettings):
     # reference (cache=False) feeding the diff. With the Commit D mech_override seam
     # landed, mech/mech_shadow activate the override (synthesizer canonical, brain
     # skipped on the canonical path); mech_shadow adds the reference brain call.
-    # Committed default stays "shadow" — mech/mech_shadow are operator deploy-time
-    # env edits.
-    brief_mode: str = "shadow"  # env: AI_BRIEF_MODE
+    # Committed default moved "shadow" -> "mech" on 2026-07-30 by operator ruling:
+    # signals must work with NO LLM. "mech" takes the brain off the canonical path
+    # entirely (no shadow reference call either, unlike mech_shadow). The brain
+    # supplied the trade plan, so this pairs with the ATR placeholder in
+    # orchestrator._fill_mechanical_trade_plan; neither half is much use alone.
+    # Set AI_BRIEF_MODE=shadow to put the brain back.
+    brief_mode: str = "mech"  # env: AI_BRIEF_MODE
 
     # Legacy / fallback
     model_signals: str = "deepseek-v4-pro"

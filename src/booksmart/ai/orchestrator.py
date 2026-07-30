@@ -2607,6 +2607,16 @@ class AIOrchestrator:
         if self._specialist_runtime is None:
             return None
 
+        # Operator ruling 2026-07-30: a specialist cycle is an LLM call end to
+        # end (panel generation, fusion, directive), so the no-LLM switch turns
+        # the lane OFF wholesale rather than degrading it — there is no
+        # mechanical specialist to fall back to. Sits beside the runtime check
+        # because both mean the same thing to every caller: no cycle this slot.
+        from ..config import load_ai_config
+
+        if not load_ai_config().specialist_enabled:
+            return None
+
         cycle_id = str(_uuid.uuid4())
         log_scope = "specialist_live" if cycle_mode == "live_bias" else "specialist_shadow"
         try:
@@ -2905,6 +2915,16 @@ class AIOrchestrator:
         from .specialists import fuse_panel, render_panel_block, validate_directive
 
         if self._specialist_runtime is None:
+            return None
+
+        # Operator ruling 2026-07-30: a specialist cycle is an LLM call end to
+        # end (panel generation, fusion, directive), so the no-LLM switch turns
+        # the lane OFF wholesale rather than degrading it — there is no
+        # mechanical specialist to fall back to. Sits beside the runtime check
+        # because both mean the same thing to every caller: no cycle this slot.
+        from ..config import load_ai_config
+
+        if not load_ai_config().specialist_enabled:
             return None
 
         cycle_id = str(_uuid.uuid4())
@@ -3600,6 +3620,7 @@ class AIOrchestrator:
         # malformed body never raises (the NO_SIGNAL path is untouched).
         if signal["signal_type"] in ("LONG", "SHORT"):
             self._extract_trade_plan(text, signal)
+            self._fill_mechanical_trade_plan(signal, context)
 
         signal["bias_reasoning"] = text
 
@@ -3675,6 +3696,91 @@ class AIOrchestrator:
             )
         targets.sort(key=lambda item: item[0])
         signal["targets"] = [entry for _, entry in targets]
+
+    # Placeholder trade-plan geometry, in multiples of the live 15-minute range.
+    # Deliberately NOT tuned per product: the ATR is per-product already, so one
+    # multiple travels correctly across GC/ES/NQ. Targets rise with the target
+    # number and land on 1R / 2R / 3R against the stop.
+    _ATR_STOP_MULTIPLE = 1.5
+    _ATR_TARGET_MULTIPLES = (1.5, 3.0, 4.5)
+
+    def _fill_mechanical_trade_plan(self, signal: dict, context: dict) -> None:
+        """Fill stop/targets from the live 15m range when nothing else supplied them.
+
+        The trade plan has only ever come from LLM prose — ``_extract_trade_plan``
+        regex-scrapes ``Entry Zone:`` / ``Stop Loss:`` / ``T<n>:`` lines, and
+        ``mech_directive.py`` synthesizes no price geometry at all. So with the
+        brain off a directional signal would carry ``stop_loss=None`` and
+        ``targets=[]``, which is a signal with no risk defined. This fills that
+        gap mechanically.
+
+        Only ever fills a field that is still EMPTY. When the brain is on and did
+        emit a plan, every branch here is skipped and the LLM path is unchanged —
+        that is what makes this safe to land ahead of the mechanization sprint.
+
+        "15m ATR" here is the live 15-minute high-low travel,
+        ``ladder["15m"]["range_points"]`` (tracker.py:414) — ONE window's true
+        range, not an average of them. That is the deliberate placeholder; a real
+        averaged ATR does not exist anywhere in this codebase yet and is the
+        sprint's job.
+
+        Never raises: any missing input leaves the signal exactly as parsed.
+        """
+        try:
+            atr = self._live_15m_range(context)
+            if atr is None or atr <= 0:
+                return
+
+            entry = signal.get("entry_price")
+            if entry is None:
+                for key in ("price", "last_price", "current_price"):
+                    if context.get(key) is not None:
+                        entry = context[key]
+                        break
+            if entry is None:
+                return
+            entry = float(entry)
+            signal["entry_price"] = round(entry, 2)
+
+            # LONG risks down and targets up; SHORT is the mirror.
+            sign = 1.0 if signal["signal_type"] == "LONG" else -1.0
+
+            if signal.get("stop_loss") is None:
+                signal["stop_loss"] = round(
+                    entry - sign * self._ATR_STOP_MULTIPLE * atr, 2
+                )
+
+            if not signal.get("targets"):
+                signal["targets"] = [
+                    {
+                        "label": f"T{idx}",
+                        "price": round(entry + sign * multiple * atr, 2),
+                        "hit": False,
+                        "source": f"mechanical placeholder ({multiple}x 15m range)",
+                        "tier": None,
+                    }
+                    for idx, multiple in enumerate(
+                        self._ATR_TARGET_MULTIPLES, start=1
+                    )
+                ]
+        except Exception:  # pragma: no cover — must never break the signal path
+            logger.exception(
+                "Mechanical trade-plan fill failed; leaving the signal as parsed"
+            )
+
+    def _live_15m_range(self, context: dict) -> float | None:
+        """The live 15-minute high-low travel in points, or None if unavailable."""
+        instrument = context.get("instrument")
+        if not instrument:
+            return None
+        ladder = self.context.delta_tracker.get_regime_ladder(instrument)
+        if not isinstance(ladder, dict):
+            return None
+        row = ladder.get("15m")
+        if not isinstance(row, dict):
+            return None
+        value = row.get("range_points")
+        return float(value) if value is not None else None
 
     def _clamp_targets_to_blocks(self, signal: dict, context: dict) -> None:
         """Pull any target sitting at/inside a Tier-A/B block to its front-run price.
