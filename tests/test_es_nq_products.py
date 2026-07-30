@@ -456,6 +456,62 @@ def test_es_marker_threshold_shares_nqs_scaling_family(monkeypatch):
     )
 
 
+def _live_min_cluster_volume(profile: str, monkeypatch) -> int:
+    """Resolve ``min_cluster_volume`` the way the running process does — same two hops,
+    and the same reason, as ``_live_marker_threshold`` above."""
+    for key in list(os.environ):
+        if key.startswith("HEATMAP_"):
+            monkeypatch.delenv(key, raising=False)
+    template = load_template(load_profile(profile).instance.template)
+    return load_heatmap_config(template).min_cluster_volume
+
+
+def test_es_min_cluster_volume_shares_nqs_depth_ladder(monkeypatch):
+    """ES shipped ``min_cluster_volume: 500`` under ``[depth family; GC 5 vs touch 1.8;
+    L band 200-1000]`` — the author's OWN low-confidence mark, and the same
+    "depth family" mis-assignment D149 unpicked one field over for ``marker_threshold``.
+    ``clustering.py:448`` gates a zone on ``avg_total_volume >= min_cluster_volume``, so
+    this is the block detector's admission test: at 500 an ES level must carry 100x GC's
+    volume to be a persistent zone at all.
+
+    The trap here is that the obvious anchor is the wrong one. Deriving ES off GC looks
+    natural and the comment even records the GC touch figure — but D149 MEASURED that GC
+    does not sit on the ES/NQ rung for depth values (threshold/per-level: NQ 20.8, GC
+    9.6, GC the more permissive of the two ladders). So GC cannot anchor this field, and
+    the guard is a ratio against NQ, which can.
+
+    Two independent measurements converge on ~45, which is why 3.0 is the anchor:
+
+      * the shared ES/NQ depth ladder — NQ 15 x the median per-level ratio 3.012,
+        measured over a 72/89-window live sample on one shared 87-minute wall clock
+        (D149) = **45.2**;
+      * GC L1-touch parity — GC 5 x the ES/GC RTH L1-touch factor 9.112 (D162) = **45.6**.
+
+    Those two share no input: one is per-level depth impact between ES and NQ, the other
+    is touch counts between ES and GC. Agreeing to 1% is the evidence that 45 is the
+    value and 500 is not.
+
+    Pin the RATIO, not the number, for the reason the two guards above give: ``== 45``
+    would only say the value moved, where this names the family a re-derivation fell out
+    of. The band is the same chosen tolerance shape as the ``marker_threshold`` guard —
+    wide enough to survive a re-measurement drifting, tight enough to kill the 33.3x that
+    started this.
+
+    Not independent of NQ: NQ's own 15 is ``[L band 10-50]`` and moving it moves this
+    ratio, so check which value changed before assuming it was ES.
+    """
+    es = _live_min_cluster_volume("config/profiles/es-draft.yaml", monkeypatch)
+    nq = _live_min_cluster_volume("config/profiles/nq-draft.yaml", monkeypatch)
+    ratio = es / nq
+
+    assert 2.0 <= ratio <= 4.5, (
+        f"ES {es} / NQ {nq} = {ratio:.1f}x against a measured median per-level 3.01x: one "
+        "of the two has left the shared depth ladder. Anchoring ES on GC instead is the "
+        "known wrong move — D149 measured GC on a more permissive rung than either "
+        "product — so a re-derivation that reaches for GC lands here"
+    )
+
+
 def test_es_print_threshold_shares_nqs_notional_parity_family(monkeypatch):
     """#143/D162 — ES shipped ``threshold_contracts: 100`` under a comment claiming the
     "p99.75-of-prints rule". Measured, that rule gives ES 10 (GC 10, NQ 6): the shipped
