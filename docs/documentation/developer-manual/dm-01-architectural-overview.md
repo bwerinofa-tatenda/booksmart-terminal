@@ -3,6 +3,21 @@
 > **Developer Manual · BookSmart v0.1.0**
 > Audience: Python/TypeScript engineers who are new to this codebase, not to software engineering.
 
+> ⚠️ **STALE AS OF 2026-07-30 — read this section for the *reasoning*, not for the current shape.**
+> It documents the **pre-relaunch, GC-only** architecture. The **2026-07-20 relaunch** moved to
+> **three product processes (GC, ES, NQ) on a shared spine** — one TimescaleDB, one NATS, one
+> Rithmic bridge, three application containers — with GC on `live`/`enforce` and ES and NQ on
+> `observe` mode with shadow emission. **§1.1's "single instrument, deep analysis" and "not a
+> multi-symbol screener" no longer hold**, and neither does the claim that every component is tuned
+> for GC: thresholds are now per-product yaml, resolved **env > template > dataclass default**.
+> The design *rationale* below (in-process `EventBus` over an external broker, delivery parity
+> between Telegram and the WebSocket dashboard, in-memory indicator state) is still accurate.
+>
+> **Authoritative instead:** `docs/work-inventory.md`;
+> `config/templates/{gc,es,nq}-draft.yaml`; `config/profiles/`.
+>
+> Not yet revised — see `dev-sections.md` and #142.
+
 ---
 
 ## 1.1 System Purpose and Design Philosophy

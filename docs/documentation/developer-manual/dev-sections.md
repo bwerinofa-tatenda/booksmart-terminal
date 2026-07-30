@@ -1,5 +1,19 @@
 # Developer Manual — As-Built Section Index
 
+> ⚠️ **STALE AS OF 2026-07-30 — this manual describes the pre-relaunch system.**
+> Every section below was written against a **single-product, GC-only** architecture. The
+> **2026-07-20 relaunch** replaced that with **three product processes (GC, ES, NQ) on a shared
+> spine** — one TimescaleDB, one NATS, one Rithmic bridge, three application containers — where GC
+> runs `live`/`enforce` and ES and NQ run `observe` mode with shadow emission. Anything here that
+> says "single instrument", "tuned for GC", or names a threshold without naming a product is
+> describing a system that no longer exists.
+>
+> **Authoritative instead:** `docs/work-inventory.md` for current state and open work;
+> `config/templates/{gc,es,nq}-draft.yaml` for the per-product values the runtime actually reads;
+> `config/profiles/` for how a process selects its template.
+>
+> Not yet revised. Whether these 40 files are rewritten or retired is an open ruling (#142).
+
 This is the as-built index of the Developer Manual. It supersedes earlier "writing queue" plans whose section numbering diverged from the files actually shipped.
 
 ## Part I — System Architecture
