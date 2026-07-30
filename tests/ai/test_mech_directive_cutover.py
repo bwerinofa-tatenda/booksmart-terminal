@@ -42,7 +42,8 @@ from booksmart.signals.bias_tracker import BiasStatusTracker
 
 
 @pytest.fixture()
-async def _init_bd(bd_session):
+async def _init_bd(bd_session, monkeypatch):
+    monkeypatch.setenv("AI_SPECIALIST_ENABLED", "true")
     yield bd_session
 
 
@@ -243,6 +244,22 @@ async def _brief_rows(bd):
 
 
 # ── mech mode ───────────────────────────────────────────────────────────────
+
+
+async def test_specialist_live_bias_disabled_skips_cycle(monkeypatch, _init_bd):
+    provider = _CountingProvider(_code_dims())
+    monkeypatch.setenv("AI_SPECIALIST_ENABLED", "false")
+
+    assert await _run_bias_cycle(_specialist("mech", provider)) is None
+    assert provider.calls == 0
+
+
+async def test_specialist_shadow_disabled_skips_cycle(monkeypatch, _init_bd):
+    provider = _CountingProvider(_code_dims())
+    monkeypatch.setenv("AI_SPECIALIST_ENABLED", "false")
+
+    assert await _run_shadow_cycle(_specialist("mech", provider)) is None
+    assert provider.calls == 0
 
 
 async def test_mech_mode_snapshot_and_brief_result_are_synthesizer(_init_bd):

@@ -16,8 +16,7 @@ from __future__ import annotations
 
 from datetime import date
 
-import pytest
-
+from booksmart.options.feeds import config as rithmic_options_config
 from booksmart.options.feeds.config import (
     RithmicOptionsConfig,
     build_option_symbol,
@@ -33,10 +32,15 @@ from booksmart.products import (
 # ── Δ1: options_underlying_contract derives from the active front month ───────
 
 
-@pytest.mark.freeze_time("2026-01-15")
 def test_options_underlying_contract_derives_from_front_month(monkeypatch):
     """Pinned 2026-01-15 -> GC front month is GCJ6 (NOT the old stale 'GCM6')."""
+    class FrozenDate(date):
+        @classmethod
+        def today(cls):
+            return cls(2026, 1, 15)
+
     monkeypatch.delenv("RITHMIC_OPTIONS_UNDERLYING_CONTRACT", raising=False)
+    monkeypatch.setattr(rithmic_options_config, "date", FrozenDate)
 
     # Sanity: the calendar itself resolves the pinned date to GCJ6.
     assert GC.calendar.get_front_month(date(2026, 1, 15)).symbol == "GCJ6"

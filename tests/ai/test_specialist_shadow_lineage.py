@@ -28,7 +28,8 @@ from booksmart.signals import repository as signal_repository
 
 
 @pytest.fixture()
-async def _init_bd(bd_session):
+async def _init_bd(bd_session, monkeypatch):
+    monkeypatch.setenv("AI_SPECIALIST_ENABLED", "true")
     yield bd_session
 
 

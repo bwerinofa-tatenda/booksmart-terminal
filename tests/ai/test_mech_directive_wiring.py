@@ -38,7 +38,8 @@ from booksmart.core.event_bus import EventBus
 
 
 @pytest.fixture()
-async def _init_bd(bd_session):
+async def _init_bd(bd_session, monkeypatch):
+    monkeypatch.setenv("AI_SPECIALIST_ENABLED", "true")
     yield bd_session
 
 

@@ -487,3 +487,88 @@ See the Review section below for verification evidence.
 - `.env.prod` / `.env.staging` NOT edited. Dev `.env` is the verified test target. Apply the same routing there when ready.
 - DeepSeek `reasoning_effort` drop for non-pro models (flagged above) left as-is.
 - Alibaba `reasoning_effort` / Qwen `enable_thinking` mapping deferred — Qwen 3.7 runs thinking-on by default.
+
+### Repair deployment verification gates — 2026-07-30
+
+**Operator request:** “update the handoffs monitoring sql thats stale, why is local host
+untrusted, fix the failing tests, what are these 54 ruff errors? do we need to address them?”
+
+**Confirmed baseline:**
+- `PYTHONPATH=src` import resolves to this repository.
+- `python -m pytest tests -q --tb=short` → 42 failed, 4579 passed, 27 skipped.
+- `python -m ruff check src scripts tests` → 54 failures, all `ISC004`.
+- The earlier Greeks failure did not reproduce in the controlled local environment.
+
+**Scope decisions:**
+- Preserve the 2026-07-30 no-LLM product behavior: `brief_mode="mech"` and
+  `specialist_enabled=False` remain the clean defaults.
+- Tests that exercise an enabled specialist cycle must opt in through the real
+  `AI_SPECIALIST_ENABLED` configuration seam; add controls for both disabled cycle paths.
+- Reconcile the write-once golden fixture only for the two measured intentional deltas:
+  `brief_mode: shadow → mech` and new `specialist_enabled: false`.
+- Make the options front-month test deterministic without adding a clock plugin dependency.
+- Do not modify the `ISC004` sites. The operator explicitly declined the optional Ruff cleanup
+  after reviewing the 54 findings.
+- Explain the localhost trust chain, but do not mutate the Windows trust store or Caddy runtime.
+
+**Checklist:**
+- [x] Update the two printed monitoring SQL blocks in `docs/deploy-notes.md`.
+  - Verify the signal query uses `instrument`, `payload->>'stop_loss'`, and `generated_at`.
+  - Verify the overflow query reads the latest per-instrument sample from
+    `public.system_metrics` using `component`, `metric_name`, and `time`.
+- [x] Repair the specialist test seams.
+  - Explicitly enable specialists in the three cycle-test fixtures.
+  - Add disabled-path controls for both live-bias and shadow cycles.
+  - Mutation: remove each production gate in turn; the corresponding new control must fail.
+- [x] Make the options front-month test deterministic by replacing the unregistered
+  `freeze_time` marker with a module-clock monkeypatch.
+  - Mutation: restore the stale `GCM6` default; the test must fail.
+- [x] Reconcile `tests/fixtures/golden_config_gc.json` with exactly the two measured default
+  changes and rerun the clean-default snapshot test.
+- [x] Revert every parenthesis-only `ISC004` edit after the operator correction.
+  - Verify the nine Ruff-touched files are byte-identical to `HEAD`.
+  - Re-run Ruff and report the expected 54 findings without modifying them.
+- [x] Run the required final gates:
+  - `PYTHONPATH=src python -m pytest tests -q`
+  - `PYTHONPATH=src python -m ruff check src scripts tests`
+- [x] Run `trace-to-request` separately and account for every changed hunk.
+
+**Verification:**
+- Targeted repaired surfaces: 62 passed.
+- Mutation checks:
+  - Removing the live-bias specialist gate failed
+    `test_specialist_live_bias_disabled_skips_cycle`; restored and green.
+  - Removing the shadow specialist gate failed
+    `test_specialist_shadow_disabled_skips_cycle`; restored and green.
+  - Restoring the stale `GCM6` default failed
+    `test_options_underlying_contract_derives_from_front_month`; restored and green.
+- Full pytest: 4623 passed, 27 skipped, 0 failed.
+- Full Ruff before the operator correction: all checks passed.
+- Final Ruff after reverting the optional cleanup: 54 `ISC004` findings are intentionally left
+  unchanged.
+- Remaining non-failing warning: `tests/test_economic_calendar.py` still carries an undeclared
+  `freeze_time` marker; left untouched because it is outside the reported failures.
+- Final defect review: 0 correctness findings in the retained SQL/test changes.
+- Pre-commit review caught and corrected one stale handoff sentence that still said the repaired
+  `brief_mode` default should leave the suite red.
+- Trace-to-request: Missing 1 / Unasked 0 / Misread 0. The one missing item is the requested
+  localhost trust explanation, which is delivered in the operator-facing response rather than
+  as an unrequested Caddy or Windows trust-store mutation.
+
+### Production redeploy — 2026-07-30
+
+**Operator request:** “can you redeploy”
+
+**Assumption:** Redeploy the current production target using the documented
+`scripts/deploy.ps1 -Force` workflow, preserving the current runtime configuration.
+
+**Plan:**
+1. Confirm the real `HEAD`, tracked dirty paths, Docker access, and the handoff instructions.
+2. Run the documented deployment command with `CADDY_DOMAIN=localhost`.
+3. Prove the container source matches the host with the handoff MD5 comparison.
+4. Execute every printed `AFTER` check and monitor the replacement containers.
+
+**Preflight result:** Paused before deployment. The handoff permits exactly three tracked dirty
+paths, but `git status --porcelain --untracked-files=no` reports additional tracked changes from
+the just-completed SQL/test repair. Per the handoff STOP rule, operator confirmation is required
+before deploying this broader dirty working tree. No deployment command has been run.

@@ -136,15 +136,17 @@ ES/NQ alone. Audit per container, not per stack.
   the failure mode is signals emitting with no stop at all. Read a few directional signals:
   ```bash
   docker exec booksmart-timescaledb-1 psql -U booksmart -d booksmart -tAc \
-    "SELECT product, signal_type, stop_loss FROM booksmart_data.signals
-     WHERE signal_type IN ('LONG','SHORT') AND created_at > now() - interval '6 hours'
-     ORDER BY created_at DESC LIMIT 10;"
+    "SELECT instrument, signal_type, payload->>'stop_loss' AS stop_loss
+     FROM booksmart_data.signals
+     WHERE signal_type IN ('LONG','SHORT')
+       AND generated_at > now() - interval '6 hours'
+     ORDER BY generated_at DESC LIMIT 10;"
   ```
   Every row must have a non-NULL `stop_loss`. **A NULL means the filler is unreachable — set
   `AI_BRIEF_MODE=shadow`, recreate, and report it.** Full risk list, including two unverified key
   guesses and an unresolved question about whether specialists feed the live loop:
-  `docs/no-llm-switchoff-2026-07-30.md`. Also expect the test suite to be red on `brief_mode`
-  defaults; that is this change, not a new defect.
+  `docs/no-llm-switchoff-2026-07-30.md`. The `brief_mode` fixtures and clean-default snapshot have
+  now been reconciled; the test suite must be green, and any red failure is unexpected.
 
 - [ ] **#141 — `up -d` ZEROES the overflow counters. A fresh 0 is not a fix.**
   `queue_overflow_drops` is an in-process integer initialised in `nats_feed.py:169`, so every
@@ -154,9 +156,13 @@ ES/NQ alone. Audit per container, not per stack.
   permanently in 3 hours. Judge it against elapsed uptime, not against zero:
   ```bash
   docker exec booksmart-timescaledb-1 psql -U booksmart -d booksmart -tAc \
-    "SELECT product, max(value) FROM booksmart_data.system_metrics
-     WHERE metric='feed.queue_overflow_drops' AND recorded_at > now() - interval '6 hours'
-     GROUP BY product;"
+    "SELECT DISTINCT ON (instrument)
+            instrument, time, value AS queue_overflow_drops
+     FROM public.system_metrics
+     WHERE component = 'feed'
+       AND metric_name = 'queue_overflow_drops'
+       AND time > now() - interval '6 hours'
+     ORDER BY instrument, time DESC;"
   ```
 
 - [ ] **#68 — read the feed-consumer watchdog's own lines; silence here is the GOOD outcome.**
