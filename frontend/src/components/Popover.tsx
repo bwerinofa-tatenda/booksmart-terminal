@@ -46,14 +46,27 @@ export function Popover({ open, onClose, anchorRef, title, align = 'end', childr
     };
   }, [open, align, anchorRef]);
 
-  // Focus trap + Escape + outside click.
+  // Move focus in on open, hand it back on close. Keyed on `open` ALONE: callers
+  // pass a fresh `onClose` arrow every render, and a panel that re-took focus on
+  // each re-render would drag the caret out of whatever field is being edited
+  // (an overlay gear write re-renders the toolbar on every keystroke).
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const panel = panelRef.current;
+    (panel?.querySelector<HTMLElement>(FOCUSABLE) ?? panel)?.focus();
+    return () => {
+      prev?.focus();
+    };
+  }, [open]);
+
+  // Focus trap + Escape + outside click. Re-subscribes freely: taking no focus,
+  // it is safe for this to run on every render.
+  useEffect(() => {
+    if (!open) return;
+    const panel = panelRef.current;
     const focusables = (): HTMLElement[] =>
       panel ? Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)) : [];
-    (focusables()[0] ?? panel)?.focus();
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -90,7 +103,6 @@ export function Popover({ open, onClose, anchorRef, title, align = 'end', childr
     return () => {
       document.removeEventListener('keydown', onKeyDown, true);
       document.removeEventListener('pointerdown', onPointerDown, true);
-      prev?.focus();
     };
   }, [open, onClose, anchorRef]);
 
