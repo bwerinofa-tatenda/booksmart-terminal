@@ -302,7 +302,7 @@ def test_es_template_key_values():
     t = load_template("config/templates/es-draft.yaml")
     assert t.absorption.trigger_volume == 500
     assert t.svi.bucket_volume == 4000
-    assert t.large_trades.threshold_contracts == 100
+    assert t.large_trades.threshold_contracts == 25  # was 100 — #143/D162
     assert t.heatmap.cluster_ticks == 16
     assert t.uoa.block_premium_usd == {"min": 100000, "extreme": 2000000}
     assert t.uoa.options_adv_seed_per_strike == 500
@@ -453,6 +453,50 @@ def test_es_marker_threshold_shares_nqs_scaling_family(monkeypatch):
         "one of the "
         "two has moved off the shared depth-ratio ladder. NQ is itself [L->soak] with a "
         "documented 20-60 band, so check which value changed before assuming it was ES"
+    )
+
+
+def test_es_print_threshold_shares_nqs_notional_parity_family(monkeypatch):
+    """#143/D162 — ES shipped ``threshold_contracts: 100`` under a comment claiming the
+    "p99.75-of-prints rule". Measured, that rule gives ES 10 (GC 10, NQ 6): the shipped
+    100/20/15 are NOTIONAL-parity values wearing a percentile label, and only ES was
+    derived wrong. At 100 ES gated executed prints at $36.86M against GC $8.10M and
+    NQ $8.24M — 4.5x — which is why ES emitted 0.81 large trades/h to NQ's 8.42.
+
+    Pin the RATIO to NQ, not the number, exactly as the depth-family guard above does:
+    a re-derivation that puts ES back on a percentile reading fails here and names the
+    family, where ``== 25`` would only say it moved. That is not hypothetical — the
+    snapshot in ``test_es_template_key_values`` is the test a future pass WILL update to
+    match whatever it re-derived, so it cannot be the guard. Demonstrated: reverting ES
+    to 100 with that snapshot updated to 100 leaves this the only failing test.
+
+    Parity is a contract-notional ratio, so it inverts the count: one NQ contract is
+    worth 1.491x one ES contract (measured 2026-07-30 — ES 7372 x $50 = $368,600,
+    NQ 27481 x $20 = $549,620), so notional parity wants ES to require ~1.49x as MANY
+    contracts as NQ, i.e. 22. The shipped 25 sits at 1.67.
+
+    The band is a CHOSEN tolerance, and the lower bound is the structural half: below
+    1.0 ES would demand FEWER contracts than NQ while each is worth LESS, which is loose
+    on both axes at once and cannot be a parity value under any price regime. The upper
+    2.25 is ~1.5x the measured parity ratio — the same tolerance shape the depth-family
+    guard uses — wide enough to survive the ES/NQ price ratio drifting (it has held
+    1.3-1.7 for years), tight enough to kill the 6.67 that started this.
+
+    Not independent of NQ: NQ's own 15 is [M band 10-25] and moving it moves this ratio.
+    Check which value changed before assuming it was ES.
+    """
+    es = load_template(load_profile("config/profiles/es-draft.yaml").instance.template)
+    nq = load_template(load_profile("config/profiles/nq-draft.yaml").instance.template)
+    es_n = es.large_trades.threshold_contracts
+    nq_n = nq.large_trades.threshold_contracts
+    ratio = es_n / nq_n
+
+    assert 1.0 <= ratio <= 2.25, (
+        f"ES {es_n} / NQ {nq_n} = {ratio:.2f}x against a measured notional-parity ratio "
+        "of 1.49x: one of the two has left the notional-parity family. A percentile-of-"
+        "prints reading gives ES 10 and NQ 6 — if this ratio has blown out, check "
+        "whether the derivation reverted to the percentile label the comments used to "
+        "carry (D162)"
     )
 
 

@@ -153,7 +153,9 @@ The buy/sell "programs" detector was retired from the project — no calibration
 | followthrough_5m_threshold | 500 (≈1.1× avg 5-min vol) | RTH-rate | ES avg 5-min ≈ 3,533 × 1.1 | **4000** | M |
 | followthrough windows | 60 / 300 s | keep | time | unchanged | H |
 
-*Lock rule (the user-stated method, exactly):* threshold := ES print-size **p99.75**, cross-checked so prints ≥ threshold carry ~5% of volume and alerts/day land in **12–50** (GC=25, avg alert 39 = 2× threshold — expect ES avg alert ≈ 200).
+*Lock rule (the user-stated method, exactly):* ~~threshold := ES print-size **p99.75**, cross-checked so prints ≥ threshold carry ~5% of volume and alerts/day land in **12–50** (GC=25, avg alert 39 = 2× threshold — expect ES avg alert ≈ 200).~~
+
+**MEASURED WRONG — D162 / #143.** The p99.75 rule was never the rule that produced any shipped value. Measured over 10 days, print-size p99.75 is **ES 10 / GC 10 / NQ 6**; the shipped 100 / 20 / 15 are **notional-parity** values (GC 20 = $8.10M, NQ 15 = $8.24M) wearing a percentile label. ES was the one product derived from neither: 100 = **$36.86M**, 4.5× the other two, which is why it emitted **0.81 large trades/h against NQ's 8.42**. The cross-check compounded it rather than catching it — "alerts/day 12–50" was satisfied on paper by an ES value that produced ~19/day of a **different, rarer** event. ES is now **25** (= $9.21M, 1.12× NQ). The live rule is notional parity to GC, and `tests/test_es_nq_products.py::test_es_print_threshold_shares_nqs_notional_parity_family` pins the family so a re-derivation off the percentile label fails loudly.
 
 ### 4.6 Liquidity heatmap
 
@@ -162,7 +164,7 @@ The buy/sell "programs" detector was retired from the project — no calibration
 | depth_levels | 3000 | keep | top-N *book levels per side* — 3000 = whole-book sentinel, not a tick distance | **3000** | H |
 | cluster_ticks | 20 (=$2 = 0.048% price) | **price-fraction** (your bucket rule) | 0.00048 × 7557 = 3.6 pts = 14.5 ticks (ATR-alt: 6.7) | **16** (=4.0 pts) | M |
 | min_cluster_persistence_pct | 0.10 | keep | ratio | 0.10 | H |
-| min_cluster_volume | 5 (≈ p99 of GC L1 = 2.8× avg touch) | depth-percentile | ES touch ~2,500 → GC-ratio absurd if linear; walls ≈ 0.2–0.5× touch | **500** (band 200–1000) | **L→soak** |
+| min_cluster_volume | 5 (≈ p99 of GC L1 = 2.8× avg touch) | depth-percentile | ~~ES touch ~2,500 → GC-ratio absurd if linear; walls ≈ 0.2–0.5× touch~~ — **estimate wrong by ~140×, D162**: measured RTH L1 touch is **ES 17.86** (p50 17, p90 31, p99 52) vs GC 1.96 and NQ 1.86, so the GC ratio is not absurd at all and was the right method. GC's 5 = 2.55× its RTH touch; the same multiple gives **ES ~45.6**. The ~2,500 guess is the whole reason 500 was picked (500 ≈ 0.2× 2,500, satisfying the wall rule against a touch that does not exist) | **500** = 11.0× parity → **~45 PROPOSED, not applied** (#145 option 2; see note below) | **estimate-refuted; 500 stands until ruled** |
 | marker_threshold | 10 (≈5.5× avg touch pull/stack delta) | ~~depth-percentile~~ → **depth-ratio** (re-assigned, D149) | ~~ES pulls/stacks run 100s–1000s~~ — **measured wrong**: the #121 census found 406/406 ES accumulators suppressed, whole-window gross impact 239–951 against the threshold | ~~500~~ → **90** (NQ's 30 × the measured ~3× per-level impact; band floor of 250 was itself the error) | **census-refuted 500; 90 RULED, not measured — D149** |
 | block_min_size | 20 (≈11× avg touch) | depth-percentile | resting single-level wall | **2000** | **L→soak** |
 | top_n_per_side / hilo_* / frame/buffer | 8 / gold values / 100ms/60m | keep | counts/time | unchanged | H |
@@ -179,7 +181,22 @@ The buy/sell "programs" detector was retired from the project — no calibration
 | regime_range_max_shift / breakout / trend | 2.0 / 5.0 / 3.0 | **verify units first** (open question §11) | if $/points: ×0.836 | **1.75 / 4.0 / 2.5** (provisional) | L |
 | all state-machine timers (acceptance_window_s, wake debounce, test_decay, phantom, grace) | gold values | keep | time/counts | unchanged | H |
 
-*Depth-family warning:* the three L-flagged size thresholds (cluster/marker/block) are the least transferable numbers in this doc — GC's book (1.8 at touch, $0.52 spread) and ES's (~2,500 at touch, 1-tick spread) are different regimes, and the public ES depth figure is order-of-magnitude. Expect to re-tune from soak book data (§8 harness measures resting-size CDFs from `bbo_quotes`/`mbp_snapshots`). Marker events persist to **`liquidity_dynamics`** (the legacy empty `liquidity_markers` table was dropped by the data sprint, 0017/AG-3) — measure marker parity from `liquidity_dynamics` rows.
+*Depth-family warning:* the three L-flagged size thresholds (cluster/marker/block) are the least transferable numbers in this doc — GC's book (1.8 at touch, $0.52 spread) and ES's (~~~2,500~~ **17.9** at touch, 1-tick spread) are different regimes, ~~and the public ES depth figure is order-of-magnitude~~. Expect to re-tune from soak book data (§8 harness measures resting-size CDFs from `bbo_quotes`/~~`mbp_snapshots`~~). Marker events persist to **`liquidity_dynamics`** (the legacy empty `liquidity_markers` table was dropped by the data sprint, 0017/AG-3) — measure marker parity from `liquidity_dynamics` rows.
+
+**Two corrections to the sentence above — D162 / #143 / #145.** Both matter because every remaining L-flagged depth value is still waiting on this measurement.
+
+1. **The ES touch figure was a guess, and it was wrong by ~140×.** Measured from `bbo_quotes` over the last 7 weekdays, full population (n = 20.0M ES RTH values), both sides pooled — **RTH** L1 touch mean / p50 / p90 / p99:
+
+   | | mean | p50 | p90 | p99 | overnight mean |
+   |---|---|---|---|---|---|
+   | **ES** | **17.86** | 17 | 31 | 52 | 9.36 |
+   | GC | 1.96 | 1 | 3 | 7 | 1.85 |
+   | NQ | 1.86 | 2 | 3 | 5 | 1.61 |
+
+   So the "order-of-magnitude public figure" caveat was the wrong worry — the number was not imprecise, it was invented, and the GC-ratio method this row talked itself out of was correct all along. Consequences: GC's `min_cluster_volume` 5 = **2.55×** its RTH touch, and that multiple gives **ES ~45.6** (shipped 500 = **11.0× parity**) and **NQ ~4.7** (shipped 15 = **3.2× parity**) — so NQ is loose too, by less, and any ES ruling has to say what happens to NQ. Cross-check on the multiple: at those values each product's threshold lands near its own RTH p99 (GC 5 = 0.71× p99, ES 45.6 = 0.88×, NQ 4.7 = 0.94×), which is the same shape across all three and is independent of the GC ratio that produced them. An earlier 2-weekday 2% Bernoulli sample agreed within 6% on every product (ES 16.85, GC 1.95, NQ 1.77), so this is not a window artefact.
+
+2. **Measure RTH, not "recent".** ES touch is the most session-sensitive of the three: RTH 17.86 vs **9.36** outside it, a clean 1.9×, where GC (1.96/1.85) and NQ (1.86/1.61) barely move. An unqualified "newest N hours" window lands overnight — the first run of this measurement drew **22:34Z–04:34Z**, entirely outside RTH, and that is what suggested ES ~22 rather than ~45 for this row. The control is cheap and it changed the answer by 2×; run it.
+3. **`mbp_snapshots` is not a source.** MBP recording is off (`RECORDER_MBP_ENABLED=false` — #138/D148), so that table carries nothing to measure from. `bbo_quotes` is the only live depth source, and it is L1 only. That is why `block_min_size` (a *resting single-level wall*, which L1 cannot observe) is the one depth value that **cannot** be derived from the data we hold today — it needs either the recorder switched on for a window or an in-process observable (#121/D156 method), and it is the reason the block leg is scoped separately from the cluster leg.
 
 ### 4.7 Volume profile — all keep (scale-free)
 

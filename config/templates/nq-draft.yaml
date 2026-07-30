@@ -40,7 +40,7 @@ svi:
   divergence_min_price_move: 0.25  # [1 tick; H]
 
 large_trades:
-  threshold_contracts: 15        # [p99.75-of-prints; NQ print CDF ~= GC's; notional ~$9M ~= GC $8.4M; M band 10-25]
+  threshold_contracts: 15        # [notional parity: 15 = $8.24M ~= GC 20 = $8.10M; NOT p99.75 (measured p99.75 is NQ 6, GC 10) — D162; M band 10-25]
   recent_alert_limit: 10
   followthrough_1m_threshold: 300    # [1.1x avg 1-min vol 257; GC 100; M]
   followthrough_5m_threshold: 550    # [p99 alert-anchored 300s NET 552; was 1500 = 5x the 1m bar, unreachable; D130]
