@@ -12,8 +12,14 @@ You do not need to understand the codebase to do this. Everything you need is in
 | `docs/deploy-notes.md` | The checklist. **The script prints it to you automatically** — the `BEFORE` items first, the `AFTER` items once the deploy is healthy. Do what the printed items say. |
 | This file | The five rules, the command, and how to read the output. |
 
-**As of this handoff:** `HEAD` is `aef12cd`, and **63 commits** are waiting to ship. The last deploy
-was `d48dd96-dirty` on 2026-07-28.
+**As of this handoff:** the last deploy was `d48dd96-dirty` on 2026-07-28 and roughly **64 commits**
+are waiting to ship. Do not trust that number or any commit hash written in this file — a second
+session shares this working tree and may have committed since. Read the real values yourself:
+
+```powershell
+git rev-parse --short HEAD                       # the commit you are about to deploy
+git log --oneline d48dd96..HEAD | Measure-Object -Line   # how many commits are shipping
+```
 
 ---
 
@@ -167,7 +173,8 @@ Use `localhost`, **not** `127.0.0.1`, when checking the public URL.
 
 Tell the operator:
 
-1. The image tag that was deployed (expect `aef12cd-dirty`).
+1. The image tag that was deployed. It must be `<short HEAD>-dirty`, using the `git rev-parse` value
+   you read at the top — the `-dirty` suffix is expected, see Rule 2.
 2. Whether the health gate passed.
 3. The result of the §5 md5 check — the exact words "printed nothing" or the offending lines.
 4. Each `AFTER` item, and its actual result.
