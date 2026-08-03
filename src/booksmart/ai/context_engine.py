@@ -44,6 +44,46 @@ def _svi_update_age_seconds(svi: dict, now: datetime) -> float | None:
         ts = ts.replace(tzinfo=timezone.utc)
     return (now - ts).total_seconds()
 
+
+def _as_float(value) -> float | None:
+    """Replica of ``signals.construction._as_float`` (construction.py:356).
+
+    Deliberately duplicated rather than imported: the value-area onset stamp
+    must accept exactly the values the construction module accepts, so the two
+    cannot silently drift toward the laxer coercions used elsewhere.
+    """
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        f = float(value)
+        if f != f or f in (float("inf"), float("-inf")):  # NaN / inf guard
+            return None
+        return f
+    return None
+
+
+def _excursion_reference_price(context: dict) -> float | None:
+    """Legs 1-2 of ``_resolve_live_reference`` (construction.py:434), from ctx only.
+
+    Leg 3 (heatmap reconstruction) is ``params.tick``-dependent and unobtainable
+    here; the divergence is one-sided — in a dark-tick window the onset is frozen
+    rather than stamped against a price construction would not have used. Reads
+    the already-frozen context entries: re-calling a tracker would see newer
+    state than the rest of this context, and ``large_trades.get_state`` mutates.
+    """
+    delta = context.get("delta") or {}
+    last_price = _as_float(delta.get("last_price"))
+    if last_price is not None and last_price > 0:
+        return last_price
+
+    large_trades = context.get("large_trades") or {}
+    trade_price = _as_float(large_trades.get("last_seen_trade_price"))
+    if trade_price is not None and trade_price > 0:
+        return trade_price
+
+    return None
+
+
 logger = logging.getLogger(__name__)
 
 
@@ -84,6 +124,7 @@ class ContextEngine:
 
         self._previous_session_snapshot: dict | None = None
         self._current_session: str | None = None
+        self._excursion_onset: dict[str, str | None] = {}
 
     async def build_context(self, instrument: str) -> dict:
         """Build full context dict for AI analysis.
@@ -162,6 +203,12 @@ class ContextEngine:
                 context["heatmap_targets_ranked"] = heatmap_targets
         else:
             context["cob_blocks"] = []
+
+        # Value-area excursion onset. Runs here, not at the volume_profile
+        # publish site, because both price legs must already be on the context;
+        # it mutates the published dict rather than moving that block, which
+        # would reorder the persisted context_payload keys.
+        self._update_excursion_onset(context, instrument, now)
 
         # Level-reaction monitor state (S1-S6 touch classification). Optional —
         # omitted when no monitor is injected so the prompt builder degrades.
@@ -340,6 +387,45 @@ class ContextEngine:
         except Exception:  # pragma: no cover - defensive
             logger.debug("phantom_prices failed", exc_info=True)
             return None
+
+    def _update_excursion_onset(
+        self, context: dict, instrument: str, now: datetime
+    ) -> None:
+        """Stamp ``volume_profile.excursion_started_at`` — when price left value.
+
+        Set when price crosses outside the settled ``[VAL, VAH]``, carried
+        unchanged while it stays outside, cleared on re-entry. The key is always
+        present (``None`` when no excursion is active) and nothing else in the
+        dict is touched. Never raises: this context feeds every product,
+        including the one running enforce.
+
+        Onset state is in-memory and per instrument, so a restart with price
+        already outside stamps at the first observation — the alternative
+        starves the trigger for hours after every restart.
+        """
+        vp = context.get("volume_profile")
+        if not isinstance(vp, dict):
+            return
+
+        stamp = None
+        try:
+            vah = _as_float(vp.get("value_area_high"))
+            val = _as_float(vp.get("value_area_low"))
+            price = _excursion_reference_price(context)
+            if vah is None or val is None:
+                self._excursion_onset[instrument] = None  # no boundary, no state
+            elif price is None:
+                pass  # carry: construction may still resolve its heatmap leg
+            elif price > vah or price < val:
+                if self._excursion_onset.get(instrument) is None:
+                    self._excursion_onset[instrument] = now.isoformat()
+            else:
+                self._excursion_onset[instrument] = None
+            stamp = self._excursion_onset.get(instrument)
+        except Exception:  # pragma: no cover - defensive
+            logger.debug("excursion onset update failed", exc_info=True)
+
+        vp["excursion_started_at"] = stamp
 
     def _compute_derived(self, context: dict) -> dict:
         """Compute derived analytics from raw context."""
