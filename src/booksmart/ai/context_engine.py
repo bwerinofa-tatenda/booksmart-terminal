@@ -18,6 +18,12 @@ from datetime import datetime, timezone
 from ..indicators.liquidity.tiering import rank_targets, tier_config_from_heatmap
 from ..options.engine import OptionsEngine
 
+# Imported, not replicated: the onset stamp must accept exactly the values the
+# construction module accepts, and sharing the function is the only thing that
+# makes drift impossible. No cycle — ``signals.construction`` imports nothing
+# from ``booksmart`` (stdlib only), and ``ai`` → ``signals`` already exists.
+from ..signals.construction import _as_float
+
 # Volume-clock staleness ceiling, applied to BOTH the last closed bucket's
 # duration and the age of the newest update. Named because it is used twice and
 # the two uses must not drift apart. See _compute_freshness_meta for the
@@ -43,23 +49,6 @@ def _svi_update_age_seconds(svi: dict, now: datetime) -> float | None:
     if ts.tzinfo is None:
         ts = ts.replace(tzinfo=timezone.utc)
     return (now - ts).total_seconds()
-
-
-def _as_float(value) -> float | None:
-    """Replica of ``signals.construction._as_float`` (construction.py:356).
-
-    Deliberately duplicated rather than imported: the value-area onset stamp
-    must accept exactly the values the construction module accepts, so the two
-    cannot silently drift toward the laxer coercions used elsewhere.
-    """
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, (int, float)):
-        f = float(value)
-        if f != f or f in (float("inf"), float("-inf")):  # NaN / inf guard
-            return None
-        return f
-    return None
 
 
 def _excursion_reference_price(context: dict) -> float | None:
@@ -124,7 +113,7 @@ class ContextEngine:
 
         self._previous_session_snapshot: dict | None = None
         self._current_session: str | None = None
-        self._excursion_onset: dict[str, str | None] = {}
+        self._excursion_onset: dict[str, tuple[str, str] | None] = {}
 
     async def build_context(self, instrument: str) -> dict:
         """Build full context dict for AI analysis.
@@ -394,10 +383,20 @@ class ContextEngine:
         """Stamp ``volume_profile.excursion_started_at`` — when price left value.
 
         Set when price crosses outside the settled ``[VAL, VAH]``, carried
-        unchanged while it stays outside, cleared on re-entry. The key is always
-        present (``None`` when no excursion is active) and nothing else in the
-        dict is touched. Never raises: this context feeds every product,
-        including the one running enforce.
+        unchanged while it stays on the same side, cleared on re-entry. The key
+        is always present (``None`` when no excursion is active) and nothing
+        else in the dict is touched. Never raises: this context feeds every
+        product, including the one running enforce.
+
+        State is **side-aware** (``above``/``below``), a deliberate departure
+        from D1's side-blind prose ("carried while outside"): spec §1's
+        condition table is per side, so an above-VAH → below-VAL flip with no
+        observed sample inside value starts a *new* excursion whose condition
+        became true at the flip. Side-blind carry would publish the old side's
+        stamp — either mis-timestamping the opposite-side candidate or, once
+        that stamp ages past ``event_freshness_s``, suppressing the whole
+        excursion. Only the stamp is published, so the ctx key's type is
+        unchanged.
 
         Onset state is in-memory and per instrument, so a restart with price
         already outside stamps at the first observation — the alternative
@@ -417,11 +416,14 @@ class ContextEngine:
             elif price is None:
                 pass  # carry: construction may still resolve its heatmap leg
             elif price > vah or price < val:
-                if self._excursion_onset.get(instrument) is None:
-                    self._excursion_onset[instrument] = now.isoformat()
+                side = "above" if price > vah else "below"
+                prior = self._excursion_onset.get(instrument)
+                if prior is None or prior[0] != side:  # new side ⇒ new onset
+                    self._excursion_onset[instrument] = (side, now.isoformat())
             else:
                 self._excursion_onset[instrument] = None
-            stamp = self._excursion_onset.get(instrument)
+            active = self._excursion_onset.get(instrument)
+            stamp = active[1] if active else None
         except Exception:  # pragma: no cover - defensive
             logger.debug("excursion onset update failed", exc_info=True)
 
