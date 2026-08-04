@@ -1,0 +1,418 @@
+"""Mechanical price geometry: averaged true range and the trade plan.
+
+Phase 3 of the mechanization sprint (D3). This module is the SOLE source of a
+directional signal's ``stop_loss`` and ``targets``; the LLM regex that used to
+scrape them out of micro prose is retired.
+
+Two independent halves, both pure:
+
+``average_true_range`` / ``atr_from_minute_bars``
+    A genuine averaged true range. True range is
+    ``max(high-low, |high-prev_close|, |low-prev_close|)`` — NOT ``high-low``,
+    which is what the retired ``_fill_mechanical_trade_plan`` placeholder used
+    (one window's travel, averaged over nothing). Minute bars are aggregated to
+    15-minute buckets first, then 14 true ranges are averaged (~3.5h of
+    lookback). Insufficient history returns ``None``, never a partial average.
+
+``plan_trade_geometry``
+    Chooses the stop from a strict priority ladder and derives the targets as
+    R-multiples of the ACTUAL stop distance. The tier cap
+    (``low_risk_cap_ticks`` for a LOW-tier signal) is a hard invariant: when no
+    stop source can meet it the function returns ``None`` and the caller must
+    produce no directional signal. It NEVER widens a stop past the cap, and it
+    never invents one tighter than the structure it is anchored to.
+
+Purity contract, mirroring ``signals.construction``: no I/O, no DB, no clock
+reads (``now_epoch`` is passed in), no config imports, no mutation of caller
+inputs. The only edge is :class:`MinuteBarATR`, a thin reader over the warm
+in-memory ``BarSeries`` that main.py already keeps for the returns/range
+providers — it holds no state of its own.
+"""
+
+from __future__ import annotations
+
+import logging
+import math
+import time
+from dataclasses import dataclass
+from typing import Protocol, Sequence
+
+from .construction import ConstructionParams, _away
+
+logger = logging.getLogger(__name__)
+
+# ── ATR definition (Decision C, as amended) ──────────────────────────────────
+# 14 true ranges over 15-minute buckets == ~3.5h of lookback. The 15 minutes
+# preserves the placeholder's intent (it read the live 15m window) while
+# actually averaging; 14 is the conventional ATR period. With exactly
+# ``ATR_PERIOD + 1`` buckets the simple mean below equals Wilder's seed value.
+ATR_PERIOD = 14
+ATR_BUCKET_MINUTES = 15
+# A 15-minute bucket is accepted with at least this many of its 15 minute bars.
+# Measured over 3 days of live data (2026-08-04): 144 of 145 buckets per product
+# carry >= 12 bars, 142 carry all 15 — so 12 keeps the near-complete buckets a
+# strict 15/15 would discard without admitting a stub.
+ATR_MIN_BUCKET_BARS = 12
+# Stop distance when the ATR fallback is used, in ATR multiples. Deliberately
+# NOT per product: the ATR is per product already, so one multiple travels
+# correctly across GC/ES/NQ.
+ATR_STOP_MULTIPLE = 1.5
+
+# Target ladder, in R (multiples of the ACTUAL stop distance).
+TARGET_R_MULTIPLES: tuple[float, ...] = (1.0, 2.0, 3.0)
+
+# Stop-source labels, persisted on the signal payload as ``stop_source``.
+STOP_SOURCE_RECIPE = "recipe"
+STOP_SOURCE_STRUCTURE = "structure"
+STOP_SOURCE_ATR = "atr"
+
+_TIER_CAPPED = "LOW"
+# Tick-count comparisons are made on values already rounded to the persisted
+# precision, so this only absorbs binary-float dust, never a real tick.
+_EPS = 1e-6
+
+
+class _MinuteBar(Protocol):
+    """The subset of ``feeds.bars.series.Bar`` this module reads."""
+
+    epoch: int
+    high: float
+    low: float
+    close: float
+
+
+@dataclass(frozen=True)
+class RangeBar:
+    """One aggregated bucket. ``epoch`` is the bucket's end-of-interval label."""
+
+    epoch: int
+    high: float
+    low: float
+    close: float
+
+
+@dataclass(frozen=True)
+class TradePlan:
+    """A complete, cap-compliant mechanical trade plan."""
+
+    stop_loss: float
+    targets: tuple[float, ...]
+    stop_source: str
+    stop_reference: float | None
+    risk_ticks: float
+    atr_points: float | None
+
+
+# ── averaged true range ──────────────────────────────────────────────────────
+
+
+def aggregate_minute_bars(
+    bars: Sequence[_MinuteBar],
+    *,
+    bucket_seconds: int,
+    min_bucket_bars: int,
+    now_epoch: int,
+) -> list[RangeBar]:
+    """Fold end-of-interval minute bars into closed ``bucket_seconds`` buckets.
+
+    A minute bar labelled ``e`` covers ``(e-60, e]``, so it belongs to the
+    bucket whose end label is ``ceil(e / bucket_seconds) * bucket_seconds``.
+    Only buckets that are CLOSED (end label at or before ``now_epoch``) and
+    carry at least ``min_bucket_bars`` minute bars are returned — an in-progress
+    bucket would understate its own range and drag the average down. Ascending
+    by bucket label.
+    """
+    if bucket_seconds <= 0:
+        return []
+    grouped: dict[int, list[_MinuteBar]] = {}
+    for bar in bars:
+        epoch = getattr(bar, "epoch", None)
+        if not isinstance(epoch, int):
+            continue
+        end = math.ceil(epoch / bucket_seconds) * bucket_seconds
+        if end > now_epoch:
+            continue
+        grouped.setdefault(end, []).append(bar)
+
+    out: list[RangeBar] = []
+    for end in sorted(grouped):
+        members = grouped[end]
+        if len(members) < min_bucket_bars:
+            continue
+        members.sort(key=lambda b: b.epoch)
+        out.append(
+            RangeBar(
+                epoch=end,
+                high=max(float(b.high) for b in members),
+                low=min(float(b.low) for b in members),
+                close=float(members[-1].close),
+            )
+        )
+    return out
+
+
+def _trailing_contiguous(bars: Sequence[RangeBar], *, step: int, count: int) -> list[RangeBar]:
+    """The newest ``count`` buckets, only if they are contiguous at ``step``.
+
+    A session gap (the daily break, a weekend) puts an overnight jump into the
+    true range of the first bucket after it and inflates the average for the
+    next 14 buckets. Rather than smuggle that into a stop distance, the run must
+    be unbroken; a gap yields fewer than ``count`` bars and the caller returns
+    ``None``.
+    """
+    if count <= 0 or len(bars) < count:
+        return []
+    window = list(bars[-count:])
+    for prev, cur in zip(window, window[1:], strict=False):
+        if cur.epoch - prev.epoch != step:
+            return []
+    return window
+
+
+def average_true_range(bars: Sequence[RangeBar], period: int) -> float | None:
+    """Mean true range over the last ``period`` bars, or ``None``.
+
+    True range is ``max(high-low, |high-prev_close|, |low-prev_close|)``. The
+    first bar supplies only ``prev_close``, so ``period + 1`` bars are required;
+    fewer returns ``None`` rather than a partial average.
+    """
+    if period <= 0 or len(bars) < period + 1:
+        return None
+    window = list(bars[-(period + 1) :])
+    total = 0.0
+    for prev, cur in zip(window, window[1:], strict=False):
+        prev_close = float(prev.close)
+        true_range = max(
+            float(cur.high) - float(cur.low),
+            abs(float(cur.high) - prev_close),
+            abs(float(cur.low) - prev_close),
+        )
+        total += true_range
+    atr = total / period
+    if not math.isfinite(atr) or atr <= 0:
+        return None
+    return atr
+
+
+def atr_from_minute_bars(
+    bars: Sequence[_MinuteBar],
+    *,
+    now_epoch: int,
+    period: int = ATR_PERIOD,
+    bucket_minutes: int = ATR_BUCKET_MINUTES,
+    min_bucket_bars: int = ATR_MIN_BUCKET_BARS,
+) -> float | None:
+    """ATR in points from raw minute bars, or ``None`` on thin/gapped history."""
+    step = bucket_minutes * 60
+    buckets = aggregate_minute_bars(
+        bars,
+        bucket_seconds=step,
+        min_bucket_bars=min_bucket_bars,
+        now_epoch=now_epoch,
+    )
+    window = _trailing_contiguous(buckets, step=step, count=period + 1)
+    if not window:
+        return None
+    return average_true_range(window, period)
+
+
+class MinuteBarATR:
+    """Reads the warm in-memory minute-bar series and returns an ATR in points.
+
+    The only impure member of this module: it reads a clock (for staleness and
+    the closed-bucket boundary) and a mutable series. Everything it decides is
+    delegated to the pure functions above.
+    """
+
+    def __init__(
+        self,
+        series,
+        *,
+        period: int = ATR_PERIOD,
+        bucket_minutes: int = ATR_BUCKET_MINUTES,
+        min_bucket_bars: int = ATR_MIN_BUCKET_BARS,
+        staleness_s: float = 180.0,
+    ) -> None:
+        self._series = series
+        self._period = period
+        self._bucket_minutes = bucket_minutes
+        self._min_bucket_bars = min_bucket_bars
+        self._staleness_s = staleness_s
+
+    def atr_points(self, *, now_epoch: int | None = None) -> float | None:
+        """ATR in points, or ``None`` when the feed is stale/thin. Never raises."""
+        try:
+            now = int(time.time()) if now_epoch is None else now_epoch
+            latest = self._series.latest()
+            if latest is None or now - latest.epoch > self._staleness_s:
+                return None
+            step = self._bucket_minutes * 60
+            # Two extra buckets of slack so the oldest needed bucket is whole
+            # even when the window boundary lands mid-bucket.
+            span = (self._period + 3) * step
+            bars = self._series.bars_between(now - span, latest.epoch)
+            return atr_from_minute_bars(
+                bars,
+                now_epoch=now,
+                period=self._period,
+                bucket_minutes=self._bucket_minutes,
+                min_bucket_bars=self._min_bucket_bars,
+            )
+        except Exception:  # pragma: no cover — must never break the signal path
+            logger.warning("geometry.atr_read_failed", exc_info=True)
+            return None
+
+
+# ── trade plan ───────────────────────────────────────────────────────────────
+
+
+def tier_cap_ticks(tier: str | None, params: ConstructionParams) -> int | None:
+    """The risk cap in ticks for ``tier``, or ``None`` when the tier is uncapped.
+
+    Only the LOW tier is capped (``LOCKED_PRODUCT_PARAMS.low_risk_cap_ticks``);
+    MEDIUM/HIGH carry no locked cap. An absent/blank tier is treated as LOW,
+    matching the parser default every other consumer reads.
+    """
+    label = str(tier or _TIER_CAPPED).upper()
+    return params.low_risk_cap_ticks if label == _TIER_CAPPED else None
+
+
+def _beyond(direction: str, price: float, entry: float) -> bool:
+    """True when ``price`` sits on the losing side of ``entry``."""
+    return price < entry if direction == "LONG" else price > entry
+
+
+def _finite(value) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    number = float(value)
+    return number if math.isfinite(number) else None
+
+
+def _stop_candidates(
+    direction: str,
+    entry: float,
+    params: ConstructionParams,
+    structural_levels: Sequence[float],
+    recipe_stops: Sequence[float],
+    atr_points: float | None,
+) -> list[tuple[str, float, float | None]]:
+    """``(source, stop, reference)`` triples in strict priority order.
+
+    1. ``recipe`` — a construction-menu candidate's ``required_stop``: the fresh
+       machine event's own invalidation geometry, already offset by
+       ``stop_buffer_ticks``. This is the trigger-invalidation stop the LOW-tier
+       doctrine names; it is the only price in ``ctx`` that represents one.
+    2. ``structure`` — the nearest opposing canonical level, offset by
+       ``stop_buffer_ticks`` through ``construction._away`` (the same helper and
+       the same params ``_finalize_candidate`` uses).
+    3. ``atr`` — ``ATR_STOP_MULTIPLE`` ATRs away from entry. Last resort only.
+
+    Within 1 and 2 the nearest to entry comes first, so a caller walking the
+    list and taking the first cap-compliant entry gets the tightest stop that
+    still sits beyond real structure.
+    """
+    out: list[tuple[str, float, float | None]] = []
+
+    recipe: list[tuple[float, float]] = []
+    for raw in recipe_stops:
+        stop = _finite(raw)
+        if stop is None or not _beyond(direction, stop, entry):
+            continue
+        recipe.append((abs(entry - stop), stop))
+    recipe.sort()
+    out.extend((STOP_SOURCE_RECIPE, stop, None) for _, stop in recipe)
+
+    structural: list[tuple[float, float, float]] = []
+    for raw in structural_levels:
+        level = _finite(raw)
+        if level is None or not _beyond(direction, level, entry):
+            continue
+        stop = _away(direction, level, params.stop_buffer_ticks, params.tick)
+        if not _beyond(direction, stop, entry):
+            continue
+        structural.append((abs(entry - stop), stop, level))
+    structural.sort()
+    out.extend((STOP_SOURCE_STRUCTURE, stop, level) for _, stop, level in structural)
+
+    atr = _finite(atr_points)
+    if atr is not None and atr > 0 and params.tick > 0:
+        stop = _away(direction, entry, ATR_STOP_MULTIPLE * atr / params.tick, params.tick)
+        if _beyond(direction, stop, entry):
+            out.append((STOP_SOURCE_ATR, stop, None))
+
+    return out
+
+
+def _target_prices(direction: str, entry: float, risk: float, params: ConstructionParams) -> tuple[float, ...]:
+    """R-multiples of the ACTUAL stop distance, floored at ``min_t1_ticks``.
+
+    T1 must clear the product's minimum-T1 distance (§1.10) even when 1R is
+    shorter than it; the later targets are then pushed out by at least 1R each
+    so the ladder stays strictly monotone in the trade direction, which is what
+    ``emission._geometry_fails`` requires.
+    """
+    floor = params.min_t1_ticks * params.tick
+    distances: list[float] = []
+    for multiple in TARGET_R_MULTIPLES:
+        distance = multiple * risk
+        if not distances:
+            distance = max(distance, floor)
+        else:
+            distance = max(distance, distances[-1] + risk)
+        distances.append(distance)
+    sign = 1.0 if direction == "LONG" else -1.0
+    return tuple(round(entry + sign * distance, 2) for distance in distances)
+
+
+def plan_trade_geometry(
+    *,
+    direction: str,
+    entry: float,
+    tier: str | None,
+    params: ConstructionParams,
+    structural_levels: Sequence[float] = (),
+    recipe_stops: Sequence[float] = (),
+    atr_points: float | None = None,
+) -> TradePlan | None:
+    """The cap-compliant mechanical plan for one directional signal, or ``None``.
+
+    ``None`` means **no directional signal**: no stop source could be placed
+    beyond real structure while respecting the tier's risk cap. The cap is never
+    satisfied by widening a stop, and never by tightening one inside the
+    structure it is anchored to — a 5-tick GC stop invented to fit the cap is
+    inside a single minute bar's average range and would be a guaranteed loss,
+    which is worse than the signal we decline to send.
+    """
+    if direction not in ("LONG", "SHORT"):
+        return None
+    entry_price = _finite(entry)
+    if entry_price is None or entry_price <= 0:
+        return None
+    if params is None or not params.tick or params.tick <= 0:
+        return None
+
+    entry_price = round(entry_price, 2)
+    cap = tier_cap_ticks(tier, params)
+
+    for source, raw_stop, reference in _stop_candidates(
+        direction, entry_price, params, structural_levels, recipe_stops, atr_points
+    ):
+        stop = round(raw_stop, 2)
+        # Ticks are measured on the ROUNDED prices — the same two values that
+        # get persisted and that construction._assess_construction re-measures.
+        risk_ticks = abs(entry_price - stop) / params.tick
+        if risk_ticks < 1.0 - _EPS:
+            continue
+        if cap is not None and risk_ticks > cap + _EPS:
+            continue
+        risk = abs(entry_price - stop)
+        return TradePlan(
+            stop_loss=stop,
+            targets=_target_prices(direction, entry_price, risk, params),
+            stop_source=source,
+            stop_reference=reference,
+            risk_ticks=risk_ticks,
+            atr_points=_finite(atr_points),
+        )
+    return None

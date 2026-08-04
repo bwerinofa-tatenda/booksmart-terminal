@@ -1383,6 +1383,47 @@ def _build_construction_menu(
     )
 
 
+def locked_construction_params(product: str) -> ConstructionParams | None:
+    """Build ``ConstructionParams`` straight from ``LOCKED_PRODUCT_PARAMS``.
+
+    Unlike :func:`construction_params_for_product` this validates nothing
+    against the runtime ProductSpec/HeatmapConfig — it is the locked table and
+    nothing else. It exists so mechanical price geometry (Phase 3) can obtain
+    the product's tick / buffer / cap / min-T1 values WITHOUT being coupled to
+    whether ``features.archetype_construction`` happens to be legacy: a stop is
+    required on every directional signal, in every mode. Returns ``None`` for an
+    unknown product rather than falling back to GC.
+    """
+    locked = LOCKED_PRODUCT_PARAMS.get(product)
+    if locked is None:
+        return None
+    return ConstructionParams(product=product, **locked)
+
+
+def structural_levels(ctx: dict, params: ConstructionParams) -> tuple[float, ...]:
+    """Canonical structural price levels available to anchor a stop. Never raises.
+
+    Sourced from the same catalogue the construction menu targets off
+    (:func:`_build_catalogue`): ranked heatmap rows, volume-profile POC / value
+    edges / session + prior-day extremes / HVNs / naked POCs, and fresh options
+    walls. The RAW level is returned, not the front-run-adjusted placement
+    price: a placement is pulled *toward* entry so a target stalls in front of
+    the wall, which is exactly the wrong side for a stop.
+    """
+    try:
+        out: list[float] = []
+        for magnet in _build_catalogue(ctx if isinstance(ctx, dict) else {}, params):
+            level = _as_float(magnet.raw_price)
+            if level is None:
+                level = _as_float(magnet.price)
+            if level is not None and level > 0:
+                out.append(level)
+        return tuple(out)
+    except Exception:  # pragma: no cover - totality guard
+        logger.debug("structural_levels failed", exc_info=True)
+        return ()
+
+
 def _stop_hunt_keys(ctx: dict) -> tuple[tuple[float, float], ...]:
     keys: list[tuple[float, float]] = []
     for lv in ctx.get("heatmap_key_levels") or []:

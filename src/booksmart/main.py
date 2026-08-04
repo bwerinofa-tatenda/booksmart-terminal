@@ -1905,6 +1905,13 @@ async def main() -> None:
         min_coverage=bars_cfg.min_coverage,
         span_floor=bars_cfg.returns_span_floor,
     )
+    # Averaged true range for mechanical price geometry (Phase 3 / D3). Reads the
+    # same warm BarSeries the returns/range providers do — no DB read on the
+    # emission path — and returns None whenever the feed is stale or the
+    # trailing 3.5h of 15-minute buckets is not contiguous.
+    from .signals.geometry import MinuteBarATR
+
+    atr_provider = MinuteBarATR(bar_series, staleness_s=bars_cfg.staleness_seconds)
     bar_repo = BarRepository(session_factory=get_pg_session) if bars_cfg.persist else None
     large_trade_repo = LargeTradeRepository(session_factory=get_pg_session)
     bar_feed = RithmicBarFeed(bars_cfg, bar_series, repository=bar_repo) if bars_cfg.enabled else None
@@ -2614,6 +2621,7 @@ async def main() -> None:
         reversal_surfacing_enabled=ai_config.reversal_surfacing_enabled,
         value_reject_detector_active=ai_config.value_reject_enabled,
         cross_context=cross_context_binding,
+        atr_provider=atr_provider,
     )
 
     # ── 10b. Shadow "staging" orchestrator (ships dark) ─────────────────────
@@ -2662,6 +2670,7 @@ async def main() -> None:
             emission_decision_mode=instance.features.emission_decision,
             archetype_construction_mode=instance.features.archetype_construction,
             construction_params=construction_params,
+            atr_provider=atr_provider,
             repo_binding=staging_binding,
             external_brief_cache=True,
             brief_source=orchestrator,
@@ -2751,6 +2760,7 @@ async def main() -> None:
         emission_decision_mode=instance.features.emission_decision,
         archetype_construction_mode=instance.features.archetype_construction,
         construction_params=construction_params,
+        atr_provider=atr_provider,
         # P3 EMERGING advisory lives in fuse_panel, which ONLY this specialist
         # orchestrator runs — and this orchestrator IS the sole production bias
         # path, so these are live production flags (see config.py). Threaded here
