@@ -137,11 +137,15 @@ class TestParseSignalResponsePopulatesFailedGate:
         text = (
             "SIGNAL TYPE: LONG\n"
             "CONFIDENCE: MEDIUM\n"
-            "ENTRY: 3372.50\n"
+            "Entry Zone: 3372.50\n"
             "STOP: 3370.00\n"
             "T1: 3375.00\n"
         )
-        signal = orchestrator._parse_signal_response(text, {})  # type: ignore[arg-type]
+        # Mechanical geometry is the sole author of the stop, so an emitted
+        # directional parse needs a level to anchor on; an empty context would
+        # (correctly) yield NO_SIGNAL with failed_gate=NO_MECHANICAL_STOP.
+        ctx = {"volume_profile": {"value_area_low": 3372.20}}
+        signal = orchestrator._parse_signal_response(text, ctx)  # type: ignore[arg-type]
         assert signal["signal_type"] == "LONG"
         assert signal["failed_gate"] is None
 

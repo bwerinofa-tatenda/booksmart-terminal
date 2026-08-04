@@ -9,7 +9,14 @@ from booksmart.core.event_bus import EventBus
 
 class _StubContextEngine:
     async def build_context(self, instrument: str) -> dict:
-        return {"instrument": instrument}
+        return {
+            "instrument": instrument,
+            # Mechanical geometry is the sole author of the stop and anchors on
+            # structure; without a live price and a level the scripted LONGs
+            # below would be declined and no signal would carry the alert.
+            "delta": {"last_price": 3372.50},
+            "volume_profile": {"value_area_high": 3372.80, "value_area_low": 3372.20},
+        }
 
 
 class _StubPromptBuilder:

@@ -58,9 +58,16 @@ def _gc_params():
     )
 
 
+# Mechanical geometry anchors the stop on structure; without a level below the
+# 3372.5 entry the LONG would be declined for want of a stop and these wiring
+# tests would measure the decline rather than construction.
+_VP_LEVELS = {"volume_profile": {"value_area_high": 3374.0, "value_area_low": 3372.2}}
+
+
 class _StubContextEngine:
     def __init__(self, ctx: dict | None = None) -> None:
-        self._ctx = ctx if ctx is not None else {"killzone": {"name": "LON1", "slot": 1}}
+        base = ctx if ctx is not None else {"killzone": {"name": "LON1", "slot": 1}}
+        self._ctx = {**_VP_LEVELS, **base}
         self.last_ctx: dict | None = None
 
     async def build_context(self, instrument: str) -> dict:

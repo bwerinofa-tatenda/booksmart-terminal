@@ -291,7 +291,13 @@ async def _init_bd(bd_session):
 
 def _run_generate(o: AIOrchestrator):
     parsed = _brief()
-    ctx = {"instrument": "GCM6", "delta": {"last_price": 2350.0}}
+    ctx = {
+        "instrument": "GCM6",
+        "delta": {"last_price": 2350.0},
+        # Mechanical geometry anchors the stop on structure; value edges 3 ticks
+        # either side of the live price keep both directions inside GC's LOW cap.
+        "volume_profile": {"value_area_high": 2350.3, "value_area_low": 2349.7},
+    }
     return asyncio.run(
         o.generate_signal("GCM6", macro_brief_override=(parsed.raw, parsed), ctx_override=ctx)
     )

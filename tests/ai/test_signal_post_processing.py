@@ -65,6 +65,22 @@ class TestSignalAnalysisStripping:
         assert "Quick check" not in result
 
 
+
+# Mechanical geometry is the sole author of stop_loss/targets, so a directional
+# parse needs a live price and a level to anchor on; an empty context correctly
+# yields NO_SIGNAL. This is the minimal GC-shaped context that lets the parse
+# tests below measure what they are about.
+def _geo_ctx(price: float) -> dict:
+    return {
+        "instrument": "GCZ6:COMEX",
+        "delta": {"last_price": price},
+        "volume_profile": {
+            "value_area_high": price + 0.3,
+            "value_area_low": price - 0.3,
+        },
+    }
+
+
 class TestSignalParsing:
     def test_parses_explicit_signal_type_and_confidence_lines_only(self):
         orchestrator = object.__new__(AIOrchestrator)
@@ -78,7 +94,7 @@ class TestSignalParsing:
             "- HIGH-impact CPI invalidates setup if price closes below 2345"
         )
 
-        signal = orchestrator._parse_signal_response(text, {})
+        signal = orchestrator._parse_signal_response(text, _geo_ctx(2345.0))
 
         assert signal["signal_type"] == "LONG"
         assert signal["confidence"] == "MEDIUM"
@@ -100,7 +116,7 @@ class TestSignalParsing:
         orchestrator = object.__new__(AIOrchestrator)
         text = "SIGNAL TYPE: LONG\nCONFIDENCE: LOW\nEntry Zone: 3350.0\n"
 
-        signal = orchestrator._parse_signal_response(text, {})
+        signal = orchestrator._parse_signal_response(text, _geo_ctx(3350.0))
 
         assert signal["signal_type"] == "LONG"
         assert signal["confidence"] == "LOW"

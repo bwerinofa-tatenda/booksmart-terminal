@@ -144,7 +144,7 @@ def _directive(dims: int, *, bias: str = "LONG") -> str:
     )
 
 
-_SIGNAL_LONG = "SIGNAL TYPE: LONG\nCONFIDENCE: MEDIUM\nENTRY: 2350.0\n"
+_SIGNAL_LONG = "SIGNAL TYPE: LONG\nCONFIDENCE: MEDIUM\nEntry Zone: 2350.0\n"
 
 
 class _ScriptedProvider:
@@ -176,6 +176,10 @@ class _StubContext:
             "_freshness_meta": {},
             "delta": {"session_cvd": 0, "timeframes": {
                 "5m": {"delta": 200, "returns_points": 6.0, "window_fill_pct": 0.9}}},
+            # Mechanical geometry anchors the stop on structure; without a level
+            # below the 2350.0 entry the scripted LONG would be declined for
+            # want of a stop and no lineage would be written at all.
+            "volume_profile": {"value_area_high": 2350.3, "value_area_low": 2349.7},
         }
 
 

@@ -31,6 +31,12 @@ class _StubContextEngine:
         self._ctx = ctx or {
             "instrument": "GCM6",
             "session": "LONDON",
+            # Mechanical geometry is the sole author of the stop and it anchors
+            # on structure. Value edges 3 ticks either side of the 3372.50 entry
+            # keep a LONG or a SHORT inside GC's 5-tick LOW cap once the 2-tick
+            # buffer is added; without them every directional body below would
+            # be declined for want of a stop.
+            "volume_profile": {"value_area_high": 3372.80, "value_area_low": 3372.20},
         }
 
     async def build_context(self, instrument: str) -> dict:
@@ -152,7 +158,7 @@ async def test_emitted_path_records_attempt(_init_bd):
     micro_output = (
         "SIGNAL TYPE: LONG\n"
         "CONFIDENCE: MEDIUM\n"
-        "ENTRY: 3372.50\n"
+        "Entry Zone: 3372.50\n"
         "STOP: 3370.00\n"
         "T1: 3375.00\n"
     )
@@ -202,7 +208,7 @@ async def test_same_direction_repeat_is_suppressed_before_publish(_init_bd):
     micro_output = (
         "SIGNAL TYPE: LONG\n"
         "CONFIDENCE: MEDIUM\n"
-        "ENTRY: 3372.50\n"
+        "Entry Zone: 3372.50\n"
         "STOP: 3370.00\n"
         "T1: 3375.00\n"
     )
@@ -351,7 +357,7 @@ async def test_veto_downgrades_instead_of_blocking(_init_bd):
     micro_output = (
         "SIGNAL TYPE: LONG\n"
         "CONFIDENCE: MEDIUM\n"
-        "ENTRY: 3372.50\n"
+        "Entry Zone: 3372.50\n"
         "STOP: 3370.00\n"
         "T1: 3375.00\n"
     )
@@ -385,7 +391,7 @@ async def test_veto_downgrade_floors_at_low(_init_bd):
     micro_output = (
         "SIGNAL TYPE: SHORT\n"
         "CONFIDENCE: LOW\n"
-        "ENTRY: 3372.50\n"
+        "Entry Zone: 3372.50\n"
         "STOP: 3375.00\n"
         "T1: 3368.00\n"
     )
@@ -405,6 +411,66 @@ async def test_veto_downgrade_floors_at_low(_init_bd):
     assert len(rows) == 1
     assert rows[0].outcome == attempts.OUTCOME_EMITTED
     assert rows[0].veto_reason is not None
+
+
+async def test_veto_downgrade_re_plans_the_stop_against_the_new_tier(_init_bd):
+    """The veto moves the tier, and the tier moves the cap — so the stop must be
+    re-derived, not carried over from the tier it was legal under.
+
+    The only structural level is 20 ticks under the entry: fine for MEDIUM,
+    four times GC's 5-tick LOW cap. Two identical runs differing ONLY in whether
+    the veto fires:
+
+    * veto PASSes  -> stays MEDIUM, emits, and the recorded risk is over the LOW
+      cap (so the stop really was one a LOW signal may not carry);
+    * veto FIRES   -> MEDIUM->LOW, the stop no longer fits, and the signal is
+      declined outright rather than emitted at LOW with MEDIUM-sized risk.
+    """
+    from booksmart.signals import attempts
+
+    micro_output = (
+        "SIGNAL TYPE: LONG\n"
+        "CONFIDENCE: MEDIUM\n"
+        "Entry Zone: 3372.50\n"
+    )
+    wide_ctx = {
+        "instrument": "GCM6",
+        "session": "LONDON",
+        "volume_profile": {"value_area_low": 3370.70},  # stop 3370.50 = 20 ticks
+    }
+
+    def _orch(veto_response: str) -> AIOrchestrator:
+        deepseek = _ScriptedProvider(
+            "deepseek", responses=["macro brief", micro_output, veto_response]
+        )
+        providers = ProviderManager(default="deepseek")
+        providers.register("deepseek", deepseek)
+        return AIOrchestrator(
+            provider_manager=providers,
+            context_engine=_StubContextEngine(ctx=wide_ctx),
+            prompt_builder=_StubPromptBuilder(),
+            event_bus=EventBus(),
+            macro_provider="deepseek",
+            macro_model="deepseek-v4-pro",
+            micro_provider="deepseek",
+            micro_model="deepseek-v4-pro",
+            brief_provider="deepseek",
+            brief_model="deepseek-v4-pro",
+            signal_veto_enabled=True,
+        )
+
+    passed = await _orch("PASS").generate_signal("GCM6")
+    assert passed is not None
+    assert passed["confidence"] == "MEDIUM"
+    assert passed["risk_ticks"] == 20.0
+
+    vetoed = await _orch("VETO: opposite case is stronger").generate_signal("GCM6")
+    assert vetoed is None
+
+    rows = await attempts.list_attempts()
+    assert [r.outcome for r in rows].count(attempts.OUTCOME_EMITTED) == 1
+    declined = [r for r in rows if r.failed_gate == "NO_MECHANICAL_STOP"]
+    assert len(declined) == 1
 
 
 async def test_pipeline_error_path_records_attempt(_init_bd):
@@ -479,7 +545,7 @@ async def test_signal_paths_produce_expected_outcomes(_init_bd):
     o1 = _build_orchestrator(
         brief_responses=["macro 1"],
         deepseek_responses=[
-            "SIGNAL TYPE: LONG\nCONFIDENCE: MEDIUM\nENTRY: 3372.50\nSTOP: 3370.0\nT1: 3375.0\n"
+            "SIGNAL TYPE: LONG\nCONFIDENCE: MEDIUM\nEntry Zone: 3372.50\nSTOP: 3370.0\nT1: 3375.0\n"
         ],
         signal_veto_enabled=False,
     )
@@ -497,7 +563,7 @@ async def test_signal_paths_produce_expected_outcomes(_init_bd):
     o3 = _build_orchestrator(
         brief_responses=["macro 3"],
         deepseek_responses=[
-            "SIGNAL TYPE: SHORT\nCONFIDENCE: HIGH\nENTRY: 3372.50\nSTOP: 3375.0\nT1: 3370.0\n"
+            "SIGNAL TYPE: SHORT\nCONFIDENCE: HIGH\nEntry Zone: 3372.50\nSTOP: 3375.0\nT1: 3370.0\n"
         ],
         signal_veto_enabled=True,
         veto_response="VETO: stop_not_at_structural_level",
@@ -530,22 +596,27 @@ async def test_signal_paths_produce_expected_outcomes(_init_bd):
 
 
 # ---------------------------------------------------------------------------
-# Emitted path: full trade-plan parse + deterministic front-run clamp
+# Emitted path: mechanical trade plan + deterministic front-run clamp
 
 
-async def test_emitted_long_parses_plan_and_clamps_offending_target(_init_bd):
-    """End-to-end emitted LONG: the scripted body carries Entry Zone / Stop Loss /
-    four target lines; the context carries a Tier-A ranked row whose
-    placement_price sits below T3. generate_signal must return a signal with
-    float entry/stop, all four parsed targets, the offending target clamped
-    (raw_price preserved), and record exactly one EMITTED attempt row.
+async def test_emitted_long_builds_mechanical_plan_and_clamps_offending_target(_init_bd):
+    """End-to-end emitted LONG.
+
+    The body's ``Stop Loss:`` and ``T<n>:`` lines are inert prose — mechanical
+    geometry writes the whole plan from the entry, the structural level and the
+    locked GC params. The scripted prose deliberately names a DIFFERENT stop
+    (3369.00) and targets (3375/3378/3380/3385) so anything reading them shows
+    up as a failure here.
+
+    The clamp still applies, now to a mechanical target: the context carries a
+    Tier-A ranked row whose front-run placement sits below T2.
     """
     from booksmart.signals import attempts
 
     # Tier-A ask-side wall at 3380.00 (place 3379.80 = wall - 2 ticks). With
     # zone_width_ticks=20 and a 0.10 tick the bin half-width is 1.00, so the
-    # offending window is [3379.80, 3381.00]: T3 (3380.00) offends; T4 (3385.00)
-    # is the next magnet outside the bin and stays put.
+    # offending window is [3379.80, 3381.00]: the mechanical T2 (3380.50)
+    # offends; T3 (3384.50) is outside the bin and stays put.
     ranked_row = {
         "tier": "A",
         "placement_price": 3379.80,
@@ -557,13 +628,15 @@ async def test_emitted_long_parses_plan_and_clamps_offending_target(_init_bd):
         "instrument": "GCM6",
         "session": "LONDON",
         "heatmap_targets_ranked": [ranked_row],
+        # The only level below entry: the stop anchors here.
+        "volume_profile": {"value_area_low": 3368.70},
     }
 
     micro_output = (
         "SIGNAL TYPE: LONG\n"
         "CONFIDENCE: HIGH\n"
         "Entry Zone: 3372.00 - 3373.00\n"
-        "Stop Loss: 3369.50 (below the swing low)\n"
+        "Stop Loss: 3369.00 (below the swing low)\n"
         "Targets:\n"
         "  T1: 3375.00 (tier:B, prior VAH)\n"
         "  T2: 3378.00 (tier:B, structure)\n"
@@ -592,26 +665,28 @@ async def test_emitted_long_parses_plan_and_clamps_offending_target(_init_bd):
 
     assert signal is not None
     assert signal["signal_type"] == "LONG"
-    # Entry range -> midpoint; stop loss with parenthetical reason ignored.
+    # Entry range -> midpoint (the one field still read off the body).
     assert signal["entry_price"] == 3372.50
     assert isinstance(signal["entry_price"], float)
-    assert signal["stop_loss"] == 3369.50
+    # Stop = value-area low 3368.70 less GC's 2-tick buffer, NOT the prose 3369.00.
+    assert signal["stop_loss"] == 3368.50
     assert isinstance(signal["stop_loss"], float)
+    assert signal["stop_source"] == "structure"
 
-    # All four targets parsed, order preserved.
+    # Three mechanical R-multiples of the 4.00-point risk, not the four prose lines.
     targets = signal["targets"]
-    assert [t["label"] for t in targets] == ["T1", "T2", "T3", "T4"]
+    assert [t["label"] for t in targets] == ["T1", "T2", "T3"]
 
-    # T3 sat on the Tier-A wall -> clamped down to the front-run placement,
-    # raw_price preserved. Neighbours untouched.
-    t3 = targets[2]
-    assert t3["clamped"] is True
-    assert t3["price"] == 3379.80
-    assert t3["raw_price"] == 3380.00
+    # T2 (3380.50) landed inside the Tier-A bin -> clamped to the front-run
+    # placement, raw_price preserved. Neighbours untouched.
+    assert targets[0]["price"] == 3376.50
     assert "clamped" not in targets[0]
-    assert "clamped" not in targets[1]
-    assert targets[3]["price"] == 3385.00
-    assert "clamped" not in targets[3]
+    t2 = targets[1]
+    assert t2["clamped"] is True
+    assert t2["price"] == 3379.80
+    assert t2["raw_price"] == 3380.50
+    assert targets[2]["price"] == 3384.50
+    assert "clamped" not in targets[2]
 
     rows = await attempts.list_attempts()
     assert len(rows) == 1

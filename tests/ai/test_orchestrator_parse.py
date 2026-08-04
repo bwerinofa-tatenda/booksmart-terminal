@@ -1,10 +1,17 @@
-"""Direct unit tests for ``AIOrchestrator._parse_signal_response`` trade-plan
-extraction (Phase B): entry/stop/targets parsing off the visible signal body.
+"""Direct unit tests for ``AIOrchestrator._parse_signal_response`` entry
+extraction: the ONE trade-plan field still read off the visible signal body.
+
+``stop_loss`` and ``targets`` are no longer parsed at all (Phase 3 / D3) — the
+``Stop Loss:`` / ``T<n>:`` regexes are retired and mechanical geometry writes
+both. Their tests live in ``tests/ai/test_mechanical_geometry.py`` and
+``tests/signals/test_geometry_trade_plan.py``.
 
 These call the parser directly on a minimally-constructed orchestrator (stubbed
 context engine / prompt builder / single scripted provider) so no AI round-trip
-or SQLite is needed. The construction pattern mirrors
-``tests/ai/test_orchestrator_attempts.py``.
+or SQLite is needed. The context carries value edges either side of the live
+price so a directional body still produces a plan and stays LONG/SHORT — without
+them every directional signal would (correctly) be declined, and these tests
+would be measuring the decline rather than the entry parse.
 """
 
 from __future__ import annotations
@@ -12,6 +19,10 @@ from __future__ import annotations
 from booksmart.ai.orchestrator import AIOrchestrator
 from booksmart.ai.providers import AIResponse, ProviderManager
 from booksmart.core.event_bus import EventBus
+from booksmart.signals.construction import locked_construction_params
+
+GC = locked_construction_params("GC")
+assert GC is not None
 
 
 class _StubContextEngine:
@@ -46,12 +57,24 @@ def _make_orchestrator() -> AIOrchestrator:
     )
 
 
-def _parse(text: str) -> dict:
-    return _make_orchestrator()._parse_signal_response(text, {})
+def _ctx(around: float) -> dict:
+    """Structural levels 3 ticks either side of ``around`` (inside the LOW cap)."""
+    return {
+        "instrument": "GCZ6:COMEX",
+        "delta": {"last_price": around},
+        "volume_profile": {
+            "value_area_high": around + 3 * GC.tick,
+            "value_area_low": around - 3 * GC.tick,
+        },
+    }
+
+
+def _parse(text: str, around: float = 4450.0) -> dict:
+    return _make_orchestrator()._parse_signal_response(text, _ctx(around))
 
 
 # ---------------------------------------------------------------------------
-# Entry / stop
+# Entry
 
 
 def test_entry_range_midpoint():
@@ -63,105 +86,17 @@ def test_entry_range_midpoint():
 
 
 def test_entry_single_value():
-    sig = _parse("SIGNAL TYPE: SHORT\nCONFIDENCE: MEDIUM\nEntry Zone: 4460.30\n")
+    sig = _parse("SIGNAL TYPE: SHORT\nCONFIDENCE: MEDIUM\nEntry Zone: 4460.30\n", 4460.30)
     assert sig["entry_price"] == 4460.30
-
-
-def test_stop_loss_parsed_ignoring_reason():
-    sig = _parse(
-        "SIGNAL TYPE: LONG\nCONFIDENCE: HIGH\n"
-        "Entry Zone: 4450.00 - 4451.00\n"
-        "Stop Loss: 4447.20 (below the COB bid block / prior-day VAL)\n"
-    )
-    assert sig["stop_loss"] == 4447.20
-
-
-# ---------------------------------------------------------------------------
-# Targets
-
-
-def test_three_targets_in_order():
-    sig = _parse(
-        "SIGNAL TYPE: LONG\nCONFIDENCE: HIGH\n"
-        "Entry Zone: 4450.00\n"
-        "Targets:\n"
-        "  T1: 4453.00 (tier:A, heatmap target)\n"
-        "  T2: 4456.50 (tier:B, VP HVN)\n"
-        "  T3: 4460.00 (tier:C, options call wall)\n"
-    )
-    labels = [t["label"] for t in sig["targets"]]
-    prices = [t["price"] for t in sig["targets"]]
-    assert labels == ["T1", "T2", "T3"]
-    assert prices == [4453.00, 4456.50, 4460.00]
-    assert all(t["hit"] is False for t in sig["targets"])
-
-
-def test_five_targets_uncapped():
-    body = "SIGNAL TYPE: LONG\nCONFIDENCE: HIGH\nEntry Zone: 4450.00\nTargets:\n"
-    for n in range(1, 6):
-        body += f"  T{n}: {4452.0 + n:.2f} (tier:B, heatmap)\n"
-    sig = _parse(body)
-    assert [t["label"] for t in sig["targets"]] == ["T1", "T2", "T3", "T4", "T5"]
-    assert len(sig["targets"]) == 5
-
-
-def test_tier_extracted_from_annotation():
-    sig = _parse(
-        "SIGNAL TYPE: LONG\nCONFIDENCE: HIGH\nEntry Zone: 4450.00\n"
-        "Targets:\n  T1: 4452.30 (tier:A, heatmap target 4452.30)\n"
-    )
-    t1 = sig["targets"][0]
-    assert t1["tier"] == "A"
-    assert t1["source"] == "tier:A, heatmap target 4452.30"
-
-
-def test_source_annotation_preserved_when_no_tier():
-    sig = _parse(
-        "SIGNAL TYPE: SHORT\nCONFIDENCE: MEDIUM\nEntry Zone: 4460.00\n"
-        "Targets:\n  T1: 4456.00 (VP POC)\n"
-    )
-    t1 = sig["targets"][0]
-    assert t1["tier"] is None
-    assert t1["source"] == "VP POC"
 
 
 def test_dollar_and_comma_prices_parsed():
     sig = _parse(
         "SIGNAL TYPE: LONG\nCONFIDENCE: HIGH\n"
-        "Entry Zone: $4,452.30 - $4,453.10\n"
-        "Stop Loss: $4,449.00 (structure)\n"
-        "Targets:\n  T1: $4,460.00 (tier:A, block)\n"
+        "Entry Zone: $4,452.30 - $4,453.10\n",
+        4452.70,
     )
     assert sig["entry_price"] == 4452.70
-    assert sig["stop_loss"] == 4449.00
-    assert sig["targets"][0]["price"] == 4460.00
-
-
-def test_prose_t1_does_not_create_target():
-    # "T1" mid-sentence (not line-anchored) must NOT be parsed as a target.
-    sig = _parse(
-        "SIGNAL TYPE: LONG\nCONFIDENCE: HIGH\nEntry Zone: 4450.00\n"
-        "The runner past T1 should trail under the prior swing.\n"
-        "Targets:\n  T1: 4453.00 (tier:A, heatmap)\n"
-    )
-    assert len(sig["targets"]) == 1
-    assert sig["targets"][0]["price"] == 4453.00
-
-
-def test_wrapped_prose_line_starting_with_target_token_does_not_leak_phantom():
-    # A bracketed PERSISTENCE EVIDENCE quote that wraps onto a continuation line
-    # *beginning* with "T1:" sits BEFORE the Targets: header, so target parsing
-    # (scoped to the post-header region) must ignore it — only the real ladder
-    # entry survives.
-    sig = _parse(
-        "SIGNAL TYPE: LONG\nCONFIDENCE: HIGH\n"
-        "PERSISTENCE EVIDENCE: [the move from\n"
-        "T1: 4450 onward is corroborated across windows]\n"
-        "Entry Zone: 4452.00 - 4453.00\n"
-        "Targets:\n  T1: 4455.00 (tier:A, block)\n"
-    )
-    assert [t["label"] for t in sig["targets"]] == ["T1"]
-    assert sig["targets"][0]["price"] == 4455.00
 
 
 def test_wrapped_prose_decoy_entry_does_not_hijack_real_entry():
@@ -174,23 +109,62 @@ def test_wrapped_prose_decoy_entry_does_not_hijack_real_entry():
         "RED-TEAM SUMMARY: [the bear case is that\n"
         "Entry Zone: 4400 is a decoy and price reverses]\n"
         "Entry Zone: 4460.00 - 4461.00\n"
-        "Stop Loss: 4457.00 (below VAL)\n"
-        "Targets:\n  T1: 4465.00 (tier:A, block)\n"
+        "Targets:\n  T1: 4465.00 (tier:A, block)\n",
+        4460.50,
     )
     assert sig["entry_price"] == 4460.50
-    assert sig["stop_loss"] == 4457.00
 
 
-def test_tier_substring_inside_word_not_treated_as_tier():
-    # "frontier" contains the substring "tier" but must not yield tier 'A'; the
-    # source annotation is preserved verbatim and tier stays None.
+def test_an_entry_after_the_targets_header_is_not_read():
+    """The entry region ends at the ``Targets:`` header.
+
+    4400 is the only ``Entry Zone`` line in the body but it sits AFTER the
+    header, so nothing parses and the entry falls back to the live price.
+    """
     sig = _parse(
-        "SIGNAL TYPE: LONG\nCONFIDENCE: HIGH\nEntry Zone: 4450.00\n"
-        "Targets:\n  T1: 4455.00 (frontier above prior VAH)\n"
+        "SIGNAL TYPE: LONG\nCONFIDENCE: HIGH\n"
+        "Targets:\n"
+        "Entry Zone: 4400.00\n",
+        4450.0,
     )
-    t1 = sig["targets"][0]
-    assert t1["tier"] is None
-    assert t1["source"] == "frontier above prior VAH"
+    assert sig["entry_price"] == 4450.0
+
+
+def test_unparseable_entry_falls_back_to_the_live_price():
+    sig = _parse(
+        "SIGNAL TYPE: LONG\nCONFIDENCE: HIGH\n"
+        "Entry Zone: see notes\n",  # no numeric -> no parse
+        4450.0,
+    )
+    assert sig["entry_price"] == 4450.0
+
+
+# ---------------------------------------------------------------------------
+# The retired fields
+
+
+def test_stop_and_targets_do_not_come_from_the_body():
+    """The prose names a stop and three targets; none of them is used."""
+    sig = _parse(
+        "SIGNAL TYPE: LONG\nCONFIDENCE: HIGH\n"
+        "Entry Zone: 4450.00\n"
+        "Stop Loss: 4447.20 (below the COB bid block / prior-day VAL)\n"
+        "Targets:\n"
+        "  T1: 4453.00 (tier:A, heatmap target)\n"
+        "  T2: 4456.50 (tier:B, VP HVN)\n"
+        "  T3: 4460.00 (tier:C, options call wall)\n"
+    )
+    assert sig["signal_type"] == "LONG"
+    assert sig["stop_loss"] == 4449.50  # VAL 4449.70 minus the 2-tick buffer
+    assert [t["price"] for t in sig["targets"]] != [4453.00, 4456.50, 4460.00]
+    assert all(t["tier"] is None for t in sig["targets"])
+
+
+def test_a_body_with_no_plan_lines_at_all_still_gets_geometry():
+    sig = _parse("SIGNAL TYPE: SHORT\nCONFIDENCE: HIGH\n", 4450.0)
+    assert sig["signal_type"] == "SHORT"
+    assert sig["stop_loss"] == 4450.50  # VAH 4450.30 plus the 2-tick buffer
+    assert len(sig["targets"]) == 3
 
 
 # ---------------------------------------------------------------------------
@@ -208,27 +182,3 @@ def test_no_signal_leaves_entry_and_targets_empty():
     assert sig["entry_price"] is None
     assert sig["stop_loss"] is None
     assert sig["targets"] == []
-
-
-def test_malformed_target_line_skipped_without_raising():
-    sig = _parse(
-        "SIGNAL TYPE: LONG\nCONFIDENCE: HIGH\nEntry Zone: 4450.00\n"
-        "Targets:\n"
-        "  T1: 4453.00 (tier:A, heatmap)\n"
-        "  T2: not-a-number (tier:B)\n"  # malformed price -> skipped
-        "  T3: 4460.00 (tier:C, wall)\n"
-    )
-    labels = [t["label"] for t in sig["targets"]]
-    assert labels == ["T1", "T3"]
-
-
-def test_unparseable_entry_still_parses_targets():
-    # Entry line absent / malformed, but targets must still extract.
-    sig = _parse(
-        "SIGNAL TYPE: LONG\nCONFIDENCE: HIGH\n"
-        "Entry Zone: see notes\n"  # no numeric -> entry stays None
-        "Targets:\n  T1: 4453.00 (tier:A, heatmap)\n"
-    )
-    assert sig["entry_price"] is None
-    assert len(sig["targets"]) == 1
-    assert sig["targets"][0]["price"] == 4453.00

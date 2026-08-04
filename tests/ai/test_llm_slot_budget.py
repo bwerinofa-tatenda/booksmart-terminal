@@ -38,6 +38,10 @@ class _StubContextEngine:
         return {
             "instrument": instrument,
             "killzone": {"name": "LON1", "slot": 1},
+            # Mechanical geometry anchors the stop on structure; without a level
+            # below the 3372.5 entry the LONG is declined for want of a stop and
+            # these budget tests would never reach the emission path.
+            "volume_profile": {"value_area_high": 3374.0, "value_area_low": 3372.2},
             **self._ctx,
         }
 
@@ -80,7 +84,7 @@ class _HangingProvider(_SlowFailingProvider):
 _LONG_SIGNAL = (
     "SIGNAL TYPE: LONG\n"
     "CONFIDENCE: MEDIUM\n"
-    "ENTRY: 3372.50\n"
+    "Entry Zone: 3372.50\n"
     "STOP: 3370.00\n"
     "T1: 3375.00\n"
 )

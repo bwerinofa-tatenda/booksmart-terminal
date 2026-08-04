@@ -42,10 +42,18 @@ _LONG_SIGNAL = (
 # strong panel lifts the code-owned tier to MEDIUM regardless of this LOW.
 _LONG_SIGNAL_LOW = _LONG_SIGNAL.replace("CONFIDENCE: MEDIUM", "CONFIDENCE: LOW")
 
+# Mechanical geometry is the sole author of the stop, and it anchors on
+# structure. Without a level below the 3372.5 entry every LONG here would be
+# declined for want of a stop and these wiring tests would measure the decline
+# instead of the emission path. The value-area low sits 3 ticks under the entry,
+# so even a LOW-tier plan (5-tick GC cap, 2-tick buffer) fits.
+_VP_LEVELS = {"volume_profile": {"value_area_high": 3374.0, "value_area_low": 3372.2}}
+
 
 class _StubContextEngine:
     def __init__(self, ctx: dict | None = None) -> None:
-        self._ctx = ctx if ctx is not None else {"killzone": {"name": "LON1", "slot": 1}}
+        base = ctx if ctx is not None else {"killzone": {"name": "LON1", "slot": 1}}
+        self._ctx = {**_VP_LEVELS, **base}
 
     async def build_context(self, instrument: str) -> dict:
         return {**self._ctx, "instrument": instrument}
@@ -301,6 +309,45 @@ async def test_enforce_emit_dedup_ranks_code_owned_tier(bd_session):
     # not suppressed: dedup saw the code-owned MEDIUM escalate over the prior LOW.
     assert signal is not None
     assert signal["confidence"] == signal["emission_decision"]["final_tier"] == "MEDIUM"
+
+
+async def test_enforce_re_tier_re_plans_the_stop_and_gates_when_it_cannot(bd_session):
+    """The code-owned tier moves the risk cap, so the stop is re-derived against
+    it — a stop legal at the declared tier is not grandfathered into a lower one.
+
+    Both runs declare HIGH over a context whose only structural level is 20 ticks
+    under the entry (four times GC's LOW cap) and differ ONLY in the panel:
+
+    * 4 aligned dimensions -> code-owned MEDIUM, emits, carrying the over-LOW-cap
+      risk that a MEDIUM legitimately may;
+    * 3 aligned dimensions -> still an EMIT decision, but code-owned LOW, and the
+      same stop no longer fits: GATED with ``NO_MECHANICAL_STOP`` rather than
+      emitted at LOW. (2 or fewer would block on score before the re-tier, which
+      would not exercise this path at all.)
+    """
+    wide_ctx = {
+        "delta": {"last_price": 3372.5},
+        "volume_profile": {"value_area_low": 3370.70},  # stop 3370.50 = 20 ticks
+    }
+    high = _LONG_SIGNAL.replace("CONFIDENCE: MEDIUM", "CONFIDENCE: HIGH")
+
+    strong = _orchestrator(mode="enforce", ctx=wide_ctx, responses=["macro brief", high])
+    emitted = await strong.generate_signal("GCM6", fusion_panel=_StubPanel({"LONG": 4, "SHORT": 0}))
+    assert emitted is not None
+    assert emitted["confidence"] == "MEDIUM"
+    assert emitted["risk_ticks"] == 20.0
+
+    weaker = _orchestrator(mode="enforce", ctx=wide_ctx, responses=["macro brief", high])
+    published: list[SignalGenerated] = []
+    weaker.event_bus.subscribe(SignalGenerated, published.append)
+    gated = await weaker.generate_signal("GCM6", fusion_panel=_StubPanel({"LONG": 3, "SHORT": 0}))
+
+    assert gated is None
+    assert published == []
+    rows = await _attempt_rows(bd_session)
+    gated_rows = [r for r in rows if r.failed_gate == "NO_MECHANICAL_STOP"]
+    assert len(gated_rows) == 1
+    assert gated_rows[0].outcome == "GATED"
 
 
 # ── Plan 2 §D.2/§D.3: TRANSITION_ALIGN wiring ────────────────────────────────
