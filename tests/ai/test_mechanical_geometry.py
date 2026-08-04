@@ -184,12 +184,15 @@ def test_a_directional_signal_never_leaves_the_parser_with_a_null_stop():
     assert without["failed_gate"] == "NO_MECHANICAL_STOP"
 
 
-def test_a_low_tier_signal_is_declined_when_structure_sits_outside_the_cap():
-    """The identical body at MEDIUM emits; at LOW it does not.
+def test_an_over_cap_low_signal_still_emits_and_carries_the_breach_flag():
+    """The identical body at MEDIUM and at LOW emits the SAME geometry.
 
     The only level is 20 ticks away — legitimate risk for MEDIUM, four times
-    GC's LOW cap. Nothing about the body changes, so the tier cap is the only
-    thing that can explain the difference.
+    GC's LOW cap. Declining LOW here would silence ~96% of live LOW signals
+    (measured 2026-08-04: 2 of 54 historical LOW signals sit inside their cap),
+    so the breach is recorded on the payload instead. ``stop_cap_exceeded`` is
+    the ONLY field that differs between the two tiers, which is what makes it a
+    usable after-the-fact discriminator rather than a restatement of distance.
     """
     orch = _orchestrator()
     ctx = _ctx(2000.0, levels=False)
@@ -198,12 +201,38 @@ def test_a_low_tier_signal_is_declined_when_structure_sits_outside_the_cap():
     medium = orch._parse_signal_response(_LONG_BODY, ctx)
     assert medium["signal_type"] == "LONG"
     assert medium["risk_ticks"] > GC.low_risk_cap_ticks
+    assert medium["stop_cap_exceeded"] is False
+    assert medium["stop_cap_ticks"] is None
 
     low = orch._parse_signal_response(
         _LONG_BODY.replace("CONFIDENCE: MEDIUM", "CONFIDENCE: LOW"), ctx
     )
-    assert low["signal_type"] == "NO_SIGNAL"
-    assert low["failed_gate"] == "NO_MECHANICAL_STOP"
+    assert low["signal_type"] == "LONG"
+    assert low["failed_gate"] != "NO_MECHANICAL_STOP"
+    assert low["stop_cap_exceeded"] is True
+    assert low["stop_cap_ticks"] == GC.low_risk_cap_ticks
+    # Same stop, same targets — the tier changed the flag, not the geometry.
+    assert low["stop_loss"] == medium["stop_loss"]
+    assert [t["price"] for t in low["targets"]] == [
+        t["price"] for t in medium["targets"]
+    ]
+
+
+def test_a_cap_compliant_low_signal_is_not_flagged():
+    """The inverse of the above: structure inside the cap leaves the flag clear.
+
+    Without this, ``stop_cap_exceeded is True`` above would also pass if the
+    field were hardcoded to the tier rather than to the measured breach.
+    """
+    orch = _orchestrator()
+    # _ctx puts value edges 3 ticks out; +2 buffer = 5 ticks == GC's LOW cap.
+    low = orch._parse_signal_response(
+        _LONG_BODY.replace("CONFIDENCE: MEDIUM", "CONFIDENCE: LOW"), _ctx(2000.0)
+    )
+    assert low["signal_type"] == "LONG"
+    assert low["stop_cap_ticks"] == GC.low_risk_cap_ticks
+    assert low["risk_ticks"] <= GC.low_risk_cap_ticks
+    assert low["stop_cap_exceeded"] is False
 
 
 def test_the_atr_provider_is_the_fallback_when_no_structure_exists():

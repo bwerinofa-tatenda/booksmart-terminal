@@ -17,10 +17,25 @@ Two independent halves, both pure:
 ``plan_trade_geometry``
     Chooses the stop from a strict priority ladder and derives the targets as
     R-multiples of the ACTUAL stop distance. The tier cap
-    (``low_risk_cap_ticks`` for a LOW-tier signal) is a hard invariant: when no
-    stop source can meet it the function returns ``None`` and the caller must
-    produce no directional signal. It NEVER widens a stop past the cap, and it
-    never invents one tighter than the structure it is anchored to.
+    (``low_risk_cap_ticks`` for a LOW-tier signal) is PREFERRED, not enforced:
+    a cap-compliant candidate wins when one exists, and when none does the plan
+    is still returned with ``cap_exceeded=True`` rather than declined. It never
+    widens a stop to reach the cap and never invents one tighter than the
+    structure it is anchored to.
+
+    Why preferred and not enforced — ``low_risk_cap_ticks`` (5/2/12 for
+    GC/ES/NQ) is a verbatim copy of each template's
+    ``bias_tracker.price_tolerance_ticks``, which is a LEVEL-PROXIMITY quantum
+    ("is price at this level?", about one spread — NQ's own config comment reads
+    ``[0.42% ATR = 3.1 pts]``). It is not a risk budget, and using it as one is a
+    units error. Measured 2026-08-04 over the full ``booksmart_data.signals``
+    history: 2 of 54 LOW signals sit inside it (GC 1/44 at a 39.4-tick mean, ES
+    1/7, NQ 0/3), so enforcing it would decline ~96% of LOW — about a third of
+    all emissions. The LLM path never enforced it either: ``construction.py``
+    scores ``low_stop_too_wide`` as a penalty, and it only becomes an H11 FAIL
+    under ``enforce_construction``, which no product runs. Enforcement waits on a
+    re-calibrated LOW risk budget; until then the breach is recorded so it stays
+    visible on the live path.
 
 Purity contract, mirroring ``signals.construction``: no I/O, no DB, no clock
 reads (``now_epoch`` is passed in), no config imports, no mutation of caller
@@ -93,7 +108,13 @@ class RangeBar:
 
 @dataclass(frozen=True)
 class TradePlan:
-    """A complete, cap-compliant mechanical trade plan."""
+    """A complete mechanical trade plan.
+
+    ``cap_exceeded`` is the recorded tier-cap breach: ``True`` means no candidate
+    could serve the tier's cap and the plan carries the highest-priority stop
+    instead. It is a flag, not a refusal — see the module docstring for why.
+    ``cap_ticks`` is the cap that was applied, or ``None`` for an uncapped tier.
+    """
 
     stop_loss: float
     targets: tuple[float, ...]
@@ -101,6 +122,8 @@ class TradePlan:
     stop_reference: float | None
     risk_ticks: float
     atr_points: float | None
+    cap_ticks: int | None = None
+    cap_exceeded: bool = False
 
 
 # ── averaged true range ──────────────────────────────────────────────────────
@@ -309,8 +332,8 @@ def _stop_candidates(
     3. ``atr`` — ``ATR_STOP_MULTIPLE`` ATRs away from entry. Last resort only.
 
     Within 1 and 2 the nearest to entry comes first, so a caller walking the
-    list and taking the first cap-compliant entry gets the tightest stop that
-    still sits beyond real structure.
+    list and taking the first entry that serves the cap gets the tightest stop
+    that still sits beyond real structure.
     """
     out: list[tuple[str, float, float | None]] = []
 
@@ -375,14 +398,23 @@ def plan_trade_geometry(
     recipe_stops: Sequence[float] = (),
     atr_points: float | None = None,
 ) -> TradePlan | None:
-    """The cap-compliant mechanical plan for one directional signal, or ``None``.
+    """The mechanical plan for one directional signal, or ``None``.
 
-    ``None`` means **no directional signal**: no stop source could be placed
-    beyond real structure while respecting the tier's risk cap. The cap is never
-    satisfied by widening a stop, and never by tightening one inside the
-    structure it is anchored to — a 5-tick GC stop invented to fit the cap is
-    inside a single minute bar's average range and would be a guaranteed loss,
-    which is worse than the signal we decline to send.
+    ``None`` means **no directional signal**, and it now has exactly one cause:
+    no stop source could be placed beyond real structure at least one tick from
+    entry. A tier-cap breach is NOT a cause — it is recorded on the returned
+    plan as ``cap_exceeded`` (module docstring for the measurement behind that).
+
+    Selection is two-pass over the same priority ladder: the highest-priority
+    candidate that serves the cap wins, and only if none does is the
+    highest-priority candidate taken regardless. So whenever the cap CAN be met
+    the choice is identical to enforcing it — the passes differ only where
+    enforcement used to return nothing.
+
+    The cap is still never satisfied by widening a stop, and never by tightening
+    one inside the structure it is anchored to: a 5-tick GC stop invented to fit
+    the cap sits inside a single minute bar's average range and would be a
+    guaranteed loss, which is worse than either alternative.
     """
     if direction not in ("LONG", "SHORT"):
         return None
@@ -395,24 +427,41 @@ def plan_trade_geometry(
     entry_price = round(entry_price, 2)
     cap = tier_cap_ticks(tier, params)
 
+    # Ticks are measured on the ROUNDED prices — the same two values that get
+    # persisted and that construction._assess_construction re-measures. A
+    # sub-tick stop is unemittable (``emission._geometry_fails`` rejects
+    # ``abs(entry - stop) < tick``), so it is dropped here rather than chosen.
+    viable: list[tuple[str, float, float | None, float]] = []
     for source, raw_stop, reference in _stop_candidates(
         direction, entry_price, params, structural_levels, recipe_stops, atr_points
     ):
         stop = round(raw_stop, 2)
-        # Ticks are measured on the ROUNDED prices — the same two values that
-        # get persisted and that construction._assess_construction re-measures.
         risk_ticks = abs(entry_price - stop) / params.tick
         if risk_ticks < 1.0 - _EPS:
             continue
-        if cap is not None and risk_ticks > cap + _EPS:
-            continue
-        risk = abs(entry_price - stop)
-        return TradePlan(
-            stop_loss=stop,
-            targets=_target_prices(direction, entry_price, risk, params),
-            stop_source=source,
-            stop_reference=reference,
-            risk_ticks=risk_ticks,
-            atr_points=_finite(atr_points),
+        viable.append((source, stop, reference, risk_ticks))
+
+    if not viable:
+        return None
+
+    chosen = None
+    if cap is not None:
+        chosen = next(
+            (item for item in viable if item[3] <= cap + _EPS),
+            None,
         )
-    return None
+    if chosen is None:
+        chosen = viable[0]
+
+    source, stop, reference, risk_ticks = chosen
+    cap_exceeded = cap is not None and risk_ticks > cap + _EPS
+    return TradePlan(
+        stop_loss=stop,
+        targets=_target_prices(direction, entry_price, abs(entry_price - stop), params),
+        stop_source=source,
+        stop_reference=reference,
+        risk_ticks=risk_ticks,
+        atr_points=_finite(atr_points),
+        cap_ticks=cap,
+        cap_exceeded=cap_exceeded,
+    )

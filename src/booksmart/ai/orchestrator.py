@@ -1663,16 +1663,18 @@ class AIOrchestrator:
                             veto_result,
                         )
                         # The tier cap moved under an already-placed stop, so the
-                        # geometry is re-derived against the NEW tier. A stop that
-                        # was legitimate at MEDIUM may breach the LOW cap; when no
-                        # cap-compliant stop exists the signal is declined here,
-                        # while the NO_SIGNAL choke point below still owns it.
+                        # geometry is re-derived against the NEW tier — that is
+                        # what re-measures ``stop_cap_exceeded`` against the tier
+                        # the signal will actually be published at. A breach does
+                        # not decline (see ``signals.geometry``); this branch is
+                        # reached only when the re-plan finds no stop at all, and
+                        # the NO_SIGNAL choke point below still owns it.
                         if downgraded_confidence != original_confidence and not (
                             self._apply_mechanical_geometry(signal, ctx)
                         ):
                             logger.info(
                                 "Mechanical geometry declined %s after the veto "
-                                "downgrade to %s: no cap-compliant stop",
+                                "downgrade to %s: no usable stop",
                                 instrument,
                                 downgraded_confidence,
                             )
@@ -1832,15 +1834,17 @@ class AIOrchestrator:
                         # The code-owned tier can only LOWER the declared one, so
                         # it can pull the risk cap under an already-placed stop.
                         # Re-derive the geometry against the tier that will
-                        # actually be published; if no cap-compliant stop exists
-                        # the signal is GATED rather than emitted over-cap.
+                        # actually be published, so ``stop_cap_exceeded`` reflects
+                        # the published tier. A breach records rather than gates
+                        # (``signals.geometry``); this gates only when the re-plan
+                        # finds no usable stop at all.
                         if emission_decision.final_tier != prior_tier and not (
                             self._apply_mechanical_geometry(signal, ctx)
                         ):
                             signal["failed_gate"] = _NO_MECHANICAL_STOP_GATE
                             logger.warning(
                                 "EMISSION-GATED instrument=%s primary=%s tier=%s "
-                                "(no cap-compliant stop after the code-owned re-tier)",
+                                "(no usable stop after the code-owned re-tier)",
                                 instrument,
                                 _NO_MECHANICAL_STOP_GATE,
                                 emission_decision.final_tier,
@@ -3665,14 +3669,15 @@ class AIOrchestrator:
         # Directional signals only. The ENTRY is still read off the body; the
         # STOP and TARGETS are written mechanically (Phase 3 / D3) and the LLM no
         # longer has any say in where risk sits. When no stop can be placed
-        # beyond real structure within the tier's risk cap there is no tradeable
-        # plan, so the signal is DECLINED here rather than emitted with a NULL or
-        # over-cap stop (the NO_SIGNAL path records it with a failed gate).
+        # beyond real structure at all there is no tradeable plan, so the signal
+        # is DECLINED here rather than emitted with a NULL stop (the NO_SIGNAL
+        # path records it with a failed gate). An over-cap stop is NOT a decline
+        # — it is recorded on the payload; see ``signals.geometry``.
         if signal["signal_type"] in ("LONG", "SHORT"):
             self._extract_trade_plan(text, signal)
             if not self._apply_mechanical_geometry(signal, context):
                 logger.info(
-                    "Mechanical geometry declined a %s: no cap-compliant stop "
+                    "Mechanical geometry declined a %s: no usable stop "
                     "(tier=%s)",
                     signal["signal_type"],
                     signal.get("confidence"),
@@ -3766,10 +3771,14 @@ class AIOrchestrator:
     def _apply_mechanical_geometry(self, signal: dict, context: dict) -> bool:
         """Write ``stop_loss`` / ``targets`` mechanically. THE sole writer.
 
-        Returns ``True`` when a complete, tier-cap-compliant plan was written.
-        ``False`` means the caller must NOT emit a directional signal: on that
-        path the two fields are cleared, so a directional signal can never carry
-        a NULL stop or one that silently breaches its tier's risk cap.
+        Returns ``True`` when a complete plan was written. ``False`` means the
+        caller must NOT emit a directional signal: on that path the two fields
+        are cleared, so a directional signal can never carry a NULL stop.
+
+        A tier-cap breach does NOT decline the signal — it is recorded on the
+        payload as ``stop_cap_exceeded`` and logged (see ``signals.geometry`` for
+        the measurement that ruled out enforcing it). ``stop_cap_ticks`` carries
+        the cap that was applied so the breach can be scored after the fact.
 
         Idempotent — it re-derives from ``context`` every time, so it is safe to
         re-run after a later tier change (the veto downgrade, the code-owned
@@ -3840,6 +3849,17 @@ class AIOrchestrator:
             signal["atr_points"] = (
                 round(plan.atr_points, 4) if plan.atr_points is not None else None
             )
+            signal["stop_cap_ticks"] = plan.cap_ticks
+            signal["stop_cap_exceeded"] = plan.cap_exceeded
+            if plan.cap_exceeded:
+                logger.info(
+                    "Tier cap exceeded (recorded, not declined): tier=%s risk=%.2ft "
+                    "cap=%st source=%s",
+                    signal.get("confidence"),
+                    plan.risk_ticks,
+                    plan.cap_ticks,
+                    plan.stop_source,
+                )
             return True
         except Exception:  # pragma: no cover — must never ship an unchecked plan
             logger.exception("Mechanical geometry failed; declining the signal")

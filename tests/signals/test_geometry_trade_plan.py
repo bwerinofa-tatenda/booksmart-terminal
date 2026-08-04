@@ -3,10 +3,16 @@
 ``plan_trade_geometry`` is the sole author of a directional signal's risk. The
 properties pinned here are the ones a wrong answer costs money on:
 
-* the tier cap is a HARD invariant for every product — never widened, never met
-  by inventing a stop tighter than the structure it is anchored to;
+* the tier cap is PREFERRED for every product — a compliant candidate always
+  wins over a higher-priority one that breaches, and the cap is never met by
+  widening a stop or by inventing one tighter than its own structure;
+* a cap that cannot be met is RECORDED (``cap_exceeded``), not fatal — enforcing
+  it would decline 52 of 54 historical LOW signals, because the cap is a copied
+  level-proximity quantum rather than a risk budget (see the module docstring of
+  ``signals.geometry``);
 * structure outranks ATR whenever both are available;
-* ``None`` (i.e. no directional signal) is the outcome when no source fits;
+* ``None`` (i.e. no directional signal) is the outcome when no source yields a
+  stop at least one tick beyond entry;
 * T1 clears the product's locked minimum-T1 distance and the ladder stays
   monotone, which is what ``emission._geometry_fails`` requires.
 
@@ -50,10 +56,10 @@ def _risk_ticks(entry: float, stop: float, params) -> float:
 
 @pytest.mark.parametrize("product", PRODUCTS)
 @pytest.mark.parametrize("direction", ["LONG", "SHORT"])
-def test_a_low_tier_plan_never_exceeds_the_products_risk_cap(product, direction):
-    """Levels are offered at every distance from 1 to 40 ticks; LOW must not
-    reach past the cap for ANY product, and the plan it does return must be a
-    real structural stop rather than a number invented to fit."""
+def test_a_low_tier_plan_stays_inside_the_cap_when_it_can(product, direction):
+    """Levels are offered at every distance from 1 to 40 ticks; LOW must land
+    inside the cap for ANY product, and the plan it returns must be a real
+    structural stop rather than a number invented to fit."""
     params = _params(product)
     entry = 1000.0
     sign = -1.0 if direction == "LONG" else 1.0
@@ -69,6 +75,8 @@ def test_a_low_tier_plan_never_exceeds_the_products_risk_cap(product, direction)
 
     assert plan is not None
     assert plan.risk_ticks <= params.low_risk_cap_ticks + 1e-6
+    assert plan.cap_exceeded is False
+    assert plan.cap_ticks == params.low_risk_cap_ticks
     assert plan.stop_source == STOP_SOURCE_STRUCTURE
     # The stop sits a buffer BEYOND the level it names — never on it.
     assert plan.stop_reference is not None
@@ -78,57 +86,130 @@ def test_a_low_tier_plan_never_exceeds_the_products_risk_cap(product, direction)
 
 
 @pytest.mark.parametrize("product", PRODUCTS)
-def test_no_structure_inside_the_cap_means_no_directional_signal(product):
+def test_a_cap_compliant_candidate_beats_a_higher_priority_breach(product):
+    """The cap is a real preference, not a decoration.
+
+    A recipe stop outranks a structural one everywhere else in this module (see
+    ``test_recipe_outranks_structure...``). Here the recipe stop breaches the cap
+    and the structural one does not, so structure must win — and the plan must
+    come back clean. Deleting the cap pass makes the recipe win and this fails.
+    """
+    params = _params(product)
+    entry = 1000.0
+    # The structural stop lands ``stop_buffer_ticks`` BEYOND its level, so the
+    # level has to sit that much inside the cap for the stop to land exactly on
+    # it. (GC 5-2=3, ES 2-1=1, NQ 12-4=8 ticks out.)
+    inside = entry - (params.low_risk_cap_ticks - params.stop_buffer_ticks) * params.tick
+    outside = entry - (params.low_risk_cap_ticks + 30) * params.tick
+
+    plan = plan_trade_geometry(
+        direction="LONG",
+        entry=entry,
+        tier="LOW",
+        params=params,
+        structural_levels=[inside],
+        recipe_stops=[outside],
+    )
+
+    assert plan is not None
+    assert plan.stop_source == STOP_SOURCE_STRUCTURE
+    assert plan.cap_exceeded is False
+    assert plan.risk_ticks <= params.low_risk_cap_ticks + 1e-6
+
+
+@pytest.mark.parametrize("product", PRODUCTS)
+def test_no_structure_inside_the_cap_records_the_breach_and_still_plans(product):
     """The only level available is far outside the cap.
 
-    Widening to it would ship a LOW signal with MEDIUM-sized risk; tightening
-    to the cap would invent a stop inside sub-minute noise. The answer is
-    neither — it is no signal. The identical call at MEDIUM (uncapped) DOES
-    return a plan, so the ``None`` is the cap and nothing else.
+    Widening is not the question — the level is where it is. Tightening to the
+    cap would invent a stop inside sub-minute noise, and DECLINING would silence
+    ~96% of LOW (measured 2026-08-04: 2 of 54 historical LOW signals sit inside
+    their cap). So the plan ships with the breach recorded. The identical call at
+    MEDIUM returns the SAME geometry with ``cap_exceeded`` False, which proves
+    the flag tracks the cap and not the distance.
     """
     params = _params(product)
     entry = 1000.0
     far = entry - (params.low_risk_cap_ticks + 25) * params.tick
 
-    assert (
-        plan_trade_geometry(
-            direction="LONG", entry=entry, tier="LOW", params=params,
-            structural_levels=[far],
-        )
-        is None
+    low = plan_trade_geometry(
+        direction="LONG", entry=entry, tier="LOW", params=params,
+        structural_levels=[far],
     )
+    assert low is not None
+    assert low.cap_exceeded is True
+    assert low.cap_ticks == params.low_risk_cap_ticks
+    assert low.risk_ticks > params.low_risk_cap_ticks
+    # A real structural stop, buffered beyond its level — not a fitted number.
+    assert low.stop_source == STOP_SOURCE_STRUCTURE
+    assert low.stop_reference == far
+
     uncapped = plan_trade_geometry(
         direction="LONG", entry=entry, tier="MEDIUM", params=params,
         structural_levels=[far],
     )
     assert uncapped is not None
-    assert uncapped.risk_ticks > params.low_risk_cap_ticks
+    assert uncapped.stop_loss == low.stop_loss
+    assert uncapped.cap_exceeded is False
+    assert uncapped.cap_ticks is None
 
 
 @pytest.mark.parametrize("product", PRODUCTS)
-def test_an_over_cap_atr_never_becomes_a_low_tier_stop(product):
+def test_an_over_cap_atr_is_flagged_not_refused_at_low(product):
     """1.5 ATR is one to two orders of magnitude past every product's LOW cap.
 
-    An ATR of 40 ticks is far outside the cap for GC/ES/NQ alike. LOW must
-    decline; MEDIUM takes the same ATR stop, which proves the ATR itself was
-    usable and the cap alone rejected it.
+    An ATR of 40 ticks is far outside the cap for GC/ES/NQ alike. LOW takes it
+    with the breach recorded; MEDIUM takes the identical stop unflagged.
     """
     params = _params(product)
     entry = 1000.0
     atr = 40 * params.tick
 
-    assert (
-        plan_trade_geometry(
-            direction="LONG", entry=entry, tier="LOW", params=params, atr_points=atr
-        )
-        is None
+    low = plan_trade_geometry(
+        direction="LONG", entry=entry, tier="LOW", params=params, atr_points=atr
     )
+    assert low is not None
+    assert low.stop_source == STOP_SOURCE_ATR
+    assert low.cap_exceeded is True
+    assert low.risk_ticks == pytest.approx(ATR_STOP_MULTIPLE * 40, abs=1e-6)
+
     medium = plan_trade_geometry(
         direction="LONG", entry=entry, tier="MEDIUM", params=params, atr_points=atr
     )
     assert medium is not None
     assert medium.stop_source == STOP_SOURCE_ATR
+    assert medium.cap_exceeded is False
     assert medium.risk_ticks == pytest.approx(ATR_STOP_MULTIPLE * 40, abs=1e-6)
+
+
+@pytest.mark.parametrize("product", PRODUCTS)
+def test_an_all_breaching_field_falls_back_on_priority_not_distance(product):
+    """When nothing serves the cap the ladder decides, exactly as when it does.
+
+    Both candidates breach; the structural one is NEARER. Recipe still wins,
+    because the fallback re-uses the priority order rather than quietly becoming
+    a nearest-wins rule that would move the stop off the trigger's own
+    invalidation.
+    """
+    params = _params(product)
+    entry = 1000.0
+    cap = params.low_risk_cap_ticks
+    nearer_structure = entry - (cap + 10) * params.tick
+    further_recipe = entry - (cap + 30) * params.tick
+
+    plan = plan_trade_geometry(
+        direction="LONG",
+        entry=entry,
+        tier="LOW",
+        params=params,
+        structural_levels=[nearer_structure],
+        recipe_stops=[further_recipe],
+    )
+
+    assert plan is not None
+    assert plan.cap_exceeded is True
+    assert plan.stop_source == STOP_SOURCE_RECIPE
+    assert plan.stop_loss == round(further_recipe, 2)
 
 
 def test_medium_and_high_are_uncapped_and_low_is_the_capped_tier():

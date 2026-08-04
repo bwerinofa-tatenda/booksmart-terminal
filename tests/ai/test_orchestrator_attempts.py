@@ -415,16 +415,21 @@ async def test_veto_downgrade_floors_at_low(_init_bd):
 
 async def test_veto_downgrade_re_plans_the_stop_against_the_new_tier(_init_bd):
     """The veto moves the tier, and the tier moves the cap — so the stop must be
-    re-derived, not carried over from the tier it was legal under.
+    re-derived, not carried over from the tier it was measured under.
 
     The only structural level is 20 ticks under the entry: fine for MEDIUM,
     four times GC's 5-tick LOW cap. Two identical runs differing ONLY in whether
     the veto fires:
 
-    * veto PASSes  -> stays MEDIUM, emits, and the recorded risk is over the LOW
-      cap (so the stop really was one a LOW signal may not carry);
-    * veto FIRES   -> MEDIUM->LOW, the stop no longer fits, and the signal is
-      declined outright rather than emitted at LOW with MEDIUM-sized risk.
+    * veto PASSes  -> stays MEDIUM, and the cap flag reads clear;
+    * veto FIRES   -> MEDIUM->LOW, same 20-tick stop, and the cap flag now reads
+      breached.
+
+    ``stop_cap_exceeded`` is the assertion rather than a decline because a
+    breach is recorded, not fatal (``signals.geometry`` module docstring). It is
+    the stricter probe of the two: a plan grandfathered from MEDIUM was computed
+    with ``cap=None`` and would still report ``False`` here, so only a genuine
+    re-derivation under the LOW cap can flip it.
     """
     from booksmart.signals import attempts
 
@@ -463,14 +468,20 @@ async def test_veto_downgrade_re_plans_the_stop_against_the_new_tier(_init_bd):
     assert passed is not None
     assert passed["confidence"] == "MEDIUM"
     assert passed["risk_ticks"] == 20.0
+    assert passed["stop_cap_exceeded"] is False
 
     vetoed = await _orch("VETO: opposite case is stronger").generate_signal("GCM6")
-    assert vetoed is None
+    assert vetoed is not None
+    assert vetoed["confidence"] == "LOW"
+    # Same stop, re-measured against the tier it is now carried at.
+    assert vetoed["stop_loss"] == passed["stop_loss"]
+    assert vetoed["risk_ticks"] == 20.0
+    assert vetoed["stop_cap_exceeded"] is True
+    assert vetoed["stop_cap_ticks"] == 5
 
     rows = await attempts.list_attempts()
-    assert [r.outcome for r in rows].count(attempts.OUTCOME_EMITTED) == 1
-    declined = [r for r in rows if r.failed_gate == "NO_MECHANICAL_STOP"]
-    assert len(declined) == 1
+    assert [r.outcome for r in rows].count(attempts.OUTCOME_EMITTED) == 2
+    assert [r for r in rows if r.failed_gate == "NO_MECHANICAL_STOP"] == []
 
 
 async def test_pipeline_error_path_records_attempt(_init_bd):

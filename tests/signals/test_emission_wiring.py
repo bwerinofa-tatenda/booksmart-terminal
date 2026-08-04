@@ -313,17 +313,20 @@ async def test_enforce_emit_dedup_ranks_code_owned_tier(bd_session):
 
 async def test_enforce_re_tier_re_plans_the_stop_and_gates_when_it_cannot(bd_session):
     """The code-owned tier moves the risk cap, so the stop is re-derived against
-    it — a stop legal at the declared tier is not grandfathered into a lower one.
+    it — a stop measured at the declared tier is not grandfathered into a lower
+    one.
 
     Both runs declare HIGH over a context whose only structural level is 20 ticks
     under the entry (four times GC's LOW cap) and differ ONLY in the panel:
 
-    * 4 aligned dimensions -> code-owned MEDIUM, emits, carrying the over-LOW-cap
-      risk that a MEDIUM legitimately may;
-    * 3 aligned dimensions -> still an EMIT decision, but code-owned LOW, and the
-      same stop no longer fits: GATED with ``NO_MECHANICAL_STOP`` rather than
-      emitted at LOW. (2 or fewer would block on score before the re-tier, which
-      would not exercise this path at all.)
+    * 4 aligned dimensions -> code-owned MEDIUM, cap flag clear;
+    * 3 aligned dimensions -> still an EMIT decision, code-owned LOW, same stop,
+      cap flag now breached. (2 or fewer would block on score before the
+      re-tier, which would not exercise this path at all.)
+
+    A breach records rather than declines (``signals.geometry``), so the flag is
+    the probe — and the stricter one: a plan carried over from MEDIUM was
+    computed with ``cap=None`` and would still read ``False``.
     """
     wide_ctx = {
         "delta": {"last_price": 3372.5},
@@ -336,18 +339,21 @@ async def test_enforce_re_tier_re_plans_the_stop_and_gates_when_it_cannot(bd_ses
     assert emitted is not None
     assert emitted["confidence"] == "MEDIUM"
     assert emitted["risk_ticks"] == 20.0
+    assert emitted["stop_cap_exceeded"] is False
 
     weaker = _orchestrator(mode="enforce", ctx=wide_ctx, responses=["macro brief", high])
     published: list[SignalGenerated] = []
     weaker.event_bus.subscribe(SignalGenerated, published.append)
-    gated = await weaker.generate_signal("GCM6", fusion_panel=_StubPanel({"LONG": 3, "SHORT": 0}))
+    retiered = await weaker.generate_signal("GCM6", fusion_panel=_StubPanel({"LONG": 3, "SHORT": 0}))
 
-    assert gated is None
-    assert published == []
+    assert retiered is not None
+    assert retiered["confidence"] == "LOW"
+    assert retiered["stop_loss"] == emitted["stop_loss"]
+    assert retiered["risk_ticks"] == 20.0
+    assert retiered["stop_cap_exceeded"] is True
+    assert len(published) == 1
     rows = await _attempt_rows(bd_session)
-    gated_rows = [r for r in rows if r.failed_gate == "NO_MECHANICAL_STOP"]
-    assert len(gated_rows) == 1
-    assert gated_rows[0].outcome == "GATED"
+    assert [r for r in rows if r.failed_gate == "NO_MECHANICAL_STOP"] == []
 
 
 # ── Plan 2 §D.2/§D.3: TRANSITION_ALIGN wiring ────────────────────────────────
