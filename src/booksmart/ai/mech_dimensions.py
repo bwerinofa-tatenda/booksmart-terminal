@@ -52,6 +52,20 @@ condition and no field in ``src/`` separates them. ``large_trades`` never emits
 CLIMAX: it is a claim about a session size distribution that never reaches
 ``ctx``. Both omissions are conservative and their cost is bounded — see the
 per-key comments below and ``docs/mech-dimension-feasibility.md`` §6-§7.
+
+``volume_profile`` goes further: it emits NO confident Finding at all. Its
+vote-bearing inputs — the developing value area — are not computed in production
+(``developing_va_enabled=False``), and the spec says in as many words that the
+session-VA fallback "manufactures false Balance". It therefore always DEFERS,
+which the ``volume_profile`` comment shows is behaviourally identical to a
+NEUTRAL BALANCE everywhere the decision path reads it.
+
+Every one of the six keys has a ``DEFER_STATE`` that is ALSO a legitimate
+computed state (``svi`` NEUTRAL, ``cumulative_delta`` BALANCED, ``liquidity``
+TWO_SIDED, ``volume_profile`` BALANCE, ``large_trades`` NEUTRAL, ``options``
+BALANCE). ``state`` alone can therefore never distinguish "I could not answer"
+from "I measured balance" — only ``degraded`` can, which is why every DEFER path
+here also carries a distinct, descriptive ``failure_class``.
 """
 
 from __future__ import annotations
@@ -71,6 +85,7 @@ __all__ = [
     "classify_liquidity",
     "classify_options",
     "classify_svi",
+    "classify_volume_profile",
 ]
 
 
@@ -1010,3 +1025,87 @@ def classify_large_trades(
     # The producer's own UNKNOWN ("the book verdict is unreliable",
     # ``heatmap.py:515-518``), or a row with no verdict at all.
     return _defer("large_trades", "absorption_outcome_unknown")
+
+
+# ── volume_profile ───────────────────────────────────────────────────────────
+#
+# **This dimension emits DEFER and nothing else.** It is the one key whose
+# vote-bearing inputs are not computed in production at all.
+#
+# ``developing_va_enabled`` defaults to False (``volume_profile/config.py:22``)
+# and gates both the accumulation (``tracker.py:320``) and the read
+# (``tracker.py:407``), so ``developing_value_area_low/high``, ``developing_poc``
+# and ``developing_coverage_minutes`` are None on EVERY ``get_state``. Verified
+# three ways on 2026-08-04, not assumed: the dataclass default; ``false`` in every
+# shipped product template (``config/templates/{gc,es,nq}-default.yaml``); and no
+# ``VOLUME_PROFILE_*`` variable in the environment of any of the three running
+# product containers, so the ``VOLUME_PROFILE_DEVELOPING_VA_ENABLED`` override is
+# unset for all of them.
+#
+# The spec's doctrine is unambiguous and is the reason no BALANCE is emitted
+# instead (``skills/specialists/volume_profile.md:59-66``): the live vote must be
+# read off the DEVELOPING value area, and the session VA is CONTEXT only — "The
+# session VA widens through the day, so by the afternoon nearly every move falls
+# 'inside value' — that manufactures false Balance." A confident BALANCE off the
+# session VA is exactly the manufactured claim the spec names.
+#
+# ``excursion_started_at`` (``context_engine.py:380-430``) is deliberately NOT
+# used as an acceptance proxy. It is uncalibrated and has no spec basis, and it
+# feeds the very rule it would corrupt: R8 fires only when
+# ``_fstate(vp) != "CONTINUATION"``, so an invented CONTINUATION would SUPPRESS a
+# WAIT on a live directional call.
+#
+# **What deferring costs, checked at source rather than assumed:**
+#   * ``_fstate(vp)`` has exactly ONE call site — R8, ``mech_directive.py:597``,
+#     testing ``!= "CONTINUATION"``. ``None`` (degraded) satisfies it identically
+#     to ``"BALANCE"``, so R8 fires on precisely the same cycles.
+#   * ``_flevel(vp)`` (``:717``, invalidation selection) returns None either way:
+#     the contract's PRIMARY_LEVEL is the developing POC / developing VA edge
+#     (``volume_profile.md:102-103``), also None today, and publishing the SESSION
+#     poc instead would move the VP↔book co-location weight
+#     (``fusion.py:293-319``) onto a level the spec calls context, not a vote.
+#   * In fusion the vote would be NEUTRAL either way, and ``fuse_panel`` skips
+#     every ``dv.vote == 0`` dimension before tallying (``fusion.py:390-393``), so
+#     ``alignment_score`` / ``dimensions_aligned`` are unchanged.
+#   The one observable difference is the ``present=`` attribute on the VP row of
+#   the rendered panel XML — prompt text, never a decision.
+#
+# When the flag IS enabled the three states become computable (feasibility audit
+# §5) but this phase implements no rule for them, so the DEFER carries a DIFFERENT
+# ``failure_class`` rather than a hardcoded "disabled" that would then be a lie.
+# ``DEFER_STATE["volume_profile"]`` is "BALANCE" — the same label a computed read
+# would carry — so ``degraded`` and ``failure_class`` are the only disambiguators.
+
+_DEVELOPING_VA_FIELDS = (
+    "developing_value_area_low",
+    "developing_value_area_high",
+    "developing_poc",
+)
+
+
+def classify_volume_profile(
+    ctx: dict[str, Any],
+    ladder: dict[str, Any] | None = None,
+    now: datetime | None = None,
+) -> Finding | None:
+    """Always-degraded ``volume_profile`` Finding, or None when the ctx key is absent.
+
+    STATE  — always ``DEFER_STATE["volume_profile"]`` with ``degraded=True``.
+    bias   — NEUTRAL, from ``_defer``. There is no non-DEFER path, so the
+             "every non-DEFER finding carries a bias" invariant holds vacuously
+             and is pinned by test as such.
+    level  — none.
+
+    ``ladder`` and ``now`` are unused; kept for signature uniformity.
+    """
+    if not isinstance(ctx, dict):
+        return None
+    vp = ctx.get("volume_profile")
+    if not isinstance(vp, dict):
+        return None
+
+    if all(vp.get(field) is None for field in _DEVELOPING_VA_FIELDS):
+        return _defer("volume_profile", "developing_va_disabled")
+    # The window is live. The states are computable but no rule is implemented
+    # here — say THAT, rather than blaming a flag that is evidently on.
+    return _defer("volume_profile", "developing_va_unimplemented")
