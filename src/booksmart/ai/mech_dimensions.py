@@ -41,7 +41,15 @@ No product-specific numeric threshold is hardcoded here. ``svi`` consumes a labe
 the tracker already produced under its own product config; ``cumulative_delta``
 reads the reward floors through ``prompt_builder``, whose dicts
 ``products.templates.configure_reward_floors`` rewrites in place per product;
-``liquidity`` uses only categorical producer outputs.
+``liquidity`` uses only categorical producer outputs; ``options`` reads the
+engine's own regime/direction labels plus its ±1.0 cleared-wall sentinel, taking
+the wall strikes from the payload rather than any table.
+
+One STATE is UNREACHABLE by design and is pinned by its own test: ``options``
+never emits REVERSAL, because the spec collapses REVERSAL and BALANCE into a
+single condition and no field in ``src/`` separates them. The omission is
+conservative and costs nothing in the decision path — see the ``options`` comment
+below and ``docs/mech-dimension-feasibility.md`` §7.
 """
 
 from __future__ import annotations
@@ -53,8 +61,14 @@ from typing import Any
 from booksmart.ai import prompt_builder
 from booksmart.ai.context_engine import _SVI_STALL_SECONDS, _svi_update_age_seconds
 from booksmart.ai.specialists.contract import DEFER_STATE, Finding
+from booksmart.core.types import HedgingDirection, HedgingRegime
 
-__all__ = ["classify_cumulative_delta", "classify_liquidity", "classify_svi"]
+__all__ = [
+    "classify_cumulative_delta",
+    "classify_liquidity",
+    "classify_options",
+    "classify_svi",
+]
 
 
 # ── Finding builders ─────────────────────────────────────────────────────────
@@ -689,3 +703,133 @@ def classify_liquidity(
         return _defer("liquidity", "book_regime_unknown")
 
     return _mech_finding("liquidity", "TWO_SIDED", "NEUTRAL")
+
+
+# ── options ──────────────────────────────────────────────────────────────────
+#
+# Both inputs are already deterministic outputs of
+# ``OptionsEngine._compute_hedging_pressure`` (``options/engine.py:771-923``):
+#
+#   * ``regime`` — MEAN_REVERSION when ``total_gex >= 0``, else MOMENTUM
+#     (``engine.py:801-807``); the ``HedgingRegime`` enum is the whole vocabulary.
+#   * ``wall_gravity`` — regime-CONDITIONED. In MOMENTUM it is exactly the
+#     cleared-wall indicator: ``+1.0`` above the call wall, ``-1.0`` below the put
+#     wall, ``0.0`` between (``engine.py:825-829``). In MEAN_REVERSION it is the
+#     in-band magnet tilt ``(call_dist - put_dist) / total_dist``
+#     (``engine.py:817-822``).
+#
+# **REVERSAL is never emitted.** The spec collapses two labels into ONE condition
+# — ``skills/specialists/options.md:68-69``: "REVERSAL / BALANCE: in
+# MEAN_REVERSION (GEX>0), spot is in-band between walls; the nearer wall is a
+# magnet/fade-point". No field, threshold or rule anywhere in ``src/`` separates
+# them, so any split would be invented. The whole MEAN_REVERSION branch emits
+# BALANCE (feasibility audit §7).
+#
+# The cost is one sentence of evidence prose and NOTHING in the decision path:
+# ``mech_directive`` never reads the options STATE. It has no ``options`` local
+# (``mech_directive.py:409-413``) — options reaches synthesis pre-derived as
+# ``inputs.options_regime``, straight off ``ctx['hedging_pressure']['regime']``
+# (``mech_inputs.py:74``, ``:197``). The VOTE, meanwhile, is 100% mechanical
+# today: it is ``hedging_pressure.direction``, itself a threshold ladder over the
+# weighted composite (``engine.py:857-870``).
+#
+# Two guards that are load-bearing, not decorative:
+#
+# 1. **``regime == MOMENTUM`` is required for CONTINUATION**, not implied by
+#    ``abs(wall_gravity) == 1.0``. The MEAN_REVERSION in-band formula ALSO reaches
+#    ±1.0 — exactly when spot sits ON one of the walls, so the other distance is 0
+#    and the ratio saturates. Dropping the regime conjunct would publish
+#    CONTINUATION for a long-gamma book pinned to its put wall.
+# 2. **A forced ``wall_gravity`` of 0.0 is not a measurement.** ``engine.py:815``
+#    gates the entire computation on ``call_wall > 0 and put_wall > 0 and
+#    spot > 0``; failing ANY arm falls through to ``wall_gravity = 0.0``
+#    (``:830-831``), which is byte-identical to a genuine "spot between walls".
+#    The classifier reproduces that guard rather than reading the zero as balance:
+#    the two wall arms from ``hedging_pressure`` itself, and the spot arm from
+#    ``ctx["options"]["spot_price"]`` when the snapshot is present. Snapshot and
+#    hedging payload are assigned together from one pipeline run
+#    (``engine.py:190-191``, ``:1233-1234``), so they cannot describe different
+#    spots. This is the DEFER-vs-computed-BALANCE disambiguation for this key:
+#    ``DEFER_STATE["options"]`` IS "BALANCE", so ``state`` alone can never carry
+#    it — only ``degraded`` and ``failure_class`` can.
+
+_HEDGING_BIAS: dict[str, str] = {
+    HedgingDirection.STRONG_BULLISH.value: "LONG",
+    HedgingDirection.BULLISH.value: "LONG",
+    HedgingDirection.NEUTRAL.value: "NEUTRAL",
+    HedgingDirection.BEARISH.value: "SHORT",
+    HedgingDirection.STRONG_BEARISH.value: "SHORT",
+}
+
+
+def _wall_geometry_measured(hedging: dict, ctx: dict) -> bool:
+    """Whether ``wall_gravity`` was computed from a real geometry.
+
+    Mirrors ``engine.py:815``'s three-arm guard. ``spot_price`` is absent from the
+    hedging payload, so its arm is read from the options snapshot — a member of
+    this key's OWN payload set (``registry.OWN_PAYLOAD_KEYS["options"]``), not a
+    cross-input. A snapshot that is absent entirely asserts nothing either way, so
+    only a PRESENT non-positive spot fails the arm.
+    """
+    call_wall = hedging.get("call_wall_strike")
+    put_wall = hedging.get("put_wall_strike")
+    if not isinstance(call_wall, (int, float)) or call_wall <= 0:
+        return False
+    if not isinstance(put_wall, (int, float)) or put_wall <= 0:
+        return False
+
+    snapshot = ctx.get("options")
+    if isinstance(snapshot, dict) and "spot_price" in snapshot:
+        spot = snapshot.get("spot_price")
+        if not isinstance(spot, (int, float)) or spot <= 0:
+            return False
+    return True
+
+
+def classify_options(
+    ctx: dict[str, Any],
+    ladder: dict[str, Any] | None = None,
+    now: datetime | None = None,
+) -> Finding | None:
+    """Mechanical ``options`` Finding, or None when ``ctx["hedging_pressure"]`` is absent.
+
+    STATE  — CONTINUATION when the book is MOMENTUM (short gamma) AND spot has
+             CLEARED a wall (``abs(wall_gravity) == 1.0``); BALANCE otherwise.
+             **REVERSAL is unreachable by design** — see the module comment.
+    bias   — ``hedging_pressure.direction`` through ``_HEDGING_BIAS``, which covers
+             the whole ``HedgingDirection`` enum. This is the one dimension whose
+             vote was already fully deterministic before this sprint.
+    level  — none. The contract emits no PRIMARY_LEVEL
+             (``skills/specialists/options.md:151-165``) and the walls already
+             reach the directive independently as ``inputs.call_wall`` /
+             ``put_wall`` (``mech_inputs.py:198-203``).
+
+    DEFER (degraded, STATE=BALANCE) on an unknown regime, an unusable wall
+    geometry, a missing ``wall_gravity`` and an unmapped direction — each with its
+    own ``failure_class``, because the DEFER state ALIASES the computed one here.
+
+    ``ladder`` and ``now`` are unused; kept for signature uniformity.
+    """
+    if not isinstance(ctx, dict):
+        return None
+    hedging = ctx.get("hedging_pressure")
+    if not isinstance(hedging, dict):
+        return None
+
+    regime = hedging.get("regime")
+    if regime not in {r.value for r in HedgingRegime}:
+        return _defer("options", "hedging_regime_unavailable")
+
+    bias = _HEDGING_BIAS.get(hedging.get("direction"))
+    if bias is None:
+        return _defer("options", "unmapped_hedging_direction")
+
+    if not _wall_geometry_measured(hedging, ctx):
+        return _defer("options", "wall_geometry_unavailable")
+
+    gravity = hedging.get("wall_gravity")
+    if not isinstance(gravity, (int, float)) or isinstance(gravity, bool):
+        return _defer("options", "wall_gravity_unavailable")
+
+    cleared = regime == HedgingRegime.MOMENTUM.value and abs(gravity) == 1.0
+    return _mech_finding("options", "CONTINUATION" if cleared else "BALANCE", bias)
