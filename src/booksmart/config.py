@@ -352,6 +352,13 @@ class AIConfig(BaseSettings):
     # logged every cycle either way (verification concurrent with live).
     mech_dimensions_enabled: bool = False  # env: AI_MECH_DIMENSIONS_ENABLED
 
+    # Mechanical candidate (mech sprint Phase 4b): the mech directive PRODUCES the
+    # signal candidate and the micro LLM call is skipped entirely — prompt build
+    # included. This is the last LLM call on the signal path, so leaving it running
+    # would keep every LLM failure class alive in the Phase 7 close. Off ⇒ the micro
+    # is the producer exactly as before.
+    mech_candidate_enabled: bool = False  # env: AI_MECH_CANDIDATE_ENABLED
+
     # Reversal-against-position surfacing (Phase 4 / P5): while a directional
     # position is LIVE (its last target not yet hit), inject a compact
     # <active_position> FACT block into the signal prompt so the micro can weigh

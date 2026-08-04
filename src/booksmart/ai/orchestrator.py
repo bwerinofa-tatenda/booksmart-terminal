@@ -282,6 +282,10 @@ _TARGETS_HEADER_RE = re.compile(r"^\s*TARGETS\s*:\s*$", flags=re.IGNORECASE | re
 # place a stop beyond real structure within the tier's risk cap. The signal is
 # declined outright — never emitted with a NULL or over-cap stop.
 _NO_MECHANICAL_STOP_GATE = "NO_MECHANICAL_STOP"
+# Phase 4b decline classes, kept distinct so a broken synthesizer never reads as
+# a quiet market in the attempt stats.
+_MECH_NO_DIRECTIVE_GATE = "MECH_NO_DIRECTIVE"
+_MECH_WAIT_GATE = "MECH_WAIT"
 
 
 def _parse_price(raw: str) -> float:
@@ -492,6 +496,7 @@ class AIOrchestrator:
         flow_emerging_counts_lone_leg: bool = False,
         brief_mode: str = "shadow",
         mech_dimensions_enabled: bool = False,
+        mech_candidate_enabled: bool = False,
         repo_binding: SignalRepoBinding | None = None,
         external_brief_cache: bool = False,
         brief_source: "AIOrchestrator | None" = None,
@@ -668,6 +673,12 @@ class AIOrchestrator:
         # classifiers run and log their per-key parity against the LLM findings
         # in BOTH states, so the flip decision has live evidence before the flip.
         self._mech_dimensions_enabled = mech_dimensions_enabled
+        # Phase 4b: True ⇒ the directive produces the signal candidate and the
+        # micro LLM call is skipped entirely. Belongs to whichever orchestrator
+        # runs generate_signal (the PROD one) — not to the directive's producer.
+        # It reads the mechanical verdict off ``parsed_brief``, which the live
+        # loop supplies via macro_brief_override from the specialist snapshot.
+        self._mech_candidate_enabled = mech_candidate_enabled
         # Persistence indirection. None (the prod default) binds to the live
         # signal_repository / signal_attempts module functions, so the prod
         # path is byte-identical; the shadow pipeline injects a staging binding.
@@ -1575,36 +1586,63 @@ class AIOrchestrator:
                 if active_position_block
                 else {}
             )
-            system, user = self.prompts.build_signal_prompt(
-                ctx,
-                macro_brief=macro_brief,
-                uoa_context=uoa_context,
-                bias_status=bias_status,
-                **signal_panel_kwargs,
-                **signal_hunt_kwargs,
-                **signal_active_position_kwargs,
-            )
-            micro_result = await self._generate_text_with_fallback(
-                system,
-                user,
-                generation_type="Signal",
-                primary_provider=self._micro_provider,
-                primary_model=self._micro_model,
-                fallback_models=self._micro_fallback_models,
-                temperature=0.25,
-                max_tokens=6144,
-                reasoning_effort=self._micro_reasoning_effort,
-                top_p=0.85,
-                frequency_penalty=0.2,
-            )
-            response_provider = micro_result.provider
-            response_model = micro_result.model
+            # 3d. Phase 4b (D2) — the directive PRODUCES the candidate. Until now
+            # the micro LLM was the only source of one and the mechanical layer
+            # merely gated it; with mechanical dimensions (Phase 2) and mechanical
+            # geometry (Phase 3) underneath, ``parsed_brief`` already carries a
+            # mechanical verdict in ``mech`` mode (the §D.1 mech_override branch
+            # of _ensure_canonical_brief builds it from the synthesizer, no LLM),
+            # so the candidate can be constructed from it directly. The whole
+            # micro call — prompt build included — is then skipped, not merely
+            # ignored: this is the ONE LLM call left on the signal path, and
+            # leaving it running would keep every LLM failure class alive in the
+            # M5 close (Phase 7 checks exactly that).
+            if self._mech_candidate_enabled:
+                signal = self._build_mech_candidate(parsed_brief, ctx)
+                # Bind a micro_result of the SAME shape rather than guarding each
+                # of its later uses (provenance stamp, token accounting, the
+                # emission log). Zero tokens is not a placeholder — no LLM ran,
+                # which is the whole point, and it mirrors how the §D.1 brief
+                # override stamps its own no-LLM result.
+                micro_result = BriefGenerationResult(
+                    content=signal["raw_response"],
+                    provider="mech",
+                    model="mech-directive-v1",
+                )
+                response_provider = micro_result.provider
+                response_model = micro_result.model
+                response_text = micro_result.content
+            else:
+                system, user = self.prompts.build_signal_prompt(
+                    ctx,
+                    macro_brief=macro_brief,
+                    uoa_context=uoa_context,
+                    bias_status=bias_status,
+                    **signal_panel_kwargs,
+                    **signal_hunt_kwargs,
+                    **signal_active_position_kwargs,
+                )
+                micro_result = await self._generate_text_with_fallback(
+                    system,
+                    user,
+                    generation_type="Signal",
+                    primary_provider=self._micro_provider,
+                    primary_model=self._micro_model,
+                    fallback_models=self._micro_fallback_models,
+                    temperature=0.25,
+                    max_tokens=6144,
+                    reasoning_effort=self._micro_reasoning_effort,
+                    top_p=0.85,
+                    frequency_penalty=0.2,
+                )
+                response_provider = micro_result.provider
+                response_model = micro_result.model
 
-            # Strip <analysis> reasoning block before parsing / persistence
-            response_text = _strip_analysis_block(micro_result.content)
+                # Strip <analysis> reasoning block before parsing / persistence
+                response_text = _strip_analysis_block(micro_result.content)
 
-            # 4. Parse
-            signal = self._parse_signal_response(response_text, ctx)
+                # 4. Parse
+                signal = self._parse_signal_response(response_text, ctx)
 
             # 4-clamp. Front-run placement: pull any target sitting at/beyond a
             # Tier-A/B block to its placement price (spec 1.4). LONG/SHORT with
@@ -3648,6 +3686,72 @@ class AIOrchestrator:
         except Exception:
             logger.exception("Confirmation check failed for signal %s", signal_id)
             return None
+
+    # Phase 4b — the directive's CONVICTION is the candidate's confidence tier.
+    # A 1:1 rank map, deliberately: conviction and tier are the same three-step
+    # scale under different names, and inventing a threshold between them would
+    # be a second, uncalibrated judgement layered on the synthesizer's. WAIT is
+    # absent by construction — it is not a weak signal, it is the refusal to
+    # produce one, and it must resolve to NO_SIGNAL rather than to a tier.
+    _CONVICTION_TIER = {"STRONG": "HIGH", "MODERATE": "MEDIUM", "WEAK": "LOW"}
+
+    def _build_mech_candidate(self, parsed_brief, context: dict) -> dict:
+        """Build the signal candidate from the mechanical directive. No LLM.
+
+        The mechanical counterpart of ``_parse_signal_response`` — it returns the
+        SAME dict shape so everything downstream (target clamp, emission
+        decision, veto, persistence) is untouched and cannot tell the two
+        producers apart.
+
+        Declines, each recorded as its own gate rather than folded together:
+          * no directive, or one that failed to parse → ``MECH_NO_DIRECTIVE``.
+            A malformed directive is NOT read as "no setup" — that would report
+            a broken synthesizer as a quiet market.
+          * a non-directional bias or a WAIT conviction → ``MECH_WAIT``.
+          * no placeable stop → ``NO_MECHANICAL_STOP``, the same gate and the
+            same reasoning as the LLM path (``signals.geometry``).
+
+        ``confidence_explicit`` is True on every directional candidate: the
+        directive always states a conviction, so a WEAK→LOW candidate is a
+        DELIBERATE low-tier call and the LOW-broadcast gate should treat it as
+        one. It is never the parser's "field was missing" default.
+        """
+        raw = getattr(parsed_brief, "raw", None) or ""
+        signal = {
+            "signal_type": "NO_SIGNAL",
+            "confidence": "LOW",
+            "confidence_explicit": False,
+            "entry_price": None,
+            "stop_loss": None,
+            "targets": [],
+            "bias_reasoning": raw,
+            "raw_response": raw,
+            "failed_gate": None,
+        }
+
+        if parsed_brief is None or getattr(parsed_brief, "malformed", False):
+            signal["failed_gate"] = _MECH_NO_DIRECTIVE_GATE
+            logger.info("Mech candidate: no usable directive this cycle")
+            return signal
+
+        bias = (parsed_brief.bias or "").upper()
+        tier = self._CONVICTION_TIER.get((parsed_brief.conviction or "").upper())
+        if bias not in ("LONG", "SHORT") or tier is None:
+            signal["failed_gate"] = _MECH_WAIT_GATE
+            return signal
+
+        signal["signal_type"] = bias
+        signal["confidence"] = tier
+        signal["confidence_explicit"] = True
+        signal["entry_price"] = bias_tracker.current_price_from_context(context)
+
+        if not self._apply_mechanical_geometry(signal, context):
+            logger.info(
+                "Mech candidate declined: no usable stop (%s tier=%s)", bias, tier
+            )
+            signal["signal_type"] = "NO_SIGNAL"
+            signal["failed_gate"] = _NO_MECHANICAL_STOP_GATE
+        return signal
 
     def _parse_signal_response(self, text: str, context: dict) -> dict:
         """Parse AI response into structured signal dict."""

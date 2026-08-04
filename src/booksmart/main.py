@@ -2620,6 +2620,10 @@ async def main() -> None:
         hunt_directive_enabled=ai_config.hunt_directive_enabled,
         reversal_surfacing_enabled=ai_config.reversal_surfacing_enabled,
         value_reject_detector_active=ai_config.value_reject_enabled,
+        # Phase 4b: this is the orchestrator generate_signal runs on, so the
+        # mechanical-candidate switch lives here rather than on the specialist
+        # orchestrator that builds the directive.
+        mech_candidate_enabled=ai_config.mech_candidate_enabled,
         cross_context=cross_context_binding,
         atr_provider=atr_provider,
     )

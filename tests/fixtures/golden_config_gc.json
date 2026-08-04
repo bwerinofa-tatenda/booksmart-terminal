@@ -19,6 +19,7 @@
     "hunt_directive_enabled": false,
     "macro_model": "deepseek-v4-pro",
     "macro_provider": "deepseek",
+    "mech_candidate_enabled": false,
     "mech_dimensions_enabled": false,
     "micro_fallback_models": "qwen3.7-plus@alibaba",
     "micro_model": "deepseek-v4-pro",
