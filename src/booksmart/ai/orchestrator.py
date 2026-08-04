@@ -3733,10 +3733,15 @@ class AIOrchestrator:
 
             entry = signal.get("entry_price")
             if entry is None:
-                for key in ("price", "last_price", "current_price"):
-                    if context.get(key) is not None:
-                        entry = context[key]
-                        break
+                # The canonical helper, NOT a top-level context scan. The live
+                # price is nested (ctx["delta"]["last_price"], falling back to
+                # ctx["large_trades"]["last_seen_trade_price"]); the keys this
+                # branch used to read — "price"/"last_price"/"current_price" —
+                # are never assigned at the top level of the signal context, so
+                # the fallback never fired and an ENTRY-less directional signal
+                # returned here with no stop and no targets. Same ctx object the
+                # helper is already called on at :1921 and :2071.
+                entry = bias_tracker.current_price_from_context(context)
             if entry is None:
                 return
             entry = float(entry)
