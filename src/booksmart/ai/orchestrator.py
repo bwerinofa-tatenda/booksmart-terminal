@@ -2692,6 +2692,36 @@ class AIOrchestrator:
                 exc_info=True,
             )
 
+    def _build_mech_panel(self, instrument: str, ctx: dict, cycle_id: str):
+        """A ``SpecialistPanel`` classified from ctx, with no LLM call (Phase 5).
+
+        Uses ``classify_panel_findings``, NOT ``classify_all``: the panel contract
+        requires all six keys, a key with no input being a typed DEFER rather
+        than absent, because fusion and persistence both count over the dict.
+
+        Call accounting is stamped honestly — ``invoked_keys`` is empty because
+        no paid call was made, and every DEFER lands in ``no_call_keys``. The
+        Phase 7 gauges read those, so inventing a call count here would forge the
+        very measurement the sprint closes against.
+        """
+        from .mech_dimensions import classify_panel_findings
+        from .specialists.runtime import SpecialistPanel
+
+        try:
+            ladder = self.context.delta_tracker.get_regime_ladder(instrument)
+        except Exception:
+            ladder = {}
+        findings = classify_panel_findings(ctx, ladder, datetime.now(timezone.utc))
+        return SpecialistPanel(
+            findings=findings,
+            generated_at=time.time(),
+            cycle_id=cycle_id,
+            invoked_keys=(),
+            cache_hit_keys=(),
+            no_call_keys=tuple(k for k, f in findings.items() if f.degraded),
+            latency_by_key={},
+        )
+
     async def _build_specialist_bias_cycle(
         self,
         instrument: str,
@@ -2710,14 +2740,25 @@ class AIOrchestrator:
         if self._specialist_runtime is None:
             return None
 
-        # Operator ruling 2026-07-30: a specialist cycle is an LLM call end to
-        # end (panel generation, fusion, directive), so the no-LLM switch turns
-        # the lane OFF wholesale rather than degrading it — there is no
-        # mechanical specialist to fall back to. Sits beside the runtime check
-        # because both mean the same thing to every caller: no cycle this slot.
+        # Operator ruling 2026-07-30: a specialist cycle WAS an LLM call end to
+        # end (panel generation, fusion, directive), so the no-LLM switch turned
+        # the lane OFF wholesale rather than degrading it — "there is no
+        # mechanical specialist to fall back to".
+        #
+        # Phase 5 (D4) repeals that premise, which Phase 4a made false: there IS
+        # now a mechanical specialist. ``mech_dimensions`` classifies the same
+        # ctx with no LLM, so the panel can be built mechanically and the cycle
+        # completes. This is the gate that stranded the system — 970 of 1,200
+        # recent attempts never reached ``build_context`` because no snapshot was
+        # ever installed, every one recorded as NO_CURRENT_SPECIALIST_BIAS.
+        #
+        # The freshness gate in main.py is deliberately left alone: it asks
+        # whether a snapshot exists and is current, which stays correct. The
+        # defect was upstream of it, in never producing one.
         from ..config import load_ai_config
 
-        if not load_ai_config().specialist_enabled:
+        specialists_enabled = load_ai_config().specialist_enabled
+        if not specialists_enabled and not self._mech_dimensions_enabled:
             return None
 
         cycle_id = str(_uuid.uuid4())
@@ -2729,11 +2770,17 @@ class AIOrchestrator:
             return None
 
         panel_start = time.perf_counter()
-        try:
-            panel = await self._specialist_runtime.generate_panel(ctx, cycle_id=cycle_id)
-        except Exception:
-            logger.exception("%s: panel generation failed", log_scope)
-            return None
+        if specialists_enabled:
+            try:
+                panel = await self._specialist_runtime.generate_panel(ctx, cycle_id=cycle_id)
+            except Exception:
+                logger.exception("%s: panel generation failed", log_scope)
+                return None
+            panel_provider = getattr(self._specialist_runtime, "_provider", None)
+            panel_model = getattr(self._specialist_runtime, "_model", None)
+        else:
+            panel = self._build_mech_panel(instrument, ctx, cycle_id)
+            panel_provider, panel_model = "mech", "mech-dimensions-v1"
         panel_latency_ms = _elapsed_ms(panel_start)
         degraded_count = sum(1 for f in panel.findings.values() if f.degraded)
         invoked_keys = getattr(panel, "invoked_keys", ())
@@ -2744,8 +2791,8 @@ class AIOrchestrator:
         findings_written = await _repo.save_staging_specialist_findings(
             panel,
             latency_ms=int(panel_latency_ms),
-            provider=getattr(self._specialist_runtime, "_provider", None),
-            model=getattr(self._specialist_runtime, "_model", None),
+            provider=panel_provider,
+            model=panel_model,
             instrument=instrument,
         )
         if not findings_written:

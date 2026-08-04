@@ -24,7 +24,7 @@ import pytest
 from datetime import datetime, timezone
 from sqlalchemy import select
 
-from booksmart.ai import mech_inputs
+from booksmart.ai import mech_dimensions, mech_inputs
 from booksmart.ai.mech_inputs import build_synth_inputs
 from booksmart.ai.orchestrator import AIOrchestrator, SignalRepoBinding
 from booksmart.ai.providers import AIResponse, ProviderManager
@@ -507,7 +507,7 @@ def test_a_raising_classifier_is_dropped_not_propagated(monkeypatch):
     def _boom(ctx, ladder=None, now=None):
         raise RuntimeError("classifier exploded")
 
-    monkeypatch.setitem(mech_inputs._CLASSIFIERS, "volume_profile", _boom)
+    monkeypatch.setitem(mech_dimensions.CLASSIFIERS, "volume_profile", _boom)
 
     panel = _fixed_panel()
     si = build_synth_inputs(
@@ -524,7 +524,7 @@ def test_parity_scores_state_and_degraded_as_a_pair(caplog):
     "I could not answer".
     """
     panel = _fixed_panel()
-    mech = mech_inputs._classify_all(_VP_ONLY_CTX, {}, datetime.now(timezone.utc))
+    mech = mech_dimensions.classify_all(_VP_ONLY_CTX, {}, datetime.now(timezone.utc))
 
     assert panel.findings["volume_profile"].state == mech["volume_profile"].state
 

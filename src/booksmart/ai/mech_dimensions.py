@@ -70,6 +70,7 @@ here also carries a distinct, descriptive ``failure_class``.
 
 from __future__ import annotations
 
+import logging
 import re
 from datetime import datetime
 from typing import Any
@@ -1109,3 +1110,64 @@ def classify_volume_profile(
     # The window is live. The states are computable but no rule is implemented
     # here — say THAT, rather than blaming a flag that is evidently on.
     return _defer("volume_profile", "developing_va_unimplemented")
+
+
+# ── Whole-panel classification ───────────────────────────────────────────────
+
+# Every classifier, keyed by the specialist key it replaces. Uniform
+# ``(ctx, ladder, now)`` signature; each returns a ``Finding`` or None, where
+# None means "this dimension had no own-input this cycle".
+CLASSIFIERS: dict[str, Any] = {
+    "svi": classify_svi,
+    "cumulative_delta": classify_cumulative_delta,
+    "liquidity": classify_liquidity,
+    "volume_profile": classify_volume_profile,
+    "large_trades": classify_large_trades,
+    "options": classify_options,
+}
+
+_logger = logging.getLogger(__name__)
+
+
+def classify_all(
+    ctx: dict[str, Any],
+    ladder: dict[str, Any] | None = None,
+    now: datetime | None = None,
+) -> dict[str, Finding]:
+    """Run every classifier over ``ctx``, omitting the ones with no input. TOTAL.
+
+    A classifier that raises is DROPPED rather than propagated — the mechanical
+    path is never allowed to break the cycle, and a dropped key degrades exactly
+    like a dimension with no own-input.
+    """
+    out: dict[str, Finding] = {}
+    for key, fn in CLASSIFIERS.items():
+        try:
+            finding = fn(ctx, ladder, now)
+        except Exception:  # pragma: no cover — defensive; never breaks the cycle
+            _logger.warning("mech classifier %s raised; dropping", key, exc_info=True)
+            continue
+        if finding is not None:
+            out[key] = finding
+    return out
+
+
+def classify_panel_findings(
+    ctx: dict[str, Any],
+    ladder: dict[str, Any] | None = None,
+    now: datetime | None = None,
+) -> dict[str, Finding]:
+    """``classify_all`` widened to the PANEL contract: always all six keys.
+
+    ``SpecialistPanel.findings`` must carry every key — a key with no call is a
+    typed DEFER, never absent (``runtime.SpecialistPanel``) — because fusion and
+    persistence both count over it. ``classify_all``'s omissions are correct for
+    the DIRECTIVE, where ``_fstate`` reads absent and degraded identically, but
+    they would silently shrink a panel. The two contracts differ, so they get
+    two functions rather than one that is subtly wrong in one of its callers.
+    """
+    findings = classify_all(ctx, ladder, now)
+    for key in CLASSIFIERS:
+        if key not in findings:
+            findings[key] = _defer(key, "no_own_input")
+    return findings

@@ -54,7 +54,6 @@ from booksmart.ai.mech_directive import (
     SweepEvent,
     SynthInputs,
 )
-from booksmart.ai.specialists.contract import Finding
 from booksmart.signals.bias_tracker import current_price_from_context
 
 logger = logging.getLogger(__name__)
@@ -145,39 +144,6 @@ def _events(ctx: dict, key: str) -> tuple:
     return tuple(v) if isinstance(v, (list, tuple)) else ()
 
 
-# The six ``mech_dimensions`` classifiers, keyed by the specialist key each one
-# replaces. Every classifier has the uniform ``(ctx, ladder, now)`` signature and
-# returns a ``Finding`` or None (None = "this dimension had no own-input this
-# cycle", which ``_fstate`` already reads as absent).
-_CLASSIFIERS = {
-    "svi": mech_dimensions.classify_svi,
-    "cumulative_delta": mech_dimensions.classify_cumulative_delta,
-    "liquidity": mech_dimensions.classify_liquidity,
-    "volume_profile": mech_dimensions.classify_volume_profile,
-    "large_trades": mech_dimensions.classify_large_trades,
-    "options": mech_dimensions.classify_options,
-}
-
-
-def _classify_all(ctx: dict, ladder: dict, now: datetime) -> dict[str, Finding]:
-    """Run every mechanical classifier over ``ctx``. TOTAL — never raises.
-
-    A classifier that raises is dropped rather than propagated: the mech path is
-    never allowed to break the cycle, and a missing key degrades exactly like a
-    dimension with no own-input.
-    """
-    out: dict[str, Finding] = {}
-    for key, fn in _CLASSIFIERS.items():
-        try:
-            finding = fn(ctx, ladder, now)
-        except Exception:  # pragma: no cover — defensive; a classifier never breaks the cycle
-            logger.warning("mech classifier %s raised; dropping", key, exc_info=True)
-            continue
-        if finding is not None:
-            out[key] = finding
-    return out
-
-
 def _log_findings_parity(llm: dict, mech: dict) -> None:
     """Log the per-key (state, degraded) diff between the LLM and mech findings.
 
@@ -201,7 +167,7 @@ def _log_findings_parity(llm: dict, mech: dict) -> None:
 
     parts = []
     agree = 0
-    for key in _CLASSIFIERS:
+    for key in mech_dimensions.CLASSIFIERS:
         a, b = llm.get(key), mech.get(key)
         same = _pair(a) == _pair(b)
         agree += same
@@ -239,7 +205,7 @@ def build_synth_inputs(
 
     # ── findings ──────────────────────────────────────────────────────────────
     findings = dict(getattr(panel, "findings", None) or {})
-    mech = _classify_all(ctx, ladder, now)
+    mech = mech_dimensions.classify_all(ctx, ladder, now)
     _log_findings_parity(findings, mech)
     if mech_findings:
         findings = mech
