@@ -43,13 +43,15 @@ reads the reward floors through ``prompt_builder``, whose dicts
 ``products.templates.configure_reward_floors`` rewrites in place per product;
 ``liquidity`` uses only categorical producer outputs; ``options`` reads the
 engine's own regime/direction labels plus its ±1.0 cleared-wall sentinel, taking
-the wall strikes from the payload rather than any table.
+the wall strikes from the payload rather than any table; ``large_trades`` reads
+no size threshold at all, which is precisely why CLIMAX is out of scope.
 
-One STATE is UNREACHABLE by design and is pinned by its own test: ``options``
-never emits REVERSAL, because the spec collapses REVERSAL and BALANCE into a
-single condition and no field in ``src/`` separates them. The omission is
-conservative and costs nothing in the decision path — see the ``options`` comment
-below and ``docs/mech-dimension-feasibility.md`` §7.
+Two STATEs are UNREACHABLE by design, each pinned by its own test. ``options``
+never emits REVERSAL: the spec collapses REVERSAL and BALANCE into a single
+condition and no field in ``src/`` separates them. ``large_trades`` never emits
+CLIMAX: it is a claim about a session size distribution that never reaches
+``ctx``. Both omissions are conservative and their cost is bounded — see the
+per-key comments below and ``docs/mech-dimension-feasibility.md`` §6-§7.
 """
 
 from __future__ import annotations
@@ -65,6 +67,7 @@ from booksmart.core.types import HedgingDirection, HedgingRegime
 
 __all__ = [
     "classify_cumulative_delta",
+    "classify_large_trades",
     "classify_liquidity",
     "classify_options",
     "classify_svi",
@@ -833,3 +836,177 @@ def classify_options(
 
     cleared = regime == HedgingRegime.MOMENTUM.value and abs(gravity) == 1.0
     return _mech_finding("options", "CONTINUATION" if cleared else "BALANCE", bias)
+
+
+# ── large_trades ─────────────────────────────────────────────────────────────
+#
+# The own input is ``ctx["large_trades"]`` (``tracker.py:145-192``):
+# ``recent_alerts[]`` (threshold-crossing prints, capped at the last 10),
+# ``recent_followthroughs[]`` and the counters. The print alone is a FOOTPRINT —
+# ``skills/specialists/large_trades.md`` is emphatic that "aggressor ``side`` is a
+# FOOTPRINT, never a direction" and that WHERE the print landed and whether it
+# HELD or BROKE "must come from heatmap/absorption — never invent it". So the
+# outcome states are adjudicated against ``absorption_at_levels``, this key's
+# sanctioned CORROBORATE cross-input ("absorption-at-levels HELD vs BROKEN",
+# ``registry.py:184-186``), with ``heatmap_key_levels`` (its CONTEXTUALIZE
+# cross-input) supplying the bucket geometry for the price join.
+#
+# **CLIMAX is never emitted.** "Climactic" is a claim about a session size
+# DISTRIBUTION and no distribution reaches ``ctx``: ``recent_alerts`` is 10
+# already-threshold-crossing prints — a truncated tail, not a sample — and
+# ``threshold_contracts`` is an ABSOLUTE per-product number the tracker does not
+# self-normalize (``large_trades.md:122-125``), so any percentile off it would be
+# uncalibrated across GC/ES/NQ. Recovering it needs a persisted session baseline,
+# i.e. I/O, which Phase 2 forbids. The loss is bounded and conservative:
+# ``rev_count`` still rises from ABSORBED at the SAME key
+# (``mech_directive.py:441``), and ``_squeeze_watch`` tests
+# ``{ABSORBED, CLIMAX} or svi ABSORBING`` as ONE disjunction
+# (``mech_directive.py:955``), so the archetype-D carry stays armed.
+#
+# STATE precedence, and why:
+#   1. CONTINUATION — a fired follow-through AND the opposing level BROKE. The
+#      spec makes the fired follow-through mandatory ("Trigger-grade ONLY with a
+#      fired follow-through"); a broken level without one is volume that did not
+#      continue.
+#   2. ABSORBED — the opposing level HELD. Ranked above TWO_SIDED because it is
+#      the more specific read of the SAME latest print and it is the arm that
+#      feeds the reversal gate.
+#   3. TWO_SIDED — both aggressor sides among the recent prints and no
+#      follow-through fired for any of them. Needs no absorption input, so it
+#      still fires on the many cycles where the book cross-reference is absent.
+#   4. NEUTRAL — no qualifying print at all.
+#
+# **The DEFER/NEUTRAL split is the amendment to feasibility audit §6.** The audit
+# says ABSORBED "collapses into NEUTRAL" when ``absorption_at_levels`` is absent.
+# It must not: ``DEFER_STATE["large_trades"]`` IS "NEUTRAL", and its evidence line
+# asserts "No qualifying large prints, so this dimension carries no directional
+# signal" (``mech_directive.py:156-158``) — a MEASUREMENT. Publishing it while the
+# input needed to adjudicate a live print was missing states something false and
+# is indistinguishable, on ``state`` alone, from the genuine reading. So NEUTRAL
+# is emitted ONLY for an empty ``recent_alerts`` (nothing to adjudicate — a real
+# measurement), and an unadjudicable print DEFERS with its own ``failure_class``.
+
+_SIDE_BIAS = {"BUY": "LONG", "SELL": "SHORT"}
+# ABSORBED inverts: the print drove into a level that HELD, so the aggressor is
+# the LOSING side (``large_trades.md:79-81``).
+_ABSORBED_BIAS = {"BUY": "SHORT", "SELL": "LONG"}
+# The level role that OPPOSES an aggressor — a buyer is opposed by resistance, a
+# seller by support. Both outcome states require it: a BUY print "absorbed" by a
+# support level below it was never contested by that level.
+_OPPOSING_ROLE = {"BUY": "RESISTANCE", "SELL": "SUPPORT"}
+
+
+def _alert_ts(entry: dict) -> str:
+    """Sort key for ``recent_alerts`` (``alert_timestamp``, ISO-8601)."""
+    ts = entry.get("alert_timestamp")
+    return ts if isinstance(ts, str) else ""
+
+
+def _followthrough_fired(alert: dict, followthroughs: list[dict]) -> bool:
+    """Whether a follow-through window fired for THIS print.
+
+    Joined on ``originating_trade_id`` (``tracker.py:297``), the tracker's own
+    back-reference to the alert's ``trade_id`` — an exact identity join, not a
+    time or side heuristic. ``trade_id`` defaults to ``""``
+    (``large_trades/types.py:17``), so a print without one can never match.
+    """
+    trade_id = alert.get("trade_id")
+    if not trade_id:
+        return False
+    return any(ft.get("originating_trade_id") == trade_id for ft in followthroughs)
+
+
+def _absorption_at_print(
+    alert: dict, at_levels: list[dict], key_levels: list[dict]
+) -> list[dict]:
+    """``absorption_at_levels`` rows describing the level this print drove into.
+
+    Joined on price through the heatmap's OWN bucket geometry (``_same_level``,
+    shared with the ``liquidity`` classifier) or on an exact match against the
+    absorption event's own ``price_level``. No proximity tolerance is invented
+    here — the bucket IS the producer's tolerance.
+    """
+    price = alert.get("price")
+    if not isinstance(price, (int, float)):
+        return []
+    matched = []
+    for entry in at_levels:
+        zone = entry.get("level_price_zone")
+        if isinstance(zone, (int, float)) and _same_level(zone, price, key_levels):
+            matched.append(entry)
+        elif entry.get("price_level") == price:
+            matched.append(entry)
+    return matched
+
+
+def classify_large_trades(
+    ctx: dict[str, Any],
+    ladder: dict[str, Any] | None = None,
+    now: datetime | None = None,
+) -> Finding | None:
+    """Mechanical ``large_trades`` Finding, or None when ``ctx["large_trades"]`` is absent.
+
+    STATE  — CONTINUATION / ABSORBED / TWO_SIDED / NEUTRAL, in that precedence
+             (see the module comment above). **CLIMAX is unreachable by design.**
+    bias   — the aggressor ``side`` of the driving print for CONTINUATION,
+             **INVERTED** for ABSORBED; NEUTRAL for TWO_SIDED and NEUTRAL.
+    level  — none. The contract emits no PRIMARY_LEVEL
+             (``skills/specialists/large_trades.md:152-164``), and the spec
+             forbids this dimension from locating a level at all.
+
+    DEFER (degraded, STATE=NEUTRAL) whenever a live print exists but the input
+    needed to adjudicate its outcome does not — each cause carrying its own
+    ``failure_class``, because the DEFER state ALIASES the computed one here.
+
+    ``ladder`` and ``now`` are unused; kept for signature uniformity. The alert
+    window is already applied by the tracker (``tracker.py:154-159``), so no
+    second freshness threshold is invented here.
+    """
+    if not isinstance(ctx, dict):
+        return None
+    large = ctx.get("large_trades")
+    if not isinstance(large, dict):
+        return None
+
+    alerts = _dicts(large.get("recent_alerts"))
+    if not alerts:
+        # Nothing to adjudicate — the only genuine NEUTRAL measurement.
+        return _mech_finding("large_trades", "NEUTRAL", "NEUTRAL")
+
+    followthroughs = _dicts(large.get("recent_followthroughs"))
+    latest = max(alerts, key=_alert_ts)
+    side = latest.get("side")
+    if side not in _SIDE_BIAS or not isinstance(latest.get("price"), (int, float)):
+        return _defer("large_trades", "alert_fields_missing")
+
+    at_levels = _dicts(ctx.get("absorption_at_levels"))
+    key_levels = _dicts(ctx.get("heatmap_key_levels"))
+    opposing = [
+        entry
+        for entry in _absorption_at_print(latest, at_levels, key_levels)
+        if _role_upper(entry, "level_role") == _OPPOSING_ROLE[side]
+    ]
+    driving = max(opposing, key=_event_ts) if opposing else None
+    outcome = driving.get("level_outcome") if driving is not None else None
+
+    if outcome == "BROKEN" and _followthrough_fired(latest, followthroughs):
+        return _mech_finding("large_trades", "CONTINUATION", _SIDE_BIAS[side])
+    if outcome == "HELD":
+        return _mech_finding("large_trades", "ABSORBED", _ABSORBED_BIAS[side])
+
+    sides = {a.get("side") for a in alerts}
+    if {"BUY", "SELL"} <= sides and not any(
+        _followthrough_fired(a, followthroughs) for a in alerts
+    ):
+        return _mech_finding("large_trades", "TWO_SIDED", "NEUTRAL")
+
+    # A live print whose outcome could not be adjudicated. Never NEUTRAL.
+    if not at_levels:
+        return _defer("large_trades", "absorption_at_levels_absent")
+    if driving is None:
+        return _defer("large_trades", "absorption_level_unmatched")
+    if outcome == "BROKEN":
+        return _defer("large_trades", "broken_without_followthrough")
+    # The producer's own UNKNOWN ("the book verdict is unreliable",
+    # ``heatmap.py:515-518``), or a row with no verdict at all.
+    return _defer("large_trades", "absorption_outcome_unknown")
