@@ -41,6 +41,9 @@ _S1 = "S1_CONFIRMED"
 _S2 = "S2_CONFIRMED"
 _S3 = "S3_CONFIRMED"
 _VALUE_REJECT = "VALUE_REJECT_CONFIRMED"
+# Value-area fade: a NEW literal, never _VALUE_REJECT — scenario plus origin are
+# what keep the two VP_EDGE sources apart in telemetry (spec Q3/Q4).
+_VALUE_EXCURSION_FADE = "VALUE_EXCURSION_FADE"
 
 RECIPE_S3 = "S3_TRAP_REVERSAL"
 RECIPE_S1 = "S1_DEFENDED_REVERSAL"
@@ -305,6 +308,7 @@ class ConstructionAssessment:
     selected_anchor: float | None = None
     selected_scenario: str | None = None
     selected_story: str | None = None
+    selected_origin: str | None = None  # Q4: the per-source discriminator
     stop_status: str = "SKIPPED"  # PASS / H6_STOP_NOT_BEHIND_ANCHOR / SKIPPED
     stop_boundary: float | None = None
     void_status: str = "SKIPPED"  # NO_VOID / PASS / SKIPPED_NO_VOID_GEOMETRY / H7_STOP_INSIDE_VOID
@@ -331,6 +335,7 @@ class ConstructionAssessment:
             "selected_anchor": self.selected_anchor,
             "selected_scenario": self.selected_scenario,
             "selected_story": self.selected_story,
+            "selected_origin": self.selected_origin,
             "stop_status": self.stop_status,
             "stop_boundary": self.stop_boundary,
             "void_status": self.void_status,
@@ -683,7 +688,78 @@ def _collect_candidates(
                 params=params,
             )
         )
+
+    _collect_value_edge_candidates(
+        ctx, now, params, live_reference, catalogue, ranked_rows, seen, out,
+    )
     return out
+
+
+def _collect_value_edge_candidates(
+    ctx: dict,
+    now: datetime,
+    params: ConstructionParams,
+    live_reference: float,
+    catalogue: tuple[CanonicalMagnet, ...],
+    ranked_rows: list,
+    seen: set[tuple],
+    out: list[MachineRecipeCandidate],
+) -> None:
+    """Value-area excursion fade (value-area-trigger spec §1): price outside the
+    settled value area proposes the fade back into it — SHORT above VAH, LONG
+    below VAL, direction set directly (never via ``_direction_from_role``).
+
+    Settled fields only and fail closed on any null (Q6). The candidate timestamp
+    is the producer-side excursion onset stamp (``excursion_started_at``, D1), so
+    ``_fresh`` still guards a *state*: absent / null / unparseable ⇒ no candidate,
+    which also covers every pre-deploy replay slot.
+    """
+    vp = ctx.get("volume_profile")
+    if not isinstance(vp, dict):
+        return
+    vah = _as_float(vp.get("value_area_high"))
+    val = _as_float(vp.get("value_area_low"))
+    if vah is None or val is None:
+        return
+    if live_reference > vah:
+        direction, tag, depth = "SHORT", "vah", live_reference - vah
+    elif live_reference < val:
+        direction, tag, depth = "LONG", "val", val - live_reference
+    else:
+        return
+    onset = vp.get("excursion_started_at")
+    age = _parse_age_seconds(onset, now)
+    if not _fresh(age, params):
+        return
+    key = (_VALUE_EXCURSION_FADE, round(live_reference, 6), onset)
+    if key in seen:
+        return
+    seen.add(key)
+    # Excursion depth as a fraction of value-area width, clamped [0, 1] (§3.2:
+    # a scalar, never a constant). A zero-width value area — one seeded bin
+    # after a session reset — makes any excursion fully deep.
+    width = vah - val
+    confidence = 1.0 if width <= 0 else min(depth / width, 1.0)
+    out.append(
+        _finalize_candidate(
+            recipe_id=RECIPE_VP_EDGE,
+            scenario=_VALUE_EXCURSION_FADE,
+            direction=direction,
+            anchor=live_reference,
+            ts=onset,
+            age=float(age),
+            confidence=confidence,
+            role="",
+            tier=None,
+            source_tags=(tag,),
+            break_extreme_price=None,
+            stop_reference=live_reference,
+            origin="volume_profile",
+            ranked_rows=ranked_rows,
+            catalogue=catalogue,
+            params=params,
+        )
+    )
 
 
 def _replace_origin(candidate: MachineRecipeCandidate, origin: str) -> MachineRecipeCandidate:
@@ -1407,6 +1483,7 @@ def _assess_construction(
             selected_anchor=selected.anchor_price,
             selected_scenario=selected.scenario,
             selected_story=selected.story_label,
+            selected_origin=selected.origin,
         )
 
     # ── H6 stop anchor ──────────────────────────────────────────────────────

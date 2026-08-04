@@ -1,0 +1,323 @@
+"""``volume_profile.excursion_started_at`` — the D1 onset producer, spec pins.
+
+Design authority: ``docs/value-area-trigger-spec.md`` (Q2b: the candidate
+timestamp is the first slot the *per-side* condition of §1 became true) plus the
+build sheet's D1 closure and its two amendments — side-aware state, and CARRY on
+a price-unknown slot.
+
+Seam: the real ``ContextEngine.build_context``, with the collaborators production
+injects; the construction leg goes through ``build_construction_menu`` so the
+stamp is read the way the live path reads it. No private producer helper is
+called.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from datetime import datetime, timezone
+
+import pytest
+
+from booksmart.ai.context_engine import ContextEngine
+from booksmart.core.types import Side, TradeEvent
+from booksmart.indicators.volume_profile.tracker import VolumeProfileTracker
+from booksmart.signals import construction as C
+
+INSTRUMENT = "ESU6"
+
+# Hand-picked ES geometry, same numbers as the construction-side pins.
+VAH = 5300.0
+VAL = 5290.0
+POC = 5295.0
+ABOVE = 5302.0   # 8 ticks above VAH
+BELOW = 5288.0   # 8 ticks below VAL
+INSIDE = 5295.0
+
+
+def _es() -> C.ConstructionParams:
+    return C.construction_params_for_product(
+        "ES", tick=0.25, level_grid_ticks=16, min_t1_ticks=10,
+        front_run_ticks=1, strong_front_run_ticks=2, block_min_size=2000,
+    )
+
+
+class FakeDelta:
+    """``delta_tracker.get_state`` — price leg 1 of the replica."""
+
+    def __init__(self, price: float | None) -> None:
+        self.price = price
+
+    def get_state(self, instrument: str) -> dict:
+        return {"last_price": self.price}
+
+
+class FakeLargeTrades:
+    """``large_trade_tracker.get_state`` — price leg 2 of the replica."""
+
+    def __init__(self, price: float | None) -> None:
+        self.price = price
+
+    def get_state(self, instrument: str, now=None) -> dict:
+        return {"last_seen_trade_price": self.price}
+
+
+class FakeVolumeProfile:
+    """Publishes a fresh dict per call, as the real tracker does."""
+
+    def __init__(self, vah: float | None = VAH, val: float | None = VAL) -> None:
+        self.vah = vah
+        self.val = val
+
+    def get_state(self, instrument: str = "") -> dict:
+        return {
+            "instrument": instrument,
+            "poc": POC,
+            "value_area_high": self.vah,
+            "value_area_low": self.val,
+            "high_volume_nodes": [],
+            "low_volume_nodes": [],
+        }
+
+
+def _engine(*, price=None, trade_price=None, vp=None) -> ContextEngine:
+    return ContextEngine(
+        delta_tracker=FakeDelta(price),
+        large_trade_tracker=FakeLargeTrades(trade_price),
+        volume_profile_tracker=vp if vp is not None else FakeVolumeProfile(),
+    )
+
+
+def _stamp(ctx: dict):
+    return ctx["volume_profile"]["excursion_started_at"]
+
+
+def _parse(ts: str) -> datetime:
+    return datetime.fromisoformat(ts)
+
+
+# ── producer purity (D1) ─────────────────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_volume_profile_dict_minus_the_new_key_is_byte_identical() -> None:
+    """D1: the producer may add the key and touch nothing else in the dict.
+
+    The reference is captured straight off the real ``VolumeProfileTracker`` —
+    the dict production publishes at the volume_profile site — before the engine
+    ever runs, so it cannot have been shaped by the producer.
+    """
+    tracker = VolumeProfileTracker(bin_size=0.25)
+    ts = datetime(2026, 8, 3, 14, 0, tzinfo=timezone.utc)
+    for price, vol, side in (
+        (5294.00, 40, Side.BUY), (5294.25, 90, Side.SELL),
+        (5294.50, 30, Side.BUY), (5295.00, 120, Side.BUY),
+        (5295.50, 25, Side.SELL), (5296.00, 60, Side.BUY),
+    ):
+        tracker.on_trade(TradeEvent(
+            instrument=INSTRUMENT, exchange_timestamp=ts,
+            price=price, volume=vol, side=side,
+        ))
+
+    reference = tracker.get_state(INSTRUMENT)
+    assert "excursion_started_at" not in reference
+    # Drive an active excursion so the key carries a value, not just None.
+    outside = reference["value_area_high"] + 5.0
+
+    engine = _engine(price=outside, vp=tracker)
+    ctx = await engine.build_context(INSTRUMENT)
+    published = ctx["volume_profile"]
+
+    assert isinstance(published["excursion_started_at"], str)
+    assert list(published)[-1] == "excursion_started_at"   # appended, not reordered
+
+    trimmed = dict(published)
+    trimmed.pop("excursion_started_at")
+    assert list(trimmed.items()) == list(reference.items())
+    assert repr(trimmed) == repr(reference)
+
+
+@pytest.mark.asyncio
+async def test_key_is_always_present_even_with_no_active_excursion() -> None:
+    engine = _engine(price=INSIDE)
+    ctx = await engine.build_context(INSTRUMENT)
+    assert "excursion_started_at" in ctx["volume_profile"]
+    assert _stamp(ctx) is None
+
+
+@pytest.mark.asyncio
+async def test_null_value_area_publishes_none_and_forgets_state() -> None:
+    """Q6/D1: VAH/VAL null -> publish None, state unknown (not carried)."""
+    vp = FakeVolumeProfile()
+    engine = _engine(price=ABOVE, vp=vp)
+    first = await engine.build_context(INSTRUMENT)
+    assert _stamp(first) is not None
+
+    vp.vah = None
+    second = await engine.build_context(INSTRUMENT)
+    assert _stamp(second) is None
+
+    await asyncio.sleep(0.02)                 # so a re-stamp is distinguishable
+    vp.vah = VAH
+    third = await engine.build_context(INSTRUMENT)
+    assert _stamp(third) is not None
+    assert _stamp(third) != _stamp(first)   # state was forgotten, not carried
+
+
+# ── side flip (D1 side-aware amendment) ──────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_above_to_below_flip_restamps_and_the_candidate_carries_the_flip_slot() -> None:
+    """Spec §1's condition is per side, so a VAH->VAL flip is a NEW onset.
+
+    No sample inside value is observed between the two builds. A side-blind
+    carry republishes the first stamp: the opposite-side candidate is then
+    mis-timestamped and, past 660s, suppressed entirely.
+    """
+    delta = FakeDelta(ABOVE)
+    engine = ContextEngine(
+        delta_tracker=delta,
+        volume_profile_tracker=FakeVolumeProfile(),
+    )
+
+    ctx_above = await engine.build_context(INSTRUMENT)
+    above_stamp = _stamp(ctx_above)
+    assert isinstance(above_stamp, str)
+
+    await asyncio.sleep(0.02)
+    between = datetime.now(timezone.utc)
+    await asyncio.sleep(0.02)
+
+    delta.price = BELOW                       # straight through value, unobserved
+    ctx_below = await engine.build_context(INSTRUMENT)
+    below_stamp = _stamp(ctx_below)
+
+    assert below_stamp != above_stamp
+    assert _parse(above_stamp) < between < _parse(below_stamp)
+
+    # And the construction candidate is stamped with the flip slot, not the
+    # original above-VAH onset.
+    menu = C.build_construction_menu(
+        ctx_below, datetime.now(timezone.utc), _es()
+    )
+    assert menu.status == "MENU_OK"
+    fades = [c for c in menu.candidates if c.scenario == "VALUE_EXCURSION_FADE"]
+    assert len(fades) == 1
+    assert fades[0].direction == "LONG"
+    assert fades[0].timestamp == below_stamp
+    assert fades[0].timestamp != above_stamp
+
+
+@pytest.mark.asyncio
+async def test_same_side_excursion_carries_the_original_stamp() -> None:
+    """Control for the flip pin: same side -> the onset is NOT refreshed."""
+    delta = FakeDelta(ABOVE)
+    engine = ContextEngine(
+        delta_tracker=delta, volume_profile_tracker=FakeVolumeProfile()
+    )
+    first = _stamp(await engine.build_context(INSTRUMENT))
+    await asyncio.sleep(0.02)
+    delta.price = ABOVE + 3.0                 # deeper, still above VAH
+    second = _stamp(await engine.build_context(INSTRUMENT))
+    assert second == first
+
+
+@pytest.mark.asyncio
+async def test_reentry_clears_then_a_new_excursion_restamps() -> None:
+    delta = FakeDelta(ABOVE)
+    engine = ContextEngine(
+        delta_tracker=delta, volume_profile_tracker=FakeVolumeProfile()
+    )
+    first = _stamp(await engine.build_context(INSTRUMENT))
+    delta.price = INSIDE
+    assert _stamp(await engine.build_context(INSTRUMENT)) is None
+    await asyncio.sleep(0.02)
+    delta.price = ABOVE
+    third = _stamp(await engine.build_context(INSTRUMENT))
+    assert third is not None and third != first
+
+
+# ── carry vs clear (D1 price-unknown branch) ─────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_price_unknown_slot_carries_the_stamp_unchanged() -> None:
+    """Both price legs dark is 'construction may still resolve leg 3', not 're-entry'.
+
+    Clearing here would dark the whole trigger for the ~26-32% of ES/NQ slots
+    with no tick feed; re-stamping would refresh the 660s clock off a slot that
+    saw no price at all.
+    """
+    delta = FakeDelta(ABOVE)
+    large = FakeLargeTrades(None)
+    engine = ContextEngine(
+        delta_tracker=delta,
+        large_trade_tracker=large,
+        volume_profile_tracker=FakeVolumeProfile(),
+    )
+    first = _stamp(await engine.build_context(INSTRUMENT))
+    assert isinstance(first, str)
+
+    await asyncio.sleep(0.02)
+    delta.price = None                        # leg 1 dark
+    large.price = None                        # leg 2 dark
+    carried = _stamp(await engine.build_context(INSTRUMENT))
+
+    assert carried is not None                # not cleared
+    assert carried == first                   # not re-stamped either
+
+
+@pytest.mark.asyncio
+async def test_price_unknown_with_no_prior_state_publishes_none() -> None:
+    engine = _engine(price=None, trade_price=None)
+    ctx = await engine.build_context(INSTRUMENT)
+    assert "excursion_started_at" in ctx["volume_profile"]
+    assert _stamp(ctx) is None
+
+
+# ── leg-2 fallback (D1 P2 price replica) ─────────────────────────────────────
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("leg1", [None, 0.0, -1.0, "5302.0", True])
+async def test_leg2_large_trade_price_still_stamps_when_leg1_is_unusable(leg1) -> None:
+    """P2: the replica is delta.last_price THEN large_trades.last_seen_trade_price.
+
+    ``_as_float`` semantics plus ``> 0`` — a None, a zero, a negative, a string
+    and a bool all fall through to leg 2, exactly as ``_resolve_live_reference``
+    falls through on the construction side.
+    """
+    engine = _engine(price=leg1, trade_price=ABOVE)
+    ctx = await engine.build_context(INSTRUMENT)
+    stamp = _stamp(ctx)
+
+    assert isinstance(stamp, str)
+    assert _parse(stamp) <= datetime.now(timezone.utc)
+
+
+@pytest.mark.asyncio
+async def test_leg1_wins_over_leg2_when_both_are_usable() -> None:
+    """Precedence control: an inside leg-1 price is not overridden by leg 2."""
+    engine = _engine(price=INSIDE, trade_price=ABOVE)
+    ctx = await engine.build_context(INSTRUMENT)
+    assert _stamp(ctx) is None
+
+
+@pytest.mark.asyncio
+async def test_leg2_price_drives_the_side_of_the_onset() -> None:
+    """Leg 2 is a real price, not just a liveness token: below VAL is a below-side onset."""
+    delta = FakeDelta(None)
+    large = FakeLargeTrades(ABOVE)
+    engine = ContextEngine(
+        delta_tracker=delta,
+        large_trade_tracker=large,
+        volume_profile_tracker=FakeVolumeProfile(),
+    )
+    above_stamp = _stamp(await engine.build_context(INSTRUMENT))
+    await asyncio.sleep(0.02)
+    large.price = BELOW
+    below_stamp = _stamp(await engine.build_context(INSTRUMENT))
+
+    assert above_stamp is not None
+    assert below_stamp is not None
+    assert below_stamp != above_stamp
