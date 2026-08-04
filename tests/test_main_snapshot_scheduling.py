@@ -215,7 +215,24 @@ def test_hourly_market_brief_cron_covers_every_open_hour_incl_dst_2300():
     assert 23 in covered
 
 
-async def test_record_specialist_live_pipeline_skip_records_attempt(monkeypatch):
+def _skip_snapshot():
+    return SimpleNamespace(
+        cycle_id="cycle-1",
+        panel_id="panel-1",
+        source_killzone="H14",
+        generated_at=_utc(14, 0),
+    )
+
+
+async def test_record_specialist_live_pipeline_skip_defaults_to_pipeline_error(monkeypatch):
+    """A GENUINE failure keeps PIPELINE_ERROR when no outcome is passed.
+
+    The default is the conservative one on purpose: a caller that forgets is
+    over-reported as an error, never under-reported as a benign skip. This test
+    used to pass ``reason="NO_CURRENT_SPECIALIST_BIAS"`` and assert
+    PIPELINE_ERROR, which pinned the defect rather than the behaviour — a
+    deliberate skip is not a failure. It now uses a reason that really is one.
+    """
     captured = {}
 
     async def fake_record_attempt(**kwargs):
@@ -224,31 +241,75 @@ async def test_record_specialist_live_pipeline_skip_records_attempt(monkeypatch)
 
     monkeypatch.setattr("booksmart.signals.attempts.record_attempt", fake_record_attempt)
     slot_at = _utc(14, 10)
-    snapshot = SimpleNamespace(
-        cycle_id="cycle-1",
-        panel_id="panel-1",
-        source_killzone="H14",
-        generated_at=_utc(14, 0),
-    )
 
     attempt_id = await _record_specialist_live_pipeline_skip(
         instrument="GCM6",
         slot_at=slot_at,
-        reason="NO_CURRENT_SPECIALIST_BIAS",
-        snapshot=snapshot,
+        reason="SPECIALIST_LIVE_CONTEXT_BUILD_FAILED",
+        snapshot=_skip_snapshot(),
+        error_class="ValueError",
+        error_message="boom",
     )
 
     assert attempt_id == 123
     assert captured["instrument"] == "GCM6"
     assert captured["outcome"] == "PIPELINE_ERROR"
     assert captured["signal_type"] == "NO_SIGNAL"
-    assert captured["error_class"] == "NO_CURRENT_SPECIALIST_BIAS"
+    assert captured["error_class"] == "ValueError"
+    assert captured["error_message"] == "boom"
     assert captured["macro_brief_failed"] is True
     assert captured["created_at"] == slot_at
     assert captured["context"]["specialist_bias"]["cycle_id"] == "cycle-1"
     # The snapshot's killzone is no longer a column on the attempt — it rides
     # inside the context blob, which is the only place it survives now.
     assert captured["context"]["specialist_bias"]["source_killzone"] == "H14"
+
+
+async def test_record_specialist_live_pipeline_skip_honours_explicit_skipped(monkeypatch):
+    """A deliberate skip must record SKIPPED, not PIPELINE_ERROR.
+
+    Pins the M5 defect: 881 consecutive NO_CURRENT_SPECIALIST_BIAS skips were
+    written as PIPELINE_ERROR, so the error rate read 100% while nothing threw.
+    """
+    from booksmart.signals import attempts as signal_attempts
+
+    captured = {}
+
+    async def fake_record_attempt(**kwargs):
+        captured.update(kwargs)
+        return 7
+
+    monkeypatch.setattr("booksmart.signals.attempts.record_attempt", fake_record_attempt)
+
+    await _record_specialist_live_pipeline_skip(
+        instrument="GCM6",
+        slot_at=_utc(14, 10),
+        reason="NO_CURRENT_SPECIALIST_BIAS",
+        snapshot=_skip_snapshot(),
+        outcome=signal_attempts.OUTCOME_SKIPPED,
+    )
+
+    assert captured["outcome"] == "SKIPPED"
+    assert captured["outcome"] != signal_attempts.OUTCOME_PIPELINE_ERROR
+    # A skip carries no exception text — absent beats redundant.
+    assert captured["error_message"] is None
+    assert captured["error_class"] == "NO_CURRENT_SPECIALIST_BIAS"
+
+
+def test_skipped_is_a_distinct_registered_outcome():
+    """SKIPPED must be its own value AND registered, not an alias.
+
+    Pins the constant rather than trusting it: asserting the literal separately
+    from the symbol catches a future edit that redefines OUTCOME_SKIPPED to
+    PIPELINE_ERROR, which would silently restore the defect while every
+    symbol-based assertion above still passed.
+    """
+    from booksmart.signals import attempts as signal_attempts
+
+    assert signal_attempts.OUTCOME_SKIPPED == "SKIPPED"
+    assert signal_attempts.OUTCOME_SKIPPED != signal_attempts.OUTCOME_PIPELINE_ERROR
+    assert signal_attempts.OUTCOME_SKIPPED in signal_attempts.VALID_OUTCOMES
+    assert signal_attempts.OUTCOME_PIPELINE_ERROR in signal_attempts.VALID_OUTCOMES
 
 
 def test_volume_profile_recovery_coverage_marks_full_session():

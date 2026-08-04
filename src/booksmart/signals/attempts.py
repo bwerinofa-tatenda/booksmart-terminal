@@ -39,6 +39,14 @@ OUTCOME_NO_SIGNAL = "NO_SIGNAL"
 OUTCOME_VETOED = "VETOED"
 OUTCOME_PIPELINE_ERROR = "PIPELINE_ERROR"
 OUTCOME_GATED = "GATED"
+# A slot the loop DECLINED to serve, with nothing thrown — distinct from
+# PIPELINE_ERROR, which means generation was attempted and failed. Added
+# 2026-08-04: the specialist live loop's "no current bias" skip was being
+# written as PIPELINE_ERROR, so 881 consecutive deliberate skips reported as
+# crashes and the error rate read 100% while nothing was actually throwing.
+# Idling must not look like failing, or every error-rate measurement built on
+# this column is wrong. See docs/mech-m5-error-baseline.md §2.
+OUTCOME_SKIPPED = "SKIPPED"
 
 # Cap on the persisted exception text. Truncation lives HERE, in the writer,
 # rather than at each call site — there are two writers and more than one
@@ -54,6 +62,7 @@ VALID_OUTCOMES: tuple[str, ...] = (
     OUTCOME_VETOED,
     OUTCOME_PIPELINE_ERROR,
     OUTCOME_GATED,
+    OUTCOME_SKIPPED,
 )
 
 

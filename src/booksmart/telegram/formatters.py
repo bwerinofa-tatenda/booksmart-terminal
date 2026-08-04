@@ -1553,7 +1553,11 @@ def format_signal_stats(summary: dict[str, Any]) -> TelegramMessage:
         return _html_message(lines)
 
     # Outcome breakdown table — preserves canonical order.
-    outcome_order = ("EMITTED", "NO_SIGNAL", "VETOED", "PIPELINE_ERROR")
+    # Any outcome absent from this tuple is silently dropped from the table while
+    # still counting toward `total`, so the percentages stop summing to 100.
+    # SKIPPED added 2026-08-04 alongside the outcome itself, for that reason.
+    # (GATED is a pre-existing omission — flagged, not fixed here.)
+    outcome_order = ("EMITTED", "NO_SIGNAL", "VETOED", "PIPELINE_ERROR", "SKIPPED")
     outcome_rows: list[list[str]] = []
     for name in outcome_order:
         count = int(outcomes.get(name, 0) or 0)

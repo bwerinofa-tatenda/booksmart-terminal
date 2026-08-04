@@ -717,8 +717,17 @@ async def _record_specialist_live_pipeline_skip(
     snapshot=None,
     error_class: str | None = None,
     error_message: str | None = None,
+    outcome: str | None = None,
 ) -> int:
-    """Record a visible attempt for specialist live-loop skips before generation."""
+    """Record a visible attempt for specialist live-loop skips before generation.
+
+    ``outcome`` defaults to ``PIPELINE_ERROR`` so callers that record a genuine
+    failure (e.g. a context-build exception) keep their existing classification.
+    Callers recording a DELIBERATE skip — nothing thrown, nothing attempted —
+    must pass ``OUTCOME_SKIPPED`` explicitly. The default is deliberately the
+    conservative one: a new caller that forgets is over-reported as an error,
+    never under-reported as a benign skip.
+    """
     from .signals import attempts as signal_attempts
 
     source_killzone = getattr(snapshot, "source_killzone", None)
@@ -742,7 +751,7 @@ async def _record_specialist_live_pipeline_skip(
     try:
         return await signal_attempts.record_attempt(
             instrument=instrument,
-            outcome=signal_attempts.OUTCOME_PIPELINE_ERROR,
+            outcome=outcome or signal_attempts.OUTCOME_PIPELINE_ERROR,
             context=context,
             signal_type="NO_SIGNAL",
             error_class=error_class or reason,
@@ -5037,11 +5046,18 @@ async def main() -> None:
                         "Specialist live loop: skip slot=%s reason=no_current_bias",
                         slot_at.isoformat(),
                     )
+                    from .signals import attempts as _signal_attempts
+
                     await _record_specialist_live_pipeline_skip(
                         instrument=active_instrument,
                         slot_at=slot_at,
                         reason="NO_CURRENT_SPECIALIST_BIAS",
                         snapshot=snapshot,
+                        # A deliberate skip, not a failure: no bias is available,
+                        # so nothing is attempted and nothing throws. Classifying
+                        # it as PIPELINE_ERROR is what made 881 consecutive idle
+                        # slots read as a 100% crash rate.
+                        outcome=_signal_attempts.OUTCOME_SKIPPED,
                     )
                     continue
 
