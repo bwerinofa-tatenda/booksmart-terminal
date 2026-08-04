@@ -394,8 +394,16 @@ export class MockDataSource implements DataSource {
       stop_loss: stopLoss,
       status,
       bias_reasoning: `${type} bias: momentum and dealer positioning favor a move toward ${targets[targets.length - 1].price}; invalidated on a close beyond the stop.`,
-      ai_provider: pick(rng, ['anthropic', 'openai'] as const),
-      ai_model: pick(rng, ['claude-opus-4', 'gpt-5.5'] as const),
+      // M6: picked as a PAIR, not two independent picks — the producer and its
+      // model are one fact, and picking them apart yields impossible tags like
+      // `mech / gpt-5.5`. `mech / mech-directive-v1` is what the live signal path
+      // stamps once the mechanical producer is on (Phase 4b), so the mock has to
+      // carry it or the mechanical tag is never rendered in mock mode.
+      ...pick(rng, [
+        { ai_provider: 'mech', ai_model: 'mech-directive-v1' },
+        { ai_provider: 'anthropic', ai_model: 'claude-opus-4' },
+        { ai_provider: 'openai', ai_model: 'gpt-5.5' },
+      ] as const),
     };
     if (decision !== null) {
       out.emission_decision = decision.json;

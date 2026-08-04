@@ -826,6 +826,17 @@ class AIOrchestrator:
                 current.cycle_id,
             )
 
+    @property
+    def _veto_active(self) -> bool:
+        """Whether the veto chain can run at all this cycle.
+
+        Two ways off: the operator switch, and Phase 6's retirement of the veto
+        wherever the mechanical producer writes the candidate (Decision F). One
+        property so the gate and the budget reserve cannot drift apart — a
+        reserve held for a chain that will never run just shortens the rest.
+        """
+        return self._signal_veto_enabled and not self._mech_candidate_enabled
+
     def _veto_reserve_seconds(self) -> float:
         """Slot budget held back so the veto chain can still run (S09 fix 1a).
 
@@ -839,7 +850,7 @@ class AIOrchestrator:
         shorten the micro chain for nothing.
         """
         budget = self._llm_slot_budget_seconds
-        if budget is None or not self._signal_veto_enabled:
+        if budget is None or not self._veto_active:
             return 0.0
         return min(_VETO_RESERVE_SECONDS, budget * _VETO_RESERVE_MAX_FRACTION)
 
@@ -1665,10 +1676,26 @@ class AIOrchestrator:
             # one step (HIGH→MEDIUM→LOW, LOW floored) and the signal still emits,
             # with the veto reason recorded on the EMITTED attempt for
             # calibration. Trades fewer missed good signals for more LOW emits.
+            #
+            # Phase 6 / Decision F: the veto is retired wherever the MECHANICAL
+            # producer is on. It is the last LLM call left on the signal path,
+            # and a chain that no longer writes the candidate has no standing to
+            # audit it — the veto steelmans a NARRATIVE, and the mechanical
+            # candidate has none to read (its ``raw_response`` is a rendering of
+            # the directive, not an argument). It is retired by SWITCH rather
+            # than deleted: Phase 6's own gate is the live parity measurement,
+            # which cannot exist until the image carries Phases 4a/4b/5.
+            #
+            # ⚠ This makes the system MORE active where it applies. The veto is
+            # downgrade-only, but VETO_UNAVAILABLE hard-blocks in enforce mode
+            # and 2 of its 3 provider legs are dead, so its dominant live effect
+            # today is fail-closed blocking, not downgrading. Measured small
+            # (9 directional signals of 1,528 attempts ever reached it) but not
+            # zero — flagged, not hidden.
             sig_type = signal.get("signal_type", "")
             veto_downgrade_reason: str | None = None
             veto_unavailable = False
-            if self._signal_veto_enabled and sig_type in ("LONG", "SHORT"):
+            if self._veto_active and sig_type in ("LONG", "SHORT"):
                 veto_result = await self._veto_signal(
                     response_text, sig_type, signal.get("confidence")
                 )
@@ -3624,7 +3651,8 @@ class AIOrchestrator:
         confidence falls back to the MEDIUM threshold (defensive — the live
         caller always supplies the parsed tier, which defaults to LOW).
 
-        Gated by ``self._signal_veto_enabled`` (checked by caller).
+        Gated by ``self._veto_active`` (checked by caller) — the operator switch
+        AND Phase 6's retirement of the veto under the mechanical producer.
         """
         opposite = "SHORT" if signal_type == "LONG" else "LONG"
         declared = (confidence or "MEDIUM").upper()

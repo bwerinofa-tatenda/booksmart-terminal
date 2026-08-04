@@ -7,11 +7,17 @@ micro call is skipped entirely.
 
 The load-bearing test here is ``test_a_candidate_is_produced_with_the_llm_chain
 _dead`` — the sprint plan's Phase 4 verify, and the first point at which the
-sprint's goal is demonstrably met. It poisons ``_generate_text_with_fallback``
-so ANY surviving LLM call raises, then asserts a complete directional candidate
-comes out anyway. That is the same falsifiable shape Phase 7 uses on the M5
-baseline: if an LLM call survived, the run fails loudly instead of quietly
+sprint's goal is demonstrably met. It records every call through
+``_generate_text_with_fallback`` — the single funnel every LLM call on this path
+goes through — and asserts the list is EMPTY while a complete directional
+candidate still comes out. That is the same falsifiable shape Phase 7 uses on the
+M5 baseline: if an LLM call survived, the run fails loudly instead of quietly
 producing a candidate by the old route.
+
+Amended at Phase 6: the veto used to be switched off in this harness to isolate
+the producer. It is now left at its production default, because Phase 6 retired
+it under the mechanical producer (Decision F) — so the zero-call claim holds with
+nothing switched off for it.
 """
 
 from __future__ import annotations
@@ -20,7 +26,7 @@ import asyncio
 
 import pytest
 
-from booksmart.ai.orchestrator import AIOrchestrator
+from booksmart.ai.orchestrator import AIOrchestrator, BriefGenerationResult
 from booksmart.ai.providers import AIResponse, ProviderManager
 from booksmart.core.event_bus import EventBus
 from booksmart.signals.bias_tracker import parse_brief_directive
@@ -65,28 +71,37 @@ def _orchestrator(*, mech_candidate_enabled: bool = True) -> AIOrchestrator:
         event_bus=EventBus(),
         micro_provider="deepseek",
         micro_model="deepseek-v4-pro",
-        # The veto is the OTHER LLM call on this path and does not die until
-        # Phase 6 (Decision F). Phase 4b is about the PRODUCER, so the veto is
-        # switched off here to isolate it — see the module docstring.
-        signal_veto_enabled=False,
+        # The veto is left at its production default (True) DELIBERATELY. Phase 6
+        # retired it under the mechanical producer, so the no-LLM claim below is
+        # now unconditional rather than an artefact of the harness.
+        signal_veto_enabled=True,
         mech_candidate_enabled=mech_candidate_enabled,
     )
 
 
-def _llm_call_recorder(o: AIOrchestrator, monkeypatch) -> list[str]:
+def _llm_call_recorder(o: AIOrchestrator, monkeypatch, *, reply: str = "") -> list[str]:
     """Record every LLM call by ``generation_type``, without raising.
 
     Raising is the wrong instrument here: ``generate_signal`` catches broadly,
     so a poisoned call is swallowed and returns None — indistinguishable from a
     decline. Counting the calls measures what is actually being asserted.
+
+    ``reply`` is what the stubbed chain answers with. The default empty string
+    parses to NO_SIGNAL, which is fine when the assertion is about the Signal
+    call alone — but a NO_SIGNAL never reaches the veto, so a test that asserts
+    anything ABOUT the veto must hand back a directional reply.
+
+    It returns a ``BriefGenerationResult`` — the real return type — not an
+    ``AIResponse``. The difference is not cosmetic: the caller reads ``.content``,
+    so the wrong type raises into ``generate_signal``'s broad ``except``, the
+    cycle silently returns None, and a call-count assertion still passes over the
+    top of a crash. That is what this stub did before Phase 6.
     """
     seen: list[str] = []
 
     async def _recording(*a, generation_type="?", **k):
         seen.append(generation_type)
-        return AIResponse(
-            text="", provider="deepseek", model="m", total_tokens=0, latency_ms=0.0
-        )
+        return BriefGenerationResult(content=reply, provider="deepseek", model="m")
 
     monkeypatch.setattr(o, "_generate_text_with_fallback", _recording)
     return seen
@@ -135,9 +150,9 @@ def test_a_candidate_is_produced_with_the_llm_chain_dead(_init_bd, monkeypatch):
     directional candidate coming out the other side is the demonstrable form of
     the sprint's goal.
 
-    Scope note, honestly stated: this holds with the veto off. The veto is the
-    one remaining LLM call on the signal path and it dies at Phase 6, which is
-    where this assertion becomes unconditional.
+    Unconditional as of Phase 6: nothing is switched off for it. The veto — the
+    one other LLM call on this path — is at its production default and retired
+    by Decision F under the mechanical producer.
     """
     o = _orchestrator(mech_candidate_enabled=True)
     calls = _llm_call_recorder(o, monkeypatch)
@@ -266,3 +281,70 @@ def test_the_candidate_matches_the_parser_dict_shape():
     llm = o._parse_signal_response("SIGNAL TYPE: LONG\nCONFIDENCE: HIGH", _ctx())
     assert mech["signal_type"] == llm["signal_type"] == "LONG"
     assert set(mech) == set(llm)
+
+
+# ── Phase 6 / Decision F — the veto is retired under the mechanical producer ──
+
+
+def test_the_veto_does_not_audit_a_mechanical_candidate(_init_bd, monkeypatch):
+    """The veto steelmans a NARRATIVE; the mechanical candidate has none.
+
+    Asserted on a DIRECTIONAL signal, because ``sig_type in ("LONG","SHORT")``
+    is the veto's other precondition — assert this on a NO_SIGNAL and it passes
+    without the retirement existing at all.
+    """
+    o = _orchestrator(mech_candidate_enabled=True)
+    calls = _llm_call_recorder(o, monkeypatch)
+
+    parsed = _brief(bias="LONG", conviction="STRONG")
+    signal = asyncio.run(
+        o.generate_signal(
+            "GCZ6:COMEX",
+            macro_brief_override=(parsed.raw, parsed),
+            ctx_override=_ctx(),
+        )
+    )
+
+    assert signal["signal_type"] == "LONG", "not a directional signal — vacuous"
+    assert "Veto" not in calls
+    assert o._veto_active is False
+
+
+def test_the_veto_still_audits_an_llm_candidate(_init_bd, monkeypatch):
+    """Inverse. Retirement is scoped to the mechanical producer, not global.
+
+    Without this the test above would also pass if the veto were simply broken,
+    or if ``signal_veto_enabled`` had quietly stopped being honoured.
+    """
+    o = _orchestrator(mech_candidate_enabled=False)
+    calls = _llm_call_recorder(
+        o, monkeypatch, reply="SIGNAL TYPE: LONG\nCONFIDENCE: HIGH"
+    )
+
+    parsed = _brief(bias="LONG", conviction="STRONG")
+    asyncio.run(
+        o.generate_signal(
+            "GCZ6:COMEX",
+            macro_brief_override=(parsed.raw, parsed),
+            ctx_override=_ctx(),
+        )
+    )
+
+    assert calls == ["Signal", "Veto"]
+    assert o._veto_active is True
+
+
+def test_the_retired_veto_releases_its_slot_reserve():
+    """The budget reserve follows the gate, or it starves a chain for nothing.
+
+    ``_veto_reserve_seconds`` holds a quarter of the slot back so the veto chain
+    can still run. Held under the mechanical producer it would shorten a slot for
+    a call that is never made — the same reasoning the ``signal_veto_enabled``
+    branch already carries.
+    """
+    llm = _orchestrator(mech_candidate_enabled=False)
+    mech = _orchestrator(mech_candidate_enabled=True)
+    llm._llm_slot_budget_seconds = mech._llm_slot_budget_seconds = 480.0
+
+    assert llm._veto_reserve_seconds() > 0.0
+    assert mech._veto_reserve_seconds() == 0.0
