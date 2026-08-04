@@ -46,13 +46,15 @@ reads the reward floors through ``prompt_builder``, whose dicts
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from typing import Any
 
+from booksmart.ai import prompt_builder
 from booksmart.ai.context_engine import _SVI_STALL_SECONDS, _svi_update_age_seconds
 from booksmart.ai.specialists.contract import DEFER_STATE, Finding
 
-__all__ = ["classify_svi"]
+__all__ = ["classify_cumulative_delta", "classify_svi"]
 
 
 # ── Finding builders ─────────────────────────────────────────────────────────
@@ -219,3 +221,172 @@ def classify_svi(
         return _defer("svi", "warmup" if regime == "WARMING_UP" else "unmapped_regime")
 
     return _mech_finding("svi", regime, bias)
+
+
+# ── cumulative_delta ─────────────────────────────────────────────────────────
+#
+# The spec's axis-R verdict is ALREADY implemented deterministically:
+# ``PromptBuilder._format_reward_check`` (``prompt_builder.py:2011-2063``) emits
+# REWARDED / UNREWARDED(side) / DIVERGENT(side) per timeframe against the per-TF
+# floors at ``prompt_builder.py:224-227`` — floors that
+# ``products.templates.configure_reward_floors`` (``templates.py:404-416``)
+# clears and re-populates PER PRODUCT. This classifier calls that production
+# function rather than re-deriving the verdicts, so the per-product floors are
+# inherited and cannot drift.
+#
+# What does NOT exist anywhere today is the per-TF -> single-STATE collapse; the
+# LLM was doing it. The rule below is therefore NEW DESIGN and is defended on its
+# own merits, not on LLM parity:
+#
+#   1. DIVERGENT dominates. It is the reversal-gate counter
+#      (``mech_directive.py:439``) and the strongest single statement the axis
+#      can make — aggression met price moving the other way.
+#   2. Otherwise the majority of qualifying timeframes: more REWARDED than
+#      UNREWARDED => TRENDING, else UNREWARDED. A TIE resolves to UNREWARDED,
+#      the weaker claim ("aggressors right, price hasn't paid yet").
+#   3. No qualifying verdict at all is split two ways, because the spec forbids
+#      conflating them (``skills/specialists/cumulative_delta.md:92-94``:
+#      "Never treat returns_points = n/a as flat-zero"): at least one timeframe
+#      that was a COMPLETE read and failed only the delta floor => genuinely
+#      small two-sided flow => BALANCED; anything else (no returns, no fill, no
+#      delta) => DEFER. Conflating them would manufacture a false BALANCED on
+#      every stale-bar window.
+
+_REWARD_VERDICT_RE = re.compile(
+    r"(\S+?)=(REWARDED|UNREWARDED|DIVERGENT)(?:\((BUY|SELL)\))?"
+)
+
+
+def _reward_verdicts(timeframes: dict) -> dict[str, str]:
+    """``{timeframe: REWARDED|UNREWARDED|DIVERGENT}`` via the production renderer.
+
+    Parses ``PromptBuilder._format_reward_check``'s own output. Going through the
+    renderer — rather than re-implementing its predicate — is what keeps the
+    classifier on the product-scoped floors and immune to a floor-table change.
+    """
+    line = prompt_builder.PromptBuilder._format_reward_check(timeframes)
+    if not line:
+        return {}
+    return {m.group(1): m.group(2) for m in _REWARD_VERDICT_RE.finditer(line)}
+
+
+def _has_below_floor_timeframe(timeframes: dict) -> bool:
+    """True when some TF is a COMPLETE read whose only failure is the delta floor.
+
+    Mirrors ``_format_reward_check``'s skip ladder exactly, reading the SAME
+    module-level floor dicts (which ``configure_reward_floors`` mutates in
+    place), and isolates the one skip cause that means "genuinely small
+    two-sided flow" rather than "no data".
+    """
+    for name, tf in timeframes.items():
+        if not isinstance(tf, dict):
+            continue
+        floor = prompt_builder.REWARD_DELTA_FLOOR.get(name)
+        returns_floor = prompt_builder.REWARD_RETURNS_FLOOR_POINTS.get(name)
+        if floor is None or returns_floor is None:
+            continue
+        fill = tf.get("window_fill_pct")
+        if fill is None or fill < 0.5:
+            continue
+        if tf.get("returns_points") is None:
+            continue
+        delta = tf.get("delta")
+        if delta is None:
+            continue
+        if abs(delta) < floor:
+            return True
+    return False
+
+
+def _majority_delta_bias(timeframes: dict, driving: list[str]) -> str:
+    """Majority sign of ``delta`` across the timeframes that drove the STATE.
+
+    Deviation from the feasibility audit, stated openly: the audit's rule is
+    "the sign of the highest-weight qualifying TF's delta", but no timeframe
+    WEIGHT exists anywhere in the codebase, so implementing it literally would
+    mean inventing an ordering. Reading "highest weight" as "longest window"
+    would hand the bias to 4h/8h, which the spec explicitly warns is corrupted
+    right after a session boundary (``cumulative_delta.md:84-86``: a still-large
+    4h/8h delta after the boundary is EXPECTED — "never read that gap as a
+    signal"). Majority-of-driving-timeframes uses only data already on ctx and
+    treats every qualifying window alike. A tie is NEUTRAL, never a coin flip.
+    """
+    signs = []
+    for name in driving:
+        row = timeframes.get(name)
+        delta = row.get("delta") if isinstance(row, dict) else None
+        # Defensive only, and knowingly unkillable by mutation: a driving
+        # timeframe always has a numeric ``delta`` with ``abs(delta) >= floor``
+        # (every floor is >= 200), so neither the type nor the zero branch is
+        # reachable from ``classify_cumulative_delta``. They stay because this
+        # module lands on the live emission path, where the totality contract
+        # (``mech_directive`` module docstring) forbids raising.
+        if isinstance(delta, (int, float)) and delta != 0:
+            signs.append(1 if delta > 0 else -1)
+    longs = signs.count(1)
+    shorts = signs.count(-1)
+    if longs > shorts:
+        return "LONG"
+    if shorts > longs:
+        return "SHORT"
+    return "NEUTRAL"
+
+
+def classify_cumulative_delta(
+    ctx: dict[str, Any],
+    ladder: dict[str, Any] | None = None,
+    now: datetime | None = None,
+) -> Finding | None:
+    """Mechanical ``cumulative_delta`` Finding, or None when ``ctx["delta"]`` is absent.
+
+    STATE  — DIVERGENT / TRENDING / UNREWARDED / BALANCED per the collapse rule
+             documented above.
+    bias   — majority ``delta`` sign of the driving timeframes for TRENDING and
+             UNREWARDED; NEUTRAL for BALANCED; and NEUTRAL for DIVERGENT.
+
+             The DIVERGENT ruling is deliberate. The spec says the actionable
+             bias "eases toward NEUTRAL or flips" when delta has diverged
+             (``skills/specialists/cumulative_delta.md:101-105``) — it does not
+             say which, and choosing "flips" would assert a reversal direction
+             off a single unrewarded window. It costs nothing in the decision
+             path: DIVERGENT's job there is to raise ``rev_count``
+             (``mech_directive.py:439``), which reads ``state``, not ``bias``.
+             The cost it DOES carry is that a present-NEUTRAL delta leg collapses
+             the flow vote to INCONCLUSIVE (``fusion.py:238-257``) — which is the
+             honest reading of "svi says trend, delta says the trend is not being
+             paid".
+    level  — none. The contract emits no PRIMARY_LEVEL and the spec forbids this
+             dimension from naming levels (``cumulative_delta.md:49-51``).
+
+    ``ladder`` and ``now`` are unused; kept for signature uniformity.
+    """
+    if not isinstance(ctx, dict):
+        return None
+    delta = ctx.get("delta")
+    if not isinstance(delta, dict):
+        return None
+    timeframes = delta.get("timeframes")
+    if not isinstance(timeframes, dict) or not timeframes:
+        return None
+
+    verdicts = _reward_verdicts(timeframes)
+
+    if not verdicts:
+        if _has_below_floor_timeframe(timeframes):
+            return _mech_finding("cumulative_delta", "BALANCED", "NEUTRAL")
+        # Returns / fill / delta unavailable — NOT balance. Defer.
+        return _defer("cumulative_delta", "reward_check_unavailable")
+
+    if "DIVERGENT" in verdicts.values():
+        return _mech_finding("cumulative_delta", "DIVERGENT", "NEUTRAL")
+
+    rewarded = [tf for tf, kind in verdicts.items() if kind == "REWARDED"]
+    unrewarded = [tf for tf, kind in verdicts.items() if kind == "UNREWARDED"]
+    if len(rewarded) > len(unrewarded):
+        state, driving = "TRENDING", rewarded
+    else:
+        state, driving = "UNREWARDED", unrewarded
+
+    return _mech_finding(
+        "cumulative_delta", state, _majority_delta_bias(timeframes, driving)
+    )
