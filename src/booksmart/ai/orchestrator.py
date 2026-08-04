@@ -24,6 +24,7 @@ from ..signals import attempts as signal_attempts
 from ..signals import bias_tracker
 from ..signals import repository as signal_repository
 from ..signals.bias_tracker import BiasStatus, ParsedBrief
+from ..signals.geometry import TARGET_R_MULTIPLES
 from ..signals.path_metrics import FLUSH_SECONDS, SignalPathSampler
 from ..signals.signal_code import build_signal_code, session_abbrev, source_date_for
 from ..signals.trigger import extract_trigger
@@ -258,38 +259,29 @@ _FAILED_GATE_RE = re.compile(
 )
 
 
-# Structured trade-plan extraction (LONG/SHORT only). The micro skill emits, on
-# the visible body after <analysis> is stripped:
+# Entry extraction (LONG/SHORT only). The micro skill emits, on the visible body
+# after <analysis> is stripped:
 #   Entry Zone: <price> - <price>      (range -> midpoint; single value -> as-is)
-#   Stop Loss: <price> (<reason>)      (the parenthetical reason is ignored)
-#   Targets:
-#     T1: <price> (tier:A, <source>)   (indented; annotation optional)
-# Prices tolerate a leading "$" and thousands commas. All are line-anchored
-# (MULTILINE). Targets are extracted only from the region AFTER the ``Targets:``
-# header and entry/stop only from the region BEFORE it (taking the last match,
-# the canonical line that sits just above the header), so a bracketed
-# PERSISTENCE EVIDENCE / RED-TEAM SUMMARY quote that wraps onto a continuation
-# line beginning with ``T<n>:`` / ``Entry Zone:`` / ``Stop Loss:`` cannot leak a
-# phantom target or hijack the entry with a decoy.
+# Prices tolerate a leading "$" and thousands commas, and the line is anchored
+# (MULTILINE). The entry is read only from the region BEFORE the ``Targets:``
+# header, taking the last match — the canonical line sits just above the header —
+# so a bracketed RED-TEAM SUMMARY quote that wraps onto a continuation line
+# beginning ``Entry Zone:`` cannot hijack the entry with a decoy.
+#
+# The former ``Stop Loss:`` / ``T<n>:`` patterns are GONE (Phase 3, D3): stop and
+# targets are written by mechanical geometry, never scraped from LLM prose.
 _PRICE = r"\$?\d[\d,]*(?:\.\d+)?"
 _ENTRY_RE = re.compile(
     rf"^\s*ENTRY\s+ZONE\s*:\s*({_PRICE})(?:\s*[-–—]\s*({_PRICE}))?",
     flags=re.IGNORECASE | re.MULTILINE,
 )
-_STOP_RE = re.compile(
-    rf"^\s*STOP\s+LOSS\s*:\s*({_PRICE})",
-    flags=re.IGNORECASE | re.MULTILINE,
-)
-_TARGET_RE = re.compile(
-    rf"^\s*T(\d+)\s*:\s*({_PRICE})(?:\s*\(([^)]*)\))?",
-    flags=re.IGNORECASE | re.MULTILINE,
-)
-# The ``Targets:`` header line (optionally indented). Splits the body into the
-# entry/stop region (before) and the target-ladder region (after).
+# The ``Targets:`` header line (optionally indented); bounds the entry region.
 _TARGETS_HEADER_RE = re.compile(r"^\s*TARGETS\s*:\s*$", flags=re.IGNORECASE | re.MULTILINE)
-# Tier letter inside a target annotation, e.g. "(tier:A, heatmap target 4452.30)".
-# ``\b`` before ``tier`` prevents a substring match inside a word ("frontier").
-_TIER_IN_ANNOTATION_RE = re.compile(r"\btier[:\s]*([ABC])", flags=re.IGNORECASE)
+
+# Recorded in ``signal_attempts.failed_gate`` when mechanical geometry cannot
+# place a stop beyond real structure within the tier's risk cap. The signal is
+# declined outright — never emitted with a NULL or over-cap stop.
+_NO_MECHANICAL_STOP_GATE = "NO_MECHANICAL_STOP"
 
 
 def _parse_price(raw: str) -> float:
@@ -504,6 +496,7 @@ class AIOrchestrator:
         brief_source: "AIOrchestrator | None" = None,
         specialist_runtime=None,
         cross_context: "CrossContextBinding | None" = None,
+        atr_provider=None,
     ) -> None:
         self.providers = provider_manager
         self.context = context_engine
@@ -561,6 +554,12 @@ class AIOrchestrator:
         # legacy regardless of mode (defensive; direct/test constructions).
         self._construction_mode = archetype_construction_mode
         self._construction_params = construction_params
+        # Phase 3 (D3): averaged-true-range source for mechanical price geometry.
+        # Anything exposing ``atr_points() -> float | None``; main.py injects
+        # ``signals.geometry.MinuteBarATR`` over the warm BarSeries. None (the
+        # default every direct/test construction keeps) simply removes the ATR
+        # FALLBACK stop — structural stops are unaffected.
+        self._atr_provider = atr_provider
         # Plan 4 §1.11 measurement-only price-path observer. Active only in
         # shadow/enforce (a placement_path is attached to emitted signals then);
         # legacy never builds a sampler and never attaches a path, so
@@ -1663,6 +1662,22 @@ class AIOrchestrator:
                             downgraded_confidence,
                             veto_result,
                         )
+                        # The tier cap moved under an already-placed stop, so the
+                        # geometry is re-derived against the NEW tier. A stop that
+                        # was legitimate at MEDIUM may breach the LOW cap; when no
+                        # cap-compliant stop exists the signal is declined here,
+                        # while the NO_SIGNAL choke point below still owns it.
+                        if downgraded_confidence != original_confidence and not (
+                            self._apply_mechanical_geometry(signal, ctx)
+                        ):
+                            logger.info(
+                                "Mechanical geometry declined %s after the veto "
+                                "downgrade to %s: no cap-compliant stop",
+                                instrument,
+                                downgraded_confidence,
+                            )
+                            signal["signal_type"] = "NO_SIGNAL"
+                            signal["failed_gate"] = _NO_MECHANICAL_STOP_GATE
 
             # 4b. Apply holiday confidence adjustment
             if holiday:
@@ -1811,8 +1826,40 @@ class AIOrchestrator:
                             )
                             return None
                         # EMIT: the code owns the tier (replaces the LLM tier).
+                        prior_tier = str(signal.get("confidence") or "LOW").upper()
                         signal["confidence"] = emission_decision.final_tier
                         signal["confidence_explicit"] = True
+                        # The code-owned tier can only LOWER the declared one, so
+                        # it can pull the risk cap under an already-placed stop.
+                        # Re-derive the geometry against the tier that will
+                        # actually be published; if no cap-compliant stop exists
+                        # the signal is GATED rather than emitted over-cap.
+                        if emission_decision.final_tier != prior_tier and not (
+                            self._apply_mechanical_geometry(signal, ctx)
+                        ):
+                            signal["failed_gate"] = _NO_MECHANICAL_STOP_GATE
+                            logger.warning(
+                                "EMISSION-GATED instrument=%s primary=%s tier=%s "
+                                "(no cap-compliant stop after the code-owned re-tier)",
+                                instrument,
+                                _NO_MECHANICAL_STOP_GATE,
+                                emission_decision.final_tier,
+                            )
+                            await self._record_attempt_safely(
+                                instrument=instrument,
+                                outcome=signal_attempts.OUTCOME_GATED,
+                                ctx=ctx,
+                                signal=signal,
+                                macro_result=macro_result,
+                                micro_provider=response_provider,
+                                micro_model=response_model,
+                                veto_reason=veto_downgrade_reason,
+                                latency_ms=_elapsed_ms(start_perf),
+                                trigger=signal_trigger,
+                                bias_status=bias_status,
+                                decision_json=json.dumps(emission_decision.to_json()),
+                            )
+                            return None
                     elif (
                         not emission_decision.emit
                         or emission_decision.final_tier != signal.get("confidence")
@@ -3615,12 +3662,23 @@ class AIOrchestrator:
         if signal["signal_type"] == "NO_SIGNAL":
             signal["failed_gate"] = _extract_failed_gate(text)
 
-        # Extract the structured trade plan on directional signals only. Every
-        # field is best-effort: a parse failure leaves the None/[] defaults so a
-        # malformed body never raises (the NO_SIGNAL path is untouched).
+        # Directional signals only. The ENTRY is still read off the body; the
+        # STOP and TARGETS are written mechanically (Phase 3 / D3) and the LLM no
+        # longer has any say in where risk sits. When no stop can be placed
+        # beyond real structure within the tier's risk cap there is no tradeable
+        # plan, so the signal is DECLINED here rather than emitted with a NULL or
+        # over-cap stop (the NO_SIGNAL path records it with a failed gate).
         if signal["signal_type"] in ("LONG", "SHORT"):
             self._extract_trade_plan(text, signal)
-            self._fill_mechanical_trade_plan(signal, context)
+            if not self._apply_mechanical_geometry(signal, context):
+                logger.info(
+                    "Mechanical geometry declined a %s: no cap-compliant stop "
+                    "(tier=%s)",
+                    signal["signal_type"],
+                    signal.get("confidence"),
+                )
+                signal["signal_type"] = "NO_SIGNAL"
+                signal["failed_gate"] = _NO_MECHANICAL_STOP_GATE
 
         signal["bias_reasoning"] = text
 
@@ -3628,27 +3686,22 @@ class AIOrchestrator:
 
     @staticmethod
     def _extract_trade_plan(text: str, signal: dict) -> None:
-        """Populate ``entry_price``, ``stop_loss`` and ``targets`` in place.
+        """Populate ``entry_price`` in place from the visible body.
 
-        Never raises — each field is parsed defensively and left at its default
-        (None / []) on any failure. ``targets`` is sorted by index with NO count
-        cap; each entry carries label/price/hit/source/tier.
+        Never raises — the field is parsed defensively and left at its ``None``
+        default on any failure.
 
-        The body is split on the ``Targets:`` header: entry/stop are read from the
-        region before it (last match — the canonical line sits just above the
-        header) and targets from the region after it. This keeps a wrapped
-        PERSISTENCE EVIDENCE / RED-TEAM SUMMARY quote line that happens to begin
-        with ``T<n>:`` / ``Entry Zone:`` / ``Stop Loss:`` from leaking a phantom
-        target or a decoy entry. When no header is present (entry-only bodies),
-        the whole text is the entry/stop region and no targets are parsed.
+        ``stop_loss`` and ``targets`` are NO LONGER read from the response.
+        Mechanical geometry (``_apply_mechanical_geometry``) is their sole
+        writer as of Phase 3; the LLM never again decides where risk sits. The
+        body is still split on the ``Targets:`` header so the entry is taken
+        from the region before it (last match — the canonical line sits just
+        above the header), which keeps a wrapped PERSISTENCE EVIDENCE /
+        RED-TEAM SUMMARY quote line beginning ``Entry Zone:`` from hijacking the
+        entry with a decoy.
         """
         header_match = _TARGETS_HEADER_RE.search(text)
-        if header_match is not None:
-            pre_region = text[: header_match.start()]
-            post_region = text[header_match.end() :]
-        else:
-            pre_region = text
-            post_region = ""
+        pre_region = text[: header_match.start()] if header_match is not None else text
 
         entry_matches = list(_ENTRY_RE.finditer(pre_region))
         if entry_matches:
@@ -3664,128 +3717,146 @@ class AIOrchestrator:
             except (ValueError, AttributeError):  # pragma: no cover — defensive
                 signal["entry_price"] = None
 
-        stop_matches = list(_STOP_RE.finditer(pre_region))
-        if stop_matches:
-            stop_match = stop_matches[-1]
-            try:
-                signal["stop_loss"] = _parse_price(stop_match.group(1))
-            except (ValueError, AttributeError):  # pragma: no cover — defensive
-                signal["stop_loss"] = None
+    def _geometry_params(self) -> "ConstructionParams | None":
+        """The locked product params mechanical geometry places against.
 
-        targets: list[tuple[int, dict]] = []
-        for match in _TARGET_RE.finditer(post_region):
-            try:
-                index = int(match.group(1))
-                price = _parse_price(match.group(2))
-            except (ValueError, AttributeError):
-                continue
-            annotation = (match.group(3) or "").strip()
-            tier_match = _TIER_IN_ANNOTATION_RE.search(annotation)
-            tier = tier_match.group(1).upper() if tier_match is not None else None
-            targets.append(
-                (
-                    index,
-                    {
-                        "label": f"T{index}",
-                        "price": price,
-                        "hit": False,
-                        "source": annotation,
-                        "tier": tier,
-                    },
-                )
-            )
-        targets.sort(key=lambda item: item[0])
-        signal["targets"] = [entry for _, entry in targets]
+        Prefers the startup-validated ``ConstructionParams`` when construction
+        is wired; otherwise falls back to the locked table keyed on the active
+        product. Geometry must NOT inherit construction's mode gate — a stop is
+        required on every directional signal, in every mode.
+        """
+        # ``getattr``: the parse path is also exercised on a bare
+        # ``object.__new__(AIOrchestrator)`` (no __init__), and geometry must
+        # degrade to the locked table there rather than raise.
+        construction_params = getattr(self, "_construction_params", None)
+        if construction_params is not None:
+            return construction_params
+        try:
+            from ..products import get_active_product
+            from ..signals.construction import locked_construction_params
 
-    # Placeholder trade-plan geometry, in multiples of the live 15-minute range.
-    # Deliberately NOT tuned per product: the ATR is per-product already, so one
-    # multiple travels correctly across GC/ES/NQ. Targets rise with the target
-    # number and land on 1R / 2R / 3R against the stop.
-    _ATR_STOP_MULTIPLE = 1.5
-    _ATR_TARGET_MULTIPLES = (1.5, 3.0, 4.5)
+            return locked_construction_params(get_active_product().product_id)
+        except Exception:  # pragma: no cover — defensive
+            logger.warning("geometry params unavailable", exc_info=True)
+            return None
 
-    def _fill_mechanical_trade_plan(self, signal: dict, context: dict) -> None:
-        """Fill stop/targets from the live 15m range when nothing else supplied them.
+    def _recipe_stops(self, context: dict, direction: str, params) -> tuple[float, ...]:
+        """``required_stop`` of every offered menu candidate on ``direction``.
 
-        The trade plan has only ever come from LLM prose — ``_extract_trade_plan``
-        regex-scrapes ``Entry Zone:`` / ``Stop Loss:`` / ``T<n>:`` lines, and
-        ``mech_directive.py`` synthesizes no price geometry at all. So with the
-        brain off a directional signal would carry ``stop_loss=None`` and
-        ``targets=[]``, which is a signal with no risk defined. This fills that
-        gap mechanically.
-
-        Only ever fills a field that is still EMPTY. When the brain is on and did
-        emit a plan, every branch here is skipped and the LLM path is unchanged —
-        that is what makes this safe to land ahead of the mechanization sprint.
-
-        "15m ATR" here is the live 15-minute high-low travel,
-        ``ladder["15m"]["range_points"]`` (tracker.py:414) — ONE window's true
-        range, not an average of them. That is the deliberate placeholder; a real
-        averaged ATR does not exist anywhere in this codebase yet and is the
-        sprint's job.
-
-        Never raises: any missing input leaves the signal exactly as parsed.
+        These are the fresh machine event's own invalidation geometry — the
+        trigger-invalidation stop the LOW-tier doctrine names. Data-unavailable
+        candidates are skipped: §1.5 forbids claiming a stop sits beyond a trap
+        whose extreme was never observed.
         """
         try:
-            atr = self._live_15m_range(context)
-            if atr is None or atr <= 0:
-                return
+            from ..signals.construction import build_construction_menu
 
+            menu = build_construction_menu(context, datetime.now(timezone.utc), params)
+            return tuple(
+                float(c.required_stop)
+                for c in menu.offered
+                if c.direction == direction
+                and not c.data_unavailable
+                and c.required_stop is not None
+            )
+        except Exception:  # pragma: no cover — totality guard
+            logger.debug("recipe stop lookup failed", exc_info=True)
+            return ()
+
+    def _apply_mechanical_geometry(self, signal: dict, context: dict) -> bool:
+        """Write ``stop_loss`` / ``targets`` mechanically. THE sole writer.
+
+        Returns ``True`` when a complete, tier-cap-compliant plan was written.
+        ``False`` means the caller must NOT emit a directional signal: on that
+        path the two fields are cleared, so a directional signal can never carry
+        a NULL stop or one that silently breaches its tier's risk cap.
+
+        Idempotent — it re-derives from ``context`` every time, so it is safe to
+        re-run after a later tier change (the veto downgrade, the code-owned
+        enforce tier) that moves the cap under an already-placed stop.
+
+        Never raises: on any internal failure the plan is cleared and ``False``
+        is returned, which declines the signal rather than shipping a guess.
+        """
+        direction = signal.get("signal_type")
+        if direction not in ("LONG", "SHORT"):
+            return False
+        try:
+            from ..signals.construction import structural_levels
+            from ..signals.geometry import plan_trade_geometry
+
+            params = self._geometry_params()
+            if params is None:
+                logger.error("No locked params for mechanical geometry; declining signal")
+                signal["stop_loss"] = None
+                signal["targets"] = []
+                return False
+
+            ctx = context if isinstance(context, dict) else {}
             entry = signal.get("entry_price")
             if entry is None:
-                # The canonical helper, NOT a top-level context scan. The live
-                # price is nested (ctx["delta"]["last_price"], falling back to
-                # ctx["large_trades"]["last_seen_trade_price"]); the keys this
-                # branch used to read — "price"/"last_price"/"current_price" —
-                # are never assigned at the top level of the signal context, so
-                # the fallback never fired and an ENTRY-less directional signal
-                # returned here with no stop and no targets. Same ctx object the
-                # helper is already called on at :1921 and :2071.
-                entry = bias_tracker.current_price_from_context(context)
+                # The canonical helper, NOT a top-level context scan: the live
+                # price is nested (``ctx["delta"]["last_price"]`` falling back to
+                # ``ctx["large_trades"]["last_seen_trade_price"]``). The keys
+                # ``"price"``/``"last_price"``/``"current_price"`` do NOT exist at
+                # the top level of the signal context — reading them there is the
+                # dead fallback 9d2d62d fixed.
+                entry = bias_tracker.current_price_from_context(ctx)
             if entry is None:
-                return
-            entry = float(entry)
-            signal["entry_price"] = round(entry, 2)
+                signal["stop_loss"] = None
+                signal["targets"] = []
+                return False
 
-            # LONG risks down and targets up; SHORT is the mirror.
-            sign = 1.0 if signal["signal_type"] == "LONG" else -1.0
-
-            if signal.get("stop_loss") is None:
-                signal["stop_loss"] = round(
-                    entry - sign * self._ATR_STOP_MULTIPLE * atr, 2
-                )
-
-            if not signal.get("targets"):
-                signal["targets"] = [
-                    {
-                        "label": f"T{idx}",
-                        "price": round(entry + sign * multiple * atr, 2),
-                        "hit": False,
-                        "source": f"mechanical placeholder ({multiple}x 15m range)",
-                        "tier": None,
-                    }
-                    for idx, multiple in enumerate(
-                        self._ATR_TARGET_MULTIPLES, start=1
-                    )
-                ]
-        except Exception:  # pragma: no cover — must never break the signal path
-            logger.exception(
-                "Mechanical trade-plan fill failed; leaving the signal as parsed"
+            plan = plan_trade_geometry(
+                direction=direction,
+                entry=float(entry),
+                tier=signal.get("confidence"),
+                params=params,
+                structural_levels=structural_levels(ctx, params),
+                recipe_stops=self._recipe_stops(ctx, direction, params),
+                atr_points=self._atr_points(),
             )
+            if plan is None:
+                signal["stop_loss"] = None
+                signal["targets"] = []
+                return False
 
-    def _live_15m_range(self, context: dict) -> float | None:
-        """The live 15-minute high-low travel in points, or None if unavailable."""
-        instrument = context.get("instrument")
-        if not instrument:
+            signal["entry_price"] = round(float(entry), 2)
+            signal["stop_loss"] = plan.stop_loss
+            signal["targets"] = [
+                {
+                    "label": f"T{idx}",
+                    "price": price,
+                    "hit": False,
+                    "source": f"mechanical {multiple:g}R",
+                    "tier": None,
+                }
+                for idx, (price, multiple) in enumerate(
+                    zip(plan.targets, TARGET_R_MULTIPLES, strict=False), start=1
+                )
+            ]
+            signal["stop_source"] = plan.stop_source
+            signal["risk_ticks"] = round(plan.risk_ticks, 2)
+            signal["atr_points"] = (
+                round(plan.atr_points, 4) if plan.atr_points is not None else None
+            )
+            return True
+        except Exception:  # pragma: no cover — must never ship an unchecked plan
+            logger.exception("Mechanical geometry failed; declining the signal")
+            signal["stop_loss"] = None
+            signal["targets"] = []
+            return False
+
+    def _atr_points(self) -> float | None:
+        """Averaged true range in points from the injected provider, or None."""
+        provider = getattr(self, "_atr_provider", None)
+        if provider is None:
             return None
-        ladder = self.context.delta_tracker.get_regime_ladder(instrument)
-        if not isinstance(ladder, dict):
+        try:
+            return provider.atr_points()
+        except Exception:  # pragma: no cover — defensive
+            logger.debug("ATR provider failed", exc_info=True)
             return None
-        row = ladder.get("15m")
-        if not isinstance(row, dict):
-            return None
-        value = row.get("range_points")
-        return float(value) if value is not None else None
 
     def _clamp_targets_to_blocks(self, signal: dict, context: dict) -> None:
         """Pull any target sitting at/inside a Tier-A/B block to its front-run price.
