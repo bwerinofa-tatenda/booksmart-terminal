@@ -54,7 +54,7 @@ from booksmart.ai import prompt_builder
 from booksmart.ai.context_engine import _SVI_STALL_SECONDS, _svi_update_age_seconds
 from booksmart.ai.specialists.contract import DEFER_STATE, Finding
 
-__all__ = ["classify_cumulative_delta", "classify_svi"]
+__all__ = ["classify_cumulative_delta", "classify_liquidity", "classify_svi"]
 
 
 # ── Finding builders ─────────────────────────────────────────────────────────
@@ -390,3 +390,302 @@ def classify_cumulative_delta(
     return _mech_finding(
         "cumulative_delta", state, _majority_delta_bias(timeframes, driving)
     )
+
+
+# ── liquidity ────────────────────────────────────────────────────────────────
+#
+# Every input is a categorical label some producer already computed
+# deterministically — no threshold is re-derived here:
+#   * ``absorption_at_levels[*].level_outcome`` in {HELD, BROKEN, UNKNOWN}
+#     (``indicators/liquidity/heatmap.py:604-610``);
+#   * ``absorption_sweeps`` — SweepEvents, ``outcome`` always "BROKEN"
+#     (``indicators/absorption/detector.py:663-684``);
+#   * ``heatmap_dynamics.regime`` in {RANGE, UPTREND, DOWNTREND,
+#     BREAKOUT_IMMINENT, TRANSITIONAL, UNKNOWN} (``dynamics.py:453-473``);
+#   * ``heatmap_dynamics.active_stacking/active_pulling[*].implication`` in
+#     {BULLISH, BEARISH} — the producer's own "STACKING below = BULLISH,
+#     PULLING above = BULLISH" reading of doctrine 4 (``dynamics.py:274-280``);
+#   * ``level_reaction.tracked[*].scenario`` / ``test_count``
+#     (``level_reaction.py:1148-1178``).
+#
+# Both event lists arrive PRE-WINDOWED: ``context_engine.py:137-138`` calls
+# ``get_recent`` / ``get_recent_sweeps`` with their 30-minute default. This
+# classifier deliberately does NOT apply a second freshness window — it would be
+# a threshold with no source — it only orders by timestamp to pick the driving
+# event.
+#
+# STATE precedence, and why:
+#   1. ABSORPTION_WALL — repeated defence at one level. First because it is the
+#      only liquidity STATE the decision path reads twice: the reversal-gate
+#      counter (``mech_directive.py:443``) and R2's wall geometry (``:500``).
+#   2. CONTINUATION — a REALIZED break (a level has actually given way).
+#   3. BREAKOUT — a PROSPECTIVE break (the book says one is imminent).
+#      Realized-vs-prospective is the whole boundary between 2 and 3; its only
+#      authority is the evidence prose at ``mech_directive.py:119-127``
+#      ("Resting liquidity supports continuation" vs "Stacking and pulling point
+#      to a break"). Getting it backwards is not cosmetic — R7
+#      (``mech_directive.py:580-588``) fires ONLY on BREAKOUT and caps conviction
+#      at WEAK (``:688-694``).
+#   4. TWO_SIDED — the residual, and the key's DEFER member.
+#
+# The spec's prohibition on deriving direction from ``resting_depth_ratio``
+# (``skills/specialists/liquidity.md`` doctrine 8, "regime is book-skew, not
+# price") is carried in: no bias is ever read from a depth ratio, and a bare
+# BREAKOUT_IMMINENT regime with no stacking/pulling geometry publishes bias
+# NEUTRAL rather than inventing a side.
+
+_IMPLICATION_BIAS = {"BULLISH": "LONG", "BEARISH": "SHORT"}
+
+
+def _dicts(value: Any) -> list[dict]:
+    return [v for v in value if isinstance(v, dict)] if isinstance(value, list) else []
+
+
+def _event_ts(entry: dict) -> str:
+    """Sort key for producer timestamps (ISO-8601 strings sort chronologically)."""
+    ts = entry.get("timestamp")
+    return ts if isinstance(ts, str) else ""
+
+
+def _role_upper(entry: dict, *keys: str) -> str | None:
+    """SUPPORT / RESISTANCE from a producer's lower-case ``role`` field."""
+    for key in keys:
+        role = entry.get(key)
+        if isinstance(role, str) and role.upper() in {"SUPPORT", "RESISTANCE"}:
+            return role.upper()
+    return None
+
+
+def _same_level(zone: float, price: Any, key_levels: list[dict]) -> bool:
+    """Whether ``price`` names the same book level as ``zone``.
+
+    Both ``absorption_at_levels.level_price_zone`` and
+    ``level_reaction.tracked[*].price`` are bin centres off the same clustering
+    grid, so exact equality is the common case. The bucket test is the fallback
+    for a tracked level whose price was not snapped to the same centre; it uses
+    the heatmap's OWN ``bucket_start``/``bucket_end``, the same idiom
+    ``dynamics.py:281-285`` uses to attach a marker price to a key level, rather
+    than a tolerance invented here.
+    """
+    if not isinstance(price, (int, float)):
+        return False
+    if price == zone:
+        return True
+    for level in key_levels:
+        if level.get("price_zone") != zone:
+            continue
+        start = level.get("bucket_start")
+        end = level.get("bucket_end")
+        if isinstance(start, (int, float)) and isinstance(end, (int, float)):
+            return start <= price <= end
+    return False
+
+
+def _absorption_wall(
+    at_levels: list[dict], key_levels: list[dict], reactions: list[dict]
+) -> dict | None:
+    """The driving HELD entry of a repeatedly-defended level, or None.
+
+    "Repeatedly" is required, not decorative: the spec's iceberg doctrine is
+    "REFILL/repetition, not size — never infer an iceberg from a single large
+    block" (``skills/specialists/liquidity.md`` doctrine 3), and
+    ``skills/specialists/liquidity.md:156`` defines the STATE as "a
+    repeatedly-HELD wall". Repetition is established by EITHER a second HELD
+    absorption at the same zone OR the level-reaction monitor's own repetition
+    verdict (``S1_CONFIRMED`` / ``test_count >= 2``), so the STATE does not
+    become unreachable when the monitor is not wired in.
+
+    Any BROKEN outcome at the same zone disqualifies it — a wall that gave way
+    is not a wall.
+    """
+    held: dict[float, list[dict]] = {}
+    broken: set[float] = set()
+    for entry in at_levels:
+        zone = entry.get("level_price_zone")
+        if not isinstance(zone, (int, float)):
+            continue
+        outcome = entry.get("level_outcome")
+        if outcome == "HELD":
+            held.setdefault(zone, []).append(entry)
+        elif outcome == "BROKEN":
+            broken.add(zone)
+
+    best: dict | None = None
+    for zone, entries in held.items():
+        if zone in broken:
+            continue
+        repeated = len(entries) >= 2 or any(
+            (r.get("scenario") == "S1_CONFIRMED" or _int(r.get("test_count")) >= 2)
+            and _same_level(zone, r.get("price"), key_levels)
+            for r in reactions
+        )
+        if not repeated:
+            continue
+        candidate = max(entries, key=_event_ts)
+        if best is None or _event_ts(candidate) > _event_ts(best):
+            best = candidate
+    return best
+
+
+def _int(value: Any) -> int:
+    return value if isinstance(value, int) and not isinstance(value, bool) else 0
+
+
+def _realized_break(at_levels: list[dict], sweeps: list[dict]) -> dict | None:
+    """The driving realized-break event, or None.
+
+    A ``level_outcome == "BROKEN"`` row qualifies ONLY with ``level_swept``: the
+    spec is explicit that BROKEN can also fire from depletion
+    (``current_vol < 0.5 x baseline``) with ``level_swept`` false, and that "is
+    weakening, not a clean sweep (read level_swept)"
+    (``skills/specialists/liquidity.md`` absorption-at-levels doctrine).
+    """
+    candidates = [
+        e for e in at_levels
+        if e.get("level_outcome") == "BROKEN" and e.get("level_swept")
+    ]
+    candidates.extend(sweeps)
+    if not candidates:
+        return None
+    return max(candidates, key=_event_ts)
+
+
+def _break_bias(event: dict) -> str:
+    """Direction of a realized break.
+
+    A broken RESISTANCE is a break upward, a broken SUPPORT a break downward.
+    Falls back to the aggressor ``side`` for a bare SweepEvent, which carries no
+    level role.
+    """
+    role = _role_upper(event, "level_role")
+    if role == "RESISTANCE":
+        return "LONG"
+    if role == "SUPPORT":
+        return "SHORT"
+    side = event.get("side")
+    if side == "BUY":
+        return "LONG"
+    if side == "SELL":
+        return "SHORT"
+    return "NEUTRAL"
+
+
+def _prospective_break(dynamics: dict) -> tuple[bool, dict | None, str]:
+    """``(is_breakout, driving_pull, bias)`` for the prospective-break read.
+
+    Doctrine 4: "Stacking reinforces, pulling abandons. A wall building fast at a
+    key level = committed defence. A wall fading *before* a test = defence
+    stepping aside -> breakout imminent." Both markers are required to be AT a
+    key level, which is the doctrine's own wording, and their producer-assigned
+    ``implication`` must agree — one-sided marker noise is not a breakout read.
+
+    ``regime == "BREAKOUT_IMMINENT"`` alone also selects the STATE, but carries
+    NO direction: it is a book-skew label and the spec forbids reading direction
+    off book skew.
+    """
+    pulls = [e for e in _dicts(dynamics.get("active_pulling")) if e.get("at_key_level")]
+    stacks = [
+        e for e in _dicts(dynamics.get("active_stacking")) if e.get("at_key_level")
+    ]
+    for pull in sorted(pulls, key=_event_ts, reverse=True):
+        implication = pull.get("implication")
+        if implication not in _IMPLICATION_BIAS:
+            continue
+        if any(s.get("implication") == implication for s in stacks):
+            return True, pull, _IMPLICATION_BIAS[implication]
+    if dynamics.get("regime") == "BREAKOUT_IMMINENT":
+        return True, None, "NEUTRAL"
+    return False, None, "NEUTRAL"
+
+
+def classify_liquidity(
+    ctx: dict[str, Any],
+    ladder: dict[str, Any] | None = None,
+    now: datetime | None = None,
+) -> Finding | None:
+    """Mechanical ``liquidity`` Finding, or None when the whole book payload is absent.
+
+    STATE  — ABSORPTION_WALL / CONTINUATION / BREAKOUT / TWO_SIDED, in that
+             precedence (see the module comment above).
+    bias   — from the DRIVING LEVEL's role, never from a depth ratio: a defended
+             SUPPORT is LONG and a defended RESISTANCE SHORT; a break inverts
+             that; a prospective break takes the producer's ``implication``.
+             TWO_SIDED is NEUTRAL, and so is a regime-only BREAKOUT.
+    level  — ``primary_level`` / ``primary_level_role`` are published for the
+             three event states. They are load-bearing: R2 reads them
+             (``mech_directive.py:498-528``), so does invalidation selection
+             (``:709-719``) and the VP co-location weight
+             (``fusion.py:293-319``).
+
+    TWO_SIDED is both the residual and the key's DEFER member
+    (``contract.py:117``), but it is returned NON-degraded — it is a computed
+    verdict, not an admission of ignorance. It is therefore NOT the catch-all:
+    its evidence line asserts "balanced stacking, with no tested wall or
+    absorption event" (``mech_directive.py:128-130``), and "balanced stacking" is
+    a claim about ``heatmap_dynamics``. When no event state fired AND the
+    dynamics regime is absent or the tracker's pre-warm / post-reset ``UNKNOWN``
+    (``dynamics.py:539``), nothing about the book was measured, so the classifier
+    returns a degraded DEFER instead of asserting balance.
+
+    ``ladder`` and ``now`` are unused; kept for signature uniformity.
+    """
+    if not isinstance(ctx, dict):
+        return None
+
+    key_levels = _dicts(ctx.get("heatmap_key_levels"))
+    dynamics = ctx.get("heatmap_dynamics")
+    dynamics = dynamics if isinstance(dynamics, dict) else {}
+    at_levels = _dicts(ctx.get("absorption_at_levels"))
+    sweeps = _dicts(ctx.get("absorption_sweeps"))
+    reaction = ctx.get("level_reaction")
+    reactions = _dicts(reaction.get("tracked")) if isinstance(reaction, dict) else []
+
+    if not (key_levels or dynamics or at_levels or sweeps):
+        # No book payload at all — the dimension has no own-input this cycle.
+        return None
+
+    wall = _absorption_wall(at_levels, key_levels, reactions)
+    if wall is not None:
+        role = _role_upper(wall, "level_role")
+        return _mech_finding(
+            "liquidity",
+            "ABSORPTION_WALL",
+            "LONG" if role == "SUPPORT" else "SHORT" if role == "RESISTANCE" else "NEUTRAL",
+            primary_level=wall.get("level_price_zone"),
+            primary_level_role=role,
+        )
+
+    broke = _realized_break(at_levels, sweeps)
+    if broke is not None:
+        level = broke.get("level_price_zone")
+        if not isinstance(level, (int, float)):
+            level = broke.get("price_level")
+        return _mech_finding(
+            "liquidity",
+            "CONTINUATION",
+            _break_bias(broke),
+            primary_level=level if isinstance(level, (int, float)) else None,
+            primary_level_role=_role_upper(broke, "level_role"),
+        )
+
+    breakout, pull, bias = _prospective_break(dynamics)
+    if breakout:
+        level = pull.get("price") if pull is not None else None
+        # A pulling marker's ``side`` is the BOOK side of the level relative to
+        # mid (``dynamics.py:276``): the ask side is resistance, the bid side
+        # support. Never read from bid/ask depth totals.
+        side = pull.get("side") if pull is not None else None
+        role = "RESISTANCE" if side == "SELL" else "SUPPORT" if side == "BUY" else None
+        return _mech_finding(
+            "liquidity",
+            "BREAKOUT",
+            bias,
+            primary_level=level if isinstance(level, (int, float)) else None,
+            primary_level_role=role,
+        )
+
+    regime = dynamics.get("regime")
+    if not isinstance(regime, str) or regime == "UNKNOWN":
+        return _defer("liquidity", "book_regime_unknown")
+
+    return _mech_finding("liquidity", "TWO_SIDED", "NEUTRAL")
