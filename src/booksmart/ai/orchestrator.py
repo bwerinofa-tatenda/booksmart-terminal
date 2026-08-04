@@ -491,6 +491,7 @@ class AIOrchestrator:
         flow_emerging_enabled: bool = False,
         flow_emerging_counts_lone_leg: bool = False,
         brief_mode: str = "shadow",
+        mech_dimensions_enabled: bool = False,
         repo_binding: SignalRepoBinding | None = None,
         external_brief_cache: bool = False,
         brief_source: "AIOrchestrator | None" = None,
@@ -661,6 +662,12 @@ class AIOrchestrator:
         # content feed the diff row. The committed default stays "shadow" — brain
         # canonical, the synthesizer only diffed.
         self._brief_mode = brief_mode
+        # Phase 4a: True ⇒ the mech directive votes on the six mech_dimensions
+        # classifications of ctx rather than the LLM panel's findings. Off (the
+        # committed default) leaves the distilled SynthInputs byte-identical; the
+        # classifiers run and log their per-key parity against the LLM findings
+        # in BOTH states, so the flip decision has live evidence before the flip.
+        self._mech_dimensions_enabled = mech_dimensions_enabled
         # Persistence indirection. None (the prod default) binds to the live
         # signal_repository / signal_attempts module functions, so the prod
         # path is byte-identical; the shadow pipeline injects a staging binding.
@@ -2574,7 +2581,14 @@ class AIOrchestrator:
             )
             product = get_active_product()
             level_grid = getattr(self._specialist_runtime, "_level_grid", 2.0)
-            inputs = build_synth_inputs(ctx, fusion, panel, ladder, product)
+            inputs = build_synth_inputs(
+                ctx,
+                fusion,
+                panel,
+                ladder,
+                product,
+                mech_findings=self._mech_dimensions_enabled,
+            )
             params = SynthParams(tick_size=product.tick_size, level_grid=level_grid)
             return synthesize_directive(inputs, params, carry)
         except Exception:  # pragma: no cover — defensive; mech path never breaks the cycle

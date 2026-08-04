@@ -2771,6 +2771,10 @@ async def main() -> None:
         # bias-cycle methods (_build_specialist_bias_cycle + generate_specialist_
         # shadow_cycle), the SOLE producers of a mech directive; threaded here alone.
         brief_mode=ai_config.brief_mode,
+        # Phase 4a: which findings the mech directive votes on. Threaded here for
+        # the same reason as brief_mode — this orchestrator is the sole directive
+        # producer. Off ⇒ classifiers still run and log parity, nothing votes.
+        mech_dimensions_enabled=ai_config.mech_dimensions_enabled,
         value_reject_detector_active=ai_config.value_reject_enabled,
         repo_binding=specialist_binding,
         external_brief_cache=False,  # GENERATES its own fused brief

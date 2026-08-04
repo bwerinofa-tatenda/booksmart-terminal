@@ -5,6 +5,11 @@ The pure synthesizer (``booksmart.ai.mech_directive``) never touches ``ctx``.
 verbatim live-context key paths recorded in ``KEYMAP`` below and hands the
 synthesizer a fully-distilled ``SynthInputs``.
 
+It also runs the six ``mech_dimensions`` classifiers over the same ``ctx`` every
+cycle and logs their per-key ``(state, degraded)`` diff against the panel's LLM
+findings. The ``mech_findings`` switch decides which of the two sets the
+synthesizer actually votes on; the diff is logged either way.
+
 TOTALITY CONTRACT (mirrors the synthesizer): any missing / malformed input
 degrades to ``None`` (or an empty event tuple) — an empty ``ctx`` yields a
 ``SynthInputs`` of Nones and NEVER raises. Every concept resolves to a real
@@ -39,15 +44,20 @@ Key-path evidence (verified 2026-07-16 against branch ``symbol-agnostic``):
 
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timezone
 
+from booksmart.ai import mech_dimensions
 from booksmart.ai.mech_directive import (
     AbsorptionEvent,
     CalendarNext,
     SweepEvent,
     SynthInputs,
 )
+from booksmart.ai.specialists.contract import Finding
 from booksmart.signals.bias_tracker import current_price_from_context
+
+logger = logging.getLogger(__name__)
 
 # §1.1 concept → verified live-context key path (the B.1 preflight record).
 KEYMAP: dict[str, str] = {
@@ -135,12 +145,88 @@ def _events(ctx: dict, key: str) -> tuple:
     return tuple(v) if isinstance(v, (list, tuple)) else ()
 
 
-def build_synth_inputs(ctx, fusion, panel, ladder, product) -> SynthInputs:
+# The six ``mech_dimensions`` classifiers, keyed by the specialist key each one
+# replaces. Every classifier has the uniform ``(ctx, ladder, now)`` signature and
+# returns a ``Finding`` or None (None = "this dimension had no own-input this
+# cycle", which ``_fstate`` already reads as absent).
+_CLASSIFIERS = {
+    "svi": mech_dimensions.classify_svi,
+    "cumulative_delta": mech_dimensions.classify_cumulative_delta,
+    "liquidity": mech_dimensions.classify_liquidity,
+    "volume_profile": mech_dimensions.classify_volume_profile,
+    "large_trades": mech_dimensions.classify_large_trades,
+    "options": mech_dimensions.classify_options,
+}
+
+
+def _classify_all(ctx: dict, ladder: dict, now: datetime) -> dict[str, Finding]:
+    """Run every mechanical classifier over ``ctx``. TOTAL — never raises.
+
+    A classifier that raises is dropped rather than propagated: the mech path is
+    never allowed to break the cycle, and a missing key degrades exactly like a
+    dimension with no own-input.
+    """
+    out: dict[str, Finding] = {}
+    for key, fn in _CLASSIFIERS.items():
+        try:
+            finding = fn(ctx, ladder, now)
+        except Exception:  # pragma: no cover — defensive; a classifier never breaks the cycle
+            logger.warning("mech classifier %s raised; dropping", key, exc_info=True)
+            continue
+        if finding is not None:
+            out[key] = finding
+    return out
+
+
+def _log_findings_parity(llm: dict, mech: dict) -> None:
+    """Log the per-key (state, degraded) diff between the LLM and mech findings.
+
+    Emitted on EVERY cycle, whichever set is in force — this is the no-shadow
+    ruling's "verification concurrent with live", so the comparison must not be
+    conditional on the switch it is meant to inform.
+
+    ``degraded`` is part of the compared pair, never ``state`` alone: every key's
+    DEFER state is ALSO a legitimate computed state (``contract.py:113-120`` —
+    cumulative_delta BALANCED, svi NEUTRAL, liquidity TWO_SIDED…), so two sides
+    can print the same STATE while one of them is saying "I could not answer".
+    Scoring state alone manufactures agreement.
+    """
+    if not logger.isEnabledFor(logging.INFO):
+        return
+
+    def _pair(f) -> str:
+        if f is None:
+            return "-"
+        return f"{f.state}{'*' if f.degraded else ''}"
+
+    parts = []
+    agree = 0
+    for key in _CLASSIFIERS:
+        a, b = llm.get(key), mech.get(key)
+        same = _pair(a) == _pair(b)
+        agree += same
+        parts.append(f"{key}={_pair(a)}|{_pair(b)}{'' if same else ' X'}")
+    logger.info(
+        "mech-findings parity %d/6 (llm|mech, * = degraded): %s",
+        agree,
+        "  ".join(parts),
+    )
+
+
+def build_synth_inputs(
+    ctx, fusion, panel, ladder, product, *, mech_findings: bool = False
+) -> SynthInputs:
     """Distil live state into ``SynthInputs`` (§1.1). TOTAL — never raises.
 
     ``product`` is part of the locked B.1 signature; the per-product constants it
     carries (``tick_size`` / ``level_grid``) flow through ``SynthParams`` built at
     the call site, not through ``SynthInputs``, so it is not read here.
+
+    ``mech_findings`` (Phase 4a) swaps the panel's LLM findings for the
+    ``mech_dimensions`` classifications. The swap is ALL-OR-NOTHING by design:
+    mixing the two sources within one directive would make its ``rules_fired``
+    un-attributable to either. Off ⇒ the distilled inputs are byte-identical to
+    before; the parity line is logged either way.
     """
     del product  # locked-signature arg; constants flow via SynthParams (see docstring)
 
@@ -153,6 +239,10 @@ def build_synth_inputs(ctx, fusion, panel, ladder, product) -> SynthInputs:
 
     # ── findings ──────────────────────────────────────────────────────────────
     findings = dict(getattr(panel, "findings", None) or {})
+    mech = _classify_all(ctx, ladder, now)
+    _log_findings_parity(findings, mech)
+    if mech_findings:
+        findings = mech
 
     # ── ctx: value area + POC ───────────────────────────────────────────────────
     vp = _section(ctx, "volume_profile")

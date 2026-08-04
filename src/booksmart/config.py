@@ -345,6 +345,13 @@ class AIConfig(BaseSettings):
     # never fires; the plain NAKED_* path is byte-identical.
     value_reject_enabled: bool = False  # env: AI_VALUE_REJECT_ENABLED
 
+    # Mechanical dimensions (mech sprint Phase 4a): the mech directive votes on the
+    # six ``mech_dimensions`` classifications of ctx instead of the LLM panel's
+    # findings. Off ⇒ the distilled SynthInputs are byte-identical to before; the
+    # classifiers still run and their per-key parity against the LLM findings is
+    # logged every cycle either way (verification concurrent with live).
+    mech_dimensions_enabled: bool = False  # env: AI_MECH_DIMENSIONS_ENABLED
+
     # Reversal-against-position surfacing (Phase 4 / P5): while a directional
     # position is LIVE (its last target not yet hit), inject a compact
     # <active_position> FACT block into the signal prompt so the micro can weigh

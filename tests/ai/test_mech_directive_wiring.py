@@ -21,8 +21,10 @@ Recording/scripted-provider harness mirrors
 from __future__ import annotations
 
 import pytest
+from datetime import datetime, timezone
 from sqlalchemy import select
 
+from booksmart.ai import mech_inputs
 from booksmart.ai.mech_inputs import build_synth_inputs
 from booksmart.ai.orchestrator import AIOrchestrator, SignalRepoBinding
 from booksmart.ai.providers import AIResponse, ProviderManager
@@ -439,3 +441,98 @@ async def test_shadow_leaves_brain_brief_bytes_identical_to_llm(_init_bd):
     rows = await _mech_rows(_init_bd)
     assert len(rows) == 1
     assert rows[0].cycle_id == shadow_build.snapshot.cycle_id
+
+
+# ── Phase 4a: mech_dimensions findings swap ──────────────────────────────────
+#
+# The discriminating ctx below is ``{"volume_profile": {}}``: the panel fixture's
+# volume_profile finding and the classifier's BOTH read STATE "BALANCE" — they
+# differ ONLY in ``degraded``. That is the DEFER_STATE trap (contract.py:113-120)
+# in miniature, so these tests also pin that a state-only comparison is blind to
+# the swap.
+
+
+class _Prod:
+    tick_size = 0.10
+
+
+_VP_ONLY_CTX = {"volume_profile": {}}
+
+
+def test_the_switch_off_keeps_the_llm_findings():
+    """Default ⇒ the panel's findings vote; the classifications are computed but unused."""
+    panel = _fixed_panel()
+    si = build_synth_inputs(_VP_ONLY_CTX, fuse_panel(panel), panel, None, _Prod())
+
+    assert set(si.findings) == set(panel.findings)
+    vp = si.findings["volume_profile"]
+    assert vp.state == "BALANCE"
+    # The tell: the LLM finding is a DETERMINED balance, the classifier's is a
+    # DEFER. Same state, opposite meaning — only ``degraded`` separates them.
+    assert vp.degraded is False
+    assert vp is panel.findings["volume_profile"]
+
+
+def test_the_switch_on_votes_on_the_classifications_not_the_panel():
+    panel = _fixed_panel()
+    si = build_synth_inputs(
+        _VP_ONLY_CTX, fuse_panel(panel), panel, None, _Prod(), mech_findings=True
+    )
+
+    vp = si.findings["volume_profile"]
+    assert vp.state == "BALANCE"  # identical STATE to the panel's …
+    assert vp.degraded is True  # … but it is the classifier's DEFER, not the LLM's
+    assert vp is not panel.findings["volume_profile"]
+
+
+def test_the_swap_is_all_or_nothing():
+    """A key the classifiers skip is ABSENT — it must not fall back to the panel.
+
+    Mixing the two sources inside one directive would make its ``rules_fired``
+    un-attributable to either, so the five dimensions with no ctx input this
+    cycle drop out rather than silently keeping their LLM opinion.
+    """
+    panel = _fixed_panel()
+    si = build_synth_inputs(
+        _VP_ONLY_CTX, fuse_panel(panel), panel, None, _Prod(), mech_findings=True
+    )
+
+    assert set(si.findings) == {"volume_profile"}
+    assert len(panel.findings) > 1  # the panel really did offer the others
+
+
+def test_a_raising_classifier_is_dropped_not_propagated(monkeypatch):
+    """The B.1 totality contract survives a broken classifier (never breaks the cycle)."""
+
+    def _boom(ctx, ladder=None, now=None):
+        raise RuntimeError("classifier exploded")
+
+    monkeypatch.setitem(mech_inputs._CLASSIFIERS, "volume_profile", _boom)
+
+    panel = _fixed_panel()
+    si = build_synth_inputs(
+        _VP_ONLY_CTX, fuse_panel(panel), panel, None, _Prod(), mech_findings=True
+    )
+    assert si.findings == {}  # dropped, not raised
+
+
+def test_parity_scores_state_and_degraded_as_a_pair(caplog):
+    """Same STATE + different ``degraded`` counts as a DISAGREEMENT, not a match.
+
+    Every key's DEFER state is also a legitimate computed state, so scoring
+    ``state`` alone manufactures agreement between "I measured balance" and
+    "I could not answer".
+    """
+    panel = _fixed_panel()
+    mech = mech_inputs._classify_all(_VP_ONLY_CTX, {}, datetime.now(timezone.utc))
+
+    assert panel.findings["volume_profile"].state == mech["volume_profile"].state
+
+    with caplog.at_level("INFO", logger="booksmart.ai.mech_inputs"):
+        mech_inputs._log_findings_parity(dict(panel.findings), mech)
+
+    line = next(r.getMessage() for r in caplog.records if "mech-findings parity" in r.getMessage())
+    # 0/6: volume_profile disagrees on ``degraded`` despite the identical STATE,
+    # and the other five are present-vs-absent.
+    assert "parity 0/6" in line
+    assert "volume_profile=BALANCE|BALANCE* X" in line
