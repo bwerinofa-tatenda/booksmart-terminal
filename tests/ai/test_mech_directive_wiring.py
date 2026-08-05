@@ -20,8 +20,9 @@ Recording/scripted-provider harness mirrors
 
 from __future__ import annotations
 
-import pytest
 from datetime import datetime, timezone
+
+import pytest
 from sqlalchemy import select
 
 from booksmart.ai import mech_dimensions, mech_inputs

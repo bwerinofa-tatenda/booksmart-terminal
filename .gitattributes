@@ -1,0 +1,4 @@
+# core.autocrlf is true on the Windows dev box, so a checked-out shell script
+# gets CRLF and `sh` then fails on the shebang. Git hooks run under the Git for
+# Windows sh, so they have to stay LF or they do not run at all.
+scripts/hooks/* text eol=lf

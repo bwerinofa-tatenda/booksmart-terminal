@@ -1,0 +1,46 @@
+#!/bin/sh
+# Refuse a commit whose staged Python fails ruff.
+#
+# Why this exists: AGENTS.md has always required `ruff check src scripts tests`
+# before a commit, and on 2026-08-05 two committed test files were found with
+# unsorted imports (I001) anyway. The rule was not missing, it was unenforced.
+# An agent adding one import line in the wrong place is the exact failure mode,
+# so the check moved from a habit to a gate.
+#
+# Install (once per clone, the hook directory is tracked so nothing is copied):
+#
+#     git config core.hooksPath scripts/hooks
+#
+# Scope: STAGED Python paths only, never the whole tree. Two sessions share this
+# working tree, so a whole-tree check would fail on the other session's
+# in-progress edits and block commits that are themselves clean.
+#
+# Known imprecision, accepted: ruff reads the WORKING TREE content of those
+# paths, not the staged content. Checking the staged bytes needs a stash or a
+# temp checkout, and stashing would take the other session's work with it.
+# A partially staged file can therefore be judged on lines that are not in the
+# commit. Rare, and it errs toward reporting more rather than less.
+#
+# This hook checks and refuses; it does not `--fix`. Auto-fixing after staging
+# either drops the fix from the commit or re-stages files behind the other
+# session's back.
+
+set -e
+
+files=$(git diff --cached --name-only --diff-filter=ACM -z -- '*.py' | tr '\0' '\n')
+[ -z "$files" ] && exit 0
+
+if ! python -m ruff --version >/dev/null 2>&1; then
+    echo "pre-commit: ruff is not importable by this python." >&2
+    echo "pre-commit: install the dev extras (pip install -e \".[dev]\") or the" >&2
+    echo "pre-commit: check silently passes, which is what this hook exists to stop." >&2
+    exit 1
+fi
+
+if ! printf '%s\n' "$files" | xargs -d '\n' python -m ruff check; then
+    echo >&2
+    echo "pre-commit: staged Python failed ruff. Fix it, do not bypass:" >&2
+    echo "pre-commit:   python -m ruff check --fix <the files above>" >&2
+    echo "pre-commit: then re-stage. --no-verify is not the answer." >&2
+    exit 1
+fi

@@ -29,8 +29,8 @@ import pytest
 from booksmart.ai.orchestrator import AIOrchestrator, BriefGenerationResult
 from booksmart.ai.providers import AIResponse, ProviderManager
 from booksmart.core.event_bus import EventBus
-from booksmart.signals.bias_tracker import BiasStatus, parse_brief_directive
 from booksmart.signals import construction
+from booksmart.signals.bias_tracker import BiasStatus, parse_brief_directive
 from booksmart.signals.construction import locked_construction_params
 
 GC = locked_construction_params("GC")

@@ -133,6 +133,7 @@ two differ, this file wins. The STOP conditions outrank both.
 # Setup
 pip install -e ".[dev]"
 alembic upgrade head
+git config core.hooksPath scripts/hooks   # once per clone; see "No active CI" below
 
 # Run — entry point is `python -m booksmart`, NOT `python main.py`
 python -m booksmart
@@ -172,6 +173,13 @@ Set-Content -Path "D:\booksmart-data\runtime_triggers\brief_now.txt" -Value "smo
 - **`structlog` JSON logging** when `LOG_FORMAT=json`. Use stable event keys (e.g. `logger.info("bridge.heartbeat", rtt_ms=...)`), not f-string concatenation.
 - **`asyncio_mode = "auto"`** in `pyproject.toml` — async test functions don't need `@pytest.mark.asyncio`.
 - **No active CI.** `.github/workflows/` does not exist. Lint and test locally before committing.
+  One half of that is now a gate rather than a habit: `scripts/hooks/pre-commit` refuses a commit
+  whose STAGED Python fails ruff, installed with `git config core.hooksPath scripts/hooks` (tracked
+  directory, one config line per clone, no dependency). It exists because two files were committed
+  with unsorted imports on 2026-08-05 while this very rule was in the file. It is staged-scoped on
+  purpose, because two sessions share this working tree and a whole-tree check would block clean
+  commits on the other session's in-progress edits. **The tests are still yours to run**: the hook
+  does not run pytest, and `--no-verify` is not an answer to a hook that fires.
 - **Async-first.** Wrap sync I/O with `asyncio.to_thread()`. Never block the event loop.
 - **No second Rithmic path.** All live Rithmic discovery/subscription goes through `rithmic.command` to the C# bridge. No direct WSS/Protobuf from Python.
 
