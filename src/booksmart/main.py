@@ -2800,7 +2800,25 @@ async def main() -> None:
     _specialist_probe_runtime = getattr(
         specialist_shadow_orchestrator, "_specialist_runtime", None
     )
-    if _specialist_probe_runtime is not None:
+    # Council #1: the probe issues a REAL completion and refuses to start on
+    # failure. That is right while the LLM panel is the sole bias source, and
+    # exactly wrong once it is not: with specialists off and the mechanical
+    # classifiers serving, a dead specialist model is no longer fatal — nothing
+    # asks it anything — yet an unreachable provider still blocked boot and the
+    # error text sent the operator to fix AI_SPECIALIST_MODEL, a variable their
+    # own config had already taken out of the path. The no-LLM configuration
+    # could not boot without a live LLM.
+    #
+    # Gated on the panel producer, NOT on the mech flag alone: with both off
+    # there is no bias source at all, and the probe's refusal is the correct
+    # loud failure rather than a silent one.
+    if not ai_config.specialist_enabled and ai_config.mech_dimensions_enabled:
+        logger.info(
+            "Specialist startup probe SKIPPED: AI_SPECIALIST_ENABLED is false and "
+            "the mechanical dimensions are serving the panel, so no specialist "
+            "model is on the bias path and its reachability is not a start gate"
+        )
+    elif _specialist_probe_runtime is not None:
         # ``probe_model`` is best-effort and never raises (it catches every
         # failure and returns False), so the return value — not an exception — is
         # authoritative. The fused brief is the SOLE production bias source for
@@ -5107,6 +5125,7 @@ async def main() -> None:
                     macro_brief_override=(snapshot.brief_text, snapshot.parsed_brief),
                     ctx_override=live_ctx,
                     fusion_panel=snapshot.fusion_panel,
+                    brief_producer=snapshot.producer,
                 )
                 # P1 ARMED_SETUP — drain + broadcast a NON-EXECUTABLE arm-edge
                 # advisory to the briefs thread (dark unless AI_ARMED_SETUP_ENABLED;

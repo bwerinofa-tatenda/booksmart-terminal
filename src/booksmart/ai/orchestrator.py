@@ -23,7 +23,7 @@ from ..options.uoa import UOADetector, UOASignalProvider, UOASummaryGenerator
 from ..signals import attempts as signal_attempts
 from ..signals import bias_tracker
 from ..signals import repository as signal_repository
-from ..signals.bias_tracker import BiasStatus, ParsedBrief
+from ..signals.bias_tracker import CONVICTION_VOCABULARY, BiasStatus, ParsedBrief
 from ..signals.geometry import TARGET_R_MULTIPLES
 from ..signals.path_metrics import FLUSH_SECONDS, SignalPathSampler
 from ..signals.signal_code import build_signal_code, session_abbrev, source_date_for
@@ -286,6 +286,20 @@ _NO_MECHANICAL_STOP_GATE = "NO_MECHANICAL_STOP"
 # a quiet market in the attempt stats.
 _MECH_NO_DIRECTIVE_GATE = "MECH_NO_DIRECTIVE"
 _MECH_WAIT_GATE = "MECH_WAIT"
+# The directive's premise no longer holds — its invalidation trigger fired, or the
+# bias flipped under it. Its OWN gate (council #5): the mechanical candidate sets
+# ``signal_type = parsed_brief.bias``, which makes ``brief_bias == sig`` a tautology
+# and leaves emission's E3 FLIPPED / INVALIDATED_AMBIGUOUS branches structurally
+# unreachable for every mechanical signal. With a 4500 s freshness TTL that is up to
+# 75 minutes of emitting a bias the tracker has explicitly invalidated.
+_MECH_BIAS_INVALID_GATE = "MECH_BIAS_INVALID"
+# A live same-direction position already exists (council #2). The mechanical
+# candidate is a pure function of a directive regenerated HOURLY and valid for 75
+# minutes, so every 10-minute slot inside its life reproduces the identical
+# candidate. The dedup cooldown cannot catch that — it is 10 minutes against a
+# 10-minute slot cadence, so which side of the threshold a repeat lands on is
+# decided by sub-second LLM-free latency jitter.
+_MECH_POSITION_OPEN_GATE = "MECH_POSITION_OPEN"
 
 
 def _parse_price(raw: str) -> float:
@@ -405,6 +419,17 @@ class SpecialistBiasSnapshot:
     # None on paths that build no snapshot; defaulted so existing constructions
     # and tests stay byte-identical.
     fusion_panel: "FusionPanel | None" = None
+    # WHO wrote ``parsed_brief``: "mech" (the synthesizer, no LLM) or "llm" (the
+    # brain). Council #3 — the mech candidate producer was keyed off a FLAG, and
+    # a flag is not evidence about the artefact in front of it. The LLM emits the
+    # same <brief_directive> schema through the same parser, and three reachable
+    # paths hand one to a mech-flagged consumer: brief_mode llm/shadow (override
+    # withheld), a failed mech build falling back to the brain, and a repair
+    # reprompt substituting LLM text. Each would have emitted a signal an LLM
+    # decided, stamped provider='mech', with the micro skipped AND the veto
+    # retired. Defaults to the SAFE value: anything that does not prove itself
+    # mechanical is treated as the brain's.
+    producer: str = "llm"
 
 
 @dataclass(slots=True)
@@ -826,17 +851,6 @@ class AIOrchestrator:
                 current.cycle_id,
             )
 
-    @property
-    def _veto_active(self) -> bool:
-        """Whether the veto chain can run at all this cycle.
-
-        Two ways off: the operator switch, and Phase 6's retirement of the veto
-        wherever the mechanical producer writes the candidate (Decision F). One
-        property so the gate and the budget reserve cannot drift apart — a
-        reserve held for a chain that will never run just shortens the rest.
-        """
-        return self._signal_veto_enabled and not self._mech_candidate_enabled
-
     def _veto_reserve_seconds(self) -> float:
         """Slot budget held back so the veto chain can still run (S09 fix 1a).
 
@@ -848,9 +862,17 @@ class AIOrchestrator:
         Zero when there is no budget, and zero when the veto is switched off —
         holding a quarter of the slot back for a chain that will never run would
         shorten the micro chain for nothing.
+
+        Deliberately keyed on the SWITCH alone, not on Phase 6's per-cycle
+        retirement (council #3, revising D17). The reserve is staked out before
+        the directive's provenance is known, and under ``mech_candidate_enabled``
+        an LLM-authored directive still falls through to the micro AND the veto.
+        Releasing the reserve on the flag would starve exactly the cycles that
+        went on to need it. Over-reserving costs a mechanical cycle nothing: it
+        makes no LLM call to be shortened.
         """
         budget = self._llm_slot_budget_seconds
-        if budget is None or not self._veto_active:
+        if budget is None or not self._signal_veto_enabled:
             return 0.0
         return min(_VETO_RESERVE_SECONDS, budget * _VETO_RESERVE_MAX_FRACTION)
 
@@ -1434,6 +1456,7 @@ class AIOrchestrator:
         macro_brief_override: tuple[str, "ParsedBrief | None"] | None = None,
         ctx_override: dict | None = None,
         fusion_panel: "FusionPanel | None" = None,
+        brief_producer: str | None = None,
     ) -> dict | None:
         """Full two-stage signal generation pipeline.
 
@@ -1608,8 +1631,35 @@ class AIOrchestrator:
             # ignored: this is the ONE LLM call left on the signal path, and
             # leaving it running would keep every LLM failure class alive in the
             # M5 close (Phase 7 checks exactly that).
-            if self._mech_candidate_enabled:
-                signal = self._build_mech_candidate(parsed_brief, ctx)
+            #
+            # Council #3: gated on the FLAG **and** the directive's provenance.
+            # The flag says "the mechanical producer is switched on"; it says
+            # nothing about who wrote the <brief_directive> actually in hand, and
+            # the LLM writes the same schema through the same parser. Anything
+            # not proven mechanical falls through to the micro — which is the
+            # honest outcome, because an LLM-authored directive IS an LLM signal
+            # and should be vetted like one.
+            #
+            # With no override (the shadow pipeline / any plain caller) the stamp
+            # is None and this reads "not mechanical". That is not just the safe
+            # default, it is the FACT: both mech_override call sites pass
+            # cache=False, so ``_latest_canonical_brief`` — the only thing
+            # _ensure_canonical_brief can return — never holds a mech-produced
+            # brief. Do not "fix" this by threading a producer through the cache
+            # without first making the cache able to hold one.
+            mech_produced = self._mech_candidate_enabled and brief_producer == "mech"
+            if self._mech_candidate_enabled and not mech_produced:
+                logger.warning(
+                    "Mech candidate SKIPPED for %s: the directive was not produced "
+                    "mechanically (producer=%s) — falling back to the micro so an "
+                    "LLM-authored directive is not emitted as a mechanical signal",
+                    instrument,
+                    brief_producer or "unknown",
+                )
+            if mech_produced:
+                signal = self._build_mech_candidate(
+                    parsed_brief, ctx, bias_status, instrument=instrument
+                )
                 # Bind a micro_result of the SAME shape rather than guarding each
                 # of its later uses (provenance stamp, token accounting, the
                 # emission log). Zero tokens is not a placeholder — no LLM ran,
@@ -1677,25 +1727,32 @@ class AIOrchestrator:
             # with the veto reason recorded on the EMITTED attempt for
             # calibration. Trades fewer missed good signals for more LOW emits.
             #
-            # Phase 6 / Decision F: the veto is retired wherever the MECHANICAL
-            # producer is on. It is the last LLM call left on the signal path,
-            # and a chain that no longer writes the candidate has no standing to
-            # audit it — the veto steelmans a NARRATIVE, and the mechanical
-            # candidate has none to read (its ``raw_response`` is a rendering of
-            # the directive, not an argument). It is retired by SWITCH rather
-            # than deleted: Phase 6's own gate is the live parity measurement,
-            # which cannot exist until the image carries Phases 4a/4b/5.
+            # Phase 6 / Decision F: the veto is retired for a candidate the
+            # MECHANICAL producer actually wrote. It is the last LLM call left on
+            # the signal path, and a chain that no longer writes the candidate
+            # has no standing to audit it — the veto steelmans a NARRATIVE, and
+            # the mechanical candidate has none to read (its ``raw_response`` is
+            # a rendering of the directive, not an argument). Retired by SWITCH
+            # rather than deleted: Phase 6's own gate is the live parity
+            # measurement, which cannot exist until the image carries the sprint.
+            #
+            # Keyed on ``mech_produced``, not on the flag (council #3). Keying it
+            # on the flag retired the veto for LLM-authored directives too — the
+            # one population that still needs it — and simultaneously made the
+            # B0_VETO_UNAVAILABLE hard block unreachable for them.
             #
             # ⚠ This makes the system MORE active where it applies. The veto is
             # downgrade-only, but VETO_UNAVAILABLE hard-blocks in enforce mode
             # and 2 of its 3 provider legs are dead, so its dominant live effect
-            # today is fail-closed blocking, not downgrading. Measured small
-            # (9 directional signals of 1,528 attempts ever reached it) but not
-            # zero — flagged, not hidden.
+            # today is fail-closed blocking, not downgrading. The old "9 of 1,528
+            # attempts" bound does NOT carry over: it was measured under the LLM
+            # producer, whose delta specialist says DIVERGENT ~6x more often than
+            # the mechanical classifier, and suppressing those R3/R6 WAIT vetoes
+            # is the point of the sprint. The directional rate rises by design.
             sig_type = signal.get("signal_type", "")
             veto_downgrade_reason: str | None = None
             veto_unavailable = False
-            if self._veto_active and sig_type in ("LONG", "SHORT"):
+            if self._signal_veto_enabled and not mech_produced and sig_type in ("LONG", "SHORT"):
                 veto_result = await self._veto_signal(
                     response_text, sig_type, signal.get("confidence")
                 )
@@ -3007,6 +3064,29 @@ class AIOrchestrator:
         if not brief_persisted or directive_ok is not True or shadow_parsed is None:
             return None
 
+        # Council #3: provenance is read off the ARTEFACT, never off the mode.
+        # ``provider == "mech"`` is written by _ensure_canonical_brief's mech
+        # override branch and ONLY there, so it is the one fact that survives
+        # every fallback: withheld override, failed mech build, llm/shadow mode.
+        # A REPAIR demotes it — validation.repaired_text is a reprompt's output,
+        # i.e. LLM prose re-parsed, so the directive is no longer the
+        # synthesizer's however it started.
+        brief_producer = (
+            "mech"
+            if brief_result.provider == "mech" and not directive_repaired
+            else "llm"
+        )
+        if brief_producer != "mech" and self._brief_mode in {"mech", "mech_shadow"}:
+            logger.info(
+                "%s: directive producer is LLM in %s mode (provider=%s repaired=%s) "
+                "— the mechanical candidate will DECLINE this cycle rather than "
+                "build from it",
+                log_scope,
+                self._brief_mode,
+                brief_result.provider,
+                directive_repaired,
+            )
+
         return SpecialistBiasCycleBuild(
             snapshot=SpecialistBiasSnapshot(
                 cycle_id=cycle_id,
@@ -3017,6 +3097,7 @@ class AIOrchestrator:
                 brief_text=shadow_brief_text,
                 parsed_brief=shadow_parsed,
                 fusion_panel=fusion,
+                producer=brief_producer,
             ),
             brief_result=brief_result,
             ctx=ctx,
@@ -3770,7 +3851,14 @@ class AIOrchestrator:
     # produce one, and it must resolve to NO_SIGNAL rather than to a tier.
     _CONVICTION_TIER = {"STRONG": "HIGH", "MODERATE": "MEDIUM", "WEAK": "LOW"}
 
-    def _build_mech_candidate(self, parsed_brief, context: dict) -> dict:
+    def _build_mech_candidate(
+        self,
+        parsed_brief,
+        context: dict,
+        bias_status: "BiasStatus | None" = None,
+        *,
+        instrument: str = "",
+    ) -> dict:
         """Build the signal candidate from the mechanical directive. No LLM.
 
         The mechanical counterpart of ``_parse_signal_response`` — it returns the
@@ -3779,9 +3867,12 @@ class AIOrchestrator:
         producers apart.
 
         Declines, each recorded as its own gate rather than folded together:
-          * no directive, or one that failed to parse → ``MECH_NO_DIRECTIVE``.
-            A malformed directive is NOT read as "no setup" — that would report
-            a broken synthesizer as a quiet market.
+          * no directive, one that failed to parse, or a conviction outside the
+            STRONG/MODERATE/WEAK/WAIT vocabulary → ``MECH_NO_DIRECTIVE``. A
+            broken directive is NOT read as "no setup" — that would report a
+            failed synthesizer as a quiet market.
+          * the directive's premise no longer holds → ``MECH_BIAS_INVALID``.
+          * a live same-direction position → ``MECH_POSITION_OPEN``.
           * a non-directional bias or a WAIT conviction → ``MECH_WAIT``.
           * no placeable stop → ``NO_MECHANICAL_STOP``, the same gate and the
             same reasoning as the LLM path (``signals.geometry``).
@@ -3790,6 +3881,12 @@ class AIOrchestrator:
         directive always states a conviction, so a WEAK→LOW candidate is a
         DELIBERATE low-tier call and the LOW-broadcast gate should treat it as
         one. It is never the parser's "field was missing" default.
+
+        ``bias_status`` and ``instrument`` carry the two checks the micro used to
+        make on this path and nothing replaced (council #5, #2). Both default to
+        the inert value so a direct unit construction still works, but the live
+        caller passes both — a decline that depends on an argument nobody supplies
+        is not a gate.
         """
         raw = getattr(parsed_brief, "raw", None) or ""
         signal = {
@@ -3810,10 +3907,72 @@ class AIOrchestrator:
             return signal
 
         bias = (parsed_brief.bias or "").upper()
-        tier = self._CONVICTION_TIER.get((parsed_brief.conviction or "").upper())
+        conviction = (parsed_brief.conviction or "").upper()
+        # An out-of-vocabulary conviction is a BROKEN directive, not a quiet
+        # market: ``parse_brief_directive`` warns on one but passes it through
+        # verbatim, so it reaches here as an unmapped token. Folding it into
+        # MECH_WAIT is what the docstring above forbids, one line up from where
+        # it says so (council #20).
+        if conviction not in CONVICTION_VOCABULARY:
+            signal["failed_gate"] = _MECH_NO_DIRECTIVE_GATE
+            logger.warning(
+                "Mech candidate: conviction %r is outside the vocabulary — the "
+                "synthesizer is broken, declining as NO_DIRECTIVE not as WAIT",
+                parsed_brief.conviction,
+            )
+            return signal
+
+        # The premise. ``bias_status`` is evaluated against the LIVE context every
+        # cycle, so it — not the frozen directive — is what knows whether the
+        # invalidation trigger has fired. Checked BEFORE the direction gate: a
+        # flipped bias must not emit in the directive's stale direction, and
+        # emission's own E3 branch for this is unreachable here by construction.
+        status = getattr(bias_status, "status", "HOLDS") or "HOLDS"
+        if status != "HOLDS":
+            signal["failed_gate"] = _MECH_BIAS_INVALID_GATE
+            logger.info(
+                "Mech candidate declined: bias %s (%s) — the directive's premise "
+                "no longer holds",
+                status,
+                getattr(bias_status, "fired_trigger", None),
+            )
+            return signal
+
+        tier = self._CONVICTION_TIER.get(conviction)
         if bias not in ("LONG", "SHORT") or tier is None:
             signal["failed_gate"] = _MECH_WAIT_GATE
             return signal
+
+        # One directive produces one trade, not one per slot. Read through
+        # ``_select_active_position`` rather than the reversal-surfacing renderer
+        # so this gate does NOT inherit an unrelated feature flag.
+        open_position = self._select_active_position(instrument) if instrument else None
+        if open_position is not None:
+            open_side = open_position.get("signal_type")
+            if open_side == bias:
+                signal["failed_gate"] = _MECH_POSITION_OPEN_GATE
+                logger.info(
+                    "Mech candidate declined: a %s position on %s is already live "
+                    "(signal_id=%s) — the directive that produced it is still the "
+                    "one in force",
+                    bias,
+                    instrument,
+                    open_position.get("id"),
+                )
+                return signal
+            # The opposite side is a REVERSAL, and the mechanical producer has no
+            # reversal logic — the <active_position> block that carried it is
+            # consumed only by the micro prompt. Emitted anyway (declining would
+            # strand the live position with no counter-signal), but never silently.
+            logger.warning(
+                "Mech candidate is OPPOSITE a live %s position on %s (signal_id=%s) "
+                "— emitting as a fresh %s with no reversal labelling; the P5 "
+                "reversal path is micro-only",
+                open_side,
+                instrument,
+                open_position.get("id"),
+                bias,
+            )
 
         signal["signal_type"] = bias
         signal["confidence"] = tier

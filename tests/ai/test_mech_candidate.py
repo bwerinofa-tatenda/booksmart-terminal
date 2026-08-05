@@ -29,7 +29,7 @@ import pytest
 from booksmart.ai.orchestrator import AIOrchestrator, BriefGenerationResult
 from booksmart.ai.providers import AIResponse, ProviderManager
 from booksmart.core.event_bus import EventBus
-from booksmart.signals.bias_tracker import parse_brief_directive
+from booksmart.signals.bias_tracker import BiasStatus, parse_brief_directive
 from booksmart.signals.construction import locked_construction_params
 
 GC = locked_construction_params("GC")
@@ -123,6 +123,21 @@ def _brief(*, bias="LONG", conviction="STRONG", regime="CONTINUATION"):
     return parsed
 
 
+def _live_position(side: str, *, instrument: str = "GCZ6:COMEX") -> dict:
+    """An ACTIVE directional signal with an unhit target — what ``_active_signals``
+    holds and what ``_select_active_position`` counts as a LIVE position."""
+    return {
+        "id": "sig-1",
+        "instrument": instrument,
+        "signal_type": side,
+        "status": "ACTIVE",
+        "entry_price": 2000.0,
+        "stop_loss": 1995.0,
+        "timestamp": "2026-08-04T12:00:00+00:00",
+        "targets": [{"label": "T1", "price": 2010.0, "hit": False}],
+    }
+
+
 def _ctx(last_price: float = 2000.0, *, levels: bool = True) -> dict:
     """A signal context shaped like the live one: price NESTED under delta."""
     ctx: dict = {"instrument": "GCZ6:COMEX", "delta": {"last_price": last_price}}
@@ -163,6 +178,7 @@ def test_a_candidate_is_produced_with_the_llm_chain_dead(_init_bd, monkeypatch):
             "GCZ6:COMEX",
             macro_brief_override=(parsed.raw, parsed),
             ctx_override=_ctx(),
+            brief_producer="mech",
         )
     )
 
@@ -177,7 +193,12 @@ def test_a_candidate_is_produced_with_the_llm_chain_dead(_init_bd, monkeypatch):
 
 
 def test_the_switch_off_leaves_the_micro_as_the_producer(_init_bd, monkeypatch):
-    """Inverse of the above — otherwise "no Signal call" could be passing vacuously."""
+    """Inverse of the above — otherwise "no Signal call" could be passing vacuously.
+
+    Handed a MECHANICALLY-produced directive, so the only difference from the
+    test above is the switch: provenance alone must not activate the producer
+    any more than the flag alone may (see the council #3 pair below).
+    """
     o = _orchestrator(mech_candidate_enabled=False)
     calls = _llm_call_recorder(o, monkeypatch)
 
@@ -187,6 +208,7 @@ def test_the_switch_off_leaves_the_micro_as_the_producer(_init_bd, monkeypatch):
             "GCZ6:COMEX",
             macro_brief_override=(parsed.raw, parsed),
             ctx_override=_ctx(),
+            brief_producer="mech",
         )
     )
 
@@ -302,12 +324,12 @@ def test_the_veto_does_not_audit_a_mechanical_candidate(_init_bd, monkeypatch):
             "GCZ6:COMEX",
             macro_brief_override=(parsed.raw, parsed),
             ctx_override=_ctx(),
+            brief_producer="mech",
         )
     )
 
     assert signal["signal_type"] == "LONG", "not a directional signal — vacuous"
     assert "Veto" not in calls
-    assert o._veto_active is False
 
 
 def test_the_veto_still_audits_an_llm_candidate(_init_bd, monkeypatch):
@@ -331,20 +353,247 @@ def test_the_veto_still_audits_an_llm_candidate(_init_bd, monkeypatch):
     )
 
     assert calls == ["Signal", "Veto"]
-    assert o._veto_active is True
 
 
-def test_the_retired_veto_releases_its_slot_reserve():
-    """The budget reserve follows the gate, or it starves a chain for nothing.
+def test_the_veto_still_audits_an_llm_directive_under_the_mech_flag(
+    _init_bd, monkeypatch
+):
+    """Council #3, the load-bearing case: the FLAG is not the producer.
 
-    ``_veto_reserve_seconds`` holds a quarter of the slot back so the veto chain
-    can still run. Held under the mechanical producer it would shorten a slot for
-    a call that is never made — the same reasoning the ``signal_veto_enabled``
-    branch already carries.
+    ``mech_candidate_enabled`` says the mechanical producer is switched on. It
+    says nothing about who wrote the ``<brief_directive>`` in hand — the brain
+    emits the same schema through the same parser, and a repaired directive is
+    LLM-authored too. Keyed on the flag alone, this cycle would emit an LLM
+    signal stamped ``provider="mech"`` with the veto retired off it.
+
+    So: same flag as the retirement test above, provenance ``"llm"``, and the
+    cycle must fall all the way through to the micro AND its veto.
+    """
+    o = _orchestrator(mech_candidate_enabled=True)
+    calls = _llm_call_recorder(
+        o, monkeypatch, reply="SIGNAL TYPE: LONG\nCONFIDENCE: HIGH"
+    )
+
+    parsed = _brief(bias="LONG", conviction="STRONG")
+    asyncio.run(
+        o.generate_signal(
+            "GCZ6:COMEX",
+            macro_brief_override=(parsed.raw, parsed),
+            ctx_override=_ctx(),
+            brief_producer="llm",
+        )
+    )
+
+    assert calls == ["Signal", "Veto"]
+
+
+def test_an_unstamped_directive_is_treated_as_the_brains(_init_bd, monkeypatch):
+    """A caller that supplies no provenance must not be READ as mechanical.
+
+    The default has to fail towards the LLM path, because that is the one that
+    keeps its guarantees (the veto, the micro's own confirmation). Defaulting
+    the other way would silently re-open council #3 for every call site that is
+    added later and forgets the kwarg.
+    """
+    o = _orchestrator(mech_candidate_enabled=True)
+    calls = _llm_call_recorder(o, monkeypatch)
+
+    parsed = _brief(bias="LONG", conviction="STRONG")
+    asyncio.run(
+        o.generate_signal(
+            "GCZ6:COMEX",
+            macro_brief_override=(parsed.raw, parsed),
+            ctx_override=_ctx(),
+        )
+    )
+
+    assert calls == ["Signal"]
+
+
+def test_the_veto_reserve_is_held_whenever_the_veto_is_switched_on():
+    """The reserve is keyed on the SWITCH, not on the per-cycle retirement.
+
+    Revises D17 (council #3). ``_veto_reserve_seconds`` is consumed inside
+    ``_generate_text_with_fallback``, which is staked out BEFORE the directive's
+    provenance is known — and under ``mech_candidate_enabled`` an LLM-authored
+    directive still falls through to the micro and the veto (the test above).
+    Releasing the reserve on the flag would starve exactly those cycles. The
+    asymmetry is deliberate and cheap: over-reserving costs a mechanical cycle
+    nothing, because it makes no LLM call to be shortened.
     """
     llm = _orchestrator(mech_candidate_enabled=False)
     mech = _orchestrator(mech_candidate_enabled=True)
     llm._llm_slot_budget_seconds = mech._llm_slot_budget_seconds = 480.0
 
-    assert llm._veto_reserve_seconds() > 0.0
-    assert mech._veto_reserve_seconds() == 0.0
+    assert llm._veto_reserve_seconds() == mech._veto_reserve_seconds() > 0.0
+
+    # ...and it is still the veto switch that releases it — pin that the equality
+    # above is not passing because the reserve ignores everything.
+    off = _orchestrator(mech_candidate_enabled=True)
+    off._signal_veto_enabled = False
+    off._llm_slot_budget_seconds = 480.0
+    assert off._veto_reserve_seconds() == 0.0
+
+
+# ── Council #5 — the premise is re-checked against the live context ───────────
+
+
+def test_an_invalidated_bias_declines_rather_than_emitting_the_stale_side():
+    """The directive is FROZEN at cycle start; ``bias_status`` is live.
+
+    On the micro path GATE 1 read ``<bias_status>`` and the LLM was expected to
+    stand down; the mechanical producer reads the directive alone, so an
+    invalidation that fired mid-cycle would emit in the dead direction. The
+    emission layer's own E3 branch cannot save it — that branch compares the
+    signal against the bias and is unreachable when the two are the same object
+    by construction.
+    """
+    o = _orchestrator()
+    signal = o._build_mech_candidate(
+        _brief(bias="LONG", conviction="STRONG"),
+        _ctx(),
+        BiasStatus("FLIPPED", "SHORT", _INV),
+    )
+    assert signal["signal_type"] == "NO_SIGNAL"
+    assert signal["failed_gate"] == "MECH_BIAS_INVALID"
+
+
+def test_a_holding_bias_is_not_treated_as_an_invalidation():
+    """Inverse — otherwise the gate above could be declining everything."""
+    o = _orchestrator()
+    signal = o._build_mech_candidate(
+        _brief(bias="LONG", conviction="STRONG"),
+        _ctx(),
+        BiasStatus("HOLDS", None, None),
+    )
+    assert signal["signal_type"] == "LONG"
+
+
+def test_the_live_cycle_passes_the_bias_status_it_already_computed(
+    _init_bd, monkeypatch
+):
+    """F12: the gate is wired, not merely present.
+
+    ``bias_status`` defaults to None (= HOLDS) so a direct unit construction
+    still works — which means the two tests above would pass unchanged if the
+    production call site never supplied it. This one runs the whole cycle with a
+    tracker that says INVALIDATED and pins that the candidate declined.
+    """
+    o = _orchestrator(mech_candidate_enabled=True)
+    calls = _llm_call_recorder(o, monkeypatch)
+    # Patched on the TRACKER, not on ``_active_bias_tracker`` — the selector is
+    # part of the wiring under test.
+    monkeypatch.setattr(
+        o._bias_tracker,
+        "evaluate",
+        lambda *a, **k: BiasStatus("INVALIDATED_AMBIGUOUS", None, _INV),
+    )
+
+    parsed = _brief(bias="LONG", conviction="STRONG")
+    signal = asyncio.run(
+        o.generate_signal(
+            "GCZ6:COMEX",
+            macro_brief_override=(parsed.raw, parsed),
+            ctx_override=_ctx(),
+            brief_producer="mech",
+        )
+    )
+
+    assert calls == [], "the mechanical producer still ran, so the gate is the one under test"
+    assert signal is None or signal.get("signal_type") == "NO_SIGNAL"
+
+
+# ── Council #2 — one directive produces one trade, not one per slot ──────────
+
+
+def test_a_live_same_side_position_declines_the_next_slot():
+    """Nothing between the directive and the emit is per-trade.
+
+    The directive is regenerated on the killzone cadence and re-read every slot,
+    so a HOLDS LONG re-produces the same LONG until the bias flips — the micro's
+    ``<active_position>`` block was the only thing that saw the open trade, and
+    it is consumed by a prompt that no longer runs.
+    """
+    o = _orchestrator()
+    o._active_signals["s1"] = _live_position("LONG")
+    signal = o._build_mech_candidate(
+        _brief(bias="LONG"), _ctx(), None, instrument="GCZ6:COMEX"
+    )
+    assert signal["signal_type"] == "NO_SIGNAL"
+    assert signal["failed_gate"] == "MECH_POSITION_OPEN"
+
+
+def test_an_opposite_position_does_not_block_the_reversal():
+    """Declining here would strand the live position with no counter-signal.
+
+    Emitted, but the orchestrator logs that it carries no reversal labelling —
+    the P5 reversal path lives in the micro prompt and the mechanical producer
+    has no replacement for it.
+    """
+    o = _orchestrator()
+    o._active_signals["s1"] = _live_position("SHORT")
+    signal = o._build_mech_candidate(
+        _brief(bias="LONG"), _ctx(), None, instrument="GCZ6:COMEX"
+    )
+    assert signal["signal_type"] == "LONG"
+
+
+def test_a_closed_position_does_not_block_the_next_trade():
+    """A fully-hit ladder is a completed trade, not a live one.
+
+    Same exclusion ``_select_active_position`` already applies for reversal
+    surfacing — reading it any other way would freeze the product after its
+    first winning trade of the session.
+    """
+    o = _orchestrator()
+    closed = _live_position("LONG")
+    for t in closed["targets"]:
+        t["hit"] = True
+    o._active_signals["s1"] = closed
+    signal = o._build_mech_candidate(
+        _brief(bias="LONG"), _ctx(), None, instrument="GCZ6:COMEX"
+    )
+    assert signal["signal_type"] == "LONG"
+
+
+def test_the_live_cycle_passes_the_instrument_to_the_position_gate(
+    _init_bd, monkeypatch
+):
+    """F12 again: ``instrument`` defaults to "" and "" selects nothing.
+
+    A decline that depends on an argument nobody supplies is not a gate, so the
+    three tests above are only worth their assertions if the production call
+    site threads the instrument through. This runs the cycle to prove it does.
+    """
+    o = _orchestrator(mech_candidate_enabled=True)
+    calls = _llm_call_recorder(o, monkeypatch)
+    o._active_signals["s1"] = _live_position("LONG")
+
+    parsed = _brief(bias="LONG", conviction="STRONG")
+    signal = asyncio.run(
+        o.generate_signal(
+            "GCZ6:COMEX",
+            macro_brief_override=(parsed.raw, parsed),
+            ctx_override=_ctx(),
+            brief_producer="mech",
+        )
+    )
+
+    assert calls == []
+    assert signal is None or signal.get("signal_type") == "NO_SIGNAL"
+
+
+# ── Council #20 — a broken conviction is a broken synthesizer ────────────────
+
+
+def test_an_out_of_vocabulary_conviction_is_not_reported_as_a_quiet_market():
+    """``parse_brief_directive`` WARNS on an unknown conviction and passes it on.
+
+    So it arrives here as an unmapped token. Folding it into MECH_WAIT would
+    report a broken synthesizer as "no setup" — the same misreading the
+    malformed-directive gate exists to prevent, one field further in.
+    """
+    o = _orchestrator()
+    signal = o._build_mech_candidate(_brief(conviction="VERY_STRONG"), _ctx())
+    assert signal["signal_type"] == "NO_SIGNAL"
+    assert signal["failed_gate"] == "MECH_NO_DIRECTIVE"

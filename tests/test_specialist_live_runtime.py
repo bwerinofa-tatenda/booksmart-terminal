@@ -347,3 +347,75 @@ def test_live_specialist_bias_rejects_malformed_directive():
     )
 
     assert _live_specialist_bias_is_current(malformed_snapshot, now) is False
+
+
+# ── Council #3 / F12 — the live loop threads the provenance stamp ────────────
+
+
+def _generate_signal_calls_in_main() -> list:
+    """Every ``orchestrator.generate_signal(...)`` call in ``main.py``, as AST."""
+    import ast
+    import inspect
+
+    import booksmart.main as main_module
+
+    tree = ast.parse(inspect.getsource(main_module))
+    return [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "generate_signal"
+    ]
+
+
+def test_the_live_loop_passes_the_snapshots_producer_to_the_signal_call():
+    """A stamp nobody passes is not a gate.
+
+    ``generate_signal``'s ``brief_producer`` defaults to None = "not mechanical",
+    which is the right default but makes the omission SILENT: the loop would run
+    forever, the mechanical producer would never engage, and the only evidence
+    would be a WARNING line. The council found exactly this shape twice already
+    (``mech_findings`` wired once in src and never asserted; ``instrument``
+    defaulting to a value that selects nothing).
+
+    This is a source-level assertion, and it is worth being plain about what that
+    buys: it proves the kwarg is WRITTEN at the call that supplies the override,
+    not that the value flowing through it is correct. The value is pinned in
+    ``tests/ai/test_mech_directive_wiring.py`` (the stamp) and
+    ``tests/ai/test_mech_candidate.py`` (what generate_signal does with it); the
+    live loop itself stands up a DB, NATS and a bot, so its wiring is checked
+    here rather than not at all.
+    """
+    import ast
+
+    calls = _generate_signal_calls_in_main()
+    assert calls, "no generate_signal call found in main.py — the parse is wrong"
+
+    overriding = [
+        c
+        for c in calls
+        if any(k.arg == "macro_brief_override" for k in c.keywords)
+    ]
+    assert len(overriding) == 1, (
+        "expected exactly one call that supplies a brief override; a new one "
+        "needs its own provenance stamp"
+    )
+    stamps = [k for k in overriding[0].keywords if k.arg == "brief_producer"]
+    assert stamps, "the live loop supplies a directive but not who wrote it"
+    # ...and it is the SNAPSHOT's stamp, not a literal.
+    value = stamps[0].value
+    assert isinstance(value, ast.Attribute) and value.attr == "producer", (
+        "brief_producer must carry the snapshot's stamp, not a hardcoded value"
+    )
+
+
+def test_a_snapshot_defaults_to_the_brain_as_its_producer():
+    """The dataclass default has to fail towards the LLM path.
+
+    Every snapshot constructed without an explicit stamp — including the ones in
+    this file — must read as the brain's, so a construction site added later and
+    left unstamped cannot switch the mechanical producer on by omission.
+    """
+    snapshot = _snapshot(datetime(2026, 6, 17, 9, 45, tzinfo=timezone.utc))
+    assert snapshot.producer == "llm"

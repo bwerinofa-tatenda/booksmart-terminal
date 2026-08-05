@@ -280,7 +280,7 @@ _DIRECTIVE_BLOCK_RE = re.compile(
 # The conviction vocabulary — the §1.4 tier table in skills/*/market_macro.md, the
 # same four tokens ai/mech_directive.py emits and signals/repository._CONVICTION_TIER
 # orders. Used to WARN on drift, never to reject: see parse_brief_directive.
-_CONVICTION_VOCABULARY = frozenset({"STRONG", "MODERATE", "WEAK", "WAIT"})
+CONVICTION_VOCABULARY = frozenset({"STRONG", "MODERATE", "WEAK", "WAIT"})
 _ALT_LINE_RE = re.compile(
     r"bias:\s*(?P<bias>LONG|SHORT|NEUTRAL)\s*;\s*"
     r"p:\s*(?P<p>[0-9]*\.?[0-9]+)\s*;\s*"
@@ -355,7 +355,7 @@ def parse_brief_directive(brief_text: str | None) -> ParsedBrief | None:
         # MetricsRegistry in reach (the registry is constructed in main.py and injected
         # into MonitoringService), and threading one in for a token check would cost
         # more than it buys.
-        if parsed.conviction not in _CONVICTION_VOCABULARY:
+        if parsed.conviction not in CONVICTION_VOCABULARY:
             logger.warning(
                 "brief_directive conviction %r is outside the STRONG/MODERATE/WEAK/WAIT "
                 "vocabulary — passed through verbatim, so every conviction-keyed lookup "

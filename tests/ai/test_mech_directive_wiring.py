@@ -443,6 +443,69 @@ async def test_shadow_leaves_brain_brief_bytes_identical_to_llm(_init_bd):
     assert rows[0].cycle_id == shadow_build.snapshot.cycle_id
 
 
+# ── Council #3: the snapshot carries WHO wrote the directive ─────────────────
+#
+# The flag says the mechanical producer is switched on; it says nothing about who
+# wrote the ``<brief_directive>`` actually in hand. These pin the stamp that the
+# signal path keys its retirement decisions off.
+
+
+async def test_the_snapshot_stamps_the_synthesizer_as_the_producer(_init_bd):
+    """``mech`` mode, no repair — the directive IS the synthesizer's."""
+    orch = _specialist("mech", _code_dims())
+
+    build = await _run_bias_cycle(orch)
+    assert build is not None
+    assert build.snapshot.producer == "mech"
+    # And the snapshot is USABLE: the thing the live loop passes to generate_signal
+    # alongside the stamp is a parsed directive, not None.
+    assert build.snapshot.parsed_brief is not None
+    assert build.snapshot.parsed_brief.malformed is False
+    assert build.snapshot.brief_text
+
+
+async def test_the_snapshot_stamps_the_brain_in_shadow_mode(_init_bd):
+    """``shadow`` keeps the brain canonical, so the directive is the brain's.
+
+    Without this the stamp could be a constant "mech" and every test above would
+    still pass.
+    """
+    build = await _run_bias_cycle(_specialist("shadow", _code_dims()))
+    assert build is not None
+    assert build.snapshot.producer == "llm"
+
+
+async def test_a_repaired_directive_is_stamped_as_the_brains(_init_bd, monkeypatch):
+    """The sharpest case, and the one ``provider == "mech"`` alone gets wrong.
+
+    A repair re-prompts through ``generate_brief_result`` WITHOUT ``mech_override``
+    — it is a brain call — and its output REPLACES ``brief_result.content`` and
+    ``.parsed_brief``. What it does not replace is ``.provider``, which stays
+    "mech" from the original override. So a stamp keyed on the provider alone
+    would report an LLM-authored directive as mechanical, the signal path would
+    retire the veto off it, and the emission would be stamped ``provider="mech"``
+    end to end. The ``not directive_repaired`` conjunct is what prevents that.
+    """
+    from booksmart.ai import specialists as _specialists_pkg
+
+    async def _always_repaired(fusion, text, reprompt):
+        del fusion, reprompt
+        return _specialists_pkg.DirectiveValidation(
+            ok=True,
+            brain_count=None,
+            code_count=0,
+            repaired=True,
+            repaired_text=text,
+        )
+
+    monkeypatch.setattr(_specialists_pkg, "validate_directive", _always_repaired)
+
+    orch = _specialist("mech", _code_dims())
+    build = await _run_bias_cycle(orch)
+    assert build is not None
+    assert build.snapshot.producer == "llm"
+
+
 # ── Phase 4a: mech_dimensions findings swap ──────────────────────────────────
 #
 # The discriminating ctx below is ``{"volume_profile": {}}``: the panel fixture's

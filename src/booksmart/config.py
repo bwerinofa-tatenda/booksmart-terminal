@@ -6,7 +6,7 @@ from enum import Enum
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from pydantic import AliasChoices, Field, field_validator
+from pydantic import AliasChoices, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings
 
 if TYPE_CHECKING:
@@ -421,6 +421,46 @@ class AIConfig(BaseSettings):
                 f"AI_BRIEF_MODE must be one of {sorted(allowed)}, got {v!r}"
             )
         return v
+
+    @model_validator(mode="after")
+    def _validate_mech_combination(self) -> "AIConfig":
+        """Refuse the mech flag combinations that stamp LLM output as mechanical.
+
+        Council #8. Each of the three mech switches removes one LLM dependency,
+        and each was validated on its own — but they are set independently by
+        env, and the bad combinations are one edit away from the live config and
+        fail SILENTLY, producing signals labelled ``provider='mech'`` that an LLM
+        actually decided. Refusing at construction is the only place this can be
+        caught before it reaches an emission, because none of the three flags is
+        visible from the others at their use sites (``mech_dimensions_enabled``
+        is wired to the specialist orchestrator, ``mech_candidate_enabled`` to
+        the prod one).
+
+        Both rules guard the SAME failure: a candidate built by the mechanical
+        rules from inputs an LLM supplied, emitted with the micro skipped and the
+        veto retired. Provenance stamping (see ``_build_mech_candidate``) is the
+        runtime backstop; this is the one that stops the container starting.
+        """
+        if not self.mech_candidate_enabled:
+            return self
+        if self.brief_mode not in {"mech", "mech_shadow"}:
+            raise ValueError(
+                "AI_MECH_CANDIDATE_ENABLED requires AI_BRIEF_MODE in "
+                f"{{mech, mech_shadow}}, got {self.brief_mode!r}. In "
+                f"{self.brief_mode!r} the synthesizer's directive is withheld and "
+                "the BRAIN LLM writes the <brief_directive> the candidate would "
+                "then be built from — a signal an LLM decided, stamped 'mech', "
+                "with the micro skipped and the veto retired."
+            )
+        if not self.mech_dimensions_enabled:
+            raise ValueError(
+                "AI_MECH_CANDIDATE_ENABLED requires AI_MECH_DIMENSIONS_ENABLED. "
+                "Without it the directive is mechanical only in its RULES: every "
+                "rule is a predicate over the LLM panel's findings, so the "
+                "candidate's direction and conviction still come from the model "
+                "chain the switch claims to have removed."
+            )
+        return self
 
 
 class TelegramConfig(BaseSettings):
