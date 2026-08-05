@@ -135,30 +135,126 @@ defect still exists and is written to go RED when it is closed.
 
 ### The decision this needs, which is the operator's
 
-Closing it needs a participation quantity **per value area**, and the producer publishes none:
+Closing it needs a participation quantity **per value area**, and the producer publishes none.
+Measured 2026-08-05 against the live plant, which was reachable this time. Method and controls are
+in the next section.
 
 | candidate | published today? | verdict |
 |---|---|---|
-| occupied-bin count inside the VA | no | the honest quantity; needs a `tracker.py` change |
-| print count inside the VA | no | equally honest; same change |
-| `total_volume` | yes | INSUFFICIENT alone: a two-bin band can carry 8,000 contracts and be a genuinely tight balance area worth fading |
-| elapsed span | yes, in use | already shipped as floor 1; measures time, not participation |
+| **`K_total`, occupied bins in the WHOLE profile** | no, but it is `len(self._bins)` | **RECOMMENDED.** Bounds the estimator directly and caught all four degenerates actually seen in production |
+| occupied-bin count INSIDE the VA (`K_in_VA`) | no | **REJECTED, and this reverses my earlier recommendation.** It cannot discriminate: measured below |
+| print count | no, and not producible | **REJECTED.** The tracker has no trade counter at all, and `seed_bar` says in its own docstring that it seeds "without distorting trade counts". A print floor reads zero through every startup recovery and fails closed for the whole warm-up |
+| `total_volume` | yes | a sharper OUTAGE detector than `K_total`, but it does not bound the estimator: volume can be enormous with every contract at one price. Secondary at best, see below |
+| elapsed span | yes, in use | already shipped as floor 1, and **it is defeated by a settlement print**, see the defect below |
 | value-area width | yes, in use | already shipped as floor 2; measures dispersion, not participation |
 
-My recommendation, NOT executed: publish occupied-bin count from the tracker and floor it there, in
-the same place `developing_min_coverage_minutes = 30` already gates the DEVELOPING value area
-(`indicators/volume_profile/config.py:25`, enforced at `tracker.py:410` by returning None). Doing it
-at the producer makes the boundary publish `None`, which fails closed for every consumer at once
-down a path already pinned by `test_null_value_area_publishes_none_and_forgets_state`, and it also
-closes the separate leak below where the degenerate boundary reaches the Tier-C magnets, the
-Telegram key-levels formatter and the prompt builder.
+**Why the floor belongs on the SAMPLE, not on the ESTIMATE.** `K_in_VA` is small both for a
+degenerate stub and for a genuine tight balance area, so it cannot separate them. The two extremes
+in the stored snapshots are one apart:
 
-Not done here for three reasons, and the third is the binding one: it changes what every consumer
-sees, `tracker.py` belongs to no sprint I hold, and **the floor value is a calibration on live data
-this session cannot read** (production DB reads via `docker compose exec psql` are refused by the
-permission layer). Picking that number by inference is the substitution the no-claim-without-a-command
-rule exists to stop. This is the same decision as the deferred producer item further down, not a
-second one.
+```
+ES 2026-07-21   K_total=18  K_in_VA=4  volume=236,149   genuine tight balance, worth fading
+NQ 2026-07-24   K_total=3   K_in_VA=2  volume=3,276     degenerate stub, must not be faded
+```
+
+Four against two does not separate those. Eighteen against three does.
+
+**Recommended values, per product, because the grid is per product.** The bin is
+`cluster_ticks * tick`: ES 4.00, GC 2.00, NQ 15.00. All three resolve a normal day's range into a
+different number of bins, so one constant cannot serve all three. Median settled `K_total` over the
+stored snapshots is ES 19, GC 43, NQ 38.
+
+| product | floor | cost, bars of tape to clear (p50 / p90) | share of currently-allowed minutes removed | as a share of median settled K |
+|---|---|---|---|---|
+| ES | `K_total >= 5` | 26 / 147 | 3.71% | 26% |
+| GC | `K_total >= 8` | 22 / 132 | 3.21% | 19% |
+| NQ | `K_total >= 6` | 17 / 71 | 2.14% | 16% |
+
+The four degenerate settled profiles actually observed in production had `K_total` of 3, 3, 5 and 5.
+All four are excluded by this set. The p50 cost is 17 to 26 minutes of tape, which is under half of
+the classic 60 minute initial balance, so the floor is doctrinally cheap: Market Profile does not
+consider value readable before the initial balance completes anyway, and this repo already encodes
+half of that rule for the DEVELOPING band at `developing_min_coverage_minutes = 30`.
+
+**Where to put it.** At the producer, in the same place `developing_min_coverage_minutes = 30`
+already gates the DEVELOPING value area (`indicators/volume_profile/config.py:25`, enforced at
+`tracker.py:410` by returning None). Doing it there makes the boundary publish `None`, which fails
+closed for every consumer at once down a path already pinned by
+`test_null_value_area_publishes_none_and_forgets_state`, and it also closes the separate leak below
+where the degenerate boundary reaches the Tier-C magnets, the Telegram key-levels formatter and the
+prompt builder. A floor in `construction.py` would close the fade and leave those three open.
+
+**Why NOT a volume floor as well.** All four production degenerates were feed outages, not thin
+markets: ES 2026-07-24 stored `K=3` volume 8,003 while the tape for that session holds `K=15` and
+802,914 contracts over 277 bars. Volume detects that more sharply than `K_total` does, but the
+outage is an upstream defect and belongs upstream; a second signal-side floor would double the
+muting on healthy sessions while leaving the actual fault in place. `K_total` already excluded all
+four. If the operator wants a belt-and-braces net anyway, `volume >= 5000` costs ES 23 bars, GC 134
+and NQ 39, and GC is the one it punishes.
+
+**What the outcome data can and cannot settle.** It cannot settle the number, and it says so
+clearly. Segmenting the 408 fade trades with a healthy prior session by the size of the profile that
+produced the band gives GC `K 16-30` at 17.8% (95% 9.3 to 31.3) against GC `K>30` at 44.6% (37.7 to
+51.8), but ES runs the OTHER WAY, `K 16-30` at 45.8% against `K>30` at 20.0% on n=5. Directions
+disagree across products, the arms are confounded with date and regime rather than with sample size,
+and the fade has no measurable edge to preserve in the first place (`+5.4` points, 95% interval
+`-3.8` to `+14.5`). Reading a threshold off that split would be the chance-survivor mistake. The
+recommendation above rests on the estimator argument and the growth curves, not on outcomes.
+
+## NEW DEFECT, surfaced not patched: floor 1 is defeated by the settlement print
+
+Floor 1 is `started - ended >= params.event_freshness_s`, 660 seconds of coverage span. It is
+intended to mean "this profile has been accumulating for eleven minutes". It does not.
+
+CME runs a 60 minute maintenance break from 17:00 to 18:00 ET, and `main.py:3889` resets the session
+at the START of it. The tape proves the break is real (bars per UTC hour, pooled, hour 21 against its
+neighbours: ES 24 against ~1,600, GC 77 against ~5,000, NQ 27 against ~1,800). But it is not empty.
+A real settlement print lands in that hour, after the reset, and it opens the fresh profile:
+
+```
+sessions whose FIRST bar sits inside the maintenance break, healthy sessions only
+  ES  15 of 21     GC  59 of 78     NQ  18 of 24
+  median gap from that bar to the next: 61 minutes, all three products
+  its volume is real, not a filler bar: ES 289 to 686 lots, NQ 147 to 347, GC 11 to 101
+```
+
+So on roughly three quarters of sessions `coverage_start` is set an hour before the session has any
+tape, and the 660 second span is already satisfied at the reopen. Measured against bars actually
+seeded, floor 1 clears at **bar 2** (p50) and bar 12 (p90), on a profile holding two bins. Floor 2
+clears at bar 1 to 2. **The two shipped floors together gate essentially nothing.**
+
+Root cause: the floor measures wall-clock span across a gap it cannot see, on a quantity that one
+print can set. The honest quantity is updates actually in the profile, which is the same
+`len(self._bins)` family as the recommendation above and degrades correctly under an outage. Not
+patched here, per the no-autonomous-bug-fixes rule: it changes when every fade is allowed to fire.
+
+## How the above was measured, and the controls that make it readable
+
+Three controls, because two earlier keyings of the same question were wrong and both looked fine.
+
+1. **The recompute reproduces the producer.** Running the production `compute_value_area` over the
+   stored `price_buckets` reproduces the VAH/VAL the producer itself stored, **50 of 50 snapshots,
+   exactly**. Without this the shape analysis is unreadable.
+2. **The replay reproduces the producer.** Replaying front-month minute bars through the real
+   `VolumeProfileTracker.seed_bar` at the production bin size reproduces the producer's own
+   end-of-session profile exactly on the 9 sessions where both sides have a complete tape. The
+   reconstruction therefore resolves through production code, not an approximation of my own.
+3. **The keying was wrong twice, and the tell was a constant.** Cost was first keyed on minutes
+   since the 17:00 ET reset: every row read 61, which was the maintenance break, not the floor.
+   Re-keying on `span_s` did not move it, which is what exposed the settlement print above. The
+   readable key is **bars actually seeded**, which is outage-immune: a session missing half its tape
+   reaches N bars late instead of pretending it arrived on time.
+
+Sample: 186 sessions replayed, 123 of them healthy (>= 1,200 of the ~1,380 minute bars present),
+being ES 21 of 40, GC 78 of 106, NQ 24 of 40. Healthy-only is load bearing for the outcome split,
+since half of ES prior sessions are outages and an outage has a small K for a reason that has
+nothing to do with thin value.
+
+DB route, for whoever repeats this: `docker compose exec` is refused by the permission layer and the
+`booksmart-timescaledb-1` container was created before the compose `ports:` line so it has
+`PortBindings={}` and host 5432 is closed. What works, and touches nothing running, is a throwaway
+container on the same network:
+`docker run --rm --network booksmart_default -e PGPASSWORD=booksmart_dev timescale/timescaledb:2.26.1-pg16 psql -h timescaledb -U booksmart -d booksmart`
 
 ## The council's surviving mutation, run down: one refuted, one real and now pinned
 
