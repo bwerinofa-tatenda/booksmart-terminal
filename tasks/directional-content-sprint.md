@@ -139,6 +139,15 @@ result. Resolving it needs first touch with a real stop at the real horizon.
   that travelled far up biases wide up-barriers upward, and the bias grows with the barrier. Use the
   week-level regression and read the intercept at zero return. This cost one confirmed claim on
   2026-08-05, recorded below.
+- **Score a setup against the day it was taken, not against a global baseline.** A setup that fires
+  more often on trending days inherits the trend's win rate and reads as skill. The comparator is a
+  random entry on the *same product on the same day*, same side, same barrier, same horizon, same
+  completeness gate, and the matched baseline is checked against an independently built one before
+  it is trusted. Added 2026-08-05: this turned a 26-point monotone result into nothing.
+- **Compute the chance-survivor expectation before reading the output, not after.** Count the cells
+  the query will produce, take each cell's standard error from its day count, and write down how
+  large a cell has to be to mean anything and how many that size noise will hand you. Doing this
+  afterwards is rationalising. Violated on 2026-08-05 in step 3, recorded rather than fixed quietly.
 
 ---
 
@@ -190,3 +199,43 @@ operator ruling above, no voiding condition. ES and NQ get no directional baseli
 
 **Tables left behind:** `research.ft_ls`, `research.ft_gcm6`, `research.wk_ret`, `research.wk_ls`,
 `research.ladder`, `research.ladder_long`, `research.ladder_wk`.
+
+---
+
+## Results, step 3: the value-area fade (complete, and it is a null)
+
+Full write-up in `docs/trader-manual/findings/value-area-fade-2026-08-05.md`. Registered as **C-087**
+(the measured null) and **C-088** (the lean, `REASONED`, carrying no number).
+
+**The headline.** The fade does not beat a coin-flip entry taken on the same day: excess **+5.4
+points (−3.8 to +14.5)** over 62 product-days and 355 trades. Every per-product and per-side cell
+covers zero. The balance proxy, sessions opening inside prior value, is the weakest of the three
+opening states at +3.1 (−9.1 to +15.4).
+
+**The structural fact, which is worth more than the null.** The fade's win rate tracks the day's own
+random rate: 67.0% against a dart's 69.8% on days that favoured the side, 53.8 against 49.5 on
+neutral days, 29.4 against 25.5 on days that fought it. **The fade reproduces the direction of the
+day rather than adding to it**, and the visual pattern is identical in all three rows. That is the
+operator's balance-versus-trend concern as a measurement, and it is why C-088 keeps its condition.
+
+**The fourth control that was not controlling, and this one is the sprint's most instructive.** The
+crossing ordinal looked like the best result here: raw pooled fade win rate by which departure of the
+day it was ran **63.9 / 56.9 / 47.1 / 39.8 / 24.4**, monotone across five bins, a 40-point spread,
+and it survived a time-of-day control (first crossing in the morning 63.3% against 41.6% for later
+morning ones). Against each day's own matched rate it collapses to **+16.2 / +5.0 / +0.8 / +0.3** and
+is gone by the second bin. What remains sits in ES and NQ cells of seven and eight days, while gold,
+holding fifteen days on the same cell, gives +19.9 ± 15.0 and a paired within-day test of 13 to 6
+(p ≈ 0.17). The pooled paired test looks strong at 26 to 10 (p ≈ 0.012) and does not decompose.
+
+Two earlier faults recurred and were caught: `research.ladder` is a sampled table at ~9 RTH anchors
+per day, so an `n_base >= 30` gate silently emptied the first control join and returned four blank
+result sets rather than an error. The replacement baseline was rebuilt to match the anchors exactly
+and checked against the ladder before use: pooled ES 44.0 / GC 45.5 / NQ 44.0 against 44.5 / 45.7 /
+43.9.
+
+**Not run, and the step's own verify condition is therefore not fully met:** the 30-minute, one-hour
+and two-hour horizons. Everything above is the three-hour result. They are a read off
+`research.va_fade` and do not need a rebuild.
+
+**Tables left behind:** `research.value_areas`, `research.va_fade`, `research.va_ord`,
+`research.day_base`, view `research.va_x`.
