@@ -375,3 +375,130 @@ it is that `_h5_select` ranks by distance from live and the excursion extreme is
 anchor on the outside-value side. That is the same distance doctrine ruling 3 accepted for
 `offered`, so it is ruled, but it is ruled on a measured 7.9% displacement ceiling rather than on
 the "shadow-only, additive" premise the build sheet claimed.
+
+## The session-reset defect: what it actually was, and the fix
+
+Operator authorized the fix on 2026-08-05 ("fix the session reset defect too"), and ruled the
+remaining open items to my recommendation.
+
+**My earlier statement of the mechanism was wrong and is corrected here.** I reported that
+`main.py:3949` calls `volume_profile.reset_session()` out of band from the context engine's
+`_excursion_onset`, "which nothing clears". `_excursion_onset` IS cleared: the reset empties the
+bins, `compute_value_area({})` returns `(None, None)`, and `_update_excursion_onset`'s first branch
+sets the state to None on a null boundary. That clearing is already pinned by
+`test_null_value_area_publishes_none_and_forgets_state`.
+
+**What the probe showed instead.** Real `VolumeProfileTracker`, real `ContextEngine`, real
+`build_construction_menu`, walking the 22:00 UTC boundary:
+
+```
+settled VA after session 1: [5294.0, 5295.0]
+1. poke high                 live=5298.0 side=above extreme=5298.0 fade=no
+2. retraced, pre-reset       live=5297.0 side=above extreme=5298.0 fade=YES SHORT stop=5298.25
+3. immediately after reset   VA=[None, None] side=None extreme=None fade=no
+4. one bin in the new session VA=[5297.0, 5297.0] live=5297.0 side=None fade=no
+5. retrace continues         VA=[5296.5, 5297.0] live=5296.5 side=None fade=no
+6. retrace continues further VA=[5295.5, 5297.0] live=5295.5 side=None fade=no
+7. price now below the new VA VA=[5295.5, 5297.0] live=5294.0 side=below extreme=5294.0 fade=no
+```
+
+Two faults, and they point opposite ways:
+
+1. **Fails closed.** The excursion the trigger was tracking is destroyed, and the new session's
+   value area is rebuilt UNDERNEATH the current price, so a poke that is genuinely still outside the
+   previous session's value reads as inside the new one. Row 3 to row 6.
+2. **Fails open.** The rebuilt value area is degenerate. Six prints produced a 1.00-wide band, and
+   the next tick out of it opens a new excursion at confidence 1.0, because
+   `confidence = 1.0 if width <= 0` and depth over a near-zero width otherwise. Row 7. A
+   full-confidence fade anchored on a boundary drawn by three trades.
+
+**Ruling (mine, under the operator's grant).** Fault 1 is CORRECT behaviour and is not fixed: after
+a session boundary there is no settled value area, so the fade legitimately has nothing to fade to.
+Carrying the old excursion across the boundary would anchor a trade on a value area that no longer
+exists, and `_fresh` would suppress the carried stamp within eleven minutes anyway.
+
+Fault 2 is the defect, and it is fixed in `_collect_value_edge_candidates`: the settled profile must
+span at least one `event_freshness_s` window (660s), read from the `coverage_start` / `coverage_end`
+pair the tracker already publishes and `reset_session` already clears. Fail closed on an absent,
+null, unparseable or inverted span, per Q6. No new configuration: `event_freshness_s` is reused, the
+same move the retrace floor makes with `entry_live_tolerance_ticks`.
+
+The SPAN is gated, not the age of `coverage_end`. Gating on the end would dark the fade exactly when
+the tick feed goes dark, which is 26 to 32% of ES/NQ slots and is the state this source deliberately
+still serves through its heatmap leg. Pinned by
+`test_the_maturity_gate_is_not_a_second_freshness_check_on_the_onset`.
+
+**Known consequence, stated not discovered later:** the fade cannot fire in the first eleven minutes
+after a session reset or after a reconnect wipes the profile (`main.py:5264` onward). That is a
+deliberate cost, paid to stop full-confidence signals anchored on three prints.
+
+**Blast radius.** The gate lives inside the fade's own collector. `RECIPE_VP_EDGE`'s other producer,
+`VALUE_REJECT_CONFIRMED`, is flag-dead in all three containers, so the fade is the only live
+consumer of the settled value-area boundaries in construction and nothing else changes.
+
+**Pins.** Red before green: seven tests written first and shown failing for the stated reason, then
+the gate. `test_a_value_area_younger_than_one_freshness_window_proposes_nothing` (659s declines,
+660s is offered), `test_unusable_coverage_proposes_nothing_and_never_blanks_the_menu` (six
+fail-closed shapes), the not-a-freshness-check control, and
+`test_the_value_area_rebuilt_after_a_session_reset_proposes_nothing`, which drives the whole
+boundary through the real tracker and engine with the mature-span arm as its positive control.
+
+Mutation campaign, all five killed: gate removed, any positive span passes, age of `coverage_end`
+instead of the span, fails open on absent coverage, freshness halved.
+
+## Rulings 7 to 9: the items the operator delegated on 2026-08-05
+
+"ill go with your recommendations for the open items." Taken as a grant to decide and record, per the
+autonomy rule, not as a grant to widen the sprint.
+
+### Ruling 7: blocker A, the emitted risk roughly doubles on affected signals. ACCEPTED.
+
+The fade's stop moves from one `stop_buffer_ticks` off entry (1 ES / 2 GC / 4 NQ) to one buffer
+beyond the excursion extreme. On the fixtures that is 3 ES ticks against 1, and in live geometry it
+is however deep the poke ran.
+
+Accepted, because the pre-fix number was not a risk budget that the fix inflates: it was an artifact.
+`excursion_extreme` was seeded to the reference price at onset, so "one buffer beyond the extreme"
+and "one buffer beyond the entry" were the same number. A stop one tick behind the entry is not an
+invalidation level for a fade; it is a coin toss on the next print. The fix does not double the risk
+of a correct trade, it stops emitting a trade whose stop was never the trade's own invalidation.
+
+The cost is recorded and is not hidden: a LOW-tier fade can no longer be stopped inside
+`low_risk_cap_ticks` off its own geometry, because the retrace floor sits above the deepest in-cap
+retrace (ES 1 / GC 3 / NQ 8 ticks). `plan_trade_geometry` prefers an in-cap structural stop where one
+exists and records `cap_exceeded` where none does. The only retraces at which the recipe stop ever
+served that cap were the degenerate ones the floor removes, so nothing that was working is lost.
+
+Reversible: revert the floor in `_collect_value_edge_candidates` and rebuild. No migration, no state.
+
+### Ruling 8: item 2, the Q1 anchor-reach collision. LEAVE AS IS.
+
+`_select_recipe` filters on `|entry - anchor| <= entry_anchor_max_ticks * tick` (ES 16, GC 20, NQ 60)
+BEFORE the topology rule Q1 was reasoned from, so an excursion that has retraced further than that
+reach from its own extreme is offered but unselectable and yields `H5_NO_RECIPE`.
+
+Not fixed here. It is a collision between two rules that are each correct on their own, the successor
+is already queued as its own item, and changing the reach is a calibration decision on a locked
+product row, not a bug fix. It is pinned by `test_retrace_beyond_the_anchor_reach_cannot_be_selected`
+and stated in `_collect_value_edge_candidates`'s docstring as a known consequence, so it cannot be
+rediscovered as a surprise. Widening it inside this sprint would be exactly the stopgap the design
+principles forbid.
+
+### Ruling 9: item 4, `context_payload` capture dark since 2026-07-30 14:50Z. HANDED BACK, ELEVATED.
+
+Ruled a prerequisite, not a nice-to-have, and NOT attempted in this sprint.
+
+Ruling 3's condition can only be discharged forward, because it cannot be discharged backward: there
+is no fade history and no excursion history in production. The build is undeployed and the only other
+`RECIPE_VP_EDGE` producer, `VALUE_REJECT_CONFIRMED`, is flag-dead in all three containers. So the
+harness in `tasks/fuzz_eviction.py` is the only measurement that exists, and its own limits are
+stated where its numbers are.
+
+Restoring `context_payload` capture is a production diagnosis. Production DB reads via
+`docker compose exec psql` are refused by the permission layer here, so the first command of that
+diagnosis is one only the operator can run. Attempting it by inference would be exactly the
+substitution the no-claim-without-a-command rule exists to stop.
+
+What the operator needs to know: until capture is restored, the retrace floor and the maturity gate
+ship measured only against a synthetic corpus and their live effect cannot be observed. Both fail
+closed, so the risk of shipping unmeasured is fewer signals, not worse ones.

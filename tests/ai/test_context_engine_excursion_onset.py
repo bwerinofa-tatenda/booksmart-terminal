@@ -14,7 +14,7 @@ called.
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -69,11 +69,17 @@ class FakeVolumeProfile:
         self.val = val
 
     def get_state(self, instrument: str = "") -> dict:
+        now = datetime.now(timezone.utc)
         return {
             "instrument": instrument,
             "poc": POC,
             "value_area_high": self.vah,
             "value_area_low": self.val,
+            # A settled, mature profile: the construction-side maturity gate
+            # declines a value area younger than one freshness window, and none
+            # of the pins here are about that gate.
+            "coverage_start": (now - timedelta(hours=6)).isoformat(),
+            "coverage_end": now.isoformat(),
             "high_volume_nodes": [],
             "low_volume_nodes": [],
         }
@@ -487,3 +493,90 @@ async def test_null_value_area_publishes_a_null_extreme() -> None:
     ctx = await engine.build_context(INSTRUMENT)
     assert "excursion_extreme" in ctx["volume_profile"]
     assert _extreme(ctx) is None
+
+
+# ── the daily session reset (2026-08-05) ───────────────────────────────────────
+
+
+async def _fade_after_a_reset(span_seconds: float):
+    """Drive one excursion, reset the profile, and re-open on the other side.
+
+    Real ``VolumeProfileTracker``, real ``ContextEngine``, real
+    ``build_construction_menu``. ``span_seconds`` is how long the REBUILT
+    profile has been accumulating; everything else is identical between calls,
+    so it is the only thing that can explain a difference in the menu.
+    """
+    now = datetime.now(timezone.utc)
+    tracker = VolumeProfileTracker(bin_size=0.25)
+
+    def feed(price, vol, side, ts):
+        tracker.on_trade(TradeEvent(
+            instrument=INSTRUMENT, exchange_timestamp=ts,
+            price=price, volume=vol, side=side,
+        ))
+
+    # A full session under the boundary: six hours of prints.
+    for minutes, (price, vol, side) in enumerate((
+        (5294.00, 40, Side.BUY), (5294.25, 90, Side.SELL), (5294.50, 30, Side.BUY),
+        (5295.00, 120, Side.BUY), (5295.50, 25, Side.SELL), (5296.00, 60, Side.BUY),
+    )):
+        feed(price, vol, side, now - timedelta(hours=6) + timedelta(minutes=minutes * 30))
+
+    settled = tracker.get_state(INSTRUMENT)
+    vah = settled["value_area_high"]
+    delta = FakeDelta(vah + 3.0)
+    engine = ContextEngine(delta_tracker=delta, volume_profile_tracker=tracker)
+
+    await engine.build_context(INSTRUMENT)          # seeds the extreme at the poke
+    delta.price = vah + 2.0                          # 4 ticks of retrace
+    before = C.build_construction_menu(
+        await engine.build_context(INSTRUMENT), datetime.now(timezone.utc), _es()
+    )
+
+    # ── the 22:00 UTC reset, exactly as ``main.py`` performs it ─────────────
+    tracker.reset_session()
+
+    # The new session's first prints, at the price the market is already at.
+    feed(vah + 2.0, 50, Side.BUY, now - timedelta(seconds=span_seconds))
+    feed(vah + 1.75, 50, Side.SELL, now - timedelta(seconds=span_seconds / 2))
+    feed(vah + 1.50, 50, Side.SELL, now)
+
+    rebuilt = tracker.get_state(INSTRUMENT)
+    # A below-side run: the extreme is the LOW, so it is seeded first and the
+    # retrace is price coming back UP off it, still under the rebuilt VAL.
+    delta.price = rebuilt["value_area_low"] - 1.25   # opens the run, seeds the low
+    await engine.build_context(INSTRUMENT)
+    delta.price = rebuilt["value_area_low"] - 0.25   # 4 ticks of retrace off it
+    after = C.build_construction_menu(
+        await engine.build_context(INSTRUMENT), datetime.now(timezone.utc), _es()
+    )
+    return before, after, rebuilt
+
+
+@pytest.mark.asyncio
+async def test_the_value_area_rebuilt_after_a_session_reset_proposes_nothing() -> None:
+    """The reset re-anchors "value" under the current price, at three prints.
+
+    Measured before the gate existed: six prints produced a 1.00-wide value
+    area, and the price that had just traded through it read as a below-side
+    excursion at confidence 1.0 (``confidence = 1.0 if width <= 0``, and depth
+    over a near-zero width otherwise). That is a full-confidence fade anchored
+    on a boundary drawn by three trades.
+
+    The control is the SAME sequence with the rebuilt profile aged past one
+    freshness window: it proposes. So the decline is the profile's maturity and
+    not the reset, the side flip, the retrace or the geometry.
+    """
+    before, young, rebuilt = await _fade_after_a_reset(span_seconds=120.0)
+
+    # Control 1: the trigger was working before the reset.
+    assert [c.scenario for c in before.candidates if c.scenario == "VALUE_EXCURSION_FADE"]
+    # Control 2: the rebuilt value area really is the degenerate shape.
+    assert rebuilt["value_area_high"] - rebuilt["value_area_low"] <= 1.0
+    assert young.status == "MENU_OK"
+    assert [c for c in young.candidates if c.scenario == "VALUE_EXCURSION_FADE"] == []
+
+    _, mature, _ = await _fade_after_a_reset(span_seconds=700.0)
+    assert [c.scenario for c in mature.candidates if c.scenario == "VALUE_EXCURSION_FADE"] == [
+        "VALUE_EXCURSION_FADE"
+    ]

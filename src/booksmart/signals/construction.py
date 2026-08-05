@@ -743,6 +743,20 @@ def _collect_value_edge_candidates(
     anchor a full tolerance further out cannot be inside it. A settled VA moving
     underneath a carried extreme still proposes nothing, by the floor.
 
+    The BOUNDARY must also come from a profile that has been accumulating. The
+    daily reset clears the volume profile's bins (``main.py:3949``), so for the
+    first minutes of every session VAH and VAL are computed from a handful of
+    prints and sit a few ticks apart around the current price. Measured on the
+    real tracker through the real engine: six prints produced a 1.00-wide value
+    area, and the price that had just traded through it read as a below-side
+    excursion at confidence 1.0. So the settled profile must span at least one
+    ``event_freshness_s`` window, reused rather than calibrated for the same
+    reason the retrace floor reuses ``entry_live_tolerance_ticks``. The SPAN is
+    the quantity, not the age of ``coverage_end``: a profile that stopped taking
+    prints ten minutes ago is a dark tick feed, which this source deliberately
+    still serves, not an unsettled boundary. Known consequence: the fade cannot
+    fire in the first eleven minutes after a session reset or a reconnect wipe.
+
     Known consequence, measured not assumed: that floor sits ABOVE the deepest
     retrace whose recipe stop still fits ``low_risk_cap_ticks`` (retrace + buffer
     <= cap, so ES 1 / GC 3 / NQ 8 ticks), so a LOW-tier fade can no longer be
@@ -764,6 +778,18 @@ def _collect_value_edge_candidates(
     vah = _as_float(vp.get("value_area_high"))
     val = _as_float(vp.get("value_area_low"))
     if vah is None or val is None:
+        return
+    # The boundary must come from a profile that has been accumulating. The
+    # daily reset clears the bins (``main.py:3949``), so for the first minutes of
+    # every session VAH and VAL are computed from a handful of prints and sit a
+    # few ticks apart AROUND the current price, and the next tick out reads as an
+    # excursion at full confidence. Fail closed on an absent, unparseable or
+    # inverted span (Q6), and measure the SPAN rather than the age of
+    # ``coverage_end``: a profile that stopped taking prints ten minutes ago is a
+    # dark tick feed, not an unsettled boundary.
+    started = _parse_age_seconds(vp.get("coverage_start"), now)
+    ended = _parse_age_seconds(vp.get("coverage_end"), now)
+    if started is None or ended is None or started - ended < params.event_freshness_s:
         return
     if live_reference > vah:
         direction, tag, depth = "SHORT", "vah", live_reference - vah

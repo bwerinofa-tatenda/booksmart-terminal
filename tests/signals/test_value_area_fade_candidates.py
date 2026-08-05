@@ -40,6 +40,12 @@ ONSET_STALE = (NOW - timedelta(seconds=700)).isoformat()
 
 _UNSET = object()  # "caller said nothing", distinct from an explicit None
 
+# How long the settled profile under VAH/VAL has been accumulating. The default
+# is a mature session, because every fixture that is not ABOUT maturity needs a
+# value area the fade is allowed to read.
+COVERAGE_START = (NOW - timedelta(hours=6)).isoformat()
+COVERAGE_END = (NOW - timedelta(seconds=1)).isoformat()
+
 # Default retrace off the excursion extreme: 4 ES ticks, past the 2-tick
 # entry_live_tolerance floor the fade declines under and well inside the
 # 16-tick anchor reach, so a default fixture is both offered and selectable.
@@ -84,6 +90,9 @@ def _ctx(
     side: object = _UNSET,
     session_high: float | None = None,
     session_low: float | None = None,
+    coverage_start: object = COVERAGE_START,
+    coverage_end: object = COVERAGE_END,
+    coverage_keys: bool = True,
     tick_sources_dark: bool = False,
     extra: dict | None = None,
 ) -> dict:
@@ -122,6 +131,9 @@ def _ctx(
         "high_volume_nodes": [],
         "low_volume_nodes": [],
     }
+    if coverage_keys:
+        vp["coverage_start"] = coverage_start
+        vp["coverage_end"] = coverage_end
     if onset_key:
         vp["excursion_started_at"] = onset
     if extreme_key:
@@ -919,3 +931,80 @@ def test_degenerate_volume_profile_never_blanks_the_menu(vp) -> None:
     menu = C.build_construction_menu(ctx, NOW, _es())
     assert menu.status == "MENU_OK"
     assert _fade(menu) == []
+
+
+# ── the settled profile's maturity (session-reset defect, 2026-08-05) ────────
+#
+# The daily reset at ``main.py:3949`` clears the volume profile's bins. For the
+# first minutes of every session VAH and VAL are therefore computed from a
+# handful of prints and sit a few ticks apart AROUND the current price, so the
+# next tick in either direction reads as an excursion out of "value". Probed on
+# the real tracker through the real engine: six prints produced a 1.00-wide
+# value area, and the price that had just traded through it read as a below-side
+# excursion at full confidence. The fade must not read a boundary that young.
+
+
+def test_a_value_area_younger_than_one_freshness_window_proposes_nothing() -> None:
+    """The reset's own signature: a profile that has only just started.
+
+    ``event_freshness_s`` is reused rather than calibrated, the same move the
+    retrace floor makes with ``entry_live_tolerance_ticks``: a boundary drawn
+    over less wall clock than the window in which construction still calls an
+    event current is not a settled boundary.
+    """
+    young = _ctx(
+        live=POKE_ABOVE,
+        coverage_start=(NOW - timedelta(seconds=659)).isoformat(),
+        coverage_end=NOW.isoformat(),
+    )
+    menu = C.build_construction_menu(young, NOW, _es())
+    assert menu.status == "MENU_OK"
+    assert _fade(menu) == []
+
+    mature = _ctx(
+        live=POKE_ABOVE,
+        coverage_start=(NOW - timedelta(seconds=660)).isoformat(),
+        coverage_end=NOW.isoformat(),
+    )
+    offered = C.build_construction_menu(mature, NOW, _es())
+    assert [c.scenario for c in _fade(offered)] == [C._VALUE_EXCURSION_FADE]
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        pytest.param({"coverage_keys": False}, id="keys_absent"),
+        pytest.param({"coverage_start": None}, id="start_null"),
+        pytest.param({"coverage_end": None}, id="end_null"),
+        pytest.param({"coverage_start": "not-a-timestamp"}, id="start_unparseable"),
+        pytest.param({"coverage_end": 1754233200.0}, id="end_float"),
+        pytest.param(
+            {"coverage_start": COVERAGE_END, "coverage_end": COVERAGE_START},
+            id="inverted_span",
+        ),
+    ],
+)
+def test_unusable_coverage_proposes_nothing_and_never_blanks_the_menu(kwargs) -> None:
+    """Q6 fail-closed, applied to the maturity gate as to every other input."""
+    menu = C.build_construction_menu(_ctx(live=POKE_ABOVE, **kwargs), NOW, _es())
+    assert menu.status == "MENU_OK"
+    assert _fade(menu) == []
+
+
+def test_the_maturity_gate_is_not_a_second_freshness_check_on_the_onset() -> None:
+    """Coverage END may be stale without the boundary being unsettled.
+
+    A profile that stopped taking prints ten minutes ago (a dark tick feed, not
+    a session boundary) still describes six hours of settled trade. Gating on
+    ``now - coverage_end`` instead of on the SPAN would make the fade go dark
+    exactly when ``_resolve_live_reference`` falls to its heatmap leg, which is
+    the state the sprint deliberately keeps serving.
+    """
+    ctx = _ctx(
+        live=POKE_ABOVE,
+        coverage_start=(NOW - timedelta(hours=6)).isoformat(),
+        coverage_end=(NOW - timedelta(seconds=600)).isoformat(),
+    )
+    assert [c.scenario for c in _fade(C.build_construction_menu(ctx, NOW, _es()))] == [
+        C._VALUE_EXCURSION_FADE
+    ]
