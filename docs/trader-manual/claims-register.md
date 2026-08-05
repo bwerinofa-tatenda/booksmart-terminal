@@ -35,11 +35,25 @@ protecting a sentence that was not organising (C-063), a day-scoped condition dr
 position-blind action (C-076), a stop-placement rule colliding with the chapter that owns stop
 placement (C-080), and a sizing device contradicting a `TESTED` null (C-073).
 
-> **The headline, stated once here so no chapter has to soften it:** after the review, **this
-> register contains no established directional edge.** What it contains is measured *timing*
-> (C-031 – C-035, C-040), one measured *risk geometry* result (C-023), and a set of *killed*
-> claims (C-014, C-016, C-027, C-031, C-036). Those are real and they are worth a manual. A
-> directional edge is not among them.
+> **The headline, stated once here so no chapter has to soften it.** After the review, this
+> register contained no established directional edge at all. What it contained was measured *timing*
+> (C-031 to C-035, C-040), one measured *risk geometry* result (C-023), and a set of *killed*
+> claims (C-014, C-016, C-027, C-031, C-036).
+>
+> **Revised 2026-08-05.** Two things changed and neither cancels the sentence above.
+>
+> First, one measured directional result now exists: **C-086**, gold's drift-adjusted baseline. It is
+> a *baseline*, not a setup. It has no trigger, therefore under the new Axis B it has no voiding
+> condition, therefore it authorises no trade by itself. What it does is move the bar every gold
+> signal must clear. ES and NQ have five to seven independent weeks and intervals eight to seventeen
+> points wide, so for them there is still nothing.
+>
+> Second, and more importantly, **the register's job changed.** It was a gate on provenance: nothing
+> enters the manual unless it is measured or labelled. That gate is silent about the failure that
+> actually costs money, which is a true statement written down without the condition that makes it
+> true. Directional content now enters the manual on `REASONED` grounds as well as measured ones,
+> carrying no numbers and carrying its `Condition:` and `Voided by:` fields. **The manual is not
+> becoming less careful. The care moved from "is it measured" to "can you tell when it is wrong".**
 
 ---
 
@@ -51,9 +65,11 @@ One block per claim. Fields are fixed so the register can be sorted and audited 
 ### C-000
 **Claim:** <the assertion, quoted verbatim where short enough, otherwise a precise paraphrase>
 **Kind:** claim | definition | practice | fact
-**Class:** TESTED | OBSERVED | ASSERTED | WRONG
+**Class:** TESTED | MEASURED. NOT ESTABLISHED | REASONED | OBSERVED | ASSERTED | WRONG
 **Provenance:** OPERATOR | MODEL | THIRD-PARTY | CODE | MEASUREMENT
 **Source:** <path[:line]>
+**Condition:** <the market state that switches this on>            (required for any lean)
+**Voided by:** <the observation that kills it>                     (required for any lean)
 **Testable:** YES/NO. <how, in one line>
 **Cost:** LOW | MED | HIGH
 **Notes:** <anything that changes how it should be used>
@@ -62,18 +78,54 @@ One block per claim. Fields are fixed so the register can be sorted and audited 
 **Kind**: `claim` asserts market behaviour; `definition` fixes a term; `practice` describes
 what the operator does without asserting why it works; `fact` is checkable reference data.
 
-**Class**: what we know:
+### Two axes, not one
+
+Revised 2026-08-05 by operator ruling. The single ladder mixed up **where a claim came from** with
+**how confident we are**, and that is what allowed a conditional truth to be written down without its
+condition. The two are now separate and both are required.
+
+**Axis A, provenance. What kind of evidence stands behind it.**
+
 - `TESTED`: measured against data, with a pointer to the measurement. Only this class may
   appear in the manual unmarked.
-- `MEASURED (NOT ESTABLISHED`) a measurement exists and does **not** support the claim at the
+- `MEASURED. NOT ESTABLISHED`: a measurement exists and does **not** support the claim at the
   strength it was being used at: the interval includes the null, or the effect was double-counted,
   or the measured condition is not the condition the manual applies. **It is not a weak `TESTED`.**
   Added 2026-08-04 when the doctrine review demoted C-021 and C-022 into it. A claim in this class
   may be *described* in the manual, with its failure, and may not be sized on.
-- `OBSERVED`: the operator saw it over screen-time. Real evidence, not measurement.
+- `REASONED`: established practitioner knowledge, or a conclusion that follows from mechanism and
+  logic, with the basis named. **Added 2026-08-05.** This is real evidence and the manual may act
+  on it. It is not `ASSERTED`, which is the class for something with no basis at all.
+  **A `REASONED` claim never carries a number.** No percentage, no hit rate, no expectancy, not
+  hedged, not rounded, not "roughly". If a number attaches to it later through measurement it
+  becomes a separate `TESTED` or `MEASURED` claim, and the reasoned one is not thereby upgraded.
+  The failure this rule exists to prevent is a manual that **reads as measured when it is argued**,
+  and a statistic is the cheapest way to sound rigorous without being it.
+- `OBSERVED`: the operator saw it over screen-time. Real evidence, not measurement. Also carries no
+  number, for the same reason.
 - `ASSERTED`: stated somewhere with no stated basis. Includes anything a model wrote.
 - `WRONG`: measured and failed, or contradicted by the code or the calendar. Kept, never deleted:
   a killed claim stops us re-deriving it, and some of them need an erratum in the manual.
+
+**Axis B, condition. When it is on and how you know it is off.**
+
+Required for every claim that produces a lean: a direction, an entry, a fade, a hold, a size.
+Not required for reference data or definitions.
+
+- **`Condition:`** the market state in which the claim holds.
+- **`Voided by:`** the observation that tells you, in real time, that you are not in that state.
+
+**A lean that cannot be voided is not a lean, and it does not enter the register.** The rule is not
+"must be locally measured". It is "must be stated so you can tell when it is wrong".
+
+The worked example, which is why this exists. Practitioner knowledge does not say "fade value area
+edges". It says fade them **in balance**, and warns that the same action **in trend** is among the
+more reliable ways to lose money, because there the excursion outside value is the market repricing
+rather than overreaching. Both come from the same picture on the screen. The stripped sentence is
+worse than no guidance, because it fires most often in the state where it is wrong: trend days are
+when the edge is touched repeatedly and every touch looks like an invitation. `Voided by:` is the
+field that stops this, and it must name something **observable at the time of the trade**, not
+something known only at the close. A condition you can only check in hindsight is not a condition.
 
 **Provenance**: who authored the assertion. This is orthogonal to class and it matters:
 `OPERATOR` + `ASSERTED` is compressed screen-time awaiting measurement, whereas
@@ -1041,6 +1093,18 @@ Directly qualifies how C-021 is applied intraday, and nothing more.
 **Testable:** measured
 **Cost:** -
 **Notes:** Registered 2026-08-05. **It is a population property, not an average over a few violent days:** mean and median are within 12% on all three, and on ES the *smallest* of the 28 days still carries 37,020 contracts in that one minute. There is no day in the sample without it. **Gold's has never appeared in the manual as a measured quantity**; Part 3.10 mentioned gold settlement qualitatively and gave no size. **The trading consequence is defensive, not directional.** The minute is enormous in size and poor in value: ES trades 63× normal volume to travel 5.15× a normal bar, about one twelfth of the movement per contract a normal bar delivers. It is a transfer window, so it is a bad minute to enter, a reasonable minute to be already flat or already positioned, and **a resting stop inside its range is far more likely to be taken out by it than the rest of the day would suggest**. Nothing here says which way price goes afterwards, and that has not been tested. **This claim is also the third independent confirmation of end-labelling**, since both settlement spikes land in the bar stamped at the settlement time, covering the minute before it. The ES/NQ figures rest on 28 days against gold's 83, because front-month history is 7.3 weeks on the index products and 18.7 on gold.
+
+### C-086
+**Claim:** From a random moment in **gold**, with target and stop both at the C-053 noise floor and a three-hour limit, the long side wins **46.9%** of resolved outcomes after the containing week's drift is removed (95% interval **44.6 to 49.2**, 17 independent weeks). At twice the floor, 45.8% (42.5 to 49.0). **ES and NQ cannot be answered**: five to seven weeks, every interval covering 50%.
+**Kind:** claim
+**Class:** TESTED
+**Provenance:** MEASUREMENT
+**Source:** tasks/directional-content-sprint.md, results steps 1 and 2
+**Condition:** none. **This is a baseline, not a lean.** It has no trigger.
+**Voided by:** not applicable, and that is the point. Because it has no trigger it has no voiding observation, so under Axis B **it may not be traded directly.** Its only legitimate use is to move the bar a gold signal must clear.
+**Testable:** measured. Re-run on a forward quarter; the intercept moving above 50 kills it.
+**Cost:** LOW
+**Notes:** Registered 2026-08-05. **Method:** front-month anchors every 30 clock minutes, complete three-hour forward windows (n180 >= 170), first barrier touched wins, so long + short + tie + unresolved = 1. Two gold contracts: GCQ6, plus GCM6 built independently over a separate nine-week period as an out-of-sample replication. Drift removed by regressing each week's long rate on that week's return and reading the intercept at zero, with the exact t multiplier per cell. Resolution inside three hours is 94% at the floor and 60% at twice it, so only those two widths describe a real trade. **Three of my own controls failed before this survived, all in the same way: a control that was not controlling.** (1) A binary rose/fell drift split reported gold as drift-independent; GCM6 refused to replicate it, and the split turned out too coarse to separate a mild rise from a sharp fall. (2) A barrier scan pooled both gold contracts, and the deferred contract's contango premium tripped the up barrier on almost every anchor, returning an impossible 77.8% long. (3) A predicted crossover, where the tilt should vanish as the barrier widened, appeared to confirm cleanly and was then **refuted**: the confirmation came from conditioning on rising weeks, which biases wide up-barriers upward and biases them more the wider they get. Properly adjusted the rate is flat at 46 to 47 across every width with enough weeks. **The shape behind it, and the reason two measurements disagree.** In weeks that rose, gold's three-hour excursion is further *down* at the median (16.0 against 15.4) and further *up* at p75 and p90 (30.6 against 28.9, 50.8 against 44.6). Gold rises in fewer, larger moves and falls in more numerous, moderate ones, so mean excursion favours longs while first touch at a tight barrier favours shorts. Both are true and they are not in conflict. **Speed is not the mechanism:** among anchors touching both barriers, median time to the up barrier is 48.0 minutes against 49.0 down, and down arrives first 49.8% of the time. **What this does to C-055.** C-055 says what happens after a random entry; this says that random entry is not symmetric in gold. Any gold long setup must beat 46.9%, not 50%, and any gold short setup must beat 53.1%. Several existing directional results were scored against 50% and are correspondingly mis-scored on gold.
 
 ---
 

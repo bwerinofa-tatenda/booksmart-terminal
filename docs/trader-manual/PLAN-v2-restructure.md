@@ -96,8 +96,14 @@ scaling in and out, and time-based exits. *Output of the trade-management sprint
 **Part 9. Risk and survival.** Sizing, loss limits, and the operational hazards: feed outages, the
 exchange halt, contract rolls, slippage, thin books.
 
-**Part 10. Using the terminal.** What each screen shows, how to read it, and when to distrust what
-it says. Written for someone who will never see the code and has no reason to.
+**Part 10. Working with machine information.** How much weight a machine's output deserves, in what
+order to take it, and when to distrust all of it. Written for someone who will never see the code and
+has no reason to.
+
+*Revised 2026-08-05.* This was "Using the terminal", organised screen by screen. The operator ruled
+that a screen tour clashes with the user manual, which is a separate future document, and approved
+the split. The view-by-view material now lives in `user-manual-seed/terminal-views.md`. What stayed
+is tool-agnostic doctrine that does not change when the layout does.
 
 CPC goes from three chapters of eleven to one of eleven. That is the correct weight for a framework.
 

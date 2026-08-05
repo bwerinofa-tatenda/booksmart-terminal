@@ -108,7 +108,9 @@ find reasons afterwards.
 **Part 9, risk and survival.** The most important chapter, for the reason given at the top of this
 page.
 
-**Part 10, using the terminal.** What each part of the platform is for and when to distrust it.
+**Part 10, working with machine information.** How much weight a machine's output deserves, in what
+order to take it, and when to distrust all of it. It is not a tour of any screen. Where things are
+and what the controls do belongs in a user manual, and this is not one.
 
 **If you read only two chapters, read Part 2 and Part 9.** One teaches you to read the situation. The
 other keeps you solvent while you learn.
