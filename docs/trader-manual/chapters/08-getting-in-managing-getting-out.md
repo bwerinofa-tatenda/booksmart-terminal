@@ -259,8 +259,10 @@ because the measurement behind them was never recorded and could not be found.**
 actually is on each product is unmeasured, and it belongs on the research list. What follows uses only
 the shape, which is not in doubt.
 
-That shape decides the arithmetic. Breakeven needs 50% at 1R, 33% at 2R, and 25% at 3R. Since random
-entries only win about 42% at 1R, **a strategy of taking 1R repeatedly is fighting the distribution**.
+That shape decides the arithmetic. Breakeven needs 50% at 1R, 33% at 2R, and 25% at 3R. Since a random
+long wins 44 to 46% at 1R and a random short 54 to 56%, **a strategy of taking 1R repeatedly is
+fighting the distribution on the long side**, and on the short side it is close to a coin flip before
+costs rather than an edge.
 The money in a skewed distribution is in the tail, and a target at 1R sells the tail away.
 
 **Where to put a target, in the absence of measurement.** At a structure, not at a multiple. The
@@ -437,7 +439,8 @@ Place the stop where 8.3 says. Use the supplied numbers to see what the system w
    not, widen it. If widening it makes the trade impossible, there is no trade.
 2. **Where could price realistically reach, named as a structure rather than a multiple?**
 3. **How far is that target, measured in stops?** Then work out what win rate it needs to break even.
-   At 1R that is 50%, and a random entry manages about 42%. Below 1R the required rate climbs fast, to
+   At 1R that is 50%, and a random entry manages 44 to 46% long or 54 to 56% short. Below 1R the
+   required rate climbs fast, to
    67% at half a stop, and nothing here has measured whether you can reach it. **A close target is not
    automatically wrong, but it is a much higher bar than it looks.**
 4. **How many contracts make step 1 an acceptable loss?** If fewer than one, no trade.
@@ -498,8 +501,10 @@ working stay open, and replaces the clock with a stop rather than with judgement
 **Measuring it is not a re-run of 8.7.** The data stops at three hours, and the question is what
 happens after three hours.
 
-**Tested and found nothing:** absorption and sweep events were tested against the 42% baseline, with
-the direction fixed in advance and the comparison matched for product, hour and direction. **No
+**Tested and found nothing:** absorption and sweep events were tested with the direction fixed in
+advance and the comparison matched for product, hour and direction, against a baseline of 45.7% and
+45.4%. **Not against the 42% figure**, which is a separate measurement and would have been the wrong
+comparator here. **No
 result survived.** Gold, the only product with enough events, came out about three percentage points
 above baseline against an honest error band of about ten. **That is not evidence the markers fail.**
 It is evidence that 23 trading days of events cannot resolve an effect of the size that would matter,
