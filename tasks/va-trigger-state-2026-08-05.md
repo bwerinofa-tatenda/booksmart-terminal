@@ -13,12 +13,12 @@ Another session shares this working tree with no branches, so nothing warns you 
 
 | | |
 |---|---|
-| HEAD of this build | `9fbf0a0` |
-| Build range | `351aa4d..9fbf0a0` |
+| HEAD of this build | `5b8bc58`, PUSHED to `origin/main` |
+| Build range | `351aa4d..5b8bc58` |
 | Phase 1 (implementation) | closed |
 | Phase 2 (pins) | closed |
-| Phase 3 (review) | per-phase reviews DONE, their fix round landed, **council DONE: FIX-FIRST** |
-| Phase 4 (deploy + measure) | **BLOCKED**, on the open blocker AND on the compose file, below |
+| Phase 3 (review) | per-phase reviews DONE, council DONE (FIX-FIRST), **council fix round landed in `5b8bc58`** |
+| Phase 4 (deploy + measure) | **NOT DEPLOYED.** Three independent blockers, all outside this sprint, listed below |
 
 Commits, newest first:
 
@@ -40,6 +40,56 @@ Suite at `9fbf0a0`: 5210 passed / 27 skipped / 0 failed. `ruff check` clean on e
 before a later section corrected it.** Where two sections disagree, the later one and this table
 win. That is not tidy, and it is deliberate: the corrections are the most useful thing in this
 document, and folding them into the original claims would hide how each one was found.
+
+## Deploy: attempted, not done, and why. 2026-08-06
+
+The operator authorized push and deploy. **Push is done** (`351aa4d..5b8bc58`, 53 commits,
+fast-forward, no `.env` file in any of them). **Deploy is not**, on three blockers that are each
+sufficient on their own and none of which this sprint can clear.
+
+**1. The Docker engine is wedged.** Every API route returns 500:
+
+```
+$ docker ps
+request returned 500 Internal Server Error for API route and version
+http://%2F%2F.%2Fpipe%2FdockerDesktopLinuxEngine/v1.55/containers/json
+$ docker version / docker info      same 500; `docker version` hung past 120s
+```
+
+The recorded recovery is `wsl --shutdown` then `docker restart booksmart-caddy-1`. That kills every
+running production container. Not done unilaterally while the operator is away from the desk: it is
+an outward-facing action on a live trading system, and the reason for the wedge (Windows-side memory
+pressure) is not something this session can confirm is gone.
+
+**2. The tracked working tree is dirty, and `deploy.ps1` refuses.** The gate is
+`scripts/deploy.ps1:437-441`: `git status --porcelain --untracked-files=no`, exit 1 without
+`-Force`. Dirty right now: `AGENTS.md`, `docker-compose.yml`, `docs/frontend-v2-sprint-state.md`,
+`docs/signal-lab-research-sprint.md`, `docs/work-inventory.md`. All five belong to the concurrent
+session sharing this tree. Passing `-Force` is not the answer: it tags the image `<sha>-dirty`
+precisely because the built image would not correspond to any commit.
+
+**3. And the dirty compose file is the one that must not ship yet.** The uncommitted
+`docker-compose.yml` adds `AI_SPECIALIST_ENABLED: "false"` to all three product services. Its own
+comment says what that costs:
+
+> SAFE ONLY in the same window as the image rebuild AND alembic migration 0028: on the 2026-07-31
+> image this line reproduces that outage exactly.
+
+The outage it names is the zero-signal window from 2026-07-30 14:50Z, all three products. A deploy
+from this tree ships that line. **This is the mech sprint's change to sequence, not this one's.**
+
+`scripts/deploy.ps1` is in any case refused by this session's permission layer, so the deploy
+command itself belongs to the operator. What the operator needs before running it:
+
+1. Recover Docker (`wsl --shutdown`, then restart Docker Desktop, then
+   `docker restart booksmart-caddy-1` for the stale port proxy).
+2. Decide the mech sprint's compose change: commit it together with the image rebuild and migration
+   0028, or revert it out of the tree. Either way it must stop being uncommitted.
+3. Then `scripts/deploy.ps1` on a clean tree at `5b8bc58` or later.
+
+None of that is required for THIS build to be correct. Everything in `351aa4d..5b8bc58` strictly
+REMOVES candidates from a trigger that already shipped ungated, so shipping late is the safe
+direction of the error.
 
 ## The blocker: the width floor is a bin count, not a width
 
