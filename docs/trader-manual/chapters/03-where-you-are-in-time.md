@@ -39,34 +39,38 @@ be shifted.
 ## 3.3 Where the movement actually is
 
 This is the typical amount a half hour moves, by hour of the day. Typical means half of all half
-hours moved less and half moved more. Measured over three months to August 2026.
+hours moved less and half moved more. **Rebuilt 5 August 2026** over eight weeks, using only the
+contract that was actually being traded at the time.
+
+Each cell rests on about fifty half hours, which is enough to see the shape of the day clearly and
+not enough to trust a small difference between two neighbouring rows.
 
 | ET hour | ES | GC | NQ |
 |---|---|---|---|
-| 00:00 | 7.38 | 9.00 | 57.63 |
-| 01:00 | 8.38 | 11.50 | 62.88 |
-| 02:00 | 8.38 | 11.35 | 66.00 |
-| 03:00 | 8.50 | 11.60 | 57.25 |
-| 04:00 | 10.50 | 10.90 | 74.88 |
-| 05:00 | 8.13 | 10.30 | 57.50 |
-| 06:00 | 8.13 | 8.80 | 48.25 |
-| 07:00 | 9.50 | 10.65 | 62.50 |
-| 08:00 | 12.13 | 14.75 | 76.75 |
-| **09:00** | **19.25** | **20.45** | **169.13** |
-| **10:00** | **26.00** | **17.70** | **185.00** |
-| 11:00 | 19.38 | 14.00 | 132.50 |
-| 12:00 | 13.00 | 10.90 | 90.25 |
-| 13:00 | 14.00 | 9.35 | 91.00 |
-| 14:00 | 12.50 | 8.60 | 77.75 |
-| **15:00** | **17.25** | 9.40 | **108.13** |
-| 16:00 | 9.13 | 6.20 | 49.50 |
+| 00:00 | 7.25 | 8.50 | 57.63 |
+| 01:00 | 7.38 | 11.80 | 62.88 |
+| 02:00 | 8.13 | 11.25 | 64.00 |
+| 03:00 | 8.50 | 11.55 | 56.63 |
+| 04:00 | 10.50 | 12.10 | 72.75 |
+| 05:00 | 8.00 | 9.80 | 51.00 |
+| 06:00 | 7.00 | 8.10 | 48.25 |
+| 07:00 | 9.25 | 10.55 | 61.00 |
+| 08:00 | 11.25 | 14.75 | 76.63 |
+| **09:00** | **17.63** | **20.65** | **139.88** |
+| **10:00** | **25.75** | **16.30** | **184.25** |
+| 11:00 | 17.75 | 13.70 | 123.75 |
+| 12:00 | 12.13 | 10.60 | 82.88 |
+| 13:00 | 13.50 | 9.30 | 87.38 |
+| 14:00 | 11.00 | 8.60 | 72.00 |
+| **15:00** | **16.75** | 9.95 | **100.13** |
+| 16:00 | 8.25 | 6.90 | 49.00 |
 | 17:00 | closed | closed | closed |
-| 18:00 | 9.25 | 9.80 | 65.13 |
-| 19:00 | 8.25 | 10.20 | 58.00 |
-| **20:00** | **12.25** | 13.45 | **97.75** |
-| **21:00** | 9.50 | **18.60** | 75.00 |
-| 22:00 | 7.75 | 12.65 | 58.00 |
-| 23:00 | 7.38 | 10.20 | 58.50 |
+| 18:00 | 8.38 | 8.60 | 64.25 |
+| 19:00 | 7.13 | 10.10 | 57.63 |
+| **20:00** | **11.75** | 14.50 | **97.75** |
+| **21:00** | 9.50 | **17.80** | 72.00 |
+| 22:00 | 7.38 | 13.10 | 57.63 |
+| 23:00 | 7.00 | 9.85 | 58.38 |
 
 Read this table before you read anything else in this chapter. Most of what follows is just pointing
 at rows in it.
@@ -83,9 +87,9 @@ markets open at 09:30 and the day's positioning gets sorted out.
 Business that has to be done by the close gets done here.
 
 **20:00 to 22:00 ET.** The Asian morning, and the strongest window outside New York on every product.
-ES moves 12.25 here, which is essentially the same as its 14:00 hour in the middle of the New York
+ES moves 11.75 here, which is slightly more than its 14:00 hour in the middle of the New York
 afternoon. NQ moves 97.75, which beats its own noon, 13:00 and 14:00 hours outright. Gold peaks at
-21:00 with 18.60, its second-best hour of the entire day.
+21:00 with 17.80, its second-best hour of the entire day.
 
 There is also a fourth, quieter window worth knowing. **02:00 to 04:00 ET**, the London morning,
 carries steady movement on all three and builds into the New York open rather than fading.
@@ -96,13 +100,13 @@ carries steady movement on all three and builds into the New York open rather th
 
 The index products roughly halve outside New York hours. Gold does not.
 
-Look at gold's column again. Its best hour is 09:00 at 20.45. Its second best is **21:00 at 18.60**,
-which beats the 10:00 New York volume peak. Three of gold's six best hours are outside New York
-hours.
+Look at gold's column again. Its best hour is 09:00 at 20.65. Its second best is **21:00 at 17.80**,
+which beats the 10:00 New York volume peak of 16.30. Three of gold's six best hours are outside New
+York hours.
 
-Then look at the other end. Gold's quietest hour of the entire day is **16:00 ET, at 6.20**. That is
-inside regular trading hours. Its 14:00 hour, in the middle of the New York afternoon, is 8.60, the
-second worst reading in the column.
+Then look at the other end. Gold's quietest hour of the entire day is **16:00 ET, at 6.90**. That is
+inside regular trading hours. Its 14:00 hour, in the middle of the New York afternoon, is 8.60,
+which sits in the bottom handful of the column alongside the deadest hours of the night.
 
 **So gold's New York afternoon is its deadest period, and its Asian morning is close to its best.**
 If you trade gold on a New York schedule, you are working the wrong hours.
@@ -114,12 +118,19 @@ normal move carries across from day to night. On ES and NQ it does not. A twelve
 unremarkable at 14:00 and notable at 02:00, and treating them the same will make you take small
 overnight moves too seriously and large afternoon moves not seriously enough.
 
-**Between individual hours it is the opposite way round, and gold is the extreme case.** Its widest
-hour is more than three times its narrowest. That is a bigger spread than either index product
-manages. So the two session averages are the wrong figures to size a stop from on gold: **use the
-hourly table in 3.3.** A stop that is comfortable in gold's New York afternoon is roughly sixty
-percent of a typical range in its strongest overnight hours, which is the geometry Part 9.2 shows
-being stopped out within minutes.
+**Between individual hours it is the opposite way round, and gold is the trap.** Its widest hour is
+about three times its narrowest, from 6.90 at 16:00 to 20.65 at 09:00.
+
+That spread is not unusual in itself. ES and NQ both vary a little more, closer to four times.
+**What makes gold dangerous is that its two session averages are nearly identical, 11.60 against
+11.10, so nothing in the session figures warns you that the hours underneath them differ
+threefold.** On ES the session averages differ enough that you already adjust without being told. On
+gold they do not, so you will not.
+
+So the two session averages are the wrong figures to size a stop from on gold: **use the hourly
+table in 3.3.** A stop that is comfortable in gold's New York afternoon is about two thirds of a
+typical range in its strongest overnight hours, which is the geometry Part 9.2 shows being stopped
+out within minutes.
 
 ---
 

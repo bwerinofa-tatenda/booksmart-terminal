@@ -668,11 +668,12 @@ Directly qualifies how C-021 is applied intraday, and nothing more.
 - **Unresolved against C-035**, which records overnight range as ~normal; that does not obviously agree with ES/NQ halving here, and the baselines may differ. Flagged, not adjudicated.
 
 ### C-054
-**Claim:** Opportunity measured as **range** and participation measured as **volume** peak at different hours, and the gap is large. Median 30-minute range at **21:00 ET is GC's second-best hour of the day (18.60)**. Above its 10:00 ET volume peak (17.70) on roughly half the volume, and roughly double gold's own New York afternoon (8.60–9.40). **ES at 20:00 ET measures 12.25 against 12.50 at 14:00 ET on one-sixth the volume** (6,024 vs 38,306). **NQ at 20:00 ET measures 97.75**, above its own noon, 13:00 and 14:00. Range per 1,000 contracts, overnight against the peak-volume hour: **ES 6.6×, NQ 3.2×, GC 2.0×**.
+**Claim:** Opportunity measured as **range** and participation measured as **volume** peak at different hours, and the gap is large. Median 30-minute range at **21:00 ET is GC's second-best hour of the day (17.80)**. Above its 10:00 ET volume peak (16.30) on roughly half the volume, and roughly double gold's own New York afternoon (8.60–9.95). **ES at 20:00 ET measures 11.75 against 11.00 at 14:00 ET on one-sixth the volume** (6,748 vs 40,400). **NQ at 20:00 ET measures 97.75**, above its own noon, 13:00 and 14:00. Range per 1,000 contracts, overnight against the peak-volume hour: **ES 7.2×, NQ 3.8×, GC 3.2×**.
 **Kind:** fact (measurement)
 **Class:** TESTED
 **Provenance:** MEASUREMENT
-**Source:** docs/trader-manual/findings/opportunity-by-hour-2026-08-04.md. `Minute_bars`, `source='history'`, ESU6/NQU6/GCQ6, near-complete 30m buckets only, hour in `America/New_York`.
+**Source:** docs/trader-manual/findings/opportunity-by-hour-2026-08-04.md, **rebuilt 2026-08-05 on front-month data** (`research.fm_bars`, matched 8-week window, about 50 half-hours per cell), near-complete 30m buckets only, hour in `America/New_York`.
+**Rebuild result:** **every relationship in the claim survived and two strengthened.** Gold's 21:00 hour is still its second best and still beats the 10:00 volume peak; ES at 20:00 now slightly *exceeds* its 14:00 hour rather than merely matching it; NQ's 20:00 figure is unchanged at 97.75. The range-per-contract ratios all rose (ES 6.6→7.2, NQ 3.2→3.8, GC 2.0→3.2), because the contaminated pool had been understating front-month volume in the busy hours. The full rebuilt hourly table is in chapters/03-where-you-are-in-time.md §3.3.
 **Testable:** YES. Re-runnable from the recorded query.
 **Cost:** LOW
 **Notes:** **Registered 2026-08-04. This claim overturns the v1 manual's "dead time" verdict**, which was reached by measuring volume by hour and reading a quiet hour as an empty one.

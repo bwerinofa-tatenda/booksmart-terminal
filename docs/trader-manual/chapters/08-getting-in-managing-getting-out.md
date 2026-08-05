@@ -81,11 +81,12 @@ the overnight market requires, and an overnight sized stop is half what the day 
 one number for both on the index products is wrong in both directions.
 
 **Gold is the trap in this table, and the two columns hide it.** Its two session averages are close,
-which invites you to use one number around the clock. Do not. Gold has the largest hour to hour
-variation of the three products, from about 6 in its deadest hour to about 20 in its most active, and
-the table above averages that away. An 11.60 stop is comfortable in gold's quiet afternoon and is
-roughly sixty percent of a typical range in its strongest overnight hours, which is the same geometry
-as the failed example below. **Size a gold stop from the hourly figures in Part 3.3, not from this
+which invites you to use one number around the clock. Do not. Gold runs from about 7 in its deadest
+hour to about 21 in its most active, and the table above averages that away. The danger is not that
+gold varies more than the index products, because it varies slightly less. **It is that gold's two
+session figures are almost the same, so they give you no warning that the hours underneath them are
+not.** An 11.60 stop is comfortable in gold's quiet afternoon and is about two thirds of a typical
+range in its strongest overnight hours, which is the same geometry as the failed example below. **Size a gold stop from the hourly figures in Part 3.3, not from this
 table.**
 
 **What happens when this is ignored** was measured. On a period of gold signals the average stop was

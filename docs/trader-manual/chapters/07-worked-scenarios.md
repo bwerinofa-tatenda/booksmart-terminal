@@ -222,7 +222,7 @@ large expiry should be read as compression rather than as disinterest.
 
 **State:** any. This is a timing scenario rather than a structural one.
 
-**Context.** Part 3 measured gold moving 18.60 points in a typical half hour at 21:00 ET, its second
+**Context.** Part 3 measured gold moving 17.80 points in a typical half hour at 21:00 ET, its second
 best hour of the day, against 8.60 at 14:00 in the New York afternoon. Gold's deadest period is the
 New York afternoon and its Asian morning is close to its best.
 
