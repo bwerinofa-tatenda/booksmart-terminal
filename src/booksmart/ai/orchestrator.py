@@ -3841,8 +3841,14 @@ class AIOrchestrator:
         confidence falls back to the MEDIUM threshold (defensive — the live
         caller always supplies the parsed tier, which defaults to LOW).
 
-        Gated by ``self._veto_active`` (checked by caller) — the operator switch
-        AND Phase 6's retirement of the veto under the mechanical producer.
+        Gated at the call site by ``self._signal_veto_enabled and not
+        mech_produced`` — the operator switch AND Phase 6's retirement of the
+        veto under the mechanical producer. Those are two conditions on purpose:
+        the ``_veto_active`` property that once folded them together (D17) was
+        removed at council review, because the slot RESERVE must be keyed on the
+        switch alone. Whether this cycle's directive turned out to be mechanical
+        is not known when the budget is split, so a reserve keyed on it would be
+        released for a veto that then runs (council B6).
         """
         opposite = "SHORT" if signal_type == "LONG" else "LONG"
         declared = (confidence or "MEDIUM").upper()

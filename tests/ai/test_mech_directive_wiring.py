@@ -965,3 +965,46 @@ async def test_an_unmeasured_cycle_stores_null_not_zero(_init_bd):
     assert row.findings_agree is None
     assert row.findings_parity is None
     assert row.findings_in_force is None
+
+
+# ── F11 — what "specialists off" costs in each canonical mode ────────────────
+
+
+async def _brief_calls(bd, mode: str, monkeypatch) -> int:
+    """Count the paid brain calls one bias cycle makes with specialists off."""
+    del bd
+    monkeypatch.setenv("AI_SPECIALIST_ENABLED", "false")
+    orch = _specialist(mode, _code_dims(), mech_dimensions_enabled=True)
+    calls: list[str] = []
+    original = orch.generate_brief_result
+
+    async def _counting(instrument, **kwargs):
+        result = await original(instrument, **kwargs)
+        # A mech_override call is answered by the synthesizer, not the provider —
+        # only the ones WITHOUT it reach the model chain.
+        if kwargs.get("mech_override") is None:
+            calls.append(instrument)
+        return result
+
+    orch.generate_brief_result = _counting
+    assert await _run_bias_cycle(orch) is not None
+    return len(calls)
+
+
+async def test_mech_mode_with_specialists_off_makes_no_brain_call(_init_bd, monkeypatch):
+    """The zero-LLM claim, in the mode that actually carries it."""
+    assert await _brief_calls(_init_bd, "mech", monkeypatch) == 0
+
+
+async def test_mech_shadow_still_pays_for_one_reference_brain_call(
+    _init_bd, monkeypatch
+):
+    """F11 — Phase 5's tests only ever ran ``mech``, and the two modes differ here.
+
+    ``mech_shadow`` fires one extra reference call (cache=False, no
+    ``mech_override``) purely to fill the ``brain_*`` diff columns. That is the
+    design and it is what ``mech_shadow`` costs — but it means "specialists off"
+    does NOT mean "no LLM" until prod moves ``mech_shadow`` → ``mech``, which is
+    an operator env change (D21) and not something this repo can assert.
+    """
+    assert await _brief_calls(_init_bd, "mech_shadow", monkeypatch) == 1
