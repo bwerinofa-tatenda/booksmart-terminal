@@ -91,6 +91,10 @@ def _stamp(ctx: dict):
     return ctx["volume_profile"]["excursion_started_at"]
 
 
+def _extreme(ctx: dict):
+    return ctx["volume_profile"]["excursion_extreme"]
+
+
 def _parse(ts: str) -> datetime:
     return datetime.fromisoformat(ts)
 
@@ -120,7 +124,8 @@ async def test_volume_profile_dict_minus_the_new_key_is_byte_identical() -> None
 
     reference = tracker.get_state(INSTRUMENT)
     assert "excursion_started_at" not in reference
-    # Drive an active excursion so the key carries a value, not just None.
+    assert "excursion_extreme" not in reference
+    # Drive an active excursion so the keys carry values, not just None.
     outside = reference["value_area_high"] + 5.0
 
     engine = _engine(price=outside, vp=tracker)
@@ -128,10 +133,13 @@ async def test_volume_profile_dict_minus_the_new_key_is_byte_identical() -> None
     published = ctx["volume_profile"]
 
     assert isinstance(published["excursion_started_at"], str)
-    assert list(published)[-1] == "excursion_started_at"   # appended, not reordered
+    assert published["excursion_extreme"] == outside
+    # Appended in producer order, nothing reordered.
+    assert list(published)[-2:] == ["excursion_started_at", "excursion_extreme"]
 
     trimmed = dict(published)
     trimmed.pop("excursion_started_at")
+    trimmed.pop("excursion_extreme")
     assert list(trimmed.items()) == list(reference.items())
     assert repr(trimmed) == repr(reference)
 
@@ -321,3 +329,108 @@ async def test_leg2_price_drives_the_side_of_the_onset() -> None:
     assert above_stamp is not None
     assert below_stamp is not None
     assert below_stamp != above_stamp
+
+
+# ── excursion extreme (Q1) ───────────────────────────────────────────────────
+#
+# Q1 rules the fade's anchor and stop to the poke extreme. Nothing else in the
+# tree publishes it: ``session_high``/``session_low`` are session-scoped and
+# survive a re-entry, which is what makes them the wrong number.
+
+
+@pytest.mark.asyncio
+async def test_extreme_is_seeded_at_the_onset_slot() -> None:
+    engine = _engine(price=ABOVE)
+    assert _extreme(await engine.build_context(INSTRUMENT)) == ABOVE
+
+
+@pytest.mark.asyncio
+async def test_above_side_extreme_is_the_running_high() -> None:
+    """Deeper slots raise it; a retrace must NOT lower it — that is the whole point.
+
+    Mutation that must go red: publish the live price instead of the running
+    max. The retrace assertion is what catches it.
+    """
+    delta = FakeDelta(ABOVE)
+    engine = ContextEngine(
+        delta_tracker=delta, volume_profile_tracker=FakeVolumeProfile()
+    )
+    assert _extreme(await engine.build_context(INSTRUMENT)) == ABOVE
+
+    delta.price = ABOVE + 6.0                 # deeper poke
+    assert _extreme(await engine.build_context(INSTRUMENT)) == ABOVE + 6.0
+
+    delta.price = ABOVE + 1.0                 # retraced, still outside
+    assert _extreme(await engine.build_context(INSTRUMENT)) == ABOVE + 6.0
+
+
+@pytest.mark.asyncio
+async def test_below_side_extreme_is_the_running_low() -> None:
+    delta = FakeDelta(BELOW)
+    engine = ContextEngine(
+        delta_tracker=delta, volume_profile_tracker=FakeVolumeProfile()
+    )
+    assert _extreme(await engine.build_context(INSTRUMENT)) == BELOW
+
+    delta.price = BELOW - 6.0
+    assert _extreme(await engine.build_context(INSTRUMENT)) == BELOW - 6.0
+
+    delta.price = BELOW - 1.0                 # retraced up, still below VAL
+    assert _extreme(await engine.build_context(INSTRUMENT)) == BELOW - 6.0
+
+
+@pytest.mark.asyncio
+async def test_reentry_clears_the_extreme_and_a_new_excursion_reseeds_it() -> None:
+    """The session fields cannot do this: they survive re-entry, the extreme must not."""
+    delta = FakeDelta(ABOVE + 6.0)
+    engine = ContextEngine(
+        delta_tracker=delta, volume_profile_tracker=FakeVolumeProfile()
+    )
+    assert _extreme(await engine.build_context(INSTRUMENT)) == ABOVE + 6.0
+
+    delta.price = INSIDE
+    assert _extreme(await engine.build_context(INSTRUMENT)) is None
+
+    delta.price = ABOVE
+    assert _extreme(await engine.build_context(INSTRUMENT)) == ABOVE
+
+
+@pytest.mark.asyncio
+async def test_side_flip_reseeds_the_extreme_from_the_new_side() -> None:
+    """A above->below flip with no inside sample: the old high must not survive.
+
+    Mutation that must go red: carry the extreme across the flip — the below
+    candidate would then anchor at a price above VAH.
+    """
+    delta = FakeDelta(ABOVE + 6.0)
+    engine = ContextEngine(
+        delta_tracker=delta, volume_profile_tracker=FakeVolumeProfile()
+    )
+    assert _extreme(await engine.build_context(INSTRUMENT)) == ABOVE + 6.0
+
+    delta.price = BELOW
+    assert _extreme(await engine.build_context(INSTRUMENT)) == BELOW
+
+
+@pytest.mark.asyncio
+async def test_price_unknown_slot_carries_the_extreme_unchanged() -> None:
+    """Same carry branch as the stamp: a dark tick window is not a retrace."""
+    delta = FakeDelta(ABOVE + 6.0)
+    large = FakeLargeTrades(None)
+    engine = ContextEngine(
+        delta_tracker=delta,
+        large_trade_tracker=large,
+        volume_profile_tracker=FakeVolumeProfile(),
+    )
+    assert _extreme(await engine.build_context(INSTRUMENT)) == ABOVE + 6.0
+
+    delta.price = None
+    assert _extreme(await engine.build_context(INSTRUMENT)) == ABOVE + 6.0
+
+
+@pytest.mark.asyncio
+async def test_null_value_area_publishes_a_null_extreme() -> None:
+    engine = _engine(price=ABOVE, vp=FakeVolumeProfile(vah=None, val=None))
+    ctx = await engine.build_context(INSTRUMENT)
+    assert "excursion_extreme" in ctx["volume_profile"]
+    assert _extreme(ctx) is None

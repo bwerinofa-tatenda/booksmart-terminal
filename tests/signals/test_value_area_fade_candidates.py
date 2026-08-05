@@ -37,6 +37,8 @@ EXCURSION_EXTREME_ABOVE = 5308.0
 ONSET_FRESH = (NOW - timedelta(seconds=600, microseconds=123456)).isoformat()
 ONSET_STALE = (NOW - timedelta(seconds=700)).isoformat()
 
+_UNSET = object()  # "caller said nothing", distinct from an explicit None
+
 
 def _es() -> C.ConstructionParams:
     """The ES params exactly as production builds them (locked-table factory)."""
@@ -53,6 +55,8 @@ def _ctx(
     val: float | None = VAL,
     onset: object = ONSET_FRESH,
     onset_key: bool = True,
+    extreme: object = _UNSET,
+    extreme_key: bool = True,
     session_high: float | None = None,
     session_low: float | None = None,
     extra: dict | None = None,
@@ -77,6 +81,11 @@ def _ctx(
     }
     if onset_key:
         vp["excursion_started_at"] = onset
+    if extreme_key:
+        # Default: an excursion that has not retraced, so the extreme IS the
+        # live price. Tests that need Q1's anchor to be a distinguishable
+        # number pass ``extreme=`` explicitly.
+        vp["excursion_extreme"] = live if extreme is _UNSET else extreme
     ctx = {"delta": {"last_price": live}, "volume_profile": vp}
     if extra:
         ctx.update(extra)
@@ -87,54 +96,114 @@ def _fade(menu: C.ConstructionMenu) -> list:
     return [c for c in menu.candidates if c.scenario == "VALUE_EXCURSION_FADE"]
 
 
-# ── anchor topology — SHIPPED behaviour, and it DIVERGES from Q1 ─────────────
+# ── anchor topology (Q1) ─────────────────────────────────────────────────────
 #
 # Spec §6 Q1 (CLOSED, RULED 2026-07-30) and §3.2's ``stop_reference`` row rule
 # that ``anchor_price`` and ``stop_reference`` are the EXCURSION EXTREME (poke
 # high for a SHORT), "so required_stop lands beyond the poke, not beyond the
-# boundary". The shipped source anchors ``live_reference`` instead, because no
-# excursion-extreme quantity exists anywhere on ctx: the VP tracker publishes
-# only ``session_high``/``session_low`` (session-scoped, cleared at
-# ``reset_session`` — ``volume_profile/tracker.py:143,160``), which is a
-# different quantity, and manufacturing the right one needs a producer-side
-# change in ``context_engine.py``. That is this sheet's stop-on-gap condition,
-# so the divergence is RECORDED here rather than closed by assumption.
+# boundary". Closed 2026-08-05 by the producer-side ``excursion_extreme`` key;
+# ``session_high``/``session_low`` are NOT that quantity (session-scoped,
+# cleared at ``reset_session`` — ``volume_profile/tracker.py:143,160``), so the
+# fixtures below set the extreme to a number no session field would supply.
 #
-# The tests below therefore pin what the code DOES, and pin it against a fixture
-# where the live price and the excursion extreme are deliberately DIFFERENT
-# numbers — so that a Q1-faithful implementation would turn them red instead of
-# passing unnoticed.
+# Every fixture here keeps the live price and the excursion extreme deliberately
+# DIFFERENT, so a regression back to the live anchor turns them red.
 
 
-def test_deep_excursion_anchors_the_live_price_and_passes_entry_topology() -> None:
-    """SHIPPED: the anchor is the live reference, and a deeper-than-slop poke clears H5.
+def test_deep_excursion_anchors_the_excursion_extreme() -> None:
+    """Q1: the anchor and the stop are the poke high, not the live price.
 
     Retraced poke: the excursion reached 5308.0 and price is now back at 5302.0,
-    still 8 ticks (0.25 each) beyond VAH — deeper than the 1-tick topology slop,
-    which is the case the boundary anchor cannot serve. A SHORT proposed at the
-    live price clears ``H5_ENTRY_TOPOLOGY`` because SHORT requires
-    entry <= anchor + 1 tick.
-
-    NOT a Q1 pin: Q1 rules the anchor to be 5308.0 here. See the block comment
-    above — the assertion against 5308.0 is what keeps that divergence visible.
+    still 8 ticks (0.25 each) beyond VAH. Q1 rules the anchor to 5308.0, which
+    is what puts ``required_stop`` beyond the poke instead of a tick beyond the
+    entry. Mutation that must go red: anchor -> the VA boundary, or back to the
+    live reference.
     """
-    ctx = _ctx(live=POKE_ABOVE, session_high=EXCURSION_EXTREME_ABOVE)
+    ctx = _ctx(live=POKE_ABOVE, extreme=EXCURSION_EXTREME_ABOVE)
     menu = C.build_construction_menu(ctx, NOW, _es())
     assert menu.status == "MENU_OK"
     cand = _fade(menu)[0]
 
-    assert cand.anchor_price == 5302.0          # the live reference, by hand
-    assert cand.anchor_price == ctx["delta"]["last_price"]
-    assert cand.anchor_price != VAH             # not the boundary
-    assert cand.anchor_price != EXCURSION_EXTREME_ABOVE  # and NOT Q1's extreme
-    assert cand.stop_reference == cand.anchor_price
-    assert (cand.anchor_price - VAH) / 0.25 == 8.0  # deeper than 1 tick of slop
+    assert cand.anchor_price == EXCURSION_EXTREME_ABOVE   # 5308.0, by hand
+    assert cand.anchor_price != VAH                       # not the boundary
+    assert cand.anchor_price != ctx["delta"]["last_price"]  # not the live price
+    assert cand.stop_reference == EXCURSION_EXTREME_ABOVE
+    # The stop now sits beyond the poke: 24 ticks of room, not the 1 tick the
+    # live anchor allowed.
+    assert (cand.anchor_price - POKE_ABOVE) / 0.25 == 24.0
 
-    signal = {"signal_type": "SHORT", "entry_price": 5302.0,
-              "stop_loss": 5302.25, "targets": []}
-    a = C.assess_construction(signal, menu, 5302.0, _es(), require_declaration=False)
+
+def test_shallow_excursion_anchored_at_its_extreme_passes_entry_topology() -> None:
+    """Q1's own argument, pinned: the extreme satisfies H5 where the boundary cannot.
+
+    A SHORT clears ``H5_ENTRY_TOPOLOGY`` only when entry <= anchor + 1 tick. The
+    extreme is above the entry, so it clears; the VA boundary (5300.0, below the
+    5302.0 entry by 8 ticks) is the case Q1 says cannot anchor. Extreme chosen
+    inside the 16-tick ES anchor reach so selection is reached at all — see the
+    retrace pin below for what happens when it is not.
+    """
+    near_extreme = 5304.0  # 8 ticks above the entry, within the 16-tick reach
+    menu = C.build_construction_menu(
+        _ctx(live=POKE_ABOVE, extreme=near_extreme), NOW, _es()
+    )
+    cand = _fade(menu)[0]
+    assert cand.anchor_price == near_extreme
+
+    signal = {"signal_type": "SHORT", "entry_price": POKE_ABOVE,
+              "stop_loss": 5309.0, "targets": []}
+    a = C.assess_construction(signal, menu, POKE_ABOVE, _es(),
+                              require_declaration=False)
     assert a.recipe_status == "PASS"
-    assert a.selected_anchor == 5302.0
+    assert a.selected_anchor == near_extreme
+
+
+def test_retrace_beyond_the_anchor_reach_cannot_be_selected() -> None:
+    """Q1's unforeseen cost, recorded so it is measured and not discovered live.
+
+    ``_select_recipe`` filters ``|entry - anchor| <= entry_anchor_max_ticks *
+    tick`` (ES 16 ticks = 4.0) BEFORE the topology rule Q1 was reasoned from.
+    Anchoring at the extreme therefore makes a fade unselectable once price has
+    retraced further than that reach from its own poke: 5308.0 -> 5302.0 is 24
+    ticks, so the candidate is offered and then filtered out.
+
+    This is the behaviour, not an endorsement of it. The fade is still OFFERED,
+    so a reach change alone would revive it; A5's emission numbers must be read
+    knowing deep retraces are absent.
+    """
+    menu = C.build_construction_menu(
+        _ctx(live=POKE_ABOVE, extreme=EXCURSION_EXTREME_ABOVE), NOW, _es()
+    )
+    assert _fade(menu)[0].anchor_price == EXCURSION_EXTREME_ABOVE  # offered
+
+    signal = {"signal_type": "SHORT", "entry_price": POKE_ABOVE,
+              "stop_loss": 5309.0, "targets": []}
+    a = C.assess_construction(signal, menu, POKE_ABOVE, _es(),
+                              require_declaration=False)
+    assert a.recipe_status == "H5_NO_RECIPE"   # not H5_ENTRY_TOPOLOGY
+    assert a.selected_anchor is None
+    # The reach, by hand: 24 ticks retraced against 16 ticks allowed.
+    assert (EXCURSION_EXTREME_ABOVE - POKE_ABOVE) / 0.25 == 24.0
+    assert _es().entry_anchor_max_ticks == 16
+
+
+@pytest.mark.parametrize(
+    "extreme",
+    [
+        pytest.param(VAH, id="extreme_at_the_boundary"),
+        pytest.param(5299.0, id="extreme_inside_value"),
+    ],
+)
+def test_extreme_not_beyond_its_boundary_proposes_nothing(extreme) -> None:
+    """A settled VA can move underneath a carried extreme. Fail closed, per Q6.
+
+    Mutation that must go red: drop the ``beyond`` guard — the candidate then
+    anchors inside value and proposes a SHORT with the stop on the wrong side.
+    """
+    menu = C.build_construction_menu(
+        _ctx(live=POKE_ABOVE, extreme=extreme), NOW, _es()
+    )
+    assert menu.status == "MENU_OK"
+    assert _fade(menu) == []
 
 
 def test_short_entry_above_its_anchor_fails_topology() -> None:
@@ -211,6 +280,18 @@ def _with_level_reaction(ctx: dict) -> dict:
         ),
         pytest.param(
             _with_level_reaction(_ctx(live=POKE_ABOVE, onset=None)), id="onset_null"
+        ),
+        pytest.param(
+            _with_level_reaction(_ctx(live=POKE_ABOVE, extreme_key=False)),
+            id="extreme_absent",
+        ),
+        pytest.param(
+            _with_level_reaction(_ctx(live=POKE_ABOVE, extreme=None)),
+            id="extreme_null",
+        ),
+        pytest.param(
+            _with_level_reaction(_ctx(live=POKE_ABOVE, extreme="5308.0")),
+            id="extreme_string",
         ),
     ],
 )

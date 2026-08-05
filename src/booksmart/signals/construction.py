@@ -713,6 +713,20 @@ def _collect_value_edge_candidates(
     is the producer-side excursion onset stamp (``excursion_started_at``, D1), so
     ``_fresh`` still guards a *state*: absent / null / unparseable ⇒ no candidate,
     which also covers every pre-deploy replay slot.
+
+    Q1: ``anchor_price`` and ``stop_reference`` are the excursion extreme, not
+    the live reference, so ``required_stop`` lands beyond the poke rather than a
+    tick beyond the entry. The extreme is the producer's ``excursion_extreme``
+    (D1's second key) and gets the onset's fail-closed treatment — absent, null
+    or no longer beyond its own boundary (a settled VA can move underneath a
+    carried extreme) proposes nothing.
+
+    Known consequence, measured not assumed: ``_select_recipe`` filters on
+    ``|entry - anchor| <= entry_anchor_max_ticks * tick`` (ES 16, GC 20, NQ 60)
+    BEFORE the topology rule Q1 was reasoned from, so an excursion that has
+    retraced further than that reach from its own extreme yields
+    ``H5_NO_RECIPE`` — the fade is offered but unselectable. Pinned in
+    ``test_retrace_beyond_the_anchor_reach_cannot_be_selected``.
     """
     vp = ctx.get("volume_profile")
     if not isinstance(vp, dict):
@@ -731,13 +745,21 @@ def _collect_value_edge_candidates(
     age = _parse_age_seconds(onset, now)
     if not _fresh(age, params):
         return
-    key = (_VALUE_EXCURSION_FADE, round(live_reference, 6), onset)
+    anchor = _as_float(vp.get("excursion_extreme"))
+    if anchor is None:
+        return
+    beyond = anchor > vah if direction == "SHORT" else anchor < val
+    if not beyond:
+        return  # extreme no longer beyond its boundary: propose nothing
+    key = (_VALUE_EXCURSION_FADE, round(anchor, 6), onset)
     if key in seen:
         return
     seen.add(key)
     # Excursion depth as a fraction of value-area width, clamped [0, 1] (§3.2:
     # a scalar, never a constant). A zero-width value area — one seeded bin
-    # after a session reset — makes any excursion fully deep.
+    # after a session reset — makes any excursion fully deep. Measured at the
+    # LIVE reference, not the Q1 anchor: Q1 rules where the recipe is anchored
+    # and stopped, and "how far outside value is price now" is a live quantity.
     width = vah - val
     confidence = 1.0 if width <= 0 else min(depth / width, 1.0)
     out.append(
@@ -745,7 +767,7 @@ def _collect_value_edge_candidates(
             recipe_id=RECIPE_VP_EDGE,
             scenario=_VALUE_EXCURSION_FADE,
             direction=direction,
-            anchor=live_reference,
+            anchor=anchor,
             ts=onset,
             age=float(age),
             confidence=confidence,
@@ -753,7 +775,7 @@ def _collect_value_edge_candidates(
             tier=None,
             source_tags=(tag,),
             break_extreme_price=None,
-            stop_reference=live_reference,
+            stop_reference=anchor,
             origin="volume_profile",
             ranked_rows=ranked_rows,
             catalogue=catalogue,

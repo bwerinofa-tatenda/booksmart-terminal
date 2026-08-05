@@ -113,7 +113,7 @@ class ContextEngine:
 
         self._previous_session_snapshot: dict | None = None
         self._current_session: str | None = None
-        self._excursion_onset: dict[str, tuple[str, str] | None] = {}
+        self._excursion_onset: dict[str, tuple[str, str, float] | None] = {}
 
     async def build_context(self, instrument: str) -> dict:
         """Build full context dict for AI analysis.
@@ -380,13 +380,21 @@ class ContextEngine:
     def _update_excursion_onset(
         self, context: dict, instrument: str, now: datetime
     ) -> None:
-        """Stamp ``volume_profile.excursion_started_at`` — when price left value.
+        """Stamp when price left value, and how far past it the excursion ran.
 
-        Set when price crosses outside the settled ``[VAL, VAH]``, carried
-        unchanged while it stays on the same side, cleared on re-entry. The key
-        is always present (``None`` when no excursion is active) and nothing
-        else in the dict is touched. Never raises: this context feeds every
-        product, including the one running enforce.
+        Publishes two keys. ``excursion_started_at`` is set when price crosses
+        outside the settled ``[VAL, VAH]``, carried unchanged while it stays on
+        the same side, cleared on re-entry. ``excursion_extreme`` is the running
+        extreme of the reference price over that same run — the high while
+        above VAH, the low while below VAL — seeded at the onset slot and reset
+        with it. Spec Q1 rules that extreme to be the fade's ``anchor_price``
+        and ``stop_reference``, and no other tracker publishes the quantity:
+        the VP tracker's ``session_high``/``session_low`` are session-scoped
+        and cleared at ``reset_session``, which is a different number.
+
+        Both keys are always present (``None`` when no excursion is active) and
+        nothing else in the dict is touched. Never raises: this context feeds
+        every product, including the one running enforce.
 
         State is **side-aware** (``above``/``below``), a deliberate departure
         from D1's side-blind prose ("carried while outside"): spec §1's
@@ -400,13 +408,16 @@ class ContextEngine:
 
         Onset state is in-memory and per instrument, so a restart with price
         already outside stamps at the first observation — the alternative
-        starves the trigger for hours after every restart.
+        starves the trigger for hours after every restart. The extreme inherits
+        that: after a restart it is seeded from the first observed slot, so a
+        poke that ran before the restart is under-measured, never over.
         """
         vp = context.get("volume_profile")
         if not isinstance(vp, dict):
             return
 
         stamp = None
+        extreme = None
         try:
             vah = _as_float(vp.get("value_area_high"))
             val = _as_float(vp.get("value_area_low"))
@@ -419,15 +430,20 @@ class ContextEngine:
                 side = "above" if price > vah else "below"
                 prior = self._excursion_onset.get(instrument)
                 if prior is None or prior[0] != side:  # new side ⇒ new onset
-                    self._excursion_onset[instrument] = (side, now.isoformat())
+                    self._excursion_onset[instrument] = (side, now.isoformat(), price)
+                else:
+                    run = max(prior[2], price) if side == "above" else min(prior[2], price)
+                    self._excursion_onset[instrument] = (side, prior[1], run)
             else:
                 self._excursion_onset[instrument] = None
             active = self._excursion_onset.get(instrument)
             stamp = active[1] if active else None
+            extreme = active[2] if active else None
         except Exception:  # pragma: no cover - defensive
             logger.debug("excursion onset update failed", exc_info=True)
 
         vp["excursion_started_at"] = stamp
+        vp["excursion_extreme"] = extreme
 
     def _compute_derived(self, context: dict) -> dict:
         """Compute derived analytics from raw context."""
