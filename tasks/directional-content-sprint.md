@@ -299,8 +299,12 @@ figures.
 
 ## Still open on this sprint
 
-1. **The horizon breakdown for the value-area fade.** 30 minutes, one hour, two hours. A read off
-   `research.va_fade`, no rebuild needed. Step 3's own verify condition is not fully met without it.
+1. **DONE.** The horizon breakdown for the value-area fade. Excess +0.6 at 30 minutes, +4.5 at one
+   hour, +5.6 at two, +5.4 at three, every interval covering zero, so step 3's verify condition is
+   met and the answer is unchanged. Harness at `findings/harness/va_fade_horizons.sql`.
+   **One cell is not excluded and owes a pre-registration:** the fade-LONG side at two to three hours
+   holds about +11 points against the day with a lower bound just under zero, the most persistent
+   non-zero result in this sprint. It is on the side a market that fell 22.6% would flatter.
 2. **A trailing-window firing threshold for the delta thrust**, replacing the in-sample quantile.
 3. **A pre-registered gold-only test of the thrust at p95 and above**, which is the one thing C-089
    does not exclude.

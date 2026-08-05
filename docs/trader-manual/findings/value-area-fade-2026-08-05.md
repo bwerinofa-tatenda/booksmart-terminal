@@ -184,12 +184,53 @@ trade-weighted against 46.5 day-weighted.
 
 ---
 
+## The four horizons, which is the rest of the step's verify condition
+
+Run after the above, and it does not change the answer. First touch within 180 minutes restricted to
+the first N is first touch within N, so the fade side is a pure read; only the baseline was rebuilt
+to keep its times. The anchor set is held fixed at the three-hour completeness gate for every
+horizon, so the time limit is the only thing changing by construction.
+
+**Resolution, which decides whether a horizon is usable at all:** 57.4% at 30 minutes, 72.1% at one
+hour, 84.0% at two, 91.7% at three.
+
+| horizon | product-days | trades | fade win | excess | 95% interval |
+|---|---|---|---|---|---|
+| 30 min | 35 | 162 | 47.9% | +0.6 | −11.2 to +12.3 |
+| 1 hour | 54 | 264 | 50.3% | +4.5 | −5.4 to +14.3 |
+| 2 hours | 61 | 325 | 50.9% | +5.6 | −3.7 to +14.9 |
+| 3 hours | 62 | 355 | 49.0% | +5.4 | −3.7 to +14.5 |
+
+Split by side, the fade-long column is the only thing in this study that stays positive everywhere:
+
+| horizon | fade long | fade short |
+|---|---|---|
+| 30 min | +2.0 (−13.1 to 17.1) | +2.3 (−15.1 to 19.8) |
+| 1 hour | +8.6 (−3.3 to 20.5) | +3.2 (−10.8 to 17.2) |
+| 2 hours | **+11.6 (−0.5 to 23.7)** | +4.2 (−8.2 to 16.7) |
+| 3 hours | **+11.4 (−0.4 to 23.1)** | +3.5 (−9.0 to 15.9) |
+
+**Verdict: null at every horizon.** The pre-registered criterion was a monotone trend across the four
+horizons in the same direction on both sides. Both sides do rise from 30 minutes to two hours, but
+neither is monotone, both dip at three hours, and **the four horizons are not the same sample**: day
+counts run 35, 54, 61, 62 because a shorter limit resolves fewer trades, so part of the rise is the
+sample filling in rather than the horizon helping.
+
+**What is not excluded, stated once and not repeated as a finding.** Buying below the previous day's
+value area, held two to three hours, is the single most persistent non-zero cell in this sprint at
+about +11 points against the day. Its lower bound sits just under zero at both horizons, and it is
+the same cell C-087 already reports per product at GC +10.6, ES +9.1, NQ +15.2, all covering zero. It
+is one hypothesis owed a pre-registration, not a result, and it is on the side that a market falling
+22.6% over the sample would flatter.
+
+---
+
 ## What is still open on this surface
 
-1. **The horizon breakdown was not run.** Everything here is the three-hour result. The sprint step
-   called for 30 minutes, one hour and two hours as well, and those are a read off the same table.
-2. **The classic contiguous value area** would settle whether the percentile approximation matters.
+1. **The classic contiguous value area** would settle whether the percentile approximation matters.
    It changes the anchors, not the method.
+2. **A pre-registered test of the fade-long cell at two to three hours**, which is the one thing the
+   horizon breakdown did not exclude, and which must be specified before it is run rather than after.
 3. **Sample.** Settling any fade cell to plus or minus five points needs 49 to 83 days per cell
    against the 8 to 24 held now, so between 3.4 and 7.6 times the current history. On ES and NQ that
    is bounded by contract life, not by patience: expired contracts are deleted from the history

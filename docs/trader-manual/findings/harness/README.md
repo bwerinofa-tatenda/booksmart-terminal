@@ -47,3 +47,22 @@ docker exec -i booksmart-timescaledb-1 psql -U booksmart -d booksmart -f - < del
 
 The chance-survivor expectation is written into the file's header **above** the query, which is where
 it belongs. It was written before the query was run.
+
+---
+
+# Value-area fade at four horizons
+
+`va_fade_horizons.sql` closes step 3's verify condition. Depends on `research.va_fade` and rebuilds
+its own baseline with first-touch times kept, so it can be run straight after `va_fade.sql`.
+
+```bash
+docker exec -i booksmart-timescaledb-1 psql -U booksmart -d booksmart -f - < va_fade_horizons.sql
+```
+
+**The anchor set is deliberately held fixed at the three-hour completeness gate for every horizon**,
+so the time limit is the only thing changing by construction. The resolved subset still differs by
+horizon, which is why the day counts fall from 62 to 35 as the limit shortens. Read the resolution
+row first: at 30 minutes only 57.4% of trades finish, and a win rate over a minority of fast movers
+is not the same quantity as one over nearly all of them.
+
+Tables left behind: `research.day_base_t`.
