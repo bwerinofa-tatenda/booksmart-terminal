@@ -140,6 +140,47 @@ Named rather than substituted with inference, both refused by the permission lay
   applied but is not the same as reading it.
 - Production DB reads generally, which is also what still blocks ruling 9 (`context_payload` capture).
 
+## Probe trap: how to verify the participation gate without getting a false answer
+
+Recorded because it produced a false reading during this sweep and would read as a live defect.
+
+`load_volume_profile_config()` takes `template: AnalysisTemplate | None = None`
+(`config.py:836`). Called bare, `section` is `None`, `_pick` falls through to the dataclass default,
+and **every product returns 8**, which is GC's value. Production does not call it that way: it calls
+`load_volume_profile_config(analysis_template)` at `main.py:1932`, with the template resolved from the
+profile at `main.py:1609`.
+
+So a bare in-container probe reports "ES and NQ are both 8, the per-product values did not ship". That
+is an artefact of the probe. The correct probe reproduces the runtime's own resolution:
+
+```bash
+docker compose -f docker-compose.yml --env-file .env.prod -p booksmart exec -T <service> python -c "
+from booksmart.products.profiles import load_profile_from_env, resolve_path
+from booksmart.products.templates import load_template
+from booksmart.config import load_volume_profile_config as L
+p = load_profile_from_env()
+t = load_template(resolve_path(p.instance.template))
+print(p.instance.product, p.instance.template, L(t).min_occupied_bins)
+"
+```
+
+Verified 2026-08-05 against the running stack:
+
+```
+GC | config/templates/gc-default.yaml | 8
+ES | config/templates/es-draft.yaml   | 5
+NQ | config/templates/nq-draft.yaml   | 6
+```
+
+Note the template paths in that output. They are the second half of the check, because ES and NQ
+resolve the `-draft` files while GC resolves `-default`, and an edit aimed at the wrong file ships
+inert. Printing the path alongside the value is what distinguishes "the value is right" from "the value
+is right in the file the runtime actually reads".
+
+If Git Bash is the shell, `exec` needs `MSYS_NO_PATHCONV=1` or a container-absolute path like
+`/app/...` is rewritten to `C:/Program Files/Git/app/...` and the command fails on a missing file,
+which looks like a broken container rather than a mangled argument.
+
 ## Not deploy-relevant, noted once
 
 Untracked junk sitting in the repo root: `.coverage`, `du.exe.stackdump`, and a root-level
