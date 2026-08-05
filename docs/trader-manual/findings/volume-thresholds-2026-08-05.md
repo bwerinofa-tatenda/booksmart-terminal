@@ -1,5 +1,12 @@
 # What counts as heavy volume, on all three products. 2026-08-05
 
+> **This document was rewritten the same day it was written.** The first version pooled the whole
+> available bar history and was wrong, because for four of those months the ES and NQ contracts in
+> the database carried single-digit daily volume and the gold contract was the back month. Every
+> number below is now front-month only. How the error was found and what else it touches is in
+> `contract-roll-contamination-2026-08-05.md`, and the part of it that has **not** been fixed is more
+> important than the part that has.
+
 Two things were missing. There was no volume threshold for ES or NQ at all, and the gold numbers we
 did have (C-001, the operator's own: 500 is big, 1000 is large, on a five minute bar) had never been
 checked against the data.
@@ -7,23 +14,23 @@ checked against the data.
 Both are now closed, and checking the gold numbers turned up a problem that applies to any fixed
 threshold on any product.
 
-Five minute bars built from history minute bars, complete bars only, ESU6 2026-03-19 to 2026-08-05,
-GCQ6 2026-03-06 to 2026-07-30, NQU6 2026-03-20 to 2026-08-05. 8,961 / 12,694 / 9,127 bars.
+Five minute bars built from history minute bars, complete bars only, **front month only**: ES and NQ
+from 2026-06-15, gold from 2026-06-04 to 2026-07-30. 7,026 / 8,393 / 7,535 bars.
 
 ---
 
 ## Result 1: the operator's gold numbers are well chosen
 
-Across the whole day:
+Across the whole day, on 8,393 front-month gold bars:
 
 | threshold | share of gold five minute bars at or above it |
 |---|---|
-| 500 contracts ("big") | 19.8% |
-| 1000 contracts ("large") | 6.3% |
+| 500 contracts ("big") | 25.3% |
+| 1000 contracts ("large") | 8.0% |
 
-**These are sensible cut points.** "Big" picks the busiest fifth of bars and "large" picks roughly
-the busiest one in sixteen. Judged by eye, over years, without a database. That is a good result for
-the eye.
+**These are sensible cut points.** "Big" picks roughly the busiest quarter of bars and "large" the
+busiest one in twelve. Judged by eye, over years, without a database. That is a good result for the
+eye.
 
 ---
 
@@ -33,96 +40,101 @@ Same two thresholds, split by the hour in New York time:
 
 | hour ET | typical gold bar | share at or above 500 | share at or above 1000 |
 |---|---|---|---|
-| 00:00 | 142 | **2.2%** | 0.4% |
-| 04:00 | 248 | 15.8% | 4.2% |
-| 08:00 | 363 | 36.9% | 14.1% |
-| 09:00 | 460 | 47.7% | 23.5% |
-| 10:00 | 472 | **48.8%** | 23.9% |
-| 13:00 | 239 | 21.5% | 7.8% |
-| 16:00 | 113 | 5.9% | 1.4% |
-| 21:00 | 288 | 23.3% | 5.8% |
+| 00:00 | 140 | **2.5%** | 0.0% |
+| 04:00 | 289 | 19.9% | 3.9% |
+| 08:00 | 535 | 53.7% | 20.5% |
+| 09:00 | 833 | 80.7% | 36.6% |
+| 10:00 | 809 | **81.5%** | 38.3% |
+| 13:00 | 354 | 30.4% | 9.2% |
+| 16:00 | 126 | 7.4% | 1.1% |
+| 21:00 | 370 | 30.9% | 7.9% |
 
-**At 10:00 New York, "big volume" describes half of all bars. At midnight it describes one bar in
-forty-five.** A twenty-two times swing in what the same number means.
+**At 10:00 New York, "big volume" describes four bars out of five. At midnight it describes one bar
+in forty.** A thirty-three times swing in what the same number means.
 
-This is not a small correction. A marker that fires on half the bars is not telling you anything,
-and in the busiest hour of the gold day that is exactly what a fixed 500 does. In the quiet hours
-the opposite failure happens: real heavy participation arrives, and because the whole hour is slow
-it never reaches 500, so the marker stays silent through the one bar that mattered.
+This is not a small correction. A marker that fires on four bars in five is not telling you anything,
+and in the busiest hours of the gold day that is exactly what a fixed 500 does. In the quiet hours
+the opposite failure happens: real heavy participation arrives, and because the whole hour is slow it
+never reaches 500, so the marker stays silent through the one bar that mattered.
 
 The same trap applies to any fixed number on any product. It is the same shape as the finding in
-Part 3.3, where gold's hourly range runs from 6.20 to 20.45, a 3.3 times spread. **Volume is worse
-than range**, not better.
+Part 3.3, where gold's hourly range varies several times over across the day. **Volume is far worse
+than range**: gold's typical bar runs from 126 at 16:00 to 833 at 09:00, and ES runs from 418 at
+19:00 to 16,648 at 10:00, a forty times spread.
 
 ---
 
-## Result 3: the fix is a multiple, and the multiple is the same on all three products
+## Result 3: the fix is a multiple, and the multiple is roughly one and a half to two
 
 For each hour, take the typical bar volume of that hour and ask how many times bigger the "busiest
 fifth" cut is.
 
-| product | hours | "big" as a multiple of that hour's typical bar | range across hours |
+| product | hours | "heavy" as a multiple of that hour's typical bar | range across hours |
 |---|---|---|---|
-| ES | 23 | **1.94x** | 1.48 to 6.47 |
-| GC | 23 | **1.97x** | 1.69 to 2.40 |
-| NQ | 23 | **1.93x** | 1.44 to 7.41 |
+| ES | 23 | **1.67x** | 1.38 to 2.93 |
+| GC | 23 | **1.80x** | 1.51 to 2.04 |
+| NQ | 23 | **1.63x** | 1.32 to 2.73 |
 
-**Big volume is about twice the typical bar for that hour.** The same answer on all three products,
-which is a stronger result than three separate tables, because it means you do not have to remember
-three sets of numbers or look anything up. You need only a sense of what a normal bar looks like at
-the time you are trading, which you get from watching for ten minutes.
+**Heavy is somewhere between one and a half and two times the typical bar for that hour.** Close
+enough across three products to be one rule rather than three, and not so close that it should be
+quoted to two decimal places.
 
-Gold holds the multiple tightly, 1.69 to 2.40 across the entire twenty-four hours. ES and NQ hold it
-too except in **two hours, and both are session boundaries**:
+**And the multiple is not flat across the day.** It runs around **1.4 in the busy hours** (10:00 to
+14:00 New York) and closer to **1.9 or 2.0 in the quiet ones**. That makes sense: when everyone is
+trading, bar volumes cluster tightly around a high level, so it takes less of a jump to reach the
+busiest fifth. When almost nobody is trading, one participant can double a bar. **If you use a single
+multiple, use it knowing it is slightly strict in the busy hours and slightly loose in the quiet
+ones.**
+
+Gold holds the multiple tightly across all twenty-four hours, 1.51 to 2.04. ES and NQ hold it too
+except in **two hours, and both are session boundaries**:
 
 - **09:00 ET** contains the 09:30 cash open. Half the hour is quiet pre-open trade and half is the
   heaviest trade of the day, so the hour is two different populations stuck together and no single
-  typical bar describes it.
-- **16:00 ET** contains the 16:00 cash close and its closing trade.
+  typical bar describes it. ES reaches 2.73 there and NQ 2.64.
+- **16:00 ET** contains the 16:00 cash close and its closing trade. ES reaches 2.93 and NQ 2.73.
 
 Gold does not show this because gold's active period does not start with a single hard bell in the
-middle of an hour. In those two hours on ES and NQ, do not use the multiple. The bars around the
-open are heavy by definition and heaviness there tells you nothing you did not already know.
+middle of an hour.
 
-The "large" cut, the busiest one bar in sixteen, is roughly **3.5x** the hour's typical bar on gold
-and NQ and **4.4x** on ES, but it is much less stable hour to hour and it should be treated as a
-rough guide, not a threshold.
+The "large" cut, the busiest one bar in sixteen, is roughly **2.9x** on NQ, **3.1x** on gold and
+**3.8x** on ES, and it is much less stable hour to hour. Treat it as a rough guide, not a threshold.
 
 ---
 
 ## The tables, if you want the actual numbers
 
-Contracts per five minute bar. "Typical" is the middle bar of that hour, "big" is the busiest fifth,
-"large" is the busiest one in sixteen.
+Contracts per five minute bar. "Typical" is the middle bar of that hour, "heavy" is the busiest
+fifth, "very heavy" is the busiest one in sixteen. Front month only, about seven weeks per product.
 
-| hour ET | ES typ | ES big | ES large | GC typ | GC big | GC large | NQ typ | NQ big | NQ large |
+| hour ET | ES typ | ES heavy | ES v.heavy | GC typ | GC heavy | GC v.heavy | NQ typ | NQ heavy | NQ v.heavy |
 |---|---|---|---|---|---|---|---|---|---|
-| 00 | 466 | 713 | 1121 | 142 | 262 | 356 | 423 | 638 | 899 |
-| 01 | 573 | 926 | 1594 | 203 | 373 | 571 | 465 | 776 | 1070 |
-| 02 | 713 | 1120 | 1802 | 251 | 423 | 646 | 518 | 816 | 1251 |
-| 03 | 890 | 1437 | 2037 | 241 | 415 | 628 | 498 | 823 | 1272 |
-| 04 | 889 | 1556 | 2808 | 248 | 451 | 747 | 550 | 925 | 1567 |
-| 05 | 654 | 1132 | 1912 | 241 | 447 | 862 | 371 | 610 | 1016 |
-| 06 | 676 | 1143 | 2141 | 187 | 321 | 568 | 383 | 639 | 1080 |
-| 07 | 997 | 1654 | 2750 | 225 | 444 | 890 | 579 | 952 | 1390 |
-| 08 | 1596 | 2625 | 4277 | 363 | 794 | 1575 | 862 | 1440 | 2396 |
-| 09 | 3084 | *19941* | *32275* | 460 | 1104 | 2172 | 1242 | *9201* | *13219* |
-| 10 | 11482 | 20248 | 27888 | 472 | 1117 | 1834 | 3725 | 7785 | 10622 |
-| 11 | 8560 | 14294 | 18318 | 374 | 769 | 1248 | 3398 | 5343 | 6918 |
-| 12 | 6100 | 9759 | 13547 | 303 | 575 | 952 | 2677 | 4010 | 5293 |
-| 13 | 5784 | 8631 | 11661 | 239 | 532 | 1086 | 2283 | 3308 | 4448 |
-| 14 | 5994 | 8894 | 14915 | 198 | 376 | 852 | 2367 | 3398 | 5441 |
-| 15 | 8372 | 14428 | 26234 | 205 | 440 | 915 | 2952 | 5086 | 7569 |
-| 16 | 1636 | *5466* | *60533* | 113 | 233 | 476 | 736 | *2138* | *13534* |
-| 18 | 430 | 832 | 1366 | 125 | 265 | 506 | 454 | 744 | 1134 |
-| 19 | 378 | 718 | 1125 | 138 | 285 | 477 | 430 | 714 | 1073 |
-| 20 | 898 | 1426 | 2104 | 183 | 340 | 578 | 858 | 1265 | 1743 |
-| 21 | 729 | 1083 | 1526 | 288 | 557 | 995 | 656 | 951 | 1272 |
-| 22 | 568 | 894 | 1335 | 225 | 399 | 664 | 494 | 793 | 1077 |
-| 23 | 532 | 895 | 1345 | 170 | 315 | 489 | 452 | 760 | 1123 |
+| 00 | 500 | 734 | 1218 | 140 | 253 | 347 | 434 | 645 | 919 |
+| 01 | 611 | 986 | 1607 | 225 | 398 | 618 | 477 | 787 | 1076 |
+| 02 | 796 | 1238 | 1901 | 294 | 448 | 672 | 548 | 830 | 1266 |
+| 03 | 997 | 1557 | 2136 | 271 | 452 | 645 | 550 | 857 | 1286 |
+| 04 | 1031 | 1691 | 2941 | 289 | 497 | 939 | 579 | 975 | 1686 |
+| 05 | 735 | 1206 | 2107 | 268 | 541 | 875 | 399 | 637 | 1033 |
+| 06 | 760 | 1454 | 2213 | 208 | 329 | 543 | 411 | 678 | 1117 |
+| 07 | 1166 | 1798 | 2982 | 269 | 522 | 926 | 636 | 1009 | 1444 |
+| 08 | 1942 | 2935 | 4826 | 535 | 1052 | 1884 | 949 | 1569 | 2516 |
+| 09 | 9034 | *see note* | *see note* | 833 | 1488 | 2522 | 4154 | *see note* | *see note* |
+| 10 | 16648 | 23018 | 33085 | 809 | 1413 | 2253 | 6689 | 9021 | 11327 |
+| 11 | 11659 | 16115 | 20086 | 590 | 889 | 1367 | 4391 | 5800 | 7310 |
+| 12 | 7632 | 11209 | 14464 | 371 | 654 | 1096 | 3161 | 4418 | 5595 |
+| 13 | 6686 | 9440 | 12866 | 354 | 690 | 1239 | 2752 | 3716 | 4755 |
+| 14 | 6817 | 9951 | 16347 | 227 | 427 | 1114 | 2595 | 3697 | 5807 |
+| 15 | 10164 | 16807 | 28291 | 269 | 547 | 1152 | 3526 | 5680 | 7780 |
+| 16 | 2163 | *see note* | *see note* | 126 | 243 | 526 | 888 | *see note* | *see note* |
+| 18 | 481 | 871 | 1445 | 152 | 288 | 554 | 465 | 755 | 1148 |
+| 19 | 418 | 739 | 1184 | 155 | 309 | 477 | 465 | 741 | 1110 |
+| 20 | 1033 | 1527 | 2176 | 225 | 391 | 667 | 898 | 1301 | 1779 |
+| 21 | 803 | 1153 | 1616 | 370 | 659 | 1140 | 688 | 963 | 1309 |
+| 22 | 628 | 931 | 1421 | 253 | 440 | 694 | 521 | 811 | 1100 |
+| 23 | 561 | 921 | 1364 | 190 | 316 | 486 | 465 | 777 | 1126 |
 
-*Italic cells are the two session-boundary hours on ES and NQ described above. The numbers are real
-but the hour is not one population, so the cut is not a threshold you should use.*
+*The note: the 09:00 and 16:00 hours on ES and NQ each contain a cash session boundary. The numbers
+exist but the hour is not one population, so the cut is not a threshold you should use.*
 
 17:00 ET is absent because the market is closed.
 
@@ -133,18 +145,22 @@ but the hour is not one population, so the cut is not a threshold you should use
 - **C-001 is upgraded from ASSERTED to TESTED, and qualified.** The two levels are well chosen for
   gold taken as a whole day, and they are misleading applied hour by hour.
 - **The standing gap "no ES/NQ equivalent of C-001" is closed.**
-- **Part 5.1's admission that no usable volume threshold exists for any product must be replaced**
-  with the multiple rule, and the markers that depend on heavy volume can now state their condition.
-- The multiple rule is what belongs in the manual text. The tables belong in a reference part, for
-  the trader who wants to check their eye against a number once and then stop looking.
+- **Part 5.1's admission that no usable volume threshold exists for any product is replaced** with
+  the multiple rule, and the markers that depend on heavy volume can now state their condition.
+- The multiple rule is what belongs in the manual text. The table belongs at 5.15, for the trader who
+  wants to check their eye against a number once and then stop looking.
 
 ## Limits
 
 This measures **bar volume**: how much traded in five minutes. It does not measure **trade size**:
 whether that volume arrived as one large order or two hundred small ones. Those are different
-questions and several markers care about the second one. Nothing here answers it. C-001's source
-says the same thing in its own words, that this is bar volume and not the large trade tracker.
+questions and several markers care about the second one. Nothing here answers it, and the operator's
+own screens do measure it, which is recorded separately.
 
-Roughly five months of bars per product, and history coverage is incomplete, so hours with thinner
-coverage carry more uncertainty than the row count suggests. The multiple is stable enough across
-three independent products that this is unlikely to move it.
+Seven weeks per product. That is short, and it is short deliberately: it is the period since each
+contract became the one being traded. A longer window is available and it is the wrong window, which
+is the whole subject of the contamination note.
+
+The multiple is stable enough across three independent products, and consistent enough with the
+pattern that busy hours give lower multiples, that the shape is unlikely to move. The exact figures
+will.

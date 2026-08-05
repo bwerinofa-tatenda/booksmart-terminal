@@ -76,17 +76,22 @@ signal.
 just pass through? A level with no business behind it is a line you drew. A sweep that took out
 nobody's position achieved nothing.
 
-**How much is heavy.** **Heavy is about twice the typical five minute bar for that hour of the day.**
-This has been measured on all three products and the answer came back the same on each: ES 1.94
-times, gold 1.97 times, NQ 1.93 times. Twice the normal bar puts you in the busiest fifth of bars.
-Roughly three and a half times puts you in the busiest one in sixteen, though that upper figure moves
-around more and should be treated as a rough guide.
+**How much is heavy.** **Heavy is between one and a half and two times the typical five minute bar
+for that hour of the day.** This has been measured on all three products and they agree closely: ES
+1.67 times, gold 1.80 times, NQ 1.63 times. That puts you in the busiest fifth of bars. Around three
+times puts you in the busiest one in sixteen, though that upper figure moves around more and should
+be treated as a rough guide.
+
+**Lean to the low end in the busy hours and the high end in the quiet ones.** The multiple is not the
+same all day. It runs near one and a half between ten and two in New York, and near two overnight.
+The reason is simple. When everybody is trading, bars are all busy and it takes only a small jump to
+stand out. When almost nobody is trading, one participant can double a bar on their own.
 
 **The words "for that hour" are the whole rule, and leaving them out is the common mistake.** A fixed
-number cannot work here. Five hundred contracts on a gold five minute bar is the busiest 2% of bars
-at midnight in New York and the busiest 49% at ten in the morning. The same number, the same product,
-and at one time of day it almost never happens while at another it describes half of everything. If
-you carry one threshold across the day, your marker is silent when you are trading quiet hours and
+number cannot work here. Five hundred contracts on a gold five minute bar is the busiest 2.5% of bars
+at midnight in New York and the busiest 81% at ten in the morning. The same number, the same product,
+and at one time of day it almost never happens while at another it describes four bars out of five.
+If you carry one threshold across the day, your marker is silent when you are trading quiet hours and
 meaningless when you are trading busy ones.
 
 You do not need a table for this. You need to know what a normal bar looks like at the hour you are
@@ -492,33 +497,33 @@ data, and then go back to watching your screen.
 
 Contracts traded in five minutes, by hour, New York time. **Typical** is the middle bar of that hour.
 **Heavy** is the busiest fifth. **Very heavy** is the busiest one bar in sixteen. Measured over about
-five months on each product.
+seven weeks on each product, using only the period in which that contract was the one being traded.
 
 | hour | ES typical | ES heavy | ES very heavy | GC typical | GC heavy | GC very heavy | NQ typical | NQ heavy | NQ very heavy |
 |---|---|---|---|---|---|---|---|---|---|
-| 00 | 466 | 713 | 1121 | 142 | 262 | 356 | 423 | 638 | 899 |
-| 01 | 573 | 926 | 1594 | 203 | 373 | 571 | 465 | 776 | 1070 |
-| 02 | 713 | 1120 | 1802 | 251 | 423 | 646 | 518 | 816 | 1251 |
-| 03 | 890 | 1437 | 2037 | 241 | 415 | 628 | 498 | 823 | 1272 |
-| 04 | 889 | 1556 | 2808 | 248 | 451 | 747 | 550 | 925 | 1567 |
-| 05 | 654 | 1132 | 1912 | 241 | 447 | 862 | 371 | 610 | 1016 |
-| 06 | 676 | 1143 | 2141 | 187 | 321 | 568 | 383 | 639 | 1080 |
-| 07 | 997 | 1654 | 2750 | 225 | 444 | 890 | 579 | 952 | 1390 |
-| 08 | 1596 | 2625 | 4277 | 363 | 794 | 1575 | 862 | 1440 | 2396 |
-| 09 | 3084 | *see note* | *see note* | 460 | 1104 | 2172 | 1242 | *see note* | *see note* |
-| 10 | 11482 | 20248 | 27888 | 472 | 1117 | 1834 | 3725 | 7785 | 10622 |
-| 11 | 8560 | 14294 | 18318 | 374 | 769 | 1248 | 3398 | 5343 | 6918 |
-| 12 | 6100 | 9759 | 13547 | 303 | 575 | 952 | 2677 | 4010 | 5293 |
-| 13 | 5784 | 8631 | 11661 | 239 | 532 | 1086 | 2283 | 3308 | 4448 |
-| 14 | 5994 | 8894 | 14915 | 198 | 376 | 852 | 2367 | 3398 | 5441 |
-| 15 | 8372 | 14428 | 26234 | 205 | 440 | 915 | 2952 | 5086 | 7569 |
-| 16 | 1636 | *see note* | *see note* | 113 | 233 | 476 | 736 | *see note* | *see note* |
-| 18 | 430 | 832 | 1366 | 125 | 265 | 506 | 454 | 744 | 1134 |
-| 19 | 378 | 718 | 1125 | 138 | 285 | 477 | 430 | 714 | 1073 |
-| 20 | 898 | 1426 | 2104 | 183 | 340 | 578 | 858 | 1265 | 1743 |
-| 21 | 729 | 1083 | 1526 | 288 | 557 | 995 | 656 | 951 | 1272 |
-| 22 | 568 | 894 | 1335 | 225 | 399 | 664 | 494 | 793 | 1077 |
-| 23 | 532 | 895 | 1345 | 170 | 315 | 489 | 452 | 760 | 1123 |
+| 00 | 500 | 734 | 1218 | 140 | 253 | 347 | 434 | 645 | 919 |
+| 01 | 611 | 986 | 1607 | 225 | 398 | 618 | 477 | 787 | 1076 |
+| 02 | 796 | 1238 | 1901 | 294 | 448 | 672 | 548 | 830 | 1266 |
+| 03 | 997 | 1557 | 2136 | 271 | 452 | 645 | 550 | 857 | 1286 |
+| 04 | 1031 | 1691 | 2941 | 289 | 497 | 939 | 579 | 975 | 1686 |
+| 05 | 735 | 1206 | 2107 | 268 | 541 | 875 | 399 | 637 | 1033 |
+| 06 | 760 | 1454 | 2213 | 208 | 329 | 543 | 411 | 678 | 1117 |
+| 07 | 1166 | 1798 | 2982 | 269 | 522 | 926 | 636 | 1009 | 1444 |
+| 08 | 1942 | 2935 | 4826 | 535 | 1052 | 1884 | 949 | 1569 | 2516 |
+| 09 | 9034 | *see note* | *see note* | 833 | 1488 | 2522 | 4154 | *see note* | *see note* |
+| 10 | 16648 | 23018 | 33085 | 809 | 1413 | 2253 | 6689 | 9021 | 11327 |
+| 11 | 11659 | 16115 | 20086 | 590 | 889 | 1367 | 4391 | 5800 | 7310 |
+| 12 | 7632 | 11209 | 14464 | 371 | 654 | 1096 | 3161 | 4418 | 5595 |
+| 13 | 6686 | 9440 | 12866 | 354 | 690 | 1239 | 2752 | 3716 | 4755 |
+| 14 | 6817 | 9951 | 16347 | 227 | 427 | 1114 | 2595 | 3697 | 5807 |
+| 15 | 10164 | 16807 | 28291 | 269 | 547 | 1152 | 3526 | 5680 | 7780 |
+| 16 | 2163 | *see note* | *see note* | 126 | 243 | 526 | 888 | *see note* | *see note* |
+| 18 | 481 | 871 | 1445 | 152 | 288 | 554 | 465 | 755 | 1148 |
+| 19 | 418 | 739 | 1184 | 155 | 309 | 477 | 465 | 741 | 1110 |
+| 20 | 1033 | 1527 | 2176 | 225 | 391 | 667 | 898 | 1301 | 1779 |
+| 21 | 803 | 1153 | 1616 | 370 | 659 | 1140 | 688 | 963 | 1309 |
+| 22 | 628 | 931 | 1421 | 253 | 440 | 694 | 521 | 811 | 1100 |
+| 23 | 561 | 921 | 1364 | 190 | 316 | 486 | 465 | 777 | 1126 |
 
 **The note.** On ES and NQ, the 09:00 and 16:00 hours each contain a cash session boundary, so the
 hour is two different markets and no single figure describes it. There is no heavy threshold for
@@ -529,8 +534,15 @@ participant decided. Gold does not have this problem at any hour.
 
 **Three things this table is not.** It is not a signal, it is a yardstick. It measures how much
 traded, not whether one participant traded it or two hundred did, which several markers in this
-chapter actually care about and which no number here answers. And it is history: a quiet month and a
-busy month sit inside the same figure, so treat it as an order of magnitude and not a line.
+chapter actually care about and which no number here answers. And it is seven weeks of history: a
+quiet month and a busy month would sit inside the same figure, so treat it as an order of magnitude
+and not a line.
+
+**Why only seven weeks.** A futures contract has a life. For most of its listed life almost nobody
+trades it, and then it becomes the contract everybody trades, and then it dies. Only the middle part
+tells you anything about normal volume. A longer window is available for each of these products and
+it is the wrong window, because it includes months when the contract in it was not the one being
+traded. An earlier version of this table used that longer window and every number in it was too low.
 
 ---
 

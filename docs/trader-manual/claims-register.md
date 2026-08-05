@@ -93,7 +93,7 @@ what the operator does without asserting why it works; `fact` is checkable refer
 **Source:** sources/cpc/24-confirmation-mom-large-vol.md. Test in findings/volume-thresholds-2026-08-05.md.
 **Testable:** DONE.
 **Cost:** LOW
-**Notes:** The only hard numbers the operator wrote himself in the CPC set. **Both are well chosen across the day as a whole**: on 12,694 GC 5m bars, 500 sits at the 80th percentile (19.8% of bars at or above) and 1000 at roughly the 94th (6.3%). Judged by eye and they land on a coherent pair. **The qualification is the important half.** Split by hour, 500 selects **2.2%** of bars at 00:00 ET and **48.8%** at 10:00 ET, a 22x swing in what the same number means, so as an hour-by-hour test it is either silent or meaningless depending on when you look. The replacement is C-082's multiple. Note the source says "in numbers bars not large trade indicator": this is bar volume, not the large-trade tracker, and nothing here measures **trade size**, which several markers actually care about.
+**Notes:** The only hard numbers the operator wrote himself in the CPC set. **Both are well chosen across the day as a whole**: on 8,393 front-month GC 5m bars, 500 sits at roughly the 75th percentile (25.3% of bars at or above) and 1000 at the 92nd (8.0%). Judged by eye and they land on a coherent pair. **The qualification is the important half.** Split by hour, 500 selects **2.5%** of bars at 00:00 ET and **81.5%** at 10:00 ET, a 33x swing in what the same number means, so as an hour-by-hour test it is either silent or meaningless depending on when you look. The replacement is C-082's multiple. **These figures are the corrected ones**: the first version of this test pooled the back-month period and reported 19.8/6.3/2.2/48.8, see findings/contract-roll-contamination-2026-08-05.md. Note the source says "in numbers bars not large trade indicator": this is bar volume, not the large-trade tracker, and nothing here measures **trade size**, which several markers actually care about.
 
 ### C-002
 **Claim:** The strongest confirmation is Momentum + Large Volume + Delta together.
@@ -979,14 +979,41 @@ Directly qualifies how C-021 is applied intraday, and nothing more.
 **Notes:** Registered 2026-08-05. **This claim may not be quoted as evidence for anything**, for two stated reasons. First, it is **not pre-registered**: cell counts were inspected while sizing the study, which is the exact thing `marker-test-PREREGISTRATION-2026-08-04.md` exists to prevent. Second, it is **underpowered by the same factor that killed C-058**: 32 to 42 sessions per product where roughly 200 are needed, and the cell §8.9's exception turns on has 75 readings over 17 sessions. What it shows: on trades still open at three hours, the with-the-day contrast is +2.5, +1.2, −5.0 and −4.4 points across the four strata against bands of about ±17, leaning both ways; the gain from holding to six hours rather than closing is between −0.23R and +0.25R against bands of about ±0.37, in every cell. The large in-profit gap (76% against 23% on trending days) is reported but is **substantially mechanical**, since a trade in profit is nearer its target. **The rotational-day cells are the internal control** and they return 49.4% and 50.3% against a construction baseline of exactly 50%, confirming the pipeline does not manufacture structure. A defect caught during the build is recorded in the finding: New York noise floors applied to overnight anchors inflated the still-open-at-three-hours rate to 42.5% against C-055's 16-19%, and session-appropriate floors brought it to 6.6-9.0%.
 
 ### C-082
-**Claim:** Heavy volume is **about twice the typical five minute bar for that hour of the day**, on all three products. A fixed contract count is not a threshold, it is a different test at every hour.
+**Claim:** Heavy volume is **between one and a half and two times the typical five minute bar for that hour of the day**, on all three products. A fixed contract count is not a threshold, it is a different test at every hour.
 **Kind:** claim
 **Class:** TESTED
-**Provenance:** OWN DATA, 8,961 ES / 12,694 GC / 9,127 NQ complete 5m bars, roughly five months per product ending 2026-08-05.
-**Source:** findings/volume-thresholds-2026-08-05.md. Replaces the gap admitted in chapters/05-markers-and-what-they-mean-when.md §5.1.
-**Testable:** DONE for the threshold. **NOT tested for usefulness**: nobody has shown that a bar at 2x its hour predicts anything.
+**Provenance:** OWN DATA, 7,026 ES / 8,393 GC / 7,535 NQ complete 5m bars, **front month only**, about seven weeks per product ending 2026-08-05.
+**Source:** findings/volume-thresholds-2026-08-05.md. Replaces the gap admitted in chapters/05-markers-and-what-they-mean-when.md §5.1; table at §5.15.
+**Testable:** DONE for the threshold. **NOT tested for usefulness**: nobody has shown that a bar at 1.7x its hour predicts anything.
 **Cost:** LOW
-**Notes:** Registered 2026-08-05. The busiest fifth of bars sits at **1.94x** the hour's median on ES, **1.97x** on GC and **1.93x** on NQ. Three products, independently, the same answer, which is why this belongs in the text as one sentence rather than three tables. Gold holds it across all 24 hours (1.69 to 2.40); ES and NQ hold it everywhere **except 09:00 and 16:00 ET**, both of which straddle a cash session boundary and are therefore two populations in one hour, not a distribution. The busiest one bar in sixteen is roughly 3.5x (GC, NQ) to 4.4x (ES) but is unstable hour to hour and is a guide, not a cut. **Read the class carefully:** this establishes what heavy *is*, not that heavy *matters*. Every marker resting on heavy volume is still untested against C-055, and C-058 is the warning about what happens when such a test is finally run.
+**Notes:** Registered 2026-08-05, **and corrected the same day before anything was built on it.** The first version pooled the whole bar history and reported 1.94x / 1.97x / 1.93x; that sample was 8% ES, 9% NQ and 38% GC back-month bars from a contract carrying single-digit daily volume, which sat at the bottom of every distribution. Corrected, front month only: the busiest fifth sits at **1.67x** the hour's median on ES, **1.80x** on GC, **1.63x** on NQ. **The multiple is not flat across the day**: about 1.4 between 10:00 and 14:00 ET and about 2.0 overnight, because busy hours cluster tightly around a high level while one participant can double a quiet bar. Gold holds 1.51 to 2.04 across all 24 hours; ES and NQ hold everywhere **except 09:00 and 16:00 ET**, both cash session boundaries and therefore two populations in one hour. The busiest one bar in sixteen is 2.9x (NQ) to 3.8x (ES), unstable hour to hour, a guide and not a cut. **Read the class carefully:** this establishes what heavy *is*, not that heavy *matters*. Every marker resting on heavy volume is still untested against C-055, and C-058 is the warning about what happens when such a test is finally run.
+
+### C-083
+**Claim:** For four to five months of its record, each product's contract in this database was **not the contract being traded**. Every study that pooled the full history mixed a traded contract with an untraded one.
+**Kind:** data defect
+**Class:** TESTED, and it is a fact about our data rather than about the market
+**Provenance:** OWN DATA.
+**Source:** findings/contract-roll-contamination-2026-08-05.md.
+**Testable:** DONE. One query: daily volume by week, per instrument.
+**Cost:** n/a
+**Notes:** Registered 2026-08-05. **ESU6 and NQU6 traded one to nine contracts per day before 2026-06-15**; GCQ6 was the back month until 2026-06-04 (GCM6 held the front until 06-03 and GCM6's own front-month predecessors are not in the database at all). **Measured consequences so far:** C-082's volume figures were wrong and are fixed; **C-053's stop floors are wrong and are NOT fixed.** Back-month 30-minute ranges are much wider than front-month ones because a barely-traded contract prints sparsely and jumps: ES New York 17.75 published against **14.75** front month, ES outside 9.00 against **8.50**, GC 11.80 against **12.35** and 11.30 against **11.10**, NQ 119.50 against **97.00** and 65.00 against **62.50**. The published ES floor is 20% too wide and the published NQ floor 23% too wide. **The error direction is safe** (stops too wide, trades skipped rather than taken on too little room) which is why this was recorded rather than patched. **Un-re-measured and affected:** C-023, C-036, C-053, C-055, C-058, C-059, C-081 and Part 3.3's hourly ranges, all of which either pooled the full window or used the contaminated floors as their stop size. **This is an operator decision**, not a repair to make unilaterally, because it is a re-run of most of the manual's measured layer. **How it was caught, because the method is the transferable part:** comparing my own output against a photograph of the operator's screen taken while he was trading, not by reviewing the query, which was correct.
+
+---
+
+## Open against the operator
+
+**One item, filed 2026-08-05, and it is the largest open question in this register.**
+
+**C-083 shows that most of the measured layer was computed on a window that includes a contract
+nobody was trading.** The one claim I published the same day was corrected immediately. Everything
+older was recorded and left alone, because re-running it is a decision about scope. The two facts
+that should govern the decision: the error direction is **safe** (published stops are too wide, so
+the manual has been over-cautious rather than under-cautious), and the re-run is **cheap in
+measurement and expensive in re-reading**, since every query already exists but each affected
+chapter's text would need re-checking against numbers that moved.
+
+**Until the decision is made, every claim named in C-083 carries the contamination as a stated
+limit**, whatever its evidence class says.
 
 ---
 
