@@ -56,7 +56,7 @@ principle. We cannot tell you how large the effect is on our products.
 **Not measured, and it matters.** An open question that the manual is honest about rather than filling
 in. These appear at the end of most chapters.
 
-Every chapter ends with a section sorting its own contents into these four. **Read that section
+Every chapter ends with a section sorting its own contents into these five. **Read that section
 first if you are short of time.** It tells you which parts of the chapter to lean on and which to
 hold loosely.
 

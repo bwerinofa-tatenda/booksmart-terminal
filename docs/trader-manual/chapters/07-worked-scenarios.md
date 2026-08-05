@@ -529,10 +529,14 @@ and would have let a losing setup read as an eight-point edge.
 
 **The replacement is not a better number. It is a different comparator, and this is the real lesson.**
 
-A single figure cannot be the bar, for two reasons. It is different for longs and shorts. And it is
-different on different days: on a day already running your way, throwing a dart wins about two thirds
-of the time, and on a day running against you it wins under a third. So a setup that wins 60% has
-proved nothing if it only fires on days that were going that way anyway.
+A single figure cannot be the bar, for two reasons. It is different for longs and shorts. And it
+varies enormously from one session to the next: sort the record by how a dart actually did, and in
+the better group the dart wins about two thirds of the time while in the worse group it wins under a
+third. **That sorting happens after the fact, so it is not something you can read in advance**, and
+Part 8.4 shows that a market with no day-to-day structure at all produces a spread just as wide. What
+this establishes is not that days differ, but that a raw win rate is being held up against the wrong
+thing. So a setup that wins 60% has proved nothing if it only fires in the sessions that were going
+that way anyway.
 
 **The bar is what a coin flip would have achieved on the same product on the same day, taking the same
 side.** That is the standard the manual now measures everything against, and it is the standard these

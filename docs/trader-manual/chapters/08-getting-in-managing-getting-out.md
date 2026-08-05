@@ -133,8 +133,8 @@ edge. If you have been using 42% as a general bar, stop.
 
 Even corrected, one figure per product per side is not enough, and this is the more useful point.
 
-**The bar moves enormously from day to day.** Here is what a random long achieved on individual days,
-across the days in the record:
+**The bar moves enormously from one day to the next.** Here is what a random long achieved on
+individual days, across the days in the record:
 
 | | worst tenth of days | quarter | typical day | quarter | best tenth of days |
 |---|---|---|---|---|---|
@@ -143,9 +143,23 @@ across the days in the record:
 | NQ | 13% | 30% | 42% | 63% | 75% |
 
 On gold's better days a coin flip won a long trade about four times in five. On its worse days, about
-one time in six. **A setup that wins 60% has proved nothing if it only fires on days that were going
-that way anyway**, and most setups do exactly that, because the conditions that trigger them are
-produced by the day's direction.
+one time in six. **A setup that wins 60% has proved nothing if it only fires on the kind of session
+that was going that way anyway**, and most setups do exactly that, because the conditions that
+trigger them are produced by the direction the session took.
+
+**What that spread is not.** It is tempting to read it as "some days favour longs and some fight
+them", and that reading has been tested here and does not hold up. The anchors overlap heavily:
+nineteen of them per day at fifteen-minute spacing, each followed for three hours, which amounts to
+about two and a half genuinely separate windows per day. A simulated market with **no day-to-day
+differences at all** was run through the same geometry and produced a spread as wide, 13% to 87%
+against gold's observed 17% to 79%. So the table measures how much of a single day's outcome is
+chance, not how much days differ.
+
+**None of which weakens the bar below, and this is the point worth being clear about.** The reason
+to score against a coin flip on the same day is the same whether the spread comes from the day's
+character or from luck: in both cases a raw win rate is being compared against the wrong thing.
+Matching on the day removes the shared component either way. And the two results that have gone
+through it did not fail because of an argument about day effects, they failed by direct comparison.
 
 **So the bar this manual now uses is: what would a coin flip have achieved on the same product, on
 the same day, taking the same side?** Everything measured from here is scored that way.
@@ -317,8 +331,9 @@ spread at a constant average always adds variability. The calming effect people 
 reducing size *before* the loss happens, which is a different rule.
 
 **So the honest case for scaling out is psychological, not statistical.** Banking something on a
-winner is easier to live with, and Part 9.4 is right that judgement degrades after a run of losses.
-That is a real benefit. But it will not make your equity curve smoother, and anyone who tells you it
+winner is easier to live with, and it is long-standing practice to treat judgement as degrading after
+a run of losses. Nobody has measured that here, so the benefit is a real one by convention rather
+than by measurement. But it will not make your equity curve smoother, and anyone who tells you it
 will is selling arithmetic that does not work.
 
 **What it costs is still real.** It sells the tail. Section 8.6 shows the value is concentrated in the

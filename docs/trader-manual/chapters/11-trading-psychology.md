@@ -71,15 +71,31 @@ in a few weeks for the same non-reason.
 
 Two things make this worse than the table shows.
 
-**The real base rate is below fifty percent, not at it.** Part 8.4 measured what a random entry
-achieves with the stop and target both at the noise floor: among trades that finished, a long won
-43.7% on ES, 45.5% on gold, 43.8% on NQ. At those rates, losing runs get longer and winning runs
-get shorter. Over a hundred trades at gold's rate you have a 91% chance of five losses in a row
-somewhere and a 71% chance of six.
+**The base rate is not fifty percent, and it is not the same on both sides.** Part 8.4 measured what
+a random entry achieves with the stop and target both at the noise floor. Among trades that
+finished, a long won 43.7% on ES, 45.5% on gold, 43.8% on NQ, and a short won 56.3%, 54.5% and
+56.2%.
+
+**Do not read that as a reason to prefer shorts.** Those are not two measurements, they are one.
+Among trades that finished, either the target came first or the stop did, so the short figure is
+just a hundred minus the long figure. What the pair records is a downward tilt in this stretch of
+record at this holding time, on this side of a fixed distance. It is one fact about a sample, not an
+edge, and Part 8.4's own conclusion is that a single number per side is not the bar either.
+
+What it does mean here is narrow. **Your run lengths are set by a rate that is not fifty percent,
+and if you are long they are set by a rate below it.** Over a hundred long trades at gold's rate you
+have a 91% chance of five losses in a row somewhere and a 71% chance of six.
 
 **And the number you need to break even is 50%**, before any cost of trading at all. The gap
-between the base rate and the bar is the whole problem this manual has not solved, and it is stated
-in Part 0.
+between the long-side base rate and the bar is the whole problem this manual has not solved, and it
+is stated in Part 0.
+
+**The bound on this, because "runs mean nothing" is false without one.** A run does eventually
+outgrow chance, and at these rates that is a long way out. Ten losses in a row inside a hundred
+trades still happens to gold's long-side coin flip about nine times in a hundred; twelve, under
+three. If you get there, the first question is still not whether to change the method. It is whether
+those trades were inside your plan, which is 11.7. A run of losses that all broke your own rules is
+not a run at all, it is one mistake written down ten times.
 
 The practical rule that follows is narrow and it is the only one this section supports.
 **A run tells you nothing about your method. It tells you something about your account.** So the
@@ -88,10 +104,7 @@ a change to how you trade.
 
 ---
 
-## 11.3 Your results are mostly the day you traded
-
-This is the most useful measured fact in the manual for this subject, and almost nobody trading has
-seen anything like it about their own market.
+## 11.3 Your results over a short run are mostly chance
 
 Part 8.4 records what a coin flip achieved on individual days. On gold, taking the long side:
 
@@ -99,36 +112,52 @@ Part 8.4 records what a coin flip achieved on individual days. On gold, taking t
 |---|---|---|---|
 | a random long won | 17% | 42% | 79% |
 
-**Same behaviour. Same product. No skill involved anywhere.** Four wins in five on the good days,
-one in six on the bad ones. Which of those weeks you get is decided by which days you happened to
-be at the screen.
+Same behaviour, same product, no skill involved anywhere, and the outcome runs from one win in six
+to four wins in five.
 
-Then a real setup was tested against exactly that bar. Fading a move out of the previous day's area
-of business, split by whether the day was going your way:
+**What produces that spread is a harder question than it looks, and the honest answer changes the
+lesson.** The obvious reading is that some days favour longs and some fight them. That reading does
+not survive its own test. The entries behind the table overlap heavily, so each day contributes only
+about two and a half genuinely separate three-hour windows. A simulated market built with **no
+day-to-day differences whatsoever** produces a spread of the same width, running from roughly 13%
+to roughly 87%. The real spread is if anything slightly narrower than that.
 
-| the day | the fade won | a coin flip won |
+So this table is not evidence that days differ. **It is evidence of how much of a short run is
+chance**, which for the purpose of this chapter is the stronger of the two statements, because
+chance is certainly there and a day effect would have to be shown.
+
+Then a real setup was tested against the right bar, which is what a coin flip achieved on the same
+product, on the same day, taking the same side. Fading a move out of the previous day's area of
+business:
+
+| how the day turned out | the fade won | a coin flip won |
 |---|---|---|
-| favoured this side | 67.0% | 69.8% |
-| fought this side | 29.4% | 25.5% |
+| it favoured this side | 67.0% | 69.8% |
+| it fought this side | 29.4% | 25.5% |
 
-**The setup was reproducing the direction of the day and adding nothing.** On a favourable day it
-won two thirds of the time and felt like a method. On a hostile day it won under a third and felt
-like bad luck. The picture on the screen was identical in both rows.
+**Read across each row and never down a column.** The rows are sorted by how the coin flip itself
+did, so the top row is bound to hold the larger numbers in both columns; that part means nothing at
+all. The only comparison that carries information is the one inside a row, and inside both rows the
+fade lost to the coin flip.
+
+**The setup was reproducing whatever happened that session and adding nothing.** Where things went
+well it won two thirds of the time and felt like a method. Where things went badly it won under a
+third and felt like bad luck. The picture on the screen was identical in both rows.
 
 Now read that as psychology rather than as statistics.
 
-**On a good day a mediocre method feels like mastery. On a bad day a sound method feels like
-incompetence. You cannot tell the difference from inside the trade, and the confidence you gain or
-lose is mostly a report on the day.**
+**Over a short run a mediocre method feels like mastery and a sound method feels like incompetence.
+You cannot tell the difference from inside the trade, and the confidence you gain or lose across a
+week is mostly a report on how the dice fell.**
 
 This is the antidote to overconfidence and it is better than being told to stay humble, because it
-is specific. After five wins your honest description of what happened is: something worked, and
-most of it was probably the days. That is not false modesty. It is what the measurement says
-happens to a real setup on real data.
+is specific. After five wins your honest description of what happened is: something worked, and most
+of it was probably chance. That is not false modesty. It is what happened to a real setup on real
+data when somebody bothered to check.
 
-It cuts the other way too, and people forget this half. **After five losses, most of it was
-probably the days as well.** The trader who tears up a working method after a bad week and the
-trader who doubles size after a good one are making the identical error in opposite directions.
+It cuts the other way too, and people forget this half. **After five losses, most of it was probably
+chance as well.** The trader who tears up a working method after a bad week and the trader who
+doubles size after a good one are making the identical error in opposite directions.
 
 ---
 
@@ -144,8 +173,8 @@ your reason for not entering was not on your list of things that would stop you.
 is not on that list is not a reason.
 
 **You close a winner early.** The trade is going your way, short of target, and you take it. The
-thought is "protect the profit". The tell is that nothing in the market changed; only your position
-did.
+thought is "protect the profit". The tell is that nothing you had named in advance as a reason to get
+out early has happened. What changed is the number on the screen.
 *The counter:* if you cannot hold to a target, do not fight it, use the planned partial exit in
 Part 8.7 so that taking something off is a rule rather than a reaction.
 
@@ -159,11 +188,19 @@ it is unambiguous for this reason.
 it looks like discipline. The tell is that you would have taken the next setup happily an hour
 earlier.
 *The counter:* decide in advance what ends your session. A number of losses, a loss limit, a time.
-Anything decided in advance. Standing down because the last one hurt is not a rule, it is the same
-mechanism as 11.1 choosing certainty.
+Anything decided in advance. Standing down because the last one hurt is a reaction, not a rule.
 
-Note what these four have in common. **In every one of them the market did not change and you did.**
-That single test catches most of them in real time.
+**And note that 11.1's mechanism does not explain this fourth one.** After a loss you have taken,
+that mechanism predicts the opposite: it predicts reaching for the gamble, which is revenge trading
+in 11.6. Standing down and doubling down are both common after a loss, and they are not two faces of
+one thing. Avoiding a further loss needs no theory. The only point being made here is that it is a
+reaction to the last trade rather than a rule you set.
+
+Note what the four have in common. **In every one of them, the thing that changed your mind was not
+on the list you wrote before you entered.** That is the test, and you can apply it in real time
+because the list is sitting in front of you. "The market changed" will not work as a test: the
+market changes every minute of the day. What works is whether it changed in one of the specific ways
+you named in advance.
 
 ---
 
@@ -182,8 +219,11 @@ your own confidence has never been measured at all.
 **Moving the stop away, or taking it off.** The thought is "it just needs a bit more room". The tell
 is that the room it needs is exactly the distance to where price is now.
 *The counter:* a stop moves when structure moves it, never because of where price sits relative to
-your entry. Part 9.2 lists the only three places in this manual where a stop moves legitimately, and
-all three are decided before entry.
+your entry. Part 9.2 lists three places where a stop moves legitimately, all three decided before
+entry. It allows one further case and puts two tests on it: you must be able to say in one sentence
+what the market told you, and it must be something you would have written down as a warning sign
+before you opened the position. Notice that both tests are there to stop you inventing the reason
+afterwards, which is exactly what this shape of greed does.
 
 **Chasing after the move has already run.** You watched it go without you and you get in late. The
 tell is measurable rather than emotional: from your actual fill, the stop is further away and the
@@ -205,8 +245,8 @@ The source these were drawn from calls them psychological traps and lists them w
 adds the mechanism, because knowing why it fires is what lets you catch it.
 
 **Overconfidence after two or three wins.** The mechanism is 11.3: a short run of wins is mostly a
-report on the days you traded. What makes it dangerous is that it changes size, and size is the one
-decision Part 9.1 says decides whether you are still here in six months.
+report on chance. What makes it dangerous is that it changes size, and size is the one decision
+Part 9.1 says decides whether you are still here in six months.
 *The counter is structural, not mental:* fix the fraction. If size cannot move, overconfidence
 cannot cost you much.
 
@@ -259,9 +299,16 @@ So the only question after a loss is: **was this inside the plan or outside it?*
 
 **Inside the plan.** The idea was built in Part 6's order, the stop was where the idea failed, the
 size was your fixed fraction, and price went to the stop. **Do nothing.** Do not adjust, do not
-review the method, do not take the next trade smaller or larger. Write one line in the record and
-continue. This is the discipline that is genuinely hard, because doing nothing feels like ignoring
-information, and the whole of 11.2 exists to show you there was no information in it.
+review the method, do not change the size of the next trade because of this one. Write one line in
+the record and continue. This is the discipline that is genuinely hard, because doing nothing feels
+like ignoring information, and the whole of 11.2 exists to show you there was no information in it.
+
+**One thing does change size after losses, and it is not an exception to this.** Part 9.3 sets a
+level of account loss that switches you to a smaller fraction. That rule is written in advance, it
+is measured from the highest your account has been, and it does not ask which trade caused the
+damage or whether the trade was any good. So a single loss inside the plan changes nothing here. A
+drawdown that reaches the level you set changes your fraction, and it does that whether every loss
+was clean or none of them were. **Reacting is what you are avoiding, not resizing.**
 
 **Outside the plan.** Something was different: you entered without the context, the stop went where
 you could afford rather than where the idea failed, the size was not your fraction, you moved the
@@ -304,8 +351,10 @@ The three specific dangers, in order of cost.
 
 **Size drifts up.** This is the expensive one, and Part 9 explains why: your entry decides whether
 one trade works, your size decides whether you are still trading in six months. A run of wins is
-mostly the days you traded, and the days do not know how large your position is. The counter is a
-fixed fraction with no confidence term in it.
+mostly chance, and chance does not know how large your position is. The counter is a fixed fraction
+with no confidence term in it. If you are on Part 9.3's reduced fraction after a drawdown, the point
+at which you go back to the full one is also a level decided in advance. Coming back up is a rule
+for the same reason going down was: a win is the worst possible moment to decide it.
 
 **The standard drops.** The next setup gets waved through with fewer conditions met, because you are
 running a profit and it feels like a free trade. It is not a free trade. The money is yours now and
@@ -313,9 +362,13 @@ it risks exactly the same as any other money.
 
 **The interval shortens.** You take the next one sooner. This is the mechanism of overtrading, and
 it is measured, though not on futures traders: among retail stock accounts studied over the 1990s,
-the most active fifth substantially underperformed both the market and the less active majority. The
-finding does not transfer directly to what you are doing, but the direction of it has never been
-found to run the other way.
+the most active fifth substantially underperformed both the market and the less active majority. It
+does not transfer directly to what you are doing. Nobody has run it on futures traders on these
+products, and this manual has not surveyed the literature to see what contradicts it, so take it as
+a direction and not as a result about you.
+*The counter is the same instrument as the one after a loss, and for the same reason:* a minimum
+interval, or a requirement that the next trade be a setup already on your written list before this
+one closed. A rule you can obey while pleased, specifying an action rather than a mood.
 
 **And the specific thing to write down after a win: which box in 11.7 it went in.** If you won on a
 trade where you moved the stop, or sized up, or entered without the context, that is the dangerous
@@ -345,7 +398,7 @@ deciding to.
 shows there is real activity outside New York hours, and Part 9.6 says nobody has measured what
 worse fills cost there, which is exactly the combination that punishes a trade taken because nothing
 was happening. Profitable trading is repetition of something small, and the brain does not enjoy
-repetition. Most of the session contains no trade for you.
+repetition. Long stretches of the session contain no trade for you.
 
 There is a related one worth naming. **Being flat feels like losing when the market is moving.** It
 is not. Flat is a position, it is the correct one most of the time, and the discomfort it produces is
@@ -360,8 +413,8 @@ things. A list of entries, exits and profit tells you what already appears in yo
 statement.
 
 **Record the process, because the process is the only part you control and the only part where a
-small sample teaches you anything.** Results need dozens of trades before they mean anything, which
-is 11.2. Process failures show up on the first occurrence.
+small sample teaches you anything.** Results need hundreds of trades before they mean much, and 11.2 is why: at a hundred trades a
+coin flip still throws a six-loss run more often than not. Process failures show up on the first occurrence.
 
 For each trade, four lines:
 
@@ -371,7 +424,7 @@ For each trade, four lines:
 4. **Anything you did that was not in the plan**, however small, including the ones that worked.
 
 Then one line for the session as a whole: **what you were feeling and what you did about it.**
-Emotional patterns are invisible day by day and obvious across a month. You are looking for
+Emotional patterns are hard to see day by day and easier to see across a month. You are looking for
 sentences that repeat.
 
 **Review the record weekly, not daily.** Daily review turns into results review, and results over a
@@ -387,8 +440,8 @@ gets wasted.
 **Your size is too large.** Emotion scales with size, and every problem in this chapter gets harder
 as the position grows. If you cannot follow your own rules, the first thing to try is not discipline
 but halving the position, and then halving it again. **A rule you can follow at one contract and
-cannot follow at four is not a discipline problem, it is a sizing problem.** This is the most common
-case by a wide margin.
+cannot follow at four is not a discipline problem, it is a sizing problem.** Among people who teach this, it is the usual
+answer. Nobody has measured that, here or anywhere.
 
 **The method does not suit you.** Persistent discomfort in a strategy is information about the fit
 between the strategy and the person, not only about the person. If holding for three hours is
@@ -407,7 +460,7 @@ failure.
 ## 11.12 The short version
 
 - A run of four or five losses is expected. It is not information about your method.
-- A run of wins is mostly the days you traded. So is a run of losses.
+- A run of wins is mostly chance. So is a run of losses.
 - You want certainty when ahead and a gamble when behind. Both exits are decided before you enter,
   for that reason.
 - Most losses need no response. Only the ones outside your plan change anything, and what they
@@ -415,23 +468,33 @@ failure.
 - A win changes nothing about the next trade. Not the size, not the speed, not the standard.
 - The dangerous outcome is the bad decision that paid, because it teaches you the wrong thing while
   you are pleased.
-- If the market did not change and you did, that is the moment to stop.
+- If the reason you are about to act was not on the list you wrote before you entered, stop.
 - If you cannot follow the rules, cut the size before you work on your mind.
 
 ---
 
 ## What is established and what is convention
 
-**Measured on our own data.** The base rates in 11.2 (Part 8.4), the day-to-day spread and the
+**Measured on our own data.** The base rates in 11.2 (Part 8.4), the day-by-day spread and the
 value-area fade split in 11.3 (Part 8.4), the thirteen minute median in 11.9 (Part 9.2), and the
 finding in 11.5 that this system's own confidence grading could not distinguish its two lower levels
 (Part 9.3). These are the load-bearing facts in the chapter and they are the reason it is not a list
 of opinions.
 
+**And one of them was wrong in this chapter until it was checked.** An earlier version of 11.3 read
+the spread in that first table as proof that days differ from one another, and built the section's
+whole lesson on it. A simulated market containing no day-to-day differences at all was then put
+through the same measurement and produced a spread as wide, so the table cannot show what it was
+being used to show. **The correction makes the chapter's point stronger rather than weaker**, since
+chance is present for certain and a day effect would have had to be demonstrated. It is recorded
+here rather than quietly fixed because a reader who took the old version seriously deserves to know
+which sentence moved.
+
 **Arithmetic, not opinion.** The run table in 11.2. It is calculated from the measured base rates,
 not observed as a sequence of real trades, and it assumes each trade is independent of the last,
 which is a simplification. Real trades taken on the same day are not independent, which makes real
-runs somewhat longer rather than shorter.
+runs longer than the table says, and the table is already uncomfortable. How much longer has not
+been measured here.
 
 **Measured, but not here and not on this kind of trader.** Three groups of published research, all
 of it on people other than futures day traders on these products, and none of it re-checked for this

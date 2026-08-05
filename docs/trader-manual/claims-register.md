@@ -65,7 +65,7 @@ One block per claim. Fields are fixed so the register can be sorted and audited 
 ### C-000
 **Claim:** <the assertion, quoted verbatim where short enough, otherwise a precise paraphrase>
 **Kind:** claim | definition | practice | fact
-**Class:** TESTED | MEASURED. NOT ESTABLISHED | REASONED | OBSERVED | ASSERTED | WRONG
+**Class:** TESTED | TESTED ELSEWHERE | MEASURED. NOT ESTABLISHED | REASONED | OBSERVED | ASSERTED | WRONG
 **Provenance:** OPERATOR | MODEL | THIRD-PARTY | CODE | MEASUREMENT
 **Source:** <path[:line]>
 **Condition:** <the market state that switches this on>            (required for any lean)
@@ -1190,7 +1190,7 @@ Directly qualifies how C-021 is applied intraday, and nothing more.
 **Voided by:** not applicable, this is an evidence standard rather than a lean.
 **Testable:** measured. The construction is checkable: the matched baseline pools to ES 44.0, GC 45.5, NQ 44.0 against an independently built ladder's 44.5, 45.7, 43.9.
 **Cost:** LOW
-**Notes:** Registered 2026-08-05. **This replaces the single-number bar that produced C-090.** Two separate reasons a global figure fails. It differs by side, which is what C-090 records. And it differs enormously by day: on gold's better days a coin flip won a long about four times in five, on its worse days about one in six. **A setup that wins 60% has proved nothing if it only fires on days that were going that way anyway**, and most setups do, because the conditions that trigger them are produced by the day's direction. Both results scored this way so far have failed: C-087 and C-089. **Method:** anchors on a fifteen-minute grid in regular hours, front month, target and stop both at the C-053 regular-hours floor, three-hour limit, first touch, completeness gate `n180 >= 170`, unresolved excluded from the win rate and reported separately at ES 14.0%, GC 8.7%, NQ 17.3%. Day-level percentiles use days carrying at least eight resolved anchors. **The day counts are the limit here**, 30 for ES and NQ against 85 for gold, so the ES and NQ percentile spreads are indicative rather than settled.
+**Notes:** Registered 2026-08-05. **This replaces the single-number bar that produced C-090.** Two separate reasons a global figure fails. It differs by side, which is what C-090 records. And the outcome differs enormously from one day to the next: on gold's better days a coin flip won a long about four times in five, on its worse days about one in six. **A setup that wins 60% has proved nothing if it only fires on the kind of session that was going that way anyway**, and most setups do, because the conditions that trigger them are produced by the direction the session took. **Corrected 2026-08-05: that spread is NOT evidence that days differ from one another, see C-106.** The comparator itself is unaffected, because matching on the day removes the shared component whether it is a day effect or luck, and because C-087 and C-089 failed by direct comparison rather than by this argument. Both results scored this way so far have failed: C-087 and C-089. **Method:** anchors on a fifteen-minute grid in regular hours, front month, target and stop both at the C-053 regular-hours floor, three-hour limit, first touch, completeness gate `n180 >= 170`, unresolved excluded from the win rate and reported separately at ES 14.0%, GC 8.7%, NQ 17.3%. Day-level percentiles use days carrying at least eight resolved anchors. **The day counts are the limit here**, 30 for ES and NQ against 85 for gold, so the ES and NQ percentile spreads are indicative rather than settled.
 
 ---
 
@@ -1209,7 +1209,7 @@ Directly qualifies how C-021 is applied intraday, and nothing more.
 ### C-095
 **Claim:** People prefer a certain gain over a risky one of the same expected value, and prefer a risky loss over a certain one. Applied to an open position this produces closing winners early and holding losers past the stop **as a single mechanism rather than as two separate faults**.
 **Kind:** claim
-**Class:** TESTED
+**Class:** TESTED ELSEWHERE
 **Provenance:** THIRD-PARTY
 **Source:** chapters/11-trading-psychology.md §11.1; experimental decision research from the late 1970s, repeated widely since
 **Condition:** holds whenever a position is open and the trader is either ahead or behind on it.
@@ -1221,7 +1221,7 @@ Directly qualifies how C-021 is applied intraday, and nothing more.
 ### C-096
 **Claim:** Investors sell winning positions at a higher rate than losing ones. Among professional futures traders on the exchange floor, the pattern was present in all of them, and those who held losers longest earned the least.
 **Kind:** claim
-**Class:** TESTED
+**Class:** TESTED ELSEWHERE
 **Provenance:** THIRD-PARTY
 **Source:** chapters/11-trading-psychology.md §11.1; brokerage-account studies from the mid 1980s and late 1990s, and a 2005 study of CME floor traders
 **Condition:** observed across both retail accounts and floor professionals.
@@ -1233,14 +1233,14 @@ Directly qualifies how C-021 is applied intraday, and nothing more.
 ### C-097
 **Claim:** Among US retail stock accounts studied over the 1990s, the most active fifth substantially underperformed both the market and the less active majority.
 **Kind:** claim
-**Class:** TESTED
+**Class:** TESTED ELSEWHERE
 **Provenance:** THIRD-PARTY
 **Source:** chapters/11-trading-psychology.md §11.8; a study of tens of thousands of US households, 1991 to 1996
 **Condition:** retail stock accounts in that period.
 **Voided by:** not applicable as used. It supports a caution about shortening the interval between trades, not a rule.
 **Testable:** NO, not on our data. There is no trade-frequency record to test it against here.
 **Cost:** LOW
-**Notes:** Registered 2026-08-05. **Different market, different instrument, different decade, and buy-and-hold investors rather than day traders.** The chapter says so explicitly and gives it as a direction rather than a number, because the transfer to intraday futures is genuinely unknown. Retained because the direction has not been found to reverse anywhere, and because the alternative was to leave the most common consequence of a winning run unremarked.
+**Notes:** Registered 2026-08-05. **Different market, different instrument, different decade, and buy-and-hold investors rather than day traders.** The chapter says so explicitly and gives it as a direction rather than a number, because the transfer to intraday futures is genuinely unknown. Retained because the alternative was to leave the most common consequence of a winning run unremarked. **An earlier version of this note justified it on the grounds that the direction 'has not been found to reverse anywhere', which is a claim about the whole literature that nobody here has surveyed.** Withdrawn 2026-08-05; the chapter wording was corrected at the same time.
 
 ### C-098
 **Claim:** Fear and greed each present in four recognisable forms with specific tells (fear: skipping a planned setup, closing winners early, holding past the stop, standing down unplanned; greed: size above plan, moving or removing the stop, chasing after the move, adding beyond plan). The five further traps are overconfidence, fear of missing out, hope, revenge trading and confirmation bias. **The common real-time test across the fear group is: the market did not change and you did.**
@@ -1331,12 +1331,36 @@ Directly qualifies how C-021 is applied intraday, and nothing more.
 **Kind:** claim
 **Class:** WRONG
 **Provenance:** MODEL
-**Source:** chapters/09-risk-and-survival.md §9.4, corrected 2026-08-05; the contradiction is with the same chapter's closing section
+**Source:** chapters/09-risk-and-survival.md §9.4 and chapters/08-getting-in-managing-getting-out.md §8.7, both corrected 2026-08-05; the contradiction is with Part 9's own closing section
 **Condition:** not applicable.
 **Voided by:** not applicable.
 **Testable:** the underlying claim is testable in principle and has not been tested.
 **Cost:** LOW
-**Notes:** Registered 2026-08-05, found while writing Part 11, which leans on the same point and had to state its class. **A chapter contradicting its own evidence footer is the exact failure this register exists to catch, and it survived a full doctrine review.** The word "measurably" has been removed and the basis named. The point itself stands as convention and is repeated in Part 11 with the correct class. This is the third instance of the same pattern after C-076 and C-090: a true-enough sentence acquiring more authority in the body text than its own footer grants it.
+**Notes:** Registered 2026-08-05, found while writing Part 11, which leans on the same point and had to state its class. **A chapter contradicting its own evidence footer is the exact failure this register exists to catch, and it survived a full doctrine review.** The word "measurably" has been removed and the basis named. The point itself stands as convention and is repeated in Part 11 with the correct class. This is the third instance of the same pattern after C-076 and C-090: a true-enough sentence acquiring more authority in the body text than its own footer grants it. **Extended 2026-08-05 after the Part 11 review found a second instance of the same sentence**, at Part 8.7, where the psychological case for scaling out rested on "Part 9.4 is right that judgement degrades after a run of losses". Both are now stated as convention. **Finding one instance of this pattern and not grepping for the others is itself the recurring failure**, and it is why the fix here was a search rather than an edit.
+
+### C-106
+**Claim:** The day-to-day spread in the matched baseline (gold long, p10 17% / p50 42% / p90 79%) **is not evidence that days differ from one another.** A driftless random walk carrying no day-to-day structure of any kind, run through the identical geometry, produces a spread of the same width or wider: p10 13% / p50 50% / p90 87%, standard deviation across days 27.2 against the observed figure near 24.
+**Kind:** fact
+**Class:** TESTED
+**Provenance:** MEASUREMENT
+**Source:** control simulation 2026-08-05 against harness/day_base.sql geometry; corrects the reading of C-093 used in chapters/11-trading-psychology.md 11.3 and chapters/08-getting-in-managing-getting-out.md 8.4
+**Condition:** not applicable, this is a null result about an inference.
+**Voided by:** a day-level test that survives its own control. Splitting days by something observable **before** the session's direction is known, rather than by the outcome, would be the way to look for a real day effect. Nobody has run it.
+**Testable:** exact and cheap to reproduce. 19 anchors per day at 15-minute spacing, 180-minute forward window, first touch of a symmetric barrier, day retained at 8 or more resolved anchors, barrier calibrated so the unresolved rate matches gold's measured 8.7%, 85 days by 300 repetitions.
+**Cost:** MEDIUM
+**Notes:** Registered 2026-08-05, found by the Part 11 doctrine review and confirmed by running the control rather than by accepting the review. **The mechanism is the overlap.** 19 anchors spaced 15 minutes apart, each followed for 180 minutes, span 450 minutes, which is 2.5 non-overlapping three-hour windows. A day's win rate is therefore roughly two and a half coin flips, not nineteen, and two and a half coin flips scatter from 0% to 100% on their own. **The observed spread is if anything slightly NARROWER than the no-effect control**, so there is not even a weak signal here pointing the other way. Three things survive untouched: the day-matched comparator itself (C-093), because matching removes the shared component regardless of its source; the two failed results scored against it (C-087, C-089), because those were direct comparisons; and the practical lesson in 11.3, which is stronger stated as chance than as a day effect. **What does not survive is the attribution**, and it was load-bearing in the psychology chapter, which is C-107. General lesson for this register: a spread is a measurement, "X causes the spread" is an inference, and this file had been recording the second as though it were the first.
+
+### C-107
+**Claim:** Part 11.3 stated that a trader's short-run results are "mostly the day you traded", and derived its overconfidence antidote from that attribution.
+**Kind:** claim
+**Class:** WRONG
+**Provenance:** MODEL
+**Source:** chapters/11-trading-psychology.md 11.3, written and corrected 2026-08-05; refuted by C-106
+**Condition:** not applicable, this records a defect.
+**Voided by:** not applicable.
+**Testable:** the replacement claim, that short-run results are mostly chance, is what C-106 supports.
+**Cost:** LOW
+**Notes:** Registered 2026-08-05. **The section's practical advice was right and its stated reason was wrong**, which is the more dangerous of the two failures, because the advice survives review on the strength of a reason that has not been checked. The correction is a single word in the argument and a section title: chance rather than the day. It costs the chapter nothing and it removes an unearned claim about market structure from a chapter that has no business making one. **A second defect was fixed in the same section**: the value-area fade table splits rows by how the coin flip itself did, so reading down a column is circular by construction. Only the within-row comparison carries information, and the chapter now says so in bold. That table had been in the manual, read across three reviews, before anyone noticed the rows were defined by the comparator.
 
 ---
 
