@@ -382,7 +382,7 @@ class ContextEngine:
     ) -> None:
         """Stamp when price left value, and how far past it the excursion ran.
 
-        Publishes two keys. ``excursion_started_at`` is set when price crosses
+        Publishes three keys. ``excursion_started_at`` is set when price crosses
         outside the settled ``[VAL, VAH]``, carried unchanged while it stays on
         the same side, cleared on re-entry. ``excursion_extreme`` is the running
         extreme of the reference price over that same run — the high while
@@ -392,9 +392,18 @@ class ContextEngine:
         the VP tracker's ``session_high``/``session_low`` are session-scoped
         and cleared at ``reset_session``, which is a different number.
 
-        Both keys are always present (``None`` when no excursion is active) and
-        nothing else in the dict is touched. Never raises: this context feeds
-        every product, including the one running enforce.
+        ``excursion_side`` is the run's own side, and it exists because the
+        extreme alone is not self-describing. A consumer can ask "is this price
+        outside the boundary" but not "which side's run produced it", and those
+        differ: hold the state through a price-unknown slot (the carry branch
+        below) while the settled value area jumps past the carried extreme, and
+        an above-side poke high reads as a legitimate anchor for a below-side
+        LONG. Publishing the side lets construction reject that by provenance
+        instead of inferring it from arithmetic.
+
+        All three keys are always present (``None`` when no excursion is
+        active) and nothing else in the dict is touched. Never raises: this
+        context feeds every product, including the one running enforce.
 
         State is **side-aware** (``above``/``below``), a deliberate departure
         from D1's side-blind prose ("carried while outside"): spec §1's
@@ -418,6 +427,7 @@ class ContextEngine:
 
         stamp = None
         extreme = None
+        side_out = None
         try:
             vah = _as_float(vp.get("value_area_high"))
             val = _as_float(vp.get("value_area_low"))
@@ -439,11 +449,13 @@ class ContextEngine:
             active = self._excursion_onset.get(instrument)
             stamp = active[1] if active else None
             extreme = active[2] if active else None
+            side_out = active[0] if active else None
         except Exception:  # pragma: no cover - defensive
             logger.debug("excursion onset update failed", exc_info=True)
 
         vp["excursion_started_at"] = stamp
         vp["excursion_extreme"] = extreme
+        vp["excursion_side"] = side_out
 
     def _compute_derived(self, context: dict) -> dict:
         """Compute derived analytics from raw context."""

@@ -123,8 +123,8 @@ async def test_volume_profile_dict_minus_the_new_key_is_byte_identical() -> None
         ))
 
     reference = tracker.get_state(INSTRUMENT)
-    assert "excursion_started_at" not in reference
-    assert "excursion_extreme" not in reference
+    for key in ("excursion_started_at", "excursion_extreme", "excursion_side"):
+        assert key not in reference
     # Drive an active excursion so the keys carry values, not just None.
     outside = reference["value_area_high"] + 5.0
 
@@ -134,12 +134,16 @@ async def test_volume_profile_dict_minus_the_new_key_is_byte_identical() -> None
 
     assert isinstance(published["excursion_started_at"], str)
     assert published["excursion_extreme"] == outside
+    assert published["excursion_side"] == "above"
     # Appended in producer order, nothing reordered.
-    assert list(published)[-2:] == ["excursion_started_at", "excursion_extreme"]
+    assert list(published)[-3:] == [
+        "excursion_started_at", "excursion_extreme", "excursion_side",
+    ]
 
     trimmed = dict(published)
     trimmed.pop("excursion_started_at")
     trimmed.pop("excursion_extreme")
+    trimmed.pop("excursion_side")
     assert list(trimmed.items()) == list(reference.items())
     assert repr(trimmed) == repr(reference)
 
@@ -426,6 +430,40 @@ async def test_price_unknown_slot_carries_the_extreme_unchanged() -> None:
 
     delta.price = None
     assert _extreme(await engine.build_context(INSTRUMENT)) == ABOVE + 6.0
+
+
+@pytest.mark.asyncio
+async def test_side_is_published_with_the_run_and_cleared_with_it() -> None:
+    """The extreme is not self-describing; the side is what makes it checkable.
+
+    Mutation that must go red: publish the side of the LIVE price instead of the
+    run's side. The carry assertion is what separates them, because a carried
+    slot has no live price at all.
+    """
+    delta = FakeDelta(ABOVE)
+    large = FakeLargeTrades(None)
+    engine = ContextEngine(
+        delta_tracker=delta,
+        large_trade_tracker=large,
+        volume_profile_tracker=FakeVolumeProfile(),
+    )
+    ctx = await engine.build_context(INSTRUMENT)
+    assert ctx["volume_profile"]["excursion_side"] == "above"
+
+    delta.price = None                          # dark slot: the run carries
+    assert (await engine.build_context(INSTRUMENT))["volume_profile"][
+        "excursion_side"
+    ] == "above"
+
+    delta.price = BELOW                         # flip: the run is now below
+    assert (await engine.build_context(INSTRUMENT))["volume_profile"][
+        "excursion_side"
+    ] == "below"
+
+    delta.price = INSIDE                        # re-entry: no run, no side
+    assert (await engine.build_context(INSTRUMENT))["volume_profile"][
+        "excursion_side"
+    ] is None
 
 
 @pytest.mark.asyncio

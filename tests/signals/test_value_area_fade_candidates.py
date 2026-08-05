@@ -57,6 +57,7 @@ def _ctx(
     onset_key: bool = True,
     extreme: object = _UNSET,
     extreme_key: bool = True,
+    side: object = _UNSET,
     session_high: float | None = None,
     session_low: float | None = None,
     extra: dict | None = None,
@@ -86,6 +87,16 @@ def _ctx(
         # live price. Tests that need Q1's anchor to be a distinguishable
         # number pass ``extreme=`` explicitly.
         vp["excursion_extreme"] = live if extreme is _UNSET else extreme
+    if side is _UNSET:
+        # The side the producer would publish for this live price, so the
+        # provenance guard sees a consistent run unless a test says otherwise.
+        if vah is not None and live > vah:
+            side = "above"
+        elif val is not None and live < val:
+            side = "below"
+        else:
+            side = None
+    vp["excursion_side"] = side
     ctx = {"delta": {"last_price": live}, "volume_profile": vp}
     if extra:
         ctx.update(extra)
@@ -184,6 +195,111 @@ def test_retrace_beyond_the_anchor_reach_cannot_be_selected() -> None:
     # The reach, by hand: 24 ticks retraced against 16 ticks allowed.
     assert (EXCURSION_EXTREME_ABOVE - POKE_ABOVE) / 0.25 == 24.0
     assert _es().entry_anchor_max_ticks == 16
+
+
+def test_stop_now_lands_beyond_the_poke_which_is_what_q1_is_for() -> None:
+    """Q1's PURPOSE, not just its input field: the tight stop is now rejected.
+
+    ``0368ae7`` recorded the defect Q1 exists to close, "H6 accepts a one-tick
+    stop inside a 24-tick excursion". Pinning ``stop_reference`` alone does not
+    pin that; this resolves it through ``assess_construction``, where H6 lives.
+
+    By hand from the LOCKED ES row: anchor 5304.0, ``stop_buffer_ticks`` 1 at a
+    0.25 tick, so a SHORT's stop must sit at or beyond 5304.25. The pre-Q1 stop
+    of 5302.25 (one tick above a 5302.0 entry) is inside the poke and fails.
+
+    Mutation that must go red: ``stop_reference`` back to the live reference,
+    which drops the boundary to 5302.25 and lets the tight stop pass.
+    """
+    near_extreme = 5304.0
+    menu = C.build_construction_menu(
+        _ctx(live=POKE_ABOVE, extreme=near_extreme), NOW, _es()
+    )
+    signal = {"signal_type": "SHORT", "entry_price": POKE_ABOVE,
+              "stop_loss": 5302.25, "targets": []}
+    a = C.assess_construction(signal, menu, POKE_ABOVE, _es(),
+                              require_declaration=False)
+
+    assert a.recipe_status == "PASS"                    # the recipe is selected
+    assert a.stop_status == "H6_STOP_NOT_BEHIND_ANCHOR"  # and its stop is not
+    assert a.stop_boundary == 5304.25
+    assert a.stop_boundary != POKE_ABOVE + 0.25        # NOT the live-anchored 5302.25
+
+    # Control: a stop actually beyond the poke passes the same check.
+    ok = C.assess_construction(
+        {"signal_type": "SHORT", "entry_price": POKE_ABOVE,
+         "stop_loss": 5304.50, "targets": []},
+        menu, POKE_ABOVE, _es(), require_declaration=False,
+    )
+    assert ok.stop_status == "PASS"
+
+
+def test_confidence_is_measured_at_the_live_price_not_at_the_anchor() -> None:
+    """The commit's own stated decision, on a fixture that can tell them apart.
+
+    §3.2's scalar answers "how far outside value is price NOW", which Q1 does
+    not rule. Every other confidence fixture has extreme == live and therefore
+    cannot distinguish the two. Here they differ: live depth 2.0 / width 10.0 =
+    0.2, while the extreme would give 8.0 / 10.0 = 0.8.
+
+    Mutation that must go red: measure depth from the anchor.
+    """
+    menu = C.build_construction_menu(
+        _ctx(live=POKE_ABOVE, extreme=EXCURSION_EXTREME_ABOVE), NOW, _es()
+    )
+    cand = _fade(menu)[0]
+
+    assert cand.anchor_price == EXCURSION_EXTREME_ABOVE   # anchored at the poke
+    assert cand.confidence == pytest.approx(0.2)          # but measured live
+    assert cand.confidence != pytest.approx(0.8)
+
+
+def test_extreme_from_the_other_sides_run_is_rejected_by_provenance() -> None:
+    """A carried above-side extreme must not anchor a below-side LONG.
+
+    The producer holds excursion state through a price-unknown slot (D1's carry
+    branch, ~26-32% of ES/NQ slots have no tick feed) while the settled value
+    area is recomputed continuously. Let the VA jump past the carried extreme
+    and the arithmetic alone is satisfied: an above-side poke high of 5310.0 is
+    genuinely "below VAL" once VAL is 5312.0, so a LONG would anchor and stop on
+    the high of an unrelated short-side excursion. Only the run's own side can
+    reject it.
+
+    Mutation that must go red: drop the ``excursion_side`` guard.
+    """
+    ctx = _ctx(live=5311.5, vah=5312.5, val=5312.0, extreme=5310.0, side="above")
+    menu = C.build_construction_menu(ctx, NOW, _es())
+
+    assert menu.status == "MENU_OK"
+    assert _fade(menu) == []
+
+    # Control: the identical geometry with a below-side run DOES propose, so the
+    # rejection above is the provenance guard and not some other filter.
+    ok = C.build_construction_menu(
+        _ctx(live=5311.5, vah=5312.5, val=5312.0, extreme=5310.0, side="below"),
+        NOW, _es(),
+    )
+    cand = _fade(ok)[0]
+    assert cand.direction == "LONG"
+    assert cand.anchor_price == 5310.0
+
+
+@pytest.mark.parametrize(
+    "side",
+    [
+        pytest.param(None, id="side_null"),
+        pytest.param("", id="side_empty"),
+        pytest.param("ABOVE", id="side_wrong_case"),
+    ],
+)
+def test_absent_or_unusable_side_proposes_nothing(side) -> None:
+    """Fail closed, same as every other producer field this recipe reads."""
+    menu = C.build_construction_menu(
+        _ctx(live=POKE_ABOVE, extreme=EXCURSION_EXTREME_ABOVE, side=side),
+        NOW, _es(),
+    )
+    assert menu.status == "MENU_OK"
+    assert _fade(menu) == []
 
 
 @pytest.mark.parametrize(

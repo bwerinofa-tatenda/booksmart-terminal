@@ -748,6 +748,12 @@ def _collect_value_edge_candidates(
     anchor = _as_float(vp.get("excursion_extreme"))
     if anchor is None:
         return
+    # Provenance first: the extreme must have been produced by a run on THIS
+    # candidate's side. A boundary test alone cannot establish that — carry the
+    # state through a dark-tick slot while the settled VA jumps past the carried
+    # extreme and an above-side poke high satisfies "below VAL" for a LONG.
+    if vp.get("excursion_side") != ("above" if direction == "SHORT" else "below"):
+        return
     beyond = anchor > vah if direction == "SHORT" else anchor < val
     if not beyond:
         return  # extreme no longer beyond its boundary: propose nothing
