@@ -234,6 +234,16 @@ def construction_params_for_product(
 class MachineRecipeCandidate:
     """One normalized machine-event recipe candidate.
 
+    Three price references, three jobs, none inferred from another:
+    ``anchor_price`` is what ``_select_recipe`` measures reach and topology
+    against, ``stop_reference`` is what the stop must clear, and
+    ``entry_reference`` is where the trade lives — the origin §1.5 filters
+    target magnets from and the origin of §1.7's void segment. Every producer
+    but the value-area fade sets it to the anchor, which is what it always
+    implicitly was; Q1 ruled the fade's anchor to the excursion extreme, and for
+    a SHORT that sits ABOVE the live price, so the two stopped coinciding and
+    the field stopped being able to carry both meanings.
+
     ``data_unavailable`` marks an otherwise-qualifying candidate whose recipe data
     is incomplete — today only a Tier-A S3 at confidence >= 0.85 that carries no
     numeric ``break_extreme_price`` (§1.5: "If S3 lacks the new extreme in shadow,
@@ -256,6 +266,7 @@ class MachineRecipeCandidate:
     source_tags: tuple[str, ...] | None
     break_extreme_price: float | None
     stop_reference: float
+    entry_reference: float
     story_label: str  # VALUE_EDGE / POC / DEFENDED_LEVEL
     priority: int
     origin: str  # last_confirmation / tracked / absorption
@@ -782,6 +793,7 @@ def _collect_value_edge_candidates(
             source_tags=(tag,),
             break_extreme_price=None,
             stop_reference=anchor,
+            entry_reference=live_reference,
             origin="volume_profile",
             ranked_rows=ranked_rows,
             catalogue=catalogue,
@@ -801,14 +813,19 @@ def _finalize_candidate(
     recipe_id, scenario, direction, anchor, ts, age, confidence, role, tier,
     source_tags, break_extreme_price, stop_reference, origin, ranked_rows,
     catalogue, params: ConstructionParams, data_unavailable: bool = False,
+    entry_reference: float | None = None,
 ) -> MachineRecipeCandidate:
+    # Defaults to the anchor, which is what every producer whose anchor is its
+    # live location was already passing here. Only a producer whose anchor is
+    # deliberately somewhere else needs to name it.
+    entry_ref = anchor if entry_reference is None else entry_reference
     story = _story_label(anchor, source_tags, ranked_rows, params)
     required_stop = (
         None if data_unavailable
         else _away(direction, stop_reference, params.stop_buffer_ticks, params.tick)
     )
     suggestions = _menu_suggestions(
-        recipe_id, direction, anchor, story, catalogue, params,
+        recipe_id, direction, entry_ref, story, catalogue, params,
     )
     return MachineRecipeCandidate(
         recipe_id=recipe_id,
@@ -823,6 +840,7 @@ def _finalize_candidate(
         source_tags=tuple(str(t) for t in source_tags) if source_tags else None,
         break_extreme_price=break_extreme_price,
         stop_reference=stop_reference,
+        entry_reference=entry_ref,
         story_label=story,
         priority=_RECIPE_PRIORITY[recipe_id],
         origin=origin,
@@ -1077,24 +1095,31 @@ def _first(iterable):
 def _menu_suggestions(
     recipe_id: str,
     direction: str,
-    anchor: float,
+    entry: float,
     story: str,
     catalogue: tuple[CanonicalMagnet, ...],
     params: ConstructionParams,
 ) -> tuple[float, ...]:
-    """Up to five nearest positive-distance magnets from the anchor, with the
-    mandatory story magnet forced into slot five when eligible (§1.5)."""
-    usable = _usable_magnets(catalogue, anchor, direction, params)
+    """Up to five nearest positive-distance magnets from the entry, with the
+    mandatory story magnet forced into slot five when eligible (§1.5).
+
+    The origin is the candidate's ``entry_reference``, matching §1.5's "strictly
+    beyond entry" and the post-parse recompute in ``_assess_targets``, which
+    filters from the DECLARED entry. Sourcing it from the anchor instead offers
+    a fade magnets between the live price and its poke extreme, which is behind
+    the entry it would be traded from.
+    """
+    usable = _usable_magnets(catalogue, entry, direction, params)
     prices = [m.price for m in usable[: params.rendered_suggestions_max]]
     mandatory = _mandatory_story_magnet(
-        recipe_id, direction, anchor, story, usable, params, farthest_signed=None,
+        recipe_id, direction, entry, story, usable, params, farthest_signed=None,
     )
     if mandatory is not None and mandatory.price not in prices:
         if len(prices) >= params.rendered_suggestions_max:
             prices[-1] = mandatory.price
         else:
             prices.append(mandatory.price)
-        prices = sorted(set(prices), key=lambda p: _signed_distance(direction, p, anchor))
+        prices = sorted(set(prices), key=lambda p: _signed_distance(direction, p, entry))
     return tuple(prices)
 
 
@@ -1135,25 +1160,28 @@ def _bounded_void(lvn: float, peaks: tuple[float, ...]) -> tuple[float, float] |
 
 
 def _assess_void(
-    anchor: float,
+    entry: float,
     stop: float,
     direction: str,
     peaks: tuple[float, ...],
     lvns: tuple[float, ...],
     params: ConstructionParams,
 ) -> tuple[str, list[tuple[float, float]]]:
-    """(void_status, intersected_boundable_intervals) for the anchor->stop segment.
+    """(void_status, intersected_boundable_intervals) for the entry->stop segment.
 
     §1.7 evaluates "every known interval intersected by the segment from anchor to
-    proposed stop". The unit of intersection is the INTERVAL (the valley bounded by
-    its adjacent peaks), not the LVN point: a void whose LVN sits outside the
+    proposed stop", written when the anchor WAS where the trade lives; the origin
+    here is the candidate's ``entry_reference``, which is that same number for
+    every recipe but the Q1-anchored fade. The unit of intersection is the
+    INTERVAL (the valley bounded by its adjacent peaks), not the LVN point: a
+    void whose LVN sits outside the
     segment still straddles it whenever its bounding peaks do, and the stop must
     clear it. An LVN with no bounding peak pair has no interval, so its only
     geometry is its own point — it can merely SKIP, never pass or fail.
     """
     if not lvns:
         return ("NO_VOID", [])
-    lo, hi = (anchor, stop) if anchor <= stop else (stop, anchor)
+    lo, hi = (entry, stop) if entry <= stop else (stop, entry)
     intersected: list[tuple[float, float]] = []
     unboundable_on_segment = False
     for p in lvns:
@@ -1573,10 +1601,13 @@ def _assess_construction(
         stop_status = "H6_STOP_NOT_BEHIND_ANCHOR" if fail else "PASS"
 
     # ── H7 void ─────────────────────────────────────────────────────────────
+    # From the candidate's entry reference, not its anchor: §1.7's segment is the
+    # stretch price covers on its way to the stop. The two are the same number
+    # for every recipe whose anchor is where the trade lives.
     void_status = "SKIPPED"
     if stop_assessable:
         void_status, _ = _assess_void(
-            selected.anchor_price, stop, selected.direction,
+            selected.entry_reference, stop, selected.direction,
             menu.void_peaks, menu.void_lvns, params,
         )
 
@@ -1773,7 +1804,7 @@ def _p3(
     # intersected void interval.
     required = _away(selected.direction, selected.stop_reference, params.stop_buffer_ticks, params.tick)
     _, intervals = _assess_void(
-        selected.anchor_price, stop, selected.direction,
+        selected.entry_reference, stop, selected.direction,
         menu.void_peaks, menu.void_lvns, params,
     )
     buffer = params.stop_buffer_ticks * params.tick

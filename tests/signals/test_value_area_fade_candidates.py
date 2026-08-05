@@ -338,6 +338,101 @@ def test_short_entry_above_its_anchor_fails_topology() -> None:
     assert a.recipe_status == "H5_ENTRY_TOPOLOGY"
 
 
+# ── where the trade lives, vs the Q1 anchor (§1.5 / §1.7) ────────────────────
+#
+# Q1 rules ``anchor_price`` and ``stop_reference`` to the excursion extreme, and
+# its ruling text reasons only about ``_select_recipe``'s grid-reach filter and
+# the H5 topology rule. It does NOT rule the two other things the anchor was
+# incidentally carrying while every producer had ``anchor == live``:
+#
+#   §1.5 "``_usable_magnets`` direction-filters strictly beyond ENTRY"
+#   §1.7 the void segment the stop must clear, which is the span price
+#        traverses from the trade to the stop.
+#
+# For a SHORT the extreme sits ABOVE the live price, so an anchor-sourced filter
+# admits magnets between the live price and the poke high: targets behind the
+# entry. These pin the separation, and every number below is worked out by hand
+# from the fixture geometry.
+
+
+def test_short_fade_is_not_offered_a_target_behind_its_entry() -> None:
+    """§1.5: suggestions are beyond the ENTRY, and 5305.0 is behind a 5302.0 SHORT.
+
+    The magnet sits between the live reference (5302.0) and the Q1 anchor
+    (5308.0), so an anchor-sourced filter admits it: ``_signed_distance`` for a
+    SHORT is ``anchor - price`` = 3.0 > 0. Filtered from where the trade lives
+    it is -3.0 and drops out.
+
+    Mutation that must go red: source the suggestions from the anchor.
+    """
+    ctx = _ctx(
+        live=POKE_ABOVE,
+        extreme=EXCURSION_EXTREME_ABOVE,
+        extra={"heatmap_targets_ranked": [{"tier": "C", "price_zone": 5305.0}]},
+    )
+    menu = C.build_construction_menu(ctx, NOW, _es())
+    cand = _fade(menu)[0]
+
+    assert cand.direction == "SHORT"
+    assert cand.anchor_price == EXCURSION_EXTREME_ABOVE  # Q1 stands, untouched
+    # Control: the magnet IS in the catalogue, so its absence below is the
+    # direction filter and not a magnet that was never built.
+    assert 5305.0 in [m.price for m in menu.catalogue]
+
+    assert 5305.0 not in cand.target_suggestions
+    assert all(p < POKE_ABOVE for p in cand.target_suggestions)
+
+
+def test_the_void_segment_runs_from_where_the_trade_lives_not_from_the_extreme() -> None:
+    """§1.7: the stop must clear the voids it TRAVERSES, and 5306.5-5307.5 is not one.
+
+    Geometry by hand: live 5305.0 (a shallow retrace, so the entry clears both
+    ES's 16-tick anchor reach and its entry-live tolerance), Q1 anchor 5308.0,
+    declared entry 5305.0, declared stop 5306.0. HVN peaks 5306.5 / 5307.5 bound
+    an LVN at 5307.0, so the void interval is (5306.5, 5307.5) — entirely ABOVE
+    the stop, and therefore on a stretch price never covers going from 5305.0 to
+    5306.0. Anchored at the extreme the segment is [5306.0, 5308.0] and swallows
+    it; anchored where the trade lives it is [5305.0, 5306.0] and does not.
+
+    The stop here is deliberately not behind its anchor (H6 FAIL, asserted as a
+    control) because that is the only case in which the segment's origin is
+    observable at all: once the stop IS beyond the extreme it already clears
+    every interval below it, which is why this moved silently.
+
+    Mutation that must go red: run the segment from the anchor.
+    """
+    ctx = _ctx(live=5305.0, extreme=EXCURSION_EXTREME_ABOVE)
+    ctx["volume_profile"]["high_volume_nodes"] = [{"price": 5306.5}, {"price": 5307.5}]
+    ctx["volume_profile"]["low_volume_nodes"] = [{"price": 5307.0}]
+    menu = C.build_construction_menu(ctx, NOW, _es())
+
+    signal = {"signal_type": "SHORT", "entry_price": 5305.0,
+              "stop_loss": 5306.0, "targets": []}
+    a = C.assess_construction(signal, menu, 5305.0, _es(), require_declaration=False)
+
+    assert a.recipe_status == "PASS"  # control: the fade really was selected
+    assert a.stop_status == "H6_STOP_NOT_BEHIND_ANCHOR"  # control: stop inside the poke
+    assert a.void_status == "NO_VOID"
+
+
+def test_the_fade_names_its_entry_reference_apart_from_its_q1_anchor() -> None:
+    """Three references, three jobs, none of them inferred from another.
+
+    ``anchor_price`` and ``stop_reference`` are Q1's extreme; ``entry_reference``
+    is where the trade lives. The overload of one field with two jobs is what
+    let Q1 move targets and the void segment without ruling them.
+    """
+    menu = C.build_construction_menu(
+        _ctx(live=POKE_ABOVE, extreme=EXCURSION_EXTREME_ABOVE), NOW, _es()
+    )
+    cand = _fade(menu)[0]
+
+    assert cand.anchor_price == EXCURSION_EXTREME_ABOVE
+    assert cand.stop_reference == EXCURSION_EXTREME_ABOVE
+    assert cand.entry_reference == POKE_ABOVE
+    assert cand.entry_reference != cand.anchor_price
+
+
 # ── freshness (Q2b) ──────────────────────────────────────────────────────────
 
 
