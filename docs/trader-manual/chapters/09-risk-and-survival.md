@@ -40,9 +40,10 @@ answer is a smaller position or no trade, not a closer stop.
 **A stop inside the market's normal movement is not a stop.** It is a coin flip on noise, and you
 will lose it for reasons that have nothing to do with whether you were right.
 
-We measured what normal movement is. During New York hours the typical thirty minutes moves 17.75
-points on ES, 11.80 on gold and 119.50 on NQ. Outside New York hours ES and NQ roughly halve while
-gold barely changes.
+We measured what normal movement is. During New York hours the typical thirty minutes moves 15.50
+points on ES, 11.60 on gold and 100.25 on NQ. Outside New York hours ES and NQ roughly halve while
+gold barely changes. Each of those figures is good to about fifteen percent either way, so use them
+as a scale and round up rather than down.
 
 Those figures are a floor, not a recommendation. **At the typical value, an ordinary half hour still
 exceeds your stop about half the time**, so a stop placed exactly there is still too close for a trade

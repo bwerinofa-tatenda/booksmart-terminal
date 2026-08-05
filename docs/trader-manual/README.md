@@ -63,8 +63,10 @@ lives.**
 - **The shape of each product's day, in range rather than volume.** Gold's 21:00 ET hour is the
   second-best of its day. ES moves nearly as far at 20:00 ET as at 14:00 ET on one-sixth the volume.
   This reversed the first draft's advice to stay away overnight (Part 3, C-054).
-- **The noise floor, at the timeframe the trade lives on.** Median 30-minute range: ES 17.75, GC
-  11.80, NQ 119.50. A stop inside that is a coin flip on noise (Part 8, C-053).
+- **The noise floor, at the timeframe the trade lives on.** Median 30-minute range: ES 15.50, GC
+  11.60, NQ 100.25, each good to about ±15%. A stop inside that is a coin flip on noise (Part 8,
+  C-053). Rebuilt 2026-08-05 on front-month data; the earlier figures were not refuted, they were
+  printed to a precision 31 trading days cannot support.
 - **What a random entry achieves.** 42% at 1R, resolved by which barrier price touched first. This
   is the bar (Part 8, C-055).
 - **Gold responds to 08:30 ET releases at 1.94× while ES manages 0.64×**. A real per-product
@@ -83,9 +85,11 @@ lives.**
   placement grid returned 1 survivor against 2.81 expected by chance.
 - The 10-minute delta thrust. 43.9 / 45.5 / 46.9%, **below 50 on all three.** Kept as a caution.
 - **The one encouraging result: outside regular hours, typical three-hour travel exceeds the stop
-  that session requires (1.22R / 1.04R / 1.15R); inside them it does not (0.86 / 0.92 / 0.83).**
-  Still not established: but it **survived its first real challenge**, since crossing the spread
-  overnight costs only about a twentieth of the advantage (C-056, C-060).
+  that session requires (1.29R / 1.06R / 1.18R); inside them it roughly matches it (0.98 / 0.93 /
+  0.99).** Still not established, and **provisional as of 2026-08-05**: these put the rebuilt stop
+  floors underneath excursions that have not themselves been rebuilt. The gap of 0.13R to 0.31R is
+  the durable part, and it **survived its first real challenge**, since crossing the spread
+  overnight costs at worst about a tenth of the advantage (C-056, C-060).
 
 **Tested and found nothing**: which is different from killed, and the difference matters:
 

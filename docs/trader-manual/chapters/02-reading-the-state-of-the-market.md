@@ -70,21 +70,25 @@ routine on another. It is routine at one time of day and unusual at another.
 We measured what a normal half hour looks like on each of our three products. These are middle
 values, which means half of all half-hour periods are smaller and half are larger.
 
+**They come from about eight weeks of trading, so treat every number here as good to about fifteen
+percent either way.** They give you a sense of scale. They are not exact, and nothing in this manual
+should be built on the last digit of one.
+
 **During New York hours:**
 
 | | typical 15 minutes | typical 30 minutes |
 |---|---|---|
-| ES | 12.25 points | 17.75 points |
-| GC | 8.60 points | 11.80 points |
-| NQ | 86.75 points | 119.50 points |
+| ES | 11.00 points | 15.50 points |
+| GC | 8.30 points | 11.60 points |
+| NQ | 74.75 points | 100.25 points |
 
 **Outside New York hours:**
 
 | | typical 15 minutes | typical 30 minutes |
 |---|---|---|
-| ES | 6.50 points | 9.00 points |
-| GC | 8.00 points | 11.30 points |
-| NQ | 45.00 points | 65.00 points |
+| ES | 6.00 points | 8.50 points |
+| GC | 7.80 points | 11.10 points |
+| NQ | 44.00 points | 63.50 points |
 
 **"New York hours" here means 09:30 to 16:00 New York time**, the regular session for the index
 products. "Outside New York hours" is everything else the market is open, which is most of the day.
@@ -95,8 +99,8 @@ Two things in that second table are worth stopping on.
 **ES and NQ move about half as much outside New York hours.** So a 12-point ES move is ordinary in
 the afternoon and notable at three in the morning. The same number, different meaning.
 
-**Gold barely changes between the two sessions.** Its typical overnight half hour is 11.30 points
-against 11.80 during New York. So when the session changes, a gold trader does not need to change
+**Gold barely changes between the two sessions.** Its typical overnight half hour is 11.10 points
+against 11.60 during New York. So when the session changes, a gold trader does not need to change
 their sense of what is normal, and an index trader does.
 
 **Do not extend that to the hours.** Two averages being similar does not mean the hours inside them

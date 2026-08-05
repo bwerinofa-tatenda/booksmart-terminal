@@ -61,8 +61,8 @@ chart is where you make it.
 
 **Check today's movement against the normal figures in Part 3.3.** A chart always fills the screen, so
 a quiet day and a violent day look similar until you read the numbers on the side. Knowing that a
-typical half hour moves 17.75 points on ES during New York hours is what turns a chart from a picture
-into a measurement.
+typical half hour moves about 15.50 points on ES during New York hours is what turns a chart from a
+picture into a measurement.
 
 ---
 

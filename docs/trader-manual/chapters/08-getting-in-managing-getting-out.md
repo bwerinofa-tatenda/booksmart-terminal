@@ -64,12 +64,17 @@ minimum, being the typical half-hour range:
 
 | | New York hours | outside |
 |---|---|---|
-| ES | 17.75 | 9.00 |
-| GC | 11.80 | 11.30 |
-| NQ | 119.50 | 65.00 |
+| ES | 15.50 | 8.50 |
+| GC | 11.60 | 11.10 |
+| NQ | 100.25 | 63.50 |
 
 **These are floors, not recommendations.** At the typical value, an ordinary half hour still exceeds
 your stop about half the time. A trade meant to last hours needs more than a floor.
+
+**They are also not precise, and you should treat them accordingly.** Each comes from about eight
+weeks and is good to roughly fifteen percent either way. The ES figure could honestly be anywhere
+from about 13 to about 18, and the NQ figure from about 88 to about 123. **Round them up rather than
+down.** A stop set at the low end of that range is doing the exact thing this section warns against.
 
 **ES and NQ roughly halve** between the two sessions, so a New York sized stop is nearly twice what
 the overnight market requires, and an overnight sized stop is half what the day session demands. Using
@@ -78,7 +83,7 @@ one number for both on the index products is wrong in both directions.
 **Gold is the trap in this table, and the two columns hide it.** Its two session averages are close,
 which invites you to use one number around the clock. Do not. Gold has the largest hour to hour
 variation of the three products, from about 6 in its deadest hour to about 20 in its most active, and
-the table above averages that away. An 11.80 stop is comfortable in gold's quiet afternoon and is
+the table above averages that away. An 11.60 stop is comfortable in gold's quiet afternoon and is
 roughly sixty percent of a typical range in its strongest overnight hours, which is the same geometry
 as the failed example below. **Size a gold stop from the hourly figures in Part 3.3, not from this
 table.**
@@ -113,11 +118,19 @@ even before costs.
 to also cover commission and worse-than-quoted fills, which have never been measured. A setup that
 wins 45% of the time has found nothing.
 
-There is a harder version of the same fact. **In New York hours the median favourable excursion over
-three hours is smaller than the floor stop** on all three products: ES 15.25 against 17.75, GC 10.80
-against 11.80, NQ 99.00 against 119.50. From a typical New York entry, price does not reach 1R at all
-within three hours. Reaching it is the exception. **Outside New York hours this reverses**, which is
-what the next section is about.
+There is a harder version of the same fact, and as of 5 August it is unsettled. This manual used to
+say that in New York hours the median favourable excursion over three hours was clearly smaller than
+the floor stop, so a typical entry did not reach 1R at all. That was measured against the older,
+wider floors. **Against the corrected floors the two are almost equal**: ES 15.25 against 15.50, GC
+10.80 against 11.60, NQ 99.00 against 100.25.
+
+Almost equal is a different statement from clearly smaller, and the excursion figures still need
+rebuilding on the same corrected data. **So the honest position today is that a typical New York
+entry reaches roughly 1R within three hours, and the measurement cannot yet say which side of it.**
+Do not build a target rule on this number until it is re-measured. What does survive untouched is
+the 42% baseline above, because that is a race between two symmetric barriers and resizing both
+barriers together barely moves it. **Outside New York hours the comparison is more favourable**,
+which is what the next section is about.
 
 ---
 
@@ -125,14 +138,23 @@ what the next section is about.
 
 Compare the three-hour favourable excursion against the stop the same session requires.
 
-| | New York hours | outside |
-|---|---|---|
-| ES | 0.86R | **1.22R** |
-| GC | 0.92R | **1.04R** |
-| NQ | 0.83R | **1.15R** |
+| | New York hours | outside | the gap |
+|---|---|---|---|
+| ES | 0.98R | **1.29R** | 0.31R |
+| GC | 0.93R | **1.06R** | 0.13R |
+| NQ | 0.99R | **1.18R** | 0.19R |
 
-**Outside New York hours the typical favourable excursion exceeds the stop. During New York hours it
-does not.** True on all three products.
+> **These are provisional, updated 5 August.** They put the corrected stop floors underneath
+> excursion figures that were measured on the older data and have not yet been rebuilt. The
+> direction of the difference is solid. The exact numbers will move.
+
+**Outside New York hours the typical favourable excursion exceeds the stop it needs. During New York
+hours it roughly matches it.** True on all three products.
+
+**The size of the gap is the point, not the level.** Whether the New York figure is 0.93 or 1.00
+changes little, because either way you are being paid about one stop for three hours of risk. The
+overnight session pays between a tenth and a third more for the same three hours, and that
+difference is what the rest of this section is about.
 
 The reason is arithmetic. Going from the day session to the overnight session, the noise band shrinks
 faster than the three-hour travel does. You need a smaller stop and price still goes about as far.
@@ -140,8 +162,8 @@ faster than the three-hour travel does. You need a smaller stop and price still 
 **The obvious objection has now been checked, and the advantage survived it.** The worry was that
 fills are worse overnight, so the extra cost would eat the extra edge. Measuring the quoted spread by
 hour says it does not. Crossing the spread twice costs about **0.018R more** overnight on ES,
-**0.020R** on NQ and **0.004R** on gold, against advantages of 0.36R, 0.32R and 0.12R. **The cost is
-roughly one twentieth of the edge.**
+**0.020R** on NQ and **0.004R** on gold, against advantages of 0.31R, 0.19R and 0.13R. **At worst the
+cost is about a tenth of the edge, and on gold it is nearer a thirtieth.**
 
 **But a second objection replaced it, and it is the one that should change what you do.** The spread
 is what you pay for the first contract. What collapses overnight is not the spread, it is **how much
