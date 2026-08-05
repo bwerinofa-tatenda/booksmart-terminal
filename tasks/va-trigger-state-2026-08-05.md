@@ -145,7 +145,7 @@ in the next section.
 | occupied-bin count INSIDE the VA (`K_in_VA`) | no | **REJECTED, and this reverses my earlier recommendation.** It cannot discriminate: measured below |
 | print count | no, and not producible | **REJECTED.** The tracker has no trade counter at all, and `seed_bar` says in its own docstring that it seeds "without distorting trade counts". A print floor reads zero through every startup recovery and fails closed for the whole warm-up |
 | `total_volume` | yes | a sharper OUTAGE detector than `K_total`, but it does not bound the estimator: volume can be enormous with every contract at one price. Secondary at best, see below |
-| elapsed span | yes, in use | already shipped as floor 1, and **it is defeated by a settlement print**, see the defect below |
+| elapsed span | yes, in use | already shipped as floor 1, and it WORKS: it mutes the first eleven minutes of live tape. It gates time, not bin count, so it caught none of the four production degenerates |
 | value-area width | yes, in use | already shipped as floor 2; measures dispersion, not participation |
 
 **Why the floor belongs on the SAMPLE, not on the ESTIMATE.** `K_in_VA` is small both for a
@@ -201,32 +201,51 @@ and the fade has no measurable edge to preserve in the first place (`+5.4` point
 `-3.8` to `+14.5`). Reading a threshold off that split would be the chance-survivor mistake. The
 recommendation above rests on the estimator argument and the growth curves, not on outcomes.
 
-## NEW DEFECT, surfaced not patched: floor 1 is defeated by the settlement print
+## A defect I reported against floor 1, and the control that REFUTED it
 
-Floor 1 is `started - ended >= params.event_freshness_s`, 660 seconds of coverage span. It is
-intended to mean "this profile has been accumulating for eleven minutes". It does not.
+Recorded because the refutation is the useful part, and because the wrong version was reported to
+the operator before the control was run.
 
-CME runs a 60 minute maintenance break from 17:00 to 18:00 ET, and `main.py:3889` resets the session
-at the START of it. The tape proves the break is real (bars per UTC hour, pooled, hour 21 against its
-neighbours: ES 24 against ~1,600, GC 77 against ~5,000, NQ 27 against ~1,800). But it is not empty.
-A real settlement print lands in that hour, after the reset, and it opens the fresh profile:
+**The claim.** Floor 1 is `started - ended >= params.event_freshness_s`, 660 seconds of coverage
+span, meaning "this profile has been accumulating for eleven minutes". CME breaks 17:00 to 18:00 ET
+and `main.py:3889` resets the session at the START of that break. Replaying `minute_bars` showed the
+first bar of most sessions sitting INSIDE the break (ES 15 of 21, GC 59 of 78, NQ 18 of 24), with
+real volume and a 61 minute gap to the next bar. On that evidence `coverage_start` is set an hour
+early, the 660 seconds is satisfied at the reopen, and floor 1 clears at bar 2 on a two-bin profile.
+
+**The control, and it refutes the claim.** The tracker consumes `TradeEvent`s, not bars. Against the
+`trades` table restricted to `source='live'`, trades per UTC hour around the break:
 
 ```
-sessions whose FIRST bar sits inside the maintenance break, healthy sessions only
-  ES  15 of 21     GC  59 of 78     NQ  18 of 24
-  median gap from that bar to the next: 61 minutes, all three products
-  its volume is real, not a filler bar: ES 289 to 686 lots, NQ 147 to 347, GC 11 to 101
+          h20          h21 (THE BREAK)          h22
+ES     172,043                      0        62,089
+GC      25,815                      3        28,070
+NQ     117,313                      0        56,178
 ```
 
-So on roughly three quarters of sessions `coverage_start` is set an hour before the session has any
-tape, and the 660 second span is already satisfied at the reopen. Measured against bars actually
-seeded, floor 1 clears at **bar 2** (p50) and bar 12 (p90), on a profile holding two bins. Floor 2
-clears at bar 1 to 2. **The two shipped floors together gate essentially nothing.**
+Zero, flanked by six-figure neighbours, so the persister was demonstrably running through the
+window. The first trade of a session lands inside the break in **1 session of 67**. The live feed
+delivers nothing during the break, `coverage_start` is set at the reopen, and floor 1 clears at bar
+12, which is the eleven minutes it claims. **Floor 1 works. There is nothing to patch.**
 
-Root cause: the floor measures wall-clock span across a gap it cannot see, on a quantity that one
-print can set. The honest quantity is updates actually in the profile, which is the same
-`len(self._bins)` family as the recommendation above and degrades correctly under an outage. Not
-patched here, per the no-autonomous-bug-fixes rule: it changes when every fade is allowed to fire.
+**Why the replay said otherwise.** `minute_bars` is dominated by history-plant backfill (89,524
+`source='history'` rows against 35,672 `source='live'` since 2026-06-20), and the history plant
+carries the settlement print while the live tape does not. Seeding a replay from `minute_bars`
+therefore feeds the tracker a bar production never sees. This is the same premise trap as the
+recorded one about `minute_bar` backfill masking bridge outages: **a bar table is not a record of
+what the live feed delivered.** Filter on `source` before any replay claims to reconstruct the live
+path.
+
+Unexplained and left alone: 20 break-hour rows in `minute_bars` carry `source='live'`, which cannot
+be built from 3 live trades. The bar writer's stamping is a separate question and does not bear on
+the tracker, which reads trades.
+
+**What survives.** The K-floor recommendation above is unaffected: it was keyed on bars seeded, and
+the spurious break bar is one bar contributing one bin. Its cost is now readable as marginal cost
+beyond the eleven minutes floor 1 already mutes, which is 6 to 15 bars at the median (ES 26, GC 22,
+NQ 17, less 11). Floor 1 also would not have caught the four production degenerates: those were
+outage sessions with hours of elapsed span and 3 to 5 occupied bins. Time and bin count are
+different quantities, and the fade needs both.
 
 ## How the above was measured, and the controls that make it readable
 
@@ -241,9 +260,14 @@ Three controls, because two earlier keyings of the same question were wrong and 
    reconstruction therefore resolves through production code, not an approximation of my own.
 3. **The keying was wrong twice, and the tell was a constant.** Cost was first keyed on minutes
    since the 17:00 ET reset: every row read 61, which was the maintenance break, not the floor.
-   Re-keying on `span_s` did not move it, which is what exposed the settlement print above. The
-   readable key is **bars actually seeded**, which is outage-immune: a session missing half its tape
-   reaches N bars late instead of pretending it arrived on time.
+   Re-keying on `span_s` did not move it, which is what exposed the history-plant settlement print
+   in the replay input. The readable key is **bars actually seeded**, which is outage-immune: a
+   session missing half its tape reaches N bars late instead of pretending it arrived on time.
+4. **The replay input was not the live path, and control 2 did not catch that.** Control 2 proves
+   the replay reproduces the producer GIVEN the same bars; it says nothing about whether production
+   ever receives those bars. `minute_bars` pools history backfill with live, and only the `source`
+   column separates them. That gap produced a reported defect that the trade-level control then
+   refuted, written up in the section above.
 
 Sample: 186 sessions replayed, 123 of them healthy (>= 1,200 of the ~1,380 minute bars present),
 being ES 21 of 40, GC 78 of 106, NQ 24 of 40. Healthy-only is load bearing for the outcome split,
