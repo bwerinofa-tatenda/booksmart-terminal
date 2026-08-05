@@ -1156,6 +1156,42 @@ Directly qualifies how C-021 is applied intraday, and nothing more.
 **Cost:** LOW
 **Notes:** Registered 2026-08-05, **fixed in the Part 7 rework of the same day.** This is the largest single mis-statement of evidence that was left in the manual: it would let a short setup winning 50% read as an eight-point edge when it is a five-point deficit, and it sat in the paragraph whose entire job is to stop exactly that. The figure was also stale, taken from the 30-minute floors (ES 17.75, GC 11.80, NQ 119.50) before C-053 was rebuilt on front-month data; on the current floors the regular-hours long rate is ES 44.0, GC 45.5, NQ 44.0, cross-checked against an independently built ladder at 44.5, 45.7, 43.9. **The replacement is not a better number but a different comparator**, because a single global figure cannot be right for both sides at once and is wrong again on any day with a direction: see C-087 and C-089, where double-digit raw effects vanished once scored against the day they were taken.
 
+### C-091
+**Claim:** Three trend-continuation scenarios added to Part 7 on 2026-08-05: **9, the open drive** (side set by whether price trades back through the opening price); **10, the failed fade** (long when an attempt to sell an uptrend fails, and its confirmation is the trend taking back the whole counter-move); **11, value moving from one day to the next** (long when today's area of business establishes above yesterday's). **None carries a number.**
+**Kind:** claim
+**Class:** REASONED
+**Provenance:** THIRD-PARTY
+**Source:** chapters/07-worked-scenarios.md scenarios 9, 10, 11; practitioner convention on auction and profile trading
+**Condition:** trending, per the Section B state test that governs all five trend cards: progress in one direction, each push beyond the last, each pullback stopping short of undoing the previous push, and fade attempts having failed more than once. Scenario 11 additionally requires the middle of the session or later.
+**Voided by:** for the section, a pullback going beyond the start of the previous push. For 9, price trading back through the opening price. For 10, the counter-move holding what it took, which converts it into scenario 6 against you. For 11, today's area collapsing back into yesterday's. **Scenario 11's voider is the weak one and is labelled as such in the chapter:** it is slow, and you may be an hour into being wrong before it resolves.
+**Testable:** YES, and none has been tested. Each needs its forward outcome scored against a random entry on the same product on the same day, split by the state it requires.
+**Cost:** MED
+**Notes:** Registered 2026-08-05. **Why they were added.** Part 7 had eight scenarios, four about levels and one about a trend continuing, and the chapter flagged that lopsidedness against itself as a gap in the writing rather than in the material. These fill it. **Filling a gap creates no evidence**, and the chapter says so in those words. **A register gap is recorded here rather than quietly matched:** scenarios 1 to 8 are not individually registered either, and never were. They are covered only by the chapter's own footer declaring the whole set convention. That is weaker than this register's stated rule requires, and it predates this entry. **Scenario 10 is deliberately paired with scenario 6 in the text** because they are one event with the outcomes swapped, cannot be told apart while happening, and the honest handling is to wait for the resolution rather than pick a side. **Scenario 11 carries an explicit caution pointing at C-087**, because it is built on the previous day's area of business and C-087 measured that surface to be weaker than it appears.
+
+### C-092
+**Claim:** **The state of the market decides whether a pattern helps you or hurts you, and the same picture means opposite things in different states.** Price leaving its recent area is usually an overreach in balance and usually a repricing in trend, and it cannot be told apart from the picture. Part 7 is therefore organised by state, and each of its balance and trend sections opens with a state test that voids every card underneath it.
+**Kind:** claim
+**Class:** REASONED
+**Provenance:** OPERATOR
+**Source:** the operator's ruling of 2026-08-05, recorded in tasks/directional-content-sprint.md; implemented in chapters/07-worked-scenarios.md
+**Condition:** none. This is a structural rule about how the manual states conditions, not a trade.
+**Voided by:** not applicable as a trade. As doctrine it would be voided by a measurement showing a pattern performing the same in balance and in trend, which has not been run.
+**Testable:** YES. Score any Part 7 marker separately by state against the same-day comparator. Not run: the state split is precisely what the existing marker tests could not afford.
+**Cost:** HIGH
+**Notes:** Registered 2026-08-05. **This is the sprint's governing idea and it came from the operator, not from a measurement.** Its origin is worth quoting because the register exists to preserve exactly this kind of reasoning: the risk was never importing a false belief, it was that "a true belief gets written down with its condition stripped off, and the stripped version is more dangerous than no guidance, because it fires most often exactly when it is wrong." **The supporting evidence is indirect but real.** C-087 and C-089 both found a pattern whose apparent effect was the day's own direction, which is the same failure at the level of a single day rather than a regime. Neither establishes this claim; both are consistent with it. **The practical consequence in the chapter** is that the section-level state test does more work than any individual card's invalidation, because getting the state wrong means the pattern is real and is telling you the opposite of what you think.
+
+### C-093
+**Claim:** **The bar a setup must clear is what a coin flip would have achieved on the same product, on the same day, taking the same side**, not a single global figure. Measured spread of that bar for a random long: gold ran from **17% on its worst tenth of days to 79% on its best**, ES 9 to 82, NQ 13 to 75. Current pooled long win rates among resolved outcomes on the corrected floors: **ES 43.7, GC 45.5, NQ 43.8**, with the short side 56.3, 54.5, 56.2.
+**Kind:** definition
+**Class:** TESTED
+**Provenance:** MEASUREMENT
+**Source:** findings/directional-results-symmetric-2026-08-05.md; harness/day_base.sql; used in chapters/08-getting-in-managing-getting-out.md §8.4
+**Condition:** applies to any setup being evaluated for an edge.
+**Voided by:** not applicable, this is an evidence standard rather than a lean.
+**Testable:** measured. The construction is checkable: the matched baseline pools to ES 44.0, GC 45.5, NQ 44.0 against an independently built ladder's 44.5, 45.7, 43.9.
+**Cost:** LOW
+**Notes:** Registered 2026-08-05. **This replaces the single-number bar that produced C-090.** Two separate reasons a global figure fails. It differs by side, which is what C-090 records. And it differs enormously by day: on gold's better days a coin flip won a long about four times in five, on its worse days about one in six. **A setup that wins 60% has proved nothing if it only fires on days that were going that way anyway**, and most setups do, because the conditions that trigger them are produced by the day's direction. Both results scored this way so far have failed: C-087 and C-089. **Method:** anchors on a fifteen-minute grid in regular hours, front month, target and stop both at the C-053 regular-hours floor, three-hour limit, first touch, completeness gate `n180 >= 170`, unresolved excluded from the win rate and reported separately at ES 14.0%, GC 8.7%, NQ 17.3%. Day-level percentiles use days carrying at least eight resolved anchors. **The day counts are the limit here**, 30 for ES and NQ against 85 for gold, so the ES and NQ percentile spreads are indicative rather than settled.
+
 ---
 
 ## Open against the operator

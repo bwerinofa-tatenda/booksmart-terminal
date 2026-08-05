@@ -101,7 +101,8 @@ conditions under which it means nothing or means the opposite.
 **Part 6, building a trade idea.** Putting Parts 2 to 5 in a fixed order so you cannot decide first and
 find reasons afterwards.
 
-**Part 7, worked scenarios.** Eight situations that occur often enough to prepare for.
+**Part 7, worked scenarios.** Eleven situations that occur often enough to prepare for, grouped by the
+state of the market they need, and each one saying which side you take.
 
 **Part 8, getting in, managing and getting out.** Stops, targets, and scaling in and out.
 

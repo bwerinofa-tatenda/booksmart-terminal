@@ -239,3 +239,70 @@ and two-hour horizons. Everything above is the three-hour result. They are a rea
 
 **Tables left behind:** `research.value_areas`, `research.va_fade`, `research.va_ord`,
 `research.day_base`, view `research.va_x`.
+
+---
+
+## Results, steps 5 and 6 (complete)
+
+Full write-up in `docs/trader-manual/findings/directional-results-symmetric-2026-08-05.md`.
+Registered as **C-089** (the re-measured delta thrust), **C-090** (the Part 7 footer defect),
+**C-091** (the three new scenarios), **C-092** (state decides whether a pattern helps or hurts),
+**C-093** (the day-matched comparator as the manual's evidence standard).
+
+**Step 5.** The delta thrust was the last directional claim resting on a path descriptor. Rebuilt as
+a trade and scored against the day: excess **-0.9 (-5.7 to +3.9)** at p75 over 554 trades, every
+per-product cell covering zero, the fade its exact mirror. C-022 stands as the record of the older
+measurement and now points at C-089 for anything a trader would act on.
+
+**The direction split repeated C-087's lesson on a different marker**, which is why the day-matched
+comparator became a sprint rule rather than a preference: raw win rates of 42.5% for a buy thrust
+against 53.0% for a sell thrust read as "delta works better short" and are entirely the products'
+baseline asymmetry, since the excesses are -1.2 and -1.7.
+
+**Reported against myself: one pre-registered criterion was met and the criterion was badly written.**
+A monotone rise from p75 to p95 was registered in advance as counting, and it is there (-0.9, +2.5,
++6.5). But the three quantiles are nested subsets of one another, so monotonicity across them means
+far less than across independent bins, and it is gold alone. Recorded rather than dropped, because
+dropping a criterion once the data meets it is the same error as inventing one after it misses.
+
+All eleven directional results are now on one page in the same units with the correct bar for each.
+**Nothing in that table is an edge.** One baseline is established, the rest are nulls or underpowered,
+and two of the underpowered rows carry bands wide enough to have missed an effect worth having.
+
+**Step 6.** Part 7 reworked rather than replaced, per the operator's direction. Three changes.
+
+1. **Every scenario now states its side**, long and short written out separately where a pattern works
+   from both edges. That was the omission that made the chapter unusable for its stated purpose.
+2. **The chapter is grouped by state**, with Sections A and B each opening with a state test that
+   voids every card underneath it. That section-level test does more work than any individual
+   invalidation, and it is C-092.
+3. **Three trend-continuation scenarios added** (9 the open drive, 10 the failed fade, 11 value moving
+   day to day), closing a lopsidedness the chapter had flagged against itself. Numbering of 1 to 8 is
+   unchanged so existing cross-references still resolve.
+
+The evidence footer was rewritten on both axes and the C-090 defect fixed in both places it appeared,
+Part 7 and Part 8.4. Part 8.4 now prints both sides and the day-to-day spread of the bar, which is
+the vivid form of the argument: on gold's better days a coin flip won a long about four times in
+five, on its worse days about one in six.
+
+**Register gap recorded, not matched:** scenarios 1 to 8 were never individually registered and still
+are not. They are covered only by the chapter footer declaring the set convention, which is weaker
+than this register's own rule requires. It predates this sprint.
+
+**Verify condition for step 4, checked here:** zero percentages appear inside a REASONED block in
+Part 7. Every number in the chapter sits in the evidence footer or in scenario 8's measured timing
+figures.
+
+**Tables left behind:** `research.thrust`.
+
+---
+
+## Still open on this sprint
+
+1. **The horizon breakdown for the value-area fade.** 30 minutes, one hour, two hours. A read off
+   `research.va_fade`, no rebuild needed. Step 3's own verify condition is not fully met without it.
+2. **A trailing-window firing threshold for the delta thrust**, replacing the in-sample quantile.
+3. **A pre-registered gold-only test of the thrust at p95 and above**, which is the one thing C-089
+   does not exclude.
+4. **The state split on the Part 7 markers**, which is the measurement that would actually settle the
+   chapter and which needs more days than the history plant can hold on ES and NQ.

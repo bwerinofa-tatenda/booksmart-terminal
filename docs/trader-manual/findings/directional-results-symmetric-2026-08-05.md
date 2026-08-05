@@ -66,7 +66,7 @@ across them is far less surprising than across independent bins. And it is one p
 −1.4, +6.3, +8.8 while ES runs −4.8, −8.1, +0.3 and NQ runs +4.2, −0.5, +4.7. Gold's p95 cell is
 +8.8 ± 6.9 on 40 days and covers zero.
 
-So the honest position is: null, with **one thing not excluded** — that very large delta thrusts on
+So the honest position is: null, with **one thing not excluded**, that very large delta thrusts on
 gold specifically carry something. That is a hypothesis with a pre-registration owed, not a finding.
 It is recorded here rather than dropped, because dropping a criterion after the data meets it is the
 same error as inventing one after the data misses it.

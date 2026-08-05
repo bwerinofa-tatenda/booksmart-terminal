@@ -104,20 +104,66 @@ three hours, using only periods where the record is essentially complete. Then w
 that matters: **with the stop at the floor above and the first target the same distance away, which
 one does price reach first?**
 
-Random entries, long side, New York hours:
+Random entries, New York hours, on the corrected floors. **Both sides, because the two are not the
+same and an earlier version of this section printed only one of them:**
 
-| | reaches target first | reaches stop first | still open at 3h |
+| | a long wins | a short wins | still open at 3h |
 |---|---|---|---|
-| ES | 35.3% | 48.7% | 16.0% |
-| GC | 38.7% | 51.0% | 10.3% |
-| NQ | 32.3% | 48.7% | 19.0% |
+| ES | 37.6% | 48.4% | 14.0% |
+| GC | 41.5% | 49.8% | 8.7% |
+| NQ | 36.2% | 46.5% | 17.3% |
 
-Among trades that finished, a random entry wins **40 to 43%**. A target at 1R needs **50%** to break
-even before costs.
+Among trades that finished:
 
-**This is the bar.** Every scenario in Part 7 has to beat about 42% by a clear margin, and by enough
-to also cover commission and worse-than-quoted fills, which have never been measured. A setup that
-wins 45% of the time has found nothing.
+| | long wins | short wins |
+|---|---|---|
+| ES | **43.7%** | **56.3%** |
+| GC | **45.5%** | **54.5%** |
+| NQ | **43.8%** | **56.2%** |
+
+A target at 1R needs **50%** to break even before costs.
+
+**The correction that matters more than the numbers.** This section used to say the bar was "about
+42%" and applied it to every scenario in Part 7. **That was the long side only.** Roughly half the
+cards in Part 7 are short cards, and for those the real bar is 54 to 56%. The old figure understated
+their bar by about thirteen points, which is enough to make a losing short setup read as a comfortable
+edge. If you have been using 42% as a general bar, stop.
+
+### And a single number cannot be the bar at all
+
+Even corrected, one figure per product per side is not enough, and this is the more useful point.
+
+**The bar moves enormously from day to day.** Here is what a random long achieved on individual days,
+across the days in the record:
+
+| | worst tenth of days | quarter | typical day | quarter | best tenth of days |
+|---|---|---|---|---|---|
+| ES | 9% | 29% | 44% | 51% | 82% |
+| GC | 17% | 32% | 42% | 58% | 79% |
+| NQ | 13% | 30% | 42% | 63% | 75% |
+
+On gold's better days a coin flip won a long trade about four times in five. On its worse days, about
+one time in six. **A setup that wins 60% has proved nothing if it only fires on days that were going
+that way anyway**, and most setups do exactly that, because the conditions that trigger them are
+produced by the day's direction.
+
+**So the bar this manual now uses is: what would a coin flip have achieved on the same product, on
+the same day, taking the same side?** Everything measured from here is scored that way.
+
+Two things have been through it so far, and both failed:
+
+- **Fading a departure from the previous day's area of business.** Five points better than the coin
+  flip, with a range from four points worse to fourteen points better. It looked strong before the day
+  was accounted for, and what it was really doing was reproducing the direction the day was already
+  going: on days that favoured the side it won 67% of the time, on days that fought the side, 29%.
+- **Entering with a large ten-minute order-flow imbalance.** No better than the coin flip at any
+  threshold. Its raw numbers looked asymmetric, 42% for the buy version against 53% for the sell
+  version, which reads as "this works better short" and is entirely the products' own asymmetry
+  showing through.
+
+**Both of those are close relatives of cards in Part 7**, and in both cases the apparent finding was
+the day underneath. That is the strongest reason to treat Part 7 as recognition rather than as a set
+of edges.
 
 There is a harder version of the same fact, and as of 5 August it is unsettled. This manual used to
 say that in New York hours the median favourable excursion over three hours was clearly smaller than
@@ -128,10 +174,11 @@ wider floors. **Against the corrected floors the two are almost equal**: ES 15.2
 Almost equal is a different statement from clearly smaller, and the excursion figures still need
 rebuilding on the same corrected data. **So the honest position today is that a typical New York
 entry reaches roughly 1R within three hours, and the measurement cannot yet say which side of it.**
-Do not build a target rule on this number until it is re-measured. What does survive untouched is
-the 42% baseline above, because that is a race between two symmetric barriers and resizing both
-barriers together barely moves it. **Outside New York hours the comparison is more favourable**,
-which is what the next section is about.
+Do not build a target rule on this number until it is re-measured. What does survive is the baseline
+table above, because that is a race between two symmetric barriers and resizing both barriers
+together barely moves it: the tables above were rebuilt on the corrected floors and the long side
+moved by under two points on every product. **Outside New York hours the comparison is more
+favourable**, which is what the next section is about.
 
 ---
 
