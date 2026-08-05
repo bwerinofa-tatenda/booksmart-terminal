@@ -166,6 +166,15 @@ The specific numbers are yours. What has to be specified is not.
 **Decide all of it today, while nothing is going wrong.** And expect to use it. At the loss rates
 measured in Part 8, a run of three losing trades is an ordinary week, not a disaster.
 
+**And know how much worse than that is still ordinary, before it happens to you.** Over a hundred
+trades at the long-side rate Part 8.4 measured on gold, a run of six losses turns up about seven times
+in ten, and even a run of ten turns up about nine times in a hundred. **Part 11.2 gives the full table
+and it is the single most
+useful page in this manual for the week this rule fires.** Read it now, while the account is fine.
+The purpose of reading it early is that a drawdown does not announce whether it is the weather or a
+real problem, and the only defence against deciding that question badly is to have known the numbers
+beforehand.
+
 ---
 
 ## 9.4 A daily loss limit, decided in advance
@@ -314,6 +323,12 @@ is not better than you at deciding, and it has no way of knowing what you alread
 
 If any answer is unsatisfactory, there is no trade. None of these questions is about whether the idea
 is good. That was Part 6, and it is already settled by the time you get here.
+
+**A fifth question, and it is not on the list on purpose.** Four questions can be answered honestly in
+a few seconds. The fifth cannot: **am I in a fit state to be doing this at all?** It belongs in Part
+11, which is where the answer lives, and the reason it is not numbered here is that you will answer it
+yes every time you ask it in front of a live market. It has to be answered in advance, by the rules in
+9.3 and 9.4, which is exactly why those two rules are written down while nothing is going wrong.
 
 ---
 

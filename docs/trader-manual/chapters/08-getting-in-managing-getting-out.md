@@ -129,6 +129,69 @@ cards in Part 7 are short cards, and for those the real bar is 54 to 56%. The ol
 their bar by about thirteen points, which is enough to make a losing short setup read as a comfortable
 edge. If you have been using 42% as a general bar, stop.
 
+### Is that lean real, or is it just the months the record covers?
+
+This is the first question anyone should ask about the tables above, and it is not a small one. The
+record covers about six months. If the market drifted downwards across those months, then of course
+a short reached its target first more often. You would have measured the period rather than the
+market, and next year the number would be the other way round.
+
+**It has been checked, and the answer is different for gold than for the index products.**
+
+The check works like this. Cut the record into weeks. For each week, take how often a random long
+won and take how much the market actually moved that week, and see how the first tracks the second.
+It tracks it closely, which is expected. Then read off what the long rate would have been in a week
+that went nowhere at all. That figure is the lean with the period's own direction taken out of it.
+
+**On gold, a lean survives.** In a week with no drift, a random long wins **46.9%** of the trades
+that finish, with a range from 44.6 to 49.2. Seventeen separate weeks sit behind that, and the range
+does not reach 50. Widen both the target and the stop to twice the floor and it is 45.8%, from 42.5
+to 49.0. **It was then built again from scratch on a different gold contract over a different nine
+weeks, and it came back the same.** That second run is what makes this worth printing, because a
+result that only exists in the sample it was found in is not a result.
+
+**On ES and NQ the question cannot be answered.** Five to seven weeks each, and every range covers
+50 with room to spare. That is not a finding of no lean. It is a finding of not enough weeks. Do not
+read the raw tables above as evidence of an ES or NQ lean, because on those two products the sample
+period and the market cannot be told apart.
+
+**What is happening underneath, because the shape is more useful than the number.** Over three
+hours, gold's rises are fewer and larger and its falls are more numerous and more moderate. So two
+honest measurements of the same market disagree in a way that looks like a contradiction and is not.
+Measure the average distance travelled and it favours the upside. Measure which of two equal
+barriers gets touched first and it favours the downside. Both are true. The tables above are the
+second kind of measurement, and this manual trades the second kind, because a stop is a barrier and
+not an average.
+
+**And it is not about speed.** Among the entries that eventually reached both barriers, the upside
+took a median of 48 minutes and the downside 49, and the downside arrived first 49.8% of the time.
+The two sides travel at the same rate. The difference is in how often each one arrives at all.
+
+**Three attempts at this failed before one worked, and all three failed the same way**: the thing
+built to control for the drift was not controlling for it. One split weeks into rose and fell, which
+is too blunt to separate a mild rise from a sharp fall. One pooled two gold contracts together, and
+the further-dated contract sits at a higher price for reasons that have nothing to do with anybody's
+opinion, which tripped the upper barrier on almost every entry and returned an impossible answer.
+And one appeared to confirm a prediction cleanly and turned out to be confirming its own setup. That
+history is here because it is the honest reason to believe the fourth attempt, and because it is
+what a real check costs.
+
+**Now the part that matters most, and it is a restriction rather than a permission.**
+
+**This is not a trade and it must not be used as one.** It has no trigger. There is no moment at
+which it tells you to do anything, and therefore there is no observation that would tell you it has
+stopped applying. Every lean in this manual has to come with something you can see that kills it,
+and this one structurally cannot have one. **A shorted gold position taken because of this paragraph
+is a position with no invalidation.**
+
+What it does instead is move the bar, on one product:
+
+> **Any gold long idea has to beat 46.9%, not 50%. Any gold short idea has to beat 53.1%.**
+
+A gold short setup winning 52% of the time is not a slightly weak edge. It is worse than doing
+nothing, and under the old habit of comparing against 50% it would have read as a small win. On ES
+and NQ, use the same-day comparator below and do not substitute a fixed figure at all.
+
 ### And a single number cannot be the bar at all
 
 Even corrected, one figure per product per side is not enough, and this is the more useful point.
@@ -174,6 +237,22 @@ Two things have been through it so far, and both failed:
   threshold. Its raw numbers looked asymmetric, 42% for the buy version against 53% for the sell
   version, which reads as "this works better short" and is entirely the products' own asymmetry
   showing through.
+
+**"You held it for the wrong length of time" has been ruled out on the first of those**, which is
+worth knowing because it is the objection any trader raises first. The fade was scored at four
+different limits and the answer does not move: **half a point better than the coin flip at thirty
+minutes, four and a half at one hour, five and a half at two, five and a half at three**, every one
+of them with a range covering zero. The four are not quite the same sample, since a shorter limit
+leaves more trades unfinished, and the shortest of them finishes only 57% of trades against 92% at
+three hours. But there is no horizon at which this works and no sign of one just outside the window.
+
+**One thing was not excluded, and it is recorded here once rather than sold to you.** Buying below
+the previous day's area of business, as opposed to selling above it, holds at about **eleven points
+better than the coin flip** at two and three hours, and it is the most persistent number the whole
+exercise produced. It still covers zero, though only just. It also sits on the side that a falling
+market flatters, and the sample was a falling market. **Treat it as a question somebody should test
+properly, decided in advance, and not as something to trade.** The difference between those two is
+the whole reason the rest of this section reads the way it does.
 
 **Both of those are close relatives of cards in Part 7**, and in both cases the apparent finding was
 the day underneath. That is the strongest reason to treat Part 7 as recognition rather than as a set
@@ -336,6 +415,12 @@ a run of losses. Nobody has measured that here, so the benefit is a real one by 
 than by measurement. But it will not make your equity curve smoother, and anyone who tells you it
 will is selling arithmetic that does not work.
 
+**If that is the reason you are doing it, take the reason seriously and read Part 11.8**, which is
+about what to do after a win and is mostly about doing less than you want to. A rule adopted to make
+trading easier to live with is a legitimate rule. It just has to be chosen on that basis, in advance,
+rather than reached for in the middle of a trade that is working, which is a different thing wearing
+the same clothes.
+
 **What it costs is still real.** It sells the tail. Section 8.6 shows the value is concentrated in the
 few trades that travel a long way, and half your position is no longer in them.
 
@@ -392,7 +477,7 @@ much larger category of positions held past the point where you could say why.
 
 **Where three hours comes from, honestly.** It is not a measured number. It is the longest horizon the
 study behind this chapter looked at, and it became the rule by being the edge of the data. Treat it as
-a stand-in for a limit you set yourself before you enter, which item 6 of the checklist in 8.11
+a stand-in for a limit you set yourself before you enter, which item 7 of the checklist in 8.11
 already asks you to do. Whatever limit you choose, do not let it fall between 17:00 and 18:00 ET. The
 market is closed then and you cannot act on it.
 
@@ -454,15 +539,21 @@ Place the stop where 8.3 says. Use the supplied numbers to see what the system w
    not, widen it. If widening it makes the trade impossible, there is no trade.
 2. **Where could price realistically reach, named as a structure rather than a multiple?**
 3. **How far is that target, measured in stops?** Then work out what win rate it needs to break even.
-   At 1R that is 50%, and a random entry manages 44 to 46% long or 54 to 56% short. Below 1R the
-   required rate climbs fast, to
-   67% at half a stop, and nothing here has measured whether you can reach it. **A close target is not
-   automatically wrong, but it is a much higher bar than it looks.**
-4. **How many contracts make step 1 an acceptable loss?** If fewer than one, no trade.
-5. **Is this a one-part or two-part trade, and if two, what triggers the second?** Decide now.
-6. **What is my time limit, and what do I do when it expires?** Set it so it does not fall inside the
+   **At 1R that is 50%, and it is the only fixed number in this step.** Below 1R the required rate
+   climbs fast, to 67% at half a stop, and nothing here has measured whether you can reach it. **A
+   close target is not automatically wrong, but it is a much higher bar than it looks.**
+4. **And what would a coin flip have done here?** Breaking even is not the same as beating nothing,
+   and this is the question 8.4 exists to answer. There is no single figure to put in this step,
+   which is the point of it: the bar is what a random entry achieved on this product, on this day,
+   on this side. The one thing that is fixed is on gold, where a long has to clear **46.9%** and a
+   short has to clear **53.1%** before it has done anything at all. If you cannot say what the coin
+   flip was doing today, you do not know whether the setup is adding anything, and you should size
+   as though it is not.
+5. **How many contracts make step 1 an acceptable loss?** If fewer than one, no trade.
+6. **Is this a one-part or two-part trade, and if two, what triggers the second?** Decide now.
+7. **What is my time limit, and what do I do when it expires?** Set it so it does not fall inside the
    17:00 to 18:00 ET break, when you cannot act on it.
-7. **What else am I already holding?** Part 9.4 sets a cap on your total open risk, and ES and NQ
+8. **What else am I already holding?** Part 9.4 sets a cap on your total open risk, and ES and NQ
    count as one position for that purpose.
 
 **Most setups will fail this test.** That is the correct outcome given everything measured above, and
@@ -477,6 +568,18 @@ the random-entry baseline in 8.4, and the spread and depth figures in 8.2 and 8.
 resolved by which barrier price touched first, not by which excursion was larger, because excursion
 size alone cannot tell you the order. In 8.3 the thirteen-minute median is measured over the positions
 that were stopped, not over all of them.
+
+**Also measured on our own data, and it is the only directional result in this manual:** gold's lean
+in 8.4, after the drift of each week has been removed. Seventeen independent weeks, rebuilt from
+scratch on a second gold contract over a separate nine weeks, and the range does not reach 50%.
+**Read what class it is in carefully, because it is easy to promote by accident.** It is a measured
+*baseline*, which means it describes what happens from a random moment. It is not a setup, it has no
+trigger, and because it has no trigger there is nothing you could observe that would tell you it had
+stopped being true. **Every other lean in this manual has to name what kills it, and this one cannot,
+so it is not permitted to be traded.** Its only use is the one 8.4 puts it to: raising the number a
+gold idea has to beat. **On ES and NQ there is no equivalent and there is not enough record to build
+one**, so the raw split between longs and shorts on those two products cannot be separated from the
+direction the sample period happened to take.
 
 **Measured, but not established: the session comparison in 8.5.** Two measured numbers were divided by
 each other, over slightly different definitions of New York hours, and the result is before costs that

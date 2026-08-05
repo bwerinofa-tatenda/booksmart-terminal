@@ -249,6 +249,63 @@ buyers than before. In a balanced market that is a good reason to expect the ran
 **In a trend.** Aggression in the trend's direction is normal and adds little. Aggression that
 suddenly reverses hard while price is still moving is worth attention.
 
+### Disagreement is only tradable in one place, and this manual used to say two things about it
+
+Aggression disagreeing with price is the most attractive thing this marker does and the easiest to
+misuse. Two rules were in circulation here and they pointed different ways. One said the
+disagreement is a warning and never a reason to enter. The other said that price rising while the
+urgent side is selling **is** absorption, and absorption at a level is something you can trade. Both
+were being taught. That is not a small untidiness, because they give opposite instructions at the
+moment you have to act.
+
+**The resolution, and it turns on one thing only: is there a level underneath it.**
+
+**At a price where business was actually done, with price failing to make progress, the
+disagreement is absorption.** Somebody patient is taking the other side of everyone who is urgent.
+That is the reading in 5.2, it is tradable in the way 5.2 describes, and the level is what makes it
+so. You have a place, you have a reason for the reaction, and you have somewhere the idea fails.
+
+**In open air, with no level under it, the same disagreement is a warning and nothing more.** It
+tells you the push is thinner than it looks. It does not tell you it is finished, it does not tell
+you where it would finish, and it gives you nothing to put a stop behind. Traders lose a great deal
+of money selling a rise purely because the urgent flow underneath it was negative. It can stay
+negative for hours while price keeps going.
+
+So: **the level converts the disagreement into a trade. Without one you have a reason to stop
+buying, not a reason to sell.** If you cannot name the price where the reaction is supposed to
+happen, you are in the second case, whatever it feels like.
+
+The same test is what separates the "in balance" reading above from an expensive habit. A new high
+on weaker aggression at the range edge is the first case. The same picture in the middle of the
+range is the second.
+
+### What has been tested here, and what the test did not touch
+
+One use of this marker has been measured against a fair comparison, and it is not any of the three
+above.
+
+**Entering in the direction of a large ten minute burst of aggression does not beat a coin flip**
+taken on the same product on the same day. Over 554 trades and 124 product-days, it came out
+**0.9 points worse** than the coin flip, with a range running from 5.7 points worse to 3.9 points
+better. Every individual product covered zero. Raising the size of burst required did not rescue
+it. And fading the burst is the exact mirror and equally flat, so this is not a hidden argument for
+doing the opposite.
+
+**Read what that covers, because it is narrower than it sounds.** The thing tested was a burst of
+aggression **used on its own as an entry, with no level and no state**. That is the fourth use, and
+it is the one people actually do. It is not any of these:
+
+- disagreement at a level, which is absorption, and which is a different measurement of a different
+  thing at a different place
+- aggression reversing hard inside a trend, which was never an entry rule here
+- heavy aggression with no progress, below
+
+**None of those three has been tested.** So the honest position is that the one use of this marker
+that has been measured is the crude one, it failed, and the three the chapter teaches remain
+convention. That is not a defence of them. It is a statement of what is known, and it should make
+you more careful with the three rather than less, because the crude version failing is at least
+consistent with the whole marker being weaker than it feels.
+
 **When it means nothing.** In small amounts. Aggression is noisy, and small imbalances are the normal
 state of the market. Also over short windows, where a single large participant can dominate the
 number without meaning anything about direction.
@@ -486,6 +543,8 @@ real and frequent hazard rather than a theoretical one, and Part 9 covers it.
 **When you already have an opinion.** Every marker here can be found on any chart if you look hard
 enough. If you decided the direction first and then went looking, you will find support, and it will
 be worthless. The order matters: state first, then positioning, then markers. Never the reverse.
+**Part 11.6 covers why this one is so hard to catch from the inside**, which is that the search feels
+identical to the reading when you are the one doing it.
 
 ---
 
@@ -569,8 +628,14 @@ effort and result, and the two endings in 5.12. Both are around a hundred years 
 the most repeated ideas in trading. Neither has been tested here. The effort and result question earns
 its place in this manual because it **organises** three things we were teaching separately, not because
 it has been shown to make money. If the three markers below it turn out to be worthless, the question
-is worthless too. **One of the three has been tested. Two have not**, and no single test has been run
-that could settle the question itself.
+is worthless too.
+
+**Two of the three have now been tested, and neither test was a test of the question.** Absorption
+was tested as a fade at a level and found nothing, and aggression was tested as a burst used on its
+own as an entry and found nothing. Those are two different markers being used two different ways,
+and **neither of them was the effort-against-result reading** that the question at the top of this
+chapter is about. The failed breakout has not been tested at all. So the question itself is exactly
+as unmeasured as it was, and no single test has been run that could settle it.
 
 **Absorption and sweeps have now been tested, and neither established anything.** They were
 tested against a random entry, matched for product, hour and direction, with the trade direction
@@ -594,6 +659,14 @@ means one thing in balance and the opposite in a trend, then measuring all absor
 should give roughly nothing, because the two halves cancel. **That is a real prediction and it can be
 tested.** Split the same events by market state and the halves should separate. Twenty-three days is
 nowhere near enough to run it. Until someone does, this stays an explanation rather than a defence.
+
+**A third marker has since been tested, and that one had enough events.** Entering with a large ten
+minute burst of aggression, measured against a coin flip on the same product on the same day, came
+out slightly worse than the coin flip over 554 trades. 5.6 gives the numbers and, more importantly,
+gives the limits of what the test covered. **That result is stronger evidence than the two above**,
+because the sample was large enough to have found an effect worth having, and it still found
+nothing. What it tested was the crude use of the marker rather than the reading this chapter
+teaches, and 5.6 is careful about the difference.
 
 **The gap that most needs closing** is therefore not more analysis but more independent days. At the
 day-to-day variation observed, separating a five-point effect from nothing needs something like

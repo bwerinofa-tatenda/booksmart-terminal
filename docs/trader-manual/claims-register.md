@@ -204,7 +204,7 @@ something known only at the close. A condition you can only check in hindsight i
 **Source:** sources/cpc/23-confirmation-mom-delta-div.md
 **Testable:** NO. This is a definition, not a prediction
 **Cost:** -
-**Notes:** The *consequences* of absorption are testable; the naming is not. Maps to the absorption specialist, so the manual can cross-reference a live surface here.
+**Notes:** The *consequences* of absorption are testable; the naming is not. Maps to the absorption specialist, so the manual can cross-reference a live surface here. **RESOLVED against C-026 on 2026-08-06 by the operator's ruling, and this claim is the senior of the two.** The ruling set the order of correctness as: the register's own note on C-026 first, then C-007, then C-026. See **C-108** for the resolution as written into the manual. In short: where there is a level under the disagreement and price is failing to progress, this claim governs and the read is absorption, which is tradable. C-026's prohibition survives only in the case this claim was never about, which is a divergence in open air with no level beneath it.
 
 ### C-008
 **Claim:** Confirmations that occur at an imbalance level are more powerful than the same confirmation elsewhere.
@@ -426,6 +426,8 @@ Two consequences, both material:
 **Testable:** YES. Forward outcomes conditioned on divergence
 **Cost:** MED
 **Notes:** Called "the #1 trap." Sits in tension with the operator's C-007, which treats momentum-vs-delta as absorption. A tradable read. Not necessarily a contradiction (absorption at a level vs divergence in open air), but the manual must resolve it explicitly rather than print both.
+
+**RESOLVED 2026-08-06 by the operator's ruling, and this claim is the junior of the two.** The ruling set the order of correctness as: **the note above first, then C-007, then this claim.** So the note's own guess turned out to be the answer, and the resolution is written into the manual at Part 5.6 and registered as **C-108**. The prohibition is now conditional rather than absolute: **in open air, with no level underneath, divergence remains a risk flag and never an entry, exactly as this claim says.** At a price where business was done, with price failing to progress, C-007 governs and the read is absorption. **What was actually wrong here was the word "never"**, which is what made two true statements look like a contradiction. Kept at `ASSERTED` rather than promoted, because narrowing a claim's scope is not evidence for it: nothing about divergence has been measured either way, and the follow-up this entry has always owed (forward outcomes conditioned on divergence, now split by whether a level is present) is still owed and is now a better-specified study than it was.
 
 ### C-027
 **Claim:** NY2 (13:40–14:30 source-time) "corresponds to the first 50 minutes after the US cash equity open."
@@ -894,7 +896,9 @@ Directly qualifies how C-021 is applied intraday, and nothing more.
 **Source:** chapters/05-markers-and-what-they-mean-when.md, opening section; chapters/01-how-price-moves.md §1.10.
 **Testable:** Only through the markers it organises.
 **Cost:** n/a
-**Notes:** Registered 2026-08-05. It was **four** markers until this review; a volume-spike row was cut because no volume threshold for it existed anywhere in this manual, on any product. **C-082 has since supplied the threshold, and the row stays cut on different and better grounds**: a volume spike on its own is not a mismatch between effort and result, it is effort with the result still unknown, and the "effort, no result" row already covers the case where the result fails to arrive. The chapter's warning that a mismatch only counts when the effort was heavy for the time of day now carries C-082's number instead of an admission of a gap. Of the three markers that remain, **one has been tested** (absorption, C-058, null) and two have not. No single test can settle the organising question itself, and the chapter no longer claims one could.
+**Notes:** Registered 2026-08-05. It was **four** markers until this review; a volume-spike row was cut because no volume threshold for it existed anywhere in this manual, on any product. **C-082 has since supplied the threshold, and the row stays cut on different and better grounds**: a volume spike on its own is not a mismatch between effort and result, it is effort with the result still unknown, and the "effort, no result" row already covers the case where the result fails to arrive. The chapter's warning that a mismatch only counts when the effort was heavy for the time of day now carries C-082's number instead of an admission of a gap. No single test can settle the organising question itself, and the chapter no longer claims one could.
+
+**CORRECTED 2026-08-06. The "one of the three has been tested" line was stale and had propagated into the chapter footer verbatim.** **Two** of the three have now been tested: absorption (C-058, null, and underpowered) and aggression (C-089, null, and adequately powered). The failed breakout has not been tested at all. **The correction that matters is not the count.** Neither test was a test of the effort-against-result reading: C-058 tested absorption as a fade at a level, C-089 tested aggression as a burst used on its own as an entry with no level and no state. So two markers underneath the organising question have now failed in two uses that the question does not make, and the question is **exactly as unmeasured as it was before either ran**. Recorded in this shape because the tempting error is the reverse in both directions: reading two nulls as damaging to the organising claim, or reading "the tests missed the real reading" as a defence of it. It is neither. See C-089's own entry for what its null does and does not cover.
 
 ### C-066
 **Claim:** The size of the move that leaves a range is proportional to the work done inside it: a long wide range promises a larger move than a short narrow one.
@@ -1102,6 +1106,7 @@ Directly qualifies how C-021 is applied intraday, and nothing more.
 **Class:** TESTED
 **Provenance:** MEASUREMENT
 **Source:** tasks/directional-content-sprint.md, results steps 1 and 2
+**Carried in the manual at:** chapters/08 §8.4 (the finding in full, plus its own footer entry), chapters/00 (the opening no-edge section, which it does not cancel), chapters/07 footer (correcting the three-product version of the asymmetry), chapters/08 §8.11 item 4. **Added to the chapters 2026-08-06**; between 2026-08-05 and that date it existed only in this register, which is the reverse of this file's usual failure and worth noting as such.
 **Condition:** none. **This is a baseline, not a lean.** It has no trigger.
 **Voided by:** not applicable, and that is the point. Because it has no trigger it has no voiding observation, so under Axis B **it may not be traded directly.** Its only legitimate use is to move the bar a gold signal must clear.
 **Testable:** measured. Re-run on a forward quarter; the intercept moving above 50 kills it.
@@ -1114,6 +1119,7 @@ Directly qualifies how C-021 is applied intraday, and nothing more.
 **Class:** TESTED
 **Provenance:** MEASUREMENT
 **Source:** findings/value-area-fade-2026-08-05.md
+**Carried in the manual at:** chapters/08 §8.4 and chapters/07 footer. **The four-horizon breakdown and the non-excluded fade-LONG cell reached the chapters 2026-08-06**, having been in this entry since 2026-08-05. Both chapters state the cell as owing a pre-registration rather than as a finding, and neither prints it as a number a reader could act on.
 **Condition:** none. **This is a null, not a lean.**
 **Voided by:** not applicable. A null authorises no trade in either direction; it removes one, and specifically it does **not** license the breakout side, which is its arithmetic mirror and equally unmeasured here.
 **Testable:** measured. Re-run against a forward quarter, or against the classic contiguous value area instead of the percentile approximation.
@@ -1138,6 +1144,8 @@ Directly qualifies how C-021 is applied intraday, and nothing more.
 **Class:** TESTED
 **Provenance:** MEASUREMENT
 **Source:** findings/directional-results-symmetric-2026-08-05.md part 1; harness/delta_thrust.sql
+**Carried in the manual at:** chapters/05 §5.6 and the Part 5 footer, chapters/06 §6.4 and its footer, chapters/04 §4.7 footer, chapters/08 §8.4, chapters/07 footer.
+**Reached the marker's own chapter 2026-08-06, and the reason it took a day is worth recording.** Between 2026-08-05 and that date this null lived only in Part 7's and Part 8.4's footers, where it appears as a failed *setup*. **The marker it is about is taught in Part 5.6, which never mentioned it.** The cause was a search for the word "delta", which this manual deliberately never uses: the marker is taught as **Aggression**, in plain language, under the rule that nothing may be named in a way findable only in the code. A case-sensitive search for a deliberately-absent word returned nothing and the empty result was read as evidence of absence. **That is the register's own recurring failure in a new dress** and it belongs with C-076, C-090 and C-105: a result was recorded correctly and did not reach the place that would have to change because of it.
 **Condition:** none. **This is a null, not a lean.**
 **Voided by:** not applicable, and note that a null on the thrust does **not** license the fade, which is its arithmetic mirror and equally flat.
 **Testable:** measured. A trailing-window firing threshold in place of the in-sample one, and a pre-registered gold-only test at p95 and above, are the two follow-ups owed.
@@ -1361,6 +1369,18 @@ Directly qualifies how C-021 is applied intraday, and nothing more.
 **Testable:** the replacement claim, that short-run results are mostly chance, is what C-106 supports.
 **Cost:** LOW
 **Notes:** Registered 2026-08-05. **The section's practical advice was right and its stated reason was wrong**, which is the more dangerous of the two failures, because the advice survives review on the strength of a reason that has not been checked. The correction is a single word in the argument and a section title: chance rather than the day. It costs the chapter nothing and it removes an unearned claim about market structure from a chapter that has no business making one. **A second defect was fixed in the same section**: the value-area fade table splits rows by how the coin flip itself did, so reading down a column is circular by construction. Only the within-row comparison carries information, and the chapter now says so in bold. That table had been in the manual, read across three reviews, before anyone noticed the rows were defined by the comparator.
+
+### C-108
+**Claim:** Aggression disagreeing with price is **absorption, and tradable, only where there is a price beneath it at which business was done and price is failing to progress**. With no level underneath, the same disagreement is a risk flag and never an entry. The level is what converts the observation into a trade, because it supplies the place, the reason for a reaction and somewhere the idea fails.
+**Kind:** claim (resolving)
+**Class:** REASONED
+**Provenance:** OPERATOR (ruling of 2026-08-06)
+**Source:** chapters/05-markers-and-what-they-mean-when.md §5.6; resolves C-007 against C-026
+**Condition:** a price where a meaningful amount of business was previously done, price failing to make progress there, and the urgent flow running against the direction price has been going. All three, not two.
+**Voided by:** price making progress in the direction of the urgent flow, which means the disagreement has ended; or the level failing to produce a reaction within the time a reaction should take, which converts it into the open-air case; or the discovery that little business was actually done at the price you called a level, which means there was never a level and the read was the prohibited one from the start. **The third voider is the one to check before entry rather than after**, because it is the only one that was already true when you acted.
+**Testable:** YES, and it is now a better-specified study than C-026 owed on its own: forward outcomes conditioned on divergence, **split by whether a level with real prior volume sits underneath it**. That split is the claim. Neither arm has been run.
+**Cost:** MED
+**Notes:** Registered 2026-08-06. **This exists because the manual was printing both C-007 and C-026 and they give opposite instructions at the moment of action.** The operator ruled the order of correctness as the note on C-026 first, then C-007, then C-026, which is a ruling that the note's own guess (absorption at a level versus divergence in open air) was right and that both claims are true inside it. **The substantive casualty is C-026's word "never"**, which is what turned two compatible statements into a contradiction. **No number attaches to this and none may**, per the standing rule for `REASONED` claims: it is a condition placed on an existing read, not a measured effect, and C-089 measured only the crude use of this marker and found nothing. **What this does not do is make the read safer than it was.** It removes an ambiguity in the manual; it supplies no evidence that divergence at a level works. The honest summary is that the manual now gives one instruction instead of two, and the one it gives is still convention.
 
 ---
 

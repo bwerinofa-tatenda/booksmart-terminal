@@ -219,6 +219,38 @@ manufactured. The table is unusable around a roll.
 from the exchange, and you have to go and look it up. That is a real gap and it is named here rather
 than glossed over.
 
+### Who was in control when those prices were made
+
+The four sources above give you prices. They do not tell you who owns them, and that is a separate
+reading you can take from the same screen.
+
+Part 5.6 describes aggression: of the contracts that traded, how many were bought by someone urgent
+against how many were sold by someone urgent. Here it is being used for something different from
+what Part 5 uses it for. Part 5 asks what aggression is doing now. **Positioning asks what it was
+doing at the moment a price that matters was made.**
+
+Three questions, and they are the ones an experienced trader actually asks.
+
+**Who was urgent at the high, and who was urgent at the low?** A session high made by urgent buyers
+paying up leaves a very different crowd behind than a session high made while the urgent side was
+already selling. In the first case the people at the top bought it themselves and are now holding
+it. In the second, the people at the top were filled by sellers who wanted out and were happy to
+supply them.
+
+**Is anybody trapped there?** This is the question the whole chapter is built on, asked at a
+specific price. If urgent buying was heavy at a price and price is now well below it, that buying
+became somebody's losing position. That is a place where forced action lives.
+
+**Was the move made by people crossing the spread, or by people sitting and waiting?** A move made
+by urgent orders is a move somebody chased. A move made by patient orders being lifted is a move
+somebody was given. The first creates an uncomfortable crowd. The second does not.
+
+**What this is not.** It is not a direction and it is not a trigger. It is a label you attach to a
+price you already found, and it works the same way the options condition does: applied to something,
+never used to create something. **Part 5.6 records what happened when aggression was tested as a
+trigger on its own, and the answer was nothing**, which is a reason to keep it in this role and out
+of that one.
+
 ### Read these four before you open the options screen
 
 Deliberate ordering, and worth following.
@@ -321,6 +353,14 @@ is named here rather than dressed up as a citation.**
 
 **Convention among traders, and with no named source at all:** everything in 4.7 and 4.8. The
 reasoning about forced action is sound and widely used, and it has not been tested here.
+
+**From the operator directly, and it sits next to a measured failure:** the three questions about
+who was in control when a price was made. These are recorded practice, not research. What makes the
+placement worth defending is that **the nearby thing that has been measured is the version of this
+marker that gets used as a trigger, and it came back empty** over a sample large enough to have
+found something (Part 5.6). Nothing in that result speaks to reading aggression at a price you
+already identified, because that was not what was tested. But it does mean the burden sits the right
+way round: use it to describe a crowd, and do not let it become the reason you take the trade.
 
 **One item in 4.7 is closer to arithmetic than the rest, and only one part of it.** What follows from
 what open interest counts is this: a position that opens adds to it and a position that closes removes

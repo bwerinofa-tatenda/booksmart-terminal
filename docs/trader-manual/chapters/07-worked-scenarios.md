@@ -523,9 +523,19 @@ telling you the opposite of what you think.
 **This paragraph previously carried a figure that was wrong in a way that mattered, and the correction
 changes how you should think about the bar.** It said a random entry wins about 42% of the time and
 applied that to every scenario. **42% is the long side only.** A short entry in the same race wins 55
-to 58%, because these markets travel further down than up over the horizons this manual trades. Half
-the cards above are short cards. For those, the old figure understated the bar by about fifteen points
-and would have let a losing setup read as an eight-point edge.
+to 58%. Half the cards above are short cards. For those, the old figure understated the bar by about
+fifteen points and would have let a losing setup read as an eight-point edge.
+
+**Why the two sides differ is a separate question, and it has only been answered for gold.** An
+earlier version of this paragraph said these markets travel further down than up, as though that were
+a settled property of all three. The record covers about six months, and over those months the market
+fell, so a short reaching its target first more often is exactly what you would expect whether or not
+the market has any such tendency. **On gold that has been checked properly**, by removing each week's
+own direction, and a lean survives: a random long wins 46.9% of finished trades in a week that goes
+nowhere, and the same result was rebuilt from scratch on a second gold contract over a different
+period. **On ES and NQ it has not been checked and cannot be**, because there are only five to seven
+usable weeks and every answer they give covers 50%. So on the index products, treat the split between
+long and short cards as describing the sample and not the market. Part 8.4 has the detail.
 
 **The replacement is not a better number. It is a different comparator, and this is the real lesson.**
 
@@ -547,7 +557,9 @@ cards in this chapter:
 
 - **Fading a departure from the previous day's area of business.** No better than the coin flip: five
   points better with a range running from four points worse to fourteen points better. It looked
-  strong before the day was accounted for. It was reproducing the direction of the day.
+  strong before the day was accounted for. It was reproducing the direction of the day. **It was also
+  scored at thirty minutes, one hour, two hours and three, and the answer is the same at all four**,
+  so a card in this chapter cannot be rescued by holding it for a different length of time.
 - **Entering with a large ten-minute order-flow imbalance.** No better than the coin flip either, at
   any threshold. And the raw numbers looked asymmetric, 42% for the buy version against 53% for the
   sell version, which reads as "this works better short" and is entirely the products' own asymmetry.

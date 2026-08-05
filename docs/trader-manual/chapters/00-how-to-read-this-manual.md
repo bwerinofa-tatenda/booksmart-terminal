@@ -11,6 +11,22 @@ enough on its own.
 That sentence is at the front rather than buried, because a manual that hides it is more dangerous
 than no manual at all.
 
+**One directional thing has since been measured, and it does not change that sentence.** On gold, and
+on gold only, a trade entered at a random moment is slightly more likely to reach a target below than
+an equal target above, and this survives taking out the direction the market happened to move over the
+period. Part 8.4 gives it in full.
+
+**It is a baseline, not a trade, and the difference is the whole point.** A baseline describes what
+happens from a random moment. It has no trigger, so there is no moment when it tells you to do
+anything, and there is nothing you could see that would tell you it had stopped being true. Every lean
+in this manual has to name what would kill it, and this one is incapable of naming one. So it does not
+authorise a gold short. **What it does is make the bar higher**: a gold long has to beat 46.9% before
+it has achieved anything, and a gold short has to beat 53.1%. It made this manual harder to satisfy,
+not easier.
+
+If you were hoping the answer to "is there an edge in here" was becoming yes, read the previous
+paragraph again. It is the opposite of that.
+
 ## Then why read it
 
 Because most of what separates traders who survive from traders who do not has nothing to do with
@@ -37,31 +53,65 @@ and defending it.
 
 ## How to know what to trust
 
-Every claim in this manual is labelled. There are five labels and they are not subtle.
+Every claim in this manual is labelled, and the label answers one question: **where did this come
+from, and how much weight will it carry?**
 
-**Measured.** Somebody ran the numbers on our own data for our own products, and the result is
+The labels sort into three groups. The group tells you what to do with the claim. The label inside it
+tells you why.
+
+### You can lean on these
+
+**Arithmetic.** It follows from counting, or from what the words mean. It cannot be wrong. It also
+cannot tell you what the market is going to do, so do not mistake certainty for usefulness.
+
+**Facts about how the market and our system operate.** When the market closes, when contracts change
+over, how the data arrives. Checkable, and worth checking.
+
+**Measured here.** Somebody ran the numbers on our own data for our own products, and the result is
 reported with its limits. Most of these describe how far price moves, not which way it goes.
 
-**Measured, but not here and not on this kind of trader.** Published research on real data, where
-the people studied are not futures traders on these products. It appears only in Part 11. Better
-than opinion, and it does not transfer directly, so it is given as a direction rather than as a
-number you can use.
-
-**Convention.** Long-standing practice among experienced futures traders. Widely used, and not tested
-here. Treat it as reasonable working practice, not as fact.
+### These organise what you see. They do not justify a bet
 
 **Mechanism.** How something works, taken from people who deal with it professionally. Sound in
 principle. We cannot tell you how large the effect is on our products.
 
-**Not measured, and it matters.** An open question that the manual is honest about rather than filling
-in. These appear at the end of most chapters.
+**Convention.** Long-standing practice among experienced futures traders, some of it a hundred years
+old. Widely used, not tested here. Age is not evidence. Treat it as reasonable working practice.
 
-Every chapter ends with a section sorting its own contents into these five. **Read that section
-first if you are short of time.** It tells you which parts of the chapter to lean on and which to
-hold loosely.
+**From one trader's own records.** What the operator of this system actually does, taken from a
+record of real trades rather than from research. It tells you what one experienced person does. It
+does not tell you that it works.
 
-Where something was found to be wrong, the manual says it was wrong and what replaced it, rather than
-quietly correcting it. There are several of these, and they are the most useful passages in the book.
+**Measured, but not here and not on this kind of trader.** Published research on real data, where the
+people studied are not futures traders on these products. It appears only in Part 11. Better than
+opinion, and it does not transfer directly, so it is given as a direction rather than as a number.
+
+**Reasoned.** An argument this manual is making, rather than something it found. **A reasoned claim
+never carries a number.** If you ever see one that does, the number was invented, and you should
+distrust the sentence around it.
+
+### These are stop signs
+
+**Tested here, and nothing was found.** A fair test was run against a fair comparison and no effect
+survived. **This does not mean the thing does not work.** Sometimes it means the test was too small
+to see an effect worth having, and where that is the case the manual says so and says how much more
+would be needed.
+
+**Measured, but not established.** A number exists, and the way it was produced will not carry the
+weight people want to put on it. This label exists because a number that looks solid is more
+dangerous than no number at all.
+
+**Found wrong, and what replaced it.** Where something in an earlier version turned out to be
+mistaken, the manual says so, says what was wrong with it, and says what is there now. There are
+several of these and **they are the most useful passages in the book**, because the error is usually
+more instructive than the correction.
+
+**Not measured, and it matters.** An open question the manual is honest about rather than filling in.
+These appear at the end of most chapters.
+
+Every chapter ends with a section sorting its own contents this way, in its own words. **Read that
+section first if you are short of time.** It tells you which parts of the chapter to lean on and
+which to hold loosely.
 
 ---
 

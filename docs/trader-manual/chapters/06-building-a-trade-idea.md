@@ -205,6 +205,31 @@ the obvious levels.
 It agrees with the state. A reversal signal in a strong trend is not confirmation of anything. It is
 the market disagreeing with your context, which means your context was probably wrong.
 
+**The four kinds of evidence, named, because "more than one kind" is useless without the list.**
+
+**What traded and which side was urgent.** Aggression, from Part 5.6. This is the fastest of the
+four and the one people reach for first. Everything built from the record of who crossed the spread
+belongs in this group and counts once, however many displays you have of it.
+
+**What is resting and waiting.** Book pressure, from Part 5.7. Genuinely separate from the first,
+because it comes from orders that have not traded. It is also the least reliable of the four, since
+a resting order can be withdrawn in an instant.
+
+**Where business has been done.** The areas from Part 1 and the prices from Part 4.7. Slow, and it
+does not go stale.
+
+**Where price is relative to the obvious levels.** Yesterday's extremes, the opening price, the
+range edges.
+
+Three readings from the first group is one opinion. One reading from each of three groups is
+confirmation. Part 5.13 explains why, and it is the most commonly broken rule in this chapter.
+
+**A warning that belongs specifically to the first group.** Urgent flow is the confirmation people
+trust most and it is the one this manual has actually tested. **Used on its own as an entry, it was
+no better than a coin flip**, over a sample large enough to have shown an effect worth having.
+Part 5.6 has the result and its limits. That is not a reason to stop looking at it. It is a reason
+it belongs here, in step three, checking an idea you already built, and nowhere earlier.
+
 **Confirmation does not make an idea correct.** It tells you the timing is now rather than later. A
 well-confirmed trade built on bad context is still a bad trade, and it will feel excellent right up
 until it fails.
@@ -382,6 +407,14 @@ to work, and it creates a pull towards taking the trade anyway. When context and
 sound and confirmation does not arrive, the analysis was still correct. It correctly told you not to
 trade.
 
+**All four of these are the same failure wearing different clothes, and Part 11.6 names the
+mechanism.** The order in this chapter is a defence against it, and a defence is all it is. The
+order does not stop you wanting the trade. It only makes the wanting visible, by forcing you to write
+things down in a sequence where the later steps can still contradict the earlier ones. If you find
+yourself doing the steps in order and still arriving at whatever you wanted at the start, the
+sequence is being performed rather than used, and Part 11.6 is the chapter for that rather than this
+one.
+
 ---
 
 ## 6.8 How many ideas should there be
@@ -456,12 +489,32 @@ measured on our data. It is stated as a reasoned disagreement so that you can we
 than inherit it.
 
 **What is still missing.** A measurement. Everything above organises a decision; none of it predicts a
-price. The nearest thing to a benchmark this manual has is that a random entry with a sensibly sized
-stop wins about **42 percent** of the time at one to one, while breaking even at one to one takes
-**50 percent**. Read those two numbers together, because the gap between them is the whole problem: a
-method that wins 45 percent of the time has beaten random and still lost money. Any method, including
-this one, has to clear 50 before it earns anything, and has to clear 42 by a wide margin before it can
-claim to have found anything at all.
+price.
+
+**And an earlier version of this paragraph gave you the wrong benchmark, in the way that costs the
+most.** It said a random entry wins about **42 percent** of the time at one to one, and offered that
+as the bar any method has to beat. Two things are wrong with it and the second is the serious one.
+
+**It was the long side only.** A random short in the same race wins in the middle fifties. Any short
+idea measured against 42 was being flattered by more than ten points, which is enough to make a
+losing method read as a good one.
+
+**And a single number cannot be the bar at all.** Part 8.4 gives the replacement in full and it is
+worth stating here because this is the chapter that builds the ideas: **the bar is what a coin flip
+would have achieved on the same product, on the same day, taking the same side.** A method that wins
+60 percent has shown nothing if it only produces ideas on the kind of session that was going that
+way anyway, and this method, like most, produces more ideas on exactly those sessions.
+
+What survives from the old paragraph is the part that was never about the number. **Breaking even at
+one to one takes 50 percent**, and beating a random entry is not the same as making money. A method
+can clear the random bar comfortably and still lose, every month, for as long as you run it.
+
+**Tested and found nothing, and it lands on step three:** urgent flow used on its own as an entry.
+That is the first of the four kinds of evidence in 6.4 and the one traders trust most. Measured
+against a coin flip on the same product on the same day, it came out very slightly worse, over a
+sample large enough to have found an effect worth having. Part 5.6 carries the figures and is careful
+about what the test did and did not cover. **Nothing in this chapter's structure was built on that
+marker working**, which is why the result changes the emphasis in 6.4 rather than the order in 6.1.
 
 **One deliberate omission.** This chapter says nothing about where to place a stop, how large the
 position should be, or where to take profit. Those belong to Parts 8 and 9, and the reason for keeping
