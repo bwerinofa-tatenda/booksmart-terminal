@@ -139,7 +139,7 @@ Not front to back, after the first read.
 **When you see something and are unsure what it means,** Part 5. It is arranged so you can look up any
 marker and get an answer in a few seconds.
 
-**Before sending an order,** the three questions at the end of Part 9.
+**Before sending an order,** the four questions at the end of Part 9.
 
 **Afterwards,** whichever chapter covers the step that was wrong. When a trade fails for a reason other
 than the market simply going the other way, the failure is almost always in Part 6, and almost always
