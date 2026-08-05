@@ -11,6 +11,162 @@ Active plan + checklist for current work. Append-only during a task; mark items
 
 ## Active
 
+### Value-area participation floor: gate the estimates on occupied-bin count
+
+**Started:** 2026-08-05 | **Mode:** producer-side gate, red before green
+
+**Operator ruling, 2026-08-05.** D1 = option A, the producer publishes `None` so every consumer
+fails closed at once. D2 = gate the ESTIMATES, keep the OBSERVATIONS. D3 = per-product values in
+yaml, since `./config:/app/config` is a bind mount so retuning is a restart and not a deploy.
+
+**Why.** `compute_value_area` expands from POC over OCCUPIED bins, so its boundary can take at most
+K distinct values. At K=2 or 3 the "value area" is the whole profile and "price outside value" means
+"price outside the session", which is the opposite trade to the one a fade intends. Four settled
+production profiles carried K of 3, 3, 5, 5. Full measurement and controls in
+`tasks/va-trigger-state-2026-08-05.md`.
+
+**Decisions locked, do not re-derive:**
+- Quantity is `K_total` (`len(self._bins)`), NOT occupied bins inside the VA. `K_in_VA` cannot
+  discriminate: 4 on a genuine ES balance carrying 236,149 contracts against 2 on an NQ stub.
+- Values ES 5, GC 8, NQ 6. Per product because the bin grid is per product (4.00 / 2.00 / 15.00).
+- Scope is `get_state` only. `snapshot()` is deliberately out, see below.
+
+**Change list:**
+- [x] 1. `indicators/volume_profile/config.py`: add `min_occupied_bins: int = 8` to
+      `VolumeProfileConfig`. The default must be the GC value, because the golden fixture pins
+      `volume_profile_config_gc == VolumeProfileConfig()`.
+- [x] 2. `config.py`: add `min_occupied_bins: int | None = None` to `VolumeProfileSettings`.
+      `load_volume_profile_config` loops over `defaults.__dataclass_fields__`, so no loader edit.
+- [x] 3. `indicators/volume_profile/tracker.py` `get_state`: gate on `len(self._bins)`.
+- [x] 4. yaml. **TRAP: `gc-draft.yaml` DOES NOT EXIST.** ES and NQ resolve `-draft.yaml`; GC
+      resolves `gc-default.yaml`. An edit to the wrong file ships inert.
+      `es-draft.yaml: 5`, `nq-draft.yaml: 6`, `gc-default.yaml: 8`.
+- [x] 5. `tests/fixtures/golden_config_gc.json` moves, plus an AUTHORIZED MOVES entry in
+      `tests/test_config_golden_snapshot.py`. See the gate note below.
+
+**What is gated and what is not** (D2, the estimates-versus-observations line):
+
+| gated to `None` / `[]` | kept |
+|---|---|
+| `poc`, `poc_volume`, `poc_delta` | `total_volume`, `session_high`, `session_low` |
+| `value_area_high`, `value_area_low` | `coverage_start`, `coverage_end` |
+| `high_volume_nodes`, `low_volume_nodes` (to `[]`, they are lists and consumers iterate) | `developing_*` (has its own gate), `prior_day`, `naked_prior_pocs`, `value_area_pct` |
+
+**The gate that will trip, and the authorized path.** `test_golden_config_snapshot_clean_defaults`
+asserts `tests/fixtures/golden_config_gc.json` byte-identical and its failure message says "STOP and
+reconcile; do NOT regenerate the fixture". `test_analysis_template.py` asserts byte-equivalence
+against the same fixture. Adding a field changes two entries. The docstring defines the authorized
+path: append to AUTHORIZED MOVES, never rewrite, operator-approved, with the evidence. Precedent is
+the 2026-07-29 `followthrough_5m_threshold` 500 to 250 entry. Follow it exactly; do not silently
+regenerate.
+
+**Test plan, red before green:**
+- [x] R1. Degenerate profile at the production ES bin (4.00), built through the production path,
+      3 occupied bins, floor 5. Assert `value_area_high/low` and `poc` are `None`. RED today.
+- [x] R2. Positive control built from the REAL producer, not by loosening R1 until it passes: a
+      healthy profile at or above the floor still publishes numbers equal to `compute_value_area`.
+- [x] R3. The observations survive the gate. Pins the D2 line so a later widening goes red.
+- [x] R4. The three product templates resolve to 5 / 6 / 8 through `load_volume_profile_config`.
+      Guards the `gc-draft.yaml` trap: an inert edit makes this fail.
+- [x] M. Mutation: flip the comparison and the constant, confirm a NAMED test fails each time,
+      revert, report. A green suite is not evidence until this runs.
+
+**Out of scope, surfaced NOT fixed.** `snapshot()` (`tracker.py:265`) also derives `poc`, `vah`,
+`val` and is left ungated, so a degenerate settled session still persists a degenerate band, and
+`main.py:3945` feeds it back as `prior_day` next session to three consumers
+(`prompt_builder.py:1709`, `liquidity/clustering.py:728`, `construction.py:1037`). All snapshot
+columns are nullable so it is technically possible. Not done here because it needs a None-handling
+audit in those three modules and would widen the blast radius past the ruling. Four such rows exist
+in the DB today. Operator decision.
+
+**Verification:**
+- `PYTHONPATH=src python -m pytest tests -q -p no:randomly` against the 5214 / 27 baseline at `5b8bc58`.
+- `python -m ruff check src scripts tests`.
+- Deploy needs an image rebuild. No migration.
+
+**Review, 2026-08-05. DONE.**
+
+Suite `5219 passed / 27 skipped / 0 failed` against the 5214 / 27 baseline at `5b8bc58`; the
+difference is the five new tracker tests. `ruff check src scripts tests` clean.
+
+Mutation campaign, all five killed, no survivors:
+
+| mutation | killed by |
+|---|---|
+| `<` to `<=`, so the floor value itself gates | `test_get_state_publishes_the_estimates_once_the_floor_is_met` |
+| the gate block removed entirely | 5 failures across the tracker and context-engine suites |
+| the POC arm dropped from the gate | `test_get_state_gates_the_estimates_below_the_occupied_bin_floor` |
+| the gate widened to swallow `total_volume` | `test_the_floor_gates_estimates_but_not_observations` |
+| `es-draft.yaml` floor 5 to 4 | `test_each_product_template_resolves_its_own_floor` |
+
+**Eleven existing tests moved, and none of them by loosening.** Recorded because "the test changed"
+is the shape a regression hides in. The first version of this list said six and omitted items 7 and
+8, which is the same defect it exists to prevent; found by the close-out scope review.
+
+1. `test_volume_profile_dict_minus_the_new_key_is_byte_identical`: 6 prints to 9. It is a
+   producer-purity test that needs a published band to build an excursion against, and 6 bins is
+   under the default floor of 8. Only the print count changed.
+2. `_fade_after_a_reset`'s `session()` helper now snaps `base` onto the bin grid. This was a latent
+   defect in the helper, found by this work: `_round_to_bin` is `round(price / bin_size)` and Python
+   rounds halfway cases to even, so a base half a bin off the grid collapsed the prints into PAIRS.
+   Thirteen ES prints stepping 4.00 from 5290.0 occupied SEVEN bins. Harmless while nothing counted
+   bins; it is why a "thirteen bin" arm slipped under an eight bin floor the moment one existed.
+3. The same helper now builds the tracker at the product's OWN floor (5 / 8 / 6), not the GC default,
+   so the three parametrizations test three different gates rather than one.
+4. `test_the_value_area_rebuilt_after_a_session_reset_proposes_nothing` arm 2 now asserts the
+   PRODUCER refuses (`value_area_low is None`), because the participation floor bites before the
+   width floor can. Same requirement, mechanism moved down a layer.
+5. A new arm 3 was ADDED to keep the width floor honest: thirteen bins, one holding 40x the rest, so
+   the 70% band closes on a single bin and only the width floor can decline it. Deleting the width
+   floor as "redundant now" passes arms 1, 2 and 4 and fails this one. The width floor is NOT dead
+   code and must not be removed.
+6. `test_two_occupied_bins_reach_the_live_stop_seam` is replaced by
+   `test_two_occupied_bins_no_longer_reach_the_live_stop_seam`. Its own docstring said "WHEN THAT
+   DECISION LANDS THIS TEST MUST GO RED", and it did. Same three one-lot prints, same real tracker,
+   engine, menu and orchestrator, opposite assertion: no band, no fade, `_recipe_stops() == ()`.
+   `tests/test_replay_seeder.py`'s fixture also widened from 4 occupied bins to 10, which is closer
+   to what a replay actually produces since `seed_bar` spreads each bar across its whole range.
+7. Four pre-existing tracker tests take a new `_no_floor()` helper, `VolumeProfileConfig(
+   min_occupied_bins=0)`: `test_on_trade_accumulates_total_and_buy_sell_split`,
+   `test_get_state_populated_wires_poc_va_hvn`, `test_get_state_respects_config_max_hvns`,
+   `test_set_prior_day_from_state_dict_has_no_date`. Each asserts POC or VA off a 1 to 4 bin
+   hand-computed toy profile, each predates the floor, and each is about accumulation and analytics
+   wiring rather than participation. Switching the floor off EXPLICITLY keeps them testing what
+   their names say. The floor is not weakened by it: five separate new tests pin the floor, and the
+   mutation table above shows relaxing it goes red.
+8. `_dev_config` gained `"min_occupied_bins": 0` in its base dict, which switches the floor off for
+   the whole developing-VA block, about ten tests. It is load-bearing for exactly one of them,
+   `test_developing_va_narrower_than_session_va_with_coverage`, which asserts the SETTLED
+   `value_area_*` width as its comparison; the rest read `developing_*`, which has its own gate and
+   is untouched by this one.
+
+**R1 shipped on the GC grid, not the ES grid the plan named.** The plan said "production ES bin
+(4.00), 3 occupied bins, floor 5"; `test_get_state_gates_the_estimates_below_the_occupied_bin_floor`
+uses GC 2.00 and floor 8, because the tracker suite's production-path helper is
+`from_heatmap_config(HeatmapConfig(), ...)` and `HeatmapConfig` is the gold one. Coverage of the
+requirement is not lost: R4 pins all three floors through the real loader, and
+`test_the_value_area_rebuilt_after_a_session_reset_proposes_nothing` is parametrized over ES, GC and
+NQ at each product's own production bin AND its own floor. Recorded rather than moved, because the
+golden fixture's AUTHORIZED MOVES entry names this test as the floor's pin and should not name a
+test that tests a different product than the plan says.
+
+**Two yaml files were edited beyond the change list**, `es-default.yaml` and `nq-default.yaml`,
+which do not resolve at runtime. Deliberate: both carry the header "GENERATED COPY of
+{es,nq}-draft.yaml, do not edit directly, keep in sync", and `load_default_template` still reads
+them at `prompt_builder.py:270`. Leaving them stale reproduces the hand-sync gap those headers
+exist to warn about. Noted because the change list named three files and five were touched.
+
+**Golden fixture moved by the authorized path**, not regenerated blind: AUTHORIZED MOVES entry 2
+appended to `tests/test_config_golden_snapshot.py`, then regenerated into a side file and diffed
+against the committed one before installing it. The diff is exactly two added lines,
+`"min_occupied_bins": 8` in `load_volume_profile_config` and in `volume_profile_config_gc`, and
+nothing else moved. Three tests read that one fixture (`test_config_golden_snapshot.py`,
+`test_analysis_template.py`, `test_session_profile.py`), so one move satisfied all three.
+
+**Still out of scope and still an operator decision:** `snapshot()` remains ungated, so a degenerate
+settled session still persists a degenerate band that returns as `prior_day`. Unchanged from the
+spec above.
+
 ### Merge sprint/killzone-removal into main
 
 **Branch:** `sprint/killzone-removal` -> `main` | **Started:** 2026-07-09 | **Mode:** merge + verification

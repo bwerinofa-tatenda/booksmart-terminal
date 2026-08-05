@@ -62,6 +62,10 @@ volume_profile:                    # VolumeProfileConfig.for_gold() == dataclass
   developing_va_enabled: false
   developing_window_minutes: 120
   developing_slice_minutes: 30
+  # NOT scale-free. Must stay equal to the VolumeProfileConfig dataclass
+  # default: tests/fixtures/golden_config_gc.json pins the two together, so
+  # they can only move as a pair. Median cost 22 bars of tape.
+  min_occupied_bins: 8
   developing_min_coverage_minutes: 30
 
 uoa:                               # options/uoa/calibration.py (calibrated 2026-06-04) + ADV seeds

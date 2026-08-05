@@ -78,7 +78,7 @@ heatmap:
   tier_front_run_ticks: 1
   tier_strong_front_run_ticks: 2
 
-volume_profile:                  # [all scale-free; H]
+volume_profile:                  # [scale-free EXCEPT min_occupied_bins; H]
   value_area_pct: 0.70
   max_hvns: 9
   hvn_prominence_pct: 0.25
@@ -88,6 +88,7 @@ volume_profile:                  # [all scale-free; H]
   developing_window_minutes: 120
   developing_slice_minutes: 30
   developing_min_coverage_minutes: 30
+  min_occupied_bins: 5           # matches es-draft.yaml, which is what resolves
 
 uoa:                             # UOA via CME options-on-futures prints (Rithmic tap, §5.7 correction); CBOE = analytics only
   volume_adv_multipliers: { low: 2.0, medium: 5.0, high: 10.0, extreme: 20.0 }

@@ -72,7 +72,7 @@ heatmap:
   tier_front_run_ticks: 1
   tier_strong_front_run_ticks: 2
 
-volume_profile:                  # [all scale-free; H]
+volume_profile:                  # [scale-free EXCEPT min_occupied_bins; H]
   value_area_pct: 0.70
   max_hvns: 9
   hvn_prominence_pct: 0.25
@@ -81,6 +81,9 @@ volume_profile:                  # [all scale-free; H]
   developing_va_enabled: false
   developing_window_minutes: 120
   developing_slice_minutes: 30
+  min_occupied_bins: 5           # [NOT scale-free: the bin is 4.0 pts here, so a
+                                 #  normal ES day resolves into ~19 bins against
+                                 #  GC's ~43. Median cost 26 bars of tape; M]
   developing_min_coverage_minutes: 30
 
 uoa:                             # UOA via CME options-on-futures prints (Rithmic tap, §5.7 correction); CBOE = analytics only

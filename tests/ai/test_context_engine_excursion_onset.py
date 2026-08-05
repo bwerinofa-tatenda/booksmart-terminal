@@ -21,6 +21,7 @@ import pytest
 from booksmart.ai.context_engine import ContextEngine
 from booksmart.ai.orchestrator import AIOrchestrator
 from booksmart.core.types import Side, TradeEvent
+from booksmart.indicators.volume_profile.config import VolumeProfileConfig
 from booksmart.indicators.volume_profile.tracker import VolumeProfileTracker
 from booksmart.signals import construction as C
 
@@ -116,13 +117,19 @@ async def test_volume_profile_dict_minus_the_new_key_is_byte_identical() -> None
     The reference is captured straight off the real ``VolumeProfileTracker``,
     the dict production publishes at the volume_profile site, before the engine
     ever runs, so it cannot have been shaped by the producer.
+
+    Nine prints, one per bin, because ``min_occupied_bins`` defaults to 8 and a
+    profile under the floor publishes no value area for the excursion to open
+    outside of. The count is the only thing that changed here.
     """
     tracker = VolumeProfileTracker(bin_size=0.25)
     ts = datetime(2026, 8, 3, 14, 0, tzinfo=timezone.utc)
     for price, vol, side in (
         (5294.00, 40, Side.BUY), (5294.25, 90, Side.SELL),
-        (5294.50, 30, Side.BUY), (5295.00, 120, Side.BUY),
-        (5295.50, 25, Side.SELL), (5296.00, 60, Side.BUY),
+        (5294.50, 30, Side.BUY), (5294.75, 45, Side.SELL),
+        (5295.00, 120, Side.BUY), (5295.25, 35, Side.BUY),
+        (5295.50, 25, Side.SELL), (5295.75, 55, Side.SELL),
+        (5296.00, 60, Side.BUY),
     ):
         tracker.on_trade(TradeEvent(
             instrument=INSTRUMENT, exchange_timestamp=ts,
@@ -531,19 +538,40 @@ def _production_bin(product: str) -> float:
     return row["level_grid_ticks"] * row["tick"]
 
 
-async def _fade_after_a_reset(*, product: str, rebuild_bins: int, rebuild_span_s: float):
+def _production_floor(product: str) -> int:
+    """``volume_profile.min_occupied_bins`` from the template that resolves.
+
+    ES and NQ resolve ``{es,nq}-draft.yaml``; GC resolves ``gc-default.yaml``.
+    ``test_each_product_template_resolves_its_own_floor`` in the tracker suite
+    pins these three numbers against those files, so a drift there fails there
+    rather than quietly re-tuning this suite.
+    """
+    return {"ES": 5, "GC": 8, "NQ": 6}[product]
+
+
+async def _fade_after_a_reset(
+    *,
+    product: str,
+    rebuild_bins: int,
+    rebuild_span_s: float,
+    rebuild_poc_lots: int = 50,
+):
     """Drive one excursion, reset the profile, and re-open on the other side.
 
-    Real ``VolumeProfileTracker`` at the PRODUCTION bin size, real
-    ``ContextEngine``, real ``build_construction_menu``. The two knobs describe
-    the REBUILT profile: how many distinct bins its prints occupy, and over how
-    much wall clock. Everything else is identical between calls, so they are the
-    only things that can explain a difference in the menu.
+    Real ``VolumeProfileTracker`` at the PRODUCTION bin size AND the production
+    participation floor, real ``ContextEngine``, real ``build_construction_menu``.
+    The three knobs describe the REBUILT profile: how many distinct bins its
+    prints occupy, over how much wall clock, and how much volume sits in the
+    first of those bins. Everything else is identical between calls, so they are
+    the only things that can explain a difference in the menu.
     """
     now = datetime.now(timezone.utc)
     params = _params(product)
     step = _production_bin(product)
-    tracker = VolumeProfileTracker(bin_size=step)
+    tracker = VolumeProfileTracker(
+        bin_size=step,
+        config=VolumeProfileConfig(min_occupied_bins=_production_floor(product)),
+    )
 
     def feed(price, vol, side, ts):
         tracker.on_trade(TradeEvent(
@@ -551,14 +579,27 @@ async def _fade_after_a_reset(*, product: str, rebuild_bins: int, rebuild_span_s
             price=price, volume=vol, side=side,
         ))
 
-    def session(base, bins, span_s, ends_at):
-        """``bins`` evenly weighted prints, one per bin, stepping up from ``base``
-        and evenly spread across ``span_s``. Thirteen bins draw a value area
-        several bins wide, which is a normal shape and clears the width floor;
-        one bin draws the degenerate band a session reset leaves behind."""
+    def session(base, bins, span_s, ends_at, poc_lots=50):
+        """``bins`` prints, one per bin, stepping up from ``base`` and evenly
+        spread across ``span_s``.
+
+        ``base`` is snapped onto the bin grid first. ``tracker._round_to_bin`` is
+        ``round(price / bin_size)``, and Python rounds a halfway case to even, so
+        a base sitting half a bin off the grid collapses the prints into PAIRS:
+        thirteen ES prints stepping 4.00 from 5290.0 occupied SEVEN bins, not
+        thirteen. Harmless while nothing counted bins, and the reason a "thirteen
+        bin" arm slipped under an eight bin floor the moment one existed.
+
+        Thirteen evenly weighted bins draw a value area several bins wide, which
+        is a normal shape and clears both floors. One bin draws the band a
+        session reset leaves behind. ``poc_lots`` far above the rest draws the
+        degenerate band a single dominant print leaves behind at any bin count.
+        """
+        base = round(base / step) * step
         for i in range(bins):
             offset = span_s * (i / (bins - 1)) if bins > 1 else span_s
-            feed(base + step * i, 50, Side.BUY if i % 2 else Side.SELL,
+            feed(base + step * i, poc_lots if i == 0 else 50,
+                 Side.BUY if i % 2 else Side.SELL,
                  ends_at - timedelta(seconds=span_s - offset))
 
     # A full session under the boundary: 13 bins across six hours.
@@ -582,15 +623,21 @@ async def _fade_after_a_reset(*, product: str, rebuild_bins: int, rebuild_span_s
     # The new session's prints, starting at the price the market is already at
     # and stepping up from it, so the rebuilt value area lands ABOVE the price
     # the below-side run then opens from.
-    session(vah + retrace, rebuild_bins, rebuild_span_s, now)
+    rebuild_base = vah + retrace
+    session(rebuild_base, rebuild_bins, rebuild_span_s, now, poc_lots=rebuild_poc_lots)
 
     rebuilt = tracker.get_state(INSTRUMENT)
     # A below-side run: the extreme is the LOW, so it is seeded first and the
     # retrace is price coming back UP off it, still under the rebuilt VAL.
+    # Under the participation floor there is no VAL to open a run beneath, so the
+    # run opens beneath the rebuild's own base instead. The arm asserting that
+    # case claims nothing is proposed WHEREVER the price is, so the anchor it
+    # measures from only has to be on the correct side of the rebuilt prints.
     val = rebuilt["value_area_low"]
-    delta.price = val - 2 * retrace                  # opens the run, seeds the low
+    anchor = val if val is not None else rebuild_base
+    delta.price = anchor - 2 * retrace                # opens the run, seeds the low
     await engine.build_context(INSTRUMENT)
-    delta.price = val - retrace                      # a clean retrace off it
+    delta.price = anchor - retrace                    # a clean retrace off it
     after = C.build_construction_menu(
         await engine.build_context(INSTRUMENT), datetime.now(timezone.utc), params
     )
@@ -611,20 +658,29 @@ async def test_the_value_area_rebuilt_after_a_session_reset_proposes_nothing(pro
     a below-side excursion at confidence 1.0. A full-confidence fade anchored on
     a boundary drawn by three trades.
 
-    Three arms, each isolating ONE thing, all at the production bin size:
+    Four arms, each isolating ONE thing, all at the production bin size and the
+    product's own participation floor:
 
-    1. Wide enough, too young. Thirteen bins over 120 seconds: the width floor
-       is satisfied and only the span floor can decline it.
+    1. Wide enough, too young. Thirteen bins over 120 seconds: both the width
+       and the participation floors are satisfied and only the span floor can
+       decline it.
     2. Old enough, one bin. A six-hour span across a single bin: the span floor
-       is satisfied and only the width floor can decline it.
-    3. A genuinely rebuilt session, thirteen bins over six hours. It proposes.
+       is satisfied and the PARTICIPATION floor declines it, at the producer,
+       before the menu is ever offered a band to measure.
+    3. Old enough, thirteen bins, one of them dominant. Participation and span
+       are both satisfied and only the WIDTH floor can decline it. This is the
+       arm that keeps the width floor honest: a 70% band can close on a single
+       bin at any bin count, so the participation floor does not subsume it.
+    4. A genuinely rebuilt session, thirteen bins over six hours, evenly
+       weighted. It proposes.
 
     Arm 2 used to be three prints spread over 700 seconds, asserted to decline.
     At the test grid of 0.25 that was true; at the production ES bin of 4.00
-    those same prints straddle TWO bins, clear both floors and are OFFERED. The
-    test certifying the fix was the one place the fix did not hold. See
-    ``test_two_occupied_bins_reach_the_live_stop_seam`` in the construction
-    suite, which pins that gap where it is honest about being one.
+    those same prints straddle TWO bins, cleared both floors of the day and were
+    OFFERED. The test certifying the fix was the one place the fix did not hold.
+    That gap is what the participation floor closed;
+    ``test_two_occupied_bins_no_longer_reach_the_live_stop_seam`` below pins the
+    closure at the seam it used to reach.
     """
     before, young, rebuilt, params = await _fade_after_a_reset(
         product=product, rebuild_bins=13, rebuild_span_s=120.0,
@@ -638,16 +694,33 @@ async def test_the_value_area_rebuilt_after_a_session_reset_proposes_nothing(pro
     assert young.status == "MENU_OK"
     assert _fades(young) == []
 
-    # Arm 2: six hours of span across a single bin. Only the width floor bites.
+    # Arm 2: six hours of span across a single bin. The participation floor
+    # bites first, and it bites at the producer: with one occupied bin the 70%
+    # boundary can take exactly one value, so no band is published at all.
     _, thin, thin_rebuilt, _ = await _fade_after_a_reset(
         product=product, rebuild_bins=1, rebuild_span_s=6 * 3600,
     )
-    assert thin_rebuilt["value_area_high"] - thin_rebuilt["value_area_low"] < floor
+    assert thin_rebuilt["value_area_low"] is None
+    assert thin_rebuilt["value_area_high"] is None
     assert thin.status == "MENU_OK"
     assert _fades(thin) == []
 
-    # Arm 3: a genuinely rebuilt session. This is the positive control, and it
-    # is a real one: thirteen occupied bins, not three prints with a long gap.
+    # Arm 3: participation and span both satisfied, band still degenerate.
+    # Thirteen bins over six hours, the first holding 40x the rest, so the 70%
+    # band closes on that one bin and the WIDTH floor is all that is left to
+    # decline it. Deleting the width floor as redundant would pass arms 1, 2
+    # and 4 and fail here.
+    _, flat, flat_rebuilt, _ = await _fade_after_a_reset(
+        product=product, rebuild_bins=13, rebuild_span_s=6 * 3600,
+        rebuild_poc_lots=2000,
+    )
+    assert flat_rebuilt["value_area_high"] - flat_rebuilt["value_area_low"] < floor
+    assert flat.status == "MENU_OK"
+    assert _fades(flat) == []
+
+    # Arm 4: a genuinely rebuilt session. This is the positive control, and it
+    # is a real one: thirteen occupied bins evenly weighted, not three prints
+    # with a long gap.
     _, mature, mature_rebuilt, _ = await _fade_after_a_reset(
         product=product, rebuild_bins=13, rebuild_span_s=6 * 3600,
     )
@@ -656,39 +729,39 @@ async def test_the_value_area_rebuilt_after_a_session_reset_proposes_nothing(pro
 
 
 @pytest.mark.asyncio
-async def test_two_occupied_bins_reach_the_live_stop_seam() -> None:
-    """KNOWN GAP, recorded executably. This test asserts a DEFECT still exists.
+async def test_two_occupied_bins_no_longer_reach_the_live_stop_seam() -> None:
+    """The gap the width floor left open, closed at the producer.
 
     The width floor is ``entry_anchor_max_ticks * tick``, and that is exactly one
     volume-profile bin: ``construction_params_for_product`` raises unless
     ``level_grid_ticks == entry_anchor_max_ticks`` (``construction.py:207``),
     ``main.py:2576`` passes ``cluster_ticks`` in as ``level_grid_ticks``, and
     ``tracker.py:77`` builds the profile with ``cluster_ticks * tick_size``. So
-    the floor says "at least two occupied bins" and nothing about participation.
+    the width floor says "at least two occupied bins" and nothing about
+    participation.
 
-    Three one-lot prints landing in two adjacent bins therefore clear BOTH floors
-    and hand a live ``required_stop`` to ``plan_trade_geometry``, where recipe
-    stops outrank every structural and ATR stop. Found by the 2026-08-05 council
-    after the width floor shipped; reproduced here through the real tracker,
-    engine, menu and orchestrator.
+    Three one-lot prints landing in two adjacent bins therefore cleared BOTH
+    floors and handed a live ``required_stop`` to ``plan_trade_geometry``, where
+    recipe stops outrank every structural and ATR stop. Found by the 2026-08-05
+    council after the width floor shipped, and recorded here as an executable
+    characterization pin whose docstring said it must go red when the decision
+    landed.
 
-    Closing it needs a participation quantity the producer does not publish
-    (occupied-bin count or print count per value area; ``total_volume`` alone
-    cannot separate this from a genuinely tight two-bin band carrying 8,000
-    contracts). That is a ``tracker.py`` change plus a calibration on live data,
-    and it is an OPERATOR DECISION written up in
-    ``tasks/va-trigger-state-2026-08-05.md``.
-
-    WHEN THAT DECISION LANDS THIS TEST MUST GO RED. That is the point of it: it
-    is a characterization pin, not an endorsement, and its failure is the signal
-    to update the record rather than to weaken the guard.
+    It landed. ``tasks/va-trigger-state-2026-08-05.md`` measured occupied-bin
+    count as the discriminating quantity and ruled ES 5, GC 8, NQ 6. Two bins is
+    under every one of them, so the producer now publishes no band and the same
+    three prints reach nothing. This test replaces the pin: same prints, same
+    real tracker, engine, menu and orchestrator, opposite assertion.
     """
     params = _params("ES")
     step = _production_bin("ES")
     assert step == params.entry_anchor_max_ticks * params.tick == 4.0
 
     now = datetime.now(timezone.utc)
-    tracker = VolumeProfileTracker(bin_size=step)
+    tracker = VolumeProfileTracker(
+        bin_size=step,
+        config=VolumeProfileConfig(min_occupied_bins=_production_floor("ES")),
+    )
     for i, price in enumerate((5300.0, 5302.0, 5304.0)):     # two bins, one lot each
         tracker.on_trade(TradeEvent(
             instrument=INSTRUMENT, exchange_timestamp=now - timedelta(seconds=700 - i * 350),
@@ -696,20 +769,25 @@ async def test_two_occupied_bins_reach_the_live_stop_seam() -> None:
         ))
 
     state = tracker.get_state(INSTRUMENT)
-    val, vah = state["value_area_low"], state["value_area_high"]
-    assert vah - val == step            # exactly one bin wide: the floor is met, barely
-    assert state["total_volume"] == 3   # ... on three contracts
+    assert len(tracker._bins) == 2                # the shape that used to get through
+    assert state["value_area_low"] is None        # ... now has no band to be faded
+    assert state["value_area_high"] is None
+    assert state["poc"] is None
+    # The observations are NOT gated: a max, a min and a sum are honest at two
+    # bins, and only the estimates drawn from them are withheld.
+    assert state["total_volume"] == 3
+    assert (state["session_low"], state["session_high"]) == (5300.0, 5304.0)
 
-    delta = FakeDelta(val - 3 * params.tick)
+    # Price walks the same path the gap was reproduced on, measured off the band
+    # that used to be published: VAL was the lower of the two bins.
+    delta = FakeDelta(5300.0 - 3 * params.tick)
     engine = ContextEngine(delta_tracker=delta, volume_profile_tracker=tracker)
-    await engine.build_context(INSTRUMENT)              # seeds the extreme at the low
-    delta.price = val - params.tick                    # retrace back up off it
+    await engine.build_context(INSTRUMENT)              # would seed the extreme
+    delta.price = 5300.0 - params.tick                 # retrace back up off it
     ctx = await engine.build_context(INSTRUMENT)
 
     menu = C.build_construction_menu(ctx, datetime.now(timezone.utc), params)
-    fades = _fades(menu)
-    assert len(fades) == 1, "the gap has closed; update the record and delete this test"
-    assert fades[0].required_stop is not None
+    assert _fades(menu) == []
 
     stops = AIOrchestrator._recipe_stops(None, ctx, "LONG", params)
-    assert fades[0].required_stop in stops, "the degenerate stop reaches the live seam"
+    assert stops == (), "no degenerate stop reaches the live seam"

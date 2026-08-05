@@ -16,6 +16,21 @@ AUTHORIZED MOVES (the "documented" half of that rule — append, never rewrite):
      ``gc-default.yaml`` moved with it — this fixture pins all three equal, so
      they can only move together. Reachability is pinned by
      ``test_large_trade_alerts.py::test_followthrough_5m_bar_is_measured_not_5x_the_1m_bar``.
+  2. 2026-08-05, ``VolumeProfileConfig.min_occupied_bins`` ADDED at 8
+     (operator-approved, ``tasks/va-trigger-state-2026-08-05.md``). A new field,
+     not a moved value: nothing already in the fixture changed. It is the
+     participation floor under the settled value area. ``compute_value_area``
+     expands from the POC across OCCUPIED bins, so with K of them the 70%
+     boundary can take at most K distinct values, and below the floor
+     ``get_state`` publishes ``None`` instead of a number no consumer can read as
+     provisional. 8 is the GC value; ES is 5 and NQ is 6, in their own templates,
+     because the bin grid is per product (ES 4.00, GC 2.00, NQ 15.00). The
+     dataclass default and ``gc-default.yaml`` carry the same 8, and this
+     fixture pins the two equal so they can only move together. The floor is
+     pinned by
+     ``test_volume_profile_tracker.py::test_get_state_gates_the_estimates_below_the_occupied_bin_floor``
+     and the per-product values by
+     ``test_volume_profile_tracker.py::test_each_product_template_resolves_its_own_floor``.
 
 Scope (grep-confirmed against current code, buysell/killzones removed):
   - The 5 ``load_*_config()`` factory outputs (there is NO ``load_buysell_config``).

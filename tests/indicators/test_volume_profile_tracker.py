@@ -85,8 +85,20 @@ def test_from_heatmap_config_without_vp_config_uses_gold() -> None:
 # ── on_trade accumulation + buy/sell split ────────────────────────────────────
 
 
+def _no_floor(**overrides: object) -> VolumeProfileConfig:
+    """Switch the participation floor off for the toy profiles in this file.
+
+    These tests predate the floor and are about accumulation and analytics
+    wiring, not about when a value area is publishable, and their hand-computed
+    profiles are 3 to 5 bins deep. Disabling it explicitly keeps each one
+    testing what its name says. The floor itself is pinned at the end of this
+    file, so weakening it there would go red rather than quietly pass here.
+    """
+    return VolumeProfileConfig(min_occupied_bins=0, **overrides)  # type: ignore[arg-type]
+
+
 def test_on_trade_accumulates_total_and_buy_sell_split() -> None:
-    tracker = VolumeProfileTracker(bin_size=2.5)
+    tracker = VolumeProfileTracker(bin_size=2.5, config=_no_floor())
     tracker.on_trade(_trade(2500.0, 30, Side.BUY))
     tracker.on_trade(_trade(2500.0, 10, Side.SELL))
     assert tracker.get_volume_at_bin(2500.0) == 40
@@ -264,7 +276,7 @@ def test_get_state_empty_is_none_safe() -> None:
 
 
 def test_get_state_populated_wires_poc_va_hvn() -> None:
-    tracker = VolumeProfileTracker(bin_size=2.5)
+    tracker = VolumeProfileTracker(bin_size=2.5, config=_no_floor())
     _feed_profile(tracker)
     state = tracker.get_state("GCM5")
 
@@ -292,7 +304,7 @@ def test_get_state_populated_wires_poc_va_hvn() -> None:
 
 
 def test_get_state_respects_config_max_hvns() -> None:
-    cfg = VolumeProfileConfig(max_hvns=1)
+    cfg = _no_floor(max_hvns=1)
     tracker = VolumeProfileTracker(bin_size=2.5, config=cfg)
     _feed_profile(tracker)
     assert len(tracker.get_state()["high_volume_nodes"]) == 1
@@ -376,9 +388,9 @@ def test_set_prior_day_from_snapshot_reflected_in_get_state() -> None:
 
 
 def test_set_prior_day_from_state_dict_has_no_date() -> None:
-    src = VolumeProfileTracker(bin_size=2.5)
+    src = VolumeProfileTracker(bin_size=2.5, config=_no_floor())
     _feed_profile(src)
-    tracker = VolumeProfileTracker(bin_size=2.5)
+    tracker = VolumeProfileTracker(bin_size=2.5, config=_no_floor())
     tracker.set_prior_day(src.get_state())  # state dict has no "date" key
     assert tracker.get_state()["prior_day"] == {
         "date": None,
@@ -487,6 +499,9 @@ def _dev_config(**overrides) -> VolumeProfileConfig:
         "developing_window_minutes": 120,
         "developing_slice_minutes": 30,
         "developing_min_coverage_minutes": 30,
+        # Toy profiles here too: the developing band has its own coverage gate,
+        # which is what these tests are about, so leave the settled one open.
+        "min_occupied_bins": 0,
     }
     base.update(overrides)
     return VolumeProfileConfig(**base)
@@ -689,3 +704,121 @@ def test_developing_va_narrower_than_session_va_with_coverage() -> None:
     assert state["developing_poc"] is not None
     # ~40 minutes of recent coverage (morning leg evicted from the window).
     assert 35.0 <= state["developing_coverage_minutes"] <= 45.0
+
+
+# ── The participation floor (min_occupied_bins) ───────────────────────────────
+#
+# Operator ruling 2026-08-05: the producer publishes None when the profile holds
+# too few occupied bins, so every consumer fails closed at once instead of each
+# one guessing. Measurement, controls and the per-product calibration are in
+# tasks/va-trigger-state-2026-08-05.md.
+
+
+def _gc_tracker(**overrides: object) -> VolumeProfileTracker:
+    """A tracker on the REAL GC grid, built the way main.py builds it.
+
+    main.py constructs through ``from_heatmap_config``, so the bin is
+    ``cluster_ticks * tick_size``. Deriving the fixture from HeatmapConfig()
+    instead of writing 2.0 by hand means it moves if the grid moves: a fixture
+    built on a grid production does not use certifies nothing.
+    """
+    from booksmart.indicators.liquidity.config import HeatmapConfig
+
+    return VolumeProfileTracker.from_heatmap_config(
+        HeatmapConfig(), VolumeProfileConfig(**overrides)  # type: ignore[arg-type]
+    )
+
+
+def test_gc_fixture_grid_is_the_production_grid() -> None:
+    """Guards the fixtures below: "8 bins" only means something at a bin of 2.0."""
+    assert _gc_tracker()._bin_size == 2.0
+
+
+def test_get_state_gates_the_estimates_below_the_occupied_bin_floor() -> None:
+    """Three occupied bins is not a value area and must not be published as one.
+
+    ``compute_value_area`` expands from the POC across OCCUPIED bins, so with K
+    of them the boundary can take at most K distinct values. At K=3 the value
+    area IS the profile, and "price outside value" degenerates into "price
+    outside the session", which is the opposite trade to the one a fade intends.
+    Four settled production profiles carried K of 3, 3, 5 and 5.
+    """
+    tracker = _gc_tracker(min_occupied_bins=8)
+    for price in (2500.0, 2502.0, 2504.0):
+        tracker.on_trade(_trade(price, 50, Side.BUY))
+    assert len(tracker._bins) == 3
+
+    state = tracker.get_state()
+    assert state["value_area_high"] is None
+    assert state["value_area_low"] is None
+    assert state["poc"] is None
+    assert state["poc_volume"] is None
+    assert state["poc_delta"] is None
+    assert state["high_volume_nodes"] == []
+    assert state["low_volume_nodes"] == []
+
+
+def test_get_state_publishes_the_estimates_once_the_floor_is_met() -> None:
+    """Positive control, built by ADDING real trades until the floor is cleared.
+
+    Not by loosening the case above until the guard admits it: a control built
+    that way never gets touched by mutation, so green would only mean the test
+    and the bug agree. Same grid, same producer, same call, one variable moved
+    (3 occupied bins to 8).
+    """
+    from booksmart.indicators.volume_profile.analytics import compute_value_area
+
+    tracker = _gc_tracker(min_occupied_bins=8)
+    for i in range(8):
+        tracker.on_trade(_trade(2500.0 + 2.0 * i, 50 + i, Side.BUY))
+    assert len(tracker._bins) == 8
+
+    state = tracker.get_state()
+    assert state["poc"] is not None
+    # The published band is the analytics' own answer, not a re-derivation here.
+    val, vah = compute_value_area(tracker._bins, tracker._config.value_area_pct)
+    assert (state["value_area_low"], state["value_area_high"]) == (val, vah)
+
+
+def test_the_floor_gates_estimates_but_not_observations() -> None:
+    """The ruled scope: a min, a max and a sum are honest at any K, so they ship.
+
+    Pins the line so a later widening of the gate goes red here instead of
+    silently blinding consumers that only ever wanted the session extremes.
+    """
+    tracker = _gc_tracker(min_occupied_bins=8)
+    tracker.on_trade(_trade(2500.0, 40, Side.BUY))
+    tracker.on_trade(_trade(2504.0, 60, Side.SELL))
+
+    state = tracker.get_state()
+    assert state["value_area_high"] is None
+    assert state["total_volume"] == 100
+    assert state["session_high"] == 2504.0
+    assert state["session_low"] == 2500.0
+    assert state["coverage_start"] is not None
+    assert state["coverage_end"] is not None
+
+
+def test_each_product_template_resolves_its_own_floor(monkeypatch, tmp_path) -> None:
+    """ES 5 / GC 8 / NQ 6, resolved through the loader the runtime actually uses.
+
+    The floor is per product because the grid is (ES 4.00, GC 2.00, NQ 15.00),
+    so one constant cannot serve all three. This also guards the inert-edit
+    trap: ES and NQ resolve ``-draft.yaml`` while ``gc-draft.yaml`` DOES NOT
+    EXIST, so GC's value has to live in ``gc-default.yaml``. A value put in the
+    wrong file fails here instead of shipping silently and reading as refuted.
+    """
+    from booksmart.config import load_volume_profile_config
+    from booksmart.products.templates import TEMPLATES_DIR, load_template
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("VOLUME_PROFILE_MIN_OCCUPIED_BINS", raising=False)
+
+    expected = {"es-draft": 5, "gc-default": 8, "nq-draft": 6}
+    resolved = {
+        name: load_volume_profile_config(
+            load_template(TEMPLATES_DIR / f"{name}.yaml")
+        ).min_occupied_bins
+        for name in expected
+    }
+    assert resolved == expected

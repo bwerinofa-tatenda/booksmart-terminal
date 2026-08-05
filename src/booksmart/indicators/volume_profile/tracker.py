@@ -234,6 +234,17 @@ class VolumeProfileTracker:
             poc_price, poc_volume, poc_delta = poc
         else:
             poc_price = poc_volume = poc_delta = None
+        # Participation floor. Below it the profile is too sparse for a 70%
+        # quantile band to be an estimate, so publish nothing rather than a
+        # number a consumer would have to know to distrust. Gates the DERIVED
+        # quantities only: session_high/low and total_volume are a max, a min
+        # and a sum, which are honest at any bin count. Same shape as the
+        # developing gate above, which returns None below its coverage floor.
+        if len(self._bins) < self._config.min_occupied_bins:
+            poc_price = poc_volume = poc_delta = None
+            val = vah = None
+            hvns = []
+            lvns = []
         dev_val, dev_vah, dev_poc, dev_coverage = self._developing_value_area()
         return {
             "instrument": instrument,

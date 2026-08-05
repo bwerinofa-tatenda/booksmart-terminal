@@ -503,7 +503,13 @@ def _build_trade_rows(now: datetime) -> tuple[list[dict], dict[str, int]]:
     for index in range(20):
         ts = now - timedelta(minutes=9) + timedelta(seconds=index * 20)
         volume = 500
-        price = 2300.0 if index < 12 else 2300.1
+        # Twelve prints hold the POC bin; the remaining eight step one bin each
+        # so the seeded profile occupies ten bins in total. It used to occupy
+        # four, which is under ``volume_profile.min_occupied_bins`` on every
+        # product and so published no POC to assert on. A four-bin profile was
+        # never what a replay produces either: ``seed_bar`` spreads each bar's
+        # volume across every bin its range overlaps.
+        price = 2300.0 if index < 12 else round(2300.0 + (index - 11) * 0.1, 1)
         rows.append(
             {
                 "ts": ts,

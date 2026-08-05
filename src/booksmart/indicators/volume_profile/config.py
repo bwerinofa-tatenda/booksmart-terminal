@@ -23,3 +23,11 @@ class VolumeProfileConfig:
     developing_window_minutes: int = 120
     developing_slice_minutes: int = 30
     developing_min_coverage_minutes: int = 30
+    # Participation floor for the SETTLED profile. compute_value_area expands
+    # from the POC across OCCUPIED bins, so with K of them the 70% boundary can
+    # take at most K distinct values; below the floor the band is not an
+    # estimate and get_state publishes None rather than a number nobody can
+    # read as provisional. Per product, because the bin grid is per product
+    # (ES 4.00, GC 2.00, NQ 15.00): ES 5, GC 8, NQ 6. This default is the GC
+    # value, which the golden fixture pins equal to gc-default.yaml.
+    min_occupied_bins: int = 8

@@ -995,3 +995,114 @@ substitution the no-claim-without-a-command rule exists to stop.
 What the operator needs to know: until capture is restored, the retrace floor and the maturity gate
 ship measured only against a synthetic corpus and their live effect cannot be observed. Both fail
 closed, so the risk of shipping unmeasured is fewer signals, not worse ones.
+
+## Rulings 10 to 12: the second delegated set, 2026-08-05
+
+"for ruling 9, wp10 and runtime bin-resize hazard, Ill go with your recommendations." Same grant as
+before: decide and record, do not widen the sprint.
+
+### Ruling 10: the bin-resize path, the one consequence left open above. NARROWED, NOT FIXED.
+
+Fault 1 was ruled correct because "after a boundary there is no settled value area to fade to". That
+holds for the daily reset and the contract roll, where the session genuinely ended. It does not hold
+for the Telegram-triggered bin resize (`main.py:2879` into `heatmap.py:348-349` into
+`tracker.set_bin_size`), which clears the bins and the coverage mid-session: the market's value area
+still exists there and only the tracker forgot it. `_update_excursion_onset` then re-stamps a new
+onset against the new degenerate boundary, so the system re-arms rather than staying quiet.
+
+Ruling: the fault-1 ruling stands but is narrower than it was written, and the narrowing is recorded
+rather than fixed. Three reasons.
+
+First, nothing emits over it. The span floor, the width floor and now the participation floor all
+fail closed on a freshly cleared profile, so the re-arm is quiet until the profile rebuilds. The
+participation floor added by this sprint makes that strictly more true: the resized profile has to
+reach the product's occupied-bin count before it publishes anything at all.
+
+Second, the correct fix is not in the fade. A resize that discards a session's accumulated profile is
+losing information it could rebin instead, and rebinning is a `tracker.set_bin_size` change with its
+own blast radius across every profile consumer. Patching the fade to special-case one of its three
+clearing paths is exactly the stopgap the design principles forbid.
+
+Third, the trigger is an operator action on a Telegram thread, not a market event. It happens when
+someone asks for it, which makes the cost bounded and observable rather than silent.
+
+Removal trigger, so this is a recorded decision and not a default: if a bin resize is ever automated,
+or if the resize path acquires a second caller that is not an operator command, the rebin question
+has to be answered before that lands.
+
+### Ruling 11: WP10 items B, C and D. B1 to B4 ARE NOT INERT. HANDED BACK, NOT DEFERRED.
+
+**This ruling was written wrong first and is corrected here. The correction is the ruling.** The
+first version deferred B1 to B4 on the grounds that "every one of them is inert while `features.uoa`
+is false". That premise is false, and it was quoted forward out of `tasks/wp10-council-report.md`
+without a control. Two commands settle it:
+
+    grep -n "uoa" config/profiles/es-draft.yaml config/profiles/nq-draft.yaml
+    -> es-draft.yaml:21:      uoa: true
+    -> nq-draft.yaml:21:      uoa: true
+
+and, in the last three hours of the running ES and NQ containers:
+
+    "UOA CME tap wired: ES options-on-futures -> shared detector (features.uoa on)"
+    "UOA CME tap wired: NQ options-on-futures -> shared detector (features.uoa on)"
+
+`features.uoa` was flipped true for ES and NQ on 2026-07-11 (`78f2a2c`), recorded in
+`tasks/OPERATOR-TODO.md`. The stacks run `mode: observe`, so broadcasts are suppressed, but a
+suppressed broadcast is not an unwired tap, and the WP10 B findings are about DISCOVERY and
+SUBSCRIPTION, which sit upstream of the send.
+
+Ruling:
+
+- **B1 to B4 go to the operator as an open live question, not into the UOA-enablement bucket.** The
+  UOA enablement they were to be folded into already happened, a month ago. B1's substance is that
+  `_candidate_option_contracts` emits `"OG"+suffix` from `GC.calendar` and `_underlying_for_root`
+  returns `"GC"+root[2:]`, so ES and NQ discovery would address gold. If that is what the tap is
+  doing on a live ES or NQ process, it is not an inert future defect, it is a wrong-instrument
+  subscription running now.
+- **What is NOT established, stated as not established.** I grepped 3,874 lines of ES and NQ logs
+  from the last three hours for `OG` and found zero. That does not clear B1: it means those logs do
+  not carry the discovery output, not that discovery is correct. The check that would settle it is a
+  read of what the ES and NQ processes actually subscribed to, which is a production probe. Under
+  the no-autonomous-bug-fixes rule this is surfaced, not patched, and under the
+  no-claim-without-a-command rule I am not asserting the tap is broken in production, only that the
+  reason recorded for ignoring the possibility was wrong.
+- **The §H carve-out the first version made is WITHDRAWN, because it was already done.** That
+  version said `OPERATOR-TODO §H` still calls the seed codes the "SOLE remaining blocker" and that
+  correcting it was the one B item worth touching. It does not: `grep -c "SOLE remaining blocker"
+  tasks/OPERATOR-TODO.md` returns 0, and §H item 1 now reads "Discovery seed codes, RESOLVED
+  (`78f2a2c`)". The phrase was removed on 2026-07-11 and `tasks/uoa-build-sheet.md` even carries a
+  standing check that it stays gone. The stale claim came from `tasks/wp10-council-report.md:29`,
+  written before the fix. Nothing to do.
+- **Two unrelated live errors seen while checking, surfaced not fixed:**
+  `recorder.batch_write_failed table=uoa_events rows=12` and `seed.uoa_failed`, both in the same
+  three-hour window. Neither is in WP10 and neither is this sprint's. Operator decision.
+- **C1, `load_dotenv()` in `monitoring/__main__.py`, and C2 / D1 to D3: opportunistic, unchanged.**
+  Small, independent, zero blast radius, none of them blocks anything. A cleanup pass, not a sprint
+  whose subject is the value area.
+
+**The lesson, because this is the second time in this document.** The B1 deferral and the §H
+carve-out were both reasoned from a council report's prose rather than from the repo, a month after
+the repo moved. `diagnose` Phase 2's premise check exists for exactly this and was not run on my own
+ruling. A quoted finding is a claim with an expiry date.
+
+### Ruling 12: ruling 9 stands as written. HANDED BACK, and it is now the top of the queue.
+
+Nothing has changed the substance: restoring `context_payload` capture is a production diagnosis
+whose first command is a production DB read, and those are refused by the permission layer in this
+session. It is an operator action, not a deferral this session can discharge.
+
+What the delegation does change is its rank. Ruling 3's condition can only be discharged forward, so
+every measurement this sprint's floors would need in order to be reviewed on live evidence is
+waiting behind this one item. Everything shipped today, the span floor, the width floor, the retrace
+floor, the maturity gate and now the participation floor, is measured against a synthetic corpus
+only. All of them fail closed, so shipping unmeasured risks fewer signals rather than worse ones.
+But "fewer" cannot be quantified until capture is back, and the participation floor's own cost
+estimate (3.71% / 3.21% / 2.14% of allowed minutes removed on ES / GC / NQ) is a replay number that
+has never been checked against production.
+
+The first command of that diagnosis, for the operator to run, is a count of recent
+`booksmart_data.signal_attempts` rows per product over the last seven days, and the same count
+restricted to rows whose `context_payload` is not null. If rows exist and the payloads are null, the
+capture site is the fault. If no rows exist, the attempts never reached the writer and the diagnosis
+starts a layer earlier. The exact SQL is in the ruling 9 section above; what matters is that both
+halves are run, because the null-payload count alone cannot tell the two cases apart.
