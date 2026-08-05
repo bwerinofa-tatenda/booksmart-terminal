@@ -52,12 +52,17 @@ pgdata/
 frontend/dist/
 frontend/dist.next/
 frontend/dist.rollback/
+# Unanchored on purpose: npm installs at the repo root as well as in frontend/.
+node_modules/
 
 # Local scratch, eval outputs, and test residue
 scripts/_*
 .pytest-tmp*/
 specialist_eval_out_*/
 flow_analyst_soak_*/
+# coverage.py writes .coverage, plus .coverage.<host>.<pid> under -p parallel.
+.coverage
+.coverage.*
 
 # .NET build artifacts (Rithmic bridge)
 services/rithmic-bridge/**/bin/
@@ -66,6 +71,8 @@ services/rithmic-bridge/**/obj/
 # OS
 .DS_Store
 Thumbs.db
+# MSYS/Cygwin crash dumps, e.g. du.exe.stackdump from the Git Bash tooling.
+*.stackdump
 
 docs/*
 !docs/work-inventory.md
