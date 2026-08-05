@@ -174,7 +174,9 @@ Set a maximum you are willing to lose in one day. When you reach it, stop, and s
 rather than for ten minutes.
 
 The reason is not discipline for its own sake. It is that the state you are in after several losses is
-measurably worse at exactly the judgement this manual requires. Part 6 depends on building context
+worse at exactly the judgement this manual requires. **Nobody has measured that here**, and this
+chapter's closing section files it as convention; Part 11.1 gives the mechanism behind it, which is
+that a run of losses puts you where people reliably prefer a gamble to a certainty. Part 6 depends on building context
 before looking at signals, and on writing down what would confirm before going to look. After a run of
 losses, both of those inversions happen almost automatically, and they are invisible from the inside
 because the reasoning still feels sound.

@@ -1194,6 +1194,152 @@ Directly qualifies how C-021 is applied intraday, and nothing more.
 
 ---
 
+### C-094
+**Claim:** At a 50% win rate with target and stop equidistant, over 100 trades the chance of seeing at least one run of **4 losses is 97%, 5 losses 81%, 6 losses 55%**, and the same for wins. At gold's measured long base rate of 45.5%, five losses in a row becomes 91% and six becomes 71%. Over 20 trades at 50%, a run of four losses turns up about half the time.
+**Kind:** fact
+**Class:** TESTED
+**Provenance:** MEASUREMENT
+**Source:** chapters/11-trading-psychology.md §11.2; input rates from C-093
+**Condition:** not applicable, this is arithmetic over a stated base rate.
+**Voided by:** not applicable.
+**Testable:** exact. Standard run-length recursion over Bernoulli trials; recomputable from C-093's rates in a few lines.
+**Cost:** LOW
+**Notes:** Registered 2026-08-05. **The class refers to the input rate, which is measured (C-093). The run probabilities themselves are deterministic arithmetic, not an observation of real sequences.** One simplification is stated in the chapter: trades are treated as independent, and real trades taken on the same day are not, because they share the day's direction (C-087, C-093). That dependence makes real runs **longer** rather than shorter, so the table understates the problem it is used to describe. This claim exists to convert "do not overreact to a losing streak" from advice into a number, which is the one place in this chapter where a number is legitimate.
+
+### C-095
+**Claim:** People prefer a certain gain over a risky one of the same expected value, and prefer a risky loss over a certain one. Applied to an open position this produces closing winners early and holding losers past the stop **as a single mechanism rather than as two separate faults**.
+**Kind:** claim
+**Class:** TESTED
+**Provenance:** THIRD-PARTY
+**Source:** chapters/11-trading-psychology.md §11.1; experimental decision research from the late 1970s, repeated widely since
+**Condition:** holds whenever a position is open and the trader is either ahead or behind on it.
+**Voided by:** both exits fixed before entry. Not an observation that voids the tendency, an arrangement that removes its opportunity to act.
+**Testable:** YES, on the operator's own fills: compare holding time of winners against losers. Not yet done here.
+**Cost:** LOW
+**Notes:** Registered 2026-08-05. **Measured, but in experiments on general populations, not on futures traders and not on these products.** The chapter states no number for it, deliberately. Its value is organisational: it explains the two most common trade-management errors with one cause, which tells you the cure is procedural (decide while flat) rather than emotional. This is the mechanism C-098's revenge-trading item also rests on.
+
+### C-096
+**Claim:** Investors sell winning positions at a higher rate than losing ones. Among professional futures traders on the exchange floor, the pattern was present in all of them, and those who held losers longest earned the least.
+**Kind:** claim
+**Class:** TESTED
+**Provenance:** THIRD-PARTY
+**Source:** chapters/11-trading-psychology.md §11.1; brokerage-account studies from the mid 1980s and late 1990s, and a 2005 study of CME floor traders
+**Condition:** observed across both retail accounts and floor professionals.
+**Voided by:** not applicable, this is evidence for C-095 rather than a lean.
+**Testable:** YES, same test as C-095.
+**Cost:** LOW
+**Notes:** Registered 2026-08-05. **The floor-trader result is the closest thing in the published literature to the operator's situation** and it is the reason this group is cited at all: it says the tendency is not a beginner's problem and that its cost is measurable in professional P&L. Cited from the literature and **not re-checked against the sources for this manual**, which is why the chapter states it qualitatively and attaches no figures.
+
+### C-097
+**Claim:** Among US retail stock accounts studied over the 1990s, the most active fifth substantially underperformed both the market and the less active majority.
+**Kind:** claim
+**Class:** TESTED
+**Provenance:** THIRD-PARTY
+**Source:** chapters/11-trading-psychology.md §11.8; a study of tens of thousands of US households, 1991 to 1996
+**Condition:** retail stock accounts in that period.
+**Voided by:** not applicable as used. It supports a caution about shortening the interval between trades, not a rule.
+**Testable:** NO, not on our data. There is no trade-frequency record to test it against here.
+**Cost:** LOW
+**Notes:** Registered 2026-08-05. **Different market, different instrument, different decade, and buy-and-hold investors rather than day traders.** The chapter says so explicitly and gives it as a direction rather than a number, because the transfer to intraday futures is genuinely unknown. Retained because the direction has not been found to reverse anywhere, and because the alternative was to leave the most common consequence of a winning run unremarked.
+
+### C-098
+**Claim:** Fear and greed each present in four recognisable forms with specific tells (fear: skipping a planned setup, closing winners early, holding past the stop, standing down unplanned; greed: size above plan, moving or removing the stop, chasing after the move, adding beyond plan). The five further traps are overconfidence, fear of missing out, hope, revenge trading and confirmation bias. **The common real-time test across the fear group is: the market did not change and you did.**
+**Kind:** practice
+**Class:** REASONED
+**Provenance:** THIRD-PARTY
+**Source:** chapters/11-trading-psychology.md §§11.4, 11.5, 11.6; operator-supplied practitioner text 2026-08-05, plus long-standing trading-coach practice
+**Condition:** applies while a position is open or a setup is live.
+**Voided by:** each item carries its own counter in the chapter, and every counter is a rule fixed before entry rather than a state of mind to achieve.
+**Testable:** YES in principle, against a process record (C-102). Nobody has done it.
+**Cost:** LOW
+**Notes:** Registered 2026-08-05. **The operator supplied the list and it is treated as direction, not instruction**, per the standing rule for his sources. What the chapter adds to it is the mechanism behind each item and a counter that is an action, plus the reframing of hope as a missing invalidation rather than an emotion, and of revenge trading as C-095 operating in the loss domain rather than as a loss of control. **The confirmation-bias item is localised to this manual**: Part 5's markers are all conditional, and the conditions are precisely what a position-holder stops checking. Carries no numbers, per the `REASONED` rule.
+
+### C-099
+**Claim:** Decision quality and outcome are independent, giving four combinations. **The dangerous one is a bad decision that made money**, because the wrong lesson is absorbed while the trader is pleased and is therefore not looking for a fault.
+**Kind:** practice
+**Class:** REASONED
+**Provenance:** THIRD-PARTY
+**Source:** chapters/11-trading-psychology.md §§11.7, 11.8; decision-science and professional-gambling practice
+**Condition:** applies after every trade.
+**Voided by:** not applicable, this is a grading procedure.
+**Testable:** NO as stated. Whether grading decisions separately changes behaviour has not been tested here or, as far as is known, anywhere on traders.
+**Cost:** LOW
+**Notes:** Registered 2026-08-05. This is the load-bearing device in "what to do after a win", which most writing on the subject leaves empty. It also carries the chapter's central practical claim, in §11.7: **a loss taken inside the plan requires no response at all.** That follows from C-094 rather than from tradition, and it is the instruction traders find hardest to follow because doing nothing feels like ignoring information.
+
+### C-100
+**Claim:** Under pressure a trader's decision timeframe shortens, never lengthens. On this manual specifically that collides with the governing rule in Part 0, which is to decide at the timeframe where the trade lives, thirty minutes to a few hours. The tell is checkable: which chart you are looking at, compared with the one you entered on.
+**Kind:** claim
+**Class:** REASONED
+**Provenance:** MODEL
+**Source:** chapters/11-trading-psychology.md §11.9
+**Condition:** a position is open and moving against the trader, or the trader is in drawdown.
+**Voided by:** the chart you are watching is the one you entered on. That is observable at the time of the trade, which is the requirement.
+**Testable:** NO as currently arranged. It would need a record of which timeframe was being watched, which nothing captures.
+**Cost:** LOW
+**Notes:** Registered 2026-08-05. **The general tendency is practitioner knowledge; the collision with this manual's timeframe rule is an argument written for this chapter and nobody has measured how often it happens here.** Provenance is `MODEL` for that reason and the chapter's footer says so. The consequence is measured, though, and it belongs to another claim: stops placed inside normal movement are hit within minutes (Part 9.2, the thirteen minute median on gold signals).
+
+### C-101
+**Claim:** Boredom opens positions, and it is most expensive in the quiet hours, where Part 3 shows real activity and Part 9.6 records that the cost of worse fills has never been measured. Separately, **being flat feels like losing while the market moves, and that discomfort is the same certainty-seeking mechanism as C-095 pointed at the sidelines.**
+**Kind:** claim
+**Class:** REASONED
+**Provenance:** THIRD-PARTY
+**Source:** chapters/11-trading-psychology.md §11.9
+**Condition:** low-activity periods, and any period in which no planned setup is present.
+**Voided by:** a setup that was on your written list before the session. Anything else opened in a quiet period is this.
+**Testable:** YES in principle against a process record. Not done.
+**Cost:** LOW
+**Notes:** Registered 2026-08-05. Kept short deliberately. The reason it earns a place is the specific intersection with two things already in the manual: the quiet hours are where Part 3 says opportunity exists and where Part 9.6 says the cost is unmeasured, so a trade taken there out of boredom sits exactly on the manual's largest unmeasured risk.
+
+### C-102
+**Claim:** A trade record should capture process, not results: the context written before looking at signals, the invalidation written before entry, which decision box the trade landed in, and anything done outside the plan including the ones that worked. Plus one line per session on what was felt and what was done about it. **Reviewed weekly rather than daily.**
+**Kind:** practice
+**Class:** REASONED
+**Provenance:** THIRD-PARTY
+**Source:** chapters/11-trading-psychology.md §11.10
+**Condition:** applies to every session.
+**Voided by:** not applicable, this is a procedure.
+**Testable:** NO directly. The claim underneath it is testable and is C-094: results need dozens of trades to mean anything, process failures show on the first occurrence.
+**Cost:** MED, it is a daily habit.
+**Notes:** Registered 2026-08-05. The weekly-not-daily instruction is the part that follows from measurement rather than from tradition: **a day's results are the day** (C-093, C-087), so daily results review is reviewing the weather. The emotional line is standard trading-coach practice and is included because patterns invisible day to day are obvious across a month.
+
+### C-103
+**Claim:** Three situations in which working on mindset is the wrong response: the position is too large, the method does not suit the person, or the problem originates outside trading. **A rule you can follow at one contract and cannot follow at four is a sizing problem, not a discipline problem.**
+**Kind:** practice
+**Class:** REASONED
+**Provenance:** THIRD-PARTY
+**Source:** chapters/11-trading-psychology.md §11.11
+**Condition:** applies when the trader is repeatedly failing to follow their own written rules.
+**Voided by:** the rules are being followed at the current size. Then the problem is elsewhere.
+**Testable:** YES for the size case, by halving and observing. That is a real experiment a trader can run on themselves and it is the only one in this chapter.
+**Cost:** LOW
+**Notes:** Registered 2026-08-05. **Placed deliberately near the end so it can override the rest of the chapter**, because a great deal of effort gets spent on discipline when the actual fault is size, and Part 9.1 already establishes that size is the decision that determines survival. The second item is standard trading-coach practice and cuts against the manual's own interest: it says the horizon this manual is written for may not be the right one for a given reader.
+
+### C-104
+**Claim:** The operator-supplied source states that these psychological traps "drive ~90% of poor trading decisions". **This figure is not carried into the manual.**
+**Kind:** claim
+**Class:** ASSERTED
+**Provenance:** THIRD-PARTY
+**Source:** operator message 2026-08-05; declined in chapters/11-trading-psychology.md §11.6
+**Condition:** not applicable.
+**Voided by:** not applicable.
+**Testable:** NO. There is no measurement design that would produce this number, which is part of why it is rejected.
+**Cost:** LOW
+**Notes:** Registered 2026-08-05 **as a rejection, so the decision is auditable rather than silent.** The list the figure is attached to is good and is registered as C-098. The figure has no stated basis and the register's rule is that a claim carrying a number must be measured. Recorded here because the operator supplied the source and is entitled to see which parts of it were used and which were not, and because the same standard was applied to his source as to the manual's own material.
+
+### C-105
+**Claim:** Part 9.4 states that the state a trader is in after several losses is "measurably worse" at the judgement the manual requires. **No such measurement exists**, and Part 9's own closing section correctly files the same point under "convention, not measured here".
+**Kind:** claim
+**Class:** WRONG
+**Provenance:** MODEL
+**Source:** chapters/09-risk-and-survival.md §9.4, corrected 2026-08-05; the contradiction is with the same chapter's closing section
+**Condition:** not applicable.
+**Voided by:** not applicable.
+**Testable:** the underlying claim is testable in principle and has not been tested.
+**Cost:** LOW
+**Notes:** Registered 2026-08-05, found while writing Part 11, which leans on the same point and had to state its class. **A chapter contradicting its own evidence footer is the exact failure this register exists to catch, and it survived a full doctrine review.** The word "measurably" has been removed and the basis named. The point itself stands as convention and is repeated in Part 11 with the correct class. This is the third instance of the same pattern after C-076 and C-090: a true-enough sentence acquiring more authority in the body text than its own footer grants it.
+
+---
+
 ## Open against the operator
 
 **One item, filed 2026-08-05, and it is the largest open question in this register.**

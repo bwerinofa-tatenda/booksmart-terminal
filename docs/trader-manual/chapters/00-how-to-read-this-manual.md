@@ -37,10 +37,15 @@ and defending it.
 
 ## How to know what to trust
 
-Every claim in this manual is labelled. There are four labels and they are not subtle.
+Every claim in this manual is labelled. There are five labels and they are not subtle.
 
 **Measured.** Somebody ran the numbers on our own data for our own products, and the result is
 reported with its limits. Most of these describe how far price moves, not which way it goes.
+
+**Measured, but not here and not on this kind of trader.** Published research on real data, where
+the people studied are not futures traders on these products. It appears only in Part 11. Better
+than opinion, and it does not transfer directly, so it is given as a direction rather than as a
+number you can use.
 
 **Convention.** Long-standing practice among experienced futures traders. Widely used, and not tested
 here. Treat it as reasonable working practice, not as fact.
@@ -113,8 +118,13 @@ page.
 order to take it, and when to distrust all of it. It is not a tour of any screen. Where things are
 and what the controls do belongs in a user manual, and this is not one.
 
+**Part 11, trading psychology.** How to think about wins and losses, what to do after each, and the
+traps that cost the most. It is last because it rests on measurements made in Parts 8 and 9, not
+because it matters least.
+
 **If you read only two chapters, read Part 2 and Part 9.** One teaches you to read the situation. The
-other keeps you solvent while you learn.
+other keeps you solvent while you learn. **If you read a third, read Part 11**, because it is the one
+that stops you undoing the other two.
 
 ---
 
@@ -134,6 +144,11 @@ marker and get an answer in a few seconds.
 **Afterwards,** whichever chapter covers the step that was wrong. When a trade fails for a reason other
 than the market simply going the other way, the failure is almost always in Part 6, and almost always
 in the first step.
+
+**After a loss or a win,** Part 11.7 or Part 11.8. Both are short and both are mostly about doing
+less than you want to.
+
+**When a week has gone badly,** Part 11.2 and Part 11.3, in that order, before you change anything.
 
 ---
 
