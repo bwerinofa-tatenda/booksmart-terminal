@@ -372,6 +372,8 @@ The measured **forward horizon is 4 hours**: not ten minutes. Ten minutes is the
 
 **Not reproducible from this repo.** The WP5-c harness is machine-local and deliberately uncommitted (`:235–237`); `git log -S"delta_thrust"` returns nothing. Whether the trigger requires price/delta *agreement* or only large delta cannot be checked, so the identification of the measured condition with C-006's condition is unverifiable.
 
+**Superseded as a trade claim by C-089, 2026-08-05, and left standing as the record of the older measurement.** C-089 rebuilds the thrust as a trade: a stop, a three-hour horizon, first touch, and a comparator that is a random entry on the same product on the same day. It returns a flat null at every firing threshold. It does **not** refute the numbers above, because the trigger here cannot be recovered and the two are not measuring the same thing: this one scores favourable-exceeds-adverse over four hours with no stop, which is a path descriptor. **Use C-089 for anything a trader would act on, and cite this entry only for what was measured in the signal-lab sprint.** Its harness is committed at `findings/harness/delta_thrust.sql`, which resolves the reproducibility objection for the replacement if not for the original.
+
 ### C-023
 **Claim:** GC's average signal stop distance (4.29 pts) was smaller than the median 5-minute range (4.70 pts), so all 115 invalidated June GCQ6 signals were stopped out by ordinary oscillation, at a median of 12.7 minutes.
 **Kind:** claim
@@ -1129,6 +1131,30 @@ Directly qualifies how C-021 is applied intraday, and nothing more.
 **Testable:** YES, and it was tried. C-087 is the attempt. It failed to isolate the condition, so this claim stands on reasoning alone and must not borrow C-087's numbers.
 **Cost:** LOW
 **Notes:** Registered 2026-08-05. **This is the worked example of the Axis B rule**, so it is written out. The belief is very likely true; the danger was never that it is false. The danger is the stripped version, "fade value-area edges", which fires most often exactly when it is wrong, because trend days generate more departures than balance days do. **What was measured and what was not.** C-087 measured that the fade does not beat the day, which is consistent with this claim and does not establish it: a mixture of a winning balance case and a losing trend case averages to nothing. **The crossing-count proxy is offered and explicitly not measured.** Raw, fade win rate by which crossing of the day it was ran 63.9 / 56.9 / 47.1 / 39.8 / 24.4, monotone across five bins and surviving a time-of-day control. Against each day's own rate it collapses to +16.2 / +5.0 / +0.8 / +0.3, gone by the second bin, and what remains sits in ES and NQ cells of seven and eight days while **gold, with fifteen days on the same cell, gives +19.9 ± 15.0.** Across roughly thirty cells inspected, at ten to fifteen points of standard error each, two large cells is the expected yield of noise. **The chance-survivor expectation should have been computed before the output was read and was not**, which is recorded because the order of operations is the error rather than the conclusion. So: count the crossings, treat a rising count as a reason to stop fading, and do not believe a number about it.
+
+### C-089
+**Claim:** Entering **with** a 10-minute delta thrust, target and stop both at the C-053 regular-hours floor and a three-hour limit, does not beat a random entry on the same product on the same day. Excess **−0.9 points (−5.7 to +3.9)** at the p75 firing threshold over 124 product-days and 554 trades; +2.5 (−5.3 to +10.2) at p90; +6.5 (−3.8 to +16.8) at p95. Every per-product cell covers zero. Fading the thrust is the exact mirror at −2.5 (−10.2 to +5.3).
+**Kind:** claim
+**Class:** TESTED
+**Provenance:** MEASUREMENT
+**Source:** findings/directional-results-symmetric-2026-08-05.md part 1; harness/delta_thrust.sql
+**Condition:** none. **This is a null, not a lean.**
+**Voided by:** not applicable, and note that a null on the thrust does **not** license the fade, which is its arithmetic mirror and equally flat.
+**Testable:** measured. A trailing-window firing threshold in place of the in-sample one, and a pre-registered gold-only test at p95 and above, are the two follow-ups owed.
+**Cost:** LOW
+**Notes:** Registered 2026-08-05. **This replaces the question C-022 asked rather than refuting its answer**, and C-022 stands as the record of the older measurement. Delta is `ask_volume - bid_volume` per minute bar, present on 279,607 of 292,682 history bars; the thrust is that summed over the trailing ten minutes including the anchor; direction is its sign. Anchors on a fifteen-minute grid matching `research.day_base` exactly, front-month only, full ten-minute lookback required. Measured thresholds, in contracts of net delta over ten minutes: **ES p75 978 / p90 1629 / p95 1910; GC 122 / 217 / 297; NQ 438 / 718 / 948.** **Approximation, stated:** the firing threshold is each product's own in-sample quantile, which is in-sample selection. **One pre-registered criterion was met and the criterion was badly written.** A monotone rise from p75 to p95 was registered in advance as counting, and it is there (−0.9, +2.5, +6.5), so it is recorded. But the three quantiles are nested subsets of one another, so monotonicity across them is far weaker evidence than across independent bins, and it is one product: gold runs −1.4 / +6.3 / +8.8 while ES runs −4.8 / −8.1 / +0.3 and NQ runs +4.2 / −0.5 / +4.7, and gold's p95 cell of +8.8 ± 6.9 on 40 days covers zero. **What is not excluded** is that very large delta thrusts on gold specifically carry something; that is a hypothesis owing a pre-registration, not a finding. Recorded rather than dropped, because dropping a criterion once the data meets it is the same error as inventing one after it misses. **The direction split repeats C-087's structural lesson on a different marker:** raw win rates are 42.5% for a buy thrust against 53.0% for a sell thrust, which reads as "delta works better short" and is entirely the products' baseline asymmetry, since the excesses are −1.2 and −1.7.
+
+### C-090
+**Claim:** Part 7's evidence footer states the bar every scenario must clear as a random entry winning "about **42%** of the time". **That is the long side only.** The short side of the same race wins 55 to 58%. Part 7 contains short scenarios, so the footer understates their bar by roughly fifteen points.
+**Kind:** claim
+**Class:** WRONG
+**Provenance:** MEASUREMENT
+**Source:** chapters/07-worked-scenarios.md:264–267, against findings/forward-paths-baseline-2026-08-04.md:86
+**Condition:** not applicable, this records a defect.
+**Voided by:** not applicable.
+**Testable:** measured; the source line reads "**Long side**, regular hours, three-hour limit".
+**Cost:** LOW
+**Notes:** Registered 2026-08-05, **fixed in the Part 7 rework of the same day.** This is the largest single mis-statement of evidence that was left in the manual: it would let a short setup winning 50% read as an eight-point edge when it is a five-point deficit, and it sat in the paragraph whose entire job is to stop exactly that. The figure was also stale, taken from the 30-minute floors (ES 17.75, GC 11.80, NQ 119.50) before C-053 was rebuilt on front-month data; on the current floors the regular-hours long rate is ES 44.0, GC 45.5, NQ 44.0, cross-checked against an independently built ladder at 44.5, 45.7, 43.9. **The replacement is not a better number but a different comparator**, because a single global figure cannot be right for both sides at once and is wrong again on any day with a direction: see C-087 and C-089, where double-digit raw effects vanished once scored against the day they were taken.
 
 ---
 

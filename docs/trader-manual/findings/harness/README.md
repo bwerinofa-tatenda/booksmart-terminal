@@ -33,3 +33,17 @@ the match is broken and nothing downstream is readable.
 
 **Dependency:** `research.front_month` and `research.ladder` must already exist, from the steps 1
 and 2 harness of the same sprint.
+
+---
+
+# Delta thrust harness
+
+`delta_thrust.sql` reproduces part 1 of `../directional-results-symmetric-2026-08-05.md` (claim
+C-089). It depends on `research.front_month` and `research.day_base`, so run `day_base.sql` first.
+
+```bash
+docker exec -i booksmart-timescaledb-1 psql -U booksmart -d booksmart -f - < delta_thrust.sql
+```
+
+The chance-survivor expectation is written into the file's header **above** the query, which is where
+it belongs. It was written before the query was run.
