@@ -41,7 +41,7 @@ _S1 = "S1_CONFIRMED"
 _S2 = "S2_CONFIRMED"
 _S3 = "S3_CONFIRMED"
 _VALUE_REJECT = "VALUE_REJECT_CONFIRMED"
-# Value-area fade: a NEW literal, never _VALUE_REJECT — scenario plus origin are
+# Value-area fade: a NEW literal, never _VALUE_REJECT: scenario plus origin are
 # what keep the two VP_EDGE sources apart in telemetry (spec Q3/Q4).
 _VALUE_EXCURSION_FADE = "VALUE_EXCURSION_FADE"
 
@@ -759,26 +759,47 @@ def _collect_value_edge_candidates(
     prints ten minutes ago is a dark tick feed, which this source deliberately
     still serves, not an unsettled boundary.
 
-    Floor 2, width. Elapsed time is not accumulation. The 2026-08-05 review
-    probed three prints 700 seconds apart through this function and got the same
-    confidence-1.0 fade on a 0.50-wide value area, so floor 1 alone does not
-    close the defect it was written for. The value area must therefore ALSO be at
-    least ``entry_anchor_max_ticks * tick`` wide (ES 4.00, GC 2.00, NQ 15.00),
-    which is this recipe's own working distance: the reach within which
-    ``_select_recipe`` still treats an entry and its anchor as one excursion. A
-    value area narrower than a single excursion is a point rather than a region,
-    and "outside value" measured against it is a statement about a handful of
-    prints. A locked product row, not a new number, and well under a normally
-    settled value area on all three products.
+    Floor 2, width, AND WHAT IT DOES NOT DO. Elapsed time is not accumulation:
+    the 2026-08-05 review probed three prints 700 seconds apart through this
+    function and got the same confidence-1.0 fade on a 0.50-wide value area, so
+    floor 1 alone does not close the defect it was written for. The value area
+    must therefore ALSO be at least ``entry_anchor_max_ticks * tick`` wide
+    (ES 4.00, GC 2.00, NQ 15.00).
+
+    That floor is EXACTLY ONE VOLUME-PROFILE BIN, and the identity is structural,
+    not a coincidence of magnitude: ``construction_params_for_product`` raises
+    unless ``level_grid_ticks == entry_anchor_max_ticks`` (``:207``),
+    ``main.py:2576`` passes ``level_grid_ticks=heatmap_config.cluster_ticks``,
+    and ``tracker.py:77`` builds the profile with
+    ``bin_size = cluster_ticks * tick_size``. So in every configuration that
+    starts, this floor says "the value area spans at least one bin", which means
+    at least TWO occupied bins, and nothing more.
+
+    It therefore removes the single-bin case (the zero-width band a session reset
+    leaves behind) and NOT the general case. Measured at the production ES bin of
+    4.00: three one-lot prints landing in two adjacent bins clear BOTH floors and
+    reach ``AIOrchestrator._recipe_stops`` with a live ``required_stop``. An
+    earlier version of this docstring said the width floor "catches a band that
+    has had no participation". That is false. Width measures DISPERSION, and
+    because ``compute_value_area`` expands over the sorted bin list rather than
+    over contiguous prices, a sparse gappy profile is WIDE precisely because it
+    is sparse: two prints 195 points apart give NQ a 195-wide value area on two
+    contracts.
+
+    The quantity that would actually close this is participation, per value area:
+    occupied-bin count or print count. The producer publishes neither, and
+    ``total_volume`` alone does not separate the cases (a two-bin band can carry
+    8,000 contracts and be a genuinely tight balance area worth fading). Choosing
+    that quantity, and the floor for it, is a producer change plus a calibration
+    on live data; it is written up for the operator in
+    ``tasks/va-trigger-state-2026-08-05.md`` and is NOT decided here.
 
     Both floors fail closed, and both are consumer-side. The degenerate boundary
     itself still reaches ``_build_catalogue``'s Tier-C magnets, the Telegram
     key-levels formatter and the prompt builder, because the PRODUCER publishes
     it: ``VolumeProfileConfig.developing_min_coverage_minutes`` (30) gates the
     developing value area at ``tracker.py:410`` and nothing gates the settled
-    one. That is a wider defect than this sprint owns; it is handed to the
-    operator in ``tasks/va-trigger-state-2026-08-05.md`` rather than patched
-    here.
+    one. Same decision as the paragraph above, not a second one.
 
     Known consequence: the fade cannot fire in the first eleven minutes of a
     session, nor until the new value area has opened to the product's anchor
@@ -844,7 +865,7 @@ def _collect_value_edge_candidates(
     if anchor is None:
         return
     # Provenance first: the extreme must have been produced by a run on THIS
-    # candidate's side. A boundary test alone cannot establish that — carry the
+    # candidate's side. A boundary test alone cannot establish that: carry the
     # state through a dark-tick slot while the settled VA jumps past the carried
     # extreme and an above-side poke high satisfies "below VAL" for a LONG.
     if vp.get("excursion_side") != ("above" if direction == "SHORT" else "below"):
@@ -863,10 +884,14 @@ def _collect_value_edge_candidates(
         return
     seen.add(key)
     # Excursion depth as a fraction of value-area width, clamped [0, 1] (§3.2:
-    # a scalar, never a constant). A zero-width value area — one seeded bin
-    # after a session reset — makes any excursion fully deep. Measured at the
-    # LIVE reference, not the Q1 anchor: Q1 rules where the recipe is anchored
-    # and stopped, and "how far outside value is price now" is a live quantity.
+    # a scalar, never a constant). The width floor above declines anything under
+    # one anchor reach, so ``width <= 0`` is unreachable from here; the branch
+    # stays only so this stays total if that floor ever moves. It used to be the
+    # live path: a one-bin value area after a session reset made every excursion
+    # fully deep, which is how a three-print boundary reached confidence 1.0.
+    # Measured at the LIVE reference, not the Q1 anchor: Q1 rules where the
+    # recipe is anchored and stopped, and "how far outside value is price now"
+    # is a live quantity.
     width = vah - val
     confidence = 1.0 if width <= 0 else min(depth / width, 1.0)
     out.append(
@@ -1533,7 +1558,7 @@ def locked_construction_params(product: str) -> ConstructionParams | None:
     """Build ``ConstructionParams`` straight from ``LOCKED_PRODUCT_PARAMS``.
 
     Unlike :func:`construction_params_for_product` this validates nothing
-    against the runtime ProductSpec/HeatmapConfig — it is the locked table and
+    against the runtime ProductSpec/HeatmapConfig: it is the locked table and
     nothing else. It exists so mechanical price geometry (Phase 3) can obtain
     the product's tick / buffer / cap / min-T1 values WITHOUT being coupled to
     whether ``features.archetype_construction`` happens to be legacy: a stop is

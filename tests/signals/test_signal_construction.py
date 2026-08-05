@@ -122,6 +122,41 @@ def test_s3_stop_reference_is_break_extreme_not_anchor() -> None:
     assert cand.stop_reference == 3997.0  # NOT the anchor 3999.0
 
 
+def test_s3_entry_reference_is_the_anchor_not_the_break_extreme() -> None:
+    """The companion the test above never had, and it was load-bearing.
+
+    ``_finalize_candidate`` defaults ``entry_reference`` to the ANCHOR when a
+    producer does not name one, and only the value-area fade names one. For an
+    S3 that default is the only thing separating entry from stop, because the S3
+    is the other place where ``stop_reference != anchor``.
+
+    ``_menu_suggestions`` filters target magnets from ``entry_reference``, so
+    defaulting to ``stop_reference`` instead would offer a LONG a target BELOW
+    its own entry. Measured with the default mutated to ``stop_reference``:
+
+        anchor 3999.0, break extreme 3997.0, a Tier-C magnet at 3998.0
+        shipped   entry_ref 3999.0  suggestions (4010.0,)
+        mutated   entry_ref 3997.0  suggestions (3998.0, 4010.0)
+
+    That mutation survived the whole suite until this test existed; found by the
+    2026-08-05 council on the value-area-fade sprint, which introduced the
+    default when it split ``entry_reference`` off the anchor.
+    """
+    ctx = _lc_ctx("S3_CONFIRMED", 3999.0, "support", "A", 0.85,
+                  evidence={"break_extreme_price": 3997.0})
+    ctx["heatmap_targets_ranked"] = [
+        {"tier": "C", "price_zone": 3998.0, "sources": ["behind the entry"]},
+        {"tier": "C", "price_zone": 4010.0, "sources": ["beyond the entry"]},
+    ]
+    cand = _menu(ctx).candidates[0]
+
+    assert cand.stop_reference == 3997.0      # as the test above
+    assert cand.entry_reference == 3999.0     # ... and the entry is NOT that
+    # By hand: 3998.0 is below a LONG entered at 3999.0, so it is not a target.
+    assert 3998.0 not in cand.target_suggestions
+    assert cand.target_suggestions == (4010.0,)
+
+
 # ── qualifier boundaries ─────────────────────────────────────────────────────
 
 

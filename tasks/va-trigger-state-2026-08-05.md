@@ -8,25 +8,187 @@ Another session shares this working tree with no branches, so nothing warns you 
 
 ## Where the build actually is
 
+**THE COUNCIL HAS RUN AND THE VERDICT IS FIX-FIRST. There is an open blocker. Read
+"The width floor is a bin count" below before doing anything with this build.**
+
 | | |
 |---|---|
-| HEAD | `1221716` |
-| Build range | `351aa4d..HEAD`, four files, nothing else |
+| HEAD of this build | `9fbf0a0` |
+| Build range | `351aa4d..9fbf0a0` |
 | Phase 1 (implementation) | closed |
-| Phase 2 (pins) | closed, 14 mutations run red then green across the three commits |
-| Phase 3 (review) | per-phase review DONE and its fix round landed; **council is the next action** |
-| Phase 4 (deploy + measure) | not started; gated on the council, per ruling 1 |
+| Phase 2 (pins) | closed |
+| Phase 3 (review) | per-phase reviews DONE, their fix round landed, **council DONE: FIX-FIRST** |
+| Phase 4 (deploy + measure) | **BLOCKED**, on the open blocker AND on the compose file, below |
 
 Commits, newest first:
 
+- `9fbf0a0` the fix round for the two per-phase reviews: the width floor, the orchestrator-seam pin,
+  the harness corpus, and a set of record corrections.
+- `14ecd44` the maturity gate (settled profile must span one `event_freshness_s` window).
+- `b326a9c` the first council's corrections; deletes the `beyond` guard as subsumed.
+- `c4d0148` `tasks/fuzz_eviction.py`, the measurement harness.
+- `faac7ba` the retrace floor.
 - `1221716` splits `entry_reference` from the Q1 anchor. Operator ruling 2, below.
 - `fbdd334` phase-review fix round. A blocker plus two unpinned claims, all inside the owned files.
 - `cb683fb` closes spec Q1: the fade anchors and stops on its excursion extreme.
 - `0368ae7` (2026-08-04) Phase 1b/1c, which parked Q1 as a recorded divergence.
 - `fe20cbf`, `a7f86e2` Phase 1a and its review fixes.
 
-Suite at HEAD: 5188 passed / 27 skipped, against a 5185 baseline at `fbdd334`, which is the three
-tests `1221716` adds. `ruff check` clean on both touched files.
+Suite at `9fbf0a0`: 5210 passed / 27 skipped / 0 failed. `ruff check` clean on every touched file.
+
+**Everything below this line is a dated record, section by section, and some of it was written
+before a later section corrected it.** Where two sections disagree, the later one and this table
+win. That is not tidy, and it is deliberate: the corrections are the most useful thing in this
+document, and folding them into the original claims would hide how each one was found.
+
+## The blocker: the width floor is a bin count, not a width
+
+The council executed this against `9fbf0a0` and I reproduced it before acting.
+
+`entry_anchor_max_ticks * tick` **is exactly one volume-profile bin**, and the identity is
+structural, not a coincidence of magnitude:
+
+- `construction_params_for_product` raises unless `level_grid_ticks == entry_anchor_max_ticks`
+  (`construction.py:207`).
+- `main.py:2576` passes `level_grid_ticks=heatmap_config.cluster_ticks`.
+- `tracker.py:77` builds the profile with `bin_size = cluster_ticks * tick_size`.
+
+So in every configuration that starts, `bin_size == floor`: ES 4.00, GC 2.00, NQ 15.00. The floor
+says "the value area spans at least one bin", which means **at least two occupied bins**, and
+nothing else. Measured through the real tracker, engine, menu and `AIOrchestrator._recipe_stops` at
+the production ES bin:
+
+```
+[ES] bin_size 4.0  floor 4.0  identical=True
+     VA [5300.0, 5304.0]  width 4.0  total_volume 3  prints 3  bins_in_va 2
+     OFFERED conf=0.0625 dir=LONG required_stop=5299.0
+     _recipe_stops LONG -> (5299.0,)
+```
+
+Three one-lot prints clear both floors and hand a live stop to `plan_trade_geometry`, where recipe
+stops outrank every structural and ATR stop.
+
+**And the stated rationale was false.** This document and the `9fbf0a0` commit message said the
+width floor "catches a band that has had no participation". Width measures DISPERSION. Because
+`compute_value_area` expands over the sorted bin LIST rather than over contiguous prices, a sparse
+gappy profile is wide *because* it is sparse: two prints 195 points apart give NQ a 195-wide value
+area on two contracts. Width is anti-correlated with participation in exactly the cases that matter.
+
+What the floor does do, and it is worth keeping: it removes the single-bin case, which is the
+zero-width band a session reset leaves behind. It is a pure `return`, so it only ever removes
+candidates. That is why the council ruled FIX-FIRST rather than DO-NOT-SHIP: the parent commit
+`5620805` carried this fade with NEITHER floor, so every commit here strictly reduces what reaches
+the live seam.
+
+The gap is pinned executably in `test_two_occupied_bins_reach_the_live_stop_seam`, which asserts the
+defect still exists and is written to go RED when it is closed.
+
+### The decision this needs, which is the operator's
+
+Closing it needs a participation quantity **per value area**, and the producer publishes none:
+
+| candidate | published today? | verdict |
+|---|---|---|
+| occupied-bin count inside the VA | no | the honest quantity; needs a `tracker.py` change |
+| print count inside the VA | no | equally honest; same change |
+| `total_volume` | yes | INSUFFICIENT alone: a two-bin band can carry 8,000 contracts and be a genuinely tight balance area worth fading |
+| elapsed span | yes, in use | already shipped as floor 1; measures time, not participation |
+| value-area width | yes, in use | already shipped as floor 2; measures dispersion, not participation |
+
+My recommendation, NOT executed: publish occupied-bin count from the tracker and floor it there, in
+the same place `developing_min_coverage_minutes = 30` already gates the DEVELOPING value area
+(`indicators/volume_profile/config.py:25`, enforced at `tracker.py:410` by returning None). Doing it
+at the producer makes the boundary publish `None`, which fails closed for every consumer at once
+down a path already pinned by `test_null_value_area_publishes_none_and_forgets_state`, and it also
+closes the separate leak below where the degenerate boundary reaches the Tier-C magnets, the
+Telegram key-levels formatter and the prompt builder.
+
+Not done here for three reasons, and the third is the binding one: it changes what every consumer
+sees, `tracker.py` belongs to no sprint I hold, and **the floor value is a calibration on live data
+this session cannot read** (production DB reads via `docker compose exec psql` are refused by the
+permission layer). Picking that number by inference is the substitution the no-claim-without-a-command
+rule exists to stop. This is the same decision as the deferred producer item further down, not a
+second one.
+
+## The council's surviving mutation, run down: one refuted, one real and now pinned
+
+The council reported one mutation surviving the full suite, at `construction.py:911` in `9fbf0a0`.
+Two different lines were candidates for that citation and both were tested rather than reasoned
+about.
+
+**Refuted.** `entry_reference=live_reference` in the fade's own `_finalize_candidate` call. Mutated
+to `entry_reference=anchor` and the whole suite run: `1 failed, 2736 passed`, killed by
+`test_short_fade_is_not_offered_a_target_behind_its_entry`. That pin already existed. The line
+number in `9fbf0a0` was 907, not 911.
+
+**Confirmed.** `entry_ref = anchor if entry_reference is None else entry_reference`, which IS line
+911 in `9fbf0a0`. It is the default every producer except the fade takes, and it was added by
+`1221716` when this sprint split `entry_reference` off the anchor. Mutated to `stop_reference` it
+survives 1,715 signals and ai tests.
+
+It is not an equivalent mutant. `stop_reference` differs from the anchor in exactly one other place,
+the S3 trap reversal, and the difference is observable:
+
+```
+S3 LONG, anchor 3999.0, break extreme 3997.0, Tier-C magnet at 3998.0
+shipped   entry_ref 3999.0  target_suggestions (4010.0,)
+mutated   entry_ref 3997.0  target_suggestions (3998.0, 4010.0)
+```
+
+3998.0 is BELOW a LONG entered at 3999.0. The mutant hands the trade a target it loses money
+reaching. Pinned by `test_s3_entry_reference_is_the_anchor_not_the_break_extreme` in
+`tests/signals/test_signal_construction.py`, next to the `stop_reference` pin it should always have
+had a companion to. Shown green, mutated red, reverted green.
+
+The lesson worth carrying: `test_s3_stop_reference_is_break_extreme_not_anchor` pinned the field
+that MOVED and left the field it moved away from unpinned. A split creates two obligations.
+
+## Minor, recorded not fixed: the floor is frozen at startup and the bin is not
+
+The width floor is `entry_anchor_max_ticks * tick`, and the section above shows that equals the
+volume-profile bin size. That identity is enforced ONCE, at startup:
+`construction_params_for_product` raises unless `level_grid_ticks == entry_anchor_max_ticks`
+(`construction.py:207`), and `main.py:2576` builds the params from
+`heatmap_config.cluster_ticks` a single time.
+
+The bin, however, is mutable at runtime. `main.py:2879` wires
+`on_key_level_bucket_ticks_update=heatmap.set_cluster_ticks` into the Telegram bot, and an inbound
+message on the Key Levels thread reaches it at `telegram/bot.py:490-491`.
+`heatmap.set_cluster_ticks` (`heatmap.py:342-349`) then calls
+`self._volume_profile.set_bin_size(new_ticks * tick_size)`. Nothing re-derives
+`ConstructionParams`, and nothing can: they are frozen for the process.
+
+So after one such message the floor and the bin are no longer the same number. Raising the bucket
+makes the floor SMALLER than one bin, at which point the floor stops removing even the single-bin
+case; lowering it makes the floor larger than one bin, which is the only configuration in which
+the floor means more than "two occupied bins".
+
+Not fixed here, and deliberately so. It is a consequence of the participation-quantity decision
+above, not a separate defect: if the floor moves to the producer, where the bin lives, the two
+cannot drift apart at all. Fixing it in `construction.py` first would mean plumbing a live bin
+size through the params, which is the wrong shape and would have to be undone. Recorded so that a
+key-levels bucket change is not later diagnosed as the fade behaving randomly.
+
+## The fade's own edge study says it does not beat a coin flip
+
+`docs/trader-manual/findings/value-area-fade-2026-08-05.md`, added by commits `9d31b3e` and
+`d2ed905` which are INSIDE this build's range, measures the fade against a random entry taken on the
+same product on the same day:
+
+> **The value-area fade does not beat a coin-flip entry taken on the same day.**
+> All: 62 product-days, 355 trades, excess **+5.4 points**, 95% interval **-3.8 to +14.5**.
+
+Every per-product, per-side interval covers zero.
+
+**This document previously asserted that the fuzz harness "is the only measurement that exists".
+That was false, and the study is in this build's own commit range.** The council caught it as a
+composition failure: each commit is individually defensible and the composition is not, which is
+precisely what per-phase review cannot see.
+
+It does not change the ship decision, because everything here strictly REMOVES candidates from a
+trigger that already shipped ungated. It does change what the sprint is: geometry work on a trigger
+whose measured edge is indistinguishable from zero. **The operator should read that study before
+authorizing any work that makes this trigger fire more.**
 
 Owned by this build and by nothing else: `src/booksmart/ai/context_engine.py`,
 `src/booksmart/signals/construction.py`, `tests/ai/test_context_engine_excursion_onset.py`,
@@ -195,8 +357,30 @@ calibrating. The retrace is **signed**, so the dark-tick path (a carried extreme
 has already passed) declines too rather than reading as a healthy retrace.
 
 Selectable window after the fix, measured through the real `assess_construction`, not reasoned:
-ES offered 2 to 21 ticks / selectable 2 to 16; GC 5 to 25 / 5 to 20; NQ 12 to 65 / 12 to 60.
-Non-empty on all three.
+ES selectable 2 to 16 ticks (n=15), GC 5 to 20 (n=16), NQ 12 to 60 (n=49), each contiguous and
+non-empty. The bounds are the two locked numbers themselves: the low bound is
+`entry_live_tolerance_ticks` (this fix) and the high bound is `entry_anchor_max_ticks` (the reach
+filter in `_select_recipe`). Nothing between them is invented.
+
+**Correction, 2026-08-06.** An earlier revision of this line also gave an OFFERED range with an
+upper bound: "ES offered 2 to 21 / GC 5 to 25 / NQ 12 to 65". Those upper numbers were artifacts of
+a scan that stopped at 21/25/65 ticks. Re-measured with the scan ceiling pushed to 400 ticks, the
+offered range hits the ceiling on all three products and is contiguous throughout:
+
+```
+ES: reach=16 tol=2   offered    2 to 400 (n=399, contiguous=True)
+                     selectable 2 to 16  (n=15,  contiguous=True)
+GC: reach=20 tol=5   offered    5 to 400 (n=396, contiguous=True)
+                     selectable 5 to 20  (n=16,  contiguous=True)
+NQ: reach=60 tol=12  offered   12 to 400 (n=389, contiguous=True)
+                     selectable 12 to 60 (n=49,  contiguous=True)
+```
+
+**There is no upper bound on being offered.** That matters here and not merely for tidiness,
+because offered-but-unselectable is not inert: `_recipe_stops` reads `required_stop` off every
+OFFERED candidate, so a fade 400 ticks past its own extreme still injects a stop into live
+geometry even though `_select_recipe` will never choose it. The row above this one already says
+that; the bounded number contradicted it, and the bounded number was the wrong one.
 
 Red first: three pins written and shown failing for the stated reason before the guard existed
 (`assert 'PASS' == 'H5_NO_RECIPE'`, a fade offered with `required_stop=5302.25`, a fade offered with
@@ -258,7 +442,7 @@ scripts tests` returns the 2 pre-existing I001 errors in `tests/ai/test_mech_can
 All four taken as recommended.
 
 **Ruling 3, eviction (decision 6): ACCEPT, conditional.** A fade may evict a candidate from
-`offered`. `construction.py:1442-1452` sorts each direction by
+`offered`. `construction.py:1531-1535` sorts each direction by
 `(abs(anchor_price - live_reference), age_seconds, priority)` and keeps 3, so priority (VP_EDGE 3,
 S1 1, ABSORPTION_HELD 4) is only a tie-break and does not protect an S-tier confirmation from a
 nearer fade. The council measured 72 offered-set changes across 12,000 contexts and 1,230 selection
@@ -389,7 +573,7 @@ subtractive. It is small, it is now named, and it is the number to watch first i
 has to be revisited.
 
 The mechanism is not the onset degeneracy the floor removed. `_select_recipe`
-(`construction.py:1685`) sorts on `abs(entry - c.anchor_price)` at `:1705-1711`, and the excursion
+(`construction.py:1771`) sorts on `abs(entry - c.anchor_price)` at `:1791-1797`, and the excursion
 extreme is usually the nearest anchor on the outside-value side. Note that is distance from the
 DECLARED ENTRY, not from live: they coincide here only because `fuzz_eviction._make_ctx` sets
 `entry_price = live`, so this corpus cannot tell the two apart. (H5 checks entry against live
@@ -484,10 +668,12 @@ excursion is a point, not a region, and "outside value" against it is a statemen
 prints. A locked product row, so no new number was calibrated, and it sits well under a normal
 settled value area on all three products (an ES session of 25 evenly spread prints draws 8.5).
 
-The two floors answer different questions and neither subsumes the other. The span floor catches a
-band that has had no time; the width floor catches one that has had no participation. A violent
-reopen can clear the width floor in seconds, and a dark feed can clear the span floor on three
-prints.
+**CORRECTED BY THE COUNCIL, and the correction is at the top of this document.** The sentence that
+stood here said "the span floor catches a band that has had no time; the width floor catches one
+that has had no participation". The second half is false: the width floor is exactly one bin, so it
+means "at least two occupied bins", and width is anti-correlated with participation on a gappy
+profile. What is true is narrower: the span floor catches a band that has had no time, and the width
+floor catches the single-bin band a reset leaves behind. Neither catches three prints in two bins.
 
 **Known consequence, stated not discovered later:** the fade cannot fire in the first eleven minutes
 of a session, nor until the new value area has opened to the product's anchor reach. That is a
@@ -513,7 +699,7 @@ than it was written. **Open, handed to the operator.**
 `RECIPE_VP_EDGE`'s other producer, `VALUE_REJECT_CONFIRMED`, is flag-dead in all three containers, so
 the fade is the only live construction consumer of the settled boundaries. But the degenerate
 boundary itself is still PUBLISHED: it becomes a Tier-C magnet in `_build_catalogue`
-(`construction.py:959-960`), so it remains a target suggestion for every other recipe, and it reaches
+(`construction.py:1019-1020`), so it remains a target suggestion for every other recipe, and it reaches
 the Telegram key-levels formatter (`main.py:301`), the prompt builder and the specialists.
 
 The producer already answers this question for the DEVELOPING value area and not for the settled one:

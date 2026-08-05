@@ -1,8 +1,8 @@
-"""``volume_profile.excursion_started_at`` — the D1 onset producer, spec pins.
+"""``volume_profile.excursion_started_at``, the D1 onset producer, spec pins.
 
 Design authority: ``docs/value-area-trigger-spec.md`` (Q2b: the candidate
 timestamp is the first slot the *per-side* condition of §1 became true) plus the
-build sheet's D1 closure and its two amendments — side-aware state, and CARRY on
+build sheet's D1 closure and its two amendments: side-aware state, and CARRY on
 a price-unknown slot.
 
 Seam: the real ``ContextEngine.build_context``, with the collaborators production
@@ -19,6 +19,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from booksmart.ai.context_engine import ContextEngine
+from booksmart.ai.orchestrator import AIOrchestrator
 from booksmart.core.types import Side, TradeEvent
 from booksmart.indicators.volume_profile.tracker import VolumeProfileTracker
 from booksmart.signals import construction as C
@@ -42,7 +43,7 @@ def _es() -> C.ConstructionParams:
 
 
 class FakeDelta:
-    """``delta_tracker.get_state`` — price leg 1 of the replica."""
+    """``delta_tracker.get_state``, price leg 1 of the replica."""
 
     def __init__(self, price: float | None) -> None:
         self.price = price
@@ -52,7 +53,7 @@ class FakeDelta:
 
 
 class FakeLargeTrades:
-    """``large_trade_tracker.get_state`` — price leg 2 of the replica."""
+    """``large_trade_tracker.get_state``, price leg 2 of the replica."""
 
     def __init__(self, price: float | None) -> None:
         self.price = price
@@ -112,8 +113,8 @@ def _parse(ts: str) -> datetime:
 async def test_volume_profile_dict_minus_the_new_key_is_byte_identical() -> None:
     """D1: the producer may add the key and touch nothing else in the dict.
 
-    The reference is captured straight off the real ``VolumeProfileTracker`` —
-    the dict production publishes at the volume_profile site — before the engine
+    The reference is captured straight off the real ``VolumeProfileTracker``,
+    the dict production publishes at the volume_profile site, before the engine
     ever runs, so it cannot have been shaped by the producer.
     """
     tracker = VolumeProfileTracker(bin_size=0.25)
@@ -316,7 +317,7 @@ async def test_price_unknown_with_no_prior_state_publishes_none() -> None:
 async def test_leg2_large_trade_price_still_stamps_when_leg1_is_unusable(leg1) -> None:
     """P2: the replica is delta.last_price THEN large_trades.last_seen_trade_price.
 
-    ``_as_float`` semantics plus ``> 0`` — a None, a zero, a negative, a string
+    ``_as_float`` semantics plus ``> 0``: a None, a zero, a negative, a string
     and a bool all fall through to leg 2, exactly as ``_resolve_live_reference``
     falls through on the construction side.
     """
@@ -371,7 +372,7 @@ async def test_extreme_is_seeded_at_the_onset_slot() -> None:
 
 @pytest.mark.asyncio
 async def test_above_side_extreme_is_the_running_high() -> None:
-    """Deeper slots raise it; a retrace must NOT lower it — that is the whole point.
+    """Deeper slots raise it; a retrace must NOT lower it; that is the whole point.
 
     Mutation that must go red: publish the live price instead of the running
     max. The retrace assertion is what catches it.
@@ -424,7 +425,7 @@ async def test_reentry_clears_the_extreme_and_a_new_excursion_reseeds_it() -> No
 async def test_side_flip_reseeds_the_extreme_from_the_new_side() -> None:
     """A above->below flip with no inside sample: the old high must not survive.
 
-    Mutation that must go red: carry the extreme across the flip — the below
+    Mutation that must go red: carry the extreme across the flip; the below
     candidate would then anchor at a price above VAH.
     """
     delta = FakeDelta(ABOVE + 6.0)
@@ -498,17 +499,51 @@ async def test_null_value_area_publishes_a_null_extreme() -> None:
 # ── the daily session reset (2026-08-05) ───────────────────────────────────────
 
 
-async def _fade_after_a_reset(*, rebuild_prints: int, rebuild_span_s: float):
+_PRODUCT_ROWS = {
+    "ES": {"tick": 0.25, "level_grid_ticks": 16, "min_t1_ticks": 10,
+           "front_run_ticks": 1, "strong_front_run_ticks": 2, "block_min_size": 2000},
+    "GC": {"tick": 0.10, "level_grid_ticks": 20, "min_t1_ticks": 30,
+           "front_run_ticks": 2, "strong_front_run_ticks": 3, "block_min_size": 20},
+    "NQ": {"tick": 0.25, "level_grid_ticks": 60, "min_t1_ticks": 75,
+           "front_run_ticks": 4, "strong_front_run_ticks": 6, "block_min_size": 50},
+}
+
+
+def _params(product: str) -> C.ConstructionParams:
+    return C.construction_params_for_product(product, **_PRODUCT_ROWS[product])
+
+
+def _production_bin(product: str) -> float:
+    """The bin size ``main.py`` actually builds the tracker with.
+
+    ``main.py:1933`` uses ``VolumeProfileTracker.from_heatmap_config``, and
+    ``tracker.py:77`` is ``bin_size = cluster_ticks * tick_size``. ``main.py:2576``
+    feeds the SAME ``cluster_ticks`` in as ``level_grid_ticks``, which
+    ``construction_params_for_product`` rejects unless it equals
+    ``entry_anchor_max_ticks`` (``construction.py:207``). So the production bin is
+    ES 4.00, GC 2.00, NQ 15.00.
+
+    This helper used to hardcode 0.25, a SIXTEENTH of the production ES bin, which
+    is why the test certifying the maturity fix never exercised the geometry the
+    fix has to hold in. Found by the 2026-08-05 council.
+    """
+    row = _PRODUCT_ROWS[product]
+    return row["level_grid_ticks"] * row["tick"]
+
+
+async def _fade_after_a_reset(*, product: str, rebuild_bins: int, rebuild_span_s: float):
     """Drive one excursion, reset the profile, and re-open on the other side.
 
-    Real ``VolumeProfileTracker``, real ``ContextEngine``, real
-    ``build_construction_menu``. The two knobs describe the REBUILT profile:
-    how many prints drew it and over how much wall clock. Everything else is
-    identical between calls, so they are the only things that can explain a
-    difference in the menu.
+    Real ``VolumeProfileTracker`` at the PRODUCTION bin size, real
+    ``ContextEngine``, real ``build_construction_menu``. The two knobs describe
+    the REBUILT profile: how many distinct bins its prints occupy, and over how
+    much wall clock. Everything else is identical between calls, so they are the
+    only things that can explain a difference in the menu.
     """
     now = datetime.now(timezone.utc)
-    tracker = VolumeProfileTracker(bin_size=0.25)
+    params = _params(product)
+    step = _production_bin(product)
+    tracker = VolumeProfileTracker(bin_size=step)
 
     def feed(price, vol, side, ts):
         tracker.on_trade(TradeEvent(
@@ -516,28 +551,29 @@ async def _fade_after_a_reset(*, rebuild_prints: int, rebuild_span_s: float):
             price=price, volume=vol, side=side,
         ))
 
-    def session(base, count, span_s, ends_at):
-        """``count`` evenly weighted prints in half-point steps up from ``base``,
-        evenly spread across ``span_s`` and finishing at ``ends_at``. Twenty-five
-        of them draw an 8.5-wide value area, which is a normal ES shape and
-        clears every product's width floor; three draw a degenerate one."""
-        for i in range(count):
-            offset = span_s * (i / (count - 1)) if count > 1 else span_s
-            feed(base + 0.5 * i, 50, Side.BUY if i % 2 else Side.SELL,
+    def session(base, bins, span_s, ends_at):
+        """``bins`` evenly weighted prints, one per bin, stepping up from ``base``
+        and evenly spread across ``span_s``. Thirteen bins draw a value area
+        several bins wide, which is a normal shape and clears the width floor;
+        one bin draws the degenerate band a session reset leaves behind."""
+        for i in range(bins):
+            offset = span_s * (i / (bins - 1)) if bins > 1 else span_s
+            feed(base + step * i, 50, Side.BUY if i % 2 else Side.SELL,
                  ends_at - timedelta(seconds=span_s - offset))
 
-    # A full session under the boundary: 25 prints across six hours.
-    session(5290.0, 25, 6 * 3600, now - timedelta(hours=1))
+    # A full session under the boundary: 13 bins across six hours.
+    session(5290.0, 13, 6 * 3600, now - timedelta(hours=1))
 
     settled = tracker.get_state(INSTRUMENT)
     vah = settled["value_area_high"]
-    delta = FakeDelta(vah + 3.0)
+    retrace = 2 * params.entry_live_tolerance_ticks * params.tick
+    delta = FakeDelta(vah + 2 * retrace)
     engine = ContextEngine(delta_tracker=delta, volume_profile_tracker=tracker)
 
     await engine.build_context(INSTRUMENT)          # seeds the extreme at the poke
-    delta.price = vah + 2.0                          # 4 ticks of retrace
+    delta.price = vah + retrace
     before = C.build_construction_menu(
-        await engine.build_context(INSTRUMENT), datetime.now(timezone.utc), _es()
+        await engine.build_context(INSTRUMENT), datetime.now(timezone.utc), params
     )
 
     # ── the 22:00 UTC reset, exactly as ``main.py`` performs it ─────────────
@@ -546,70 +582,134 @@ async def _fade_after_a_reset(*, rebuild_prints: int, rebuild_span_s: float):
     # The new session's prints, starting at the price the market is already at
     # and stepping up from it, so the rebuilt value area lands ABOVE the price
     # the below-side run then opens from.
-    session(vah + 1.50, rebuild_prints, rebuild_span_s, now)
+    session(vah + retrace, rebuild_bins, rebuild_span_s, now)
 
     rebuilt = tracker.get_state(INSTRUMENT)
     # A below-side run: the extreme is the LOW, so it is seeded first and the
     # retrace is price coming back UP off it, still under the rebuilt VAL.
-    delta.price = rebuilt["value_area_low"] - 1.25   # opens the run, seeds the low
+    val = rebuilt["value_area_low"]
+    delta.price = val - 2 * retrace                  # opens the run, seeds the low
     await engine.build_context(INSTRUMENT)
-    delta.price = rebuilt["value_area_low"] - 0.25   # 4 ticks of retrace off it
+    delta.price = val - retrace                      # a clean retrace off it
     after = C.build_construction_menu(
-        await engine.build_context(INSTRUMENT), datetime.now(timezone.utc), _es()
+        await engine.build_context(INSTRUMENT), datetime.now(timezone.utc), params
     )
-    return before, after, rebuilt
+    return before, after, rebuilt, params
 
 
 def _fades(menu):
     return [c for c in menu.candidates if c.scenario == "VALUE_EXCURSION_FADE"]
 
 
+@pytest.mark.parametrize("product", ["ES", "GC", "NQ"])
 @pytest.mark.asyncio
-async def test_the_value_area_rebuilt_after_a_session_reset_proposes_nothing() -> None:
-    """The reset re-anchors "value" under the current price, at three prints.
+async def test_the_value_area_rebuilt_after_a_session_reset_proposes_nothing(product) -> None:
+    """The reset re-anchors "value" under the current price, at a handful of prints.
 
-    Measured before the gate existed: a handful of prints produced a 1.00-wide
-    value area, and the price that had just traded through it read as a
-    below-side excursion at confidence 1.0 (``confidence = 1.0 if width <= 0``,
-    and depth over a near-zero width otherwise). That is a full-confidence fade
-    anchored on a boundary drawn by three trades.
+    Measured before either floor existed: a handful of prints produced a
+    1.00-wide value area, and the price that had just traded through it read as
+    a below-side excursion at confidence 1.0. A full-confidence fade anchored on
+    a boundary drawn by three trades.
 
-    Three arms, because the defect has two independent causes and the first
-    version of this test only closed one of them. The SECOND arm is the one the
-    2026-08-05 review found: three prints spread over 700 seconds clear the
-    elapsed floor while drawing exactly the same degenerate band, so an
-    elapsed-only gate lets the defect straight back through. That arm was this
-    test's positive control until the review showed the control was itself an
-    instance of what the test claims to stop.
+    Three arms, each isolating ONE thing, all at the production bin size:
 
-    The real control is arm three: the SAME sequence with the rebuilt profile
-    drawn by a full session's prints. It proposes. So the decline is the
-    profile's maturity and not the reset, the side flip, the retrace or the
-    geometry.
+    1. Wide enough, too young. Thirteen bins over 120 seconds: the width floor
+       is satisfied and only the span floor can decline it.
+    2. Old enough, one bin. A six-hour span across a single bin: the span floor
+       is satisfied and only the width floor can decline it.
+    3. A genuinely rebuilt session, thirteen bins over six hours. It proposes.
+
+    Arm 2 used to be three prints spread over 700 seconds, asserted to decline.
+    At the test grid of 0.25 that was true; at the production ES bin of 4.00
+    those same prints straddle TWO bins, clear both floors and are OFFERED. The
+    test certifying the fix was the one place the fix did not hold. See
+    ``test_two_occupied_bins_reach_the_live_stop_seam`` in the construction
+    suite, which pins that gap where it is honest about being one.
     """
-    before, young, rebuilt = await _fade_after_a_reset(
-        rebuild_prints=3, rebuild_span_s=120.0,
+    before, young, rebuilt, params = await _fade_after_a_reset(
+        product=product, rebuild_bins=13, rebuild_span_s=120.0,
     )
+    floor = params.entry_anchor_max_ticks * params.tick
 
     # Control 1: the trigger was working before the reset.
     assert _fades(before)
-    # Control 2: the rebuilt value area really is the degenerate shape.
-    assert rebuilt["value_area_high"] - rebuilt["value_area_low"] <= 1.0
+    # Control 2: the young band is WIDE, so only the span floor can be declining.
+    assert rebuilt["value_area_high"] - rebuilt["value_area_low"] >= floor
     assert young.status == "MENU_OK"
     assert _fades(young) == []
 
-    # Arm 2: the elapsed floor is satisfied and the band is still three prints.
-    _, aged, aged_rebuilt = await _fade_after_a_reset(
-        rebuild_prints=3, rebuild_span_s=700.0,
+    # Arm 2: six hours of span across a single bin. Only the width floor bites.
+    _, thin, thin_rebuilt, _ = await _fade_after_a_reset(
+        product=product, rebuild_bins=1, rebuild_span_s=6 * 3600,
     )
-    assert aged_rebuilt["value_area_high"] - aged_rebuilt["value_area_low"] <= 1.0
-    assert aged.status == "MENU_OK"
-    assert _fades(aged) == []
+    assert thin_rebuilt["value_area_high"] - thin_rebuilt["value_area_low"] < floor
+    assert thin.status == "MENU_OK"
+    assert _fades(thin) == []
 
-    # Arm 3: a genuinely rebuilt session. This is the positive control.
-    _, mature, mature_rebuilt = await _fade_after_a_reset(
-        rebuild_prints=25, rebuild_span_s=6 * 3600,
+    # Arm 3: a genuinely rebuilt session. This is the positive control, and it
+    # is a real one: thirteen occupied bins, not three prints with a long gap.
+    _, mature, mature_rebuilt, _ = await _fade_after_a_reset(
+        product=product, rebuild_bins=13, rebuild_span_s=6 * 3600,
     )
-    width = mature_rebuilt["value_area_high"] - mature_rebuilt["value_area_low"]
-    assert width >= _es().entry_anchor_max_ticks * _es().tick
+    assert mature_rebuilt["value_area_high"] - mature_rebuilt["value_area_low"] >= floor
     assert [c.scenario for c in _fades(mature)] == ["VALUE_EXCURSION_FADE"]
+
+
+@pytest.mark.asyncio
+async def test_two_occupied_bins_reach_the_live_stop_seam() -> None:
+    """KNOWN GAP, recorded executably. This test asserts a DEFECT still exists.
+
+    The width floor is ``entry_anchor_max_ticks * tick``, and that is exactly one
+    volume-profile bin: ``construction_params_for_product`` raises unless
+    ``level_grid_ticks == entry_anchor_max_ticks`` (``construction.py:207``),
+    ``main.py:2576`` passes ``cluster_ticks`` in as ``level_grid_ticks``, and
+    ``tracker.py:77`` builds the profile with ``cluster_ticks * tick_size``. So
+    the floor says "at least two occupied bins" and nothing about participation.
+
+    Three one-lot prints landing in two adjacent bins therefore clear BOTH floors
+    and hand a live ``required_stop`` to ``plan_trade_geometry``, where recipe
+    stops outrank every structural and ATR stop. Found by the 2026-08-05 council
+    after the width floor shipped; reproduced here through the real tracker,
+    engine, menu and orchestrator.
+
+    Closing it needs a participation quantity the producer does not publish
+    (occupied-bin count or print count per value area; ``total_volume`` alone
+    cannot separate this from a genuinely tight two-bin band carrying 8,000
+    contracts). That is a ``tracker.py`` change plus a calibration on live data,
+    and it is an OPERATOR DECISION written up in
+    ``tasks/va-trigger-state-2026-08-05.md``.
+
+    WHEN THAT DECISION LANDS THIS TEST MUST GO RED. That is the point of it: it
+    is a characterization pin, not an endorsement, and its failure is the signal
+    to update the record rather than to weaken the guard.
+    """
+    params = _params("ES")
+    step = _production_bin("ES")
+    assert step == params.entry_anchor_max_ticks * params.tick == 4.0
+
+    now = datetime.now(timezone.utc)
+    tracker = VolumeProfileTracker(bin_size=step)
+    for i, price in enumerate((5300.0, 5302.0, 5304.0)):     # two bins, one lot each
+        tracker.on_trade(TradeEvent(
+            instrument=INSTRUMENT, exchange_timestamp=now - timedelta(seconds=700 - i * 350),
+            price=price, volume=1, side=Side.BUY if i % 2 else Side.SELL,
+        ))
+
+    state = tracker.get_state(INSTRUMENT)
+    val, vah = state["value_area_low"], state["value_area_high"]
+    assert vah - val == step            # exactly one bin wide: the floor is met, barely
+    assert state["total_volume"] == 3   # ... on three contracts
+
+    delta = FakeDelta(val - 3 * params.tick)
+    engine = ContextEngine(delta_tracker=delta, volume_profile_tracker=tracker)
+    await engine.build_context(INSTRUMENT)              # seeds the extreme at the low
+    delta.price = val - params.tick                    # retrace back up off it
+    ctx = await engine.build_context(INSTRUMENT)
+
+    menu = C.build_construction_menu(ctx, datetime.now(timezone.utc), params)
+    fades = _fades(menu)
+    assert len(fades) == 1, "the gap has closed; update the record and delete this test"
+    assert fades[0].required_stop is not None
+
+    stops = AIOrchestrator._recipe_stops(None, ctx, "LONG", params)
+    assert fades[0].required_stop in stops, "the degenerate stop reaches the live seam"

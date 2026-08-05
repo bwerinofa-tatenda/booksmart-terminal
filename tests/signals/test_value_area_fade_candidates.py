@@ -1,4 +1,4 @@
-"""Value-area excursion fade candidate source — spec pins (sprint 1, raw condition).
+"""Value-area excursion fade candidate source, spec pins (sprint 1, raw condition).
 
 Design authority is ``docs/value-area-trigger-spec.md``; every expected value here
 is worked out by hand from the spec's own numbers (§1's condition table, §3.2's
@@ -21,7 +21,7 @@ from booksmart.signals import geometry as G
 NOW = datetime(2026, 8, 3, 15, 0, 0, tzinfo=timezone.utc)
 
 # Hand-picked ES geometry. Value area [5290.0, 5300.0]; a poke to 5302.0 is
-# 8 ticks (0.25 each) beyond VAH — deeper than the 1-tick topology slop, which
+# 8 ticks (0.25 each) beyond VAH, deeper than the 1-tick topology slop, which
 # is the case Q1 says the VA boundary cannot anchor.
 VAH = 5300.0
 VAL = 5290.0
@@ -172,7 +172,7 @@ def _fade(menu: C.ConstructionMenu) -> list:
 # high for a SHORT), "so required_stop lands beyond the poke, not beyond the
 # boundary". Closed 2026-08-05 by the producer-side ``excursion_extreme`` key;
 # ``session_high``/``session_low`` are NOT that quantity (session-scoped,
-# cleared at ``reset_session`` — ``volume_profile/tracker.py:143,160``), so the
+# cleared at ``reset_session``, ``volume_profile/tracker.py:143,160``), so the
 # fixtures below set the extreme to a number no session field would supply.
 #
 # Every fixture here keeps the live price and the excursion extreme deliberately
@@ -208,7 +208,7 @@ def test_shallow_excursion_anchored_at_its_extreme_passes_entry_topology() -> No
     A SHORT clears ``H5_ENTRY_TOPOLOGY`` only when entry <= anchor + 1 tick. The
     extreme is above the entry, so it clears; the VA boundary (5300.0, below the
     5302.0 entry by 8 ticks) is the case Q1 says cannot anchor. Extreme chosen
-    inside the 16-tick ES anchor reach so selection is reached at all — see the
+    inside the 16-tick ES anchor reach so selection is reached at all; see the
     retrace pin below for what happens when it is not.
     """
     near_extreme = 5304.0  # 8 ticks above the entry, within the 16-tick reach
@@ -821,7 +821,7 @@ def test_vah_excursion_is_short_with_empty_role() -> None:
     """§1: price > VAH proposes SHORT. Direction is set directly; role stays ''.
 
     ``_direction_from_role`` understands only support/resistance and returns
-    None for '' — routing through it silently drops the candidate.
+    None for '': routing through it silently drops the candidate.
     """
     menu = C.build_construction_menu(_ctx(live=POKE_ABOVE), NOW, _es())
     cand = _fade(menu)[0]
