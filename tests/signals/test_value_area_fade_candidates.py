@@ -16,6 +16,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from booksmart.signals import construction as C
+from booksmart.signals import geometry as G
 
 NOW = datetime(2026, 8, 3, 15, 0, 0, tzinfo=timezone.utc)
 
@@ -53,6 +54,24 @@ def _es() -> C.ConstructionParams:
     )
 
 
+def _gc() -> C.ConstructionParams:
+    """The GC params, for the pins that must not read as an ES constant."""
+    return C.construction_params_for_product(
+        "GC", tick=0.10, level_grid_ticks=20, min_t1_ticks=30,
+        front_run_ticks=2, strong_front_run_ticks=3, block_min_size=20,
+    )
+
+
+def _nq() -> C.ConstructionParams:
+    """The NQ params. Its floor is 12 ticks, so it is the row that kills a
+    hardcoded ES tolerance that GC cannot: 2 ES ticks and 5 GC ticks are the
+    same 0.50 in price, and 12 NQ ticks are not."""
+    return C.construction_params_for_product(
+        "NQ", tick=0.25, level_grid_ticks=60, min_t1_ticks=75,
+        front_run_ticks=4, strong_front_run_ticks=6, block_min_size=50,
+    )
+
+
 def _ctx(
     *,
     live: float,
@@ -65,6 +84,7 @@ def _ctx(
     side: object = _UNSET,
     session_high: float | None = None,
     session_low: float | None = None,
+    tick_sources_dark: bool = False,
     extra: dict | None = None,
 ) -> dict:
     if extreme_key and extreme is _UNSET:
@@ -116,7 +136,14 @@ def _ctx(
         else:
             side = None
     vp["excursion_side"] = side
-    ctx = {"delta": {"last_price": live}, "volume_profile": vp}
+    # ``tick_sources_dark`` drops leg 1 and leg 2 of ``_resolve_live_reference``
+    # so the caller's ``heatmap_key_levels`` resolve the live price instead. That
+    # is the real dark-tick slot, not a simulated one: it is 26 to 32% of ES/NQ
+    # slots, and it is the only state in which the live reference can sit past a
+    # carried extreme.
+    ctx: dict = {"volume_profile": vp}
+    if not tick_sources_dark:
+        ctx["delta"] = {"last_price": live}
     if extra:
         ctx.update(extra)
     return ctx
@@ -343,8 +370,17 @@ def test_absent_or_unusable_side_proposes_nothing(side) -> None:
 def test_extreme_not_beyond_its_boundary_proposes_nothing(extreme) -> None:
     """A settled VA can move underneath a carried extreme. Fail closed, per Q6.
 
-    Mutation that must go red: drop the ``beyond`` guard — the candidate then
-    anchors inside value and proposes a SHORT with the stop on the wrong side.
+    This behaviour is now carried by the retrace floor, not by a separate
+    ``beyond`` check. The 2026-08-05 council showed that deleting the dedicated
+    guard left every test green, and the proof is short: the direction requires
+    the live reference to be outside value, and the floor requires the anchor to
+    be a further ``entry_live_tolerance_ticks`` out, so an admitted anchor cannot
+    be inside value. The guard was removed rather than left as an inert branch
+    with a mutation claim that did not hold. The behaviour it named still has to
+    hold, which is what this test is for.
+
+    Mutation that must go red: drop the retrace floor. Both parameters then
+    anchor inside value and propose a SHORT with the stop on the wrong side.
     """
     menu = C.build_construction_menu(
         _ctx(live=POKE_ABOVE, extreme=extreme), NOW, _es()
@@ -420,7 +456,7 @@ def test_the_void_segment_runs_from_where_the_trade_lives_not_from_the_extreme()
     Geometry by hand: live 5305.0 (a shallow retrace, so the entry clears both
     ES's 16-tick anchor reach and its entry-live tolerance), Q1 anchor 5308.0,
     declared entry 5305.0, declared stop 5306.0. HVN peaks 5306.5 / 5307.5 bound
-    an LVN at 5307.0, so the void interval is (5306.5, 5307.5) — entirely ABOVE
+    an LVN at 5307.0, so the void interval is (5306.5, 5307.5), entirely ABOVE
     the stop, and therefore on a stretch price never covers going from 5305.0 to
     5306.0. Anchored at the extreme the segment is [5306.0, 5308.0] and swallows
     it; anchored where the trade lives it is [5305.0, 5306.0] and does not.
@@ -529,7 +565,9 @@ def test_a_carried_extreme_the_price_has_already_passed_proposes_nothing() -> No
     dark, ``context_engine.py:437`` carries the prior extreme untouched while
     ``_resolve_live_reference`` still resolves its heatmap leg, which can sit past
     that extreme. This ctx is that published state, not a state the producer
-    would reach with a live tape.
+    would reach with a live tape: both tick legs are ABSENT here and the price
+    comes off the heatmap leg, asserted below, because a fixture that quietly
+    supplies ``delta.last_price`` would never enter the branch it names.
 
     The stop it yields is not merely tight, it is inverted: a SHORT at 5303.0
     stopped at 5302.75, which is BELOW its own entry. Unlike the onset sample
@@ -544,7 +582,17 @@ def test_a_carried_extreme_the_price_has_already_passed_proposes_nothing() -> No
     live, carried = 5303.0, 5302.50
     assert abs(carried - live) == _es().entry_live_tolerance_ticks * 0.25
 
-    menu = C.build_construction_menu(_ctx(live=live, extreme=carried), NOW, _es())
+    # 4 ticks below a level zone of 5304.0 is 5303.0, resolved by leg 3 alone.
+    ctx = _ctx(
+        live=live, extreme=carried, tick_sources_dark=True,
+        extra={"heatmap_key_levels": [
+            {"price_zone": 5304.0, "distance_ticks": 4, "above_price": True},
+        ]},
+    )
+    assert "delta" not in ctx and "large_trades" not in ctx
+
+    menu = C.build_construction_menu(ctx, NOW, _es())
+    assert menu.live_reference == live      # control: leg 3 really did resolve it
     assert _fade(menu) == []
     assert [c for c in menu.offered if c.scenario == "VALUE_EXCURSION_FADE"] == []
 
@@ -566,6 +614,87 @@ def test_the_carried_extreme_pin_has_a_long_mirror_below_val() -> None:
     menu = C.build_construction_menu(_ctx(live=live, extreme=carried), NOW, _es())
     assert _fade(menu) == []
     assert [c for c in menu.offered if c.scenario == "VALUE_EXCURSION_FADE"] == []
+
+
+@pytest.mark.parametrize(
+    "factory, product", [(_es, "ES"), (_gc, "GC"), (_nq, "NQ")], ids=["ES", "GC", "NQ"]
+)
+def test_the_floor_is_the_product_row_not_an_es_constant(factory, product) -> None:
+    """The same pin on all three rows, because ES alone cannot hold it.
+
+    The 2026-08-05 council mutated the floor to a hardcoded ES value two ways and
+    both survived every owned test, since every fixture in this file was ES. The
+    two rows are needed together: GC kills ``2 * params.tick`` (0.20 there, not
+    0.50) and NQ kills the literal 0.50 (its floor is 3.00). GC alone cannot kill
+    the literal, because 2 ES ticks and 5 GC ticks are the same 0.50 in price.
+
+    Values by hand from the LOCKED table: floors 2 / 5 / 12 ticks, buffers 1 / 2
+    / 4 ticks, ticks 0.25 / 0.10 / 0.25.
+
+    Mutation that must go red: any floor that is not this product's own row.
+    """
+    params = factory()
+    floor, buffer, tick = (
+        params.entry_live_tolerance_ticks, params.stop_buffer_ticks, params.tick,
+    )
+    assert (floor, buffer, tick) == {
+        "ES": (2, 1, 0.25), "GC": (5, 2, 0.10), "NQ": (12, 4, 0.25),
+    }[product]
+
+    short_of_floor = C.build_construction_menu(
+        _ctx(live=POKE_ABOVE, extreme=POKE_ABOVE + (floor - 1) * tick), NOW, params,
+    )
+    assert _fade(short_of_floor) == []
+
+    at_floor = C.build_construction_menu(
+        _ctx(live=POKE_ABOVE, extreme=POKE_ABOVE + floor * tick), NOW, params,
+    )
+    cand = _fade(at_floor)[0]
+    assert cand.anchor_price == pytest.approx(POKE_ABOVE + floor * tick)
+    assert cand.required_stop == pytest.approx(POKE_ABOVE + (floor + buffer) * tick)
+
+
+def test_the_floor_reaches_the_emitted_stop_through_plan_trade_geometry() -> None:
+    """The layer the blocker actually lived at, pinned rather than only measured.
+
+    ``orchestrator._recipe_stops`` reads ``required_stop`` off every OFFERED
+    candidate and hands the list to ``plan_trade_geometry``, which ranks recipe
+    stops ahead of all structural and ATR stops. Every other test in this file
+    stops at the construction seam, so nothing held the emitted number.
+
+    Two states, one fixture apart. At the floor the fade owns the emitted stop
+    and it is 3 ticks from entry, not 1. At the extreme there is no fade, so
+    there is no recipe stop at all, and with neither structure nor ATR the
+    geometry declines the signal outright. Declining is the consequence the
+    2026-08-05 record names: the degenerate stop is not replaced by a better
+    one, it is replaced by nothing.
+
+    ``cap_exceeded`` is True because 3 ticks breaches the ES LOW cap of 2. That
+    is recorded, not enforced (ruling 4), and it is the honest cost of the floor.
+    """
+    params = _es()
+    at_floor = C.build_construction_menu(
+        _ctx(live=POKE_ABOVE, extreme=POKE_ABOVE + 0.50), NOW, params,
+    )
+    plan = G.plan_trade_geometry(
+        direction="SHORT", entry=POKE_ABOVE, tier="LOW", params=params,
+        recipe_stops=[c.required_stop for c in at_floor.offered
+                      if c.required_stop is not None],
+    )
+    assert plan is not None
+    assert plan.stop_source == G.STOP_SOURCE_RECIPE
+    assert plan.stop_loss == 5302.75
+    assert plan.risk_ticks == 3.0
+    assert plan.cap_exceeded is True
+
+    at_extreme = C.build_construction_menu(
+        _ctx(live=POKE_ABOVE, extreme=POKE_ABOVE), NOW, params,
+    )
+    assert [c.required_stop for c in at_extreme.offered] == []
+    assert G.plan_trade_geometry(
+        direction="SHORT", entry=POKE_ABOVE, tier="LOW", params=params,
+        recipe_stops=[],
+    ) is None
 
 
 # ── freshness (Q2b) ──────────────────────────────────────────────────────────

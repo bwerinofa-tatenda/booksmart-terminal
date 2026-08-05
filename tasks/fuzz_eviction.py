@@ -216,10 +216,16 @@ def run(arm: str, mod) -> dict:
         live = ctx["delta"]["last_price"]
         sel_a = mod.assess_construction(signal, with_fade, live, params, require_declaration=False)
         sel_b = mod.assess_construction(signal, without, live, params, require_declaration=False)
-        if sel_a.selected_recipe_id != sel_b.selected_recipe_id:
+        # Identity is (recipe_id, scenario, origin), NOT recipe_id alone: the fade
+        # and VALUE_REJECT_CONFIRMED both resolve to RECIPE_VP_EDGE, so comparing
+        # the recipe id hides every swap between them. Found by the 2026-08-05
+        # council; on this corpus it hid 212 of 2,441 selection changes.
+        ident_a = (sel_a.selected_recipe_id, sel_a.selected_scenario, sel_a.selected_origin)
+        ident_b = (sel_b.selected_recipe_id, sel_b.selected_scenario, sel_b.selected_origin)
+        if ident_a != ident_b:
             stats["selection_changes"] += 1
-            selection_to[sel_a.selected_recipe_id or "NONE"] += 1
-            selection_from[sel_b.selected_recipe_id or "NONE"] += 1
+            selection_to[sel_a.selected_scenario or "NONE"] += 1
+            selection_from[sel_b.selected_scenario or "NONE"] += 1
         if sel_a.recipe_status == "PASS" and sel_a.selected_scenario == "VALUE_EXCURSION_FADE":
             stats["fade_selected"] += 1
 

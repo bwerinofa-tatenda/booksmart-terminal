@@ -317,47 +317,61 @@ Consequence for item 4: `context_payload` capture being dark since 2026-07-30 14
 only "blocks A4". It is now the prerequisite for measuring the guard forward, since no history can
 measure it backward.
 
+
 ## Ruling 3's condition discharged: eviction and selection re-measured at the fixed state
 
-Harness: `tasks/fuzz_eviction.py` (`python tasks/fuzz_eviction.py`), 12,000 generated ES contexts, one corpus, two arms. The
-`prefix` arm loads a copy of `construction.py` with the two guard lines removed; the `fixed` arm
-loads the committed module. Within each arm every context is built twice, once with the fade source
-live and once with the three excursion keys stripped, so the difference between those two menus is
-the fade's own effect. Contexts carry all three candidate sources (level_reaction last_confirmation
-and tracked rows, absorption_at_levels rows, the fade) plus ranked heatmap targets, and selection is
-resolved through the real `assess_construction`.
+Harness: `tasks/fuzz_eviction.py` (`python tasks/fuzz_eviction.py`), 12,000 generated ES contexts,
+one corpus, two arms. The `prefix` arm loads a copy of `construction.py` with the two retrace-floor
+lines removed; the `fixed` arm loads the committed module. Within each arm every context is built
+twice, once with the fade source live and once with the three excursion keys stripped, so the
+difference between those two menus is the fade's own effect. Contexts carry all three candidate
+sources (level_reaction last_confirmation and tracked rows, absorption_at_levels rows, the fade)
+plus ranked heatmap targets, and selection is resolved through the real `assess_construction`.
 
-| | prefix (guard removed) | fixed (committed) | change |
+| | prefix (floor removed) | fixed (committed) | change |
 |---|---|---|---|
 | fade is a candidate | 6,806 (56.7%) | 4,872 (40.6%) | -28% |
 | fade reaches `offered` | 6,767 (56.4%) | 4,833 (40.3%) | -29% |
-| fade is SELECTED | 2,239 (18.7%) | 1,232 (10.3%) | -45% |
+| fade is SELECTED and PASSes | 2,239 (18.7%) | 1,232 (10.3%) | -45% |
 | a candidate is EVICTED from `offered` | 174 (1.45%) | 112 (0.93%) | -36% |
-| H5 selection CHANGES because of the fade | 3,899 (32.5%) | 2,229 (18.6%) | -43% |
+| H5 selection CHANGES because of the fade | 4,323 (36.0%) | 2,441 (20.3%) | -44% |
 
-Displaced from `offered` at the fixed state: ABSORPTION_HELD 36, ABSORPTION_BROKEN 32, S1 10, S2 7,
-S3 9, VALUE_REJECT 18.
+Displaced from `offered` at the fixed state: ABSORPTION_HELD 36, ABSORPTION_BROKEN 32,
+VALUE_REJECT 18, S1 10, S3 9, S2 7.
 
 Selection changes at the fixed state, by what the fade replaced: NONE 1,491, ABSORPTION_BROKEN 240,
-ABSORPTION_HELD 233, S1 115, S3 88, S2 62. Every change is TO the fade, never away from it.
+ABSORPTION_HELD 233, VALUE_REJECT_CONFIRMED 212, S1 115, S3 88, S2 62. All 2,441 changes are TO the
+fade, none away from it.
+
+**The first version of this table undercounted, and the correction is the council's.** Selection
+identity was compared on `selected_recipe_id` alone. The fade and VALUE_REJECT_CONFIRMED both
+resolve to `RECIPE_VP_EDGE`, so every swap between those two read as "no change": 212 of 2,441 at
+the fixed state, 424 of 4,323 at the prefix arm. Identity is now
+`(recipe_id, scenario, origin)`. The numbers above are the corrected run; the figures previously
+recorded here (18.6% selection changes, 6.2% displacement) were wrong and are superseded.
 
 **Reading, stated with its limits.** The absolute rates are corpus artifacts: the generator draws
-retrace from a discrete set weighted toward the small values the guard removes, which both inflates
-the fade's share and flatters the guard's effect. The **ratios between arms** are the trustworthy
+retrace from a discrete set weighted toward the small values the floor removes, which both inflates
+the fade's share and flatters the floor's effect. The **ratios between arms** are the trustworthy
 part, since both arms see the identical corpus. Cross-check that the harness is measuring what it
 claims: 28.6% of the retrace draws sit below the ES 2-tick floor, and 56.7% x (1 - 0.286) = 40.5%,
 which is the observed 40.6% fade-candidate rate at the fixed state.
 
-**Against ruling 3's own test, eviction is not material.** 0.93% of contexts, and 112 of 4,833
-contexts where the fade is offered (2.3%). The successor option, sorting `offered` by
+**Eviction is not material RELATIVE to the arm it is compared against.** The floor cuts eviction
+contexts by 36%, and at the fixed state eviction touches 112 of the 4,833 contexts where the fade is
+offered. The absolute 0.93% is a corpus artifact and is not the reason: the reason is that the
+`offered` cap only binds when a direction already holds three candidates, which this corpus produces
+rarely and the ratio shows the floor makes rarer still. The successor option, sorting `offered` by
 `(priority, distance, age)`, is NOT promoted.
 
 **Council MAJOR 2 is reduced, not retired, and this is the number the council should see.** The fade
-still changes H5 selection in 18.6% of contexts, down from 32.5%, and every change is to the fade.
-Two thirds of those (1,491 of 2,229) replace NONE, which is genuinely additive: no recipe would have
-been selected at all. The remaining third (738, i.e. 6.2% of all contexts) displaces a recipe that
-would otherwise have been selected. The mechanism is not the onset degeneracy the guard removed, it
-is that `_h5_select` ranks by distance from live and the excursion extreme is usually the nearest
+still changes H5 selection in 20.3% of contexts, down from 36.0%, and every change is to the fade.
+Sixty-one percent of those (1,491 of 2,441) replace NONE, which is genuinely additive: no recipe
+would have been selected at all. The other 950 (7.9% of all contexts) displace a recipe that would
+otherwise have been selected. Of all 2,441 changed selections, 1,232 also reach `recipe_status
+PASS`; the rest change which candidate H5 picked without that pick passing, so 7.9% is the ceiling
+on displacement, not the emitted rate. The mechanism is not the onset degeneracy the floor removed,
+it is that `_h5_select` ranks by distance from live and the excursion extreme is usually the nearest
 anchor on the outside-value side. That is the same distance doctrine ruling 3 accepted for
-`offered`, so it is ruled, but it is ruled on a 6.2% displacement rate rather than on the
-"shadow-only, additive" premise the build sheet claimed.
+`offered`, so it is ruled, but it is ruled on a measured 7.9% displacement ceiling rather than on
+the "shadow-only, additive" premise the build sheet claimed.

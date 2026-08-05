@@ -728,9 +728,8 @@ def _collect_value_edge_candidates(
     Q1: ``anchor_price`` and ``stop_reference`` are the excursion extreme, not
     the live reference, so ``required_stop`` lands beyond the poke rather than a
     tick beyond the entry. The extreme is the producer's ``excursion_extreme``
-    (D1's second key) and gets the onset's fail-closed treatment — absent, null
-    or no longer beyond its own boundary (a settled VA can move underneath a
-    carried extreme) proposes nothing.
+    (D1's second key) and gets the onset's fail-closed treatment: absent or null
+    proposes nothing.
 
     The extreme must ALSO be somewhere price has left. The producer stamps it at
     the reference price itself on onset and on every sample that extends the run,
@@ -738,7 +737,11 @@ def _collect_value_edge_candidates(
     entry, so a retrace shorter than ``entry_live_tolerance_ticks`` (H5's
     same-place quantum, ES 2 / GC 5 / NQ 12) proposes nothing. Signed, so a
     carried extreme the live reference has already passed declines rather than
-    reading as a healthy retrace.
+    reading as a healthy retrace. That floor subsumes the separate "is the
+    extreme still beyond its own boundary" check this function used to carry: the
+    direction already requires the live reference to be outside value, so an
+    anchor a full tolerance further out cannot be inside it. A settled VA moving
+    underneath a carried extreme still proposes nothing, by the floor.
 
     Known consequence, measured not assumed: that floor sits ABOVE the deepest
     retrace whose recipe stop still fits ``low_risk_cap_ticks`` (retrace + buffer
@@ -781,9 +784,6 @@ def _collect_value_edge_candidates(
     # extreme and an above-side poke high satisfies "below VAL" for a LONG.
     if vp.get("excursion_side") != ("above" if direction == "SHORT" else "below"):
         return
-    beyond = anchor > vah if direction == "SHORT" else anchor < val
-    if not beyond:
-        return  # extreme no longer beyond its boundary: propose nothing
     # The extreme must be somewhere price has LEFT. The producer sets it to the
     # reference price itself at onset and on every sample that extends the run
     # (``context_engine.py:443``/``:445``), where a stop one buffer beyond it is
@@ -1828,6 +1828,14 @@ def _p3(
     # ``required`` = the basic boundary extended outward through every known
     # intersected void interval.
     required = _away(selected.direction, selected.stop_reference, params.stop_buffer_ticks, params.tick)
+    # Recorded rather than tested (2026-08-05 council found no test pins this
+    # argument): for a Q1 fade ``entry_reference`` is the live reference and
+    # ``stop_reference`` is the excursion extreme, so scanning from the live
+    # reference rather than from the anchor lengthens the segment by the retrace.
+    # Every interval that lengthening adds sits inside it, so for a SHORT it has
+    # ``upper <= stop_reference`` and therefore ``upper + buffer <= required``
+    # already, and the ``max`` below cannot move; mirrored for a LONG. The wider
+    # scan is inert here, which is why no test can pin the choice.
     _, intervals = _assess_void(
         selected.entry_reference, stop, selected.direction,
         menu.void_peaks, menu.void_lvns, params,
