@@ -69,8 +69,14 @@ lives.**
   printed to a precision 31 trading days cannot support.
 - **What a random entry achieves.** 42% at 1R, resolved by which barrier price touched first. This
   is the bar (Part 8, C-055).
-- **Gold responds to 08:30 ET releases at 1.94× while ES manages 0.64×**. A real per-product
-  difference (Part 3).
+- **Gold reacts to the 08:30 ET releases and the index products barely do.** On movement, which is
+  what you are paid from, gold's 08:30 quarter hour runs 1.47× a normal bar against ES at 1.23×. On
+  volume the gap looks far wider, 1.93× against 0.68×, and the earlier version of this line quoted
+  only that (Part 3, C-034). Rebuilt 2026-08-05 on front-month data, which barely moved it.
+- **Every product has a settlement minute, and it is the biggest minute of its day.** ES and NQ at
+  15:59 to 16:00 ET, gold at 13:29 to 13:30. ES trades 63× a normal minute there and travels only
+  5.2×, so it is size without opportunity, and it is where a resting stop is most exposed for reasons
+  unrelated to your idea (Part 3, C-085).
 
 - **What crossing the spread costs, by hour.** ES is one tick nearly always, day or night: but the
   size waiting at the best price falls from about 44 contracts to about 9 overnight. **NQ is never a

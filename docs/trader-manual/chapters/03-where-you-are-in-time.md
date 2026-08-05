@@ -34,6 +34,17 @@ different price. And it is a useful check on your own charts: if your platform d
 activity at 17:00 ET, its clock is set wrong, and every time-based conclusion you draw from it will
 be shifted.
 
+**The reopen deserves its own warning, and it is a gold warning above all.** The first minute back,
+18:00 to 18:01 ET, is **gold's widest minute of the entire day**: it travels about four and a half
+times a normal minute. And it does that on **less than three times normal volume**, which is very
+little for a move that size. An hour of accumulated news is repricing against an almost empty book.
+
+That combination is the worst one for you. The price moves a long way, so a stop can easily be
+reached, and there is almost nobody there, so the price you actually get can be far from the price
+you asked for. **Do not plan an entry into the reopen, and do not leave a stop sitting where one
+unusually wide minute on thin trade can reach it.** If you are holding gold through the break, the
+distance you need is the distance a reopen can travel, not the distance a normal minute can.
+
 ---
 
 ## 3.3 Where the movement actually is
@@ -315,12 +326,47 @@ than they move the index products.
 
 **09:30 ET.** Equity markets open. The single most reliable increase in activity in the day.
 
-**13:30 ET.** Gold settlement. Prices around here are used as reference by people who are not trading
-directionally, which makes the behaviour different from the rest of the afternoon.
+**13:30 ET.** Gold settlement, and it is much larger than its description here used to suggest. The
+single minute before it trades **more than nine times a normal gold minute**, the biggest minute of
+gold's day. Prices around here are used as reference by people who are not trading directionally,
+which makes the behaviour different from the rest of the afternoon.
 
 **14:00 ET.** Central bank announcements, on the days they happen.
 
-**16:00 ET.** Equity close. Note that the futures keep trading for another hour.
+**16:00 ET.** Equity close, and the settlement that comes just before it. See below, because the
+timing here catches people out.
+
+### The settlement minute
+
+Every one of the three products has one, and it is the largest volume minute of that product's day.
+The exchange decides the official daily price from trades in the last thirty seconds before a fixed
+time, so an enormous amount of business is compressed into a single minute.
+
+| product | the minute | how much trades | how far price travels |
+|---|---|---|---|
+| ES | 15:59 to 16:00 ET | **63×** a normal minute | 5.2× a normal minute |
+| NQ | 15:59 to 16:00 ET | **24×** | 3.5× |
+| gold | 13:29 to 13:30 ET | **9×** | 1.7× |
+
+**This is not an average pulled up by a few wild days.** On ES, the quietest of the days measured
+still traded more than thirty seven thousand contracts in that one minute. There is no day without
+it.
+
+**Three things follow, and none of them is a direction.**
+
+**The timing is the part people get wrong.** The busy quarter hour is the one that **ends** at 16:00,
+not the one that starts there. Arrive at 16:00 and you have missed it: the quarter hour after the
+close carries about a third of the business of the quarter hour before it.
+
+**Size without movement is not opportunity.** ES trades sixty three times a normal minute to travel
+about five times a normal minute's distance. Per contract changing hands, that is roughly one twelfth
+of the value a normal minute gives you. It is a transfer of position between large participants, not
+a move you can join.
+
+**Your stop is the real exposure.** A stop resting inside that minute's range is far more likely to
+be taken out there than anywhere else in the day, and for a reason that has nothing to do with
+whether your idea was right. Either be flat before it, or place the stop outside the reach of a
+minute that moves five times normal.
 
 The rule for all of them is the same. **Either be in position before the event with a plan for both
 directions, or be flat and wait.** Entering during one of these is not trading a structure. It is
