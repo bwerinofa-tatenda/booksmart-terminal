@@ -319,7 +319,7 @@ measure it backward.
 
 ## Ruling 3's condition discharged: eviction and selection re-measured at the fixed state
 
-Harness: `scratchpad/fuzz_eviction.py`, 12,000 generated ES contexts, one corpus, two arms. The
+Harness: `tasks/fuzz_eviction.py` (`python tasks/fuzz_eviction.py`), 12,000 generated ES contexts, one corpus, two arms. The
 `prefix` arm loads a copy of `construction.py` with the two guard lines removed; the `fixed` arm
 loads the committed module. Within each arm every context is built twice, once with the fade source
 live and once with the three excursion keys stripped, so the difference between those two menus is
