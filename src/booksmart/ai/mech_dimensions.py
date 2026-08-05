@@ -1129,6 +1129,31 @@ CLASSIFIERS: dict[str, Any] = {
 _logger = logging.getLogger(__name__)
 
 
+def _run_classifiers(
+    ctx: dict[str, Any],
+    ladder: dict[str, Any] | None,
+    now: datetime | None,
+) -> tuple[dict[str, Finding], set[str]]:
+    """Run every classifier; return ``(findings, keys_that_raised)``. TOTAL.
+
+    The raised set is what separates "this market gave me nothing to read" from
+    "my code is broken" — indistinguishable in the findings dict, where both are
+    simply absent.
+    """
+    out: dict[str, Finding] = {}
+    raised: set[str] = set()
+    for key, fn in CLASSIFIERS.items():
+        try:
+            finding = fn(ctx, ladder, now)
+        except Exception:  # pragma: no cover — defensive; never breaks the cycle
+            _logger.warning("mech classifier %s raised; dropping", key, exc_info=True)
+            raised.add(key)
+            continue
+        if finding is not None:
+            out[key] = finding
+    return out, raised
+
+
 def classify_all(
     ctx: dict[str, Any],
     ladder: dict[str, Any] | None = None,
@@ -1140,16 +1165,7 @@ def classify_all(
     path is never allowed to break the cycle, and a dropped key degrades exactly
     like a dimension with no own-input.
     """
-    out: dict[str, Finding] = {}
-    for key, fn in CLASSIFIERS.items():
-        try:
-            finding = fn(ctx, ladder, now)
-        except Exception:  # pragma: no cover — defensive; never breaks the cycle
-            _logger.warning("mech classifier %s raised; dropping", key, exc_info=True)
-            continue
-        if finding is not None:
-            out[key] = finding
-    return out
+    return _run_classifiers(ctx, ladder, now)[0]
 
 
 def classify_panel_findings(
@@ -1165,9 +1181,18 @@ def classify_panel_findings(
     the DIRECTIVE, where ``_fstate`` reads absent and degraded identically, but
     they would silently shrink a panel. The two contracts differ, so they get
     two functions rather than one that is subtly wrong in one of its callers.
+
+    A key that RAISED is filled as ``classifier_error``, not ``no_own_input``
+    (council F19). Both are DEFERs and fuse identically, so the only place the
+    difference can ever surface is the persisted ``failure_class`` — and the
+    sprint is judged on those rows. Collapsed into ``no_own_input``, a classifier
+    crashing on every cycle reads as a market that never carried the input, which
+    is the one reading that makes the defect invisible for as long as it lasts.
     """
-    findings = classify_all(ctx, ladder, now)
+    findings, raised = _run_classifiers(ctx, ladder, now)
     for key in CLASSIFIERS:
         if key not in findings:
-            findings[key] = _defer(key, "no_own_input")
+            findings[key] = _defer(
+                key, "classifier_error" if key in raised else "no_own_input"
+            )
     return findings

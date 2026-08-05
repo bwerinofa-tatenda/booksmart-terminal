@@ -713,3 +713,35 @@ def test_a_declared_recipe_is_what_would_unblock_enforce():
     assert a.declaration == {
         "recipe_id": "S1_DEFENDED_REVERSAL", "anchor": 1999.0
     }
+
+
+# ── F15 — the §1.11 placement observer under the mechanical producer ─────────
+
+
+def test_the_placement_observer_is_dark_for_a_mechanical_candidate():
+    """F15, and the same shape as F14: every downstream measurement layer parses
+    the MICRO's text, and the mechanical producer does not write it.
+
+    ``_init_placement_path`` re-parses the raw ``Entry Zone`` bounds because the
+    legacy parser keeps only the midpoint and the observer needs the real zone to
+    detect an activation. The mechanical candidate's ``raw_response`` IS the
+    synthesizer's ``<brief_directive>`` — regime / bias / conviction / primary_p
+    / dimensions_aligned / invalidation / squeeze_watch — with no entry line at
+    all, so the bounds come back None and no ``placement_path`` is ever attached.
+
+    Not a crash and not a dropped signal (the observer is measurement-inert by
+    design); the whole Plan-4 §1.11 telemetry simply reads empty for 100% of
+    mechanical emissions, which looks the same as "no signals were emitted".
+    """
+    from booksmart.ai.orchestrator import _reparse_entry_zone_bounds
+
+    o = _orchestrator()
+    signal = o._build_mech_candidate(_brief(), _ctx())
+
+    assert _reparse_entry_zone_bounds(signal["raw_response"]) is None
+    assert "Entry" not in signal["raw_response"]
+
+    # The control: the micro's text parses, so this is about the producer's
+    # output format and not about the parser being broken.
+    micro_text = "SIGNAL TYPE: LONG\nENTRY ZONE: 1999.5 - 2000.5\nCONFIDENCE: HIGH"
+    assert _reparse_entry_zone_bounds(micro_text) == (1999.5, 2000.5)

@@ -71,7 +71,12 @@ KEYMAP: dict[str, str] = {
     "short_dims": "fusion.short_dimensions_aligned",
     "flow_agreement": "fusion.flow_vote.agreement",
     "flow_direction": "fusion.flow_vote.direction",
-    "flow_quality": "fusion.flow_vote.quality",
+    # Distilled and CARRIED but never read by any rule R1-R8 (council F17) —
+    # ``flow_agreement`` and ``flow_direction`` are what the rules vote on. Left
+    # in because it is the flow leg's own quality label and the natural input for
+    # a future rule; recorded here so a reader does not assume the synthesizer
+    # weighs the flow's quality when it does not.
+    "flow_quality": "fusion.flow_vote.quality (CARRIED, UNREAD)",
     # findings
     "findings": "panel.findings[key]",
     # ctx

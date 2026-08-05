@@ -159,7 +159,12 @@ class SpecialistPanel:
     Call accounting (for honest observability — see the Phase-7 gauges):
       * ``invoked_keys`` — keys that issued a real (paid) LLM invocation this cycle;
       * ``cache_hit_keys`` — keys served from the fresh full-input cache (0 calls);
-      * ``no_call_keys`` — keys that DEFERred without a call (missing OWN input).
+      * ``no_call_keys`` — keys resolved without a call. For an LLM panel that is
+        only ever a DEFER on a missing OWN input; a MECHANICAL panel resolves
+        every key without a call, answered or not, and stamps all six (D14).
+    The three partition the panel's keys by what each one COST, so they sum to
+    the key count — this is call accounting, not an outcome tally, and reading
+    ``no_call_keys`` as "the degraded ones" is what council F18 caught.
     A cache hit yields a NON-degraded finding but is NOT a call; a timed-out paid
     call yields a DEFER but IS a call — so ``len(invoked_keys)`` is the true call
     count, never ``count(non-degraded findings)``. ``latency_by_key`` carries each

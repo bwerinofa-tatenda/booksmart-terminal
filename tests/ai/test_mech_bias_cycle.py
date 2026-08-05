@@ -194,3 +194,89 @@ def test_specialists_off_but_mech_on_builds_a_panel_without_the_llm(
     assert "panel" in seen, "the guard still short-circuited before the panel"
     assert rt.calls == 0, "an LLM panel fan-out survived"
     assert len(seen["panel"].findings) == 6
+
+
+# ── council F18 / F19 — the accounting and the failure_class ─────────────────
+
+
+def _answering_ctx() -> dict:
+    """A ctx one classifier can actually ANSWER from — ``cumulative_delta``.
+
+    Built from the live floor tables rather than literals so a floor change
+    cannot quietly turn this into another all-DEFER fixture, which is the exact
+    way the accounting defect stayed invisible.
+    """
+    from booksmart.ai import prompt_builder
+
+    tf = next(iter(prompt_builder.REWARD_DELTA_FLOOR))
+    return {
+        "delta": {
+            "timeframes": {
+                tf: {
+                    "window_fill_pct": 0.9,
+                    "returns_points": prompt_builder.REWARD_RETURNS_FLOOR_POINTS[tf] * 3,
+                    "delta": prompt_builder.REWARD_DELTA_FLOOR[tf] * 5,
+                }
+            }
+        }
+    }
+
+
+def test_every_key_is_no_call_even_the_ones_that_answered():
+    """F18 — ``no_call_keys`` is call accounting, not an outcome tally.
+
+    The test above passes on a ctx where all six DEFER, so a rule that filtered
+    on ``degraded`` looked identical to the honest one. Here at least one
+    classifier ANSWERS from its own input, and it still made no call: the three
+    tuples partition the panel's keys by cost and must sum to six.
+    """
+    o = _orchestrator(mech_dimensions_enabled=True, runtime=_StubRuntime())
+    panel = o._build_mech_panel(_answering_ctx(), "cycle-1", ladder={}, now=_NOW)
+
+    answered = [k for k, f in panel.findings.items() if not f.degraded]
+    assert answered, "the premise: this ctx feeds at least one classifier"
+
+    assert set(panel.no_call_keys) == set(panel.findings)
+    assert (
+        len(panel.invoked_keys) + len(panel.cache_hit_keys) + len(panel.no_call_keys)
+        == 6
+    ), "calls + cache hits + no-calls must account for every key"
+
+
+def test_a_crashed_classifier_is_not_recorded_as_a_missing_input(monkeypatch):
+    """F19 — the two DEFERs fuse identically, so ``failure_class`` is the only
+    place the difference can ever surface, and it is what the sprint is judged on.
+
+    Collapsed into ``no_own_input``, a classifier crashing every cycle reads as a
+    market that never carried the input — invisible for as long as it lasts.
+    """
+    from booksmart.ai import mech_dimensions
+
+    def _boom(ctx, ladder=None, now=None):
+        raise RuntimeError("classifier exploded")
+
+    monkeypatch.setitem(mech_dimensions.CLASSIFIERS, "volume_profile", _boom)
+    findings = mech_dimensions.classify_panel_findings(_answering_ctx(), {}, _NOW)
+
+    assert set(findings) == set(mech_dimensions.CLASSIFIERS), "still all six"
+    crashed = findings["volume_profile"]
+    assert crashed.degraded is True
+    assert crashed.failure_class == "classifier_error"
+
+    # The control: a key absent for the ordinary reason keeps the ordinary class,
+    # or the new one would just be a rename.
+    starved = findings["large_trades"]
+    assert starved.degraded is True
+    assert starved.failure_class == "no_own_input"
+
+
+def test_a_crash_does_not_change_what_the_directive_sees():
+    """``classify_all`` keeps its documented contract: a raised key is DROPPED.
+
+    ``_fstate`` reads absent and degraded identically, so the directive is
+    unaffected — the new class exists for the persisted panel row, not to change
+    a vote.
+    """
+    from booksmart.ai import mech_dimensions
+
+    assert "volume_profile" not in mech_dimensions.classify_all({}, {}, _NOW)

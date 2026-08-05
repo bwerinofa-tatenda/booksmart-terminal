@@ -2792,9 +2792,18 @@ class AIOrchestrator:
         than absent, because fusion and persistence both count over the dict.
 
         Call accounting is stamped honestly — ``invoked_keys`` is empty because
-        no paid call was made, and every DEFER lands in ``no_call_keys``. The
-        Phase 7 gauges read those, so inventing a call count here would forge the
-        very measurement the sprint closes against.
+        no paid call was made, and ALL SIX keys land in ``no_call_keys`` (D14).
+        The Phase 7 gauges read those, so inventing a call count here would forge
+        the very measurement the sprint closes against.
+
+        All six, not just the degraded ones (council F18). ``no_call_keys`` is
+        call accounting: the three tuples partition the panel's keys by what each
+        one COST, and a mechanical key that answers costs nothing exactly like
+        one that defers. Filtering on ``degraded`` left every answered key in
+        none of the three, so ``calls + cache_hits + no_calls`` silently stopped
+        summing to six and the missing keys read as unaccounted-for calls — the
+        opposite of the fact. The existing test asserted six because its fixture
+        degrades all six; it would have passed on any ctx-blind rule.
 
         ``ladder`` and ``now`` come from the cycle rather than being read here, so
         this panel, the directive distilled from it and the parity line all
@@ -2810,7 +2819,7 @@ class AIOrchestrator:
             cycle_id=cycle_id,
             invoked_keys=(),
             cache_hit_keys=(),
-            no_call_keys=tuple(k for k, f in findings.items() if f.degraded),
+            no_call_keys=tuple(findings),
             latency_by_key={},
         )
 
