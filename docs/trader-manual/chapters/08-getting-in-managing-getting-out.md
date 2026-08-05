@@ -330,11 +330,17 @@ stop. Move the stop up behind price, never closer than the floor in 8.3 for that
 session, and let the stop end the trade. If price gives back more than the risk you originally took,
 measured from its best point, you are out. That keeps the trade bounded. Trailing by feel does not.
 
-**None of this has been measured, and the study is harder than it looks.** The data behind this
-chapter stops at three hours, so it cannot say what happens after three hours, which is the whole
-question. Measuring it needs a longer horizon, the day labelled before the fact rather than after, and
-the position's direction recorded alongside it. Until that is done, this exception is one trader's
-practice with an argument behind it and nothing more.
+**A first look has now been taken, and it was too small to settle anything.** It followed trades that
+were still open at three hours for another three hours, on about forty days per product. Two things
+came back, and both are weak. Holding on rather than closing gained nothing that could be told apart
+from zero, on any type of day, whether the position was winning or losing. And the type of day added
+nothing once the position had been checked: trades pointed with the day did no better than trades
+pointed against it, in every group. Forty days is roughly a fifth of what is needed to see an effect
+of the size that would matter here, so read this as the question still being open, not as an answer.
+
+What it does support is the shape of the rule above. The thing worth checking at the limit is your
+position, not the day. **Until a larger study runs, this exception is one trader's practice with an
+argument behind it and one small look that did not contradict it.**
 
 ---
 
