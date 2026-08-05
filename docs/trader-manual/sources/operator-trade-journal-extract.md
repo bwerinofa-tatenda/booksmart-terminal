@@ -21,9 +21,25 @@ carries no weight. **BookSmart is the tool.** What transfers is the **method**: 
 reads, how he combines them, and what he decides. Where a tool is named below it is only to identify
 the quantity, never to endorse the tool or to describe a gap in it.
 
-**Screenshots read: 18 of 201.** Selected because each carries a specific written claim that the
-image is needed to interpret. The other 183 are mostly "letting the trade run" and end-of-day
-reviews. What the 18 produced is section 5.
+**Screenshots read: 23 of 201.** The first 18 were selected because each carries a specific written
+claim that the image is needed to interpret. What they produced is section 5.
+
+**A second pass started 2026-08-05 and is incomplete.** Five more images have been read and they
+have already changed two things, so the earlier judgement that the remaining screenshots were low
+value was wrong.
+
+- **Six trading days have no text at all.** 1, 2, 3, 6, 7 and 9 October are image-only entries. The
+  written record is thirteen days; the picture record is nineteen. Those six days are also the ones
+  that carry **executed trades with entry and exit marks on the chart**, where the written days are
+  mostly about trades not taken. That is a different kind of evidence and none of it has been read.
+- **The screens carry a quantity this manual does not have: per-trade size.** He watches single
+  trades of 20 contracts and up on gold, and the ones that stand out are 80 to 190. Registered as
+  C-084. This is the exact thing the bar-volume study says it cannot measure.
+- **The screenshots caught a defect in our own data.** His gold bar volumes did not match the table
+  we had published, which led to C-083: for four months the contracts in our database were not the
+  contracts being traded. See `findings/contract-roll-contamination-2026-08-05.md`.
+
+The remaining 178 should be read.
 
 ---
 

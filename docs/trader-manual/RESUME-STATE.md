@@ -119,8 +119,10 @@
 > volume threshold exists for any product**, which is wider than the ES/NQ gap previously logged.
 >
 > **New studies this pass generated**, in priority order, each one query against existing data:
-> 1. **Day type conditioning.** Classify days as rotational or trending, re-run the 8.7 exit results
->    and the reversal window inside each. **First because it is a safety finding.**
+> 1. ~~**Day type conditioning.**~~ **RUN 2026-08-05, see C-081.** It did not return a measured
+>    horizon, so 8.9 stands unchanged and the operator's replacement trigger has not fired. Filed as
+>    EXPLORATORY and underpowered on purpose. What it did settle: the day-type condition adds nothing
+>    once the position is checked, and holding past three hours shows no measurable gain in any cell.
 > 2. Range duration against the size of the move that follows, against the measured noise band.
 > 3. Options condition against realised range and rotation count.
 > 4. Pre-session imbalance against first-hour direction.
@@ -135,11 +137,16 @@
 > 7. ~~**A review gate on the complete v2 set.**~~ **RUN AND APPLIED 2026-08-05**, see above.
 >    **The highest-value remaining item is now the day-type conditioning study (item 1 of the five),
 >    because it is the one that would let Part 8.9 rest on a measurement instead of on a reframing.**
-> 8. **Git:** the manual is untracked because `.gitignore:70` (`docs/*`) blocks it. One negation
->    line and a path-scoped commit. **Not done, commits are the operator's to ask for.**
+> 8. ~~**Git:** the manual is untracked.~~ **DONE.** `.gitignore:78` negates `docs/trader-manual/`
+>    and the manual is committed.
 > 9. Re-test gold's overnight *reversal* lean (−10.3pp against chance) with more days.
-> 10. **183 journal screenshots unread.** Diminishing returns expected; they mostly repeat the eight
->     setups already extracted. Worth doing only if Part 7 needs more than one example each.
+> 10. **178 journal screenshots still unread**, and the "diminishing returns" judgement recorded here
+>     was WRONG. Five were read on 2026-08-05 and they produced three things the text pass could not:
+>     **six trading days that have no text at all** (1, 2, 3, 6, 7, 9 October, which are also the days
+>     carrying executed trades with entry and exit marks rather than trades declined), **per-trade
+>     size**, which is the quantity the volume study says it cannot measure (C-084: threshold 20
+>     contracts on gold, notable trades 80 to 190), and **C-083**, the contract-roll contamination,
+>     found by comparing his gold bar volumes against our own published table. Finish the pass.
 > 11. ~~**The em dash sweep of the working docs**~~ **DONE 2026-08-05.**
 > 12. ~~**Two decisions waiting on the operator**~~ **BOTH SETTLED 2026-08-05:**
 >     - **Part 6.6, the two lists: the GATE wins.** An objection you cannot answer means no trade, and
@@ -148,7 +155,15 @@
 >       than silent.
 >     - **Part 8.9's three hours STANDS**, with its provenance stated in the text, and is replaced
 >       when the day-type study returns a measured horizon.
-> 13. **A data-integrity oddity in C-024, noticed and not chased:** the HIGH tier is written as
+> 13. **THE LARGEST OPEN ITEM: C-083, the contract-roll contamination.** For four to five months of
+>     each product's record the contract in our database was not the contract being traded (ESU6 and
+>     NQU6 traded one to nine contracts a day before 2026-06-15; GCQ6 was the back month until
+>     06-04). C-082 and C-078 were rebuilt the same day. **C-053's stop floors were not**, and they
+>     set every stop in the manual: ES New York 17.75 published against 14.75 front month, NQ 119.50
+>     against 97.00. C-023, C-036, C-055, C-058, C-059, C-081 and Part 3.3's hourly ranges are all
+>     affected and unmeasured. **The error direction is safe** (stops too wide). The re-run is an
+>     operator decision, filed under "Open against the operator" in the register.
+> 14. **A data-integrity oddity in C-024, noticed and not chased:** the HIGH tier is written as
 >     "31.6% (13/6)", where the fraction cannot produce the percentage. The MEDIUM/LOW figures the
 >     manual actually relies on are unaffected, but the HIGH row should be re-read from
 >     `work-inventory.md:1268-1270` before it is ever quoted.

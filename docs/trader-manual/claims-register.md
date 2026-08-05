@@ -998,6 +998,16 @@ Directly qualifies how C-021 is applied intraday, and nothing more.
 **Cost:** n/a
 **Notes:** Registered 2026-08-05. **ESU6 and NQU6 traded one to nine contracts per day before 2026-06-15**; GCQ6 was the back month until 2026-06-04 (GCM6 held the front until 06-03 and GCM6's own front-month predecessors are not in the database at all). **Measured consequences so far:** C-082's volume figures were wrong and are fixed; **C-053's stop floors are wrong and are NOT fixed.** Back-month 30-minute ranges are much wider than front-month ones because a barely-traded contract prints sparsely and jumps: ES New York 17.75 published against **14.75** front month, ES outside 9.00 against **8.50**, GC 11.80 against **12.35** and 11.30 against **11.10**, NQ 119.50 against **97.00** and 65.00 against **62.50**. The published ES floor is 20% too wide and the published NQ floor 23% too wide. **The error direction is safe** (stops too wide, trades skipped rather than taken on too little room) which is why this was recorded rather than patched. **Un-re-measured and affected:** C-023, C-036, C-053, C-055, C-058, C-059, C-081 and Part 3.3's hourly ranges, all of which either pooled the full window or used the contaminated floors as their stop size. **This is an operator decision**, not a repair to make unilaterally, because it is a re-run of most of the manual's measured layer. **How it was caught, because the method is the transferable part:** comparing my own output against a photograph of the operator's screen taken while he was trading, not by reviewing the query, which was correct.
 
+### C-084
+**Claim:** On gold, the operator watches **single trades of 20 contracts or more**, and the ones he treats as significant are **80 to 190**.
+**Kind:** practice
+**Class:** OBSERVED
+**Provenance:** OPERATOR, read off his own screens in the trade journal screenshots.
+**Source:** sources/operator-trade-journal-extract.md; screenshots for 2026-10-01 and 2026-10-13 in the journal export.
+**Testable:** YES, and it needs a different data source: this is per-trade size, which minute bars do not carry.
+**Cost:** MED
+**Notes:** Registered 2026-08-05 from the previously unread screenshots. **This is the quantity C-082 explicitly could not measure.** C-082 answers how much traded in five minutes; this answers whether it arrived as one order or two hundred. The threshold he watches is 20 contracts in a single print, and on the days visible the largest single trades of the session are 84 to 168 with a separate large-trade feed showing 100 to 183. **Read the class:** this records what he looks at, not that it works. Nothing has tested whether a large single trade predicts anything, and his own written note that "large long trades at extremes usually means a reversal is imminent" is a testable claim that has not been tested. Tool names in the source are ignored per the operator's standing rule; what transfers is the quantity and the threshold.
+
 ---
 
 ## Open against the operator
