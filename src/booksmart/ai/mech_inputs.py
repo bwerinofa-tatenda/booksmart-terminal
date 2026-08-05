@@ -10,8 +10,9 @@ to classify a second set here and swap them in, which left the distiller taking
 its findings from one source and ``dominant_side`` / the dimension counts / the
 flow vote — the fusion of those same six keys — from another. Council #4: the
 swap belongs at the panel, before ``fuse_panel``, so one source answers for the
-whole directive. ``_log_findings_parity`` stays here (it is the same comparison)
-but the cycle now calls it, with the two panels it actually built.
+whole directive. ``compare_findings`` stays here (it is the same comparison) but
+the cycle now calls it, with the two panels it actually built, and persists the
+result rather than only printing it.
 
 TOTALITY CONTRACT (mirrors the synthesizer): any missing / malformed input
 degrades to ``None`` (or an empty event tuple) — an empty ``ctx`` yields a
@@ -48,6 +49,7 @@ Key-path evidence (verified 2026-07-16 against branch ``symbol-agnostic``):
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from booksmart.ai import mech_dimensions
@@ -147,19 +149,9 @@ def _events(ctx: dict, key: str) -> tuple:
     return tuple(v) if isinstance(v, (list, tuple)) else ()
 
 
-def log_findings_parity(llm: dict, mech: dict) -> None:
-    """Log the per-key (state, degraded) diff between the LLM and mech findings.
-
-    Emitted on every cycle that HAS both sets, whichever one is in force — this
-    is the no-shadow ruling's "verification concurrent with live", so the
-    comparison must not be conditional on the switch it is meant to inform.
-
-    It must not be conditional on the switch in the other direction either.
-    Called from inside the distiller it compared ``panel.findings`` against a
-    freshly classified set — and once Phase 5 built the panel mechanically that
-    was mech against mech, printed under an ``llm|mech`` header (council #10).
-    The caller now supplies both sides explicitly and skips the line when there
-    is no LLM panel to compare against.
+@dataclass(frozen=True)
+class FindingsParity:
+    """The per-key (state, degraded) diff between the LLM and mech findings.
 
     ``degraded`` is part of the compared pair, never ``state`` alone: every key's
     DEFER state is ALSO a legitimate computed state (``contract.py:113-120`` —
@@ -167,8 +159,26 @@ def log_findings_parity(llm: dict, mech: dict) -> None:
     can print the same STATE while one of them is saying "I could not answer".
     Scoring state alone manufactures agreement.
     """
-    if not logger.isEnabledFor(logging.INFO):
-        return
+
+    agree: int
+    total: int
+    text: str
+
+
+def compare_findings(llm: dict, mech: dict) -> FindingsParity:
+    """Score the two findings sets against each other. Pure — no logging, no I/O.
+
+    Computed on every cycle that HAS both sets, whichever one is in force — this
+    is the no-shadow ruling's "verification concurrent with live", so the
+    comparison must not be conditional on the switch it is meant to inform.
+
+    It must not be conditional on the switch in the other direction either.
+    Called from inside the distiller it compared ``panel.findings`` against a
+    freshly classified set — and once Phase 5 built the panel mechanically that
+    was mech against mech, printed under an ``llm|mech`` header (council #10).
+    The caller now supplies both sides explicitly and skips the comparison when
+    there is no LLM panel to compare against.
+    """
 
     def _pair(f) -> str:
         if f is None:
@@ -182,10 +192,25 @@ def log_findings_parity(llm: dict, mech: dict) -> None:
         same = _pair(a) == _pair(b)
         agree += same
         parts.append(f"{key}={_pair(a)}|{_pair(b)}{'' if same else ' X'}")
+    return FindingsParity(
+        agree=agree, total=len(mech_dimensions.CLASSIFIERS), text="  ".join(parts)
+    )
+
+
+def log_findings_parity(parity: FindingsParity) -> None:
+    """Print the parity line. The MEASUREMENT is ``compare_findings`` (council F9).
+
+    The level check guards only the print. It used to guard the comparison too,
+    which made ``LOG_LEVEL=WARNING`` delete the sprint's headline measurement —
+    and the log line was the only copy, so nothing downstream could notice.
+    """
+    if not logger.isEnabledFor(logging.INFO):
+        return
     logger.info(
-        "mech-findings parity %d/6 (llm|mech, * = degraded): %s",
-        agree,
-        "  ".join(parts),
+        "mech-findings parity %d/%d (llm|mech, * = degraded): %s",
+        parity.agree,
+        parity.total,
+        parity.text,
     )
 
 

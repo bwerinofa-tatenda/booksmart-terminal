@@ -2815,7 +2815,7 @@ class AIOrchestrator:
         )
 
     def _apply_mech_dimensions(self, panel, ctx: dict, *, ladder: dict, now):
-        """Return the panel the directive is built from, and log the parity line.
+        """Return ``(panel_the_directive_is_built_from, parity_or_None)``.
 
         Council #4. The Phase 4a swap happened inside ``build_synth_inputs``,
         which meant it only reached ``findings``: ``dominant_side``, the long/short
@@ -2825,28 +2825,45 @@ class AIOrchestrator:
         cycle would be — an LLM's verdict. Swapping the PANEL, before fusion, is
         what makes the swap the all-or-nothing thing its docstring always claimed.
 
-        Returns ``panel`` unchanged when the switch is off. When it is on and the
-        panel was already built mechanically (Phase 5, specialists off) the
-        classification is not re-run — that panel IS the mech findings, and
-        re-running would compare it against itself and print the result under an
-        ``llm|mech`` header (council #10).
+        MEASURING and PUTTING IN FORCE are separate questions, and the flag only
+        answers the first. ``mech_dimensions_enabled`` with ``brief_mode`` still
+        ``llm``/``shadow`` is a legal, shipped combination (Phase 4a's dark wiring
+        — see ``test_the_dimensions_alone_are_not_refused``), and in those modes
+        the BRAIN is canonical: it is handed ``render_panel_block(fusion, panel)``
+        and it writes the directive. Swapping there would rewrite the brain's own
+        prompt with findings it did not produce, breaking this file's standing
+        "llm/shadow bytes unchanged" contract — and in practice killing the cycle
+        outright, because the brain's ``dimensions_aligned`` then disagrees with
+        the code count and the repair fails. So the swap is gated on the mech
+        panel actually BEING the canonical source, which is the same set that
+        decides ``mech_override`` below. The comparison still runs in every mode,
+        because a measurement conditional on the switch it informs is worthless.
+
+        Returns ``panel`` unchanged, with no parity, when the switch is off. When
+        it is on and the panel was already built mechanically (Phase 5,
+        specialists off) the classification is not re-run — that panel IS the
+        mech findings, and re-running would compare it against itself and print
+        the result under an ``llm|mech`` header (council #10).
         """
         if not self._mech_dimensions_enabled:
-            return panel
+            return panel, None
         if not getattr(panel, "invoked_keys", ()):
             # No paid call was made for this panel, so no LLM authored it: it is
             # already the mechanical one (or an empty/failed panel, which a
             # re-classification would not improve).
-            return panel
+            return panel, None
 
         from dataclasses import replace as _replace
 
         from .mech_dimensions import classify_panel_findings
-        from .mech_inputs import log_findings_parity
+        from .mech_inputs import compare_findings, log_findings_parity
 
         mech_findings = classify_panel_findings(ctx, ladder, now)
-        log_findings_parity(panel.findings, mech_findings)
-        return _replace(panel, findings=mech_findings)
+        parity = compare_findings(panel.findings, mech_findings)
+        log_findings_parity(parity)
+        if self._brief_mode not in {"mech", "mech_shadow"}:
+            return panel, parity
+        return _replace(panel, findings=mech_findings), parity
 
     async def _build_specialist_bias_cycle(
         self,
@@ -2942,7 +2959,7 @@ class AIOrchestrator:
         # the directive) reads the effective panel; the accounting above
         # (call_count / degraded_count / latency) stays with the panel that was
         # actually generated, because it describes what that generation COST.
-        effective_panel = self._apply_mech_dimensions(
+        effective_panel, findings_parity = self._apply_mech_dimensions(
             panel, ctx, ladder=ladder, now=cycle_now
         )
 
@@ -2957,6 +2974,8 @@ class AIOrchestrator:
             cycle_id=cycle_id,
             cycle_mode=cycle_mode,
             instrument=instrument,
+            findings_parity=findings_parity,
+            findings_in_force=effective_panel is not panel,
         ) < 0:
             logger.warning(
                 "specialist_shadow: fusion-panel persistence failed — aborting cycle %s",
@@ -3302,7 +3321,7 @@ class AIOrchestrator:
         # accounting above stays with the generated panel — it is what that
         # generation cost. ``replace`` preserves ``panel_id``, so lineage joins
         # are unaffected.
-        effective_panel = self._apply_mech_dimensions(
+        effective_panel, findings_parity = self._apply_mech_dimensions(
             panel, ctx, ladder=ladder, now=cycle_now
         )
 
@@ -3320,6 +3339,8 @@ class AIOrchestrator:
             cycle_id=cycle_id,
             cycle_mode="shadow_compare",
             instrument=instrument,
+            findings_parity=findings_parity,
+            findings_in_force=effective_panel is not panel,
         ) < 0:
             logger.warning(
                 "specialist_shadow: fusion-panel persistence failed — aborting cycle %s",

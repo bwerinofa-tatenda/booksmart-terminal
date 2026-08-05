@@ -233,6 +233,15 @@ class StagingFusionPanelModel(Base):
     flow_vote = Column(Text, nullable=True)
     cycle_mode = Column(Text, nullable=True)
     cycle_complete = Column(Boolean, nullable=True)
+    # LLM-vs-mechanical findings parity (migration 0028, council F9). NULL = not
+    # measured (no LLM panel to compare against, or the switch is off) — which is
+    # NOT the same as 0, "measured, agreed on nothing". ``findings_in_force``
+    # separates the modes where the mechanical findings produced this fusion from
+    # the ones where they were only scored against it; ``cycle_mode`` cannot, it
+    # carries the cycle type (live_bias / shadow_compare), not the brief mode.
+    findings_agree = Column(Integer, nullable=True)
+    findings_parity = Column(Text, nullable=True)
+    findings_in_force = Column(Boolean, nullable=True)
     generated_at = Column(DateTime(timezone=True), nullable=False)
 
     __table_args__ = (_SCHEMA,)

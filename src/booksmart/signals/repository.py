@@ -623,6 +623,8 @@ async def save_staging_fusion_panel(
     cycle_id: str | None = None,
     cycle_mode: str | None = None,
     instrument: str | None = None,
+    findings_parity=None,
+    findings_in_force: bool | None = None,
 ) -> int:
     """Persist a ``FusionPanel`` to ``staging_fusion_panels``; return the row id (-1 on error).
 
@@ -638,6 +640,14 @@ async def save_staging_fusion_panel(
     column is needed. Every EMERGING write also emits a greppable
     breadcrumb (carrying the persisted ``row_id`` + ``generated_at``) for real-time
     observation — AFTER the commit succeeds, so it can never claim a save that rolled back.
+
+    ``findings_parity`` is the cycle's ``mech_inputs.FindingsParity`` (council F9),
+    None whenever there was nothing to compare — no LLM panel, or the classifiers
+    switched off. It lands HERE, rather than on ``staging_mech_directives`` where
+    it semantically belongs, because this row is written on every cycle in every
+    brief mode and that one is not written in ``llm`` mode — precisely the dark
+    mode the measurement exists to serve. ``findings_in_force`` is ignored unless
+    a parity is supplied, so a stray True cannot claim a comparison never made.
     """
     if not bd_ready():
         bd_degraded("save_staging_fusion_panel")
@@ -673,6 +683,15 @@ async def save_staging_fusion_panel(
                 flow_vote=flow_vote_json,
                 cycle_mode=cycle_mode,
                 cycle_complete=False,  # flipped True only on a fully-persisted cycle
+                findings_agree=(
+                    findings_parity.agree if findings_parity is not None else None
+                ),
+                findings_parity=(
+                    findings_parity.text if findings_parity is not None else None
+                ),
+                findings_in_force=(
+                    findings_in_force if findings_parity is not None else None
+                ),
                 generated_at=generated_at,
             )
             db.add(row)

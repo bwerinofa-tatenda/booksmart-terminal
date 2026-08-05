@@ -533,8 +533,14 @@ class _Prod:
 _VP_ONLY_CTX = {"volume_profile": {}}
 
 
-def _swapper(*, enabled: bool = True) -> AIOrchestrator:
-    """An orchestrator whose only interesting property is the dimensions switch."""
+def _swapper(*, enabled: bool = True, brief_mode: str = "mech") -> AIOrchestrator:
+    """An orchestrator whose interesting properties are the switch and the mode.
+
+    ``brief_mode`` defaults to ``mech`` because that is where the swap is IN
+    FORCE. The default is not ``llm`` — the orchestrator's own default — on
+    purpose: these tests are about what the swap does when it happens, and the
+    gate itself is pinned separately below.
+    """
     providers = ProviderManager(default="deepseek")
     providers.register("deepseek", _ScriptedProvider(0))
     return AIOrchestrator(
@@ -545,6 +551,7 @@ def _swapper(*, enabled: bool = True) -> AIOrchestrator:
         micro_provider="deepseek",
         micro_model="deepseek-v4-pro",
         mech_dimensions_enabled=enabled,
+        brief_mode=brief_mode,
     )
 
 
@@ -554,7 +561,7 @@ _NOW = datetime(2026, 8, 4, 12, 0, tzinfo=timezone.utc)
 def test_the_switch_off_keeps_the_llm_findings():
     """Default ⇒ the panel is handed on untouched."""
     panel = _fixed_panel()
-    effective = _swapper(enabled=False)._apply_mech_dimensions(
+    effective, _ = _swapper(enabled=False)._apply_mech_dimensions(
         panel, _VP_ONLY_CTX, ladder={}, now=_NOW
     )
 
@@ -568,7 +575,7 @@ def test_the_switch_off_keeps_the_llm_findings():
 
 def test_the_switch_on_votes_on_the_classifications_not_the_panel():
     panel = _fixed_panel()
-    effective = _swapper()._apply_mech_dimensions(
+    effective, _ = _swapper()._apply_mech_dimensions(
         panel, _VP_ONLY_CTX, ladder={}, now=_NOW
     )
 
@@ -588,7 +595,7 @@ def test_the_swap_is_all_or_nothing():
     for both — so this is the panel contract's shape, not a change of vote.)
     """
     panel = _fixed_panel()
-    effective = _swapper()._apply_mech_dimensions(
+    effective, _ = _swapper()._apply_mech_dimensions(
         panel, _VP_ONLY_CTX, ladder={}, now=_NOW
     )
 
@@ -616,7 +623,7 @@ def test_the_swap_reaches_the_fusion_not_only_the_findings():
     llm_fusion = fuse_panel(panel)
     assert llm_fusion.dominant_side == "LONG" and llm_fusion.dimensions_aligned >= 1
 
-    effective = _swapper()._apply_mech_dimensions(
+    effective, _ = _swapper()._apply_mech_dimensions(
         panel, _VP_ONLY_CTX, ladder={}, now=_NOW
     )
     mech_fusion = fuse_panel(effective)
@@ -642,15 +649,15 @@ def test_an_already_mechanical_panel_is_not_reclassified():
     mech_panel = o._build_mech_panel(_VP_ONLY_CTX, "cycle-1", ladder={}, now=_NOW)
     assert mech_panel.invoked_keys == ()
 
-    assert o._apply_mech_dimensions(mech_panel, _VP_ONLY_CTX, ladder={}, now=_NOW) is (
-        mech_panel
-    )
+    assert o._apply_mech_dimensions(
+        mech_panel, _VP_ONLY_CTX, ladder={}, now=_NOW
+    ) == (mech_panel, None)
 
 
 def test_the_swap_preserves_the_panel_id():
     """Lineage joins (findings → fusion → brief → signal) key on ``panel_id``."""
     panel = _fixed_panel()
-    effective = _swapper()._apply_mech_dimensions(
+    effective, _ = _swapper()._apply_mech_dimensions(
         panel, _VP_ONLY_CTX, ladder={}, now=_NOW
     )
     assert effective.panel_id == panel.panel_id == "fixed-panel-uuid"
@@ -672,7 +679,7 @@ def test_a_raising_classifier_degrades_that_key_and_keeps_the_cycle():
 
     monkeypatch.setitem(mech_dimensions.CLASSIFIERS, "volume_profile", _boom)
     try:
-        effective = _swapper()._apply_mech_dimensions(
+        effective, _ = _swapper()._apply_mech_dimensions(
             _fixed_panel(), _VP_ONLY_CTX, ladder={}, now=_NOW
         )
     finally:
@@ -694,8 +701,9 @@ def test_parity_scores_state_and_degraded_as_a_pair(caplog):
 
     assert panel.findings["volume_profile"].state == mech["volume_profile"].state
 
+    parity = mech_inputs.compare_findings(dict(panel.findings), mech)
     with caplog.at_level("INFO", logger="booksmart.ai.mech_inputs"):
-        mech_inputs.log_findings_parity(dict(panel.findings), mech)
+        mech_inputs.log_findings_parity(parity)
 
     line = next(r.getMessage() for r in caplog.records if "mech-findings parity" in r.getMessage())
     # 0/6: volume_profile disagrees on ``degraded`` despite the identical STATE,
@@ -809,3 +817,151 @@ async def test_the_mechanical_cycle_makes_no_paid_panel_call(_init_bd, monkeypat
     monkeypatch.setattr(orch._specialist_runtime, "generate_panel", _boom)
 
     assert await _run_bias_cycle(orch) is not None
+
+
+# ── measuring vs putting in force — the two questions the flag conflates ─────
+
+
+@pytest.mark.parametrize("mode", ["llm", "shadow"])
+def test_the_dark_modes_measure_without_swapping(mode, caplog):
+    """``mech_dimensions_enabled`` with a BRAIN-canonical mode is Phase 4a's dark
+    wiring, and the config validator permits it deliberately.
+
+    In ``llm``/``shadow`` the brain writes the directive from
+    ``render_panel_block(fusion, panel)``. Swap there and the brain's own prompt
+    is rewritten with findings it did not produce — a mode this file promises to
+    leave byte-identical. The comparison still has to run: a measurement gated on
+    the switch it exists to inform measures nothing.
+    """
+    panel = _fixed_panel()
+    with caplog.at_level("INFO", logger="booksmart.ai.mech_inputs"):
+        effective, parity = _swapper(brief_mode=mode)._apply_mech_dimensions(
+            panel, _VP_ONLY_CTX, ladder={}, now=_NOW
+        )
+
+    assert effective is panel, f"{mode} is brain-canonical; its panel is untouched"
+    assert parity is not None and parity.total == 6
+    assert any("mech-findings parity" in r.getMessage() for r in caplog.records)
+
+
+@pytest.mark.parametrize("mode", ["mech", "mech_shadow"])
+def test_the_canonical_modes_put_the_classifications_in_force(mode):
+    """The same set that decides ``mech_override``: where the synthesizer writes
+    the directive, the mechanical findings are what it writes it from."""
+    panel = _fixed_panel()
+    effective, parity = _swapper(brief_mode=mode)._apply_mech_dimensions(
+        panel, _VP_ONLY_CTX, ladder={}, now=_NOW
+    )
+
+    assert effective is not panel
+    assert effective.findings["volume_profile"].degraded is True
+    assert parity is not None
+
+
+async def test_the_dark_mode_cycle_still_yields_a_snapshot(_init_bd):
+    """The regression this gate repairs, at the level that matters.
+
+    Swapping under a brain-canonical mode does not merely change bytes: the
+    brain's scripted ``dimensions_aligned`` then disagrees with the code count
+    computed from the mechanical fusion, the repair fires and fails, and the
+    cycle returns None — no snapshot, so the live loop is back to
+    NO_CURRENT_SPECIALIST_BIAS. Pinned end to end, not on the helper.
+    """
+    build = await _run_bias_cycle(
+        _specialist("llm", _code_dims(), mech_dimensions_enabled=True)
+    )
+
+    assert build is not None
+    assert build.snapshot.parsed_brief is not None
+
+
+async def test_the_dark_mode_leaves_the_brains_panel_block_byte_identical(_init_bd):
+    """The contract this file states in ``_build_mech_directive_safely``:
+    ``llm``/``shadow`` bytes unchanged. Compares the actual prompt input."""
+    seen: dict[bool, str] = {}
+
+    async def _run(dims_on: bool):
+        orch = _specialist("llm", _code_dims(), mech_dimensions_enabled=dims_on)
+        original = orch.generate_brief_result
+
+        async def _spy(instrument, *, specialist_panel=None, **kwargs):
+            seen[dims_on] = specialist_panel
+            return await original(
+                instrument, specialist_panel=specialist_panel, **kwargs
+            )
+
+        orch.generate_brief_result = _spy
+        await _run_bias_cycle(orch)
+
+    await _run(False)
+    await _run(True)
+
+    assert seen[True] == seen[False]
+    assert "<specialist_panel" in seen[False]
+
+
+def test_the_measurement_survives_a_quiet_log_level(caplog):
+    """F9 — the comparison is not a side effect of logging.
+
+    ``log_findings_parity`` used to compute the diff behind its own
+    ``isEnabledFor(INFO)`` guard, so a container at ``LOG_LEVEL=WARNING`` deleted
+    the sprint's headline measurement — and since the line was the only copy,
+    nothing downstream could tell the difference between "they agreed" and "no
+    one looked".
+    """
+    panel = _fixed_panel()
+    with caplog.at_level("WARNING", logger="booksmart.ai.mech_inputs"):
+        _, parity = _swapper()._apply_mech_dimensions(
+            panel, _VP_ONLY_CTX, ladder={}, now=_NOW
+        )
+
+    assert not any("mech-findings parity" in r.getMessage() for r in caplog.records)
+    assert parity is not None
+    assert parity.agree == 0 and parity.total == 6
+    assert "volume_profile=BALANCE|BALANCE* X" in parity.text
+
+
+# ── F9 — the parity is persisted, not just printed ───────────────────────────
+
+
+async def _parity_row(bd, orch):
+    """The fusion row this cycle wrote, found by its own cycle_id."""
+    build = await _run_bias_cycle(orch)
+    assert build is not None, "the cycle produced no snapshot"
+    rows = {f.cycle_id: f for f in await _fusion_rows(bd)}
+    return rows[build.snapshot.cycle_id]
+
+
+async def test_the_parity_is_persisted_on_the_fusion_row(_init_bd):
+    """A log line is not a measurement anyone can query later."""
+    row = await _parity_row(_init_bd, _specialist("mech", _code_dims(), mech_dimensions_enabled=True))
+
+    assert row.findings_agree is not None
+    assert 0 <= row.findings_agree <= 6
+    assert row.findings_parity
+    assert "volume_profile=" in row.findings_parity
+    assert row.findings_in_force is True
+
+
+async def test_a_dark_cycle_persists_the_parity_and_says_it_was_not_in_force(_init_bd):
+    """``llm`` mode is where the measurement matters most and where the closer
+    table — ``staging_mech_directives`` — writes no row at all.
+
+    ``findings_in_force`` is what separates this from the row above; it cannot be
+    read off ``cycle_mode``, which carries the cycle TYPE, not the brief mode.
+    """
+    row = await _parity_row(_init_bd, _specialist("llm", _code_dims(), mech_dimensions_enabled=True))
+
+    assert row.findings_agree is not None
+    assert row.findings_parity
+    assert row.findings_in_force is False
+
+
+async def test_an_unmeasured_cycle_stores_null_not_zero(_init_bd):
+    """NULL is "no one looked"; 0 is "measured, agreed on nothing". Collapsing
+    them would let a switched-off container read as total divergence."""
+    row = await _parity_row(_init_bd, _specialist("mech", _code_dims(), mech_dimensions_enabled=False))
+
+    assert row.findings_agree is None
+    assert row.findings_parity is None
+    assert row.findings_in_force is None
