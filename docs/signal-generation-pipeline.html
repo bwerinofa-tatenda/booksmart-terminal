@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Signal Generation Pipeline</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #0d1117;
+    color: #c9d1d9;
+    padding: 32px;
+    min-height: 100vh;
+  }
+
+  h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #e6edf3;
+    margin-bottom: 8px;
+    letter-spacing: -0.02em;
+  }
+
+  .subtitle {
+    color: #7d8590;
+    font-size: 0.85rem;
+    margin-bottom: 40px;
+  }
+
+  .pipeline {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .stage {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 0;
+    position: relative;
+  }
+
+  .stage:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 100px;
+    top: 100%;
+    width: 2px;
+    height: 32px;
+    background: linear-gradient(to bottom, #30363d, #21262d);
+    z-index: 1;
+  }
+
+  .stage:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    left: 94px;
+    top: calc(100% + 28px);
+    width: 0;
+    height: 0;
+    border-left: 7px solid transparent;
+    border-right: 7px solid transparent;
+    border-top: 8px solid #444c56;
+    z-index: 2;
+  }
+
+  .stage-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 16px 20px 0;
+  }
+
+  .stage-number {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.85rem;
+    margin-bottom: 8px;
+    flex-shrink: 0;
+  }
+
+  .stage-name {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    text-align: center;
+    color: #7d8590;
+    line-height: 1.3;
+  }
+
+  .stage-body {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin: 12px 0;
+  }
+
+  .stage-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    margin-bottom: 12px;
+    color: #e6edf3;
+  }
+
+  /* Color themes */
+  .s1 .stage-number { background: #1f3a5f; color: #58a6ff; border: 2px solid #1f6feb; }
+  .s1 .stage-body { border-color: #1f3a5f; }
+  .s1 .stage-title { color: #58a6ff; }
+
+  .s2 .stage-number { background: #1a3a2a; color: #3fb950; border: 2px solid #238636; }
+  .s2 .stage-body { border-color: #1a3a2a; }
+  .s2 .stage-title { color: #3fb950; }
+
+  .s3 .stage-number { background: #2d2a1f; color: #d29922; border: 2px solid #9e6a03; }
+  .s3 .stage-body { border-color: #2d2a1f; }
+  .s3 .stage-title { color: #d29922; }
+
+  .s4 .stage-number { background: #2d1f3f; color: #a371f7; border: 2px solid #6e40c9; }
+  .s4 .stage-body { border-color: #2d1f3f; }
+  .s4 .stage-title { color: #a371f7; }
+
+  .s5 .stage-number { background: #3a1f1f; color: #f78166; border: 2px solid #b62324; }
+  .s5 .stage-body { border-color: #3a1f1f; }
+  .s5 .stage-title { color: #f78166; }
+
+  .s6 .stage-number { background: #1f2d3a; color: #79c0ff; border: 2px solid #1f6feb; }
+  .s6 .stage-body { border-color: #1f2d3a; }
+  .s6 .stage-title { color: #79c0ff; }
+
+  .s7 .stage-number { background: #2d2a1f; color: #e3b341; border: 2px solid #9e6a03; }
+  .s7 .stage-body { border-color: #2d2a1f; }
+  .s7 .stage-title { color: #e3b341; }
+
+  .s8 .stage-number { background: #1a3a2a; color: #56d364; border: 2px solid #238636; }
+  .s8 .stage-body { border-color: #1a3a2a; }
+  .s8 .stage-title { color: #56d364; }
+
+  .s9 .stage-number { background: #2d1f3f; color: #bc8cff; border: 2px solid #6e40c9; }
+  .s9 .stage-body { border-color: #2d1f3f; }
+  .s9 .stage-title { color: #bc8cff; }
+
+  .s10 .stage-number { background: #2a2a2a; color: #8b949e; border: 2px solid #444c56; }
+  .s10 .stage-body { border-color: #2a2a2a; }
+  .s10 .stage-title { color: #8b949e; }
+
+  /* Tags */
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .tag {
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-weight: 500;
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    white-space: nowrap;
+  }
+
+  .tag-blue   { background: #1f3a5f; color: #79c0ff; border: 1px solid #1f6feb44; }
+  .tag-green  { background: #1a3a2a; color: #56d364; border: 1px solid #23863644; }
+  .tag-yellow { background: #2d2a1f; color: #d29922; border: 1px solid #9e6a0344; }
+  .tag-purple { background: #2d1f3f; color: #bc8cff; border: 1px solid #6e40c944; }
+  .tag-red    { background: #3a1f1f; color: #f78166; border: 1px solid #b6232444; }
+  .tag-gray   { background: #21262d; color: #8b949e; border: 1px solid #30363d; }
+
+  /* Grids */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  .card {
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 7px;
+    padding: 10px 12px;
+  }
+
+  .card-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #58a6ff;
+    margin-bottom: 4px;
+  }
+
+  .card-desc {
+    font-size: 0.72rem;
+    color: #7d8590;
+    line-height: 1.4;
+  }
+
+  .source-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .source-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    padding: 8px 10px;
+  }
+
+  .source-key {
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 0.7rem;
+    color: #3fb950;
+    white-space: nowrap;
+    min-width: 110px;
+    line-height: 1.5;
+  }
+
+  .source-desc {
+    font-size: 0.72rem;
+    color: #7d8590;
+    line-height: 1.4;
+  }
+
+  /* Fallback chain */
+  .chain {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 8px;
+  }
+
+  .chain-step {
+    font-size: 0.72rem;
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    padding: 3px 8px;
+    border-radius: 5px;
+    border: 1px solid #30363d;
+    background: #0d1117;
+    color: #c9d1d9;
+  }
+
+  .chain-arrow { color: #444c56; font-size: 0.8rem; }
+  .chain-step.primary { border-color: #a371f7; color: #bc8cff; background: #2d1f3f33; }
+  .chain-step.fallback1 { border-color: #d29922; color: #e3b341; background: #2d2a1f33; }
+  .chain-step.fallback2 { border-color: #f78166; color: #ffa198; background: #3a1f1f33; }
+
+  /* Pass blocks */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  .block {
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    padding: 10px 12px;
+  }
+
+  .block-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .block-desc {
+    font-size: 0.72rem;
+    color: #7d8590;
+    line-height: 1.4;
+  }
+
+  /* Params */
+  .params {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .param {
+    font-size: 0.7rem;
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 4px;
+    padding: 2px 7px;
+    color: #8b949e;
+  }
+
+  .param span { color: #c9d1d9; }
+
+  .divider-note {
+    font-size: 0.72rem;
+    color: #7d8590;
+    margin-top: 8px;
+    margin-bottom: 4px;
+    font-style: italic;
+  }
+
+  code {
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 0.78rem;
+    background: #21262d;
+    border: 1px solid #30363d;
+    border-radius: 4px;
+    padding: 1px 5px;
+    color: #e6edf3;
+  }
+
+  /* Summary flow */
+  .flow-summary {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    flex-wrap: wrap;
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 40px;
+    font-size: 0.78rem;
+    color: #8b949e;
+    max-width: 1100px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .flow-node {
+    color: #c9d1d9;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .flow-sep {
+    color: #444c56;
+    margin: 0 8px;
+    font-size: 1rem;
+  }
+
+  /* Gate grid */
+  .gate-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .gate-card {
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    padding: 8px 10px;
+  }
+
+  .gate-num {
+    font-size: 0.68rem;
+    font-weight: 800;
+    color: #f78166;
+    letter-spacing: 0.05em;
+    margin-bottom: 2px;
+  }
+
+  .gate-name {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #e6edf3;
+    margin-bottom: 3px;
+  }
+
+  .gate-desc {
+    font-size: 0.68rem;
+    color: #7d8590;
+    line-height: 1.35;
+  }
+
+  /* Delivery channels */
+  .channel-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  .channel-card {
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 7px;
+    padding: 12px;
+    text-align: center;
+  }
+
+  .channel-icon { font-size: 1.5rem; margin-bottom: 6px; }
+  .channel-name { font-size: 0.78rem; font-weight: 700; color: #e6edf3; margin-bottom: 4px; }
+  .channel-detail { font-size: 0.7rem; color: #7d8590; line-height: 1.4; }
+
+  /* Outcome pills */
+  .outcome-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .outcome-card {
+    background: #0d1117;
+    border-radius: 6px;
+    padding: 10px;
+    text-align: center;
+  }
+
+  .outcome-card.emitted  { border: 1px solid #238636; }
+  .outcome-card.nosignal { border: 1px solid #9e6a03; }
+  .outcome-card.vetoed   { border: 1px solid #b62324; }
+  .outcome-card.error    { border: 1px solid #444c56; }
+
+  .outcome-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    margin-bottom: 4px;
+  }
+
+  .outcome-label.emitted  { color: #56d364; }
+  .outcome-label.nosignal { color: #e3b341; }
+  .outcome-label.vetoed   { color: #f78166; }
+  .outcome-label.error    { color: #8b949e; }
+
+  .outcome-desc {
+    font-size: 0.68rem;
+    color: #7d8590;
+    line-height: 1.35;
+  }
+
+  /* Two-stage visual */
+  .two-stage {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 0;
+    align-items: stretch;
+    margin-top: 4px;
+  }
+
+  .two-stage-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #444c56;
+    font-size: 1.5rem;
+    padding: 0 10px;
+  }
+
+  .stage-block {
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    padding: 14px;
+  }
+
+  .stage-block-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .stage-block-badge {
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .badge-macro { background: #2d1f3f; color: #bc8cff; border: 1px solid #6e40c966; }
+  .badge-micro { background: #1f3a5f; color: #79c0ff; border: 1px solid #1f6feb66; }
+
+  .stage-block-body {
+    font-size: 0.72rem;
+    color: #7d8590;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+
+<h1>Signal Generation Pipeline</h1>
+<p class="subtitle">BookSmart — GC Futures AI Signal Generation (Two-Stage Macro + Micro)</p>
+
+<div class="flow-summary">
+  <span class="flow-node">Killzone Loop</span>
+  <span class="flow-sep">&#8594;</span>
+  <span class="flow-node">Policy Gate</span>
+  <span class="flow-sep">&#8594;</span>
+  <span class="flow-node">Context Assembly</span>
+  <span class="flow-sep">&#8594;</span>
+  <span class="flow-node">Trigger Extract</span>
+  <span class="flow-sep">&#8594;</span>
+  <span class="flow-node">Stage 1: Macro</span>
+  <span class="flow-sep">&#8594;</span>
+  <span class="flow-node">Stage 2: Micro</span>
+  <span class="flow-sep">&#8594;</span>
+  <span class="flow-node">Parse + Veto</span>
+  <span class="flow-sep">&#8594;</span>
+  <span class="flow-node">Persist + Deliver</span>
+  <span class="flow-sep">&#8594;</span>
+  <span class="flow-node">Attempt Record</span>
+</div>
+
+<div class="pipeline">
+
+  <!-- ── STAGE 1: TRIGGER / LOOP ── -->
+  <div class="stage s1">
+    <div class="stage-label">
+      <div class="stage-number">1</div>
+      <div class="stage-name">Killzone<br>Loop</div>
+    </div>
+    <div class="stage-body">
+      <div class="stage-title">signal_generation_loop() &mdash; 60s polling inside killzones</div>
+      <div class="two-col">
+        <div class="block">
+          <div class="block-label" style="color:#58a6ff;">How it fires</div>
+          <div class="block-desc">
+            An <code>async</code> loop runs every <strong>60 seconds</strong>. Each tick checks <code>killzones.get_current_killzone()</code>. If inside a killzone window (ASIA, LONDON, NEW_YORK), the loop proceeds to the policy gate. Outside killzones, it sleeps and re-polls.
+          </div>
+        </div>
+        <div class="block">
+          <div class="block-label" style="color:#58a6ff;">Current behaviour</div>
+          <div class="block-desc">
+            No warm-up delay, cooldown, cap, or reversal requirement. Same-direction signals are allowed as conviction. NO_SIGNAL results do not burn a slot &mdash; the loop waits 60s and re-evaluates.<br><br>
+            <span style="color:#d29922;font-size:0.68rem;">TODO: add persistence/freshness gates before model invocation so indicator flicker doesn't trigger repeated AI calls.</span>
+          </div>
+        </div>
+      </div>
+      <div class="tags" style="margin-top:10px;">
+        <span class="tag tag-blue">main.py:2028</span>
+        <span class="tag tag-gray">asyncio loop</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STAGE 2: POLICY GATE ── -->
+  <div class="stage s2">
+    <div class="stage-label">
+      <div class="stage-number">2</div>
+      <div class="stage-name">Policy<br>Gate</div>
+    </div>
+    <div class="stage-body">
+      <div class="stage-title">SignalLoopPolicy.evaluate()</div>
+      <div class="two-col">
+        <div class="block">
+          <div class="block-label" style="color:#3fb950;">Decision</div>
+          <div class="block-desc">
+            Returns a <code>SignalLoopDecision</code> with:<br>
+            &bull; <code>should_generate</code> &mdash; always True inside a killzone<br>
+            &bull; <code>killzone_name</code> &mdash; e.g. "LON2", "NY2"<br>
+            &bull; <code>multiplier</code> &mdash; killzone importance weight<br>
+            &bull; <code>slot_number</code> &mdash; sequential signal count per killzone per day<br>
+            &bull; <code>sleep_seconds</code> &mdash; how long to wait before next check
+          </div>
+        </div>
+        <div class="block">
+          <div class="block-label" style="color:#3fb950;">State tracking</div>
+          <div class="block-desc">
+            Tracks per-killzone-per-day signal counts via <code>_KillzoneSignalState</code>. Resets at day boundary (UTC). After a signal emits, <code>record_signal()</code> increments the slot counter.<br><br>
+            <span style="color:#d29922;font-size:0.68rem;">TODO: policy always returns "ready" inside a killzone. No freshness/persistence inputs yet.</span>
+          </div>
+        </div>
+      </div>
+      <div class="tags" style="margin-top:10px;">
+        <span class="tag tag-green">signals/policy.py</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STAGE 3: CONTEXT ASSEMBLY ── -->
+  <div class="stage s3">
+    <div class="stage-label">
+      <div class="stage-number">3</div>
+      <div class="stage-name">Context<br>Assembly</div>
+    </div>
+    <div class="stage-body">
+      <div class="stage-title">ContextEngine.build_context() &mdash; same 10 sources as market brief</div>
+      <div class="source-grid">
+        <div class="source-row">
+          <div class="source-key">delta</div>
+          <div class="source-desc">Killzone CVD, multi-TF returns (5m/15m/30m/1h/4h), alignment score</div>
+        </div>
+        <div class="source-row">
+          <div class="source-key">absorption</div>
+          <div class="source-desc">Recent HELD/BROKEN absorption events at price levels</div>
+        </div>
+        <div class="source-row">
+          <div class="source-key">program</div>
+          <div class="source-desc">Buy/sell program regime, direction, duration</div>
+        </div>
+        <div class="source-row">
+          <div class="source-key">svi</div>
+          <div class="source-desc">Flow regime, signed pressure (short/long), persistence, lead-lag, divergence</div>
+        </div>
+        <div class="source-row">
+          <div class="source-key">large_trades</div>
+          <div class="source-desc">Large single-print alerts, follow-through windows, active stages</div>
+        </div>
+        <div class="source-row">
+          <div class="source-key">heatmap_*</div>
+          <div class="source-desc">Key levels (S/R), liquidity targets, voids, stacking/pulling dynamics</div>
+        </div>
+        <div class="source-row">
+          <div class="source-key">options / hedging</div>
+          <div class="source-desc">GEX, call/put walls, zero gamma, P/C ratio, hedging score + direction</div>
+        </div>
+        <div class="source-row">
+          <div class="source-key">calendar</div>
+          <div class="source-desc">Upcoming events within 4h + holiday gate</div>
+        </div>
+        <div class="source-row">
+          <div class="source-key">killzone / session</div>
+          <div class="source-desc">Current killzone name, session, multiplier</div>
+        </div>
+        <div class="source-row">
+          <div class="source-key">previous_session</div>
+          <div class="source-desc">CVD, SVI, absorption, hedging snapshot from prior session boundary</div>
+        </div>
+      </div>
+      <p class="divider-note">Holiday gate: if macro.holiday.type == "CLOSED", signal generation is blocked entirely (returns None before any LLM call).</p>
+      <div class="tags">
+        <span class="tag tag-yellow">ai/context_engine.py</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STAGE 4: TRIGGER EXTRACTION ── -->
+  <div class="stage s4">
+    <div class="stage-label">
+      <div class="stage-number">4</div>
+      <div class="stage-name">Trigger<br>Extract</div>
+    </div>
+    <div class="stage-body">
+      <div class="stage-title">extract_trigger(ctx) &mdash; code-derived signal attribution</div>
+      <div class="block-desc" style="margin-bottom:10px;">
+        Inspects the context dict and returns a short structured string naming the primary condition(s) that caused the signal to fire. Used for the <code>trigger</code> column in both <code>signals</code> and <code>signal_attempts</code> tables.
+      </div>
+      <div class="two-col">
+        <div class="block">
+          <div class="block-label" style="color:#a371f7;">Priority 1: Threshold events</div>
+          <div class="block-desc">
+            <code>SVI_REGIME:TRENDING_LONG</code><br>
+            <code>ABSORPTION_BROKEN:3310.5</code><br>
+            <code>PROGRAM_FRESH:BUY_8min</code><br>
+            <code>LARGE_TRADE:SELL:45</code><br>
+            <code>PULLING_AT_LEVEL:3305.0</code><br><br>
+            Up to 3 events joined with " + "
+          </div>
+        </div>
+        <div class="block">
+          <div class="block-label" style="color:#a371f7;">Priority 2: Extremity ranking</div>
+          <div class="block-desc">
+            When no qualifying event is found, the most extreme single-indicator reading is returned:<br><br>
+            <code>SVI_PRESSURE:LONG=0.38</code><br>
+            <code>ABSORPTION_HELD:3310.5</code><br>
+            <code>STACKING_AT_LEVEL:3308.0</code><br>
+            <code>PROGRAM_ACTIVE:SELL_22min</code><br><br>
+            Top 2 by magnitude
+          </div>
+        </div>
+      </div>
+      <div class="tags" style="margin-top:10px;">
+        <span class="tag tag-purple">signals/trigger.py</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STAGE 5: TWO-STAGE LLM ── -->
+  <div class="stage s5">
+    <div class="stage-label">
+      <div class="stage-number">5</div>
+      <div class="stage-name">Two-Stage<br>LLM</div>
+    </div>
+    <div class="stage-body">
+      <div class="stage-title">AIOrchestrator.generate_signal() &mdash; Macro then Micro</div>
+
+      <div class="two-stage">
+        <!-- Macro stage -->
+        <div class="stage-block" style="border-color:#6e40c966;">
+          <div class="stage-block-title">
+            <span class="stage-block-badge badge-macro">Stage 1</span>
+            <span style="color:#bc8cff;">Macro Brief</span>
+          </div>
+          <div class="stage-block-body">
+            <strong>Purpose:</strong> Regime assessment, context/positioning narrative, directional bias (BULLISH / BEARISH / NEUTRAL).<br><br>
+            <strong>Skill:</strong> <code>skills/market_macro.md</code><br>
+            <strong>Prompt:</strong> <code>build_macro_prompt(ctx)</code><br><br>
+            <strong>Output:</strong> 5-section structured brief (PRIMARY HYPOTHESIS, ALTERNATIVES, KEY EVIDENCE, KEY LEVELS, ACTION WINDOW).<br><br>
+            <strong>Parsed into:</strong> <code>&lt;macro_directive&gt;</code> block with extracted bias, primary_p, confidence, regime for the micro model.
+          </div>
+          <div class="chain" style="margin-top:8px;">
+            <div class="chain-step primary">deepseek-v4-pro &times;3</div>
+            <div class="chain-arrow">&#8594;</div>
+            <div class="chain-step fallback1">deepseek-v4-flash</div>
+            <div class="chain-arrow">&#8594;</div>
+            <div class="chain-step fallback1">deepseek-chat</div>
+            <div class="chain-arrow">&#8594;</div>
+            <div class="chain-step fallback2">claude-opus-4-6</div>
+          </div>
+          <div class="params">
+            <div class="param">temp=<span>0.35</span></div>
+            <div class="param">max_tokens=<span>8192</span></div>
+            <div class="param">reasoning=<span>"high"</span></div>
+            <div class="param">top_p=<span>0.9</span></div>
+          </div>
+        </div>
+
+        <div class="two-stage-arrow">&#8594;</div>
+
+        <!-- Micro stage -->
+        <div class="stage-block" style="border-color:#1f6feb66;">
+          <div class="stage-block-title">
+            <span class="stage-block-badge badge-micro">Stage 2</span>
+            <span style="color:#79c0ff;">Micro Signal</span>
+          </div>
+          <div class="stage-block-body">
+            <strong>Purpose:</strong> Microstructure confirmation. Determines if a tradeable setup exists (LONG / SHORT / NO SIGNAL).<br><br>
+            <strong>Skill:</strong> <code>skills/trader_expert.md</code><br>
+            <strong>Prompt:</strong> <code>build_signal_prompt(ctx, macro_brief, uoa_context)</code><br><br>
+            <strong>Inputs:</strong> Macro directive + full macro brief injected as upstream context, real-time UOA from <code>UOASignalProvider</code> (if available), all context sections.<br><br>
+            <strong>Output:</strong> Structured signal (entry, stop, targets, confirmations, invalidations) or <code>NO SIGNAL: GATE_N</code>.
+          </div>
+          <div class="chain" style="margin-top:8px;">
+            <div class="chain-step primary">deepseek-v4-pro</div>
+          </div>
+          <div class="params">
+            <div class="param">temp=<span>0.25</span></div>
+            <div class="param">max_tokens=<span>6144</span></div>
+            <div class="param">reasoning=<span>"high"</span></div>
+            <div class="param">top_p=<span>0.85</span></div>
+          </div>
+        </div>
+      </div>
+
+      <p class="divider-note" style="margin-top:12px;">&lt;analysis&gt; reasoning blocks are stripped from both stages before parsing / delivery. Macro failure degrades gracefully (signal proceeds without macro context + fallback alert sent).</p>
+      <div class="tags">
+        <span class="tag tag-red">ai/orchestrator.py</span>
+        <span class="tag tag-red">ai/prompt_builder.py</span>
+        <span class="tag tag-gray">skills/market_macro.md</span>
+        <span class="tag tag-gray">skills/trader_expert.md</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STAGE 6: AUDIT GATES ── -->
+  <div class="stage s6">
+    <div class="stage-label">
+      <div class="stage-number">6</div>
+      <div class="stage-name">Audit<br>Gates</div>
+    </div>
+    <div class="stage-body">
+      <div class="stage-title">Pre-Signal Audit Gates (enforced by trader_expert.md skill prompt)</div>
+      <p class="divider-note" style="margin-top:0;margin-bottom:8px;">
+        The micro model must walk through each gate in order inside its <code>&lt;analysis&gt;</code> block. Any gate FAIL &rarr; only valid output is <code>NO SIGNAL: GATE_N</code>.
+      </p>
+      <div class="gate-grid">
+        <div class="gate-card">
+          <div class="gate-num">GATE 1</div>
+          <div class="gate-name">Macro Alignment</div>
+          <div class="gate-desc">Signal must not oppose STRONG macro bias without a regime-change trigger (program reversal + delta flip + BROKEN absorption).</div>
+        </div>
+        <div class="gate-card">
+          <div class="gate-num">GATE 2</div>
+          <div class="gate-name">Persistence Audit</div>
+          <div class="gate-desc">Each cited framework needs a SESSION or STRUCTURAL horizon frame. Pure TACTICAL or warming-up evidence = NO SIGNAL.</div>
+        </div>
+        <div class="gate-card">
+          <div class="gate-num">GATE 3</div>
+          <div class="gate-name">Framework Count</div>
+          <div class="gate-desc">HIGH: 3+ confirming. MEDIUM: 2+ confirming. All TACTICAL-only = NO SIGNAL regardless of count.</div>
+        </div>
+        <div class="gate-card">
+          <div class="gate-num">GATE 4</div>
+          <div class="gate-name">Adverse-Flow</div>
+          <div class="gate-desc">SVI TRENDING/DRIFT opposite direction = NO SIGNAL. Checks stale-vs-fresh divergence and persistence_lag1.</div>
+        </div>
+        <div class="gate-card">
+          <div class="gate-num">GATE 4b</div>
+          <div class="gate-name">Exhaustion Check</div>
+          <div class="gate-desc">Continuation trades only. Checks run_length, lead_corr_k decay, persistence_lag1 decay, bucket_duration collapse. 2+ degradation signals without cross-indicator confirmation = NO SIGNAL.</div>
+        </div>
+        <div class="gate-card">
+          <div class="gate-num">GATE 5</div>
+          <div class="gate-name">Stop Hunt</div>
+          <div class="gate-desc">Entry within 5t of high-persistence key level? Iceberg on OPPOSITE side past stop = the trade IS the stop hunt. NO SIGNAL or invert.</div>
+        </div>
+        <div class="gate-card">
+          <div class="gate-num">GATE 6</div>
+          <div class="gate-name">Target Sourcing</div>
+          <div class="gate-desc">T1/T2/T3 must cite Liquidity Targets or options walls. No targets in proposed direction = NO SIGNAL.</div>
+        </div>
+        <div class="gate-card">
+          <div class="gate-num">GATE 7</div>
+          <div class="gate-name">Invalidation</div>
+          <div class="gate-desc">Each invalidation must match a template pattern (observable, testable). Vague conditions are rejected.</div>
+        </div>
+        <div class="gate-card">
+          <div class="gate-num">GATE 8</div>
+          <div class="gate-name">Red Team</div>
+          <div class="gate-desc">Steelman the OPPOSITE trade. If 2+ frameworks also support opposite, data is conflicted &rarr; downgrade or NO SIGNAL.</div>
+        </div>
+      </div>
+      <div class="tags" style="margin-top:10px;">
+        <span class="tag tag-blue">skills/trader_expert.md</span>
+        <span class="tag tag-gray">prompt-enforced (not code)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STAGE 7: PARSE + VETO ── -->
+  <div class="stage s7">
+    <div class="stage-label">
+      <div class="stage-number">7</div>
+      <div class="stage-name">Parse<br>+ Veto</div>
+    </div>
+    <div class="stage-body">
+      <div class="stage-title">Response parsing and pre-trade veto pass</div>
+      <div class="two-col">
+        <div class="block">
+          <div class="block-label" style="color:#e3b341;">Parse</div>
+          <div class="block-desc">
+            <code>_parse_signal_response()</code> extracts via regex:<br><br>
+            &bull; <code>SIGNAL TYPE: LONG | SHORT | NO SIGNAL</code><br>
+            &bull; <code>CONFIDENCE: HIGH | MEDIUM | LOW</code><br>
+            &bull; <code>failed_gate</code> from <code>NO SIGNAL: GATE_N</code> first-line format<br>
+            &bull; Entry, stop loss, targets, bias reasoning, raw response<br><br>
+            Holiday adjustments: EARLY_CLOSE &times;0.7, LOW_LIQUIDITY &times;0.8 on confidence.
+          </div>
+        </div>
+        <div class="block">
+          <div class="block-label" style="color:#e3b341;">Veto Pass (gated by signal_veto_enabled)</div>
+          <div class="block-desc">
+            Only runs on LONG or SHORT signals. Adversarial LLM check that steelmans the OPPOSITE case:<br><br>
+            &bull; 3+ independent confirming frameworks?<br>
+            &bull; Exhaustion check (persistence_lag1, lead_corr_k)?<br>
+            &bull; Stop at structurally meaningful level?<br>
+            &bull; Imminent invalidating calendar event?<br>
+            &bull; Is opposite case stronger?<br><br>
+            Output: <code>PASS</code> or <code>VETO: &lt;reason&gt;</code><br>
+            Uses same micro provider at <strong>temp=0.10</strong>, max_tokens=512.
+          </div>
+        </div>
+      </div>
+      <div class="tags" style="margin-top:10px;">
+        <span class="tag tag-yellow">orchestrator._parse_signal_response()</span>
+        <span class="tag tag-yellow">orchestrator._veto_signal()</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STAGE 8: PERSIST + DELIVER ── -->
+  <div class="stage s8">
+    <div class="stage-label">
+      <div class="stage-number">8</div>
+      <div class="stage-name">Persist<br>+ Deliver</div>
+    </div>
+    <div class="stage-body">
+      <div class="stage-title">Storage and downstream delivery (EMITTED signals only)</div>
+      <div class="two-col">
+        <div class="block">
+          <div class="block-label" style="color:#56d364;">Signal Enrichment</div>
+          <div class="block-desc">
+            Before persistence, the signal dict is enriched with:<br><br>
+            &bull; <code>id</code> &mdash; in-memory sequential counter<br>
+            &bull; <code>instrument</code>, <code>ai_provider</code>, <code>ai_model</code><br>
+            &bull; <code>macro_provider</code>, <code>macro_model</code>, <code>macro_brief</code><br>
+            &bull; <code>prompt_tokens</code>, <code>completion_tokens</code><br>
+            &bull; <code>killzone</code>, <code>killzone_multiplier</code>, <code>killzone_signal_number</code><br>
+            &bull; <code>uoa_bias</code>, <code>uoa_confidence</code> (from UOASignalProvider if available)<br>
+            &bull; <code>trigger</code> (from extract_trigger)<br>
+            &bull; <code>status = "ACTIVE"</code>
+          </div>
+        </div>
+        <div class="block">
+          <div class="block-label" style="color:#56d364;">Persistence</div>
+          <div class="block-desc">
+            <strong>SQLite <code>signals</code> table:</strong><br>
+            <code>id</code>, <code>instrument</code>, <code>signal_type</code>, <code>killzone</code>, <code>confidence</code>, <code>trigger</code>, <code>payload</code> (full JSON), <code>generated_at</code><br><br>
+            <code>save_signal()</code> serializes the entire signal dict as JSON in the <code>payload</code> column.
+          </div>
+        </div>
+      </div>
+
+      <div class="channel-grid" style="margin-top:12px;">
+        <div class="channel-card">
+          <div class="channel-icon">&#9889;</div>
+          <div class="channel-name">EventBus</div>
+          <div class="channel-detail">Publishes <code>SignalGenerated</code> event with <code>full_signal</code> dict. WebSocket server pushes to React frontend in real time.</div>
+        </div>
+        <div class="channel-card">
+          <div class="channel-icon">&#9992;&#65039;</div>
+          <div class="channel-name">Telegram</div>
+          <div class="channel-detail"><code>bot.broadcast_signal(signal)</code> formats via <code>format_signal()</code> and sends to signals thread. Macro fallback alerts sent separately.</div>
+        </div>
+        <div class="channel-card">
+          <div class="channel-icon">&#128260;</div>
+          <div class="channel-name">Confirmation Loop</div>
+          <div class="channel-detail">Active signals tracked in <code>_active_signals</code> dict. <code>check_confirmation()</code> re-evaluates context to CONFIRM or INVALIDATE. Updates broadcast via <code>SignalUpdated</code>.</div>
+        </div>
+      </div>
+      <div class="tags" style="margin-top:10px;">
+        <span class="tag tag-green">signals/repository.py</span>
+        <span class="tag tag-green">core/types.py &rarr; SignalGenerated</span>
+        <span class="tag tag-green">telegram/formatters.py</span>
+        <span class="tag tag-green">websocket/server.py</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STAGE 9: OUTCOMES ── -->
+  <div class="stage s9">
+    <div class="stage-label">
+      <div class="stage-number">9</div>
+      <div class="stage-name">Outcomes</div>
+    </div>
+    <div class="stage-body">
+      <div class="stage-title">Four exit paths &mdash; every call produces exactly one outcome</div>
+      <div class="outcome-grid">
+        <div class="outcome-card emitted">
+          <div class="outcome-label emitted">EMITTED</div>
+          <div class="outcome-desc">Signal passes all gates + veto. Persisted to <code>signals</code>, published, broadcast. Slot counter incremented.</div>
+        </div>
+        <div class="outcome-card nosignal">
+          <div class="outcome-label nosignal">NO_SIGNAL</div>
+          <div class="outcome-desc">Micro model returns NO SIGNAL. <code>failed_gate</code> parsed from structured first-line (GATE_1..8, PERSISTENCE). Slot NOT burned.</div>
+        </div>
+        <div class="outcome-card vetoed">
+          <div class="outcome-label vetoed">VETOED</div>
+          <div class="outcome-desc">Signal passed micro but failed the adversarial veto pass. <code>veto_reason</code> recorded. Returns None to caller.</div>
+        </div>
+        <div class="outcome-card error">
+          <div class="outcome-label error">PIPELINE_ERROR</div>
+          <div class="outcome-desc">Unhandled exception at any stage. <code>error_class</code> recorded. Returns None. Never breaks the loop.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STAGE 10: ATTEMPT RECORDS ── -->
+  <div class="stage s10">
+    <div class="stage-label">
+      <div class="stage-number">10</div>
+      <div class="stage-name">Attempt<br>Records</div>
+    </div>
+    <div class="stage-body">
+      <div class="stage-title">signal_attempts table &mdash; full pipeline instrumentation</div>
+      <div class="block-desc" style="margin-bottom:10px;">
+        Every <code>generate_signal()</code> call (except market-CLOSED short-circuits) writes exactly one row, regardless of outcome. This table enables measurement of NO_SIGNAL / VETO rates, gate-failure histograms, and offline replay.
+      </div>
+      <div class="source-grid">
+        <div class="source-row">
+          <div class="source-key">outcome</div>
+          <div class="source-desc">EMITTED | NO_SIGNAL | VETOED | PIPELINE_ERROR</div>
+        </div>
+        <div class="source-row">
+          <div class="source-key">failed_gate</div>
+          <div class="source-desc">GATE_1..8, GATE_4b, PERSISTENCE, GATE_UNKNOWN &mdash; populated on NO_SIGNAL</div>
+        </div>
+        <div class="source-row">
+          <div class="source-key">trigger</div>
+          <div class="source-desc">Code-derived primary trigger string from extract_trigger()</div>
+        </div>
+        <div class="source-row">
+          <div class="source-key">context_payload</div>
+          <div class="source-desc">Gzipped JSON of the full input context dict &mdash; enables offline replay under different configs</div>
+        </div>
+        <div class="source-row">
+          <div class="source-key">providers</div>
+          <div class="source-desc">macro_provider, macro_model, micro_provider, micro_model, macro_brief_failed</div>
+        </div>
+        <div class="source-row">
+          <div class="source-key">metadata</div>
+          <div class="source-desc">killzone, killzone_slot_number, signal_id, confidence, latency_ms, veto_reason, error_class</div>
+        </div>
+      </div>
+      <p class="divider-note"><code>summarize()</code> aggregates per-outcome counts and gate histogram over any time window. <code>list_attempts()</code> reads raw rows. <code>get_attempt_context()</code> decompresses the context payload for replay.</p>
+      <div class="tags">
+        <span class="tag tag-gray">signals/attempts.py</span>
+        <span class="tag tag-gray">SQLite: signal_attempts</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

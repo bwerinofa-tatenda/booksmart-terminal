@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Market Brief Pipeline</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #0d1117;
+    color: #c9d1d9;
+    padding: 32px;
+    min-height: 100vh;
+  }
+
+  h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #e6edf3;
+    margin-bottom: 8px;
+    letter-spacing: -0.02em;
+  }
+
+  .subtitle {
+    color: #7d8590;
+    font-size: 0.85rem;
+    margin-bottom: 40px;
+  }
+
+  /* ── Layout ── */
+  .pipeline {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .stage {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 0;
+    position: relative;
+  }
+
+  /* Vertical connector line */
+  .stage:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 100px;
+    top: 100%;
+    width: 2px;
+    height: 32px;
+    background: linear-gradient(to bottom, #30363d, #21262d);
+    z-index: 1;
+  }
+
+  /* Arrow head */
+  .stage:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    left: 94px;
+    top: calc(100% + 28px);
+    width: 0;
+    height: 0;
+    border-left: 7px solid transparent;
+    border-right: 7px solid transparent;
+    border-top: 8px solid #444c56;
+    z-index: 2;
+  }
+
+  .stage-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 16px 20px 0;
+  }
+
+  .stage-number {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.85rem;
+    margin-bottom: 8px;
+    flex-shrink: 0;
+  }
+
+  .stage-name {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    text-align: center;
+    color: #7d8590;
+    line-height: 1.3;
+  }
+
+  .stage-body {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin: 12px 0;
+  }
+
+  .stage-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    margin-bottom: 12px;
+    color: #e6edf3;
+  }
+
+  /* Color themes per stage */
+  .s1 .stage-number { background: #1f3a5f; color: #58a6ff; border: 2px solid #1f6feb; }
+  .s1 .stage-body { border-color: #1f3a5f; }
+  .s1 .stage-title { color: #58a6ff; }
+
+  .s2 .stage-number { background: #1a3a2a; color: #3fb950; border: 2px solid #238636; }
+  .s2 .stage-body { border-color: #1a3a2a; }
+  .s2 .stage-title { color: #3fb950; }
+
+  .s3 .stage-number { background: #2d2a1f; color: #d29922; border: 2px solid #9e6a03; }
+  .s3 .stage-body { border-color: #2d2a1f; }
+  .s3 .stage-title { color: #d29922; }
+
+  .s4 .stage-number { background: #2d1f3f; color: #a371f7; border: 2px solid #6e40c9; }
+  .s4 .stage-body { border-color: #2d1f3f; }
+  .s4 .stage-title { color: #a371f7; }
+
+  .s5 .stage-number { background: #3a1f1f; color: #f78166; border: 2px solid #b62324; }
+  .s5 .stage-body { border-color: #3a1f1f; }
+  .s5 .stage-title { color: #f78166; }
+
+  .s6 .stage-number { background: #1f2d3a; color: #79c0ff; border: 2px solid #1f6feb; }
+  .s6 .stage-body { border-color: #1f2d3a; }
+  .s6 .stage-title { color: #79c0ff; }
+
+  .s7 .stage-number { background: #1f3a2a; color: #56d364; border: 2px solid #238636; }
+  .s7 .stage-body { border-color: #1f3a2a; }
+  .s7 .stage-title { color: #56d364; }
+
+  .s8 .stage-number { background: #2a2a2a; color: #8b949e; border: 2px solid #444c56; }
+  .s8 .stage-body { border-color: #2a2a2a; }
+  .s8 .stage-title { color: #8b949e; }
+
+  /* Tags / pills */
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .tag {
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-weight: 500;
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    white-space: nowrap;
+  }
+
+  .tag-blue   { background: #1f3a5f; color: #79c0ff; border: 1px solid #1f6feb44; }
+  .tag-green  { background: #1a3a2a; color: #56d364; border: 1px solid #23863644; }
+  .tag-yellow { background: #2d2a1f; color: #d29922; border: 1px solid #9e6a0344; }
+  .tag-purple { background: #2d1f3f; color: #bc8cff; border: 1px solid #6e40c944; }
+  .tag-red    { background: #3a1f1f; color: #f78166; border: 1px solid #b6232444; }
+  .tag-gray   { background: #21262d; color: #8b949e; border: 1px solid #30363d; }
+
+  /* Grid of trigger cards */
+  .trigger-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  .trigger-card {
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 7px;
+    padding: 10px 12px;
+  }
+
+  .trigger-card-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #58a6ff;
+    margin-bottom: 4px;
+  }
+
+  .trigger-card-desc {
+    font-size: 0.72rem;
+    color: #7d8590;
+    line-height: 1.4;
+  }
+
+  /* Source grid for context engine */
+  .source-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .source-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    padding: 8px 10px;
+  }
+
+  .source-key {
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 0.7rem;
+    color: #3fb950;
+    white-space: nowrap;
+    min-width: 110px;
+    line-height: 1.5;
+  }
+
+  .source-desc {
+    font-size: 0.72rem;
+    color: #7d8590;
+    line-height: 1.4;
+  }
+
+  /* Fallback chain */
+  .chain {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 8px;
+  }
+
+  .chain-step {
+    font-size: 0.72rem;
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    padding: 3px 8px;
+    border-radius: 5px;
+    border: 1px solid #30363d;
+    background: #0d1117;
+    color: #c9d1d9;
+  }
+
+  .chain-arrow {
+    color: #444c56;
+    font-size: 0.8rem;
+  }
+
+  .chain-step.primary { border-color: #a371f7; color: #bc8cff; background: #2d1f3f33; }
+  .chain-step.fallback1 { border-color: #d29922; color: #e3b341; background: #2d2a1f33; }
+  .chain-step.fallback2 { border-color: #f78166; color: #ffa198; background: #3a1f1f33; }
+
+  /* Two-pass block */
+  .two-pass {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  .pass-block {
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    padding: 10px 12px;
+  }
+
+  .pass-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #d29922;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .pass-desc {
+    font-size: 0.72rem;
+    color: #7d8590;
+    line-height: 1.4;
+  }
+
+  /* Delivery channels */
+  .channel-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  .channel-card {
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 7px;
+    padding: 12px;
+    text-align: center;
+  }
+
+  .channel-icon {
+    font-size: 1.5rem;
+    margin-bottom: 6px;
+  }
+
+  .channel-name {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #e6edf3;
+    margin-bottom: 4px;
+  }
+
+  .channel-detail {
+    font-size: 0.7rem;
+    color: #7d8590;
+    line-height: 1.4;
+  }
+
+  /* Param row */
+  .params {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .param {
+    font-size: 0.7rem;
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 4px;
+    padding: 2px 7px;
+    color: #8b949e;
+  }
+
+  .param span { color: #c9d1d9; }
+
+  /* Divider text */
+  .divider-note {
+    font-size: 0.72rem;
+    color: #7d8590;
+    margin-top: 8px;
+    margin-bottom: 4px;
+    font-style: italic;
+  }
+
+  /* Inline mono */
+  code {
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 0.78rem;
+    background: #21262d;
+    border: 1px solid #30363d;
+    border-radius: 4px;
+    padding: 1px 5px;
+    color: #e6edf3;
+  }
+
+  /* Summary flow at top */
+  .flow-summary {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    flex-wrap: wrap;
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 36px;
+    font-size: 0.78rem;
+    color: #8b949e;
+    max-width: 1100px;
+    margin-left: auto;
+    margin-right: auto;
+    margin-bottom: 40px;
+  }
+
+  .flow-node {
+    color: #c9d1d9;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .flow-sep {
+    color: #444c56;
+    margin: 0 8px;
+    font-size: 1rem;
+  }
+</style>
+</head>
+<body>
+
+<h1>Market Brief Pipeline</h1>
+<p class="subtitle">BookSmart — GC Futures AI Analysis</p>
+
+<div class="flow-summary">
+  <span class="flow-node">Trigger</span>
+  <span class="flow-sep">→</span>
+  <span class="flow-node">Context Assembly</span>
+  <span class="flow-sep">→</span>
+  <span class="flow-node">Prompt Build</span>
+  <span class="flow-sep">→</span>
+  <span class="flow-node">LLM Generation</span>
+  <span class="flow-sep">→</span>
+  <span class="flow-node">Critique &amp; Revise</span>
+  <span class="flow-sep">→</span>
+  <span class="flow-node">Format + Persist</span>
+  <span class="flow-sep">→</span>
+  <span class="flow-node">Deliver</span>
+  <span class="flow-sep">→</span>
+  <span class="flow-node">Failure Track</span>
+</div>
+
+<div class="pipeline">
+
+  <!-- ── STAGE 1: TRIGGER ── -->
+  <div class="stage s1">
+    <div class="stage-label">
+      <div class="stage-number">1</div>
+      <div class="stage-name">Trigger</div>
+    </div>
+    <div class="stage-body">
+      <div class="stage-title">What fires a brief?</div>
+      <div class="trigger-grid">
+        <div class="trigger-card">
+          <div class="trigger-card-title">Pre-Killzone (primary)</div>
+          <div class="trigger-card-desc">Scheduled 5 min before each killzone open (ASIA, LONDON, NEW_YORK). Jobs rebuilt daily at 00:01 UTC and every N min via safety rebuild.</div>
+        </div>
+        <div class="trigger-card">
+          <div class="trigger-card-title">Missed-Job Catch-Up</div>
+          <div class="trigger-card-desc">If a scheduled job was missed (app restart), fires immediately if killzone window is still active and no brief exists for that killzone today.</div>
+        </div>
+        <div class="trigger-card">
+          <div class="trigger-card-title">Startup Recovery</div>
+          <div class="trigger-card-desc">On boot, compares expected killzone runs against SQLite. Fills any gaps from the current day that weren't generated.</div>
+        </div>
+        <div class="trigger-card">
+          <div class="trigger-card-title">Manual File Trigger</div>
+          <div class="trigger-card-desc">File-polling loop checks trigger file every N seconds. Write to file → on-demand brief with <code>killzone="MANUAL"</code>.</div>
+        </div>
+        <div class="trigger-card">
+          <div class="trigger-card-title">Weekly Brief</div>
+          <div class="trigger-card-desc">Cron job: Sunday 10:00 UTC. Pulls Mon–Fri daily briefs from SQLite and generates a weekly recap (narrative style, 500–700 words).</div>
+        </div>
+      </div>
+      <div class="tags" style="margin-top:12px;">
+        <span class="tag tag-blue">briefs/scheduling.py</span>
+        <span class="tag tag-blue">main.py</span>
+        <span class="tag tag-gray">APScheduler</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STAGE 2: CONTEXT ASSEMBLY ── -->
+  <div class="stage s2">
+    <div class="stage-label">
+      <div class="stage-number">2</div>
+      <div class="stage-name">Context Assembly</div>
+    </div>
+    <div class="stage-body">
+      <div class="stage-title">ContextEngine.build_context() — 10 real-time data sources</div>
+      <div class="source-grid">
+        <div class="source-row">
+          <div class="source-key">delta</div>
+          <div class="source-desc">Killzone CVD, multi-timeframe returns (5m/15m/30m/1h/4h)</div>
+        </div>
+        <div class="source-row">
+          <div class="source-key">absorption</div>
+          <div class="source-desc">Recent absorption events — HELD or BROKEN at price levels</div>
+        </div>
+        <div class="source-row">
+          <div class="source-key">program</div>
+          <div class="source-desc">Buy/sell program regime + duration since detection</div>
+        </div>
+        <div class="source-row">
+          <div class="source-key">svi</div>
+          <div class="source-desc">Signed volume imbalance: regime, persistence, pressure, divergence, lead-lag corr</div>
+        </div>
+        <div class="source-row">
+          <div class="source-key">large_trades</div>
+          <div class="source-desc">Large single-print alerts, follow-through windows, active stages</div>
+        </div>
+        <div class="source-row">
+          <div class="source-key">heatmap_key_levels<br>heatmap_targets<br>liquidity_voids</div>
+          <div class="source-desc">Support/resistance levels, liquidity targets, void zones (fast-transit)</div>
+        </div>
+        <div class="source-row">
+          <div class="source-key">heatmap_dynamics</div>
+          <div class="source-desc">Stacking/pulling events, resting depth ratio, near-BBO ratio</div>
+        </div>
+        <div class="source-row">
+          <div class="source-key">options<br>hedging_pressure</div>
+          <div class="source-desc">GEX, call/put walls, zero gamma, P/C ratio, hedging score + direction</div>
+        </div>
+        <div class="source-row">
+          <div class="source-key">calendar</div>
+          <div class="source-desc">Upcoming economic events within 4h window</div>
+        </div>
+        <div class="source-row">
+          <div class="source-key">previous_session</div>
+          <div class="source-desc">CVD, SVI, absorption, hedging from prior session snapshot (captured at session boundary)</div>
+        </div>
+      </div>
+      <p class="divider-note">Also computes: <code>derived</code> analytics (nearest S/R, day-of-week) · <code>_freshness_meta</code> (staleness labels per section) · <code>macro</code> holiday context</p>
+      <div class="tags">
+        <span class="tag tag-green">ai/context_engine.py</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STAGE 3: PROMPT CONSTRUCTION ── -->
+  <div class="stage s3">
+    <div class="stage-label">
+      <div class="stage-number">3</div>
+      <div class="stage-name">Prompt Build</div>
+    </div>
+    <div class="stage-body">
+      <div class="stage-title">PromptBuilder.build_brief_prompt()</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px;">
+        <div class="pass-block">
+          <div class="pass-label">System Prompt</div>
+          <div class="pass-desc">Loads <code>skills/market_macro.md</code> — defines the 5-section output schema, cognitive frameworks, probability construction rules, and exemplar briefs. Falls back to inline default if file missing.</div>
+        </div>
+        <div class="pass-block">
+          <div class="pass-label">User Prompt</div>
+          <div class="pass-desc">
+            Assembles blocks in order:<br>
+            <code>&lt;frame&gt;</code> instrument, session, timestamp<br>
+            <code>&lt;decision_relevance&gt;</code> top-1 actionable item<br>
+            UOA summary (optional)<br>
+            XML-tagged data sections with <code>freshness=""</code> attributes
+          </div>
+        </div>
+      </div>
+      <div class="divider-note" style="margin-top:12px;">Output schema (5 required sections):</div>
+      <div class="tags">
+        <span class="tag tag-yellow">PRIMARY HYPOTHESIS</span>
+        <span class="tag tag-yellow">ALTERNATIVE HYPOTHESES</span>
+        <span class="tag tag-yellow">KEY EVIDENCE</span>
+        <span class="tag tag-yellow">KEY LEVELS &amp; TRIGGERS</span>
+        <span class="tag tag-yellow">ACTION WINDOW</span>
+      </div>
+      <div class="tags" style="margin-top:8px;">
+        <span class="tag tag-yellow">ai/prompt_builder.py</span>
+        <span class="tag tag-gray">skills/market_macro.md</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STAGE 4: LLM GENERATION ── -->
+  <div class="stage s4">
+    <div class="stage-label">
+      <div class="stage-number">4</div>
+      <div class="stage-name">LLM Generation</div>
+    </div>
+    <div class="stage-body">
+      <div class="stage-title">AIOrchestrator — provider fallback chain</div>
+      <div class="chain">
+        <div class="chain-step primary">deepseek-v4-pro ×3</div>
+        <div class="chain-arrow">→</div>
+        <div class="chain-step fallback1">deepseek-v4-flash</div>
+        <div class="chain-arrow">→</div>
+        <div class="chain-step fallback1">deepseek-chat</div>
+        <div class="chain-arrow">→</div>
+        <div class="chain-step fallback2">claude-opus-4-6</div>
+      </div>
+      <div class="params">
+        <div class="param">temperature=<span>0.35</span></div>
+        <div class="param">max_tokens=<span>8192</span></div>
+        <div class="param">reasoning_effort=<span>"high"</span></div>
+        <div class="param">top_p=<span>0.9</span></div>
+        <div class="param">frequency_penalty=<span>0.3</span></div>
+      </div>
+      <p class="divider-note" style="margin-top:10px;">
+        &lt;analysis&gt; reasoning block is stripped from output before the next stage.
+        Fallback provider switch triggers a broadcast alert to operators.
+      </p>
+      <div class="tags">
+        <span class="tag tag-purple">ai/orchestrator.py</span>
+        <span class="tag tag-purple">ai/providers.py</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STAGE 5: TWO-PASS CRITIQUE ── -->
+  <div class="stage s5">
+    <div class="stage-label">
+      <div class="stage-number">5</div>
+      <div class="stage-name">Critique &amp; Revise</div>
+    </div>
+    <div class="stage-body">
+      <div class="stage-title">Two-pass quality gate (gated by <code>brief_two_pass_enabled</code>)</div>
+      <div class="two-pass">
+        <div class="pass-block">
+          <div class="pass-label">Pass 1 — Critique (temp 0.10)</div>
+          <div class="pass-desc">
+            Audits the draft against rubric:<br>
+            · &ge;2 indicator families in PRIMARY HYPOTHESIS<br>
+            · Probabilities mechanically constructed<br>
+            · KEY LEVELS cite specific prices with persistence<br>
+            · ACTION WINDOW is time-bounded &amp; falsifiable<br>
+            · No internal contradictions<br><br>
+            If result starts with "PASS" → draft ships unchanged.
+          </div>
+        </div>
+        <div class="pass-block">
+          <div class="pass-label">Pass 2 — Revision (temp 0.25)</div>
+          <div class="pass-desc">
+            Only runs if critique finds issues.<br><br>
+            Sends draft + critique back to same provider/model for a final revision using the exact 5-section schema.<br><br>
+            On any failure → original draft returned unchanged.
+          </div>
+        </div>
+      </div>
+      <div class="tags" style="margin-top:10px;">
+        <span class="tag tag-red">orchestrator._critique_and_revise_brief()</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STAGE 6: FORMAT + PERSIST ── -->
+  <div class="stage s6">
+    <div class="stage-label">
+      <div class="stage-number">6</div>
+      <div class="stage-name">Format &amp; Persist</div>
+    </div>
+    <div class="stage-body">
+      <div class="stage-title">Formatting + SQLite persistence</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px;">
+        <div class="pass-block">
+          <div class="pass-label">Formatting</div>
+          <div class="pass-desc">
+            <code>prepend_market_brief_prefix()</code> adds header:<br>
+            <code>DD/MM/YY: KILLZONE</code><br>
+            or <code>CATCH-UP - DD/MM/YY: KILLZONE</code><br><br>
+            <code>resolve_brief_session()</code> maps killzone → canonical session (ASIA / LONDON / NEW_YORK)
+          </div>
+        </div>
+        <div class="pass-block">
+          <div class="pass-label">SQLite — market_briefs table</div>
+          <div class="pass-desc">
+            Columns: <code>id</code>, <code>content</code>, <code>killzone</code>, <code>session</code>, <code>generated_at</code>, <code>is_weekly</code><br><br>
+            Weekly briefs use the same table with <code>is_weekly=True</code> and content prefixed <code>WEEKLY BRIEF: DD/MM/YY - DD/MM/YY</code>.
+          </div>
+        </div>
+      </div>
+      <div class="tags" style="margin-top:10px;">
+        <span class="tag tag-blue">briefs/formatting.py</span>
+        <span class="tag tag-blue">briefs/repository.py</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STAGE 7: DELIVERY ── -->
+  <div class="stage s7">
+    <div class="stage-label">
+      <div class="stage-number">7</div>
+      <div class="stage-name">Delivery</div>
+    </div>
+    <div class="stage-body">
+      <div class="stage-title">3 downstream channels</div>
+      <div class="channel-grid">
+        <div class="channel-card">
+          <div class="channel-icon">⚡</div>
+          <div class="channel-name">EventBus</div>
+          <div class="channel-detail">Publishes <code>MarketBriefEvent</code>. WebSocket server pushes to React frontend (<code>MarketBrief.tsx</code>). New clients receive latest brief on connect.</div>
+        </div>
+        <div class="channel-card">
+          <div class="channel-icon">✈️</div>
+          <div class="channel-name">Telegram</div>
+          <div class="channel-detail"><code>bot.broadcast_brief()</code> sends to the briefs thread. Fallback provider alerts go via <code>broadcast_brief_alert()</code> to the same thread.</div>
+        </div>
+        <div class="channel-card">
+          <div class="channel-icon">🗄️</div>
+          <div class="channel-name">SQLite (read)</div>
+          <div class="channel-detail">Weekly brief pipeline reads daily briefs back from SQLite via <code>get_briefs_for_week()</code> as input for weekly recap generation.</div>
+        </div>
+      </div>
+      <div class="tags" style="margin-top:10px;">
+        <span class="tag tag-green">core/types.py → MarketBriefEvent</span>
+        <span class="tag tag-green">websocket/server.py</span>
+        <span class="tag tag-green">telegram/bot.py</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STAGE 8: FAILURE TRACKING ── -->
+  <div class="stage s8">
+    <div class="stage-label">
+      <div class="stage-number">8</div>
+      <div class="stage-name">Failure Track</div>
+    </div>
+    <div class="stage-body">
+      <div class="stage-title">brief_failures — persisted failure records</div>
+      <p style="font-size:0.78rem;color:#7d8590;margin-bottom:10px;">
+        Any stage returning <code>None</code> or raising an exception triggers <code>record_brief_failure()</code>
+        with source classification, reason, killzone, error class, and trigger source.
+      </p>
+      <div class="tags">
+        <span class="tag tag-gray">PRE_KILLZONE</span>
+        <span class="tag tag-gray">CATCH_UP</span>
+        <span class="tag tag-gray">MANUAL</span>
+        <span class="tag tag-gray">WEEKLY</span>
+        <span class="tag tag-blue">signals/brief_failures.py</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

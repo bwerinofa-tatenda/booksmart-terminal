@@ -406,6 +406,22 @@ news surface is dead) · **S25 / S17** (history-plant contention).
 **M4** (flip + remove legs, ⚠ **specialists LAST** — M3 was the gate on that, and it is now clear) →
 **M6** (labels) → **M5** (baseline error rate; needs M0b's data).
 
+> ✅ **STATUS 2026-08-05 — the code half of this phase is CLOSED.** The mech sprint ran Phases 4a/4b/5/6
+> (`305dc6e` `7140633` `f01074f` `6172343`) and then a two-model council review whose findings are all
+> fixed in six further commits (`44bfda9` `09459fd` `0d430fe` `94385ea` `621416b` `133ead7`). Suite 5164
+> passed / 27 skipped. Every autonomous decision is logged D1 to D33 in `docs/mech-sprint-decision-log.md`.
+>
+> The D21 switches are now **set** (2026-08-05): `AI_BRIEF_MODE=mech` and the two mech flags in
+> `.env.prod`, `AI_SPECIALIST_ENABLED="false"` on all three services in `docker-compose.yml`. Note the
+> last one was **never in `.env.prod`**; it is a per-service `environment:` entry that overrides
+> `env_file:`, and it is the single flag that can cause a full outage.
+>
+> ⚠ **What is NOT closed:** the measurement. D15 retired the LLM by *switch, not deletion*, and Phase 6's
+> own gate is a live LLM-vs-mechanical parity reading that has never been taken because nothing from the
+> sprint has ever run. Do not read "code complete" as "the mechanical path is validated". Migration 0028
+> must land with the image; `scripts/deploy.ps1:544` enforces that ordering, and a raw `compose up -d`
+> bypasses it.
+
 ### Phase 6 — irreversible data ops
 ~~**GCV6 purge (~1.56 M rows)** — the one item on this list that earns the **two-model council gate**~~ ✅ **DONE 2026-07-25, council-gated, re-verified 0 rows 2026-07-26 (see Backend §3)** ·
 staging `instrument` column (S12) · VP restart-safety · `first_seen_at` on the key-level wire.
@@ -1091,6 +1107,33 @@ becomes the question. `not-started`
 
 ### Signal quality & regime
 
+- **#149 — LIVE DEFECT (operator-scheduled THIS SESSION, 2026-08-04): the construction trigger's live
+  reference price is stale** — filed from the S2 conditioner sweep (`docs/conditioner-sweep-report.md`
+  §4.2, measurement provenance `r_pass1.out`/`lag_NQ.out`). `signals/construction.py:434
+  _resolve_live_reference` reads `ctx.delta.last_price` as its FIRST branch, and that price sits
+  **outside the containing minute bar's [low, high] on 481/1,043 ES payload slots (46%)** — p75 1.50
+  pts, p90 5.50, p99 37.75, max 46.50; `r(depth_ticks, stale_pts) = +0.348`; NQ's median gap to the
+  first bar close after the slot is 11.75 pts (47 ticks), mean 25.99. Roughly two-fifths of ES's raw
+  480m fade margin was this artifact (+19.0 ctx-basis → +10.8 bar-basis), and every depth-like
+  conditioner is confounded by it in the same direction. Consequence: the production trigger — including
+  #146's `VALUE_EXCURSION_FADE` — can fire on a price the tape disagrees with by >5 pts on ~10% of ES
+  slots. The fix needs a design ruling first (bar-anchored reference vs staleness-bounded acceptance —
+  report §7 item 3); live emission path → `xhigh` + phase review per routing. **SEQUENCING:**
+  `construction.py` is owned by the in-flight S1-B workflow — do this AFTER the S1 B/C commits land.
+
+- **#146 — READY TO BUILD: value-area fade trigger, sprint 1 (spec §5 step 1)** — added 2026-07-30.
+  All signal-lab rulings taken wholesale by the operator (sprint doc L12: R1/R2/R6/R7/R8/R9 + spec
+  Q1–Q8 closed; R3/R4/R5 struck). Build sheet: **`tasks/value-area-trigger-build-sheet.md`** —
+  design authority `docs/value-area-trigger-spec.md` (note: gitignored, machine-local). Scope: raw
+  condition only, shadow, all three products; gate = A5 (menu non-empty vs the 0/2,688 baseline),
+  which is also what makes the mech-switch construction shadow start measuring anything. Carries
+  one design closure (D1, Q2(b) onset-stamp mechanism) ratified by sheet approval, and Phase 0
+  holds the R6 flip (`AI_VALUE_REJECT_ENABLED` on ES/NQ, force-recreate procedure, operator-timed —
+  verified mechanical under no-LLM). Queue behind it: S2 conditioner sweep, S3 R9(b) exploratory
+  placement + Q8(b) ctx ATR (subsumes `51ce0ab`'s `_fill_mechanical_trade_plan` placeholder), S4
+  R8 doctrine caps. Cross-session: this build owns `construction.py`/`context_engine.py`; the
+  mechanization sprint owns `orchestrator.py`/`config.py`.
+
 - **#145 — RULING OPEN: ES under-detects on THREE liquidity surfaces, not just large trades** — filed
   2026-07-30 from the operator's question *"why is ES emitting far less large trades than NQ, is that
   normal?"*. **Answer: no.** Measured against GC and NQ on matched windows, ES is low on every surface:
@@ -1351,6 +1394,22 @@ Added 2026-07-25 after the operator flagged that `flow_analyst` and `buysell_pro
   (`products/es.py:80`, `products/nq.py:78` → `CboeIndexOptionsSpec`); GC (`products/gc.py:62`) declares
   only `RithmicOptionsSpec` with no fallback, and `oic_proxy_symbol="GLD"` remains live (`base.py:456`,
   `gc.py:78`). This is **new work**, not "finish what's started". `not-started`
+- **Delta volume profile (operator feature request FR-2, 2026-08-05)** raised while the operator was
+  explaining his own Sierra Chart layout during the trader-manual interview. He wants the delta at each
+  price drawn alongside the existing total volume profile. **Checked against the code: the backend
+  already computes it.** `indicators/volume_profile/tracker.py` stores `buy_volume` and `sell_volume`
+  per price bin and already emits both in the snapshot, so this is API exposure plus frontend
+  rendering, with no new indicator and no new capture. Spec in
+  **`docs/feature-requests-operator-workflow.md`**. `not-started`
+- **Level imbalance study (operator feature request FR-1, 2026-08-05)** the operator **withdrew the
+  chart overlay** the same day, on clutter and per-asset calibration grounds. What remains proposed and
+  **not yet ruled on** is the measurement, which renders nothing: compute tick-resolution imbalance
+  levels from the `trades` table, which persists price, volume and aggressor side for 730 days, then
+  test whether price approaching one behaves differently from a matched random level, against the 42%
+  random-entry baseline. Roughly a day of work, and the same query answers the trader manual's open
+  question on whether absorption carries information at thin levels and none at thick ones. Rationale,
+  and the pushback on the withdrawal, are in **`docs/feature-requests-operator-workflow.md`**.
+  `blocked-on-operator`
 
 ---
 
@@ -1768,6 +1827,19 @@ Added 2026-07-25 after the operator flagged that `flow_analyst` and `buysell_pro
 - **Plan 3 mech-shadow checkpoint** — ≥5-session mechanical agreement gates *brain retirement*. ⚠
   **Unreachable as designed** — the brain is unfunded, so agreement can never accumulate. Fold into the
   full-mech switch's "consequence to accept". `blocked`
+- **Mech retirement evidence (RULED 2026-08-05, operator Option C).** Supersedes both entries above and
+  supersedes D15's gate. The LLM is retired on **outcome** evidence, not on findings agreement:
+  emission rate, error rate and signal outcomes against BOTH baselines (the stale pre-cutover numbers
+  AND the 2026-08-04 restored-LLM control window). Proposed exit criterion, reusing the emission
+  checkpoint standard: **≥40 outcome-bearing signals per symbol, ≥5 sessions.** That threshold is the
+  one piece still owed an operator ruling.
+  ⚠ **`findings_agree` / `findings_parity` / `findings_in_force` are NULL on every row and that is
+  CORRECT, not a defect.** `orchestrator.py:2859` returns no parity when the panel has no
+  `invoked_keys`, and with specialists off the panel already IS the mechanical findings, so a
+  comparison would score it against itself. Migration 0028 is not wasted: those columns begin
+  populating the moment specialists are ever re-enabled, with no code change. Full reasoning and the
+  rejected Option B (it re-arms a fatal boot gate at `main.py:2815`, and agreement without a chance
+  baseline is uninterpretable) are D34 in `docs/mech-sprint-decision-log.md`. `in-progress`
 
 ---
 

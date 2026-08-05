@@ -1,0 +1,205 @@
+diff --git a/src/booksmart/ai/mech_directive.py b/src/booksmart/ai/mech_directive.py
+index 236cb2b..0cd6e54 100644
+--- a/src/booksmart/ai/mech_directive.py
++++ b/src/booksmart/ai/mech_directive.py
+@@ -388,8 +388,20 @@ def synthesize_directive(
+             r2_base = not eaten
+ 
+     # R3 price-delta / pressure divergence.
++    #
++    # The divergence flag is read from RAW ctx svi and was NOT gated by the
++    # specialist's degraded flag — unlike _fstate(svi) on the next line, which
++    # is. That asymmetry meant a warmup-degraded SVI could not CONFIRM a
++    # direction (the continuation gate needs a live svi_state) yet could still
++    # VETO one: during warmup, SVI could only ever hurt. Measured 2026-07-25:
++    # R3 fired in 128 of 305 BALANCE directives (42%), while SVI was degraded
++    # on 92.9% of ES / 84.2% of NQ / 68.1% of GC panels.
++    #
++    # Now gated on the same signal as every other finding read here: if the
++    # specialist is too degraded to be trusted for evidence, it is too degraded
++    # to be trusted for a veto.
+     r3_raw = (
+-        inputs.svi_pressure_price_divergence
++        (inputs.svi_pressure_price_divergence and _fstate(svi) is not None)
+         or _fstate(svi) == "ABSORBING"
+         or _fstate(delta) == "DIVERGENT"
+     )
+@@ -512,6 +524,7 @@ def synthesize_directive(
+             rev_count=rev_count,
+             flow_agreement=inputs.flow_agreement,
+             svi_state=_fstate(svi),
++            dims=_dims_for_side(dominant),
+             r3_raw=r3_raw,
+             r7=r7,
+             vol_30m=inputs.vol_30m,
+@@ -662,6 +675,7 @@ def _select_regime(
+     rev_count: int,
+     flow_agreement: str,
+     svi_state: str | None,
++    dims: int,
+     r3_raw: bool,
+     r7: bool,
+     vol_30m: str | None,
+@@ -678,19 +692,50 @@ def _select_regime(
+             return "REVERSAL_BOTTOM"
+ 
+     # 2. continuation (R7 blocks CONTINUATION_* per §1.2 R7).
++    #
++    # Two ways in. The FIRST is the original: SVI confirms the direction and the
++    # flow duo is coherent. Unchanged, and it still governs whenever SVI is
++    # healthy.
++    #
++    # The SECOND exists because SVI held an absolute veto over every directional
++    # regime. `svi_state` is `_fstate(svi)`, which is None for a degraded
++    # finding, and `flow_agreement` can never be COHERENT while SVI is degraded
++    # (fusion returns WARMING with vote 0). So a warming SVI forced BALANCE no
++    # matter how decisive the rest of the panel was. Measured 2026-07-25 by
++    # joining the fusion ledger to the directive on panel_id: 143 of 151 (94.7%)
++    # directional fusion verdicts were discarded and emitted as NEUTRAL —
++    # including LONG/SHORT calls carrying 2 and 3 aligned dimensions.
++    #
++    # The fallback fires ONLY when SVI is genuinely unavailable, and demands
++    # more of the rest of the panel in exchange: a decisive majority (>=2
++    # aligned dimensions) AND agreement from the independent price ladder. R7
++    # and R3 still block it. SVI is confirming, not mandatory.
+     if not r7:
+         if (
+             dominant == "LONG"
+-            and flow_agreement == "COHERENT"
+-            and svi_state in {"TRENDING_LONG", "DRIFT_LONG"}
+             and not r3_raw
++            and (
++                (
++                    flow_agreement == "COHERENT"
++                    # TRENDING_* is currently unreachable — the tracker emits
++                    # only WARMING_UP/NEUTRAL/CHOPPY/DRIFT_*. Kept for forward
++                    # compatibility; DRIFT_LONG is the live path.
++                    and svi_state in {"TRENDING_LONG", "DRIFT_LONG"}
++                )
++                or (svi_state is None and dims >= 2 and pt in _TREND_UP)
++            )
+         ):
+             return "CONTINUATION_UP"
+         if (
+             dominant == "SHORT"
+-            and flow_agreement == "COHERENT"
+-            and svi_state in {"TRENDING_SHORT", "DRIFT_SHORT"}
+             and not r3_raw
++            and (
++                (
++                    flow_agreement == "COHERENT"
++                    and svi_state in {"TRENDING_SHORT", "DRIFT_SHORT"}
++                )
++                or (svi_state is None and dims >= 2 and pt in _TREND_DOWN)
++            )
+         ):
+             return "CONTINUATION_DOWN"
+ 
+diff --git a/tests/ai/test_mech_directive.py b/tests/ai/test_mech_directive.py
+index ff3a6d1..cf09cdd 100644
+--- a/tests/ai/test_mech_directive.py
++++ b/tests/ai/test_mech_directive.py
+@@ -887,3 +887,103 @@ def test_caution_line_renders_raw_fractional_minutes():
+     # truncation of the fractional value.
+     d = _with_calendar(CalendarNext(name="CPI", minutes_until=12.5, impact="HIGH"))
+     assert "CAUTION: CPI (HIGH) in 12.5 min" in d.digest_text
++
++
++# ── B22: SVI must not hold an absolute veto over directional regimes ─────────
++
++
++def _warming_svi_panel(*, dims=2, trend="TRENDING_UP", side="LONG", divergence=False):
++    """A decisive directional panel whose SVI is warmup-degraded.
++
++    Mirrors production during warmup: fusion returns WARMING (never COHERENT)
++    when SVI is degraded, and ``_fstate(svi)`` is None.
++    """
++    return base_inputs(
++        dominant_side=side,
++        long_dims=dims if side == "LONG" else 0,
++        short_dims=dims if side == "SHORT" else 0,
++        flow_agreement="WARMING",
++        flow_direction=side,
++        findings={
++            "svi": mkf("svi", bias=side, state="DRIFT_LONG", degraded=True),
++            "cumulative_delta": mkf("cumulative_delta", bias=side, state="TRENDING"),
++        },
++        price=2345.0,
++        svi_pressure_price_divergence=divergence,
++        trend_1h=trend,
++    )
++
++
++def test_degraded_svi_no_longer_vetoes_a_decisive_directional_panel():
++    """RC1: a warming SVI forced BALANCE no matter how decisive the panel was.
++
++    ``svi_state`` is ``_fstate(svi)`` — None for a degraded finding — and
++    ``flow_agreement`` can never be COHERENT while SVI is degraded, so BOTH
++    conditions on the original continuation gate were unsatisfiable. Measured
++    2026-07-25 by joining the fusion ledger to the directive on panel_id: 143 of
++    151 (94.7%) directional fusion verdicts were discarded and emitted NEUTRAL,
++    including calls carrying 2 and 3 aligned dimensions.
++    """
++    assert synth(_warming_svi_panel()).regime == "CONTINUATION_UP"
++    assert synth(
++        _warming_svi_panel(side="SHORT", trend="TRENDING_DOWN")
++    ).regime == "CONTINUATION_DOWN"
++
++
++def test_degraded_svi_fallback_still_demands_a_majority_and_the_ladder():
++    """The fallback is not a free pass — it asks MORE of the rest of the panel."""
++    # One aligned dimension is not a majority.
++    assert synth(_warming_svi_panel(dims=1)).regime == "BALANCE"
++    # The independent price ladder must agree.
++    assert synth(_warming_svi_panel(trend="TRENDING_DOWN")).regime == "BALANCE"
++    assert synth(_warming_svi_panel(trend=None)).regime == "BALANCE"
++
++
++def test_healthy_svi_still_governs_the_original_continuation_path():
++    """Byte-identical behaviour when SVI is healthy — the fallback must not
++    widen the gate for panels that could already be judged normally."""
++    assert synth(continuation_up()).regime == "CONTINUATION_UP"
++    # Healthy SVI pointing the wrong way still blocks: the fallback requires
++    # svi_state to be None, so it cannot override a live disagreeing SVI.
++    disagree = base_inputs(
++        dominant_side="LONG",
++        long_dims=3,
++        flow_agreement="COHERENT",
++        flow_direction="LONG",
++        findings={
++            "svi": mkf("svi", bias="SHORT", state="DRIFT_SHORT"),
++            "cumulative_delta": mkf("cumulative_delta", bias="LONG", state="TRENDING"),
++        },
++        price=2345.0,
++        trend_1h="TRENDING_UP",
++    )
++    assert synth(disagree).regime != "CONTINUATION_UP"
++
++
++def test_degraded_svi_divergence_no_longer_fires_r3():
++    """RC2: the raw divergence flag was not gated by the degraded flag.
++
++    ``inputs.svi_pressure_price_divergence`` is read from raw ctx svi, unlike
++    ``_fstate(svi)`` on the next line. So a warmup SVI could not CONFIRM a
++    direction but could still VETO one — during warmup it could only ever hurt.
++    Measured: R3 fired in 128 of 305 BALANCE directives (42%).
++    """
++    def case(degraded):
++        return base_inputs(
++            dominant_side="LONG",
++            long_dims=3,
++            flow_agreement="COHERENT",
++            flow_direction="LONG",
++            findings={
++                "svi": mkf("svi", bias="LONG", state="DRIFT_LONG", degraded=degraded),
++                "cumulative_delta": mkf("cumulative_delta", bias="LONG", state="TRENDING"),
++            },
++            price=2345.0,
++            svi_pressure_price_divergence=True,
++            trend_1h="TRENDING_UP",
++        )
++
++    # A HEALTHY SVI must still veto — the fix narrows the veto, not removes it.
++    assert any(r.startswith("R3") for r in synth(case(False)).rules_fired)
++    # A degraded one must not.
++    assert not any(r.startswith("R3") for r in synth(case(True)).rules_fired)
