@@ -75,6 +75,7 @@ docs/*
 !docs/large-trade-alert-sprint-plan.md
 !docs/ohlcv-bars-sprint-plan.md
 !docs/frontend-spec/
+!docs/trader-manual/
 !docs/saturday-monday-critical-path.md
 !docs/market-brief-pipeline.html
 !docs/signal-generation-pipeline.html

@@ -1,0 +1,987 @@
+# Claims register
+
+Every factual assertion the trader manual might rest on, with where it came from and
+what we actually know about it. **A claim may not appear in the manual unless it is in
+this register**, and any claim that is not `TESTED` carries its class visibly in the text.
+
+This is the mechanism that makes the manual different from the documents it replaces.
+
+**Status: PARTIAL.** Seeded 2026-08-04 from the CPC Notion sources (all 15 leaf pages read).
+The docs-corpus sweep is in progress; its sources are not yet harvested.
+
+> **Note on chapter references.** The manual was restructured on 2026-08-04 and the chapters were
+> renumbered, so eight `Source:` lines written against the first draft **still resolved, but to a
+> different chapter than the one meant**: `chapters/06` was Scenarios and is now Building a trade
+> idea. They have been **repointed to `chapters/archive-v1/`**, which is where that text now lives.
+> Claims C-053 onward cite the current chapters by full filename. The claims themselves are
+> unaffected: only the location where they were first used.
+
+**Revised 2026-08-04 by the adversarial doctrine review** (`reviews/doctrine-review-2026-08-04.md`,
+five reviewers, fresh context). C-021 and C-022 were demoted out of `TESTED`; C-027, C-029, C-033
+and C-037 carry corrected facts; C-042 – C-052 register eleven claims that had been driving
+chapters without ever entering the register: which is the failure this file exists to prevent, so
+it is recorded rather than quietly fixed.
+
+**Revised again 2026-08-05 by the eleven-chapter review** (seven reviewers plus a two-model council,
+each on a chapter it had not written). C-062 to C-080 register **three whole layers the manual was
+resting on and the register had never seen**: the borrowed frameworks and their named sources
+(C-063 to C-071), the operator's own journal and the practices taken from it (C-062, C-072 to
+C-074), and the doctrine the v2 rewrite itself invented (C-075 to C-080). That last group is the
+uncomfortable one. **The register's own rule is that a claim may not appear in the manual unless it
+is here, and nineteen claims had appeared anyway**, several of them written by the same process that
+maintains this file. The corrections they carry are recorded in each entry rather than applied
+silently, because the pattern of the errors is more useful than the fixes: an organising label
+protecting a sentence that was not organising (C-063), a day-scoped condition driving a
+position-blind action (C-076), a stop-placement rule colliding with the chapter that owns stop
+placement (C-080), and a sizing device contradicting a `TESTED` null (C-073).
+
+> **The headline, stated once here so no chapter has to soften it:** after the review, **this
+> register contains no established directional edge.** What it contains is measured *timing*
+> (C-031 – C-035, C-040), one measured *risk geometry* result (C-023), and a set of *killed*
+> claims (C-014, C-016, C-027, C-031, C-036). Those are real and they are worth a manual. A
+> directional edge is not among them.
+
+---
+
+## Format
+
+One block per claim. Fields are fixed so the register can be sorted and audited by script.
+
+```
+### C-000
+**Claim:** <the assertion, quoted verbatim where short enough, otherwise a precise paraphrase>
+**Kind:** claim | definition | practice | fact
+**Class:** TESTED | OBSERVED | ASSERTED | WRONG
+**Provenance:** OPERATOR | MODEL | THIRD-PARTY | CODE | MEASUREMENT
+**Source:** <path[:line]>
+**Testable:** YES/NO. <how, in one line>
+**Cost:** LOW | MED | HIGH
+**Notes:** <anything that changes how it should be used>
+```
+
+**Kind**: `claim` asserts market behaviour; `definition` fixes a term; `practice` describes
+what the operator does without asserting why it works; `fact` is checkable reference data.
+
+**Class**: what we know:
+- `TESTED`: measured against data, with a pointer to the measurement. Only this class may
+  appear in the manual unmarked.
+- `MEASURED (NOT ESTABLISHED`) a measurement exists and does **not** support the claim at the
+  strength it was being used at: the interval includes the null, or the effect was double-counted,
+  or the measured condition is not the condition the manual applies. **It is not a weak `TESTED`.**
+  Added 2026-08-04 when the doctrine review demoted C-021 and C-022 into it. A claim in this class
+  may be *described* in the manual, with its failure, and may not be sized on.
+- `OBSERVED`: the operator saw it over screen-time. Real evidence, not measurement.
+- `ASSERTED`: stated somewhere with no stated basis. Includes anything a model wrote.
+- `WRONG`: measured and failed, or contradicted by the code or the calendar. Kept, never deleted:
+  a killed claim stops us re-deriving it, and some of them need an erratum in the manual.
+
+**Provenance**: who authored the assertion. This is orthogonal to class and it matters:
+`OPERATOR` + `ASSERTED` is compressed screen-time awaiting measurement, whereas
+`MODEL` + `ASSERTED` is a plausible-sounding sentence with no one behind it.
+
+**Class is assigned only at Opus/Fable tier.** Extraction agents leave it blank.
+
+---
+
+## Register
+
+### C-001
+**Claim:** For XAU, large volume is 1000+ contracts on a 5-minute candle; big volume is 500+.
+**Kind:** claim
+**Class:** ASSERTED
+**Provenance:** OPERATOR
+**Source:** sources/cpc/24-confirmation-mom-large-vol.md
+**Testable:** YES. Bar-volume distribution for GC 5m over available history; check where 500 and 1000 actually sit
+**Cost:** LOW
+**Notes:** The only hard numbers the operator wrote himself in the CPC set. XAU-specific; no ES/NQ equivalent exists and one is needed. Note the source says "in numbers bars not large trade indicator": this is bar volume, not the large-trade tracker.
+
+### C-002
+**Claim:** The strongest confirmation is Momentum + Large Volume + Delta together.
+**Kind:** claim
+**Class:** OBSERVED
+**Provenance:** OPERATOR
+**Source:** sources/cpc/26-confirmation-best.md
+**Testable:** YES. Compare forward excursion for events with all three present vs one or two
+**Cost:** MED
+**Notes:** The operator's A+ setup, stated as a formula in five words. Should anchor the scenario-card hierarchy. Needs each of the three terms operationalised before it can be tested.
+
+### C-003
+**Claim:** Timing is the most important pillar of confirmation; everything else is secondary.
+**Kind:** claim
+**Class:** OBSERVED
+**Provenance:** OPERATOR
+**Source:** sources/cpc/21-confirmation-timing.md
+**Testable:** PARTIALLY. Can test whether time-of-day conditioning improves outcomes more than other single conditioners; "most important" as stated is not directly falsifiable
+**Cost:** MED
+**Notes:** Load-bearing for the manual's whole structure. Restate as a testable form before relying on it.
+
+### C-004
+**Claim:** Eleven volatility windows in CAT, of which 09:00–09:40, 09:30–10:00, 13:00–14:30 and 14:30–15:00 are rated HIGHEST.
+**Kind:** claim
+**Class:** ASSERTED
+**Provenance:** OPERATOR
+**Source:** sources/cpc/21-confirmation-timing.md
+**Testable:** YES. Volume and range by time-of-day from our own minute bars
+**Cost:** LOW
+**Notes:** Conflicts with the killzone set (see cpc-assessment.md §5). Three independent anchors date this table to the US summer regime. The 09:00–09:40 HIGHEST window has no killzone at all. Supersede both with the timing study; do not reconcile by hand.
+
+### C-005
+**Claim:** Gold often reverses in the 11:00–11:30 CAT window as traders reposition or fade morning moves.
+**Kind:** claim
+**Class:** OBSERVED
+**Provenance:** OPERATOR
+**Source:** sources/cpc/21-confirmation-timing.md
+**Testable:** YES. Reversal rate in this window vs base rate, GC only
+**Cost:** LOW
+**Notes:** The most specific directional claim in the Timing table, and the one window that matches a killzone (LON4) exactly. Good first target.
+
+### C-006
+**Claim:** Delta that agrees with momentum (green delta on green momentum, or red on red) is confirmation.
+**Kind:** claim
+**Class:** OBSERVED
+**Provenance:** OPERATOR
+**Source:** sources/cpc/22-confirmation-mom-delta.md
+**Testable:** YES
+**Cost:** MED
+
+### C-007
+**Claim:** Momentum against delta (green candles on red delta or vice versa) is absorption.
+**Kind:** definition
+**Class:** OBSERVED
+**Provenance:** OPERATOR
+**Source:** sources/cpc/23-confirmation-mom-delta-div.md
+**Testable:** NO. This is a definition, not a prediction
+**Cost:** -
+**Notes:** The *consequences* of absorption are testable; the naming is not. Maps to the absorption specialist, so the manual can cross-reference a live surface here.
+
+### C-008
+**Claim:** Confirmations that occur at an imbalance level are more powerful than the same confirmation elsewhere.
+**Kind:** claim
+**Class:** ASSERTED
+**Provenance:** OPERATOR
+**Source:** sources/cpc/25-confirmation-imbalance.md
+**Testable:** YES. Same confirmation event, split by whether an imbalance level is present
+**Cost:** MED
+**Notes:** A clean conditional claim. One of the easiest in the set to design a test for.
+
+### C-009
+**Claim:** Acceptance is where price moved to and was not immediately reversed or rejected; rejection is where price moved and immediately rejected.
+**Kind:** definition
+**Class:** OBSERVED
+**Provenance:** OPERATOR
+**Source:** sources/cpc/12-positioning-acceptance.md, sources/cpc/13-positioning-rejection.md
+**Testable:** NO. Definitional
+**Cost:** -
+**Notes:** "Immediately" is unquantified and must be pinned to a number before any checklist can use it. Maps to `VALUE_ACCEPT` / `VALUE_REJECT`: but `VALUE_REJECT` is currently unproducible (enable flag unset in all three containers), which the manual must state.
+
+### C-010
+**Claim:** What matters about delta is who was in control at the highs/lows, whether traders are trapped, and whether the action was aggressive or passive.
+**Kind:** practice
+**Class:** OBSERVED
+**Provenance:** OPERATOR
+**Source:** sources/cpc/15-positioning-delta.md
+**Testable:** NO as stated. It is a set of questions, not an assertion
+**Cost:** -
+**Notes:** Excellent checklist seed: three binary-ish questions a trader can actually answer from the CVD surface.
+
+### C-011
+**Claim:** For large trades, what matters is which session they went off in, and when there are large trades both ways, which direction is more prevalent.
+**Kind:** practice
+**Class:** OBSERVED
+**Provenance:** OPERATOR
+**Source:** sources/cpc/14-positioning-large-trades.md
+**Testable:** NO as stated
+**Cost:** -
+**Notes:** Directly answerable from the large-trade tracker. Another checklist seed.
+
+### C-012
+**Claim:** To read a 4-hour close, highlight the 4-hour period and drop to the 15-minute chart to see how the candle was constructed.
+**Kind:** practice
+**Class:** OBSERVED
+**Provenance:** OPERATOR
+**Source:** sources/cpc/02-context-4h-close.md
+**Testable:** NO. Method, not prediction
+**Cost:** -
+**Notes:** Important for the manual's timeframe doctrine. It is the operator's own statement of describe-low / decide-high, and it names 15m explicitly. Ties directly to the 30m/1h thesis horizon.
+
+### C-013
+**Claim:** A daily candle's shape and wick placement predicts the next session's likely pressure. E.g. a small-bodied candle at lows after sustained selling indicates absorption and favours stronger bullish pressure the next day.
+**Kind:** claim
+**Class:** OBSERVED
+**Provenance:** OPERATOR
+**Source:** sources/cpc/01-context-daily-candle.md
+**Testable:** YES. But requires the candle taxonomy to be formalised first
+**Cost:** HIGH
+**Notes:** The richest operator-voice document in the set: sixteen worked examples. Should be mined into a formal taxonomy, which is itself a manual chapter. Also note it operates on the DAILY timeframe, above the 30m/1h decision surface: it is context, not trigger.
+
+### C-014
+**Claim:** Friday ATR is typically 60–80% of Wednesday's ATR.
+**Kind:** claim
+**Class:** ASSERTED
+**Provenance:** MODEL
+**Source:** sources/cpc/04-context-weekly.md
+**Testable:** MEASURED 2026-08-04
+**Cost:** -
+**Notes:** **Not supported.** Daily range indexed to each product's weekly mean gives ES Friday 101 vs Wednesday 110 (= 92%) and GC 89 vs 109 (= 82%). The claimed 60–80% band is missed widely on ES and only touched at the edge on GC. Friday is mildly quieter, not dramatically so. Reclassified from ASSERTED. See findings/timing-study-2026-08-04.md §3.
+
+### C-015
+**Claim:** Daily volume by weekday runs Mon 80–90%, Tue 110–120%, Wed 100–110%, Thu 90–100%, Fri 70–85% of normal, with Tuesday the highest-volume day.
+**Kind:** claim
+**Class:** ASSERTED
+**Provenance:** MODEL
+**Source:** sources/cpc/04-context-weekly.md
+**Testable:** ATTEMPTED 2026-08-04. **Confounded, no verdict**
+**Cost:** HIGH (needs complete bars)
+**Notes:** Measured ES volume-per-bar by weekday (Mon 136, Tue 109, Wed 118, Thu 82, Fri 138) contradicts the claim on Monday and Friday. But **the measurement is not trustworthy either.** Backfill coverage itself varies by weekday (ES: Mon 119, Fri 94), and Friday pairs the lowest coverage with the highest volume-per-bar, the exact signature of a selection artefact. Neither the claim nor my contradicting numbers may enter the manual. Settling it needs complete minute bars.
+
+### C-016
+**Claim:** Session share of daily volume is Asian 15–20%, London 40–45%, New York 35–40%.
+**Kind:** claim
+**Class:** WRONG
+**Provenance:** MODEL
+**Source:** sources/cpc/04-context-weekly.md
+**Testable:** MEASURED 2026-08-04
+**Cost:** -
+**Notes:** **Killed by measurement.** Coverage-corrected session shares are ES 7.3/9.7/80.4, NQ 14.3/12.3/68.0, GC 22.7/24.7/45.2 (Asia/London/NY). London is nowhere near 40–45% on any product; New York owns the day. This is an **FX-market convention** (true for spot currency) imported unmodified and applied to US index futures and COMEX gold. Remove from every chapter. See findings/timing-study-2026-08-04.md §3.
+
+### C-017
+**Claim:** The weekly pattern is Monday sets up, Tuesday London reverses or continues Friday's trend, Wednesday NY sets the week's high/low, Thursday NY is the last high-liquidity session, Friday is profit-taking and cooldown.
+**Kind:** claim
+**Class:** ASSERTED
+**Provenance:** MODEL (transcribing OPERATOR)
+**Source:** sources/cpc/04-context-weekly.md
+**Testable:** YES. Weekday extreme placement and reversal rates
+**Cost:** MED
+**Notes:** The document is model-authored but this pattern is the operator's own, being transcribed. Confirm with the operator which parts are his before classifying further: provenance here is genuinely mixed.
+
+### C-018
+**Claim:** After a major scheduled release the week effectively restarts from that point: the release day becomes "Monday" and the following day behaves like "Tuesday".
+**Kind:** claim
+**Class:** ASSERTED
+**Provenance:** MODEL
+**Source:** sources/cpc/04-context-weekly.md
+**Testable:** YES but expensive. Needs the news calendar joined to bars
+**Cost:** HIGH
+**Notes:** Structurally important if true: it means the weekly pattern has a reset rule rather than being a fixed calendar. Also the highest-priority item in the document's own conflict hierarchy.
+
+### C-019
+**Claim:** Liquidity grabs are quick (15–30 minutes maximum), aggressive, spike volume then reverse sharply; failed auctions develop over hours with two-sided trade.
+**Kind:** claim
+**Class:** ASSERTED
+**Provenance:** MODEL
+**Source:** sources/cpc/04-context-weekly.md
+**Testable:** YES
+**Cost:** MED
+**Notes:** Model-authored, but it is the only place in the sources that distinguishes these two, and the distinction is decision-relevant. One is a fade, the other is a stand-down. Needs operator confirmation that the distinction matches his own reading.
+
+### C-020
+**Claim:** Support and resistance become self-fulfilling because traders remember prior reactions; reversal candlestick patterns at those levels signal likely direction change.
+**Kind:** claim
+**Class:** ASSERTED
+**Provenance:** THIRD-PARTY
+**Source:** sources/cpc/03-context-sr-analysis.md
+**Testable:** YES, but low value
+**Cost:** MED
+**Notes:** Copied from forexbee.co (see cpc-assessment.md §4). Retail chart-pattern material, a level below the rest of the corpus in sophistication. Recorded for completeness; **should not drive any chapter**.
+
+### C-021
+**Claim:** Over a 4-hour forward window, a value-area excursion was followed by favourable-exceeds-adverse excursion in 57.5% of firings on GC (N=294), 53.9% on ES (N=451), 51.7% on NQ (N=408). **This is not an established directional edge.**
+**Kind:** claim
+**Class:** MEASURED. NOT ESTABLISHED
+**Provenance:** MEASUREMENT
+**Source:** docs/signal-lab-research-sprint.md:330–361 (raw), :387–390 (the source's own warning), :509–513 (effective-N caveat), docs/value-area-trigger-spec.md:20–31, :70–83
+**Testable:** measured; **not established**. Establishing it needs a stop-aware replay at the manual's own 30 min – 3 h horizon and an error bar computed on episodes, not firings.
+**Cost:** -
+**Notes:** **DEMOTED FROM `TESTED` 2026-08-04 by the doctrine review** (reviewers 2, 3 and 4 converged independently). This was the manual's anchor. It does not hold, for four compounding reasons:
+1. **The effect size was double-counted.** `T3_value_fade` and `T3_value_break` are the *same firings* scored from opposite sides; their edges sum to 100.0 / 99.6 / 100.0. So "+15.0 / +8.2 / +3.4" is each number minus its own complement. Against a 50% coin flip the effect is **+7.5 / +3.9 / +1.7**.
+2. **Two of three fail this register's own significance test.** Binomial 2SE: GC ±5.83 → [51.7, 63.3]; ES ±4.71 → [49.2, 58.6]; NQ ±4.95 → [46.8, 56.6]. ES and NQ **include 50%**: the exact ground on which C-036 was killed.
+3. **The third fails once the source's effective-N caveat is applied.** `:509–513`, `MEASURED`, flagged there as "load-bearing enough to restate the headline": events are ~10 min apart against 4h horizons (~24× overlap) and cluster into a few dozen episodes, so "the *effective* n per product is **in the tens, not the hundreds**", and ES/NQ are near-duplicate tapes, so three products is "closer to **two** independent sign observations." At an effective n in the tens, 2SE ≈ **±18pp** and **GC's interval includes 50 too**. *(That caveat is written about the adjacent WP6-a table; it transfers because both rest on ~10-minute slots with 4h windows on the same tapes. The transfer is an inference: recorded as one.)*
+4. **It was measured with no stop.** `edge` is MFE > MAE at any point over 4h: it ignores magnitude and stop placement. Part 8 then wraps it in a mandatory stop rule. Imposing a stop on this condition is untested and can invert it.
+
+The source says so itself, in bold, and the manual did not carry it: **"~53% is not by itself a tradeable edge … it is not a licence to trade the raw condition."** Coverage is at or below its null on all three (7/18, 8/15, 6/17 vs nulls 7.4, 9.8, 8.0): *"The trigger does not find the operator's marks."*
+
+**One thing this does NOT overturn:** the trigger reads `value_area_high`/`value_area_low`. The **settled session** VA (`value-area-trigger-spec.md:70–83`), with the `developing_*` fields null in the sampled slot. So the measurement was taken on the surface the trader actually sees. See C-037.
+
+### C-022
+**Claim:** Over a 4-hour forward window, a 10-minute delta thrust (top quartile, p75) was followed by favourable-exceeds-adverse excursion in 43.9% of firings on NQ (N=187), 45.5% on ES (N=145), 46.9% on GC (N=143). **This is not an established negative edge.**
+**Kind:** claim
+**Class:** MEASURED. NOT ESTABLISHED
+**Provenance:** MEASUREMENT
+**Source:** docs/signal-lab-research-sprint.md:326–361, :387–390
+**Testable:** measured; not established. Same remedy as C-021.
+**Cost:** -
+**Notes:** **DEMOTED FROM `TESTED` 2026-08-04.** Every interval includes 50%: NQ ±7.31 → [36.6, 51.2]; ES ±8.31 → [37.2, 53.8]; GC ±8.36 → [38.5, 55.3]. Before the same effective-N correction that finishes C-021.
+
+Two things the manual got structurally wrong about this claim:
+- **It is the same paired construction as C-021, and its gap is LARGER on two products**. NQ +12.2 vs +3.4, ES +9.0 vs +8.2. The manual billed C-021 as its strongest edge and C-022 as a contradiction to be explained away. They are the same kind of result at the same strength; neither is established.
+- **"Thrust" means p75, not "extreme."** Thresholds were self-calibrated to each product's own p75 (`:326–327`), firing in 19.6 / 15.4 / 17.9% of slots. Roughly one bar in six. A reader told "the tail of the distribution" will supply something like p95 and keep initiating across p75–p95, which is exactly where the negative was measured. The per-product numbers exist and must be printed: `dr_p75` = NQ **15.9**, ES **33.9**, GC **6.3**.
+
+The measured **forward horizon is 4 hours**: not ten minutes. Ten minutes is the *lookback*. The manual's §5.3 reconciliation of C-006 vs C-022 rested on the two claims living at different horizons; they do not, and that resolution does not survive.
+
+**Not reproducible from this repo.** The WP5-c harness is machine-local and deliberately uncommitted (`:235–237`); `git log -S"delta_thrust"` returns nothing. Whether the trigger requires price/delta *agreement* or only large delta cannot be checked, so the identification of the measured condition with C-006's condition is unverifiable.
+
+### C-023
+**Claim:** GC's average signal stop distance (4.29 pts) was smaller than the median 5-minute range (4.70 pts), so all 115 invalidated June GCQ6 signals were stopped out by ordinary oscillation, at a median of 12.7 minutes.
+**Kind:** claim
+**Class:** TESTED
+**Provenance:** MEASUREMENT
+**Source:** docs/work-inventory.md:1249–1282
+**Testable:** already measured
+**Cost:** -
+**Notes:** **The single most important risk finding in the repo.** Stops were placed inside the noise band, so the invalidation rate measured the stop, not the thesis. Directly relevant to the manual's risk chapter and to the standing gap on stop distance. Also a warning about how to read any historical win-rate computed under those stops.
+
+### C-024
+**Claim:** MEDIUM and LOW confidence tiers are statistically indistinguishable on invalidation rate.
+**Kind:** claim
+**Class:** TESTED
+**Provenance:** MEASUREMENT
+**Source:** docs/work-inventory.md:1249–1282
+**Testable:** already measured
+**Cost:** -
+**Notes:** The manual must not teach the trader to size on the difference between MEDIUM and LOW, because there is no measured difference. Caveat: measured under the too-tight stops of C-023, so it may be an artefact of that. Flag as measured-but-confounded rather than settled.
+
+**CORRECTED 2026-08-04 by the doctrine review (§4 row 6).** Part 8 §8.3 said "HIGH is a separate question and was not part of that comparison." **HIGH was in the comparison.** The same source (`work-inventory.md:1268-1270`) gives invalidation rates of **HIGH 31.6% (13/6), MEDIUM 77.9% (23/81), LOW 80.4% (9/37)**. A **~46 percentage-point** gap at roughly 4 SE. The chapter withheld the one tier result that shows a difference.
+
+It is still **not** a licence to size up on HIGH, and the chapter now says so explicitly:
+- It carries the **same C-023 confound, more forcefully**: a tier that fires on calmer setups would show a lower invalidation rate for purely geometric reasons.
+- **Invalidation rate is not profitability.** No outcome measure was attached to any tier.
+- The honest statement is that **HIGH looks different and has not been shown to be better.**
+
+### C-025
+**Claim:** SVI, cumulative delta and buy/sell programs are transforms of one signed-volume series and must count as ONE confirmation, never three.
+**Kind:** claim
+**Class:** ASSERTED
+**Provenance:** MODEL (house doctrine, independently repeated)
+**Source:** docs/specialists/_index.md:56, docs/specialists/_cross_indicator_matrix.md:9, docs/signal_model_quality_report.md:31, docs/signal-pipeline-design-council-2026-06-30.md
+**Testable:** YES. But **not by correlating three series.** See the correction below.
+**Cost:** LOW
+**Notes:** Stated independently in four documents and called "the single most dangerous error." Unusually well-reasoned for an ASSERTED claim. High priority precisely because the manual's whole confluence framework depends on which indicators are independent.
+
+**CORRECTED 2026-08-04 by the doctrine review: the membership of the collapse is wrong. See C-048.** The third member is not a signed-volume transform: the order-flow leg is an **OFI** (order-flow imbalance, Cont–Kukanov–Stoikov) computed from **book-depth changes at the touch**, not from signed trade volume. **Flow is a DUO (SVI and cumulative delta), not a trio.**
+
+Two consequences, both material:
+- **The obvious test would produce a false result.** Correlating three series and finding the third weakly correlated with the other two would read as *refuting* the collapse rule, when in fact the rule is right about the two that matter and simply named the wrong third member. **Test the duo, not the trio.**
+- The count of independent dimensions is **five, not six**: absorption is not a sixth either (C-048). Every confluence figure computed under the six-dimension framing was inflated.
+
+### C-026
+**Claim:** Delta divergence is a risk flag, never an entry.
+**Kind:** claim
+**Class:** ASSERTED
+**Provenance:** MODEL (house doctrine)
+**Source:** docs/specialists/cumulative-delta.md:333, docs/specialists/svi.md:65
+**Testable:** YES. Forward outcomes conditioned on divergence
+**Cost:** MED
+**Notes:** Called "the #1 trap." Sits in tension with the operator's C-007, which treats momentum-vs-delta as absorption. A tradable read. Not necessarily a contradiction (absorption at a level vs divergence in open air), but the manual must resolve it explicitly rather than print both.
+
+### C-027
+**Claim:** NY2 (13:40–14:30 source-time) "corresponds to the first 50 minutes after the US cash equity open."
+**Kind:** claim
+**Class:** WRONG
+**Provenance:** MODEL
+**Source:** docs/documentation/developer-manual/dm-20-killzone-scheduler.md:193
+**Testable:** settled by arithmetic
+**Cost:** -
+**Notes:** NY2's source time is **13:40–14:30 CAT** (`killzones.pine:34`), and `KZ_TZ = "Etc/GMT-2"` is fixed UTC+2 with no DST, so its ET label moves twice a year: **07:40–08:30 EDT** (summer, the regime we are in) and 06:40–07:30 EST (winter). The cash open is 09:30 ET. The justification is wrong by **~2 hours in summer and ~3 in winter**: wrong in both, which is what matters. **CORRECTED 2026-08-04 by the doctrine review (E1): the "~3 hours" figure previously recorded here was the winter conversion presented as if it were current.** This was the stated justification for NY2's 1.5× multiplier, the highest in the system, and it propagated into `ug-03-header-bar.md:32` as "plan your highest-conviction trades around NY2." See findings/timing-provenance.md §6. Kept as WRONG rather than deleted because the manual needs an erratum.
+
+### C-028
+**Claim:** The killzone windows are anchored to US Eastern time, not to CAT. The DST column shifts them an hour earlier in UTC, and `_is_dst_active()` computes US Eastern DST.
+**Kind:** fact
+**Class:** TESTED
+**Provenance:** CODE
+**Source:** docs/documentation/developer-manual/dm-20-killzone-scheduler.md:49–53, src/booksmart/killzones/scheduler.py:18,22–40
+**Testable:** verified
+**Cost:** -
+**Notes:** The load-bearing fact for the whole timing chapter. Consequence: `killzones.pine` is fixed to UTC+2 with no DST handling, so the boxes on the operator's chart are correct in winter and **one hour late in summer, including today**.
+
+### C-029
+**Claim:** No killzone covers the US cash equity open. In the **current (EDT) regime** the gap is NY3 → NY4: NY3 ends **09:30 EDT** and NY4 begins **09:50 EDT**, leaving a 20-minute hole starting at the open. In winter (EST) the same fixed-CAT boxes put the hole at NY4 → NY5, 09:20–09:40 EST.
+**Kind:** fact
+**Class:** TESTED
+**Provenance:** CODE
+**Source:** src/booksmart/killzones/killzones.pine (`KZ_TZ = "Etc/GMT-2"`, `:58`; NY3 `14:40–15:30 CAT`, NY4 `15:50–16:20 CAT`, NY5 `16:40–17:30 CAT`), converted per C-028
+**Testable:** verified
+**Cost:** -
+**Notes:** **CORRECTED 2026-08-04 by the doctrine review (E1).** The previously recorded form ("NY4 ends 09:20 ET and NY5 begins 09:40 ET") is the **winter (EST)** conversion, printed as though it were current. The boxes are fixed to UTC+2 and do not move; the *market* moves an hour under them twice a year, so **which pair brackets the open changes with DST**. The underlying fact survives both regimes: **the most extreme minute of the day (C-032) falls in a hole in every regime.** Lands exactly on the operator's own stated concern about the open being a trap. **SETTLED 2026-08-04: the operator confirms the gap is an artefact of eyeballing, not a deliberate avoidance of the open, "much like the rest of the old killzone times."** So it is a defect to fix, not doctrine to preserve: the measured windows replace the eyeballed ones outright. This also removes the last reason to preserve any part of the fourteen-window set: every zone in it shares the same provenance, and every ET label ever printed for it has been a winter conversion.
+
+### C-030
+**Claim:** Absorption that HOLDS at a level is a reversal signal; absorption that BREAKS is continuation. Refill ratio separates real absorption from fake.
+**Kind:** claim
+**Class:** ASSERTED
+**Provenance:** MODEL (house doctrine)
+**Source:** docs/specialists/absorption.md:90, docs/liquidity-heatmap-implementation-plan.md:287
+**Testable:** YES
+**Cost:** MED
+**Notes:** The most operationally specific confirmation rule in the house doctrine, and it maps onto a live surface. Note `absorption-fix-sprint-plan.md:30` adds the necessary discriminator: volume that blows through a level is momentum, not absorption.
+
+### C-031
+**Claim:** The killzone significance multipliers are inverted. NY2, weighted highest at 1.5×, measures 0.37× volume concentration on ES and 0.48× on NQ: among the deadest windows on the board. NY4 measures 2.95× on ES.
+**Kind:** claim
+**Class:** TESTED
+**Provenance:** MEASUREMENT
+**Source:** findings/timing-study-2026-08-04.md §1
+**Testable:** measured over 143 days
+**Cost:** -
+**Notes:** The measured confirmation of C-027, which was already wrong by arithmetic. Robust: identical ordering under both per-bar and clock-duration normalisation. Consequence: for ES and NQ **every** London and Asia killzone is dead time (0.17–0.52×); only four of fourteen zones exceed 1.0×.
+
+### C-032
+**Claim:** The single minute 09:30:00–09:30:59 ET is the most extreme minute of the entire ES and NQ day, on both volume (6.55×/7.16×) and range (3.01×/3.59×).
+**Kind:** claim
+**Class:** TESTED
+**Provenance:** MEASUREMENT
+**Source:** findings/timing-study-2026-08-04.md §2
+**Testable:** measured
+**Cost:** -
+**Notes:** No killzone covers it. NY4 ends 09:20, NY5 begins 09:40. Depends on the end-labelling control (a bar stamped `m` covers clock minute `m−1`), which was verified against the session resume. **Do not conflate with the trap claim (C-036), which is unmeasured.**
+
+### C-033
+**Claim:** Volume and range peak at different times. ES at 16:00 ET has the day's highest volume (5.90×), but only 1.55× range, while 09:30 has 3.72× volume and 1.99× range. Roughly twice the movement per unit of volume.
+**Kind:** claim
+**Class:** TESTED
+**Provenance:** MEASUREMENT
+**Source:** findings/timing-study-2026-08-04.md §2
+**Testable:** measured
+**Cost:** -
+**Notes:** Decision-relevant and non-obvious. The 16:00 peak is the closing auction. Enormous size at a price that barely travels. Any rule of the form "trade where the volume is" points at the worst-value window of the day. A trader who needs price to move should target **range** concentration.
+
+**The denominator matters, and the manual got it wrong (§4 row 15, doctrine review 2026-08-04).** Movement per unit of volume at 16:00 is 1.55 / 5.90 = **0.26× a normal bar's**; at 09:30 it is 1.99 / 3.72 = **0.53×**. So the close delivers **roughly a quarter** of a normal bar's movement per unit of volume, and *half* only when the comparison is against the **open** (0.26 / 0.53 ≈ 0.49). Every "half the movement per unit of volume" phrasing that does not name the open as its baseline is wrong by a factor of two. **NQ does not carry this claim at all:** NQ's 16:00 is 3.34× against a 09:30 of 3.67×, so 16:00 is not NQ's largest volume bar. All three of 5.90, 1.55 and 0.63 are **ES-only**.
+
+### C-034
+**Claim:** The three products do not share a timing profile. GC peaks at 10:00 ET (2.64×) versus ES/NQ at 09:30; GC reacts strongly to the 08:30 ET data release (1.94×) where ES barely moves (0.64×); GC carries a 21:00 ET bump that ES and NQ lack entirely.
+**Kind:** claim
+**Class:** TESTED
+**Provenance:** MEASUREMENT
+**Source:** findings/timing-study-2026-08-04.md §2
+**Testable:** measured
+**Cost:** -
+**Notes:** Settles a structural question for the manual: **a single killzone set cannot serve all three products.** Per-product windows are required, and this is measured rather than assumed. GC's profile is also much flatter overall (peak 2.64× vs ES 5.90×).
+
+### C-035
+**Claim:** Overnight ES runs about 0.22× volume at roughly 1.00× range. Near-normal price movement on a fifth of the participation.
+**Kind:** claim
+**Class:** TESTED
+**Provenance:** MEASUREMENT
+**Source:** findings/timing-study-2026-08-04.md §2
+**Testable:** measured
+**Cost:** -
+**Notes:** Execution-relevant: the same price travel with far less depth to get filled against. Thin-and-whippy is the worst combination for a stop-based strategy, and it argues for treating overnight ES levels as information rather than as tradeable.
+
+### C-036
+**Claim:** The first minutes of the NY equity open act as a trap. The initial move reverses before the real move.
+**Kind:** claim
+**Class:** ASSERTED
+**Provenance:** OPERATOR
+**Source:** operator, 2026-08-04 (verbal)
+**Testable:** ATTEMPTED. **Not established**
+**Cost:** HIGH (needs ~4× the data)
+**Notes:** Pre-registered single test, one window pair, to avoid fishing: does the first five minutes of the cash session reverse over 09:35–10:30? ES 58.4% (N=89, 2SE ±10.4), NQ 55.7% (N=88, ±10.4). **Both intervals include 50%.** Both lean toward reversal, which is suggestive enough to re-run on more data and no more than that. The manual may say the open is the most volatile minute of the day (C-032, measured); it may **not** say the open is a trap.
+
+### C-037
+**Claim:** The developing value area is disabled on all three products, so every value-area read the trader sees is the **session-to-date** value area, which widens through the day.
+**Kind:** fact
+**Class:** TESTED
+**Provenance:** CODE
+**Source:** `config/templates/{es,nq,gc}-default.yaml` + `{es,nq}-draft.yaml` (all five carry `developing_va_enabled: false`), `src/booksmart/indicators/volume_profile/config.py:22` (dataclass default `False`)
+**Testable:** **PARTIALLY verified.** File evidence is solid. All five templates and the code default say `false`. **The container-env override check is NOT verified**: it was attempted with `2>/dev/null` while the Docker engine was returning 500s, so the empty result cannot be distinguished from a swallowed error. `_pick()` in `config.py:781` reads env *before* template, so an env var **would** override the templates. Re-run the redacted `docker inspect | grep DEVELOPING_VA` without `2>/dev/null` once the engine is back.
+**Cost:** -
+**Notes:** House doctrine (`docs/specialists/volume-profile.md` TRAP-2, T3) says the live read must come from the **developing** VA and never the session VA, and states the reason: the session VA widens through the day, so by the afternoon nearly every move falls "inside value," manufacturing false Balance. The doctrine's mandated primary source is off. Consequence for the trader: **"outside value" is not the same event at 10:00 as at 15:00**. It is a stricter test later in the day, and the balance read is systematically biased toward "balanced" as the session ages. The volume-profile specialist's own spec calls the fallback its "NORMAL operating regime" and downgrades it to WEAK evidence.
+
+**Three things this fact does NOT license, added 2026-08-04 by the doctrine review (§4 row 1):**
+1. **It is not a reason to distrust C-021.** The measured trigger reads `value_area_high` / `value_area_low`: the **settled session** VA (`value-area-trigger-spec.md:70–83`), with `developing_value_area_*` "null in the sampled slot". C-021 was therefore measured **on the surface the trader actually sees**. Whatever else is wrong with C-021 (and per its own entry, a great deal is), *this* is not one of the reasons.
+2. **Switching to the developing VA is the untested change**, not the correction. No measurement of the trigger on the developing VA exists. The spec itself warns that if the design moves to the developing VA it must **fail closed** on a null, "never fall back to the settled value area, or both the fire rate and the meaning of the trigger change silently."
+3. **Flipping the flag would not put it on your screen.** The wire event carries no `developing_*` field: `grep -rn "developing_" frontend/src` returns nothing. Enabling the flag changes what the *specialist* votes on, not what you can read.
+
+Directly qualifies how C-021 is applied intraday, and nothing more.
+
+### C-038
+**Claim:** The value-area edge fade (C-021) was measured under a fixed excursion definition, and no test exists of whether the edge survives when the value area is the widening session VA read late in the session.
+**Kind:** claim
+**Class:** ASSERTED (gap statement)
+**Provenance:** MODEL
+**Source:** inferred from C-021 + C-037
+**Testable:** YES. Split the C-021 result by time-of-session
+**Cost:** MED
+**Notes:** Not a finding, a flagged hole. Recorded so the manual does not silently assume the measured edge is uniform across the session when C-037 gives a specific reason to doubt it. Until measured, Part 4 states the caution rather than a correction.
+
+### C-039
+**Claim:** The chapter's "dead time" verdict on London and Asia measures **absolute** participation only. Within-session structure exists and is unmeasured: across sampled killzones the best London window runs ~1.9× the worst on ES and ~1.6× on GC.
+**Kind:** claim
+**Class:** OBSERVED (from sampled windows). Full measurement PENDING
+**Provenance:** OPERATOR (challenge) + MEASUREMENT (partial)
+**Source:** operator 2026-08-04; findings/within-session-and-event-timing-STUDY-PENDING.md
+**Testable:** YES. Normalise 30-min buckets against each session's own mean, per instrument. Query written; blocked on the DB.
+**Cost:** LOW
+**Notes:** The operator's correction, and it is right that the two questions were conflated. **Resolution adopted: describe within the session, decide on absolute liquidity.** They diverge for ES/NQ (London's best window is still ~0.32× of a normal book, so structure is real and the fill is not) and agree for GC (roughly half its business is outside New York). Killzones do not tile the sessions, so the spreads above understate the true peak-to-trough. **Pre-registered:** if ES's London peak exceeds 1.0× on the all-day scale, the "dead time" verdict is wrong and §2.6 needs rewriting rather than annotating.
+
+### C-040
+**Claim:** The largest volume concentrations are **scheduled events**, not sessions: cash open (ES/NQ 09:30 ET), closing auction/rebalance (ES 16:00 ET), macro release (GC 08:30 ET), COMEX floor close and settlement (GC 13:30 ET).
+**Kind:** claim
+**Class:** TESTED
+**Provenance:** MEASUREMENT (reinterpreted after the operator's challenge)
+**Source:** findings/timing-study-2026-08-04.md §2; framing from operator 2026-08-04
+**Testable:** measured. The reframing is interpretation of already-measured windows
+**Cost:** -
+**Notes:** No new measurement; a better model of the same data, and the operator supplied it. **It explains C-033**: 16:00 ES is the day's highest volume at the lowest movement-per-volume because it is market-on-close and index rebalancing crossing size at a benchmark price with no view. Sessions describe who is awake; events describe why size is crossing. The manual is organised on the second.
+
+### C-041
+**Claim:** Monthly options expiry (3rd Friday), quarterly expiry, and month/quarter-end rebalancing materially change order flow.
+**Kind:** claim
+**Class:** ASSERTED
+**Provenance:** OPERATOR
+**Source:** operator 2026-08-04
+**Testable:** **NOT with this data.** ~6 monthly expiries and ~2 quarter-ends in the sample.
+**Cost:** HIGH (needs years)
+**Notes:** Almost certainly true (the mechanism is mechanical, not statistical) and deliberately **not measured**, because six observations would yield a confident-looking multiplier that means nothing (compare the placement grid: 1 survivor of 180 against 2.81 expected by chance). Enters the manual as a **calendar hazard sourced from the exchange calendar**, marked ASSERTED, with the reasoning that index-driven flow is precisely what the Confirmation pillar cannot read: a large delta print from a fund that must trade regardless of price carries no directional information.
+
+### C-042
+**Claim:** The market is an auction searching for the level at which two-sided business can be done. Where volume built up is where the market agreed on price; where it did not build up, price traverses fast in both directions; price leaving an area of agreement is a question, not an answer.
+**Kind:** claim
+**Class:** ASSERTED
+**Provenance:** THIRD-PARTY (Dalton / market-profile canon, via `docs/specialists/volume-profile.md`) + MODEL (the manual's phrasing)
+**Source:** chapters/archive-v1/01 §1.1; docs/specialists/volume-profile.md T1–T5
+**Testable:** PARTIALLY. The HVN-reaction and LVN-traverse components are testable (do retests of HVNs react more than retests of LVNs?); "price is searching" is a model, not a prediction
+**Cost:** MED
+**Notes:** **Registered 2026-08-04. It had been driving Part 1 unregistered**, which is exactly the failure the register exists to prevent. This is the manual's spine: Part 4's whole vocabulary and Cards 1, 2, 6 and 12 are consequences of it. It is a *framework*, and a framework that generates a correct-looking story for any chart is not evidence. Nothing downstream of it may be printed as measured on its strength.
+
+### C-043
+**Claim:** Excursion (price leaves value, attracts no business, rotates back) and migration (price leaves value, builds time and volume there, and value follows) are identical at onset and are distinguished only by whether a shelf forms afterwards.
+**Kind:** definition
+**Class:** ASSERTED
+**Provenance:** MODEL (house doctrine; the migration read is `volume-profile.md` T2)
+**Source:** chapters/archive-v1/01 §1.2
+**Testable:** the *definition* is not; the operational claim that a forming shelf precedes the price move that would stop a fader out **is** testable and has not been tested
+**Cost:** MED
+**Notes:** **Registered 2026-08-04.** Load-bearing: it is the stated reason invalidation is separated from the stop (§8.2), and it is Card 1's invalidation and Card 2's entire signature. The embedded timing claim: *"the observation that tells you so usually arrives **before** the price that would stop you out"*: is the part a trader acts on and it is **ASSERTED with no measurement at all**. If it is false, §8.2's whole procedure inverts.
+
+### C-044
+**Claim:** Flow divides into discretionary (predicts), obligated. Index rebalancing, market-on-close, delta hedging, fund inflows (does not predict, because those participants trade regardless of price): and forced, i.e. stop-outs and liquidations (predicts briefly, as exhaustion).
+**Kind:** claim
+**Class:** ASSERTED
+**Provenance:** MODEL
+**Source:** chapters/archive-v1/01 §1.3
+**Testable:** NOT with the surfaces we have. Nothing in BookSmart tags a print by the participant's obligation, so the taxonomy cannot be applied to live data at all
+**Cost:** HIGH
+**Notes:** **Registered 2026-08-04.** The *reasoning* is sound and it is the stated basis for Card 9 (the closing auction is not a flow signal) and for the D6 stand-aside on expiry days. But note what it is: **a category the trader cannot observe.** The manual uses it to explain a measured fact (C-033/C-040: enormous 16:00 volume at low range), rather than to generate one, and that is the only use it may be put to. Do not let it become a licence to discount any flow print the trader dislikes by declaring it obligated.
+
+### C-045
+**Claim:** A participant who entered recently, in size, at an identifiable level and is now offside must eventually trade in the direction that is hurting them, and the level they entered at becomes meaningful because they will try to exit flat there.
+**Kind:** claim
+**Class:** OBSERVED
+**Provenance:** OPERATOR ("are there trapped traders", sources/cpc/15-positioning-delta.md) + MODEL (the mechanism as stated)
+**Source:** chapters/archive-v1/01 §1.4; sources/cpc/01-context-daily-candle.md:10 ("they became entry liquidity for the bears")
+**Testable:** YES. Forward reaction at a level identified as a trapped-entry price vs matched control levels
+**Cost:** MED
+**Notes:** **Registered 2026-08-04.** The operator's three words are `OBSERVED`; the two numbered consequences the manual draws from them are the manual's own and are `ASSERTED`. It is the sole evidence basis for **Card 12**, and it is also invoked inside Cards 4, 6 and 2 as the reason the loser's exit is "fuel". A mechanism relied on in four cards with no measurement behind it is the single most widely leveraged unmeasured claim in the manual.
+
+### C-046
+**Claim:** Displacement (signed travel: `BALANCED` / `DRIFT` / `TRENDING`) and range (unsigned travel: `QUIET` / `ELEVATED` / `EXPANDED`) are two axes whose *disagreement* carries the information; `EXPANDED` + `BALANCED` is churn and `EXPANDED` + `TRENDING` is climax risk.
+**Kind:** claim
+**Class:** ASSERTED
+**Provenance:** MODEL (house doctrine, stated in the classifier's own docstring)
+**Source:** chapters/archive-v1/03 §3.1; src/booksmart/indicators/delta/vol_regime.py:1–18
+**Testable:** YES. Forward outcomes by cell, once both classifiers are producing labels
+**Cost:** MED
+**Notes:** **Registered 2026-08-04.** The two named cells are the code's own comment, not a measurement; the other seven cells of the 3×3 the manual prints are **the manual's own invention and were never sourced from anywhere.** One of them is **structurally unreachable**: `QUIET` range + `TRENDING` displacement cannot occur, because `range >= |displacement|` by construction (`vol_regime.py:11–12`) and the `elevated` range rung sits at or below the `trend` displacement rung at every window ≤ 30m on all three products. The chapter recommended that cell as "the easiest thing to hold." Both classifiers also default to disabled (`config.py:306,312`), so no cell of this grid has ever been labelled by the system on live data.
+
+### C-047
+**Claim:** The operator's sixteen worked daily-candle examples reduce to six archetypes (A reversal-after-strong-opposite, B strong directional close, C small body after sustained pressure, D growing wick across days, E move into untested territory, F contested), each with a stated expectation for the next session.
+**Kind:** claim
+**Class:** ASSERTED (the taxonomy) over OBSERVED (the sixteen examples, C-013)
+**Provenance:** MODEL (the taxonomy) transcribing OPERATOR (the examples)
+**Source:** chapters/archive-v1/03 §3.2; sources/cpc/01-context-daily-candle.md
+**Testable:** YES. But the shapes must be given numeric definitions first (body/range ratio, wick/body ratio, "sustained pressure" as a window)
+**Cost:** HIGH
+**Notes:** **Registered 2026-08-04.** The *examples* are `OBSERVED`; **the compression of sixteen examples into six named shapes is a modelling step nobody has checked**, and the manual had been printing the output of that step as though it inherited the operator's authority. Archetype **A's stated direction was inverted** in the first draft and is corrected in place: see the chapter. Nothing here has a hit rate: sixteen worked examples is a basis for a hypothesis and none at all for a frequency. This is C-013's formalisation and it carries C-013's evidence, not more.
+
+### C-048
+**Claim:** The system's confluence model has **five** votable dimensions, not six: FLOW (SVI + cumulative delta, collapsed to one vote), BOOK-LIQUIDITY (which already contains absorption-at-levels as a sub-stream), OPTIONS/GAMMA, LARGE-PRINTS and VOLUME-PROFILE. Absorption is **not** an independent dimension, and the buy/sell-program indicator is not part of the flow collapse.
+**Kind:** fact
+**Class:** TESTED
+**Provenance:** CODE
+**Source:** src/booksmart/ai/specialists/fusion.py:41–84 (`_FLOW_LEGS = ("svi", "cumulative_delta")`, `_DIM_OF_KEY` four keys, `_COLLINEARITY_LEGEND`); docs/specialists/buysell-program.md:22–26
+**Testable:** verified by reading the module
+**Cost:** -
+**Notes:** **Registered 2026-08-04 by the doctrine review (§3).** Corrects the *operational* form of C-025, which remains right about the danger and wrong about the membership. Two specific consequences:
+- The code's own comment says presenting absorption as a sixth votable row "would invite the brain to double-count a dimension the code cannot represent." The manual printed it as an independent row, and its checklist told the reader to add it as a fresh vote.
+- **The third leg is not a signed-volume transform.** `buysell-program.md:22–26`: OFI is "book pressure … *not* executed aggression. You are NOT the Cumulative Delta specialist; you do not read CVD." So C-025's *stated reason* ("three transforms of one signed-volume series") is false for the third leg, and **C-025's proposed cheap falsification (correlate the three series) would likely return a low correlation and be read as killing a rule that is correct for the two legs that matter.** Test the duo, not the trio.
+
+### C-049
+**Claim:** The LLM runs **unconditionally** in the signal-generation path, its raw output becomes the signal's `bias_reasoning` prose, and a model veto is on by default.
+**Kind:** fact
+**Class:** TESTED
+**Provenance:** CODE
+**Source:** src/booksmart/ai/orchestrator.py:1581 (`_generate_text_with_fallback(..., generation_type="Signal")`, no `brief_mode` guard), :1601 → `_parse_signal_response` → :3626 (`signal["bias_reasoning"] = text`); src/booksmart/config.py:243 (`signal_veto_enabled: bool = True`)
+**Testable:** verified by reading the module; `brief_mode`'s occurrences run 1047 → 2490 with nothing between, while `generate_signal` spans 1401 → 2000
+**Cost:** -
+**Notes:** **Registered 2026-08-04 by the doctrine review (E2).** `brief_mode="mech"` gates the **brief and the directive**, not signal generation. The manual asserted the opposite in Part 9, Part 0 §0.5 and checklist §G: in the one chapter it instructs the trader to trust for live state. Practical consequence: **card prose is raw model output**, and the trader was being told to read it as a rules engine's output. Note this is a claim about the code path, not about whether the path is currently *reaching* a healthy provider: see the memory on provider outages; a model that 403s is still a model in the path.
+
+### C-050
+**Claim:** A signal can arrive carrying a **stop the trader did not choose**, filled in mechanically downstream of the LLM parse when the parsed plan left `stop_loss` empty, derived from a **single 15-minute high-low window** rather than an averaged ATR. And carrying **no marker that it is a placeholder**.
+**Kind:** fact
+**Class:** TESTED
+**Provenance:** CODE
+**Source:** src/booksmart/ai/orchestrator.py:3707 `_fill_mechanical_trade_plan` ← :3623 `_parse_signal_response` ← :1601; guard `if signal.get("stop_loss") is None` (:3749); `atr = ladder["15m"]["range_points"]` (:3722, one window's true range. The docstring says so)
+**Testable:** verified by reading the module. **What is NOT verified is whether it has ever executed on live data**: see Standing gaps.
+**Cost:** -
+**Notes:** **Registered 2026-08-04 by the doctrine review (E3).** The register records the **shape of the hazard**, deliberately not the constants:
+- The multiple, the target multiples and the window length in the code today are **temporary**. The operator confirms the current stop multiple was **eyeballed, with no basis** (that is operator-sourced fact, not inference) and a mechanization sprint is replacing all of them as this is written. **Do not teach a number from this claim; teach that a number may arrive.**
+- Whatever the multiples are, the placeholder's **T1 and its stop are set from the same multiple of the same quantity, so R = 1.000 exactly** by construction. Any signal carrying it therefore auto-passes an `R ≥ 1` check, which means passing that check tells the trader **nothing**.
+- The targets are visibly a ladder; the stop is a bare price. **The trader cannot tell a placeholder stop from a considered one**, which is what makes this worse than no stop at all. Part 8's previous instruction ("assume every signal reaches you without a stop") was safe against the wrong hazard.
+
+### C-051
+**Claim:** `VALUE_ACCEPT` is not an acceptance detector. It evaluates `price > value_area_high` (ABOVE) or `price < value_area_low` (BELOW) and nothing else (no time, no volume, no shelf) and it exists as a directive **activation token**, described in its own source as a "documentary alias".
+**Kind:** fact
+**Class:** TESTED
+**Provenance:** CODE
+**Source:** src/booksmart/signals/bias_tracker.py:606–625 `_eval_value_accept`; src/booksmart/ai/mech_directive.py:909–938; src/booksmart/ai/mech_inputs.py:80–82 ("The synthesizer never emits a VALUE_REJECT token")
+**Testable:** verified by reading the module
+**Cost:** -
+**Notes:** **Registered 2026-08-04 by the doctrine review (E4).** This inverts a card. Card 1's **entry** is a fade of price outside value; Card 1's **invalidation** is acceptance outside value. `VALUE_ACCEPT:ABOVE@VAH` fires on **exactly the entry condition**. The same observable carrying opposite meanings. A trader who reads the token as its name suggests takes the invalidation for the entry. Compounds with C-009's unquantified "immediately": the system has no acceptance test, so acceptance is entirely the trader's judgement call, on both cards where it is the deciding observation.
+
+### C-052
+**Claim:** No take-profit target anywhere in this manual has ever been measured.
+**Kind:** fact (gap statement)
+**Class:** ASSERTED
+**Provenance:** MODEL (audit of the manual against the register)
+**Source:** chapters/archive-v1/06. The "First target" line on all twelve cards; chapters/archive-v1/08 §8.4
+**Testable:** YES. Forward excursion to each named structure, conditioned on the card's signature. Nobody has run it.
+**Cost:** MED
+**Notes:** **Registered 2026-08-04.** Every "First target" in Part 6 is **structural reasoning** (*the POC is the fairest price, so price should return to it*) and none of it has an outcome measure. Two of the target statements were not merely unmeasured but **contradicted by their own cited source**, and are corrected in place: the POC-as-magnet form is **culled folklore** outside balance (`volume-profile.md:297–301`, TRAP-1, "the #1 documented failure"), and the LVN is a **target** and not a place to avoid (`:342`, T5). Targets are the subject of a separate research sprint; until it reports, the manual's rule is the honest one: **the geometry test decides whether there is a trade, and no number in it is evidence.**
+
+### C-053
+**Claim:** The median RTH 30-minute range is **ES 17.75 / GC 11.80 / NQ 119.50** points; the median 15-minute range is **ES 12.25 / GC 8.60 / NQ 86.75**. Outside RTH, ES and NQ bands run roughly **half** their RTH size while GC's are **essentially unchanged** (15m: ES 1.88×, NQ 1.93×, GC 1.08×).
+**Kind:** fact (measurement)
+**Class:** TESTED
+**Provenance:** MEASUREMENT
+**Source:** docs/trader-manual/findings/noise-band-by-timeframe-2026-08-04.md. `Minute_bars`, `source='history'`, 2026-05-01→2026-08-04, ESU6/NQU6/GCQ6; near-complete buckets only (5m ≥ 5 bars, 15m ≥ 14, 30m ≥ 28); n per 30m RTH cell 447–560.
+**Testable:** YES. Re-runnable from the recorded query; **already reproduced**, see notes.
+**Cost:** LOW
+**Notes:** **Registered 2026-08-04.** This is the number pillar 1 of the trade-management sprint was blocked on, and it is `TESTED` rather than `MEASURED (NOT ESTABLISHED` because it is **descriptive, not a directional claim**) no selection, no comparison, no forward window, so none of the three inflation mechanisms that demoted C-021/C-022 applies here.
+- **Independently reproduces C-023.** GC RTH 5m p50 measures **4.70**, C-023's exact figure, from a different window by a different route. That validates the method as well as the number.
+- **It restates C-023's severity.** C-023's average GC stop of 4.29 was 91% of a 5m bar: but only **50%** of a 15m bar and **36%** of a 30m bar. Against the timeframe the trade lives on, the stop was about a third of a single bar, which is what the 12.7-minute median time-to-stop was reporting.
+- **Range scales close to √time** (5m→15m: 1.81/1.83/1.89 vs √3=1.73; 15m→30m: 1.45/1.37/1.38 vs √2=1.41), consistently across all three products. So a floor measured at one timeframe can be approximated at another.
+- **The band is NOT the floor.** At a p50 an ordinary bar exceeds the stop about half the time. Choosing p50/p75/p90 is a risk decision that multiplies into position size and is **not settled by this claim**.
+- **Unresolved against C-035**, which records overnight range as ~normal; that does not obviously agree with ES/NQ halving here, and the baselines may differ. Flagged, not adjudicated.
+
+### C-054
+**Claim:** Opportunity measured as **range** and participation measured as **volume** peak at different hours, and the gap is large. Median 30-minute range at **21:00 ET is GC's second-best hour of the day (18.60)**. Above its 10:00 ET volume peak (17.70) on roughly half the volume, and roughly double gold's own New York afternoon (8.60–9.40). **ES at 20:00 ET measures 12.25 against 12.50 at 14:00 ET on one-sixth the volume** (6,024 vs 38,306). **NQ at 20:00 ET measures 97.75**, above its own noon, 13:00 and 14:00. Range per 1,000 contracts, overnight against the peak-volume hour: **ES 6.6×, NQ 3.2×, GC 2.0×**.
+**Kind:** fact (measurement)
+**Class:** TESTED
+**Provenance:** MEASUREMENT
+**Source:** docs/trader-manual/findings/opportunity-by-hour-2026-08-04.md. `Minute_bars`, `source='history'`, ESU6/NQU6/GCQ6, near-complete 30m buckets only, hour in `America/New_York`.
+**Testable:** YES. Re-runnable from the recorded query.
+**Cost:** LOW
+**Notes:** **Registered 2026-08-04. This claim overturns the v1 manual's "dead time" verdict**, which was reached by measuring volume by hour and reading a quiet hour as an empty one.
+- **The failure was not statistical.** The query was correct; the *quantity* was wrong. Volume counts who is present. A trader is paid for movement. Every significance check in the world would have passed on the wrong number. The discipline this adds: **before measuring, write down what the number is a proxy FOR and where the proxy and the target come apart.**
+- **Descriptive, so `TESTED`**: no selection, no forward window, no comparison of a strategy against a null.
+- **The counterweight is real and is not measured.** Thin books fill worse. **Slippage has never been measured on these products**, so the movement-per-participant advantage is gross and could be materially or entirely consumed. This claim establishes that the movement is there. It does **not** establish that it is capturable.
+
+### C-055
+**Claim:** A random entry, stop and first target both at the measured 30-minute noise floor, resolved by **which barrier price touched first** over three hours in regular hours, wins **ES 35.3% / GC 38.7% / NQ 32.3%**, loses 48.7 / 51.0 / 48.7%, and is unresolved at three hours in 16.0 / 10.3 / 19.0% of cases. Among resolved trades the win rate is **42.0 / 43.1 / 39.9%**. Separately, **the median three-hour favourable excursion is smaller than that same stop on all three products** (ES 15.25 vs 17.75, GC 10.80 vs 11.80, NQ 99.00 vs 119.50).
+**Kind:** fact (measurement. The null)
+**Class:** TESTED
+**Provenance:** MEASUREMENT
+**Source:** docs/trader-manual/findings/forward-paths-baseline-2026-08-04.md. `Research.forward_paths` (214,462 rows, 113,394 with near-complete 3h windows, `n180 >= 170`), first touch resolved against `minute_bars` by earliest timestamp.
+**Testable:** YES. The table persists in a dedicated `research` schema and is safe to drop and rebuild.
+**Cost:** LOW to re-read, MED to rebuild.
+**Notes:** **Registered 2026-08-04. This is the bar every setup in the manual must clear**, and it closes the register's long-standing "no outcome measure exists" gap.
+- **Breakeven at 1R is 50%.** A random entry with a correctly-sized stop is meaningfully negative, which is what a null should look like. **A setup that wins 45% has found nothing.**
+- **Resolved by first touch, not by excursion size**, because excursion magnitude cannot establish order and 17–19% of cases had touched both barriers.
+- **Price travels further down than up on all three products** at three hours in RTH (41 / 45 / 41% larger), and **the control kills the obvious explanation**: ES rose 8.2% and NQ 13.6% over the sample, so the asymmetry runs *against* the drift on two of three.
+- **The mirrored short numbers are NOT registered as an edge and must not be traded on.** A barrier race is not a P&L; 10–19% of cases are unresolved and were on average moving against shorts in a rising market; effective sample is roughly **260 independent RTH episodes, not 9,243**, because minute anchors against 3h windows overlap ~24×; ES and NQ are near-duplicate tapes so three products is closer to two observations; and **no costs are modelled.**
+
+### C-056
+**Claim:** Expressed in units of the stop that session requires, the typical three-hour favourable excursion **exceeds 1R outside regular hours and falls short of it inside them**, on all three products: ES **0.86R** RTH vs **1.22R** outside, GC **0.92R** vs **1.04R**, NQ **0.83R** vs **1.15R**.
+**Kind:** hypothesis (comparative)
+**Class:** MEASURED. NOT ESTABLISHED
+**Provenance:** MEASUREMENT
+**Source:** derived by combining C-053 (the session-specific noise floor) with C-055's excursion distribution; docs/trader-manual/chapters/08-getting-in-managing-getting-out.md §8.5.
+**Testable:** YES. But the test that matters is a **net** one, and it cannot be run yet.
+**Cost:** HIGH (blocked on fill data)
+**Notes:** **Registered 2026-08-04. Deliberately NOT `TESTED`, despite being arithmetic on two measured quantities**, and the reason is the one that matters:
+- **It is gross.** Fills are worse when fewer people are trading, **slippage has never been measured on these products**, and the overnight advantage is 0.04R to 0.32R. A cost of a few ticks per side plausibly consumes all of it. Until costs are measured this is **not a reason to move trading hours.**
+- The mechanism is arithmetic and not mysterious: from day to overnight, **the noise band shrinks faster than three-hour travel does**, so a smaller stop buys about the same distance. That is consistent with C-053 (ES/NQ bands roughly halve overnight, GC's barely move) and with C-054.
+- One six-month period, one volatility regime, and the same effective-N deflation as C-055.
+- It is the first result in this manual pointing at **where opportunity is and where risk is cheapest being the same place**, and it came from combining two measurements neither of which showed it alone. That is a reason to run the cost study, not a reason to act.
+
+### C-057
+**Claim:** Costs are treated as **zero** throughout this manual. That is an operator ruling for the purpose of calculation, **not a measurement**, and **no fill history exists from which slippage could ever be measured retrospectively.**
+**Kind:** ruling (scope decision)
+**Class:** ASSERTED
+**Provenance:** OPERATOR
+**Source:** operator ruling 2026-08-04, in response to the register's request for commission and fill data.
+**Testable:** **NO, not retrospectively.** Measuring slippage needs paired intended-vs-achieved prices. The operator confirms **no fill history exists**, so the paired record cannot be reconstructed. It would require prospective recording from here on.
+**Cost:** -
+**Notes:** **Registered 2026-08-04. This ruling closes a question by removing it, and the consequences must be carried visibly rather than forgotten.**
+- **What the operator ruled:** no commission number is needed; assume slippage does not exist for calculations; **carry a caution about high-slippage and high-spread times instead.**
+- **The operator sends orders through several platforms and uses market orders most of the time**, sometimes limit. That is the worst case for this ruling: **slippage lives almost entirely in market orders**, so the assumption is being made precisely where the cost is largest.
+- **Consequence for C-054 and C-056, and it is the important one.** Both are gross-of-cost findings, and the overnight advantage in C-056 is only **0.04R to 0.32R**. Since costs cannot be measured, **neither claim can ever be promoted to `TESTED` on this data.** They are permanently bounded rather than pending. The register should stop listing costs as future work.
+- **What replaces measurement:** the **quoted spread by hour**, if bid and ask are recorded. That gives a floor on the cost of a market order and shows how far the book widens overnight, which is exactly where C-056 is exposed. A bound may be enough to kill or survive the finding. It is not slippage (it ignores impact beyond the top of the book) and must not be described as such.
+- **Consequence for Part 8 §8.2**, which currently advises waiting with a patient order overnight. That was reasoning, not measurement, and the operator's actual practice is market orders. The chapter must address what a market-order trader should do, not only describe the better alternative.
+
+### C-058
+**Claim:** Absorption and sweep events, traded as a **fade of the aggressor**, do **not** beat a matched random-entry baseline on this data. Gold, the only product with a usable sample, measures **+4.2pp (absorption) and +3.0pp (sweep)** naively: but **347 events span only 23 trading days**, and with the trading day as the unit of observation the lift is **+2.6pp ± 10.7** and **+2.9pp ± 9.5**, positive on **14 and 13 of 23 days.**
+**Kind:** hypothesis (tested)
+**Class:** **MEASURED. NOT ESTABLISHED** (a null, not a refutation)
+**Provenance:** MEASUREMENT
+**Source:** docs/trader-manual/findings/marker-and-exit-studies-2026-08-04.md; pre-registration in findings/marker-test-PREREGISTRATION-2026-08-04.md, filed **before** the query ran; `research.marker_trades`, `research.ft_sample`.
+**Testable:** YES, but **not on this data**. See notes.
+**Cost:** LOW to re-run, HIGH to make conclusive.
+**Notes:** **Registered 2026-08-04. This is the first pre-registered test in the register, and it returned a null against all three of its own pre-declared null conditions.**
+- **The control was matched on product, hour of day AND direction**, from 22,668 sampled anchors: necessary because C-055's down-excursion asymmetry means a random short beats a random long, so an unmatched comparison would credit the marker for whichever way it pointed.
+- **The deciding fact was clustering, not the point estimate.** Median gap between gold events is **8 minutes** and **311 of 346 consecutive pairs fall inside a single 3-hour window**: they watch one move resolve rather than sampling independent moves. **The pre-registered power table was optimistic by a factor of two** because it computed 2SE from raw event counts; the cluster-robust band is ±10.7 where the naive band was ±5.3. **Same error class as the effective-N inflation that demoted C-021/C-022**: recorded because I predicted the direction of the error and still under-sized it.
+- **ES and NQ were destroyed by the complete-window filter**, losing 82–89% and 41–56% of events against gold's 26%, leaving 16–71 events. Four of six cells could never have answered anything.
+- **This is not evidence the markers fail.** A five-point effect (the size that would matter) is invisible here. It is also **consistent with Part 5's teaching** that these markers reverse meaning between states: pooling balance and trend should measure near zero. That makes a testable prediction (split by state, the halves separate), which **23 days cannot power.**
+- **What would settle it: roughly 200 trading days of events, against 23.** A recording problem, not an analysis problem.
+- Exploratory splits looked at and **not** registered as findings (same 688 trades cut four ways, none surviving its band): RTH beat overnight; fading a seller beat fading a buyer.
+
+### C-059
+**Claim:** Taking half off at 1R with the stop to entry and a runner to 2R is worth **−0.006R ± 0.004** against taking the whole position off at 1R. And **it increases the variance of outcomes rather than reducing it**, in every product, session and direction measured.
+**Kind:** fact (measurement)
+**Class:** TESTED
+**Provenance:** MEASUREMENT
+**Source:** docs/trader-manual/findings/marker-and-exit-studies-2026-08-04.md; `research.ft_exit`, 22,668 random entries sampled every 5 minutes, complete 3h windows.
+**Testable:** YES. Re-runnable.
+**Cost:** LOW
+**Notes:** **Registered 2026-08-04. Closes §8.7's "what is measured: nothing", and corrects that section's stated rationale.**
+- **The variance result is the substantive one and it contradicts the standard justification.** Scaling out **does not touch the losing side**: if price reaches the stop first, the partial never triggered and the full 1R is lost. It only splits the winning side, turning one certain +1R into a spread between +0.5R and +1.5R. Measured, variance rises in every cell (e.g. ES RTH long 0.923 → 0.946; GC outside long 0.962 → 1.007). The smoothing traders expect comes from cutting size *before* the loss, which is a different rule.
+- **Corrected 2026-08-05.** This entry previously argued that "splitting wins while leaving losses alone **cannot** reduce variance". That is false as a general statement, and the council supplied the counterexample: cutting wins pulls the winning outcomes towards the mean and can reduce total dispersion. What is true of *this* rule is narrower and is why the measurement came out as it did: **the wins are not cut, they are spread.** A fixed +1R becomes a range, so an outcome that was certain becomes uncertain on the only side the rule touches. **The claim now rests on the measured variances, not on the argument**, which is the correct order and was not the order it was written in.
+- **The psychological case survives; the statistical case does not.** Part 9.4's point about judgement after losses is unaffected.
+- **The sign flips by direction** (scaling out helped shorts and hurt longs), which is C-055's asymmetry showing through, not a fact about scaling out.
+- **Runner odds once 1R is reached:** reaches 2R 36.9 / 41.4 / 36.0%, returns to entry 39.9 / 39.7 / 38.7%. Near a coin flip, which is why the rules finish level.
+- **Magnitude is the point.** 0.006R against an outcome spread of ~1.0R, and **less than half the cost of crossing the ES spread (C-060).** The exit rule is the smallest term in the equation.
+
+### C-060
+**Claim:** **ES is a one-tick market at nearly every hour** (1.02 ticks in the NY afternoon, 1.18 overnight; 82–98% of quotes one tick wide). But **the size resting at the best price falls from ~44 contracts to ~9 overnight, a drop of about four fifths.** **NQ is not a one-tick market at any hour** (2.28–2.55 ticks in the afternoon, 5.7–6.5 overnight, only 2–7% of quotes one tick wide), with ~2 contracts at the touch around the clock.
+**Kind:** fact (measurement)
+**Class:** TESTED
+**Provenance:** MEASUREMENT
+**Source:** docs/trader-manual/findings/spread-and-depth-by-hour-2026-08-04.md. `Bbo_quotes`, 3-day window ending 2026-08-04.
+**Testable:** YES. Re-runnable in ~10 seconds using a hash aggregate (avoid `percentile_cont`, which does not finish on a 2.5 GB hypertable over the 9p mount).
+**Cost:** LOW
+**Notes:** **Registered 2026-08-04. This is the replacement for the slippage measurement that C-057 established can never be run**, and it does real work despite being only a floor on cost.
+- **It rescues C-056 from its main objection.** Crossing the spread twice costs **0.018R more** overnight on ES, **0.020R** on NQ, **0.004R** on GC, against advantages of 0.36R / 0.32R / 0.12R: about **one twentieth of the edge.** The spread does not consume the overnight advantage. **C-056 stays `MEASURED. NOT ESTABLISHED`**, because a floor on cost is not a measurement of cost, but the objection that would have killed it does not.
+- **The surviving objection is size, not spread**, and it is more useful because it tells the trader what to change. At one or two contracts the measured cost is the real cost. At ten or twenty ES the overnight book cannot fill at the touch and the true cost is unmeasured and larger. **Depth behind the best price is not in this data.**
+- **The gold figures span a contract roll** and both contracts are unrepresentative: the outgoing one measured 4.5–10 ticks wide, which is itself a warning about trading through a roll.
+- Three days, one regime, and no economic-release windows verified to be included.
+
+### C-061
+**Claim:** The **direction of the overnight move does not predict the New York session that follows.** Continuation measures **ES 56.1% / GC 39.0% / NQ 52.6%** against a drift-adjusted chance baseline of **51.9 / 49.3 / 51.6%**; correlation between the overnight move and the NY move is **+0.067 / −0.179 / +0.079** against a 2SE of **±0.22**. Every product sits inside its own band. Splitting by the size of the overnight move produces no monotone pattern.
+**Kind:** hypothesis (tested)
+**Class:** **MEASURED. NOT ESTABLISHED** (a null)
+**Provenance:** MEASUREMENT
+**Source:** docs/trader-manual/findings/overnight-continuation-2026-08-04.md; `minute_bars`, `source='history'`, 82 days ES/GC and 76 NQ. Overnight = 09:30 ET price minus the prior 18:00 ET session-open price; NY = 16:00 minus 09:30.
+**Testable:** YES. Re-runnable; needs more days to resolve a small effect.
+**Cost:** LOW
+**Notes:** **Registered 2026-08-04. Closes Part 3.8's stated gap and answers the operator's own observation** that overnight moves sometimes continue and sometimes reverse. Both do happen; **direction alone does not tell you which.**
+- **The chance baseline is the methodological point and it is not 50%.** The sample rose on most days, so "overnight up then NY up" is common simply because both were usually up. Measured naively against 50%, ES's 56.1% would read as a real effect; against its true chance rate of 51.9% it is nothing. **Whenever an agreement rate is counted, the accidental agreement rate must be computed first.** This is the same discipline that killed the sign screen in [[research-screen-margin-vs-harness-error]].
+- **Correlation is the drift-robust statistic here** (it is invariant to a constant added to either series) and it is ~0 on all three.
+- **Gold leans towards reversal** (−10.3pp against chance, correlation −0.179) and does not clear its band. It is the only cell worth re-testing with more data.
+- **This tests the crudest version of the question and only that version.** It does not touch the working practice that a move made on thin overnight participation reverses more easily, because that conditions on participation and this measurement did not. Part 3.8 says so explicitly.
+
+### C-062
+**Claim:** The operator's own trade journal is a distinct evidence layer under Parts 6 and 8, and its extent is **gold, five minute bars, thirteen trading days**, plus interview.
+**Kind:** fact (provenance)
+**Class:** OBSERVED
+**Provenance:** OPERATOR
+**Source:** docs/trader-manual/sources/journal/ ; used in chapters/06-building-a-trade-idea.md §6.4, §6.6, §6.8.
+**Testable:** NO as stated. The practices it carries are separately testable; the layer itself is a fact about where they came from.
+**Cost:** n/a
+**Notes:** **Registered 2026-08-05 by the eleven-chapter doctrine review**, which found the manual was carrying operator practice without ever naming the size of the record it came from. That size matters: thirteen days on one product at one bar size is short enough that a single good week dominates it, and every claim sourced to this layer inherits that. Claims C-072 to C-074 all sit on it. **183 journal screenshots remain unread**, so the layer is not yet fully harvested.
+
+### C-063
+**Claim:** Essentially every technical trade is one of four things: a trend continues, a trend ends, a level holds, a level fails.
+**Kind:** definition (organising)
+**Class:** ASSERTED
+**Provenance:** THIRD-PARTY (Adam Grimes)
+**Source:** docs/trader-manual/sources/cpc/framework-mining.md:166 ; used in chapters/07-worked-scenarios.md.
+**Testable:** NO. It is a partition of a space, not a prediction. It can be judged only on whether it is exhaustive.
+**Cost:** n/a
+**Notes:** Registered 2026-08-05. **It is not exhaustive on our own material**: two of the manual's eight scenarios fit none of the four, and Part 7 now says so in the table rather than forcing them. The review also caught a claim that had been smuggled in under this label, that trend continuation works best when level trades work worst; that sentence was **not** organising, was supported by nothing, and has been deleted. The lesson is recorded because it is the failure mode of borrowed frameworks generally: **a label saying "organising only" protects the taxonomy, not every sentence written next to it.**
+
+### C-064
+**Claim:** Across many trades the entry trigger contributes least to expectancy; context and setup dominate. **This manual disagrees for a leveraged trader**, on the grounds that entry quality decides whether you survive being right slowly.
+**Kind:** claim
+**Class:** ASSERTED on both sides
+**Provenance:** THIRD-PARTY (Grimes) for the first half; MODEL for the disagreement
+**Source:** docs/trader-manual/sources/cpc/framework-mining.md:229-238 ; chapters/06-building-a-trade-idea.md §6.4.
+**Testable:** YES, and expensively. It needs entry-quality variation held against a fixed idea, which needs a fixed idea that has itself been measured. Nothing in this register qualifies yet.
+**Cost:** HIGH
+**Notes:** Registered 2026-08-05. Neither side has been measured here. The chapter states it as a reasoned disagreement with a **named** source so the reader can weigh it rather than inherit it. Grimes is now named in the text; he previously appeared as "a well-known source", which hid that the manual's whole three-layer shape is borrowed from the person it is disagreeing with.
+
+### C-065
+**Claim:** Effort against result is one question, and it is the question behind **three** markers the manual otherwise teaches separately: absorption, aggression, and the failed breakout.
+**Kind:** definition (organising)
+**Class:** ASSERTED
+**Provenance:** THIRD-PARTY (the Wyckoff tradition, ~100 years old)
+**Source:** chapters/05-markers-and-what-they-mean-when.md, opening section; chapters/01-how-price-moves.md §1.10.
+**Testable:** Only through the markers it organises.
+**Cost:** n/a
+**Notes:** Registered 2026-08-05. It was **four** markers until this review; a volume-spike row was cut because no volume threshold for it exists anywhere in this manual, on any product (see the standing gap below). Of the three that remain, **one has been tested** (absorption, C-058, null) and two have not. No single test can settle the organising question itself, and the chapter no longer claims one could.
+
+### C-066
+**Claim:** The size of the move that leaves a range is proportional to the work done inside it: a long wide range promises a larger move than a short narrow one.
+**Kind:** claim
+**Class:** ASSERTED
+**Provenance:** THIRD-PARTY (~100 years old)
+**Source:** chapters/02-reading-the-state-of-the-market.md §2.5.
+**Testable:** YES. Range duration and width against subsequent excursion, on `minute_bars`.
+**Cost:** MED
+**Notes:** Registered 2026-08-05. **Not run.** Chapter 2's evidence section previously said this was "being measured now", which was false and has been corrected to "written down as a study, not run". The chapter permits the idea to set expectations and forbids it from calculating a target.
+
+### C-067
+**Claim:** A range is where a large position is being built, so the useful question inside one is who is building rather than which way it breaks.
+**Kind:** claim
+**Class:** ASSERTED
+**Provenance:** THIRD-PARTY (~100 years old)
+**Source:** chapters/02-reading-the-state-of-the-market.md §2.5.
+**Testable:** NO as stated. Nothing available to this manual identifies a single accumulating participant.
+**Cost:** n/a
+**Notes:** Registered 2026-08-05. **Three ordinary alternatives produce an identical chart** and are now stated in §2.5: the two sides simply agree, nobody large is present at all, or positions are being passed between participants with no view. A quiet holiday afternoon is the second of those far more often than it is the first. The cost of the wrong reading is specific, which is why it is written into the chapter: an empty range read as accumulation becomes a large expected move that never arrives, and a target sized from a move nobody was building. This is also the one place the manual lets a story about an unseen participant stand, which §1.10 now says openly instead of claiming the manual had left such stories behind.
+
+### C-068
+**Claim:** A thin push beyond a range edge that returns quickly inside is the signal ranges produce, and it is believable when the push was quick and thin, the return was quick, and the edge had held before. **But an edge that has held four or five times has had its defence consumed**, and repeated holding is a warning rather than a stronger version of the same condition.
+**Kind:** claim
+**Class:** ASSERTED
+**Provenance:** THIRD-PARTY (spring / upthrust)
+**Source:** chapters/02-reading-the-state-of-the-market.md §2.5; chapters/07-worked-scenarios.md scenario 1.
+**Testable:** YES, and it is the pre-registered test that has not been run. Add test count as a conditioning variable.
+**Cost:** MED
+**Notes:** Registered 2026-08-05. The two halves were in **different chapters and contradicted each other**: §2.5 read "held more than once" as pure support while Part 7 warned off an edge held four or five times. Both are now in both places. The reconciliation is the mechanism, not a compromise: an edge must have been defended to have anything sitting beyond it, and defending is what uses that up, so the condition is non-monotone and there is a middle where it is best. **Where that middle sits is unmeasured.** The manual gives "once or twice useful, five a warning" as convention, not as a measured boundary.
+
+### C-069
+**Claim:** Positioning information has three horizons that do different jobs. **Old positioning gives you the where. New flow gives you the when.**
+**Kind:** definition (organising)
+**Class:** ASSERTED
+**Provenance:** THIRD-PARTY
+**Source:** chapters/06-building-a-trade-idea.md §6.3.
+**Testable:** Partly. Staleness of a large trade is measurable in principle and is not measurable from outside the exchange, which is the point §6.3 makes.
+**Cost:** HIGH
+**Notes:** Registered 2026-08-05. The specific warning attached to it is the useful part and is not itself a market claim: a large trade seen two hours ago may already have been closed in pieces nobody saw, so it marks **a price that mattered to somebody**, which stays useful, rather than a position still open, which is unknown. A paragraph claiming that repeated same-size orders at one price identify a single participant working a large position **was deleted from §2.5 in this pass**; nothing available to this manual supports that inference.
+
+### C-070
+**Claim:** At any moment the population of holders can be badly one-sided, and making the uncomfortable side act is often what the next session does. A strong push shortly before a session opens is therefore frequently a reason to look the other way.
+**Kind:** claim
+**Class:** ASSERTED
+**Provenance:** THIRD-PARTY
+**Source:** chapters/06-building-a-trade-idea.md §6.3.
+**Testable:** YES for the narrow version: pre-open directional push against the direction of the session that follows.
+**Cost:** LOW
+**Notes:** Registered 2026-08-05. Related but **not** the same as C-061, which measured overnight direction against the New York session and returned a null on all three products. C-061 conditions on the whole overnight move; this conditions on a push immediately before the open. The chapter states it as a question worth asking every time, explicitly not as a rule. **It must not be read as surviving C-061**, because it was never tested.
+
+### C-071
+**Claim:** Form a view from the futures alone before adding the options read, because the options read is a **condition** rather than a direction and because you cannot notice a disagreement if you only ever formed one opinion.
+**Kind:** practice
+**Class:** ASSERTED
+**Provenance:** THIRD-PARTY
+**Source:** chapters/06-building-a-trade-idea.md §6.3.
+**Testable:** NO. It is a procedure for avoiding a reasoning failure, not a prediction.
+**Cost:** n/a
+**Notes:** Registered 2026-08-05. Carries real weight given C-075: on ES and NQ the options input is delayed by roughly fifteen minutes, so a view built on it and then confirmed by the futures has been confirmed by data that is fresher than the thing it is confirming.
+
+### C-072
+**Claim:** The operator's written confirmation standard is **two five minute bars judged as one ten minute decision**: both closed, both closing in the trade's direction, inside a window chosen in advance, and satisfied by **either** a momentum bar or an absorption bar depending on what the place called for.
+**Kind:** practice
+**Class:** OBSERVED
+**Provenance:** OPERATOR
+**Source:** C-062 (journal, gold, 5m, 13 days); chapters/06-building-a-trade-idea.md §6.4.
+**Testable:** YES on gold. The bar definitions are computable from `minute_bars` plus flow.
+**Cost:** MED
+**Notes:** Registered 2026-08-05. **It has not been tested and it did not pass anything.** Its extent is one product, one bar size, thirteen days. The chapter now says so in the text and again in its evidence section, because written out in full it reads far more authoritative than its source supports. The genuinely transferable part is structural rather than numeric: **two opposite bar types both count, and which one you want is decided by the place before price arrives**, which is the same discipline as writing down what would count before looking.
+
+### C-073
+**Claim:** Before acting, write what you like and what you dislike about the trade. **This manual makes an unanswered objection a gate (do not take it), where the recorded practice used it as a size discount (take it smaller).**
+**Kind:** practice, with a stated departure
+**Class:** OBSERVED for the practice; ASSERTED for the departure
+**Provenance:** OPERATOR for the practice; MODEL for the departure
+**Source:** C-062; chapters/06-building-a-trade-idea.md §6.6.
+**Testable:** YES in principle, and not on this data. It needs the trades not taken, which no record contains.
+**Cost:** HIGH
+**Notes:** Registered 2026-08-05 as an open disagreement with recorded practice. **SETTLED 2026-08-05 by the operator: the gate wins.** The draft chapter had the two lists setting position size, which collides with Part 9's fixed fraction, with Part 8's ordering, and with **C-024**, where the system's own two lower confidence grades could not be told apart. Sizing on how good a trade feels varies risk on a quantity this register has tested and found empty. **The manual's rule is now the gate, and Part 9 sizes every trade that passes it identically.** The recorded half-size practice stays in this entry and is noted in the chapter's evidence section, so the departure is visible rather than silent. The reasoning for the gate: a half-size doubtful trade still consumes attention, patience and a slot in the day, so the discount lets the doubtful trades through rather than filtering them.
+
+### C-074
+**Claim:** Two disciplines from the same record: **sitting out must be justified in writing exactly like trading**, and **before acting, say what has changed in the last hour.**
+**Kind:** practice
+**Class:** OBSERVED
+**Provenance:** OPERATOR
+**Source:** C-062; chapters/06-building-a-trade-idea.md §6.7, §6.8.
+**Testable:** NO.
+**Cost:** n/a
+**Notes:** Registered 2026-08-05. Both are guards against a reasoning failure rather than claims about markets. The second targets the case the review found hardest to catch: reasoning done in the correct order, an hour ago, applied to a market that has moved underneath it.
+
+### C-075
+**Claim:** There is a price at which aggregate dealer gamma changes sign. Above it dealer hedging dampens moves; below it, it amplifies them. **The condition is a property of where price stands right now, not of the day**, so it can invert inside a session.
+**Kind:** claim (market) resting on a fact (code)
+**Class:** ASSERTED for the market behaviour; the computation is CODE-verified
+**Provenance:** THIRD-PARTY for the mechanism; CODE for the level
+**Source:** `src/booksmart/options/engine.py::_zero_gamma_profile` (verified 2026-08-05: nearest sign crossing to spot, on the gflows profile method, computed for all three products; the CBOE path differs only in grid). chapters/04-who-is-in-the-market.md §4.3, §4.4, §4.9.
+**Testable:** YES, and it is the highest-value untested claim in Part 4: behaviour of breaks above versus below the computed level.
+**Cost:** MED
+**Notes:** Registered 2026-08-05. **Three limits, all in the chapter.** It rests on an assumption about who sold the options. It is computed on ES and NQ from a **delayed** vendor snapshot, roughly fifteen minutes behind, polled every ten minutes, so near the level the answer you are reading may already be the wrong side. And near the level small errors flip the answer, which is exactly where the trader most wants to use it. The dealer-flow extensions (vanna, charm) are CBOE-path only and are **not** computed for gold; the flip itself is. Part 4.4's table of consequences **inverts** with this condition, so reading the condition once at the open and applying it all day is the specific way this costs money.
+
+### C-076
+**Claim:** Close a trade that has not worked within **three hours**, with one narrow exception, and never hold across 17:00 to 18:00 ET.
+**Kind:** practice
+**Class:** ASSERTED
+**Provenance:** MODEL, from the horizon of C-055
+**Source:** chapters/08-getting-in-managing-getting-out.md §8.9.
+**Testable:** YES. Time-stop horizon against outcome, which is a direct extension of the C-055 harness.
+**Cost:** LOW
+**Notes:** **Registered 2026-08-05, and the honesty here matters more than the number.** **Operator ruling 2026-08-05: three hours stands as the working rule with its provenance stated in the text, and is replaced when the day-type study returns a measured horizon.** Three hours is **not a measured optimum**. It is the longest horizon the C-055 study looked at, and it became the rule by being the edge of the data. The chapter says this in those words. The exception was rewritten in this pass after the council found the first version fired on a population **enriched for being on the wrong side of the trend**, because its condition was day-scoped while its action was position-blind; a stricter day classifier could not fix that. It is now scoped to the position: it applies only if the position is **in profit** and moving with the day, it is **not** permission to hold (it swaps the clock for a stop), the stop respects the Part 8.3 floor, and giving back more than the original risk from the best point ends it. **If the position is flat or losing when the limit expires, close it and do not read the day at all.**
+
+### C-077
+**Claim:** **A stop may move when structure moves it. A stop may never move because of where price is relative to your entry, or because of how the position feels.**
+**Kind:** practice
+**Class:** ASSERTED
+**Provenance:** MODEL, from the mechanics in Part 1
+**Source:** chapters/09-risk-and-survival.md §9.2.
+**Testable:** Partly, and only per-chain. C-059 tests one adjacent question and returns a null.
+**Cost:** MED
+**Notes:** Registered 2026-08-05. The rule is stated as a test on the **reason** because every rule stated on the action was found to be either evadable or contradicted by a sanctioned exception. Exactly three tightenings are sanctioned, each named and each cross-referenced (8.7, 8.8, 8.9), and anything else fails the two-part test. The related finding is that a poor entry requires a **reward-to-risk recheck** rather than a stop adjustment: a smaller position in a worse trade is still a worse trade.
+
+### C-078
+**Claim:** Cap total open risk across all positions, and **count ES and NQ as one position** for that purpose.
+**Kind:** practice
+**Class:** ASSERTED
+**Provenance:** MODEL
+**Source:** chapters/09-risk-and-survival.md §9.4; chapters/08-getting-in-managing-getting-out.md §8.11 item 7.
+**Testable:** YES, trivially: realised correlation of ES and NQ returns at the horizons traded.
+**Cost:** LOW
+**Notes:** Registered 2026-08-05. **The correlation has not been measured on our data**, which is a cheap gap and should be closed early. The rule is stated conservatively in the meantime, because the error of treating them as one when they are two costs opportunity, while the error of treating them as two when they are one costs double the intended risk in the one situation the cap exists for.
+
+### C-079
+**Claim:** Risk a fixed fraction on every trade, and set in advance a second smaller fraction plus the drawdown level that switches you onto it, with a high-water mark governing restoration.
+**Kind:** practice
+**Class:** ASSERTED, resting on TESTED C-024 for the part that forbids confidence-weighted sizing
+**Provenance:** THIRD-PARTY for the fixed fraction; MODEL for the step-down structure
+**Source:** chapters/09-risk-and-survival.md §9.3.
+**Testable:** NO for the specific fractions, which depend on circumstances the manual has no view on.
+**Cost:** n/a
+**Notes:** Registered 2026-08-05. The argument for the step-down was **corrected in this pass**: it had been justified by compounding, which is wrong, because a fixed fraction already shrinks the risked amount continuously as the account falls. The real argument is about judgement, and the chapter now says so: the moment you most need to stop digging is the moment the urge to make it back fastest is strongest, so the rule has to exist before it is needed. **C-024 is now cited in the chapter text** rather than left as an unsupported assertion that confidence and accuracy are unrelated; the measured fact is that the system's own two lower confidence grades could not be told apart.
+
+### C-080
+**Claim:** An extreme where a move ended abruptly rather than tailing off is a **target**, valid for hours and not for days, and it does **not** relocate the stop.
+**Kind:** claim
+**Class:** ASSERTED
+**Provenance:** THIRD-PARTY
+**Source:** chapters/05-markers-and-what-they-mean-when.md §5.12; chapters/08-getting-in-managing-getting-out.md §8.6.
+**Testable:** YES. Return rate to an abrupt extreme against a matched baseline, by age.
+**Cost:** MED
+**Notes:** Registered 2026-08-05. Two defects fixed in this pass. The chapter had called it "a poor place to hide a stop", which reads as a stop-placement rule and collides with §9.2, where the stop goes where the idea fails; the correct and narrower statement is that **§9.2 owns the location and an unfinished extreme decides only how much room beyond it**, which makes it a reason not to shave the stop rather than a reason to move it. And a frequency claim that one of the two ending types is "the more common" was **cut**, because nobody has counted on these products. The staleness limit (today or last night, not a day already closed) is convention and is unmeasured.
+
+---
+
+## Standing gaps
+
+Not claims, but things the register has established are missing and that the manual will need:
+
+- **No stop-distance basis exists, but we now have a measured floor.** The ATR/stop grid in `signal-lab-research-sprint.md` returned no recommendable cell. What C-023 adds is a hard lower bound, and **C-053 moves that bound to the timeframe the trade actually lives on**: a stop inside the median *30-minute* range is not a stop, it is a coin flip on noise. The 5-minute framing was too generous by roughly 2.5×. That is enough to write a rule the trader can use today: *the stop must sit outside the recent noise band, and if that kills the risk:reward, the trade is skipped rather than the stop shrunk*. Even though the optimal distance remains unmeasured.
+- **Whether the C-050 placeholder has ever executed is UNKNOWN.** The code path is verified (C-050); its *reachability on live data* is not. This is the one open question, and it cuts both ways: if it never fires, signals arrive with no stop; if it fires, they arrive with a stop nobody chose that passes an `R ≥ 1` check by construction. **The manual must be safe under both**, which is why Part 8 now tells the trader to place their own stop *and* to distrust one that arrives.
+- **No ES/NQ equivalent of C-001.** The only volume thresholds we have are XAU-specific. **This got worse on inspection, not better:** the review found the manual had no usable volume threshold for *any* product for the "unusually heavy trade" condition that several markers depend on, which is why the volume-spike row was cut from Part 5's mismatch table (C-065) and why Part 5.1 now admits the gap in the text instead of implying a threshold exists somewhere later.
+- **The realised correlation of ES and NQ has never been measured here**, and a risk rule depends on it (C-078). This is the cheapest open gap in the register and should be closed before any of the expensive ones.
+- **The gamma-flip level has a computation and no reliability measurement** (C-075). We know how the number is produced and we do not know how often it is right about behaviour on these three products, which is precisely the question a trader would use it for. It is also the claim with the largest gap between how confident the mechanism sounds and how much has been checked.
+- **The operator journal layer is only partly harvested** (C-062). 183 screenshots are unread. Every practice claim sourced to it currently rests on thirteen days of gold on five minute bars.
+- **"Immediately" in C-009 is unquantified**, and every acceptance/rejection checklist item depends on it. The system does not help: C-051 shows there is no acceptance test in the code either.
+- **An outcome measure now exists, but it is unconditional.** C-055 says what happens after a *random* entry. **No claim in this register has yet been shown to beat it**, and no target has ever been measured against a specific setup (C-052). Everything about recognition is still untested against what happened next. The pre-registration for the first such test is in `findings/marker-test-PREREGISTRATION-2026-08-04.md`; it is **written but not run**: the database was unreachable when it came due.
+- **Costs are permanently unmeasurable on this data, and that is now settled rather than pending.** C-057 records the operator ruling: costs are assumed zero, and **no fill history exists**, so slippage cannot be reconstructed retrospectively at any effort. C-054's movement-per-participant advantage, C-056's overnight R advantage and every number in Part 8 stay **gross forever** unless fills are recorded prospectively. The practical replacement is the **quoted spread by hour**, which bounds the cost of a market order without measuring it. **Stop listing costs as future work; list them as a permanent boundary on what the manual can claim.**
+- **Absorption HELD/BROKEN cannot currently be resolved from the system at all.** `level_outcome` is `UNKNOWN` on **100% of rows** (35 GC / 5 ES / 9 NQ), and absorption rows appear in only 34/861 GC, 4/1002 ES and 9/1015 NQ slots (`signal-lab-research-sprint.md:252`). Cards 3 and 4 and §5.5 rest on a distinction the system has never once produced.
+- **Four operational hazards are absent from every claim in this register**, and were absent from every chapter until 2026-08-04: **feed outage** (ES/NQ tick-feed uptime measured at 68–74% with 299 reconnects. A ~1-in-3 event, and every card's invalidation is a screen observation needing a live feed), **CME halt and gap** (**17:00–18:00 ET**, inside Card 2's stated horizon and at Card 9's stated time), **slippage** (every R in §8.4 is on quoted prices, in windows separately measured as thin or fast), and **contract roll** (a manual `RITHMIC_CONTRACT_OVERRIDE` was repointed on 2026-08-03 after a tape died; ES/NQ hit the same exposure in September). None of the four is measured. They enter the manual as rules sourced from operations, marked `ASSERTED`.

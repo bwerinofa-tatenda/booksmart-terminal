@@ -1,0 +1,522 @@
+# Part 5. The markers, and what they mean when
+
+A marker is anything that appears on your screen and seems to mean something. Absorption. A sweep. A
+level holding. A spike in volume. A large trade.
+
+**None of them has a fixed meaning.** Each one means different things depending on the state of the
+market and on how people are positioned. Several of them mean the exact opposite in a trend from what
+they mean in balance. A few of them, most of the time, mean nothing at all.
+
+This chapter goes through them one at a time. Every entry answers the same five questions, so you can
+look up any marker mid-session and get an answer in a few seconds.
+
+Read Part 2 first. Nothing here works until you know what state you are in.
+
+---
+
+## One question sits behind several of these markers
+
+Some of the markers below are the same question asked in different ways. Learning the question is
+faster than learning them one at a time.
+
+The question is: **how much was spent, and what was bought with it?**
+
+**Effort** is the work done. Contracts traded. Orders arriving. People crossing the spread because
+they want to be filled now rather than at a better price.
+
+**Result** is what that work achieved. Distance travelled.
+
+Most of the time the two match. Heavy trade moves price a long way. Light trade moves it a little.
+That is ordinary and it tells you nothing.
+
+**You are interested in the times they do not match.**
+
+| The mismatch | What it looks like | Where it is covered |
+|---|---|---|
+| Effort, no result | Heavy trade, price stays still | Absorption, 5.2 |
+| Result, less effort than last time | Price makes a new high with less urgency behind it than the previous one | Aggression, 5.6 |
+| Effort, then the result taken back | A push travels, then gives it all back | Failed breakout, 5.9 |
+
+Every one of those is the same sentence: **the money spent and the distance travelled do not agree.**
+
+**Why the question is better than the three entries.** Where the mismatch happens decides what it
+means, and saying that once is better than saying it three times. Effort with no result at the edge of
+a range means the edge is being defended, and there is someone there worth respecting. The same effort
+with no result in the middle of the range means almost nothing, because trading in the middle is what
+the middle is for. Same mismatch, different place, opposite value.
+
+**Three warnings, and they apply to all of these.**
+
+A mismatch is not a direction. It tells you somebody is there. It does not tell you which way price
+goes next, and Part 2 is what decides that.
+
+A mismatch only counts if the effort was genuinely heavy for the time of day. Light trade with no
+progress is not a mismatch. It is a quiet market. **And this manual cannot yet give you a number for
+that**, which is a real gap: see 5.1.
+
+**A mismatch means nothing at all around a scheduled release, at the open and at the close.** Size
+crosses at those moments because it has to, not because anybody has a view. 5.5 and 5.14 cover this.
+
+**And when you see three of these at once, you have one observation, not three.** They are the same
+evidence read three ways. 5.13 explains why that matters.
+
+---
+
+## 5.1 Three questions that kill most markers before you use them
+
+Most markers you see are not worth acting on. Before you go any further with one, ask these.
+
+**Is it large compared with normal movement?** A five point reaction on ES during New York hours is
+nothing; the typical half hour there moves nearly eighteen points. Use the reference figures in Part
+2.3, and the hourly ones in Part 3.3 if you are trading outside New York, where the same five points
+means something different. A marker smaller than normal movement is not a small signal. It is not a
+signal.
+
+**Is there business behind it?** Did a meaningful number of contracts actually trade, or did price
+just pass through? A level with no business behind it is a line you drew. A sweep that took out
+nobody's position achieved nothing.
+
+**An honest gap in that second question.** This manual has reference figures for how far price
+normally moves and none at all for how much normally trades. There is no volume threshold here for
+any product, and the ones that exist elsewhere for gold have never been tested. So "is the volume
+heavy" is currently your own judgement against the last few comparable periods at the same hour on
+your own screen, and not a number this manual can hand you. Treat it as the weakest of these three
+questions until that changes.
+
+**What state am I in?** This determines whether the marker means continuation or reversal. It is the
+whole reason the rest of this chapter exists.
+
+If a marker fails the first two questions, stop. Do not go looking for a state in which it would work.
+
+---
+
+## 5.2 Absorption
+
+**What it is.** Urgent orders keep arriving in one direction, and price stops making progress anyway.
+Buyers keep buying, and price does not go up. Someone patient is taking the other side and keeps
+refilling. Activity is high; progress is zero.
+
+**This is effort with no result in its purest form**, and it is the case the question above was
+written for.
+
+This is the most important marker in the manual and the hardest to see, because on a normal price
+chart it looks like nothing. Price is flat. You need to notice that a lot of business is being done
+while price stays still.
+
+**In balance.** Absorption at the edge of the range is the range being defended. This is the classic
+signal to fade the move: price reached the top, someone large is selling into the buyers, and the
+market is likely to rotate back down. This is absorption at its most reliable.
+
+**In a trend.** Much more dangerous. It may mean the trend is ending, because someone large enough to
+stop a trend has arrived and is usually not finished. Or it may mean someone is being run over and
+about to give up, which produces a sharp acceleration in the trend's direction when they do. **You
+cannot tell which from the absorption alone.** Wait for price to actually move away from the area
+before acting, and accept a worse entry as the cost of knowing.
+
+**When it means nothing.** When the volume involved is ordinary. Price stalling on light activity is
+just a pause. Absorption requires the activity to be genuinely heavy for that time of day, which is a
+different threshold overnight than at the New York open.
+
+**When it means the opposite.** When the absorbing side gives up. A large seller who stops refilling
+turns the whole picture around instantly, and the move that follows is usually fast, because everyone
+who was selling alongside them now has to buy back. Absorption that fails is one of the strongest
+continuation signals there is. This is why absorption is read as a reason to expect a reaction, and
+never as a reason to hold a losing position.
+
+---
+
+## 5.3 The sweep
+
+**What it is.** A fast push through an obvious level, followed by an equally fast return. Price goes
+above yesterday's high, spends almost no time there, and comes straight back below it.
+
+The purpose is not mysterious. Orders cluster just beyond obvious levels: stop losses from people
+already positioned, and entry orders from people waiting for a break. A push through that area fills
+all of them at once. Someone who wants to buy in size needs sellers, and the fastest way to find
+sellers is to trigger the stop losses of everyone who is long.
+
+**In balance.** A sweep of the range edge that fails is the range holding, and it is one of the best
+signals balance produces. The people who bought the break are now trapped, and their exit pushes
+price back into the range. Look for the reaction to come quickly. A sweep that takes a long time to
+resolve was probably not a sweep.
+
+**In a trend.** Usually just the trend doing its job. Price broke a level and kept going. Do not read
+a trend making a new high as a sweep unless it comes back through the level with real speed.
+
+**When it means nothing.** When there were no orders to take. If nothing was clustered beyond that
+level, nobody got triggered, and nothing changed. Sweeps of levels nobody was watching are
+meaningless. Also when the move beyond the level was small compared with normal movement, since it
+may simply be ordinary noise around a number.
+
+**When it means the opposite.** When business gets done beyond the level. If price pushes through,
+and then a meaningful amount of trading happens up there, it was not a sweep. It was a break, and
+you are now watching value move. The difference between the two is entirely about whether trading
+continued at the new level, and this is the single most common way traders lose money on this
+marker: calling a genuine break a sweep and fading it repeatedly.
+
+---
+
+## 5.4 Level reactions
+
+**What it is.** Price reaches a level and does something. There are three outcomes, and they are
+often treated as two.
+
+**It holds.** Price reaches the level, reacts, and moves away.
+
+**It breaks.** Price goes through and business gets done on the other side.
+
+**It breaks and is reclaimed.** Price goes through, then comes back. This third outcome is the most
+informative of the three and the one most often ignored. Everyone who acted on the break is now
+wrong, and they have to get out. Reclaims often produce the fastest moves of the day.
+
+**In balance.** A level holding confirms the range and is normal. A level breaking is a candidate for
+a change of state, but only if business follows.
+
+**In a trend.** Levels in the path of a trend are expected to break, and repeated tests weaken them
+rather than strengthening them. In balance, a level tested three times and holding is strong. In a
+trend, a level tested three times is usually about to fail, because each test has consumed more of
+the orders that were defending it.
+
+**When it means nothing.** When there is no business behind the level and nobody is watching it. Also
+when the reaction is smaller than normal movement, which is the most common case by a wide margin.
+
+**When it means the opposite.** Repeated tests, as above. And levels that have already produced their
+reaction. Once the people positioned at a level have finished acting, the level is used up, and the
+next visit will often go straight through.
+
+---
+
+## 5.5 Volume spikes
+
+**What it is.** A sudden increase in the number of contracts traded in a short period.
+
+**In balance.** Usually an attempt to leave the area. Whether it matters depends entirely on what
+happens next. A volume spike that leaves price in the same place is absorption, which is a reason to
+fade. A volume spike that moves price out of the area and holds is a break.
+
+**In a trend.** Ordinary. Trends run on volume. A spike in the direction of the trend is
+confirmation and nothing more.
+
+**When it means nothing.** Scheduled events. Volume spikes at economic releases, at the New York
+open, at the close, and around expiries, and it tells you the time of day rather than anything about
+direction. Also spikes that are only large compared with the last hour rather than with that time of
+day generally. Overnight volume is naturally low, so a spike there may still be a small number of
+contracts.
+
+**When it means the opposite.** A very large spike at the end of an extended move, with no further
+progress, is often the last participants joining rather than new fuel. High volume at the end of a
+trend is a warning, not a confirmation. This is a well-known pattern among traders and it is not
+something this manual has measured.
+
+---
+
+## 5.6 Aggression
+
+**What it is.** Of the contracts that traded, how many were bought by someone urgent against how many
+were sold by someone urgent. Part 1 explained that every trade has both a buyer and a seller, so this
+is not a count of people. It is a count of which side crossed the spread to get filled immediately.
+
+Positive aggression means urgent buyers dominated. It does not mean more people bought.
+
+**In balance.** Most useful when it disagrees with price. If price is making a new high for the
+session but aggression is weaker than on the previous high, the push is being carried by fewer urgent
+buyers than before. In a balanced market that is a good reason to expect the range to hold.
+
+**In a trend.** Aggression in the trend's direction is normal and adds little. Aggression that
+suddenly reverses hard while price is still moving is worth attention.
+
+**When it means nothing.** In small amounts. Aggression is noisy, and small imbalances are the normal
+state of the market. Also over short windows, where a single large participant can dominate the
+number without meaning anything about direction.
+
+**When it means the opposite.** Heavy aggression with no price progress is not strength, it is
+absorption, and it is the single most valuable thing this marker tells you. It is also the same
+mismatch again: effort without result. Strong buying that does
+not lift price means someone is selling into it. Read 5.2 rather than treating it as bullish. This
+one reversal has probably cost more traders more money than any other item in this chapter.
+
+---
+
+## 5.7 Book pressure
+
+**What it is.** What is resting, waiting to trade, rather than what has already traded. Whether
+patient buy orders are stacking up or disappearing, and the same on the sell side.
+
+**This is a different measurement from aggression and it answers a different question.** Aggression
+tells you what people already did. Book pressure tells you what people are currently willing to do.
+Both are useful and they are not substitutes for each other.
+
+**In balance.** Resting orders building at an edge supports the range holding.
+
+**In a trend.** The most useful thing to watch is orders disappearing ahead of price. When patient
+buyers pull their orders rather than being filled, price can fall a long way on very little volume,
+because there is nothing in the way. Fast moves on light volume are usually this.
+
+**When it means nothing.** Very often, and it is the least reliable marker in this chapter. Resting
+orders can be cancelled instantly and frequently are. An order you can see is not a commitment, and
+size that appears may be there to be seen rather than to be filled.
+
+**When it means the opposite.** Large visible size at a level, in a fast market, is often a target
+rather than a defence. Everyone can see it, everyone knows there are orders there, and price is drawn
+towards it rather than repelled by it. Treat unusually large visible orders as something the market
+will probably go and test.
+
+---
+
+## 5.8 Large trades
+
+**What it is.** An unusually large number of contracts changing hands at once.
+
+**In balance.** Depends where. A large trade at the edge of the range, with price failing to
+progress, is absorption and supports the range. A large trade in the middle of the range means very
+little.
+
+**In a trend.** A large trade against the trend that stops it is a genuine warning. A large trade in
+the direction of the trend is usually late.
+
+**When it means nothing.** When you cannot tell which side was urgent. A large trade needs both a
+buyer and a seller, and by itself it does not tell you who wanted it more. Also when it is one of
+two matched sides of a position being moved rather than a directional bet, which you generally cannot
+distinguish from the outside.
+
+**When it means the opposite.** Large trades at obvious levels are frequently someone closing a
+position, not opening one, which means the opposite of what it appears. A large sale is not
+necessarily a bearish opinion. It may be someone who was long and is now finished. Weight the
+location and what price does afterwards far more heavily than the size itself.
+
+---
+
+## 5.9 The failed breakout
+
+**What it is.** Price leaves an established area, fails to attract business, and returns. It is the
+sweep from 5.3 seen at a larger size, and it deserves its own entry because it is the highest quality
+reversal signal in this chapter.
+
+The reason it works is positioning rather than geometry. Everyone who bought the breakout is now
+holding a losing position they entered on a signal that has failed. Their exits push price in the
+opposite direction, which triggers more exits.
+
+In the language of the question at the top of this chapter, this is effort spent and then the result
+taken back. Part 2.5 describes the same event from inside a range, where it is the main thing a range
+gives you.
+
+**In balance.** This is the range being confirmed, and it is the best entry balance offers. The stop
+goes beyond the failed extreme, which is a well-defined place. It is not necessarily a close one:
+**never place it nearer than the floor in Part 8.3 for that product and that hour**, even when the
+structure looks tight enough to allow it, and even when respecting the floor makes the position too
+small to be worth taking. That is the trade telling you something.
+
+**In a trend.** A failed breakout against the trend is normal noise. A failed breakout in the
+direction of the trend is a serious warning, because it means the trend attempted to continue and
+could not find anyone.
+
+**When it means nothing.** When the breakout was never established. Price briefly touching one tick
+beyond a level is not a breakout and cannot fail. There has to have been enough of a move that people
+committed to it.
+
+**When it means the opposite.** When it happens repeatedly in the same direction. Three failed
+breakouts upward, each one reaching slightly higher, is not three reversal signals. It is pressure
+building, and it usually resolves upward. Repeated failures in the same direction should be read as
+the opposite of a single failure.
+
+---
+
+## 5.10 Acceptance and rejection outside value
+
+**What it is.** Price moves outside the area where business has been done. The market then decides
+whether to trade there or not.
+
+**Rejection** means price went outside, few contracts traded, and it came back. **Acceptance** means
+price went outside and business continued at the new level.
+
+This is the single decision that separates a range trade from a trend trade, and Part 1 warned that
+both look identical at the start.
+
+**How to tell them apart.** Time and volume, not price. Ask how long price has stayed outside and how
+much has traded there. Acceptance takes time to establish. Rejection is usually fast. There is no
+exact threshold, and this manual does not have one to give you, which is an honest gap rather than an
+oversight.
+
+**When it means nothing.** In the first few minutes. Almost every move outside value looks like
+acceptance while it is happening. If you make this call quickly, you will make it wrong.
+
+**When it means the opposite.** Around scheduled events and at session opens, when price routinely
+travels outside value and returns for reasons that have nothing to do with agreement about value.
+
+---
+
+## 5.11 Fast areas
+
+**What it is.** A price band where very little business was done previously. Price moved through
+quickly last time and left almost no trading behind.
+
+**What it means.** Price tends to travel through these areas quickly again, because there is nothing
+there. Nobody has positions to defend and few orders are resting.
+
+This has a practical consequence that is often taught backwards. **A fast area is a good target and a
+bad place to expect a reaction.** If you are looking for somewhere price might travel to quickly, an
+empty area on the way is exactly that. If you are hoping price will stop and turn there, it usually
+will not.
+
+**When it means nothing.** When the area was created a long time ago, or in very different
+conditions. These features fade as the market moves on.
+
+---
+
+## 5.12 How a move ended: cleanly, or not
+
+**What it is.** Two different ways a push can stop, and they mean opposite things about whether price
+comes back.
+
+**A clean end.** Price pushes to an extreme, is rejected immediately, and very little trades up there.
+On a chart it leaves a long thin tail. The people who bought the last few ticks were wrong within
+seconds, and there was nobody behind them.
+
+**An unfinished end.** Price reaches a level, trades sideways at the extreme with real volume, touches
+almost the same price several times, and then turns away without ever being rejected sharply. On a
+chart the top is flat rather than pointed.
+
+**Why they differ.** A clean end is the market discovering there is nobody left in that direction. It
+is a completed piece of business. An unfinished end is the market stopping without discovering
+anything. The buyers up there were filled comfortably, they are not in pain, and nothing has been
+settled. **Levels where nothing was settled tend to get revisited.**
+
+**The practical use, and this is the whole value of the marker.**
+
+A clean end is a good place to put a stop beyond, and a poor target. Price is not especially drawn
+back to it.
+
+An unfinished end is a good target, for hours rather than for days. Once the extreme is older than the
+session you are trading, it stops being a target you can use.
+
+**This does not move your stop.** Part 9.2 decides where the stop goes, and it goes where the idea
+fails, which at a range edge means beyond the extreme. An unfinished end does not change that
+location. What it changes is how much room you give beyond it: this is a reason to take more than the
+minimum, and never a reason to shave it because the edge looks well defined.
+
+**In balance.** Both endings occur and nobody has counted which is more common on these products. An
+unfinished edge is a hint that the range is not done with that side yet.
+
+**In a trend.** A clean end against the trend is ordinary. A clean end in the trend's own direction,
+where the trend pushed hard and found nobody, is one of the better signs that the move is complete.
+
+**When it means nothing.** When almost nothing traded either way, because then you are reading noise.
+Also at session opens and around scheduled news, when extremes are made for reasons that have nothing
+to do with anyone being finished.
+
+**When it means the opposite.** A flat top can also be a level being defended repeatedly by someone
+large, which is absorption from 5.2 and a reason to expect the reaction now, not later. **These two
+readings are in genuine tension**, and this manual will not pretend to resolve it for you. The
+difference is what happens next: if price turns away and keeps going, it was a defence. If price turns
+away and then drifts back, it was unfinished. You will often only know afterwards, so do not build a
+stop around the assumption.
+
+---
+
+## 5.13 Stacking markers without counting the same thing twice
+
+Traders are taught to look for confirmation: several signals agreeing before taking a trade. That is
+sound. But it contains a trap that is easy to fall into and hard to notice.
+
+**If two of your tools are calculated from the same underlying numbers, they will agree with each
+other almost always, and their agreement tells you nothing new.**
+
+The clearest case is aggression. Several different displays can be built from the same record of
+which side crossed the spread. They will look different, they will have different names, and they
+will move together, because they are the same information arranged differently. Seeing three of them
+agree feels like three confirmations. It is one.
+
+Book pressure, from 5.7, is genuinely separate, because it comes from resting orders rather than
+completed trades. That is a real second opinion.
+
+**The practical rule.** Before counting two signals as agreement, ask what each one is built from. If
+the answer is the same thing, you have one signal. Group your tools by what they are actually
+measuring, and require agreement across groups rather than within them. Useful groups are: what
+traded and in what direction, what is resting and waiting, where business has been done historically,
+and where price is relative to obvious levels.
+
+Three signals from one group is one opinion held loudly. One signal from each of three groups is
+genuine confirmation.
+
+---
+
+## 5.14 When every marker in this chapter means nothing
+
+Some conditions switch the whole chapter off.
+
+**When the move is smaller than normal.** Repeated from 5.1 because it disqualifies more markers than
+everything else combined.
+
+**In transition.** When the market is between states, markers disagree with each other. That is not a
+puzzle to solve by finding a tiebreaker. It is information: the market has not decided, and neither
+should you.
+
+**Around scheduled events.** Before and during economic releases, markets behave in ways that have
+nothing to do with the structure this chapter describes. Every marker becomes unreliable, and it
+becomes unreliable in both directions at once.
+
+**When your data is not trustworthy.** If your feed has been interrupted, everything above is
+computed from an incomplete record and may be badly wrong while looking entirely normal. This is a
+real and frequent hazard rather than a theoretical one, and Part 9 covers it.
+
+**When you already have an opinion.** Every marker here can be found on any chart if you look hard
+enough. If you decided the direction first and then went looking, you will find support, and it will
+be worthless. The order matters: state first, then positioning, then markers. Never the reverse.
+
+---
+
+## What is established and what is convention
+
+**Measured on our own data:** the normal-movement figures this chapter relies on for its size test,
+in Part 2.3.
+
+**Ours, from building the system:** the point in 5.13 about tools built from the same underlying
+numbers. This was found by examining how these measurements are constructed, and the finding is that
+several commonly separate-looking displays are the same information. The general lesson applies to
+any set of trading tools.
+
+**Convention among experienced traders, not measured here:** every marker's meaning in every state.
+All of 5.2 through 5.12 is working practice, well established and widely used, and untested on our
+data. Hold it as a way of organising what you see.
+
+**Also convention, and it is worth naming its age:** the question at the top of this chapter, about
+effort and result, and the two endings in 5.12. Both are around a hundred years old and both are among
+the most repeated ideas in trading. Neither has been tested here. The effort and result question earns
+its place in this manual because it **organises** three things we were teaching separately, not because
+it has been shown to make money. If the three markers below it turn out to be worthless, the question
+is worthless too. **One of the three has been tested. Two have not**, and no single test has been run
+that could settle the question itself.
+
+**Absorption and sweeps have now been tested, and neither established anything.** They were
+tested against a random entry, matched for product, hour and direction, with the trade direction
+decided in advance so the answer could not be chosen after the fact. On gold, the only product with
+enough events, absorption came out about **3 percentage points** above a random entry and sweeps
+about the same. **The honest error band is about 10 points.** The result is inside the noise.
+
+**Read that correctly, because it is easy to read two wrong ways.**
+
+It does **not** mean absorption and sweeps do not work. The test was too weak to find an effect of
+the size that would matter. All 347 gold absorption events came from **23 trading days**, arriving in
+bursts a few minutes apart, so they mostly watched the same handful of moves resolve rather than
+sampling many independent ones.
+
+It also does **not** mean the chapter has been vindicated. What it means is that the question is
+still open, and that anyone claiming these markers have a measured edge, this manual included, is
+going beyond the evidence.
+
+**There is one encouraging detail.** A null is exactly what this chapter predicts. If absorption
+means one thing in balance and the opposite in a trend, then measuring all absorption events together
+should give roughly nothing, because the two halves cancel. **That is a real prediction and it can be
+tested.** Split the same events by market state and the halves should separate. Twenty-three days is
+nowhere near enough to run it. Until someone does, this stays an explanation rather than a defence.
+
+**The gap that most needs closing** is therefore not more analysis but more independent days. At the
+day-to-day variation observed, separating a five-point effect from nothing needs something like
+**two hundred trading days** of events.
+
+Until then, treat this chapter as a guide to interpretation rather than as evidence about outcomes.
+
+**One honest limitation to carry:** the acceptance and rejection test in 5.10 has no threshold. We
+cannot tell you how long or how much trading establishes acceptance, because nobody has measured it,
+and the system does not answer it either. It is the most important judgement call in this chapter and
+it currently rests entirely on you.

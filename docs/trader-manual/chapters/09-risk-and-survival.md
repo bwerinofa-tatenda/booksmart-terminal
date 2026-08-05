@@ -1,0 +1,337 @@
+# Part 9. Risk and survival
+
+Every other chapter is about being right. This one is about what happens when you are not, which will
+be often, including on the trades where your analysis was excellent.
+
+Read this chapter as the most important one in the manual. The earlier chapters have no measured
+directional edge behind them, which is stated plainly in Part 0. That makes this chapter the only
+thing standing between you and the account.
+
+---
+
+## 9.1 Position size is the decision
+
+Traders spend most of their attention on entries and almost none on size. That is backwards.
+
+Your entry decides whether one trade works. Your size decides whether you are still trading in six
+months. Two traders can take exactly the same trades all year and one finishes up while the other is
+finished, purely from how much they risked on each.
+
+**Decide the size after the stop, never before.** The sequence is: find the idea, find where the idea
+is wrong, measure that distance, then work out how many contracts make that distance an acceptable
+loss. If the answer is less than one contract, the trade is too expensive for your account and you do
+not take it.
+
+Doing it the other way round, deciding you will trade two contracts and then finding a stop that
+makes the loss tolerable, is how the stop ends up somewhere the market can reach by accident. That is
+the subject of the next section.
+
+---
+
+## 9.2 The stop goes where the idea is wrong
+
+A stop has one job: to tell you the idea has failed.
+
+That means its location is determined by the market, not by how much you are willing to lose. If your
+idea is that the range high will hold, the idea is wrong when price trades meaningfully above the
+range high. That is where the stop belongs. If that distance is too large for your account, the
+answer is a smaller position or no trade, not a closer stop.
+
+**A stop inside the market's normal movement is not a stop.** It is a coin flip on noise, and you
+will lose it for reasons that have nothing to do with whether you were right.
+
+We measured what normal movement is. During New York hours the typical thirty minutes moves 17.75
+points on ES, 11.80 on gold and 119.50 on NQ. Outside New York hours ES and NQ roughly halve while
+gold barely changes.
+
+Those figures are a floor, not a recommendation. **At the typical value, an ordinary half hour still
+exceeds your stop about half the time**, so a stop placed exactly there is still too close for a trade
+meant to last hours. How far beyond the floor to go is a decision that trades directly against your
+position size, and Part 8 covers it.
+
+There is a measured example of what happens when this is ignored. On a period of gold signals, the
+average stop was 4.29 points, which is about a third of a typical thirty minute range. Of the ones
+that were stopped, half were gone within thirteen minutes. The ideas were never given enough room to
+be right or wrong.
+
+### The stop does not move because you entered badly
+
+The most common version of this mistake has a respectable-sounding chain behind it. You did not get
+the entry you wanted. The level that would prove the idea wrong is now further away. The stop
+therefore looks unaffordable. So you place it closer.
+
+What you have actually done is keep the idea and remove its ability to survive. **The stop belongs
+where the idea fails, and where you happened to get in does not change where the idea fails.** If you
+entered late, the stop still belongs at the level the original idea gave you. If that makes the
+position too large, take fewer contracts. If one contract is still too large, there is no trade here
+for you today.
+
+**Then check the trade again from the price you actually got, not the price you wanted.** Taking fewer
+contracts fixes the size. It does not fix the shape. A late entry moves your stop further away and
+your target closer at the same time, so the trade you now hold may be one that Part 8.11 would have
+turned down. Work out the distance to the target in stops from your real fill. If that answer is
+worse than the trade you decided to take, get out and wait for another one. **A smaller position in a
+worse trade is still a worse trade.**
+
+**This is the practical reason entry quality matters** even though Part 6 says most of your edge comes
+from the two steps before the entry. A worse entry does not make the idea worse. It makes the idea
+more expensive to hold, and holding is the part you need.
+
+### The stop you tighten is worse than the stop you set
+
+There is a second chain, and it is worth naming because every step in it feels responsible.
+
+You do not want to be in drawdown. So you watch the position. Watching it makes the drawdown feel
+larger than it is. So you move the stop closer, to make the discomfort smaller. Then ordinary noise
+takes you out, and the trade goes where you originally expected.
+
+This sequence is written plainly into the records of a working trader, across several separate weeks.
+It is not a beginner's mistake and willpower is not the cure.
+
+The cure is a rule about the *reason*, not about the direction. **The stop was placed for a reason. If
+that reason has not changed, nothing has happened.** Price moving against you inside the distance you
+already accepted is not new information. It is the thing you agreed to when you sized the trade.
+**Discomfort is not information.**
+
+**So the rule is: a stop may move when structure moves it. A stop may never move because of where
+price is relative to your entry, or because of how the position feels.**
+
+There are three places in this manual where a stop moves and the rule is not being broken. All three
+are decided before you enter, which is what makes them safe.
+
+- **Part 8.7.** If your rule is to take half off at 1R and move the stop to your entry, that move was
+  chosen before the trade and applies to every trade. It is a rule, not a reaction.
+- **Part 8.8.** When you add to a position that is working, the stop on the whole position has to move
+  up, or the combined risk grows past what you accepted.
+- **Part 8.9.** When your time limit expires on a position that is already in profit and moving with
+  the day, a trailing stop replaces the clock.
+
+Everything else needs the market to have told you something new about where the idea fails. That is
+rare and it is specific. Two tests: you must be able to say what it was in one sentence, and it must
+be something you would have written down as a warning sign **before** you opened the position and
+looked at what it was worth.
+
+---
+
+## 9.3 Risk a fixed fraction, and make it smaller than feels right
+
+Risk the same small percentage of the account on every trade. Not a fixed number of contracts, and
+not a size that varies with how confident you feel.
+
+**That last part has been measured here, on this system's own signals.** Those signals are graded
+into confidence levels before anyone sees them. When the two lower grades were compared against each
+other, **they could not be told apart**. Whatever the grading was reacting to, it was not something
+that changed how the trades turned out. So a size that rises and falls with confidence is a size
+that moves on a number this manual has tested and found empty.
+
+That is a result about the system's own grading rather than about your judgement, and your judgement
+has never been measured at all. Which is the point. A quantity nobody has measured is a poor thing to
+multiply your risk by.
+
+The reason for a fixed fraction is arithmetic rather than psychology. Losses compound against you
+faster than gains compound for you. A ten percent loss needs an eleven percent gain to recover. A
+fifty percent loss needs a hundred percent gain. The deeper the hole, the steeper the climb out, and
+the relationship is not linear.
+
+This manual will not give you a percentage, because that depends on your circumstances and nobody
+here is in a position to advise you on them. What it will say is that most people choose too large a
+number, and that the cost of choosing too small a number is slow progress while the cost of choosing
+too large a number is not being here.
+
+### Get smaller after a drawdown, and decide the trigger now
+
+One structural idea worth adopting whatever percentage you pick. **Set a second, smaller fraction, and
+a level of loss that switches you onto it.**
+
+The reason is not the arithmetic above. A fixed fraction already shrinks what you risk as the account
+falls, automatically and continuously. The reason for a second, deliberate step down is about
+judgement, not about compounding: the point at which you most need to stop digging is exactly the
+point at which the urge to make it back quickly is strongest. A rule written in advance is the only
+thing that survives that moment, because the decision made at the bottom of a drawdown is made by the
+worst version of your judgement.
+
+The specific numbers are yours. What has to be specified is not.
+
+- **Measure the loss from the highest your account has been**, not over a single day and not from
+  where you started. This is a separate rule from the daily limit in 9.4, and both run at the same
+  time.
+- **State the trigger, the reduced fraction, and what brings you back to normal size.** A rule with a
+  way in and no way out is not a rule. Recovering some stated part of the drawdown is a reasonable
+  way back. Deciding in the moment is not.
+- **Know what happens if you are already at one contract.** For a small account the step down is a
+  stand down, because you cannot trade less than one contract. That is the rule working, not the rule
+  failing, but you should meet it on paper rather than at the screen.
+
+**Decide all of it today, while nothing is going wrong.** And expect to use it. At the loss rates
+measured in Part 8, a run of three losing trades is an ordinary week, not a disaster.
+
+---
+
+## 9.4 A daily loss limit, decided in advance
+
+Set a maximum you are willing to lose in one day. When you reach it, stop, and stop for the day
+rather than for ten minutes.
+
+The reason is not discipline for its own sake. It is that the state you are in after several losses is
+measurably worse at exactly the judgement this manual requires. Part 6 depends on building context
+before looking at signals, and on writing down what would confirm before going to look. After a run of
+losses, both of those inversions happen almost automatically, and they are invisible from the inside
+because the reasoning still feels sound.
+
+The limit has to be set when you are calm, because it will be tested when you are not.
+
+### Also cap what you have open at once
+
+A daily limit only binds after the losses have happened. It does nothing about two positions that are
+already open and can lose together.
+
+**Set a maximum total risk across everything you are holding**, and treat that as a hard stop on
+taking another trade. If your per-trade risk is one unit and your cap is two, then two positions is
+your limit whatever the third setup looks like.
+
+**And count ES and NQ as one position, not two.** They move together closely enough that our own
+measurements treat three products as closer to two independent observations. Long both, or short both,
+and you do not have two trades with separate risk. You have one trade in double size, and it will be
+resolved by one move.
+
+---
+
+## 9.5 Your data will fail, and it will not tell you
+
+This is not a theoretical hazard. On our own equity index products, the live price feed has been
+measured as connected only about seventy percent of the time over an extended period, reconnecting
+hundreds of times.
+
+**The dangerous part is not the outage. It is that a gap in the data usually looks like a quiet
+market.** Everything on your screen continues to work. Volume looks low. The chart shows small bars.
+Nothing flashes red. Every calculation described in Part 5 is now being made from an incomplete record
+and can be badly wrong while looking entirely normal.
+
+What to do about it.
+
+**Check before you trust.** Take the high to low range of the last half hour and compare it with the
+figure for that hour in Part 3.3. If it is well below, you are either in a genuinely quiet market or
+looking at an incomplete one, and you cannot tell which from the chart. Treat it as incomplete until
+something proves otherwise.
+
+**Treat the 17:00 to 18:00 ET break as a test.** Your platform should show a gap in activity there
+every day. If it does not, its clock is wrong and every time-based conclusion is shifted.
+
+**Do not hold a position through a feed problem.** If you cannot see the market, you cannot manage the
+trade. Close it and re-enter when the feed is reliable, and accept the cost of doing so.
+
+**Every invalidation in this manual assumes you can see the market.** All of Part 5 and all of Part 7
+depend on watching what price does. If your feed is unreliable, you have no invalidation, which means
+you have no trade.
+
+---
+
+## 9.6 Four more operational hazards
+
+**The market closes for an hour, from 17:00 to 18:00 ET, on every day it is open.** You cannot exit
+during it, and it can reopen at a different price. Positions held across it carry a risk you cannot
+manage.
+
+**On Friday that hour is a weekend.** Trading stops at 17:00 ET on Friday and does not start again
+until 18:00 ET on Sunday. A Friday afternoon position is not held across an hour, it is held across
+two days, through everything that happens in the world in between. Treat it as a completely different
+decision from the same position on a Tuesday.
+
+**Contracts expire and trading moves to the next one.** The changeover is not always clean. For a
+period the old contract still shows prices while the real activity has moved elsewhere, so a chart can
+look calm while the market it claims to show has left. This has happened on our own products and left
+one of them showing almost nothing for several days. Know which contract is active before you trust
+anything on your screen.
+
+**Fills are worse than the chart suggests, and worse still when few people are trading.** The price
+you see is where the last trade happened, not where you will get filled. Overnight, the difference can
+be large. **Nobody has measured this on our products**, which is a real gap, and until it is measured
+the sensible response is smaller size in the quiet hours and patient orders wherever the trade allows
+them.
+
+**Scheduled events break everything in this manual.** Around economic releases, the structure the
+earlier chapters describe stops working, in both directions at once. Entering during one is not
+trading a structure.
+
+**The default is to be flat.** This manual takes a firmer line here than it does elsewhere, and the
+reason is that your stop is the only thing bounding your loss and a release is the one moment when a
+stop does not do its job. Price can jump straight past it and fill you somewhere worse, and how much
+worse has never been measured on these products. Notice the inconsistency you would otherwise be
+living with: 9.5 tells you not to hold through a data problem, which is the smaller hazard, so holding
+through a release cannot be the looser rule.
+
+If you do hold through one, decide beforehand what your largest acceptable loss is including a stop
+that fills badly, size the position from that number rather than from the stop distance, and write
+down what you will do if the gap goes through your stop. "A plan for both directions" without those
+three things is not a plan.
+
+---
+
+## 9.7 When the platform disagrees with you
+
+A system producing a suggestion is not evidence. It is another opinion, built from the same market you
+are looking at, and it can be confidently wrong in ways that are not visible from the outside.
+
+Two specific cautions.
+
+**A number arriving with a suggestion was not necessarily chosen for your trade.** If a suggested stop
+or target appears, it may be a default rather than a considered level, and it carries no marker
+distinguishing the two. Place your own stop where Part 9.2 says it belongs, and treat anything
+supplied as information rather than instruction.
+
+**A check that passes may not be checking anything.** A measure of reward against risk that always
+comes out at the same value is not testing the trade, it is reporting how the numbers were
+constructed. If a figure never varies, it is not evidence.
+
+The safe posture is simple. The platform is very good at watching more things at once than you can. It
+is not better than you at deciding, and it has no way of knowing what you already decided in Part 6.
+
+---
+
+## 9.8 The four questions before you send the order
+
+1. **Where is this idea wrong, and is that price outside normal movement for this product at this
+   hour?**
+2. **If it goes wrong, how much do I lose, and is that the fraction I am currently risking?** The
+   fraction, not the amount. The amount changes as the account does, and it changes again if you have
+   stepped down under 9.3.
+3. **What am I already holding, and does this fit under my cap on total open risk?**
+4. **Can I see the market properly right now?**
+
+If any answer is unsatisfactory, there is no trade. None of these questions is about whether the idea
+is good. That was Part 6, and it is already settled by the time you get here.
+
+---
+
+## What is established and what is convention
+
+**Measured on our own data:** the normal-movement figures in 9.2, the gold stop example and its
+thirteen minute median, and the feed reliability figure in 9.5.
+
+**Arithmetic, not opinion:** the compounding argument in 9.3.
+
+**Facts about how the exchange and our system operate:** the daily break, the Friday closure, the
+contract changeover, and the platform cautions in 9.7.
+
+**Measured, and carried into 9.4 from elsewhere in this manual:** that ES and NQ move together closely
+enough to count as one position. That is why the cap on total open risk treats them as one.
+
+**Convention, not measured here:** the fixed fraction approach, the daily loss limit, the cap on total
+open risk, and the reasoning about judgement after losses. These are standard practice and this manual
+has not tested them.
+
+**From the records of a working trader, not from research:** both chains in 9.2, and the step down
+after a drawdown in 9.3. The two chains are not evidenced the same way and it is worth saying which is
+which. That not wanting to be in drawdown leads to watching the position and then tightening the stop
+is recorded as an event, on four separate dated days across two weeks. That a poor entry leads to a
+stop placed from the entry rather than from the idea is recorded as a **rule he wrote for himself**
+after the fact, not as a dated incident. The step down is his own written policy. All three are better
+evidence than theory and none of them is a measurement. What has been measured is the consequence of
+the first: stops placed inside normal movement are hit within minutes, and that number is in 9.2.
+
+**Not measured and it matters:** what worse fills actually cost, especially in the quiet hours. The
+advice in 9.6 rests on an unmeasured risk, and it is deliberately conservative for that reason.
+
+**One thing this chapter cannot do for you.** It cannot tell you what percentage to risk or what
+daily limit to set. Those depend on your own circumstances, and this manual is not in a position to
+advise on them.

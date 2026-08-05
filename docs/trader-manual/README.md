@@ -1,0 +1,145 @@
+# BookSmart Trader Manual
+
+How to read the market and trade it with BookSmart. Written for a trader, not a developer: **nothing
+in it requires you to look at code.**
+
+**Target horizon: trades lasting 30 minutes to several hours.** Shorter timeframes appear throughout,
+because they are where you *see* things. They are not where you decide. The rule the whole manual
+follows: **describe at the timeframe where the thing happens, decide at the timeframe where the trade
+lives.**
+
+**Status:** eleven chapters, second draft, 2026-08-04. Still incomplete: see *What is missing*.
+
+---
+
+> ### Read this before anything else
+>
+> **This manual does not contain a proven way to make money.**
+>
+> A random entry, with the stop where this manual says it belongs, wins about **42%** of the time.
+> Breakeven at a 1R target is **50%**. Every setup in here has to beat 42% by a clear margin, and by
+> enough to also cover costs. **None of them has yet been shown to.**
+>
+> What the manual does hold is worth having: **measured movement** (when each product actually
+> moves, which reversed the first draft's advice), **measured risk geometry** (how small a stop has
+> to be before it is only noise, which is smaller than most traders think), **markers explained in
+> context** rather than as definitions, and **a list of things that measurement killed**: which
+> stops you taking trades you would otherwise have taken.
+>
+> Where this manual and the market disagree, the market is right.
+
+---
+
+## The manual
+
+| Part | Title | What it answers |
+|---|---|---|
+| 0 | [How to read this manual](chapters/00-how-to-read-this-manual.md) | What is measured, what is convention, what is missing |
+| 1 | [How price moves](chapters/01-how-price-moves.md) | Demand, supply, equilibrium. Why "more buyers than sellers" is wrong |
+| 2 | [Reading the state of the market](chapters/02-reading-the-state-of-the-market.md) | Balance, trend, transition: and the eleven observations that reverse meaning between them |
+| 3 | [Where you are in time](chapters/03-where-you-are-in-time.md) | When each product actually moves. **Opportunity is range, not volume** |
+| 4 | [Who is in the market](chapters/04-who-is-in-the-market.md) | Positioning, dealer hedging, and why the same marker flips |
+| 5 | [Markers and what they mean when](chapters/05-markers-and-what-they-mean-when.md) | Eleven markers, five questions each, including when each means nothing |
+| 6 | [Building a trade idea](chapters/06-building-a-trade-idea.md) | Context → positioning → confirmation, as one framework among several |
+| 7 | [Worked scenarios](chapters/07-worked-scenarios.md) | Eight complete situations, start to finish |
+| 8 | [Getting in, managing, getting out](chapters/08-getting-in-managing-getting-out.md) | Stops, targets, scaling, time exits: the most measured chapter |
+| 9 | [Risk and survival](chapters/09-risk-and-survival.md) | Size, loss limits, and what to do when the data fails |
+| 10 | [Using the terminal](chapters/10-using-the-terminal.md) | Order of use, and when to distrust every screen |
+
+## If you read nothing else
+
+| | Why |
+|---|---|
+| **[Part 8](chapters/08-getting-in-managing-getting-out.md)** | The stop floors, and the measured fact that the typical entry never reaches 1R at all. **A stop may also arrive that you did not choose, carrying no marker that it is a placeholder.** |
+| **[Part 9](chapters/09-risk-and-survival.md)** | Position size is the decision. **Your data will fail, and a failed feed looks exactly like a quiet market.** |
+| **[Part 3](chapters/03-where-you-are-in-time.md)** | The killzone boxes on your chart are not measured windows and have been removed. This replaces them, per product. |
+
+---
+
+## What measurement settled
+
+**Measured and usable: none of these is a directional edge:**
+
+- **The shape of each product's day, in range rather than volume.** Gold's 21:00 ET hour is the
+  second-best of its day. ES moves nearly as far at 20:00 ET as at 14:00 ET on one-sixth the volume.
+  This reversed the first draft's advice to stay away overnight (Part 3, C-054).
+- **The noise floor, at the timeframe the trade lives on.** Median 30-minute range: ES 17.75, GC
+  11.80, NQ 119.50. A stop inside that is a coin flip on noise (Part 8, C-053).
+- **What a random entry achieves.** 42% at 1R, resolved by which barrier price touched first. This
+  is the bar (Part 8, C-055).
+- **Gold responds to 08:30 ET releases at 1.94× while ES manages 0.64×**. A real per-product
+  difference (Part 3).
+
+- **What crossing the spread costs, by hour.** ES is one tick nearly always, day or night: but the
+  size waiting at the best price falls from about 44 contracts to about 9 overnight. **NQ is never a
+  one-tick market.** So the constraint on trading the quiet hours is your position size, not the
+  spread (Part 3, C-060).
+- **Two exit rules are worth the same.** Half off at 1R with a runner differs from all out at 1R by
+  0.006R: less than half the cost of crossing the ES spread (Part 8, C-059).
+
+**Measured and not established**: tested, and the result does not support trading on it:
+
+- The value-area edge fade. GC 57.5%, ES 53.9%, NQ 51.7%, **every interval covers 50%**, and the
+  placement grid returned 1 survivor against 2.81 expected by chance.
+- The 10-minute delta thrust. 43.9 / 45.5 / 46.9%, **below 50 on all three.** Kept as a caution.
+- **The one encouraging result: outside regular hours, typical three-hour travel exceeds the stop
+  that session requires (1.22R / 1.04R / 1.15R); inside them it does not (0.86 / 0.92 / 0.83).**
+  Still not established: but it **survived its first real challenge**, since crossing the spread
+  overnight costs only about a twentieth of the advantage (C-056, C-060).
+
+**Tested and found nothing**: which is different from killed, and the difference matters:
+
+- **Absorption and sweeps, faded, against a matched random entry.** Gold came out about 3 points
+  above baseline against an honest error band of about 10. **This is not evidence they fail.** 347
+  gold events came from **23 trading days**, arriving in bursts minutes apart, and a five-point
+  effect would be invisible. Pre-registered before the query ran (C-058).
+- **Whether the overnight move predicts the New York session.** All three products inside their
+  bands once the period's drift is accounted for (C-061).
+
+**Killed by measurement:**
+
+- "London does 40–45% of daily volume": it is 9.7% on ES. An FX convention applied to index futures.
+- "Friday runs 60–80% of Wednesday's ATR": it is 92% on ES.
+- "Plan your highest-conviction trades around NY2". NY2 measures 0.37× on ES.
+- "The overnight hours are dead time": this manual's own first draft, overturned by measuring range
+  instead of volume.
+
+**Refused rather than rounded up:**
+
+- The open-as-a-trap hypothesis. ES 58.4%, NQ 55.7%, both intervals include 50%.
+- Weekday volume: the contradicting measurement is as confounded as the claim it contradicts.
+
+---
+
+## What is missing, stated plainly
+
+- **Slippage, permanently.** No record of actual fills exists, so what your order costs beyond the
+  first contract cannot be worked out backwards at any effort. Quoted spread stands in as a floor.
+  Every number here is gross of cost (C-057).
+- **Whether any setup here beats the baseline.** One candidate has been tested and did not establish
+  anything. **The manual still cannot tell you that any setup in it makes money.**
+- **Enough independent days to test the markers properly.** About 200 are needed; 23 exist.
+- **A screen-by-screen tour of the terminal**, which needs the live interface.
+- **Whether a take-profit target should be structural or a multiple.** No target in this manual has
+  ever been measured against a specific setup.
+- **Parts of the operator's own process** that have not yet been written down.
+
+---
+
+## Behind the manual
+
+| | |
+|---|---|
+| [`claims-register.md`](claims-register.md) | **The gate.** 61 claims, each with evidence class, source and cost. Nothing enters a chapter without one |
+| [`findings/`](findings/) | The measurements, including the queries that produced them |
+| [`reviews/`](reviews/) | Adversarial reviews, run in fresh context by reviewers who did not write the chapters |
+| [`PLAN-v2-restructure.md`](PLAN-v2-restructure.md) | Why the manual is shaped this way, the writing contract, and the research strategy |
+| [`STRUCTURE.md`](STRUCTURE.md) | First-draft structural decisions. Partly superseded |
+| [`RESUME-STATE.md`](RESUME-STATE.md) | What is done, what is next, what is blocked |
+| [`chapters/archive-v1/`](chapters/archive-v1/README.md) | The superseded first draft, and the seven things this draft changed. **Every file in it carries a do-not-trade-from-this banner** |
+| [`sources/`](sources/) | Where the source material came from and how far it can be trusted |
+
+**Evidence is labelled in plain words throughout the chapters:** *measured* (we ran it on our own
+data), *convention* (widely used, not tested here), *mechanism* (how something works, from a reliable
+source), and *not measured and it matters* (a gap, named rather than hidden). The register behind
+them uses the stricter classes.

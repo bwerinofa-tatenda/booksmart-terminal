@@ -1,0 +1,435 @@
+# Part 8. Getting in, managing, getting out
+
+Part 6 decided whether the idea is any good. This chapter decides whether it is tradeable, which is a
+separate question. **An idea can be correct and still not be worth taking**, because the stop it
+needs is too wide for the distance price is likely to travel.
+
+This chapter has more measurement behind it than any other, and the measurements are not comfortable.
+
+---
+
+## 8.1 The order
+
+1. Where is the idea wrong? That fixes the stop.
+2. How far is that from the entry? That is your risk, in points.
+3. Where could price realistically reach? That is your reward.
+4. Is three big enough compared with two? If not, there is no trade.
+5. Only now, how many contracts.
+
+**Most traders do this backwards**, starting with the number of contracts and finding a stop that
+makes the loss tolerable. That produces stops the market reaches by accident.
+
+---
+
+## 8.2 Getting in
+
+Two ways, from Part 1. Take what is offered now, or place an order and wait.
+
+**Waiting gets a better price and sometimes gets nothing.** Taking what is offered always works and
+always costs a little. Neither is right in general.
+
+The useful rule is that **it depends on which way the mistake hurts more.** If the trade depends on
+getting in before a move that will not come back, take what is offered. If the trade is a fade at a
+level and price is coming to you, wait, because a fade that requires you to chase was not a fade.
+
+**In the quiet hours the choice matters more, and it is now measured.** Part 3 shows the movement is
+genuinely there overnight. What changes overnight is not mainly the spread, which on ES widens by only
+about a sixth. It is **how much size sits at the best price**, which falls by roughly four fifths.
+
+So the guidance depends on how big you are:
+
+- **Small size, one or two contracts.** Crossing the spread going in and coming out again costs you
+  about 0.03R on ES overnight, and about 0.025R on NQ. That is the round trip, not one side. It is
+  small enough that waiting is optional rather than necessary.
+- **Larger size.** The overnight book cannot fill you at one price, so taking what is offered means
+  paying progressively worse prices for the rest of your order. **Here a patient order stops being a
+  preference and starts being the only sensible way in.** Its cost is the trades you miss, and the
+  times your order fills only because price was already on its way through you.
+
+**On NQ, prefer to wait at every hour.** It is not a one-tick market. Over two ticks wide in the
+afternoon and close to six overnight, so crossing it is expensive whenever you do it.
+
+**Keep that round trip figure in view when you read the rest of this chapter.** Section 8.7 measures
+the gap between having an edge and not having one at about 0.16R. Crossing the spread twice takes
+roughly a sixth of that, on every trade, before commission.
+
+---
+
+## 8.3 The stop
+
+The stop goes where the idea is wrong. Part 9.2 makes that argument and it is not repeated here.
+
+What this chapter adds is the floor. **A stop inside normal movement is not a stop.** Measured
+minimum, being the typical half-hour range:
+
+| | New York hours | outside |
+|---|---|---|
+| ES | 17.75 | 9.00 |
+| GC | 11.80 | 11.30 |
+| NQ | 119.50 | 65.00 |
+
+**These are floors, not recommendations.** At the typical value, an ordinary half hour still exceeds
+your stop about half the time. A trade meant to last hours needs more than a floor.
+
+**ES and NQ roughly halve** between the two sessions, so a New York sized stop is nearly twice what
+the overnight market requires, and an overnight sized stop is half what the day session demands. Using
+one number for both on the index products is wrong in both directions.
+
+**Gold is the trap in this table, and the two columns hide it.** Its two session averages are close,
+which invites you to use one number around the clock. Do not. Gold has the largest hour to hour
+variation of the three products, from about 6 in its deadest hour to about 20 in its most active, and
+the table above averages that away. An 11.80 stop is comfortable in gold's quiet afternoon and is
+roughly sixty percent of a typical range in its strongest overnight hours, which is the same geometry
+as the failed example below. **Size a gold stop from the hourly figures in Part 3.3, not from this
+table.**
+
+**What happens when this is ignored** was measured. On a period of gold signals the average stop was
+4.29 points, about a third of a typical half-hour range. Half the positions were gone within thirteen
+minutes. Not wrong. Never given room to be either.
+
+---
+
+## 8.4 What price actually does after you get in
+
+Until now every target in this manual was reasoning. Here is measurement.
+
+We took every minute in the record as a hypothetical entry, and followed what price did for the next
+three hours, using only periods where the record is essentially complete. Then we asked the question
+that matters: **with the stop at the floor above and the first target the same distance away, which
+one does price reach first?**
+
+Random entries, long side, New York hours:
+
+| | reaches target first | reaches stop first | still open at 3h |
+|---|---|---|---|
+| ES | 35.3% | 48.7% | 16.0% |
+| GC | 38.7% | 51.0% | 10.3% |
+| NQ | 32.3% | 48.7% | 19.0% |
+
+Among trades that finished, a random entry wins **40 to 43%**. A target at 1R needs **50%** to break
+even before costs.
+
+**This is the bar.** Every scenario in Part 7 has to beat about 42% by a clear margin, and by enough
+to also cover commission and worse-than-quoted fills, which have never been measured. A setup that
+wins 45% of the time has found nothing.
+
+There is a harder version of the same fact. **In New York hours the median favourable excursion over
+three hours is smaller than the floor stop** on all three products: ES 15.25 against 17.75, GC 10.80
+against 11.80, NQ 99.00 against 119.50. From a typical New York entry, price does not reach 1R at all
+within three hours. Reaching it is the exception. **Outside New York hours this reverses**, which is
+what the next section is about.
+
+---
+
+## 8.5 The one place the numbers are encouraging
+
+Compare the three-hour favourable excursion against the stop the same session requires.
+
+| | New York hours | outside |
+|---|---|---|
+| ES | 0.86R | **1.22R** |
+| GC | 0.92R | **1.04R** |
+| NQ | 0.83R | **1.15R** |
+
+**Outside New York hours the typical favourable excursion exceeds the stop. During New York hours it
+does not.** True on all three products.
+
+The reason is arithmetic. Going from the day session to the overnight session, the noise band shrinks
+faster than the three-hour travel does. You need a smaller stop and price still goes about as far.
+
+**The obvious objection has now been checked, and the advantage survived it.** The worry was that
+fills are worse overnight, so the extra cost would eat the extra edge. Measuring the quoted spread by
+hour says it does not. Crossing the spread twice costs about **0.018R more** overnight on ES,
+**0.020R** on NQ and **0.004R** on gold, against advantages of 0.36R, 0.32R and 0.12R. **The cost is
+roughly one twentieth of the edge.**
+
+**But a second objection replaced it, and it is the one that should change what you do.** The spread
+is what you pay for the first contract. What collapses overnight is not the spread, it is **how much
+size is available at that price.** On ES, about 44 contracts sit at the best price in the New York
+afternoon and about **9** sit there overnight. Everything beyond what is showing gets a worse price,
+and how much worse has never been measured.
+
+So the rule is about size, not about staying away:
+
+- **One or two contracts: the numbers above are a floor on your cost**, not a measure of it. They are
+  the quoted spread. What you actually get filled at has never been measured on these products. At
+  this size the overnight advantage looks intact.
+- **Ten or twenty contracts on ES: the overnight book cannot fill you at the touch**, your true cost
+  is unmeasured and larger, and you should assume it is enough to matter.
+
+**NQ is a separate warning.** It is not a one-tick market at any hour. It averages two and a half
+ticks wide in the afternoon and over six overnight, and only about 2 contracts sit at the best price
+around the clock. If your feel for spreads comes from ES, NQ will cost you several times what you
+expect.
+
+**Three things hold this back from being settled, and they matter.** It is one six-month period. The
+spread figures are a floor on cost rather than a measure of it, so the objection was weakened and not
+closed. And the two measurements being divided by each other were taken over slightly different
+definitions of New York hours, one running 09:00 to 16:00 and the other 09:30 to 16:00, in the
+direction that makes the overnight advantage look larger than it is.
+
+So this is the most encouraging thing in the manual and it is **not yet a reason to move your trading
+hours.** It is a reason to stop assuming the overnight session is the worse place to work.
+
+---
+
+## 8.6 Targets
+
+**No target in this manual has been measured against a specific setup.** What we have is the shape of
+the distribution, which is enough to reason about honestly.
+
+The distribution is **skewed**, meaning most entries go almost nowhere and a small number go a long
+way. You can see it in the one figure that has been recorded: from a random New York entry on ES the
+typical three-hour favourable travel is 15.25 points, and the typical adverse travel is 21.50, so the
+middle of the distribution is worse than one to one while the whole thing still has to average out.
+The difference is in the tail.
+
+**An earlier version of this section quoted specific figures for that tail. They have been removed,
+because the measurement behind them was never recorded and could not be found.** How long the tail
+actually is on each product is unmeasured, and it belongs on the research list. What follows uses only
+the shape, which is not in doubt.
+
+That shape decides the arithmetic. Breakeven needs 50% at 1R, 33% at 2R, and 25% at 3R. Since random
+entries only win about 42% at 1R, **a strategy of taking 1R repeatedly is fighting the distribution**.
+The money in a skewed distribution is in the tail, and a target at 1R sells the tail away.
+
+**Where to put a target, in the absence of measurement.** At a structure, not at a multiple. The
+other side of the range. The level that was taken. The thin area price travels through quickly, from
+Part 5.11. The unfinished extreme from Part 5.12, the end of a move that stopped abruptly rather than
+tailing off, **provided it is from today or last night and not from a day already closed**. Then check
+the multiple that structure implies, and if it is under 1R the trade is not worth taking regardless of
+how good the idea is.
+
+Two target statements in earlier versions of this manual were wrong and are corrected here. **The
+centre of the profile is not a reliable default target**, because on a trending day it moves away
+from you.
+And **a thin area is a target rather than somewhere to avoid**, because price travels through empty
+space quickly.
+
+---
+
+## 8.7 Unloading the position
+
+Scaling out means taking part of the position off and keeping the rest.
+
+**This has now been measured**, and the result is not what the usual advice says.
+
+Two rules were compared on the same 22,668 random entries: take the whole position off at 1R, against
+take half off at 1R, move the stop to your entry, and let the rest run to 2R.
+
+**A note on what was compared.** Both rules take profit at a multiple of the stop, because a multiple
+is the only thing you can apply automatically to twenty-two thousand random entries. That is a
+research convenience, not a recommendation, and it does not overturn 8.6. **Where you put the target
+is a structural question. This section is only about whether you take it all at once.**
+
+**Result one: the difference is tiny.** Taking half off came out **0.006R worse** per trade on
+average across long entries. In every product, session and direction the gap stayed under **0.05R**,
+against a spread of outcomes of about **1.0R**. On short entries the small advantage runs the other
+way, which is the downward skew of these markets showing through rather than anything about scaling
+out. Either way the two rules are, for practical purposes, the same rule.
+
+**Result two, and this one corrects an earlier version of this chapter: scaling out did not reduce
+how much your account moves. It increased it, in every case measured.**
+
+The reason is mechanical. **Scaling out does not touch your losses.** If price reaches your stop
+first, the partial never happened. You were carrying the full position and you lose the full 1R,
+exactly as you would have. So the only thing the rule changes is the winning side, and there it
+replaces one certain +1R with a range running from about +0.5R to about +1.5R, at roughly the same
+average. Taking a fixed outcome and spreading it out while leaving its average alone makes results
+more variable, never less.
+
+Be careful with the general version of that argument, because it is not true in general. Cutting your
+wins while leaving your losses alone can perfectly well reduce variance, if it brings the wins closer
+to the losses. That is not what happens here. Here the wins are not cut, they are **spread**, and a
+spread at a constant average always adds variability. The calming effect people expect comes from
+reducing size *before* the loss happens, which is a different rule.
+
+**So the honest case for scaling out is psychological, not statistical.** Banking something on a
+winner is easier to live with, and Part 9.4 is right that judgement degrades after a run of losses.
+That is a real benefit. But it will not make your equity curve smoother, and anyone who tells you it
+will is selling arithmetic that does not work.
+
+**What it costs is still real.** It sells the tail. Section 8.6 shows the value is concentrated in the
+few trades that travel a long way, and half your position is no longer in them.
+
+**The odds on the runner, once 1R is reached:** it goes on to 2R about **four times in ten** (ES 37%,
+GC 41%, NQ 36%) and comes all the way back to your entry about **four times in ten.** Close enough to
+a coin flip that it explains why the two rules finish level.
+
+**What to do.** Pick one rule and use it on every trade. Changing the rule per trade means you take
+profits early on the winners that felt uncertain and hold the losers that felt convincing, which is
+the worst possible selection. And since the rules are worth the same, **the only thing your choice can
+affect is your consistency.**
+
+Then stop working on this. **The gap between these two exit rules is about 0.006R. The gap between
+having an edge and not having one is worth roughly 0.16R.** Improving which trades you take is worth
+more than twenty times improving how you exit them.
+
+---
+
+## 8.8 Loading the position
+
+Adding to a position you already hold. This is the most dangerous section in the chapter.
+
+**Never add to a losing position.** The reason is not discipline, it is arithmetic. Your stop was
+placed where the idea is wrong. Adding as price moves towards it either increases the loss you take
+at that stop, or forces you to move the stop, which means abandoning the level that defined the idea.
+Both convert a bounded loss into an unbounded one, and both reward you for having been wrong.
+
+**Adding to a winner is defensible, with one condition.** After adding, the total loss if the stop is
+hit must be no larger than the risk you accepted at the start. In practice that means the stop on the
+whole position must move up as you add, and the added size must be small enough that the combined
+risk does not grow.
+
+If moving the stop up to make that work puts it inside normal movement from 8.3, **you cannot add.**
+The position you have is the position the market will let you carry.
+
+**Plan the whole thing before you enter.** Decide in advance whether this is a one-part trade or a
+two-part trade and what has to happen for the second part. Deciding to add while in a position is
+almost always a reaction to the position feeling good, and how a position feels carries no
+information about what price will do next.
+
+---
+
+## 8.9 Getting out on time
+
+Depending on the product and the session, between 3 and 19% of entries reach neither the target nor
+the stop within three hours. Those positions are not working and not failing.
+
+**Close them.** The idea was that something would happen within the horizon you trade. It did not.
+Holding on turns a trade with a defined thesis into a position you own for no stated reason, and the
+stop is now protecting an idea that has already expired.
+
+A time-based exit costs you the occasional trade that would have worked later. It saves you from the
+much larger category of positions held past the point where you could say why.
+
+**Where three hours comes from, honestly.** It is not a measured number. It is the longest horizon the
+study behind this chapter looked at, and it became the rule by being the edge of the data. Treat it as
+a stand-in for a limit you set yourself before you enter, which item 6 of the checklist in 8.11
+already asks you to do. Whatever limit you choose, do not let it fall between 17:00 and 18:00 ET. The
+market is closed then and you cannot act on it.
+
+### One narrow exception, and it is about your position, not about the day
+
+There is a real cost to closing at the clock. On the minority of days that run in one direction from
+start to finish, a position moving with that direction may still be early at three hours, and the
+clock takes you out of it.
+
+The exception is narrow. **It applies only if both of these are true when your limit expires.** The
+position is in profit. And it is moving in the same direction the day has been moving.
+
+**If the position is flat or losing when the limit expires, close it, and do not read the day at
+all.** This matters more than it looks, and it is the opposite of what most versions of this rule say.
+On a day that really is running in one direction, a position still open after three hours and not in
+profit is usually open because it is on the wrong side of that day. That day will keep running against
+it. Reading the day correctly does not help you there. It makes it worse, because a correct trend read
+is exactly what would talk you into holding.
+
+**And the exception does not mean hold.** It means changing what ends the trade, from the clock to a
+stop. Move the stop up behind price, never closer than the floor in 8.3 for that product and that
+session, and let the stop end the trade. If price gives back more than the risk you originally took,
+measured from its best point, you are out. That keeps the trade bounded. Trailing by feel does not.
+
+**None of this has been measured, and the study is harder than it looks.** The data behind this
+chapter stops at three hours, so it cannot say what happens after three hours, which is the whole
+question. Measuring it needs a longer horizon, the day labelled before the fact rather than after, and
+the position's direction recorded alongside it. Until that is done, this exception is one trader's
+practice with an argument behind it and nothing more.
+
+---
+
+## 8.10 A number that arrives with a signal
+
+If the platform supplies a stop or a target, treat it as information rather than instruction.
+
+Part 9.7 gives the reason and it is worth repeating here. **A supplied number may be a default rather
+than a considered level, and nothing marks the difference.** A stop that appears alongside a signal
+looks identical whether somebody chose it for this situation or whether it was filled in because the
+field had to contain something.
+
+And a check that always passes is not a check. If a measure of reward against risk comes out at the
+same value on every signal, it is describing how the numbers were built rather than testing the
+trade. Passing it tells you nothing.
+
+Place the stop where 8.3 says. Use the supplied numbers to see what the system was looking at.
+
+---
+
+## 8.11 The test before you enter
+
+1. **Where is the idea wrong, and is that beyond normal movement for this product and session?** If
+   not, widen it. If widening it makes the trade impossible, there is no trade.
+2. **Where could price realistically reach, named as a structure rather than a multiple?**
+3. **How far is that target, measured in stops?** Then work out what win rate it needs to break even.
+   At 1R that is 50%, and a random entry manages about 42%. Below 1R the required rate climbs fast, to
+   67% at half a stop, and nothing here has measured whether you can reach it. **A close target is not
+   automatically wrong, but it is a much higher bar than it looks.**
+4. **How many contracts make step 1 an acceptable loss?** If fewer than one, no trade.
+5. **Is this a one-part or two-part trade, and if two, what triggers the second?** Decide now.
+6. **What is my time limit, and what do I do when it expires?** Set it so it does not fall inside the
+   17:00 to 18:00 ET break, when you cannot act on it.
+7. **What else am I already holding?** Part 9.4 sets a cap on your total open risk, and ES and NQ
+   count as one position for that purpose.
+
+**Most setups will fail this test.** That is the correct outcome given everything measured above, and
+a chapter that let more through would be lying to you.
+
+---
+
+## What is established and what is convention
+
+**Measured on our own data:** the stop floors in 8.3, the gold example and its thirteen-minute median,
+the random-entry baseline in 8.4, and the spread and depth figures in 8.2 and 8.5. The baseline was
+resolved by which barrier price touched first, not by which excursion was larger, because excursion
+size alone cannot tell you the order. In 8.3 the thirteen-minute median is measured over the positions
+that were stopped, not over all of them.
+
+**Measured, but not established: the session comparison in 8.5.** Two measured numbers were divided by
+each other, over slightly different definitions of New York hours, and the result is before costs that
+have only been floored and not measured. It is strong enough to describe and not strong enough to move
+your working hours on.
+
+**Four limits on all of it.** One six-month period and one volatility regime. Overlapping windows mean
+the true independent sample is a few hundred episodes rather than the tens of thousands of
+measurements, so treat differences of a few percent as noise. **The measurement drops any entry whose
+three hours would run into the daily break**, which removes roughly a quarter of the New York
+entries, including the last hour of that session. And **every number here is before commission and
+before worse-than-quoted fills.** The one cost that has been measured is the quoted spread, and a
+quoted spread is a floor on cost rather than a measure of it.
+
+**Arithmetic, not opinion:** the breakeven rates in 8.6, and the risk argument against adding to
+losers in 8.8.
+
+**Also measured on our own data:** the exit-rule comparison in 8.7, including the variance result,
+which corrected an earlier version of that section.
+
+**Convention, not measured here:** the entry guidance in 8.2, the rules for adding in 8.8, and the
+time exit in 8.9.
+
+**The three hour limit itself is not measured, and it is not even convention.** It is the edge of the
+data that produced the numbers in 8.4, and it became a rule by sitting there. That is why 8.9 asks you
+to set your own limit instead.
+
+**The exception in 8.9 is one trader's practice with an argument behind it.** Nothing about it has
+been measured, and an earlier version of this section was more dangerous than the rule it modified. It
+told you to read the kind of day you were in, and to stop closing positions on a day that looked like
+it was running. The mistake was not the day read. It was that the day is one thing and your position
+is another. On a day genuinely running in one direction, a position still open after three hours and
+not in profit is usually open because it is on the losing side of that day, so a correct read of the
+day was exactly what would have kept you in it. The version above only lets a position that is already
+working stay open, and replaces the clock with a stop rather than with judgement.
+
+**Measuring it is not a re-run of 8.7.** The data stops at three hours, and the question is what
+happens after three hours.
+
+**Tested and found nothing:** absorption and sweep events were tested against the 42% baseline, with
+the direction fixed in advance and the comparison matched for product, hour and direction. **No
+result survived.** Gold, the only product with enough events, came out about three percentage points
+above baseline against an honest error band of about ten. **That is not evidence the markers fail.**
+It is evidence that 23 trading days of events cannot resolve an effect of the size that would matter,
+and Part 5 already teaches these markers as readings that depend on state rather than as signals.
+
+**So the position of this chapter is unchanged: this manual still cannot tell you that any setup in
+it makes money.** One candidate has now been tested and did not establish anything. That is worth
+more than not having looked, and it is worth less than a finding. Part 8 is the chapter where that
+has to be said plainly rather than softened.
