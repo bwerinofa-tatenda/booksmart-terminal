@@ -762,3 +762,50 @@ async def test_the_swap_reaches_the_persisted_fusion_and_directive(_init_bd):
         directives[mech_build.snapshot.cycle_id].rules_fired
         != directives[llm_build.snapshot.cycle_id].rules_fired
     ), "the directive voted on the same findings under both switches"
+
+
+async def test_specialists_off_and_mech_on_produces_a_usable_snapshot(
+    _init_bd, monkeypatch
+):
+    """F13 — Phase 5's actual claim, which its own test never made.
+
+    Phase 5 exists because the specialist guard stranded the system: 970 of 1,200
+    recent attempts never reached ``build_context``, every one recorded as
+    NO_CURRENT_SPECIALIST_BIAS, because no snapshot was ever installed. Its test
+    asserted that the mechanical panel got built and that no LLM fan-out ran —
+    both true of a cycle that then returns None, which would leave the system
+    exactly as stranded.
+
+    So this asserts the thing the live loop needs: a snapshot, with a directive
+    the freshness gate will accept (``_live_specialist_bias_is_current`` rejects
+    a malformed one) and the panel/brief text the signal call is handed.
+    """
+    monkeypatch.setenv("AI_SPECIALIST_ENABLED", "false")
+    orch = _specialist("mech", _code_dims(), mech_dimensions_enabled=True)
+
+    build = await _run_bias_cycle(orch)
+
+    assert build is not None, "the cycle produced no snapshot — Phase 5's defect"
+    snapshot = build.snapshot
+    assert snapshot.parsed_brief is not None
+    assert snapshot.parsed_brief.malformed is False
+    assert snapshot.brief_text
+    assert snapshot.panel_block
+    assert snapshot.producer == "mech"
+
+
+async def test_the_mechanical_cycle_makes_no_paid_panel_call(_init_bd, monkeypatch):
+    """Inverse of the above: the snapshot did not come from a fan-out.
+
+    ``_FakeRuntime.generate_panel`` is the only LLM panel source in this harness;
+    poisoning it proves the completed cycle above never used it.
+    """
+    monkeypatch.setenv("AI_SPECIALIST_ENABLED", "false")
+    orch = _specialist("mech", _code_dims(), mech_dimensions_enabled=True)
+
+    async def _boom(ctx, *, cycle_id=None):
+        raise AssertionError("an LLM panel fan-out survived")
+
+    monkeypatch.setattr(orch._specialist_runtime, "generate_panel", _boom)
+
+    assert await _run_bias_cycle(orch) is not None

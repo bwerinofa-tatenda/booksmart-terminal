@@ -30,6 +30,7 @@ from booksmart.ai.orchestrator import AIOrchestrator, BriefGenerationResult
 from booksmart.ai.providers import AIResponse, ProviderManager
 from booksmart.core.event_bus import EventBus
 from booksmart.signals.bias_tracker import BiasStatus, parse_brief_directive
+from booksmart.signals import construction
 from booksmart.signals.construction import locked_construction_params
 
 GC = locked_construction_params("GC")
@@ -597,3 +598,118 @@ def test_an_out_of_vocabulary_conviction_is_not_reported_as_a_quiet_market():
     signal = o._build_mech_candidate(_brief(conviction="VERY_STRONG"), _ctx())
     assert signal["signal_type"] == "NO_SIGNAL"
     assert signal["failed_gate"] == "MECH_NO_DIRECTIVE"
+
+
+# ── F14 — the mechanical candidate against construction ENFORCE ──────────────
+
+
+def _enforce_menu() -> "construction.ConstructionMenu":
+    """A menu that OFFERS a recipe matching the candidate below.
+
+    Deliberately not an empty menu: if the menu were unavailable the assessment
+    would fail for that reason and the test would pass while measuring nothing.
+    Here the only thing wrong with the candidate is that it never declared.
+    """
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime(2026, 7, 17, 12, 0, 0, tzinfo=timezone.utc)
+    ctx = {
+        "delta": {"last_price": 2000.0},
+        "level_reaction": {"last_confirmation": None, "tracked": [
+            {"last_scenario": "S1_CONFIRMED", "price": 1999.0, "role": "support",
+             "tier": "A", "confidence": 0.8,
+             "last_scenario_ts": (now - timedelta(seconds=60)).isoformat(),
+             "source_tags": None, "zone_width_ticks": 5,
+             "last_scenario_evidence": {}},
+        ]},
+        "heatmap_targets_ranked": [
+            {"price_zone": 2005.0, "placement_price": 2004.8, "above_price": True,
+             "role": "resistance", "tier": "A", "confluence": False,
+             "qualifies_t1": True, "sources": ["resting"]},
+        ],
+        "volume_profile": {"poc": 2010.0, "high_volume_nodes": [],
+                           "low_volume_nodes": []},
+    }
+    return construction.build_construction_menu(ctx, now, GC)
+
+
+def test_a_mechanical_candidate_can_never_declare_a_construction_recipe():
+    """F14 — the collision that is waiting at the construction checkpoint.
+
+    Under ``archetype_construction: enforce`` the orchestrator passes
+    ``require_declaration=True``, and ``_select_recipe`` then demands a literal
+    ``Construction Recipe: <ID> @ <price>`` line in the signal's
+    ``raw_response``. The LLM emitted that line because the prompt told it to.
+    The mechanical producer's ``raw_response`` is the synthesizer's directive —
+    it has no recipe vocabulary at all and cannot acquire one without the entry
+    placement layer this sprint never built (council F6).
+
+    ``emission.py`` interleaves H5 into ``_ENFORCE_GATE_ORDER``, so this status
+    becomes the primary reason and blocks the emission — every time, for every
+    candidate. Not a tuning problem: a 100% block.
+
+    LATENT, NOT LIVE: all three profiles ship ``shadow`` and
+    ``products/profiles.py`` startup-rejects ``enforce`` outright until the
+    operator checkpoint (pinned by ``test_pre_checkpoint_enforce_rejection``).
+    Whoever lifts that guard has to satisfy this test first.
+    """
+    o = _orchestrator()
+    signal = o._build_mech_candidate(_brief(), _ctx())
+    assert signal["signal_type"] == "LONG", "the premise: a directional candidate"
+
+    menu = _enforce_menu()
+    assert menu.status == "MENU_OK" and menu.offered, "the menu must offer something"
+
+    a = construction.assess_construction(
+        signal, menu, 2000.0, GC, require_declaration=True
+    )
+    assert a.recipe_status == "H5_DECLARATION_MISMATCH"
+    assert a.declaration is None
+
+
+def test_the_same_candidate_passes_construction_under_shadow():
+    """The control, and the reason this is a launch trap and not a live defect.
+
+    The identical candidate against the identical menu PASSES H5 when the
+    declaration is not required — it even selects the right recipe. Nothing is
+    wrong with its geometry. Without this the test above would pass just as
+    happily for a candidate that was simply broken.
+    """
+    o = _orchestrator()
+    signal = o._build_mech_candidate(_brief(), _ctx())
+
+    a = construction.assess_construction(
+        signal, _enforce_menu(), 2000.0, GC, require_declaration=False
+    )
+    assert a.recipe_status == "PASS"
+    assert a.selected_recipe_id == "S1_DEFENDED_REVERSAL"
+
+
+def test_a_declared_recipe_is_what_would_unblock_enforce():
+    """Names the fix, so the pin above is not just a wall.
+
+    The mechanical producer has to learn to write the line — which means
+    choosing a recipe and an anchor, i.e. the entry placement layer the sprint
+    left to the micro and then removed (council F6). Prepending the line by hand
+    proves the rest of the assessment is already satisfied and that the recipe
+    choice is the whole of the missing work.
+    """
+    o = _orchestrator()
+    signal = o._build_mech_candidate(_brief(), _ctx())
+    menu = _enforce_menu()
+    offered = menu.offered[0]
+    declared = dict(
+        signal,
+        raw_response=(
+            f"Construction Recipe: {offered.recipe_id} @ {offered.anchor_price}\n"
+            f"{signal['raw_response']}"
+        ),
+    )
+
+    a = construction.assess_construction(
+        declared, menu, 2000.0, GC, require_declaration=True
+    )
+    assert a.recipe_status == "PASS"
+    assert a.declaration == {
+        "recipe_id": "S1_DEFENDED_REVERSAL", "anchor": 1999.0
+    }
