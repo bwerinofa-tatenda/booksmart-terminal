@@ -717,7 +717,7 @@ def _collect_value_edge_candidates(
     out: list[MachineRecipeCandidate],
 ) -> None:
     """Value-area excursion fade (value-area-trigger spec §1): price outside the
-    settled value area proposes the fade back into it — SHORT above VAH, LONG
+    settled value area proposes the fade back into it: SHORT above VAH, LONG
     below VAL, direction set directly (never via ``_direction_from_role``).
 
     Settled fields only and fail closed on any null (Q6). The candidate timestamp
@@ -743,19 +743,51 @@ def _collect_value_edge_candidates(
     anchor a full tolerance further out cannot be inside it. A settled VA moving
     underneath a carried extreme still proposes nothing, by the floor.
 
-    The BOUNDARY must also come from a profile that has been accumulating. The
-    daily reset clears the volume profile's bins (``main.py:3949``), so for the
-    first minutes of every session VAH and VAL are computed from a handful of
-    prints and sit a few ticks apart around the current price. Measured on the
-    real tracker through the real engine: six prints produced a 1.00-wide value
-    area, and the price that had just traded through it read as a below-side
-    excursion at confidence 1.0. So the settled profile must span at least one
+    The BOUNDARY must also come from a profile that has been accumulating, and
+    that takes two floors, because there are two different ways to have no
+    boundary. The daily reset clears the volume profile's bins
+    (``main.py:3949``), so for the first minutes of every session VAH and VAL are
+    computed from a handful of prints and sit a few ticks apart around the
+    current price. Measured on the real tracker through the real engine: six
+    prints produced a 1.00-wide value area, and the price that had just traded
+    through it read as a below-side excursion at confidence 1.0.
+
+    Floor 1, elapsed. The settled profile must span at least one
     ``event_freshness_s`` window, reused rather than calibrated for the same
     reason the retrace floor reuses ``entry_live_tolerance_ticks``. The SPAN is
     the quantity, not the age of ``coverage_end``: a profile that stopped taking
     prints ten minutes ago is a dark tick feed, which this source deliberately
-    still serves, not an unsettled boundary. Known consequence: the fade cannot
-    fire in the first eleven minutes after a session reset or a reconnect wipe.
+    still serves, not an unsettled boundary.
+
+    Floor 2, width. Elapsed time is not accumulation. The 2026-08-05 review
+    probed three prints 700 seconds apart through this function and got the same
+    confidence-1.0 fade on a 0.50-wide value area, so floor 1 alone does not
+    close the defect it was written for. The value area must therefore ALSO be at
+    least ``entry_anchor_max_ticks * tick`` wide (ES 4.00, GC 2.00, NQ 15.00),
+    which is this recipe's own working distance: the reach within which
+    ``_select_recipe`` still treats an entry and its anchor as one excursion. A
+    value area narrower than a single excursion is a point rather than a region,
+    and "outside value" measured against it is a statement about a handful of
+    prints. A locked product row, not a new number, and well under a normally
+    settled value area on all three products.
+
+    Both floors fail closed, and both are consumer-side. The degenerate boundary
+    itself still reaches ``_build_catalogue``'s Tier-C magnets, the Telegram
+    key-levels formatter and the prompt builder, because the PRODUCER publishes
+    it: ``VolumeProfileConfig.developing_min_coverage_minutes`` (30) gates the
+    developing value area at ``tracker.py:410`` and nothing gates the settled
+    one. That is a wider defect than this sprint owns; it is handed to the
+    operator in ``tasks/va-trigger-state-2026-08-05.md`` rather than patched
+    here.
+
+    Known consequence: the fade cannot fire in the first eleven minutes of a
+    session, nor until the new value area has opened to the product's anchor
+    reach. The paths that clear the profile are the daily reset
+    (``main.py:3949``), the contract roll (``main.py:2081``) and the
+    Telegram-triggered bin resize (``main.py:2879`` into
+    ``tracker.set_bin_size``). A RECONNECT is not one of them:
+    ``reset_market_runtime_state`` never touches the volume profile, and an
+    earlier version of this docstring wrongly said it did.
 
     Known consequence, measured not assumed: that floor sits ABOVE the deepest
     retrace whose recipe stop still fits ``low_risk_cap_ticks`` (retrace + buffer
@@ -769,7 +801,7 @@ def _collect_value_edge_candidates(
     ``|entry - anchor| <= entry_anchor_max_ticks * tick`` (ES 16, GC 20, NQ 60)
     BEFORE the topology rule Q1 was reasoned from, so an excursion that has
     retraced further than that reach from its own extreme yields
-    ``H5_NO_RECIPE`` — the fade is offered but unselectable. Pinned in
+    ``H5_NO_RECIPE``: the fade is offered but unselectable. Pinned in
     ``test_retrace_beyond_the_anchor_reach_cannot_be_selected``.
     """
     vp = ctx.get("volume_profile")
@@ -790,6 +822,13 @@ def _collect_value_edge_candidates(
     started = _parse_age_seconds(vp.get("coverage_start"), now)
     ended = _parse_age_seconds(vp.get("coverage_end"), now)
     if started is None or ended is None or started - ended < params.event_freshness_s:
+        return
+    # Elapsed span is not accumulation: three prints 700s apart clear the floor
+    # above and still draw a 0.50-wide value area at confidence 1.0. The band
+    # must also be at least one anchor reach wide, which is the distance this
+    # recipe itself treats as one excursion. Inverted spans go negative here and
+    # decline, which is the Q6 answer for them.
+    if vah - val < params.entry_anchor_max_ticks * params.tick - 1e-9:
         return
     if live_reference > vah:
         direction, tag, depth = "SHORT", "vah", live_reference - vah
@@ -1854,14 +1893,28 @@ def _p3(
     # ``required`` = the basic boundary extended outward through every known
     # intersected void interval.
     required = _away(selected.direction, selected.stop_reference, params.stop_buffer_ticks, params.tick)
-    # Recorded rather than tested (2026-08-05 council found no test pins this
-    # argument): for a Q1 fade ``entry_reference`` is the live reference and
-    # ``stop_reference`` is the excursion extreme, so scanning from the live
-    # reference rather than from the anchor lengthens the segment by the retrace.
-    # Every interval that lengthening adds sits inside it, so for a SHORT it has
-    # ``upper <= stop_reference`` and therefore ``upper + buffer <= required``
-    # already, and the ``max`` below cannot move; mirrored for a LONG. The wider
-    # scan is inert here, which is why no test can pin the choice.
+    # Recorded rather than tested. Two families reach here with
+    # ``entry_reference != stop_reference``: the Q1 fade (entry live, stop the
+    # excursion extreme) and S3 (entry the anchor, stop ``break_extreme_price``).
+    # Scanning from ``entry_reference`` rather than from ``stop_reference``
+    # lengthens the scanned segment, so the question is whether the extra length
+    # can move ``max``. It cannot whenever the stop is beyond its own reference,
+    # and the guard above already forces that: this line is reached only with
+    # ``stop_status == "PASS"``, since H6 FAIL returned -1.0 and SKIPPED returned
+    # None. PASS means ``stop`` is at least one buffer beyond ``stop_reference``,
+    # so for a SHORT every added interval has ``upper < stop_reference`` and
+    # therefore ``upper + buffer <= required`` already; mirrored for a LONG.
+    #
+    # That premise is the load-bearing one. An earlier version of this comment
+    # argued from "the added intervals sit inside the retrace", which is not true
+    # in general (an added interval can straddle below the live reference), and
+    # claimed no test could pin the choice, which is false: the 2026-08-05 review
+    # built an S3 context that diverges (-0.5 against 0.0). It is unreachable in
+    # production only because ``level_reaction`` seeds ``break_extreme_price`` at
+    # the BREAK_TEST transition (``level_reaction.py:1040``) and extends it
+    # monotonically outward (``:715-718``) while ``role`` is never refreshed, and
+    # ``construction.py:604`` does NOT validate that side. Break that producer
+    # invariant and this argument goes silently wrong with no test failing.
     _, intervals = _assess_void(
         selected.entry_reference, stop, selected.direction,
         menu.void_peaks, menu.void_lvns, params,

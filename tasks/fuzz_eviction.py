@@ -93,6 +93,13 @@ def _make_ctx(rng: random.Random) -> tuple[dict, dict]:
         "excursion_started_at": _ts(rng.uniform(0.0, 700.0)),
         "excursion_extreme": extreme,
         "excursion_side": side,
+        # A settled six-hour profile. Held CONSTANT across the corpus on purpose:
+        # this harness measures the retrace floor, and the maturity gates
+        # (2026-08-05) are held open so they cannot confound it. Without these
+        # keys the gate fails closed and BOTH arms measure zero, which is what
+        # the harness did between 14ecd44 and this edit.
+        "coverage_start": _ts(6 * 3600.0),
+        "coverage_end": _ts(1.0),
     }
 
     tracked = []
@@ -226,6 +233,19 @@ def run(arm: str, mod) -> dict:
             stats["selection_changes"] += 1
             selection_to[sel_a.selected_scenario or "NONE"] += 1
             selection_from[sel_b.selected_scenario or "NONE"] += 1
+            # The 2026-08-05 review: "changed away from a real recipe" is the
+            # LOOSE ceiling, and quoting it alone hides the one class in which
+            # the fade strictly subtracts. Three tighter counters, all inside a
+            # real displacement (the pick without the fade was not NONE).
+            if sel_b.selected_scenario is not None:
+                stats["displaced_any"] += 1
+                if (sel_a.recipe_status == "PASS"
+                        and sel_a.selected_scenario == "VALUE_EXCURSION_FADE"):
+                    stats["displaced_and_fade_passes"] += 1
+                if sel_b.recipe_status == "PASS" and sel_a.recipe_status != "PASS":
+                    stats["fade_replaces_a_passing_pick"] += 1
+                if sel_b.recipe_status == "PASS" and sel_a.recipe_status == "PASS":
+                    stats["both_pass_swapped"] += 1
         if sel_a.recipe_status == "PASS" and sel_a.selected_scenario == "VALUE_EXCURSION_FADE":
             stats["fade_selected"] += 1
 
@@ -240,7 +260,9 @@ def report(r: dict) -> None:
     n = s["contexts"]
     print(f"--- arm: {r['arm']} ({n} contexts) ---")
     for key in ("fade_candidate", "fade_offered", "fade_selected",
-                "eviction_contexts", "evicted_candidates", "selection_changes"):
+                "eviction_contexts", "evicted_candidates", "selection_changes",
+                "displaced_any", "displaced_and_fade_passes",
+                "fade_replaces_a_passing_pick", "both_pass_swapped"):
         print(f"  {key:20s} {s[key]:6d}  {100.0 * s[key] / n:6.2f}%")
     print(f"  displaced by the fade: {dict(r['displaced'])}")
     print(f"  selection changed TO:   {dict(r['to'])}")

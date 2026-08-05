@@ -498,13 +498,14 @@ async def test_null_value_area_publishes_a_null_extreme() -> None:
 # ── the daily session reset (2026-08-05) ───────────────────────────────────────
 
 
-async def _fade_after_a_reset(span_seconds: float):
+async def _fade_after_a_reset(*, rebuild_prints: int, rebuild_span_s: float):
     """Drive one excursion, reset the profile, and re-open on the other side.
 
     Real ``VolumeProfileTracker``, real ``ContextEngine``, real
-    ``build_construction_menu``. ``span_seconds`` is how long the REBUILT
-    profile has been accumulating; everything else is identical between calls,
-    so it is the only thing that can explain a difference in the menu.
+    ``build_construction_menu``. The two knobs describe the REBUILT profile:
+    how many prints drew it and over how much wall clock. Everything else is
+    identical between calls, so they are the only things that can explain a
+    difference in the menu.
     """
     now = datetime.now(timezone.utc)
     tracker = VolumeProfileTracker(bin_size=0.25)
@@ -515,12 +516,18 @@ async def _fade_after_a_reset(span_seconds: float):
             price=price, volume=vol, side=side,
         ))
 
-    # A full session under the boundary: six hours of prints.
-    for minutes, (price, vol, side) in enumerate((
-        (5294.00, 40, Side.BUY), (5294.25, 90, Side.SELL), (5294.50, 30, Side.BUY),
-        (5295.00, 120, Side.BUY), (5295.50, 25, Side.SELL), (5296.00, 60, Side.BUY),
-    )):
-        feed(price, vol, side, now - timedelta(hours=6) + timedelta(minutes=minutes * 30))
+    def session(base, count, span_s, ends_at):
+        """``count`` evenly weighted prints in half-point steps up from ``base``,
+        evenly spread across ``span_s`` and finishing at ``ends_at``. Twenty-five
+        of them draw an 8.5-wide value area, which is a normal ES shape and
+        clears every product's width floor; three draw a degenerate one."""
+        for i in range(count):
+            offset = span_s * (i / (count - 1)) if count > 1 else span_s
+            feed(base + 0.5 * i, 50, Side.BUY if i % 2 else Side.SELL,
+                 ends_at - timedelta(seconds=span_s - offset))
+
+    # A full session under the boundary: 25 prints across six hours.
+    session(5290.0, 25, 6 * 3600, now - timedelta(hours=1))
 
     settled = tracker.get_state(INSTRUMENT)
     vah = settled["value_area_high"]
@@ -536,10 +543,10 @@ async def _fade_after_a_reset(span_seconds: float):
     # ── the 22:00 UTC reset, exactly as ``main.py`` performs it ─────────────
     tracker.reset_session()
 
-    # The new session's first prints, at the price the market is already at.
-    feed(vah + 2.0, 50, Side.BUY, now - timedelta(seconds=span_seconds))
-    feed(vah + 1.75, 50, Side.SELL, now - timedelta(seconds=span_seconds / 2))
-    feed(vah + 1.50, 50, Side.SELL, now)
+    # The new session's prints, starting at the price the market is already at
+    # and stepping up from it, so the rebuilt value area lands ABOVE the price
+    # the below-side run then opens from.
+    session(vah + 1.50, rebuild_prints, rebuild_span_s, now)
 
     rebuilt = tracker.get_state(INSTRUMENT)
     # A below-side run: the extreme is the LOW, so it is seeded first and the
@@ -553,30 +560,56 @@ async def _fade_after_a_reset(span_seconds: float):
     return before, after, rebuilt
 
 
+def _fades(menu):
+    return [c for c in menu.candidates if c.scenario == "VALUE_EXCURSION_FADE"]
+
+
 @pytest.mark.asyncio
 async def test_the_value_area_rebuilt_after_a_session_reset_proposes_nothing() -> None:
     """The reset re-anchors "value" under the current price, at three prints.
 
-    Measured before the gate existed: six prints produced a 1.00-wide value
-    area, and the price that had just traded through it read as a below-side
-    excursion at confidence 1.0 (``confidence = 1.0 if width <= 0``, and depth
-    over a near-zero width otherwise). That is a full-confidence fade anchored
-    on a boundary drawn by three trades.
+    Measured before the gate existed: a handful of prints produced a 1.00-wide
+    value area, and the price that had just traded through it read as a
+    below-side excursion at confidence 1.0 (``confidence = 1.0 if width <= 0``,
+    and depth over a near-zero width otherwise). That is a full-confidence fade
+    anchored on a boundary drawn by three trades.
 
-    The control is the SAME sequence with the rebuilt profile aged past one
-    freshness window: it proposes. So the decline is the profile's maturity and
-    not the reset, the side flip, the retrace or the geometry.
+    Three arms, because the defect has two independent causes and the first
+    version of this test only closed one of them. The SECOND arm is the one the
+    2026-08-05 review found: three prints spread over 700 seconds clear the
+    elapsed floor while drawing exactly the same degenerate band, so an
+    elapsed-only gate lets the defect straight back through. That arm was this
+    test's positive control until the review showed the control was itself an
+    instance of what the test claims to stop.
+
+    The real control is arm three: the SAME sequence with the rebuilt profile
+    drawn by a full session's prints. It proposes. So the decline is the
+    profile's maturity and not the reset, the side flip, the retrace or the
+    geometry.
     """
-    before, young, rebuilt = await _fade_after_a_reset(span_seconds=120.0)
+    before, young, rebuilt = await _fade_after_a_reset(
+        rebuild_prints=3, rebuild_span_s=120.0,
+    )
 
     # Control 1: the trigger was working before the reset.
-    assert [c.scenario for c in before.candidates if c.scenario == "VALUE_EXCURSION_FADE"]
+    assert _fades(before)
     # Control 2: the rebuilt value area really is the degenerate shape.
     assert rebuilt["value_area_high"] - rebuilt["value_area_low"] <= 1.0
     assert young.status == "MENU_OK"
-    assert [c for c in young.candidates if c.scenario == "VALUE_EXCURSION_FADE"] == []
+    assert _fades(young) == []
 
-    _, mature, _ = await _fade_after_a_reset(span_seconds=700.0)
-    assert [c.scenario for c in mature.candidates if c.scenario == "VALUE_EXCURSION_FADE"] == [
-        "VALUE_EXCURSION_FADE"
-    ]
+    # Arm 2: the elapsed floor is satisfied and the band is still three prints.
+    _, aged, aged_rebuilt = await _fade_after_a_reset(
+        rebuild_prints=3, rebuild_span_s=700.0,
+    )
+    assert aged_rebuilt["value_area_high"] - aged_rebuilt["value_area_low"] <= 1.0
+    assert aged.status == "MENU_OK"
+    assert _fades(aged) == []
+
+    # Arm 3: a genuinely rebuilt session. This is the positive control.
+    _, mature, mature_rebuilt = await _fade_after_a_reset(
+        rebuild_prints=25, rebuild_span_s=6 * 3600,
+    )
+    width = mature_rebuilt["value_area_high"] - mature_rebuilt["value_area_low"]
+    assert width >= _es().entry_anchor_max_ticks * _es().tick
+    assert [c.scenario for c in _fades(mature)] == ["VALUE_EXCURSION_FADE"]

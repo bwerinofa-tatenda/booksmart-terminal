@@ -337,7 +337,9 @@ def test_extreme_from_the_other_sides_run_is_rejected_by_provenance() -> None:
 
     Mutation that must go red: drop the ``excursion_side`` guard.
     """
-    ctx = _ctx(live=5311.5, vah=5312.5, val=5312.0, extreme=5310.0, side="above")
+    # VAH is 8.0 above VAL rather than the 0.50 this fixture originally used, so
+    # the band clears the ES width floor (4.00) and cannot be what rejects here.
+    ctx = _ctx(live=5311.5, vah=5320.0, val=5312.0, extreme=5310.0, side="above")
     menu = C.build_construction_menu(ctx, NOW, _es())
 
     assert menu.status == "MENU_OK"
@@ -346,7 +348,7 @@ def test_extreme_from_the_other_sides_run_is_rejected_by_provenance() -> None:
     # Control: the identical geometry with a below-side run DOES propose, so the
     # rejection above is the provenance guard and not some other filter.
     ok = C.build_construction_menu(
-        _ctx(live=5311.5, vah=5312.5, val=5312.0, extreme=5310.0, side="below"),
+        _ctx(live=5311.5, vah=5320.0, val=5312.0, extreme=5310.0, side="below"),
         NOW, _es(),
     )
     cand = _fade(ok)[0]
@@ -623,7 +625,21 @@ def test_the_carried_extreme_pin_has_a_long_mirror_below_val() -> None:
     assert live < VAL and carried < VAL          # both legs still below value
     assert abs(carried - live) == _es().entry_live_tolerance_ticks * 0.25
 
-    menu = C.build_construction_menu(_ctx(live=live, extreme=carried), NOW, _es())
+    # Dark tick sources, like the SHORT leg above. Until 2026-08-05 this fixture
+    # supplied ``delta.last_price`` while its docstring called itself the
+    # dark-tick path, which is verbatim the defect the SHORT test was rewritten
+    # to remove: a fixture that never enters the branch it names.
+    # 4 ticks above a level zone of 5284.0 is 5285.0, resolved by leg 3 alone.
+    ctx = _ctx(
+        live=live, extreme=carried, tick_sources_dark=True,
+        extra={"heatmap_key_levels": [
+            {"price_zone": 5284.0, "distance_ticks": 4, "above_price": False},
+        ]},
+    )
+    assert "delta" not in ctx and "large_trades" not in ctx
+
+    menu = C.build_construction_menu(ctx, NOW, _es())
+    assert menu.live_reference == live      # control: leg 3 really did resolve it
     assert _fade(menu) == []
     assert [c for c in menu.offered if c.scenario == "VALUE_EXCURSION_FADE"] == []
 
@@ -653,13 +669,18 @@ def test_the_floor_is_the_product_row_not_an_es_constant(factory, product) -> No
         "ES": (2, 1, 0.25), "GC": (5, 2, 0.10), "NQ": (12, 4, 0.25),
     }[product]
 
+    # Wide enough to clear every product's width floor (NQ's is the widest at
+    # 15.00), so what this test varies is the retrace floor and nothing else.
+    wide = {"val": VAH - 20.0}
+
     short_of_floor = C.build_construction_menu(
-        _ctx(live=POKE_ABOVE, extreme=POKE_ABOVE + (floor - 1) * tick), NOW, params,
+        _ctx(live=POKE_ABOVE, extreme=POKE_ABOVE + (floor - 1) * tick, **wide),
+        NOW, params,
     )
     assert _fade(short_of_floor) == []
 
     at_floor = C.build_construction_menu(
-        _ctx(live=POKE_ABOVE, extreme=POKE_ABOVE + floor * tick), NOW, params,
+        _ctx(live=POKE_ABOVE, extreme=POKE_ABOVE + floor * tick, **wide), NOW, params,
     )
     cand = _fade(at_floor)[0]
     assert cand.anchor_price == pytest.approx(POKE_ABOVE + floor * tick)
@@ -888,16 +909,24 @@ def test_zero_width_value_area_does_not_blank_the_menu() -> None:
     """A razor-thin post-reset value area must not reach the :1253-1257 swallow.
 
     VAH == VAL makes the depth/width confidence a division by zero; the swallow
-    turns any raise into MENU_DATA_UNAVAILABLE — the exact empty-menu symptom
-    this source exists to remove.
+    turns any raise into MENU_DATA_UNAVAILABLE, which is the exact empty-menu
+    symptom this source exists to remove. That is what this test is for, and it
+    still holds: the menu comes back MENU_OK.
+
+    What changed on 2026-08-05 is the second assertion. This test used to assert
+    the zero-width band produced a fade at ``confidence == 1.0``, which is the
+    session-reset defect itself written down as expected behaviour: a
+    full-confidence signal off a boundary drawn by a handful of prints. The width
+    floor now declines it. Totality is unaffected, which is the distinction the
+    test was always about: propose NOTHING is not the same failure as return NO
+    MENU.
     """
     menu = C.build_construction_menu(
         _ctx(live=POKE_ABOVE, vah=5300.0, val=5300.0), NOW, _es()
     )
     assert menu.status == "MENU_OK"
     assert menu.status != "MENU_DATA_UNAVAILABLE"
-    cand = _fade(menu)[0]
-    assert cand.confidence == 1.0
+    assert _fade(menu) == []
 
 
 @pytest.mark.parametrize(
@@ -1008,3 +1037,184 @@ def test_the_maturity_gate_is_not_a_second_freshness_check_on_the_onset() -> Non
     assert [c.scenario for c in _fade(C.build_construction_menu(ctx, NOW, _es()))] == [
         C._VALUE_EXCURSION_FADE
     ]
+
+
+def test_the_span_is_measured_end_to_start_not_from_coverage_start_alone() -> None:
+    """The mutation the 2026-08-05 review found alive: ``started - ended`` to ``started``.
+
+    Both readings agree while the feed is live, because ``coverage_end`` is then
+    a second or two old and the span is just the age of ``coverage_start``. They
+    come apart the moment the feed stops. Here the session reopened, took prints
+    for 500 seconds and went dark 2,500 seconds ago: ``coverage_start`` is 3,000s
+    old so the mutant passes, while the profile it describes is 500 seconds wide
+    and is exactly the young boundary the gate exists to refuse.
+
+    Mutation that must go red: gate on ``started`` alone.
+    """
+    ctx = _ctx(
+        live=POKE_ABOVE,
+        coverage_start=(NOW - timedelta(seconds=3000)).isoformat(),
+        coverage_end=(NOW - timedelta(seconds=2500)).isoformat(),
+    )
+    menu = C.build_construction_menu(ctx, NOW, _es())
+    assert menu.status == "MENU_OK"
+    assert _fade(menu) == []
+
+
+# ── the settled profile's WIDTH (the elapsed floor is not enough, 2026-08-05) ─
+#
+# Elapsed span measures wall clock, not accumulation. The review probed three
+# prints 700 seconds apart through ``build_construction_menu``: the span floor
+# passed, the value area was 0.50 wide, and the fade came back at confidence 1.0
+# carrying a live ``required_stop``. Time alone cannot separate a settled
+# boundary from three trades that happen to be far apart.
+
+
+@pytest.mark.parametrize(
+    "factory, product, reach",
+    [(_es, "ES", 4.00), (_gc, "GC", 2.00), (_nq, "NQ", 15.00)],
+    ids=["ES", "GC", "NQ"],
+)
+def test_a_value_area_narrower_than_one_anchor_reach_proposes_nothing(
+    factory, product, reach,
+) -> None:
+    """The width floor, on all three rows, because ES alone cannot hold it.
+
+    ``entry_anchor_max_ticks * tick`` by hand from the LOCKED table: ES 16 x
+    0.25 = 4.00, GC 20 x 0.10 = 2.00, NQ 60 x 0.25 = 15.00. Three different
+    numbers, so a floor hardcoded from any one product dies on the other two.
+
+    The floor is this recipe's own working distance: the reach inside which
+    ``_select_recipe`` still treats an entry and its anchor as one excursion. A
+    band narrower than that is a point rather than a region, and "outside value"
+    against it is a statement about a handful of prints.
+
+    Mutation that must go red: any width floor that is not this product's own
+    row, and dropping the floor entirely.
+    """
+    params = factory()
+    assert params.entry_anchor_max_ticks * params.tick == pytest.approx(reach)
+
+    # One tick under the reach. Everything else is a healthy mature fade, so the
+    # width is the only thing that can decline it.
+    narrow = _ctx(
+        live=POKE_ABOVE,
+        vah=VAH,
+        val=VAH - reach + params.tick,
+        extreme=POKE_ABOVE + params.entry_live_tolerance_ticks * params.tick,
+    )
+    menu = C.build_construction_menu(narrow, NOW, params)
+    assert menu.status == "MENU_OK"
+    assert _fade(menu) == []
+
+    # Exactly at the reach: offered. The floor is a floor, not a strict margin.
+    at_reach = _ctx(
+        live=POKE_ABOVE,
+        vah=VAH,
+        val=VAH - reach,
+        extreme=POKE_ABOVE + params.entry_live_tolerance_ticks * params.tick,
+    )
+    offered = C.build_construction_menu(at_reach, NOW, params)
+    assert [c.scenario for c in _fade(offered)] == [C._VALUE_EXCURSION_FADE]
+
+
+def test_three_prints_far_apart_clear_the_span_floor_and_still_propose_nothing() -> None:
+    """The review's probe, kept as a regression pin in its own terms.
+
+    This is the exact context that survived the elapsed-only gate: a 0.50-wide
+    value area whose coverage span is 700 seconds. Under the span floor alone it
+    was OFFERED at ``confidence == 1.0`` carrying a live ``required_stop``, which
+    is the session-reset defect reappearing through the gate written to stop it.
+    """
+    ctx = _ctx(
+        live=5297.5,
+        vah=5297.0,
+        val=5296.5,
+        extreme=5298.5,
+        coverage_start=(NOW - timedelta(seconds=700)).isoformat(),
+        coverage_end=NOW.isoformat(),
+    )
+    menu = C.build_construction_menu(ctx, NOW, _es())
+    assert menu.status == "MENU_OK"
+    assert _fade(menu) == []
+
+    # Control: the identical context with the band opened to one anchor reach
+    # DOES propose, so what declines above is the width and not the geometry.
+    wide = C.build_construction_menu(
+        _ctx(
+            live=5297.5,
+            vah=5297.0,
+            val=5293.0,
+            extreme=5298.5,
+            coverage_start=(NOW - timedelta(seconds=700)).isoformat(),
+            coverage_end=NOW.isoformat(),
+        ),
+        NOW, _es(),
+    )
+    assert [c.scenario for c in _fade(wide)] == [C._VALUE_EXCURSION_FADE]
+
+
+def test_the_fades_required_stop_reaches_geometry_through_the_orchestrator_seam() -> None:
+    """The seam the sprint's whole live-risk argument rests on, actually traversed.
+
+    ``test_the_floor_reaches_the_emitted_stop_through_plan_trade_geometry`` names
+    ``orchestrator._recipe_stops`` as its reason for existing and then builds the
+    stop list by hand, so it pins the geometry half and leaves the half that
+    connects a fade to an emitted signal open. The 2026-08-05 review forced
+    ``_recipe_stops`` to iterate an empty sequence and the ENTIRE suite stayed
+    green: 5,195 passed. Nothing held the link.
+
+    ``_recipe_stops`` builds the menu itself from the ctx, so this drives the
+    real path: ctx in, ``build_construction_menu`` inside the orchestrator, out
+    to the tuple ``_apply_mechanical_geometry`` hands to ``plan_trade_geometry``.
+
+    It is called unbound because the method touches no instance state, and
+    constructing an ``AIOrchestrator`` would drag in providers this test has no
+    business starting.
+
+    The stamps are anchored on the REAL clock, not on this module's frozen
+    ``NOW``: ``_recipe_stops`` calls ``datetime.now(timezone.utc)`` itself, which
+    is the second thing this test discovered. A ctx built at a fixed ``NOW``
+    reaches the orchestrator as a stale excursion and yields ``()`` with the
+    totality guard swallowing nothing, so a version of this test written the
+    obvious way would have passed for no reason.
+
+    Mutations that must go red: ``_recipe_stops`` yielding nothing, and dropping
+    its ``c.direction == direction`` filter.
+    """
+    from booksmart.ai.orchestrator import AIOrchestrator
+
+    params = _es()
+    real_now = datetime.now(timezone.utc)
+    live_now = {
+        "onset": (real_now - timedelta(seconds=120)).isoformat(),
+        "coverage_start": (real_now - timedelta(hours=6)).isoformat(),
+        "coverage_end": (real_now - timedelta(seconds=1)).isoformat(),
+    }
+    ctx = _ctx(live=POKE_ABOVE, extreme=POKE_ABOVE + 0.50, **live_now)
+
+    short_stops = AIOrchestrator._recipe_stops(None, ctx, "SHORT", params)
+    assert 5302.75 in short_stops
+
+    # The direction filter is what stops a SHORT fade's stop landing on a LONG
+    # signal. An above-value excursion offers a SHORT and nothing else, so the
+    # opposite direction must come back with the fade's stop absent.
+    long_stops = AIOrchestrator._recipe_stops(None, ctx, "LONG", params)
+    assert 5302.75 not in long_stops
+
+    # End to end, on the same ctx: the number above IS the emitted stop.
+    plan = G.plan_trade_geometry(
+        direction="SHORT", entry=POKE_ABOVE, tier="LOW", params=params,
+        recipe_stops=list(short_stops),
+    )
+    assert plan is not None
+    assert plan.stop_source == G.STOP_SOURCE_RECIPE
+    assert plan.stop_loss == 5302.75
+
+    # And the width floor reaches it too: a degenerate band yields no recipe
+    # stop at this seam, which is what "the fade stops emitting" means upstream.
+    narrow = _ctx(
+        live=POKE_ABOVE, vah=5300.0, val=5299.0,
+        extreme=POKE_ABOVE + 0.50, **live_now,
+    )
+    assert AIOrchestrator._recipe_stops(None, narrow, "SHORT", params) == ()

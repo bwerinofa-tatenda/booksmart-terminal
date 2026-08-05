@@ -368,13 +368,45 @@ rarely and the ratio shows the floor makes rarer still. The successor option, so
 still changes H5 selection in 20.3% of contexts, down from 36.0%, and every change is to the fade.
 Sixty-one percent of those (1,491 of 2,441) replace NONE, which is genuinely additive: no recipe
 would have been selected at all. The other 950 (7.9% of all contexts) displace a recipe that would
-otherwise have been selected. Of all 2,441 changed selections, 1,232 also reach `recipe_status
-PASS`; the rest change which candidate H5 picked without that pick passing, so 7.9% is the ceiling
-on displacement, not the emitted rate. The mechanism is not the onset degeneracy the floor removed,
-it is that `_h5_select` ranks by distance from live and the excursion extreme is usually the nearest
-anchor on the outside-value side. That is the same distance doctrine ruling 3 accepted for
-`offered`, so it is ruled, but it is ruled on a measured 7.9% displacement ceiling rather than on
-the "shadow-only, additive" premise the build sheet claimed.
+otherwise have been selected.
+
+**7.9% is a loose ceiling, and quoting it alone hid the one class that strictly subtracts.** The
+2026-08-05 review made that point and the harness now carries three tighter counters, measured on
+the same corpus and the same seed:
+
+| | fixed arm | of all contexts |
+|---|---|---|
+| selection changed at all | 2,441 | 20.34% |
+| changed away from a real recipe (the loose ceiling) | 950 | 7.92% |
+| ... and the fade itself reaches `recipe_status PASS` | 470 | 3.92% |
+| ... and the displaced pick PASSed while the fade does NOT | 109 | 0.91% |
+| ... and both PASS, so it is a straight swap | 123 | 1.02% |
+
+3.9%, not 7.9%, is the rate at which a displaced recipe is replaced by a fade that actually reaches
+PASS. The 0.91% row is the one the earlier wording buried: in 109 contexts a recipe that *would*
+have PASSed is replaced by a fade that does not, which is the only class where the fade is strictly
+subtractive. It is small, it is now named, and it is the number to watch first if displacement ever
+has to be revisited.
+
+The mechanism is not the onset degeneracy the floor removed. `_select_recipe`
+(`construction.py:1685`) sorts on `abs(entry - c.anchor_price)` at `:1705-1711`, and the excursion
+extreme is usually the nearest anchor on the outside-value side. Note that is distance from the
+DECLARED ENTRY, not from live: they coincide here only because `fuzz_eviction._make_ctx` sets
+`entry_price = live`, so this corpus cannot tell the two apart. (H5 checks entry against live
+separately at `:1733-1735`.) An earlier version of this paragraph named `_h5_select` ranking "by
+distance from live"; both halves of that were wrong and the review corrected them.
+
+That is the same distance doctrine ruling 3 accepted for `offered`, so it is ruled, but it is ruled
+on a measured 3.9% displacement rate with a 0.91% subtractive tail, rather than on the
+"shadow-only, additive" premise the build sheet claimed.
+
+**The harness measured nothing between `14ecd44` and 2026-08-05, and the table above is the re-run.**
+`_make_ctx` published no `coverage_start` / `coverage_end`, so once the maturity gate landed it
+failed closed on every context and both arms reported zero fades. The corpus now carries a settled
+six-hour span, held CONSTANT so the maturity gates cannot confound what the harness is for, which is
+the retrace floor. Every previously published figure reproduces exactly against the current module
+(6,806 / 4,872 candidates, 2,239 / 1,232 selected, 174 / 112 evictions, 4,323 / 2,441 changes): the
+width floor does not touch this corpus, whose value area is 10.0 wide against an ES floor of 4.00.
 
 ## The session-reset defect: what it actually was, and the fix
 
@@ -428,23 +460,128 @@ the tick feed goes dark, which is 26 to 32% of ES/NQ slots and is the state this
 still serves through its heatmap leg. Pinned by
 `test_the_maturity_gate_is_not_a_second_freshness_check_on_the_onset`.
 
+### The elapsed floor alone did not close it. Second floor, on the WIDTH.
+
+The `14ecd44` review probed the shipped gate and refuted it on its own terms: **three prints 700
+seconds apart clear a 660-second span floor** and still draw a 0.50-wide value area, so the fade came
+back OFFERED at `confidence 1.0` carrying a live `required_stop`. Reproduced here before acting:
+
+```
+menu.status = MENU_OK
+  OFFERED conf=1.0 dir=SHORT anchor=5298.5 required_stop=5298.75
+```
+
+Elapsed wall clock is not accumulation, and the gate was written as though it were. Worse, this
+document's own positive control was an instance of the defect: the mature arm of
+`test_the_value_area_rebuilt_after_a_session_reset_proposes_nothing` fed exactly three prints over
+700 seconds and asserted the fade IS proposed. The test that was supposed to stop the defect
+asserted it as correct behaviour on its control arm.
+
+So a second floor: the value area must be at least `entry_anchor_max_ticks * tick` wide (ES 4.00,
+GC 2.00, NQ 15.00). That is the recipe's own working distance, the reach inside which
+`_select_recipe` still treats an entry and its anchor as one excursion. A band narrower than a single
+excursion is a point, not a region, and "outside value" against it is a statement about a handful of
+prints. A locked product row, so no new number was calibrated, and it sits well under a normal
+settled value area on all three products (an ES session of 25 evenly spread prints draws 8.5).
+
+The two floors answer different questions and neither subsumes the other. The span floor catches a
+band that has had no time; the width floor catches one that has had no participation. A violent
+reopen can clear the width floor in seconds, and a dark feed can clear the span floor on three
+prints.
+
 **Known consequence, stated not discovered later:** the fade cannot fire in the first eleven minutes
-after a session reset or after a reconnect wipes the profile (`main.py:5264` onward). That is a
+of a session, nor until the new value area has opened to the product's anchor reach. That is a
 deliberate cost, paid to stop full-confidence signals anchored on three prints.
 
-**Blast radius.** The gate lives inside the fade's own collector. `RECIPE_VP_EDGE`'s other producer,
-`VALUE_REJECT_CONFIRMED`, is flag-dead in all three containers, so the fade is the only live
-consumer of the settled value-area boundaries in construction and nothing else changes.
+**The paths that clear the profile, corrected.** The daily reset (`main.py:3949`), the contract roll
+(`main.py:2081`), and a Telegram-triggered bin resize (`main.py:2879` into `heatmap.py:348-349` into
+`tracker.set_bin_size`, which clears bins AND coverage mid-session). **A RECONNECT IS NOT ONE OF
+THEM.** This document and the source docstring both said the fade would go dark for eleven minutes
+after `reset_market_runtime_state` (`main.py:5264`); that function never touches `volume_profile`,
+and `heatmap.reset_session()` is `self._marker.reset_session()` only. The claimed cost was
+overstated and the citation was wrong. Both are now corrected.
 
-**Pins.** Red before green: seven tests written first and shown failing for the stated reason, then
-the gate. `test_a_value_area_younger_than_one_freshness_window_proposes_nothing` (659s declines,
-660s is offered), `test_unusable_coverage_proposes_nothing_and_never_blanks_the_menu` (six
-fail-closed shapes), the not-a-freshness-check control, and
-`test_the_value_area_rebuilt_after_a_session_reset_proposes_nothing`, which drives the whole
-boundary through the real tracker and engine with the mature-span arm as its positive control.
+One consequence of that correction is not yet ruled. Fault 1 was ruled correct on the grounds that
+"after a boundary there is no settled value area to fade to". That holds for the daily reset and the
+roll. It does NOT hold for the bin resize: the market's value area still exists there and only the
+tracker forgot it. The review also sharpened fault 1 generally: `_update_excursion_onset` immediately
+re-stamps a new onset against the new degenerate boundary, so the system re-arms rather than staying
+quiet. Both floors still fail closed over it, so nothing emits, but the fault-1 ruling is narrower
+than it was written. **Open, handed to the operator.**
 
-Mutation campaign, all five killed: gate removed, any positive span passes, age of `coverage_end`
-instead of the span, fails open on absent coverage, freshness halved.
+**Blast radius, and what these floors do NOT fix.** The gates live inside the fade's own collector.
+`RECIPE_VP_EDGE`'s other producer, `VALUE_REJECT_CONFIRMED`, is flag-dead in all three containers, so
+the fade is the only live construction consumer of the settled boundaries. But the degenerate
+boundary itself is still PUBLISHED: it becomes a Tier-C magnet in `_build_catalogue`
+(`construction.py:959-960`), so it remains a target suggestion for every other recipe, and it reaches
+the Telegram key-levels formatter (`main.py:301`), the prompt builder and the specialists.
+
+The producer already answers this question for the DEVELOPING value area and not for the settled one:
+`VolumeProfileConfig.developing_min_coverage_minutes = 30` (`indicators/volume_profile/config.py:25`)
+is enforced at `tracker.py:410` by returning None. That is a 30-minute floor against my 11, on the
+same physical quantity, in the place where publishing None would fail closed for every consumer at
+once (a path already pinned by `test_null_value_area_publishes_none_and_forgets_state`).
+
+**Not done here, and this is a recommendation, not a ruling.** Moving the floor to the producer
+changes what every consumer sees, `tracker.py` belongs to no sprint I hold, and the 30-versus-11
+magnitude is a calibration decision on live data I cannot read from this session. It is the correct
+long-term shape and the consumer-side floors are the layer that works today, which is the growth
+rule, not a stopgap. **Operator decision.**
+
+**Pins.** Red before green throughout. Span: `test_a_value_area_younger_than_one_freshness_window_proposes_nothing`
+(659s declines, 660s offered), `test_unusable_coverage_proposes_nothing_and_never_blanks_the_menu`
+(six fail-closed shapes), the not-a-freshness-check control, and
+`test_the_span_is_measured_end_to_start_not_from_coverage_start_alone`. Width:
+`test_a_value_area_narrower_than_one_anchor_reach_proposes_nothing` across ES/GC/NQ, and
+`test_three_prints_far_apart_clear_the_span_floor_and_still_propose_nothing`, which is the review's
+probe kept as a regression pin. Both, through the real tracker and engine:
+`test_the_value_area_rebuilt_after_a_session_reset_proposes_nothing`, now three arms, whose positive
+control is a genuinely rebuilt 25-print session rather than the three prints it used to be.
+
+`test_zero_width_value_area_does_not_blank_the_menu` changed meaning and it is worth saying why: it
+used to assert the zero-width band produced a fade at `confidence == 1.0`. That is the defect written
+down as expected behaviour. It now asserts the band produces nothing while the menu still comes back
+MENU_OK, which was always the distinction the test was about.
+
+**Mutation campaign, eight applied and eight killed** (`tests/signals` + `tests/ai`, baseline 84):
+span floor removed (8 red), span measured from `coverage_start` alone (1 red), width floor removed
+(7 red), width floor on the tolerance row instead of the reach row (6 red), width floor hardcoded to
+the ES reach (2 red), hardcoded to the NQ reach (24 red), `_recipe_stops` yielding nothing (1 red),
+`_recipe_stops` without its direction filter (1 red). The last three were all ALIVE when the reviews
+ran and are the reason this round exists.
+
+**Residuals from the review, recorded rather than acted on.**
+
+- The `14ecd44` commit message says "a restart is unaffected, since `seed_bar` records coverage from
+  the historical bar timestamps". `seed_bar` has **no production caller**, so that premise is false.
+  The conclusion happens to survive: startup replays raw trades through `on_trade`
+  (`tracker.py:88`), which records coverage the same way. Commit messages are immutable, so the
+  correction lives here. `seed_bar` looks like dead code; per the design principles it is mentioned,
+  not deleted, because it is not something this sprint put there.
+- The coverage span is a min/max over observed timestamps (`tracker.py:469-473`), so ONE glitched
+  future-dated print permanently opens the span floor for the session. The width floor is not
+  affected. Speculative, no observed instance, not fixed.
+- Under `FEED_MODE=synthetic` the fade is dark for the first eleven minutes because
+  `feeds/simulator/synthetic_feed.py:188` stamps wall clock. Replay is unaffected: the span is
+  `now`-independent, so clock skew and replay cancel exactly. Expected, not a defect.
+
+### The seam the sprint's risk argument rests on was never traversed
+
+The `b326a9c` review forced `orchestrator._recipe_stops` to iterate an empty sequence and the entire
+suite stayed green at 5,195 passed. The link that makes a fade's `required_stop` become the emitted
+stop of a live signal was argued in prose, measured in the harness, and tested nowhere;
+`test_the_floor_reaches_the_emitted_stop_through_plan_trade_geometry` names the seam in its docstring
+and then builds the stop list by hand.
+
+`test_the_fades_required_stop_reaches_geometry_through_the_orchestrator_seam` now drives it: ctx in,
+`build_construction_menu` inside the orchestrator, out to the tuple `_apply_mechanical_geometry`
+hands `plan_trade_geometry`. It also pins the direction filter, which is what stops a SHORT fade's
+stop landing on a LONG signal, and it confirms the width floor reaches that seam too.
+
+Writing it surfaced a second fact worth recording: `_recipe_stops` calls
+`datetime.now(timezone.utc)` itself, so a ctx built at the test module's frozen `NOW` arrives as a
+stale excursion and yields `()` with the totality guard swallowing nothing. A version of this test
+written the obvious way would have passed for no reason at all.
 
 ## Rulings 7 to 9: the items the operator delegated on 2026-08-05
 
