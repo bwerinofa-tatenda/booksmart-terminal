@@ -155,14 +155,10 @@
 >       than silent.
 >     - **Part 8.9's three hours STANDS**, with its provenance stated in the text, and is replaced
 >       when the day-type study returns a measured horizon.
-> 13. **THE LARGEST OPEN ITEM: C-083, the contract-roll contamination.** For four to five months of
->     each product's record the contract in our database was not the contract being traded (ESU6 and
->     NQU6 traded one to nine contracts a day before 2026-06-15; GCQ6 was the back month until
->     06-04). C-082 and C-078 were rebuilt the same day. **C-053's stop floors were not**, and they
->     set every stop in the manual: ES New York 17.75 published against 14.75 front month, NQ 119.50
->     against 97.00. C-023, C-036, C-055, C-058, C-059, C-081 and Part 3.3's hourly ranges are all
->     affected and unmeasured. **The error direction is safe** (stops too wide). The re-run is an
->     operator decision, filed under "Open against the operator" in the register.
+> 13. ~~**THE LARGEST OPEN ITEM: C-083, the contract-roll contamination.**~~ **PARTLY CLOSED
+>     2026-08-05, and the correction itself needed correcting. See the block below.** The stop floors
+>     and Part 3.3 are rebuilt and committed. **The largest open item is now the C-055 / C-056
+>     excursion rebuild.**
 > 14. **A data-integrity oddity in C-024, noticed and not chased:** the HIGH tier is written as
 >     "31.6% (13/6)", where the fraction cannot produce the percentage. The MEDIUM/LOW figures the
 >     manual actually relies on are unaffected, but the HIGH row should be re-read from
@@ -174,11 +170,80 @@
 > **Query gotcha worth keeping:** `percentile_cont` does **not** finish on `bbo_quotes` (2.5 GB
 > hypertable on the 9p bind mount): two attempts killed at 5 and 10 minutes. The same question as a
 > hash aggregate (`avg`, `count FILTER`) returns in **9.6 seconds**.
+>
+> ---
+>
+> ## 2026-08-05 (later): the stop floors and Part 3.3 rebuilt, and C-083's own arithmetic corrected
+>
+> `findings/stop-floors-rebuilt-2026-08-05.md`. Commits **`b04d549`** (floors) and **`9ba0d43`**
+> (Part 3.3), both path-scoped to `docs/trader-manual/`.
+>
+> **The history plant cannot give the missing months back, and that question is now closed.**
+> `ESM6`, `NQM6`, `GCJ6`, `GCG6` all return `rp_code 7`, reference data not available, in about
+> 0.2 seconds, while a live `ESU6` control returned 9,850 bars through the identical code path. So
+> research depth is capped at **the life of the contract now trading**, and truncating a study to
+> front month makes its sample **smaller, not better**. The only defence is to back-fill a contract
+> **before** it expires. ESU6 and NQU6 expire around 2026-09-18.
+>
+> **The verdict on the floors: they were not wrong, they were imprecise, and nobody said so.**
+> Rebuilt on front-month bars with the completeness gate the published method uses, and with a
+> session-clustered bootstrap band:
+>
+> | | session | published | rebuilt | 95% band | days |
+> |---|---|---|---|---|---|
+> | ES | New York | 17.75 | **15.50** | 13.25 to 18.25 | 31 |
+> | ES | outside | 9.00 | **8.50** | 7.75 to 9.50 | 37 |
+> | GC | New York | 11.80 | **11.60** | 10.50 to 13.20 | 31 |
+> | GC | outside | 11.30 | **11.10** | 10.30 to 12.10 | 41 |
+> | NQ | New York | 119.50 | **100.25** | 88.25 to 122.75 | 32 |
+> | NQ | outside | 65.00 | **63.50** | 57.75 to 69.12 | 40 |
+>
+> **All six published floors sit inside the rebuilt bands, so not one was refuted.** The defect was
+> printing "119.50" off 31 trading days. Every floor in the manual now carries a band and an
+> instruction to round up rather than down.
+>
+> **The correction recorded in item 13 above was itself wrong**, and that is the transferable part.
+> Its front-month floors (ES 14.75, NQ 97.00) were computed **without the completeness gate**, so it
+> claimed the published numbers were 20% and 23% too wide when the faithful answer is 13% and 16%
+> with the old values still inside the band. A correction filed in the same session as its discovery
+> got its own arithmetic wrong and read as more alarming than the truth. **Reproducing the old method
+> first** is what caught it: on pooled data it returned 17.63 / 11.80 / 11.30 / 119.00 / 64.75
+> against the published figures, proving the deltas were attributable to the front-month filter
+> alone.
+>
+> **Three things the rebuild found that the contamination pass had missed:**
+> - **`GCM6` is a perfectly good front month from 2026-03-23 to 05-26 and every gold study was
+>   throwing it away.** Gold's usable history is 18.7 weeks, not 8. GCQ6 took front on **05-27**, not
+>   the 06-04 first recorded.
+> - **Gold's floor is not a constant**: 30m New York by month runs 25.60 (Mar), 14.70, 12.05, 12.55,
+>   10.10 (Jul). Pooling all 18.7 weeks gives 13.20, which is not a better number but an older one,
+>   so all three products use a **matched 8-week window**.
+> - The published "slightly super-diffusive short end" **was the contamination**. Front-month scaling
+>   sits on the square root of time cleanly.
+>
+> **The front-month map now lives in the database**: `research.front_month` plus the
+> `research.fm_bars` view. Join it, do not re-derive a window.
+>
+> **Also fixed, and it was already false before any of this:** Part 3.5 claimed gold's hour-to-hour
+> spread was bigger than either index product's. On the manual's own published table it was the
+> smallest (GC 3.30 against ES 3.52 and NQ 3.83). The paragraph now argues the point that is actually
+> true and actually useful: gold's two **session** averages are nearly identical, so they give no
+> warning that its **hours** differ threefold.
+>
+> **Now the largest open item: C-055 and C-056.** Both carry do-not-quote banners in the register.
+> C-056 is arithmetic on the floors, and substituting only the new ones moves it from
+> ES 0.86R / GC 0.92R / NQ 0.83R to roughly **0.98 / 0.93 / 0.99**, which nearly erases the shortfall
+> the claim exists to describe. The rebuild needs `research.forward_paths` rebuilt on front-month
+> bars, which **shrinks ES and NQ and roughly doubles gold**.
+>
+> **Still contaminated and un-re-measured:** C-023, C-036, C-058, C-059, C-081. And **C-057**
+> (`README.md:72`, "Gold responds to 08:30 ET releases at 1.94× while ES manages 0.64×") was measured
+> on the same bars, is not re-measured, and is not yet flagged.
 
 
-**Updated:** 2026-08-05, after the v2 eleven-chapter review gate was run and its 21 findings applied.
-**Nothing is committed to git.** The operator runs concurrent sessions on one working tree, so
-commit path-scoped to `docs/trader-manual/` only.
+**Updated:** 2026-08-05, after the stop floors and the Part 3.3 hourly table were rebuilt on
+front-month data. The operator runs concurrent sessions on one working tree, so commit path-scoped
+to `docs/trader-manual/` only.
 
 ---
 
