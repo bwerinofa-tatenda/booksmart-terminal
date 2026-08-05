@@ -252,3 +252,112 @@ Not acted on, deliberately:
 Suite at the fixed state: **5190 passed, 27 skipped** (baseline 5185 at `351aa4d`). `ruff check src
 scripts tests` returns the 2 pre-existing I001 errors in `tests/ai/test_mech_candidate.py` and
 `tests/ai/test_mech_directive_wiring.py`, mech-sprint files this change does not touch.
+
+## Operator rulings, 2026-08-05 (second set): decisions 6 to 9
+
+All four taken as recommended.
+
+**Ruling 3, eviction (decision 6): ACCEPT, conditional.** A fade may evict a candidate from
+`offered`. `construction.py:1442-1452` sorts each direction by
+`(abs(anchor_price - live_reference), age_seconds, priority)` and keeps 3, so priority (VP_EDGE 3,
+S1 1, ABSORPTION_HELD 4) is only a tie-break and does not protect an S-tier confirmation from a
+nearer fade. The council measured 72 offered-set changes across 12,000 contexts and 1,230 selection
+changes across 24,000, all to the fade, but that was pre-fix, when the fade's distance from live was
+**zero** at onset and it sorted first by construction. Post-fix its distance is at least
+`entry_live_tolerance_ticks`, so it competes on the menu's own stated doctrine. The condition on this
+ruling: re-measure eviction and selection at the fixed state before the council. If eviction is
+still material, the successor option is sorting `offered` by `(priority, distance, age)`, which is a
+cross-cutting doctrine change owned jointly with the mech sprint, because `offered` is their consumer
+through `_recipe_stops`.
+
+**Ruling 4, the LOW risk budget (decision 7): LEAVE AS IS, and this fix is NOT an enforcement
+trigger.** Correction to the earlier framing in this document: all three profiles read
+`archetype_construction: shadow` (`config/profiles/gc.yaml:22`, `es-draft.yaml:25`,
+`nq-draft.yaml:25`), and `low_stop_too_wide` becomes an H11 FAIL only under `enforce_construction`
+(`emission.py:294`). So `cap_exceeded` is recorded telemetry today, not a decline, and the fade joins
+the 52 of 54 LOW signals that already breach (`geometry.py:30-40`, measured over the full signals
+history). Re-calibrating a real LOW risk budget stays queued and unowned by this sprint. Suppressing
+LOW fades was rejected: it removes a signal class on an uncalibrated basis, the same units error the
+cap itself already makes.
+
+**Ruling 5, the anchor-reach collision (decision 8): LEAVE PINNED, successor designed and queued.**
+The usable band after the floor is ES 2 to 16 ticks (0.5 to 4.0 points), GC 5 to 20 ($0.50 to
+$2.00), NQ 12 to 60 (3.0 to 15.0 points), and the unselectable state past it is absorbing, not
+transient. The designed successor is to split `anchor_price` from `stop_reference` for the fade:
+anchor becomes the VA boundary being faded back into, stop stays the excursion extreme. It invents no
+number, the boundary is already in the ctx, and it is arguably what Q1 was for, since Q1's purpose was
+the stop. It is deliberately NOT in this sprint: it re-opens a closed ruling and is a second
+behaviour change on the live stop path. Trigger to promote it: live telemetry showing fades that
+reach `offered` and then take `H5_NO_RECIPE`.
+
+**Ruling 6, sizing the firing-rate cost (decision 9): APPROVED, and then CORRECTED by the facts.**
+The recommendation was a history query over `booksmart_data.signal_attempts.decision_json`. Checked
+before writing it, and it cannot work:
+
+- `decision_json` carries `EmissionDecision.to_json` with a nested `construction` block
+  (`emission.py:199-217`), which holds `selected_recipe_id`, `selected_anchor`, `risk_ticks`,
+  `stop_boundary`, but **not** the entry or live price, so the retrace is not recoverable from an
+  attempt row alone.
+- More decisive: the fade is a NEW producer of `RECIPE_VP_EDGE` and is **not deployed**. The only
+  other producer is `VALUE_REJECT_CONFIRMED`, whose detector flag is unset in all three containers.
+  So the production history contains no fade at all and the query returns zero rows by construction.
+- `excursion_extreme` and `excursion_started_at` are likewise published only by this undeployed
+  build, so no excursion history exists either.
+
+What IS runnable pre-deploy: `volume_profile_snapshots` (migration 0009, written through
+`indicators/volume_profile/repository.py:69`) persists one row per `(date, instrument)` with
+`value_area_high`, `value_area_low`, `session_high`, `session_low`, and minute bars exist alongside
+it. That supports a reconstruction: per day, take the settled VA, walk the bars, and count how many
+slots sit within `entry_live_tolerance_ticks` of the running excursion extreme (declined by the new
+floor) versus further (offered). The approximation is that the live system's VA evolves intraday
+while the snapshot is settled and daily, so the number is directional, not exact. That is the only
+pre-deploy sizing available, and it needs the operator to run it.
+
+Consequence for item 4: `context_payload` capture being dark since 2026-07-30 14:50Z stops being
+only "blocks A4". It is now the prerequisite for measuring the guard forward, since no history can
+measure it backward.
+
+## Ruling 3's condition discharged: eviction and selection re-measured at the fixed state
+
+Harness: `scratchpad/fuzz_eviction.py`, 12,000 generated ES contexts, one corpus, two arms. The
+`prefix` arm loads a copy of `construction.py` with the two guard lines removed; the `fixed` arm
+loads the committed module. Within each arm every context is built twice, once with the fade source
+live and once with the three excursion keys stripped, so the difference between those two menus is
+the fade's own effect. Contexts carry all three candidate sources (level_reaction last_confirmation
+and tracked rows, absorption_at_levels rows, the fade) plus ranked heatmap targets, and selection is
+resolved through the real `assess_construction`.
+
+| | prefix (guard removed) | fixed (committed) | change |
+|---|---|---|---|
+| fade is a candidate | 6,806 (56.7%) | 4,872 (40.6%) | -28% |
+| fade reaches `offered` | 6,767 (56.4%) | 4,833 (40.3%) | -29% |
+| fade is SELECTED | 2,239 (18.7%) | 1,232 (10.3%) | -45% |
+| a candidate is EVICTED from `offered` | 174 (1.45%) | 112 (0.93%) | -36% |
+| H5 selection CHANGES because of the fade | 3,899 (32.5%) | 2,229 (18.6%) | -43% |
+
+Displaced from `offered` at the fixed state: ABSORPTION_HELD 36, ABSORPTION_BROKEN 32, S1 10, S2 7,
+S3 9, VALUE_REJECT 18.
+
+Selection changes at the fixed state, by what the fade replaced: NONE 1,491, ABSORPTION_BROKEN 240,
+ABSORPTION_HELD 233, S1 115, S3 88, S2 62. Every change is TO the fade, never away from it.
+
+**Reading, stated with its limits.** The absolute rates are corpus artifacts: the generator draws
+retrace from a discrete set weighted toward the small values the guard removes, which both inflates
+the fade's share and flatters the guard's effect. The **ratios between arms** are the trustworthy
+part, since both arms see the identical corpus. Cross-check that the harness is measuring what it
+claims: 28.6% of the retrace draws sit below the ES 2-tick floor, and 56.7% x (1 - 0.286) = 40.5%,
+which is the observed 40.6% fade-candidate rate at the fixed state.
+
+**Against ruling 3's own test, eviction is not material.** 0.93% of contexts, and 112 of 4,833
+contexts where the fade is offered (2.3%). The successor option, sorting `offered` by
+`(priority, distance, age)`, is NOT promoted.
+
+**Council MAJOR 2 is reduced, not retired, and this is the number the council should see.** The fade
+still changes H5 selection in 18.6% of contexts, down from 32.5%, and every change is to the fade.
+Two thirds of those (1,491 of 2,229) replace NONE, which is genuinely additive: no recipe would have
+been selected at all. The remaining third (738, i.e. 6.2% of all contexts) displaces a recipe that
+would otherwise have been selected. The mechanism is not the onset degeneracy the guard removed, it
+is that `_h5_select` ranks by distance from live and the excursion extreme is usually the nearest
+anchor on the outside-value side. That is the same distance doctrine ruling 3 accepted for
+`offered`, so it is ruled, but it is ruled on a 6.2% displacement rate rather than on the
+"shadow-only, additive" premise the build sheet claimed.
