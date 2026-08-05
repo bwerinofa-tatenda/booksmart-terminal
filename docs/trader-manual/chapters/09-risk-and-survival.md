@@ -189,10 +189,21 @@ already open and can lose together.
 taking another trade. If your per-trade risk is one unit and your cap is two, then two positions is
 your limit whatever the third setup looks like.
 
-**And count ES and NQ as one position, not two.** They move together closely enough that our own
-measurements treat three products as closer to two independent observations. Long both, or short both,
-and you do not have two trades with separate risk. You have one trade in double size, and it will be
-resolved by one move.
+**And count ES and NQ as one position, not two.** This has been measured on our own data and the
+result is stronger than the rule sounds. Take a trade on each, same direction, same moment, each with
+its own stop placed properly for its own product. **Both stops get hit 37% of the time. If the two
+were independent it would be 19%.** The two trades finish the same way, both winners or both losers,
+82% of the time.
+
+So long both, or short both, and you do not have two trades with separate risk. You have one trade in
+double size, and one move resolves it. The day the cap exists for is exactly the day this happens.
+
+**Gold is different, and it is not what most people expect.** Gold with either index lands in the
+middle: both stops hit about 26%, against 20% if they were unrelated. That is a lean rather than a
+strong result, and it is worth two warnings. Gold and the stock indices have been moving **in the
+same direction** more often than not, not opposite, so do not carry a story about gold being the safe
+haven into a sizing decision. And a gold trade next to an index trade is the diversification you
+actually have, while ES next to NQ is the diversification you only think you have.
 
 ---
 
@@ -313,8 +324,12 @@ thirteen minute median, and the feed reliability figure in 9.5.
 **Facts about how the exchange and our system operate:** the daily break, the Friday closure, the
 contract changeover, and the platform cautions in 9.7.
 
-**Measured, and carried into 9.4 from elsewhere in this manual:** that ES and NQ move together closely
-enough to count as one position. That is why the cap on total open risk treats them as one.
+**Measured on our own data, and the numbers are in 9.4:** that ES and NQ move together closely enough
+to count as one position, and that gold sits between the two extremes. The both-stopped rates of 37%
+against 19% expected, and 26% against 20% for gold with an index, come from trades resolved against
+their own stops over 39 trading days. The rule that follows from them is not measured, only the fact
+underneath it is: capping total open risk is convention, and treating ES and NQ as one position when
+you apply that cap is arithmetic.
 
 **Convention, not measured here:** the fixed fraction approach, the daily loss limit, the cap on total
 open risk, and the reasoning about judgement after losses. These are standard practice and this manual

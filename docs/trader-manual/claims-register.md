@@ -88,12 +88,12 @@ what the operator does without asserting why it works; `fact` is checkable refer
 ### C-001
 **Claim:** For XAU, large volume is 1000+ contracts on a 5-minute candle; big volume is 500+.
 **Kind:** claim
-**Class:** ASSERTED
-**Provenance:** OPERATOR
-**Source:** sources/cpc/24-confirmation-mom-large-vol.md
-**Testable:** YES. Bar-volume distribution for GC 5m over available history; check where 500 and 1000 actually sit
+**Class:** **TESTED 2026-08-05, and qualified**
+**Provenance:** OPERATOR, verified against OWN DATA
+**Source:** sources/cpc/24-confirmation-mom-large-vol.md. Test in findings/volume-thresholds-2026-08-05.md.
+**Testable:** DONE.
 **Cost:** LOW
-**Notes:** The only hard numbers the operator wrote himself in the CPC set. XAU-specific; no ES/NQ equivalent exists and one is needed. Note the source says "in numbers bars not large trade indicator": this is bar volume, not the large-trade tracker.
+**Notes:** The only hard numbers the operator wrote himself in the CPC set. **Both are well chosen across the day as a whole**: on 12,694 GC 5m bars, 500 sits at the 80th percentile (19.8% of bars at or above) and 1000 at roughly the 94th (6.3%). Judged by eye and they land on a coherent pair. **The qualification is the important half.** Split by hour, 500 selects **2.2%** of bars at 00:00 ET and **48.8%** at 10:00 ET, a 22x swing in what the same number means, so as an hour-by-hour test it is either silent or meaningless depending on when you look. The replacement is C-082's multiple. Note the source says "in numbers bars not large trade indicator": this is bar volume, not the large-trade tracker, and nothing here measures **trade size**, which several markers actually care about.
 
 ### C-002
 **Claim:** The strongest confirmation is Momentum + Large Volume + Delta together.
@@ -816,7 +816,7 @@ Directly qualifies how C-021 is applied intraday, and nothing more.
 **Source:** chapters/05-markers-and-what-they-mean-when.md, opening section; chapters/01-how-price-moves.md §1.10.
 **Testable:** Only through the markers it organises.
 **Cost:** n/a
-**Notes:** Registered 2026-08-05. It was **four** markers until this review; a volume-spike row was cut because no volume threshold for it exists anywhere in this manual, on any product (see the standing gap below). Of the three that remain, **one has been tested** (absorption, C-058, null) and two have not. No single test can settle the organising question itself, and the chapter no longer claims one could.
+**Notes:** Registered 2026-08-05. It was **four** markers until this review; a volume-spike row was cut because no volume threshold for it existed anywhere in this manual, on any product. **C-082 has since supplied the threshold, and the row stays cut on different and better grounds**: a volume spike on its own is not a mismatch between effort and result, it is effort with the result still unknown, and the "effort, no result" row already covers the case where the result fails to arrive. The chapter's warning that a mismatch only counts when the effort was heavy for the time of day now carries C-082's number instead of an admission of a gap. Of the three markers that remain, **one has been tested** (absorption, C-058, null) and two have not. No single test can settle the organising question itself, and the chapter no longer claims one could.
 
 ### C-066
 **Claim:** The size of the move that leaves a range is proportional to the work done inside it: a long wide range promises a larger move than a short narrow one.
@@ -941,12 +941,12 @@ Directly qualifies how C-021 is applied intraday, and nothing more.
 ### C-078
 **Claim:** Cap total open risk across all positions, and **count ES and NQ as one position** for that purpose.
 **Kind:** practice
-**Class:** ASSERTED
-**Provenance:** MODEL
-**Source:** chapters/09-risk-and-survival.md §9.4; chapters/08-getting-in-managing-getting-out.md §8.11 item 7.
-**Testable:** YES, trivially: realised correlation of ES and NQ returns at the horizons traded.
+**Class:** **TESTED 2026-08-05**
+**Provenance:** MODEL, now confirmed on OWN DATA
+**Source:** chapters/09-risk-and-survival.md §9.4; chapters/08-getting-in-managing-getting-out.md §8.11 item 7. Test in findings/es-nq-correlation-2026-08-05.md.
+**Testable:** DONE.
 **Cost:** LOW
-**Notes:** Registered 2026-08-05. **The correlation has not been measured on our data**, which is a cheap gap and should be closed early. The rule is stated conservatively in the meantime, because the error of treating them as one when they are two costs opportunity, while the error of treating them as two when they are one costs double the intended risk in the one situation the cap exists for.
+**Notes:** Registered 2026-08-05 as a conservative guess, **tested and confirmed the same day, and the guess was understated**. Return correlation is 0.90 to 0.92 at every window from 5 minutes to 3 hours (8,711 / 1,378 / 667 / 220 non-overlapping observations), so it does not decay at the horizons traded; NQ moves about 1.6x as far as ES. The decision-relevant measure is the joint trade outcome: on 2,098 paired readings over 39 sessions, with each product's own Part 8.3 floor as its stop, **both stops are hit 37.3% ±3.4 of the time against 19.3% under independence**, and the two trades end the same way 81.6% ±4.5 of the time. The gap is about nine times its own error band, which makes this one of the few results here where the effect dwarfs the uncertainty. **Gold against either index is still unmeasured**; do not extend the cap to gold on this evidence, and do not refuse to.
 
 ### C-079
 **Claim:** Risk a fixed fraction on every trade, and set in advance a second smaller fraction plus the drawdown level that switches you onto it, with a high-water mark governing restoration.
@@ -978,6 +978,16 @@ Directly qualifies how C-021 is applied intraday, and nothing more.
 **Cost:** MED
 **Notes:** Registered 2026-08-05. **This claim may not be quoted as evidence for anything**, for two stated reasons. First, it is **not pre-registered**: cell counts were inspected while sizing the study, which is the exact thing `marker-test-PREREGISTRATION-2026-08-04.md` exists to prevent. Second, it is **underpowered by the same factor that killed C-058**: 32 to 42 sessions per product where roughly 200 are needed, and the cell §8.9's exception turns on has 75 readings over 17 sessions. What it shows: on trades still open at three hours, the with-the-day contrast is +2.5, +1.2, −5.0 and −4.4 points across the four strata against bands of about ±17, leaning both ways; the gain from holding to six hours rather than closing is between −0.23R and +0.25R against bands of about ±0.37, in every cell. The large in-profit gap (76% against 23% on trending days) is reported but is **substantially mechanical**, since a trade in profit is nearer its target. **The rotational-day cells are the internal control** and they return 49.4% and 50.3% against a construction baseline of exactly 50%, confirming the pipeline does not manufacture structure. A defect caught during the build is recorded in the finding: New York noise floors applied to overnight anchors inflated the still-open-at-three-hours rate to 42.5% against C-055's 16-19%, and session-appropriate floors brought it to 6.6-9.0%.
 
+### C-082
+**Claim:** Heavy volume is **about twice the typical five minute bar for that hour of the day**, on all three products. A fixed contract count is not a threshold, it is a different test at every hour.
+**Kind:** claim
+**Class:** TESTED
+**Provenance:** OWN DATA, 8,961 ES / 12,694 GC / 9,127 NQ complete 5m bars, roughly five months per product ending 2026-08-05.
+**Source:** findings/volume-thresholds-2026-08-05.md. Replaces the gap admitted in chapters/05-markers-and-what-they-mean-when.md §5.1.
+**Testable:** DONE for the threshold. **NOT tested for usefulness**: nobody has shown that a bar at 2x its hour predicts anything.
+**Cost:** LOW
+**Notes:** Registered 2026-08-05. The busiest fifth of bars sits at **1.94x** the hour's median on ES, **1.97x** on GC and **1.93x** on NQ. Three products, independently, the same answer, which is why this belongs in the text as one sentence rather than three tables. Gold holds it across all 24 hours (1.69 to 2.40); ES and NQ hold it everywhere **except 09:00 and 16:00 ET**, both of which straddle a cash session boundary and are therefore two populations in one hour, not a distribution. The busiest one bar in sixteen is roughly 3.5x (GC, NQ) to 4.4x (ES) but is unstable hour to hour and is a guide, not a cut. **Read the class carefully:** this establishes what heavy *is*, not that heavy *matters*. Every marker resting on heavy volume is still untested against C-055, and C-058 is the warning about what happens when such a test is finally run.
+
 ---
 
 ## Standing gaps
@@ -986,8 +996,8 @@ Not claims, but things the register has established are missing and that the man
 
 - **No stop-distance basis exists, but we now have a measured floor.** The ATR/stop grid in `signal-lab-research-sprint.md` returned no recommendable cell. What C-023 adds is a hard lower bound, and **C-053 moves that bound to the timeframe the trade actually lives on**: a stop inside the median *30-minute* range is not a stop, it is a coin flip on noise. The 5-minute framing was too generous by roughly 2.5×. That is enough to write a rule the trader can use today: *the stop must sit outside the recent noise band, and if that kills the risk:reward, the trade is skipped rather than the stop shrunk*. Even though the optimal distance remains unmeasured.
 - **Whether the C-050 placeholder has ever executed is UNKNOWN.** The code path is verified (C-050); its *reachability on live data* is not. This is the one open question, and it cuts both ways: if it never fires, signals arrive with no stop; if it fires, they arrive with a stop nobody chose that passes an `R ≥ 1` check by construction. **The manual must be safe under both**, which is why Part 8 now tells the trader to place their own stop *and* to distrust one that arrives.
-- **No ES/NQ equivalent of C-001.** The only volume thresholds we have are XAU-specific. **This got worse on inspection, not better:** the review found the manual had no usable volume threshold for *any* product for the "unusually heavy trade" condition that several markers depend on, which is why the volume-spike row was cut from Part 5's mismatch table (C-065) and why Part 5.1 now admits the gap in the text instead of implying a threshold exists somewhere later.
-- **The realised correlation of ES and NQ has never been measured here**, and a risk rule depends on it (C-078). This is the cheapest open gap in the register and should be closed before any of the expensive ones.
+- ~~**No ES/NQ equivalent of C-001.**~~ **CLOSED 2026-08-05 by C-082.** The answer turned out not to be a second table of numbers but a multiple that is the same on all three products: heavy is about twice the typical bar for that hour. The gap as originally written was worse than stated, because no usable threshold existed for *any* product hour by hour, including gold; C-001's fixed numbers select 2.2% of bars in one hour and 48.8% in another. Part 5.1's admission of the gap and the volume-spike row cut from Part 5's mismatch table (C-065) can both now be rewritten. **What is still open is whether heavy volume predicts anything**, which is a different claim and belongs with the untested markers, not here.
+- ~~**The realised correlation of ES and NQ has never been measured here.**~~ **CLOSED 2026-08-05.** C-078 is now TESTED and the conservative rule was understated: both stops are hit 37.3% of the time against 19.3% under independence. **The successor gap is gold.** Gold against ES and gold against NQ have never been measured, and the same risk cap has no evidence either way for a three-product book.
 - **The time limit in §8.9 still has no measured horizon**, and C-081 explains why the study that was meant to supply one could not: history depth gives 32 to 42 sessions per product where roughly 200 are needed. This gap does not close by analysis. It closes when the bar history is deep enough, and the re-run must be **pre-registered**, with the day-type threshold fixed in advance rather than chosen by me as it was this time.
 - **The gamma-flip level has a computation and no reliability measurement** (C-075). We know how the number is produced and we do not know how often it is right about behaviour on these three products, which is precisely the question a trader would use it for. It is also the claim with the largest gap between how confident the mechanism sounds and how much has been checked.
 - **The operator journal layer is only partly harvested** (C-062). 183 screenshots are unread. Every practice claim sourced to it currently rests on thirteen days of gold on five minute bars.

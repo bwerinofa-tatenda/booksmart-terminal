@@ -51,8 +51,8 @@ A mismatch is not a direction. It tells you somebody is there. It does not tell 
 goes next, and Part 2 is what decides that.
 
 A mismatch only counts if the effort was genuinely heavy for the time of day. Light trade with no
-progress is not a mismatch. It is a quiet market. **And this manual cannot yet give you a number for
-that**, which is a real gap: see 5.1.
+progress is not a mismatch. It is a quiet market. **Heavy means about twice the typical five minute
+bar for that hour**, and 5.1 explains why the phrase "for that hour" is doing most of the work.
 
 **A mismatch means nothing at all around a scheduled release, at the open and at the close.** Size
 crosses at those moments because it has to, not because anybody has a view. 5.5 and 5.14 cover this.
@@ -76,12 +76,31 @@ signal.
 just pass through? A level with no business behind it is a line you drew. A sweep that took out
 nobody's position achieved nothing.
 
-**An honest gap in that second question.** This manual has reference figures for how far price
-normally moves and none at all for how much normally trades. There is no volume threshold here for
-any product, and the ones that exist elsewhere for gold have never been tested. So "is the volume
-heavy" is currently your own judgement against the last few comparable periods at the same hour on
-your own screen, and not a number this manual can hand you. Treat it as the weakest of these three
-questions until that changes.
+**How much is heavy.** **Heavy is about twice the typical five minute bar for that hour of the day.**
+This has been measured on all three products and the answer came back the same on each: ES 1.94
+times, gold 1.97 times, NQ 1.93 times. Twice the normal bar puts you in the busiest fifth of bars.
+Roughly three and a half times puts you in the busiest one in sixteen, though that upper figure moves
+around more and should be treated as a rough guide.
+
+**The words "for that hour" are the whole rule, and leaving them out is the common mistake.** A fixed
+number cannot work here. Five hundred contracts on a gold five minute bar is the busiest 2% of bars
+at midnight in New York and the busiest 49% at ten in the morning. The same number, the same product,
+and at one time of day it almost never happens while at another it describes half of everything. If
+you carry one threshold across the day, your marker is silent when you are trading quiet hours and
+meaningless when you are trading busy ones.
+
+You do not need a table for this. You need to know what a normal bar looks like at the hour you are
+trading, which ten minutes of watching gives you. If you want the actual numbers to check your eye
+against once, they are in 5.15.
+
+**Two exceptions, both on ES and NQ, both at a session boundary.** The hour containing 09:30 New York
+and the hour containing the 16:00 close are each two different markets stuck together in one hour, so
+there is no normal bar for them. Volume around the open is heavy because it is the open. That tells
+you nothing.
+
+**What this does not tell you.** It tells you what heavy is. It does not tell you that heavy matters.
+No marker in this chapter that depends on heavy volume has been shown to predict anything, and the
+end of this chapter explains what happened when two of them were finally tested.
 
 **What state am I in?** This determines whether the marker means continuation or reversal. It is the
 whole reason the rest of this chapter exists.
@@ -465,10 +484,64 @@ be worthless. The order matters: state first, then positioning, then markers. Ne
 
 ---
 
+## 5.15 Reference: what a normal five minute bar looks like
+
+You should not need this table while trading. The rule in 5.1 is a multiple, not a number, and the
+multiple is the same on all three products. Use this once, to check that your eye agrees with the
+data, and then go back to watching your screen.
+
+Contracts traded in five minutes, by hour, New York time. **Typical** is the middle bar of that hour.
+**Heavy** is the busiest fifth. **Very heavy** is the busiest one bar in sixteen. Measured over about
+five months on each product.
+
+| hour | ES typical | ES heavy | ES very heavy | GC typical | GC heavy | GC very heavy | NQ typical | NQ heavy | NQ very heavy |
+|---|---|---|---|---|---|---|---|---|---|
+| 00 | 466 | 713 | 1121 | 142 | 262 | 356 | 423 | 638 | 899 |
+| 01 | 573 | 926 | 1594 | 203 | 373 | 571 | 465 | 776 | 1070 |
+| 02 | 713 | 1120 | 1802 | 251 | 423 | 646 | 518 | 816 | 1251 |
+| 03 | 890 | 1437 | 2037 | 241 | 415 | 628 | 498 | 823 | 1272 |
+| 04 | 889 | 1556 | 2808 | 248 | 451 | 747 | 550 | 925 | 1567 |
+| 05 | 654 | 1132 | 1912 | 241 | 447 | 862 | 371 | 610 | 1016 |
+| 06 | 676 | 1143 | 2141 | 187 | 321 | 568 | 383 | 639 | 1080 |
+| 07 | 997 | 1654 | 2750 | 225 | 444 | 890 | 579 | 952 | 1390 |
+| 08 | 1596 | 2625 | 4277 | 363 | 794 | 1575 | 862 | 1440 | 2396 |
+| 09 | 3084 | *see note* | *see note* | 460 | 1104 | 2172 | 1242 | *see note* | *see note* |
+| 10 | 11482 | 20248 | 27888 | 472 | 1117 | 1834 | 3725 | 7785 | 10622 |
+| 11 | 8560 | 14294 | 18318 | 374 | 769 | 1248 | 3398 | 5343 | 6918 |
+| 12 | 6100 | 9759 | 13547 | 303 | 575 | 952 | 2677 | 4010 | 5293 |
+| 13 | 5784 | 8631 | 11661 | 239 | 532 | 1086 | 2283 | 3308 | 4448 |
+| 14 | 5994 | 8894 | 14915 | 198 | 376 | 852 | 2367 | 3398 | 5441 |
+| 15 | 8372 | 14428 | 26234 | 205 | 440 | 915 | 2952 | 5086 | 7569 |
+| 16 | 1636 | *see note* | *see note* | 113 | 233 | 476 | 736 | *see note* | *see note* |
+| 18 | 430 | 832 | 1366 | 125 | 265 | 506 | 454 | 744 | 1134 |
+| 19 | 378 | 718 | 1125 | 138 | 285 | 477 | 430 | 714 | 1073 |
+| 20 | 898 | 1426 | 2104 | 183 | 340 | 578 | 858 | 1265 | 1743 |
+| 21 | 729 | 1083 | 1526 | 288 | 557 | 995 | 656 | 951 | 1272 |
+| 22 | 568 | 894 | 1335 | 225 | 399 | 664 | 494 | 793 | 1077 |
+| 23 | 532 | 895 | 1345 | 170 | 315 | 489 | 452 | 760 | 1123 |
+
+**The note.** On ES and NQ, the 09:00 and 16:00 hours each contain a cash session boundary, so the
+hour is two different markets and no single figure describes it. There is no heavy threshold for
+those two hours, and volume there is heavy because of the clock rather than because of anything a
+participant decided. Gold does not have this problem at any hour.
+
+17:00 is missing because the market is closed.
+
+**Three things this table is not.** It is not a signal, it is a yardstick. It measures how much
+traded, not whether one participant traded it or two hundred did, which several markers in this
+chapter actually care about and which no number here answers. And it is history: a quiet month and a
+busy month sit inside the same figure, so treat it as an order of magnitude and not a line.
+
+---
+
 ## What is established and what is convention
 
 **Measured on our own data:** the normal-movement figures this chapter relies on for its size test,
-in Part 2.3.
+in Part 2.3, and the volume figures in 5.1 and 5.15. The volume result is worth stating precisely,
+because it is easy to claim too much from it. **What was measured is what heavy means**: twice the
+typical bar for that hour, the same multiple on all three products, and the fact that a fixed number
+means something different at every hour of the day. **What was not measured is whether heavy matters.**
+Not one marker in this chapter that depends on volume has been shown to predict anything.
 
 **Ours, from building the system:** the point in 5.13 about tools built from the same underlying
 numbers. This was found by examining how these measurements are constructed, and the finding is that
