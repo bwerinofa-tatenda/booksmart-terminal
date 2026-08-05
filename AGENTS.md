@@ -11,7 +11,7 @@ These apply to every session, not just one. They override any default that confl
 - **No autonomous bug fixes.** When a bug is found, do not silently patch it. Surface it: show the logs / errors / failing tests, explain *why* it happens (root cause), and let the operator decide the fix. This holds even when the fix looks trivial.
 - **Plan first.** Enter plan mode for any non-trivial task (3+ steps or architectural decisions). Write a spec to `tasks/todo.md` before implementation. If something goes sideways mid-task, STOP and re-plan — don't push through.
 - **Verify before done.** Never mark a task complete without proving it works. Run `python -m pytest tests -q` and `python -m ruff check src scripts tests`; show the output. Ask: "Would a staff engineer approve this?"
-- **Simplicity / minimal blast radius.** Each change touches only what's necessary. Find root causes; no temporary fixes. Senior-developer standards.
+- **Minimal blast radius.** Each change touches only what's necessary. Find root causes. Senior-developer standards. Simplicity and the stopgap rule now live in **Design principles** below, stated precisely.
 - **Subagents for breadth.** Offload research, exploration, and parallel analysis to subagents to keep the main context clean.
 - **Self-improvement log.** After any correction from the operator, record the pattern as a concrete rule in `tasks/lessons.md`. Review `tasks/lessons.md` at session start.
 - **Respect the STOP conditions** below — they take precedence over autonomous progress.
@@ -60,6 +60,39 @@ first place, which is how two green, reviewed tests here came to encode the very
 
 Exempt: investigation whose answer is a measurement rather than a crash (`diagnose` has its own branch
 for that), and changes with no behaviour to pin — copy, colour, pure layout.
+
+---
+
+## Design principles
+
+Adopted 2026-08-05. These are the BookSmart-bound form of the global design principles: where the
+two differ, this file wins. The STOP conditions outrank both.
+
+- **Replace, don't accumulate.** When you supersede a path, delete the superseded one in the same
+  change. Three things here are not obsolete paths, and removing them is a defect, not a cleanup:
+  pre-existing dead code you did not touch (mention it, don't delete it), the `alembic/versions/`
+  chain (it is how the live Timescale volume is rebuilt, so migrations accumulate by design), and
+  any `_enabled` flag or provider fallback that a decision-log entry deliberately put there. To
+  remove one of those, change the decision first.
+- **Simplest implementation that fully meets the current requirement.** No speculative abstraction,
+  configuration, or indirection. Unless the operator asks for design input: then give the options
+  and the tradeoffs, don't ship the minimum and call it simplicity.
+- **Grow in layers.** Start from the smallest version that works end to end, then add each
+  capability on top of something that already works. Never trade a working product for unfinished
+  complexity. A half-migrated state that emits nothing is worse than the path it replaced.
+- **Keep components modular and concerns separated.** A new concern gets its own module, not
+  another branch inside an existing one.
+- **Prefer established, well-maintained libraries** when they reduce complexity or improve
+  reliability; do not reimplement common functionality without a clear reason. The
+  no-second-Rithmic-path rule outranks this. Adding a package means a Docker image rebuild, so put
+  that in the plan rather than discovering it at deploy.
+- **Lean on the dependencies already here** before writing your own implementation or adding a
+  package. Do not assume a library lacks a capability without checking its documentation and its
+  types. This is "no claim without a command" applied to libraries.
+- **Decide architecture for the long term.** No stopgap that only works for now and is meant to be
+  replaced later. When a stopgap genuinely is the right call, it is a decision-log entry with an
+  owner and a removal trigger, not a default. The interim `GCQ6` front-month pin is the worked
+  example: defensible as a recorded decision, four days of GC darkness as a default.
 
 ---
 

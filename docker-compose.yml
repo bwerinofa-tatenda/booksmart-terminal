@@ -4,6 +4,26 @@ services:
     env_file: .env.prod
     environment:
       BOOKSMART_PROFILE: config/profiles/gc.yaml
+      # Mech sprint Phase 0 / Decision A (2026-08-04). 51ce0ab changed this flag's
+      # DEFAULT to False, which darkened the specialist cycles; the live loop gates
+      # on a specialist bias BEFORE build_context (main.py:5031-5046), so no bias
+      # meant every slot skipped and NOTHING emitted on any product from 2026-07-30
+      # 14:50Z. Phase 6 has now retired the specialists in code, so this flips to
+      # false (D21). SAFE ONLY in the same window as the image rebuild AND
+      # alembic migration 0028: on the 2026-07-31 image this line reproduces that
+      # outage exactly. main.py:2815 skips the otherwise-fatal specialist startup
+      # probe only when this is false AND AI_MECH_DIMENSIONS_ENABLED is true, so
+      # the two must move together. Reverse by setting this back to "true".
+      # Plan: docs/mech-sprint-implementation-plan.md
+      AI_SPECIALIST_ENABLED: "false"
+      # Contract pin (repointed 2026-08-03): GCQ6 hit delivery and its tape died
+      # (Aug 3: 47 bars/107 lots vs ~1,370 bars/80k+ lots mid-July). Volume rolled
+      # to GCZ6 (Dec): ~80k vol / 285k OI on Jul 31. NOT GCV6: October is a minor
+      # month; Rithmic's front-month flag (no liquidity gate, flagged GCV6 32d early
+      # on 07-23) stays untrusted. Keep pinning until the volume-crossover roll fix
+      # lands (docs/gc-roll-volume-crossover-plan-2026-07-23.md). GC-ONLY (would
+      # crash ES/NQ profile).
+      RITHMIC_CONTRACT_OVERRIDE: "GCZ6:COMEX"
       TELEGRAM_BOT_TOKEN: "${GC_TELEGRAM_BOT_TOKEN:?set GC_TELEGRAM_BOT_TOKEN in .env.prod}"
       GC_TELEGRAM_BOT_TOKEN: ""
       ES_TELEGRAM_BOT_TOKEN: ""
@@ -15,7 +35,7 @@ services:
       FEED_MODE: nats
       WS_HOST: 0.0.0.0
       # WS_AUTH_SECRET + WS_AUTH_PASSPHRASE_HASH arrive via env_file (.env.prod)
-      # ONLY — no ${} interpolation here: the scrypt hash contains $ segments that
+      # ONLY. No ${} interpolation here: the scrypt hash contains $ segments that
       # compose interpolation mangles. The server fail-closes (RuntimeError) if
       # WS_AUTH_ENABLED is true and either value is missing.
       WS_AUTH_ENABLED: "true"
@@ -38,6 +58,9 @@ services:
     env_file: .env.prod
     environment:
       BOOKSMART_PROFILE: config/profiles/es-draft.yaml
+      # Mech sprint D21: specialists retired. See the GC service above for the
+      # full rationale and the rebuild + migration 0028 precondition.
+      AI_SPECIALIST_ENABLED: "false"
       TELEGRAM_BOT_TOKEN: "${ES_TELEGRAM_BOT_TOKEN:?set ES_TELEGRAM_BOT_TOKEN in .env.prod}"
       GC_TELEGRAM_BOT_TOKEN: ""
       ES_TELEGRAM_BOT_TOKEN: ""
@@ -49,7 +72,7 @@ services:
       FEED_MODE: nats
       WS_HOST: 0.0.0.0
       # WS_AUTH_SECRET + WS_AUTH_PASSPHRASE_HASH arrive via env_file (.env.prod)
-      # ONLY — no ${} interpolation here: the scrypt hash contains $ segments that
+      # ONLY. No ${} interpolation here: the scrypt hash contains $ segments that
       # compose interpolation mangles. The server fail-closes (RuntimeError) if
       # WS_AUTH_ENABLED is true and either value is missing.
       WS_AUTH_ENABLED: "true"
@@ -72,6 +95,9 @@ services:
     env_file: .env.prod
     environment:
       BOOKSMART_PROFILE: config/profiles/nq-draft.yaml
+      # Mech sprint D21: specialists retired. See the GC service above for the
+      # full rationale and the rebuild + migration 0028 precondition.
+      AI_SPECIALIST_ENABLED: "false"
       TELEGRAM_BOT_TOKEN: "${NQ_TELEGRAM_BOT_TOKEN:?set NQ_TELEGRAM_BOT_TOKEN in .env.prod}"
       GC_TELEGRAM_BOT_TOKEN: ""
       ES_TELEGRAM_BOT_TOKEN: ""
@@ -83,7 +109,7 @@ services:
       FEED_MODE: nats
       WS_HOST: 0.0.0.0
       # WS_AUTH_SECRET + WS_AUTH_PASSPHRASE_HASH arrive via env_file (.env.prod)
-      # ONLY — no ${} interpolation here: the scrypt hash contains $ segments that
+      # ONLY. No ${} interpolation here: the scrypt hash contains $ segments that
       # compose interpolation mangles. The server fail-closes (RuntimeError) if
       # WS_AUTH_ENABLED is true and either value is missing.
       WS_AUTH_ENABLED: "true"
