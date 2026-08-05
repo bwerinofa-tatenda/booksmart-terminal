@@ -2664,7 +2664,9 @@ class AIOrchestrator:
             return None
         return result.content
 
-    def _build_mech_directive_safely(self, instrument, fusion, panel, ctx):
+    def _build_mech_directive_safely(
+        self, instrument, fusion, panel, ctx, *, ladder=None, now=None
+    ):
         """Build the mechanical directive for the bias cycle (Plan 3 §B.2). Best-effort.
 
         Returns the ``MechDirective``, or None when ``brief_mode == "llm"`` or on
@@ -2692,10 +2694,16 @@ class AIOrchestrator:
             from .mech_directive import SqueezeCarry, SynthParams, synthesize_directive
             from .mech_inputs import build_synth_inputs
 
-            try:
-                ladder = self.context.delta_tracker.get_regime_ladder(instrument)
-            except Exception:
-                ladder = {}
+            # ``ladder`` / ``now`` are the CYCLE's, when the cycle has them: the
+            # panel classification, this distillation and the event ages inside
+            # it must age against one instant, and the ladder must be one read
+            # (council #21). A direct caller that passes neither still gets the
+            # old self-service behaviour.
+            if ladder is None:
+                try:
+                    ladder = self.context.delta_tracker.get_regime_ladder(instrument)
+                except Exception:
+                    ladder = {}
             sw_source = self._brief_source if self._brief_source is not None else self
             sw_dir, _sw_minutes = sw_source._current_squeeze_watch()
             carry = (
@@ -2703,14 +2711,7 @@ class AIOrchestrator:
             )
             product = get_active_product()
             level_grid = getattr(self._specialist_runtime, "_level_grid", 2.0)
-            inputs = build_synth_inputs(
-                ctx,
-                fusion,
-                panel,
-                ladder,
-                product,
-                mech_findings=self._mech_dimensions_enabled,
-            )
+            inputs = build_synth_inputs(ctx, fusion, panel, ladder, product, now=now)
             params = SynthParams(tick_size=product.tick_size, level_grid=level_grid)
             return synthesize_directive(inputs, params, carry)
         except Exception:  # pragma: no cover — defensive; mech path never breaks the cycle
@@ -2776,7 +2777,14 @@ class AIOrchestrator:
                 exc_info=True,
             )
 
-    def _build_mech_panel(self, instrument: str, ctx: dict, cycle_id: str):
+    def _read_regime_ladder(self, instrument: str) -> dict:
+        """The cycle's ONE regime-ladder read. ``{}`` on any failure."""
+        try:
+            return self.context.delta_tracker.get_regime_ladder(instrument)
+        except Exception:
+            return {}
+
+    def _build_mech_panel(self, ctx: dict, cycle_id: str, *, ladder: dict, now):
         """A ``SpecialistPanel`` classified from ctx, with no LLM call (Phase 5).
 
         Uses ``classify_panel_findings``, NOT ``classify_all``: the panel contract
@@ -2787,15 +2795,15 @@ class AIOrchestrator:
         no paid call was made, and every DEFER lands in ``no_call_keys``. The
         Phase 7 gauges read those, so inventing a call count here would forge the
         very measurement the sprint closes against.
+
+        ``ladder`` and ``now`` come from the cycle rather than being read here, so
+        this panel, the directive distilled from it and the parity line all
+        describe the same instant (council #21).
         """
         from .mech_dimensions import classify_panel_findings
         from .specialists.runtime import SpecialistPanel
 
-        try:
-            ladder = self.context.delta_tracker.get_regime_ladder(instrument)
-        except Exception:
-            ladder = {}
-        findings = classify_panel_findings(ctx, ladder, datetime.now(timezone.utc))
+        findings = classify_panel_findings(ctx, ladder, now)
         return SpecialistPanel(
             findings=findings,
             generated_at=time.time(),
@@ -2805,6 +2813,40 @@ class AIOrchestrator:
             no_call_keys=tuple(k for k, f in findings.items() if f.degraded),
             latency_by_key={},
         )
+
+    def _apply_mech_dimensions(self, panel, ctx: dict, *, ladder: dict, now):
+        """Return the panel the directive is built from, and log the parity line.
+
+        Council #4. The Phase 4a swap happened inside ``build_synth_inputs``,
+        which meant it only reached ``findings``: ``dominant_side``, the long/short
+        dimension counts and the flow vote all came from ``fuse_panel(panel)`` and
+        so stayed the LLM's. Conviction is derived from those counts, so the tier
+        a "mechanical" directive was emitted at could be — and on a divergent
+        cycle would be — an LLM's verdict. Swapping the PANEL, before fusion, is
+        what makes the swap the all-or-nothing thing its docstring always claimed.
+
+        Returns ``panel`` unchanged when the switch is off. When it is on and the
+        panel was already built mechanically (Phase 5, specialists off) the
+        classification is not re-run — that panel IS the mech findings, and
+        re-running would compare it against itself and print the result under an
+        ``llm|mech`` header (council #10).
+        """
+        if not self._mech_dimensions_enabled:
+            return panel
+        if not getattr(panel, "invoked_keys", ()):
+            # No paid call was made for this panel, so no LLM authored it: it is
+            # already the mechanical one (or an empty/failed panel, which a
+            # re-classification would not improve).
+            return panel
+
+        from dataclasses import replace as _replace
+
+        from .mech_dimensions import classify_panel_findings
+        from .mech_inputs import log_findings_parity
+
+        mech_findings = classify_panel_findings(ctx, ladder, now)
+        log_findings_parity(panel.findings, mech_findings)
+        return _replace(panel, findings=mech_findings)
 
     async def _build_specialist_bias_cycle(
         self,
@@ -2853,6 +2895,12 @@ class AIOrchestrator:
             logger.exception("%s: context build failed", log_scope)
             return None
 
+        # The cycle's clock and its ONE ladder read — shared by the panel
+        # classification, the mech-dimensions swap and the distiller, so every
+        # part of this directive describes the same instant (council #21).
+        cycle_now = datetime.now(timezone.utc)
+        ladder = self._read_regime_ladder(instrument)
+
         panel_start = time.perf_counter()
         if specialists_enabled:
             try:
@@ -2863,7 +2911,7 @@ class AIOrchestrator:
             panel_provider = getattr(self._specialist_runtime, "_provider", None)
             panel_model = getattr(self._specialist_runtime, "_model", None)
         else:
-            panel = self._build_mech_panel(instrument, ctx, cycle_id)
+            panel = self._build_mech_panel(ctx, cycle_id, ladder=ladder, now=cycle_now)
             panel_provider, panel_model = "mech", "mech-dimensions-v1"
         panel_latency_ms = _elapsed_ms(panel_start)
         degraded_count = sum(1 for f in panel.findings.values() if f.degraded)
@@ -2887,8 +2935,19 @@ class AIOrchestrator:
             )
             return None
 
+        # Phase 4a, corrected: swap the PANEL, not just the distiller's findings.
+        # Placed AFTER the findings write on purpose — that row is the record of
+        # what the LLM panel said, and swapping first would overwrite the only
+        # copy of it. Everything downstream of here (fusion, the rendered block,
+        # the directive) reads the effective panel; the accounting above
+        # (call_count / degraded_count / latency) stays with the panel that was
+        # actually generated, because it describes what that generation COST.
+        effective_panel = self._apply_mech_dimensions(
+            panel, ctx, ladder=ladder, now=cycle_now
+        )
+
         fusion = fuse_panel(
-            panel,
+            effective_panel,
             emerging_enabled=self._flow_emerging_enabled,
             emerging_counts_lone_leg=self._flow_emerging_counts_lone_leg,
             level_grid=getattr(self._specialist_runtime, "_level_grid", 2.0),
@@ -2921,12 +2980,15 @@ class AIOrchestrator:
             except Exception:  # pragma: no cover — gauges never break the loop
                 logger.debug("specialist_shadow: gauge publish failed", exc_info=True)
 
-        panel_block = render_panel_block(fusion, panel)
+        # Both read the EFFECTIVE panel: the block must state the findings the
+        # fusion header above it was computed from, and the directive must vote
+        # on the same six.
+        panel_block = render_panel_block(fusion, effective_panel)
         # Plan 3 §B.2: build the mechanical directive from the same fusion/panel/
         # ctx/ladder BEFORE the brief call (shadow-inert at Commit B — diffed only,
         # never overridden). None in llm mode / on any failure.
         mech_directive = self._build_mech_directive_safely(
-            instrument, fusion, panel, ctx
+            instrument, fusion, effective_panel, ctx, ladder=ladder, now=cycle_now
         )
         shadow_brief_text = ""
         shadow_parsed = None
@@ -3192,6 +3254,11 @@ class AIOrchestrator:
             logger.exception("specialist_shadow: context build failed")
             return None
 
+        # One clock and one ladder read for the cycle (council #21) — see the
+        # live cycle for the reasoning.
+        cycle_now = datetime.now(timezone.utc)
+        ladder = self._read_regime_ladder(instrument)
+
         # 2. Panel fan-out + findings persistence (6a).
         panel_start = time.perf_counter()
         try:
@@ -3228,11 +3295,22 @@ class AIOrchestrator:
             )
             return None
 
+        # Phase 4a, corrected (council #4): the mech-dimensions swap happens at
+        # the PANEL, after the findings write (which keeps the LLM row) and
+        # before fusion, so ``dominant_side`` / the dimension counts / the flow
+        # vote come from the same six findings the directive votes on. The
+        # accounting above stays with the generated panel — it is what that
+        # generation cost. ``replace`` preserves ``panel_id``, so lineage joins
+        # are unaffected.
+        effective_panel = self._apply_mech_dimensions(
+            panel, ctx, ladder=ladder, now=cycle_now
+        )
+
         # 3. Fuse → persist the fusion panel (6b). On a persistence failure (-1) the
         # fusion parent is missing, so ABORT before generating a brief/signals that
         # would orphan against it.
         fusion = fuse_panel(
-            panel,
+            effective_panel,
             emerging_enabled=self._flow_emerging_enabled,
             emerging_counts_lone_leg=self._flow_emerging_counts_lone_leg,
             level_grid=getattr(self._specialist_runtime, "_level_grid", 2.0),
@@ -3266,13 +3344,14 @@ class AIOrchestrator:
             except Exception:  # pragma: no cover — gauges never break the loop
                 logger.debug("specialist_shadow: gauge publish failed", exc_info=True)
 
-        # 4. Render the fused panel block.
-        panel_block = render_panel_block(fusion, panel)
+        # 4. Render the fused panel block (the EFFECTIVE panel — the block must
+        # state the findings its own fusion header was computed from).
+        panel_block = render_panel_block(fusion, effective_panel)
 
         # Plan 3 §B.2: build the mechanical directive BEFORE the brief call
         # (shadow-inert at Commit B — diffed only). None in llm mode / on failure.
         mech_directive = self._build_mech_directive_safely(
-            instrument, fusion, panel, ctx
+            instrument, fusion, effective_panel, ctx, ladder=ladder, now=cycle_now
         )
 
         # 5. FUSED shadow brief + directive validation (6c).

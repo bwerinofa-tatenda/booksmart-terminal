@@ -33,6 +33,7 @@ from booksmart.ai.specialists.fusion import fuse_panel
 from booksmart.ai.specialists.registry import SPECIALISTS
 from booksmart.ai.specialists.runtime import SpecialistPanel
 from booksmart.core.booksmart_data_models import (
+    StagingFusionPanelModel,
     StagingMarketBriefModel,
     StagingMechDirectiveModel,
 )
@@ -170,10 +171,13 @@ def _staging_binding() -> SignalRepoBinding:
     )
 
 
-def _specialist(brief_mode: str, dims: int) -> AIOrchestrator:
+def _specialist(
+    brief_mode: str, dims: int, *, mech_dimensions_enabled: bool = False
+) -> AIOrchestrator:
     providers = ProviderManager(default="deepseek")
     providers.register("deepseek", _ScriptedProvider(dims))
     return AIOrchestrator(
+        mech_dimensions_enabled=mech_dimensions_enabled,
         provider_manager=providers,
         context_engine=_StubContext(),
         prompt_builder=_StubPrompt(),
@@ -220,6 +224,13 @@ async def _mech_rows(bd):
     async with bd.get_bd_session() as db:
         return (
             await db.execute(select(StagingMechDirectiveModel))
+        ).scalars().all()
+
+
+async def _fusion_rows(bd):
+    async with bd.get_bd_session() as db:
+        return (
+            await db.execute(select(StagingFusionPanelModel))
         ).scalars().all()
 
 
@@ -522,61 +533,153 @@ class _Prod:
 _VP_ONLY_CTX = {"volume_profile": {}}
 
 
-def test_the_switch_off_keeps_the_llm_findings():
-    """Default ⇒ the panel's findings vote; the classifications are computed but unused."""
-    panel = _fixed_panel()
-    si = build_synth_inputs(_VP_ONLY_CTX, fuse_panel(panel), panel, None, _Prod())
+def _swapper(*, enabled: bool = True) -> AIOrchestrator:
+    """An orchestrator whose only interesting property is the dimensions switch."""
+    providers = ProviderManager(default="deepseek")
+    providers.register("deepseek", _ScriptedProvider(0))
+    return AIOrchestrator(
+        provider_manager=providers,
+        context_engine=_StubContext(),
+        prompt_builder=_StubPrompt(),
+        event_bus=EventBus(),
+        micro_provider="deepseek",
+        micro_model="deepseek-v4-pro",
+        mech_dimensions_enabled=enabled,
+    )
 
-    assert set(si.findings) == set(panel.findings)
-    vp = si.findings["volume_profile"]
+
+_NOW = datetime(2026, 8, 4, 12, 0, tzinfo=timezone.utc)
+
+
+def test_the_switch_off_keeps_the_llm_findings():
+    """Default ⇒ the panel is handed on untouched."""
+    panel = _fixed_panel()
+    effective = _swapper(enabled=False)._apply_mech_dimensions(
+        panel, _VP_ONLY_CTX, ladder={}, now=_NOW
+    )
+
+    assert effective is panel
+    vp = effective.findings["volume_profile"]
     assert vp.state == "BALANCE"
     # The tell: the LLM finding is a DETERMINED balance, the classifier's is a
     # DEFER. Same state, opposite meaning — only ``degraded`` separates them.
     assert vp.degraded is False
-    assert vp is panel.findings["volume_profile"]
 
 
 def test_the_switch_on_votes_on_the_classifications_not_the_panel():
     panel = _fixed_panel()
-    si = build_synth_inputs(
-        _VP_ONLY_CTX, fuse_panel(panel), panel, None, _Prod(), mech_findings=True
+    effective = _swapper()._apply_mech_dimensions(
+        panel, _VP_ONLY_CTX, ladder={}, now=_NOW
     )
 
-    vp = si.findings["volume_profile"]
+    vp = effective.findings["volume_profile"]
     assert vp.state == "BALANCE"  # identical STATE to the panel's …
     assert vp.degraded is True  # … but it is the classifier's DEFER, not the LLM's
     assert vp is not panel.findings["volume_profile"]
 
 
 def test_the_swap_is_all_or_nothing():
-    """A key the classifiers skip is ABSENT — it must not fall back to the panel.
+    """No LLM finding survives the swap — not one key falls back to the panel.
 
     Mixing the two sources inside one directive would make its ``rules_fired``
     un-attributable to either, so the five dimensions with no ctx input this
-    cycle drop out rather than silently keeping their LLM opinion.
+    cycle become typed DEFERs rather than silently keeping their LLM opinion.
+    (A typed DEFER and an absent key fuse identically — ``_bias_sign`` returns 0
+    for both — so this is the panel contract's shape, not a change of vote.)
     """
     panel = _fixed_panel()
-    si = build_synth_inputs(
-        _VP_ONLY_CTX, fuse_panel(panel), panel, None, _Prod(), mech_findings=True
+    effective = _swapper()._apply_mech_dimensions(
+        panel, _VP_ONLY_CTX, ladder={}, now=_NOW
     )
 
-    assert set(si.findings) == {"volume_profile"}
-    assert len(panel.findings) > 1  # the panel really did offer the others
+    assert set(effective.findings) == set(panel.findings), "the panel contract is all six"
+    survivors = [
+        k for k, f in effective.findings.items() if f is panel.findings.get(k)
+    ]
+    assert survivors == []
 
 
-def test_a_raising_classifier_is_dropped_not_propagated(monkeypatch):
-    """The B.1 totality contract survives a broken classifier (never breaks the cycle)."""
+def test_the_swap_reaches_the_fusion_not_only_the_findings():
+    """Council #4 — the defect this fix exists for.
+
+    The swap used to happen inside ``build_synth_inputs``, which took its
+    ``findings`` from the classifiers but ``dominant_side`` / ``long_dims`` /
+    ``short_dims`` / the flow vote from ``fuse_panel(panel)`` — the LLM panel.
+    Conviction is derived from those dimension counts, so a directive built
+    "mechanically" could be emitted at a tier the LLM decided.
+
+    The all-LONG fixture fuses to a confident LONG; the same ctx classifies to
+    six DEFERs, which fuse to nothing. If the swap reaches the fusion, the two
+    cannot agree.
+    """
+    panel = _fixed_panel()
+    llm_fusion = fuse_panel(panel)
+    assert llm_fusion.dominant_side == "LONG" and llm_fusion.dimensions_aligned >= 1
+
+    effective = _swapper()._apply_mech_dimensions(
+        panel, _VP_ONLY_CTX, ladder={}, now=_NOW
+    )
+    mech_fusion = fuse_panel(effective)
+
+    assert mech_fusion.dominant_side != "LONG"
+    assert mech_fusion.dimensions_aligned == 0
+
+    # ...and the distiller reports the fusion it was handed, from the same panel.
+    si = build_synth_inputs(_VP_ONLY_CTX, mech_fusion, effective, None, _Prod())
+    assert si.dominant_side == mech_fusion.dominant_side
+    assert si.long_dims == mech_fusion.long_dimensions_aligned
+    assert set(si.findings) == set(effective.findings)
+
+
+def test_an_already_mechanical_panel_is_not_reclassified():
+    """Council #10 — Phase 5's panel IS the classifications.
+
+    Re-running them would compare mech against mech and print the diff under an
+    ``llm|mech`` header. ``invoked_keys`` is the discriminator: no paid call was
+    made, so no LLM authored this panel.
+    """
+    o = _swapper()
+    mech_panel = o._build_mech_panel(_VP_ONLY_CTX, "cycle-1", ladder={}, now=_NOW)
+    assert mech_panel.invoked_keys == ()
+
+    assert o._apply_mech_dimensions(mech_panel, _VP_ONLY_CTX, ladder={}, now=_NOW) is (
+        mech_panel
+    )
+
+
+def test_the_swap_preserves_the_panel_id():
+    """Lineage joins (findings → fusion → brief → signal) key on ``panel_id``."""
+    panel = _fixed_panel()
+    effective = _swapper()._apply_mech_dimensions(
+        panel, _VP_ONLY_CTX, ladder={}, now=_NOW
+    )
+    assert effective.panel_id == panel.panel_id == "fixed-panel-uuid"
+
+
+def test_a_raising_classifier_degrades_that_key_and_keeps_the_cycle():
+    """The B.1 totality contract survives a broken classifier (never breaks the cycle).
+
+    ``classify_panel_findings`` widens a raising classifier to a typed DEFER
+    rather than dropping the key, because fusion and persistence both count over
+    the dict and a missing key would silently shrink the panel.
+    """
+    import pytest as _pytest
+
+    monkeypatch = _pytest.MonkeyPatch()
 
     def _boom(ctx, ladder=None, now=None):
         raise RuntimeError("classifier exploded")
 
     monkeypatch.setitem(mech_dimensions.CLASSIFIERS, "volume_profile", _boom)
+    try:
+        effective = _swapper()._apply_mech_dimensions(
+            _fixed_panel(), _VP_ONLY_CTX, ladder={}, now=_NOW
+        )
+    finally:
+        monkeypatch.undo()
 
-    panel = _fixed_panel()
-    si = build_synth_inputs(
-        _VP_ONLY_CTX, fuse_panel(panel), panel, None, _Prod(), mech_findings=True
-    )
-    assert si.findings == {}  # dropped, not raised
+    assert set(effective.findings) == set(SPECIALISTS)
+    assert effective.findings["volume_profile"].degraded is True
 
 
 def test_parity_scores_state_and_degraded_as_a_pair(caplog):
@@ -592,10 +695,70 @@ def test_parity_scores_state_and_degraded_as_a_pair(caplog):
     assert panel.findings["volume_profile"].state == mech["volume_profile"].state
 
     with caplog.at_level("INFO", logger="booksmart.ai.mech_inputs"):
-        mech_inputs._log_findings_parity(dict(panel.findings), mech)
+        mech_inputs.log_findings_parity(dict(panel.findings), mech)
 
     line = next(r.getMessage() for r in caplog.records if "mech-findings parity" in r.getMessage())
     # 0/6: volume_profile disagrees on ``degraded`` despite the identical STATE,
     # and the other five are present-vs-absent.
     assert "parity 0/6" in line
     assert "volume_profile=BALANCE|BALANCE* X" in line
+
+
+def test_the_parity_line_is_logged_by_the_swap_not_by_the_distiller(caplog):
+    """The comparison must be emitted where BOTH sides exist.
+
+    Inside the distiller it was emitted on every call including the ones with no
+    LLM panel; here it is emitted exactly when a swap actually replaces one.
+    """
+    panel = _fixed_panel()
+    o = _swapper()
+
+    with caplog.at_level("INFO", logger="booksmart.ai.mech_inputs"):
+        o._apply_mech_dimensions(panel, _VP_ONLY_CTX, ladder={}, now=_NOW)
+    assert any("mech-findings parity" in r.getMessage() for r in caplog.records)
+
+    caplog.clear()
+    with caplog.at_level("INFO", logger="booksmart.ai.mech_inputs"):
+        build_synth_inputs(_VP_ONLY_CTX, fuse_panel(panel), panel, None, _Prod())
+    assert not any("mech-findings parity" in r.getMessage() for r in caplog.records)
+
+
+async def test_the_swap_reaches_the_persisted_fusion_and_directive(_init_bd):
+    """F12 — the wiring, end to end through the live bias cycle.
+
+    Every test above calls ``_apply_mech_dimensions`` directly, which proves the
+    helper and nothing about whether the cycle uses it. This runs the real cycle
+    twice in ``mech`` mode with only the switch differing, and reads what was
+    PERSISTED: the fusion row (council #4's half — ``dominant_side`` and the
+    dimension scores) and the directive row (the findings half — ``rules_fired``
+    is a predicate over the six findings).
+
+    ``mech`` mode for both, deliberately. In ``shadow`` the brain's scripted
+    ``dimensions_aligned`` is validated against the code count, so the swap makes
+    the cycle reject its own brief and return None — a real behaviour, but it
+    would make this comparison measure the validator instead of the swap.
+    """
+    dims = _code_dims()
+
+    llm_build = await _run_bias_cycle(_specialist("mech", dims))
+    assert llm_build is not None
+    mech_build = await _run_bias_cycle(
+        _specialist("mech", dims, mech_dimensions_enabled=True)
+    )
+    assert mech_build is not None
+
+    fusions = {f.cycle_id: f for f in await _fusion_rows(_init_bd)}
+    llm_fusion = fusions[llm_build.snapshot.cycle_id]
+    mech_fusion = fusions[mech_build.snapshot.cycle_id]
+
+    # The all-LONG panel fuses to a confident LONG; the stub ctx classifies to
+    # almost nothing. If the swap did not reach fusion these would be equal.
+    assert llm_fusion.dominant_side == "LONG"
+    assert mech_fusion.dominant_side != "LONG"
+    assert mech_fusion.long_alignment_score < llm_fusion.long_alignment_score
+
+    directives = {d.cycle_id: d for d in await _mech_rows(_init_bd)}
+    assert (
+        directives[mech_build.snapshot.cycle_id].rules_fired
+        != directives[llm_build.snapshot.cycle_id].rules_fired
+    ), "the directive voted on the same findings under both switches"

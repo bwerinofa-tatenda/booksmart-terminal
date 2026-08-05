@@ -18,12 +18,15 @@ with no LLM call.
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime, timezone
 
 import pytest
 
 from booksmart.ai.orchestrator import AIOrchestrator
 from booksmart.ai.providers import AIResponse, ProviderManager
 from booksmart.core.event_bus import EventBus
+
+_NOW = datetime(2026, 8, 4, 12, 0, tzinfo=timezone.utc)
 
 
 class _StubContextEngine:
@@ -92,7 +95,7 @@ def test_the_mech_panel_carries_all_six_keys_on_an_empty_ctx():
     ``findings``, so a short dict is a miscount, not an absence.
     """
     o = _orchestrator(mech_dimensions_enabled=True, runtime=_StubRuntime())
-    panel = o._build_mech_panel("GCZ6:COMEX", {}, "cycle-1")
+    panel = o._build_mech_panel({}, "cycle-1", ladder={}, now=_NOW)
 
     assert set(panel.findings) == {
         "svi",
@@ -114,17 +117,25 @@ def test_the_mech_panel_reports_zero_paid_calls():
     measurement the sprint closes against.
     """
     o = _orchestrator(mech_dimensions_enabled=True, runtime=_StubRuntime())
-    panel = o._build_mech_panel("GCZ6:COMEX", {}, "cycle-1")
+    panel = o._build_mech_panel({}, "cycle-1", ladder={}, now=_NOW)
 
     assert panel.invoked_keys == ()
     assert panel.cache_hit_keys == ()
     assert len(panel.no_call_keys) == 6
 
 
-def test_a_raising_ladder_read_does_not_break_the_panel():
-    """``delta_tracker`` is None on this stub ⇒ the ladder read raises ⇒ degrade."""
+def test_a_raising_ladder_read_degrades_to_an_empty_ladder():
+    """``delta_tracker`` is None on this stub ⇒ the ladder read raises ⇒ ``{}``.
+
+    The read moved OUT of the panel builder and up to the cycle (council #21 —
+    one read per cycle, shared with the swap and the distiller), so the
+    never-raises guarantee is asserted where the read now lives.
+    """
     o = _orchestrator(mech_dimensions_enabled=True, runtime=_StubRuntime())
-    panel = o._build_mech_panel("GCZ6:COMEX", {}, "cycle-1")  # must not raise
+    ladder = o._read_regime_ladder("GCZ6:COMEX")  # must not raise
+    assert ladder == {}
+
+    panel = o._build_mech_panel({}, "cycle-1", ladder=ladder, now=_NOW)
     assert len(panel.findings) == 6
 
 
@@ -172,8 +183,8 @@ def test_specialists_off_but_mech_on_builds_a_panel_without_the_llm(
     seen: dict = {}
     real = o._build_mech_panel
 
-    def _spy(instrument, ctx, cycle_id):
-        panel = real(instrument, ctx, cycle_id)
+    def _spy(ctx, cycle_id, **kwargs):
+        panel = real(ctx, cycle_id, **kwargs)
         seen["panel"] = panel
         return panel
 

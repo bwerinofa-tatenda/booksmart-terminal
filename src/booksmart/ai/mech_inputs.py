@@ -5,10 +5,13 @@ The pure synthesizer (``booksmart.ai.mech_directive``) never touches ``ctx``.
 verbatim live-context key paths recorded in ``KEYMAP`` below and hands the
 synthesizer a fully-distilled ``SynthInputs``.
 
-It also runs the six ``mech_dimensions`` classifiers over the same ``ctx`` every
-cycle and logs their per-key ``(state, degraded)`` diff against the panel's LLM
-findings. The ``mech_findings`` switch decides which of the two sets the
-synthesizer actually votes on; the diff is logged either way.
+Findings come from the panel it is HANDED and from nowhere else. Phase 4a used
+to classify a second set here and swap them in, which left the distiller taking
+its findings from one source and ``dominant_side`` / the dimension counts / the
+flow vote — the fusion of those same six keys — from another. Council #4: the
+swap belongs at the panel, before ``fuse_panel``, so one source answers for the
+whole directive. ``_log_findings_parity`` stays here (it is the same comparison)
+but the cycle now calls it, with the two panels it actually built.
 
 TOTALITY CONTRACT (mirrors the synthesizer): any missing / malformed input
 degrades to ``None`` (or an empty event tuple) — an empty ``ctx`` yields a
@@ -144,12 +147,19 @@ def _events(ctx: dict, key: str) -> tuple:
     return tuple(v) if isinstance(v, (list, tuple)) else ()
 
 
-def _log_findings_parity(llm: dict, mech: dict) -> None:
+def log_findings_parity(llm: dict, mech: dict) -> None:
     """Log the per-key (state, degraded) diff between the LLM and mech findings.
 
-    Emitted on EVERY cycle, whichever set is in force — this is the no-shadow
-    ruling's "verification concurrent with live", so the comparison must not be
-    conditional on the switch it is meant to inform.
+    Emitted on every cycle that HAS both sets, whichever one is in force — this
+    is the no-shadow ruling's "verification concurrent with live", so the
+    comparison must not be conditional on the switch it is meant to inform.
+
+    It must not be conditional on the switch in the other direction either.
+    Called from inside the distiller it compared ``panel.findings`` against a
+    freshly classified set — and once Phase 5 built the panel mechanically that
+    was mech against mech, printed under an ``llm|mech`` header (council #10).
+    The caller now supplies both sides explicitly and skips the line when there
+    is no LLM panel to compare against.
 
     ``degraded`` is part of the compared pair, never ``state`` alone: every key's
     DEFER state is ALSO a legitimate computed state (``contract.py:113-120`` —
@@ -180,7 +190,7 @@ def _log_findings_parity(llm: dict, mech: dict) -> None:
 
 
 def build_synth_inputs(
-    ctx, fusion, panel, ladder, product, *, mech_findings: bool = False
+    ctx, fusion, panel, ladder, product, *, now: datetime | None = None
 ) -> SynthInputs:
     """Distil live state into ``SynthInputs`` (§1.1). TOTAL — never raises.
 
@@ -188,27 +198,30 @@ def build_synth_inputs(
     carries (``tick_size`` / ``level_grid``) flow through ``SynthParams`` built at
     the call site, not through ``SynthInputs``, so it is not read here.
 
-    ``mech_findings`` (Phase 4a) swaps the panel's LLM findings for the
-    ``mech_dimensions`` classifications. The swap is ALL-OR-NOTHING by design:
-    mixing the two sources within one directive would make its ``rules_fired``
-    un-attributable to either. Off ⇒ the distilled inputs are byte-identical to
-    before; the parity line is logged either way.
+    ``findings`` are the panel's, and ``fusion`` is that same panel fused — one
+    source for the whole directive. The Phase 4a swap used to happen HERE, which
+    made it partial: ``rules_fired`` voted on one set of six findings while
+    ``dominant_side``, the dimension counts and the flow vote (the fusion of
+    those six) still came from the other. Since conviction is derived from the
+    dimension counts, a "mechanical" directive could carry an LLM-decided tier.
+    The swap now happens at the panel, before ``fuse_panel`` (council #4).
+
+    ``now`` is the CYCLE's clock, passed in so the classifiers, the event ages
+    distilled here and the panel all age against one instant (council #21).
+    Defaults to the wall clock for direct callers.
     """
     del product  # locked-signature arg; constants flow via SynthParams (see docstring)
 
     ctx = ctx or {}
     ladder = ladder if isinstance(ladder, dict) else {}
-    now = datetime.now(timezone.utc)
+    if now is None:
+        now = datetime.now(timezone.utc)
 
     # ── fusion ────────────────────────────────────────────────────────────────
     flow_vote = fusion.flow_vote
 
     # ── findings ──────────────────────────────────────────────────────────────
     findings = dict(getattr(panel, "findings", None) or {})
-    mech = mech_dimensions.classify_all(ctx, ladder, now)
-    _log_findings_parity(findings, mech)
-    if mech_findings:
-        findings = mech
 
     # ── ctx: value area + POC ───────────────────────────────────────────────────
     vp = _section(ctx, "volume_profile")
