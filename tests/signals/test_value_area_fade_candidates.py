@@ -39,6 +39,11 @@ ONSET_STALE = (NOW - timedelta(seconds=700)).isoformat()
 
 _UNSET = object()  # "caller said nothing", distinct from an explicit None
 
+# Default retrace off the excursion extreme: 4 ES ticks, past the 2-tick
+# entry_live_tolerance floor the fade declines under and well inside the
+# 16-tick anchor reach, so a default fixture is both offered and selectable.
+_DEFAULT_RETRACE = 1.0
+
 
 def _es() -> C.ConstructionParams:
     """The ES params exactly as production builds them (locked-table factory)."""
@@ -62,6 +67,23 @@ def _ctx(
     session_low: float | None = None,
     extra: dict | None = None,
 ) -> dict:
+    if extreme_key and extreme is _UNSET:
+        # Default: an excursion that HAS retraced off its extreme, which is what
+        # the producer publishes on every sample that does not extend the run.
+        # The un-retraced state (extreme == live) is the one the fade declines,
+        # so tests about it, and tests that need Q1's anchor to be a
+        # distinguishable number, pass ``extreme=`` explicitly.
+        if vah is not None and live > vah:
+            extreme = live + _DEFAULT_RETRACE
+        elif val is not None and live < val:
+            extreme = live - _DEFAULT_RETRACE
+        else:
+            extreme = live  # inside value: no fade either way
+    # The session range CONTAINS the excursion extreme: the producer takes both
+    # off traded prices, so an extreme outside it is a shape the engine cannot
+    # publish. Defaults only; an explicit session_high/low is a test's own point.
+    reached = [live, extreme] if isinstance(extreme, (int, float)) else [live]
+
     vp: dict = {
         "instrument": "ESU6",
         "poc": POC,
@@ -70,12 +92,12 @@ def _ctx(
         "session_high": (
             session_high
             if session_high is not None
-            else max(live, vah if vah is not None else live)
+            else max(*reached, vah if vah is not None else live)
         ),
         "session_low": (
             session_low
             if session_low is not None
-            else min(live, val if val is not None else live)
+            else min(*reached, val if val is not None else live)
         ),
         "high_volume_nodes": [],
         "low_volume_nodes": [],
@@ -83,10 +105,7 @@ def _ctx(
     if onset_key:
         vp["excursion_started_at"] = onset
     if extreme_key:
-        # Default: an excursion that has not retraced, so the extreme IS the
-        # live price. Tests that need Q1's anchor to be a distinguishable
-        # number pass ``extreme=`` explicitly.
-        vp["excursion_extreme"] = live if extreme is _UNSET else extreme
+        vp["excursion_extreme"] = extreme
     if side is _UNSET:
         # The side the producer would publish for this live price, so the
         # provenance guard sees a consistent run unless a test says otherwise.
@@ -232,6 +251,18 @@ def test_stop_now_lands_beyond_the_poke_which_is_what_q1_is_for() -> None:
         menu, POKE_ABOVE, _es(), require_declaration=False,
     )
     assert ok.stop_status == "PASS"
+
+    # The configuration this test did NOT cover, found by the 2026-08-05 council:
+    # at the onset sample the extreme IS the live price, H6's boundary collapses
+    # to 5302.25, and the exact stop rejected above PASSES. What closes it is the
+    # candidate not existing there, not H6, so assert it at H5.
+    at_extreme = C.build_construction_menu(
+        _ctx(live=POKE_ABOVE, extreme=POKE_ABOVE), NOW, _es()
+    )
+    tight = C.assess_construction(signal, at_extreme, POKE_ABOVE, _es(),
+                                  require_declaration=False)
+    assert tight.recipe_status == "H5_NO_RECIPE"
+    assert tight.stop_boundary is None
 
 
 def test_confidence_is_measured_at_the_live_price_not_at_the_anchor() -> None:
@@ -431,6 +462,110 @@ def test_the_fade_names_its_entry_reference_apart_from_its_q1_anchor() -> None:
     assert cand.stop_reference == EXCURSION_EXTREME_ABOVE
     assert cand.entry_reference == POKE_ABOVE
     assert cand.entry_reference != cand.anchor_price
+
+
+# ── the extreme must be somewhere price has left ─────────────────────────────
+#
+# ``context_engine.py:443`` seeds ``excursion_extreme`` to the reference price at
+# onset and ``:445`` holds it at ``max(prior, price)``, so at the onset sample,
+# and at every later sample that EXTENDS the run, the extreme IS the live price.
+# Q1 then stops the fade one ``stop_buffer_ticks`` from its own entry: 1 tick on
+# ES, 2 on GC, 4 on NQ.
+#
+# That stop is not shadow telemetry. ``orchestrator._recipe_stops`` reads
+# ``required_stop`` off every OFFERED candidate and ``signals/geometry.py`` ranks
+# recipe stops ahead of every structural and ATR stop, so it becomes the emitted
+# stop of any SHORT taken while price is above VAH.
+#
+# Operator ruling 2026-08-05, on the council's blocker: DECLINE. A fade has no
+# invalidation geometry until price has moved off its own extreme. The floor is
+# ``entry_live_tolerance_ticks`` (ES 2, GC 5, NQ 12), the quantum H5 already uses
+# for "these two prices are the same place", so no new number is invented and
+# none needs calibrating.
+
+
+def test_a_fade_still_at_its_extreme_proposes_nothing() -> None:
+    """The onset sample: extreme == live, and the stop would be one tick.
+
+    Control second: the SAME fixture retraced by exactly the floor IS offered
+    and carries a real stop, so the absence above is this rule and not a fixture
+    that never produced a fade. That control also pins the floor's boundary, so
+    a decline that reached one tick further would fail here.
+
+    By hand from the LOCKED ES row: a 2-tick retrace puts the extreme at 5302.50,
+    and ``stop_buffer_ticks`` 1 puts the stop at 5302.75, which is 3 ticks of risk
+    against a 5302.0 entry.
+
+    Mutation that must go red: drop the floor and accept any retrace.
+    """
+    assert _es().entry_live_tolerance_ticks == 2  # the floor, from the LOCKED row
+
+    at_extreme = C.build_construction_menu(
+        _ctx(live=POKE_ABOVE, extreme=POKE_ABOVE), NOW, _es()
+    )
+    assert _fade(at_extreme) == []
+    assert [c for c in at_extreme.offered if c.scenario == "VALUE_EXCURSION_FADE"] == []
+
+    # One tick short of the floor, so the floor is pinned from below too: a
+    # smaller one (``stop_buffer_ticks``, say) would admit this.
+    inside_floor = C.build_construction_menu(
+        _ctx(live=POKE_ABOVE, extreme=POKE_ABOVE + 0.25), NOW, _es()
+    )
+    assert _fade(inside_floor) == []
+
+    retraced = C.build_construction_menu(
+        _ctx(live=POKE_ABOVE, extreme=POKE_ABOVE + 0.50), NOW, _es()
+    )
+    cand = _fade(retraced)[0]
+    assert cand.anchor_price == 5302.50
+    assert cand.required_stop == 5302.75
+    assert (cand.required_stop - POKE_ABOVE) / 0.25 == 3.0
+
+
+def test_a_carried_extreme_the_price_has_already_passed_proposes_nothing() -> None:
+    """The dark-tick path: live BEYOND the carried extreme, so the retrace is negative.
+
+    With ``delta.last_price`` and ``large_trades.last_seen_trade_price`` both
+    dark, ``context_engine.py:437`` carries the prior extreme untouched while
+    ``_resolve_live_reference`` still resolves its heatmap leg, which can sit past
+    that extreme. This ctx is that published state, not a state the producer
+    would reach with a live tape.
+
+    The stop it yields is not merely tight, it is inverted: a SHORT at 5303.0
+    stopped at 5302.75, which is BELOW its own entry. Unlike the onset sample
+    above, that stop does NOT reach emission: ``geometry.py:343`` drops any
+    recipe stop not ``_beyond`` the entry. What this leg costs is the candidate
+    itself, which can still be selected, pass H6 and displace a sound recipe.
+
+    Mutation that must go red: measure the retrace unsigned. The first assertion
+    holds the unsigned distance at exactly the floor, so an unsigned test admits
+    this candidate and a signed one declines it.
+    """
+    live, carried = 5303.0, 5302.50
+    assert abs(carried - live) == _es().entry_live_tolerance_ticks * 0.25
+
+    menu = C.build_construction_menu(_ctx(live=live, extreme=carried), NOW, _es())
+    assert _fade(menu) == []
+    assert [c for c in menu.offered if c.scenario == "VALUE_EXCURSION_FADE"] == []
+
+
+def test_the_carried_extreme_pin_has_a_long_mirror_below_val() -> None:
+    """The same dark-tick path on the LONG leg, so the sign is pinned both ways.
+
+    The 2026-08-05 phase review mutated the LONG leg alone to ``abs()`` and the
+    mutation SURVIVED all 64 tests: the SHORT test above pinned one leg and the
+    other was guarded by nothing. Here price has run further DOWN while the
+    carried extreme stood still, which is the LONG leg's negative retrace.
+
+    Mutation that must go red: ``abs(live_reference - anchor)`` on the LONG leg.
+    """
+    live, carried = 5285.0, 5285.50
+    assert live < VAL and carried < VAL          # both legs still below value
+    assert abs(carried - live) == _es().entry_live_tolerance_ticks * 0.25
+
+    menu = C.build_construction_menu(_ctx(live=live, extreme=carried), NOW, _es())
+    assert _fade(menu) == []
+    assert [c for c in menu.offered if c.scenario == "VALUE_EXCURSION_FADE"] == []
 
 
 # ── freshness (Q2b) ──────────────────────────────────────────────────────────

@@ -237,7 +237,7 @@ class MachineRecipeCandidate:
     Three price references, three jobs, none inferred from another:
     ``anchor_price`` is what ``_select_recipe`` measures reach and topology
     against, ``stop_reference`` is what the stop must clear, and
-    ``entry_reference`` is where the trade lives — the origin §1.5 filters
+    ``entry_reference`` is where the trade lives: the origin §1.5 filters
     target magnets from and the origin of §1.7's void segment. Every producer
     but the value-area fade sets it to the anchor, which is what it always
     implicitly was; Q1 ruled the fade's anchor to the excursion extreme, and for
@@ -732,6 +732,22 @@ def _collect_value_edge_candidates(
     or no longer beyond its own boundary (a settled VA can move underneath a
     carried extreme) proposes nothing.
 
+    The extreme must ALSO be somewhere price has left. The producer stamps it at
+    the reference price itself on onset and on every sample that extends the run,
+    and there the Q1 stop collapses back to one ``stop_buffer_ticks`` off the
+    entry, so a retrace shorter than ``entry_live_tolerance_ticks`` (H5's
+    same-place quantum, ES 2 / GC 5 / NQ 12) proposes nothing. Signed, so a
+    carried extreme the live reference has already passed declines rather than
+    reading as a healthy retrace.
+
+    Known consequence, measured not assumed: that floor sits ABOVE the deepest
+    retrace whose recipe stop still fits ``low_risk_cap_ticks`` (retrace + buffer
+    <= cap, so ES 1 / GC 3 / NQ 8 ticks), so a LOW-tier fade can no longer be
+    stopped in-cap off its own invalidation geometry: ``plan_trade_geometry``
+    prefers an in-cap structural stop where one exists, and records
+    ``cap_exceeded`` where none does. The only retraces at which the recipe stop
+    ever served that cap were the degenerate ones this floor removes.
+
     Known consequence, measured not assumed: ``_select_recipe`` filters on
     ``|entry - anchor| <= entry_anchor_max_ticks * tick`` (ES 16, GC 20, NQ 60)
     BEFORE the topology rule Q1 was reasoned from, so an excursion that has
@@ -768,6 +784,15 @@ def _collect_value_edge_candidates(
     beyond = anchor > vah if direction == "SHORT" else anchor < val
     if not beyond:
         return  # extreme no longer beyond its boundary: propose nothing
+    # The extreme must be somewhere price has LEFT. The producer sets it to the
+    # reference price itself at onset and on every sample that extends the run
+    # (``context_engine.py:443``/``:445``), where a stop one buffer beyond it is
+    # a stop one buffer beyond the entry. Signed, so a carried extreme the live
+    # reference has already passed (both tick sources dark, the heatmap leg
+    # resolving past it) declines rather than reading as a healthy retrace.
+    retrace = anchor - live_reference if direction == "SHORT" else live_reference - anchor
+    if retrace < params.entry_live_tolerance_ticks * params.tick - 1e-9:
+        return
     key = (_VALUE_EXCURSION_FADE, round(anchor, 6), onset)
     if key in seen:
         return

@@ -208,9 +208,24 @@ async def test_above_to_below_flip_restamps_and_the_candidate_carries_the_flip_s
     assert _parse(above_stamp) < between < _parse(below_stamp)
 
     # And the construction candidate is stamped with the flip slot, not the
-    # original above-VAH onset.
-    menu = C.build_construction_menu(
+    # original above-VAH onset. Not at the flip slot itself: there the extreme
+    # IS the live price, and a fade whose stop would sit one buffer off its own
+    # entry is declined by ``_collect_value_edge_candidates``. The first slot
+    # that can carry a candidate is the next one that retraces off the new
+    # extreme, which is still inside this same below-VAL excursion.
+    at_flip = C.build_construction_menu(
         ctx_below, datetime.now(timezone.utc), _es()
+    )
+    assert at_flip.status == "MENU_OK"
+    assert not [c for c in at_flip.candidates if c.scenario == "VALUE_EXCURSION_FADE"]
+
+    delta.price = BELOW + 0.75                # 3 ticks back up, still below VAL
+    ctx_retraced = await engine.build_context(INSTRUMENT)
+    assert _stamp(ctx_retraced) == below_stamp    # same side: no second restamp
+    assert _extreme(ctx_retraced) == BELOW
+
+    menu = C.build_construction_menu(
+        ctx_retraced, datetime.now(timezone.utc), _es()
     )
     assert menu.status == "MENU_OK"
     fades = [c for c in menu.candidates if c.scenario == "VALUE_EXCURSION_FADE"]
