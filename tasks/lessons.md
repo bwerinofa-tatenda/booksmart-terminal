@@ -133,3 +133,47 @@ the ruffs.”
 decision request, not permission to rewrite lint-only sites. Classify the findings, explain the gate
 impact, and wait for an explicit instruction before applying optional lint cleanup—even when the
 same request separately authorizes fixing failing tests.
+
+---
+
+## 2026-08-06. An empty search for a word the document deliberately never uses is not evidence
+
+**Trigger:** I reported to the operator, as a substantive finding, that "the word delta appears in no
+chapter, so C-089's null has no chapter to correct." The operator corrected it: delta *is* in the
+manual, taught as **Aggression** in Part 5.6, renamed under the standing rule that nothing may be
+named in a way findable only in the code. I had run a case-sensitive grep for a term this manual has
+a written policy against using, got nothing, and drew a conclusion from the nothing.
+
+**Why it is worth a rule.** The failure is not the typo class. The grep ran, it worked, and the empty
+result was true. What was wrong was treating absence of a *label* as absence of a *thing*, in a
+document whose entire style guide is about relabelling things. The manual's plain-language rule is
+precisely a rule that the code's vocabulary will not be found in it, so searching the code's
+vocabulary is the one search guaranteed to fail regardless of the answer.
+
+**Rule:** before concluding that a concept is missing from a document, search for **what it measures,
+not what it is called**. Where a project has a renaming policy, read the policy first and derive the
+search terms from the target vocabulary. And a negative result that would change a plan gets a
+positive control: find one thing you *know* is in the document and confirm your search finds it.
+
+Companion: the same session's em-dash sweep false pass, where a check whose PASS condition is empty
+output reported clean because the shell does not expand the backslash-u escape it was given. Both are the same shape: **an
+empty result was read as an answer without asking whether the query could have returned anything.**
+
+## 2026-08-06. tasks/todo.md is a shared log, not a scratchpad. Append, never Write
+
+**Trigger:** I wrote a fresh plan to `tasks/todo.md` with the Write tool and destroyed 730 lines of
+the project's real task history, including the Active and Completed sections and another session's
+finished review entries. Caught it myself in `git diff --stat` (777 deletions against 55 insertions),
+restored from HEAD, and re-inserted the plan under `## Active`. Nothing was lost, but only because
+the file happened to be committed and clean at the start of the session.
+
+**Why:** `AGENTS.md` says to write a spec to `tasks/todo.md` before implementation, and I read that
+as "write the file". The file's own header says **append-only during a task**. Two sessions share one
+working tree with no branches, so an overwrite here silently deletes work I never saw.
+
+**Rule:** never call `Write` on `tasks/todo.md`, `tasks/lessons.md`, `docs/work-inventory.md` or any
+other accumulating shared log. Read the structure, then `Edit` a new section into it, or append with
+a heredoc. More generally: **`Write` is for files I am creating. For any file that already exists
+and that I did not create in this session, the tool is `Edit`.** And check `git diff --stat` after
+touching a file whose prior contents I did not read in full, because a large deletion count is the
+only signal an overwrite gives you.

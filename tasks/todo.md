@@ -11,6 +11,61 @@ Active plan + checklist for current work. Append-only during a task; mark items
 
 ## Active
 
+### Trader manual: propagate the late-session directional work into the chapters
+
+**Started:** 2026-08-06 | **Mode:** documentation, no code, no tests
+
+The directional sprint (C-086, C-087, C-089, C-093, C-106) and the doctrine review landed in Part 8,
+Part 11 and the claims register on 2026-08-05 and never reached the rest of the manual. Nine gaps
+were reported to the operator in chat; two more (G10, G11) were found while investigating the delta
+question and are included.
+
+**Operator ruling, 2026-08-06, locked.** On the C-026 / C-007 collision the order of correctness is:
+**the register's own note on C-026 first, then C-007, then C-026.** Resolution as written: aggression
+disagreeing with price is absorption and tradable **only where a price with real prior business sits
+underneath it and price is failing to progress**; in open air it is a risk flag and never an entry.
+The casualty is C-026's word "never". Registered as **C-108**.
+
+**Change list:**
+- [x] G1/G2/G3. The gold bar. C-086 (gold long wins 46.9% of resolved after weekly drift removal,
+      44.6 to 49.2, 17 weeks, replicated on a second contract; ES and NQ unanswerable) into Part 8.4
+      as its own subsection, plus Part 8 footer, plus Part 0's opening section, plus Part 8.11 as a
+      new item 4. Part 7's "these markets travel further down than up" narrowed to gold.
+- [x] G4. Value-area fade four-horizon breakdown (+0.6 / +4.5 / +5.6 / +5.4) into Part 8.4 and Part
+      7, plus the non-excluded fade-LONG cell recorded as owing a pre-registration, not as a finding.
+- [x] G5. Part 11 was reachable only from Part 0 and Part 9:178. Links added from Part 5.14, Part
+      6.7, Part 8.7, Part 9.3 and Part 9.8, each to the section that carries the mechanism.
+- [x] G6. Part 0 promised five evidence labels; the chapters use twelve. Rewritten into three groups
+      by what the reader should do, with the no-number rule for `REASONED` claims stated.
+- [x] G7. Part 5.6 now carries C-089's null and, more importantly, the boundary of what it covered.
+- [x] G8. Part 5 footer's "one of the three has been tested" corrected to two, with the point that
+      neither test was a test of the effort-against-result question.
+- [x] G9. The ruling written into Part 5.6 and recorded on C-007, C-026 and new C-108.
+- [x] G10. Part 6's footer still carried the dead 42% figure that C-090 records as WRONG, fixed in
+      Parts 7 and 8 on 2026-08-05 and missed here.
+- [x] G11. Order flow was absent from Part 4 (positioning) and Part 6.4 (confirmation) while Part
+      10:46 routed the reader to Part 6 for exactly that. Added to 4.7 as a reading of the four
+      sources rather than a fifth source, per C-010, and to 6.4 as the named first of four kinds.
+
+**Verification:** no test or lint gate applies, this is prose. The gates that do apply:
+- [x] Em and en dash sweep across every touched file. **Use `grep $'\xe2\x80\x94'`; the backslash-u
+      form of the same escape does not expand in this shell and reports a false pass.** Chapters zero
+      on both.
+      The register's 46 en dashes are pre-existing, in time and claim-id ranges; `git diff` confirms
+      zero introduced in added lines.
+- [x] Checklist renumbering in 8.11 followed through to the one cross-reference that named an item
+      number (`08:474`, item 6 to item 7).
+
+**Surfaced, NOT fixed.** This file's own title carries an em dash, as does the register's header
+block. Pre-existing and not mine to clean up.
+
+**Still open on the directional sprint, unchanged by this work:** the trailing-window firing
+threshold for delta thrust; the pre-registered gold-only thrust test at p95 and above; the
+pre-registered test of the fade-LONG cell at two to three hours; the classic contiguous value area;
+the state split on Part 7's markers.
+
+---
+
 ### Value-area participation floor: gate the estimates on occupied-bin count
 
 **Started:** 2026-08-05 | **Mode:** producer-side gate, red before green
