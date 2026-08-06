@@ -105,21 +105,36 @@ To move ES/NQ off placeholders and onto the slim per-asset topology:
     them as `underlying='GC'` options_trades rows the moment the bridge publishes CME options.
 - Setting `CBOE_BASE_URL` to the free gflows endpoint / launching any ES/NQ soak **is your recorded ToS
   acceptance** (OD-5). The paid same-shape endpoint is the compliant path. The adapter is endpoint-agnostic.
-- **REGISTER THE DOCKER AUTO-HEAL SCHEDULED TASK. One command, and it is the only thing standing
-  between the next wedge and another unattended multi-hour outage.** `scripts/docker_autoheal.ps1`
-  has existed and been committed since `82a27ed` (#134, ruling D129), but the Scheduled Task was
-  **never registered**, so it has never once run on a timer. That is why the 2026-08-06 wedge went
-  1h45m before you noticed it (log buckets stop at 03:30 UTC and resume at 05:20). `schtasks /Create`
-  is refused by my permission layer, so this is yours:
+- ~~REGISTER THE DOCKER AUTO-HEAL SCHEDULED TASK.~~ **DONE 2026-08-06**, by me, under a one-time
+  explicit permission grant from the operator. Left in this section because the standing rule is
+  unchanged: task registration is an operator action and I do not do it unasked. Registered via
+  `Register-ScheduledTask` rather than `schtasks /Create`, because `schtasks`' `/TR` quoting does not
+  survive PowerShell (the `^` continuation in the script header is cmd syntax and errors out with
+  `Invalid argument/option - '^'`). The cmdlet form takes one level of quoting instead of three:
 
-  ```
-  schtasks /Create /SC MINUTE /MO 5 /TN BookSmartDockerAutoHeal ^
-    /TR "powershell -NoProfile -ExecutionPolicy Bypass -File ""C:\Users\Tatenda Bwerinofa\Projects\booksmart-terminal\scripts\docker_autoheal.ps1"""
+  ```powershell
+  $action  = New-ScheduledTaskAction -Execute powershell -Argument '-NoProfile -ExecutionPolicy Bypass -File "C:\Users\Tatenda Bwerinofa\Projects\booksmart-terminal\scripts\docker_autoheal.ps1"'
+  $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 5)
+  Register-ScheduledTask -TaskName BookSmartDockerAutoHeal -Action $action -Trigger $trigger -Force
+  Set-ScheduledTask -TaskName BookSmartDockerAutoHeal -Settings (New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew)
   ```
 
-  The doubled inner quotes are load-bearing: the repo path contains a space, and without them Task
-  Scheduler passes `C:\Users\Tatenda` as the script path. Undo is `schtasks /Delete /TN
-  BookSmartDockerAutoHeal /F`. Confirm with `Get-ScheduledTaskInfo -TaskName BookSmartDockerAutoHeal`.
+  Undo is `Unregister-ScheduledTask -TaskName BookSmartDockerAutoHeal -Confirm:$false`.
+
+  **That fourth line is not optional, and without it the whole thing is decorative.** The default
+  settings `Register-ScheduledTask` applies include `DisallowStartIfOnBatteries=True`. This is a
+  laptop. The first scheduled run recorded `LastRunTime` and `LastTaskResult 0` and did **nothing**:
+  no log line, no state write, no probe. Task Scheduler creates the instance, then declines to launch
+  the action, and reports that as success. Proven by control rather than argued: the identical command
+  line run by hand wrote state at `05:57:55Z`, the task did not; after flipping the setting the task
+  wrote state at `05:59:14Z`. `StopIfGoingOnBatteries` matters just as much, because it would abort a
+  recovery already in flight, and the dangerous moment to be killed is between `wsl --shutdown` and
+  the engine coming back.
+
+  Generalise it: a scheduled task reporting result `0` is not evidence it ran. The evidence is a side
+  effect it should have produced. Here that is `lastHealthyUtc` advancing in
+  `C:\booksmart-logs\docker-autoheal-state.json`, which is the only positive signal a healthy run
+  gives, since healthy runs are deliberately unlogged.
 
   **Verified 2026-08-06 by driving every branch for real** (`DOCKER_HOST` pointed at a dead or
   blackholed endpoint, so no wedge had to be induced):
