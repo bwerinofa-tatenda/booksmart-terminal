@@ -105,6 +105,43 @@ To move ES/NQ off placeholders and onto the slim per-asset topology:
     them as `underlying='GC'` options_trades rows the moment the bridge publishes CME options.
 - Setting `CBOE_BASE_URL` to the free gflows endpoint / launching any ES/NQ soak **is your recorded ToS
   acceptance** (OD-5). The paid same-shape endpoint is the compliant path. The adapter is endpoint-agnostic.
+- **REGISTER THE DOCKER AUTO-HEAL SCHEDULED TASK. One command, and it is the only thing standing
+  between the next wedge and another unattended multi-hour outage.** `scripts/docker_autoheal.ps1`
+  has existed and been committed since `82a27ed` (#134, ruling D129), but the Scheduled Task was
+  **never registered**, so it has never once run on a timer. That is why the 2026-08-06 wedge went
+  1h45m before you noticed it (log buckets stop at 03:30 UTC and resume at 05:20). `schtasks /Create`
+  is refused by my permission layer, so this is yours:
+
+  ```
+  schtasks /Create /SC MINUTE /MO 5 /TN BookSmartDockerAutoHeal ^
+    /TR "powershell -NoProfile -ExecutionPolicy Bypass -File ""C:\Users\Tatenda Bwerinofa\Projects\booksmart-terminal\scripts\docker_autoheal.ps1"""
+  ```
+
+  The doubled inner quotes are load-bearing: the repo path contains a space, and without them Task
+  Scheduler passes `C:\Users\Tatenda` as the script path. Undo is `schtasks /Delete /TN
+  BookSmartDockerAutoHeal /F`. Confirm with `Get-ScheduledTaskInfo -TaskName BookSmartDockerAutoHeal`.
+
+  **Verified 2026-08-06 by driving every branch for real** (`DOCKER_HOST` pointed at a dead or
+  blackholed endpoint, so no wedge had to be induced):
+
+  | Path | How | Result |
+  |---|---|---|
+  | healthy | live engine, `-DryRun` | exit 0 in 1s, no log line, `lastHealthyUtc` advanced |
+  | wedge, fast error | `DOCKER_HOST=tcp://127.0.0.1:1` | `probes":"error,error,error"`, `wedge-detected`, exit 0 |
+  | wedge, hang | `DOCKER_HOST=tcp://10.255.255.1:2375` | `probes":"timeout,timeout,timeout"` after 64s, `wedge-detected` |
+  | cooldown, **dry run OFF** | `lastRecoveryUtc` = now | exit 2, `skipped reason=cooldown`, 8 containers untouched |
+
+  The cooldown row is the one that matters: dry run was **off**, so the guard and not the flag is what
+  stopped it, and that guard is what prevents a failed heal turning into a restart loop that never lets
+  Postgres finish WAL replay. Detection cost is bounded at roughly 6 minutes (5-minute tick plus 3
+  probes 20s apart), against the 105 minutes this cost untriggered.
+
+  **Not verified by execution:** the DESKTOP-DOWN guard (`scripts/docker_autoheal.ps1:212`), which skips
+  when the `Docker Desktop` process is absent so the script cannot override you deliberately stopping
+  Docker. Testing it means stopping Docker Desktop; it is read-correct but unexercised. Also note an
+  `Ubuntu-22.04` distro is installed on this host. It was **not running** during the 2026-08-06
+  recovery so `wsl --shutdown` had zero collateral, but the script does not check for it, and
+  `wsl --shutdown` stops every distro. If you ever leave Ubuntu running, this task will kill it.
 
 ## D. Deploy-window config refresh
 - `RITHMIC_INSTRUMENTS` / `RITHMIC_FRONT_MONTH_TRACK`: refresh concrete contracts (e.g. GCQ6/ESU6/NQU6
