@@ -60,6 +60,8 @@
      dark   background 36,39,45   foreground 158,165,178   grid 59,64,73
      light  background 194,194,194  foreground 70,74,74
      both   bar up 49,185,95      bar down 255,43,43
+              (the "both" held until 2026-08-06, when the operator split it per
+               variant; the given values stayed as -d. See the up/down block below.)
 
    Everything else is DERIVED, because MetaTrader has one background where this
    app has a surface ramp: bg1/bg2/bg3 keep the house theme's own steps off bg0
@@ -74,13 +76,29 @@
   --ink:#E8ECF2; --ink-mid:#BFC6D1; --ink-low:#9EA5B2;
   --shadow:none;
   --chip-bg:#313640;
-  /* "all greens and reds will take this" — the semantic up/down pair AND the
-     green accent preset, identical in both variants (operator: greens and reds
-     are the same as dark). The pairs, not `--bull`/`--bear`, so the CB-safe
-     override below still wins. */
-  --bull-d:#31B95F; --bull-l:#31B95F;
-  --bear-d:#FF2B2B; --bear-l:#FF2B2B;
-  --green-d:#31B95F; --green-l:#31B95F;
+  /* "all greens and reds will take this": the semantic up/down pair AND the green
+     accent preset. The pairs, not `--bull`/`--bear`, so the CB-safe override below
+     still wins.
+
+     -d is the operator's MetaTrader value verbatim and measures fine on the dark
+     surfaces (4.49 / 3.07 worst case). -l is DERIVED (operator 2026-08-06), which
+     supersedes the original "greens and reds are the same as dark" ruling. It had
+     to give: the light page is a mid grey, so one value for both variants left the
+     green at 1.39:1 on bg0 and 1.39:1 on bg3, invisible rather than vibrant. Now
+     3.50 / 3.52 worst case, the two matched to within .02 so the pair reads as a
+     set. Derived the same way as the cb pair below, max chroma inside the source
+     hue family subject to a contrast floor: hue drifts only 2.2 deg (green) and
+     1.7 deg (red), so it still reads as the MetaTrader colour.
+
+     Control for "still vibrant" is the HOUSE LIGHT value, not the dark source:
+     that is what a light-mode user would otherwise be given, and no legible green
+     on mid grey can match a colour built for a black page. Against it, chroma
+     +15% (green) and +12% (red). --green-l tracks --bull-l because it always has,
+     here and in house; it doubles as the `green` accent preset, so it was checked
+     against the other four accents too. */
+  --bull-d:#31B95F; --bull-l:#006E28;
+  --bear-d:#FF2B2B; --bear-l:#C00000;
+  --green-d:#31B95F; --green-l:#006E28;
 }
 @media (prefers-color-scheme: light){
   :root[data-scheme="custom"]{
@@ -112,6 +130,33 @@
    below the custom scheme (equal specificity, later wins) so selecting CB-safe
    still yields blue/orange under `custom`, not the custom green/red. */
 :root[data-updown="cb"]{ --bull-d:#3D8FD9; --bull-l:#1E6FBF; --bear-d:#CC7A1C; --bear-l:#C56A1A; }
+/* CUSTOM's own CB-safe pair (operator 2026-08-06). The scheme carried a bolder
+   green/red than house but inherited house's blue/orange verbatim, so picking
+   CB-safe threw the palette's whole character away. This restores it: same axis,
+   same accessibility contract, sRGB-corner saturation to match the MetaTrader
+   green/red. (0,3,0) beats the rule above at (0,2,0), so it wins on specificity
+   rather than order, and only the -d/-l PAIRS are set, so the theme blocks'
+   `--bull:var(--bull-d)` indirection still picks the variant.
+
+   Not a free repaint. The custom surfaces are a lighter dark and a mid grey, so
+   house's values were losing contrast on them. Measured against the house cb pair
+   ON THESE surfaces as the control: chroma +32/+31/+26/+15%, contrast up on all
+   four surfaces in both variants (worst case bear-l 2.10 -> 2.40), and bull/bear
+   separation under simulated protan/deutan/tritan up on all six. Two pre-existing
+   near-collisions clear as a side effect: bull-l was EXACTLY `--ice-l` (dE 0), and
+   bear-d sat on top of `--warn` (dE .019 -> .094), which matters because the vol
+   regime cell renders ELEVATED as --warn beside EXPANDED as --bear.
+
+   Hues drift from house on purpose. bear 62->53 (dark) / 55->46 (light) buys the
+   chroma back without reaching vermilion, which would trade away the blue-yellow
+   axis the mode depends on; bull-l 252->258 because on mid grey the sRGB blue
+   gamut peaks there, and holding 252 would have cost most of the vibrancy (.155
+   vs .184). --green-* is untouched here, exactly as in the house cb rule: it is an
+   accent preset, not an up/down semantic. */
+:root[data-scheme="custom"][data-updown="cb"]{
+  --bull-d:#009CFF; --bull-l:#005DC9;
+  --bear-d:#FF8100; --bear-l:#C85500;
+}
 :root[data-accent="ice"]{--accent-d:var(--ice-d);--accent-l:var(--ice-l)}
 :root[data-accent="violet"]{--accent-d:var(--violet-d);--accent-l:var(--violet-l)}
 :root[data-accent="slate"]{--accent-d:var(--slate-d);--accent-l:var(--slate-l)}
