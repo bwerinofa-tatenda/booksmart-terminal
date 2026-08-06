@@ -1,0 +1,608 @@
+# Tape deficit, SVI suite and the carried-over decision list
+
+**Opened 2026-08-06.** Consolidates one session's work across three investigations plus everything
+carried forward from before a context compaction. **Nothing in here has been patched.** Every item is
+a finding or a decision, per the standing no-autonomous-bug-fixes rule.
+
+This does **not** supersede `docs/work-inventory.md`. It is one bounded surface, in the same pattern as
+`docs/signal-lab-research-sprint.md` and `docs/work-inventory-ui-2026-07-26.md`.
+
+**Decision numbering** continues the inventory's log at **D169**. Item IDs use a **`T`** namespace
+rather than the `#nnn` sequence, because a concurrent session shares this working tree and extends that
+sequence independently.
+
+---
+
+## ⚠ READ FIRST: the one finding that reorders everything else
+
+**The tick tape reaching Python carries about a quarter of the volume the history plant reports for the
+same instrument and window.** Measured over 24h on 2026-08-06:
+
+| Product | tick contracts | bar contracts | tick share |
+|---|---|---|---|
+| GCZ6 | 49,041 | 157,707 | **31.1%** |
+| NQU6 | 156,493 | 558,195 | **28.0%** |
+| ESU6 | 306,144 | 1,223,381 | **25.0%** |
+
+`trades` is what the SVI volume clock, the delta tracker and every tick-driven indicator consume.
+`minute_bars` is an independent producer of the same underlying quantity, sourced from the Rithmic
+history plant rather than the tick stream, which is what makes it a usable yardstick.
+
+This is upstream of the chart symptom **and** the SVI symptom, and it is why **T1 gates almost
+everything below**. Tuning any volume-anchored threshold before this is characterised is tuning to a
+moving input.
+
+**Where the volume is lost is NOT established.** Ruled out: the DB writer. `ingest_loss_events` works
+(2,290 rows all-time, 41,371 rows lost) but recorded only 357 lost rows in the last 24h, of which just
+**3** were trade rows. The deficit also exceeds what the bridge reconnect cycle alone accounts for. No
+mechanism is being asserted here.
+
+---
+
+## Part 1: Carried over from before the compaction, VERBATIM
+
+Reproduced from the session transcript rather than from a summary, at the operator's request. Bold
+marks the recommendation as it was originally written.
+
+### Operator ruling, 2026-08-06
+
+> "for A, B, C above ive read the questions and options, your recommendations are sound - I'll go with
+> those."
+
+**A, B and C are RULED: take the bolded option in each row.** **D was not named and remains OPEN.**
+That gap is deliberate and is recorded as **T14** rather than assumed either way.
+
+### A. Specialists and the directive
+
+| # | Decision | Options |
+|---|---|---|
+| A1 | Can a confirmed price trend produce a directional bias? | (a) **Add a continuation door on price trend agreeing with the dominant side** (b) leave it veto-only (c) use it only when SVI is degraded |
+| A2 | Keep `COHERENT` required for continuation (2.9% of cycles)? | (a) keep (b) **lower the bar to "not INTERNAL_DISAGREE"** (c) keep, but only when SVI is healthy |
+| A3 | `_fstate` erases every degraded finding, and SVI is degraded 48% of cycles | (a) keep erasing (b) contribute at reduced weight (c) **let SVI alone pass through in a degraded-but-usable state** |
+| A4 | `volume_profile` is a declared stub with no non-DEFER path | (a) implement developing VA (b) **drop it from the six and re-weight** (c) keep it but stop counting it in `dimensions_aligned` |
+| A5 | Brief cadence (Plan 3, never built) | (a) build change-triggered briefs (b) keep hourly (c) **hourly floor plus an event trigger on regime transitions** |
+
+### B. Regime ladder
+
+| # | Decision | Options |
+|---|---|---|
+| B1 | The anchors themselves | (a) keep tapered p85@5m (b) **lower the short-window anchors so the chip carries information** (c) keep the design but re-seed so each product actually hits it. ES/NQ RTH numbers are already informative, so this is mostly a GC decision |
+| B2 | GC re-seed, given GCZ6 has 3.3 days | (a) **wait for 14 days, which is the script's own lock rule** (b) re-seed now off the short sample (c) re-seed off GCQ6 and accept the contract shift |
+| B3 | `calibrate_regime_cdf.py` cannot validate ES/NQ | (a) leave as a documented gap (b) **apply the template and drop the GC gate**, which is a small change |
+
+### C. Axis R
+
+| # | Decision | Options |
+|---|---|---|
+| C1 | `AXIS_R_FLOORS` is flat across products | (a) per-product constants from the p90 tables (b) **derive from a rolling percentile of each product's own delta**, self-maintaining across rolls (c) leave flat |
+| C2 | `RETURNS_FLOOR = 2.0` points, same problem | Same three options; it should follow whatever C1 picks |
+| C3 | Calibrate on RTH or pooled? | (a) **RTH**, since that is when you read the panel (b) pooled (c) separate floors per session |
+
+### D. Infrastructure (NOT ruled)
+
+| # | Decision | Options |
+|---|---|---|
+| D1 | Watchdog missed a flapping engine (needs 3 consecutive failures) | (a) **count failures within a window instead of consecutively** (b) shorten the probe interval (c) leave it |
+| D2 | Scheduled task returning `0xC000013A` | (a) **diagnose it** (b) leave it, since hand-runs work |
+| D3 | NQ MARKET CLOSED | (a) **let me check the socket in your browser** (b) give the badge a backend market-phase source of truth instead of inferring from frame arrival (c) fix the `unauthorized` no-retry terminal state |
+
+Original suggested order, verbatim: "D3 and A5 change what you see day to day; C1 and B1 make two
+panels informative again; A1 to A4 are the deeper directive work and are best done as one piece."
+
+### Supporting measurements behind A/B/C/D
+
+**Regime ladder**, drift rung rank vs designed anchor (positive means quieter than specified):
+
+| TF | anchor | GC 30d | GC live (GCZ6) | ES | NQ |
+|---|---|---|---|---|---|
+| 5m | p85 | **+6.3** | +4.8 | +4.5 | +3.2 |
+| 15m | p80.7 | **+7.4** | +4.1 | +6.8 | +4.4 |
+| 1h | p75.3 | **+7.3** | +2.3 | +5.6 | +1.3 |
+| 8h | p67.3 | **+10.9** | +1.0 | +2.0 | +0.1 |
+
+Measured GC 5m BALANCED is 90.8%. NQ is the best calibrated of the three, within about 4 points
+everywhere.
+
+**Axis R**, measured `|delta|` exceedance over 30d against the flat floors:
+
+| TF | floor | GCQ6 | GCZ6 | ESU6 | NQU6 |
+|---|---|---|---|---|---|
+| 5m | 150 | 4.96% | 10.5% | 31.9% | 19.2% |
+| 30m | 300 | 7.68% | 21.8% | 39.9% | 27.2% |
+| 1h | 400 | 9.13% | 19.1% | 41.9% | 30.1% |
+
+Seven of seven cells in the operator's screenshot matched `axisRVerdict` exactly. Axis R is not failing
+to compute; the floors demand 150 to 800 contracts and GC delivered 3 to 369.
+
+### Retraction on record
+
+An earlier claim that ES and NQ run a ladder identical to GC's was **wrong, and the fault was the
+probe**: `load_template()` only parses, `apply_template()` is what mutates the module dicts, and only
+the first was called, so it printed module defaults (which are GC's numbers) three times. Corrected
+probe prints moved-window counts of GC 0/9 (its template equals the defaults by design), **ES 9/9,
+NQ 9/9**. Each product runs its own ladder.
+
+### Trap recorded during that work
+
+`load_front_month_range` picks one volume-dominant contract for the whole window, so a 30d GC run
+silently measured **GCQ6**, whose bars stop 2026-08-03. Shortening to 10d gets GCZ6, but GCZ6 then has
+only 4,735 bars (about 3.3 days), so its 12h/24h rows are roughly 3 independent observations and were
+not treated as evidence.
+
+---
+
+## Part 2: Chart real-time investigation, carried over
+
+### Ruled out, each with evidence
+
+- **Premise checked:** `frontend/dist` (08-05 09:18) is newer than the newest `frontend/src` file
+  (08-04 22:10), so the running bundle matches the source that was read.
+- **PRICE_TICK is not trade-gated.** `main.py:5797` publishes every `BBOEvent` to the event bus and
+  `serializers.py:112` maps it straight to `PRICE_TICK`, so price rides the full BBO rate.
+- **The render path has no throttle.** `scheduler.ts` is a standard rAF-coalesced dirty flag;
+  `useChartData.ts` applies ticks straight to the controller, never through React state.
+- **The server queue keeps the freshest tick**, dropping oldest under load rather than newest.
+
+### What is actually happening
+
+Bridge tallies for the day:
+
+```
+43   rithmic.heartbeat_timeout      (timeout_ms=150000)
+43   rithmic.reconnect_triggered
+32   rithmic.live_bar_forced_logout
+120  rithmic.live_bar_connection_error
+```
+
+34 reconnects fell in the last three hours, roughly one every five minutes. **`timeout_ms=150000` means
+nothing declares a dead connection dead for 150 seconds.**
+
+Caught live: probes at 15:47 saw 1 to 2 messages in 60 seconds; the same probe at 15:39 saw 5,758. The
+bridge logged `heartbeat_timeout` at 15:48:37.
+
+### Duty cycle, measured
+
+8 minutes in 10 second bins, control heartbeat max 0.079s so the probe itself was healthy:
+
+```
+GC   35.4% of wall clock with NO tape
+     XX.XX.XXXXXXXX......XXXXX.......................
+
+ES   20.8% of wall clock with NO tape
+     ...XX.X..XX.X........XXXX.......................
+
+NQ   16.7% of wall clock with NO tape
+     ....X.X..X..X........XXXX.......................
+```
+
+The `XXXX` band at bins 21 to 24 is simultaneous across all three products, so that stretch is a shared
+upstream outage rather than anything product specific.
+
+**Honest caveat, carried over verbatim in substance:** this is a single 8 minute sample containing one
+reconnect. Treat 35/21/17 as evidence of scale, not as a daily average. It lines up with the soak
+measurement already on record putting the ES/NQ tick feed at 68 to 74 percent uptime.
+
+### Two distinct causes
+
+**ROOTED: history-plant logins evict the live bar feed.** 867 history-plant logins and 12,607
+volume-profile history requests. All 15 sampled forced logouts sit within 0.000 to 0.003 seconds of a
+history-plant login. Concentrated in the post-restart backfill window (441 logins across 14:30 to
+14:50). Reproduces the known one-session-per-plant signature.
+
+**NOT ROOTED: the `heartbeat_timeout` reconnects on the ticker connection.** These kept firing every
+five minutes through 15:48, well after the login storm ended at 14:50. **This is the one that freezes
+the chart price**, because PRICE_TICK rides the ticker plant, not the live bar feed. No cause has been
+established and none is being guessed at.
+
+### Engine wedged twice, separately
+
+```
+08:06:25Z  wedge-detected  probes="timeout,timeout,timeout"  downSeconds=192
+08:07:30Z  recovered       totalSeconds=60
+14:31:31Z  wedge-detected  probes="timeout,timeout,timeout"  downSeconds=338
+14:32:40Z  recovered       totalSeconds=58
+```
+
+Auto-heal worked correctly, but `wsl --shutdown` drops all eight containers for about 60 seconds, and
+each recovery triggers a fresh backfill, which triggers the login storm above.
+
+### Three questions still open from that investigation
+
+1. Keep digging on the unrooted ticker-plant `heartbeat_timeout` cycle, or pause? (**T2**)
+2. Change the 150 second detection window independently of root cause? It converts every drop into a
+   multi-minute freeze regardless of why the drop happened, and it is the single highest-leverage
+   change available. (**T3**)
+3. The backfill login storm is self-inflicted and coupled to restarts: 441 history-plant logins in 20
+   minutes after the 14:32 restart, each capable of evicting the live bar session. Worth treating as
+   its own item, since every future restart re-triggers it. (**T4**)
+
+---
+
+## Part 3: SVI suite investigation, NEW this session
+
+Three operator symptoms, each turned into a number.
+
+### (c) Pressure EMA is not low, it is never computed
+
+**`signed_pressure_ema` is NULL on 100.0% of all 1,503 buckets across all three products over 7 days.**
+
+`SVIConfig.ema_enabled` defaults to `False` (`indicators/svi/config.py:31`), and `_close_bucket` takes
+the else branch and assigns `self._ema = None` (`indicators/svi/tracker.py:163-167`). **No template
+sets `ema_enabled`**: `gc-default`, `es-default`, `es-draft`, `nq-default` and `nq-draft` all set only
+`bucket_volume`, `short_window`, `long_window`, `warm_up_buckets`, `directional_min_buckets` and
+`divergence_min_price_move`.
+
+The panel is faithfully rendering a null. There is no signal to be low. → **T8**
+
+### (b) Long and short track each other because they are the same series averaged twice
+
+Both come from `_signed_pressure()` (`tracker.py:409-413`), a plain trailing mean: short is the last 10
+buckets, long is the last 50. The 10 are inside the 50. That nesting alone forces a correlation of
+sqrt(10/50) = **0.447** under independence, before any market behaviour.
+
+| | corr(short, long) | construction floor | sd(short) | sd(long) |
+|---|---|---|---|---|
+| GC | 0.473 | 0.447 | 0.0527 | 0.0283 |
+| ES | 0.634 | 0.447 | 0.0402 | 0.0278 |
+| NQ | 0.646 | 0.447 | 0.0382 | 0.0241 |
+
+GC sits 0.026 above the arithmetic floor, so on gold there is almost no shared signal beyond the
+overlap itself. Both series live within roughly plus or minus 0.05 because averaging shrinks dispersion
+by sqrt(n), so displayed to two or three decimals they cannot help but look like the same small number.
+
+This is arithmetic, not a defect. It does mean the long window contributes very little. → **T10**
+
+### (a) The degrade rate, reconstructed exactly
+
+The gate is `coverage_complete = warmup_complete AND clock_healthy` where
+`warmup_complete = buckets_completed >= 20` (`ai/context_engine.py:571`, a **hard literal**) and
+`clock_healthy = bucket_dur <= 1800 AND age <= 1800` (`context_engine.py:609`).
+
+Reconstructed over a clean 48h window with infrastructure outages excluded:
+
+| | degraded | warm-up `bc<20` | stale `dur>1800` | stale `age>1800` |
+|---|---|---|---|---|
+| GC | 27.1% | 11.4% | 9.3% | 6.4% |
+| NQ | 41.4% | **37.0%** | 1.2% | 3.2% |
+| ES | 46.0% | **22.8%** | 12.1% | 11.1% |
+
+**The warm-up arm dominates on all three.** This refines the "48% of cycles" figure quoted in A3.
+
+### Why warm-up dominates
+
+The gate wants 20 closed buckets. At the tape actually received that takes **4.6h (NQ), 4.9h (GC),
+6.3h (ES)**. There were four restarts on 08-06 alone (05:23, 08:07, 13:00, 14:48), so the interval
+between restarts is routinely shorter than the warm-up itself.
+
+The seed exists to cover exactly this, but its yield is arithmetic: replayed contracts divided by
+`bucket_volume`.
+
+| Restart (UTC) | GC | ES | NQ |
+|---|---|---|---|
+| 08-06 05:23 | 0 buckets, **0 trades** | 0 buckets, **0 trades** | 0 buckets, **0 trades** |
+| 08-06 08:07 | 0 buckets, **0 trades** | 0 buckets, **0 trades** | 0 buckets, **0 trades** |
+| 08-06 13:00 | 24 from 10,294 | **5** from 20,379 | **12** from 17,780 |
+| 08-06 14:48 | 39 from 16,430 | 22 from 74,798 | 34 from 48,396 |
+
+20,379 / 4,000 = 5.1 on ES. 17,780 / 1,500 = 11.9 on NQ. Both land under the 20 gate. Two seeds
+returned 0 trades outright. → **T5**, **T6**
+
+`bucket_volume` is calibrated in the templates as "0.43% of ADV, measured", against **exchange** ADV.
+Against the tape actually received it is roughly 3.5x too large. Design intent was a 1.3 to 1.6h
+warm-up; reality is 4.6 to 6.3h. → **T7**
+
+### The TRENDING regimes are unreachable
+
+`regime_pressure_threshold = 0.13` now sits beyond p95 of `|signed_pressure_short|` on every product
+(GC 0.110, ES 0.085, NQ 0.076). Rows clearing it: GC 1.5%, ES 0.5%, NQ 0.3%.
+
+**TRENDING_LONG and TRENDING_SHORT fired zero times in 1,503 buckets across all three products over 7
+days.** Two of the eight regimes are dead in practice.
+
+The `SVIConfig` docstring still claims that gate "sits near p95 of |signed_pressure_short|", which was
+true of a 1,072-bucket GC sample in 2026-06 and is not true now. → **T9**
+
+Observed regime distribution over 7 days:
+
+| Regime | ES | GC | NQ |
+|---|---|---|---|
+| NEUTRAL | 73.4% | 51.9% | 65.9% |
+| DRIFT_LONG | 12.9% | 5.9% | 5.6% |
+| DRIFT_SHORT | 4.0% | 28.0% | 7.8% |
+| CHOPPY | 6.2% | 0.3% | 17.3% |
+| ABSORBING | 0% | 11.5% | 0% |
+| WARMING_UP | 3.5% | 2.4% | 3.4% |
+| TRENDING_LONG | **0%** | **0%** | **0%** |
+| TRENDING_SHORT | **0%** | **0%** | **0%** |
+
+### Operator hypothesis: confirmed, with one correction
+
+The operator proposed mid-investigation: "perhaps our thresholds (buckets for divergence/lag, volume
+per bucket etc.) are too high for the SVI measures?"
+
+**Confirmed** for `bucket_volume` (T7) and, additionally, for `regime_pressure_threshold` (T9), which
+was not named.
+
+**Not confirmed** for the divergence and lag gates that were named: ABSORBING fires on 11.5% of GC
+buckets, CHOPPY on 17.3% of NQ and 6.2% of ES. Those gates are alive and working.
+
+### Design concerns worth a ruling
+
+- **Recalibrating `bucket_volume` to received volume assumes the ~28% we receive is a representative
+  sample.** If large prints or a particular venue are systematically missing, signed imbalance is
+  **biased, not merely noisy**, and a smaller bucket makes a biased number more responsive rather than
+  more correct. This is the reason T1 gates T7.
+- **The tracker already has graduated availability.** `directional_min_buckets = 5` lets it publish
+  DRIFT and NEUTRAL at 5 buckets, but the specialist gate ignores that tier and demands 20, discarding
+  the design at the last step. → **T11**
+- **The 20 is duplicated.** `context_engine.py:571` holds a literal while the tracker reads
+  `warm_up_buckets` from config, so two independent values must be kept in agreement by hand. → **T11**
+
+---
+
+## Part 4: Stale `for_gold()` references
+
+Operator flagged this explicitly as important.
+
+`SVIConfig.for_gold()` **does not exist.** `indicators/svi/config.py` is 108 lines and defines no such
+classmethod; per-product configuration now flows through `load_svi_config(template)`
+(`config.py:809-818`) reading the `svi:` section of the product's analysis template.
+
+Three places still assert otherwise:
+
+| Location | Text | Problem |
+|---|---|---|
+| `config/templates/gc-default.yaml:30` | `svi:  # SVIConfig.for_gold()  (svi/config.py:110)` | Cites a method and a line number that do not exist; the file has 108 lines |
+| `src/booksmart/ai/prompt_builder.py:174` | `"svi_dmin_note": "= 5 on GC, the for_gold() config"` | Ships into the **LLM prompt**, so a model is being told about a config path that does not exist |
+| `AGENTS.md` | "Five of them carry gold-tuned `for_gold()` classmethods ... `liquidity` ..., `svi`, `delta`, `absorption`, `buysell_program`" | Lists SVI as carrying `for_gold()` |
+
+`prompt_builder.py:174` is the one with live consequences, since it reaches model input rather than
+just a reader. **The other four `for_gold()` claims in AGENTS.md have NOT been verified** and should be
+checked in the same pass rather than assumed correct or assumed wrong. → **T12**
+
+---
+
+## Part 5: the ORDER BOOK / COB card, investigated 2026-08-06
+
+Operator report: the stacking and pulling rows "are meant to be displayed but arent always (rarely are
+actually)", and the header badge "mostly says UNKNOWN". Two symptoms, **two different causes**. Neither
+is a display bug and neither is a producer failure.
+
+### The card's actual contract
+
+Only four elements, from `CobModule.tsx`: the regime badge, the depth bar with BID/ASK totals, up to
+**four** marker rows (`MARKERS_CAP = 4`), and the NEAR-BBO gauge. Nothing structural is missing when it
+looks sparse. Worth knowing: the `COB_SNAPSHOT` payload also carries `bins`, `blocks` and
+`block_min_size`, which this card ignores entirely and only the chart's COB gear consumes.
+
+### Symptom 1: the marker rows. The data exists, the card cannot see it.
+
+Production is healthy and continuous. `liquidity_dynamics` holds 46,158 rows all-time, newest minutes
+before the probe ran. Last 24h:
+
+| | STACKING/hr | PULLING/hr | total/hr |
+|---|---|---|---|
+| GCZ6 | 19.33 | 15.25 | **34.6** |
+| NQU6 | 7.54 | 5.83 | 13.4 |
+| ESU6 | 4.54 | 2.75 | 7.3 |
+
+**Cause:** `useFlowLive.ts:148` initialises `markers` to `[]` and fills it only from a live
+`LIQUIDITY_MARKER` subscription (`:214-217`). There is **no history seed**, although the same hook does
+seed SVI from history (`:237`, `domain: 'svi'`). So it is an omission, not a design stance.
+
+The backend already serves exactly what is needed: `normalize_liquidity_marker_history`
+(`history_api.py:351`) maps stored rows into the live `LIQUIDITY_MARKER` field names. **The capability
+is built and this card does not use it.** The chart overlays (`stackPull.ts`, `hydrate.ts`) do hydrate,
+which is why stack/pull works elsewhere in the product.
+
+This matters because arrival is **bursty**. Median gap 0.0s, but:
+
+| | mean gap | max gap |
+|---|---|---|
+| ESU6 | 483.9s | **43,000.9s (11.9h)** |
+| NQU6 | 268.0s | 16,912.0s (4.7h) |
+| GCZ6 | 103.8s | 15,496.8s (4.3h) |
+
+Any page load inside a gap shows nothing until the next burst. And `CobModule.tsx:87` gates the whole
+block on `markers.length > 0`, so it vanishes rather than showing an empty state, which is why the card
+reads as structurally different rather than merely quiet. → **T17**
+
+### Symptom 2: `UNKNOWN 0.00` is a real backend state, not a fallback
+
+The frontend's own fallback for a missing regime is `—` (`CobModule.tsx:20`), so the wire genuinely
+carries the string `UNKNOWN` and the number `0.0`.
+
+The classifier at `dynamics.py:453-473` is **exhaustive**: every branch assigns a regime, and `:475`
+floors confidence at 0.1. No branch can produce `UNKNOWN`, and `0.00` is unreachable once it runs. So
+the badge means the evaluator returned early at `dynamics.py:413`:
+
+```python
+min_required = self.config.trend_shift_lookback_frames // 4   # 12000 // 4 = 3000
+if n < min_required:
+    return
+```
+
+**Confirmed exactly, no exceptions:** all 45 recoveries from UNKNOWN in 48h landed at `sample_count`
+**3000 to 3040**, `window_fill_pct` **0.2507 to 0.2514**. A reset clears that buffer (`:538`) and sets
+the badge back to UNKNOWN (`:539`).
+
+Measured frame cadence, against the config comment claiming a 100ms cadence:
+
+| | frames/sec | warm-up to 3000 |
+|---|---|---|
+| ESU6 | 10.43 | 4.8 min (on design) |
+| NQU6 | 5.62 | 8.9 min |
+| GCZ6 | **2.95** | **17.0 min** |
+
+Recoveries from UNKNOWN in 48h: ES 18, GC 12, NQ 15. Containers restarted **five** times on 08-06. → **T18**
+
+### The control, which refuted the simple story
+
+All three trackers were warm at the moment of checking: GC `BREAKOUT_IMMINENT 1.00`, ES `UPTREND 0.94`,
+NQ `UPTREND 1.00`, all at 17:38Z. **The badge is not permanently stuck**, and the operator's screenshots
+were taken inside a warm-up window. Without this control the finding would have been written up as
+"the regime evaluator is broken", which is false.
+
+### Not established, and deliberately not guessed
+
+- **What share of the day the badge actually reads UNKNOWN.** A reset writes no row, so "time before
+  recovery" (mean GC 9,425s / ES 6,056s / NQ 6,870s) cannot be decomposed into time-holding-a-regime
+  versus time-in-UNKNOWN. It is an upper bound only. Closing this needs a reset log line or a periodic
+  sampler.
+- **Why GC's book cadence is 2.95/s against a designed 10/s.** It resembles the T1 tape deficit but
+  that is a hypothesis, not a finding.
+
+### Predictions that were wrong
+
+- Predicted >30% of regime transitions would originate from UNKNOWN. Measured **ES 18.8 / GC 25.0 /
+  NQ 14.6**.
+- Predicted warm-up would take hours. Measured **4.8 to 17.0 minutes**.
+- Predicted the 12,000-frame window would rarely fill. It reaches 1.0 on **43/96 ES, 25/48 GC, 66/103 NQ**
+  transitions.
+- Predicted marker production above 10/hour on every product. ES is **7.3**.
+
+---
+
+## Execution order
+
+**T1 gates T5 through T11.** Everything volume-anchored is calibrated against a tape whose true size is
+currently unknown.
+
+### Gate: characterise the tape before tuning to it
+
+| ID | Item | Note | Effort |
+|---|---|---|---|
+| **T1** | **Establish where 70% of the tick tape is lost** | Ruled out: DB writer. Exceeds what the reconnect cycle explains. Until this is known, every `bucket_volume` and floor recalibration is fitting to a moving input. Also the likely shared root with T2/T3. | L |
+
+### Independent of T1, safe to do now
+
+| ID | Item | Note | Effort |
+|---|---|---|---|
+| **T8** | Enable `ema_enabled` | One template line per product. Currently a permanently blank panel field. Note `SVIConfig.__post_init__` requires `ema_span >= 2` when enabled; default is 12. | XS |
+| **T12** | Correct the three stale `for_gold()` references, and verify the other four AGENTS.md claims | `prompt_builder.py:174` reaches LLM input, so it ranks above the two comments. | S |
+| **T3** | Ruling on the 150s heartbeat detection window | Highest-leverage single change available on the chart symptom; independent of root cause. | S |
+| **T17** | **Seed the COB card's marker list from history.** `useFlowLive` starts `markers` at `[]` with no hydrate, while `normalize_liquidity_marker_history` (`history_api.py:351`) already serves exactly the right shape and the same hook already seeds SVI this way. | The clearest fix in this sprint: the endpoint exists, the pattern exists in the same file, and the producer is healthy (GC 34.6 markers/hr). Independent of T1. Consider also giving `CobModule.tsx:87` an empty state rather than removing the block. | S |
+| **T14** | **Rule on D1, D2, D3** | Not covered by the A/B/C confirmation. D3 in particular changes what the operator sees daily. | XS (ruling) |
+
+### After T1
+
+| ID | Item | Note | Effort |
+|---|---|---|---|
+| **T7** | Recalibrate `bucket_volume` to received volume | Only meaningful once T1 says whether the received sample is representative or biased. | M |
+| **T9** | Re-derive `regime_pressure_threshold` from a current sample | Restores TRENDING_LONG / TRENDING_SHORT from zero occurrences. Update the now-false docstring in the same change. | S |
+| **T5** | Seed yield lands under the warm-up gate | ES 5 and NQ 12 buckets against a gate of 20. Options: lengthen `seed_delta_hours`, or seed to a bucket target rather than a time window. | M |
+| **T6** | Two seeds returned 0 trades entirely | 05:23 and 08:07 on all three products. Distinct from T5: not underfill, but total absence. Undiagnosed. | M |
+| **T10** | `signed_pressure_long` is a weak statistic | sd 0.024 to 0.028 against a neutral threshold of 0.05. Design question, not a defect. | M |
+| **T18** | **COB regime warm-up cost.** The gate needs 3000 book frames (`dynamics.py:412`, `12000 // 4`), which is 4.8 min on ES but **17.0 min on GC** at measured cadence, and it resets to `UNKNOWN 0.00` on every restart (five on 08-06). | ⛔ **After T1**, because the ES leg is already on design at 10.43 frames/s and only GC is slow at 2.95, so the question is whether GC's cadence is a tape symptom rather than a gate that needs moving. **Same shape as T7/T11**: a warm-up gate whose real cost is set by how much data actually arrives. Two sub-items: instrument the reset so time-in-UNKNOWN becomes measurable at all, and only then decide whether 3000 is right. | M |
+| **T11** | Warm-up gate ignores the tracker's graduated availability, and duplicates the 20 | `directional_min_buckets = 5` already exists and is discarded by `context_engine.py:571`. | S |
+
+### Carried over, ruled, ready to build
+
+A1 to A5, B1 to B3, C1 to C3 are **RULED** (bolded option in each). **A3 interacts directly with the
+SVI findings**: it is a workaround for a degrade whose root cause is now understood, so it should be
+sequenced with T7/T11 rather than built blind.
+
+### Open from the chart investigation
+
+| ID | Item |
+|---|---|
+| **T2** | Keep digging on the unrooted ticker-plant `heartbeat_timeout` cycle, or pause? |
+| **T4** | Backfill login storm as its own item: 441 logins in 20 minutes, each capable of evicting the live bar session |
+
+### Also outstanding, surfaced during the Docker bring-up
+
+| ID | Item | Note |
+|---|---|---|
+| **T13** | `CADDY_DOMAIN` is in `.env.example` but not `.env.prod` | Any future `docker compose up -d` with the caddy overlay fails on interpolation. It only worked this session because `docker start` skips compose interpolation entirely. Latent trap. |
+| **T15** | `booksmart-es` took SIGKILL 137 on shutdown | Did not exit within the 60s grace. Undiagnosed. |
+| **T16** | ES/NQ per-specialist degrade detail | The one real product-coverage gap from the earlier investigation. Offered, never started. |
+
+---
+
+## Decisions recorded this session
+
+| # | Decision | Reasoning | Reversible? |
+|---|---|---|---|
+| **D169** | **Probe 2's time-weighted staleness numbers DISCARDED, not reported.** | They were dominated by a single 232,149s (64.5h) interval matching the known 07-30 to 08-04 outage plus the GC GCQ6 to GCZ6 repoint. A sum dominated by one episode is not a rate. Replaced with an exact gate reconstruction over a clean 48h window with intervals over 2h excluded and reported separately. | n/a. |
+| **D170** | **`T` item namespace instead of extending `#nnn`.** | A concurrent session shares this working tree with no branches, so no collision ever warns you. A separate namespace cannot collide. | Yes. |
+| **D171** | **This sprint gets its own doc rather than an inline block in `work-inventory.md`.** | Matches the established pattern for bounded surfaces, and avoids a large edit to a 576KB file that a concurrent session also writes to. A pointer block goes into the inventory instead. | Yes. |
+
+---
+
+## Refuted, so it is not re-opened
+
+A ruled-out cause is worth as much as a found one. Each of these was tested and died.
+
+| Hypothesis | How it died |
+|---|---|
+| The chart's render path throttles updates | `scheduler.ts` is a plain rAF-coalesced dirty flag with no throttle; ticks bypass React state entirely |
+| PRICE_TICK is gated on trades, so it is slow by design | `main.py:5797` publishes every `BBOEvent`; price rides the full BBO rate |
+| The deployed frontend bundle is stale | `frontend/dist` (08-05 09:18) is newer than the newest `frontend/src` file (08-04 22:10) |
+| The booksmart container is starved of NATS messages | In-container and fresh-container probes run concurrently gave identical near-zero counts. The variable was TIME, not location |
+| The watchdog is dialling a stale IP | `timescaledb` really is at 172.18.0.9. The refusals were Postgres in WAL replay after the 14:32 restart |
+| ES and NQ run GC's regime ladder | Probe error: `load_template()` parses, `apply_template()` mutates. Corrected: ES 9/9, NQ 9/9 moved windows |
+| The `on_feed_gap` warm-up fix is not deployed | Present at `main.py:5266` in all three running containers |
+| Feed gaps are starving the SVI tracker | `SVI feed gap` appears 0 / 2 / 0 times in container logs. The 2 hits on ES are the positive control proving the grep can match |
+| The staleness arm dominates the SVI degrade | Refuted on all three: warm-up 11.4/22.8/37.0 vs age 6.4/11.1/3.2. Predicted the opposite |
+| The tick tape is incomplete on ES/NQ but healthy on GC | **The control killed it.** GC 31.1%, NQ 28.0%, ES 25.0%. GC carries the alleged cause in the same measure, so it cannot explain the ordering |
+| The missing tape is dropped at the DB writer | `ingest_loss_events` recorded 357 lost rows in 24h, only 3 of them trades, against 41,371 all-time |
+| The COB card's missing rows mean stacking/pulling detection is broken | Producer is healthy and continuous: 46,158 rows all-time, GC 34.6/hr, newest minutes before the probe. The card cannot see them, it is not missing them |
+| `UNKNOWN 0.00` is a frontend fallback for a missing regime | The frontend's fallback is `—` (`CobModule.tsx:20`). The wire carries the literal string `UNKNOWN` and the number `0.0` |
+| The COB regime evaluator is broken or stuck | **The control killed it.** All three trackers warm at 17:38Z: GC `BREAKOUT_IMMINENT 1.00`, ES `UPTREND 0.94`, NQ `UPTREND 1.00` |
+| GC's slow book cadence is just how the gate is designed | ES runs at 10.43 frames/s against a designed 10/s, so the design is met on one product and missed 3.4x on GC. The gate is not the differentiator |
+
+---
+
+## Probes, so the next session re-measures instead of re-arguing
+
+All live under the session scratchpad. Each states its prediction in its own docstring **before** the
+number, which is what makes the number a verdict.
+
+| Probe | Answers |
+|---|---|
+| `probe_svi.py` | Degrade rate by row and by duration, pressure dispersions and correlation, regime distribution, warm-up run peaks |
+| `probe_svi2.py` | Clock coverage, inter-update intervals, the staleness arm (**superseded by probe 3, see D169**) |
+| `probe_svi3.py` | Exact gate reconstruction over a clean window, degrade decomposed by arm |
+| `probe_svi4.py` | **The control.** Tick tape completeness against the independent bar yardstick, and the implied warm-up cost |
+| `probe_svi6.py` | `ingest_loss_events`, schema-qualified, with an all-time capability check first |
+| `probe_duty_cycle.py` | Tape duty cycle in 10s bins with a heartbeat control |
+| `probe_cob.py` | Marker production rate and inter-arrival gaps; regime distribution. Answers "is it produced or is it displayed" |
+| `probe_cob2.py` | **The control.** Transitions by `previous_regime`, so a high transition count cannot be mistaken for health |
+| `probe_cob3.py` | Buffer state at recovery (`sample_count`, `window_fill_pct`) and measured frame cadence per product |
+
+Run pattern, from the scratchpad directory:
+
+```bash
+docker exec -i booksmart-booksmart-1 python - < probe_svi4.py
+```
+
+`ingest_loss_events` lives in the **`booksmart_data`** schema, not on the default `search_path`, so a
+bare `FROM ingest_loss_events` raises `UndefinedTableError` while `information_schema` still lists its
+columns. Qualify it.
+
+---
+
+## Traps confirmed live this session
+
+- **`docker compose logs` replays history from previous container runs.** Boot-scoped filtering on the
+  log's own UTC timestamp is mandatory. A "fresh" window silently re-includes the incident.
+- **`docker compose start` does not re-evaluate compose config.** Port mappings are baked at create
+  time, which is why the `CADDY_DOMAIN` interpolation failure did not block `docker start`.
+- **Heredocs into `docker exec` break on quoting here.** Write the probe to a file and redirect it.
+- **Empty output is not a pass.** Every check whose PASS condition is empty output needs a positive
+  control proving it can produce a hit. The `SVI feed gap` grep had one (2 hits on ES); the boot-window
+  timestamp grep did not, and its bounds are therefore unknown.
+- **The product containers are `booksmart-booksmart-es-1` / `booksmart-booksmart-nq-1`**, not
+  `booksmart-es-1` / `booksmart-nq-1`. The short names are accepted by `docker logs` and return an
+  almost-empty stream rather than an error, so a grep over them reports **0 hits and looks like a
+  finding**. It briefly read as "the regime evaluator never runs on ES or NQ", which is false. Always
+  pair a per-container count with a span or a control.
+- **`liquidity_dynamics` and `liquidity_regimes` live in `public`**, not `booksmart_data` like
+  `ingest_loss_events`. The schema is not uniform across this database, so qualify from
+  `information_schema.tables` rather than by analogy with the last table you queried.
+- **One failed query aborts the whole connection.** Postgres puts the transaction in a failed state and
+  every later statement returns `InFailedSQLTransactionError`, so a single wrong schema name reads as
+  "all five probes failed". Use `isolation_level="AUTOCOMMIT"` on probe engines.
+- **A high transition count can be a symptom, not health.** `liquidity_regimes` only writes on change,
+  and every reset forces a change on recovery, so frequent transitions are consistent with a tracker
+  that keeps restarting. Split by `previous_regime` before reading the count as good news.
