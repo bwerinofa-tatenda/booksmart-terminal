@@ -783,3 +783,80 @@ untrusted, fix the failing tests, what are these 54 ruff errors? do we need to a
 paths, but `git status --porcelain --untracked-files=no` reports additional tracked changes from
 the just-completed SQL/test repair. Per the handoff STOP rule, operator confirmation is required
 before deploying this broader dirty working tree. No deployment command has been run.
+
+### Blue/red up/down palette, cb tone-down, three-option picker - 2026-08-07
+
+**Operator request:** add a third up/down palette, blue and red, from a supplied
+reference image. Shades for house and custom are delegated. Also make the custom
+dark cb blue/orange less bright. Also change the picker to hold three options.
+
+**Locked decisions.**
+
+1. Blue is up and red is down. Both existing palettes already put red at down and
+   blue at up, so this is the only assignment that keeps one meaning per colour.
+2. Each scheme keeps the red it already has. The reference red `#FA132B` measures
+   dE 0.021 from custom's `#FF2B2B`, so the reference red is already in the file.
+   The new rules declare `--bull-*` only and let the cascade supply `--bear-*`.
+   There is no second copy of the red to drift.
+3. The blue matches its own red on chroma and on lightness. Contrast is a floor at
+   2.80, not a quantity to maximise. Maximising it drove the light variants to a
+   near-black navy at contrast 14.5.
+4. Blue/red gets no accessibility claim. Custom's red falls to 2.00 contrast for a
+   protanope on custom dark. The cb orange holds at 3.64 on the same test.
+5. The cb orange stops at okL 0.706. Below that it collides with `--warn`, which
+   the vol regime cell paints beside it. More room needs a change to `--warn`.
+
+**Values.**
+
+| cell | blue (new) | red (by cascade) |
+|---|---|---|
+| house dark | `#4965E3` | `#E5484D` |
+| house light | `#2448C8` | `#C93438` |
+| custom dark | `#4473FF` | `#FF2B2B` |
+| custom light | `#2E3AC2` | `#C00000` |
+
+Custom dark cb: blue `#009CFF` to `#028CFF`, orange `#FF8100` to `#FF6E00`.
+
+**Steps.**
+
+1. Red first. Add a failing test that a persisted `bluered` survives `applyBlob`.
+   Verify it fails because the whitelist rejects the value.
+2. Add `bluered` to the `UpDown` union and to the `UPDOWNS` whitelist.
+3. Add the two `tokens.css` rules. Amend the two custom dark cb values.
+4. Add the third option to both pickers. Shorten the labels. Move the
+   colour-blind note to a caption under the control.
+5. Verify. Run the browser cascade harness over 12 combinations and 4 accent
+   paths. Run the tests, the linter and the build.
+6. Build into `frontend/dist`, which is the live bind mount, and confirm the
+   served bundle carries every value.
+
+**Verification bar.** House must not move in any combination. Every new colour
+must clear dE 0.09 against every accent, `--warn` and all three ink levels.
+
+**Outcome, 2026-08-07. DONE and live.**
+
+All 6 steps are complete. The cascade harness passes 16 of 16, which is the 12
+palette combinations and the 4 green-accent paths. House does not move in any of
+them. Custom blue/red resolves the same red as custom classic, which is what the
+cascade design intends. The suite passes 1292 of 1292. The linter holds at the
+pre-existing 16 errors, in 3 files that this work does not touch.
+
+Three results differ from the spec, or a later reader needs them.
+
+1. A claim in the `tokens.css` comment was wrong, and a browser probe found it.
+   The comment said the shared `bluered` rule must sit BELOW the custom scheme
+   block. It does not: the (0,3,0) rule declares both custom values, so either
+   order resolves the same. The probe also found where order WOULD decide. If
+   somebody adds `--bear-*` to the shared rule and not to the (0,3,0) rule, the
+   custom red becomes whichever rule is written last. The comment now records
+   that hazard instead of the false rule.
+2. The picker problem was imbalance, not overflow. Three full labels measured
+   85, 148 and 79 px, so the middle button was almost twice its neighbours.
+   Shortening moved it to 85, 98 and 79 px and made the popover 292 px instead
+   of 343 px. The caption rule `.seg-note` lives in `Seg.css`, not in
+   `settings.css`, because the popover imports no stylesheet of its own.
+3. The deploy wrote into `frontend/dist` in place. It did not rename, so the
+   caddy bind-mount inode did not change and no container was touched. The edge
+   serves the new bundle over HTTPS. `index.html` still returns no
+   `Cache-Control` header, which is a pre-existing caddy gap, so a browser needs
+   a hard refresh to pick the new document up.

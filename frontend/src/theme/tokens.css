@@ -140,23 +140,79 @@
 
    Not a free repaint. The custom surfaces are a lighter dark and a mid grey, so
    house's values were losing contrast on them. Measured against the house cb pair
-   ON THESE surfaces as the control: chroma +32/+31/+26/+15%, contrast up on all
+   ON THESE surfaces as the control: chroma +44/+40/+26/+15%, contrast up on all
    four surfaces in both variants (worst case bear-l 2.10 -> 2.40), and bull/bear
    separation under simulated protan/deutan/tritan up on all six. Two pre-existing
    near-collisions clear as a side effect: bull-l was EXACTLY `--ice-l` (dE 0), and
-   bear-d sat on top of `--warn` (dE .019 -> .094), which matters because the vol
+   bear-d sat on top of `--warn` (dE .019 -> .097), which matters because the vol
    regime cell renders ELEVATED as --warn beside EXPANDED as --bear.
 
-   Hues drift from house on purpose. bear 62->53 (dark) / 55->46 (light) buys the
-   chroma back without reaching vermilion, which would trade away the blue-yellow
-   axis the mode depends on; bull-l 252->258 because on mid grey the sRGB blue
-   gamut peaks there, and holding 252 would have cost most of the vibrancy (.155
-   vs .184). --green-* is untouched here, exactly as in the house cb rule: it is an
-   accent preset, not an up/down semantic. */
+   The DARK pair came down a notch on 2026-08-07: the operator read #009CFF and
+   #FF8100 as too bright. Brightness is okL, so both lost lightness and neither
+   lost anything else. bull-d .676 -> .641 and bear-d .733 -> .706, about 5 and 4
+   percent. Chroma went UP (+32 -> +44%, +31 -> +40% against house), contrast
+   stayed above house on all four surfaces (3.38 vs 3.34, 4.08 vs 3.47), and CVD
+   separation improved on all three axes (deutan .344 -> .363). The light pair is
+   untouched, because the operator named the dark one.
+
+   bear-d stops at okL .706. Below that it collides with --warn, and buying room
+   by pushing it toward vermilion would trade away the blue-yellow axis this whole
+   mode depends on. More room needs a change to --warn itself.
+
+   Hues drift from house on purpose. bear 62->46 (dark) / 55->46 (light) buys the
+   chroma back while staying on that axis. bull-l 252->258 because on mid grey the
+   sRGB blue gamut peaks there, and holding 252 would have cost most of the
+   vibrancy (.155 vs .184). One number NOT to read as clean: bull-d sits dE .071
+   from `--ice-d`, under the .09 floor the other pairs clear. That is inherent, cb
+   blue and the ice accent are one hue family by construction, and it is a
+   pre-existing .056 that this change improved rather than introduced.
+
+   --green-* is untouched here, exactly as in the house cb rule: it is an accent
+   preset, not an up/down semantic. */
 :root[data-scheme="custom"][data-updown="cb"]{
-  --bull-d:#009CFF; --bull-l:#005DC9;
-  --bear-d:#FF8100; --bear-l:#C85500;
+  --bull-d:#028CFF; --bull-l:#005DC9;
+  --bear-d:#FF6E00; --bear-l:#C85500;
 }
+/* BLUE/RED up/down (operator 2026-08-07), from a supplied reference image. Blue
+   is UP and red is DOWN, which is the only assignment that keeps one meaning per
+   colour: classic already reads red as down and cb already reads blue as up.
+
+   These rules set `--bull-*` ONLY. The red is not declared anywhere here, it
+   arrives through the cascade from whichever scheme block already sets it, so
+   `classic` and `bluered` cannot drift to two different reds. That is the point,
+   not a shortcut. Switching between the two palettes changes the up colour and
+   nothing else.
+
+   Source order is NOT load-bearing today, and a browser probe says so: the shared
+   rule ties with `[data-scheme="custom"]` at (0,2,0), but the (0,3,0) rule below
+   declares both custom values outright, so either order resolves the same. It
+   becomes load-bearing the moment the shared rule declares a value the (0,3,0)
+   rule does not. Add `--bear-*` here and forget to add it there, and the custom
+   red silently becomes whichever of the two rules is written last.
+
+   Reusing the red is also what the reference asked for. Its red sampled at
+   #FA132B, which is dE .021 from the custom red already in this file. Picking a
+   new one would have moved AWAY from the reference.
+
+   Each blue is matched to its OWN red on chroma and on lightness, with contrast
+   held as a floor of 2.80 rather than maximised. That two-axis match is why the
+   reference reads as one set (its pair sits at chroma .240/.248). Maximising
+   contrast instead produced a near-black navy at 14.5:1. House stays restrained
+   and custom stays bold for free, because each tracks its own red: okC .193/.202
+   for house against .215/.208 for custom.
+
+   All four clear dE .09 against every accent, --warn and all three ink levels.
+   The binding neighbour is --violet-d/-l (dE .090 to .106), and hue 266-271 is
+   not a preference: it is the widest gap available between the ice accent at 248
+   and the violet accent at 290.
+
+   NOT an accessibility mode, and it must never be labelled one. Custom's red
+   falls to 2.00 contrast for a simulated protanope on custom dark, where the cb
+   orange holds 3.64. It IS a large improvement on green/red, which separates at
+   only .050 to .070 under simulated deuteranopia against .302 to .351 here. It is
+   a better default than green/red and it is not a replacement for cb. */
+:root[data-updown="bluered"]{ --bull-d:#4965E3; --bull-l:#2448C8; }
+:root[data-scheme="custom"][data-updown="bluered"]{ --bull-d:#4473FF; --bull-l:#2E3AC2; }
 :root[data-accent="ice"]{--accent-d:var(--ice-d);--accent-l:var(--ice-l)}
 :root[data-accent="violet"]{--accent-d:var(--violet-d);--accent-l:var(--violet-l)}
 :root[data-accent="slate"]{--accent-d:var(--slate-d);--accent-l:var(--slate-l)}

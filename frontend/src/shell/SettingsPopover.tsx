@@ -87,15 +87,19 @@ export function SettingsPopover({
       </div>
       <hr />
       <h4>UP / DOWN COLORS</h4>
+      {/* Labels and caption match the Settings PAGE exactly — same option, same
+          name on both surfaces. See SettingsPage.tsx for why CB-SAFE moved out. */}
       <Seg
         ariaLabel="Up/down palette"
         value={updown}
         onChange={setUpdown}
         options={[
           { value: 'classic', label: 'GREEN / RED' },
-          { value: 'cb', label: 'CB-SAFE BLUE / ORANGE' },
+          { value: 'cb', label: 'BLUE / ORANGE' },
+          { value: 'bluered', label: 'BLUE / RED' },
         ]}
       />
+      <div className="seg-note">BLUE / ORANGE is colour-blind safe</div>
       <hr />
       <h4>PEEK PANEL (ES / NQ)</h4>
       <div className="row">

@@ -157,6 +157,15 @@ describe('collectBlob / applyBlob', () => {
     expect(useThemeStore.getState().accent).toBe('green');
   });
 
+  it('accepts the blue/red up-down palette from a server blob (2026-08-07)', () => {
+    // The blob is server-wins and the applier gates every field on a whitelist, so
+    // a new `updown` value is a BEHAVIOUR change, not a colour one: forget the
+    // whitelist and the palette applies on the machine that picked it and silently
+    // reverts to `classic` on every other machine that syncs.
+    applyBlob({ version: 1, theme: { updown: 'bluered' } } as unknown as UiSettingsV1);
+    expect(useThemeStore.getState().updown).toBe('bluered');
+  });
+
   it('leaves the scheme alone for a blob written before the axis existed', () => {
     // Every machine's stored ui.v1 predates the scheme (2026-07-28). The blob is
     // server-wins, so an absent key must NOT be read as `house` and stomp a Custom

@@ -3,7 +3,13 @@ import { persist } from 'zustand/middleware';
 
 export type ThemePref = 'system' | 'dark' | 'light';
 export type Accent = 'gold' | 'ice' | 'violet' | 'slate' | 'green';
-export type UpDown = 'classic' | 'cb';
+/**
+ * Up/down palette. `classic` is green/red, `cb` is the colour-blind-safe
+ * blue/orange, `bluered` is blue/red (operator 2026-08-07). Blue is UP in both
+ * `cb` and `bluered` and red is DOWN in both `classic` and `bluered`, so no
+ * colour changes meaning across palettes.
+ */
+export type UpDown = 'classic' | 'cb' | 'bluered';
 export type ChText = 'xs' | 's' | 'm' | 'l' | 'xl';
 /**
  * Colour SCHEME — an axis ORTHOGONAL to `theme`, not a third theme (operator

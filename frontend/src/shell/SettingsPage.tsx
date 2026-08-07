@@ -147,15 +147,20 @@ export function SettingsPage() {
               </div>
               <div className="set-field">
                 <span className="set-lab">UP / DOWN COLORS</span>
+                {/* The CB-SAFE prefix moved into the caption below when the third
+                    option landed: it made that button nearly twice its neighbours
+                    (85/148/79px measured) and the popover 51px wider. */}
                 <Seg
                   ariaLabel="Up/down palette"
                   value={updown}
                   onChange={setUpdown}
                   options={[
                     { value: 'classic', label: 'GREEN / RED' },
-                    { value: 'cb', label: 'CB-SAFE BLUE / ORANGE' },
+                    { value: 'cb', label: 'BLUE / ORANGE' },
+                    { value: 'bluered', label: 'BLUE / RED' },
                   ]}
                 />
+                <span className="seg-note">BLUE / ORANGE is colour-blind safe</span>
               </div>
               <div className="set-field">
                 <span className="set-lab">UI TEXT SCALE</span>

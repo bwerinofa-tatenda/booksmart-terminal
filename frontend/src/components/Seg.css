@@ -3,3 +3,7 @@
 .seg button[aria-pressed="true"]{background:var(--bg1);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .seg button:hover:not(:disabled){color:var(--ink)}
 .seg button:disabled{opacity:.4;cursor:not-allowed}
+/* Caption under a Seg, for a note that would otherwise have to live inside an
+   option label. Lives here rather than in settings.css because the popover
+   imports no stylesheet of its own — Seg.css is the one file both surfaces get. */
+.seg-note{margin-top:5px;font-size:0.5625rem;letter-spacing:.06em;color:var(--ink-low);font-family:var(--font-mono)}
