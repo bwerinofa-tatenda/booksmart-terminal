@@ -35,14 +35,35 @@ to decide anything.
 | ~~`docs/trader-manual/STRUCTURE.md`~~ | ~~7~~ | ~~18~~ |
 | `docs/trader-manual/README.md` | 2 | 3 |
 
-**`STRUCTURE.md` left this table on 2026-08-07.** I listed it before I read its first line. It
-opens with a superseded-document banner. Its chapter numbering is the old numbering, its layout is
-dead, and `PLAN-v2-restructure.md` replaced it. The banner states the reason to keep it: the
-reasoning is worth tracing. That is closed work by the test above, so 63 findings on it are churn.
+### Four files left this table on 2026-08-07, because they are closed
 
-On the open regions the screen also finds 639 sentences over the 20-word procedural limit, 143
-paragraphs over six sentences, 325 possible passives, 61 complex tenses, 41 contractions and 27
-Latin abbreviations.
+I built the table from a punctuation screen. A screen counts characters. It cannot read a status
+banner, so it put four closed documents in a list of open work. I read each one before I edited it,
+and each failed the open test.
+
+| File | Findings avoided | Why it is closed |
+|---|---|---|
+| `trader-manual/STRUCTURE.md` | 63 | Superseded-document banner. Old chapter numbering, dead layout, replaced by `PLAN-v2-restructure.md`. Kept so the reasoning can be traced. |
+| `tasks/sprint-state.md` | 71 | The orchestration anchor for the symbol-agnostic sprint, which merged and retired. Last commit 2026-07-10, "state through WP7b". Its crons died with that session. |
+| `docs/frontend-v2-sprint-plan.md` | 567 | The plan for a sprint that its own state file marks SPRINT COMPLETE, all 16 phases built and reviewed. Last commit 2026-07-18. |
+| `docs/frontend-v2-sprint-state.md` | 166 | The append-only run log of that same completed sprint. It records what shipped, in order. |
+
+That is 867 findings, and the sweep is better for not making them.
+
+**Two caveats on the frontend v2 pair.** The plan names `frontend-v2-mockup.html` as the binding
+authority for appearance, so a future session still reads the plan for that. The state file carries
+operator flags inside its log, such as the three Telegram bots that are not members of the
+supergroup. A flag inside a closed log is still a flag. Neither caveat makes the document open, and
+neither survives a punctuation edit.
+
+On the open regions the screen also finds these:
+
+- 639 sentences over the 20-word procedural limit
+- 143 paragraphs over six sentences
+- 325 possible passives
+- 61 complex tenses
+- 41 contractions
+- 27 Latin abbreviations
 
 ## Out of scope
 
@@ -86,10 +107,10 @@ Smallest first, so the method is proven before it reaches the largest file.
 
 1. `AGENTS.md`, `tasks/lessons.md`, the skills and both `CLAUDE.md` files
 2. `README.md`
-3. The four trader-manual working documents
+3. The trader-manual working documents, three of them and not four
 4. `docs/tape-svi-sprint-2026-08-06.md`, `docs/ui-polish-sprint-2026-08-06.md`
-5. `tasks/todo.md`, `tasks/sprint-state.md`, `tasks/OPERATOR-TODO.md`
-6. `docs/frontend-v2-sprint-plan.md`, `docs/frontend-v2-sprint-state.md`
+5. `tasks/todo.md`, `tasks/OPERATOR-TODO.md`
+6. The frontend v2 pair, now dropped as closed
 7. `docs/work-inventory.md`, open items only, in committed sections
 
 Commit after each file, path scoped. The operator confirmed on 2026-08-07 that the other session is
@@ -109,11 +130,27 @@ The session works the UI polish sprint.
 | `tasks/todo.md` | Dirty. 49 uncommitted lines from the live session. A write clobbers them. |
 | `docs/ui-polish-sprint-2026-08-06.md` | The sprint document for the work in flight. The live session writes to it. |
 | `docs/work-inventory.md` | Both sessions edit it, and it is the largest file, so my edit window is the longest. |
+| `tasks/OPERATOR-TODO.md` | Open, but its boundary is unmarked. See below. |
+
+**`OPERATOR-TODO.md` is open and I still did not sweep it.** A commit touched it on 2026-08-06, so
+it is live. The problem is the boundary.
+
+Section F is a per-WP review archive. The Plan 1 to Plan 4
+sections record commits that already landed. Section H is mixed, and most of its items say RESOLVED.
+Sections A, D and E may be complete, and the file does not say. Section A asks the operator to
+provision Telegram, and a memory says we provisioned it on 2026-07-17, but a memory is not a command.
+
+The document that settles this is `work-inventory.md`, which is held. Sweeping blind would edit
+about 400 lines of archive, against the instruction to touch open items only. This is the same error
+as `STRUCTURE.md`, caught before the edit rather than after it.
+
+**What unblocks it.** The operator can name which of sections A to E still stand. The other session
+can release `work-inventory.md`, and I then read the open list from there.
 
 **Swept anyway, and why.** Every other file is clean and stale. `tape-svi` covers a different
 surface. `sprint-state.md` last changed on 2026-07-10 and the frontend v2 pair on 2026-07-25. The
-risk is a write inside the few seconds between my read and my write, and on a file nobody has
-touched for two weeks that risk is small.
+risk is a write inside the few seconds between my read and my write. On a file that nobody touched
+for two weeks, that risk is small.
 
 **Ask the operator for a fresh confirmation before the three held files.** Do not infer it.
 
@@ -125,13 +162,17 @@ touched for two weeks that risk is small.
 | 2. `README.md` | **DONE** | not started |
 | 3. Trader-manual working docs | **DONE**, 3 files | **see the question below** |
 | 4. Recent sprints | **DONE** for `tape-svi`, `ui-polish` **HELD** | not started |
-| 5. Task trackers | not started | not started |
-| 6. Frontend v2 | not started | not started |
-| 7. `work-inventory.md` | not started | not started |
+| 5. Task trackers | **HELD**, all three | not started |
+| 6. Frontend v2 | **CLOSED**, dropped | not applicable |
+| 7. `work-inventory.md` | **HELD** | not started |
+
+Pass 1 is complete on every file that is both open and safe to write. Five files carry it:
+`AGENTS.md`, `tasks/lessons.md` and the standing instructions in step 1, then `README.md`, the three
+trader-manual working documents, and the tape/SVI sprint.
 
 **Measured on each file, before and after.** The checker screens prose only, and it skips fenced
-code blocks. A D2 or 8.1 count is a count of lines, not of characters, so it is lower than the raw
-character counts in the scope tables above.
+code blocks. A D2 or 8.1 count counts lines, not characters. It is therefore lower than the
+raw character counts in the scope tables above.
 
 | File | Before | After | D2 | 8.1 | GR-6 | Regressions |
 |---|---|---|---|---|---|---|
@@ -143,8 +184,8 @@ character counts in the scope tables above.
 
 `RESUME-STATE.md` keeps 8 semicolons on purpose. Five sit in the history blockquote, which the
 document itself marks as retained for history. Three sit inside a struck-through item that we
-already completed. The open follow-on list under that item became a vertical list, because rule 4.3
-governs a serial list and the operator still acts on those three tasks.
+already completed. The open follow-on list under that item became a vertical list. Rule 4.3
+governs a serial list, and the operator still acts on those three tasks.
 
 `PLAN-v2-restructure.md` keeps one phrasal verb. It is the words "came off" inside the example that
 teaches the no-phrasal-verb rule. The example needs the banned form to work.
@@ -168,8 +209,8 @@ already done and it is safe, because punctuation is not voice. Pass 2 is the dif
 
 My recommendation is to exempt it, with the chapters. The reason for the chapter exemption is that
 the prose is clear and the gain is pedantic. The same reason covers the page that fronts them. The
-gain here is 14 findings, and 9 of those are the passive check, which flags a form the checker
-cannot tell from a true passive.
+gain here is 14 findings. Nine of them come from the passive check, which cannot tell a true
+passive from a form that looks like one.
 
 Pass 2 continues on every other file either way. Nothing waits on this answer.
 
