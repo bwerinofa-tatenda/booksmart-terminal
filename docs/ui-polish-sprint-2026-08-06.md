@@ -177,9 +177,9 @@ signal["ai_model"] = micro_result.model
 ```
 
 `micro_result` is the trade-brief LLM call. The tag therefore truthfully names **who wrote the brief
-prose** and says nothing about **who decided to emit**. It is not stale and not wrong; it answers a
+prose** and says nothing about **who decided to emit**. It is not stale and not wrong. It answers a
 different question than the one it appears to answer, which is why it misreads. Card render is
-`SignalBoard.tsx:174-175`; the fields are typed at `core/types.py:593-594` and passed through
+`SignalBoard.tsx:174-175`. The fields are typed at `core/types.py:593-594` and passed through
 `serializers.py:382-383` and `:504-505`.
 
 **Nothing in the payload records the decision source today.** So "change it to mech" is not a
@@ -196,7 +196,7 @@ task of U5 and it is cheap.
 **Two things that hold whichever way that check lands.**
 
 - **Historical signals have no source.** Every signal written before the field exists reads absent.
-  The card needs a defined absent state; it must not render an empty chip or guess "LLM".
+  The card needs a defined absent state. It must not render an empty chip or guess "LLM".
 - **The existing `RECIPE_*` chip is the nearest thing already shipping** and should be considered as
   the display home rather than adding a second chip beside it.
 
@@ -208,7 +208,7 @@ task of U5 and it is cheap.
 
 - **`.seg` exists twice as a pattern.** `Seg.tsx` is the component, but `ChartToolbar.tsx:94` and
   `ChartDrawTools.tsx:52` hand-roll `<div className="seg tf">` with raw buttons. A fix in the
-  component misses them; a fix in `Seg.css` catches them. U1 and U2 both touch this.
+  component misses them. A fix in `Seg.css` catches them. U1 and U2 both touch this.
 - **`GoldenChartPage.tsx` duplicates the chart affordances** and is DEV-only (`router.tsx:18`). Easy
   to miss, harmless if missed, drifts if missed repeatedly.
 - **`docs/` is gitignored.** This file needs its own `!docs/ui-polish-sprint-2026-08-06.md` line in
