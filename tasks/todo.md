@@ -11,6 +11,26 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ## Active
 
+### Risk manual: build it, twelve chapters, account-level risk for a prop account
+
+**Started:** 2026-08-07 | **Mode:** documentation, no code. One new SQL study.
+
+Full plan: `docs/risk-manual/PLAN.md`. Vehicle is gold CFDs at FundingPips, futures later.
+Trader-manual Part 9 and Part 11 stay and are referenced, not restated: this manual owns the
+account layer and supplies the numbers Part 9 twice declined to give.
+
+Five research findings drive it. The breach trigger is equity on touch, so size derives from
+adverse excursion rather than from the stop. Anchoring size to the daily loss limit inverts the
+limit's meaning. The daily limit stops protecting the account below a computed crossover. A fixed
+pip stop is a floating risk decision, because gold's noise floor more than halved since March.
+And 0.50 percent per trade is the minimax choice across a 40 to 50 percent win-rate range.
+
+One new measurement is required: maximum adverse excursion, which is unmeasured. Extends the
+existing `docs/trader-manual/findings/harness/`.
+
+Two agreed trader-manual edits ride along in Phase 5: the Part 0 framing, and registering the
+operator's edge assertion as ASSERTED without a number.
+
 ### Trader manual: propagate the late-session directional work into the chapters
 
 **Started:** 2026-08-06 | **Mode:** documentation, no code, no tests
