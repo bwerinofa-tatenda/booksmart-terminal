@@ -181,22 +181,28 @@ only signal an overwrite gives you.
 ## 2026-08-07. A screen counts characters. It cannot read a status banner
 
 **Trigger:** I built the STE sweep scope table from a punctuation count per file, and the operator
-approved it. Four of the twelve files were closed work. `trader-manual/STRUCTURE.md` opens with a
-superseded-document banner. `tasks/sprint-state.md` anchors a sprint that merged and retired.
-The two frontend v2 documents are the plan and the run log of a sprint their own text marks
-SPRINT COMPLETE. Together they held 867 findings that I nearly edited.
+approved it. Four of the twelve files were closed work, and together they held 867 findings that I
+nearly edited.
+
+`trader-manual/STRUCTURE.md` opens with a superseded-document banner. `tasks/sprint-state.md`
+anchors a sprint that merged and retired. The two frontend v2 documents are the plan and the run
+log of a sprint their own text marks SPRINT COMPLETE.
 
 **Why:** a count tells you how much text matches a pattern. It tells you nothing about whether
 anyone will act on that text again. I ran the count first and read the file second, so the count
 set the scope.
 
 **Rule:** before a file enters a work list, read its first fifteen lines and its last commit date.
-Ask the open test: will anyone act on this text again? A plan with unfinished items is open. A
-record of what we already did is closed. Then run the count, on the open regions only.
+Ask the open test: will anyone act on this text again?
 
-**Two corollaries the same sweep produced.** A checker cannot see a quotation either: on one file
-4 of 10 findings sat inside the operator's own words or a line that said "verbatim" before the
-quotation mark, and editing those destroys the record. And a file can be open while its boundary
-is unreadable: `tasks/OPERATOR-TODO.md` interleaves live operator asks with a large archive at the
-bullet level and marks neither, so it stays held until the operator or `work-inventory.md` settles
-it. Held is a real answer. Guessing the boundary is not.
+A plan with unfinished items is open. A record of what we already did is closed. Then run the
+count, on the open regions only.
+
+**Corollary 1. A checker cannot see a quotation.** On one file, 4 of 10 findings sat inside the
+operator's own words, or inside a line that said "verbatim" first. An edit there destroys the
+record.
+
+**Corollary 2. A file can be open while its boundary is unreadable.**
+`tasks/OPERATOR-TODO.md` mixes live operator asks with a large archive, bullet by bullet, and
+marks neither. It stays held until the operator or `work-inventory.md` settles it. Held is a real
+answer. Guessing the boundary is not.
