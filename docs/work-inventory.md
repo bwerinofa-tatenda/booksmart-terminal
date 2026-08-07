@@ -1205,30 +1205,31 @@ becomes the question. `not-started`
 
 ### GC contract roll
 
-- **Durable volume-crossover roll fix** — ✅ **0% implemented**: `alembic/versions/` tops out at
-  `0022_runtime_persistence_schema.py` (no 0023); repo-wide grep for `active_contract` / `commit_roll` /
-  `volume_crossover` = **zero hits**; no `core/contract_state.py` or `core/roll_gate.py`. Plan:
-  `docs/gc-roll-volume-crossover-plan-2026-07-23.md` (5 phases, D1-D13). Left: Phases 1–4 (backend) +
+- **Durable volume-crossover roll fix.** ✅ **0% implemented.** `alembic/versions/` tops out at
+  `0022_runtime_persistence_schema.py` (no 0023). A repo-wide grep for `active_contract`, `commit_roll`
+  and `volume_crossover` gives **zero hits**, and there is no `core/contract_state.py` or
+  `core/roll_gate.py`. The plan is
+  `docs/gc-roll-volume-crossover-plan-2026-07-23.md` (5 phases, D1-D13). Left: Phases 1 to 4 (backend) +
   Ph5 (frontend). `deferred`
-- **⚠ Remove interim `RITHMIC_CONTRACT_OVERRIDE=GCQ6:COMEX`** — ✅ still at `docker-compose.yml:11`,
+- **⚠ Remove interim `RITHMIC_CONTRACT_OVERRIDE=GCQ6:COMEX`.** ✅ It is still at `docker-compose.yml:11`,
   GC-service-only (ES/NQ would crash profile validation), read at `core/active_instrument.py:175`, and
-  **correctly still needed** (GCQ6 remains volume-dominant). Uncommitted — see the banner.
+  **correctly still needed** (GCQ6 remains volume-dominant). No commit carries it, so see the banner.
   `blocked` on the item above
 
 ### Signal quality & regime
 
-- **#149 — LIVE DEFECT (operator-scheduled THIS SESSION, 2026-08-04): the construction trigger's live
-  reference price is stale** — filed from the S2 conditioner sweep (`docs/conditioner-sweep-report.md`
+- **#149. LIVE DEFECT (operator-scheduled THIS SESSION, 2026-08-04): the construction trigger's live
+  reference price is stale.** Filed from the S2 conditioner sweep (`docs/conditioner-sweep-report.md`
   §4.2, measurement provenance `r_pass1.out`/`lag_NQ.out`). `signals/construction.py:434
   _resolve_live_reference` reads `ctx.delta.last_price` as its FIRST branch, and that price sits
-  **outside the containing minute bar's [low, high] on 481/1,043 ES payload slots (46%)** — p75 1.50
-  pts, p90 5.50, p99 37.75, max 46.50; `r(depth_ticks, stale_pts) = +0.348`; NQ's median gap to the
+  **outside the containing minute bar's [low, high] on 481/1,043 ES payload slots (46%)**, at p75 1.50
+  pts, p90 5.50, p99 37.75 and max 46.50. `r(depth_ticks, stale_pts) = +0.348`, and NQ's median gap to the
   first bar close after the slot is 11.75 pts (47 ticks), mean 25.99. Roughly two-fifths of ES's raw
   480m fade margin was this artifact (+19.0 ctx-basis → +10.8 bar-basis), and every depth-like
-  conditioner is confounded by it in the same direction. Consequence: the production trigger — including
-  #146's `VALUE_EXCURSION_FADE` — can fire on a price the tape disagrees with by >5 pts on ~10% of ES
-  slots. The fix needs a design ruling first (bar-anchored reference vs staleness-bounded acceptance —
-  report §7 item 3); live emission path → `xhigh` + phase review per routing. **SEQUENCING:**
+  conditioner is confounded by it in the same direction. Consequence: the production trigger, which
+  includes #146's `VALUE_EXCURSION_FADE`, can fire on a price the tape disagrees with by >5 pts on ~10%
+  of ES slots. The fix needs a design ruling first (bar-anchored reference against staleness-bounded
+  acceptance, report §7 item 3). It is on the live emission path, so it takes `xhigh` + phase review per routing. **SEQUENCING:**
   `construction.py` is owned by the in-flight S1-B workflow — do this AFTER the S1 B/C commits land.
 
 - **#146 — READY TO BUILD: value-area fade trigger, sprint 1 (spec §5 step 1)** — added 2026-07-30.
