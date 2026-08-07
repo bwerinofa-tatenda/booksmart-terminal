@@ -65,7 +65,7 @@ lives.**
   This reversed the first draft's advice to stay away overnight (Part 3, C-054).
 - **The noise floor, at the timeframe the trade lives on.** Median 30-minute range: ES 15.50, GC
   11.60, NQ 100.25, each good to about ±15%. A stop inside that is a coin flip on noise (Part 8,
-  C-053). Rebuilt 2026-08-05 on front-month data; the earlier figures were not refuted, they were
+  C-053). Rebuilt 2026-08-05 on front-month data. The earlier figures were not refuted, only
   printed to a precision 31 trading days cannot support.
 - **What a random entry achieves.** 42% at 1R, resolved by which barrier price touched first. This
   is the bar (Part 8, C-055).
@@ -91,7 +91,7 @@ lives.**
   placement grid returned 1 survivor against 2.81 expected by chance.
 - The 10-minute delta thrust. 43.9 / 45.5 / 46.9%, **below 50 on all three.** Kept as a caution.
 - **The one encouraging result: outside regular hours, typical three-hour travel exceeds the stop
-  that session requires (1.29R / 1.06R / 1.18R); inside them it roughly matches it (0.98 / 0.93 /
+  that session requires (1.29R / 1.06R / 1.18R). Inside them it roughly matches it (0.98 / 0.93 /
   0.99).** Still not established, and **provisional as of 2026-08-05**: these put the rebuilt stop
   floors underneath excursions that have not themselves been rebuilt. The gap of 0.13R to 0.31R is
   the durable part, and it **survived its first real challenge**, since crossing the spread
@@ -108,8 +108,8 @@ lives.**
 
 **Killed by measurement:**
 
-- "London does 40–45% of daily volume": it is 9.7% on ES. An FX convention applied to index futures.
-- "Friday runs 60–80% of Wednesday's ATR": it is 92% on ES.
+- "London does 40 to 45% of daily volume": it is 9.7% on ES. An FX convention applied to index futures.
+- "Friday runs 60 to 80% of Wednesday's ATR": it is 92% on ES.
 - "Plan your highest-conviction trades around NY2". NY2 measures 0.37× on ES.
 - "The overnight hours are dead time": this manual's own first draft, overturned by measuring range
   instead of volume.
@@ -128,7 +128,7 @@ lives.**
   Every number here is gross of cost (C-057).
 - **Whether any setup here beats the baseline.** One candidate has been tested and did not establish
   anything. **The manual still cannot tell you that any setup in it makes money.**
-- **Enough independent days to test the markers properly.** About 200 are needed; 23 exist.
+- **Enough independent days to test the markers properly.** About 200 are needed, and 23 exist.
 - **A screen-by-screen tour of the terminal**, which needs the live interface.
 - **Whether a take-profit target should be structural or a multiple.** No target in this manual has
   ever been measured against a specific setup.

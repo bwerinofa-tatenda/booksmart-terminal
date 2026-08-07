@@ -32,8 +32,13 @@ to decide anything.
 | `docs/ui-polish-sprint-2026-08-06.md` | 0 | 9 |
 | `docs/trader-manual/RESUME-STATE.md` | 0 | 19 |
 | `docs/trader-manual/PLAN-v2-restructure.md` | 0 | 10 |
-| `docs/trader-manual/STRUCTURE.md` | 7 | 18 |
+| ~~`docs/trader-manual/STRUCTURE.md`~~ | ~~7~~ | ~~18~~ |
 | `docs/trader-manual/README.md` | 2 | 3 |
+
+**`STRUCTURE.md` left this table on 2026-08-07.** I listed it before I read its first line. It
+opens with a superseded-document banner. Its chapter numbering is the old numbering, its layout is
+dead, and `PLAN-v2-restructure.md` replaced it. The banner states the reason to keep it: the
+reasoning is worth tracing. That is closed work by the test above, so 63 findings on it are churn.
 
 On the open regions the screen also finds 639 sentences over the 20-word procedural limit, 143
 paragraphs over six sentences, 325 possible passives, 61 complex tenses, 41 contractions and 27
@@ -97,7 +102,7 @@ later slice.
 |---|---|---|
 | 1. Standing instructions | **DONE** | not started |
 | 2. `README.md` | **DONE** | not started |
-| 3. Trader-manual working docs | not started | not started |
+| 3. Trader-manual working docs | **DONE**, 3 files | **see the question below** |
 | 4. Recent sprints | not started | not started |
 | 5. Task trackers | not started | not started |
 | 6. Frontend v2 | not started | not started |
@@ -110,6 +115,33 @@ character counts in the scope tables above.
 | File | Before | After | D2 | 8.1 | GR-6 | Regressions |
 |---|---|---|---|---|---|---|
 | `README.md` | 104 | 25 | 52 to 0 | 19 to 0 | 2 to 0 | none |
+| `trader-manual/README.md` | 19 | 14 | 2 to 0 | 3 to 0 | 0 | none |
+| `trader-manual/PLAN-v2-restructure.md` | 64 | 57 | 0 | 6 to 0 | 0 | none |
+| `trader-manual/RESUME-STATE.md` | 81 | 74 | 0 | 14 to 8 | 0 | none |
+
+`RESUME-STATE.md` keeps 8 semicolons on purpose. Five sit in the history blockquote, which the
+document itself marks as retained for history. Three sit inside a struck-through item that we
+already completed. The open follow-on list under that item became a vertical list, because rule 4.3
+governs a serial list and the operator still acts on those three tasks.
+
+`PLAN-v2-restructure.md` keeps one phrasal verb. It is the words "came off" inside the example that
+teaches the no-phrasal-verb rule. The example needs the banned form to work.
+
+## One question for the operator, before Pass 2
+
+**Does Pass 2 touch `docs/trader-manual/README.md`?** The file is the manual's front page. A trader
+reads it, in the same voice as the twelve chapters. Pass 2 rewrites sentences, and that is the work
+the operator declined for the chapters on the same day.
+
+The scope table put the file in Tier B, and the operator confirmed that list. Pass 1 on it is
+already done and it is safe, because punctuation is not voice. Pass 2 is the different question.
+
+My recommendation is to exempt it, with the chapters. The reason for the chapter exemption is that
+the prose is clear and the gain is pedantic. The same reason covers the page that fronts them. The
+gain here is 14 findings, and 9 of those are the passive check, which flags a form the checker
+cannot tell from a true passive.
+
+Pass 2 continues on every other file either way. Nothing waits on this answer.
 
 **Pass 1 moves Pass 2 counts, in both directions.** On `README.md` the punctuation repairs also
 cleared four over-length sentences and two passives, because a semicolon usually joins two clauses

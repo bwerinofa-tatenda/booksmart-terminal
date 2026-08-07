@@ -34,7 +34,7 @@ it means the manual teaches a framework rather than teaching the market.
 The deeper problem is that the current shape cannot hold the thing the manual most needs to say.
 **A marker has no fixed meaning.** Absorption at the edge of a balanced market and absorption in the
 third hour of a trend are different events with different consequences. A sweep into an area where
-positions are trapped means something; the same sweep into empty space means nothing. The manual
+positions are trapped means something, but the same sweep into empty space means nothing. The manual
 today lists markers and gives each one a meaning. It has nowhere to put "and here is when this means
 the opposite," which is the part that keeps a trader out of losing trades.
 
@@ -67,7 +67,7 @@ gets reversed, the overnight windows, the events that reliably matter, and the c
 **Part 4. Who is in the market and how they are positioned.** Participants and their constraints.
 Options positioning and what dealers hedging their books does to the underlying. Expiries that
 matter. Large trades and where they sat. Where money changed hands recently and who is now offside.
-Where the pain is. *Broadened from the current Part 4; the options material is largely new and needs
+Where the pain is. *Broadened from the current Part 4, and the options material is largely new and needs
 outside research.*
 
 **Part 5. The markers, and what they mean when.** Absorption, sweeps, level reactions, delta
@@ -203,11 +203,18 @@ Read the table as a record of the gap, not as a workload. The 458 passive items 
 373. The checker also cannot judge whether a word is approved.
 
 **Adopted from the two style sources, with judgement.** Both repos are direction rather than law, and
-the same reading applies to them as to everything else. Taken: cut throat-clearing openers, filler
-and hedging stacks; no significance inflation or vague attribution; no rule-of-three padding; no
-synonym cycling, repeat the clear word; no manufactured punchlines or aphorisms; no emoji;
-sentence-case headings; no self-referential meta-commentary. The repos' "no em-dash overuse" is
-superseded by the operator's absolute ban above.
+the same reading applies to them as to everything else. Taken:
+
+- Cut throat-clearing openers, filler and hedging stacks.
+- No significance inflation or vague attribution.
+- No rule-of-three padding.
+- No synonym cycling. Repeat the clear word.
+- No manufactured punchlines or aphorisms.
+- No emoji.
+- Sentence-case headings.
+- No self-referential meta-commentary.
+
+The operator's absolute ban above supersedes the repos' "no em-dash overuse".
 
 **Not taken, and why.** A blanket ban on bold would make a reference document worse, since a trader
 scanning mid-session needs anchors, so bold is kept but rationed to genuinely load-bearing terms.
@@ -302,7 +309,7 @@ options hedging flow moves an underlying, or how an exchange's matching rules wo
 mechanism, never for what to trade.
 
 Prefer writers who state a mechanism over writers who state a pattern. A mechanism can be checked
-against our data and can be reasoned about when conditions change; a bare pattern cannot. Prefer
+against our data and can be reasoned about when conditions change. A bare pattern cannot. Prefer
 specifics, dates and numbers over general claims. Discount anyone selling a method, and discount
 anything presented without conditions under which it fails. Where two reputable sources disagree,
 say so in the manual rather than picking the one that fits.

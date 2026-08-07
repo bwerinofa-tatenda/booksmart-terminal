@@ -298,10 +298,10 @@ All ten chapters exist. `README.md` is the index.
    (killzone ET labels an hour early; the LLM **is** in the signal path; an unmarked placeholder
    stop; `VALUE_ACCEPT` is not an acceptance detector; archetype A's direction was inverted).
 
-   **Follow-on work the review created, in priority order:** re-test the two demoted claims with a
-   non-paired construction and an effective-N correction; the take-profit research sprint (**no
-   target in the manual has ever been measured**, C-052); and item 3 below, which the review made
-   more urgent rather than less.
+   **Follow-on work the review created, in priority order:**
+   - Re-test the two demoted claims with a non-paired construction and an effective-N correction.
+   - The take-profit research sprint (**no target in the manual has ever been measured**, C-052).
+   - Item 3 below, which the review made more urgent rather than less.
 
 2. **The within-session / event study: designed and blocked.** Docker engine wedged (500s, host
    at 1.9 GB free of 16 GB). Recovery is `wsl --shutdown`, which takes the live GC enforcement
@@ -315,7 +315,7 @@ All ten chapters exist. `README.md` is the index.
    was returning 500s, so an empty result is indistinguishable from a swallowed error:
    - `DEVELOPING_VA`: affects C-037 and Part 4 §4.2
    - `PRICE_REGIME` / `VOL_REGIME`: affects Part 3 §3.1
-   Re-run **without** `2>/dev/null`. File evidence for both is solid; only the env override is open.
+   Re-run **without** `2>/dev/null`. File evidence for both is solid. Only the env override is open.
 
 4. **Verify whether the mechanical stop placeholder has ever executed on live data.** Highest-value
    check in the repo. Part 8 §8.6 and Part 9 §9.3 have been **rewritten to be safe under both
@@ -332,7 +332,7 @@ All ten chapters exist. `README.md` is the index.
    Cheap: bar-volume distribution, find where 500/1000 sit for GC, take matching percentiles.
 
 7. **Test the daily candle taxonomy.** Sixteen worked examples, zero measurement. Largest open
-   piece of work; Part 3 §3.2 formalises it into six archetypes so it *can* be tested.
+   piece of work. Part 3 §3.2 formalises it into six archetypes so it *can* be tested.
 
 Then the three later documents: user manual, risk management manual, business plan.
 
@@ -341,7 +341,7 @@ Then the three later documents: user manual, risk management manual, business pl
 ## Things the operator should know
 
 1. **The killzone boxes are wrong, and the fix is not what I first said.** I initially recommended
-   re-anchoring the Pine script to exchange time; the measurement overturned that (ET-anchored puts
+   re-anchoring the Pine script to exchange time. The measurement overturned that (ET-anchored puts
    ASIA1 entirely inside the CME halt). Both readings are poor: only 3-4 of 14 zones select volume
    at all. **Replace the windows with the measured ones rather than re-anchoring the old ones.**
 
@@ -381,7 +381,7 @@ Then the three later documents: user manual, risk management manual, business pl
   18:00 ET session resume (first bar present is 18:01). This invalidated a first pass at the
   reversal test.
 - **History coverage is only 24-45% of clock minutes and rises with activity.** Any metric
-  normalised by clock duration is biased; normalise per present bar.
+  normalised by clock duration is biased. Normalise per present bar.
 - Use `source='history'` only. Live bars carry the ES/NQ tick-feed outages, which are
   clock-correlated and would manufacture fake time-of-day structure.
 - Timezone control: the CME halt (17:00-18:00 ET) must show as a volume hole. It does. Re-run after
