@@ -1230,7 +1230,7 @@ becomes the question. `not-started`
   includes #146's `VALUE_EXCURSION_FADE`, can fire on a price the tape disagrees with by >5 pts on ~10%
   of ES slots. The fix needs a design ruling first (bar-anchored reference against staleness-bounded
   acceptance, report §7 item 3). It is on the live emission path, so it takes `xhigh` + phase review per routing. **SEQUENCING:**
-  `construction.py` is owned by the in-flight S1-B workflow — do this AFTER the S1 B/C commits land.
+  The in-flight S1-B workflow owns `construction.py`, so do this AFTER the S1 B/C commits land.
 
 - **#146 READY TO BUILD: value-area fade trigger, sprint 1 (spec §5 step 1).** Added 2026-07-30.
   All signal-lab rulings taken wholesale by the operator (sprint doc L12: R1/R2/R6/R7/R8/R9 + spec
@@ -1736,31 +1736,31 @@ Added 2026-07-25 after the operator flagged that `flow_analyst` and `buysell_pro
   publish the `break` frame **through** the gate; frontend renders `scheduled break · resumes 16:30 ET`. Explicitly
   NOT a hard-coded 16:15–16:30 in the frontend — a second copy of the exchange calendar is how this returns as a bug
   a third time. Not in scope: suppressing or synthesizing data during the break. `SHIPPED 00316e2 — awaiting deploy`
-- **Chart drawing tools** — ✅ **STILL OPEN**: `ChartToolbar.tsx` carries only TF / CANDLES-LINE /
-  cursor / zoom / OVERLAYS controls; no draw tooling anywhere.
-  ⚠ **NOT "correctly queued" — this is the item that prompted the D80 audit.** It has never been a build
+- **Chart drawing tools**, ✅ **STILL OPEN**: `ChartToolbar.tsx` carries only TF / CANDLES-LINE /
+  cursor / zoom / OVERLAYS controls, and no draw tooling anywhere.
+  ⚠ **NOT "correctly queued". This is the item that prompted the D80 audit.** It has never been a build
   item anywhere: the build spec (`frontend-v2-sprint-plan.md:84`) specifies the toolbar as TF set /
   CANDLES-LINE / cursor mode / OVERLAYS popover / OHLC readout and it shipped that way in P4a, so
-  drawing tools were never dropped from a plan — they were never *in* one. Every occurrence is a bare
+  drawing tools were never dropped from a plan. They were never *in* one. Every occurrence is a bare
   line (`bug-register-2026-07-24.md:900`, the Phase 7 list, here). **It cannot be started as written**,
   because it is the only remaining item that introduces a genuinely new interaction model, and none of
   the following is decided anywhere: hit-testing and selection, drag handles, whether anchors are
   price/time (surviving zoom + timeframe change) or pixel, persistence scope (per product? per
-  timeframe? server `ui.v1` or local?), and how it lives inside the **D22 single-draw-pass seam** —
-  the engine runs ONE post-price pass and a second synced canvas is forbidden, so an interactive layer
+  timeframe? server `ui.v1` or local?), and how it lives inside the **D22 single-draw-pass seam**.
+  The engine runs ONE post-price pass and a second synced canvas is forbidden, so an interactive layer
   has to register as an overlay like every other. **Left: a short spec ruling those five, then build.**
-  ✅ **The spec is WRITTEN — `docs/chart-drawing-tools-spec.md` (2026-07-27), awaiting the operator's
-  ruling** (they ruled the process: *"I draft the spec, you rule"*). It rules all five against source:
-  screen-space hit-testing off the geometry the draw pass already produced; handles only on the
-  selected object, endpoint-beats-body; **`(time, price)` data anchors — never pixels, never bar
-  index**, because the y-range is recomputed candles-fit every draw (`ChartEngine.ts:753`), the index
-  space is re-based by history prepends (the engine already re-anchors an in-flight drag for this,
-  `:212`), and a TF change re-buckets the buffer; per-product-not-per-timeframe persistence into
-  `ui.v1` with a **measured** cap (live blob 3,422 B against the API's 65,536 B, so 60/product ≈ 20 KB);
-  and one registered overlay plus a **`PointerClient` first-refusal hook** on the engine, because the
-  engine already owns pointerdown/move/up with `setPointerCapture` for drag-to-pan and a second
+  ✅ **The spec is WRITTEN. `docs/chart-drawing-tools-spec.md` (2026-07-27) awaits the operator's
+  ruling** (they ruled the process: *"I draft the spec, you rule"*). It rules all five against source.
+  Hit-testing is screen-space, off the geometry the draw pass already produced. Handles show only on the
+  selected object, and an endpoint beats a body. Anchors are **`(time, price)` data anchors, never pixels
+  and never bar index**, because the y-range is recomputed candles-fit every draw (`ChartEngine.ts:753`),
+  the index space is re-based by history prepends (the engine already re-anchors an in-flight drag for
+  this, `:212`), and a TF change re-buckets the buffer. Persistence is per product, not per timeframe,
+  into `ui.v1` with a **measured** cap (live blob 3,422 B against the API's 65,536 B, so 60/product ≈ 20 KB).
+  The layer is one registered overlay plus a **`PointerClient` first-refusal hook** on the engine, because
+  the engine already owns pointerdown/move/up with `setPointerCapture` for drag-to-pan and a second
   listener would race it. Five questions are put back to the operator at §7.
-  `spec-drafted — blocked on the ruling, not on effort`
+  `spec-drafted, blocked on the ruling, not on effort`
 - **Session Ranges card — rebuild + relocate (operator spec, 2026-07-24)** *(absorbs the former backend
   §5 item; **also closes B13**, which prescribed part 1 in the same words)*. Four parts:
   1. ✅ **DONE — hydrate from history.** `useStructureLive.ts:299` seeds the 1-min buffer from a
@@ -1857,34 +1857,34 @@ Added 2026-07-25 after the operator flagged that `flow_analyst` and `buysell_pro
   > 100% of rows (bug register **S08**) — therefore remain **live**, not moot, since the data keeps
   > feeding the chart and events.
   `closed — STRUCT card removed; data + writer retained`
-- **Options history in the study/history layer** — ✅ **STILL OPEN by explicit ruling**:
+- **Options history in the study/history layer**, ✅ **STILL OPEN by explicit ruling**:
   `overlays/historyLevels.ts` builds session S-H/L, VP POC/VAH/VAL, PDH/PDL and liquidity lifespans, but
   no options/GEX segments. `deferred`
 
 ### Blocked on a backend prerequisite
 
-- **Durable liquidity line anchors** — ✅ `overlays/data.ts:109-113` documents the window-approximation and
+- **Durable liquidity line anchors.** ✅ `overlays/data.ts:109-113` documents the window-approximation and
   explicitly waits on the backend. ⚠ **Double-blocked**: `first_seen_at` does not exist, *and* MBP
   recording is off so order counts have no source (Backend §7). `blocked`
-- **Per-product SPECIALISTS tab** — ✅ `IntelTabs.tsx` already routes per-product; blocked purely on the
+- **Per-product SPECIALISTS tab.** ✅ `IntelTabs.tsx` already routes per-product, and it is blocked purely on the
   staging `instrument` migration + writer stamp (Backend §1). `blocked`
-- **GC roll frontend (Ph5)** — ✅ zero hits for `rollMarker`; backend Phase-1 prerequisite (migration 0023)
+- **GC roll frontend (Ph5).** ✅ Zero hits for `rollMarker`, and the backend Phase-1 prerequisite (migration 0023)
   does not exist. `blocked`
 
 ### Docs & dangling references
 
-- **Historical-backfill build specs A→B/C/D never formally cut** — ✅ **PARTIAL, low value**: no standalone
-  phase-spec files exist, but the phases were implemented directly against the plan (e.g. `8728dc9`
+- **Historical-backfill build specs A→B/C/D never formally cut**, ✅ **PARTIAL, low value**: no standalone
+  phase-spec files exist, but the phases were implemented directly against the plan (for example `8728dc9`
   "Backfill-plan Phase B mapped to v2"). A doc-artifact gap, not missing functionality. `deferred`
-- **Decision 12 (backfill-on-scroll) never appended** — ✅ **STILL OPEN, pure doc gap**:
+- **Decision 12 (backfill-on-scroll) never appended**, ✅ **STILL OPEN, pure doc gap**:
   `docs/frontend-spec/open-questions.md` ends at "Decision 11 — Marker Immutability" while its header still
-  claims "All decisions finalized"; `historical-backfill-plan.md:132` §5 item 4 lacks the "(done in this
+  claims "All decisions finalized". `historical-backfill-plan.md:132` §5 item 4 lacks the "(done in this
   amendment)" marker its siblings carry. Phase C itself shipped. `not-started`
-- **Dangling refs to deleted `frontend-rebuild-plan.md`** — ✅ **STILL OPEN, exactly 2 files**:
+- **Dangling refs to deleted `frontend-rebuild-plan.md`**, ✅ **STILL OPEN, exactly 2 files**:
   `docs/frontend-spec/historical-backfill-plan.md:130` and `docs/frontend-spec/regime-monitor-build-spec.md:9`.
-  The target has **zero git history in this repo** — it likely only ever existed untracked in the
+  The target has **zero git history in this repo**, and it likely only ever existed untracked in the
   predecessor `booksmart_skeleton`. Left: strip or repoint the 2 references. `not-started`
-- **Delete `frontend-perf-sprint-plan.md` + `frontend-data-flow-sprint-plan.md`** — ✅ **confirmed safe**:
+- **Delete `frontend-perf-sprint-plan.md` + `frontend-data-flow-sprint-plan.md`**, ✅ **confirmed safe**:
   both carry extensive `client/src/...` path references and `client/` exists in neither checkout. Left:
   delete them. `not-started`
 
@@ -1892,40 +1892,40 @@ Added 2026-07-25 after the operator flagged that `flow_analyst` and `buysell_pro
 
 ## Infra / host reliability
 
-- **Docker engine wedge on the 16 GB host (recurring)** — under charting load the Docker/containerd
-  control plane wedges (API 500, `docker ps`=0) while containers keep recording; live diag 2026-07-23
-  shows root cause is **Windows-side memory pressure** (host 2.8 GB free of 15.7; whole container stack
-  only ~770 MB), **not** VM/OOM — so the `.wslconfig memory=8GB` cap (already applied) bounds the VM but
-  can't create Windows headroom. `in-progress` (diagnosed; durable fixes not started)
-  - **A — lower cap to `memory=6GB`** — hand Windows ~2 GB back; containers need <1 GB + modest DB cache.
+- **Docker engine wedge on the 16 GB host (recurring).** Under charting load the Docker/containerd
+  control plane wedges (API 500, `docker ps`=0) while containers keep recording. Live diag 2026-07-23
+  shows root cause is **Windows-side memory pressure** (host 2.8 GB free of 15.7, whole container stack
+  only ~770 MB), **not** VM/OOM, so the `.wslconfig memory=8GB` cap (already applied) bounds the VM but
+  cannot create Windows headroom. `in-progress` (diagnosed, durable fixes not started)
+  - **A, lower the cap to `memory=6GB`.** Hand Windows ~2 GB back, because containers need <1 GB + modest DB cache.
     `not-started` (cheap, today)
-  - **B — move pgdata off the D: 9p bind mount to a native Docker volume** — kills the TimescaleDB SIGBUS
-    class (07-20 03:27 crash) and the biggest 9p I/O source; relocate Docker's disk-image to D: first so
+  - **B, move pgdata off the D: 9p bind mount to a native Docker volume.** This kills the TimescaleDB SIGBUS
+    class (07-20 03:27 crash) and the biggest 9p I/O source. Relocate Docker's disk-image to D: first so
     it stays on D: but native ext4, not eating C:. `not-started` (biggest reliability win)
-  - **C — host-side auto-heal watchdog** — Task Scheduler job pings the Docker API and on 500/timeout runs
-    `wsl --shutdown` + relaunches Docker Desktop (an in-container watchdog can't help); turns multi-hour
+  - **C, host-side auto-heal watchdog.** A Task Scheduler job pings the Docker API and on 500/timeout runs
+    `wsl --shutdown` + relaunches Docker Desktop (an in-container watchdog cannot help). This turns multi-hour
     silent tick-loss into ~1-min self-heal. `not-started` (insurance)
-  - **D — more RAM / dedicated host** — +16 GB (→32) or move the 24/7 recorder to an always-on mini-PC /
-    small cloud box, keep charting on the laptop. `not-started` (strategic)
-  - *Distinct from:* the TimescaleDB SIGBUS (fixed by B — a separate failure mode) and the 68–74% tick
-    uptime (single-gateway-no-failover, under Options feed & gateway).
-  - **Update 2026-07-23:** it **wedged again** with the cap live → the cap alone is insufficient; no RAM
-    now (**D** parked); not touching pgdata now (**B** deferred). Revised path: **C** + **A** at 6GB.
-  - **Update 2026-07-24 (wedged twice more — accelerating):** two further wedges in one session, each
-    recovered by a manual `wsl --shutdown` (worked both times — VM RAM released, containers auto-resumed,
-    Postgres crash-recovered **clean, no SIGBUS**). Free-RAM-at-wedge floor is **dropping — ~0.91 GB →
-    ~0.43 GB** → recurrence is speeding up and each reprieve is shorter. **Op-note:** after each
+  - **D, more RAM or a dedicated host.** Add +16 GB (→32), or move the 24/7 recorder to an always-on mini-PC or
+    small cloud box, and keep charting on the laptop. `not-started` (strategic)
+  - *Distinct from:* the TimescaleDB SIGBUS (fixed by B, a separate failure mode) and the 68 to 74 % tick
+    uptime (single-gateway-no-failover, under Options feed and gateway).
+  - **Update 2026-07-23:** it **wedged again** with the cap live → the cap alone is insufficient. There is no RAM
+    now (**D** parked), and we are not touching pgdata now (**B** deferred). Revised path: **C** + **A** at 6GB.
+  - **Update 2026-07-24 (wedged twice more, and accelerating):** two further wedges in one session, each
+    recovered by a manual `wsl --shutdown` (it worked both times, with VM RAM released, containers auto-resumed,
+    Postgres crash-recovered **clean, no SIGBUS**). Free-RAM-at-wedge floor is **dropping, from ~0.91 GB to
+    ~0.43 GB**, so recurrence is speeding up and each reprieve is shorter. **Op-note:** after each
     `wsl --shutdown`, Docker Desktop leaves a **stale host port-proxy for caddy 80/443** (TCP connects but
     curl returns empty-reply though caddy serves fine internally) → `docker restart booksmart-caddy-1`
-    rebuilds it; the rebuilt proxy binds **IPv6-only**, so use `localhost` (→ `::1`), not `127.0.0.1`.
+    rebuilds it. The rebuilt proxy binds **IPv6-only**, so use `localhost` (→ `::1`), not `127.0.0.1`.
   - **✅ Update 2026-07-24 later (cold start, NOT a new wedge):** the platform being down at session start
-    was the **expected consequence of a deliberate shutdown**, not a fourth wedge — 7.3 GB free, both WSL
+    was the **expected consequence of a deliberate shutdown**, not a fourth wedge, with 7.3 GB free, both WSL
     distros `Stopped`, no daemon, and Postgres logged `database system was shut down at 2026-07-24
     17:16:49 UTC` (**clean record, no crash recovery**). **The wedge count stands at three, not four.**
     ⚠ Related defect: the in-container **watchdog dead-man switch is permanently latched** (5 consecutive
-    CRITICALs with `last_seen` frozen while trades flowed for 40 min) — it cannot detect the wedges option
-    **C** is meant to auto-heal. See bug register §S22; fix before trusting any alerting built on it.
-  - **A + C remain the recommended path and are still NOT executed** — cap is still at 8 GB.
+    CRITICALs with `last_seen` frozen while trades flowed for 40 min), and it cannot detect the wedges option
+    **C** is meant to auto-heal. See bug register §S22, and fix it before trusting any alerting built on it.
+  - **A + C remain the recommended path and are still NOT executed.** The cap is still at 8 GB.
 
 ---
 
