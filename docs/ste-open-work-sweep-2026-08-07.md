@@ -240,11 +240,24 @@ records what shipped and nobody acts on it again.
 body holds live instructions for the open M4, such as "Do not restore the old wording". A closed
 banner over open instructions loses to the instructions.
 
-**Two contradictions found and left alone.** The sweep changes punctuation, not facts. The Backend
-item "Flow Analyst eval-harness coverage" says `STILL OPEN` and `not-started`, while the
-specialist-roster section below it calls that same item stale and closed. The Infra item says that
-options A and C are "still NOT executed", but commit `9b0a348` registered the auto-heal task, which
-is option C. The operator decides which of each pair is wrong.
+**Two contradictions found, surfaced, and then RESOLVED by the operator on 2026-08-07.** A
+punctuation sweep does not change facts, so I reported both and edited neither until he ruled.
+
+The Backend item "Flow Analyst eval-harness coverage" said `STILL OPEN` and `not-started`, while the
+specialist-roster section below it called that same item stale and closed. The operator confirmed
+that the specialist was retired long ago. The item is now closed and it names the section that
+agreed with it.
+
+The Infra item said that options A and C are "still NOT executed", but commit `9b0a348` registered
+the auto-heal task, which is option C. The item now records C as SHIPPED, with the side-effect
+evidence rather than the exit code. It also records what the old line hid. A, B, C and D are
+alternatives to each other, not four steps, and "revised path C + A" was a recommendation from the
+diagnostic with no D-number behind it. Option A is therefore `ruling open`, and the fact that decides
+it is not measured.
+
+**The lesson generalises past this file.** A stale status line survives a sweep, because a sweep
+reads punctuation. Two of these contradictions surfaced only because the open and closed split
+forced me to read each item's status before I edited it.
 
 `RESUME-STATE.md` keeps 8 semicolons on purpose. Five sit in the history blockquote, which the
 document itself marks as retained for history. Three sit inside a struck-through item that we

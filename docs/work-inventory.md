@@ -1430,11 +1430,13 @@ becomes the question. `not-started`
   - ⚠ Two episodes is not a sample. Treat any win-rate claim as unmeasurable until the shadow soak has
     more of them, and the first build should emit in **shadow** and be counted, not enforced.
   `not-started`
-- **Flow Analyst eval-harness coverage**, ✅ **STILL OPEN**: `scripts/eval_specialists.py:93-97` `CRUX`
-  has exactly **8** entries and no flow entry, with zero hits for `FLOW_STATES` or `flow_analyst` in
-  `specialist_scenarios.py` or `eval_specialists.py`. Left: add `FLOW_STATES`, three
-  `flow_analyst_{building,exhaustion,chop}` scenarios + answer keys, and the 9th `CRUX` entry.
-  `not-started`
+- **~~Flow Analyst eval-harness coverage~~**, ❌ **CLOSED 2026-08-07 by operator confirmation: the
+  specialist was retired long ago.** `scripts/eval_specialists.py:93-97` `CRUX` has exactly **8**
+  entries and no flow entry, with zero hits for `FLOW_STATES` or `flow_analyst` in
+  `specialist_scenarios.py` or `eval_specialists.py`. That is the correct state for a retired key, so
+  the item asked for coverage of a specialist that no longer runs. The residual section below reached
+  the same finding at item 3, and this item contradicted it for two weeks.
+  `closed`
 
 ### Specialist roster reduction (8 → 6), residual cleanup
 
@@ -1925,7 +1927,19 @@ Added 2026-07-25 after the operator flagged that `flow_analyst` and `buysell_pro
     ⚠ Related defect: the in-container **watchdog dead-man switch is permanently latched** (5 consecutive
     CRITICALs with `last_seen` frozen while trades flowed for 40 min), and it cannot detect the wedges option
     **C** is meant to auto-heal. See bug register §S22, and fix it before trusting any alerting built on it.
-  - **A + C remain the recommended path and are still NOT executed.** The cap is still at 8 GB.
+  - **✅ C SHIPPED 2026-08-06 (`9b0a348`).** `BookSmartDockerAutoHeal` runs every 5 minutes under
+    `Register-ScheduledTask`. It is proven by side effect, not by exit code. The task wrote
+    `lastHealthyUtc` at 05:59:14Z after the `AllowStartIfOnBatteries` flip, and it wrote nothing at
+    all before that flip. See `tasks/OPERATOR-TODO.md` for both registration traps.
+  - **A is the one unruled option, and it is a decision, not a queued task.** A, B, C and D are
+    alternatives to each other, not four steps. The "revised path C + A" of 2026-07-23 came out of
+    the diagnostic as a recommendation. It carries no D-number and the DECISION LOG does not hold it.
+    A lowers `.wslconfig` from `memory=8GB` to `6GB` on the host, so it needs an operator action and a
+    `wsl --shutdown`. The cap is still at 8 GB. `ruling open`
+  - ❓ **The fact that decides A is NOT MEASURED: has the wedge recurred since the watchdog started on
+    2026-08-06?** A one-minute self-heal buys back most of what A was for. Measure before you rule.
+  - **B and D stay parked, not refused.** B carries the label "biggest reliability win", and we parked
+    it only because we did not want to move pgdata that week. That reason is now two weeks old.
 
 ---
 
