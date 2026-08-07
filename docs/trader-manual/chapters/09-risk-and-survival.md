@@ -155,7 +155,10 @@ The specific numbers are yours. What has to be specified is not.
 
 - **Measure the loss from the highest your account has been**, not over a single day and not from
   where you started. This is a separate rule from the daily limit in 9.4, and both run at the same
-  time.
+  time. **On a prop account with a static maximum loss limit, measure from the fixed floor instead.**
+  Peak-based measurement is the right rule when nothing else is watching you. When the firm has
+  already drawn a line that does not move, that line is what your size should answer to. The risk
+  manual's chapter 04 does it that way and says why.
 - **State the trigger, the reduced fraction, and what brings you back to normal size.** A rule with a
   way in and no way out is not a rule. Recovering some stated part of the drawdown is a reasonable
   way back. Deciding in the moment is not.

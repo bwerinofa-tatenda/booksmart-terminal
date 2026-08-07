@@ -1387,7 +1387,7 @@ Directly qualifies how C-021 is applied intraday, and nothing more.
 **Kind:** claim
 **Class:** ASSERTED
 **Provenance:** OPERATOR
-**Source:** operator message 2026-08-07; carried in README.md's opening block and referenced from the risk manual's chapter 00
+**Source:** operator message 2026-08-07, carried in README.md's opening block and referenced from the risk manual's chapter 00
 **Condition:** not applicable. No condition is stated and the operator does not offer one.
 **Voided by:** not applicable, because nothing here can void an unmeasured assertion. What would **settle** it is under Testable.
 **Testable:** YES in principle and NO with what exists. A forward record of the trades actually taken, scored against the day-matched comparator in C-093, would test it. Nothing in this repository is that record. Every historical test run so far measures a marker in isolation, and C-087 and C-089 are two of them that found nothing. **The operator's own position is that the historical route cannot answer this**, which is a claim about method rather than a claim about the result.
