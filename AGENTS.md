@@ -44,6 +44,12 @@ stricter than STE and outranks it. The manual's four evidence labels (*measured*
 *mechanism*, *not measured and it matters*) are fixed vocabulary and STE does not touch them. Never
 shorten a sentence by dropping a hedge that reports real uncertainty.
 
+**The twelve existing chapters are not a work list.** `ste_check.py` screens them at 1309 items, and
+the operator declined the sweep on 2026-08-07 after reading a measured sample. The prose stands as
+written. Do not open a chapter to make it compliant. A chapter that you revise for another reason
+becomes compliant then, and that is the only route. The sample and its numbers are in
+`docs/trader-manual/ste-tense-sample-2026-08-07.md`.
+
 **Premise traps on this repo** - `diagnose` Phase 2 sends you here:
 
 - **Config ships on a container restart; code needs the deploy.** `./config:/app/config` is a bind

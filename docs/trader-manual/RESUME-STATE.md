@@ -266,21 +266,27 @@ All ten chapters exist. `README.md` is the index.
 
 ## Outstanding, in priority order
 
-0. **The STE sweep: queued, not started.** Operator ruling 2026-08-07 adopted ASD-STE100 Simplified
-   Technical English as the house standard. `PLAN-v2-restructure.md` §4 carries the ruling, the five
-   house deviations and the measured gap. The `write-ste` skill carries the 53 rules, both
-   dictionaries and `ste_check.py`.
+0. ~~**The STE sweep: queued, not started.**~~ **DECLINED 2026-08-07, after a measured sample.**
+   Operator ruling 2026-08-07 adopted ASD-STE100 Simplified Technical English as the house standard
+   for every project. `PLAN-v2-restructure.md` §4 carries the ruling, the five house deviations and
+   the measured gap. The `write-ste` skill carries the 53 rules, both dictionaries and
+   `ste_check.py`.
 
-   **The measured gap across all twelve chapters, screened 2026-08-07:** 1309 items. 458 possible
-   passives (some permitted by rule 3.6), 392 complex tenses, 375 sentences over 25 words, 47
-   paragraphs over six sentences, 20 phrasal verbs, 17 semicolons, and zero dash violations.
+   **The retrofit does not happen.** `ste-tense-sample-2026-08-07.md` rewrote 25 real complex tenses
+   as tense-only changes. The result moved 565 words to 547, which is -3.19 percent. The operator
+   read the sample and judged the existing prose already human-readable and clear. **The twelve
+   chapters stand as written.**
 
-   Reproduce with:
+   **STE still binds new text and revised text**, in this manual and in every other project. A
+   chapter that we rewrite for another reason becomes compliant then. The rule that governs any such
+   rewrite is this: simplify the sentence, never the claim. A hedge that reports real uncertainty is
+   content, and the manual's value rests on saying plainly what nobody measured.
+
+   **The measured gap, kept as a record rather than a workload.** Screened 2026-08-07: 1309 items.
+   458 possible passives (some permitted by rule 3.6), 392 complex tenses (about 5 percent false
+   positives, so near 373 real), 375 sentences over 25 words, 47 paragraphs over six sentences, 20
+   phrasal verbs, 17 semicolons, and zero dash violations. Reproduce with:
    `python ~/.claude/skills/write-ste/references/ste_check.py --summary chapters/0*.md chapters/1*.md`
-
-   **The rule that governs the sweep: simplify the sentence, never the claim.** A hedge that reports
-   real uncertainty is content. The manual's value rests on saying plainly what has not been
-   measured. No chapter is STE-compliant until it has been swept, and none has been.
 
 1. ~~**Adversarial doctrine review: not run.**~~ **RUN and APPLIED 2026-08-04.** Five reviewers in
    fresh context; findings consolidated in `reviews/doctrine-review-2026-08-04.md` and applied

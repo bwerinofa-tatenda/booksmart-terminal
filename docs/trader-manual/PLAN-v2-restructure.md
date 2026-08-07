@@ -172,7 +172,7 @@ sentence. A hedge that reports genuine uncertainty is content, not decoration. T
 value rests on saying plainly what has not been measured. Shorten around the hedge, never through
 it.
 
-**The sweep is not done, and the gap is measured.** The chapters were written before this ruling.
+**The sweep is measured, sampled and declined.** We wrote the chapters before this ruling.
 `ste_check.py` in the `write-ste` skill screened all twelve on 2026-08-07. It found 1309 items.
 
 | Rule | Items | What it is |
@@ -185,12 +185,18 @@ it.
 | 8.1 | 17 | Semicolon |
 | D2 | 0 | Dash. The operator's ban is already fully honoured |
 
-Read this as a workload, not a verdict. The 458 passive items include cases rule 3.6 permits.
-The checker also cannot judge whether a word is approved.
+**Operator ruling, 2026-08-07, after a 25-sentence sample.** `ste-tense-sample-2026-08-07.md`
+rewrote 25 real complex tenses as tense-only changes. The result moved 565 words to 547, which is
+-3.19 percent. The sample showed that the gain is precision, not brevity. The operator judged the
+existing prose already human-readable and clear, and ruled the retrofit not worth its value.
 
-The number that matters is 375. That many sentences run past the limit, and not one was visible
-under the old contract, because it had no number to test against. **No chapter is STE-compliant
-until it has been swept.**
+**The existing chapters stand as written.** STE binds new text and revised text, here and in every
+other project. A chapter rewritten for another reason comes back STE-compliant. A chapter nobody
+touches keeps its items, and that is the decision rather than a debt.
+
+Read the table as a record of the gap, not as a workload. The 458 passive items include cases rule
+3.6 permits. Rule 3.2 carries about 5 percent false positives, measured, so its real count is near
+373. The checker also cannot judge whether a word is approved.
 
 **Adopted from the two style sources, with judgement.** Both repos are direction rather than law, and
 the same reading applies to them as to everything else. Taken: cut throat-clearing openers, filler
