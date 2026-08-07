@@ -1,41 +1,41 @@
-# BookSmart Terminal — Consolidated Work Inventory
+# BookSmart Terminal: Consolidated Work Inventory
 
 **This is the single source of truth for planned work.** It supersedes and replaces:
 - `docs/backend-work-order-2026-07-21.md` (the six data-integrity defects)
 - `docs/pending-work-inventory-2026-07-23.md` (the full backend/frontend/infra inventory)
 
-Both are now redirect stubs. **Defects** live separately in `docs/bug-register-2026-07-24.md` —
-this document is *planned work*, not a bug list. Read from BOTH the frontend and backend sessions.
+Both are now redirect stubs. **Defects** live separately in `docs/bug-register-2026-07-24.md`.
+This document is *planned work*, not a bug list. Read from BOTH the frontend and backend sessions.
 
 > 👉 **Starting work? Go to [▶ EXECUTION ORDER](#-execution-order-set-2026-07-25--start-here).** It
 > sequences **both** this inventory and the bug register into 9 phases, and it is the only place the
-> cross-document ordering exists. Gate 0 is fully ruled — nothing is waiting on the operator. *(2026-07-26 close-out: the operative waits are the D53/#80 ratification and S25/S17's external Rithmic answer — see the Phase 4 note.)*
+> cross-document ordering exists. Gate 0 is fully ruled, and nothing is waiting on the operator. *(2026-07-26 close-out: the operative waits are the D53/#80 ratification and S25/S17's external Rithmic answer, which the Phase 4 note records.)*
 
 > 📎 **Sprint inventory, 2026-07-26:** `docs/work-inventory-ui-2026-07-26.md` holds the UI /
 > last-session-fallback sprint (operator's 11 screenshot observations). It does **not** supersede this
-> document — it is one bounded surface. Its P0 (U1) was this register's **S43 / task #75**; it is now
-> **RULED not a defect** (D-U5, 2026-07-26) — the "dead publishers" were measured off
+> document, and it is one bounded surface. Its P0 (U1) was this register's **S43 / task #75**, and it
+> is now **RULED not a defect** (D-U5, 2026-07-26). The "dead publishers" were measured off
 > `ws_replay_state.json`, whose writer only reached production 1h39m after that week's last close, so
-> the file held a fossil rather than a record. The live ring was healthy (ES served 517–554-frame
-> replays through Friday against a 500-frame `TRADE` maxlen). **S43 closes with no code change**,
+> the file held a fossil rather than a record. The live ring was healthy (ES served replays of 517 to
+> 554 frames through Friday against a 500-frame `TRADE` maxlen). **S43 closes with no code change**,
 > pending one confirmatory re-measure after the next open. Full evidence in the sprint inventory.
 
-> 🔬 **SIGNAL LAB — research sprint, opened 2026-07-29:** `docs/signal-lab-research-sprint.md` holds
+> 🔬 **SIGNAL LAB, research sprint, opened 2026-07-29:** `docs/signal-lab-research-sprint.md` holds
 > the **signal-quality research**, which is a different kind of work from this document and does not
-> belong in it. This inventory is a *build queue* — items with a known fix. The signal lab holds the
+> belong in it. This inventory is a *build queue* of items with a known fix. The signal lab holds the
 > **open questions that must be answered before anyone can say what to build**, each tied to a trader
-> decision. It does not supersede anything here; nothing here moves into it.
+> decision. It does not supersede anything here, and nothing here moves into it.
 > Currently: **WP1** the LLM substrate runs on one leg (DeepSeek 402 for 14h+, 100% fallback output,
 > specialist panel down to **one** working leg of six, ~10 dark signal slots per product per 14h) and
-> spend is structurally unmeasurable; **WP2** NQ never emits signals — *recorded, deliberately NOT
-> investigated*, to be worked with WP5; **WP3** the regime ladder's short end will not discriminate
-> (measured, already fixed and live via `cfee48a` — the residual is a design ruling on the taper's 5m
-> anchor, not a bug); **WP4** ES/NQ deliver nothing to Telegram and the switch is all-or-nothing
-> (= task #135/#137); **WP5** the operator's missed-opportunity set, held open.
-> **Five operator rulings are queued there (R1–R5)** — the top-up-vs-harden call is the one that gates
-> the rest. It also **updates two records in this document**: **D44** is *superseded, not wrong* — the
-> veto **primary** has since moved off DeepSeek to `qwen3.7-plus`, so the veto is now the one role a
-> DeepSeek top-up would not improve — and **D10** is *already satisfied* and should be closed.
+> spend is structurally unmeasurable. **WP2** NQ never emits signals, *recorded, deliberately NOT
+> investigated*, to be worked with WP5. **WP3** the regime ladder's short end will not discriminate
+> (measured, already fixed and live via `cfee48a`, so the residual is a design ruling on the taper's 5m
+> anchor, not a bug). **WP4** ES/NQ deliver nothing to Telegram and the switch is all-or-nothing
+> (= task #135/#137). **WP5** the operator's missed-opportunity set, held open.
+> **Five operator rulings are queued there (R1 to R5)**, and the top-up-vs-harden call is the one that
+> gates the rest. It also **updates two records in this document**. **D44** is *superseded, not wrong*,
+> because the veto **primary** has since moved off DeepSeek to `qwen3.7-plus`, so the veto is now the
+> one role a DeepSeek top-up would not improve. **D10** is *already satisfied* and should be closed.
 
 > 📡 **TAPE + SVI sprint, opened 2026-08-06:** `docs/tape-svi-sprint-2026-08-06.md` holds the chart
 > real-time investigation, the SVI indicator-suite investigation, and the full carried-over A/B/C/D
@@ -43,13 +43,13 @@ this document is *planned work*, not a bug list. Read from BOTH the frontend and
 > decisions continue this log at **D169**.
 > **Read the gate first.** The tick tape reaching Python carries **25 to 31 percent** of the volume
 > `minute_bars` reports for the same instrument and window (GC 31.1%, NQ 28.0%, ES 25.0%, measured over
-> 24h). Where the rest is lost is **not established**; the DB writer is ruled out. Every
+> 24h). Where the rest is lost is **not established**, and the DB writer is ruled out. Every
 > volume-anchored threshold in the system is calibrated against exchange volume, so **T1 gates T5
 > through T11** and any recalibration done before it is fitting to a moving input.
 > Consequences already measured: `signed_pressure_ema` is NULL on **100.0%** of 1,503 buckets because
-> `ema_enabled` defaults False and no template overrides it; **TRENDING_LONG and TRENDING_SHORT fired
+> `ema_enabled` defaults False and no template overrides it. **TRENDING_LONG and TRENDING_SHORT fired
 > zero times** in 7 days because `regime_pressure_threshold = 0.13` now sits beyond p95 of
-> `|signed_pressure_short|` on all three products; the SVI warm-up gate needs 4.6 to 6.3h at received
+> `|signed_pressure_short|` on all three products. The SVI warm-up gate needs 4.6 to 6.3h at received
 > tape rates against a design intent of 1.3 to 1.6h, and warm-up is the **dominant** degrade arm on all
 > three (GC 11.4 / ES 22.8 / NQ 37.0 percent of cycles).
 > It **updates one record here**: **A3**'s "SVI is degraded 48% of cycles" refines to GC 27.1 / NQ 41.4
@@ -66,12 +66,12 @@ this document is *planned work*, not a bug list. Read from BOTH the frontend and
 
 > 🎛️ **UI POLISH sprint, opened 2026-08-06:** `docs/ui-polish-sprint-2026-08-06.md` holds five
 > operator-reported, screenshot-driven items across the chart control bar, the section summary strip
-> and the Intel signal card. Items use a **`U`** namespace; decisions continue this log at **D173**.
+> and the Intel signal card. Items use a **`U`** namespace, and decisions continue this log at **D173**.
 > Filed as **Phase 11**. **No dependency on T1 in either direction**, so these can run in any gap.
 > The operator called them "cosmetic (but not necessarily simple)" and the evidence agrees: **U1
 > needs a chart pan API that does not exist** (`ChartController` has `zoomBy`/`jumpToLive`/
 > `scrollToTs` and no step-pan) **and it supersedes a locked plan item**
-> (`frontend-v2-sprint-plan.md:434` specifies the live chip as shown only off the live edge; the
+> (`frontend-v2-sprint-plan.md:434` specifies the live chip as shown only off the live edge, and the
 > operator ruled the new bar is always visible). **U5 is a new field, not a relabel**:
 > `orchestrator.py:2027-2028` sets `ai_provider`/`ai_model` from `micro_result` unconditionally with
 > no mech branch, so the card's model tag names **who wrote the brief prose**, never who decided to
@@ -82,8 +82,8 @@ this document is *planned work*, not a bug list. Read from BOTH the frontend and
 > ⚠️ **U3's centring cause is a HYPOTHESIS, not a measurement** (read from CSS, never opened in a
 > browser) and is marked as such in the sprint doc.
 
-**Consolidated:** 2026-07-24. **Branch:** `main` (`symbol-agnostic` merged as `075b626` and retired —
-branch new work from `main`).
+**Consolidated:** 2026-07-24. **Branch:** `main` (`symbol-agnostic` merged as `075b626` and retired,
+so branch new work from `main`).
 
 ---
 
