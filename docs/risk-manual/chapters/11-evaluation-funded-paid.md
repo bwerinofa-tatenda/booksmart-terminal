@@ -99,8 +99,9 @@ account structure gives you.
 
 **A consistency rule appears at payout.** See the next section.
 
-**One thing does not change.** The fraction. 0.33 percent, computed the same way, for the same
-reasons. Funding does not improve your edge.
+**One thing does not change.** The fraction. 0.333 percent, computed the same way, for the same
+reasons. **Funding does not improve your edge**, and chapter 07 gives the third reason the fraction
+holds still: nobody simulated a funded account at all.
 
 ---
 
@@ -114,6 +115,10 @@ single day as a share of total profit.
 | 1-Step and 2-Step Master | 35% |
 | **2-Step Pro** | **45%** |
 | Zero | 15% |
+| **2-Step Standard**, which is the plan this manual assumes | **not recorded here. Ask** |
+
+**The gap in that table is deliberate.** The manual's sources did not give a figure for 2-Step
+Standard and it will not guess one. Question 6 of the pre-launch check asks you for it.
 
 **So the evaluation permits a plan of three large winning trades. The payout rule blocks it.** The
 failure arrives at the moment you try to take the money out, which is the worst possible moment to
@@ -122,7 +127,7 @@ discover it.
 **Breaching a consistency rule delays a payout. It does not fail an account.** That is worth knowing,
 because a trader who does not know it will read the block as a disaster and do something worse.
 
-**The practical answer is a habit, not a rule.** Trading at 0.33 percent with a three-trade day
+**The practical answer is a habit, not a rule.** Trading at 0.333 percent with a three-trade day
 already produces a flat profit distribution, because no single day can contribute much. **The rule
 that would breach a consistency cap is a rule this manual does not contain.** Check your own figure
 anyway, before you need it.
@@ -158,12 +163,47 @@ Six questions, answered from your own dashboard and not from this manual.
 2. **Is the daily limit based on balance, on opening equity, or on peak equity?**
 3. **What are the two limits, as percentages, and what are they in money?**
 4. **What are the two targets?**
-5. **Is there a time limit?**
-6. **What is the consistency cap at payout?**
+5. **Is there a time limit?** Ask about a **minimum** number of trading days as well, and about an
+   inactivity rule. A method whose normal day has no trade can fail one of those without losing a
+   cent.
+6. **What is the consistency cap at payout, on your plan?**
+7. **Does a withdrawal move the static floor?** Section 11.7 says this one changes chapter 07
+   completely, so it belongs here and not only in the register.
+8. **Which strategies does the firm prohibit, and what is the penalty?** Section 11.9.
+9. **What local time is 00:00 platform time**, in summer and in winter? Chapter 09 section 9.2 says
+   why an hour of error here matters.
 
 **If any answer differs from chapter 01, the numbers in this manual are wrong for you.** The method
 still holds. Redo the arithmetic with your figures. Chapter 01 gives the general form of the
 crossover so that you can.
+
+---
+
+## 11.9 The rule this manual cannot write for you
+
+**A prop firm can close an account for how you traded, not only for how much you lost.** That is a
+path to ruin, and it is the one path this manual has nothing measured to say about.
+
+Firms commonly prohibit some set of the following.
+
+- Trading only around scheduled news.
+- Holding a position through a weekend.
+- Arbitrage between accounts or between brokers.
+- Copy trading.
+- Very high frequency entries.
+- Any pattern the firm reads as an attack on its execution rather than on the market.
+
+**Three things are true about that list and you should hold all three.**
+
+- **It is generic, not your firm's.** Nobody read one item of it off your contract.
+- **The rules differ by plan and they change.** A list copied into a manual goes stale.
+- **The penalty is usually the account, not a warning.**
+
+**So the rule is a question, not a rule.** Read your own firm's prohibited-strategy page before your
+first trade. Write the list in your log with the date. Read it again when you change plan.
+
+**A method built on measured structure, over a 30-minute to several-hour horizon, is unlikely to
+touch any of it.** That is a reason to check once. It is not a reason to skip the check.
 
 ---
 

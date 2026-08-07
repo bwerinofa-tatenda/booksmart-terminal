@@ -68,9 +68,21 @@ Even over only 20 trades, a run of four losses turns up about half the time.
 
 Now put the two together. At 0.33 percent per trade, against the static floor.
 
-**These are fresh-account figures.** 0.33 percent is what chapter 04's rule gives at $25,000. As the
-account grows the fraction rises toward 0.50 percent and no further. So at the top of the ramp every
-figure below is about half as large again. Chapter 07 gives the ceiling and the reason for it.
+**This table prices a flat 0.33 percent and the real rule is kinder than that.** 0.33 percent is
+what chapter 04's rule gives at $25,000. Below that balance the rule takes size off you as you lose.
+So the true drawdown is smaller at every row, and it **never reaches the floor at all**.
+
+| consecutive losses | this table says | the rule actually gives |
+|---|---|---|
+| 6 | 1.96% | 1.84% |
+| 15 | 4.84% | 3.99% |
+| 31 | 9.74% | 6.50% |
+| 32 | 10.04%, breaches | 6.62%, and it never breaches |
+
+**Read the flat figures anyway.** They are the pessimistic side and they are easier to hold in your
+head. A rule you can compute at the screen beats one you cannot. Chapter 07 section 7.6 carries
+the exact form. Above your starting balance the fraction does not rise, so no row here ever gets
+larger.
 
 | consecutive losses | account is down | how far to the crossover at 5.26% | how far to the floor at 10% |
 |---|---|---|---|
@@ -97,17 +109,23 @@ exposure to it does.
 
 One simplification sits inside section 6.2 and it runs against you.
 
-**The table treats trades as independent, and they are not.** Trades taken on the same day share the
-day's direction. The trader manual measured this and the effect is large. On gold's better days a
-random long won about four times in five, and on its worse days about one in six.
+**The table treats trades as independent, and real trades overlap.** Trades taken close together
+follow the same stretch of price. A three-hour horizon entered three times in a session is not three
+separate looks at the market.
 
-So a bad day does not deal you three independent losses. It deals you one bad day, three times.
+**Be careful how you state the reason, because the trader manual corrected itself here.** Gold's day
+outcomes do scatter widely, from about four wins in five on the best days to about one in six on the
+worst. **That spread is not evidence that days differ.** C-106 ran a random walk with no day
+structure at all through the same geometry and got a spread of the same width or wider. C-107
+records the day-effect reading as wrong. **What survives is the overlap**, which is a fact about the
+sampling and not about the market.
 
 **Correct for it by expecting the runs to be longer than the table says.** Nobody measured how much
-longer. The direction is certain and the size is not.
+longer. **This paragraph carries no number for that reason**, and the direction is the only part
+that is certain.
 
-This is also the reason chapter 05 caps the day at three trades. The fourth trade on a bad day is
-the most correlated trade you will take all week.
+This is also part of why chapter 05 caps the day at three trades. The fourth trade of a session
+overlaps the three before it more than any of them overlap each other.
 
 ---
 

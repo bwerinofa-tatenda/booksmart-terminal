@@ -30,8 +30,8 @@ Six checks. They take about five minutes and four of them are numbers you write 
 |---|---|---|
 | 1 | **Equity**, not balance. Write it | ch 04 |
 | 2 | **Headroom** = equity minus the static floor. Write it | ch 04 |
-| 3 | **R** = the smaller of headroom over 30 and 0.50 percent of equity | ch 07 |
-| 4 | **Today's budget** = 3R, which is a tenth of your headroom | ch 05 |
+| 3 | **R** = the smaller of headroom over 30 and equity over 300 | ch 07 |
+| 4 | **Today's budget** = 3R. Compute it once, from the morning R | ch 05 |
 | 5 | **The current noise floor** for your product, in points | ch 03 |
 | 6 | **Reset time today**, and what is on the calendar | ch 09 |
 
@@ -154,8 +154,9 @@ ran the rules, which is a question you can actually answer.
 constructed so that each item is checkable before the event it governs, which is chapter 08's test.
 
 **Borrowed numbers, each with its own source.** The size formula comes from chapters 04 and 07.
-Three trades and the tenth-of-headroom day come from chapter 05. The noise floor comes from chapter
-03. The 0.72 draw figure comes from chapter 06, and the crossover from chapter 01.
+Three trades come from chapter 05, and its two day forms from chapter 07 section 7.5. The noise
+floor comes from chapter 03. The 0.72 draw figure comes from chapter 06, and the crossover from
+chapter 01.
 
 **Not measured:** whether keeping this log improves anything. **No data in this project describes a
 trader**, so the manual cannot show that a protocol changes behaviour. The log rests on a weaker and

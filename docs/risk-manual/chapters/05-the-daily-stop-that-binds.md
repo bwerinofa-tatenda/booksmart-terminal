@@ -93,7 +93,7 @@ position. The firm reads equity at every instant of it.
 0.67R. Your worst equity that day was **minus 1.9R**, and that is the number the firm read.
 
 The measured draws in chapter 06 say 0.9R against you on a winner is not unusual. The median winner
-touched 0.26 of its stop and nearly one in ten touched 0.72 or more.
+touched 0.28 of its stop and nearly one in ten touched 0.72 or more.
 
 **So a day of three winners still spent three R of exposure.** That is why the day ends at three
 trades regardless of the result.
@@ -119,30 +119,31 @@ Chapter 06 tells you what a normal bad run looks like, so you can tell the two a
 
 ---
 
-## 5.7 Your day is a tenth of your headroom
+## 5.7 What your day costs, in a drawdown and in profit
 
-Section 5.2 gave the day as three trades of 0.33 percent, which is about one percent of equity. That
-is the figure at a fresh account. The rule underneath it is better than the figure.
+Section 5.2 gave the day as three trades of 0.33 percent, which is one percent of equity. That is
+the figure at a fresh account. The rule underneath it is better than the figure, and it splits into
+two forms at your starting balance.
 
-Chapter 04's rule sets R at one thirtieth of your headroom. **Three of those is exactly one tenth of
-your headroom.** At every balance, in every state, with nothing extra to check.
+Chapter 04's rule sets R at one thirtieth of your headroom, up to a cap of one three-hundredth of
+equity. Below your starting balance the headroom half binds, and **three of those is exactly one
+tenth of your headroom**.
 
 | equity | headroom to the floor | your day costs | that is |
 |---|---|---|---|
-| 25,000 | 2,500 | $250 | 1.00% of equity |
+| **25,000** | 2,500 | **$250** | 1.00% of equity. Both forms meet here |
 | 24,000 | 1,500 | $150 | 0.63% |
 | 23,500 | 1,000 | $100 | 0.43% |
 | 23,000 | 500 | $50 | 0.22% |
 
-**So ten maximally bad days always stand between you and the floor.** That property holds at every
-account size, and it holds during a drawdown, which is when you need it.
+**So ten maximally bad days always stand between you and the floor.** A tenth of something never
+reaches zero, so **a trader who obeys this cannot breach the maximum limit at all**. The firm's own
+rule does not have that property past the crossover. That is the whole reason this chapter exists.
 
-**A trader who obeys this cannot breach the maximum limit.** The firm's rule does not have that
-property past the crossover. That is the whole reason this chapter exists.
-
-Chapter 07 handles the same account from the other side, once there is profit in it. Above $26,471
-the cap binds and the day becomes a flat 1.5 percent of equity, which is 30 percent of the firm's
-line.
+**Above your starting balance the tenth-of-headroom form stops being true.** The cap binds there and
+your day becomes a flat one percent of equity, which is one fifth of the firm's line. Do not carry
+the tenth upward: at $45,000 a tenth of headroom is the firm's entire daily limit. **Chapter 07
+section 7.5 owns both forms** and you should read it before your account first goes into profit.
 
 ---
 
@@ -152,7 +153,8 @@ line.
 2. **One R each.** No trade is larger than another because of what came before it.
 3. **Two losses close the day.** The third trade is still normal. There is no fourth.
 4. **A winner spends its R too.** Count exposure, not results.
-5. **The day is always a tenth of your headroom.** Nothing extra to check.
+5. **Below your starting balance the day is a tenth of your headroom.** At or above it, one
+   percent of equity. Chapter 07 section 7.5.
 
 ---
 
@@ -161,10 +163,17 @@ line.
 **Arithmetic, and you can check all of it:** the recovery table in 5.4, the three-day account table
 in 5.6, the eleven-day figure, and the headroom table in 5.7.
 
-**Corrected 2026-08-07, on the day of the first draft.** Section 5.7 first capped the day at one
-fifth of headroom. Under chapter 04's actual rule the day already costs one tenth, so that cap could
-never bind at any balance. The first draft priced the day against the fixed-percentage shorthand
-rather than against the rule. The tenth replaces the fifth and no separate cap remains.
+**Corrected twice on 2026-08-07, the day of the first draft.** Section 5.7 first capped the day at
+one fifth of headroom, which under the actual rule can never bind. The replacement then dropped the
+limit off the tenth-of-headroom form. That form is **false above your starting balance**, where it
+grows to the firm's whole daily limit by $45,000. Both errors came from pricing the day against a
+shorthand instead of against the rule. The section now carries both forms and chapter 07 section 7.5
+is the reference.
+
+**The eleven-day figure in 5.6 is the shorthand, and it is the pessimistic side.** Under the rule
+each full-loss day costs a tenth of what remains, so the floor stays untouched. Fourteen such days
+leave you 7.71 percent down with $572 in hand. Chapter 07 section 7.6 gives the table. The
+eleven-day number stays here because it is easier to hold in your head.
 
 **A modelling parameter, promoted to a rule:** three trades a day. It is what the chapter 04
 simulation assumed, so chapter 04's number is only true inside it. **Nobody tested whether three is

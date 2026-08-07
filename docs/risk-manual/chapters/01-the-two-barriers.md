@@ -51,7 +51,7 @@ are different numbers, and they are not close.
 Read that again. The account can end on a trade you won.
 
 This is not a theoretical worry. Chapter 04 measures it. On winning gold trades the price went
-against the trader by a median of a quarter of the stop distance. One winner in twenty went 0.87 of
+against the trader by a median of 0.28 of the stop distance. One winner in twenty went 0.87 of
 the way to the stop before it turned. Losing trades traded **past** the stop, by a median of 0.08
 of the stop distance and by 3.05 of it in the worst case measured.
 
@@ -127,7 +127,7 @@ the account.
 A limit you can obey and that still ends you does not protect you.
 
 So you need a daily limit of your own, and it has to be a real one. **Chapter 05 sets it at three
-trades of 0.33 percent, which is about one percent, or 20 percent of the firm's line.** Do not take
+trades of 0.333 percent, which is one percent, or 20 percent of the firm's line.** Do not take
 your daily budget from this chapter. Take it from chapter 05.
 
 ### The maximally bad day, in three steps

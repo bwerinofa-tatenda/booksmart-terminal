@@ -118,6 +118,10 @@ fourth and the fifth trade.
 
 Anchor the first trade to the **maximum** limit, and keep the ladder for everything after it.
 
+> **Section heading kept for the record. The ladder did not survive.** The blockquote below replaces
+> it with a flat day of three trades, and the chapters implement the flat day. Section 3's heading
+> "The intraday ladder is sound and it is kept" is superseded by the same blockquote.
+
 | headroom you want, in losing trades | each trade risks | as a share of the daily limit |
 |---|---|---|
 | 12 | 0.83% | 16.7% |
@@ -146,19 +150,27 @@ as the hard part. This rule makes the step down automatic and removes the trigge
 increases headroom. The rule then grows size as the cushion grows. That is the risk ramp, and the
 arithmetic produces it rather than the manual adding it.
 
-> **Added 2026-08-07. The ramp needs a ceiling, and the ceiling is 0.50 percent of equity.**
-> Uncapped, headroom over thirty tends to **3.33 percent** of equity and passes 2.50 percent at
-> 90,000. 2.50 percent is the rule this document rejects. The cap binds at **26,470.59**, which is
-> 5.88 percent of profit and therefore **inside phase 1**. It originates no number: 0.50 percent is
-> the ceiling the three routes below already produce. The decisive argument is that **nobody
-> simulated a ramp at all**, so the cap keeps the fraction on a row the simulation actually ran. See
-> RM-027.
+> **Added 2026-08-07, then corrected the same day by the council gate. The ramp does not run
+> upward at all.** R is the smaller of headroom over thirty and **equity over three hundred**.
 >
-> **Two facts fall out of the same formula.** Three trades of headroom over thirty cost exactly
-> **one tenth of headroom** at every balance, so no separate daily cap is needed and RM-026 was
-> withdrawn for adding one. Run the formula downward and at the 23,684.21 crossover it gives 39.47,
-> which is **0.167 percent of equity**. That is the step down RM-023 prescribes, arriving on its own
-> at exactly the right balance.
+> **The cap binds at exactly the initial balance**, by identity. Solve `(E - 0.9B)/30 = E/300` and
+> `9E = 9B`. So the fraction never rises above 0.333 percent, and it falls below it in a drawdown.
+>
+> **Three reasons, and the first settles it.** Chapter 00's ratchet rule forbids a simulated number
+> from justifying a **larger** size, and every argument for climbing runs through the simulation. No
+> tested horizon prefers a larger fraction: 0.33 beats 0.50 at 73.4 to 72.4 over 200 days and at
+> 86.9 to 74.0 over 1000. And **nobody simulated a moving fraction at all**.
+>
+> **The first version of this note capped at 0.50 percent** and argued that a climb into the tested
+> band stayed on tested ground. That is wrong twice. It used the simulation in the forbidden
+> direction, and a climb from 0.33 to 0.50 passes through 0.42 and 0.45, which are not rows.
+>
+> **Two facts fall out of the same formula.** Below the initial balance three trades cost exactly
+> **one tenth of headroom**, so no separate daily cap is needed and RM-026 was withdrawn for adding
+> one. **That form is false above the initial balance**, where the day is one percent of equity
+> instead. Run the formula downward and at the 23,684.21 crossover R is 39.47, which is **0.167
+> percent of equity**, half its starting fraction. That is the step down RM-023 prescribes. The
+> halving is exact and the match to 0.167 is a rounding coincidence. See RM-027.
 
 **It reaches the same band three independent ways.** Headroom divided by twenty gives 0.50 percent
 and divided by thirty gives 0.33. The simulation in `sizing-simulation-2026-08-07.md` peaks at 0.33

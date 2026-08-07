@@ -58,7 +58,7 @@ Every rule in this manual lets you check it **before** you send the order.
 | you can check this before the order | you can only know this afterwards |
 |---|---|
 | Is this my first, second or third trade today? | Did today go well? |
-| Is R equal to 0.33 percent of equity? | Was that a good trade? |
+| Is R the smaller of headroom over 30 and equity over 300? | Was that a good trade? |
 | Is the stop outside the current noise floor? | Should I have held longer? |
 | Is anything else open right now? | Do I feel confident? |
 
@@ -76,15 +76,21 @@ Six pre-commitments. Write them where you can see them. Chapter 10 puts them int
 routine.
 
 1. **Three trades a day. Taken, not lost.** Chapter 05.
-2. **0.33 percent of equity, every trade, whatever happened before it.** Chapter 04.
+2. **R is the smaller of headroom over thirty and equity over three hundred.** Chapters 04 and
+   07. **Recompute it, every trade.** On a fresh account it is 0.333 percent. In a drawdown it is
+   less, and the rule takes the size off you so that you never have to decide to.
 3. **One position open at a time.** Two correlated positions are one position in double size, and
    the account reads them together.
 4. **The stop never moves against you once placed.** Part 9.2 of the trader manual. On this account
-   there is a second reason. A widened stop silently doubles R after the fact, and R is the only
-   thing standing between you and the floor.
-5. **No new trade in the last thirty minutes before the daily reset.** The reset is 17:00 New York
-   time. A position open across it meets two daily limits at once, and chapter 09 explains
-   why that is worse than it sounds.
+   there is a second reason. A widened stop raises R after the fact, in proportion to how far you
+   moved it. R is the only thing standing between you and the floor.
+5. **No position may be open at the daily reset.** Ask it before you enter: could this trade still be
+   open then? If yes, there is no trade. The trader manual's horizon runs to several hours, so a
+   thirty-minute rule does not cover you. A position held across the reset meets two daily limits at
+   once, and chapter 09 explains why that is worse than it sounds.
+
+   **Check your own reset time in local terms.** 00:00 at UTC plus three is 17:00 New York in
+   summer, and 16:00 in winter.
 6. **After a rule break, the day ends.** Not the trade. The day. A broken rule is the only event
    here that closes a session early. It is also the only one that predicts the next one.
 

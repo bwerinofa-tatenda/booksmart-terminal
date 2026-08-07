@@ -4,7 +4,8 @@ Chapter 06 reached a conclusion that this chapter has to answer.
 
 **At 0.33 percent per trade the account does not die of attrition.** Fifteen consecutive losses do
 not reach the point where the firm's daily limit stops protecting you. It takes thirty-one to reach
-the floor.
+the floor, and those are the flat-rate figures. **Under chapter 07's actual rule the floor stays
+untouched at any number of losses**, because each loss takes a fraction of what remains.
 
 **So the account dies from one instant, one broken rule, or one operational failure.** Chapter 08
 took the broken rule. This chapter takes the other two.
@@ -25,8 +26,13 @@ account they can cost the account.
 
 ## 9.2 The daily reset, and the hole around it
 
-**Your daily limit resets at 00:00 platform time, which is UTC plus three.** Through most of the
-year that is **17:00 New York time**, which is also the CME maintenance break.
+**Your daily limit resets at 00:00 platform time, which is UTC plus three.** In summer that is
+**17:00 New York time**, which is also the CME maintenance break. In winter the same fixed offset
+lands at **16:00 New York time**, an hour before the break.
+
+**Check which your platform does, because some shift the offset seasonally to hold 17:00.** Write
+the answer in your log and re-check it at each clock change. An hour of error here puts you in a
+trade you believed was clear of the reset.
 
 Three things happen at that moment and each one matters.
 
@@ -47,7 +53,10 @@ profit inside a day can breach the account.** You need no other losing trade.
 **This manual does not know the answer for your account and will not guess.** Ask the firm in
 writing and write the answer in your log. Chapter 11 puts it in the pre-launch check.
 
-**The rule that follows:** desk rule 5. No new trade in the last thirty minutes before the reset.
+**The rule that follows:** desk rule 5. **No position may be open at the reset.** Not a rule about
+when you enter. A rule about whether the trade you are about to take could still be alive then. The
+trader manual's horizon runs to several hours, so a thirty-minute window before the reset does not
+cover it.
 
 ---
 

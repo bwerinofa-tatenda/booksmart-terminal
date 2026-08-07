@@ -12,13 +12,13 @@ them. **This chapter knows them, so it can answer.**
 ## 4.1 The answer
 
 > **Risk one thirtieth of the distance between your equity and the static floor, and never more
-> than 0.50 percent of your equity.**
+> than one three-hundredth of your equity.**
 >
-> On a fresh $25,000 account both halves give about **$83**, which is **0.33 percent**. That is your
-> starting number and the rest of this chapter is why.
+> On a fresh $25,000 account both halves give **$83.33**, which is **0.333 percent**. That is your
+> number and the rest of this chapter is why.
 >
-> The two halves separate once the account moves. **Chapter 07 owns that** and you do not need it
-> yet.
+> **Your fraction never rises above that.** It falls as you lose, automatically. Chapter 07 owns
+> both halves and you do not need it yet.
 
 Three separate methods reach the same band, and none of them uses the other two.
 
@@ -30,7 +30,14 @@ Three separate methods reach the same band, and none of them uses the other two.
 
 The rule sits at the bottom of the band. Section 4.6 says why.
 
-**0.50 percent is a ceiling, not an alternative.** Above it you are outside every method here.
+**Read the independence claim precisely, because it is stronger at the top than at the bottom.** All
+three methods put a **ceiling** at 0.50 percent, and none of them used the other two to get there.
+The **floor** at 0.33 is not three-way. Arithmetic produces a family of answers, one for each
+divisor, and the simulation chose which member to take. So three methods corroborate the ceiling,
+and two methods together produce the floor.
+
+**0.50 percent is a ceiling, not an alternative.** Above it you are outside every method here, and
+section 4.6 plus chapter 07 explain why the rule does not go there either.
 
 ---
 
@@ -53,11 +60,14 @@ never moves. So your **headroom** is what stands between your equity and that fl
 At a fresh $25,000 the headroom is $2,500, so thirty losses of headroom is $83. That is the same
 $82.50 as 0.33 percent of equity, because the account is fresh.
 
-**The two forms separate as the account moves, and the headroom form is the rule.** Going down it
-gives you less than 0.33 percent, which is the self-correction below. Going up it would give you
-more, and **0.50 percent of equity is where it stops**. That cap binds at $26,471, which is 5.88
-percent of profit and therefore inside phase 1. **Chapter 07 owns the ramp and states the cap
-properly.**
+**The two forms do different jobs.** Going down, the headroom form gives you less than 0.333
+percent, which is the self-correction below and it is the point of the rule. Going up it would give
+you more, and **the cap stops it at exactly your starting balance**. That is an identity, not a
+choice of round number, and chapter 07 section 7.2 derives it in one line.
+
+**Nothing in this chapter argues for a larger fraction than 0.333 percent, and section 4.6 argues
+against every larger one the script tested.** Chapter 07 section 7.3 says why the ramp therefore only
+ramps downward.
 
 **This rule has three properties that a fixed percentage does not.**
 
@@ -204,20 +214,24 @@ Four steps, once per trade.
 
 1. **Read your equity**, not your balance. Equity includes open profit and loss.
 2. **Headroom is equity minus the static floor.** On a fresh $25,000 account that is $2,500.
-3. **R is the smaller of headroom over 30 and 0.50 percent of equity.** On a fresh account both give
-   about $83.
+3. **R is the smaller of headroom over 30 and equity over 300.** On a fresh account both give
+   $83.33.
 4. **Read the stop in points** from the current noise floor. Chapter 03 says how.
 5. **Lots are R, divided by the stop in points, divided by 100.**
 
-**Worked, on $25,000 with gold's July floor of 10.10 points.** R is $83. One lot risks $1,010. So
-the position is 0.0822 lots.
+**Worked, on $25,000 with gold's July floor of 10.10 points.** R is $83.33. One lot risks $1,010. So
+the position is 0.0825 lots.
 
 Round **down**, never up. On a broker accepting 0.01 lots, that is 0.08.
 
 **Two checks before the order.**
 
 - **If the correct size is below your minimum tradable size, there is no trade.** Chapter 02 shows
-  this binding immediately on gold futures and almost never on a contract for difference.
+  this binding immediately on gold futures, and **on a contract for difference it binds in a
+  drawdown**. At a 0.01 lot minimum and gold's July floor, the rule runs out of
+  size at $22,803, which is 8.8 percent down. At March's wider floor it arrives at 6.9 percent down.
+  **That is the rule working.** Meet it here rather than at the screen, because you will meet it on
+  the day you most want to trade back.
 - **One open position at a time.** Equity reads the sum of everything open, so two correlated
   positions are one position in double size. Part 9.4 of the trader manual measured ES and NQ
   resolving the same way about 80 percent of the time.
@@ -260,6 +274,11 @@ cell.
 **Not measured:** costs. Every figure here is gross, and cost debits the exact number that breaches
 you.
 
-**Not simulated at all:** a fraction that grows. The script runs a fixed percentage of equity,
+**Not simulated at all:** a fraction that moves. The script runs a fixed percentage of equity,
 between 0.90 and 1.08 of a phase's opening balance, and **it never runs a funded account**. The cap
-in chapter 07 exists to keep the fraction on a row this table actually tested.
+in chapter 07 holds you on the best-scoring row this table tested.
+
+**One thing voids this chapter.** Everything in it assumes **a maximum loss limit that never
+moves**. Route one anchors to it by name. If your firm trails the limit behind your
+highest equity, route one is wrong for you and the headroom form inverts. Chapter 07 section 7.9 and
+chapter 11's first pre-launch question both exist for this.

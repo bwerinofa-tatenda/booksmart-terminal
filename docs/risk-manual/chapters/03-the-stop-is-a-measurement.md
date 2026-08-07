@@ -83,9 +83,9 @@ decision. **It multiplies straight into your position size and nobody measured t
 The research did measure the cost of going tighter, and that cost lands on the other side of the
 trade.
 
-**On trades that reached their target, the adverse excursion ran to a median of 0.26 of the stop.**
-The p90 was 0.72 and the p95 was 0.87. Nearly a tenth of winners spent time at nine tenths of the
-stop before they worked.
+**On trades that reached their target, the adverse excursion ran to a median of 0.28 of the stop.**
+The p90 was 0.72 and the p95 was 0.87. So nearly a tenth of winners spent time at seven tenths of
+the stop before they worked, and one in twenty reached nine tenths.
 
 So a stop at three quarters of your normal distance turns about **one winner in ten into a loser**.
 You do not save money on those trades. You convert a full win into a full loss.

@@ -21,16 +21,15 @@ the fraction stops being a matter of taste. It becomes arithmetic.
 So this manual completes Part 9. It does not repeat it. Where you need a fact about the market, this
 manual points you at the trader manual and does not restate the fact.
 
-**Part 0 of the trader manual still applies, and read it the way it now reads.** No setup in that
-manual has been shown to make money on the evidence there, and nothing in this manual changes that
-fact.
+**Part 0 of the trader manual still applies, and read it the way it now reads.** No evidence there
+shows that any setup in that manual makes money. Nothing in this manual changes that fact.
 
-**The advantage the operator trades on is a separate thing, and it is not written down.** He states
-that BookSmart's data and analytics show him what most participants cannot see, and he states that
-it comes from experience rather than from a measurement. **So it carries no number, here or
-anywhere.** A reader three losing days into an ordinary week would read a number there as permission
-to size up. It is registered in his name as RM-018 and as the trader manual's C-109, so you can
-weigh it knowing exactly what it rests on.
+**The advantage the operator trades on is a separate thing, and nobody wrote it down.** He says that
+BookSmart's data and analytics show him what most participants cannot see. He also says it comes
+from experience and not from a measurement. **So it carries no number, here or anywhere.** A reader
+three losing days into an ordinary week would read a number there as permission to size up. The
+register holds it in his name as RM-018, and the trader manual as C-109, so you can weigh it knowing
+what it rests on.
 
 **That sets this manual's job, and the job is narrow.** Keep the account alive long enough for an
 unmeasured advantage to become a measured one. Risk management applied to a method that loses money
@@ -87,8 +86,9 @@ Six things, named so you do not expect them.
 a value. You read the row that matches you, or you read the worst column.
 
 **It covers one shape of account.** A daily limit that resets, and a maximum limit that never moves.
-If your firm's maximum limit follows your highest equity instead, chapters 01 and 07 are wrong for
-you and the error is not small.
+If your firm's maximum limit follows your highest equity instead, **chapters 04, 05 and 07 are wrong
+for you** and the error is not small. Chapter 01 still describes your account correctly. It is the
+sizing that breaks, because it anchors to a floor it assumes stands still.
 
 **It covers one open position on one product.** Chapter 05 says why.
 
@@ -109,7 +109,8 @@ Read chapter 01 first. Every later chapter derives from its arithmetic.
 Then read chapter 04, which gives you the fraction, and chapter 05, which gives you the day.
 
 If you read two chapters, read **01 and 05**. Chapter 01 tells you what actually ends the account.
-Chapter 05 gives you the one rule that stops you reaching it.
+Chapter 05 gives you the one rule that stops you reaching it. **Then read chapter 11's first
+pre-launch question**, which is one line and decides whether any of the rest applies to you.
 
 Chapter 11 puts the whole thing on a timeline and gives you the honest base rate. Read it before you
 buy an evaluation, not after.
@@ -139,9 +140,9 @@ from our own bars on our own products. They are regular hours only.
 **Simulated, and a stop sign:** every pass probability in chapters 04 and 11.
 
 **Reasoned, and carrying no number:** the counting rule in chapter 05, the position cap, and the
-0.50 percent ceiling on the ramp in chapter 07. These are arguments this manual makes. Judge them as
-arguments. The step down is **not** among them any more, because chapter 07 shows it falling out of
-the arithmetic.
+decision in chapter 07 to hold the fraction still rather than let it climb. These are arguments this
+manual makes. Judge them as arguments. The step down is **not** among them, because chapter 07 shows
+it falling out of the arithmetic.
 
 **Not measured, and it matters:** overnight excursion, your trading costs, and your win rate. The
 first two are gaps in the data. The third is a gap nobody can close for you.

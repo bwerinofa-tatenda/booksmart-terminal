@@ -26,12 +26,15 @@ account terms are in chapter 01 and you must check yours against them before you
 > known, the fraction stops being a matter of taste and becomes arithmetic.
 >
 > **The answer is one thirtieth of the distance between you and the line that never moves, and never
-> more than 0.50 percent of your equity.** On a fresh account both halves give **0.33 percent**.
-> Three independent routes reach the band 0.33 to 0.50, and the rule starts at the bottom of it.
-> Chapter 04 shows all three routes and says why the bottom.
+> more than one three-hundredth of your equity.** On a fresh account both halves give **0.333
+> percent**. Three routes reach the band 0.33 to 0.50, and the rule takes the bottom of it. Chapter
+> 04 shows all three and says why the bottom.
 >
-> Three trades a day is your day, and it always costs **one tenth of your headroom**. At a fresh
-> account that is one percent. The firm will let you lose five.
+> **Your fraction never rises above that.** It falls as you lose, on its own, with no decision from
+> you. Chapter 07 shows why the ramp only ramps downward.
+>
+> Three trades a day is your day. Below your starting balance it costs **a tenth of your headroom**,
+> and at or above it **one percent of equity**. The firm will let you lose five.
 
 ---
 
@@ -44,9 +47,9 @@ account terms are in chapter 01 and you must check yours against them before you
 | 02 | One unit for every vehicle | R. Why a gold CFD lot and a gold futures contract are the same thing |
 | 03 | The stop is a measurement, not a preference | Where the stop goes, and why a fixed pip stop drifts |
 | 04 | **Position size** | The fraction, computed three ways. **The most important chapter here** |
-| 05 | The daily stop that actually binds | Three trades, a tenth of your headroom. And when you commit it |
+| 05 | The daily stop that actually binds | Three trades, and when you commit them |
 | 06 | Losing runs, and what is normal | How long a bad run gets before it means anything |
-| 07 | The risk ramp | A static floor makes profit a permanent cushion. Use it, and where to stop |
+| 07 | The risk ramp | A static floor makes profit a permanent cushion. What it does and does not buy |
 | 08 | Emotional risk | The desk rules, and the arithmetic that closes a day |
 | 09 | Operational risk | What breaks, and what it costs on an equity-triggered account |
 | 10 | The desk protocol | Before, during, after. The log |
@@ -56,7 +59,7 @@ account terms are in chapter 01 and you must check yours against them before you
 
 | | Why |
 |---|---|
-| **Chapter 04** | Headroom over thirty, 0.33 percent at the start. And the reason a rule anchored on the daily limit bets more at a more generous firm |
+| **Chapter 04** | Headroom over thirty, 0.333 percent at the start. And the reason a rule anchored on the daily limit bets more at a more generous firm |
 | **Chapter 01** | Your account is checked on **equity, on touch**. A trade that wins can still end the account |
 | **Chapter 05** | Below 5.26 percent down, obeying the firm's daily limit exactly can still lose you the account |
 
@@ -66,7 +69,7 @@ account terms are in chapter 01 and you must check yours against them before you
 
 **Measured here, new:**
 
-- **A winning trade barely touches its stop, until it does.** Median adverse excursion 0.26 of the
+- **A winning trade barely touches its stop, until it does.** Median adverse excursion 0.28 of the
   stop, but p90 is 0.72 and p95 is 0.87. A stop tightened by a quarter converts about one winner in
   ten into a loser (RM-001).
 - **A losing trade costs more than one stop.** Price trades past the stop by a median of 0.08 of the
@@ -87,10 +90,14 @@ account terms are in chapter 01 and you must check yours against them before you
   manual does not carry that ladder forward. Chapter 05 says what replaces it.
 - **At 0.33 percent, 31 consecutive losses reach the floor**, and an ordinary bad run of six costs
   1.96 percent (RM-024). The account does not die by attrition at this size.
-- **The ramp and the step down are the same formula.** Headroom over thirty caps at 0.50 percent of
-  equity, which binds at 26,471 and therefore inside phase 1. Run the same formula downward and it
-  reaches 0.167 percent at exactly the 5.26 percent crossover, which is the step down the manual
-  prescribes (RM-027). **The day is a tenth of headroom at every balance.**
+- **The ramp and the step down are the same formula, and the ramp only runs downward.** Headroom
+  over thirty caps at one three-hundredth of equity, and that cap binds at **exactly the starting
+  balance**, by identity rather than by choice. Run the same formula downward and R halves to 0.167
+  percent at the 5.26 percent crossover, which is the step down the manual prescribes (RM-027).
+- **Under the rule the account cannot reach the floor by losing.** Each full-loss day costs a tenth
+  of remaining headroom, so the drawdown decays and never arrives. Fourteen maximally bad days in a
+  row leave 7.71 percent down. **One trade needs a 15-stop draw to spend the firm's whole day**, at
+  every balance, against a measured p95 of 1.49.
 - **A fixed pip stop is a floating risk decision.** The same 120-pip gold stop was 47 percent of a
   typical bar in March and 119 percent in July (RM-011).
 
@@ -113,8 +120,11 @@ account terms are in chapter 01 and you must check yours against them before you
 - **It does not give you an edge, and it cannot.** Applied to a method that loses money, risk
   management only makes it lose more slowly. Applied to one that wins, it is what keeps you here
   until the winning shows up. **That is the whole of what it does, and it is the part that decides
-  everything.** The operator's own advantage is registered as RM-018, without a number, and chapter
-  00 says why it may never acquire one.
+  everything.** The register holds the operator's own advantage as RM-018, without a number, and
+  chapter 00 says why it may never acquire one.
+- **It does not know your firm's prohibited-strategy list.** A firm can close an account for how you
+  traded rather than for how much you lost. Chapter 11 section 11.9 turns that into a question to
+  ask rather than a rule it cannot write.
 - **It does not measure overnight.** Every excursion figure is regular hours. C-060 measured a much
   thinner book overnight on ES, so gold overshoot is very likely worse. Nobody measured that.
 - **It does not measure slippage.** Nothing can, here. See C-057.
