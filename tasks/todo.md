@@ -1,10 +1,10 @@
 # BookSmart — tasks/todo.md
 
-Active plan + checklist for current work. Append-only during a task; mark items
+Active plan + checklist for current work. Append-only during a task. Mark items
 `[x]` as they complete. Add a **Review** section when a task is finished.
 
 ## Conventions
-- Plan written here before implementation; check in before coding.
+- Plan written here before implementation. Check in before coding.
 - One task tree per piece of work. Archive completed tasks to a dated section.
 
 ---
@@ -17,25 +17,25 @@ Active plan + checklist for current work. Append-only during a task; mark items
 
 The directional sprint (C-086, C-087, C-089, C-093, C-106) and the doctrine review landed in Part 8,
 Part 11 and the claims register on 2026-08-05 and never reached the rest of the manual. Nine gaps
-were reported to the operator in chat; two more (G10, G11) were found while investigating the delta
+were reported to the operator in chat. Two more (G10, G11) were found while investigating the delta
 question and are included.
 
 **Operator ruling, 2026-08-06, locked.** On the C-026 / C-007 collision the order of correctness is:
 **the register's own note on C-026 first, then C-007, then C-026.** Resolution as written: aggression
 disagreeing with price is absorption and tradable **only where a price with real prior business sits
-underneath it and price is failing to progress**; in open air it is a risk flag and never an entry.
+underneath it and price is failing to progress**. In open air it is a risk flag and never an entry.
 The casualty is C-026's word "never". Registered as **C-108**.
 
 **Change list:**
 - [x] G1/G2/G3. The gold bar. C-086 (gold long wins 46.9% of resolved after weekly drift removal,
-      44.6 to 49.2, 17 weeks, replicated on a second contract; ES and NQ unanswerable) into Part 8.4
+      44.6 to 49.2, 17 weeks, replicated on a second contract, and ES and NQ unanswerable) into Part 8.4
       as its own subsection, plus Part 8 footer, plus Part 0's opening section, plus Part 8.11 as a
       new item 4. Part 7's "these markets travel further down than up" narrowed to gold.
 - [x] G4. Value-area fade four-horizon breakdown (+0.6 / +4.5 / +5.6 / +5.4) into Part 8.4 and Part
       7, plus the non-excluded fade-LONG cell recorded as owing a pre-registration, not as a finding.
 - [x] G5. Part 11 was reachable only from Part 0 and Part 9:178. Links added from Part 5.14, Part
       6.7, Part 8.7, Part 9.3 and Part 9.8, each to the section that carries the mechanism.
-- [x] G6. Part 0 promised five evidence labels; the chapters use twelve. Rewritten into three groups
+- [x] G6. Part 0 promised five evidence labels. The chapters use twelve. Rewritten into three groups
       by what the reader should do, with the no-number rule for `REASONED` claims stated.
 - [x] G7. Part 5.6 now carries C-089's null and, more importantly, the boundary of what it covered.
 - [x] G8. Part 5 footer's "one of the three has been tested" corrected to two, with the point that
@@ -48,10 +48,10 @@ The casualty is C-026's word "never". Registered as **C-108**.
       sources rather than a fifth source, per C-010, and to 6.4 as the named first of four kinds.
 
 **Verification:** no test or lint gate applies, this is prose. The gates that do apply:
-- [x] Em and en dash sweep across every touched file. **Use `grep $'\xe2\x80\x94'`; the backslash-u
-      form of the same escape does not expand in this shell and reports a false pass.** Chapters zero
+- [x] Em and en dash sweep across every touched file. **Use `grep $'\xe2\x80\x94'`. The backslash-u
+      form of the same escape does not expand in this shell and it reports a false pass.** Chapters zero
       on both.
-      The register's 46 en dashes are pre-existing, in time and claim-id ranges; `git diff` confirms
+      The register's 46 en dashes are pre-existing, in time and claim-id ranges. `git diff` confirms
       zero introduced in added lines.
 - [x] Checklist renumbering in 8.11 followed through to the one cross-reference that named an item
       number (`08:474`, item 6 to item 7).
@@ -59,10 +59,13 @@ The casualty is C-026's word "never". Registered as **C-108**.
 **Surfaced, NOT fixed.** This file's own title carries an em dash, as does the register's header
 block. Pre-existing and not mine to clean up.
 
-**Still open on the directional sprint, unchanged by this work:** the trailing-window firing
-threshold for delta thrust; the pre-registered gold-only thrust test at p95 and above; the
-pre-registered test of the fade-LONG cell at two to three hours; the classic contiguous value area;
-the state split on Part 7's markers.
+**Still open on the directional sprint, unchanged by this work:**
+
+- the trailing-window firing threshold for delta thrust
+- the pre-registered gold-only thrust test at p95 and above
+- the pre-registered test of the fade-LONG cell at two to three hours
+- the classic contiguous value area
+- the state split on Part 7's markers
 
 ---
 
@@ -93,7 +96,7 @@ production profiles carried K of 3, 3, 5, 5. Full measurement and controls in
 - [x] 2. `config.py`: add `min_occupied_bins: int | None = None` to `VolumeProfileSettings`.
       `load_volume_profile_config` loops over `defaults.__dataclass_fields__`, so no loader edit.
 - [x] 3. `indicators/volume_profile/tracker.py` `get_state`: gate on `len(self._bins)`.
-- [x] 4. yaml. **TRAP: `gc-draft.yaml` DOES NOT EXIST.** ES and NQ resolve `-draft.yaml`; GC
+- [x] 4. yaml. **TRAP: `gc-draft.yaml` DOES NOT EXIST.** ES and NQ resolve `-draft.yaml`. GC
       resolves `gc-default.yaml`. An edit to the wrong file ships inert.
       `es-draft.yaml: 5`, `nq-draft.yaml: 6`, `gc-default.yaml: 8`.
 - [x] 5. `tests/fixtures/golden_config_gc.json` moves, plus an AUTHORIZED MOVES entry in
@@ -112,7 +115,7 @@ asserts `tests/fixtures/golden_config_gc.json` byte-identical and its failure me
 reconcile; do NOT regenerate the fixture". `test_analysis_template.py` asserts byte-equivalence
 against the same fixture. Adding a field changes two entries. The docstring defines the authorized
 path: append to AUTHORIZED MOVES, never rewrite, operator-approved, with the evidence. Precedent is
-the 2026-07-29 `followthrough_5m_threshold` 500 to 250 entry. Follow it exactly; do not silently
+the 2026-07-29 `followthrough_5m_threshold` 500 to 250 entry. Follow it exactly. Do not silently
 regenerate.
 
 **Test plan, red before green:**
@@ -141,7 +144,7 @@ in the DB today. Operator decision.
 
 **Review, 2026-08-05. DONE.**
 
-Suite `5219 passed / 27 skipped / 0 failed` against the 5214 / 27 baseline at `5b8bc58`; the
+Suite `5219 passed / 27 skipped / 0 failed` against the 5214 / 27 baseline at `5b8bc58`. The
 difference is the five new tracker tests. `ruff check src scripts tests` clean.
 
 Mutation campaign, all five killed, no survivors:
@@ -156,7 +159,7 @@ Mutation campaign, all five killed, no survivors:
 
 **Eleven existing tests moved, and none of them by loosening.** Recorded because "the test changed"
 is the shape a regression hides in. The first version of this list said six and omitted items 7 and
-8, which is the same defect it exists to prevent; found by the close-out scope review.
+8, which is the same defect it exists to prevent. The close-out scope review found it.
 
 1. `test_volume_profile_dict_minus_the_new_key_is_byte_identical`: 6 prints to 9. It is a
    producer-purity test that needs a published band to build an excursion against, and 6 bins is
@@ -165,7 +168,7 @@ is the shape a regression hides in. The first version of this list said six and 
    defect in the helper, found by this work: `_round_to_bin` is `round(price / bin_size)` and Python
    rounds halfway cases to even, so a base half a bin off the grid collapsed the prints into PAIRS.
    Thirteen ES prints stepping 4.00 from 5290.0 occupied SEVEN bins. Harmless while nothing counted
-   bins; it is why a "thirteen bin" arm slipped under an eight bin floor the moment one existed.
+   bins. It is why a "thirteen bin" arm slipped under an eight bin floor the moment one existed.
 3. The same helper now builds the tracker at the product's OWN floor (5 / 8 / 6), not the GC default,
    so the three parametrizations test three different gates rather than one.
 4. `test_the_value_area_rebuilt_after_a_session_reset_proposes_nothing` arm 2 now asserts the
@@ -192,11 +195,11 @@ is the shape a regression hides in. The first version of this list said six and 
 8. `_dev_config` gained `"min_occupied_bins": 0` in its base dict, which switches the floor off for
    the whole developing-VA block, about ten tests. It is load-bearing for exactly one of them,
    `test_developing_va_narrower_than_session_va_with_coverage`, which asserts the SETTLED
-   `value_area_*` width as its comparison; the rest read `developing_*`, which has its own gate and
+   `value_area_*` width as its comparison. The rest read `developing_*`, which has its own gate and
    is untouched by this one.
 
 **R1 shipped on the GC grid, not the ES grid the plan named.** The plan said "production ES bin
-(4.00), 3 occupied bins, floor 5"; `test_get_state_gates_the_estimates_below_the_occupied_bin_floor`
+(4.00), 3 occupied bins, floor 5". `test_get_state_gates_the_estimates_below_the_occupied_bin_floor`
 uses GC 2.00 and floor 8, because the tracker suite's production-path helper is
 `from_heatmap_config(HeatmapConfig(), ...)` and `HeatmapConfig` is the gold one. Coverage of the
 requirement is not lost: R4 pins all three floors through the real loader, and
@@ -239,7 +242,7 @@ spec above.
 **Implementation checklist:**
 - [x] Inspect local/remote branch state and main worktree cleanliness.
 - [x] Merge `sprint/killzone-removal` into `main`.
-- [ ] Run required verification. Blocked: `pytest` has 8 collection import errors for removed killzone/shadow symbols; `ruff` has one `F841` in `src/booksmart/main.py`.
+- [ ] Run required verification. Blocked: `pytest` has 8 collection import errors for removed killzone/shadow symbols. `ruff` has one `F841` in `src/booksmart/main.py`.
 - [ ] Push `main` to `origin`.
 
 ### Cross-family adversarial review + specialist-runtime sprint fixes
@@ -333,20 +336,25 @@ spec above.
 - [x] LOW: `svi.md` `bucket_duration_s` attribute corrected; `liquidity.md` "Section 3" → "below".
 - [x] Verified structurally (grep): contracts + absorption substream intact. NOTE: `tests/ai/test_specialist_prompts.py` cannot run until the ImportError below is fixed.
 
-**CRITICAL pre-existing bug (not yet fixed — fix via the OWN_PAYLOAD_KEYS plan):**
+**CRITICAL pre-existing bug, not yet fixed. Fix it via the OWN_PAYLOAD_KEYS plan:**
 - `__init__.py:39,53` import/export `OWN_PAYLOAD_KEYS`, but `registry.py` never defines it → `import booksmart.ai.specialists` raises `ImportError`. Reached from `main.py:1711,1726` + `orchestrator.py:1224` when both specialist flags are on (the go-live path). Introduced by commit `2af5cc9`.
 
-**Plans written (review-grade, verbatim prompts) — saved under `docs/` (untracked):**
-- `docs/specialist-own-payload-keys-plan.md` — define `OWN_PAYLOAD_KEYS` (multi-key render+digest); fixes under-fed liquidity/options prompts AND a cache-staleness bug AND resolves the ImportError.
-- `docs/daily-brief-architecture.md` — fact-anchored, operator-facing daily brief; weekly consumes daily briefs only; next-day carry-forward; schema + heuristic guards; answers the 6 research questions; hourly-cron revert.
+**Plans written (review-grade, verbatim prompts), saved under `docs/` and untracked:**
+- `docs/specialist-own-payload-keys-plan.md`: define `OWN_PAYLOAD_KEYS` (multi-key render plus digest). It fixes under-fed liquidity/options prompts AND a cache-staleness bug AND resolves the ImportError.
+- `docs/daily-brief-architecture.md`: a fact-anchored, operator-facing daily brief. It answers the
+  6 research questions. It covers four points:
+  - weekly consumes daily briefs only
+  - next-day carry-forward
+  - schema plus heuristic guards
+  - the hourly-cron revert
 
-**Deferred code follow-ups (logged; need design + GPT-5.5 review):**
-- [ ] **Implement `OWN_PAYLOAD_KEYS`** — `docs/specialist-own-payload-keys-plan.md`. Also unbreaks the ImportError. Subsumes the "broaden liquidity OWN_INPUT" item.
-- [ ] **Deliver flow_analyst curves** — render `splitting_ratio_curve` / `c_total_curve` (+ valid-lag/gap state) to the flow_analyst payload; then un-guard `flow_analyst.md`. Gated on flow_analyst going live.
-- [ ] **Deliver options UOA + calendar** — populate `_uoa_summary` + `calendar` into ctx (absent today) and add to `OWN_PAYLOAD_KEYS["options"]`; then drop the UOA/calendar caveat from `options.md`.
-- [ ] **repr → clean render** — the labelled `<field>` render in the OWN_PAYLOAD_KEYS plan is partial; full clean rendering (Decimal/enum/nested legibility) is a separate pass for all 8.
-- [ ] **VP developing-VA decision** — `volume_profile.md:68-79`: developing-VA disabled by default → VP runs WEAK-Balance/DEFER every prod read. Decide: enable `VOLUME_PROFILE_DEVELOPING_VA_ENABLED`, or accept degraded (and whether it should vote).
-- [ ] **Implement daily-brief architecture** — `docs/daily-brief-architecture.md` (independent of specialists; can ship first).
+**Deferred code follow-ups. This list records them, and each one needs design plus a GPT-5.5 review:**
+- [ ] **Implement `OWN_PAYLOAD_KEYS`**, per `docs/specialist-own-payload-keys-plan.md`. It also repairs the ImportError. Subsumes the "broaden liquidity OWN_INPUT" item.
+- [ ] **Deliver flow_analyst curves.** Render `splitting_ratio_curve` and `c_total_curve`, with valid-lag/gap state, to the flow_analyst payload. Then un-guard `flow_analyst.md`. Gated on flow_analyst going live.
+- [ ] **Deliver options UOA and calendar.** Populate `_uoa_summary` and `calendar` into ctx, which are absent today, and add them to `OWN_PAYLOAD_KEYS["options"]`. Then drop the UOA/calendar caveat from `options.md`.
+- [ ] **repr to clean render.** The labelled `<field>` render in the OWN_PAYLOAD_KEYS plan is partial. Full clean rendering, which covers Decimal/enum/nested legibility, is a separate pass for all 8.
+- [ ] **VP developing-VA decision.** At `volume_profile.md:68-79`, developing-VA defaults to off, so VP runs WEAK-Balance/DEFER on every prod read. Decide one of two: enable `VOLUME_PROFILE_DEVELOPING_VA_ENABLED`, or accept the degraded state and rule whether it votes.
+- [ ] **Implement daily-brief architecture**, per `docs/daily-brief-architecture.md`. It is independent of the specialists, and it can ship first.
 
 **Verification:** prompt edits verified by grep. Code follow-ups carry their own test plans in the docs. GPT-5.5 @ xhigh reviews each implementation.
 
