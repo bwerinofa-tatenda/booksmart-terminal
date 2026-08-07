@@ -1373,95 +1373,95 @@ becomes the question. `not-started`
   gain in persistence (PRICE 15m median hold is 10 min at every anchor, all three products), and p75/p70
   bring the 30m non-monotonicity back. Full numbers in **D140**.
   `SHIPPED — awaiting deploy`
-- **Stop sizing: stops are placed INSIDE the noise band** — opened 2026-07-27 from the operator's
-  question "why are so many signals invalidated". **SHELVED by the operator the same day — resume
-  from this entry; every number below is measured, so the investigation does not need repeating.**
-  🔑 **The invalidation rate is not a defect in the status machinery — it is a stop-sizing problem.**
+- **Stop sizing: stops are placed INSIDE the noise band**, opened 2026-07-27 from the operator's
+  question "why are so many signals invalidated". **The operator SHELVED it the same day, so resume
+  from this entry rather than repeat the investigation, because every number below is measured.**
+  🔑 **The invalidation rate is not a defect in the status machinery, but a stop-sizing problem.**
   Replaying `public.minute_bars` against every June GCQ6 signal carrying a numeric stop: **115 of 115
   INVALIDATED signals genuinely had price reach the stop**, at a **median of 12.7 minutes** after
   emission. 22 of the 24 ACTIVE ones correctly never reached it. The lifecycle code is behaving.
-  - **The stop is smaller than one bar.** Average stop distance **4.29 pts**; over the same window GC's
+  - **The stop is smaller than one bar.** Average stop distance was **4.29 pts**, and over the same window GC's
     **median 5-minute range was 4.70 pts**. **58.0 %** of individual 5m bars, and **91.6 %** of 15m bars,
-    had a range that on its own exceeded the entire stop distance. Signals were not failing on thesis —
-    they were being taken out by ordinary oscillation before the thesis could resolve.
+    had a range that on its own exceeded the entire stop distance. Signals were not failing on thesis,
+    but were being taken out by ordinary oscillation before the thesis could resolve.
   - **The count is dominated by a four-day emission flood, not a standing rate.** 2026-06-18 **54**
     signals / 06-19 28 / 06-22 21 / 06-23 20 = **123 signals in four days, 73 % of GCQ6's lifetime
-    output**, against a 1–7/day baseline either side. `killzone_signal_number` reached **15** inside a
+    output**. The baseline either side is 1 to 7 a day. `killzone_signal_number` reached **15** inside a
     single killzone slot, so no effective per-slot cap was applied.
   - ⚠ **The ACTIVE denominator is not a win record.** All **77 GCM6 signals have a NULL `stop_loss`**
-    (77/77) and so were never eligible for invalidation at all — plus **18 GCQ6 rows** with the same gap.
+    (77/77) and so were never eligible for invalidation at all, and **18 GCQ6 rows** carry the same gap.
     Any "ACTIVE vs INVALIDATED" ratio quoted across contracts is inflated by 77 rows that were never
     measurable. On GCQ6, where the machinery ran end-to-end, the split is **124 invalidated / 45 active**.
   - **Confidence tiers do discriminate, and MEDIUM is mis-tiered.** % invalidated: **HIGH 31.6 %**
     (13 active / 6 inval), **MEDIUM 77.9 %** (23/81), **LOW 80.4 %** (9/37). HIGH is the only tier that
-    survives more than it dies; **MEDIUM is statistically indistinguishable from LOW**.
+    survives more than it dies, and **MEDIUM is statistically indistinguishable from LOW**.
   - 🔎 **Two small correctness tails found on the way, neither chased:** (1) **2 signals sit ACTIVE
-    although price reached their stop** (~70 min after emission) — consistent with stop-hit *persistence*
-    only starting 2026-07-08, which is also the first row in `booksmart_data.signal_events`; (2) the
+    although price reached their stop** (~70 min after emission), which is consistent with stop-hit
+    *persistence* only starting 2026-07-08, the first row in `booksmart_data.signal_events`. (2) The
     NULL-`stop_loss` rows above are invisible to the stop loop by construction.
   - 🔎 **Ruled out, do not re-suspect:** `check_confirmation` (`ai/orchestrator.py:3525`) marks a signal
-    INVALIDATED whenever the LLM reply lacks the literal substring `"CONFIRMED"` — it fails *toward*
+    INVALIDATED whenever the LLM reply lacks the literal substring `"CONFIRMED"`. It fails *toward*
     invalidation and looks like a prime suspect. **It has zero callers. Dead code, never ran.**
   - **Current state is the opposite problem.** Since the 2026-07-20 relaunch: **3 GC + 3 ES signals
-    total**, against **250–360 `signal_attempts`/day**. The flood is historical; gating is now very
+    total**, against **250 to 360 `signal_attempts`/day**. The flood is historical, and gating is now very
     tight, which is M1 / task #68 territory.
   - **Not built.** Sizing stops off measured range rather than a fixed fraction is the live emission
     path and needs its own plan and review. `shelved`
-- **Cross-context sibling regime (Commit B)** — ✅ **STILL OPEN; the "do-not-build-as-written" framing is
+- **Cross-context sibling regime (Commit B)**, ✅ **STILL OPEN, and the "do-not-build-as-written" framing is
   accurate, not stale.** `tasks/regime-enable-crosscontext-build-sheet.md` self-supersedes and marks
-  Commit B "DO NOT BUILD"; `ai/cross_context.py` carries only price/rvol/headline, and
+  Commit B "DO NOT BUILD", `ai/cross_context.py` carries only price/rvol/headline, and
   `ai/mech_directive.py` has no sibling-regime field in `SynthInputs`. ⚠ **Its precondition (ES/NQ CDF
-  calibration + onset-study replication) is now satisfied — unblocked but untouched.** Left: the
+  calibration + onset-study replication) is now satisfied, so nothing blocks it, but nobody started it.** Left: the
   re-planned mechanical version, sourcing sibling regime from `regime_transitions` into `SynthInputs`.
   `not-started` (was `deferred`)
-- **Reversal signature: `FADE` → opposite-direction `ONSET`** — opened 2026-07-26 by operator ruling
-  **D74** (UI-sprint item 11 / U13). Plan 2 is already live; this is the *entry trigger* that was
+- **Reversal signature: `FADE` → opposite-direction `ONSET`**, opened 2026-07-26 by operator ruling
+  **D74** (UI-sprint item 11 / U13). Plan 2 is already live, and this is the *entry trigger* that was
   deliberately left unwired, now approved in the council's form rather than as bare drift onset.
-  Source is `booksmart_data.regime_transitions`; the natural consumer is a new term alongside
-  `TRANSITION_ALIGN` in the emission score, or a standalone trigger — undecided.
+  Source is `booksmart_data.regime_transitions`, and the natural consumer is a new term alongside
+  `TRANSITION_ALIGN` in the emission score, or a standalone trigger. The choice stays open.
   **Measured shape (2026-07-26 22:30Z, 6 days of live rows), which the build must be designed around:**
-  - **Three rows, not two.** Every FADE leaves `TRENDING_*`; every ONSET enters from `BALANCED`. On the
+  - **Three rows, not two.** Every FADE leaves `TRENDING_*`, and every ONSET enters from `BALANCED`. On the
     16 of 22 FADEs that land on `DRIFT_*`, the hop to BALANCED is a separate `FLAP_RESOLVE` row. Reading
     two *consecutive* rows matches only the 6 `TRENDING_*→BALANCED` FADEs.
   - **The confirmation window is the design decision.** Hits at ≤30/60/90/120 min = **1 / 6 / 9 / 10**.
-    Short = almost never fires; long = entry lands ~an hour after the trend broke.
+    Short = almost never fires, and long = entry lands ~an hour after the trend broke.
   - **Dedup across ladder rungs AND across ES↔NQ is mandatory.** The 10 pairings are **2** market
     episodes (07-23 down→up, 07-24 up→down), each appearing on 15m/30m/1h and on both index products.
   - ⚠ Two episodes is not a sample. Treat any win-rate claim as unmeasurable until the shadow soak has
-    more of them; the first build should emit in **shadow** and be counted, not enforced.
+    more of them, and the first build should emit in **shadow** and be counted, not enforced.
   `not-started`
-- **Flow Analyst eval-harness coverage** — ✅ **STILL OPEN**: `scripts/eval_specialists.py:93-97` `CRUX`
-  has exactly **8** entries, no flow entry; zero hits for `FLOW_STATES` or `flow_analyst` in
+- **Flow Analyst eval-harness coverage**, ✅ **STILL OPEN**: `scripts/eval_specialists.py:93-97` `CRUX`
+  has exactly **8** entries and no flow entry, with zero hits for `FLOW_STATES` or `flow_analyst` in
   `specialist_scenarios.py` or `eval_specialists.py`. Left: add `FLOW_STATES`, three
   `flow_analyst_{building,exhaustion,chop}` scenarios + answer keys, and the 9th `CRUX` entry.
   `not-started`
 
-### Specialist roster reduction (8 → 6) — residual cleanup
+### Specialist roster reduction (8 → 6), residual cleanup
 
 Added 2026-07-25 after the operator flagged that `flow_analyst` and `buysell_program` are retired.
 **Scoped before writing: most of the feared work does not exist.** Verified, not assumed:
 
 - ✅ **Frontend needs NO change.** `specialistCycle.ts:22-39` already encodes exactly the 6-key roster
-  folded to 5 dimensions (`FLOW_LEG_KEYS` = svi+cumulative_delta → one FLOW vote; `DIMENSION_CARDS` =
+  folded to 5 dimensions (`FLOW_LEG_KEYS` = svi+cumulative_delta → one FLOW vote, and `DIMENSION_CARDS` =
   liquidity, volume_profile, large_trades, options). **Zero** references to `flow_analyst` /
   `buysell_program` anywhere under `frontend/src/`.
-- ✅ **No schema change needed.** Only two specialist tables exist —
+- ✅ **No schema change needed.** Only two specialist tables exist, which are
   `booksmart_data.staging_specialist_findings` (row-per-key, so a retired key needs no DDL) and
   `booksmart_data.staging_fusion_panels`, whose columns are all **aggregate** (`alignment_score`,
   `dimensions_aligned`, `dominant_side`, `flow_vote`, …) with no per-specialist column.
-- **Actual residual work — stale fossils that mislead readers (they broke nothing, but they cost real
+- **Actual residual work, the stale fossils that mislead readers (they broke nothing, but they cost real
   investigation time on 2026-07-25):**
-  1. `config.py:278` — `specialist_concurrency: int = 8  # … (one wave for the 8-key roster)`. The
-     **value** 8 is a harmless upper bound on a fan-out of 6; the **comment** is wrong. Fix the comment;
-     decide separately whether to drop the bound to 6.
-  2. `.env.prod` — dead `AI_FLOW_ANALYST_ENABLED=false`, `AI_FLOW_ANALYST_TELEGRAM_ENABLED=false`,
+  1. `config.py:278` sets `specialist_concurrency: int = 8  # … (one wave for the 8-key roster)`. The
+     **value** 8 is a harmless upper bound on a fan-out of 6, but the **comment** is wrong. Fix the
+     comment, and decide separately whether to drop the bound to 6.
+  2. `.env.prod` holds four dead keys, which are `AI_FLOW_ANALYST_ENABLED=false`, `AI_FLOW_ANALYST_TELEGRAM_ENABLED=false`,
      `AI_FLOW_ANALYST_CONFIRMATION_SNAPSHOTS`, `AI_FLOW_ANALYST_MIN_ALERT_INTERVAL_SECONDS`. No code
      reads them.
-  3. `scripts/eval_specialists.py:94` — the `program_exhaustion` scenario is a `buysell_program` fossil.
-     (The inventory's old "Flow Analyst eval-harness coverage" item is **stale** — that file has zero
+  3. In `scripts/eval_specialists.py:94`, the `program_exhaustion` scenario is a `buysell_program` fossil.
+     (The inventory's old "Flow Analyst eval-harness coverage" item is **stale**, because that file has zero
      "flow" references. Closed.)
   4. Optional: 123 orphaned rows in `staging_specialist_findings` (`flow_analyst` 29, `buysell_program`
-     94). Historical, harmless, but they skew any `GROUP BY specialist_key` — which is exactly how they
+     94). Historical, harmless, but they skew any `GROUP BY specialist_key`, which is exactly how they
      misled the first M1 analysis. Either purge or always filter to the live six.
   `not-started`
 
