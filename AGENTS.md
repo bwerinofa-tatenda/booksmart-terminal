@@ -9,8 +9,8 @@ Trading-intelligence platform for gold futures (GC on COMEX). Telegram-first del
 These apply to every session, not just one. They override any default that conflicts.
 
 - **No autonomous bug fixes.** When a bug is found, do not silently patch it. Surface it: show the logs / errors / failing tests, explain *why* it happens (root cause), and let the operator decide the fix. This holds even when the fix looks trivial.
-- **Plan first.** Enter plan mode for any non-trivial task (3+ steps or architectural decisions). Write a spec to `tasks/todo.md` before implementation. If something goes sideways mid-task, STOP and re-plan - don't push through.
-- **Verify before done.** Never mark a task complete without proving it works. Run `python -m pytest tests -q` and `python -m ruff check src scripts tests`; show the output. Ask: "Would a staff engineer approve this?"
+- **Plan first.** Enter plan mode for any non-trivial task (3+ steps or architectural decisions). Write a spec to `tasks/todo.md` before implementation. If something goes sideways mid-task, STOP and re-plan. Do not push through.
+- **Verify before done.** Never mark a task complete without proving it works. Run `python -m pytest tests -q` and `python -m ruff check src scripts tests`. Show the output. Ask: "Would a staff engineer approve this?"
 - **Minimal blast radius.** Each change touches only what's necessary. Find root causes. Senior-developer standards. Simplicity and the stopgap rule now live in **Design principles** below, stated precisely.
 - **Subagents for breadth.** Offload research, exploration, and parallel analysis to subagents to keep the main context clean.
 - **Self-improvement log.** After any correction from the operator, record the pattern as a concrete rule in `tasks/lessons.md`. Review `tasks/lessons.md` at session start.
@@ -27,7 +27,7 @@ every project - the procedure is not BookSmart-specific. The facts each one need
   paste its output. No probe, no hypothesis. Then 3 to 5 ranked falsifiable hypotheses before testing
   any, and **run the control** - does the healthy product also have the cause you are alleging?
 - **`pin-the-defect`** - binds whenever a test is written or judged. A green test is only evidence
-  that the test and the code agree; the bar is that changing the behaviour makes *this* test fail.
+  that the test and the code agree. The bar is that changing the behaviour makes *this* test fail.
   Every guard gets a mutation, applied, killed, reverted, and reported.
 - **`trace-to-request`** - binds before declaring a body of work done. The second review axis:
   what is missing, what nobody asked for, what implements a different reading of the request. It is
@@ -52,16 +52,16 @@ becomes compliant then, and that is the only route. The sample and its numbers a
 
 **Premise traps on this repo** - `diagnose` Phase 2 sends you here:
 
-- **Config ships on a container restart; code needs the deploy.** `./config:/app/config` is a bind
+- **Config ships on a container restart. Code needs the deploy.** `./config:/app/config` is a bind
   mount on all three product services, so a template or profile change is live the moment a container
   has restarted. "Not deployed yet" is wrong for it. Check the container's start time against the edit.
-- **ES and NQ resolve `{es,nq}-draft.yaml`** through the profile; the `-default.yaml` files serve the
+- **ES and NQ resolve `{es,nq}-draft.yaml`** through the profile. The `-default.yaml` files serve the
   prompt builder. A config edit aimed at the wrong file ships inert and reads as a refuted hypothesis.
 - **A chain reports the first leg's error as the last leg's cause.** Specialist DEFERs blame DeepSeek
   for what is an OpenRouter rate-limit. Confirm the named component is the one that actually failed.
 - **Blocked probes.** Production DB reads via `docker compose exec psql`, `scripts/deploy.ps1` and
   `schtasks /Create` are refused by the permission layer. Name the blocked command and hand it to the
-  operator; never substitute inference for it silently.
+  operator. Never substitute inference for it silently.
 
 **Where requests live on this project** - `trace-to-request` step 1, most authoritative first: the
 operator's own words in the conversation → the task and any `#nnn` in the commits → the
@@ -85,22 +85,22 @@ for that), and changes with no behaviour to pin - copy, colour, pure layout.
 Adopted 2026-08-05. These are the BookSmart-bound form of the global design principles: where the
 two differ, this file wins. The STOP conditions outrank both.
 
-- **Replace, don't accumulate.** When you supersede a path, delete the superseded one in the same
+- **Replace, do not accumulate.** When you supersede a path, delete the superseded one in the same
   change. Three things here are not obsolete paths, and removing them is a defect, not a cleanup:
-  pre-existing dead code you did not touch (mention it, don't delete it), the `alembic/versions/`
+  pre-existing dead code you did not touch (mention it, but do not delete it), the `alembic/versions/`
   chain (it is how the live Timescale volume is rebuilt, so migrations accumulate by design), and
   any `_enabled` flag or provider fallback that a decision-log entry deliberately put there. To
   remove one of those, change the decision first.
 - **Simplest implementation that fully meets the current requirement.** No speculative abstraction,
   configuration, or indirection. Unless the operator asks for design input: then give the options
-  and the tradeoffs, don't ship the minimum and call it simplicity.
+  and the tradeoffs. Do not ship the minimum and call it simplicity.
 - **Grow in layers.** Start from the smallest version that works end to end, then add each
   capability on top of something that already works. Never trade a working product for unfinished
   complexity. A half-migrated state that emits nothing is worse than the path it replaced.
 - **Keep components modular and concerns separated.** A new concern gets its own module, not
   another branch inside an existing one.
 - **Prefer established, well-maintained libraries** when they reduce complexity or improve
-  reliability; do not reimplement common functionality without a clear reason. The
+  reliability. Do not reimplement common functionality without a clear reason. The
   no-second-Rithmic-path rule outranks this. Adding a package means a Docker image rebuild, so put
   that in the plan rather than discovering it at deploy.
 - **Lean on the dependencies already here** before writing your own implementation or adding a
@@ -121,26 +121,26 @@ two differ, this file wins. The STOP conditions outrank both.
 
 **Two options paths.**
 - `OPTIONS_PROVIDER=rithmic` - real-time via bridge, monthly `OG` products only, greeks computed client-side. Config is split across `OptionsConfig` (`OPTIONS_PROVIDER`, `OPTIONS_RITHMIC_UNDERLYING`) and `RithmicOptionsConfig` (`RITHMIC_*`).
-- `OPTIONS_PROVIDER=oic` - delayed iVolatility snapshot using GLD as proxy (`OPTIONS_SYMBOL=GLD`, `OPTIONS_STOCK_ID=18838`); greeks provided.
+- `OPTIONS_PROVIDER=oic` - delayed iVolatility snapshot using GLD as proxy (`OPTIONS_SYMBOL=GLD`, `OPTIONS_STOCK_ID=18838`). Greeks provided.
 
 **Seven indicator subdirectories** under `src/booksmart/indicators/`: `absorption`, `buysell_program`, `delta`, `flow_analyst`, `iceberg`, `liquidity`, `svi`. Five of them carry gold-tuned `for_gold()` classmethods on their config dataclasses: `liquidity` (both `LiquidityConfig` and `HeatmapConfig`), `svi`, `delta`, `absorption`, `buysell_program`. `flow_analyst` and `iceberg` have configs but no gold-tuning method. **Naming gotcha:** the SVI indicator is the flow-toxicity / signed-volume-imbalance stack - `TELEGRAM_VPIN_THREAD_ID` and the frontend `VPINMonitor` panel are legacy "VPIN" names referring to it. There is no `indicators/vpin/` directory. Silent gold fallbacks live at `indicators/liquidity/heatmap.py:63` and `indicators/delta/tracker.py:273`.
 
 **`skills/*.md` drives the AI prompts.** `market_macro.md`, `options_flow.md`, and `trader_expert.md` are loaded by `src/booksmart/ai/prompt_builder.py` to generate macro, micro, and brief prompts. Compose mounts the directory at `./skills:/app/skills`.
 
-**`docs/` is gitignored.** Anything written under `docs/` is invisible to git unless a matching `!docs/<file>.md` exception is added to `.gitignore`. Surprises future contributors who write reports and assume they're tracked.
+**`docs/` is gitignored.** Anything written under `docs/` is invisible to git unless a matching `!docs/<file>.md` exception is added to `.gitignore`. Surprises future contributors who write reports and assume git tracks them.
 
-**`scripts/` is NOT copied into the Docker image.** The Dockerfile's COPY block ends with `COPY skills/ skills/` - `scripts/` is never copied in. `docker compose exec booksmart python /app/scripts/...` will fail with "can't open file". Either add a `COPY scripts/ scripts/` line or run scripts from the host.
+**`scripts/` is NOT copied into the Docker image.** The Dockerfile's COPY block ends with `COPY skills/ skills/` - `scripts/` is never copied in. `docker compose exec booksmart python /app/scripts/...` will fail with "can not open file". Either add a `COPY scripts/ scripts/` line or run scripts from the host.
 
 **Data lives outside the repo (Windows host).** Root is `D:/booksmart-data`, mounted as `/app/data` in containers:
-- `D:/booksmart-data/options.db` - retired SQLite store (frozen archive; per-strike options data + app-state now live in Postgres `booksmart_data`)
+- `D:/booksmart-data/options.db` - retired SQLite store (frozen archive, with per-strike options data and app-state now in Postgres `booksmart_data`)
 - `D:/booksmart-data/pgdata` - Postgres/Timescale data volume
 - `D:/booksmart-data/runtime_triggers/brief_now.txt` - file-based manual brief trigger (runtime polls every 2s, deletes after firing)
 
-**DB schema limitations to leave alone.** `market_briefs` has no `instrument` column; `system_metrics` is not product-keyed; `HedgingPressureModel` uses `symbol` instead of `instrument`. These are known and intentionally unfixed - don't touch them in unrelated work.
+**DB schema limitations to leave alone.** `market_briefs` has no `instrument` column. `system_metrics` is not product-keyed. `HedgingPressureModel` uses `symbol` instead of `instrument`. These are known and intentionally unfixed. Do not touch them in unrelated work.
 
-**Silent env var:** `RITHMIC_ROOT_SYMBOL` is read by `ActiveInstrumentProvider.from_env()` but is absent from `.env.example`. Don't assume `.env.example` is exhaustive - grep before adding new env vars.
+**Silent env var:** `RITHMIC_ROOT_SYMBOL` is read by `ActiveInstrumentProvider.from_env()` but is absent from `.env.example`. Do not assume `.env.example` is exhaustive. Grep before you add a new env var.
 
-**WebSocket frontend is dormant, not deleted.** `client/` (React + Vite, `:5173`) and `src/booksmart/websocket/` are preserved as a planned reactivation surface. `python -m booksmart` will not start `WebSocketServer`. If you touch frontend code, you're working against a non-running server unless you spin it up manually.
+**WebSocket frontend is dormant, not deleted.** `client/` (React + Vite, `:5173`) and `src/booksmart/websocket/` are preserved as a planned reactivation surface. `python -m booksmart` will not start `WebSocketServer`. If you touch frontend code, you work against a server that does not run, unless you start it manually.
 
 ---
 
@@ -187,8 +187,8 @@ Set-Content -Path "D:\booksmart-data\runtime_triggers\brief_now.txt" -Value "smo
 ## Conventions
 
 - **Telegram-first delivery.** Single supergroup, many topic threads. Thread IDs configured via `TELEGRAM_*_THREAD_ID` env vars. Three threads accept inbound input (Large Trades, Liquidity, Key Levels) which mutates in-memory runtime state - these inputs are NOT persisted to `.env`.
-- **`structlog` JSON logging** when `LOG_FORMAT=json`. Use stable event keys (e.g. `logger.info("bridge.heartbeat", rtt_ms=...)`), not f-string concatenation.
-- **`asyncio_mode = "auto"`** in `pyproject.toml` - async test functions don't need `@pytest.mark.asyncio`.
+- **`structlog` JSON logging** when `LOG_FORMAT=json`. Use stable event keys (for example, `logger.info("bridge.heartbeat", rtt_ms=...)`), not f-string concatenation.
+- **`asyncio_mode = "auto"`** in `pyproject.toml` - async test functions do not need `@pytest.mark.asyncio`.
 - **No active CI.** `.github/workflows/` does not exist. Lint and test locally before committing.
   One half of that is now a gate rather than a habit: `scripts/hooks/pre-commit` refuses a commit
   whose STAGED Python fails ruff, installed with `git config core.hooksPath scripts/hooks` (tracked
@@ -206,7 +206,7 @@ Set-Content -Path "D:\booksmart-data\runtime_triggers\brief_now.txt" -Value "smo
 
 - `tests/conftest.py` provides only an `event_bus` fixture. Most indicator/feed fixtures live in `tests/integration/conftest.py`.
 - `tests/integration/` may require a running NATS - read the test header before assuming pure-unit.
-- `tests/fixtures/gc_options_chain.json` is the canonical GC options chain fixture; there are no non-GC equivalents yet.
+- `tests/fixtures/gc_options_chain.json` is the canonical GC options chain fixture. There are no non-GC equivalents yet.
 - `tests/e2e/` runs against the full stack via `scripts/e2e_*` helpers - typically live-only, expect to skip locally.
 
 ---
@@ -217,9 +217,9 @@ Pause and ask if any of these fire:
 
 - A Rithmic protobuf shape has changed and `feeds/rithmic/mbo_handler.py` is misaligned.
 - A test was already failing before your changes started.
-- You're about to delete substantial implemented logic that wasn't yours.
-- You're about to add a Rithmic connection path in Python (always use the bridge).
-- You're about to modify the `BaseFeed` or `BaseOptionsFeed` interfaces (cross-cutting; discuss first).
-- You're about to write `.env` from code (instead emit an `--output` snippet for the operator).
+- You are about to delete substantial implemented logic that was not yours.
+- You are about to add a Rithmic connection path in Python (always use the bridge).
+- You are about to modify the `BaseFeed` or `BaseOptionsFeed` interfaces (cross-cutting, so discuss first).
+- You are about to write `.env` from code (instead emit an `--output` snippet for the operator).
 
 ---

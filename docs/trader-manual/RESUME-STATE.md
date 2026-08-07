@@ -277,10 +277,12 @@ All ten chapters exist. `README.md` is the index.
    read the sample and judged the existing prose already human-readable and clear. **The twelve
    chapters stand as written.**
 
-   **STE still binds new text and revised text**, in this manual and in every other project. A
-   chapter that we rewrite for another reason becomes compliant then. The rule that governs any such
-   rewrite is this: simplify the sentence, never the claim. A hedge that reports real uncertainty is
-   content, and the manual's value rests on saying plainly what nobody measured.
+   **The exemption covers the twelve chapters only.** A later ruling the same day put all open work
+   under STE. That sweep covers this document, `PLAN-v2-restructure.md`, `STRUCTURE.md` and the
+   manual `README.md`, because we still act on them. A chapter that we rewrite for another reason
+   becomes compliant then. The rule that governs any such rewrite is this: simplify the sentence,
+   never the claim. A hedge that reports real uncertainty is content, and the manual's value rests
+   on saying plainly what nobody measured.
 
    **The measured gap, kept as a record rather than a workload.** Screened 2026-08-07: 1309 items.
    458 possible passives (some permitted by rule 3.6), 392 complex tenses (about 5 percent false

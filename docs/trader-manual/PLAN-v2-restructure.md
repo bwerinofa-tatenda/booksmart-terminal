@@ -190,9 +190,13 @@ rewrote 25 real complex tenses as tense-only changes. The result moved 565 words
 -3.19 percent. The sample showed that the gain is precision, not brevity. The operator judged the
 existing prose already human-readable and clear, and ruled the retrofit not worth its value.
 
-**The existing chapters stand as written.** STE binds new text and revised text, here and in every
-other project. A chapter rewritten for another reason comes back STE-compliant. A chapter nobody
-touches keeps its items, and that is the decision rather than a debt.
+**The existing chapters stand as written.** A chapter that we rewrite for another reason becomes
+STE-compliant then. A chapter nobody touches keeps its items, and that is the decision rather than a
+debt.
+
+**The exception covers the chapters only.** A later ruling on the same day put all open work under
+STE, and it swept the live plans and trackers of this project. This document is one of them. The
+chapters are the one carve-out, and the sample is why.
 
 Read the table as a record of the gap, not as a workload. The 458 passive items include cases rule
 3.6 permits. Rule 3.2 carries about 5 percent false positives, measured, so its real count is near

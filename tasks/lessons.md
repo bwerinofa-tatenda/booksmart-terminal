@@ -4,35 +4,35 @@ Corrections from the operator + patterns to never repeat. Read at session start.
 
 ---
 
-## 2026-06-27 — Test pipelines end-to-end, not just providers in isolation
+## 2026-06-27: Test pipelines end-to-end, not just providers in isolation
 
 **Trigger:** Operator asked "did you also test if the providers are wired properly by sending test prompts to all of them, for all pipelines." I had only run a provider-level smoke test (each provider answers a "hello" prompt). That missed a deterministic production bug.
 
-**The miss:** A provider returning 200-OK on a toy prompt does NOT prove the model can produce a pipeline's actual output contract. The veto pipeline (deepseek-v4-pro + reasoning_effort=none) returned empty content deterministically — but only when exercised with a real veto prompt through the real provider path.
+**The miss:** A provider returning 200-OK on a toy prompt does NOT prove the model can produce a pipeline's actual output contract. The veto pipeline (deepseek-v4-pro + reasoning_effort=none) returned empty content deterministically, but only when exercised with a real veto prompt through the real provider path.
 
-**Rule:** When wiring or changing model routing, add a **pipeline-level** test that sends a realistic contract-shaped prompt to each pipeline's configured primary and confirms the response is **parseable** by the production parser — not just HTTP-200. Provider-level tests are necessary but insufficient. Keep `scripts/test_pipeline_routing.py` as the template.
+**Rule:** When wiring or changing model routing, add a **pipeline-level** test that sends a realistic contract-shaped prompt to each pipeline's configured primary and confirms the response is **parseable** by the production parser, not just HTTP-200. Provider-level tests are necessary but insufficient. Keep `scripts/test_pipeline_routing.py` as the template.
 
 ---
 
-## 2026-06-27 — DeepSeek-direct rejects reasoning_effort=none; reasoning models eat max_tokens
+## 2026-06-27: DeepSeek-direct rejects reasoning_effort=none, and reasoning models eat max_tokens
 
-**Fact (verified against api.deepseek.com):** DeepSeek's `reasoning_effort` accepts ONLY `high|low|medium|max|xhigh`. Sending `none` returns **HTTP 400** ("unknown variant `none`"). The internal unified vocabulary (`none`/`off`/`disabled` = "disable reasoning") is an OpenRouter-ism — DeepSeek has no disable variant, so the only way to get the model default is to **omit the field**.
+**Fact (verified against api.deepseek.com):** DeepSeek's `reasoning_effort` accepts ONLY `high|low|medium|max|xhigh`. Sending `none` returns **HTTP 400** ("unknown variant `none`"). The internal unified vocabulary (`none`/`off`/`disabled` = "disable reasoning") is an OpenRouter-ism. DeepSeek has no disable variant, so the only way to get the model default is to **omit the field**.
 
-**Second fact:** deepseek-v4-pro is a reasoning model whose internal thinking **consumes tokens from max_tokens**. With a small max_tokens (e.g. 512 for a veto), reasoning can exhaust the entire budget → `finish_reason=length`, empty content. The budget must leave headroom for reasoning + answer.
+**Second fact:** deepseek-v4-pro is a reasoning model whose internal thinking **consumes tokens from max_tokens**. With a small max_tokens (for example, 512 for a veto), reasoning can exhaust the entire budget → `finish_reason=length`, empty content. The budget must leave headroom for reasoning + answer.
 
-**Fix applied:** `_deepseek_reasoning_effort` (providers.py) maps the internal vocab: `none`/empty/None → omit; valid levels → pass through; only fires for `deepseek-v4-*` models. Pinned by `tests/ai/test_deepseek_reasoning_effort.py`.
+**Fix applied:** `_deepseek_reasoning_effort` (providers.py) maps the internal vocab. `none`, empty and None omit the field. Valid levels pass through. It fires only for `deepseek-v4-*` models. Pinned by `tests/ai/test_deepseek_reasoning_effort.py`.
 
 **Rule:** Provider reasoning-effort translation is provider-specific. OpenRouter's `{"enabled":false}` ≠ DeepSeek's omit ≠ Anthropic's absence. Never reuse one provider's vocabulary for another without verifying against the real API.
 
 ---
 
-## 2026-06-27 — Trace EVERY consumer of a helper before changing its contract
+## 2026-06-27: Trace EVERY consumer of a helper before changing its contract
 
-**Trigger:** The empty-content fix (raise in `_extract_chat_content` on `content=""`) was correct for the generation path but broke the **specialist startup probe**, which is FATAL in live mode (`python -m booksmart` refuses to start). The probe used `max_tokens=4`; reasoning models spend that on thinking and emit nothing → my new raise → probe returns False → boot crash. Verified 5/5 deterministic.
+**Trigger:** The empty-content fix (raise in `_extract_chat_content` on `content=""`) was correct for the generation path but broke the **specialist startup probe**, which is FATAL in live mode (`python -m booksmart` refuses to start). The probe used `max_tokens=4`. Reasoning models spend that on thinking and emit nothing. My new raise then made the probe return False, and the boot crashed. Verified 5/5 deterministic.
 
-**The miss:** I changed shared parsing logic and verified the *generation* paths but not every *consumer*. The probe (`specialists/runtime.py:probe_model`) goes through the same provider call but with a tiny token budget incompatible with reasoning models — a path I didn't trace.
+**The miss:** I changed shared parsing logic and verified the *generation* paths but not every *consumer*. The probe (`specialists/runtime.py:probe_model`) goes through the same provider call but with a tiny token budget incompatible with reasoning models. I did not trace that path.
 
-**Rule:** When changing a shared helper's failure contract (e.g. now-raises-on-empty), grep for EVERY call site and trace each one, not just the obvious ones. "Tests pass" is necessary but not sufficient — the probe's stub-provider test passed because stubs don't hit the real empty-response behavior. The regression only surfaced against a live reasoning model. Fix applied: probe `max_tokens` 4 → 256.
+**Rule:** When changing a shared helper's failure contract (for example, now-raises-on-empty), grep for EVERY call site and trace each one, not just the obvious ones. "Tests pass" is necessary but not sufficient. The probe's stub-provider test passed because stubs do not hit the real empty-response behaviour. The regression only surfaced against a live reasoning model. Fix applied: probe `max_tokens` 4 → 256.
 ---
 
 ## 2026-06-29 - Degenerate text is broader than exact repetition
@@ -45,69 +45,69 @@ Corrections from the operator + patterns to never repeat. Read at session start.
 
 ---
 
-## 2026-07-10 — WP8: draft templates omit killzones + buysell (GAP-3, no loader surface)
+## 2026-07-10: WP8, draft templates omit killzones and buysell (GAP-3, no loader surface)
 
 **Fact:** The ES/NQ draft templates (`config/templates/{es,nq}-draft.yaml`) transcribe the
-calibration-plan §9 YAML VERBATIM **minus** two stanzas: `killzones:` (OD-1 — the 14-slot
-killzone config surface was dropped; the 4-band UTC classifier serves all products) and
-`buysell:` (§5.1 — the whole buysell dimension was removed). Neither has a loader schema on
+calibration-plan §9 YAML VERBATIM **minus** two stanzas: `killzones:` (OD-1: the 14-slot
+killzone config surface was dropped, and the 4-band UTC classifier serves all products) and
+`buysell:` (§5.1: the whole buysell dimension was removed). Neither has a loader schema on
 `AnalysisTemplate` or a runtime consumer, so `load_template` would REJECT them as unknown
-sections. The §9 docs still carry a `killzones:` stanza (buysell was already scrubbed there);
-the equity-session killzone remap is a documented non-goal until a killzone config surface is
+sections. The §9 docs still carry a `killzones:` stanza (buysell was already scrubbed there).
+The equity-session killzone remap is a documented non-goal until a killzone config surface is
 re-introduced. Recorded in OPERATOR-TODO §B.
 
 **Rule:** When transcribing a calibration doc into a live config file, a "verbatim" transcription
-is bounded by the loader schema. A stanza the schema doesn't model is not silently dropped — it is
+is bounded by the loader schema. A stanza that the schema does not model is not silently dropped. It is
 an explicit, flagged omission (the loader would otherwise hard-error). Re-verify the target schema
 before assuming a doc section has a home.
 
 ---
 
-## 2026-07-10 — WP8: a calendar subclass with a new constructor signature broke a reconstruction site (caught by the boot smoke)
+## 2026-07-10: WP8, a calendar subclass with a new constructor signature broke a reconstruction site (caught by the boot smoke)
 
 **Trigger:** The GAP-6 synthetic boot smoke (`FEED_MODE=synthetic BOOKSMART_PROFILE=…es-draft.yaml`)
 crashed at `apply_template` → `ActiveInstrumentProvider.from_env()`:
 `EquityIndexContractCalendar.__init__() missing 2 required keyword-only arguments: 'root' and 'exchange'`.
 
 **The miss:** `ActiveInstrumentProvider.__init__` rebuilt the product's calendar with
-`type(spec.calendar)(roll_days=roll_days)` — a single-arg reconstruction that assumed the GC
+`type(spec.calendar)(roll_days=roll_days)`, a single-arg reconstruction that assumed the GC
 calendar's constructor. `EquityIndexContractCalendar` needs `root`/`exchange` (ES vs NQ differ),
 so the reconstruction blew up. No unit test caught it because the calendar classes were tested in
-isolation; the break only surfaced when a real ES/NQ profile drove the provider.
+isolation. The break only surfaced when a real ES/NQ profile drove the provider.
 
-**Fix:** reconstruct generically — `copy.copy(spec.calendar)` + override `roll_days` — which works
+**Fix:** reconstruct generically with `copy.copy(spec.calendar)` and an override of `roll_days`. This works
 for any `ContractCalendar` subclass regardless of constructor signature and stays GC byte-identical
 (behaviour is a pure function of the calendar's attributes).
 
 **Rule:** Adding a subclass with a DIFFERENT constructor signature to a hierarchy that is
-reconstructed elsewhere by `type(x)(...)` is a trap — grep for `type(<thing>)(` reconstruction
+reconstructed elsewhere by `type(x)(...)` is a trap. Grep for `type(<thing>)(` reconstruction
 sites before landing it. The end-to-end boot smoke (not the isolated unit test) is what catches
-these; that is exactly why GAP-6 makes the synthetic boot a WP gate.
+these. That is exactly why GAP-6 makes the synthetic boot a WP gate.
 
 ---
 
-## 2026-07-10 — WP9: symbol-agnostic sprint — three durable lessons
+## 2026-07-10: WP9 symbol-agnostic sprint, three durable lessons
 
 **1. `PYTHONPATH=src` is mandatory for every test run (wrong-repo hazard).**
 A bare `python -m pytest` in this repo imports the SIBLING `Projects/booksmart` package
 (installed editable), so it silently tests the WRONG codebase and a green run means nothing here.
 Every `python`/`pytest` invocation MUST set `PYTHONPATH=src`, and every session must first confirm
-`import booksmart` resolves to `…\booksmart-terminal\src\booksmart\__init__.py` — else STOP. This is
-the single most important environment invariant of the sprint; the baseline (`tasks/baseline-tests.txt`)
+`import booksmart` resolves to `…\booksmart-terminal\src\booksmart\__init__.py`. If it does not, STOP. This is
+the single most important environment invariant of the sprint. The baseline (`tasks/baseline-tests.txt`)
 and every no-net-new gate are only valid when captured under `PYTHONPATH=src`.
 
 **2. A plan that predates code changes gets a reconciliation SPINE, not silent guessing.**
 `docs/symbol-agnostic-implementation-plan.md` (2026-07-05) predated three things that had already
 landed or were ruled: buysell-program removal (this repo), killzone-config removal, and the
 two-source ES/NQ options correction. Rather than implement the stale plan or guess, the sprint
-produced `tasks/reconciled-plan.md` — the FINAL spine, AUTHORITATIVE over the plan wherever they
+produced `tasks/reconciled-plan.md`, the FINAL spine, AUTHORITATIVE over the plan wherever they
 conflict, with seven applied operator rulings (OD-1…OD-7, §8) plus the §5.7 two-source correction.
 Posture: **adapt to ACTUAL current code** (drop what's gone, keep what's present), **stop-on-gap**
 (a decision not answerable from spine+plan+companions → STOP, write it to OPERATOR-TODO), and
-**stop-on-contradiction** (an OLD string / anchor / hash that doesn't match → STOP, never "correct"
+**stop-on-contradiction** (an OLD string / anchor / hash that does not match → STOP, never "correct"
 verbatim prose or transcribed config). Line numbers in the plan were treated as approximate and
 re-grepped at every edit. **Rule:** when a design doc is older than the code it targets, reconcile
-it to reality in a superseding authority doc first; never let an implementer silently bridge the gap.
+it to reality in a superseding authority doc first. Never let an implementer silently bridge the gap.
 
 **3. The ES/NQ calibration §5 killzone tables were deliberately NOT transcribed (no code target).**
 `docs/es-calibration-plan.md` and `docs/nq-calibration-plan.md` §5 carry full equity-session
@@ -115,23 +115,23 @@ it to reality in a superseding authority doc first; never let an implementer sil
 entire killzone CONFIG surface: the 14-slot `KILLZONES` machinery / `configure_killzones()` mutator
 were already gone, and the surviving 4-band UTC `get_current_session()` classifier serves ALL
 products untuned. `AnalysisTemplate` models no `killzones:` section, so the §9 stanzas were also
-omitted from the draft templates (they would hard-error the loader) — see the WP8 GAP-3 entry above.
+omitted from the draft templates (they would hard-error the loader). See the WP8 GAP-3 entry above.
 The equity-session remap therefore has NO runtime target and is a documented **non-goal** until a
 killzone config surface is re-introduced (OPERATOR-TODO §B). **Rule:** "transcribe the calibration
-doc verbatim" is bounded by what the code can consume — a doc section with no loader schema and no
+doc verbatim" is bounded by what the code can consume. A doc section with no loader schema and no
 runtime consumer is an explicit, flagged omission, not silent data loss.
 
 ---
 
-## 2026-07-30 — A lint question is not authorization for lint cleanup
+## 2026-07-30: A lint question is not authorization for lint cleanup
 
 **Trigger:** The operator asked what the 54 Ruff errors were and whether they needed to be
-addressed. I answered the question and also fixed them; the operator corrected this with “dont fix
+addressed. I answered the question and also fixed them. The operator corrected this with “dont fix
 the ruffs.”
 
 **Rule:** Treat “what are these lint errors?” and “do we need to address them?” as analysis and a
 decision request, not permission to rewrite lint-only sites. Classify the findings, explain the gate
-impact, and wait for an explicit instruction before applying optional lint cleanup—even when the
+impact, and wait for an explicit instruction before applying optional lint cleanup, even when the
 same request separately authorizes fixing failing tests.
 
 ---

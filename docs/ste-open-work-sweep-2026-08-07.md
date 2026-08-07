@@ -1,0 +1,104 @@
+# STE sweep of open work, 2026-08-07
+
+**Ruling.** ASD-STE100 applies to all open work, not only to text written from now on. Open work
+means the documents we still read and act on. Closed work stays as it is, because nobody reads it
+to decide anything.
+
+**Scope confirmed by the operator, 2026-08-07.**
+
+## In scope
+
+**Tier A, standing instructions. Wholly open.** These govern every future session.
+
+| File | Dashes | Semicolons |
+|---|---|---|
+| `AGENTS.md` | 0 | 14 |
+| `README.md` | 66 | 32 |
+| `tasks/lessons.md` | 25 | 11 |
+| `~/.claude/skills/*/SKILL.md`, 5 files | 0 | 21 |
+| `~/.claude/CLAUDE.md` and `~/CLAUDE.md` | 0 | 2 |
+
+**Tier B, live plans and trackers. Open items only.**
+
+| File | Open dashes | Open semicolons |
+|---|---|---|
+| `docs/work-inventory.md` | ~1193 | ~491 |
+| `docs/frontend-v2-sprint-plan.md` | ~368 | ~606 |
+| `docs/frontend-v2-sprint-state.md` | ~179 | ~382 |
+| `tasks/OPERATOR-TODO.md` | ~102 | ~88 |
+| `tasks/todo.md` | 30 | 70 |
+| `tasks/sprint-state.md` | ~26 | ~43 |
+| `docs/tape-svi-sprint-2026-08-06.md` | 2 | 15 |
+| `docs/ui-polish-sprint-2026-08-06.md` | 0 | 9 |
+| `docs/trader-manual/RESUME-STATE.md` | 0 | 19 |
+| `docs/trader-manual/PLAN-v2-restructure.md` | 0 | 10 |
+| `docs/trader-manual/STRUCTURE.md` | 7 | 18 |
+| `docs/trader-manual/README.md` | 2 | 3 |
+
+On the open regions the screen also finds 639 sentences over the 20-word procedural limit, 143
+paragraphs over six sentences, 325 possible passives, 61 complex tenses, 41 contractions and 27
+Latin abbreviations.
+
+## Out of scope
+
+- **The twelve trader-manual chapters.** The operator declined that sweep on 2026-08-07 after
+  reading a measured sample. See `docs/trader-manual/ste-tense-sample-2026-08-07.md`.
+- **About 170 closed sprint plans, changelogs, reports and session transcripts** under `docs/`.
+- **Historical records**, such as `docs/mech-sprint-decision-log.md`. A decision log records
+  decisions that we already made.
+- **`docs/all open notes/*.txt`.** These hold the operator's own words, and STE binds only what I
+  write.
+- **Closed sections inside live files**, such as the "Closed, verified complete" block in
+  `work-inventory.md` and any item marked DONE, SHIPPED, CLOSED or struck through.
+
+## Method
+
+**Pass 1: punctuation and vocabulary.** Em dashes, en dashes, semicolons, contractions, Latin
+abbreviations, phrasal verbs.
+
+An em dash is not one thing here, so a blind replacement produces nonsense. It has three roles, and
+each takes a different repair.
+
+| Role | Example | Repair |
+|---|---|---|
+| Clause joiner | `Gate 0 is fully ruled — nothing is waiting` | Full stop, or a comma |
+| Label separator | `BookSmart Terminal — Consolidated Work Inventory` | Colon, or a comma |
+| Range | `40—43%` | Hyphen, or the word "to" |
+
+I read every line that I change. The verification has two parts. The checker must report zero for
+D2, 8.1, 4.2 and GR-6 on the swept region. A control comparison must then show that nothing except
+punctuation moved.
+
+**Pass 2: sentences and voice.** The over-length sentences, the long paragraphs, the passives and
+the complex tenses. This needs real editing, one file at a time.
+
+**The rule that governs both passes: simplify the sentence, never the claim.** A hedge that reports
+real uncertainty is content. An open work item that records a risk keeps that risk in full.
+
+## Order
+
+Smallest first, so the method is proven before it reaches the largest file.
+
+1. `AGENTS.md`, `tasks/lessons.md`, the skills and both `CLAUDE.md` files
+2. `README.md`
+3. The four trader-manual working documents
+4. `docs/tape-svi-sprint-2026-08-06.md`, `docs/ui-polish-sprint-2026-08-06.md`
+5. `tasks/todo.md`, `tasks/sprint-state.md`, `tasks/OPERATOR-TODO.md`
+6. `docs/frontend-v2-sprint-plan.md`, `docs/frontend-v2-sprint-state.md`
+7. `docs/work-inventory.md`, open items only, in committed sections
+
+Commit after each file, path scoped. The operator confirmed on 2026-08-07 that the other session is
+idle, so `work-inventory.md` is safe to edit. That confirmation expires. Check again before any
+later slice.
+
+## Status
+
+| Step | Pass 1 | Pass 2 |
+|---|---|---|
+| 1. Standing instructions | **DONE** | not started |
+| 2. `README.md` | not started | not started |
+| 3. Trader-manual working docs | not started | not started |
+| 4. Recent sprints | not started | not started |
+| 5. Task trackers | not started | not started |
+| 6. Frontend v2 | not started | not started |
+| 7. `work-inventory.md` | not started | not started |
