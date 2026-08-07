@@ -1,10 +1,10 @@
-# OPERATOR TODO — Symbol-Agnostic BookSmart
+# OPERATOR TODO: Symbol-Agnostic BookSmart
 
-_The symbol-agnostic build is **COMPLETE through WP9** — all WPs committed on branch `symbol-agnostic`,
+_The symbol-agnostic build is **COMPLETE through WP9**. All WPs committed on branch `symbol-agnostic`,
 gates green (zero net-new failures, GC byte-identical), per `tasks/reconciled-plan.md`. GC runs on its
 **parity profile using your existing real IDs** (no action needed for GC). ES/NQ ship with **placeholder
-IDs + `mode: observe`** — they run the full pipeline but never broadcast. Nothing below blocks the code
-build; these are the human-only steps deliberately deferred. Per-WP flagged decisions and residuals are
+IDs + `mode: observe`**, so they run the full pipeline but never broadcast. Nothing below blocks the code
+build, and these are the human-only steps deliberately deferred. Per-WP flagged decisions and residuals are
 in §F / §H._
 
 ## A. Telegram provisioning — unblocks ES/NQ delivery + the slim topology (plan A.6)
@@ -20,83 +20,87 @@ To move ES/NQ off placeholders and onto the slim per-asset topology:
    profile edit. Placeholder lines are marked `# TODO-OPERATOR`.
 
 ## B. Ratify the decisions I took to stay unblocked (override any you dislike)
-- **OD-1 killzones — DROPPED entirely.** No Python killzone config surface remained in this repo
-  (the 14-slot machinery was already removed); the 4-band UTC session classifier serves all products.
+- **OD-1 killzones: DROPPED entirely.** No Python killzone config surface remained in this repo
+  (the 14-slot machinery was already removed), and the 4-band UTC session classifier serves all products.
   The ES calibration §5 "killzone remap" has no code target → treated as a **non-goal**.
-- **OD-2 retention — IMPLEMENTED (WP5, migration `0020`).** `0020` raises `bbo_quotes` + depth/`mbp_snapshots`
+- **OD-2 retention: IMPLEMENTED (WP5, migration `0020`).** `0020` raises `bbo_quotes` + depth/`mbp_snapshots`
   → 90d and extends `delta_metrics` → 120d, and `config.py` `retention_*` defaults were raised to match
-  (the weekly `reconcile_retention_policies` job reads them, so it no longer fights the migration —
-  `bbo` had been silently held at 14d by the old config default). It **leaves `trades` and `options_trades`
-  at 730d** — I did NOT shrink your calibration corpus (irreversible). Plan decision-16 says "90d raw";
+  (the weekly `reconcile_retention_policies` job reads them, so it no longer fights
+  the migration, because the old config default had silently held `bbo` at 14d). It **leaves `trades` and `options_trades`
+  at 730d**, and I did NOT shrink your calibration corpus (irreversible). Plan decision-16 says "90d raw".
   **confirm whether `trades` should shrink to 90d BEFORE the migration runs** (this is the sole
-  decision-16 tension; everything else in `0020` is settled).
-- **OD-7 `_SESSION_GROUP_SPANS`** stays a GC-tuned module constant; revisit per-product after the soak.
+  decision-16 tension, and everything else in `0020` is settled).
+- **OD-7 `_SESSION_GROUP_SPANS`** stays a GC-tuned module constant. Revisit it per-product after the soak.
 - **WP8 draft-template omissions (GAP-3).** `config/templates/{es,nq}-draft.yaml` transcribe the
-  calibration §9 YAML verbatim **minus** the `killzones:` stanza (OD-1 — no loader schema / runtime
-  surface; the 4-band UTC classifier serves all products) and **minus** the `buysell:` stanza (§5.1 —
+  calibration §9 YAML verbatim **minus** the `killzones:` stanza (OD-1, no loader schema or runtime
+  surface, and the 4-band UTC classifier serves all products) and **minus** the `buysell:` stanza (§5.1,
   dimension removed). `AnalysisTemplate` models neither, so the loader would hard-error on them.
   The equity-session killzone remap stays a non-goal until a killzone config surface is re-introduced.
-- **ES/NQ UOA calibration — RATIFIED (no longer pending).** The premium ladders (ES $100K/$2M,
+- **ES/NQ UOA calibration: RATIFIED (no longer pending).** The premium ladders (ES $100K/$2M,
   NQ $150K/$3M), ADV seeds (ES 500 / NQ 50), and dimension weights (45/35/20) carried in the ES/NQ
   templates + `docs/{es,nq}-calibration-plan.md` §7/§9 are RATIFIED values, not placeholders. The
   **2026-07-10 live probe CONFIRMED** CME ES/NQ options entitlement + symbology
   (`docs/es-nq-options-symbology-probe.md`). **2026-07-11: the §H residual UOA-enablement set is
   CLEARED code-side and `features.uoa` is FLIPPED TRUE in both draft profiles (`mode: observe`
-  unchanged — zero sends; it was Saturday/market-closed at flip time, so only OFFLINE gates ran:
+  unchanged, zero sends, and it was Saturday/market-closed at flip time, so only OFFLINE gates ran:
   unit/integration tests + full-suite failure-set diff).** What remains for you is the LIVE soak
   validation (**HARD STOP 4**, a market-open step): the soak checklist in the next bullet, plus
   the **E1/E2 DEPLOY RULE** in §C. **WP10 resolved the runtime-config side earlier** (detector
   config, ADV seed, options-policy trio, `CobConfig`, seeder premium multiplier).
-- **WP8 ES/NQ UOA source — FLIPPED ON 2026-07-11 (observe). Your market-open soak checklist
+- **WP8 ES/NQ UOA source: FLIPPED ON 2026-07-11 (observe). Your market-open soak checklist
   (HARD STOP 4).** `products/es.py` / `nq.py` carry the probe-confirmed CME options-on-futures UOA
-  source (micros MES/MNQ excluded); the de-gold set (§H items 1–6 plus the NEW E1/E2
+  source (micros MES/MNQ excluded). The de-gold set (§H items 1 to 6 plus the NEW E1/E2
   exchange-scoped wildcards) landed and `features.uoa` is **true** in `es-draft.yaml` /
-  `nq-draft.yaml` (`mode: observe` — every outbound send still chokes at `telegram/bot.py`;
-  persistence runs, which IS the observe corpus). Offline gates passed; the following are YOUR
+  `nq-draft.yaml` (`mode: observe`, so every outbound send still chokes at `telegram/bot.py`, and
+  persistence runs, which IS the observe corpus). Offline gates passed, and the following are YOUR
   validation steps at the first market-open session:
   1. **First-hour discovery audit.** Per product, the first discovery log shows
-     `discovered>0 matched>0` with only ES*/EW*/E{w}{A-D}/QN*/NQ* roots; every
-     `subscribe_options_underlying` carries an ES*/NQ* quarterly underlying; zero OG/GC symbols.
-     Eyeball the `Discovery excluded unsupported option instruments: product=N` line — a large
+     `discovered>0 matched>0` with only ES*/EW*/E{w}{A-D}/QN*/NQ* roots. Every
+     `subscribe_options_underlying` carries an ES*/NQ* quarterly underlying. No OG/GC symbols appear.
+     Eyeball the `Discovery excluded unsupported option instruments: product=N` line. A large
      product-reject count on day one means the monthly_roots/product_code mapping needs a
      one-line correction.
-  2. **Expiry-rule empirical lock (deferred from the Saturday flip — market was closed).** Capture
-     ONE discovery reply per product and diff the bridge's real per-root expirations against the
-     computed DRAFT rules (monthly = 3rd Friday w/ holiday walk-back; EW{n}/QN{n} = nth Friday;
-     EW/QN = last business day; E{w}{A-D} = nth weekday, A=Mon…D=Thu) before trusting replayed
-     DTE. Any mismatch → correct `EquityIndexOptionSymbology.resolve_expiry_datetime` + its tests
+  2. **Expiry-rule empirical lock (deferred from the Saturday flip, because the market was closed).**
+     Capture ONE discovery reply per product. Diff the bridge's real per-root expirations against the
+     computed DRAFT rules before you trust replayed DTE. The DRAFT rules are:
+     - monthly = 3rd Friday, with a holiday walk-back
+     - EW{n}/QN{n} = nth Friday
+     - EW/QN = last business day
+     - E{w}{A-D} = nth weekday, A=Mon…D=Thu
+
+     Any mismatch → correct `EquityIndexOptionSymbology.resolve_expiry_datetime` + its tests
      (`tests/options/test_equity_expiry_resolution.py`) in the same commit.
   3. **Expiry-week settlement check (B1b DRAFT).** In the first quarterly expiry week (Sep 2026),
-     confirm every discovered root family actually streams; a silent family ⇒ flip that family's
+     confirm every discovered root family actually streams. A silent family ⇒ flip that family's
      inclusive/strict rule in `settlement_contract`.
   4. **Walltime flag (Q2 decision).** ALL ES/NQ families carry a single 15:00 America/Chicago
-     expiry walltime; AM-settled monthlies (~8:30 CT SOQ) are mis-timed ~6.5h in REPLAYED sub-day
+     expiry walltime. AM-settled monthlies (~8:30 CT SOQ) are mis-timed ~6.5h in REPLAYED sub-day
      DTE only (live-tap expiry comes from bridge discovery). Split `RithmicOptionsSpec` into
      per-family walltimes if soak evidence demands it. Strike-interval fields remain drafts to
      finalize during the soak.
   5. **DB spot-check.** New `options_trades` rows carry `underlying` ∈ {ES,NQ} + plausible CME
-     expirations; `uoa_events`/`uoa_alerts` rows accrue with ZERO Telegram sends.
+     expirations. `uoa_events`/`uoa_alerts` rows accrue with ZERO Telegram sends.
   6. **Load watch.** Bridge `ActiveOptionSubscriptionCount` + SlowConsumer logs in the first
-     sessions; trim the `E*` daily roots in `es.py` (pre-authorized lever) if symbol count
-     strains. Stagger ES/NQ process starts — discovery is serialized on the one shared bridge.
+     sessions. Trim the `E*` daily roots in `es.py` (pre-authorized lever) if symbol count
+     strains. Stagger ES/NQ process starts, because discovery is serialized on the one shared bridge.
 
-## C. Hard stops — I will NOT do these; only you trigger them
-- **Execute migration `0020` against prod** (`D:/booksmart-data`) — run only in the dark window against
-  a fresh backup. I author + test it (up/down + scratch DB); I do not run it against prod.
-  - **R2 (system_metrics PK surgery) — scratch-verified, one path deferred to you.** `0020` swaps the
+## C. Hard stops. I will NOT do these, and only you trigger them
+- **Execute migration `0020` against prod** (`D:/booksmart-data`). Run it only in the dark window against
+  a fresh backup. I author + test it (up/down + scratch DB). I do not run it against prod.
+  - **R2 (system_metrics PK surgery): scratch-verified, one path deferred to you.** `0020` swaps the
     `system_metrics` PK to `(time, component, metric_name, instrument)`. Because that table is a
     **compressed** hypertable (migration 0002), the migration `decompress_chunk`s all chunks first, then
     swaps the PK. I ran the full `0001→0020` chain on a throwaway TimescaleDB `2.26.1-pg16` container
     (`scripts/test_migrations_timescale.ps1` extended with `Assert-0020Applied`/`Reverted`): upgrade,
     GC+ES heartbeats coexisting under the 4-col PK, `downgrade -1`, and `upgrade head` all pass. The one
-    path a fresh scratch DB can't exercise is the decompress over **real historical compressed chunks** —
-    verify that against a fresh **prod backup** in the dark window before the prod run. The documented
-    fallback (new instrument-keyed table + compatibility view) was NOT needed — the direct PK surgery
-    succeeded. Note: the `0020` **downgrade is lossy for multi-instrument data** — it collapses rows
+    path a fresh scratch DB cannot exercise is the decompress over **real historical compressed chunks**.
+    Verify that against a fresh **prod backup** in the dark window before the prod run. The documented
+    fallback (new instrument-keyed table + compatibility view) was NOT needed. The direct PK surgery
+    succeeded. Note: the `0020` **downgrade is lossy for multi-instrument data**. It collapses rows
     sharing a `(time, component, metric_name)` key to one before restoring the 3-col PK (a rollback returns
     to the single-product world). Harmless on today's GC-only data.
 - Any **`mode: live` flip**, **GC relaunch**, or **launching a live-data ES/NQ observe soak**.
-  - **DEPLOY RULE (E1/E2 — read before ANY relaunch):** once `features.uoa` is live on ES/NQ, NO
+  - **DEPLOY RULE (E1/E2, read before ANY relaunch):** once `features.uoa` is live on ES/NQ, NO
     process may join the shared NATS/bridge spine on a pre-E1/E2 image. In particular the future
     **GC relaunch MUST run the E1/E2-patched image** (exchange-scoped
     `rithmic.options.trade.*.{exchange}` wildcards in both the tap and the recorder): GC's option
@@ -159,12 +163,12 @@ To move ES/NQ off placeholders and onto the slim per-asset topology:
   `wsl --shutdown` stops every distro. If you ever leave Ubuntu running, this task will kill it.
 
 ## D. Deploy-window config refresh
-- `RITHMIC_INSTRUMENTS` / `RITHMIC_FRONT_MONTH_TRACK`: refresh concrete contracts (e.g. GCQ6/ESU6/NQU6
-  as-of 2026-07 — verify the live front months at deploy).
+- `RITHMIC_INSTRUMENTS` / `RITHMIC_FRONT_MONTH_TRACK`: refresh concrete contracts (for example
+  GCQ6/ESU6/NQU6 as-of 2026-07). Verify the live front months at deploy.
 - **Re-verify `alembic heads`** right before running `0020` (more cleanup migrations may have landed).
 - **Bridge symbol-count headroom.** Bringing ES/NQ live adds futures + CME options-on-futures
   subscriptions on the shared Rithmic bridge on top of GC. Confirm the bridge's subscription headroom /
-  ticker-plant limits before the ES/NQ deploy so the added option-chain subs don't starve GC.
+  ticker-plant limits before the ES/NQ deploy so the added option-chain subs do not starve GC.
 
 ## E. Branch / merge (OD-6)
 - Merging `remove-buysell-program` + the symbol-agnostic branch to `main` is your call after reviewing
