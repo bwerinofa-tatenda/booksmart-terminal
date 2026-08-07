@@ -96,9 +96,23 @@ later slice.
 | Step | Pass 1 | Pass 2 |
 |---|---|---|
 | 1. Standing instructions | **DONE** | not started |
-| 2. `README.md` | not started | not started |
+| 2. `README.md` | **DONE** | not started |
 | 3. Trader-manual working docs | not started | not started |
 | 4. Recent sprints | not started | not started |
 | 5. Task trackers | not started | not started |
 | 6. Frontend v2 | not started | not started |
 | 7. `work-inventory.md` | not started | not started |
+
+**Measured on each file, before and after.** The checker screens prose only, and it skips fenced
+code blocks. A D2 or 8.1 count is a count of lines, not of characters, so it is lower than the raw
+character counts in the scope tables above.
+
+| File | Before | After | D2 | 8.1 | GR-6 | Regressions |
+|---|---|---|---|---|---|---|
+| `README.md` | 104 | 25 | 52 to 0 | 19 to 0 | 2 to 0 | none |
+
+**Pass 1 moves Pass 2 counts, in both directions.** On `README.md` the punctuation repairs also
+cleared four over-length sentences and two passives, because a semicolon usually joins two clauses
+that are shorter apart. They also created one 7-sentence paragraph and one 26-word sentence, which
+I repaired in the same pass. Check the Pass 2 counts after every Pass 1 file, and never leave a
+count above its own baseline.
