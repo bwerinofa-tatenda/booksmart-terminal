@@ -160,11 +160,11 @@ for two weeks, that risk is small.
 |---|---|---|
 | 1. Standing instructions | **DONE** | not started |
 | 2. `README.md` | **DONE** | not started |
-| 3. Trader-manual working docs | **DONE**, 3 files | **see the question below** |
-| 4. Recent sprints | **DONE** for `tape-svi`, `ui-polish` **HELD** | not started |
-| 5. Task trackers | **HELD**, all three | not started |
+| 3. Trader-manual working docs | **DONE**, 3 files | **exempt for the front page, open for the other two** |
+| 4. Recent sprints | **DONE**, both files | not started |
+| 5. Task trackers | **DONE**, both files | not started |
 | 6. Frontend v2 | **CLOSED**, dropped | not applicable |
-| 7. `work-inventory.md` | **HELD** | not started |
+| 7. `work-inventory.md` | **IN PROGRESS**, 6 slices of about 12 | not started |
 
 Pass 1 is complete on every file that is both open and safe to write. Five files carry it:
 `AGENTS.md`, `tasks/lessons.md` and the standing instructions in step 1, then `README.md`, the three
@@ -181,6 +181,40 @@ raw character counts in the scope tables above.
 | `trader-manual/PLAN-v2-restructure.md` | 64 | 57 | 0 | 6 to 0 | 0 | none |
 | `trader-manual/RESUME-STATE.md` | 81 | 74 | 0 | 14 to 8 | 0 | none |
 | `tape-svi-sprint-2026-08-06.md` | 55 | 49 | 0 | 8 to 2 | 1 kept | none |
+| `ui-polish-sprint-2026-08-06.md` | 34 | 30 | 0 | 4 to 0 | 0 | none |
+| `tasks/todo.md` | 173 | 133 | 25 to 15 | 60 to 35 | 0 | 3, all repaired |
+| `tasks/OPERATOR-TODO.md` | 307 | 261 | 111 to 88 | 99 to 80 | 5 to 4 | 5, all repaired |
+| `docs/work-inventory.md` | 957 | 836 | 406 to 331 | 170 to 132 | 5 | 3, all repaired |
+
+The residual counts on the last three files are the closed regions, which the
+sweep leaves as they are. Every open region reports zero.
+
+### The checker skips a table row
+
+`work-inventory.md` carries its item lists in markdown tables, and the screen
+does not read them. A file can therefore pass the checker and still hold em
+dashes in every open item. The dash rule is absolute, so the open table rows
+were swept on the raw characters instead. Read the raw count as well as the
+screen on any file that keeps its work in tables.
+
+### Where `work-inventory.md` stands
+
+The file is 2044 lines. Six slices are committed:
+
+- the header and the five sprint-pointer blockquotes
+- the EXECUTION ORDER section, which is the live navigation surface
+- the near-term gates and the traps, which are standing
+- the Backend data-integrity items 2, 4, 7 and 8
+- the GC contract roll pair and item #149
+
+Still to sweep, all of it inside the four item catalogues: the rest of Backend,
+then CRITICAL PATH, Frontend and Infra. Those hold about 460 of the remaining
+findings, and most of their items are open, so each needs its own reading.
+
+The items carry their own status on the title line, which is what makes the
+open and closed split readable. `STILL OPEN`, `RULING OPEN` and `READY TO
+BUILD` are open. `RESOLVED`, `DONE`, `CLOSED`, `REFUTED`, a strikethrough and
+"moved to Frontend" are closed.
 
 `RESUME-STATE.md` keeps 8 semicolons on purpose. Five sit in the history blockquote, which the
 document itself marks as retained for history. Three sit inside a struck-through item that we
