@@ -154,21 +154,43 @@ for two weeks, that risk is small.
 
 **Ask the operator for a fresh confirmation before the three held files.** Do not infer it.
 
+## Pass 2 is cut, 2026-08-07
+
+**Operator ruling: "ok lets cut pass 2".** The sentence work stops on every file, not only on the
+manual. Sentence length, voice, tense and paragraph size are no longer swept anywhere. Pass 1 stands
+as the whole of this standard from now on.
+
+The evidence is the evidence that ended the manual sweep. The gain is pedantic and the cost is real.
+Two costs decided it.
+
+**The repair loop.** Every Pass 1 slice on `work-inventory.md` created new Pass 2 findings, and each
+one needed its own repair commit. The cause is mechanical. The checker reads a colon plus a space as
+the end of a sentence. Each dash-to-colon repair therefore added a sentence and pushed a paragraph
+over the six-sentence limit. A comma avoids it, but only after you know the rule.
+
+**The passive check cannot read.** It flags a form that looks passive. On the manual front page nine
+of fourteen findings came from it, and the operator exempted the file on that ground.
+
+Pass 1 ran to completion, because a document with the dash rule applied to one half and not the
+other teaches the wrong style to whoever edits it next.
+
 ## Status
+
+Pass 1 is DONE on every file that is both open and safe to write. Pass 2 is CUT on all of them.
 
 | Step | Pass 1 | Pass 2 |
 |---|---|---|
-| 1. Standing instructions | **DONE** | not started |
-| 2. `README.md` | **DONE** | not started |
-| 3. Trader-manual working docs | **DONE**, 3 files | **exempt for the front page, open for the other two** |
-| 4. Recent sprints | **DONE**, both files | not started |
-| 5. Task trackers | **DONE**, both files | not started |
+| 1. Standing instructions | **DONE** | cut |
+| 2. `README.md` | **DONE** | cut |
+| 3. Trader-manual working docs | **DONE**, 3 files | cut (the front page was already exempt) |
+| 4. Recent sprints | **DONE**, both files | cut |
+| 5. Task trackers | **DONE**, both files | cut |
 | 6. Frontend v2 | **CLOSED**, dropped | not applicable |
-| 7. `work-inventory.md` | **IN PROGRESS**, 6 slices of about 12 | not started |
+| 7. `work-inventory.md` | **DONE**, 11 slices | cut |
 
-Pass 1 is complete on every file that is both open and safe to write. Five files carry it:
-`AGENTS.md`, `tasks/lessons.md` and the standing instructions in step 1, then `README.md`, the three
-trader-manual working documents, and the tape/SVI sprint.
+Nine files carry it. They are `AGENTS.md`, `tasks/lessons.md` and the standing instructions in step
+1, then `README.md`, the three trader-manual working documents, the two recent sprint documents,
+both task trackers, and `work-inventory.md`.
 
 **Measured on each file, before and after.** The checker screens prose only, and it skips fenced
 code blocks. A D2 or 8.1 count counts lines, not characters. It is therefore lower than the
@@ -184,7 +206,7 @@ raw character counts in the scope tables above.
 | `ui-polish-sprint-2026-08-06.md` | 34 | 30 | 0 | 4 to 0 | 0 | none |
 | `tasks/todo.md` | 173 | 133 | 25 to 15 | 60 to 35 | 0 | 3, all repaired |
 | `tasks/OPERATOR-TODO.md` | 307 | 261 | 111 to 88 | 99 to 80 | 5 to 4 | 5, all repaired |
-| `docs/work-inventory.md` | 957 | 836 | 406 to 331 | 170 to 132 | 5 | 3, all repaired |
+| `docs/work-inventory.md` | 957 | 592 | 406 to 168 | 170 to 59 | 5 to 3 | 3, all repaired |
 
 The residual counts on the last three files are the closed regions, which the
 sweep leaves as they are. Every open region reports zero.
@@ -199,22 +221,30 @@ screen on any file that keeps its work in tables.
 
 ### Where `work-inventory.md` stands
 
-The file is 2044 lines. Six slices are committed:
+**Pass 1 is complete.** The file is 2044 lines and eleven slices are committed. They cover the
+header and the five sprint-pointer blockquotes, the EXECUTION ORDER section, the near-term gates,
+the traps, every open item in Backend, every open item under CRITICAL PATH, the open Frontend items,
+and the whole Infra section.
 
-- the header and the five sprint-pointer blockquotes
-- the EXECUTION ORDER section, which is the live navigation surface
-- the near-term gates and the traps, which are standing
-- the Backend data-integrity items 2, 4, 7 and 8
-- the GC contract roll pair and item #149
-
-Still to sweep, all of it inside the four item catalogues: the rest of Backend,
-then CRITICAL PATH, Frontend and Infra. Those hold about 460 of the remaining
-findings, and most of their items are open, so each needs its own reading.
+Every remaining finding sits in a closed item or in quoted material. Three examples show the shape.
+The DECISION LOG records decisions that we already made. The Frontend catalogue is mostly SHIPPED
+and struck through. Line 594 quotes the operator verbatim, and a semicolon inside a quotation stays.
 
 The items carry their own status on the title line, which is what makes the
 open and closed split readable. `STILL OPEN`, `RULING OPEN` and `READY TO
 BUILD` are open. `RESOLVED`, `DONE`, `CLOSED`, `REFUTED`, a strikethrough and
-"moved to Frontend" are closed.
+"moved to Frontend" are closed. `SHIPPED, awaiting deploy` counts as closed, because the text
+records what shipped and nobody acts on it again.
+
+**One item was swept as open against its own banner.** M0 is struck through and folded into M4. Its
+body holds live instructions for the open M4, such as "Do not restore the old wording". A closed
+banner over open instructions loses to the instructions.
+
+**Two contradictions found and left alone.** The sweep changes punctuation, not facts. The Backend
+item "Flow Analyst eval-harness coverage" says `STILL OPEN` and `not-started`, while the
+specialist-roster section below it calls that same item stale and closed. The Infra item says that
+options A and C are "still NOT executed", but commit `9b0a348` registered the auto-heal task, which
+is option C. The operator decides which of each pair is wrong.
 
 `RESUME-STATE.md` keeps 8 semicolons on purpose. Five sit in the history blockquote, which the
 document itself marks as retained for history. Three sit inside a struck-through item that we
