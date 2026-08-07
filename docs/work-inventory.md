@@ -1467,42 +1467,42 @@ Added 2026-07-25 after the operator flagged that `flow_analyst` and `buysell_pro
 
 ### Data pipeline & config follow-ups
 
-- **Delta-from-bars (per-minute delta returns)** — ✅ **STILL OPEN**: locked decision at
-  `docs/ohlcv-bars-sprint-plan.md:24-28`, gated on live bars proving stable; no `DELTA_FROM_BARS` /
-  `delta_source` anywhere in `src/`; `DeltaTracker` still tick-sourced. Left: an operator judgment call on
+- **Delta-from-bars (per-minute delta returns)**, ✅ **STILL OPEN**: locked decision at
+  `docs/ohlcv-bars-sprint-plan.md:24-28`, gated on live bars proving stable, with no `DELTA_FROM_BARS` /
+  `delta_source` anywhere in `src/`, and `DeltaTracker` still tick-sourced. Left: an operator judgment call on
   whether live `minute_bars` has now earned the gate lift. `deferred`
-- **Wave-2 specialist history suites** — ✅ **STILL OPEN, corrected roster.**
-  `ai/specialists/history.py:50-52` `WAVE1_SUITES = {liquidity, large_trades, options}` — **wave-1 is 3
+- **Wave-2 specialist history suites**, ✅ **STILL OPEN, corrected roster.**
+  `ai/specialists/history.py:50-52` sets `WAVE1_SUITES = {liquidity, large_trades, options}`, so **wave-1 is 3
   suites, not the plan's original 4**: `registry.py` lists 6 specialist keys and `buysell_program` no
-  longer exists anywhere in `src/`. Left: svi / cumulative_delta / volume_profile history blocks — gated
+  longer exists anywhere in `src/`. Left: svi / cumulative_delta / volume_profile history blocks, gated
   on a wave-1 A/B verdict that **cannot exist yet**, because no A/B harness has been built. `blocked`
-- **Delete archived `options.db`** — see **Needs an operator decision**. `not-started`
+- **Delete archived `options.db`**. See **Needs an operator decision**. `not-started`
 
-### Options feed & gateway (shipped dark — need Rithmic confirmation)
+### Options feed and gateway (shipped dark, need Rithmic confirmation)
 
-- **Enable `RITHMIC_GATEWAYS` failover** — ✅ **STILL OPEN, code complete**: `GatewaySelector.cs` exists
+- **Enable `RITHMIC_GATEWAYS` failover**, ✅ **STILL OPEN, code complete**: `GatewaySelector.cs` exists
   and `RithmicConfig.cs:50-61` parses the CSV, falling back to singular `[Gateway]`. `.env.prod` sets only
-  `RITHMIC_GATEWAY=rprotocol-za.rithmic.com`; bridge logs show 0 rotation events. This is the cause of the
-  **68–74% ES/NQ tick uptime**. Left: confirm alternate hostnames with Rithmic, then set the CSV.
+  `RITHMIC_GATEWAY=rprotocol-za.rithmic.com`, and bridge logs show 0 rotation events. This is the cause of the
+  **68 to 74 % ES/NQ tick uptime**. Left: confirm alternate hostnames with Rithmic, then set the CSV.
   `blocked`
-- **Enable `RITHMIC_HISTORY_SINGLE_OWNER`** — ✅ **STILL OPEN, and DO NOT flip it as a quick fix.**
-  `.env.prod:205` = `false`; code complete (`RithmicConfig.cs:38,111-122`, `HistoryPlantClient.cs`
+- **Enable `RITHMIC_HISTORY_SINGLE_OWNER`**, ✅ **STILL OPEN, and DO NOT flip it as a quick fix.**
+  `.env.prod:205` = `false`, and code complete (`RithmicConfig.cs:38,111-122`, `HistoryPlantClient.cs`
   busy-retry 5/15/30 s + jitter). Boot contention is real (7× `HistoryPlantBusyException rp_code=[13]` +
-  11× `forced_logout` in ~12 min) but **boot-transient and self-healing — zero recurrences across the
+  11× `forced_logout` in ~12 min) but **boot-transient and self-healing, with zero recurrences across the
   following 50 min**. ⚠ The flag is **bridge-wide** and disables `LiveBarClient` (the persistent live
   1-minute-bar stream) **entirely**, trading a self-healing 12-minute hiccup for permanent loss of
-  continuous live bars on all three products. Left: the decision-19 precondition — **confirm the
+  continuous live bars on all three products. Left: the decision-19 precondition, **confirm the
   concurrent HISTORY_PLANT session budget with Rithmic first**. `blocked`
 
 ### Future / not scheduled
 
-- **Remove OIC/iVolatility** — ✅ **STILL OPEN**: `options/oic_feed.py` is 261 lines, still wired via
+- **Remove OIC/iVolatility**, ✅ **STILL OPEN**: `options/oic_feed.py` is 261 lines, still wired via
   `factory.py:_create_oic_feed`, reading 5 `OIC_*`/`IVOL_*` keys that all still exist in `.env.prod`.
   Dormant in practice (`OPTIONS_PROVIDER` unset → factory defaults to `rithmic`). Left: strip the path,
   the factory branch, and the 5 env keys. `not-started`
-- **Add CBOE (GLD) GC options backup** — ✅ **DESCRIPTION WAS WRONG: never started, and the CBOE work that
+- **Add CBOE (GLD) GC options backup**, ✅ **DESCRIPTION WAS WRONG: never started, and the CBOE work that
   shipped is unrelated.** `options/cboe_feed.py` (449 lines) is wired as **ES/NQ's primary** options feed
-  (`products/es.py:80`, `products/nq.py:78` → `CboeIndexOptionsSpec`); GC (`products/gc.py:62`) declares
+  (`products/es.py:80`, `products/nq.py:78` → `CboeIndexOptionsSpec`), and GC (`products/gc.py:62`) declares
   only `RithmicOptionsSpec` with no fallback, and `oic_proxy_symbol="GLD"` remains live (`base.py:456`,
   `gc.py:78`). This is **new work**, not "finish what's started". `not-started`
 - **Delta volume profile (operator feature request FR-2, 2026-08-05)** raised while the operator was
