@@ -1,4 +1,4 @@
-# BookSmart — AGENTS.md
+# BookSmart - AGENTS.md
 
 Trading-intelligence platform for gold futures (GC on COMEX). Telegram-first delivery via an async Python pipeline. A React + Vite dashboard and WebSocket server exist in the repo but **are not started by the default runtime** (`python -m booksmart`). Production-grade.
 
@@ -9,31 +9,42 @@ Trading-intelligence platform for gold futures (GC on COMEX). Telegram-first del
 These apply to every session, not just one. They override any default that conflicts.
 
 - **No autonomous bug fixes.** When a bug is found, do not silently patch it. Surface it: show the logs / errors / failing tests, explain *why* it happens (root cause), and let the operator decide the fix. This holds even when the fix looks trivial.
-- **Plan first.** Enter plan mode for any non-trivial task (3+ steps or architectural decisions). Write a spec to `tasks/todo.md` before implementation. If something goes sideways mid-task, STOP and re-plan — don't push through.
+- **Plan first.** Enter plan mode for any non-trivial task (3+ steps or architectural decisions). Write a spec to `tasks/todo.md` before implementation. If something goes sideways mid-task, STOP and re-plan - don't push through.
 - **Verify before done.** Never mark a task complete without proving it works. Run `python -m pytest tests -q` and `python -m ruff check src scripts tests`; show the output. Ask: "Would a staff engineer approve this?"
 - **Minimal blast radius.** Each change touches only what's necessary. Find root causes. Senior-developer standards. Simplicity and the stopgap rule now live in **Design principles** below, stated precisely.
 - **Subagents for breadth.** Offload research, exploration, and parallel analysis to subagents to keep the main context clean.
 - **Self-improvement log.** After any correction from the operator, record the pattern as a concrete rule in `tasks/lessons.md`. Review `tasks/lessons.md` at session start.
-- **Respect the STOP conditions** below — they take precedence over autonomous progress.
+- **Respect the STOP conditions** below - they take precedence over autonomous progress.
 
 ### Skills that bind
 
-Three procedures are written down as skills rather than left as habits, because each exists to stop a
+Four procedures are written down as skills rather than left as habits, because each exists to stop a
 mistake this project has actually made more than once. They live in `~/.claude/skills/` and apply to
-every project — the procedure is not BookSmart-specific. The facts each one needs *here* are below it.
+every project - the procedure is not BookSmart-specific. The facts each one needs *here* are below it.
 
-- **`diagnose`** — binds the moment something is reported broken, dark, stuck, slow, or wrong,
+- **`diagnose`** - binds the moment something is reported broken, dark, stuck, slow, or wrong,
   *before* any theory is formed. Its Phase 1 is the gate: name one command you have already run and
-  paste its output. No probe, no hypothesis. Then 3–5 ranked falsifiable hypotheses before testing
-  any, and **run the control** — does the healthy product also have the cause you are alleging?
-- **`pin-the-defect`** — binds whenever a test is written or judged. A green test is only evidence
+  paste its output. No probe, no hypothesis. Then 3 to 5 ranked falsifiable hypotheses before testing
+  any, and **run the control** - does the healthy product also have the cause you are alleging?
+- **`pin-the-defect`** - binds whenever a test is written or judged. A green test is only evidence
   that the test and the code agree; the bar is that changing the behaviour makes *this* test fail.
   Every guard gets a mutation, applied, killed, reverted, and reported.
-- **`trace-to-request`** — binds before declaring a body of work done. The second review axis:
+- **`trace-to-request`** - binds before declaring a body of work done. The second review axis:
   what is missing, what nobody asked for, what implements a different reading of the request. It is
-  deliberately **not** the defect review — run it separately so neither axis masks the other.
+  deliberately **not** the defect review - run it separately so neither axis masks the other.
+- **`write-ste`** binds before you write or revise a plan, a procedure, a checklist, a manual
+  chapter, a findings or review document, a commit message body, or a technical reply. It carries
+  ASD-STE100 Simplified Technical English: the 53 rules, the approved-word index, the replacement
+  index, and the house technical vocabulary with the one-name-per-thing rulings. Adopted 2026-08-07.
+  Two limits do most of the work: 20 words per sentence in a procedure, 25 in descriptive text.
 
-**Premise traps on this repo** — `diagnose` Phase 2 sends you here:
+**What `write-ste` needs to know here.** Trader-facing chapters take the descriptive limit, not the
+procedural one, because they argue. The no-code-references rule in the manual writing contract is
+stricter than STE and outranks it. The manual's four evidence labels (*measured*, *convention*,
+*mechanism*, *not measured and it matters*) are fixed vocabulary and STE does not touch them. Never
+shorten a sentence by dropping a hedge that reports real uncertainty.
+
+**Premise traps on this repo** - `diagnose` Phase 2 sends you here:
 
 - **Config ships on a container restart; code needs the deploy.** `./config:/app/config` is a bind
   mount on all three product services, so a template or profile change is live the moment a container
@@ -46,20 +57,20 @@ every project — the procedure is not BookSmart-specific. The facts each one ne
   `schtasks /Create` are refused by the permission layer. Name the blocked command and hand it to the
   operator; never substitute inference for it silently.
 
-**Where requests live on this project** — `trace-to-request` step 1, most authoritative first: the
+**Where requests live on this project** - `trace-to-request` step 1, most authoritative first: the
 operator's own words in the conversation → the task and any `#nnn` in the commits → the
 `docs/work-inventory.md` line item, its `## ▶ EXECUTION ORDER` entry and the decision-log row that
 ruled it → the sprint document under `docs/` that owns the surface.
 
 **Red before green is binding for behaviour changes.** Write the failing test, show it failing for the
-stated reason, then write only enough code to pass it. This is not a new rule — it is the existing
+stated reason, then write only enough code to pass it. This is not a new rule - it is the existing
 "transform tasks into verifiable goals" rule, which has been quietly overridden by writing the
 implementation first and the tests after. Mutation testing does not substitute for it: mutation proves
 a test is load-bearing, red-first prevents the test from being derived from the implementation in the
 first place, which is how two green, reviewed tests here came to encode the very bug they guarded.
 
 Exempt: investigation whose answer is a measurement rather than a crash (`diagnose` has its own branch
-for that), and changes with no behaviour to pin — copy, colour, pure layout.
+for that), and changes with no behaviour to pin - copy, colour, pure layout.
 
 ---
 
@@ -103,25 +114,25 @@ two differ, this file wins. The STOP conditions outrank both.
 **No bridge healthcheck.** `docker-compose.yml` uses `condition: service_started` for `rithmic-bridge`. To verify the bridge is actually connected to Rithmic, subscribe to `rithmic.status` and wait for `connected=true`. "Process up" ≠ "ready".
 
 **Two options paths.**
-- `OPTIONS_PROVIDER=rithmic` — real-time via bridge, monthly `OG` products only, greeks computed client-side. Config is split across `OptionsConfig` (`OPTIONS_PROVIDER`, `OPTIONS_RITHMIC_UNDERLYING`) and `RithmicOptionsConfig` (`RITHMIC_*`).
-- `OPTIONS_PROVIDER=oic` — delayed iVolatility snapshot using GLD as proxy (`OPTIONS_SYMBOL=GLD`, `OPTIONS_STOCK_ID=18838`); greeks provided.
+- `OPTIONS_PROVIDER=rithmic` - real-time via bridge, monthly `OG` products only, greeks computed client-side. Config is split across `OptionsConfig` (`OPTIONS_PROVIDER`, `OPTIONS_RITHMIC_UNDERLYING`) and `RithmicOptionsConfig` (`RITHMIC_*`).
+- `OPTIONS_PROVIDER=oic` - delayed iVolatility snapshot using GLD as proxy (`OPTIONS_SYMBOL=GLD`, `OPTIONS_STOCK_ID=18838`); greeks provided.
 
-**Seven indicator subdirectories** under `src/booksmart/indicators/`: `absorption`, `buysell_program`, `delta`, `flow_analyst`, `iceberg`, `liquidity`, `svi`. Five of them carry gold-tuned `for_gold()` classmethods on their config dataclasses: `liquidity` (both `LiquidityConfig` and `HeatmapConfig`), `svi`, `delta`, `absorption`, `buysell_program`. `flow_analyst` and `iceberg` have configs but no gold-tuning method. **Naming gotcha:** the SVI indicator is the flow-toxicity / signed-volume-imbalance stack — `TELEGRAM_VPIN_THREAD_ID` and the frontend `VPINMonitor` panel are legacy "VPIN" names referring to it. There is no `indicators/vpin/` directory. Silent gold fallbacks live at `indicators/liquidity/heatmap.py:63` and `indicators/delta/tracker.py:273`.
+**Seven indicator subdirectories** under `src/booksmart/indicators/`: `absorption`, `buysell_program`, `delta`, `flow_analyst`, `iceberg`, `liquidity`, `svi`. Five of them carry gold-tuned `for_gold()` classmethods on their config dataclasses: `liquidity` (both `LiquidityConfig` and `HeatmapConfig`), `svi`, `delta`, `absorption`, `buysell_program`. `flow_analyst` and `iceberg` have configs but no gold-tuning method. **Naming gotcha:** the SVI indicator is the flow-toxicity / signed-volume-imbalance stack - `TELEGRAM_VPIN_THREAD_ID` and the frontend `VPINMonitor` panel are legacy "VPIN" names referring to it. There is no `indicators/vpin/` directory. Silent gold fallbacks live at `indicators/liquidity/heatmap.py:63` and `indicators/delta/tracker.py:273`.
 
 **`skills/*.md` drives the AI prompts.** `market_macro.md`, `options_flow.md`, and `trader_expert.md` are loaded by `src/booksmart/ai/prompt_builder.py` to generate macro, micro, and brief prompts. Compose mounts the directory at `./skills:/app/skills`.
 
 **`docs/` is gitignored.** Anything written under `docs/` is invisible to git unless a matching `!docs/<file>.md` exception is added to `.gitignore`. Surprises future contributors who write reports and assume they're tracked.
 
-**`scripts/` is NOT copied into the Docker image.** The Dockerfile's COPY block ends with `COPY skills/ skills/` — `scripts/` is never copied in. `docker compose exec booksmart python /app/scripts/...` will fail with "can't open file". Either add a `COPY scripts/ scripts/` line or run scripts from the host.
+**`scripts/` is NOT copied into the Docker image.** The Dockerfile's COPY block ends with `COPY skills/ skills/` - `scripts/` is never copied in. `docker compose exec booksmart python /app/scripts/...` will fail with "can't open file". Either add a `COPY scripts/ scripts/` line or run scripts from the host.
 
 **Data lives outside the repo (Windows host).** Root is `D:/booksmart-data`, mounted as `/app/data` in containers:
-- `D:/booksmart-data/options.db` — retired SQLite store (frozen archive; per-strike options data + app-state now live in Postgres `booksmart_data`)
-- `D:/booksmart-data/pgdata` — Postgres/Timescale data volume
-- `D:/booksmart-data/runtime_triggers/brief_now.txt` — file-based manual brief trigger (runtime polls every 2s, deletes after firing)
+- `D:/booksmart-data/options.db` - retired SQLite store (frozen archive; per-strike options data + app-state now live in Postgres `booksmart_data`)
+- `D:/booksmart-data/pgdata` - Postgres/Timescale data volume
+- `D:/booksmart-data/runtime_triggers/brief_now.txt` - file-based manual brief trigger (runtime polls every 2s, deletes after firing)
 
-**DB schema limitations to leave alone.** `market_briefs` has no `instrument` column; `system_metrics` is not product-keyed; `HedgingPressureModel` uses `symbol` instead of `instrument`. These are known and intentionally unfixed — don't touch them in unrelated work.
+**DB schema limitations to leave alone.** `market_briefs` has no `instrument` column; `system_metrics` is not product-keyed; `HedgingPressureModel` uses `symbol` instead of `instrument`. These are known and intentionally unfixed - don't touch them in unrelated work.
 
-**Silent env var:** `RITHMIC_ROOT_SYMBOL` is read by `ActiveInstrumentProvider.from_env()` but is absent from `.env.example`. Don't assume `.env.example` is exhaustive — grep before adding new env vars.
+**Silent env var:** `RITHMIC_ROOT_SYMBOL` is read by `ActiveInstrumentProvider.from_env()` but is absent from `.env.example`. Don't assume `.env.example` is exhaustive - grep before adding new env vars.
 
 **WebSocket frontend is dormant, not deleted.** `client/` (React + Vite, `:5173`) and `src/booksmart/websocket/` are preserved as a planned reactivation surface. `python -m booksmart` will not start `WebSocketServer`. If you touch frontend code, you're working against a non-running server unless you spin it up manually.
 
@@ -135,7 +146,7 @@ pip install -e ".[dev]"
 alembic upgrade head
 git config core.hooksPath scripts/hooks   # once per clone; see "No active CI" below
 
-# Run — entry point is `python -m booksmart`, NOT `python main.py`
+# Run - entry point is `python -m booksmart`, NOT `python main.py`
 python -m booksmart
 FEED_MODE=synthetic python -m booksmart    # full pipeline without Rithmic
 
@@ -143,7 +154,7 @@ FEED_MODE=synthetic python -m booksmart    # full pipeline without Rithmic
 python -m pytest tests -q
 python -m ruff check src scripts tests
 
-# Docker — always `docker compose exec <service>`, never `docker exec <container_name>`
+# Docker - always `docker compose exec <service>`, never `docker exec <container_name>`
 docker compose up -d timescaledb nats rithmic-bridge   # dev infra only
 docker compose up -d                                   # full stack
 docker compose exec booksmart python /app/scripts/<script>.py
@@ -163,15 +174,15 @@ Manual brief trigger (host PowerShell):
 Set-Content -Path "D:\booksmart-data\runtime_triggers\brief_now.txt" -Value "smoke $(Get-Date -Format o)" -NoNewline
 ```
 
-`FEED_MODE` valid values: `synthetic | replay | nats` (defined as `FeedMode` enum in `src/booksmart/config.py`). There is no `rithmic` mode — Rithmic data arrives via `nats` mode through the bridge.
+`FEED_MODE` valid values: `synthetic | replay | nats` (defined as `FeedMode` enum in `src/booksmart/config.py`). There is no `rithmic` mode - Rithmic data arrives via `nats` mode through the bridge.
 
 ---
 
 ## Conventions
 
-- **Telegram-first delivery.** Single supergroup, many topic threads. Thread IDs configured via `TELEGRAM_*_THREAD_ID` env vars. Three threads accept inbound input (Large Trades, Liquidity, Key Levels) which mutates in-memory runtime state — these inputs are NOT persisted to `.env`.
+- **Telegram-first delivery.** Single supergroup, many topic threads. Thread IDs configured via `TELEGRAM_*_THREAD_ID` env vars. Three threads accept inbound input (Large Trades, Liquidity, Key Levels) which mutates in-memory runtime state - these inputs are NOT persisted to `.env`.
 - **`structlog` JSON logging** when `LOG_FORMAT=json`. Use stable event keys (e.g. `logger.info("bridge.heartbeat", rtt_ms=...)`), not f-string concatenation.
-- **`asyncio_mode = "auto"`** in `pyproject.toml` — async test functions don't need `@pytest.mark.asyncio`.
+- **`asyncio_mode = "auto"`** in `pyproject.toml` - async test functions don't need `@pytest.mark.asyncio`.
 - **No active CI.** `.github/workflows/` does not exist. Lint and test locally before committing.
   One half of that is now a gate rather than a habit: `scripts/hooks/pre-commit` refuses a commit
   whose STAGED Python fails ruff, installed with `git config core.hooksPath scripts/hooks` (tracked
@@ -188,9 +199,9 @@ Set-Content -Path "D:\booksmart-data\runtime_triggers\brief_now.txt" -Value "smo
 ## Test layout quirks
 
 - `tests/conftest.py` provides only an `event_bus` fixture. Most indicator/feed fixtures live in `tests/integration/conftest.py`.
-- `tests/integration/` may require a running NATS — read the test header before assuming pure-unit.
+- `tests/integration/` may require a running NATS - read the test header before assuming pure-unit.
 - `tests/fixtures/gc_options_chain.json` is the canonical GC options chain fixture; there are no non-GC equivalents yet.
-- `tests/e2e/` runs against the full stack via `scripts/e2e_*` helpers — typically live-only, expect to skip locally.
+- `tests/e2e/` runs against the full stack via `scripts/e2e_*` helpers - typically live-only, expect to skip locally.
 
 ---
 

@@ -266,6 +266,22 @@ All ten chapters exist. `README.md` is the index.
 
 ## Outstanding, in priority order
 
+0. **The STE sweep: queued, not started.** Operator ruling 2026-08-07 adopted ASD-STE100 Simplified
+   Technical English as the house standard. `PLAN-v2-restructure.md` §4 carries the ruling, the five
+   house deviations and the measured gap. The `write-ste` skill carries the 53 rules, both
+   dictionaries and `ste_check.py`.
+
+   **The measured gap across all twelve chapters, screened 2026-08-07:** 1309 items. 458 possible
+   passives (some permitted by rule 3.6), 392 complex tenses, 375 sentences over 25 words, 47
+   paragraphs over six sentences, 20 phrasal verbs, 17 semicolons, and zero dash violations.
+
+   Reproduce with:
+   `python ~/.claude/skills/write-ste/references/ste_check.py --summary chapters/0*.md chapters/1*.md`
+
+   **The rule that governs the sweep: simplify the sentence, never the claim.** A hedge that reports
+   real uncertainty is content. The manual's value rests on saying plainly what has not been
+   measured. No chapter is STE-compliant until it has been swept, and none has been.
+
 1. ~~**Adversarial doctrine review: not run.**~~ **RUN and APPLIED 2026-08-04.** Five reviewers in
    fresh context; findings consolidated in `reviews/doctrine-review-2026-08-04.md` and applied
    across every chapter, the register, `README.md` and `STRUCTURE.md`. Headline outcome: **the
