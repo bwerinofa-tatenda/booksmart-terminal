@@ -731,47 +731,47 @@ are separate ungated LLM call sites.
     `RuntimeError("All AI providers failed…")` unavoidable. Micro is an equally live candidate if
     Alibaba is unfunded. M0b is what settles it.
   `not-started`
-- **M1 — Fix the stuck mechanical brief verdict** — **ROOT-CAUSED 2026-07-25. The verdict is not STUCK,
+- **M1, fix the stuck mechanical brief verdict.** **ROOT-CAUSED 2026-07-25. The verdict is not STUCK,
   it is STARVED.** Hard blocker for M4. Bug register §B22.
 
-  > ❌ **B22's framing is wrong — do not chase `dimensions_aligned`.** It is a *symptom*, not the defect:
+  > ❌ **B22's framing is wrong. Do not chase `dimensions_aligned`.** It is a *symptom*, not the defect:
   > `mech_directive.py:531` is `n = _dims_for_side(bias) if bias in {"LONG","SHORT"} else 0`, so `n=0` is
   > **correct by definition** whenever bias is NEUTRAL. The cascade is one-way:
   > `wait_class → regime=BALANCE → bias=NEUTRAL → n=0 → conviction=WAIT`.
   >
-  > **Measured over all 349 `staging_mech_directives` rows:** 338 are `BALANCE/NEUTRAL/WAIT`;
-  > `primary_p=0.30` on 336; `avg(dimensions_aligned)` is 0.00–0.09 *every day*.
+  > **Measured over all 349 `staging_mech_directives` rows:** 338 are `BALANCE/NEUTRAL/WAIT`,
+  > `primary_p=0.30` on 336, and `avg(dimensions_aligned)` is 0.00 to 0.09 *every day*.
   >
-  > **149 rows fired NO rules at all** and still came out BALANCE — so conflict rules (R3/R6/R8) explain
+  > **149 rows fired NO rules at all** and still came out BALANCE, so conflict rules (R3/R6/R8) explain
   > only the other ~197. For those 149, evidence-line count vs outcome is decisive:
   > | evidence lines | rows | went directional |
   > |---|---|---|
   > | 0 | 30 | **0** |
-  > | 2–3 | 54 | **0** |
+  > | 2 to 3 | 54 | **0** |
   > | 4 | 33 | 1 |
   > | 5 | 32 | **7** |
   >
   > **A directional regime is effectively unreachable below 5 evidence lines**, and 30 cycles had *zero*
-  > findings. 🔑 **5 is not arbitrary — it is a COMPLETE panel.** The 6 specialists fold to **5
-  > dimensions** (the flow duo `svi`+`cumulative_delta` collapses to one vote in `fusion.py`; the other
+  > findings. 🔑 **5 is not arbitrary, because it is a COMPLETE panel.** The 6 specialists fold to **5
+  > dimensions** (the flow duo `svi`+`cumulative_delta` collapses to one vote in `fusion.py`, and the other
   > four stand alone), and `mech_directive.py:867` caps evidence at 5. The frontend encodes the identical
   > fold (`specialistCycle.ts:22-39`: `FLOW_LEG_KEYS` + 4 `DIMENSION_CARDS`). So the real finding is:
-  > **a directional call currently requires EVERY dimension to report — one degraded specialist forces
+  > **a directional call currently requires EVERY dimension to report, and one degraded specialist forces
   > BALANCE.** That is why an 80%-degraded `svi` alone is near-fatal. `_build_digest` only emits a line `if f is not None and not f.degraded and f.one_line`
-  > (`:865`), so digest length is a direct proxy for usable findings — BALANCE-no-rules averages 921
-  > chars vs 1317–1752 for directional.
+  > (`:865`), so digest length is a direct proxy for usable findings. BALANCE-no-rules averages 921
+  > chars against 1317 to 1752 for directional.
   >
   > **Specialist degradation is the real defect.** ⚠ **Roster first:** the live roster is the SIX keys in
-  > `specialists/registry.py:29` — `svi, cumulative_delta, liquidity, volume_profile, large_trades,
+  > `specialists/registry.py:29`, which lists `svi, cumulative_delta, liquidity, volume_profile, large_trades,
   > options`. `staging_specialist_findings` ALSO holds `flow_analyst` (29 rows) and `buysell_program`
-  > (94), **both RETIRED** — excluded from every figure below. Tell: all six live keys have exactly
-  > **455** rows; the retired two have anomalous counts. (Also stale: `config.py:278`'s comment says
-  > "the 8-key roster" — it is 6.)
+  > (94), **both RETIRED**, and excluded from every figure below. Tell: all six live keys have exactly
+  > **455** rows, and the retired two have anomalous counts. (Also stale: `config.py:278`'s comment says
+  > "the 8-key roster", but it is 6.)
   >
   > **Degradation, live six only:**
   > | specialist | degraded | dominant cause |
   > |---|---|---|
-  > | `svi` | **80%** (364/455) | **`warmup` ×353** — near-total |
+  > | `svi` | **80%** (364/455) | **`warmup` ×353**, near-total |
   > | `options` | 50% (228/455) | **`no_call` ×176** |
   > | `liquidity` | 40% (183/455) | **`no_call` ×106** |
   > | `volume_profile` | 11.6% (53/455) | error/timeout only |
@@ -779,7 +779,7 @@ are separate ungated LLM call sites.
   > | `cumulative_delta` | 13.2% (60/455) | error/timeout only |
   >
   > ⚠ **Those blended figures hide the real targets.** `staging_specialist_findings` has **no instrument
-  > column** (that is bug-register **S12**), so the table above silently averages all three products —
+  > column** (that is bug-register **S12**), so the table above silently averages all three products,
   > which is badly misleading when SVI usability ranges from 2.2% on ES to 57.9% on GC. **The scoping is
   > recoverable without waiting for S12**: join `panel_id` to `staging_mech_directives`, which *does*
   > carry `instrument`. (Caveat: only ~315 of 455 findings have a matching directive row, so this is a
@@ -796,32 +796,32 @@ are separate ungated LLM call sites.
   > | `volume_profile` | 14.3% | 11.2% | 12.3% | error/timeout only |
   >
   > 🔑 **This corroborates the data-availability diagnosis precisely.** NQ's `options` no_call (88, an
-  > outlier at 86%) is the *same* product whose `hedging_pressure` was measured stalled; ES's `svi`
+  > outlier at 86%) is the *same* product whose `hedging_pressure` was measured stalled. ES's `svi`
   > warmup (93%) is the *same* product with the worst tick-feed uptime. The two flat rows
-  > (`cumulative_delta`/`large_trades`/`volume_profile`, uniform 11–16% with **zero** warmup/no_call)
+  > (`cumulative_delta`/`large_trades`/`volume_profile`, uniform 11 to 16 % with **zero** warmup/no_call)
   > are the genuine LLM-flakiness floor and are the same across all products. **Specialist degradation
-  > tracks per-product data availability, not model behaviour** — which is why funding the LLM cannot
+  > tracks per-product data availability, not model behaviour**, which is why funding the LLM cannot
   > fix M1.
   >
   > **Failure classes (live six): `warmup` 353, `no_call` 282, `error` 194, `timeout` 89, `parse` 16,
   > `loop` 9.** These are not one defect but **three**:
   > 1. **`warmup` is exclusively `svi`** (353/353). SVI never accumulates enough history to produce a
   >    finding. Worst offender by far, and `fusion.py` additionally zeroes the flow vote on a warming SVI
-  >    (`agreement=WARMING, vote=0`) — so it costs more than one dimension.
+  >    (`agreement=WARMING, vote=0`), so it costs more than one dimension.
   > 2. **`no_call` is exclusively `options` + `liquidity`** (176 + 106 = 282). These two are simply never
   >    invoked on those cycles.
-  > 3. **`error`/`timeout` (283)** spread across all six — the genuine LLM-flakiness baseline, and the
+  > 3. **`error`/`timeout` (283)** spread across all six, the genuine LLM-flakiness baseline, and the
   >    *minority* of the problem.
   >
   > ⚠ **M1 is NOT fixed by funding the LLM.** `warmup`+`no_call` = 635 vs `error`+`timeout` = 283. It was
-  > already broken before the balance died (07-20 shows 35/75 no-rule cycles — the same rate as 07-24).
+  > already broken before the balance died (07-20 shows 35/75 no-rule cycles, the same rate as 07-24).
   >
   > **Operator ruling 2026-07-25: fix `svi` warmup first.** Second target is the `options`/`liquidity`
-  > `no_call` path. Explicitly NOT chosen: lowering the 5-evidence-line bar in the regime selector — that
+  > `no_call` path. Explicitly NOT chosen: lowering the 5-evidence-line bar in the regime selector, because that
   > lowers the standard rather than restoring signal.
   >
   > ---
-  > ### `no_call` root cause (traced 2026-07-25) — ⏸ **fix BLOCKED until Sunday 18:00 ET**
+  > ### `no_call` root cause (traced 2026-07-25), ⏸ **fix BLOCKED until Sunday 18:00 ET**
   >
   > The gate is `adapters.py:809`, which defers whenever the specialist's OWN input slice is empty:
   > `_own_input_present(key, ctx)` → `_nonempty(ctx.get(OWN_INPUT[key]))`. For the two affected keys
@@ -830,35 +830,35 @@ are separate ungated LLM call sites.
   > ⚠ **Correction to the first-pass inference.** Those ctx slices do **not** come from the
   > `liquidity_dynamics` / `hedging_pressure` DB tables. `context_engine.py:96` reads
   > `liquidity_heatmap.get_heatmap_summary()` and `:153` reads `options_engine.get_latest_hedging_pressure()`
-  > — both **in-memory engine state**. The tables are persistence *sinks* fed by the same engines. So DB
+  > and both are **in-memory engine state**. The tables are persistence *sinks* fed by the same engines. So DB
   > staleness and `no_call` are not cause-and-effect, they are **two symptoms of one cause**: the engine
   > holds no state. **The fix is therefore NOT in the DB write path and NOT in production cadence.**
   >
-  > `get_latest_hedging_pressure()` is a bare `return self._latest_hedging_pressure` — **no staleness gate,
-  > no DB fallback** — so it is `None` from process start until the first pipeline run lands. The heatmap's
+  > `get_latest_hedging_pressure()` is a bare `return self._latest_hedging_pressure`, with **no staleness gate
+  > and no DB fallback**, so it is `None` from process start until the first pipeline run lands. The heatmap's
   > `key_levels` derives from `self._frames` the same way. **Every restart therefore produces legitimate
-  > `no_call` until the engine warms.** That is correct behaviour, not a defect — a specialist refusing to
+  > `no_call` until the engine warms.** That is correct behaviour, not a defect. A specialist refusing to
   > spend an LLM call on absent input is the system working.
   >
   > **The real defect is the never-resumes case.** Measured against the 20:16 UTC restart (hourly counts):
-  > GC+NQ `liquidity_dynamics` resumed but **ES did not**; GC+ES `hedging_pressure` resumed but **NQ did
+  > GC+NQ `liquidity_dynamics` resumed but **ES did not**, and GC+ES `hedging_pressure` resumed but **NQ did
   > not**. A *different product* fails each time ⇒ a race or an intermittently-failing per-subscription
-  > init, **not** the ES-specific fault S32 originally claimed. (The 18:00–19:59 UTC hole in every series is
+  > init, **not** the ES-specific fault S32 originally claimed. (The 18:00 to 19:59 UTC hole in every series is
   > the `wsl --shutdown` recovery, not code.)
   >
-  > 🔑 **Cadence is a dead end — do not pursue it.** `options/engine.py:41` sets
+  > 🔑 **Cadence is a dead end. Do not pursue it.** `options/engine.py:41` sets
   > `PIPELINE_INTERVAL_SEC = 30*60`, so `hedging_pressure` at **2/hour is by design**. Its low row counts
   > were never starvation, and at that cadence a short window cannot separate "stalled" from "not due yet".
   >
-  > ⏸ **Why no code was written.** Only ~45 min of market remained after the restart — too thin to declare a
-  > 2/hour producer dead — and `staging_specialist_findings` has **zero rows** since tonight's restart
+  > ⏸ **Why no code was written.** Only ~45 min of market remained after the restart, which is too thin to
+  > declare a 2/hour producer dead. `staging_specialist_findings` has **zero rows** since tonight's restart
   > because the market is closed. The defect is non-deterministic, not currently reproducible, and not
   > verifiable until the **Sunday 18:00 ET reopen**. Writing an engine-resume fix now would be writing it
-  > blind — the same failure mode that produced the retired-`flow_analyst` error (see Trap 6). **First
+  > blind, the same failure mode that produced the retired-`flow_analyst` error (see Trap 6). **First
   > action Sunday: watch a real restart-resume, identify which pair fails, then fix.**
   >
   > ---
-  > ### `svi` warmup root cause (measured 2026-07-25) — ⚠ **TWO defects, only ONE is SVI's**
+  > ### `svi` warmup root cause (measured 2026-07-25), ⚠ **TWO defects, only ONE is SVI's**
   >
   > Gate is `runtime.py:487` → `_svi_warmup_incomplete(ctx)`, which degrades `svi` to `failure_class=warmup`
   > **without ever calling the LLM**. It trips when EITHER arm fails, per `context_engine.py:427-437`:
@@ -871,79 +871,79 @@ are separate ungated LLM call sites.
   > | GCQ6 | **57.9%** | 15.5% | 34.5% | 440s | **722s** | 1107s | 1572s | 7603s |
   > | NQU6 | **19.2%** | 63.1% | 27.2% | 269s | 646s | 991s | 1206s | 5270s |
   >
-  > **Arm 1 — `buckets_completed < 20`. NOT an SVI defect; do not "fix" it in SVI.** The decisive tell is a
+  > **Arm 1, `buckets_completed < 20`. NOT an SVI defect, and do not "fix" it in SVI.** The decisive tell is a
   > contradiction: ES has the **fastest** buckets (p50 229s vs GC 440s) yet the **fewest** completed
-  > (avg 4.9 vs GC 47.1). Buckets cannot be accruing too slowly — the in-memory counter is being **reset
+  > (avg 4.9 vs GC 47.1). Buckets cannot be accruing too slowly. The in-memory counter is being **reset
   > repeatedly**, and it only resets on process restart. This is the known ES/NQ feed instability
-  > (tick-feed up 68–74%, single-gateway-no-failover, 299 reconnects — see the soak memo), surfacing as an
+  > (tick-feed up 68 to 74 %, single-gateway-no-failover, 299 reconnects, see the soak memo), surfacing as an
   > SVI symptom. Fixing SVI would not move ES's 2.2%. **Route this to the ES/NQ feed-stability work**, and
   > note it shares a cause with the S32 never-resumes defect.
   >
-  > **Arm 2 — `bucket_duration_seconds > 600`. This one IS a genuine SVI calibration defect.** The 600s
+  > **Arm 2, `bucket_duration_seconds > 600`. This one IS a genuine SVI calibration defect.** The 600s
   > "healthy" ceiling sits **between GC's p50 (440s) and p75 (722s)**, so roughly a third of entirely
   > normal GC operation is classified `freshness=stale` and gated out. A slow bucket in a quiet overnight
-  > session is not a stalled volume clock. The distribution shows a clean break: p95 is 1206–1572s, then
-  > p99 jumps to 5270–13029s — the real stalls are the multi-thousand-second gaps.
-  > **Recommended: raise the ceiling to 1800s**, which flags 1.5–3.6% (ES 15/414, GC 18/580, NQ 10/688)
-  > instead of 18–34%, and still catches every genuine stall. A per-instrument multiple of the rolling
+  > session is not a stalled volume clock. The distribution shows a clean break: p95 is 1206 to 1572s, then
+  > p99 jumps to 5270 to 13029s, and the real stalls are the multi-thousand-second gaps.
+  > **Recommended: raise the ceiling to 1800s**, which flags 1.5 to 3.6 % (ES 15/414, GC 18/580, NQ 10/688)
+  > instead of 18 to 34 %, and still catches every genuine stall. A per-instrument multiple of the rolling
   > median would be better still, but 1800s is the minimal defensible change.
   >
-  > ⚠ **Open nuance, raised 2026-07-25 while reading S17/S25 — flagged to the reviewer, not yet settled.**
+  > ⚠ **Open nuance, raised 2026-07-25 while reading S17/S25, flagged to the reviewer, not yet settled.**
   > A long bucket has **two possible meanings** and the threshold cannot tell them apart: (a) a genuinely
-  > quiet market (legitimate — the metrics are fine), or (b) the tick feed was down, so no volume arrived
+  > quiet market (legitimate, and the metrics are fine), or (b) the tick feed was down, so no volume arrived
   > (the metrics ARE stale in substance, and letting them through is exactly what the gate exists to
   > prevent). The soak data says ES/NQ tick-feed uptime is only ~68-74% with multi-hour outages, which
   > makes (b) real for those products. **What keeps 1800s defensible:** GC's feed is the healthy one, and
-  > GC's p50/p75 are 440s/722s — so long buckets demonstrably occur on a *healthy* feed, i.e. they are
+  > GC's p50/p75 are 440s/722s, so long buckets demonstrably occur on a *healthy* feed, which means they are
   > normal quiet-market behaviour, not an outage signature. **If the reviewer disagrees**, the better fix
   > is not a different number but a different signal: gate on feed liveness directly rather than
   > inferring it from bucket duration. Note this also means arm 1 and arm 2 may share ONE root cause
   > (feed outages), which would make the ES/NQ feed-stability work higher-value than either.
   >
   > ⚠ **This is NOT the same as lowering the 5-evidence-line bar** (explicitly rejected above). That bar
-  > governs *how much evidence a directional call requires*; this threshold governs *whether the data is
-  > correctly labelled stale*. Fixing a misclassification restores signal; lowering the bar would discard
+  > governs *how much evidence a directional call requires*, and this threshold governs *whether the data is
+  > correctly labelled stale*. Fixing a misclassification restores signal, and lowering the bar would discard
   > the standard. But it **does** change live emission behaviour (SVI usable more often ⇒ flow vote carries
   > ⇒ directional regimes more reachable), so it is **operator-ruling territory and xhigh-risk**, not a
-  > drive-by edit. ~~**Awaiting ruling — no code written.**~~
+  > drive-by edit. ~~**Awaiting ruling, no code written.**~~
   >
-  > ✅ **CORRECTED 2026-07-26 — arm 2 IS WRITTEN AND COMMITTED. The line above was stale and I nearly
+  > ✅ **CORRECTED 2026-07-26. Arm 2 IS WRITTEN AND COMMITTED. The line above was stale and I nearly
   > acted on it.** Verified in the code, not the notes: `ai/context_engine.py:25` sets
   > `_SVI_STALL_SECONDS = 1800`, and `:493-494` gates **both** arms against it
-  > (`bucket_dur <= _SVI_STALL_SECONDS and (age_s is None or age_s <= _SVI_STALL_SECONDS)`) — which is
+  > (`bucket_dur <= _SVI_STALL_SECONDS and (age_s is None or age_s <= _SVI_STALL_SECONDS)`), which is
   > exactly what **D21** describes shipping, in commit **`b83a56b`** *"svi: add the update-age arm,
   > re-pin the golden gates, split the defer classes"*. The ruling was made, the companion age check the
   > council demanded was added, and the golden gates were re-pinned. **Do not re-implement this.**
-  > ⚠ It is committed but **NOT deployed** (deploy on hold), so its effect is not yet live — verify at
+  > ⚠ It is committed but **NOT deployed** (deploy on hold), so its effect is not yet live. Verify at
   > the reopen. 🔑 Same failure as D47/D48: a section of this document asserted "no code written" about
-  > code that was already in `main`. Prose in a long doc decays; `git log -S` does not.
+  > code that was already in `main`. Prose in a long doc decays, and `git log -S` does not.
   >
   > ---
-  > ### ✅ Measured LIVE 2026-07-27 22:20 UTC on the open market — the `no_call` gate resolves, and the
+  > ### ✅ Measured LIVE 2026-07-27 22:20 UTC on the open market. The `no_call` gate resolves, and the
   > ### thesis is confirmed but **re-pointed at ONE specialist** (D107)
   >
   > **1. `options` `no_call` is NOT a defect. Closed.** `_run_options_poll` (`main.py:3515`) is a bare
   > `if options_feed.is_poll_window_open(): await options.run()`, and NQ's CBOE spec is
-  > `rth_only=True` (`products/nq.py:81` — NDX index options genuinely trade RTH only) so the window is
-  > **09:15–16:30 ET** (`cboe_feed.py:65-66`). Live NQ logs show the poll job returning in **1–3 ms with
+  > `rth_only=True` (`products/nq.py:81`, because NDX index options genuinely trade RTH only) so the window is
+  > **09:15 to 16:30 ET** (`cboe_feed.py:65-66`). Live NQ logs show the poll job returning in **1 to 3 ms with
   > no log line at all** outside it. Hourly `hedging_pressure` matches exactly: NQ **0 rows/hr for the
-  > 15 h** from 22:00→13:00 UTC, real rows 14:00–20:00 UTC, dark again after 20:30. The specialist
+  > 15 h** from 22:00→13:00 UTC, real rows 14:00 to 20:00 UTC, dark again after 20:30. The specialist
   > declining to spend a call on absent input is the system working. ⚠ **This also retires the 07-25
-  > "GC+ES resumed, NQ did not" reading** — that restart was at **20:16 UTC = 16:16 ET, fourteen minutes
+  > "GC+ES resumed, NQ did not" reading**, because that restart was at **20:16 UTC = 16:16 ET, fourteen minutes
   > before NQ's poll window closes**. There was never a never-resumes defect to find. **Run the control:**
   > ES is the same CBOE feed with `rth_only=False` (`products/es.py:83`) and polls around the clock at
-  > ~3/hr; GC uses Rithmic OG. Only the `rth_only` product goes dark, and only outside its window.
+  > ~3/hr, and GC uses Rithmic OG. Only the `rth_only` product goes dark, and only outside its window.
   >
   > **2. The remaining `liquidity` `no_call` is small and reopen-shaped**, not a starvation source: ES 7/30,
   > NQ 7/29, GC 2/26 over 32 h, and the one hour that hits **all three products on both days is 22:00 UTC
-  > = the 18:00 ET CME reopen** — the heatmap warming, which is the documented correct behaviour.
+  > = the 18:00 ET CME reopen**, which is the heatmap warming and the documented correct behaviour.
   >
   > **3. 🔑 The real gate is `svi`, and the mechanism is now read out of the code rather than inferred.**
-  > `_select_regime` (`mech_directive.py:797-849`) falls through to `BALANCE`; the only exits are
+  > `_select_regime` (`mech_directive.py:797-849`) falls through to `BALANCE`, and the only exits are
   > `CONTINUATION_*`, which requires the conjunction `dominant` ∧ `flow_agreement == "COHERENT"` ∧
-  > **`svi_state in {TRENDING_LONG, DRIFT_LONG}`** ∧ `not r3_raw` ∧ `not r7`; `COILING`, which also needs
-  > `svi_state`; and `REVERSAL_*`, which needs a `reversal_candidate` with `rev_count >= 1`. A warming
-  > `svi` breaks **two independent conjuncts at once** — `svi_state` is unusable *and* `fusion.py` sets
+  > **`svi_state in {TRENDING_LONG, DRIFT_LONG}`** ∧ `not r3_raw` ∧ `not r7`. `COILING` also needs
+  > `svi_state`. `REVERSAL_*` needs a `reversal_candidate` with `rev_count >= 1`. A warming
+  > `svi` breaks **two independent conjuncts at once**, because `svi_state` is unusable *and* `fusion.py` sets
   > `agreement=WARMING`, so `COHERENT` is unreachable. **With `svi` degraded, only REVERSAL_\* is
   > reachable at all.**
   >
@@ -955,15 +955,15 @@ are separate ungated LLM call sites.
   >
   > ⚠ **Correction to my own first pass, kept because the trap is reusable.** I first bucketed by a
   > *usable-dimension count* that folded `svi`+`cumulative_delta` into one vote (the same fold `fusion.py`
-  > does), and got a flat 1.0 / 3.3 / 2.9 % across 3 / 4 / 5 dimensions — which reads as "completing the
+  > does), and got a flat 1.0 / 3.3 / 2.9 % across 3 / 4 / 5 dimensions, which reads as "completing the
   > panel buys nothing" and would have **refuted M1 outright**. It was an artifact: that fold scores the
   > flow pair complete when only `cumulative_delta` is usable, which is precisely the case the regime
   > selector rejects. **The aggregate hid the one specialist that matters.** Isolating `svi` inverts the
-  > conclusion. A metric borrowed from a downstream stage is not neutral — it inherits that stage's blind
+  > conclusion. A metric borrowed from a downstream stage is not neutral, because it inherits that stage's blind
   > spot.
   >
   > **4. So the operator's 2026-07-25 ruling ("fix `svi` warmup first") was right, arm 2 is already built,
-  > and M1's remaining blocker is the DEPLOY — not more code.** Expected lift, measured over 14 days of
+  > and M1's remaining blocker is the DEPLOY, not more code.** Expected lift, measured over 14 days of
   > `svi_metrics` by re-running the shipped `_SVI_STALL_SECONDS = 1800` gate offline:
   > | | usable now | recovered by 1800s | new usable | still stale | `buckets<20` |
   > |---|---|---|---|---|---|
@@ -973,38 +973,38 @@ are separate ungated LLM call sites.
   >
   > 🔑 **ES barely moves, and that is the arm-1 story quantified: 94 % of ES cycles fail on
   > `buckets_completed < 20`, the feed-instability arm.** Deploying `b83a56b` should restore GC and NQ
-  > SVI; **ES stays starved until the ES/NQ feed-stability work lands**, so do not expect three products
+  > SVI. **ES stays starved until the ES/NQ feed-stability work lands**, so do not expect three products
   > to recover together.
   >
-  > ❗ **`svi` usable is necessary, not sufficient — 6.0 % is still not a working signal.** The residual
+  > ❗ **`svi` usable is necessary, not sufficient, and 6.0 % is still not a working signal.** The residual
   > constraint is the six-way `wait_class` OR (`:603-639`: R1/R2/R3/R4/R6/R8, any one forces BALANCE) plus
-  > the depth of the CONTINUATION conjunction. **Do not treat the deploy as closing M1**; re-measure this
+  > the depth of the CONTINUATION conjunction. **Do not treat the deploy as closing M1**, and re-measure this
   > same table after `b83a56b` is live and decide then whether the rule set is next.
-  `arm-2 SHIPPED (b83a56b) — BLOCKED ON DEPLOY, not code · arm-1 routed to ES/NQ feed-stability · options no_call CLOSED, not a defect (D107) · re-measure the svi_ok table post-deploy`
-- **M2 — Inventory every LLM call site**, decide per site: mech equivalent, template-rendered text, or
+  `arm-2 SHIPPED (b83a56b), BLOCKED ON DEPLOY, not code · arm-1 routed to ES/NQ feed-stability · options no_call CLOSED, not a defect (D107) · re-measure the svi_ok table post-deploy`
+- **M2, inventory every LLM call site**, and decide per site: mech equivalent, template-rendered text, or
   removal (micro, veto, specialists, brief prose, news).
 
-  **Live prod config measured 2026-07-25** — read from all three running containers
-  (`booksmart-booksmart-1` / `-es-1` / `-nq-1`; values identical across products):
+  **Live prod config measured 2026-07-25**, read from all three running containers
+  (`booksmart-booksmart-1` / `-es-1` / `-nq-1`, with values identical across products):
   | Leg | Provider / model | Fallback chain | Status |
   |---|---|---|---|
-  | **Specialists** | `deepseek` / `deepseek-v4-flash` | `nvidia/nemotron-3-super-120b-a12b:free@openrouter`, `deepseek/deepseek-v4-flash:free@openrouter` | ✅ **working — on FREE models** |
+  | **Specialists** | `deepseek` / `deepseek-v4-flash` | `nvidia/nemotron-3-super-120b-a12b:free@openrouter`, `deepseek/deepseek-v4-flash:free@openrouter` | ✅ **working, on FREE models** |
   | **Micro** (signal text) | `deepseek` / `deepseek-v4-pro` | `qwen3.7-plus@alibaba` | ❓ funding unknown |
   | **Veto** | `deepseek` / `deepseek-v4-pro` | **none** | ❌ raises once DeepSeek 402s |
-  | Brief / News | `<unset>` → `config.py` defaults | `<unset>` | — |
+  | Brief / News | `<unset>` → `config.py` defaults | `<unset>` | none |
 
   `AI_BRIEF_MODE=mech_shadow` on all three.
 
   🔑 **The briefs are readable today because of FREE OpenRouter models, not paid DeepSeek.** GC logs show
   the exact path: `402` → `Insufficient Balance` → `fallback` → `nemotron-3-super-120b-a12b:free`. So the
-  specialist prose **costs nothing** — templating the one-liners (M3) is prudent (free tiers get
+  specialist prose **costs nothing**. Templating the one-liners (M3) is prudent (free tiers get
   rate-limited, deprecated, silently degraded) but is **not a spend problem and does not gate M4**.
 
   ⚠ **Note the asymmetry when sequencing M4:** the leg that still works is the one feeding the *readable*
-  half of the brief; the legs that are dead are the ones in the *emission* path.
+  half of the brief, and the legs that are dead are the ones in the *emission* path.
 
-  **Deletion candidate ranking — veto is strongest.** `orchestrator.py:1429`: *"the veto still mutated
-  confidence above and the signal still emits as today"* — it mutates confidence, it does **not** gate
+  **Deletion candidate ranking. The veto is strongest.** `orchestrator.py:1429`: *"the veto still mutated
+  confidence above and the signal still emits as today"*. It mutates confidence, it does **not** gate
   emission, and under `enforce` the tier is already code-owned. Confirm against
   `_decide_emission_safely` during M2 before deleting. `not-started`
 - **M3 — ~~Decide~~ IMPLEMENT the prose question** — ✅ **DECIDED 2026-07-25: option A**, template-render
@@ -1032,10 +1032,10 @@ are separate ungated LLM call sites.
      to line up, but asserting an unguaranteed mechanism is the false confidence the ruling warns about.
   The `:846` docstring ("No prose beyond these constants") was a **known lie** and is now true; it says so.
   `DONE (build complete, undeployed)`
-- **M4 — Execute the switch** *(ABSORBED M0 on 2026-07-25 — now the ONLY route to LLM-free emission)* —
-  flip `AI_BRIEF_MODE=mech`, disable/remove the specialist + veto LLM legs, strip DeepSeek fallback chains.
+- **M4, execute the switch** *(ABSORBED M0 on 2026-07-25, now the ONLY route to LLM-free emission)*.
+  Flip `AI_BRIEF_MODE=mech`, disable/remove the specialist + veto LLM legs, strip DeepSeek fallback chains.
   > 🛑 **The scope M0 handed over: micro must stop being the source of the candidate signal.**
-  > `orchestrator.py:1352` does `signal = self._parse_signal_response(response_text, ctx)` — the candidate
+  > `orchestrator.py:1352` does `signal = self._parse_signal_response(response_text, ctx)`, so the candidate
   > is *parsed out of micro's LLM text*. Until the mech directive produces the candidate instead, an LLM
   > failure necessarily kills the signal, and no try/except anywhere can change that. This is the single
   > largest piece of M4 and it was previously invisible because it hid behind M0's "just decouple prose"
@@ -1043,15 +1043,15 @@ are separate ungated LLM call sites.
   > DeepSeek/Alibaba onto working free OpenRouter models (2026-07-25).
   > ⚠ **Do not remove the specialist leg before M3's one-liner templates exist.** The specialists are the
   > only source of `## KEY EVIDENCE` content (M3 table). Deleting them first collapses every brief to
-  > `insufficient evidence (…)` × 5 — structurally readable, informationally empty, which is the
+  > `insufficient evidence (…)` × 5, structurally readable and informationally empty, which is the
   > *option B* outcome the operator explicitly rejected. **Order: M3 templates → then remove specialists.**
-  `blocked` on M1 + M2 + M3-implementation (M3 is *decided*; its templating work is not done)
-- **M5 — Fix the baseline `PIPELINE_ERROR` rate** — 07-20/07-21 show 23%/13% *before* the balance died: a
-  relaunch-era defect independent of the LLM. **Do M0b first** — without the persisted exception message
-  this is source-archaeology; with it, it is a `select`. `blocked` on M0b
-- **M6 — Correct the "DeepSeek / AI model" labels in the UI** — signals carry `ai_model: deepseek-v4-pro`
+  `blocked` on M1 + M2 + M3-implementation (M3 is *decided*, but its templating work is not done)
+- **M5, fix the baseline `PIPELINE_ERROR` rate.** 07-20/07-21 show 23%/13% *before* the balance died: a
+  relaunch-era defect independent of the LLM. **Do M0b first.** Without the persisted exception message
+  this is source-archaeology, and with it, it is a `select`. `blocked` on M0b
+- **M6, correct the "DeepSeek / AI model" labels in the UI.** Signals carry `ai_model: deepseek-v4-pro`
   while the decision is mechanical. `blocked` on M4
-- **⚠ Consequence to accept** — `mech_shadow` gates brain retirement on a ≥5-session mech-vs-brain diff
+- **⚠ Consequence to accept.** `mech_shadow` gates brain retirement on a ≥5-session mech-vs-brain diff
   checkpoint, which can never accumulate with the brain unfunded. Going to `mech` **consciously skips the
   designed gate**. Suggested substitute: a one-off comparison over the 07-20 → 07-22 overlap.
   `not-started`
