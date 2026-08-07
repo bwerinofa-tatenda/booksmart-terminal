@@ -1087,25 +1087,25 @@ frontend SPECIALISTS tab.**
 Left: migration adding `instrument` to the 3 tables + writer stamping + `product_stamped=True` domains.
 `not-started`
 
-**2. `daily_bars` is empty (0 rows)** — ⚠ **May already be fixed; re-check before building anything.**
+**2. `daily_bars` is empty (0 rows).** ⚠ **It may already be fixed, so re-check before you build anything.**
 ✅ Corrections: the table is **`public.daily_bars`**, not `booksmart_data.daily_bars` (the original SQL
-would error). A writer **does** exist — `BackfillOrchestrator.maintain_daily_bars()`
-(`backfill/orchestrator.py:264-313`, called `main.py:3253` once per process start) — so "nothing writes
-rows" was false; its Rithmic daily replay returns nothing for quarterly futures (logged
-`backfill.daily_bars_summary rows=0 status=empty`; limitation documented in-code at
+would error). A writer **does** exist, which is `BackfillOrchestrator.maintain_daily_bars()`
+(`backfill/orchestrator.py:264-313`, called `main.py:3253` once per process start). So "nothing writes
+rows" was false. Its Rithmic daily replay returns nothing for quarterly futures (logged
+`backfill.daily_bars_summary rows=0 status=empty`, with the limitation documented in-code at
 `history_api.py:1062-1064`). Two aggravators remain: the call sits inside a blanket
-`except Exception: logger.exception(...)`, and it was a **regression, not never-built** — `168265c`
+`except Exception: logger.exception(...)`, and it was a **regression, not never-built**, per `168265c`
 live-verified "97 real dailies" once.
 > ✅ **Root cause of the Δ% dash was a DEPLOYMENT GAP.** Commit `168265c` (the minute-bar daily fallback,
 > `history_api.py:1083-1216`) is on `main` but **not an ancestor of `symbol-agnostic`** (verified via
-> `git merge-base --is-ancestor`) — the deployed backend never had it. **Third instance of the same
-> branch-divergence bug** (with B05/B19). Shipped by the 07-25 merge; verified present in the running
-> container, and `public.minute_bars` holds 122–137 trading days per product (GCQ6 122, ESU6 137,
+> `git merge-base --is-ancestor`), so the deployed backend never had it. **Third instance of the same
+> branch-divergence bug** (with B05/B19). The 07-25 merge shipped it, and the running container
+> carries it. `public.minute_bars` holds 122 to 137 trading days per product (GCQ6 122, ESU6 137,
 > NQU6 135, current to 07-24), so the aggregation has ample input.
 
 Blocks the product-tile Δ% (`ProductProvider.tsx:94-95`) and the chart's 1D history pages
 (`features/chart/aggregate.ts`). Left: **re-check the tiles on the redeployed stack first.** Only if Δ%
-still dashes is backend work needed — and then it is "root-cause the empty replay", not "write a writer".
+still dashes is backend work needed, and then it is "root-cause the empty replay", not "write a writer".
 `not-started`
 
 **3. GCV6 roll contamination — purge** — ✅ ~~STILL OPEN~~ **DONE 2026-07-25 — 1,561,209 rows purged,
@@ -1131,7 +1131,7 @@ The pre-purge counts and traps are retained below as the record of what was remo
 `trades` stops at **12:45** — the moment the interim override was applied. Contamination is **historical
 residue, not ongoing**. Durable guard = the roll fix below. `not-started`
 
-**4. Volume profile — NOT restart-safe (supersedes "GC writer stale/malformed")** — ✅ **STILL OPEN, and
+**4. Volume profile: NOT restart-safe (supersedes "GC writer stale/malformed").** ✅ **STILL OPEN, and
 inverted from the original claim.** Measured VP range vs the true session range from `public.trades`:
 
 | day | instrument | buckets | VP range | real range | **covered** |
@@ -1144,13 +1144,13 @@ inverted from the original claim.** Measured VP range vs the true session range 
 
 GC is **exact** (its extremes fell at 03:22 and 05:55, so this is not a late-day coincidence). ES/NQ are
 **truncated**: their stored 07-23 highs/lows match the **15:00 UTC** trade window to the tick
-(ES 7411.75/7458.25; NQ 28432.5/28782.0) — both began accumulating mid-session and lost the morning.
+(ES 7411.75/7458.25, NQ 28432.5/28782.0). Both began accumulating mid-session and lost the morning.
 > **REAL ROOT CAUSE:** `price_buckets` and `_session_high/_session_low` are populated *only* by live
 > `on_trade()` (`indicators/volume_profile/tracker.py:79-88`) and cleared by `reset_session()` (149-164).
-> `seed_bar()` (90-133) — the only method that could rebuild from historical bars — has **zero call
+> `seed_bar()` (90-133), the only method that could rebuild from historical bars, has **zero call
 > sites** in `src/booksmart` (tests only). So **any mid-session restart silently truncates that product's
 > profile, and the snapshot carries no partial/complete marker**: a 30-minute profile is
-> indistinguishable from a full session. This also explains the original 07-20 GC observation — GC had
+> indistinguishable from a full session. This also explains the original 07-20 GC observation. GC had
 > restarted. It is not GC-specific and it is not "the writer is broken".
 
 Left: call `seed_bar()` on startup to rehydrate from `minute_bars`, **or** stamp coverage (first-trade
@@ -1177,7 +1177,7 @@ ESU6/GCQ6/NQU6). The residual is a **frontend display choice** — moved to Fron
 > 2. **`signal_id` is NULL in 100% of 4,567 rows** — column exists, never populated. Matches bug-register
 >    **S08**; uninvestigated.
 
-**7. `first_seen_at` on the liquidity key-level wire** — ✅ **STILL OPEN — and it is NOT a "pre-existing
+**7. `first_seen_at` on the liquidity key-level wire.** ✅ **STILL OPEN, and it is NOT a "pre-existing
 flag".** Zero hits in `src/booksmart` and **zero matches in the entire git history**. The key-level model
 (`core/models.py:126-146`), history projection (`history_api.py:332-349`) and live serializer
 (`websocket/serializers.py:272-278`) all lack it, so it is never emitted. Only near-match is the unrelated
@@ -1185,17 +1185,17 @@ news field `first_seen_by`. Frontend documents the gap and approximates client-s
 (`frontend/src/features/chart/overlays/data.ts:109-113`). **This is an unimplemented feature, not a
 dormant switch.**
 ⚠ **Second blocker:** `RECORDER_MBP_ENABLED=false` and `public.mbp_snapshots` holds only 2,045 rows from
-a single 46-minute window on 2026-07-08 (GC-only, never any ES/NQ row) — so the **order-count data the
+a single 46-minute window on 2026-07-08 (GC-only, never any ES/NQ row), so the **order-count data the
 frontend's line thickness/brightness needs has no live source at all**. `first_seen_at` alone will not
 unblock that surface. `not-started`
 
-**8. Signal-quality backend sprint (queued seed)** — ⚠ **D80 audit: this is FOUR items compressed into
+**8. Signal-quality backend sprint (queued seed).** ⚠ **D80 audit: this is FOUR items compressed into
 one line**, the same shape as the drawing-tools oversight, and it is the backend counterpart of it
 (`bug-register-2026-07-24.md:901-902`). Enumerated so none can be silently dropped:
-  1. **Exhaustion-at-session-extreme reversal signal** — new detector.
-  2. **Generalize the July-8 early-flip** — currently a one-off; make it a rule.
-  3. **WATCH/MUTE-conjunction + confirm-window review** — rule review, not a detector.
-  4. **Latency instrumentation** — measurement, and the only one of the four that is not gated on
+  1. **Exhaustion-at-session-extreme reversal signal**: a new detector.
+  2. **Generalize the July-8 early-flip**: it is a one-off today, so make it a rule.
+  3. **WATCH/MUTE-conjunction + confirm-window review**: a rule review, not a detector.
+  4. **Latency instrumentation**: a measurement, and the only one of the four that is not gated on
      signal semantics.
 
 Unlike drawing tools this line does at least name its own preconditions, so it is a legitimate seed
