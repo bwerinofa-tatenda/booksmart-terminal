@@ -21,7 +21,7 @@
 >   range, not volume.
 > - `findings/forward-paths-baseline-2026-08-04.md`: **`research.forward_paths` (214,462 rows) now
 >   exists in the production DB, in its own `research` schema, safe to drop.** Random-entry baseline
->   at 1R: **40–43% win**, first-touch resolved. That is the bar every Part 7 scenario must beat.
+>   at 1R: **40-43% win**, first-touch resolved. That is the bar every Part 7 scenario must beat.
 >
 > **Claims registered 2026-08-04:** C-053 (noise band), **C-054** (opportunity by hour. The claim
 > that overturns v1's dead-time verdict), **C-055** (the random-entry baseline; closes the register's
@@ -29,11 +29,11 @@
 > `MEASURED. NOT ESTABLISHED` because it is gross of costs).
 >
 > **ALL FOUR RUNNABLE STUDIES ARE DONE (2026-08-04, after the operator ran `wsl --shutdown`).**
-> Claims **C-057 – C-061** registered. Parts 3, 5 and 8 updated in place.
+> Claims **C-057 to C-061** registered. Parts 3, 5 and 8 updated in place.
 > 1. ~~Markers vs the baseline~~ **DONE. NULL** (C-058). Pre-registered first. Gold +2.6/+2.9pp
 >    against a cluster-robust ±10.7/±9.5. **The deciding fact was clustering**: 347 gold events span
 >    **23 days**, 311 of 346 consecutive pairs inside one 3h window. The pre-registered power table
->    was optimistic by 2× because it used raw event counts. ES/NQ lost 82–89% and 41–56% of events
+>    was optimistic by 2× because it used raw event counts. ES/NQ lost 82-89% and 41-56% of events
 >    to the complete-window filter and could never have answered.
 > 2. ~~Partial-at-1R vs all-out~~ **DONE** (C-059). Difference **−0.006R ± 0.004**: and **scaling
 >    out RAISES variance in every cell**, which corrects §8.7's stated rationale.
@@ -253,8 +253,8 @@ All ten chapters exist. `README.md` is the index.
 
 | Artifact | Notes |
 |---|---|
-| `chapters/archive-v1/00`–`09` | All ten drafted. **Written directly in the main thread**, not by agents: the `manual-author` agents died on the session limit. **These are the first-draft files, now archived and banner-marked.** |
-| `claims-register.md` | **80 claims (C-001…C-080)**, format spec, classes assigned. The gate. C-021/C-022 demoted; C-042–C-052 added by the first review; **C-062–C-080 added by the second**, covering the borrowed frameworks, the operator journal layer and the v2 rewrite's own doctrine. |
+| `chapters/archive-v1/00`-`09` | All ten drafted. **Written directly in the main thread**, not by agents: the `manual-author` agents died on the session limit. **These are the first-draft files, now archived and banner-marked.** |
+| `claims-register.md` | **80 claims (C-001…C-080)**, format spec, classes assigned. The gate. C-021/C-022 demoted; C-042-C-052 added by the first review; **C-062-C-080 added by the second**, covering the borrowed frameworks, the operator journal layer and the v2 rewrite's own doctrine. |
 | `reviews/doctrine-review-2026-08-04.md` | The first adversarial review, five reviewers consolidated. **Applied in full: see below.** |
 | `reviews/v2-eleven-chapter-review-2026-08-05.md` | **The v2 review gate.** Seven reviewers plus a two-model council. 21 findings, all applied. Records what was deliberately **not** applied. |
 | `findings/timing-study-2026-08-04.md` | Measured: 143d ES, 141d NQ, 127d GC, three controls, the nulls. |
@@ -340,15 +340,15 @@ Then the three later documents: user manual, risk management manual, business pl
 
 1. **The killzone boxes are wrong, and the fix is not what I first said.** I initially recommended
    re-anchoring the Pine script to exchange time; the measurement overturned that (ET-anchored puts
-   ASIA1 entirely inside the CME halt). Both readings are poor: only 3–4 of 14 zones select volume
+   ASIA1 entirely inside the CME halt). Both readings are poor: only 3-4 of 14 zones select volume
    at all. **Replace the windows with the measured ones rather than re-anchoring the old ones.**
 
 2. **The significance multipliers were inverted.** NY2 carries the system's highest weight (1.5×)
    and measures **0.37× on ES**. Its stated justification is wrong by ~3 hours and propagated into
    the user guide as "plan your highest-conviction trades around NY2."
 
-3. **Three claims died, one is unmeasurable.** London 40–45% of volume is **WRONG** (9.7% on ES -
-   an FX convention applied to index futures). Friday ATR 60–80% is **not supported** (92% ES).
+3. **Three claims died, one is unmeasurable.** London 40-45% of volume is **WRONG** (9.7% on ES -
+   an FX convention applied to index futures). Friday ATR 60-80% is **not supported** (92% ES).
    Weekday volume is **confounded** and cannot be settled without complete bars.
 
 4. **The open-trap question is deliberately left open.** ES 58.4%, NQ 55.7%, both intervals include
@@ -378,11 +378,11 @@ Then the three later documents: user manual, risk management manual, business pl
 - **Bars are END-labelled**: a bar stamped `m` covers clock minute `m−1`. Verified against the
   18:00 ET session resume (first bar present is 18:01). This invalidated a first pass at the
   reversal test.
-- **History coverage is only 24–45% of clock minutes and rises with activity.** Any metric
+- **History coverage is only 24-45% of clock minutes and rises with activity.** Any metric
   normalised by clock duration is biased; normalise per present bar.
 - Use `source='history'` only. Live bars carry the ES/NQ tick-feed outages, which are
   clock-correlated and would manufacture fake time-of-day structure.
-- Timezone control: the CME halt (17:00–18:00 ET) must show as a volume hole. It does. Re-run after
+- Timezone control: the CME halt (17:00-18:00 ET) must show as a volume hole. It does. Re-run after
   any change to clock handling.
 - **Never use `2>/dev/null` on a `docker inspect` verification.** It cost a claim's provenance this
   session: an empty grep and a dead engine look identical.
