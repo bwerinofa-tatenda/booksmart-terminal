@@ -247,12 +247,22 @@ leaves more trades unfinished, and the shortest of them finishes only 57% of tra
 three hours. But there is no horizon at which this works and no sign of one just outside the window.
 
 **One thing was not excluded, and it is recorded here once rather than sold to you.** Buying below
-the previous day's area of business, as opposed to selling above it, holds at about **eleven points
-better than the coin flip** at two and three hours, and it is the most persistent number the whole
-exercise produced. It still covers zero, though only just. It also sits on the side that a falling
-market flatters, and the sample was a falling market. **Treat it as a question somebody should test
-properly, decided in advance, and not as something to trade.** The difference between those two is
-the whole reason the rest of this section reads the way it does.
+the previous day's area of business, as opposed to selling above it, held at about **eleven points
+better than the coin flip** at two and three hours, and it was the most persistent number the whole
+exercise produced. It still covered zero, though only just. It also sits on the side that a falling
+market flatters, and the sample was a falling market.
+
+**On 8 August that number stopped being one number.** An area of business can be drawn in more than
+one way, and this manual's way is not the classic one. A later study tried all four drawings on the
+same sessions. The most defensible one turns eleven points better than the coin flip into about
+**six points worse**. Every drawing still covers zero, so none of them is a finding. **The result
+follows the drawing of the level rather than the market.** That is worse news for the idea than a
+plain null.
+
+**Treat it as a question somebody should test properly, decided in advance, and not as something to
+trade.** That question now exists in writing, fixed in advance, and it needs data that does not
+exist yet. The difference between a locked question and a number to trade is the whole reason the
+rest of this section reads the way it does.
 
 **Both of those are close relatives of cards in Part 7**, and in both cases the apparent finding was
 the day underneath. That is the strongest reason to treat Part 7 as recognition rather than as a set
