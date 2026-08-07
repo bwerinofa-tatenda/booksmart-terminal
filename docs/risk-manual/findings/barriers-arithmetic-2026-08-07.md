@@ -118,15 +118,23 @@ fourth and the fifth trade.
 
 Anchor the first trade to the **maximum** limit, and keep the ladder for everything after it.
 
-| headroom you want, in losing first trades | first trade risks | as a share of the daily limit |
+| headroom you want, in losing trades | each trade risks | as a share of the daily limit |
 |---|---|---|
 | 12 | 0.83% | 16.7% |
 | 15 | 0.67% | 13.3% |
-| **20** | **0.50%** | **10.0%** |
-| 30 | 0.33% | 6.7% |
+| 20 | 0.50% | 10.0% |
+| **30** | **0.33%** | **6.7%** |
 
-**The rule becomes: first trade of the day risks remaining MLL headroom divided by twenty. Every
-trade after it risks half of the remaining daily budget.**
+**The rule becomes: each trade risks remaining MLL headroom divided by thirty, and the day stops
+after three of them.**
+
+> **Corrected 2026-08-07, before any chapter used it.** The first version of this section said
+> "divided by twenty" and then "every trade after it risks half of the remaining daily budget". The
+> second half carried the ladder across from the rule this document rejects, and it is incoherent
+> against the firm's daily limit. Half of the remaining 4.5 percent is 2.25 percent, which is over
+> four times the first trade. **The replacement is a flat day of three trades**, which is what the
+> simulation actually modelled. See RM-020. The anchor moved from twenty losses of headroom to
+> thirty for a separate reason, given in RM-004. Divided by twenty remains the ceiling.
 
 Three properties, none of which the original rule had.
 
@@ -138,9 +146,10 @@ as the hard part. This rule makes the step down automatic and removes the trigge
 increases headroom. The rule then grows size as the cushion grows. That is the risk ramp, and the
 arithmetic produces it rather than the manual adding it.
 
-**It reaches the same number three independent ways.** Twenty losses of headroom gives 0.50 percent.
-The simulation in `sizing-simulation-2026-08-07.md` peaks at 0.33 to 0.50 percent. The toy model in
-the operator's own source document peaked at 0.50 percent. None of the three uses the others.
+**It reaches the same band three independent ways.** Headroom divided by twenty gives 0.50 percent
+and divided by thirty gives 0.33. The simulation in `sizing-simulation-2026-08-07.md` peaks at 0.33
+to 0.50 percent. The toy model in the operator's own source document peaked at 0.50 percent and
+recommended 0.25 to 0.50. None of the three uses the others.
 
 ---
 

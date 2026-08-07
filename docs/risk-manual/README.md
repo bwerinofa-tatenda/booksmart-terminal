@@ -25,8 +25,12 @@ account terms are in chapter 01 and you must check yours against them before you
 > know. A prop account supplies exactly those circumstances. Once the two limits and the target are
 > known, the fraction stops being a matter of taste and becomes arithmetic.
 >
-> **The answer is 0.33 to 0.50 percent of the account per trade, and three independent routes reach
-> it.** Chapter 04 shows all three.
+> **The answer is 0.33 percent of the account per trade.** Three independent routes reach the band
+> 0.33 to 0.50, and the rule sits at the bottom of it. Chapter 04 shows all three routes and says
+> why the bottom.
+>
+> Three trades a day at that size is **one percent**. That is your day. The firm will let you lose
+> five.
 
 ---
 
@@ -39,7 +43,7 @@ account terms are in chapter 01 and you must check yours against them before you
 | 02 | One unit for every vehicle | R. Why a gold CFD lot and a gold futures contract are the same thing |
 | 03 | The stop is a measurement, not a preference | Where the stop goes, and why a fixed pip stop drifts |
 | 04 | **Position size** | The fraction, computed three ways. **The most important chapter here** |
-| 05 | The daily stop that actually binds | The limit you set, because the firm's permits ruin |
+| 05 | The daily stop that actually binds | One percent a day, three trades. And when you commit it |
 | 06 | Losing runs, and what is normal | How long a bad run gets before it means anything |
 | 07 | The risk ramp | A static floor makes profit a permanent cushion. Use it |
 | 08 | Emotional risk | The desk rules, and the arithmetic that closes a day |
@@ -51,7 +55,7 @@ account terms are in chapter 01 and you must check yours against them before you
 
 | | Why |
 |---|---|
-| **Chapter 04** | 0.33 to 0.50 percent. And the reason a rule anchored on the daily limit bets more at a more generous firm |
+| **Chapter 04** | 0.33 percent per trade. And the reason a rule anchored on the daily limit bets more at a more generous firm |
 | **Chapter 01** | Your account is checked on **equity, on touch**. A trade that wins can still end the account |
 | **Chapter 05** | Below 5.26 percent down, obeying the firm's daily limit exactly can still lose you the account |
 
@@ -77,8 +81,11 @@ account terms are in chapter 01 and you must check yours against them before you
   maximum loss is twice the daily loss, that is always about one maximally bad day (RM-007).
 - **"Risk half the daily limit" bets more at a more generous firm**: 1.5 percent at a 3 percent
   limit, 2.5 percent at 5 percent, 4 percent at 8 percent (RM-008).
-- **A day is mathematically unrecoverable after about the second loss** under any sensible step-down
-  ladder: 3.6 winning trades to reach flat, then 8.4, then 18.0 (RM-009).
+- **A day is mathematically unrecoverable after about the second loss** under the step-down ladder in
+  the operator's original rule: 3.6 winning trades to reach flat, then 8.4, then 18.0 (RM-009). This
+  manual does not carry that ladder forward. Chapter 05 says what replaces it.
+- **At 0.33 percent, 31 consecutive losses reach the floor**, and an ordinary bad run of six costs
+  1.96 percent (RM-024). The account does not die by attrition at this size.
 - **A fixed pip stop is a floating risk decision.** The same 120-pip gold stop was 47 percent of a
   typical bar in March and 119 percent in July (RM-011).
 
@@ -86,6 +93,7 @@ account terms are in chapter 01 and you must check yours against them before you
 
 - 0.33 to 0.50 percent maximises the **worst** outcome across a plausible skill range (RM-004). The
   40 percent floor of that range already assumes an edge, because breakeven here is 37.5 percent.
+  The rule takes the bottom of the band, because 0.33 never scores below 0.50 at either deadline.
 - **A check on equity rather than on closed trades costs 0.5 points at 0.50 percent risk and 24.1
   points at 2.50 percent** (RM-005). Small size is nearly immune to it. Large size is not.
 - Too small fails by running out of days, too large fails by breach, and the two failures do not
@@ -99,8 +107,8 @@ account terms are in chapter 01 and you must check yours against them before you
 
 - **It does not give you an edge, and it cannot.** Risk management applied to a method that loses
   money makes it lose more slowly. That is the whole of what it does.
-- **It does not measure overnight.** Every excursion figure is regular hours. The book is far thinner
-  overnight (C-060), so overshoot is very likely worse and nobody measured it.
+- **It does not measure overnight.** Every excursion figure is regular hours. C-060 measured a much
+  thinner book overnight on ES, so gold overshoot is very likely worse. Nobody measured that.
 - **It does not measure slippage.** Nothing can, here. See C-057.
 - **It cannot tell you your win rate.** That is why chapter 04 sweeps it instead of assuming it.
 - **It is not investment advice**, and nobody involved is licensed to give any.

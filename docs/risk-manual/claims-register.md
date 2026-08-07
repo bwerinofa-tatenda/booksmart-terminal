@@ -2,7 +2,8 @@
 
 **The gate. Nothing enters a chapter without an entry here.**
 
-Opened 2026-08-07. IDs run `R-nnn`. Claims imported from the trader manual keep their `C-nnn` IDs
+Opened 2026-08-07. IDs run `RM-nnn`, because `R` alone is this manual's unit of risk. Claims
+imported from the trader manual keep their `C-nnn` IDs
 and are listed in the import table at the bottom rather than restated.
 
 ---
@@ -53,6 +54,9 @@ and NQ. Gold's worst winner reached 0.991.
 **Class:** TESTED
 **Source:** `findings/adverse-excursion-2026-08-07.md`, query `findings/harness/mae.sql`
 **Sample:** GC 628 winners over 86 days, ES 169 over 27, NQ 183 over 30
+**Control:** trade-weighted long win rates reproduce `research.day_base` exactly on ES (44.0) and GC
+(45.5). NQ reads 45.5 against 43.96, and one extra trading day explains all of it. See the findings
+document
 **Testable:** YES, re-runnable from the recorded query
 **Notes:** Construction bounds these values below 1.0, because a first-touch winner never touched
 the stop. The bound is arithmetic. The distribution inside it is the finding. **Pre-registered at
@@ -72,8 +76,8 @@ overshoot was **3.05** stops beyond the stop, a total draw of 4.05.
 purpose.** An equity snapshot inside the resolving minute can read any price in that bar. **It is NOT slippage.** A stop order triggers at the stop and fills at the next available
 price. Price reaching the bar low does not mean you filled there. Overshoot is an **upper bound** on
 slippage. C-057 records slippage as permanently unmeasurable from fills and that remains true.
-**Regular hours only.** C-060 shows the book is far thinner overnight, so overnight overshoot is very
-likely worse and is not measured. Pre-registered at 0.05 to 0.15 median, which held. The
+**Regular hours only.** C-060 measured a much thinner overnight book on **ES** and measured nothing
+on gold, so the extension to gold is an inference. Nobody measured overnight overshoot. Pre-registered at 0.05 to 0.15 median, which held. The
 pre-registration also said a p95 above 0.5 would surprise, and **ES reached 0.697**.
 
 ### RM-003
@@ -97,7 +101,7 @@ travelled.
 ### RM-004
 **Claim:** Simulated over both evaluation phases, one band maximises the **worst** pass probability
 across a 40 to 50 percent win-rate range. That band is **0.33 to 0.50 percent** per trade, at about
-73 percent. 0.25 percent gives 64.5, 1.00 percent gives 53.8, 1.50 percent gives 40.0 and 2.50
+73 percent. **This manual sets the rule at the bottom of the band, 0.33 percent.** 0.25 percent gives 64.5, 1.00 percent gives 53.8, 1.50 percent gives 40.0 and 2.50
 percent gives **17.5**.
 **Class:** SIMULATED
 **Source:** `findings/sizing-simulation-2026-08-07.md`, script `findings/harness/sizing_sim.py`
@@ -110,6 +114,11 @@ simulation, the arithmetic in RM-010, and the toy model in the operator's own so
 band is stated as the choice that **needs no win-rate estimate**, which is the only decision a
 trader can make on day one. **The 40 percent floor of the sweep is itself an assumed edge**, because
 breakeven at a 1.67R payoff is 37.5 percent. RM-019 tests the deadline and the band survives it.
+**Why the bottom of the band and not the top.** 0.33 percent weakly dominates 0.50 across both
+tested deadlines, at 73.4 against 72.4 and 86.9 against 74.0. It never scores lower. Every stated
+limit of the simulation points the same way, which is that the real numbers are worse than the
+table, and worse means more breaches. Chapter 00's ratchet rule then forbids reading this table as a
+reason to size up. 0.50 percent is the ceiling, not the rule.
 
 ### RM-005
 **Claim:** A check on **equity** rather than on closed trades costs pass probability. It costs 0.0
@@ -188,17 +197,104 @@ it keeps trading a day that arithmetic already closed, and that chase produces t
 fifth trade.
 
 ### RM-010
-**Claim:** The first trade of the day risks **remaining MLL headroom divided by twenty**. On a fresh
-5 and 10 account that is 0.50 percent, or 10 percent of the daily limit. Every trade after it risks
-half the remaining daily budget.
+**Claim:** Size anchors to the **maximum** limit, not the daily one. Remaining MLL headroom divided
+by thirty gives **0.33 percent** on a fresh 5 and 10 account, which is 6.7 percent of the daily
+limit. Divided by twenty it gives 0.50 percent, which this manual treats as a ceiling.
 **Class:** ARITHMETIC
 **Source:** as RM-007
-**Notes:** Three properties the original rule lacked. **It corrects itself.** Headroom shrinks after
+**Notes:** Two properties the original rule lacked. **It corrects itself.** Headroom shrinks after
 losses, so size shrinks with it. That makes Part 9.3's deliberate step down automatic and removes
 the trigger question that the section names as the hard part. **It scales correctly after profit.**
 A static maximum limit means banked profit permanently increases headroom. The arithmetic therefore
 produces the risk ramp rather than the manual adding it. **It also agrees with RM-004**, reached
 independently.
+**CORRECTED 2026-08-07, before any chapter used it.** The first version added "every trade after it
+risks half the remaining daily budget", which carried the ladder across from the rule this manual
+rejects. That is incoherent against the firm's daily limit. Half of the remaining 4.5 percent is
+2.25 percent, which is over four times the first trade. **RM-020 replaces the second half of the
+rule** with the day the simulation actually modelled.
+
+### RM-020
+**Claim:** The daily stop is **three trades of 1R**, which is 0.99 percent of the balance. The firm's
+5 percent limit is 15.2R, so the trader stops at 20 percent of the firm's line.
+**Class:** ARITHMETIC, over the simulation's own parameters
+**Source:** `findings/harness/sizing_sim.py`, the `MAXTRADES` constant and the `budget` clamp
+**Notes:** **This is not a new choice. It is the trade count RM-004 assumed**, so chapter 04's number
+is only true inside it. In the script `budget` clamps each trade against the firm's daily room, and
+at 0.50 percent risk that clamp never binds. The modelled day is therefore a flat 3R and not a
+ladder. A reader who takes 0.50 percent from chapter 04 and then trades six times a day is not
+running the tested rule. **The ladder in RM-009 stays as a true statement about the operator's
+original rule, and this manual does not carry it forward as the operating rule.**
+
+### RM-021
+**Claim:** A trader commits R when he **opens** a position. A winning trade does not refund it.
+**Class:** REASONED, from RM-014
+**Source:** this manual
+**Notes:** The account reads equity on touch, so a winner that first went 0.9R against the trader
+put 0.9R of draw on the day. A count of closed losses misses that draw completely. **Worked case: one
+closed loss of 1R, then a winner that drew 0.9R first. The book shows plus 0.67R and the day's worst
+equity was minus 1.9R.** This is REASONED and it carries no number of its own. RM-001 supplies the
+measured draw distribution that makes it bite.
+
+### RM-022
+**Claim:** One open position at a time.
+**Class:** REASONED, from RM-014 and C-093
+**Source:** this manual
+**Notes:** Equity reads the sum of open positions, so two correlated positions are one position in
+double size. Part 9.4 measured ES and NQ resolving the same way 80 percent of the time, which is the
+evidence. The rule is stated for the account rather than for correlation, because the account adds
+the reason Part 9.4 does not have.
+
+### RM-023
+**Claim:** The one deliberate step is **downward**, to 0.17 percent. Its trigger is the crossover at
+5.26 percent down, and the way back is the crossover.
+**Class:** REASONED, from RM-007 and RM-008
+**Source:** this manual
+**Notes:** Part 9.3 asks for a trigger, a reduced fraction and a way back, and refuses to supply the
+numbers. This completes that section. **The trigger is not arbitrary.** It is the point where the
+firm's daily limit stops protecting the account. A 3 percent trigger would fire on ordinary weather.
+RM-024 prices a run of six losses at 1.96 percent and a run of ten at 3.25. **The step-down size is
+not arbitrary either.** RM-019 measured 0.17 percent as the size the model prefers when time is not
+scarce, and a trader who has just stepped down is no longer in a hurry. Once funded the floor is far away, so
+Part 9.3's peak-based measurement becomes the live trigger at the same 5 percent.
+
+### RM-024
+**Claim:** At 0.33 percent per trade, a run of 6 losses costs 1.96 percent and a run of 10 costs 3.25
+percent. **31 consecutive losses leave the account at 90.26, and the 32nd breaches.** At a balance
+of 120 the runway is 87 losses.
+**Class:** ARITHMETIC, over the run lengths in C-094
+**Source:** compounding at 0.9967 per loss against a static floor
+**Notes:** **The account does not die by attrition at this size.** The ordinary bad run costs 1.96
+percent and the crossover sits at 5.26. So the account dies from one instant, one rule break, or one
+operational failure. C-094 also records that same-day trades correlate and that real runs run longer
+than the arithmetic says, and that correction runs against the reader.
+
+### RM-025
+**Claim:** Under the flat three-trade day, a payoff of 1.67R closes the day after the **second**
+loss. Two losses need 1.20 winning trades to reach flat and one trade remains, so one win reaches
+minus 0.33R. A full-loss day costs 0.99 percent, and **eleven consecutive full-loss days reach the
+floor**.
+**Class:** ARITHMETIC, over RM-020 and the assumed payoff
+**Source:** this manual, chapter 05
+**Notes:** **This is the flat-day form of RM-009 and it fails for a different reason.** RM-009's day
+closes because the ladder shrinks the size. This day closes because the trade budget runs out. Both
+land on the second loss, which is why the manual can print one number. **The payoff is assumed, not
+measured.** At a payoff above 2.0R the second-loss row reopens, so the claim is only as good as the
+operator's 200-pip against 120-pip example. The manual states the rule as "the day is decided" and
+explicitly does **not** tell the reader to skip the third trade, because that would be a size change
+driven by the two trades before it.
+
+### RM-026
+**Claim:** The daily stop is the smaller of 3R and **one fifth of remaining MLL headroom**. At a
+fresh 25,000 account the cap is 500 and three trades cost 247, so it does not bind. At 23,500 the
+cap is 200 and three trades cost 233, so it binds.
+**Class:** ARITHMETIC, over RM-007
+**Source:** `findings/barriers-arithmetic-2026-08-07.md`, the headroom table in section 1
+**Notes:** **A trader who obeys this cannot breach the maximum limit**, because the day can never
+consume more than a fifth of what stands between him and the floor. The firm's own daily rule lacks
+that property past the crossover, which is RM-007. The choice of a fifth rather than a third or a
+quarter is **not derived**. It is the most conservative row of the headroom table and it is the row
+that never binds on a healthy account, so it costs nothing until it is needed.
 
 ### RM-011
 **Claim:** A fixed 120-pip gold stop was 47 percent of a typical 30-minute bar in March 2026 and 119

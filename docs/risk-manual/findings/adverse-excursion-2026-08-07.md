@@ -31,11 +31,17 @@ The anchor set is identical to `research.day_base`, so the two are directly comp
 The query measures excursion from the minute bars, over the window from entry to the resolving bar
 inclusive. For a long the adverse price is the lowest low. For a short it is the highest high.
 
-**The sanity gate passed.** Pooled long win rates come back ES 44.0 and GC 45.5, matching the
-register to the decimal. NQ returns 45.5 against an expected 44.0. **Nobody explained that gap, and
-this document records it rather than smoothing it.** NQ carries 402 trades over 30 days, the
-smallest cell here. The register's figure is day-weighted and this one pools trades directly.
-Nobody confirmed either difference as the cause.
+**The sanity gate passed on all three products.** Compare trade-weighted rates against
+trade-weighted rates. `research.day_base` gives ES 44.01, GC 45.54 and NQ 43.96. This study gives ES
+44.0, GC 45.5 and NQ 45.5. ES and GC match exactly.
+
+**The NQ gap is explained and it is not a defect.** `research.day_base` ends on 2026-07-30 for NQ
+and on 2026-08-04 for the other two. This study runs to 2026-08-04 on all three. That one extra day
+carried 13 NQ resolutions, and **12 of the 13 won**. So 171 wins in 389 becomes 183 in 402, which is
+45.52 percent. The whole gap is one strong trending day in the newer table.
+
+Note the day-weighted figures, because a reader who compares against the wrong one will see a gap
+that is not there. Day-weighted, the same table gives ES 47.87, GC 46.00 and NQ 50.40.
 
 **Sample:** GC 1,379 trades over 86 days. ES 384 over 27 days. NQ 402 over 30 days. Gold carries the
 study and the two index products give supporting evidence.
@@ -156,13 +162,16 @@ rule derived from a median survives that. Only a small enough absolute size does
 
 ## Limits of this measurement, stated
 
-- **Regular hours only.** Overnight overshoot is not measured and C-060 shows the book is far
-  thinner then, so overnight overshoot is very likely worse. **Not measured and it matters.**
+- **Regular hours only.** Nobody measured overnight overshoot. C-060 measured that the size resting
+  at the best price on **ES** falls by about four fifths overnight. It measured nothing on gold, so
+  the extension to gold is an inference from a thinner book and not a measurement. The direction is
+  not in doubt and the size of it is. **Not measured and it matters.**
 - **Minute bars, so the intra-minute path is invisible.** The true trough is worse than the bar low
   only if the bar low is wrong. It cannot be better.
 - **Barriers are symmetric and fixed at the C-053 floor.** A trader using a wider stop gets a
   different distribution, and this study does not say how it scales.
 - **No event filter.** Scheduled releases are inside the sample. That is deliberate, because they
   are inside a trading life too, but it means the tail includes them.
-- **Nobody explained NQ's 1.5-point win-rate gap against the register**, so NQ figures here carry
-  less weight than gold's.
+- **NQ and ES carry small samples**, at 402 and 384 trades. Gold carries the study at 1,379.
+- **NQ's win rate is sensitive to one day.** A single session moved it by 1.5 points, which is what
+  a 402-trade sample does. Read the NQ column as direction, not as a figure.
