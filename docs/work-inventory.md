@@ -7,7 +7,7 @@
 Both are now redirect stubs. **Defects** live separately in `docs/bug-register-2026-07-24.md`.
 This document is *planned work*, not a bug list. Read from BOTH the frontend and backend sessions.
 
-> 👉 **Starting work? Go to [▶ EXECUTION ORDER](#-execution-order-set-2026-07-25--start-here).** It
+> 👉 **Starting work? Go to [▶ EXECUTION ORDER](#-execution-order-set-2026-07-25-start-here).** It
 > sequences **both** this inventory and the bug register into 9 phases, and it is the only place the
 > cross-document ordering exists. Gate 0 is fully ruled, and nothing is waiting on the operator. *(2026-07-26 close-out: the operative waits are the D53/#80 ratification and S25/S17's external Rithmic answer, which the Phase 4 note records.)*
 
@@ -376,20 +376,20 @@ Audit history folded in:
 
 ---
 
-## ▶ EXECUTION ORDER (set 2026-07-25 — start here)
+## ▶ EXECUTION ORDER (set 2026-07-25, start here)
 
 Covers **both** this inventory and `bug-register-2026-07-24.md`, and since 2026-08-06 also
 `docs/tape-svi-sprint-2026-08-06.md` (**Phase 10**) and `docs/ui-polish-sprint-2026-08-06.md`
-(**Phase 11**). Gate 0 is fully ruled; nothing below waits on an operator decision. **Phase 10
+(**Phase 11**). Gate 0 is fully ruled, and nothing below waits on an operator decision. **Phase 10
 does**: T14 is three infrastructure decisions the 2026-08-06 ruling never named. **Phase 11 does
 not**: its three open questions were ruled the same day (D173, D174, D175), and it is the only phase
 that neither gates nor is gated by anything, so it is the one to reach for in a gap.
 
 > 🔄 **PROGRESS as of 2026-07-26 (commit `0439b34`).**
-> **Phase 0 ✅ COMPLETE** (all three). **Phase 1 ✅ CLOSED** — M0b shipped; M0 was **folded into M4** by
+> **Phase 0 ✅ COMPLETE** (all three). **Phase 1 ✅ CLOSED**, M0b shipped, and M0 was **folded into M4** by
 > operator ruling rather than built, because the veto raise happens *before* the mechanical decision
 > exists and the decision consumes LLM-derived inputs, so there was nothing to "degrade to".
-> **Phase 4** — S22/S23/S24/S27 ✅ done; **BOTH remaining items are now BLOCKED (2026-07-26), neither on design**: **S05 Phase 2** is planned and ready but gated on the held deploy (`news_items` is 0 rows because the deployed build still carries the pre-S41 US-only filter — D49), and **S25/S17** is gated on an external answer from Rithmic on the concurrent HISTORY_PLANT session budget (D50). Phase 4 cannot advance without an operator action. **Update 2026-07-26 EOD: the held deploy EXECUTED** — S05 Phase 2's deploy gate is cleared (S41 filter live; watch `news_items` fill from the Sunday reopen); S25/S17 still waits on Rithmic (D50), which is external — the “operator action” clause above is retired. **Phase 6** — the GCV6 purge
+> **Phase 4**: S22/S23/S24/S27 ✅ done. **BOTH remaining items are now BLOCKED (2026-07-26), neither on design**: **S05 Phase 2** is planned and ready but gated on the held deploy (`news_items` is 0 rows because the deployed build still carries the pre-S41 US-only filter, D49), and **S25/S17** is gated on an external answer from Rithmic on the concurrent HISTORY_PLANT session budget (D50). Phase 4 cannot advance without an operator action. **Update 2026-07-26 EOD: the held deploy EXECUTED**. S05 Phase 2's deploy gate is cleared (S41 filter live, so watch `news_items` fill from the Sunday reopen). S25/S17 still waits on Rithmic (D50), which is external, so the “operator action” clause above is retired. **Phase 6**: the GCV6 purge
 > is ✅ **done**, so Phase 6 is now the S12 NOT NULL follow-up, VP restart-safety and `first_seen_at`,
 > and it **no longer contains a council-gated item**.
 > **Phase 2, 3, 5, 7, 8 unchanged and untouched.** Phase 3 (**M1**) is still the highest-value item.
@@ -398,39 +398,39 @@ that neither gates nor is gated by anything, so it is the one to reach for in a 
 > (task #75) and the **S42 band ruling** (task #81). B22 (Phase 3) additionally **awaits your ruling**.
 >
 > ⚠ **Nothing since `344afd5` is deployed.** Re-measured 2026-07-26 against the running image (built
-> 2026-07-25 07:57:09Z): **0 commits queued — the full set DEPLOYED 2026-07-26** (`3a40eda`..`b34d79a` pushed and live via `deploy.ps1 -Force`, `CADDY_DOMAIN=localhost`, `:sha-dirty` image carrying the intentional GC contract pin). The queued set had been 13 (`3a40eda`..`ea28080`) — 9 runtime, 2 test-only, 2 docs —
-> differing in **13 source files**. "Done" below means committed; several are unobservable until the
+> 2026-07-25 07:57:09Z): **0 commits queued, and the full set DEPLOYED 2026-07-26** (`3a40eda`..`b34d79a` pushed and live via `deploy.ps1 -Force`, `CADDY_DOMAIN=localhost`, `:sha-dirty` image carrying the intentional GC contract pin). The queued set had been 13 (`3a40eda`..`ea28080`), which was 9 runtime, 2 test-only and 2 docs,
+> differing in **13 source files**. "Done" below means committed, and several are unobservable until the
 > rebuild. Method: md5 every `.py` in `/app/src` against the working tree (`/app/src` is *not* a bind
 > mount, so this compares the image, not the host). The command lives in **`docs/deploy-notes.md`**,
 > which `scripts/deploy.ps1` now prints automatically at every deploy.
 >
-> ✅ **M0b is NOT queued — it is already live** (`signals/attempts.py` is byte-identical image-vs-HEAD).
+> ✅ **M0b is NOT queued. It is already live** (`signals/attempts.py` is byte-identical image-vs-HEAD).
 > All 1,038 `PIPELINE_ERROR` rows still read `error_message IS NULL` because the last attempt of any
 > kind was 2026-07-24 20:52 UTC, eleven hours *before* that image was built. They predate the fix. M0b
-> has never been exercised, and the next session is its first real test — not a redeploy.
+> has never been exercised, and the next session is its first real test, not a redeploy.
 
-> ⚠ **FRAMING CORRECTION — "M0 restores signals" is optimistic.** Measured over the last 4 days:
+> ⚠ **FRAMING CORRECTION: "M0 restores signals" is optimistic.** Measured over the last 4 days:
 > `PIPELINE_ERROR`/RuntimeError **683**, `NO_SIGNAL` (gates fired) **~630**, `EMITTED` **5** (last
 > 2026-07-22 04:02). Cycles that did *not* error were **already** returning `NO_SIGNAL`. M0 converts 683
-> aborts into 683 real decisions — but with M1's stuck verdict (`dimensions_aligned: 0`, ~95%
+> aborts into 683 real decisions, but with M1's stuck verdict (`dimensions_aligned: 0`, ~95%
 > stand-aside) most become `NO_SIGNAL` anyway.
 > **M0 restores the PIPELINE. M1 restores the SIGNAL. Do not declare victory after M0.**
 
-### Phase 0 — before Sunday's open · cheap, unblocks judgement
+### Phase 0: before Sunday's open · cheap, unblocks judgement
 | # | Item | Why now | Effort |
 |---|---|---|---|
 | 1 | ✅ **DONE 2026-07-25 — all three providers probed live.** | **Alibaba/Qwen is FUNDED AND ALIVE** (`qwen3.7-plus` → HTTP 200, replied "pong"), so micro is not dead and Phase 1 does not grow a third item. **OpenRouter alive** (free nemotron → HTTP 200). **DeepSeek is CONFIRMED DEAD — HTTP 402 "Insufficient Balance."** Since `deepseek` is the *primary* provider for **specialists, micro AND veto**, every primary call is currently failing and the whole stack is running on fallbacks. Probed from inside `booksmart-booksmart-1` using the app's own env, so no key ever left the container. ⚠ **Follow-up queued (see D10):** micro's fallback is currently free-nemotron-only; qwen is funded and higher quality, and micro *creates the signal text* — restore qwen as micro's FIRST fallback with nemotron behind it. | XS |
-| 2 | **S28 — JWT in cleartext in Caddy access logs** | Suppress the `Sec-Websocket-Protocol` header from error logging. *Honest severity: localhost / single-user / self-signed, so cheap-and-correct, not an emergency.* | XS |
-| 3 | **S23 — `system_metrics` numeric overflow** | Every insert has failed every ~30 s, unaffected by restart; root cause of S14. | S |
+| 2 | **S28: JWT in cleartext in Caddy access logs** | Suppress the `Sec-Websocket-Protocol` header from error logging. *Honest severity: localhost / single-user / self-signed, so cheap-and-correct, not an emergency.* | XS |
+| 3 | **S23: `system_metrics` numeric overflow** | Every insert has failed every ~30 s, unaffected by restart. It is the root cause of S14. | S |
 
-### Phase 1 — THIS WEEKEND, market closed · the emission path
-🕐 Last attempt 2026-07-24 20:52 UTC; futures reopen **Sunday 18:00 ET**. The only window where a mistake
+### Phase 1: THIS WEEKEND, market closed · the emission path
+🕐 Last attempt 2026-07-24 20:52 UTC. Futures reopen **Sunday 18:00 ET**. The only window where a mistake
 on the live path is free. It does not recur until next weekend.
 
 | # | Item | Note | Gate |
 |---|---|---|---|
-| 4 | **M0b — persist the exception message** | **BEFORE M0.** Migration 0023 + **two** write sites. Makes the next failure diagnosable instead of archaeology. Lower risk than M0 — the right warm-up. | `xhigh` + `opus-phase-reviewer` |
-| 5 | **M0 — make the veto call total** | Confirm `None` is valid downstream through `veto_downgrade_reason` before wrapping. | `xhigh` + `opus-phase-reviewer` |
+| 4 | **M0b: persist the exception message** | **BEFORE M0.** Migration 0023 + **two** write sites. Makes the next failure diagnosable instead of archaeology. It carries lower risk than M0, so it is the right warm-up. | `xhigh` + `opus-phase-reviewer` |
+| 5 | **M0: make the veto call total** | Confirm `None` is valid downstream through `veto_downgrade_reason` before wrapping. | `xhigh` + `opus-phase-reviewer` |
 
 Both require a container rebuild + deploy **from C: with `.env.prod`** (see header banner).
 
@@ -447,46 +447,46 @@ came out of it. Details in D94–D96.
 | 9 | **B15 — UOA fully dark** | ✅ **CLOSED (already).** UI half fixed `3a40eda` — confirmed live, the `uoa` history domain served 30× in 24 h; Telegram half is **WONTFIX** per the register header. Data was never dark: `uoa_alerts` ES 6,731 / GC 2,170 / NQ 1,828, newest **today 16:30**. |
 | 10 | **B02/S03 — ES/NQ "market closed"** | ❌ **B02 REFUTED (D95)** — not killzones; ES/NQ carry `extra_breaks=((16:15,16:30) ET)` and the sweep ran at **16:27 ET**, so they were genuinely closed. GC has no such break. ❌ **S03 re-rooted (D96)** — not downstream of B02; it was S31's gap + ES/NQ availability. → **#111** (ES/NQ 4.4 h outage, 502s) and **#112** (UX ruling on the break banner). |
 
-### Phase 3 — the actual blocker (alone, deliberately)
+### Phase 3: the actual blocker (alone, deliberately)
 | # | Item | Why it stands alone |
 |---|---|---|
-| 11 | **M1 — starved mechanical verdict** | Macro reports `dimensions_aligned: 0` where micro finds 2 on the same record. Simultaneously why briefs are useless, why signals will not emit after M0, and a hard blocker for M4. **Highest-value work on this list.** ✅ **B22 folded in here 2026-07-26 (D53)** — it is not a separate item and not a `fusion.py` defect; every downstream fix for it has now been measured to be either a no-op or a much larger change that disarms the `runtime.py` ↔ `fusion.py` warmup invariant. M1 is the only route. |
+| 11 | **M1: starved mechanical verdict** | Macro reports `dimensions_aligned: 0` where micro finds 2 on the same record. Simultaneously why briefs are useless, why signals will not emit after M0, and a hard blocker for M4. **Highest-value work on this list.** ✅ **B22 folded in here 2026-07-26 (D53)**, so it is not a separate item and not a `fusion.py` defect. Every downstream fix for it has now been measured to be either a no-op or a much larger change that disarms the `runtime.py` ↔ `fusion.py` warmup invariant. M1 is the only route. |
 
-### Phase 4 — stop flying blind
-**S22** (watchdog permanently latched — the outage alarm is useless *and* spams every 10 min) · **S24**
-(options queue dropping 2000 snapshots) · **S27 + S05** (calendar 429, `news_items` empty — the whole
+### Phase 4: stop flying blind
+**S22** (watchdog permanently latched, so the outage alarm is useless *and* spams every 10 min) · **S24**
+(options queue dropping 2000 snapshots) · **S27 + S05** (calendar 429, and `news_items` empty, so the whole
 news surface is dead) · **S25 / S17** (history-plant contention).
 
-### Phase 5 — finish the mech switch
-**M2** (largely done — the measured config table is in M2 now) → ~~**M3 build**~~ ✅ **DONE 2026-07-26**
-(26 templated KEY EVIDENCE sentences; see the Backend M3 entry for the four implementation notes) →
-**M4** (flip + remove legs, ⚠ **specialists LAST** — M3 was the gate on that, and it is now clear) →
-**M6** (labels) → **M5** (baseline error rate; needs M0b's data).
+### Phase 5: finish the mech switch
+**M2** (largely done, and the measured config table is in M2 now) → ~~**M3 build**~~ ✅ **DONE 2026-07-26**
+(26 templated KEY EVIDENCE sentences, and the Backend M3 entry carries the four implementation notes) →
+**M4** (flip + remove legs, ⚠ **specialists LAST**, because M3 was the gate on that and it is now clear) →
+**M6** (labels) → **M5** (baseline error rate, which needs M0b's data).
 
-> ✅ **STATUS 2026-08-05 — the code half of this phase is CLOSED.** The mech sprint ran Phases 4a/4b/5/6
+> ✅ **STATUS 2026-08-05: the code half of this phase is CLOSED.** The mech sprint ran Phases 4a/4b/5/6
 > (`305dc6e` `7140633` `f01074f` `6172343`) and then a two-model council review whose findings are all
 > fixed in six further commits (`44bfda9` `09459fd` `0d430fe` `94385ea` `621416b` `133ead7`). Suite 5164
 > passed / 27 skipped. Every autonomous decision is logged D1 to D33 in `docs/mech-sprint-decision-log.md`.
 >
 > The D21 switches are now **set** (2026-08-05): `AI_BRIEF_MODE=mech` and the two mech flags in
 > `.env.prod`, `AI_SPECIALIST_ENABLED="false"` on all three services in `docker-compose.yml`. Note the
-> last one was **never in `.env.prod`**; it is a per-service `environment:` entry that overrides
+> last one was **never in `.env.prod`**. It is a per-service `environment:` entry that overrides
 > `env_file:`, and it is the single flag that can cause a full outage.
 >
 > ⚠ **What is NOT closed:** the measurement. D15 retired the LLM by *switch, not deletion*, and Phase 6's
 > own gate is a live LLM-vs-mechanical parity reading that has never been taken because nothing from the
 > sprint has ever run. Do not read "code complete" as "the mechanical path is validated". Migration 0028
-> must land with the image; `scripts/deploy.ps1:544` enforces that ordering, and a raw `compose up -d`
+> must land with the image. `scripts/deploy.ps1:544` enforces that ordering, and a raw `compose up -d`
 > bypasses it.
 
-### Phase 6 — irreversible data ops
+### Phase 6: irreversible data ops
 ~~**GCV6 purge (~1.56 M rows)** — the one item on this list that earns the **two-model council gate**~~ ✅ **DONE 2026-07-25, council-gated, re-verified 0 rows 2026-07-26 (see Backend §3)** ·
 staging `instrument` column (S12) · VP restart-safety · `first_seen_at` on the key-level wire.
 
-### Phase 7 — frontend
-⚠ **This line was a bare backlog list and it was wrong in both directions — audited against source
-2026-07-27 (D80), and the phase has never formally been entered.** Half of what it listed had already
-shipped under a U-number; one confirmed bug it never listed at all. Corrected state:
+### Phase 7: frontend
+⚠ **This line was a bare backlog list and it was wrong in both directions. The audit against source
+ran 2026-07-27 (D80), and the phase has never formally been entered.** Half of what it listed had already
+shipped under a U-number, and one confirmed bug it never listed at all. Corrected state:
 
 | Was listed | Measured now |
 |---|---|
@@ -496,12 +496,12 @@ shipped under a U-number; one confirmed bug it never listed at all. Corrected st
 | **B09** blank Events page | ✅ **FIXED.** `TapePage.tsx:106` runs the history pager unconditionally and merges it into the LIVE body. |
 | **B10/B11** filters do not persist | ✅ **FIXED 2026-07-27 (D82)** — persisted per-product `store/eventFilters.ts` (`bs.eventFilters.v1`) + carried in the server `ui.v1` blob. |
 | — *(never listed)* | ✅ **B12 stale key-level DIST — FIXED 2026-07-27 (D81)**, and it was tracked NOWHERE in this document before the audit. `buildKeyLevels` now derives DIST from the live price, correcting the sort and the NEAREST LVL chip with it. |
-| chart drawing tools | ❌ **`not-started` and still un-specced** — see the build item. |
+| chart drawing tools | ❌ **`not-started` and still un-specced**. See the build item. |
 
-Remaining Phase 7 work is therefore: **drawing tools (spec first)** — and nothing else. Session Ranges
+Remaining Phase 7 work is therefore **drawing tools (spec first)**, and nothing else. Session Ranges
 is **closed**, and **PRIOR SESSION CVD** (found 2026-07-27) is ✅ **FIXED the same day (D85)**.
 
-### Phase 8 — deferred
+### Phase 8: deferred
 GC roll durable fix · gateway failover · `RITHMIC_HISTORY_SINGLE_OWNER` · OIC removal · CBOE (GLD)
 backup · **S34** order-book depth (blocks B01, but enabling it carries storage cost worth deciding
 on its own).
@@ -535,14 +535,14 @@ carries `session` not `killzone`, and `killzone_cvd` survives as a frontend-v2 w
 | **D — dark branches** | 🔁 **STANDING, not a one-off.** Greening the suite (A/B/C) proves the tests *run*; it says nothing about whether they *observe* anything. `synthesize_directive` sat at 90% with **18 decision arms no test had ever entered**. Six spec-derived tests closed 12 of them (module 90% → 95%, `89d49aa`). Six remain, and five other functions score higher on complexity and have never been audited at all. | Two scripts landed 2026-07-26, both read-only, both survive a red suite: `scripts/analyze_complexity.py` ranks functions by **own** cyclomatic complexity (nested defs charged to themselves — this is what `radon` gets wrong, and it is why `main` reads 515 there but 130 here), then `scripts/report_dark_branches.py <module> <tests> --function <name>` prints the arms with no coverage, with source. Named next targets are in that script's docstring. |
 
 ⚠ **Do not bin whole files where failures are a minority.** `options/test_uoa_signals.py` has 45 test
-functions and 8 failures — deleting it silently drops 37 passing tests. Same trap as #10 below.
+functions and 8 failures, so deleting it silently drops 37 passing tests. Same trap as #10 below.
 ✅ **Re-baselined.** Full run at `7efa4f3` is green, so the stale node-ID baseline file is retired as a
 regression detector. Any future red is a real regression, not drift.
-⚠ **Bucket D has one hard rule.** Assertions come from the build sheet, never from the implementation —
-one of the six mech-directive tests failed on first run and the *sheet* said the test was wrong, not the
+⚠ **Bucket D has one hard rule.** Assertions come from the build sheet, never from the implementation.
+One of the six mech-directive tests failed on first run and the *sheet* said the test was wrong, not the
 code. Then mutate the branch and confirm the test fails: one of the six passed its mutant and had to be
 strengthened. A dark branch "covered" by a test that cannot fail is worse than one left dark, because it
-reads as done. **Do not turn this into a CI gate on a global number.** The original objection has expired — the
+reads as done. **Do not turn this into a CI gate on a global number.** The original objection has expired, because the
 suite IS green as of `7efa4f3`, so a threshold gate would no longer be bypassed on day one. The real
 objection has not: a global coverage number rises fastest by testing the easiest code, and bucket D
 exists precisely because 18 arms sat dark inside a module already scoring 90%. It is a work-queue
@@ -565,16 +565,16 @@ generator, run when touching a hot function.
 ### Phase 10: tape integrity, then SVI (added 2026-08-06, sprint doc `docs/tape-svi-sprint-2026-08-06.md`)
 Placed last in the map but **not last in priority**: T1 is a gate, and until it is answered every
 volume-anchored recalibration anywhere above is fitting to an input of unknown size. Full evidence,
-probes and the verbatim A/B/C/D tables live in the sprint doc; only the ordering is here.
+probes and the verbatim A/B/C/D tables live in the sprint doc, and only the ordering is here.
 
 | # | Item | Why here | Effort |
 |---|---|---|---|
 | **T1** | 🚧 **GATE, establish where 70 % of the tick tape is lost.** The `trades` stream carries GC 31.1 % / NQ 28.0 % / ES 25.0 % of what `minute_bars` reports for the same instrument and window (24 h measured). | Two independent producers of the same quantity disagree 4:1. **Gates T5 through T11**, and is the likely shared root with T2/T3. DB writer ruled out (`ingest_loss_events`: 357 lost rows in 24 h, 3 of them trades). Mechanism deliberately **not** guessed at. | L |
 | **T3** | **Ruling on the 150 s bridge heartbeat detection window** (`timeout_ms=150000`, 43 timeouts + 43 reconnects in one day). | Independent of root cause and the single highest-leverage change available on the chart-freeze symptom: it converts every drop into a multi-minute freeze regardless of why the drop happened. | S |
-| **T8** | **`ema_enabled`**. `signed_pressure_ema` is NULL on **100.0 %** of 1,503 buckets, all three products, 7 days. Defaults False; no template overrides it. | One line per template. The panel field is not low, it has never been computed. Independent of T1. | XS |
-| **T12** | **Three stale `SVIConfig.for_gold()` references** to a classmethod that does not exist. `prompt_builder.py:174` ships into **LLM prompt text**; `gc-default.yaml:30` cites `svi/config.py:110` in a 108-line file; `AGENTS.md` lists SVI as carrying it. Verify the other four `for_gold()` claims in the same pass. | Operator-flagged. The prompt-builder one reaches model input, not just a reader. Independent of T1. | S |
+| **T8** | **`ema_enabled`**. `signed_pressure_ema` is NULL on **100.0 %** of 1,503 buckets, all three products, 7 days. It defaults False, and no template overrides it. | One line per template. The panel field is not low, it has never been computed. Independent of T1. | XS |
+| **T12** | **Three stale `SVIConfig.for_gold()` references** to a classmethod that does not exist. `prompt_builder.py:174` ships into **LLM prompt text**, `gc-default.yaml:30` cites `svi/config.py:110` in a 108-line file, and `AGENTS.md` lists SVI as carrying it. Verify the other four `for_gold()` claims in the same pass. | Operator-flagged. The prompt-builder one reaches model input, not just a reader. Independent of T1. | S |
 | **T14** | **Rule on D1 / D2 / D3** (watchdog consecutive-failure window, `0xC000013A` scheduled task, NQ MARKET CLOSED). | The operator's 2026-08-06 ruling named **A, B and C only**. These three were never decided and are being carried explicitly rather than assumed either way. D3 changes what is seen daily. | XS (ruling) |
-| **T7** | **Recalibrate `bucket_volume` to received volume** (currently "0.43 % of ADV" against **exchange** ADV, so ~3.5× too large against the tape received; warm-up costs 4.6 to 6.3 h against a 1.3 to 1.6 h design intent). | ⛔ **After T1.** If the ~28 % received is a biased sample rather than a representative one, a smaller bucket makes a biased number more responsive, not more correct. | M |
+| **T7** | **Recalibrate `bucket_volume` to received volume** (currently "0.43 % of ADV" against **exchange** ADV, so ~3.5× too large against the tape received, and warm-up costs 4.6 to 6.3 h against a 1.3 to 1.6 h design intent). | ⛔ **After T1.** If the ~28 % received is a biased sample rather than a representative one, a smaller bucket makes a biased number more responsive, not more correct. | M |
 | **T9** | **Re-derive `regime_pressure_threshold`** (0.13, now beyond p95 of \|`signed_pressure_short`\| on all three: GC 0.110 / ES 0.085 / NQ 0.076). **TRENDING_LONG and TRENDING_SHORT fired ZERO times in 1,503 buckets.** Fix the now-false `SVIConfig` docstring in the same change. | After T1. Two of eight regimes are unreachable in practice. | S |
 | **T5** | **Seed yield lands under the warm-up gate**. ES got **5** buckets from 20,379 replayed trades, NQ **12** from 17,780, against a gate of 20. | After T1. Options: lengthen `seed_delta_hours`, or seed to a bucket target instead of a time window. | M |
 | **T6** | **Two seeds returned 0 trades outright** (08-06 05:23 and 08:07, all three products). | After T1, and **distinct from T5**: not underfill, total absence. Undiagnosed. | M |
@@ -584,9 +584,9 @@ probes and the verbatim A/B/C/D tables live in the sprint doc; only the ordering
 | **T4** | **Backfill login storm**. 441 history-plant logins in the 20 min after the 14:32 restart, each capable of evicting the live-bar session. | Self-inflicted and coupled to restarts, so every future restart re-triggers it. Same one-session-per-plant family as `history-plant-is-one-session`. | M |
 | **T13** | **`CADDY_DOMAIN` is in `.env.example` but not `.env.prod`.** | Latent trap: any future `docker compose up -d` with the caddy overlay fails on interpolation. It only worked this session because `docker start` skips compose interpolation entirely. | XS |
 | **T15** | **`booksmart-es` took SIGKILL 137 on shutdown**, having failed to exit within the 60 s grace. | Undiagnosed. Filed so it is not rediscovered. | ? |
-| **T17** | **COB card: seed the marker list from history.** Stacking/pulling rows are missing because `useFlowLive.ts:148` starts `markers` at `[]` and only fills from a live `LIQUIDITY_MARKER` subscription, with **no hydrate**. The producer is healthy (46,158 rows all-time; GC 34.6/hr, NQ 13.4/hr, ES 7.3/hr) and `normalize_liquidity_marker_history` (`history_api.py:351`) **already serves the right shape**. The same hook already seeds SVI this way (`:237`). | Clearest fix in the sprint: endpoint exists, pattern exists in the same file, producer is healthy. Arrival is bursty (median gap 0.0s, max **11.9h on ES**), so any reload inside a gap shows nothing. `CobModule.tsx:87` removes the block entirely rather than showing an empty state. Independent of T1. | S |
-| **T18** | **COB regime `UNKNOWN 0.00` is a warm-up gate, not a display bug.** The classifier (`dynamics.py:453-473`) is exhaustive and floors confidence at 0.1, so `0.00` is unreachable once it runs; the badge means an early return at `:413` needing `12000 // 4 = 3000` book frames. **All 45 recoveries in 48h landed at `sample_count` 3000-3040, fill 0.2507-0.2514**, no exceptions. Warm-up: ES 4.8 min at 10.43 frames/s, NQ 8.9 min, **GC 17.0 min at 2.95 frames/s**. Resets to UNKNOWN on every restart (five on 08-06). | ⛔ **After T1.** ES is already on design at 10.43/s against a designed 10/s and only GC is 3.4x slow, so the live question is whether GC's cadence is a tape symptom rather than a gate needing to move. **Same shape as T7/T11.** Two sub-items: instrument the reset so time-in-UNKNOWN is measurable at all (a reset writes no row today, so it cannot be quantified), then decide whether 3000 is right. | M |
-| **T16** | **ES/NQ per-specialist degrade detail.** | The one real product-coverage gap left from the earlier investigation; offered, never started. | S |
+| **T17** | **COB card: seed the marker list from history.** Stacking/pulling rows are missing because `useFlowLive.ts:148` starts `markers` at `[]` and only fills from a live `LIQUIDITY_MARKER` subscription, with **no hydrate**. The producer is healthy (46,158 rows all-time, at GC 34.6/hr, NQ 13.4/hr and ES 7.3/hr) and `normalize_liquidity_marker_history` (`history_api.py:351`) **already serves the right shape**. The same hook already seeds SVI this way (`:237`). | Clearest fix in the sprint: endpoint exists, pattern exists in the same file, producer is healthy. Arrival is bursty (median gap 0.0s, max **11.9h on ES**), so any reload inside a gap shows nothing. `CobModule.tsx:87` removes the block entirely rather than showing an empty state. Independent of T1. | S |
+| **T18** | **COB regime `UNKNOWN 0.00` is a warm-up gate, not a display bug.** The classifier (`dynamics.py:453-473`) is exhaustive and floors confidence at 0.1, so `0.00` is unreachable once it runs. The badge means an early return at `:413` needing `12000 // 4 = 3000` book frames. **All 45 recoveries in 48h landed at `sample_count` 3000-3040, fill 0.2507-0.2514**, no exceptions. Warm-up: ES 4.8 min at 10.43 frames/s, NQ 8.9 min, **GC 17.0 min at 2.95 frames/s**. Resets to UNKNOWN on every restart (five on 08-06). | ⛔ **After T1.** ES is already on design at 10.43/s against a designed 10/s and only GC is 3.4x slow, so the live question is whether GC's cadence is a tape symptom rather than a gate needing to move. **Same shape as T7/T11.** Two sub-items: instrument the reset so time-in-UNKNOWN is measurable at all (a reset writes no row today, so it cannot be quantified), then decide whether 3000 is right. | M |
+| **T16** | **ES/NQ per-specialist degrade detail.** | The one real product-coverage gap left from the earlier investigation. We offered it, and never started it. | S |
 
 **A/B/C are RULED** (operator, 2026-08-06: take the bolded option in each row of the sprint doc's
 tables). **A3 should NOT be built blind**: it is a workaround for a degrade whose root cause is now
@@ -599,20 +599,20 @@ Operator-reported from screenshots, described as "cosmetic (but not necessarily 
 here is gated by T1 and nothing here gates anything**, so this phase is a filler for any gap. Ordered
 cheapest-first deliberately: U4 and U2 are done in an afternoon and are visible immediately, while U1
 and U5 each need something that does not exist yet. Evidence and the refuted rival explanations are
-in the sprint doc; only the ordering is here.
+in the sprint doc, and only the ordering is here.
 
 | # | Item | Why here | Effort |
 |---|---|---|---|
 | **U4** | **Drop the status badge in the INVALIDATED column** (`SignalBoard.tsx:142-144`). | Provably lossless: `:277-280` buckets cards by the same `derivedStatus` the badge renders, so inside a column the badge can only repeat the header. **HIT is redundant on identical grounds and is deliberately NOT touched** (D176). ACTIVE+WAITING keeps its badge. Expect `SignalBoard.test.tsx` churn. | XS |
-| **U2** | **Cursor buttons are off-centre when selected.** `Seg.css:2` has no `display:flex`, so an SVG label sits on the text baseline; invisible until `:3` paints a box on `[aria-pressed="true"]`. | ✅ **The obvious answer was refuted by a control:** `ChartDrawTools.tsx:24-30` uses the same `Seg` with the same 12px icons and looks fine, because nothing was armed there. So this is not "icon Segs are broken", it is "the offset only shows once a button paints a box". ⚠️ `.seg` is a **P0 shared component**, so a CSS fix reaches every segmented control including the text ones. | S |
+| **U2** | **Cursor buttons are off-centre when selected.** `Seg.css:2` has no `display:flex`, so an SVG label sits on the text baseline. It stays invisible until `:3` paints a box on `[aria-pressed="true"]`. | ✅ **The obvious answer was refuted by a control:** `ChartDrawTools.tsx:24-30` uses the same `Seg` with the same 12px icons and looks fine, because nothing was armed there. So this is not "icon Segs are broken", it is "the offset only shows once a button paints a box". ⚠️ `.seg` is a **P0 shared component**, so a CSS fix reaches every segmented control including the text ones. | S |
 | **U3** | **Strip LIVE dot: adopt the TopBar design (7px + glow ring), keep the pulse, and centre it on the text** (D175). | One file, four pages (Flow, Tape, Options, Structure). ⚠️ **The centring cause is a HYPOTHESIS** (all-caps glyphs sit above the line-box centre, which contains descender space) **read from CSS and never confirmed in a browser**. `.live` is *already* `align-items:center`, so confirm the cause before nudging, or the fix is chosen by eye against an unknown. | S + 1 browser check |
-| **U5** | **Add a decision-source field to the signal card** (D173). Today `orchestrator.py:2027-2028` sets `ai_provider`/`ai_model` from `micro_result` unconditionally, so the tag names the brief author, never the decider. | 🚧 **Step 1 is a cheap CHECK that decides the cost:** if the mech/LLM winner is already inside the emission-decision JSON the card already parses (`SignalBoard.tsx:120-123`), this is a parser addition; if not, it is capture-at-emit + column + migration + serializer + store. **Not inspected yet.** Historical signals need a defined absent state either way. | S or M |
+| **U5** | **Add a decision-source field to the signal card** (D173). Today `orchestrator.py:2027-2028` sets `ai_provider`/`ai_model` from `micro_result` unconditionally, so the tag names the brief author, never the decider. | 🚧 **Step 1 is a cheap CHECK that decides the cost:** if the mech/LLM winner is already inside the emission-decision JSON the card already parses (`SignalBoard.tsx:120-123`), this is a parser addition. If not, it is capture-at-emit + column + migration + serializer + store. **Not inspected yet.** Historical signals need a defined absent state either way. | S or M |
 | **U1** | **Chart bottom control bar**, left to right `-  +  <  >  ↻`, replacing `#jumplive` and removing the zoom pair from the top toolbar (`ChartToolbar.tsx:94-101`). | Last because it needs the most new ground. **There is no pan API**: `ChartController` has `zoomBy`/`jumpToLive`/`scrollToTs` and no step-pan, and the buttons must emit through the same range-change path a drag does or `<` will stop at the loaded boundary instead of paging (`useChartHistory.test.tsx:224`). **Supersedes a locked plan item** (D174): amend `frontend-v2-sprint-plan.md:434` in the same change. Second DEV-only copy at `GoldenChartPage.tsx:71-75`. | M |
 
 ### Deliberately NOT scheduled yet
-- **S33** — seven tables empty after restart. Event-driven; a quiet Friday evening legitimately yields
+- **S33**: seven tables empty after restart. It is event-driven, and a quiet Friday evening legitimately yields
   zero. **Re-check warm before calling it broken.**
-- **S37** — thin VP history (30 rows all-time). A consequence of once-per-session-close persistence, not
+- **S37**: thin VP history (30 rows all-time). A consequence of once-per-session-close persistence, not
   a defect.
 
 ### The one thing that reorders this
