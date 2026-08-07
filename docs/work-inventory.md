@@ -1930,12 +1930,12 @@ Added 2026-07-25 after the operator flagged that `flow_analyst` and `buysell_pro
 
 ## Near-term gates & milestones
 
-- **Soak checkpoint (~Fri 07-24)** — the §3.5/C.3 mech-shadow soak decision gate. ⚠ **Now effectively
+- **Soak checkpoint (~Fri 07-24)**: the §3.5/C.3 mech-shadow soak decision gate. ⚠ **Now effectively
   void**: already likely-pushed on tick-feed uptime, and the mech-shadow comparison it depends on has had
   **no LLM leg since ~07-22** (DeepSeek 402). Re-scope against the full-mech switch rather than extending.
   `in-progress`
-- **Plan 3 mech-shadow checkpoint** — ≥5-session mechanical agreement gates *brain retirement*. ⚠
-  **Unreachable as designed** — the brain is unfunded, so agreement can never accumulate. Fold into the
+- **Plan 3 mech-shadow checkpoint**: ≥5-session mechanical agreement gates *brain retirement*. ⚠
+  **Unreachable as designed**, because the brain is unfunded and agreement can never accumulate. Fold into the
   full-mech switch's "consequence to accept". `blocked`
 - **Mech retirement evidence (RULED 2026-08-05, operator Option C).** Supersedes both entries above and
   supersedes D15's gate. The LLM is retired on **outcome** evidence, not on findings agreement:
@@ -1984,7 +1984,7 @@ truncated. See Backend §4.
 
 ---
 
-## Traps — read before acting on anything here
+## Traps: read before acting on anything here
 
 1. **Schema locations are not what the older docs assumed.** `booksmart_data.daily_bars` and `key_levels`
    **do not exist**. These live in `public`, not `booksmart_data`: `trades`, `daily_bars`,
@@ -1998,47 +1998,47 @@ truncated. See Backend §4.
 4. **Check which branch a fix is on before calling it deployed.** Three separate defects (B05, B19, and the
    `daily_bars` Δ% dash) were all "fixed on `main`, missing from the deployed `symbol-agnostic` build".
 5. **A narrow sweep understates contamination.** The work-order audit reported ~4,239 GCV6 rows because it
-   swept only the tables it was pointed at; the true figure is ~1.56 M, dominated by `bbo_quotes`.
+   swept only the tables it was pointed at. The true figure is ~1.56 M, dominated by `bbo_quotes`.
    Enumerate tables from `information_schema`, not from a doc.
-6. **The database outlives the code — a key column is not a registry.** `staging_specialist_findings`
+6. **The database outlives the code. A key column is not a registry.** `staging_specialist_findings`
    ranked `flow_analyst` at 100% degraded, and it was briefly recommended as the top M1 target. It is
    **retired**: zero references in `src/`, and its rows predate this repo (seeded 2026-07-10 from
    `booksmart_skeleton`). The DB is shared/carried over, so it holds rows written by code that no longer
    exists. Before ranking anything by a `*_key`/`component`/`instrument` column, confirm each value still
-   maps to live code — and check the row *dates* against the repo's own age. Same for the dead
+   maps to live code, and check the row *dates* against the repo's own age. Same for the dead
    `AI_FLOW_ANALYST_*` keys still sitting in `.env.prod`.
-7. **Docstrings in this codebase lie — check the data.** `mech_directive.py:846` states *"five templated
+7. **Docstrings in this codebase lie. Check the data.** `mech_directive.py:846` states *"five templated
    sections. No prose beyond these constants."* Twenty lines later, `:866` splices specialist **LLM** text
    into the digest. The claim was refuted by reading actual `digest_text` rows (non-breaking hyphens and
    varied sentence structure that no template produces), not by reading code comments. Sample the
    production data before believing a docstring about what something contains.
-8. **Container logs vanish on restart — persisted columns are the only durable record.** The 683
+8. **Container logs vanish on restart. Persisted columns are the only durable record.** The 683
    `PIPELINE_ERROR` rows could not be diagnosed because `error_class` stores the exception *class* and
-   drops the *message*; the matching logs rotated at the 22:11 UTC restart. When a failure's cause is not
-   in a column, that is a **defect** (M0b), not an inconvenience — and it will recur every restart.
+   drops the *message*. The matching logs rotated at the 22:11 UTC restart. When a failure's cause is not
+   in a column, that is a **defect** (M0b), not an inconvenience, and it will recur every restart.
 9. **A "verify first" note in a plan means the plan may be wrong.** M0's verify-first check *fired*: the
    error is raised **before** the mechanical decision, making the original M0 unimplementable. Run these
-   checks before implementing, not after — and when one fires, reshape the item rather than working
+   checks before implementing, not after. When one fires, reshape the item rather than working
    around it.
 10. **"Remove the card" ≠ "remove the data path".** The STRUCT Level-Reactions removal looked like it also
-   orphaned the `level_reactions` history seed — it does not. `level_reactions` has four consumers (chart
+   orphaned the `level_reactions` history seed. It does not. `level_reactions` has four consumers (chart
    overlays, events feed, reactions detail, the STRUCT card) and the seed additionally feeds **Key Levels'**
    `naked` flag. Before deleting any fetch/subscription that a removed component used, grep every consumer
    of the state it populates. This class of mistake regresses silently into plausible-looking wrong output,
    not into an error.
 11. **Three different SVI "warm-up" thresholds, and the one that gates the specialist is a hardcoded `20`.**
-   `ai/context_engine.py:455` reads `warmup_complete = buckets >= 20` as a **literal** — that is the gate that
+   `ai/context_engine.py:455` reads `warmup_complete = buckets >= 20` as a **literal**. That is the gate that
    defers the specialist and stamps `coverage_complete`. The other two are config-driven and mean different
    things: the tracker's `WARMING_UP` regime is gated on `directional_min_buckets` (5), while
    `warm_up_buckets` (20) only gates CHOPPY/TRENDING. `backfill/seeder.py:463` computes
    `warm_up_buckets * bucket_volume`, but the value is **inert**: `_compute_svi_cutoff` sums volume backwards
    (`ORDER BY ts DESC`) then takes the *earliest* qualifying row, so once the window holds the target at all
-   the earliest row of the window always qualifies — SVI is seeded from the whole `seed_delta_hours` window
+   the earliest row of the window always qualifies. SVI is seeded from the whole `seed_delta_hours` window
    regardless of the target (measured 2026-07-29: targets 5k / 10k / 20k all returned the same cutoff, the
-   window's first row). Net effect: tune `warm_up_buckets` in a template and **nothing observable moves** —
-   not the seed depth, not the specialist gate; only CHOPPY/TRENDING shift. The edit reads as inert, and the
-   natural next move is to conclude warm-up was never the problem and re-root the diagnosis elsewhere — the
+   window's first row). Net effect: tune `warm_up_buckets` in a template and **nothing observable moves**:
+   not the seed depth, and not the specialist gate. Only CHOPPY/TRENDING shift. The edit reads as inert, and the
+   natural next move is to conclude warm-up was never the problem and re-root the diagnosis elsewhere, which is the
    exact shape that cost #68/M1 three re-rootings. Never cite "the configured warm-up" without first
    establishing which of the three you are looking at. Same family as the #120 near-miss (runtime resolves
-   `nq-draft.yaml`; the fix landed in `nq-default.yaml` and was inert). The stale comment at
-   `context_engine.py:463-466` calling the branch a measured ES no-op predates `726f216` — do not trust it.
+   `nq-draft.yaml`, and the fix landed in `nq-default.yaml` and was inert). The stale comment at
+   `context_engine.py:463-466` calling the branch a measured ES no-op predates `726f216`, so do not trust it.
