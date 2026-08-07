@@ -1232,20 +1232,20 @@ becomes the question. `not-started`
   acceptance, report §7 item 3). It is on the live emission path, so it takes `xhigh` + phase review per routing. **SEQUENCING:**
   `construction.py` is owned by the in-flight S1-B workflow — do this AFTER the S1 B/C commits land.
 
-- **#146 — READY TO BUILD: value-area fade trigger, sprint 1 (spec §5 step 1)** — added 2026-07-30.
+- **#146 READY TO BUILD: value-area fade trigger, sprint 1 (spec §5 step 1).** Added 2026-07-30.
   All signal-lab rulings taken wholesale by the operator (sprint doc L12: R1/R2/R6/R7/R8/R9 + spec
-  Q1–Q8 closed; R3/R4/R5 struck). Build sheet: **`tasks/value-area-trigger-build-sheet.md`** —
+  Q1 to Q8 closed, and R3/R4/R5 struck). The build sheet is **`tasks/value-area-trigger-build-sheet.md`**,
   design authority `docs/value-area-trigger-spec.md` (note: gitignored, machine-local). Scope: raw
-  condition only, shadow, all three products; gate = A5 (menu non-empty vs the 0/2,688 baseline),
+  condition only, shadow, all three products, and gate = A5 (menu non-empty against the 0/2,688 baseline),
   which is also what makes the mech-switch construction shadow start measuring anything. Carries
   one design closure (D1, Q2(b) onset-stamp mechanism) ratified by sheet approval, and Phase 0
-  holds the R6 flip (`AI_VALUE_REJECT_ENABLED` on ES/NQ, force-recreate procedure, operator-timed —
+  holds the R6 flip (`AI_VALUE_REJECT_ENABLED` on ES/NQ, force-recreate procedure, operator-timed,
   verified mechanical under no-LLM). Queue behind it: S2 conditioner sweep, S3 R9(b) exploratory
   placement + Q8(b) ctx ATR (subsumes `51ce0ab`'s `_fill_mechanical_trade_plan` placeholder), S4
-  R8 doctrine caps. Cross-session: this build owns `construction.py`/`context_engine.py`; the
-  mechanization sprint owns `orchestrator.py`/`config.py`.
+  R8 doctrine caps. Cross-session: this build owns `construction.py` and `context_engine.py`, and
+  the mechanization sprint owns `orchestrator.py`/`config.py`.
 
-- **#145 — RULING OPEN: ES under-detects on THREE liquidity surfaces, not just large trades** — filed
+- **#145 RULING OPEN: ES under-detects on THREE liquidity surfaces, not just large trades.** Filed
   2026-07-30 from the operator's question *"why is ES emitting far less large trades than NQ, is that
   normal?"*. **Answer: no.** Measured against GC and NQ on matched windows, ES is low on every surface:
   | surface | ES | GC | NQ |
@@ -1256,38 +1256,38 @@ becomes the question. `not-started`
   | p50 events per active 30-min bucket | **3** | 27 | 7 |
 
   ES also runs **1.7× more tape** than NQ (23,018 prints/h vs 13,368), so this is not a thin-tape effect.
-  **Common cause — the ES threshold family is the unrevised `L`-band placeholder set:**
+  **The common cause is the unrevised `L`-band placeholder set on ES:**
   ~~`threshold_contracts: 100`~~ → **25, SHIPPED** (#143 / D162), `block_min_size: 2000` (GC 20, NQ 50),
-  `min_cluster_volume: 500` (`[L band 200-1000]`; GC 5, NQ 15).
-  ⚠️ **HARD CONSTRAINT — `block_min_size` is NOT a yaml-only change.** `signals/construction.py:217`
+  `min_cluster_volume: 500` (`[L band 200-1000]`, against GC 5 and NQ 15).
+  ⚠️ **HARD CONSTRAINT on `block_min_size`, which is NOT a yaml-only change.** `signals/construction.py:217`
   validates the runtime value against `LOCKED_PRODUCT_PARAMS` (`:104` pins ES to 2000) and **raises
   `ConstructionConfigError` on any mismatch**, docstring *"the caller must never fall back to GC
-  defaults"*. Editing `es-draft.yaml` alone breaks the signal construction path outright; a depth retune
+  defaults"*. An edit to `es-draft.yaml` alone breaks the signal construction path, and a depth retune
   touches the locked table + the yaml + the golden-config fixture. `threshold_contracts` has no such lock.
 
-  **STATUS 2026-07-30 — one of the three legs is closed; the other two are separated and each has a named
+  **STATUS 2026-07-30. One of the three legs is closed. The sweep separated the other two, and each has a named
   blocker.** Operator ruled **option 1 + option 4 now, option 2 when the RTH control lands, option 3 only
   as its own scoped task**.
   - ✅ **Leg 1 — `threshold_contracts` 100 → 25. SHIPPED** (D162), yaml-only, ships on an ES container
     restart. Verified not inert through the profile chain *and* through `.env.prod` (no env alias).
     Guarded by a notional-parity **ratio** test, not a snapshot; 2 mutations, both bounds load-bearing.
-  - 🟡 **Leg 2 — `min_cluster_volume` 500 → ~45. HAS ITS NUMBER, NEEDS A RULING.** The RTH control
+  - 🟡 **Leg 2, `min_cluster_volume` 500 → ~45. HAS ITS NUMBER, NEEDS A RULING.** The RTH control
     has now run and **changed the answer by 2×**: measured RTH L1 touch (7 weekdays, full population)
     is **ES 17.86** vs GC 1.96 / NQ 1.86, so GC's calibrated 5 = 2.55× its touch gives **ES ≈ 45.6**
-    (shipped 500 = **11.0× parity**) — not the ≈22 an accidentally-overnight window first suggested.
+    (shipped 500 = **11.0× parity**), not the ≈22 an accidentally-overnight window first suggested.
     ⚠️ **This ruling cannot be ES-only:** the same measurement puts **NQ's 15 at 3.2× parity** (≈4.7),
     so a rule applied consistently moves NQ too, and NQ is the product the ES figures are benchmarked
-    against. Not blocked by #139 — checked, `.env.prod` carries no `HEATMAP_MIN_CLUSTER_VOLUME`.
-  - ⛔ **Leg 3 — `block_min_size`. BLOCKED ON DATA, not on a decision.** It gates a *resting single-level
-    wall*, and the only live depth source is `bbo_quotes`, which is **L1 only**; `mbp_snapshots` is empty
+    against. #139 does not block it, because `.env.prod` carries no `HEATMAP_MIN_CLUSTER_VOLUME`.
+  - ⛔ **Leg 3, `block_min_size`. BLOCKED ON DATA, not on a decision.** It gates a *resting single-level
+    wall*. The only live depth source is `bbo_quotes` and it is **L1 only**, and `mbp_snapshots` is empty
     (`RECORDER_MBP_ENABLED=false`, #138/D148). So there is nothing to derive a value from until either the
     recorder is switched on for a window or an in-process observable is added (#121/D156 method). Then it
-    needs the locked table + yaml + golden fixture + deploy + council review — the largest blast radius of
+    needs the locked table + yaml + golden fixture + deploy + council review, the largest blast radius of
     the three, which is why it is scoped separately rather than batched.
 
-  **Remaining ruling options for legs 2–3:** (A) retune the family onto GC/NQ's parity basis · (C) hold and
+  **Remaining ruling options for legs 2 and 3:** (A) retune the family onto GC/NQ's parity basis · (C) hold and
   document ES as deliberately stricter, with the reason · (D) argue the tape genuinely differs. *(Option B,
-  "`threshold_contracts` only", is now spent — it shipped.)* Decision log: D160, D162; large-trades leg:
+  "`threshold_contracts` only", is now spent, because it shipped.)* Decision log: D160 and D162. Large-trades leg:
   #143 / D158 / D162.
 
 - **#129 — the regime ladder is not a defect but it is MIS-CALIBRATED: the top five rungs read
