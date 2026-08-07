@@ -96,6 +96,27 @@ Commit after each file, path scoped. The operator confirmed on 2026-08-07 that t
 idle, so `work-inventory.md` is safe to edit. That confirmation expires. Check again before any
 later slice.
 
+### The confirmation expired at 10:04 on 2026-08-07
+
+I checked again before step 4, and the other session was live. `frontend/src/shell/SettingsPage.tsx`
+changed 49 seconds before the check. `tasks/todo.md` held 49 uncommitted lines that are not mine.
+The session works the UI polish sprint.
+
+**Held, and why.**
+
+| File | Reason |
+|---|---|
+| `tasks/todo.md` | Dirty. 49 uncommitted lines from the live session. A write clobbers them. |
+| `docs/ui-polish-sprint-2026-08-06.md` | The sprint document for the work in flight. The live session writes to it. |
+| `docs/work-inventory.md` | Both sessions edit it, and it is the largest file, so my edit window is the longest. |
+
+**Swept anyway, and why.** Every other file is clean and stale. `tape-svi` covers a different
+surface. `sprint-state.md` last changed on 2026-07-10 and the frontend v2 pair on 2026-07-25. The
+risk is a write inside the few seconds between my read and my write, and on a file nobody has
+touched for two weeks that risk is small.
+
+**Ask the operator for a fresh confirmation before the three held files.** Do not infer it.
+
 ## Status
 
 | Step | Pass 1 | Pass 2 |
@@ -103,7 +124,7 @@ later slice.
 | 1. Standing instructions | **DONE** | not started |
 | 2. `README.md` | **DONE** | not started |
 | 3. Trader-manual working docs | **DONE**, 3 files | **see the question below** |
-| 4. Recent sprints | not started | not started |
+| 4. Recent sprints | **DONE** for `tape-svi`, `ui-polish` **HELD** | not started |
 | 5. Task trackers | not started | not started |
 | 6. Frontend v2 | not started | not started |
 | 7. `work-inventory.md` | not started | not started |
@@ -118,6 +139,7 @@ character counts in the scope tables above.
 | `trader-manual/README.md` | 19 | 14 | 2 to 0 | 3 to 0 | 0 | none |
 | `trader-manual/PLAN-v2-restructure.md` | 64 | 57 | 0 | 6 to 0 | 0 | none |
 | `trader-manual/RESUME-STATE.md` | 81 | 74 | 0 | 14 to 8 | 0 | none |
+| `tape-svi-sprint-2026-08-06.md` | 55 | 49 | 0 | 8 to 2 | 1 kept | none |
 
 `RESUME-STATE.md` keeps 8 semicolons on purpose. Five sit in the history blockquote, which the
 document itself marks as retained for history. Three sit inside a struck-through item that we
@@ -126,6 +148,14 @@ governs a serial list and the operator still acts on those three tasks.
 
 `PLAN-v2-restructure.md` keeps one phrasal verb. It is the words "came off" inside the example that
 teaches the no-phrasal-verb rule. The example needs the banned form to work.
+
+`tape-svi-sprint-2026-08-06.md` keeps 2 semicolons, 1 contraction and 1 Latin abbreviation. Every
+one of them sits inside quoted material. Two are the operator's own words in a blockquote. Two are
+in a line that says "verbatim" before the quotation mark. STE does not bind a quotation, and a
+sweep that edits one destroys the record it was written to keep.
+
+**The checker cannot see a quotation.** It reads the text, not the frame around it. Read the line
+before you accept a finding. On this file 4 of 10 Pass 1 findings were quoted material.
 
 ## One question for the operator, before Pass 2
 

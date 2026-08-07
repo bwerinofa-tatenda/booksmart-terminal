@@ -112,7 +112,7 @@ everywhere.
 | 1h | 400 | 9.13% | 19.1% | 41.9% | 30.1% |
 
 Seven of seven cells in the operator's screenshot matched `axisRVerdict` exactly. Axis R is not failing
-to compute; the floors demand 150 to 800 contracts and GC delivered 3 to 369.
+to compute. The floors demand 150 to 800 contracts and GC delivered 3 to 369.
 
 ### Retraction on record
 
@@ -139,7 +139,7 @@ not treated as evidence.
   (08-04 22:10), so the running bundle matches the source that was read.
 - **PRICE_TICK is not trade-gated.** `main.py:5797` publishes every `BBOEvent` to the event bus and
   `serializers.py:112` maps it straight to `PRICE_TICK`, so price rides the full BBO rate.
-- **The render path has no throttle.** `scheduler.ts` is a standard rAF-coalesced dirty flag;
+- **The render path has no throttle.** `scheduler.ts` is a standard rAF-coalesced dirty flag.
   `useChartData.ts` applies ticks straight to the controller, never through React state.
 - **The server queue keeps the freshest tick**, dropping oldest under load rather than newest.
 
@@ -157,7 +157,7 @@ Bridge tallies for the day:
 34 reconnects fell in the last three hours, roughly one every five minutes. **`timeout_ms=150000` means
 nothing declares a dead connection dead for 150 seconds.**
 
-Caught live: probes at 15:47 saw 1 to 2 messages in 60 seconds; the same probe at 15:39 saw 5,758. The
+Caught live: probes at 15:47 saw 1 to 2 messages in 60 seconds, and the same probe at 15:39 saw 5,758. The
 bridge logged `heartbeat_timeout` at 15:48:37.
 
 ### Duty cycle, measured
@@ -289,7 +289,7 @@ returned 0 trades outright. → **T5**, **T6**
 
 `bucket_volume` is calibrated in the templates as "0.43% of ADV, measured", against **exchange** ADV.
 Against the tape actually received it is roughly 3.5x too large. Design intent was a 1.3 to 1.6h
-warm-up; reality is 4.6 to 6.3h. → **T7**
+warm-up. Reality is 4.6 to 6.3h. → **T7**
 
 ### The TRENDING regimes are unreachable
 
@@ -345,7 +345,7 @@ buckets, CHOPPY on 17.3% of NQ and 6.2% of ES. Those gates are alive and working
 Operator flagged this explicitly as important.
 
 `SVIConfig.for_gold()` **does not exist.** `indicators/svi/config.py` is 108 lines and defines no such
-classmethod; per-product configuration now flows through `load_svi_config(template)`
+classmethod. Per-product configuration now flows through `load_svi_config(template)`
 (`config.py:809-818`) reading the `svi:` section of the product's analysis template.
 
 Three places still assert otherwise:
@@ -590,7 +590,7 @@ columns. Qualify it.
   time, which is why the `CADDY_DOMAIN` interpolation failure did not block `docker start`.
 - **Heredocs into `docker exec` break on quoting here.** Write the probe to a file and redirect it.
 - **Empty output is not a pass.** Every check whose PASS condition is empty output needs a positive
-  control proving it can produce a hit. The `SVI feed gap` grep had one (2 hits on ES); the boot-window
+  control proving it can produce a hit. The `SVI feed gap` grep had one, 2 hits on ES. The boot-window
   timestamp grep did not, and its bounds are therefore unknown.
 - **The product containers are `booksmart-booksmart-es-1` / `booksmart-booksmart-nq-1`**, not
   `booksmart-es-1` / `booksmart-nq-1`. The short names are accepted by `docker logs` and return an
