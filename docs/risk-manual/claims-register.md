@@ -268,10 +268,10 @@ Part 9.3's peak-based measurement becomes the live trigger at the same 5 percent
 **RECLASSIFIED 2026-08-07. This step is no longer a rule and no longer needs a trigger.** At the
 crossover balance of 23,684.21 the headroom is 1,184.21, so RM-010 gives 39.47. That is **0.1667
 percent of equity**, which is the prescribed step to within a rounding digit. The step-down is what
-RM-010 already does at exactly the balance where it should do it. The trigger question Part 9.3
-names as the hard part is therefore **answered by arithmetic rather than by a judgement**. The
-figures above stand as the reasoning that first produced the number, and the reader is told to know
-the crossover exists without ever having to act on it.
+RM-010 already does at exactly the balance where it should do it. **Arithmetic therefore answers the
+trigger question that Part 9.3 names as the hard part.** The figures above stand as the reasoning
+that first produced the number. The manual tells the reader to know the crossover exists and never
+to act on it.
 
 ### RM-024
 **Claim:** At 0.33 percent per trade, a run of 6 losses costs 1.96 percent and a run of 10 costs 3.25
@@ -300,13 +300,13 @@ explicitly does **not** tell the reader to skip the third trade, because that wo
 driven by the two trades before it.
 
 ### RM-026
-**WITHDRAWN 2026-08-07, the same day it was written. Do not cite it.**
+**WITHDRAWN 2026-08-07, on the day of the first draft. Do not cite it.**
 **The withdrawn claim:** the daily stop is the smaller of 3R and one fifth of remaining MLL
 headroom.
 **Why it is wrong:** it can never bind. Under RM-010, R is headroom over thirty, so 3R is exactly
 one tenth of headroom at every balance. One tenth is always smaller than one fifth. The worked
-example that appeared to make it bind priced three trades at a **fixed** 0.33 percent of equity
-rather than at the rule, which is the fixed-percentage shorthand and not the rule itself.
+example that appeared to make it bind priced three trades at a **fixed** 0.33 percent of equity.
+That is the fixed-percentage shorthand, not the rule.
 **Replaced by RM-027**, which states the tenth as a property rather than as a second rule.
 
 ### RM-027
@@ -325,9 +325,9 @@ against a fresh account. Under the cap a six-loss run costs at most 3 percent at
 `np.minimum(risk * eq, budget)` with `risk` constant, over equity from 0.90 to 1.08 of a phase's
 opening balance. It never runs a growing fraction and it never runs a funded account. The cap keeps
 the fraction inside the band RM-004 tested, where every value is on a row of that table.
-**The cap originates no number.** 0.50 percent comes from RM-004, where three independent routes put
-the ceiling. Stopping the ramp at a boundary the manual already had is reasoning, and RM-023 is the
-precedent for taking an existing boundary rather than inventing one.
+**The cap originates no number.** 0.50 percent comes from RM-004, where three independent routes
+put the ceiling. The choice to stop the ramp at a boundary the manual already had rests on
+reasoning. RM-023 is the precedent for taking an existing boundary rather than inventing one.
 **Two consequences worth recording.** Under the cap a single trade needs a **10-stop** draw to
 consume the firm's whole daily limit, at every balance, forever. RM-002 measured p95 at 1.49 stops
 and a worst case at 4.05. Uncapped, that threshold falls to 3 stops at 45,000, which is **inside the
@@ -437,7 +437,9 @@ is that a reader three losing days in would use such a sentence as the reason to
 be the only sentence in either manual that permitted him to. The operator's own framing makes the
 point. He says the advantage "is not something you can measure from historical data". A thing that
 nobody can measure also cannot be written down as a high probability.
-**Carried in the manual at:** chapter 00, and the trader manual's Part 0 reframe.
+**Carried in the manual at:** chapter 00 section 0.1, the README's closing section, and the trader
+manual's front page. **Registered on that side as C-109**, which carries the fuller note, including
+what would settle it and why the historical route cannot.
 
 ---
 

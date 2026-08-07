@@ -163,6 +163,13 @@ The specific numbers are yours. What has to be specified is not.
   stand down, because you cannot trade less than one contract. That is the rule working, not the rule
   failing, but you should meet it on paper rather than at the screen.
 
+**If you trade a prop account, this section has been answered.** The risk manual takes the account's
+own limits, which are the circumstances this manual said it does not know, and derives the fraction,
+the trigger and the way back from them. It also finds that the three are the same rule rather than
+three decisions: size against the distance to the limit that ends the account, and the step down
+happens on its own at the balance where it should. See its chapters 04 and 07. **The numbers there
+depend on that account's terms and do not carry to any other arrangement.**
+
 **Decide all of it today, while nothing is going wrong.** And expect to use it. At the loss rates
 measured in Part 8, a run of three losing trades is an ordinary week, not a disaster.
 
@@ -209,6 +216,11 @@ were independent it would be 18%.** The two trades finish the same way, both win
 
 So long both, or short both, and you do not have two trades with separate risk. You have one trade in
 double size, and one move resolves it. The day the cap exists for is exactly the day this happens.
+
+**On an account checked against your equity rather than against your closed trades, this is worse
+than a cap problem.** Two open positions are read as one number at every instant, so the correlation
+above arrives all at once. The risk manual's chapter 04 turns this measurement into a hard rule of
+one open position at a time, for that reason rather than for this one.
 
 **Gold is different, and it is not what most people expect.** Gold with either index lands in the
 middle: both stops hit about 25%, against 19% if they were unrelated. That is a lean rather than a

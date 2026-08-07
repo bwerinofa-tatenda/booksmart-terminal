@@ -21,9 +21,21 @@ the fraction stops being a matter of taste. It becomes arithmetic.
 So this manual completes Part 9. It does not repeat it. Where you need a fact about the market, this
 manual points you at the trader manual and does not restate the fact.
 
-**Part 0 of the trader manual still applies.** It says that no setup in that manual makes money on
-the evidence there. Nothing here changes that. Risk management applied to a losing method makes it
-lose more slowly, and that is the whole of what it does.
+**Part 0 of the trader manual still applies, and read it the way it now reads.** No setup in that
+manual has been shown to make money on the evidence there, and nothing in this manual changes that
+fact.
+
+**The advantage the operator trades on is a separate thing, and it is not written down.** He states
+that BookSmart's data and analytics show him what most participants cannot see, and he states that
+it comes from experience rather than from a measurement. **So it carries no number, here or
+anywhere.** A reader three losing days into an ordinary week would read a number there as permission
+to size up. It is registered in his name as RM-018 and as the trader manual's C-109, so you can
+weigh it knowing exactly what it rests on.
+
+**That sets this manual's job, and the job is narrow.** Keep the account alive long enough for an
+unmeasured advantage to become a measured one. Risk management applied to a method that loses money
+only makes it lose more slowly. Applied to a method that wins, it is the thing that lets you still
+be here when the winning shows up.
 
 ---
 
@@ -126,8 +138,10 @@ from our own bars on our own products. They are regular hours only.
 
 **Simulated, and a stop sign:** every pass probability in chapters 04 and 11.
 
-**Reasoned, and carrying no number:** the counting rule in chapter 05, the position cap, and the step
-down in chapter 07. These are arguments this manual makes. Judge them as arguments.
+**Reasoned, and carrying no number:** the counting rule in chapter 05, the position cap, and the
+0.50 percent ceiling on the ramp in chapter 07. These are arguments this manual makes. Judge them as
+arguments. The step down is **not** among them any more, because chapter 07 shows it falling out of
+the arithmetic.
 
 **Not measured, and it matters:** overnight excursion, your trading costs, and your win rate. The
 first two are gaps in the data. The third is a gap nobody can close for you.

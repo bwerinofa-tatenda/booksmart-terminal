@@ -14,17 +14,31 @@ lives.**
 
 > ### Read this before anything else
 >
-> **This manual does not contain a proven way to make money.**
+> **The advantage this project was built for is not written down in this manual, and this manual
+> cannot show it to you.**
 >
-> A random entry, with the stop where this manual says it belongs, wins about **42%** of the time.
-> Breakeven at a 1R target is **50%**. Every setup in here has to beat 42% by a clear margin, and by
-> enough to also cover costs. **None of them has yet been shown to.**
+> BookSmart exists because its data, analytics and algorithms put information in front of you that
+> most traders do not have. **That is the operator's position and it comes from screen time.** He
+> also says plainly that it is not the kind of thing you can measure out of history and declare. So
+> no number is attached to it here, and none may be. It is registered as an operator assertion
+> awaiting measurement (C-109).
 >
-> What the manual does hold is worth having: **measured movement** (when each product actually
-> moves, which reversed the first draft's advice), **measured risk geometry** (how small a stop has
-> to be before it is only noise, which is smaller than most traders think), **markers explained in
-> context** rather than as definitions, and **a list of things that measurement killed**: which
-> stops you taking trades you would otherwise have taken.
+> **What this manual holds is the part that can be written down and checked.** A random entry, with
+> the stop where this manual says it belongs, wins about **42%** of the time. Breakeven at a 1R
+> target is **50%**. Every setup in here has to beat 42% by a clear margin, and by enough to also
+> cover costs. **None of them has yet been shown to.** Saying so is what makes everything else in
+> here worth trusting.
+>
+> The rest is worth having: **measured movement** (when each product actually moves, which reversed
+> the first draft's advice), **measured risk geometry** (how small a stop has to be before it is only
+> noise, which is smaller than most traders think), **markers explained in context** rather than as
+> definitions, and **a list of things that measurement killed**: which stops you taking trades you
+> would otherwise have taken.
+>
+> **So the job of these two manuals is a narrow one, and it is the job that decides everything.**
+> Keep you in the market long enough for the advantage to show itself, and stop you spending the
+> account on trades that measurement has already ruled out. This manual owns the trade. The
+> [risk manual](../risk-manual/README.md) owns the account.
 >
 > Where this manual and the market disagree, the market is right.
 
@@ -53,6 +67,7 @@ lives.**
 | **[Part 8](chapters/08-getting-in-managing-getting-out.md)** | The stop floors, and the measured fact that the typical entry never reaches 1R at all. **A stop may also arrive that you did not choose, carrying no marker that it is a placeholder.** |
 | **[Part 9](chapters/09-risk-and-survival.md)** | Position size is the decision. **Your data will fail, and a failed feed looks exactly like a quiet market.** |
 | **[Part 3](chapters/03-where-you-are-in-time.md)** | The killzone boxes on your chart are not measured windows and have been removed. This replaces them, per product. |
+| **[The risk manual](../risk-manual/README.md)** | Part 9 twice refuses to give you a fraction, because it does not know your account. If you trade a prop account, that manual does know it and answers. |
 
 ---
 

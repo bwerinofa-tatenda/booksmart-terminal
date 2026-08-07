@@ -110,8 +110,11 @@ account terms are in chapter 01 and you must check yours against them before you
 
 ## What this manual does not do
 
-- **It does not give you an edge, and it cannot.** Risk management applied to a method that loses
-  money makes it lose more slowly. That is the whole of what it does.
+- **It does not give you an edge, and it cannot.** Applied to a method that loses money, risk
+  management only makes it lose more slowly. Applied to one that wins, it is what keeps you here
+  until the winning shows up. **That is the whole of what it does, and it is the part that decides
+  everything.** The operator's own advantage is registered as RM-018, without a number, and chapter
+  00 says why it may never acquire one.
 - **It does not measure overnight.** Every excursion figure is regular hours. C-060 measured a much
   thinner book overnight on ES, so gold overshoot is very likely worse. Nobody measured that.
 - **It does not measure slippage.** Nothing can, here. See C-057.
