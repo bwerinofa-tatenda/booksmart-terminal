@@ -29,15 +29,14 @@ Six checks. They take about five minutes and four of them are numbers you write 
 | # | check | from |
 |---|---|---|
 | 1 | **Equity**, not balance. Write it | ch 04 |
-| 2 | **R** = equity times 0.0033. Write it in money | ch 04 |
-| 3 | **Headroom** = equity minus the static floor. Write it | ch 04 |
-| 4 | **Today's cap** = the smaller of 3R and one fifth of headroom | ch 05 |
+| 2 | **Headroom** = equity minus the static floor. Write it | ch 04 |
+| 3 | **R** = the smaller of headroom over 30 and 0.50 percent of equity | ch 07 |
+| 4 | **Today's budget** = 3R, which is a tenth of your headroom | ch 05 |
 | 5 | **The current noise floor** for your product, in points | ch 03 |
 | 6 | **Reset time today**, and what is on the calendar | ch 09 |
 
-**Check 3 is the one people skip and it is the one that saves the account.** Chapter 05's cap only
-binds when the account is already hurt, which is exactly when you will not feel like doing
-arithmetic.
+**Check 2 is the one people skip and it is the one that saves the account.** Headroom is what sets
+R, and it shrinks fastest exactly when you least feel like doing arithmetic.
 
 **A seventh check, once a month.** Re-measure the noise floor. Gold's halved in four months, so a
 floor from last quarter is not a floor.
@@ -52,7 +51,7 @@ Then five account questions. They are about the account and they are this manual
 
 1. **Which trade of the day is this?** If the answer is four, there is no trade.
 2. **Do you have another position open?** If yes, there is no trade.
-3. **Is R still 0.33 percent of current equity?** Equity moved during the session. Recompute it.
+3. **Is R still correct?** Equity moved during the session, so headroom moved. Recompute R.
 4. **Is the stop outside the current noise floor?** If it has to go inside, there is no trade.
 5. **Will this be open at the reset or over the weekend?** If yes, there is no trade.
 
@@ -140,7 +139,8 @@ Once a week, twenty minutes, with no position open.
    of the stop should be about one in ten. Many more than that means your stops are too tight for
    the current floor.
 4. **Re-read your rule-break sentences.** One a month is a person. One a week is a system problem.
-5. **Recompute headroom, and check where you are against the 5.26 percent crossover.** Chapter 07.
+5. **Recompute headroom, and find yourself against the crossover.** Chapter 07. You never have to
+   act on it, because R already fell to 0.17 percent by the time you arrive. Know where you are.
 
 **What the review is not for.** It is not for judging whether your method works. Chapter 06 states
 that no number available to you can answer that inside an evaluation. The review checks whether you
@@ -153,9 +153,9 @@ ran the rules, which is a question you can actually answer.
 **Reasoned, carrying no numbers of its own:** the protocol itself. Every routine above is
 constructed so that each item is checkable before the event it governs, which is chapter 08's test.
 
-**Borrowed numbers, each with its own source.** 0.33 percent and the size formula come from chapter
-04. Three trades and the headroom cap come from chapter 05. The noise floor comes from chapter 03.
-The 0.72 draw figure comes from chapter 06, and the crossover from chapter 01.
+**Borrowed numbers, each with its own source.** The size formula comes from chapters 04 and 07.
+Three trades and the tenth-of-headroom day come from chapter 05. The noise floor comes from chapter
+03. The 0.72 draw figure comes from chapter 06, and the crossover from chapter 01.
 
 **Not measured:** whether keeping this log improves anything. **No data in this project describes a
 trader**, so the manual cannot show that a protocol changes behaviour. The log rests on a weaker and

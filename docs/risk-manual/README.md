@@ -25,12 +25,13 @@ account terms are in chapter 01 and you must check yours against them before you
 > know. A prop account supplies exactly those circumstances. Once the two limits and the target are
 > known, the fraction stops being a matter of taste and becomes arithmetic.
 >
-> **The answer is 0.33 percent of the account per trade.** Three independent routes reach the band
-> 0.33 to 0.50, and the rule sits at the bottom of it. Chapter 04 shows all three routes and says
-> why the bottom.
+> **The answer is one thirtieth of the distance between you and the line that never moves, and never
+> more than 0.50 percent of your equity.** On a fresh account both halves give **0.33 percent**.
+> Three independent routes reach the band 0.33 to 0.50, and the rule starts at the bottom of it.
+> Chapter 04 shows all three routes and says why the bottom.
 >
-> Three trades a day at that size is **one percent**. That is your day. The firm will let you lose
-> five.
+> Three trades a day is your day, and it always costs **one tenth of your headroom**. At a fresh
+> account that is one percent. The firm will let you lose five.
 
 ---
 
@@ -43,9 +44,9 @@ account terms are in chapter 01 and you must check yours against them before you
 | 02 | One unit for every vehicle | R. Why a gold CFD lot and a gold futures contract are the same thing |
 | 03 | The stop is a measurement, not a preference | Where the stop goes, and why a fixed pip stop drifts |
 | 04 | **Position size** | The fraction, computed three ways. **The most important chapter here** |
-| 05 | The daily stop that actually binds | One percent a day, three trades. And when you commit it |
+| 05 | The daily stop that actually binds | Three trades, a tenth of your headroom. And when you commit it |
 | 06 | Losing runs, and what is normal | How long a bad run gets before it means anything |
-| 07 | The risk ramp | A static floor makes profit a permanent cushion. Use it |
+| 07 | The risk ramp | A static floor makes profit a permanent cushion. Use it, and where to stop |
 | 08 | Emotional risk | The desk rules, and the arithmetic that closes a day |
 | 09 | Operational risk | What breaks, and what it costs on an equity-triggered account |
 | 10 | The desk protocol | Before, during, after. The log |
@@ -55,7 +56,7 @@ account terms are in chapter 01 and you must check yours against them before you
 
 | | Why |
 |---|---|
-| **Chapter 04** | 0.33 percent per trade. And the reason a rule anchored on the daily limit bets more at a more generous firm |
+| **Chapter 04** | Headroom over thirty, 0.33 percent at the start. And the reason a rule anchored on the daily limit bets more at a more generous firm |
 | **Chapter 01** | Your account is checked on **equity, on touch**. A trade that wins can still end the account |
 | **Chapter 05** | Below 5.26 percent down, obeying the firm's daily limit exactly can still lose you the account |
 
@@ -86,6 +87,10 @@ account terms are in chapter 01 and you must check yours against them before you
   manual does not carry that ladder forward. Chapter 05 says what replaces it.
 - **At 0.33 percent, 31 consecutive losses reach the floor**, and an ordinary bad run of six costs
   1.96 percent (RM-024). The account does not die by attrition at this size.
+- **The ramp and the step down are the same formula.** Headroom over thirty caps at 0.50 percent of
+  equity, which binds at 26,471 and therefore inside phase 1. Run the same formula downward and it
+  reaches 0.167 percent at exactly the 5.26 percent crossover, which is the step down the manual
+  prescribes (RM-027). **The day is a tenth of headroom at every balance.**
 - **A fixed pip stop is a floating risk decision.** The same 120-pip gold stop was 47 percent of a
   typical bar in March and 119 percent in July (RM-011).
 

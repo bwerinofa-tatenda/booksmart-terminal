@@ -119,29 +119,30 @@ Chapter 06 tells you what a normal bad run looks like, so you can tell the two a
 
 ---
 
-## 5.7 Your daily stop must sit inside your headroom
+## 5.7 Your day is a tenth of your headroom
 
-One correction to section 5.2, and it only bites when the account is already hurt.
+Section 5.2 gave the day as three trades of 0.33 percent, which is about one percent of equity. That
+is the figure at a fresh account. The rule underneath it is better than the figure.
 
-Three trades of 0.33 percent is one percent **of equity**. As equity falls the dollar figure falls
-with it, which is correct. But the floor does not move, so late in a drawdown you should check the
-day against headroom rather than against equity.
+Chapter 04's rule sets R at one thirtieth of your headroom. **Three of those is exactly one tenth of
+your headroom.** At every balance, in every state, with nothing extra to check.
 
-| balance | headroom to the floor | a 3-day cushion | a 4-day cushion | a 5-day cushion |
-|---|---|---|---|---|
-| 25,000 | 2,500 | $833 | $625 | $500 |
-| 24,000 | 1,500 | $500 | $375 | $300 |
-| 23,500 | 1,000 | $333 | $250 | $200 |
-| 23,000 | 500 | $167 | $125 | $100 |
+| equity | headroom to the floor | your day costs | that is |
+|---|---|---|---|
+| 25,000 | 2,500 | $250 | 1.00% of equity |
+| 24,000 | 1,500 | $150 | 0.63% |
+| 23,500 | 1,000 | $100 | 0.43% |
+| 23,000 | 500 | $50 | 0.22% |
 
-**The rule: your day never costs more than a fifth of your remaining headroom.** At a fresh account
-that is $500, and your three trades cost $247, so it does not bind. At $23,500 it caps the day at
-$200 while three trades at 0.33 percent would cost $233. There it binds, and it wins.
+**So ten maximally bad days always stand between you and the floor.** That property holds at every
+account size, and it holds during a drawdown, which is when you need it.
 
-**A trader who obeys this rule cannot breach the maximum limit.** The firm's rule does not have that
-property. That is the whole reason this chapter exists.
+**A trader who obeys this cannot breach the maximum limit.** The firm's rule does not have that
+property past the crossover. That is the whole reason this chapter exists.
 
-Chapter 07 handles the same account from the other side, once there is profit in it.
+Chapter 07 handles the same account from the other side, once there is profit in it. Above $26,471
+the cap binds and the day becomes a flat 1.5 percent of equity, which is 30 percent of the firm's
+line.
 
 ---
 
@@ -151,7 +152,7 @@ Chapter 07 handles the same account from the other side, once there is profit in
 2. **One R each.** No trade is larger than another because of what came before it.
 3. **Two losses close the day.** The third trade is still normal. There is no fourth.
 4. **A winner spends its R too.** Count exposure, not results.
-5. **Late in a drawdown, cap the day at a fifth of headroom.**
+5. **The day is always a tenth of your headroom.** Nothing extra to check.
 
 ---
 
@@ -159,6 +160,11 @@ Chapter 07 handles the same account from the other side, once there is profit in
 
 **Arithmetic, and you can check all of it:** the recovery table in 5.4, the three-day account table
 in 5.6, the eleven-day figure, and the headroom table in 5.7.
+
+**Corrected 2026-08-07, on the day of the first draft.** Section 5.7 first capped the day at one
+fifth of headroom. Under chapter 04's actual rule the day already costs one tenth, so that cap could
+never bind at any balance. The first draft priced the day against the fixed-percentage shorthand
+rather than against the rule. The tenth replaces the fifth and no separate cap remains.
 
 **A modelling parameter, promoted to a rule:** three trades a day. It is what the chapter 04
 simulation assumed, so chapter 04's number is only true inside it. **Nobody tested whether three is

@@ -146,6 +146,20 @@ as the hard part. This rule makes the step down automatic and removes the trigge
 increases headroom. The rule then grows size as the cushion grows. That is the risk ramp, and the
 arithmetic produces it rather than the manual adding it.
 
+> **Added 2026-08-07. The ramp needs a ceiling, and the ceiling is 0.50 percent of equity.**
+> Uncapped, headroom over thirty tends to **3.33 percent** of equity and passes 2.50 percent at
+> 90,000. 2.50 percent is the rule this document rejects. The cap binds at **26,470.59**, which is
+> 5.88 percent of profit and therefore **inside phase 1**. It originates no number: 0.50 percent is
+> the ceiling the three routes below already produce. The decisive argument is that **nobody
+> simulated a ramp at all**, so the cap keeps the fraction on a row the simulation actually ran. See
+> RM-027.
+>
+> **Two facts fall out of the same formula.** Three trades of headroom over thirty cost exactly
+> **one tenth of headroom** at every balance, so no separate daily cap is needed and RM-026 was
+> withdrawn for adding one. Run the formula downward and at the 23,684.21 crossover it gives 39.47,
+> which is **0.167 percent of equity**. That is the step down RM-023 prescribes, arriving on its own
+> at exactly the right balance.
+
 **It reaches the same band three independent ways.** Headroom divided by twenty gives 0.50 percent
 and divided by thirty gives 0.33. The simulation in `sizing-simulation-2026-08-07.md` peaks at 0.33
 to 0.50 percent. The toy model in the operator's own source document peaked at 0.50 percent and

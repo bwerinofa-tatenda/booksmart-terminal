@@ -68,6 +68,10 @@ Even over only 20 trades, a run of four losses turns up about half the time.
 
 Now put the two together. At 0.33 percent per trade, against the static floor.
 
+**These are fresh-account figures.** 0.33 percent is what chapter 04's rule gives at $25,000. As the
+account grows the fraction rises toward 0.50 percent and no further. So at the top of the ramp every
+figure below is about half as large again. Chapter 07 gives the ceiling and the reason for it.
+
 | consecutive losses | account is down | how far to the crossover at 5.26% | how far to the floor at 10% |
 |---|---|---|---|
 | 4 | 1.31% | far | far |
@@ -133,12 +137,13 @@ Two consequences follow, and both are already rules here.
 
 Nothing changes. That is the rule and it is harder than it sounds.
 
-1. **Same fraction.** 0.33 percent of current equity. It is already smaller in dollars than it was
-   before the run, because equity fell.
+1. **Same rule.** R is still headroom over thirty. It is already smaller in dollars than it was
+   before the run, because headroom fell. The rule steps you down for you.
 2. **Same three trades a day.** Not fewer out of fear, and not more out of repair.
 3. **Same stop method.** Chapter 03. A run does not change the market's noise floor.
-4. **One thing does change, and only at 5.26 percent down.** Chapter 07 covers the step down. It
-   fires on a level, not on a feeling and not on a count of losses.
+4. **You never decide a size change.** Chapter 07 shows the rule reaching 0.17 percent by the time
+   you are at chapter 01's crossover. The arithmetic acts on a level, not on a feeling and not on a
+   count of losses.
 
 **Write the expected run length where you can see it.** Six in a row is a 71 percent event over a
 hundred trades. Knowing that in advance is what stops you re-deciding your method in the middle of

@@ -11,10 +11,14 @@ them. **This chapter knows them, so it can answer.**
 
 ## 4.1 The answer
 
-> **Risk 0.33 percent of your current equity on every trade.**
+> **Risk one thirtieth of the distance between your equity and the static floor, and never more
+> than 0.50 percent of your equity.**
 >
-> On a $25,000 account that is **$82.50**. Nothing else in this chapter changes that number. The
-> rest of the chapter is why.
+> On a fresh $25,000 account both halves give about **$83**, which is **0.33 percent**. That is your
+> starting number and the rest of this chapter is why.
+>
+> The two halves separate once the account moves. **Chapter 07 owns that** and you do not need it
+> yet.
 
 Three separate methods reach the same band, and none of them uses the other two.
 
@@ -47,8 +51,13 @@ never moves. So your **headroom** is what stands between your equity and that fl
 | **30** | **0.33%** | **6.7%** |
 
 At a fresh $25,000 the headroom is $2,500, so thirty losses of headroom is $83. That is the same
-$82.50 as 0.33 percent of equity, because the account is fresh. The two agree at the start and they
-separate as the account moves.
+$82.50 as 0.33 percent of equity, because the account is fresh.
+
+**The two forms separate as the account moves, and the headroom form is the rule.** Going down it
+gives you less than 0.33 percent, which is the self-correction below. Going up it would give you
+more, and **0.50 percent of equity is where it stops**. That cap binds at $26,471, which is 5.88
+percent of profit and therefore inside phase 1. **Chapter 07 owns the ramp and states the cap
+properly.**
 
 **This rule has three properties that a fixed percentage does not.**
 
@@ -194,12 +203,14 @@ size. It never asks for a larger one.**
 Four steps, once per trade.
 
 1. **Read your equity**, not your balance. Equity includes open profit and loss.
-2. **R is equity times 0.0033.** On $25,000 that is $82.50.
-3. **Read the stop in points** from the current noise floor. Chapter 03 says how.
-4. **Lots are R, divided by the stop in points, divided by 100.**
+2. **Headroom is equity minus the static floor.** On a fresh $25,000 account that is $2,500.
+3. **R is the smaller of headroom over 30 and 0.50 percent of equity.** On a fresh account both give
+   about $83.
+4. **Read the stop in points** from the current noise floor. Chapter 03 says how.
+5. **Lots are R, divided by the stop in points, divided by 100.**
 
-**Worked, on $25,000 with gold's July floor of 10.10 points.** R is $82.50. One lot risks $1,010. So
-the position is 0.0817 lots.
+**Worked, on $25,000 with gold's July floor of 10.10 points.** R is $83. One lot risks $1,010. So
+the position is 0.0822 lots.
 
 Round **down**, never up. On a broker accepting 0.01 lots, that is 0.08.
 
@@ -248,3 +259,7 @@ cell.
 
 **Not measured:** costs. Every figure here is gross, and cost debits the exact number that breaches
 you.
+
+**Not simulated at all:** a fraction that grows. The script runs a fixed percentage of equity,
+between 0.90 and 1.08 of a phase's opening balance, and **it never runs a funded account**. The cap
+in chapter 07 exists to keep the fraction on a row this table actually tested.
