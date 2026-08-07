@@ -33,7 +33,7 @@ fourth trade to rescue a wasted day.
 **The answer is arithmetic, not willpower.** The fee does not appear in R, in the daily stop, or in
 any table in this manual. It cannot, because it is the same number whatever you do next.
 
-**Two. The target is visible.** The dashboard shows how far you are from 8 percent. That number will
+**Two. The target is visible.** The dashboard shows how far you are from 6 percent. That number will
 pull your size upward near the end of a phase.
 
 **The answer is chapter 04.** The fraction does not know about the target and must not learn about
@@ -76,8 +76,8 @@ Six pre-commitments. Write them where you can see them. Chapter 10 puts them int
 routine.
 
 1. **Three trades a day. Taken, not lost.** Chapter 05.
-2. **R is the smaller of headroom over thirty and equity over three hundred.** Chapters 04 and
-   07. **Recompute it, every trade.** On a fresh account it is 0.333 percent. In a drawdown it is
+2. **R is the smaller of headroom over thirty and equity over five hundred.** Chapters 04 and
+   07. **Recompute it, every trade.** On a fresh account it is 0.200 percent. In a drawdown it is
    less, and the rule takes the size off you so that you never have to decide to.
 3. **One position open at a time.** Two correlated positions are one position in double size, and
    the account reads them together.

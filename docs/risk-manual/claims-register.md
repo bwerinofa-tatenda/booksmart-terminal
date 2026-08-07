@@ -99,62 +99,90 @@ travelled.
 > before quoting any of them.
 
 ### RM-004
-**Claim:** Simulated over both evaluation phases, one band maximises the **worst** pass probability
-across a 40 to 50 percent win-rate range. That band is **0.33 to 0.50 percent** per trade, at about
-73 percent. **This manual sets the rule at the bottom of the band, 0.33 percent.** 0.25 percent gives 64.5, 1.00 percent gives 53.8, 1.50 percent gives 40.0 and 2.50
-percent gives **17.5**.
+**Claim:** Simulated over both evaluation phases of a **2-Step Pro** account, the rule's own size of
+**0.200 percent** scores **57.5 percent** in the worst column of a 40 to 50 percent win-rate sweep,
+and **84.3 percent** over 1000 days. 0.50 percent gives 50.6, 1.00 percent gives 10.8 and 2.50
+percent gives **7.0**. **The simulation does not choose the number. RM-027 chooses it, and this
+entry records that the simulation raises no objection.**
 **Class:** SIMULATED
-**Source:** `findings/sizing-simulation-2026-08-07.md`, script `findings/harness/sizing_sim.py`
+**Source:** `findings/sizing-simulation-2026-08-07.md`, script `findings/harness/sizing_sim.py`,
+Pro run
 **Assumed inputs:** win rate (swept), payoff 1.67R, up to 3 trades a day, a 200-day deadline, no
 costs, independent trades, risk taken on current equity
 **Measured inputs:** the draw distributions from RM-001 and RM-002
-**Notes:** At 20,000 paths the standard error near 73 percent is about 0.3 points, so 0.33 and 0.50
-are **not distinguishable** and the answer is a band. **Three independent routes reach it:** this
-simulation, the arithmetic in RM-010, and the toy model in the operator's own source document. The
-band is stated as the choice that **needs no win-rate estimate**, which is the only decision a
-trader can make on day one. **The 40 percent floor of the sweep is itself an assumed edge**, because
-breakeven at a 1.67R payoff is 37.5 percent. RM-019 tests the deadline and the band survives it.
-**Why the bottom of the band and not the top.** 0.33 percent weakly dominates 0.50 across both
-tested deadlines, at 73.4 against 72.4 and 86.9 against 74.0. It never scores lower. Every stated
-limit of the simulation points the same way, which is that the real numbers are worse than the
-table, and worse means more breaches. Chapter 00's ratchet rule then forbids reading this table as a
-reason to size up. 0.50 percent is the ceiling, not the rule.
+**Notes:** At 20,000 paths the standard error near 60 percent is about 0.35 points. **The 40 percent
+floor of the sweep is itself an assumed edge**, because breakeven at a 1.67R payoff is 37.5 percent.
+
+**One result cuts against the rule and the manual prints it.** Over 200 days, **0.25 percent scores
+64.8 against the rule's 57.5**, which is seven points. Over 1000 days the order reverses, at 75.9
+against 84.3. Three things answer the 200-day column and the first settles it. RM-013 records that
+this plan sets **no time limit**, so a deadline column models a pressure the reader does not have.
+Chapter 00's ratchet rule forbids a simulated number arguing the reader **larger**. And RM-006 shows
+what the seven points are made of, which is paths that ran out of days rather than paths that
+survived.
+
+**REBUILT 2026-08-07 for 2-Step Pro. The previous version of this entry is void.** It published a
+band of **0.33 to 0.50 percent at about 73 percent**, derived on 2-Step **Standard** terms of 5 and
+10. It also said three independent routes agreed on that band. **On Pro terms they do not agree.**
+The arithmetic route gives 0.200 percent, which sits below the toy model's band. Chapter 04 section
+4.1 states the disagreement and says why the arithmetic route wins: it reads your own floor, and the
+toy model does not.
 
 ### RM-005
-**Claim:** A check on **equity** rather than on closed trades costs pass probability. It costs 0.0
-points at 0.25 percent risk, 0.5 at 0.50 percent, 2.8 at 1.00, 8.6 at 1.50 and **24.1 at 2.50**.
+**Claim:** A check on **equity** rather than on closed trades costs pass probability. On Pro terms
+it costs 0.5 points at 0.20 percent risk, 1.1 at 0.33, 2.7 at 0.50, 4.7 at 0.75 and **27.6 at 1.00
+percent**. At 1.50 it is 24.4 and at 2.50 it is 21.8.
 **Class:** SIMULATED
 **Source:** as RM-004
 **Notes:** **This is the strongest argument in the manual for a small size.** It is also the one a
 trader is least likely to reach alone, because a profit and loss statement never shows it. The
 trades that break an account this way can be trades that won. The mechanism is not subtle. A
-1.5-stop trough is a small number when one stop is half a percent of the account. It is a fatal
-number when one stop is two and a half percent.
+1.5-stop trough is a small number when one stop is a fifth of a percent of the account. It is a
+fatal number when one stop is one percent.
+
+**Halving the distance to the floor multiplied the penalty by about ten.** The same 1.00 percent row
+cost 2.8 points on Standard terms and costs 27.6 on Pro. **The cliff moved down to between 0.75 and
+1.00 percent**, where on Standard it sat well above. A reader who carries a Standard-era sizing habit
+onto a Pro account walks into it.
+
+**Read the 0.25 percent cell as noise.** It came out at minus 0.6, and a negative cost is not
+possible. The standard error is about 0.35 points, so the true cost there is near zero.
 
 ### RM-006
-**Claim:** The two failure modes pull in opposite directions. At 0.25 percent and a 40 percent win
-rate, **24.0 percent of phase 1 paths run out of trading days** while only 2.3 percent breach. At
-2.50 percent, **63.5 percent breach** and none run out.
+**Claim:** The two failure modes pull in opposite directions. On Pro terms, at **0.200 percent** and
+a 40 percent win rate, **17.6 percent of phase 1 paths run out of trading days** and only 6.7 percent
+breach. At 2.50 percent, **73.2 percent breach** and none run out.
 **Class:** SIMULATED
 **Source:** as RM-004
-**Notes:** This is why the answer is a band rather than "as small as possible". **The two failures
-do not cost the same.** A path that runs out of days loses the evaluation fee. A path that breaches
-loses the account, and when funded it loses the balance too. The manual must state that asymmetry
-plainly, or a reader will optimise the wrong one. **Correction, same day:** the first version of
-this entry quoted a balance-triggered split against an equity-triggered headline table. The figures
-above are equity-triggered and they reconcile with RM-004.
+**Notes:** **This entry explains RM-004's awkward result.** The seven points that 0.25 percent wins
+over 200 days are almost all timeout, not survival. Its split is 11.7 breach and 7.9 timeout, so it
+trades ten points of timeout for five points of breach. **A path that runs out of days loses the
+evaluation fee. A path that breaches loses the account, and when funded it loses the balance too.**
+Those two costs are not the same, and a reader who reads only the pass column will optimise the
+wrong one. RM-013 records that the plan sets no deadline, which removes the timeout failure mode
+from the real account altogether.
+**Correction, 2026-08-07:** the first version of this entry quoted a balance-triggered split against
+an equity-triggered headline table. The figures above are equity-triggered.
+**Rebuilt the same day for Pro.** The previous figures were 24.0 timeout against 2.3 breach at 0.25
+percent on Standard terms.
 
 ### RM-019
-**Claim:** The 200-day deadline is a modelling input and this plan sets no time limit. Against a
-1000-day deadline the model prefers **0.17 percent**, and 0.10 percent moves from 8.4 to 97.0
-percent. **Taking the worst of the two deadlines, the answer is still 0.33 to 0.50 percent.**
+**Claim:** The 200-day deadline is a modelling input and this plan sets no time limit. On Pro terms
+the 1000-day column prefers **0.10 percent**, which moves from 14.0 to **97.0 percent**, while 0.50
+percent moves only from 50.6 to 50.3.
 **Class:** SIMULATED
 **Source:** as RM-004, the horizon sweep block
-**Notes:** **The deadline never argues for a larger size. It only rules out a smaller one.** At 0.50
-percent the two deadlines differ by 1.6 points, so that row barely notices the question. At 0.10
-percent they differ by 88.6 points. A trader who sizes below the band bets that he has unlimited
-time and that his assumed edge holds for years. This entry exists because a planning review named
-the deadline as a blocking ambiguity, and measurement was cheaper than an assumption.
+**Notes:** **A deadline only ever argues a size smaller. Its absence argues one smaller still.** At
+0.50 percent the two horizons differ by 0.3 points, so that row does not notice the question at all.
+At 0.10 percent they differ by 83 points, so that row is nothing but the question.
+**This manual does not follow the 1000-day column down to 0.10 percent, and the reasons sit outside
+the simulation.** RM-028 records the broker's minimum lot, which stops the rule long before that
+size. And unlimited calendar time is not something a trader owns: RM-029 records a 30-day inactivity
+rule, and no model here prices a life.
+**Rebuilt 2026-08-07 for Pro.** The Standard-era version of this entry said the answer was still the
+0.33 to 0.50 band. That band no longer exists. **It also said "the deadline never argues for a
+larger size", which is false on Pro**: the 200-day column prefers 0.25 percent over the rule by seven
+points. RM-004 and RM-006 handle that result and the manual prints it in chapter 04 section 4.6.
 
 ---
 
@@ -162,16 +190,19 @@ the deadline as a blocking ambiguity, and measurement was cheaper than an assump
 
 ### RM-007
 **Claim:** Because the maximum limit is fixed in dollars and the daily limit is a percentage of a
-falling balance, the two converge. On a 5 and 10 account the crossover is **5.26 percent below the
-starting balance**. Below it, one fully permitted day breaches the account.
+falling balance, the two converge. On a **3 and 6** account the crossover is **3.09 percent below the
+starting balance**, which is $24,226.80 on a $25,000 account. Below it, one fully permitted day
+breaches the account.
 **Class:** ARITHMETIC
 **Source:** `findings/barriers-arithmetic-2026-08-07.md`
 **Notes:** The general form is a drawdown of `(M-D)/(1-D)`, which in units of the daily limit is
 `(M-D)/(D(1-D))`. **When the maximum limit is exactly twice the daily limit this is always just over
-1**: 1.05 on the 5 and 10 plan, 1.03 on the 3 and 6 plan. Both FundingPips plans have that shape and
+1**: 1.03 on the 3 and 6 plan, 1.05 on the 5 and 10 plan. Both FundingPips plans have that shape and
 so does most of the industry. **So the firm's daily limit stops protecting the account after one
 maximally bad day.** It is a limit that permits ruin, and a personal daily stop is the only daily
 limit that is actually a limit.
+**EXTENDED 2026-08-07 by RM-030.** On any account where the maximum limit is exactly twice the daily
+one, this crossover and RM-027's halving balance are **the same balance**, by identity.
 
 ### RM-008
 **Claim:** A rule of the form "risk 50 percent of the daily loss limit" gives three different
@@ -186,9 +217,10 @@ because 50 percent of a limit sounds like a margin. It is a margin against the w
 
 ### RM-009
 **Claim:** Taking 50 percent of the **remaining** daily budget on each successive trade makes the
-daily limit asymptotic: $625, $312.50, $156.25, $78.12 on a $1,250 limit, cumulating to $1,230 after
+daily limit asymptotic: $375, $187.50, $93.75, $46.88 on a **$750** limit, cumulating to $738 after
 six trades. The recovery cost rises steeply: 1.2 winning trades to reach flat after one loss,
-**3.6 after two**, 8.4 after three, 18.0 after four, at 1.67R.
+**3.6 after two**, 8.4 after three, 18.0 after four, at 1.67R. **The recovery column is
+plan-invariant**, because it is a ratio of trade sizes and both halve together.
 **Class:** ARITHMETIC
 **Source:** as RM-007
 **Notes:** The ladder is anti-martingale and correct for survival. **The day is mathematically
@@ -198,8 +230,9 @@ fifth trade.
 
 ### RM-010
 **Claim:** Size anchors to the **maximum** limit, not the daily one. Remaining MLL headroom divided
-by thirty gives **0.33 percent** on a fresh 5 and 10 account, which is 6.7 percent of the daily
-limit. Divided by twenty it gives 0.50 percent, which this manual treats as a ceiling.
+by thirty gives **0.200 percent** on a fresh 3 and 6 account, which is 6.7 percent of the daily
+limit. **That last figure is plan-invariant.** A trade is always `2/n` of the firm's daily line for
+divisor `n`, on any account whose maximum limit is twice its daily one.
 **Class:** ARITHMETIC
 **Source:** as RM-007
 **Notes:** Two properties the original rule lacked. **It corrects itself.** Headroom shrinks after
@@ -215,22 +248,24 @@ rejects. That is incoherent against the firm's daily limit. Half of the remainin
 rule** with the day the simulation actually modelled.
 **EXTENDED 2026-08-07 by RM-027, then corrected the same day by the council gate.** Read this claim
 with the cap. **Headroom over thirty is the rule going down, and the cap is the rule going up.** The
-cap is equity over three hundred and it binds at exactly the initial balance, so the divisor stops
-being the operating form the moment the account is in profit. The "divided by twenty gives 0.50
-percent" line above describes a fresh account and it is the **ceiling of the band**, not a size the
-manual ever tells the reader to take.
+cap is **equity over five hundred** and it binds at exactly the initial balance, so the divisor stops
+being the operating form the moment the account is in profit.
+**Rebuilt the same day for Pro.** The Standard-era version of this entry gave 0.33 percent and named
+0.50 percent, from a divisor of twenty, as a ceiling. **This manual no longer carries a ceiling
+above the rule.** RM-004 no longer supports one.
 
 ### RM-020
-**Claim:** The daily stop is **three trades of 1R**, which is 0.99 percent of the balance. The firm's
-5 percent limit is 15.2R, so the trader stops at 20 percent of the firm's line.
+**Claim:** The daily stop is **three trades of 1R**, which is 0.60 percent of the balance. The firm's
+3 percent limit is exactly 15R, so the trader stops at 20 percent of the firm's line.
 **Class:** ARITHMETIC, over the simulation's own parameters
 **Source:** `findings/harness/sizing_sim.py`, the `MAXTRADES` constant and the `budget` clamp
 **Notes:** **Under RM-010 the day has two clean forms and RM-027 gives the boundary between them.**
 Below the initial balance, three trades of headroom over thirty is exactly one tenth of headroom. At
-or above it the cap binds and the day is one percent of equity, which is a fifth of the firm's line.
-The 0.99 percent figure is what both equal at a fresh account. **Do not carry the tenth upward**: at
-45,000 a tenth of headroom is 2,250, which is the firm's entire daily limit. That error stood in
-five places for part of 2026-08-07 and the council gate found it. No separate daily cap is needed in
+or above it the cap binds and the day is 0.60 percent of equity, which is a fifth of the firm's line.
+The 0.60 percent figure is what both equal at a fresh account. **Do not carry the tenth upward**: at
+$33,571 a tenth of headroom already equals the firm's entire daily limit, and that is only 1.34 times
+the starting balance. That error stood in five places for part of 2026-08-07 and the council gate
+found it. **The trap is nearer on Pro than on Standard**, where the same collision sat at $45,000. No separate daily cap is needed in
 either regime, and RM-026 was withdrawn for trying to add one.
 **This is not a new choice. It is the trade count RM-004 assumed**, so chapter 04's number
 is only true inside it. In the script `budget` clamps each trade against the firm's daily room, and
@@ -259,53 +294,50 @@ evidence. The rule is stated for the account rather than for correlation, becaus
 the reason Part 9.4 does not have.
 
 ### RM-023
-**Claim:** The one deliberate step is **downward**, to 0.17 percent. Its trigger is the crossover at
-5.26 percent down, and the way back is the crossover.
+**Claim:** The one deliberate step is **downward**, to 0.100 percent. Its trigger is the crossover at
+3.09 percent down, and the way back is the crossover.
 **Class:** REASONED, from RM-007 and RM-008
 **Source:** this manual
 **Notes:** Part 9.3 asks for a trigger, a reduced fraction and a way back, and refuses to supply the
 numbers. This completes that section. **The trigger is not arbitrary.** It is the point where the
 firm's daily limit stops protecting the account. A 3 percent trigger would fire on ordinary weather.
-RM-024 prices a run of six losses at 1.96 percent and a run of ten at 3.25. **The step-down size is
-not arbitrary either.** RM-019 measured 0.17 percent as the size the model prefers when time is not
-scarce, and a trader who has just stepped down is no longer in a hurry. Once funded the floor is far away, so
-Part 9.3's peak-based measurement becomes the live trigger at the same 5 percent.
+RM-024 prices a run of six losses at 1.19 percent and a run of ten at 1.98. **The step-down size is
+not arbitrary either**, and on Pro it is exact. Once funded the floor is far away, so Part 9.3's
+peak-based measurement becomes the live trigger at the same distance.
 **RECLASSIFIED 2026-08-07. This step is no longer a rule and no longer needs a trigger.** At the
-crossover balance of 23,684.21 the headroom is 1,184.21, so RM-010 gives 39.47. That is **0.1667
-percent of equity**, which is the prescribed step to within a rounding digit. **Arithmetic therefore
-answers the trigger question that Part 9.3 names as the hard part.** The figures above stand as the
-reasoning that first produced the number. The manual tells the reader to know the crossover exists
-and never to act on it.
-**Separate the two parts of that result, because only one of them is exact.** **Exact:** R falls to
-**half** its starting fraction at the crossover, on any account whose maximum limit is twice its
-daily limit, at any account size. That is a property of the two barriers and it does not depend on
-the numbers here. **A coincidence of rounding:** that half of 0.333 lands on 0.167, which is the
-figure RM-019 produced for unrelated reasons. Chapter 07 section 7.4 states both halves and says the
-rule would still be right if the two had missed each other. **The first version of that section
-oversold the match and under-claimed the identity.**
+crossover balance of $24,226.80 the headroom is $726.80, so RM-010 gives $24.23. That is **0.100
+percent of equity**, which is exactly half the starting fraction. **Arithmetic therefore answers the
+trigger question that Part 9.3 names as the hard part.** The manual tells the reader to know the
+crossover exists and never to act on it.
+**The halving is exact on any plan, and on Pro the arithmetic is clean as well.** R falls to **half**
+its starting fraction at the crossover, on any account whose maximum limit is twice its daily limit,
+at any account size. On Standard the manual had to add a caveat, because half of 0.333 landing on
+0.167 was a coincidence of rounding. **On Pro half of 0.200 is exactly 0.100 and the caveat is
+gone.** Chapter 07 section 7.4 states the identity and cites RM-030.
 
 ### RM-024
-**Claim:** At 0.33 percent per trade, a run of 6 losses costs 1.96 percent and a run of 10 costs 3.25
-percent. **31 consecutive losses leave the account at 90.26, and the 32nd breaches.** At a balance
-of 120 the runway is 87 losses.
+**Claim:** At 0.20 percent per trade, a run of 6 losses costs 1.19 percent and a run of 10 costs 1.98
+percent. **30 consecutive losses leave the account at 94.17, and the 31st breaches.**
 **Class:** ARITHMETIC, over the run lengths in C-094
-**Source:** compounding at 0.9967 per loss against a static floor
-**SCOPED 2026-08-07 by RM-027.** Every figure here prices a **flat** 0.33 percent, which is the
+**Source:** compounding at 0.998 per loss against a static floor
+**SCOPED 2026-08-07 by RM-027.** Every figure here prices a **flat** 0.20 percent, which is the
 rule's value at a fresh account only. Under the rule itself each loss is a fraction of what remains,
-so the true figures are smaller at every row: 1.84 percent at 6 losses, 3.99 at 15, 6.50 at 31, and
+so the true figures are smaller at every row: 1.10 percent at 6 losses, 2.39 at 15, 3.83 at 30, and
 **the floor is never reached at any number of losses**. The flat figures stay in the manual because
 they are the pessimistic side and a reader can compute them at the screen. Every chapter that prints
 them now says which they are.
-**Notes:** **The account does not die by attrition at this size.** The ordinary bad run costs 1.96
-percent and the crossover sits at 5.26. So the account dies from one instant, one rule break, or one
+**Notes:** **The account does not die by attrition at this size.** The ordinary bad run costs 1.19
+percent and the crossover sits at 3.09. So the account dies from one instant, one rule break, or one
 operational failure. C-094 also records that same-day trades correlate and that real runs run longer
 than the arithmetic says, and that correction runs against the reader.
+**Rebuilt 2026-08-07 for Pro.** The **count of losses barely moved**, from 31 to 30 before the
+breaching one, because the rule and the floor shrink together. Only the percentages changed.
 
 ### RM-025
 **Claim:** Under the flat three-trade day, a payoff of 1.67R closes the day after the **second**
 loss. Two losses need 1.20 winning trades to reach flat and one trade remains, so one win reaches
-minus 0.33R. A full-loss day costs 0.99 percent, and **eleven consecutive full-loss days reach the
-floor**.
+minus 0.33R. A full-loss day costs 0.60 percent, and **eleven consecutive full-loss days reach the
+floor**. That count is the same on both FundingPips plans.
 **Class:** ARITHMETIC, over RM-020 and the assumed payoff
 **Source:** this manual, chapter 05
 **Notes:** **This is the flat-day form of RM-009 and it fails for a different reason.** RM-009's day
@@ -323,32 +355,38 @@ headroom.
 **Why it is wrong:** it can never bind. Under RM-010, R is headroom over thirty, so 3R is exactly
 one tenth of headroom at every balance. One tenth is always smaller than one fifth. The worked
 example that appeared to make it bind priced three trades at a **fixed** 0.33 percent of equity.
-That is the fixed-percentage shorthand, not the rule.
+That is the fixed-percentage shorthand, not the rule. **Still true on Pro**, for the same reason.
 **Replaced by RM-027**, which states the tenth as a property rather than as a second rule.
 
 ### RM-027
 **Claim:** R is the **smaller** of remaining MLL headroom divided by thirty and **equity divided by
-three hundred**, which is 0.333 percent. On a fresh 25,000 account both give **83.33**. The cap
+five hundred**, which is 0.200 percent. On a fresh 25,000 account both give **50.00**. The cap
 binds at **exactly the initial balance**, so the fraction never rises above its starting value. It
-falls below it during a drawdown, automatically.
+falls below it during a drawdown, automatically. **The cap divisor is thirty divided by the maximum
+loss fraction.** That gives 500 on a 6 percent floor and 300 on a 10 percent one.
 **Class:** ARITHMETIC for every figure, REASONED for the choice not to ramp upward
 **Source:** `findings/barriers-arithmetic-2026-08-07.md` section 4, RM-004 and RM-019 for the
 fraction, RM-005 for the ratchet rule the decision turns on
 **Notes:** **The headroom form is primary and 0.333 percent is what it equals at a fresh account.**
 
-**The cap point is an identity, not a chosen round number.** Solve `(E - F)/30 = E/300` with
-`F = 0.9B`. Then `10(E - 0.9B) = E`, so `9E = 9B`, so `E = B`. It holds on any account whose static
-floor sits 10 percent below the initial balance, at any account size, whenever the divisor is 30.
+**The cap point is an identity, not a chosen round number.** Solve `(E - F)/30 = E/500` with
+`F = 0.94B`. Then `500(E - 0.94B) = 30E`, so `470E = 470B`, so `E = B`. **The general form is the
+reason the divisor is not a taste.** Put the floor at `(1-M)B` and the headroom divisor at `n`. The
+two halves then meet at the initial balance if and only if the cap divisor is `n/M`. Any other
+divisor puts the seam at an arbitrary balance. A divisor of 300 on this plan would let the fraction
+**climb**, from 0.200 to 0.333 percent, as the account grew. That is the one direction the ramp
+forbids.
 
 **Three reasons the fraction does not climb, and the first settles it alone.**
 **One.** Chapter 00's ratchet rule says a simulated number may never justify a **larger** size than
 the reader already takes. Every argument for climbing runs through RM-004, which is simulated, and
 there is no other source for one. An upward ramp would be the only place in either manual that used
 a simulated number in the forbidden direction.
-**Two.** No tested horizon prefers a larger fraction. RM-019 gives 0.33 against 0.50 at 73.4 to 72.4
-over 200 days and **86.9 to 74.0 over 1000 days**. RM-013 records that the plan has no time limit,
-so the longer horizon is the closer analogue. 0.33 also wins RM-004's worst column at 73.5 to 72.8.
-**0.33 wins all three comparisons and 0.50 wins none.**
+**Two, and it is weaker on Pro than it was on Standard.** **One tested horizon does prefer a larger
+fraction.** Over 200 days, 0.25 percent scores 64.8 against the rule's 57.5. Over 1000 days the order
+reverses, at 75.9 against 84.3. RM-013 records that the plan has **no time limit**, so the longer
+horizon is the closer analogue. RM-006 shows the 200-day gap is mostly timeout rather than
+survival. **Reason one settles this on its own** and this reason does not have to carry it.
 **Three. Nobody simulated a moving fraction at all.** `sizing_sim.py` runs
 `np.minimum(risk * eq, budget)` with `risk` constant, over equity from 0.90 to 1.08 of a phase's
 opening balance. It never runs a funded account either. Holding the fraction still keeps the reader
@@ -359,18 +397,19 @@ on the best-scoring row the script actually executed.
   is one percent of equity, which is a fifth of the firm's line at every balance.
 - **The rule cannot reach the floor by losing.** Each full-loss day costs a tenth of what remains,
   so the drawdown decays geometrically. Fourteen consecutive maximally bad days leave equity at
-  23,071.92, which is 7.71 percent down with 571.92 in hand.
+  23,843.15, which is 4.63 percent down with 343.15 in hand.
 - **A single trade needs a 15-stop draw** to consume the firm's whole daily limit, at every balance,
   forever. RM-002 measured p95 at 1.49 and a worst case at 4.05.
 - **A withdrawal cannot change R** above the initial balance, because the cap depends on equity
-  alone. That is what demotes the open question in chapter 07 section 7.8 from load-bearing to
-  minor.
+  alone. RM-031 now answers the question that sat behind this consequence, and the answer does not
+  change it.
 
-**SUPERSEDES the first version of this entry, written the same day**, which capped at 0.50 percent
-of equity and had the cap bind at 26,470.59. Two defects killed it. It used RM-004 to argue the
-reader **upward**, which chapter 00 forbids. And a fraction climbing from 0.33 to 0.50 passes
-through 0.42 and 0.45, which are **not rows** of RM-004's table, so the claim that the climb stayed
-on tested ground was false. Under the old cap the 15-stop threshold was 10 stops.
+**SUPERSEDES two earlier versions, both written on 2026-08-07.** The first capped at 0.50 percent of
+equity and had the cap bind at 26,470.59. Two defects killed it. It used RM-004 to argue the reader
+**upward**, which chapter 00 forbids. And a fraction climbing from 0.33 to 0.50 passes through 0.42
+and 0.45, which are **not rows** of RM-004's table, so the claim that the climb stayed on tested
+ground was false. **The second priced 2-Step Standard**, at a cap of equity over three hundred and a
+fraction of 0.333 percent. The operator confirmed 2-Step Pro the same day.
 **Not measured:** what a still fraction costs in forgone compounding. Nobody quantified it, and
 nobody quantified the alternative either.
 
@@ -404,17 +443,22 @@ instinct. He confirmed that 120 was an arbitrary example, so the agreement is co
 > performs, not a fact he inherits.**
 
 ### RM-013
-**Claim:** FundingPips 2-Step Standard runs a 5 percent daily loss limit and a 10 percent **static**
-maximum loss limit from the initial balance. Its phase 1 target is 8 percent and its phase 2 target
-is 5 percent. The 2-Step Pro runs 3 and 6 with a 45 percent consistency rule. The Zero account's 5 percent
-limit is **trailing** from highest equity.
-**Class:** EXTERNAL
-**Source:** FundingPips help centre and secondary summaries, retrieved 2026-08-07
-**Status:** **UNVERIFIED against the operator's own dashboard.** Every number in this manual assumes
-2-Step Standard.
+**Claim:** The account is a **FundingPips 2-Step Pro**. It runs a **3 percent** daily loss limit and
+a **6 percent static** maximum loss limit from the initial balance. Both phase targets are **6
+percent**. There is **no time limit**. For contrast, 2-Step Standard runs 5 and 10 with targets of 8
+and 5. The Zero account's 5 percent limit is **trailing** from highest equity.
+**Class:** EXTERNAL, operator-confirmed on the plan name
+**Source:** the operator, 2026-08-07, for the plan. Two independent published summaries of the Pro
+plan for the figures, retrieved 2026-08-07
+**Status:** **The plan name is confirmed. The figures are still UNVERIFIED against the dashboard.**
+The firm's own pages returned 403 and 429 to every automated read attempted for this manual. No
+number in this entry comes from a FundingPips page.
 **Notes:** **The Zero account would invert the risk ramp entirely**, because a trailing floor follows
-the high-water mark and banked profit stops being a permanent cushion. If the operator is on Zero,
-RM-010 and the whole of chapter 07 are wrong for him.
+the high-water mark and banked profit stops being a permanent cushion. If the account is ever moved
+to Zero, RM-010 and the whole of chapter 07 are wrong for it.
+**REBUILT 2026-08-07.** The previous version of this entry assumed 2-Step Standard and recorded Pro
+as "3 and 6 with a 45 percent consistency rule". **The plan is Pro and the 45 percent figure did not
+survive.** See RM-015.
 
 ### RM-014
 **Claim:** The firm closes the account when **equity, including floating profit and loss, touches
@@ -429,22 +473,34 @@ this entry.
 
 ### RM-015
 **Claim:** FundingPips applies no consistency rule during evaluation. At payout it caps the best
-single day as a share of total profit. That cap is 35 percent on 1-Step and 2-Step Master, 15
-percent on Zero and 45 percent on 2-Step Pro. Typical industry thresholds run 20 to 40 percent.
-**Class:** EXTERNAL
+single day as a share of total profit. **On 2-Step Pro the sources disagree about whether a cap
+applies at all**, and the answer appears to depend on the payout cycle. Typical industry thresholds
+run 20 to 40 percent.
+**Class:** EXTERNAL, **unsettled**
 **Source:** as RM-013
-**Notes:** So a plan of three large winning trades is **not** blocked during evaluation, and **is**
-blocked at payout. Breaching a consistency rule delays a payout rather than failing an account.
+**Status:** **UNSETTLED. Three sources give three answers.** One records no consistency rule for the
+Pro plan. One records **35 percent**, tied to an optional "Daily 80 percent" payout cycle rather than
+to the default weekly one. One records **45 percent**. The operator recalls a figure near 40 percent
+and states he does not think Pro carries one.
+**Notes:** So a plan of three large winning trades is **not** blocked during evaluation, and **may
+be** blocked at payout. **Breaching a consistency rule delays a payout rather than failing an
+account.** That is why the manual can leave this open without leaving the reader exposed. Chapter 11
+section 11.6 prints all three answers. It also tells the reader that the deciding fact, which cycle
+he bought, sits on his own dashboard. **This manual contains no rule that could breach such a cap**,
+because a three-trade day at 0.200 percent cannot produce a dominant single day.
 
 ### RM-016
 **Claim:** The daily limit resets at 00:00 platform time, UTC+3. **Whether that tracks 17:00 ET
 through both daylight settings is unresolved and the sources contradict the arithmetic.**
 **Class:** EXTERNAL
 **Source:** as RM-013
-**Status:** **UNVERIFIED against the dashboard.** Sources also conflict on the daily baseline. It is
-the day's opening balance, or the higher of opening balance and opening equity, or peak equity
-through the session. **If it tracks peak equity, giving back profit can breach the account**, which
-is a materially different and nastier rule.
+**Status:** **The baseline is RESOLVED. The local time is not.** Two independent published summaries
+of the Pro plan agree on the baseline. The daily limit measures from **the higher of the day's
+opening balance and its opening equity**, fixed at 00:00 platform time. **This is the good answer of
+the three that were possible.** Giving back an intraday profit does not breach the account. A
+peak-equity rule breaches the account for exactly that. The operator states that 00:00 platform time
+is **midnight where he sits**. Verify that at each clock change, because the two readings below
+differ by an hour.
 **CORRECTED 2026-08-07 by the council gate, which caught the arithmetic.** A **fixed** UTC+3 offset
 puts 00:00 platform time at 21:00 UTC. That is 17:00 ET under daylight saving and **16:00 ET** under
 standard time, so a fixed offset cannot track 17:00 ET through both. The original claim was
@@ -453,6 +509,8 @@ Either the platform holds a fixed UTC+3 and the local reset moves by an hour twi
 shifts between UTC+2 and UTC+3 to hold 17:00 New York, which several retail platforms do. Chapter 09
 section 9.2 now states both and tells the reader to re-check at each clock change. Desk rule 5 in
 chapter 08 hard-coded 17:00 and no longer does.
+**Rebuilt 2026-08-07 for Pro**, which changed nothing here. The reset mechanics are the same on both
+plans.
 **Notes:** 17:00 ET is the CME daily maintenance break, so the reset lands in the hour the futures
 market is closed. Part 9.6 already tells the reader to be flat across that hour. **On this account
 "flat by the break" and "flat at the reset" are the same rule**, which is a convenient alignment
@@ -496,6 +554,66 @@ what would settle it and why the historical route cannot.
 
 ---
 
+## Added by the Pro rebuild, 2026-08-07
+
+### RM-028
+**Claim:** The broker's minimum lot is 0.01, which is one ounce of gold. It becomes binding at **4.8
+percent below the initial balance**, on gold's July noise floor of 10.10 points. On March's wider
+floor of 25.60 points it binds at **2.9 percent down**.
+**Class:** ARITHMETIC, over the floors in C-053 and the rule in RM-027
+**Source:** `findings/barriers-arithmetic-2026-08-07.md`
+**Notes:** **This is a real limit on the rule and the manual treats it as the design working.** The
+account cannot reach the floor by losing, per RM-027, so something else has to stop the reader
+first, and this is it. On a Standard account the same two checks arrived at 8.8 and 6.9 percent, so
+**the wall is much closer on Pro**. It is also the reason RM-019 does not follow the 1000-day column
+down to 0.10 percent: at that fraction the wall arrives almost immediately.
+
+### RM-029
+**Claim:** The plan requires **one profitable trading day per phase** and a fully closed trade at
+least once every **30 calendar days**. It has no other activity requirement and no time limit.
+**Class:** EXTERNAL, operator-corroborated
+**Source:** two independent published summaries of the Pro plan, retrieved 2026-08-07. The operator
+recalled the 30-day rule independently and was not certain of it
+**Notes:** **The inactivity rule interacts with the method and nothing else here does.** The trader
+manual says a day with no trade is the normal outcome, and chapter 10 tells the reader not to force
+one. Thirty calendar days is roughly twenty-two trading days, so the rule is very unlikely to bite.
+The cost of watching it is one line in the weekly review. **It is the only rule in this register
+that can end an account with no loss at all.**
+
+### RM-030
+**Claim:** Take any account whose maximum loss limit is exactly twice its daily loss limit. On such
+an account the crossover in RM-007 and the halving balance in RM-027 are **the same balance**.
+**Class:** ARITHMETIC
+**Source:** `findings/barriers-arithmetic-2026-08-07.md`
+**Notes:** The crossover sits at `(1-M)B/(1-D)` and the halving balance at `(1-M)B/(1-M/2)`. Those
+are equal if and only if `D = M/2`. **Verification gives 0.969072 twice on the 3 and 6 plan, and
+0.947368 twice on the 5 and 10 plan.** A 4 and 10 counter-example separates them, at 0.937500
+against 0.947368. **Both FundingPips plans have the doubling shape**, so on both of them the reader
+has one number to know rather than two. On a plan without it the two separate, and chapter 07
+section 7.4 needs redoing.
+
+### RM-031
+**Claim:** A withdrawal lowers the static maximum loss floor by the amount withdrawn, so headroom
+survives the withdrawal.
+**Class:** ASSERTED, operator
+**Source:** the operator, 2026-08-07
+**Notes:** **This closes the last load-bearing open question in chapter 07.** It is his statement
+rather than a published page, and the firm's own pages refused every automated read. The answer
+happens not to change the rule either way: above the initial balance the cap binds, and the cap
+reads equity alone. See RM-027's fourth consequence.
+
+### RM-032
+**Claim:** No item on the generic prohibited-strategy list in chapter 11 section 11.9 touches a
+method of this type.
+**Class:** ASSERTED, operator
+**Source:** the operator, 2026-08-07, having read the list
+**Notes:** **Registered as a judgement, not as a reading of the contract.** Nobody read one item of
+that list off a FundingPips page. It is also a judgement made once, so it stops being current the
+day the plan or the method changes. Chapter 11 section 11.9 states both limits in the reader's own
+words and tells him when to run it again.
+
+---
+
 ## Imported from the trader manual
 
 Referenced, never restated. Read them in `../trader-manual/claims-register.md`.
@@ -521,11 +639,12 @@ Referenced, never restated. Read them in `../trader-manual/claims-register.md`.
 | item | blocks | owner |
 |---|---|---|
 | Verify RM-013 and RM-016 against the live dashboard | exact figures in chapters 01, 04, 05 | operator |
-| Confirm whether a withdrawal lowers the static MLL floor | RM-027 and chapter 07 section 7.6 | operator |
-| Confirm the plan is 2-Step Standard and not Zero | chapter 07 entirely, via RM-013 | operator |
+| **Which payout cycle the account is on**, weekly or daily. It decides RM-015 | the gap in chapter 11's table | operator |
 | Overnight overshoot is not measured | a stated gap in chapters 04 and 09 | research |
 | Confirm the reset's local time in summer and in winter | RM-016, chapter 08 rule 5, chapter 09.2 | operator |
-| Read the firm's prohibited-strategy page and log it | chapter 11 section 11.9 | operator |
-| Ask whether the plan has a minimum trading day count or an inactivity rule | chapter 11 question 5 | operator |
-| Get the consistency cap for 2-Step Standard | the gap in chapter 11's table | operator |
+| **The rng is shared across tables in `sizing_sim.py`**, so adding a risk row moves later figures by about 0.3 points | reproducibility of RM-006 only | operator to rule |
+| ~~Confirm whether a withdrawal lowers the static MLL floor~~ **CLOSED 2026-08-07** by RM-031 | | operator |
+| ~~Confirm the plan is 2-Step Standard and not Zero~~ **CLOSED 2026-08-07.** It is 2-Step Pro, per RM-013 | | operator |
+| ~~Ask whether the plan has a minimum trading day count or an inactivity rule~~ **CLOSED 2026-08-07** by RM-029 | | operator |
+| ~~Read the firm's prohibited-strategy page and log it~~ **RULED 2026-08-07** by RM-032, which is a judgement rather than a reading | | operator |
 | ~~NQ's 1.5-point win-rate gap against the register~~ **CLOSED 2026-08-07.** Explained in full as a data-vintage artefact | | `findings/adverse-excursion-2026-08-07.md` section 2 |

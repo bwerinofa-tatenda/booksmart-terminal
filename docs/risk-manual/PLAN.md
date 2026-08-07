@@ -1,6 +1,13 @@
 # BookSmart Risk Manual - plan
 
-**Status:** plan, awaiting approval. Written 2026-08-07.
+**Status:** approved and built. Written 2026-08-07.
+
+> **Read this plan against the manual, not instead of it.** On 2026-08-07 the operator confirmed the
+> account is a FundingPips **2-Step Pro**. He confirmed it after this plan, and after eleven
+> chapters. **Every account figure below prices 2-Step Standard, and the manual supersedes all of
+> them.** The reasoning stands. The numbers do not. `claims-register.md` and the two findings
+> documents carry the rebuilt figures. Only one conclusion changed shape rather than magnitude:
+> the three routes in finding 5 no longer agree, and chapter 04 section 4.1 says which one wins.
 
 ---
 
@@ -60,6 +67,12 @@ percent win-rate range: 0.25 percent gives 64.0, **0.50 percent gives 73.4**, 1.
 56.8, 1.50 percent gives 48.4, and the operator's 2.50 percent gives 42.4. The failure mode splits
 cleanly: **too small fails by running out of days, too large fails by breach.** An independent toy
 model in the operator's own source document peaked at the same 0.50 percent.
+
+> **SUPERSEDED twice, both on 2026-08-07.** The manual first moved the anchor from twenty losses of
+> headroom to thirty, which gave 0.33 percent on Standard terms. It then rebuilt on **2-Step Pro**,
+> which gives **0.200 percent**. On Pro the simulation no longer picks the number: **the arithmetic
+> picks it and the simulation holds a veto.** The 200-day column actually prefers 0.25 percent by
+> seven points, and RM-004, RM-006 and RM-019 record why the manual does not take it.
 
 **One consequence for the taxonomy.** Finding 5 is not a measurement of the market and not
 arithmetic. It is a simulation whose inputs, win rate and payoff, have never been measured here. The
@@ -178,13 +191,17 @@ breach the account, which is a materially different rule. The operator can settl
 The manual is written so this is a step the reader performs, which is better content anyway and
 generalises to the futures firms later.
 
-**Which FundingPips plan.** 2-Step Standard is 5 percent daily and 10 percent maximum with an 8 then
-5 percent target. 2-Step Pro is 3 and 6 with a 45 percent consistency rule. Zero is trailing, which
-would invert the risk ramp. Every number above assumes 2-Step Standard.
+**Which FundingPips plan. ANSWERED 2026-08-07: it is 2-Step Pro.** Pro is 3 percent daily and 6
+percent maximum, static, with a 6 then 6 percent target and no time limit. For contrast, 2-Step
+Standard is 5 and 10 with an 8 then 5 percent target. Zero is trailing, which would invert the risk
+ramp. **Every number above assumes 2-Step Standard and is therefore superseded.** The consistency
+rule this plan recorded for Pro, at 45 percent, did not survive: three sources now give three
+answers and RM-015 carries the conflict.
 
-**Prohibited strategies.** FundingPips names HFT, arbitrage, tick scalping and toxic order flow.
-Nothing in the trader manual is any of these, since its horizon is 30 minutes to several hours, but
-the manual should say so once rather than leave the reader to wonder.
+**Prohibited strategies. RULED 2026-08-07.** FundingPips names HFT, arbitrage, tick scalping and
+toxic order flow. The operator read the list and judged that none of it touches a method whose
+horizon is 30 minutes to several hours. The manual records that as his judgement rather than as a
+reading of his contract. See RM-032 and chapter 11 section 11.9.
 
 ---
 

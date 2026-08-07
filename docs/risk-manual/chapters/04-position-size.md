@@ -12,32 +12,35 @@ them. **This chapter knows them, so it can answer.**
 ## 4.1 The answer
 
 > **Risk one thirtieth of the distance between your equity and the static floor, and never more
-> than one three-hundredth of your equity.**
+> than one five-hundredth of your equity.**
 >
-> On a fresh $25,000 account both halves give **$83.33**, which is **0.333 percent**. That is your
-> number and the rest of this chapter is why.
+> On a fresh $25,000 2-Step Pro account both halves give **$50.00**, which is **0.200 percent**. That
+> is your number and the rest of this chapter is why.
 >
 > **Your fraction never rises above that.** It falls as you lose, automatically. Chapter 07 owns
 > both halves and you do not need it yet.
 
-Three separate methods reach the same band, and none of them uses the other two.
+**The second number is not a round figure somebody liked.** The cap divisor is thirty divided by
+your maximum loss fraction. On a 6 percent maximum that is 500. On a 10 percent maximum it is 300.
+Chapter 07 section 7.2 shows what the choice buys.
 
-| method | what it says |
+### Where the fraction came from, and read this order carefully
+
+**The arithmetic picks the number. The simulation only holds a veto.** It does not use it here.
+
+| route | what it says on a 3 and 6 account |
 |---|---|
-| **Arithmetic** on the account's own limits | 0.33 to 0.50 percent |
-| **Simulation** of both evaluation phases | 0.33 to 0.50 percent |
-| The **toy model** in the operator's source document | 0.25 to 0.50 percent |
+| **Arithmetic** on the account's own limits | **0.20 percent** |
+| **Simulation** of both evaluation phases | no objection. Near the top with no deadline |
+| The **toy model** in the operator's source document | 0.25 to 0.50 percent. **Derived on other terms** |
 
-The rule sits at the bottom of the band. Section 4.6 says why.
+**An earlier draft of this chapter said three routes agreed on 0.33 to 0.50 percent.** That draft
+priced a 2-Step **Standard** account, at 5 and 10. The operator confirmed 2-Step **Pro** on
+2026-08-07, at 3 and 6. The arithmetic route reads the firm's own limits, so a tighter firm gives a
+smaller answer. **0.20 percent is that answer and the old band does not apply to you.**
 
-**Read the independence claim precisely, because it is stronger at the top than at the bottom.** All
-three methods put a **ceiling** at 0.50 percent, and none of them used the other two to get there.
-The **floor** at 0.33 is not three-way. Arithmetic produces a family of answers, one for each
-divisor, and the simulation chose which member to take. So three methods corroborate the ceiling,
-and two methods together produce the floor.
-
-**0.50 percent is a ceiling, not an alternative.** Above it you are outside every method here, and
-section 4.6 plus chapter 07 explain why the rule does not go there either.
+**The toy model is now the odd one out and it should be.** It is a generic sketch that never saw
+your limits. A rule that reads your actual floor beats a rule that does not.
 
 ---
 
@@ -45,27 +48,31 @@ section 4.6 plus chapter 07 explain why the rule does not go there either.
 
 You can check this route with a calculator, and it is true whatever your skill.
 
-The firm fixes the maximum loss limit in dollars. On a $25,000 account the floor is $22,500 and it
-never moves. So your **headroom** is what stands between your equity and that floor.
+The firm fixes the maximum loss limit in dollars. On a $25,000 Pro account the floor is $23,500 and
+it never moves. So your **headroom** is what stands between your equity and that floor.
 
 **The rule: risk headroom divided by thirty.**
 
 | headroom, in losing trades | each trade risks | share of the firm's daily limit |
 |---|---|---|
-| 12 | 0.83% | 16.7% |
-| 15 | 0.67% | 13.3% |
-| 20 | 0.50% | 10.0% |
-| **30** | **0.33%** | **6.7%** |
+| 12 | 0.50% | 16.7% |
+| 15 | 0.40% | 13.3% |
+| 20 | 0.30% | 10.0% |
+| **30** | **0.20%** | **6.7%** |
 
-At a fresh $25,000 the headroom is $2,500, so thirty losses of headroom is $83. That is the same
-$82.50 as 0.33 percent of equity, because the account is fresh.
+At a fresh $25,000 the headroom is $1,500, so thirty losses of headroom is $50. That is the same $50
+as 0.20 percent of equity, because the account is fresh.
 
-**The two forms do different jobs.** Going down, the headroom form gives you less than 0.333
+**The last column does not depend on your plan.** A trade is always two thirtieths of the firm's
+daily line, on any account whose maximum limit is twice its daily limit. Chapter 01 section 1.5
+shows that most of this industry has that shape.
+
+**The two forms do different jobs.** Going down, the headroom form gives you less than 0.200
 percent, which is the self-correction below and it is the point of the rule. Going up it would give
 you more, and **the cap stops it at exactly your starting balance**. That is an identity, not a
 choice of round number, and chapter 07 section 7.2 derives it in one line.
 
-**Nothing in this chapter argues for a larger fraction than 0.333 percent, and section 4.6 argues
+**Nothing in this chapter argues for a larger fraction than 0.200 percent, and section 4.6 argues
 against every larger one the script tested.** Chapter 07 section 7.3 says why the ramp therefore only
 ramps downward.
 
@@ -91,8 +98,8 @@ sounds conservative and its shape is wrong.
 
 | the firm's daily limit | what the rule then risks per trade |
 |---|---|
-| 3% | 1.50% |
-| **5%** | **2.50%** |
+| **3%** | **1.50%** |
+| 5% | 2.50% |
 | 8% | 4.00% |
 
 **A firm with a more generous daily limit makes this rule bet more.** Read that again, because it is
@@ -100,7 +107,10 @@ the defect. The daily limit describes how much the firm tolerates before it clos
 the day. It says nothing about how much you should bet. A rule that reads it as an instruction has
 mistaken a wall for a target.
 
-There is a second reason and chapter 01 gave it. **Past 5.26 percent down, the daily limit permits
+**Your own plan shows the defect from the other side.** Pro halves the daily limit against Standard,
+so the old rule would halve your bet. Nothing about your skill changed when you chose the plan.
+
+There is a second reason and chapter 01 gave it. **Past 3.09 percent down, the daily limit permits
 ruin.** A barrier that stops protecting you cannot be the thing you size from.
 
 ---
@@ -113,20 +123,26 @@ dominate the result, which are the win rate and the payoff.
 So the script does not assume a win rate. It **sweeps** it. Read the worst column, because that is
 the only column you can choose from on day one without a number that nobody has.
 
-**Pass probability for both phases, on the real account rules.**
+**Pass probability for both phases, on the real Pro rules.** Both targets are 6 percent.
 
 | risk per trade | 40% win rate | 45% | 50% | **worst** |
 |---|---|---|---|---|
-| 0.25% | 64.5% | 99.8% | 100.0% | 64.5% |
-| **0.33%** | 73.5% | 99.8% | 100.0% | **73.5%** |
-| **0.50%** | 72.8% | 98.6% | 99.9% | **72.8%** |
-| 0.75% | 61.5% | 93.0% | 99.2% | 61.5% |
-| 1.00% | 53.8% | 84.5% | 95.8% | 53.8% |
-| 1.50% | 40.0% | 63.5% | 80.9% | 40.0% |
-| 2.50% | 17.5% | 27.0% | 37.6% | 17.5% |
+| **0.20%** | 57.5% | 99.6% | 100.0% | **57.5%** |
+| 0.25% | 64.8% | 99.2% | 100.0% | 64.8% |
+| 0.33% | 62.9% | 97.6% | 99.9% | 62.9% |
+| 0.50% | 50.6% | 88.9% | 98.0% | 50.6% |
+| 0.75% | 38.7% | 71.8% | 88.9% | 38.7% |
+| 1.00% | 10.8% | 23.6% | 39.0% | 10.8% |
+| 1.50% | 9.4% | 16.8% | 27.0% | 9.4% |
+| 2.50% | 7.0% | 11.3% | 17.9% | 7.0% |
 
-**The old rule is the bottom row.** Fifty percent of a 5 percent daily limit is 2.50 percent, and it
-scores 17.5 percent against 73.5. It is more than four times worse than the rule this chapter gives.
+**The old rule is the bottom row.** Fifty percent of a 3 percent daily limit is 1.50 percent, and it
+scores 9.4 percent. The rule this chapter gives scores 57.5. **The gap is six-fold and this table
+sets a 200-day deadline the plan does not have.** Section 4.6 removes the deadline and the gap grows.
+
+**Note the row where the table falls off a cliff.** Between 0.75 and 1.00 percent the worst column
+drops from 38.7 to 10.8. That cliff is the equity trigger and section 4.5 explains it. A Standard
+account has no cliff there, because its floor is twice as far away.
 
 **The 40 percent column already assumes you have an edge.** At a payoff of 1.67R the breakeven win
 rate is 37.5 percent. So the worst column already grants you 2.5 points over a coin flip on every
@@ -156,85 +172,119 @@ reached**, using the measured draws from chapter 06.
 
 | risk per trade | what the equity trigger costs you |
 |---|---|
-| 0.25% | 0.0 points |
-| 0.50% | 0.5 points |
-| 1.00% | 2.8 points |
-| 1.50% | 8.6 points |
-| 2.50% | **24.1 points** |
+| 0.20% | 0.5 points |
+| 0.25% | none that the model can see |
+| 0.33% | 1.1 points |
+| 0.50% | 2.7 points |
+| 0.75% | 4.7 points |
+| 1.00% | **27.6 points** |
+| 2.50% | 21.8 points |
+
+**Differences under about one point are noise**, because 20,000 paths cannot resolve them. The 0.25
+percent row came back very slightly better with the trigger on, which is how you know a small
+negative number here means zero.
 
 **Small size is almost immune to the equity trigger. Large size is not.**
 
 The mechanism is not subtle. On a losing gold trade the equity trough ran to a median of 1.09 stops
-and a p95 of 1.49. A trough of one and a half stops is a small number when one stop is a third of a
-percent of the account. It is a fatal number when one stop is two and a half percent.
+and a p95 of 1.49. A trough of one and a half stops is a small number when one stop is a fifth of a
+percent of the account. It is a fatal number when one stop is one percent and the floor is six.
+
+**This argument is stronger on Pro than on Standard.** The same table on a 5 and 10 account costs
+2.8 points at 1.00 percent. Here it costs 27.6. Halving the distance to the floor did not double the
+damage. It multiplied it by ten.
 
 **A trader will almost never reach this argument alone, because a profit and loss statement never
 shows it.** The trades that break an account this way can be trades that won.
 
 ---
 
-## 4.6 Why the bottom of the band and not the top
+## 4.6 Why the simulation does not move the number
 
-The simulation cannot separate 0.33 from 0.50. At 20,000 paths the standard error near 73 percent is
-about 0.3 points, and the two rows differ by 0.7. That is why the result is a band.
+The arithmetic gave 0.20 percent. This section asks one question. **Does the simulation object?**
 
-**Four things then break the tie, and all four point down.**
-
-**One. It never scores lower.** The deadline in the model is an assumption, because FundingPips sets
-no time limit. Tested at two deadlines, 0.33 percent wins both.
+**Pass probability at two deadlines, worst column, with the equity trigger on.**
 
 | risk | 200-day deadline | 1000-day deadline |
 |---|---|---|
-| 0.10% | 8.4% | 97.0% |
-| 0.17% | 41.8% | 97.9% |
-| 0.25% | 64.4% | 93.6% |
-| **0.33%** | **73.4%** | **86.9%** |
-| 0.50% | 72.4% | 74.0% |
+| 0.10% | 14.0% | 97.0% |
+| 0.17% | 48.6% | 89.1% |
+| **0.20%** | **57.9%** | **84.3%** |
+| 0.25% | 64.9% | 75.9% |
+| 0.33% | 63.2% | 65.6% |
+| 0.50% | 50.6% | 50.3% |
 
-**Two. Every stated limit of the simulation makes reality worse than the table, and worse means more
+**The plan sets no time limit, so the right column is the honest one.** There 0.20 percent is beaten
+only by sizes too small to trade, and section 4.7 shows where the broker's minimum lot stops you.
+
+**On the left column 0.25 percent scores seven points better, and the rule still does not move.**
+Chapter 00's ratchet rule says a simulated number may never justify a larger size than you already
+take. It can argue you down. It may not argue you up. That rule exists so that a model with two
+unmeasured inputs cannot talk you into betting more.
+
+**Take the worse of the two columns and 0.25 percent still wins, by the same seven points.** So the
+ratchet rule is carrying this on its own, and you should know what it is carrying. **The second
+answer is in the failure counts.** Split the 200-day paths by how they ended, at a 40 percent win
+rate. At 0.20 percent, 6.7 percent breach and 17.6 percent run out of days. At 0.25 percent, 11.7
+percent breach and 7.9 percent run out. **The larger size buys ten points of timeout with five
+points of breach.** Running out of days costs an evaluation fee. Breaching costs the account, and
+once funded it costs the balance too. **The plan sets no deadline, so the failure it protects you
+from cannot happen to you.**
+
+**Say the weakness of the right column out loud.** Read alone, "no deadline, so take the 1000-day
+column" would drive you to 0.10 percent, which scores 97.0. This manual does not go there for two
+reasons and both are outside the simulation. The broker's minimum lot makes it untradeable in a
+drawdown. And a funded account has payout cycles and a thirty-day inactivity rule, so unlimited time
+is not a thing you actually own.
+
+**Four further things all point the same way.**
+
+**One. Every stated limit of the simulation makes reality worse than the table, and worse means more
 breaches.** When the error is one-directional, take the side of the error.
 
-**Three. The runway is half as long again.** Chapter 06 does this arithmetic. At 0.33 percent it
-takes 31 consecutive losses to reach the floor. At 0.50 percent it takes 21.
+**Two. The runway.** At 0.20 percent it takes 31 consecutive losses to reach the floor. At 0.33
+percent it takes 19. At 0.50 percent it takes 13.
 
-**Four. Chapter 00 forbids the other direction.** The ratchet rule says a simulated number may never
-justify a larger size than you already take. A simulated band may argue you down. It may not argue
-you up.
+**Three. The equity trigger.** Section 4.5 shows the cliff sitting just above this size on a Pro
+account.
 
-**One thing this table does not do is argue for going smaller.** Below the band the deadline starts
-to dominate. At 0.10 percent the two horizons differ by 88.6 points. A trader who sizes there bets
-on unlimited time and unlimited patience. **The deadline only rules out a smaller
-size. It never asks for a larger one.**
+**Four. The cap is the same number.** Section 4.2's cap and the arithmetic route meet at exactly
+your starting balance, so there is no seam to argue about.
 
 ---
 
 ## 4.7 Doing it
 
-Four steps, once per trade.
+Five steps, once per trade.
 
 1. **Read your equity**, not your balance. Equity includes open profit and loss.
-2. **Headroom is equity minus the static floor.** On a fresh $25,000 account that is $2,500.
-3. **R is the smaller of headroom over 30 and equity over 300.** On a fresh account both give
-   $83.33.
+2. **Headroom is equity minus the static floor.** On a fresh $25,000 Pro account that is $1,500.
+3. **R is the smaller of headroom over 30 and equity over 500.** On a fresh account both give
+   $50.00.
 4. **Read the stop in points** from the current noise floor. Chapter 03 says how.
 5. **Lots are R, divided by the stop in points, divided by 100.**
 
-**Worked, on $25,000 with gold's July floor of 10.10 points.** R is $83.33. One lot risks $1,010. So
-the position is 0.0825 lots.
+**Worked, on $25,000 with gold's July floor of 10.10 points.** R is $50.00. One lot risks $1,010. So
+the position is 0.0495 lots.
 
-Round **down**, never up. On a broker accepting 0.01 lots, that is 0.08.
+Round **down**, never up. On a broker accepting 0.01 lots, that is 0.04.
 
 **Two checks before the order.**
 
 - **If the correct size is below your minimum tradable size, there is no trade.** Chapter 02 shows
   this binding immediately on gold futures, and **on a contract for difference it binds in a
-  drawdown**. At a 0.01 lot minimum and gold's July floor, the rule runs out of
-  size at $22,803, which is 8.8 percent down. At March's wider floor it arrives at 6.9 percent down.
-  **That is the rule working.** Meet it here rather than at the screen, because you will meet it on
-  the day you most want to trade back.
+  drawdown**. At a 0.01 lot minimum and gold's July floor, the rule runs out of size at $23,803,
+  which is 4.8 percent down. At March's wider floor it arrives at 2.9 percent down. **That is the
+  rule working.** Meet it here rather than at the screen, because you will meet it on the day you
+  most want to trade back.
 - **One open position at a time.** Equity reads the sum of everything open, so two correlated
   positions are one position in double size. Part 9.4 of the trader manual measured ES and NQ
   resolving the same way about 80 percent of the time.
+
+**The wall is much closer on Pro than on Standard.** The same two checks arrive at 8.8 and 6.9
+percent down on a 5 and 10 account. Here they arrive at 4.8 and 2.9. **You will meet the minimum lot
+before you meet the floor**, and chapter 07 section 7.6 shows that this is the rule doing its job
+rather than failing.
 
 ---
 
@@ -275,8 +325,13 @@ cell.
 you.
 
 **Not simulated at all:** a fraction that moves. The script runs a fixed percentage of equity,
-between 0.90 and 1.08 of a phase's opening balance, and **it never runs a funded account**. The cap
-in chapter 07 holds you on the best-scoring row this table tested.
+between 0.94 and 1.06 of a phase's opening balance, and **it never runs a funded account**. The cap
+in chapter 07 holds you at the size the arithmetic chose.
+
+**Superseded on 2026-08-07.** This chapter first priced a 2-Step Standard account and published a
+band of 0.33 to 0.50 percent. The operator confirmed 2-Step Pro the same day. Every figure here now
+comes from a Pro run of the same script, and the Standard numbers survive only where the text names
+them as a comparison.
 
 **One thing voids this chapter.** Everything in it assumes **a maximum loss limit that never
 moves**. Route one anchors to it by name. If your firm trails the limit behind your

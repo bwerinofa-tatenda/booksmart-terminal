@@ -14,7 +14,7 @@ amount of money, and you decide it once a day.
 
 Every rule in this manual uses R.
 
-- Chapter 04 sets R at 0.333 percent of your equity on a fresh account.
+- Chapter 04 sets R at 0.200 percent of your equity on a fresh account.
 - Chapter 05 sets your day at 3R.
 - Chapter 07 shrinks R automatically as the account falls, and holds it still as the account grows.
 
@@ -74,7 +74,7 @@ There is one thing that does not carry, and section 2.5 covers it.
 
 The arithmetic has three steps.
 
-1. **R in money.** On a fresh account, your equity times 0.333 percent. Chapter 07 gives the full
+1. **R in money.** On a fresh account, your equity times 0.200 percent. Chapter 07 gives the full
    rule, which is smaller than this in a drawdown.
 2. **The stop in points.** Read it from the current noise floor. Chapter 03 says where.
 3. **Lots.** R divided by the stop in points, divided by 100.
@@ -83,22 +83,23 @@ The last division is by 100 because one point moves one lot by $100.
 
 **Worked, on a $25,000 account, using gold's July noise floor of 10.10 points.**
 
-R is $83.33. The stop is 10.10 points, so one lot risks $1,010. That gives **0.0825 lots**.
+R is $50.00. The stop is 10.10 points, so one lot risks $1,010. That gives **0.0495 lots**.
 
-On a contract for difference this is fine. Most brokers accept 0.01 lots, so you can size to about
-one percent of the correct answer.
+On a contract for difference this works, but only just. Most brokers accept 0.01 lots, so you can
+size to about a fifth of the correct answer. **Round down to 0.04.** Chapter 04 section 4.7 explains
+why the rounding always goes down, and where this granularity becomes a wall of its own.
 
 **On futures it is a wall.**
 
-0.0825 lots is 8.3 ounces of gold. Compare that with what the exchange sells.
+0.0495 lots is 4.95 ounces of gold. Compare that with what the exchange sells.
 
 | instrument | size | what you would need |
 |---|---|---|
-| GC | 100 ounces | 0.08 contracts. **Not available** |
-| MGC | 10 ounces | 0.82 contracts. **Not available** |
+| GC | 100 ounces | 0.05 contracts. **Not available** |
+| MGC | 10 ounces | 0.50 contracts. **Not available** |
 
 **At the correct size, a $25,000 account cannot trade gold futures at all.** Not even the micro. One
-micro contract is 1.2 times your whole R, and one full contract is over twelve times it.
+micro contract is about twice your whole R, and one full contract is about twenty times it.
 
 This is not an argument against futures. It is an argument about account size. Part 9.1 of the
 trader manual already gives the rule: **if the correct size is less than one contract, there is no
@@ -110,8 +111,8 @@ fraction of R rather than a multiple of it.
 
 **Here is roughly where that point is, and it is a long way off.** One micro gold contract is 10
 ounces. At gold's July floor of 10.10 points, ten ounces risks $101 on one stop. For that to be one
-R rather than more, R has to reach $101, and R is a third of a percent of equity. **That needs about
-$30,300 of equity.** At March's wider floor of 25.60 points it needs about $76,800.
+R rather than more, R has to reach $101, and R is a fifth of a percent of equity. **That needs about
+$50,500 of equity.** At March's wider floor of 25.60 points it needs about $128,000.
 
 **Neither figure is a target and nobody measured either one.** The floor moves month to month, which
 is chapter 03's whole argument. Recompute it when the question becomes live.

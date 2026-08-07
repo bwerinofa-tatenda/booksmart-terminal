@@ -30,7 +30,7 @@ Six checks. They take about five minutes and four of them are numbers you write 
 |---|---|---|
 | 1 | **Equity**, not balance. Write it | ch 04 |
 | 2 | **Headroom** = equity minus the static floor. Write it | ch 04 |
-| 3 | **R** = the smaller of headroom over 30 and equity over 300 | ch 07 |
+| 3 | **R** = the smaller of headroom over 30 and equity over 500 | ch 07 |
 | 4 | **Today's budget** = 3R. Compute it once, from the morning R | ch 05 |
 | 5 | **The current noise floor** for your product, in points | ch 03 |
 | 6 | **Reset time today**, and what is on the calendar | ch 09 |
@@ -140,7 +140,7 @@ Once a week, twenty minutes, with no position open.
    the current floor.
 4. **Re-read your rule-break sentences.** One a month is a person. One a week is a system problem.
 5. **Recompute headroom, and find yourself against the crossover.** Chapter 07. You never have to
-   act on it, because R already fell to 0.17 percent by the time you arrive. Know where you are.
+   act on it, because R already fell to 0.100 percent by the time you arrive. Know where you are.
 
 **What the review is not for.** It is not for judging whether your method works. Chapter 06 states
 that no number available to you can answer that inside an evaluation. The review checks whether you

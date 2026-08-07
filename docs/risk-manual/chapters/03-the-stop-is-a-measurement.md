@@ -65,9 +65,9 @@ Gold's noise more than halved in four months.
 one.** Take the operator's 120-pip example, which is 12 points. In March that was 47 percent of a
 typical bar, which is not a stop at all. In July it was 119 percent, which is a wide one.
 
-**The consequence for size is direct.** At a fixed $125 of risk, sizing from the current floor gives
-0.049 lots in March and 0.124 in July. The same rule, the same money at risk, and two and a half
-times the position. That is correct. The market changed and the rule followed it.
+**The consequence for size is direct.** At R of $50, sizing from the current floor gives 0.0195 lots
+in March and 0.0495 in July. The same rule, the same money at risk, and two and a half times the
+position. That is correct. The market changed and the rule followed it.
 
 A fixed pip stop cannot give you a size, because it does not know what month it is.
 
@@ -113,7 +113,7 @@ Use this to check a number, not to invent one.
 At the correct size, a wide stop means a small position. That is the system working.
 
 Sometimes the position comes out below what you can trade. Chapter 02 showed the case. On a $25,000
-account at 0.33 percent, gold's July floor puts you at 8.2 ounces, which no futures contract sells.
+account at 0.20 percent, gold's July floor puts you at 4.95 ounces, which no futures contract sells.
 
 **Then there is no trade.** Part 9.1 of the trader manual already states this rule. It is the same
 rule and it needs no change here.

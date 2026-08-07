@@ -12,7 +12,7 @@ large incorrect position.
 
 Chapter 01 established this and it is worth one line here.
 
-**Below 5.26 percent down, you can obey the firm's daily limit exactly and still lose the account on
+**Below 3.09 percent down, you can obey the firm's daily limit exactly and still lose the account on
 a single permitted day.** So the firm's number cannot be your number. You need one of your own, and
 it has to sit far inside theirs.
 
@@ -22,13 +22,14 @@ it has to sit far inside theirs.
 
 > **Three trades. One R each. Then the day is over, win or lose.**
 >
-> At 0.33 percent per trade that is **0.99 percent of the account**. Call it one percent. The firm
-> will let you lose five.
+> At 0.20 percent per trade that is **0.60 percent of the account**. The firm will let you lose
+> three.
 
-You stop at **20 percent of the firm's line**. Their 5 percent is 15.2R at this size. Yours is 3R.
+You stop at **20 percent of the firm's line**. Their 3 percent is exactly 15R at this size. Yours is
+3R.
 
 **This is not a new choice and it is not caution for its own sake.** Three trades a day is what the
-simulation in chapter 04 modelled. The 73.5 percent in that table is the score of a three-trade day.
+simulation in chapter 04 modelled. The 57.5 percent in that table is the score of a three-trade day.
 A trader who takes chapter 04's fraction and then trades six times a day does not run the tested
 rule. He does not know what he runs.
 
@@ -72,7 +73,7 @@ win takes you to minus 0.33R, not to flat.**
 
 This matters because it is the exact moment a trader reaches for a fourth trade. He is not greedy.
 He wants to get back to flat, and that feels responsible. **He cannot reach that number, and the
-fourth trade is how a one percent day becomes a five percent day.**
+fourth trade is how a 0.60 percent day becomes a 3 percent day.**
 
 Print this row somewhere you can see it.
 
@@ -106,14 +107,14 @@ Three full-loss days in a row, on a fresh $25,000 account.
 
 | after | balance | down from start | firm's daily limit that day | you used |
 |---|---|---|---|---|
-| day 1 | 24,753 | 0.99% | $1,250 | $247 |
-| day 2 | 24,508 | 1.97% | $1,238 | $245 |
-| day 3 | 24,266 | 2.93% | $1,225 | $242 |
+| day 1 | 24,850.00 | 0.60% | $750.00 | $150.00 |
+| day 2 | 24,715.00 | 1.14% | $745.50 | $135.00 |
+| day 3 | 24,593.50 | 1.63% | $741.45 | $121.50 |
 
 Compare this against chapter 01's maximally bad day, where a trader who used the firm's whole limit
 breached on day three.
 
-**At one percent a day it takes eleven consecutive full-loss days to reach the floor.** Not three.
+**At 0.60 percent a day it takes eleven consecutive full-loss days to reach the floor.** Not three.
 And an eleven-day losing streak of that shape is not something the account will hand you quietly.
 Chapter 06 tells you what a normal bad run looks like, so you can tell the two apart.
 
@@ -121,29 +122,30 @@ Chapter 06 tells you what a normal bad run looks like, so you can tell the two a
 
 ## 5.7 What your day costs, in a drawdown and in profit
 
-Section 5.2 gave the day as three trades of 0.33 percent, which is one percent of equity. That is
+Section 5.2 gave the day as three trades of 0.20 percent, which is 0.60 percent of equity. That is
 the figure at a fresh account. The rule underneath it is better than the figure, and it splits into
 two forms at your starting balance.
 
-Chapter 04's rule sets R at one thirtieth of your headroom, up to a cap of one three-hundredth of
+Chapter 04's rule sets R at one thirtieth of your headroom, up to a cap of one five-hundredth of
 equity. Below your starting balance the headroom half binds, and **three of those is exactly one
 tenth of your headroom**.
 
 | equity | headroom to the floor | your day costs | that is |
 |---|---|---|---|
-| **25,000** | 2,500 | **$250** | 1.00% of equity. Both forms meet here |
-| 24,000 | 1,500 | $150 | 0.63% |
-| 23,500 | 1,000 | $100 | 0.43% |
-| 23,000 | 500 | $50 | 0.22% |
+| **25,000** | 1,500 | **$150** | 0.60% of equity. Both forms meet here |
+| 24,500 | 1,000 | $100 | 0.41% |
+| 24,000 | 500 | $50 | 0.21% |
+| 23,800 | 300 | $30 | 0.13% |
 
 **So ten maximally bad days always stand between you and the floor.** A tenth of something never
 reaches zero, so **a trader who obeys this cannot breach the maximum limit at all**. The firm's own
 rule does not have that property past the crossover. That is the whole reason this chapter exists.
 
 **Above your starting balance the tenth-of-headroom form stops being true.** The cap binds there and
-your day becomes a flat one percent of equity, which is one fifth of the firm's line. Do not carry
-the tenth upward: at $45,000 a tenth of headroom is the firm's entire daily limit. **Chapter 07
-section 7.5 owns both forms** and you should read it before your account first goes into profit.
+your day becomes a flat 0.60 percent of equity, which is one fifth of the firm's line. Do not carry
+the tenth upward. At $33,571 a tenth of headroom already equals the firm's entire daily limit, and
+that is only 1.34 times your starting balance. **Chapter 07 section 7.5 owns both forms** and you
+should read it before your account first goes into profit.
 
 ---
 
@@ -153,7 +155,7 @@ section 7.5 owns both forms** and you should read it before your account first g
 2. **One R each.** No trade is larger than another because of what came before it.
 3. **Two losses close the day.** The third trade is still normal. There is no fourth.
 4. **A winner spends its R too.** Count exposure, not results.
-5. **Below your starting balance the day is a tenth of your headroom.** At or above it, one
+5. **Below your starting balance the day is a tenth of your headroom.** At or above it, 0.60
    percent of equity. Chapter 07 section 7.5.
 
 ---
@@ -166,13 +168,17 @@ in 5.6, the eleven-day figure, and the headroom table in 5.7.
 **Corrected twice on 2026-08-07, the day of the first draft.** Section 5.7 first capped the day at
 one fifth of headroom, which under the actual rule can never bind. The replacement then dropped the
 limit off the tenth-of-headroom form. That form is **false above your starting balance**, where it
-grows to the firm's whole daily limit by $45,000. Both errors came from pricing the day against a
+grows to the firm's whole daily limit by $33,571. Both errors came from pricing the day against a
 shorthand instead of against the rule. The section now carries both forms and chapter 07 section 7.5
 is the reference.
 
+**Rebuilt the same day for 2-Step Pro.** Every dollar figure in this chapter previously priced a
+2-Step Standard account at 5 and 10. **The eleven-day count did not change**, because the rule and
+the floor shrink together.
+
 **The eleven-day figure in 5.6 is the shorthand, and it is the pessimistic side.** Under the rule
 each full-loss day costs a tenth of what remains, so the floor stays untouched. Fourteen such days
-leave you 7.71 percent down with $572 in hand. Chapter 07 section 7.6 gives the table. The
+leave you 4.63 percent down with $343 in hand. Chapter 07 section 7.6 gives the table. The
 eleven-day number stays here because it is easier to hold in your head.
 
 **A modelling parameter, promoted to a rule:** three trades a day. It is what the chapter 04

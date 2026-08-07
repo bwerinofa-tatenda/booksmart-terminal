@@ -66,41 +66,42 @@ Even over only 20 trades, a run of four losses turns up about half the time.
 
 ## 6.3 What a run costs you at the correct size
 
-Now put the two together. At 0.33 percent per trade, against the static floor.
+Now put the two together. At 0.20 percent per trade, against the static floor.
 
-**This table prices a flat 0.33 percent and the real rule is kinder than that.** 0.33 percent is
+**This table prices a flat 0.20 percent and the real rule is kinder than that.** 0.20 percent is
 what chapter 04's rule gives at $25,000. Below that balance the rule takes size off you as you lose.
 So the true drawdown is smaller at every row, and it **never reaches the floor at all**.
 
 | consecutive losses | this table says | the rule actually gives |
 |---|---|---|
-| 6 | 1.96% | 1.84% |
-| 15 | 4.84% | 3.99% |
-| 31 | 9.74% | 6.50% |
-| 32 | 10.04%, breaches | 6.62%, and it never breaches |
+| 6 | 1.19% | 1.10% |
+| 15 | 2.96% | 2.39% |
+| 30 | 5.83% | 3.83% |
+| 31 | 6.02%, breaches | 3.90%, and it never breaches |
 
 **Read the flat figures anyway.** They are the pessimistic side and they are easier to hold in your
 head. A rule you can compute at the screen beats one you cannot. Chapter 07 section 7.6 carries
 the exact form. Above your starting balance the fraction does not rise, so no row here ever gets
 larger.
 
-| consecutive losses | account is down | how far to the crossover at 5.26% | how far to the floor at 10% |
+| consecutive losses | account is down | how far to the crossover at 3.09% | how far to the floor at 6% |
 |---|---|---|---|
-| 4 | 1.31% | far | far |
-| 6 | 1.96% | far | far |
-| 10 | 3.25% | still inside | far |
-| **15** | **4.84%** | **almost there** | far |
-| 20 | 6.40% | past it. Step down | far |
-| **31** | **9.74%** | | **the 32nd breaches** |
+| 4 | 0.80% | far | far |
+| 6 | 1.19% | far | far |
+| 10 | 1.98% | still inside | far |
+| **15** | **2.96%** | **just past it** | far |
+| 20 | 3.92% | past it. Step down | far |
+| **30** | **5.83%** | | **the 31st breaches** |
 
-**Read the 15 row.** You will very probably never see fifteen consecutive losses. Even that run
-does not reach the point where the firm's daily limit stops protecting you.
+**Read the 15 row.** You will very probably never see fifteen consecutive losses. That run arrives
+just past the point where the firm's daily limit stops protecting you, and the rule has already
+halved your size by then.
 
 **So the account does not die of attrition at this size.** It dies from one instant, one broken rule,
 or one operational failure. That is a different problem and chapters 08 and 09 are about it.
 
 **This is the whole argument for the fraction in chapter 04.** At 2.50 percent per trade the same
-six-loss run costs 14.1 percent, which is past the floor. The run does not change. Only your
+six-loss run costs 14.1 percent, which is more than twice the floor. The run does not change. Only your
 exposure to it does.
 
 ---
@@ -159,7 +160,7 @@ Nothing changes. That is the rule and it is harder than it sounds.
    before the run, because headroom fell. The rule steps you down for you.
 2. **Same three trades a day.** Not fewer out of fear, and not more out of repair.
 3. **Same stop method.** Chapter 03. A run does not change the market's noise floor.
-4. **You never decide a size change.** Chapter 07 shows the rule reaching 0.17 percent by the time
+4. **You never decide a size change.** Chapter 07 shows the rule reaching 0.100 percent by the time
    you are at chapter 01's crossover. The arithmetic acts on a level, not on a feeling and not on a
    count of losses.
 
@@ -186,3 +187,7 @@ measured the correction.
 
 **Not knowable, and it matters:** whether a given run means your method broke. Section 6.5 states
 this plainly rather than offering a rule that would only look like an answer.
+
+**Rebuilt on 2026-08-07 for 2-Step Pro.** Section 6.3 previously priced a 2-Step Standard account at
+5 and 10. Every measured figure in 6.1 and every run probability in 6.2 is unchanged, because
+neither depends on your account terms.

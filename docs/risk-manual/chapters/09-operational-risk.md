@@ -2,9 +2,8 @@
 
 Chapter 06 reached a conclusion that this chapter has to answer.
 
-**At 0.33 percent per trade the account does not die of attrition.** Fifteen consecutive losses do
-not reach the point where the firm's daily limit stops protecting you. It takes thirty-one to reach
-the floor, and those are the flat-rate figures. **Under chapter 07's actual rule the floor stays
+**At 0.20 percent per trade the account does not die of attrition.** It takes thirty-one consecutive
+losses to reach the floor, and that is the flat-rate figure. **Under chapter 07's actual rule the floor stays
 untouched at any number of losses**, because each loss takes a fraction of what remains.
 
 **So the account dies from one instant, one broken rule, or one operational failure.** Chapter 08
@@ -90,9 +89,9 @@ stop applying at the close.
 A stop does not work across a gap. It becomes a market order at the open.
 
 Chapter 06's worst measured gold loss reached **4.05 stops**, inside regular hours. That is the
-measured upper end of what one trade can take from you when price runs. **At 0.33 percent per trade,
-4.05 stops is 1.34 percent of the account.** Survivable. At 2.50 percent it is 10.1 percent, which
-is the whole floor.
+measured upper end of what one trade can take from you when price runs. **At 0.20 percent per trade,
+4.05 stops is 0.81 percent of the account.** Survivable. At 2.50 percent it is 10.1 percent, which
+is more than the whole floor.
 
 **This is the same argument as chapter 04 and it is worth seeing twice.** Small size is what makes
 an operational event survivable rather than terminal.
@@ -169,14 +168,15 @@ After the session.
 
 ## What is established and what is not
 
-**External, and you must verify it against your own dashboard:** the reset time and the daily-limit
-mechanics in 9.2. **This manual explicitly does not know** which number your firm uses as the daily
-base. Section 9.2 tells you to ask rather than assume.
+**External, corroborated, and still to verify against your own dashboard:** the reset time and the
+daily-limit mechanics in 9.2. Two published summaries of the Pro plan say the base is the higher of
+your opening balance and your opening equity, fixed at 00:00 platform time. **The firm's own pages
+refused every automated read.** Chapter 11 section 11.8 carries the check.
 
 **Measured, borrowed:** the 4.05-stop worst case in 9.4, and the overnight band comparison in 9.3.
 Both are regular-hours gold and index measurements from chapters 03 and 06.
 
-**Arithmetic:** the two figures in 9.4. 4.05 stops at 0.33 percent is 1.34 percent, and at 2.50
+**Arithmetic:** the two figures in 9.4. 4.05 stops at 0.20 percent is 0.81 percent, and at 2.50
 percent it is 10.1.
 
 **An inference, not a measurement:** that overnight gold overshoot is worse. The thin-book
