@@ -50,6 +50,12 @@ written. Do not open a chapter to make it compliant. A chapter that you revise f
 becomes compliant then, and that is the only route. The sample and its numbers are in
 `docs/trader-manual/ste-tense-sample-2026-08-07.md`.
 
+**The manual front page takes the same exemption.** Operator ruling, 2026-08-07.
+`docs/trader-manual/README.md` is reader-facing prose in the chapters' voice, so the sentence work
+stops there too. Its punctuation is already swept and stays swept: no dashes, no semicolons. The
+exemption covers only the sentence-level rules, which are length, voice, tense and paragraph size.
+Nothing else under `docs/trader-manual/` is exempt. The working documents are open work.
+
 **Premise traps on this repo** - `diagnose` Phase 2 sends you here:
 
 - **Config ships on a container restart. Code needs the deploy.** `./config:/app/config` is a bind

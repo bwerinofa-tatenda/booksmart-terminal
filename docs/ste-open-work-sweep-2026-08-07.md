@@ -198,6 +198,18 @@ sweep that edits one destroys the record it was written to keep.
 **The checker cannot see a quotation.** It reads the text, not the frame around it. Read the line
 before you accept a finding. On this file 4 of 10 Pass 1 findings were quoted material.
 
+## Both questions answered, 2026-08-07
+
+**The other session is finished.** All four held files are released. The tree is clean and the
+session committed its frontend work at `777d30a`.
+
+**Pass 2 does not touch `docs/trader-manual/README.md`.** The operator extended the chapter
+exemption to the manual front page. The exemption covers the sentence-level rules only, which are
+length, voice, tense and paragraph size. The punctuation sweep already ran there and it stands.
+`AGENTS.md` and the `write-ste` skill both carry this ruling now.
+
+The original question is below, for the record.
+
 ## One question for the operator, before Pass 2
 
 **Does Pass 2 touch `docs/trader-manual/README.md`?** The file is the manual's front page. A trader
