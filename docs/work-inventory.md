@@ -627,78 +627,78 @@ mechanism is unknown and that is exactly why it is the gate.
 
 ---
 
-## CRITICAL PATH — Full mechanical pipeline switch
+## CRITICAL PATH: full mechanical pipeline switch
 **Operator ruling 2026-07-24: DeepSeek will NOT be topped up.**
 
 **Why this leads everything:** signal emission is **dead**. As the balance ran out,
 `signal_attempts.PIPELINE_ERROR` climbed 23% (07-20) → 45% (07-22) → **76% (07-23)** → 67% (07-24)
 while `EMITTED` went **4 → 1 → 0 → 0**. No signal has emitted since 2026-07-22.
 
-**Key structural finding:** GC already runs `emission_decision: enforce` — the mechanical path
+**Key structural finding:** GC already runs `emission_decision: enforce`, and the mechanical path
 **already decides whether to emit**. Yet an LLM failure aborts a mechanically-decided signal.
 **`AI_BRIEF_MODE=mech` alone is not sufficient**: `brief_mode` gates only
 the brief/directive path (`orchestrator.py:2186/2466/2770`), while `micro` (signal text,
 `orchestrator.py:1335`), `veto` (`orchestrator.py:3139`) and specialists (`specialists/runtime.py:205`)
 are separate ungated LLM call sites.
 
-> ⚠ **CORRECTION 2026-07-25 — "the LLM only writes prose" was WRONG.** An earlier revision of this
-> paragraph said so; the code disagrees. `_decide_emission_safely` (`orchestrator.py:1437`) takes
+> ⚠ **CORRECTION 2026-07-25, "the LLM only writes prose" was WRONG.** An earlier revision of this
+> paragraph said so, but the code disagrees. `_decide_emission_safely` (`orchestrator.py:1437`) takes
 > **`parsed_brief`** (`:1441`) and **`veto_reason=veto_downgrade_reason`** (`:1443`) as *inputs*. The
 > mechanical decision **consumes LLM-derived values**. This is why M0 cannot be a simple "emit anyway on
-> prose failure" — see M0 below. Do not restore the old wording.
+> prose failure", as M0 below shows. Do not restore the old wording.
 
-- **~~M0~~ — ❌ DELETED 2026-07-25 by operator ruling: FOLDED INTO M4.** There is no separable "decouple
-  prose from emission" item — the analysis below shows why. M4 now owns it. Kept in full because the
+- **~~M0~~, ❌ DELETED 2026-07-25 by operator ruling: FOLDED INTO M4.** There is no separable "decouple
+  prose from emission" item, and the analysis below shows why. M4 now owns it. Kept in full because the
   refutation is the reason M4's scope grew, and a future session will otherwise re-derive it.
 
   🛑 **REFUTED TWICE (second time during implementation). READ BEFORE WRITING ANY CODE.**
 
-  > **The veto is NOT the abort source — it is already total.** `_veto_signal`
+  > **The veto is NOT the abort source, because it is already total.** `_veto_signal`
   > (`orchestrator.py:3107`) ends in `except Exception: logger.warning("Signal veto pass failed —
   > allowing signal through"); return None`. It cannot raise. The "make the veto total" fix was
-  > **already in the codebase**; implementing it would have been a no-op dressed as a fix.
+  > **already in the codebase**, so implementing it would have been a no-op dressed as a fix.
   >
-  > **The real unguarded call is MICRO at `orchestrator.py:1331`** — the only `_generate_text_with_fallback`
+  > **The real unguarded call is MICRO at `orchestrator.py:1331`**, the only `_generate_text_with_fallback`
   > in `generate_signal` (starts `:1167`) not inside its own try. When its chain is exhausted,
   > `providers.py:814` raises `RuntimeError("All AI providers failed…")` straight into the blanket
   > `except` at `:1663` → `PIPELINE_ERROR`.
   >
-  > **🛑 And micro CREATES the signal — it does not decorate it:**
+  > **🛑 Micro CREATES the signal, and does not decorate it:**
   > ```
   > 1331  micro_result = await self._generate_text_with_fallback(...)   # unguarded
   > 1348  response_text = _strip_analysis_block(micro_result.content)
   > 1352  signal = self._parse_signal_response(response_text, ctx)      # ← the candidate
   > ```
-  > The mechanical layer **gates a micro-produced candidate; it does not produce one.** So "emit anyway
-  > when the LLM fails" is not implementable at any effort level — on micro failure there is no candidate
+  > The mechanical layer **gates a micro-produced candidate, and does not produce one.** So "emit anyway
+  > when the LLM fails" is not implementable at any effort level, because on micro failure there is no candidate
   > to emit and nothing for `_decide_emission_safely` to decide about. Wrapping micro in a try/except
   > would just move the abort, not remove it.
   >
   > **Consequence: removing the LLM from the emission path IS M4** (mech-sourced candidates), not a
   > try/except. M0 as a separable "do first" item does not exist. What genuinely mitigates the outage
   > now is (a) M0b, already shipped, and (b) micro's fallback chain repointed off dead DeepSeek/Alibaba
-  > onto working free OpenRouter models — **done 2026-07-25**, unverified until the market reopens.
+  > onto working free OpenRouter models, **done 2026-07-25**, unverified until the market reopens.
   >
   > ⚠ **Needs an operator decision on the new shape before any code is written.**
 
   Superseded first-reshape detail, kept because the call-order analysis is still correct: the
   `PIPELINE_ERROR` is raised BEFORE the mechanical decision, so the original wording ("degrade to
-  signal-emitted / narrative-unavailable") was already unimplementable — at exception time there is no
+  signal-emitted / narrative-unavailable") was already unimplementable, because at exception time there is no
   decision to degrade to.
 
   **Measured call order inside the single `try` that ends at `orchestrator.py:1663`:**
   | Line | What runs | Can raise? |
   |---|---|---|
-  | `1377` | `await self._veto_signal(...)` — LLM | **yes** |
-  | `1435` | `emission_decision = None` | — |
-  | `1437` | `_decide_emission_safely(...)` — the mechanical decision | no (already TOTAL) |
-  | `1663` | blanket `except Exception` → `PIPELINE_ERROR`, `return None` | — |
+  | `1377` | `await self._veto_signal(...)`, an LLM call | **yes** |
+  | `1435` | `emission_decision = None` | no |
+  | `1437` | `_decide_emission_safely(...)`, the mechanical decision | no (already TOTAL) |
+  | `1663` | blanket `except Exception` → `PIPELINE_ERROR`, `return None` | no |
 
   A veto raise at `1377` means line `1437` **never runs**. The comment at `:1427` calls `1437` the
   *"CHOKE POINT — after NO_SIGNAL, before store"*. And it is not merely ordering: `1441`/`1443` feed
   `parsed_brief` and `veto_reason` INTO the decision, so a naive reorder is not available either.
 
-  **New shape — establish the invariant, do not add fallbacks:**
+  **New shape, establish the invariant and do not add fallbacks:**
   > **The mechanical decision must never depend on an LLM call succeeding.**
 
   Make the veto call **total**, exactly as `_decide_emission_safely` already is (hence its `_safely`
@@ -707,17 +707,17 @@ are separate ungated LLM call sites.
 
   ❌ **REJECTED (operator, 2026-07-25): adding free-OpenRouter fallbacks to the veto leg.** It is
   scaffolding for a leg M4 deletes, it preserves the dependency that caused the outage (a longer fuse,
-  not a fix), and it is speculative — the culprit is *unproven*, see M0b. **Test for anything proposed in
-  this stretch: does it survive M4?** Free fallbacks on a doomed leg → no. The total-veto change → yes;
+  not a fix), and it is speculative, because the culprit is *unproven*, see M0b. **Test for anything proposed in
+  this stretch: does it survive M4?** Free fallbacks on a doomed leg → no. The total-veto change → yes, and
   it deletes cleanly with the leg.
 
-  🕐 **Best window: a closed market.** Last attempt 2026-07-24 20:52 UTC; futures reopen Sunday 18:00 ET.
-  **Routing: `xhigh` implement + `opus-phase-reviewer`** — live emission path, and it changes behaviour
+  🕐 **Best window: a closed market.** Last attempt 2026-07-24 20:52 UTC, and futures reopen Sunday 18:00 ET.
+  **Routing: `xhigh` implement + `opus-phase-reviewer`**, because this is the live emission path, and it changes behaviour
   (a cycle that previously died now proceeds to a decision). No council: single-surface. `not-started`
-- **M0b — Persist the `PIPELINE_ERROR` exception message** *(pairs with M0; survives M4)* —
-  `orchestrator.py:1673` stores `error_class=type(exc).__name__` and **discards `str(exc)`**; the message
+- **M0b, persist the `PIPELINE_ERROR` exception message** *(pairs with M0, and survives M4)*.
+  `orchestrator.py:1673` stores `error_class=type(exc).__name__` and **discards `str(exc)`**, so the message
   goes only to `logger.exception`. Result: **683 `RuntimeError` rows over 4 days with no recoverable
-  cause** — every one shows `error_class=RuntimeError`, blank `failed_gate`, NULL `decision_json`, NULL
+  cause**, and every one shows `error_class=RuntimeError`, blank `failed_gate`, NULL `decision_json`, NULL
   `macro_brief_failure_reason`. Diagnosis required source-diving because container logs rotate on restart
   (the 07-24 20:52 errors predate the 22:11 restart and are **gone**).
   - `signal_attempts` has **no** `error_message` column → **migration 0023**, nullable text. Do NOT reuse
@@ -725,8 +725,8 @@ are separate ungated LLM call sites.
   - **Two write sites**, not one: `orchestrator.py:1673` **and** `main.py:500`. Fixing one leaves the
     table half-observable.
   - **Not "just in case AI comes back":** `PIPELINE_ERROR` outlives the LLM. M5's undiagnosed 23%/13%
-    baseline is mechanical and still there after M4 — this turns M5 from archaeology into a `select`.
-  - Strongest current hypothesis for the 683 (**UNPROVEN — do not treat as fact**): the veto leg has **no
+    baseline is mechanical and still there after M4, so this turns M5 from archaeology into a `select`.
+  - Strongest current hypothesis for the 683 (**UNPROVEN, do not treat as fact**): the veto leg has **no
     fallback chain** (see M2 table), so a dead DeepSeek makes `providers.py:814`
     `RuntimeError("All AI providers failed…")` unavoidable. Micro is an equally live candidate if
     Alibaba is unfunded. M0b is what settles it.
