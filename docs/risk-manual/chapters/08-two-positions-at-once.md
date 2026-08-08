@@ -20,9 +20,9 @@ Read the fourth sentence of the rule again.
 > **Headroom left today is the daily loss limit, minus every closed loss at its real size, minus
 > every open position at its stop.**
 
-Section 6.1 also settles what that sentence leaves out, which is what a closed win does. It widens
-your headroom, because headroom is the distance from your equity now down to the level that closes
-your day.
+Section 6.1 also settles what that sentence leaves out, which is what a closed win does. It adds to
+your headroom. The reserve on an open position is unchanged by it, which is why this chapter's
+figures are what they are.
 
 **A position that is still open reserves its full stop.** So the rule never needs a separate
 concurrency clause. Open a second position and the first one has already taken its share of the
@@ -41,7 +41,8 @@ two live positions share one pool of stop distances between them.
 
 ## 8.2 What the second position actually gets
 
-At a fresh account, with the opener live and reserved at its stop:
+At a distance of two, which is a fresh account on a doubling plan, with the opener live and reserved
+at its stop:
 
 | | share of the daily limit | absorption of everything open |
 |---|---|---|
@@ -49,13 +50,20 @@ At a fresh account, with the opener live and reserved at its stop:
 | the opener plus a second position | 0.400 and 0.320 | **1.39 stops** |
 | all three at once | 0.400, 0.320 and 0.196 | **1.09 stops** |
 
+**In drawdown these sizes are wrong for you and the direction is safe.** At a distance of 1.5 the
+same three positions are 0.300, 0.240 and 0.192, and the set absorbs about 1.37 stops rather than
+1.09. Section 6.4 has the scale. **A reader in drawdown who takes 0.320 for his second concurrent
+position is oversized**, exactly as he would be taking it sequentially.
+
 **Look at the second row and then look at the third.** The pair absorbs about 1.39 stops. The full
 set absorbs about 1.09, which is barely more than one. **A trader holding three positions at once is
 one average overrun away from losing the day.**
 
 **And notice which clause produced the 0.320.** It is the floor clause, not the 70 percent one.
-Section 8.6 shows what that is worth, and it is the largest single safety gain anywhere in this
-manual.
+Section 8.6 shows what that is worth on the measure this chapter uses, which is the chance of losing
+one day with two positions open. **It is the largest gain any single clause produces on that
+measure.** Section 8.9 explains why it cannot be set beside chapter 6's decay figure, which is scored
+on a different measure entirely.
 
 ---
 
@@ -158,7 +166,7 @@ day at two positions**, depending on the product and on whether the two are rela
 positions it removes between about a quarter and about two fifths. It costs 0.100 of the daily limit
 on the second trade.
 
-**That is the best trade in the whole rule and it is worth knowing why it works.** The clause is the
+**That is the best trade the rule makes on this measure, and it is worth knowing why it works.** The clause is the
 only one that looks at how far you are from the line that ends the account rather than at how much
 of today you have spent. Concurrency is precisely the situation where those two measurements come
 apart.
@@ -193,8 +201,9 @@ tighter control is pretending.
 
 **The account does not agree with that, and the disagreement is measured.** The firm reads equity on
 touch at any instant, so what closes the account is the trough and not the stop. Chapter 5's table
-puts the median losing trough a little above one stop and the ninety-fifth percentile between about
-one and a half and one and seven tenths. **So a one-stop reserve is short by about a twelfth at the
+puts the median losing trough a little above one stop on all three products, by between six and nine
+hundredths of a stop, and the ninety-fifth percentile between about one and a half and one and seven
+tenths. **So a one-stop reserve is short by about a twelfth at the
 median and by half again at the tail, on every open position, at the same time.**
 
 **The alternative was priced and the operator declined it.** Reserving each position at one and a

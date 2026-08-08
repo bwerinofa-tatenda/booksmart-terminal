@@ -214,10 +214,12 @@ first, not larger, and it is the floor term that does it.**
 **Now the scope, because the term does not bind forever.** As the account grows, the distance to the
 floor grows with it while the daily limit stays a fraction of a much smaller number. So a fifth of
 that distance eventually exceeds what the second clause allows, and the floor term stops deciding.
-**The handover happens a little over one and a half percent above your starting balance**, which is
-a small part of what a phase asks you to make. Above that balance the second trade of a losing day
-is slightly larger than the first, and it carries about 1.43 stops of absorption instead of about
-1.88.
+**The handover happens when your distance to the floor reaches two and a half daily limits.** On a
+doubling plan you begin at two, so the gap is a small part of what a phase asks you to make. Above
+the handover the second trade of a losing day is slightly larger than the first, and it carries about
+1.43 stops of absorption instead of about 1.88. **Chapter 6 (The size of one position) uses that
+distance as its coordinate throughout**, because it holds on any firm's plan while a percentage of
+your balance does not.
 
 **Read that as the honest shape of the rule.** It is at its most careful when you are new or behind,
 and it loosens once you are ahead. That is the right direction, and it is not the same thing as

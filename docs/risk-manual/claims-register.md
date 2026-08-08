@@ -755,10 +755,23 @@ on the first two clauses alone the second trade of a losing day is slightly larg
 clause equal to the floor clause after a full first loss. That is `0.7(D - 0.4D)S = (S - 0.4DS -
 (1-M)B)/5` with `M = 2D`, and at D of 3 percent it solves to `S = 1.016216B`.
 
-- **At or below that balance the floor clause binds trade two.** The size is **0.320** of the limit,
+**CORRECTED AGAIN 2026-08-08, second review.** `S = B(1-M)/(1-2.5D)` is a function of D, not of the
+ratio `M/D`, so 1.0162 is specific to a 3 percent daily limit and 1.0105 and 1.0286 are the same
+threshold at 2 and 5 percent. **The portable coordinate is the distance to the floor counted in daily
+limits**, and on that scale the threshold is exactly **2.5** with no firm constant in it, because the
+condition is `D_0 - 0.4L = 2.1L`. A plan with `M = 2D` starts a fresh account at **2.0**. Chapter 6
+of the manual now uses the distance scale throughout.
+
+- **At a distance of 2.0 the floor clause binds trade two.** The size is **0.320** of the limit,
   smaller than the opener, and it carries about **1.88** stops of absorption.
-- **Above it the 70 percent clause binds trade two.** The size is **0.420**, larger than the opener,
-  and it carries about **1.43** stops.
+- **Above a distance of 2.5 the 70 percent clause binds trade two.** The size is **0.420**, larger
+  than the opener, and it carries about **1.43** stops.
+- **Below a distance of 2.0 the floor clause binds trade one as well**, so all three trades shrink
+  together and each is four fifths of the one before. The opener is the distance divided by five.
+  Days run 0.300, 0.240 and 0.192 at a distance of 1.5, and 0.100, 0.080 and 0.064 at a distance of
+  0.5. **A reader who takes 0.320 for trade two while in drawdown is oversized, by a factor that
+  grows without bound as the distance falls.** The first version of this entry said 0.320 held at or
+  below the threshold, which is false below a distance of 2.0.
 
 **Read the cost, because it is measured.** Against the committed draws, the exceedance at 1.88 stops
 is 2.79 percent on the S&P index and 1.07 on gold. At 1.43 stops it is 9.30 and 7.06. **So the rule
@@ -1060,10 +1073,10 @@ Referenced, never restated. Read them in `../trader-manual/claims-register.md`.
 | **The rng is shared across tables in `sizing_sim.py`**, so adding a risk row moves later figures by about 0.3 points | reproducibility of RM-004 to RM-006 and RM-019 only | **CLOSED for v2.** `rule_sim.py` seeds every cell from its own coordinates, so RM-033 to RM-040 do not carry it. `sizing_sim.py` still does and stays as the v1 record |
 | **Nothing measures the win rate or the payoff on this system.** It is the largest limit on RM-034 and RM-035 by a wide margin | how much weight chapter 6 may put on its own grid | operator, from live results |
 | **Overnight excursion and the contract-for-difference spread are still unmeasured**, and Part B trades contracts for difference | RM-033 and RM-037 transfer to the real vehicle only by the argument in chapter 3 | research |
-| **May a simulated result retire an argument FOR a smaller size?** RM-035 dissolves v1's case for 0.200 percent, and RM-034 says the grid may never argue larger. Chapter 0's ratchet rule probably admits it, and the register still prints the old wording | how RM-034 and RM-035 may be cited in chapter 6 | **operator ruling owed** |
+| **May a simulated result retire an argument FOR a smaller size?** RM-035 dissolves v1's case for 0.200 percent, and RM-034 says the grid may never argue larger. Chapter 0's ratchet rule probably admits it, and the register still prints the old wording | how RM-034 and RM-035 may be cited in chapter 6. **Chapter 6 section 6.2 now says the question is unsettled rather than answering it** | **operator ruling owed** |
 | **`gc_win.csv` and `nq_win.csv` carry negative draws**, at a minimum of -0.3276 and -0.0175, meaning the recorded trough sat above the entry. Harmless, because a negative draw cannot breach, but RM-001 does not mention it | nothing. A disclosure gap in RM-001 | research |
-| **The harness credits closed winners into the day's headroom** and the stated rule does not say it does. Measured: no published figure moves, because the floor clause absorbs it | nothing today. It would bind if the floor clause were relaxed | **CLOSED 2026-08-08** as measured and immaterial |
-| **RM-028's March check has not been recomputed** under RM-036. Only the July floor was repriced, from 4.800 to 5.800 percent down | the wider-floor half of RM-028 | research |
+| **The harness credits closed winners into the day's headroom** and the stated rule does not say it does. **REOPENED 2026-08-08, second review.** The earlier closure said no published figure moves. Two do: the winning day's third trade is 0.784 rather than 0.700 and the day banks 1.744 phase targets rather than 1.66. The whole pass grid also moves, by under a quarter of a point, because mixed days are the normal case at a 60 percent win rate | chapter 6 sections 6.1, 6.7 and 6.8, chapter 7 section 7.6, and the decay controls in section 6.3 | **operator ruling owed.** Recorded as D16 in `PLAN-v2.md`. The manual ships the crediting reading, which is the larger of the two, because it is what the firm enforces when the daily line is set by the opening balance |
+| ~~**RM-028's March check has not been recomputed** under RM-036~~ **CLOSED 2026-08-08, second review.** Recomputed: the March floor of 25.60 points puts the smallest-size wall at five times that above the floor, which is about 5.5 percent down and about one twelfth of the distance unspent. Chapter 7 section 7.4 already prints it | | research |
 | **RM-015 reversed.** Under RM-036 a single winning day can bank 174 percent of a phase target, so the manual now does contain a rule that could breach a payout consistency cap | chapter 12 and chapter B3 | writing |
 | ~~Confirm whether a withdrawal lowers the static MLL floor~~ **CLOSED 2026-08-07** by RM-031 | | operator |
 | ~~Confirm the plan is 2-Step Standard and not Zero~~ **CLOSED 2026-08-07.** It is 2-Step Pro, per RM-013 | | operator |

@@ -44,7 +44,9 @@ the trader, and count how many of them went on to win.
 | nine tenths | 4% | 3% | 2% |
 
 **Sample:** every trade in the study, winners and losers together, on each product. About 384 trades
-on the S&P index, 1,379 on gold and 402 on the Nasdaq index. **In this sample about 45 percent of all
+on the S&P index, 1,379 on gold and 402 on the Nasdaq index. **Each row uses fewer than that**,
+because a winner that never reached the distance is not counted in it. The thinnest row still rests
+on 223, 774 and 224 trades. **In this sample about 45 percent of all
 trades won**, which is the number every row above should be compared against.
 
 **Three readings, and they are all in the same direction.**
@@ -145,7 +147,8 @@ of them come from this manual rather than from the market.**
 an open one reserves its full stop. So cutting a failed opener at half its stop hands back half its
 reserve, immediately, to the number that sizes your next trade.
 
-**At a starting balance**, and section 6.4 gives the sizes at every other balance:
+**At a distance to the floor of two, which chapter 6 defines and which is a fresh account on a
+doubling plan:**
 
 | the opener ended at | the second trade's size | its absorption |
 |---|---|---|
@@ -153,6 +156,17 @@ reserve, immediately, to the number that sizes your next trade.
 | three quarters of its stop | 0.340 | 2.06 stops |
 | half of its stop | 0.360 | 2.22 stops |
 | a quarter of its stop | 0.380 | 2.37 stops |
+
+**The last row of that table is an action sections 9.4 and 9.8 forbid**, and it is here because
+leaving it out would hide that the forbidden action pays the most headroom back. Headroom is not the
+only thing being weighed. Section 9.3 measured what cutting at a quarter costs in expectancy and it
+costs more than this row returns.
+
+**These four rows are one distance and the shape is what carries across.** In drawdown the sizes are
+smaller. Your second trade is still one fifth of the distance to the floor measured after the loss
+you actually took, so cutting early still hands room back and still buys absorption. At a distance of
+1.5 an opener cut at half its stop leaves a second trade of about 0.270 rather than 0.240, not the
+0.360 above.
 
 **Read both columns.** Cutting the opener at half its stop makes your second trade **larger** and
 gives it **more absorption** at the same time. Those two normally move against each other and here
@@ -183,11 +197,14 @@ a declared gap, not an oversight, and no number in this chapter substitutes for 
 **What can be measured is the nearest neighbour, and it is a warning.** Tighten a stop from the start
 and you kill every winner whose worst moment was outside the new distance. From chapter 5's winners:
 
-| a stop tightened to | winning trades it would have killed |
-|---|---|
-| three quarters of the original | about one in ten |
-| half the original | about one in four |
-| a quarter of the original | **about one in two** |
+| a stop tightened to | S&P index | gold | Nasdaq index |
+|---|---|---|---|
+| three quarters of the original | 9.5% | 9.2% | 8.7% |
+| half the original | 25.4% | 25.8% | 26.2% |
+| a quarter of the original | **51.5%** | **55.9%** | **50.8%** |
+
+Read those as the share of winning trades a tighter stop would have turned into losers. **The three
+products agree to within about five points on every row.**
 
 **Half of all winners spent time past a quarter of their stop.** That is the sentence to remember
 before you move a stop anywhere near your entry.
@@ -232,7 +249,7 @@ stop figures in section 9.6. About 384 trades on the S&P index, 1,379 on gold an
 index, in regular trading hours on front-month data. **The three products agree closely**, which is
 the strongest control this chapter has.
 
-**Measured, with an assumed input:** the cost comparison in section 9.3. The chances are measured and
+**Arithmetic, over one measured input and one assumed one:** the cost comparison in section 9.3. The chances are measured and
 the payoff is assumed at twice the risk. Section 9.3 shows what happens either side of that
 assumption and the answer past halfway changes with it.
 

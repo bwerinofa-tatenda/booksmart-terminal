@@ -35,19 +35,20 @@ has a third clause. Two of the three clauses forget everything every morning. On
 
 Three trades, all losing, all closing at their stop.
 
-**The handover balance** is the balance a little over one and a half percent above your starting one,
-where the floor clause stops being the clause that decides your second trade. Chapter 6 (The size of
-one position) derives it and section 6.4 has the full table.
+Chapter 6 (The size of one position) measures where you stand as your **distance to the floor,
+counted in daily limits**. This chapter uses the same scale. A doubling plan puts a fresh account at
+a distance of two, and the **handover** is at two and a half, where the floor clause stops deciding
+your second trade.
 
-| | at your starting balance | above the handover balance |
+| | at a distance of two | past the handover |
 |---|---|---|
 | share of the daily limit spent | 0.916 | 0.946 |
 | what remains of the limit | about one twelfth | about one nineteenth |
 
-**Below your starting balance the day is smaller than either column**, because the floor clause then
-caps the opener as well. It spends about 0.822 of the limit one percent down and about 0.146 of it
-five percent down, and the limit itself has shrunk with the balance. Section 6.4 is the table to use
-if you are in drawdown, and the figures in this chapter are not.
+**Below a distance of two the day is smaller than either column**, because the floor clause then caps
+the opener as well. It spends about 0.732 of the limit at a distance of 1.5 and about 0.244 at a
+distance of half, and the limit itself shrinks with your balance. Section 6.4 is the table to use if
+you are in drawdown, and the figures in this chapter are not.
 
 **Neither version reaches the wall, and that is by construction rather than by luck.** Each position
 takes a fixed share of what is left, and a fixed share of a shrinking number never reaches zero. **A
@@ -71,7 +72,8 @@ manual that touches the second.
 Now run the same day again tomorrow, and the day after, and keep running it.
 
 **One phrase in this section needs its definition first.** A **maximally bad day** is the worst day
-this rule permits, which is three losses that each close at their stop. It is not a day that loses
+this rule's arithmetic produces, which is three losses that each close at their stop. A position that
+overran its stop makes a worse day than that, and section 7.2 has just said so. It is not a day that loses
 your whole daily limit, because the rule cannot spend the whole limit in three trades. Chapter 2 (The
 two barriers) counts days of the second kind and finds that three of them end an account. This
 section counts days of the first kind and finds that three of them do not. **Both are right and the
@@ -92,6 +94,11 @@ forty-nine percent, because from the second day onward the floor clause decides 
 | two | about a quarter |
 | three | about a seventh |
 | fourteen | about one part in eleven thousand |
+
+**The first row assumes the run starts at a distance of two.** Start it further up and the first day
+costs proportionally less, because the day spends a share of a daily limit against a distance that is
+wider. From the second day onward every row is the same wherever the run began, since the floor
+clause is deciding by then.
 
 **One part in eleven thousand is at the floor in every sense except the arithmetic one.** On any
 account size you are likely to trade, that is a number of cents. A rule that guarantees you will
@@ -165,8 +172,8 @@ going is how a good week becomes a bad one.
 
 **One thing changed from the earlier version of this manual and a returning reader should see it.**
 The old rule closed the day arithmetically after the second loss, because the third position it
-allowed was too small to be worth taking. **Under this rule the third trade is real.** At your
-starting balance it is about half the size of the opener, and it carries about 1.43 stops of
+allowed was too small to be worth taking. **Under this rule the third trade is real.** At a
+distance of two it is about half the size of the opener, and it carries about 1.43 stops of
 absorption. **So you now have a third trade that you previously did not, and it is the thinnest
 position of your day.** That is a change in what the rule permits, not merely in what it computes.
 

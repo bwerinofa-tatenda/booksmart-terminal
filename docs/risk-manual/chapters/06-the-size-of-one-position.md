@@ -27,12 +27,24 @@ and the fourth tells you what that number is not. A reader who takes the fractio
 >
 > **Three trades a day. Taken, not lost.**
 
-**One thing the rule does not say, and this manual has to say it.** The fourth sentence lists
-what takes headroom away. It says nothing about a win. A win puts money back between where you are
-and where the day ends you, and the firm reads that gap against your equity at every instant. So
-**headroom left today is the distance from your equity now down to the level that closes your day**,
-and a closed win widens it exactly as a closed loss narrows it. Every table in this manual uses that
-reading, and section 6.8 shows what it produces on a winning day.
+**One thing the rule does not say, and this manual has to say it.** The fourth sentence lists three
+things that take headroom away and says nothing about a win. A win puts money back between where you
+are and where the day ends you, and the firm reads that gap against your equity at every instant. So
+the manual reads the fourth sentence with one term added:
+
+> **Headroom left today is the daily loss limit, minus every closed loss at its real size, minus
+> every open position at its stop, plus every closed win.**
+
+**The reserve on an open position stays exactly where it was.** The addition is the win and only the
+win. Every table in this manual uses that reading, and section 6.8 shows what it produces on a
+winning day.
+
+**One condition sits under it and you have to check it yourself.** The addition works because your
+daily limit is measured from the balance you started the day on, so a profit taken today genuinely
+widens the gap to today's line. Chapter 2 (The two barriers) lists the alternative, which is a daily
+limit measured from your highest equity of the day. **On that reading a closed win widens nothing and
+section 6.8 does not hold for you.** Chapter 2 says how to find out which one your firm uses, and
+nobody has verified it for the operator's own plan.
 
 **The three clauses are not alternatives and you do not choose between them.** Work out all three
 before every position and **take the smallest answer**. That instruction is the rule. Everything
@@ -82,9 +94,15 @@ is that the daily limit is much wider than one stop.
 still thin in the data but leaves nothing for a second trade under the clause that follows. Push it
 to two thirds and you have a one-trade day.
 
-**Why not smaller.** A smaller opener buys absorption you were already unlikely to need and gives up
-the size that makes the account move. Chapter 0 (How to read this manual) sets a rule about which
-direction evidence may push you, and section 6.7 applies it to this exact choice.
+**Why not smaller.** **The operator chose two fifths and no measurement chose it for him.** A smaller
+opener would buy absorption at a level where the measured tables are already almost empty, and it
+would surrender the size that makes the account move. That is the trade he made and this manual reports
+it rather than defending it.
+
+**One thing this section will not do is use the measurement to resist a shrink.** Chapter 0 (How to
+read this manual) rules that evidence may argue you into a smaller size and never into a larger one.
+**Whether a measurement may argue you out of a smaller size is a question this manual has not
+settled**, so section 6.2 leaves the choice with you and prints what each level costs.
 
 ---
 
@@ -113,8 +131,9 @@ losing trade in eleven on the S&P index, one in fourteen on gold and one in eigh
 index.** Chapter 5 explained why a forty percent change in the divisor produces a change of this
 size: you have moved out of the empty tail and into the body of the distribution.
 
-**The decay is worth more than any other single choice in this rule.** The same opening size with no
-decay, taken flat three times a day, scores between fifteen and eighteen points lower on passing an
+**On the one measure it was scored against, the decay is worth more than any other choice in this
+rule.** That measure is the chance of passing an evaluation, over many days. The same opening size with no
+decay, taken flat three times a day, scores about fifteen to eighteen points lower on passing an
 evaluation and breaches between three and seven times as often. **The rule does not make any one
 position safer. It makes the sequence fit inside the barrier.**
 
@@ -144,9 +163,36 @@ already in, because the other two reset every morning while this one does not.
 clause does not behave the same way throughout the life of an account. **It binds harder the further
 behind you are, and it stops binding once you are far enough ahead.**
 
-**Start with the one balance every reader shares, which is the balance you open the account on.**
+**One measurement tells you which case you are in, and it is the only coordinate this section uses.**
 
-| the second trade of a losing day | at your starting balance | above the handover |
+> **Count your distance to the floor in daily limits.** Take the money between your equity and the
+> total loss line. Divide it by the size of today's daily limit. Call the answer your **distance**.
+
+**That number is portable and a percentage of your balance is not.** Distance works on any firm, any
+plan and any account size. Every figure in the rest of this section is a function of your distance
+and of nothing else, so you can use them whatever your firm's two limits are.
+
+**Two landmarks sit on that scale and both of them are exact.**
+
+**At a distance of two and a half the floor clause hands over.** Above it the clause never speaks.
+At it or below it, the clause decides at least your second trade of the day. This is not an
+approximation. Set the floor clause and the 70 percent clause equal for the second trade and two and
+a half falls straight out.
+
+**At a distance of two the floor clause reaches the opener.** Below that your first trade is smaller
+than two fifths of the limit, and from there down the floor clause decides the whole day.
+
+**Where a fresh account sits on that scale is a fact about your firm.** A plan whose total loss limit
+is exactly twice its daily one starts you at a distance of two. That is the operator's plan and it is
+the reason the earlier chapters could speak about a starting balance at all. **A plan whose total
+limit is three times its daily one starts you at three, above the handover, where the floor clause
+never speaks until you are well behind.** Chapter 2 (The two barriers) is where you read both limits
+off a rule sheet, and chapter B3 (FundingPips 2-Step Pro) writes them down for the plan the operator
+starts on.
+
+**So the second trade of a losing day has two regimes.**
+
+| the second trade of a losing day | at a distance of two | above a distance of two and a half |
 |---|---|---|
 | which clause decides | the floor clause | the 70 percent clause |
 | size, as a share of the daily limit | 0.320 | 0.420 |
@@ -156,69 +202,63 @@ behind you are, and it stops binding once you are far enough ahead.**
 | losing trades that exceed it, gold | 1.07% | 7.06% |
 | losing trades that exceed it, Nasdaq index | 0.00% | 5.48% |
 
-**The handover sits a little over one and a half percent above your starting balance.** It is
-arithmetic, not a measurement, and it comes from setting the two clauses equal to each other. As the
-account grows, the distance to the floor grows with it while the daily limit stays a share of a
-number that is no longer moving as fast. Eventually a fifth of that distance is more than the 70
-percent clause allows, and the floor clause goes quiet.
-
-**Two account terms are doing the work and both of them are the operator's plan rather than a law of
-prop trading.** The first is that the total loss limit is exactly twice the daily one. The second is
-the size of the daily limit itself. Change either and the handover moves. Chapter 2 (The two
-barriers) states both terms and chapter B3 (FundingPips 2-Step Pro) confirms them for the plan the
-operator starts on. **On a firm whose two limits stand in a different ratio, the number in this
-section is wrong for you and the shape of the argument is not.**
+As the account grows, the distance to the floor grows with it while the daily limit stays a share of
+a number that is no longer moving as fast. So your distance rises, and once it passes two and a half
+the floor clause goes quiet.
 
 ---
 
 **Now the part the first draft of this chapter left out, and it is the one with a consequence.**
 
-Everything above is at your starting balance or better. **Below your starting balance the floor
-clause caps the opener too**, and once it does, it caps all three trades. It is no longer a clause
-that trims the second trade. It is the clause that decides the whole day.
+Both columns above are at a distance of two or better. **Below that the floor clause caps the opener
+too**, and once it does, it caps all three trades. It stops being a clause that trims your second
+trade. It becomes the clause that decides your whole day.
 
-| where your balance is | first | second | third | the day |
+| your distance to the floor | first | second | third | the day |
 |---|---|---|---|---|
-| the handover, a little over one and a half percent up | 0.400 | 0.420 | 0.126 | 0.946 |
-| **your starting balance** | **0.400** | **0.320** | **0.196** | **0.916** |
-| one percent down | 0.337 | 0.269 | 0.215 | 0.822 |
-| about three percent down | 0.200 | 0.160 | 0.128 | 0.488 |
-| about five percent down | 0.060 | 0.048 | 0.038 | 0.146 |
+| 2.5 and above, past the handover | 0.400 | 0.420 | 0.126 | 0.946 |
+| **2.0, a fresh account on a doubling plan** | **0.400** | **0.320** | **0.196** | **0.916** |
+| 1.5 | 0.300 | 0.240 | 0.192 | 0.732 |
+| 1.0 | 0.200 | 0.160 | 0.128 | 0.488 |
+| 0.5 | 0.100 | 0.080 | 0.064 | 0.244 |
 
-Every figure is a share of that day's daily limit, and the daily limit itself has shrunk with your
-balance, so the money moves further than the table does.
+Every figure is a share of that day's daily limit, and the daily limit itself shrinks with your
+balance, so the money falls further than the table does.
 
-**Three readings, and the first one is the reason this table exists.**
+**Four readings, and the first one is the reason this table exists.**
 
 **A reader in drawdown who takes 0.320 for his second trade is taking many times what the rule
-permits him.** Five percent down, the rule permits 0.048. That is the single most expensive mistake
-this chapter can cause and it is caused by reading a table with the wrong balance in mind.
+permits him.** At a distance of half a daily limit the rule permits 0.048 for the second trade. That
+is the single most expensive mistake this chapter can cause, and it is caused by reading a table with
+the wrong distance in mind.
 
-**Below your starting balance every position is four fifths of the one before it.** That is not a new
-clause. It is what one fifth of a distance does when you take one fifth of it, then one fifth of what
-is left, then one fifth of what is left again.
+**Below a distance of two you do not need the table.** Your opener is your distance divided by five,
+and every position after it is four fifths of the one before. A whole losing day costs a little under
+half your distance, which is the last column divided by the first one.
 
-**And the absorption goes up, not down.** At one percent down the opener carries about 2.97 stops
-rather than 2.50, the second about 2.46 rather than 1.88, and the third about 1.83 rather than 1.43.
+**That four fifths is not a new clause.** It is what one fifth of a distance does when you take one
+fifth of it, then one fifth of what is left, then one fifth of what is left again.
+
+**And the absorption goes up, not down.** At a distance of 1.5 the opener carries about 3.33 stops
+rather than 2.50, the second about 2.92 rather than 1.88, and the third about 2.40 rather than 1.43.
 **The rule gets safer per trade exactly as it gets smaller**, which is what the floor clause is for.
 
-**Read the honest consequence of the whole section.** A little over one and a half percent is a small
-part of what a phase asks you to make, so you will cross the handover early and spend most of the
-account's life above it. **The rule is at its most careful when you are behind and at its loosest
-when you are ahead.** That is the right direction for a rule to lean, and it is not the same claim as
-being careful throughout.
+**Read the honest consequence of the whole section.** On a doubling plan you start at two, and the
+distance you must add to reach two and a half is a small part of what a phase asks you to make. So
+you will cross the handover early and spend most of the account's life above it. **The rule is at its
+most careful when you are behind and at its loosest when you are ahead.** That is the right direction
+for a rule to lean, and it is not the same claim as being careful throughout.
 
-**At your starting balance the second trade of a losing day is smaller than the first. Above the
-handover it is larger. Below your starting balance both of them shrink together.** All three of those
-are the rule working correctly. An earlier version of this manual stated one of them as if it were
-the whole story.
+**At a distance of two the second trade of a losing day is smaller than the first. Above two and a
+half it is larger. Below two they shrink together.** All three of those are the rule working
+correctly. An earlier version of this manual stated one of them as if it were the whole story.
 
 ---
 
 ## 6.5 What a full day of losses costs
 
-Three trades, all of them losing, all of them closing at exactly their stop, starting from a fresh
-account.
+Three trades, all of them losing, all of them closing at exactly their stop, at a distance to the
+floor of two.
 
 | trade | share of the daily limit | which clause decided it | stops of absorption |
 |---|---|---|---|
@@ -227,18 +267,17 @@ account.
 | third | 0.196 | the 70 percent clause | 1.43 |
 | **the day** | **0.916** | | |
 
-**A different clause binds on each of the three trades.** That is a coincidence of this one balance
-and these two account terms, not a design, and it is worth seeing once because it shows the three
-clauses working as one rule rather than as three competing ones. Move the balance and the pattern
-changes: above the handover the floor clause never speaks at all, and below your starting balance it
-speaks on every trade.
+**A different clause binds on each of the three trades.** That is a coincidence of this one distance
+rather than a design, and it is worth seeing once because it shows the three clauses working as one
+rule rather than as three competing ones. Move along the scale and the pattern changes: past the
+handover the floor clause never speaks at all, and below a distance of two it speaks on every trade.
 
-**Above the handover balance the same day looks like this**: 0.400, then 0.420, then 0.126, for a
-total of 0.946 of the daily limit. The second trade is the largest of the three and the third is much
-the smallest.
+**Past the handover the same day looks like this**: 0.400, then 0.420, then 0.126, for a total of
+0.946 of the daily limit. The second trade is the largest of the three and the third is much the
+smallest.
 
-**Below your starting balance the whole day shrinks and the shape stays fixed**, at 0.337, 0.269 and
-0.215 one percent down, and at 0.060, 0.048 and 0.038 about five percent down. Section 6.4 has the
+**Below a distance of two the whole day shrinks and the shape stays fixed**, at 0.300, 0.240 and
+0.192 at a distance of 1.5, and at 0.100, 0.080 and 0.064 at a distance of half. Section 6.4 has the
 full table and it is the one to read if you are in drawdown.
 
 **Either way the day ends inside the limit by construction.** You cannot lose your daily limit in
@@ -260,8 +299,7 @@ you type into a platform, and each one is a place where readers go wrong.
 
 **Conversion one: from a share of the limit to money.** Two fifths of the daily loss limit is not two
 fifths of your account. The daily limit is itself a small share of the account, so the opener risks a
-fraction of a fraction. On a tight daily limit that lands near one percent of the balance. On a loose
-one it lands nearer two. **Chapter B3 (FundingPips 2-Step Pro) does this arithmetic in real money for
+fraction of a fraction, and how small depends entirely on your firm's daily limit. **Chapter B3 (FundingPips 2-Step Pro) does this arithmetic in real money for
 the plan the operator starts on**, and any other firm chapter does it for that firm.
 
 **Conversion two: from money to a position size.** Chapter 4 (The stop is a measurement) owns this
@@ -276,7 +314,8 @@ below the smallest one, and chapter 3 (One unit, every vehicle) says what happen
 trade. **Not a smaller stop. No trade.**
 
 **The one error this section exists to prevent.** A reader who reads "two fifths" and puts two fifths
-of his account into one trade has misread the rule by a factor of about thirty. That sounds like an
+of his account into one trade has misread the rule by the ratio between his account and his daily
+limit, which on any plan you will meet is a factor of tens. That sounds like an
 error nobody would make. It is the most common error in prop trading and it is why Part A of this
 manual contains no lot size anywhere.
 
@@ -322,12 +361,18 @@ multiple of the risk you took.
 **The honest floor of the whole grid is the top left cell of each table.** At a payoff of one and a
 half times the risk, a 40 percent win rate earns nothing per trade before costs. That combination
 scores 16.5, 17.0 and 18.4 percent. **So a rule with no edge at all passes about one evaluation in
-six against these barriers.** Every other cell assumes some edge, and this manual has never measured
-the edge.
+six.** Every other cell assumes some edge, and this manual has never measured the edge.
 
-**Read the cost line and do not let any chapter soften it.** At the operator's assumed skill on gold,
-about one evaluation in sixteen ends on a breach rather than on a failure to reach the target. That
-is not a trading loss. **It is the account closing.**
+**One thing that cell does not say, and it matters more there than anywhere else in the grid.** The
+model gives each evaluation a fixed number of trading days and then stops. In the top left cell most
+of the failures are not breaches at all. They are accounts still alive and still short of the target
+when the clock ran out. **So the floor of the grid is mostly a statement about
+time, not about the barriers**, and a trader with no edge and no time limit fails differently.
+
+**Read the cost line and do not let any chapter soften it.** At the operator's assumed skill, about
+one evaluation in fourteen ends on a breach on the S&P index, one in sixteen on gold and one in
+thirty-one on the Nasdaq index. That is not a trading loss. **It is the account closing**, and the
+first of those three is the one to plan around.
 
 **One structural reading worth having.** Below a 50 percent win rate the payoff changes the answer
 more than the win rate does. Above it, the reverse. A trader who cannot raise his win rate can still
@@ -362,7 +407,7 @@ the floor clause is the one that decides**, and each success widens the distance
 opener the floor clause and the two fifths clause happen to give the same answer at a starting
 balance, so the two agree rather than one of them winning.
 
-Three winning trades at the target payoff, from a starting balance:
+Three winning trades at the target payoff, from a distance of two:
 
 | trade | share of the daily limit | which clause decided it |
 |---|---|---|
@@ -416,7 +461,7 @@ it. Three losses is what the rule is built to survive. It is not what the rule e
 Two wins and one loss is a finished day. The rule counts trades taken, so a winning day ends at the
 same place a losing one does.
 
-**Why a ceiling at all.** The fourth trade of a day is not sized by anything. At a starting balance
+**Why a ceiling at all.** The fourth trade of a day is not sized by anything. At a distance of two
 the first three trades of a losing day have already spent more than nine tenths of the daily limit,
 so a fourth is sized against about a twelfth of it and the 70 percent clause produces about 0.059.
 Above the handover the first three spend more still and the fourth comes out at about 0.038.
@@ -436,16 +481,22 @@ one fifth floor term, the reserve at the stop rather than at the trough, and the
 **The operator set every one of those.** No measurement produced them and none of them is presented
 here as a finding. What the research did was price them.
 
-**Arithmetic:** the stops of absorption in sections 6.2 to 6.5, the day traces, the handover balance
-a little over one and a half percent above the starting balance, and the winning-day figures in
-section 6.8. Each follows from the rule and the account terms with no assumption added.
+**Arithmetic:** the stops of absorption in sections 6.2 to 6.5, the day traces, the distance scale in
+section 6.4 and the handover at a distance of two and a half. Each follows from the rule with nothing
+added. **The distance scale needs no firm constant at all**, which is why this chapter uses it in
+place of a percentage of your balance.
+
+**Arithmetic, over an assumed input:** the winning-day figures in section 6.8. Those sizes exist only
+because each win paid twice its risk, so they inherit the payoff assumption and the ratchet extension
+in section 6.7 applies to them. **They are the most flattering numbers in Part A and they are barred
+from arguing you into a larger size.**
 
 **Measured, on this manual's own data:** every exceedance percentage in this chapter. About 215
 losing trades on the S&P index, 751 on gold and 219 on the Nasdaq index, in regular trading hours on
 front-month data. **Those trades had their stops at the measured 30-minute noise floor**, and chapter
 5 explains why that matters for a reader who trades a wider one.
 
-**Simulated:** the pass table in section 6.7 and the fifteen-point value of the decay in section 6.3.
+**Simulated:** the pass table in section 6.7 and the value of the decay in section 6.3.
 Two assumed inputs, neither measured on this system: the win rate and the payoff. **This is the
 weakest evidence in the manual and it is the most quotable, which is why the ratchet rule exists.**
 

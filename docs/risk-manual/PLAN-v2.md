@@ -289,9 +289,20 @@ widens it. The reason is that this is what the firm enforces: the daily line is 
 room above it is equity minus that level. **The harness already used this reading and the alternative
 was never scored.** The alternative, which is that a win adds nothing, gives a third winning trade of
 0.700 of the limit rather than 0.784 and a winning day worth 1.66 phase targets rather than 1.744.
-**It is the smaller of the two and therefore the safer of the two.** Reversing D16 changes section
-6.8 of chapter 6, section 7.6 of chapter 7 and one line of the harness. Nothing outside a winning day
-moves.
+**It is the smaller of the two and therefore the safer of the two.**
+
+**Reversing D16 costs more than the first version of this note claimed.** It changes section 6.8 of
+chapter 6 and section 7.6 of chapter 7, and it also moves the pass grid in section 6.7 and the decay
+controls in section 6.3, because a day with a win followed by another trade is the normal case at a
+60 percent win rate. Measured on the reference cell the movement is under a quarter of a point and
+inside the resolution of the model, which is why it was first read as nothing. **In the harness it is
+not one line either**, because equity and headroom stop being the same quantity and the day needs a
+separate closed-loss accumulator.
+
+**One condition sits under D16 and nobody has verified it.** The crediting reading works because the
+daily limit is measured from the balance the day opened on. If a firm measures it from the highest
+equity of the day, a closed win widens nothing and section 6.8 collapses. Chapter 2 lists both shapes
+and says nobody has checked which one the operator's plan uses.
 
 **One consequence of D4 that the operator should see in print, and it has two regimes.** Because 70
 percent of the headroom left after a full first loss is slightly more than two fifths of the daily
@@ -299,15 +310,22 @@ limit, the second trade of a losing day is slightly **larger** than the first on
 clauses alone. This follows from the operator's own worked example, where a $1,200 opener against a
 $3,000 limit is followed by a $1,260 second position.
 
-**D3's floor term reverses that below 1.0162 times the initial balance and not above it.** At the
-initial balance the second trade is 0.320 of the limit rather than 0.420, which is smaller than the
-opener. Above the handover the worked example stands.
+**D3's floor term reverses that below a threshold, and the threshold has a portable form.** The
+balance form, 1.0162 times the initial balance, is a function of the size of the daily limit and not
+of the ratio between the two limits, so it is a firm constant and D9 forbids it in Part A. **The
+portable form is the distance to the floor counted in daily limits.** On that scale the handover is
+exactly 2.5, a plan whose total limit is twice its daily one starts a fresh account at exactly 2.0,
+and no firm constant appears anywhere.
 
-**And below the initial balance the floor term caps the opener as well**, so all three trades shrink
-together and each one is four fifths of the one before. One percent down the day runs 0.337, 0.269
-and 0.215. Five percent down it runs 0.060, 0.048 and 0.038. **Chapter 6 prints all three regimes in
-one table**, because a reader in drawdown who takes the initial-balance figure would take many times
-what the rule permits him.
+- **At a distance of 2.0** the second trade is 0.320 of the limit rather than 0.420, smaller than the
+  opener. The day runs 0.400, 0.320, 0.196.
+- **Above a distance of 2.5** the worked example stands. The day runs 0.400, 0.420, 0.126.
+- **Below a distance of 2.0** the floor term caps the opener as well, so all three trades shrink
+  together and each is four fifths of the one before. The opener is the distance divided by five. The
+  day runs 0.300, 0.240, 0.192 at a distance of 1.5, and 0.100, 0.080, 0.064 at 0.5.
+
+**Chapter 6 prints all three regimes in one table on the distance scale**, because a reader in
+drawdown who takes the fresh-account figure would take many times what the rule permits him.
 
 ---
 
