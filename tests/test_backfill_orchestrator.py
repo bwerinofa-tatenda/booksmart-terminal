@@ -8,7 +8,11 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from booksmart.backfill.orchestrator import BackfillOrchestrator, Gap
+from booksmart.backfill.orchestrator import (
+    _HISTORY_SOURCE_CUTOVER,
+    BackfillOrchestrator,
+    Gap,
+)
 from booksmart.core.models import DataCoverageModel
 from booksmart.feeds.bars.repository import MinuteBarModel
 from booksmart.feeds.historical import HistoricalBar
@@ -265,7 +269,11 @@ async def _insert_coverage(
             )
 
 
-async def _insert_minute_bars(session_factory, *markers: datetime) -> None:
+async def _insert_minute_bars(
+    session_factory,
+    *markers: datetime,
+    source: str = "history",
+) -> None:
     async with session_factory() as session:
         for marker in markers:
             session.add(
@@ -281,7 +289,7 @@ async def _insert_minute_bars(session_factory, *markers: datetime) -> None:
                     bid_volume=4,
                     ask_volume=6,
                     num_trades=3,
-                    source="history",
+                    source=source,
                 )
             )
 
@@ -944,5 +952,161 @@ async def test_reconcile_is_idempotent():
         assert second == 0
         rows = [r for r in await _coverage_rows(session_factory) if r.data_type == "minute_bar"]
         assert len(rows) == 1
+    finally:
+        await engine.dispose()
+
+
+# ── source-aware gap detection from the cutover (live-only sessions) ─────────
+#
+# Every research harness reads `where source = 'history'`. Gap detection and its
+# inverse were source-blind, so a minute the live feed had written counted as
+# present and the history replay for it never ran. Measured on 2026-08-08: ES
+# had 2 of 17 front-month sessions visible to the harnesses since live
+# ingestion began, against 21 of 29 before it, while 14 of those 17 were
+# complete in the table. The repair is forward-only, so sessions that produced
+# already-published numbers keep producing them.
+
+_AFTER_CUT = datetime(2026, 8, 12, 12, 1, tzinfo=timezone.utc)
+_BEFORE_CUT = datetime(2026, 6, 15, 12, 1, tzinfo=timezone.utc)
+
+
+def _at(anchor: datetime, minutes: int) -> datetime:
+    return anchor + timedelta(minutes=minutes)
+
+
+async def _gaps_covering(orchestrator, now: datetime, instant: datetime) -> bool:
+    gaps = await orchestrator.compute_gaps(now)
+    return any(
+        gap.data_type == "minute_bar"
+        and _as_utc(gap.start_ts) <= instant <= _as_utc(gap.end_ts)
+        for gap in gaps
+    )
+
+
+async def _run_split_source_case(anchor: datetime):
+    """History bars at +0..+4, live-only bars at +5..+9. Returns (live?, hist?)."""
+    engine, session_factory = await _make_session_factory()
+    try:
+        now = _at(anchor, 19)
+        await _insert_minute_bars(session_factory, *_minute_range(anchor, 5))
+        await _insert_minute_bars(
+            session_factory,
+            *_minute_range(_at(anchor, 5), 5),
+            source="live",
+        )
+        orchestrator = _make_orchestrator(
+            session_factory=session_factory,
+            recorder_started_at=now,
+            settings=_settings(backfill_lookback_days=1),
+        )
+        live_is_gap = await _gaps_covering(orchestrator, now, _at(anchor, 7))
+        history_is_gap = await _gaps_covering(orchestrator, now, _at(anchor, 2))
+        return live_is_gap, history_is_gap
+    finally:
+        await engine.dispose()
+
+
+async def test_live_only_minutes_after_cutover_are_detected_as_a_gap():
+    live_is_gap, history_is_gap = await _run_split_source_case(_AFTER_CUT)
+
+    assert live_is_gap, "a live-only minute after the cutover must be re-fetched as history"
+    assert not history_is_gap, "a minute already stored as history must never be re-fetched"
+
+
+async def test_live_only_minutes_before_cutover_are_left_alone():
+    # The forward-only boundary. Making detection source-aware everywhere would
+    # re-fetch the study window and overwrite the rows behind C-087 and C-089.
+    live_is_gap, history_is_gap = await _run_split_source_case(_BEFORE_CUT)
+
+    assert not live_is_gap, "a live-only minute before the cutover must not be re-fetched"
+    assert not history_is_gap
+
+
+async def test_the_cutover_minute_itself_is_on_the_source_aware_side():
+    # The constant reads "at or after", and the minute it names is the last of
+    # the study window plus one. Which side of the boundary that minute falls on
+    # decides whether a published number can still be reproduced, so pin it.
+    #
+    # A gap anchors its `start_ts` on the last PRESENT marker, so asking whether
+    # an instant lies inside a gap cannot separate the two cases: the boundary
+    # minute reads as covered either way. The anchor itself separates them. Live
+    # bars run either side of the cutover, all inside one market window, so the
+    # anchor of the gap that follows them IS the last minute that counted.
+    engine, session_factory = await _make_session_factory()
+    try:
+        now = _HISTORY_SOURCE_CUTOVER + timedelta(minutes=12)
+        await _insert_minute_bars(
+            session_factory,
+            *_minute_range(_HISTORY_SOURCE_CUTOVER - timedelta(minutes=3), 6),
+            source="live",
+        )
+        orchestrator = _make_orchestrator(
+            session_factory=session_factory,
+            recorder_started_at=now,
+            settings=_settings(backfill_lookback_days=1),
+        )
+
+        gaps = await orchestrator.compute_gaps(now)
+        trailing = [
+            gap
+            for gap in gaps
+            if gap.data_type == "minute_bar"
+            and _as_utc(gap.end_ts) >= _HISTORY_SOURCE_CUTOVER
+        ]
+        assert len(trailing) == 1, [str(gap.start_ts) for gap in trailing]
+
+        assert _as_utc(trailing[0].start_ts) == _HISTORY_SOURCE_CUTOVER - timedelta(minutes=1), (
+            "the last live minute before the cutover must still count as present, "
+            "and the cutover minute itself must not"
+        )
+    finally:
+        await engine.dispose()
+
+
+async def test_reconcile_does_not_ledger_a_live_only_span_after_cutover():
+    # `reconcile_minute_bar_coverage` is the documented inverse of the gap
+    # detector. If it stays source-blind it stamps coverage over the live-only
+    # span, that coverage is subtracted before detection runs, and the gap the
+    # detector would now find never reaches it.
+    engine, session_factory = await _make_session_factory()
+    try:
+        now = _at(_AFTER_CUT, 19)
+        await _insert_minute_bars(
+            session_factory,
+            *_minute_range(_AFTER_CUT, 10),
+            source="live",
+        )
+        orchestrator = _make_orchestrator(
+            session_factory=session_factory,
+            recorder_started_at=now,
+            settings=_settings(backfill_lookback_days=1),
+        )
+
+        written = await orchestrator.reconcile_minute_bar_coverage(now)
+
+        assert written == 0
+        assert [r for r in await _coverage_rows(session_factory) if r.data_type == "minute_bar"] == []
+    finally:
+        await engine.dispose()
+
+
+async def test_reconcile_still_ledgers_a_live_only_span_before_cutover():
+    engine, session_factory = await _make_session_factory()
+    try:
+        now = _at(_BEFORE_CUT, 19)
+        await _insert_minute_bars(
+            session_factory,
+            *_minute_range(_BEFORE_CUT, 10),
+            source="live",
+        )
+        orchestrator = _make_orchestrator(
+            session_factory=session_factory,
+            recorder_started_at=now,
+            settings=_settings(backfill_lookback_days=1),
+        )
+
+        written = await orchestrator.reconcile_minute_bar_coverage(now)
+
+        assert written == 1
     finally:
         await engine.dispose()

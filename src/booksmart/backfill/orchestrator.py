@@ -30,6 +30,15 @@ _BUY_SIDE = 1
 _SELL_SIDE = 2
 _MINUTE_SLIVER_SECONDS = 120.0
 
+# Markers at or after this instant count as present only when a `source='history'`
+# row exists for them; earlier markers count whatever their source. Every research
+# harness reads `where source = 'history'`, so a source-blind presence check let a
+# session the live feed had covered skip its history replay and stay invisible to
+# the studies for good. The boundary is the first holdout day both trader-manual
+# pre-registrations declare, which keeps every already-published study window
+# exactly as it was measured.
+_HISTORY_SOURCE_CUTOVER = datetime(2026, 8, 5, tzinfo=timezone.utc)
+
 
 @dataclass(frozen=True)
 class Gap:
@@ -216,6 +225,11 @@ class BackfillOrchestrator:
         never mask a genuine hole (an intra-span hole splits the run and the hole
         stays uncovered for ``compute_gaps`` to re-check). Returns the number of
         coverage spans written or extended.
+
+        "Present" is ``_present_minute_markers``, which is source-aware from
+        ``_HISTORY_SOURCE_CUTOVER``. A live-only span after that instant is
+        therefore NOT ledgered, because ledgering it would subtract the range out
+        of the candidate windows and hide the gap the detector now raises for it.
         """
         now_utc = _coerce_utc(now)
         recorder_started_at = getattr(self._recorder, "started_at", None)
@@ -649,6 +663,40 @@ class BackfillOrchestrator:
                     existing.end_ts = end_ts
                     existing.updated_at = now
 
+    async def _present_minute_markers(
+        self,
+        *,
+        instrument: str,
+        first: datetime,
+        last: datetime,
+    ) -> set[datetime]:
+        """Markers counting as PRESENT, for the gap detector and its inverse.
+
+        Both callers must agree on what "present" means or they stop being
+        inverses, so the rule lives here once. From ``_HISTORY_SOURCE_CUTOVER``
+        only a ``source='history'`` row counts: the research harnesses all read
+        ``where source = 'history'``, so a live-covered minute has to keep
+        producing a gap until its history replay has run. Before the cutover any
+        row counts, which is the forward-only half of the repair.
+        """
+        async with self._session_factory() as session:
+            result = await session.execute(
+                select(MinuteBarModel.timestamp, MinuteBarModel.source)
+                .where(
+                    MinuteBarModel.instrument == instrument,
+                    MinuteBarModel.timestamp >= first,
+                    MinuteBarModel.timestamp <= last,
+                )
+                .order_by(MinuteBarModel.timestamp)
+            )
+            rows = result.all()
+
+        return {
+            _coerce_utc(ts)
+            for ts, source in rows
+            if _coerce_utc(ts) < _HISTORY_SOURCE_CUTOVER or source == "history"
+        }
+
     async def _minute_bar_gaps_from_candidate(
         self,
         *,
@@ -661,20 +709,11 @@ class BackfillOrchestrator:
         if not expected_markers:
             return []
 
-        async with self._session_factory() as session:
-            result = await session.execute(
-                select(MinuteBarModel.timestamp)
-                .where(
-                    MinuteBarModel.instrument == instrument,
-                    MinuteBarModel.timestamp >= expected_markers[0],
-                    MinuteBarModel.timestamp <= expected_markers[-1],
-                )
-                .order_by(MinuteBarModel.timestamp)
-            )
-            present_markers = {
-                _coerce_utc(ts)
-                for ts in result.scalars().all()
-            }
+        present_markers = await self._present_minute_markers(
+            instrument=instrument,
+            first=expected_markers[0],
+            last=expected_markers[-1],
+        )
 
         missing_markers = [
             marker for marker in expected_markers if _coerce_utc(marker) not in present_markers
@@ -718,17 +757,11 @@ class BackfillOrchestrator:
         if not expected_markers:
             return []
 
-        async with self._session_factory() as session:
-            result = await session.execute(
-                select(MinuteBarModel.timestamp)
-                .where(
-                    MinuteBarModel.instrument == instrument,
-                    MinuteBarModel.timestamp >= expected_markers[0],
-                    MinuteBarModel.timestamp <= expected_markers[-1],
-                )
-                .order_by(MinuteBarModel.timestamp)
-            )
-            present = {_coerce_utc(ts) for ts in result.scalars().all()}
+        present = await self._present_minute_markers(
+            instrument=instrument,
+            first=expected_markers[0],
+            last=expected_markers[-1],
+        )
 
         present_markers = [
             marker for marker in expected_markers if _coerce_utc(marker) in present
