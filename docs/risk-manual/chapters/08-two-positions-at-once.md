@@ -1,0 +1,262 @@
+# Chapter 8. Two positions at once
+
+**Close one position before you open another.** That is the rule, it is the operator's, and the rest
+of this chapter is why.
+
+The earlier version of this manual declared concurrency out of scope. That was the wrong call. A
+second opportunity appears while the first trade is still live, the reader takes it, and the manual
+that refused to discuss it has left him to invent his own arithmetic at the worst possible moment.
+
+**So this chapter does the opposite. It prices the exception rather than forbidding it.** By the end
+you will know what a second position costs, what a third costs, and which of the two decisions in
+front of you is the expensive one. **It is not the one most traders think it is.**
+
+---
+
+## 8.1 The rule already covers this, and that is the trap
+
+Read the fourth sentence of the rule again.
+
+> **Headroom left today is the daily loss limit, minus every closed loss at its real size, minus
+> every open position at its stop.**
+
+**A position that is still open reserves its full stop.** So the rule never needs a separate
+concurrency clause. Open a second position and the first one has already taken its share of the
+headroom, and the second is sized against what is left, exactly as though the first had closed at a
+full loss.
+
+**That is elegant and it is why the danger is invisible.** Nothing warns you. No clause fires. The
+arithmetic produces a legal size and you take the trade.
+
+**What the arithmetic does not tell you is that absorption has collapsed.** Chapter 5 (What the
+account actually watches) built the measure and chapter 6 (The size of one position) applied it one
+trade at a time. Absorption belongs to your **total open exposure**, not to any single position, so
+two live positions share one pool of stop distances between them.
+
+---
+
+## 8.2 What the second position actually gets
+
+At a fresh account, with the opener live and reserved at its stop:
+
+| | share of the daily limit | absorption of everything open |
+|---|---|---|
+| the opener alone | 0.400 | **2.50 stops** |
+| the opener plus a second position | 0.400 and 0.320 | **1.39 stops** |
+| all three at once | 0.400, 0.320 and 0.196 | **1.09 stops** |
+
+**Look at the second row and then look at the third.** The pair absorbs about 1.39 stops. The full
+set absorbs about 1.09, which is barely more than one. **A trader holding three positions at once is
+one average overrun away from losing the day.**
+
+**And notice which clause produced the 0.320.** It is the floor clause, not the 70 percent one.
+Section 8.6 shows what that is worth, and it is the largest single safety gain anywhere in this
+manual.
+
+---
+
+## 8.3 The measured price
+
+The research took those absorption levels and sampled the measured draw distributions directly.
+**Chance that a single day ends with the daily limit gone.**
+
+| positions open | the S&P index | gold | the Nasdaq index |
+|---|---|---|---|
+| **one** | 0.00% | 0.14% | 0.00% |
+| **two, unrelated products** | 1.74% | 1.02% | 0.42% |
+| **two, related products** | 4.01% | 3.15% | 2.52% |
+| **three, unrelated** | 6.02% | 6.21% | 4.79% |
+| **three, related** | 16.19% | 19.24% | 17.21% |
+
+**Read the bottom row as one day in five.** Three related positions open together lose the day about
+once a week for a trader who does it every day.
+
+**Now the two readings that matter.**
+
+**The second position is where the money is.** On gold, the only product whose opener produced a
+measurable figure at all, a second position multiplies the chance of losing the day by about seven if
+the two products are unrelated and by more than twenty if they are not. **The step from one position
+to two is the most expensive single decision in this manual.**
+
+**The third position is small and it is not cheap.** It carries 0.196 of the limit, which is under
+half the opener. It still multiplies the chance of losing the day again, by between three and a half
+and eleven times depending on the product and the relationship. **A position that looks small on the
+size line is not small on the barrier**, because what it removes is the last of the absorption rather
+than a share of the money.
+
+---
+
+## 8.4 Relatedness, and where it stops being a detail
+
+**Related** here means the two products tend to resolve the same way on the same day. The trader
+manual measured the two index products doing that about eighty percent of the time. Gold against
+either index sits much nearer the unrelated column. **Neither of them is safe and the difference
+between them changes with the number of positions.**
+
+**At two positions, relatedness adds about two points.** That roughly triples the figure, which is
+serious, but the underlying number is still small.
+
+**At three positions, relatedness adds ten to thirteen points.** On gold it moves the day from about
+one in sixteen to about one in five.
+
+**So a trader who avoids concurrency only when the two products are related has solved the smaller
+half of the problem at two positions and most of it at three.** The order of those two facts is the
+point. **Relatedness is a secondary effect at two positions and the main effect at three**, and a
+reader who learns the rule at two positions and applies it at three has learned it in the wrong
+regime.
+
+---
+
+## 8.5 The three products do not keep one ranking
+
+Chapter 5 taught you that the S&P index owns the body of the draw distribution and gold owns the
+extreme. Concurrency turns that into a ranking that changes as you add positions.
+
+| | worst product | best product |
+|---|---|---|
+| two positions | the S&P index | the Nasdaq index |
+| three, unrelated | gold | the Nasdaq index |
+| three, related | gold | **the S&P index** |
+
+**The S&P index goes from worst to best.** That is not a rounding artefact and it has a cause. Adding
+positions moves the deciding region of the distribution from the body toward the tail. The index has
+the fattest body and gold has the fattest tail, so the product that suffers most changes as you move
+along.
+
+**The practical instruction is short. Do not carry a ranking from one chapter into another.** Every
+table in this manual reports all three products for exactly this reason.
+
+---
+
+## 8.6 What the floor clause is worth, measured here
+
+The operator's own worked example sized the second position at 0.420, which is the rule with the
+floor clause left out. Running both versions gives the clearest measurement of a single clause
+anywhere in this manual.
+
+| gold, two positions open | second position at 0.420 | second position at 0.320 |
+|---|---|---|
+| absorption of the pair | 1.22 stops | 1.39 stops |
+| chance of losing the day, unrelated | 3.68% | **1.02%** |
+| chance of losing the day, related | 8.33% | **3.15%** |
+
+**The floor clause roughly halves the chance of losing the day at two positions**, and takes about a
+quarter off it at three. It costs 0.100 of the daily limit on the second trade.
+
+**That is the best trade in the whole rule and it is worth knowing why it works.** The clause is the
+only one that looks at how far you are from the line that ends the account rather than at how much
+of today you have spent. Concurrency is precisely the situation where those two measurements come
+apart.
+
+---
+
+## 8.7 What would have made two positions as safe as one
+
+This is arithmetic and it is not the rule. It is here because it falls straight out of chapter 5's
+definition and a reader deserves to see the alternative he is not following.
+
+**Two positions absorb as many stops as the opener does when they together risk two fifths of the
+limit**, which means **a fifth each**. Three positions do it at **two fifteenths each**. The opener's
+2.50 stops is not a property of the opener. It is a property of the total open exposure and it
+survives being split.
+
+**The rule does not do this.** It shares your remaining headroom rather than your absorption, and it
+accepts the first position's full stop before the second is sized. Under the rule, two positions give
+you 1.39 stops between them. Under the alternative they would give you 2.50.
+
+**Do not read this section as permission to open a second position at a fifth of the limit.** It
+describes a different rule, not a concession inside this one. What it does is tell you the price of
+the rule you are following, in the same units the rule is written in.
+
+---
+
+## 8.8 The cost of reserving at the stop
+
+Section 8.1 quoted the reserve. **An open position reserves one stop distance.** The operator's
+reasoning is that once a position is open the full stop is already accepted, so pretending to a
+tighter control is pretending.
+
+**The account does not agree with that, and the disagreement is measured.** The firm reads equity on
+touch at any instant, so what closes the account is the trough and not the stop. Chapter 5's table
+puts the median losing trough a little above one stop and the ninety-fifth percentile between about
+one and a half and one and seven tenths. **So a one-stop reserve is short by about a twelfth at the
+median and by half again at the tail, on every open position, at the same time.**
+
+**The alternative was priced and the operator declined it.** Reserving each position at one and a
+half stops costs the opener 0.600 of the limit on its own. Seventy percent of what is left is a risk
+of 0.280, but a 0.280 risk reserves 0.420, which is more than the 0.400 remaining. **So the second
+position is capped by the reserve itself at 0.267, and there is no third position at all.** The pair
+absorbs 1.50 stops rather than 1.39.
+
+**Read the size of that gain honestly. It is small.** The alternative buys about one tenth of a stop
+distance on the pair and forbids a third concurrent position outright. **The operator heard the
+measurement and kept the reserve at the stop.** This section exists so that the choice is visible
+rather than buried.
+
+---
+
+## 8.9 What this chapter refuses to tell you
+
+**It does not compare concurrent trading against sequential trading on one scale, and you should not
+build that comparison out of this manual.**
+
+Chapter 6's pass table reports a breach rate across a whole evaluation, which is many days. This
+chapter reports the chance of losing a single day. **Those are different events in different units**,
+and losing a day is not the same thing as closing an account. Two numbers from the two chapters that
+happen to look alike are a coincidence, not a finding.
+
+**What can be said, and it is qualitative rather than measured.** Taken in sequence, the second trade
+of a day gets 1.88 stops of absorption against what is left. Taken concurrently, the pair gets 1.39
+against the whole limit. **That gap is real and it is modest.**
+
+**The real difference is not in the arithmetic at all.** A sequential second trade is taken after the
+first has resolved, so you know something before you commit. **A concurrent second trade commits
+before you know anything.** No table in this manual measures that, and it is the largest part of the
+answer.
+
+---
+
+## 8.10 The rule, in four lines
+
+These are steps rather than argument, so they are written as steps.
+
+1. **Close the first position before you open a second.** This is the default and it needs no reason.
+2. **If you must hold two, reserve the first at its stop.** Then size the second on what is left.
+3. **Never hold two positions in related products.** The two index products count as related.
+4. **Never hold three.** The chance of losing the day is about one in five when they are related.
+
+---
+
+## What is established and what is not
+
+**A ruling:** close one position before opening another, and reserve an open position at its stop
+rather than at its trough. The operator set both. Section 8.8 prices the second one.
+
+**Arithmetic:** the sizes and the absorption levels in section 8.2, and the alternative in section
+8.7. Each follows from the rule with nothing added.
+
+**Simulated, over measured inputs:** every percentage in sections 8.3, 8.4 and 8.6. The harness
+samples the measured draw distributions directly, so the distributions are measurements and the
+combination of them is a model. **The one assumed input is the win rate at 60 percent**, and it is
+assumed only because a winning trade and a losing trade draw from different distributions. **A lower
+win rate makes every figure worse**, because the losing distribution is much the fatter of the two.
+
+**One thing this table is free of, and it is worth noting.** The payoff does not appear anywhere in
+it. This chapter asks only whether the day is lost, and where you place your target does not change
+how deep the trade goes. **So the assumption that dominates chapter 6 is absent here.**
+
+**Measured:** the eighty percent figure for the two index products resolving together, which comes
+from the trader manual.
+
+**Not measured, and it matters:** what a second position costs when it is opened after the first is
+already in profit. Every figure in this chapter assumes both positions open at the same moment and
+run together. A trader who waits is in a better position than the table shows and nobody measured how
+much better.
+
+**Not measured, and it also matters:** the joint behaviour of two positions in the tail. The two
+columns are the two extremes, with the truth between them and never outside them. A one-in-a-thousand
+joint event is outside what these samples can resolve.
+
+**What this chapter deliberately leaves out.** Every money amount and every lot size. It also leaves
+out financing costs, which fall on the same equity that breaches when a contract for difference is
+held across a session boundary.

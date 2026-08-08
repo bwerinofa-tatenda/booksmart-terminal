@@ -1,0 +1,258 @@
+# Chapter 9. Getting out before the stop
+
+Every chapter before this one assumed a trade ends in exactly two ways. It reaches your target or it
+reaches your stop. **Real trading has a third ending**, and the operator asked for it in the manual:
+you look at a position that has clearly failed and you close it before the stop is hit.
+
+**The question is not whether you are allowed to.** You are. It is your position. The question is
+whether it is a good idea, and this manual can answer that with measurement rather than opinion,
+which is unusual for a question of this kind.
+
+**The answer has three parts and only the first one is comfortable.**
+
+---
+
+## 9.1 The one question worth asking
+
+Here is the wrong version, which is how the decision usually presents itself.
+
+> **Wrong:** "This trade looks bad. I should cut it before it costs me more."
+
+The trade looking bad is not information. Every trade that ends at its stop looked bad on the way
+there, and so did a good number of the trades that ended at your target. Chapter 5 (What the account
+actually watches) measured exactly that: on trades that went on to win, price first went against the
+trader by a median of about a quarter of the stop distance, and one winner in twenty spent time at
+nearly nine tenths of it.
+
+Here is the right version.
+
+> **Right:** "This trade has gone a measured distance against me. From here, what is it worth?"
+
+**That question has an answer.** Take every trade in the sample that reached a given distance against
+the trader, and count how many of them went on to win.
+
+---
+
+## 9.2 What a trade is worth once it has gone against you
+
+| the trade has gone this far against you | chance it still wins, S&P index | gold | Nasdaq index |
+|---|---|---|---|
+| a quarter of the stop | 29% | 32% | 30% |
+| half the stop | 17% | 18% | 18% |
+| three fifths | 13% | 14% | 15% |
+| three quarters | 7% | 7% | 7% |
+| nine tenths | 4% | 3% | 2% |
+
+**Sample:** every trade in the study, winners and losers together, on each product. About 384 trades
+on the S&P index, 1,379 on gold and 402 on the Nasdaq index. **In this sample about 45 percent of all
+trades won**, which is the number every row above should be compared against.
+
+**Three readings, and they are all in the same direction.**
+
+**Going against you is real information and it is bad news.** A trade that has given up a quarter of
+its stop has fallen from about a 45 percent proposition to about a 30 percent one. That is a large
+change for a small distance.
+
+**Halfway is where it stops being close.** At half the stop distance the trade wins about one time in
+six. It has lost more than half of whatever chance it started with.
+
+**Past three quarters it is nearly finished.** About one trade in fourteen recovers, and at nine
+tenths about one in thirty. **The trades in that last row are the ones that make traders believe in
+holding on**, because a recovery from nine tenths is memorable in a way that the thirty that did not
+recover are not.
+
+**All three products agree closely and that matters.** These are three different markets with three
+different draw distributions, and they produce almost the same table. A finding that reproduces
+across three products is worth more than a stronger finding on one.
+
+---
+
+## 9.3 So should you cut it
+
+**Not from the table above on its own.** The table tells you the chance of winning. The decision also
+needs what a win pays, and this is where the manual has to be careful.
+
+**Set the two choices side by side, measured in units of your intended risk.**
+
+- **Cut now** and you pay exactly the distance the trade has travelled. Half the stop costs you half
+  of one unit of risk.
+- **Hold to the stop** and you pay one full unit most of the time, and you collect your payoff the
+  rest of the time.
+
+At the target payoff of twice the risk, here is what each choice is worth. Lower is better, and every
+figure is a cost in units of risk.
+
+| the trade has gone this far against you | cost of cutting now | cost of holding, S&P index | gold | Nasdaq index |
+|---|---|---|---|---|
+| a quarter of the stop | 0.25 | 0.14 | 0.04 | 0.11 |
+| half the stop | 0.50 | 0.50 | 0.47 | 0.46 |
+| three fifths | 0.60 | 0.62 | 0.58 | 0.56 |
+| three quarters | 0.75 | 0.79 | 0.79 | 0.80 |
+| nine tenths | 0.90 | 0.89 | 0.91 | 0.93 |
+
+**The first row is the finding. The rest of the table is not.**
+
+**Cutting early is wrong, and gold carries the finding.** At a quarter of the stop, cutting costs
+between nearly twice and about six times what holding costs. **Gold is the product that establishes
+it.** Its sample is more than three times the size of the other two, and there the margin is about
+five standard errors, which is decisive. On the two index products the margin points the same way at
+under two standard errors each, which is agreement rather than confirmation. **A trader who cuts
+trades at the first quarter of their stop is paying a great deal for the feeling of control.**
+
+**From halfway onward the two choices are worth the same amount.** Every gap in the bottom four rows
+is between nothing and five hundredths of a unit of risk, and **every one of them is inside about one
+standard error.** That is a much weaker statement than the first row and it is weak in the useful
+direction. **The study cannot tell the two choices apart and this manual will not pretend that it
+can.**
+
+**And the answer past halfway moves with the payoff, which is the input nobody measured.** At a
+payoff of one and a half times the risk, cutting at halfway is slightly better. At two and a half
+times, holding is clearly better. **So the one place the decision is genuinely open is also the place
+it depends most on the number this manual does not have.**
+
+---
+
+## 9.4 The answer, in three bands
+
+| how far the trade has gone against you | what to do | why |
+|---|---|---|
+| **under half the stop** | **hold** | measured on gold at about five standard errors |
+| **half to nine tenths** | **either** | measured as equal, and the manual will not invent a tiebreak |
+| **past nine tenths** | **hold** | you are paying almost the full stop to avoid the full stop |
+
+**The middle band is not a failure of the research. It is the result.** Two choices that are worth the
+same amount are worth the same amount, and a manual that manufactured a preference there would be
+inventing evidence. Section 9.5 gives you the two reasons that do decide it, and neither of them is
+about expectancy.
+
+---
+
+## 9.5 The two reasons to cut that survive
+
+Expectancy does not choose between holding and cutting past halfway. **Two other things do, and both
+of them come from this manual rather than from the market.**
+
+**The first is your headroom, and it is worth real size.** A closed loss counts at its real size while
+an open one reserves its full stop. So cutting a failed opener at half its stop hands back half its
+reserve, immediately, to the number that sizes your next trade.
+
+| the opener ended at | the second trade's size | its absorption |
+|---|---|---|
+| its full stop | 0.320 of the limit | 1.88 stops |
+| three quarters of its stop | 0.340 | 2.06 stops |
+| half of its stop | 0.360 | 2.22 stops |
+| a quarter of its stop | 0.380 | 2.37 stops |
+
+**Read both columns.** Cutting the opener at half its stop makes your second trade **larger** and
+gives it **more absorption** at the same time. Those two normally move against each other and here
+they do not, because you have released reserved room rather than taken more risk.
+
+**The second is the trough, and it is the one the firm reads.** Chapter 5 showed that what closes an
+account is the deepest point the position reached, not where it closed. **A position you closed at
+half its stop can never produce a trough past half its stop.** Cutting does not merely reduce a loss.
+It removes the position's ability to overrun, which is the mechanism behind every figure in chapter 8
+(Two positions at once).
+
+**So the honest summary of this chapter is a change of reason rather than a change of action.** Cut
+past halfway if you want to, and cut for headroom and for the trough. **Do not cut because the trade
+looks bad, and do not cut before halfway at all.**
+
+---
+
+## 9.6 Moving the stop to breakeven
+
+This is the other half of what the operator asked about and the manual has to say something
+uncomfortable about it.
+
+**A move to breakeven is not a tighter stop and this study cannot price it.** A tighter stop is set
+before the trade begins. A breakeven move happens after price has gone your way, so pricing it needs
+a measurement of what a trade does **after** its favourable move, and nobody measured that. **This is
+a declared gap, not an oversight, and no number in this chapter substitutes for it.**
+
+**What can be measured is the nearest neighbour, and it is a warning.** Tighten a stop from the start
+and you kill every winner whose worst moment was outside the new distance. From chapter 5's winners:
+
+| a stop tightened to | winning trades it would have killed |
+|---|---|
+| three quarters of the original | about one in ten |
+| half the original | about one in four |
+| a quarter of the original | **about one in two** |
+
+**Half of all winners spent time past a quarter of their stop.** That is the sentence to remember
+before you move a stop anywhere near your entry.
+
+**The general shape is safe to carry across even though the number is not.** Both actions shorten the
+distance a trade is allowed to breathe, and the winners' distribution says that distance is being
+used. **A breakeven move made early is a stop tightened to zero**, and the cost of tightening rises
+steeply as the distance falls.
+
+---
+
+## 9.7 The one thing this chapter may never become
+
+**None of this is permission to move a stop further away.**
+
+Chapter 4 (The stop is a measurement) put the stop where the market says the trade is wrong, and it
+is the denominator of your position size. Moving it out after the trade is open changes the risk you
+already committed to, retrospectively, in the direction you never agreed to.
+
+**Cutting early and widening a stop feel like the same kind of decision and they are opposites.**
+Cutting takes less risk than you planned. Widening takes more, at the exact moment your judgement is
+worst. **This chapter permits the first and forbids the second, and the asymmetry is the point.**
+
+---
+
+## 9.8 The rule, in five lines
+
+These are steps rather than argument, so they are written as steps.
+
+1. **Do not cut a trade that has gone less than half its stop against you.** The data is clear.
+2. **Past half, cut if you want the headroom back.** A closed loss counts less than an open one.
+3. **Past half, cut if the position is your largest open trough risk.** Chapter 8 explains why.
+4. **Never widen a stop after entry.** Not once.
+5. **Do not move a stop to breakeven early.** Half of all winners go past a quarter of their stop.
+
+---
+
+## What is established and what is not
+
+**Measured, on this manual's own data:** the conditional win rates in section 9.2 and the tightened
+stop figures in section 9.6. About 384 trades on the S&P index, 1,379 on gold and 402 on the Nasdaq
+index, in regular trading hours on front-month data. **The three products agree closely**, which is
+the strongest control this chapter has.
+
+**Measured, with an assumed input:** the cost comparison in section 9.3. The chances are measured and
+the payoff is assumed at twice the risk. Section 9.3 shows what happens either side of that
+assumption and the answer past halfway changes with it.
+
+**One honest note about the strength of the first row.** Gold establishes it at about five standard
+errors on a sample of 1,379 trades. The two index products agree in direction on samples about a
+third the size, and each of them on its own reaches under two standard errors. **Three products
+agreeing is worth something and it is not the same thing as three products each proving it.** A
+larger sample on the index products is the single cheapest thing that would strengthen this
+chapter.
+
+**Arithmetic:** the headroom table in section 9.5. It follows from the rule with nothing added.
+
+**A ruling:** the three bands in section 9.4 and the prohibition on widening a stop. **The
+measurement supports the first band only.** The second and the third are both inside their own
+error, and at nine tenths the numbers lean very slightly the other way on two of the three products.
+**So the third band is a ruling and not a finding**, taken because the simpler instruction is the
+better one where the arithmetic has nothing to say.
+
+**Not measured, and it matters:** the move to breakeven. Nobody measured what a trade does after it
+has gone favourable, so the action the operator asked about most directly is the one this chapter
+cannot price. Section 9.6 gives the nearest measurable neighbour and says plainly that it is not the
+same thing.
+
+**Not measured, and it also matters:** whether a trader can tell in advance which trades to cut.
+Every figure here treats all trades at a given distance as identical. A trader who reads the tape may
+be able to separate them, and if he can, the whole table understates what cutting is worth. **Nobody
+measured that and it is the most likely reason this chapter is wrong.**
+
+**One limit of the sample worth stating.** The trades in the study had their stops at the measured
+30-minute noise floor. A trader using a wider stop is at a different point on every curve here, and
+the direction is probably in his favour.
+
+**What this chapter deliberately leaves out.** Every money amount, every lot size and any instruction
+about where a stop goes in the first place. Chapter 4 owns that and this chapter does not touch it.

@@ -74,14 +74,18 @@ in the same column is 19.24.
 
 ## Four readings
 
-**The second position costs between seven and twenty-five times more than the first.** Gold moves
-from 0.14 to 1.02 on the independent reading and to 3.15 on the correlated one. ES moves from
-nothing measurable to 1.74 and 4.01. The reason is visible in the stops column: the pair absorbs
+**The second position costs between seven and twenty-three times more than the first.** Gold is the
+only product whose opener produced a measurable figure, and it moves from 0.14 to 1.02 on the
+independent reading and to 3.15 on the correlated one, which is 7.3 and 22.5 times. ES moves from
+nothing measurable to 1.74 and 4.01, which has no ratio. The reason is visible in the stops column: the pair absorbs
 1.39 stops where the opener alone absorbed 2.50, and section 1 of the companion document shows how
 fast the draw distribution fills up in that range.
 
 **The third position is small and it is not cheap.** It carries 0.196 of the limit, which is under
-half the opener. It still multiplies the chance of losing the day by between four and six. A
+half the opener. It still multiplies the chance of losing the day by between 3.5 and 11.4 times. **CORRECTED
+2026-08-08.** This sentence first read "between four and six", which is the gold row alone. The full
+range is ES 3.5 and 4.0, gold 6.1 and 6.1, NQ 11.4 and 6.8, and NQ on the independent reading is the
+largest step in the table. A
 position that looks small on the size line is not small on the barrier, because what it removes is
 the last of the absorption rather than a share of the money.
 

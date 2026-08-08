@@ -325,6 +325,61 @@ def day_trace():
           f"{100 * sum(sizes_under('headroom')):.2f} percent")
 
 
+# ---------------------------------------------------------------- section 5
+
+EXITS = (0.25, 0.50, 0.60, 0.75, 0.90)
+
+
+def early_exit():
+    """Is a failed trade worth holding?  Measured, not modelled.
+
+    Every trade in the study that reached x against the trader, counted by
+    outcome.  Every loser reaches every x below 1.0 by construction, because
+    the loss file is the trough of a trade that closed at its stop, so the
+    denominator is (winners still alive at x) + (all losers).
+
+    The comparison is a cost in units of R.  Cutting costs x.  Holding costs
+    1 - p*(k+1) at payoff k.  The 3se column is the band on p itself.  The
+    band on the COST is (k+1) times it, so at 2R multiply the printed 3se by
+    three before you compare it against a margin.
+    """
+    print("")
+    print("5. GETTING OUT BEFORE THE STOP. Measured, one assumed payoff")
+    for prod in PRODUCTS:
+        lo, wi = load(prod)
+        base = len(wi) / (len(wi) + len(lo))
+        print("")
+        print(f"  {prod}  n = {len(wi) + len(lo)}  "
+              f"unconditional win rate {100 * base:.1f} percent")
+        print(f"  {'x':>6}{'p(win|x)':>10}{'3se':>8}{'cut':>7}"
+              f"{'hold1.5R':>10}{'hold2R':>8}{'hold2.5R':>10}{'call@2R':>9}")
+        for x in EXITS:
+            alive = int((wi >= x).sum())
+            n = alive + len(lo)
+            q = alive / n
+            se = (q * (1 - q) / n) ** 0.5
+            hold = {k: 1 - q * (k + 1) for k in PAYOFFS}
+            call = "cut" if x < hold[2.0] else "hold"
+            print(f"  {x:>6.2f}{q:>10.3f}{3 * se:>8.3f}{x:>7.2f}"
+                  f"{hold[1.5]:>10.3f}{hold[2.0]:>8.3f}{hold[2.5]:>10.3f}"
+                  f"{call:>9}")
+    print("")
+    print("  Winners a stop tightened from the start would have killed:")
+    print(f"  {'stop at':>9}" + "".join(f"{p:>8}" for p in PRODUCTS))
+    for x in (0.25, 0.50, 0.75):
+        row = [100 * float((load(p)[1] >= x).mean()) for p in PRODUCTS]
+        print(f"  {x:>9.2f}" + "".join(f"{v:>7.1f}%" for v in row))
+    print("")
+    print("  What an early exit hands back, second trade, fresh account:")
+    print(f"  {'opener out at':>15}{'size x limit':>14}{'absorption':>12}")
+    for x in (1.00, 0.75, 0.50, 0.25):
+        spent = OPENER * x
+        headroom = 1.0 - spent
+        fc = (MLL - spent * DLL) / FLOORDIV / DLL
+        unit = min(FRAC * headroom, fc)
+        print(f"  {x:>15.2f}{unit:>14.3f}{headroom / unit:>12.2f}")
+
+
 if __name__ == "__main__":
     print(f"v2 sizing rule: opener {OPENER:.3f} of the daily limit, "
           f"then {FRAC:.0%} of what is left, floor term 1/{FLOORDIV:.0f}")
@@ -335,3 +390,4 @@ if __name__ == "__main__":
     grid()
     controls()
     concurrency()
+    early_exit()

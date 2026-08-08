@@ -944,6 +944,90 @@ and RM-031's answer to it stands on its own.
 
 ---
 
+### RM-045
+**Claim:** A trade that has already gone a measured distance against the trader is worth much less
+than an average trade. Against an unconditional win rate of **44.0 percent on ES, 45.5 on GC and 45.5
+on NQ**, the chance of still winning falls to **28.8, 31.9 and 29.8 percent** at a quarter of the
+stop, to **16.7, 17.7 and 18.0** at half, to **6.9, 7.2 and 6.8** at three quarters, and to **3.6,
+3.0 and 2.2** at nine tenths.
+**Class:** MEASURED
+**Source:** `findings/early-exit-2026-08-08.md` section 1, script `findings/harness/rule_sim.py`
+section 5
+**Sample:** 384 trades on ES, 1,379 on GC, 402 on NQ. Regular trading hours, front-month. The
+denominator at each distance is the winners still alive plus every loser, because a loser reaches
+every distance below one stop by construction
+**Notes:** **The three products agree closely and they are three different markets.** ES owns the
+body of the loss distribution and gold owns the tail, and neither difference appears here. **There is
+no plateau in the fall**, so no distance exists at which a trader can tell himself the trade has
+stopped deteriorating.
+
+**The mirror reading, from the same winners.** A stop tightened from the start to 0.75, 0.50 and 0.25
+of the original would have killed **about 9, about 26 and about 52 percent of the winning trades**.
+Half of all winners spent time past a quarter of their stop.
+
+---
+
+### RM-046
+**Claim:** At a 2R payoff, **cutting a trade before half its stop is worse than holding it**, and from
+half onward the two choices are worth the same. Cutting costs the distance travelled. Holding costs
+**0.136 on ES, 0.044 on GC and 0.106 on NQ** at a quarter of the stop, against a cut cost of 0.250.
+At half, three fifths, three quarters and nine tenths every gap between the two is **between 0.000
+and 0.046**.
+**Class:** MEASURED, with one assumed input
+**Source:** `findings/early-exit-2026-08-08.md` section 3
+**Assumed inputs:** the payoff, at 2R
+**Measured inputs:** the conditional win rates of RM-045
+**Notes:** **Gold establishes the first row on its own and the manual says so.** The standard error
+on the cost of holding is `(k+1)` times the standard error on the win rate, which at 2R is three
+times it. The margin is **about five standard errors on gold**, about 1.5 on ES and about 1.9 on NQ.
+**Three products agreeing is not three products each proving it.**
+
+**Every other row is inside about one standard error.** That is a result and not a failure. Chapter 9
+declines to invent a tiebreak there, and section 9.5 gives the two non-expectancy reasons that do
+decide it.
+
+**The answer past halfway moves with the assumed payoff.** At 1.5R cutting at halfway is better by
+0.05 to 0.08. At 2.5R holding is better by 0.08 to 0.13. **So the one open place in the decision is
+also the place that depends most on the input nobody measured.**
+
+**Chapter 0's ratchet rule does not bite here**, because this claim argues the reader toward holding
+a planned risk rather than toward a larger one. Nothing in it permits a larger position.
+
+---
+
+### RM-047
+**Claim:** Under RM-036, closing the opener early hands headroom back and the second trade of the day
+gets **both a larger size and more absorption**. At a fresh account the second trade runs **0.320,
+0.340, 0.360 and 0.380** times the daily limit when the opener ends at 1.00, 0.75, 0.50 and 0.25 of
+its stop, carrying **1.88, 2.06, 2.22 and 2.37** stops of absorption.
+**Class:** ARITHMETIC
+**Source:** `findings/early-exit-2026-08-08.md` section 4, script section 5
+**Notes:** **Size and absorption normally move against each other and here they do not**, because the
+reader has released reserved room rather than accepted more risk. The floor clause decides every row.
+
+**The second consequence is the trough and it is not in the table.** A position closed at half its
+stop cannot produce a trough past half its stop, which removes the mechanism behind every figure in
+RM-037 and RM-038. **Those two effects, and not expectancy, are the reasons chapter 9 permits an
+early exit past halfway.**
+
+---
+
+### RM-048
+**Claim:** **The move to breakeven cannot be priced from the data collected.** The study records one
+adverse excursion per trade with no time ordering, so a winner whose worst moment fell before its
+favourable move cannot be told apart from one whose worst moment fell after.
+**Class:** NOT MEASURED, and it matters
+**Source:** `findings/early-exit-2026-08-08.md` section 5
+**Notes:** **This is the action the operator asked about most directly and it is the one the manual
+cannot answer.** RM-045's tightened-stop figures are the nearest measurable neighbour and they are
+not a substitute. What they support is the direction and the steepness, not any specific trigger.
+
+**The measurement that would close it** is the same query with the favourable excursion and the time
+of each extreme recorded alongside the adverse one. That is a change to an existing study rather than
+a new one. **Owed: nobody has run it.**
+
+---
+
 ## Imported from the trader manual
 
 Referenced, never restated. Read them in `../trader-manual/claims-register.md`.
