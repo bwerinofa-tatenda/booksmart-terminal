@@ -280,6 +280,18 @@ Every entry is an operator ruling made during the v2 conversation on 2026-08-08.
 | D13 | Early exits and the move to breakeven get a chapter | Chapter 9 |
 | D14 | Every table reports all three products | Gold is the figure, ES and NQ are direction |
 | D15 | The trading vehicle is contracts for difference first | Futures later, and Part B carries both |
+| D16 | Headroom left today includes closed wins | Taken by the author on 2026-08-08, and owed to the operator |
+
+**D16 is the one entry here that the operator did not rule, and it is flagged rather than buried.**
+His fourth sentence lists what takes headroom away and says nothing about a win. The manual reads
+headroom as the distance from current equity down to the level that closes the day, so a closed win
+widens it. The reason is that this is what the firm enforces: the daily line is a level, and the
+room above it is equity minus that level. **The harness already used this reading and the alternative
+was never scored.** The alternative, which is that a win adds nothing, gives a third winning trade of
+0.700 of the limit rather than 0.784 and a winning day worth 1.66 phase targets rather than 1.744.
+**It is the smaller of the two and therefore the safer of the two.** Reversing D16 changes section
+6.8 of chapter 6, section 7.6 of chapter 7 and one line of the harness. Nothing outside a winning day
+moves.
 
 **One consequence of D4 that the operator should see in print, and it has two regimes.** Because 70
 percent of the headroom left after a full first loss is slightly more than two fifths of the daily
@@ -287,10 +299,15 @@ limit, the second trade of a losing day is slightly **larger** than the first on
 clauses alone. This follows from the operator's own worked example, where a $1,200 opener against a
 $3,000 limit is followed by a $1,260 second position.
 
-**D3's floor term reverses that below 1.0162 times the initial balance and not above it.** Below the
-handover the second trade is 0.320 of the limit rather than 0.420, which is smaller than the opener.
-Above it the worked example stands. **Chapter 6 prints both**, in one table, rather than letting a
-reader discover the one that does not apply to him.
+**D3's floor term reverses that below 1.0162 times the initial balance and not above it.** At the
+initial balance the second trade is 0.320 of the limit rather than 0.420, which is smaller than the
+opener. Above the handover the worked example stands.
+
+**And below the initial balance the floor term caps the opener as well**, so all three trades shrink
+together and each one is four fifths of the one before. One percent down the day runs 0.337, 0.269
+and 0.215. Five percent down it runs 0.060, 0.048 and 0.038. **Chapter 6 prints all three regimes in
+one table**, because a reader in drawdown who takes the initial-balance figure would take many times
+what the rule permits him.
 
 ---
 

@@ -43,7 +43,7 @@ account closes on something larger.
 
 ---
 
-## The measured cost
+## The cost, simulated over measured draws
 
 Chance that a single day ends with the daily limit gone, at a 60 percent win rate.
 

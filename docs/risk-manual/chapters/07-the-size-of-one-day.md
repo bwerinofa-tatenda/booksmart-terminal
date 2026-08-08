@@ -35,10 +35,19 @@ has a third clause. Two of the three clauses forget everything every morning. On
 
 Three trades, all losing, all closing at their stop.
 
-| | at or below the handover balance | above it |
+**The handover balance** is the balance a little over one and a half percent above your starting one,
+where the floor clause stops being the clause that decides your second trade. Chapter 6 (The size of
+one position) derives it and section 6.4 has the full table.
+
+| | at your starting balance | above the handover balance |
 |---|---|---|
 | share of the daily limit spent | 0.916 | 0.946 |
 | what remains of the limit | about one twelfth | about one nineteenth |
+
+**Below your starting balance the day is smaller than either column**, because the floor clause then
+caps the opener as well. It spends about 0.822 of the limit one percent down and about 0.146 of it
+five percent down, and the limit itself has shrunk with the balance. Section 6.4 is the table to use
+if you are in drawdown, and the figures in this chapter are not.
 
 **Neither version reaches the wall, and that is by construction rather than by luck.** Each position
 takes a fixed share of what is left, and a fixed share of a shrinking number never reaches zero. **A
@@ -60,6 +69,14 @@ manual that touches the second.
 ## 7.3 Bad days in a row, and why the arithmetic is not a protection
 
 Now run the same day again tomorrow, and the day after, and keep running it.
+
+**One phrase in this section needs its definition first.** A **maximally bad day** is the worst day
+this rule permits, which is three losses that each close at their stop. It is not a day that loses
+your whole daily limit, because the rule cannot spend the whole limit in three trades. Chapter 2 (The
+two barriers) counts days of the second kind and finds that three of them end an account. This
+section counts days of the first kind and finds that three of them do not. **Both are right and the
+gap between them widens with every day**, because the floor clause shrinks each day's spending
+against a distance that is itself shrinking.
 
 **Each maximally bad day takes a little under half of whatever distance to the floor you had at the
 start of it.** The first one takes about forty-six percent of it. Every one after that takes about
@@ -123,6 +140,13 @@ smaller position for the same money, and a smaller position hits the wall sooner
 in that series the wall arrives with about one twelfth of the distance unspent instead of one
 thirtieth. **The month you are trading changes where your account ends.**
 
+**Read the fraction as one instrument, one broker and one account size.** The smallest tradeable size
+is a fixed amount of the instrument, so the balance at which your arithmetic falls below it is a
+fixed amount of money rather than a share of anything. On an account four times the size the same
+wall arrives with about one part in a hundred and twenty of the distance unspent instead of one
+thirtieth, and on a smaller account it arrives sooner. **The direction is the finding here. The
+fraction is not portable and you should recompute it for your own instrument and your own balance.**
+
 ---
 
 ## 7.5 Three trades is a count, not a loss budget
@@ -141,8 +165,8 @@ going is how a good week becomes a bad one.
 
 **One thing changed from the earlier version of this manual and a returning reader should see it.**
 The old rule closed the day arithmetically after the second loss, because the third position it
-allowed was too small to be worth taking. **Under this rule the third trade is real.** Below the
-handover balance it is about half the size of the opener, and it carries about 1.43 stops of
+allowed was too small to be worth taking. **Under this rule the third trade is real.** At your
+starting balance it is about half the size of the opener, and it carries about 1.43 stops of
 absorption. **So you now have a third trade that you previously did not, and it is the thinnest
 position of your day.** That is a change in what the rule permits, not merely in what it computes.
 
@@ -158,12 +182,14 @@ Two numbers put the day in proportion, and they are wildly out of proportion wit
 
 **So a good day is worth about four bad days.** That asymmetry is not a discovery about markets. It
 is the direct consequence of the rule shrinking after a loss and growing after a win, which chapter 6
-set out in full. It is also the single best argument for the size the operator chose.
+set out in full.
 
-**Now the argument against reading it as encouragement.** The good day assumes a payoff nobody has
+**Now the reason it is not an argument for the size.** The good day assumes a payoff nobody has
 measured on this system, and three wins from three trades. The bad day assumes nothing at all. **One
-of those two numbers is arithmetic and the other one is arithmetic resting on an assumption**, and
-chapter 6 explains why the manual never lets the second kind argue you into a larger size.
+of those two numbers is arithmetic and the other one is arithmetic resting on an assumption.**
+Section 6.7 extends the ratchet rule to cover exactly this case: a figure resting on an assumed
+payoff may argue you into a smaller size and never into a larger one. **So the most flattering number
+in this chapter is barred from being used the way a reader will want to use it.**
 
 ---
 

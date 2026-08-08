@@ -65,6 +65,14 @@ recover are not.
 different draw distributions, and they produce almost the same table. A finding that reproduces
 across three products is worth more than a stronger finding on one.
 
+**One limitation belongs here rather than at the foot of the chapter, because it bends this table in
+a known direction.** The study recorded how far each trade went against the trader but not **when**
+it went there. A winner whose worst moment came after it had already run into profit is counted in
+these rows as though it had been in trouble at the start. Those trades were never really at risk in
+the way the table implies. **So the chance of winning from here is somewhat overstated, and the
+overstatement argues for holding**, which is the direction of this chapter's one real finding. Read
+section 9.3 with that in mind.
+
 ---
 
 ## 9.3 So should you cut it
@@ -100,8 +108,9 @@ under two standard errors each, which is agreement rather than confirmation. **A
 trades at the first quarter of their stop is paying a great deal for the feeling of control.**
 
 **From halfway onward the two choices are worth the same amount.** Every gap in the bottom four rows
-is between nothing and five hundredths of a unit of risk, and **every one of them is inside about one
-standard error.** That is a much weaker statement than the first row and it is weak in the useful
+is between nothing and five hundredths of a unit of risk. **Ten of those twelve figures are inside
+one standard error and the other two reach 1.1 and 1.3, both of them leaning towards cutting rather
+than holding.** That is a much weaker statement than the first row and it is weak in the useful
 direction. **The study cannot tell the two choices apart and this manual will not pretend that it
 can.**
 
@@ -135,6 +144,8 @@ of them come from this manual rather than from the market.**
 **The first is your headroom, and it is worth real size.** A closed loss counts at its real size while
 an open one reserves its full stop. So cutting a failed opener at half its stop hands back half its
 reserve, immediately, to the number that sizes your next trade.
+
+**At a starting balance**, and section 6.4 gives the sizes at every other balance:
 
 | the opener ended at | the second trade's size | its absorption |
 |---|---|---|
@@ -249,6 +260,13 @@ same thing.
 Every figure here treats all trades at a given distance as identical. A trader who reads the tape may
 be able to separate them, and if he can, the whole table understates what cutting is worth. **Nobody
 measured that and it is the most likely reason this chapter is wrong.**
+
+**A limit that bends the tables rather than merely bounding them.** The study recorded one worst
+point per trade and no time ordering inside the trade. A winner whose worst moment came after it had
+run into profit cannot be told apart from one that was in trouble from the start, so both sections
+9.2 and 9.3 overstate the chance of winning from a given distance. **The bias runs towards holding,
+which is the direction this chapter already argues**, and section 9.6 shows the same gap closing off
+the breakeven question entirely.
 
 **One limit of the sample worth stating.** The trades in the study had their stops at the measured
 30-minute noise floor. A trader using a wider stop is at a different point on every curve here, and

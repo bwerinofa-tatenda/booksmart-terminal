@@ -27,6 +27,13 @@ and the fourth tells you what that number is not. A reader who takes the fractio
 >
 > **Three trades a day. Taken, not lost.**
 
+**One thing the rule does not say, and this manual has to say it.** The fourth sentence lists
+what takes headroom away. It says nothing about a win. A win puts money back between where you are
+and where the day ends you, and the firm reads that gap against your equity at every instant. So
+**headroom left today is the distance from your equity now down to the level that closes your day**,
+and a closed win widens it exactly as a closed loss narrows it. Every table in this manual uses that
+reading, and section 6.8 shows what it produces on a winning day.
+
 **The three clauses are not alternatives and you do not choose between them.** Work out all three
 before every position and **take the smallest answer**. That instruction is the rule. Everything
 else in this chapter explains why each clause is there and what it costs when it binds.
@@ -91,9 +98,10 @@ makes the next position smaller, automatically, with no decision from you on the
 month. A trader who has just lost twice is the worst possible judge of how big his third trade
 should be, so the rule takes the judgement away from him.
 
-**Every position sized this way carries about 1.43 stops of absorption**, because one divided by
-seven tenths is about 1.43. That is a much thinner position than the opener and the measurement says
-so plainly.
+**A position sized by this clause alone carries about 1.43 stops of absorption**, because one divided
+by seven tenths is about 1.43. That is a much thinner position than the opener and the measurement
+says so plainly. **The clause is not always the one that decides**, and where the floor clause decides
+instead the position is smaller and its absorption is better. Section 6.4 shows when each one wins.
 
 | absorption | the S&P index | gold | the Nasdaq index |
 |---|---|---|---|
@@ -106,13 +114,14 @@ index.** Chapter 5 explained why a forty percent change in the divisor produces 
 size: you have moved out of the empty tail and into the body of the distribution.
 
 **The decay is worth more than any other single choice in this rule.** The same opening size with no
-decay, taken flat three times a day, scores about fifteen points lower on passing an evaluation and
-breaches between three and seven times as often. **The rule does not make any one position safer. It
-makes the sequence fit inside the barrier.**
+decay, taken flat three times a day, scores between fifteen and eighteen points lower on passing an
+evaluation and breaches between three and seven times as often. **The rule does not make any one
+position safer. It makes the sequence fit inside the barrier.**
 
-**Seventy percent was chosen over one half, and the manual prints the price.** Halving instead would
-have cost nothing in the pass table and bought back three to four points of it, along with most of
-the breach rate. The operator chose 70 percent because the larger later positions are what let a bad
+**Seventy percent was chosen over one half, and the manual prints the price.** In the one
+configuration where the two were scored side by side, halving cost nothing. It bought back 4.1 points
+of pass on the S&P index, 3.6 on gold and 3.1 on the Nasdaq index, along with most of the breach
+rate. The operator chose 70 percent because the larger later positions are what let a bad
 day be recovered rather than merely survived. **That is a real trade and you are entitled to see
 both sides of it.** If you do not need to recover a day inside the day, halve instead. Chapter 0's
 rule permits that direction and forbids the other.
@@ -132,10 +141,12 @@ is what the clause guarantees. It is the only clause in the rule that knows how 
 already in, because the other two reset every morning while this one does not.
 
 **Now the part that surprised the research, and it must be printed rather than buried.** The floor
-clause does not behave the same way throughout the life of an account. **It binds hard when you are
-new or behind, and it stops binding once you are ahead.**
+clause does not behave the same way throughout the life of an account. **It binds harder the further
+behind you are, and it stops binding once you are far enough ahead.**
 
-| the second trade of a losing day | at or below the handover balance | above it |
+**Start with the one balance every reader shares, which is the balance you open the account on.**
+
+| the second trade of a losing day | at your starting balance | above the handover |
 |---|---|---|
 | which clause decides | the floor clause | the 70 percent clause |
 | size, as a share of the daily limit | 0.320 | 0.420 |
@@ -151,14 +162,56 @@ account grows, the distance to the floor grows with it while the daily limit sta
 number that is no longer moving as fast. Eventually a fifth of that distance is more than the 70
 percent clause allows, and the floor clause goes quiet.
 
-**Read the honest consequence.** One and a half percent is a small part of what a phase asks you to
-make, so you will cross the handover early and spend most of the account's life above it. **The rule
-is at its most careful when you are new or behind. It is looser than that most of the time.** That
-is the right direction for a rule to lean, and it is not the same claim as being careful throughout.
+**Two account terms are doing the work and both of them are the operator's plan rather than a law of
+prop trading.** The first is that the total loss limit is exactly twice the daily one. The second is
+the size of the daily limit itself. Change either and the handover moves. Chapter 2 (The two
+barriers) states both terms and chapter B3 (FundingPips 2-Step Pro) confirms them for the plan the
+operator starts on. **On a firm whose two limits stand in a different ratio, the number in this
+section is wrong for you and the shape of the argument is not.**
 
-**Below the handover the second trade of a losing day is smaller than the first. Above it, it is
-larger.** Both of those are the rule working correctly. An earlier version of this manual stated one
-of them as if it were the whole story.
+---
+
+**Now the part the first draft of this chapter left out, and it is the one with a consequence.**
+
+Everything above is at your starting balance or better. **Below your starting balance the floor
+clause caps the opener too**, and once it does, it caps all three trades. It is no longer a clause
+that trims the second trade. It is the clause that decides the whole day.
+
+| where your balance is | first | second | third | the day |
+|---|---|---|---|---|
+| the handover, a little over one and a half percent up | 0.400 | 0.420 | 0.126 | 0.946 |
+| **your starting balance** | **0.400** | **0.320** | **0.196** | **0.916** |
+| one percent down | 0.337 | 0.269 | 0.215 | 0.822 |
+| about three percent down | 0.200 | 0.160 | 0.128 | 0.488 |
+| about five percent down | 0.060 | 0.048 | 0.038 | 0.146 |
+
+Every figure is a share of that day's daily limit, and the daily limit itself has shrunk with your
+balance, so the money moves further than the table does.
+
+**Three readings, and the first one is the reason this table exists.**
+
+**A reader in drawdown who takes 0.320 for his second trade is taking many times what the rule
+permits him.** Five percent down, the rule permits 0.048. That is the single most expensive mistake
+this chapter can cause and it is caused by reading a table with the wrong balance in mind.
+
+**Below your starting balance every position is four fifths of the one before it.** That is not a new
+clause. It is what one fifth of a distance does when you take one fifth of it, then one fifth of what
+is left, then one fifth of what is left again.
+
+**And the absorption goes up, not down.** At one percent down the opener carries about 2.97 stops
+rather than 2.50, the second about 2.46 rather than 1.88, and the third about 1.83 rather than 1.43.
+**The rule gets safer per trade exactly as it gets smaller**, which is what the floor clause is for.
+
+**Read the honest consequence of the whole section.** A little over one and a half percent is a small
+part of what a phase asks you to make, so you will cross the handover early and spend most of the
+account's life above it. **The rule is at its most careful when you are behind and at its loosest
+when you are ahead.** That is the right direction for a rule to lean, and it is not the same claim as
+being careful throughout.
+
+**At your starting balance the second trade of a losing day is smaller than the first. Above the
+handover it is larger. Below your starting balance both of them shrink together.** All three of those
+are the rule working correctly. An earlier version of this manual stated one of them as if it were
+the whole story.
 
 ---
 
@@ -174,13 +227,19 @@ account.
 | third | 0.196 | the 70 percent clause | 1.43 |
 | **the day** | **0.916** | | |
 
-**A different clause binds on each of the three trades.** That is not a coincidence and it is worth
-seeing once, because it shows the three clauses working as one rule rather than as three competing
-ones.
+**A different clause binds on each of the three trades.** That is a coincidence of this one balance
+and these two account terms, not a design, and it is worth seeing once because it shows the three
+clauses working as one rule rather than as three competing ones. Move the balance and the pattern
+changes: above the handover the floor clause never speaks at all, and below your starting balance it
+speaks on every trade.
 
 **Above the handover balance the same day looks like this**: 0.400, then 0.420, then 0.126, for a
-total of 0.946 of the daily limit. The floor clause never speaks. The second trade is the largest of
-the three and the third is much the smallest.
+total of 0.946 of the daily limit. The second trade is the largest of the three and the third is much
+the smallest.
+
+**Below your starting balance the whole day shrinks and the shape stays fixed**, at 0.337, 0.269 and
+0.215 one percent down, and at 0.060, 0.048 and 0.038 about five percent down. Section 6.4 has the
+full table and it is the one to read if you are in drawdown.
 
 **Either way the day ends inside the limit by construction.** You cannot lose your daily limit in
 three trades under this rule, provided every one of them closes at its stop. **That proviso is
@@ -233,19 +292,38 @@ important inputs and both of them are targets from the operator's experience rat
 Every figure below is therefore a statement about the rule given an assumed skill, and not a
 statement about you.
 
-At a payoff of twice the risk, passing both phases:
+**Chance of passing both phases**, at three payoffs and four win rates. The payoff is written as a
+multiple of the risk you took.
 
-| win rate | the S&P index | gold | the Nasdaq index |
-|---|---|---|---|
-| 40 percent | 63.7 | 67.3 | 75.5 |
-| 50 percent | 85.4 | 87.3 | 92.7 |
-| **60 percent** | **93.0** | **93.9** | **96.9** |
-| 70 percent | 97.1 | 97.1 | 98.7 |
+**The S&P index**
 
-**The honest floor of the whole grid sits outside this table.** At a payoff of one and a half times
-the risk, a 40 percent win rate earns nothing per trade before costs. That combination scores between
-16 and 18 percent. **So a rule with no edge at all passes about one evaluation in six against these
-barriers.** Every other cell assumes some edge, and this manual has never measured the edge.
+| payoff | 40 percent win | 50 percent | **60 percent** | 70 percent |
+|---|---|---|---|---|
+| one and a half times | 16.5 | 79.4 | 90.7 | 96.3 |
+| **twice** | 63.7 | 85.4 | **93.0** | 97.1 |
+| two and a half times | 79.2 | 89.4 | 95.2 | 98.0 |
+
+**Gold**
+
+| payoff | 40 percent win | 50 percent | **60 percent** | 70 percent |
+|---|---|---|---|---|
+| one and a half times | 17.0 | 82.1 | 91.9 | 96.4 |
+| **twice** | 67.3 | 87.3 | **93.9** | 97.1 |
+| two and a half times | 82.5 | 91.1 | 95.7 | 98.1 |
+
+**The Nasdaq index**
+
+| payoff | 40 percent win | 50 percent | **60 percent** | 70 percent |
+|---|---|---|---|---|
+| one and a half times | 18.4 | 89.8 | 95.6 | 98.5 |
+| **twice** | 75.5 | 92.7 | **96.9** | 98.7 |
+| two and a half times | 89.1 | 94.7 | 97.7 | 99.1 |
+
+**The honest floor of the whole grid is the top left cell of each table.** At a payoff of one and a
+half times the risk, a 40 percent win rate earns nothing per trade before costs. That combination
+scores 16.5, 17.0 and 18.4 percent. **So a rule with no edge at all passes about one evaluation in
+six against these barriers.** Every other cell assumes some edge, and this manual has never measured
+the edge.
 
 **Read the cost line and do not let any chapter soften it.** At the operator's assumed skill on gold,
 about one evaluation in sixteen ends on a breach rather than on a failure to reach the target. That
@@ -266,6 +344,12 @@ up profit. If the model is optimistic and it made you larger, you lost an accoun
 the most persuasive thing in this manual and it is also the weakest evidence in it. **Those two facts
 belong in the same sentence every time it is quoted.**
 
+**The rule reaches one step further than the word simulated, and the manual says so here once.** A
+figure that is plain arithmetic but rests on an assumed win rate or an assumed payoff carries the
+same restriction. It may argue you smaller. It may not argue you larger. **Chapter 7 (The size of one
+day) leans on this extension by name**, because the most flattering number in that chapter is
+arithmetic over an assumed payoff rather than a simulation.
+
 ---
 
 ## 6.8 A winning day is not the mirror of a losing one
@@ -273,17 +357,36 @@ belong in the same sentence every time it is quoted.**
 The rule shrinks after a loss. **It grows after a win, and it grows faster than most readers expect.**
 
 A win does not spend headroom. It adds to the distance between your equity and both barriers, so the
-next position sized against that distance is larger. On a winning day the floor clause is the one
-that decides every trade, and each success widens the distance it measures.
+next position sized against that distance is larger. **From the second trade of a winning day onward
+the floor clause is the one that decides**, and each success widens the distance it measures. On the
+opener the floor clause and the two fifths clause happen to give the same answer at a starting
+balance, so the two agree rather than one of them winning.
 
-**Three winning trades at the target payoff, from a fresh account, bank more than a whole phase
-target.** Not most of it. More than all of it, by about three quarters again.
+Three winning trades at the target payoff, from a starting balance:
+
+| trade | share of the daily limit | which clause decided it |
+|---|---|---|
+| first | 0.400 | the opener and the floor clause agree |
+| second | 0.560 | the floor clause |
+| third | 0.784 | the floor clause |
+| **the day, as risk taken** | **1.744** | |
+
+**Compare that with the losing day's 0.916 and read the asymmetry.** A winning day risks almost
+double what a losing day does, because each win widens the distance the third clause measures before
+the next trade is sized.
+
+**Three winning trades at the target payoff bank more than a whole phase target.** Not most of it.
+More than all of it, by about three quarters again.
 
 **One winning opener alone banks about two fifths of a phase target.**
 
 **Read that twice, because it changes what an evaluation is.** You are not grinding towards a target
-across dozens of trades. Under this rule a single good day can end a phase. That is what the size is
-for and it is the reason the operator chose it.
+across dozens of trades. Under this rule a single good day can end a phase.
+
+**And then read the label on it.** Those figures are arithmetic over an assumed payoff, which section
+6.7 has just ruled may argue you smaller and never larger. **This is not evidence that the size is
+right.** It is a description of what the size the operator chose does when three trades in a row go
+your way, and nobody measured how often that happens.
 
 **And now the cost of it, which is a payout problem rather than an account problem.**
 
@@ -313,11 +416,12 @@ it. Three losses is what the rule is built to survive. It is not what the rule e
 Two wins and one loss is a finished day. The rule counts trades taken, so a winning day ends at the
 same place a losing one does.
 
-**Why a ceiling at all.** The fourth trade of a day is not sized by anything. Below the handover
-balance the third trade already uses more than nine tenths of the daily limit, so a fourth position
-has almost no room to be sized against and the arithmetic produces something too small to be worth
-taking. Above the handover it produces something small for a different reason. **In both cases the
-rule has finished talking and what remains is you wanting another trade.**
+**Why a ceiling at all.** The fourth trade of a day is not sized by anything. At a starting balance
+the first three trades of a losing day have already spent more than nine tenths of the daily limit,
+so a fourth is sized against about a twelfth of it and the 70 percent clause produces about 0.059.
+Above the handover the first three spend more still and the fourth comes out at about 0.038.
+**Neither number is worth the commission, and in both cases the rule has finished talking. What
+remains is you wanting another trade.**
 
 **The one thing this section cannot enforce.** Nothing in the arithmetic stops you opening a fourth
 position. Chapter 13 (Emotional risk) and chapter 15 (The desk protocol) are where the ceiling stops

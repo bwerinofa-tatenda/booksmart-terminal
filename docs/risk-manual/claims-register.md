@@ -675,8 +675,9 @@ other seven lean on it.
 **Claim:** A position sized at one Nth of the remaining budget survives every adverse excursion
 below N stops and ends the day above it. Call N the position's **stops of absorption**. The
 percentage of **losing** trades that travels past each value is: at **2.50 stops**, ES 0.00, GC
-**0.40**, NQ 0.00. At **2.00**, ES 2.33, GC 0.80, NQ 0.00. At **1.43**, ES **9.30**, GC 7.06, NQ
-5.48. At **1.06**, ES 53.49, GC 63.12, NQ 58.90. At 15.00, all three are 0.00.
+**0.40**, NQ 0.00. At **2.00**, ES 2.33, GC 0.80, NQ 0.00. At **1.88**, ES 2.79, GC 1.07, NQ 0.00. At
+**1.43**, ES **9.30**, GC 7.06, NQ 5.48. At **1.06**, ES 53.49, GC 63.12, NQ 58.90. At 15.00, all
+three are 0.00.
 **Class:** TESTED
 **Source:** `findings/sizing-rule-2026-08-08.md` section 1, script `findings/harness/rule_sim.py`
 **Sample:** 215 losing ES trades, 751 GC, 219 NQ. The same draws as RM-002

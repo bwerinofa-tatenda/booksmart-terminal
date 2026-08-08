@@ -20,6 +20,10 @@ Read the fourth sentence of the rule again.
 > **Headroom left today is the daily loss limit, minus every closed loss at its real size, minus
 > every open position at its stop.**
 
+Section 6.1 also settles what that sentence leaves out, which is what a closed win does. It widens
+your headroom, because headroom is the distance from your equity now down to the level that closes
+your day.
+
 **A position that is still open reserves its full stop.** So the rule never needs a separate
 concurrency clause. Open a second position and the first one has already taken its share of the
 headroom, and the second is sized against what is left, exactly as though the first had closed at a
@@ -55,9 +59,13 @@ manual.
 
 ---
 
-## 8.3 The measured price
+## 8.3 The price, simulated over measured draws
 
-The research took those absorption levels and sampled the measured draw distributions directly.
+**Read the label before the table.** The draw distributions underneath it are measurements on real
+trades. Combining two or three of them into one day is a model, so every percentage below is
+simulated over measured inputs rather than measured. The foot of this chapter states which inputs are
+assumed.
+
 **Chance that a single day ends with the daily limit gone.**
 
 | positions open | the S&P index | gold | the Nasdaq index |
@@ -93,8 +101,9 @@ manual measured the two index products doing that about eighty percent of the ti
 either index sits much nearer the unrelated column. **Neither of them is safe and the difference
 between them changes with the number of positions.**
 
-**At two positions, relatedness adds about two points.** That roughly triples the figure, which is
-serious, but the underlying number is still small.
+**At two positions, relatedness adds about two points.** That multiplies the figure by about two and
+a third on the S&P index, three on gold and six on the Nasdaq index, which is serious, but the
+underlying number is still small on all three.
 
 **At three positions, relatedness adds ten to thirteen points.** On gold it moves the day from about
 one in sixteen to about one in five.
@@ -134,14 +143,20 @@ The operator's own worked example sized the second position at 0.420, which is t
 floor clause left out. Running both versions gives the clearest measurement of a single clause
 anywhere in this manual.
 
-| gold, two positions open | second position at 0.420 | second position at 0.320 |
-|---|---|---|
-| absorption of the pair | 1.22 stops | 1.39 stops |
-| chance of losing the day, unrelated | 3.68% | **1.02%** |
-| chance of losing the day, related | 8.33% | **3.15%** |
+| two positions open | second at 0.420 | second at 0.320 | what the clause removes |
+|---|---|---|---|
+| absorption of the pair | 1.22 stops | 1.39 stops | |
+| the S&P index, unrelated | 3.85% | **1.74%** | 55% |
+| the S&P index, related | 6.50% | **4.01%** | 38% |
+| gold, unrelated | 3.68% | **1.02%** | 72% |
+| gold, related | 8.33% | **3.15%** | 62% |
+| the Nasdaq index, unrelated | 2.61% | **0.42%** | 84% |
+| the Nasdaq index, related | 5.70% | **2.52%** | 56% |
 
-**The floor clause roughly halves the chance of losing the day at two positions**, and takes about a
-quarter off it at three. It costs 0.100 of the daily limit on the second trade.
+**The floor clause removes between about two fifths and about five sixths of the chance of losing the
+day at two positions**, depending on the product and on whether the two are related. At three
+positions it removes between about a quarter and about two fifths. It costs 0.100 of the daily limit
+on the second trade.
 
 **That is the best trade in the whole rule and it is worth knowing why it works.** The clause is the
 only one that looks at how far you are from the line that ends the account rather than at how much
