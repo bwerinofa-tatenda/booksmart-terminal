@@ -1,0 +1,291 @@
+# Risk manual v2: structure, contract and rule
+
+**Opened 2026-08-08** on the operator's review of v1. This document supersedes `PLAN.md`, which
+stays in place as the v1 design record. The twelve v1 chapters now sit in `chapters/archive-v1/`
+so that the two versions can be read side by side.
+
+---
+
+## 1. Why v2 exists
+
+The operator read v1 and gave four findings. Each one drives part of the structure below.
+
+**The tone over-simplifies and ends up confusing.** The trader manual's tone is the target. The risk
+manual needs more definitions and more explanation than the trader manual, not less, because its
+subject is unfamiliar to a trader who has only ever traded his own money.
+
+**The concepts are not clearly explained.** v1 stated rules and moved on. It rarely built the idea
+that made a rule necessary before it gave the rule.
+
+**The prop firm material must become its own section**, because it is the part that changes every
+time a firm is added or a firm changes its terms.
+
+**The sizing rule was wrong.** A fraction that puts about a twentieth of a lot on a $25,000 account
+cannot reach a profit target in a working number of trades. The operator set the size himself.
+
+A fifth finding came out of the work that followed. **v1's central objection to a large size was an
+artefact of its own model.** Section 6 gives the measurement.
+
+**The cause of the tone was found and it was mechanical.** v1 was written to ASD-STE100 with a hard
+25-word sentence cap and the full grammar whitelist. Measured against the trader manual, which the
+operator approves, v1 broke the active-voice rule at one seventy-third the rate and the tense
+whitelist at one thirty-seventh. The cap did not shorten the average sentence, which differs by only
+three words. It removed the tail, so every thought that needed a qualifier became two assertions and
+the reasoning that joined them was lost. The standard was amended on 2026-08-08 into two registers.
+v2 is written in the descriptive register, which has no sentence limit.
+
+---
+
+## 2. What v2 keeps
+
+**The evidence labels.** *Measured*, *convention*, *mechanism*, *not measured and it matters*, and
+the risk manual's own fifth label, *simulated*. These are fixed vocabulary and no rewrite touches
+them.
+
+**The rule that a reasoned claim never carries a number.** If an argument in this manual has a
+figure attached and no measurement behind it, somebody invented the figure.
+
+**The ratchet rule, restated.** v1 wrote it as "a simulated number may never justify a larger size
+than you already take". v2 restates it as follows, on the operator's ruling of 2026-08-08:
+
+> **The size comes from the account terms. The simulation holds a veto and nothing else.** It can
+> tell you a size will not survive. It can never be the reason a size grows.
+
+The restatement is needed because v2's size is six times v1's and it comes from the operator, not
+from a table. Under the old wording the sizing chapter could not cite its own simulation at all.
+
+**The findings folder and the claims register.** Both are shared with v1 rather than duplicated. A
+v1 chapter and a v2 chapter that cite the same measurement cite the same document.
+
+**Everything already measured.** The adverse excursion study, the barriers arithmetic and the
+contract identities all carry forward unchanged.
+
+---
+
+## 3. The structure
+
+Three parts. The split exists so that a firm change or a vehicle change touches one file.
+
+### Part A. The method
+
+**No firm numbers, no money, no lot sizes.** Part A is written entirely in comparative values:
+fractions, percentages, decimals and multiples. This is not a style choice. The trading vehicle
+changes and the firm changes, and every rule below survives both only because it never names either.
+
+**Section 1. What you are up against.**
+
+| chapter | title | new |
+|---|---|---|
+| 0 | How to read this manual | rewritten |
+| 1 | The words this manual uses | **new** |
+| 2 | The two barriers | from v1 chapter 1 |
+| 3 | One unit, every vehicle | from v1 chapter 2 |
+| 4 | The stop is a measurement | from v1 chapter 3 |
+| 5 | What the account actually watches | **new** |
+
+**Section 2. The rule.**
+
+| chapter | title | new |
+|---|---|---|
+| 6 | The size of one position | rebuilt on the new rule |
+| 7 | The size of one day | from v1 chapter 5 |
+| 8 | Two positions at once | **new** |
+| 9 | Getting out before the stop | **new** |
+
+**Section 3. Living with it.**
+
+| chapter | title | new |
+|---|---|---|
+| 10 | Losing runs and what is normal | from v1 chapter 6 |
+| 11 | The risk ramp | from v1 chapter 7 |
+| 12 | The three stages of an account | method half of v1 chapter 11 |
+| 13 | Emotional risk | from v1 chapter 8 |
+| 14 | Operational risk | from v1 chapter 9 |
+| 15 | The desk protocol | from v1 chapter 10 |
+
+**Chapter 1 exists because of the operator's second finding.** Ten or twelve words carry the whole
+manual and v1 assumed them. Defining them once, properly, is what lets every later chapter stop
+apologising for its vocabulary.
+
+**Chapter 5 exists because it is the foundation of everything after it.** The firm reads equity,
+including floating profit and loss, on touch, at any instant. v1 buried that inside the sizing
+chapter, which is why the sizing chapter was hard to follow. Chapter 5 also builds the idea the rest
+of the manual runs on, which is **stops of absorption**.
+
+**Chapter 8 exists because v1 declared concurrency out of scope** and the operator trades that way
+when a second opportunity appears. It is the single most expensive choice in the whole rule and it
+had no chapter.
+
+**Chapter 9 exists at the operator's request.** A position that has clearly failed does not have to
+be carried to the stop.
+
+**Chapter 15 is the one chapter in the procedural register.** Short, imperative, hard-capped at 20
+words. Everything else in Part A is descriptive and argues.
+
+### Part B. The vehicles and the firms
+
+**Every number lives here.** Adding a firm adds a chapter and touches nothing in Part A.
+
+- **B1. The vehicles you trade.** XAUUSD, NAS100 and US500 as contracts for difference. Gold,
+  Nasdaq and S&P futures, full size and micro, for the futures firms that come later. Contract
+  size, minimum lot, tick value and spread. This chapter turns a fraction of the daily limit into a
+  position size on the instrument in front of the reader, which is the one thing Part A refuses to
+  do.
+- **B2. How to read a firm's rule sheet.** Vehicle-neutral and firm-neutral. Which questions decide
+  the sizing, and the traps. This is what makes adding firm number three cheap.
+- **B3. FundingPips 2-Step Pro.** The plan the operator starts on. Part A's fractions become
+  percentages, dollars and lots. One worked day and one worked evaluation, in real money.
+- **B4 onward.** One chapter per firm.
+
+### Part C. Reference
+
+The glossary, the claims register and the findings folder.
+
+---
+
+## 4. The writing contract
+
+**Register.** Descriptive, under the amended ASD-STE100 of 2026-08-08. No sentence limit. The test
+is that a sentence sounds natural to a fluent reader and lands in one pass for a third-language one.
+Chapter 15 and every checklist inside another chapter switch to procedural at 20 words.
+
+**Build the idea before the rule.** Every chapter that gives an instruction first builds the thing
+that makes the instruction necessary. This is the direct fix for the second finding.
+
+**Define on first use, and define properly.** A term of art gets a sentence of definition and an
+example the first time it appears, even when chapter 1 already defined it. A reader who opens the
+manual at chapter 8 is not sent backwards.
+
+**No firm numbers in Part A.** No dollar amount, no lot size, no firm constant. Market measurements
+stay, because they describe the market rather than the account: excursion in units of the stop,
+noise floors as multiples, run lengths as counts.
+
+**Cross-references name the chapter.** Write "Chapter 5 (What the account actually watches)". Never
+a bare number and never a code. Claim identifiers such as RM-027 stay inside the "what is
+established" block at the foot of a chapter and never appear in the body.
+
+**Never refer to anything findable only in the code.** No file path, no function name, no
+environment variable. This rule is stricter than the technical standard and outranks it.
+
+**All three products, every time.** The research covers ES, NQ and gold. A table that reports one of
+them reports all three. Gold carries 751 losing trades and the two index products carry 215 and 219,
+so gold is the figure and the other two are direction.
+
+**A reasoned claim never carries a number.** Unchanged from v1.
+
+**Simplify the sentence, never the claim.** A hedge that reports real uncertainty is content.
+
+---
+
+## 5. The rule
+
+**Stated in fractions, which is how Part A carries it.**
+
+> **The first position of the day risks two fifths of the daily loss limit.**
+>
+> **Every position after that risks 70 percent of the headroom left today.**
+>
+> **No position ever risks more than one fifth of the distance to the floor.**
+>
+> **Headroom left today is the daily loss limit, minus every closed loss at its real size, minus
+> every open position at its stop.**
+>
+> **Three trades a day. Taken, not lost.**
+
+**Why the divisor is a divisor and not a fraction of money.** The number under the daily limit is
+how many stop distances the position can travel against you before the day is gone. The opener
+carries two and a half of them. Every position after it carries about one and a half, because
+one divided by 0.70 is 1.43. That is the concept chapter 5 builds and chapter 6 spends.
+
+**What the floor term does.** On a plan where the maximum loss limit is twice the daily one, a fifth
+of the distance to the floor equals two fifths of the daily limit on a fresh account. The two terms
+tie on day one, and the floor term takes over after a drawdown. That is what makes the size shrink
+as the account approaches the floor, and it is why the rule is self-correcting rather than fixed.
+
+**What a three-loss day costs.** About 94 percent of the daily limit. The decay is what keeps it
+inside the line.
+
+**The operator's own reasoning on the reserve, recorded because it was contested.** An open position
+is reserved at its stop rather than at its measured trough, because the operator treats an open
+position as a full loss already accepted. The counter-argument is that the account breaches on the
+trough and not on the loss, so the reserve understates what the position can cost. The operator
+heard the measurement and kept the reserve at the stop. Chapter 8 prints the price.
+
+---
+
+## 6. The evidence position, and what changed
+
+**v1's headline objection to a large size does not survive.** v1's simulation ran a **constant**
+fraction and listed that as its own largest limit, in these words: no table in it scores the rule the
+reader is given. Running the actual decaying rule changes the answer. On gold, at a 60 percent win
+rate and a 2R payoff:
+
+| what is modelled | pass, both phases | breach, one phase |
+|---|---|---|
+| a flat fraction, no decay | 77.5% | 11.7% |
+| the rule above | **95.2%** | **2.4%** |
+
+The decay is worth eighteen points of pass probability and it divides the breach rate by five. v1
+scored the rule it did not give.
+
+**What is genuinely new evidence in v2.**
+
+- The **stops of absorption** table: what fraction of losing trades on each product travels far
+  enough to end the day at a given divisor.
+- The **win rate by payoff grid**, run on the real rule, on all three products.
+- The **concurrency pricing**: what a second open position costs, independent and correlated.
+
+Both new findings need writing up before chapters 6 and 8 can be written. That is the first work
+item, not the chapters.
+
+**What stays uncertain, and the manual says so.** Nobody measured the win rate or the payoff on this
+system. The 60 percent and the 2R are the operator's targets from experience, not measurements. Every
+grid keeps a 40 percent and a 50 percent column for that reason, so the reader can price being
+wrong. The advantage the operator trades on carries no number, here or anywhere.
+
+---
+
+## 7. Decision log
+
+Every entry is an operator ruling made during the v2 conversation on 2026-08-08.
+
+| # | decision | note |
+|---|---|---|
+| D1 | Size is set by the operator, not by the simulation | The ratchet rule is restated in section 2 |
+| D2 | The opener risks two fifths of the daily limit | Gives 1.20 percent on the 2-Step Pro plan |
+| D3 | Keep a floor term in the rule | One fifth of the distance to the floor |
+| D4 | One fraction, 70 percent, for closed and open alike | The earlier 50 percent form is withdrawn |
+| D5 | An open position reserves at its stop, not at its trough | Operator's reasoning in section 5 |
+| D6 | Close a position before opening another, where possible | Concurrency is a named exception with a printed price |
+| D7 | Target payoff is 2R, and the grid sweeps around it | 1.5R and 2.5R either side |
+| D8 | Target win rate is 60 to 70 percent | 40 and 50 stay in as the cost-of-being-wrong columns |
+| D9 | Part A carries no firm numbers and no money | Market measurements stay |
+| D10 | The prop firm material becomes Part B | One chapter per firm |
+| D11 | Cross-references name the chapter, never a code | "Chapter 5 (What the account actually watches)" |
+| D12 | v1 is archived rather than replaced | `chapters/archive-v1/`, shared findings and register |
+| D13 | Early exits and the move to breakeven get a chapter | Chapter 9 |
+| D14 | Every table reports all three products | Gold is the figure, ES and NQ are direction |
+| D15 | The trading vehicle is contracts for difference first | Futures later, and Part B carries both |
+
+**One consequence of D4 that the operator should see in print.** Because 70 percent of the headroom
+left after a full first loss is slightly more than two fifths of the daily limit, the second trade of
+a losing day is slightly **larger** than the first, not smaller. The decay starts to bite on the
+third trade. This follows from the operator's own worked example, where a $1,200 opener against a
+$3,000 limit is followed by a $1,260 second position. Chapter 6 states it plainly rather than
+letting a reader discover it.
+
+---
+
+## 8. Build order
+
+1. Archive v1 and write this plan. **Done.**
+2. Fold the rule into the sizing harness. Run all three products, the win rate by payoff grid, and
+   the decay controls. Add the concurrency script.
+3. Write the two findings documents and add the new claims to the register.
+4. Part A section 1, chapters 0 to 5.
+5. Part A section 2, chapters 6 to 9. Blocked on step 3.
+6. Part A section 3, chapters 10 to 15.
+7. Part B, Part C and the front page.
+
+**The review gate is unchanged.** Doctrine-bearing chapters get an adversarial review in fresh
+context, and the whole manual gets a final pass before it is called finished.
