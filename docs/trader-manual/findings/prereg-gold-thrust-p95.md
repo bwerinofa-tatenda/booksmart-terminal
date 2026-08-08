@@ -109,13 +109,22 @@ reader takes its null for a refutation, and the null is only silence.
 
 ## 7. Preconditions that are not about time
 
-- **Archive before expiry.** Expired contracts are deleted from the history plant. Gold rolls about
-  every two months, so a holdout that is not archived contract by contract will be shorter than the
-  calendar suggests. Nothing else in this document matters if this is not done.
+- **Load each contract before it expires. Rows already stored are safe.** Rithmic deletes an expired
+  contract from the history plant. `minute_bars` carries no retention policy, so a bar already
+  loaded stays. The exposure is a session that nobody loaded before the plant dropped it. Gold rolls
+  about every two months.
+- **Gap detection now demands a history row.** Until 2026-08-08 a minute the live feed wrote counted
+  as present, so its history replay never ran and the harnesses never saw it. The repair applies
+  from 2026-08-05 forward, which is the first holdout day. Sessions before that date keep the
+  coverage they had.
 - **The threshold window needs a warm-up.** The first ten sessions of each new contract carry no
   tradeable anchors under this specification.
 - **`research.front_month` must be extended** as each roll happens. A gap there silently drops
   sessions, as the four dark gold days at the end of July 2026 already did.
+
+**Corrected 2026-08-08.** The first bullet told the reader to archive the bars. That overstated the
+risk to bars the table already holds. The second bullet names the exposure that is real. Section 8
+governs the specification, and none of it changes here.
 
 ## 8. What would invalidate this pre-registration
 

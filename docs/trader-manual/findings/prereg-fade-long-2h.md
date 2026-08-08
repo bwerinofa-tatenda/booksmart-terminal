@@ -118,13 +118,23 @@ fade-LONG days a week and would need about 17 months.
 
 ## 7. Preconditions that are not about time
 
-- **Archive before expiry.** ES and NQ contracts are deleted from the history plant when they
-  expire, and they roll about every three months. Two thirds of the accrual rate above comes from
-  ES and NQ. Without archiving, this test never reaches its sample no matter how long anyone waits.
+- **Load each contract before it expires. Rows already stored are safe.** Rithmic deletes an expired
+  ES or NQ contract from the history plant, and those contracts roll about every three months.
+  `minute_bars` carries no retention policy, so a bar already loaded stays. The exposure is a
+  session that nobody loaded before the plant dropped it. Two thirds of the accrual rate above comes
+  from ES and NQ.
+- **Gap detection now demands a history row.** Until 2026-08-08 a minute the live feed wrote counted
+  as present, so its history replay never ran and the harnesses never saw it. The repair applies
+  from 2026-08-05 forward, which is the first holdout day. Sessions before that date keep the
+  coverage they had.
 - **Rebuild `research.value_areas_x` on each new contract.** The value area is a daily input, and
   the band exists only where the prior session exists.
 - **The `rth_bars >= 300` gate on value areas is a feed-health gate.** Recorded tick-feed uptime on
   ES and NQ is 68 to 74 percent, so the accrual rate above is optimistic rather than pessimistic.
+
+**Corrected 2026-08-08.** The first bullet told the reader to archive the bars. That overstated the
+risk to bars the table already holds. The second bullet names the exposure that is real. Section 8
+governs the specification, and none of it changes here.
 
 ## 8. What would invalidate this pre-registration
 
