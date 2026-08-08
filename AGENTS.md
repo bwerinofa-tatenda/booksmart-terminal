@@ -35,20 +35,28 @@ every project - the procedure is not BookSmart-specific. The facts each one need
 - **`write-ste`** binds before you write or revise a plan, a procedure, a checklist, a manual
   chapter, a findings or review document, a commit message body, or a technical reply. It carries
   ASD-STE100 Simplified Technical English: the 53 rules, the approved-word index, the replacement
-  index, and the house technical vocabulary with the one-name-per-thing rulings. Adopted 2026-08-07.
-  Two limits do most of the work: 20 words per sentence in a procedure, 25 in descriptive text.
+  index, and the house technical vocabulary with the one-name-per-thing rulings. Adopted 2026-08-07,
+  **amended 2026-08-08 into two registers.** Procedural writing keeps every rule hard at 20 words.
+  Descriptive writing loses the counters and the grammar whitelists, and the test becomes whether
+  the sentence sounds natural and lands in one pass.
 
-**What `write-ste` needs to know here.** Trader-facing chapters take the descriptive limit, not the
-procedural one, because they argue. The no-code-references rule in the manual writing contract is
+**What `write-ste` needs to know here.** Trader-facing chapters are descriptive, because they argue,
+so they carry no sentence limit at all. The no-code-references rule in the manual writing contract is
 stricter than STE and outranks it. The manual's four evidence labels (*measured*, *convention*,
 *mechanism*, *not measured and it matters*) are fixed vocabulary and STE does not touch them. Never
 shorten a sentence by dropping a hedge that reports real uncertainty.
 
-**The twelve existing chapters are not a work list.** `ste_check.py` screens them at 1309 items, and
-the operator declined the sweep on 2026-08-07 after reading a measured sample. The prose stands as
-written. Do not open a chapter to make it compliant. A chapter that you revise for another reason
-becomes compliant then, and that is the only route. The sample and its numbers are in
-`docs/trader-manual/ste-tense-sample-2026-08-07.md`.
+**The twelve existing chapters are not a work list, and the amendment has nearly caught up with
+them.** Under the old standard `ste_check.py` screened them at 1309 items and the operator declined
+the sweep on 2026-08-07 after reading a measured sample. Under the amended standard the same twelve
+screen at **23 violations and 108 advisories**, because the lift removed 381 tense reports and 461
+passive reports. The prose still stands as written. Do not open a chapter to make it compliant. A
+chapter that you revise for another reason becomes compliant then, and that is the only route. The
+sample and its numbers are in `docs/trader-manual/ste-tense-sample-2026-08-07.md`.
+
+**The 23 that survive are 17 semicolons and 6 opaque phrasal verbs.** Punctuation binds everywhere
+and the exemption never covered it, so those semicolons are genuinely outstanding work. They sit
+inside chapters nobody may open for compliance reasons. Raise them, do not sweep them.
 
 **The manual front page takes the same exemption.** Operator ruling, 2026-08-07.
 `docs/trader-manual/README.md` is reader-facing prose in the chapters' voice, so the sentence work
