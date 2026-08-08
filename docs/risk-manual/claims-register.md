@@ -99,6 +99,12 @@ travelled.
 > before quoting any of them.
 
 ### RM-004
+> **SUPERSEDED 2026-08-08 by RM-034, as the evidence behind a chapter. Not withdrawn as a
+> measurement.** Every figure below scores a **constant** fraction of equity, and the v2 rule is not
+> constant. RM-035 measures what that difference is worth and it is about fifteen points of pass
+> probability. This entry stays because it is the only record of what a flat fraction does, and
+> because chapter 6 of the v2 manual cites it as the control.
+
 **Claim:** Simulated over both evaluation phases of a **2-Step Pro** account, the rule's own size of
 **0.200 percent** scores **57.5 percent** in the worst column of a 40 to 50 percent win-rate sweep,
 and **84.3 percent** over 1000 days. 0.50 percent gives 50.6, 1.00 percent gives 10.8 and 2.50
@@ -359,6 +365,16 @@ That is the fixed-percentage shorthand, not the rule. **Still true on Pro**, for
 **Replaced by RM-027**, which states the tenth as a property rather than as a second rule.
 
 ### RM-027
+> **SUPERSEDED 2026-08-08 by RM-036. The operator replaced this rule.** He judged 0.200 percent far
+> too small to reach a target, and set the size from the daily limit instead of from the maximum
+> one. RM-033 shows why the old size was safe: at fifteen stops of absorption it sits outside the
+> entire observed draw distribution on all three products.
+>
+> **Two things in this entry survive the supersession and both are still cited.** The identity that
+> the cap divisor is `n/M`, and the four arithmetic consequences. Neither depends on the fraction
+> chosen. The **third reason** below, that nobody simulated a moving fraction, is now false:
+> `rule_sim.py` does exactly that.
+
 **Claim:** R is the **smaller** of remaining MLL headroom divided by thirty and **equity divided by
 five hundred**, which is 0.200 percent. On a fresh 25,000 account both give **50.00**. The cap
 binds at **exactly the initial balance**, so the fraction never rises above its starting value. It
@@ -614,6 +630,157 @@ words and tells him when to run it again.
 
 ---
 
+## Added by the v2 rebuild, 2026-08-08
+
+Eight claims. The operator replaced the sizing rule on this date and these entries carry the
+replacement. **RM-033 is the one to read first**, because it needs no assumption about skill and the
+other seven lean on it.
+
+### RM-033
+**Claim:** A position sized at one Nth of the remaining budget survives every adverse excursion
+below N stops and ends the day above it. Call N the position's **stops of absorption**. The
+percentage of **losing** trades that travels past each value is: at **2.50 stops**, ES 0.00, GC
+**0.40**, NQ 0.00. At **2.00**, ES 2.33, GC 0.80, NQ 0.00. At **1.43**, ES **9.30**, GC 7.06, NQ
+5.48. At **1.06**, ES 53.49, GC 63.12, NQ 58.90. At 15.00, all three are 0.00.
+**Class:** TESTED
+**Source:** `findings/sizing-rule-2026-08-08.md` section 1, script `findings/harness/rule_sim.py`
+**Sample:** 215 losing ES trades, 751 GC, 219 NQ. The same draws as RM-002
+**Assumed inputs:** **none.** This is a marginal count over losing trades. No win rate, no payoff,
+no horizon
+**Testable:** YES, and it needs no database. The six draw files are committed beside the script
+**Notes:** **This is the most load-bearing measured claim in the v2 manual and it replaces an
+argument that was simulated.** The reciprocal relation is the whole of it: a rule stated as a
+fraction of a budget is a rule stated in stop distances, and the draw distribution is measured.
+
+**Three readings.** The divisor is not a linear dial: moving from 2.50 to 1.43 multiplies gold's
+figure by about eighteen. **ES and GC carry different risks and a trader who knows one will be
+surprised by the other**, because ES is worst in the body at 1.43 stops and clean at 2.50, while
+gold is the reverse. And RM-027's 0.200 percent sat at fifteen stops, outside anything a
+1,379-trade sample ever produced, which is exactly why it was both safe and too small.
+
+### RM-034
+**Claim:** Under the v2 rule, at a **60 percent win rate and a 2R payoff**, the chance of passing
+both evaluation phases is **ES 93.0, GC 93.9, NQ 96.9 percent**. The breach rate of a single phase
+is 3.6, 3.1 and 1.6. At 40 percent and 1.5R the same rule scores 16.5, 17.0 and 18.4.
+**Class:** SIMULATED
+**Source:** `findings/sizing-rule-2026-08-08.md` section 2, script `findings/harness/rule_sim.py`
+**Assumed inputs:** win rate, payoff, three trades a day always taken, a 400-day horizon, no costs,
+independent trades, one stop and no exit management
+**Measured inputs:** the draw distributions from RM-001 and RM-002
+**Notes:** **The 40 percent and 1.5R cell is exactly breakeven before costs**, so the 17 percent
+there is what this rule scores with no edge at all. It is the honest floor of the grid and every
+other cell assumes some edge. **Chapter 0's ratchet rule applies with full force**: this table may
+argue the reader smaller and may never argue him larger.
+
+**Two structural readings.** Below a 50 percent win rate the payoff moves the answer more than the
+win rate does, and above it the reverse. And **about one evaluation in sixteen ends on a breach at
+the operator's assumed skill**, because a 3.1 percent single-phase rate applied across two phases is
+6.1 percent. That is the cost line and no chapter may soften it.
+
+### RM-035
+**Claim:** The decay is worth about **fifteen points of pass probability** and it divides the single
+phase breach rate by between three and seven. At 60 percent and 2R: a flat opener-sized position
+every trade scores ES 78.3, GC 77.5, NQ 79.0, against the rule's 93.0, 93.9 and 96.9. The same rule
+at a 50 percent fraction scores 97.1, 97.5 and above 99.9.
+**Class:** SIMULATED
+**Source:** `findings/sizing-rule-2026-08-08.md` section 3, same script and same assumptions as
+RM-034
+**Notes:** **This is the entry that answers RM-004.** v1 scored a flat 1.00 percent at 10.8 percent
+pass and argued the reader down to 0.200 on that basis. The flat model was never the rule, and v1's
+own limits section said so and was not acted on. The decay makes no single position safer. It makes
+the sequence of positions fit inside the barrier, because a three-loss day costs about 94 percent of
+the daily limit by construction.
+
+**The 50 percent row is the road not taken and it is cheaper by every measure here.** The operator
+chose 70 and his reason is that the larger later positions are what let a bad day be recovered.
+Recorded as a decision, not as a finding. **Read the NQ figure of 100.0 in the source document as
+"no failures in 50,000 paths".** A simulation cannot produce a probability of one.
+
+### RM-036
+**Claim:** The v2 rule. The first position of the day risks **two fifths of the daily loss limit**.
+Every position after it risks **70 percent of the headroom left today**. No position risks more than
+**one fifth of the distance to the floor**. Headroom left today is the daily limit, minus every
+closed loss at its real size, minus every open position **at its stop**. Three trades a day, taken
+not lost.
+**Class:** ASSERTED, operator, over ARITHMETIC that the operator supplied
+**Source:** the operator, 2026-08-08, with his own worked example on a 3,000 daily limit
+**Notes:** **This replaces RM-027 and the replacement is a decision rather than a finding.** The
+operator judged RM-027's 0.200 percent far too small: on a 25,000 account needing 1,500 to pass a
+step, it sizes about 0.05 lots on gold. The v2 opener is **1.20 percent of the day's opening
+balance** on 2-Step Pro terms, which is 0.297 lots at gold's July noise floor. His own instinct
+before any calculation was 0.3 lots.
+
+**One consequence the manual must print rather than hide.** Seventy percent of the headroom left
+after a full first loss is **0.420 of the limit**, and the opener is 0.400. **So the second trade of
+a losing day is slightly larger than the first**, and the decay only reduces size from the third
+trade onward. This follows directly from the operator's worked example and it is not an error in it.
+
+**Where the number comes from is the account, not the model.** RM-034 and RM-035 score this rule.
+Neither chose it, and under chapter 0's ratchet rule neither could have.
+
+### RM-037
+**Claim:** Opening a second position beside a live one takes the pair from **2.50 stops of
+absorption to 1.22**, and the chance of losing the day from about 0.1 percent to **3.62 to 3.86
+percent**. A third takes it to **1.06 stops** and **7.90 to 9.48 percent**. Under correlation those
+figures become 3.62 to 5.49, and 10.23 to 11.81.
+**Class:** TESTED
+**Source:** `findings/concurrent-positions-2026-08-08.md`, script section 4
+**Sample:** as RM-033
+**Assumed inputs:** a 60 percent win rate, and that both positions are live together. **No horizon,
+no payoff, no career.** The payoff is irrelevant here because a target does not change a trough
+**Notes:** **The second position costs about thirty times the first, not thirty percent more.** The
+third carries under a third of the opener's size and still roughly doubles the chance of losing the
+day, because what a small third position removes is the last of the absorption rather than a share
+of the money.
+
+**A consistency check that passes.** Row one reads 0.13 percent for gold here and RM-033 reads 0.40
+for the same position. Forty percent of trades lose at this win rate, and 0.40 times 0.40 is 0.16.
+The two agree inside sampling error.
+
+### RM-038
+**Claim:** Correlation between two open positions adds **1.5 to 2.5 points** to the chance of losing
+the day. It is much smaller than the cost of opening the second position at all.
+**Class:** TESTED
+**Source:** as RM-037, the ind and cor columns
+**Notes:** **A trader who avoids concurrency only when the two products are related has solved the
+smaller half of the problem.** ES against NQ is the worst case, because the trader manual measured
+them resolving the same way about 80 percent of the time, which is C-094's territory. Gold against
+an index is closer to the independent column. **Neither column is safe** and the difference between
+them is not where the risk lives.
+
+### RM-039
+**Claim:** An open position reserves at its **stop**, which is 1.0 stops. The account breaches on
+the **trough**, which on a losing trade runs to a median of **1.065 to 1.086** stops and a 95th
+percentile of **1.447 to 1.697**. So the reserve is short by about a twelfth at the median and by
+between a half and seven tenths at the tail, on every open position at once. **ES carries the worst
+tail of the three at 1.697, not gold.**
+**Class:** ARITHMETIC over the RM-002 draws, applied to the ruling in RM-036
+**Source:** `findings/concurrent-positions-2026-08-08.md`. The percentiles are read directly off the
+committed draw files, because RM-002 reports overshoot past the stop and this entry needs the total
+draw, which is one plus the overshoot
+**Notes:** **This entry exists so that a decision is visible rather than buried.** The
+recommendation was to reserve at 1.5 stops, which would take the second position from 0.420 of the
+limit to 0.267 and the pair's absorption from 1.22 stops back to 1.87. **The operator heard it and
+ruled otherwise.** His reasoning is that once a position is open the full stop is already accepted,
+so reserving more is pretending to a control he has given up.
+
+**The disagreement is real and it is measured, not rhetorical.** The firm reads equity including
+floating profit and loss, on touch, at any instant, which is RM-014. RM-037 is the price of the
+ruling, priced. Chapter 8 of the manual prints it.
+
+### RM-040
+**Claim:** Two positions absorb as many stops as the opener does when they **together** risk two
+fifths of the limit, so **a fifth each**. Three do it at a fifteenth each. The opener's 2.50 stops
+is a property of total open exposure, not of the opener, and it survives splitting.
+**Class:** ARITHMETIC
+**Source:** `findings/concurrent-positions-2026-08-08.md`
+**Notes:** **This is not the rule and the manual must not let a reader mistake it for one.** RM-036
+shares headroom rather than absorption, and it accepts the first position's full stop before the
+second is sized. This entry records what the alternative would have been, so that a reader can see
+which of the two he is following.
+
+---
+
 ## Imported from the trader manual
 
 Referenced, never restated. Read them in `../trader-manual/claims-register.md`.
@@ -642,7 +809,9 @@ Referenced, never restated. Read them in `../trader-manual/claims-register.md`.
 | **Which payout cycle the account is on**, weekly or daily. It decides RM-015 | the gap in chapter 11's table | operator |
 | Overnight overshoot is not measured | a stated gap in chapters 04 and 09 | research |
 | Confirm the reset's local time in summer and in winter | RM-016, chapter 08 rule 5, chapter 09.2 | operator |
-| **The rng is shared across tables in `sizing_sim.py`**, so adding a risk row moves later figures by about 0.3 points | reproducibility of RM-006 only | operator to rule |
+| **The rng is shared across tables in `sizing_sim.py`**, so adding a risk row moves later figures by about 0.3 points | reproducibility of RM-004 to RM-006 and RM-019 only | **CLOSED for v2.** `rule_sim.py` seeds every cell from its own coordinates, so RM-033 to RM-040 do not carry it. `sizing_sim.py` still does and stays as the v1 record |
+| **Nothing measures the win rate or the payoff on this system.** It is the largest limit on RM-034 and RM-035 by a wide margin | how much weight chapter 6 may put on its own grid | operator, from live results |
+| **Overnight excursion and the contract-for-difference spread are still unmeasured**, and Part B trades contracts for difference | RM-033 and RM-037 transfer to the real vehicle only by the argument in chapter 3 | research |
 | ~~Confirm whether a withdrawal lowers the static MLL floor~~ **CLOSED 2026-08-07** by RM-031 | | operator |
 | ~~Confirm the plan is 2-Step Standard and not Zero~~ **CLOSED 2026-08-07.** It is 2-Step Pro, per RM-013 | | operator |
 | ~~Ask whether the plan has a minimum trading day count or an inactivity rule~~ **CLOSED 2026-08-07** by RM-029 | | operator |
