@@ -214,8 +214,8 @@ first, not larger, and it is the floor term that does it.**
 **Now the scope, because the term does not bind forever.** As the account grows, the distance to the
 floor grows with it while the daily limit stays a fraction of a much smaller number. So a fifth of
 that distance eventually exceeds what the second clause allows, and the floor term stops deciding.
-**The handover happens a little over one and a half percent above your starting balance**, which on
-a plan with a six percent phase target is early. Above that balance the second trade of a losing day
+**The handover happens a little over one and a half percent above your starting balance**, which is
+a small part of what a phase asks you to make. Above that balance the second trade of a losing day
 is slightly larger than the first, and it carries about 1.43 stops of absorption instead of about
 1.88.
 

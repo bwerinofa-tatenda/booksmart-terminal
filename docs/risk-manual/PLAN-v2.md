@@ -281,12 +281,16 @@ Every entry is an operator ruling made during the v2 conversation on 2026-08-08.
 | D14 | Every table reports all three products | Gold is the figure, ES and NQ are direction |
 | D15 | The trading vehicle is contracts for difference first | Futures later, and Part B carries both |
 
-**One consequence of D4 that the operator should see in print.** Because 70 percent of the headroom
-left after a full first loss is slightly more than two fifths of the daily limit, the second trade of
-a losing day is slightly **larger** than the first, not smaller. The decay starts to bite on the
-third trade. This follows from the operator's own worked example, where a $1,200 opener against a
-$3,000 limit is followed by a $1,260 second position. Chapter 6 states it plainly rather than
-letting a reader discover it.
+**One consequence of D4 that the operator should see in print, and it has two regimes.** Because 70
+percent of the headroom left after a full first loss is slightly more than two fifths of the daily
+limit, the second trade of a losing day is slightly **larger** than the first on the first two
+clauses alone. This follows from the operator's own worked example, where a $1,200 opener against a
+$3,000 limit is followed by a $1,260 second position.
+
+**D3's floor term reverses that below 1.0162 times the initial balance and not above it.** Below the
+handover the second trade is 0.320 of the limit rather than 0.420, which is smaller than the opener.
+Above it the worked example stands. **Chapter 6 prints both**, in one table, rather than letting a
+reader discover the one that does not apply to him.
 
 ---
 
