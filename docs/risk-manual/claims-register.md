@@ -812,6 +812,31 @@ permitted multiple, so **a tighter plan is harsher here, not safer.** Halving th
 doubles the ratio between what the firm authorises on day three and what the account survives. A
 trader who reads smaller percentages as a gentler account has it backwards.
 
+### RM-043
+**Claim:** A measurement expressed as a fraction of the stop distance transfers from an exchange
+futures contract to a contract for difference on the same market. The reason is that such a
+measurement is dimensionless, so the question of what one lot represents in each wrapper cancels
+before it is asked. What remains is a claim about the shape of price movement, and shape is a
+property of the market rather than of the wrapper.
+**Class:** REASONED. **Carries no number, and must never be given one**
+**Source:** `chapters/03-one-unit-every-vehicle.md` section 3.2
+**Notes:** **This argument is what lets RM-001, RM-002, RM-033 and RM-037 say anything at all about
+the vehicle the operator will actually trade first.** Part B trades contracts for difference and
+every measurement in this manual was made on futures. Without this argument the entire measured half
+of the manual is about an instrument the reader does not hold.
+
+**Four failure modes, all of them NOT MEASURED and all pushing the same way.** The bid-to-ask spread
+is usually wider than the exchange's and the stop fills on the wrong side of it. The measurements
+are regular trading hours only, and a contract for difference trades nearly around the clock. The
+price is the broker's own and two brokers can print different extremes for the same minute. And
+financing debits equity with no price movement.
+
+**The manual must not estimate the size of any of them.** It is tempting to argue that the
+wrapper-to-exchange gap is smaller than the measured gap between gold and the Nasdaq index. Nobody
+measured the first quantity, so that comparison would put a number on a reasoned claim, which
+chapter 0 forbids. Section 3.3 states the direction only, and the direction is certain: **every
+measured figure in this manual is optimistic for a contract for difference, by an unknown amount.**
+
 ---
 
 ## Imported from the trader manual
