@@ -193,17 +193,25 @@ so gold is the figure and the other two are direction.
 > **Three trades a day. Taken, not lost.**
 
 **Why the divisor is a divisor and not a fraction of money.** The number under the daily limit is
-how many stop distances the position can travel against you before the day is gone. The opener
-carries two and a half of them. Every position after it carries about one and a half, because
-one divided by 0.70 is 1.43. That is the concept chapter 5 builds and chapter 6 spends.
+how many stop distances the position can travel against you before the day is gone. That is the
+concept chapter 5 builds and chapter 6 spends.
 
-**What the floor term does.** On a plan where the maximum loss limit is twice the daily one, a fifth
-of the distance to the floor equals two fifths of the daily limit on a fresh account. The two terms
-tie on day one, and the floor term takes over after a drawdown. That is what makes the size shrink
-as the account approaches the floor, and it is why the rule is self-correcting rather than fixed.
+**CORRECTED 2026-08-08. A different clause binds on each of the three trades**, and the first
+version of this plan described only two of them. On a plan where the maximum loss limit is twice the
+daily one, a fifth of the distance to the floor and two fifths of the daily limit are the **same
+number** at the starting balance. So the floor term does not wait for a drawdown. It binds from the
+second trade of day one and it decides the size there.
 
-**What a three-loss day costs.** About 94 percent of the daily limit. The decay is what keeps it
-inside the line.
+| trade | size, times the daily limit | stops of absorption | what binds |
+|---|---|---|---|
+| 1 | 0.400 | 2.50 | the opener and the floor, tied |
+| 2 | 0.320 | 1.88 | **the floor** |
+| 3 | 0.196 | 1.43 | 70 percent of what is left |
+
+**What a three-loss day costs.** 91.60 percent of the daily limit. Without the floor term the same
+day costs 94.60 percent, which is the figure this plan first carried. The decay is what keeps it
+inside the line, and the floor term is what makes the size shrink as the account approaches the
+floor.
 
 **The operator's own reasoning on the reserve, recorded because it was contested.** An open position
 is reserved at its stop rather than at its measured trough, because the operator treats an open

@@ -1,0 +1,235 @@
+# Chapter 5. What the account actually watches
+
+This is the shortest idea in the manual and the one everything after it stands on.
+
+**Your firm is not watching your losses. It is watching a number that moves while you are still in
+the trade, and it closes the account the first instant that number touches a line.** Chapter 2 (The
+two barriers) stated that in one paragraph. This chapter takes it seriously, measures the gap it
+opens, and turns the gap into the single tool the rest of the manual uses.
+
+**Nothing in this chapter tells you how big to trade.** Chapter 6 (The size of one position) does
+that. This chapter builds the thing chapter 6 spends, and it is deliberately separate, because a
+sizing rule you cannot see the reason for is a rule you will abandon on the first bad week.
+
+---
+
+## 5.1 Three phrases, and each one costs something different
+
+Learn all three. A trader who has two of them is still exposed, and the missing one is usually the
+third.
+
+**Equity, not balance.** Your balance counts only the trades you have closed. Your equity counts
+those plus the profit and loss of everything you currently hold. **The firm reads equity.** So a
+loss on an open position is already counted against you, before you have decided to accept it and
+before it appears anywhere you would naturally look.
+
+**On touch, not on close.** The firm does not wait for you to close the position. It does not net
+your open winner against your open loser at the end of the day, and it does not give you the session
+to recover. **The moment equity reaches the line, the account is over.**
+
+**At any instant, for any duration.** One tick is enough. There is no grace period and no minimum
+time. An equity level you occupied for a fraction of a second is an equity level you occupied, and
+the firm's system saw it.
+
+**Put the three together and you get one sentence.** Your account is measured continuously, at its
+worst moment, including money you have not lost yet.
+
+---
+
+## 5.2 So the number that ends your account is the trough
+
+Chapter 1 (The words this manual uses) defined the trough as the deepest point a position ever
+reached against you while it was open. Here is why that word earns a place in a manual about risk.
+
+> **Your stop controls what a trade closes at. Your firm measures what your equity touched.**
+
+Those are two different numbers. They are never equal on a losing trade, and the gap between them is
+not a rounding error.
+
+**Price does not stop at your stop.** Your stop is an instruction to leave, not a wall. Price reaches
+your level, your order becomes live, and it fills at whatever price is available next. For the
+moment between the two, your equity was lower than your stop said it would be. Then the bar the
+trade resolved in keeps its own low, and an equity check inside that bar can read any price the bar
+printed.
+
+**This is not the same thing as slippage and the manual is careful about the difference.** Slippage
+is the gap between the price you asked for and the price you got. The trough is the deepest price
+the market printed while you held the position. The trough is an upper bound on your slippage and it
+is the correct number for the question this chapter asks, because the firm's equity check does not
+care where you filled. Slippage itself cannot be measured from fills alone, and the trader manual
+records that as permanent.
+
+---
+
+## 5.3 How far past the stop, measured
+
+The research measured every losing trade's deepest point and expressed it as a multiple of the stop
+distance. A value of 1.00 means price reached the stop exactly and no further. A value of 1.20 means
+it travelled a fifth of the stop distance beyond it.
+
+| the total draw, in stop distances | the S&P index | gold | the Nasdaq index |
+|---|---|---|---|
+| median | 1.065 | 1.086 | 1.077 |
+| p90 | 1.381 | 1.345 | 1.297 |
+| **p95** | **1.697** | 1.487 | 1.447 |
+| worst observed | 2.274 | **4.052** | 1.803 |
+
+**Sample:** 215 losing trades on the S&P index, 751 on gold, 219 on the Nasdaq index. Regular
+trading hours, front-month data.
+
+**Four readings, and the last two are the ones traders get wrong.**
+
+**The median trade goes past its stop by less than a tenth.** That is small, and it is the figure
+that makes traders dismiss this whole chapter. Do not dismiss it. The median is not what closes an
+account.
+
+**One losing trade in twenty goes half again as far as you planned.** At the p95 the draw runs
+between about 1.45 and 1.70 stop distances. If you sized so that a full loss just fits inside your
+budget, one loser in twenty spends about half as much again as you allowed for.
+
+**The worst tail belongs to the S&P index, not to gold.** Read the p95 row. The index is at 1.697
+and gold is at 1.487. This surprises people, because gold has the reputation. In the range where a
+sizing rule actually operates, the index overruns further and more often.
+
+**The extreme belongs to gold, and it is in a different class.** Gold's worst observed trade
+travelled just over four stop distances. **No sizing rule derived from a median survives that.** The
+only thing that survives it is a position small enough in absolute terms that four stop distances is
+still affordable, which is what chapter 6 is for.
+
+**Gold owns the tail and the index owns the body. Those are two different dangers**, and a trader who
+has only heard about one of them will be surprised by the other.
+
+---
+
+## 5.4 The account can close on a trade you won
+
+This follows from section 5.1 and almost nobody acts on it.
+
+A winning trade also has a trough. It went somewhere before it went to your target, and where it
+went was against you. If the worst instant on the way to a win touched the line, the account closed
+there. **Your statement will show the win. It will never show you how close you came.**
+
+The same research measured it on the other side. On trades that reached their target, price first
+went against the trader by a median of about a quarter to about 0.28 of the stop distance. **The p90
+is about 0.72 and the p95 is about 0.87.** Gold's worst winner reached 0.991, which is a trade that
+came within a hundredth of its stop and then went on to pay.
+
+**So one winning trade in twenty spends time at nearly nine tenths of its full loss.** For the
+purpose of the firm's equity check, that trade was almost a losing trade. It counted the whole way
+down and it counted at the instant it was deepest.
+
+**The practical consequence.** You cannot size on the assumption that only your losers cost you
+equity. Every open position is drawing on your headroom for as long as it is open, whatever it
+eventually does. Chapter 8 (Two positions at once) is where this stops being a curiosity and starts
+being expensive.
+
+---
+
+## 5.5 Stops of absorption
+
+Now the tool. It is one division and it is the most useful idea in this manual.
+
+**Start with the question you cannot answer.** "Is this position too big?" has no answer, because it
+depends on how good you are, and nobody has measured how good you are. So the question is unusable.
+
+**Now the question you can answer.** "How far past its stop can this position travel before my
+budget for the day is gone?"
+
+That question has an answer, it needs no assumption about your skill, and the research above already
+measured the distribution it must be compared against.
+
+**The arithmetic.** Suppose you have some amount of room left today, and you risk a fraction of that
+room on one position.
+
+- Risk **all** of what is left, and the position is finished at exactly one stop distance. It can
+  absorb **1** stop.
+- Risk **half** of what is left, and it takes two stop distances to use the room up. It absorbs
+  **2**.
+- Risk **a third**, and it absorbs **3**.
+
+**So the stops of absorption is one divided by the fraction you risk.** That is the whole definition.
+A fraction of 0.70 gives about 1.43 stops. A fraction of 0.40 gives 2.50.
+
+**The term is ours.** You will not find it in industry material. It is named in chapter 1 (The words
+this manual uses) and earned here.
+
+---
+
+## 5.6 Why the division is worth having
+
+Because it puts your sizing rule and the market's behaviour into the same units, and until you do
+that they cannot be compared at all.
+
+**Your rule produces a divisor. The market produces a distribution of draws. Both are in stop
+distances.** So you can lay one against the other and read off a real answer.
+
+Take the table in section 5.3 and ask it a question. A position that absorbs 2.50 stops is exceeded
+by almost nothing: no losing trade in 215 on the S&P index and none in 219 on the Nasdaq index, and
+three in 751 on gold. A position that absorbs 1.43 stops is exceeded by about one losing trade in
+eleven on the S&P index and about one in fourteen on gold. **Those are two different rules and the
+gap between them is a factor of about eighteen in how often the day ends.**
+
+**That comparison is the entire method of this manual.** Chapter 6 sets the fractions, chapter 7 (The
+size of one day) shows what a sequence of them costs, and chapter 8 shows what happens when two
+positions share the same room. All three are the same division applied to different situations.
+
+**Three properties worth noticing.**
+
+**A divisor is not a linear dial.** Moving from 2.50 stops to 1.43 is a change of about forty percent
+in the number. It changes how often the day ends by a factor of about eighteen, because you have moved
+from the empty tail of the distribution into its body. **Small changes to a fraction are not small
+changes to a risk.**
+
+**The absorption belongs to your total open exposure, not to any one position.** Two positions each
+risking a fifth of the room absorb 2.50 stops between them, exactly as one position risking two
+fifths does. This has a consequence chapter 8 spends a whole chapter on.
+
+**It says nothing about whether you make money.** Absorption is a survival measure. A rule can have
+excellent absorption and lose steadily. Chapter 6 needs a second kind of evidence for the other half
+of the question, and it is much weaker evidence, and chapter 6 says so.
+
+---
+
+## 5.7 What this chapter does not settle
+
+**It does not tell you what absorption is enough.** The table tells you what each level costs
+against a measured distribution. It does not contain a threshold, because a threshold would be a
+judgement wearing a measurement's clothes.
+
+**The measurements are regular trading hours and they are exchange futures.** Overnight is not
+measured, and there is reason to think it is worse. Chapter 3 (One unit, every vehicle) argues why a
+measurement in stop distances carries over to a contract for difference, and it also names four ways
+that argument is optimistic. Every one of them makes the figures in section 5.3 flattering.
+
+**The samples are what they are.** About 750 losing trades on gold and about 215 on each index. A
+one-in-a-thousand event is outside what these can resolve, and gold's worst observation at just over
+four stop distances is a single trade rather than a distribution.
+
+---
+
+## What is established and what is not
+
+**Convention, and how the account is documented to operate:** the equity trigger, the on-touch rule
+and the any-instant rule in section 5.1. Published summaries of the plan agree, and the operator
+confirmed the trigger. Chapter 2 (The two barriers) asks you to verify it on your own dashboard, and
+that instruction stands.
+
+**Measured here, on this manual's own data:** the total draw figures in section 5.3 and the winners'
+figures in section 5.4. Both are re-runnable from a recorded query, and the input files are kept
+with the findings so they survive the contract expiring. The short side reproduces the long side
+closely, which matters because the sample period fell heavily and a short-side result that agreed
+too well would have been suspicious.
+
+**Mechanism:** that a stop is an instruction rather than a wall, and that the trough is therefore at
+least as deep as the stop on any losing trade. That follows from how orders work and needs no data.
+
+**Arithmetic:** the definition in section 5.5. One divided by a fraction, and nothing else.
+
+**A term of our own:** stops of absorption. Not industry vocabulary.
+
+**Not measured, and it matters:** the overnight draw, the contract-for-difference spread, and what
+level of absorption is enough. The first two are named gaps in the research. The third is a
+judgement this manual declines to disguise as a finding.
+
+**What this chapter deliberately leaves out.** Any fraction, any size and any money. Section 5.5
+uses one half and one third as illustrations of the arithmetic, and neither is a recommendation.
