@@ -208,10 +208,16 @@ second trade of day one and it decides the size there.
 | 2 | 0.320 | 1.88 | **the floor** |
 | 3 | 0.196 | 1.43 | 70 percent of what is left |
 
-**What a three-loss day costs.** 91.60 percent of the daily limit. Without the floor term the same
-day costs 94.60 percent, which is the figure this plan first carried. The decay is what keeps it
-inside the line, and the floor term is what makes the size shrink as the account approaches the
-floor.
+**What a three-loss day costs.** 91.60 percent of the daily limit at a fresh account. Without the
+floor term the same day costs 94.60 percent, which is the figure this plan first carried. The decay
+is what keeps it inside the line, and the floor term is what makes the size shrink as the account
+approaches the floor.
+
+**The table above is the regime at and below the starting balance.** The floor term stops deciding
+trade two at **1.0162 times the initial balance**. Above that, trade two is 0.420 of the limit at
+1.43 stops rather than 0.320 at 1.88, and a three-loss day costs 94.60 percent. The phase target is
+6 percent, so the reader crosses the threshold early. **Chapter 6 must print both regimes**, and
+chapter 2 now scopes its preview of the floor term the same way.
 
 **The operator's own reasoning on the reserve, recorded because it was contested.** An open position
 is reserved at its stop rather than at its measured trough, because the operator treats an open

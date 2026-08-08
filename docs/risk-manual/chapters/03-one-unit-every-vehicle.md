@@ -124,8 +124,11 @@ specification, find the three costs, and treat every figure in the sizing chapte
 optimistic. Do not attempt to model them. A model built on an unmeasured input produces a number that
 looks like knowledge and is not, and this manual has a rule against exactly that.
 
-**This is the largest declared gap in either manual.** It is named here, it is named again in chapter
-6 (The size of one position), and it will still be a gap when you start trading.
+**This is the largest declared gap in the measured half of this manual**, and it is second overall.
+The largest gap of all is that nobody measured your win rate or your payoff, which chapter 1 (The
+words this manual uses) states and chapter 6 (The size of one position) builds a whole table around.
+Costs come second because they push every measured figure the same way and by an unknown amount.
+Both are named here, named again in chapter 6, and both will still be gaps when you start trading.
 
 ---
 

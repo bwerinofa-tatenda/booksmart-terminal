@@ -607,7 +607,9 @@ the floor before the minimum lot stops him. On gold's July floor the wall moves 
 down to 5.800 percent down**, and the floor itself sits at 6 percent. **So under the v2 rule the
 wall arrives with only two tenths of a percent of headroom left.** Read that as the reverse of a
 comfort: what stopped the v1 reader a long way above the floor barely stops the v2 reader at all.
-**Owed: the March check at the wider floor has not been recomputed under RM-036.**
+**The March check at the wider floor recomputes to about 5.5 percent down** under RM-036, against
+2.9 under RM-027. Both checks therefore land within a few tenths of a percent of the floor itself,
+which is the point.
 
 ### RM-029
 **Claim:** The plan requires **one profitable trading day per phase** and a fully closed trade at
@@ -630,8 +632,16 @@ an account the crossover in RM-007 and the halving balance in RM-027 are **the s
 are equal if and only if `D = M/2`. **Verification gives 0.969072 twice on the 3 and 6 plan, and
 0.947368 twice on the 5 and 10 plan.** A 4 and 10 counter-example separates them, at 0.937500
 against 0.947368. **Both FundingPips plans have the doubling shape**, so on both of them the reader
-has one number to know rather than two. On a plan without it the two separate, and chapter 07
-section 7.4 needs redoing.
+has one number to know rather than two.
+
+**RESCOPED 2026-08-08 after review, and the control no longer fails.** Every figure above is
+computed over RM-027's halving balance. **Under RM-036 the identity holds on any plan, doubling or
+not.** The opener's fraction of equity is the smaller of `0.4D` and `(E-F)/5E`. Setting that to half
+its starting value gives `E = F/(1-D)`, which is the crossover, and the derivation never uses
+`M = 2D`. Checked on the same 4 and 10 counter-example: the crossover is 0.937500 and the v2
+opener's fraction there is 0.008 against a starting 0.016, which is exactly half. **So the identity
+survives and its explanation does not.** The doubling shape is no longer doing the work, and chapter
+2 of the manual says so.
 
 ### RM-031
 **Claim:** A withdrawal lowers the static maximum loss floor by the amount withdrawn, so headroom
@@ -735,10 +745,27 @@ step, it sizes about 0.05 lots on gold. The v2 opener is **1.20 percent of the d
 balance** on 2-Step Pro terms, which is 0.297 lots at gold's July noise floor. His own instinct
 before any calculation was 0.3 lots.
 
-**One consequence the manual must print rather than hide.** Seventy percent of the headroom left
-after a full first loss is **0.420 of the limit**, and the opener is 0.400. **So the second trade of
-a losing day is slightly larger than the first**, and the decay only reduces size from the third
-trade onward. This follows directly from the operator's worked example and it is not an error in it.
+**One consequence the manual must print rather than hide, and it has two regimes.** Seventy percent
+of the headroom left after a full first loss is **0.420 of the limit** and the opener is 0.400, so
+on the first two clauses alone the second trade of a losing day is slightly larger than the first.
+**The third clause changes that below a threshold and not above it.**
+
+**The threshold is 1.0162 times the initial balance**, and it is arithmetic. Set the 70 percent
+clause equal to the floor clause after a full first loss. That is `0.7(D - 0.4D)S = (S - 0.4DS -
+(1-M)B)/5` with `M = 2D`, and at D of 3 percent it solves to `S = 1.016216B`.
+
+- **At or below that balance the floor clause binds trade two.** The size is **0.320** of the limit,
+  smaller than the opener, and it carries about **1.88** stops of absorption.
+- **Above it the 70 percent clause binds trade two.** The size is **0.420**, larger than the opener,
+  and it carries about **1.43** stops.
+
+**Read the cost, because it is measured.** Against the committed draws, the exceedance at 1.88 stops
+is 2.79 percent on the S&P index and 1.07 on gold. At 1.43 stops it is 9.30 and 7.06. **So the rule
+is at its most careful at and below the starting balance and loosens once the account is ahead.**
+The phase target is 6 percent, so the reader crosses the threshold early and spends most of the
+account's life above it. **CORRECTED 2026-08-08 after review.** The first version of this note
+stated the larger-second-trade consequence unconditionally, and chapter 2 of the manual then stated
+the opposite unconditionally. Each was right in one regime only.
 
 **Where the number comes from is the account, not the model.** RM-034 and RM-035 score this rule.
 Neither chose it, and under chapter 0's ratchet rule neither could have.

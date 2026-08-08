@@ -95,8 +95,8 @@ cost of not doing it is a stop inside the noise.
 which is to describe a phenomenon at the timeframe where it happens and to decide at the timeframe
 where the trade happens. Trades of the kind this manual serves run from about half an hour to
 several hours, so the 30-minute measurement is yours. **A stop taken from a five-minute measurement
-is roughly two and a half times too tight for a trade that runs for hours**, and section 4.5 shows
-where that multiple comes from.
+is about two and a half times too tight even for a 30-minute trade, and closer to five times too
+tight for one that runs a couple of hours.** Section 4.5 shows where both multiples come from.
 
 ---
 
@@ -139,10 +139,16 @@ four times it. So to convert a floor from one timeframe to another, multiply by 
 the ratio between them. A 30-minute floor is about 1.41 times a 15-minute floor, because the square
 root of two is about 1.414.
 
-**The measurement agrees, on all three products.** From five minutes to fifteen, which is a
-theoretical multiple of about 1.73, the measured multiples were 1.76, 1.80 and 1.74. From fifteen
-minutes to thirty, theoretically about 1.41, they were 1.41, 1.40 and 1.34. Gold is the one that
-sits furthest below theory on the second step, and it is the product with the largest sample.
+**The measurement agrees, on all three products.**
+
+| step | theory | the S&P index | gold | the Nasdaq index |
+|---|---|---|---|---|
+| five minutes to fifteen | 1.73 | 1.76 | 1.80 | 1.74 |
+| fifteen minutes to thirty | 1.41 | 1.41 | 1.40 | 1.34 |
+
+**The one figure that sits noticeably below theory is the Nasdaq index on the second step**, and it
+is one of the two products with the smaller samples. So treat it as sampling rather than as a
+property of that market until somebody measures it again.
 
 **Use this to check a number, never to invent one.** A converted floor is an estimate of a
 measurement you did not take. When the converted answer and a measured answer disagree, the measured
@@ -168,9 +174,9 @@ you look up. This manual gives you the floor and the cost of going under it, and
 **The cost of going tighter was measured, and it lands on the trades you were going to win.**
 
 On trades that reached their target, price first went against the trader by a median of about a
-quarter to about 0.28 of the stop distance. **The p90 was 0.72 and the p95 was 0.87.** Gold's worst
-winner reached 0.991, which is a trade that came within a hundredth of its stop and then went on to
-win.
+quarter to about 0.28 of the stop distance. **The p90 runs from 0.718 to 0.742 across the three
+products and the p95 from 0.852 to 0.874.** Gold's worst winner reached 0.991, which is a trade that
+came within a hundredth of its stop and then went on to win.
 
 **Those figures hold across all three products**, and the samples are about 630 winning trades on
 gold, 170 on the S&P index and 180 on the Nasdaq index. They have a built-in ceiling of 1.0, because
@@ -181,6 +187,13 @@ distribution below it is the finding.
 sit just above the p90. **About one winning trade in ten becomes a losing trade.** You do not lose a
 little on those trades. You convert a full win into a full loss, and the swing is your payoff plus
 one R on every one of them.
+
+**One thing the research cannot tell you, and it follows directly from this section.** Every
+excursion figure in this manual was measured against trades whose stop sat at the measured 30-minute
+floor. **Nobody measured how the distribution changes when the stop is wider than that.** The
+direction is probably in your favour, because a wider stop makes the same amount of overshoot a
+smaller fraction of it. Probably is not measured, and chapter 5 (What the account actually watches)
+repeats the warning where it costs the most.
 
 **The practical rule, and it is an order of operations rather than a formula.** Place the stop where
 the trade is wrong. Then check that the measured floor fits inside it. If the stop has to go inside
@@ -226,8 +239,10 @@ These are steps rather than argument, so they are written as steps.
 
 **Measured, and re-runnable:** the noise floors behind section 4.3, gold's monthly series in section
 4.4, and the square-root multiples in section 4.5. All three come from the trader manual's own
-measurement programme, on front-month data over a matched window, and all three are recorded there
-with their samples and their bands.
+measurement programme, on front-month data, and all three are recorded there with their samples and
+their bands. **The floors and the multiples are measured over one matched window of about eight
+weeks. The monthly series in section 4.4 is not**, because a series that shows drift has to run
+across months rather than inside one window.
 
 **Measured here, on this manual's own data:** the adverse-excursion figures in section 4.6. About
 630 winning gold trades, 170 on the S&P index and 180 on the Nasdaq index. The short side reproduces

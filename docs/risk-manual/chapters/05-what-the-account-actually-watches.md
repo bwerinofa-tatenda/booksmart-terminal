@@ -77,6 +77,14 @@ it travelled a fifth of the stop distance beyond it.
 **Sample:** 215 losing trades on the S&P index, 751 on gold, 219 on the Nasdaq index. Regular
 trading hours, front-month data.
 
+**Read the sample line and then read this one.** Every trade in that measurement had its stop at the
+measured 30-minute noise floor for its product, which is the distance chapter 4 (The stop is a
+measurement) calls the floor. **Nobody measured how this distribution changes when the stop is
+wider.** Chapter 4 tells you that the distance above the floor is your decision, so most readers
+will trade a stop wider than the one measured here. The direction is probably in your favour,
+because the same amount of overshoot is a smaller fraction of a wider stop. Probably is not
+measured, and this manual does not let probably stand in for a figure.
+
 **Four readings, and the last two are the ones traders get wrong.**
 
 **The median trade goes past its stop by less than a tenth.** That is small, and it is the figure
@@ -135,6 +143,11 @@ depends on how good you are, and nobody has measured how good you are. So the qu
 **Now the question you can answer.** "How far past its stop can this position travel before my
 budget for the day is gone?"
 
+**And be clear about what that budget is.** It is the firm's daily loss limit, not a target of your
+own. Section 5.1 already told you what happens when equity touches that line. **So a position that
+runs out of absorption does not give you a bad day. It closes the account.** Every percentage in
+this chapter and in chapter 6 (The size of one position) should be read that way.
+
 That question has an answer, it needs no assumption about your skill, and the research above already
 measured the distribution it must be compared against.
 
@@ -164,10 +177,13 @@ that they cannot be compared at all.
 distances.** So you can lay one against the other and read off a real answer.
 
 Take the table in section 5.3 and ask it a question. A position that absorbs 2.50 stops is exceeded
-by almost nothing: no losing trade in 215 on the S&P index and none in 219 on the Nasdaq index, and
+by almost nothing: no losing trade in 215 on the S&P index, none in 219 on the Nasdaq index, and
 three in 751 on gold. A position that absorbs 1.43 stops is exceeded by about one losing trade in
-eleven on the S&P index and about one in fourteen on gold. **Those are two different rules and the
-gap between them is a factor of about eighteen in how often the day ends.**
+eleven on the S&P index, about one in fourteen on gold and about one in eighteen on the Nasdaq
+index. **Those are two different rules.** On gold, where both levels can be compared because both
+are above zero, the gap is a factor of about eighteen. On the two index products the tighter rule
+takes you from nothing observed at all to one loser in eleven and one in eighteen, which has no
+ratio and is the larger change of the two.
 
 **That comparison is the entire method of this manual.** Chapter 6 sets the fractions, chapter 7 (The
 size of one day) shows what a sequence of them costs, and chapter 8 shows what happens when two
@@ -176,13 +192,21 @@ positions share the same room. All three are the same division applied to differ
 **Three properties worth noticing.**
 
 **A divisor is not a linear dial.** Moving from 2.50 stops to 1.43 is a change of about forty percent
-in the number. It changes how often the day ends by a factor of about eighteen, because you have moved
-from the empty tail of the distribution into its body. **Small changes to a fraction are not small
-changes to a risk.**
+in the number. On gold it changes how often the account closes by a factor of about eighteen, and on
+the two index products it moves you from nothing observed to between one loser in eleven and one in
+eighteen. The
+reason is that you have moved out of the empty tail of the distribution and into its body. **Small
+changes to a fraction are not small changes to a risk.**
 
 **The absorption belongs to your total open exposure, not to any one position.** Two positions each
 risking a fifth of the room absorb 2.50 stops between them, exactly as one position risking two
-fifths does. This has a consequence chapter 8 spends a whole chapter on.
+fifths does. This has a consequence chapter 8 (Two positions at once) spends a whole chapter on.
+
+**That is arithmetic and it is not the rule.** Do not read it as permission to open a second
+position. The rule in chapter 6 (The size of one position) shares your remaining room rather than
+your absorption, so under the rule two open positions give you about 1.39 stops between them, not
+2.50. Chapter 8 prices the difference. This paragraph tells you what a different rule would have
+done, so that you can see which one you are following.
 
 **It says nothing about whether you make money.** Absorption is a survival measure. A rule can have
 excellent absorption and lose steadily. Chapter 6 needs a second kind of evidence for the other half
@@ -195,6 +219,9 @@ of the question, and it is much weaker evidence, and chapter 6 says so.
 **It does not tell you what absorption is enough.** The table tells you what each level costs
 against a measured distribution. It does not contain a threshold, because a threshold would be a
 judgement wearing a measurement's clothes.
+
+**The stop in the measurement is the measured noise floor.** Section 5.3 says so. How the
+distribution scales to a wider stop is not measured, and most readers will trade a wider one.
 
 **The measurements are regular trading hours and they are exchange futures.** Overnight is not
 measured, and there is reason to think it is worse. Chapter 3 (One unit, every vehicle) argues why a
@@ -227,8 +254,9 @@ least as deep as the stop on any losing trade. That follows from how orders work
 
 **A term of our own:** stops of absorption. Not industry vocabulary.
 
-**Not measured, and it matters:** the overnight draw, the contract-for-difference spread, and what
-level of absorption is enough. The first two are named gaps in the research. The third is a
+**Not measured, and it matters:** the overnight draw, the contract-for-difference spread, how the
+draw distribution scales to a stop wider than the noise floor, and what level of absorption is
+enough. The first two are named gaps in the research. The third is a
 judgement this manual declines to disguise as a finding.
 
 **What this chapter deliberately leaves out.** Any fraction, any size and any money. Section 5.5

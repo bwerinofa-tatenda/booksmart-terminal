@@ -36,10 +36,9 @@ It would be easy to read a risk manual as a document written by someone who expe
 That is not what this is.
 
 **The system you are trading was built to give you an advantage.** Its data, its analytics and its
-signals are meant to show you things that most participants in the same market cannot see, and to
-put you in trades with a better chance of working than a coin flip. The operator says that this
-advantage is real, and he says it comes from years of watching these markets rather than from any
-measurement in this repository.
+signals are meant to show you things that most participants in the same market cannot see. The
+operator says that this advantage is real, and he says it comes from years of watching these markets
+rather than from any measurement behind this manual.
 
 **That last part is the whole reason this manual is careful.** An advantage nobody has measured is
 still an advantage. It is not a number, and it cannot be used as one. Nobody can tell you today how
@@ -63,11 +62,16 @@ is the one thing it must never become.
 
 The trader manual sorts every claim into groups, and this manual uses the same groups plus one of
 its own. When a chapter states something important, it tells you which group the statement belongs
-to. Learn these five and you can weigh anything in either manual.
+to. Learn these seven and you can weigh anything in either manual.
 
 **Measured.** Somebody ran a query against real market data and this is what came back. The chapter
 gives you the sample size and the limits of the measurement. You can lean on these, inside their
 stated limits.
+
+**Arithmetic.** This follows from your account terms by calculation and nothing else. No
+measurement, no assumption about your skill, and no opinion. You can check every one of these with a
+calculator, and chapter 2 (The two barriers) is made almost entirely of them. **Arithmetic is the
+strongest label in the manual**, because it is the only one that cannot be wrong about the world.
 
 **Convention.** This is how the industry does it, or how the exchange defines it. It is true because
 everyone agrees it is true, not because anyone measured it.
@@ -81,12 +85,23 @@ measuring them. **This label is a stop sign.** A simulated number can compare tw
 each other, as long as the assumption stays the same for both. It can never tell you that either
 choice makes money.
 
+**Asserted.** The operator stated this from experience and nobody tested it. It is admissible,
+because experience is evidence, and it is weak, because you cannot check it. **An asserted claim
+never carries a number.**
+
 **Not measured, and it matters.** The chapter needs a fact, the fact does not exist, and the chapter
 says so rather than inventing one.
 
-**One rule governs all five.** A claim that is reasoned rather than measured never carries a number.
-If you find an argument in this manual with a figure attached and no measurement behind the figure,
-somebody invented that figure, and you should distrust the sentence around it.
+**One rule governs all seven, and it has its own name.** A claim that is **reasoned** rather than
+measured never carries a number. Reasoned is not an eighth kind of evidence. It is what is left when
+a chapter argues rather than reports, and the foot block of each chapter marks those passages so you
+can judge them as arguments. If you find an argument in this manual with a figure attached and no
+measurement behind the figure, somebody invented that figure, and you should distrust the sentence
+around it.
+
+**Two labels you will meet occasionally.** A **ruling** is a decision the operator made where the
+evidence did not decide it, recorded so that you know it was chosen rather than found. **A term of
+our own** marks vocabulary this manual invented, so that you do not go looking for it elsewhere.
 
 ---
 
@@ -124,8 +139,8 @@ of the distance to the floor.
 That is deliberate and it is the most important structural decision in the manual. **You will change
 your trading vehicle and you will change your firm, and Part A survives both only because it never
 names either.** The same rule runs on a contract for difference and on a futures contract. It runs
-on a three percent daily limit and on a five percent one. A fraction of a limit is a fraction of a
-limit, whatever the limit turns out to be.
+on a tight daily limit and on a loose one. A fraction of a limit is a fraction of a limit, whatever
+the limit turns out to be.
 
 **Part B is the vehicles and the firms, and every number lives there.** One chapter tells you what
 you are actually trading, whether that is a contract for difference on gold or a micro futures
@@ -211,8 +226,11 @@ is the only test that matters. A rule you abandon on the third losing day is not
 
 ## What is established and what is not
 
-**Convention:** the five evidence labels and the rule that a reasoned claim never carries a number.
-Both come from the trader manual and this manual adopts them unchanged.
+**Convention:** the evidence labels and the rule that a reasoned claim never carries a number. Most
+of them come from the trader manual and this manual adopts those unchanged. **One is new here.**
+Simulated exists because this manual contains a pass-probability table whose two most important
+inputs nobody measured, and the trader manual's labels had no slot for that. Without it the table
+would read as a measurement, which would make it the most dangerous page in either manual.
 
 **Reasoned, and carrying no number:** the description of this manual's job in section 0.2, and the
 rule in section 0.4 that a simulation may only argue you smaller. These are arguments. Judge them as

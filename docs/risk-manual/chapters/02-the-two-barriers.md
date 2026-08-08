@@ -62,8 +62,9 @@ trade you won. Your profit and loss statement will show the win. It will never s
 you came.
 
 **This is measured rather than argued.** On trades that reached their target, price first went
-against the trader by a median of about a quarter of the stop distance, and one winner in twenty
-went past four fifths of the way to the stop before turning. That holds on all three products this
+against the trader by a median of about a quarter of the stop distance, about one winner in fourteen
+went past four fifths of the way to the stop before turning, and one in twenty went past
+seven eighths of the way. That holds on all three products this
 manual measures, which are gold, the S&P index and the Nasdaq index. On trades that hit the stop,
 price traded **past** it, by a small amount at the median and by several times the stop distance in
 the worst case observed. Chapter 4 (The stop is a measurement) gives the figures properly, with
@@ -106,8 +107,8 @@ Below it, the arithmetic is worse still.
 
 **The crossover sits at a drawdown of `(M - D) / (1 - D)`** from your starting balance. That is the
 general form and it works for any plan. Put in your own two numbers and you have your own crossover.
-Chapter B3 does the arithmetic for the plan the operator starts on, and chapter B2 (How to read a
-firm's rule sheet) tells you how to do it for any other.
+Chapter B3 (FundingPips 2-Step Pro) does the arithmetic for the plan the operator starts on, and
+chapter B2 (How to read a firm's rule sheet) tells you how to do it for any other.
 
 ### The version worth memorising
 
@@ -133,15 +134,21 @@ the two or three things worth knowing by heart about your account.
 ### One crossover, not two
 
 Chapter 11 (The risk ramp) reduces your position size as the account falls, and the size reaches
-half its starting value at a balance of its own. **On a doubling plan, that balance and the
-crossover balance are the same balance.**
+**half its starting fraction of equity** at a balance of its own. **That balance and the crossover
+balance are the same balance.**
 
-That is arithmetic and you can check it. It also stops being true the moment the maximum limit is
-not exactly twice the daily one, which is again the control.
+That is arithmetic and you can check it. **Unlike the identity above it, this one does not need the
+doubling shape.** Under the rule this manual gives you it holds on any plan, including the
+non-doubling one used as a control higher up. So it is a weaker result in one sense, because the
+shape of the plan is not doing the work, and a more useful one in another, because it travels with
+you to your next firm.
+
+**Read "half" carefully.** The size halves as a fraction of equity. In money it falls slightly
+further than half, because the balance the fraction applies to has fallen too.
 
 **So the point where the firm's limit turns lethal is the point where your own size has already
-halved.** The rule meets the hazard exactly, and nobody arranged that. It falls out of the shape of
-the plan.
+halved.** The rule meets the hazard exactly, and nobody arranged that. It falls out of the
+arithmetic.
 
 ---
 
@@ -153,8 +160,10 @@ A boundary tells you where the firm stops tolerating you. It says nothing whatso
 you should risk, and it was never designed to. Past the crossover it does something worse than say
 nothing. **It permits an amount of loss that ends the account.**
 
-A limit you can obey exactly and still be closed by is not protecting you. So you need a daily limit
-of your own, and chapter 7 (The size of one day) sets it.
+A limit you can obey exactly and still be closed by is not protecting you. **So something other than
+the firm's line has to govern your day**, and chapter 7 (The size of one day) says what. Be warned
+now that the answer is not a smaller daily budget. The first version of this manual took that route
+and the next section explains why this one does not.
 
 ### The maximally bad run, and an identity that is worth the arithmetic
 
@@ -197,9 +206,22 @@ same number**. Put `M = 2D` into both and they collapse onto each other exactly.
 arrives already touching the opener, and from the second trade of day one it is the clause that
 decides your size.
 
-That was not obvious, and it was found by measurement rather than by reading the rule. It is worth
-knowing because it means the rule is more conservative than it looks. The second trade of a losing
-day comes out **smaller** than the first, not larger, and it is the floor term that does it.
+That was not obvious. It is an identity rather than a measurement, and it was found by checking the
+rule rather than by reading it. It matters because it means the rule is more conservative than it
+looks at the balance where you start. **The second trade of a losing day comes out smaller than the
+first, not larger, and it is the floor term that does it.**
+
+**Now the scope, because the term does not bind forever.** As the account grows, the distance to the
+floor grows with it while the daily limit stays a fraction of a much smaller number. So a fifth of
+that distance eventually exceeds what the second clause allows, and the floor term stops deciding.
+**The handover happens a little over one and a half percent above your starting balance**, which on
+a plan with a six percent phase target is early. Above that balance the second trade of a losing day
+is slightly larger than the first, and it carries about 1.43 stops of absorption instead of about
+1.88.
+
+**Read that as the honest shape of the rule.** It is at its most careful when you are new or behind,
+and it loosens once you are ahead. That is the right direction, and it is not the same thing as
+being careful throughout. Chapter 6 (The size of one position) prints both regimes.
 
 **So this chapter is not describing a distant hazard. It is describing the clause you will meet
 tomorrow.**
@@ -210,8 +232,10 @@ smaller than the first. Chapter 7 sets that out.
 The third is chapter 5's measurement, which sizes the position against how far price actually
 travels rather than against how far you intended it to.
 
-**None of that makes this version safer than the first one. It makes it survivable while being large
-enough to matter.** Chapter 6 states what the change costs, in the same table that states what it
+**None of that makes this version safer than the first one. It makes it large enough to matter while
+staying inside the barriers.** Whether it is safe enough is a judgement, and the evidence for it is
+a simulation with two assumed inputs. Section 0.4 of chapter 0 (How to read this manual) says a
+simulation may never be the reason a size grows, and this version's size did grow. Chapter 6 states what the change costs, in the same table that states what it
 buys.
 
 ---
@@ -232,9 +256,12 @@ opening balance and opening equity, or your peak equity during the session. **If
 equity, then giving back an intraday profit can breach you**, which is a considerably nastier rule
 than the one this manual describes.
 
-**3. When does the day reset, in your own time zone?** Not in the platform's time zone. In yours,
-and in both summer and winter if your region changes its clocks. Chapter 14 (Operational risk)
-explains why the answer matters more than it sounds like it should.
+**3. When does the day reset, in your own time zone?** Not in the platform's time zone. In yours.
+**Then check it again after the American and the European clock changes, whether or not your own
+region changes its clocks.** Your platform may hold a fixed offset, in which case your local reset
+moves by an hour twice a year. Or it may follow New York, in which case the offset moves instead.
+Either way the hour can shift under you while your own clock stands still. Chapter 14 (Operational
+risk) explains why the answer matters more than it sounds like it should.
 
 **What this manual assumes the answers are**, so that you can compare against your own: the maximum
 limit is static, the daily limit is measured from the higher of opening balance and opening equity,
@@ -251,9 +278,13 @@ manual. The check is yours.
 **Arithmetic, and every one of these is checkable with a calculator:** the crossover at
 `(M - D) / (1 - D)`, its restatement as `1 / (1 - D)` daily limits on a doubling plan, the identity
 between the crossover balance and the halving balance, the fact that a maximally bad run breaches on
-the third day, the survivable loss of exactly `D` squared on that day, and the permitted multiple of
-`(1 - D)² / D`. **Each of the two identities was checked against a plan that does not have the
-doubling shape**, and each one fails there, which is how you know the shape is doing the work.
+the third day, the survivable loss of exactly `D` squared on that day, the permitted multiple of
+`(1 - D)² / D`, and the balance at which the floor term stops deciding the second trade. **Two of
+those need the doubling shape and one does not.** The restatement in daily limits and the
+day-three identity were both checked against a plan without the shape, and both fail there. The
+crossover-equals-halving identity was checked the same way and **holds** there, because under this
+manual's rule it does not depend on the shape at all. An earlier version of this chapter claimed it
+failed, on a control computed over the rule the first version of the manual gave.
 
 **Convention, and how the account is documented to operate:** the two limits, the equity trigger,
 the on-touch rule and the daily reset. Published summaries agree on all of them and the operator

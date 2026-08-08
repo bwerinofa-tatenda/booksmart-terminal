@@ -48,8 +48,8 @@ your size.
 **The trough** is the deepest point your position ever reached against you, at any instant, while it
 was open. Some sources call this the maximum adverse excursion. This manual calls it the trough.
 
-**The trough is not the same as the stop, and on a losing trade it is always worse.** Price does not
-politely halt at your stop and turn around. It goes through, your order fills somewhere past it, and
+**The trough is not the same as the stop, and on a losing trade it is never better.** Usually it is
+worse. Price does not politely halt at your stop and turn around. It goes through, your order fills somewhere past it, and
 for a moment your equity was lower than your stop said it would be. On the three products this
 manual measures, the median losing trade travelled a little past its stop and the worst one
 travelled several times past it. Chapter 4 (The stop is a measurement) holds those figures.
