@@ -2,6 +2,12 @@
 
 **Date:** 2026-08-08. **Script:** `harness/rule_sim.py`. **Claims:** RM-033 to RM-036.
 
+> **Revised the same day, after review.** The first version of this document described the rule with
+> its third clause left out, because the operator's worked example left it out. Review found that
+> the clause binds from the second trade of day one, and the operator ruled that all three clauses
+> bind. The tables in sections 1, 2 and 3 always applied it and did not move. Section 4 and the
+> paragraph on the second trade did move, and both are restated below.
+
 ```
 python rule_sim.py
 ```
@@ -45,10 +51,31 @@ percent and static, the opener works out at 1.20 percent of the day's opening ba
 manual carries that arithmetic. Nothing in this document depends on it, because every figure here is
 expressed as a fraction of the limit.
 
-**One consequence the operator should see in print.** Seventy percent of the headroom left after a
-full first loss is 0.42 of the limit, and the opener is 0.40 of it. So the second trade of a losing
-day is very slightly larger than the first, and the decay only starts to reduce size on the third
-trade. This follows directly from the operator's own worked example.
+**One consequence the operator should see in print, and it is not the one his worked example
+suggests.** Seventy percent of the headroom left after a full first loss is 0.42 of the limit, and
+the opener is 0.40, so on the first two clauses alone the second trade of a losing day would be
+slightly larger than the first. **The third clause stops that, and it stops it immediately.** At the
+starting balance, a fifth of the distance to the floor and two fifths of the daily limit are the
+same number, because the plan sets the maximum limit at exactly twice the daily one. So the floor
+clause is already touching the opener before a single trade is taken, and from the second trade of
+day one it is the clause that decides the size.
+
+A losing day at a fresh account therefore runs like this. Every figure is a fraction of the daily
+limit.
+
+| trade | 70 percent of what is left | a fifth of the distance to the floor | the opener | what binds | size |
+|---|---|---|---|---|---|
+| 1 | 0.700 | **0.400** | **0.400** | the opener and the floor, equally | **0.400** |
+| 2 | 0.420 | **0.320** | - | **the floor** | **0.320** |
+| 3 | 0.196 | 0.256 | - | **70 percent** | **0.196** |
+
+**A different clause binds on each of the three trades.** That is worth saying plainly, because a
+reader who learns the rule as "70 percent of what is left" will predict the wrong size on two trades
+out of three.
+
+**Three full losses cost 91.60 percent of the daily limit.** Without the floor clause the same day
+costs 94.60 percent. The operator ruled on 2026-08-08 that all three clauses bind, and that the
+distance to the floor is measured after an open position is reserved at its stop.
 
 ---
 
@@ -70,14 +97,15 @@ Percentage of **losing** trades whose equity trough travels past each divisor.
 |---|---|---|---|---|
 | 15.00 | v1's flat 0.20 percent | 0.00% | 0.00% | 0.00% |
 | **2.50** | **the opener under the rule** | **0.00%** | **0.40%** | **0.00%** |
-| 2.00 | a 50 percent decay | 2.33% | 0.80% | 0.00% |
-| **1.43** | **the rule, every trade after the opener** | **9.30%** | **7.06%** | **5.48%** |
-| 1.06 | three positions open at once | 53.49% | 63.12% | 58.90% |
+| 2.00 | a 50 percent decay, for comparison | 2.33% | 0.80% | 0.00% |
+| **1.88** | **trade two, the floor clause binding** | **2.79%** | **1.07%** | **0.00%** |
+| **1.43** | **trade three, the 70 percent clause** | **9.30%** | **7.06%** | **5.48%** |
+| 1.09 | three positions open at once | 40.47% | 47.54% | 43.38% |
 
 **Sample:** ES 215 losing trades, GC 751, NQ 219. Drawn from `research.mae` and described in
 `adverse-excursion-2026-08-07.md`, which holds the method and the limits.
 
-**Five things this table says.**
+**Six things this table says.**
 
 **The opener is safe on the two index products and carries a tail on gold.** Nothing in 215 ES
 trades or 219 NQ trades travelled 2.5 stops. Three gold trades in 751 did, which is one loser in
@@ -88,16 +116,23 @@ small enough absolute size does.
 the gold figure by about eighteen and takes ES from nothing at all to nearly one loser in ten. A
 divisor is not a linear dial.
 
+**The floor clause buys most of the way back, and this is what it is for.** Trade two under the rule
+sits at 1.88 stops rather than at the 1.43 the 70 percent clause alone would have given it. On gold
+that is 1.07 percent of losing trades instead of 7.06, and on NQ it is nothing at all instead of
+5.48. The clause the operator added last does more work on the second trade of the day than either
+of the other two.
+
 **ES is the dangerous product in the body of the distribution and gold is dangerous only in the
 extreme.** At 1.43 stops ES is the worst of the three. At 2.50 stops ES is clean and gold is not.
 These are different risks and a trader who knows only one of them will be surprised by the other.
 
-**v1's size was outside the observed range entirely.** At 15 stops of absorption nothing in a
-1,379-trade sample came close. That is why v1 was safe, and it is also why v1 was too small to reach
+**v1's size was outside the observed range entirely.** At 15 stops of absorption nothing in the
+1,185 losing trades came close. That is why v1 was safe, and it is also why v1 was too small to reach
 a target.
 
-**Three positions open at once is not a variation on the rule. It is a different rule.** At 1.06
-stops the day ends on the majority of losing trades. Section 4 and
+**Three positions open at once is not a variation on the rule. It is a different rule.** At 1.09
+stops the day ends on about four losing trades in ten on ES and about five in ten on gold. Section 4
+and
 `concurrent-positions-2026-08-08.md` carry that case.
 
 ---
@@ -176,8 +211,8 @@ between three and seven.** That is the whole gap between a size that looks reckl
 opening size with a rule attached to it.
 
 **Why the decay does so much.** A flat fraction lets three full-sized losses spend far more than the
-daily limit allows, so the third one breaches. Under the decay a three-loss day costs about 94
-percent of the limit by construction and never reaches it. The rule does not make any single
+daily limit allows, so the third one breaches. Under the rule a three-loss day costs 91.60 percent
+of the limit by construction and never reaches it. The rule does not make any single
 position safer. It makes the *sequence* of positions fit inside the barrier.
 
 **So v1's headline objection to a large size does not survive.** v1 scored a flat 1.00 percent at
@@ -186,8 +221,8 @@ about the rule and the 40 percent win rate was the floor of a sweep rather than 
 error was hidden. Both were declared in v1's own limits section and neither was acted on.
 
 **The 50 percent row is the road not taken, and it is cheaper.** Halving instead of taking 70
-percent costs nothing in this table and buys back two to three points of pass and most of the breach
-rate. The operator heard this and chose 70 percent, because the larger later positions are what let
+percent costs nothing in this table and buys back 4.1 points of pass on ES, 3.6 on gold and 3.1 on
+NQ, along with most of the breach rate. The operator heard this and chose 70 percent, because the larger later positions are what let
 a bad day be recovered. That is a real trade and the manual prints the price.
 
 **Read the NQ figure of 100.0 as "no failures in 50,000 paths", not as certainty.** A simulation
@@ -198,9 +233,10 @@ resolve it further.
 
 ## 4. Concurrency, in one line
 
-A second position opened beside a live one takes the pair from 2.50 stops of absorption to 1.22, and
-the chance of losing the day from about 0.1 percent to between 2.5 and 5.5 percent. A third takes it
-to 1.06 stops and about 11 percent. The full table and the correlation treatment are in
+A second position opened beside a live one takes the pair from 2.50 stops of absorption to 1.39, and
+the chance of losing the day from about a tenth of a percent to between 0.4 and 4.0 percent. A third
+takes it to 1.09 stops, and to between 4.8 and 19.2 percent. The width of each of those ranges is
+correlation, and at three positions correlation stops being a secondary effect. The full table is in
 `concurrent-positions-2026-08-08.md`.
 
 ---

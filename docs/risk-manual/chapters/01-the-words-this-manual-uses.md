@@ -173,6 +173,34 @@ does it for each vehicle, once.
 
 ---
 
+## 1.6a A warning about every fraction in this manual
+
+This has already caught one experienced reader, so it gets its own heading rather than a footnote.
+
+> **Every fraction in Part A is a fraction of a limit. None of them is ever a position size.**
+
+When chapter 6 says the opener risks **two fifths of the daily limit**, that is a quantity of money.
+It is your R. It is not two fifths of a lot, and it has no connection to any number that will appear
+on your order ticket.
+
+**The three quantities are related in one direction only, and it runs like this.**
+
+| step | what decides it | where |
+|---|---|---|
+| 1. R, in money | your account terms and this manual's rule | chapter 6 |
+| 2. the stop distance | the market, this week | chapter 4 |
+| 3. the position size | R divided by the stop distance | chapter B1 |
+
+**The rule sets the money. The market sets the stop. The size is what falls out.** So the same rule
+produces a different position size every month, on the same account, because the market's stop
+distance moves. That is not a flaw in the rule. It is the rule working.
+
+**Read a fraction as a size and the error goes the wrong way.** A reader who takes "two fifths" onto
+his ticket as a lot size is choosing a size at random and then discovering what stop it implies,
+which is the whole procedure backwards.
+
+---
+
 ## 1.7 One term this manual invents
 
 Every other word in this chapter came from the industry. One did not.

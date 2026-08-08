@@ -371,9 +371,11 @@ That is the fixed-percentage shorthand, not the rule. **Still true on Pro**, for
 > entire observed draw distribution on all three products.
 >
 > **Two things in this entry survive the supersession and both are still cited.** The identity that
-> the cap divisor is `n/M`, and the four arithmetic consequences. Neither depends on the fraction
-> chosen. The **third reason** below, that nobody simulated a moving fraction, is now false:
-> `rule_sim.py` does exactly that.
+> the cap divisor is `n/M`. It does not depend on the fraction chosen and it is still cited.
+> **CORRECTED 2026-08-08: the four arithmetic consequences do NOT survive.** All four are computed
+> over the 0.200 percent rule and all four are void. One of them reverses on safety and is restated
+> as RM-044. The **third reason** below, that nobody simulated a moving fraction, is also now false,
+> because `rule_sim.py` does exactly that.
 
 **Claim:** R is the **smaller** of remaining MLL headroom divided by thirty and **equity divided by
 five hundred**, which is 0.200 percent. On a fresh 25,000 account both give **50.00**. The cap
@@ -502,8 +504,22 @@ and states he does not think Pro carries one.
 be** blocked at payout. **Breaching a consistency rule delays a payout rather than failing an
 account.** That is why the manual can leave this open without leaving the reader exposed. Chapter 11
 section 11.6 prints all three answers. It also tells the reader that the deciding fact, which cycle
-he bought, sits on his own dashboard. **This manual contains no rule that could breach such a cap**,
-because a three-trade day at 0.200 percent cannot produce a dominant single day.
+he bought, sits on his own dashboard.
+
+**CORRECTED 2026-08-08. The reassurance at the end of this entry died with RM-027 and it reversed.**
+It read: this manual contains no rule that could breach such a cap, because a three-trade day at
+0.200 percent cannot produce a dominant single day. **Under RM-036 a single day can be the entire
+phase.** One winning opener at a 2R payoff banks 2.4 percent of the balance, which is **40 percent
+of a whole phase target**. Three winning trades in one day bank 10.46 percent, which is **174
+percent of the target**, because a win credits the day's headroom and the next position is sized
+against it.
+
+**So a reader who passes a phase in one good day has a best-day share of 100 percent**, against
+recorded thresholds of none, 35 percent and 45 percent. The v2 manual must tell him this. It is not
+an account risk, because a consistency breach delays a payout rather than closing an account, and it
+does not apply during evaluation on any reading of the three sources. It is a payout risk and it is
+now a live one. **Owed: chapter 12 (The three stages of an account) states it, and chapter B3
+carries the three thresholds.**
 
 ### RM-016
 **Claim:** The daily limit resets at 00:00 platform time, UTC+3. **Whether that tracks 17:00 ET
@@ -584,6 +600,15 @@ first, and this is it. On a Standard account the same two checks arrived at 8.8 
 **the wall is much closer on Pro**. It is also the reason RM-019 does not follow the 1000-day column
 down to 0.10 percent: at that fraction the wall arrives almost immediately.
 
+**RESCOPED 2026-08-08. Every figure above is computed over RM-027, which RM-036 superseded.** The
+wall is a real feature of both rules and it moves. Under RM-036, R near the floor is a fifth of the
+distance to it rather than a thirtieth, which is six times larger, so the reader can trade closer to
+the floor before the minimum lot stops him. On gold's July floor the wall moves from **4.800 percent
+down to 5.800 percent down**, and the floor itself sits at 6 percent. **So under the v2 rule the
+wall arrives with only two tenths of a percent of headroom left.** Read that as the reverse of a
+comfort: what stopped the v1 reader a long way above the floor barely stops the v2 reader at all.
+**Owed: the March check at the wider floor has not been recomputed under RM-036.**
+
 ### RM-029
 **Claim:** The plan requires **one profitable trading day per phase** and a fully closed trade at
 least once every **30 calendar days**. It has no other activity requirement and no time limit.
@@ -656,11 +681,11 @@ fraction of a budget is a rule stated in stop distances, and the draw distributi
 figure by about eighteen. **ES and GC carry different risks and a trader who knows one will be
 surprised by the other**, because ES is worst in the body at 1.43 stops and clean at 2.50, while
 gold is the reverse. And RM-027's 0.200 percent sat at fifteen stops, outside anything a
-1,379-trade sample ever produced, which is exactly why it was both safe and too small.
+1,185 losing trades ever produced, which is exactly why it was both safe and too small.
 
 ### RM-034
-**Claim:** Under the v2 rule, at a **60 percent win rate and a 2R payoff**, the chance of passing
-both evaluation phases is **ES 93.0, GC 93.9, NQ 96.9 percent**. The breach rate of a single phase
+**Claim:** Under the v2 rule, at a **60 percent win rate and a 2R payoff**, the model **scores**
+**ES 93.0, GC 93.9, NQ 96.9** over both evaluation phases. The breach rate of a single phase
 is 3.6, 3.1 and 1.6. At 40 percent and 1.5R the same rule scores 16.5, 17.0 and 18.4.
 **Class:** SIMULATED
 **Source:** `findings/sizing-rule-2026-08-08.md` section 2, script `findings/harness/rule_sim.py`
@@ -719,34 +744,57 @@ trade onward. This follows directly from the operator's worked example and it is
 Neither chose it, and under chapter 0's ratchet rule neither could have.
 
 ### RM-037
-**Claim:** Opening a second position beside a live one takes the pair from **2.50 stops of
-absorption to 1.22**, and the chance of losing the day from about 0.1 percent to **3.62 to 3.86
-percent**. A third takes it to **1.06 stops** and **7.90 to 9.48 percent**. Under correlation those
-figures become 3.62 to 5.49, and 10.23 to 11.81.
-**Class:** TESTED
-**Source:** `findings/concurrent-positions-2026-08-08.md`, script section 4
-**Sample:** as RM-033
-**Assumed inputs:** a 60 percent win rate, and that both positions are live together. **No horizon,
-no payoff, no career.** The payoff is irrelevant here because a target does not change a trough
-**Notes:** **The second position costs about thirty times the first, not thirty percent more.** The
-third carries under a third of the opener's size and still roughly doubles the chance of losing the
-day, because what a small third position removes is the last of the absorption rather than a share
-of the money.
+> **CORRECTED 2026-08-08, twice, and every figure in the first version is void.** The sizes were
+> computed without RM-036's floor clause. The correlated arm shared only the percentile and not the
+> win-or-loss outcome, which understated it by more than half at three positions. **The class was
+> also wrong.** It read `TESTED`, which the register reserves for a measurement, and this entry
+> assumes a win rate and a joint structure.
 
-**A consistency check that passes.** Row one reads 0.13 percent for gold here and RM-033 reads 0.40
+**Claim:** Opening a second position beside a live one takes the pair from **2.50 stops of
+absorption to 1.39**, and the chance of losing the day from about **0.14 percent** to **0.42 to 1.74
+percent** when the two draw independently. A third takes it to **1.09 stops** and **4.79 to 6.21
+percent**. When every position shares one percentile and one outcome, those figures become **2.52 to
+4.01** and **16.19 to 19.24 percent**.
+**Class:** SIMULATED
+**Source:** `findings/concurrent-positions-2026-08-08.md`, script sections 4a and 4b
+**Sample:** as RM-033
+**Assumed inputs:** a 60 percent win rate, that the positions are live together, and the joint
+structure itself, which is bounded rather than measured. **No horizon, no payoff, no career.** The
+payoff is irrelevant here, because a target does not change a trough
+**Notes:** **The second position costs between seven and twenty-five times the first.** The third
+carries under half the opener's size and still multiplies the chance of losing the day by between
+four and six, because what a small third position removes is the last of the absorption rather than
+a share of the money.
+
+**The three products do not keep one ranking across the rows.** ES is the worst at two positions.
+Gold is the worst at three, and on the correlated reading ES becomes the **best** of the three. ES
+has the fattest body in its draw distribution and gold has the fattest tail, and adding positions
+moves the deciding region from the body toward the tail. **Do not carry RM-033's ranking into this
+entry.**
+
+**Two consistency checks that pass.** Row one reads 0.14 percent for gold here and RM-033 reads 0.40
 for the same position. Forty percent of trades lose at this win rate, and 0.40 times 0.40 is 0.16.
-The two agree inside sampling error.
+The bottom row reads 19.24 for gold under correlation, RM-033 reads 47.54 at the same 1.09 stops,
+and 0.40 times 47.54 is 19.02. Both agree inside sampling error.
 
 ### RM-038
-**Claim:** Correlation between two open positions adds **1.5 to 2.5 points** to the chance of losing
-the day. It is much smaller than the cost of opening the second position at all.
-**Class:** TESTED
-**Source:** as RM-037, the ind and cor columns
+> **CORRECTED 2026-08-08 and the direction of the finding reversed.** The first version shared the
+> percentile between positions but drew a fresh win-or-loss outcome for each, so a set described as
+> correlated could hold one winner and one loser. The outcome is the dominant term, because the
+> losing distribution is far fatter than the winning one. The class was also wrong, for the reason
+> given in RM-037.
+
+**Claim:** Correlation is a **secondary effect at two open positions and the main effect at three**.
+At two it adds about two points, which roughly triples the independent figure. At three it adds
+**10.2 points on ES, 12.4 on NQ and 13.0 on gold**, and it takes gold from about one day in sixteen
+to about one day in five.
+**Class:** SIMULATED
+**Source:** as RM-037, the ind and same columns
 **Notes:** **A trader who avoids concurrency only when the two products are related has solved the
-smaller half of the problem.** ES against NQ is the worst case, because the trader manual measured
-them resolving the same way about 80 percent of the time, which is C-094's territory. Gold against
-an index is closer to the independent column. **Neither column is safe** and the difference between
-them is not where the risk lives.
+smaller half of the problem at two positions and most of it at three.** ES against NQ is the worst
+case, because the trader manual measured them resolving the same way about 80 percent of the time,
+which is C-094's territory. Gold against an index sits nearer the independent column. **Neither
+column is safe**, and the two columns bound the truth rather than describe it.
 
 ### RM-039
 **Claim:** An open position reserves at its **stop**, which is 1.0 stops. The account breaches on
@@ -759,9 +807,14 @@ tail of the three at 1.697, not gold.**
 committed draw files, because RM-002 reports overshoot past the stop and this entry needs the total
 draw, which is one plus the overshoot
 **Notes:** **This entry exists so that a decision is visible rather than buried.** The
-recommendation was to reserve at 1.5 stops, which would take the second position from 0.420 of the
-limit to 0.267 and the pair's absorption from 1.22 stops back to 1.87. **The operator heard it and
-ruled otherwise.** His reasoning is that once a position is open the full stop is already accepted,
+recommendation was to reserve at 1.5 stops. **The pricing of that recommendation was wrong and is
+corrected here.** A 1.5-stop reserve costs the opener 0.600 of the limit on its own, leaving 0.400.
+Seventy percent of that is a risk of 0.280, but a 0.280 risk reserves 0.420, which is more than the
+0.400 left, so the second position is capped by the reserve at **0.267** and there is **no third
+position at all**. The pair then absorbs **1.50 stops**, not the 1.87 first published, against the
+1.39 the rule gives it. So the alternative buys less than was claimed and it also forbids a third
+concurrent position, which RM-036 does not. **The operator heard the recommendation and ruled
+otherwise.** His reasoning is that once a position is open the full stop is already accepted,
 so reserving more is pretending to a control he has given up.
 
 **The disagreement is real and it is measured, not rhetorical.** The firm reads equity including
@@ -770,7 +823,7 @@ ruling, priced. Chapter 8 of the manual prints it.
 
 ### RM-040
 **Claim:** Two positions absorb as many stops as the opener does when they **together** risk two
-fifths of the limit, so **a fifth each**. Three do it at a fifteenth each. The opener's 2.50 stops
+fifths of the limit, so **a fifth each**. Three do it at **two fifteenths each**. The opener's 2.50 stops
 is a property of total open exposure, not of the opener, and it survives splitting.
 **Class:** ARITHMETIC
 **Source:** `findings/concurrent-positions-2026-08-08.md`
@@ -837,6 +890,31 @@ measured the first quantity, so that comparison would put a number on a reasoned
 chapter 0 forbids. Section 3.3 states the direction only, and the direction is certain: **every
 measured figure in this manual is optimistic for a contract for difference, by an unknown amount.**
 
+### RM-044
+**Claim:** Under RM-036 the account still cannot reach the floor by losing, because each position
+takes a fixed share of what is left and the drawdown decays geometrically. **The margin it leaves is
+no longer a protection.** Fourteen consecutive maximally bad days end at **13 cents above the
+floor**, at 5.999 percent down against a floor at 6 percent. The same fourteen days under RM-027
+ended **343 dollars above it**, at 4.63 percent down.
+**Class:** ARITHMETIC
+**Source:** the three clauses of RM-036, applied day by day at D = 3 percent and M = 6 percent on a
+25,000 balance. Checkable with a calculator, and the v1 figure is quoted from RM-027 as recorded
+**Notes:** **This entry exists because RM-027's second consequence read as a safety property and it
+does not survive as one.** Both rules decay rather than breach, so the headline sentence is
+unchanged. What changed is the size of what the decay preserves. Thirteen cents is at the floor in
+every sense except the arithmetic one, and RM-028 says the minimum lot has already stopped the
+reader two tenths of a percent earlier.
+
+**The three days that matter are the first three.** The v2 account is 2.748 percent down after one
+maximally bad day, 4.335 after two and 5.148 after three. RM-042 is the general form of the same
+fact. **The fourteen-day figure is a limit calculation, not a scenario**, and no reader should treat
+surviving to day fourteen as a plan.
+
+**The other three consequences of RM-027 are void and are not restated.** The two-form day and the
+15-stop single trade are properties of the 0.200 percent rule, and RM-033 replaces the second of
+them directly. The withdrawal consequence is void because RM-036 does not read equity through a cap,
+and RM-031's answer to it stands on its own.
+
 ---
 
 ## Imported from the trader manual
@@ -870,6 +948,11 @@ Referenced, never restated. Read them in `../trader-manual/claims-register.md`.
 | **The rng is shared across tables in `sizing_sim.py`**, so adding a risk row moves later figures by about 0.3 points | reproducibility of RM-004 to RM-006 and RM-019 only | **CLOSED for v2.** `rule_sim.py` seeds every cell from its own coordinates, so RM-033 to RM-040 do not carry it. `sizing_sim.py` still does and stays as the v1 record |
 | **Nothing measures the win rate or the payoff on this system.** It is the largest limit on RM-034 and RM-035 by a wide margin | how much weight chapter 6 may put on its own grid | operator, from live results |
 | **Overnight excursion and the contract-for-difference spread are still unmeasured**, and Part B trades contracts for difference | RM-033 and RM-037 transfer to the real vehicle only by the argument in chapter 3 | research |
+| **May a simulated result retire an argument FOR a smaller size?** RM-035 dissolves v1's case for 0.200 percent, and RM-034 says the grid may never argue larger. Chapter 0's ratchet rule probably admits it, and the register still prints the old wording | how RM-034 and RM-035 may be cited in chapter 6 | **operator ruling owed** |
+| **`gc_win.csv` and `nq_win.csv` carry negative draws**, at a minimum of -0.3276 and -0.0175, meaning the recorded trough sat above the entry. Harmless, because a negative draw cannot breach, but RM-001 does not mention it | nothing. A disclosure gap in RM-001 | research |
+| **The harness credits closed winners into the day's headroom** and the stated rule does not say it does. Measured: no published figure moves, because the floor clause absorbs it | nothing today. It would bind if the floor clause were relaxed | **CLOSED 2026-08-08** as measured and immaterial |
+| **RM-028's March check has not been recomputed** under RM-036. Only the July floor was repriced, from 4.800 to 5.800 percent down | the wider-floor half of RM-028 | research |
+| **RM-015 reversed.** Under RM-036 a single winning day can bank 174 percent of a phase target, so the manual now does contain a rule that could breach a payout consistency cap | chapter 12 and chapter B3 | writing |
 | ~~Confirm whether a withdrawal lowers the static MLL floor~~ **CLOSED 2026-08-07** by RM-031 | | operator |
 | ~~Confirm the plan is 2-Step Standard and not Zero~~ **CLOSED 2026-08-07.** It is 2-Step Pro, per RM-013 | | operator |
 | ~~Ask whether the plan has a minimum trading day count or an inactivity rule~~ **CLOSED 2026-08-07** by RM-029 | | operator |

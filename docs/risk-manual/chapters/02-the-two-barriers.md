@@ -188,10 +188,21 @@ too small to reach a profit target in any reasonable time, which is a way of fai
 
 **Three things carry the risk instead of a small daily budget**, and each has its own chapter.
 
-The first is that no position may ever risk more than **a fifth of the distance to the floor**. That
-term does nothing at all while the account is healthy. Past the crossover it becomes the binding
-constraint, and it is what stops a fully permitted day from being a fatal one. **It is in the rule
-precisely because of this chapter.**
+The first is that no position may ever risk more than **a fifth of the distance to the floor**.
+
+**That term is not a remote backstop and it does not wait for a drawdown. It binds on the second
+trade of your very first day, and the reason is another identity of the doubling shape.** At the
+starting balance, a fifth of the distance to the floor and two fifths of the daily limit are **the
+same number**. Put `M = 2D` into both and they collapse onto each other exactly. So the floor term
+arrives already touching the opener, and from the second trade of day one it is the clause that
+decides your size.
+
+That was not obvious, and it was found by measurement rather than by reading the rule. It is worth
+knowing because it means the rule is more conservative than it looks. The second trade of a losing
+day comes out **smaller** than the first, not larger, and it is the floor term that does it.
+
+**So this chapter is not describing a distant hazard. It is describing the clause you will meet
+tomorrow.**
 
 The second is that position size decays within the day, so the third trade of a losing day is much
 smaller than the first. Chapter 7 sets that out.

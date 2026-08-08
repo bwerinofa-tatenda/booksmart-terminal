@@ -1,11 +1,18 @@
 # What a second and a third open position cost
 
-**Date:** 2026-08-08. **Script:** `harness/rule_sim.py`, section 4. **Claims:** RM-037 to RM-040.
+**Date:** 2026-08-08. **Script:** `harness/rule_sim.py`, sections 4a and 4b. **Claims:** RM-037 to
+RM-040.
+
+> **Revised the same day, after review.** Two corrections. The position sizes were computed without
+> the rule's floor clause, which the operator then ruled binds. The correlated arm shared only the
+> percentile and not the win-or-loss outcome, which understated it by more than half at three
+> positions. Every figure in this document is new. The superseded table is kept below as the
+> control.
 
 The companion document `sizing-rule-2026-08-08.md` scores the rule when the trader closes one
 position before opening the next. This one prices the case where he does not.
 
-**No career is modelled here.** Section 4 samples the measured draw distributions directly and asks
+**No career is modelled here.** The harness samples the measured draw distributions directly and asks
 one question: what fraction of days end with the daily limit gone. There is no horizon, no
 compounding and no evaluation. The only assumed input is the win rate, and it is assumed only
 because a win and a loss draw from different distributions.
@@ -19,9 +26,17 @@ The operator's rule reserves an open position **at its stop**.
 > Headroom left today is the daily loss limit, minus every closed loss at its real size, minus every
 > open position **at its stop**.
 
-So the first position takes two fifths of the limit. A second opened beside it takes 70 percent of
-what is left, which is 0.420 of the limit. A third takes 0.126. The three together reserve 0.946 of
-the limit, and the rule is arithmetically consistent: it never reserves more than the limit allows.
+**A third clause decides two of the three sizes, and it was nearly missed.** No position may risk
+more than a fifth of the distance to the floor. At the starting balance that fifth and the opener
+are the same number, because the plan sets the maximum limit at exactly twice the daily one, so the
+floor clause is already touching the opener before anything is open. The operator ruled on
+2026-08-08 that all three clauses bind, and that the distance to the floor is measured after the
+open position is reserved at its stop.
+
+So the first position takes two fifths of the limit. A second opened beside it is held to 0.320 by
+the floor clause rather than to the 0.420 the 70 percent clause alone would allow. A third takes
+0.196. The three together reserve 0.916 of the limit, and the rule never reserves more than the
+limit allows.
 
 **The consistency is the problem.** The reserve is what the position costs *if it stops out*. The
 account closes on something larger.
@@ -32,45 +47,59 @@ account closes on something larger.
 
 Chance that a single day ends with the daily limit gone, at a 60 percent win rate.
 
-| positions open | sizes, times the limit | stops of absorption | ES ind | ES cor | GC ind | GC cor | NQ ind | NQ cor |
+| positions open | sizes, times the limit | stops of absorption | ES ind | ES same | GC ind | GC same | NQ ind | NQ same |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 0.400 | 2.50 | 0.00% | 0.00% | 0.13% | 0.17% | 0.00% | 0.00% |
-| 2 | 0.400, 0.420 | 1.22 | 3.86% | 5.49% | 3.62% | 5.33% | 2.46% | 3.62% |
-| 3 | 0.400, 0.420, 0.126 | 1.06 | 8.82% | 11.00% | 9.48% | 11.81% | 7.90% | 10.23% |
+| 1 | 0.400 | 2.50 | 0.00% | 0.00% | 0.14% | 0.14% | 0.00% | 0.00% |
+| 2 | 0.400, 0.320 | 1.39 | 1.74% | 4.01% | 1.02% | 3.15% | 0.42% | 2.52% |
+| 3 | 0.400, 0.320, 0.196 | 1.09 | 6.02% | 16.19% | 6.21% | 19.24% | 4.79% | 17.21% |
 
-**ind** lets each position draw its own percentile. **cor** forces every position in the set to take
-the same percentile, which is what two trades in one product look like, and what ES and NQ look like
-on most days.
+**ind** lets each position draw independently. **same** forces every position in the set to take the
+same percentile **and** the same outcome, win or lose. That is what two trades in one product look
+like, and what ES and NQ approach on most days.
 
-**A consistency check that passes.** Row 1 for gold reads 0.13 percent here and section 1 of the
-companion document reads 0.40 percent for the same position. They agree. Section 1 counts losing
-trades only, and at a 60 percent win rate a losing trade happens on 40 percent of trades. Forty
-percent of 0.40 is 0.16, which is the two figures inside their sampling error.
+**Why the outcome has to be shared and not only the percentile.** An earlier version of this table
+shared the percentile alone and drew a fresh win-or-loss coin for each position, so a set described
+as correlated could hold one winner and one loser. The outcome is the dominant term, because the
+losing distribution is far fatter than the winning one, and that version understated the correlated
+case by more than half at three positions. The figures above are the corrected ones.
+
+**Two consistency checks that pass.** Row 1 for gold reads 0.14 percent here, and section 1 of the
+companion document reads 0.40 percent for the same position. They agree, because section 1 counts
+losing trades only and at a 60 percent win rate a losing trade happens on 40 percent of trades.
+Forty percent of 0.40 is 0.16. The same arithmetic works on the bottom row: section 1 reads 47.54
+percent of losing gold trades at 1.09 stops, forty percent of that is 19.02, and the measured figure
+in the same column is 19.24.
 
 ---
 
 ## Four readings
 
-**The second position costs about thirty times more than the first.** Not thirty percent more.
-Thirty times. Gold moves from 0.13 to 3.62 and ES from nothing measurable to 3.86. The reason is
-visible in the stops column: the pair absorbs 1.22 stops where the opener alone absorbed 2.50, and
-section 1 of the companion document shows how fast the draw distribution fills up in that range.
+**The second position costs between seven and twenty-five times more than the first.** Gold moves
+from 0.14 to 1.02 on the independent reading and to 3.15 on the correlated one. ES moves from
+nothing measurable to 1.74 and 4.01. The reason is visible in the stops column: the pair absorbs
+1.39 stops where the opener alone absorbed 2.50, and section 1 of the companion document shows how
+fast the draw distribution fills up in that range.
 
-**The third position is small and it is not cheap.** It carries 0.126 of the limit, which is under a
-third of the opener. It still roughly doubles the chance of losing the day, from about 4 percent to
-about 9. A position that looks negligible on the size line is not negligible on the barrier, because
-what it removes is the last of the absorption rather than a share of the money.
+**The third position is small and it is not cheap.** It carries 0.196 of the limit, which is under
+half the opener. It still multiplies the chance of losing the day by between four and six. A
+position that looks small on the size line is not small on the barrier, because what it removes is
+the last of the absorption rather than a share of the money.
 
-**Correlation adds one and a half to two and a half points and it is not the main effect.** Compare
-the ind and cor columns on any row. The penalty is real, and it is much smaller than the penalty for
-opening the position at all. **A trader who avoids concurrency only when the two products are
-related has solved the smaller half of the problem.** ES and NQ together are the worst case, because
-the trader manual measured them resolving the same way about 80 percent of the time. Gold against an
-index is closer to the ind column. Neither is safe.
+**Correlation is a secondary effect at two positions and the main effect at three.** At two
+positions it adds about two points, which roughly triples the independent figure. At three it adds
+ten points on ES, twelve on NQ and thirteen on gold, and it takes gold from about one day in sixteen
+to about one day in five. **So a trader who avoids concurrency only when the two products are
+related has solved the smaller half of the problem at two positions and most of it at three.** ES
+and NQ together are the worst case, because the trader manual measured them resolving the same way
+about 80 percent of the time. Gold against an index sits nearer the independent column. Neither is
+safe.
 
-**The three products rank the same way they do everywhere else.** NQ is best, ES and GC are close
-behind, and the spread is about one and a half points. Nothing here changes the ranking that section
-1 of the companion document established.
+**The three products do not keep one ranking, and this is the row where the usual order breaks.** NQ
+is the safest product at two positions and ES is the worst. At three positions gold becomes the
+worst on both readings, and on the correlated reading ES becomes the **best** of the three. Do not
+carry the ranking from section 1 of the companion document into this table. The reason for the swap
+is that ES has the fattest body in its draw distribution and gold has the fattest tail, and adding
+positions moves the deciding region from the body toward the tail.
 
 ---
 
@@ -94,10 +123,35 @@ reserve rule actually operates ES is the product that overruns it furthest.
 **The table above is what that costs.** It is not an argument against the ruling. It is the price of
 it, priced.
 
-**What a trough-sized reserve would have done.** Reserving each open position at 1.5 stops instead
-of 1.0 would take the second position from 0.420 of the limit down to 0.267, and the pair's
-absorption from 1.22 stops back to 1.87. That was the recommendation. The operator heard it and
-chose otherwise, and this document exists so that the choice is visible rather than buried.
+**What a trough-sized reserve would have done, repriced.** Reserving each open position at 1.5
+stops rather than at 1.0 costs the opener 0.600 of the limit on its own, which leaves 0.400. Seventy
+percent of that is a risk of 0.280, but a 0.280 risk reserves 0.420, which is more than the 0.400
+left. So the second position is capped by the reserve itself at 0.267, and there is no third
+position at all. The pair then absorbs 1.50 stops rather than the 1.39 the rule gives it.
+
+**That is a smaller gain than the 1.87 this document first published, and the 1.87 does not
+reproduce.** The correction matters in both directions. The alternative buys less than was claimed,
+and it also forbids a third concurrent position outright, which the rule does not. The operator
+heard the recommendation and chose otherwise. This document exists so that the choice is visible
+rather than buried.
+
+---
+
+## The reading this table replaced
+
+The operator's own worked example sized the second position at 0.420 and the third at 0.126, which
+is the rule with the floor clause left out. That reading was published here on 2026-08-08 and it is
+superseded. It is kept below because it is the control: it shows what the floor clause is worth.
+
+| positions open | sizes, times the limit | stops | ES ind | ES same | GC ind | GC same | NQ ind | NQ same |
+|---|---|---|---|---|---|---|---|---|
+| 2 | 0.400, 0.420 | 1.22 | 3.85% | 6.50% | 3.68% | 8.33% | 2.61% | 5.70% |
+| 3 | 0.400, 0.420, 0.126 | 1.06 | 8.86% | 21.31% | 9.23% | 25.47% | 7.71% | 23.64% |
+
+**The floor clause roughly halves the chance of losing the day at two positions and takes about a
+quarter off it at three.** On gold at two positions it moves 3.68 to 1.02 on the independent reading
+and 8.33 to 3.15 on the correlated one. That is the largest single safety gain anywhere in either
+document, and it comes from a clause that costs 0.100 of the limit on the second trade.
 
 ---
 
@@ -106,7 +160,7 @@ chose otherwise, and this document exists so that the choice is visible rather t
 This is arithmetic, not a rule, and it is here because it falls straight out of the table.
 
 Two positions absorb as many stops as the opener does when they **together** risk two fifths of the
-limit, which means **each of them risks a fifth**. Three positions do it at a fifteenth each. The
+limit, which means **each of them risks a fifth**. Three positions do it at **two fifteenths** each. The
 opener's 2.50 stops is not a property of the opener. It is a property of the total open exposure,
 and it survives splitting.
 
@@ -123,12 +177,13 @@ would have been, so that he can see which one he is following.
 should construct that comparison from the two documents.** The companion document reports a breach
 rate over a whole evaluation phase, which is many days. This one reports the chance of losing one
 day. Those are different units and different events, because losing a day is not breaching an
-account. Putting the 3.1 percent from one beside the 5.33 percent from the other would be a
-mistake.
+account. Putting the 3.1 percent from one beside the 3.15 percent from the other would be a
+mistake, and the fact that those two numbers are almost equal is a coincidence rather than a
+finding.
 
 **What can be said, and it is qualitative.** Sequential trades under the rule give the second one
-1.43 stops of absorption against what is left, and the concurrent pair gives 1.22 against the whole
-limit. That gap is small. The real difference is not in the arithmetic at all. It is that a
+1.88 stops of absorption against what is left, and the concurrent pair gives 1.39 against the whole
+limit. That gap is real but modest. The real difference is not in the arithmetic at all. It is that a
 sequential second trade is only taken after the first has resolved, so the trader knows something
 before he commits, and the concurrent second trade commits before he knows anything.
 
@@ -146,8 +201,9 @@ before he commits, and the concurrent second trade commits before he knows anyth
   the second one after the first is already in profit is in a better position than this table shows.
   Nobody measured how much better.
 - **The trough of two live positions is added.** Adding two troughs assumes both reach their worst
-  point together, which the cor column makes explicit and the ind column partially relaxes. The
-  truth is between them, and closer to cor on ES against NQ.
+  point together, which the same column makes explicit and the ind column relaxes completely. The
+  truth is between the two columns and never outside them, and it sits closer to the same column on
+  ES against NQ.
 - **The draws are futures and regular hours only.** As in the companion document.
 - **No costs, and no financing.** On a contract for difference held across a session boundary, the
   financing debits the same equity that breaches.

@@ -22,11 +22,24 @@ THE RULE, as ruled by the operator on 2026-08-08:
 
     three trades a day, taken not lost
 
-The divisor under the daily limit is how many stop distances the position can
-travel against you before the day is gone.  The opener carries 2.50 of them.
-Every position after it carries 1/0.70, which is 1.43.  That quantity is called
-STOPS OF ABSORPTION throughout the manual and it is what section 1 below
-measures directly.
+THE THIRD CLAUSE BINDS FROM TRADE TWO OF DAY ONE, and this was not obvious.
+At a fresh account the floor cap and the opener are the SAME NUMBER by identity:
+the cap is M*B/5, the opener is 0.4*D*B, and M = 2D makes them equal.  So on any
+doubling plan the floor clause is live from the very first day.  The operator's
+own worked example gave 0.420 on trade two, which is legal only above 1.0162 x
+the initial balance.  RULED 2026-08-08: the three clauses are the rule and the
+worked example was rough.  The distance to the floor is measured AFTER reserving
+an open position at its stop, the same treatment headroom already gives it.
+
+STOPS OF ABSORPTION is how many stop distances a position travels before the
+budget it draws on is gone.  A DIFFERENT CLAUSE BINDS ON EACH TRADE, so there is
+no single figure for "every trade after the opener":
+
+    trade 1   the opener clause binds       2.500 stops
+    trade 2   the FLOOR clause binds        1.875 stops
+    trade 3   the 70 percent clause binds   1.429 stops
+
+Section 1 measures each of those divisors directly against the real draws.
 
 WHAT IS MEASURED AND WHAT IS ASSUMED.  The draw distributions are measured, on
 1,379 gold trades and about 400 each on ES and NQ.  The win rate and the payoff
@@ -72,14 +85,51 @@ def load(product):
     return lo, wi
 
 
-def trough(rng, loss, win, wr, n, shared_u=None):
+def trough(rng, loss, win, wr, n, shared=None):
     """Sample the equity trough of one position, in units of its stop.
 
-    shared_u forces every position in a set to take the SAME percentile, which
-    is what two trades in one product, or in ES and NQ together, look like.
+    shared is None for independent positions.  Pass the (u, w) pair returned by
+    shared_draw() to force every position in a set onto the SAME percentile AND
+    the SAME win-or-loss outcome, which is what two trades in one product look
+    like, and what ES against NQ approaches.
+
+    CORRECTED 2026-08-08.  The first version shared only the percentile and drew
+    a fresh outcome coin per position, so a "correlated" pair could hold one
+    winner and one loser.  The OUTCOME is the dominant term, because the loser
+    distribution is far fatter than the winner one, so that version understated
+    the correlated case by more than half at three positions.
     """
-    u = rng.random(n) if shared_u is None else shared_u
-    return np.where(rng.random(n) < wr, np.quantile(win, u), np.quantile(loss, u))
+    if shared is None:
+        u, w = rng.random(n), rng.random(n) < wr
+    else:
+        u, w = shared
+    return np.where(w, np.quantile(win, u), np.quantile(loss, u))
+
+
+def shared_draw(rng, wr, n):
+    """One percentile and one outcome, to be reused by every position in a set."""
+    return rng.random(n), rng.random(n) < wr
+
+
+def sizes_under(reading, eq=1.0, day_start=1.0):
+    """The size of each of three positions opened one beside the other.
+
+    reading='rule'     applies all three clauses, so the floor clause binds.
+    reading='headroom' applies the first two only, which is the operator's own
+                       worked example.  The two disagree below 1.0162 x the
+                       initial balance and section 4 reports both.
+    """
+    floor, out, spent = 1.0 - MLL, [], 0.0
+    for t in range(3):
+        unit = FRAC * (DLL * day_start - spent)
+        if t == 0:
+            unit = min(unit, OPENER * DLL * day_start)
+        if reading == "rule":
+            unit = min(unit, (eq - floor) / FLOORDIV)
+        out.append(unit / (DLL * day_start))
+        spent += unit
+        eq -= unit
+    return out
 
 
 # ---------------------------------------------------------------- section 1
@@ -91,11 +141,17 @@ def absorption_table():
     below N stops and ends the day on any draw above it.  This is the marginal
     measurement, so it needs no simulation and no assumed win rate.
     """
+    # A DIFFERENT CLAUSE BINDS ON EACH TRADE, which is why there is no single
+    # figure for "every trade after the opener".  At a fresh account:
+    #   trade 1  the opener clause binds        2.500 stops
+    #   trade 2  the FLOOR clause binds         1.875 stops
+    #   trade 3  the 70 percent clause binds    1.429 stops
     divisors = [(15.00, "v1, a flat 0.20 percent"),
-                (2.50, "the opener under the rule"),
-                (2.00, "a 50 percent decay"),
-                (1.43, "the rule, every trade after the opener"),
-                (1.06, "three positions open at once")]
+                (2.50, "trade one, the opener clause"),
+                (2.00, "a 50 percent decay, for comparison"),
+                (1.875, "trade two, the FLOOR clause binding"),
+                (1.43, "trade three, the 70 percent clause"),
+                (1.09, "three positions open at once")]
     print("\n1. STOPS OF ABSORPTION: percent of LOSING trades that end the day")
     print(f"{'stops':>7}  {'what carries it':<40} " + "".join(f"{p:>7}" for p in PRODUCTS))
     for d, label in divisors:
@@ -200,29 +256,73 @@ def concurrency():
     An open position reserves at its STOP, on the operator's ruling: once the
     position is open the full stop is already accepted.  The account, however,
     breaches on the trough, which is what this section measures.
+
+    Reported under BOTH readings of the rule, because they disagree.  At a fresh
+    account the floor clause and the opener are the same number by identity, so
+    the floor clause binds from the second position onward.  Which reading the
+    manual states is the operator's to rule.
     """
-    r = [OPENER]                                   # 0.400 of the daily limit
-    while len(r) < 3:
-        r.append(FRAC * (1.0 - sum(r)))            # 0.420, then 0.126
-    print("\n4. WHAT A SECOND AND A THIRD OPEN POSITION COST")
-    print(f"   chance the DAY ends, at {WR_REF:.0%} win rate")
-    print(f"  {'positions open':<16}{'sizes, x the limit':<26}{'stops':>6}"
-          + "".join(f"{p + ' ind':>9}{p + ' cor':>9}" for p in PRODUCTS))
-    for k in (1, 2, 3):
-        sizes = r[:k]
-        stops = 1.0 / sum(sizes)
-        cells = []
-        for p in PRODUCTS:
-            lo, wi = load(p)
-            rng = np.random.default_rng(SEED)
-            for corr in (False, True):
-                u = rng.random(NPATH) if corr else None
-                total = sum(s * trough(rng, lo, wi, WR_REF, NPATH, u) for s in sizes)
-                cells.append(f"{100 * (total > 1.0).mean():8.2f}%")
-        shown = ", ".join(f"{s:.3f}" for s in sizes)
-        print(f"  {k:<16}{shown:<26}{stops:6.2f}" + "".join(cells))
-    print("  ind = the positions draw independently."
-          " cor = both take the same percentile.")
+    for reading in ("rule", "headroom"):
+        r = sizes_under(reading)
+        print(f"\n4{'ab'[reading == 'headroom']}. A SECOND AND A THIRD OPEN "
+              f"POSITION, reading = {reading}")
+        print(f"    chance the DAY ends, at {WR_REF:.0%} win rate, "
+              f"at a FRESH account")
+        print(f"  {'open':<6}{'sizes, x the limit':<26}{'stops':>6}"
+              + "".join(f"{p + ' ind':>10}{p + ' same':>10}" for p in PRODUCTS))
+        for k in (1, 2, 3):
+            sizes, cells = r[:k], []
+            for p in PRODUCTS:
+                lo, wi = load(p)
+                for corr in (False, True):
+                    # seeded from the cell's own coordinates, as section 2 is
+                    rng = np.random.default_rng(
+                        [SEED, PRODUCTS.index(p), k, int(corr),
+                         int(reading == "rule")])
+                    sh = shared_draw(rng, WR_REF, NPATH) if corr else None
+                    tot = sum(s * trough(rng, lo, wi, WR_REF, NPATH, sh)
+                              for s in sizes)
+                    cells.append(f"{100 * (tot > 1.0).mean():9.2f}%")
+            shown = ", ".join(f"{s:.3f}" for s in sizes)
+            print(f"  {k:<6}{shown:<26}{1.0 / sum(sizes):6.2f}" + "".join(cells))
+    print("\n  ind  = the positions draw independently. The optimistic bound.")
+    print("  same = every position takes the same percentile AND the same"
+          " win-or-loss outcome.")
+    print("         Two trades in one product. ES against NQ approaches it.")
+    print("  The truth is BETWEEN these two, not outside them.")
+
+
+def day_trace():
+    """The three clauses disagree, and this is where you can see it.
+
+    At a FRESH account the floor clause and the opener are the same number by
+    identity: the cap is M*B/5 and the opener is 0.4*D*B, and M = 2D makes them
+    equal.  So on any doubling plan the floor clause binds from the SECOND
+    position of the very first day, and the operator's worked example, which
+    gives 0.420 on trade two, is legal only above 1.0162 x the initial balance.
+    """
+    print("\n0. ONE LOSING DAY AT A FRESH ACCOUNT, all three clauses applied")
+    print(f"   floor cap at the initial balance = {MLL / FLOORDIV:.5f}"
+          f"   opener = {OPENER * DLL:.5f}   equal by identity when M = 2D")
+    print(f"  {'t':>2}{'budget':>9}{'0.7*bud':>9}{'floor cap':>10}"
+          f"{'opener':>9}{'UNIT':>9}{'x limit':>9}")
+    eq, day_start, floor, spent = 1.0, 1.0, 1.0 - MLL, 0.0
+    for t in range(MAXTRADES):
+        budget = DLL * day_start - spent
+        unit = FRAC * budget
+        cap = OPENER * DLL * day_start
+        if t == 0:
+            unit = min(unit, cap)
+        fc = (eq - floor) / FLOORDIV
+        unit = min(unit, fc)
+        print(f"  {t:>2}{budget:>9.5f}{FRAC * budget:>9.5f}{fc:>10.5f}"
+              f"{cap:>9.5f}{unit:>9.5f}{unit / (DLL * day_start):>9.4f}")
+        eq -= unit
+        spent += unit
+    print(f"   three-loss day = {100 * spent / (DLL * day_start):.2f} percent"
+          f" of the daily limit")
+    print(f"   the same day WITHOUT the floor clause = "
+          f"{100 * sum(sizes_under('headroom')):.2f} percent")
 
 
 if __name__ == "__main__":
@@ -230,6 +330,7 @@ if __name__ == "__main__":
           f"then {FRAC:.0%} of what is left, floor term 1/{FLOORDIV:.0f}")
     print(f"plan: DLL {DLL:.0%}, MLL {MLL:.0%}, targets {T1:.0%} and {T2:.0%}. "
           f"{MAXTRADES} trades a day, {NPATH} paths, {MAXDAYS}-day horizon")
+    day_trace()
     absorption_table()
     grid()
     controls()
