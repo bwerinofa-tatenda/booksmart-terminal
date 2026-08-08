@@ -62,10 +62,10 @@ trade you won. Your profit and loss statement will show the win. It will never s
 you came.
 
 **This is measured rather than argued.** On trades that reached their target, price first went
-against the trader by a median of about a quarter of the stop distance, about one winner in fourteen
-went past four fifths of the way to the stop before turning, and one in twenty went past
-seven eighths of the way. That holds on all three products this
-manual measures, which are gold, the S&P index and the Nasdaq index. On trades that hit the stop,
+against the trader by a median of about a quarter of the stop distance. About one winner in fourteen
+went past four fifths of the way to the stop before turning, and one in twenty went past seven
+eighths of the way. That holds on all three products this manual measures, which are gold, the S&P
+index and the Nasdaq index. On trades that hit the stop,
 price traded **past** it, by a small amount at the median and by several times the stop distance in
 the worst case observed. Chapter 4 (The stop is a measurement) gives the figures properly, with
 their samples and their limits.
@@ -125,7 +125,7 @@ in total, spread over as many days as you like, and you have arrived at the bala
 own limit becomes lethal.
 
 **Check that the doubling shape is doing the work rather than a coincidence.** Take a plan whose
-maximum limit is not twice its daily limit and the identity fails immediately. That is the control,
+maximum limit is not twice its daily limit, and the identity fails immediately. That is the control,
 and it is the reason this is a real result and not a pattern noticed in one example.
 
 **Most of this industry uses the doubling shape.** If yours does, the sentence in the box is one of

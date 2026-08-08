@@ -46,10 +46,10 @@ large it is, how reliable it is, or how long a bad run inside it can last. You w
 trading, and finding it out takes time.
 
 **So here is the job, stated once.** This manual exists to keep the account alive long enough for
-the advantage to show itself. That is all it does and it is not a small thing. Risk management
-applied to a method that loses money only makes it lose money more slowly. Applied to a method that
-wins, it is the difference between still being here when the winning arrives and having been closed
-out three weeks before.
+the advantage to show itself. That is all it does and it is not a small thing. Risk management,
+applied to a method that loses money, only makes it lose money more slowly. Applied to a method
+that wins, it is the difference between still being here when the winning arrives and having been
+closed out three weeks before.
 
 The register holds the advantage as a claim in the operator's name, so that you can weigh it knowing
 exactly what it rests on. **It carries no number, here or anywhere in this manual.** A reader three

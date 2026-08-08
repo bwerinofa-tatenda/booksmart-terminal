@@ -15,9 +15,9 @@ has a different one, and nobody ever put the two side by side.
 
 ## 1.1 The first pair: balance and equity
 
-**Balance** is what your account is worth counting only the trades you have closed.
+**Balance** is what your account is worth, counting only the trades you have closed.
 
-**Equity** is what your account is worth counting everything, including the trades that are still
+**Equity** is what your account is worth, counting everything, including the trades that are still
 open. If you closed every position right now at the current price, equity is the number you would be
 left with.
 
@@ -49,9 +49,10 @@ your size.
 was open. Some sources call this the maximum adverse excursion. This manual calls it the trough.
 
 **The trough is not the same as the stop, and on a losing trade it is never better.** Usually it is
-worse. Price does not politely halt at your stop and turn around. It goes through, your order fills somewhere past it, and
-for a moment your equity was lower than your stop said it would be. On the three products this
-manual measures, the median losing trade travelled a little past its stop and the worst one
+worse. Price does not politely halt at your stop and turn around. It goes through. Your order fills
+somewhere past it, and for a moment your equity was lower than your stop said it would be. On the
+three products this manual measures, the median losing trade travelled a little past its stop and
+the worst one
 travelled several times past it. Chapter 4 (The stop is a measurement) holds those figures.
 
 **A winning trade has a trough too**, and traders forget this one entirely. A trade that reached its

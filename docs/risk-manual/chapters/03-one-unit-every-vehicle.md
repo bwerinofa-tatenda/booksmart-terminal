@@ -27,7 +27,7 @@ decided by your account terms, and every rule in Part A is written in it or in f
 | **the lot** | size | your order ticket, and nowhere else |
 | **R** | risk | every rule in this manual |
 
-Keep them separate and the arithmetic stays easy. Mix them and you will eventually size a position
+Keep them separate, and the arithmetic stays easy. Mix them, and you will eventually size a position
 by habit rather than by rule, which is how a trader carries a size from one account onto another
 where it means something different.
 
@@ -89,7 +89,7 @@ between you and your broker at a price your broker publishes. Two brokers can pr
 and lows for the same minute of the same market. The exchange price is a single public record and
 your broker's is not.
 
-**Four. Financing.** Hold a position past the daily rollover and your broker charges you for it. That
+**Four. Financing.** Hold a position past the daily rollover, and your broker charges you for it. That
 debits your equity with no price movement at all. Chapter 2 explained why any debit to equity is
 serious on this kind of account, because equity is the number the firm watches. If your account is
 swap-free this one does not apply to you, and you should check rather than assume.

@@ -183,7 +183,7 @@ gold, 170 on the S&P index and 180 on the Nasdaq index. They have a built-in cei
 a trade that touched its stop is not a winner. The ceiling is arithmetic. The shape of the
 distribution below it is the finding.
 
-**Now read the consequence.** Tighten your stop to three quarters of your normal distance and you
+**Now read the consequence.** Tighten your stop to three quarters of your normal distance, and you
 sit just above the p90. **About one winning trade in ten becomes a losing trade.** You do not lose a
 little on those trades. You convert a full win into a full loss, and the swing is your payoff plus
 one R on every one of them.
