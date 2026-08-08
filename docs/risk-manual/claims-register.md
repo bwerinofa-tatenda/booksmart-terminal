@@ -779,6 +779,39 @@ shares headroom rather than absorption, and it accepts the first position's full
 second is sized. This entry records what the alternative would have been, so that a reader can see
 which of the two he is following.
 
+### RM-041
+**Claim:** Write the daily loss limit as `D` and the maximum loss limit as `M`, both as fractions of
+the starting balance. The crossover of RM-007 sits at a drawdown of `(M - D) / (1 - D)`. **On any
+plan where `M = 2D`, that same crossover expressed in units of the daily limit is exactly
+`1 / (1 - D)`**, which is just over one daily limit on every such plan.
+**Class:** ARITHMETIC
+**Source:** `chapters/02-the-two-barriers.md` section 2.5. Verified 2026-08-08 across
+`D = 0.02, 0.03, 0.04, 0.05`
+**Control:** a plan with `M != 2D` breaks the identity at once. On `D = 0.04, M = 0.10` the
+crossover balance is 0.937500 and the halving balance is 0.947368
+**Notes:** **This is the general form of RM-007 and it is what let chapter 2 drop every firm
+number.** The drawdown form is exact but hard to carry. The daily-limit form is one sentence and it
+holds for the whole doubling family, which is most of this industry. **Lose a little more than one
+full daily allowance in total, over any number of days, and the firm's own limit has become
+lethal.**
+
+### RM-042
+**Claim:** Take the full permitted loss every day from the starting balance. On a plan where
+`M = 2D` the account breaches on the **third** day. On that day the loss the account can actually
+survive is **exactly `D` squared** of the starting balance, and the firm permits `(1 - D)² / D`
+times that amount.
+**Class:** ARITHMETIC
+**Source:** `chapters/02-the-two-barriers.md` section 2.6. Verified 2026-08-08 across
+`D = 0.02, 0.03, 0.04, 0.05`, where the permitted multiple runs 48.02, 31.36, 23.04 and 18.05
+**Notes:** **The `D` squared result is exact, not an approximation.** Day three opens at `(1 - D)²`
+and the floor sits at `1 - 2D`, and those differ by `D²` identically. RM-007's chapter carried the
+worked figure for one plan and never noticed the identity behind it.
+
+**The consequence points the opposite way to intuition.** `D` sits in the denominator of the
+permitted multiple, so **a tighter plan is harsher here, not safer.** Halving the daily limit roughly
+doubles the ratio between what the firm authorises on day three and what the account survives. A
+trader who reads smaller percentages as a gentler account has it backwards.
+
 ---
 
 ## Imported from the trader manual

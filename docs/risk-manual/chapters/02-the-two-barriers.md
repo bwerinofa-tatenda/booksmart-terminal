@@ -1,0 +1,261 @@
+# Chapter 2. The two barriers
+
+Everything later in this manual is built on this chapter, and this chapter is nothing but
+arithmetic. There is no market data in it, no assumption about your skill, and nothing you have to
+take on trust. You can check every step with a calculator, and you should, because the conclusion is
+uncomfortable enough that you will want to have checked it yourself.
+
+**Two symbols run through the whole chapter.** Call the daily loss limit **D** and the maximum loss
+limit **M**, both written as fractions of the balance your account started with. Your firm will tell
+you what they are. This chapter never needs to know.
+
+---
+
+## 2.1 Your account has two lines
+
+**The daily loss limit.** The most you may lose in one trading day. It resets when the day resets.
+
+**The maximum loss limit.** The most you may lose in total, for as long as you hold the account. It
+does not reset. The account value it sits at is your **floor**.
+
+Touch either line and the firm closes the account. There is no next trade, there is no appeal, and
+it makes no difference whether the trade that did it was a good idea.
+
+**Almost every trader treats the daily limit as the important one.** That is understandable, because
+it is the one you meet first and the one your dashboard shows you every session. **It is the less
+important one, and section 2.5 shows that under some conditions it is not a protection at all.**
+
+---
+
+## 2.2 The trigger is equity, it fires on touch, and it fires at any instant
+
+Three phrases decide everything else in this manual. Learn all three, because a trader who has two
+of them is still exposed.
+
+**Equity, not balance.** Chapter 1 (The words this manual uses) drew this distinction and here is
+where it starts to cost money. The firm adds up your closed trades and the profit and loss of every
+position you currently hold, and reads the total. Your open losses count against you before you
+accept them.
+
+**On touch.** The firm does not wait for you to close the position. It does not wait for the end of
+the day and it does not net anything off. The moment equity reaches the line, the account is closed.
+
+**At any instant, for any length of time.** One tick is enough. There is no grace period, and there
+is no minimum duration. An equity level you occupied for a fraction of a second is an equity level
+you occupied.
+
+---
+
+## 2.3 So your stop does not protect your account
+
+This follows immediately from section 2.2, and it is the step most traders never take.
+
+Your stop controls what a trade **closes** at. Your firm measures what your equity **touched**.
+Those are two different numbers, they are never equal on a losing trade, and the gap between them is
+not small.
+
+> **A trade that reached its target can still have closed the account, if the worst instant on the
+> way there touched the line.**
+
+Read that again, because it is the whole reason this manual is careful. The account can end on a
+trade you won. Your profit and loss statement will show the win. It will never show you how close
+you came.
+
+**This is measured rather than argued.** On trades that reached their target, price first went
+against the trader by a median of about a quarter of the stop distance, and one winner in twenty
+went past four fifths of the way to the stop before turning. That holds on all three products this
+manual measures, which are gold, the S&P index and the Nasdaq index. On trades that hit the stop,
+price traded **past** it, by a small amount at the median and by several times the stop distance in
+the worst case observed. Chapter 4 (The stop is a measurement) gives the figures properly, with
+their samples and their limits.
+
+**So the quantity that ends your account is not the loss you planned.** It is the deepest point the
+trade ever showed. Chapter 5 (What the account actually watches) turns that into a way of sizing.
+
+---
+
+## 2.4 The two lines are not the same kind of thing
+
+Here is the difference the rest of the chapter turns on.
+
+| | maximum loss limit | daily loss limit |
+|---|---|---|
+| measured from | the balance you started with, once | the balance you started **today** with |
+| moves? | **never** | every day |
+| fixed in | money | a percentage |
+
+The maximum limit is a fixed amount of money. It was decided the day the account opened and it stays
+there. The daily limit is a percentage, and it is a percentage of a balance that falls as you lose.
+
+**So as the account loses, the two lines move toward each other.** The floor stands still. Your daily
+allowance shrinks with your balance. They are closing on each other from one side only, and the side
+that moves is yours.
+
+---
+
+## 2.5 The crossover, and it arrives much earlier than you expect
+
+Ask a simple question. **How many fully permitted bad days stand between you and the floor?**
+
+At the start it is a comfortable number. As the balance falls, the answer falls too, from both ends
+at once: there is less headroom to the floor, and each permitted day is smaller.
+
+**Somewhere below your starting balance the answer reaches exactly one.** At that balance, a day in
+which you lose precisely what the firm allows you to lose, to the last unit, takes you to the floor.
+Below it, the arithmetic is worse still.
+
+**The crossover sits at a drawdown of `(M - D) / (1 - D)`** from your starting balance. That is the
+general form and it works for any plan. Put in your own two numbers and you have your own crossover.
+Chapter B3 does the arithmetic for the plan the operator starts on, and chapter B2 (How to read a
+firm's rule sheet) tells you how to do it for any other.
+
+### The version worth memorising
+
+The drawdown form is exact but hard to carry in your head. Express the same crossover in units of
+the daily limit itself and something much simpler appears.
+
+> **On any plan where the maximum limit is exactly twice the daily limit, the crossover arrives
+> after `1 / (1 - D)` daily limits of total drawdown.**
+>
+> Since D is a small fraction, that is **just over one daily limit**, on every such plan.
+
+Not two daily limits. Not three. **Just over one.** Lose a little more than one full daily allowance
+in total, spread over as many days as you like, and you have arrived at the balance where the firm's
+own limit becomes lethal.
+
+**Check that the doubling shape is doing the work rather than a coincidence.** Take a plan whose
+maximum limit is not twice its daily limit and the identity fails immediately. That is the control,
+and it is the reason this is a real result and not a pattern noticed in one example.
+
+**Most of this industry uses the doubling shape.** If yours does, the sentence in the box is one of
+the two or three things worth knowing by heart about your account.
+
+### One crossover, not two
+
+Chapter 11 (The risk ramp) reduces your position size as the account falls, and the size reaches
+half its starting value at a balance of its own. **On a doubling plan, that balance and the
+crossover balance are the same balance.**
+
+That is arithmetic and you can check it. It also stops being true the moment the maximum limit is
+not exactly twice the daily one, which is again the control.
+
+**So the point where the firm's limit turns lethal is the point where your own size has already
+halved.** The rule meets the hazard exactly, and nobody arranged that. It falls out of the shape of
+the plan.
+
+---
+
+## 2.6 What the crossover proves
+
+> **The firm's daily limit is a boundary. It is never a budget.**
+
+A boundary tells you where the firm stops tolerating you. It says nothing whatsoever about how much
+you should risk, and it was never designed to. Past the crossover it does something worse than say
+nothing. **It permits an amount of loss that ends the account.**
+
+A limit you can obey exactly and still be closed by is not protecting you. So you need a daily limit
+of your own, and chapter 7 (The size of one day) sets it.
+
+### The maximally bad run, and an identity that is worth the arithmetic
+
+Take the full permitted loss every day, starting from your opening balance. On a doubling plan, the
+third such day is where the account ends. Not the second, and not the fourth.
+
+**On the third day, what your account can actually survive is exactly `D` squared** of your starting
+balance. That is not an approximation. The permitted loss and the floor happen to differ by exactly
+the square of the daily fraction.
+
+Meanwhile, **the firm permits you to lose `(1 - D)² / D` times that amount** on the same day.
+
+Since D is a small fraction, that ratio is large. On a tight plan it is several dozen. **So on day
+three of a bad run, your firm will happily authorise a loss dozens of times larger than the one that
+finishes you.**
+
+**And the tighter the plan, the worse the ratio gets.** Look at the form: D is in the denominator, so
+halving the daily limit roughly doubles the multiple. A trader moving from a loose plan to a tight
+one will find the tight one harsher in exactly this way, which is the opposite of what the smaller
+percentages suggest.
+
+### An honest word about what this manual then does
+
+The first version of this manual answered the crossover by making the daily budget a small fraction
+of the firm's line. **This version does not, and you should know that before you reach chapter 7.**
+Under the rule in chapter 6 (The size of one position), three losing trades in one day cost most of
+the firm's daily limit rather than a fifth of it.
+
+That is a large change and it was made deliberately. The reason is that the first version's size was
+too small to reach a profit target in any reasonable time, which is a way of failing too.
+
+**Three things carry the risk instead of a small daily budget**, and each has its own chapter.
+
+The first is that no position may ever risk more than **a fifth of the distance to the floor**. That
+term does nothing at all while the account is healthy. Past the crossover it becomes the binding
+constraint, and it is what stops a fully permitted day from being a fatal one. **It is in the rule
+precisely because of this chapter.**
+
+The second is that position size decays within the day, so the third trade of a losing day is much
+smaller than the first. Chapter 7 sets that out.
+
+The third is chapter 5's measurement, which sizes the position against how far price actually
+travels rather than against how far you intended it to.
+
+**None of that makes this version safer than the first one. It makes it survivable while being large
+enough to matter.** Chapter 6 states what the change costs, in the same table that states what it
+buys.
+
+---
+
+## 2.7 Three questions to answer off your own dashboard
+
+Do not inherit these from this manual. Read them yourself, write down what you find, and check again
+after any change to your account. Each takes under a minute and each one can invalidate a later
+chapter.
+
+**1. Is your maximum loss limit static or trailing?** Static holds at a level set by your starting
+balance. Trailing follows your highest equity upward. **If it trails, chapters 6, 7 and 11 are wrong
+for you**, because banked profit stops being permanent protection and the floor you are sizing
+against will not stand still. This is the most important of the three questions.
+
+**2. What is the daily limit measured from?** The balance you opened the day with, the higher of
+opening balance and opening equity, or your peak equity during the session. **If it tracks peak
+equity, then giving back an intraday profit can breach you**, which is a considerably nastier rule
+than the one this manual describes.
+
+**3. When does the day reset, in your own time zone?** Not in the platform's time zone. In yours,
+and in both summer and winter if your region changes its clocks. Chapter 14 (Operational risk)
+explains why the answer matters more than it sounds like it should.
+
+**What this manual assumes the answers are**, so that you can compare against your own: the maximum
+limit is static, the daily limit is measured from the higher of opening balance and opening equity,
+and the reset happens at midnight platform time.
+
+**Nobody has verified those three against your dashboard, and this manual cannot do it for you.**
+Published summaries agree, and the firm's own pages refused every automated read attempted for this
+manual. The check is yours.
+
+---
+
+## What is established and what is not
+
+**Arithmetic, and every one of these is checkable with a calculator:** the crossover at
+`(M - D) / (1 - D)`, its restatement as `1 / (1 - D)` daily limits on a doubling plan, the identity
+between the crossover balance and the halving balance, the fact that a maximally bad run breaches on
+the third day, the survivable loss of exactly `D` squared on that day, and the permitted multiple of
+`(1 - D)² / D`. **Each of the two identities was checked against a plan that does not have the
+doubling shape**, and each one fails there, which is how you know the shape is doing the work.
+
+**Convention, and how the account is documented to operate:** the two limits, the equity trigger,
+the on-touch rule and the daily reset. Published summaries agree on all of them and the operator
+confirmed the trigger. **Section 2.7 is the part you verify yourself, and it is not optional.**
+
+**Measured, and reported properly elsewhere:** the excursion figures mentioned in section 2.3.
+Chapter 4 gives them with their samples, their products and their limits. This chapter quotes them
+only to show that the gap between a stop and a trough is real rather than theoretical.
+
+**Reasoned, and carrying no number of its own:** section 2.6. That a boundary is not a budget is an
+argument. The numbers standing beside it are arithmetic and belong to the identities above, not to
+the argument.
+
+**Not measured, and it matters:** whether your firm applies its published rules the way the
+published pages describe them, and whether your particular account carries the shapes assumed here.
+Section 2.7 exists because nobody can close that gap on your behalf.
