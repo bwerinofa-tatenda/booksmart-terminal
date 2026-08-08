@@ -56,7 +56,7 @@ the worst one
 travelled several times past it. Chapter 4 (The stop is a measurement) holds those figures.
 
 **A winning trade has a trough too**, and traders forget this one entirely. A trade that reached its
-target may still have gone against you first. If it went far enough against you while it was going,
+target may still have gone against you first. If it went far enough against you on the way there,
 the account can close on a trade that won. That is not a hypothetical, and chapter 5 explains the
 mechanism.
 
@@ -96,7 +96,7 @@ as you hold it. It does not reset.
 
 **The floor** is where that maximum limit actually sits, expressed as an account value rather than
 as a percentage. If your maximum limit is a certain percentage below your starting balance, the
-floor is the account value that percentage below it. This manual says floor when it means the number
+floor is the account value that sits that percentage below it. This manual says floor when it means the number
 and maximum loss limit when it means the rule.
 
 **Now the part that decides whether this manual is correct for you.** Maximum loss limits come in

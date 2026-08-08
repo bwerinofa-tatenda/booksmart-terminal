@@ -51,8 +51,8 @@ trades won**, which is the number every row above should be compared against.
 
 **Three readings, and they are all in the same direction.**
 
-**Going against you is real information and it is bad news.** A trade that has given up a quarter of
-its stop has fallen from about a 45 percent proposition to about a 30 percent one. That is a large
+**Going against you is real information and it is bad news.** A trade that has gone a quarter of its
+stop against you has fallen from about a 45 percent proposition to about a 30 percent one. That is a large
 change for a small distance.
 
 **Halfway is where it stops being close.** At half the stop distance the trade wins about one time in

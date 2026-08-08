@@ -51,8 +51,8 @@ you occupied.
 This follows immediately from section 2.2, and it is the step most traders never take.
 
 Your stop controls what a trade **closes** at. Your firm measures what your equity **touched**.
-Those are two different numbers, they are never equal on a losing trade, and the gap between them is
-not small.
+Those are two different numbers. They are never equal on a losing trade, and the gap between them
+is not small.
 
 > **A trade that reached its target can still have closed the account, if the worst instant on the
 > way there touched the line.**

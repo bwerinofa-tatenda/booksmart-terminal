@@ -156,7 +156,7 @@ shows you where the wall stands.
 **So the order is not arbitrary and it is not a preference.** Contracts for difference come first
 because they let a small account trade the correct size at all. Futures come later, when the account
 is large enough that the smallest available contract is a fraction of R rather than a multiple of
-it. That crossing point is arithmetic, it depends on how wide the market's stops currently are, and
+it. That crossing point is arithmetic. It depends on how wide the market's stops currently are, and
 chapter B1 computes it rather than asserting it.
 
 ---
