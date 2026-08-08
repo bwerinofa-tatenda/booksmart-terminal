@@ -77,16 +77,16 @@ section 9.3 with that in mind.
 
 ---
 
-## 9.3 So should you cut it
+## 9.3 So should you cut it?
 
 **Not from the table above on its own.** The table tells you the chance of winning. The decision also
 needs what a win pays, and this is where the manual has to be careful.
 
 **Set the two choices side by side, measured in units of your intended risk.**
 
-- **Cut now** and you pay exactly the distance the trade has travelled. Half the stop costs you half
-  of one unit of risk.
-- **Hold to the stop** and you pay one full unit most of the time, and you collect your payoff the
+- **Cut now**, and you pay exactly the distance the trade has travelled. Half the stop costs you
+  half of one unit of risk.
+- **Hold to the stop**, and you pay one full unit most of the time, and you collect your payoff the
   rest of the time.
 
 At the target payoff of twice the risk, here is what each choice is worth. Lower is better, and every
@@ -159,8 +159,8 @@ doubling plan:**
 
 **The last row of that table is an action sections 9.4 and 9.8 forbid**, and it is here because
 leaving it out would hide that the forbidden action pays the most headroom back. Headroom is not the
-only thing being weighed. Section 9.3 measured what cutting at a quarter costs in expectancy and it
-costs more than this row returns.
+only thing being weighed. Section 9.3 measured what cutting at a quarter costs in expectancy, and
+it costs more than this row returns.
 
 **These four rows are one distance and the shape is what carries across.** In drawdown the sizes are
 smaller. Your second trade is still one fifth of the distance to the floor measured after the loss
@@ -169,7 +169,7 @@ you actually took, so cutting early still hands room back and still buys absorpt
 0.360 above.
 
 **Read both columns.** Cutting the opener at half its stop makes your second trade **larger** and
-gives it **more absorption** at the same time. Those two normally move against each other and here
+gives it **more absorption** at the same time. Those two normally move against each other, and here
 they do not, because you have released reserved room rather than taken more risk.
 
 **The second is the trough, and it is the one the firm reads.** Chapter 5 showed that what closes an
@@ -194,7 +194,7 @@ before the trade begins. A breakeven move happens after price has gone your way,
 a measurement of what a trade does **after** its favourable move, and nobody measured that. **This is
 a declared gap, not an oversight, and no number in this chapter substitutes for it.**
 
-**What can be measured is the nearest neighbour, and it is a warning.** Tighten a stop from the start
+**What can be measured is the nearest neighbour, and it is a warning.** Tighten a stop from the start,
 and you kill every winner whose worst moment was outside the new distance. From chapter 5's winners:
 
 | a stop tightened to | S&P index | gold | Nasdaq index |

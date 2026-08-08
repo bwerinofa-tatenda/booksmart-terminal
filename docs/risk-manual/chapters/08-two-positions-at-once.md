@@ -25,7 +25,7 @@ your headroom. The reserve on an open position is unchanged by it, which is why 
 figures are what they are.
 
 **A position that is still open reserves its full stop.** So the rule never needs a separate
-concurrency clause. Open a second position and the first one has already taken its share of the
+concurrency clause. Open a second position, and the first one has already taken its share of the
 headroom, and the second is sized against what is left, exactly as though the first had closed at a
 full loss.
 
@@ -33,8 +33,8 @@ full loss.
 arithmetic produces a legal size and you take the trade.
 
 **What the arithmetic does not tell you is that absorption has collapsed.** Chapter 5 (What the
-account actually watches) built the measure and chapter 6 (The size of one position) applied it one
-trade at a time. Absorption belongs to your **total open exposure**, not to any single position, so
+account actually watches) built the measure, and chapter 6 (The size of one position) applied it
+one trade at a time. Absorption belongs to your **total open exposure**, not to any single position, so
 two live positions share one pool of stop distances between them.
 
 ---
@@ -196,7 +196,7 @@ the rule you are following, in the same units the rule is written in.
 ## 8.8 The cost of reserving at the stop
 
 Section 8.1 quoted the reserve. **An open position reserves one stop distance.** The operator's
-reasoning is that once a position is open the full stop is already accepted, so pretending to a
+reasoning is that once a position is open, the full stop is already accepted, so pretending to a
 tighter control is pretending.
 
 **The account does not agree with that, and the disagreement is measured.** The firm reads equity on

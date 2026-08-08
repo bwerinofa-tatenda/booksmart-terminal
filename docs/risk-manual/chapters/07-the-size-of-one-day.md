@@ -4,8 +4,9 @@ Chapter 6 (The size of one position) sized one trade. This chapter sizes the con
 in, and it exists because **the firm resets its most dangerous line once a day and nothing else in
 your account works on that clock.**
 
-The chapter answers three questions. What does a whole bad day cost. What happens if bad days follow
-one another. And what actually stops you, given that the arithmetic says the losing never quite does.
+The chapter answers three questions. What does a whole bad day cost? What happens if bad days
+follow one another? And what actually stops you, given that the arithmetic says the losing never
+quite does?
 
 **The third answer is the one worth staying for**, because it is not what a reader expects and it is
 not comfortable.
@@ -57,8 +58,8 @@ day of three stopped-out losses cannot breach your daily limit under this rule.*
 **Read the proviso as carefully as the claim.** That sentence is true only if every position closes
 at its stop. Chapter 5 (What the account actually watches) measured how often price goes further
 than that, and chapter 6 attached the measurement to each of the three trades. The last trade of a
-bad day is the thinnest and about one loser in eleven to one in eighteen travels far enough to spend
-the rest of the day on its own.
+bad day is the thinnest, and about one loser in eleven to one in eighteen travels far enough to
+spend the rest of the day on its own.
 
 **So the day has two different endings and only one of them is arithmetic.** The arithmetic ending is
 0.916 of the limit and you go home. The other ending is a position that overran and took the day with
@@ -95,8 +96,8 @@ forty-nine percent, because from the second day onward the floor clause decides 
 | three | about a seventh |
 | fourteen | about one part in eleven thousand |
 
-**The first row assumes the run starts at a distance of two.** Start it further up and the first day
-costs proportionally less, because the day spends a share of a daily limit against a distance that is
+**The first row assumes the run starts at a distance of two.** Start it further up, and the first
+day costs proportionally less, because the day spends a share of a daily limit against a distance that is
 wider. From the second day onward every row is the same wherever the run began, since the floor
 clause is deciding by then.
 
@@ -123,9 +124,9 @@ Since losing cannot quite reach the floor, something else has to end the account
 does.
 
 **Every instrument has a smallest size the platform will accept.** Chapter 3 (One unit, every
-vehicle) introduced it and chapter 4 (The stop is a measurement) showed that your size is the money
-at risk divided by the stop distance. Drive the money at risk down far enough and the arithmetic asks
-for a position smaller than the smallest one that exists. **Then there is no trade, and an account
+vehicle) introduced it, and chapter 4 (The stop is a measurement) showed that your size is the
+money at risk divided by the stop distance. Drive the money at risk down far enough, and the arithmetic
+asks for a position smaller than the smallest one that exists. **Then there is no trade, and an account
 that cannot open a trade is finished whatever its balance says.**
 
 **That wall is the real end of the account and this rule moved it closer to the floor.**

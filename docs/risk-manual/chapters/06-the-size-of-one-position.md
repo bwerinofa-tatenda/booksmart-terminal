@@ -70,7 +70,7 @@ Chapter 8 (Two positions at once) prices the understatement rather than hiding i
 
 ## 6.2 The opener, and what two fifths buys
 
-**The first position of the day risks two fifths of the daily loss limit.** Divide one by two fifths
+**The first position of the day risks two fifths of the daily loss limit.** Divide one by two fifths,
 and you get **2.50 stops of absorption**. Price would have to travel two and a half times your stop
 distance, in one position, before the day is gone.
 
@@ -90,9 +90,9 @@ halves of that sentence are true and traders usually believe only one of them. T
 limit feels aggressive. Against the measured behaviour of a single trade it is not, and the reason
 is that the daily limit is much wider than one stop.
 
-**Why not larger.** Push the opener to half the limit and absorption falls to 2.00 stops, which is
+**Why not larger.** Push the opener to half the limit, and absorption falls to 2.00 stops, which is
 still thin in the data but leaves nothing for a second trade under the clause that follows. Push it
-to two thirds and you have a one-trade day.
+to two thirds, and you have a one-trade day.
 
 **Why not smaller.** **The operator chose two fifths and no measurement chose it for him.** A smaller
 opener would buy absorption at a level where the measured tables are already almost empty, and it
@@ -119,7 +119,7 @@ should be, so the rule takes the judgement away from him.
 **A position sized by this clause alone carries about 1.43 stops of absorption**, because one divided
 by seven tenths is about 1.43. That is a much thinner position than the opener and the measurement
 says so plainly. **The clause is not always the one that decides**, and where the floor clause decides
-instead the position is smaller and its absorption is better. Section 6.4 shows when each one wins.
+instead, the position is smaller and its absorption is better. Section 6.4 shows when each one wins.
 
 | absorption | the S&P index | gold | the Nasdaq index |
 |---|---|---|---|
@@ -176,11 +176,11 @@ and of nothing else, so you can use them whatever your firm's two limits are.
 
 **At a distance of two and a half the floor clause hands over.** Above it the clause never speaks.
 At it or below it, the clause decides at least your second trade of the day. This is not an
-approximation. Set the floor clause and the 70 percent clause equal for the second trade and two and
-a half falls straight out.
+approximation. Set the floor clause and the 70 percent clause equal for the second trade, and two
+and a half falls straight out.
 
 **At a distance of two the floor clause reaches the opener.** Below that your first trade is smaller
-than two fifths of the limit, and from there down the floor clause decides the whole day.
+than two fifths of the limit, and from there down, the floor clause decides the whole day.
 
 **Where a fresh account sits on that scale is a fact about your firm.** A plan whose total loss limit
 is exactly twice its daily one starts you at a distance of two. That is the operator's plan and it is
@@ -269,7 +269,7 @@ floor of two.
 
 **A different clause binds on each of the three trades.** That is a coincidence of this one distance
 rather than a design, and it is worth seeing once because it shows the three clauses working as one
-rule rather than as three competing ones. Move along the scale and the pattern changes: past the
+rule rather than as three competing ones. Move along the scale, and the pattern changes: past the
 handover the floor clause never speaks at all, and below a distance of two it speaks on every trade.
 
 **Past the handover the same day looks like this**: 0.400, then 0.420, then 0.126, for a total of
