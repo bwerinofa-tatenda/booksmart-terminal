@@ -889,6 +889,32 @@ spec above.
 
 **Surfaced (not fixed):** `DeepSeekProvider` drops `reasoning_effort` for any model ≠ `deepseek-v4-pro` (providers.py:352-353). With `deepseek-v4-flash` now the specialist primary, specialists run at DeepSeek's default reasoning. Pre-existing; operator to decide.
 
+### #150, gate signal emission on feed staleness
+
+**Started:** 2026-08-09 · **Source:** `docs/ddia-alignment-sprint-2026-08-09.md:119-161` · **Severity:** HIGH · **Baseline:** 5224 passed, 27 skipped
+
+**Defect.** `NatsFeed.last_tick_age_seconds()` drives a CRITICAL alert and a "STALE DATA" banner, but the banner's five call sites are all snapshot broadcasters and none is on the signal path. A grep for any age or connection test across `signals/` and `ai/` returns zero hits. During a vendor blackout NATS stays up, `is_connected()` keeps returning True and every indicator holds its last computed value, so each 600 s slot can still emit a directional signal with a stop and targets built from frozen state. The 2026-07-27 blackout ran 3 h 36 m, roughly 21 slots.
+
+**Threshold: 120 s**, the value at `monitoring/service.py:102`. Of the two thresholds live today it is the only one with a recorded calibration, at 8x the worst legitimate gap measured on 2026-07-27 (GCQ6 15.0 s, ES 6.6 s, NQ 2.2 s). The banner's 180 s default (`main.py:258`) is a separate decision and is left alone. Note the gate declines at 120 s while the CRITICAL pages at about 150 to 180 s, because the alert needs two consecutive violating cycles; a decline therefore precedes its alert rather than arriving with it.
+
+**Shape.** A module-level `_record_stale_feed_skip(...)` taking the feed, the threshold and the `record` callable and returning True when it declined, called from `specialist_live_signal_loop` between the market-hours gate (`main.py:5076`) and the snapshot fetch (`:5079`). This mirrors `_record_unserved_slot_boundaries`, extracted from the same closure for the same reason: its docstring records that both of its load-bearing behaviours "survived the whole suite as mutants while this lived inline".
+
+**Not shippable without the record.** A gate that declines silently converts one silent failure into another, and emission is sparse enough that a buggy gate declining every slot would be indistinguishable from a quiet market. Every decline writes a `signal_attempts` row carrying its own reason and `OUTCOME_SKIPPED`, following `NO_CURRENT_SPECIALIST_BIAS`, which was itself mis-classified as `PIPELINE_ERROR` for 881 consecutive slots and made the error rate read 100% while nothing threw.
+
+**Checklist:**
+- [x] Step 0: this spec
+- [x] Step 1: failing test, 6 tests red, 5 on the missing symbol and 1 on `the live loop does not gate on feed staleness`; the 21 pre-existing tests in the file stayed green
+- [x] Step 2: `FEED_STALE_THRESHOLD_SECONDS` defined once in `monitoring/service.py`, consumed by the alert rule and passed by the loop
+- [x] Step 3: `_record_stale_feed_skip` (`main.py`, beside `_live_specialist_bias_is_current`) plus its call site between the market-hours gate and the snapshot fetch
+- [x] Step 4: **9 mutants, 9 killed, 0 survivors**, tree verified clean on revert
+- [x] Step 5: **5230 passed, 27 skipped** (baseline 5224/27, exactly +6), ruff clean on all three files
+
+**The limitation in the plan was closed, not accepted.** The worry was that extraction makes the decision mutatable while nothing pins that the closure still *calls* it. This file already uses AST assertions for exactly that, so the gate has one: deleting the call site is mutant 7 and it is **killed**. The sibling `_record_unserved_slot_boundaries` still carries the gap; this is not a reason to open it.
+
+**Mutants killed:** invert the comparison · boundary `<=` to `<` · drop the None cold-open guard · rename the recorded reason · record the decline as `PIPELINE_ERROR` · decline but return False · delete the call site · re-type the threshold as a literal · drift the alert value away from the gate.
+
+**Surfaced, not fixed:** the bridge's `MessagePack 2.5.187` carries eleven advisories, one of them NU1903 high severity. Unrelated to this item.
+
 ## Completed
 
 ### Wire up Alibaba (Qwen-direct) + DeepSeek-direct routing — 2026-06-27

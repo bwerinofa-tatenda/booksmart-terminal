@@ -419,3 +419,184 @@ def test_a_snapshot_defaults_to_the_brain_as_its_producer():
     """
     snapshot = _snapshot(datetime(2026, 6, 17, 9, 45, tzinfo=timezone.utc))
     assert snapshot.producer == "llm"
+
+
+# ── #150: the tape going dark must decline the slot, and say so ──────────────
+# The gate the 2026-07-27 blackout needed and did not have. NATS stayed up,
+# ``is_connected()`` kept returning True and every indicator held its last
+# computed value, so 3 h 36 m of 600 s slots could each emit a directional
+# signal with a stop and targets built entirely from frozen state.
+
+
+class _FeedWithAge:
+    """Only the surface the gate touches."""
+
+    def __init__(self, age_seconds: float | None) -> None:
+        self._age = age_seconds
+
+    def last_tick_age_seconds(self) -> float | None:
+        return self._age
+
+
+def _skip_recorder():
+    """Stand-in for ``_record_specialist_live_pipeline_skip``."""
+    calls: list[dict] = []
+
+    async def record(**kwargs):
+        calls.append(kwargs)
+        return len(calls)
+
+    return calls, record
+
+
+_SLOT_AT = datetime(2026, 7, 27, 14, 10, tzinfo=timezone.utc)
+
+
+async def _decline(age_seconds):
+    """Run the gate at the production threshold. Returns (declined, recorded)."""
+    from booksmart.main import _record_stale_feed_skip
+    from booksmart.monitoring.service import FEED_STALE_THRESHOLD_SECONDS
+
+    calls, record = _skip_recorder()
+    declined = await _record_stale_feed_skip(
+        instrument="GCQ6",
+        slot_at=_SLOT_AT,
+        feed=_FeedWithAge(age_seconds),
+        threshold_seconds=FEED_STALE_THRESHOLD_SECONDS,
+        record=record,
+    )
+    return declined, calls
+
+
+async def test_a_stale_tape_declines_the_slot_and_records_why():
+    """The defect arm. A frozen tape must not reach signal generation."""
+    from booksmart.monitoring.service import FEED_STALE_THRESHOLD_SECONDS
+    from booksmart.signals import attempts as signal_attempts
+
+    declined, calls = await _decline(FEED_STALE_THRESHOLD_SECONDS + 1.0)
+
+    assert declined is True
+    # A gate that declines SILENTLY converts one silent failure into another:
+    # emission is sparse enough that a gate declining every slot would be
+    # indistinguishable from a normally quiet market.
+    assert len(calls) == 1
+    assert calls[0]["reason"] == "FEED_STALE"
+    assert calls[0]["outcome"] == signal_attempts.OUTCOME_SKIPPED
+    assert calls[0]["outcome"] != signal_attempts.OUTCOME_PIPELINE_ERROR
+    assert calls[0]["instrument"] == "GCQ6"
+    assert calls[0]["slot_at"] == _SLOT_AT
+
+
+async def test_the_worst_legitimate_gap_ever_measured_is_not_declined():
+    """The control, built from the tape rather than tuned until it passes.
+
+    15.0 s is GCQ6's worst gap between consecutive quotes across 2026-07-27's
+    open-and-connected windows (ES 6.6 s, NQ 2.2 s), the measurement the 120 s
+    threshold was set at 8x. A control chosen by loosening the input until the
+    guard admits it would make green mean only that the test and the gate agree.
+    """
+    declined, calls = await _decline(15.0)
+
+    assert declined is False
+    assert calls == []
+
+
+async def test_no_tick_yet_does_not_decline_so_a_reopen_is_not_muted():
+    """``None`` means "no tick yet this process lifetime", not "stale".
+
+    An independent cause from a slow tape, so it gets its own arm. Declining on
+    None would mute every product from container start until its first tick,
+    which is exactly a cold open or a Sunday reopen. Both existing consumers
+    already read None as not-stale: the monitoring rule leaves the gauge unset
+    (``service.py:455-463``) and ``_staleness_banner`` returns None
+    (``main.py:260``).
+    """
+    declined, calls = await _decline(None)
+
+    assert declined is False
+    assert calls == []
+
+
+async def test_the_threshold_boundary_is_exclusive():
+    """Exactly at the threshold is not stale, matching the rule's ``gt``."""
+    from booksmart.monitoring.service import FEED_STALE_THRESHOLD_SECONDS
+
+    declined, calls = await _decline(float(FEED_STALE_THRESHOLD_SECONDS))
+
+    assert declined is False
+    assert calls == []
+
+
+def test_the_gate_and_the_alert_share_one_calibrated_number():
+    """Two numbers would drift, and only one of them carries a calibration.
+
+    The banner's 180 s (``main.py:258``) is a separate, uncalibrated decision
+    and is deliberately left alone. This pins the gate to the alert's value.
+    """
+    from booksmart.monitoring.service import _THRESHOLDS, FEED_STALE_THRESHOLD_SECONDS
+
+    rules = [r for r in _THRESHOLDS if r["key"] == "feed.last_tick_age_seconds"]
+    assert len(rules) == 1, "the feed-staleness alert rule moved or was duplicated"
+    assert rules[0]["op"] == "gt"
+    assert FEED_STALE_THRESHOLD_SECONDS == rules[0]["value"]
+
+
+def _live_loop_ast():
+    """The ``specialist_live_signal_loop`` closure, as AST."""
+    import ast
+    import inspect
+
+    import booksmart.main as main_module
+
+    tree = ast.parse(inspect.getsource(main_module))
+    loops = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.AsyncFunctionDef)
+        and node.name == "specialist_live_signal_loop"
+    ]
+    assert len(loops) == 1, "no specialist_live_signal_loop found - the parse is wrong"
+    return loops[0]
+
+
+def test_the_live_loop_actually_calls_the_stale_feed_gate_before_it_does_any_work():
+    """An extracted gate nobody calls is not a gate.
+
+    Worth being plain about what a source-level assertion buys: it proves the
+    call is WRITTEN, and written ahead of the snapshot fetch, not that the value
+    flowing through it is right. The behaviour is pinned by the arms above. The
+    live loop stands up a DB, NATS and a bot, so its wiring is checked here
+    rather than not at all. Without this, deleting the call site leaves the
+    whole suite green, which is the gap the sibling helper
+    ``_record_unserved_slot_boundaries`` still carries.
+    """
+    import ast
+
+    loop = _live_loop_ast()
+    calls = [
+        node
+        for node in ast.walk(loop)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "_record_stale_feed_skip"
+    ]
+    assert len(calls) == 1, "the live loop does not gate on feed staleness"
+
+    # ...at the SHARED number, not a second one typed in at the call site.
+    thresholds = [k for k in calls[0].keywords if k.arg == "threshold_seconds"]
+    assert thresholds, "the gate is called without a threshold"
+    assert (
+        isinstance(thresholds[0].value, ast.Name)
+        and thresholds[0].value.id == "FEED_STALE_THRESHOLD_SECONDS"
+    ), "the loop must pass the calibrated constant, not a literal of its own"
+
+    bias_reads = [
+        node
+        for node in ast.walk(loop)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "get_live_specialist_bias"
+    ]
+    assert bias_reads, "no get_live_specialist_bias call found - the parse is wrong"
+    # Gate first: a dark tape should cost nothing downstream of it.
+    assert calls[0].lineno < min(b.lineno for b in bias_reads)

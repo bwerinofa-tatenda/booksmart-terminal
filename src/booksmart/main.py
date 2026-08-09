@@ -561,6 +561,63 @@ def _live_specialist_bias_is_current(snapshot, now: datetime) -> bool:
     return (now - generated_utc).total_seconds() <= 4500
 
 
+async def _record_stale_feed_skip(
+    *,
+    instrument: str,
+    slot_at: datetime,
+    feed,
+    threshold_seconds: float,
+    record,
+) -> bool:
+    """Decline a slot whose tape has gone quiet. Returns True when it declined.
+
+    Extracted from ``specialist_live_signal_loop``'s closure for the same reason
+    as ``_record_unserved_slot_boundaries``: logic left inline in that closure is
+    unreachable by tests and survives the whole suite as a mutant.
+
+    The 2026-07-27 blackout is the case this exists for. NATS stays up, the
+    bridge keeps publishing status, ``is_connected()`` keeps returning True and
+    every indicator holds its last computed value, so each slot can still emit a
+    directional signal with a stop and targets built entirely from frozen state.
+    3 h 36 m of darkness is roughly 21 such slots.
+
+    ``None`` means "no tick yet this process lifetime" and does NOT decline. That
+    is a cold open or a Sunday reopen, and both existing consumers of the metric
+    already read it that way (``monitoring/service.py:455-463`` leaves the gauge
+    unset, ``_staleness_banner`` returns None).
+
+    ``record`` is the persistence callable (``_record_specialist_live_pipeline_skip``
+    in production). Recording is not optional: emission is sparse enough that a
+    gate silently declining every slot would be indistinguishable from a normally
+    quiet market, which trades one silent failure for another.
+    """
+    from .signals import attempts as signal_attempts
+
+    age_fn = getattr(feed, "last_tick_age_seconds", None)
+    age = age_fn() if callable(age_fn) else None
+    if age is None or age <= threshold_seconds:
+        return False
+
+    logger.warning(
+        "Specialist live loop: slot DECLINED slot=%s reason=feed_stale age=%.0fs "
+        "threshold=%.0fs (the link is up but the source is silent, so every "
+        "indicator is holding its last computed value)",
+        slot_at.isoformat(),
+        age,
+        threshold_seconds,
+    )
+    await record(
+        instrument=instrument,
+        slot_at=slot_at,
+        reason="FEED_STALE",
+        # A deliberate decline, not a failure: nothing was attempted and nothing
+        # threw. Classifying it as PIPELINE_ERROR is what made 881 consecutive
+        # idle slots read as a 100% crash rate.
+        outcome=signal_attempts.OUTCOME_SKIPPED,
+    )
+    return True
+
+
 def _regime_tick_due(
     *,
     enabled: bool,
@@ -5036,6 +5093,7 @@ async def main() -> None:
 
     async def specialist_live_signal_loop():
         """Run the promoted specialist-fused production loop on fixed 10-minute slots."""
+        from .monitoring.service import FEED_STALE_THRESHOLD_SECONDS
         from .signals.repository import save_signal as _save_signal
 
         interval_seconds = ai_config.signal_interval_seconds
@@ -5074,6 +5132,17 @@ async def main() -> None:
                     now = datetime.now(timezone.utc)
 
                 if not active_market_hours.is_open(now):
+                    continue
+
+                # #150: the tape itself, not the transport. Gate here so a dark
+                # feed costs nothing downstream of this point.
+                if await _record_stale_feed_skip(
+                    instrument=active_instrument,
+                    slot_at=slot_at,
+                    feed=feed,
+                    threshold_seconds=FEED_STALE_THRESHOLD_SECONDS,
+                    record=_record_specialist_live_pipeline_skip,
+                ):
                     continue
 
                 snapshot = orchestrator.get_live_specialist_bias()

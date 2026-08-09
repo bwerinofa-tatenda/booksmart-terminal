@@ -40,6 +40,14 @@ def _market_open(now: datetime | None = None) -> bool:
 
 # ── Threshold definitions ────────────────────────────────────────────────────
 
+# The one staleness number, shared with the signal loop's emission gate
+# (``main._record_stale_feed_skip``) so that an operator alert and a declined
+# slot can never be calibrated apart. Its calibration is recorded on the rule
+# that consumes it below. Note the two do not fire together: the gate declines
+# at this value, while the alert needs two consecutive violating cycles and so
+# pages at roughly 150 to 180 s.
+FEED_STALE_THRESHOLD_SECONDS = 120
+
 _THRESHOLDS: list[dict] = [
     {
         "key": "process.memory_mb",
@@ -99,7 +107,7 @@ _THRESHOLDS: list[dict] = [
         # silence rather than the 3h36m it took a human to notice.
         "key": "feed.last_tick_age_seconds",
         "op": "gt",
-        "value": 120,
+        "value": FEED_STALE_THRESHOLD_SECONDS,
         "severity": "CRITICAL",
         "template": (
             "FEED STALE: no market data for {value:.0f}s — the link is up but "
