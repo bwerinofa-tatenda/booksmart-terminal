@@ -144,7 +144,15 @@ public sealed class NatsPublisher : IAsyncDisposable
 
     public void RecordTradeDroppedPresence() => _metrics.IncrementTradeDroppedPresence();
 
-    public void RecordTradeDroppedInvalid() => _metrics.IncrementTradeDroppedInvalid();
+    public void RecordTradeDroppedUnflaggedNoData() => _metrics.IncrementTradeDroppedUnflaggedNoData();
+
+    public void RecordTradeDroppedUnflaggedPartial() => _metrics.IncrementTradeDroppedUnflaggedPartial();
+
+    public void RecordTradeDroppedFlaggedNoPrice() => _metrics.IncrementTradeDroppedFlaggedNoPrice();
+
+    public void RecordTradeDroppedFlaggedNoSize() => _metrics.IncrementTradeDroppedFlaggedNoSize();
+
+    public void RecordTradeDroppedFlaggedNoData() => _metrics.IncrementTradeDroppedFlaggedNoData();
 
     public void RecordMboBatchedElements(long count) => _metrics.IncrementMboBatchedElements(count);
 

@@ -168,7 +168,7 @@ public sealed class BridgeMetricsTests
         metrics.IncrementTradeFramesReceived();
         metrics.IncrementTradeFramesReceived();
         metrics.IncrementTradeDroppedPresence();
-        metrics.IncrementTradeDroppedInvalid();
+        metrics.IncrementTradeDroppedFlaggedNoPrice();
 
         var json = metrics.ToStatusJson();
         var doc = JsonDocument.Parse(json);
@@ -184,7 +184,7 @@ public sealed class BridgeMetricsTests
         Assert.Equal(2, root.GetProperty("trade_count").GetInt64());
         Assert.Equal(3, root.GetProperty("trade_frames_received").GetInt64());
         Assert.Equal(1, root.GetProperty("trade_dropped_presence").GetInt64());
-        Assert.Equal(1, root.GetProperty("trade_dropped_invalid").GetInt64());
+        Assert.Equal(1, root.GetProperty("trade_dropped_flagged_no_price").GetInt64());
         Assert.Equal(1, root.GetProperty("bbo_count").GetInt64());
         Assert.Equal(1, root.GetProperty("mbo_count").GetInt64());
     }
@@ -237,7 +237,16 @@ public sealed class BridgeMetricsTests
         Assert.Contains("options_trade_count", jsonStr);
         Assert.Contains("trade_frames_received", jsonStr);
         Assert.Contains("trade_dropped_presence", jsonStr);
-        Assert.Contains("trade_dropped_invalid", jsonStr);
+        Assert.Contains("trade_dropped_unflagged_no_data", jsonStr);
+        Assert.Contains("trade_dropped_unflagged_partial", jsonStr);
+        Assert.Contains("trade_dropped_flagged_no_price", jsonStr);
+        Assert.Contains("trade_dropped_flagged_no_size", jsonStr);
+        Assert.Contains("trade_dropped_flagged_no_data", jsonStr);
+
+        // Retired by #151. The aggregate aliased "statistic update, right to drop"
+        // with "print the bridge could not read", and reading it is what misled;
+        // leaving it in the payload would invite the next reader to read it again.
+        Assert.DoesNotContain("trade_dropped_invalid", jsonStr);
 
         // Should NOT contain PascalCase versions
         Assert.DoesNotContain("HeartbeatRttMs", jsonStr);
@@ -284,7 +293,11 @@ public sealed class BridgeMetricsTests
         Assert.Equal(0, metrics.NatsPublishErrors);
         Assert.Equal(0, metrics.TradeFramesReceived);
         Assert.Equal(0, metrics.TradeDroppedPresence);
-        Assert.Equal(0, metrics.TradeDroppedInvalid);
+        Assert.Equal(0, metrics.TradeDroppedUnflaggedNoData);
+        Assert.Equal(0, metrics.TradeDroppedUnflaggedPartial);
+        Assert.Equal(0, metrics.TradeDroppedFlaggedNoPrice);
+        Assert.Equal(0, metrics.TradeDroppedFlaggedNoSize);
+        Assert.Equal(0, metrics.TradeDroppedFlaggedNoData);
     }
 
     [Fact]

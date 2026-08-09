@@ -379,6 +379,136 @@ public sealed class MessageRouterTests
         var publisher = new NatsPublisher("nats://fake:4222", metrics);
         _router.SetPublisher(publisher);
     }
+
+    // ── #151: the trade exits, partitioned ────────────────────────────────
+    //
+    // Driven through the real Route(150, ...) path with a real NatsPublisher and
+    // BridgeMetrics, never by calling the counter methods directly. A control
+    // assembled by poking metrics cannot fail when the router stops calling them,
+    // which is the whole failure this item exists to make visible.
+    //
+    // The publisher never connects. EnqueueTick only serializes and writes to a
+    // bounded in-process channel, so no NATS server is involved.
+
+    /// <summary>LAST_TRADE, bit 0 of LastTrade.presence_bits.</summary>
+    private const uint LastTradeBit = 1;
+
+    /// <summary>
+    /// Build one LastTrade frame. A field left null is genuinely absent, so
+    /// HasTradePrice / HasTradeSize / HasPresenceBits read false; passing 0
+    /// sets the field to a non-positive value instead, which is a different
+    /// condition and is covered separately below.
+    /// </summary>
+    private static LastTrade TradeFrame(
+        string symbol = "GCM6",
+        uint? presenceBits = null,
+        double? price = null,
+        int? size = null)
+    {
+        var trade = new LastTrade { TemplateId = 150, Symbol = symbol, Exchange = "COMEX" };
+        if (presenceBits.HasValue) trade.PresenceBits = presenceBits.Value;
+        if (price.HasValue) trade.TradePrice = price.Value;
+        if (size.HasValue) trade.TradeSize = size.Value;
+        return trade;
+    }
+
+    /// <summary>
+    /// One frame for every way HandleTrade can end, 12 in total.
+    ///
+    /// The price and size arms deliberately carry DIFFERENT counts (2 and 3).
+    /// With both at 2 a mutant that swaps the two labels passes every assertion,
+    /// which it did until this frame was added.
+    /// </summary>
+    private static LastTrade[] EveryTradeExit() => new[]
+    {
+        // Presence field present, LAST_TRADE clear: a statistic update, not a print.
+        TradeFrame(presenceBits: 0, price: 3050.5, size: 5),
+
+        // No presence field at all. The vendor never claimed these were prints.
+        TradeFrame(),                                           // neither field usable
+        TradeFrame(price: 3050.5),                              // partial, price only
+        TradeFrame(size: 5),                                    // partial, size only
+
+        // LAST_TRADE set: the vendor said these ARE prints and they were dropped.
+        TradeFrame(presenceBits: LastTradeBit, size: 5),                 // price absent
+        TradeFrame(presenceBits: LastTradeBit, price: 0, size: 5),       // price non-positive
+        TradeFrame(presenceBits: LastTradeBit, price: 3050.5),           // size absent
+        TradeFrame(presenceBits: LastTradeBit, price: 3050.5, size: 0),  // size non-positive
+        TradeFrame(presenceBits: LastTradeBit, price: 4012.0, size: 0),  // asymmetry, see above
+        TradeFrame(presenceBits: LastTradeBit),                          // neither field
+
+        // Published.
+        TradeFrame(presenceBits: LastTradeBit, price: 3050.5, size: 5),
+        TradeFrame("OGZ6 C4000", LastTradeBit, 12.5, 3),
+    };
+
+    private BookSmart.Metrics.BridgeMetrics RouteFrames(params LastTrade[] trades)
+    {
+        var metrics = new BookSmart.Metrics.BridgeMetrics();
+        _router.SetPublisher(new NatsPublisher("nats://fake:4222", metrics));
+        foreach (var trade in trades)
+        {
+            _router.Route(150, trade.ToByteArray());
+        }
+        return metrics;
+    }
+
+    [Fact]
+    public void Route_Trade_InvalidDropsSplitIntoTheirConstituentConditions()
+    {
+        var metrics = RouteFrames(EveryTradeExit());
+
+        Assert.Equal(12, metrics.TradeFramesReceived);
+        Assert.Equal(1, metrics.TradeDroppedPresence);
+
+        // Correct to drop: nothing here was ever flagged as a print.
+        Assert.Equal(1, metrics.TradeDroppedUnflaggedNoData);
+        Assert.Equal(2, metrics.TradeDroppedUnflaggedPartial);
+
+        // Loss: flagged as a print, and the bridge could not read it.
+        Assert.Equal(2, metrics.TradeDroppedFlaggedNoPrice);
+        Assert.Equal(3, metrics.TradeDroppedFlaggedNoSize);
+        Assert.Equal(1, metrics.TradeDroppedFlaggedNoData);
+
+        Assert.Equal(1, metrics.TradeCount);
+        Assert.Equal(1, metrics.OptionsTradeCount);
+    }
+
+    [Fact]
+    public void Route_Trade_EveryExitIsAccountedForAgainstFramesReceived()
+    {
+        // The identity the DDIA sprint asked for. It closes by construction in
+        // the source; this pins it so a fourth exit added later cannot go
+        // uncounted the way the aliased invalid counter did.
+        var metrics = RouteFrames(EveryTradeExit());
+
+        var accounted =
+            metrics.TradeDroppedPresence
+            + metrics.TradeDroppedUnflaggedNoData
+            + metrics.TradeDroppedUnflaggedPartial
+            + metrics.TradeDroppedFlaggedNoPrice
+            + metrics.TradeDroppedFlaggedNoSize
+            + metrics.TradeDroppedFlaggedNoData
+            + metrics.TradeCount
+            + metrics.OptionsTradeCount;
+
+        Assert.Equal(metrics.TradeFramesReceived, accounted);
+    }
+
+    [Fact]
+    public void Route_Trade_ValidPrintIsStillPublishedUnchanged()
+    {
+        // Positive control, built from the same producer as the arms above: a
+        // frame Rithmic really sends for a real print must survive the split.
+        var metrics = RouteFrames(TradeFrame(presenceBits: LastTradeBit, price: 3050.5, size: 5));
+
+        Assert.Equal(1, metrics.TradeFramesReceived);
+        Assert.Equal(1, metrics.TradeCount);
+        Assert.Equal(0, metrics.TradeDroppedPresence);
+        Assert.Equal(0, metrics.TradeDroppedFlaggedNoPrice);
+        Assert.Equal(0, metrics.TradeDroppedFlaggedNoSize);
+        Assert.Equal(0, metrics.TradeDroppedFlaggedNoData);
+    }
 }
 
 /// <summary>

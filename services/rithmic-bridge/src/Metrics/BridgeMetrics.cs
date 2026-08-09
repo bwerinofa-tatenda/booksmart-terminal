@@ -21,7 +21,18 @@ public sealed class BridgeMetrics
     private long _natsPublishErrors;
     private long _tradeFramesReceived;
     private long _tradeDroppedPresence;
-    private long _tradeDroppedInvalid;
+
+    // The five conditions the single _tradeDroppedInvalid used to alias. Reaching
+    // that branch means presence was not clear, so either the field is absent or
+    // LAST_TRADE is set, and that is what separates "correct to drop" from "loss".
+    // Together they partition the old counter exactly, which is what lets the four
+    // trade exits sum to _tradeFramesReceived.
+    private long _tradeDroppedUnflaggedNoData;
+    private long _tradeDroppedUnflaggedPartial;
+    private long _tradeDroppedFlaggedNoPrice;
+    private long _tradeDroppedFlaggedNoSize;
+    private long _tradeDroppedFlaggedNoData;
+
     private long _liveBarFramesReceived;
     private long _liveBarsPublished;
     private long _liveBarReconnects;
@@ -38,7 +49,11 @@ public sealed class BridgeMetrics
     public void IncrementNatsPublishErrors() => Interlocked.Increment(ref _natsPublishErrors);
     public void IncrementTradeFramesReceived() => Interlocked.Increment(ref _tradeFramesReceived);
     public void IncrementTradeDroppedPresence() => Interlocked.Increment(ref _tradeDroppedPresence);
-    public void IncrementTradeDroppedInvalid() => Interlocked.Increment(ref _tradeDroppedInvalid);
+    public void IncrementTradeDroppedUnflaggedNoData() => Interlocked.Increment(ref _tradeDroppedUnflaggedNoData);
+    public void IncrementTradeDroppedUnflaggedPartial() => Interlocked.Increment(ref _tradeDroppedUnflaggedPartial);
+    public void IncrementTradeDroppedFlaggedNoPrice() => Interlocked.Increment(ref _tradeDroppedFlaggedNoPrice);
+    public void IncrementTradeDroppedFlaggedNoSize() => Interlocked.Increment(ref _tradeDroppedFlaggedNoSize);
+    public void IncrementTradeDroppedFlaggedNoData() => Interlocked.Increment(ref _tradeDroppedFlaggedNoData);
     public void IncrementLiveBarFramesReceived() => Interlocked.Increment(ref _liveBarFramesReceived);
     public void IncrementLiveBarsPublished() => Interlocked.Increment(ref _liveBarsPublished);
     public void IncrementLiveBarReconnects() => Interlocked.Increment(ref _liveBarReconnects);
@@ -55,7 +70,11 @@ public sealed class BridgeMetrics
     public long NatsPublishErrors => Interlocked.Read(ref _natsPublishErrors);
     public long TradeFramesReceived => Interlocked.Read(ref _tradeFramesReceived);
     public long TradeDroppedPresence => Interlocked.Read(ref _tradeDroppedPresence);
-    public long TradeDroppedInvalid => Interlocked.Read(ref _tradeDroppedInvalid);
+    public long TradeDroppedUnflaggedNoData => Interlocked.Read(ref _tradeDroppedUnflaggedNoData);
+    public long TradeDroppedUnflaggedPartial => Interlocked.Read(ref _tradeDroppedUnflaggedPartial);
+    public long TradeDroppedFlaggedNoPrice => Interlocked.Read(ref _tradeDroppedFlaggedNoPrice);
+    public long TradeDroppedFlaggedNoSize => Interlocked.Read(ref _tradeDroppedFlaggedNoSize);
+    public long TradeDroppedFlaggedNoData => Interlocked.Read(ref _tradeDroppedFlaggedNoData);
     public long LiveBarFramesReceived => Interlocked.Read(ref _liveBarFramesReceived);
     public long LiveBarsPublished => Interlocked.Read(ref _liveBarsPublished);
     public long LiveBarReconnects => Interlocked.Read(ref _liveBarReconnects);
@@ -141,7 +160,11 @@ public sealed class BridgeMetrics
             NatsPublishErrors = NatsPublishErrors,
             TradeFramesReceived = TradeFramesReceived,
             TradeDroppedPresence = TradeDroppedPresence,
-            TradeDroppedInvalid = TradeDroppedInvalid,
+            TradeDroppedUnflaggedNoData = TradeDroppedUnflaggedNoData,
+            TradeDroppedUnflaggedPartial = TradeDroppedUnflaggedPartial,
+            TradeDroppedFlaggedNoPrice = TradeDroppedFlaggedNoPrice,
+            TradeDroppedFlaggedNoSize = TradeDroppedFlaggedNoSize,
+            TradeDroppedFlaggedNoData = TradeDroppedFlaggedNoData,
             LiveBarFramesReceived = LiveBarFramesReceived,
             LiveBarsPublished = LiveBarsPublished,
             LiveBarReconnects = LiveBarReconnects,
@@ -187,7 +210,11 @@ internal sealed class StatusPayload
     public long NatsPublishErrors { get; set; }
     public long TradeFramesReceived { get; set; }
     public long TradeDroppedPresence { get; set; }
-    public long TradeDroppedInvalid { get; set; }
+    public long TradeDroppedUnflaggedNoData { get; set; }
+    public long TradeDroppedUnflaggedPartial { get; set; }
+    public long TradeDroppedFlaggedNoPrice { get; set; }
+    public long TradeDroppedFlaggedNoSize { get; set; }
+    public long TradeDroppedFlaggedNoData { get; set; }
     public long LiveBarFramesReceived { get; set; }
     public long LiveBarsPublished { get; set; }
     public long LiveBarReconnects { get; set; }

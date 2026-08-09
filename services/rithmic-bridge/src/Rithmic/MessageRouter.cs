@@ -153,11 +153,38 @@ public sealed class MessageRouter
             return;
         }
 
-        // Drop trades with no valid price or size
-        if (!trade.HasTradePrice || trade.TradePrice <= 0 ||
-            !trade.HasTradeSize || trade.TradeSize <= 0)
+        // Drop trades with no valid price or size. Reaching here means presence was
+        // NOT clear, so either the field is absent or LAST_TRADE is set; that is
+        // what separates a statistic update we are right to drop from a print
+        // the bridge could not read. Counting both as one number was #151.
+        var priceUnusable = !trade.HasTradePrice || trade.TradePrice <= 0;
+        var sizeUnusable = !trade.HasTradeSize || trade.TradeSize <= 0;
+        if (priceUnusable || sizeUnusable)
         {
-            _publisher?.RecordTradeDroppedInvalid();
+            if (!trade.HasPresenceBits)
+            {
+                // The vendor never claimed this was a print.
+                if (priceUnusable && sizeUnusable)
+                {
+                    _publisher?.RecordTradeDroppedUnflaggedNoData();
+                }
+                else
+                {
+                    _publisher?.RecordTradeDroppedUnflaggedPartial();
+                }
+            }
+            else if (priceUnusable && sizeUnusable)
+            {
+                _publisher?.RecordTradeDroppedFlaggedNoData();
+            }
+            else if (priceUnusable)
+            {
+                _publisher?.RecordTradeDroppedFlaggedNoPrice();
+            }
+            else
+            {
+                _publisher?.RecordTradeDroppedFlaggedNoSize();
+            }
             return;
         }
 
