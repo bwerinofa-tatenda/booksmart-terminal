@@ -70,11 +70,13 @@ Plans of other shapes start elsewhere, and the difference is worth knowing befor
 | **exactly twice, the common shape** | **exactly at the corner** | **no** |
 | less than twice | below the corner | no, and the size is already reduced on day one |
 
-The third row deserves a warning. On a plan whose total limit is less than twice its daily one, your
-opener is smaller than two fifths of the limit before you've taken a single trade, and every figure
-in chapters 6 and 7 that assumes a distance of two is too large for you. Section 6.4 has the scale to
-use instead. That third row is also the row where the rest of this chapter stops applying, which
-section 11.5 returns to.
+**The third row deserves a warning.** On a plan whose total limit is less than twice its daily one,
+your opener is smaller than two fifths of the limit before you've taken a single trade, and every
+figure in chapters 6 and 7 that assumes a distance of two is too large for you. Section 6.4 has the
+scale to use instead.
+
+That third row is also the row where the rest of this chapter stops applying, which section 11.5
+returns to.
 
 ---
 
@@ -139,7 +141,8 @@ That's worth stating as a rule you can check. Past the corner, your opener is th
 equity that it was on your first day. If you ever compute a larger one, you've made an arithmetic
 error or you've changed the rule.
 
-One thing does change with success: the corner recedes. Every unit of profit you keep raises your
+The one thing that changes with success is the corner: it recedes. Every unit of profit you keep
+raises your
 equity while the floor stands still, so your distance to the floor grows and the slope gets further
 away. **Banked profit doesn't buy you a bigger fraction. It buys you room.** That's the one free
 advantage the account structure gives a trader who is ahead, and chapter 12 (The three stages of an
@@ -182,10 +185,10 @@ Remove both and the account passes about two attempts in three, at 65.9 percent,
 the two clauses overlap. They're partly doing the same job by different routes, so neither figure
 above should be read as an independent contribution.
 
-The label on this table is simulated, and section 0.4's rule applies to it in full. It may argue you
-into a smaller size and never into a larger one. What it's being used for here is narrower and safer
-than sizing: it compares the rule against the same rule with one clause deleted, holding every other
-input fixed. **That's the one comparison a simulation is genuinely good at.**
+**The label on this table is simulated, and section 0.4's rule applies to it in full.** It may argue
+you into a smaller size and never into a larger one. What it's being used for here is narrower and
+safer than sizing: it compares the rule against the same rule with one clause deleted, holding every
+other input fixed. That's the one comparison a simulation is genuinely good at.
 
 ---
 
@@ -215,8 +218,8 @@ It doesn't, because the floor moves with it. The firm lowers the total loss line
 withdraw, so the money between your equity and the floor is unchanged and a withdrawal never walks
 you down the slope.
 
-One refinement, because this chapter measures the distance in daily limits rather than in money. The
-daily limit is a share of your balance, and a withdrawal lowers your balance, so the same money
+One refinement is needed, because this chapter measures the distance in daily limits rather than in
+money. The daily limit is a share of your balance, and a withdrawal lowers your balance, so the same money
 distance divided by a smaller daily limit is a slightly **larger** distance. A withdrawal therefore
 moves you a little way **up** the ramp, while your position in money gets slightly smaller because
 the daily limit it's a share of got smaller. Both effects are small and both are in the safe
@@ -227,8 +230,7 @@ describes how the firm behaves, it was given on 2026-08-07, and the firm's own h
 every automated read attempted for this manual. **Confirm it on your dashboard before your first
 withdrawal**, and chapter B2 (How to read a firm's rule sheet) tells you what to look for.
 
-The answer matters more here than anywhere else in the manual, because the whole coordinate of this
-chapter is the distance to the floor. A firm that lowered your equity and left the floor where it was
+The answer matters here because the whole coordinate of this chapter is the distance to the floor. A firm that lowered your equity and left the floor where it was
 would move you down the ramp by the full amount of every withdrawal, and a trader taking regular
 payouts would ratchet his own size downward for no reason connected to his trading.
 
@@ -274,7 +276,7 @@ you smaller and never larger.
 deletes one clause. That's a paired comparison rather than an absolute claim, and the absolute levels
 matter much less than the gap between the rows.
 
-**Asserted, and not confirmed against the firm:** the withdrawal answer in section 11.8, given on
+**A ruling, and not confirmed against the firm:** the withdrawal answer in section 11.8, given on
 2026-08-07. Section 11.8 says why it hasn't been confirmed.
 
 **Reasoned, carrying no numbers:** the argument in section 11.6 that a clause with a memory

@@ -4,9 +4,9 @@ The trade is open, it's underwater, and it hasn't done one thing you expected it
 follow-through, no reaction at the level, just a slow bleed. Your finger is over the close
 button and the argument in your head is that you'd rather take a small loss than a full one.
 
-Every chapter before this one assumed a trade ends in two ways. It reaches your target or it reaches
-your stop. Real trading has a third ending, and that's the one you're holding right now: you look at
-a position that has clearly failed and you close it before the stop is hit.
+Every chapter before this one assumed a trade ends in exactly two ways. It reaches your target or it
+reaches your stop. Real trading has a third ending, and it's the one in front of you: you look at a
+position that has clearly failed and you close it before the stop is hit.
 
 You're allowed to. It's your position. The question is whether it's a good idea, and this is one of
 the few questions of its kind that can be answered with measurement rather than opinion. The answer
@@ -270,7 +270,7 @@ error, and at nine tenths the numbers lean very slightly the other way on two of
 better one where the arithmetic has nothing to say.
 
 **Not measured, and it matters:** the move to breakeven. Nobody measured what a trade does after it
-has gone favourable, so the action a trader most wants priced is the one this chapter can't price.
+has gone favourable, so the move to breakeven is exactly the action this chapter can't price.
 Section 9.6 gives the nearest measurable neighbour and says plainly that it isn't the same thing.
 
 **Not measured, and it also matters:** whether a trader can tell in advance which trades to cut.

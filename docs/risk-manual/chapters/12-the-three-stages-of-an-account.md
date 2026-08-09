@@ -32,7 +32,7 @@ survived by good risk management. It can only be known about.
 ## 12.2 The honest base rates
 
 These come from a single secondary source with no published method, reporting on firms that have an
-interest in the figures. Read them as an order of magnitude and nothing more.
+interest in the figures. **Read them as an order of magnitude and nothing more.**
 
 | | reported |
 |---|---|
@@ -160,7 +160,7 @@ morning.
 
 Three things change and two of them make the account safer.
 
-**The target disappears.** You've nothing left to reach, so the pressure that pushes size upward goes
+**The target disappears.** There's nothing left to reach, so the pressure that pushes size upward goes
 with it. This is the largest improvement on the whole path, and it's psychological rather than
 arithmetic.
 
@@ -254,8 +254,9 @@ adaptive risk rule that the base-rate population lacks, and section 11.6 prices 
 about twenty points across the grid. **The direction of the combined error is therefore unknown**,
 where the earlier draft claimed to know it.
 
-**Not measured, and it matters:** whether the method you're trading produces an edge. It's asserted
-from experience, and the register carries the assertion with no number attached. **A reader three
+**Not measured, and it matters:** whether the advantage this manual is written around produces an
+edge. It rests on experience, and the register carries it as an asserted claim so you can weigh it
+knowing what it rests on. It carries no number. **A reader three
 losing days into an evaluation would use a number there as permission to size up**, which is why it
 doesn't get one.
 

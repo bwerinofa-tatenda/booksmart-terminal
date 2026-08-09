@@ -1,9 +1,9 @@
 # Chapter 8. Two positions at once
 
-You're in a trade. It's working, it's not done, and while you're watching it a second setup appears
-on another product. Clean level, clear invalidation, the kind you'd take without hesitating if your
-hands were empty. They aren't. You've got until the level goes to decide, and the size box is going
-to accept whatever number you type into it.
+You're in a trade. It isn't done, and while you're watching it a second setup appears on another
+product. Clean level, clear invalidation, the kind you'd take without hesitating if your hands were
+empty. They aren't. You have until the level goes to decide, and nothing in the rule is going to
+stop you.
 
 **Close the first position before you open a second.** That's the rule, and the rest of this chapter
 is what it's protecting you from.
@@ -89,7 +89,7 @@ inputs are assumed.
 Read the bottom row as one day in five. Three related positions open together lose the day about
 once a week for a trader who does it every day.
 
-Two readings matter here, and the first one is the one to take to the desk.
+Two readings matter here, and the first is the one that will cost you soonest.
 
 **The second position is where the money is.** On gold, the only product whose opener produced a
 measurable figure at all, a second position multiplies the chance of losing the day by about seven
@@ -148,8 +148,8 @@ table in this manual reports all three products for exactly this reason.
 
 ## 8.6 What the floor clause is worth, measured here
 
-Leave the floor clause out of the rule and the second position sizes at 0.420. Running both versions
-gives the clearest measurement of a single clause anywhere in this manual.
+The rule was first written without the floor clause, and it sized the second position at 0.420.
+Running both versions gives the clearest measurement of a single clause anywhere in this manual.
 
 | two positions open | second at 0.420 | second at 0.320 | what the clause removes |
 |---|---|---|---|
@@ -220,8 +220,8 @@ the reserve stayed at the stop. This section exists so the choice is visible rat
 ## 8.9 Concurrent against sequential, and why there's no single number
 
 You'll want to know whether trading two at once is worse than trading two in a row, and you'll want
-it as one figure. This manual can't give you that figure, and building it yourself out of these
-pages would give you a wrong one.
+it as one figure. This manual can't give you that figure. Don't build one out of these pages either,
+because it would be wrong, and the reason is worth having.
 
 Chapter 6's pass table reports a breach rate across a whole evaluation, which is many days. This
 chapter reports the chance of losing a single day. Those are different events in different units,
@@ -265,8 +265,8 @@ combination of them is a model. **The one assumed input is the win rate at 60 pe
 assumed only because a winning trade and a losing trade draw from different distributions. **A lower
 win rate makes every figure worse**, because the losing distribution is much the fatter of the two.
 
-One thing these tables are free of, and it's worth noting. The payoff doesn't appear anywhere in
-them. This chapter asks only whether the day is lost, and where you place your target doesn't change
+One thing these tables are free of, and it's worth noting. No table in this chapter carries a
+payoff. This chapter asks only whether the day is lost, and where you place your target doesn't change
 how deep the trade goes. So the assumption that dominates chapter 6 is absent here.
 
 **Measured:** the eighty percent figure for the two index products resolving together, which comes
