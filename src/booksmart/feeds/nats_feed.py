@@ -433,7 +433,24 @@ class NatsFeed(BaseFeed):
             "bridge.trade_count": bridge_status.get("trade_count", 0),
             "bridge.trade_frames_received": bridge_status.get("trade_frames_received", 0),
             "bridge.trade_dropped_presence": bridge_status.get("trade_dropped_presence", 0),
-            "bridge.trade_dropped_invalid": bridge_status.get("trade_dropped_invalid", 0),
+            # #151 split `trade_dropped_invalid`, which aliased "statistic update,
+            # right to drop" with "print the bridge could not read". The `flagged_*`
+            # three are the loss term; the `unflagged_*` two are not.
+            "bridge.trade_dropped_unflagged_no_data": bridge_status.get(
+                "trade_dropped_unflagged_no_data", 0
+            ),
+            "bridge.trade_dropped_unflagged_partial": bridge_status.get(
+                "trade_dropped_unflagged_partial", 0
+            ),
+            "bridge.trade_dropped_flagged_no_price": bridge_status.get(
+                "trade_dropped_flagged_no_price", 0
+            ),
+            "bridge.trade_dropped_flagged_no_size": bridge_status.get(
+                "trade_dropped_flagged_no_size", 0
+            ),
+            "bridge.trade_dropped_flagged_no_data": bridge_status.get(
+                "trade_dropped_flagged_no_data", 0
+            ),
             "bridge.bbo_count": bridge_status.get("bbo_count", 0),
             "bridge.mbo_count": bridge_status.get("mbo_count", 0),
             "bridge.mbp_count": bridge_status.get("mbp_count", 0),
@@ -443,6 +460,14 @@ class NatsFeed(BaseFeed):
             "bridge.gateway_rotations": bridge_status.get("gateway_rotations", 0),
             "bridge.memory_mb": bridge_status.get("memory_mb", 0),
             "bridge.options_subscribed_count": bridge_status.get("options_subscribed_count", 0),
+            # #151's drop identity cannot be closed without this one.
+            # `RecordTradeFrameReceived` is unconditional at the top of the C#
+            # `HandleTrade`, so an option print IS counted in
+            # `trade_frames_received`; but `PublishTrade` then branches, and an
+            # option increments `options_trade_count` where an outright
+            # increments `trade_count`. Export only the first and every option
+            # print reads as unexplained loss.
+            "bridge.options_trade_count": bridge_status.get("options_trade_count", 0),
             # Computed
             "connected": self.is_connected(),
             "warming_up": self.is_warming_up(),

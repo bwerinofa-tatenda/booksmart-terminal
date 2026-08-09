@@ -5825,7 +5825,24 @@ async def main() -> None:
                     "bridge_trade_dropped_presence": feed_status.get(
                         "bridge.trade_dropped_presence"
                     ),
-                    "bridge_trade_dropped_invalid": feed_status.get("bridge.trade_dropped_invalid"),
+                    # The three `flagged_*` counters are the loss term: Rithmic set
+                    # LAST_TRADE and the bridge still could not read the print. The
+                    # two `unflagged_*` are frames it never called a print at all.
+                    "bridge_trade_dropped_unflagged_no_data": feed_status.get(
+                        "bridge.trade_dropped_unflagged_no_data"
+                    ),
+                    "bridge_trade_dropped_unflagged_partial": feed_status.get(
+                        "bridge.trade_dropped_unflagged_partial"
+                    ),
+                    "bridge_trade_dropped_flagged_no_price": feed_status.get(
+                        "bridge.trade_dropped_flagged_no_price"
+                    ),
+                    "bridge_trade_dropped_flagged_no_size": feed_status.get(
+                        "bridge.trade_dropped_flagged_no_size"
+                    ),
+                    "bridge_trade_dropped_flagged_no_data": feed_status.get(
+                        "bridge.trade_dropped_flagged_no_data"
+                    ),
                 },
             )
             last_large_trade_observability_log_at = now

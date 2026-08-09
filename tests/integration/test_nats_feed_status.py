@@ -258,6 +258,16 @@ class TestNatsFeedGetStatusBridgeKeys:
         "bridge.nats_publish_errors",
         "bridge.memory_mb",
         "bridge.options_subscribed_count",
+        # #151: the frame ledger. Every one of these is an EXIT from the C#
+        # HandleTrade, and the identity below is what they are for.
+        "bridge.trade_frames_received",
+        "bridge.trade_dropped_presence",
+        "bridge.trade_dropped_unflagged_no_data",
+        "bridge.trade_dropped_unflagged_partial",
+        "bridge.trade_dropped_flagged_no_price",
+        "bridge.trade_dropped_flagged_no_size",
+        "bridge.trade_dropped_flagged_no_data",
+        "bridge.options_trade_count",
     ]
 
     def test_all_bridge_keys_present(self):
@@ -274,3 +284,88 @@ class TestNatsFeedGetStatusBridgeKeys:
             if key == "bridge.state":
                 continue
             assert status[key] == 0, f"Key {key} should default to 0, got {status[key]}"
+
+
+# Every exit from the C# ``MessageRouter.HandleTrade``. ``RecordTradeFrameReceived``
+# is unconditional at the top of it, so a frame that enters leaves by exactly one
+# of these. ``trade_count`` and ``options_trade_count`` are the two branches of the
+# single ``PublishTrade`` call, not two separate publishes.
+_TRADE_EXITS = (
+    "trade_count",
+    "options_trade_count",
+    "trade_dropped_presence",
+    "trade_dropped_unflagged_no_data",
+    "trade_dropped_unflagged_partial",
+    "trade_dropped_flagged_no_price",
+    "trade_dropped_flagged_no_size",
+    "trade_dropped_flagged_no_data",
+)
+
+
+def _feed_reporting(**counters):
+    """A feed whose last bridge status is exactly the counters given."""
+    feed = NatsFeed(config=NatsFeedConfig(url="nats://test:4222"))
+    feed._last_status = dict(counters)
+    return feed
+
+
+class TestTradeFrameLedgerIsTotal:
+    """#151: every received trade frame must be attributable to one exit.
+
+    The point of splitting ``trade_dropped_invalid`` was to make the residual
+    readable. A residual is only readable if the exits are exhaustive, so that
+    is the property worth pinning, not the presence of any single key.
+    """
+
+    def test_the_exits_account_for_every_received_frame(self):
+        counters = {name: (i + 1) * 3 for i, name in enumerate(_TRADE_EXITS)}
+        counters["trade_frames_received"] = sum(counters.values())
+
+        status = _feed_reporting(**counters).get_status()
+
+        assert status["bridge.trade_frames_received"] == sum(
+            status[f"bridge.{name}"] for name in _TRADE_EXITS
+        )
+
+    def test_an_unexported_exit_shows_up_as_a_residual(self):
+        """CONTROL, and the load-bearing half.
+
+        Without it the test above passes just as happily against a status dict
+        that silently drops an exit, because a missing key defaults to 0 and 0
+        is invisible in a sum. Here the option prints are real, so omitting
+        ``options_trade_count`` from the sum must leave 12 unexplained. That is
+        precisely the failure that made this key worth exporting.
+        """
+        counters = {name: (i + 1) * 3 for i, name in enumerate(_TRADE_EXITS)}
+        counters["trade_frames_received"] = sum(counters.values())
+
+        status = _feed_reporting(**counters).get_status()
+        without_options = sum(
+            status[f"bridge.{name}"] for name in _TRADE_EXITS if name != "options_trade_count"
+        )
+
+        assert counters["options_trade_count"] > 0, "the control needs real option prints"
+        assert (
+            status["bridge.trade_frames_received"] - without_options
+            == counters["options_trade_count"]
+        )
+        assert status["bridge.options_trade_count"] == counters["options_trade_count"]
+
+    def test_a_frame_that_never_decoded_is_not_in_the_ledger_at_all(self):
+        """The fourth exit, and why it does NOT break the identity.
+
+        ``MessageRouter.cs:139`` catches InvalidProtocolBufferException, which is
+        a real exit from Route. It sits UPSTREAM of ``RecordTradeFrameReceived``,
+        so such a frame is never counted as received and the identity still
+        closes. The unqualified claim "there is no fourth exit" was wrong; the
+        correct claim is that the fourth exit is above the ledger, not inside it.
+        """
+        counters = dict.fromkeys(_TRADE_EXITS, 0)
+        counters["trade_count"] = 7
+        counters["trade_frames_received"] = 7
+
+        status = _feed_reporting(**counters).get_status()
+
+        assert status["bridge.trade_frames_received"] == sum(
+            status[f"bridge.{name}"] for name in _TRADE_EXITS
+        )
