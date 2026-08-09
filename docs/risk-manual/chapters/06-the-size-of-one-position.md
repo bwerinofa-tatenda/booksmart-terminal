@@ -39,12 +39,16 @@ the manual reads the fourth sentence with one term added:
 win. Every table in this manual uses that reading, and section 6.8 shows what it produces on a
 winning day.
 
-**One condition sits under it and you have to check it yourself.** The addition works because your
-daily limit is measured from the balance you started the day on, so a profit taken today genuinely
-widens the gap to today's line. Chapter 2 (The two barriers) lists the alternative, which is a daily
-limit measured from your highest equity of the day. **On that reading a closed win widens nothing and
-section 6.8 does not hold for you.** Chapter 2 says how to find out which one your firm uses, and
-nobody has verified it for the operator's own plan.
+**That a closed win is added back is a ruling and not a guess.** The operator settled it on 2026-08-09
+and this is the reading the whole manual runs on.
+
+**One condition sits under the ruling and you have to check it yourself.** The addition works because
+your daily limit is measured from the balance you started the day on, so a profit taken today
+genuinely widens the gap to today's line. Chapter 2 (The two barriers) lists the alternative, which is
+a daily limit measured from your highest equity of the day. **On that reading a closed win widens
+nothing and section 6.8 does not hold for you.** Chapter 2 says how to find out which one your firm
+uses. **The published summaries of the operator's own plan say it is the first one**, which is the
+reading the ruling assumes, and no page of the firm's has been read to confirm it.
 
 **The three clauses are not alternatives and you do not choose between them.** Work out all three
 before every position and **take the smallest answer**. That instruction is the rule. Everything
@@ -101,8 +105,16 @@ it rather than defending it.
 
 **One thing this section will not do is use the measurement to resist a shrink.** Chapter 0 (How to
 read this manual) rules that evidence may argue you into a smaller size and never into a larger one.
-**Whether a measurement may argue you out of a smaller size is a question this manual has not
-settled**, so section 6.2 leaves the choice with you and prints what each level costs.
+
+**Whether a measurement may argue you out of a smaller size was settled on 2026-08-09, and the answer
+has a condition on it.** It may, but only when the argument it retires was itself a simulation, so
+that the second result corrects the first rather than outranking it. **A simulation may never retire a
+measured reason for caution.** That is the case the whole ratchet exists for, and nothing here weakens
+it.
+
+**Two fifths is outside all of that.** It is a decision the operator made, not a finding, so no
+simulation argues it up and none argues it down. Section 6.2 leaves the choice with you and prints
+what each level costs.
 
 ---
 

@@ -263,12 +263,12 @@ before the fee.
 section 11.4. Each follows from the rule and the account terms with nothing added, and none of them
 needs a firm constant.
 
-**A correction to what chapter 2 promised.** Chapter 2 states that the halving balance and the
-crossover coincide on any plan. That is very nearly right and it is not exactly right. **The identity
-needs the account to start at or above the corner**, which means a total limit at least twice the
-daily one. Section 11.4 states the condition and prints the exception. The counter-example that broke
-the same identity under the manual's first rule no longer breaks it under this one, so the result is
-stronger than it was, in a narrower form.
+**Where chapter 2 hands this over.** Chapter 2 section 2.5 states the identity between the halving
+balance and the crossover, with the condition that the account starts at or above the corner, which
+means a total limit at least twice the daily one. **Section 11.4 is where that condition is worked**,
+and it prints the exception chapter 2 points at. The counter-example that broke the same identity
+under the manual's first rule no longer breaks it under this one, so the result is stronger than it
+was, in a narrower form.
 
 **Simulated:** every figure in section 11.6. Two assumed inputs, neither measured on this system,
 which are the win rate and the payoff. The draw distributions underneath are measured. **This is the

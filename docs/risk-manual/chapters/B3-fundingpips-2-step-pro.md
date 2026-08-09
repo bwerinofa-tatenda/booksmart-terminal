@@ -308,10 +308,12 @@ risk, from a fresh twenty-five thousand dollar account:
 percent of the phase target.** The phase is over, in one session, with about seventy-four percent more
 profit than it needed.
 
-**Those three sizes assume that a closed win widens today's headroom**, which is the reading chapter 6
-section 6.1 flags as unverified for this plan. **On the other reading the third trade is $525**, the
-day banks $2,490 and the phase passes at a hundred and sixty-six percent of target. The point of the
-section survives either way, because both readings clear a whole phase target in a session.
+**Those three sizes credit closed wins back into the day's headroom**, which chapter 6 section 6.1
+records as a ruling. **What is still unverified is the firm's side of it**: the crediting reading is
+right only if your daily limit is measured from the balance you started the day on, and no page of the
+firm's has been read to confirm that. On the other reading the third trade is $525, the day banks
+$2,490 and the phase passes at a hundred and sixty-six percent of target. **The point of this section
+survives either way**, because both readings clear a whole phase target in a session.
 
 **So your best single day would be a hundred percent of your profit**, against recorded thresholds of
 none, thirty-five percent and forty-five percent. **A reader who passes a phase in one day may find

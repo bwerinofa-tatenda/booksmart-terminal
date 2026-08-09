@@ -138,10 +138,17 @@ Chapter 11 (The risk ramp) reduces your position size as the account falls, and 
 balance are the same balance.**
 
 That is arithmetic and you can check it. **Unlike the identity above it, this one does not need the
-doubling shape.** Under the rule this manual gives you it holds on any plan, including the
-non-doubling one used as a control higher up. So it is a weaker result in one sense, because the
-shape of the plan is not doing the work, and a more useful one in another, because it travels with
-you to your next firm.
+exact doubling shape.** Under the rule this manual gives you it holds on any plan whose maximum limit
+is **at least** twice its daily one, which includes the non-doubling plan used as a control higher up.
+So it is a weaker result in one sense, because the exact shape of the plan is not doing the work, and
+a more useful one in another, because it travels with you to your next firm.
+
+**That condition is satisfied by nearly every plan you will meet**, and by every plan discussed in
+this manual. Where it fails is the opposite shape, a plan whose maximum limit is **less** than twice
+its daily one. Such an account begins with its size already reduced, and on it the two balances come
+apart in the dangerous direction: the crossover arrives first and the halving lands deeper. **Chapter
+11 section 11.4 works that case.** Check the ratio when you change firms, and if it is below two, read
+this section as describing something you do not have.
 
 **Read "half" carefully.** The size halves as a fraction of equity. In money it falls slightly
 further than half, because the balance the fraction applies to has fallen too.

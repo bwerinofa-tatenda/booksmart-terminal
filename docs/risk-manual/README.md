@@ -1,165 +1,386 @@
 # BookSmart Risk Manual
 
-How to stay in the market long enough to find out whether you can win in it. Written for a trader,
-not a developer: **nothing in it requires you to look at code.**
+**Version 2, 2026-08-09.** Nineteen chapters in two parts, plus a reference section.
 
-**Written for a prop account.** Gold CFDs on a **FundingPips 2-Step Pro** evaluation now, futures
-minis and micros later. The account terms are in chapter 01 and you must check yours against them
-before you use any number here.
-
-**Status:** first draft, 2026-08-07. Rebuilt the same day for 2-Step Pro, after the operator
-confirmed the plan. An earlier draft priced 2-Step Standard at 5 and 10.
+How to stay in the market long enough to find out whether you can win in it.
 
 ---
 
-> ### Read this before anything else
->
-> **The trader manual cannot tell you that any setup in it makes money. This manual does not fix
-> that.** It has a different job.
->
-> Your account has two barriers. One resets every day and one never moves. Cross either and there is
-> no next trade, whatever your analysis was worth. **This manual is about the distance between you
-> and those two lines.** It is also about one fact the firm does not advertise. Its own daily limit
-> stops protecting you after a single bad day.
->
-> What it can give you that the trader manual could not: **a number.** Part 9 of the trader manual
-> twice refuses to say what fraction to risk, because that depends on circumstances it does not
-> know. A prop account supplies exactly those circumstances. Once the two limits and the target are
-> known, the fraction stops being a matter of taste and becomes arithmetic.
->
-> **The answer is one thirtieth of the distance between you and the line that never moves, and never
-> more than one five-hundredth of your equity.** On a fresh account both halves give **0.200
-> percent**, which is $50 on a $25,000 account. The cap divisor is thirty divided by your maximum
-> loss fraction, so it reads your own plan rather than a number somebody picked. Chapter 04 derives
-> it and tests it two other ways.
->
-> **Your fraction never rises above that.** It falls as you lose, on its own, with no decision from
-> you. Chapter 07 shows why the ramp only ramps downward.
->
-> Three trades a day is your day. Below your starting balance it costs **a tenth of your headroom**,
-> and at or above it **0.60 percent of equity**. The firm will let you lose three.
+## What this manual is for, and who it is for
+
+**The trader manual tells you what the market does. This one tells you what your account does.**
+
+They are different subjects and they fail in different ways. A trader can read the market well and
+still lose the account, because the account has rules of its own that have nothing to do with whether
+a trade was a good idea.
+
+**It is written for a trader, not for a developer.** Nothing in it requires you to look at code, and
+nothing in it refers to any. It assumes you have traded before and that a prop account is the new
+part.
+
+**Why a prop account changes the question.** The trader manual refuses to tell you how much to risk,
+and it says so twice. That refusal is correct: a trader with his own money has no barrier except
+zero, and the thing that stops him is his own judgement, which nobody else can set for him. **A prop
+account replaces that judgement with arithmetic.** It states how much you may lose in a day, how much
+you may lose in total, what you must earn to pass, and exactly what ends the account. Once those four
+things are written down, the fraction stops being a matter of taste.
+
+### Your account has two barriers
+
+One resets every day and one never moves. Cross either and there is no next trade, whatever your
+analysis was worth. **This manual is about the distance between you and those two lines.**
+
+It is also about one fact the firm does not advertise. **Its own daily limit stops protecting you
+very early.** Lose a little more than one full daily allowance in total, spread over as many days as
+you like, and you arrive at the balance where a day in which you lose precisely what the firm permits
+takes you to the floor. Chapter 2 (The two barriers) derives that point, which it calls the
+crossover, and chapter B3 (FundingPips 2-Step Pro) does the arithmetic for one real plan and puts it
+at 3.09 percent below the starting balance.
+
+**A limit you can obey exactly and still be closed by is not protecting you.** So something other
+than the firm's line has to govern your day, and chapter 6 (The size of one position) is what.
+
+### What it exists to buy you
+
+**The system you are trading was built to give you an advantage.** The operator says that advantage
+is real and that it comes from years of watching these markets rather than from any measurement
+behind this manual. **That is exactly why this manual is careful.** An advantage nobody has measured
+is still an advantage, but it is not a number and it cannot be used as one.
+
+**So the job, stated once.** This manual exists to keep the account alive long enough for the
+advantage to show itself. Applied to a method that loses money, risk management only makes it lose
+money more slowly. Applied to one that wins, it is the difference between still being here when the
+winning arrives and having been closed out three weeks before.
 
 ---
 
-## The manual
+## How the manual is split, and why the split matters
 
-| Ch | Title | What it answers |
-|---|---|---|
-| 00 | How to read this manual | The nine labels, including the one that is a stop sign |
-| 01 | The two barriers | What the account really is. Why the daily limit is not a survival limit |
-| 02 | One unit for every vehicle | R. Why a gold CFD lot and a gold futures contract are the same thing |
-| 03 | The stop is a measurement, not a preference | Where the stop goes, and why a fixed pip stop drifts |
-| 04 | **Position size** | The fraction, computed three ways. **The most important chapter here** |
-| 05 | The daily stop that actually binds | Three trades, and when you commit them |
-| 06 | Losing runs, and what is normal | How long a bad run gets before it means anything |
-| 07 | The risk ramp | A static floor makes profit a permanent cushion. What it does and does not buy |
-| 08 | Emotional risk | The desk rules, and the arithmetic that closes a day |
-| 09 | Operational risk | What breaks, and what it costs on an equity-triggered account |
-| 10 | The desk protocol | Before, during, after. The log |
-| 11 | Evaluation, funded, paid | The campaign, and honest base rates |
+The split is not decoration. It exists so that a change in your circumstances touches one place
+instead of fifteen.
 
-## If you read nothing else
+**Part A is the method. Sixteen chapters, and not one number in them is a sum of money, a lot size,
+or a rule from any particular firm.** Everything is written in fractions, percentages and multiples.
+Two fifths of the daily limit. Seventy percent of what is left. A fifth of the distance to the floor.
 
-| | Why |
+**You will change your trading vehicle and you will change your firm, and Part A survives both only
+because it never names either.** A fraction of a limit is a fraction of a limit, whatever the limit
+turns out to be. Market measurements do stay in Part A, because they describe the market rather than
+the account: how far a trade travels in units of its own stop, noise floors as multiples, run lengths
+as counts.
+
+**Part B is the vehicles and the firms, and every number lives there.** One chapter tells you what
+you are actually holding, whether that is a contract for difference on gold or a micro futures
+contract. One chapter teaches you to read a new firm's rule sheet. Then one chapter per firm turns
+Part A's fractions into real percentages, real dollars and real lot sizes. Part B is also the part
+that will change most often, because firms change their terms and you will add firms. When that
+happens, Part A does not move.
+
+**Part C is reference.** The glossary, the claims register and the findings.
+
+**One warning that has already caught an experienced reader.** Every fraction in Part A is a fraction
+of a limit and **none of them is ever a position size**. Two fifths of the daily loss limit is a
+quantity of money; it is not two fifths of a lot and it is not two fifths of your account. The rule
+sets the money, the market sets the stop distance, and the position size is what falls out. Section
+1.6a of chapter 1 (The words this manual uses) and section 6.6 of chapter 6 (The size of one
+position) both spell the conversion out.
+
+---
+
+## The rule
+
+This is the sizing rule the manual ships, in the operator's own words, and chapter 6 (The size of one
+position) quotes it in section 6.1.
+
+> **The first position of the day risks two fifths of the daily loss limit.**
+>
+> **Every position after that risks 70 percent of the headroom left today.**
+>
+> **No position ever risks more than one fifth of the distance to the floor.**
+>
+> **Headroom left today is the daily loss limit, minus every closed loss at its real size, minus
+> every open position at its stop, plus every closed win.**
+>
+> **Three trades a day. Taken, not lost.**
+
+**The three clauses are not alternatives and you do not choose between them.** Work out all three
+before every position and **take the smallest answer.** That instruction is the rule.
+
+**Two words in the fourth sentence do the heavy lifting.** *At its real size* means a closed loss
+counts what it actually cost, not what you planned for it to cost. *At its stop* means an open
+position reserves its full planned loss the moment you open it, even though it has not lost anything
+yet; you are refusing to count room you have already promised to a live trade.
+
+**One term in it did not start in the operator's own words.** His fourth sentence lists what takes
+headroom away and says nothing about a win. *Plus every closed win* was the manual's reading, and he
+ruled on it on 2026-08-09: **a closed win does widen today's headroom**, because the firm reads the
+gap between your equity and today's line and a win widens that gap.
+
+**The ruling has a condition under it that is still open.** It holds only if your daily limit is
+measured from the balance the day opened on. The published summaries of the operator's plan say it
+is; no page of the firm's has been read to confirm it. Chapter 6 section 6.1 states the condition and
+chapter B3 section B3.8 lists the check that closes it.
+
+**He also declined a fourth clause.** A cap holding every later trade to the size of the first was
+offered and refused on the same day. **The rule is three clauses and it stands exactly as written
+above**, so the largest position of a winning day is its third and not its first.
+
+### What the rule produces
+
+On a plan whose total loss limit is exactly twice its daily one, a fresh account stands at a
+**distance to the floor of two daily limits.** Three losing trades that each close at their stop then
+look like this, from section 6.5 of chapter 6:
+
+| trade | share of the daily limit | which clause decided it | stops of absorption |
+|---|---|---|---|
+| first | 0.400 | the opener | 2.50 |
+| second | 0.320 | the floor clause | 1.88 |
+| third | 0.196 | the 70 percent clause | 1.43 |
+| **the whole day** | **0.916** | | |
+
+**A different clause binds on each of the three trades**, which is a coincidence of that one distance
+rather than a design, and it is worth seeing once because it shows the three clauses working as one
+rule.
+
+**Now the warning that goes with the table, and it is the most expensive mistake this front page
+could cause.** Those figures are for a distance of two. **In drawdown they are far too large for
+you.** Below a distance of two the floor clause caps every trade of the day: your opener is your
+distance divided by five and each position after it is four fifths of the one before. At a distance
+of half a daily limit the rule permits 0.100, then 0.080, then 0.064. **A reader in drawdown who
+takes 0.320 for his second trade is taking many times what the rule permits him.** Section 6.4 of
+chapter 6 has the full table on the distance scale, and it is the one to read if you are behind.
+
+**Above a distance of two and a half the floor clause goes quiet**, the second trade of a losing day
+becomes slightly larger than the first, and the day runs 0.400, 0.420, 0.126. Chapter 6 prints all
+three regimes.
+
+---
+
+## The chapters
+
+### Part A. The method
+
+No money, no lot sizes, no firm constants.
+
+**Section 1. What you are up against.**
+
+| chapter | read this when |
 |---|---|
-| **Chapter 04** | Headroom over thirty, 0.200 percent at the start. And the reason a rule anchored on the daily limit bets more at a more generous firm |
-| **Chapter 01** | Your account is checked on **equity, on touch**. A trade that wins can still end the account |
-| **Chapter 05** | Below 3.09 percent down, obeying the firm's daily limit exactly can still lose you the account |
+| **0. How to read this manual** | First, and again whenever you want to know how much weight a sentence here is entitled to. It defines the evidence labels |
+| **1. The words this manual uses** | A sentence in a later chapter stops making sense. The cause is usually one of a dozen words rather than the argument around it |
+| **2. The two barriers** | Before you buy anything. It tells you what actually ends an account, and why the daily limit is the less important of the two lines |
+| **3. One unit, every vehicle** | You want to know why a measurement taken on futures is allowed to say anything about the gold contract for difference you will actually trade |
+| **4. The stop is a measurement** | Before you decide where a stop goes, and once a month after that, because the distance moves |
+| **5. What the account actually watches** | You are tempted to size against your closed losses. The firm reads equity, on touch, at any instant |
+
+**Section 2. The rule.**
+
+| chapter | read this when |
+|---|---|
+| **6. The size of one position** | Before every trade, until the three clauses are automatic. It is the chapter the rest of the manual exists to support |
+| **7. The size of one day** | You want to know what a whole bad day costs, and what actually ends the account, which is not the floor |
+| **8. Two positions at once** | Before you open a second position while the first is still live. It prices the most expensive single decision in the manual |
+| **9. Getting out before the stop** | A position has gone against you and you are deciding whether to cut it before the stop is hit |
+
+**Section 3. Living with it.**
+
+| chapter | read this when |
+|---|---|
+| **10. Losing runs and what is normal** | Before you start, not during the run. The moment you need it is the moment you will not believe it |
+| **11. The risk ramp** | You want to see what the rule does across the whole life of an account, and what banked profit actually buys you |
+| **12. The three stages of an account** | Before you buy an evaluation, and again on the day you pass one |
+| **13. Emotional risk** | You have just lost twice and you want the third trade to be bigger |
+| **14. Operational risk** | A position might still be open at the reset, overnight, over a weekend, or into a futures changeover |
+| **15. The desk protocol** | Every day. It is the only part of this manual you should have open while a position is live |
+
+### Part B. The vehicles and the firms
+
+Every number lives here.
+
+| chapter | read this when |
+|---|---|
+| **B1. The vehicles you trade** | You need to turn a money amount into a number of lots or contracts, or to find out which instruments your account is still too small for |
+| **B2. How to read a firm's rule sheet** | Before you buy an account from any firm, including one you already trust. Nine questions, and the marketing page answers two |
+| **B3. FundingPips 2-Step Pro** | You trade the plan the operator starts on. Read section B3.8 before you read the dollars |
+
+### If you read nothing else
+
+Chapter 0 (How to read this manual) names three. This page adds a fourth, because it is the chapter
+the rule itself lives in.
+
+**Chapter 2 (The two barriers)** tells you what actually ends the account. Almost every mistake in
+this subject comes from a trader who was watching the wrong one of the two.
+
+**Chapter 5 (What the account actually watches)** tells you that the firm does not look at your
+closed trades. It looks at the deepest point your equity ever touched, at any instant, including
+while a position is still open. Everything after it is built on that one fact, and a trader who has
+not understood it will size wrongly in a way that no profit and loss statement will ever show him.
+
+**Chapter 6 (The size of one position)** carries the rule and prices every clause of it.
+
+**Chapter 7 (The size of one day)** is the container the trades sit in, and it says what actually
+ends the account, which turns out not to be the floor.
 
 ---
 
 ## What this manual establishes
 
-**Measured here, new:**
+**Measured on this manual's own data**, in regular trading hours on front-month futures data, on
+about 215 losing trades on the S&P index, 751 on gold and 219 on the Nasdaq index:
 
-- **A winning trade barely touches its stop, until it does.** Median adverse excursion 0.28 of the
-  stop, but p90 is 0.72 and p95 is 0.87. A stop tightened by a quarter converts about one winner in
-  ten into a loser (RM-001).
-- **A losing trade costs more than one stop.** Price trades past the stop by a median of 0.08 of the
-  stop distance and a p95 of 0.45 to 0.70. Gold's worst was **3.05 stops beyond** (RM-002). This is
-  the correct number for an equity-triggered limit, and an upper bound on slippage, which C-057
-  records as permanently unmeasurable from fills.
-- **The short side reproduces both**, which matters because the sample period fell 22.6 percent and
-  flatters short results everywhere else (RM-003).
+- **A losing trade costs more than one stop.** Price traded past the stop by a median of 1.065, 1.086
+  and 1.077 stop distances on the S&P index, gold and the Nasdaq index. The p95 runs 1.697, 1.487 and
+  1.447, and gold's worst observed trade reached 4.052. **The S&P index owns the body of the
+  distribution and gold owns the tail**, which are two different dangers. Chapter 5.
+- **A winning trade barely touches its stop, until it does.** Median adverse excursion about a
+  quarter to 0.28 of the stop, p90 between 0.718 and 0.742, p95 between 0.852 and 0.874. Gold's worst
+  winner reached 0.991. **So the account can close on a trade you won**, and your statement will show
+  the win. Chapters 4 and 5.
+- **Cutting a trade early is wrong, and gold carries the finding.** At a quarter of the stop, cutting
+  costs between nearly twice and about six times what holding costs, at about five standard errors on
+  gold's 1,379 trades. **Past halfway the two choices measure as equal**, and the manual declines to
+  invent a tiebreak. Chapter 9.
+- **A fixed stop distance is a floating risk decision.** Gold's median 30-minute range moved by a
+  factor of about two and a half across five consecutive months, so the same fixed stop was a
+  different trade every month. Chapter 4.
 
-**Arithmetic, so you can check it:**
+**Arithmetic, so you can check it with a calculator:**
 
-- **The firm's daily limit stops protecting you 3.09 percent down.** On any account where the
-  maximum loss is twice the daily loss, that is always about one maximally bad day (RM-007).
-- **On such an account the two crossovers are one point.** The balance where the firm's limit turns
-  lethal is the balance where the rule halves your size, by identity. Both FundingPips plans have
-  that shape. Chapter 01 gives the proof and a counter-example.
-- **"Risk half the daily limit" bets more at a more generous firm**: 1.5 percent at a 3 percent
-  limit, 2.5 percent at 5 percent, 4 percent at 8 percent (RM-008).
-- **A day is mathematically unrecoverable after about the second loss** under the step-down ladder in
-  the operator's original rule: 3.6 winning trades to reach flat, then 8.4, then 18.0 (RM-009). This
-  manual does not carry that ladder forward. Chapter 05 says what replaces it.
-- **At 0.20 percent, 31 consecutive losses reach the floor**, and an ordinary bad run of six costs
-  1.19 percent (RM-024). The account does not die by attrition at this size. **That count of 31 did
-  not change when the plan did**, because the rule and the floor shrink together.
-- **The ramp and the step down are the same formula, and the ramp only runs downward.** Headroom
-  over thirty caps at one five-hundredth of equity, and that cap binds at **exactly the starting
-  balance**, by identity rather than by choice. Run the same formula downward and R halves to 0.100
-  percent at the 3.09 percent crossover, which is the step down the manual prescribes (RM-027).
-- **Under the rule the account cannot reach the floor by losing.** Each full-loss day costs a tenth
-  of remaining headroom, so the drawdown decays and never arrives. Fourteen maximally bad days in a
-  row leave 4.63 percent down. **One trade needs a 15-stop draw to spend the firm's whole day**, at
-  every balance, against a measured p95 of 1.49.
-- **A fixed pip stop is a floating risk decision.** The same 120-pip gold stop was 47 percent of a
-  typical bar in March and 119 percent in July (RM-011).
+- **The crossover is the balance at which your distance to the floor equals exactly one daily
+  limit**, and on a plan whose total limit is twice its daily one it arrives after just over one
+  daily limit of total drawdown. Chapters 2 and 11.
+- **That is also the balance at which the rule has already halved your size**, on any plan that
+  started at or above the corner. Nobody arranged that; it falls out of the same two barriers read
+  two ways. Chapter 11 section 11.4 states the one plan shape where it fails.
+- **Three losses that each close at their stop cannot breach your daily limit.** At a distance of two
+  they spend 0.916 of it. **The proviso is carrying real weight**, because chapter 5 measured how
+  often price goes further than the stop. Chapter 7.
+- **The account cannot reach the floor by losing, and that is not a safety feature.** Each maximally
+  bad day takes a little under half of your remaining distance, so the distance halves and never
+  arrives. What stops you instead is the smallest size your platform will accept, and under this rule
+  that wall arrives with only about one thirtieth of the distance still unspent. Chapter 7 section
+  7.4.
 
 **Simulated, which is a stop sign and not support:**
 
-- **The simulation raises no objection to 0.200 percent and it does not choose it** (RM-004). The
-  arithmetic chooses the number. The simulation holds a veto and does not use it. On Pro terms
-  0.200 scores 57.5 in the worst 200-day column and 84.3 over 1000 days.
-- **One honest exception.** Over 200 days, 0.25 percent scores seven points better than the rule.
-  The plan sets no deadline, so that column models a pressure you do not have. Chapter 00's ratchet
-  rule bars the move in any case. Chapter 04 section 4.6 prints the table rather than hiding it.
-- **A check on equity rather than on closed trades costs 0.5 points at 0.20 percent risk and 27.6
-  points at 1.00 percent** (RM-005). Small size is nearly immune to it. Large size is not, and
-  **halving the distance to the floor multiplied that penalty by about ten**.
-- Too small fails by running out of days, too large fails by breach, and the two failures do not
-  cost the same (RM-006).
-- **The deadline never argues for a larger size on a plan that has one** (RM-019). Given unlimited
-  time the model prefers 0.10 percent, which the broker's minimum lot makes unreachable anyway.
+- **The ramp is worth 21.5, 20.8 and 20.9 points of pass probability** on the S&P index, gold and the
+  Nasdaq index, and the within-day decay is worth 14.7, 16.4 and 17.9. Both are measured by deleting
+  one clause and running the model again with every other input held fixed, which is the one
+  comparison a simulation is genuinely good at. Chapters 6 and 11.
+- **Three related positions open at once lose the day about one time in five.** Chapter 8.
+- **The rule that governs all of it.** A simulated result may argue you into a smaller size. **It may
+  never argue you into a larger one.** Chapter 0, section 0.4.
 
 ---
 
 ## What this manual does not do
 
-- **It does not give you an edge, and it cannot.** Applied to a method that loses money, risk
-  management only makes it lose more slowly. Applied to one that wins, it is what keeps you here
-  until the winning shows up. **That is the whole of what it does, and it is the part that decides
-  everything.** The register holds the operator's own advantage as RM-018, without a number, and
-  chapter 00 says why it may never acquire one.
-- **It does not know your firm's prohibited-strategy list.** A firm can close an account for how you
-  traded rather than for how much you lost. Chapter 11 section 11.9 turns that into a question to
-  ask. It also records the operator's ruling that no item on the generic list touches a method of
-  this type.
-- **It does not settle the consistency cap.** Three sources give three answers for 2-Step Pro.
-  Chapter 11 section 11.6 prints all three and tells you which one your own dashboard decides.
-- **It does not measure overnight.** Every excursion figure is regular hours. C-060 measured a much
-  thinner book overnight on ES, so gold overshoot is very likely worse. Nobody measured that.
-- **It does not measure slippage.** Nothing can, here. See C-057.
-- **It cannot tell you your win rate.** That is why chapter 04 sweeps it instead of assuming it.
+- **It does not give you an edge, and it cannot.** That is stated in chapter 0 and it is the whole
+  frame of the book.
+- **It cannot tell you your win rate or your payoff.** Nobody measured either for this system. **This
+  is the largest declared gap in either manual and no chapter closes it.** Chapters 6 and 10 sweep a
+  range of values instead of choosing one.
+- **It does not measure overnight or the weekend.** Every distribution in Part A was entered in
+  regular trading hours. Thinner markets move further on less, so every figure in chapter 5 is an
+  understatement for a position held overnight, by an amount nobody has computed. Chapter 14 calls
+  this the largest hole in the manual's measurement coverage.
+- **It does not measure slippage.** Nothing here can. Chapter 5 records that slippage cannot be
+  measured from fills alone.
+- **It does not measure your trading costs.** The spread, the commission and the financing all debit
+  the exact equity that closes your account, and no figure in this project describes any of them.
+  Chapter B1 section B1.8 tells you where to find yours.
+- **It covers one shape of account:** a daily limit that resets and a maximum loss limit that never
+  moves once it is set. **If your firm's maximum limit follows your highest equity upward, chapters
+  6, 7 and 11 are wrong for you and the error is not small.** Chapter B2 tells you how to find out
+  which kind you have, and it is the first thing to check about any firm.
+- **It does not know your firm's prohibited-strategy list**, or its restrictions around scheduled
+  news. Chapter 12 names the class: some firms end an account with no loss at all, and a rule of that
+  kind cannot be survived by good risk management, only known about. Chapter B3 leaves both off its
+  table because no source for them was read closely enough to print.
+- **It does not settle the consistency rule** for the plan in chapter B3. Three sources give three
+  answers and section B3.7 prints all three.
+- **No number in it ever ran on a live account.** Every figure comes from historical bars, from
+  arithmetic, or from a model.
 - **It is not investment advice**, and nobody involved is licensed to give any.
 
 ---
 
-## Behind the manual
+## Part C. Reference
 
 | | |
 |---|---|
-| [`claims-register.md`](claims-register.md) | **The gate.** Every claim, its evidence class, its source and its limits |
-| [`findings/`](findings/) | The three measurements and the queries that produced them |
-| [`findings/harness/`](findings/harness/) | `mae.sql` and `sizing_sim.py`, both re-runnable |
-| [`sources/`](sources/) | Outside material, and how far each can be trusted |
-| [`PLAN.md`](PLAN.md) | Why the manual is shaped this way |
+| [`glossary.md`](glossary.md) | Every word the manual holds to a fixed meaning, alphabetically, each one naming the chapter that owns it |
+| [`claims-register.md`](claims-register.md) | **The gate.** Every claim, its evidence class, its source, its sample and its limits. Nothing enters a chapter without an entry here |
+| [`findings/`](findings/) | The measurement documents behind the chapters: adverse excursion, the barriers arithmetic, the sizing rule, the concurrency pricing and the early-exit study |
+| [`findings/harness/`](findings/harness/) | The queries and the models that produced them, with their input files, so that every figure can be run again |
+| [`sources/`](sources/) | Outside material, and how far each of it can be trusted |
+| [`PLAN-v2.md`](PLAN-v2.md) | Why the manual is shaped this way, and the decision log behind the rule |
 
-**This manual sits next to the trader manual and does not repeat it.**
+**This manual sits next to the trader manual and does not repeat it.** The trader manual owns where a
+stop goes, why it does not move once placed, and the psychology of a losing run. **This manual owns
+the account**: your size, your day, and the two barriers. Where it needs a fact from the other, it
+points at that fact rather than restating it.
 
-Part 9 owns per-trade risk. It covers where the stop goes, why it does not move, and the four
-questions before the order. Part 11 owns psychology. It covers run lengths, tilt, and what to do
-after a loss. **This manual owns the account.** Where it needs a fact from either, it links to that
-fact rather than restating it.
+---
+
+## Status
+
+**The method is complete. The firm's numbers are not confirmed.** Read that sentence as the summary
+of everything below.
+
+**Part A is written and reviewed**, chapters 0 to 15. **Part B carries three chapters** and one of
+them is firm-specific. **Part C is this glossary, the claims register and the findings.** Version 1
+of this manual is archived rather than deleted, and its chapter numbers do not match these.
+
+### The one thing you must do before you use any dollar figure
+
+> **The FundingPips plan terms in chapter B3 have not been verified against the firm's own
+> dashboard.** They come from the operator and from two published summaries. The firm's own pages
+> refused every automated read attempted for this manual, so **no number in that plan table came from
+> the firm.**
+
+**Chapter B3 section B3.8 lists every figure one by one, with its status and with the check that
+would close it.** It is a table, it takes a few minutes to work through, and it is the honest form of
+this warning.
+
+**Confirm your own daily loss limit and your own total loss limit off your own dashboard before you
+use any dollar figure in Part B.** Those two numbers are what every dollar in chapter B3 is computed
+from. **A figure the platform displays about your account is the figure being enforced on your
+account**, which is the top of chapter B2's order of authority. If your dashboard disagrees with
+chapter B3, your dashboard is right and the chapter is wrong.
+
+**Reading those two figures settles less than you would hope.** It says nothing about whether your
+floor is static or trailing, whether there is a deadline, what the consistency rule is, or when your
+day resets. Chapter B2 section B2.5 says not to buy an account until you can answer the static
+question.
+
+### What has been confirmed, and what has not
+
+**Confirmed by the operator:** that the plan is 2-Step Pro, and that the firm reads equity including
+floating profit and loss, on touch, at any instant. **The second of those is the assumption every
+position size in Part A rests on**, and it is the one external fact in chapter B3 that is confirmed
+rather than assumed.
+
+**Unverified, and load-bearing:** the daily and total loss percentages, whether the floor is static,
+the phase target, the absence of a time limit, the activity rule, and the reset hour. Section B3.8
+holds them all.
+
+**Unsettled:** the consistency rule at payout, where three sources give three answers; whether a
+closed win widens today's headroom, which changes one table in chapter 6 and one in chapter B3; and
+whether a withdrawal moves you down the ramp, which is the operator's own answer of 2026-08-07 and
+has not been checked against the firm.
+
+### Three questions to answer off your own dashboard
+
+Chapter 2 section 2.7 asks these and this page repeats them, because each one can invalidate a later
+chapter and each takes under a minute.
+
+1. **Is your maximum loss limit static or trailing?** This is the most important of the three.
+2. **What is your daily limit measured from?** The day's opening balance, the higher of opening
+   balance and opening equity, or your peak equity during the session.
+3. **When does the day reset, in your own local time?** Check it again after the American and the
+   European clock changes, whether or not your own region changes its clocks.
+
+**What this manual assumes the answers are**, so that you can compare: the maximum limit is static,
+the daily limit is measured from the higher of the day's opening balance and its opening equity, and
+the reset happens at midnight platform time.
