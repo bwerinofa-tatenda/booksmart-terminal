@@ -1403,6 +1403,106 @@ Two things this did NOT settle, both carried forward rather than closed:
 and correctly labelled. It cannot prove the *labels are right about Rithmic*; that "no presence
 field" really is a statistic update. Only the live counters answer that, and only after this ships.
 
+---
+
+### #152, put a deadline on Postgres calls
+
+**Specced:** 2026-08-09. **Status:** SPEC ONLY, nothing implemented. **Effort:** S for the change,
+and the measurement in front of it is the part with a real cost.
+
+**The item is confirmed, and it is worse than filed.** The inventory says the engines carry no
+deadline. Measured against the running database, there is no deadline at *either* layer:
+
+| setting | measured | context | meaning |
+|---|---|---|---|
+| `statement_timeout` | `0` | **user** | no server-side deadline, and settable per connection |
+| `lock_timeout` | `0` | user | a lock wait is unbounded too |
+| `idle_in_transaction_session_timeout` | `0` | user | an abandoned transaction holds its locks forever |
+| `log_min_duration_statement` | `-1` | superuser | slow-query logging is **off** |
+| `shared_preload_libraries` | `timescaledb` | **postmaster** | `pg_stat_statements` is absent |
+
+Both Postgres engines (`core/database.py:47`, `core/booksmart_data.py:113`) set `pool_size=10`,
+`max_overflow=20`, `pool_pre_ping=True` and nothing else. The grep the inventory cites still returns
+**exactly one** hit and it is `check_same_thread` on the sqlite test engine, so the claim holds
+verbatim. `recorder/batch_writer.py:236-241` awaits each write unbounded inside a bare
+`except Exception`, which catches a *failure* and cannot catch a *hang*.
+
+**The blocking finding: "pick it from measurement" has no source today.** Three of the four ways to
+learn how long these queries actually take are switched off, and the fourth needs an outage:
+
+- `pg_stat_statements` is not in `shared_preload_libraries`, whose context is `postmaster`, so
+  enabling it is a **full database restart**. That is the expensive route and it is not needed.
+- `log_min_duration_statement` is `-1`, but its context is `superuser`, so it can be turned on with
+  `ALTER SYSTEM` plus `pg_reload_conf()` and **no restart**. This is the cheap route.
+- `statement_timeout` is `0` and its context is `user`, which is the load-bearing fact for the fix
+  below: the deadline can be applied per connection from the application with **no server-side
+  change at all**.
+
+So #152 is two stages, not one, and shipping a number before stage A is guessing.
+
+**Stage A, make it measurable.** Reversible, no restart, no deploy:
+
+```sql
+ALTER SYSTEM SET log_min_duration_statement = '250ms';
+SELECT pg_reload_conf();
+```
+
+Leave it for one full session, then read the durations out of the container log and take the
+distribution per statement shape. Revert with `ALTER SYSTEM RESET log_min_duration_statement`.
+**State the prediction before reading it:** if the engines are healthy, the overwhelming majority of
+statements land under 250 ms and log nothing, and what does log is the housekeeping described below.
+A flood of ordinary reads over 250 ms is itself the finding, and it changes the item from "add a
+deadline" to "these queries are slow".
+
+**Stage B, apply the deadline.** Recommended shape, one number at the engine as the inventory asks:
+
+```python
+connect_args={"server_settings": {"statement_timeout": "<N>ms"}},
+```
+
+on both async engines. Preferred over asyncpg's `command_timeout` for a specific reason: server-side
+`statement_timeout` makes **Postgres itself** abort the query and free the backend, whereas
+`command_timeout` bounds the client's wait and leaves the server to be told separately. Under the
+exact failure this item is about, a hung backend, only the first one actually stops the work.
+
+**Three risks, all real, none of which the inventory line mentions.**
+
+1. **One number hits every call site, including the legitimately slow ones.** The largest chunks hold
+   ~754k, ~728k and ~721k live rows. Retention reconcile and the coverage audit run through these
+   same engines on a schedule, so a number chosen off interactive reads will abort housekeeping.
+   Note this collides with **#158**, which records that both jobs fire unconditionally in all three
+   product processes at the same instant. Whatever number is picked has to clear the worst case of
+   three concurrent audits, or those jobs need their own engine or their own per-session override.
+   A per-session `SET statement_timeout` inside the housekeeping path is the escape hatch, and it is
+   cheap because the context is `user`.
+2. **TimescaleDB background workers are NOT affected**, which is the good news and worth stating so
+   nobody re-derives it: they run in their own backends, not through SQLAlchemy, so continuous
+   aggregate refresh and compression are out of scope for this change.
+3. **A deadline on the query does not bound getting a connection.** SQLAlchemy's pool checkout has
+   its own wait (`pool_timeout`, default 30 s) and it is unset here. Worth noting alongside:
+   3 products x (10 + 20) is **90 possible connections against `max_connections=100`**. Currently
+   10 client backends are in use, so this is not firing, but the headroom is 10 connections and
+   nothing enforces it. **This is a separate defect from #152 and should not be silently folded into
+   it**; flagged here, not fixed here.
+
+**Steps.**
+
+- [ ] Step 0: this spec
+- [ ] Step 1: stage A, `log_min_duration_statement = '250ms'` plus reload, prediction recorded above
+- [ ] Step 2: after one full session, read the distribution per statement shape; record it here as
+      a measurement, with the housekeeping statements separated from the interactive ones
+- [ ] Step 3: red-first test that a statement exceeding the deadline raises rather than hanging,
+      resolved through the real engine factory, not by poking `connect_args`
+- [ ] Step 4: apply `server_settings.statement_timeout` to both engines; decide the housekeeping
+      escape hatch in the same change rather than deferring it
+- [ ] Step 5: mutation, applied, killed, reverted, reported
+- [ ] Step 6: `PYTHONPATH=src python -m pytest tests -q`, `ruff check src scripts tests`, shown
+- [ ] Step 7: revert stage A, or record the decision to keep slow-query logging on
+
+**Do not start step 4 before step 2 returns.** The whole point of the item, and the operator's
+standing instruction on this class of constant, is that the number is picked from measurement the
+way the LLM constants were, not chosen because it sounds safe.
+
 ## Completed
 
 ### Wire up Alibaba (Qwen-direct) + DeepSeek-direct routing — 2026-06-27
