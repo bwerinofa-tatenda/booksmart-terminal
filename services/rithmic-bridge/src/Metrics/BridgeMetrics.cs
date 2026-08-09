@@ -25,8 +25,14 @@ public sealed class BridgeMetrics
     // The five conditions the single _tradeDroppedInvalid used to alias. Reaching
     // that branch means presence was not clear, so either the field is absent or
     // LAST_TRADE is set, and that is what separates "correct to drop" from "loss".
-    // Together they partition the old counter exactly, which is what lets the four
-    // trade exits sum to _tradeFramesReceived.
+    // Together they partition the old counter exactly, which is what lets the
+    // eight trade exits sum to _tradeFramesReceived: these five, the presence
+    // drop, and the two publish paths (outright and option).
+    //
+    // The three flagged_* counters are an UPPER BOUND on lost tape, not a
+    // measurement of it. The partition is proven; the reading of an absent
+    // presence field as "statistic update" is a claim about the vendor that only
+    // the live counters can settle.
     private long _tradeDroppedUnflaggedNoData;
     private long _tradeDroppedUnflaggedPartial;
     private long _tradeDroppedFlaggedNoPrice;

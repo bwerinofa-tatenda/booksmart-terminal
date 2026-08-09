@@ -146,8 +146,11 @@ public sealed class MessageRouter
     {
         _publisher?.RecordTradeFrameReceived();
 
-        // Check presence_bits: LAST_TRADE = 1 means price/size are valid
-        if (trade.HasPresenceBits && (trade.PresenceBits & 1) == 0)
+        // Check presence_bits: the LAST_TRADE bit means price/size are valid.
+        // Taken from the generated enum rather than a literal 1, so a vendor
+        // renumbering shows up as a compile error instead of a silent miscount.
+        const uint lastTradeBit = (uint)LastTrade.Types.PresenceBits.LastTrade;
+        if (trade.HasPresenceBits && (trade.PresenceBits & lastTradeBit) == 0)
         {
             _publisher?.RecordTradeDroppedPresence();
             return;
@@ -157,6 +160,13 @@ public sealed class MessageRouter
         // NOT clear, so either the field is absent or LAST_TRADE is set; that is
         // what separates a statistic update we are right to drop from a print
         // the bridge could not read. Counting both as one number was #151.
+        //
+        // Read the three flagged_* counters below as an UPPER BOUND on lost tape,
+        // not as a measurement of it. What is proven is that the eight exits
+        // partition the received frames and that the labels are applied
+        // consistently. Whether an absent presence field really always means a
+        // statistic update is a claim about Rithmic that only the live counters
+        // can settle, and only once this has run against the real feed.
         var priceUnusable = !trade.HasTradePrice || trade.TradePrice <= 0;
         var sizeUnusable = !trade.HasTradeSize || trade.TradeSize <= 0;
         if (priceUnusable || sizeUnusable)

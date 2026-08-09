@@ -390,8 +390,13 @@ public sealed class MessageRouterTests
     // The publisher never connects. EnqueueTick only serializes and writes to a
     // bounded in-process channel, so no NATS server is involved.
 
-    /// <summary>LAST_TRADE, bit 0 of LastTrade.presence_bits.</summary>
-    private const uint LastTradeBit = 1;
+    /// <summary>
+    /// LAST_TRADE, taken from the generated enum rather than a literal 1, so the
+    /// test's notion of the bit and the router's agree by construction instead of
+    /// by coincidence. The enum is generated from the vendor's proto, so it is the
+    /// contract being tested against, not a surface a mutation could move.
+    /// </summary>
+    private const uint LastTradeBit = (uint)LastTrade.Types.PresenceBits.LastTrade;
 
     /// <summary>
     /// Build one LastTrade frame. A field left null is genuinely absent, so
@@ -442,16 +447,21 @@ public sealed class MessageRouterTests
         TradeFrame("OGZ6 C4000", LastTradeBit, 12.5, 3),
     };
 
-    private BookSmart.Metrics.BridgeMetrics RouteFrames(params LastTrade[] trades)
+    private (BookSmart.Metrics.BridgeMetrics Metrics, NatsPublisher Publisher) RouteFramesWithPublisher(
+        params LastTrade[] trades)
     {
         var metrics = new BookSmart.Metrics.BridgeMetrics();
-        _router.SetPublisher(new NatsPublisher("nats://fake:4222", metrics));
+        var publisher = new NatsPublisher("nats://fake:4222", metrics);
+        _router.SetPublisher(publisher);
         foreach (var trade in trades)
         {
             _router.Route(150, trade.ToByteArray());
         }
-        return metrics;
+        return (metrics, publisher);
     }
+
+    private BookSmart.Metrics.BridgeMetrics RouteFrames(params LastTrade[] trades) =>
+        RouteFramesWithPublisher(trades).Metrics;
 
     [Fact]
     public void Route_Trade_InvalidDropsSplitIntoTheirConstituentConditions()
@@ -500,7 +510,13 @@ public sealed class MessageRouterTests
     {
         // Positive control, built from the same producer as the arms above: a
         // frame Rithmic really sends for a real print must survive the split.
-        var metrics = RouteFrames(TradeFrame(presenceBits: LastTradeBit, price: 3050.5, size: 5));
+        //
+        // It reads the tick back off the publisher's queue rather than trusting
+        // TradeCount. An incremented counter only proves a counter moved; the
+        // claim being controlled is that the print still reaches NATS carrying
+        // the values it arrived with, and only the payload can show that.
+        var (metrics, publisher) = RouteFramesWithPublisher(
+            TradeFrame(presenceBits: LastTradeBit, price: 3050.5, size: 5));
 
         Assert.Equal(1, metrics.TradeFramesReceived);
         Assert.Equal(1, metrics.TradeCount);
@@ -508,6 +524,17 @@ public sealed class MessageRouterTests
         Assert.Equal(0, metrics.TradeDroppedFlaggedNoPrice);
         Assert.Equal(0, metrics.TradeDroppedFlaggedNoSize);
         Assert.Equal(0, metrics.TradeDroppedFlaggedNoData);
+
+        var ticks = new List<NormalizedTick>();
+        while (publisher.TryReadTick(out var item))
+            ticks.Add(MessagePack.MessagePackSerializer.Deserialize<NormalizedTick>(item.Payload));
+
+        var tick = Assert.Single(ticks);
+        Assert.Equal(TickType.Trade, tick.Type);
+        Assert.Equal("GCM6", tick.Symbol);
+        Assert.Equal("COMEX", tick.Exchange);
+        Assert.Equal(3050.5, tick.TradePrice);
+        Assert.Equal(5, tick.TradeSize);
     }
 }
 
