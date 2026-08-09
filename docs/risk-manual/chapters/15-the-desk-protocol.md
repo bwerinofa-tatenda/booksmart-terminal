@@ -1,157 +1,177 @@
 # Chapter 15. The desk protocol
 
-This chapter is a procedure. Keep it open during a session.
+Your platform is up, the chart is where you left it, and the session hasn't opened. Nothing has gone
+wrong yet and nothing has gone right, which makes this the calmest you'll be all day.
 
-Read the other chapters once. Use this one every day.
+That's a good moment to read this chapter, and it isn't the moment you'll need it. Every other chapter
+in Part A argues its case. This one collects the conclusions into a procedure, and it's built to be
+run on the days you're nothing like this calm.
 
-**Note.** Every other chapter in Part A argues. This one does not. It uses short commands instead.
+Read the other chapters once. Use this one every day, and keep it open during a session.
 
-Nothing here is new. Each item names the chapter that argues for it.
+Nothing here is new. Every item names the chapter that argues for it.
 
 ---
 
 ## 15.1 Why a written protocol
 
-**Note.** A habit changes with your state. A written protocol does not.
+You already own all of this. You read the arguments once, and on an ordinary morning you could
+recite them without looking. The trouble is that the moment an item matters is never an
+ordinary morning. It's the trader from chapter 6 (The size of one position), two losses down and
+late in the session, looking at the trade that finally looks like the one.
 
-Chapter 13 (Emotional risk) gives the test. A rule you can check before the order is a rule. A rule
-you can check only afterwards is a report. Every item below is a rule.
+A habit changes with your state. A written protocol doesn't. That's the whole argument for putting
+one on paper, and it's why the items below are lines to read rather than things to remember.
 
-**Note.** An item can feel unnecessary. That is not evidence. It shows that the day goes well.
+Chapter 13 (Emotional risk) gives the test that decides what earns a place here. A rule you can
+check before the order is a rule. A rule you can only check afterwards is a report. **Every item
+below is a rule.**
+
+An item can feel unnecessary. That feeling isn't evidence against it. It shows the day is going
+well.
 
 ---
 
 ## 15.2 Before the session
 
-Do six checks. Write down the first four. Allow about five minutes.
+The screen is on and nothing on it matters yet. Six checks first. Write the first four down, and
+allow about five minutes.
 
 | # | do this | from |
 |---|---|---|
-| 1 | Write your equity. Do not use your balance. | chapter 1 |
-| 2 | Compute today's daily limit from that equity. | chapter 2 |
-| 3 | Subtract the floor from your equity. Write the result. | chapter 2 |
-| 4 | Divide that result by today's daily limit. This is your distance. | chapter 6 |
-| 5 | Write today's noise floor for each product you trade. | chapter 4 |
-| 6 | Write the reset time. Check the calendar. | chapter 14 |
+| 1 | Write your equity. Not your balance. | chapter 1 (The words this manual uses) |
+| 2 | Compute today's daily limit from that equity. | chapter 2 (The two barriers) |
+| 3 | Subtract the floor from your equity. Write the answer down. | chapter 2 |
+| 4 | Divide that answer by today's daily limit. That's your distance. | chapter 6 |
+| 5 | Write today's noise floor for each product you trade. | chapter 4 (The stop is a measurement) |
+| 6 | Write the reset time. Check the calendar. | chapter 14 (Operational risk) |
 
-**Checks 3 and 4 save the account.** Traders skip them. Your distance shrinks fastest when you least
-want arithmetic.
+**Checks 3 and 4 save the account**, and they're the ones traders skip. Your distance shrinks fastest
+on the days you least want to do arithmetic.
 
-**Do a seventh check once a month.** Measure the noise floor again. Gold's floor moved by a factor of
-about two and a half in five months. A floor from last quarter is not a floor.
+**Once a month, add a seventh check.** Measure the noise floor again. Gold's floor moved by a factor
+of about two and a half in five months, so a floor from last quarter isn't a floor.
 
 ---
 
 ## 15.3 Before each trade
 
-**Note.** Ask trader-manual questions 1 and 4 first. Questions 2 and 3 of that list are replaced by
-the six below, and so are sections 9.3 and 9.4 of that manual. **This manual owns your size and your
-daily limit.**
+The level is there, the entry is obvious, and your hand is already moving towards the order ticket.
+This is the list that goes in between.
 
-Then ask six account questions.
+The trader manual has its own list for this moment. Ask its questions 1 and 4 first. Its questions 2
+and 3 are replaced by the six below, and so are that manual's sections 9.3 and 9.4. **This manual owns your
+size and your daily limit.**
 
-1. **Which trade of the day is this?** If the answer is four, take no trade.
-2. **Do you hold another position?** If yes, close it first. If you cannot close it, take no trade.
-3. **Recompute your headroom.** Subtract every closed loss. Subtract every open position at its stop.
-   Add back every closed win.
-4. **Compute three sizes. Take the smallest.** The next block gives them.
-5. **Is the stop outside the noise floor?** If the stop must go inside, take no trade.
-6. **Is the time to the reset or the weekend shorter than your longest recent trade?** If yes, take no
-   trade. Your log holds the answer.
+Then six account questions.
 
-**The three sizes, from chapter 6 (The size of one position).**
+1. **Which trade of the day is this?** If the answer is four, there's no trade.
+2. **Do you hold another position?** If you do, close it first. If you can't close it, there's no
+   trade.
+3. **Recompute your headroom.** Subtract every closed loss. Subtract every open position at its
+   stop. Add back every closed win.
+4. **Compute three sizes and take the smallest.** They're in the block below.
+5. **Is the stop outside the noise floor?** If the stop has to go inside it, there's no trade.
+6. **Is the time to the reset or the weekend shorter than your longest recent trade?** If it is,
+   there's no trade. Your log holds that number.
 
-- Two fifths of today's daily limit. This applies to the first trade only.
+**The three sizes, from chapter 6.**
+
+- Two fifths of today's daily limit. This one applies to the first trade of the day only.
 - Seventy percent of the headroom left today.
 - A fifth of your distance to the floor, in money.
 
-**Then convert.** Divide the money at risk by the stop distance. Round the size down.
+Then convert. Divide the money at risk by the stop distance, and round the size down.
 
-**If the size falls below your platform minimum, take no trade.** Chapter 3 (One unit, every vehicle)
-explains that wall.
+**If the size falls below your platform's minimum, there's no trade.** Chapter 3 (One unit, every
+vehicle) explains that wall.
 
 ---
 
 ## 15.4 During the trade
 
-Four rules and nothing else.
+The order is filled and your job has changed. You were reading the market up to the click; now
+you're watching a position that's already sized and already stopped. Four rules, and nothing else
+belongs in here.
 
-1. **Do not move the stop against yourself.** Not once.
-2. **Do not cut at a quarter of the stop.** Chapter 9 measured that cost.
+1. **Don't move the stop against yourself.** Not once.
+2. **Don't cut at a quarter of the stop.** Chapter 9 (Getting out before the stop) measured what
+   that costs.
 3. **Past half and up to nine tenths, you may cut.** Chapter 9 gives the two reasons.
-4. **Past nine tenths, hold.** Chapter 9 rules on this.
+4. **Past nine tenths, hold.** Chapter 9 rules on it.
 
-**Note.** A winner sometimes draws deep. About one winner in eleven passes three quarters of its stop.
+A winner sometimes draws deep. About one winner in eleven passes three quarters of its stop.
 
-**Note.** Rules 3 and 4 are the only permitted early exits. Chapter 9 (Getting out before the stop)
-carries the measurement.
+Rules 3 and 4 are the only permitted early exits, and chapter 9 carries the measurement.
 
-**Note.** An earlier trade must not change this one. Item 4 of section 15.3 enforces that by
-arithmetic, so it is not a rule here.
+One thing isn't a rule here, because item 4 of section 15.3 already enforces it by arithmetic: an
+earlier trade must not change this one.
 
 ---
 
 ## 15.5 After the session
 
-Do four steps. Allow five minutes.
+The last position is closed and you want to be away from the desk. Four steps, and allow five
+minutes.
 
 1. **Write your closing equity.**
-2. **Compare it against your opening equity.** Name every movement that was not a trade.
-3. **Did you break a rule?** If yes, write one sentence now. Write it before the next session.
+2. **Compare it against your opening equity.** Name every movement that wasn't a trade.
+3. **Did you break a rule?** If you did, write one sentence now, before the next session.
 4. **Fill in the log.**
 
 ---
 
 ## 15.6 The log
 
-Keep one row for each trade and one row for each day. Use whatever you already have.
+One row for each trade and one row for each day. Use whatever you already have.
 
 **For each trade.**
 
 | field | why it exists |
 |---|---|
-| date and time opened | You can find the trade later |
-| time closed | It gives you your longest recent trade. Question 6 needs it |
-| product and direction | The short side is a separate question |
-| trade number today | This field enforces the three-trade count |
-| equity at entry | The audit trail for your size |
-| distance to the floor at entry | The coordinate the rule runs on. Chapter 11 |
-| money at risk | The number every rule is written in |
-| stop distance | You can check the stop against the noise floor |
-| size | It must equal the money at risk divided by the stop distance |
-| result, in units of risk | This compares across months. Money does not |
-| **worst point, in units of risk** | **The number the firm reads. See below** |
-| rule broken, if any | The cheapest control in the manual. Chapter 13 |
+| date and time opened | so you can find the trade again |
+| time closed | it gives you your longest recent trade, which question 6 needs |
+| product and direction | the short side is a separate question |
+| trade number today | this is the field that enforces the three-trade count |
+| equity at entry | the audit trail for your size |
+| distance to the floor at entry | the coordinate the rule runs on. Chapter 11 |
+| money at risk | the number every rule is written in |
+| stop distance | so you can check the stop against the noise floor |
+| size | it has to equal the money at risk divided by the stop distance |
+| result, in units of risk | this compares across months. Money doesn't |
+| **worst point, in units of risk** | **the number the firm reads. See below** |
+| rule broken, if any | the cheapest control in the manual. Chapter 13 |
 
 **For each day.**
 
 | field | why it exists |
 |---|---|
-| opening and closing equity | Today's daily limit comes from the first one |
-| distance to the floor at open | Your position on the ramp. Chapter 11 |
-| trades taken | Three or fewer, always |
-| worst equity of the day, as a share of the daily limit | It shows how close you came |
+| opening and closing equity | today's daily limit comes from the first of them |
+| distance to the floor at open | your position on the ramp. Chapter 11 |
+| trades taken | three or fewer, always |
+| worst equity of the day, as a share of the daily limit | it shows how close you came |
 | movements that were not trades | Chapter 14 |
 
 ### The field you will skip
 
-**Worst point, in units of risk.** It is the hardest field to fill. It is also the only field that
+**Worst point, in units of risk.** It's the hardest field to fill, and it's the only one that
 measures what ends accounts.
 
-Chapter 5 (What the account actually watches) gives the case. You close one loss of one unit. Then a
-winner first draws nine tenths of a unit against you. Your book shows a profit for the day.
+Chapter 5 (What the account actually watches) makes the case with a day that looks fine. You close
+one loss of one unit. Then a winner first draws nine tenths of a unit against you before it works.
+Your book shows a profit for the day.
 
-**Your worst equity was nearly two units down.** A log without this field shows you a green day. It
+**Your worst equity was nearly two units down.** A log without this field shows you a green day, and
 hides how close you came.
 
-**Note.** Record the platform's own low-water mark. If the platform has none, record your estimate.
-Mark it as an estimate.
+Record the platform's own low-water mark where there is one. Where there isn't, record your estimate
+and mark it as an estimate.
 
 ---
 
 ## 15.7 The weekly review
 
-Do this once a week. Take twenty minutes. Hold no position.
+Once a week, twenty minutes, with no position open.
 
 1. **Count the days you took a fourth trade.** The target is zero.
 2. **Check each size against the rule.** A mismatch is an arithmetic error or a silent decision.
@@ -159,44 +179,43 @@ Do this once a week. Take twenty minutes. Hold no position.
    quarters of its stop. A higher rate can mean your stops are too tight.
 4. **Read your rule-break sentences again.** A break now and then is a person. A break every session
    is a system problem.
-5. **Write your distance to the floor.** Chapter 11 (The risk ramp) tells you what that number means.
+5. **Write your distance to the floor.** Chapter 11 (The risk ramp) tells you what that number
+   means.
 
-**Note.** The one-in-eleven figure was measured on trades whose stop sat at the noise floor. A wider
-stop should show a lower rate for that reason alone. Nobody measured the scaling.
+One caution on the third item. The one-in-eleven figure was measured on trades whose stop sat on the
+noise floor, so a wider stop should show a lower rate for that reason alone. How the rate scales with
+stop width is unmeasured.
 
-**Note.** This review does not judge your method. Chapter 10 (Losing runs and what is normal) shows
-that no number available to you can. The review checks whether you ran the rules. You can answer that
-question.
+This review doesn't judge your method. Chapter 10 (Losing runs and what is normal) shows that no
+number available to you can. What it checks is whether you ran the rules, and that's a question you
+can answer.
 
 ---
 
 ## What is established and what is not
 
-This foot block argues, so it drops the short-command style the rest of the chapter uses.
-
-**Reasoned, carrying no numbers of its own:** the protocol itself. You can check every item above
-before the event it governs. That is chapter 13's test, and it is the only argument this chapter
-makes.
+**Reasoned, carrying no numbers of its own:** the protocol itself. Every item above can be checked
+before the event it governs, which is chapter 13's test and the only argument this chapter makes.
 
 **Borrowed figures, each with its own source.** The three sizes come from chapter 6. The three-trade
 count comes from chapter 7 (The size of one day). The noise floor and its factor of about two and a
-half over five months come from chapter 4 (The stop is a measurement). The one-winner-in-eleven figure
-comes from chapter 9, measured at a stop sitting on the noise floor. The four during-trade rules are
-chapter 9's three bands, and section 9.3 states which of them the data actually establishes.
+half over five months come from chapter 4. The one-winner-in-eleven figure comes from chapter 9,
+measured at a stop sitting on the noise floor. The four during-trade rules are chapter 9's three
+bands, and section 9.3 states which of them the data actually establishes.
 
-**One correction this chapter carries.** An earlier draft said a winner "often" reaches three quarters
-of its stop. It is about one in eleven, which is the figure the weekly review already used, and
-"often" pointed the reader towards holding at exactly the depth where chapter 9.2 measures the trade
-as nearly finished.
+**One correction this chapter carries.** An earlier draft said a winner "often" reaches three
+quarters of its stop. It's about one in eleven, which is the figure the weekly review already used,
+and "often" pointed the reader towards holding at exactly the depth where chapter 9's section 9.2
+measures the trade as nearly finished.
 
 **Not measured:** whether keeping this log improves anything. **No data in this project describes a
-trader**, so the manual cannot show that a protocol changes behaviour. The log rests on a weaker and
-honest basis. It records the quantities the rules use, so a rule break becomes visible instead of
-remembered.
+trader**, so the manual has no way to show that a protocol changes behaviour. The log rests on a
+weaker and honest basis. It records the quantities the rules use, so a rule break becomes visible
+instead of remembered.
 
 **Not measured:** what the protocol costs you. Question 6 in section 15.3 declines trades that could
-win, and the weekly review costs time every week. Nobody quantified either cost.
+win, and the weekly review costs time every week. Neither cost is quantified.
 
 **What this chapter deliberately leaves out.** Every money amount, every lot size and every firm
-constant, including the reset hour. The hour belongs to your firm and not to the method. So section
-15.2 tells you to write it down, and this chapter does not print it.
+constant, including the reset hour. The hour belongs to your firm rather than to the method, so
+section 15.2 tells you to write it down and this chapter doesn't print it.
