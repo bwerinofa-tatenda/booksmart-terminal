@@ -1503,6 +1503,76 @@ exact failure this item is about, a hung backend, only the first one actually st
 standing instruction on this class of constant, is that the number is picked from measurement the
 way the LLM constants were, not chosen because it sounds safe.
 
+---
+
+### #153, make `minute_bars` reads state which tape they want
+
+**Specced:** 2026-08-09. **Status:** SPEC ONLY, nothing implemented. **Effort:** M.
+⚠️ **Touches the live stop path**, so it earns #150's care: red-first, mutation, and a two-model
+council before it ships.
+
+**Every filed claim checks out.** `feeds/bars/repository.py` defines six read methods (`load_range`,
+`load_before`, `load_front_month_range`, `resolve_front_month_instrument`, `latest_epoch`,
+`latest_epoch_for_root`) and **not one mentions `source`**: in that file the word appears only in the
+column declaration at `:62`, the write helper `_bar_to_row` at `:81`, and `upsert_many` at `:135`.
+The writers all tag it. The only component that filters is the backfill gap detector
+(`backfill/orchestrator.py:642,697`). `ATR_MIN_BUCKET_BARS = 12` is at `signals/geometry.py:70`.
+
+**The filed fix shape does not reach the defect the item is flagged for, and that is the finding.**
+The inventory prescribes "a required `sources` argument per read". That is right for the six
+repository reads, and it does nothing for the live stop path, because the live stop path never calls
+them:
+
+- `MinuteBarATR` (`geometry.py:242`) is constructed around a **`series`**, and `atr_points()` at
+  `:265` reads `self._series.bars_between(...)` and hands the result to `atr_from_minute_bars`.
+  It is injected into the orchestrator at `orchestrator.py:4337-4343` and lands on
+  `plan.atr_points`. No repository call anywhere in that chain.
+- `feeds/bars/feed.py:293-306` upserts healed history straight into `self.series` **before** the
+  persist at `:310-313`. So the polluted bars are in memory with no database read at all, which is
+  the mechanism the verifier already noted.
+- The reason a read-side argument cannot fix it: **`Bar` has no provenance field to filter on.**
+  It is a `@dataclass(frozen=True)` at `series.py:17` with exactly nine fields (`epoch`, `open`,
+  `high`, `low`, `close`, `volume`, `bid_volume`, `ask_volume`, `num_trades`). `source` is a column
+  on the row, not an attribute of the object the ATR sees.
+
+So the item is two halves, and shipping only the filed one would close #153 while leaving the live
+stop path exactly as polluted as it is today:
+
+- **Half A, the six repository reads.** Required `sources` argument, no default, so every existing
+  call site is forced to state its intent at the compiler rather than inheriting a blanket policy.
+  The item is explicit that the right tape differs per consumer, so a default would be the bug.
+- **Half B, the in-memory series.** Provenance has to reach `Bar`, or `BarSeries` has to keep healed
+  epochs separable, or `MinuteBarATR` has to be given a series that never received healed bars.
+  Three shapes, and choosing between them is a design decision, not an implementation detail.
+  **This is the half to bring to the operator**, because it is the one that moves live stops.
+
+**Measure before touching anything, and the item says so.** Take a real evening window and compute
+the ATR twice over the same instant, once from the live-only series and once from the healed series,
+then report the two numbers side by side in points. **Prediction, recorded before the measurement:**
+the live-only series fails contiguity across the CME break and returns `None`, while the healed
+series returns a number, and that number is *deflated*, because a 4.25 h window's worth of quiet
+maintenance bars is being averaged into a range that should span only the session. If instead both
+return `None`, or the two numbers are within noise, the item is real but not live-reaching and the
+council can be skipped.
+
+**Two corrections that keep this at medium and must not be dropped from the writeup.** The ATR is
+the **last** of three stop sources and is documented "last resort only", so it sets a live stop only
+when no recipe and no structural candidate qualifies; and the pollution arrives without a database
+read, so any test that proves the fix by exercising the repository is testing the wrong path.
+
+**Steps.**
+
+- [ ] Step 0: this spec
+- [ ] Step 1: the measurement above, both numbers reported, prediction stated first
+- [ ] Step 2: bring half B's three shapes to the operator with a recommendation. Do not pick one
+      autonomously; it moves live stops
+- [ ] Step 3: red-first for half A, resolved through the real repository, one arm per read method
+- [ ] Step 4: red-first for half B, resolved through the **series**, never through the repository
+- [ ] Step 5: implement both halves; delete no `source` tagging on the write side
+- [ ] Step 6: mutation on both halves, applied, killed, reverted, reported
+- [ ] Step 7: `PYTHONPATH=src python -m pytest tests -q`, `ruff check src scripts tests`, shown
+- [ ] Step 8: two-model council before it ships, same as #150
+
 ## Completed
 
 ### Wire up Alibaba (Qwen-direct) + DeepSeek-direct routing — 2026-06-27
