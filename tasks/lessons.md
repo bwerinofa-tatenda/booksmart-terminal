@@ -206,3 +206,31 @@ record.
 `tasks/OPERATOR-TODO.md` mixes live operator asks with a large archive, bullet by bullet, and
 marks neither. It stays held until the operator or `work-inventory.md` settles it. Held is a real
 answer. Guessing the boundary is not.
+
+---
+
+## `git add <paths>` does not make the commit path-scoped
+
+2026-08-09. Commit `accc1fd` was meant to carry three bridge files. It carried four: a
+risk-manual chapter rename another session had already staged sat in the index, and a bare
+`git commit` takes the whole index, not the paths I just added.
+
+**Why:** the path-scoping rule for this shared working tree was half-applied. `git add` controls
+what I *contribute* to the index; it says nothing about what is *already there*. With three
+sessions and no branches, the index is shared state I do not own, so "I only added my files" is
+not a statement about what will be committed.
+
+**Rule:** pass the pathspec to the commit itself, not only to the add:
+
+    git commit -F <msg> -- services/rithmic-bridge/src services/rithmic-bridge/tests
+
+That commits exactly those paths whatever else is staged. Where a bare `git commit` is genuinely
+wanted, run `git diff --cached --name-only` first and read it.
+
+**How to apply:** read the file count in git's own confirmation line against the number you
+intended. `accc1fd` printed `4 files changed` where I expected 3, and that line is what caught it.
+
+**Do not fix this class by rewriting history.** The commit was already pushed to a branch two
+other sessions commit to; a force-push to tidy attribution costs far more than the untidy
+attribution. The rename was `R100`, pure and content-identical, so the working tree is unchanged
+either way. Report it and move on.
