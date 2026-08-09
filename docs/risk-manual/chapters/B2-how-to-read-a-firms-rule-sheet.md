@@ -1,0 +1,191 @@
+# Chapter B2. How to read a firm's rule sheet
+
+**This chapter names no firm and prints no number.** It is the list of questions whose answers change
+what Part A tells you to do, and the traps that sit behind the questions.
+
+**Read it before you buy an account, not after.** Every question below has an answer that is knowable
+in advance, and several of them have answers that would make you buy a different plan.
+
+**Why this chapter exists at all.** Part A was written so that a change of firm changes one chapter
+and not the method. That only works if you can tell which facts about a firm are load-bearing.
+**There are nine of them**, and the marketing page will tell you about two.
+
+---
+
+## B2.1 The nine questions
+
+Work down this list with the firm's rule sheet open. **Write the answers down**, because chapter B3
+is the template for what a completed set looks like, and because you will need them again the first
+time something surprises you.
+
+| # | the question | what it decides |
+|---|---|---|
+| 1 | What is the **daily loss limit**, as a percentage? | Every position size you ever take |
+| 2 | What is the **total loss limit**, as a percentage? | The floor, and the whole risk ramp |
+| 3 | Is the total loss limit **static or trailing**? | Whether chapter 11 applies at all |
+| 4 | Is the daily limit measured from **balance, equity, or the higher of the two**? | Whether a floating loss is charged to today |
+| 5 | Does the firm read **equity or closed balance**, and **on touch or at a snapshot**? | Whether your stop or your worst point ends the account |
+| 6 | **When does the day reset**, in your own local time? | Which trades you may open late in a session |
+| 7 | What is the **profit target**, per phase? | How long the campaign is, and nothing else |
+| 8 | Is there a **time limit**? | Whether a slow, safe account can still fail |
+| 9 | Is there a **consistency rule**, and does it apply during evaluation or only at payout? | Whether a single very good day costs you |
+
+**Questions 1 to 5 change your position size. Questions 6 to 9 change your plan.** If you only have
+time for half the list, do the first half.
+
+---
+
+## B2.2 The three answers that would rewrite this manual
+
+Most answers move a number. **Three of them break something structural**, and you need to recognise
+them on sight.
+
+### A trailing total loss limit
+
+**Question 3, and it is the most important question on the sheet.**
+
+A **static** floor is a fixed amount of money below your starting balance. It never moves. Profit you
+bank becomes permanent distance between you and it, which is the mechanism the whole of chapter 11
+(The risk ramp) runs on.
+
+A **trailing** floor follows your highest equity upward. **Banked profit stops being a cushion**,
+because the floor comes up behind it. You can be substantially in profit and no further from failure
+than you were on your first day.
+
+**What breaks.** Chapter 11's ramp inverts. Chapter 7's argument that a good run buys you room is
+false. The crossover identity in section 11.4 does not hold. **On a trailing plan, read chapter 11 as
+a description of something you do not have.**
+
+**How to spot it in the marketing.** A trailing floor is often described as a drawdown that "protects
+your profits" or that "locks in" at the initial balance once you pass it. **The locking clause
+matters**: a floor that trails and then freezes at the starting balance behaves like a trailing floor
+during the dangerous part and a static one afterwards.
+
+### Equity, on touch
+
+**Question 5, and chapter 5 (What the account actually watches) is entirely about it.**
+
+If the firm reads **closed balance**, only completed trades count and your stop is your worst case.
+If it reads **equity including floating profit and loss**, the deepest point your open position ever
+reached counts, whether or not you were watching and whether or not the trade later recovered.
+
+**On touch** means at any instant, for any length of time. Some firms read equity at the end of the
+day, which is a very different rule.
+
+**What breaks if you assume the gentle reading and get the harsh one.** Every position size in Part A
+is too large, because Part A already assumes the harsh reading. **You are safe if you assume equity on
+touch and are wrong. You are not safe the other way round**, which is why this manual assumes it
+everywhere.
+
+### A time limit
+
+**Question 8.**
+
+**A plan with no time limit turns one whole failure mode off.** You cannot fail by being slow. The
+only way out is a breach or giving up, so every argument in Part A for taking less risk gets cheaper.
+
+**A plan with a time limit puts the two failure modes in tension.** Trading too small now fails you at
+the deadline, and chapter 7 has to be read with that in mind. **The manual's simulations assume no
+time limit**, which is the operator's plan and is stated as an input rather than as a fact about
+every firm.
+
+---
+
+## B2.3 The traps
+
+These are the places where a rule sheet is accurate and still misleads. **Each one has cost somebody
+an account.**
+
+**The limit is a percentage, but of what?** Of the initial balance, of the current balance, or of the
+day's opening balance? On a static plan these diverge as soon as you make money. **Question 1 is not
+answered until you know the base.**
+
+**"Daily drawdown" can mean two different things.** It can mean the loss you are permitted from
+today's start, or it can mean a floor that sits at a fixed distance below your equity and moves up
+with it. The second is a trailing daily limit and it behaves very differently late in a good day.
+
+**The reset hour is the platform's, not yours and not the exchange's.** Chapter 14 section 14.1 works
+through the two daylight-saving cases and shows that a trader whose own region has no clock change is
+still exposed to one of them.
+
+**A consistency rule usually delays a payout rather than failing an account.** That is a real
+difference and it means a consistency rule is a planning problem, not a safety problem. **Chapter 12
+section 12.6 shows that this manual's own rule can produce a single day worth more than a whole phase
+target**, so do not assume you are naturally under the threshold.
+
+**The evaluation rules and the funded rules are often different documents.** The consistency rule, the
+payout cycle and sometimes the loss limits change when you pass. Read both before you start.
+
+**A rule that is not on the sheet may still be enforced.** Inactivity clauses, prohibited strategies
+and restrictions around scheduled news are frequently in the terms of service rather than the plan
+page. **Chapter 12 section 12.7 is about the class of rule that closes an account for something other
+than losing money.**
+
+---
+
+## B2.4 What to do when the sources disagree
+
+**They will.** Firms change terms, secondary sites go stale, and support staff answer from memory.
+
+**The order of authority, best first.**
+
+1. **Your own dashboard**, showing your own account. A figure the platform displays about your account
+   is the figure being enforced on your account.
+2. **The firm's own current rule page**, read today.
+3. **The firm's support**, in writing, with the reply kept.
+4. **Anything else**, which includes review sites, comparison tables and this manual.
+
+**When two sources disagree and you cannot settle it, take the harsher one and size from that.**
+Sizing from the harsher reading costs you some profit if you are wrong. Sizing from the gentler one
+costs you the account. **This is section 0.4's ratchet rule applied to a firm's paperwork**, and it is
+the only defensible way to act on an unsettled fact.
+
+**Write down which answers are confirmed and which are assumed.** Chapter B3 does exactly this, and it
+marks its own unverified figures rather than presenting a clean sheet it cannot support.
+
+---
+
+## B2.5 Before you buy
+
+Five things to do, in order, before any money changes hands.
+
+1. **Answer questions 1 to 5.** If you cannot answer question 3 or question 5, do not buy yet.
+2. **Check whether the total loss limit is at least twice the daily one.** Chapter 11 section 11.4
+   shows that the risk ramp behaves differently below that ratio, and the difference is not in your
+   favour.
+3. **Work one day of the sizing rule in money**, the way chapter B3 does. If the first position comes
+   out below the smallest size your instrument permits, the account is too small for that instrument.
+4. **Find the reset hour in your own local time**, and find out which of the two daylight-saving cases
+   you are in.
+5. **Read the funded rules as well as the evaluation rules.**
+
+**One question is worth asking that is not on any rule sheet.** Ask what happens to an open position
+when the account breaches. Some firms close it, some do not, and it decides whether a breach costs
+you exactly the limit or somewhat more.
+
+---
+
+## What is established and what is not
+
+**Reasoned, carrying no numbers:** the whole chapter. **It prints no figure of any kind**, which is
+deliberate, because a firm-neutral chapter that carried numbers would be a firm-specific chapter
+wearing the wrong title.
+
+**The nine questions are derived rather than surveyed.** Each one is on the list because a different
+answer changes something specific in Part A, and the "what it decides" column names what. **Nobody
+surveyed a set of firms to check that these nine are the ones that vary in practice**, so treat the
+list as complete with respect to this manual rather than complete with respect to the industry.
+
+**The three structural answers in section B2.2 are traced to their chapters.** The trailing floor
+against chapter 11, equity on touch against chapter 5, the time limit against chapter 7. **Those
+dependencies are real and stated in those chapters**, so this section reports them rather than
+asserting anything new.
+
+**Convention:** the order of authority in section B2.4. It is a ruling about how to act under
+uncertainty, not a measurement, and it follows from section 0.4's ratchet rule rather than from
+anything observed.
+
+**Not measured, and it matters:** how often firms actually change these terms. The advice to read the
+current page rather than a remembered one assumes terms move. **That assumption is untested here**,
+though the manual's own experience of three sources disagreeing about one firm's consistency rule is
+consistent with it.

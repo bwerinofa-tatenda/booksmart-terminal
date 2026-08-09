@@ -1210,6 +1210,60 @@ points. The direction of the combined error is therefore unknown.
 **The coincidence is still printed**, with the control beside it, because a reader holding both
 numbers will compare them and omitting it would look like hiding it.
 
+### RM-057
+**Claim:** **A standard lot of gold as a contract for difference is a hundred ounces, one pip is ten
+cents of price, and one pip is therefore worth ten dollars per standard lot.** The index contracts for
+difference carry no equivalent convention: the value of one point per lot is set by the broker and
+varies by an order of magnitude between brokers.
+**Class:** CONVENTION for gold, NOT MEASURED for the indices
+**Source:** Chapter B1 sections B1.3 and B1.4. The gold convention was checked against a worked example
+the operator supplied from his own platform: 0.8 lots over a 150-pip stop for a $1,200 budget, which
+requires exactly $10.00 per pip per standard lot
+**Notes:** **The futures multipliers in section B1.4 are exchange-set and do not vary**, which is the
+one place in Part B where a number needs no verification. The index contract for difference is the
+opposite case, and chapter B1 refuses to print a figure for it and gives a measurement procedure
+instead.
+
+### RM-058
+**Claim:** **On a $25,000 account under RM-013's plan terms, the distance to the floor on day one is
+exactly 2.000 daily limits**, which is the hinge of the opener's ramp. The worst possible day costs
+$687.00 of a $750 daily limit, and one such day moves the account to a distance of 1.084, which is
+essentially the crossover.
+**Class:** ARITHMETIC
+**Source:** `scratchpad/b3check.py`, run 2026-08-09. Chapter B3 sections B3.2, B3.3 and B3.4
+**Notes:** **The starting coordinate is exact rather than approximate**, and it follows from the total
+limit being exactly twice the daily one. RM-052 shows that same ratio is what makes the halving
+identity hold, so this plan sits on the boundary of two separate results in Part A.
+
+**Every figure here inherits RM-013's status**, which is unverified against the dashboard. Chapter B3
+section B3.8 states that plainly rather than presenting the arithmetic as settled.
+
+### RM-059
+**Claim:** **The account stops being tradeable eleven days before the arithmetic reaches the floor.**
+On a walk of consecutive maximally bad days from a fresh $25,000 account, the first trade of the day
+falls to $5.72 on day seven, which is under one hundredth of a lot at a hundred-pip stop on gold. The
+floor itself is not reached until day eighteen.
+**Class:** ARITHMETIC
+**Source:** `scratchpad/b3check.py`, run 2026-08-09. Chapter B3 section B3.4
+**Notes:** **This corrects a figure in an earlier draft of chapter B3**, which said forty-two days.
+That number was not reproducible and the recomputation gives eighteen.
+
+**The day-seven figure is the one that matters and it is new.** Chapter 7 section 7.3 and chapter 11
+section 11.7 both argue in general terms that the ramp converts a fast failure into a slow one. This
+puts a date on it, and the date arrives well before the floor does. **The threshold depends on the
+platform's minimum lot size and on the stop distance**, so a wider stop or a finer minimum moves it.
+
+### RM-060
+**Claim:** **Nine facts about a prop firm's rule sheet change what Part A tells a reader to do**, and
+three of them change something structural rather than a number: a trailing total loss limit, whether
+the firm reads equity on touch, and whether there is a time limit.
+**Class:** REASONED
+**Source:** Chapter B2 sections B2.1 and B2.2
+**Notes:** **The nine are derived, not surveyed.** Each is on the list because a different answer
+changes a specific thing in Part A, and the chapter names what. **Nobody checked a set of firms to
+confirm these nine are the ones that vary in practice**, so the list is complete with respect to this
+manual and not with respect to the industry. Chapter B2's foot block says so.
+
 ---
 
 ## Imported from the trader manual
@@ -1236,7 +1290,8 @@ Referenced, never restated. Read them in `../trader-manual/claims-register.md`.
 
 | item | blocks | owner |
 |---|---|---|
-| Verify RM-013 and RM-016 against the live dashboard | exact figures in chapters 01, 04, 05 | operator |
+| Verify RM-013 and RM-016 against the live dashboard | v1 chapters 01, 04 and 05, and **now the whole of Part B**. RM-058 and RM-059 are exact arithmetic on top of an unverified plan sheet, so every dollar figure in chapter B3 inherits the doubt. Chapter B3 section B3.8 lists each figure and its status, and says which two dashboard readings would close all of them | operator |
+| **Which shape the daily loss limit takes**: measured from the day's opening balance, or trailing from the highest equity reached today | **chapter B3 section B3.1 and every money figure that follows from it.** Part A assumes the opening-balance form throughout, and chapter B2 section B2.3 names the trailing daily limit as a trap because it behaves very differently late in a good day. One dashboard reading settles it | operator |
 | **Which payout cycle the account is on**, weekly or daily. It decides RM-015 | **v2 chapter 12 section 12.6 and chapter B3.** Chapter 12 resolves the direction without the answer, because spreading profit over more days is an argument for a smaller size and section 0.4's ratchet rule admits it either way. The cycle is still needed for the money arithmetic in Part B | operator |
 | Overnight overshoot is not measured | a stated gap in chapters 04 and 09 | research |
 | Confirm the reset's local time in summer and in winter | RM-016, chapter 08 rule 5, chapter 09.2 | operator |
