@@ -100,6 +100,27 @@ ES/NQ alone. Audit per container, not per stack.
   Note `/app/src` is **not** a bind mount (only `skills`, `config` and `D:/booksmart-data`
   are), so this genuinely compares the image against the working tree.
 
+- [ ] **#150: the feed-stale gate runs for the FIRST time at the 22:00 UTC reopen. Watch that slot.**
+  The gate shipped at `49004b6` and has not executed once, because Globex was shut the whole time
+  between. `3d6b12a` then added two exemptions it was missing. Nothing about either commit has been
+  observed in production, so this is the check that replaces the observation nobody could make.
+  The prediction is on record and it is falsifiable: at the 22:00 UTC slot the gate declines
+  **nothing** on any of the three products, because the reopen is inside the 120 s break-boundary
+  exemption. Round one would have declined all three. Run this a few minutes after 22:00 UTC:
+  ```bash
+  docker compose logs --since 2026-08-09T21:55:00Z booksmart booksmart-es booksmart-nq \
+    | grep "slot DECLINED" | grep feed_stale
+  ```
+  **Correct result is no output at all.** Note the trailing `Z`: a naked timestamp is read as
+  LOCAL time by `docker logs`, which silently shifts the window.
+  Any `age=never` line means the process-uptime bound fired, so that container restarted within
+  120 s of the slot and never received a tick. Any `age=<number>s` line at 22:00 means the
+  break-boundary exemption did NOT work and the prediction above is refuted: capture the line and
+  stop, because every such slot is a directional signal that was muted.
+  Then confirm the opposite failure is not happening either. Through the session, the gate should
+  decline **something** during a genuine outage and nothing otherwise, so a run of hours with zero
+  `slot DECLINED` lines AND zero emissions means look at the emission path, not at this gate.
+
 - [ ] **#139 — the two `HEATMAP_` env overrides must be GONE from all three product containers.**
   They were removed from `.env.prod` on 2026-07-29 but that file resolves at container **CREATE**,
   so the change was inert until this deploy recreated them. An env var outranks the template
