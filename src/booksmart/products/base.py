@@ -148,6 +148,44 @@ class MarketHoursSpec:
                 )
         return None
 
+    def open_since(self, now_utc: datetime | None = None) -> datetime | None:
+        """UTC instant the CURRENT continuous open run began, or ``None`` if shut.
+
+        The counterpart to ``break_resumes_at``, and it lives here for the same
+        reason: a second copy of the break windows somewhere else is how the
+        calendar drifts. #150 needs it because the stale-feed gate is a single
+        instantaneous sample of tick age taken at a slot boundary, while a
+        scheduled break leaves the tape legitimately silent for its whole
+        length. Without this the first slot after every break is declined.
+
+        Returns the latest reopen edge at or before ``now``. The edges are the
+        session open and the end of each break window, which are the only ways
+        a run can start.
+
+        Known limit: a full-day holiday closure has no edge in that set, so the
+        first run after one reports a start earlier than it really was. That
+        makes the session look OLDER than it is, so the gate reading this stays
+        active rather than going quiet, which is the safe direction for a gate.
+        Nine days a year, one slot each.
+        """
+        now = self._coerce_utc(now_utc)
+        if not self.is_open(now):
+            return None
+        now_et = now.astimezone(self.tz)
+        edges = (self.open, self.daily_break[1], *(end for _s, end in self.extra_breaks))
+        candidates = [
+            local
+            for days_back in (0, 1)
+            for edge in edges
+            for local in (
+                datetime.combine(now_et.date() - timedelta(days=days_back), edge, tzinfo=self.tz),
+            )
+            if local <= now_et and self.is_open(local)
+        ]
+        if not candidates:
+            return None
+        return max(candidates).astimezone(timezone.utc)
+
 
 class GCOptionSymbology:
     """Grammar object wrapping the GC option symbology + expiry helpers.

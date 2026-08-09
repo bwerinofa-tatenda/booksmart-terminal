@@ -450,12 +450,19 @@ def _skip_recorder():
 
 
 _SLOT_AT = datetime(2026, 7, 27, 14, 10, tzinfo=timezone.utc)
+# 2026-07-27 is a Monday, so 14:10 UTC is 10:10 ET, about sixteen hours into a
+# run that began at Sunday's 18:00 ET reopen. Both bounds the gate now applies
+# are far behind, which is what keeps the arms below about tick age alone.
+_PROCESS_UP_SINCE = _SLOT_AT - timedelta(hours=1)
+# 18:00 ET on the same Monday: the instant the maintenance break lifts.
+_REOPEN = datetime(2026, 7, 27, 22, 0, tzinfo=timezone.utc)
 
 
-async def _decline(age_seconds):
+async def _decline(age_seconds, *, now=None, process_started_at=None):
     """Run the gate at the production threshold. Returns (declined, recorded)."""
     from booksmart.main import _record_stale_feed_skip
     from booksmart.monitoring.service import FEED_STALE_THRESHOLD_SECONDS
+    from booksmart.products import GC
 
     calls, record = _skip_recorder()
     declined = await _record_stale_feed_skip(
@@ -464,6 +471,11 @@ async def _decline(age_seconds):
         feed=_FeedWithAge(age_seconds),
         threshold_seconds=FEED_STALE_THRESHOLD_SECONDS,
         record=record,
+        market_hours=GC.market_hours,
+        now=now if now is not None else _SLOT_AT,
+        process_started_at=(
+            process_started_at if process_started_at is not None else _PROCESS_UP_SINCE
+        ),
     )
     return declined, calls
 
@@ -501,20 +513,88 @@ async def test_the_worst_legitimate_gap_ever_measured_is_not_declined():
     assert calls == []
 
 
-async def test_no_tick_yet_does_not_decline_so_a_reopen_is_not_muted():
-    """``None`` means "no tick yet this process lifetime", not "stale".
+async def test_no_tick_yet_declines_once_the_process_has_had_its_chance():
+    """``None`` means "no tick yet this process lifetime", and it must not be free.
 
-    An independent cause from a slow tape, so it gets its own arm. Declining on
-    None would mute every product from container start until its first tick,
-    which is exactly a cold open or a Sunday reopen. Both existing consumers
-    already read None as not-stale: the monitoring rule leaves the gauge unset
-    (``service.py:455-463``) and ``_staleness_banner`` returns None
-    (``main.py:260``).
+    The council's blocker. ``None`` disarmed the gate without bound, and
+    ``monitoring/service.py:467-471`` only sets the gauge ``if age is not None``,
+    so the alarm skipped its rule in the same state. Startup seeds the
+    indicators and installs a live specialist bias before this loop starts, so a
+    container restarted into a vendor blackout had seeded indicators, a current
+    bias, a disarmed gate and a silent alarm.
+
+    The design error stated precisely: for an ALARM, not-firing on None is the
+    safe direction; for a GATE, not-declining is the unsafe one. The convention
+    was carried across without inverting it.
     """
+    from booksmart.signals import attempts as signal_attempts
+
     declined, calls = await _decline(None)
+
+    assert declined is True
+    assert len(calls) == 1
+    assert calls[0]["reason"] == "FEED_STALE"
+    assert calls[0]["outcome"] == signal_attempts.OUTCOME_SKIPPED
+
+
+async def test_no_tick_yet_is_free_while_the_process_is_still_young():
+    """The bound, which is what keeps a cold start from muting itself.
+
+    A process that came up thirty seconds ago has not had time to receive a
+    first tick, so declining there would mute every product from container start
+    regardless of whether the tape was healthy.
+    """
+    declined, calls = await _decline(
+        None, process_started_at=_SLOT_AT - timedelta(seconds=30)
+    )
 
     assert declined is False
     assert calls == []
+
+
+async def test_no_tick_yet_at_a_reopen_is_not_declined():
+    """The other half of the original None arm, and the reason it existed.
+
+    A Sunday reopen or a cold open must not be muted. The process-age bound
+    above does not cover this on its own: a long-running container that sat
+    through the weekend is well past it, and only the session bound keeps the
+    reopen quiet.
+    """
+    declined, calls = await _decline(None, now=_REOPEN)
+
+    assert declined is False
+    assert calls == []
+
+
+async def test_the_first_slot_after_a_break_is_not_declined():
+    """R2. A scheduled break leaves the tape legitimately silent for its length.
+
+    The gate is a single instantaneous sample taken at a slot boundary, and the
+    loop wakes within milliseconds of one. Measured at the 22:00 UTC reopen: a
+    full-break age of 3535 to 3653 s on 14 of 20 product-days. At 20:30 UTC, ES
+    and NQ read 865 to 897 s while GC read 0 to 3 s at the same instant, which
+    is the control proving the effect is the halt rather than a monitoring
+    artefact. About 25 routine declines a week across three products.
+    """
+    declined, calls = await _decline(3600.0, now=_REOPEN)
+
+    assert declined is False
+    assert calls == []
+
+
+async def test_one_slot_later_the_very_same_age_is_declined():
+    """CONTROL for the arm above, and it is the load-bearing half.
+
+    Without it, deleting the gate entirely would leave the break-boundary arm
+    green. Ten minutes past the reopen the session bound has passed, so the same
+    3600 s age must decline. That also pins the width of the exemption: it is
+    the boundary slot, not a free slot after every break.
+    """
+    declined, calls = await _decline(3600.0, now=_REOPEN + timedelta(minutes=10))
+
+    assert declined is True
+    assert len(calls) == 1
+    assert calls[0]["reason"] == "FEED_STALE"
 
 
 async def test_the_threshold_boundary_is_exclusive():
@@ -525,6 +605,49 @@ async def test_the_threshold_boundary_is_exclusive():
 
     assert declined is False
     assert calls == []
+
+
+async def test_a_feed_that_cannot_measure_tick_age_is_left_alone():
+    """Synthetic and replay feeds do not carry the metric, and must not be gated.
+
+    This is a distinct case from "carries it and reports None", which now
+    declines once the process has had its chance. Collapsing the two would take
+    ``FEED_MODE=synthetic`` down 120 s after start with no way to tell why.
+    """
+    from booksmart.main import _record_stale_feed_skip
+    from booksmart.monitoring.service import FEED_STALE_THRESHOLD_SECONDS
+    from booksmart.products import GC
+
+    class _FeedWithoutTheMetric:
+        """A feed predating the metric. Deliberately empty."""
+
+    calls, record = _skip_recorder()
+    declined = await _record_stale_feed_skip(
+        instrument="GCQ6",
+        slot_at=_SLOT_AT,
+        feed=_FeedWithoutTheMetric(),
+        threshold_seconds=FEED_STALE_THRESHOLD_SECONDS,
+        record=record,
+        market_hours=GC.market_hours,
+        now=_SLOT_AT,
+        process_started_at=_PROCESS_UP_SINCE,
+    )
+
+    assert declined is False
+    assert calls == []
+
+
+def test_the_live_feed_carries_the_metric_the_gate_reads():
+    """CONTROL for the arm above: the exemption must not swallow production.
+
+    ``getattr`` makes a rename or a wrapper silently disarm the gate rather than
+    raise, and the only feed the gate is calibrated for is this one. Without
+    this arm the test above passes just as happily against a NatsFeed that lost
+    the method.
+    """
+    from booksmart.feeds.nats_feed import NatsFeed
+
+    assert callable(getattr(NatsFeed, "last_tick_age_seconds", None))
 
 
 def test_the_gate_and_the_alert_share_one_calibrated_number():

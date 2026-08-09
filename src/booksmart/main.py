@@ -561,6 +561,11 @@ def _live_specialist_bias_is_current(snapshot, now: datetime) -> bool:
     return (now - generated_utc).total_seconds() <= 4500
 
 
+# Import time, which is close enough to process start for the one thing that
+# reads it: how long the feed has had to receive its first tick. #150 R1.
+_PROCESS_STARTED_AT = datetime.now(timezone.utc)
+
+
 async def _record_stale_feed_skip(
     *,
     instrument: str,
@@ -568,6 +573,9 @@ async def _record_stale_feed_skip(
     feed,
     threshold_seconds: float,
     record,
+    market_hours,
+    now: datetime,
+    process_started_at: datetime,
 ) -> bool:
     """Decline a slot whose tape has gone quiet. Returns True when it declined.
 
@@ -581,29 +589,61 @@ async def _record_stale_feed_skip(
     directional signal with a stop and targets built entirely from frozen state.
     3 h 36 m of darkness is roughly 21 such slots.
 
-    ``None`` means "no tick yet this process lifetime" and does NOT decline. That
-    is a cold open or a Sunday reopen, and both existing consumers of the metric
-    already read it that way (``monitoring/service.py:455-463`` leaves the gauge
-    unset, ``_staleness_banner`` returns None).
-
     ``record`` is the persistence callable (``_record_specialist_live_pipeline_skip``
     in production). Recording is not optional: emission is sparse enough that a
     gate silently declining every slot would be indistinguishable from a normally
     quiet market, which trades one silent failure for another.
+
+    Two exemptions, both from the 2026-08-09 council review of the shipped
+    version. Neither is a tuning knob: each covers a case where the tape is
+    legitimately silent and no signal could be built from frozen state anyway,
+    because there is no frozen state yet.
     """
     from .signals import attempts as signal_attempts
 
-    age_fn = getattr(feed, "last_tick_age_seconds", None)
-    age = age_fn() if callable(age_fn) else None
-    if age is None or age <= threshold_seconds:
+    # A scheduled break leaves the tape silent for its whole length, and this
+    # gate is one instantaneous sample taken at a slot boundary the loop wakes on
+    # within milliseconds of the reopen. The monitoring alert already carries
+    # this defence (``monitoring/service.py:428-432`` drops its state at a break
+    # edge); the gate inherited the alert's threshold and neither of its
+    # defences, so without this the first slot after every break is declined, on
+    # every product, every day.
+    open_since = market_hours.open_since(now)
+    if open_since is not None and (now - open_since).total_seconds() <= threshold_seconds:
         return False
 
+    # "This feed does not measure tick age" and "this feed has not seen a tick"
+    # are different facts, and the shipped version collapsed both to None. Only
+    # NatsFeed measures it; the synthetic and replay feeds do not, and a gate
+    # that declined them would take dev mode down 120 s after start. Absence of
+    # the metric is not evidence of a stale tape, so the gate does not apply.
+    age_fn = getattr(feed, "last_tick_age_seconds", None)
+    if not callable(age_fn):
+        return False
+
+    age = age_fn()
+    if age is None:
+        # No tick yet this process lifetime. The alert reads that as "say
+        # nothing", which is right for an ALARM, whose safe direction is not
+        # firing. For a GATE the safe direction is inverted, and the shipped
+        # version carried the convention across without inverting it, so a
+        # container restarted into a blackout got a disarmed gate and a silent
+        # alarm at the same time. Bound it by how long the process has actually
+        # had to receive a first tick.
+        if (now - process_started_at).total_seconds() <= threshold_seconds:
+            return False
+        measured = "never"
+    elif age <= threshold_seconds:
+        return False
+    else:
+        measured = f"{age:.0f}s"
+
     logger.warning(
-        "Specialist live loop: slot DECLINED slot=%s reason=feed_stale age=%.0fs "
+        "Specialist live loop: slot DECLINED slot=%s reason=feed_stale age=%s "
         "threshold=%.0fs (the link is up but the source is silent, so every "
         "indicator is holding its last computed value)",
         slot_at.isoformat(),
-        age,
+        measured,
         threshold_seconds,
     )
     await record(
@@ -614,6 +654,10 @@ async def _record_stale_feed_skip(
         # threw. Classifying it as PIPELINE_ERROR is what made 881 consecutive
         # idle slots read as a 100% crash rate.
         outcome=signal_attempts.OUTCOME_SKIPPED,
+        # "never" and "3600s" are different failures with different fixes, and
+        # the first only became recordable with the change above. Without this
+        # the table cannot tell them apart.
+        error_message=f"age={measured} threshold={threshold_seconds:.0f}s",
     )
     return True
 
@@ -5142,6 +5186,9 @@ async def main() -> None:
                     feed=feed,
                     threshold_seconds=FEED_STALE_THRESHOLD_SECONDS,
                     record=_record_specialist_live_pipeline_skip,
+                    market_hours=active_market_hours,
+                    now=now,
+                    process_started_at=_PROCESS_STARTED_AT,
                 ):
                     continue
 

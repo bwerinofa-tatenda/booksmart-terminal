@@ -192,6 +192,54 @@ def test_break_resumes_at_is_the_end_of_the_break_in_progress():
     assert mh.break_resumes_at(datetime(2026, 3, 20, 17, 30, tzinfo=_ET)) is None
 
 
+def test_open_since_is_the_instant_the_current_open_run_began():
+    """#150 R2: how long the market has been open, which the stale-feed gate needs.
+
+    The gate is a single instantaneous sample of tick age taken at a slot
+    boundary, and a scheduled break leaves the tape legitimately silent for the
+    whole break. Measured at the 22:00 UTC reopen: a full-break age of 3535 to
+    3653 s was present on 14 of 20 product-days. Without this, the first slot
+    after every break is declined, roughly 25 times a week across three products.
+    """
+    mh = ES.market_hours
+    # Wed 16:35 ET, five minutes after the equity halt lifts at 16:30.
+    assert mh.open_since(datetime(2026, 3, 18, 16, 35, tzinfo=_ET)) == datetime(
+        2026, 3, 18, 20, 30, tzinfo=timezone.utc
+    )
+    # Wed 18:05 ET, five minutes after the maintenance break lifts at 18:00.
+    assert mh.open_since(datetime(2026, 3, 18, 18, 5, tzinfo=_ET)) == datetime(
+        2026, 3, 18, 22, 0, tzinfo=timezone.utc
+    )
+    # Wed 16:10 ET is BEFORE the halt, so the run reaches back past it to the
+    # previous evening's reopen, not to anything earlier today.
+    assert mh.open_since(datetime(2026, 3, 18, 16, 10, tzinfo=_ET)) == datetime(
+        2026, 3, 17, 22, 0, tzinfo=timezone.utc
+    )
+    # The Sunday reopen, which is the case the None arm of the gate turns on.
+    assert mh.open_since(datetime(2026, 3, 22, 18, 5, tzinfo=_ET)) == datetime(
+        2026, 3, 22, 22, 0, tzinfo=timezone.utc
+    )
+    # Not open, so there is no run to measure: halt, maintenance break, weekend,
+    # holiday.
+    assert mh.open_since(datetime(2026, 3, 18, 16, 20, tzinfo=_ET)) is None
+    assert mh.open_since(datetime(2026, 3, 18, 17, 30, tzinfo=_ET)) is None
+    assert mh.open_since(datetime(2026, 3, 21, 12, 0, tzinfo=_ET)) is None
+    assert mh.open_since(datetime(2026, 5, 25, 12, 0, tzinfo=_ET)) is None
+
+
+def test_open_since_reads_this_product_calendar_not_a_hardcoded_halt():
+    """CONTROL: GC has no equity halt, so 16:35 ET is mid-run, not a fresh reopen.
+
+    Same shape as the ``market_phase`` control above, and it earns its place for
+    the same reason: a hardcoded 16:15-16:30 window would report a 16:30 reopen
+    for gold, and every ES assertion in the test above would still pass.
+    """
+    assert GC.market_hours.extra_breaks == ()
+    assert GC.market_hours.open_since(
+        datetime(2026, 3, 18, 16, 35, tzinfo=_ET)
+    ) == datetime(2026, 3, 17, 22, 0, tzinfo=timezone.utc)
+
+
 # ── Options arm (CBOE analytics) + CME UOA source (§5.7) ─────────────────────
 
 
