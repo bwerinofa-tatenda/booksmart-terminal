@@ -1227,31 +1227,44 @@ instead.
 ### RM-058
 **Claim:** **On a $25,000 account under RM-013's plan terms, the distance to the floor on day one is
 exactly 2.000 daily limits**, which is the hinge of the opener's ramp. The worst possible day costs
-$687.00 of a $750 daily limit, and one such day moves the account to a distance of 1.084, which is
-essentially the crossover.
+$687.00 of a $750 daily limit. **The crossover sits at an equity of $24,226.80**, which is 3.093
+percent below the starting balance; one maximally bad day leaves the account at $24,313 and a distance
+of 1.115, just short of it, and the second day crosses.
 **Class:** ARITHMETIC
-**Source:** `scratchpad/b3check.py`, run 2026-08-09. Chapter B3 sections B3.2, B3.3 and B3.4
+**Source:** `scratchpad/b3fix.py`, run 2026-08-09. Chapter B3 sections B3.2, B3.3 and B3.4
 **Notes:** **The starting coordinate is exact rather than approximate**, and it follows from the total
 limit being exactly twice the daily one. RM-052 shows that same ratio is what makes the halving
 identity hold, so this plan sits on the boundary of two separate results in Part A.
+
+**CORRECTED 2026-08-09 at the Part B gate, and the correction is the reason this entry exists in this
+form.** The first draft of chapter B3 held the daily limit at $750 at every equity, while chapter 2
+section 2.4 and chapter 11 section 11.5 both say it is a percentage of a balance that moves. That
+error mislabelled every row of B3.3's ramp table and every distance in B3.4's walk, and it put the
+crossover at the post-day-one equity of $24,313 rather than at its true $24,226.80. **The dollar
+figures survived intact**, because below a distance of two the floor clause binds all three trades and
+that clause contains no daily limit. Only the labels were wrong.
 
 **Every figure here inherits RM-013's status**, which is unverified against the dashboard. Chapter B3
 section B3.8 states that plainly rather than presenting the arithmetic as settled.
 
 ### RM-059
-**Claim:** **The account stops being tradeable eleven days before the arithmetic reaches the floor.**
+**Claim:** **The account stops being tradeable twelve days before the arithmetic reaches the floor.**
 On a walk of consecutive maximally bad days from a fresh $25,000 account, the first trade of the day
-falls to $5.72 on day seven, which is under one hundredth of a lot at a hundred-pip stop on gold. The
-floor itself is not reached until day eighteen.
+falls to $11.17 on day six, which is under one hundredth of a lot at a 150-pip stop on gold. The floor
+itself is not reached until day eighteen.
 **Class:** ARITHMETIC
-**Source:** `scratchpad/b3check.py`, run 2026-08-09. Chapter B3 section B3.4
-**Notes:** **This corrects a figure in an earlier draft of chapter B3**, which said forty-two days.
-That number was not reproducible and the recomputation gives eighteen.
+**Source:** `scratchpad/b3fix.py`, run 2026-08-09. Chapter B3 section B3.4
+**Notes:** **This corrects two figures from earlier drafts of chapter B3.** The first said forty-two
+days to the floor, which was not reproducible; the recomputation gives eighteen. The second put the
+tradeability wall at day seven, which used a 100-pip stop on gold. **No month the manual measured
+permits a 100-pip stop**: the five floors are 256, 147, 120.5, 125.5 and 101 pips. At the smallest
+stop that is legal in four of the five months, the wall arrives on day six.
 
-**The day-seven figure is the one that matters and it is new.** Chapter 7 section 7.3 and chapter 11
-section 11.7 both argue in general terms that the ramp converts a fast failure into a slow one. This
-puts a date on it, and the date arrives well before the floor does. **The threshold depends on the
-platform's minimum lot size and on the stop distance**, so a wider stop or a finer minimum moves it.
+**The wall is the figure that matters and it is new.** Chapter 7 section 7.3 and chapter 11 section
+11.7 both argue in general terms that the ramp converts a fast failure into a slow one. This puts a
+date on it, and the date arrives well before the floor does. **The threshold depends on the platform's
+minimum lot, on the stop distance and on the account size**, none of which scale together: chapter B3
+section B3.6 gives day eight on a $100,000 account and day five on a $10,000 one.
 
 ### RM-060
 **Claim:** **Nine facts about a prop firm's rule sheet change what Part A tells a reader to do**, and

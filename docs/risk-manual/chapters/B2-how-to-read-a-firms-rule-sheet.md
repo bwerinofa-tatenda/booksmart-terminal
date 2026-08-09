@@ -52,9 +52,9 @@ A **trailing** floor follows your highest equity upward. **Banked profit stops b
 because the floor comes up behind it. You can be substantially in profit and no further from failure
 than you were on your first day.
 
-**What breaks.** Chapter 11's ramp inverts. Chapter 7's argument that a good run buys you room is
-false. The crossover identity in section 11.4 does not hold. **On a trailing plan, read chapter 11 as
-a description of something you do not have.**
+**What breaks.** Chapter 11's ramp inverts. Chapter 11 section 11.5's argument that banked profit buys
+you room is false. The crossover identity in section 11.4 does not hold. **On a trailing plan, read
+chapter 11 as a description of something you do not have.**
 
 **How to spot it in the marketing.** A trailing floor is often described as a drawdown that "protects
 your profits" or that "locks in" at the initial balance once you pass it. **The locking clause
@@ -85,9 +85,14 @@ everywhere.
 only way out is a breach or giving up, so every argument in Part A for taking less risk gets cheaper.
 
 **A plan with a time limit puts the two failure modes in tension.** Trading too small now fails you at
-the deadline, and chapter 7 has to be read with that in mind. **The manual's simulations assume no
-time limit**, which is the operator's plan and is stated as an input rather than as a fact about
-every firm.
+the deadline, and chapter 7 has to be read with that in mind.
+
+**The manual's simulations do impose a deadline, and it is not a firm's rule.** They run each account
+to a fixed horizon of about four hundred trading days and then stop. **That matters for how you read
+chapter 6 section 6.7**, which points out that in the most cautious cell of its grid most of the
+failures are not breaches at all: they are accounts still alive, still solvent and still short of the
+target when the model's clock ran out. **On a plan with no time limit those are not failures.** On a
+plan with one, they are.
 
 ---
 
@@ -118,8 +123,8 @@ payout cycle and sometimes the loss limits change when you pass. Read both befor
 
 **A rule that is not on the sheet may still be enforced.** Inactivity clauses, prohibited strategies
 and restrictions around scheduled news are frequently in the terms of service rather than the plan
-page. **Chapter 12 section 12.7 is about the class of rule that closes an account for something other
-than losing money.**
+page. **Chapter 12 section 12.1 names this class: some firms end an account with no loss at all**, and
+it says such a rule cannot be survived by good risk management. It can only be known about.
 
 ---
 
@@ -167,9 +172,10 @@ you exactly the limit or somewhat more.
 
 ## What is established and what is not
 
-**Reasoned, carrying no numbers:** the whole chapter. **It prints no figure of any kind**, which is
-deliberate, because a firm-neutral chapter that carried numbers would be a firm-specific chapter
-wearing the wrong title.
+**Reasoned:** the whole chapter. **It prints no figure belonging to any firm**, which is deliberate,
+because a firm-neutral chapter carrying a firm's numbers would be a firm-specific chapter wearing the
+wrong title. The few numbers it does print are counts and ratios that belong to the manual: nine
+questions, a total limit of at least twice the daily one, the model's four hundred day horizon.
 
 **The nine questions are derived rather than surveyed.** Each one is on the list because a different
 answer changes something specific in Part A, and the "what it decides" column names what. **Nobody

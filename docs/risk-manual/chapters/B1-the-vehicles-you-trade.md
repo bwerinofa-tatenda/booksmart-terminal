@@ -89,11 +89,18 @@ risk you intended**, and nothing on the chart tells you which one you have.
 | US500 or SPX500 | value of one point, per lot |
 | minimum lot size | usually 0.01, sometimes 0.1 |
 
-**How to check it in one minute, with no arithmetic.** Open the instrument's contract specification on
-your platform. Find the contract size. Then open a position of the minimum size on a demonstration
-account, note the profit figure, let the price move by ten points, and note it again. **The difference,
-divided by ten, is your value per point.** If that does not match the specification, trust the
-demonstration account, because that is the one that pays you.
+**How to check it in one minute.** Open the instrument's contract specification on your platform and
+find the contract size. Then open a position on a demonstration account, note the profit figure, let
+the price move by ten points, and note it again.
+
+**Now the step that is easy to skip and expensive to skip.** The difference, divided by ten, is what
+one point is worth **on the size you opened**, which is not the same as the value per lot. Divide it
+by the size in lots to get the figure the table above asks for. **A position of one hundredth of a lot
+gives you one hundredth of the value per lot**, so if you measure on the minimum size and forget to
+multiply by a hundred, every position you size afterwards is a hundred times too large.
+
+**If the two answers disagree, find out why before you trade it.** They should agree exactly. A
+disagreement means one of them is being read wrong, and the usual cause is this one.
 
 ---
 
@@ -136,8 +143,9 @@ hundred dollars. Put his stop exactly at the measured noise floor for each produ
 | MGC, micro gold | $116 | 2 |
 
 **Not one of the three full-size contracts is available to him.** A single ES contract at the tightest
-defensible stop risks more than twice his whole daily limit. **This is not a preference. It is
-arithmetic**, and no amount of confidence in the trade changes it.
+defensible stop risks more than his entire daily limit, and more than two and a half times his budget
+for the trade. **This is not a preference. It is arithmetic**, and no amount of confidence in the
+trade changes it.
 
 **Now widen the stop to something realistic.** A stop sitting exactly on the noise floor is the
 narrowest one the measurement permits, and chapter 4 recommends going wider. At one and a half times
@@ -153,8 +161,16 @@ the floor:
 a quarter of one percent. **That is the wall chapter 3 warned about**, and it does
 not announce itself. It appears as a rounded-down size of zero.
 
-**So the rule is that you take no trade.** Chapter 3 section 3.4 ruled on this and chapter 15 item 5
-repeats it. A position you cannot size correctly is not a smaller position. It is not a position.
+**Do not read that quarter of a percent as precision.** Chapter 4 section 4.3 says every measured
+floor is known to about plus or minus fifteen percent, and that the band is part of the measurement
+rather than a disclaimer on it. Across that band the micro Nasdaq at one and a half times the floor
+costs anywhere from about two hundred and fifty-six dollars to about three hundred and forty-six.
+**So it is not marginally unaffordable. It is somewhere between comfortably affordable and clearly
+not**, and chapter 4 section 4.8 tells you to use the wider end when the arithmetic is close.
+
+**So the rule is that you take no trade.** Chapter 3 section 3.5 (The smallest size you can trade, and
+the rule about it) ruled on this and chapter 15's sizing block repeats it. A position you cannot size
+correctly is not a smaller position. It is not a position.
 
 ---
 
@@ -164,17 +180,25 @@ repeats it. A position you cannot size correctly is not a smaller position. It i
 These are the balances at which a first trade of the day can afford exactly one contract with its stop
 at the noise floor.
 
-| contract | becomes tradeable at about |
-|---|---|
-| MES, micro S&P 500 | $6,500 |
-| MGC, micro gold | $9,700 |
-| MNQ, micro Nasdaq | $16,700 |
-| ES, full S&P 500 | $65,000 |
-| GC, full gold | $97,000 |
-| NQ, full Nasdaq | **$167,000** |
+**Two columns, and the second is the one to use.** Chapter 4 section 4.8 says to carry the floor's
+band of plus or minus fifteen percent and to use the wider end when the arithmetic is close. **Here
+the arithmetic is always close**, because a threshold is by definition the point where it is.
 
-**Read the Nasdaq row twice.** The full contract needs an account of about a hundred and sixty-seven
-thousand dollars before this manual's own first trade can pay for one of them. **The Nasdaq is the
+| contract | at the measured floor | at the wide end of the band |
+|---|---|---|
+| MES, micro S&P 500 | $6,500 | **$7,400** |
+| MGC, micro gold | $9,700 | **$11,100** |
+| MNQ, micro Nasdaq | $16,700 | **$19,200** |
+| ES, full S&P 500 | $65,000 | **$74,300** |
+| GC, full gold | $97,000 | **$111,200** |
+| NQ, full Nasdaq | $167,000 | **$192,100** |
+
+**A reader sitting between the two columns has not reached the threshold.** He is inside the
+measurement error of it, and chapter 4 already told him which way to resolve that.
+
+**Read the Nasdaq row twice.** The full contract needs an account of between a hundred and sixty-seven
+and a hundred and ninety-two thousand dollars before this manual's own first trade can pay for one of
+them. **The Nasdaq is the
 most expensive instrument in the manual by a wide margin**, because it combines the largest noise
 floor with a substantial multiplier.
 
@@ -195,11 +219,11 @@ account, the same budget and the same rule.
 
 | when the floor was measured | the floor, in pips | lots, at a $300 budget |
 |---|---|---|
-| March | 256 | 0.117 |
-| April | 147 | 0.204 |
-| May | 120 | 0.249 |
-| June | 126 | 0.239 |
-| July | 101 | **0.297** |
+| March | 256.0 | 0.117 |
+| April | 147.0 | 0.204 |
+| May | 120.5 | 0.249 |
+| June | 125.5 | 0.239 |
+| July | 101.0 | **0.297** |
 
 **Your correct position size in July is two and a half times your correct position size in March**,
 with no change to your account, your rule, your confidence or your method. **The only thing that
@@ -248,8 +272,12 @@ the six futures contracts are set by the exchange, published, and stable over th
 **Convention, with one qualification:** the gold contract for difference in section B1.3. A hundred
 ounces to a standard lot is close to universal, and the arithmetic was checked against a worked
 example the operator supplied from his own platform. **The index instruments carry no such
-convention**, which is why section B1.3 refuses to print a number for them and tells you to measure it
-instead.
+convention**, which is why section B1.3 gives you a measurement procedure instead of a figure to use.
+
+**Not measured, and section B1.3 prints it anyway:** the one dollar and ten dollars per point named
+there as the two ends of the range brokers use. **Nobody surveyed brokers to establish that range.**
+It is printed to show you the size of the problem rather than to be used, and no position size in this
+manual is computed from either number.
 
 **Measured:** the noise floors used throughout, which come from chapter 4 and are the rebuilt
 thirty-minute figures. The five gold measurements in section B1.7 are five separate monthly
@@ -263,6 +291,11 @@ applied to a measured floor and a stated budget, computed rather than estimated.
 or at one and a half times it. **Your stop is set by your trade and not by a multiple of the floor**,
 so treat these as the boundary of what is possible rather than as a prediction of your own sizes. A
 wider stop moves every wall further away.
+
+**And the floor itself carries a band of plus or minus fifteen percent**, which chapter 4 section 4.3
+says is part of the measurement rather than a caveat on it. Section B1.6 prints both ends. **Section
+B1.5's single-column tables do not**, so read every figure in them as the middle of a range about a
+third as wide as the figure itself.
 
 **Not measured, and it matters:** your broker's actual value per point on the index instruments, your
 actual spread, your actual commission and your actual financing rate. **Five numbers, all of them
