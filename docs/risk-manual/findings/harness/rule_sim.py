@@ -165,7 +165,8 @@ def absorption_table():
 
 # ---------------------------------------------------------------- section 2
 
-def run(rng, loss, win, wr, payoff, target, frac=FRAC, cap_opener=True):
+def run(rng, loss, win, wr, payoff, target, frac=FRAC, cap_opener=True,
+        use_floor=True):
     """Fraction of paths that reach `target` before touching either limit.
 
     Both limits are checked at the EQUITY TROUGH, because the firm reads equity
@@ -173,6 +174,13 @@ def run(rng, loss, win, wr, payoff, target, frac=FRAC, cap_opener=True):
 
     frac=None disables the decay and runs a flat opener-sized position every
     trade.  That is the control that shows what the decay is worth.
+
+    use_floor=False removes the third clause entirely, so nothing shrinks the
+    size as the account falls toward the floor.  That is the control for the
+    RISK RAMP, which is what chapter 11 is about.  The decay control above acts
+    WITHIN a day and resets every morning.  This one acts ACROSS days and does
+    not, so the two price different things and neither substitutes for the
+    other.
     """
     eq, floor = np.ones(NPATH), 1.0 - MLL
     alive, won = np.ones(NPATH, bool), np.zeros(NPATH, bool)
@@ -191,7 +199,8 @@ def run(rng, loss, win, wr, payoff, target, frac=FRAC, cap_opener=True):
                 unit = frac * budget
                 if t == 0 and cap_opener:
                     unit = np.minimum(unit, OPENER * DLL * day_start)
-            unit = np.minimum(unit, (eq - floor) / FLOORDIV)
+            if use_floor:
+                unit = np.minimum(unit, (eq - floor) / FLOORDIV)
             unit = np.maximum(unit, 0.0)
             take = active & (unit > 1e-9)
             w = rng.random(NPATH) < wr
@@ -212,6 +221,10 @@ def cell(product, wr, payoff, **kw):
     lo, wi = load(product)
     key = [SEED, PRODUCTS.index(product), int(1000 * wr), int(1000 * payoff),
            int(1000 * (kw.get("frac") or 0.0))]
+    # APPEND ONLY, and only for the new arm.  Extending this key for every cell
+    # would reseed every published figure in the findings and the chapters.
+    if not kw.get("use_floor", True):
+        key.append(7)
     p1, b1 = run(np.random.default_rng(key + [1]), lo, wi, wr, payoff, T1, **kw)
     p2, _ = run(np.random.default_rng(key + [2]), lo, wi, wr, payoff, T2, **kw)
     return p1 * p2, b1
@@ -236,7 +249,11 @@ def controls():
     print(f"  {'model':<44}" + "".join(f"{p:>18}" for p in PRODUCTS))
     variants = [("no decay, a flat opener-sized position", {"frac": None}),
                 ("the rule, 70 percent of what is left", {}),
-                ("the same rule at 50 percent", {"frac": 0.50})]
+                ("the same rule at 50 percent", {"frac": 0.50}),
+                ("the rule with NO floor clause, so no ramp",
+                 {"use_floor": False}),
+                ("no ramp and no decay, both controls at once",
+                 {"frac": None, "use_floor": False})]
     for label, kw in variants:
         cells = []
         for p in PRODUCTS:

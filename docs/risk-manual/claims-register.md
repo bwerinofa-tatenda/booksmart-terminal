@@ -1042,6 +1042,104 @@ a new one. **Owed: nobody has run it.**
 
 ---
 
+### RM-049
+**Claim:** **How often a losing run of a given length arrives**, computed exactly over independent
+trades and swept across four win rates. Over about a hundred trades, which is roughly seven weeks at
+three trades a day, a run of five arrives 97 percent of the time at a 40 percent win rate, 81 percent
+at 50, 46 percent at 60 and 15 percent at 70. The expected longest run over the same horizon is about
+eight, six, five and three and a half.
+**Class:** ARITHMETIC, over an assumed win rate
+**Source:** `scratchpad/runs2.py`, an exact recursion over the trailing loss streak. Chapter 10
+sections 10.3 and 10.4
+**Notes:** **The method is checked against the manual's own first version.** The same recursion
+reproduces v1 chapter 6's published run table to the last percentage point at both win rates that
+version printed. What changed for v2 is that the table now sweeps four win rates instead of printing
+gold's measured one, because D14 requires all three products and no single win rate serves them.
+
+**The measured win rates are not a row in the table.** They are 44.0 percent on ES, 45.5 on gold and
+45.5 on NQ, and chapter 10 section 10.4 states what they measure: symmetric barriers at the noise
+floor, entries on a fixed clock grid with no selection at all. **That is a no-edge baseline rather
+than anybody's win rate**, and it sits between the 40 and 50 percent columns.
+
+### RM-050
+**Claim:** **How often a maximally bad day arrives, and how often two or three arrive in a row.** A
+day of three losses arrives about one day in five at a 40 percent win rate, one in eight at 50, one
+in sixteen at 60 and one in thirty-seven at 70. Two in a row inside about seven weeks arrive 73, 37,
+12 and 2 percent of the time. Three in a row arrive 22, 5, under 1 and under 1.
+**Class:** ARITHMETIC, over an assumed win rate
+**Source:** the same recursion as RM-049, applied at the day level. Chapter 10 section 10.5
+**Notes:** **This closes the gap chapter 7 declared.** Chapter 7 section 7.3 gave the cost of a run of
+maximally bad days and its own foot block said it had given no frequency. RM-044 is the cost and this
+is the frequency, and the pair should be read together.
+
+**Read the two-in-a-row row rather than the three-in-a-row row.** Two is the event that actually
+happens, it arrives in more than a third of evaluations at a 50 percent win rate, and RM-044 says it
+costs about three quarters of the distance to the floor.
+
+**The day-level figures improve much faster with the win rate than the trade-level ones**, because a
+whole bad day needs three losses together and its frequency moves with the cube of the loss rate.
+
+### RM-051
+**Claim:** **The risk ramp is worth more than the within-day decay, on all three products.** Deleting
+the floor clause and leaving the rest of the rule intact takes the pass rate from 93.0 to 71.5 percent
+on ES, 93.9 to 73.1 on gold and 96.9 to 76.0 on NQ. That is 21.5, 20.8 and 20.9 points, against the
+decay's 14.7, 16.4 and 17.9 in RM-039.
+**Class:** SIMULATED
+**Source:** `findings/sizing-rule-2026-08-08.md` section 3b, added 2026-08-09.
+`findings/harness/rule_sim.py`, the `use_floor` arm. Chapter 11 section 11.6
+**Notes:** **The proposed mechanism is memory, and it is reasoned rather than measured.** The decay
+works on a daily limit that resets each morning and the floor clause works on a distance to a line
+that never moves, so across a campaign of many days the clause that remembers does more. Nothing in
+the harness tests that explanation. It tests only the gap.
+
+**The two clauses overlap and neither figure is an independent contribution.** Removing both costs
+27.1, 28.2 and 30.9 points, well short of the 36.2, 37.2 and 38.8 that adding the two separate effects
+would predict.
+
+**It carries every limit RM-034 carries**, being the same two assumed inputs, and section 0.4's veto
+rule binds it. **What makes it safer than an absolute claim** is that it is a paired comparison with
+one clause deleted and every other input held fixed.
+
+**Reproducibility, checked rather than assumed.** The new arm appends to the seed key instead of
+extending it for every cell. Every previously published figure in the findings folder prints
+unchanged, and that was verified by re-running the whole script.
+
+### RM-052
+**Claim:** **Under the v2 rule the balance where the rule has halved your size is the balance where
+the firm's daily limit turns lethal**, on any plan whose total loss limit is at least twice its daily
+one. The crossover is, by definition, the balance at which the distance to the floor equals exactly
+one daily limit, and that is true on every plan without condition.
+**Class:** ARITHMETIC
+**Source:** `scratchpad/ramp.py`, checked on six plan shapes. Chapter 11 section 11.4
+**Notes:** **This is stronger than the same identity was under the v1 rule, and in a narrower form.**
+Under v1 it held only on a doubling plan, and the finding in `barriers-arithmetic-2026-08-07.md`
+section 5 prints a four-and-ten counter-example that broke it. **Under v2 the four-and-ten plan
+satisfies the identity.** What breaks it now is the opposite shape, a plan whose total limit is less
+than twice its daily one, because such an account starts below the ramp's corner and its starting
+size is already reduced.
+
+**Chapter 2 overstates this and the wording has not been changed.** Chapter 2 section 2.5 says the
+identity holds on any plan. It holds on any plan that starts at or above the corner. Chapter 11's
+foot block prints the correction, and the open items table below carries the choice.
+
+### RM-053
+**Claim:** **After two losses the third trade of the day cannot make the day flat, at any payoff this
+manual models.** The third trade would need a payoff of six and a half times its risk past the
+handover, three and two thirds at a distance of two, and two and four fifths at a distance of one and
+a half or below. Chapter 6's grid stops at two and a half. **After one loss the second trade needs
+only about one and a quarter times its risk**, so one loss is recoverable and two are not.
+**Class:** ARITHMETIC, over an assumed payoff
+**Source:** `scratchpad/green.py`, over the verified day tables. Chapter 13 section 13.3
+**Notes:** **The cliff between one loss and two is the finding, not the individual figures.** A trader
+who feels the same after both will act the same after both, and only one of the two actions is
+supported by the arithmetic.
+
+**Section 6.7's ratchet rule binds it**, because the payoff is assumed. It may argue a reader into
+stopping and never into reaching for a larger third trade, which is the direction a reader under
+pressure will want to take it.
+
+---
+
 ## Imported from the trader manual
 
 Referenced, never restated. Read them in `../trader-manual/claims-register.md`.
@@ -1067,7 +1165,7 @@ Referenced, never restated. Read them in `../trader-manual/claims-register.md`.
 | item | blocks | owner |
 |---|---|---|
 | Verify RM-013 and RM-016 against the live dashboard | exact figures in chapters 01, 04, 05 | operator |
-| **Which payout cycle the account is on**, weekly or daily. It decides RM-015 | the gap in chapter 11's table | operator |
+| **Which payout cycle the account is on**, weekly or daily. It decides RM-015 | **v2 chapter 12 section 12.6 and chapter B3.** Chapter 12 resolves the direction without the answer, because spreading profit over more days is an argument for a smaller size and section 0.4's ratchet rule admits it either way. The cycle is still needed for the money arithmetic in Part B | operator |
 | Overnight overshoot is not measured | a stated gap in chapters 04 and 09 | research |
 | Confirm the reset's local time in summer and in winter | RM-016, chapter 08 rule 5, chapter 09.2 | operator |
 | **The rng is shared across tables in `sizing_sim.py`**, so adding a risk row moves later figures by about 0.3 points | reproducibility of RM-004 to RM-006 and RM-019 only | **CLOSED for v2.** `rule_sim.py` seeds every cell from its own coordinates, so RM-033 to RM-040 do not carry it. `sizing_sim.py` still does and stays as the v1 record |
@@ -1078,6 +1176,7 @@ Referenced, never restated. Read them in `../trader-manual/claims-register.md`.
 | **The harness credits closed winners into the day's headroom** and the stated rule does not say it does. **REOPENED 2026-08-08, second review.** The earlier closure said no published figure moves. Two do: the winning day's third trade is 0.784 rather than 0.700 and the day banks 1.744 phase targets rather than 1.66. The whole pass grid also moves, by under a quarter of a point, because mixed days are the normal case at a 60 percent win rate | chapter 6 sections 6.1, 6.7 and 6.8, chapter 7 section 7.6, and the decay controls in section 6.3 | **operator ruling owed.** Recorded as D16 in `PLAN-v2.md`. The manual ships the crediting reading, which is the larger of the two, because it is what the firm enforces when the daily line is set by the opening balance |
 | ~~**RM-028's March check has not been recomputed** under RM-036~~ **CLOSED 2026-08-08, second review.** Recomputed: the March floor of 25.60 points puts the smallest-size wall at five times that above the floor, which is about 5.5 percent down and about one twelfth of the distance unspent. Chapter 7 section 7.4 already prints it | | research |
 | **RM-015 reversed.** Under RM-036 a single winning day can bank 174 percent of a phase target, so the manual now does contain a rule that could breach a payout consistency cap | chapter 12 and chapter B3 | writing |
+| **Chapter 2 section 2.5 overstates the halving identity.** It says the identity holds on any plan. RM-052 shows it needs a plan whose total loss limit is at least twice its daily one, which is true of every plan the manual discusses and false of two of the six shapes tested. The proposed replacement is one line. Chapter 11's foot block prints the correction openly, so the manual is honest and not yet consistent | chapter 2 section 2.5 and chapter 11's foot block, which softens if the amendment lands | **operator ruling owed** |
 | ~~Confirm whether a withdrawal lowers the static MLL floor~~ **CLOSED 2026-08-07** by RM-031 | | operator |
 | ~~Confirm the plan is 2-Step Standard and not Zero~~ **CLOSED 2026-08-07.** It is 2-Step Pro, per RM-013 | | operator |
 | ~~Ask whether the plan has a minimum trading day count or an inactivity rule~~ **CLOSED 2026-08-07** by RM-029 | | operator |

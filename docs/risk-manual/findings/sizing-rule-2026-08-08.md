@@ -231,6 +231,53 @@ resolve it further.
 
 ---
 
+## 3b. What the ramp is worth, added 2026-08-09 for chapter 11
+
+**The floor clause can be removed and the rest of the rule left intact.** Section 3 above deletes the
+decay. This one deletes the third clause, which is the risk ramp, and it was not run until chapter 11
+(The risk ramp) asked the question at the campaign level rather than inside one day.
+
+Same configuration as section 3: a 60 percent win rate, a 2R payoff, pass for both phases, with the
+single-phase breach rate in brackets.
+
+| what is modelled | ES | GC | NQ |
+|---|---|---|---|
+| **the rule, all three clauses** | **93.0 (3.6)** | **93.9 (3.1)** | **96.9 (1.6)** |
+| the rule with no floor clause, so no ramp | 71.5 (15.5) | 73.1 (14.5) | 76.0 (12.8) |
+| no ramp and no decay, both controls at once | 65.9 (18.8) | 65.7 (19.0) | 66.0 (18.8) |
+| **what the ramp is worth** | **21.5 points** | **20.8 points** | **20.9 points** |
+
+**The ramp is worth more than the decay on all three products.** 21.5 against 14.7 on ES, 20.8
+against 16.4 on gold, and 20.9 against 17.9 on NQ. **That is not what the rule's own description
+suggests**, because the decay is the clause the rule is usually named by and the floor clause is the
+one the operator added last.
+
+**The mechanism is memory.** The decay works on a daily limit that resets every morning, so it
+forgets. The floor clause works on a distance to a line that never moves, so it does not. Across a
+campaign of many days, the clause that remembers does more.
+
+**The two clauses overlap and the third row proves it.** Removing both costs 27.1, 28.2 and 30.9
+points, which is well short of the 36.2, 37.2 and 38.8 that adding the two separate effects would
+predict. **So neither figure is an independent contribution** and the manual does not present them
+that way.
+
+**This is the campaign analogue of section 8.6 of the manual**, which measured the same clause on a
+different question, being the chance of losing one day with two positions open. The two agree in
+direction and they are not comparable in size, because they score different events.
+
+**Reproduce it with:**
+
+```
+python rule_sim.py     # section 3 of the output
+```
+
+**One implementation note that matters for reproducibility.** The new arm appends to the seed key
+rather than extending it for every cell. Extending the key for every configuration would have
+reseeded every published figure in this folder and in the chapters. Every number in sections 1 to 4
+prints exactly as it did before the arm was added, and that was verified rather than assumed.
+
+---
+
 ## 4. Concurrency, in one line
 
 A second position opened beside a live one takes the pair from 2.50 stops of absorption to 1.39, and

@@ -31,8 +31,9 @@ artefact of its own model.** Section 6 gives the measurement.
 operator approves, v1 broke the active-voice rule at one seventy-third the rate and the tense
 whitelist at one thirty-seventh. The cap did not shorten the average sentence, which differs by only
 three words. It removed the tail, so every thought that needed a qualifier became two assertions and
-the reasoning that joined them was lost. The standard was amended on 2026-08-08 into two registers.
-v2 is written in the descriptive register, which has no sentence limit.
+the reasoning that joined them was lost. The standard was amended on 2026-08-08 into two registers,
+and retired outright on 2026-08-09. v2 is written to no standard at all, and it carries no sentence
+limit.
 
 ---
 
@@ -119,8 +120,9 @@ had no chapter.
 **Chapter 9 exists at the operator's request.** A position that has clearly failed does not have to
 be carried to the stop.
 
-**Chapter 15 is the one chapter in the procedural register.** Short, imperative, hard-capped at 20
-words. Everything else in Part A is descriptive and argues.
+**Chapter 15 is the one chapter that only instructs.** Short and imperative, because a reader
+follows it under pressure. There is no word cap on it any more; that came from the retired standard.
+Everything else in Part A argues.
 
 ### Part B. The vehicles and the firms
 
@@ -145,9 +147,11 @@ The glossary, the claims register and the findings folder.
 
 ## 4. The writing contract
 
-**Register.** Descriptive, under the amended ASD-STE100 of 2026-08-08. No sentence limit. The test
-is that a sentence sounds natural to a fluent reader and lands in one pass for a third-language one.
-Chapter 15 and every checklist inside another chapter switch to procedural at 20 words.
+**Register.** There is no standard and there are no counters. ASD-STE100 was retired on 2026-08-09.
+The test is that a sentence sounds natural to a fluent reader and lands in one pass for a
+third-language one. Chapter 15 and the checklists inside other chapters are still short and
+imperative, because a reader follows those under pressure; that is a matter of judgement now rather
+than a word count.
 
 **Build the idea before the rule.** Every chapter that gives an instruction first builds the thing
 that makes the instruction necessary. This is the direct fix for the second finding.
@@ -333,12 +337,15 @@ drawdown who takes the fresh-account figure would take many times what the rule 
 
 1. Archive v1 and write this plan. **Done.**
 2. Fold the rule into the sizing harness. Run all three products, the win rate by payoff grid, and
-   the decay controls. Add the concurrency script.
-3. Write the two findings documents and add the new claims to the register.
-4. Part A section 1, chapters 0 to 5.
-5. Part A section 2, chapters 6 to 9. Blocked on step 3.
-6. Part A section 3, chapters 10 to 15.
-7. Part B, Part C and the front page.
+   the decay controls. Add the concurrency script. **Done.**
+3. Write the two findings documents and add the new claims to the register. **Done.**
+4. Part A section 1, chapters 0 to 5. **Done.**
+5. Part A section 2, chapters 6 to 9. Blocked on step 3. **Done.**
+6. Part A section 3, chapters 10 to 15. **Done.** The ramp control was added to the harness during
+   this step, because chapter 11 needed the floor clause priced across a campaign and only the
+   within-day decay had been priced. Section 3b of the sizing findings document holds it.
+7. Part B, Part C and the front page. **The front page is still the v1 one** and it still carries v1
+   chapter numbers and the v1 rule, so it is wrong for a reader until this step runs.
 
 **The review gate is unchanged.** Doctrine-bearing chapters get an adversarial review in fresh
 context, and the whole manual gets a final pass before it is called finished.
