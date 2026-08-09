@@ -230,15 +230,16 @@ worst. **This chapter permits the first and forbids the second, and the asymmetr
 
 ---
 
-## 9.8 The rule, in five lines
+## 9.8 The rule, in six lines
 
 These are steps rather than argument, so they are written as steps.
 
 1. **Do not cut a trade that has gone less than half its stop against you.** The data is clear.
 2. **Past half, cut if you want the headroom back.** A closed loss counts less than an open one.
 3. **Past half, cut if the position is your largest open trough risk.** Chapter 8 explains why.
-4. **Never widen a stop after entry.** Not once.
-5. **Do not move a stop to breakeven early.** Half of all winners go past a quarter of their stop.
+4. **Past nine tenths, hold.** You are paying almost the whole stop to avoid the whole stop.
+5. **Never widen a stop after entry.** Not once.
+6. **Do not move a stop to breakeven early.** Half of all winners go past a quarter of their stop.
 
 ---
 
