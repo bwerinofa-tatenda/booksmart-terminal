@@ -458,12 +458,13 @@ _PROCESS_UP_SINCE = _SLOT_AT - timedelta(hours=1)
 _REOPEN = datetime(2026, 7, 27, 22, 0, tzinfo=timezone.utc)
 
 
-async def _decline(age_seconds, *, now=None, process_started_at=None):
+async def _decline(age_seconds, *, now=None, process_started_at=None, product=None):
     """Run the gate at the production threshold. Returns (declined, recorded)."""
     from booksmart.main import _record_stale_feed_skip
     from booksmart.monitoring.service import FEED_STALE_THRESHOLD_SECONDS
     from booksmart.products import GC
 
+    product = product if product is not None else GC
     calls, record = _skip_recorder()
     declined = await _record_stale_feed_skip(
         instrument="GCQ6",
@@ -471,7 +472,7 @@ async def _decline(age_seconds, *, now=None, process_started_at=None):
         feed=_FeedWithAge(age_seconds),
         threshold_seconds=FEED_STALE_THRESHOLD_SECONDS,
         record=record,
-        market_hours=GC.market_hours,
+        market_hours=product.market_hours,
         now=now if now is not None else _SLOT_AT,
         process_started_at=(
             process_started_at if process_started_at is not None else _PROCESS_UP_SINCE
@@ -597,6 +598,64 @@ async def test_one_slot_later_the_very_same_age_is_declined():
     assert calls[0]["reason"] == "FEED_STALE"
 
 
+async def test_the_es_halt_reopen_is_exempt_and_gc_at_the_same_instant_is_not():
+    """The only edge where the exemption changes what can be emitted.
+
+    At the 22:00 UTC session reopen the downstream bias-freshness gate blocks
+    emission anyway, so the exemption there buys observability, not signals. The
+    ES/NQ equity halt is different: the session opened at the previous 18:00 ET,
+    so a brief from earlier is still current and the slot really can emit.
+
+    The two arms are one test on purpose. ES must be exempt at 20:30 UTC because
+    its 16:15 to 16:30 ET halt just lifted; GC at the very same instant must
+    decline, because GC has no such halt and its run has been going since
+    Sunday. A single-product arm cannot tell "reads this product's calendar"
+    apart from "exempts everything at 20:30".
+    """
+    from booksmart.products import ES, GC
+
+    halt_lifts = datetime(2026, 7, 27, 20, 30, tzinfo=timezone.utc)
+
+    es_declined, es_calls = await _decline(3600.0, now=halt_lifts, product=ES)
+    gc_declined, gc_calls = await _decline(3600.0, now=halt_lifts, product=GC)
+
+    assert es_declined is False, "ES halt just lifted, the silence is legitimate"
+    assert es_calls == []
+    assert gc_declined is True, "GC has no 16:15 halt, so this tape is genuinely dead"
+    assert len(gc_calls) == 1
+
+
+async def test_the_session_exemption_boundary_is_exclusive():
+    """Pins `<=` at the session bound, matching the age bound's own boundary arm.
+
+    Without this, `<=` to `<` survives the suite: every other arm uses a delta of
+    0 or 600 s and never lands on the threshold itself.
+    """
+    from booksmart.monitoring.service import FEED_STALE_THRESHOLD_SECONDS
+
+    at_bound = _REOPEN + timedelta(seconds=FEED_STALE_THRESHOLD_SECONDS)
+    just_past = at_bound + timedelta(seconds=1)
+
+    assert (await _decline(3600.0, now=at_bound))[0] is False
+    assert (await _decline(3600.0, now=just_past))[0] is True
+
+
+async def test_the_recorded_reason_distinguishes_never_from_a_number():
+    """`never` and `3600s` are different failures with different fixes.
+
+    "Never ticked" only became recordable when the None case started declining,
+    and the attempts table is the only place the two are told apart. Nothing else
+    asserts this, so deleting the kwarg would leave the suite green.
+    """
+    never, never_calls = await _decline(None, now=_SLOT_AT)
+    stale, stale_calls = await _decline(3600.0, now=_SLOT_AT)
+
+    assert never is True and stale is True
+    assert "age=never" in never_calls[0]["error_message"]
+    assert "age=3600s" in stale_calls[0]["error_message"]
+    assert never_calls[0]["error_message"] != stale_calls[0]["error_message"]
+
+
 async def test_the_threshold_boundary_is_exclusive():
     """Exactly at the threshold is not stale, matching the rule's ``gt``."""
     from booksmart.monitoring.service import FEED_STALE_THRESHOLD_SECONDS
@@ -712,6 +771,24 @@ def test_the_live_loop_actually_calls_the_stale_feed_gate_before_it_does_any_wor
         isinstance(thresholds[0].value, ast.Name)
         and thresholds[0].value.id == "FEED_STALE_THRESHOLD_SECONDS"
     ), "the loop must pass the calibrated constant, not a literal of its own"
+
+    # ...and with the two arguments the exemptions are built out of. These are
+    # the ones worth pinning here, because the unit arms above supply their own
+    # values: rewrite the call site to `process_started_at=now` and R1 is
+    # silently reverted (every `age is None` becomes exempt forever) with the
+    # whole suite still green. Same for a market_hours from the wrong product.
+    expected_wiring = {
+        "process_started_at": "_PROCESS_STARTED_AT",
+        "market_hours": "active_market_hours",
+        "now": "now",
+    }
+    for arg, expected_name in expected_wiring.items():
+        passed = [k for k in calls[0].keywords if k.arg == arg]
+        assert passed, f"the gate is called without {arg}, so its exemption cannot work"
+        assert isinstance(passed[0].value, ast.Name) and passed[0].value.id == expected_name, (
+            f"{arg} must be wired to {expected_name}; anything else disarms the exemption "
+            "it feeds while every unit arm keeps passing"
+        )
 
     bias_reads = [
         node

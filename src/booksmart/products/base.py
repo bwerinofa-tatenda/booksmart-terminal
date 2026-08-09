@@ -162,11 +162,18 @@ class MarketHoursSpec:
         session open and the end of each break window, which are the only ways
         a run can start.
 
-        Known limit: a full-day holiday closure has no edge in that set, so the
-        first run after one reports a start earlier than it really was. That
-        makes the session look OLDER than it is, so the gate reading this stays
-        active rather than going quiet, which is the safe direction for a gate.
-        Nine days a year, one slot each.
+        Known limit, and it is larger than it looks. A full-day holiday has no
+        edge in that set AND every edge falling on it is rejected by ``is_open``,
+        so on the day AFTER one this returns ``None`` from 00:00 exchange-local
+        until that day's first surviving edge: 16:30 on a product with the
+        equity halt, 18:00 without it. The scan only reaches yesterday, which is
+        why it does not find the edge before the holiday.
+
+        ``None`` disables the caller's exemption, so the gate stays armed rather
+        than going quiet. That is the safe direction, and there is no legitimate
+        silence in those hours anyway. Affects the 6 holidays whose next open day
+        is not a Sunday; the other 3 fall on a Friday and the Sunday 18:00 edge
+        covers them.
         """
         now = self._coerce_utc(now_utc)
         if not self.is_open(now):
