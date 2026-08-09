@@ -11,6 +11,199 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ## Active
 
+### DDIA alignment sprint: eleven items, #150 to #160
+
+**Started:** 2026-08-09 | **Mode:** PLANNING ONLY. No implementation until the operator rules.
+
+Design authority: `docs/ddia-alignment-sprint-2026-08-09.md`. Filed in `docs/work-inventory.md` as
+**Phase 12**. Source: a 12-agent audit of this system against *Designing Data-Intensive Applications*,
+6 auditors paired with 6 adversarial verifiers, 46 findings, every citation re-opened.
+
+**Nothing below is a bug fix to be applied autonomously.** Each item states its root cause and waits.
+
+#### Standing definition of done, applies to every item
+
+Written once so it is not restated eleven times. An item is not complete until all seven hold.
+
+- [ ] **1. Spec before edit.** The item's own spec below is filled in and its success criterion is a
+      check that can pass or fail, never "make it work".
+- [ ] **2. Red before green.** The failing test is written first and shown failing **for the stated
+      reason**, then only enough code to pass it. Assertions come from the spec, never from the
+      implementation.
+- [ ] **3. Mutation on every guard.** Applied, killed, reverted, reported. A green test only proves
+      the test and the code agree.
+- [ ] **4. Verification with output shown.** `PYTHONPATH=src python -m pytest tests -q` and
+      `ruff check .`. The `PYTHONPATH` prefix is **not optional**: the editable install points at the
+      sibling repo. Baseline is green at 5185 passed / 27 skipped, so a red suite is mine.
+- [ ] **5. Review routing.** `opus-phase-reviewer` per commit by default. **#150 and #153 earn the
+      two-model council (`opus-reviewer`)** because they touch the live emission path. Both are small,
+      so the council is cheap.
+- [ ] **6. `trace-to-request` run separately** from the defect review, so neither axis masks the other.
+- [ ] **7. Deploy reality.** Nothing here is config-only, so every item needs the image rebuild.
+      **No migration is needed by #150, #151, #152, #154, #158, #159 or #160.** #153 may need one if
+      the source argument becomes a stored default. **#157 needs a column** on
+      `staging_mech_directives`. Migration ordering is enforced by `scripts/deploy.ps1:544`; a raw
+      `compose up -d` bypasses it.
+
+#### 🚧 Prerequisite, blocks the highest-value item
+
+- [ ] **Settle the .NET SDK.** #151 is a C# change and Phase 9c records no .NET SDK on this host.
+      Install one, or commit to building in the Docker SDK image.
+      **Check:** `dotnet build services/rithmic-bridge` and `dotnet test services/rithmic-bridge` both
+      run to completion. Until they do, **#151 cannot start, T1 stays open, and T5 through T11 stay
+      blocked behind it.**
+
+---
+
+#### #160. Three stale facts in AGENTS.md · FIRST, zero risk
+
+Documentation only. Do it while the .NET prerequisite is being settled.
+
+- [ ] Correct `AGENTS.md:153`: migration 0020 gave `market_briefs` and `system_metrics` an
+      `instrument` column. Only `HedgingPressureModel.symbol` still stands.
+- [ ] Correct "No bridge healthcheck": `docker-compose.yml:180-186` defines one on
+      `/tmp/bridge-health`. Keep the surviving half, that the dependents still use
+      `condition: service_started`, so "process up" is still not "ready".
+- [ ] Repoint the STOP condition off `feeds/rithmic/mbo_handler.py` and onto
+      `services/rithmic-bridge/src/Proto/` plus `MessageRouter.cs`.
+- [ ] Mention the now-orphaned `mbo_handler.py` to the operator. **Do not delete it**: pre-existing
+      dead code that is not mine.
+
+**Success criterion (check).** `grep -rn "MBOHandler(" src/` returns nothing **and** no STOP condition
+in `AGENTS.md` names that file. Every remaining claim on `AGENTS.md:153` is confirmed against
+`alembic/versions/`.
+**Red before green:** exempt, no behaviour to pin. **Mutation:** none. **Review:**
+`opus-phase-reviewer`. **Deploy:** none, documentation.
+
+#### #150. Feed staleness never gates signal emission · HIGH, live path
+
+**Root cause.** `last_tick_age_seconds()` drives a CRITICAL alert and a frozen-values banner whose
+five call sites are all snapshot broadcasters. It reaches `signals/` and `ai/` nowhere. The loop
+preamble gates on `is_open()` and a 4500 s brief-age TTL, neither of which is a data-age test.
+
+- [ ] **Operator ruling needed first: the threshold.** The alert fires at 120 s. A gate is a different
+      decision from an alert and should not silently inherit its number. Propose deriving it from the
+      measured inter-tick distribution per product, since GC, ES and NQ have very different cadences.
+- [ ] **Red test 1, the defect.** Simulate a blackout: transport healthy, `is_connected()` True,
+      indicators holding last values, `last_tick_age_seconds()` past the threshold. Assert **no signal
+      is emitted**. **This must fail before the guard exists**, and it must fail because a signal was
+      emitted, not because the harness raised.
+- [ ] **Red test 2, the decline is recorded.** Assert the same blackout writes a `signal_attempts` row
+      carrying its own reason string, in the manner of `NO_CURRENT_SPECIALIST_BIAS`.
+      ⚠️ **This is not optional and it is not a nice-to-have.** Emission is already sparse, so a gate
+      with a bug that declined every slot would be indistinguishable from a quiet market. A gate that
+      declines silently converts one silent failure into another.
+- [ ] **Positive control, built from the real producer.** A live feed with fresh ticks still emits.
+      ⚠️ Per `positive-control-can-be-the-defect`: build this arm from the real producer, **never** by
+      loosening the stale input until the guard admits it.
+- [ ] Implement the guard, minimum needed to pass. The metric is already in the `get_status()` dict
+      the monitoring service reads and the feed object is already in scope at the signal slot, so no
+      new wiring.
+- [ ] **Mutations.** (a) Invert the comparison. (b) Off-by-one at the boundary. (c) Drop the
+      `signal_attempts` write. Each applied, each must kill a test, each reverted.
+
+**Success criterion (check).** A simulated blackout emits zero signals and writes one
+`signal_attempts` row per suppressed slot with the new reason. A fresh feed still emits.
+**Review:** 🔴 **two-model council (`opus-reviewer`)**, live emission path. **Deploy:** image rebuild,
+no migration.
+
+#### #151. Split `trade_dropped_invalid` · this is how T1 gets answered
+
+**Root cause.** `MessageRouter.HandleTrade` has three counted exits. The presence branch is guarded on
+`HasPresenceBits`, so a statistic-only frame carrying no presence field skips it and lands in
+`invalid`. That bucket therefore holds "correct to drop" and "real print lost" with no way to tell
+them apart, and it is **42.1 %** of everything the vendor sends.
+
+- [ ] **Zero-code check first: does the identity close?** Confirm
+      `frames_received == dropped_presence + dropped_invalid + trade_count + options_trade_count`.
+      D167's reading leaves **167,863 unaccounted** (12.2 %), probably options through the same
+      handler. **If it does not close there is a fourth exit nobody has found**, which is a larger
+      finding than the split and it re-plans this item.
+      **Blocked probe:** reading the live counters needs `docker compose exec`. Hand the command to
+      the operator; do not substitute inference.
+- [ ] **Red test.** Craft a frame set covering every exit, including the no-presence-field case.
+      Assert the counters sum to `frames_received` and that the no-presence-field frame lands in its
+      **own** counter, not in `invalid`. Fails today because that counter does not exist.
+- [ ] Split the counter into at minimum: no presence field and no price or size; presence set with
+      price missing or non-positive; presence set with size missing or non-positive.
+- [ ] **Mutation.** Route one condition to the wrong counter. The sum still holds, so the test must
+      fail on the per-condition assertion or it is not load-bearing.
+- [ ] Then read it live and answer T1.
+
+**Success criterion (check).** The identity closes to zero, and a 24 h live reading attributes the
+invalid bucket across its constituent conditions with no residual.
+⚠️ **Two limits to state in whatever T1 concludes, or the conclusion overreaches.** The counters are
+**bridge-wide**, so they cannot explain the per-product spread (GC 31.1 / ES 25.0 / NQ 28.0). And a
+frame is not a contract, so 27.7 % matching 25 to 31 % is suggestive, not proof: the sound comparison
+is summed `trade_size` against `minute_bars.volume` over the same window.
+**Verify:** adds `dotnet build services/rithmic-bridge` and `dotnet test services/rithmic-bridge`.
+**Review:** `opus-phase-reviewer`. **Deploy:** bridge image rebuild, no migration.
+
+#### #152. Postgres calls carry no deadline · unconditional, sequence with Phase 4
+
+- [ ] **Measure before choosing N.** Take the p99 of real query latency per call site and pick the
+      deadline from it, in the style of the four LLM constants already derived from 6,688 rows. Do not
+      pick a round number.
+- [ ] **Red test.** A query that hangs must raise inside N seconds instead of awaiting forever.
+- [ ] Set `connect_args={"command_timeout": N}` at both engines, or a session `statement_timeout`.
+      One number at the engine covers every call site, which suits minimal blast radius better than
+      wrapping individual awaits.
+- [ ] Decide separately whether `recorder/batch_writer.py:236-241` needs its own shorter deadline: a
+      hung database parks the writer task while the bounded deque sheds rows.
+- [ ] **Mutation.** Raise N above the test's hang duration. The test must fail.
+
+**Success criterion (check).** A deliberately hung query raises within N and the caller recovers.
+`grep -rn "command_timeout\|statement_timeout" src/` returns both engines.
+**Review:** `opus-phase-reviewer`. **Deploy:** image rebuild, no migration.
+
+#### #153. `minute_bars` reads ignore `source` · unconditional, live stop path
+
+- [ ] **Measure first, and this may resize or close the item.** Compute the ATR difference on a real
+      evening window, live-only against pooled. The pollution window is 4.25 h exactly. If the
+      difference is negligible the item is documentation, not code.
+- [ ] **Red test.** Seed a series across the CME maintenance break with history-sourced bars and
+      assert the ATR is withheld, matching the live-only behaviour. Fails today.
+- [ ] Add a required `sources` argument to the six repository reads plus the specialist history fetch,
+      so every caller states which tape it wants. **Not a blanket filter**: the right source differs
+      per consumer, and the gap detector already filters correctly.
+- [ ] Cover `feed.py:293-306`, which upserts healed history bars into the in-memory series **before**
+      persisting, so the pollution reaches the ATR with no database read.
+- [ ] **Mutation.** Default the argument to "any". Every caller-specific test must fail.
+
+**Success criterion (check).** No read path can execute without naming its source, and the seeded
+break scenario withholds the ATR.
+**Review:** 🔴 **two-model council (`opus-reviewer`)**, reaches live geometry. **Deploy:** image
+rebuild, migration only if the source argument becomes a stored default.
+
+#### Gated on T1, specced when reached
+
+Deliberately not specced further. Their priority depends on what #151 returns, and speccing them now
+would be planning against an unknown.
+
+- [ ] **#156.** Failed flush destroys the batch, trades unrepairable. **The decision is binary and must
+      be written down either way:** re-queue on transient failure, or state in the orchestrator that a
+      partially lost trade range is unrepairable by design and the ledger hole is the intended record.
+- [ ] **#154.** Exchange sequence number decoded and discarded. Fix shape is **detection, not
+      delivery**, and needs no JetStream. MBO only: `order_book.proto` has no sequence field.
+- [ ] **#159.** Cross-subject ordering can flip an inferred aggressor. **After #151**, which touches
+      the same field.
+
+#### Need a ruling before they are work
+
+- [ ] **#155. `HistoryPlantLease` is built, tested and wired to nothing.** Rule it **together with**
+      Phase 8's `RITHMIC_HISTORY_SINGLE_OWNER` and Phase 10's T4: same resource, three filed items.
+      Either wire the lease and delete `_historyPlantGate` in the same change, or record a decision
+      with an owner and a removal trigger. The current state, a tested lease nothing calls sitting
+      next to a live gate whose comment states the assumption the lease supersedes, is the worst of
+      the three.
+- [ ] **#157. ctx and ladder not persisted.** Sequence into Phase 5, since it is why M5 has no
+      baseline. **Do not store MBO.** Persist a compressed ctx-plus-ladder blob on the existing
+      `staging_mech_directives` row, keyed on the `cycle_id` already there. Needs a migration.
+- [ ] **#158. No leader election for shared housekeeping.** The ruling comes first: nominate one of
+      the three product processes as the housekeeping owner. The fix is small once that is decided.
+
+---
+
 ### Risk manual: build it, twelve chapters, account-level risk for a prop account
 
 **Started:** 2026-08-07 | **Mode:** documentation, no code. One new SQL study.

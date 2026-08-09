@@ -82,6 +82,29 @@ This document is *planned work*, not a bug list. Read from BOTH the frontend and
 > ⚠️ **U3's centring cause is a HYPOTHESIS, not a measurement** (read from CSS, never opened in a
 > browser) and is marked as such in the sprint doc.
 
+> 🏛️ **DDIA ALIGNMENT sprint, opened 2026-08-09:** `docs/ddia-alignment-sprint-2026-08-09.md` holds an
+> audit of this system against *Designing Data-Intensive Applications*: 12 agents, 6 auditors paired
+> with 6 adversarial verifiers, 46 findings, every citation re-opened. It does **not** supersede this
+> document. Items use the ordinary `#` namespace at **#150 to #160** and are filed as **Phase 12**.
+> Verdict split: **14 aligned, 6 deliberate divergences, 5 gaps, 21 risks**, of which 1 is high and 5
+> are medium after verification. The verifiers earned their cost: one finding was refuted outright and
+> four were downgraded from high once a mitigation the auditor missed was opened.
+> ⚠️ **It updates T1, and that is the reason to read it now.** `MessageRouter.HandleTrade` has exactly
+> three exits and each is counted, so **the bridge accepts 27.7 % of the frames Rithmic sends it**
+> (D167's own reading: 1,374,378 received, 247,065 presence-dropped, 578,952 invalid-dropped, 380,498
+> accepted). T1 measures the tape at **25 to 31 %**. Those are the same number, and D167 recorded the
+> counters without connecting them to T1. **The presence drop is probably correct** (`last_trade.proto`
+> declares `PresenceBits` as a bitmask, so a frame with LAST_TRADE clear is a statistic update, not a
+> print). **The invalid drop is the open term**: its branch is guarded on `HasPresenceBits`, so it
+> aliases "statistic update with no presence field", which is correct to drop, with "genuine print the
+> bridge could not read", which is loss. One counter, two causes, **42 % of everything the vendor
+> sends**. Splitting it is **#151** and it is small. Two limits bound what these counters can prove:
+> they are **bridge-wide**, so they cannot explain the per-product spread, and a frame is not a
+> contract, so the two ratios agreeing is suggestive rather than proof.
+> **The other item worth reading cold is #150**, the one live-path safety defect in the set: feed
+> staleness raises a CRITICAL alert and paints a snapshot banner, and gates signal emission **nowhere**
+> (zero grep hits into `signals/` or `ai/`).
+
 **Consolidated:** 2026-07-24. **Branch:** `main` (`symbol-agnostic` merged as `075b626` and retired,
 so branch new work from `main`).
 
@@ -380,10 +403,15 @@ Audit history folded in:
 
 Covers **both** this inventory and `bug-register-2026-07-24.md`, and since 2026-08-06 also
 `docs/tape-svi-sprint-2026-08-06.md` (**Phase 10**) and `docs/ui-polish-sprint-2026-08-06.md`
-(**Phase 11**). Gate 0 is fully ruled, and nothing below waits on an operator decision. **Phase 10
+(**Phase 11**), and since 2026-08-09 also `docs/ddia-alignment-sprint-2026-08-09.md` (**Phase 12**).
+Gate 0 is fully ruled, and nothing below waits on an operator decision. **Phase 10
 does**: T14 is three infrastructure decisions the 2026-08-06 ruling never named. **Phase 11 does
 not**: its three open questions were ruled the same day (D173, D174, D175), and it is the only phase
-that neither gates nor is gated by anything, so it is the one to reach for in a gap.
+that neither gates nor is gated by anything, so it is the one to reach for in a gap. **Phase 12 has
+one prerequisite, not a decision**: its highest-value item (#151, which is how T1 gets answered) is a
+C# change, and Phase 9c records no .NET SDK on this host. **Phase 12 is not run as a block**: #152
+belongs with Phase 4, #157 with Phase 5, #155 with Phase 8 and Phase 10's T4, and #153/#156 with
+Phase 10. Only #160, #150, #151, #159 and #158 are new ground.
 
 > 🔄 **PROGRESS as of 2026-07-26 (commit `0439b34`).**
 > **Phase 0 ✅ COMPLETE** (all three). **Phase 1 ✅ CLOSED**, M0b shipped, and M0 was **folded into M4** by
@@ -567,6 +595,13 @@ Placed last in the map but **not last in priority**: T1 is a gate, and until it 
 volume-anchored recalibration anywhere above is fitting to an input of unknown size. Full evidence,
 probes and the verbatim A/B/C/D tables live in the sprint doc, and only the ordering is here.
 
+⚠️ **T1's effort estimate is stale as of 2026-08-09, and its mechanism is no longer unguessed.** The
+DDIA audit located the largest term at a single named branch: `MessageRouter.HandleTrade` accepts
+**27.7 %** of the frames Rithmic sends (D167's own counters), against T1's measured 25 to 31 %. The
+open question is now one aliased counter, not an unknown mechanism. **Do T1 as #151** (Phase 12), which
+splits `trade_dropped_invalid` into its constituent conditions, then read it. Effort drops from **L**
+to **S plus one prerequisite**: #151 is a C# change and Phase 9c records no .NET SDK on this host.
+
 | # | Item | Why here | Effort |
 |---|---|---|---|
 | **T1** | 🚧 **GATE, establish where 70 % of the tick tape is lost.** The `trades` stream carries GC 31.1 % / NQ 28.0 % / ES 25.0 % of what `minute_bars` reports for the same instrument and window (24 h measured). | Two independent producers of the same quantity disagree 4:1. **Gates T5 through T11**, and is the likely shared root with T2/T3. DB writer ruled out (`ingest_loss_events`: 357 lost rows in 24 h, 3 of them trades). Mechanism deliberately **not** guessed at. | L |
@@ -608,6 +643,45 @@ in the sprint doc, and only the ordering is here.
 | **U3** | **Strip LIVE dot: adopt the TopBar design (7px + glow ring), keep the pulse, and centre it on the text** (D175). | One file, four pages (Flow, Tape, Options, Structure). ⚠️ **The centring cause is a HYPOTHESIS** (all-caps glyphs sit above the line-box centre, which contains descender space) **read from CSS and never confirmed in a browser**. `.live` is *already* `align-items:center`, so confirm the cause before nudging, or the fix is chosen by eye against an unknown. | S + 1 browser check |
 | **U5** | **Add a decision-source field to the signal card** (D173). Today `orchestrator.py:2027-2028` sets `ai_provider`/`ai_model` from `micro_result` unconditionally, so the tag names the brief author, never the decider. | 🚧 **Step 1 is a cheap CHECK that decides the cost:** if the mech/LLM winner is already inside the emission-decision JSON the card already parses (`SignalBoard.tsx:120-123`), this is a parser addition. If not, it is capture-at-emit + column + migration + serializer + store. **Not inspected yet.** Historical signals need a defined absent state either way. | S or M |
 | **U1** | **Chart bottom control bar**, left to right `-  +  <  >  ↻`, replacing `#jumplive` and removing the zoom pair from the top toolbar (`ChartToolbar.tsx:94-101`). | Last because it needs the most new ground. **There is no pan API**: `ChartController` has `zoomBy`/`jumpToLive`/`scrollToTs` and no step-pan, and the buttons must emit through the same range-change path a drag does or `<` will stop at the loaded boundary instead of paging (`useChartHistory.test.tsx:224`). **Supersedes a locked plan item** (D174): amend `frontend-v2-sprint-plan.md:434` in the same change. Second DEV-only copy at `GoldenChartPage.tsx:71-75`. | M |
+
+### Phase 12: DDIA alignment (added 2026-08-09, sprint doc `docs/ddia-alignment-sprint-2026-08-09.md`)
+Eleven items from the DDIA audit. **This phase is not run as a block.** Three of its items are
+sequenced into phases that already exist, and are listed here only so the cross-reference is in one
+place. The evidence, the refuted rivals and the per-item implementation contract are in the sprint doc.
+
+🚧 **Prerequisite that gates the highest-value item: settle the .NET SDK.** #151 is a C# change and
+Phase 9c records that no .NET SDK is installed on this host. Install one, or commit to building in the
+Docker SDK image. **Until this is answered #151 cannot start, T1 stays open, and T5 through T11 stay
+blocked behind it.**
+
+| # | Item | Why here | Effort |
+|---|---|---|---|
+| **#160** | **Three stale facts in `AGENTS.md`, one of them a STOP condition aimed at dead code.** Migration 0020 gave `market_briefs` and `system_metrics` the `instrument` column that `:153` says they lack (only `HedgingPressureModel.symbol` still stands). "No bridge healthcheck" is stale (`docker-compose.yml:180-186`, on `/tmp/bridge-health`; the dependents' `service_started` is the surviving half). And the STOP condition names `feeds/rithmic/mbo_handler.py`, where `grep -rn "MBOHandler(" src/` returns **nothing** and the real vendor protobuf boundary is `services/rithmic-bridge/src/Proto/` plus `MessageRouter.cs`. | First because it is documentation only, zero risk, and it stops the next session being sent to a dead module by a STOP condition at exactly the moment precision matters. Do it while the .NET prerequisite is being settled. | XS |
+| **#150** | 🔴 **HIGH. Feed staleness never gates signal emission.** `last_tick_age_seconds()` drives a CRITICAL alert (`monitoring/service.py:78-109`) and a frozen-values banner (`main.py:256-263`), and the banner's five call sites are **all snapshot broadcasters**. Greps into `signals/` and `ai/` return zero. The loop preamble gates on `is_open()` and a 4500 s brief-age TTL, neither of which is a data-age test, and the one candidate mitigation does not hold (a None ATR is one optional input to `plan_trade_geometry`, not a decline). On a 600 s cadence the 2026-07-27 blackout of 3 h 36 m is ~21 slots each able to emit a directional signal off frozen state. | The only finding in the set that can put a wrong number in front of a trader with no way to tell. Small, self-contained, and the metric is already in the `get_status()` dict the monitoring service reads. ⚠️ **Not shippable without recording the decline** in `signal_attempts` with its own reason string, in the manner of `NO_CURRENT_SPECIALIST_BIAS`. Emission is sparse, so a gate that declines silently converts one silent failure into another. | S |
+| **#151** | 🚧 **Split `trade_dropped_invalid` into its constituent conditions.** See the banner at the top of this document and the sprint doc's READ FIRST. Also confirm, with no code change, that `frames_received == dropped_presence + dropped_invalid + trade_count + options_trade_count` closes; D167's numbers leave **167,863 unaccounted**, probably options routed through the same handler. **If it does not close there is a fourth exit nobody has found**, which is a larger finding than the split. | **This is how T1 gets answered.** Everything volume-anchored in Phase 10 waits behind it. Blocked on the .NET prerequisite above. | S |
+| **#152** | **Postgres calls carry no deadline.** Both engines set `pool_size`/`max_overflow`/`pool_pre_ping` and nothing else; a grep for `command_timeout\|statement_timeout\|pool_recycle\|connect_args` across `src/` returns **one** hit and it is `check_same_thread` on the aiosqlite test engine. asyncpg defaults `command_timeout` to None. Exactly two reads are bounded (cross-market render 2.0 s, specialist history 1.0 s) while the LLM path beside them carries four constants derived from 6,688 measured rows. `pool_pre_ping` catches a dead connection, not a hung one, and `docker-compose.yml:196-207` records the 2026-07-20 SIGBUS from WSL2 bind-mount flakiness. `recorder/batch_writer.py:236-241` awaits its flush unbounded too. | **Sequence with Phase 4** ("stop flying blind"): same concern, same phase. Unconditional, independent of T1. One number at the engine covers every call site, which suits minimal blast radius better than wrapping individual awaits. Pick it from measurement, as the LLM constants already are. | S |
+| **#153** | **`minute_bars` read paths ignore the `source` column the writers set.** All four write sites tag provenance; **none of the six repository reads filters on it**, nor does the specialist history fetch. Exactly one component filters, the gap detector. It reaches live geometry: `ATR_MIN_BUCKET_BARS = 12` per 15-minute bucket means a live-only series fails contiguity across the CME break and correctly withholds the ATR, while a history-healed series passes it and computes deflated over a 4.25 h window. | **Belongs with Phase 10** (tape integrity). ⚠️ Touches the live stop path, so it earns the same care as #150. Two verifier corrections keep it at medium: the ATR is the **last** of three stop sources ("Last resort only"), so it sets a live stop only when no recipe and no structural candidate qualifies; but `feed.py:293-306` upserts healed bars into the in-memory series **before** persisting, so the pollution arrives with no database read. Fix shape is a required `sources` argument per read, not a blanket filter, because the right tape differs per consumer. **Measure the ATR difference on a real evening window first.** | M |
+| **#156** | **A failed flush destroys the batch, and the trade tape has no repair path.** `_drain()` removes rows before any statement runs; the except branch counts, logs, calls `on_loss` and continues, with no retry, re-queue or dead-letter. Repair is asymmetric: minute bars heal on the natural-key upsert, trades do not, because a single surviving live row in the window makes `_write_synthetic_trades` skip synthesis and withhold coverage, so the range is permanently unfillable and re-detected on every restart. | ⛔ **After T1.** Credit where due: the coverage ledger never claims a range it did not repair, so the hole is visible rather than silent, and the loss audit does not share the fate of what it audits. The decision is binary and must be written down either way: re-queue on transient failure, **or** state in the orchestrator that a partially lost trade range is unrepairable by design. Do not leave the reader to infer which. | S or M |
+| **#154** | **The exchange sequence number is decoded on the wire and discarded.** The bridge parses it onto `NormalizedTick` at `[Key(18)]`; Python declares `_K_SEQUENCE_NUMBER` at `nats_feed.py:88` and `grep -rn` returns **exactly one hit, the declaration**. Four paths shed depth frames and none resets the book; the only reset is `OrderBook.clear()` on reconnect. A gap detector already exists in-tree at `match_event_assembler.py:200-238` and never sees a live tick. | ⛔ **After T1.** Three verifier corrections cut it down: the field exists only on `depth_by_order.proto:25`, so **MBP has no exchange sequence to discard**; `_set_mbp_level` assigns rather than increments, so a lost MBP frame self-heals on the next restatement; permanent corruption needs an MBO delete, a lost batch boundary, or a price whose only later update was its removal. Fix shape is detection, not delivery, and needs no JetStream: decode on the MBO path, force `clear()` on a gap, write an `ingest_loss_events` row so the loss is durable rather than inferred. | M |
+| **#159** | **Cross-subject ordering can flip an inferred aggressor.** The bridge preserves wire order across all four tick types through one channel drained by one task. Python then opens **four separate subscriptions** and nats-py runs one `_wait_for_msgs` task per subscription, so trade-versus-BBO arrival order is not guaranteed. `nats_feed.py:855-878` infers a missing aggressor from the **cached** last BBO, so a late quote can flip the inferred side, and side accumulates permanently into CVD, delta, the volume profile and the SVI buckets. MBO and MBP also mutate the same `OrderBook` from two tasks. | ⛔ **After T1, and specifically after #151**, which touches the same field: the bridge collapses missing presence to a literal `0` for `Aggressor`, `Ssboe`, `Usecs` and `Volume`, which is what forces Python to infer at all. | M |
+| **#155** | **`HistoryPlantLease` is correct, tested, documented and wired to nothing.** Its header states the budget "is 1" and that it supersedes the gate in `HistoryPlantClient`; a grep for the class and both acquire methods returns only the class and its tests. Production still runs `_historyPlantGate`, declared under a comment recording ">= 2 concurrent sessions are permitted" as UNCONFIRMED, and it serialises replays against each other only. `LiveBarClient.cs:19` says "This is a SECOND HISTORY_PLANT login" and takes no gate at all. | **Sequence with Phase 8's `RITHMIC_HISTORY_SINGLE_OWNER` and Phase 10's T4** (441 history-plant logins in 20 min after a restart). Same resource, three filed items, and they should be ruled together. The verifier found a shipped mitigation the audit missed: `RITHMIC_HISTORY_SINGLE_OWNER` forces `LiveBarsEnabled = false`, defaulted off and absent from `.env.example`. Loss is availability only. **A tested lease that nothing calls, next to a live gate whose comment states the very assumption the lease supersedes, is the worst of the three possible states**: wire it and delete the gate in the same change, or record a decision with an owner and a removal trigger. | M |
+| **#157** | **ctx and the ladder are not persisted, so five directive rules cannot replay.** `scripts/replay_mech_directive.py:9-21` says so itself: R1, R2, R5, R7 and R8 cannot fire and REVERSAL_TOP/BOTTOM are unreachable. The order-by-order stream touches no disk at any setting. `ai/mech_directive.py` declares the synthesizer PURE and TOTAL, which is exactly the property that would make it re-runnable, and it cannot be re-run at fidelity. | **Sequence into Phase 5** (finish the mech switch): this is why M5 has no baseline and why the mech-versus-brain comparison has not finished. Not a standalone item. Verifier downgraded it to medium because the live shadow diff is durable (`staging_mech_directives` is in neither prune list and `signals/repository.py:1213` already aggregates it), so the evidence path is weaker than replay, not absent. Fix shape: **do not store MBO.** Persist a compressed ctx-plus-ladder blob on the existing row, keyed on the `cycle_id` already there, as `signals/attempts.py` already does for its own inputs. Needs a migration. | M |
+| **#158** | **No leader election for shared housekeeping.** `retention_reconcile_scheduled` and `data_coverage_audit_scheduled` are registered **unconditionally in every product process** (daily 02:00, Sunday 02:15), so all three fire at the same instant. `reconcile_retention_policies` issues `remove_retention_policy`/`add_retention_policy` DDL and `prune_plain_tables` issues batched DELETEs against targets that are not product-scoped. Greps for a primary/leader concept and for `pg_advisory` both return nothing. | **Last, and it is a design ruling before it is a fix**: one of the three processes must be nominated as the housekeeping owner. This is the single place the product-partitioning argument that makes READ COMMITTED safe genuinely breaks, and three concurrent Timescale policy DDL transactions on one hypertable is a real contention path. | S after the ruling |
+
+**What is deliberately NOT changing**, recorded so a later session does not "fix" a decision that was
+examined and upheld: **core NATS stays** (confirmed at every layer, including the server command line);
+**time-only partitioning stays**; **READ COMMITTED with no locks stays**, since safety comes from
+product partitioning and #158 is the one filed exception; **the 14-day compression window stays** and
+reads as a deliberate management of the exact reprocessing horizon it governs. The sprint doc holds the
+full table plus the 24 findings that were verified as real but sized as low, listed there only so they
+are not rediscovered as new.
+
+**The one thing that reorders this.** If #151 shows the invalid bucket is mostly **real prints the
+bridge could not read**, then the tape has been thin for the entire life of every calibration in the
+system, and every threshold derived from received volume is fitted to a fraction of it. That reaches
+the large-trade floors, the delta stack and the volume profile alongside SVI, and it would outrank this
+sprint and most of Phase 10. **Nothing is being asserted.** The mechanism is located and the counter
+cannot resolve it, which is precisely why splitting it comes first.
 
 ### Deliberately NOT scheduled yet
 - **S33**: seven tables empty after restart. It is event-driven, and a quiet Friday evening legitimately yields
