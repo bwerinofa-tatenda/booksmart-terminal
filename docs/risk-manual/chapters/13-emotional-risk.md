@@ -84,9 +84,9 @@ is not the moment the day was lost. **The day was lost at the second stop and th
 | two, a fresh account | **one and a quarter times** |
 | one and a half, or below | **one and a quarter times** |
 
-**One loss is recoverable and comfortably so.** Two is not recoverable at any payoff this manual
-models. **There is a cliff between the two and it is worth memorising**, because a trader who feels the
-same about both will take the same action after both, and only one of those actions is supported.
+**One loss needs a payoff the grid models. Two need one it does not.** **There is a cliff between the
+two and it is worth memorising**, because a trader who feels the same about both will take the same
+action after both, and only one of those actions is supported.
 
 **The label on this table.** It is arithmetic over an assumed payoff, so section 6.7's rule binds it.
 It may argue you into doing less and never into doing more. Read it as a reason to stop, which is what
@@ -101,9 +101,10 @@ Chapter 10 (Losing runs and what is normal) exists partly for this chapter.
 **A run you expected is an inconvenience and a run you did not expect is evidence.** The difference is
 entirely in what you wrote down beforehand, and it changes what you do.
 
-**So write the run down before you start.** At a 50 percent win rate, over the length of an
-evaluation, the longest losing run you should expect is about six. Two maximally bad days in a row
-arrive in more than a third of evaluations at that win rate.
+**So write the run down before you start.** At a 50 percent win rate, over ninety-nine trades, the
+longest losing run you should expect is about six. Two maximally bad days in a row arrive in more than
+a third of thirty-three-day stretches at that win rate. **Both figures grow if you trade for longer**,
+so take the number for the horizon you are actually planning.
 
 **When the run arrives, the correct response is to notice that it is on schedule.** That sentence
 sounds glib and it is the operative content of this section. You cannot talk yourself out of the
@@ -142,7 +143,8 @@ this manual that makes a pattern visible.**
 
 **Why a sentence and not a resolution.** A resolution is a promise about the future and you cannot
 check it. A sentence is a record of the past and you can count them. Chapter 15 puts the count in the
-weekly review, where **one a month is a person and one a week is a system problem.**
+weekly review, where **a rule break now and then is a person and rule breaks every session are a
+system problem.**
 
 **The most valuable thing the log will ever tell you is how many days you took a fourth trade.** Not
 your win rate, not your best day. The fourth trade is the single behaviour that turns a rule-following

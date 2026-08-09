@@ -66,32 +66,72 @@ in this chapter.
 of one and a half times the risk, an average trade returns exactly nothing before costs. The trader in
 that column has no edge at all.
 
-**So chapter 6's model, granted no edge, reproduces the industry base rate.** Nobody fitted it to do
+**So chapter 6's model, granted no edge, lands on the industry base rate.** Nobody fitted it to do
 that. The simulation was built from the account terms and the measured draws, and the base rate came
-from a third party counting traders. **The agreement tells you what the base rate is measuring: a
-population that mostly has no edge.**
+from a third party counting traders.
+
+**Now resist the obvious conclusion, because the manual's own control refutes it.** The tempting
+reading is that the base rate measures a population with no edge. Run the same cell with the adaptive
+part of the sizing rule deleted and the model says otherwise.
+
+**What the control keeps and what it removes.** It keeps the three-trade day and a fixed position of
+two fifths of the daily limit on every trade. It removes both of the parts that respond to your
+situation: the decay that shrinks each later trade within a day, and the ramp that shrinks everything
+as you approach the floor. **So the control is a trader with a constant size and no adaptation**, not
+a trader with no discipline at all.
+
+| at the no-edge cell | the S&P index | gold | the Nasdaq index |
+|---|---|---|---|
+| passes both phases, with the rule | 16.5% | 17.0% | 18.4% |
+| passes both phases, **with a fixed size** | 6.6% | 6.5% | 6.8% |
+| breaches, with the rule | 13.1% | 10.9% | 6.5% |
+| breaches, **with a fixed size** | 74.4% | 74.6% | 74.0% |
+
+**The population behind the base rate does not mostly have a risk rule at all.** If it had no edge and
+only a fixed size, the model puts it near seven percent rather than near seventeen, and a population
+with less discipline than that would be lower still. **So seven percent is the generous reading of
+the base-rate population and it is not seventeen.** The agreement in the first table is between two
+things that are not the same population, and it cannot be read as the model confirming the base rate
+or the base rate confirming the model.
+
+**Read the breach rows before you move on.** A fixed size at this cell breaches about three quarters
+of the time. That is the clearest single statement in this manual of what the adaptive clauses are
+for, and it is the same measurement chapter 11 section 11.6 makes across the whole grid.
+
+**Take it as a coincidence worth printing and not as evidence.** The manual prints it because leaving
+it out would look like hiding it, and because the two numbers will be compared by any reader who has
+both.
 
 **Now read the rest of chapter 6's grid correctly.** The high cells are what happens if you have an
-edge, and three differences separate them from reality.
+edge, and four differences separate them from reality. **Three run in the model's favour and one runs
+the other way**, which is the part the first draft of this chapter got wrong.
 
-**One. The model grants an edge and the base rate does not.** Every column above 40 percent hands the
-trader a positive expectancy for free. **No measurement in either manual shows that anybody has one.**
+**One, and it favours the model. The model grants an edge and the base rate does not.** Every column
+above 40 percent hands the trader a positive expectancy for free. **No measurement in either manual
+shows that anybody has one.**
 
-**Two. The model assumes perfect adherence.** Every path takes at most three trades a day at exactly
-the computed size and never widens a stop. Chapters 13 and 15 exist because traders do not do that.
+**Two, and it favours the model. The model assumes perfect adherence.** Every path takes at most three
+trades a day at exactly the computed size and never widens a stop. Chapters 13 and 15 exist because
+traders do not do that.
 
-**Three. The model is gross.** No costs, and it treats trades as independent when chapter 10 (Losing
-runs and what is normal) says they cluster. **Every one of those simplifications runs in the same
-direction**, which is in the model's favour.
+**Three, and it favours the model. The model is gross.** No costs, and it treats trades as independent
+when chapter 10 (Losing runs and what is normal) says they cluster.
+
+**Four, and it runs the other way. The model grants a perfect and adaptive risk rule, and the
+base-rate population does not have one.** The table above prices the adaptive part at about ten points
+at this very cell. **So the simplifications do not all push the same way**, and no honest arithmetic
+exists that nets them against each other.
 
 **So the pass table is not your chance of passing.** It is the score of one sizing rule against
 another, holding everything else equal. That comparison is what a simulation can do, and chapters 6
 and 11 use it for exactly that.
 
-**And read the base rate correctly too.** It describes a population that mostly has no edge and mostly
-has no risk rule. You are reading a risk manual, so you sit outside the middle of that distribution on
-the second count. **The first count stays open, and chapter 10 explains why you will not settle it in
-time.**
+**What you may take from the comparison, and it is less than you want.** You are reading a risk
+manual, so on the question of having a rule you are not in the middle of the base-rate population.
+**That is a reason to expect the rule to do what section 11.6 measures it doing. It is not a measured
+statement about your own chance of passing**, and section 0.4's ratchet rule is why this chapter will
+not turn it into one. The question of whether you have an edge stays open, and chapter 10 explains why
+you will not settle it in time.
 
 ---
 
@@ -192,21 +232,28 @@ your profit.** Both of those are decisions you make with no position open, which
 
 ## What is established and what is not
 
-**External and weak:** every figure in section 12.2. A single secondary source, no published method,
-and publishers with an interest in the result. The manual prints them because a reader planning a
-campaign needs an order of magnitude, and it prints the provenance in the same breath.
+**Not measured here, and taken from a single outside source:** every figure in section 12.2. One
+secondary source, no published method, and publishers with an interest in the result. The manual
+prints them because a reader planning a campaign needs an order of magnitude, and it prints the
+provenance in the same breath.
 
-**Simulated:** the pass figures quoted in section 12.3, with all of chapter 6's limits attached,
-including the two inputs nobody measured.
+**Simulated:** the pass figures quoted in section 12.3 and both control rows in its second table, with
+all of chapter 6's limits attached, including the two inputs nobody measured.
 
-**Reasoned, carrying no numbers:** the reconciliation in section 12.3, the campaign rules in section
-12.4, and the guard in section 12.7. The three differences named in the reconciliation are real and
-nobody quantified any of them.
+**Reasoned, carrying no numbers:** the campaign rules in section 12.4 and the guard in section 12.7.
 
-**One agreement that is worth less than it looks.** The no-edge cell of the simulation and the industry
-base rate land within about a point of each other. That is a striking result and it is a single
-coincidence between a weak external figure and a model with two assumed inputs. **Read it as the two
-numbers being consistent, not as either one confirming the other.**
+**One agreement that turned out to be worth nothing.** The no-edge cell of the simulation and the
+industry base rate land within about a point of each other. An earlier draft of this chapter read that
+as the base rate measuring a population with no edge. **The manual's own control refutes it.** A
+population with no edge and a merely fixed position size passes at about seven percent in the same
+model, so the two numbers describe different populations and neither confirms the other. The
+coincidence is printed in section 12.3 with the control beside it, and it establishes nothing.
+
+**A correction this chapter carries in the open.** The list of simplifications in section 12.3 was
+written as though all of them favoured the model. One does not. The model grants a perfect and
+adaptive risk rule that the base-rate population lacks, and section 11.6 prices the ramp alone at
+about twenty points across the grid. **The direction of the combined error is therefore unknown**,
+where the earlier draft claimed to know it.
 
 **Not measured, and it matters:** whether the operator's method produces an edge. He asserts it from
 experience and the register carries the assertion in his name with no number attached. **A reader three

@@ -37,23 +37,27 @@ Do six checks. Write down the first four. Allow about five minutes.
 **Checks 3 and 4 save the account.** Traders skip them. Your distance shrinks fastest when you least
 want arithmetic.
 
-**Do a seventh check once a month.** Measure the noise floor again. Gold halved its floor in four
-months. A floor from last quarter is not a floor.
+**Do a seventh check once a month.** Measure the noise floor again. Gold's floor moved by a factor of
+about two and a half in five months. A floor from last quarter is not a floor.
 
 ---
 
 ## 15.3 Before each trade
 
-**Note.** Part 9 of the trader manual owns the trade questions. Ask those first.
+**Note.** Ask trader-manual questions 1 and 4 first. Questions 2 and 3 of that list are replaced by
+the six below, and so are sections 9.3 and 9.4 of that manual. **This manual owns your size and your
+daily limit.**
 
 Then ask six account questions.
 
 1. **Which trade of the day is this?** If the answer is four, take no trade.
 2. **Do you hold another position?** If yes, close it first. If you cannot close it, take no trade.
 3. **Recompute your headroom.** Subtract every closed loss. Subtract every open position at its stop.
+   Add back every closed win.
 4. **Compute three sizes. Take the smallest.** The next block gives them.
 5. **Is the stop outside the noise floor?** If the stop must go inside, take no trade.
-6. **Will the reset or the weekend arrive first?** If yes, take no trade.
+6. **Is the time to the reset or the weekend shorter than your longest recent trade?** If yes, take no
+   trade. Your log holds the answer.
 
 **The three sizes, from chapter 6 (The size of one position).**
 
@@ -70,16 +74,20 @@ explains that wall.
 
 ## 15.4 During the trade
 
-Five rules and nothing else.
+Four rules and nothing else.
 
 1. **Do not move the stop against yourself.** Not once.
-2. **Leave an ordinary drawdown alone.** A winner often reaches three quarters of its stop.
-3. **Do not let an earlier trade change this one.**
-4. **Do not cut at a quarter of the stop.** Chapter 9 measured that cost.
-5. **Past half the stop, you may cut.** Chapter 9 gives the two reasons.
+2. **Do not cut at a quarter of the stop.** Chapter 9 measured that cost.
+3. **Past half and up to nine tenths, you may cut.** Chapter 9 gives the two reasons.
+4. **Past nine tenths, hold.** Chapter 9 rules on this.
 
-**Note.** Rules 4 and 5 are the only permitted early exits. Chapter 9 (Getting out before the stop)
+**Note.** A winner sometimes draws deep. About one winner in eleven passes three quarters of its stop.
+
+**Note.** Rules 3 and 4 are the only permitted early exits. Chapter 9 (Getting out before the stop)
 carries the measurement.
+
+**Note.** An earlier trade must not change this one. Item 4 of section 15.3 enforces that by
+arithmetic, so it is not a rule here.
 
 ---
 
@@ -102,7 +110,8 @@ Keep one row for each trade and one row for each day. Use whatever you already h
 
 | field | why it exists |
 |---|---|
-| date and time | You can find the trade later |
+| date and time opened | You can find the trade later |
+| time closed | It gives you your longest recent trade. Question 6 needs it |
 | product and direction | The short side is a separate question |
 | trade number today | This field enforces the three-trade count |
 | equity at entry | The audit trail for your size |
@@ -121,7 +130,7 @@ Keep one row for each trade and one row for each day. Use whatever you already h
 | opening and closing equity | Today's daily limit comes from the first one |
 | distance to the floor at open | Your position on the ramp. Chapter 11 |
 | trades taken | Three or fewer, always |
-| worst equity of the day, in units of risk | It shows how close you came |
+| worst equity of the day, as a share of the daily limit | It shows how close you came |
 | movements that were not trades | Chapter 14 |
 
 ### The field you will skip
@@ -147,9 +156,13 @@ Do this once a week. Take twenty minutes. Hold no position.
 1. **Count the days you took a fourth trade.** The target is zero.
 2. **Check each size against the rule.** A mismatch is an arithmetic error or a silent decision.
 3. **Compare your worst-point column against chapter 5.** About one winner in eleven passes three
-   quarters of its stop. A higher rate means your stops are too tight.
-4. **Read your rule-break sentences again.** One a month is a person. One a week is a system problem.
+   quarters of its stop. A higher rate can mean your stops are too tight.
+4. **Read your rule-break sentences again.** A break now and then is a person. A break every session
+   is a system problem.
 5. **Write your distance to the floor.** Chapter 11 (The risk ramp) tells you what that number means.
+
+**Note.** The one-in-eleven figure was measured on trades whose stop sat at the noise floor. A wider
+stop should show a lower rate for that reason alone. Nobody measured the scaling.
 
 **Note.** This review does not judge your method. Chapter 10 (Losing runs and what is normal) shows
 that no number available to you can. The review checks whether you ran the rules. You can answer that
@@ -166,10 +179,15 @@ before the event it governs. That is chapter 13's test, and it is the only argum
 makes.
 
 **Borrowed figures, each with its own source.** The three sizes come from chapter 6. The three-trade
-count comes from chapter 7 (The size of one day). The noise floor and its movement come from chapter
-4 (The stop is a measurement). The three-quarters drawdown figure and the one-winner-in-eleven check
-come from chapter 5 and from chapter 9. The two early-exit rules come from chapter 9, and section 9.3
-states which of them the data actually establishes.
+count comes from chapter 7 (The size of one day). The noise floor and its factor of about two and a
+half over five months come from chapter 4 (The stop is a measurement). The one-winner-in-eleven figure
+comes from chapter 9, measured at a stop sitting on the noise floor. The four during-trade rules are
+chapter 9's three bands, and section 9.3 states which of them the data actually establishes.
+
+**One correction this chapter carries.** An earlier draft said a winner "often" reaches three quarters
+of its stop. It is about one in eleven, which is the figure the weekly review already used, and
+"often" pointed the reader towards holding at exactly the depth where chapter 9.2 measures the trade
+as nearly finished.
 
 **Not measured:** whether keeping this log improves anything. **No data in this project describes a
 trader**, so the manual cannot show that a protocol changes behaviour. The log rests on a weaker and

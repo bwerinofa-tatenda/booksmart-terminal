@@ -1056,10 +1056,14 @@ reproduces v1 chapter 6's published run table to the last percentage point at bo
 version printed. What changed for v2 is that the table now sweeps four win rates instead of printing
 gold's measured one, because D14 requires all three products and no single win rate serves them.
 
-**The measured win rates are not a row in the table.** They are 44.0 percent on ES, 45.5 on gold and
-45.5 on NQ, and chapter 10 section 10.4 states what they measure: symmetric barriers at the noise
-floor, entries on a fixed clock grid with no selection at all. **That is a no-edge baseline rather
-than anybody's win rate**, and it sits between the 40 and 50 percent columns.
+**The horizons are trade counts and not evaluation lengths.** Twenty-one trades and ninety-nine
+trades, which is seven and thirty-three trading days at chapter 7's ceiling of three a day. **An
+earlier draft called ninety-nine trades "the length of an evaluation" and that is unsupported**: the
+model chapters 6 and 11 run on gives each phase far more trades than that, and the expected longest
+run grows with the horizon without bound. Corrected 2026-08-09 at the Part A gate.
+
+**The measured win rates are NOT a no-edge baseline, and an earlier draft of RM-049 said they were.**
+See RM-054, which corrects it.
 
 ### RM-050
 **Claim:** **How often a maximally bad day arrives, and how often two or three arrive in a row.** A
@@ -1136,7 +1140,75 @@ supported by the arithmetic.
 
 **Section 6.7's ratchet rule binds it**, because the payoff is assumed. It may argue a reader into
 stopping and never into reaching for a larger third trade, which is the direction a reader under
-pressure will want to take it.
+pressure will want to take it. **The chapter's wording was tightened at the Part A gate** from "one
+loss is recoverable and comfortably so", which was an endorsement in the forbidden direction, to "one
+loss needs a payoff the grid models and two need one it does not".
+
+### RM-054
+**Claim:** **The 44.0, 45.5 and 45.5 percent are the LONG side only, over a three-hour horizon, in a
+sample period that fell.** The barriers are symmetric, so the short side is 56.0, 54.5 and 54.5 and
+the pair sums to the whole by construction. A trade that reached neither barrier inside three hours
+was dropped from the sample.
+**Class:** MEASURED, and it does not measure what an earlier draft said it did
+**Source:** `findings/harness/mae.sql`. The classifier is `long_out`, set to `long_win` when the up
+barrier came first, and the sanity block at the foot of the file prints the column as `long_win_pct`.
+Chapter 10 section 10.4
+**Notes:** **This corrects RM-049 and the first draft of chapter 10 section 10.4**, both of which
+called the figure a no-edge baseline and read the three products agreeing to within a point and a half
+as a replication. Neither survives.
+
+**Why it is not a no-edge baseline.** Somebody who took every trade in both directions wins half by
+construction. The 44 against 56 split reports which way the sample period went, and chapters 4 and 5
+both already say that window fell heavily.
+
+**Why the three-product agreement is not a replication.** All three products fell over the same
+window, so the agreement has one common cause rather than three independent confirmations. This is
+the inflation mechanism recorded in the screen-margin work: correlated arms read as separate
+observations.
+
+**What survives, and the advice is unchanged.** No study in this project measures the win rate of any
+method, so a reader who has not shown an edge should still read the 40 and 50 percent columns. **That
+instruction now rests on the absence of any measurement rather than on this row**, which is a stronger
+ground and a less comfortable one.
+
+### RM-055
+**Claim:** **A position held across the daily reset arrives having already spent part of the new day's
+limit**, not carrying a clean one. Today's limit is measured from the higher of the opening balance and
+the opening equity, so a floating loss puts equity below balance, the balance sets the line, and the
+floating loss is charged to today at the moment today begins.
+**Class:** ARITHMETIC, over the daily-limit baseline in RM-016
+**Source:** chapter 14 section 14.1, corrected at the Part A gate 2026-08-09
+**Notes:** **The first draft said the opposite**, that the position "sits inside a fresh daily limit
+that it did not consume". That is wrong under the manual's own assumed baseline and it errs
+optimistic, which is the direction that makes holding across the reset look survivable.
+
+**It depends on a baseline that is assumed rather than confirmed.** If a firm measures the daily limit
+from opening equity alone, the floating loss is not charged to today and the corrected section is too
+harsh instead of too kind. **The rule that follows is unaffected either way**, because it says do not
+hold across the reset.
+
+### RM-056
+**Claim:** **A no-edge trader running a fixed position size passes both phases about 6.6, 6.5 and 6.8
+percent of the time, and breaches about 74 percent of the time.** With the full rule, the same cell
+passes 16.5, 17.0 and 18.4 and breaches 13.1, 10.9 and 6.5. **The control keeps the three-trade day
+and a flat two fifths of the daily limit**, removing only the decay and the ramp, so it is a
+disciplined trader without adaptation rather than an undisciplined one.
+**Class:** SIMULATED
+**Source:** `findings/harness/rule_sim.py`, the cell at a 40 percent win rate and a 1.5 payoff with
+`frac=None, use_floor=False`. Run 2026-08-09. Chapter 12 section 12.3
+**Notes:** **This refutes chapter 12's original reconciliation.** The chapter observed that the
+zero-expectancy cell reproduces the industry base rate of about 17 percent and read the agreement as
+telling you the base-rate population has no edge. If that population also lacks the adaptive clauses,
+and it does, the model puts it near 7 percent. **A population with even less discipline than the
+control would score lower still, so 7 percent is the generous reading**, and the two figures therefore
+describe different populations and neither confirms the other.
+
+**It also breaks the chapter's claim that every simplification favours the model.** The model grants a
+perfect risk rule that the base-rate population lacks, and RM-051 prices that clause at about twenty
+points. The direction of the combined error is therefore unknown.
+
+**The coincidence is still printed**, with the control beside it, because a reader holding both
+numbers will compare them and omitting it would look like hiding it.
 
 ---
 
@@ -1176,6 +1248,8 @@ Referenced, never restated. Read them in `../trader-manual/claims-register.md`.
 | **The harness credits closed winners into the day's headroom** and the stated rule does not say it does. **REOPENED 2026-08-08, second review.** The earlier closure said no published figure moves. Two do: the winning day's third trade is 0.784 rather than 0.700 and the day banks 1.744 phase targets rather than 1.66. The whole pass grid also moves, by under a quarter of a point, because mixed days are the normal case at a 60 percent win rate | chapter 6 sections 6.1, 6.7 and 6.8, chapter 7 section 7.6, and the decay controls in section 6.3 | **operator ruling owed.** Recorded as D16 in `PLAN-v2.md`. The manual ships the crediting reading, which is the larger of the two, because it is what the firm enforces when the daily line is set by the opening balance |
 | ~~**RM-028's March check has not been recomputed** under RM-036~~ **CLOSED 2026-08-08, second review.** Recomputed: the March floor of 25.60 points puts the smallest-size wall at five times that above the floor, which is about 5.5 percent down and about one twelfth of the distance unspent. Chapter 7 section 7.4 already prints it | | research |
 | **RM-015 reversed.** Under RM-036 a single winning day can bank 174 percent of a phase target, so the manual now does contain a rule that could breach a payout consistency cap | chapter 12 and chapter B3 | writing |
+| **Chapter 9 section 9.8's five-line rule list omits chapter 9.4's third band.** Section 9.4 rules "past nine tenths, hold". The rule list says only "past half, cut if…", with no upper bound, so a reader working from the list cuts at nine tenths against the ruling. Chapter 15 was corrected at the Part A gate to carry all three bands, so chapter 9 is now the only place with the gap. One line fixes it | chapter 9 section 9.8, a committed and reviewed chapter outside the Part A section 3 scope | **operator ruling owed** |
+| **Nobody has measured how long an evaluation takes**, in trades or in days. Chapter 10 needed a horizon and used ninety-nine trades, and the model chapters 6 and 11 run on gives each phase far more than that. The chapters now state trade counts instead of calling any of them an evaluation | the headline run figure in chapter 10 section 10.3 and the inoculation in chapter 13 section 13.4, both of which grow with a longer horizon | research, or operator from live results |
 | **Chapter 2 section 2.5 overstates the halving identity.** It says the identity holds on any plan. RM-052 shows it needs a plan whose total loss limit is at least twice its daily one, which is true of every plan the manual discusses and false of two of the six shapes tested. The proposed replacement is one line. Chapter 11's foot block prints the correction openly, so the manual is honest and not yet consistent | chapter 2 section 2.5 and chapter 11's foot block, which softens if the amendment lands | **operator ruling owed** |
 | ~~Confirm whether a withdrawal lowers the static MLL floor~~ **CLOSED 2026-08-07** by RM-031 | | operator |
 | ~~Confirm the plan is 2-Step Standard and not Zero~~ **CLOSED 2026-08-07.** It is 2-Step Pro, per RM-013 | | operator |

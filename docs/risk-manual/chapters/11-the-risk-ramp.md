@@ -104,17 +104,26 @@ limit becomes lethal is the balance where your own size has already halved.**
 |---|---|---|
 | more than twice | both at a distance of one | **yes** |
 | exactly twice | both at a distance of one | **yes** |
-| less than twice | the halving lands short of the crossover | no |
+| less than twice | the halving lands **beyond** the crossover | no |
 
-**Read the exception rather than skipping it.** The identity holds whenever the account had a flat
-stretch or began at the corner, which covers every plan shape in common use. It fails on a plan whose
-total limit is less than twice its daily one, and it fails there because such an account starts below
-the corner, so its starting size was already reduced and half of a reduced number is reached sooner.
+**Read the exception rather than skipping it, and read which way it fails.** The identity holds
+whenever the account had a flat stretch or began at the corner, which covers every plan shape in
+common use. It fails on a plan whose total limit is less than twice its daily one.
+
+**On such a plan the crossover arrives first and the halving lands deeper.** The account starts below
+the corner, so its opener was already reduced on the first day, and half of an already-reduced number
+sits further down the slope than a distance of one. **So at the moment the firm's daily limit turns
+lethal, the rule has not yet halved you.** It has cut you to some fraction above a half, and it
+reaches the half only after the crossover has passed.
+
+**That is the wrong order and you should know it applies to you.** On every other plan shape the rule
+gets there first and you never need to watch the crossover. On this one you do.
 
 **Nobody arranged the coincidence.** The rule was built from the account's two barriers and the hazard
 was found by reading the same two barriers a different way, so the two arithmetics were always going
-to meet. It is still worth knowing, because it means you never have to watch the crossover. **By the
-time you reach it the rule has already done what you would have wanted to do.**
+to meet. It is still worth knowing, because on any plan that starts at or above the corner it means
+you never have to watch the crossover. **By the time you reach it the rule has already done what you
+would have wanted to do.**
 
 ---
 
@@ -208,8 +217,15 @@ Once you are paid, you take money out, and taking money out lowers your equity. 
 walks you down the slope.
 
 **It does not, because the floor moves with it.** The firm lowers the total loss line by the amount
-you withdraw, so the distance between your equity and the floor is unchanged and your position on the
-ramp is unchanged.
+you withdraw, so the money between your equity and the floor is unchanged and a withdrawal never walks
+you down the slope.
+
+**One refinement, because this chapter measures the distance in daily limits rather than in money.**
+The daily limit is a share of your balance, and a withdrawal lowers your balance, so the same money
+distance divided by a smaller daily limit is a slightly **larger** distance. A withdrawal therefore
+moves you a little way **up** the ramp, while your position in money gets slightly smaller because the
+daily limit it is a share of got smaller. **Both effects are small and both are in the safe
+direction.**
 
 **Read the source before you rely on it.** This is the operator's own answer, given on 2026-08-07. It
 is his statement of how his firm behaves and not a published page, and the firm's own help pages

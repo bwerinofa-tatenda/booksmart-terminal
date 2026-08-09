@@ -44,10 +44,15 @@ actually do. If you do not know, read the worst column.
 ## 10.3 How often a run of a given length arrives
 
 Two horizons, because the answer depends heavily on how long you look. Three trades a day is the
-ceiling chapter 7 set, so a week and a half is about twenty trades and seven weeks is about a
-hundred.
+ceiling chapter 7 set, so the short horizon below is twenty-one trades, which is seven trading days,
+and the long one is ninety-nine trades, which is thirty-three.
 
-**Chance of seeing at least one run of this length, over about a week and a half.**
+**Read the horizons as trade counts and not as a length of evaluation.** Nobody has measured how long
+an evaluation takes, and the model chapters 6 and 11 run on gives each phase far more trades than
+ninety-nine. **A longer campaign produces longer runs**, so if you trade past the long horizon, read
+the next row down rather than the row you started on.
+
+**Chance of seeing at least one run of this length, over twenty-one trades.**
 
 | run of losses | at a 40 percent win rate | at 50 percent | at 60 percent | at 70 percent |
 |---|---|---|---|---|
@@ -57,7 +62,7 @@ hundred.
 | six | 31% | 13% | 4% | 1% |
 | seven | 18% | 6% | 2% | under 1% |
 
-**Chance of seeing at least one run of this length, over about seven weeks.**
+**Chance of seeing at least one run of this length, over ninety-nine trades.**
 
 | run of losses | at a 40 percent win rate | at 50 percent | at 60 percent | at 70 percent |
 |---|---|---|---|---|
@@ -69,43 +74,51 @@ hundred.
 | eight | 49% | 17% | 4% | under 1% |
 
 **Read the two tables against each other and the point of the chapter appears.** A run of five is a
-one-in-four event over a week and a half at a 50 percent win rate, and it is the more likely outcome
-than not over seven weeks. **The same run is remarkable at one horizon and expected at the other**,
+one-in-four event over twenty-one trades at a 50 percent win rate, and it is the more likely outcome
+than not over ninety-nine. **The same run is remarkable at one horizon and expected at the other**,
 and nothing about your trading changed between the two readings.
 
-**The single most useful line.** At a 50 percent win rate, over the length of an evaluation, the
-longest losing run you should expect is about six. At 60 percent it is about five, and at 40 percent
-it is about eight. **Those are the typical outcomes, not the bad ones.**
+**The single most useful line.** At a 50 percent win rate, over ninety-nine trades, the longest losing
+run you should expect is about six. At 60 percent it is about five, and at 40 percent it is about
+eight. **Those are the typical outcomes, not the bad ones.**
+
+**Those three figures grow with the horizon and they do not stop growing.** Over a campaign several
+times longer, the expected longest run is longer again. Write down the number for the horizon you are
+actually going to trade, not the number for the horizon that happens to be printed here.
 
 ---
 
 ## 10.4 The measured number, and what it is a number of
 
-This manual has a measured win rate and it is important that you read it for what it is.
+This manual has a measured win rate and it is important that you read it for what it is, because it
+is easy to read it for much more than it is.
 
 | | the S&P index | gold | the Nasdaq index |
 |---|---|---|---|
-| share of trades that resolved as a win | 44.0% | 45.5% | 45.5% |
+| share of **long** trades that resolved as a win | 44.0% | 45.5% | 45.5% |
 
-**Now the label, and it changes everything.** Those trades were opened on a fixed clock grid with no
-selection at all, and both barriers were set at the same distance, which is the noise floor chapter 4
-(The stop is a measurement) measured. So the figure answers one narrow question: **starting at an
-arbitrary moment, how often does price travel one noise floor in your favour before it travels one
-against you.**
+**Read the word long in that row, because everything below follows from it.** The study opened a long
+position on a fixed clock grid with no selection at all, put both barriers at the same distance, which
+is the noise floor chapter 4 (The stop is a measurement) measured, and recorded which barrier price
+reached first. **The barriers are symmetric, so the same study read from the other side gives the
+short trade the rest**: 56.0 percent, 54.5 percent and 54.5 percent.
 
-**That is the closest thing this project has to a no-edge baseline.** It is not the win rate of a
-method, because no method chose those entries. It is what the market gives away to somebody who takes
-everything.
+**That pair is not an edge and it is not a no-edge baseline either.** Somebody who took every trade in
+both directions would win half of them by construction, because one side's loss is the other side's
+win. What the split measures is that the sample period fell. Chapters 4 and 5 both say so about the
+same window. **A number that only reports which way the market went is not a statement about your
+method.**
 
-**So read it as a floor under the tables above rather than as a row in them.** It sits between the 40
-and the 50 percent columns, and those two columns are therefore the honest answer to the question
-"what do runs look like if I turn out to have no edge at all". **A reader who has not yet shown an
-edge should read those two columns and no others.**
+**Two further conditions decide the figure and you should know them.** A trade was given three hours
+to reach a barrier, and a trade that reached neither inside that time was dropped from the sample
+rather than counted as anything. So the row is the resolution rate of the trades that resolved, over a
+three-hour horizon, on the long side, in a period that fell.
 
-**And note what the three products do here, because it is unusual.** They agree to within a point and
-a half on samples of very different sizes. Almost every other table in this manual has the three
-products disagreeing, sometimes changing their order between rows. This one does not, and a result
-that reproduces on three different markets is worth more than a larger result on one.
+**What survives all of that is still the useful part.** No study in this project measures the win rate
+of any method, so you have no measured reason to believe your own rate is high. **A reader who has not
+yet shown an edge should read the 40 and 50 percent columns above and no others.** That instruction
+does not rest on the row in this table. It rests on the absence of any measurement at all, which is a
+stronger reason and an uncomfortable one.
 
 ---
 
@@ -120,22 +133,24 @@ three losses that each close at their stop. Three losses in a row inside one day
 | | at a 40 percent win rate | at 50 percent | at 60 percent | at 70 percent |
 |---|---|---|---|---|
 | a maximally bad day happens about | one day in five | one day in eight | one day in sixteen | one day in thirty-seven |
-| two of them in a row, over seven weeks | 73% | 37% | 12% | 2% |
-| three in a row, over seven weeks | 22% | 5% | under 1% | under 1% |
+| two of them in a row, over thirty-three days | 73% | 37% | 12% | 2% |
+| three in a row, over thirty-three days | 22% | 5% | under 1% | under 1% |
 
 **Chapter 7 said that three maximally bad days in a row leave you about a seventh of your distance to
 the floor.** This table says how often to expect that. At a 50 percent win rate it is about one
-evaluation in twenty. At 40 percent it is about one in five.
+thirty-three-day stretch in twenty. At 40 percent it is about one in five.
 
 **Read the middle row rather than the bottom one.** Two bad days in a row is the event that actually
 happens, and it costs you about three quarters of your distance to the floor. It arrives in more than
-a third of evaluations at a 50 percent win rate. **A trader who has not planned for it has not
-planned for the ordinary case.**
+a third of thirty-three-day stretches at a 50 percent win rate. **A trader who has not planned for it
+has not planned for the ordinary case.**
 
-**One asymmetry is worth naming.** The rows get much better as the win rate rises, far faster than the
-trade-level tables do. A whole bad day needs three losses together, so its frequency moves with the
-cube of the loss rate. **Small improvements in your win rate buy you much more at the day level than
-at the trade level**, and the day level is the one the firm reads.
+**One thing worth naming about the top row.** A whole bad day needs three losses together, so its
+frequency moves with the cube of the loss rate. That is why a single bad day becomes roughly half as
+common between a 50 and a 60 percent win rate. **It is not a reason to think the day level improves
+faster than the trade level does.** A long run of trades is a longer chain of the same losses and it
+improves faster still, so the deepest rows of the tables above are the most sensitive rows in the
+chapter.
 
 ---
 
@@ -154,8 +169,8 @@ narrower: the overlap exists, it makes long runs more likely than independence p
 has put a number on how much more likely.
 
 **So treat every figure above as a lower bound.** The true chance of a long run is higher than the
-table says, on every row, at every win rate. **This is the one place in the manual where a declared
-gap runs entirely in one direction**, which makes it usable even though it is unmeasured. You cannot
+table says, on every row, at every win rate. **A declared gap that runs entirely in one direction is
+still usable**, which is why the chapter keeps the tables rather than withdrawing them. You cannot
 correct the numbers. You can know which way they are wrong.
 
 ---
@@ -192,7 +207,7 @@ These are steps rather than argument, so they are written as steps.
 
 1. **Write down the longest run you expect, before you start.** Use the worst column.
 2. **When that run arrives, change nothing.** It arrived on schedule.
-3. **Count two bad days in a row as ordinary.** More than a third of evaluations contain one.
+3. **Count two bad days in a row as ordinary.** More than a third of long stretches contain one.
 4. **Never read a run as evidence about your method.** The sample is far too small.
 5. **After a run, check your log for rule breaks.** That question has an answer.
 
@@ -210,13 +225,20 @@ method is old and it is not in question. What changed is that this version repor
 and four win rates rather than gold at one.
 
 **Measured:** the three win rates in section 10.4. About 384 trades on the S&P index, 1,379 on gold
-and 402 on the Nasdaq index, in regular trading hours on front-month data, from the same study that
-produced the draw distributions in chapter 5 (What the account actually watches).
+and 402 on the Nasdaq index, on front-month data, from the same study that produced the draw
+distributions in chapter 5 (What the account actually watches). **Entries were taken in regular
+trading hours. Resolution was not restricted to them**, so a trade entered late in the session could
+resolve after the close.
 
-**Read the measured number with its method attached.** Those entries were taken on a clock rather than
-chosen, with both barriers at the measured noise floor. It is a no-edge baseline and it is not
-anybody's win rate. **The manual would rather print a number with an awkward definition than print no
-number and let a reader assume one.**
+**Read the measured number with its method attached, and the method has four parts.** The entries were
+taken on a clock rather than chosen. Both barriers sat at the measured noise floor. The trade was
+given three hours and dropped if it reached neither barrier. **And the row is the long side only**, so
+the short side is the remainder and the pair sums to the whole by construction.
+
+**What that makes it.** A statement about which way the sample period went, not about anybody's win
+rate, and not a no-edge baseline. **The manual would rather print a number with an awkward definition
+than print no number and let a reader assume one**, but the definition has to be printed with it, and
+an earlier draft of this chapter printed a cleaner one that the study does not support.
 
 **Not measured, and it matters:** the size of the dependence between consecutive trades. Section 10.6
 states the direction with confidence and the magnitude not at all. Every figure in this chapter is a
