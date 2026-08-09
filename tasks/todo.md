@@ -81,31 +81,92 @@ in `AGENTS.md` names that file. Every remaining claim on `AGENTS.md:153` is conf
 five call sites are all snapshot broadcasters. It reaches `signals/` and `ai/` nowhere. The loop
 preamble gates on `is_open()` and a 4500 s brief-age TTL, neither of which is a data-age test.
 
-- [ ] **Operator ruling needed first: the threshold.** The alert fires at 120 s. A gate is a different
-      decision from an alert and should not silently inherit its number. Propose deriving it from the
-      measured inter-tick distribution per product, since GC, ES and NQ have very different cadences.
-- [ ] **Red test 1, the defect.** Simulate a blackout: transport healthy, `is_connected()` True,
-      indicators holding last values, `last_tick_age_seconds()` past the threshold. Assert **no signal
-      is emitted**. **This must fail before the guard exists**, and it must fail because a signal was
-      emitted, not because the harness raised.
-- [ ] **Red test 2, the decline is recorded.** Assert the same blackout writes a `signal_attempts` row
-      carrying its own reason string, in the manner of `NO_CURRENT_SPECIALIST_BIAS`.
-      ⚠️ **This is not optional and it is not a nice-to-have.** Emission is already sparse, so a gate
-      with a bug that declined every slot would be indistinguishable from a quiet market. A gate that
-      declines silently converts one silent failure into another.
-- [ ] **Positive control, built from the real producer.** A live feed with fresh ticks still emits.
-      ⚠️ Per `positive-control-can-be-the-defect`: build this arm from the real producer, **never** by
-      loosening the stale input until the guard admits it.
-- [ ] Implement the guard, minimum needed to pass. The metric is already in the `get_status()` dict
-      the monitoring service reads and the feed object is already in scope at the signal slot, so no
-      new wiring.
-- [ ] **Mutations.** (a) Invert the comparison. (b) Off-by-one at the boundary. (c) Drop the
-      `signal_attempts` write. Each applied, each must kill a test, each reverted.
+**Status: SHIPPED at `49004b6` and LIVE, then re-opened by the council.** The gate is correct as
+written and byte-verified in all three running images. What follows is the original spec with what
+actually happened recorded against it, then the round-two work the two-model council forced. **This is
+the single spec for #150**; the appended duplicate lower in this file is a pointer only.
+
+- [x] **Operator ruling: the threshold.** RULED. Shares `FEED_STALE_THRESHOLD_SECONDS = 120` with the
+      alert rather than deriving a per-product number. ⚠️ The council showed the shared-constant
+      comment's claim that the two "can never be calibrated apart" is **wrong**: they are consumed
+      under different semantics (a debounced sustained-violation alarm against a single point sample).
+      The number stands; the justification for sharing it does not.
+- [~] **Red test 1, the defect.** PARTIAL, and this is a recorded divergence. The spec required it to
+      fail "because a signal was emitted, not because the harness raised". **Five of the six red tests
+      failed on ImportError**, which the spec explicitly forbade. See round two below.
+- [x] **Red test 2, the decline is recorded.** Shipped correctly. Every decline calls `record(...)`
+      with `reason="FEED_STALE"` and `outcome=OUTCOME_SKIPPED` (`main.py:609-617`), through
+      `_record_specialist_live_pipeline_skip`, matching the `NO_CURRENT_SPECIALIST_BIAS` convention.
+      ⚠️ Asserted against a list-appending stub, not against the table. See round two.
+- [~] **Positive control.** PARTIAL. The 15.0 s value satisfies the anti-tuning half, but the arm is
+      built from a `_FeedWithAge` stub and asserts `declined is False` rather than driving the real
+      producer and asserting an emission.
+- [x] Implement the guard. Done, `_record_stale_feed_skip` at `main.py:586-618`, called at `:5139-5146`.
+- [x] **Mutations.** (a), (b), (c) applied, killed, reverted at the helper level.
+
+**Round two: what the council found, and the five rulings that close it.**
+
+The council (opus blind + codex `gpt-5.6-sol`) returned 13 verified findings, 9 refuted. Two blockers.
+Full report in the session record; the work is here.
+
+- [ ] **R1. Bound the `None` case by process uptime.** RULED 2026-08-09: option A. `_last_tick_time` is
+      `None` until the first tick of a process lifetime, so the gate returns False **and** the alarm
+      skips its rule (`monitoring/service.py:467-471` only sets the gauge `if age is not None`). A
+      container restarted into a blackout has seeded indicators, a current bias, a disarmed gate and a
+      silent alarm. **Measured control:** since today's recreate, `system_metrics` holds 368 samples of
+      `feed.connected` and **zero** of `feed.last_tick_age_seconds` across all three products, which is
+      the incident state reproduced with the fix installed.
+      **The design error, stated precisely:** for an alarm, not-firing on `None` is the safe direction;
+      for a gate, not-declining is the unsafe direction. The convention was carried across without
+      inverting it. Treat `None` as stale once the process has been up **and** the market open for
+      longer than the threshold.
+- [ ] **R2. Skip the gate on the first slot after a break boundary.** RULED 2026-08-09: option A,
+      then **narrowed to the break-boundary skip only** on a second ruling. Measured at the 22:00 UTC
+      reopen: a full-break age of 3535 to 3653 s on **14 of 20 product-days**. At 20:30 UTC, ES and NQ
+      read 865 to 897 s while **GC reads 0 to 3 s at the same instant**, which is the control proving
+      the effect is the halt. About 25 routine declines a week.
+      ⛔ **Do NOT copy the alert's two-cycle debounce.** RULED 2026-08-09. It means 60 s on the alert
+      (`_COLLECTION_INTERVAL = 30`) and **20 minutes** on a 600 s slot loop, and it defends a *noisy
+      gauge*. `last_tick_age_seconds` is a monotonic clock since the last tick, so a value above the
+      threshold is by definition a genuine silence and there is nothing to debounce. Copying it would
+      let the first slot of every blackout emit off frozen state, which is the hole this item closes.
+- [ ] **R3. ARMED_SETUP goes dark during a stale window: accept and record.** RULED 2026-08-09: option
+      A. The gate `continue`s at `:5146`, before `consume_pending_armed_setup()` at `:5204`, whose own
+      comment places it on the NO_SIGNAL path deliberately. The advisory is built from the same frozen
+      state, so suppressing it is defensible, but it was never asked for. Record it in the decision log
+      so it is not rediscovered as a defect.
+- [ ] **R4. A failed `signal_attempts` write must not silently mute the slot.** The helper docstring
+      says recording is not optional; the code makes it optional.
+      `_record_specialist_live_pipeline_skip` catches every failure and returns -1,
+      `_record_stale_feed_skip` ignores the return and declines anyway. That is exactly the condition
+      the sprint document calls unshippable. On a failed write, either proceed with the slot or
+      escalate.
+- [ ] **R5. Put `last_tick_age_seconds` on `BaseFeed`** with a `None` default and drop the `getattr`.
+      It exists only on `NatsFeed`, so the gate is silently disarmed in synthetic and replay mode and
+      would be disarmed in production by a rename or a wrapper, with no test catching either.
+
+**Deferred, and deliberately not attempted under the pre-open deadline:**
+
+- [ ] 🚧 **Pin the loop's use of the gate.** Two catastrophic mutants survive the entire suite
+      (5230 passed, 27 skipped, byte-identical to the shipped baseline): `continue` → `pass`, which
+      declines, logs, writes the row **and emits anyway**; and `if await` → `if not await`, which mutes
+      fresh slots and emits stale ones. The AST test at `test_specialist_live_runtime.py:562` asserts
+      the call is **written**, not that it is **correct**, and its own docstring says so.
+      **The seam is the problem, not the test.** The loop is a closure inside `main()` (`:5094`)
+      capturing `feed`, `orchestrator`, `bot` and `context_engine`, so the only honest fix is to
+      extract the slot body to module level and drive it with a stale feed, asserting
+      `generate_signal` was never called, plus a fresh-feed control asserting it was. That is a
+      refactor of the live emission path and it needs its own plan and its own council.
+      **Not deadline-bound:** the shipped gate is correct today, so this is a future-silent-break risk,
+      not a tonight risk.
+- [ ] Assert the `signal_attempts` row against the table rather than a stub, and rebuild the positive
+      control from the real producer. Both fold into the extraction above.
 
 **Success criterion (check).** A simulated blackout emits zero signals and writes one
-`signal_attempts` row per suppressed slot with the new reason. A fresh feed still emits.
-**Review:** 🔴 **two-model council (`opus-reviewer`)**, live emission path. **Deploy:** image rebuild,
-no migration.
+`signal_attempts` row per suppressed slot with the new reason. A fresh feed still emits. A process
+that has never ticked declines once past the bound. The first slot after a break does not decline.
+**Review:** 🔴 **two-model council (`opus-reviewer`)**, live emission path. ✅ RUN, fix-first, round two
+above. **Deploy:** image rebuild, no migration.
 
 #### #151. Split `trade_dropped_invalid` · this is how T1 gets answered
 
@@ -201,6 +262,319 @@ would be planning against an unknown.
       `staging_mech_directives` row, keyed on the `cycle_id` already there. Needs a migration.
 - [ ] **#158. No leader election for shared housekeeping.** The ruling comes first: nominate one of
       the three product processes as the housekeeping owner. The fix is small once that is decided.
+
+---
+
+### Tape integrity, then SVI: eighteen items, T1 to T18 · Phase 10
+
+**Filed:** 2026-08-06 | **Specced:** 2026-08-09 | **Mode:** measurement first, then code. Not run as a
+block.
+
+Design authority: `docs/tape-svi-sprint-2026-08-06.md`, which holds the evidence, the nine probes and
+the twelve refuted rivals. Filed in `docs/work-inventory.md` as **Phase 10**. The `T` namespace is
+deliberate (D170): a concurrent session extends `#nnn` on this same working tree with no branches, so
+a separate namespace cannot collide.
+
+**The standing definition of done above applies to every item here**, including review routing and the
+deploy-reality line. It is not restated per item.
+
+#### 🚧 T1 is the gate, and T1 is now #151
+
+The sprint filed T1 as "establish where 70 % of the tick tape is lost" with the mechanism deliberately
+**not** guessed at, which is why it was never specced: you cannot write a success criterion for an
+unknown. The DDIA audit located the largest term at one named branch, so T1 became **#151**, which is
+built and under review. **T1 is answered when #151's counters are read on a live open, not when #151
+ships.** Two things must hold first or the reading does not settle it:
+
+- [ ] `bridge.options_trade_count` is exported. The #151 phase review found it missing, so the sum an
+      operator computes is short by exactly the options term and the original residual reappears.
+- [ ] The conclusion states the sprint's own two limits, or it overreaches. The counters are
+      **bridge-wide**, so they cannot explain the per-product spread (GC 31.1 / ES 25.0 / NQ 28.0). And
+      a frame is not a contract, so the sound comparison is summed `trade_size` against
+      `minute_bars.volume` over the same window.
+
+#### Independent of T1, safe to do now
+
+#### T3. Rule the 150 s bridge heartbeat detection window · ruling first, then S
+
+**Why it ranks.** `timeout_ms=150000`, with 43 timeouts and 43 reconnects in one day. Independent of
+the tape root cause, and the single highest-leverage change on the chart-freeze symptom, because it
+converts every drop into a multi-minute freeze regardless of why the drop happened.
+
+- [ ] **Operator ruling needed first: the new window.** A detection window trades false reconnects
+      against freeze length and 150 s was never derived. Propose deriving it from the measured
+      heartbeat-interval distribution rather than halving the number.
+- [ ] **Red test** in the bridge suite: a gap of the window plus one triggers detection, a gap of the
+      window minus one does not. Fails today at any boundary other than 150 s.
+- [ ] **Mutation.** Widen the window past the test's gap. The test must fail.
+
+**Success criterion (check).** `dotnet test services/rithmic-bridge` green with the boundary pinned,
+and the configured value traceable to a measured distribution rather than to a round number.
+**Review:** `opus-phase-reviewer`. **Deploy:** bridge image rebuild, no migration.
+
+#### T8. `ema_enabled` has never been computed · XS
+
+**Root cause.** `signed_pressure_ema` is NULL on **100.0 %** of 1,503 buckets, all three products,
+seven days. The flag defaults False and no template overrides it. The panel field is not low, it has
+never been computed once.
+
+- [ ] Set the flag, one line per product template. `SVIConfig.__post_init__` requires `ema_span >= 2`
+      when enabled and the default is 12, so confirm the span before enabling, not after.
+- [ ] **Red test.** With the flag on and a seeded bucket series, `signed_pressure_ema` is non-NULL and
+      matches the expected span-12 EMA. Fails today on all three products.
+- [ ] **Mutation.** Set the span to 1. `__post_init__` must raise and a test must show it.
+
+**Success criterion (check).** New buckets carry non-NULL `signed_pressure_ema` on all three products
+and the panel field populates.
+**Deploy:** `./config:/app/config` is a bind mount, so this ships on a **container restart**, not an
+image rebuild. No migration.
+
+#### T12. Three stale `SVIConfig.for_gold()` references · S, one of them reaches model input
+
+**Root cause.** `SVIConfig.for_gold()` does not exist. Three places cite it: `prompt_builder.py:174`,
+which ships the claim into **LLM prompt text**; `gc-default.yaml:30`, which cites `svi/config.py:110`
+in a 108-line file; and `AGENTS.md`, which lists SVI among the gold-tuned configs.
+
+- [ ] Fix the prompt-builder reference first. It is the only one reaching model input rather than a
+      human reader.
+- [ ] Fix the yaml comment and the `AGENTS.md` line.
+- [ ] **Verify the other four `for_gold()` claims in the same pass.** `AGENTS.md` names five configs as
+      carrying the classmethod; confirm each definition exists before leaving the claim standing.
+- [ ] ⚠️ **`AGENTS.md` is held modified by a concurrent session.** Coordinate before editing it,
+      exactly as #160 must. The other two files are free.
+
+**Success criterion (check).** `grep -rn "for_gold" src/ config/ AGENTS.md` returns no reference to a
+classmethod that does not exist, and every surviving claim resolves to a real definition.
+**Red before green:** exempt, no behaviour to pin. **Review:** `opus-phase-reviewer`.
+**Deploy:** the yaml ships on a container restart; the Python needs the image rebuild.
+
+#### T17. COB card marker list is never seeded from history · S, the clearest fix in the sprint
+
+**Root cause.** `useFlowLive.ts:148` starts `markers` at `[]` and fills it only from a live
+`LIQUIDITY_MARKER` subscription, with no hydrate. The producer is healthy and continuous: 46,158 rows
+all-time at GC 34.6/hr, NQ 13.4/hr, ES 7.3/hr. `normalize_liquidity_marker_history`
+(`history_api.py:351`) already serves exactly the right shape, and **the same hook already seeds SVI
+this way at `:237`**. The card cannot see the rows; it is not missing them.
+
+- [ ] Hydrate `markers` from the existing endpoint, following the SVI seed in the same file rather than
+      inventing a second pattern.
+- [ ] Give `CobModule.tsx:87` an empty state. It removes the block entirely today, and arrival is
+      bursty (median gap 0.0 s, **max 11.9 h on ES**), so a reload inside a gap shows nothing and reads
+      as broken.
+- [ ] **Red test.** Mount with history available and no live messages, assert rows render. Fails today.
+- [ ] **Mutation.** Remove the hydrate call. The test must fail.
+
+**Success criterion (check).** `cd frontend && npx vitest run` green with the new test, and a reload
+inside a known marker gap renders the historical rows.
+**Review:** `opus-phase-reviewer`. **Deploy:** frontend build. ⚠️ The dashboard is **not** started by
+`python -m booksmart`, so this is verified against a manually started server.
+📌 Note while here: `AGENTS.md` calls the dashboard `client/`. In this repo it is `frontend/`. That is
+a fourth stale fact for **#160**, which owns `AGENTS.md`; do not fix it from here.
+
+#### Also outstanding, small and unblocked
+
+- [ ] **T13. `CADDY_DOMAIN` is in `.env.example` and not in `.env.prod`.** Latent trap: any future
+      `docker compose up -d` with the caddy overlay fails on interpolation. It only worked because
+      `docker start` skips compose interpolation entirely.
+      ⚠️ **Never open `.env.prod`.** Confirm the absence with the redacted grep in `CLAUDE.md`, then
+      hand the single-key addition to the operator or apply a targeted in-place `sed` on that one key
+      without echoing the file.
+- [ ] **T16. ES/NQ per-specialist degrade detail.** The one real product-coverage gap left from the
+      earlier investigation. Offered, never started.
+
+#### After T1, specced when it returns
+
+Deliberately not specced further, for the same reason Phase 12 leaves its gated items open: their
+priority and in two cases their **shape** depend on what the tape measurement says. Speccing them now
+is planning against an unknown.
+
+- [ ] **T7.** Recalibrate `bucket_volume` to received volume. Currently 0.43 % of **exchange** ADV, so
+      roughly 3.5x too large against the tape actually received, and warm-up costs 4.6 to 6.3 h against
+      a 1.3 to 1.6 h design intent. ⛔ If the received share is a **biased** sample rather than a
+      representative one, a smaller bucket makes a biased number more responsive, not more correct.
+- [ ] **T9.** Re-derive `regime_pressure_threshold`. At 0.13 it sits beyond p95 of
+      `|signed_pressure_short|` on all three (GC 0.110 / ES 0.085 / NQ 0.076), and **TRENDING_LONG and
+      TRENDING_SHORT fired zero times in 1,503 buckets**. Fix the now-false `SVIConfig` docstring in
+      the same change.
+- [ ] **T5.** Seed yield lands under the warm-up gate: ES got 5 buckets from 20,379 replayed trades,
+      NQ 12 from 17,780, against a gate of 20.
+- [ ] **T6.** Two seeds returned **0** trades outright (08-06 05:23 and 08:07, all three products).
+      Distinct from T5: not underfill, total absence. Undiagnosed.
+- [ ] **T11.** The warm-up gate discards the tracker's graduated availability and duplicates the 20.
+      `directional_min_buckets = 5` already lets DRIFT/NEUTRAL publish, while `context_engine.py:571`
+      is a hard literal `>= 20`. Sequence with **A3**, which is a workaround for exactly this degrade.
+- [ ] **T10.** `signed_pressure_long` is a weak statistic: sd 0.024 to 0.028 against a neutral
+      threshold of 0.05, and corr(short, long) sits at the sqrt(10/50) = 0.447 construction floor on
+      GC (0.473). A design question, not a defect: nested trailing means of one series cannot
+      decorrelate.
+- [ ] **T18.** COB regime warm-up cost. The gate needs 3,000 book frames (`dynamics.py:412`), which is
+      4.8 min on ES but **17.0 min on GC**, and it resets to `UNKNOWN 0.00` on every restart. ⛔ ES is
+      already on design at 10.43 frames/s against a designed 10/s, so the live question is whether GC's
+      2.95/s is a **tape symptom** rather than a gate needing to move. Two sub-items: instrument the
+      reset so time-in-UNKNOWN is measurable at all, then decide whether 3,000 is right.
+
+#### Need a ruling before they are work
+
+- [ ] **T14. Rule on D1, D2 and D3** (watchdog consecutive-failure window, the `0xC000013A` scheduled
+      task, NQ MARKET CLOSED). The 2026-08-06 ruling named A, B and C only. These three are carried
+      explicitly rather than assumed either way, and **D3 changes what you see daily**.
+- [ ] **T2. Keep digging on the ticker-plant `heartbeat_timeout` cycle, or pause?** NOT rooted. It kept
+      firing every ~5 min through 15:48, well after the login storm ended at 14:50. This is the one
+      that freezes the **chart price**, since PRICE_TICK rides the ticker plant. The live-bar forced
+      logouts are a **different**, already-rooted cause.
+- [ ] **T4. Backfill login storm**, 441 history-plant logins in the 20 min after the 14:32 restart,
+      each capable of evicting the live-bar session. Self-inflicted and coupled to restarts, so every
+      future restart re-triggers it. **Rule it together with #155 and Phase 8's
+      `RITHMIC_HISTORY_SINGLE_OWNER`**: same resource, three filed items.
+- [ ] **T15. `booksmart-es` took SIGKILL 137 on shutdown**, having failed to exit within the 60 s
+      grace. Undiagnosed. Filed so it is not rediscovered.
+
+---
+
+### UI polish: five items, U1 to U5 · Phase 11
+
+**Filed:** 2026-08-06 | **Specced:** 2026-08-09 | **Mode:** frontend, screenshot-driven.
+
+Design authority: `docs/ui-polish-sprint-2026-08-06.md`. Filed in `docs/work-inventory.md` as
+**Phase 11**. Operator-described as "more cosmetic (but not necessarily simple)", and that qualifier is
+load-bearing: two of the five need a new API or a new field, not a stylesheet edit.
+
+**This is the only phase that neither gates nor is gated by anything.** T1 does not reach it, so it is
+the one to reach for in a gap. All three of its open questions were ruled on the day it was filed:
+**R1** add a decision-source field (the most expensive of three options), **R2** the new chart bar is
+always visible with only the live button changing state, **R3** keep the pulse with the TopBar design.
+Ordered cheapest first below, deliberately.
+
+**Two traps that reach more than one item.** `.seg` exists twice as a pattern: `Seg.tsx` is the
+component, but `ChartToolbar.tsx:94` and `ChartDrawTools.tsx:52` hand-roll `<div className="seg tf">`,
+so a fix in the component misses them while a fix in `Seg.css` catches them. And
+`GoldenChartPage.tsx:71-75` duplicates the chart affordances; it is DEV-only (`router.tsx:18`) so it
+never ships, but it drifts if only one copy is changed.
+
+**Verification for every item here:** `cd frontend && npx vitest run` and `npm run lint`. ⚠️ eslint
+carries 16 pre-existing errors, so a clean run is not the bar; **no new** errors is.
+
+#### U4. Drop the status badge in the INVALIDATED column · XS
+
+**Provably lossless.** `SignalBoard.tsx:142-144` renders `shownStatus` from `derivedStatus(signal)`,
+and `:277-280` buckets cards into columns using **that same** `derivedStatus`. A card can only ever
+appear in the column its badge names, so inside that column the badge repeats the header.
+
+- [ ] Remove the badge in the INVALIDATED column only.
+- [ ] **Scope guard, deliberately not taken.** HIT is redundant on identical grounds and was **not**
+      asked for (D176). Leave it. ACTIVE+WAITING **keeps** its badge: it is the one column holding two
+      distinct statuses, and there the badge is the only thing separating them.
+- [ ] Expect `SignalBoard.test.tsx` churn; it asserts on status text.
+
+**Success criterion (check).** Suite green, and a card in INVALIDATED renders no status badge while a
+card in ACTIVE+WAITING still does.
+**Red before green:** exempt, pure display. **Review:** `opus-phase-reviewer`. **Deploy:** frontend
+build.
+
+#### U2. Cursor buttons are off-centre when selected · S, P0 shared component
+
+**The obvious answer was refuted by a control.** "Icon-only `Seg` buttons are misaligned" is wrong:
+`ChartDrawTools.tsx:24-30` uses the same component with the same 12px icons and looks correct. What
+differs is that the draw tools had nothing armed. `Seg.css:2` gives `.seg button` padding and a font
+size but **no `display:flex`**, so an SVG label sits on the text baseline inside a line box sized for
+text. The offset exists in both groups and stays invisible until `Seg.css:3` paints a box on
+`[aria-pressed="true"]`, which is exactly the operator's "when they are selected".
+
+- [ ] ⚠️ **`.seg` is a P0 shared component** (`chart.css:4`). Centring `.seg button` reaches every
+      segmented control in the product, including the all-text ones (timeframe, CANDLES/LINE). Check
+      those for movement.
+- [ ] Put the fix in `Seg.css`, not `Seg.tsx`, so the two hand-rolled groups are caught too. That
+      asymmetry is what decides where the fix goes.
+
+**Success criterion (check).** The armed cursor button is centred and the all-text segmented controls
+are unmoved, confirmed on screen and not only in the suite.
+**Red before green:** exempt, pure layout. **Review:** `opus-phase-reviewer`. **Deploy:** frontend
+build.
+
+#### U3. The strip LIVE dot · S plus one browser confirmation
+
+**Appearance is measured.** TopBar `.stat-dot` (`shell.css:60`) is 7px with a `0 0 0 3px` glow ring at
+18 % bull; the strip's `.live .dot` (`SummaryStrip.css:4`) is 6px with no ring and a 2 s pulse gated on
+`prefers-reduced-motion`. So "look the same" means 7px plus the ring, and R3 keeps the pulse on top.
+
+- [ ] ⚠️ **The centring cause is a HYPOTHESIS, not a measurement.** `.live` is *already*
+      `display:inline-flex; align-items:center`, so the dot is geometrically centred. The leading
+      explanation is that all-caps mono glyphs occupy baseline to cap height while the line box also
+      contains descender space, putting the box centre below the optical centre. **This was read from
+      CSS and never confirmed in a browser. Confirm it first**, or the fix is a nudge chosen by eye
+      against an unknown cause. The `npm run headless:*` scripts are the existing route to a real
+      render.
+- [ ] Adopt 7px plus the ring, keep the 2 s pulse. **Watch the interaction:** the pulse animates
+      `opacity` on the element and `box-shadow` is part of the element, so the ring pulses too. That
+      may read as heavy. It is a look, so decide it on screen.
+- [ ] Consistency note, not a request: `.live .dot.down` **already** carries the ring, so once the base
+      green gains one the two states differ only in colour. `.idle` has none in either file and keeps
+      none.
+
+**Success criterion (check).** The strip dot matches the TopBar at 7px with the ring on all four pages
+that render `SummaryStrip` (Flow, Tape, Options, Structure), and the centring change is justified by a
+confirmed cause rather than by eye.
+**Red before green:** exempt, colour and layout. **Review:** `opus-phase-reviewer`. **Deploy:**
+frontend build.
+
+#### U5. Decision-source field on the signal card · S or M, not knowable until step 1
+
+**Root cause.** `orchestrator.py:2027-2028` sets `ai_provider` and `ai_model` from `micro_result`
+unconditionally, with no mech branch anywhere. `micro_result` is the trade-brief LLM call, so the tag
+truthfully names **who wrote the brief prose** and says nothing about **who decided to emit**. It is
+not stale and not wrong; it answers a different question than the one it appears to answer, which is
+why it misreads. Nothing in the payload records the decision source today, so "change it to mech" is
+not a relabel. **R1 rules: add a field.**
+
+- [ ] 🚧 **Step 1 is a cheap CHECK and it decides the whole cost.** The card already parses the
+      emission-decision JSON (`SignalBoard.tsx:120-123`, `features/intel/decision.ts`) and already
+      surfaces `construction.selected_recipe_id` as a header chip. **If the mech/LLM winner is already
+      inside that JSON this needs no migration and no new column**, just a parser addition and a chip.
+      If not, it needs capture-at-emit, a column, a migration, a serializer change, a `store/signals.ts`
+      change and the card. **This has not been inspected.**
+- [ ] **Red test.** A signal decided mechanically renders the mech source; one decided by the LLM
+      renders that. Fails today because the field does not exist. **Binding, this is a behaviour
+      change.**
+- [ ] **Historical signals have no source** whichever way step 1 lands. Define the absent state. It
+      must not render an empty chip and must not guess "LLM".
+- [ ] The existing `RECIPE_*` chip is the nearest thing already shipping and should be considered as
+      the display home rather than adding a second chip beside it.
+- [ ] **Mutation.** Point the new field back at `micro_result`. The test must fail.
+
+**Success criterion (check).** A card names the decider, not the brief author, and a pre-field signal
+renders its defined absent state.
+**Review:** `opus-phase-reviewer`. **Deploy:** frontend build, plus an image rebuild and a migration
+**only if** step 1 says the JSON does not already carry it.
+
+#### U1. Chart bottom control bar · M, last because it needs the most new ground
+
+**Asked for.** One control bar at the bottom of the chart replacing today's live button, reading left
+to right `-  +  <  >  ↻`, with the zoom pair **removed from the top toolbar** in the same change. R2
+rules it is always visible with only the live button changing state.
+
+- [ ] ⚠️ **There is no pan API.** `ChartController` exposes `zoomBy`, `jumpToLive`, `scrollToTs` and
+      `flashAt`, and a grep over `features/chart/engine/` returns no `panBy` or `scrollBy`. The `<` and
+      `>` buttons need a new controller **and** engine method. `frontend-v2-sprint-plan.md:258` locks
+      the naming of `scrollToTs`/`flashAt` verbatim and forbids aliases, so name the new one in that
+      same register.
+- [ ] ⚠️ **The buttons must page history, and that is not automatic.** `useChartHistory` pages older
+      bars only on a genuine leftward scroll away from the live edge, explicitly not at the live edge
+      (`useChartHistory.test.tsx:224`). A button-driven pan has to emit through the same range-change
+      path a drag does, or holding `<` walks to the loaded boundary and stops instead of loading more.
+- [ ] **It supersedes a locked plan item (D174).** `frontend-v2-sprint-plan.md:434` specifies the
+      floating chip as "shown only while the visible right edge is off the newest bar", which R2
+      contradicts. **Amend the plan in the same change** rather than leaving two sources of truth.
+- [ ] Update the DEV-only duplicate at `GoldenChartPage.tsx:71-75` in the same pass.
+- [ ] **Not established:** whether "scroll" means a fixed bar count, a fraction of the visible window,
+      or a held-repeat. Not asked, and it changes the API shape. Decide at build time.
+- [ ] **Red test.** Holding `<` past the loaded boundary loads older bars. Fails today, since the
+      method does not exist. **Binding, this is a behaviour change.**
+- [ ] **Mutation.** Route the pan around the range-change path. The paging test must fail.
+
+**Success criterion (check).** The bar renders on the chart with all five controls, `<` pages history
+past the loaded boundary, the top toolbar no longer carries the zoom pair, and
+`frontend-v2-sprint-plan.md:434` no longer contradicts the shipped behaviour.
+**Review:** `opus-phase-reviewer`. **Deploy:** frontend build.
 
 ---
 
@@ -914,6 +1288,120 @@ spec above.
 **Mutants killed:** invert the comparison · boundary `<=` to `<` · drop the None cold-open guard · rename the recorded reason · record the decline as `PIPELINE_ERROR` · decline but return False · delete the call site · re-type the threshold as a literal · drift the alert value away from the gate.
 
 **Surfaced, not fixed:** the bridge's `MessagePack 2.5.187` carries eleven advisories, one of them NU1903 high severity. Unrelated to this item.
+
+### #151, split `trade_dropped_invalid` into its constituent conditions
+
+**Why this is first in Phase 12.** It is how T1 gets answered, and T5 through T11 are blocked behind
+T1. `MessageRouter.HandleTrade` accepts 27.7% of the frames Rithmic sends (D167: 1,374,378 received,
+247,065 presence-dropped, 578,952 invalid-dropped, 380,498 accepted), against T1's independently
+measured 25 to 31% of `minute_bars` volume. Those are the same number arrived at two ways. The
+presence drop is probably correct, because `last_trade.proto` declares `PresenceBits` as a bitmask and
+a frame with LAST_TRADE clear is a statistic update rather than a print. **The invalid drop is the
+open term.** Its branch is guarded on `HasPresenceBits`, so one counter carries two causes: "statistic
+update with no presence field", which is correct to drop, and "genuine print the bridge could not
+read", which is permanent loss of 42% of everything the vendor sends.
+
+**The prerequisite is settled, not blocking.** Phase 9c and the sprint doc both say #151 is gated on
+the .NET SDK. The host has the .NET 8.0.19 and 8.0.21 *runtimes* and no SDK, but
+`mcr.microsoft.com/dotnet/sdk:8.0` is already cached locally (`deploy.ps1` builds the bridge from it)
+and 186 bridge tests were run green in it. Build and test in that image. No SDK install is needed and
+the gate should be struck from Phase 12.
+
+**The identity check the spec asks for is done, and it closes by construction.** Not by arithmetic on
+one sample, which cannot distinguish "closes" from "two errors cancelling":
+
+- `MessageRouter.cs:147` increments `frames_received` on entry, under `_publisher?.`.
+- Exit A (`:150-154`) presence bit clear -> `dropped_presence`, return.
+- Exit B (`:157-162`) bad price or size -> `dropped_invalid`, return.
+- Exit C (`:171-188`) -> `PublishTrade`, and `NatsPublisher.cs:132-140` increments exactly one of
+  `options_trade_count` or `trade_count`, unconditionally.
+- `EnqueueTick` (`:280-297`) cannot leak: a serialize failure is caught and returns, a full queue
+  increments `nats_dropped_ticks` and returns, and both run *before* the trade counters, so a
+  NATS-dropped tick is still counted as a trade.
+- With `_publisher == null`, `RecordTradeFrameReceived()` is `?.`-guarded too, so the entry counter
+  does not increment either. Consistent.
+
+So D167's unaccounted 167,863 (12.2%) is `options_trade_count`, and the identity becomes a permanent
+test rather than a one-off measurement.
+
+**Correction to "no fourth exit".** Stated flatly that was wrong, and it is worth keeping the
+correction next to the claim. There *is* a further way out of the same handler:
+`catch (InvalidProtocolBufferException)` at `MessageRouter.cs:139`. It does not break the identity,
+because it sits **upstream** of `RecordTradeFrameReceived` and so a frame that never decoded is
+never counted as received. The honest statement is not "there is no fourth exit" but "every exit
+*below the ledger entry* is counted, and the identity therefore speaks only for frames that
+decoded". A decode failure is real tape loss and it is invisible to this identity by construction;
+it shows up in the log as `rithmic.decode_error`, not in any counter. Pinned by
+`test_a_frame_that_never_decoded_is_not_in_the_ledger_at_all`.
+
+**The partition.** Reaching exit B means presence was *not* clear, so either the field is absent or
+LAST_TRADE is set. That is the split that decides "correct to drop" versus "loss":
+
+| counter | condition | reading |
+|---|---|---|
+| `trade_dropped_unflagged_no_data` | no presence field, neither price nor size usable | almost certainly a statistic update, correct to drop |
+| `trade_dropped_unflagged_partial` | no presence field, exactly one of price/size usable | ambiguous, the vendor never said it was a print |
+| `trade_dropped_flagged_no_price` | LAST_TRADE set, price missing or non-positive | **loss**, and it names the field to fix |
+| `trade_dropped_flagged_no_size` | LAST_TRADE set, size missing or non-positive | **loss** |
+| `trade_dropped_flagged_no_data` | LAST_TRADE set, neither usable | **loss** |
+
+**Deliberate divergence from the sprint doc, recorded.** It asks for three conditions "at minimum":
+(a) no presence field and no price or size, (b) presence bit set and price bad, (c) presence bit set
+and size bad. Those three are not a partition: they leave "no presence field, partial data" nowhere to
+go and they overlap when a flagged frame has both fields bad. A non-total set cannot be summed, and
+the same doc requires the counters to sum to `frames_received`. Five totalising counters, so both
+requirements hold at once.
+
+**`trade_dropped_invalid` is removed, not kept alongside.** Reading the aggregate is exactly what
+misled, so leaving it invites the next reader to read it again. Its two Python consumers move to the
+five: `feeds/nats_feed.py:436` and `main.py:5781`.
+
+**Red before green.** The behaviour change is in `MessageRouter`, so that is what the red test must
+pin. In C# a test naming counters that do not exist fails to *compile*, which fails the whole suite
+rather than the assertion, so the counters land first as inert data (fields, properties, JSON) and the
+router keeps the single call. The test then compiles and fails on the assertion with all five at zero.
+That is honest red for the wiring, and the wiring is the change.
+
+- [x] Step 0: this spec
+- [x] Step 1: five counters on `BridgeMetrics` plus `StatusPayload`, inert; `trade_dropped_invalid`
+      still in place and still called
+- [x] Step 2: failing test in `MessageRouterTests.cs`, driven through the real `Route(150, ...)` path
+      with a real `NatsPublisher` and `BridgeMetrics`, covering every exit; asserts both the partition
+      and the identity. Show it red for the stated reason
+- [x] Step 3: wire `HandleTrade`, retire `RecordTradeDroppedInvalid` and its metric
+- [x] Step 4: move the two Python consumers
+- [x] Step 5: mutation on the new branch, applied, killed, reverted, reported
+- [x] Step 6: `dotnet build` + `dotnet test` in the SDK image, `PYTHONPATH=src python -m pytest tests -q`,
+      `ruff check src scripts tests`, output shown
+
+**CLOSED 2026-08-09** at `5ab596b` (bridge split) and `c185bdd` (Python consumers), with three review
+items closed at `accc1fd`. Verified in Docker because this host has no .NET SDK: `dotnet publish -c
+Release` clean, **189 of 189** xUnit tests pass, Python suite **5276 passed / 27 skipped** in 480 s,
+ruff clean.
+
+*On that suite count: do not treat it as a fixed baseline.* Three sessions share this working tree,
+and pytest collects untracked files, so the total moves with whatever the other sessions have on
+disk. It read 5267 earlier today and 5276 now, and the 32 tests in the untracked
+`tests/test_journal_ingest.py` do not by themselves account for the difference, so I am not claiming
+to have decomposed it. What the run establishes is what it can: **zero failures and zero ruff
+findings on the tree as it stood**, which is the gate #151 had to clear.
+Step 3's retirement confirmed by sweep: no `RecordTradeDroppedInvalid` survives anywhere, and
+`BridgeMetricsTests.cs:249` asserts the `trade_dropped_invalid` key is absent from the status JSON.
+
+Two things this did NOT settle, both carried forward rather than closed:
+
+1. **The `flagged_*` counters are an upper bound on lost tape, not a measurement.** The frames are
+   crafted, so what is proven is that the eight exits partition the received frames and that the
+   labels are applied consistently. The reading of "no presence field" as "statistic update" is a
+   claim about Rithmic that only the live counters can settle. The deploy note carries the check.
+2. **The identity speaks only for frames that decoded.** `catch (InvalidProtocolBufferException)` at
+   `MessageRouter.cs:139` sits upstream of `RecordTradeFrameReceived`, so a frame that never decoded
+   is real tape loss that is invisible to this identity by construction. It surfaces only as
+   `rithmic.decode_error` in the log. If T1's missing tape is not in `flagged_*`, look there next.
+
+**Standing hazard for this item.** The frames are crafted, so the test proves the partition is total
+and correctly labelled. It cannot prove the *labels are right about Rithmic*; that "no presence
+field" really is a statistic update. Only the live counters answer that, and only after this ships.
 
 ## Completed
 

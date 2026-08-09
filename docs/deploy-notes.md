@@ -121,6 +121,37 @@ ES/NQ alone. Audit per container, not per stack.
   decline **something** during a genuine outage and nothing otherwise, so a run of hours with zero
   `slot DECLINED` lines AND zero emissions means look at the emission path, not at this gate.
 
+- [ ] **#151: the bridge image and the booksmart image carry two halves of one change. Ship both.**
+  `5ab596b` splits `trade_dropped_invalid` in the C# bridge; `c185bdd` teaches the Python side to
+  read the five new counters. Neither half is useful alone, and each fails **quietly** in its own
+  direction: rebuild only `booksmart` and the five keys read `0` forever, because the bridge never
+  publishes them and `.get(name, 0)` supplies the default; rebuild only `rithmic-bridge` and the
+  counters are correct but nothing exports them. Zero is the same value a healthy feed would show
+  for a genuinely absent condition, so neither failure announces itself. Confirm both services were
+  rebuilt in this deploy before reading anything below.
+
+  The counters are cumulative from bridge start, so give it a few minutes of live tape first:
+  ```bash
+  docker compose logs --since 2026-08-09T22:10:00Z booksmart | grep pipeline_observability | tail -1
+  ```
+  Two things to read off that line, in order.
+
+  **First, the identity must close exactly.** `trade_frames_received` must equal the sum of
+  `trade_dropped_presence`, the five split counters, `trade_count` and `options_trade_count`. This
+  is closed by construction in the source and pinned by test, so a mismatch here is not a data
+  finding, it is a wiring finding: a counter is not being exported, most likely one of the five.
+  A frame that never decoded is *not* in this population and does not break the identity; it is
+  caught above the ledger and appears only as `rithmic.decode_error` in the log.
+
+  **Second, and this is the T1 answer.** D167 measured `trade_dropped_invalid` at **42.1 percent**
+  of all trade frames without being able to say what it was. The split now separates it:
+  `unflagged_*` are frames the vendor never claimed were prints, which the bridge is right to drop,
+  and `flagged_*` are frames the vendor said WERE prints and the bridge could not read. Read the
+  three `flagged_*` counters as an **upper bound** on lost tape, not a measurement of it. If they
+  are near zero, the 42.1 percent was statistic updates and T1's missing 70 percent is not here at
+  all, so stop looking at the bridge. If they are large, the field name in the counter says which
+  field to fix. Either result closes T1's question; only the second makes the bridge the culprit.
+
 - [ ] **#139 — the two `HEATMAP_` env overrides must be GONE from all three product containers.**
   They were removed from `.env.prod` on 2026-07-29 but that file resolves at container **CREATE**,
   so the change was inert until this deploy recreated them. An env var outranks the template

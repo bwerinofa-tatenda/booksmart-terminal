@@ -19,8 +19,8 @@ T1 asks where 70 percent of the tick tape is lost, measured as the `trades` stre
 window. It is filed at effort **L** with "mechanism deliberately not guessed at", and it gates T5
 through T11.
 
-`MessageRouter.HandleTrade` (`services/rithmic-bridge/src/Rithmic/MessageRouter.cs:145-188`) has
-exactly three exits and each one is counted:
+`MessageRouter.HandleTrade` (`services/rithmic-bridge/src/Rithmic/MessageRouter.cs:145-188`) had,
+**at the time of this audit**, three exits and each one was counted:
 
 ```csharp
 _publisher?.RecordTradeFrameReceived();                       // frames_received++
@@ -41,6 +41,27 @@ _publisher.PublishTrade(tick);                                // trade_count++
 `_tradeCount` **unconditionally**, so `trade_count` means "accepted by the router", not "delivered to
 NATS". The bounded-channel shed is counted separately as `nats_dropped_ticks`
 (`NatsPublisher.cs:294-296`).
+
+> **CORRECTION, 2026-08-09, after the split shipped (`5ab596b`, `accc1fd`).** Two things above are
+> no longer accurate, and one of them was never accurate.
+>
+> **The count is eight, not three.** `dropped_invalid` was split into five conditions, and
+> `PublishTrade` was always two exits rather than one: it branches on the symbol, so an option print
+> increments `options_trade_count` where an outright increments `trade_count`. Exporting only the
+> first is what made D167's 167,863 read as unexplained loss.
+>
+> **"No fourth exit" was stated unqualified, and that was wrong.** There is a further path out of
+> the same handler: `catch (InvalidProtocolBufferException)` at `MessageRouter.cs:139`. It does not
+> break the identity, because it sits **upstream** of `RecordTradeFrameReceived`, so a frame that
+> never decoded is never counted as received in the first place. The identity closes over frames
+> that decoded, which is the only population it can speak for. The distinction is pinned by
+> `test_a_frame_that_never_decoded_is_not_in_the_ledger_at_all`.
+>
+> **Read the three `flagged_*` counters as an upper bound on lost tape.** What is proven is that the
+> eight exits partition the received frames and that the labels are applied consistently to frames
+> crafted in test. Whether an absent presence field really always means a statistic update is a
+> claim about Rithmic that only the live counters can settle, and only after this has run against
+> the real feed.
 
 ### The measurement already exists and is already in the decision log
 
