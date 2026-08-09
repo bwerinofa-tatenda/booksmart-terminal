@@ -97,7 +97,7 @@ works because your daily limit is pinned to the balance you started the day on, 
 still while your equity climbs; the gap genuinely widens. Chapter 2 (The two barriers) describes the
 other shape, where the limit trails the highest equity you reach during the day. **Under that
 version a closed win widens nothing and section 6.8 isn't describing your account.** Chapter 2 tells
-you where to look. The published summaries of the plan Part B works in money describe the first
+you where to look. The published summaries of the plan this manual is built around describe the first
 version, which is the one this manual runs on, and no page of the firm's own has been read to
 confirm it.
 
