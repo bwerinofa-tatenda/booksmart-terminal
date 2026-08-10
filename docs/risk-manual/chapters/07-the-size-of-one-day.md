@@ -4,29 +4,23 @@
 >
 > Nassim Nicholas Taleb, *The Black Swan* (2007)
 
-Chapter 6 (The size of one position) sized one trade. That leaves a question it could not answer,
-and the question matters more than it sounds: a rule that is safe on every trade taken one at a
-time can still be unsafe over the day those trades fall on. Nothing in a per-position rule knows
-how many positions there are going to be.
+A sizing rule gets checked one trade at a time, and one trade at a time it looks finished. Leave it
+there and you cannot say what a whole day of those trades comes to, and the day, unlike the trade,
+has one of your firm's lines drawn around it.
 
-A day is worth treating as a unit for one reason, and the reason is not discipline. The firm resets
-its most dangerous line once every twenty-four hours, and nothing else in your account works on
-that clock. So what you are protecting is bounded in four places, and the four are not equally
-visible:
+Chapter 6 (The size of one position) leaves you holding a size for one trade and the two budgets it
+spends from. Put a day around that trade and the same rule keeps answering. What does a whole bad
+day cost? What does a run of them cost? The answers arrive, each one calmer than the last.
 
-1. A trade is bounded by its stop, which chapter 4 (The stop is a measurement) treats as a
-   measurement rather than a preference.
-2. A day is bounded by the daily loss limit. The firm sets it, and it comes back in the morning.
-3. The account is bounded by the floor. The firm sets that one too, and it never comes back.
-4. Below all three sits a boundary no rule sets: the platform will not accept a position smaller
-   than some minimum. Chapter 3 (One unit, every vehicle) introduced it as a unit of trading.
+Every one of those answers is correct. The work in this chapter sits in the gap between an answer
+that is correct and an answer you can use, and section 7.3 is where that gap opens in full view.
 
-The first three are the ones a trader thinks about. The fourth is the one that ends the account
-under this rule, and working that out is most of what this chapter is for.
+Then it has to turn, because nothing in that arithmetic names an ending, and an account does end.
+Section 7.4 asks what ends it if losing cannot, and what is left of the account when that arrives.
+Section 7.5 takes the smaller question of what closes a day, which belongs to the day and to nothing
+below it. Those are the parts this chapter owns.
 
-Sections 7.2 and 7.3 price a bad day and then a run of them, and each arrives at a sentence that
-sounds like a guarantee. Section 7.3 takes its own guarantee apart in the same breath, and section
-7.4 says what ends the account instead. If you read one section, read that one.
+Section 7.1 starts with the firm's clock, which is the only reason the day is a unit at all.
 
 ---
 

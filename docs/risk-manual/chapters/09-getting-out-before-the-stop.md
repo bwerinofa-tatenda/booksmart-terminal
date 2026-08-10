@@ -1,31 +1,29 @@
 # Chapter 9. Getting out before the stop
 
-> *But Uncertainty must be taken in a sense radically distinct from the familiar notion of Risk,
-> from which it has never been properly separated.*
+> *What really matters is the long-run distribution of outcomes from your trading techniques,
+> systems, and procedures.*
 >
-> Frank Knight, *Risk, Uncertainty and Profit* (1921)
+> William Eckhardt, in Jack D. Schwager, *The New Market Wizards* (1992)
 
-Close a failed trade too early and you pay measurably more than holding it would have cost. Never
-close one early and you keep headroom reserved that your next trade could have used, and you keep
-the position able to overrun its stop, which chapter 7 (The size of one day) called the day's other
-ending and left to this chapter.
+Cut a failed trade too early and you pay measurably more than holding it would have cost. Never cut
+one at all and you keep room reserved that your next trade could have used, and you leave the
+position able to overrun its stop, which chapter 7 (The size of one day) names as the ending its
+rule does not control.
 
-Every chapter up to here assumed a trade ends at its target or its stop, and that assumption is
-layered:
+Everything sized up to here prices a trade that ends where it was planned to end. Chapter 4 (The
+stop is a measurement) settles the stop distance off the market rather than off your account, and
+chapter 6 (The size of one position) and chapter 7 turn that distance into a size and then into a
+day of them. All of it prices the trade as though the stop is where it finishes.
 
-1. Chapter 4 (The stop is a measurement) puts the stop where the market says the trade is wrong.
-   That fixes the distance and nothing about the trade on the way to it.
-2. Chapter 6 (The size of one position) and chapter 7 turn that distance into a size, and into a day
-   of them. Both price the trade as though the stop is where it ends.
-3. Chapter 5 (What the account actually watches) measured how far a position travels against the
-   trader, and chapter 8 (Two positions at once) priced what that costs across your open positions.
-   Neither prices the choice to close one early.
-4. Below all three is the position in front of you. It has gone a measured distance against you and
-   reached nothing, and nothing above says what it's worth from there.
+Two chapters already look past that ending. Chapter 5 (What the account actually watches) measured
+how far a position travels against the trader, and chapter 8 (Two positions at once) priced what
+that travel costs when more than one position is open. Both of them measure a trade going further
+than planned. Neither of them prices ending one sooner.
 
-This chapter owns the fourth layer. Its answer comes in three bands: the measurement decides one,
-finds the two choices equal in the second, and the third is a ruling taken where the arithmetic has
-nothing to say. What decides the middle band comes from this manual rather than from the market.
+That leaves the position in front of you. It has travelled a measured distance against you and
+arrived at neither ending, and nothing settled above it says what the trade is worth from here.
+This chapter answers that, and it is as careful about where its answer stops as about what the
+answer is.
 
 Section 9.1 begins with the wrong version of the question.
 

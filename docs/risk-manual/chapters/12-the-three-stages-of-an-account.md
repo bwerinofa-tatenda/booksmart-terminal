@@ -1,32 +1,32 @@
 # Chapter 12. The three stages of an account
 
-> *For superforecasters, beliefs are hypotheses to be tested, not treasures to be guarded.*
+> *You have to resist making an unwise bet just because it could enable you to catch up with the
+> indices or the competition.*
 >
-> Philip E. Tetlock and Dan Gardner, *Superforecasting: The Art and Science of Prediction* (2015)
+> Howard Marks, "You Bet!", Oaktree Capital memo (2020)
 
-Chapter 11 (The risk ramp) followed one account across its whole life. This chapter is about the
-attempt itself and the attempts after it, and it is worth settling before the first attempt rather
-than after, because a campaign budget set in advance is a decision and a budget set after a failure
-is a reaction.
+The gap that argues for an unwise bet does not have to be a benchmark or a rival. On a prop account
+it is the fee: money spent before the first trade, and a loss the next trade appears able to win
+back. A reader who has not thought past the account in front of them meets that argument with
+nothing prepared.
 
-What you can lose is layered, and each layer is blind to the one that contains it:
+Every rule this manual has built so far is computed inside a single account and finishes with it.
+Chapter 11 (The risk ramp) followed one account across its whole life, and that life is the outer
+edge: the stop distance, the size of a position, the trades in a day and the shape of the ramp all
+sit inside it, and none of them has an opinion about the next one. But an evaluation is bought
+rather than granted, and it can end in a breach. What you hold is a run of attempts funded out of
+one pocket, and the account in front of you is the current one.
 
-1. A trade is bounded by its stop, and chapter 6 (The size of one position) turns that distance
-   into a size. The size knows nothing about the day the trade falls on.
-2. A day is bounded by the daily loss limit, which comes back in the morning. Chapter 7 (The size of
-   one day) made the count of trades inside it yours, and nothing in a day sees the account.
-3. The account is bounded by the floor, which never comes back. Chapter 11 showed that banked profit
-   buys room rather than size, so a funded account that has run for a while is structurally safer
-   than a fresh evaluation.
-4. Above the account sits the campaign: how many attempts you fund, and when you take money out. No
-   rule below this layer knows how many attempts there are.
+Widening the frame that far settles what no earlier chapter could reach: how many of these accounts
+you are prepared to buy, and how you draw money out of one that works. It also brings the fee, the
+target and the attempts you have left within reach of a number none of them may touch, which is the
+size of the next trade. This chapter owns those decisions and the guard that keeps them off the
+size.
 
-This chapter owns the fourth layer, and most of its work is keeping the fourth out of the first,
-because every way this chapter can hurt you runs through the decision that the campaign justifies a
-different size.
+Section 12.3 sets a figure this manual computed beside the industry's own base rate, finds the two
+agreeing, and then tests the agreement against the manual's own control.
 
-Section 12.3 is where a figure this manual computed and the industry base rate turn out to agree,
-and where the chapter tests that agreement against its own control.
+Section 12.1 begins with the stages themselves and what ends each.
 
 ---
 

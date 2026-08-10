@@ -1,36 +1,31 @@
 # Chapter 3. One unit, every vehicle
 
-> *By relieving the brain of all unnecessary work, a good notation sets it free to concentrate on
-> more advanced problems, and in effect increases the mental power of the race.*
+> *Frankly, I don't see markets; I see risks, rewards, and money.*
 >
-> Alfred North Whitehead, *An Introduction to Mathematics* (1911)
+> Larry Hite, in Jack D. Schwager, *Market Wizards* (1989)
 
-Get the unit wrong and a size crosses from one account onto another where it means something
-different. Get the transfer wrong and you read every measurement in this manual as the expected
-case when, on a contract for difference, it is the best case.
+You are going to size real trades with figures measured on an instrument you are not holding.
+Unless the terms of that transfer are stated, you cannot tell how much of it is sound or what it
+leaves out.
 
 You will hold gold, the S&P index and the Nasdaq index in two wrappers, a contract for difference
 and an exchange futures contract, under different names in each; chapter B1 (The vehicles you
-trade) lists them. No rule in Part A so far has needed to know which of them you hold. What a trade
-can be stated in is layered:
+trade) lists them. Move between them and the quantities you would naturally reach for change
+underneath you: what a point of price is worth, and the smallest quantity your broker will accept.
+A rule resting on either would have to be restated for every product, every wrapper and every
+account you ever trade.
 
-1. *The point* measures price. Your stop distance and the noise floor are in points, and what a
-   point costs changes with the market, the product and the wrapper.
-2. *The lot* measures size. Your order ticket takes one, and your broker or the exchange fixes
-   what one is. Neither of these two says what a loss costs you.
-3. *R* measures risk. Chapter 1 (The words this manual uses) defined it as the money you lose if
-   a position reaches its stop, and it means the same thing on all three markets and in either
-   wrapper. Every rule in Part A is written in it, or in fractions of a limit, which leaves open
-   whether the measurements behind those rules travel as well.
-4. Under all three sits where those measurements were made: on exchange futures, in the exchange's
-   regular hours. What carries them to a contract for difference is that they are ratios, and a
-   ratio has no units at all.
+Chapter 1 (The words this manual uses) defined the vocabulary and chapter 2 (The two barriers)
+ranked your firm's two lines, and neither asked which market or which wrapper you hold. Two things
+make that possible. One is a choice about the unit Part A is written in, made once and costing
+nothing. The other is a claim about the evidence: it comes from the exchange's futures market,
+inside its own trading hours, which is not where you will be trading. The first is settled by
+making it; the second is an argument rather than a measurement, and an argument has a price.
 
-The third layer is what this chapter builds and the fourth is what it argues, reasoned rather than
-measured, and several later chapters rest on it.
+Fixing that unit, making that argument and paying its price is what this chapter owns.
 
-Sections 3.3 and 3.4 are the price of that argument and the honest edges of this manual, and
-section 3.5 turns on one sentence that has no exceptions.
+Sections 3.3 and 3.4 are where the manual says what it does not know, and section 3.5 ends on a
+rule with no exceptions. Section 3.1 begins with the unit.
 
 ---
 

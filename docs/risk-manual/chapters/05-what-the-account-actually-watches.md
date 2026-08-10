@@ -1,33 +1,29 @@
 # Chapter 5. What the account actually watches
 
-> *Prices often leap, not glide. That adds to the risk.*
+> *The result is a far-wilder distribution of price changes: not just price movements, but price
+> dislocations.*
 >
 > Benoit Mandelbrot and Richard L. Hudson, *The (Mis)Behavior of Markets* (2004)
 
-Size a trade for what it closes at and you have sized it against the wrong number. Your firm reads
-equity, on touch, at any instant, so what can end the account is the deepest point a position
-reached while it was open, and your winners have one of those too.
+The distance you size from is settled, visible and yours. The distance the account acts on is none
+of those three, and a trader who has never seen it measured goes on sizing as though the two were
+the same number.
 
-Four things sit between a trade you plan and an account that is still open tomorrow, and they are
-not equally visible.
+Two quantities describe the same trade, and you have already met both. Chapter 4 (The stop is a
+measurement) settled the first off the market rather than off preference, and whatever else a stop
+distance is, it is a statement about where a trade ends. Chapter 2 (The two barriers) settled what
+the account is read against, and that reading does not wait for a trade to end; it happens while the
+position is open. So the second quantity is not a point at all. It is the whole path the position
+travelled while you held it. Nothing you have read so far says how far the two can come apart, and
+that is not a question you can reason your way to. It is a fact about how markets move.
 
-1. **The stop distance.** Chapter 4 (The stop is a measurement) settles it off the market rather
-   than by preference. It fixes what the trade closes at, and nothing about how deep the position
-   got before it closed.
-2. **The deepest point the position reached while it was open.** Chapter 1 (The words this manual
-   uses) calls it the trough, and it is the number the firm's check reads. It is still only a
-   distance in price.
-3. **The two lines.** Chapter 2 (The two barriers) fixed them: one ends the day, one ends the
-   account. They say what a day and an account may cost, and nothing about how much of either one
-   position may claim.
-4. **The share of that budget one position claims.** The only layer you set, and chapter 6 (The size
-   of one position) builds the rule for it.
+Chapter 1 (The words this manual uses) already named the deepest point of that path, the trough, and
+left it there as a distance in price with nothing attached to it. What this chapter owns is that
+distance: how far it actually runs on trades that lost and on trades that paid, and what it has to
+be expressed in before any size can be argued about.
 
-Three of the four are settled elsewhere. The second is not, and this chapter owns it.
-
-Sections 5.1 to 5.4 are two halves of one picture, what the account measures and what the market
-does to it, and section 5.5 folds both halves into a single number, stops of absorption, that
-chapters 6, 7 and 8 run on.
+Section 5.1 starts with what the account measures, and section 5.5 folds that together with what the
+market does to it into the one division that chapters 6, 7 and 8 run on.
 
 ---
 
