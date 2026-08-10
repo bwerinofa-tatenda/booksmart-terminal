@@ -33,11 +33,11 @@ to skip.
 ## 4.1 Four words this chapter needs
 
 Chapter 1 defined the words the whole manual uses. These four belong to this chapter alone, and
-they're defined here rather than there because you won't need them again.
+they are defined here rather than there because you will not need them again.
 
 **Noise.** Price movement that carries no information. A market going nowhere still moves, because
-buyers and sellers keep meeting at slightly different prices. Noise is that movement. It isn't
-small, it isn't random in any useful sense, and it doesn't care where you put your stop.
+buyers and sellers keep meeting at slightly different prices. Noise is that movement. It is not
+small, it is not random in any useful sense, and it does not care where you put your stop.
 
 **A bar, and its range.** A bar is all the trading inside one slice of time, usually drawn as a
 candle. Its **range** is the distance from the highest price in that slice to the lowest. A
@@ -51,18 +51,18 @@ half hour has about half the time.
 is the value that nine measurements in ten fall below. When this manual says p90 it means the 90th
 percentile, and when it says p95 it means the 95th.
 
-Both appear because they answer different questions. The median tells you what's ordinary. The
-percentiles tell you what's possible. A rule built only on the median is a rule that's wrong about
+Both appear because they answer different questions. The median tells you what is ordinary. The
+percentiles tell you what is possible. A rule built only on the median is a rule that is wrong about
 half the time, which section 4.4 makes concrete.
 
 ---
 
 ## 4.2 A stop is a statement about the market, not about your account
 
-Picture the moment. You've got the level, you've got the direction, and you're working out where the
-stop goes. There are two sentences you can say to yourself here, and they sound almost the same. The
-first one is the mistake this chapter exists to prevent, and it's so common that most traders don't
-recognise it as a mistake at all.
+There are two sentences you can say to yourself when you place a stop, and they sound almost the
+same. You have the level, you have the direction, and you are working out where the stop goes. The
+first one is the mistake this chapter exists to prevent, and it is so common that most traders do
+not recognise it as a mistake at all.
 
 > **Wrong:** "I can afford to lose this much, so my stop goes there."
 >
@@ -71,8 +71,7 @@ recognise it as a mistake at all.
 
 The first one lets your account balance decide where the market's noise ends, and your account
 balance knows nothing about that. The second lets the market decide the distance and your account
-decide the size. **They give different answers, and only the second one survives the market
-changing.**
+decide the size. They give different answers, and only the second one survives the market changing.
 
 So a stop has a floor, and the floor is a property of the product and the month rather than of you.
 Put the stop below that floor and you aren't taking a small risk. You're paying to find out which
@@ -88,14 +87,14 @@ products this manual covers, over a matched window of about eight weeks. **Regul
 means the main session, when the exchange is busy, rather than the thin overnight one.
 
 The actual distances live in chapter B1 (The vehicles you trade), in the units of each instrument.
-They aren't in Part A, for the same reason nothing else in Part A carries a firm number: a distance
+They are not in Part A, for the same reason nothing else in Part A carries a firm number: a distance
 in points belongs to one product on one type of account, and Part A has to survive you changing
 both. What Part A keeps is everything about the floor that stays true whatever you trade.
 
-**Every measured floor is known to about plus or minus fifteen percent.** That band isn't a
-disclaimer attached to the measurement; it's part of the measurement. The sample behind it is
-roughly thirty trading days, and thirty trading days can't support a precise answer. An earlier
-version of this work printed four significant figures and was wrong to.
+Every measured floor is known to about plus or minus fifteen percent. That band is not a disclaimer
+attached to the measurement; it is part of the measurement. The sample behind it is roughly thirty
+trading days, and thirty trading days cannot support a precise answer. An earlier version of this
+work printed four significant figures and was wrong to.
 
 So carry the band into your arithmetic. When a decision is close, treat the floor as the wider end
 of its range rather than as its middle. The cost of doing that is a slightly smaller position. The
@@ -104,9 +103,9 @@ cost of skipping it is a stop inside the noise.
 **Read the floor at the timeframe your trade lives on.** The trader manual states the general rule:
 describe a phenomenon at the timeframe where it happens, and decide at the timeframe where the trade
 happens. Trades of the kind this manual serves run from about half an hour to several hours, so the
-30-minute measurement is yours. **A stop taken from a five-minute measurement is about two and a
-half times too tight even for a 30-minute trade, and closer to five times too tight for one that
-runs a couple of hours.** Section 4.5 shows where both multiples come from.
+30-minute measurement is yours. A stop taken from a five-minute measurement is about two and a half
+times too tight even for a 30-minute trade, and closer to five times too tight for one that runs a
+couple of hours. Section 4.5 shows where both multiples come from.
 
 ---
 
@@ -115,24 +114,23 @@ runs a couple of hours.** Section 4.5 shows where both multiples come from.
 This is the part of the chapter that costs money if you skip it.
 
 The research measured gold's median 30-minute range month by month across five consecutive months.
-**Between its widest month and its narrowest, the floor moved by a factor of about two and a half.**
-It didn't drift there. It fell steeply and then settled.
+Between its widest month and its narrowest, the floor moved by a factor of about two and a half. It
+did not drift there. It fell steeply and then settled.
 
 So a stop of a fixed distance is a different trade every month while looking like the same one. Take
 a distance that suited the middle of that run and carry it through. In the widest month it was under
 half of a typical bar, which is not a stop at all. In the narrowest month the same distance was more
-than a whole typical bar, which is a wide stop. **The trader did nothing. The trade changed
-underneath him.**
+than a whole typical bar, which is a wide stop. You did nothing. The trade changed underneath you.
 
 The consequence for your size is direct and it's large. Hold R fixed and size from the current floor
 in each of those two months. The narrow month permits about two and a half times the position of the
 wide one, for exactly the same money at risk.
 
-**That's not the rule failing. That's the rule working.** The market moved and the size followed it.
+That's not the rule failing. That's the rule working. The market moved and the size followed it.
 A fixed distance would have held the size still while the market changed, which is the same thing as
 changing your risk without deciding to.
 
-The two index products are steadier than gold, and they're not constant either. Nobody measured a
+The two index products are steadier than gold, and they are not constant either. Nobody measured a
 monthly series for them as long as gold's, so this manual states the direction for the indices and
 the size only for gold. Treat that as a gap rather than as reassurance, and re-measure your own
 product rather than borrowing gold's factor.
@@ -141,10 +139,10 @@ product rather than borrowing gold's factor.
 
 ## 4.5 Converting a floor between timeframes
 
-Sometimes you'll have a floor for one timeframe and need it for another. There's an arithmetic
+Sometimes you'll have a floor for one timeframe and need it for another. There is an arithmetic
 shortcut, and the measurement confirms it closely.
 
-**Range grows with the square root of time.** Four times the time gives about twice the range, not
+Range grows with the square root of time. Four times the time gives about twice the range, not
 four times it. So to convert a floor from one timeframe to another, multiply by the square root of
 the ratio between them. A 30-minute floor is about 1.41 times a 15-minute floor, because the square
 root of two is about 1.414.
@@ -156,12 +154,12 @@ The measurement agrees, on all three products.
 | five minutes to fifteen | 1.73 | 1.76 | 1.80 | 1.74 |
 | fifteen minutes to thirty | 1.41 | 1.41 | 1.40 | 1.34 |
 
-The one figure that sits noticeably below theory is the Nasdaq index on the second step, and it's
+The one figure that sits noticeably below theory is the Nasdaq index on the second step, and it is
 one of the two products with the smaller samples. So treat it as sampling rather than as a property
 of that market until somebody measures it again.
 
 **Use this to check a number, never to invent one.** A converted floor is an estimate of a
-measurement you didn't take. When the converted answer and a measured answer disagree, the measured
+measurement you did not take. When the converted answer and a measured answer disagree, the measured
 one wins.
 
 This is also where the "two and a half times too tight" figure in section 4.3 comes from. Going from
@@ -172,42 +170,42 @@ is about 4.9. Even converting only as far as thirty minutes, the multiple is abo
 
 ## 4.6 How far outside the floor, and the measured cost of going tighter
 
-**The median is not a floor.** That needs saying plainly, because the word floor invites you to
-think of it as a hard bottom. A stop at the median 30-minute range is exceeded by an ordinary bar
-about half the time. That's what a median is.
+The median is not a floor. That needs saying plainly, because the word floor invites you to think
+of it as a hard bottom. A stop at the median 30-minute range is exceeded by an ordinary bar about
+half the time. That's what a median is.
 
 So where above the floor should the stop go? At the median, at the 75th percentile, at the 90th?
-**Nobody measured the best answer, and this manual won't invent one.** The choice multiplies
-straight into your position size, so it matters, and it's a decision you make rather than a fact you
-look up. What this manual hands you is the floor and the measured cost of going under it.
+Nobody measured the best answer, and this manual will not invent one. The choice multiplies straight
+into your position size, so it matters, and it is a decision you make rather than a fact you look
+up. What this manual hands you is the floor and the measured cost of going under it.
 
 **The cost of going tighter was measured, and it lands on the trades you were going to win.**
 
 On trades that reached their target, price first went against the trader by a median of about a
-quarter to about 0.28 of the stop distance. **The p90 runs from 0.718 to 0.742 across the three
-products and the p95 from 0.852 to 0.874.** Gold's worst winner reached 0.991, which is a trade that
+quarter to about 0.28 of the stop distance. The p90 runs from 0.718 to 0.742 across the three
+products and the p95 from 0.852 to 0.874. Gold's worst winner reached 0.991, which is a trade that
 came within a hundredth of its stop and then went on to win.
 
 Those figures hold across all three products, and the samples are about 630 winning trades on gold,
 170 on the S&P index and 180 on the Nasdaq index. They have a built-in ceiling of 1.0, because a
-trade that touched its stop isn't a winner. The ceiling is arithmetic. The shape of the distribution
-below it is the finding.
+trade that touched its stop is not a winner. The ceiling is arithmetic. The shape of the
+distribution below it is the finding.
 
 Now read the consequence. Tighten your stop to three quarters of your normal distance, and you sit
 just above the p90. **About one winning trade in ten becomes a losing trade.** You don't lose a
 little on those trades. You convert a full win into a full loss, and the swing is your payoff plus
 one R on every one of them.
 
-There's one thing that follows straight from this section and sits outside what the research
+There is one thing that follows straight from this section and sits outside what the research
 covers. Every excursion figure in this manual was measured against trades whose stop sat at the
 measured 30-minute floor. **Nobody measured how the distribution changes when the stop is wider than
 that.** The direction is probably in your favour, because a wider stop makes the same amount of
 overshoot a smaller fraction of it. Probably is not measured, and chapter 5 (What the account
 actually watches) repeats the warning where it costs the most.
 
-**The practical rule is an order of operations rather than a formula.** Place the stop where the
-trade is wrong. Then check that the measured floor fits inside it. If the stop has to go inside the
-floor for the trade to make sense, **you don't have a trade.**
+The practical rule is an order of operations rather than a formula. Place the stop where the trade
+is wrong. Then check that the measured floor fits inside it. If the stop has to go inside the floor
+for the trade to make sense, **you don't have a trade.**
 
 ---
 
@@ -226,15 +224,15 @@ reason isn't immediate. The stop came from the market. The size came from your a
 stop to fix the size makes the market's number depend on your account balance, and your account
 balance is not an input to how far gold moves in half an hour.
 
-**There is one honest alternative and it isn't a loophole.** Trade a smaller version of the same
+There is one honest alternative and it is not a loophole. Trade a smaller version of the same
 instrument, where one exists. Chapter B1 lists them. That changes what one unit represents without
-touching either the stop or R, which is the only lever in the chain that's genuinely yours to pull.
+touching either the stop or R, which is the only lever in the chain that is genuinely yours to pull.
 
 ---
 
 ## 4.8 Three things to do with this chapter
 
-These are steps rather than argument, so they're written as steps.
+These are steps rather than argument, so they are written as steps.
 
 1. **Measure the floor for your product every month.** Gold moved by a factor of two and a half in
    five months. A floor from last quarter is not a floor.
@@ -249,9 +247,9 @@ These are steps rather than argument, so they're written as steps.
 **Measured, and re-runnable:** the noise floors behind section 4.3, gold's monthly series in section
 4.4, and the square-root multiples in section 4.5. All three come from the trader manual's own
 measurement programme, on front-month data, and all three are recorded there with their samples and
-their bands. **The floors and the multiples are measured over one matched window of about eight
-weeks. The monthly series in section 4.4 is not**, because a series that shows drift has to run
-across months rather than inside one window.
+their bands. The floors and the multiples are measured over one matched window of about eight weeks.
+The monthly series in section 4.4 is not, because a series that shows drift has to run across months
+rather than inside one window.
 
 **Measured here, on this manual's own data:** the adverse-excursion figures in section 4.6. About
 630 winning gold trades, 170 on the S&P index and 180 on the Nasdaq index. The short side reproduces
@@ -261,13 +259,13 @@ fell heavily and a short-side result that agreed too well would have been suspic
 **Arithmetic:** the fixed-distance comparison in section 4.4 and the size consequence beside it.
 They combine the measured monthly floors with a fixed money risk and nothing else.
 
-**Not measured, and it matters:** **the right percentile for the stop.** This manual gives you a
-floor and the measured cost of going under it. The best distance above it needs a forward test
+**Not measured, and it matters:** the right percentile for the stop. This manual gives you a floor
+and the measured cost of going under it. The best distance above it needs a forward test
 nobody has run, and section 4.6 says so rather than filling the gap with a number that would look
 measured.
 
-**Not measured, and it also matters:** **the overnight floor.** Every figure in this chapter is
-regular trading hours. There is evidence that the two index products run at roughly half their
+**Not measured, and it also matters:** the overnight floor. Every figure in this chapter is regular
+trading hours. There is evidence that the two index products run at roughly half their
 regular-hours range overnight while gold barely changes, and there is a second measurement that
 disagrees with it. Nobody settled the disagreement. **If you hold a position overnight, or trade a
 contract for difference that runs nearly around the clock, this chapter does not cover you.**
