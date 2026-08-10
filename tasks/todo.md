@@ -687,21 +687,35 @@ armed and unarmed alike. After the fix all five read 0.00.
 **Anti-tautology arm.** The probe also asserts the CONTROL still shows the 2.25px offset. Without it,
 "centred under both renders" would pass while measuring nothing.
 **⚠️ The blanket "unmoved" check FAILED first, and the reason is the fix working.** All 11 text
-buttons shifted up 0.64px with dw=dh=0. The icon buttons were **4.5px taller than they needed to be**
-(20.50 → 16.00): a 12px SVG on a text baseline overflows its line box downward. So the icon groups,
-not the text ones, had been setting the toolbar's height. Centring them let the bar shrink
-39.50 → 38.22 and every child re-centred by exactly half of that. The check is now three assertions
-that say so precisely: text buttons do not resize, do not move inside their own group, and their one
-residual movement equals the bar re-centring **and nothing else**. That last arm is what stops this
-from being a licence for arbitrary drift.
-**⚠️ Finding, NOT fixed, nobody asked for it.** `.seg` groups were never the same height and this
-flips which is taller: icon groups 24.50 → 20.00 against text groups unchanged at 22.50, so the
-mismatch goes from 2.00px (icon taller) to 2.50px (icon shorter). Making every segmented control one
-height is a design decision about a P0 component and a separate item; it would be a `min-height` on
-`.seg button`. Reversible either way, and the probe would measure it.
+buttons shifted up 0.64px with dw=dh=0. The icon buttons were **4.5px taller than they needed to be**:
+a 12px SVG on a text baseline overflows its line box downward. So the icon groups, not the text ones,
+had been setting the toolbar's height. Centring them let the bar shrink 39.50 → 38.22 and every child
+re-centred by exactly half of that. The check is now three assertions that say so precisely: text
+buttons do not resize, do not move inside their own group, and their one residual movement equals the
+bar re-centring **and nothing else**. That last arm is what stops this from being a licence for
+arbitrary drift.
+**Second fix, on the operator's instruction, after this was first reported as a finding left open.**
+Centring alone did not make the mismatch go away, it flipped which side of it we were on: `.seg` groups
+were never the same height, and icon groups went from 2.00px taller than text groups to 2.50px shorter
+(24.50 → 20.00 against text unchanged at 22.50). Trading one mismatch for another is not a fix, so
+`.seg button::before{content:"\200b";width:0}` now gives every button a zero-width strut. A flex item
+carrying a zero-width space is exactly one text line box tall, so an icon button is the same height as
+a text button **because it inherits the same font**, not because a measured pixel value was pinned. A
+`min-height:18.5px` would have read the same today and silently decoupled the first time the font or
+`font-size` above it changed. Width 0 keeps it out of the horizontal layout.
+Measured after both fixes: **every `.seg` button is 18.50 and every `.seg` group is 22.50**, one value
+each, icon and text alike (icon buttons 20.50 → 18.50, icon groups 24.50 → 22.50). Those two are now
+their own probe assertions, so a future change that re-introduces the mismatch fails rather than being
+noticed on screen. The bar still reads 39.50 → 38.22 because the control render is the pre-U2 baseline,
+which is the intended comparison.
+**Mutation on the two new assertions.** `content:"\200b"` → `content:none` (no pseudo-element, so
+exactly the pre-strut state). Both new assertions fail and report the old numbers back
+(`heights seen: 18.50, 16.00` and `22.50, 20.00`); the other seven stay green. That is the result to
+want: the seven pin centring, the two pin height uniformity, and neither set covers for the other.
+Reverted, re-run green.
 **Review:** `opus-phase-reviewer`. **Deploy:** frontend build.
 **Gate.** `122 files, 1293 passed`; eslint unchanged at its 16 pre-existing errors; `headless:u2`
-green on all six assertions.
+green on all nine assertions.
 
 #### U3. The strip LIVE dot · S plus one browser confirmation
 

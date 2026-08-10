@@ -6,6 +6,13 @@
    operator sees it only on selection. `justify-content` replaces the UA `text-align:center`
    that flex would otherwise stop applying, so the all-text controls do not move. */
 .seg button{flex:1;display:flex;align-items:center;justify-content:center;padding:3px 8px;font-size:0.65625rem;border-radius:3px;color:var(--ink-mid);white-space:nowrap;font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+/* Zero-width strut, so an icon-labelled button is the same height as a text-labelled one and
+   every segmented control in a toolbar lines up. Centring alone made icon buttons SHORTER than
+   text buttons (20.50 -> 16.00 measured), which only traded one mismatch for another. A flex
+   item carrying a zero-width space is exactly one text line box tall, so this tracks the font
+   rather than pinning a measured pixel height that would silently decouple if the font or
+   font-size above ever changed. Width 0 keeps it out of the horizontal layout. */
+.seg button::before{content:"\200b";width:0}
 .seg button[aria-pressed="true"]{background:var(--bg1);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .seg button:hover:not(:disabled){color:var(--ink)}
 .seg button:disabled{opacity:.4;cursor:not-allowed}

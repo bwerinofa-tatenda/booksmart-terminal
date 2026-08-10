@@ -243,7 +243,16 @@ try {
     unexplained.length === 0,
   );
 
-  // 3. Anti-tautology: the control must actually reproduce the defect.
+  // 3. Icon-labelled and text-labelled buttons must be the SAME height, so every segmented
+  // control in a toolbar lines up. Centring on its own made the icon buttons shorter than the
+  // text ones, which only swapped one mismatch for another; the strut in `Seg.css` is what
+  // closes it. Asserted over every button and every group on the page, not just the pair.
+  const btnHeights = [...new Set(actual.filter((r) => r.kind !== 'group' && r.kind !== 'bar').map((r) => r.h.toFixed(2)))];
+  const groupHeights = [...new Set(actual.filter((r) => r.kind === 'group').map((r) => r.h.toFixed(2)))];
+  check(`every .seg button is the same height, icon or text (heights seen: ${btnHeights.join(', ')})`, btnHeights.length === 1);
+  check(`every .seg group is the same height (heights seen: ${groupHeights.join(', ')})`, groupHeights.length === 1);
+
+  // 4. Anti-tautology: the control must actually reproduce the defect.
   const worstControl = Math.max(...icons.map((r) => Math.abs(byKey.get(r.key)?.dy ?? 0)));
   check(
     `the control render DOES show the offset (worst |dy| = ${worstControl.toFixed(2)}px > ${DEFECT_PX}px), so assertion 1 is not vacuous`,
