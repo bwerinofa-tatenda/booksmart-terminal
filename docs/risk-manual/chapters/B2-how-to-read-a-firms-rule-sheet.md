@@ -1,10 +1,10 @@
 # Chapter B2. How to read a firm's rule sheet
 
-> *The term "risk," as loosely used in everyday speech and in economic discussion, really covers two
-> things which, functionally at least, in their causal relations to the phenomena of economic
-> organization, are categorically different.*
+> *What difference would it practically make to any one if this notion rather than that notion were
+> true? If no practical difference whatever can be traced, then the alternatives mean practically
+> the same thing, and all dispute is idle.*
 >
-> Frank H. Knight, *Risk, Uncertainty and Profit* (1921)
+> William James, *Pragmatism: A New Name for Some Old Ways of Thinking*
 
 Part A was written so that a change of firm changes one chapter and not the method, and that only
 holds if you can tell which facts about a firm are load-bearing. Answer one of them wrongly and the

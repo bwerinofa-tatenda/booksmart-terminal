@@ -1,7 +1,7 @@
 # Chapter 14. Operational risk
 
-> *The odd term normal accident is meant to signal that, given the system characteristics, multiple
-> and unexpected interactions of failures are inevitable.*
+> *The odd term* normal accident *is meant to signal that, given the system characteristics,
+> multiple and unexpected interactions of failures are inevitable.*
 >
 > Charles Perrow, *Normal Accidents: Living with High-Risk Technologies* (1984)
 

@@ -1,8 +1,8 @@
 # Chapter B3. Alpha Capital Pro 6%
 
-> *Beliefs are hypotheses to be tested, not treasures to be guarded.*
+> *The purpose of computing is insight, not numbers.*
 >
-> Philip E. Tetlock and Dan Gardner, *Superforecasting: The Art and Science of Prediction* (2015)
+> Richard W. Hamming, *Numerical Methods for Scientists and Engineers* (1962)
 
 Part A left every rule as a fraction of a limit, and a fraction is not a sum of money until you know
 what the limit is worth. Until that conversion is made the rule cannot produce a position size; once

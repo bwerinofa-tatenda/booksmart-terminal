@@ -3,7 +3,7 @@
 > *There is no true value of any characteristic, state, or condition that is defined in terms of
 > measurement or observation.*
 >
-> W. Edwards Deming, *Out of the Crisis* (1986)
+> W. Edwards Deming, *The New Economics for Industry, Government, Education*
 
 Part A never names a lot size, so the number that turns its fractions into an order comes from the
 contract and not from the market. Where that number isn't standardised, reading it wrong leaves you
