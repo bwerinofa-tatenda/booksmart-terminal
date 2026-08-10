@@ -59,15 +59,37 @@ Written once so it is not restated eleven times. An item is not complete until a
 
 Documentation only. Do it while the .NET prerequisite is being settled.
 
-- [ ] Correct `AGENTS.md:153`: migration 0020 gave `market_briefs` and `system_metrics` an
+- [x] Correct `AGENTS.md:153`: migration 0020 gave `market_briefs` and `system_metrics` an
       `instrument` column. Only `HedgingPressureModel.symbol` still stands.
-- [ ] Correct "No bridge healthcheck": `docker-compose.yml:180-186` defines one on
+
+      Confirmed against `alembic/versions/0020_instrument_keying_news_retention.py`: `market_briefs`
+      and `brief_failures` gain the column at `:73-79`, and `system_metrics` gains it at `:85` plus a
+      primary key of `(time, component, metric_name, instrument)` at `:89-92`. The surviving claim is
+      confirmed at `core/models.py:204`. The corrected line names what was fixed and by which
+      migration, so the next agent to read a stale copy of this claim can date it.
+- [x] Correct "No bridge healthcheck": `docker-compose.yml:180-186` defines one on
       `/tmp/bridge-health`. Keep the surviving half, that the dependents still use
       `condition: service_started`, so "process up" is still not "ready".
-- [ ] Repoint the STOP condition off `feeds/rithmic/mbo_handler.py` and onto
+
+      Both halves verified. The healthcheck is a liveness probe on the status loop's mtime
+      (`:183`), so it catches a wedged loop and says nothing about the Rithmic connection. All three
+      product services still declare the bridge `condition: service_started` (`:49`, `:86`, `:123`),
+      so nothing waits on the healthcheck at all. The line now says "healthy" ≠ "ready" as well.
+- [x] Repoint the STOP condition off `feeds/rithmic/mbo_handler.py` and onto
       `services/rithmic-bridge/src/Proto/` plus `MessageRouter.cs`.
-- [ ] Mention the now-orphaned `mbo_handler.py` to the operator. **Do not delete it**: pre-existing
+
+      Exact path is `services/rithmic-bridge/src/Rithmic/MessageRouter.cs`, alongside 34 `.proto`
+      files under `src/Proto/`. The condition now also states that Python parses no Rithmic protobuf,
+      which is the reason the old target was wrong rather than merely out of date.
+- [x] Mention the now-orphaned `mbo_handler.py` to the operator. **Do not delete it**: pre-existing
       dead code that is not mine.
+
+      ⚠️ **"Orphaned" is too strong, and the success criterion is what hides it.**
+      `grep "MBOHandler(" src/` is empty because nothing in production *constructs* one, but
+      `src/booksmart/feeds/rithmic/__init__.py:3` still exports it and
+      `tests/feeds/rithmic/test_handlers.py` still constructs and exercises it (`:629`, `:684`).
+      So it is unreachable from the running system while remaining a tested, exported part of the
+      package's public surface. Deleting it would take live tests with it. Raised, not touched.
 
 **Success criterion (check).** `grep -rn "MBOHandler(" src/` returns nothing **and** no STOP condition
 in `AGENTS.md` names that file. Every remaining claim on `AGENTS.md:153` is confirmed against

@@ -131,7 +131,7 @@ two differ, this file wins. The STOP conditions outrank both.
 
 **The C# `rithmic-bridge` sidecar is the only path to Rithmic.** Python never opens a Rithmic connection. It subscribes to NATS subjects (`rithmic.{trade,bbo,mbp,mbo}.{symbol}.{exchange}`, plus `rithmic.options.bbo.{symbol}.{exchange}`, plus `rithmic.front_month.{symbol}.{exchange}`). The bridge handles WSS/Protobuf and accepts commands on `rithmic.command` (`subscribe`, `unsubscribe`, `roll`, `subscribe_options`, `unsubscribe_options`, `list_options`, `get_front_month`). **Do not add a Python Rithmic client.**
 
-**No bridge healthcheck.** `docker-compose.yml` uses `condition: service_started` for `rithmic-bridge`. To verify the bridge is actually connected to Rithmic, subscribe to `rithmic.status` and wait for `connected=true`. "Process up" ≠ "ready".
+**The bridge healthcheck does not mean the bridge is ready.** There is one (`docker-compose.yml:180-186`): the status loop touches `/tmp/bridge-health` every 5s and the probe fails if that mtime goes stale, so it catches a wedged loop. It does not test the Rithmic connection, and nothing waits on it either way, because all three product services still declare `rithmic-bridge` with `condition: service_started` (`:49`, `:86`, `:123`). To verify the bridge is actually connected to Rithmic, subscribe to `rithmic.status` and wait for `connected=true`. "Process up" ≠ "ready", and here "healthy" ≠ "ready" too.
 
 **Two options paths.**
 - `OPTIONS_PROVIDER=rithmic` - real-time via bridge, monthly `OG` products only, greeks computed client-side. Config is split across `OptionsConfig` (`OPTIONS_PROVIDER`, `OPTIONS_RITHMIC_UNDERLYING`) and `RithmicOptionsConfig` (`RITHMIC_*`).
@@ -150,7 +150,7 @@ two differ, this file wins. The STOP conditions outrank both.
 - `D:/booksmart-data/pgdata` - Postgres/Timescale data volume
 - `D:/booksmart-data/runtime_triggers/brief_now.txt` - file-based manual brief trigger (runtime polls every 2s, deletes after firing)
 
-**DB schema limitations to leave alone.** `market_briefs` has no `instrument` column. `system_metrics` is not product-keyed. `HedgingPressureModel` uses `symbol` instead of `instrument`. These are known and intentionally unfixed. Do not touch them in unrelated work.
+**DB schema limitation to leave alone.** `HedgingPressureModel` uses `symbol` instead of `instrument` (`core/models.py:204`). Known and intentionally unfixed. Do not touch it in unrelated work. The two claims that used to sit here, that `market_briefs` has no `instrument` column and that `system_metrics` is not product-keyed, were both fixed by migration 0020: `market_briefs` and `brief_failures` gained the column, and `system_metrics` gained it plus a primary key of `(time, component, metric_name, instrument)`.
 
 **Silent env var:** `RITHMIC_ROOT_SYMBOL` is read by `ActiveInstrumentProvider.from_env()` but is absent from `.env.example`. Do not assume `.env.example` is exhaustive. Grep before you add a new env var.
 
@@ -229,7 +229,9 @@ Set-Content -Path "D:\booksmart-data\runtime_triggers\brief_now.txt" -Value "smo
 
 Pause and ask if any of these fire:
 
-- A Rithmic protobuf shape has changed and `feeds/rithmic/mbo_handler.py` is misaligned.
+- A Rithmic protobuf shape has changed and the bridge is misaligned with it. The shapes live in
+  `services/rithmic-bridge/src/Proto/` and are dispatched by
+  `services/rithmic-bridge/src/Rithmic/MessageRouter.cs`. Python parses no Rithmic protobuf.
 - A test was already failing before your changes started.
 - You are about to delete substantial implemented logic that was not yours.
 - You are about to add a Rithmic connection path in Python (always use the bridge).
