@@ -1562,8 +1562,42 @@ read, so any test that proves the fix by exercising the repository is testing th
 
 **Steps.**
 
-- [ ] Step 0: this spec
-- [ ] Step 1: the measurement above, both numbers reported, prediction stated first
+- [x] Step 0: this spec
+- [x] Step 1: **MEASURED 2026-08-10T03:40Z. The disagreement is real and live; my stated mechanism
+      was wrong.** Run through the production `geometry.atr_from_minute_bars` with the production
+      constants (`period=14`, `bucket=15m`, `min_bucket_bars=12`), evaluated at one instant:
+
+      | product | total | live | history | ATR (all) | ATR (live only) |
+      |---|---|---|---|---|---|
+      | ESU6 | 331 | 331 | 0 | 4.23 | 4.23 |
+      | GCZ6 | 330 | 330 | 0 | 8.95 | 8.95 |
+      | NQU6 | 333 | 138 | 195 | **41.77** | **None** |
+
+      **Confirmed:** the two views disagree materially, and NQ is in that state in production right
+      now. One view supplies a live stop input; the other refuses to.
+
+      **Confirmed, and it revises the fix:** the mechanism is **sufficiency, not value shift**. ES
+      and GC are pure `live` at ~330 bars and compute identically both ways, which is the control.
+      NQ's live-only series returns `None` because it holds **138** bars, short of the
+      `period + 1` buckets the function requires. The healed bars do not distort the number; they
+      push the series over the qualification threshold so a number exists at all.
+
+      **Refuted, and it was my prediction:** I predicted the pooled number would be *deflated* by
+      quiet maintenance bars. It is not. This window (22:01 to 03:33) contains no CME break at all,
+      and NQ's history bars carry a **larger** mean range than its live bars (11.26 vs 7.64,
+      medians 10.00 vs 6.50). If anything the pooled ATR is inflated relative to current tape, which
+      for a stop is the more dangerous direction, not the safer one.
+
+      **Not established, and must not be reported as if it were:** whether that range gap is
+      provenance or time of day. The history block is 22:01 to 01:16 and the live block is 01:17 to
+      03:33, so the grouping variable is also a clock variable. Splitting these groups any further
+      by their own outcome would manufacture the answer.
+
+      **Operational consequence to settle before implementing.** If half A/B filter healed bars out
+      of the ATR's series, NQ stops having an ATR at all in this exact situation. Per the item that
+      is the *correct* behaviour, but it is still a live behaviour change: the ATR is the last of
+      three stop sources, so slots that currently get a stop from it would get none. Whether that
+      means "no signal" needs checking before shipping, not after.
 - [ ] Step 2: bring half B's three shapes to the operator with a recommendation. Do not pick one
       autonomously; it moves live stops
 - [ ] Step 3: red-first for half A, resolved through the real repository, one arm per read method
