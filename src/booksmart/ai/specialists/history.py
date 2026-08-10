@@ -25,6 +25,7 @@ import logging
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
+from typing import Collection
 
 from sqlalchemy import select
 
@@ -39,9 +40,17 @@ from ...core.models import (
     UOAEventModel,
 )
 from ...feeds.bars.repository import MinuteBarModel
+from ...feeds.bars.series import SOURCE_HISTORY, SOURCE_LIVE
 from ...products import get_active_product
 
 logger = logging.getLogger(__name__)
+
+# Both tapes (#153). This window spans ``k`` prior sessions, and a session the
+# live feed missed exists in ``minute_bars`` only as replayed history, so a
+# live-only read here would not adjust a number, it would empty whole prior
+# sessions out of the block. Unlike the ATR, nothing here reaches a stop: the
+# block describes what already happened.
+_HISTORY_TAPES = (SOURCE_LIVE, SOURCE_HISTORY)
 
 # Hard cap on rendered lines per block (module const per plan §8.2).
 _HISTORY_LINE_BUDGET = 12
@@ -190,9 +199,26 @@ class SpecialistHistoryProvider:
         )
 
     async def _fetch_minute_bars(
-        self, db, instrument: str, start: datetime, end: datetime
+        self,
+        db,
+        instrument: str,
+        start: datetime,
+        end: datetime,
+        *,
+        sources: Collection[str],
     ) -> list[tuple[datetime, float, float, float]]:
-        """(ts, high, low, close) minute bars for ``instrument`` in [start, end]."""
+        """(ts, high, low, close) minute bars for ``instrument`` in [start, end].
+
+        ``sources`` names the tape and is required with no default, matching the
+        six reads on :class:`~booksmart.feeds.bars.repository.BarRepository`.
+        ``minute_bars`` pools the live tape and replayed history, the right tape
+        differs per consumer, and a default would put every future call site on
+        one blanket policy that nobody chose.
+        """
+        if not sources:
+            raise ValueError(
+                "sources must name at least one tape; pass SOURCE_LIVE and/or SOURCE_HISTORY"
+            )
         rows = (
             await db.execute(
                 select(
@@ -205,6 +231,7 @@ class SpecialistHistoryProvider:
                     MinuteBarModel.instrument == instrument,
                     MinuteBarModel.timestamp >= start,
                     MinuteBarModel.timestamp <= end,
+                    MinuteBarModel.source.in_(tuple(sources)),
                 )
                 .order_by(MinuteBarModel.timestamp)
                 .limit(_BAR_LIMIT)
@@ -250,7 +277,11 @@ class SpecialistHistoryProvider:
         events = await self._band_flow_events(db, ctx.instrument, lo, hi, prior_start, today_end)
         # One minute-bar fetch spanning prior..today (+15min for sweep follow-through).
         bars = await self._fetch_minute_bars(
-            db, ctx.instrument, prior_start, today_end + timedelta(minutes=15)
+            db,
+            ctx.instrument,
+            prior_start,
+            today_end + timedelta(minutes=15),
+            sources=_HISTORY_TAPES,
         )
 
         lines: list[str] = []

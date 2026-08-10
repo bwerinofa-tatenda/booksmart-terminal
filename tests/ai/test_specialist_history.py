@@ -38,6 +38,7 @@ from booksmart.core.models import (
     UOAEventModel,
 )
 from booksmart.feeds.bars.repository import MinuteBarModel
+from booksmart.feeds.bars.series import SOURCE_HISTORY, SOURCE_LIVE
 
 _UTC = timezone.utc
 _INSTR = "GCM6"
@@ -481,3 +482,84 @@ def test_flag_off_prompt_has_no_history_block(history_db):
     user = asyncio.run(_run())
     assert user is not None
     assert "<historical_context" not in user
+
+
+# ── #153: the specialist history fetch states its tape ──────────────────────
+#
+# `minute_bars` pools the live tape and replayed history under one `source`
+# column. This is the seventh read of that table, alongside the six on
+# `BarRepository`, and the sprint spec names it explicitly.
+
+
+def test_specialist_history_fetch_requires_a_tape(history_db):
+    """The fetch must be told which tape it reads; there is no default.
+
+    The control runs first and from the same arguments, so the ``TypeError``
+    can only be about the missing keyword and not about the rest of the call.
+    """
+
+    async def _run():
+        provider = _provider()
+        start, end = _utc(2026, 6, 18, 0, 0), _utc(2026, 6, 20, 0, 0)
+        async with get_bd_session() as db:
+            assert (
+                await provider._fetch_minute_bars(
+                    db, _INSTR, start, end, sources=(SOURCE_LIVE, SOURCE_HISTORY)
+                )
+                == []
+            )
+            with pytest.raises(TypeError):
+                await provider._fetch_minute_bars(db, _INSTR, start, end)
+            # ``sources=()`` satisfies the argument while asking for no tape at
+            # all. It would return nothing forever, which reads exactly like a
+            # window with no data and would be diagnosed as one.
+            with pytest.raises(ValueError):
+                await provider._fetch_minute_bars(db, _INSTR, start, end, sources=())
+
+    asyncio.run(_run())
+
+
+def test_specialist_history_reads_replayed_sessions_too(history_db):
+    """A prior session present only as replayed history must still be read.
+
+    This one is a characterisation test, not a red-first one: the behaviour is
+    deliberately unchanged, and what the change adds is that the choice is now
+    stated. It is worth keeping because the choice is not obvious. The window
+    spans ``k`` prior sessions, and a session the live feed missed exists in
+    ``minute_bars`` only as replayed history, so a live-only filter here would
+    silently empty out whole prior sessions rather than adjust a number.
+
+    Same seed as ``test_liquidity_block_aggregates`` with one variable moved:
+    the 6/18 rejection bar is tagged ``history``. The PRIOR line must be
+    identical. Under a live-only filter its mean rejection collapses.
+    """
+
+    async def _run():
+        await _seed(
+            AbsorptionEventModel(
+                instrument=_INSTR, timestamp=_utc(2026, 6, 19, 14, 0),
+                price_level=2350.0, volume=100, side="BUY",
+                time_window_ms=1000, detection_method="RATIO",
+            ),
+            AbsorptionEventModel(
+                instrument=_INSTR, timestamp=_utc(2026, 6, 18, 14, 0),
+                price_level=2350.0, volume=100, side="BUY",
+                time_window_ms=1000, detection_method="RATIO",
+            ),
+        )
+        await _seed(
+            MinuteBarModel(timestamp=_utc(2026, 6, 19, 14, 3), instrument=_INSTR,
+                           exchange="COMEX", open=2350, high=2357, low=2350,
+                           close=2356, volume=10, bid_volume=5, ask_volume=5,
+                           num_trades=3, source=SOURCE_LIVE),
+            # The one variable: this prior session was healed by replay.
+            MinuteBarModel(timestamp=_utc(2026, 6, 18, 14, 3), instrument=_INSTR,
+                           exchange="COMEX", open=2350, high=2358, low=2350,
+                           close=2357, volume=10, bid_volume=5, ask_volume=5,
+                           num_trades=3, source=SOURCE_HISTORY),
+        )
+        return await _provider().build_block("liquidity", _ctx())
+
+    block = asyncio.run(_run())
+    assert block is not None
+    assert "PRIOR 5 SESSIONS: this band absorbed in 1/5; mean rejection 8.0pt" in block

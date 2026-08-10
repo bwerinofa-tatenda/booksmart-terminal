@@ -241,17 +241,65 @@ is summed `trade_size` against `minute_bars.volume` over the same window.
 
 #### #153. `minute_bars` reads ignore `source` · unconditional, live stop path
 
-- [ ] **Measure first, and this may resize or close the item.** Compute the ATR difference on a real
+- [x] **Measure first, and this may resize or close the item.** Compute the ATR difference on a real
       evening window, live-only against pooled. The pollution window is 4.25 h exactly. If the
       difference is negligible the item is documentation, not code.
-- [ ] **Red test.** Seed a series across the CME maintenance break with history-sourced bars and
+
+      Measured 2026-08-10 in production, through the production functions. ESU6 331/331/0 gives
+      4.23 either way; GCZ6 330/330/0 gives 8.95 either way; NQU6 333 bars split 138 live and 195
+      healed gives 41.77 pooled and **None** live-only. So the item is code, and the mechanism is
+      **sufficiency, not value shift**: the healed bars were not moving the number, they were the
+      reason a number existed. ES and GC are the control and are unaffected.
+- [x] **Red test.** Seed a series across the CME maintenance break with history-sourced bars and
       assert the ATR is withheld, matching the live-only behaviour. Fails today.
-- [ ] Add a required `sources` argument to the six repository reads plus the specialist history fetch,
+
+      **Deliberate divergence from the scenario, not from the assertion.** The tests seed a
+      tail-gap heal rather than the maintenance break, because the measurement above found the
+      break was not how the pollution actually arrives: `feed.py` heals a gap by upserting replayed
+      bars into the live series at any hour. The assertion the spec asked for is unchanged, the ATR
+      is withheld for a live-only reader while a pooled reader gets a number.
+- [x] Add a required `sources` argument to the six repository reads plus the specialist history fetch,
       so every caller states which tape it wants. **Not a blanket filter**: the right source differs
       per consumer, and the gap detector already filters correctly.
-- [ ] Cover `feed.py:293-306`, which upserts healed history bars into the in-memory series **before**
+
+      Six repository reads shipped in the first commit. **The specialist history fetch was missed
+      there and is a separate commit**: `ai/specialists/history.py::_fetch_minute_bars` builds its
+      own SELECT and never went through `BarRepository`, so the six-read sweep did not reach it. It
+      reads **both** tapes, because its window spans `k` prior sessions and a session the live feed
+      missed exists only as replayed history, so a live-only read would empty whole sessions out of
+      the block rather than adjust a number.
+
+      The gap detector is confirmed already correct: `orchestrator.py:695-699` filters
+      `source == 'history'` in Python after reading, so it names its tape and is left alone.
+
+      **Two further `minute_bars` readers exist that the spec does not enumerate**, both building
+      their own SELECT: `ai/cross_context.py:149-176` (the ES/NQ sibling volume race and bar fetch)
+      and `websocket/history_api.py:1153` (the daily-bar fallback aggregation). Neither is touched,
+      because widening past the enumerated scope is the operator's call. **Note this means the
+      item's success criterion as literally worded, "no read path can execute without naming its
+      source", is not met by the enumerated scope either.** Recommend extending to both: the
+      cross-context one feeds prompts and the history_api one feeds the chart, so both want
+      **both** tapes, which makes it a statement-of-intent change with no behaviour change.
+- [x] Cover `feed.py:293-306`, which upserts healed history bars into the in-memory series **before**
       persisting, so the pollution reaches the ATR with no database read.
-- [ ] **Mutation.** Default the argument to "any". Every caller-specific test must fail.
+
+      Covered by `Bar.source`, which is required with no default, so the heal site and the live site
+      each had to state their tape. `MinuteBarATR` then filters the in-memory series, with no
+      database read involved.
+- [x] **Mutation.** Default the argument to "any". Every caller-specific test must fail.
+
+      14 mutations across the three surfaces. 13 killed. The one survivor is reported rather than
+      forced: dropping the `source IN (...)` predicate from the specialist fetch survives because
+      that consumer names both tapes and **production holds exactly two values**, measured
+      2026-08-10 as `history` 293,601 rows and `live` 46,335 rows, so the filtered and unfiltered
+      queries select the same rows. Killing it would mean seeding a third tape value that does not
+      exist and asserting a policy nobody has decided. It is an equivalent mutant.
+
+      That measurement also cleared a real risk in the first commit: the stored `source` column is
+      written by `upsert_many(source=...)`, not from `Bar.source`, so a third writer value would
+      have made `(SOURCE_LIVE, SOURCE_HISTORY)` silently drop rows from the chart and from
+      historical levels. There is no third value. The `"backfill"` string in `orchestrator.py:654`
+      is on `DataCoverageModel`, a different table.
 
 **Success criterion (check).** No read path can execute without naming its source, and the seeded
 break scenario withholds the ATR.
