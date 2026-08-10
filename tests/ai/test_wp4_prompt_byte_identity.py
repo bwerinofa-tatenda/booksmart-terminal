@@ -46,12 +46,22 @@ def _sha(text: str) -> str:
 # before and after), and its warmup tier said the flow vote turns on at 5
 # buckets when the runtime forces a degraded defer below 20. The other five
 # hashes are UNCHANGED, which is the check that this edit touched only svi.
+#
+# `svi` re-pinned again 2026-08-10 (T8, `ema_enabled` now defaults True) for the
+# same class of reason: the file told the specialist that `signed_pressure_ema`
+# "is dead by default (ema_enabled=False → None)", and T8 makes that false in the
+# very prompt the sentence ships in. `skills/` is mounted `./skills:/app/skills`
+# and drives the prompts, so a stale claim here is not documentation drift, it is
+# a contradiction handed to the model. The replacement also tells it how to read
+# a blank on an older row (never calculated, not flat flow), which the bare
+# removal would not have. The other five hashes are again UNCHANGED, which is the
+# check that this edit touched only svi.
 _GOLDEN_SPECIALIST_SHA = {
     "cumulative_delta": "841ff53640dafe25ca128b3128651c2bf66c46e68a4e12edf72e46a1378ba492",
     "large_trades": "eb43079e8f9185660d90b9ab5ca8aadb87eda80c01f67127b168172b3c0fc437",
     "liquidity": "39a009d6158915bfb2cbf1456cb0ffb1c1e27ce797426f6efcdc355ff3fa7325",
     "options": "eb78b817ca83fa7559543597512da6003a70aa2aaa8a5ef9faf0319912983b76",
-    "svi": "21bb996684249eeb17dd2aa7cb19554b5d77c2e34512f9949e9fa0861aee9d9c",
+    "svi": "b47dca510255460af1a9b8d649389b2618a9489bbfacd67c40898d924da080c7",
     "volume_profile": "eb639f563371f0e570eff996f3218416094d0a1cda3ddb304f2770314cec3151",
 }
 

@@ -122,8 +122,11 @@ HARD DISCIPLINE
 - Never read the raw cumulative line's slope (cum_signed_volume / signed_pressure_ema) as direction.
   Markets trend on negative delta when sellers merely step aside; read signed pressure vs price
   REACTION (divergence / lead_corr), not the running total.
-- cum_signed_volume and signed_pressure_ema are weak primary signals; signed_pressure_ema is dead by
-  default (ema_enabled=False → None). Do not lean on them.
+- cum_signed_volume and signed_pressure_ema are weak primary signals. Do not lean on them. Note that
+  signed_pressure_ema IS computed now, on every product, as a span-12 EMA of bucket imbalance
+  (ema_enabled defaults True since 2026-08-10). Before that date it was None on every bucket ever
+  emitted, so a blank on an older row means the value was never calculated, NOT that flow was flat.
+  It is smoothing, never direction.
 - SHORT-PRESSURE vs REGIME CAN DISAGREE WITHOUT BEING AN ERROR. You see signed_pressure_short, the
   FLAT mean imbalance over the last 10 buckets. The classifier does NOT key the directional regime off
   that field — it keys DRIFT/TRENDING off an internal, faster weighted_short (an EMA of the latest
@@ -173,7 +176,7 @@ a read. Output EXACTLY the contract below.
 | `regime_age_seconds` | Wall-time the confirmed regime has held = **maturity**. Mature regime → more reliable divergence read; fresh flip → less. |
 | `signed_pressure_short` | Mean imbalance over last 10 buckets — the **current** push (the FLAT mean). **NOT the regime driver:** the classifier keys DRIFT/TRENDING off an unexposed faster `weighted_short` EMA; this flat value is used by the classifier only for the ABSORBING/chop magnitude gate, so it can lag a regime flip without that being an error. |
 | `signed_pressure_long` | Mean over last 50 buckets — the **session** push; a still-positive long while short/lead decay is the classic exhaustion trap I must not misread as "trend intact." |
-| `signed_pressure_ema` | EMA of imbalance — **None by default** (`ema_enabled=False`). Inert; I do not rely on it. |
+| `signed_pressure_ema` | Span-12 EMA of bucket imbalance. **Computed on every product since 2026-08-10** (`ema_enabled` defaults True); blank on any earlier row because it was never calculated, not because flow was flat. A weak primary either way: I read it as smoothing, never as direction. |
 | `persistence_lag1` | Lag-1 autocorrelation — **CHOP detector only** (collapses to ~0 on trends). Deeply negative = chop. |
 | `persistence_lag_k` | Lag-1..5 autocorrelations = persistence-decay profile; context for chop vs structure. |
 | `run_length` | Consecutive same-signed buckets = current directional **streak** (persistence evidence). |
@@ -349,7 +352,7 @@ Every doctrine claim → verified external source + real field, or flagged GAP.
 4. **G4 Trade-size / participant discrimination** — volume summed; no meta-order/large-print awareness. Needs X4 / Large-Trades.
 5. **G5 Independent reward/returns & VWAP context** — `pressure_price_divergence` uses only SVI's own bucket returns vs a tick floor; a real reward/exhaustion verdict needs external returns/Delta (X3). VWAP-anchored divergence unavailable.
 6. **G6 Options/gamma & cross-instrument** — single-instrument; cannot see dealer-gamma pinning that could masquerade as absorption. Owned by the brain, not SVI.
-7. **G7 `signed_pressure_ema` dead by default** — `ema_enabled=False` → None; inert unless toggled.
+7. **G7 `signed_pressure_ema` was dead by default** (CLOSED 2026-08-10, T8): `ema_enabled` now defaults True, so the span-12 EMA is computed on every product. It had been None on 1,503 of 1,503 buckets over seven days. The gap is closed; the caution is not, and it stays a weak primary.
 
 **Source-quality note:** Academic backbone (Cont/Kukanov/Stoikov OFI; Easley/López de Prado/O'Hara VPIN;
 bulk-classification accuracy figures) is peer-reviewed/foundational. Desk sources (Bookmap incl. the

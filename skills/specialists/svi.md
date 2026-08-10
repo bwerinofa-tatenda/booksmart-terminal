@@ -114,8 +114,11 @@ HARD DISCIPLINE
 - Never read the raw cumulative line's slope (cum_signed_volume / signed_pressure_ema) as direction.
   Markets trend on negative delta when sellers merely step aside; read signed pressure vs price
   REACTION (divergence / lead_corr), not the running total.
-- cum_signed_volume and signed_pressure_ema are weak primary signals; signed_pressure_ema is dead by
-  default (ema_enabled=False → None). Do not lean on them.
+- cum_signed_volume and signed_pressure_ema are weak primary signals. Do not lean on them. Note that
+  signed_pressure_ema IS computed now, on every product, as a span-12 EMA of bucket imbalance
+  (ema_enabled defaults True since 2026-08-10). Before that date it was None on every bucket ever
+  emitted, so a blank on an older row means the value was never calculated, NOT that flow was flat.
+  It is smoothing, never direction.
 - SHORT-PRESSURE vs REGIME CAN DISAGREE WITHOUT BEING AN ERROR. You see signed_pressure_short, the
   FLAT mean imbalance over the last 10 buckets. The classifier does NOT key the directional regime off
   that field — it keys DRIFT/TRENDING off an internal, faster weighted_short (an EMA of the latest

@@ -31,6 +31,25 @@ AUTHORIZED MOVES (the "documented" half of that rule — append, never rewrite):
      ``test_volume_profile_tracker.py::test_get_state_gates_the_estimates_below_the_occupied_bin_floor``
      and the per-product values by
      ``test_volume_profile_tracker.py::test_each_product_template_resolves_its_own_floor``.
+  3. 2026-08-10, ``load_svi_config.ema_enabled`` false → true (T8, operator-queued,
+     ``tasks/todo.md`` T8 / decision D-T8). A moved value, and the one field where
+     the "they can only move together" clause did the deciding rather than merely
+     describing. ``signed_pressure_ema`` was NULL on 1,503 of 1,503 buckets across
+     all three products over seven days: the flag has been False since the field
+     was introduced, so the panel value was never low, it had never once been
+     computed. Three tests read this key on two different renders — the
+     clean-defaults render below calls ``load_svi_config()`` with no template and
+     gets the dataclass default, while ``test_analysis_template.py:213`` and
+     ``test_session_profile.py:302`` call it with the resolved GC template — and
+     one fixture key cannot hold two answers. Enabling on the GC template alone
+     would therefore have made this fixture unsatisfiable, which is why the
+     dataclass default moved instead and no config surface was added. ``ema_span``
+     does not move: it is 12, which is what clears ``__post_init__``'s ``>= 2``
+     requirement once the flag is on. The default and the guard are pinned by
+     ``test_svi.py::TestSVIConfig::test_default_ema_is_on_with_a_legal_span`` and
+     ``::test_ema_span_guard_binds_only_when_the_ema_is_on``, and the resolved
+     per-product value by
+     ``test_svi.py::TestSVITracker::test_each_product_template_resolves_a_live_pressure_ema``.
 
 Scope (grep-confirmed against current code, buysell/killzones removed):
   - The 5 ``load_*_config()`` factory outputs (there is NO ``load_buysell_config``).

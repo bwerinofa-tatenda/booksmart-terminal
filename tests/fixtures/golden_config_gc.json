@@ -296,7 +296,7 @@
     "divergence_min_price_move": 0.1,
     "divergence_threshold": 0.05,
     "divergence_vol_scale": 0.25,
-    "ema_enabled": false,
+    "ema_enabled": true,
     "ema_span": 12,
     "k_lead": 3,
     "k_persistence": 5,

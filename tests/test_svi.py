@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import random
 from datetime import datetime, timedelta, timezone
 
@@ -81,8 +82,36 @@ async def _feed_split_buckets(
 
 
 class TestSVIConfig:
-    def test_default_ema_disabled(self) -> None:
-        assert SVIConfig().ema_enabled is False
+    def test_default_ema_is_on_with_a_legal_span(self) -> None:
+        """The pressure EMA is computed by default (T8), at a span that validates.
+
+        The two assertions belong in one test. ``__post_init__`` rejects a span
+        below 2 only once the flag is on, so the default flag and the default span
+        are a pair: flipping one without checking the other would make the bare
+        ``SVIConfig()`` constructor raise. This replaces the old
+        ``test_default_ema_disabled``, which pinned the superseded default.
+
+        No config surface carries this value. ``SVITemplate`` has no
+        ``ema_enabled`` field and ``_section`` rejects unknown template keys, and
+        ``SVISettings`` has no ``SVI_EMA_ENABLED``, so the dataclass default *is*
+        the shipped value on every product. That is what makes this assertion the
+        production one rather than a statement about a fallback nobody reaches.
+        """
+        assert SVIConfig().ema_enabled is True
+        assert SVIConfig().ema_span == 12
+
+    def test_ema_span_guard_binds_only_when_the_ema_is_on(self) -> None:
+        """A span below 2 is rejected, and the rejection is conditioned on the flag.
+
+        The second assertion is the control and it moves exactly one variable. The
+        raising arm alone would pass just as well against a guard that rejected
+        every span below 2 unconditionally, which is a different rule from the one
+        in the code. Before T8 neither arm existed: ``test_validation`` never
+        covered the EMA guard, so deleting it survived every mutation.
+        """
+        with pytest.raises(ValueError):
+            SVIConfig(ema_enabled=True, ema_span=1)
+        assert SVIConfig(ema_enabled=False, ema_span=1).ema_span == 1
 
     def test_validation(self) -> None:
         with pytest.raises(ValueError):
@@ -391,7 +420,10 @@ class TestSVITracker:
         assert updates[-1].signed_imbalance == pytest.approx(1.0)
         assert updates[-1].signed_pressure_short == pytest.approx(1.0)
         assert updates[-1].run_length == 5
-        assert updates[-1].signed_pressure_ema is None
+        # The toy config leaves ``ema_enabled`` alone, so it inherits the shipped
+        # default, which T8 turned on. Every bucket here is a pure buy, so the EMA
+        # seeds at 1.0 on the first one and no later bucket moves it.
+        assert updates[-1].signed_pressure_ema == pytest.approx(1.0)
         # Pure one-sided flow: snr saturates and pressure clears the gate, so the
         # post-warm-up label is TRENDING_LONG (no lag-1 conjunct, D1).
         assert updates[-1].flow_regime == "TRENDING_LONG"
@@ -665,6 +697,64 @@ class TestSVITracker:
         await _feed_buckets(tracker, [Side.BUY, Side.SELL, Side.BUY, Side.BUY])
 
         assert all(update.signed_pressure_ema is None for update in updates)
+
+    @pytest.mark.asyncio
+    async def test_each_product_template_resolves_a_live_pressure_ema(
+        self, event_bus: EventBus, monkeypatch: pytest.MonkeyPatch, tmp_path
+    ) -> None:
+        """Buckets closed under a *resolved* product config carry a real EMA.
+
+        This is T8's success criterion end to end, and it deliberately goes through
+        ``load_template`` and ``load_svi_config`` instead of a hand-built config.
+        The arithmetic is already pinned by the hand-computed test below; what was
+        missing is that the value each product actually runs with resolves to
+        ``True``. That is the thing that was False in production on 1,503 buckets
+        out of 1,503.
+
+        The value comes from the ``SVIConfig`` default, because no template can
+        carry it: ``SVITemplate`` has no such field and ``_section`` raises on an
+        unknown key. Resolving through the loader anyway is the point, since that
+        is the path production takes and the only one that would catch a template
+        or an env override putting the flag back.
+
+        ``chdir`` plus the ``SVI_`` scrub stop ``SVISettings`` reading a developer
+        ``.env``: an ``SVI_``-prefixed override wins over both template and default,
+        so without this the test would measure the machine rather than the product.
+        """
+        from booksmart.config import load_svi_config
+        from booksmart.products.templates import TEMPLATES_DIR, load_template
+
+        monkeypatch.chdir(tmp_path)
+        for key in list(os.environ):
+            if key.startswith("SVI_"):
+                monkeypatch.delenv(key, raising=False)
+
+        templates = sorted(TEMPLATES_DIR.glob("*.yaml"))
+        assert len(templates) >= 5, f"expected the five product templates, got {templates}"
+
+        updates: list[SVIUpdate] = []
+        event_bus.subscribe(SVIUpdate, updates.append)
+        start = datetime(2026, 5, 11, tzinfo=timezone.utc)
+
+        for path in templates:
+            config = load_svi_config(load_template(path))
+            assert config.ema_enabled is True, path.name
+            assert config.ema_span == 12, path.name
+
+            updates.clear()
+            tracker = SVITracker(event_bus, config)
+            for index in range(3):
+                await tracker.on_trade(
+                    _trade(
+                        side=Side.BUY,
+                        volume=config.bucket_volume,
+                        price=100.0 + index,
+                        ts=start + timedelta(seconds=index),
+                    )
+                )
+
+            assert updates, f"{path.name} closed no bucket"
+            assert updates[-1].signed_pressure_ema is not None, path.name
 
     @pytest.mark.asyncio
     async def test_ema_enabled_matches_hand_computed_value(self, event_bus: EventBus) -> None:

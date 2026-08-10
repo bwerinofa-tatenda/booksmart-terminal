@@ -28,8 +28,16 @@ class SVIConfig:
     short_window: int = 10
     long_window: int = 50
     snr_window: int = 30
-    ema_enabled: bool = False
+    ema_enabled: bool = True
     ema_span: int = 12
+    """Span in buckets, so it means the same thing on every product even though
+    bucket volume does not. ``ema_enabled`` was False until T8, which left
+    ``signed_pressure_ema`` NULL on 1,503 of 1,503 buckets across all three
+    products over seven days: the panel field was never low, it had never once
+    been computed. This default is the shipped value on every product and there
+    is no config surface above it, by decision D-T8; ``SVITemplate`` has no such
+    field and ``_section`` rejects unknown template keys, so a per-product
+    override would have to be added deliberately rather than assumed."""
     k_persistence: int = 5
     k_lead: int = 3
     warm_up_buckets: int = 20

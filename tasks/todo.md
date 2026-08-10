@@ -382,22 +382,91 @@ converts every drop into a multi-minute freeze regardless of why the drop happen
 and the configured value traceable to a measured distribution rather than to a round number.
 **Review:** `opus-phase-reviewer`. **Deploy:** bridge image rebuild, no migration.
 
-#### T8. `ema_enabled` has never been computed · XS
+#### T8. `ema_enabled` has never been computed · S, not XS, and not a config change
 
 **Root cause.** `signed_pressure_ema` is NULL on **100.0 %** of 1,503 buckets, all three products,
 seven days. The flag defaults False and no template overrides it. The panel field is not low, it has
 never been computed once.
 
-- [ ] Set the flag, one line per product template. `SVIConfig.__post_init__` requires `ema_span >= 2`
-      when enabled and the default is 12, so confirm the span before enabling, not after.
-- [ ] **Red test.** With the flag on and a seeded bucket series, `signed_pressure_ema` is non-NULL and
-      matches the expected span-12 EMA. Fails today on all three products.
-- [ ] **Mutation.** Set the span to 1. `__post_init__` must raise and a test must show it.
+**⚠️ The mechanism in the original spec does not exist.** "One line per product template" cannot be
+written. `SVITemplate` (`products/templates.py:79-86`) is a frozen dataclass with six fields and
+`ema_enabled` is not one of them, and `_section` (`:245-263`) raises `TemplateError` on an unknown
+key rather than ignoring it. So `ema_enabled: true` in a template yaml does not ship inert, it
+**fails every product at startup**. `SVISettings` (`config.py:786-806`) does not carry the field
+either, so there is no env route. The only route to the value is `SVIConfig`'s own default.
+
+**⚠️ The value is pinned by the write-once golden fixture, twice, on two different renders.**
+`test_config_golden_snapshot.py` renders `load_svi_config()` with **no** template, so it reads the
+dataclass default; `test_analysis_template.py:213` and `test_session_profile.py:302` render
+`load_svi_config(tmpl)` with the **resolved GC template** and assert the same fixture key. The
+fixture holds one `load_svi_config` block, so the two renders must agree. Enabling on the GC template
+alone would make the fixture unsatisfiable. This is why the two existing AUTHORIZED MOVES both say
+the dataclass default and `gc-default.yaml` "can only move together".
+
+**Decision (autonomous, D-T8).** Move the dataclass default to True and add no config surface. The
+requirement is "on, for every product"; there is no product that wants a different value, and no
+per-product tuning was asked for. Exposing the field on `SVITemplate` would be configurability
+nobody requested (§2) and would duplicate a value the fixture already forces equal on GC. It also
+sidesteps the draft-vs-default template trap entirely. Reversible in one line if a product ever
+needs to differ. `ema_span` stays 12 and gains no surface for the same reason.
+
+- [x] Set `SVIConfig.ema_enabled` to True (`indicators/svi/config.py:31`). Confirm `ema_span` is 12,
+      which clears `__post_init__`'s `>= 2` requirement, **before** enabling rather than after.
+      Confirmed first: 12 in the dataclass, and no template or `SVI_` env override touches it.
+- [x] **Red test.** A tracker built from the *resolved* config of each product template emits
+      non-NULL `signed_pressure_ema`. Fails today on all three. The tracker arithmetic is already
+      pinned at `test_svi.py::test_ema_enabled_matches_hand_computed_value`, so what is missing is
+      the resolution, not the formula; the new test goes through `load_template` + `load_svi_config`
+      and not through a hand-built config.
+      Three tests went red before the change, each for its stated reason: the default assertion on
+      `assert False is True`, the resolved-template one on `es-default.yaml`, and
+      `test_pure_buy_stream` on `None == 1.0`.
+- [x] **Mutation.** Set the span to 1. `__post_init__` must raise and a test must show it. It has
+      no test today: `TestSVIConfig::test_validation` does not cover the EMA guard, so that mutation
+      survives as things stand. The new test needs the one-variable control beside it
+      (`ema_enabled=False, ema_span=1` must **not** raise) or it pins the wrong thing.
+      **7 mutations, 6 killed.** Reverting the default is killed six ways over; dropping the span
+      guard and making it unconditional are each killed by the new control test, which is what the
+      control was for; span 1 as the default is killed by 70 tests because it makes the bare
+      constructor raise; ignoring the flag and inverting it are both killed.
+      ⚠️ **Survivor, and it is an equivalent mutant, not a gap.** Relaxing `_pick`
+      (`config.py:632-635`) from `if tmpl_val is not None` to `if tmpl_val` survives, because the
+      only falsy value any template sets is `developing_va_enabled: false` in all five, and that
+      equals its own dataclass default (`volume_profile/config.py:22`), so the fall-through lands on
+      the same value. The `is not None` test is therefore load-bearing in principle and unexercised
+      in fact: the first template to set a falsy value that differs from its default would be
+      silently ignored, with no test failing. Out of T8's scope and **not** patched; surfaced here.
+- [x] **Fixture move.** `golden_config_gc.json` `load_svi_config.ema_enabled` false → true, with an
+      AUTHORIZED MOVES entry 3 appended to the `test_config_golden_snapshot.py` docstring. Append,
+      never rewrite, and never regenerate the fixture. Done as entry 3, one key changed by hand.
+- [x] **Model input.** `skills/specialists/svi.md:117-118` tells the specialist the field "is dead by
+      default (ema_enabled=False → None). Do not lean on them." That directory is mounted
+      `./skills:/app/skills` and drives the prompts, so leaving it would ship a claim this change
+      falsifies straight into the model's instructions. `docs/specialists/svi.md:125-126, :176, :352`
+      is the human twin and carries the same claim.
+      Replaced in both rather than deleted, because the specialist also needs to know how to read a
+      blank on an older row (never calculated, not flat flow). ⚠️ **This surfaced a third gate the
+      spec did not name:** `tests/ai/test_wp4_prompt_byte_identity.py` SHA-pins the rendered
+      specialist prompts, so `skills/specialists/svi.md` cannot be edited without a documented
+      re-pin. Re-pinned with a reason, following the 2026-07-25 precedent in the same file; the
+      other five hashes are unchanged, which is the check that the edit touched only svi.
+
+**Gate.** `5314 passed, 27 skipped` (baseline 5312/27, and +2 is exactly the two added tests, since
+the new default test replaces `test_default_ema_disabled`). `ruff check src scripts tests` clean.
 
 **Success criterion (check).** New buckets carry non-NULL `signed_pressure_ema` on all three products
 and the panel field populates.
-**Deploy:** `./config:/app/config` is a bind mount, so this ships on a **container restart**, not an
-image rebuild. No migration.
+
+**Live blast radius, flagged per the no-shadow-launch rule.** `flow_regime` does **not** move:
+`_classify_regime` never reads the field and `test_svi.py::test_classifier_ignores_ema` already pins
+that. What does move is a "Pressure EMA" row on the Telegram SVI panel (`formatters.py:485-486`), an
+` | ema=%+.3f` segment per SVI row in the specialist prompt (`prompt_builder.py:1152-1153`), and a
+column that starts holding numbers. Nothing here creates a signal; the only path to signal behaviour
+is second-order, through a specialist reading the new prompt segment.
+
+**Deploy:** the original spec's "container restart, not an image rebuild" is **wrong**, and inverted:
+the change is Python, not config, so it needs the **image rebuild**. No migration; the column has
+existed since `0004_replace_vpin_with_svi`.
 
 #### T12. Three stale `SVIConfig.for_gold()` references · S, one of them reaches model input
 
