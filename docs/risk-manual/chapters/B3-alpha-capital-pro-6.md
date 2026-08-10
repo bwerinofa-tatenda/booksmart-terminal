@@ -53,31 +53,31 @@ hands. Here they are, answered.
 | consistency rule during evaluation | the published rule is scoped to **on-demand performance fees**, which are a way of taking money out rather than a way of passing |
 | consistency rule at payout | **40 percent**, and section B3.7 is about it |
 
-Start with the line that decides whether most of this manual applies to you. **The floor is static**,
+Start with the line that decides whether most of this manual applies to you. The floor is static,
 so chapter 11 (The risk ramp) applies in full and banked profit is a permanent cushion. Chapter B2
 section B2.2 calls that the most important question on the sheet, and on this plan the answer is the
-one you want. **It's also the answer with the most riding on being wrong, which is why section B3.8
+one you want. **It is also the answer with the most riding on being wrong, which is why section B3.8
 lists it as unverified.** The total limit is exactly twice the daily one, which section B3.2 shows
 puts you in an interesting place.
 
-**Now the row with no answer in it.** A plan with no deadline turns a whole failure mode off: you
-can't fail by being slow, and every argument in Part A for taking less risk gets cheaper. Chapter 6
+Now the row with no answer in it. A plan with no deadline turns a whole failure mode off: you
+cannot fail by being slow, and every argument in Part A for taking less risk gets cheaper. Chapter 6
 (The size of one position) section 6.7 leans on that too, because the honest floor of its grid is
 mostly a statement about time and it reads differently against a deadline. Whether this plan carries
-one hasn't been read off the plan page. Chapter B2 section B2.2 works both cases, so once you have
-the answer you can read it straight into your campaign. Either way, a deadline isn't the slow failure
+one has not been read off the plan page. Chapter B2 section B2.2 works both cases, so once you have
+the answer you can read it straight into your campaign. Either way, a deadline is not the slow failure
 section B3.4 describes, and this plan does have that one.
 
-**The activity row is a condition on the phase, not a clause about your balance.** Three trading days
+The activity row is a condition on the phase, not a clause about your balance. Three trading days
 per phase. Where it shows up is the good day rather than the quiet one: clear the phase target in a
 single session and the phase still wants its three trading days, which is section B3.7's arithmetic
 meeting the rule sheet. Chapter 12 (The three stages of an account) section 12.1 names the class of
 rule that does end an account for something other than losing money, and says a rule of that kind
-can't be survived by good risk management and can only be known about. Nothing about this firm's
+cannot be survived by good risk management and can only be known about. Nothing about this firm's
 version of that class was sourced for this chapter.
 
-**And the row that is unresolved.** The reset is 00:00 platform time at GMT plus three. **What is
-unresolved is whether the platform holds that offset fixed or shifts it to follow New York.** A fixed
+And the row that is unresolved. The reset is 00:00 platform time at GMT plus three. What is
+unresolved is whether the platform holds that offset fixed or shifts it to follow New York. A fixed
 offset puts the reset at 17:00 New York under daylight saving and 16:00 under standard time, so a
 fixed offset cannot track the futures maintenance break through both. Chapter 14 (Operational risk)
 section 14.1 works both cases. **Re-check your own reset at every clock change**, because the two
@@ -87,8 +87,8 @@ readings differ by an hour twice a year and an hour is enough to put a trade in 
 
 ## B3.2 A fresh account sits exactly on the corner
 
-Work the whole thing at a twenty-five thousand dollar account. **Every later section uses this
-account**, and section B3.6 shows how to move the arithmetic to a different size.
+Work the whole thing at a twenty-five thousand dollar account. Every later section uses this
+account, and section B3.6 shows how to move the arithmetic to a different size.
 
 | | |
 |---|---|
@@ -103,22 +103,22 @@ fifteen hundred divided by seven hundred and fifty.
 
 > **Your distance to the floor on day one is exactly 2.000 daily limits.**
 
-**That is the corner.** Chapter 11 section 11.2 puts the ramp's hinge at a distance of two, and this
+That is the corner. Chapter 11 section 11.2 puts the ramp's hinge at a distance of two, and this
 plan starts a fresh account precisely on it. So the very first money you lose puts you on the slope,
 and the flat top of the ramp is a place you reach only by making money, never a place you start.
 
-It isn't luck. The total limit is exactly twice the daily one, and chapter 11 section 11.4 shows that
-the halving identity holds on any plan whose total limit is **at least** twice its daily one. This
+It is not luck. The total limit is exactly twice the daily one, and chapter 11 section 11.4 shows that
+the halving identity holds on any plan whose total limit is at least twice its daily one. This
 plan sits on the boundary of that condition. Every Pro variant is built to the same ratio, so the
-corner isn't a quirk of the one worked here, and every example in Part A lands on this plan without a
-single adjustment. **The plan and the rule fit each other**, which is worth knowing and is not a
+corner is not a quirk of the one worked here, and every example in Part A lands on this plan without a
+single adjustment. The plan and the rule fit each other, which is worth knowing and is not a
 reason to relax.
 
 ---
 
 ## B3.3 One day, in money
 
-**The worst case first**, because that's what the rule is sized against. Three trades, every one of
+The worst case first, because that is what the rule is sized against. Three trades, every one of
 them losing its full stop, at a fresh account.
 
 | trade | money at risk | as a share of the daily limit | running total |
@@ -128,8 +128,8 @@ them losing its full stop, at a fresh account.
 | third | **$147.00** | 0.196 | $687.00 |
 | | | | **$63 unspent** |
 
-**The worst possible day costs you six hundred and eighty-seven dollars against a limit of seven
-hundred and fifty.** That's the guarantee chapter 7 (The size of one day) makes, in dollars: three
+The worst possible day costs you six hundred and eighty-seven dollars against a limit of seven
+hundred and fifty. That is the guarantee chapter 7 (The size of one day) makes, in dollars: three
 full stops cannot breach the day.
 
 Now read the proviso as carefully as the guarantee, because chapter 7 section 7.2 says to. The
@@ -140,11 +140,11 @@ lands on the third trade alone it takes forty-three percent to breach the day**,
 section 6.3 puts a loser that bad at about one in eleven on the S&P index, one in fourteen on gold
 and one in eighteen on the Nasdaq index.
 
-**So $63 isn't slack.** It's the whole of your protection against the one thing chapter 5 section 5.5
-says doesn't give you a bad day but closes the account.
+**So $63 is not slack.** It is the whole of your protection against the one thing chapter 5 section 5.5
+says does not give you a bad day but closes the account.
 
 Three hundred dollars is two fifths of the daily limit, which is the daily limit divided by two and a
-half. On this account that's a real position, and section B3.5 turns it into lots.
+half. On this account that is a real position, and section B3.5 turns it into lots.
 
 Now the same day at four other equity levels. The daily limit is three percent of the balance you
 started the day with, so it moves too: chapter 2 (The two barriers) section 2.4 and chapter 11
@@ -159,24 +159,24 @@ $750.
 | $24,250 | $727.50 | 1.031 | $150.00 | $120.00 | $96.00 | $366.00 |
 | $23,875 | $716.25 | 0.524 | $75.00 | $60.00 | $48.00 | $183.00 |
 
-**Below a fresh account, all three trades are set by the floor clause and not by the daily limit at
-all.** That's why the bottom three rows are exact round numbers: one fifth of the distance to the
+Below a fresh account, all three trades are set by the floor clause and not by the daily limit at
+all. That is why the bottom three rows are exact round numbers: one fifth of the distance to the
 floor has no daily limit in it. The clause that binds changes as you fall, which is chapter 6's
 handover happening in dollars.
 
 Read the equity column and then the sizes. From $24,250 down to $23,875 is a fall of three hundred
-and seventy-five dollars, and every one of the three positions is exactly halved by it. **A one and a
-half percent move down this account halves everything you are permitted to do**, and that's the ramp
+and seventy-five dollars, and every one of the three positions is exactly halved by it. A one and a
+half percent move down this account halves everything you are permitted to do, and that is the ramp
 doing exactly what chapter 11 says it does.
 
 ---
 
 ## B3.4 One bad day almost takes you to the crossover
 
-You've had the day section B3.3 describes. Three trades, three full stops, six hundred and
-eighty-seven dollars gone. Tomorrow morning the daily limit refills and the floor doesn't, so the
-question worth asking is how much closer to the end of the account that day has put you. **This is
-the most useful single fact in the chapter.**
+The daily limit refills the next morning and the floor does not, so the question worth asking after a
+bad day is how much closer to the end of the account it has put you. This is the most useful single
+fact in the chapter. Take the day section B3.3 describes: three trades, three full stops, six hundred
+and eighty-seven dollars gone.
 
 First, where the crossover actually sits. Chapter 2 section 2.5 gives the formula and promises that
 this chapter will do the arithmetic for it. The crossover is the equity at which your distance to the
@@ -203,17 +203,17 @@ the point at which a single permitted day would finish you.
 Two things follow and they pull in opposite directions.
 
 The alarming one. Three percent of your account is the distance between a fresh start and the point
-at which the firm's own daily allowance would finish you. **That is a very short distance**, and it's
+at which the firm's own daily allowance would finish you. That is a very short distance, and it is
 short because the plan's total limit is only twice its daily one rather than several times it.
 
 The reassuring one. You never actually get there, because the ramp shrinks every position as you
-fall. **After four maximally bad days you are still alive at fourteen and a half percent of a daily
-limit from the floor**, and each further day costs about half of what the one before it did. Eighteen
+fall. After four maximally bad days you are still alive at fourteen and a half percent of a daily
+limit from the floor, and each further day costs about half of what the one before it did. Eighteen
 consecutive maximally bad days brings you to within one cent of the floor and none of them breaches
 it.
 
-**Don't read the second point as safety, and here's the number that shows why.** On the sixth day of
-that walk your first trade of the day is worth **eleven dollars and seventeen cents**. At a
+**Don't read the second point as safety, and here is the number that shows why.** On the sixth day of
+that walk your first trade of the day is worth eleven dollars and seventeen cents. At a
 hundred-and-fifty-pip stop on gold, one hundredth of a lot costs fifteen dollars, and one hundredth of
 a lot is the smallest position most platforms accept. **From day six you cannot place a trade at
 all**, twelve days before the arithmetic reaches the floor.
@@ -221,10 +221,10 @@ all**, twelve days before the arithmetic reaches the floor.
 The exact day depends on your stop and on your platform's minimum, so treat six as this example
 rather than as a constant. A narrower stop pushes it out by a day, a coarser minimum pulls it in.
 
-**So the account dies before the floor does.** Chapter 7 section 7.3 and chapter 11 section 11.7 both
+So the account dies before the floor does. Chapter 7 section 7.3 and chapter 11 section 11.7 both
 say this in general terms and this is the specific version: the ramp converts a fast death into a slow
 one. **An account sitting above its floor with a position size below the platform minimum has failed
-in the way that doesn't generate a notification.**
+in the way that does not generate a notification.**
 
 ---
 
@@ -244,12 +244,12 @@ Gold, as a contract for difference, at the three hundred dollar opener.
 | 120 | 0.250 | **0.25** |
 | 150 | 0.200 | **0.20** |
 
-**The hundred-and-fifty-pip row is the one to hold in your head, and it isn't the one you would
-pick.** Three hundred dollars of risk over a hundred and fifty pips is two tenths of a lot. **That is
-a real position**, and a reader who was told earlier that this method produced five hundredths of a
+The hundred-and-fifty-pip row is the one to hold in your head, and it is not the one you would
+pick. Three hundred dollars of risk over a hundred and fifty pips is two tenths of a lot. That is
+a real position, and a reader who was told earlier that this method produced five hundredths of a
 lot was reading the first version of this manual, which used a different rule.
 
-The reason it isn't the hundred-pip row is the next table. Gold's noise floor was never measured
+The reason it is not the hundred-pip row is the next table. Gold's noise floor was never measured
 below a hundred and one pips in any of the five months, so a hundred-pip stop was illegal in every
 one of them. **The top three rows of the table above are printed for the arithmetic and not for use.**
 
@@ -265,7 +265,7 @@ months, and chapter B1 section B1.7 converts them.
 
 Two consequences, and the second is the awkward one.
 
-**Your correct size changes with the market and not with your account.** The July floor permits nearly
+Your correct size changes with the market and not with your account. The July floor permits nearly
 three tenths of a lot. The March floor permits about twelve hundredths. Same rule, same account, same
 day's budget.
 
@@ -281,11 +281,11 @@ check, and this table is why.
 
 ## B3.6 A different account size
 
-Your account is probably not twenty-five thousand dollars. **Every dollar figure in this chapter
-scales with the balance**, because every rule in Part A is a fraction. Multiply by your balance and
+Your account is probably not twenty-five thousand dollars. Every dollar figure in this chapter
+scales with the balance, because every rule in Part A is a fraction. Multiply by your balance and
 divide by twenty-five thousand.
 
-**One thing does not scale, and it is section B3.4's headline.** The platform's minimum lot is a fixed
+One thing does not scale, and it is section B3.4's headline. The platform's minimum lot is a fixed
 quantity of money, not a fraction of anything, so the day at which your opener falls below it moves.
 Chapter 7 section 7.4 makes this point in general. On a hundred thousand dollar account the wall
 arrives on day eight instead of day six; on a ten thousand dollar account, on day five. **A bigger
@@ -300,18 +300,18 @@ Or compute the three that matter directly.
 | first trade of the day | **1.2 percent** |
 | phase target | 6.0 percent |
 
-**The first trade of the day is one and one fifth percent of your balance.** That's two fifths of
-three percent, and it's the single number worth memorising from this chapter. **On a fresh account it
-is also the largest opener the rule will ever let you take**, because you begin at the corner and
+The first trade of the day is one and one fifth percent of your balance. That is two fifths of
+three percent, and it is the single number worth memorising from this chapter. On a fresh account it
+is also the largest opener the rule will ever let you take, because you begin at the corner and
 every other point on the ramp is below it.
 
 The largest opener is not the largest position. Later trades on a good day are bigger: section B3.7's
 winning day reaches $420 on the second trade and $588 on the third, which are 1.68 and 2.35 percent
-of the same balance. **The ramp restrains your first trade hardest and your last trade least**, and
-chapter 6 section 6.4 explains why that's the right way round.
+of the same balance. The ramp restrains your first trade hardest and your last trade least, and
+chapter 6 section 6.4 explains why that is the right way round.
 
-What doesn't scale is the instrument. Chapter B1 section B1.6 lists the balances at which each futures
-contract becomes tradeable, and a smaller account doesn't get a smaller contract. **At any balance
+What does not scale is the instrument. Chapter B1 section B1.6 lists the balances at which each futures
+contract becomes tradeable, and a smaller account does not get a smaller contract. **At any balance
 below about six and a half thousand dollars, no futures contract in this manual is available at all**,
 and the contract for difference is the only vehicle that can size correctly.
 
@@ -319,13 +319,12 @@ and the contract for difference is the only vehicle that can size correctly.
 
 ## B3.7 The payout question, and it is live
 
-Three winners in a session, the phase target cleared before the close, and the best day of your
-trading life sitting on the dashboard. That's the day this section is about, and the question it
-raises is about your money rather than your account. Chapter 12 section 12.6 raised it and left the
-numbers here.
+This section is about a day that clears the phase target in a single session, and the question it
+raises is about your money rather than your account. Three winners, and the target cleared before the
+close. Chapter 12 section 12.6 raised it and left the numbers here.
 
-Take the rule as published first. **This plan carries a consistency requirement of 40 percent, and it
-is scoped to on-demand performance fees.** That scope is most of the good news. On-demand fees are a
+Take the rule as published first. This plan carries a consistency requirement of 40 percent, and it
+is scoped to on-demand performance fees. That scope is most of the good news. On-demand fees are a
 way of taking money out, so the threshold is a question about a withdrawal rather than about whether
 a phase counts.
 
@@ -338,43 +337,43 @@ from a fresh twenty-five thousand dollar account:
 | second | $420 | $840 | $26,440 |
 | third | $588 | $1,176 | **$27,616** |
 
-**That day banks two thousand six hundred and sixteen dollars, which is a hundred and seventy-four
-percent of the phase target.** The money side of the phase is finished in one session, with about
-seventy-four percent more profit than it needed. **The phase itself isn't finished**, because section
+That day banks two thousand six hundred and sixteen dollars, which is a hundred and seventy-four
+percent of the phase target. The money side of the phase is finished in one session, with about
+seventy-four percent more profit than it needed. **The phase itself is not finished**, because section
 B3.1's activity row wants three trading days out of it, so the target arrives long before the phase
 does.
 
 Those three sizes credit closed wins back into the day's headroom, which chapter 6 section 6.1
-records as a ruling. They're right only if your daily limit is measured from the balance you started
+records as a ruling. They are right only if your daily limit is measured from the balance you started
 the day on, which is the condition section 6.1 sets. The firm's side of that is where the doubt sits,
 and the firm's own help centre says two things that point different ways. It fixes the daily limit to the balance and equity
 at the start of the trading day, which is exactly the reading these three sizes need. The same page
-also summarises that realised gains don't increase your capacity, which doesn't follow from a
+also summarises that realised gains do not increase your capacity, which does not follow from a
 baseline fixed at the open. **Nobody has watched a dashboard to see which sentence the platform
 enforces.** On the second reading the third trade is $525, the day banks $2,490 and the target is
-cleared at a hundred and sixty-six percent. **The point of this section survives either way**, because
+cleared at a hundred and sixty-six percent. The point of this section survives either way, because
 both readings clear a whole phase target in a session.
 
 So your best single day would be a hundred percent of your profit, against a published threshold of
-**40 percent**. A reader who clears a phase target in one session and then asks for a performance fee
-on demand is the reader that threshold is aimed at. It's published, so it's a planning problem you
+40 percent. A reader who clears a phase target in one session and then asks for a performance fee
+on demand is the reader that threshold is aimed at. It is published, so it is a planning problem you
 can see coming rather than a surprise on the day you ask for the money.
 
 Get the consequence right before you worry about it. Chapter B2 section B2.3 says a consistency rule
 usually delays a payout rather than failing an account, and chapter 12 section 12.6 takes the same
 line. Neither is a statement about this firm. If they hold here, the cost of being wrong is time and
-irritation rather than the account. **That is the one category of
-risk this manual is willing to leave open.**
+irritation rather than the account. That is the one category of
+risk this manual is willing to leave open.
 
-**The word "usually" is doing real work there and it is not verified for this plan.** The threshold is
+The word "usually" is doing real work there and it is not verified for this plan. The threshold is
 published; what a breach of it actually costs you was never sourced. **If this firm's rule can do more
 than delay a fee, the whole section is the wrong shape** and you should settle that before you trade
 rather than after.
 
 What to do about it. Look at your dashboard and find out whether you're taking performance fees on
-demand, because that's the fact that decides whether the threshold reaches you at all. **And if you
+demand, because that is the fact that decides whether the threshold reaches you at all. And if you
 want to spread profit over more days deliberately, chapter 0 (How to read this manual) section 0.4's
-ratchet rule permits it**, because trading less on a day you're already far ahead is an argument in
+ratchet rule permits it, because trading less on a day you're already far ahead is an argument in
 the direction the manual always allows.
 
 ---
@@ -382,7 +381,7 @@ the direction the manual always allows.
 ## B3.8 What has been verified and what has not
 
 Chapter B2 section B2.4 says to write down which answers are confirmed and which are assumed, rather
-than presenting a clean sheet a chapter can't support. This is that list, and the right way to use it
+than presenting a clean sheet a chapter cannot support. This is that list, and the right way to use it
 is with the dashboard open beside it.
 
 | | status | how to close it |
@@ -400,9 +399,9 @@ is with the dashboard open beside it.
 | whether a closed win widens today's headroom | **unverified**, and section B3.7 prints both readings. One page of the firm's own carries a sentence for each | ask support, or take a small win early and watch the dashboard |
 | the $25,000 account size | the account this manual works in. **Yours may differ**, and section B3.6 rescales | your own dashboard |
 
-**Two of those close in a minute and the rest do not.** Reading the daily limit and the total limit off
-your own dashboard settles the two figures every dollar in this chapter is computed from, and **a
-figure the platform shows about your account is the figure being enforced on it**, which is the top of
+Two of those close in a minute and the rest do not. Reading the daily limit and the total limit off
+your own dashboard settles the two figures every dollar in this chapter is computed from, and a
+figure the platform shows about your account is the figure being enforced on it, which is the top of
 chapter B2's order of authority. It settles nothing about whether the floor is static, whether there
 is a deadline, whether a closed win widens the day, or when the day resets, and chapter B2 section
 B2.5 says not to buy an account until you can answer the static question.
@@ -415,59 +414,59 @@ percentage, section B3.6 is wrong too** and the whole chapter needs recomputing 
 
 ## What is established and what is not
 
-**A ruling:** the plan itself. Alpha Capital Pro 6% at twenty-five thousand dollars is the account
+*A ruling:* the plan itself. Alpha Capital Pro 6% at twenty-five thousand dollars is the account
 this manual works in. It was chosen, and no measurement produced the choice.
 
-**External, unverified, and load-bearing:** every plan term in section B3.1. **Most of that table has
+*External, unverified, and load-bearing:* every plan term in section B3.1. **Most of that table has
 no firm source at all, and none of it has been read off a live dashboard.** The limits, the drawdown
 type, the phase targets, the reset, the activity rule and the consistency rule come from the plan
 comparison this manual was rebuilt against. Two rows carry over from the plan this chapter used to
 work and have not been re-sourced for this firm: what the daily limit is measured from, and what the
-firm reads and when. The manual says all of that rather than implying a source it doesn't have. Section B3.8 is the honest form of this warning and it's placed before you act rather than
+firm reads and when. The manual says all of that rather than implying a source it does not have. Section B3.8 is the honest form of this warning and it is placed before you act rather than
 after. That includes the reading every position size in Part A rests on, which is that the firm reads
 equity including floating profit and loss, on touch, at any instant. Part A assumes it everywhere
-because it's the harsher of the two readings, and chapter B2 section B2.2 explains why that is the
+because it is the harsher of the two readings, and chapter B2 section B2.2 explains why that is the
 direction to be wrong in.
 
-**External, and part of it is sourced:** the baseline the daily limit is measured from. The firm's own
+*External, and part of it is sourced:* the baseline the daily limit is measured from. The firm's own
 help centre fixes the limit to the balance and equity at the start of the trading day, which is the
-reading section B3.7's winning day needs. The same page also summarises that realised gains don't
-increase your capacity. **Section B3.7 prints both sentences rather than choosing between them.**
+reading section B3.7's winning day needs. The same page also summarises that realised gains do not
+increase your capacity. Section B3.7 prints both sentences rather than choosing between them.
 
-**External, and unsettled:** whether this plan carries a time limit, and whether a closed win widens
+*External, and unsettled:* whether this plan carries a time limit, and whether a closed win widens
 the rest of the day. Each is a dashboard read nobody has made, each has its own row in section B3.8,
 and each is load-bearing somewhere else: chapter 6 section 6.7 and chapter B2 assume there is no
 deadline, and chapter 6 section 6.8 assumes the win is credited back.
 
-**Arithmetic:** every dollar figure in sections B3.2 through B3.6, and the winning day in section
+*Arithmetic:* every dollar figure in sections B3.2 through B3.6, and the winning day in section
 B3.7. Each is Part A's rule applied to the terms in section B3.1, computed rather than estimated.
 **They are exactly as reliable as those terms**, which is the point of section B3.8.
 
-**Arithmetic, and it corrects two earlier drafts of this chapter.** The drawdown walk in section B3.4
-runs eighteen days to the floor, not the forty-two the first draft printed. **The number that matters
-is neither of them.** It's day six, where the first trade of the day falls below the smallest position
-the platform will accept, and that's the day the account stops working. The second draft put that day
+*Arithmetic, and it corrects two earlier drafts of this chapter.* The drawdown walk in section B3.4
+runs eighteen days to the floor, not the forty-two the first draft printed. The number that matters
+is neither of them. It is day six, where the first trade of the day falls below the smallest position
+the platform will accept, and that is the day the account stops working. The second draft put that day
 at seven because it used a hundred-pip stop, which section B3.5 shows was below gold's measured floor
 in all five months.
 
-**Measured:** the gold noise floors in section B3.5, which are chapter 4's five monthly measurements.
-**March rests on seven trading days** and is the weakest of them.
+*Measured:* the gold noise floors in section B3.5, which are chapter 4's five monthly measurements.
+March rests on seven trading days and is the weakest of them.
 
-**Convention, and checked:** the gold contract for difference at a hundred ounces to a lot and ten
+*Convention, and checked:* the gold contract for difference at a hundred ounces to a lot and ten
 dollars to a pip. Chapter B1 checked it against a worked example from a live trading platform.
 
-**Not measured, and it matters:** the payoff of two times the risk used in section B3.7. It's a target
-and not a measurement, so that table shows what the rule permits rather than what you'll achieve.
-**Section 0.4's ratchet rule binds it**, which is why the section uses it to warn about a payout
+*Not measured, and it matters:* the payoff of two times the risk used in section B3.7. It is a target
+and not a measurement, so that table shows what the rule permits rather than what you will achieve.
+Section 0.4's ratchet rule binds it, which is why the section uses it to warn about a payout
 threshold and never to argue for a larger position.
 
-**Not measured, and it matters:** your own spread, commission and financing on this plan. Chapter B1
+*Not measured, and it matters:* your own spread, commission and financing on this plan. Chapter B1
 section B1.8 lists them. **Every dollar figure in this chapter is gross**, and the margin of
 sixty-three dollars at the foot of section B3.3 is the first thing your costs will eat into.
 
-**What this chapter leaves out, and why.** The prohibited-strategy list, the restrictions around
+*What this chapter leaves out, and why.* The prohibited-strategy list, the restrictions around
 scheduled news, the payout schedule, the profit split and the ladder of account sizes. Chapter 12
 section 12.1 names the class the first two would belong to: rules that end an account for something
-other than losing money, which can't be survived by good risk management and can only be known about.
-None of them was sourced closely enough for this firm to print, **and a half-remembered prohibition
-is worse than a stated gap.**
+other than losing money, which cannot be survived by good risk management and can only be known about.
+None of them was sourced closely enough for this firm to print, and a half-remembered prohibition
+is worse than a stated gap.
