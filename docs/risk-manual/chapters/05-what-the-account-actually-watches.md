@@ -108,19 +108,19 @@ measured, and probably does not get to stand in for a figure.
 
 Four readings, and the last two are the ones traders get wrong.
 
-The median trade goes past its stop by less than a tenth. That is small, and it is the figure that
+First, the median trade goes past its stop by less than a tenth. That is small, and it is the figure that
 makes traders dismiss this whole chapter. Don't dismiss it. The median is not what closes an
 account.
 
-One losing trade in twenty goes half again as far as you planned. At the p95 the draw runs between
+Second, one losing trade in twenty goes half again as far as you planned. At the p95 the draw runs between
 about 1.45 and 1.70 stop distances. If you sized so that a full loss just fits inside your budget,
 one loser in twenty spends about half as much again as you allowed for.
 
-The worst tail belongs to the S&P index, not to gold. Read the p95 row. The index is at 1.697 and
+Third, the worst tail belongs to the S&P index, not to gold. Read the p95 row. The index is at 1.697 and
 gold is at 1.487. This surprises people, because gold has the reputation. In the range where a
 sizing rule actually operates, the index overruns further and more often.
 
-The extreme belongs to gold, and it is in a different class. Gold's worst observed trade travelled
+Fourth, the extreme belongs to gold, and it is in a different class. Gold's worst observed trade travelled
 just over four stop distances. No sizing rule derived from a median survives that. The only thing
 that survives it is a position small enough in absolute terms that four stop distances is still
 affordable, which is what chapter 6 is for.
@@ -213,13 +213,13 @@ positions share the same room. All three are the same division applied to differ
 
 Three properties are worth noticing.
 
-A divisor is not a linear dial. Moving from 2.50 stops to 1.43 is a change of about forty percent
+First, a divisor is not a linear dial. Moving from 2.50 stops to 1.43 is a change of about forty percent
 in the number. On gold it changes how often the account closes by a factor of about eighteen, and
 on the two index products it moves you from nothing observed to between one loser in eleven and one
 in eighteen. The reason is that you have moved out of the empty tail of the distribution and into
 its body. Small changes to a fraction are not small changes to a risk.
 
-The absorption belongs to your total open exposure, not to any one position. Two positions each
+Second, the absorption belongs to your total open exposure, not to any one position. Two positions each
 risking a fifth of the room absorb 2.50 stops between them, exactly as one position risking two
 fifths does. Chapter 8 (Two positions at once) spends a whole chapter on the consequence.
 
@@ -229,7 +229,7 @@ the rule two open positions give you about 1.39 stops between them, not 2.50. Ch
 difference. What the arithmetic gives you is what a different rule would have done, so that you can
 see which one you're following.
 
-Absorption is a survival measure. A rule can have excellent absorption and lose steadily, so the
+Third, absorption is a survival measure. A rule can have excellent absorption and lose steadily, so the
 division says nothing about whether you make money. Chapter 6 needs a second kind of evidence for
 the other half of the question, and it is much weaker evidence, and chapter 6 says so.
 

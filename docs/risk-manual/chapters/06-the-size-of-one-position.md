@@ -306,7 +306,7 @@ allows them.** That is the most expensive mistake this chapter is capable of cau
 by reading the right table with the wrong distance in your head. Know your distance before you open
 the table, not after.
 
-Below a distance of two you do not need the table. Your opener is your distance divided by five,
+Second, below a distance of two you do not need the table. Your opener is your distance divided by five,
 and every position after it is four fifths of the one before. A whole losing day costs you a little
 under half your distance, which is the last column divided by the first. Two steps of arithmetic
 instead of five rows, and worth memorising precisely because they apply on the days you won't feel
@@ -315,12 +315,12 @@ like looking anything up.
 That four fifths is not a new clause. It is just what one fifth of a distance does when
 you take a fifth, then a fifth of what is left, then a fifth of what is left again.
 
-And the absorption goes up, not down. At a distance of 1.5 the opener carries about 3.33 stops
+Third, the absorption goes up, not down. At a distance of 1.5 the opener carries about 3.33 stops
 instead of 2.50, the second about 2.92 instead of 1.88, the third about 2.40 instead of 1.43. The
 rule gets safer per trade at exactly the rate it gets smaller. That is the floor clause doing its
 job, and it is the one piece of good news available to a trader in drawdown.
 
-Now the consequence, said plainly. On a doubling plan you start at two, and the distance you need to
+Fourth, the consequence, said plainly. On a doubling plan you start at two, and the distance you need to
 add to reach two and a half is a small slice of what a phase asks you to make. You will cross the
 handover early and spend most of the account's life above it. This rule is at its most careful when
 you are behind and at its loosest when you are ahead. That is the right way round for a rule to
