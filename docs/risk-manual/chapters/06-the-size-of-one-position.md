@@ -251,7 +251,8 @@ whole day.
 
 Where a fresh account starts on that scale is a fact about your firm, not about you. A plan whose
 total loss limit is exactly twice its daily one starts you at a distance of two. That's the plan
-Part B works in money, and it's why the earlier chapters could talk about a starting balance at all.
+Part B works out in money, and it's why the earlier chapters could talk about a starting balance at
+all.
 A plan whose total limit is three times its daily one starts you at three, comfortably above the
 handover, where the floor clause stays quiet until you're well behind. Chapter 2 is where you read
 both limits off a rule sheet; chapter B3 writes them down for the plan this manual is built around.
