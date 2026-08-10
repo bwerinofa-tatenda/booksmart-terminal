@@ -1,16 +1,33 @@
 # Chapter 9. Getting out before the stop
 
-The trade is open, it's underwater, and it hasn't done one thing you expected it to. No
-follow-through, no reaction at the level, just a slow bleed. Your finger is over the close
-button and the argument in your head is that you'd rather take a small loss than a full one.
+> *Uncertainty must be taken in a sense radically distinct from the familiar notion of Risk, from
+> which it has never been properly separated.*
+>
+> Frank Knight, *Risk, Uncertainty and Profit* (1921)
 
-Every chapter before this one assumed a trade ends in exactly two ways. It reaches your target or it
-reaches your stop. Real trading has a third ending, and it's the one in front of you: you look at a
-position that has clearly failed and you close it before the stop is hit.
+Close a failed trade too early and you pay measurably more than holding it would have cost. Never
+close one early and you keep headroom reserved that your next trade could have used, and you keep
+the position able to overrun its stop, which chapter 7 (The size of one day) called the day's other
+ending and left to this chapter.
 
-You're allowed to. It's your position. The question is whether it's a good idea, and this is one of
-the few questions of its kind that can be answered with measurement rather than opinion. The answer
-has three parts and only the first one is comfortable.
+Every chapter up to here assumed a trade ends at its target or its stop, and that assumption is
+layered:
+
+1. Chapter 4 (The stop is a measurement) puts the stop where the market says the trade is wrong.
+   That fixes the distance and nothing about the trade on the way to it.
+2. Chapter 6 (The size of one position) and chapter 7 turn that distance into a size, and into a day
+   of them. Both price the trade as though the stop is where it ends.
+3. Chapter 5 (What the account actually watches) measured how far a position travels against the
+   trader, and chapter 8 (Two positions at once) priced what that costs across your open positions.
+   Neither prices the choice to close one early.
+4. Below all three is the position in front of you. It has gone a measured distance against you and
+   reached nothing, and nothing above says what it's worth from there.
+
+This chapter owns the fourth layer. Its answer comes in three bands: the measurement decides one,
+finds the two choices equal in the second, and the third is a ruling taken where the arithmetic has
+nothing to say. What decides the middle band comes from this manual rather than from the market.
+
+Section 9.1 begins with the wrong version of the question.
 
 ---
 

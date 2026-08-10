@@ -1,10 +1,30 @@
 # Chapter 2. The two barriers
 
-Your firm has drawn two lines on your account. Touch either one and you're finished with it. That's
-the subject here, everything later in this manual is built on it, and this chapter is nothing but
-arithmetic. There is no market data in it, no assumption about your skill, and nothing you have to
-take on trust. You can check every step with a calculator, and you should, because the conclusion is
-uncomfortable enough that you'll want to have checked it yourself.
+> *The essence of risk management lies in maximizing the areas where we have some control over the
+> outcome while minimizing the areas where we have absolutely no control over the outcome and the
+> linkage between effect and cause is hidden from us.*
+>
+> Peter L. Bernstein, *Against the Gods: The Remarkable Story of Risk* (1996)
+
+Your firm has drawn two lines on your account, and almost every trader treats the daily loss limit
+as the important one when it is the less important of the two. Below a balance this chapter shows
+you how to find, that limit permits a loss that closes the account.
+
+Chapter 1 (The words this manual uses) defined both lines; touch either and the firm closes the
+account. What a loss can cost you is decided in layers, and each layer leaves something open to the
+one after it:
+
+1. Your stop controls what a trade closes at. It leaves open what your equity touched on the way
+   there.
+2. The daily loss limit bounds a day. Your firm sets it, and it resets when the day resets, so it
+   knows nothing about the days behind it.
+3. The maximum loss limit bounds the account for as long as you hold it. Your firm sets that one
+   too, it is fixed in money, and it does not reset. The account value it sits at is your floor.
+4. Below all three sits what neither line states. The daily allowance shrinks as the balance falls
+   while the floor stands still, so somewhere below your starting balance one fully permitted day
+   reaches the floor.
+
+The first three are lines. The fourth is a balance, and computing it is what this chapter is for.
 
 Two symbols run through the whole chapter. Call the daily loss limit **D** and the maximum loss
 limit **M**, both written as fractions of the balance your account started with. Your firm will tell

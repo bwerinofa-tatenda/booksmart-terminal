@@ -1,15 +1,30 @@
 # Chapter 11. The risk ramp
 
-Chapters 6 and 7 sized a position and a day. This chapter steps back and looks at what the rule does
-across the whole life of an account, and it turns out to draw a shape.
+> *Feedback is a method of controlling a system by reinserting into it the results of its past
+> performance.*
+>
+> Norbert Wiener, *The Human Use of Human Beings: Cybernetics and Society* (1950)
 
-**A risk ramp is a rule that changes your position size as your account changes.** Most traders who
-use one use a staircase. After two losses, halve the size. After a new high, restore it. Those rules
-have triggers, and a trigger is something you can argue with at the moment it fires.
+A rule that moves your size on its own is one you can be following wrongly without noticing.
+Chapters 6 and 7 built one with no trigger and nothing to switch on, so a trader who doesn't know
+the shape it moves along can't tell a correct size from an arithmetic error.
 
-This rule has no trigger and no staircase. The ramp is already inside chapter 6's third clause, it
-moves continuously, and there's nothing to switch on. **You're on it right now.** This chapter shows
-you where.
+What a rule protects is layered by span of time, each layer fixing one thing and handing the rest
+down:
+
+1. The shortest span is one trade. Chapter 6 (The size of one position) fixes what it can cost by
+   turning the distance to the stop into a size, and sees nothing past it.
+2. Next is the day. Chapter 7 (The size of one day) fixes what a whole day of trades can cost, and
+   the daily limit is released each morning, so nothing inside a day carries into the next.
+3. Chapter 10 (Losing runs and what is normal) says how long the bad stretches that cross those
+   mornings should be expected to run, and nothing about where a run that long leaves you.
+4. Longest is the account itself, held against a floor that is never released. Chapter 6's third
+   clause already reads your distance to that floor, but one trade at a time never shows the shape.
+
+This chapter owns the fourth layer. It follows one account across its whole life and shows the shape
+that chapters 6 and 7 were already drawing there.
+
+What follows locates you on that shape and measures what having it is worth.
 
 ---
 

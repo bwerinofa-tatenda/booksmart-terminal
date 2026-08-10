@@ -1,18 +1,33 @@
 # Chapter 10. Losing runs and what is normal
 
-Five losses in a row, and the rule wants your next position smaller than the last one. You know why
-it wants that. Chapters 6 and 7 built it in front of you and the arithmetic was fine at the time.
-What you're feeling now is that the arithmetic was written for some other market, and not the one
-you're sitting in front of.
+> *A random event, by definition, does not lend itself to explanation, but collections of random
+> events do behave in a highly regular fashion.*
+>
+> Daniel Kahneman, *Thinking, Fast and Slow* (2011)
 
-Chapter 7 (The size of one day) described the shape of a losing run and then admitted, in its own
-foot block, that it had said nothing about how often one happens. Here's the frequency. Here too is
-why the frequency is worth less than you'd like it to be, and that second half is the more important
-of the two.
+A rule survives a losing run only if you keep to it during one, and that is exactly when keeping to
+it is hardest. A run you accounted for in advance is an inconvenience; the same run, unaccounted
+for, is evidence that something has broken, and a trader who believes something has broken will
+change something.
 
-**A losing run is a number of trades in a row that all reached their stop.** Nothing more. It isn't a
-state, it isn't a signal, and it isn't evidence about your method until it's far longer than anything
-in this chapter.
+**A losing run is a number of trades in a row that all reached their stop.** What can be known about
+one comes in layers, each settling one thing and leaving the rest to the layer below:
+
+1. A single loss is bounded by its stop, which chapter 4 (The stop is a measurement) treats as a
+   measurement. That fixes what one loss costs and nothing about the trade after it.
+2. Chapter 6 (The size of one position) and chapter 7 (The size of one day) fix what losing does to
+   your size, because the rule shrinks as you lose. Neither knows how long the losing goes on.
+3. Chapter 7 prices a run of bad days in its section 7.3, then admits in its own foot block that it
+   has said nothing about how often such a run arrives.
+4. Frequency is the layer below that, and it isn't arithmetic on its own. It needs a win rate, and no
+   study in this project measures the win rate of any method.
+
+This chapter owns the fourth layer. It sweeps win rates rather than choosing one, and every chance
+it gives for a run is a lower bound: the direction of that gap is certain and its size is not
+measured.
+
+What follows puts numbers on what ordinary looks like, and then says what those numbers can and
+cannot be used for.
 
 ---
 

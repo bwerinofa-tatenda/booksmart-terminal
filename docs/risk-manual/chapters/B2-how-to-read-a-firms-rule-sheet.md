@@ -1,18 +1,32 @@
 # Chapter B2. How to read a firm's rule sheet
 
-The plan page is open in one tab and the checkout is open in the other. The price is fine, and the
-two figures you came for are there in large type: the daily loss limit and the total one. Everything
-else on the page is marketing copy.
+> *The term "risk," as loosely used in everyday speech and in economic discussion, really covers two
+> things which, functionally at least, in their causal relations to the phenomena of economic
+> organization, are categorically different.*
+>
+> Frank H. Knight, *Risk, Uncertainty and Profit* (1921)
 
-Nine facts about the firm behind that plan change what Part A tells you to do, and the marketing
-page will tell you about two. This chapter is the rest of the list, together with the traps that
-sit behind the answers. It names no firm, and it prints no number belonging to one.
+Part A was written so that a change of firm changes one chapter and not the method, and that only
+holds if you can tell which facts about a firm are load-bearing. Answer one of them wrongly and the
+cost is not a worse trade: it can be a chapter of Part A describing an account you don't have, or a
+position size that is too large everywhere.
 
-**Read it before you buy an account, not after.** Every question below has an answer that's knowable
-in advance, and several of them have answers that would make you buy a different plan.
+Four layers separate a rule in Part A from a size on one firm's account, and each settles one and
+leaves the next open:
 
-Part A was written so that a change of firm changes one chapter and not the method. That only works
-if you can tell which facts about a firm are load-bearing.
+1. **The method.** Part A fixes the share of a limit a position may spend. Built to survive a change
+   of firm, it leaves open what that limit is and how it is measured.
+2. **Which terms are load-bearing.** Nine facts about a firm change what Part A tells you to do, and
+   three have answers that break something structural rather than move a number. It leaves every
+   answer open.
+3. **The answers, for one plan.** Settled one firm at a time, and chapter B3 works a full set. With
+   your balance they turn the share into money, and leave open how much of an instrument it buys.
+4. **The instrument and your stop.** These turn that money into a number of lots.
+
+The second layer is this chapter's, which is why it names no firm and prints no number belonging to
+one.
+
+Section B2.1 is the list, to be worked with the rule sheet open and before you buy.
 
 ---
 

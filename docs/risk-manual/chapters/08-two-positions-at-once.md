@@ -1,17 +1,33 @@
 # Chapter 8. Two positions at once
 
-You're in a trade. It isn't done, and while you're watching it a second setup appears on another
-product. Clean level, clear invalidation, the kind you'd take without hesitating if your hands were
-empty. They aren't. You have until the level goes to decide, and nothing in the rule is going to
-stop you.
+> *The returns from securities are too intercorrelated. Diversification cannot eliminate all
+> variance.*
+>
+> Harry Markowitz, "Portfolio Selection", *The Journal of Finance* (1952)
 
-**Close the first position before you open a second.** That's the rule, and the rest of this chapter
-is what it's protecting you from.
+The step from one position to two is the most expensive single decision in this manual, and it is
+the one the arithmetic makes no noise about. The rule returns a legal size for the second trade, no
+clause fires, and what has changed is nowhere in the size.
 
-It would be easier to write a manual that just forbids the second trade and moves on. That leaves
-you inventing arithmetic at the worst possible moment, so this chapter prices the exception instead.
-By the end you'll know what a second position costs, what a third costs, and which of the two
-decisions is the expensive one. It isn't the one most traders think it is.
+Chapter 6 (The size of one position) sized a trade and chapter 7 (The size of one day) priced a day
+of them in sequence. Two at once is the same rule read in a different order, and the reading has
+four layers.
+
+1. The three clauses fix the money. Each is a ceiling on one position, and the smallest turns a stop
+   distance into an amount at risk. None of the three mentions a second open position.
+2. The fourth sentence does. It subtracts every open position at its stop, so the first has already
+   taken its share before the second is sized, and the rule needs no separate concurrency clause.
+3. What the money arithmetic leaves untouched is absorption, the measure chapter 5 (What the account
+   actually watches) built. It belongs to your total open exposure, never to a single position, so
+   two live positions share one pool of stop distances.
+4. Below all three is something no arithmetic reaches. A sequential second trade is taken after the
+   first has resolved; a concurrent one commits before you know anything.
+
+The third layer is what this chapter prices, and section 8.9 names the fourth without measuring it.
+The default is to close the first position before you open a second, and the chapter prices the
+exception rather than only forbidding it.
+
+Section 8.1 begins where the rule still looks right.
 
 ---
 

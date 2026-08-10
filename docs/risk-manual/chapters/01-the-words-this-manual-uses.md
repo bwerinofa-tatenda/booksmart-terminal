@@ -1,15 +1,35 @@
 # Chapter 1. The words this manual uses
 
-About a dozen words carry this entire manual. Most of them look ordinary, and two pairs of them look
-like the same thing said twice. They aren't, and the difference inside each pair is where accounts
-are lost.
+> *A map is not the territory it represents, but, if correct, it has a similar structure to the
+> territory, which accounts for its usefulness.*
+>
+> Alfred Korzybski, *Science and Sanity* (1933)
 
-So they get defined once, here, and every later chapter then uses them without stopping to
-apologise. That's the only way the later chapters can be short.
+The risk in a chapter like this is never that a word defeats you. It is that you already have a
+meaning for it and your firm may enforce a different one: one of the words defined here names the
+account number that can close your account, and a trader watching the other is watching a number
+that cannot.
 
-Read this even if you've traded for years. Nothing here is difficult, and that's the trap. The risk
-isn't that you fail to understand a word. It's that you already have a meaning for it, your firm has
-a different one, and nobody's ever put the two side by side.
+Where a word's meaning comes from is layered, and each layer settles something while leaving the
+rest open:
+
+1. Ordinary English fixes roughly what each word points at. That is enough to follow a conversation
+   about trading. It is not enough to tell you which of two account numbers a rule is measured
+   against.
+2. Industry usage narrows most of them, and this manual adopts it wherever the industry is
+   consistent. What it leaves open are the words the industry itself uses in more than one sense.
+3. Your firm's rule sheet carries the meaning that actually closes the account, and it is enforced
+   whether or not you share its vocabulary. It says nothing about how the rest of this manual uses
+   the same word.
+4. Under all three sits one meaning per word, chosen once and held for the whole document, so that
+   no later chapter redefines a word part way through.
+
+This chapter owns the fourth layer, and two of the chapters that follow rest on it directly: chapter
+4 (The stop is a measurement) works in quantities named here, and chapter 2 (The two barriers)
+argues about lines drawn here.
+
+What follows is the words themselves, defined once each, and pointing forward to the chapters that
+later do the work with them.
 
 ---
 

@@ -1,15 +1,32 @@
 # Chapter 14. Operational risk
 
-The position is green, the session is nearly over, and it hasn't reached your target. Nothing about
-the trade has changed since you took it. Leaving it on looks like the absence of a decision.
+> *The odd term normal accident is meant to signal that, given the system characteristics, multiple
+> and unexpected interactions of failures are inevitable.*
+>
+> Charles Perrow, *Normal Accidents: Living with High-Risk Technologies* (1984)
 
-Every chapter so far assumes you were wrong about the market. **This one is about the ways you lose
-money while being right about it**, or while doing nothing at all. Leaving that position on is one
-of them.
+Every chapter so far assumes you were wrong about the market. The losses here arrive while you were
+right, or while you did nothing at all, and they land on the same equity that breaches.
 
-**Operational risk is what the machinery does to you.** Clocks, gaps, orders that weren't where you
-thought they were, and costs nobody counted. None of it is exciting, and all of it lands on the same
-equity that breaches.
+You arrive holding a rule for a position, a rule for a day, and chapter 13 (Emotional risk) on the
+gap between computing a rule and following it. Underneath all of it runs a stack, and each layer
+fixes something and leaves the next one open:
+
+1. Your method fixes the geometry, an entry and a stop that chapter 4 (The stop is a measurement)
+   makes a measured distance. It fixes nothing about when the trade ends.
+2. Chapters 6 and 7 turn that geometry into money against the budget a day owns. The arithmetic
+   holds for a position that spends the budget it was sized against.
+3. Chapter 13 asks whether you follow the rule. A rule followed exactly is still only an
+   instruction.
+4. Below the instruction is the machinery, and what it does to you is operational risk: a clock
+   that ends the trading day, overnight hours nobody measured, a fill that need not be the price
+   you named, a stop that may exist only on your screen, costs charged to the same equity, and, on
+   futures, a contract with a last trading day.
+
+This chapter owns the fourth layer, and where the risk it names is unmeasured, avoidance is the only
+response available.
+
+Section 14.1 is the sharpest edge in the chapter, and section 14.7 is the checklist.
 
 ---
 

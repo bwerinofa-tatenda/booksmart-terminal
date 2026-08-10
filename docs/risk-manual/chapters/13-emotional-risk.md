@@ -1,18 +1,34 @@
 # Chapter 13. Emotional risk
 
-Two losses behind you, the session nearly gone, and the trade in front of you finally looks like the
-one. You know the size the rule gives you. You worked out how to get it this morning, with nothing
-open and nothing at stake, and it was obviously right then. It's smaller than anything you want to
-take now.
+> *The power to constrain an adversary may depend on the power to bind oneself.*
+>
+> Thomas C. Schelling, *The Strategy of Conflict* (1960)
 
-Nothing in the rule moved while you sat there. What moved is you. Every rule in this manual can be computed
-correctly and then not followed, and **this chapter is about the gap between the two.**
+Every rule this manual has built can be computed correctly and then not followed, and a rule that
+isn't followed protects nothing. The gap between the two is invisible to the arithmetic, because no
+calculation sees the moment its answer is read in.
 
-One limit shapes every line below. No data in this project
-describes a trader. The manual can measure how far price travels against a position and it can't
-measure what you do while that happens. So everything here is either arithmetic about the rule or an
-argument, and the foot block marks which is which. It's the only chapter in the manual with nothing
-measured in it at all.
+What governs the next trade is layered, and each layer is settled before the one below it and blind
+to it:
+
+1. Chapter 4 (The stop is a measurement) makes the distance to your stop a measurement rather than a
+   preference. It settles nothing about money.
+2. Chapters 6 and 7 turn that distance into a size and the day into a count of trades. The
+   arithmetic follows the account's state, including the losses the day has already taken, and
+   nothing about yours.
+3. Trading a funded account is harder than trading your own money, and section 13.1 argues that the
+   reasons are structural: the fee is already gone, the target is visible, and chapter 5 (What the
+   account actually watches) established that the firm reads your equity, open positions included,
+   on touch, at any instant. None of the three tells you what to do.
+4. At the moment itself, one thing is open: whether the number the arithmetic gave you is the one
+   you use.
+
+This chapter owns the fourth layer, and it works by moving the decision out of the moment rather
+than asking you to be stronger in it.
+
+No data in this project describes a trader, so every line below is either arithmetic about the rule
+or an argument; the foot block marks which is which, and this is the only chapter in the manual with
+nothing measured in it at all.
 
 ---
 

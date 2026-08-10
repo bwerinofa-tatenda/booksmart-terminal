@@ -1,25 +1,33 @@
 # Chapter 5. What the account actually watches
 
-You're in a losing trade. Your stop is sitting where you put it, price is a few ticks short of it,
-and you're doing what every trader does at that moment: watching, waiting, deciding nothing. Your
-balance hasn't moved. Nothing has been lost yet, in the sense you'd normally mean it.
+> *Prices often leap, not glide. That adds to the risk.*
+>
+> Benoit Mandelbrot and Richard L. Hudson, *The (Mis)Behavior of Markets* (2004)
 
-The firm is reading a different number, and it's reading it the whole time you sit there.
+Size a trade for what it closes at and you have sized it against the wrong number. Your firm reads
+equity, on touch, at any instant, so what can end the account is the deepest point a position
+reached while it was open, and your winners have one of those too.
 
-**Your firm isn't watching your losses. It's watching a number that moves while you're still in the
-trade, and it closes the account the first instant that number touches a line.**
+Four things sit between a trade you plan and an account that is still open tomorrow, and they are
+not equally visible.
 
-Chapter 2 (The two barriers) said that in a paragraph. Here it gets measured, and the gap it opens
-becomes the single tool the rest of the manual runs on. This is the shortest idea in the manual and
-the one everything after it stands on.
+1. **The stop distance.** Chapter 4 (The stop is a measurement) settles it off the market rather
+   than by preference. It fixes what the trade closes at, and nothing about how deep the position
+   got before it closed.
+2. **The deepest point the position reached while it was open.** Chapter 1 (The words this manual
+   uses) calls it the trough, and it is the number the firm's check reads. It is still only a
+   distance in price.
+3. **The two lines.** Chapter 2 (The two barriers) fixed them: one ends the day, one ends the
+   account. They say what a day and an account may cost, and nothing about how much of either one
+   position may claim.
+4. **The share of that budget one position claims.** The only layer you set, and chapter 6 (The size
+   of one position) builds the rule for it.
 
-**Nothing in this chapter tells you how big to trade.** Chapter 6 (The size of one position) does
-that. This chapter builds the thing chapter 6 spends, and the two are deliberately separate, because
-a sizing rule you can't see the reason for is a rule you'll abandon on the first bad week.
+Three of the four are settled elsewhere. The second is not, and this chapter owns it.
 
-A word on how to read it. Sections 5.1 to 5.4 are two halves of one picture: what the account
-measures, and what the market does to whatever it's measuring. Section 5.5 folds both halves into a
-single number, and that number is what chapters 6, 7 and 8 run on.
+Sections 5.1 to 5.4 are two halves of one picture, what the account measures and what the market
+does to it, and section 5.5 folds both halves into a single number, stops of absorption, that
+chapters 6, 7 and 8 run on.
 
 ---
 

@@ -1,30 +1,38 @@
 # Chapter 6. The size of one position
 
-There's a moment on every trade where the work is already done. You've found the level, you know
-where you're wrong, and the only thing left is to type a number into the size box. That number is
-what this chapter is about.
+> *The essence of investment management is the management of risks, not the management of returns.*
+>
+> Benjamin Graham, *The Intelligent Investor* (1949)
 
-It's also the number you'll get wrong most often, and not because the arithmetic is hard. The
-arithmetic is one division. You'll get it wrong because of when you have to do it: after two losses,
-with forty minutes left in the session, looking at the trade that finally looks like the one. That's
-the moment the rule in this chapter is built for. Everything else it does is a side effect.
+Position size is perhaps the most consequential decision a trader makes, because it has such a
+profound effect: not only on what a single trade costs, but on how many trades you get to take at
+all.
 
-So the goal isn't that you can look the answer up. It's that you can produce it, name which of three
-limits produced it, and say what it costs you when that limit is the one biting. Get there and you
-can rebuild this rule from scratch after you've forgotten how it was worded, which you will.
+Most of what a trader controls is layered, and size is the layer where all of it meets. For each
+layer, the question is what it fixes and what it leaves open to the layer below. For example:
 
-**One thing this chapter doesn't decide for you.** A trade reaches you as geometry: an entry and a
-stop. Nothing in that geometry knows your account, your firm, or how much of today you've already
-spent, and those three are what set the size. The geometry can come from anywhere. The size is
-always yours.
+1. The market sets the price and the spread. You take these as given.
+2. Your method finds a level, and a place where you are wrong. This fixes the geometry of the trade,
+   an entry and a stop and therefore the distance between them. It knows nothing about your account.
+3. Your firm sets a daily loss limit and a floor. These fix what a day and an account can cost
+   before either one ends.
+4. You set the size. This is the only layer that sees all three above it, and it is where a distance
+   in price becomes an amount of money at risk.
 
-A word on how to read it. Sections 6.2 to 6.5 work in shares of your daily loss limit rather than in
-money, because a share travels to any firm and any account size while a dollar figure belongs to
-one. Section 6.6 is where a share turns into a lot, and it's the one section to have read before you
-size anything live, because that's where the error can be a factor of tens rather than a few
-percent. Section 6.7 shows what the whole thing scores in a simulation, and I'll say now what I say
-there: it's the most convincing passage in the chapter and the weakest evidence in it. Part B does
-all of it again in real money for a real plan.
+Each layer hides the one below it. A method that found good levels on a demonstration account will
+find them on a funded one, because the geometry does not change; what changes is the fourth layer,
+and a rule for the fourth layer is what this chapter builds.
+
+There are many ways to size a position, and every one of them embodies an assumption about what you
+are protecting.
+
+A word on how to read what follows. Sections 6.2 to 6.5 work in shares of your daily loss limit
+rather than in money, because a share travels to any firm and any account size while a dollar figure
+belongs to one. Section 6.6 is where a share turns into a lot, and it is the one section to have
+read before you size anything live, because that is where the error can be a factor of tens rather
+than a few percent. Section 6.7 shows what the whole thing scores in a simulation, and it is the
+most convincing passage in the chapter and the weakest evidence in it. Part B does all of it again
+in real money for a real plan.
 
 ---
 

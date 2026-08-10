@@ -1,19 +1,33 @@
 # Chapter B1. The vehicles you trade
 
-You've done everything Part A asked. The level is clean, you know where you're wrong, and the rule
-has handed you a fraction to spend on the trade. Then the order ticket asks you for lots, and Part A
-has never named one.
+> *There is no true value of any characteristic, state, or condition that is defined in terms of
+> measurement or observation.*
+>
+> W. Edwards Deming, *Out of the Crisis* (1986)
 
-That silence was deliberate, and this chapter is where the debt gets paid.
+Part A never names a lot size, so the number that turns its fractions into an order comes from the
+contract and not from the market. Where that number isn't standardised, reading it wrong leaves you
+too large by a multiple rather than by a few percent, and nothing on the chart says so.
 
-**Every rule in Part A produces a fraction.** Two fifths of the daily limit, seventy percent of the
-headroom, a fifth of the distance to the floor. A fraction isn't an order. Turning one into a
-position size on the instrument in front of you takes a single division, and that division never
-changes, whatever you trade.
+This chapter opens Part B, where those fractions become money for one real plan. Four layers stand
+between a fraction and a size you can type, and each settles one thing and hands the rest down:
 
-**Read this chapter once for the vehicle you actually trade and skip the rest.** It covers two
-families of instrument, and most readers will use one of them for a year before they touch the
-other.
+1. Part A hands you a rule, and every rule in it produces a fraction of a limit. Chapter 3 (One unit,
+   every vehicle) says why: a rule stated in lots belongs to one broker's paperwork. It leaves open
+   what the fraction is worth.
+2. Your firm's terms say what the fraction is worth in money, and chapter B3 works that out. It
+   leaves open how much of an instrument the money buys.
+3. The instrument answers that. What one lot or one contract loses over your stop distance is set by
+   the exchange or by your broker, and it leaves open whether the size that implies is one you can
+   actually trade.
+4. Under all three lies the boundary no rule sets: your platform will not accept a size below its
+   smallest increment. Chapter 3 section 3.5 ruled on that case, and the ruling has no exceptions.
+
+The third layer and the fourth are this chapter's, and it works them for contracts for difference
+and for exchange futures alike, on gold, the S&P index and the Nasdaq index.
+
+Section B1.3 does that for contracts for difference and section B1.4 for futures, and section B1.5
+is where the fourth layer stops being an argument and becomes a table.
 
 ---
 

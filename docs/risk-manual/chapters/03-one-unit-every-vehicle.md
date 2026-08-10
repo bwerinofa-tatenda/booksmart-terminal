@@ -1,21 +1,36 @@
 # Chapter 3. One unit, every vehicle
 
-You'll trade the same three markets in two different wrappers. Contracts for difference to begin
-with, and futures contracts later, once the account is large enough to hold one. A fair amount
-changes when you cross from one to the other. Most of it is paperwork, and some of it isn't.
+> *By relieving the brain of all unnecessary work, a good notation sets it free to concentrate on
+> more advanced problems, and in effect increases the mental power of the race.*
+>
+> Alfred North Whitehead, *An Introduction to Mathematics* (1911)
 
-So this chapter makes the two wrappers one thing. You learn nothing twice, you carry nothing across
-that shouldn't travel, and you know which parts of this manual get weaker when you're holding the
-broker's version of a market instead of the exchange's.
+Get the unit wrong and a size crosses from one account onto another where it means something
+different. Get the transfer wrong and you read every measurement in this manual as the expected
+case when, on a contract for difference, it is the best case.
 
-**The three markets are gold, the S&P index and the Nasdaq index.** Your broker will name them
-differently depending on which wrapper you hold, and the names are in chapter B1 (The vehicles you
-trade). What stays the same when the name changes is the subject here.
+You will hold gold, the S&P index and the Nasdaq index in two wrappers, a contract for difference
+and an exchange futures contract, under different names in each; chapter B1 (The vehicles you
+trade) lists them. No rule in Part A so far has needed to know which of them you hold. What a trade
+can be stated in is layered:
 
-Sections 3.1 and 3.2 do the building: the unit everything is stated in, and the argument that lets
-research done on one instrument speak about another. Sections 3.3 and 3.4 are the price of that
-argument, and they're the honest edges of this manual. Section 3.5 turns on a single sentence with
-no exceptions, and it's the one that will annoy you at the desk.
+1. **The point** measures price. Your stop distance and the noise floor are in points, and what a
+   point costs changes with the market, the product and the wrapper.
+2. **The lot** measures size. Your order ticket takes one, and your broker or the exchange fixes
+   what one is. Neither of these two says what a loss costs you.
+3. **R** measures risk. Chapter 1 (The words this manual uses) defined it as the money you lose if
+   a position reaches its stop, and it means the same thing on all three markets and in either
+   wrapper. Every rule in Part A is written in it, or in fractions of a limit, which leaves open
+   whether the measurements behind those rules travel as well.
+4. Under all three sits where those measurements were made: on exchange futures, in the exchange's
+   regular hours. What carries them to a contract for difference is that they are ratios, and a
+   ratio has no units at all.
+
+The third layer is what this chapter builds and the fourth is what it argues, reasoned rather than
+measured, and several later chapters rest on it.
+
+Sections 3.3 and 3.4 are the price of that argument and the honest edges of this manual, and
+section 3.5 turns on one sentence that has no exceptions.
 
 ---
 

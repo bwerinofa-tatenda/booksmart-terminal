@@ -1,14 +1,35 @@
 # Chapter B3. Alpha Capital Pro 6%
 
-The plan is chosen, the platform is open, and the size box is waiting for a number. Part A
-can't give you one, because a fraction of a daily loss limit isn't a number until you know what the
-daily loss limit is worth. This is the chapter that knows. Everything Part A kept as a fraction
-becomes a dollar amount and a lot size here.
+> *Beliefs are hypotheses to be tested, not treasures to be guarded.*
+>
+> Philip E. Tetlock and Dan Gardner, *Superforecasting: The Art and Science of Prediction* (2015)
 
-**Read the warning before the numbers.** The plan terms below haven't been confirmed against a live
-dashboard, and one of them has two answers on one page of the firm's own. Section B3.8 lists exactly
-which figures are left standing on thin evidence, and what to do about each. **Check them yourself
-before you trade this plan.**
+Part A left every rule as a fraction of a limit, and a fraction is not a sum of money until you know
+what the limit is worth. Until that conversion is made the rule cannot produce a position size; once
+it is made, every figure is exactly as reliable as the plan term it was computed from.
+
+Four things have to be fixed before a fraction becomes a position, and each leaves the next one
+open:
+
+1. **The method.** Part A fixes the share of the daily limit a position may spend. It is built to
+   survive a change of firm, so it names no limit and leaves the money open.
+2. **The plan's terms.** Its limits, its floor and its targets fix what that share is worth. Chapter
+   B2 (How to read a firm's rule sheet) says which of them are load-bearing, and it names no firm.
+3. **Your balance.** This turns the terms into sums of money. It is the layer two readers on the
+   same plan do not share.
+4. **The instrument and your stop.** These turn the money into a number of lots, by the one division
+   chapter B1 (The vehicles you trade) sets out.
+
+This chapter is the second layer written out for one plan, and the third and fourth worked on top of
+it.
+
+Section B3.8 takes those terms one at a time, gives the standing of each and names the check that
+would settle it; read it with your dashboard open, and before the dollars rather than after. The
+balance the arithmetic runs on was chosen rather than found, and yours may differ; section B3.6
+moves the arithmetic to a different size.
+
+Section B3.1 answers chapter B2's nine questions for this plan, and everything computed after it
+rests on those answers.
 
 ---
 

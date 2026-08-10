@@ -1,14 +1,31 @@
 # Chapter 0. How to read this manual
 
-The trader manual tells you what the market does. This one tells you what your account does.
+> *Details that could throw doubt on your interpretation must be given, if you know them.*
+>
+> Richard P. Feynman, *Cargo Cult Science* (1974)
 
-Different subjects, and they fail in different ways. You can read the market well and still lose the
-account, because the account has rules of its own that have nothing to do with whether a trade was a
-good idea. Those rules are what this manual is about, along with the arithmetic that decides whether
-you survive them.
+The most persuasive page in this manual is a table, and two of its most important inputs have never
+been measured. If you cannot tell which pages report and which ones argue, you will act hardest on
+the weakest sentence in the document.
 
-This chapter is short and you only need it once. It tells you why the manual exists, how to weigh
-anything it says, how it's arranged, and what to read first if you're in a hurry.
+What decides whether you keep an account is layered, and the layers do not rest on the same kind of
+evidence:
+
+1. The market sets what price does. Where you need a fact about how price moves, this manual points
+   you at the trader manual rather than restating it.
+2. Your firm sets what ends the account: how much you may lose in a day, how much in total, what you
+   must earn to pass, and what closes it. Somebody else enforces these, and they say nothing about
+   how close to them you should trade.
+3. Arithmetic turns those terms into a fraction, and it needs no assumption about your skill at all.
+   What it cannot do is tell you that any trade makes money.
+4. Under all three sits the part nobody has measured: how large your advantage is, how reliable it
+   is, and how long a bad run inside it can last. You find that out by trading.
+
+This chapter does not own a layer. What it owns is the vocabulary that tells you which layer a given
+sentence is standing on, and the rule that lets a simulation argue you smaller and never larger.
+
+What follows is why the manual exists, how to weigh anything it says, how it is arranged, and what
+to read first.
 
 ---
 

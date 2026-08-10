@@ -1,27 +1,32 @@
 # Chapter 4. The stop is a measurement
 
-Three numbers stand between a trade you like and a trade you can take. How much money you're willing
-to lose on it. How far price has to travel against you before the idea is dead. And the size that
-connects the two. Chapter 1 (The words this manual uses) set out that chain, and this chapter owns
-the middle step.
+> *Far better an approximate answer to the right question, which is often vague, than an exact
+> answer to the wrong question, which can always be made precise.*
+>
+> John W. Tukey, *The Future of Data Analysis* (1962)
 
-| step | what decides it | where it is decided |
-|---|---|---|
-| 1. R, the money at risk on one trade | your account terms and the rule in this manual | chapter 6 (The size of one position) |
-| 2. the stop distance | **the market, this month** | **this chapter** |
-| 3. the position size | R divided by the stop distance | chapter B1 (The vehicles you trade) |
+A stop taken from habit doesn't spoil only the trade it sits on. Your size is R divided by your stop
+distance, so a distance that came from preference rather than measurement puts the wrong size on
+every trade you take until you measure again.
 
-Two of the three are yours. The middle one is not.
+Chapter 1 (The words this manual uses) set out the chain of three numbers between a trade you like
+and a trade you can take, and chapter 3 (One unit, every vehicle) fixed the unit each is stated in.
+Each number fixes something and leaves the next one open:
 
-So this chapter is about a number you don't choose. You measure it. And because your size is R
-divided by that number, a stop taken from habit rather than from measurement doesn't only spoil
-one trade. **It puts the wrong size on every trade you take until you measure again.** That's the
-part that makes this a risk chapter rather than an entry one.
+1. **R, the money at risk on one trade.** Your account terms and the rule in chapter 6 (The size of
+   one position) settle it. It says nothing about how far price has to travel against you before the
+   idea is dead.
+2. **The stop distance.** Your method places the stop where the trade is wrong, and that placement
+   is the trader manual's question. Under it sits a noise floor that is a property of the product
+   and the month, measured off the market rather than chosen, and how far above that floor to sit is
+   left to you.
+3. **The position size.** R divided by the distance, which chapter B1 (The vehicles you trade) turns
+   into lots.
 
-The trader manual owns the question of where a stop goes; its chapter on getting in, managing and
-getting out says where to place it and why it doesn't move once placed. This manual doesn't repeat
-that argument and doesn't contradict it. This chapter adds the one thing a prop account changes,
-which is that the stop is now also the denominator of your size.
+Two of the three are yours. The middle one is not, and this chapter owns it.
+
+Section 4.1 defines the four words the argument needs, and section 4.4 is the part that costs money
+to skip.
 
 ---
 

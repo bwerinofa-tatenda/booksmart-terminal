@@ -1,12 +1,32 @@
 # Chapter 12. The three stages of an account
 
-Every chapter before this one is about a trade or a day. This one is about the whole attempt, and
-about the attempts after it.
+> *For superforecasters, beliefs are hypotheses to be tested, not treasures to be guarded.*
+>
+> Philip E. Tetlock and Dan Gardner, *Superforecasting: The Art and Science of Prediction* (2015)
 
-The campaign view changes exactly one thing. It tells you how many attempts to plan for and what a
-failed attempt costs. **It never changes the size of a trade.** If you take one idea from this
-chapter, take that one, because every way this chapter can hurt you runs through somebody deciding
-that the campaign justifies a different size.
+Chapter 11 (The risk ramp) followed one account across its whole life. This chapter is about the
+attempt itself and the attempts after it, and it is worth settling before the first attempt rather
+than after, because a campaign budget set in advance is a decision and a budget set after a failure
+is a reaction.
+
+What you can lose is layered, and each layer is blind to the one that contains it:
+
+1. A trade is bounded by its stop, and chapter 6 (The size of one position) turns that distance
+   into a size. The size knows nothing about the day the trade falls on.
+2. A day is bounded by the daily loss limit, which comes back in the morning. Chapter 7 (The size of
+   one day) made the count of trades inside it yours, and nothing in a day sees the account.
+3. The account is bounded by the floor, which never comes back. Chapter 11 showed that banked profit
+   buys room rather than size, so a funded account that has run for a while is structurally safer
+   than a fresh evaluation.
+4. Above the account sits the campaign: how many attempts you fund, and when you take money out. No
+   rule below this layer knows how many attempts there are.
+
+This chapter owns the fourth layer, and most of its work is keeping the fourth out of the first,
+because every way this chapter can hurt you runs through the decision that the campaign justifies a
+different size.
+
+Section 12.3 is where a figure this manual computed and the industry base rate turn out to agree,
+and where the chapter tests that agreement against its own control.
 
 ---
 
