@@ -1,34 +1,31 @@
 # Chapter 13. Emotional risk
 
-> *The power to constrain an adversary may depend on the power to bind oneself.*
+> *You ensure your survival as a trader when on a clear day you tie yourself to the mast of a
+> trading plan and money management rules.*
 >
-> Thomas C. Schelling, *The Strategy of Conflict* (1960)
+> Alexander Elder, *Trading for a Living* (1993)
 
-Every rule this manual has built can be computed correctly and then not followed, and a rule that
-isn't followed protects nothing. The gap between the two is invisible to the arithmetic, because no
-calculation sees the moment its answer is read in.
+A rule you computed correctly and then did not use protects nothing, and nothing in the arithmetic
+can report that this happened, because no calculation is present at the moment its answer is read.
 
-What governs the next trade is layered, and each layer is settled before the one below it and blind
-to it:
+Look at what you are carrying. A stop distance with a measured floor beneath it. A share of the
+day's loss limit that one position may claim, and a bound on what a whole day of those positions may
+cost. A ramp drawn across the whole life of an account, and the stages that life divides into, with
+a guard between them and the size of the next trade. Every one of those reads the market or the
+account and nothing else, which is what makes them trustworthy: a number that cannot hear you cannot
+be talked round. It is also where the chain stops. None takes an input from the person the answer is
+handed to, so when the last of them has run, one thing is still open: whether the number is the one
+you use.
 
-1. Chapter 4 (The stop is a measurement) makes the distance to your stop a measurement rather than a
-   preference. It settles nothing about money.
-2. Chapters 6 and 7 turn that distance into a size and the day into a count of trades. The
-   arithmetic follows the account's state, including the losses the day has already taken, and
-   nothing about yours.
-3. Trading a funded account is harder than trading your own money, and section 13.1 argues that the
-   reasons are structural: the fee is already gone, the target is visible, and chapter 5 (What the
-   account actually watches) established that the firm reads your equity, open positions included,
-   on touch, at any instant. None of the three tells you what to do.
-4. At the moment itself, one thing is open: whether the number the arithmetic gave you is the one
-   you use.
+That leaves this chapter built from different material. No data in this project describes a trader,
+so every line below is either arithmetic over rules already fixed or an argument, the foot block
+marks which is which, and this is the only chapter in the manual with nothing measured in it at all.
 
-This chapter owns the fourth layer, and it works by moving the decision out of the moment rather
-than asking you to be stronger in it.
+This chapter owns that open question, and it answers by settling decisions of that kind away from
+the moment they govern rather than by asking you to be stronger inside it.
 
-No data in this project describes a trader, so every line below is either arithmetic about the rule
-or an argument; the foot block marks which is which, and this is the only chapter in the manual with
-nothing measured in it at all.
+Section 13.1 begins with what a funded account adds to that moment, and with why none of it is a
+fact about you.
 
 ---
 
