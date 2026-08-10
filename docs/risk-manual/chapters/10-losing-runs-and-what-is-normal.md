@@ -269,6 +269,6 @@ a conclusion rather than an excuse.
 rather than of method, and the argument in section 10.1 that expectation rather than discipline is
 what carries a reader through a run. Judge both as arguments.
 
-What this chapter deliberately leaves out. Every money amount, every lot size and every firm
+*What this chapter deliberately leaves out.* Every money amount, every lot size and every firm
 constant. It also leaves out any threshold at which a run becomes a reason to stop, because section
 10.7 argues that no such threshold can be computed from the data available.

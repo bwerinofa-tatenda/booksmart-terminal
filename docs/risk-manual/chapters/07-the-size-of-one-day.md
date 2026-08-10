@@ -252,6 +252,6 @@ section 7.3 is a limit calculation. It tells you the shape of a losing run and s
 its frequency, and the frequency is what you want. Chapter 10 (Losing runs and what is normal) takes
 the question and does not fully answer it either.
 
-Where the money lives. Not here. This chapter deliberately leaves out every money amount and
+*Where the money lives.* Not here. This chapter deliberately leaves out every money amount and
 every firm constant. The figures here are shares of a daily limit, shares of a distance and shares
 of a phase target, and chapter B3 turns them into money for one plan.

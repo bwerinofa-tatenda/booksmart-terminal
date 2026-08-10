@@ -315,7 +315,7 @@ figures it takes. The check is yours.
 
 ## What is established and what is not
 
-*Arithmetic*, and every one of these is checkable with a calculator: the crossover at
+*Arithmetic, and every one of these is checkable with a calculator:* the crossover at
 `(M - D) / (1 - D)`, its restatement as `1 / (1 - D)` daily limits on a doubling plan, the identity
 between the crossover balance and the halving balance, the fact that a maximally bad run breaches on
 the third day, the survivable loss of exactly `D` squared on that day, the permitted multiple of
@@ -326,19 +326,19 @@ crossover-equals-halving identity was checked the same way and holds there, beca
 manual's rule it does not depend on the shape at all. An earlier version of this chapter claimed it
 failed, on a control computed over the rule the first version of the manual gave.
 
-*Convention*, and how the account is documented to operate: the two limits, the equity trigger, the
+*Convention, and how the account is documented to operate:* the two limits, the equity trigger, the
 on-touch rule and the daily reset. Published summaries agree on all of them, and the equity trigger
 is confirmed for this account by the trader who holds it. **Section 2.7 is the
 part you verify yourself, and it is not optional.**
 
-*Measured*, and reported properly elsewhere: the excursion figures mentioned in section 2.3.
+*Measured, and reported properly elsewhere:* the excursion figures mentioned in section 2.3.
 Chapter 4 gives them with their samples, their products and their limits. This chapter quotes them
 only to show that the gap between a stop and a trough is real rather than theoretical.
 
-*Reasoned*, and carrying no number of its own: section 2.6. That a boundary is not a budget is an
+*Reasoned, and carrying no number of its own:* section 2.6. That a boundary is not a budget is an
 argument. The numbers standing beside it are arithmetic and belong to the identities above, not to
 the argument.
 
-*Not measured, and it matters*: whether your firm applies its published rules the way the published
+*Not measured, and it matters:* whether your firm applies its published rules the way the published
 pages describe them, and whether your particular account carries the shapes assumed here. Section 2.7
 exists because nobody can close that gap on your behalf.
