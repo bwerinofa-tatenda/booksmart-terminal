@@ -42,6 +42,7 @@ from booksmart.core.types import (
     SweepEvent,
     TradeEvent,
 )
+from booksmart.feeds.bars.series import SOURCE_HISTORY, SOURCE_LIVE
 from booksmart.indicators.large_trades import (
     LargeTradeAlert,
     LargeTradeFollowThroughAlert,
@@ -52,6 +53,11 @@ from booksmart.websocket.depth_streamer import DepthStreamer
 from booksmart.websocket.hello import build_hello
 from booksmart.websocket.history_api import BadRequestError
 from booksmart.websocket.serializers import KillzoneUpdate, serialize, serialize_price_tick
+
+# The chart draws the complete stored record, so it reads both tapes. It is a
+# picture of what happened, not an input to a live stop, and a chart that
+# silently omitted every healed minute would show gaps the market did not have.
+_CHART_TAPES = (SOURCE_LIVE, SOURCE_HISTORY)
 
 if TYPE_CHECKING:
     from booksmart.ai.orchestrator import AIOrchestrator
@@ -1312,10 +1318,13 @@ class WebSocketServer:
                     root,
                     start,
                     end,
+                    sources=_CHART_TAPES,
                 )
                 if instrument is None:
                     return {"instrument": "", "bars": []}
-                bars = await self._bar_repo.load_range(instrument, start, end)
+                bars = await self._bar_repo.load_range(
+                    instrument, start, end, sources=_CHART_TAPES
+                )
                 if not bars:
                     return {"instrument": "", "bars": []}
                 return {
@@ -1333,17 +1342,22 @@ class WebSocketServer:
             # still returns the pre-gap bars. A None anchor is a genuine
             # start-of-history — resolver/loader are not called.
             cursor = int(before_raw) if before_raw is not None else int(time.time())
-            anchor = await self._bar_repo.latest_epoch_for_root(root, cursor)
+            anchor = await self._bar_repo.latest_epoch_for_root(
+                root, cursor, sources=_CHART_TAPES
+            )
             if anchor is None:
                 return {"instrument": "", "bars": []}
             instrument = await self._bar_repo.resolve_front_month_instrument(
                 root,
                 anchor - limit * 60,
                 anchor,
+                sources=_CHART_TAPES,
             )
             if instrument is None:
                 return {"instrument": "", "bars": []}
-            bars = await self._bar_repo.load_before(instrument, cursor, limit)
+            bars = await self._bar_repo.load_before(
+                instrument, cursor, limit, sources=_CHART_TAPES
+            )
             if not bars:
                 return {"instrument": "", "bars": []}
             return {

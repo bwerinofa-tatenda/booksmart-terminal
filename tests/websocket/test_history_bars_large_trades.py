@@ -10,7 +10,7 @@ import pytest
 
 from booksmart.config import WebSocketAuthConfig
 from booksmart.core.event_bus import EventBus
-from booksmart.feeds.bars.series import Bar
+from booksmart.feeds.bars.series import SOURCE_LIVE, Bar
 from booksmart.websocket import auth as ws_auth
 from booksmart.websocket import serializers
 from booksmart.websocket.server import WebSocketServer, _UnknownAction
@@ -46,7 +46,9 @@ class _FakeBarRepo:
     before_calls: list[tuple[str, int, int]] = field(default_factory=list)
     latest_epoch_calls: list[tuple[str, int]] = field(default_factory=list)
 
-    async def latest_epoch_for_root(self, root: str, before_epoch: int) -> int | None:
+    async def latest_epoch_for_root(
+        self, root: str, before_epoch: int, *, sources
+    ) -> int | None:
         # Anchor: the newest bar epoch STRICTLY before `before_epoch` across all
         # `root` contracts (the fake carries one root's tape), else None.
         self.latest_epoch_calls.append((root, before_epoch))
@@ -58,6 +60,8 @@ class _FakeBarRepo:
         root: str,
         start_epoch: int,
         end_epoch: int,
+        *,
+        sources,
     ) -> str | None:
         self.resolve_calls.append((root, start_epoch, end_epoch))
         # Faithful to the real repo: resolution needs at least one bar in the
@@ -69,11 +73,15 @@ class _FakeBarRepo:
             return None
         return self.instrument
 
-    async def load_range(self, instrument: str, start_epoch: int, end_epoch: int) -> list[Bar]:
+    async def load_range(
+        self, instrument: str, start_epoch: int, end_epoch: int, *, sources
+    ) -> list[Bar]:
         self.load_calls.append((instrument, start_epoch, end_epoch))
         return list(self.bars)
 
-    async def load_before(self, instrument: str, before_epoch: int, limit: int) -> list[Bar]:
+    async def load_before(
+        self, instrument: str, before_epoch: int, limit: int, *, sources
+    ) -> list[Bar]:
         # Count-based (D-H2): the `limit` newest bars STRICTLY before
         # `before_epoch`, ascending — reaches back across gaps regardless of
         # how far the previous bar is.
@@ -105,6 +113,7 @@ def test_normalize_bar_shape() -> None:
         bid_volume=55,
         ask_volume=65,
         num_trades=12,
+        source=SOURCE_LIVE,
     )
 
     assert serializers.normalize_bar(bar) == {
@@ -155,6 +164,7 @@ async def test_dispatch_get_bars_returns_normalized_payload_and_clamps_limit() -
                 bid_volume=55,
                 ask_volume=65,
                 num_trades=12,
+                source=SOURCE_LIVE,
             )
         ],
     )
@@ -185,6 +195,7 @@ def _bar(epoch: int) -> Bar:
         bid_volume=55,
         ask_volume=65,
         num_trades=12,
+        source=SOURCE_LIVE,
     )
 
 

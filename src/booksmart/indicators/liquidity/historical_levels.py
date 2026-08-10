@@ -24,6 +24,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import TYPE_CHECKING
 
 from ...core.market_hours import ET_TZ
+from ...feeds.bars.series import SOURCE_HISTORY, SOURCE_LIVE
 from ...killzones.scheduler import recent_trading_dates, session_group_window_utc
 from ...products.registry import get_active_product, get_product_for_symbol
 
@@ -32,6 +33,12 @@ if TYPE_CHECKING:
     from .config import HeatmapConfig
 
 logger = logging.getLogger(__name__)
+
+# Prior-session, prior-day, prior-week and prior-month extremes are by
+# definition read out of windows that have already closed, which is what the
+# history tape is for. Restricting these to live bars would silently drop the
+# older half of every horizon and quietly move the canonical levels.
+_LEVEL_TAPES = (SOURCE_LIVE, SOURCE_HISTORY)
 
 _HI_FAMILIES = frozenset({"sghi", "dhi", "whi", "mhi"})
 _LO_FAMILIES = frozenset({"sglo", "dlo", "wlo", "mlo"})
@@ -276,7 +283,7 @@ class HistoricalLevelProvider:
             for d in dates:
                 start, end = session_group_window_utc(group, d)
                 bars = await self._repo.load_front_month_range(
-                    self._root, _epoch(start), _epoch(end)
+                    self._root, _epoch(start), _epoch(end), sources=_LEVEL_TAPES
                 )
                 if not bars:
                     continue
@@ -308,7 +315,7 @@ class HistoricalLevelProvider:
         for d in dates:
             start, end = _trading_date_window_utc(d)
             bars = await self._repo.load_front_month_range(
-                self._root, _epoch(start), _epoch(end)
+                self._root, _epoch(start), _epoch(end), sources=_LEVEL_TAPES
             )
             if not bars:
                 continue
@@ -398,7 +405,7 @@ class HistoricalLevelProvider:
         for d in _window_trading_dates(window_start, window_end):
             start, end = _trading_date_window_utc(d)
             bars = await self._repo.load_front_month_range(
-                self._root, _epoch(start), _epoch(end)
+                self._root, _epoch(start), _epoch(end), sources=_LEVEL_TAPES
             )
             if not bars:
                 continue

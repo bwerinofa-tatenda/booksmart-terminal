@@ -1598,14 +1598,97 @@ read, so any test that proves the fix by exercising the repository is testing th
       is the *correct* behaviour, but it is still a live behaviour change: the ATR is the last of
       three stop sources, so slots that currently get a stop from it would get none. Whether that
       means "no signal" needs checking before shipping, not after.
-- [ ] Step 2: bring half B's three shapes to the operator with a recommendation. Do not pick one
-      autonomously; it moves live stops
-- [ ] Step 3: red-first for half A, resolved through the real repository, one arm per read method
-- [ ] Step 4: red-first for half B, resolved through the **series**, never through the repository
-- [ ] Step 5: implement both halves; delete no `source` tagging on the write side
-- [ ] Step 6: mutation on both halves, applied, killed, reverted, reported
-- [ ] Step 7: `PYTHONPATH=src python -m pytest tests -q`, `ruff check src scripts tests`, shown
+- [x] Step 2: **RULED 2026-08-10 by the operator: provenance reaches `Bar`**, as a required field
+      with no default, so every construction site states its tape at the compiler rather than
+      inheriting a blanket policy. This is the same reasoning half A applies to the repository reads,
+      and it is the only one of the three shapes that lets each consumer choose, which the item
+      explicitly asks for. The two rejected shapes and why: a second live-only `BarSeries` is
+      narrowly wired (only one `BarSeries(` construction exists, `main.py:1996`) but duplicates the
+      buffer and makes "which series" a question at every future call site; `BarSeries` tracking
+      healed epochs internally touches no construction site but parks provenance beside the data
+      instead of on it, so only that one class can ever answer the question.
+
+      **Sizing correction.** The figure put to the operator was 7 `Bar(` sites in `src`. The real
+      count is **4** (`backfill/orchestrator.py:518`, `feeds/bars/repository.py:377`,
+      `feeds/bars/feed.py:151`, `feeds/bars/feed.py:295`); the pattern that produced 7 also matched
+      `HistoricalBar(` and `RangeBar(`, and `ai/specialists/registry.py` constructs no `Bar` at all.
+      The ruling is unaffected, the change is smaller than quoted.
+
+      **The operational consequence from step 1 cannot be measured in production right now, and that
+      is the honest answer rather than a reassuring one.** The question was whether dropping healed
+      bars from the ATR turns slots into no-signal. Measured over `2026-08-08T00:00:00Z` to
+      `2026-08-10T04:00Z` on all three product containers: **34 slot evaluations each, every one
+      `NO_SIGNAL`**, plus one `skip reason=no_current_bias` at 22:00. Zero signals emitted, therefore
+      zero ATR-sourced stops, therefore the immediate exposure of this change is zero. What cannot be
+      claimed either way is the forward rate, because `stop_source` **is never logged** (0 occurrences
+      across ~7,700 lines per container) and no signal table exists in the database (`\dt` lists 25
+      tables, none of them signals). The bound that does hold is structural and comes from the code,
+      not from data: `_stop_candidates` puts the ATR last, so it is chosen only when recipe and
+      structure are both empty, and `plan_trade_geometry` returns `None` when nothing is viable
+      (`geometry.py:403`). So the change can only ever remove a signal that had no recipe stop and no
+      structural stop.
+
+      **Filed, not fixed:** that the geometry decision is unobservable is itself the reason this
+      question has no data. Recording it rather than fixing it here, per minimal blast radius.
+- [x] Step 3: red-first for half A, resolved through the real repository, one arm per read method
+
+      15 tests in `tests/feeds/bars/test_bar_repository_sources.py`, against a real in-memory
+      SQLite engine rather than a capturing fake, because a fake that ignores the `WHERE` clause
+      cannot tell a filter that works from one that is absent. All 15 red first, failing with
+      `got an unexpected keyword argument 'sources'` and `DID NOT RAISE <class 'TypeError'>`.
+
+      SQLite has no native timezone, so `DateTime(timezone=True)` round-trips naive and
+      `.timestamp()` then reads it as local time: measured 1700000000 in, 1699992800 out, a 7200s
+      host-offset shift. The tests therefore assert on row counts, instrument choice and epoch
+      *deltas*, never absolute epochs, so they do not depend on the host's zone or on DST.
+- [x] Step 4: red-first for half B, resolved through the **series**, never through the repository
+
+      6 tests in `tests/signals/test_minute_bar_atr_sources.py`. `MinuteBarATR` had zero coverage
+      before this. All red first with `Bar.__init__() got an unexpected keyword argument 'source'`.
+
+      One of them was green on the first run and proved nothing: the fixture was built inside the
+      `pytest.raises(TypeError)` block, so the `TypeError` from constructing the bar satisfied the
+      assertion. Fixed by building the series outside the block, and the docstring now says why.
+- [x] Step 5: implement both halves; delete no `source` tagging on the write side
+
+      Half A: `sources` is a required keyword on all six reads, `_source_filter` raises on `()`
+      outside each method's `except` so it cannot be swallowed into `[]`, and both of
+      `load_front_month_range`'s queries take it (the volume race as well as the bar load).
+      Half B: `Bar.source` required with no default, `MinuteBarATR(sources=...)` required, staleness
+      measured on the filtered tape. Live change is `main.py`: the ATR reads `SOURCE_LIVE` only.
+      Read-side call sites updated: chart/history/backfill/levels all ask for both tapes explicitly.
+      The write side's `"live"`/`"history"` literals in `feed.py` were left untouched as specified.
+- [x] Step 6: mutation on both halves, applied, killed, reverted, reported
+
+      10 mutations, each applied to the production file, tests run, file restored. **All 10 killed**,
+      but only after two survivors were fixed, and both survivors were real:
+
+      - **The staleness test was green for the wrong reason.** It put the live tape an hour behind
+        `now`, which left only 13 whole buckets inside the `ATR_PERIOD + 3` window against the 15
+        the average requires. `None` came from insufficiency, so mutating the guard away changed
+        nothing and the test still passed. This is the same mechanism the item is about, turned on
+        the test itself. Fixed to lag by one bucket (past a 180s threshold, still 16 buckets
+        in-window) and given a one-variable control: the same series with a threshold the lag clears
+        must return a number.
+      - **`Bar.source` had no test at all.** Giving it a default of `"live"` broke nothing, which is
+        exactly the blanket-policy defect one layer down. Added a test with the positive control
+        first, so the `TypeError` can only be about the missing field.
+
+      Mutations killed: drop the source filter; staleness read series-wide; default on
+      `MinuteBarATR.sources`; accept `sources=()` in the ATR; default on `Bar.source`; the repository
+      filter made a tautology; accept `sources=()` in the repository; defaults on all six reads; the
+      front-month volume race ignoring `sources`; loaded bars hardcoded to `"live"`.
+- [x] Step 7: `PYTHONPATH=src python -m pytest tests -q`, `ruff check src scripts tests`, shown
+
+      `5307 passed, 27 skipped` in 487.86s. `ruff check src scripts tests` → `All checks passed!`.
+      Re-run after the step 6 test strengthening: `tests/signals tests/feeds/bars` → `491 passed`,
+      ruff clean. Tree verified free of mutation residue before the run.
 - [ ] Step 8: two-model council before it ships, same as #150
+
+      **Not run, and it needs the operator.** This session is configured not to dispatch subagents
+      unless asked, so the council gate is outstanding. It is a pre-**deploy** gate rather than a
+      pre-commit one: the code is committed, and shipping is `scripts/deploy.ps1`, which is the
+      operator's action and is already pending for #151.
 
 ## Completed
 

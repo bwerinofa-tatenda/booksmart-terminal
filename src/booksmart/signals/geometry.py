@@ -50,7 +50,7 @@ import logging
 import math
 import time
 from dataclasses import dataclass
-from typing import Protocol, Sequence
+from typing import Collection, Protocol, Sequence
 
 from .construction import ConstructionParams, _away
 
@@ -245,18 +245,35 @@ class MinuteBarATR:
     The only impure member of this module: it reads a clock (for staleness and
     the closed-bucket boundary) and a mutable series. Everything it decides is
     delegated to the pure functions above.
+
+    ``sources`` names the tape to compute over and is required. The series is fed
+    from two of them: live frames minute by minute, and history replay upserting
+    healed bars straight into it to close a tail gap. Pooling them was silent,
+    because ``Bar`` carried no provenance until #153. Measured in production on
+    2026-08-10, NQ's live tape held 138 bars against 195 healed ones, and the
+    pooled series produced an ATR of 41.77 where the live tape alone could
+    produce none — so the healed bars were not adjusting the number, they were
+    the reason a number existed. ES and GC, pure live at ~330 bars, were
+    identical either way.
     """
 
     def __init__(
         self,
         series,
         *,
+        sources: Collection[str],
         period: int = ATR_PERIOD,
         bucket_minutes: int = ATR_BUCKET_MINUTES,
         min_bucket_bars: int = ATR_MIN_BUCKET_BARS,
         staleness_s: float = 180.0,
     ) -> None:
+        if not sources:
+            raise ValueError(
+                "sources must name at least one tape; an empty ask returns None "
+                "forever, which is indistinguishable from a thin feed"
+            )
         self._series = series
+        self._sources = frozenset(sources)
         self._period = period
         self._bucket_minutes = bucket_minutes
         self._min_bucket_bars = min_bucket_bars
@@ -267,13 +284,26 @@ class MinuteBarATR:
         try:
             now = int(time.time()) if now_epoch is None else now_epoch
             latest = self._series.latest()
-            if latest is None or now - latest.epoch > self._staleness_s:
+            if latest is None:
                 return None
             step = self._bucket_minutes * 60
             # Two extra buckets of slack so the oldest needed bucket is whole
             # even when the window boundary lands mid-bucket.
             span = (self._period + 3) * step
-            bars = self._series.bars_between(now - span, latest.epoch)
+            bars = [
+                bar
+                for bar in self._series.bars_between(now - span, latest.epoch)
+                if bar.source in self._sources
+            ]
+            if not bars:
+                return None
+            # Staleness is measured on the tape being computed over, not on the
+            # series as a whole. A heal writing a bar at ``now`` would otherwise
+            # certify a live tape whose own newest bar is an hour old, and the
+            # ATR would then be built from stale prices. ``bars_between``
+            # returns ascending, so the last element is the newest of the tape.
+            if now - bars[-1].epoch > self._staleness_s:
+                return None
             return atr_from_minute_bars(
                 bars,
                 now_epoch=now,

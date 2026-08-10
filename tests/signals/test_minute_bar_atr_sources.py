@@ -1,0 +1,222 @@
+"""``MinuteBarATR`` must state which tape it wants (#153, half B).
+
+The bar series is fed from two tapes. Live template-250 frames arrive minute by
+minute; history replay heals a tail gap by upserting replayed bars straight into
+the same in-memory series (``feeds/bars/feed.py:293-306``), before any database
+write. So the ATR that sets a live stop can be computed over a mixture of the
+two, and until now it had no way to tell them apart: ``Bar`` carried no
+provenance, and ``source`` existed only as a column on the stored row.
+
+Measured in production on 2026-08-10 at one instant, through these same
+production functions:
+
+    product   total   live   history   ATR(all)   ATR(live only)
+    ESU6        331    331         0       4.23             4.23
+    GCZ6        330    330         0       8.95             8.95
+    NQU6        333    138       195      41.77             None
+
+ES and GC are the control: pure live, and the two views agree exactly. NQ is the
+defect, live in production at the time of measurement. The mechanism is
+**sufficiency, not value shift** — 138 live bars are short of the ``period + 1``
+buckets the function requires, so the healed bars are not distorting the number,
+they are the reason a number exists at all. These tests pin that mechanism
+rather than a magnitude.
+
+Tape names are written as literals here, never imported from the module under
+test, so the module's own constants stay falsifiable — the same rule
+``test_geometry_atr.py`` states for the ATR constants.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from booksmart.feeds.bars.series import Bar, BarSeries
+from booksmart.signals.geometry import ATR_PERIOD, MinuteBarATR
+
+BUCKET_SECONDS = 15 * 60
+BARS_PER_BUCKET = 15
+# Aligned to a bucket boundary so every generated bucket is whole.
+NOW = 1_699_999_200
+
+# One short of ``ATR_PERIOD + 1``, so a tape holding only this many buckets
+# cannot produce an ATR on its own however clean it is.
+SHORT_OF_PERIOD = ATR_PERIOD - 4
+
+# How far behind ``now`` the stale-tape test puts the live tape. One bucket:
+# comfortably past a 180s staleness threshold, and small enough that the tape
+# still holds more than ``ATR_PERIOD + 1`` whole buckets inside the lookback
+# window. See that test's docstring for why the size matters.
+STALE_BY = BUCKET_SECONDS
+
+
+def _bucket(end_epoch: int, *, source: str, high: float, low: float, close: float) -> list[Bar]:
+    """One whole 15-minute bucket of minute bars carrying ``source``.
+
+    The extremes sit on the bucket's first minute and the close on its last, so
+    the aggregate of the bucket is exactly ``(high, low, close)``.
+    """
+    out: list[Bar] = []
+    for minute in range(BARS_PER_BUCKET):
+        epoch = end_epoch - BUCKET_SECONDS + (minute + 1) * 60
+        if minute == 0:
+            price = (high + low) / 2
+            bar_high, bar_low, bar_close = high, low, price
+        elif minute == BARS_PER_BUCKET - 1:
+            bar_high = bar_low = bar_close = close
+        else:
+            mid = (high + low) / 2
+            bar_high = bar_low = bar_close = mid
+        out.append(
+            Bar(
+                epoch=epoch,
+                open=bar_close,
+                high=bar_high,
+                low=bar_low,
+                close=bar_close,
+                volume=100,
+                bid_volume=40,
+                ask_volume=60,
+                num_trades=10,
+                source=source,
+            )
+        )
+    return out
+
+
+def _series(sources: list[str], *, newest_end: int = NOW) -> BarSeries:
+    """A series of ``len(sources)`` contiguous buckets, oldest first.
+
+    Each bucket's range widens slightly with its index so the true ranges are
+    not all identical and an averaged result is not trivially degenerate.
+    """
+    series = BarSeries(maxlen=10_000)
+    count = len(sources)
+    for index, source in enumerate(sources):
+        end = newest_end - (count - 1 - index) * BUCKET_SECONDS
+        base = 2000.0 + index
+        for bar in _bucket(
+            end, source=source, high=base + 3 + index * 0.1, low=base - 3, close=base
+        ):
+            series.upsert(bar)
+    return series
+
+
+def test_sources_is_required_so_every_caller_states_its_tape():
+    """No default: a caller that does not say which tape it wants cannot build one.
+
+    The item is explicit that the right tape differs per consumer, so inheriting
+    a blanket policy is the bug, not the convenience.
+
+    The series is built OUTSIDE the raises block on purpose. Built inside, a
+    ``TypeError`` from the bar construction itself would satisfy the assertion
+    and the test would pass while proving nothing about the argument.
+    """
+    series = _series(["live"])
+
+    with pytest.raises(TypeError):
+        MinuteBarATR(series)
+
+
+def test_bar_source_is_required_so_no_construction_site_inherits_a_tape():
+    """``Bar`` must refuse to be built without its provenance.
+
+    The filter above can only be as good as the label, and a default would put
+    every future construction site on one blanket policy without anyone choosing
+    it. That is the same defect one layer down, and it is the one that would be
+    hardest to see: bars would simply arrive tagged with whatever the default is.
+
+    The positive control runs first and from the same kwargs, so the ``TypeError``
+    below can only be about the missing field and not about the rest of the call.
+    """
+    fields = {
+        "epoch": NOW,
+        "open": 2000.0,
+        "high": 2001.0,
+        "low": 1999.0,
+        "close": 2000.5,
+        "volume": 100,
+        "bid_volume": 40,
+        "ask_volume": 60,
+        "num_trades": 10,
+    }
+
+    assert Bar(**fields, source="live").source == "live"
+
+    with pytest.raises(TypeError):
+        Bar(**fields)
+
+
+def test_healed_bars_are_excluded_from_a_live_only_atr():
+    """The production NQ case: healed bars are what push the series over the bar.
+
+    The live tape alone holds fewer than ``ATR_PERIOD + 1`` buckets, so a
+    live-only ATR must refuse. Pooling the healed buckets in produces a number,
+    and that number is reached only by counting replayed history as live tape.
+    """
+    sources = ["history"] * (ATR_PERIOD + 1) + ["live"] * SHORT_OF_PERIOD
+    series = _series(sources)
+
+    live_only = MinuteBarATR(series, sources=("live",)).atr_points(now_epoch=NOW)
+    pooled = MinuteBarATR(series, sources=("live", "history")).atr_points(now_epoch=NOW)
+
+    assert live_only is None
+    assert pooled is not None and pooled > 0
+
+
+def test_pure_live_series_is_unaffected_by_filtering():
+    """The ES/GC control: with no healed bars present, the filter changes nothing.
+
+    Built from the same producer as the defect case with only its tape labels
+    changed, so a filter that quietly dropped good bars would fail here.
+    """
+    series = _series(["live"] * (ATR_PERIOD + 4))
+
+    live_only = MinuteBarATR(series, sources=("live",)).atr_points(now_epoch=NOW)
+    pooled = MinuteBarATR(series, sources=("live", "history")).atr_points(now_epoch=NOW)
+
+    assert live_only is not None
+    assert live_only == pooled
+
+
+def test_staleness_is_measured_on_the_requested_tape():
+    """A fresh healed bar must not make a stale live tape look current.
+
+    Staleness asks "is the tape I am about to compute over still arriving". If
+    it reads the series' newest bar regardless of provenance, a heal that has
+    just written a bar at ``now`` certifies a live tape whose own newest bar is
+    an hour old, and the ATR is then computed from stale prices.
+
+    ``STALE_BY`` is one bucket, not an hour, and the mutation pass is why. The
+    lookback window is ``ATR_PERIOD + 3`` buckets wide, so pushing the live tape
+    an hour back left only 13 whole buckets inside it against the 15 the average
+    requires. ``None`` then came from insufficiency and the guard was never
+    reached: the assertion below held with the guard mutated away. One bucket of
+    lag is past a 180s threshold while still leaving 16 buckets in-window, so the
+    guard is the only thing that can produce the ``None``.
+    """
+    # Live buckets, sufficient in number, but lagging ``now``.
+    sources = ["live"] * (ATR_PERIOD + 4)
+    series = _series(sources, newest_end=NOW - STALE_BY)
+    # One healed bucket landing right at now.
+    for bar in _bucket(NOW, source="history", high=2100.0, low=2094.0, close=2097.0):
+        series.upsert(bar)
+
+    stale_live = MinuteBarATR(series, sources=("live",), staleness_s=180.0)
+    # The control. Same series, same tape, same window, one variable moved: a
+    # threshold the lag clears. Without it a ``None`` caused by too few buckets
+    # would satisfy the assertion below and the guard would again be untested.
+    tolerant = MinuteBarATR(series, sources=("live",), staleness_s=STALE_BY * 2)
+
+    assert stale_live.atr_points(now_epoch=NOW) is None
+    assert tolerant.atr_points(now_epoch=NOW) is not None
+
+
+def test_empty_sources_is_rejected_rather_than_silently_returning_nothing():
+    """``sources=()`` asks for no tape at all, which can only ever be a caller bug.
+
+    Without this it degrades to ``None`` forever, which reads exactly like a
+    thin feed and would be diagnosed as one.
+    """
+    with pytest.raises(ValueError):
+        MinuteBarATR(_series(["live"]), sources=())

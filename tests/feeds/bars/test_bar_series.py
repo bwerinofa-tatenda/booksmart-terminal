@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from booksmart.feeds.bars.series import Bar, BarSeries
+from booksmart.feeds.bars.series import SOURCE_LIVE, Bar, BarSeries
 
 
 def _bar(epoch: int, **overrides) -> Bar:
@@ -16,6 +16,9 @@ def _bar(epoch: int, **overrides) -> Bar:
         "bid_volume": 4,
         "ask_volume": 6,
         "num_trades": 7,
+        # The series stores provenance and never reads it; these tests are about
+        # the store. Overridable, so a test that does care can say so.
+        "source": SOURCE_LIVE,
     }
     fields.update(overrides)
     return Bar(**fields)

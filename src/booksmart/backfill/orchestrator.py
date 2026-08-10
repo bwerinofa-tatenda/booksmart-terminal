@@ -15,7 +15,7 @@ from sqlalchemy import func, select, text
 from ..core.active_instrument import get_active_instrument
 from ..core.models import DailyBarModel, DataCoverageModel
 from ..feeds.bars.repository import MinuteBarModel
-from ..feeds.bars.series import Bar
+from ..feeds.bars.series import SOURCE_HISTORY, Bar
 from ..feeds.historical import HistoricalBar, HistoricalBarFetcher
 from ..products.registry import get_active_product, get_product_for_symbol
 
@@ -525,6 +525,7 @@ class BackfillOrchestrator:
                 bid_volume=int(bar.bid_volume),
                 ask_volume=int(bar.ask_volume),
                 num_trades=int(bar.num_trades),
+                source=SOURCE_HISTORY,
             )
             for bar in bars
         ]

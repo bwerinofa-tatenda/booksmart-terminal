@@ -22,7 +22,7 @@ try:  # pragma: no cover - import guard
 
     from booksmart.feeds.bars.config import BarsSettings
     from booksmart.feeds.bars.feed import RithmicBarFeed
-    from booksmart.feeds.bars.series import Bar, BarSeries
+    from booksmart.feeds.bars.series import SOURCE_LIVE, Bar, BarSeries
     from booksmart.feeds.historical import HistoricalBar
 
     HAS_DEPS = True
@@ -105,9 +105,14 @@ class _FakeRepository:
         )
         return 0 if self.return_zero else len(bars)
 
-    async def load_range(self, *, instrument, start_epoch, end_epoch):
+    async def load_range(self, *, instrument, start_epoch, end_epoch, sources):
         self.load_calls.append(
-            {"instrument": instrument, "start": start_epoch, "end": end_epoch}
+            {
+                "instrument": instrument,
+                "start": start_epoch,
+                "end": end_epoch,
+                "sources": tuple(sources),
+            }
         )
         return list(self._load_result)
 
@@ -304,8 +309,8 @@ async def test_flush_to_db_persists_tail_including_in_progress():
 async def test_on_instrument_change_flushes_clears_resubscribes_reseeds():
     nats = _FakeNats()
     seeded = [
-        Bar(M1, 4499.0, 4500.5, 4498.5, 4500.0, 100, 30, 70, 5),
-        Bar(M2, 4500.0, 4501.5, 4499.5, 4501.0, 120, 40, 80, 6),
+        Bar(M1, 4499.0, 4500.5, 4498.5, 4500.0, 100, 30, 70, 5, SOURCE_LIVE),
+        Bar(M2, 4500.0, 4501.5, 4499.5, 4501.0, 120, 40, 80, 6, SOURCE_LIVE),
     ]
     repo = _FakeRepository(load_result=seeded)
     feed = _make_feed(repository=repo)
@@ -340,7 +345,7 @@ async def test_seed_from_db_and_heal_fetches_gap_and_persists_history(monkeypatc
     floor_now = now - (now % 60)
     # Old DB bars far in the past -> large tail gap triggers heal.
     db_epoch = floor_now - 3600
-    db_bars = [Bar(db_epoch, 4499.0, 4500.5, 4498.5, 4500.0, 100, 30, 70, 5)]
+    db_bars = [Bar(db_epoch, 4499.0, 4500.5, 4498.5, 4500.0, 100, 30, 70, 5, SOURCE_LIVE)]
     repo = _FakeRepository(load_result=db_bars)
 
     # Fetched history: one closed minute and the in-progress current minute.

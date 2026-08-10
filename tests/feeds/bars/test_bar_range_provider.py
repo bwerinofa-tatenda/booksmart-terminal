@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from booksmart.feeds.bars.range_provider import BarRangeProvider
-from booksmart.feeds.bars.series import Bar, BarSeries
+from booksmart.feeds.bars.series import SOURCE_LIVE, Bar, BarSeries
 
 NOW = 600_000  # minute-aligned probe time
 
@@ -25,6 +25,7 @@ def _bar(
         bid_volume=5,
         ask_volume=5,
         num_trades=3,
+        source=SOURCE_LIVE,
     )
 
 

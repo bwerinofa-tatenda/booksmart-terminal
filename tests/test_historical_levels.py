@@ -13,7 +13,7 @@ from datetime import date, datetime, time, timezone
 import pytest
 
 from booksmart.core.market_hours import ET_TZ
-from booksmart.feeds.bars.series import Bar
+from booksmart.feeds.bars.series import SOURCE_HISTORY, Bar
 from booksmart.indicators.liquidity.config import HeatmapConfig
 from booksmart.indicators.liquidity.historical_levels import (
     HistoricalLevelProvider,
@@ -40,6 +40,7 @@ def _bar(epoch: int, high: float, low: float, *, volume: int = 100) -> Bar:
         bid_volume=volume // 2,
         ask_volume=volume - volume // 2,
         num_trades=10,
+        source=SOURCE_HISTORY,
     )
 
 
@@ -56,13 +57,17 @@ class FakeBarRepository:
         self._bars = bars if bars is not None else [_bar(0, 3400.0, 3350.0)]
         self.calls: list[tuple[int, int]] = []
 
-    async def load_front_month_range(self, root: str, start_epoch: int, end_epoch: int):
+    async def load_front_month_range(
+        self, root: str, start_epoch: int, end_epoch: int, *, sources
+    ):
         self.calls.append((start_epoch, end_epoch))
         return list(self._bars)
 
 
 class RaisingBarRepository:
-    async def load_front_month_range(self, root: str, start_epoch: int, end_epoch: int):
+    async def load_front_month_range(
+        self, root: str, start_epoch: int, end_epoch: int, *, sources
+    ):
         raise RuntimeError("postgres down")
 
 
@@ -213,7 +218,7 @@ class TestCoverageMeta:
     async def test_flags_short_history_month(self, caplog):
         # Monthly lookback of 3 months, but only one month has bars -> short.
         class OneMonthRepo(FakeBarRepository):
-            async def load_front_month_range(self, root, start_epoch, end_epoch):
+            async def load_front_month_range(self, root, start_epoch, end_epoch, *, sources):
                 self.calls.append((start_epoch, end_epoch))
                 # Only the most recent month's per-date windows return bars; older
                 # months come back empty. The per-date window END (just before the
@@ -254,7 +259,9 @@ class RangeAwareBarRepository:
         self._bars = list(bars)
         self.calls: list[tuple[int, int]] = []
 
-    async def load_front_month_range(self, root: str, start_epoch: int, end_epoch: int):
+    async def load_front_month_range(
+        self, root: str, start_epoch: int, end_epoch: int, *, sources
+    ):
         self.calls.append((start_epoch, end_epoch))
         return [b for b in self._bars if start_epoch <= b.epoch <= end_epoch]
 
@@ -321,7 +328,9 @@ class MultiContractBarRepository:
         # 1:1 with ``calls`` so callers can zip them.
         self.served: list[str | None] = []
 
-    async def load_front_month_range(self, root: str, start_epoch: int, end_epoch: int):
+    async def load_front_month_range(
+        self, root: str, start_epoch: int, end_epoch: int, *, sources
+    ):
         self.calls.append((start_epoch, end_epoch))
         in_window = [
             (sym, bar)
@@ -505,7 +514,7 @@ class TestRollAwareContinuity:
         recent = recent_trading_dates(1, now=now)[0]
 
         class OneDayMulti(MultiContractBarRepository):
-            async def load_front_month_range(self, root, start_epoch, end_epoch):
+            async def load_front_month_range(self, root, start_epoch, end_epoch, *, sources):
                 self.calls.append((start_epoch, end_epoch))
                 epoch = _noon_et_epoch(recent)
                 if start_epoch <= epoch <= end_epoch:

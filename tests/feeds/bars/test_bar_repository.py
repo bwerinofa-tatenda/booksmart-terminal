@@ -15,7 +15,14 @@ from contextlib import asynccontextmanager
 import pytest
 
 from booksmart.feeds.bars.repository import BarRepository, MinuteBarModel, _bar_to_row
-from booksmart.feeds.bars.series import Bar
+from booksmart.feeds.bars.series import SOURCE_HISTORY, SOURCE_LIVE, Bar
+
+# These tests are about chunking, ordering, the conflict target and graceful
+# degradation, none of which are provenance-sensitive, and the capturing fakes
+# below ignore the WHERE clause anyway. So every read here asks for both tapes.
+# The filter's own behaviour is pinned in ``test_bar_repository_sources.py``
+# against a real engine.
+_BOTH = (SOURCE_LIVE, SOURCE_HISTORY)
 
 
 def _make_bars(count: int, *, base_epoch: int = 1_700_000_000) -> list[Bar]:
@@ -30,6 +37,7 @@ def _make_bars(count: int, *, base_epoch: int = 1_700_000_000) -> list[Bar]:
             bid_volume=40 + i,
             ask_volume=60 + i,
             num_trades=10 + i,
+            source=SOURCE_LIVE,
         )
         for i in range(count)
     ]
@@ -224,7 +232,7 @@ async def test_load_range_returns_bars_in_order():
     executed: list = []
     repo = BarRepository(session_factory=_make_factory(executed, select_rows=rows))
 
-    bars = await repo.load_range("GCQ6", base, base + 600)
+    bars = await repo.load_range("GCQ6", base, base + 600, sources=_BOTH)
 
     assert [b.epoch for b in bars] == [base, base + 60]
     assert bars[0].open == pytest.approx(2000.0)
@@ -237,7 +245,7 @@ async def test_load_range_returns_bars_in_order():
 async def test_load_range_swallows_errors_returns_empty():
     repo = BarRepository(session_factory=_make_boom_factory())
 
-    bars = await repo.load_range("GCQ6", 0, 1_000_000)
+    bars = await repo.load_range("GCQ6", 0, 1_000_000, sources=_BOTH)
 
     assert bars == []
 
@@ -268,7 +276,7 @@ async def test_load_before_reverses_desc_rows_to_ascending():
     executed: list = []
     repo = BarRepository(session_factory=_make_factory(executed, select_rows=rows))
 
-    bars = await repo.load_before("GCQ6", base + 600, 3)
+    bars = await repo.load_before("GCQ6", base + 600, 3, sources=_BOTH)
 
     assert [b.epoch for b in bars] == [base, base + 60, base + 120]
     assert isinstance(bars[0], Bar)
@@ -278,7 +286,7 @@ async def test_load_before_reverses_desc_rows_to_ascending():
 async def test_load_before_swallows_errors_returns_empty():
     repo = BarRepository(session_factory=_make_boom_factory())
 
-    bars = await repo.load_before("GCQ6", 1_000_000, 1500)
+    bars = await repo.load_before("GCQ6", 1_000_000, 1500, sources=_BOTH)
 
     assert bars == []
 
@@ -291,20 +299,20 @@ async def test_latest_epoch_returns_open_epoch():
     executed: list = []
     repo = BarRepository(session_factory=_make_factory(executed, select_rows=rows))
 
-    assert await repo.latest_epoch("GCQ6") == epoch
+    assert await repo.latest_epoch("GCQ6", sources=_BOTH) == epoch
 
 
 async def test_latest_epoch_returns_none_when_empty():
     executed: list = []
     repo = BarRepository(session_factory=_make_factory(executed, select_rows=[]))
 
-    assert await repo.latest_epoch("GCQ6") is None
+    assert await repo.latest_epoch("GCQ6", sources=_BOTH) is None
 
 
 async def test_latest_epoch_swallows_errors_returns_none():
     repo = BarRepository(session_factory=_make_boom_factory())
 
-    assert await repo.latest_epoch("GCQ6") is None
+    assert await repo.latest_epoch("GCQ6", sources=_BOTH) is None
 
 
 # ── load_front_month_range: volume-resolved front-month per window ─────────────
@@ -391,7 +399,7 @@ async def test_front_month_range_returns_max_volume_instrument():
             rows, root="GC", start_epoch=base, end_epoch=base + 600
         )
     )
-    bars = await repo.load_front_month_range("GC", base, base + 600)
+    bars = await repo.load_front_month_range("GC", base, base + 600, sources=_BOTH)
     # GCM6 dominates volume -> its bars only (GCQ6's 9999/1 never appears).
     assert [b.high for b in bars] == [3450.0, 3460.0]
     assert max(b.high for b in bars) == 3460.0
@@ -410,7 +418,7 @@ async def test_front_month_range_flips_to_other_contract_when_volume_flips():
             rows, root="GC", start_epoch=base, end_epoch=base + 600
         )
     )
-    bars = await repo.load_front_month_range("GC", base, base + 600)
+    bars = await repo.load_front_month_range("GC", base, base + 600, sources=_BOTH)
     # GCQ6 now dominates -> its bars only.
     assert [b.high for b in bars] == [3470.0, 3480.0]
     assert min(b.low for b in bars) == 3420.0
@@ -424,7 +432,9 @@ async def test_front_month_range_empty_window_returns_empty():
             rows, root="GC", start_epoch=base + 10_000, end_epoch=base + 20_000
         )
     )
-    bars = await repo.load_front_month_range("GC", base + 10_000, base + 20_000)
+    bars = await repo.load_front_month_range(
+        "GC", base + 10_000, base + 20_000, sources=_BOTH
+    )
     assert bars == []
 
 
@@ -440,7 +450,7 @@ async def test_front_month_range_root_filter_excludes_non_gold():
             rows, root="GC", start_epoch=base, end_epoch=base + 600
         )
     )
-    bars = await repo.load_front_month_range("GC", base, base + 600)
+    bars = await repo.load_front_month_range("GC", base, base + 600, sources=_BOTH)
     assert [b.high for b in bars] == [3450.0]
     # The ES contract's range never leaks in despite its higher volume.
     assert all(b.high < 5000.0 for b in bars)
@@ -449,7 +459,7 @@ async def test_front_month_range_root_filter_excludes_non_gold():
 async def test_front_month_range_swallows_errors_returns_empty():
     repo = BarRepository(session_factory=_make_boom_factory())
 
-    bars = await repo.load_front_month_range("GC", 0, 1_000_000)
+    bars = await repo.load_front_month_range("GC", 0, 1_000_000, sources=_BOTH)
 
     assert bars == []
 
@@ -467,7 +477,9 @@ async def test_resolve_front_month_instrument_returns_max_volume_instrument():
         )
     )
 
-    instrument = await repo.resolve_front_month_instrument("GC", base, base + 600)
+    instrument = await repo.resolve_front_month_instrument(
+        "GC", base, base + 600, sources=_BOTH
+    )
 
     assert instrument == "GCM6"
 
@@ -485,6 +497,7 @@ async def test_resolve_front_month_instrument_returns_none_when_empty():
         "GC",
         base + 10_000,
         base + 20_000,
+        sources=_BOTH,
     )
 
     assert instrument is None
@@ -493,6 +506,8 @@ async def test_resolve_front_month_instrument_returns_none_when_empty():
 async def test_resolve_front_month_instrument_swallows_errors_returns_none():
     repo = BarRepository(session_factory=_make_boom_factory())
 
-    instrument = await repo.resolve_front_month_instrument("GC", 0, 1_000_000)
+    instrument = await repo.resolve_front_month_instrument(
+        "GC", 0, 1_000_000, sources=_BOTH
+    )
 
     assert instrument is None

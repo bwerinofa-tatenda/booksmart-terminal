@@ -26,7 +26,7 @@ from nats.errors import SlowConsumerError
 
 from ..historical import HistoricalBarFetcher, _decode_bar
 from .config import BarsSettings
-from .series import Bar, BarSeries
+from .series import SOURCE_HISTORY, SOURCE_LIVE, Bar, BarSeries
 
 logger = logging.getLogger(__name__)
 
@@ -158,6 +158,7 @@ class RithmicBarFeed:
                 bid_volume=int(bar.bid_volume),
                 ask_volume=int(bar.ask_volume),
                 num_trades=int(bar.num_trades),
+                source=SOURCE_LIVE,
             )
         )
         self.bars_received += 1
@@ -254,6 +255,11 @@ class RithmicBarFeed:
                     instrument=symbol,
                     start_epoch=now - self.config.lookback_hours * 3600,
                     end_epoch=now,
+                    # Both tapes: the series is the shared warm store, and every
+                    # bar now carries its own provenance, so a consumer that
+                    # needs one tape filters rather than being seeded a
+                    # narrower series than the others get.
+                    sources=(SOURCE_LIVE, SOURCE_HISTORY),
                 )
                 for bar in bars:
                     self.series.upsert(bar)
@@ -302,6 +308,7 @@ class RithmicBarFeed:
                     bid_volume=int(hb.bid_volume),
                     ask_volume=int(hb.ask_volume),
                     num_trades=int(hb.num_trades),
+                    source=SOURCE_HISTORY,
                 )
             )
 

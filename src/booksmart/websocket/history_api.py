@@ -72,6 +72,7 @@ from booksmart.core.models import (
     VolumeProfileSnapshotModel,
 )
 from booksmart.feeds.bars.repository import MinuteBarModel
+from booksmart.feeds.bars.series import SOURCE_HISTORY, SOURCE_LIVE
 from booksmart.websocket.serializers import (
     _UOA_SIGNAL_TYPE_MAP,
     level_reaction_naked,
@@ -1289,7 +1290,13 @@ class HistoryApi:
             return None
         start = since_epoch if since_epoch is not None else before_epoch - _RESOLVE_WINDOW_SECONDS
         return await self._bar_repo.resolve_front_month_instrument(
-            root, start, before_epoch
+            # Both tapes: this only names which contract was liquid over a past
+            # window, and a window deep enough to be mostly backfilled would
+            # resolve to nothing on the live tape alone.
+            root,
+            start,
+            before_epoch,
+            sources=(SOURCE_LIVE, SOURCE_HISTORY),
         )
 
     @staticmethod

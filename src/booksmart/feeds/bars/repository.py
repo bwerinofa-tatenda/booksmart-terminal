@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timezone
-from typing import Iterable, Protocol
+from typing import Collection, Iterable, Protocol
 
 from sqlalchemy import (
     BigInteger,
@@ -76,6 +76,24 @@ _UPSERT_COLUMNS: tuple[str, ...] = (
     "num_trades",
     "source",
 )
+
+
+def _source_filter(sources: Collection[str]):
+    """The ``source IN (...)`` predicate for a read, or raise on an empty ask.
+
+    Every read takes ``sources`` as a required argument with no default, because
+    ``minute_bars`` pools the live tape and replayed history and the right tape
+    differs per consumer. ``sources=()`` is the one way to satisfy that argument
+    and still say nothing; it would return an empty result forever, which is
+    indistinguishable from a genuinely empty window. Callers raise here rather
+    than degrade, and this runs OUTSIDE each method's ``except`` so it cannot be
+    swallowed into ``[]``.
+    """
+    if not sources:
+        raise ValueError(
+            "sources must name at least one tape; pass SOURCE_LIVE and/or SOURCE_HISTORY"
+        )
+    return MinuteBarModel.source.in_(tuple(sources))
 
 
 def _bar_to_row(bar: Bar, *, instrument: str, exchange: str, source: str) -> dict:
@@ -159,14 +177,20 @@ class BarRepository:
         return len(rows)
 
     async def load_range(
-        self, instrument: str, start_epoch: int, end_epoch: int
+        self,
+        instrument: str,
+        start_epoch: int,
+        end_epoch: int,
+        *,
+        sources: Collection[str],
     ) -> list[Bar]:
         """Return bars for ``instrument`` with marker epoch (Rithmic end-of-interval
-        label) in [start, end], ascending.
+        label) in [start, end], ascending, restricted to ``sources``.
 
         Tolerates PostgreSQL being unavailable: on any error it logs and returns
         an empty list.
         """
+        source_filter = _source_filter(sources)
         start_ts = datetime.fromtimestamp(start_epoch, tz=timezone.utc)
         end_ts = datetime.fromtimestamp(end_epoch, tz=timezone.utc)
         stmt = (
@@ -175,6 +199,7 @@ class BarRepository:
                 MinuteBarModel.instrument == instrument,
                 MinuteBarModel.timestamp >= start_ts,
                 MinuteBarModel.timestamp <= end_ts,
+                source_filter,
             )
             .order_by(MinuteBarModel.timestamp)
         )
@@ -189,7 +214,12 @@ class BarRepository:
         return [_model_to_bar(row) for row in models]
 
     async def load_before(
-        self, instrument: str, before_epoch: int, limit: int
+        self,
+        instrument: str,
+        before_epoch: int,
+        limit: int,
+        *,
+        sources: Collection[str],
     ) -> list[Bar]:
         """Return the ``limit`` newest bars for ``instrument`` with marker epoch
         (Rithmic end-of-interval label) **strictly before** ``before_epoch``,
@@ -201,13 +231,19 @@ class BarRepository:
         still returns the pre-gap bars rather than a false-empty page. An empty
         list is a genuine start-of-history. Tolerates PostgreSQL being
         unavailable: on any error it logs and returns an empty list.
+
+        ``sources`` is applied inside the query, so the ``limit`` counts rows of
+        the requested tape. Filtering the page afterwards would return short
+        pages that read as start-of-history.
         """
+        source_filter = _source_filter(sources)
         before_ts = datetime.fromtimestamp(before_epoch, tz=timezone.utc)
         stmt = (
             select(MinuteBarModel)
             .where(
                 MinuteBarModel.instrument == instrument,
                 MinuteBarModel.timestamp < before_ts,
+                source_filter,
             )
             .order_by(MinuteBarModel.timestamp.desc())
             .limit(limit)
@@ -223,7 +259,12 @@ class BarRepository:
         return [_model_to_bar(row) for row in reversed(models)]
 
     async def load_front_month_range(
-        self, root: str, start_epoch: int, end_epoch: int
+        self,
+        root: str,
+        start_epoch: int,
+        end_epoch: int,
+        *,
+        sources: Collection[str],
     ) -> list[Bar]:
         """Return bars for the liquid front-month contract of ``root`` in-window.
 
@@ -236,10 +277,16 @@ class BarRepository:
 
         Empty ``[]`` when no rows match. Tolerates PostgreSQL being unavailable:
         on any error it logs and returns an empty list.
+
+        **Both** of this method's queries take ``sources``: the volume race that
+        picks the contract as well as the load of its bars. Filtering only the
+        second would let a contract that exists solely as replayed history win a
+        live-tape caller's race and then return nothing for it.
         """
+        source_filter = _source_filter(sources)
         start_ts = datetime.fromtimestamp(start_epoch, tz=timezone.utc)
         end_ts = datetime.fromtimestamp(end_epoch, tz=timezone.utc)
-        front_month_stmt = _front_month_instrument_stmt(root, start_ts, end_ts)
+        front_month_stmt = _front_month_instrument_stmt(root, start_ts, end_ts, sources)
         try:
             instrument = await self._fetch_scalar(front_month_stmt)
             if instrument is None:
@@ -250,6 +297,7 @@ class BarRepository:
                     MinuteBarModel.instrument == instrument,
                     MinuteBarModel.timestamp >= start_ts,
                     MinuteBarModel.timestamp <= end_ts,
+                    source_filter,
                 )
                 .order_by(MinuteBarModel.timestamp)
             )
@@ -263,16 +311,22 @@ class BarRepository:
         return [_model_to_bar(row) for row in models]
 
     async def resolve_front_month_instrument(
-        self, root: str, start_epoch: int, end_epoch: int
+        self,
+        root: str,
+        start_epoch: int,
+        end_epoch: int,
+        *,
+        sources: Collection[str],
     ) -> str | None:
         """Return the liquid front-month contract symbol of ``root`` in-window.
 
-        Uses the same volume-resolved selection as :meth:`load_front_month_range`.
-        Returns ``None`` when no rows match or PostgreSQL is unavailable.
+        Uses the same volume-resolved selection as :meth:`load_front_month_range`,
+        run over ``sources`` only. Returns ``None`` when no rows match or
+        PostgreSQL is unavailable.
         """
         start_ts = datetime.fromtimestamp(start_epoch, tz=timezone.utc)
         end_ts = datetime.fromtimestamp(end_epoch, tz=timezone.utc)
-        stmt = _front_month_instrument_stmt(root, start_ts, end_ts)
+        stmt = _front_month_instrument_stmt(root, start_ts, end_ts, sources)
         try:
             return await self._fetch_scalar(stmt)
         except Exception:
@@ -283,15 +337,20 @@ class BarRepository:
             )
             return None
 
-    async def latest_epoch(self, instrument: str) -> int | None:
+    async def latest_epoch(
+        self, instrument: str, *, sources: Collection[str]
+    ) -> int | None:
         """Return the marker epoch (Rithmic end-of-interval label) of the newest
-        stored bar for ``instrument``.
+        stored bar for ``instrument`` on ``sources``.
 
         Returns ``None`` when there are no rows or PostgreSQL is unavailable.
         """
         stmt = (
             select(MinuteBarModel.timestamp)
-            .where(MinuteBarModel.instrument == instrument)
+            .where(
+                MinuteBarModel.instrument == instrument,
+                _source_filter(sources),
+            )
             .order_by(MinuteBarModel.timestamp.desc())
             .limit(1)
         )
@@ -307,9 +366,11 @@ class BarRepository:
             return None
         return int(ts.timestamp())
 
-    async def latest_epoch_for_root(self, root: str, before_epoch: int) -> int | None:
+    async def latest_epoch_for_root(
+        self, root: str, before_epoch: int, *, sources: Collection[str]
+    ) -> int | None:
         """Return the marker epoch of the newest stored bar for any contract of
-        ``root`` strictly before ``before_epoch``.
+        ``root`` strictly before ``before_epoch``, on ``sources``.
 
         Scans ``minute_bars`` rows whose ``instrument`` starts with ``root``
         (e.g. ``"GC"``) across contract rolls — the anchor for gap-aware
@@ -322,6 +383,7 @@ class BarRepository:
             .where(
                 MinuteBarModel.instrument.like(f"{root}%"),
                 MinuteBarModel.timestamp < before_ts,
+                _source_filter(sources),
             )
             .order_by(MinuteBarModel.timestamp.desc())
             .limit(1)
@@ -384,10 +446,13 @@ def _model_to_bar(row: MinuteBarModel) -> Bar:
         bid_volume=int(row.bid_volume),
         ask_volume=int(row.ask_volume),
         num_trades=int(row.num_trades),
+        source=str(row.source),
     )
 
 
-def _front_month_instrument_stmt(root: str, start_ts: datetime, end_ts: datetime):
+def _front_month_instrument_stmt(
+    root: str, start_ts: datetime, end_ts: datetime, sources: Collection[str]
+):
     like_pattern = f"{root}%"
     return (
         select(MinuteBarModel.instrument)
@@ -395,6 +460,7 @@ def _front_month_instrument_stmt(root: str, start_ts: datetime, end_ts: datetime
             MinuteBarModel.instrument.like(like_pattern),
             MinuteBarModel.timestamp >= start_ts,
             MinuteBarModel.timestamp <= end_ts,
+            _source_filter(sources),
         )
         .group_by(MinuteBarModel.instrument)
         .order_by(func.sum(MinuteBarModel.volume).desc())

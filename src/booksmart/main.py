@@ -1969,7 +1969,13 @@ async def main() -> None:
         load_heatmap_config,
         load_volume_profile_config,
     )
-    from .feeds.bars import BarRangeProvider, BarReturnsProvider, BarSeries, load_bars_config
+    from .feeds.bars import (
+        SOURCE_LIVE,
+        BarRangeProvider,
+        BarReturnsProvider,
+        BarSeries,
+        load_bars_config,
+    )
     from .feeds.bars.feed import RithmicBarFeed
     from .feeds.bars.large_trade_repository import LargeTradeRepository
     from .feeds.bars.repository import BarRepository
@@ -2010,9 +2016,22 @@ async def main() -> None:
     # same warm BarSeries the returns/range providers do — no DB read on the
     # emission path — and returns None whenever the feed is stale or the
     # trailing 3.5h of 15-minute buckets is not contiguous.
+    #
+    # LIVE TAPE ONLY (#153). The same series also receives healed bars from
+    # history replay, and this is the one consumer whose output reaches a live
+    # stop, so it is the one that must not average replayed minutes into the
+    # range it charges a trader for. This is a real behaviour change and it can
+    # remove an ATR rather than adjust one: measured 2026-08-10, NQ held 138
+    # live bars against 195 healed, and the live tape alone is short of the 15
+    # buckets the calculation needs. The ATR is the last of three stop sources,
+    # so a slot with no recipe and no structural stop now gets none at all.
     from .signals.geometry import MinuteBarATR
 
-    atr_provider = MinuteBarATR(bar_series, staleness_s=bars_cfg.staleness_seconds)
+    atr_provider = MinuteBarATR(
+        bar_series,
+        sources=(SOURCE_LIVE,),
+        staleness_s=bars_cfg.staleness_seconds,
+    )
     bar_repo = BarRepository(session_factory=get_pg_session) if bars_cfg.persist else None
     large_trade_repo = LargeTradeRepository(session_factory=get_pg_session)
     bar_feed = RithmicBarFeed(bars_cfg, bar_series, repository=bar_repo) if bars_cfg.enabled else None

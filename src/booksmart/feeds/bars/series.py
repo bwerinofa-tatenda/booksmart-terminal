@@ -12,10 +12,24 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass
 
+# The two tapes a bar can come from. Both reach the same series and the same
+# ``minute_bars`` table, so a consumer that cares which one it is reading has to
+# say so; see ``Bar.source``.
+SOURCE_LIVE = "live"
+SOURCE_HISTORY = "history"
+
 
 @dataclass(frozen=True)
 class Bar:
-    """One 1-minute OHLCV bar; ``epoch`` is the Rithmic end-of-interval marker."""
+    """One 1-minute OHLCV bar; ``epoch`` is the Rithmic end-of-interval marker.
+
+    ``source`` names the tape the bar arrived on, ``SOURCE_LIVE`` or
+    ``SOURCE_HISTORY``. It is **required and has no default** on purpose: the
+    series is fed from both, a history replay upserts healed bars straight into
+    it, and a consumer that cannot tell them apart cannot choose. A default here
+    would put every future construction site on one blanket policy, which is the
+    defect this field exists to remove rather than a convenience.
+    """
 
     epoch: int
     open: float
@@ -26,6 +40,7 @@ class Bar:
     bid_volume: int
     ask_volume: int
     num_trades: int
+    source: str
 
 
 class BarSeries:
