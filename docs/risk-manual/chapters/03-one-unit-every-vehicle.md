@@ -14,11 +14,11 @@ and an exchange futures contract, under different names in each; chapter B1 (The
 trade) lists them. No rule in Part A so far has needed to know which of them you hold. What a trade
 can be stated in is layered:
 
-1. **The point** measures price. Your stop distance and the noise floor are in points, and what a
+1. *The point* measures price. Your stop distance and the noise floor are in points, and what a
    point costs changes with the market, the product and the wrapper.
-2. **The lot** measures size. Your order ticket takes one, and your broker or the exchange fixes
+2. *The lot* measures size. Your order ticket takes one, and your broker or the exchange fixes
    what one is. Neither of these two says what a loss costs you.
-3. **R** measures risk. Chapter 1 (The words this manual uses) defined it as the money you lose if
+3. *R* measures risk. Chapter 1 (The words this manual uses) defined it as the money you lose if
    a position reaches its stop, and it means the same thing on all three markets and in either
    wrapper. Every rule in Part A is written in it, or in fractions of a limit, which leaves open
    whether the measurements behind those rules travel as well.
@@ -42,7 +42,7 @@ exchange, and the same gold again next year on a bigger account. The same stop d
 per ounce costs you a different amount of money in each of the three, and the size that distance
 implies is a fraction of a lot here and one whole contract there.
 
-One thing does survive. **R is the money you lose if a position reaches its stop.** Chapter 1 (The
+One thing does survive. *R is the money you lose if a position reaches its stop.* Chapter 1 (The
 words this manual uses) defined it, and here is why the whole manual is built on it.
 
 R is not a number of points and it is not a number of lots. Those two change when the market
@@ -71,7 +71,7 @@ once per vehicle, and it is the only place in the manual that does.
 ## 3.2 Why a measurement made on futures applies to a contract for difference
 
 This is the load-bearing argument of the chapter, and several later chapters depend on it. It is
-**reasoned rather than measured**, so it carries no number.
+*reasoned rather than measured*, so it carries no number.
 
 The problem is easy to state. Every measurement in this manual was made on exchange futures data.
 You will begin on contracts for difference. So the honest question is whether those measurements
@@ -103,7 +103,7 @@ same way.
 
 ## 3.3 The four things that do not transfer
 
-Every one of these is **not measured, and it matters**. Each makes the figures in this manual
+Every one of these is *not measured, and it matters*. Each makes the figures in this manual
 optimistic rather than pessimistic, and none of them can be fixed by arithmetic.
 
 One. The spread. A contract for difference is quoted with a bid and an ask, and the gap between
@@ -219,21 +219,21 @@ to read and worth less.
 
 ## What is established and what is not
 
-**Convention:** the three units in section 3.1 and their separation. This is ordinary trading
+*Convention:* the three units in section 3.1 and their separation. This is ordinary trading
 practice and the table only writes it down.
 
-**Reasoned, and carrying no number:** section 3.2, the argument that a measurement expressed as a
+*Reasoned, and carrying no number:* section 3.2, the argument that a measurement expressed as a
 fraction of the stop transfers between wrappers. The argument rests on the measurements being
 dimensionless, which is checkable, and on the wrappers tracking the same underlying market, which is
 a specification. **It is still an argument, and section 3.3 is the list of ways it fails.**
 
-**A ruling rather than a measurement:** cost at zero. It belongs to the trader manual and this
+*A ruling rather than a measurement:* cost at zero. It belongs to the trader manual and this
 chapter carries it forward with a caution rather than a repeat.
 
-**Not measured, and it matters:** all four items in section 3.3, and every component of cost in
+*Not measured, and it matters:* all four items in section 3.3, and every component of cost in
 section 3.4. These are the largest declared gaps in this manual. No figure anywhere in it
 includes the spread, the financing, the broker's own pricing, or any hour outside the exchange's
 regular session. The direction is certain and the size is unknown.
 
-**Deliberately moved out of this chapter.** Every contract specification, every lot conversion and
+*Deliberately moved out of this chapter.* Every contract specification, every lot conversion and
 every figure in money lives in chapter B1 (The vehicles you trade).

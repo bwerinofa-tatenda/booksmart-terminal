@@ -13,14 +13,14 @@ Chapter 1 (The words this manual uses) set out the chain of three numbers betwee
 and a trade you can take, and chapter 3 (One unit, every vehicle) fixed the unit each is stated in.
 Each number fixes something and leaves the next one open:
 
-1. **R, the money at risk on one trade.** Your account terms and the rule in chapter 6 (The size of
+1. *R, the money at risk on one trade.* Your account terms and the rule in chapter 6 (The size of
    one position) settle it. It says nothing about how far price has to travel against you before the
    idea is dead.
-2. **The stop distance.** Your method places the stop where the trade is wrong, and that placement
+2. *The stop distance.* Your method places the stop where the trade is wrong, and that placement
    is the trader manual's question. Under it sits a noise floor that is a property of the product
    and the month, measured off the market rather than chosen, and how far above that floor to sit is
    left to you.
-3. **The position size.** R divided by the distance, which chapter B1 (The vehicles you trade) turns
+3. *The position size.* R divided by the distance, which chapter B1 (The vehicles you trade) turns
    into lots.
 
 Two of the three are yours. The middle one is not, and this chapter owns it.
@@ -35,19 +35,19 @@ to skip.
 Chapter 1 defined the words the whole manual uses. These four belong to this chapter alone, and
 they are defined here rather than there because you will not need them again.
 
-**Noise.** Price movement that carries no information. A market going nowhere still moves, because
+*Noise.* Price movement that carries no information. A market going nowhere still moves, because
 buyers and sellers keep meeting at slightly different prices. Noise is that movement. It is not
 small, it is not random in any useful sense, and it does not care where you put your stop.
 
-**A bar, and its range.** A bar is all the trading inside one slice of time, usually drawn as a
-candle. Its **range** is the distance from the highest price in that slice to the lowest. A
+*A bar, and its range.* A bar is all the trading inside one slice of time, usually drawn as a
+candle. Its *range* is the distance from the highest price in that slice to the lowest. A
 30-minute bar's range is how far price travelled from top to bottom in that half hour.
 
-**The median.** Line every measurement up from smallest to largest and take the one in the middle.
+*The median.* Line every measurement up from smallest to largest and take the one in the middle.
 Half the measurements are below it and half are above. The median 30-minute range is the range a
 half hour has about half the time.
 
-**A percentile.** The same idea at any point in the line rather than the middle. The 90th percentile
+*A percentile.* The same idea at any point in the line rather than the middle. The 90th percentile
 is the value that nine measurements in ten fall below. When this manual says p90 it means the 90th
 percentile, and when it says p95 it means the 95th.
 
@@ -83,7 +83,7 @@ you.
 ## 4.3 The floor is measured, and it carries a band
 
 The research measured the median range of a 30-minute bar during regular trading hours, on all three
-products this manual covers, over a matched window of about eight weeks. **Regular trading hours**
+products this manual covers, over a matched window of about eight weeks. *Regular trading hours*
 means the main session, when the exchange is busy, rather than the thin overnight one.
 
 The actual distances live in chapter B1 (The vehicles you trade), in the units of each instrument.
@@ -244,35 +244,35 @@ These are steps rather than argument, so they are written as steps.
 
 ## What is established and what is not
 
-**Measured, and re-runnable:** the noise floors behind section 4.3, gold's monthly series in section
+*Measured, and re-runnable:* the noise floors behind section 4.3, gold's monthly series in section
 4.4, and the square-root multiples in section 4.5. All three come from the trader manual's own
 measurement programme, on front-month data, and all three are recorded there with their samples and
 their bands. The floors and the multiples are measured over one matched window of about eight weeks.
 The monthly series in section 4.4 is not, because a series that shows drift has to run across months
 rather than inside one window.
 
-**Measured here, on this manual's own data:** the adverse-excursion figures in section 4.6. About
+*Measured here, on this manual's own data:* the adverse-excursion figures in section 4.6. About
 630 winning gold trades, 170 on the S&P index and 180 on the Nasdaq index. The short side reproduces
 the long side closely, which is a control this manual takes seriously, because the sample period
 fell heavily and a short-side result that agreed too well would have been suspicious.
 
-**Arithmetic:** the fixed-distance comparison in section 4.4 and the size consequence beside it.
+*Arithmetic:* the fixed-distance comparison in section 4.4 and the size consequence beside it.
 They combine the measured monthly floors with a fixed money risk and nothing else.
 
-**Not measured, and it matters:** the right percentile for the stop. This manual gives you a floor
+*Not measured, and it matters:* the right percentile for the stop. This manual gives you a floor
 and the measured cost of going under it. The best distance above it needs a forward test
 nobody has run, and section 4.6 says so rather than filling the gap with a number that would look
 measured.
 
-**Not measured, and it also matters:** the overnight floor. Every figure in this chapter is regular
+*Not measured, and it also matters:* the overnight floor. Every figure in this chapter is regular
 trading hours. There is evidence that the two index products run at roughly half their
 regular-hours range overnight while gold barely changes, and there is a second measurement that
 disagrees with it. Nobody settled the disagreement. **If you hold a position overnight, or trade a
 contract for difference that runs nearly around the clock, this chapter does not cover you.**
 
-**Not measured for two of the three products:** the month-by-month series in section 4.4 exists for
+*Not measured for two of the three products:* the month-by-month series in section 4.4 exists for
 gold only. The direction is stated for the indices and the size is not.
 
-**What this chapter deliberately leaves out.** Every distance in the units of an actual instrument.
+*What this chapter deliberately leaves out.* Every distance in the units of an actual instrument.
 Those are in chapter B1 (The vehicles you trade), because a distance in points belongs to one
 product and Part A must survive you changing products.

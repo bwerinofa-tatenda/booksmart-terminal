@@ -87,42 +87,42 @@ The trader manual sorts every claim into groups, and this manual uses the same g
 its own. When a chapter states something important, it tells you which group the statement belongs
 to. Learn these seven and you can weigh anything in either manual.
 
-**Measured.** Somebody ran a query against real market data and this is what came back. The chapter
+*Measured.* Somebody ran a query against real market data and this is what came back. The chapter
 gives you the sample size and the limits of the measurement. You can lean on these, inside their
 stated limits.
 
-**Arithmetic.** This follows from your account terms by calculation and nothing else. No measurement,
+*Arithmetic.* This follows from your account terms by calculation and nothing else. No measurement,
 no assumption about your skill, and no opinion. You can check every one of these with a calculator,
 and chapter 2 (The two barriers) is made almost entirely of them. **Arithmetic is the strongest label
 in the manual**, because it's the only one that can't be wrong about the world.
 
-**Convention.** This is how the industry does it, or how the exchange defines it. It is true because
+*Convention.* This is how the industry does it, or how the exchange defines it. It is true because
 everyone agrees it is true, not because anyone measured it.
 
-**Mechanism.** This follows from how something works. A contract has a fixed size, so a price move
+*Mechanism.* This follows from how something works. A contract has a fixed size, so a price move
 produces a fixed change in money. You can check these with a calculator and they do not depend on any
 data.
 
-**Simulated.** A model produced this number, and somebody assumed the model's inputs rather than
+*Simulated.* A model produced this number, and somebody assumed the model's inputs rather than
 measuring them. **This label is a stop sign.** A simulated number can compare two choices against
 each other, as long as the assumption stays the same for both. It can never tell you that either
 choice makes money.
 
-**Asserted.** Stated from experience, and nobody tested it. It is admissible, because experience is
+*Asserted.* Stated from experience, and nobody tested it. It is admissible, because experience is
 evidence, and it is weak, because you cannot check it. **An asserted claim never carries a number.**
 
-**Not measured, and it matters.** The chapter needs a fact, the fact does not exist, and the chapter
+*Not measured, and it matters.* The chapter needs a fact, the fact does not exist, and the chapter
 says so rather than inventing one.
 
-One rule governs all seven, and it has its own name. A claim that is **reasoned** rather than
+One rule governs all seven, and it has its own name. A claim that is *reasoned* rather than
 measured never carries a number. Reasoned is not an eighth kind of evidence. It is what is left when
 a chapter argues rather than reports, and the foot block of each chapter marks those passages so you
 can judge them as arguments. If you find an argument in this manual with a figure attached and no
 measurement behind the figure, somebody invented that figure, and you should distrust the sentence
 around it.
 
-Two more you'll meet occasionally. A **ruling** is a decision taken where the evidence did not decide
-it, recorded so that you know it was chosen rather than found. **A term of our own** marks vocabulary
+Two more you'll meet occasionally. A *ruling* is a decision taken where the evidence did not decide
+it, recorded so that you know it was chosen rather than found. *A term of our own* marks vocabulary
 this manual invented, so that you don't go looking for it elsewhere.
 
 ---
@@ -254,20 +254,20 @@ is the only test that matters. A rule you abandon on the third losing day is not
 
 ## What is established and what is not
 
-**Convention:** the evidence labels and the rule that a reasoned claim never carries a number. Most
+*Convention:* the evidence labels and the rule that a reasoned claim never carries a number. Most
 of them come from the trader manual and this manual adopts those unchanged. One is new here.
 Simulated exists because this manual contains a pass-probability table whose two most important
 inputs nobody measured, and the trader manual's labels had no slot for that. Without it the table
 would read as a measurement, which would make it the most dangerous page in either manual.
 
-**Reasoned, and carrying no number:** the description of this manual's job in section 0.2, and the
+*Reasoned, and carrying no number:* the description of this manual's job in section 0.2, and the
 rule in section 0.4 that a simulation may only argue you smaller. These are arguments. Judge them as
 arguments.
 
-**Not measured, and it matters:** the advantage described in section 0.2. It rests on experience and
+*Not measured, and it matters:* the advantage described in section 0.2. It rests on experience and
 on nothing measured anywhere in this work. That is exactly why it carries no number.
 
-**Changed from the first version of this manual, on 2026-08-08.** The rule in section 0.4 used to
+*Changed from the first version of this manual, on 2026-08-08.* The rule in section 0.4 used to
 read that a simulated number may never justify a larger size than the reader already takes. It now
 reads that the size comes from the account terms and the simulation holds only a veto. The change
 was needed because the sizing rule in chapter 6 is set by the account arithmetic and not by any

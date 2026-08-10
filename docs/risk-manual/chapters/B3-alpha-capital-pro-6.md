@@ -11,13 +11,13 @@ it is made, every figure is exactly as reliable as the plan term it was computed
 Four things have to be fixed before a fraction becomes a position, and each leaves the next one
 open:
 
-1. **The method.** Part A fixes the share of the daily limit a position may spend. It is built to
+1. *The method.* Part A fixes the share of the daily limit a position may spend. It is built to
    survive a change of firm, so it names no limit and leaves the money open.
-2. **The plan's terms.** Its limits, its floor and its targets fix what that share is worth. Chapter
+2. *The plan's terms.* Its limits, its floor and its targets fix what that share is worth. Chapter
    B2 (How to read a firm's rule sheet) says which of them are load-bearing, and it names no firm.
-3. **Your balance.** This turns the terms into sums of money. It is the layer two readers on the
+3. *Your balance.* This turns the terms into sums of money. It is the layer two readers on the
    same plan do not share.
-4. **The instrument and your stop.** These turn the money into a number of lots, by the one division
+4. *The instrument and your stop.* These turn the money into a number of lots, by the one division
    chapter B1 (The vehicles you trade) sets out.
 
 This chapter is the second layer written out for one plan, and the third and fourth worked on top of

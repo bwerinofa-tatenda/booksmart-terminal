@@ -26,8 +26,8 @@ one after it:
 
 The first three are lines. The fourth is a balance, and computing it is what this chapter is for.
 
-Two symbols run through the whole chapter. Call the daily loss limit **D** and the maximum loss
-limit **M**, both written as fractions of the balance your account started with. Your firm will tell
+Two symbols run through the whole chapter. Call the daily loss limit *D* and the maximum loss
+limit *M*, both written as fractions of the balance your account started with. Your firm will tell
 you what they are. This chapter never needs to know.
 
 What you should walk out with is one number you can compute for any firm you ever trade for, and a
@@ -37,10 +37,10 @@ clear view of the one thing the firm's daily limit is not.
 
 ## 2.1 Your account has two lines
 
-**The daily loss limit.** The most you may lose in one trading day. It resets when the day resets.
+*The daily loss limit.* The most you may lose in one trading day. It resets when the day resets.
 
-**The maximum loss limit.** The most you may lose in total, for as long as you hold the account. It
-does not reset. The account value it sits at is your **floor**.
+*The maximum loss limit.* The most you may lose in total, for as long as you hold the account. It
+does not reset. The account value it sits at is your *floor*.
 
 Touch either line and the firm closes the account. There is no next trade, there is no appeal, and it
 makes no difference whether the trade that did it was a good idea.
@@ -56,15 +56,15 @@ section 2.5 shows that under some conditions it is not a protection at all.
 Three phrases decide everything else in this manual. Learn all three; a trader who has two of them
 is still exposed.
 
-**Equity, not balance.** Chapter 1 (The words this manual uses) drew this distinction and here is
+*Equity, not balance.* Chapter 1 (The words this manual uses) drew this distinction and here is
 where it starts to cost money. The firm adds up your closed trades and the profit and loss of every
 position you currently hold, and reads the total. Your open losses count against you before you
 accept them.
 
-**On touch.** The firm does not wait for you to close the position. It does not wait for the end of
+*On touch.* The firm does not wait for you to close the position. It does not wait for the end of
 the day and it does not net anything off. The moment equity reaches the line, the account is closed.
 
-**At any instant, for any length of time.** One tick is enough. There is no grace period, and
+*At any instant, for any length of time.* One tick is enough. There is no grace period, and
 there is no minimum duration. An equity level you occupied for a fraction of a second is an equity
 level you occupied.
 
@@ -315,7 +315,7 @@ figures it takes. The check is yours.
 
 ## What is established and what is not
 
-**Arithmetic**, and every one of these is checkable with a calculator: the crossover at
+*Arithmetic*, and every one of these is checkable with a calculator: the crossover at
 `(M - D) / (1 - D)`, its restatement as `1 / (1 - D)` daily limits on a doubling plan, the identity
 between the crossover balance and the halving balance, the fact that a maximally bad run breaches on
 the third day, the survivable loss of exactly `D` squared on that day, the permitted multiple of
@@ -326,19 +326,19 @@ crossover-equals-halving identity was checked the same way and holds there, beca
 manual's rule it does not depend on the shape at all. An earlier version of this chapter claimed it
 failed, on a control computed over the rule the first version of the manual gave.
 
-**Convention**, and how the account is documented to operate: the two limits, the equity trigger, the
+*Convention*, and how the account is documented to operate: the two limits, the equity trigger, the
 on-touch rule and the daily reset. Published summaries agree on all of them, and the equity trigger
 is confirmed for this account by the trader who holds it. **Section 2.7 is the
 part you verify yourself, and it is not optional.**
 
-**Measured**, and reported properly elsewhere: the excursion figures mentioned in section 2.3.
+*Measured*, and reported properly elsewhere: the excursion figures mentioned in section 2.3.
 Chapter 4 gives them with their samples, their products and their limits. This chapter quotes them
 only to show that the gap between a stop and a trough is real rather than theoretical.
 
-**Reasoned**, and carrying no number of its own: section 2.6. That a boundary is not a budget is an
+*Reasoned*, and carrying no number of its own: section 2.6. That a boundary is not a budget is an
 argument. The numbers standing beside it are arithmetic and belong to the identities above, not to
 the argument.
 
-**Not measured, and it matters**: whether your firm applies its published rules the way the published
+*Not measured, and it matters*: whether your firm applies its published rules the way the published
 pages describe them, and whether your particular account carries the shapes assumed here. Section 2.7
 exists because nobody can close that gap on your behalf.

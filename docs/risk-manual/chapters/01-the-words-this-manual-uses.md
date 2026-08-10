@@ -38,15 +38,15 @@ later do the work with them.
 With one position open and going against you, your platform shows two account numbers and they
 disagree. Only one of them can close your account, and this section is about which one.
 
-**Balance** is what your account is worth counting only the trades you have closed.
+*Balance* is what your account is worth counting only the trades you have closed.
 
-**Equity** is what your account is worth counting everything, including the trades still open. Close
+*Equity* is what your account is worth counting everything, including the trades still open. Close
 every position right now at the current price and equity is the number you would be left with.
 
 With no position open the two are the same number. Open one and they separate, and they stay
 separate until you close it.
 
-**Floating profit and loss** is the gap between them: the profit or loss on your open positions, not
+*Floating profit and loss* is the gap between them: the profit or loss on your open positions, not
 yet realised. Some platforms call it open profit and loss, or unrealised profit and loss. This
 manual calls it floating, always, and means the same thing every time.
 
@@ -60,14 +60,14 @@ you are not looking.
 
 ## 1.2 The second pair: your stop and your trade's worst point
 
-**The stop**, or the **stop loss**, is the price at which you have decided you are wrong. You place
+*The stop*, or the *stop loss*, is the price at which you have decided you are wrong. You place
 it when you open the position.
 
-**The stop distance** is how far that price sits from your entry. This manual almost never talks
+*The stop distance* is how far that price sits from your entry. This manual almost never talks
 about the stop as a price. It talks about the stop distance, because the distance is what decides
 your size.
 
-**The trough** is the deepest point your position ever reached against you, at any instant, while it
+*The trough* is the deepest point your position ever reached against you, at any instant, while it
 was open. Some sources call this the maximum adverse excursion. This manual calls it the trough.
 
 Those two are not the same thing, and on a losing trade the trough is never better than the stop.
@@ -90,14 +90,14 @@ Points will not tell you how much a trade risked, and lots will not either. Take
 Monday and a Nasdaq trade on Tuesday: neither number tells you which one you risked more on. This
 section gives you the unit that does.
 
-**R** is the money you lose if a position reaches its stop. One R is your risk on that trade. It is
+*R* is the money you lose if a position reaches its stop. One R is your risk on that trade. It is
 not the stop distance in points, and it is not your position size. It is the two of them multiplied
 together, expressed in money.
 
 Once you have R, every other number about the trade can be said in units of it. That is the whole
 point of having it.
 
-**The payoff**, or the **R multiple**, is what a winning trade returns in units of R. A trade that
+*The payoff*, or the *R multiple*, is what a winning trade returns in units of R. A trade that
 risks one R and makes two is a 2R trade. This manual writes it as 2R and never as a ratio, because a
 ratio invites you to write it the wrong way round.
 
@@ -113,14 +113,14 @@ large one. Chapter 3 (One unit, every vehicle) is the argument for that claim.
 
 Your firm gives you two lines. Cross either one and the account is finished.
 
-**The daily loss limit** is the most you may lose in a single trading day. Your firm states it as a
+*The daily loss limit* is the most you may lose in a single trading day. Your firm states it as a
 percentage. At the start of each new trading day it resets, and the new day is measured from the
 balance or the equity you started that day with.
 
-**The maximum loss limit** is the most you may lose in total, across the whole account, for as long
+*The maximum loss limit* is the most you may lose in total, across the whole account, for as long
 as you hold it. It does not reset.
 
-**The floor** is where that maximum limit actually sits, expressed as an account value rather than
+*The floor* is where that maximum limit actually sits, expressed as an account value rather than
 as a percentage. If your maximum limit is a certain percentage below your starting balance, the
 floor is the account value that sits that percentage below it. This manual says floor when it means
 the number and maximum loss limit when it means the rule.
@@ -128,10 +128,10 @@ the number and maximum loss limit when it means the rule.
 Now the part that decides whether this manual is correct for you at all. Maximum loss limits come in
 two shapes and they behave completely differently.
 
-**A static floor** is set once, from your starting balance, and it never moves again. You make
+*A static floor* is set once, from your starting balance, and it never moves again. You make
 money, the floor stays where it was, and your headroom grows.
 
-**A trailing floor** follows your highest equity upward. You make money, the floor rises behind you
+*A trailing floor* follows your highest equity upward. You make money, the floor rises behind you
 keeping the same distance, and your headroom never grows. Some firms trail only up to the initial
 balance and then stop, which is a third shape.
 
@@ -140,22 +140,22 @@ wrong for you, and the error isn't small. Chapter B2 (How to read a firm's rule 
 to find out which shape you have. It is the first question to ask about any firm, ahead of the
 payout split and ahead of the profit target.
 
-**Headroom** is your distance to a limit, in money or as a percentage. You have daily headroom,
+*Headroom* is your distance to a limit, in money or as a percentage. You have daily headroom,
 which is what is left of today's daily limit, and total headroom, which is your distance to the
 floor. Where this manual says headroom without saying which, it means the daily one; where it means
 the total one, it says so.
 
-**A breach** is what happens when you touch a limit. The account is closed. This manual uses breach
+*A breach* is what happens when you touch a limit. The account is closed. This manual uses breach
 for that event only, and never as a loose word for a bad day.
 
 ---
 
 ## 1.5 Three words about being right
 
-**The win rate** is the share of your trades that reach their target rather than their stop. It is
+*The win rate* is the share of your trades that reach their target rather than their stop. It is
 written as a percentage.
 
-**Expectancy** is what one average trade earns, in units of R. You get it by weighing your win rate
+*Expectancy* is what one average trade earns, in units of R. You get it by weighing your win rate
 against your payoff. A trader who wins six trades in ten at 2R each, and loses four at one R each,
 earns 1.2R minus 0.4R, which is 0.8R per trade.
 
@@ -178,23 +178,23 @@ showing you a range of values instead of choosing one for you.
 Four words mean different things to different people. This manual picks one meaning for each and
 holds it.
 
-**Risk.** In ordinary use the word means both the chance that something bad happens and the amount
+*Risk.* In ordinary use the word means both the chance that something bad happens and the amount
 you would lose if it did. This manual always means the amount. When it means the chance, it says
 chance or probability. So "risking two fifths of the daily limit" is a quantity of money, never a
 likelihood.
 
-**Drawdown.** Prop firms often use this word for the limits themselves, and say daily drawdown when
+*Drawdown.* Prop firms often use this word for the limits themselves, and say daily drawdown when
 they mean daily loss limit. Traders usually use it for the decline from a peak to a trough. This
 manual uses it only in the trader's sense, meaning a decline from a high point, and calls the firm's
 rules limits. You'll see the other usage when you read a firm's own documents, and chapter B2
 warns you about it again there.
 
-**Position and trade.** A position is exposure you currently hold. A trade is the whole event from
+*Position and trade.* A position is exposure you currently hold. A trade is the whole event from
 opening to closing. So you can have one position open and three trades behind you today. Chapter 8
 (Two positions at once) needs this distinction to be sharp, because its entire subject is how many
 positions are live at the same moment.
 
-**Lot.** A lot is a unit of position size, and how much of the underlying it represents depends
+*Lot.* A lot is a unit of position size, and how much of the underlying it represents depends
 entirely on the vehicle and the firm. **A lot is not a fixed quantity of anything.** One lot of a
 contract for difference on gold and one lot of a gold futures contract are different amounts of
 gold. This is the single most common way a trader carries a sizing habit from one account to another
@@ -236,7 +236,7 @@ the whole procedure backwards.
 
 Every other word in this chapter came from the industry. One did not.
 
-**Stops of absorption** is how many stop distances a position can travel against you before your
+*Stops of absorption* is how many stop distances a position can travel against you before your
 budget for the day is gone. If a position risks one third of what is left, it can absorb three stop
 distances. If it risks all of it, it can absorb one.
 
@@ -268,28 +268,28 @@ meet occasionally. This chapter covers the words you can't read the manual witho
 
 ## What is established and what is not
 
-**Convention:** balance, equity, floating profit and loss, stop, stop distance, win rate, payoff,
+*Convention:* balance, equity, floating profit and loss, stop, stop distance, win rate, payoff,
 lot, position, trade, breach and drawdown. All industry usage. Where the industry uses a word two
 ways, section 1.6 records which way this manual chose. That choice is ours, and it binds this manual
 only.
 
-**Mechanism:** that balance and equity separate the moment a position opens, that the trough of a
+*Mechanism:* that balance and equity separate the moment a position opens, that the trough of a
 losing trade is always at least as deep as the stop, and that expectancy is the win rate weighed
 against the payoff. Each follows from how the quantities are defined. You can check them with a
 calculator, and none of them depends on any data.
 
-**Measured, and reported in a later chapter rather than here:** how far past the stop a losing trade
+*Measured, and reported in a later chapter rather than here:* how far past the stop a losing trade
 actually travels. Chapter 4 gives the figures and the sample sizes. This chapter states only that
 the gap exists, which is mechanism.
 
-**Not measured, and it matters:** the win rate and the payoff of the system you're trading. Section
+*Not measured, and it matters:* the win rate and the payoff of the system you're trading. Section
 1.5 says so, and chapter 6 shows you what the answer would be across a range of values rather than
 inventing one.
 
-**A term of our own:** stops of absorption. It is not industry vocabulary and you won't find it
+*A term of our own:* stops of absorption. It is not industry vocabulary and you won't find it
 elsewhere. Chapter 5 earns it.
 
-**What this chapter deliberately leaves out.** It does not define any firm's rules, any vehicle's
+*What this chapter deliberately leaves out.* It does not define any firm's rules, any vehicle's
 contract size, or any figure in money. Those are Part B, and the reason is in chapter 0 (How to read
 this manual): everything in Part A has to survive you changing your firm and changing what you
 trade.

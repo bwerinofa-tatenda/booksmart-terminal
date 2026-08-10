@@ -14,14 +14,14 @@ position size that is too large everywhere.
 Four layers separate a rule in Part A from a size on one firm's account, and each settles one and
 leaves the next open:
 
-1. **The method.** Part A fixes the share of a limit a position may spend. Built to survive a change
+1. *The method.* Part A fixes the share of a limit a position may spend. Built to survive a change
    of firm, it leaves open what that limit is and how it is measured.
-2. **Which terms are load-bearing.** Nine facts about a firm change what Part A tells you to do, and
+2. *Which terms are load-bearing.* Nine facts about a firm change what Part A tells you to do, and
    three have answers that break something structural rather than move a number. It leaves every
    answer open.
-3. **The answers, for one plan.** Settled one firm at a time, and chapter B3 works a full set. With
+3. *The answers, for one plan.* Settled one firm at a time, and chapter B3 works a full set. With
    your balance they turn the share into money, and leave open how much of an instrument it buys.
-4. **The instrument and your stop.** These turn that money into a number of lots.
+4. *The instrument and your stop.* These turn that money into a number of lots.
 
 The second layer is this chapter's, which is why it names no firm and prints no number belonging to
 one.

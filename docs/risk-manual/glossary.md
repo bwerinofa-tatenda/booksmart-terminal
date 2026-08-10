@@ -124,8 +124,8 @@ fresh account precisely on the corner, **so the very first money you lose puts y
 
 The balance below which a day in which you lose precisely what the firm permits takes you to the
 floor. Chapter 2 (The two barriers), section 2.5, derives it, and chapter 11 (The risk ramp), section
-11.4, restates it in this manual's own coordinate: **the crossover is the point at which your
-distance to the floor equals exactly one daily limit.** On a plan whose total limit is twice its
+11.4, restates it in this manual's own coordinate: *the crossover is the point at which your
+distance to the floor equals exactly one daily limit.* On a plan whose total limit is twice its
 daily one it arrives after just over one daily limit of total drawdown, which is far sooner than a
 reader expects. It is the proof that the firm's daily limit is a boundary and never a budget.
 
@@ -150,8 +150,8 @@ campaign than the ramp is, which is not what a reader would guess.
 
 ### distance
 
-This manual's coordinate, and the only one chapter 6 uses: **the money between your equity and the
-floor, divided by the size of today's daily limit.** Chapter 6 (The size of one position), section
+This manual's coordinate, and the only one chapter 6 uses: *the money between your equity and the
+floor, divided by the size of today's daily limit.* Chapter 6 (The size of one position), section
 6.4, defines it, and chapter 11 (The risk ramp), section 11.1, makes it the horizontal axis of the
 whole ramp. It is used instead of a percentage of your balance because it contains no firm constant,
 so the same figures work on any firm, any plan and any account size. A plan whose total limit is
@@ -162,7 +162,7 @@ exactly twice its daily one puts a fresh account at a distance of two.
 The money between your equity and the floor, measured after every open position is reserved at its
 stop. Chapter 6 (The size of one position), section 6.4, is where it becomes a sizing input, because
 no position may ever risk more than one fifth of it. Counted in daily limits rather than in money it
-becomes the **distance**, which is the entry above and the form the manual actually works in.
+becomes the *distance*, which is the entry above and the form the manual actually works in.
 
 ### drawdown
 
@@ -223,7 +223,7 @@ same thing every time.
 
 The account value at which your maximum loss limit sits, expressed as a number rather than as a
 percentage. Chapter 1 (The words this manual uses), section 1.4, draws the distinction the whole
-manual keeps: **floor when it means the number, and maximum loss limit when it means the rule.**
+manual keeps: *floor when it means the number, and maximum loss limit when it means the rule.*
 Chapter 2 (The two barriers) shows that the floor stands still while your daily allowance shrinks
 with your balance, so as the account loses, the two lines move toward each other and only one of them
 is moving.
@@ -267,8 +267,8 @@ two barriers), section 2.6, previews the same landmark.
 Your distance to a limit. Chapter 1 (The words this manual uses), section 1.4, splits it in two:
 daily headroom is what is left of today's daily limit, total headroom is your distance to the floor,
 and when the manual says headroom without saying which, it means the daily one. Chapter 6 (The size
-of one position), section 6.1, gives the computation the rule runs on: **the daily loss limit, minus
-every closed loss at its real size, minus every open position at its stop, plus every closed win.**
+of one position), section 6.1, gives the computation the rule runs on: *the daily loss limit, minus
+every closed loss at its real size, minus every open position at its stop, plus every closed win.*
 The last of those four terms arrived as a ruling rather than as a finding: a closed win does widen
 today's headroom. **The ruling holds only if your daily limit is measured from the balance the day
 opened on**, which the plan comparison this manual was rebuilt against says it is. The firm's own
@@ -315,7 +315,7 @@ start of it. A position that overran its stop produces a worse day than this one
 The most you may lose in total, across the whole account, for as long as you hold it, and it does not
 reset. Chapter 1 (The words this manual uses), section 1.4, calls it the maximum loss limit; chapters
 B2 and B3 call the same rule the total loss limit, because that is the wording rule sheets usually
-carry. The account value it sits at is your **floor**. **Whether it is static or trailing is the
+carry. The account value it sits at is your *floor*. **Whether it is static or trailing is the
 first question to ask about any firm**, and chapter 11 (The risk ramp), section 11.9, says why.
 
 ### measured
@@ -377,8 +377,8 @@ trading, movement overnight and across a weekend, and your own trading costs.
 
 The firm closes the account the instant your equity reaches a line. Chapter 2 (The two barriers),
 section 2.2, and chapter 5 (What the account actually watches), section 5.1, both state it with its
-two companions: **equity rather than balance, on touch rather than on close, and at any instant for
-any duration.** One tick is enough, there is no grace period and no minimum time, and an equity level
+two companions: *equity rather than balance, on touch rather than on close, and at any instant for
+any duration.* One tick is enough, there is no grace period and no minimum time, and an equity level
 you occupied for a fraction of a second is an equity level you occupied. This is the reason your stop
 does not protect your account.
 
@@ -435,8 +435,8 @@ a phase target into dollars for the plan this manual is built around.
 
 The smallest conventional increment your broker quotes for an instrument, and it is a broker
 convention rather than a fixed quantity of anything. Chapter B1 (The vehicles you trade), section
-B1.3, gives the one that matters here: **on gold as a contract for difference, one pip is ten cents
-of price, and a standard lot of one hundred ounces makes it worth ten dollars.** The index
+B1.3, gives the one that matters here: *on gold as a contract for difference, one pip is ten cents
+of price, and a standard lot of one hundred ounces makes it worth ten dollars.* The index
 instruments carry no equivalent convention, which is why section B1.3 hands you a procedure to
 measure your own rather than a figure to use.
 
@@ -449,7 +449,7 @@ distance, in the target and in the noise floor, and nowhere else in this manual.
 
 ### position
 
-Exposure you currently hold, as distinct from a **trade**, which is the whole event from opening to
+Exposure you currently hold, as distinct from a *trade*, which is the whole event from opening to
 closing. Chapter 1 (The words this manual uses), section 1.6, sharpens the pair because chapter 8
 (Two positions at once) needs it to be sharp. You can have one position open and three trades behind
 you today.
@@ -466,8 +466,8 @@ cost, because every day you do not trade is a day the number did not move.
 The money you lose if a position reaches its stop, which is one unit of risk. Chapter 1 (The words
 this manual uses), section 1.3, defines it and chapter 3 (One unit, every vehicle) argues why the
 whole manual is built on it: R means exactly the same thing on gold as on the Nasdaq index, on a
-contract for difference as on a futures contract, and on a small account as on a large one. **It
-is not the stop distance in points and it is not your position size**; it is those two multiplied
+contract for difference as on a futures contract, and on a small account as on a large one. *It
+is not the stop distance in points and it is not your position size*; it is those two multiplied
 together and expressed in money. The chain runs one way only: the rule sets R, the market sets the
 stop, and the position size is what falls out.
 
@@ -528,7 +528,7 @@ move twice a year for reasons that never appear on your own calendar.
 ### risk
 
 In ordinary use this word means both the chance that something bad happens and the amount you would
-lose if it did. **This manual always means the amount.** Chapter 1 (The words this manual uses),
+lose if it did. *This manual always means the amount.* Chapter 1 (The words this manual uses),
 section 1.6, records the choice: when the manual means the chance, it says chance or probability. So
 "risking two fifths of the daily limit" is a quantity of money and never a likelihood.
 
@@ -604,11 +604,11 @@ is where the distance is measured.
 
 ### stops of absorption
 
-**A term of this manual's own**, and the most useful idea in it: how many stop distances your total
+*A term of this manual's own*, and the most useful idea in it: how many stop distances your total
 open exposure can travel against you before your room for the day is gone. Chapter 1 (The words this
 manual uses), section 1.7, names it and chapter 5 (What the account actually watches), section 5.5,
-earns it. The arithmetic is one division: **the stops of absorption is one divided by the fraction of
-the room you risk**, so a fraction of 0.40 gives 2.50 stops and a fraction of 0.70 gives about 1.43.
+earns it. The arithmetic is one division: *the stops of absorption is one divided by the fraction of
+the room you risk*, so a fraction of 0.40 gives 2.50 stops and a fraction of 0.70 gives about 1.43.
 It exists because it converts a question you cannot answer, which is whether a position is too big,
 into one that has a measured answer and needs to know nothing about you at all.
 
@@ -630,13 +630,13 @@ you wanting another trade.
 
 ### total loss limit
 
-The same rule as the **maximum loss limit**, and that entry is the full one. Chapters 1 and 2 use
+The same rule as the *maximum loss limit*, and that entry is the full one. Chapters 1 and 2 use
 "maximum loss limit" and chapters B2 and B3 use "total loss limit", because that is what a rule sheet
 usually calls it. Nothing in this manual distinguishes the two names.
 
 ### trade
 
-The whole event from opening a position to closing it, as distinct from a **position**, which is
+The whole event from opening a position to closing it, as distinct from a *position*, which is
 exposure you currently hold. Chapter 1 (The words this manual uses), section 1.6, fixes the pair. The
 three-trade count counts trades taken, so this distinction is also what decides when your day is
 over.
