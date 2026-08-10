@@ -1,32 +1,30 @@
 # Chapter 14. Operational risk
 
-> *The odd term* normal accident *is meant to signal that, given the system characteristics,
-> multiple and unexpected interactions of failures are inevitable.*
+> *I have in mind certain hazards of speculation that from time to time remind a man that no profit
+> should be counted safe until it is deposited in your bank to your credit.*
 >
-> Charles Perrow, *Normal Accidents: Living with High-Risk Technologies* (1984)
+> Edwin Lefevre, *Reminiscences of a Stock Operator* (1923)
 
-Every chapter so far assumes you were wrong about the market. The losses here arrive while you were
-right, or while you did nothing at all, and they land on the same equity that breaches.
+Until this chapter, a loss in this manual has been the price of being wrong about the market. The
+ones here arrive while you were right, or while you were doing nothing at all, and the equity that
+ends an account does not tell them apart.
 
-You arrive holding a rule for a position, a rule for a day, and chapter 13 (Emotional risk) on the
-gap between computing a rule and following it. Underneath all of it runs a stack, and each layer
-fixes something and leaves the next one open:
+Chapter 13 (Emotional risk) took up the question of whether the rules get used at all. What it did
+not touch is what the rules themselves assume. Every one of them, from the stop distance up to the
+ramp, was built for a trade of one shape: opened and closed inside a single session of a single
+trading day, filled at the price its order named, on a contract nowhere near its last day, and
+costing nothing. No chapter said that out loud, because none of them had to. It is the condition the
+work was done under rather than a claim the work made, and a real trade stays inside it only for as
+long as nothing carries it out. What carries it out is not a view you got wrong. It is the machinery
+a trade runs on: clocks, calendars, the terms your broker trades under, the connection between you
+and your order.
 
-1. Your method fixes the geometry, an entry and a stop that chapter 4 (The stop is a measurement)
-   makes a measured distance. It fixes nothing about when the trade ends.
-2. Chapters 6 and 7 turn that geometry into money against the budget a day owns. The arithmetic
-   holds for a position that spends the budget it was sized against.
-3. Chapter 13 asks whether you follow the rule. A rule followed exactly is still only an
-   instruction.
-4. Below the instruction is the machinery, and what it does to you is operational risk: a clock
-   that ends the trading day, overnight hours nobody measured, a fill that need not be the price
-   you named, a stop that may exist only on your screen, costs charged to the same equity, and, on
-   futures, a contract with a last trading day.
+Operational risk is what that machinery does to the numbers you already trust, and this chapter owns
+it. Where the ground outside one of these conditions has never been measured, the only instruction it
+can honestly give is to keep the trade on the inside.
 
-This chapter owns the fourth layer, and where the risk it names is unmeasured, avoidance is the only
-response available.
-
-Section 14.1 is the sharpest edge in the chapter, and section 14.7 is the checklist.
+Section 14.7 is the checklist all of it reduces to. Section 14.1 begins with the condition that runs
+out every day.
 
 ---
 
