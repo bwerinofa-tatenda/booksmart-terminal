@@ -629,16 +629,31 @@ carries 16 pre-existing errors, so a clean run is not the bar; **no new** errors
 and `:277-280` buckets cards into columns using **that same** `derivedStatus`. A card can only ever
 appear in the column its badge names, so inside that column the badge repeats the header.
 
-- [ ] Remove the badge in the INVALIDATED column only.
-- [ ] **Scope guard, deliberately not taken.** HIT is redundant on identical grounds and was **not**
+- [x] Remove the badge in the INVALIDATED column only.
+      Done as a guard on the card itself (`shownStatus !== 'INVALIDATED'`) rather than a prop
+      threaded down from the column. The two are equivalent here and the guard is the smaller
+      change: `SignalCard` is local to `SignalBoard.tsx` and is rendered from exactly one place
+      (`Column`, `:256`), which buckets on the same `derivedStatus` the badge shows.
+- [x] **Scope guard, deliberately not taken.** HIT is redundant on identical grounds and was **not**
       asked for (D176). Leave it. ACTIVE+WAITING **keeps** its badge: it is the one column holding two
       distinct statuses, and there the badge is the only thing separating them.
-- [ ] Expect `SignalBoard.test.tsx` churn; it asserts on status text.
+- [x] Expect `SignalBoard.test.tsx` churn; it asserts on status text.
+      One assertion moved. `chip()` returns the LAST `.badge` in the card head, so after the removal
+      it silently returns the *side* badge instead of null; the precedence test at `:186` would have
+      gone on passing while asserting nothing. It now asserts the whole head badge list, which is
+      what "no status badge" actually means.
 
 **Success criterion (check).** Suite green, and a card in INVALIDATED renders no status badge while a
 card in ACTIVE+WAITING still does.
+**MET.** Both halves are in one test, one arm each.
 **Red before green:** exempt, pure display. **Review:** `opus-phase-reviewer`. **Deploy:** frontend
 build.
+**Mutation (both arms killed).** `{true &&}` (never remove) → 2 failures, including the U4 test's
+INVALIDATED arm. `{false &&}` (remove everywhere) → 3 failures, including the U4 test's ACTIVE arm
+**and the existing HIT-chip test at `:160`**, which is the evidence that D176's "leave HIT alone"
+scope guard is itself pinned rather than merely stated.
+**Gate.** `122 files, 1293 passed`; `eslint` clean on both files and the repo total unchanged at its
+16 pre-existing errors; `tsc -b` clean. No Python touched, so the pytest suite is not a gate here.
 
 #### U2. Cursor buttons are off-centre when selected · S, P0 shared component
 

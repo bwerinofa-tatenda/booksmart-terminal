@@ -139,9 +139,16 @@ function SignalCard({
           </span>
         )}
         <span className="sp" />
-        <Badge variant={st.variant} className={st.cls}>
-          {shownStatus}
-        </Badge>
+        {/* U4: no status badge in the INVALIDATED column. `SignalBoard` buckets cards by this
+            same `derivedStatus`, so an INVALIDATED card can only sit under the INVALIDATED
+            header and the badge repeats it. HIT is redundant on identical grounds and is left
+            alone on purpose (D176). ACTIVE·WAITING keeps its badge: it is the one column
+            holding two distinct statuses, so there the badge is what separates them. */}
+        {shownStatus !== 'INVALIDATED' && (
+          <Badge variant={st.variant} className={st.cls}>
+            {shownStatus}
+          </Badge>
+        )}
       </div>
 
       <div className="sig-levels num">

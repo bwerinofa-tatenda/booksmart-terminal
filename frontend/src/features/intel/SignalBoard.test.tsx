@@ -129,6 +129,10 @@ describe('card creation date + all-targets-hit column (P2)', () => {
     const badges = col.querySelectorAll('.sig-card .sig-head .badge');
     return badges[badges.length - 1]?.textContent ?? null;
   };
+  // U4 drops the status badge in one column, so absence has to be asserted on the whole head
+  // rather than on the last badge — otherwise "no status chip" reads as the side badge.
+  const headBadges = (col: Element) =>
+    Array.from(col.querySelectorAll('.sig-card .sig-head .badge')).map((b) => b.textContent);
 
   it('fixed epoch renders the creation date as DD MMM HH:MM in CAT', () => {
     // 1_780_000_000s = 2026-05-28T20:26:40Z → Africa/Harare (UTC+2) = "28 May 22:26".
@@ -183,7 +187,21 @@ describe('card creation date + all-targets-hit column (P2)', () => {
     const c = cols(container);
     expect(c[1].querySelectorAll('.sig-card')).toHaveLength(0); // NOT the HIT column
     expect(c[2].querySelectorAll('.sig-card')).toHaveLength(1); // INVALIDATED
-    expect(chip(c[2])).toBe('INVALIDATED');
+    // Precedence is proven by the column, not by a chip: U4 removed the chip here, so the side
+    // badge is the only one left in the head.
+    expect(headBadges(c[2])).toEqual(['▲ LONG']);
+  });
+
+  it('U4: the INVALIDATED column drops the status badge, ACTIVE·WAITING keeps it', () => {
+    const active = parseSignalCard(baseRaw({ signal_id: 'SIG-A', status: 'ACTIVE' }));
+    const dead = parseSignalCard(baseRaw({ signal_id: 'SIG-B', status: 'INVALIDATED' }));
+    if (active === null || dead === null) throw new Error('parseSignalCard returned null');
+    useSignalStore.setState({ byProduct: { gc: [active, dead] } });
+    const c = cols(board().container);
+    // Both arms matter. Dropping it everywhere would break the ACTIVE·WAITING column, which is
+    // the one place the badge carries information the header does not.
+    expect(headBadges(c[0])).toEqual(['▲ LONG', 'ACTIVE']);
+    expect(headBadges(c[2])).toEqual(['▲ LONG']);
   });
 
   it('timeline row time is pinned to CAT, not the host TZ', () => {
