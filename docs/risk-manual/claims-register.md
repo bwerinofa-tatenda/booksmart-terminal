@@ -27,7 +27,7 @@ Eight of the nine are the trader manual's. One is new.
 | `MECHANISM` | How something works, from a reliable source |
 | `CONVENTION` | Widely used, not tested here |
 | `EXTERNAL` | A firm's published rule, or a figure from an outside source. Only as good as the source, and firms change rules |
-| `ASSERTED` | Stated by the operator from experience. Admissible. **Never carries a number** |
+| `ASSERTED` | A judgement from trading experience rather than from measurement. Admissible. **Never carries a number** |
 
 **These are stop signs.**
 
@@ -189,6 +189,13 @@ rule, and no model here prices a life.
 0.33 to 0.50 band. That band no longer exists. **It also said "the deadline never argues for a
 larger size", which is false on Pro**: the 200-day column prefers 0.25 percent over the rule by seven
 points. RM-004 and RM-006 handle that result and the manual prints it in chapter 04 section 4.6.
+**SCOPED 2026-08-10 by the firm switch, and the premise is no longer settled.** The claim's second
+half, that the plan sets no time limit, was read off RM-013. RM-061 supersedes RM-013 and **leaves
+the time-limit row unsettled**, because nobody read the new plan page. The simulation half of this
+entry is untouched, since the 200-day and 1000-day columns are the script's own inputs. What is
+untouched too is the direction: a deadline only ever argues a size smaller, so an unread deadline
+cannot argue one larger. RM-006's closing sentence and RM-004's first answer both read the same
+premise off RM-013 and both carry the same doubt.
 
 ---
 
@@ -203,12 +210,17 @@ breaches the account.
 **Source:** `findings/barriers-arithmetic-2026-08-07.md`
 **Notes:** The general form is a drawdown of `(M-D)/(1-D)`, which in units of the daily limit is
 `(M-D)/(D(1-D))`. **When the maximum limit is exactly twice the daily limit this is always just over
-1**: 1.03 on the 3 and 6 plan, 1.05 on the 5 and 10 plan. Both FundingPips plans have that shape and
-so does most of the industry. **So the firm's daily limit stops protecting the account after one
+1**: 1.03 on the 3 and 6 plan, 1.05 on the 5 and 10 plan. The plan this manual works has that shape
+and so does most of the industry. **So the firm's daily limit stops protecting the account after one
 maximally bad day.** It is a limit that permits ruin, and a personal daily stop is the only daily
 limit that is actually a limit.
 **EXTENDED 2026-08-07 by RM-030.** On any account where the maximum limit is exactly twice the daily
 one, this crossover and RM-027's halving balance are **the same balance**, by identity.
+**RESCOPED 2026-08-10 by the firm switch.** The sentence above used to read "Both FundingPips plans
+have that shape". The worked plan is now an Alpha Capital Pro 6%, per RM-061, and it is a 3 and 6, so
+**the 1.03 figure and every dollar computed from it are unchanged**. The 5 and 10 row stays as
+arithmetic on a shape a reader may meet at some firm. It is no longer a second plan at the same firm,
+and this register makes no claim about the other plans Alpha sells.
 
 ### RM-008
 **Claim:** A rule of the form "risk 50 percent of the daily loss limit" gives three different
@@ -343,7 +355,7 @@ breaching one, because the rule and the floor shrink together. Only the percenta
 **Claim:** Under the flat three-trade day, a payoff of 1.67R closes the day after the **second**
 loss. Two losses need 1.20 winning trades to reach flat and one trade remains, so one win reaches
 minus 0.33R. A full-loss day costs 0.60 percent, and **eleven consecutive full-loss days reach the
-floor**. That count is the same on both FundingPips plans.
+floor**. That count is the same on a 5 and 10 plan as it is on the 3 and 6 this manual works.
 **Class:** ARITHMETIC, over RM-020 and the assumed payoff
 **Source:** this manual, chapter 05
 **Notes:** **This is the flat-day form of RM-009 and it fails for a different reason.** RM-009's day
@@ -461,6 +473,15 @@ instinct. He confirmed that 120 was an arbitrary example, so the agreement is co
 > performs, not a fact he inherits.**
 
 ### RM-013
+> **SUPERSEDED 2026-08-10 by RM-061. The operator changed firms.** The worked account is now an
+> Alpha Capital Pro 6% at the same $25,000. **No money figure in this entry moves**, because both
+> plans are 3 and 6 static from the initial balance, so every arithmetic entry computed on these
+> terms stands exactly as written. **Three things here do not transfer.** The "no time limit" line is
+> unsettled on the new plan rather than answered. The contrast plans and the trailing-floor variant
+> belong to the old firm, and nothing equivalent was sourced for this one. And the source itself
+> changes, which RM-061 states. This entry stays as the record of the terms the whole of Part A was
+> built against.
+
 **Claim:** The account is a **FundingPips 2-Step Pro**. It runs a **3 percent** daily loss limit and
 a **6 percent static** maximum loss limit from the initial balance. Both phase targets are **6
 percent**. There is **no time limit**. For contrast, 2-Step Standard runs 5 and 10 with targets of 8
@@ -488,8 +509,21 @@ applies to his account
 account. The worst adverse excursion does. A trade that runs against you and then reaches its target
 still breached the account if the excursion touched a limit. RM-001, RM-002 and RM-005 exist because of
 this entry.
+**DOWNGRADED 2026-08-10 by the firm switch. See RM-064.** The operator's confirmation was about the
+FundingPips account and **it does not transfer to the new firm**. Breakout's published rules are
+still a real source for the form of the rule, and they are still somebody else's rule sheet. Part A
+continues to assume this everywhere, which is the harsher of the two readings; what changed is that
+nothing supports it for the plan the reader will actually trade.
 
 ### RM-015
+> **SUPERSEDED 2026-08-10 by RM-062. The operator changed firms and this entry's whole subject went
+> with him.** Three sources giving three answers, a cap tied to a payout cycle, and the question of
+> whether the Pro plan carried one at all were all facts about FundingPips. **The new plan publishes
+> one threshold with one scope.** What survives, and RM-062 restates it, is the 2026-08-08 reversal
+> below: under RM-036 a single winning day can be the whole phase, so the manual does contain a rule
+> that can put a reader over a consistency threshold. That reversal is the reason this entry is
+> superseded rather than simply retired.
+
 **Claim:** FundingPips applies no consistency rule during evaluation. At payout it caps the best
 single day as a share of total profit. **On 2-Step Pro the sources disagree about whether a cap
 applies at all**, and the answer appears to depend on the payout cycle. Typical industry thresholds
@@ -521,6 +555,13 @@ does not apply during evaluation on any reading of the three sources. It is a pa
 now a live one. **Owed: chapter 12 (The three stages of an account) states it, and chapter B3
 carries the three thresholds.**
 
+**The owed half is discharged differently, 2026-08-10.** Chapter 12 states the reversal, which is
+what was asked for. Chapter B3 carries **one published threshold of 40 percent and its scope**, not
+three, because the three belonged to the old firm. See RM-062. **The reassurance in the Notes above
+is now weaker as well**: that a consistency breach delays a payout rather than failing an account is
+the reading chapters B2 and 12 take, and neither is a statement about this firm. What a breach costs
+here was never sourced.
+
 ### RM-016
 **Claim:** The daily limit resets at 00:00 platform time, UTC+3. **Whether that tracks 17:00 ET
 through both daylight settings is unresolved and the sources contradict the arithmetic.**
@@ -547,6 +588,14 @@ plans.
 market is closed. Part 9.6 already tells the reader to be flat across that hour. **On this account
 "flat by the break" and "flat at the reset" are the same rule**, which is a convenient alignment
 rather than a hazard.
+**SPLIT 2026-08-10 by the firm switch. See RM-066.** **The reset half survives whole.** The new plan
+resets at 00:00 platform time at GMT plus three, the daylight-saving question is exactly as this
+entry left it, and the arithmetic the council gate corrected still holds. **The baseline half only
+half survives.** "The higher of the day's opening balance and its opening equity" came from two
+published summaries of a FundingPips plan. The new firm's help centre fixes the limit to the balance
+and equity at the start of the trading day, so **the day's-open baseline transfers and the "higher
+of" tie-break was not sourced.** That is the half chapter 6's win term depends on, and RM-066 records
+what the page says on both sides of it.
 
 ### RM-017
 **Claim:** Of traders who buy an evaluation, 16.8 percent complete a challenge. Of funded traders,
@@ -612,6 +661,12 @@ comfort: what stopped the v1 reader a long way above the floor barely stops the 
 which is the point.
 
 ### RM-029
+> **SUPERSEDED 2026-08-10 by RM-063. Every clause in this entry is a FundingPips term.** The new plan
+> requires **three trading days per phase**, which is a different rule with a different trigger, and
+> **no inactivity clause was sourced for the new firm at all**. Read the closing sentence below
+> against that: this was the only rule in the register that could end an account with no loss, and
+> the register no longer knows whether the reader has one. **Do not carry the 30 days across.**
+
 **Claim:** The plan requires **one profitable trading day per phase** and a fully closed trade at
 least once every **30 calendar days**. It has no other activity requirement and no time limit.
 **Class:** EXTERNAL, operator-corroborated
@@ -631,8 +686,10 @@ an account the crossover in RM-007 and the halving balance in RM-027 are **the s
 **Notes:** The crossover sits at `(1-M)B/(1-D)` and the halving balance at `(1-M)B/(1-M/2)`. Those
 are equal if and only if `D = M/2`. **Verification gives 0.969072 twice on the 3 and 6 plan, and
 0.947368 twice on the 5 and 10 plan.** A 4 and 10 counter-example separates them, at 0.937500
-against 0.947368. **Both FundingPips plans have the doubling shape**, so on both of them the reader
-has one number to know rather than two.
+against 0.947368. **The 3 and 6 and the 5 and 10 both have the doubling shape**, so on either of them
+the reader has one number to know rather than two. The plan this manual works is the 3 and 6, per
+RM-061. The sentence used to name both as plans of one firm; it is stated as a property of the two
+shapes from 2026-08-10, and no figure in it moves.
 
 **RESCOPED 2026-08-08 after review, and the control no longer fails.** Every figure above is
 computed over RM-027's halving balance. **Under RM-036 the identity holds on any plan, doubling or
@@ -654,6 +711,13 @@ happens not to change the rule either way: above the initial balance the cap bin
 reads equity alone. See RM-027's fourth consequence.
 
 ### RM-032
+> **SUPERSEDED 2026-08-10 by RM-065, and the entry says on its own face why.** It was a judgement
+> made once, and it recorded that it would stop being current the day the plan changed. The plan
+> changed. **The list it judged was the old firm's**, the manual no longer prints a
+> prohibited-strategy list, and the section number below points at a v2 section that no longer holds
+> that subject. Nothing here is carried forward, and nothing about the new firm's prohibitions is
+> known. RM-065 records that as a gap rather than filling it.
+
 **Claim:** No item on the generic prohibited-strategy list in chapter 11 section 11.9 touches a
 method of this type.
 **Class:** ASSERTED, operator
@@ -1247,6 +1311,12 @@ that clause contains no daily limit. Only the labels were wrong.
 **Every figure here inherits RM-013's status**, which is unverified against the dashboard. Chapter B3
 section B3.8 states that plainly rather than presenting the arithmetic as settled.
 
+**REPOINTED 2026-08-10 by the firm switch, and no figure moves.** The plan terms are now RM-061's
+rather than RM-013's. They are the same 3 and 6 static from the initial balance, so $750, $23,500,
+$1,500 and the starting distance of 2.000 are all unchanged, and so is the crossover at $24,226.80.
+**The status is inherited from RM-061 instead, and it is no better**: unverified against a dashboard,
+and now with no firm page behind it either.
+
 ### RM-059
 **Claim:** **The account stops being tradeable twelve days before the arithmetic reaches the floor.**
 On a walk of consecutive maximally bad days from a fresh $25,000 account, the first trade of the day
@@ -1279,6 +1349,168 @@ manual and not with respect to the industry. Chapter B2's foot block says so.
 
 ---
 
+## Added by the Alpha Capital switch, 2026-08-10
+
+Six claims. The worked account moved from a FundingPips 2-Step Pro to an **Alpha Capital Pro 6%**, at
+the same $25,000, and chapter B3 was rebuilt for it. **RM-061 is the one to read first**, because it
+carries the plan terms and it explains why no money figure in the register moved. The other five are
+the places where the new firm is known less well than the old one was, and each of them records a
+gap rather than closing it.
+
+**Every entry in this section is weaker evidence than the entry it replaces.** The old plan had two
+independent published summaries behind its figures. This one has a plan comparison and a help centre
+page, and nothing at all behind several rows. That is the honest position and the register states it
+rather than presenting a clean sheet.
+
+### RM-061
+**Claim:** The account is an **Alpha Capital Pro 6%** at **$25,000**. It runs a **3 percent** daily
+loss limit and a **6 percent static** maximum loss limit measured from the initial balance. Both
+phase targets are **6 percent**. The activity requirement is **three trading days per phase**.
+**Whether the plan carries a time limit is not settled.**
+**Class:** EXTERNAL. **Settled** on the plan's identity, because it was chosen rather than found
+**Source:** the operator, 2026-08-09, for the choice of firm and plan. The plan comparison this
+manual was rebuilt against, for the figures. `chapters/B3-alpha-capital-pro-6.md` section B3.1
+**Status:** **The plan is settled. Every figure in it is UNVERIFIED.** No row has been read off a
+live dashboard, and none of the figures comes from a firm page. Section B3.8 lists each row with its
+own status and with the check that closes it. RM-013's old status line said no number in it came
+from a FundingPips page; **the same sentence is true here about Alpha**, and it is now true of more
+rows.
+**Notes:** **The money does not move, and that is the whole reason Part A needed no edit.** Both
+plans are 3 and 6, static from the initial balance, so on $25,000 the daily limit is still $750, the
+floor is still $23,500, each phase target is still $1,500, and the distance to the floor on day one
+is still exactly **2.000** daily limits. Every entry in this register computed "on Pro terms" or "on
+the 3 and 6 plan" carries over with its figures intact, and those entries keep their original
+wording as the record of when the work was done.
+
+**The doubling shape is not a coincidence of the variant chosen.** All three Pro variants are built
+to the same 2:1 ratio, so RM-030's identity is a property of the family rather than of one product.
+RM-052 needs only a total limit **at least** twice the daily one, so this plan sits exactly on the
+boundary of that condition and a fresh account starts precisely on the ramp's corner. RM-058 records
+that starting coordinate and it is unchanged at 2.000.
+
+**Three things RM-013 carried that this entry does not, and each of them is a loss.** The **no time
+limit** line: nobody read the new plan page, so this is unsettled rather than answered, and RM-019,
+RM-006, chapter 6 section 6.7 and chapter B2 all lean on there being none. The **contrast plans**:
+this register makes no claim about Alpha's other products, its account-size ladder, or whether it
+sells a trailing-drawdown variant. RM-013's warning that a trailing floor would invert the risk ramp
+is still true as a general fact and chapter 11 section 11.9 owns it; it is no longer attached to a
+named plan the reader could be moved onto. And the **source**: two independent published summaries
+have become one plan comparison.
+**SUPERSEDES RM-013.**
+
+### RM-062
+**Claim:** The plan carries a published consistency requirement of **40 percent**, and it is
+**scoped to on-demand performance fees**. That scope makes it a condition on taking money out rather
+than on whether a phase counts. **What a breach of it costs was never sourced.**
+**Class:** EXTERNAL for the threshold and the scope. **NOT MEASURED AND IT MATTERS** for the
+consequence of breaching it
+**Source:** the plan comparison this manual was rebuilt against. Chapter B3 sections B3.7 and B3.8
+**Notes:** **One threshold with one scope replaces three sources giving three answers.** RM-015's
+whole subject was FundingPips: no rule during evaluation, a payout cap of 35 or 45 percent or none,
+and a dependence on which payout cycle the account was bought on. None of that transfers, and the
+payout-cycle question that decided it is closed with it.
+
+**The 2026-08-08 reversal survives and it is sharper against a published number.** Under RM-036,
+three winning trades in one session bank **174 percent of a phase target**, so a reader can finish
+the money side of a phase in a day and hold a best-day share of **100 percent** against a published
+**40**. That is a rule this manual contains, arguing a reader into exactly the shape the threshold is
+aimed at.
+
+**The reassurance is thinner than it was.** Chapter B2 section B2.3 and chapter 12 section 12.6 both
+say a consistency rule usually delays a payout rather than failing an account. **Neither is a
+statement about this firm**, and chapter B3 section B3.7 says so in the same breath as it prints the
+threshold. If a breach here can do more than delay a fee, the section is the wrong shape. **Owed, and
+both are in the open items table:** what a breach delays, and whether this account takes performance
+fees on demand at all, which is what decides whether the threshold reaches the reader.
+**SUPERSEDES RM-015.**
+
+### RM-063
+**Claim:** The plan requires **three trading days per phase**. **No inactivity clause was sourced for
+this firm.**
+**Class:** EXTERNAL, unverified
+**Source:** the plan comparison this manual was rebuilt against. Chapter B3 section B3.1
+**Notes:** **Where three trading days bites is the good day, not the quiet one.** RM-062's winning
+session clears the money side of a phase before the close, and the phase still wants its three days,
+so the target arrives before the phase does. That is the only place this row touches RM-036. The
+quiet day is unaffected, and chapter 10's instruction not to force a trade stands.
+
+**The 30-day inactivity clause does not come across, and the gap is worse than the rule was.**
+RM-029 recorded a fully closed trade at least once every 30 calendar days, and called it the only
+rule in this register that could end an account with no loss at all. **Nothing equivalent was sourced
+here, so the register does not know whether this reader has such a clause.** A rule you know about
+costs one line in the weekly review. A rule you have not read costs an account. Do not carry the 30
+days over on the assumption that firms are alike.
+**SUPERSEDES RM-029.**
+
+### RM-064
+**Claim:** **Whether this firm reads equity, including floating profit and loss, on touch and at any
+instant, is unverified for this plan.**
+**Class:** NOT MEASURED AND IT MATTERS
+**Source:** chapter B3 section B3.8, and the chapter's closing block, which names this as one of two
+rows carried over from the old plan without being re-sourced
+**Notes:** **The claim is unchanged in content. What changed is that nothing supports it here.**
+RM-014 was EXTERNAL and operator-confirmed, and the confirmation was about the FundingPips account.
+Breakout's published rules remain a real source for the *form* of such a rule and remain somebody
+else's rule sheet.
+
+**Part A assumes it everywhere and should keep assuming it, because it is the harsher reading.**
+RM-001, RM-002, RM-005, RM-021, RM-022 and RM-039 all exist because of it. If the firm turned out to
+read closed trades only, every one of those entries would be conservative rather than wrong, and no
+chapter would become unsafe. **So this gap is expensive in size and cheap in risk**, which is the
+opposite way round from RM-063.
+
+**It closes for the price of one written question**, which is what section B3.8 tells the reader to
+send. Until it is answered, no chapter may describe the on-touch reading as confirmed.
+
+### RM-065
+**Claim:** **Nothing about this firm's prohibited strategies, its restrictions around scheduled news,
+its payout schedule, its profit split or its ladder of account sizes was sourced**, and none of it is
+in the manual. RM-062 adds what a consistency breach costs and RM-063 adds any inactivity clause, so
+the count of unsourced firm facts is seven.
+**Class:** NOT MEASURED AND IT MATTERS
+**Source:** chapter B3's closing block, "What this chapter leaves out, and why"
+**Notes:** **This entry replaces RM-032 rather than updating it.** RM-032 was a judgement the
+operator made after reading a generic prohibited-strategy list, and it recorded on its own face that
+it would stop being current the day the plan changed. The list it judged belonged to the old firm and
+the manual no longer prints one, so the judgement has nothing left to attach to.
+
+**The first two of the five belong to a class chapter 12 section 12.1 names**: rules that end an
+account for something other than losing money. Good risk management cannot survive one; it can only
+know about it. That is why they are registered as a gap and not as a low-priority errand.
+
+**A half-remembered prohibition is worse than a stated gap**, which is the chapter's own reason for
+leaving them out. **Do not fill any of these in from an industry norm, from the old firm's answers,
+or from what a comparable plan usually does.** An invented Alpha figure here would be indistinguishable
+from a sourced one three months from now.
+**SUPERSEDES RM-032.**
+
+### RM-066
+**Claim:** The daily limit's baseline is **the day's open**. The firm's help centre fixes the limit
+to the balance and equity at the start of the trading day. **Which of the two it takes was not
+sourced**, and the same page also summarises that realised gains do not increase capacity, which does
+not follow from a baseline fixed at the open. **So whether a closed win widens the rest of the day is
+unverified.**
+**Class:** EXTERNAL, **partly resolved**
+**Source:** chapter B3 sections B3.7 and B3.8, reporting the firm's help centre. Chapter B3's closing
+block prints both sentences rather than choosing between them
+**Notes:** **Half of RM-016's baseline transfers and half does not.** "The higher of the day's
+opening balance and its opening equity" came from two published summaries of a FundingPips plan. The
+day's-open half is the half chapter 6's win term needs and it is now sourced here; the "higher of"
+tie-break is not. **The reset half of RM-016 transfers whole**, at 00:00 platform time and GMT plus
+three, with the daylight-saving question exactly where the council gate left it.
+
+**This is the row that sits under the closed-win ruling.** The open items table records that ruling
+as closed on the manual's side: a closed win widens today's headroom, which is what the harness and
+the chapters already ship. **On the firm's side one page carries a sentence each way**, and chapter
+B3 section B3.7 prints both. On the crediting reading a three-win session banks **$2,616** and the
+third trade is $588. On the other reading the third trade is **$525** and the day banks **$2,490**.
+
+**Both readings clear a whole phase target in one session**, so RM-062's payout problem survives the
+answer and does not wait on it. What does wait on it is the size of the second and third trades of a
+winning day, which is not a small thing to leave open.
+
+---
+
 ## Imported from the trader manual
 
 Referenced, never restated. Read them in `../trader-manual/claims-register.md`.
@@ -1303,24 +1535,30 @@ Referenced, never restated. Read them in `../trader-manual/claims-register.md`.
 
 | item | blocks | owner |
 |---|---|---|
-| Verify RM-013 and RM-016 against the live dashboard | v1 chapters 01, 04 and 05, and **now the whole of Part B**. RM-058 and RM-059 are exact arithmetic on top of an unverified plan sheet, so every dollar figure in chapter B3 inherits the doubt. Chapter B3 section B3.8 lists each figure and its status, and says which two dashboard readings would close all of them | operator |
-| **Which shape the daily loss limit takes**: measured from the day's opening balance, or trailing from the highest equity reached today | **chapter B3 section B3.1 and every money figure that follows from it.** Part A assumes the opening-balance form throughout, and chapter B2 section B2.3 names the trailing daily limit as a trap because it behaves very differently late in a good day. One dashboard reading settles it | operator |
-| **Which payout cycle the account is on**, weekly or daily. It decides RM-015 | **v2 chapter 12 section 12.6 and chapter B3.** Chapter 12 resolves the direction without the answer, because spreading profit over more days is an argument for a smaller size and section 0.4's ratchet rule admits it either way. The cycle is still needed for the money arithmetic in Part B | operator |
+| **Verify RM-061 against the live dashboard**, starting with the daily limit and the total limit | v1 chapters 01, 04 and 05, and **the whole of Part B**. RM-058 and RM-059 are exact arithmetic on top of an unverified plan sheet, so every dollar figure in chapter B3 inherits the doubt. **The firm switch made this row worse, not better**: the old figures had two independent published summaries behind them and these have a plan comparison. Chapter B3 section B3.8 lists each figure and its status, and says which two dashboard readings would close most of them | operator |
+| **Whether the total loss limit is really static**, or trails the highest equity reached | **chapter 11 in its entirety, and with it the risk ramp and the whole idea of banked profit as a permanent cushion.** RM-061 records it as static and unverified. Chapter B2 section B2.2 calls it the most important question on any rule sheet and section B2.5 says not to buy an account before answering it | operator |
+| **Which shape the daily loss limit takes**: measured from the day's open, or trailing from the highest equity reached today | **PARTLY RESOLVED 2026-08-10 by RM-066.** The firm's help centre fixes the limit to the balance and equity at the start of the trading day, so on the one page that was read the baseline is the day's open rather than a trailing high. **That is a help centre page and not a dashboard**, and two things under it are still open: the tie-break between balance and equity, which was not sourced, and whether a closed win widens the day, which sits in the closed-win row below | operator |
+| ~~**Which payout cycle the account is on**, weekly or daily~~ **CLOSED 2026-08-10 by the firm switch.** It was a FundingPips question and its only job was to decide RM-015, which RM-062 supersedes. The new plan publishes one threshold, so no cycle has to be identified to read it | | |
+| **Whether this account takes performance fees on demand**, which decides whether the 40 percent consistency threshold reaches the reader at all | RM-062, chapter B3 section B3.7 and chapter 12 section 12.6. Chapter 12 resolves the direction without the answer, because spreading profit over more days is an argument for a smaller size and section 0.4's ratchet rule admits it either way | operator, from the dashboard |
+| **What a breach of the 40 percent consistency requirement actually costs.** Chapters B2 and 12 say a consistency rule usually delays a payout rather than failing an account, and neither is a statement about this firm | RM-062, chapter B3 section B3.7 and chapter 6 section 6.8. **If a breach here can do more than delay a fee, section B3.7 is the wrong shape** | operator, in writing to support |
+| **Whether the plan carries a time limit.** Nobody has read the plan page | RM-061, and through it RM-019 and RM-006, whose "no deadline" premise came off RM-013. Also chapter 6 section 6.7's honest floor and chapter B2. **A deadline only ever argues a size smaller**, so the direction of the doubt is known even while the answer is not | operator |
+| **Whether the firm reads equity including floating profit and loss, on touch** | RM-064, and behind it RM-001, RM-002, RM-005, RM-021, RM-022 and RM-039. Part A assumes it everywhere. **It is the harsher of the two readings**, so being wrong here costs size and not safety | operator, in writing to support |
+| **Nothing about this firm's prohibited strategies, its restrictions around scheduled news, its payout schedule, its profit split, its account-size ladder or any inactivity clause was sourced** | RM-065 and RM-063. The first two belong to the class chapter 12 section 12.1 names, rules that end an account for something other than losing money. **Do not fill any of them in from an industry norm or from the old firm's answers** | operator |
 | Overnight overshoot is not measured | a stated gap in chapters 04 and 09 | research |
-| Confirm the reset's local time in summer and in winter | RM-016, chapter 08 rule 5, chapter 09.2 | operator |
+| Confirm the reset's local time in summer and in winter | RM-016 and RM-066, chapter 08 rule 5, chapter 09.2, chapter B3 section B3.1 and chapter 14 section 14.1. **The firm switch changed nothing here**: the new plan resets at 00:00 platform time on a GMT plus three offset and the daylight-saving question is exactly as it was | operator |
 | **The rng is shared across tables in `sizing_sim.py`**, so adding a risk row moves later figures by about 0.3 points | reproducibility of RM-004 to RM-006 and RM-019 only | **CLOSED for v2.** `rule_sim.py` seeds every cell from its own coordinates, so RM-033 to RM-040 do not carry it. `sizing_sim.py` still does and stays as the v1 record |
 | **Nothing measures the win rate or the payoff on this system.** It is the largest limit on RM-034 and RM-035 by a wide margin | how much weight chapter 6 may put on its own grid | operator, from live results |
 | **Overnight excursion and the contract-for-difference spread are still unmeasured**, and Part B trades contracts for difference | RM-033 and RM-037 transfer to the real vehicle only by the argument in chapter 3 | research |
 | ~~**May a simulated result retire an argument FOR a smaller size?**~~ **RULED 2026-08-09. Yes, on one condition: the argument being retired must itself be simulated, so the retirement is a correction of that simulation rather than a new result.** That is what RM-035 is against RM-004. A simulation may NOT retire a *measured* reason for caution, which is the case chapter 0's ratchet exists for. **The operator attached a second half to the ruling**: his sizing rule is a recorded decision, not a simulated finding, so no simulation may move it in either direction. RM-035 already records the 70-versus-50 choice on that basis | chapter 6 section 6.2 may now state the principle instead of calling the question unsettled | **CLOSED** |
 | **`gc_win.csv` and `nq_win.csv` carry negative draws**, at a minimum of -0.3276 and -0.0175, meaning the recorded trough sat above the entry. Harmless, because a negative draw cannot breach, but RM-001 does not mention it | nothing. A disclosure gap in RM-001 | research |
-| ~~**The harness credits closed winners into the day's headroom** and the stated rule does not say it does~~ **RULED 2026-08-09. A closed win DOES widen today's headroom.** The crediting reading is now the rule, which is what the manual and the harness already shipped, so no published figure moves and no chapter needed recomputing. **The operator also declined a cap on later positions**, offered as a fourth clause capping any trade at the size of the first: the rule stands at three clauses exactly as written, and the winning day's third trade stays at 0.784 of the daily limit | chapter 6 section 6.1 and chapter B3 section B3.7 now state it as a ruling rather than an assumption | **CLOSED.** D16 in `PLAN-v2.md`. **A separate and still-open question sits underneath it**: the ruling is correct only if the firm measures the daily limit from the day's opening balance, which is the row above and is unverified |
+| ~~**The harness credits closed winners into the day's headroom** and the stated rule does not say it does~~ **RULED 2026-08-09. A closed win DOES widen today's headroom.** The crediting reading is now the rule, which is what the manual and the harness already shipped, so no published figure moves and no chapter needed recomputing. **The operator also declined a cap on later positions**, offered as a fourth clause capping any trade at the size of the first: the rule stands at three clauses exactly as written, and the winning day's third trade stays at 0.784 of the daily limit | chapter 6 section 6.1 and chapter B3 section B3.7 now state it as a ruling rather than an assumption | **CLOSED on the manual's side.** D16 in `PLAN-v2.md`. **A separate and still-open question sits underneath it**: the ruling is correct only if the firm measures the daily limit from the day's opening balance, which is unverified. **REOPENED on the firm's side 2026-08-10 by RM-066**, and it got sharper rather than vaguer: one page of the new firm's own help centre fixes the limit at the day's open and also summarises that realised gains do not increase capacity. Chapter B3 section B3.7 prints both readings, at $2,616 banked and at $2,490 |
 | ~~**RM-028's March check has not been recomputed** under RM-036~~ **CLOSED 2026-08-08, second review.** Recomputed: the March floor of 25.60 points puts the smallest-size wall at five times that above the floor, which is about 5.5 percent down and about one twelfth of the distance unspent. Chapter 7 section 7.4 already prints it | | research |
-| **RM-015 reversed.** Under RM-036 a single winning day can bank 174 percent of a phase target, so the manual now does contain a rule that could breach a payout consistency cap | chapter 12 and chapter B3 | writing |
+| ~~**RM-015 reversed.** Under RM-036 a single winning day can bank 174 percent of a phase target, so the manual now does contain a rule that could breach a payout consistency cap~~ **WRITTEN 2026-08-10, and the reversal is now against a published number.** Chapter 12 states it and chapter B3 section B3.7 works it against the 40 percent threshold RM-062 records: a best-day share of 100 percent against a published 40. **The finding is unchanged and the register is no longer owed the writing.** What stays open is the consequence of a breach, which has its own row above | chapter 12 and chapter B3, both edited | **CLOSED** |
 | **Chapter 9 section 9.8's five-line rule list omits chapter 9.4's third band.** Section 9.4 rules "past nine tenths, hold". The rule list says only "past half, cut if…", with no upper bound, so a reader working from the list cuts at nine tenths against the ruling. Chapter 15 was corrected at the Part A gate to carry all three bands, so chapter 9 is now the only place with the gap. One line fixes it | chapter 9 section 9.8, a committed and reviewed chapter outside the Part A section 3 scope | **operator ruling owed** |
 | **Nobody has measured how long an evaluation takes**, in trades or in days. Chapter 10 needed a horizon and used ninety-nine trades, and the model chapters 6 and 11 run on gives each phase far more than that. The chapters now state trade counts instead of calling any of them an evaluation | the headline run figure in chapter 10 section 10.3 and the inoculation in chapter 13 section 13.4, both of which grow with a longer horizon | research, or operator from live results |
 | ~~**Chapter 2 section 2.5 overstates the halving identity**~~ **RULED 2026-08-09, amend.** Section 2.5 now states the condition (a maximum limit at least twice the daily one), says it is satisfied by nearly every plan the reader will meet, names the failing shape and hands the worked case to section 11.4. **The operator noted that every plan he has seen sets the total at exactly twice the daily limit**, and the wording carries that: the condition is presented as near-universal rather than as a caveat. Chapter 11's foot block has softened from a correction to a hand-off, as planned | chapter 2 section 2.5 and chapter 11's foot block, both edited | **CLOSED** |
 | ~~Confirm whether a withdrawal lowers the static MLL floor~~ **CLOSED 2026-08-07** by RM-031 | | operator |
-| ~~Confirm the plan is 2-Step Standard and not Zero~~ **CLOSED 2026-08-07.** It is 2-Step Pro, per RM-013 | | operator |
-| ~~Ask whether the plan has a minimum trading day count or an inactivity rule~~ **CLOSED 2026-08-07** by RM-029 | | operator |
-| ~~Read the firm's prohibited-strategy page and log it~~ **RULED 2026-08-07** by RM-032, which is a judgement rather than a reading | | operator |
+| ~~Confirm the plan is 2-Step Standard and not Zero~~ ~~**CLOSED 2026-08-07.** It is 2-Step Pro, per RM-013~~ **SUPERSEDED 2026-08-10.** The account is an Alpha Capital Pro 6% at the same $25,000, per RM-061, and the row it answered belongs to a firm the manual no longer works | | operator |
+| ~~Ask whether the plan has a minimum trading day count or an inactivity rule~~ ~~**CLOSED 2026-08-07** by RM-029~~ **HALF REOPENED 2026-08-10 by RM-063.** The trading-day count is answered for the new plan, at three per phase. **No inactivity clause was sourced for this firm**, and RM-029's 30 days does not carry over | | operator |
+| ~~Read the firm's prohibited-strategy page and log it~~ ~~**RULED 2026-08-07** by RM-032, which is a judgement rather than a reading~~ **REOPENED 2026-08-10 by RM-065.** RM-032 judged the old firm's list, the manual no longer prints one, and nothing about this firm's prohibitions is known | | operator |
 | ~~NQ's 1.5-point win-rate gap against the register~~ **CLOSED 2026-08-07.** Explained in full as a data-vintage artefact | | `findings/adverse-excursion-2026-08-07.md` section 2 |
