@@ -97,9 +97,9 @@ works because your daily limit is pinned to the balance you started the day on, 
 still while your equity climbs; the gap genuinely widens. Chapter 2 (The two barriers) describes the
 other shape, where the limit trails the highest equity you reach during the day. **Under that
 version a closed win widens nothing and section 6.8 isn't describing your account.** Chapter 2 tells
-you where to look. The published summaries of the plan this manual is built around describe the first
-version, which is the one this manual runs on, and no page of the firm's own has been read to
-confirm it.
+you where to look. The plan comparison this manual was rebuilt against describes the first version,
+which is the one this manual runs on. **The firm's own help centre carries a sentence for each
+version**, so it settles nothing, and chapter B3 section B3.8 leaves the question open.
 
 **"At its real size."** A closed loss counts what it actually cost you, not what you'd planned for
 it to cost. Chapter 5 measured the gap: across all three products the median loss overruns its stop
@@ -292,8 +292,7 @@ balance, so the money falls further than the table does.
 Four things to take from it, and the first is why it's here at all.
 
 **A trader in drawdown who takes 0.320 for his second trade is taking many times what the rule
-allows him.** At a distance of half a daily limit the rule allows 0.048. That's the most expensive
-mistake this chapter is capable of causing, and it happens by reading the right table with the wrong
+allows him.** That's the most expensive mistake this chapter is capable of causing, and it happens by reading the right table with the wrong
 distance in your head. Know your distance before you open the table, not after.
 
 **Below a distance of two you don't need the table.** Your opener is your distance divided by five,

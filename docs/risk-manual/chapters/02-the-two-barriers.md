@@ -287,8 +287,9 @@ maximum limit is static, the daily limit is measured from the higher of opening 
 equity, and the reset happens at midnight platform time.
 
 Nobody has verified those three against your dashboard, and this manual can't do it for you.
-Published summaries agree, and the firm's own pages refused every automated read attempted for this
-manual. The check is yours.
+The plan comparison this manual was rebuilt against agrees, and the firm's own help centre confirms
+only that the daily limit is measured from the start of the trading day, not which of the two
+figures it takes. The check is yours.
 
 ---
 

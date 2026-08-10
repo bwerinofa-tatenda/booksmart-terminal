@@ -226,9 +226,8 @@ the daily limit it's a share of got smaller. Both effects are small and both are
 direction.
 
 **Read the source before you rely on it.** This is a stated answer rather than a published page. It
-describes how the firm behaves, it was given on 2026-08-07, and the firm's own help pages refused
-every automated read attempted for this manual. **Confirm it on your dashboard before your first
-withdrawal**, and chapter B2 (How to read a firm's rule sheet) tells you what to look for.
+describes how the firm behaves, and no page of this firm's has been read on the question at all.
+**Confirm it on your dashboard before your first withdrawal**, and chapter B2 (How to read a firm's rule sheet) tells you what to look for.
 
 The answer matters here because the whole coordinate of this chapter is the distance to the floor. A firm that lowered your equity and left the floor where it was
 would move you down the ramp by the full amount of every withdrawal, and a trader taking regular
@@ -276,8 +275,8 @@ you smaller and never larger.
 deletes one clause. That's a paired comparison rather than an absolute claim, and the absolute levels
 matter much less than the gap between the rows.
 
-**A ruling, and not confirmed against the firm:** the withdrawal answer in section 11.8, given on
-2026-08-07. Section 11.8 says why it hasn't been confirmed.
+**Asserted, and not confirmed against the firm:** the withdrawal answer in section 11.8. Section 11.8
+says why it hasn't been confirmed.
 
 **Reasoned, carrying no numbers:** the argument in section 11.6 that a clause with a memory
 outperforms one without across a campaign, and the argument in section 11.7 that the ramp trades a
