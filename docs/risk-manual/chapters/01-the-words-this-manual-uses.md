@@ -5,31 +5,26 @@
 >
 > Alfred Korzybski, *Science and Sanity* (1933)
 
-The risk in a chapter like this is never that a word defeats you. It is that you already have a
-meaning for it and your firm may enforce a different one: one of the words defined here names the
-account number that can close your account, and a trader watching the other is watching a number
-that cannot.
+The risk in a chapter like this is never that a word defeats you. A word you don't know stops you
+and you look it up. What costs you is the word you already have a meaning for, because it doesn't
+stop you at all: you read on with your own sense in place, the sentence still makes sense, and the
+meaning your firm enforces is the one that closes the account, whether or not you share its
+vocabulary.
 
-Where a word's meaning comes from is layered, and each layer settles something while leaving the
-rest open:
+The words here mostly arrive in pairs, and the pairing is the point. Two quantities sit close enough
+that ordinary speech covers both with one word, and far enough apart that a rule can be measured
+against one and not the other. The chapter works outward from there: the pair that describes your
+account while a position is open, the pair that describes a single trade, the unit that makes trades
+comparable, the lines your firm draws around a day and around the account, and the pair that
+describes a record of many trades. Words that different people use in different senses have a
+section of their own, and one term here belongs to this manual alone.
 
-1. Ordinary English fixes roughly what each word points at. That is enough to follow a conversation
-   about trading. It is not enough to tell you which of two account numbers a rule is measured
-   against.
-2. Industry usage narrows most of them, and this manual adopts it wherever the industry is
-   consistent. What it leaves open are the words the industry itself uses in more than one sense.
-3. Your firm's rule sheet carries the meaning that actually closes the account, and it is enforced
-   whether or not you share its vocabulary. It says nothing about how the rest of this manual uses
-   the same word.
-4. Under all three sits one meaning per word, chosen once and held for the whole document, so that
-   no later chapter redefines a word part way through.
+What this chapter owns is one meaning per word, chosen once and held for the whole document, so that
+no later chapter redefines a word part way through. It defines no firm's rules and no figure in
+money; those are Part B. Chapter 2 (The two barriers) argues about lines drawn here, and chapter 4
+(The stop is a measurement) works in quantities named here.
 
-This chapter owns the fourth layer, and two of the chapters that follow rest on it directly: chapter
-4 (The stop is a measurement) works in quantities named here, and chapter 2 (The two barriers)
-argues about lines drawn here.
-
-What follows is the words themselves, defined once each, and pointing forward to the chapters that
-later do the work with them.
+The words follow, defined once each, each pointing to the chapter that later does the work with it.
 
 ---
 

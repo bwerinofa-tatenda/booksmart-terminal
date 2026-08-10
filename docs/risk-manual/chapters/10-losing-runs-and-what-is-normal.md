@@ -10,7 +10,7 @@ it is hardest. A run you accounted for in advance is an inconvenience; the same 
 for, is evidence that something has broken, and a trader who believes something has broken will
 change something.
 
-**A losing run is a number of trades in a row that all reached their stop.** What can be known about
+*A losing run is a number of trades in a row that all reached their stop.* What can be known about
 one comes in layers, each settling one thing and leaving the rest to the layer below:
 
 1. A single loss is bounded by its stop, which chapter 4 (The stop is a measurement) treats as a
