@@ -23,20 +23,36 @@ ES/NQ alone. Audit per container, not per stack.
 
 ## BEFORE
 
-- [ ] **The tracked tree is intentionally dirty — the dirty-tree gate will stop you.**
-  `docker-compose.yml:11` carries `RITHMIC_CONTRACT_OVERRIDE: "GCQ6:COMEX"`, the temporary pin
-  that keeps GC off the premature GCV6 roll. It is deliberately uncommitted and must **never**
-  enter git history. `deploy.ps1` refuses with *"tracked working tree is dirty"*; re-run with
-  `-Force` and expect a `:<sha>-dirty` image tag. Retire this note when the volume-crossover
-  roll fix lands and the override is removed.
+- [x] **RETIRED 2026-08-10: the GC roll pin is COMMITTED, so it is no longer what makes the tree dirty.**
+  Every clause of the original note was false by the 2026-08-10 deploy of `faad4a3-dirty`.
+  `git status --porcelain --untracked-files=no` does not list `docker-compose.yml`;
+  `git log -S RITHMIC_CONTRACT_OVERRIDE -- docker-compose.yml` puts the string in `44fbdbe`; and the
+  live value is `GCZ6:COMEX` at `docker-compose.yml:26`, not the `GCQ6:COMEX` the note named. It is
+  present in the running GC container, checked through a redacting `sed`.
+  Note which way round the risk actually runs. `GCQ6` is the value that went stale *as an
+  uncommitted edit* and took GC dark for four days, so a pin that can only exist as a working-tree
+  edit is the more dangerous arrangement, not the safer one: a stray `git checkout` or `git stash`
+  un-pins GC silently. Committed, it is reproducible and reviewable.
+  **The removal trigger is unchanged and still open.** The durable volume-crossover roll fix is 0%
+  implemented (`docs/gc-roll-volume-crossover-plan-2026-07-23.md`; see the work-inventory entry).
+  What is retired here is the deploy-time ACTION, not the pin. Original note: the tracked tree is
+  intentionally dirty because `docker-compose.yml:11` carries the pin, it must never enter git
+  history, and `deploy.ps1` will refuse until you pass `-Force`.
 
-- [ ] **Do NOT try to clean the tree. Three tracked files are dirty ON PURPOSE and none of them may be committed.**
-  `docker-compose.yml` (the GC roll override, above) plus `docs/frontend-v2-sprint-state.md` and
-  `docs/signal-lab-research-sprint.md`, which belong to a **second Claude session working in this same
-  working tree**. There are no branches, so nothing will warn you. Committing them lands another
-  session's half-finished work. The correct action is always `-Force`, never `git add`/`git commit`/
-  `git stash` to make the gate happy. Verify with `git status --porcelain --untracked-files=no` and
-  expect exactly those three.
+- [ ] **Do NOT try to clean the tree. A second Claude session works in this same working tree.**
+  There are no branches, so nothing will warn you, and committing its files lands another session's
+  half-finished work. The correct action is always `-Force`, never `git add`/`git commit`/`git stash`
+  to make the gate happy. Expect a `:<sha>-dirty` image tag and a warning that the image will not
+  match `HEAD`; that warning is normal here, not a reason to stop.
+  **Do not trust a hardcoded list of which files those are.** This note used to name exactly three
+  (`docker-compose.yml`, `docs/frontend-v2-sprint-state.md`, `docs/signal-lab-research-sprint.md`).
+  By 2026-08-10 all three were clean and eight different files were dirty, so following the list
+  would have had you "restore" files nobody had touched. Read it at deploy time instead:
+  ```powershell
+  git status --porcelain --untracked-files=no
+  ```
+  Anything you did not edit yourself belongs to the other session. Leave it alone. If you must
+  commit your own work from a shared tree, stage by path, never `git add -A`.
 
 - [x] **RETIRED 2026-07-30 — DeepSeek is funded again, measured not assumed.** GC's logs carry both
   legs live within the same 10 minutes: `deepseek-v4-pro` (the micro path, which had fallen to 0

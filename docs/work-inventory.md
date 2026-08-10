@@ -317,8 +317,17 @@ reasoning, so it can be reversed on inspection rather than rediscovered.
 > is stale. `D:/booksmart-data` (pgdata) is a *separate* directory and is untouched. The full stack was
 > rebuilt and deployed from C: on `main`.
 >
-> **Uncommitted in the working tree:** `docker-compose.yml` carries the interim GC roll override
-> (`RITHMIC_CONTRACT_OVERRIDE=GCQ6:COMEX`). A stray `git checkout`/`stash` would silently un-pin GC.
+> **CORRECTED 2026-08-10. The GC roll override is COMMITTED, and the contract is `GCZ6`.** This
+> paragraph used to read "Uncommitted in the working tree: `docker-compose.yml` carries the interim GC
+> roll override (`RITHMIC_CONTRACT_OVERRIDE=GCQ6:COMEX`). A stray `git checkout`/`stash` would silently
+> un-pin GC." Measured: `git status --porcelain --untracked-files=no` does not list `docker-compose.yml`,
+> the value is `RITHMIC_CONTRACT_OVERRIDE: "GCZ6:COMEX"` at `docker-compose.yml:26`, and
+> `git log -S RITHMIC_CONTRACT_OVERRIDE -- docker-compose.yml` puts it in `44fbdbe`. The `git checkout`
+> hazard the old text warned about is exactly what committing it removed, and it is not hypothetical:
+> `GCQ6` going stale as a working-tree edit is what took GC dark for four days. **The pin itself is
+> still live and its removal trigger is still open**; the durable volume-crossover roll fix is 0%
+> implemented (see its entry below, plan at `docs/gc-roll-volume-crossover-plan-2026-07-23.md`), so do
+> not read this correction as the pin being retired.
 >
 > **Deploy command** (the bare form omits caddy, which lives in an overlay; `CADDY_DOMAIN` is *not* in
 > `.env.prod`):
