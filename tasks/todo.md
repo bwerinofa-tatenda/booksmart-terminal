@@ -723,25 +723,49 @@ green on all nine assertions.
 18 % bull; the strip's `.live .dot` (`SummaryStrip.css:4`) is 6px with no ring and a 2 s pulse gated on
 `prefers-reduced-motion`. So "look the same" means 7px plus the ring, and R3 keeps the pulse on top.
 
-- [ ] ⚠️ **The centring cause is a HYPOTHESIS, not a measurement.** `.live` is *already*
-      `display:inline-flex; align-items:center`, so the dot is geometrically centred. The leading
-      explanation is that all-caps mono glyphs occupy baseline to cap height while the line box also
-      contains descender space, putting the box centre below the optical centre. **This was read from
-      CSS and never confirmed in a browser. Confirm it first**, or the fix is a nudge chosen by eye
-      against an unknown cause. The `npm run headless:*` scripts are the existing route to a real
-      render.
-- [ ] Adopt 7px plus the ring, keep the 2 s pulse. **Watch the interaction:** the pulse animates
-      `opacity` on the element and `box-shadow` is part of the element, so the ring pulses too. That
-      may read as heavy. It is a look, so decide it on screen.
-- [ ] Consistency note, not a request: `.live .dot.down` **already** carries the ring, so once the base
-      green gains one the two states differ only in colour. `.idle` has none in either file and keeps
-      none.
+- [x] ⚠️ **The centring cause was a HYPOTHESIS. Measured, and it is REFUTED. No centring change
+      ships.** `npm run headless:u3` puts the dot **0.375px** from its label's optical centre, on all
+      five routes. That is sub-pixel and cannot be what the operator saw. The reason is a coincidence
+      of this font's metrics: ascent 10, descent 3, cap ink 7, so `(10-3)/2 = 3.5 = 7/2` and the line
+      box centre and the cap-height centre are **the same pixel**. The hypothesis assumed those two
+      differ by the descender space; here they do not differ at all. The spec's own instruction was
+      "confirm it first, or the fix is a nudge chosen by eye against an unknown cause", so the
+      confirmation returning zero means the correct action is to add nothing. A `top:-1px` would have
+      moved a centred dot **off** centre while looking like a fix.
+      The probe derives the baseline two independent ways and fails if they disagree: canvas font
+      metrics, and a DOM strut at `vertical-align:baseline` in an off-screen replica. They agree to
+      0.000px. The strut cannot be used on the real element, because `.live` is a flex container and
+      an inline-block child there becomes a flex item instead of joining the label's line box.
+- [x] Adopted 7px plus the ring, pulse kept. Both were confirmed red first: 6px and `shadow=none` on
+      all five routes, now byte-identical to the TopBar's computed
+      `color(srgb 0.207843 0.635294 0.423529 / 0.18) 0px 0px 0px 3px`.
+      **The interaction was decided on screen** (`.artifacts/u3-strip-flow.png`): the ring pulses with
+      the dot, and at 18 % alpha going to ~6 % it reads as a soft breath, not as heavy. Keeping the
+      pulse on the whole element is the simplest reading of R3, so it ships. `.down` already sets
+      `animation:none`, so the red state never pulsed and still does not.
+      Second-order and worth naming: going 6px → 7px makes the dot span exactly baseline-7 to
+      baseline, which **is** the cap band. So the size request delivers the strongest available
+      reading of the alignment request on its own, without a nudge.
+- [x] Consistency note held: `.live .dot.down` already carried the ring, `.idle` still sets
+      `box-shadow:none`. All three states now differ only in colour, which is the more consistent
+      result.
 
-**Success criterion (check).** The strip dot matches the TopBar at 7px with the ring on all four pages
-that render `SummaryStrip` (Flow, Tape, Options, Structure), and the centring change is justified by a
-confirmed cause rather than by eye.
-**Red before green:** exempt, colour and layout. **Review:** `opus-phase-reviewer`. **Deploy:**
-frontend build.
+**⚠️ The spec undercounts the blast radius. Five pages render `SummaryStrip`, not four.** Intel is the
+fifth (`IntelPage.tsx:77`), and the route is `orderflow`, not `tape`. Not a code problem, since the fix
+is one stylesheet all five share, but the probe asserts on all five so the count is now measured rather
+than asserted from memory.
+
+**Success criterion (check).** ✅ The strip dot matches the TopBar at 7px with the ring on all five
+pages that render `SummaryStrip`, and no centring change ships **because the confirmation refuted the
+cause** rather than because it was skipped.
+**Red before green:** the spec called this exempt as colour and layout; the probe was still written and
+run first, and went red on the two real assertions.
+**Mutation.** Removing only `box-shadow` (keeping 7px) kills exactly the ring assertion and leaves the
+size one green, so the two are not redundant. The pre-fix run is the both-fail arm: reverting the whole
+rule to 6px with no ring fails both. Reverted, re-run green.
+**Review:** `opus-phase-reviewer`. **Deploy:** frontend build.
+**Gate.** `122 files, 1293 passed`; eslint back at its 16 pre-existing errors after removing an unused
+`/* global */` entry that had taken it to 17; `headless:u3` green on all five assertions.
 
 #### U5. Decision-source field on the signal card · S or M, not knowable until step 1
 
