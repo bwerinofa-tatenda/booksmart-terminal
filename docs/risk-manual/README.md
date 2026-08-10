@@ -112,7 +112,7 @@ you are refusing to count room you have already promised to a live trade.
 *Plus every closed win* has its own ruling behind it. A closed win does widen today's headroom,
 because the firm reads the gap between your equity and today's line and a win widens that gap.
 
-The ruling has a condition under it that is still open. It holds only if your daily limit is
+**The ruling has a condition under it that is still open.** It holds only if your daily limit is
 measured from the balance the day opened on. The firm's own help centre fixes the daily limit to the
 balance and equity at the start of the trading day, which is the reading the win term needs; the same
 page also summarises that realised gains do not increase your capacity, which points the other way,
@@ -309,6 +309,7 @@ about 215 losing trades on the S&P index, 751 on gold and 219 on the Nasdaq inde
 | | |
 |---|---|
 | [`glossary.md`](glossary.md) | Every word the manual holds to a fixed meaning, alphabetically, each one naming the chapter that owns it |
+| [`practice.md`](practice.md) | The drill sheet. Every drill, the trade log, the weekly review and the progression ladder, each one naming the chapter it came from |
 | [`claims-register.md`](claims-register.md) | **The gate.** Every claim, its evidence class, its source, its sample and its limits. Nothing enters a chapter without an entry here |
 | [`findings/`](findings/) | The measurement documents behind the chapters: adverse excursion, the barriers arithmetic, the sizing rule, the concurrency pricing and the early-exit study |
 | [`findings/harness/`](findings/harness/) | The queries and the models that produced them, with their input files, so that every figure can be run again |
@@ -329,7 +330,7 @@ The method is complete. The firm's numbers are not confirmed. Read that sentence
 of everything below.
 
 Part A is written and reviewed, chapters 0 to 15. Part B carries three chapters and one of them is
-firm-specific. Part C is the glossary, the claims register and the findings. Version 1 of this manual
+firm-specific. Part C is the glossary, the drill sheet, the claims register and the findings. Version 1 of this manual
 is archived rather than deleted, and its chapter numbers do not match these.
 
 ### The one thing you must do before you use any dollar figure
@@ -358,6 +359,10 @@ static or trailing, whether there is a deadline, whether a closed win widens the
 resets. Chapter B2 section B2.5 says not to buy an account until you can answer the static question.
 
 ### What has been confirmed, and what has not
+
+The words leading these paragraphs report where a plan term came from. They are not the evidence
+labels of chapter 0 section 0.3, which say what kind of claim a statement is; chapter B3 section
+B3.8 carries a status column of this same kind.
 
 *Settled:* the plan itself. Alpha Capital Pro 6% at twenty-five thousand dollars is the account
 this manual works in, and it was chosen rather than found. Yours may differ, and chapter B3
