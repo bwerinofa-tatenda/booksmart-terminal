@@ -35,14 +35,13 @@ later do the work with them.
 
 ## 1.1 The first pair: balance and equity
 
-You've got one position open and it's going against you. Your platform is showing you two account
-numbers and they disagree. Only one of them can close your account, and this section is about which
-one.
+With one position open and going against you, your platform shows two account numbers and they
+disagree. Only one of them can close your account, and this section is about which one.
 
-**Balance** is what your account is worth counting only the trades you've closed.
+**Balance** is what your account is worth counting only the trades you have closed.
 
 **Equity** is what your account is worth counting everything, including the trades still open. Close
-every position right now at the current price and equity is the number you'd be left with.
+every position right now at the current price and equity is the number you would be left with.
 
 With no position open the two are the same number. Open one and they separate, and they stay
 separate until you close it.
@@ -51,18 +50,18 @@ separate until you close it.
 yet realised. Some platforms call it open profit and loss, or unrealised profit and loss. This
 manual calls it floating, always, and means the same thing every time.
 
-Now the reason this pair matters more than anything else in the chapter. Your firm doesn't watch
+Now the reason this pair matters more than anything else in the chapter. Your firm does not watch
 your balance. It watches your equity. That single fact is the subject of chapter 5 (What the account
-actually watches) and it changes how every position has to be sized. A trader who watches balance is
-watching a number that can't close his account, while the number that can is moving somewhere he
-isn't looking.
+actually watches) and it changes how every position has to be sized. If you watch your balance, you
+are watching a number that cannot close your account, while the number that can is moving somewhere
+you are not looking.
 
 ---
 
 ## 1.2 The second pair: your stop and your trade's worst point
 
-**The stop**, or the **stop loss**, is the price at which you've decided you're wrong. You place it
-when you open the position.
+**The stop**, or the **stop loss**, is the price at which you have decided you are wrong. You place
+it when you open the position.
 
 **The stop distance** is how far that price sits from your entry. This manual almost never talks
 about the stop as a price. It talks about the stop distance, because the distance is what decides
@@ -72,7 +71,7 @@ your size.
 was open. Some sources call this the maximum adverse excursion. This manual calls it the trough.
 
 Those two are not the same thing, and on a losing trade the trough is never better than the stop.
-Usually it's worse. Price doesn't politely halt where you put your order and turn around. It goes
+Usually it is worse. Price does not halt where you put your order and turn around. It goes
 through. Your fill lands somewhere past it, and for a moment your equity was lower than your stop
 said it would be. On all three products this manual measures (the S&P index, gold and the Nasdaq
 index), the median losing trade travelled a little past its stop and the worst one travelled several
@@ -81,21 +80,21 @@ times past it. Chapter 4 (The stop is a measurement) holds those figures.
 A winning trade has a trough too, and this is the one traders forget entirely. A trade that reached
 its target may still have gone against you first, and every moment it sat offside it was taking
 money out of your equity. If it went far enough against you on the way there, the account can close
-on a trade that won. That isn't a hypothetical, and chapter 5 explains the mechanism.
+on a trade that won. That is not a hypothetical, and chapter 5 explains the mechanism.
 
 ---
 
 ## 1.3 R, which is one unit of risk
 
-You take a gold trade on Monday and a Nasdaq trade on Tuesday, and you want to know which one you
-risked more on. Points won't tell you and lots won't either. This section gives you the unit that
-does.
+Points will not tell you how much a trade risked, and lots will not either. Take a gold trade on
+Monday and a Nasdaq trade on Tuesday: neither number tells you which one you risked more on. This
+section gives you the unit that does.
 
-**R is the money you lose if a position reaches its stop.** One R is your risk on that trade. It
-isn't the stop distance in points, and it isn't your position size. It's the two of them multiplied
+**R** is the money you lose if a position reaches its stop. One R is your risk on that trade. It is
+not the stop distance in points, and it is not your position size. It is the two of them multiplied
 together, expressed in money.
 
-Once you have R, every other number about the trade can be said in units of it. That's the whole
+Once you have R, every other number about the trade can be said in units of it. That is the whole
 point of having it.
 
 **The payoff**, or the **R multiple**, is what a winning trade returns in units of R. A trade that
@@ -104,7 +103,7 @@ ratio invites you to write it the wrong way round.
 
 R is the pivot of the whole manual. Everything in Part A is stated in R, or in fractions of a limit,
 and never in money. Money arrives only in Part B, where the vehicle and the firm are known. R earns
-that job because it's the one quantity that means exactly the same thing on gold as it does on the
+that job because it is the one quantity that means exactly the same thing on gold as it does on the
 Nasdaq index, on a contract for difference as on a futures contract, and on a small account as on a
 large one. Chapter 3 (One unit, every vehicle) is the argument for that claim.
 
@@ -119,7 +118,7 @@ percentage. At the start of each new trading day it resets, and the new day is m
 balance or the equity you started that day with.
 
 **The maximum loss limit** is the most you may lose in total, across the whole account, for as long
-as you hold it. It doesn't reset.
+as you hold it. It does not reset.
 
 **The floor** is where that maximum limit actually sits, expressed as an account value rather than
 as a percentage. If your maximum limit is a certain percentage below your starting balance, the
@@ -138,11 +137,11 @@ balance and then stop, which is a third shape.
 
 **Everything in this manual assumes a static floor.** On a trailing floor the sizing chapters are
 wrong for you, and the error isn't small. Chapter B2 (How to read a firm's rule sheet) tells you how
-to find out which shape you have. It's the first question to ask about any firm, ahead of the payout
-split and ahead of the profit target.
+to find out which shape you have. It is the first question to ask about any firm, ahead of the
+payout split and ahead of the profit target.
 
 **Headroom** is your distance to a limit, in money or as a percentage. You have daily headroom,
-which is what's left of today's daily limit, and total headroom, which is your distance to the
+which is what is left of today's daily limit, and total headroom, which is your distance to the
 floor. Where this manual says headroom without saying which, it means the daily one; where it means
 the total one, it says so.
 
@@ -153,7 +152,7 @@ for that event only, and never as a loose word for a bad day.
 
 ## 1.5 Three words about being right
 
-**The win rate** is the share of your trades that reach their target rather than their stop. It's
+**The win rate** is the share of your trades that reach their target rather than their stop. It is
 written as a percentage.
 
 **Expectancy** is what one average trade earns, in units of R. You get it by weighing your win rate
@@ -168,9 +167,9 @@ Watch how far that goes. A trader winning four trades in ten at a 1.5R payoff ea
 and a trader winning seven in ten at 0.4R earns almost exactly nothing either. Both of those traders
 can describe their results in a way that sounds like success.
 
-Nobody has measured either number for the system you're trading. I'd rather you met that here than
-in the middle of the sizing chapter, so here it is, plainly. Chapter 6 handles the gap by showing
-you a range of values instead of choosing one for you.
+Nobody has measured either number for the system you're trading. We would rather you met that here
+than in the middle of the sizing chapter, so here it is, plainly. Chapter 6 handles the gap by
+showing you a range of values instead of choosing one for you.
 
 ---
 
@@ -180,8 +179,8 @@ Four words mean different things to different people. This manual picks one mean
 holds it.
 
 **Risk.** In ordinary use the word means both the chance that something bad happens and the amount
-you'd lose if it did. This manual always means the amount. When it means the chance, it says chance
-or probability. So "risking two fifths of the daily limit" is a quantity of money, never a
+you would lose if it did. This manual always means the amount. When it means the chance, it says
+chance or probability. So "risking two fifths of the daily limit" is a quantity of money, never a
 likelihood.
 
 **Drawdown.** Prop firms often use this word for the limits themselves, and say daily drawdown when
@@ -190,10 +189,10 @@ manual uses it only in the trader's sense, meaning a decline from a high point, 
 rules limits. You'll see the other usage when you read a firm's own documents, and chapter B2
 warns you about it again there.
 
-**Position and trade.** A **position** is exposure you currently hold. A **trade** is the whole
-event from opening to closing. So you can have one position open and three trades behind you today.
-Chapter 8 (Two positions at once) needs this distinction to be sharp, because its entire subject is
-how many positions are live at the same moment.
+**Position and trade.** A position is exposure you currently hold. A trade is the whole event from
+opening to closing. So you can have one position open and three trades behind you today. Chapter 8
+(Two positions at once) needs this distinction to be sharp, because its entire subject is how many
+positions are live at the same moment.
 
 **Lot.** A lot is a unit of position size, and how much of the underlying it represents depends
 entirely on the vehicle and the firm. **A lot is not a fixed quantity of anything.** One lot of a
@@ -206,13 +205,13 @@ does it for each vehicle, once.
 
 ## 1.6a A warning about every fraction in this manual
 
-This one has already caught an experienced reader, which is why I gave it a heading rather than a
+This one has already caught an experienced reader, which is why we gave it a heading rather than a
 footnote.
 
 > **Every fraction in Part A is a fraction of a limit. None of them is ever a position size.**
 
-When chapter 6 says the opener risks **two fifths of the daily limit**, that's a quantity of money.
-It's your R. It isn't two fifths of a lot, and it has no connection to any number that will appear
+When chapter 6 says the opener risks two fifths of the daily limit, that is a quantity of money.
+It is your R. It is not two fifths of a lot, and it has no connection to any number that will appear
 on your order ticket.
 
 The three quantities are related in one direction only, and it runs like this.
@@ -223,33 +222,33 @@ The three quantities are related in one direction only, and it runs like this.
 | 2. the stop distance | the market, this week | chapter 4 |
 | 3. the position size | R divided by the stop distance | chapter B1 |
 
-**The rule sets the money. The market sets the stop. The size is what falls out.** So the same rule
+The rule sets the money. The market sets the stop. The size is what falls out. So the same rule
 produces a different position size every month, on the same account, because the market's stop
-distance moves. That isn't a flaw in the rule. It's the rule working.
+distance moves. That is not a flaw in the rule. It is the rule working.
 
-Read a fraction as a size and the error goes the wrong way. A reader who takes "two fifths" onto his
-ticket as a lot size is choosing a size at random and then discovering what stop it implies, which
-is the whole procedure backwards.
+Read a fraction as a size and the error goes the wrong way. Take "two fifths" onto your ticket as a
+lot size and you are choosing a size at random and then discovering what stop it implies, which is
+the whole procedure backwards.
 
 ---
 
 ## 1.7 One term this manual invents
 
-Every other word in this chapter came from the industry. One didn't.
+Every other word in this chapter came from the industry. One did not.
 
 **Stops of absorption** is how many stop distances a position can travel against you before your
-budget for the day is gone. If a position risks one third of what's left, it can absorb three stop
+budget for the day is gone. If a position risks one third of what is left, it can absorb three stop
 distances. If it risks all of it, it can absorb one.
 
-The term is defined properly in chapter 5 (What the account actually watches), where it's built up
-from the trough rather than asserted. It's named here only so that you recognise it when it
+The term is defined properly in chapter 5 (What the account actually watches), where it is built up
+from the trough rather than asserted. It is named here only so that you recognise it when it
 arrives, and so you know it belongs to this manual rather than being something you should have met
 before.
 
-**It is the most useful idea in this manual.** It exists because it converts a question you can't
+It is the most useful idea in this manual. It exists because it converts a question you can't
 answer into one you can. "Is this position too big?" has no answer without knowing your skill. "How
 far past its stop can this position travel before the day is over?" has a measured answer, and the
-measurement doesn't need to know anything about you at all.
+measurement does not need to know anything about you at all.
 
 ---
 
@@ -262,7 +261,7 @@ word part way through. So when a sentence in chapter 6 or chapter 8 stops making
 usually one of these dozen words rather than the argument around it, and thirty seconds back here
 fixes it.
 
-**The full glossary is in Part C** and it's longer than this chapter. It covers the words you'll
+The full glossary is in Part C and it is longer than this chapter. It covers the words you'll
 meet occasionally. This chapter covers the words you can't read the manual without.
 
 ---
@@ -287,10 +286,10 @@ the gap exists, which is mechanism.
 1.5 says so, and chapter 6 shows you what the answer would be across a range of values rather than
 inventing one.
 
-**A term of our own:** stops of absorption. It isn't industry vocabulary and you won't find it
+**A term of our own:** stops of absorption. It is not industry vocabulary and you won't find it
 elsewhere. Chapter 5 earns it.
 
-**What this chapter deliberately leaves out.** It doesn't define any firm's rules, any vehicle's
+**What this chapter deliberately leaves out.** It does not define any firm's rules, any vehicle's
 contract size, or any figure in money. Those are Part B, and the reason is in chapter 0 (How to read
 this manual): everything in Part A has to survive you changing your firm and changing what you
 trade.
