@@ -1,7 +1,7 @@
 # Chapter 9. Getting out before the stop
 
-> *Uncertainty must be taken in a sense radically distinct from the familiar notion of Risk, from
-> which it has never been properly separated.*
+> *But Uncertainty must be taken in a sense radically distinct from the familiar notion of Risk,
+> from which it has never been properly separated.*
 >
 > Frank Knight, *Risk, Uncertainty and Profit* (1921)
 

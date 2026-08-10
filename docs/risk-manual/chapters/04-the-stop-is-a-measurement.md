@@ -3,7 +3,7 @@
 > *Far better an approximate answer to the right question, which is often vague, than an exact
 > answer to the wrong question, which can always be made precise.*
 >
-> John W. Tukey, *The Future of Data Analysis* (1962)
+> John W. Tukey, "The Future of Data Analysis", *The Annals of Mathematical Statistics* (1962)
 
 A stop taken from habit doesn't spoil only the trade it sits on. Your size is R divided by your stop
 distance, so a distance that came from preference rather than measurement puts the wrong size on

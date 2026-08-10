@@ -1,6 +1,6 @@
 # Chapter 7. The size of one day
 
-> *Never cross a river if it is, on average, four feet deep.*
+> *Don't cross a river if it is four feet deep on average.*
 >
 > Nassim Nicholas Taleb, *The Black Swan* (2007)
 

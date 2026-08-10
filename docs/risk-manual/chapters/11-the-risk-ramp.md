@@ -3,7 +3,7 @@
 > *Feedback is a method of controlling a system by reinserting into it the results of its past
 > performance.*
 >
-> Norbert Wiener, *The Human Use of Human Beings: Cybernetics and Society* (1950)
+> Norbert Wiener, *The Human Use of Human Beings: Cybernetics and Society* (1954)
 
 A rule that moves your size on its own is one you can be following wrongly without noticing.
 Chapters 6 and 7 built one with no trigger and nothing to switch on, so a trader who doesn't know

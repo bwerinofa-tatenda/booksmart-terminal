@@ -2,7 +2,7 @@
 
 > *Details that could throw doubt on your interpretation must be given, if you know them.*
 >
-> Richard P. Feynman, *Cargo Cult Science* (1974)
+> Richard P. Feynman, "Cargo Cult Science", *Engineering and Science* (1974)
 
 The most persuasive page in this manual is a table, and two of its most important inputs have never
 been measured. If you cannot tell which pages report and which ones argue, you will act hardest on
