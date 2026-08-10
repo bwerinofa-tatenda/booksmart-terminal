@@ -8,7 +8,7 @@ chapter that owns it, so you can go and read the argument when the definition is
 Three notes before you use it.
 
 Entries are filed under the word the manual actually uses. Stops of absorption sits under S rather
-than under A, because that's the phrase you'll meet in the text.
+than under A, because that is the phrase you'll meet in the text.
 
 **Where a word means one thing in ordinary trading talk and something narrower here, the entry says
 so.** Chapter 1 (The words this manual uses) already made that choice for risk, drawdown, position,
@@ -24,22 +24,22 @@ right and this file has an error in it.
 One of the evidence labels chapter 0 (How to read this manual) defines in section 0.3. It marks a
 statement that follows from your account terms by calculation and nothing else: no measurement, no
 assumption about your skill, and no opinion. Chapter 0 calls it the strongest label in the manual,
-because it's the only one that can't be wrong about the world. Chapter 2 (The two barriers) is
+because it is the only one that cannot be wrong about the world. Chapter 2 (The two barriers) is
 made almost entirely of it, and you can check every step with a calculator.
 
 ### asserted
 
 An evidence label from section 0.3 of chapter 0 (How to read this manual). Somebody stated the claim
-from experience and nobody tested it. It's admissible, because experience is evidence, and it's weak,
-because you can't check it. **An asserted claim never carries a number**, which is why the advantage
-this manual is built around appears in it with no figure attached to it anywhere.
+from experience and nobody tested it. It is admissible, because experience is evidence, and it is
+weak, because you cannot check it. **An asserted claim never carries a number**, which is why the
+advantage this manual is built around appears in it with no figure attached to it anywhere.
 
 ### balance
 
-What your account is worth counting only the trades you've closed. Chapter 1 (The words this
+What your account is worth counting only the trades you have closed. Chapter 1 (The words this
 manual uses), section 1.1, owns it. When you have no position open, your balance and your equity are
 the same number; the moment you open one, they separate and stay separate until you close it. **Your
-firm doesn't watch your balance**, which is the whole reason this pair matters.
+firm does not watch your balance**, which is the whole reason this pair matters.
 
 ### bar, and its range
 
@@ -50,7 +50,7 @@ section 4.1, defines both. The measurement this manual leans on most is the medi
 
 ### breach
 
-What happens when your equity touches one of your firm's two limits: the account is closed, there's
+What happens when your equity touches one of your firm's two limits: the account is closed, there is
 no next trade, and it makes no difference whether the trade that did it was a good idea. Chapter 1
 (The words this manual uses), section 1.4, holds the word to that event only and never uses it
 loosely for a bad day. Chapter 2 (The two barriers) describes both lines that can produce one.
@@ -59,10 +59,10 @@ loosely for a bad day. Chapter 2 (The two barriers) describes both lines that ca
 
 Moving your stop to your entry price after the trade has gone your way, so that it can no longer
 lose money. Chapter 9 (Getting out before the stop), section 9.6, takes the question up and says
-plainly that this study can't price it, because nobody measured what a trade does after its favourable
-move. **This is a declared gap and no number in that chapter substitutes for it.** The nearest
-measurable neighbour is a stop tightened from the start, and there half of all winning trades spent
-time past a quarter of their stop.
+plainly that this study cannot price it, because nobody measured what a trade does after its
+favourable move. **This is a declared gap and no number in that chapter substitutes for it.** The
+nearest measurable neighbour is a stop tightened from the start, and there half of all winning
+trades spent time past a quarter of their stop.
 
 ### campaign
 
@@ -127,13 +127,13 @@ floor. Chapter 2 (The two barriers), section 2.5, derives it, and chapter 11 (Th
 11.4, restates it in this manual's own coordinate: **the crossover is the point at which your
 distance to the floor equals exactly one daily limit.** On a plan whose total limit is twice its
 daily one it arrives after just over one daily limit of total drawdown, which is far sooner than a
-reader expects. It's the proof that the firm's daily limit is a boundary and never a budget.
+reader expects. It is the proof that the firm's daily limit is a boundary and never a budget.
 
 ### daily loss limit
 
 The most your firm allows you to lose in a single trading day, stated as a percentage, and released
 when the next day begins. Chapter 1 (The words this manual uses), section 1.4, defines it and chapter
-2 (The two barriers) shows what it isn't. Because it's a percentage of a balance that falls as you
+2 (The two barriers) shows what it is not. Because it is a percentage of a balance that falls as you
 lose, it shrinks while the floor stands still, and the two lines close on each other from one side
 only. **It is a boundary and never a budget**, and chapter 6 (The size of one position) is what
 governs your day instead.
@@ -143,10 +143,10 @@ governs your day instead.
 The part of the rule that makes each later position of a day smaller than the one before it, because
 every position after the first risks 70 percent of the headroom left rather than a fixed amount.
 Chapter 6 (The size of one position), section 6.3, sets the fraction and gives the design reason: a
-trader who has just lost twice is the worst possible judge of how big his third trade should be, so
-the rule takes the judgement away from him. A position sized by that clause alone carries about 1.43
-stops of absorption. Chapter 11, section 11.6, measures the decay as worth less across a campaign
-than the ramp is, which is not what a reader would guess.
+trader who has just lost twice is the worst possible judge of how big their third trade should be,
+so the rule takes the judgement away from them. A position sized by that clause alone carries about
+1.43 stops of absorption. Chapter 11, section 11.6, measures the decay as worth less across a
+campaign than the ramp is, which is not what a reader would guess.
 
 ### distance
 
@@ -250,8 +250,8 @@ final days, so the changeover is a named gap rather than a priced one.
 The stage after you pass an evaluation, in which you trade the firm's capital and only a breach ends
 it. Chapter 12 (The three stages of an account), section 12.5, lists what changes: the target
 disappears, which is the largest improvement on the whole path and is psychological rather than
-arithmetic, and banked profit becomes permanent room. **The size doesn't change**, because funding
-doesn't improve your edge.
+arithmetic, and banked profit becomes permanent room. **The size does not change**, because funding
+does not improve your edge.
 
 ### handover
 
@@ -278,7 +278,7 @@ help centre carries a sentence on each side of it, so it settles nothing.
 
 A firm's requirement that you close a trade at least once in some number of days, on pain of losing
 the account. Chapter 12 (The three stages of an account), section 12.1, names the class: some firms
-end an account with no loss at all, and a rule of that kind can't be survived by good risk
+end an account with no loss at all, and a rule of that kind cannot be survived by good risk
 management, only known about. Chapter B3, section B3.1, records that nothing of this kind was sourced
 for the plan this manual is built around, and that the plan's own activity requirement is three
 trading days per phase, a condition on the phase rather than a rule that can close the account, and
@@ -296,7 +296,7 @@ place in the manual that does.
 ### losing run
 
 A number of trades in a row that all reached their stop. Chapter 10 (Losing runs and what is normal)
-insists that's all it is: not a state, not a signal, and not evidence about your method until it's
+insists that is all it is: not a state, not a signal, and not evidence about your method until it is
 far longer than anything in that chapter. At a 50 percent win rate over ninety-nine trades the
 longest run to expect is about six, and that is the typical outcome rather than the bad one.
 **Every figure in that chapter is a lower bound**, because real trades cluster and nobody has
@@ -306,7 +306,7 @@ measured by how much.
 
 Chapter 7's term for the worst day the rule's arithmetic produces, which is three losses that each
 close at their stop. Chapter 7 (The size of one day), section 7.3, defines it and stresses that it is
-**not** a day that loses your whole daily limit, because the rule can't spend the whole limit in
+**not** a day that loses your whole daily limit, because the rule cannot spend the whole limit in
 three trades. Each one takes a little under half of whatever distance to the floor you had at the
 start of it. A position that overran its stop produces a worse day than this one.
 
@@ -378,9 +378,9 @@ trading, movement overnight and across a weekend, and your own trading costs.
 The firm closes the account the instant your equity reaches a line. Chapter 2 (The two barriers),
 section 2.2, and chapter 5 (What the account actually watches), section 5.1, both state it with its
 two companions: **equity rather than balance, on touch rather than on close, and at any instant for
-any duration.** One tick is enough, there's no grace period and no minimum time, and an equity level
+any duration.** One tick is enough, there is no grace period and no minimum time, and an equity level
 you occupied for a fraction of a second is an equity level you occupied. This is the reason your stop
-doesn't protect your account.
+does not protect your account.
 
 ### opener
 
@@ -404,9 +404,9 @@ the noise floor, and nobody measured how the distribution scales to a wider stop
 The third stage of an account, in which you withdraw profit. Nothing ends it, but a rule can delay
 it. Chapter 12 (The three stages of an account), section 12.1, names it, and section 12.6 takes up
 what a consistency rule does to a phase you passed in a single day.
-Chapter 11 (The risk ramp), section 11.8, adds that a withdrawal doesn't move you down the ramp,
+Chapter 11 (The risk ramp), section 11.8, adds that a withdrawal does not move you down the ramp,
 because the firm lowers the floor by the same amount; **that answer is asserted rather than sourced,
-and it hasn't been confirmed against the firm.**
+and it has not been confirmed against the firm.**
 
 ### payoff, or the R multiple
 
@@ -467,7 +467,7 @@ The money you lose if a position reaches its stop, which is one unit of risk. Ch
 this manual uses), section 1.3, defines it and chapter 3 (One unit, every vehicle) argues why the
 whole manual is built on it: R means exactly the same thing on gold as on the Nasdaq index, on a
 contract for difference as on a futures contract, and on a small account as on a large one. **It
-isn't the stop distance in points and it isn't your position size**; it is those two multiplied
+is not the stop distance in points and it is not your position size**; it is those two multiplied
 together and expressed in money. The chain runs one way only: the rule sets R, the market sets the
 stop, and the position size is what falls out.
 
@@ -475,7 +475,7 @@ stop, and the position size is what falls out.
 
 The shape the sizing rule draws across the life of an account: a flat line above a distance to the
 floor of two, a straight slope below it, and the two meeting at the corner. Chapter 11 (The risk
-ramp) owns it, and its first point is that **this ramp has no trigger and no staircase**, so there's
+ramp) owns it, and its first point is that **this ramp has no trigger and no staircase**, so there is
 no moment at which you switch it on and no moment at which you can argue with it. Every step down it
 is the same proportional step, because losing half your remaining distance always halves your size
 wherever you are. Section 11.6 measures it as worth about twenty-one points of pass probability on
@@ -534,7 +534,7 @@ section 1.6, records the choice: when the manual means the chance, it says chanc
 
 ### ruling
 
-A decision taken where the evidence didn't decide it, recorded so that you know it was chosen rather
+A decision taken where the evidence did not decide it, recorded so that you know it was chosen rather
 than found. Chapter 0 (How to read this manual), section 0.3, names the label. The sizing rule itself
 is one: all three clauses, the 70 percent fraction, the two fifths opener, the reserve at the stop
 rather than at the trough, and the three-trade ceiling. **Every one of those was set deliberately and
@@ -542,7 +542,7 @@ no measurement produced them**; what the research did afterwards was price them.
 
 ### simulated
 
-The evidence label this manual added to the trader manual's set, and **it's a stop sign.** Section
+The evidence label this manual added to the trader manual's set, and **it is a stop sign.** Section
 0.3 of chapter 0 (How to read this manual) defines it: a model produced the number and somebody
 assumed the model's inputs rather than measuring them. It can compare two choices against each other
 as long as the assumption is held the same for both, and it can never tell you that either choice
@@ -561,7 +561,7 @@ permanent rather than as a gap somebody could close later.
 ### smallest-size wall
 
 The point at which the arithmetic asks for a position smaller than the smallest one your platform
-will accept, so there's no trade. Chapter 3 (One unit, every vehicle), section 3.5, gives the rule
+will accept, so there is no trade. Chapter 3 (One unit, every vehicle), section 3.5, gives the rule
 with no exceptions and adds that **rounding always goes down.** Chapter 7 (The size of one day),
 section 7.4, shows that this wall and not the floor is what actually ends an account under this rule,
 and that it now arrives with only about one thirtieth of the distance to the floor still unspent.
@@ -609,7 +609,7 @@ open exposure can travel against you before your room for the day is gone. Chapt
 manual uses), section 1.7, names it and chapter 5 (What the account actually watches), section 5.5,
 earns it. The arithmetic is one division: **the stops of absorption is one divided by the fraction of
 the room you risk**, so a fraction of 0.40 gives 2.50 stops and a fraction of 0.70 gives about 1.43.
-It exists because it converts a question you can't answer, which is whether a position is too big,
+It exists because it converts a question you cannot answer, which is whether a position is too big,
 into one that has a measured answer and needs to know nothing about you at all.
 
 ### term of our own
@@ -656,7 +656,7 @@ no flat top and the crossover identity becomes meaningless.
 The deepest point your position ever reached against you, at any instant, while it was open; some
 sources call this the maximum adverse excursion. Chapter 1 (The words this manual uses), section 1.2,
 names it, and chapter 5 (What the account actually watches), section 5.2, makes it the number that
-ends your account. On a losing trade it's never better than the stop and usually worse. **A winning
+ends your account. On a losing trade it is never better than the stop and usually worse. **A winning
 trade has a trough too**, and about one winner in twenty spent time at nearly nine tenths of its full
 loss, which is how an account can close on a trade you won.
 
@@ -667,5 +667,5 @@ Chapter 1 (The words this manual uses), section 1.5, defines it and warns that i
 own without the payoff beside it. **Nobody has measured the win rate of the system you are trading**,
 so chapter 6 (The size of one position) and chapter 10 (Losing runs and what is normal) sweep a range
 of values instead of choosing one for you. Chapter 10, section 10.4, does report a measured figure of
-about 44 to 45.5 percent, but that's the resolution rate of unselected long trades over a three-hour
-horizon in a period that fell, and it isn't a statement about anybody's method.
+about 44 to 45.5 percent, but that is the resolution rate of unselected long trades over a three-hour
+horizon in a period that fell, and it is not a statement about anybody's method.
