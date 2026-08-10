@@ -23,10 +23,11 @@ open:
 This chapter is the second layer written out for one plan, and the third and fourth worked on top of
 it.
 
-Section B3.8 takes those terms one at a time, gives the standing of each and names the check that
-would settle it; read it with your dashboard open, and before the dollars rather than after. The
-balance the arithmetic runs on was chosen rather than found, and yours may differ; section B3.6
-moves the arithmetic to a different size.
+**No plan term below has been confirmed against a live dashboard, and one of them has two answers on
+one page of the firm's own.** Section B3.8 takes those terms one at a time, gives the standing of
+each and names the check that would settle it; read it with your dashboard open, and before the
+dollars rather than after. The balance the arithmetic runs on was chosen rather than found, and
+yours may differ; section B3.6 moves the arithmetic to a different size.
 
 Section B3.1 answers chapter B2's nine questions for this plan, and everything computed after it
 rests on those answers.
