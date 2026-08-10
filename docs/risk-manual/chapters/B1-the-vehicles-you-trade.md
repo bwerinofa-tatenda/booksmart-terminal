@@ -1,33 +1,29 @@
 # Chapter B1. The vehicles you trade
 
-> *There is no true value of any characteristic, state, or condition that is defined in terms of
-> measurement or observation.*
+> *The Mid Am tends to attract the business of small hedgers and speculators for whom a single
+> regular-sized contract represents too large a position.*
 >
-> W. Edwards Deming, *The New Economics for Industry, Government, Education*
+> Jack D. Schwager, *Market Wizards* (1989)
 
-Part A never names a lot size, so the number that turns its fractions into an order comes from the
-contract and not from the market. Where that number isn't standardised, reading it wrong leaves you
-too large by a multiple rather than by a few percent, and nothing on the chart says so.
+Part A deliberately never names a lot, on the argument chapter 3 (One unit, every vehicle) makes, so
+what it leaves you holding is a method rather than an order. The step that closes that gap is the
+last one before the money is real, and it is the place where a mistake multiplies your risk instead
+of nudging it.
 
-This chapter opens Part B, where those fractions become money for one real plan. Four layers stand
-between a fraction and a size you can type, and each settles one thing and hands the rest down:
+Every quantity Part A settled can take any value. A share of a daily limit is a fraction, R is an
+amount of money, a stop distance comes from a measurement. The number you are about to divide by is
+unlike all three: it is set elsewhere, by an exchange or by a broker, and it is set in fixed steps.
+Both halves of that cost you something. Because it is set elsewhere, you have to go and find it, and
+for some instruments no convention settles the question and only your own platform can answer it.
+Because it comes in steps, it can be too large before you have decided anything, so that the
+smallest quantity you are permitted to buy already risks more than your own rule allows.
 
-1. Part A hands you a rule, and every rule in it produces a fraction of a limit. Chapter 3 (One unit,
-   every vehicle) says why: a rule stated in lots belongs to one broker's paperwork. It leaves open
-   what the fraction is worth.
-2. Your firm's terms say what the fraction is worth in money, and chapter B3 works that out. It
-   leaves open how much of an instrument the money buys.
-3. The instrument answers that. What one lot or one contract loses over your stop distance is set by
-   the exchange or by your broker, and it leaves open whether the size that implies is one you can
-   actually trade.
-4. Under all three lies the boundary no rule sets: your platform will not accept a size below its
-   smallest increment. Chapter 3 section 3.5 ruled on that case, and the ruling has no exceptions.
+This chapter owns that number: what it is in each wrapper, how to establish it where no convention
+fixes it, and which instruments an account of a given size cannot yet afford. It does all of that
+for gold, the S&P index and the Nasdaq index.
 
-The third layer and the fourth are this chapter's, and it works them for contracts for difference
-and for exchange futures alike, on gold, the S&P index and the Nasdaq index.
-
-Section B1.3 does that for contracts for difference and section B1.4 for futures, and section B1.5
-is where the fourth layer stops being an argument and becomes a table.
+Sections B1.3 and B1.4 settle the number, and section B1.5 is where the second cost stops being a
+warning and becomes a table. Section B1.1 starts with the division itself, which is the easy half.
 
 ---
 

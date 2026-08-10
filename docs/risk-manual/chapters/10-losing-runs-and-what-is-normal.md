@@ -1,33 +1,33 @@
 # Chapter 10. Losing runs and what is normal
 
-> *A random event, by definition, does not lend itself to explanation, but collections of random
-> events do behave in a highly regular fashion.*
+> *The problem is that rarely will the typical trader stay with his system beyond two or three
+> losses in a row, and taking two or three losses in a row is a very common occurrence for most
+> trading systems.*
 >
-> Daniel Kahneman, *Thinking, Fast and Slow* (2011)
+> Mark Douglas, *The Disciplined Trader* (1990)
 
-A rule survives a losing run only if you keep to it during one, and that is exactly when keeping to
-it is hardest. A run you accounted for in advance is an inconvenience; the same run, unaccounted
-for, is evidence that something has broken, and a trader who believes something has broken will
-change something.
+Douglas is naming the point where people quit, and that point sits well short of where losing stops
+being ordinary. A reader who has never measured the distance between them gives up a sound rule
+inside the stretch it was built to carry them through, and everything settled behind this chapter
+goes with it.
 
-*A losing run is a number of trades in a row that all reached their stop.* What can be known about
-one comes in layers, each settling one thing and leaving the rest to the layer below:
+By now every bad case in this manual carries a price. Chapter 4 (The stop is a measurement) bounds
+what one loss costs, chapter 6 (The size of one position) and chapter 7 (The size of one day) turn
+that bound into money and then into a day of it, and chapter 7 goes on to price a run of its worst
+days. Every one of those is a cost. None of them is a rate. A price says what the bad case costs and
+leaves you free to assume it happens to somebody else.
 
-1. A single loss is bounded by its stop, which chapter 4 (The stop is a measurement) treats as a
-   measurement. That fixes what one loss costs and nothing about the trade after it.
-2. Chapter 6 (The size of one position) and chapter 7 (The size of one day) fix what losing does to
-   your size, because the rule shrinks as you lose. Neither knows how long the losing goes on.
-3. Chapter 7 prices a run of bad days in its section 7.3, then admits in its own foot block that it
-   has said nothing about how often such a run arrives.
-4. Frequency is the layer below that, and it isn't arithmetic on its own. It needs a win rate, and no
-   study in this project measures the win rate of any method.
+*A losing run is a number of trades in a row that all reached their stop.* The slot where its rate
+belongs does not stay empty. A run that arrives with no expected frequency beside it gets one
+anyway, supplied during the run rather than before it, by the one person who cannot supply it
+calmly.
 
-This chapter owns the fourth layer. It sweeps win rates rather than choosing one, and every chance
-it gives for a run is a lower bound: the direction of that gap is certain and its size is not
-measured.
+Supplying it properly needs a win rate, and yours has never been measured; neither has any method's,
+anywhere in this project. This chapter works around that gap instead of closing it. What it owns is
+the counting: how often runs of each length turn up, across trades and then whole days, and what a
+run in progress can and cannot be used to decide.
 
-What follows puts numbers on what ordinary looks like, and then says what those numbers can and
-cannot be used for.
+Section 10.1 begins with what actually gives way during a run.
 
 ---
 

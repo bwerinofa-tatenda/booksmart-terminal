@@ -1,36 +1,28 @@
 # Chapter B3. Alpha Capital Pro 6%
 
-> *The purpose of computing is insight, not numbers.*
+> *Too often, though, investors forget to examine the assumptions behind the symbols.*
 >
-> Richard W. Hamming, *Numerical Methods for Scientists and Engineers* (1962)
+> Warren Buffett, Berkshire Hathaway shareholder letter (2008)
 
-Part A left every rule as a fraction of a limit, and a fraction is not a sum of money until you know
-what the limit is worth. Until that conversion is made the rule cannot produce a position size; once
-it is made, every figure is exactly as reliable as the plan term it was computed from.
+Part A states its rule as a share of a limit, so that one method serves any firm, and nothing about
+that share becomes a position until a plan's terms and a balance are put behind it. The risk in
+making that conversion badly is not a single bad trade but a whole campaign sized from a term nobody
+has checked, because a dollar figure reads as settled in a way a percentage never does.
 
-Four things have to be fixed before a fraction becomes a position, and each leaves the next one
-open:
+You arrive holding most of what a live position needs. Part A's rule is already settled. Chapter B2
+(How to read a firm's rule sheet) tells you which facts about a firm decide what a share of its
+limit is worth, and answers none of them for you. Chapter B1 (The vehicles you trade) sets out the
+division that turns money into lots. Missing from that is one firm's answers and one balance to
+apply them to.
 
-1. *The method.* Part A fixes the share of the daily limit a position may spend. It is built to
-   survive a change of firm, so it names no limit and leaves the money open.
-2. *The plan's terms.* Its limits, its floor and its targets fix what that share is worth. Chapter
-   B2 (How to read a firm's rule sheet) says which of them are load-bearing, and it names no firm.
-3. *Your balance.* This turns the terms into sums of money. It is the layer two readers on the
-   same plan do not share.
-4. *The instrument and your stop.* These turn the money into a number of lots, by the one division
-   chapter B1 (The vehicles you trade) sets out.
+This chapter supplies both, for a named plan at a balance that was chosen rather than found and that
+section B3.6 rescales to yours, and it carries the arithmetic through to the lot. What it cannot
+supply is standing. The figures get exact, to the cent and to the day, and each one inherits its
+reliability from a table of plan terms that nobody has read off a live dashboard, one of which has
+two answers on a single page of the firm's own. Section B3.8 gives every term its status and the
+check that would close it, and it belongs before the dollars rather than after.
 
-This chapter is the second layer written out for one plan, and the third and fourth worked on top of
-it.
-
-**No plan term below has been confirmed against a live dashboard, and one of them has two answers on
-one page of the firm's own.** Section B3.8 takes those terms one at a time, gives the standing of
-each and names the check that would settle it; read it with your dashboard open, and before the
-dollars rather than after. The balance the arithmetic runs on was chosen rather than found, and
-yours may differ; section B3.6 moves the arithmetic to a different size.
-
-Section B3.1 answers chapter B2's nine questions for this plan, and everything computed after it
-rests on those answers.
+Section B3.1 is chapter B2's list, answered for this plan.
 
 ---
 
