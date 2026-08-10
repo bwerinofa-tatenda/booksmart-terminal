@@ -234,3 +234,33 @@ intended. `accc1fd` printed `4 files changed` where I expected 3, and that line 
 other sessions commit to; a force-push to tidy attribution costs far more than the untidy
 attribution. The rename was `R100`, pure and content-identical, so the working tree is unchanged
 either way. Report it and move on.
+
+---
+
+## A counterfactual about the running system is a prediction, not a cost
+
+2026-08-09/10. I argued a deploy was time-critical because "round one stays live and declines the
+first slot after every break on all three products tonight", and wrote it as certain. The deploy
+did not run, which turned the claim into a clean natural experiment. Measured next morning: **zero
+`feed_stale` declines on all three products** over a 16-hour window covering both the ES/NQ halt
+and the Globex reopen, with 34 slot evaluations per product as the control. The slot never reaches
+the gate; it is short-circuited earlier by `reason=no_current_bias`.
+
+**Why:** "no claim without a command" was already a rule here, and I did not break it in the
+obvious way. I broke it in a shape the rule does not literally cover: a statement about what the
+system *would do later*. That cannot be measured at the time it is written, which is exactly why
+it slips through, and it feels like reasoning rather than assertion. Worse, the review had already
+told me the answer. The council said the reopen benefit was **observability**, and I compressed
+that into a muting claim and then repeated it in three documents.
+
+**Rule:** when a claim is about future behaviour of the running system, write it as a prediction
+with the check attached, in the same sentence, and never as a cost in a decision. "At the 22:00
+slot I expect N declines; here is the command that will show it" is honest. "It declines all three
+tonight" is an unmeasured assertion wearing a schedule.
+
+**Corollary, and this is the sharper half.** When a review has already characterised the effect,
+that characterisation is the ceiling on what may be asserted downstream of it. Restating a
+reviewer's "observability" as "signals get muted" is not summarising, it is upgrading. If the
+stronger version is worth arguing, argue it against the reviewer's wording explicitly, with the
+measurement that separates them; do not let it appear in the next document as though it were the
+finding.

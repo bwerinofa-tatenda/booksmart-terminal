@@ -100,6 +100,31 @@ ES/NQ alone. Audit per container, not per stack.
   Note `/app/src` is **not** a bind mount (only `skills`, `config` and `D:/booksmart-data`
   are), so this genuinely compares the image against the working tree.
 
+- [x] **MEASURED 2026-08-10T03:30Z, and the prediction below was answered by a route it did not
+  anticipate. The deploy never ran, so ROUND ONE was live through the whole reopen.** Read this
+  before acting on the note underneath it.
+
+  **Round one declined nothing.** Zero `feed_stale` and zero `slot DECLINED` lines on all three
+  products across the full retained log, `2026-08-09T11:25Z` to `2026-08-10T03:31Z`, which spans
+  both the ES/NQ 20:30 halt and the 22:00 Globex reopen. Positive control: 3025 / 3092 / 3590 total
+  log lines and **34 specialist live-loop evaluations per product** in that window, so this is a real
+  absence and not an empty-output false pass.
+
+  **The mechanism is that the slot never reaches the gate.** The 22:00 slot logs
+  `Specialist live loop: skip slot=2026-08-09T22:00:00+00:00 reason=no_current_bias`, so it is
+  short-circuited by the brief-currency check well before the feed-stale gate is consulted. The
+  council said exactly this and called R2's benefit at the reopen "observability"; the claim that
+  round one would have muted all three products at 22:00 was an overstatement of it, and the
+  measurement refutes it.
+
+  **What this does and does not change.** Round two is still correct and still worth shipping: it
+  adds the break-boundary exemption and, in the other direction, an uptime bound so a feed that has
+  never ticked eventually declines instead of passing forever. But the *urgency* attached to this
+  deploy was not a property of the system. Do not re-derive it. The remaining reason to deploy is
+  ordinary: #151's two halves need to ship together.
+
+  Original note, kept because its check is still the right one to run after the deploy:
+
 - [ ] **#150: the feed-stale gate runs for the FIRST time at the 22:00 UTC reopen. Watch that slot.**
   The gate shipped at `49004b6` and has not executed once, because Globex was shut the whole time
   between. `3d6b12a` then added two exemptions it was missing. Nothing about either commit has been
