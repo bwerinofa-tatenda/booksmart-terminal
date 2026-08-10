@@ -113,13 +113,21 @@ public sealed class SubscriptionManager
             return;
         }
 
+        // depth_price is deliberately LEFT UNSET. It is proto2-optional here, so
+        // assigning 0.0 sets the has-bit and puts `depth_price: 0` on the wire —
+        // whereas the pre-bridge async_rithmic path, which is the only path this
+        // account is recorded as having received MBO on, compiles the request
+        // from a proto3 descriptor that drops scalar defaults and therefore sent
+        // NO depth_price for the same `depth_price=0.0` call. Rithmic accepted
+        // our request with rp_code 0 and then sent zero template-160 messages.
+        // UnsubscribeDepthByOrder has always omitted the field; this makes the
+        // pair agree. See docs/heatmap-feasibility.md §17.
         var request = new RequestDepthByOrderUpdates
         {
             TemplateId = 117,
             Symbol = symbol,
             Exchange = exchange,
             Request = RequestDepthByOrderUpdates.Types.Request.Subscribe,
-            DepthPrice = 0.0,
         };
 
         await _sendFrame(request.ToByteArray(), ct);

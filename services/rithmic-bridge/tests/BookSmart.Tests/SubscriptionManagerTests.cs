@@ -290,4 +290,58 @@ public sealed class SubscriptionManagerTests
         Assert.Equal(RequestMarketDataUpdateByUnderlying.Types.Request.Subscribe, req.Request);
         Assert.Equal((uint)2051, req.UpdateBits);
     }
+
+    // ── 117 RequestDepthByOrderUpdates encoding ───────────────────────────
+
+    /// <summary>
+    /// The 117 subscribe must leave <c>depth_price</c> ABSENT from the wire.
+    ///
+    /// This is the field the bridge and the pre-bridge async_rithmic path
+    /// disagreed on. That library compiles the request from a proto3
+    /// descriptor, where a scalar at its default value is not serialized, so
+    /// its documented `depth_price=0.0` call sent NO depth_price. Our
+    /// descriptor is proto2 (Proto/request_depth_by_order_updates.proto:1),
+    /// where the field is presence-tracked: assigning 0.0 sets the has-bit and
+    /// WriteTo emits `depth_price: 0`. Rithmic accepted that request with
+    /// rp_code 0 and then never sent a single template-160 message.
+    ///
+    /// Asserting on HasDepthPrice rather than on the value is the whole point:
+    /// DepthPrice reads back as 0.0 either way, so only presence distinguishes
+    /// "unset" from "explicitly zero", which is the distinction that reaches
+    /// the vendor.
+    /// </summary>
+    [Fact]
+    public async Task SubscribeDepthByOrder_LeavesDepthPriceUnset()
+    {
+        await _subscriptions.SubscribeDepthByOrder("ESU6", "CME", CancellationToken.None);
+
+        var sent = Assert.Single(_sentFrames);
+        var req = RequestDepthByOrderUpdates.Parser.ParseFrom(sent);
+
+        Assert.Equal(117, req.TemplateId);
+        Assert.Equal("ESU6", req.Symbol);
+        Assert.Equal("CME", req.Exchange);
+        Assert.Equal(RequestDepthByOrderUpdates.Types.Request.Subscribe, req.Request);
+
+        Assert.False(req.HasDepthPrice);
+    }
+
+    /// <summary>
+    /// The unsubscribe (117 with request=UNSUBSCRIBE) must match the subscribe:
+    /// no depth_price, or the two requests do not refer to the same thing.
+    /// </summary>
+    [Fact]
+    public async Task UnsubscribeDepthByOrder_LeavesDepthPriceUnset()
+    {
+        await _subscriptions.SubscribeDepthByOrder("ESU6", "CME", CancellationToken.None);
+        _sentFrames.Clear();
+        await _subscriptions.UnsubscribeDepthByOrder("ESU6", "CME", CancellationToken.None);
+
+        var sent = Assert.Single(_sentFrames);
+        var req = RequestDepthByOrderUpdates.Parser.ParseFrom(sent);
+
+        Assert.Equal(117, req.TemplateId);
+        Assert.Equal(RequestDepthByOrderUpdates.Types.Request.Unsubscribe, req.Request);
+        Assert.False(req.HasDepthPrice);
+    }
 }
