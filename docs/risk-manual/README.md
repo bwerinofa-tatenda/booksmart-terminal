@@ -1,6 +1,6 @@
 # BookSmart Risk Manual
 
-**Version 3, 2026-08-10.** Nineteen chapters in two parts, plus a reference section.
+Version 4, 2026-08-10. Nineteen chapters in two parts, plus a reference section.
 
 How to stay in the market long enough to find out whether you can win in it.
 

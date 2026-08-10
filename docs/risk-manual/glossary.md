@@ -1,6 +1,6 @@
 # Glossary
 
-**Part C.** Every word this manual holds to a fixed meaning, in alphabetical order.
+Part C. Every word this manual holds to a fixed meaning, in alphabetical order.
 
 This is a reference and it argues nothing. Each entry says what the word means here and names the
 chapter that owns it, so you can go and read the argument when the definition isn't enough.
