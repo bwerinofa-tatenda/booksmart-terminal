@@ -5,27 +5,26 @@
 >
 > Harry Markowitz, "Portfolio Selection", *The Journal of Finance* (1952)
 
-The step from one position to two is the most expensive single decision in this manual, and it is
-the one the arithmetic makes no noise about. The rule returns a legal size for the second trade, no
-clause fires, and what has changed is nowhere in the size.
+Open a second position while the first is still live and the rule sizes it without complaint,
+because the quantity that degrades when you do it is not the quantity the rule is written in. You
+find that out from the day, not from the rule.
 
-Chapter 6 (The size of one position) sized a trade and chapter 7 (The size of one day) priced a day
-of them in sequence. Two at once is the same rule read in a different order, and the reading has
-four layers.
+Chapter 6 (The size of one position) turned a stop distance into money at risk, and chapter 7 (The
+size of one day) put three of those in a row and priced the day. Ask it about a second position
+taken while the first is still open and it answers in the same units, and on its own terms the
+answer is complete: it subtracts what is already open before it sizes what comes next, so the money
+is accounted for.
 
-1. The three clauses fix the money. Each is a ceiling on one position, and the smallest turns a stop
-   distance into an amount at risk. None of the three mentions a second open position.
-2. The fourth sentence does. It subtracts every open position at its stop, so the first has already
-   taken its share before the second is sized, and the rule needs no separate concurrency clause.
-3. What the money arithmetic leaves untouched is absorption, the measure chapter 5 (What the account
-   actually watches) built. It belongs to your total open exposure, never to a single position, so
-   two live positions share one pool of stop distances.
-4. Below all three is something no arithmetic reaches. A sequential second trade is taken after the
-   first has resolved; a concurrent one commits before you know anything.
+Money is all that is accounted for. The other quantity you already hold is stops of absorption,
+established in chapter 5 (What the account actually watches) and sized against in chapter 6, and it
+never belonged to a single position but to everything open at the same moment. No clause of the rule
+is written in it, so no clause can report what the second position does to it.
 
-The third layer is what this chapter prices, and section 8.9 names the fourth without measuring it.
-The default is to close the first position before you open a second, and the chapter prices the
-exception rather than only forbidding it.
+What the rule cannot price, something else must. This chapter prices it: what a pair of positions
+costs on the pool they share, and what a third costs after them. One difference between holding two
+at once and taking them in turn is not arithmetic at all, and section 8.9 names it without measuring
+it. The default is one position at a time, and this chapter prices the exception rather than only
+forbidding it.
 
 Section 8.1 begins where the rule still looks right.
 
