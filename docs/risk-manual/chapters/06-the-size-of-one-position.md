@@ -1,8 +1,9 @@
 # Chapter 6. The size of one position
 
-> *The essence of investment management is the management of risks, not the management of returns.*
+> *Therefore, to the extent that future probabilities are uncertain, long term compounders should
+> further limit their investment fraction enough to prevent a significant risk of overbetting.*
 >
-> Benjamin Graham, *The Intelligent Investor* (1949)
+> Edward O. Thorp, "The Kelly Criterion in Blackjack, Sports Betting, and the Stock Market" (2006)
 
 Position size is the one number in a trade that nobody else sets for you, and it comes due deep in a
 losing day as readily as on a fresh morning, when your judgement is the worst available. A size not

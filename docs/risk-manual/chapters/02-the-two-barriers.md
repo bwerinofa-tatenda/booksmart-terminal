@@ -1,10 +1,8 @@
 # Chapter 2. The two barriers
 
-> *The essence of risk management lies in maximizing the areas where we have some control over the
-> outcome while minimizing the areas where we have absolutely no control over the outcome and the
-> linkage between effect and cause is hidden from us.*
+> *It does not matter how frequently something succeeds if failure is too costly to bear.*
 >
-> Peter L. Bernstein, *Against the Gods: The Remarkable Story of Risk* (1996)
+> Nassim Nicholas Taleb, *Fooled by Randomness*, 2nd edition (2004)
 
 Obeying your firm's daily loss limit exactly, to the last unit, is not the same thing as keeping the
 account. Below a balance this chapter shows you how to find, that limit permits a loss that closes

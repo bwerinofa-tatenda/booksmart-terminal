@@ -1,9 +1,10 @@
 # Risk practice
 
-> *Purposeful practice involves feedback. You have to know whether you are doing something right
-> and, if not, how you're going wrong.*
+> *It is no exaggeration to say that I spend much more time reviewing trade results,
+> reverse-engineering success and failure, and researching the lessons from those than actually
+> trading.*
 >
-> Anders Ericsson and Robert Pool, *Peak: Secrets from the New Science of Expertise* (2016)
+> Brett N. Steenbarger, *TraderFeed* (2015)
 
 The manual is the book. This is the drill sheet.
 

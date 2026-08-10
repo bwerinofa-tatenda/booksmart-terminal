@@ -1,9 +1,9 @@
 # Chapter 1. The words this manual uses
 
-> *A map is not the territory it represents, but, if correct, it has a similar structure to the
-> territory, which accounts for its usefulness.*
+> *The distinction between investment and speculation in common stocks has always been a useful one
+> and its disappearance is a cause for concern.*
 >
-> Alfred Korzybski, *Science and Sanity* (1933)
+> Benjamin Graham, *The Intelligent Investor*, revised edition (1973)
 
 The risk in a chapter like this is never that a word defeats you. A word you don't know stops you
 and you look it up. What costs you is the word you already have a meaning for, because it doesn't
