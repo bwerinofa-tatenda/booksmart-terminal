@@ -281,7 +281,8 @@ the account. Chapter 12 (The three stages of an account), section 12.1, names th
 end an account with no loss at all, and a rule of that kind can't be survived by good risk
 management, only known about. Chapter B3, section B3.1, records that nothing of this kind was sourced
 for the plan this manual is built around, and that the plan's own activity requirement is three
-trading days per phase, itself unverified.
+trading days per phase, a condition on the phase rather than a rule that can close the account, and
+marked unverified in section B3.8.
 
 ### lot
 
