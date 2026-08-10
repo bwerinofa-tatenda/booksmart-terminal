@@ -176,8 +176,8 @@ Now the walk, with each day taking three full stops and nothing going right.
 | after four | $23,609 | 0.154 |
 
 **One bad day takes you almost all the way to the crossover and the second day crosses it.** You lose
-six hundred and eighty-seven dollars out of twenty-five thousand and land seventy dollars short of the
-point at which a single permitted day would finish you.
+six hundred and eighty-seven dollars out of twenty-five thousand and land eighty-six dollars short of
+the point at which a single permitted day would finish you.
 
 Two things follow and they pull in opposite directions.
 

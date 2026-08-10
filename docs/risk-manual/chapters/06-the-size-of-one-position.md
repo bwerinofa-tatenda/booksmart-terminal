@@ -516,16 +516,17 @@ three trades in a row go your way, and how often that happens has never been mea
 And now the cost of it, which is a payout problem rather than an account problem.
 
 Plenty of firms cap how much of your total profit is allowed to come from your single best day, and
-a phase passed in one day has a best-day share of everything. The sources for the plan Part B works
-in money disagree about whether such a cap applies to it at all, and where they do record one they
-record different thresholds. Chapter B3 prints all three answers and tells you exactly where on your
-own dashboard the deciding fact sits.
+a phase passed in one day has a best-day share of everything. The plan this manual is built around
+publishes a threshold of that kind, and scopes it to the way you take money out rather than to
+whether a phase counts. Chapter B3 prints the figure and the scope, and tells you where on your own
+dashboard the deciding fact sits.
 
-**Why this is a warning and not an alarm.** A consistency breach delays a payout. The account stays
-open, and on every reading of the sources it bites after evaluation rather than during it. **So the
-risk is to your money and not to your account**, which is why this manual can leave the question
-open and still leave you safe. Chapter 12 (The three stages of an account) is where it turns into a
-decision.
+**Why this is a warning and not an alarm.** A rule of that kind usually delays a payout rather than
+closing an account, so on the ordinary reading it bites when you ask for money rather than during
+an evaluation. **So the risk is to your money and not to your account**, which is why this manual
+can leave the question open and still leave you safe. **What a breach costs on this particular plan
+was never sourced**, and chapter B3 section B3.8 says so. Chapter 12 (The three stages of an
+account) is where it turns into a decision.
 
 ---
 

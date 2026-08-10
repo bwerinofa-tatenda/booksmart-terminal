@@ -185,10 +185,11 @@ here.
 The cost is a payout rule rather than an account rule. Many firms cap how much of your total profit
 may come from your best single day, and a phase passed in one day has a best-day share of everything.
 
-Get the consequence right before you worry about it. A cap of that kind **delays a payout. It doesn't
-close an account**, and on every reading of the sources it doesn't apply during an evaluation. So the
-exposure is to your money and not to your account, and that's why the manual can leave the threshold
-unsettled without leaving you exposed. Chapter B3 prints every answer the sources give and tells you
+Get the consequence right before you worry about it. A cap of that kind usually **delays a payout. It
+doesn't close an account**, and the threshold on the plan this manual is built around is scoped to
+the way you take money out rather than to whether a phase counts. So the exposure is to your money
+and not to your account, and that's why the manual can leave the rest of it open without leaving you
+exposed. Chapter B3 prints the published figure, says what about it is still unsettled, and tells you
 where the deciding fact sits on your own dashboard.
 
 Now the decision, which is yours. You can pass a phase in a day, or you can spread the same profit

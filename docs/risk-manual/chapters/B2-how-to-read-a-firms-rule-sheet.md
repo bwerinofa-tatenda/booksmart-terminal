@@ -6,7 +6,7 @@ else on the page is marketing copy.
 
 Nine facts about the firm behind that plan change what Part A tells you to do, and the marketing
 page will tell you about two. This chapter is the rest of the list, together with the traps that
-sit behind the answers. It names no firm and prints no number.
+sit behind the answers. It names no firm, and it prints no number belonging to one.
 
 **Read it before you buy an account, not after.** Every question below has an answer that's knowable
 in advance, and several of them have answers that would make you buy a different plan.
