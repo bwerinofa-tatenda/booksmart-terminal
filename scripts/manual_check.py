@@ -27,12 +27,31 @@ import subprocess
 import sys
 
 DIGIT = re.compile(r"\d+(?:[.,]\d+)*%?")
-WORDS = (
+CARDINALS = (
     "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
     "fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy "
-    "eighty ninety hundred thousand half quarter third fifth sixth eighth twelfth tenth"
+    "eighty ninety hundred thousand"
 ).split()
-WORD = re.compile(r"\b(?:" + "|".join(WORDS) + r")\b", re.I)
+# Ordinals and fractions, matched in the singular and the plural alike, because the manual
+# writes both: "about a seventh" and "two fifths of the daily limit". The plural half of that
+# was invisible for the whole v3 revision, which hid 171 tokens including "fifths" 75 times.
+FRACTIONS = (
+    "third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth "
+    "fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth thirtieth "
+    "fortieth fiftieth hundredth thousandth quarter"
+).split()
+# First and second are left out deliberately. Both are overwhelmingly sequence markers here
+# rather than counts, so including them would put noise in every chapter's diff, and a guard
+# nobody reads is not a guard.
+MULTIPLIERS = "twice double dozen half halves".split()
+WORD = re.compile(
+    r"\b(?:"
+    + "|".join(CARDINALS + MULTIPLIERS)
+    + "|"
+    + "|".join(w + "s?" for w in FRACTIONS)
+    + r")\b",
+    re.I,
+)
 CONTRACTION = re.compile(r"[a-z]'(?:s|t|ll|re|ve|d|m)\b")
 BOLD = re.compile(r"\*\*(.+?)\*\*", re.S)
 FIRST_SINGULAR = re.compile(r"\b(?:I|I'm|I'd|I've|I'll|my|me)\b")
