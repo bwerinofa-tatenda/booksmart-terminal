@@ -171,7 +171,7 @@ _SPECIALIST_PROSE_TOKENS: dict[str, dict[str, str]] = {
         "vp_product": "gold futures (GC)",
         "vp_grid": "$2.0 / 20-tick",
         "liq_instrument": "GC\ngold futures, Rithmic feed",
-        "svi_dmin_note": "= 5 on GC, the for_gold() config",
+        "svi_dmin_note": "= 5 on GC, the template value",
         "obi_note": "GC is a **large-tick** instrument,",
         "opt_surface": "gold (GC)",
         "opt_root_note": "GC SINGLE-ROOT (multiplier 100), materially less reliable than the SPX\n"

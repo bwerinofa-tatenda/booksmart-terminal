@@ -28,7 +28,7 @@ feed reconnect — everything zeroes to WARMING_UP.
 WARMUP IS TIERED, NOT A SINGLE GATE. There are several thresholds, and you must not collapse them:
 - Your flow VOTE turns on at buckets_completed ≥ 5 (the prompt renders nothing below that).
 - DIRECTIONAL regimes (NEUTRAL / DRIFT_{LONG,SHORT}) become reachable at directional_min_buckets
-  (= 5 on GC, the for_gold() config).
+  (= 5 on GC, the template value).
 - CHOPPY and TRENDING_{LONG,SHORT} are UNREACHABLE until the full warm_up_buckets window (= 20).
 - ABSORBING is UNREACHABLE until the full snr_window (= 30).
 So a 22-bucket window can be DRIFT but can NEVER legitimately be ABSORBING, and a 12-bucket window can

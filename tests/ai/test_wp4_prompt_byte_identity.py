@@ -56,12 +56,23 @@ def _sha(text: str) -> str:
 # a blank on an older row (never calculated, not flat flow), which the bare
 # removal would not have. The other five hashes are again UNCHANGED, which is the
 # check that this edit touched only svi.
+#
+# `svi` re-pinned a third time 2026-08-10 (T12), and this one moves for a
+# different reason from the other two: `skills/specialists/svi.md` is untouched,
+# but the GC value of `{{svi_dmin_note}}` changed from "= 5 on GC, the for_gold()
+# config" to "= 5 on GC, the template value". `SVIConfig.for_gold()` does not
+# exist and no `for_gold()` classmethod survives anywhere in src/ (WP2 deleted
+# them all), so the old text named a config path to a model that could not be
+# reached. ES and NQ already said "the template value"; GC now matches them, and
+# it is accurate, since `gc-default.yaml` sets `directional_min_buckets: 5`
+# explicitly. A token-value change reaches exactly one hash here, so the other
+# five being unchanged is again the check.
 _GOLDEN_SPECIALIST_SHA = {
     "cumulative_delta": "841ff53640dafe25ca128b3128651c2bf66c46e68a4e12edf72e46a1378ba492",
     "large_trades": "eb43079e8f9185660d90b9ab5ca8aadb87eda80c01f67127b168172b3c0fc437",
     "liquidity": "39a009d6158915bfb2cbf1456cb0ffb1c1e27ce797426f6efcdc355ff3fa7325",
     "options": "eb78b817ca83fa7559543597512da6003a70aa2aaa8a5ef9faf0319912983b76",
-    "svi": "b47dca510255460af1a9b8d649389b2618a9489bbfacd67c40898d924da080c7",
+    "svi": "02360f9c6e33bb28862e02e1640e818128faf779508130c8a030646ba691465b",
     "volume_profile": "eb639f563371f0e570eff996f3218416094d0a1cda3ddb304f2770314cec3151",
 }
 

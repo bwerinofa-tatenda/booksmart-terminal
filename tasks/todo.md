@@ -474,18 +474,48 @@ existed since `0004_replace_vpin_with_svi`.
 which ships the claim into **LLM prompt text**; `gc-default.yaml:30`, which cites `svi/config.py:110`
 in a 108-line file; and `AGENTS.md`, which lists SVI among the gold-tuned configs.
 
-- [ ] Fix the prompt-builder reference first. It is the only one reaching model input rather than a
-      human reader.
-- [ ] Fix the yaml comment and the `AGENTS.md` line.
-- [ ] **Verify the other four `for_gold()` claims in the same pass.** `AGENTS.md` names five configs as
+- [x] Fix the prompt-builder reference first. It is the only one reaching model input rather than a
+      human reader. `"= 5 on GC, the for_gold() config"` → `"= 5 on GC, the template value"`, which
+      is both true (`gc-default.yaml` sets `directional_min_buckets: 5` explicitly) and what the ES
+      and NQ tokens already said.
+- [x] Fix the yaml comment and the `AGENTS.md` line.
+      ⚠️ **The yaml carried five stale `for_gold()` comments, not one:** lines 8, 30, 37, 45 and 56.
+      All five now name the dataclass and drop the line number, in the style the `flow_absorption`
+      and `concentration` comments already used. Dropping the line numbers is the point: a comment
+      citing `svi/config.py:110` in a 108-line file is exactly how this defect surfaced.
+- [x] **Verify the other four `for_gold()` claims in the same pass.** `AGENTS.md` names five configs as
       carrying the classmethod; confirm each definition exists before leaving the claim standing.
-- [ ] ⚠️ **`AGENTS.md` is held modified by a concurrent session.** Coordinate before editing it,
+      ⚠️ **All four are also false. WP2 deleted every `for_gold()/for_es()/for_nq()`.**
+      `rg "def for_gold|def for_es|def for_nq" src/` returns nothing, so the sentence needed
+      replacing rather than amending, and `svi` was not a special case.
+      ⚠️ **The same sentence carried two more stale claims, and one had inverted.** It said silent
+      gold fallbacks live at `indicators/liquidity/heatmap.py:63` and `indicators/delta/tracker.py:273`.
+      `heatmap.py:61-66` now *raises* `ValueError` when no config is passed, with the message "no
+      silent gold preset", which is the opposite of the claim; `delta/tracker.py:273` is `on_trade`.
+      `rg 'GCM5|or "GC"' src/booksmart/indicators/` returns nothing. Corrected in the same edit,
+      because leaving a known-false premise-trap line standing is the defect T12 exists to fix.
+- [x] ⚠️ **`AGENTS.md` is held modified by a concurrent session.** Coordinate before editing it,
       exactly as #160 must. The other two files are free.
+      Handled the same way #160 was: targeted `Edit`, then hunk-split staging so only my hunk enters
+      the index and the other session's working-tree changes are left untouched.
+- [x] **Two consequential files the spec did not name.** `docs/specialists/svi.md:31` is the
+      pre-tokenization original of the token being changed and had to move with it, and
+      `docs/prompt-pack.md:128` is the live token table. `prompt-pack.md:162` is a historical
+      "OLD:" record of the WP4 patch and is left alone, because it is accurate as history.
+      Changing the token moved the specialist render SHA again, so
+      `test_wp4_prompt_byte_identity.py` is re-pinned a third time, with a note saying this one
+      moves for a different reason: the skills file is untouched and only the substituted value
+      changed. The other five hashes are unchanged, which is again the check.
 
 **Success criterion (check).** `grep -rn "for_gold" src/ config/ AGENTS.md` returns no reference to a
 classmethod that does not exist, and every surviving claim resolves to a real definition.
+**MET:** `git grep -n "for_gold" -- src/ config/ AGENTS.md` now returns exactly one line, the
+`AGENTS.md` sentence stating that none exist.
 **Red before green:** exempt, no behaviour to pin. **Review:** `opus-phase-reviewer`.
 **Deploy:** the yaml ships on a container restart; the Python needs the image rebuild.
+**Gate.** `5323 passed, 27 skipped`, zero failures; ruff clean. The count is above T8's 5314 because
+the concurrent session's untracked journal tests (54 collected and growing) are in the same tree. My
+diff under `tests/` adds no test, only the re-pin and its comment.
 
 #### T17. COB card marker list is never seeded from history · S, the clearest fix in the sprint
 

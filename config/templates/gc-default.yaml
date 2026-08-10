@@ -5,7 +5,7 @@
 # Killzones (OD-1) and buysell (§5.1) sections were dropped — not present here.
 meta: { id: gc-default, product: GC, status: production, calibrated: 2026-06-04 }
 
-absorption:                        # AbsorptionConfig.for_gold()  (indicators/absorption/config.py:50)
+absorption:                        # AbsorptionConfig defaults  (indicators/absorption/config.py)
   trigger_volume: 50
   confirmation_window_ms: 45000
   cooldown_ms: 30000
@@ -27,14 +27,14 @@ concentration:                     # ConcentrationConfig defaults (2 constructio
   window_seconds: 300.0
   min_window_volume: 50
 
-svi:                               # SVIConfig.for_gold()  (svi/config.py:110)
+svi:                               # SVIConfig defaults  (svi/config.py)
   bucket_volume: 500
   short_window: 10
   long_window: 50
   warm_up_buckets: 20
   directional_min_buckets: 5
 
-large_trades:                      # LargeTradeConfig.for_gold()  (large_trades/config.py:30)
+large_trades:                      # LargeTradeConfig defaults  (large_trades/config.py)
   threshold_contracts: 20          # [the calibrated reference ES/NQ take parity FROM: 20 = $8.10M notional; D162]
   recent_alert_limit: 10
   followthrough_1m_threshold: 100
@@ -42,7 +42,7 @@ large_trades:                      # LargeTradeConfig.for_gold()  (large_trades/
   followthrough_1m_window_seconds: 60.0
   followthrough_5m_window_seconds: 300.0
 
-heatmap:                           # HeatmapConfig.for_gold()  (liquidity/config.py:88); tick_size
+heatmap:                           # HeatmapConfig defaults  (liquidity/config.py); tick_size
   depth_levels: 3000               # comes from the spec, not this file
   cluster_ticks: 20
   min_cluster_persistence_pct: 0.10
@@ -53,7 +53,7 @@ heatmap:                           # HeatmapConfig.for_gold()  (liquidity/config
   hilo_enabled: true
   naked_near_max_ticks: 200
 
-volume_profile:                    # VolumeProfileConfig.for_gold() == dataclass defaults
+volume_profile:                    # VolumeProfileConfig defaults
   value_area_pct: 0.70
   max_hvns: 9
   hvn_prominence_pct: 0.25

@@ -125,7 +125,7 @@ NQ version:
 | `{{vp_grid}}` | `$2.0 / 20-tick` | `4.0-point / 16-tick` | `15-point / 60-tick` |
 | `{{liq_instrument}}` | `GC gold futures, Rithmic feed` | `ES E-mini S&P 500 futures, Rithmic feed` | `NQ E-mini Nasdaq-100 futures, Rithmic feed` |
 | `{{svi_bucket}}` | `500` | `4000` | `1500` |
-| `{{svi_dmin_note}}` | `= 5 on GC, the for_gold() config` | `= 5 on ES, the template value` | `= 5 on NQ, the template value` |
+| `{{svi_dmin_note}}` | `= 5 on GC, the template value` | `= 5 on ES, the template value` | `= 5 on NQ, the template value` |
 | `{{aal_trigger}}` | `GC trigger_volume=50` | `ES trigger_volume=500` | `NQ trigger_volume=100` |
 
 ### 5.2 Per-file patches (exact old → new)
