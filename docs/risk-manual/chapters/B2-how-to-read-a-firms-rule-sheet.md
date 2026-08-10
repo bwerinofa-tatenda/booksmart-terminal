@@ -1,32 +1,31 @@
 # Chapter B2. How to read a firm's rule sheet
 
-> *What difference would it practically make to any one if this notion rather than that notion were
-> true? If no practical difference whatever can be traced, then the alternatives mean practically
-> the same thing, and all dispute is idle.*
+> *Still, that was the only bucket shop that would take my business at all, and I had to accept
+> their terms or quit trading.*
 >
-> William James, *Pragmatism: A New Name for Some Old Ways of Thinking*
+> Edwin Lefevre, *Reminiscences of a Stock Operator* (1923)
 
 Part A was written so that a change of firm changes one chapter and not the method, and that only
 holds if you can tell which facts about a firm are load-bearing. Answer one of them wrongly and the
 cost is not a worse trade: it can be a chapter of Part A describing an account you don't have, or a
 position size that is too large everywhere.
 
-Four layers separate a rule in Part A from a size on one firm's account, and each settles one and
-leaves the next open:
+Everything else that goes into a size, you can go and establish for yourself. A stop distance is a
+measurement taken off the market; the share of a limit a position may spend is the end of an
+argument printed in full; chapter B1 (The vehicles you trade) establishes what one contract or one
+lot moves. The limit those shares are spent against is the exception. It reaches you as prose, in a
+document the other party wrote and finished before you arrived, and what a sentence in it means is a
+fact about that firm rather than something you can derive. So the only handle you have on it is
+which questions you put to it, and when.
 
-1. *The method.* Part A fixes the share of a limit a position may spend. Built to survive a change
-   of firm, it leaves open what that limit is and how it is measured.
-2. *Which terms are load-bearing.* Nine facts about a firm change what Part A tells you to do, and
-   three have answers that break something structural rather than move a number. It leaves every
-   answer open.
-3. *The answers, for one plan.* Settled one firm at a time, and chapter B3 works a full set. With
-   your balance they turn the share into money, and leave open how much of an instrument it buys.
-4. *The instrument and your stop.* These turn that money into a number of lots.
+The moment is before the money moves. Read early, a term is a reason to buy this plan or a different
+one. Read late, it is a condition you already hold, and trading well does not amend it.
 
-The second layer is this chapter's, which is why it names no firm and prints no number belonging to
-one.
+This chapter owns the questions. It names no firm and settles none of them for one, because a
+question belongs to every rule sheet while an answer belongs to a single plan; chapter B3 (Alpha
+Capital Pro 6%) works one plan's set.
 
-Section B2.1 is the list, to be worked with the rule sheet open and before you buy.
+Section B2.1 is the list, to be worked with the rule sheet open.
 
 ---
 
