@@ -1,5 +1,11 @@
 .seg{display:flex;gap:2px;background:var(--bg3);border-radius:4px;padding:2px}
-.seg button{flex:1;padding:3px 8px;font-size:0.65625rem;border-radius:3px;color:var(--ink-mid);white-space:nowrap;font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+/* U2: centre the label instead of leaving it on the text baseline. Without this the button
+   is a block box and an SVG label is an inline box sitting on the baseline of a line box
+   sized for 0.65625rem text, which puts a 12px icon 2.25px above centre (measured). The
+   offset is invisible until :3 paints a box behind the armed option, which is why the
+   operator sees it only on selection. `justify-content` replaces the UA `text-align:center`
+   that flex would otherwise stop applying, so the all-text controls do not move. */
+.seg button{flex:1;display:flex;align-items:center;justify-content:center;padding:3px 8px;font-size:0.65625rem;border-radius:3px;color:var(--ink-mid);white-space:nowrap;font-family:var(--font-mono);font-variant-numeric:tabular-nums}
 .seg button[aria-pressed="true"]{background:var(--bg1);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .seg button:hover:not(:disabled){color:var(--ink)}
 .seg button:disabled{opacity:.4;cursor:not-allowed}

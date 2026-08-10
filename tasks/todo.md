@@ -664,16 +664,44 @@ size but **no `display:flex`**, so an SVG label sits on the text baseline inside
 text. The offset exists in both groups and stays invisible until `Seg.css:3` paints a box on
 `[aria-pressed="true"]`, which is exactly the operator's "when they are selected".
 
-- [ ] ⚠️ **`.seg` is a P0 shared component** (`chart.css:4`). Centring `.seg button` reaches every
+- [x] ⚠️ **`.seg` is a P0 shared component** (`chart.css:4`). Centring `.seg button` reaches every
       segmented control in the product, including the all-text ones (timeframe, CANDLES/LINE). Check
       those for movement.
-- [ ] Put the fix in `Seg.css`, not `Seg.tsx`, so the two hand-rolled groups are caught too. That
+      Checked by measurement over all 16 `.seg` buttons on `/gc/chart`, 5 icon and 11 text. No text
+      button changed size and none moved inside its own group.
+- [x] Put the fix in `Seg.css`, not `Seg.tsx`, so the two hand-rolled groups are caught too. That
       asymmetry is what decides where the fix goes.
+      Confirmed by the probe: the fix reaches `Drawing tool#0-2`, which is the hand-rolled
+      `ChartDrawTools` group, not just the `Seg`-component `Cursor` group.
 
 **Success criterion (check).** The armed cursor button is centred and the all-text segmented controls
 are unmoved, confirmed on screen and not only in the suite.
-**Red before green:** exempt, pure layout. **Review:** `opus-phase-reviewer`. **Deploy:** frontend
-build.
+**MET, and the "on screen" half is now a repeatable command rather than a look.**
+`npm run headless:u2` (`frontend/scripts/headless-u2.mjs`), matching the existing `headless-*.mjs`
+pattern and using the playwright already in `devDependencies`. It measures both renders in ONE page
+by forcing `.seg button{display:block}` for the control, which is exactly the pre-U2 computed value
+since a flex item's `inline-block` blockifies. jsdom cannot answer this at all: it has no layout.
+**Red before green:** the spec called this exempt as pure layout, but the probe was written first and
+run first, and it went red on the real number: **every icon sat 2.25px above its button's centre**,
+armed and unarmed alike. After the fix all five read 0.00.
+**Anti-tautology arm.** The probe also asserts the CONTROL still shows the 2.25px offset. Without it,
+"centred under both renders" would pass while measuring nothing.
+**⚠️ The blanket "unmoved" check FAILED first, and the reason is the fix working.** All 11 text
+buttons shifted up 0.64px with dw=dh=0. The icon buttons were **4.5px taller than they needed to be**
+(20.50 → 16.00): a 12px SVG on a text baseline overflows its line box downward. So the icon groups,
+not the text ones, had been setting the toolbar's height. Centring them let the bar shrink
+39.50 → 38.22 and every child re-centred by exactly half of that. The check is now three assertions
+that say so precisely: text buttons do not resize, do not move inside their own group, and their one
+residual movement equals the bar re-centring **and nothing else**. That last arm is what stops this
+from being a licence for arbitrary drift.
+**⚠️ Finding, NOT fixed, nobody asked for it.** `.seg` groups were never the same height and this
+flips which is taller: icon groups 24.50 → 20.00 against text groups unchanged at 22.50, so the
+mismatch goes from 2.00px (icon taller) to 2.50px (icon shorter). Making every segmented control one
+height is a design decision about a P0 component and a separate item; it would be a `min-height` on
+`.seg button`. Reversible either way, and the probe would measure it.
+**Review:** `opus-phase-reviewer`. **Deploy:** frontend build.
+**Gate.** `122 files, 1293 passed`; eslint unchanged at its 16 pre-existing errors; `headless:u2`
+green on all six assertions.
 
 #### U3. The strip LIVE dot · S plus one browser confirmation
 
