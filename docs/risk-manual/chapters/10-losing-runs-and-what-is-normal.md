@@ -40,7 +40,7 @@ So look at what actually goes wrong on that fifth loss. A run of five that you e
 inconvenience. The same run, unexpected, is evidence that something has broken, and a trader who
 believes something has broken will change something.
 
-**The defence against that is not discipline. It is expectation.**
+The defence against that is not discipline. It is expectation.
 
 So what follows puts numbers on what ordinary looks like. **Read them before you need them**, because
 the moment you need them is the moment you won't believe them.
@@ -53,9 +53,9 @@ Chapter 7 measured the cost in its section 7.3. Each maximally bad day takes a l
 whatever distance to the floor you had at the start of it, and three of them leave you about a
 seventh of what you began with.
 
-What chapter 7 couldn't tell you is how often that happens. The cost of a run and the frequency of a
-run are different questions, and only the first one is arithmetic. The second needs a win rate, and
-nobody measured yours.
+What chapter 7 could not tell you is how often that happens. The cost of a run and the frequency of
+a run are different questions, and only the first one is arithmetic. The second needs a win rate,
+and nobody measured yours.
 
 Chapter 6 (The size of one position) met the same problem and did the same thing about it. It sweeps
 the win rate instead of choosing one, and you read the column that matches what you can actually do.
@@ -71,10 +71,10 @@ and the long one is ninety-nine trades, which is thirty-three.
 
 **Read the horizons as trade counts and not as a length of evaluation.** Nobody has measured how long
 an evaluation takes, and the model that chapter 6 and chapter 11 (The risk ramp) run on gives each
-phase far more trades than ninety-nine. **A longer campaign produces longer runs**, so if you trade past
+phase far more trades than ninety-nine. A longer campaign produces longer runs, so if you trade past
 the long horizon, read the next row down rather than the row you started on.
 
-**Chance of seeing at least one run of this length, over twenty-one trades.**
+*Chance of seeing at least one run of this length, over twenty-one trades.*
 
 | run of losses | at a 40 percent win rate | at 50 percent | at 60 percent | at 70 percent |
 |---|---|---|---|---|
@@ -84,7 +84,7 @@ the long horizon, read the next row down rather than the row you started on.
 | six | 31% | 13% | 4% | 1% |
 | seven | 18% | 6% | 2% | under 1% |
 
-**Chance of seeing at least one run of this length, over ninety-nine trades.**
+*Chance of seeing at least one run of this length, over ninety-nine trades.*
 
 | run of losses | at a 40 percent win rate | at 50 percent | at 60 percent | at 70 percent |
 |---|---|---|---|---|
@@ -95,17 +95,17 @@ the long horizon, read the next row down rather than the row you started on.
 | seven | 69% | 31% | 9% | 1% |
 | eight | 49% | 17% | 4% | under 1% |
 
-Set the two tables against each other and the point of the chapter appears. At a 50 percent win rate,
-a run of five is a one-in-four event over twenty-one trades, and it's the more likely outcome than
-not over ninety-nine. **The same run is remarkable at one horizon and expected at the other**, and
+Set the two tables against each other and the point of the chapter appears. At a 50 percent win
+rate, a run of five is a one-in-four event over twenty-one trades, and it is the more likely outcome
+than not over ninety-nine. The same run is remarkable at one horizon and expected at the other, and
 nothing about your trading changed between the two readings.
 
 The single most useful line in the pair is the longest run to expect. At a 50 percent win rate, over
-ninety-nine trades, that's about six. At 60 percent it's about five, and at 40 percent it's about
+ninety-nine trades, that is about six. At 60 percent it is about five, and at 40 percent it is about
 eight. **Those are the typical outcomes, not the bad ones.**
 
-**Those three figures grow with the horizon and they don't stop growing.** Over a campaign several times
-longer, the expected longest run is longer again. Write down the number for the horizon you're
+Those three figures grow with the horizon and they do not stop growing. Over a campaign several
+times longer, the expected longest run is longer again. Write down the number for the horizon you're
 actually going to trade, not the number that happens to be printed here.
 
 ---
@@ -125,11 +125,11 @@ chapter 4 (The stop is a measurement) measured, and recorded which barrier price
 barriers are symmetric, so the same study read from the other side gives the short trade the rest:
 56.0 percent, 54.5 percent and 54.5 percent.
 
-**That pair is not an edge, and it isn't a no-edge baseline either.** Somebody who took every trade in
+That pair is not an edge, and it is not a no-edge baseline either. Somebody who took every trade in
 both directions would win half of them by construction, because one side's loss is the other side's
 win. What the split measures is that the sample period fell, and chapters 4 and 5 both say so about
-the same window. **A number that only reports which way the market went is not a statement about your
-method.**
+the same window. **A number that only reports which way the market went is not a statement about
+your method.**
 
 Two further conditions decide the figure and you should know them. A trade was given three hours to
 reach a barrier, and a trade that reached neither inside that time was dropped from the sample rather
@@ -137,10 +137,10 @@ than counted as anything. So the row is the resolution rate of the trades that r
 three-hour horizon, on the long side, in a period that fell.
 
 What survives all of that is still the useful part. No study in this project measures the win rate of
-any method, so you have no measured reason to believe your own rate is high. **A reader who hasn't
+any method, so you have no measured reason to believe your own rate is high. **A reader who has not
 yet shown an edge should read the 40 and 50 percent columns above and no others.** That instruction
-doesn't rest on the row in this table. It rests on the absence of any measurement at all, which is a
-stronger reason and an uncomfortable one.
+does not rest on the row in this table. It rests on the absence of any measurement at all, which is
+a stronger reason and an uncomfortable one.
 
 ---
 
@@ -149,7 +149,7 @@ stronger reason and an uncomfortable one.
 The day is the unit the firm resets, so the run that matters to your account is a run of days rather
 than a run of trades.
 
-**A maximally bad day** is chapter 7's term for the worst day the rule's arithmetic produces, which is
+*A maximally bad day* is chapter 7's term for the worst day the rule's arithmetic produces, which is
 three losses that each close at their stop. Three losses in a row inside one day is exactly that day.
 
 | | at a 40 percent win rate | at 50 percent | at 60 percent | at 70 percent |
@@ -163,14 +163,14 @@ the floor. The bottom row is how often to expect that: about one thirty-three-da
 at a 50 percent win rate, and about one in five at 40 percent.
 
 **Read the middle row rather than the bottom one.** Two bad days in a row is the event that actually
-happens. It costs you about three quarters of your distance to the floor, and it arrives in more than
-a third of thirty-three-day stretches at a 50 percent win rate. **A trader who hasn't planned for that
-hasn't planned for the ordinary case.**
+happens. It costs you about three quarters of your distance to the floor, and it arrives in more
+than a third of thirty-three-day stretches at a 50 percent win rate. A trader who has not planned
+for that has not planned for the ordinary case.
 
 One thing is worth naming about the top row. A whole bad day needs three losses together, so its
 frequency moves with the cube of the loss rate, and that's why a single bad day becomes roughly half
-as common between a 50 and a 60 percent win rate. **It isn't a reason to think the day level improves
-faster than the trade level does.** A long run of trades is a longer chain of the same losses and it
+as common between a 50 and a 60 percent win rate. It is not a reason to think the day level improves
+faster than the trade level does. A long run of trades is a longer chain of the same losses and it
 improves faster still, so the deepest rows of the tables above are the most sensitive rows in the
 chapter.
 
@@ -183,7 +183,7 @@ largest single limit on the chapter.
 
 The dependence has an ordinary source. Entries taken close together in time overlap the same stretch
 of market, and a trend that ends your first trade is often still running when you take your second.
-The effect is a real feature of the data and its direction isn't in doubt.
+The effect is a real feature of the data and its direction is not in doubt.
 
 Its size is not measured, and this manual has already been wrong about it once. An earlier attempt
 attributed the clustering to a day effect, and a control refuted that reading. What survived is
@@ -199,23 +199,23 @@ correct the numbers. You can know which way they're wrong.
 
 ## 10.7 What a run can never tell you
 
-Back to that fifth loss, because the question in your head isn't the one the tables answer. You want
-to know whether your method stopped working, and no arithmetic here can tell you that.
+Back to that fifth loss, because the question in your head is not the one the tables answer. You
+want to know whether your method stopped working, and no arithmetic here can tell you that.
 
-The tables give you the chance of a run given a win rate. The question you're actually asking runs the
-other way, and answering it needs a sample you won't have. Separating a 45 percent method from a 55
-percent one with any confidence takes several hundred trades. At three trades a day that's many
+The tables give you the chance of a run given a win rate. The question you're actually asking runs
+the other way, and answering it needs a sample you won't have. Separating a 45 percent method from a
+55 percent one with any confidence takes several hundred trades. At three trades a day that is many
 months, so your evaluation will finish or fail long before the sample exists.
 
-**Inside an evaluation, a losing run is not evidence. It's weather.** You'll pass or fail before you
+Inside an evaluation, a losing run is not evidence. It's weather. You will pass or fail before you
 learn anything from it, and any conclusion you draw from twelve trades is a story you told yourself.
 
 The one thing a run does tell you is whether you followed the rule, and that's a question you can
 answer from your own log with no statistics at all. Chapter 15 (The desk protocol) records the fields
 that make it answerable.
 
-**Runs are not a measurement of your method. They're a test of your adherence**, and adherence is the
-only thing in the pair that you control.
+**Runs are not a measurement of your method. They are a test of your adherence**, and adherence is
+the only thing in the pair that you control.
 
 ---
 
@@ -233,42 +233,42 @@ These are steps rather than argument, so they're written as steps.
 
 ## What is established and what is not
 
-**Arithmetic:** every figure in sections 10.3 and 10.5. Each is the exact chance of a run of a given
-length in a given number of independent trials, computed rather than simulated. **The arithmetic
-carries an assumed win rate**, which is why every table sweeps four of them instead of printing one.
+*Arithmetic:* every figure in sections 10.3 and 10.5. Each is the exact chance of a run of a given
+length in a given number of independent trials, computed rather than simulated. The arithmetic
+carries an assumed win rate, which is why every table sweeps four of them instead of printing one.
 
-**A check on that arithmetic.** The same computation reproduces the run table published in the first
+A check on that arithmetic. The same computation reproduces the run table published in the first
 version of this manual, to the last percentage point, at both win rates that version printed. The
-method is old and it is not in question. What changed is that this version reports all three products
-and four win rates rather than gold at one.
+method is old and it is not in question. What changed is that this version reports all three
+products and four win rates rather than gold at one.
 
-**Measured:** the three win rates in section 10.4. About 384 trades on the S&P index, 1,379 on gold
+*Measured:* the three win rates in section 10.4. About 384 trades on the S&P index, 1,379 on gold
 and 402 on the Nasdaq index, on front-month data, from the same study that produced the draw
-distributions in chapter 5 (What the account actually watches). Entries were taken in regular trading
-hours and resolution was not restricted to them, so a trade entered late in the session could resolve
-after the close.
+distributions in chapter 5 (What the account actually watches). Entries were taken in regular
+trading hours and resolution was not restricted to them, so a trade entered late in the session
+could resolve after the close.
 
-**The method attached to that number has four parts.** The entries were taken on a clock rather than
-chosen. Both barriers sat at the measured noise floor. The trade was given three hours and dropped if
-it reached neither barrier. And the row is the long side only, so the short side is the remainder and
-the pair sums to the whole by construction. That makes it a statement about which way the sample
-period went, not about anybody's win rate, and not a no-edge baseline. **This manual would rather
-print a number with an awkward definition than print no number and let a reader assume one**, but the
-definition has to be printed with it, and an earlier draft of this chapter printed a cleaner one that
-the study does not support.
+The method attached to that number has four parts. The entries were taken on a clock rather than
+chosen. Both barriers sat at the measured noise floor. The trade was given three hours and dropped
+if it reached neither barrier. And the row is the long side only, so the short side is the remainder
+and the pair sums to the whole by construction. That makes it a statement about which way the sample
+period went, not about anybody's win rate, and not a no-edge baseline. This manual would rather
+print a number with an awkward definition than print no number and let a reader assume one, but the
+definition has to be printed with it, and an earlier draft of this chapter printed a cleaner one
+that the study does not support.
 
-**Not measured, and it matters:** the size of the dependence between consecutive trades. Section 10.6
+*Not measured, and it matters:* the size of the dependence between consecutive trades. Section 10.6
 states the direction with confidence and the magnitude not at all. Every figure in this chapter is a
 lower bound because of it.
 
-**Not measured, and it matters more:** your win rate. This is the same gap chapter 6 declared and no
+*Not measured, and it matters more:* your win rate. This is the same gap chapter 6 declared and no
 chapter closes it. Section 10.7 argues that you cannot close it inside an evaluation either, which is
 a conclusion rather than an excuse.
 
-**Reasoned, carrying no numbers:** the argument in section 10.7 that a run is a test of adherence
+*Reasoned, carrying no numbers:* the argument in section 10.7 that a run is a test of adherence
 rather than of method, and the argument in section 10.1 that expectation rather than discipline is
 what carries a reader through a run. Judge both as arguments.
 
-**What this chapter deliberately leaves out.** Every money amount, every lot size and every firm
+What this chapter deliberately leaves out. Every money amount, every lot size and every firm
 constant. It also leaves out any threshold at which a run becomes a reason to stop, because section
 10.7 argues that no such threshold can be computed from the data available.
