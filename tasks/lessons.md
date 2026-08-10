@@ -264,3 +264,34 @@ reviewer's "observability" as "signals get muted" is not summarising, it is upgr
 stronger version is worth arguing, argue it against the reviewer's wording explicitly, with the
 measurement that separates them; do not let it appear in the next document as though it were the
 finding.
+
+---
+
+## 2026-08-10 - "the market is open" - session state is a measurement, not a background assumption
+
+**What happened.** While planning the DepthByOrder deploy I wrote that we were "in the Globex lull,
+not RTH". I had read the clock (UTC 03:46) and converted it, but I turned a *time* into a *market
+state* by assumption. The operator corrected it: "the market is open. you should always check this
+before assuming." When I then measured properly, the substance of my sentence was wrong in the way
+that mattered. RTH was indeed closed, but **Globex was open**, so a bridge restart was not free. It
+would cut live tick data for GC, ES and NQ.
+
+**Why this is not just the no-claim-without-a-command rule again.** It is a distinct failure shape.
+The clock reading was real and correct; the fabrication happened one step later, in the *label* I
+put on it. "It is 03:46 UTC" is measured. "We are in a lull" is a claim about the venue's schedule,
+holiday calendar and the daily 17:00-18:00 ET break, none of which I had touched. Derived labels
+inherit none of the authority of the measurement they are derived from, and this one silently became
+a justification for cost-free deployment.
+
+**Rule.** Before characterising any deployment, restart or maintenance window as safe, cheap or
+quiet, run the session check and paste it: current UTC, ET, RTH open/closed with time-to-open, and
+whether the daily break is in force. Never infer the state of a market from a bare timestamp, and
+never let "it is late" stand in for "the venue is closed". Globex trades nearly 24 hours; on this
+product set "out of RTH" and "no live data to lose" are different statements.
+
+**What the corrected measurement then bought.** Once the window was treated as a real cost rather
+than a free one, the right question appeared on its own: what does a bridge-only restart actually
+cost? That turned out to be answerable and small - `_handle_bridge_restart` in `feeds/nats_feed.py`
+resubscribes automatically on an `uptime_seconds` drop in `rithmic.status`, so the darkness window
+is roughly 5 to 12 seconds and self-healing. The correction did not block the deploy; it replaced a
+guess about safety with a measured bound on the damage. That is the whole value of it.
