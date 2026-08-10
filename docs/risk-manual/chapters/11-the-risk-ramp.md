@@ -1,30 +1,29 @@
 # Chapter 11. The risk ramp
 
-> *Feedback is a method of controlling a system by reinserting into it the results of its past
-> performance.*
+> *When I am trading poorly, I keep reducing my position size. That way, I will be trading my
+> smallest position size when my trading is worst.*
 >
-> Norbert Wiener, *The Human Use of Human Beings: Cybernetics and Society* (1954)
+> Paul Tudor Jones, quoted in Jack D. Schwager, *Market Wizards* (1989)
 
-A rule that moves your size on its own is one you can be following wrongly without noticing.
-Chapters 6 and 7 built one with no trigger and nothing to switch on, so a trader who doesn't know
-the shape it moves along can't tell a correct size from an arithmetic error.
+An instruction to trade smaller as you lose is not worth much on its own, because it names no
+quantity. It does not say how much smaller, or smaller measured against what, or on what terms the
+size is allowed back. A reduction with none of that settled ends up decided during the drawdown that
+provoked it, by the person the drawdown is happening to.
 
-What a rule protects is layered by span of time, each layer fixing one thing and handing the rest
-down:
+You arrive holding most of the parts. Chapter 6 (The size of one position) built an opener with a
+clause that reads your distance to the account's floor, so the size it gives you already depends on
+how much room is left below you; chapter 7 (The size of one day) bounds what a whole day of trades
+may cost; and chapter 10 (Losing runs and what is normal) says how long the losing stretches that
+cross those mornings should be expected to run. Each of the three works at short range, over one
+trade, one day or one run. And that floor clause has no trigger on it and nothing to switch on, so
+inside any one trade its output is just a figure, and a wrong figure looks exactly like a right one.
 
-1. The shortest span is one trade. Chapter 6 (The size of one position) fixes what it can cost by
-   turning the distance to the stop into a size, and sees nothing past it.
-2. Next is the day. Chapter 7 (The size of one day) fixes what a whole day of trades can cost, and
-   the daily limit is released each morning, so nothing inside a day carries into the next.
-3. Chapter 10 (Losing runs and what is normal) says how long the bad stretches that cross those
-   mornings should be expected to run, and nothing about where a run that long leaves you.
-4. Longest is the account itself, held against a floor that is never released. Chapter 6's third
-   clause already reads your distance to that floor, but one trade at a time never shows the shape.
+Stand back to the length of a whole account and the same clause draws a shape. This chapter follows
+one account across its whole life, and what it owns is the shape chapters 6 and 7 were already
+drawing there.
 
-This chapter owns the fourth layer. It follows one account across its whole life and shows the shape
-that chapters 6 and 7 were already drawing there.
-
-What follows locates you on that shape and measures what having it is worth.
+What follows locates you on that shape, meets it against a hazard chapter 2 left open, and measures
+what having it is worth.
 
 ---
 

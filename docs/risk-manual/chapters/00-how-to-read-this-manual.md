@@ -4,24 +4,24 @@ The most persuasive page in this manual is a table, and two of its most importan
 been measured. If you cannot tell which pages report and which ones argue, you will act hardest on
 the weakest sentence in the document.
 
-What decides whether you keep an account is layered, and the layers do not rest on the same kind of
-evidence:
+Nothing on the page separates them. A measurement and an argument take the same kind of paragraph
+and read with the same confidence, and the difference between them is whether the sentence rests on
+anything outside the person who wrote it. A manual that reported only what has been measured would
+leave you with no rule to trade by, and one that only argued wouldn't be worth following; this one
+does both, and it marks which is which so the sorting is done for you rather than left to you.
 
-1. The market sets what price does. Where you need a fact about how price moves, this manual points
-   you at the trader manual rather than restating it.
-2. Your firm sets what ends the account: how much you may lose in a day, how much in total, what you
-   must earn to pass, and what closes it. Somebody else enforces these, and they say nothing about
-   how close to them you should trade.
-3. Arithmetic turns those terms into a fraction, and it needs no assumption about your skill at all.
-   What it cannot do is tell you that any trade makes money.
-4. Under all three sits the part nobody has measured: how large your advantage is, how reliable it
-   is, and how long a bad run inside it can last. You find that out by trading.
+The marking is a small vocabulary, and section 0.3 teaches it. The mark that goes on that table
+needs more than a definition, because the page carrying it is the one most likely to talk you into
+something, so section 0.4 gives it a rule instead of a paragraph. The rest is orientation for a
+document you are going to act on with money: why it exists, what it can buy you, where its
+numbers live, where its authority stops, what to read first, and what to have open while a
+position is live.
 
-This chapter does not own a layer. What it owns is the vocabulary that tells you which layer a given
-sentence is standing on, and the rule that lets a simulation argue you smaller and never larger.
+This chapter owns no part of the subject. What it owns is the vocabulary that tells you what a
+given sentence is standing on, and the rule that lets a simulation argue you smaller and never
+larger.
 
-What follows is why the manual exists, how to weigh anything it says, how it is arranged, and what
-to read first.
+Section 0.1 starts with the question the trader manual leaves open.
 
 ---
 

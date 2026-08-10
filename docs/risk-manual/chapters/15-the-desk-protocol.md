@@ -1,32 +1,30 @@
 # Chapter 15. The desk protocol
 
-> *The volume and complexity of what we know has exceeded our individual ability to deliver its
-> benefits correctly, safely, or reliably.*
+> *I always say that you could publish trading rules in the newspaper and no one would follow them.
+> The key is consistency and discipline.*
 >
-> Atul Gawande, *The Checklist Manifesto: How to Get Things Right* (2009)
+> Richard Dennis, quoted in Jack D. Schwager, *Market Wizards* (1989)
 
-Every rule in Part A was settled while nothing was at stake, and every one of them is applied later,
-under conditions nothing like the ones that settled it. The gap between the two is where a rule that
-is correct stops being a rule you follow.
+Everything this manual has settled can be right and still change nothing you do at the screen. An
+account is ended by what you did in a session, not by what you had decided before it.
 
-Between a rule you accept and an action you take stand four layers, each settling one thing and
-leaving the rest to the one below:
+By the time you reach this page the deciding is over. Part A has fixed the stop distance, the money
+one position may risk, what a day may spend and when a trade may be ended early; chapter 14
+(Operational risk) added what the machinery around a trade can do to any of it. Chapter 13
+(Emotional risk) then fixed where decisions like these are best taken, which is anywhere except
+inside the session they govern.
 
-1. Every other chapter in Part A argues its case and fixes what the right decision is. It fixes
-   nothing about the moment you take it.
-2. Chapter 13 (Emotional risk) fixes the moment: in advance, with nothing open and nothing at stake.
-   It leaves open how a decision taken then reaches the session it governs.
-3. Memory is the usual carrier, and it is the one that moves, because a habit changes with your state
-   and a written line does not. Paper leaves open which items earn a place on it, and chapter 13
-   gives the test: an item you can check before the order rather than only after.
-4. Under all of it lies the question no item asks, which is whether you ran the items at all. Only a
-   record answers that.
+What none of that fixes is delivery. A decision taken on a quiet morning has to reach a trade you
+are looking at hours later, in whatever state that trade has put you in, and what carries it there
+is the one part of the design no earlier chapter had to name. Memory is the usual candidate, and
+section 15.1 rules on it.
 
-The third layer and the fourth are this chapter's. It carries no numbers of its own; every figure in
-it belongs to an earlier chapter.
+Beneath the lists that follow sits a question none of their items can ask about itself: whether you
+ran them at all. A list says what to do and stops there. This chapter owns the carrier and the
+record that answers for it, and it introduces no measurement of its own.
 
-Read the other chapters once; sections 15.2 to 15.5 run in the order a session does, and they are
-meant to be read while one is running.
+Sections 15.2 to 15.5 run in the order a session does, and they are the pages meant to be open while
+one is running.
 
 ---
 

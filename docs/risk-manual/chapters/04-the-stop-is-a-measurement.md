@@ -1,31 +1,29 @@
 # Chapter 4. The stop is a measurement
 
-> *Far better an approximate answer to the right question, which is often vague, than an exact
-> answer to the wrong question, which can always be made precise.*
+> *Place your stops at a point that, if reached, will reasonably indicate that the trade is wrong,
+> not at a point determined primarily by the maximum dollar amount you are willing to lose per
+> contract.*
 >
-> John W. Tukey, "The Future of Data Analysis", *The Annals of Mathematical Statistics* (1962)
+> Jack D. Schwager, *Market Wizards* (1989)
 
-A stop taken from habit doesn't spoil only the trade it sits on. Your size is R divided by your stop
-distance, so a distance that came from preference rather than measurement puts the wrong size on
-every trade you take until you measure again.
+A stop set at the loss you can stomach doesn't spoil only the trade it sits on. Your size is R
+divided by your stop distance, so a distance that came from preference rather than from measurement
+puts the wrong size on every trade you take until you measure again.
 
-Chapter 1 (The words this manual uses) set out the chain of three numbers between a trade you like
-and a trade you can take, and chapter 3 (One unit, every vehicle) fixed the unit each is stated in.
-Each number fixes something and leaves the next one open:
+Chapter 1 (The words this manual uses) named the three numbers standing between a trade you like and
+a trade you can take, and chapter 3 (One unit, every vehicle) fixed what each of them is stated in.
+Two of the three have an owner you can point to. R is money, settled by your account terms and by
+the rule in chapter 6 (The size of one position); the size is what the division leaves, and chapter
+B1 (The vehicles you trade) turns it into lots. The distance between them has no owner on your side
+of the screen. Your method decides where the trade is wrong, and that placement is the trader
+manual's subject, but underneath it sits a distance you cannot sensibly go below, and that distance
+is measured rather than chosen.
 
-1. *R, the money at risk on one trade.* Your account terms and the rule in chapter 6 (The size of
-   one position) settle it. It says nothing about how far price has to travel against you before the
-   idea is dead.
-2. *The stop distance.* Your method places the stop where the trade is wrong, and that placement
-   is the trader manual's question. Under it sits a noise floor that is a property of the product
-   and the month, measured off the market rather than chosen, and how far above that floor to sit is
-   left to you.
-3. *The position size.* R divided by the distance, which chapter B1 (The vehicles you trade) turns
-   into lots.
+Taking that measurement is where the work sits: at which timeframe, to what precision, and how often
+it has to be taken again. Those questions, and the measured cost of stopping short of the answer,
+are what this chapter owns; how far past it you then place the stop stays your decision.
 
-Two of the three are yours. The middle one is not, and this chapter owns it.
-
-Section 4.1 defines the four words the argument needs, and section 4.4 is the part that costs money
+Section 4.1 defines the four words the argument needs, and section 4.4 is the one that costs money
 to skip.
 
 ---
