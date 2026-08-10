@@ -1,14 +1,38 @@
 # Risk practice
 
+> *Purposeful practice involves feedback. You have to know whether you are doing something right
+> and, if not, how you're going wrong.*
+>
+> Anders Ericsson and Robert Pool, *Peak: Secrets from the New Science of Expertise* (2016)
+
 The manual is the book. This is the drill sheet.
 
-Chapters end on an idea and never on homework, which is what lets the manual read end to end. All the
-practice lives here instead, so this document points back at chapters on almost every line. That
-asymmetry is deliberate and you should expect it.
+The only feedback an account gives you by itself is the equity curve, and it is the wrong one: it
+pays for a rule you broke on a winning trade and charges for a rule you kept on a losing one. A red
+week does not lower your score on any of the five markers below and a green week does not raise it,
+so every marking column here supplies the feedback a statement cannot.
 
-Nothing below is new doctrine. Every drill, every column and every gate names the chapter and section
-it came from. Where the manual hasn't got a number a drill would like, this sheet says so and the
-drill works without one.
+Doctrine, then habit, then judgement. Each leaves the next open.
+
+Doctrine belongs to the chapters. They end on an idea and never on homework, which is what lets the
+manual read end to end and why all the practice lives here. What they leave open is the moment you
+apply a rule.
+
+Habit is markers 1 to 4, and their drills run before the session, at each trade, and once a week;
+chapter 15 (The desk protocol) already owns the first two. Habit leaves open what you make of the
+week.
+
+Judgement is marker 5, and its place is the weekly review, where this document does most of its
+work. That review has no equivalent anywhere else in the manual.
+
+This sheet points at the chapters constantly and they point back only rarely. Expect that; it is
+deliberate.
+
+Nothing below is new doctrine. Every drill, every column and every gate names the chapter and
+section it came from. Where the manual hasn't got a number a drill would like, this sheet says so
+and the drill works without one. The closing block names what this sheet does establish.
+
+What follows starts on your first live day.
 
 ---
 

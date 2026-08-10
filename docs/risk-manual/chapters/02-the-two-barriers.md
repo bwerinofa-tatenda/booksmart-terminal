@@ -6,32 +6,29 @@
 >
 > Peter L. Bernstein, *Against the Gods: The Remarkable Story of Risk* (1996)
 
-Your firm has drawn two lines on your account, and almost every trader treats the daily loss limit
-as the important one when it is the less important of the two. Below a balance this chapter shows
-you how to find, that limit permits a loss that closes the account.
+Obeying your firm's daily loss limit exactly, to the last unit, is not the same thing as keeping the
+account. Below a balance this chapter shows you how to find, that limit permits a loss that closes
+it.
 
-Chapter 1 (The words this manual uses) defined both lines; touch either and the firm closes the
-account. What a loss can cost you is decided in layers, and each layer leaves something open to the
-one after it:
+Chapter 1 (The words this manual uses) defined the two lines your firm has drawn on the account, one
+around a day and one around the whole of it. Section 2.1 sets them side by side and ranks them, and
+the ranking is not the obvious one.
 
-1. Your stop controls what a trade closes at. It leaves open what your equity touched on the way
-   there.
-2. The daily loss limit bounds a day. Your firm sets it, and it resets when the day resets, so it
-   knows nothing about the days behind it.
-3. The maximum loss limit bounds the account for as long as you hold it. Your firm sets that one
-   too, it is fixed in money, and it does not reset. The account value it sits at is your floor.
-4. Below all three sits what neither line states. The daily allowance shrinks as the balance falls
-   while the floor stands still, so somewhere below your starting balance one fully permitted day
-   reaches the floor.
+From there the chapter is a chain, and each step is forced by the one before it. What the firm reads
+is equity, and it reads it at every instant, so the quantity that ends the account is not the one
+your stop controls. The two lines then behave differently as the account loses: your daily allowance
+shrinks with the balance while the floor stands still. Somewhere below your starting balance, one
+fully permitted day reaches the floor.
 
-The first three are lines. The fourth is a balance, and computing it is what this chapter is for.
+That balance isn't one of your firm's lines. It follows from both of them, and computing it is what
+this chapter is for.
 
-Two symbols run through the whole chapter. Call the daily loss limit *D* and the maximum loss
-limit *M*, both written as fractions of the balance your account started with. Your firm will tell
-you what they are. This chapter never needs to know.
+Two symbols carry the arithmetic. Call the daily loss limit *D* and the maximum loss limit *M*, both
+written as fractions of the balance your account started with. Your firm will tell you what they
+are; this chapter never needs to know.
 
-What you should walk out with is one number you can compute for any firm you ever trade for, and a
-clear view of the one thing the firm's daily limit is not.
+Section 2.1 starts with the two lines themselves; section 2.7 hands back the part of them only you
+can check.
 
 ---
 

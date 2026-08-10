@@ -4,35 +4,28 @@
 >
 > Benjamin Graham, *The Intelligent Investor* (1949)
 
-Position size is perhaps the most consequential decision a trader makes, because it has such a
-profound effect: not only on what a single trade costs, but on how many trades you get to take at
-all.
+Position size is the one number in a trade that nobody else sets for you, and it comes due deep in a
+losing day as readily as on a fresh morning, when your judgement is the worst available. A size not
+settled in advance is settled then.
 
-Most of what a trader controls is layered, and size is the layer where all of it meets. For each
-layer, the question is what it fixes and what it leaves open to the layer below. For example:
+By then most of the trade has been settled elsewhere. Chapter 4 (The stop is a measurement) settles
+the stop distance off the market, and where a trade arrives with an entry and a stop already on it,
+the distance arrives with the trade; either way the geometry knows nothing about your account.
+Chapter 2 (The two barriers) fixes the lines a position spends against, one that refills in the
+morning and one that never does. Chapter 5 (What the account actually watches) hands over the unit
+that connects a size to either line, stops of absorption, and the measured distribution to read it
+against.
 
-1. The market sets the price and the spread. You take these as given.
-2. Your method finds a level, and a place where you are wrong. This fixes the geometry of the trade,
-   an entry and a stop and therefore the distance between them. It knows nothing about your account.
-3. Your firm sets a daily loss limit and a floor. These fix what a day and an account can cost
-   before either one ends.
-4. You set the size. This is the only layer that sees all three above it, and it is where a distance
-   in price becomes an amount of money at risk.
+None of them says how much of either line one position may claim. That share is where a distance in
+price becomes money at risk, and this chapter builds the rule for it.
 
-Each layer hides the one below it. A method that found good levels on a demonstration account will
-find them on a funded one, because the geometry does not change; what changes is the fourth layer,
-and a rule for the fourth layer is what this chapter builds.
+Sections 6.2 to 6.5 work in shares of a daily loss limit rather than in money, because a share
+travels to any firm and any account size while a dollar figure belongs to one; Part B does it in
+money. Section 6.6 turns a share into a lot and it's the one to read before you size anything live.
+Section 6.7 scores the rule in a simulation, the most convincing passage in the chapter and the
+weakest evidence in it.
 
-There are many ways to size a position, and every one of them embodies an assumption about what you
-are protecting.
-
-A word on how to read what follows. Sections 6.2 to 6.5 work in shares of your daily loss limit
-rather than in money, because a share travels to any firm and any account size while a dollar figure
-belongs to one. Section 6.6 is where a share turns into a lot, and it is the one section to have
-read before you size anything live, because that is where the error can be a factor of tens rather
-than a few percent. Section 6.7 shows what the whole thing scores in a simulation, and it is the
-most convincing passage in the chapter and the weakest evidence in it. Part B does all of it again
-in real money for a real plan.
+Section 6.1 starts with the budgets a single position spends from the moment it is open.
 
 ---
 
