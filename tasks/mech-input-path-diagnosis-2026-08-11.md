@@ -173,6 +173,39 @@ WAIT-class rule fired" (`:812`), and R3 (`:531`) and R6 (`:568`) are WAIT-class 
 Lowering the continuation bar changes the outcome only for cycles that already survive R1 to R8. It is
 worth applying on its own ruling, and it is not a substitute for ruling this one.
 
+## The offline replay, run 2026-08-11 after the wedge was cleared
+
+Replayed `fuse_flow_vote`'s doctrine over every stored panel of the last 7 days, reading `bias`,
+`degraded` and `specialist_key` straight from `booksmart_data.staging_specialist_findings`, which
+carries every input the vote reads. 411 panels: ES 136, GC 136, NQ 139. Two rules scored per panel,
+the shipped one and "a present NEUTRAL leg abstains instead of vetoing" (option 3).
+
+| Outcome | Shipped rule | Option 3 (NEUTRAL abstains) |
+|---|---|---|
+| WARMING (SVI absent or degraded) | 234 (56.9 %) | 234 (56.9 %) |
+| INCONCLUSIVE | 173 (42.1 %) | 133 (32.4 %) |
+| INTERNAL_DISAGREE | 4 (1.0 %) | 4 (1.0 %) |
+| **COHERENT (a directional flow vote)** | **1 (0.24 %)** | **40 (9.7 %)** |
+
+**The prediction this was run against was wrong in the way that matters.** I expected the binding
+constraint to be the NEUTRAL veto, and option 3 does move the directional vote 40-fold, from 1 panel
+in 411 to 40. But it is not the largest term. **The largest single bucket is WARMING at 56.9 %**, ES
+93/136, GC 64/136, NQ 77/139, and **no version of options 1, 2, 3 or A2 touches a single one of those
+panels**: they exit at `fusion.py:219-220` before any leg is read. Fixing the flow doctrine leaves
+more than half the cycles exactly where they are.
+
+**That makes A3 the highest-leverage ruled item on this surface**, not A2 and not option 3. A3 is
+"let a degraded SVI pass through in a degraded-but-usable state", and WARMING is precisely the
+degraded-SVI exit. A3 is also the one item sequenced behind T7/T11, because it is a workaround for a
+degrade whose root cause is measured, so the sequencing is now carrying real weight rather than
+caution.
+
+⚠️ **This is a flow-vote rate, not a signal rate.** A directional flow vote still has to survive R1
+through R8 and the regime cascade before anything is emitted, so 9.7 % is an upper bound on what
+option 3 unlocks at this stage and not a prediction of emissions. The emitted-signal question below
+stays open. The replay also scores the base doctrine only: `emerging_enabled` and
+`emerging_counts_lone_leg` default False and were not modelled.
+
 ## Not measured
 
 - Whether ES and NQ are over-floored relative to their own tape (see the caveat above).
@@ -180,12 +213,15 @@ worth applying on its own ruling, and it is not a substitute for ruling this one
   `volume_profile`.
 - What the emitted signal RATE would become under each candidate fix. This is the number that decides
   whether a fix is safe to ship, and it is exactly what the offline replay above would produce.
-  **The replay is BLOCKED as of 2026-08-11.** The Docker engine returns 500 on `/version`, and both
-  `localhost:5432` and `localhost:4222` fail a TCP connect, so the stack is down and
-  `staging_specialist_findings` is unreachable. The blocked command is the replay's DSN connect to
-  `postgresql://booksmart:***@localhost:5432/booksmart`. Recovery is `wsl --shutdown` followed by a
-  Docker Desktop restart, which is a full-stack outage and therefore the operator's call, not a probe
-  a session may run on its own.
+  **Partly answered 2026-08-11**: the flow-vote stage is measured above, the emission stage is not.
+  ~~BLOCKED~~ The operator cleared the Docker wedge and the replay ran through
+  `docker compose -p booksmart exec -T timescaledb psql`. **The host DSN route stays broken and it is
+  not the wedge**: `docker port booksmart-timescaledb-1` returns nothing, so the running container
+  publishes no ports at all, though `docker-compose.yml:197-198` declares `"5432:5432"`. The container
+  was created 2026-07-27 and has only ever been restarted since, which is the recorded auto-heal drift
+  (it restarts, it never recreates, so a `ports:` block added later never lands). Any tool reaching
+  the DB over `localhost:5432` will fail until the stack is recreated, and `exec` is the working route
+  meanwhile.
 
 ## Operational note, same session
 
