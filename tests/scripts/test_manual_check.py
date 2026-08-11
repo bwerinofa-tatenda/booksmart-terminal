@@ -79,16 +79,11 @@ def test_the_third_party_scan_catches_a_real_reference():
     assert any(h.startswith("THIRD PARTY") for h in hits)
 
 
-def test_a_book_title_is_not_a_third_party_reference():
-    """Chapters 14 and B2 take their epigraph from Reminiscences of a Stock Operator, so
-    the word appears in an attribution line. A citation is not an instruction to go and
-    ask somebody, and a gate that cries wolf on two chapters stops being read on all of
-    them."""
+def test_no_title_is_exempt_from_the_third_party_scan():
+    """The scan carried an exemption for Reminiscences of a Stock Operator while chapters
+    14 and B2 took their epigraph from it. Both chapters now cite something else, and no
+    document in either manual carries the word. The exemption is gone, so the plainest
+    behaviour is the one pinned here: the word flags wherever it appears, title or not.
+    Restoring the exemption makes this test fail, which is the point of it."""
     text = "> Edwin Lefevre, *Reminiscences of a Stock Operator* (1923)\n"
-    assert not any(h.startswith("THIRD PARTY") for h in manual_check.prohibitions(text))
-
-
-def test_the_title_exemption_does_not_swallow_the_surrounding_text():
-    """The exemption is for the title, not for any line that happens to contain it."""
-    text = "> Edwin Lefevre, *Reminiscences of a Stock Operator* (1923)\nAsk the operator.\n"
     assert any(h.startswith("THIRD PARTY") for h in manual_check.prohibitions(text))

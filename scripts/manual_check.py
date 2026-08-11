@@ -73,10 +73,7 @@ def prohibitions(text):
         hits.append("EM DASH")
     if re.search(r"\w--\w|\s--\s", text):
         hits.append("DOUBLE HYPHEN")
-    # Chapters 14 and B2 cite Reminiscences of a Stock Operator, so the word reaches the
-    # attribution line as part of a title. A citation is not a reference to a third party.
-    outside_titles = re.sub(r"Reminiscences of a Stock Operator", "", text, flags=re.I)
-    n = len(re.findall(r"\boperator\b", outside_titles, re.I))
+    n = len(re.findall(r"\boperator\b", text, re.I))
     if n:
         hits.append(f"THIRD PARTY (operator x{n})")
     if re.search(r"\b[A-Z]{1,2}-\d{3}\b", text):
