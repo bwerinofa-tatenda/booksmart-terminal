@@ -35,6 +35,11 @@ dependencies = [
     "nats-py>=2.7",
     "msgpack>=1.0",
     "pyyaml>=6.0",
+    # Windows ships no IANA database, so zoneinfo.TZPATH is empty and every
+    # ZoneInfo lookup depends on this. It arrives transitively today, and if
+    # that edge moves the failure reads as "not a known IANA timezone" against
+    # a perfectly correct zone name.
+    "tzdata>=2024.1; platform_system == 'Windows'",
 ]
 
 [project.optional-dependencies]

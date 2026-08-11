@@ -19,6 +19,10 @@ from booksmart.core import (
 )
 from booksmart.core.database import Base
 
+# Same reason as the two above. Without it autogenerate sees three tables in the
+# database that are absent from the metadata and writes DROP TABLE for them.
+from booksmart.journal import models as journal_models  # noqa: F401,E402
+
 target_metadata = Base.metadata
 
 config = context.config
