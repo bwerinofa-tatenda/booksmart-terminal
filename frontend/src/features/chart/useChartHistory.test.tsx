@@ -351,7 +351,7 @@ describe('useChartHistory — saturated seed pages only on an explicit older-his
   });
 });
 
-describe('useChartHistory — the control-bar pan buttons page history (U1)', () => {
+describe('useChartHistory: the control-bar pan buttons page history (U1)', () => {
   it('a saturated seed pages once on a `<` press past the left edge, and never on `>`', async () => {
     const { ds, initialCall, scrollBackCalls } = makeDataSource();
     const controller = makeController();

@@ -497,7 +497,7 @@ describe('ChartController — toolbar zoom (P4)', () => {
   });
 });
 
-describe('ChartController — control-bar pan (U1)', () => {
+describe('ChartController: control-bar pan (U1)', () => {
   it('panBy(-1) walks the window older by the wheel step, without zooming', () => {
     const { controller } = makeController();
     controller.replaceMinuteHistory(minuteBars(T0, 600)); // 120 5M bars

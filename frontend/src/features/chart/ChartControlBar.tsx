@@ -1,5 +1,5 @@
 /**
- * Chart control bar (U1) — one bar at the bottom of the chart reading left to
+ * Chart control bar (U1). One bar at the bottom of the chart reading left to
  * right `-  +  <  >  ↻`: zoom out, zoom in, older, newer, return to live. The
  * zoom pair moved down here from the top toolbar in the same change, so every
  * control that moves the viewport sits in one place.

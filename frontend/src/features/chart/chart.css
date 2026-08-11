@@ -167,12 +167,21 @@
 }
 /* U1 control bar. R2 keeps it ALWAYS visible, so it supersedes the floating live
    chip the mockup drew, and only the live button inside it changes state. It sits
-   over the canvas rather than under it so the plot geometry is unchanged. */
+   over the canvas rather than under it so the plot geometry is unchanged.
+
+   `bottom` is 36px because that is where the live button it replaces sat, and that
+   value is load-bearing rather than inherited taste: the engine reserves the bottom
+   `PAD_B = 26` px of the canvas for the time axis (`ChartEngine.ts:48`), drawing the
+   axis line at `H - 26` and the time stamps on a baseline of `H - 8`. This bar is
+   22px tall over an opaque `--bg2`, so at `bottom: 10px` it covered the axis line
+   and clipped the centre stamps. 36px clears the band with 10px to spare, at the
+   cost of a permanent 22px strip over the plot, which R2 makes unavoidable wherever
+   the bar goes. `headless-uiscale.mjs` measures the clearance in a real browser. */
 #chartctl {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  bottom: 10px;
+  bottom: 36px;
   z-index: 20;
   display: inline-flex;
   align-items: center;

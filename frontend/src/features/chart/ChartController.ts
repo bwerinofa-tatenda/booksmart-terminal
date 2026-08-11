@@ -408,7 +408,7 @@ export class ChartController {
    * changing the zoom. `dir -1` = older/left (`<`), `1` = newer/right (`>`).
    *
    * The step is the wheel's own, `panView` at `PAN_FRACTION` of the visible count,
-   * reused rather than restated so the buttons and the wheel cannot drift apart —
+   * reused rather than restated so the buttons and the wheel cannot drift apart;
    * the same reason `zoomBy` above reuses `ZOOM_FACTOR`. No engine method is added:
    * `setView` already emits the visible-range change that drives ordinary paging,
    * which is the seam `zoomBy` uses too.
