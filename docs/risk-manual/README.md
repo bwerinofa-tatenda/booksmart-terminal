@@ -74,7 +74,8 @@ Part A's fractions into real percentages, real dollars and real lot sizes. Part 
 that changes most often, because firms change their terms and you'll add firms. When that happens,
 Part A doesn't move.
 
-Part C is reference. The glossary, the claims register and the findings.
+Part C is reference. The glossary, the claims register, the findings, and a short page on the
+epigraphs.
 
 One warning here has already caught an experienced reader. Every fraction in Part A is a fraction of
 a limit and **none of them is ever a position size**. Two fifths of the daily loss limit is a
@@ -315,6 +316,7 @@ about 215 losing trades on the S&P index, 751 on gold and 219 on the Nasdaq inde
 | [`findings/`](findings/) | The measurement documents behind the chapters: adverse excursion, the barriers arithmetic, the sizing rule, the concurrency pricing and the early-exit study |
 | [`findings/harness/`](findings/harness/) | The queries and the models that produced them, with their input files, so that every figure can be run again |
 | [`sources/`](sources/) | Outside material, and how far each of it can be trusted |
+| [`epigraph-notes.md`](epigraph-notes.md) | Optional. Why each chapter opens on the quotation it does, a short paragraph each, written so that it gives nothing away |
 | [`PLAN-v2.md`](PLAN-v2.md) | Why the manual is shaped this way, and the decision log behind the rule |
 | [`PLAN-v3.md`](PLAN-v3.md) | The voice this version is written in, and the plan switch behind Part B |
 
@@ -331,7 +333,8 @@ The method is complete. The firm's numbers are not confirmed. Read that sentence
 of everything below.
 
 Part A is written and reviewed, chapters 0 to 15. Part B carries three chapters and one of them is
-firm-specific. Part C is the glossary, the drill sheet, the claims register and the findings.
+firm-specific. Part C is the glossary, the drill sheet, the claims register, the findings and the
+notes on the epigraphs.
 Version 1 of this manual is archived rather than deleted, and its chapter numbers do not match
 these.
 

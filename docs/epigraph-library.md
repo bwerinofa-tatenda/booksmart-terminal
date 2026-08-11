@@ -443,26 +443,31 @@ Tom Hougaard, *Best Loser Wins: Why Normal Thinking Never Wins the Trading Game*
 Chapters 2, 7 and 10 keep the epigraphs they already carried; the operator ruled those three
 acceptable and they are not from this library. Chapter 0 and the front page are deliberately bare.
 
-| chapter | quote | source as printed |
-|---|---|---|
-| 1. The words this manual uses | I-31 Knight | *Risk, Uncertainty and Profit* (1921) |
-| 2. The two barriers | kept | Taleb, *Fooled by Randomness*, 2nd edition (2004) |
-| 3. One unit, every vehicle | I-8 Meadows | *Thinking in Systems* (2008) |
-| 4. The stop is a measurement | I-13 Silver | *The Signal and the Noise* (2012) |
-| 5. What the account actually watches | I-30 Taleb | *Antifragile* (2012) |
-| 6. The size of one position | I-29 Marks | *The Most Important Thing* (2011) |
-| 7. The size of one day | kept | Taleb, *The Black Swan* (2007) |
-| 8. Two positions at once | I-23 Grove | *High Output Management* (1983) |
-| 9. Getting out before the stop | I-1 Bernstein | *Against the Gods* (1996) |
-| 10. Losing runs and what is normal | kept | Mark Douglas, *The Disciplined Trader* (1990) |
-| 11. The risk ramp | I-48 Deming | *Out of the Crisis* (1986) |
-| 12. The three stages of an account | I-39 Rosenzweig | *The Halo Effect* (2007) |
-| 13. Emotional risk | I-5 Feynman | *Surely You're Joking, Mr. Feynman!* (1985) |
-| 14. Operational risk | I-12 Mauboussin | *The Success Equation* (2012) |
-| 15. The desk protocol | I-16 Gawande | *The Checklist Manifesto* (2009) |
-| B1. The vehicles you trade | I-37 Goldratt | *The Goal* (1984) |
-| B2. How to read a firm's rule sheet | I-2 Tetlock and Gardner | *Superforecasting* (2015) |
-| B3. Alpha Capital Pro 6% | I-6 Popper | *Conjectures and Refutations* (1963) |
+The *why* column is editorial. It names the chapter's finding where that is the reason for the
+choice, so it is not safe to show a reader who has not read the chapter yet. The reader-facing
+version of the same eighteen reasons, rewritten to point forward without giving anything away, is
+`risk-manual/epigraph-notes.md`.
+
+| chapter | quote | source as printed | why |
+|---|---|---|---|
+| 1. The words this manual uses | I-31 Knight | *Risk, Uncertainty and Profit* (1921) | The chapter's whole method is holding apart words that ordinary speech merges, and §1.6 lists the ones it refuses to use loosely. Knight is the canonical instance of that operation, and his warning that the separation is unnatural is why §1.6 has to exist at all |
+| 2. The two barriers | kept | Taleb, *Fooled by Randomness*, 2nd edition (2004) | Kept by ruling. It states the principle the chapter's ranking of the two lines rests on: how often a rule holds does not settle whether the account survives the once it does not |
+| 3. One unit, every vehicle | I-8 Meadows | *Thinking in Systems* (2008) | Part A measured exchange futures inside their own hours and the reader is trading a contract for difference. §3.2 argues the transfer and §3.3 lists the four things that do not make it. Meadows is the instruction to expect a list like that |
+| 4. The stop is a measurement | I-13 Silver | *The Signal and the Noise* (2012) | §4.3 gives the floor a band and §4.8 tells the reader to use the wider end when the arithmetic is close. Silver names the exact failure that rule guards against: a measured figure read as exact and then sized against |
+| 5. What the account actually watches | I-30 Taleb | *Antifragile* (2012) | §5.3 measures how far past the stop trades travel and §5.4 shows the account closing on a trade that won. That is a fragility finding, not a forecasting one, and Taleb draws precisely that line |
+| 6. The size of one position | I-29 Marks | *The Most Important Thing* (2011) | Three clauses, each a ceiling, smallest wins, and the whole thing shrinks as the account loses. Marks states that design in one sentence before §6.1 opens the arithmetic. Munger's "consistently not stupid" was the runner-up and lost on precision |
+| 7. The size of one day | kept | Taleb, *The Black Swan* (2007) | Kept by ruling. §7.3 is where correct arithmetic stops being usable, and an average depth is exactly the kind of true number the river is about |
+| 8. Two positions at once | I-23 Grove | *High Output Management* (1983) | §8.1's trap is the rule answering in money as though the second position were free; §8.2 prices it as what the first no longer has. Grove's finite resource is the same shape. Surowiecki on independence fitted §8.4 and §8.5 closely but is about collective decisions, not about one trader's exposure |
+| 9. Getting out before the stop | I-1 Bernstein | *Against the Gods* (1996) | Irreversible, under incomplete information, and decided while the clock runs. §9.4 answers in three bands and §9.3 concludes that expectancy does not decide it, which is a decision made without the information you would want |
+| 10. Losing runs and what is normal | kept | Mark Douglas, *The Disciplined Trader* (1990) | Kept by ruling, and the only epigraph the chapter argues with in its own first paragraph: Douglas names where traders quit, the chapter measures where losing stops being ordinary |
+| 11. The risk ramp | I-48 Deming | *Out of the Crisis* (1986) | The ramp is continuous rather than a staircase because a threshold hands the reader a moment to argue with the rule, in a drawdown. That is Deming's distinction between building quality into a process and inspecting for it afterwards, and §11.6 prices the difference |
+| 12. The three stages of an account | I-39 Rosenzweig | *The Halo Effect* (2007) | §12.2 gives base rates and then forbids adjusting them for yourself. Rosenzweig makes the self-exemption the fool, which is the one form of the instruction that survives being read once |
+| 13. Emotional risk | I-5 Feynman | *Surely You're Joking, Mr. Feynman!* (1985) | The only chapter with nothing measured in it and the only one whose subject is the reader. Its answer is to settle decisions away from the moment that governs them, and Feynman gives the reason in one line. Printed with a comma for the published dash; see the punctuation notes below |
+| 14. Operational risk | I-12 Mauboussin | *The Success Equation* (2012) | §14.2 says outright that nobody measured overnight risk. Every risk in the chapter reaches the same equity a trading loss reaches, and almost none was measured, so the honest posture is the one Mauboussin states |
+| 15. The desk protocol | I-16 Gawande | *The Checklist Manifesto* (2009) | §15.1 argues for writing the protocol down. "Even the experienced" is the load-bearing half of the quotation, because it is the half this manual's reader assumes is about somebody else |
+| B1. The vehicles you trade | I-37 Goldratt | *The Goal* (1984) | §B1.5 is the minimum-size wall in real money and §B1.6 the balance at which each contract opens up. One constraint decides what the account can do and improving anything else changes nothing, which is Goldratt's plant exactly |
+| B2. How to read a firm's rule sheet | I-2 Tetlock and Gardner | *Superforecasting* (2015) | §B2.1's nine questions plus §B2.4 on sources that disagree. "Treasures to be guarded" is what a plan becomes once it has been chosen and paid for, which is the posture the chapter is written against |
+| B3. Alpha Capital Pro 6% | I-6 Popper | *Conjectures and Refutations* (1963) | §B3.8 is a list of tests with a column for how to close each one. Each is an attempt to find out that a term the arithmetic assumed is not what it was assumed to be, which is Popper's definition of a genuine test |
 
 Nothing from section II has been placed yet. That section is the pool for the trader manual.
 
