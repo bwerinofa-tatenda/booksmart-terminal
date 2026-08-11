@@ -87,7 +87,12 @@ try {
   const measure = () =>
     page.evaluate(() => {
       const rows = [];
-      document.querySelectorAll('.seg').forEach((seg, gi) => {
+      // `.seg[role="group"]`, NOT `.seg`. The class is used for two unrelated things:
+      // `Seg.tsx` and the two hand-rolled controls all set `role="group"`, while
+      // `UoaBiasSplit.tsx` puts `className="seg bull|bear|neut"` on three proportion-bar
+      // spans that are not controls at all. A bare `.seg` selector picks those up on the
+      // options page and reports them as segmented controls of the wrong height.
+      document.querySelectorAll('.seg[role="group"]').forEach((seg, gi) => {
         const group = seg.getAttribute('aria-label') ?? `group-${gi}`;
         seg.querySelectorAll('button').forEach((btn, bi) => {
           const b = btn.getBoundingClientRect();
@@ -122,7 +127,7 @@ try {
           dy: null,
         });
       });
-      const bar = document.querySelector('.seg')?.parentElement;
+      const bar = document.querySelector('.seg[role="group"]')?.parentElement;
       if (bar != null) {
         const r = bar.getBoundingClientRect();
         rows.push({
@@ -146,9 +151,10 @@ try {
       if (enabled) {
         const s = document.createElement('style');
         s.id = 'u2-control';
-        // The pre-U2 computed value: `.seg button` declares no `display`, and a flex item's
-        // UA `inline-block` blockifies to `block`.
-        s.textContent = '.seg button{display:block}';
+        // The pre-U2 computed value: `.seg button` declared no `display`, and a flex item's
+        // UA `inline-block` blockifies to `block`. `content:none` removes the strut too, so
+        // this is the state BOTH U2 commits together changed, not just the first.
+        s.textContent = '.seg button{display:block}.seg button::before{content:none}';
         document.head.appendChild(s);
       }
     }, on);
@@ -257,6 +263,150 @@ try {
   check(
     `the control render DOES show the offset (worst |dy| = ${worstControl.toFixed(2)}px > ${DEFECT_PX}px), so assertion 1 is not vacuous`,
     worstControl > DEFECT_PX,
+  );
+
+  // 5. COVERAGE. Everything above measures ONE page. `.seg` is a P0 shared component and the
+  // U2 change altered the height of every button carrying it, so measuring /gc/chart and
+  // shipping to the whole application is a coverage claim nothing checked. This pass renders
+  // BOTH states on every other surface that mounts a segmented control.
+  //
+  // What it does NOT assert is that every `.seg` button in the app is one height. An earlier
+  // version did, and it was a false invariant that this file invented: the app deliberately
+  // has two tiers, measured at 10px/2px padding on the chart and 10.5px/3px elsewhere, which
+  // are exactly the two the mockup declares (`.tf button` and `.seg button`). The chart
+  // toolbar opts into the compact one by carrying BOTH classes on one element
+  // (`ChartToolbar.tsx:94`, `ChartDrawTools.tsx:52`: `className="seg tf"`).
+  //
+  // Worth knowing, and NOT this probe's business to fix: those two rules have identical
+  // (0,1,1) specificity, so nothing but stylesheet import order decides which one wins. It
+  // is `.tf` today. Flip the import order and every chart toolbar button silently grows.
+  // That fragility predates U2 and is recorded rather than patched here.
+  //
+  // So the claim this pass defends is blast radius, not uniformity: whatever the tiers are,
+  // U2 must not have MOVED a surface it was not aimed at. Control and actual are rendered on
+  // each surface in turn, so every surface answers that for itself.
+  const SURFACES = [
+    { name: 'settings', path: '/gc/settings' },
+    { name: 'flow', path: '/gc/flow' },
+    { name: 'orderflow', path: '/gc/orderflow' },
+    { name: 'structure', path: '/gc/structure' },
+    { name: 'options', path: '/gc/options' },
+    { name: 'flow/delta', path: '/gc/flow/delta' },
+    { name: 'kitchen-sink', path: '/dev/kitchen-sink' },
+    // The overlay popover is not reachable by URL; it is mounted by the chart toolbar's
+    // OVERLAYS chip and holds six segmented controls, more than any page but Settings.
+    {
+      name: 'chart/overlay-popover',
+      path: '/gc/chart',
+      open: async (p) => {
+        // By its text, not by `[aria-haspopup="dialog"]`: the TopBar settings button carries
+        // that attribute too, so the bare selector opens the wrong popover and then times out
+        // waiting for a control that was never mounted.
+        await p.click('button.chip:has-text("OVERLAYS")');
+        await p.waitForSelector('.seg[aria-label="Chart text size"]', { timeout: 10_000 });
+      },
+    },
+  ];
+
+  const coverRows = () =>
+    page.evaluate(() => {
+      const out = [];
+      document.querySelectorAll('.seg[role="group"]').forEach((seg, gi) => {
+        const group = seg.getAttribute('aria-label') ?? `group-${gi}`;
+        const g = seg.getBoundingClientRect();
+        out.push({ kind: 'group', key: group, h: g.height, dy: null });
+        seg.querySelectorAll('button').forEach((btn, bi) => {
+          const b = btn.getBoundingClientRect();
+          const svg = btn.querySelector('svg');
+          out.push({
+            kind: svg === null ? 'text' : 'icon',
+            key: `${group}#${bi}`,
+            h: b.height,
+            dy:
+              svg === null
+                ? null
+                : (svg.getBoundingClientRect().top + svg.getBoundingClientRect().bottom) / 2 -
+                  (b.top + b.bottom) / 2,
+          });
+        });
+      });
+      return out;
+    });
+
+  const coverage = [];
+  for (const s of SURFACES) {
+    await page.goto(`${base}${s.path}`, { waitUntil: 'networkidle' });
+    if (s.open !== undefined) await s.open(page);
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(300);
+    // Both renders on every surface, not just the shipped one. Uniformity alone cannot say
+    // whether a surface that disagrees was MOVED by U2 or already disagreed, and those are
+    // different findings with different owners.
+    await setControl(true);
+    const before = await coverRows();
+    await setControl(false);
+    const rowsHere = await coverRows();
+    coverage.push({ ...s, rows: rowsHere, before });
+  }
+
+  console.log('\n  COVERAGE (surfaces the original pass never rendered):');
+  const emptySurfaces = [];
+  const offIconSurfaces = [];
+  const movedSurfaces = [];
+  for (const c of coverage) {
+    const btns = c.rows.filter((r) => r.kind !== 'group');
+    const grps = c.rows.filter((r) => r.kind === 'group');
+    const bh = [...new Set(btns.map((r) => r.h.toFixed(2)))];
+    const gh = [...new Set(grps.map((r) => r.h.toFixed(2)))];
+    const nIcon = btns.filter((r) => r.kind === 'icon').length;
+    const worstIcon = btns.reduce((m, r) => (r.dy === null ? m : Math.max(m, Math.abs(r.dy))), 0);
+    if (grps.length === 0) emptySurfaces.push(c.name);
+    if (worstIcon > CENTRED_PX) offIconSurfaces.push(`${c.name}=${worstIcon.toFixed(2)}`);
+    // Per element, keyed, so "moved" names the control rather than the page.
+    const beforeH = new Map(c.before.map((r) => [`${r.kind}:${r.key}`, r.h]));
+    const moved = c.rows.filter((r) => {
+      const b = beforeH.get(`${r.kind}:${r.key}`);
+      return b === undefined || Math.abs(b - r.h) > MOVED_PX;
+    });
+    if (moved.length > 0) movedSurfaces.push({ name: c.name, moved });
+    const bhBefore = [...new Set(c.before.filter((r) => r.kind !== 'group').map((r) => r.h.toFixed(2)))];
+    console.log(
+      `    ${c.name.padEnd(22)} ${String(grps.length).padStart(2)} groups ${String(btns.length).padStart(3)} buttons` +
+        ` (${nIcon} icon)   btn h ${(bhBefore.join(',') || '-').padStart(13)} -> ${bh.join(',') || '-'}` +
+        `  grp h=${gh.join(',') || '-'}  worst icon dy=${worstIcon.toFixed(2)}`,
+    );
+  }
+
+  // Anti-tautology for the coverage pass: a surface that rendered no control asserts nothing,
+  // and "every height agrees" over an empty set passes while measuring nothing at all.
+  check(
+    'every coverage surface actually mounted a segmented control' +
+      (emptySurfaces.length > 0 ? `, empty: ${emptySurfaces.join(', ')}` : ''),
+    emptySurfaces.length === 0,
+  );
+  // The blast-radius claim. Every non-chart surface must render identically with and without
+  // the pre-U2 style, or U2 reached somewhere it was not aimed.
+  const offChart = movedSurfaces.filter((m) => !m.name.startsWith('chart/'));
+  check(
+    'no surface outside the chart moved between the pre-U2 control and the shipped render' +
+      (offChart.length > 0
+        ? `, moved: ${offChart.map((m) => `${m.name} (${m.moved.map((r) => r.key).join(', ')})`).join('; ')}`
+        : ''),
+    offChart.length === 0,
+  );
+  // ...and the arm that stops the line above passing for the wrong reason. If `setControl`
+  // silently stopped applying on these later page loads, every surface would compare equal to
+  // itself and the assertion would be green while measuring nothing. The overlay popover
+  // mounts the chart toolbar, so it MUST move.
+  check(
+    'the chart-bearing surface DID move, so the control is still being applied after navigation' +
+      (movedSurfaces.length > 0 ? ` (moved: ${movedSurfaces.map((m) => m.name).join(', ')})` : ''),
+    movedSurfaces.some((m) => m.name.startsWith('chart/')),
+  );
+  check(
+    `every icon .seg button on every surface is centred (|dy| <= ${CENTRED_PX}px)` +
+      (offIconSurfaces.length > 0 ? `, off: ${offIconSurfaces.join(', ')}` : ''),
+    offIconSurfaces.length === 0,
   );
 } catch (e) {
   failures.push(`[fatal] ${e instanceof Error ? e.message : String(e)}`);
