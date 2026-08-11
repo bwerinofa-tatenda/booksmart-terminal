@@ -338,6 +338,8 @@ something known only at the close. A condition you can only check in hindsight i
 
 **Named but not built on, at `chapters/04`'s closing block, from 2026-08-11.** Phase 4 ran into it exactly as the staleness audit predicted (sources/staleness-audit-2026-08-11.md §3) and the confirmation still has not been given. The chapter states both halves of the distinction and states that it decides an action, then declines to use it. **That is the right handling for an unconfirmed claim that would change what a reader does**, and it is reversible in one edit once the answer arrives: if the distinction holds it belongs in chapter 6 beside the sweep and the failed breakout, not in the week chapter.
 
+**Ruled into `chapters/06` §6.3 on 2026-08-11, and the ruling is not the confirmation this row asked for.** The question put to the operator was whether the distinction matches his own reading of the tape. The answer given was to accept the recommendation, which settles placement and leaves provenance exactly where it was, so **the class stays ASSERTED and the provenance stays MODEL**. §6.3 now carries the slow case as a third outcome sitting between a sweep and a break, with the fifteen to thirty minute boundary printed as the discriminator and the failed breakout in §6.9 named as what it becomes if one side does give way. Chapter 6's closing block flags it as **weaker than the convention around it**, on the grounds that the rest of 6.2 through 6.12 is long-standing desk practice and this one distinction is not. **The `chapters/04` entry is withdrawn** and replaced by a pointer, because the claim is about how a level resolves rather than about the week; the week chapter's source is only where it was found. Testable at medium cost still, and a measurement would retire the ruling rather than support it.
+
 ### C-020
 **Claim:** Support and resistance become self-fulfilling because traders remember prior reactions; reversal candlestick patterns at those levels signal likely direction change.
 **Kind:** claim
@@ -418,7 +420,7 @@ It is still **not** a licence to size up on HIGH, and the chapter now says so ex
 **Kind:** claim
 **Class:** ASSERTED
 **Provenance:** MODEL (house doctrine, independently repeated)
-**Source:** docs/specialists/_index.md:56, docs/specialists/_cross_indicator_matrix.md:9, docs/signal_model_quality_report.md:31, docs/signal-pipeline-design-council-2026-06-30.md
+**Source:** docs/specialists/_index.md:56, docs/specialists/_cross_indicator_matrix.md:9, docs/archive/signal_model_quality_report.md:31, docs/archive/signal-pipeline-design-council-2026-06-30.md
 **Testable:** YES. But **not by correlating three series.** See the correction below.
 **Cost:** LOW
 **Notes:** Stated independently in four documents and called "the single most dangerous error." Unusually well-reasoned for an ASSERTED claim. High priority precisely because the manual's whole confluence framework depends on which indicators are independent.
@@ -476,7 +478,7 @@ Two consequences, both material:
 **Kind:** claim
 **Class:** ASSERTED
 **Provenance:** MODEL (house doctrine)
-**Source:** docs/specialists/absorption.md:90, docs/liquidity-heatmap-implementation-plan.md:287
+**Source:** docs/specialists/absorption.md:90, docs/archive/liquidity-heatmap-implementation-plan.md:287
 **Testable:** YES
 **Cost:** MED
 **Notes:** The most operationally specific confirmation rule in the house doctrine, and it maps onto a live surface. Note `absorption-fix-sprint-plan.md:30` adds the necessary discriminator: volume that blows through a level is momentum, not absorption.

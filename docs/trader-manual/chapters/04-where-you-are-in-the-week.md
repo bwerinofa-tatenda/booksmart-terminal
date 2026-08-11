@@ -349,10 +349,7 @@ contradiction of it are confounded by the same thing, so neither is printed.
 
 *Killed by measurement, and recorded here because of where it came from:* the session shares in 4.9.
 
-*Still open, and named here rather than used:* the source material distinguishes a liquidity grab,
-which is quick and aggressive and reverses sharply within half an hour, from a failed auction, which
-develops over hours with genuine two-sided trade before one side gives way. One of those is something
-to fade and the other is a reason to stand aside, so the distinction decides an action. It is
-untested here and not yet confirmed as matching our own reading of the tape, so this chapter names it
-and builds nothing on it. If it survives that confirmation it belongs in chapter 6, beside the sweep
-and the failed breakout, rather than here.
+*Found in this chapter's source material and placed elsewhere:* the difference between a level swept
+quickly and a level that takes hours to resolve. That is about how a level gives way rather than
+about the week, so it now sits in chapter 6.3 beside the sweep, with its own note there on how
+little supports it.
