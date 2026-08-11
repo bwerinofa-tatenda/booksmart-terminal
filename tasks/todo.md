@@ -1110,9 +1110,41 @@ exactly the pre-strut state). Both new assertions fail and report the old number
 (`heights seen: 18.50, 16.00` and `22.50, 20.00`); the other seven stay green. That is the result to
 want: the seven pin centring, the two pin height uniformity, and neither set covers for the other.
 Reverted, re-run green.
+**Coverage, added on the second pass.** The nine assertions above all measured ONE page, and `.seg` is
+a P0 shared component, so shipping to the whole application was a coverage claim nothing checked. The
+probe now renders both states on eight further surfaces. Two findings came out of it:
+- ⚠️ **A uniformity assertion written here was FALSE and the app was right.** It asserted that every
+  `.seg` button in the application is one height. It is not, by design: 10px font with 2px padding on
+  the chart toolbar, 10.5px with 3px elsewhere, which are exactly the two tiers the mockup declares as
+  `.tf button` and `.seg button`. The chart toolbar opts into the compact one by carrying **both**
+  classes on one element (`ChartToolbar.tsx:94`, `ChartDrawTools.tsx:52`, `className="seg tf"`).
+  Replaced by the claim U2 actually has to defend and which was being printed but never asserted: **no
+  surface outside the chart renders differently** between the pre-U2 control and the shipped style.
+  Seven off-chart surfaces read `21.22 -> 21.22`.
+- 📌 **Pre-existing, recorded not fixed.** Those two rules have identical (0,1,1) specificity, so
+  nothing but stylesheet import order decides the winner. `.tf` wins today. Flip the import order and
+  every chart toolbar button silently changes size.
+**The horizontal axis was unpinned and is now pinned.** `Seg.css:8` centres on both axes; only the
+vertical one was asserted. Deleting `justify-content:center` from the shipped file pushes **41 labels**
+left, by up to **96.55px** on Settings, and nothing failed. It had been recorded as unpinnable on the
+strength of a mutation whose output was byte-identical, which was wrong twice: the probe printed only
+`dy`, so identical output said nothing about horizontal position, and the mutation was read on the
+chart toolbar, where every button has 0.00px of free space because those groups are content-sized. The
+effect only exists in a **stretched** group, where `flex:1` gives short labels 10 to 60px to be centred
+within. The new assertion measures the label's ink box with a Range, because `flex:1` stretches the
+button and its own rect can never show whether the label inside it is centred.
+**It needs its own control arm and cannot use the pre-U2 one.** Under the control's `display:block` the
+UA's `text-align:center` still centres the label, so both arms read 0.00 and the comparison is blind.
+The arm forces `justify-content:flex-start` instead and requires the labels to slide: 7 do, by up to
+29.89px.
+**Mutation, at the source and not only in the page.** Deleting `justify-content:center` from `Seg.css`
+fails both new assertions and names all 41 labels. Removing the strut entirely does **not** work as a
+mutation for the blast-radius check, and that is informative: the strut is load-bearing only for icon
+buttons, so every text-only surface is unmoved by its absence. Sizing the strut (`line-height:2`)
+fires it on all seven off-chart surfaces. All reverted, re-run green.
 **Review:** `opus-phase-reviewer`. **Deploy:** frontend build.
 **Gate.** `122 files, 1293 passed`; eslint unchanged at its 16 pre-existing errors; `headless:u2`
-green on all nine assertions.
+green on all **fifteen** assertions. Commits `3661637`, `d6e96d3` (first pass), `a7048db`, `9edd1df`.
 
 #### U3. The strip LIVE dot · S plus one browser confirmation
 
@@ -1120,29 +1152,46 @@ green on all nine assertions.
 18 % bull; the strip's `.live .dot` (`SummaryStrip.css:4`) is 6px with no ring and a 2 s pulse gated on
 `prefers-reduced-motion`. So "look the same" means 7px plus the ring, and R3 keeps the pulse on top.
 
-- [x] ⚠️ **The centring cause was a HYPOTHESIS. Measured, and it is REFUTED. No centring change
-      ships.** `npm run headless:u3` puts the dot **0.375px** from its label's optical centre, on all
-      five routes. That is sub-pixel and cannot be what the operator saw. The reason is a coincidence
-      of this font's metrics: ascent 10, descent 3, cap ink 7, so `(10-3)/2 = 3.5 = 7/2` and the line
-      box centre and the cap-height centre are **the same pixel**. The hypothesis assumed those two
-      differ by the descender space; here they do not differ at all. The spec's own instruction was
-      "confirm it first, or the fix is a nudge chosen by eye against an unknown cause", so the
-      confirmation returning zero means the correct action is to add nothing. A `top:-1px` would have
-      moved a centred dot **off** centre while looking like a fix.
+- [x] ⚠️ **This was first closed as REFUTED, with no centring change. That ruling was WRONG and the
+      operator overturned it: "also yes its still sitting slightly lower".** The measurement was
+      never the problem. `npm run headless:u3` put the dot **0.375px** from its label's optical
+      centre on all five routes, and that number was correct both times. What was wrong was calling
+      0.375px sub-pixel and therefore invisible. It is not invisible: rasterised onto the device
+      grid it becomes a whole-pixel asymmetry, a 1px gap above the cap band and none below, which is
+      exactly what was on screen.
+      **A tolerance looser than the defect makes an assertion green by construction.** `CENTRED_PX`
+      was 0.5 against a real 0.375, so the probe reported "centred" while the defect was in front of
+      the operator. That is a distinct failure from a wrong measurement and it is the transferable
+      lesson here.
+      **Cause, re-derived and this time confirmed by fixing it.** `.live` is a flex row with
+      `align-items:center`. The `.low` note spans are real elements and get a full **13.766px** line
+      box; the bare `LIVE` text node is not an element, so it becomes an anonymous flex item sized
+      to the font's **13.0px** glyph box. The taller item sets the flex line, so the dot centres on
+      the line while the caps sit 0.383px above it.
+      **Candidates were tested in the page before any source was edited, and one was refuted.**
+      Wrapping the label in a `<span>` did **not** work (still 0.375px), because the `.low` spans set
+      the line height regardless of the label. What ships is `margin-bottom:0.775px`, the exact
+      leading (13.775 - 13.0); a centred flex item rises by half its bottom margin, giving the
+      0.375px wanted. Measured **0.000 on all five routes** with the strip height unchanged.
       The probe derives the baseline two independent ways and fails if they disagree: canvas font
       metrics, and a DOM strut at `vertical-align:baseline` in an off-screen replica. They agree to
       0.000px. The strut cannot be used on the real element, because `.live` is a flex container and
       an inline-block child there becomes a flex item instead of joining the label's line box.
-- [x] Adopted 7px plus the ring, pulse kept. Both were confirmed red first: 6px and `shadow=none` on
-      all five routes, now byte-identical to the TopBar's computed
+- [x] The ring was adopted and the pulse kept. Both were confirmed red first: 6px and `shadow=none`
+      on all five routes, now byte-identical to the TopBar's computed
       `color(srgb 0.207843 0.635294 0.423529 / 0.18) 0px 0px 0px 3px`.
       **The interaction was decided on screen** (`.artifacts/u3-strip-flow.png`): the ring pulses with
       the dot, and at 18 % alpha going to ~6 % it reads as a soft breath, not as heavy. Keeping the
       pulse on the whole element is the simplest reading of R3, so it ships. `.down` already sets
       `animation:none`, so the red state never pulsed and still does not.
-      Second-order and worth naming: going 6px → 7px makes the dot span exactly baseline-7 to
-      baseline, which **is** the cap band. So the size request delivers the strongest available
-      reading of the alignment request on its own, without a nudge.
+- [x] ⚠️ **The size went to 7px and then back to 6px on the operator's instruction** ("make it
+      slightly smaller, if its 7px make it 6"). The dot is now deliberately one pixel SMALLER than
+      the TopBar's 7px, so "look the same as the one on the top" is carried by the shared ring token
+      alone. The probe asserts both halves, including the divergence, so neither can drift back
+      silently. 6px also agrees with the mockup, which never had 7px.
+      This retires a second-order claim made when 7px shipped: that going 6px → 7px made the dot
+      span exactly baseline-7 to baseline and so delivered the alignment request on its own without
+      a nudge. At 6px that is no longer true, and it was never the reason the dot read low.
 - [x] Consistency note held: `.live .dot.down` already carried the ring, `.idle` still sets
       `box-shadow:none`. All three states now differ only in colour, which is the more consistent
       result.
@@ -1152,17 +1201,24 @@ fifth (`IntelPage.tsx:77`), and the route is `orderflow`, not `tape`. Not a code
 is one stylesheet all five share, but the probe asserts on all five so the count is now measured rather
 than asserted from memory.
 
-**Success criterion (check).** ✅ The strip dot matches the TopBar at 7px with the ring on all five
-pages that render `SummaryStrip`, and no centring change ships **because the confirmation refuted the
-cause** rather than because it was skipped.
+**Success criterion (check).** ✅ On all five pages that render `SummaryStrip`, the dot carries the
+TopBar's ring token, is 6px on the operator's instruction, and sits on its label's optical centre at
+**0.000px**.
 **Red before green:** the spec called this exempt as colour and layout; the probe was still written and
 run first, and went red on the two real assertions.
-**Mutation.** Removing only `box-shadow` (keeping 7px) kills exactly the ring assertion and leaves the
-size one green, so the two are not redundant. The pre-fix run is the both-fail arm: reverting the whole
-rule to 6px with no ring fails both. Reverted, re-run green.
+**Mutation.** Removing only `box-shadow` kills exactly the ring assertion and leaves the size one
+green, so the two are not redundant. Re-run after the rebuild below, moving the ring alpha 18 % → 31 %
+failed **exactly one** assertion and printed both computed values, which is what the old
+`shadow !== none` form could never have done. Reverted, re-run green.
+**Three ways this probe was green by construction, all closed on the second pass.**
+1. `CENTRED_PX` 0.5 against a 0.375px defect. Now 0.1.
+2. The centring assertion had **no failing mode** and passed on the pre-fix code. A control arm now
+   strips the margin back off in-page and requires the offset to reappear.
+3. The ring assertion tested `!== none`, so a 30px red ring would have passed a check named after the
+   TopBar. It now compares against the TopBar's own computed value.
 **Review:** `opus-phase-reviewer`. **Deploy:** frontend build.
-**Gate.** `122 files, 1293 passed`; eslint back at its 16 pre-existing errors after removing an unused
-`/* global */` entry that had taken it to 17; `headless:u3` green on all five assertions.
+**Gate.** `122 files, 1293 passed`; eslint at its 16 pre-existing errors; `headless:u3` green on all
+**seven** assertions. Commits `bef0871` (first pass) and `824819c` (the correction).
 
 #### U5. Decision-source field on the signal card · S or M, not knowable until step 1
 
