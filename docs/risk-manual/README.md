@@ -142,7 +142,7 @@ rule.
 
 Now the warning that goes with the table, and it is the most expensive mistake this front page could
 cause. Those figures are for a distance of two. **In drawdown they're far too large for you.** Below
-a distance of two the floor clause caps every trade of the day: your opener is your distance divided
+a distance of 1.84 the floor clause caps every trade of the day: your opener is your distance divided
 by five and each position after it is four fifths of the one before. At a distance of half a daily
 limit the rule permits 0.100, then 0.080, then 0.064. **A reader in drawdown who takes 0.320 for
 their second trade is taking many times what the rule permits them.** Section 6.4 of chapter 6 has

@@ -152,9 +152,12 @@ $750.
 | $24,250 | $727.50 | 1.031 | $150.00 | $120.00 | $96.00 | $366.00 |
 | $23,875 | $716.25 | 0.524 | $75.00 | $60.00 | $48.00 | $183.00 |
 
-Below a fresh account, all three trades are set by the floor clause and not by the daily limit at
-all. That is why the bottom three rows are exact round numbers: one fifth of the distance to the
-floor has no daily limit in it. The clause that binds changes as you fall, which is chapter 6's
+From a balance of about $24,873 downward, all three trades are set by the floor clause and not by
+the daily limit at all. That is why the bottom three rows are exact round numbers: one fifth of the
+distance to the floor has no daily limit in it. That balance is chapter 6 section 6.4's third
+landmark, a distance of 1.84, written in this plan's dollars. It sits only $127 below a fresh
+account, and in the $127 above it the third trade of a losing day is still the 70 percent clause's
+rather than the floor clause's. The clause that binds changes as you fall, which is chapter 6's
 handover happening in dollars.
 
 Read the equity column and then the sizes. From $24,250 down to $23,875 is a fall of three hundred

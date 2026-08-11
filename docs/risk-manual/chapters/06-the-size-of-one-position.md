@@ -241,7 +241,7 @@ does: it works on any firm, any plan, any account size. Every figure in the rest
 a function of your distance and nothing else, so all of them are yours to use whatever your firm's
 two limits happen to be.
 
-Two landmarks sit on that scale and both are exact.
+Three landmarks sit on that scale and all three are exact.
 
 At a distance of two and a half, the floor clause hands over. Above that it never speaks. At it
 or below it, it decides at least your second trade of the day. This is not a rule of thumb. Set the
@@ -249,8 +249,14 @@ floor clause and the 70 percent clause equal for the second trade and two and a 
 out of the algebra.
 
 At a distance of two, the floor clause reaches the opener. Below that your first trade is
-already smaller than two fifths of the limit, and from there down the floor clause is running your
-whole day.
+already smaller than two fifths of the limit.
+
+At a distance of 1.84, the floor clause takes the third trade as well. This is the handover's
+algebra moved along one trade: set the floor clause and the 70 percent clause equal for the third
+trade of a losing day, and 1.84 is where they meet. The exact figure is thirty-five nineteenths, and
+1.84 is that rounded down, so a reader working from the printed landmark is on the safe side of it.
+Below 1.84 the floor clause decides all three trades and is running your whole day. Between 1.84 and
+two it decides the first two, and the 70 percent clause takes the third.
 
 Where a fresh account starts on that scale is a fact about your firm, not about you. A plan whose
 total loss limit is exactly twice its daily one starts you at a distance of two. That is the plan
@@ -279,8 +285,8 @@ the floor clause stops speaking.
 ---
 
 Both of those columns are at a distance of two or better. Go below two and the clause caps the
-opener as well, and the moment it caps the opener it caps all three trades. It stops being the thing
-that trims your second trade and becomes the thing that runs your day.
+opener as well, and a little further down, at 1.84, it caps all three trades. It stops being the
+thing that trims your second trade and becomes the thing that runs your day.
 
 | your distance to the floor | first | second | third | the day |
 |---|---|---|---|---|
@@ -300,7 +306,7 @@ allows them.** That is the most expensive mistake this chapter is capable of cau
 by reading the right table with the wrong distance in your head. Know your distance before you open
 the table, not after.
 
-Second, below a distance of two you do not need the table. Your opener is your distance divided by five,
+Second, below a distance of 1.84 you do not need the table. Your opener is your distance divided by five,
 and every position after it is four fifths of the one before. A whole losing day costs you a little
 under half your distance, which is the last column divided by the first. Two steps of arithmetic
 instead of five rows, and worth memorising precisely because they apply on the days you won't feel
@@ -308,6 +314,12 @@ like looking anything up.
 
 That four fifths is not a new clause. It is just what one fifth of a distance does when
 you take a fifth, then a fifth of what is left, then a fifth of what is left again.
+
+Mind where it stops. Between 1.84 and two the first two trades still come off it and the third does
+not, because there the 70 percent clause is the smaller of the two and takes the third trade. Run
+the shortcut through to the third trade at a distance just under two and it offers you 0.256 where
+the rule allows 0.196, about thirty percent too much on the trade that already carries the least
+absorption behind it. In that band take the first two off the shortcut and the third off the table.
 
 Third, the absorption goes up, not down. At a distance of 1.5 the opener carries about 3.33 stops
 instead of 2.50, the second about 2.92 instead of 1.88, the third about 2.40 instead of 1.43. The
@@ -322,9 +334,19 @@ lean, and it is not the same claim as being careful throughout. Don't let it bec
 in your head.
 
 One last thing to hold all at once. At a distance of two, the second trade of a losing day is
-smaller than the first. Above two and a half it is larger. Below two they shrink together. All three
-are the rule working correctly, and keeping all three in mind is what stops you promoting one of
-them into the whole story.
+smaller than the first. Above two and a half it is larger. Below 1.84 all three shrink together.
+All three of those are the rule working correctly, and keeping them in mind is what stops you
+promoting one of them into the whole story.
+
+The band between 1.84 and two has a fourth behaviour, and it is the only place in this chapter where
+the rule appears to reward losing ground. There the third trade grows as your distance falls: 0.196
+of the daily limit at a distance of two, 0.221 at 1.9, 0.236 at 1.84. It grows in money too, because
+your balance moves by well under one percent across that whole band while the share moves by twenty.
+It is still not a fault. Smaller first and second trades leave more of the daily limit unspent, the
+70 percent clause takes seven tenths of what is left, and the third trade inherits the room the
+other two gave up. Absorption is the check that settles it, and absorption does not move: wherever
+the 70 percent clause binds, the trade it decides carries 1.43 stops by construction, which is the
+same figure the distance-of-two row prints.
 
 ---
 
@@ -342,15 +364,15 @@ Three trades, all losing, all closing exactly at their stop, at a distance to th
 A different clause binds on each of the three trades. That is a coincidence of this one distance
 rather than a design, but it is worth seeing once, because it is the clearest picture of the three
 clauses behaving as one rule instead of three competing ones. Move along the scale and the pattern
-changes: past the handover the floor clause never speaks, and below a distance of two it speaks on
+changes: past the handover the floor clause never speaks, and below 1.84 it speaks on
 every trade.
 
 Past the handover the same day runs 0.400, then 0.420, then 0.126, for 0.946 of the daily limit. The
 second trade is the biggest of the three and the third is much the smallest.
 
-Below a distance of two the whole day shrinks and the shape holds: 0.300, 0.240 and 0.192 at a
-distance of 1.5, and 0.100, 0.080 and 0.064 at a distance of half. Section 6.4 has the full table
-and that is the one to read when you are in drawdown.
+Below a distance of two the whole day shrinks, and below 1.84 the shape holds as well: 0.300, 0.240
+and 0.192 at a distance of 1.5, and 0.100, 0.080 and 0.064 at a distance of half. Section 6.4 has
+the full table and that is the one to read when you are in drawdown.
 
 Either way the day finishes inside the limit by construction. You cannot lose your daily limit in
 three trades under this rule, as long as every one of them closes at its stop. **That last clause is
@@ -584,7 +606,8 @@ ceiling. Each one is a decision, made deliberately and held fixed. No measuremen
 none of them appears here as a finding. What the research did was price them.
 
 *Arithmetic:* the stops of absorption in sections 6.2 to 6.5, the day traces, the distance scale
-in section 6.4 and the handover at two and a half. Each follows from the rule with nothing added.
+in section 6.4 and all three of its landmarks, the handover at two and a half, the opener at two and
+the third trade at 1.84. Each follows from the rule with nothing added.
 The distance scale needs no firm constant at all, which is why this chapter uses it instead of a
 percentage of your balance.
 

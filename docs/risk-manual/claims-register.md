@@ -830,12 +830,23 @@ of the manual now uses the distance scale throughout.
   smaller than the opener, and it carries about **1.88** stops of absorption.
 - **Above a distance of 2.5 the 70 percent clause binds trade two.** The size is **0.420**, larger
   than the opener, and it carries about **1.43** stops.
-- **Below a distance of 2.0 the floor clause binds trade one as well**, so all three trades shrink
-  together and each is four fifths of the one before. The opener is the distance divided by five.
-  Days run 0.300, 0.240 and 0.192 at a distance of 1.5, and 0.100, 0.080 and 0.064 at a distance of
-  0.5. **A reader who takes 0.320 for trade two while in drawdown is oversized, by a factor that
-  grows without bound as the distance falls.** The first version of this entry said 0.320 held at or
-  below the threshold, which is false below a distance of 2.0.
+- **Below a distance of 2.0 the floor clause binds trade one as well**, and **below 35/19 = 1.8421
+  it binds all three**, so all three trades shrink together and each is four fifths of the one
+  before. The opener is the distance divided by five. Days run 0.300, 0.240 and 0.192 at a distance
+  of 1.5, and 0.100, 0.080 and 0.064 at a distance of 0.5. **A reader who takes 0.320 for trade two
+  while in drawdown is oversized, by a factor that grows without bound as the distance falls.** The
+  first version of this entry said 0.320 held at or below the threshold, which is false below a
+  distance of 2.0.
+- **Between 1.8421 and 2.0 the 70 percent clause takes trade three back**, so the four-fifths
+  sequence holds for the first two trades only. The threshold is where the two clauses meet on the
+  third trade, `16d/125 = 0.7(1 - 9d/25)`, giving `d = 0.7/0.38 = 35/19`. The second version of this
+  entry scoped the four-fifths sequence to the whole of `d < 2.0`, which over-states trade three by
+  **30.6 percent** as `d` approaches 2.0 (0.256 offered against 0.196 allowed). The chapters print
+  the threshold rounded **down** to 1.84 so the printed scope stays inside the safe region.
+- **Trade three is not monotone in the distance.** Inside that band it grows as the distance falls,
+  0.196 at 2.0, 0.2212 at 1.9, 0.2355 at 1.84, and it grows in money too because the balance moves
+  0.5 percent across the band while the share moves 20. Its absorption is pinned at `1/0.7 = 1.43`
+  stops wherever the 70 percent clause binds, which is why this is a feature and not a leak.
 
 **Read the cost, because it is measured.** Against the committed draws, the exceedance at 1.88 stops
 is 2.79 percent on the S&P index and 1.07 on gold. At 1.43 stops it is 9.30 and 7.06. **So the rule
@@ -1305,8 +1316,11 @@ form.** The first draft of chapter B3 held the daily limit at $750 at every equi
 section 2.4 and chapter 11 section 11.5 both say it is a percentage of a balance that moves. That
 error mislabelled every row of B3.3's ramp table and every distance in B3.4's walk, and it put the
 crossover at the post-day-one equity of $24,313 rather than at its true $24,226.80. **The dollar
-figures survived intact**, because below a distance of two the floor clause binds all three trades and
-that clause contains no daily limit. Only the labels were wrong.
+figures survived intact**, because every row below the fresh account sits at a distance of 1.523 or
+less, where the floor clause binds all three trades and that clause contains no daily limit. Only
+the labels were wrong. The scope matters: the same sentence written as "below a distance of two"
+would be false between 1.8421 and 2.0, and it happens to be safe here only because the table steps
+straight over that band.
 
 **Every figure here inherits RM-013's status**, which is unverified against the dashboard. Chapter B3
 section B3.8 states that plainly rather than presenting the arithmetic as settled.

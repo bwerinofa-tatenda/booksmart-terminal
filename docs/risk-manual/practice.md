@@ -182,20 +182,20 @@ section 6.1's instruction. Fill both columns.
 Chapter 6 section 6.1 says being able to call the binding clause before you calculate is most of what
 that chapter is worth, and section 6.4 hands you the one coordinate that decides it. Above a distance of two and
 a half the floor clause never speaks. At two it decides your second trade. Below two it caps the opener
-as well and runs your whole day.
+as well, and below 1.84 it runs your whole day.
 
 **Drill 1b. Cold sizing, before the session.** Take chapter 6 section 6.4's distance
 table and work a full losing day at a distance you are not currently at. At a distance of two it runs
 0.400, then 0.320, then 0.196 of the daily limit, for 0.916 across the day. At a distance of half it
 runs 0.100, then 0.080, then 0.064.
 
-Below a distance of two you can do it from the two-step version rather than from the table: your
+Below a distance of 1.84 you can do it from the two-step version rather than from the table: your
 opener is your distance divided by five, and every position after it is four fifths of the one
-before. Chapter 6 section 6.4 scopes it that way and the scope is load-bearing. At exactly two the
-two-step version breaks: the third trade is set by the 70 percent clause at 0.196, not by four
-fifths of 0.320, and a fresh account on a doubling plan starts at exactly two. And do this one in
-drawdown
-especially. Chapter 6 section 6.4 names reading the right table with the wrong distance in your head as
+before. Chapter 6 section 6.4 scopes it that way and the scope is load-bearing. Above 1.84 the
+two-step version breaks on the third trade, which the 70 percent clause takes instead: at a distance
+of two that trade is 0.196, not four fifths of 0.320. A fresh account on a doubling plan starts at
+exactly two, so the band where the shortcut is only two thirds right is the band you begin in. And
+do this one in drawdown especially. Chapter 6 section 6.4 names reading the right table with the wrong distance in your head as
 the most expensive mistake that chapter can cause, and the whole cost of it lands on a trader who takes
 0.320 for their second trade while sitting below a distance of two.
 

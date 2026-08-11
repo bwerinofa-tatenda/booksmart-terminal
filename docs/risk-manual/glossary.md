@@ -233,7 +233,9 @@ is moving.
 The third clause of the sizing rule: no position ever risks more than one fifth of the distance to
 the floor. Chapter 6 (The size of one position), section 6.4, owns it and shows that it does not wait
 for a drawdown, because on a plan whose total limit is twice its daily one it already decides the
-second trade of your first day. It is the only clause that knows how much trouble you are already in,
+second trade of your first day. It reaches your opener below a distance of two and all three of your
+trades below a distance of 1.84, which is the point where it meets the 70 percent clause on the
+third trade. It is the only clause that knows how much trouble you are already in,
 because the other two reset every morning and this one does not. Chapter 8 (Two positions at once),
 section 8.6, measures it as the best single trade the rule makes on the chance of losing a day with
 two positions open.
