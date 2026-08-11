@@ -1,7 +1,13 @@
 /* Chart page — transcribed VERBATIM from the mockup `<style>` chart block
    (docs/frontend-v2-mockup.html lines 124-149). The mockup is the appearance
    authority; the DOM gutter div stays 128px while the engine computes with
-   gut=136 (do not reconcile — §5 P4a). `.chip`/`.pop`/`.seg` are P0 components. */
+   gut=136 (do not reconcile — §5 P4a). `.chip`/`.pop`/`.seg` are P0 components.
+
+   Chrome font-sizes are the one deliberate departure from the transcription: they
+   are in `rem` so the 90/100/110 UI scale reaches them, at values identical to the
+   mockup's px at 100%. The `.lvl` ladder and `#lastpx` stay in px on purpose, since
+   both are pinned to canvas geometry; `theme/uiScale.cssContract.test.ts` holds the
+   full split and the reason for each. */
 
 #chartbar {
   display: flex;
@@ -20,7 +26,7 @@
 }
 .tf button {
   padding: 2px 9px;
-  font-size: 10px;
+  font-size: 0.625rem;
   border-radius: 3px;
   color: var(--ink-mid);
   letter-spacing: 0.05em;
@@ -36,7 +42,7 @@
 #ohlc {
   display: flex;
   gap: 12px;
-  font-size: 10.5px;
+  font-size: 0.65625rem;
   color: var(--ink-mid);
 }
 #ohlc b {
@@ -151,7 +157,7 @@
   border: 1px solid var(--line-soft);
   border-radius: 999px;
   padding: 2px 10px;
-  font-size: 9.5px;
+  font-size: 0.59375rem;
   letter-spacing: 0.08em;
   color: var(--ink-low);
   pointer-events: none;
@@ -172,7 +178,7 @@
   border: 1px solid var(--line);
   border-radius: 4px;
   padding: 4px 10px;
-  font-size: 10px;
+  font-size: 0.625rem;
   letter-spacing: 0.1em;
   color: var(--ink-mid);
 }
