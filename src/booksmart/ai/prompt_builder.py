@@ -323,19 +323,32 @@ class PromptBuilder:
 
     def _load_skill(self, name: str) -> str:
         """Load a skills markdown file: resolve the product's forked top-level path
-        (``template.ai.skills``) and substitute shared-specialist tokens."""
+        (``template.ai.skills``) and substitute shared-specialist tokens.
+
+        Raises ``FileNotFoundError`` when the resolved path is missing or holds no
+        text. This is the rule ``load_specialist_prompt`` already applied to the
+        specialists ("an empty prompt must never ship"), enforced here so it covers
+        all five call sites instead of one. It used to warn and return ``""``, and
+        the persona sites turned that into a short built-in prompt: on GC a missing
+        ``trader_expert.md`` cut the signal system prompt from 83,461 characters to
+        628 and kept emitting, so the fault reached the live signal path as weaker
+        output rather than as a failure.
+        """
         if name in self._skills_cache:
             return self._skills_cache[name]
 
         rel = self._skills_paths.get(name)
         path = (_REPO_ROOT / rel) if rel else (SKILLS_DIR / f"{name}.md")
-        if path.exists():
-            content = self._substitute_skill_tokens(path.read_text(encoding="utf-8"))
-            self._skills_cache[name] = content
-            return content
-
-        logger.warning("Skills file not found: %s", path)
-        return ""
+        if not path.exists():
+            raise FileNotFoundError(
+                f"skills file for {name!r} not found at {path} "
+                f"(template ai.skills path: {rel!r})"
+            )
+        content = self._substitute_skill_tokens(path.read_text(encoding="utf-8"))
+        if not content.strip():
+            raise FileNotFoundError(f"skills file for {name!r} at {path} is empty")
+        self._skills_cache[name] = content
+        return content
 
     def build_signal_prompt(
         self,
@@ -385,8 +398,6 @@ class PromptBuilder:
         Returns: (system_prompt, user_prompt)
         """
         system = self._load_skill("trader_expert")
-        if not system:
-            system = self._default_trader_system()
         # Override the six-dimension table when (and only when) a panel is present —
         # empty panel ⇒ system unchanged (prod byte-identity).
         system = self._with_panel_system_addendum(system, specialist_panel)
@@ -432,7 +443,7 @@ class PromptBuilder:
         if uoa_context:
             # Load options flow skill for interpretation guidance
             flow_skill = self._load_skill("options_flow")
-            interpretation = self._extract_uoa_interpretation(flow_skill) if flow_skill else ""
+            interpretation = self._extract_uoa_interpretation(flow_skill)
 
             uoa_section = f"""## Real-Time Options Flow (UOA)
 {uoa_context}
@@ -506,8 +517,6 @@ If no clear setup exists, state "NO SIGNAL" with reasoning about which framework
                 absent) ⇒ the prompt is BYTE-IDENTICAL to today.
         """
         system = self._load_skill("market_macro")
-        if not system:
-            system = self._default_macro_system()
         # Override the six-dimension table when (and only when) a panel is present —
         # empty panel ⇒ system unchanged (prod byte-identity).
         system = self._with_panel_system_addendum(system, specialist_panel)
@@ -733,8 +742,6 @@ Target: 400-600 words, plain Markdown, narrative but concrete. Cite specific lev
     def build_confirmation_prompt(self, signal: dict, context: dict) -> tuple[str, str]:
         """Build prompt for signal confirmation check."""
         system = self._load_skill("trader_expert")
-        if not system:
-            system = self._default_trader_system()
 
         data_sections = self._format_context_sections(context)
 
