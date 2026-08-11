@@ -314,19 +314,29 @@ try {
       document.querySelectorAll('.seg[role="group"]').forEach((seg, gi) => {
         const group = seg.getAttribute('aria-label') ?? `group-${gi}`;
         const g = seg.getBoundingClientRect();
-        out.push({ kind: 'group', key: group, h: g.height, dy: null });
+        out.push({ kind: 'group', key: group, h: g.height, dy: null, dx: null, free: null });
         seg.querySelectorAll('button').forEach((btn, bi) => {
           const b = btn.getBoundingClientRect();
           const svg = btn.querySelector('svg');
+          const cs = getComputedStyle(btn);
+          // The label's INK box, not the button's: `flex:1` stretches the button, so the
+          // button's own rect can never show whether the label inside it is centred.
+          let box;
+          if (svg === null) {
+            const r = document.createRange();
+            r.selectNodeContents(btn);
+            box = r.getBoundingClientRect();
+          } else {
+            box = svg.getBoundingClientRect();
+          }
           out.push({
             kind: svg === null ? 'text' : 'icon',
             key: `${group}#${bi}`,
             h: b.height,
-            dy:
-              svg === null
-                ? null
-                : (svg.getBoundingClientRect().top + svg.getBoundingClientRect().bottom) / 2 -
-                  (b.top + b.bottom) / 2,
+            dy: svg === null ? null : (box.top + box.bottom) / 2 - (b.top + b.bottom) / 2,
+            dx: (box.left + box.right) / 2 - (b.left + b.right) / 2,
+            // Free space is what decides whether horizontal centring can be observed at all.
+            free: b.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - box.width,
           });
         });
       });
@@ -407,6 +417,56 @@ try {
     `every icon .seg button on every surface is centred (|dy| <= ${CENTRED_PX}px)` +
       (offIconSurfaces.length > 0 ? `, off: ${offIconSurfaces.join(', ')}` : ''),
     offIconSurfaces.length === 0,
+  );
+
+  // 6. HORIZONTAL. Everything above is vertical, and `Seg.css:8` centres on both axes. The
+  // horizontal half was going unasserted, and it is not a formality: removing
+  // `justify-content:center` slides labels left by up to 29.90px.
+  //
+  // It cannot be checked against the pre-U2 control, which is why it needs its own arm. Under
+  // the control's `display:block` the UA's `text-align:center` still centres the label, so
+  // control and actual BOTH read 0.00 and a control-vs-actual comparison sees nothing. Flex is
+  // what stops `text-align` positioning the item; `justify-content` is what replaces it.
+  //
+  // Only a STRETCHED group can show this. `flex:1` gives every button in a group an equal
+  // share, so a short label in a wide group has free space to be centred within, while the
+  // chart toolbar's content-sized groups have 0.00px and would report a false all-clear.
+  const spacious = coverage.flatMap((c) =>
+    c.rows.filter((r) => r.kind !== 'group' && r.free !== null && r.free > 1).map((r) => ({ ...r, surface: c.name })),
+  );
+  const offX = spacious.filter((r) => Math.abs(r.dx) > CENTRED_PX);
+  check(
+    `every .seg label with room to move is horizontally centred (${spacious.length} with >1px free, |dx| <= ${CENTRED_PX}px)` +
+      (offX.length > 0 ? `, off: ${offX.map((r) => `${r.surface}/${r.key}=${r.dx.toFixed(2)}`).join(', ')}` : ''),
+    offX.length === 0 && spacious.length > 0,
+  );
+
+  // The arm that makes it mean something: force the pre-`justify-content` behaviour back and
+  // the labels must slide. Without this, a page where every group happened to be content-sized
+  // would pass the check above while measuring nothing at all.
+  await page.goto(`${base}/gc/chart`, { waitUntil: 'networkidle' });
+  await page.click('button.chip:has-text("OVERLAYS")');
+  await page.waitForSelector('.seg[aria-label="Chart text size"]', { timeout: 10_000 });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(300);
+  await page.addStyleTag({ content: '.seg button{justify-content:flex-start !important}' });
+  await page.waitForTimeout(200);
+  const unjustified = await coverRows();
+  const shippedDx = new Map(
+    (coverage.find((c) => c.name === 'chart/overlay-popover')?.rows ?? []).map((r) => [`${r.kind}:${r.key}`, r.dx]),
+  );
+  const slid = unjustified.filter((r) => {
+    const s = shippedDx.get(`${r.kind}:${r.key}`);
+    return r.dx !== null && s !== undefined && s !== null && Math.abs(r.dx - s) > DEFECT_PX;
+  });
+  const worstSlide = slid.reduce((m, r) => Math.max(m, Math.abs(r.dx - shippedDx.get(`${r.kind}:${r.key}`))), 0);
+  console.log(
+    `\n  without justify-content: ${slid.length} labels slide, worst ${worstSlide.toFixed(2)}px` +
+      (slid.length > 0 ? ` (${slid[0].key})` : ''),
+  );
+  check(
+    `WITHOUT justify-content the labels DO slide (${slid.length} by up to ${worstSlide.toFixed(2)}px > ${DEFECT_PX}px), so the check above can fail`,
+    slid.length > 0,
   );
 } catch (e) {
   failures.push(`[fatal] ${e instanceof Error ? e.message : String(e)}`);

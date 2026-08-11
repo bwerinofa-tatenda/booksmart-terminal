@@ -4,7 +4,15 @@
    sized for 0.65625rem text, which puts a 12px icon 2.25px above centre (measured). The
    offset is invisible until :3 paints a box behind the armed option, which is why the
    operator sees it only on selection. `justify-content` replaces the UA `text-align:center`
-   that flex would otherwise stop applying, so the all-text controls do not move. */
+   that flex would otherwise stop applying, so the all-text controls do not move.
+
+   That last clause is the load-bearing one and it is easy to mis-measure. On the chart toolbar
+   every button has 0.00px of free space, because those groups are content-sized, so removing
+   `justify-content` moves nothing there and the declaration reads as inert. It is not. Where a
+   group is stretched, `flex:1` gives each button an equal share and the short labels gain room
+   to be centred within: removing the declaration pushes 41 labels left, by up to 96.55px on
+   Settings. Any probe for this has to measure a STRETCHED group; one that looks only at the
+   toolbar reports a false all-clear, which is what an earlier mutation of this line did. */
 .seg button{flex:1;display:flex;align-items:center;justify-content:center;padding:3px 8px;font-size:0.65625rem;border-radius:3px;color:var(--ink-mid);white-space:nowrap;font-family:var(--font-mono);font-variant-numeric:tabular-nums}
 /* Zero-width strut, so an icon-labelled button is the same height as a text-labelled one and
    every segmented control in a toolbar lines up. Centring alone made icon buttons SHORTER than
@@ -18,5 +26,5 @@
 .seg button:disabled{opacity:.4;cursor:not-allowed}
 /* Caption under a Seg, for a note that would otherwise have to live inside an
    option label. Lives here rather than in settings.css because the popover
-   imports no stylesheet of its own — Seg.css is the one file both surfaces get. */
+   imports no stylesheet of its own, so Seg.css is the one file both surfaces get. */
 .seg-note{margin-top:5px;font-size:0.5625rem;letter-spacing:.06em;color:var(--ink-low);font-family:var(--font-mono)}
