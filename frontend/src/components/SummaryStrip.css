@@ -14,7 +14,13 @@
    a centred flex item rises by half its bottom margin, which is the 0.375px wanted.
    The number is font-relative in origin and hardcoded in effect, so the probe pins it: the
    earlier version of this file called the same 0.375px "sub-pixel, therefore invisible" and
-   shipped nothing, because the probe's tolerance was 0.5px, looser than the defect. */
+   shipped nothing, because the probe's tolerance was 0.5px, looser than the defect.
+
+   Against the mockup (`docs/frontend-v2-mockup.html`, `.live .dot`) this rule diverges in two
+   places and both are deliberate: the mockup has no glow ring, which the operator asked for
+   ("look the same as the one on the top"), and no `margin-bottom`, which is the centring fix
+   above. The 6px size AGREES with the mockup; it had drifted to 7px and the operator's
+   instruction put it back. */
 .live .dot{width:6px;height:6px;margin-bottom:0.775px;border-radius:50%;background:var(--bull);box-shadow:0 0 0 3px color-mix(in srgb,var(--bull) 18%,transparent)}
 .live .dot.down{background:var(--bear);box-shadow:0 0 0 3px color-mix(in srgb,var(--bear) 18%,transparent);animation:none}
 /* neutral: no killzone frame seen for this product yet → dim, no glow, no pulse */
