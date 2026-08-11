@@ -7,7 +7,7 @@
  * and the per-signal `signal_events` timeline (✓ green target / ✗ bear stop).
  */
 
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { Check, ChevronRight, X } from 'lucide-react';
 import { Badge } from '../../components/Badge';
 import { EmptyState } from '../../components/EmptyState';
@@ -267,9 +267,14 @@ function Column({
   events: SignalEventsMap;
   decimals: number;
 }) {
+  // U4 follow-up: the badge removal leaned on "the column header already says it", which is
+  // only true for a reader who can see both at once. Labelling the group is what makes that
+  // argument hold programmatically, and it is done for ALL three columns rather than for
+  // INVALIDATED alone, because the other two carry a status the same way.
+  const headId = useId();
   return (
-    <div className="sig-col">
-      <div className="sig-col-head num">
+    <div className="sig-col" role="group" aria-labelledby={headId}>
+      <div className="sig-col-head num" id={headId}>
         {label}
         <span className="sig-col-n">{signals.length}</span>
       </div>
