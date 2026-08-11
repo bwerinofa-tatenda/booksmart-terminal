@@ -296,8 +296,9 @@ about 215 losing trades on the S&P index, 751 on gold and 219 on the Nasdaq inde
   rule of that kind cannot be survived by good risk management, only known about. Chapter B3 leaves
   both off its table because no source for them was read closely enough to print.
 - What a breach of the consistency rule costs was never sourced. The threshold itself is
-  published: 40 percent, scoped to on-demand performance fees. Section B3.7 works through what it
-  means on a day that clears a phase target in one session.
+  published: 40 percent of one withdrawal window's profit, carried by the on-demand fee schedule
+  rather than by the account. Section B3.7 works through what it means on a day that clears a phase
+  target in one session.
 - No number in it ever ran on a live account. Every figure comes from historical bars, from
   arithmetic, or from a model.
 - It is not investment advice, and nobody involved is licensed to give any.
@@ -336,13 +337,14 @@ is archived rather than deleted, and its chapter numbers do not match these.
 ### The one thing you must do before you use any dollar figure
 
 > **No plan term in chapter B3 has been read off a live dashboard, and most of that table has no firm
-> source at all.** The limits, the drawdown type, the phase targets, the reset, the activity rule and
-> the consistency rule come from the plan comparison this manual was rebuilt against. Two rows carry
+> source at all.** The limits, the drawdown type, the phase targets, the reset and the activity rule
+> come from the plan comparison this manual was rebuilt against. Two rows carry
 > over from the plan the manual used to work and have not been re-sourced for this firm: what the
 > daily limit is measured from, and what the firm reads and when. One row is partly sourced: the
 > firm's own help centre fixes the daily limit to the balance and equity at the start of the trading
 > day, and the same page also summarises that realised gains do not increase your capacity, so it
-> points both ways at once.
+> points both ways at once. One row does have a firm source: the consistency rule comes from the
+> firm's published payout terms, and only what a breach of it costs is still unsourced.
 
 Chapter B3 section B3.8 lists every figure one by one, with its status and with the check that
 would close it. It is a table, it takes a few minutes to work through, and it is the honest form of
@@ -373,8 +375,8 @@ balance and equity at the start of the trading day, which is the reading chapter
 Which of the two it takes was not sourced, and the same page contradicts itself about whether a closed
 win widens the day.
 
-*Published:* the consistency rule at payout, 40 percent, scoped to on-demand performance fees.
-What a breach of it costs was never sourced.
+*Published:* the consistency rule at payout, 40 percent of one withdrawal window's profit, scoped to
+on-demand performance fees. What a breach of it costs was never sourced.
 
 *Unverified, and load-bearing:* the daily and total loss percentages, whether the floor is static,
 the phase target, the activity rule, the reset hour, and the reading every position size in Part A

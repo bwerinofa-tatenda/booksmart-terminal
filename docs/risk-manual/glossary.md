@@ -90,13 +90,18 @@ manual.**
 
 ### consistency rule
 
-A firm's cap on how much of your total profit may come from your best single day. Chapter B2 (How to
+A firm's cap on how much of your profit may come from your best single trading day. Two things vary
+between firms and both change what the rule does to you: what the share is taken of, which may be
+the account's whole profit or one withdrawal window's, and what carries the rule, which may be the
+account or the payout schedule you elected. Chapter B2 (How to
 read a firm's rule sheet) makes it question nine, and section B2.3 records that a rule of this kind
 usually delays a payout rather than closing an account, which makes it a planning problem rather
 than a safety one. Chapter B3 (Alpha Capital Pro 6%), section B3.7, prints the published threshold of
-40 percent for the plan this manual is built around, scoped to on-demand performance fees, and tells
-you to check on your own dashboard whether you take fees that way at all. **The word "usually" is
-not verified for that plan**, and section B3.7 says so in the same breath.
+40 percent for the plan this manual is built around. There it is 40 percent of one withdrawal
+window's profit, and it rides on the on-demand fee schedule rather than on the account, so it also
+gives you the arithmetic that follows: a window's total has to reach two and a half times your best
+day. **The word "usually" is not verified for that plan**, and section B3.7 says so in the same
+breath.
 
 ### contract for difference
 

@@ -43,8 +43,8 @@ hands. Here they are, answered.
 | number of phases | two |
 | time limit | **not settled.** Section B3.8 says how to close it |
 | activity required | **3 trading days per phase** |
-| consistency rule during evaluation | the published rule is scoped to **on-demand performance fees**, which are a way of taking money out rather than a way of passing |
-| consistency rule at payout | **40 percent**, and section B3.7 is about it |
+| consistency rule during evaluation | **none.** The published rule is scoped to **on-demand performance fees**, which are a way of taking money out rather than a way of passing |
+| consistency rule at payout | **40 percent of one withdrawal window's profit**, and it is attached to the on-demand fee schedule rather than to the account. Section B3.7 is about it |
 
 Start with the line that decides whether most of this manual applies to you. The floor is static,
 so chapter 11 (The risk ramp) applies in full and banked profit is a permanent cushion. Chapter B2
@@ -320,9 +320,10 @@ raises is about your money rather than your account. Three winners, and the targ
 close. Chapter 12 section 12.6 raised it and left the numbers here.
 
 Take the rule as published first. This plan carries a consistency requirement of 40 percent, and it
-is scoped to on-demand performance fees. That scope is most of the good news. On-demand fees are a
-way of taking money out, so the threshold is a question about a withdrawal rather than about whether
-a phase counts.
+is scoped to on-demand performance fees. That scope is most of the good news, and it is a scope of
+two parts. It attaches to a fee schedule rather than to an account, so it reaches you only if you
+elected to take performance fees on demand. And on-demand fees are a way of taking money out, so
+what it governs is a withdrawal rather than whether a phase counts.
 
 Now the number that makes it matter. Three winning trades in one day, at a payoff of twice the risk,
 from a fresh twenty-five thousand dollar account:
@@ -351,9 +352,18 @@ cleared at a hundred and sixty-six percent. The point of this section survives e
 both readings clear a whole phase target in a session.
 
 So your best single day would be a hundred percent of your profit, against a published threshold of
-40 percent. A reader who clears a phase target in one session and then asks for a performance fee
-on demand is the reader that threshold is aimed at. It is published, so it is a planning problem you
-can see coming rather than a surprise on the day you ask for the money.
+40 percent. What the 40 percent is a share of decides everything about how it behaves, so read that
+part slowly: no single trading day may be more than 40 percent of the profit you accumulated inside
+the withdrawal window you are asking about. Turn it around and it stops being a prohibition and
+becomes a number you can work towards. Your best day may be 40 percent of the total, so the total
+has to reach two and a half times your best day. This day banks $2,616, so the window holding it
+needs $6,540 in it before the request clears.
+
+The stage matters as much as the size. Performance fees belong to the funded account, so a day like
+this one inside an evaluation costs you nothing under this rule: it clears a phase target and no
+withdrawal is involved. The same day funded, sitting in a window where it is most of what you made,
+is precisely the case the threshold is written for. It is published either way, so it is a planning
+problem you can see coming rather than a surprise on the day you ask for the money.
 
 Get the consequence right before you worry about it. Chapter B2 section B2.3 says a consistency rule
 usually delays a payout rather than failing an account, and chapter 12 section 12.6 takes the same
@@ -367,10 +377,14 @@ than delay a fee, the whole section is the wrong shape** and you should settle t
 rather than after.
 
 What to do about it. Look at your dashboard and find out whether you're taking performance fees on
-demand, because that is the fact that decides whether the threshold reaches you at all. And if you
-want to spread profit over more days deliberately, chapter 0 (How to read this manual) section 0.4's
-ratchet rule permits it, because trading less on a day you're already far ahead is an argument in
-the direction the manual always allows.
+demand, because that is the fact that decides whether the threshold reaches you at all. As
+published, the requirement rides on that schedule rather than on the account, so where a plan offers
+a bi-weekly payout schedule instead, electing it is the documented alternative and the threshold
+does not come with it. If you stay on demand, you have two ordinary levers. You can wait, and let
+the window's profit reach two and a half times your best day before you ask. Or you can spread the
+profit over more days in the first place, which chapter 0 (How to read this manual) section 0.4's
+ratchet rule permits, because trading less on a day you're already far ahead is an argument in the
+direction the manual always allows.
 
 ---
 
@@ -391,7 +405,7 @@ is with the dashboard open beside it.
 | the three-trading-day activity rule | **unverified** | ask support in writing and keep the reply |
 | the reset hour, and whether the offset is fixed | **unresolved.** The two readings differ by an hour twice a year | note the reset time on your dashboard, then note it again after the next clock change |
 | equity including floating profit and loss, on touch | **unverified for this plan.** Part A assumes it everywhere, which is the harsher of the two readings and the safe one to be wrong about | ask support in writing, or read the rule page |
-| the consistency rule | **40 percent**, scoped to on-demand performance fees. **What a breach of it costs was never sourced** | ask support what a breach delays, and check on your dashboard whether you take fees on demand |
+| the consistency rule | **40 percent of one withdrawal window's profit**, attached to the on-demand fee schedule rather than to the account. **What a breach of it costs was never sourced** | ask support what a breach delays, and read off your dashboard which fee schedule you are on and whether this plan offers the bi-weekly one |
 | whether a closed win widens today's headroom | **unverified**, and section B3.7 prints both readings. One page of the firm's own carries a sentence for each | ask support, or take a small win early and watch the dashboard |
 | the $25,000 account size | the account this manual works in. **Yours may differ**, and section B3.6 rescales | your own dashboard |
 
@@ -415,7 +429,7 @@ this manual works in. It was chosen, and no measurement produced the choice.
 
 *External, unverified, and load-bearing:* every plan term in section B3.1. **Most of that table has
 no firm source at all, and none of it has been read off a live dashboard.** The limits, the drawdown
-type, the phase targets, the reset, the activity rule and the consistency rule come from the plan
+type, the phase targets, the reset and the activity rule come from the plan
 comparison this manual was rebuilt against. Two rows carry over from the plan this chapter used to
 work and have not been re-sourced for this firm: what the daily limit is measured from, and what the
 firm reads and when. The manual says all of that rather than implying a source it does not have. Section B3.8 is the honest form of this warning and it is placed before you act rather than
@@ -423,6 +437,12 @@ after. That includes the reading every position size in Part A rests on, which i
 equity including floating profit and loss, on touch, at any instant. Part A assumes it everywhere
 because it is the harsher of the two readings, and chapter B2 section B2.2 explains why that is the
 direction to be wrong in.
+
+*External, and sourced from the firm's own payout terms:* the consistency rule. The 40 percent, the
+window it is measured over, the plans the on-demand schedule is offered on and the bi-weekly
+schedule that does not carry the requirement all come from the firm's published terms rather than
+from the plan comparison. **What a breach of it costs is still not sourced**, and that is the one
+part of section B3.7 resting on chapter B2's general "usually" rather than on this firm.
 
 *External, and part of it is sourced:* the baseline the daily limit is measured from. The firm's own
 help centre fixes the limit to the balance and equity at the start of the trading day, which is the

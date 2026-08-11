@@ -45,7 +45,7 @@ surprises you.
 | 6 | **When does the day reset**, in your own local time? | Which trades you may open late in a session |
 | 7 | What is the **profit target**, per phase? | How long the campaign is, and nothing else |
 | 8 | Is there a **time limit**? | Whether a slow, safe account can still fail |
-| 9 | Is there a **consistency rule**, and does it apply during evaluation or only at payout? | Whether a single very good day costs you |
+| 9 | Is there a **consistency rule**, what is it a share of, and what carries it: the account, or the payout schedule you chose? | Whether a single very good day costs you |
 
 Questions 1 to 5 change your position size. Questions 6 to 9 change your plan. If you only have
 time for half the list, do the first half.
@@ -130,7 +130,12 @@ section 14.1 works through the two daylight-saving cases and shows that a trader
 no clock change is still exposed to one of them.
 
 A consistency rule usually delays a payout rather than failing an account. That is a real difference,
-and it makes a consistency rule a planning problem rather than a safety one. Don't assume you are
+and it makes a consistency rule a planning problem rather than a safety one. Two further things
+decide whether it reaches you at all, and question 9 asks for both. A rule of this kind may be
+carried by the payout schedule you elected rather than by the account, in which case a different
+schedule is a way out of it that costs you nothing. And it is always a share of something, so find
+out what: your profit since the account opened reads very differently from your profit inside the
+one withdrawal window you are asking about. Don't assume you are
 naturally under the threshold, though: chapter 12 (The three stages of an account) section 12.6 shows
 that this manual's own rule can produce a single day worth more than a whole phase target.
 
