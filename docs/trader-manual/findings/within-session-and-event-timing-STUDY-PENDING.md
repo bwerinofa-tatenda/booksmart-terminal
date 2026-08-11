@@ -51,7 +51,7 @@ organised on the second.
 
 ### Point 1 lands, and my chapter conflates two questions
 
-Part 2 §2.6 says every London and Asia killzone is "dead time" for ES and NQ at 0.17–0.52×. That
+chapter 2 §2.6 says every London and Asia killzone is "dead time" for ES and NQ at 0.17–0.52×. That
 number is correct and it is an **absolute participation** measure. It does **not** establish that
 there is no structure inside those sessions, and the chapter reads as though it does.
 
@@ -116,7 +116,7 @@ The query is written and ready to run; it failed only on the engine outage.
 **Pre-registered expectation, stated before running so it cannot be fitted afterwards:** GC will
 show a meaningful within-session peak in London and Asia. ES and NQ will show a within-session
 peak whose *absolute* level remains below 0.6×. If ES's London peak exceeds 1.0× on the all-day
-scale, my "dead time" verdict is wrong and Part 2 §2.6 needs rewriting, not annotating.
+scale, my "dead time" verdict is wrong and chapter 2 §2.6 needs rewriting, not annotating.
 
 ### Study B: event anchors
 
@@ -144,10 +144,10 @@ our data, and marked `ASSERTED`: not to manufacture a measured-looking multiplie
 
 ## 4. What changes in the manual
 
-- **Part 2 §2.6** gets a precise caveat: the "dead time" figure is absolute participation, and
+- **chapter 2 §2.6** gets a precise caveat: the "dead time" figure is absolute participation, and
   within-session structure is a separate, currently unmeasured question. It does not get retracted,
   because the execution argument stands on its own.
-- **Part 2 gains an events section.** Scheduled events, not sessions, are the organising frame for
+- **chapter 2 gains an events section.** Scheduled events, not sessions, are the organising frame for
   the biggest concentrations, and the data already supports this.
 - **GC's chapter treatment changes most.** Gold does close to half its business outside New York;
   within-session structure matters there in a way it does not for the index futures.

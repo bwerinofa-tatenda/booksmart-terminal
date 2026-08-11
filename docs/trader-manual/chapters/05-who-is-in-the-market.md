@@ -1,6 +1,6 @@
-# Part 4. Who is in the market and how they are positioned
+# Chapter 5. Who is in the market and how they are positioned
 
-Part 2 told you what the market is doing. This chapter tells you why, and who is doing it.
+chapter 2 told you what the market is doing. This chapter tells you why, and who is doing it.
 
 The question underneath the whole chapter is simple: **who is holding a position that is currently
 hurting, and what will they have to do about it?** Markets move because people are forced to act.
@@ -8,7 +8,7 @@ Someone who is comfortable can wait. Someone who is losing, or who is required t
 
 ---
 
-## 4.1 Not everyone in the market is trying to make money on direction
+## 5.1 Not everyone in the market is trying to make money on direction
 
 This is the idea most new traders are missing, and it explains a large part of what looks random.
 
@@ -23,7 +23,7 @@ mechanical, predictable in direction, and large enough to move our products.
 
 ---
 
-## 4.2 Why the options market moves the futures market
+## 5.2 Why the options market moves the futures market
 
 You do not need to trade options for this to matter. You need to understand that other people's
 options positions create forced buying and selling in the market you do trade.
@@ -47,7 +47,7 @@ None of this involves an opinion. It is arithmetic being executed by a machine.
 
 ---
 
-## 4.3 The two situations, and they are opposites
+## 5.3 The two situations, and they are opposites
 
 Everything depends on which way the adjusting goes, and there are exactly two cases.
 
@@ -87,12 +87,12 @@ read the condition once at the open and apply it all day.
 
 ---
 
-## 4.4 What this changes about everything in Part 5
+## 5.4 What this changes about everything in chapter 6
 
 This section is the reason the chapter exists, and it is the thing to remember if you remember
 nothing else.
 
-**The markers in Part 5 reverse their meaning depending on which of these two conditions you are
+**The markers in chapter 6 reverse their meaning depending on which of these two conditions you are
 in.**
 
 | What you see | In the dampening case | In the amplifying case |
@@ -103,14 +103,14 @@ in.**
 | Price returning to the same level repeatedly | The range is working | Price is being pulled there. It will leave suddenly. |
 | A quiet, narrow session | Likely to stay quiet | A coiled spring. Quiet here often precedes the largest moves. |
 
-Part 5 will show you that a marker's meaning depends on the state of the market. This chapter adds the
+chapter 6 will show you that a marker's meaning depends on the state of the market. This chapter adds the
 second condition: **it also depends on how the options market is positioned.** A sweep in a dampening
 market is a genuine sweep and usually reverses. The same sweep in an amplifying market is the start
 of a run, and fading it is expensive.
 
 ---
 
-## 4.5 Price levels that act as magnets
+## 5.5 Price levels that act as magnets
 
 Options are written at specific prices, called strikes. They cluster at round, obvious numbers, and
 some strikes have far more contracts outstanding than others.
@@ -136,7 +136,7 @@ rather than as support or resistance in the usual sense.
 
 ---
 
-## 4.6 Expiry days
+## 5.6 Expiry days
 
 When options expire, the positions requiring all that hedging disappear at once. Whatever pressure
 was holding the market in place is released overnight.
@@ -161,14 +161,14 @@ single session rather than over weeks.
 
 ---
 
-## 4.7 Positioning you can read from the market itself
+## 5.7 Positioning you can read from the market itself
 
 Options are not the only place positioning comes from. Four sources are visible without any options
 data at all.
 
 **Where business was done recently.** Every price where a lot of contracts traded is a price where a
 lot of people have positions. When price returns there, those people act. This is the same idea as
-value from Part 1, read for a different purpose: not to find fair price, but to find where people are
+value from chapter 1, read for a different purpose: not to find fair price, but to find where people are
 committed.
 
 **Large trades and where they sat.** A large trade tells you a big position was opened or closed at
@@ -224,9 +224,9 @@ than glossed over.
 The four sources above give you prices. They do not tell you who owns them, and that is a separate
 reading you can take from the same screen.
 
-Part 5.6 describes aggression: of the contracts that traded, how many were bought by someone urgent
+chapter 6.6 describes aggression: of the contracts that traded, how many were bought by someone urgent
 against how many were sold by someone urgent. Here it is being used for something different from
-what Part 5 uses it for. Part 5 asks what aggression is doing now. **Positioning asks what it was
+what chapter 6 uses it for. chapter 6 asks what aggression is doing now. **Positioning asks what it was
 doing at the moment a price that matters was made.**
 
 Three questions, and they are the ones an experienced trader actually asks.
@@ -247,7 +247,7 @@ somebody was given. The first creates an uncomfortable crowd. The second does no
 
 **What this is not.** It is not a direction and it is not a trigger. It is a label you attach to a
 price you already found, and it works the same way the options condition does: applied to something,
-never used to create something. **Part 5.6 records what happened when aggression was tested as a
+never used to create something. **chapter 6.6 records what happened when aggression was tested as a
 trigger on its own, and the answer was nothing**, which is a reason to keep it in this role and out
 of that one.
 
@@ -256,7 +256,7 @@ of that one.
 Deliberate ordering, and worth following.
 
 The options picture is powerful, and powerful readings take over. If you look at it first, everything
-after becomes a search for agreement with it, which is the same failure Part 6.2 warns about, later in
+after becomes a search for agreement with it, which is the same failure chapter 7.2 warns about, later in
 this manual.
 
 There is a second reason. What the options tell you is a **condition**, not a direction. A condition
@@ -274,7 +274,7 @@ opposite way from how you expected. You cannot notice that if you only ever made
 
 ---
 
-## 4.8 Where does it hurt
+## 5.8 Where does it hurt
 
 Put the four sources together and you get the question this chapter opened with.
 
@@ -311,7 +311,7 @@ to be slower to join a move that is already old, which is a habit worth having a
 
 ---
 
-## 4.9 The honest limits of all this
+## 5.9 The honest limits of all this
 
 **Nobody knows dealer positioning.** It is estimated, not observed. The estimate is built from how
 many option contracts exist at each price and an assumption about who bought and who sold them. That
@@ -332,7 +332,7 @@ is fine for marking heavy strikes, which do not move. It is not fine for decidin
 conditions you are in when price is near the level that separates them, which is exactly when the
 answer changes and exactly when you would most want it.
 
-**None of this has been measured on our own data.** Everything in 4.2 through 4.6 is mechanism taken
+**None of this has been measured on our own data.** Everything in 5.2 through 5.6 is mechanism taken
 from practitioners who watch it professionally. The mechanism is sound and widely accepted. What we
 cannot tell you is how large the effect is on our three products, on our timeframes, in our
 conditions.
@@ -344,25 +344,25 @@ its own.
 
 ## What is established and what is convention
 
-**Mechanism, from practitioner sources, not measured here:** all of 4.2 through 4.6. Several
+**Mechanism, from practitioner sources, not measured here:** all of 5.2 through 5.6. Several
 practitioners who watch this professionally describe the same mechanism in the same terms, which is
 what makes it usable: the two conditions, the level that separates them, the magnet behaviour at heavy
 strikes and the release at expiry. None of them supplies numbers we can rely on for our products, and
 this manual has not read any of them closely enough to quote. **That is a gap in the sourcing, and it
 is named here rather than dressed up as a citation.**
 
-**Convention among traders, and with no named source at all:** everything in 4.7 and 4.8. The
+**Convention among traders, and with no named source at all:** everything in 5.7 and 5.8. The
 reasoning about forced action is sound and widely used, and it has not been tested here.
 
 **From the operator directly, and it sits next to a measured failure:** the three questions about
 who was in control when a price was made. These are recorded practice, not research. What makes the
 placement worth defending is that **the nearby thing that has been measured is the version of this
 marker that gets used as a trigger, and it came back empty** over a sample large enough to have
-found something (Part 5.6). Nothing in that result speaks to reading aggression at a price you
+found something (chapter 6.6). Nothing in that result speaks to reading aggression at a price you
 already identified, because that was not what was tested. But it does mean the burden sits the right
 way round: use it to describe a crowd, and do not let it become the reason you take the trade.
 
-**One item in 4.7 is closer to arithmetic than the rest, and only one part of it.** What follows from
+**One item in 5.7 is closer to arithmetic than the rest, and only one part of it.** What follows from
 what open interest counts is this: a position that opens adds to it and a position that closes removes
 from it, so a rising price on falling open interest genuinely is made of closing rather than opening.
 Two things in the table go beyond that. Naming one side as the arriving side is an inference, because
@@ -370,12 +370,12 @@ every contract created has a new buyer and a new seller. And whether a move made
 sooner than a move made of new positions is not established at all. Experienced traders disagree about
 it, the short squeeze is the obvious case against, and nobody here has measured it.
 
-**The overnight crowd in 4.8 is convention, and the crude version has been measured.** Whether the
+**The overnight crowd in 5.8 is convention, and the crude version has been measured.** Whether the
 whole overnight move continues or reverses at the New York open was tested, split by the size of the
 move, and it found nothing on any product. A large overnight move did not behave differently from a
-small one. Part 3.8 carries the numbers.
+small one. chapter 3.8 carries the numbers.
 
-That does not settle 4.8, because 4.8 is about a **strong push in the final hours** before the open
+That does not settle 5.8, because 5.8 is about a **strong push in the final hours** before the open
 and the measurement covered the whole overnight session. But it does mean the burden of proof has
 moved. Treat this as a reason to be slower to join a move that is already old, and **not** as a reason
 to fade one. If you find yourself using it to take the other side, you are relying on something that
@@ -386,10 +386,10 @@ describing what may be the single largest non-directional force acting on ES and
 is the most valuable research this manual could commission, and it is harder than the other open
 questions because it needs options data alongside the futures record.
 
-**A caution about the two conditions in 4.3.** The level that separates them can be estimated and the
+**A caution about the two conditions in 5.3.** The level that separates them can be estimated and the
 terminal shows an estimate of it. What is missing is not the number, it is any measurement of how
 reliable that number is on our three products. It is an estimate resting on an assumption about who
 sold the options, it is computed from data that is delayed on ES and NQ, and near the level itself
-small errors flip the answer. So treat 4.4 as an explanation for behaviour you have already observed,
+small errors flip the answer. So treat 5.4 as an explanation for behaviour you have already observed,
 and be very careful about predicting from it, particularly when price is close to the level where the
 condition changes.

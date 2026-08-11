@@ -8,7 +8,8 @@ because they are where you *see* things. They are not where you decide. The rule
 follows: **describe at the timeframe where the thing happens, decide at the timeframe where the trade
 lives.**
 
-**Status:** eleven chapters, second draft, 2026-08-04. Still incomplete: see *What is missing*.
+**Status:** third draft in progress, 2026-08-11. Twelve chapters are written; chapter 4, on the week,
+is being written now. Still incomplete: see *What is missing*.
 
 ---
 
@@ -46,28 +47,46 @@ lives.**
 
 ## The manual
 
-| Part | Title | What it answers |
+The manual runs in three parts. Part A teaches you to read a market you are not yet trading. Part B
+turns a reading into a position and then out of it again. Part C is about the two things that decide
+whether any of it survives contact with a real account: the machine, and you.
+
+### Part A. Reading the market
+
+| Chapter | Title | What it answers |
 |---|---|---|
 | 0 | [How to read this manual](chapters/00-how-to-read-this-manual.md) | What is measured, what is convention, what is missing |
 | 1 | [How price moves](chapters/01-how-price-moves.md) | Demand, supply, equilibrium. Why "more buyers than sellers" is wrong |
 | 2 | [Reading the state of the market](chapters/02-reading-the-state-of-the-market.md) | Balance, trend, transition: and the eleven observations that reverse meaning between them |
-| 3 | [Where you are in time](chapters/03-where-you-are-in-time.md) | When each product actually moves. **Opportunity is range, not volume** |
-| 4 | [Who is in the market](chapters/04-who-is-in-the-market.md) | Positioning, dealer hedging, and why the same marker flips |
-| 5 | [Markers and what they mean when](chapters/05-markers-and-what-they-mean-when.md) | Eleven markers, five questions each, including when each means nothing |
-| 6 | [Building a trade idea](chapters/06-building-a-trade-idea.md) | Context → positioning → confirmation, as one framework among several |
-| 7 | [Worked scenarios](chapters/07-worked-scenarios.md) | Eight complete situations, start to finish |
-| 8 | [Getting in, managing, getting out](chapters/08-getting-in-managing-getting-out.md) | Stops, targets, scaling, time exits: the most measured chapter |
-| 9 | [Risk and survival](chapters/09-risk-and-survival.md) | Size, loss limits, and what to do when the data fails |
-| 10 | [Using the terminal](chapters/10-using-the-terminal.md) | Order of use, and when to distrust every screen |
+| 3 | [Where you are in the day](chapters/03-where-you-are-in-the-day.md) | When each product actually moves. **Opportunity is range, not volume** |
+| 4 | Where you are in the week | *Being written.* The shape of the week, holiday-shortened weeks, month and quarter end |
+| 5 | [Who is in the market and how they are positioned](chapters/05-who-is-in-the-market.md) | Positioning, dealer hedging, and why the same marker flips |
+| 6 | [The markers, and what they mean when](chapters/06-markers-and-what-they-mean-when.md) | Eleven markers, five questions each, including when each means nothing |
+
+### Part B. Trading it
+
+| Chapter | Title | What it answers |
+|---|---|---|
+| 7 | [Building a trade idea](chapters/07-building-a-trade-idea.md) | Context → positioning → confirmation, as one framework among several |
+| 8 | [Worked scenarios](chapters/08-worked-scenarios.md) | Eight complete situations, start to finish |
+| 9 | [Getting in, managing, getting out](chapters/09-getting-in-managing-getting-out.md) | Stops, targets, scaling, time exits: the most measured chapter |
+| 10 | [Risk and survival](chapters/10-risk-and-survival.md) | Size, loss limits, and what to do when the data fails |
+
+### Part C. Yourself and your tools
+
+| Chapter | Title | What it answers |
+|---|---|---|
+| 11 | [Working with machine information](chapters/11-working-with-machine-information.md) | Order of use, and when to distrust every screen |
+| 12 | [Trading psychology](chapters/12-trading-psychology.md) | One mechanism behind fear and greed, what to do after a loss and after a win, and when the problem is not psychology at all |
 
 ## If you read nothing else
 
 | | Why |
 |---|---|
-| **[Part 8](chapters/08-getting-in-managing-getting-out.md)** | The stop floors, and the measured fact that the typical entry never reaches 1R at all. **A stop may also arrive that you did not choose, carrying no marker that it is a placeholder.** |
-| **[Part 9](chapters/09-risk-and-survival.md)** | Position size is the decision. **Your data will fail, and a failed feed looks exactly like a quiet market.** |
-| **[Part 3](chapters/03-where-you-are-in-time.md)** | The killzone boxes on your chart are not measured windows and have been removed. This replaces them, per product. |
-| **[The risk manual](../risk-manual/README.md)** | Part 9 twice refuses to give you a fraction, because it does not know your account. If you trade a prop account, that manual does know it and answers. |
+| **[chapter 9](chapters/09-getting-in-managing-getting-out.md)** | The stop floors, and the measured fact that the typical entry never reaches 1R at all. **A stop may also arrive that you did not choose, carrying no marker that it is a placeholder.** |
+| **[chapter 10](chapters/10-risk-and-survival.md)** | Position size is the decision. **Your data will fail, and a failed feed looks exactly like a quiet market.** |
+| **[chapter 3](chapters/03-where-you-are-in-the-day.md)** | The killzone boxes on your chart are not measured windows and have been removed. This replaces them, per product. |
+| **[The risk manual](../risk-manual/README.md)** | chapter 10 twice refuses to give you a fraction, because it does not know your account. If you trade a prop account, that manual does know it and answers. |
 
 ---
 
@@ -77,28 +96,28 @@ lives.**
 
 - **The shape of each product's day, in range rather than volume.** Gold's 21:00 ET hour is the
   second-best of its day. ES moves nearly as far at 20:00 ET as at 14:00 ET on one-sixth the volume.
-  This reversed the first draft's advice to stay away overnight (Part 3, C-054).
+  This reversed the first draft's advice to stay away overnight (chapter 3, C-054).
 - **The noise floor, at the timeframe the trade lives on.** Median 30-minute range: ES 15.50, GC
-  11.60, NQ 100.25, each good to about ±15%. A stop inside that is a coin flip on noise (Part 8,
+  11.60, NQ 100.25, each good to about ±15%. A stop inside that is a coin flip on noise (chapter 9,
   C-053). Rebuilt 2026-08-05 on front-month data. The earlier figures were not refuted, only
   printed to a precision 31 trading days cannot support.
 - **What a random entry achieves.** 42% at 1R, resolved by which barrier price touched first. This
-  is the bar (Part 8, C-055).
+  is the bar (chapter 9, C-055).
 - **Gold reacts to the 08:30 ET releases and the index products barely do.** On movement, which is
   what you are paid from, gold's 08:30 quarter hour runs 1.47× a normal bar against ES at 1.23×. On
   volume the gap looks far wider, 1.93× against 0.68×, and the earlier version of this line quoted
-  only that (Part 3, C-034). Rebuilt 2026-08-05 on front-month data, which barely moved it.
+  only that (chapter 3, C-034). Rebuilt 2026-08-05 on front-month data, which barely moved it.
 - **Every product has a settlement minute, and it is the biggest minute of its day.** ES and NQ at
   15:59 to 16:00 ET, gold at 13:29 to 13:30. ES trades 63× a normal minute there and travels only
   5.2×, so it is size without opportunity, and it is where a resting stop is most exposed for reasons
-  unrelated to your idea (Part 3, C-085).
+  unrelated to your idea (chapter 3, C-085).
 
 - **What crossing the spread costs, by hour.** ES is one tick nearly always, day or night: but the
   size waiting at the best price falls from about 44 contracts to about 9 overnight. **NQ is never a
   one-tick market.** So the constraint on trading the quiet hours is your position size, not the
-  spread (Part 3, C-060).
+  spread (chapter 3, C-060).
 - **Two exit rules are worth the same.** Half off at 1R with a runner differs from all out at 1R by
-  0.006R: less than half the cost of crossing the ES spread (Part 8, C-059).
+  0.006R: less than half the cost of crossing the ES spread (chapter 9, C-059).
 
 **Measured and not established**: tested, and the result does not support trading on it:
 
@@ -155,11 +174,12 @@ lives.**
 
 | | |
 |---|---|
-| [`claims-register.md`](claims-register.md) | **The gate.** 61 claims, each with evidence class, source and cost. Nothing enters a chapter without one |
+| [`claims-register.md`](claims-register.md) | **The gate.** 113 claims, each with evidence class, source and cost. Nothing enters a chapter without one |
 | [`findings/`](findings/) | The measurements, including the queries that produced them |
 | [`reviews/`](reviews/) | Adversarial reviews, run in fresh context by reviewers who did not write the chapters |
-| [`PLAN-v2-restructure.md`](PLAN-v2-restructure.md) | Why the manual is shaped this way, the writing contract, and the research strategy |
-| [`STRUCTURE.md`](STRUCTURE.md) | First-draft structural decisions. Partly superseded |
+| [`PLAN-v3.md`](PLAN-v3.md) | **The current design authority.** What the third draft changes, in nine phases, and what stays frozen |
+| [`PLAN-v2-restructure.md`](PLAN-v2-restructure.md) | Why the manual is shaped this way. Its writing contract and research strategy are still in force |
+| [`STRUCTURE.md`](STRUCTURE.md) | First-draft structural decisions, written in the first draft's numbering. Superseded |
 | [`RESUME-STATE.md`](RESUME-STATE.md) | What is done, what is next, what is blocked |
 | [`chapters/archive-v1/`](chapters/archive-v1/README.md) | The superseded first draft, and the seven things this draft changed. **Every file in it carries a do-not-trade-from-this banner** |
 | [`sources/`](sources/) | Where the source material came from and how far it can be trusted |

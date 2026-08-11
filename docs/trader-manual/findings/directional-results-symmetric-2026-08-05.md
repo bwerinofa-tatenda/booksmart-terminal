@@ -137,9 +137,9 @@ against the day. The comparator has to be a random entry on the same product on 
 
 ## Part 3. The defect this step was also meant to fix
 
-Part 7's evidence footer says a random entry "wins about **42%** of the time" and applies that as the
+chapter 8's evidence footer says a random entry "wins about **42%** of the time" and applies that as the
 bar to all eight scenarios. **42% is the long side.** The short side of the same race is 55 to 58%.
-Part 7 contains short scenarios, so for those the footer understates the bar by about fifteen points,
+chapter 8 contains short scenarios, so for those the footer understates the bar by about fifteen points,
 which is the largest single mis-statement of evidence left in the manual: it would let a short setup
 winning 50% read as an eight-point edge when it is a five-point deficit.
 
@@ -147,7 +147,7 @@ The figure is also stale. It came from the 30-minute floors (ES 17.75, GC 11.80,
 C-053 was rebuilt on front-month data. On the current floors the regular-hours long rate is ES 44.0,
 GC 45.5, NQ 44.0, cross-checked against an independently built ladder at 44.5, 45.7, 43.9.
 
-**The replacement is not a better number, it is a different comparator.** Fixed in the Part 7 rework.
+**The replacement is not a better number, it is a different comparator.** Fixed in the chapter 8 rework.
 
 ---
 

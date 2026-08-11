@@ -1,4 +1,4 @@
-# Part 1. How price moves
+# Chapter 1. How price moves
 
 Everything else in this manual is a way of answering one question: is one side of the market more
 urgent than the other right now, and is that likely to continue? This chapter explains what makes
@@ -180,7 +180,7 @@ new value area builds.
 
 **Balance, then imbalance, then balance again.** Different sizes, different timeframes, all day,
 every day. When you learn to see which part of that loop you are in, you know which of your tools to
-trust. That is the subject of Part 2.
+trust. That is the subject of chapter 2.
 
 ---
 
@@ -214,25 +214,25 @@ period produces a larger move. **Effort and result**, which says to compare how 
 against how far price got, and to pay attention when the two do not match.
 
 You will meet the first throughout this manual, because it is what 1.1 through 1.4 describe in plainer
-words. The second is in Part 2.5, on what a range is actually doing. The third opens Part 5, because
+words. The second is in chapter 2.5, on what a range is actually doing. The third opens chapter 6, because
 it turns out that three separate markers people learn one at a time are all the same question.
 
 **Two places this manual departs from that tradition, on purpose.**
 
 The old accounts explain moves by imagining a single large operator who accumulates quietly and then
-marks price up. That story survives in this manual, and you will meet it in Part 2.5, because it is
+marks price up. That story survives in this manual, and you will meet it in chapter 2.5, because it is
 still the clearest way to explain why a long quiet range often ends in a large move. What this manual
 does not do is let the story stand where a measurement is available. Contracts traded, positions held
 overnight, orders resting, the size of individual trades: these can be seen, and where they can be
 seen they decide. **The difference is not that we refuse the story. It is that the story is never the
 evidence.** An imagined operator can be blamed for anything, which is exactly what makes him
-comfortable to reason with and useless to test. Wherever Part 2.5 or any other chapter tells you what
+comfortable to reason with and useless to test. Wherever chapter 2.5 or any other chapter tells you what
 a large participant is doing, read it as one available explanation, and check whether the chapter also
 gives you a number.
 
 And the old accounts are confident in a way the evidence does not support. They were written by
 people describing what they had seen, without any way to check whether the pattern beat simply
-guessing. We do have that check, and Parts 5 and 8 report where the answer came back as nothing. Take
+guessing. We do have that check, and chapters 6 and 9 report where the answer came back as nothing. Take
 the vocabulary and the structure from the tradition. Do not take its certainty.
 
 ---
@@ -251,4 +251,4 @@ measurable and has not been measured here**, namely that the size of a move is p
 length of the quiet period before it. Use the direction of that idea to set expectations. Do not use
 it to calculate a target.
 
-The claims that do need measuring start in Part 2.
+The claims that do need measuring start in chapter 2.

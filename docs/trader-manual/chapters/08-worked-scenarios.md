@@ -1,15 +1,15 @@
-# Part 7. Worked scenarios
+# Chapter 8. Worked scenarios
 
-Eleven situations that occur often enough to prepare for. Each one follows the same shape as Part 6:
+Eleven situations that occur often enough to prepare for. Each one follows the same shape as chapter 7:
 which side you are taking, the context that has to be true, where it happens, what confirms it, and
 what kills it.
 
 **Two things these are not.** They are not a list of setups to hunt for. If you go looking for
-scenario three, you will find it, and Part 6.7 explains why that is the most expensive mistake
+scenario three, you will find it, and chapter 7.7 explains why that is the most expensive mistake
 available. And they are not complete trades, because none of them tells you where to get out. That
-is Part 8, and Part 8 is honest that no target in this manual has been measured.
+is chapter 9, and chapter 9 is honest that no target in this manual has been measured.
 
-Use these to recognise a situation you have already arrived at through Part 6. Not as a menu.
+Use these to recognise a situation you have already arrived at through chapter 7. Not as a menu.
 
 **Every scenario now says which side you take.** That was missing, and it made the chapter unusable
 for its main purpose. A scenario that tells you a level matters but not whether to buy or sell it is
@@ -28,7 +28,7 @@ The same picture means opposite things in different states. Price leaves the are
 in. In a balanced market that is usually an overreach and it usually comes back. In a trending market
 that same departure is the market repricing, and fading it is one of the more reliable ways to lose
 money. **You cannot tell those two apart from the picture.** You tell them apart from the state, and
-the state is what Part 6 spends its time establishing.
+the state is what chapter 7 spends its time establishing.
 
 So the scenarios are grouped by the state they need:
 
@@ -65,7 +65,7 @@ which you are in. Scenarios 1, 3 and 5 all turn on the same question: did busine
 on the other side?
 
 **But do not collapse them into one trade.** The shared question tells you which side to be on. It
-does not tell you whether to act, and it arrives late. Part 2.5 gives the test that separates them in
+does not tell you whether to act, and it arrives late. chapter 2.5 gives the test that separates them in
 real time, and it is worth putting in your own words: **until you have seen a pullback hold outside,
 you have seen an attempt and not a break.** The cards differ in *when* you are allowed to act, which
 is why they are still separate. Scenario 2 in particular is entered at the edge before any break
@@ -120,7 +120,7 @@ much weaker than a fast one.
 edge and price holds there, this was not a failed break, it was a real one, and you are now on the
 wrong side of a state change.
 
-**When not to take it.** When the options market is in the amplifying condition from Part 4, breaks
+**When not to take it.** When the options market is in the amplifying condition from chapter 5, breaks
 tend to run rather than fail, and this scenario becomes expensive. Also when the range has already
 held four or five times, because each test consumes the orders defending it.
 
@@ -335,7 +335,7 @@ which matters more than the result: those trades mostly reproduce the direction 
 going. That says nothing directly about this card, which reads the migration rather than fading the
 departure. But it is a warning that the previous day's area is a weaker guide than it appears, and
 that anything built on it should be treated as a way of organising what you see rather than as an
-edge. Part 8.4 has the numbers.
+edge. chapter 9.4 has the numbers.
 
 ---
 
@@ -413,7 +413,7 @@ which means in practice you are waiting and then trading scenario 9 or scenario 
 as the reference level.
 
 **Context.** Price has been unusually contained near an obvious round number for hours or days, with
-range compressing and no clear reason for the stillness. Part 4 explains the mechanism: heavy option
+range compressing and no clear reason for the stillness. chapter 5 explains the mechanism: heavy option
 positions at that price create hedging that pulls price back towards it.
 
 **Where.** At the heavy strike.
@@ -447,7 +447,7 @@ large expiry should be read as compression rather than as disinterest.
 supplies a window in which the other cards are worth taking. Scenarios 1 through 6 apply unchanged and
 you take the side from them.
 
-**Context.** Part 3 measured gold moving 17.80 points in a typical half hour at 21:00 ET, its second
+**Context.** chapter 3 measured gold moving 17.80 points in a typical half hour at 21:00 ET, its second
 best hour of the day, against 8.60 at 14:00 in the New York afternoon. Gold's deadest period is the
 New York afternoon and its Asian morning is close to its best.
 
@@ -457,8 +457,8 @@ from 02:00 to 04:00.
 **What confirms.** Whatever structure you would normally require. But your stop does need adjusting,
 and this is the one place gold catches people out. Gold's two session averages are similar, which is
 why the structure travels across, and its individual hours are not: these are among gold's widest
-hours of the day. Size the stop from the hourly figures in Part 3.3, not from the session table in
-Part 8.3.
+hours of the day. Size the stop from the hourly figures in chapter 3.3, not from the session table in
+chapter 9.3.
 
 **What kills it.** Nothing structural. The constraint is cost, not opportunity.
 
@@ -488,7 +488,7 @@ thresholds that the size tests in every scenario depend on.
 
 **Reasoned from practitioner convention, and carrying no numbers:** all eleven patterns, every side,
 every confirmation and every invalidation in them. They are widely used and they follow logically from
-the mechanics in Part 1, and **this manual has not tested whether any of them wins money.** That is
+the mechanics in chapter 1, and **this manual has not tested whether any of them wins money.** That is
 not a small caveat. It means these scenarios describe situations you can recognise, not situations we
 have shown to be profitable.
 
@@ -535,7 +535,7 @@ own direction, and a lean survives: a random long wins 46.9% of finished trades 
 nowhere, and the same result was rebuilt from scratch on a second gold contract over a different
 period. **On ES and NQ it has not been checked and cannot be**, because there are only five to seven
 usable weeks and every answer they give covers 50%. So on the index products, treat the split between
-long and short cards as describing the sample and not the market. Part 8.4 has the detail.
+long and short cards as describing the sample and not the market. chapter 9.4 has the detail.
 
 **The replacement is not a better number. It is a different comparator, and this is the real lesson.**
 
@@ -543,7 +543,7 @@ A single figure cannot be the bar, for two reasons. It is different for longs an
 varies enormously from one session to the next: sort the record by how a dart actually did, and in
 the better group the dart wins about two thirds of the time while in the worse group it wins under a
 third. **That sorting happens after the fact, so it is not something you can read in advance**, and
-Part 8.4 shows that a market with no day-to-day structure at all produces a spread just as wide. What
+chapter 9.4 shows that a market with no day-to-day structure at all produces a spread just as wide. What
 this establishes is not that days differ, but that a raw win rate is being held up against the wrong
 thing. So a setup that wins 60% has proved nothing if it only fires in the sessions that were going
 that way anyway.
@@ -565,7 +565,7 @@ cards in this chapter:
   sell version, which reads as "this works better short" and is entirely the products' own asymmetry.
 
 **Neither of those is a scenario in this chapter**, but both are close relatives of cards in it, and
-in both cases what looked like a finding was the day underneath. Part 8.4 has the detail.
+in both cases what looked like a finding was the day underneath. chapter 9.4 has the detail.
 
 ### The nearest thing to a test that has been run on this chapter
 
@@ -573,7 +573,7 @@ The raw markers underneath scenarios 2 and 3, absorption and the sweep, were tes
 a baseline matched on product, hour and direction. They found nothing. The error band was wide enough
 that it would also have missed an effect worth having, so this is not evidence the scenarios fail,
 only that nothing has been shown. On ES and NQ the sample is far too small to say anything at all: 16
-absorption events on ES, against 470 on gold. Part 5 gives the numbers.
+absorption events on ES, against 470 on gold. chapter 6 gives the numbers.
 
 ### The measurement that would change this
 
@@ -584,4 +584,4 @@ it works with the state where it hurts, and the average is nothing, which is exa
 measured twice now.
 
 Until then, treat this chapter as a way of recognising and naming what you see, and of knowing which
-side that view implies. Let Parts 8 and 9 decide whether any of it is worth risking money on.
+side that view implies. Let chapters 9 and 10 decide whether any of it is worth risking money on.

@@ -38,7 +38,7 @@ window.
 
 > **Corrected 2026-08-05.** This line previously read "Median and 90th percentile excursion", which
 > described neither axis of the table. No 90th percentile is computed anywhere in this document.
-> The error mattered downstream: Part 8.6 of the manual carried three figures (48.00, 2.7x, 3.3x)
+> The error mattered downstream: chapter 9.6 of the manual carried three figures (48.00, 2.7x, 3.3x)
 > presented as 90th-percentile excursions, which appear in no finding and no register entry. They
 > have been removed from the chapter. **Nothing on this page is a tail measurement**, and the
 > distinction is load-bearing for targets, because a target is a bet on the tail and this table only
@@ -79,7 +79,7 @@ volatility regime**, so treat the mechanism as confirmed-consistent rather than 
 
 ## Read 2: the random-entry baseline, and it is the important one
 
-The question Part 8 needs: **with the stop where Part 9 says it belongs, what does an entry with no
+The question chapter 9 needs: **with the stop where chapter 10 says it belongs, what does an entry with no
 edge achieve?**
 
 Stop and first target both set at the measured 30-minute regular-hours noise floor (ES 17.75, GC
@@ -98,9 +98,9 @@ Among trades that resolved, the long win rate is **42.0% on ES, 43.1% on GC, 39.
 **At 1R, breakeven requires 50%.** A random entry with a correctly-sized stop is meaningfully
 negative, which is what a null should look like. The value of the number is that it is the bar.
 
-### What this sets for Part 8
+### What this sets for chapter 9
 
-**Any scenario in Part 7 must beat roughly 40 to 43% at 1R before it is worth risking money on**, and
+**Any scenario in chapter 8 must beat roughly 40 to 43% at 1R before it is worth risking money on**, and
 must beat it by enough to also cover costs, which have never been measured. A scenario that "works"
 at 45% is not a finding.
 
@@ -139,13 +139,13 @@ its own pre-registered study.
 
 ## What is now unblocked and what is still open
 
-**Unblocked.** Part 8 can be written. It has a floor from the earlier noise-band work, a measured
+**Unblocked.** chapter 9 can be written. It has a floor from the earlier noise-band work, a measured
 null to compare against, and evidence that the target problem is genuinely hard rather than merely
 unmeasured.
 
 **Still open, in order of value:**
 
-1. **Do any of the Part 7 scenarios beat the baseline?** It is the question the whole manual turns
+1. **Do any of the chapter 8 scenarios beat the baseline?** It is the question the whole manual turns
    on. **It is not one join away, and an earlier version of this section said it was.** There is no
    signals table in the database, so the scenarios as written cannot be tested directly. What can be
    tested is the markers underneath them: `absorption_events` (655 rows) and `sweep_events` (784),

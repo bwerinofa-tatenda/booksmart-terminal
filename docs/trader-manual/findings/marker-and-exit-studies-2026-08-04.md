@@ -16,7 +16,7 @@ The pre-registration named three conditions that would make me report a null. **
 
 Every absorption and sweep event on ESU6, GCQ6 and NQU6, entered at the close of the **first minute
 bar after the event**, traded as a **fade of the aggressor**: the direction fixed in advance because
-it is what Parts 5 and 7 already teach. Stop and target both at the measured noise floor for that
+it is what chapters 6 and 8 already teach. Stop and target both at the measured noise floor for that
 product and session. Resolved by **which barrier price touched first** over three hours.
 
 The control is not the published 42% baseline. It is a **matched** baseline: for every event, the
@@ -85,7 +85,7 @@ only a vague warning that clustering would widen it. It widened it by a factor o
 cannot tell by a wide margin. A real effect of five percentage points would be invisible here, and
 five points is roughly the size of effect that would matter.
 
-**It is consistent with how Part 5 already teaches these markers**: as readings whose meaning
+**It is consistent with how chapter 6 already teaches these markers**: as readings whose meaning
 depends on state and positioning, not as standalone entry signals. A marker that means one thing in
 balance and the opposite in a trend **should** measure near zero when you pool both. That is an
 explanation, not a defence, and it makes a testable prediction: **split the same events by market
@@ -158,7 +158,7 @@ further and faster, so a runner catches more of them.
 | GC outside long | 0.962 | **1.007** |
 | NQ outside long | 0.967 | **1.003** |
 
-Part 8.7 currently says scaling out "reduces how much your account moves day to day." **For this
+chapter 9.7 currently says scaling out "reduces how much your account moves day to day." **For this
 rule, that is false**, and the reason is mechanical rather than statistical.
 
 The variance reduction people expect comes from **reducing exposure before the loss happens.** This
@@ -177,7 +177,7 @@ where a single certain +1R becomes a spread between +0.5R and +1.5R.
 > rather than on the bad argument.
 
 **So the psychological argument for scaling out survives and the statistical one does not.** Banking
-something on a winner is easier to live with, and Part 9 is right that judgement degrades after
+something on a winner is easier to live with, and chapter 10 is right that judgement degrades after
 losses. But it does not smooth your equity curve, and a chapter that says it does is selling a
 benefit the arithmetic does not deliver.
 

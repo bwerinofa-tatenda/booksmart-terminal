@@ -65,7 +65,7 @@ is not flat across the day: it is around 1.4 in the busy hours and closer to 2.0
 which is a real pattern I had smoothed over by pooling.
 
 The corrected numbers are in `volume-thresholds-2026-08-05.md`, which has been rewritten, and in the
-manual at 5.1 and 5.15.
+manual at 6.1 and 6.15.
 
 ### 2. The stop floors are contaminated, and they are far more load-bearing
 
@@ -109,7 +109,7 @@ Everything below used the same pooled history. None of it has been re-run.
 - **C-081**, the day-type study committed earlier today. Its ES and NQ anchors start 2026-06-04 and
   its gold anchors 2026-05-19, so the first days of each are pre-roll.
 - **C-023**, the five minute noise band.
-- **Part 3.3's hourly range figures**, including the gold result that 21:00 out-ranges the New York
+- **chapter 3.3's hourly range figures**, including the gold result that 21:00 out-ranges the New York
   afternoon, which is one of the manual's more decision-relevant claims.
 - **C-036**, the open reversal rates. Direction-based rather than distance-based, so probably less
   exposed, but it counts days on which the contract in the database was not the one being traded.

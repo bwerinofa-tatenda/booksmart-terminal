@@ -458,7 +458,7 @@ throughout the journal are historical and carry no weight.
 **Open.**
 
 1. **183 screenshots remain unread.** Eighteen were read and produced section 5. A systematic pass over
-   the rest would mostly add repetitions of the same eight setups. Worth doing only if Part 7 needs
+   the rest would mostly add repetitions of the same eight setups. Worth doing only if chapter 8 needs
    more than one example each.
 2. **Most of the timetable in section 13 has never been measured.** One hour of it survived a range
    test. The other eight named times are eyeballed, and every eyeballed window tested in this project

@@ -1,4 +1,4 @@
-# Part 11. Trading psychology
+# Chapter 12. Trading psychology
 
 Most writing on this subject tells you to be disciplined and to control your emotions. That is
 advice in the same way that "score more goals" is advice.
@@ -8,11 +8,11 @@ reading meaning into something that has none, and this manual is in an unusual p
 measured how much meaning your results actually carry. The answer is much less than it feels like.
 Once you have seen that measurement, several of these problems stop being about willpower.
 
-Read Part 9 first. Nothing here works at a position size that frightens you.
+Read chapter 10 first. Nothing here works at a position size that frightens you.
 
 ---
 
-## 11.1 One mechanism, not two emotions
+## 12.1 One mechanism, not two emotions
 
 The usual frame is fear and greed. It is not wrong, but it is not useful, because the same
 behaviour appears under both labels and you cannot tell which one you are in.
@@ -46,7 +46,7 @@ and the ones who held their losers longest were the ones who made the least mone
 
 ---
 
-## 11.2 A run of wins or losses is not information
+## 12.2 A run of wins or losses is not information
 
 This is the section to reread when something is going badly.
 
@@ -71,7 +71,7 @@ in a few weeks for the same non-reason.
 
 Two things make this worse than the table shows.
 
-**The base rate is not fifty percent, and it is not the same on both sides.** Part 8.4 measured what
+**The base rate is not fifty percent, and it is not the same on both sides.** chapter 9.4 measured what
 a random entry achieves with the stop and target both at the noise floor. Among trades that
 finished, a long won 43.7% on ES, 45.5% on gold, 43.8% on NQ, and a short won 56.3%, 54.5% and
 56.2%.
@@ -80,7 +80,7 @@ finished, a long won 43.7% on ES, 45.5% on gold, 43.8% on NQ, and a short won 56
 Among trades that finished, either the target came first or the stop did, so the short figure is
 just a hundred minus the long figure. What the pair records is a downward tilt in this stretch of
 record at this holding time, on this side of a fixed distance. It is one fact about a sample, not an
-edge, and Part 8.4's own conclusion is that a single number per side is not the bar either.
+edge, and chapter 9.4's own conclusion is that a single number per side is not the bar either.
 
 What it does mean here is narrow. **Your run lengths are set by a rate that is not fifty percent,
 and if you are long they are set by a rate below it.** Over a hundred long trades at gold's rate you
@@ -88,25 +88,25 @@ have a 91% chance of five losses in a row somewhere and a 71% chance of six.
 
 **And the number you need to break even is 50%**, before any cost of trading at all. The gap
 between the long-side base rate and the bar is the whole problem this manual has not solved, and it
-is stated in Part 0.
+is stated in chapter 0.
 
 **The bound on this, because "runs mean nothing" is false without one.** A run does eventually
 outgrow chance, and at these rates that is a long way out. Ten losses in a row inside a hundred
 trades still happens to gold's long-side coin flip about nine times in a hundred; twelve, under
 three. If you get there, the first question is still not whether to change the method. It is whether
-those trades were inside your plan, which is 11.7. A run of losses that all broke your own rules is
+those trades were inside your plan, which is 12.7. A run of losses that all broke your own rules is
 not a run at all, it is one mistake written down ten times.
 
 The practical rule that follows is narrow and it is the only one this section supports.
 **A run tells you nothing about your method. It tells you something about your account.** So the
-response to a run of losses is a rule about size, decided in advance, which is Part 9.3. It is not
+response to a run of losses is a rule about size, decided in advance, which is chapter 10.3. It is not
 a change to how you trade.
 
 ---
 
-## 11.3 Your results over a short run are mostly chance
+## 12.3 Your results over a short run are mostly chance
 
-Part 8.4 records what a coin flip achieved on individual days. On gold, taking the long side:
+chapter 9.4 records what a coin flip achieved on individual days. On gold, taking the long side:
 
 | | worst tenth of days | typical day | best tenth of days |
 |---|---|---|---|
@@ -161,27 +161,27 @@ doubles size after a good one are making the identical error in opposite directi
 
 ---
 
-## 11.4 Fear, and the four shapes it takes
+## 12.4 Fear, and the four shapes it takes
 
 Fear rarely announces itself. It arrives wearing the clothes of good judgement, which is why naming
 the shapes is more useful than naming the feeling.
 
-**You do not take the setup you planned.** You built the idea in Part 6, everything confirmed, and
+**You do not take the setup you planned.** You built the idea in chapter 7, everything confirmed, and
 you did not send the order. The thought at the time was "let me see one more bar". The tell is that
 your reason for not entering was not on your list of things that would stop you.
-*The counter:* write the invalidation down before you enter, as Part 6 requires. Then anything that
+*The counter:* write the invalidation down before you enter, as chapter 7 requires. Then anything that
 is not on that list is not a reason.
 
 **You close a winner early.** The trade is going your way, short of target, and you take it. The
 thought is "protect the profit". The tell is that nothing you had named in advance as a reason to get
 out early has happened. What changed is the number on the screen.
 *The counter:* if you cannot hold to a target, do not fight it, use the planned partial exit in
-Part 8.7 so that taking something off is a rule rather than a reaction.
+chapter 9.7 so that taking something off is a rule rather than a reaction.
 
 **You hold a loser past the stop.** The thought is "it will come back", and sometimes it does, which
 is what makes this the most expensive habit in trading. The tell is that you are now watching a
 shorter timeframe than the one you entered on.
-*The counter:* the stop is not a decision you make while in the trade. Part 9.2 is unambiguous and
+*The counter:* the stop is not a decision you make while in the trade. chapter 10.2 is unambiguous and
 it is unambiguous for this reason.
 
 **You stop trading after a loss when your plan said to continue.** This is the quiet one, because
@@ -190,9 +190,9 @@ earlier.
 *The counter:* decide in advance what ends your session. A number of losses, a loss limit, a time.
 Anything decided in advance. Standing down because the last one hurt is a reaction, not a rule.
 
-**And note that 11.1's mechanism does not explain this fourth one.** After a loss you have taken,
+**And note that 12.1's mechanism does not explain this fourth one.** After a loss you have taken,
 that mechanism predicts the opposite: it predicts reaching for the gamble, which is revenge trading
-in 11.6. Standing down and doubling down are both common after a loss, and they are not two faces of
+in 12.6. Standing down and doubling down are both common after a loss, and they are not two faces of
 one thing. Avoiding a further loss needs no theory. The only point being made here is that it is a
 reaction to the last trade rather than a rule you set.
 
@@ -204,22 +204,22 @@ you named in advance.
 
 ---
 
-## 11.5 Greed, and the four shapes it takes
+## 12.5 Greed, and the four shapes it takes
 
 Greed is easier to spot afterwards and harder to spot during, because it always arrives attached to
 a good reason.
 
 **Size above the plan.** The setup looks unusually good, so you take more. The tell is that you
 worked out the size from how the trade felt rather than from the stop distance, which reverses the
-sequence in Part 9.1.
-*The counter:* size is arithmetic from the stop, and confidence is not an input. Part 9.3 records
+sequence in chapter 10.1.
+*The counter:* size is arithmetic from the stop, and confidence is not an input. chapter 10.3 records
 that this system's own confidence grading could not be told apart between its two lower levels, and
 your own confidence has never been measured at all.
 
 **Moving the stop away, or taking it off.** The thought is "it just needs a bit more room". The tell
 is that the room it needs is exactly the distance to where price is now.
 *The counter:* a stop moves when structure moves it, never because of where price sits relative to
-your entry. Part 9.2 lists three places where a stop moves legitimately, all three decided before
+your entry. chapter 10.2 lists three places where a stop moves legitimately, all three decided before
 entry. It allows one further case and puts two tests on it: you must be able to say in one sentence
 what the market told you, and it must be something you would have written down as a warning sign
 before you opened the position. Notice that both tests are there to stop you inventing the reason
@@ -227,56 +227,56 @@ afterwards, which is exactly what this shape of greed does.
 
 **Chasing after the move has already run.** You watched it go without you and you get in late. The
 tell is measurable rather than emotional: from your actual fill, the stop is further away and the
-target is closer, so the trade you are taking is not the trade you analysed. Part 9.2 tells you to
+target is closer, so the trade you are taking is not the trade you analysed. chapter 10.2 tells you to
 recheck the shape from the price you actually got.
 *The counter:* recheck it. If the answer is worse than the trade you decided to take, there is no
 trade. A smaller position in a worse trade is still a worse trade.
 
 **Adding beyond the plan because it is working.** The tell is that the addition was not in the plan
 and the combined stop has not moved.
-*The counter:* Part 8.8. Adding is allowed, and it requires the stop on the whole position to move,
+*The counter:* chapter 9.8. Adding is allowed, and it requires the stop on the whole position to move,
 or your total risk has quietly grown past what you accepted.
 
 ---
 
-## 11.6 Five traps that are neither fear nor greed
+## 12.6 Five traps that are neither fear nor greed
 
 The source these were drawn from calls them psychological traps and lists them well. Each one below
 adds the mechanism, because knowing why it fires is what lets you catch it.
 
-**Overconfidence after two or three wins.** The mechanism is 11.3: a short run of wins is mostly a
+**Overconfidence after two or three wins.** The mechanism is 12.3: a short run of wins is mostly a
 report on chance. What makes it dangerous is that it changes size, and size is the one decision
-Part 9.1 says decides whether you are still here in six months.
+chapter 10.1 says decides whether you are still here in six months.
 *The counter is structural, not mental:* fix the fraction. If size cannot move, overconfidence
 cannot cost you much.
 
 **Fear of missing out.** The mechanism is that a move in progress is the most visible thing on the
 screen and a setup that has not triggered is invisible. You are not comparing two opportunities, you
 are comparing something vivid with something abstract.
-*The counter:* Part 3 tells you when there is activity worth trading, and there is more of it than
-one move. The specific check is Part 9.2's: from your real entry, is this still the trade you
+*The counter:* chapter 3 tells you when there is activity worth trading, and there is more of it than
+one move. The specific check is chapter 10.2's: from your real entry, is this still the trade you
 analysed?
 
 **Hope.** Hope is not an emotion here, it is a category error. It is what you have instead of an
 invalidation. If you can say in one sentence what would prove the idea wrong, you do not need hope,
 and if you cannot, you should not be in the trade.
-*The counter:* the invalidation is written before entry. Part 6.
+*The counter:* the invalidation is written before entry. chapter 7.
 
-**Revenge trading.** The mechanism is 11.1 again. A realised loss puts you in the loss domain, and
+**Revenge trading.** The mechanism is 12.1 again. A realised loss puts you in the loss domain, and
 in the loss domain people prefer the gamble. Trying to make it back immediately is not irrationality
 breaking out, it is the ordinary preference doing what it always does, applied to money you have
 already lost.
-*The counter:* the daily loss limit in Part 9.4, decided while calm, because it will be tested when
+*The counter:* the daily loss limit in chapter 10.4, decided while calm, because it will be tested when
 you are not.
 
 **Confirmation bias.** The general version is well known. The version that matters in this manual is
-specific and worse. **Part 5 gives you a set of markers, and once you hold a position you will read
+specific and worse. **chapter 6 gives you a set of markers, and once you hold a position you will read
 those markers more generously.** Absorption looks clearer, the sweep looks more like a failure, the
-level looks more respected. Every marker in Part 5 is taught with the conditions under which it
+level looks more respected. Every marker in chapter 6 is taught with the conditions under which it
 means nothing or means the reverse, and those conditions are exactly the ones you will stop checking
 while holding.
 *The counter:* decide what would confirm and what would refute before you look, which is the whole
-reason Part 6 fixes the order. And when you find yourself building a new reason to stay in a trade,
+reason chapter 7 fixes the order. And when you find yourself building a new reason to stay in a trade,
 notice that the reason is new.
 
 **One number from that source is not carried into this manual.** It says these drive about ninety
@@ -285,25 +285,25 @@ not print numbers that were not measured. The list is good. The percentage is de
 
 ---
 
-## 11.7 What to do after a loss
+## 12.7 What to do after a loss
 
 The most important sentence in this section is the one people find hardest to accept.
 
 **Most losses require no response at all.**
 
 A loss taken at a stop you placed properly, on an idea you built in the right order, is not a
-mistake, an event, or feedback. It is the cost of the thing you were doing. Part 9.3 puts it
+mistake, an event, or feedback. It is the cost of the thing you were doing. chapter 10.3 puts it
 plainly: at the rates measured here, three losing trades in a row is an ordinary week.
 
 So the only question after a loss is: **was this inside the plan or outside it?**
 
-**Inside the plan.** The idea was built in Part 6's order, the stop was where the idea failed, the
+**Inside the plan.** The idea was built in chapter 7's order, the stop was where the idea failed, the
 size was your fixed fraction, and price went to the stop. **Do nothing.** Do not adjust, do not
 review the method, do not change the size of the next trade because of this one. Write one line in
 the record and continue. This is the discipline that is genuinely hard, because doing nothing feels
-like ignoring information, and the whole of 11.2 exists to show you there was no information in it.
+like ignoring information, and the whole of 12.2 exists to show you there was no information in it.
 
-**One thing does change size after losses, and it is not an exception to this.** Part 9.3 sets a
+**One thing does change size after losses, and it is not an exception to this.** chapter 10.3 sets a
 level of account loss that switches you to a smaller fraction. That rule is written in advance, it
 is measured from the highest your account has been, and it does not ask which trade caused the
 damage or whether the trade was any good. So a single loss inside the plan changes nothing here. A
@@ -338,7 +338,7 @@ rule that specifies an action, not a state of mind.
 
 ---
 
-## 11.8 What to do after a win
+## 12.8 What to do after a win
 
 This gets its own section deliberately. Most writing treats wins as the pleasant case that needs no
 management, and that is where the damage is done, because you are not looking for problems while
@@ -349,10 +349,10 @@ you take that sentence seriously you have most of this section.
 
 The three specific dangers, in order of cost.
 
-**Size drifts up.** This is the expensive one, and Part 9 explains why: your entry decides whether
+**Size drifts up.** This is the expensive one, and chapter 10 explains why: your entry decides whether
 one trade works, your size decides whether you are still trading in six months. A run of wins is
 mostly chance, and chance does not know how large your position is. The counter is a fixed fraction
-with no confidence term in it. If you are on Part 9.3's reduced fraction after a drawdown, the point
+with no confidence term in it. If you are on chapter 10.3's reduced fraction after a drawdown, the point
 at which you go back to the full one is also a level decided in advance. Coming back up is a rule
 for the same reason going down was: a win is the worst possible moment to decide it.
 
@@ -370,23 +370,23 @@ a direction and not as a result about you.
 interval, or a requirement that the next trade be a setup already on your written list before this
 one closed. A rule you can obey while pleased, specifying an action rather than a mood.
 
-**And the specific thing to write down after a win: which box in 11.7 it went in.** If you won on a
+**And the specific thing to write down after a win: which box in 12.7 it went in.** If you won on a
 trade where you moved the stop, or sized up, or entered without the context, that is the dangerous
 box and it needs recording precisely because nothing about it feels like it needs recording.
 
 ---
 
-## 11.9 Two failures that belong to this manual in particular
+## 12.9 Two failures that belong to this manual in particular
 
 Everything above applies to any trader. These two are specific to the way this manual asks you to
 trade, and you will not find them in general writing on the subject.
 
-**Your clock shrinks under pressure, and this manual lives or dies on the clock.** Part 0 states the
+**Your clock shrinks under pressure, and this manual lives or dies on the clock.** chapter 0 states the
 rule that governs everything: describe at the timeframe where the thing happens, decide at the
 timeframe where your trade lives, which here is thirty minutes to a few hours. Under stress that
 rule breaks in one specific direction. Nobody in drawdown moves to a slower chart. You start
 managing a three-hour idea on a one-minute chart, where ordinary noise looks like the idea failing,
-and Part 9.2 has already measured what happens next: on a set of gold signals with stops at about a
+and chapter 10.2 has already measured what happens next: on a set of gold signals with stops at about a
 third of a normal thirty minute range, half of the ones stopped out were gone within thirteen
 minutes.
 
@@ -394,33 +394,33 @@ minutes.
 entered on one timeframe and are now watching a faster one, you have changed the trade without
 deciding to.
 
-**Boredom is a position-opening force, and the quiet hours are where it is most expensive.** Part 3
-shows there is real activity outside New York hours, and Part 9.6 says nobody has measured what
+**Boredom is a position-opening force, and the quiet hours are where it is most expensive.** chapter 3
+shows there is real activity outside New York hours, and chapter 10.6 says nobody has measured what
 worse fills cost there, which is exactly the combination that punishes a trade taken because nothing
 was happening. Profitable trading is repetition of something small, and the brain does not enjoy
 repetition. Long stretches of the session contain no trade for you.
 
 There is a related one worth naming. **Being flat feels like losing when the market is moving.** It
 is not. Flat is a position, it is the correct one most of the time, and the discomfort it produces is
-the same certainty-seeking mechanism from 11.1 pointed at the sidelines.
+the same certainty-seeking mechanism from 12.1 pointed at the sidelines.
 
 ---
 
-## 11.10 What to write down
+## 12.10 What to write down
 
 A record of your trades is standard advice and usually useless, because people record the wrong
 things. A list of entries, exits and profit tells you what already appears in your account
 statement.
 
 **Record the process, because the process is the only part you control and the only part where a
-small sample teaches you anything.** Results need hundreds of trades before they mean much, and 11.2 is why: at a hundred trades a
+small sample teaches you anything.** Results need hundreds of trades before they mean much, and 12.2 is why: at a hundred trades a
 coin flip still throws a six-loss run more often than not. Process failures show up on the first occurrence.
 
 For each trade, four lines:
 
-1. **The context you wrote before you looked at any signal.** Part 6 requires this anyway.
+1. **The context you wrote before you looked at any signal.** chapter 7 requires this anyway.
 2. **What would have proved the idea wrong**, in one sentence, written before entry.
-3. **Which box it landed in** from the table in 11.7, decided on the decision and not on the money.
+3. **Which box it landed in** from the table in 12.7, decided on the decision and not on the money.
 4. **Anything you did that was not in the plan**, however small, including the ones that worked.
 
 Then one line for the session as a whole: **what you were feeling and what you did about it.**
@@ -432,7 +432,7 @@ day are the day, not you.
 
 ---
 
-## 11.11 When the problem is not psychology
+## 12.11 When the problem is not psychology
 
 Three cases where working on your mindset is the wrong response, and where a great deal of effort
 gets wasted.
@@ -457,7 +457,7 @@ failure.
 
 ---
 
-## 11.12 The short version
+## 12.12 The short version
 
 - A run of four or five losses is expected. It is not information about your method.
 - A run of wins is mostly chance. So is a run of losses.
@@ -475,13 +475,13 @@ failure.
 
 ## What is established and what is convention
 
-**Measured on our own data.** The base rates in 11.2 (Part 8.4), the day-by-day spread and the
-value-area fade split in 11.3 (Part 8.4), the thirteen minute median in 11.9 (Part 9.2), and the
-finding in 11.5 that this system's own confidence grading could not distinguish its two lower levels
-(Part 9.3). These are the load-bearing facts in the chapter and they are the reason it is not a list
+**Measured on our own data.** The base rates in 12.2 (chapter 9.4), the day-by-day spread and the
+value-area fade split in 12.3 (chapter 9.4), the thirteen minute median in 12.9 (chapter 10.2), and the
+finding in 12.5 that this system's own confidence grading could not distinguish its two lower levels
+(chapter 10.3). These are the load-bearing facts in the chapter and they are the reason it is not a list
 of opinions.
 
-**And one of them was wrong in this chapter until it was checked.** An earlier version of 11.3 read
+**And one of them was wrong in this chapter until it was checked.** An earlier version of 12.3 read
 the spread in that first table as proof that days differ from one another, and built the section's
 whole lesson on it. A simulated market containing no day-to-day differences at all was then put
 through the same measurement and produced a spread as wide, so the table cannot show what it was
@@ -490,7 +490,7 @@ chance is present for certain and a day effect would have had to be demonstrated
 here rather than quietly fixed because a reader who took the old version seriously deserves to know
 which sentence moved.
 
-**Arithmetic, not opinion.** The run table in 11.2. It is calculated from the measured base rates,
+**Arithmetic, not opinion.** The run table in 12.2. It is calculated from the measured base rates,
 not observed as a sequence of real trades, and it assumes each trade is independent of the last,
 which is a simplification. Real trades taken on the same day are not independent, which makes real
 runs longer than the table says, and the table is already uncomfortable. How much longer has not
@@ -500,23 +500,23 @@ been measured here.
 of it on people other than futures day traders on these products, and none of it re-checked for this
 manual:
 
-- That people prefer a certain gain and a risky loss, which is 11.1. From experimental work in the
+- That people prefer a certain gain and a risky loss, which is 12.1. From experimental work in the
   1970s, repeated many times since.
 - That investors sell winners at a higher rate than losers, from studies of real brokerage accounts;
   and that among professional futures traders on the exchange floor, those who held losers longest
   earned the least. The second of those is the closest thing in the literature to your situation.
 - That the most active retail stock accounts underperformed, from a study of US households in the
-  1990s, which is 11.8. Different market, different instrument, different decade. It is offered as a
+  1990s, which is 12.8. Different market, different instrument, different decade. It is offered as a
   direction, not as a number that applies to you.
 
 **Practitioner knowledge, not research.** The four shapes of fear, the four shapes of greed, the
-five traps in 11.6, the process-over-outcome framing, and the advice to grade the decision rather
+five traps in 12.6, the process-over-outcome framing, and the advice to grade the decision rather
 than the result. These are long-standing practice among experienced traders and trading coaches, and
 this manual has not tested any of them. They are here because the mechanisms behind them are sound
 and because the counters they suggest are all rules decided in advance, which is the one form of
 advice that survives being upset.
 
-**Reasoned from this manual's own structure.** Both failures in 11.9. That the clock shrinks under
+**Reasoned from this manual's own structure.** Both failures in 12.9. That the clock shrinks under
 pressure is practitioner knowledge; that it collides specifically with this manual's governing rule
 about timeframes is an argument, not a measurement. Nobody has measured how often it happens here.
 
@@ -527,7 +527,7 @@ than the ones which specify a state of mind, and that is a reason for the way th
 rather than evidence that they work.
 
 **And the boundary of this whole chapter.** It can help you stop losing money in the ordinary ways.
-It cannot make you profitable, because Part 0 is still true: this manual contains no proven
+It cannot make you profitable, because chapter 0 is still true: this manual contains no proven
 directional edge. Consistency of process is what is available here. Profitability is not something
 this manual is in a position to promise, and a psychology chapter that implied otherwise would be
 the least honest page in the book.

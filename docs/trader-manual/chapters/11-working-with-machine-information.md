@@ -1,7 +1,7 @@
-# Part 10. Working with machine information
+# Chapter 11. Working with machine information
 
 A machine watches more things at once than you can. That is the whole of its advantage. It is not
-better than you at deciding, and it does not know what you concluded in Part 6.
+better than you at deciding, and it does not know what you concluded in chapter 7.
 
 This chapter is about how to use it without letting it think for you. It is deliberately not a tour
 of any screen. What each view looks like and where the controls are belongs in a user manual, and a
@@ -10,7 +10,7 @@ not change when the layout does.
 
 ---
 
-## 10.1 What it is for
+## 11.1 What it is for
 
 **It answers questions faster than you could answer them yourself.** Where was business done. What is
 resting in the market. How much has traded compared with normal. Where the large trades sat. These
@@ -27,23 +27,23 @@ and the useful response is to find out which of you is looking at something the 
 
 ---
 
-## 10.2 Take the information in the order from Part 6
+## 11.2 Take the information in the order from chapter 7
 
 A terminal presents everything at once. That is convenient and it is also the main way it damages
 your process, because seeing a signal before you have built context inverts the whole sequence.
 
 Use this order.
 
-**First, where business has been done.** This gives you the area from Part 1 and lets you answer
+**First, where business has been done.** This gives you the area from chapter 1 and lets you answer
 whether price is inside it or outside it.
 
 **Second, the obvious prices.** Yesterday's high and low, the overnight extremes, the opening price,
 and any level that has held repeatedly. This is your context and your positioning skeleton.
 
-**Third, options positioning.** The heavy strikes from Part 4, and whether the market is likely to be
+**Third, options positioning.** The heavy strikes from chapter 5, and whether the market is likely to be
 in the dampening or amplifying condition.
 
-**Fourth, and only fourth, order flow and signals.** These are confirmation, and Part 6 says
+**Fourth, and only fourth, order flow and signals.** These are confirmation, and chapter 7 says
 confirmation is a check on an idea you already have.
 
 If you look at signals first, you have skipped to step four, and everything you find after that will
@@ -51,7 +51,7 @@ be evidence for whatever the signal suggested.
 
 ---
 
-## 10.3 How much weight a machine's opinion deserves
+## 11.3 How much weight a machine's opinion deserves
 
 This is the section that matters most, because it is where the damage happens.
 
@@ -63,7 +63,7 @@ thing being more likely. Confidence is produced by the process, not measured aga
 
 **Numbers that arrive with a signal were not necessarily chosen for your trade.** If a stop or target
 appears alongside it, it may be a default value rather than a considered level, and nothing marks the
-difference. Place your own stop where Part 9.2 says it belongs.
+difference. Place your own stop where chapter 10.2 says it belongs.
 
 **A check that always passes is not a check.** If some measure of reward against risk comes out at the
 same value every time, it is describing how the numbers were built rather than testing the trade.
@@ -75,19 +75,19 @@ that supports it, and no more. A well argued paragraph feels like better evidenc
 stated as a figure. It is not.
 
 The right use of all of it is narrow and genuinely valuable: **as an attention tool.** Something
-happened on a product you were not watching. Go and look. Then run Part 6 from the beginning, in
+happened on a product you were not watching. Go and look. Then run chapter 7 from the beginning, in
 order, and reach your own conclusion. If your conclusion is that there is no trade, there is no trade,
 regardless of what the signal said.
 
 ---
 
-## 10.4 When to distrust the whole thing
+## 11.4 When to distrust the whole thing
 
-**When the feed has been interrupted.** Part 9.5 covers this properly. Everything in this chapter is
+**When the feed has been interrupted.** chapter 10.5 covers this properly. Everything in this chapter is
 computed from a record of what traded, and an incomplete record produces confident, normal-looking,
 wrong output across every screen at once.
 
-**When activity looks unusually low for the time of day.** Check it against Part 3.3 before concluding
+**When activity looks unusually low for the time of day.** Check it against chapter 3.3 before concluding
 the market is quiet. Missing data and a quiet market look identical.
 
 **When the wrong contract is being shown.** After a changeover, a chart can look calm while the real
@@ -101,16 +101,16 @@ consider that you are choosing what to open. This is not a fault in the machine.
 
 ---
 
-## 10.5 A session routine
+## 11.5 A session routine
 
 Before the session, in this order: where business has been done for the area, the obvious prices,
-options for the heavy strikes and the condition, then Part 3 for what kind of hour you are heading
-into. Write your context sentence from Part 6.2 before you look at any signal.
+options for the heavy strikes and the condition, then chapter 3 for what kind of hour you are heading
+into. Write your context sentence from chapter 7.2 before you look at any signal.
 
 During the session: order flow for confirmation at the places you already identified. Signals as an
 attention tool for products you are not watching.
 
-After the session: what you expected, what happened, and which step of Part 6 was wrong when you were
+After the session: what you expected, what happened, and which step of chapter 7 was wrong when you were
 wrong. Almost always it is context, and almost always it was written after the signal rather than
 before.
 
@@ -118,11 +118,11 @@ before.
 
 ## What is established and what is convention
 
-**Observed about machine output:** the cautions in 10.3 about default numbers and about a check that
+**Observed about machine output:** the cautions in 11.3 about default numbers and about a check that
 always passes come from examining how a real system behaves, and both are real rather than
 hypothetical.
 
-**Convention and reasoning, not measured:** the order of use in 10.2, the routine in 10.5, and the
+**Convention and reasoning, not measured:** the order of use in 11.2, the routine in 11.5, and the
 guidance on how to weigh machine output. These follow from the earlier chapters rather than from any
 measurement, and under the 2026-08-05 ruling they carry no numbers for that reason.
 

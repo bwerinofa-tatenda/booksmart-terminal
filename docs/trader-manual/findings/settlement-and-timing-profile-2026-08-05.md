@@ -66,7 +66,7 @@ day in the sample without it.
 
 **All three products have one, at their own settlement time**, and it is each product's single
 largest volume minute of the day. Gold's, at 13:30 ET, appears nowhere in the manual as a measured
-quantity: Part 3.10 mentions gold settlement qualitatively and gives no magnitude.
+quantity: chapter 3.10 mentions gold settlement qualitatively and gives no magnitude.
 
 **What it means for a trader, which is the only reason it is here.** The minute is enormous in size
 and poor in value: ES trades 63x normal volume to travel 5.15x a normal bar's range, which is about

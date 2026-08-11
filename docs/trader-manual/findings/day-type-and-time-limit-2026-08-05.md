@@ -22,7 +22,7 @@ and sits inside its own error band, in every stratum, in both directions.
 
 ## The question
 
-Part 8.9 tells you what to do when three hours have passed and the trade has neither reached its
+chapter 9.9 tells you what to do when three hours have passed and the trade has neither reached its
 target nor been stopped. The version the manual now carries checks the **position**: is it in
 profit. The version the council objected to checked the **day**: is this a trending day, and is the
 trade pointed the same way the day is pointed.
@@ -44,7 +44,7 @@ Each anchor is read **twice**, once as a long and once as a short. That is delib
 construction baseline for "which side is the day pointed" exactly 50 percent, so a result of 50
 percent means the pipeline found nothing rather than that the data was balanced by luck.
 
-- **Stop and target** at one noise floor for that product and that session, from Part 8.3. New York
+- **Stop and target** at one noise floor for that product and that session, from chapter 9.3. New York
   hours and outside New York hours use different floors. An earlier build of this study applied the
   New York floors to overnight anchors and produced a still-open rate of 42.5 percent against
   C-055's 16 to 19 percent, which is how the error was caught.
@@ -163,7 +163,7 @@ close at three hours". It says this sample cannot tell the two apart.
 
 **Nothing, as a rule.** Specifically:
 
-- **Part 8.9 stands as written.** The position check is what it uses, and the day-type condition it
+- **chapter 9.9 stands as written.** The position check is what it uses, and the day-type condition it
   does not use turned out to add nothing measurable on top of the position check. The rewrite was
   right, and now it is right for a reason that was looked at rather than only argued.
 - **C-076 keeps its operator ruling.** Three hours stands as the working rule with its provenance
@@ -179,5 +179,5 @@ threshold and the null conditions all written down before the query runs. The 55
 threshold in particular was chosen by me and not by anything; a pre-registration would have to fix
 it in advance or test its sensitivity honestly.
 
-Until history coverage reaches that depth, the question stays open, and Part 8.9 keeps a rule that
+Until history coverage reaches that depth, the question stays open, and chapter 9.9 keeps a rule that
 is defensible on reasoning rather than on measurement, and says so.

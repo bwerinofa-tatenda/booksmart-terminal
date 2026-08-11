@@ -1,4 +1,4 @@
-# Part 5. The markers, and what they mean when
+# Chapter 6. The markers, and what they mean when
 
 A marker is anything that appears on your screen and seems to mean something. Absorption. A sweep. A
 level holding. A spike in volume. A large trade.
@@ -10,7 +10,7 @@ they mean in balance. A few of them, most of the time, mean nothing at all.
 This chapter goes through them one at a time. Every entry answers the same five questions, so you can
 look up any marker mid-session and get an answer in a few seconds.
 
-Read Part 2 first. Nothing here works until you know what state you are in.
+Read chapter 2 first. Nothing here works until you know what state you are in.
 
 ---
 
@@ -33,9 +33,9 @@ That is ordinary and it tells you nothing.
 
 | The mismatch | What it looks like | Where it is covered |
 |---|---|---|
-| Effort, no result | Heavy trade, price stays still | Absorption, 5.2 |
-| Result, less effort than last time | Price makes a new high with less urgency behind it than the previous one | Aggression, 5.6 |
-| Effort, then the result taken back | A push travels, then gives it all back | Failed breakout, 5.9 |
+| Effort, no result | Heavy trade, price stays still | Absorption, 6.2 |
+| Result, less effort than last time | Price makes a new high with less urgency behind it than the previous one | Aggression, 6.6 |
+| Effort, then the result taken back | A push travels, then gives it all back | Failed breakout, 6.9 |
 
 Every one of those is the same sentence: **the money spent and the distance travelled do not agree.**
 
@@ -48,27 +48,27 @@ the middle is for. Same mismatch, different place, opposite value.
 **Three warnings, and they apply to all of these.**
 
 A mismatch is not a direction. It tells you somebody is there. It does not tell you which way price
-goes next, and Part 2 is what decides that.
+goes next, and chapter 2 is what decides that.
 
 A mismatch only counts if the effort was genuinely heavy for the time of day. Light trade with no
 progress is not a mismatch. It is a quiet market. **Heavy means about twice the typical five minute
-bar for that hour**, and 5.1 explains why the phrase "for that hour" is doing most of the work.
+bar for that hour**, and 6.1 explains why the phrase "for that hour" is doing most of the work.
 
 **A mismatch means nothing at all around a scheduled release, at the open and at the close.** Size
-crosses at those moments because it has to, not because anybody has a view. 5.5 and 5.14 cover this.
+crosses at those moments because it has to, not because anybody has a view. 6.5 and 6.14 cover this.
 
 **And when you see three of these at once, you have one observation, not three.** They are the same
-evidence read three ways. 5.13 explains why that matters.
+evidence read three ways. 6.13 explains why that matters.
 
 ---
 
-## 5.1 Three questions that kill most markers before you use them
+## 6.1 Three questions that kill most markers before you use them
 
 Most markers you see are not worth acting on. Before you go any further with one, ask these.
 
 **Is it large compared with normal movement?** A five point reaction on ES during New York hours is
-nothing; the typical half hour there moves nearly eighteen points. Use the reference figures in Part
-2.3, and the hourly ones in Part 3.3 if you are trading outside New York, where the same five points
+nothing; the typical half hour there moves nearly eighteen points. Use the reference figures in
+chapter 2.3, and the hourly ones in chapter 3.3 if you are trading outside New York, where the same five points
 means something different. A marker smaller than normal movement is not a small signal. It is not a
 signal.
 
@@ -96,7 +96,7 @@ meaningless when you are trading busy ones.
 
 You do not need a table for this. You need to know what a normal bar looks like at the hour you are
 trading, which ten minutes of watching gives you. If you want the actual numbers to check your eye
-against once, they are in 5.15.
+against once, they are in 6.15.
 
 **Two exceptions, both on ES and NQ, both at a session boundary.** The hour containing 09:30 New York
 and the hour containing the 16:00 close are each two different markets stuck together in one hour, so
@@ -114,7 +114,7 @@ If a marker fails the first two questions, stop. Do not go looking for a state i
 
 ---
 
-## 5.2 Absorption
+## 6.2 Absorption
 
 **What it is.** Urgent orders keep arriving in one direction, and price stops making progress anyway.
 Buyers keep buying, and price does not go up. Someone patient is taking the other side and keeps
@@ -149,7 +149,7 @@ never as a reason to hold a losing position.
 
 ---
 
-## 5.3 The sweep
+## 6.3 The sweep
 
 **What it is.** A fast push through an obvious level, followed by an equally fast return. Price goes
 above yesterday's high, spends almost no time there, and comes straight back below it.
@@ -180,7 +180,7 @@ marker: calling a genuine break a sweep and fading it repeatedly.
 
 ---
 
-## 5.4 Level reactions
+## 6.4 Level reactions
 
 **What it is.** Price reaches a level and does something. There are three outcomes, and they are
 often treated as two.
@@ -210,7 +210,7 @@ next visit will often go straight through.
 
 ---
 
-## 5.5 Volume spikes
+## 6.5 Volume spikes
 
 **What it is.** A sudden increase in the number of contracts traded in a short period.
 
@@ -234,10 +234,10 @@ something this manual has measured.
 
 ---
 
-## 5.6 Aggression
+## 6.6 Aggression
 
 **What it is.** Of the contracts that traded, how many were bought by someone urgent against how many
-were sold by someone urgent. Part 1 explained that every trade has both a buyer and a seller, so this
+were sold by someone urgent. chapter 1 explained that every trade has both a buyer and a seller, so this
 is not a count of people. It is a count of which side crossed the spread to get filled immediately.
 
 Positive aggression means urgent buyers dominated. It does not mean more people bought.
@@ -262,7 +262,7 @@ moment you have to act.
 
 **At a price where business was actually done, with price failing to make progress, the
 disagreement is absorption.** Somebody patient is taking the other side of everyone who is urgent.
-That is the reading in 5.2, it is tradable in the way 5.2 describes, and the level is what makes it
+That is the reading in 6.2, it is tradable in the way 6.2 describes, and the level is what makes it
 so. You have a place, you have a reason for the reaction, and you have somewhere the idea fails.
 
 **In open air, with no level under it, the same disagreement is a warning and nothing more.** It
@@ -313,12 +313,12 @@ number without meaning anything about direction.
 **When it means the opposite.** Heavy aggression with no price progress is not strength, it is
 absorption, and it is the single most valuable thing this marker tells you. It is also the same
 mismatch again: effort without result. Strong buying that does
-not lift price means someone is selling into it. Read 5.2 rather than treating it as bullish. This
+not lift price means someone is selling into it. Read 6.2 rather than treating it as bullish. This
 one reversal has probably cost more traders more money than any other item in this chapter.
 
 ---
 
-## 5.7 Book pressure
+## 6.7 Book pressure
 
 **What it is.** What is resting, waiting to trade, rather than what has already traded. Whether
 patient buy orders are stacking up or disappearing, and the same on the sell side.
@@ -344,7 +344,7 @@ will probably go and test.
 
 ---
 
-## 5.8 Large trades
+## 6.8 Large trades
 
 **What it is.** An unusually large number of contracts changing hands at once.
 
@@ -367,10 +367,10 @@ location and what price does afterwards far more heavily than the size itself.
 
 ---
 
-## 5.9 The failed breakout
+## 6.9 The failed breakout
 
 **What it is.** Price leaves an established area, fails to attract business, and returns. It is the
-sweep from 5.3 seen at a larger size, and it deserves its own entry because it is the highest quality
+sweep from 6.3 seen at a larger size, and it deserves its own entry because it is the highest quality
 reversal signal in this chapter.
 
 The reason it works is positioning rather than geometry. Everyone who bought the breakout is now
@@ -378,12 +378,12 @@ holding a losing position they entered on a signal that has failed. Their exits 
 opposite direction, which triggers more exits.
 
 In the language of the question at the top of this chapter, this is effort spent and then the result
-taken back. Part 2.5 describes the same event from inside a range, where it is the main thing a range
+taken back. chapter 2.5 describes the same event from inside a range, where it is the main thing a range
 gives you.
 
 **In balance.** This is the range being confirmed, and it is the best entry balance offers. The stop
 goes beyond the failed extreme, which is a well-defined place. It is not necessarily a close one:
-**never place it nearer than the floor in Part 8.3 for that product and that hour**, even when the
+**never place it nearer than the floor in chapter 9.3 for that product and that hour**, even when the
 structure looks tight enough to allow it, and even when respecting the floor makes the position too
 small to be worth taking. That is the trade telling you something.
 
@@ -402,7 +402,7 @@ the opposite of a single failure.
 
 ---
 
-## 5.10 Acceptance and rejection outside value
+## 6.10 Acceptance and rejection outside value
 
 **What it is.** Price moves outside the area where business has been done. The market then decides
 whether to trade there or not.
@@ -410,7 +410,7 @@ whether to trade there or not.
 **Rejection** means price went outside, few contracts traded, and it came back. **Acceptance** means
 price went outside and business continued at the new level.
 
-This is the single decision that separates a range trade from a trend trade, and Part 1 warned that
+This is the single decision that separates a range trade from a trend trade, and chapter 1 warned that
 both look identical at the start.
 
 **How to tell them apart.** Time and volume, not price. Ask how long price has stayed outside and how
@@ -426,7 +426,7 @@ travels outside value and returns for reasons that have nothing to do with agree
 
 ---
 
-## 5.11 Fast areas
+## 6.11 Fast areas
 
 **What it is.** A price band where very little business was done previously. Price moved through
 quickly last time and left almost no trading behind.
@@ -444,7 +444,7 @@ conditions. These features fade as the market moves on.
 
 ---
 
-## 5.12 How a move ended: cleanly, or not
+## 6.12 How a move ended: cleanly, or not
 
 **What it is.** Two different ways a push can stop, and they mean opposite things about whether price
 comes back.
@@ -470,7 +470,7 @@ back to it.
 An unfinished end is a good target, for hours rather than for days. Once the extreme is older than the
 session you are trading, it stops being a target you can use.
 
-**This does not move your stop.** Part 9.2 decides where the stop goes, and it goes where the idea
+**This does not move your stop.** chapter 10.2 decides where the stop goes, and it goes where the idea
 fails, which at a range edge means beyond the extreme. An unfinished end does not change that
 location. What it changes is how much room you give beyond it: this is a reason to take more than the
 minimum, and never a reason to shave it because the edge looks well defined.
@@ -486,7 +486,7 @@ Also at session opens and around scheduled news, when extremes are made for reas
 to do with anyone being finished.
 
 **When it means the opposite.** A flat top can also be a level being defended repeatedly by someone
-large, which is absorption from 5.2 and a reason to expect the reaction now, not later. **These two
+large, which is absorption from 6.2 and a reason to expect the reaction now, not later. **These two
 readings are in genuine tension**, and this manual will not pretend to resolve it for you. The
 difference is what happens next: if price turns away and keeps going, it was a defence. If price turns
 away and then drifts back, it was unfinished. You will often only know afterwards, so do not build a
@@ -494,7 +494,7 @@ stop around the assumption.
 
 ---
 
-## 5.13 Stacking markers without counting the same thing twice
+## 6.13 Stacking markers without counting the same thing twice
 
 Traders are taught to look for confirmation: several signals agreeing before taking a trade. That is
 sound. But it contains a trap that is easy to fall into and hard to notice.
@@ -507,7 +507,7 @@ which side crossed the spread. They will look different, they will have differen
 will move together, because they are the same information arranged differently. Seeing three of them
 agree feels like three confirmations. It is one.
 
-Book pressure, from 5.7, is genuinely separate, because it comes from resting orders rather than
+Book pressure, from 6.7, is genuinely separate, because it comes from resting orders rather than
 completed trades. That is a real second opinion.
 
 **The practical rule.** Before counting two signals as agreement, ask what each one is built from. If
@@ -521,11 +521,11 @@ genuine confirmation.
 
 ---
 
-## 5.14 When every marker in this chapter means nothing
+## 6.14 When every marker in this chapter means nothing
 
 Some conditions switch the whole chapter off.
 
-**When the move is smaller than normal.** Repeated from 5.1 because it disqualifies more markers than
+**When the move is smaller than normal.** Repeated from 6.1 because it disqualifies more markers than
 everything else combined.
 
 **In transition.** When the market is between states, markers disagree with each other. That is not a
@@ -538,19 +538,19 @@ becomes unreliable in both directions at once.
 
 **When your data is not trustworthy.** If your feed has been interrupted, everything above is
 computed from an incomplete record and may be badly wrong while looking entirely normal. This is a
-real and frequent hazard rather than a theoretical one, and Part 9 covers it.
+real and frequent hazard rather than a theoretical one, and chapter 10 covers it.
 
 **When you already have an opinion.** Every marker here can be found on any chart if you look hard
 enough. If you decided the direction first and then went looking, you will find support, and it will
 be worthless. The order matters: state first, then positioning, then markers. Never the reverse.
-**Part 11.6 covers why this one is so hard to catch from the inside**, which is that the search feels
+**chapter 12.6 covers why this one is so hard to catch from the inside**, which is that the search feels
 identical to the reading when you are the one doing it.
 
 ---
 
-## 5.15 Reference: what a normal five minute bar looks like
+## 6.15 Reference: what a normal five minute bar looks like
 
-You should not need this table while trading. The rule in 5.1 is a multiple, not a number, and the
+You should not need this table while trading. The rule in 6.1 is a multiple, not a number, and the
 multiple is the same on all three products. Use this once, to check that your eye agrees with the
 data, and then go back to watching your screen.
 
@@ -608,23 +608,23 @@ traded. An earlier version of this table used that longer window and every numbe
 ## What is established and what is convention
 
 **Measured on our own data:** the normal-movement figures this chapter relies on for its size test,
-in Part 2.3, and the volume figures in 5.1 and 5.15. The volume result is worth stating precisely,
+in chapter 2.3, and the volume figures in 6.1 and 6.15. The volume result is worth stating precisely,
 because it is easy to claim too much from it. **What was measured is what heavy means**: twice the
 typical bar for that hour, the same multiple on all three products, and the fact that a fixed number
 means something different at every hour of the day. **What was not measured is whether heavy matters.**
 Not one marker in this chapter that depends on volume has been shown to predict anything.
 
-**Ours, from building the system:** the point in 5.13 about tools built from the same underlying
+**Ours, from building the system:** the point in 6.13 about tools built from the same underlying
 numbers. This was found by examining how these measurements are constructed, and the finding is that
 several commonly separate-looking displays are the same information. The general lesson applies to
 any set of trading tools.
 
 **Convention among experienced traders, not measured here:** every marker's meaning in every state.
-All of 5.2 through 5.12 is working practice, well established and widely used, and untested on our
+All of 6.2 through 6.12 is working practice, well established and widely used, and untested on our
 data. Hold it as a way of organising what you see.
 
 **Also convention, and it is worth naming its age:** the question at the top of this chapter, about
-effort and result, and the two endings in 5.12. Both are around a hundred years old and both are among
+effort and result, and the two endings in 6.12. Both are around a hundred years old and both are among
 the most repeated ideas in trading. Neither has been tested here. The effort and result question earns
 its place in this manual because it **organises** three things we were teaching separately, not because
 it has been shown to make money. If the three markers below it turn out to be worthless, the question
@@ -662,11 +662,11 @@ nowhere near enough to run it. Until someone does, this stays an explanation rat
 
 **A third marker has since been tested, and that one had enough events.** Entering with a large ten
 minute burst of aggression, measured against a coin flip on the same product on the same day, came
-out slightly worse than the coin flip over 554 trades. 5.6 gives the numbers and, more importantly,
+out slightly worse than the coin flip over 554 trades. 6.6 gives the numbers and, more importantly,
 gives the limits of what the test covered. **That result is stronger evidence than the two above**,
 because the sample was large enough to have found an effect worth having, and it still found
 nothing. What it tested was the crude use of the marker rather than the reading this chapter
-teaches, and 5.6 is careful about the difference.
+teaches, and 6.6 is careful about the difference.
 
 **The gap that most needs closing** is therefore not more analysis but more independent days. At the
 day-to-day variation observed, separating a five-point effect from nothing needs something like
@@ -674,7 +674,7 @@ day-to-day variation observed, separating a five-point effect from nothing needs
 
 Until then, treat this chapter as a guide to interpretation rather than as evidence about outcomes.
 
-**One honest limitation to carry:** the acceptance and rejection test in 5.10 has no threshold. We
+**One honest limitation to carry:** the acceptance and rejection test in 6.10 has no threshold. We
 cannot tell you how long or how much trading establishes acceptance, because nobody has measured it,
 and the system does not answer it either. It is the most important judgement call in this chapter and
 it currently rests entirely on you.

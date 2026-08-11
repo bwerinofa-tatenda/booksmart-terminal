@@ -94,7 +94,7 @@ band already measured by timeframe? One query. Directly extends `noise-band-by-t
 
 ### B2. Effort against result unifies four markers into one law
 
-Part 5 currently teaches CVD divergence, absorption, the failed thrust and volume without range as four
+chapter 6 currently teaches CVD divergence, absorption, the failed thrust and volume without range as four
 separate markers. They are four faces of one question: **how much was spent, and what was bought with
 it?**
 
@@ -107,7 +107,7 @@ Teaching the law first and the four as its cases is shorter, and it lets the rea
 fifth case we did not list. It also makes the location rule easier to state once instead of four
 times, which matters because the journal shows the same marker inverting by location.
 
-This costs nothing to verify because the four studies already exist. It is a restructuring of Part 5,
+This costs nothing to verify because the four studies already exist. It is a restructuring of chapter 6,
 not a new claim.
 
 **Alignment worth noting.** The operator's own stated governing laws are demand, supply and
@@ -249,7 +249,7 @@ own evidence that a random entry with a correctly sized stop wins about 42% at 1
 journal's most frequent error, a stop placed too close, as an entry-quality problem rather than a
 discipline problem.
 
-**This goes into Part 6 as a stated disagreement with a named source.** It is the sort of thing that
+**This goes into chapter 7 as a stated disagreement with a named source.** It is the sort of thing that
 makes a manual trustworthy: it shows the reader that the material was argued with rather than copied.
 
 ---

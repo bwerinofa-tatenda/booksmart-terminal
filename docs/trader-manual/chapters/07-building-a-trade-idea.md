@@ -1,4 +1,4 @@
-# Part 6. Building a trade idea
+# Chapter 7. Building a trade idea
 
 The previous chapters gave you separate readings. This one puts them in order.
 
@@ -7,13 +7,13 @@ about markets.** Other traders use other orders and make money. What makes this 
 not that it is correct but that it is a fixed sequence, and a fixed sequence stops you doing the
 thing that costs the most money: deciding first and finding reasons afterwards.
 
-Everything in this chapter sits on top of Part 1. Price moves because one side is more urgent than
+Everything in this chapter sits on top of chapter 1. Price moves because one side is more urgent than
 the other, it stops when that urgency is met, and it rests when both sides agree. Context,
 positioning and confirmation are three different ways of looking at that one thing.
 
 ---
 
-## 6.1 The three questions, and why the order matters
+## 7.1 The three questions, and why the order matters
 
 **Context asks what has happened and what usually follows.**
 
@@ -33,7 +33,7 @@ confirming signal appears in a good trade and a bad one. What separates them is 
 
 ---
 
-## 6.2 Context
+## 7.2 Context
 
 You are answering: given everything that has already happened, what is realistically on the table
 today?
@@ -43,7 +43,7 @@ today?
 This is a rule and it is worth understanding, because it is the most tempting one in the chapter to
 break. If context is allowed to conclude "up", then every step after it stops being evidence and turns
 into a search for agreement. Positioning would no longer be telling you who is holding what. It would
-be telling you why you were already right. **The order in 6.1 only protects you while each step is
+be telling you why you were already right. **The order in 7.1 only protects you while each step is
 still able to contradict the one before it.**
 
 So context answers questions like these. Balanced, trending, or in transition. Faster or slower than
@@ -54,7 +54,7 @@ been true. Direction is the next step's job.
 three times and broken its high once is not neutral, and pretending otherwise would be silly. The rule
 is not that context must be blind. The rule is that it hands over a **lean**, not a decision, and
 positioning is allowed to overrule it. When positioning contradicts the lean, you do not have a trade
-with a small problem. You have a transition, and 6.5 tells you what to do about it.
+with a small problem. You have a transition, and 7.5 tells you what to do about it.
 
 **Here is how to check that you kept the rule, because "state, not direction" is easy to agree with
 and easy to break.** Look at the context sentence you wrote. It is allowed to contain what the market
@@ -64,7 +64,7 @@ the test: **if positioning came back and told you the opposite side was the crow
 context sentence still be true?** If it would, you wrote a state. If it would suddenly look wrong,
 you wrote a forecast and dressed it as a state.
 
-**When the state is a range, hand over early.** Part 2.5 explains that a range is where a large
+**When the state is a range, hand over early.** chapter 2.5 explains that a range is where a large
 position is being built, and that the useful question inside one is not which way it will break but
 **who is building**. Context cannot answer that question. So in a range its job finishes sooner than
 usual: mark the edges, mark the middle, note how long this has gone on, and stop. Everything after
@@ -84,8 +84,8 @@ step. Go through the recent obvious prices and sort them. Which ones did the mar
 ones gave way? A market that has defended its lows three times and broken its highs once is telling
 you which side is in control, and it is telling you without any indicator at all.
 
-**What usually follows from here.** Given the state you identified in Part 2 and the time of day and
-week from Part 3, what normally happens next? Not what you hope. What normally happens. If the market
+**What usually follows from here.** Given the state you identified in chapter 2 and the time of day and
+week from chapter 3, what normally happens next? Not what you hope. What normally happens. If the market
 is balanced and it is the middle of the New York afternoon, what normally happens is not very much.
 
 **The output of this step is a sentence.** Something like: the market has been balanced for two
@@ -99,7 +99,7 @@ If you cannot write that sentence, you do not have context, and everything after
 
 ---
 
-## 6.3 Positioning
+## 7.3 Positioning
 
 You are answering: who is in this market, what are they holding, and what will they be forced to do?
 
@@ -108,12 +108,12 @@ where a lot of people have positions. Those are the prices that will produce a r
 
 **The obvious extremes.** Yesterday's high and low. The overnight high and low. The opening price.
 These are crowded, they are watched by everyone, and the orders sitting just beyond them are the fuel
-for the sweeps in Part 5.
+for the sweeps in chapter 6.
 
 **Large trades and where they sat.** Note the price. Watch what happens when the market comes back to
 it. Someone large who is now losing behaves very differently from someone large who is in profit.
 
-**How the options market is positioned.** From Part 4. This is the condition that decides whether
+**How the options market is positioned.** From chapter 5. This is the condition that decides whether
 breakouts run or fail today, and it is the difference between two completely different sets of
 trades.
 
@@ -177,27 +177,27 @@ finished it.
 
 ---
 
-## 6.4 Confirmation
+## 7.4 Confirmation
 
 You are answering: has the move actually started?
 
-This is where Part 5 is used, and only here. The markers in Part 5 are the vocabulary of this step.
+This is where chapter 6 is used, and only here. The markers in chapter 6 are the vocabulary of this step.
 
 **Confirmation is not a separate opinion.** It is a check on the idea you already built. You are not
 asking the market what it thinks. You are asking whether the specific thing you expected is now
 happening at the specific price you identified.
 
 That has a consequence worth stating directly. **Before you look for confirmation, write down what
-would count.** If you decide afterwards, you will find something, because the markers in Part 5 can
+would count.** If you decide afterwards, you will find something, because the markers in chapter 6 can
 be found on any chart by anyone who wants them badly enough.
 
 **What good confirmation looks like.**
 
 It happens at the place positioning identified, not somewhere near it.
 
-It is large relative to normal movement for that product at that hour, using the figures in Part 3.
+It is large relative to normal movement for that product at that hour, using the figures in chapter 3.
 
-It comes from more than one kind of measurement. Part 5.13 explains why three signals built from the
+It comes from more than one kind of measurement. chapter 6.13 explains why three signals built from the
 same underlying numbers count as one. Genuine confirmation needs agreement between different kinds of
 evidence: what traded, what is resting, where business has been done, and where price is relative to
 the obvious levels.
@@ -207,27 +207,27 @@ the market disagreeing with your context, which means your context was probably 
 
 **The four kinds of evidence, named, because "more than one kind" is useless without the list.**
 
-**What traded and which side was urgent.** Aggression, from Part 5.6. This is the fastest of the
+**What traded and which side was urgent.** Aggression, from chapter 6.6. This is the fastest of the
 four and the one people reach for first. Everything built from the record of who crossed the spread
 belongs in this group and counts once, however many displays you have of it.
 
-**What is resting and waiting.** Book pressure, from Part 5.7. Genuinely separate from the first,
+**What is resting and waiting.** Book pressure, from chapter 6.7. Genuinely separate from the first,
 because it comes from orders that have not traded. It is also the least reliable of the four, since
 a resting order can be withdrawn in an instant.
 
-**Where business has been done.** The areas from Part 1 and the prices from Part 4.7. Slow, and it
+**Where business has been done.** The areas from chapter 1 and the prices from chapter 5.7. Slow, and it
 does not go stale.
 
 **Where price is relative to the obvious levels.** Yesterday's extremes, the opening price, the
 range edges.
 
 Three readings from the first group is one opinion. One reading from each of three groups is
-confirmation. Part 5.13 explains why, and it is the most commonly broken rule in this chapter.
+confirmation. chapter 6.13 explains why, and it is the most commonly broken rule in this chapter.
 
 **A warning that belongs specifically to the first group.** Urgent flow is the confirmation people
 trust most and it is the one this manual has actually tested. **Used on its own as an entry, it was
 no better than a coin flip**, over a sample large enough to have shown an effect worth having.
-Part 5.6 has the result and its limits. That is not a reason to stop looking at it. It is a reason
+chapter 6.6 has the result and its limits. That is not a reason to stop looking at it. It is a reason
 it belongs here, in step three, checking an idea you already built, and nowhere earlier.
 
 **Confirmation does not make an idea correct.** It tells you the timing is now rather than later. A
@@ -259,7 +259,7 @@ And **two different bar types both count**, which is the part that surprises peo
 **Those two are opposites, and that is the point.** Which one you want is decided by the place, not by
 the bar. If you expected a level to hold, an absorption bar is your confirmation. If you expected a
 break, the same absorption bar is a warning. **Deciding which one you wanted before price arrives is
-the entire discipline**, and it is why 6.4 opened by telling you to write down what would count.
+the entire discipline**, and it is why 7.4 opened by telling you to write down what would count.
 
 ### Does the trigger even matter
 
@@ -287,7 +287,7 @@ accounts**, because it does not look like a loss of edge while it is happening. 
 looks reasonable. What actually happened is that a good idea was placed somewhere it could not survive
 being slightly early.
 
-**Do not take it.** Part 8.11 gives the arithmetic: work out what the trade now needs to win to break
+**Do not take it.** chapter 9.11 gives the arithmetic: work out what the trade now needs to win to break
 even at the target the structure offers. If the worse entry has pushed that number past what you
 believe you can do, the trade has stopped being worth taking, and no amount of being right about the
 market changes that.
@@ -298,13 +298,13 @@ decides whether you are still in it when you turn out to be right.
 
 ---
 
-## 6.5 When the three steps disagree
+## 7.5 When the three steps disagree
 
 They will, often. Here is what each disagreement means.
 
 **Context says one thing, positioning says the other.** Usually the honest answer is no trade. If the
 recent behaviour points up and the people are positioned for down, you are looking at a market that
-has not resolved. That is the transition state from Part 2, and waiting is the correct action.
+has not resolved. That is the transition state from chapter 2, and waiting is the correct action.
 
 **Context and positioning agree, but confirmation never arrives.** This is a good outcome, not a
 failure. You had an idea, the market did not cooperate, and you did not pay for it. The mistake is
@@ -313,12 +313,12 @@ to lower the standard because you spent time on the analysis. The time is alread
 **Confirmation appears somewhere you were not looking.** Be careful here. A strong signal at a price
 you had not identified is not your trade. It is somebody else's trade that you noticed. If you take
 it, you are taking a confirmation with no context and no positioning behind it, which is exactly what
-6.1 warns against. The correct response is to go back and build the idea properly, and to accept that
+7.1 warns against. The correct response is to go back and build the idea properly, and to accept that
 you will miss it.
 
 ---
 
-## 6.6 Stating the idea
+## 7.6 Stating the idea
 
 An idea you cannot state in one sentence is not an idea yet. Use this shape.
 
@@ -362,10 +362,10 @@ your patience and a slot in your day exactly like a full one. Do that often enou
 trading is the trades you were unsure about, at half size, which is not the same book as a smaller
 number of trades you had no objection to.
 
-**The lists are a gate. Part 9 sets the size, and it sets the same size for every trade that passes
+**The lists are a gate. chapter 10 sets the size, and it sets the same size for every trade that passes
 the gate.** There is a reason for that beyond tidiness: this manual has measured its own confidence
 grades and found that two of them cannot be told apart, so a size that varies with how good the trade
-feels is varying on something that has not been shown to mean anything. Part 9.3 gives that
+feels is varying on something that has not been shown to mean anything. chapter 10.3 gives that
 measurement.
 
 **What actually turns up on each side**, from real examples:
@@ -381,11 +381,11 @@ timeframe; there was no real trend before this.
 
 **One entry is worth pointing out because it looks like a mistake and is not.** A strong push in the
 opposite direction shortly before the session opens can belong on the **like** list. It means there is
-a crowd positioned the wrong way at a poor price, which is exactly the question 6.3 tells you to ask.
+a crowd positioned the wrong way at a poor price, which is exactly the question 7.3 tells you to ask.
 
 ---
 
-## 6.7 The four ways this goes wrong
+## 7.7 The four ways this goes wrong
 
 **Working backwards.** You see something interesting, then build context to justify it. This is the
 most common failure and it is almost undetectable from the inside, because the reasoning you produce
@@ -407,17 +407,17 @@ to work, and it creates a pull towards taking the trade anyway. When context and
 sound and confirmation does not arrive, the analysis was still correct. It correctly told you not to
 trade.
 
-**All four of these are the same failure wearing different clothes, and Part 11.6 names the
+**All four of these are the same failure wearing different clothes, and chapter 12.6 names the
 mechanism.** The order in this chapter is a defence against it, and a defence is all it is. The
 order does not stop you wanting the trade. It only makes the wanting visible, by forcing you to write
 things down in a sequence where the later steps can still contradict the earlier ones. If you find
 yourself doing the steps in order and still arriving at whatever you wanted at the start, the
-sequence is being performed rather than used, and Part 11.6 is the chapter for that rather than this
+sequence is being performed rather than used, and chapter 12.6 is the chapter for that rather than this
 one.
 
 ---
 
-## 6.8 How many ideas should there be
+## 7.8 How many ideas should there be
 
 Fewer than you expect.
 
@@ -443,8 +443,8 @@ the mood" is also a decision, and one you should be able to see when you look ba
 
 ## What is established and what is convention
 
-**This whole chapter is method, not evidence.** It is a way of organising the readings from Parts 1
-through 5 into a decision. It makes no claim about what the market will do, and nothing in it has been
+**This whole chapter is method, not evidence.** It is a way of organising the readings from chapters 1
+through 6 into a decision. It makes no claim about what the market will do, and nothing in it has been
 or could be measured, because it is a procedure rather than a prediction.
 
 That is worth saying clearly rather than hiding. The framework is useful because it enforces an
@@ -456,32 +456,32 @@ directional edge to give you. What it has is a way of not losing money on ideas 
 on top of the earlier chapters rather than to stand alone.
 
 **From the operator directly, recorded rather than researched.** The concrete confirmation standard in
-6.4, the two lists in 6.6, the rule about writing down why you sat out, and the check on what has
+7.4, the two lists in 7.6, the rule about writing down why you sat out, and the check on what has
 changed in the last hour. These are how the method is actually run, taken from a record of real trades
 and from interview. They are practice, not evidence. They tell you what one experienced trader does.
 They do not tell you that it works.
 
-**And the confirmation standard in 6.4 is narrower than it reads.** It came from a written record of
+**And the confirmation standard in 7.4 is narrower than it reads.** It came from a written record of
 trades **on gold, on five minute bars, over thirteen trading days**. It is not a standard that was
 tested and passed. It is one trader's standard, on one product, on one bar size, over a period short
 enough that a single good week would dominate it. Written out in full it is a useful model of what
 a standard looks like. Treated as a rule for the ES, or for a different bar size, it is being carried
 somewhere it has never been.
 
-**One thing in 6.6 was changed rather than recorded, and the change is deliberate.** The two lists are
+**One thing in 7.6 was changed rather than recorded, and the change is deliberate.** The two lists are
 the operator's practice, and in practice they were also used to set size, with an unanswered objection
-producing a smaller trade rather than no trade. **This manual makes them a gate instead**, and 6.6
+producing a smaller trade rather than no trade. **This manual makes them a gate instead**, and 7.6
 explains why. The reason it is written this way rather than the way it was done: sizing on how good a
 trade feels varies your risk on a quantity nobody has measured, and the one nearby thing that **has**
-been measured came back empty, in Part 9.3. The recorded practice is noted here so you know the manual
+been measured came back empty, in chapter 10.3. The recorded practice is noted here so you know the manual
 departed from it on purpose, not by accident.
 
 **Borrowed from older trading traditions, and untested here.** The three horizons of positioning in
-6.3, the idea of a one-sided crowd that has to be made uncomfortable, and the instruction to read the
+7.3, the idea of a one-sided crowd that has to be made uncomfortable, and the instruction to read the
 futures before the options. These come from a body of practice built up over decades by people
 watching the same markets. They are useful for organising a read. Their age is not evidence.
 
-**One place this manual disagrees with a named source, on purpose.** The question at the end of 6.4
+**One place this manual disagrees with a named source, on purpose.** The question at the end of 7.4
 about whether the trigger matters. Grimes argues it barely does, and on expectancy that is probably
 correct. The position taken here is that the argument measures the wrong thing for a leveraged trader,
 because entry quality controls whether you survive being right slowly. Neither side of that has been
@@ -499,7 +499,7 @@ as the bar any method has to beat. Two things are wrong with it and the second i
 idea measured against 42 was being flattered by more than ten points, which is enough to make a
 losing method read as a good one.
 
-**And a single number cannot be the bar at all.** Part 8.4 gives the replacement in full and it is
+**And a single number cannot be the bar at all.** chapter 9.4 gives the replacement in full and it is
 worth stating here because this is the chapter that builds the ideas: **the bar is what a coin flip
 would have achieved on the same product, on the same day, taking the same side.** A method that wins
 60 percent has shown nothing if it only produces ideas on the kind of session that was going that
@@ -510,14 +510,14 @@ one to one takes 50 percent**, and beating a random entry is not the same as mak
 can clear the random bar comfortably and still lose, every month, for as long as you run it.
 
 **Tested and found nothing, and it lands on step three:** urgent flow used on its own as an entry.
-That is the first of the four kinds of evidence in 6.4 and the one traders trust most. Measured
+That is the first of the four kinds of evidence in 7.4 and the one traders trust most. Measured
 against a coin flip on the same product on the same day, it came out very slightly worse, over a
-sample large enough to have found an effect worth having. Part 5.6 carries the figures and is careful
+sample large enough to have found an effect worth having. chapter 6.6 carries the figures and is careful
 about what the test did and did not cover. **Nothing in this chapter's structure was built on that
-marker working**, which is why the result changes the emphasis in 6.4 rather than the order in 6.1.
+marker working**, which is why the result changes the emphasis in 7.4 rather than the order in 7.1.
 
 **One deliberate omission.** This chapter says nothing about where to place a stop, how large the
-position should be, or where to take profit. Those belong to Parts 8 and 9, and the reason for keeping
+position should be, or where to take profit. Those belong to chapters 9 and 10, and the reason for keeping
 them apart is that an idea can be correct and still be untradeable if the stop it requires is too wide
 for the target it offers. Deciding that is a separate question from deciding whether the idea is any
 good.

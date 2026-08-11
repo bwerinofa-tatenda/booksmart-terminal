@@ -1,6 +1,6 @@
-# Part 8. Getting in, managing, getting out
+# Chapter 9. Getting in, managing, getting out
 
-Part 6 decided whether the idea is any good. This chapter decides whether it is tradeable, which is a
+chapter 7 decided whether the idea is any good. This chapter decides whether it is tradeable, which is a
 separate question. **An idea can be correct and still not be worth taking**, because the stop it
 needs is too wide for the distance price is likely to travel.
 
@@ -8,7 +8,7 @@ This chapter has more measurement behind it than any other, and the measurements
 
 ---
 
-## 8.1 The order
+## 9.1 The order
 
 1. Where is the idea wrong? That fixes the stop.
 2. How far is that from the entry? That is your risk, in points.
@@ -21,9 +21,9 @@ makes the loss tolerable. That produces stops the market reaches by accident.
 
 ---
 
-## 8.2 Getting in
+## 9.2 Getting in
 
-Two ways, from Part 1. Take what is offered now, or place an order and wait.
+Two ways, from chapter 1. Take what is offered now, or place an order and wait.
 
 **Waiting gets a better price and sometimes gets nothing.** Taking what is offered always works and
 always costs a little. Neither is right in general.
@@ -32,7 +32,7 @@ The useful rule is that **it depends on which way the mistake hurts more.** If t
 getting in before a move that will not come back, take what is offered. If the trade is a fade at a
 level and price is coming to you, wait, because a fade that requires you to chase was not a fade.
 
-**In the quiet hours the choice matters more, and it is now measured.** Part 3 shows the movement is
+**In the quiet hours the choice matters more, and it is now measured.** chapter 3 shows the movement is
 genuinely there overnight. What changes overnight is not mainly the spread, which on ES widens by only
 about a sixth. It is **how much size sits at the best price**, which falls by roughly four fifths.
 
@@ -49,15 +49,15 @@ So the guidance depends on how big you are:
 **On NQ, prefer to wait at every hour.** It is not a one-tick market. Over two ticks wide in the
 afternoon and close to six overnight, so crossing it is expensive whenever you do it.
 
-**Keep that round trip figure in view when you read the rest of this chapter.** Section 8.7 measures
+**Keep that round trip figure in view when you read the rest of this chapter.** Section 9.7 measures
 the gap between having an edge and not having one at about 0.16R. Crossing the spread twice takes
 roughly a sixth of that, on every trade, before commission.
 
 ---
 
-## 8.3 The stop
+## 9.3 The stop
 
-The stop goes where the idea is wrong. Part 9.2 makes that argument and it is not repeated here.
+The stop goes where the idea is wrong. chapter 10.2 makes that argument and it is not repeated here.
 
 What this chapter adds is the floor. **A stop inside normal movement is not a stop.** Measured
 minimum, being the typical half-hour range:
@@ -86,7 +86,7 @@ hour to about 21 in its most active, and the table above averages that away. The
 gold varies more than the index products, because it varies slightly less. **It is that gold's two
 session figures are almost the same, so they give you no warning that the hours underneath them are
 not.** An 11.60 stop is comfortable in gold's quiet afternoon and is about two thirds of a typical
-range in its strongest overnight hours, which is the same geometry as the failed example below. **Size a gold stop from the hourly figures in Part 3.3, not from this
+range in its strongest overnight hours, which is the same geometry as the failed example below. **Size a gold stop from the hourly figures in chapter 3.3, not from this
 table.**
 
 **What happens when this is ignored** was measured. On a period of gold signals the average stop was
@@ -95,7 +95,7 @@ minutes. Not wrong. Never given room to be either.
 
 ---
 
-## 8.4 What price actually does after you get in
+## 9.4 What price actually does after you get in
 
 Until now every target in this manual was reasoning. Here is measurement.
 
@@ -124,8 +124,8 @@ Among trades that finished:
 A target at 1R needs **50%** to break even before costs.
 
 **The correction that matters more than the numbers.** This section used to say the bar was "about
-42%" and applied it to every scenario in Part 7. **That was the long side only.** Roughly half the
-cards in Part 7 are short cards, and for those the real bar is 54 to 56%. The old figure understated
+42%" and applied it to every scenario in chapter 8. **That was the long side only.** Roughly half the
+cards in chapter 8 are short cards, and for those the real bar is 54 to 56%. The old figure understated
 their bar by about thirteen points, which is enough to make a losing short setup read as a comfortable
 edge. If you have been using 42% as a general bar, stop.
 
@@ -264,8 +264,8 @@ trade.** That question now exists in writing, fixed in advance, and it needs dat
 exist yet. The difference between a locked question and a number to trade is the whole reason the
 rest of this section reads the way it does.
 
-**Both of those are close relatives of cards in Part 7**, and in both cases the apparent finding was
-the day underneath. That is the strongest reason to treat Part 7 as recognition rather than as a set
+**Both of those are close relatives of cards in chapter 8**, and in both cases the apparent finding was
+the day underneath. That is the strongest reason to treat chapter 8 as recognition rather than as a set
 of edges.
 
 There is a harder version of the same fact, and as of 5 August it is unsettled. This manual used to
@@ -285,7 +285,7 @@ favourable**, which is what the next section is about.
 
 ---
 
-## 8.5 The one place the numbers are encouraging
+## 9.5 The one place the numbers are encouraging
 
 Compare the three-hour favourable excursion against the stop the same session requires.
 
@@ -346,7 +346,7 @@ hours.** It is a reason to stop assuming the overnight session is the worse plac
 
 ---
 
-## 8.6 Targets
+## 9.6 Targets
 
 **No target in this manual has been measured against a specific setup.** What we have is the shape of
 the distribution, which is enough to reason about honestly.
@@ -370,7 +370,7 @@ The money in a skewed distribution is in the tail, and a target at 1R sells the 
 
 **Where to put a target, in the absence of measurement.** At a structure, not at a multiple. The
 other side of the range. The level that was taken. The thin area price travels through quickly, from
-Part 5.11. The unfinished extreme from Part 5.12, the end of a move that stopped abruptly rather than
+chapter 6.11. The unfinished extreme from chapter 6.12, the end of a move that stopped abruptly rather than
 tailing off, **provided it is from today or last night and not from a day already closed**. Then check
 the multiple that structure implies, and if it is under 1R the trade is not worth taking regardless of
 how good the idea is.
@@ -383,7 +383,7 @@ space quickly.
 
 ---
 
-## 8.7 Unloading the position
+## 9.7 Unloading the position
 
 Scaling out means taking part of the position off and keeping the rest.
 
@@ -394,7 +394,7 @@ take half off at 1R, move the stop to your entry, and let the rest run to 2R.
 
 **A note on what was compared.** Both rules take profit at a multiple of the stop, because a multiple
 is the only thing you can apply automatically to twenty-two thousand random entries. That is a
-research convenience, not a recommendation, and it does not overturn 8.6. **Where you put the target
+research convenience, not a recommendation, and it does not overturn 9.6. **Where you put the target
 is a structural question. This section is only about whether you take it all at once.**
 
 **Result one: the difference is tiny.** Taking half off came out **0.006R worse** per trade on
@@ -425,13 +425,13 @@ a run of losses. Nobody has measured that here, so the benefit is a real one by 
 than by measurement. But it will not make your equity curve smoother, and anyone who tells you it
 will is selling arithmetic that does not work.
 
-**If that is the reason you are doing it, take the reason seriously and read Part 11.8**, which is
+**If that is the reason you are doing it, take the reason seriously and read chapter 12.8**, which is
 about what to do after a win and is mostly about doing less than you want to. A rule adopted to make
 trading easier to live with is a legitimate rule. It just has to be chosen on that basis, in advance,
 rather than reached for in the middle of a trade that is working, which is a different thing wearing
 the same clothes.
 
-**What it costs is still real.** It sells the tail. Section 8.6 shows the value is concentrated in the
+**What it costs is still real.** It sells the tail. Section 9.6 shows the value is concentrated in the
 few trades that travel a long way, and half your position is no longer in them.
 
 **The odds on the runner, once 1R is reached:** it goes on to 2R about **four times in ten** (ES 37%,
@@ -449,7 +449,7 @@ more than twenty times improving how you exit them.
 
 ---
 
-## 8.8 Loading the position
+## 9.8 Loading the position
 
 Adding to a position you already hold. This is the most dangerous section in the chapter.
 
@@ -463,7 +463,7 @@ hit must be no larger than the risk you accepted at the start. In practice that 
 whole position must move up as you add, and the added size must be small enough that the combined
 risk does not grow.
 
-If moving the stop up to make that work puts it inside normal movement from 8.3, **you cannot add.**
+If moving the stop up to make that work puts it inside normal movement from 9.3, **you cannot add.**
 The position you have is the position the market will let you carry.
 
 **Plan the whole thing before you enter.** Decide in advance whether this is a one-part trade or a
@@ -473,7 +473,7 @@ information about what price will do next.
 
 ---
 
-## 8.9 Getting out on time
+## 9.9 Getting out on time
 
 Depending on the product and the session, between 3 and 19% of entries reach neither the target nor
 the stop within three hours. Those positions are not working and not failing.
@@ -487,7 +487,7 @@ much larger category of positions held past the point where you could say why.
 
 **Where three hours comes from, honestly.** It is not a measured number. It is the longest horizon the
 study behind this chapter looked at, and it became the rule by being the edge of the data. Treat it as
-a stand-in for a limit you set yourself before you enter, which item 7 of the checklist in 8.11
+a stand-in for a limit you set yourself before you enter, which item 7 of the checklist in 9.11
 already asks you to do. Whatever limit you choose, do not let it fall between 17:00 and 18:00 ET. The
 market is closed then and you cannot act on it.
 
@@ -508,7 +508,7 @@ it. Reading the day correctly does not help you there. It makes it worse, becaus
 is exactly what would talk you into holding.
 
 **And the exception does not mean hold.** It means changing what ends the trade, from the clock to a
-stop. Move the stop up behind price, never closer than the floor in 8.3 for that product and that
+stop. Move the stop up behind price, never closer than the floor in 9.3 for that product and that
 session, and let the stop end the trade. If price gives back more than the risk you originally took,
 measured from its best point, you are out. That keeps the trade bounded. Trailing by feel does not.
 
@@ -526,11 +526,11 @@ argument behind it and one small look that did not contradict it.**
 
 ---
 
-## 8.10 A number that arrives with a signal
+## 9.10 A number that arrives with a signal
 
 If the platform supplies a stop or a target, treat it as information rather than instruction.
 
-Part 9.7 gives the reason and it is worth repeating here. **A supplied number may be a default rather
+chapter 10.7 gives the reason and it is worth repeating here. **A supplied number may be a default rather
 than a considered level, and nothing marks the difference.** A stop that appears alongside a signal
 looks identical whether somebody chose it for this situation or whether it was filled in because the
 field had to contain something.
@@ -539,11 +539,11 @@ And a check that always passes is not a check. If a measure of reward against ri
 same value on every signal, it is describing how the numbers were built rather than testing the
 trade. Passing it tells you nothing.
 
-Place the stop where 8.3 says. Use the supplied numbers to see what the system was looking at.
+Place the stop where 9.3 says. Use the supplied numbers to see what the system was looking at.
 
 ---
 
-## 8.11 The test before you enter
+## 9.11 The test before you enter
 
 1. **Where is the idea wrong, and is that beyond normal movement for this product and session?** If
    not, widen it. If widening it makes the trade impossible, there is no trade.
@@ -553,7 +553,7 @@ Place the stop where 8.3 says. Use the supplied numbers to see what the system w
    climbs fast, to 67% at half a stop, and nothing here has measured whether you can reach it. **A
    close target is not automatically wrong, but it is a much higher bar than it looks.**
 4. **And what would a coin flip have done here?** Breaking even is not the same as beating nothing,
-   and this is the question 8.4 exists to answer. There is no single figure to put in this step,
+   and this is the question 9.4 exists to answer. There is no single figure to put in this step,
    which is the point of it: the bar is what a random entry achieved on this product, on this day,
    on this side. The one thing that is fixed is on gold, where a long has to clear **46.9%** and a
    short has to clear **53.1%** before it has done anything at all. If you cannot say what the coin
@@ -563,7 +563,7 @@ Place the stop where 8.3 says. Use the supplied numbers to see what the system w
 6. **Is this a one-part or two-part trade, and if two, what triggers the second?** Decide now.
 7. **What is my time limit, and what do I do when it expires?** Set it so it does not fall inside the
    17:00 to 18:00 ET break, when you cannot act on it.
-8. **What else am I already holding?** Part 9.4 sets a cap on your total open risk, and ES and NQ
+8. **What else am I already holding?** chapter 10.4 sets a cap on your total open risk, and ES and NQ
    count as one position for that purpose.
 
 **Most setups will fail this test.** That is the correct outcome given everything measured above, and
@@ -573,25 +573,25 @@ a chapter that let more through would be lying to you.
 
 ## What is established and what is convention
 
-**Measured on our own data:** the stop floors in 8.3, the gold example and its thirteen-minute median,
-the random-entry baseline in 8.4, and the spread and depth figures in 8.2 and 8.5. The baseline was
+**Measured on our own data:** the stop floors in 9.3, the gold example and its thirteen-minute median,
+the random-entry baseline in 9.4, and the spread and depth figures in 9.2 and 9.5. The baseline was
 resolved by which barrier price touched first, not by which excursion was larger, because excursion
-size alone cannot tell you the order. In 8.3 the thirteen-minute median is measured over the positions
+size alone cannot tell you the order. In 9.3 the thirteen-minute median is measured over the positions
 that were stopped, not over all of them.
 
 **Also measured on our own data, and it is the only directional result in this manual:** gold's lean
-in 8.4, after the drift of each week has been removed. Seventeen independent weeks, rebuilt from
+in 9.4, after the drift of each week has been removed. Seventeen independent weeks, rebuilt from
 scratch on a second gold contract over a separate nine weeks, and the range does not reach 50%.
 **Read what class it is in carefully, because it is easy to promote by accident.** It is a measured
 *baseline*, which means it describes what happens from a random moment. It is not a setup, it has no
 trigger, and because it has no trigger there is nothing you could observe that would tell you it had
 stopped being true. **Every other lean in this manual has to name what kills it, and this one cannot,
-so it is not permitted to be traded.** Its only use is the one 8.4 puts it to: raising the number a
+so it is not permitted to be traded.** Its only use is the one 9.4 puts it to: raising the number a
 gold idea has to beat. **On ES and NQ there is no equivalent and there is not enough record to build
 one**, so the raw split between longs and shorts on those two products cannot be separated from the
 direction the sample period happened to take.
 
-**Measured, but not established: the session comparison in 8.5.** Two measured numbers were divided by
+**Measured, but not established: the session comparison in 9.5.** Two measured numbers were divided by
 each other, over slightly different definitions of New York hours, and the result is before costs that
 have only been floored and not measured. It is strong enough to describe and not strong enough to move
 your working hours on.
@@ -604,20 +604,20 @@ entries, including the last hour of that session. And **every number here is bef
 before worse-than-quoted fills.** The one cost that has been measured is the quoted spread, and a
 quoted spread is a floor on cost rather than a measure of it.
 
-**Arithmetic, not opinion:** the breakeven rates in 8.6, and the risk argument against adding to
-losers in 8.8.
+**Arithmetic, not opinion:** the breakeven rates in 9.6, and the risk argument against adding to
+losers in 9.8.
 
-**Also measured on our own data:** the exit-rule comparison in 8.7, including the variance result,
+**Also measured on our own data:** the exit-rule comparison in 9.7, including the variance result,
 which corrected an earlier version of that section.
 
-**Convention, not measured here:** the entry guidance in 8.2, the rules for adding in 8.8, and the
-time exit in 8.9.
+**Convention, not measured here:** the entry guidance in 9.2, the rules for adding in 9.8, and the
+time exit in 9.9.
 
 **The three hour limit itself is not measured, and it is not even convention.** It is the edge of the
-data that produced the numbers in 8.4, and it became a rule by sitting there. That is why 8.9 asks you
+data that produced the numbers in 9.4, and it became a rule by sitting there. That is why 9.9 asks you
 to set your own limit instead.
 
-**The exception in 8.9 is one trader's practice with an argument behind it.** Nothing about it has
+**The exception in 9.9 is one trader's practice with an argument behind it.** Nothing about it has
 been measured, and an earlier version of this section was more dangerous than the rule it modified. It
 told you to read the kind of day you were in, and to stop closing positions on a day that looked like
 it was running. The mistake was not the day read. It was that the day is one thing and your position
@@ -626,7 +626,7 @@ not in profit is usually open because it is on the losing side of that day, so a
 day was exactly what would have kept you in it. The version above only lets a position that is already
 working stay open, and replaces the clock with a stop rather than with judgement.
 
-**Measuring it is not a re-run of 8.7.** The data stops at three hours, and the question is what
+**Measuring it is not a re-run of 9.7.** The data stops at three hours, and the question is what
 happens after three hours.
 
 **Tested and found nothing:** absorption and sweep events were tested with the direction fixed in
@@ -636,9 +636,9 @@ comparator here. **No
 result survived.** Gold, the only product with enough events, came out about three percentage points
 above baseline against an honest error band of about ten. **That is not evidence the markers fail.**
 It is evidence that 23 trading days of events cannot resolve an effect of the size that would matter,
-and Part 5 already teaches these markers as readings that depend on state rather than as signals.
+and chapter 6 already teaches these markers as readings that depend on state rather than as signals.
 
 **So the position of this chapter is unchanged: this manual still cannot tell you that any setup in
 it makes money.** One candidate has now been tested and did not establish anything. That is worth
-more than not having looked, and it is worth less than a finding. Part 8 is the chapter where that
+more than not having looked, and it is worth less than a finding. chapter 9 is the chapter where that
 has to be said plainly rather than softened.

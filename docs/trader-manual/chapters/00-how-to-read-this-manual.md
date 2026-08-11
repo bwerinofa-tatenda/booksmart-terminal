@@ -1,4 +1,4 @@
-# Part 0. How to read this manual
+# Chapter 0. How to read this manual
 
 ## The first thing you need to know
 
@@ -14,7 +14,7 @@ than no manual at all.
 **One directional thing has since been measured, and it does not change that sentence.** On gold, and
 on gold only, a trade entered at a random moment is slightly more likely to reach a target below than
 an equal target above, and this survives taking out the direction the market happened to move over the
-period. Part 8.4 gives it in full.
+period. chapter 9.4 gives it in full.
 
 **It is a baseline, not a trade, and the difference is the whole point.** A baseline describes what
 happens from a random moment. It has no trigger, so there is no moment when it tells you to do
@@ -83,7 +83,7 @@ record of real trades rather than from research. It tells you what one experienc
 does not tell you that it works.
 
 **Measured, but not here and not on this kind of trader.** Published research on real data, where the
-people studied are not futures traders on these products. It appears only in Part 11. Better than
+people studied are not futures traders on these products. It appears only in chapter 12. Better than
 opinion, and it does not transfer directly, so it is given as a direction rather than as a number.
 
 **Reasoned.** An argument this manual is making, rather than something it found. **A reasoned claim
@@ -139,41 +139,41 @@ breaking that rule.
 The chapters build on each other. Reading them out of sequence will not work well, because each one
 answers a question the next one assumes.
 
-**Part 1, how price moves.** Why price moves at all. Everything else is detail on top of this.
+**chapter 1, how price moves.** Why price moves at all. Everything else is detail on top of this.
 
-**Part 2, reading the state of the market.** Which of three situations you are in. This governs every
+**chapter 2, reading the state of the market.** Which of three situations you are in. This governs every
 other reading, because the same evidence means different things in each.
 
-**Part 3, where you are in time.** When there is something worth trading, measured by movement rather
+**chapter 3, where you are in time.** When there is something worth trading, measured by movement rather
 than by how many people are present.
 
-**Part 4, who is in the market.** Who is holding what, who is forced to act, and how the options
+**chapter 5, who is in the market.** Who is holding what, who is forced to act, and how the options
 market moves your market without anybody deciding to.
 
-**Part 5, the markers.** Absorption, sweeps, level reactions and the rest, each one taught with the
+**chapter 6, the markers.** Absorption, sweeps, level reactions and the rest, each one taught with the
 conditions under which it means nothing or means the opposite.
 
-**Part 6, building a trade idea.** Putting Parts 2 to 5 in a fixed order so you cannot decide first and
+**chapter 7, building a trade idea.** Putting chapters 2 to 6 in a fixed order so you cannot decide first and
 find reasons afterwards.
 
-**Part 7, worked scenarios.** Eleven situations that occur often enough to prepare for, grouped by the
+**chapter 8, worked scenarios.** Eleven situations that occur often enough to prepare for, grouped by the
 state of the market they need, and each one saying which side you take.
 
-**Part 8, getting in, managing and getting out.** Stops, targets, and scaling in and out.
+**chapter 9, getting in, managing and getting out.** Stops, targets, and scaling in and out.
 
-**Part 9, risk and survival.** The most important chapter, for the reason given at the top of this
+**chapter 10, risk and survival.** The most important chapter, for the reason given at the top of this
 page.
 
-**Part 10, working with machine information.** How much weight a machine's output deserves, in what
+**chapter 11, working with machine information.** How much weight a machine's output deserves, in what
 order to take it, and when to distrust all of it. It is not a tour of any screen. Where things are
 and what the controls do belongs in a user manual, and this is not one.
 
-**Part 11, trading psychology.** How to think about wins and losses, what to do after each, and the
-traps that cost the most. It is last because it rests on measurements made in Parts 8 and 9, not
+**chapter 12, trading psychology.** How to think about wins and losses, what to do after each, and the
+traps that cost the most. It is last because it rests on measurements made in chapters 9 and 10, not
 because it matters least.
 
-**If you read only two chapters, read Part 2 and Part 9.** One teaches you to read the situation. The
-other keeps you solvent while you learn. **If you read a third, read Part 11**, because it is the one
+**If you read only two chapters, read chapter 2 and chapter 10.** One teaches you to read the situation. The
+other keeps you solvent while you learn. **If you read a third, read chapter 12**, because it is the one
 that stops you undoing the other two.
 
 ---
@@ -182,23 +182,23 @@ that stops you undoing the other two.
 
 Not front to back, after the first read.
 
-**Before the session,** Parts 2 and 3, to establish what kind of day you are heading into.
+**Before the session,** chapters 2 and 3, to establish what kind of day you are heading into.
 
-**While building an idea,** Part 6, in order, writing down your context before you look at any signal.
+**While building an idea,** chapter 7, in order, writing down your context before you look at any signal.
 
-**When you see something and are unsure what it means,** Part 5. It is arranged so you can look up any
+**When you see something and are unsure what it means,** chapter 6. It is arranged so you can look up any
 marker and get an answer in a few seconds.
 
-**Before sending an order,** the four questions at the end of Part 9.
+**Before sending an order,** the four questions at the end of chapter 10.
 
 **Afterwards,** whichever chapter covers the step that was wrong. When a trade fails for a reason other
-than the market simply going the other way, the failure is almost always in Part 6, and almost always
+than the market simply going the other way, the failure is almost always in chapter 7, and almost always
 in the first step.
 
-**After a loss or a win,** Part 11.7 or Part 11.8. Both are short and both are mostly about doing
+**After a loss or a win,** chapter 12.7 or chapter 12.8. Both are short and both are mostly about doing
 less than you want to.
 
-**When a week has gone badly,** Part 11.2 and Part 11.3, in that order, before you change anything.
+**When a week has gone badly,** chapter 12.2 and chapter 12.3, in that order, before you change anything.
 
 ---
 
@@ -208,14 +208,14 @@ less than you want to.
 first, what counts as sufficient in practice. That knowledge exists but is not written down anywhere
 usable, and it has to be taken down in conversation rather than researched.
 
-**Where to take profit.** No target in this manual has been measured. Part 8 is honest about this
+**Where to take profit.** No target in this manual has been measured. chapter 9 is honest about this
 rather than inventing numbers.
 
-**Whether any of the scenarios in Part 7 win money.** They describe situations you can recognise. They
+**Whether any of the scenarios in chapter 8 win money.** They describe situations you can recognise. They
 have not been shown to be profitable.
 
-**What worse fills cost**, particularly in the quiet hours, where Part 3 shows real opportunity and
-Part 9 tells you to be careful precisely because nobody has measured the cost.
+**What worse fills cost**, particularly in the quiet hours, where chapter 3 shows real opportunity and
+chapter 10 tells you to be careful precisely because nobody has measured the cost.
 
 These gaps are listed rather than hidden because a gap you know about is manageable and a gap you do
 not know about is not.

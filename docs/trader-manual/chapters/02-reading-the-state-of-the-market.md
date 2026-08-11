@@ -1,4 +1,4 @@
-# Part 2. Reading the state of the market
+# Chapter 2. Reading the state of the market
 
 This is the first read you make and the one every other read depends on.
 
@@ -14,7 +14,7 @@ tool afterwards points the wrong way.
 
 ## 2.1 The three states, as things you can see
 
-Part 1 described imbalance, absorption and balance in terms of what is happening underneath. Here is
+chapter 1 described imbalance, absorption and balance in terms of what is happening underneath. Here is
 what each looks like on a chart.
 
 **Balance.** Price moves up and down inside an area and keeps coming back into the middle. Attempts
@@ -106,8 +106,8 @@ their sense of what is normal, and an index trader does.
 **Do not extend that to the hours.** Two averages being similar does not mean the hours inside them
 are similar, and on gold they are not. Its widest hour is more than three times its quietest, which is
 the largest spread of the three products, and both of the extremes sit outside New York hours. **Gold
-is the product where the session table will mislead you most.** Part 3.3 gives the hourly figures.
-Use the table above to judge a session. Use Part 3.3 to judge an hour, and to size a stop.
+is the product where the session table will mislead you most.** chapter 3.3 gives the hourly figures.
+Use the table above to judge a session. Use chapter 3.3 to judge an hour, and to size a stop.
 
 Use these as your reference point. A move worth paying attention to is one that is clearly larger
 than the typical move for that product at that time. Everything smaller is noise, and noise is not a
@@ -230,7 +230,7 @@ because an edge nobody has defended has nothing sitting beyond it and nothing to
 also what uses the defence up. Every test takes some of the orders that were defending the edge, and
 after four or five tests there may be very little left, which is exactly when the edge looks most
 reliable to you. **Held once or twice is the useful condition. Held five times is a warning, not a
-stronger version of the same thing.** Part 7 says the same thing where it matters most, in scenario 1.
+stronger version of the same thing.** chapter 8 says the same thing where it matters most, in scenario 1.
 
 **What kills it:** business getting done outside the range. That is not a false break. That is a
 break, and you are on the wrong side of it.
@@ -353,7 +353,7 @@ answer you reached above.
 | A quiet, shallow pullback | Rotation back towards the middle. | The best entry the trend will offer you. |
 | A level holding for the third time | Strong. The range is well defended. | Weak. Repeated tests usually break in a trend. |
 
-Every one of those pairs is a reversal of meaning, not a change of degree. Part 5 goes through each
+Every one of those pairs is a reversal of meaning, not a change of degree. chapter 6 goes through each
 marker in this way in detail. The point here is that none of it can be done until you have answered
 the question this chapter asks.
 
@@ -392,7 +392,7 @@ gold being close is a fact about the two averages, and it is true. It was previo
 this manual as gold moving the same amount around the clock, which is false: measured hour by hour,
 gold's spread between its widest and quietest hour is the largest of the three products. The session
 table answers a session question. It does not answer an hourly one, and it must never be used to size
-a stop on its own. Part 3.3 has the hourly figures and Part 8.3 has what they do to a stop.
+a stop on its own. chapter 3.3 has the hourly figures and chapter 9.3 has what they do to a stop.
 
 **Convention, not measured here:** the three-state model itself, the rules for identifying each
 state, how balance breaks, how trends end, and the counting of pushes in 2.6. These are long-standing
@@ -405,7 +405,7 @@ position is built, that its stages can be read, that the size of the range says 
 size of the move that follows, and that a thin break which comes straight back is a trap. This is
 around a hundred years old and it is the most widely repeated account of ranges there is. It is also
 the one place in this manual where a story about an unseen participant is allowed to stand, which
-Part 1.10 explains and 2.5 now qualifies with the three ordinary alternatives that look identical on a
+chapter 1.10 explains and 2.5 now qualifies with the three ordinary alternatives that look identical on a
 chart. **Widely
 repeated is not the same as tested.** Two parts of it could be measured and **neither has been.**
 Whether the length of a range predicts the size of the move that leaves it, and how a thin break that

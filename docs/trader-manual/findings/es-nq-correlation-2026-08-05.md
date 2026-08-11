@@ -1,6 +1,6 @@
 # Are ES and NQ one position or two? 2026-08-05
 
-## Verdict: **one position.** The risk rule in Part 9.4 is confirmed, and it was understated.
+## Verdict: **one position.** The risk rule in chapter 10.4 is confirmed, and it was understated.
 
 C-078 told you to count ES and NQ as a single position when you cap total open risk. It was written
 as a conservative guess, because nobody had measured the correlation on our own data. It has now
@@ -45,7 +45,7 @@ Correlation between prices is one thing. What actually matters for a risk cap is
 direction on both products.
 
 Every anchor where both products had a complete three-hour record, read both as a long and as a
-short, stop and target at the Part 8.3 floor for that product and session, resolved by first touch
+short, stop and target at the chapter 9.3 floor for that product and session, resolved by first touch
 within three hours. Front month only: 1,896 paired readings across 33 exchange sessions.
 
 Read as rates, with session-clustered error bands:
@@ -100,7 +100,7 @@ enough that gold plus an index is genuinely more diversified than ES plus NQ, wh
 
 ## What this changes
 
-- **C-078 is upgraded from ASSERTED to TESTED**, and Part 9.4 keeps its rule unchanged.
+- **C-078 is upgraded from ASSERTED to TESTED**, and chapter 10.4 keeps its rule unchanged.
 - The chapter text should stop saying the correlation is unmeasured and start giving the number,
   because a trader who is told "they are correlated" will discount it, and a trader who is told
   "both stops get hit 36% of the time" will not.

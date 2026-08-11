@@ -46,7 +46,7 @@ Wyckoff's three laws:
    information.
 
 Law 1 is almost verbatim the operator's own instruction that "demand, supply and equilibrium are the
-main governing laws above all." That instruction is already Part 1 of the manual.
+main governing laws above all." That instruction is already chapter 1 of the manual.
 
 **The composite operator**. Wyckoff's single imagined actor representing the largest participants -
 maps directly to CPC's Positioning pillar. It is the same idea: infer the intent of the size, and

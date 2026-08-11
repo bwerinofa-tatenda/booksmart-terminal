@@ -1,4 +1,4 @@
-# Part 3. Where you are in time
+# Chapter 3. Where you are in the day
 
 The same setup is worth taking at one hour of the day and worth ignoring at another. This chapter is
 about when there is something to trade.
@@ -140,7 +140,7 @@ gold they do not, so you will not.
 
 So the two session averages are the wrong figures to size a stop from on gold: **use the hourly
 table in 3.3.** A stop that is comfortable in gold's New York afternoon is about two thirds of a
-typical range in its strongest overnight hours, which is the geometry Part 9.2 shows being stopped
+typical range in its strongest overnight hours, which is the geometry chapter 10.2 shows being stopped
 out within minutes.
 
 ---
@@ -167,7 +167,7 @@ hours cost you almost nothing extra and the opportunity is real. If you trade te
 overnight book cannot fill you in one go, and the cost becomes something nobody has measured. Use
 patient orders rather than urgent ones wherever the trade allows.
 
-**And watch what your own sizing rule does to you here, because it works against this.** Part 9 tells
+**And watch what your own sizing rule does to you here, because it works against this.** chapter 10 tells
 you to place the stop outside normal movement and then risk a fixed fraction. Overnight on ES and NQ
 normal movement roughly halves, so the stop halves, so the same fixed fraction hands you about
 **twice** the contracts. Into a book holding about a fifth of the size. That doubling is what to cut.
@@ -314,8 +314,8 @@ to keep holding, which is the condition under which it breaks.
 
 ## 3.10 Scheduled events
 
-These are the times when the market moves for a reason that has nothing to do with anything in Part
-2 or Part 5. Structure stops working. Every marker becomes unreliable, in both directions at once.
+These are the times when the market moves for a reason that has nothing to do with anything in
+chapter 2 or chapter 6. Structure stops working. Every marker becomes unreliable, in both directions at once.
 
 **08:30 ET.** Most United States economic releases. Frequently the largest move of the day, and it
 arrives before the equity open.
@@ -384,7 +384,7 @@ exchange clock, not to your own, and check the offset twice a year.
 **Contract rolls.** These contracts expire. Trading moves to the next one, and the changeover is not
 always clean. For a period the old contract still shows prices while the real activity has moved on,
 so a chart can look calm while the market it claims to show has left. Know which contract is the
-active one before you trust anything on your screen. Part 9 covers what to do about it.
+active one before you trust anything on your screen. chapter 10 covers what to do about it.
 
 ---
 

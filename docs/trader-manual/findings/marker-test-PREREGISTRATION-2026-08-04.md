@@ -24,7 +24,7 @@ Absorption and sweep events, traded as **fades of the aggressor**, beat the rand
 Direction is fixed in advance, not chosen from the data. Absorption with `side = BUY` means buyers
 were aggressing and a seller absorbed them, so the expectation is price **down**: go short. A sweep
 with `side = BUY` is expected to reverse: go short. In both cases the trade is the opposite of the
-aggressor. This is what Part 5.2 and 5.3 and Part 7 scenarios 2 and 3 already claim, so it is a test
+aggressor. This is what chapter 6.2 and 6.3 and chapter 8 scenarios 2 and 3 already claim, so it is a test
 of the manual as written, not a search for a direction that works.
 
 ## Baseline to beat

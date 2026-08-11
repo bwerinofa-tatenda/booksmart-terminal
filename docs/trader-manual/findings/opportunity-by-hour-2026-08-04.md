@@ -1,6 +1,6 @@
 # Where the opportunity is, by hour: measured 2026-08-04
 
-**This finding overturns a verdict in Part 2.** The timing work measured *volume* and called the
+**This finding overturns a verdict in chapter 2.** The timing work measured *volume* and called the
 quiet hours dead. Volume measures how many people are there. It does not measure how far price
 moves, and a trader is paid for movement. Measured on range instead, several hours the manual
 called dead are among the best of the day.
@@ -87,7 +87,7 @@ gold's best hour. And this is one volatility regime, May to August 2026.
 
 ## What this changes
 
-1. **Part 2's dead-time verdict is wrong as written** and has to be rebuilt on range. The hours it
+1. **chapter 2's dead-time verdict is wrong as written** and has to be rebuilt on range. The hours it
    dismissed include the second-best range hour in gold's day.
 2. **"Significance" cannot be a volume measure.** Weighting a window by participation weights it by
    how many people are watching, not by how much money is on the table.

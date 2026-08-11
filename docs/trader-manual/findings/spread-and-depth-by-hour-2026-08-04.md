@@ -76,7 +76,7 @@ book to worse prices, and **this measurement says nothing about how much worse.*
   cost is unmeasured and larger: possibly much larger.
 
 **The constraint on trading the quiet hours is position size, not spread.** That is a different rule
-from the one Part 8 previously implied, and a more useful one, because it tells the trader what to
+from the one chapter 9 previously implied, and a more useful one, because it tells the trader what to
 change rather than telling them to stay away.
 
 **On NQ the depth is thin at every hour**: two contracts at the touch, day or night. NQ's cost

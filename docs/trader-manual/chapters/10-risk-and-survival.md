@@ -1,15 +1,15 @@
-# Part 9. Risk and survival
+# Chapter 10. Risk and survival
 
 Every other chapter is about being right. This one is about what happens when you are not, which will
 be often, including on the trades where your analysis was excellent.
 
 Read this chapter as the most important one in the manual. The earlier chapters have no measured
-directional edge behind them, which is stated plainly in Part 0. That makes this chapter the only
+directional edge behind them, which is stated plainly in chapter 0. That makes this chapter the only
 thing standing between you and the account.
 
 ---
 
-## 9.1 Position size is the decision
+## 10.1 Position size is the decision
 
 Traders spend most of their attention on entries and almost none on size. That is backwards.
 
@@ -28,7 +28,7 @@ the subject of the next section.
 
 ---
 
-## 9.2 The stop goes where the idea is wrong
+## 10.2 The stop goes where the idea is wrong
 
 A stop has one job: to tell you the idea has failed.
 
@@ -48,7 +48,7 @@ as a scale and round up rather than down.
 Those figures are a floor, not a recommendation. **At the typical value, an ordinary half hour still
 exceeds your stop about half the time**, so a stop placed exactly there is still too close for a trade
 meant to last hours. How far beyond the floor to go is a decision that trades directly against your
-position size, and Part 8 covers it.
+position size, and chapter 9 covers it.
 
 There is a measured example of what happens when this is ignored. On a period of gold signals, the
 average stop was 4.29 points, which is about a third of a typical thirty minute range. Of the ones
@@ -69,12 +69,12 @@ for you today.
 
 **Then check the trade again from the price you actually got, not the price you wanted.** Taking fewer
 contracts fixes the size. It does not fix the shape. A late entry moves your stop further away and
-your target closer at the same time, so the trade you now hold may be one that Part 8.11 would have
+your target closer at the same time, so the trade you now hold may be one that chapter 9.11 would have
 turned down. Work out the distance to the target in stops from your real fill. If that answer is
 worse than the trade you decided to take, get out and wait for another one. **A smaller position in a
 worse trade is still a worse trade.**
 
-**This is the practical reason entry quality matters** even though Part 6 says most of your edge comes
+**This is the practical reason entry quality matters** even though chapter 7 says most of your edge comes
 from the two steps before the entry. A worse entry does not make the idea worse. It makes the idea
 more expensive to hold, and holding is the part you need.
 
@@ -100,11 +100,11 @@ price is relative to your entry, or because of how the position feels.**
 There are three places in this manual where a stop moves and the rule is not being broken. All three
 are decided before you enter, which is what makes them safe.
 
-- **Part 8.7.** If your rule is to take half off at 1R and move the stop to your entry, that move was
+- **chapter 9.7.** If your rule is to take half off at 1R and move the stop to your entry, that move was
   chosen before the trade and applies to every trade. It is a rule, not a reaction.
-- **Part 8.8.** When you add to a position that is working, the stop on the whole position has to move
+- **chapter 9.8.** When you add to a position that is working, the stop on the whole position has to move
   up, or the combined risk grows past what you accepted.
-- **Part 8.9.** When your time limit expires on a position that is already in profit and moving with
+- **chapter 9.9.** When your time limit expires on a position that is already in profit and moving with
   the day, a trailing stop replaces the clock.
 
 Everything else needs the market to have told you something new about where the idea fails. That is
@@ -114,7 +114,7 @@ looked at what it was worth.
 
 ---
 
-## 9.3 Risk a fixed fraction, and make it smaller than feels right
+## 10.3 Risk a fixed fraction, and make it smaller than feels right
 
 Risk the same small percentage of the account on every trade. Not a fixed number of contracts, and
 not a size that varies with how confident you feel.
@@ -154,7 +154,7 @@ worst version of your judgement.
 The specific numbers are yours. What has to be specified is not.
 
 - **Measure the loss from the highest your account has been**, not over a single day and not from
-  where you started. This is a separate rule from the daily limit in 9.4, and both run at the same
+  where you started. This is a separate rule from the daily limit in 10.4, and both run at the same
   time. **On a prop account with a static maximum loss limit, measure from the fixed floor instead.**
   Peak-based measurement is the right rule when nothing else is watching you. When the firm has
   already drawn a line that does not move, that line is what your size should answer to. The risk
@@ -174,11 +174,11 @@ happens on its own at the balance where it should. See its chapters 04 and 07. *
 depend on that account's terms and do not carry to any other arrangement.**
 
 **Decide all of it today, while nothing is going wrong.** And expect to use it. At the loss rates
-measured in Part 8, a run of three losing trades is an ordinary week, not a disaster.
+measured in chapter 9, a run of three losing trades is an ordinary week, not a disaster.
 
 **And know how much worse than that is still ordinary, before it happens to you.** Over a hundred
-trades at the long-side rate Part 8.4 measured on gold, a run of six losses turns up about seven times
-in ten, and even a run of ten turns up about nine times in a hundred. **Part 11.2 gives the full table
+trades at the long-side rate chapter 9.4 measured on gold, a run of six losses turns up about seven times
+in ten, and even a run of ten turns up about nine times in a hundred. **chapter 12.2 gives the full table
 and it is the single most
 useful page in this manual for the week this rule fires.** Read it now, while the account is fine.
 The purpose of reading it early is that a drawdown does not announce whether it is the weather or a
@@ -187,15 +187,15 @@ beforehand.
 
 ---
 
-## 9.4 A daily loss limit, decided in advance
+## 10.4 A daily loss limit, decided in advance
 
 Set a maximum you are willing to lose in one day. When you reach it, stop, and stop for the day
 rather than for ten minutes.
 
 The reason is not discipline for its own sake. It is that the state you are in after several losses is
 worse at exactly the judgement this manual requires. **Nobody has measured that here**, and this
-chapter's closing section files it as convention; Part 11.1 gives the mechanism behind it, which is
-that a run of losses puts you where people reliably prefer a gamble to a certainty. Part 6 depends on building context
+chapter's closing section files it as convention; chapter 12.1 gives the mechanism behind it, which is
+that a run of losses puts you where people reliably prefer a gamble to a certainty. chapter 7 depends on building context
 before looking at signals, and on writing down what would confirm before going to look. After a run of
 losses, both of those inversions happen almost automatically, and they are invisible from the inside
 because the reasoning still feels sound.
@@ -234,7 +234,7 @@ actually have, while ES next to NQ is the diversification you only think you hav
 
 ---
 
-## 9.5 Your data will fail, and it will not tell you
+## 10.5 Your data will fail, and it will not tell you
 
 This is not a theoretical hazard. On our own equity index products, the live price feed has been
 measured as connected only about seventy percent of the time over an extended period, reconnecting
@@ -242,13 +242,13 @@ hundreds of times.
 
 **The dangerous part is not the outage. It is that a gap in the data usually looks like a quiet
 market.** Everything on your screen continues to work. Volume looks low. The chart shows small bars.
-Nothing flashes red. Every calculation described in Part 5 is now being made from an incomplete record
+Nothing flashes red. Every calculation described in chapter 6 is now being made from an incomplete record
 and can be badly wrong while looking entirely normal.
 
 What to do about it.
 
 **Check before you trust.** Take the high to low range of the last half hour and compare it with the
-figure for that hour in Part 3.3. If it is well below, you are either in a genuinely quiet market or
+figure for that hour in chapter 3.3. If it is well below, you are either in a genuinely quiet market or
 looking at an incomplete one, and you cannot tell which from the chart. Treat it as incomplete until
 something proves otherwise.
 
@@ -258,13 +258,13 @@ every day. If it does not, its clock is wrong and every time-based conclusion is
 **Do not hold a position through a feed problem.** If you cannot see the market, you cannot manage the
 trade. Close it and re-enter when the feed is reliable, and accept the cost of doing so.
 
-**Every invalidation in this manual assumes you can see the market.** All of Part 5 and all of Part 7
+**Every invalidation in this manual assumes you can see the market.** All of chapter 6 and all of chapter 8
 depend on watching what price does. If your feed is unreliable, you have no invalidation, which means
 you have no trade.
 
 ---
 
-## 9.6 Four more operational hazards
+## 10.6 Four more operational hazards
 
 **The market closes for an hour, from 17:00 to 18:00 ET, on every day it is open.** You cannot exit
 during it, and it can reopen at a different price. Positions held across it carry a risk you cannot
@@ -295,7 +295,7 @@ trading a structure.
 reason is that your stop is the only thing bounding your loss and a release is the one moment when a
 stop does not do its job. Price can jump straight past it and fill you somewhere worse, and how much
 worse has never been measured on these products. Notice the inconsistency you would otherwise be
-living with: 9.5 tells you not to hold through a data problem, which is the smaller hazard, so holding
+living with: 10.5 tells you not to hold through a data problem, which is the smaller hazard, so holding
 through a release cannot be the looser rule.
 
 If you do hold through one, decide beforehand what your largest acceptable loss is including a stop
@@ -305,7 +305,7 @@ three things is not a plan.
 
 ---
 
-## 9.7 When the platform disagrees with you
+## 10.7 When the platform disagrees with you
 
 A system producing a suggestion is not evidence. It is another opinion, built from the same market you
 are looking at, and it can be confidently wrong in ways that are not visible from the outside.
@@ -314,7 +314,7 @@ Two specific cautions.
 
 **A number arriving with a suggestion was not necessarily chosen for your trade.** If a suggested stop
 or target appears, it may be a default rather than a considered level, and it carries no marker
-distinguishing the two. Place your own stop where Part 9.2 says it belongs, and treat anything
+distinguishing the two. Place your own stop where chapter 11.2 says it belongs, and treat anything
 supplied as information rather than instruction.
 
 **A check that passes may not be checking anything.** A measure of reward against risk that always
@@ -322,42 +322,42 @@ comes out at the same value is not testing the trade, it is reporting how the nu
 constructed. If a figure never varies, it is not evidence.
 
 The safe posture is simple. The platform is very good at watching more things at once than you can. It
-is not better than you at deciding, and it has no way of knowing what you already decided in Part 6.
+is not better than you at deciding, and it has no way of knowing what you already decided in chapter 7.
 
 ---
 
-## 9.8 The four questions before you send the order
+## 10.8 The four questions before you send the order
 
 1. **Where is this idea wrong, and is that price outside normal movement for this product at this
    hour?**
 2. **If it goes wrong, how much do I lose, and is that the fraction I am currently risking?** The
    fraction, not the amount. The amount changes as the account does, and it changes again if you have
-   stepped down under 9.3.
+   stepped down under 10.3.
 3. **What am I already holding, and does this fit under my cap on total open risk?**
 4. **Can I see the market properly right now?**
 
 If any answer is unsatisfactory, there is no trade. None of these questions is about whether the idea
-is good. That was Part 6, and it is already settled by the time you get here.
+is good. That was chapter 7, and it is already settled by the time you get here.
 
 **A fifth question, and it is not on the list on purpose.** Four questions can be answered honestly in
-a few seconds. The fifth cannot: **am I in a fit state to be doing this at all?** It belongs in Part
-11, which is where the answer lives, and the reason it is not numbered here is that you will answer it
+a few seconds. The fifth cannot: **am I in a fit state to be doing this at all?** It belongs in
+chapter 12, which is where the answer lives, and the reason it is not numbered here is that you will answer it
 yes every time you ask it in front of a live market. It has to be answered in advance, by the rules in
-9.3 and 9.4, which is exactly why those two rules are written down while nothing is going wrong.
+10.3 and 10.4, which is exactly why those two rules are written down while nothing is going wrong.
 
 ---
 
 ## What is established and what is convention
 
-**Measured on our own data:** the normal-movement figures in 9.2, the gold stop example and its
-thirteen minute median, and the feed reliability figure in 9.5.
+**Measured on our own data:** the normal-movement figures in 10.2, the gold stop example and its
+thirteen minute median, and the feed reliability figure in 10.5.
 
-**Arithmetic, not opinion:** the compounding argument in 9.3.
+**Arithmetic, not opinion:** the compounding argument in 10.3.
 
 **Facts about how the exchange and our system operate:** the daily break, the Friday closure, the
-contract changeover, and the platform cautions in 9.7.
+contract changeover, and the platform cautions in 10.7.
 
-**Measured on our own data, and the numbers are in 9.4:** that ES and NQ move together closely enough
+**Measured on our own data, and the numbers are in 10.4:** that ES and NQ move together closely enough
 to count as one position, and that gold sits between the two extremes. The both-stopped rates of 36%
 against 18% expected, and 25% against 19% for gold with an index, come from trades resolved against
 their own stops over 33 trading days. The rule that follows from them is not measured, only the fact
@@ -368,17 +368,17 @@ you apply that cap is arithmetic.
 open risk, and the reasoning about judgement after losses. These are standard practice and this manual
 has not tested them.
 
-**From the records of a working trader, not from research:** both chains in 9.2, and the step down
-after a drawdown in 9.3. The two chains are not evidenced the same way and it is worth saying which is
+**From the records of a working trader, not from research:** both chains in 10.2, and the step down
+after a drawdown in 10.3. The two chains are not evidenced the same way and it is worth saying which is
 which. That not wanting to be in drawdown leads to watching the position and then tightening the stop
 is recorded as an event, on four separate dated days across two weeks. That a poor entry leads to a
 stop placed from the entry rather than from the idea is recorded as a **rule he wrote for himself**
 after the fact, not as a dated incident. The step down is his own written policy. All three are better
 evidence than theory and none of them is a measurement. What has been measured is the consequence of
-the first: stops placed inside normal movement are hit within minutes, and that number is in 9.2.
+the first: stops placed inside normal movement are hit within minutes, and that number is in 10.2.
 
 **Not measured and it matters:** what worse fills actually cost, especially in the quiet hours. The
-advice in 9.6 rests on an unmeasured risk, and it is deliberately conservative for that reason.
+advice in 10.6 rests on an unmeasured risk, and it is deliberately conservative for that reason.
 
 **One thing this chapter cannot do for you.** It cannot tell you what percentage to risk or what
 daily limit to set. Those depend on your own circumstances, and this manual is not in a position to

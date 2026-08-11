@@ -58,7 +58,7 @@ the opposite failure happens: real heavy participation arrives, and because the 
 never reaches 500, so the marker stays silent through the one bar that mattered.
 
 The same trap applies to any fixed number on any product. It is the same shape as the finding in
-Part 3.3, where gold's hourly range varies several times over across the day. **Volume is far worse
+chapter 3.3, where gold's hourly range varies several times over across the day. **Volume is far worse
 than range**: gold's typical bar runs from 126 at 16:00 to 833 at 09:00, and ES runs from 418 at
 19:00 to 16,648 at 10:00, a forty times spread.
 
@@ -145,9 +145,9 @@ exist but the hour is not one population, so the cut is not a threshold you shou
 - **C-001 is upgraded from ASSERTED to TESTED, and qualified.** The two levels are well chosen for
   gold taken as a whole day, and they are misleading applied hour by hour.
 - **The standing gap "no ES/NQ equivalent of C-001" is closed.**
-- **Part 5.1's admission that no usable volume threshold exists for any product is replaced** with
+- **chapter 6.1's admission that no usable volume threshold exists for any product is replaced** with
   the multiple rule, and the markers that depend on heavy volume can now state their condition.
-- The multiple rule is what belongs in the manual text. The table belongs at 5.15, for the trader who
+- The multiple rule is what belongs in the manual text. The table belongs at 6.15, for the trader who
   wants to check their eye against a number once and then stop looking.
 
 ## Limits

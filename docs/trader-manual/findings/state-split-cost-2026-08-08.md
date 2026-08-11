@@ -1,8 +1,8 @@
-# What the state split on Part 7's markers actually costs: 2026-08-08
+# What the state split on chapter 8's markers actually costs: 2026-08-08
 
 C-092 is the governing idea of the directional sprint. The state of the market decides whether a
 pattern helps you or hurts you, and the same picture means opposite things in different states.
-Its register entry gives the test: score any Part 7 marker separately by state. It also says the
+Its register entry gives the test: score any chapter 8 marker separately by state. It also says the
 test is not run, because "the state split is precisely what the existing marker tests could not
 afford".
 
@@ -18,7 +18,7 @@ marker is scored here and no claim changes.
 
 **There is no validated pre-entry state classifier in this project.**
 
-Part 7's state test is a judgement a reader makes as the session runs. Progress goes one way. Each
+chapter 8's state test is a judgement a reader makes as the session runs. Progress goes one way. Each
 push goes beyond the last. Each pullback stops short of the previous push. Fade attempts fail more
 than once.
 
