@@ -1303,29 +1303,42 @@ already carries it, so the image rebuild and migration named here as conditional
 to right `-  +  <  >  ↻`, with the zoom pair **removed from the top toolbar** in the same change. R2
 rules it is always visible with only the live button changing state.
 
-- [ ] ⚠️ **There is no pan API.** `ChartController` exposes `zoomBy`, `jumpToLive`, `scrollToTs` and
-      `flashAt`, and a grep over `features/chart/engine/` returns no `panBy` or `scrollBy`. The `<` and
-      `>` buttons need a new controller **and** engine method. `frontend-v2-sprint-plan.md:258` locks
-      the naming of `scrollToTs`/`flashAt` verbatim and forbids aliases, so name the new one in that
-      same register.
-- [ ] ⚠️ **The buttons must page history, and that is not automatic.** `useChartHistory` pages older
-      bars only on a genuine leftward scroll away from the live edge, explicitly not at the live edge
-      (`useChartHistory.test.tsx:224`). A button-driven pan has to emit through the same range-change
-      path a drag does, or holding `<` walks to the loaded boundary and stops instead of loading more.
-- [ ] **It supersedes a locked plan item (D174).** `frontend-v2-sprint-plan.md:434` specifies the
-      floating chip as "shown only while the visible right edge is off the newest bar", which R2
-      contradicts. **Amend the plan in the same change** rather than leaving two sources of truth.
-- [ ] Update the DEV-only duplicate at `GoldenChartPage.tsx:71-75` in the same pass.
-- [ ] **Not established:** whether "scroll" means a fixed bar count, a fraction of the visible window,
-      or a held-repeat. Not asked, and it changes the API shape. Decide at build time.
-- [ ] **Red test.** Holding `<` past the loaded boundary loads older bars. Fails today, since the
-      method does not exist. **Binding, this is a behaviour change.**
-- [ ] **Mutation.** Route the pan around the range-change path. The paging test must fail.
+- [x] ⚠️ **There is no pan API.** `ChartController` exposes `zoomBy`, `jumpToLive`, `scrollToTs` and
+      `flashAt`, and a grep over `features/chart/engine/` returns no `panBy` or `scrollBy`. ~~The `<`
+      and `>` buttons need a new controller **and** engine method.~~ **Half of that was wrong:** only
+      a controller method was needed. `zoomBy` in the same file is the counter-example, driving the
+      view through `getVisibleRange`/`setView` with no engine method of its own, so `panBy` does the
+      same. Named `panBy` to sit in the `zoomBy` register.
+- [x] ⚠️ **The buttons must page history, and that is not automatic.** Confirmed and worse than
+      stated: two routes are needed, not one. The range-change path covers a pan that leaves the live
+      edge, but it is gated on `!range.atLive`, so a buffer small enough to fit entirely on screen is
+      at live forever and never pages by that route. `panBy` also emits the older-history intent when
+      the press WOULD cross the loaded boundary. Both routes have their own test and their own
+      mutation, since neither guard catches the other's failure.
+- [x] **It supersedes a locked plan item (D174).** `frontend-v2-sprint-plan.md:434` amended in the
+      same commit, with the superseded text struck rather than deleted.
+- [x] Update the DEV-only duplicate at `GoldenChartPage.tsx:71-75` in the same pass.
+- [x] **Not established:** whether "scroll" means a fixed bar count, a fraction of the visible window,
+      or a held-repeat. **Decided: a fraction of the window**, at the wheel's own 8% step, by reusing
+      the already-unit-tested `panView` rather than restating the number. It had no production caller
+      until now, and the engine duplicates the same 0.08 inline on the wheel path. This keeps the
+      buttons and the wheel from drifting apart, the way `zoomBy` already reuses `ZOOM_FACTOR`.
+      Held-repeat was not built: no browser key-repeat or press-and-hold behaviour was asked for, and
+      each discrete press at the boundary does re-ask for older bars, which is pinned by a test.
+- [x] **Red test.** All six new tests failed first with `controller.panBy is not a function`.
+- [x] **Mutation.** Routing the pan around the range-change path killed the ordinary-path paging test
+      and left the saturated-seed test passing. Two further mutations, each killing a different guard:
+      never emitting the intent killed only the two boundary tests, and a 1-bar step killed only the
+      three view-math tests.
 
-**Success criterion (check).** The bar renders on the chart with all five controls, `<` pages history
-past the loaded boundary, the top toolbar no longer carries the zoom pair, and
-`frontend-v2-sprint-plan.md:434` no longer contradicts the shipped behaviour.
-**Review:** `opus-phase-reviewer`. **Deploy:** frontend build.
+**Success criterion (check).** ✅ All four met. The bar renders with all five controls (measured in a
+real browser: `#jumplive` resolves only inside `#chartctl`, at 9/10/11px across the three UI scales),
+`<` pages history on both routes, the top toolbar no longer carries the zoom pair (`#chartbar` text
+elements fell from 22 to 20), and `frontend-v2-sprint-plan.md:434` now records the amendment.
+Gates: `npx vitest run` 1309 passed / 125 files, `npx eslint .` 16 errors which is exactly the
+recorded pre-existing baseline, `node scripts/headless-uiscale.mjs` 8 of 8.
+**Review:** `opus-phase-reviewer` NOT run, subagents are off for this session by operator instruction.
+**Deploy:** frontend build only. Shipped as `3963828`.
 
 ---
 
