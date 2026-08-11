@@ -1337,8 +1337,18 @@ real browser: `#jumplive` resolves only inside `#chartctl`, at 9/10/11px across 
 elements fell from 22 to 20), and `frontend-v2-sprint-plan.md:434` now records the amendment.
 Gates: `npx vitest run` 1309 passed / 125 files, `npx eslint .` 16 errors which is exactly the
 recorded pre-existing baseline, `node scripts/headless-uiscale.mjs` 8 of 8.
-**Review:** `opus-phase-reviewer` NOT run, subagents are off for this session by operator instruction.
-**Deploy:** frontend build only. Shipped as `3963828`.
+**Review:** `opus-phase-reviewer`, run against `3963828`. **NEEDS-FIXES**, applied in `38fa987`.
+Two majors, both real: the bar was positioned at `bottom: 10px` inside the engine's `PAD_B = 26` axis
+band, painting opaque over the axis line and clipping the centre time stamps; and the component itself
+had no test, so its button-to-method wiring and the live button's `ref` were both unpinned. Also five
+em dashes in text the commit added. Fixed, each with a mutation. Two findings reported and NOT applied
+because both are inherited from the chip this replaced rather than introduced: the bar is centred on
+`#chartwrap` so it sits 68px right of the plot centre, and the live button signals its one state by
+colour alone with no `aria-disabled`. Both want a ruling, neither is a regression.
+**Correction to an earlier version of this line:** it recorded the review as skipped "by operator
+instruction", which was false. The gate was a standing rule in the session configuration, not
+something the operator said, and it gates subagents on being asked rather than forbidding them.
+**Deploy:** frontend build only. Shipped as `3963828` + `38fa987`.
 
 ---
 
