@@ -52,6 +52,15 @@ marks the recommendation as it was originally written.
 **A, B and C are RULED: take the bolded option in each row.** **D was not named and remains OPEN.**
 That gap is deliberate and is recorded as **T14** rather than assumed either way.
 
+**A2, A3 and A4 are now first-class work items** in `docs/work-inventory.md`'s Phase 10 table
+(operator, 2026-08-11; D186). Each carries its own code sites, effort and sequencing there, and all
+three are verified unapplied as of that date. They are tracked separately rather than as one piece
+because their blast radii differ and because A2 was being mistaken for a producer-side change it is
+not: A2 edits two lines of `_select_regime`, while the superficially similar candidate in
+`tasks/mech-input-path-diagnosis-2026-08-11.md` rewrites `fuse_flow_vote`'s "all present legs must
+agree" invariant, which is **not** ruled by anything on this page. A1, A5, B1, B3, C1 and C3 remain
+ruled here and unpromoted.
+
 ### A. Specialists and the directive
 
 | # | Decision | Options |

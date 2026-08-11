@@ -164,6 +164,10 @@ producer, `fuse_flow_vote`'s "all present legs must agree" invariant, which feed
 `alignment_score` and every consumer of the vote. A2 rewrites two lines in one consumer and leaves the
 invariant standing. Option 3 is unruled; A2 is ruled.
 
+**All three are now first-class Phase 10 items** in `docs/work-inventory.md` (operator, 2026-08-11;
+D186), each with its own code sites, effort and sequencing. **The four options above are still
+unruled**, and promoting A2 does not rule any of them.
+
 **A2 alone cannot fix the symptom in this document.** `_select_regime` is "evaluated only when NO
 WAIT-class rule fired" (`:812`), and R3 (`:531`) and R6 (`:568`) are WAIT-class and sit in front of it.
 Lowering the continuation bar changes the outcome only for cycles that already survive R1 to R8. It is
