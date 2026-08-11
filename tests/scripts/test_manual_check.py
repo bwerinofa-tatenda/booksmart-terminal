@@ -70,3 +70,25 @@ def test_first_and_second_stay_out():
 def test_word_boundaries_hold():
     """A number word inside a longer word is not a figure."""
     assert scan("Someone acting on their own behalf is not a tenderly held tenth.") == ["tenth"]
+
+
+def test_the_third_party_scan_catches_a_real_reference():
+    """The reason the scan exists. The manual addresses a reader, so a sentence that
+    reaches past the reader to the person who built the system does not belong in it."""
+    hits = manual_check.prohibitions("Ask the operator which figure the dashboard shows.")
+    assert any(h.startswith("THIRD PARTY") for h in hits)
+
+
+def test_a_book_title_is_not_a_third_party_reference():
+    """Chapters 14 and B2 take their epigraph from Reminiscences of a Stock Operator, so
+    the word appears in an attribution line. A citation is not an instruction to go and
+    ask somebody, and a gate that cries wolf on two chapters stops being read on all of
+    them."""
+    text = "> Edwin Lefevre, *Reminiscences of a Stock Operator* (1923)\n"
+    assert not any(h.startswith("THIRD PARTY") for h in manual_check.prohibitions(text))
+
+
+def test_the_title_exemption_does_not_swallow_the_surrounding_text():
+    """The exemption is for the title, not for any line that happens to contain it."""
+    text = "> Edwin Lefevre, *Reminiscences of a Stock Operator* (1923)\nAsk the operator.\n"
+    assert any(h.startswith("THIRD PARTY") for h in manual_check.prohibitions(text))
