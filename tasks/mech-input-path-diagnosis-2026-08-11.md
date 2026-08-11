@@ -148,6 +148,27 @@ Options 1 and 2 are testable offline before any deploy: replay the stored `stagi
 ctx through the classifier and count how many cycles would have produced a directional vote. That
 measurement should come before the ruling, and it does not touch production.
 
+### A neighbouring ruling already exists, and it is NOT any of the four above
+
+`docs/tape-svi-sprint-2026-08-06.md:52` rules A, B and C: "take the bolded option in each row". Three
+of those rows touch this surface, and all three are still unapplied in the tree:
+
+- **A2**, "Keep `COHERENT` required for continuation?", ruled **(b) lower the bar to 'not
+  INTERNAL_DISAGREE'**. This is the CONSUMER: `flow_agreement == "COHERENT"` at
+  `mech_directive.py:824` and `:831`, the two continuation arms of `_select_regime`.
+- **A3**, degraded SVI, ruled **(c) let SVI alone pass through in a degraded-but-usable state**.
+- **A4**, `volume_profile`, ruled **(b) drop it from the six and re-weight**.
+
+A2 is easy to mistake for option 3 above and it is not the same change. Option 3 rewrites the
+producer, `fuse_flow_vote`'s "all present legs must agree" invariant, which feeds `dimensions_aligned`,
+`alignment_score` and every consumer of the vote. A2 rewrites two lines in one consumer and leaves the
+invariant standing. Option 3 is unruled; A2 is ruled.
+
+**A2 alone cannot fix the symptom in this document.** `_select_regime` is "evaluated only when NO
+WAIT-class rule fired" (`:812`), and R3 (`:531`) and R6 (`:568`) are WAIT-class and sit in front of it.
+Lowering the continuation bar changes the outcome only for cycles that already survive R1 to R8. It is
+worth applying on its own ruling, and it is not a substitute for ruling this one.
+
 ## Not measured
 
 - Whether ES and NQ are over-floored relative to their own tape (see the caveat above).
@@ -155,6 +176,12 @@ measurement should come before the ruling, and it does not touch production.
   `volume_profile`.
 - What the emitted signal RATE would become under each candidate fix. This is the number that decides
   whether a fix is safe to ship, and it is exactly what the offline replay above would produce.
+  **The replay is BLOCKED as of 2026-08-11.** The Docker engine returns 500 on `/version`, and both
+  `localhost:5432` and `localhost:4222` fail a TCP connect, so the stack is down and
+  `staging_specialist_findings` is unreachable. The blocked command is the replay's DSN connect to
+  `postgresql://booksmart:***@localhost:5432/booksmart`. Recovery is `wsl --shutdown` followed by a
+  Docker Desktop restart, which is a full-stack outage and therefore the operator's call, not a probe
+  a session may run on its own.
 
 ## Operational note, same session
 
