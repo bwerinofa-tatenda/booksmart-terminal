@@ -8,8 +8,9 @@ because they are where you *see* things. They are not where you decide. The rule
 follows: **describe at the timeframe where the thing happens, decide at the timeframe where the trade
 lives.**
 
-**Status:** third draft in progress, 2026-08-11. Twelve chapters are written; chapter 4, on the week,
-is being written now. Still incomplete: see *What is missing*.
+**Status:** third draft in progress, 2026-08-11. All thirteen chapters are written. The voice sweep,
+the chapter openings and the reference apparatus are still outstanding, and so is everything under
+*What is missing*.
 
 ---
 
@@ -59,7 +60,7 @@ whether any of it survives contact with a real account: the machine, and you.
 | 1 | [How price moves](chapters/01-how-price-moves.md) | Demand, supply, equilibrium. Why "more buyers than sellers" is wrong |
 | 2 | [Reading the state of the market](chapters/02-reading-the-state-of-the-market.md) | Balance, trend, transition: and the eleven observations that reverse meaning between them |
 | 3 | [Where you are in the day](chapters/03-where-you-are-in-the-day.md) | When each product actually moves. **Opportunity is range, not volume** |
-| 4 | Where you are in the week | *Being written.* The shape of the week, holiday-shortened weeks, month and quarter end |
+| 4 | [Where you are in the week](chapters/04-where-you-are-in-the-week.md) | The shape of the week, weeks with a day missing, month and quarter end. **The weakest evidence in Part A, and it says so** |
 | 5 | [Who is in the market and how they are positioned](chapters/05-who-is-in-the-market.md) | Positioning, dealer hedging, and why the same marker flips |
 | 6 | [The markers, and what they mean when](chapters/06-markers-and-what-they-mean-when.md) | Eleven markers, five questions each, including when each means nothing |
 
@@ -175,7 +176,7 @@ whether any of it survives contact with a real account: the machine, and you.
 
 | | |
 |---|---|
-| [`claims-register.md`](claims-register.md) | **The gate.** 114 claims, each with evidence class, source and cost. Nothing enters a chapter without one |
+| [`claims-register.md`](claims-register.md) | **The gate.** 117 claims, each with evidence class, source and cost. Nothing enters a chapter without one |
 | [`findings/`](findings/) | The measurements, including the queries that produced them |
 | [`reviews/`](reviews/) | Adversarial reviews, run in fresh context by reviewers who did not write the chapters |
 | [`PLAN-v3.md`](PLAN-v3.md) | **The current design authority.** What the third draft changes, in nine phases, and what stays frozen |

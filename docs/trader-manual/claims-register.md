@@ -276,6 +276,8 @@ something known only at the close. A condition you can only check in hindsight i
 **Cost:** -
 **Notes:** **Not supported.** Daily range indexed to each product's weekly mean gives ES Friday 101 vs Wednesday 110 (= 92%) and GC 89 vs 109 (= 82%). The claimed 60–80% band is missed widely on ES and only touched at the edge on GC. Friday is mildly quieter, not dramatically so. Reclassified from ASSERTED. See findings/timing-study-2026-08-04.md §3.
 
+**Carried in the manual at `chapters/04` §4.3 and listed again in §4.9, from 2026-08-11.** It moved out of chapter 3 with the rest of the week. **The figures are now printed rather than summarised**, which they were not before: chapter 3 said only that the difference "is not supported". §4.3 gives 101 against 110 on ES and 89 against 109 on gold, because the claim's failure is what removes a reason to trade smaller on a Friday, and a reader is entitled to see the size of the miss.
+
 ### C-015
 **Claim:** Daily volume by weekday runs Mon 80–90%, Tue 110–120%, Wed 100–110%, Thu 90–100%, Fri 70–85% of normal, with Tuesday the highest-volume day.
 **Kind:** claim
@@ -284,7 +286,9 @@ something known only at the close. A condition you can only check in hindsight i
 **Source:** sources/cpc/04-context-weekly.md
 **Testable:** ATTEMPTED 2026-08-04. **Confounded, no verdict**
 **Cost:** HIGH (needs complete bars)
-**Notes:** Measured ES volume-per-bar by weekday (Mon 136, Tue 109, Wed 118, Thu 82, Fri 138) contradicts the claim on Monday and Friday. But **the measurement is not trustworthy either.** Backfill coverage itself varies by weekday (ES: Mon 119, Fri 94), and Friday pairs the lowest coverage with the highest volume-per-bar, the exact signature of a selection artefact. Neither the claim nor my contradicting numbers may enter the manual. Settling it needs complete minute bars.
+**Notes:** Measured ES volume-per-bar by weekday (Mon 136, Tue 109, Wed 118, Thu 82, Fri 138) contradicts the claim on Monday and Friday. But **the measurement is not trustworthy either.** Backfill coverage itself varies by weekday (ES: Mon 119, Fri 94), and Friday pairs the lowest coverage with the highest volume-per-bar, the exact signature of a selection artefact. Neither the claim nor our contradicting numbers may enter the manual. Settling it needs complete minute bars.
+
+**Carried in the manual at `chapters/04` §4.9 as a refusal, from 2026-08-11**, and it is the only place in either manual where a refusal is given a section of its own. **Neither number is printed and neither may be.** What the chapter prints is the shape of the confound, that coverage itself varies by weekday and that Friday pairs the least complete record with the highest volume per bar, because a reader who is told only "we do not know" will assume nobody looked.
 
 ### C-016
 **Claim:** Session share of daily volume is Asian 15–20%, London 40–45%, New York 35–40%.
@@ -296,6 +300,8 @@ something known only at the close. A condition you can only check in hindsight i
 **Cost:** -
 **Notes:** **Killed by measurement.** Coverage-corrected session shares are ES 7.3/9.7/80.4, NQ 14.3/12.3/68.0, GC 22.7/24.7/45.2 (Asia/London/NY). London is nowhere near 40–45% on any product; New York owns the day. This is an **FX-market convention** (true for spot currency) imported unmodified and applied to US index futures and COMEX gold. Remove from every chapter. See findings/timing-study-2026-08-04.md §3.
 
+**Recorded once more at `chapters/04` §4.9, from 2026-08-11, and this is not a reversal of "remove from every chapter".** The claim is still nowhere in the manual as guidance. What §4.9 does is name it as the third of three checkable claims that came off the same source page as the weekly pattern, all three of which failed, which is the chapter's stated reason for printing that pattern as a way of organising attention rather than as a finding. The three measured shares are given (ES 9.7, NQ 12.3, GC 24.7) so the size of the error is visible.
+
 ### C-017
 **Claim:** The weekly pattern is Monday sets up, Tuesday London reverses or continues Friday's trend, Wednesday NY sets the week's high/low, Thursday NY is the last high-liquidity session, Friday is profit-taking and cooldown.
 **Kind:** claim
@@ -305,6 +311,8 @@ something known only at the close. A condition you can only check in hindsight i
 **Testable:** YES. Weekday extreme placement and reversal rates
 **Cost:** MED
 **Notes:** The document is model-authored, but this pattern is not. **Provenance settled by the operator 2026-08-11**, which the earlier note asked for: the weekly pattern is mostly his own, with research supplying the words for what he was already seeing and could not yet express. It applies to **all three products**, not only gold, and he judges it important. Class stays ASSERTED, because provenance is not evidence: the pattern is still untested and the MED cost above still stands. Note that the source document reasons about gold throughout, so the ES and NQ mechanism has to be supplied rather than generalised from gold's. See sources/staleness-audit-2026-08-11.md §4.
+
+**Carried in the manual at `chapters/04` §4.2, from 2026-08-11**, which is the chapter this row unblocked. **Three things about how it is printed.** It is stated for all three products and no product-specific mechanism is claimed for it, unlike C-041 where the mechanisms genuinely differ. It is given as a prior that changes weight at the sizing stage and never as a trigger. And the chapter prints its own chance baseline against it, which is that one of five days has to hold each of the week's extremes, so chance alone puts Wednesday there about a fifth of the time and counting instances by eye will confirm the pattern whether or not it is true. **That baseline is the thing the MED-cost test has to beat**, and naming it in the chapter is what stops the reader doing the test badly in their head. **This row needs an evidence label the trader manual does not yet have.** Its four labels are *measured*, *convention*, *mechanism* and *not measured and it matters*, and none of them says "ours, from the screen, untested". §4.2 uses the words rather than a label; the vocabulary question belongs to phase 7 of `PLAN-v3.md`.
 
 ### C-018
 **Claim:** After a major scheduled release the week effectively restarts from that point: the release day becomes "Monday" and the following day behaves like "Tuesday".
@@ -316,6 +324,8 @@ something known only at the close. A condition you can only check in hindsight i
 **Cost:** HIGH
 **Notes:** Structurally important if true: it means the weekly pattern has a reset rule rather than being a fixed calendar. Also the highest-priority item in the document's own conflict hierarchy.
 
+**Carried in the manual at `chapters/04` §4.5, from 2026-08-11**, its first appearance in any chapter. **The chapter argues for printing an untested claim on the grounds that both answers are useful**: if the reset is right the weekly pattern has a rule inside it, and if it is wrong the weekly pattern is weaker than §4.2 says rather than stronger, so no reading of the evidence turns this into support for anything. **The worked case is the employment report**, because it lands on a Friday, so the calendar reading and the sequence reading recommend opposite things about the same session. **The document's conflict hierarchy is not transcribed.** §4.8 gives an ordering built for this chapter, covering only the calendar items, because the source's version ranks volume confirmation last of seven on a premise the operator has since overturned (sources/staleness-audit-2026-08-11.md §1). This row keeps the top of that ordering, which is that a scheduled release outranks everything.
+
 ### C-019
 **Claim:** Liquidity grabs are quick (15–30 minutes maximum), aggressive, spike volume then reverse sharply; failed auctions develop over hours with two-sided trade.
 **Kind:** claim
@@ -325,6 +335,8 @@ something known only at the close. A condition you can only check in hindsight i
 **Testable:** YES
 **Cost:** MED
 **Notes:** Model-authored, but it is the only place in the sources that distinguishes these two, and the distinction is decision-relevant. One is a fade, the other is a stand-down. Needs operator confirmation that the distinction matches his own reading.
+
+**Named but not built on, at `chapters/04`'s closing block, from 2026-08-11.** Phase 4 ran into it exactly as the staleness audit predicted (sources/staleness-audit-2026-08-11.md §3) and the confirmation still has not been given. The chapter states both halves of the distinction and states that it decides an action, then declines to use it. **That is the right handling for an unconfirmed claim that would change what a reader does**, and it is reversible in one edit once the answer arrives: if the distinction holds it belongs in chapter 6 beside the sweep and the failed breakout, not in the week chapter.
 
 ### C-020
 **Claim:** Support and resistance become self-fulfilling because traders remember prior reactions; reversal candlestick patterns at those levels signal likely direction change.
@@ -605,6 +617,8 @@ Directly qualifies how C-021 is applied intraday, and nothing more.
 **Testable:** **NOT with this data.** ~6 monthly expiries and ~2 quarter-ends in the sample.
 **Cost:** HIGH (needs years)
 **Notes:** Almost certainly true (the mechanism is mechanical, not statistical) and deliberately **not measured**, because six observations would yield a confident-looking multiplier that means nothing (compare the placement grid: 1 survivor of 180 against 2.81 expected by chance). Enters the manual as a **calendar hazard sourced from the exchange calendar**, marked ASSERTED, with the reasoning that index-driven flow is precisely what the Confirmation pillar cannot read: a large delta print from a fund that must trade regardless of price carries no directional information.
+
+**Carried in the manual at `chapters/04` §4.7, from 2026-08-11**, its first appearance in any chapter, and the note above is what the section is built on. **The reading problem is stated before the sizing advice**, because the markers it disables are the two chapter 6 leans on hardest, aggression (§6.6) and large trades (§6.8), and they do not change appearance when they stop meaning anything. **The two mechanisms are printed separately per product, which the source did not do.** On ES and NQ the dominant flow is index-tracking funds and allocation shifts between equities and bonds. On gold the same portfolio rebalancing applies and there is a second source with no index analogue, official-sector buying by central banks on programmes fixed months ahead and often executed in the Asian session. Generalising gold's mechanism to the index products was the specific error sources/staleness-audit-2026-08-11.md §4 flagged before the chapter was written. **The source's dollar magnitudes are not printed**, because they are unsourced and uncheckable, and the chapter says so rather than dropping them silently. **No number of any kind attaches to this row in the manual**, which is the whole point of the NOT TESTABLE line above: about three month ends and one quarter end sit in the record.
 
 ### C-042
 **Claim:** The market is an auction searching for the level at which two-sided business can be done. Where volume built up is where the market agreed on price; where it did not build up, price traverses fast in both directions; price leaving an area of agreement is a question, not an answer.
@@ -1462,6 +1476,45 @@ Directly qualifies how C-021 is applied intraday, and nothing more.
 **Testable:** PARTIALLY, and it is the same partial C-042 carries. Whether retests of high volume nodes react more than retests of low volume nodes can be measured. None of it has been.
 **Cost:** MED
 **Notes:** Registered 2026-08-11. **Promoted out of C-052's notes, where both corrections had been sitting as annotations on a claim about targets.** They are now printed as rules in a chapter, so they need a row of their own. Both run against the popular form of the doctrine and both are supported by the doctrine's own text: the unconditional "the POC is a magnet" is listed there as the single most documented failure of the method, and the first draft of the v1 chapter had the low-volume-node rule exactly inverted. **The balance condition on the point of control is the load-bearing part, and there is a known bias against it.** It needs a balance read, and §2.4's own widening artefact makes an afternoon balance read more likely to say yes whether or not the market has settled. §2.4 says so at the point where it matters.
+
+### C-115
+**Claim:** The weekly pattern is a sequence of stages worked by the people in the market rather than a set of calendar days, so a public holiday does not remove a stage: the surviving days inherit it. With Monday closed, Tuesday does Monday's work against **Friday's** close, Wednesday often carries two stages, and Thursday afternoon behaves like a Friday afternoon. With Friday closed, Thursday does Friday's work. Through the last two weeks of December the pattern is worth nothing, because the participants who set prices are absent.
+**Kind:** claim
+**Class:** ASSERTED
+**Provenance:** MODEL
+**Source:** sources/cpc/04-context-weekly.md §5 (:303–379); the stages-not-days principle is stated at :309
+**Carried in the manual at:** chapters/04 §4.6, and the stages-not-days principle is the frame for the whole chapter at §4.1
+**Condition:** a scheduled United States market holiday inside the week. The December case is a season rather than a condition.
+**Voided by:** not applicable as used. It shifts which day carries which reading; it authorises nothing.
+**Testable:** **NOT with this data.** Roughly nine United States market holidays fall in a year and the record holds three months. This is C-041's problem in a sharper form.
+**Cost:** HIGH (needs years)
+**Notes:** Registered 2026-08-11, in phase 4 of the v3 restructure. **This had never been registered at all**, and it is the only substantial body of source material on the week that no register row covered; the only traces in the live chapters were two passing uses of the phrase "holiday week". It enters as a reading rather than a finding, and it inherits every reservation C-017 carries, because it is a rule about what happens to C-017's pattern. **The December advice is the one part supported from elsewhere in the manual**: chapter 2.6 already gives a thin range with nobody large present as one of four readings that look identical on a chart, so the year-end case is a named instance of that rather than a new claim. **The early-close hazard printed alongside it in §4.6 is not part of this claim.** A shortened session moves the settlement, and therefore moves the largest-volume minute that C-085 measures, which is a fact about the exchange calendar and is stated as an instruction to read the published schedule rather than as anything this register vouches for.
+
+### C-116
+**Claim:** These contracts close for one hour a day and for about **forty-nine hours** at the end of the week, from 17:00 ET Friday to 18:00 ET Sunday, so a position held over a weekend is exposed to roughly fifty times the closed-market interval of one held overnight. Everyone carrying risk faces that at the same moment, which is why positions get reduced rather than opened late in the week, and why the reduction begins on Thursday afternoon for anyone who cannot execute it in a single hour.
+**Kind:** fact, with a reasoned consequence
+**Class:** REASONED. The interval itself is arithmetic on the published trading hours.
+**Provenance:** MODEL, from the exchange schedule already stated in chapters/03 §3.2
+**Source:** chapters/03-where-you-are-in-the-day.md §3.2 for the hours; the consequence is this manual's own argument
+**Carried in the manual at:** chapters/04 §4.3
+**Condition:** none for the arithmetic. The consequence assumes participants who cannot act while the market is shut, which is all of them.
+**Voided by:** not applicable. Nothing here predicts a direction or a size.
+**Testable:** the interval is checkable against the exchange calendar in a minute. **Whether end-of-week flow is actually dominated by reduction has not been measured here**, and the obvious measurement, weekday volume, is the one C-015 refuses.
+**Cost:** LOW for the arithmetic, HIGH for the consequence.
+**Notes:** Registered 2026-08-11. **It is registered because it carries a number and it decides something**, not because the trading hours are in doubt. §4.3 uses it to replace the reason a trader should be careful on a Friday afternoon: the old reason was a range claim that measurement did not support (C-014), and this is the reason that survives, because it needs no pattern behind it. **The arithmetic and the consequence are different strengths and the chapter separates them.** Forty-nine hours is a fact. That the flow is mostly exits is a reading, and it is the same reading that makes a Friday afternoon move less informative than a Wednesday one. **A three-day weekend runs about seventy-three hours**, which §4.6 states and which is the same arithmetic.
+
+### C-117
+**Claim:** A level that has held all week is watched by far more traders on Thursday than it was on Monday. The longer it holds, the more crowded the position behind it becomes, which makes it both a better reference for reactions and a worse place to lean on, and which makes the eventual break faster because the accumulated stops are part of what carries it.
+**Kind:** claim
+**Class:** ASSERTED
+**Provenance:** OPERATOR, via the section this replaces
+**Source:** chapters/03-where-you-are-in-the-day.md §3.9 as it stood before 2026-08-11, where this was the whole of what survived the weekly measurements
+**Carried in the manual at:** chapters/04 §4.4
+**Condition:** the level has to have held repeatedly and visibly. A price touched once is not this.
+**Voided by:** not applicable as used. It changes what a break is worth; it triggers nothing.
+**Testable:** YES in principle, by scoring reaction size and break speed at levels against how many prior sessions they held. Nobody has run it, and C-106 is the reason the episodes would have to be counted rather than the rows.
+**Cost:** MED
+**Notes:** Registered 2026-08-11. **This text was in the manual and had no row**, which is the failure this file exists to catch; it moved chapters in phase 4 and was registered on the way. **No number attaches to it and none may.** The chapter says how much more likely a Thursday break is than a Monday one is unknown here. **It is the same mechanism chapter 6.9 closes on**, which reads repeated failures in the same direction as pressure building rather than as repeated reversal signals, and this row is that rule at the horizon of a week.
 
 ---
 

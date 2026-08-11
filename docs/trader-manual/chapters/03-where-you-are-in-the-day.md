@@ -5,7 +5,10 @@ about when there is something to trade.
 
 All times here are New York time, written as ET. The exchange runs on United States time and changes
 its clocks on United States dates, so if you are somewhere else, your local equivalent shifts twice a
-year. Section 3.11 covers that.
+year. Section 3.10 covers that.
+
+Where you are in the *week* is the next chapter, and it is a much weaker signal built from much
+poorer evidence. This one is measured.
 
 ---
 
@@ -240,7 +243,7 @@ Treat it as one observation and nothing more. It is one day, on one product, rea
 chart, and the move it produced was over in twenty minutes, which is shorter than the trades this
 manual is about. **It has not been measured**, and it is specific enough to be worth measuring. It is
 not something to trade from as it stands, and checking it by eye against your own days is how the
-fourteen windows in 3.12 came to be believed in the first place.
+fourteen windows in 3.11 came to be believed in the first place.
 
 ---
 
@@ -292,27 +295,7 @@ by people who are no longer setting the price.
 
 ---
 
-## 3.9 The week
-
-Where you are in the week changes what a move is likely to mean, and this manual has less to offer
-here than it would like.
-
-The general practice among traders is that the early part of the week establishes a range and the
-later part resolves it, and that Friday afternoons often unwind positions rather than establish new
-ones. Two specific claims that appeared in earlier drafts have been checked and cut back. Friday was
-said to move much less than other days. What we measure is that the size of that difference is not
-supported: gold is mildly quieter on a Friday and ES is not quieter at all, so it is not something to
-change your trading for. The claim about how volume distributes across weekdays could not be settled
-at all, because our record of some periods is incomplete in a way that fakes the answer.
-
-So this section is deliberately short. What is left is worth keeping: **note where you are in the
-week, and be aware that a level which has held all week is being watched by far more people on
-Thursday than it was on Monday.** The longer something holds, the more traders are positioned for it
-to keep holding, which is the condition under which it breaks.
-
----
-
-## 3.10 Scheduled events
+## 3.9 Scheduled events
 
 These are the times when the market moves for a reason that has nothing to do with anything in
 chapter 2 or chapter 6. Structure stops working. Every marker becomes unreliable, in both directions at once.
@@ -374,7 +357,7 @@ guessing, on the one occasion when the market is least likely to respect anythin
 
 ---
 
-## 3.11 Two clock problems
+## 3.10 Two clock problems
 
 **Daylight saving.** The exchange changes its clocks on United States dates. Most other countries
 change on different dates, or not at all. So for a few weeks each year, the exchange day starts an
@@ -388,7 +371,7 @@ active one before you trust anything on your screen. chapter 10 covers what to d
 
 ---
 
-## 3.12 What was removed from this chapter
+## 3.11 What was removed from this chapter
 
 The earlier version of the manual carried a set of fourteen time windows described as the important
 periods of the day, each with a weighting for how significant it was.
@@ -422,7 +405,7 @@ again before they are relied on in a very different market.
 (3.8). Measured against a chance baseline that accounts for the period's drift, all three products
 sit inside their margin of error.
 
-**Convention, not measured here:** the session descriptions in 3.7, the week guidance in 3.9, and the
+**Convention, not measured here:** the session descriptions in 3.7, and the
 overnight-moves-are-provisional practice in 3.8, which the measurement does not contradict, because it
 conditions on participation and the measurement did not.
 
@@ -439,10 +422,11 @@ error of about 10 points. This is why 3.7 says the open is violent and does not 
 trap.
 
 **Facts about how the exchange operates:** the trading hours, the break, the event times, and the
-roll and daylight saving problems in 3.11.
+roll and daylight saving problems in 3.10.
 
 **Removed as unsupported:** the fourteen windows and their weightings, the claim that London accounts
-for a large share of activity, and the size of the claimed Friday effect.
+for a large share of activity. The claimed Friday effect was removed on the same grounds, and chapter
+4.3 now carries it with the numbers.
 
 **Also measured on our own data:** the spread and best-price size figures in 3.6, from three days of
 recorded quotes.
