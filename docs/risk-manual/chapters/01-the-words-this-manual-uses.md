@@ -1,9 +1,9 @@
 # Chapter 1. The words this manual uses
 
-> *The distinction between investment and speculation in common stocks has always been a useful one
-> and its disappearance is a cause for concern.*
+> *Uncertainty must be taken in a sense radically distinct from the familiar notion of Risk, from
+> which it has never been properly separated.*
 >
-> Benjamin Graham, *The Intelligent Investor*, revised edition (1973)
+> Frank H. Knight, *Risk, Uncertainty and Profit* (1921)
 
 The risk in a chapter like this is never that a word defeats you. A word you don't know stops you
 and you look it up. What costs you is the word you already have a meaning for, because it doesn't

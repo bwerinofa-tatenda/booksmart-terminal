@@ -1,9 +1,8 @@
 # Chapter B2. How to read a firm's rule sheet
 
-> *Still, that was the only bucket shop that would take my business at all, and I had to accept
-> their terms or quit trading.*
+> *Beliefs are hypotheses to be tested, not treasures to be guarded.*
 >
-> Edwin Lefevre, *Reminiscences of a Stock Operator* (1923)
+> Philip E. Tetlock and Dan Gardner, *Superforecasting* (2015)
 
 Part A was written so that a change of firm changes one chapter and not the method, and that only
 holds if you can tell which facts about a firm are load-bearing. Answer one of them wrongly and the

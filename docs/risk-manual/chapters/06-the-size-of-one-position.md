@@ -1,9 +1,9 @@
 # Chapter 6. The size of one position
 
-> *Therefore, to the extent that future probabilities are uncertain, long term compounders should
-> further limit their investment fraction enough to prevent a significant risk of overbetting.*
+> *It's more important to ensure survival under negative outcomes than to guarantee maximum returns
+> under favorable ones.*
 >
-> Edward O. Thorp, "The Kelly Criterion in Blackjack, Sports Betting, and the Stock Market" (2006)
+> Howard Marks, *The Most Important Thing* (2011)
 
 Position size is the one number in a trade that nobody else sets for you, and it comes due deep in a
 losing day as readily as on a fresh morning, when your judgement is the worst available. A size not

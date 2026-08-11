@@ -1,9 +1,8 @@
 # Chapter 14. Operational risk
 
-> *I have in mind certain hazards of speculation that from time to time remind a man that no profit
-> should be counted safe until it is deposited in your bank to your credit.*
+> *Not everything that matters can be measured, and not everything that can be measured matters.*
 >
-> Edwin Lefevre, *Reminiscences of a Stock Operator* (1923)
+> Michael J. Mauboussin, *The Success Equation* (2012)
 
 Until this chapter, a loss in this manual has been the price of being wrong about the market. The
 ones here arrive while you were right, or while you were doing nothing at all, and the equity that

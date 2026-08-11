@@ -1,9 +1,8 @@
 # Chapter 13. Emotional risk
 
-> *You ensure your survival as a trader when on a clear day you tie yourself to the mast of a
-> trading plan and money management rules.*
+> *The first principle is that you must not fool yourself, and you are the easiest person to fool.*
 >
-> Alexander Elder, *Trading for a Living* (1993)
+> Richard P. Feynman, *Surely You're Joking, Mr. Feynman!* (1985)
 
 A rule you computed correctly and then did not use protects nothing, and nothing in the arithmetic
 can report that this happened, because no calculation is present at the moment its answer is read.

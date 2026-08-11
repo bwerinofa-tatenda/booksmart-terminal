@@ -1,9 +1,9 @@
 # Chapter 9. Getting out before the stop
 
-> *What really matters is the long-run distribution of outcomes from your trading techniques,
-> systems, and procedures.*
+> *Time matters most when decisions are irreversible. And yet many irreversible decisions must be
+> made on the basis of incomplete information.*
 >
-> William Eckhardt, in Jack D. Schwager, *The New Market Wizards* (1992)
+> Peter L. Bernstein, *Against the Gods* (1996)
 
 Cut a failed trade too early and you pay measurably more than holding it would have cost. Never cut
 one at all and you keep room reserved that your next trade could have used, and you leave the

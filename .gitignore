@@ -84,6 +84,7 @@ docs/*
 !docs/frontend-spec/
 !docs/trader-manual/
 !docs/risk-manual/
+!docs/epigraph-library.md
 !docs/saturday-monday-critical-path.md
 !docs/market-brief-pipeline.html
 !docs/signal-generation-pipeline.html

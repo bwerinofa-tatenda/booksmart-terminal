@@ -1,8 +1,8 @@
 # Chapter 3. One unit, every vehicle
 
-> *Frankly, I don't see markets; I see risks, rewards, and money.*
+> *Remember, always, that everything you know, and everything everyone knows, is only a model.*
 >
-> Larry Hite, in Jack D. Schwager, *Market Wizards* (1989)
+> Donella H. Meadows, *Thinking in Systems* (2008)
 
 You are going to size real trades with figures measured on an instrument you are not holding.
 Unless the terms of that transfer are stated, you cannot tell how much of it is sound or what it

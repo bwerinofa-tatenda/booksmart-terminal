@@ -1,14 +1,14 @@
 # Chapter 12. The three stages of an account
 
-> *You have to resist making an unwise bet just because it could enable you to catch up with the
-> indices or the competition.*
+> *Any good strategy involves risk. If you think your strategy is foolproof, the fool may well be
+> you.*
 >
-> Howard Marks, "You Bet!", Oaktree Capital memo (2020)
+> Phil Rosenzweig, *The Halo Effect* (2007)
 
-The gap that argues for an unwise bet does not have to be a benchmark or a rival. On a prop account
-it is the fee: money spent before the first trade, and a loss the next trade appears able to win
-back. A reader who has not thought past the account in front of them meets that argument with
-nothing prepared.
+An unwise bet is easiest to argue for when you are behind, and what you are behind does not have to
+be a benchmark or a rival. On a prop account it is the fee: money spent before the first trade, and
+a loss the next trade appears able to win back. A reader who has not thought past the account in
+front of them meets that argument with nothing prepared.
 
 Every rule this manual has built so far is computed inside a single account and finishes with it.
 Chapter 11 (The risk ramp) followed one account across its whole life, and that life is the outer

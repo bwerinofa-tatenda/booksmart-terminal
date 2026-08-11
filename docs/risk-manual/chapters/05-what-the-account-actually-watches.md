@@ -1,9 +1,9 @@
 # Chapter 5. What the account actually watches
 
-> *The result is a far-wilder distribution of price changes: not just price movements, but price
-> dislocations.*
+> *Not seeing a tsunami or an economic event coming is excusable; building something fragile to them
+> is not.*
 >
-> Benoit Mandelbrot and Richard L. Hudson, *The (Mis)Behavior of Markets* (2004)
+> Nassim Nicholas Taleb, *Antifragile* (2012)
 
 The distance you size from is settled, visible and yours. The distance the account acts on is none
 of those three, and a trader who has never seen it measured goes on sizing as though the two were

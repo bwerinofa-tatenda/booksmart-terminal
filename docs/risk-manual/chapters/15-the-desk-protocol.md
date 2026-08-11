@@ -1,9 +1,9 @@
 # Chapter 15. The desk protocol
 
-> *I always say that you could publish trading rules in the newspaper and no one would follow them.
-> The key is consistency and discipline.*
+> *Checklists seem able to defend anyone, even the experienced, against failure in many more tasks
+> than we realized.*
 >
-> Richard Dennis, quoted in Jack D. Schwager, *Market Wizards* (1989)
+> Atul Gawande, *The Checklist Manifesto* (2009)
 
 Everything this manual has settled can be right and still change nothing you do at the screen. An
 account is ended by what you did in a session, not by what you had decided before it.

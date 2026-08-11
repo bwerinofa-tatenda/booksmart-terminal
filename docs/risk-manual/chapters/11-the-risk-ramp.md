@@ -1,9 +1,9 @@
 # Chapter 11. The risk ramp
 
-> *When I am trading poorly, I keep reducing my position size. That way, I will be trading my
-> smallest position size when my trading is worst.*
+> *Inspection to improve quality is too late, ineffective, costly. Quality comes from improvement of
+> the production process.*
 >
-> Paul Tudor Jones, quoted in Jack D. Schwager, *Market Wizards* (1989)
+> W. Edwards Deming, *Out of the Crisis* (1986)
 
 An instruction to trade smaller as you lose is not worth much on its own, because it names no
 quantity. It does not say how much smaller, or smaller measured against what, or on what terms the

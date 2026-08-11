@@ -1,10 +1,9 @@
 # Chapter 4. The stop is a measurement
 
-> *Place your stops at a point that, if reached, will reasonably indicate that the trade is wrong,
-> not at a point determined primarily by the maximum dollar amount you are willing to lose per
-> contract.*
+> *Precise forecasts masquerade as accurate ones, and some of us get fooled and double-down our
+> bets.*
 >
-> Jack D. Schwager, *Market Wizards* (1989)
+> Nate Silver, *The Signal and the Noise* (2012)
 
 A stop set at the loss you can stomach doesn't spoil only the trade it sits on. Your size is R
 divided by your stop distance, so a distance that came from preference rather than from measurement

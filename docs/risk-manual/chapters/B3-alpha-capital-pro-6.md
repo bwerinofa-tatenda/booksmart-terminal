@@ -1,8 +1,8 @@
 # Chapter B3. Alpha Capital Pro 6%
 
-> *Too often, though, investors forget to examine the assumptions behind the symbols.*
+> *Every genuine test of a theory is an attempt to falsify it, or to refute it.*
 >
-> Warren Buffett, Berkshire Hathaway shareholder letter (2008)
+> Karl Popper, *Conjectures and Refutations* (1963)
 
 Part A states its rule as a share of a limit, so that one method serves any firm, and nothing about
 that share becomes a position until a plan's terms and a balance are put behind it. The risk in

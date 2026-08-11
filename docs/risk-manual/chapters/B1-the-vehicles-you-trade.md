@@ -1,9 +1,9 @@
 # Chapter B1. The vehicles you trade
 
-> *The Mid Am tends to attract the business of small hedgers and speculators for whom a single
-> regular-sized contract represents too large a position.*
+> *What you have learned is that the capacity of the plant is equal to the capacity of its
+> bottlenecks.*
 >
-> Jack D. Schwager, *Market Wizards* (1989)
+> Eliyahu M. Goldratt, *The Goal* (1984)
 
 Part A deliberately never names a lot, on the argument chapter 3 (One unit, every vehicle) makes, so
 what it leaves you holding is a method rather than an order. The step that closes that gap is the

@@ -1,9 +1,9 @@
 # Chapter 8. Two positions at once
 
-> *The returns from securities are too intercorrelated. Diversification cannot eliminate all
-> variance.*
+> *Your time is your one finite resource, and when you say 'yes' to one thing you are inevitably
+> saying 'no' to another.*
 >
-> Harry Markowitz, "Portfolio Selection", *The Journal of Finance* (1952)
+> Andrew S. Grove, *High Output Management* (1983)
 
 Open a second position while the first is still live and the rule sizes it without complaint,
 because the quantity that degrades when you do it is not the quantity the rule is written in. You
