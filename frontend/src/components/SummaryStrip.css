@@ -1,19 +1,21 @@
 .strip{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:8px;padding:8px 16px;background:color-mix(in srgb,var(--bg0) 88%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line-soft)}
 .strip .title{font-size:0.625rem;letter-spacing:.18em;color:var(--ink-low);font-weight:600;margin-right:6px;font-family:var(--font-mono)}
 .live{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:0.59375rem;letter-spacing:.14em;color:var(--ink-mid);font-family:var(--font-mono)}
-/* U3: the TopBar token (`shell.css` .stat-dot), 7px plus the 18% glow ring, so the two dots
-   read as one idiom. R3 keeps the 2s pulse on top of it; the pulse animates `opacity` on the
-   element and the ring is part of the element, so the ring pulses too. That is the simplest
-   reading of "keep the pulse with the TopBar design" and it is what ships; `.artifacts/`
-   carries the screenshot to judge it on.
-   NO vertical nudge, deliberately. The spec's centring cause was a hypothesis and
-   `npm run headless:u3` refutes it: the dot already sits 0.375px from its label's optical
-   centre, which is sub-pixel. This font makes the two candidate centres identical, since
-   (ascent 10 - descent 3) / 2 = 3.5 = cap-ink 7 / 2, so the line box centre and the
-   cap-height centre are the same pixel and the dot is on both. Going to 7px makes the dot
-   span baseline-7 to baseline, which is the cap band exactly. A `top:-1px` here would be the
-   eye-chosen nudge the spec warned against, and it would MOVE the dot off centre. */
-.live .dot{width:7px;height:7px;border-radius:50%;background:var(--bull);box-shadow:0 0 0 3px color-mix(in srgb,var(--bull) 18%,transparent)}
+/* U3: the TopBar's 18% glow-ring token (`shell.css` .stat-dot), so the two dots read as one
+   idiom. The dot is 6px on the operator's instruction, deliberately one smaller than the
+   TopBar's 7px, so `headless:u3` asserts the ring matches and the size does NOT.
+   R3 keeps the 2s pulse; it animates `opacity` and the ring is part of the element, so the
+   ring breathes with it.
+   `margin-bottom` is the centring fix and it is measured, not chosen by eye. `.live` is a
+   flex row with `align-items:center`, so the dot centres on the flex LINE, whose height the
+   `.low` note spans set at 13.766px (a full line box). The bare `LIVE` text node is an
+   anonymous flex item sized to the font's 13.0px glyph box instead, so the caps sit 0.383px
+   above the line centre and the dot reads low. The margin is that leading (13.775 - 13.0);
+   a centred flex item rises by half its bottom margin, which is the 0.375px wanted.
+   The number is font-relative in origin and hardcoded in effect, so the probe pins it: the
+   earlier version of this file called the same 0.375px "sub-pixel, therefore invisible" and
+   shipped nothing, because the probe's tolerance was 0.5px, looser than the defect. */
+.live .dot{width:6px;height:6px;margin-bottom:0.775px;border-radius:50%;background:var(--bull);box-shadow:0 0 0 3px color-mix(in srgb,var(--bull) 18%,transparent)}
 .live .dot.down{background:var(--bear);box-shadow:0 0 0 3px color-mix(in srgb,var(--bear) 18%,transparent);animation:none}
 /* neutral: no killzone frame seen for this product yet → dim, no glow, no pulse */
 .live .dot.idle{background:var(--ink-low);box-shadow:none;animation:none}

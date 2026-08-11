@@ -49,7 +49,15 @@ const VIEWPORT = { width: 1440, height: 900 };
 const ROUTES = ['flow', 'orderflow', 'structure', 'options', 'intel'];
 
 // Sub-pixel rounding, not a visible misalignment.
-const CENTRED_PX = 0.5;
+//
+// This was 0.5px and that is what let the defect through. The real offset was 0.375px, so
+// the tolerance was LOOSER than the thing it existed to catch and the assertion was green by
+// construction; the operator saw the misalignment on screen while this file called it
+// centred. 0.375px is visible because rasterising to the device grid turns it into a whole
+// pixel: the dot rounded to a band 1px below the caps with no gap beneath it. Any tolerance
+// here must be well under one device pixel, and the control arm below now proves the
+// assertion can fail at all.
+const CENTRED_PX = 0.1;
 // The two baseline derivations are independent, so anything above this means one of them is
 // wrong and no number in the run can be trusted.
 const BASELINE_AGREE_PX = 0.35;
@@ -170,6 +178,7 @@ function measureInPage() {
 
 let browser;
 const rows = [];
+let control = null;
 try {
   await waitForServer(`${base}/`);
   await mkdir(outDir, { recursive: true });
@@ -192,6 +201,17 @@ try {
       await page.screenshot({ path: path.join(outDir, 'u3-strip-flow.png'), clip: { x: 0, y: 0, width: 1440, height: 120 } });
     }
   }
+
+  // CONTROL. The centring assertion below was green on the pre-fix code as well, so on its
+  // own it never proved the dot was centred, only that this file agreed with whatever was
+  // there. Strip the centring margin back off and the offset must reappear above tolerance.
+  // Without this arm the whole U3 centring claim rests on an assertion with no failing mode.
+  await page.goto(`${base}/gc/flow`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.strip .live .dot', { timeout: 15_000 });
+  await page.evaluate(() => document.fonts.ready);
+  await page.addStyleTag({ content: '.live .dot{margin-bottom:0 !important}' });
+  await page.waitForTimeout(300);
+  control = await page.evaluate(measureInPage);
 
   const good = rows.filter((r) => r.error === undefined);
   console.log(`\n  measured ${good.length}/${ROUTES.length} routes`);
@@ -226,18 +246,32 @@ try {
     disagree.length === 0 && good.length > 0,
   );
 
-  // The operator's first request: "look the same as the one on the top".
-  const wrongSize = good.filter((r) => `${r.dotW}px` !== r.statW || `${r.dotH}px` !== r.statH);
+  // The operator's first request was "look the same as the one on the top", which shipped as
+  // the shared ring token. The SIZE then diverged on a later instruction ("if it's 7px make
+  // it 6"), so the dot is deliberately one pixel smaller than the TopBar's 7px. Both halves
+  // are asserted, including the divergence, so neither can drift back silently.
+  const DOT_PX = 6;
+  const wrongSize = good.filter((r) => r.dotW !== DOT_PX || r.dotH !== DOT_PX);
   check(
-    `every strip dot is the TopBar size (${good[0]?.statW} x ${good[0]?.statH})` +
+    `every strip dot is ${DOT_PX}px, the operator's size` +
       (wrongSize.length > 0 ? `, wrong: ${wrongSize.map((r) => `${r.route}=${r.dotW}x${r.dotH}`).join(', ')}` : ''),
     wrongSize.length === 0 && good.length > 0,
   );
-  const noRing = good.filter((r) => r.dotShadow === 'none' || r.dotShadow === '');
   check(
-    'every strip dot carries the TopBar glow ring' +
-      (noRing.length > 0 ? `, missing on: ${noRing.map((r) => r.route).join(', ')}` : ''),
-    noRing.length === 0 && good.length > 0,
+    `the strip dot is deliberately NOT the TopBar size (strip ${DOT_PX}px vs TopBar ${good[0]?.statW})`,
+    good.length > 0 && `${DOT_PX}px` !== good[0].statW,
+  );
+  // Ring: compare against the TopBar's COMPUTED shadow, not merely "has one". The previous
+  // form tested `dotShadow !== 'none'`, so a 30px red ring passed an assertion named after
+  // the TopBar. `.idle` is excluded because it sets `box-shadow:none` by design.
+  const ringed = good.filter((r) => !r.dotClass.includes('idle'));
+  const wrongRing = ringed.filter((r) => r.dotShadow !== r.statShadow);
+  check(
+    'every non-idle strip dot carries the TopBar glow ring, byte-identical to its computed value' +
+      (wrongRing.length > 0
+        ? `, differing: ${wrongRing.map((r) => `${r.route}: ${r.dotShadow} != ${r.statShadow}`).join(' | ')}`
+        : ''),
+    wrongRing.length === 0 && ringed.length > 0,
   );
 
   // The operator's second request: "aligned to the centre of the text not the bottom".
@@ -245,9 +279,18 @@ try {
   check(
     `every strip dot sits on its label's OPTICAL centre (|dot - inkCentre| <= ${CENTRED_PX}px)` +
       (offCentre.length > 0
-        ? `, off: ${offCentre.map((r) => `${r.route}=${(r.dotCentre - r.inkCentre).toFixed(2)}`).join(', ')}`
+        ? `, off: ${offCentre.map((r) => `${r.route}=${(r.dotCentre - r.inkCentre).toFixed(3)}`).join(', ')}`
         : ''),
     offCentre.length === 0 && good.length > 0,
+  );
+  // ...and the arm that makes the line above mean something. Strip the centring margin and
+  // the offset must return, or the assertion is not measuring centring at all. This is the
+  // check that was missing when U3 first shipped: the same assertion was green BEFORE the
+  // fix existed, which is why a visible misalignment was reported as centred.
+  const controlOffset = control === null || control.error !== undefined ? null : control.dotCentre - control.inkCentre;
+  check(
+    `WITHOUT the centring margin the dot IS off centre (${controlOffset === null ? 'control failed' : `${controlOffset.toFixed(3)}px`} > ${CENTRED_PX}px), so the assertion above can fail`,
+    controlOffset !== null && Math.abs(controlOffset) > CENTRED_PX,
   );
 } catch (e) {
   failures.push(`[fatal] ${e instanceof Error ? e.message : String(e)}`);
