@@ -373,30 +373,37 @@ first time: 16 wedges since 2026-08-06, five on 08-10 alone, so roughly one ever
 never once fired. The stale caddy port-proxy is real 13 of 14 times, which answers the question the
 script's own header says nobody knew; keep probing first, but expect it to fire.
 
-*Detection is the defect.* `downSeconds` runs 22 s to 4226 s, median ~570 s, against a design of
-~100 s. The task fires on a perfect 300 s metronome (67 launches read from the `Windows PowerShell`
-classic log, every gap 299 to 301 s), so "the task is not running" is REFUTED, and so is "the runs are
-dying", which was my leading hypothesis. What happens instead: the 15:04:44Z run did not reach its
-first log line until 15:11:28Z, 404 s for a loop bounded by construction at 3x20 s of timeout plus
-2x20 s of sleep. A run that overruns the 300 s tick then collides with `MultipleInstances IgnoreNew`
-and the next tick is suppressed, which compounds the latency. **`0x800710E0`, "the operator or
-administrator has refused the request", is Task Scheduler's code for an IgnoreNew suppression, not an
-error**, so the two task results read here as failures were nothing of the kind.
+*Detection is slower than it should be, but the design bound is ~400 s, not ~100 s.* One tick
+interval (300 s) plus one probe loop (~100 s) is the worst case for a system working perfectly, so a
+`downSeconds` near 400 is normal and I initially compared against the wrong number. On that corrected
+bound, 8 of the 17 recorded wedges are still abnormal: 555, 764, 1116, 1363, 1461, 1480, 1843 and
+4226 s. The task itself fires on a perfect 300 s metronome (67 launches read from the
+`Windows PowerShell` classic log, every gap 299 to 301 s), so "the task is not running" is REFUTED.
 
-- [ ] **A4. OPEN, needs the next wedge. Where the extra 300 s goes is not established.** Leading
-      hypothesis: `Invoke-Timed`'s `$p.Kill()` does not return promptly when the child is blocked in a
-      kernel-mode named-pipe wait, so the 20 s bound is not the bound it looks like. `probeSeconds`
-      settles it: near 100 means the loop held and the time went after it, near 400 means the loop
-      overran. Deliberately NOT redesigned now, on two grounds. The window was contaminated by 24 of
-      my own `docker ps` probes, and a bug is the operator's call to fix. **A harness against a
-      blackholed `DOCKER_HOST` measures exactly 101 s, so a dead TCP endpoint is not a control for a
-      wedged named pipe** and no amount of that testing would have found this.
-- [ ] **A5. OPERATOR, needs elevation.** `Microsoft-Windows-TaskScheduler/Operational` is
+- [x] **A4. ANSWERED on the first firing after the fix, and it refutes my own root cause.**
+      2026-08-11T03:04:50Z: `probeSeconds=103`, `downSeconds=393`. **The probe loop holds its bound
+      exactly, on a real wedge**, so the `Invoke-Timed` / `$p.Kill()` hypothesis is dead and that
+      whole episode decomposes as ~290 s of waiting for the next tick plus 103 s of probing, which is
+      the design working. The 404 s figure I reported rested on attributing the 15:11:28Z record to
+      the 15:04:44Z launch; at a measured 103 s the record belongs to a run that started ~15:09:45Z,
+      and `0x800710E0` being an `IgnoreNew` suppression no longer explains anything. Both of those
+      claims are withdrawn.
+- [ ] **A5. OPEN, and now sharply narrower.** `lastHealthyUtc` sat at 14:48:45Z while the runs at
+      14:52:24Z, 14:59:45Z and 15:04:44Z all fired and all found no healthy probe, and **none of the
+      three wrote a single log record**. Not cooldown and not desktop-down, since both of those log
+      `skipped` and neither appears. So three consecutive runs started, probed, and died somewhere
+      between the probe loop and the first `Write-Event`. That is the original defect in its purest
+      form, and it is what makes 8 of 17 wedges exceed the 400 s bound. `lastRunStartedUtc` is
+      exactly the instrument for it: advancing every 300 s while `lastHealthyUtc` stays stale and the
+      log stays empty pins it to the window after probing. Needs the next abnormal wedge.
+      **A harness against a blackholed `DOCKER_HOST` measures 101 s and so does a real wedge, so that
+      substitute was sound; it is the log record, not the probe, that goes missing.**
+- [ ] **A6. OPERATOR, needs elevation.** `Microsoft-Windows-TaskScheduler/Operational` is
       `enabled: false`, so there is no per-run task history at all.
       `wevtutil sl Microsoft-Windows-TaskScheduler/Operational /e:true` returns Access Denied from an
       unelevated shell. The `Windows PowerShell` 400-event substitute works but retains only hours,
       and separating scheduled runs from hand runs needs `-notmatch 'LogPath'`.
-- [ ] **A6. NOTED, not touched.** The trigger carries `<StopAtDurationEnd>true</StopAtDurationEnd>`
+- [ ] **A7. NOTED, not touched.** The trigger carries `<StopAtDurationEnd>true</StopAtDurationEnd>`
       with no `<Duration>`.
 
 ---
