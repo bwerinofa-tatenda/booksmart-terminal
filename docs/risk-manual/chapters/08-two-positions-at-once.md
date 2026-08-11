@@ -244,9 +244,10 @@ chapter reports the chance of losing a single day. Those are different events in
 and losing a day is not the same thing as closing an account. Two numbers from the two chapters that
 happen to look alike are a coincidence, not a finding.
 
-Here is what can be said, and it is qualitative rather than measured. Taken in sequence, the second
-trade of a day gets 1.88 stops of absorption against what is left. Taken concurrently, the pair gets
-1.39 against the whole limit. That gap is real and it is modest.
+Here is what can be said, and it is qualitative rather than measured. Both figures below are at a
+distance of two. Taken in sequence, the second trade of a day gets 1.88 stops of absorption against
+what is left, which is chapter 6's figure. Taken concurrently, the pair gets 1.39 against the whole
+limit, which is section 8.1's. That gap is real and it is modest.
 
 The real difference is not in the arithmetic at all. A sequential second trade is taken after the
 first has resolved, so you know something before you commit. **A concurrent second trade commits

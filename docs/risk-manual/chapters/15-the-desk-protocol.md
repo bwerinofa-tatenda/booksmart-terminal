@@ -117,7 +117,8 @@ belongs in here.
 
 A winner sometimes draws deep. About one winner in eleven passes three quarters of its stop.
 
-Rules 3 and 4 are the only permitted early exits, and chapter 9 carries the measurement.
+Rule 3 is the only permitted early exit; rules 2 and 4 close the bands on either side of it, and
+chapter 9 carries the measurement behind all of them.
 
 One thing is not a rule here, because item 4 of section 15.3 already enforces it by arithmetic: an
 earlier trade must not change this one.
@@ -190,8 +191,8 @@ Once a week, twenty minutes, with no position open.
 
 1. **Count the days you took a fourth trade.** The target is zero.
 2. **Check each size against the rule.** A mismatch is an arithmetic error or a silent decision.
-3. **Compare your worst-point column against chapter 5.** About one winner in eleven passes three
-   quarters of its stop. A higher rate can mean your stops are too tight.
+3. **Compare your worst-point column against chapter 9 section 9.6.** About one winner in eleven
+   passes three quarters of its stop. A higher rate can mean your stops are too tight.
 4. **Read your rule-break sentences again.** A break now and then is a person. A break every session
    is a system problem.
 5. **Write your distance to the floor.** Chapter 11 (The risk ramp) tells you what that number

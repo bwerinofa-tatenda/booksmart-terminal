@@ -10,7 +10,7 @@ of those three, and a trader who has never seen it measured goes on sizing as th
 the same number.
 
 Two quantities describe the same trade, and you have already met both. Chapter 4 (The stop is a
-measurement) settled the first off the market rather than off preference, and whatever else a stop
+measurement) put a measured floor under the first of them, and whatever else a stop
 distance is, it is a statement about where a trade ends. Chapter 2 (The two barriers) settled what
 the account is read against, and that reading does not wait for a trade to end; it happens while the
 position is open. So the second quantity is not a point at all. It is the whole path the position

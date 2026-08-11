@@ -11,9 +11,9 @@ position able to overrun its stop, which chapter 7 (The size of one day) names a
 rule does not control.
 
 Everything sized up to here prices a trade that ends where it was planned to end. Chapter 4 (The
-stop is a measurement) settles the stop distance off the market rather than off your account, and
-chapter 6 (The size of one position) and chapter 7 turn that distance into a size and then into a
-day of them. All of it prices the trade as though the stop is where it finishes.
+stop is a measurement) measures the floor the stop distance sits on and keeps your account out of
+it, and chapter 6 (The size of one position) and chapter 7 turn that distance into a size and then
+into a day of them. All of it prices the trade as though the stop is where it finishes.
 
 Two chapters already look past that ending. Chapter 5 (What the account actually watches) measured
 how far a position travels against the trader, and chapter 8 (Two positions at once) priced what
@@ -181,8 +181,8 @@ costs more than this row returns.
 Those four rows are one distance, and the shape is what carries across. In drawdown the sizes are
 smaller. Your second trade is still one fifth of the distance to the floor measured after the loss
 you actually took, so cutting early still hands room back and still buys absorption. At a distance
-of 1.5 an opener cut at half its stop leaves a second trade of about 0.270 rather than 0.240, not
-the 0.360 above.
+of 1.5 an opener cut at half its stop leaves a second trade of about 0.270 rather than the 0.240
+chapter 6's table in section 6.4 gives for that distance, not the 0.360 above.
 
 Read both columns. Cutting the opener at half its stop makes your second trade larger and gives
 it more absorption at the same time. Those two normally move against each other, and here they
@@ -236,8 +236,9 @@ steeply as the distance falls.
 
 **None of this is permission to move a stop further away.**
 
-Chapter 4 (The stop is a measurement) put the stop where the market says the trade is wrong, and it
-is the denominator of your position size. Moving it out after the trade is open changes the risk you
+Chapter 4 (The stop is a measurement) put a measured floor under the stop distance, and your method
+put the stop where the market says the trade is wrong. Either way the distance you settled on is the
+denominator of your position size. Moving it out after the trade is open changes the risk you
 already committed to, retrospectively, in the direction you never agreed to.
 
 Cutting early and widening a stop feel like the same kind of decision and they are opposites.

@@ -9,9 +9,10 @@ Position size is the one number in a trade that nobody else sets for you, and it
 losing day as readily as on a fresh morning, when your judgement is the worst available. A size not
 settled in advance is settled then.
 
-By then most of the trade has been settled elsewhere. Chapter 4 (The stop is a measurement) settles
-the stop distance off the market, and where a trade arrives with an entry and a stop already on it,
-the distance arrives with the trade; either way the geometry knows nothing about your account.
+By then most of the trade has been settled elsewhere. Chapter 4 (The stop is a measurement) puts a
+measured floor under the stop distance and leaves how far above it you sit to you, and where a trade
+arrives with an entry and a stop already on it, the distance arrives with the trade; either way the
+geometry knows nothing about your account.
 Chapter 2 (The two barriers) fixes the lines a position spends against, one that refills in the
 morning and one that never does. Chapter 5 (What the account actually watches) hands over the unit
 that connects a size to either line, stops of absorption, and the measured distribution to read it
