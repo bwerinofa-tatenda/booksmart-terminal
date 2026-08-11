@@ -1,6 +1,6 @@
 # BookSmart - AGENTS.md
 
-Trading-intelligence platform for gold futures (GC on COMEX). Telegram-first delivery via an async Python pipeline. A React + Vite dashboard and WebSocket server exist in the repo but **are not started by the default runtime** (`python -m booksmart`). Production-grade.
+Trading-intelligence platform for gold futures (GC on COMEX). Telegram-first delivery via an async Python pipeline. The default runtime (`python -m booksmart`) **does** start the WebSocket server; the React + Vite dashboard in `frontend/` runs from its own dev server and is not started for you. Production-grade.
 
 ---
 
@@ -128,7 +128,7 @@ two differ, this file wins. The STOP conditions outrank both.
 
 **Seven indicator subdirectories** under `src/booksmart/indicators/`: `absorption`, `buysell_program`, `delta`, `flow_analyst`, `iceberg`, `liquidity`, `svi`. **No config carries a `for_gold()` classmethod any more.** WP2 deleted `for_gold()/for_es()/for_nq()` everywhere and transcribed their contents into the templates; `rg "def for_gold" src/` returns nothing, and the only surviving `for_gold` string in `src/` is prose. The gold values now live as the dataclass field defaults, which `tests/fixtures/golden_config_gc.json` pins equal to `gc-default.yaml`. The old sentence here named five configs as carrying the classmethod and all five were wrong, not just `svi`. **Naming gotcha:** the SVI indicator is the flow-toxicity / signed-volume-imbalance stack - `TELEGRAM_VPIN_THREAD_ID` and the frontend `VPINMonitor` panel are legacy "VPIN" names referring to it. There is no `indicators/vpin/` directory. **The two "silent gold fallback" sites named here were also stale, and one had inverted:** `indicators/liquidity/heatmap.py:61-66` now *raises* `ValueError` when no config is passed ("no silent gold preset"), and `indicators/delta/tracker.py:273` is `on_trade`. `rg 'GCM5|or "GC"' src/booksmart/indicators/` returns nothing.
 
-**`skills/*.md` drives the AI prompts.** `market_macro.md`, `options_flow.md`, and `trader_expert.md` are loaded by `src/booksmart/ai/prompt_builder.py` to generate macro, micro, and brief prompts. Compose mounts the directory at `./skills:/app/skills`.
+**`skills/` drives the AI prompts, and it is forked per product.** There are no top-level `skills/*.md` files any more. The three prompt skills live under a product directory as `skills/{es,gc,nq}/{market_macro,options_flow,trader_expert}.md`, and `src/booksmart/ai/prompt_builder.py` resolves each one from the template rather than by name: `config/templates/<product>-*.yaml` carries an `ai.skills` block whose `macro` / `trader` / `options` fields are repo-root-relative paths, read by `_build_skills_paths` and loaded in `_load_skill`. Editing `skills/gc/trader_expert.md` changes GC only. The six shared files in `skills/specialists/` are a separate mechanism: they carry `{{token}}` placeholders substituted per product at load, and an unresolved token raises rather than shipping a half-filled prompt. `_load_skill` still falls back to `SKILLS_DIR / f"{name}.md"` when a template names no path, but no such file exists on disk, and a missing file only logs `Skills file not found` and returns an empty string, so a bad path degrades the prompt silently instead of failing. Compose mounts the directory at `./skills:/app/skills` on all three product services.
 
 **`docs/` is gitignored.** Anything written under `docs/` is invisible to git unless a matching `!docs/<file>.md` exception is added to `.gitignore`. Surprises future contributors who write reports and assume git tracks them.
 
@@ -149,7 +149,9 @@ Coverage, re-measured on the rebuilt graph as occurrences in `graph.json` agains
 
 **The semantic layer is scoped on purpose, so some absences are by design.** It covers `config/`, `skills/`, the specs, and the manual claims registers and plans. It deliberately excludes the log-like documents (`work-inventory.md`, `tasks/`, `lessons.md`, bug registers, decision logs, sweeps, session logs, resume state) and the manual prose chapters, on the rule *extract what the graph can connect, skip what is a record or a dump*. Those files not being in the graph is the intended result, not a gap to fix. Doc and image re-extraction is the LLM path (`/graphify --update`) and costs real budget: the 168-file scoped run on 2026-08-11 cost about 769K subagent tokens. `graphify update .` never touches it, and the semantic cache is now warm, so an unchanged file is never re-extracted.
 
-**WebSocket frontend is dormant, not deleted.** `client/` (React + Vite, `:5173`) and `src/booksmart/websocket/` are preserved as a planned reactivation surface. `python -m booksmart` will not start `WebSocketServer`. If you touch frontend code, you work against a server that does not run, unless you start it manually.
+**The WebSocket server is live, and `client/` is gone.** Both halves of this used to say the opposite, so read it carefully. `src/booksmart/main.py` constructs `WebSocketServer` unconditionally and calls `await ws_server.start()` at `main.py:5717`, in the same block as `monitoring.start()` and `scheduler.start()`, with no feature flag in front of it. `python -m booksmart` therefore serves WebSocket clients on `WS_PORT`, default `8765`. **That port is not published by compose**: only `nats` and `timescaledb` declare a `ports:` block, so inside Docker the server is reachable between containers but not from the host.
+
+The frontend is `frontend/`, not `client/`. The legacy `client/` tree was retired by P11 and the retirement is gated: `cd frontend && npm run check:no-legacy-client` fails the build on a surviving `client/` reference, in either slash direction, and treats an unreadable file as a failure. `AGENTS.md` and `docs/` are on that gate's exclusion list because they cite the old path as history, so the gate will not catch a stale sentence here. Do not reintroduce `client/`.
 
 ---
 
@@ -179,8 +181,9 @@ docker compose logs --tail 200 booksmart rithmic-bridge
 dotnet build services/rithmic-bridge
 dotnet test services/rithmic-bridge
 
-# Frontend (only if working on the dashboard)
-cd client && npm install && npm run dev     # Vite :5173
+# Frontend (only if working on the dashboard) - the directory is `frontend/`, NOT `client/`
+cd frontend && npm install && npm run dev   # Vite :5173
+cd frontend && npm run check:no-legacy-client   # gate: fails on any surviving `client/` reference
 ```
 
 Manual brief trigger (host PowerShell):
