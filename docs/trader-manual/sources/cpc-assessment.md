@@ -53,6 +53,8 @@ Nearly every Positioning and Confirmation page names something BookSmart compute
 
 This is the most useful structural fact in the whole ingest: the manual can be organised on CPC without inventing a mapping, because the system is substantially an implementation of the framework. Two known gaps to carry forward. `VALUE_REJECT` is currently unproducible in all three containers (the enable flag is unset), and the specialists are dark under the mechanical switch-off. Both must be stated wherever the manual describes those surfaces.
 
+**Correction, 2026-08-11: the instruction in the last sentence is void, and the two platform states are undated.** Under the operator's platform ruling, the risk and trader manuals point at the platform and never describe it; that detail belongs to the BookSmart user manual. No chapter may carry either statement, so no chapter depends on whether they still hold. Neither was re-measured, because a probe whose result cannot change any manual text is not worth running. Read both as platform facts recorded on 2026-08-04, not as current state. The organising claim in the first sentence is also superseded: `PLAN-v2-restructure.md` §2 demoted CPC from the spine of the manual to one chapter inside it. See `staleness-audit-2026-08-11.md` §6.
+
 **The `Best` page is the highest-value 42 bytes in the export.** It reads, in full: *"Momentum + Large Volume + Delta"*. That is the operator's A+ confluence stated as a formula, and it should anchor the scenario-card hierarchy.
 
 `Momentum + Large Volume` also carries the only hard numbers the operator wrote himself: for XAU, large volume is 1000+ on a 5-minute candle and big volume is 500+. These are directly checkable against our own bars and are a natural first entry in the claims register.
@@ -68,6 +70,8 @@ It contains a tell. Section 6 opens:
 > *"Note: You mentioned not using volume profile, so this section covers how volume concepts interact with your weekly pattern for context only-not as a trading requirement."*
 
 That is a model addressing the operator. The document is LLM-authored or LLM-assisted from the operator's description of his own pattern.
+
+**Correction, 2026-08-11: the premise inside the quoted note is false, and the inference drawn from it is not.** The operator ruled that he does use volume profile, throughout, including in the code; the note was true when the page was written and is not true now. The tell still works, because the sentence is still a model addressing him, so this section's conclusion that the page is model-authored stands and so do the three measured verdicts below it. What the correction does reach is the ranking the document builds on the premise: §6 is framed as context only, its closing subsection is headed "Practical Application (Without Trading Volume Profile)", and the priority hierarchy at `04-context-weekly.md:511-519` puts volume confirmation last of seven. None of that ranking may be transcribed into a chapter. The content under it survives, including the only definition of the value area anywhere in this source set. See `staleness-audit-2026-08-11.md` §1.
 
 This matters because the document states many **specific, authoritative-sounding numbers**, none of which carry a source:
 

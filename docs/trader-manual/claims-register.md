@@ -300,11 +300,11 @@ something known only at the close. A condition you can only check in hindsight i
 **Claim:** The weekly pattern is Monday sets up, Tuesday London reverses or continues Friday's trend, Wednesday NY sets the week's high/low, Thursday NY is the last high-liquidity session, Friday is profit-taking and cooldown.
 **Kind:** claim
 **Class:** ASSERTED
-**Provenance:** MODEL (transcribing OPERATOR)
+**Provenance:** OPERATOR (transcribed by a model)
 **Source:** sources/cpc/04-context-weekly.md
 **Testable:** YES. Weekday extreme placement and reversal rates
 **Cost:** MED
-**Notes:** The document is model-authored but this pattern is the operator's own, being transcribed. Confirm with the operator which parts are his before classifying further: provenance here is genuinely mixed.
+**Notes:** The document is model-authored, but this pattern is not. **Provenance settled by the operator 2026-08-11**, which the earlier note asked for: the weekly pattern is mostly his own, with research supplying the words for what he was already seeing and could not yet express. It applies to **all three products**, not only gold, and he judges it important. Class stays ASSERTED, because provenance is not evidence: the pattern is still untested and the MED cost above still stands. Note that the source document reasons about gold throughout, so the ES and NQ mechanism has to be supplied rather than generalised from gold's. See sources/staleness-audit-2026-08-11.md §4.
 
 ### C-018
 **Claim:** After a major scheduled release the week effectively restarts from that point: the release day becomes "Monday" and the following day behaves like "Tuesday".
@@ -551,7 +551,7 @@ Two consequences, both material:
 **Class:** TESTED
 **Provenance:** CODE
 **Source:** `config/templates/{es,nq,gc}-default.yaml` + `{es,nq}-draft.yaml` (all five carry `developing_va_enabled: false`), `src/booksmart/indicators/volume_profile/config.py:22` (dataclass default `False`)
-**Testable:** **PARTIALLY verified.** File evidence is solid. All five templates and the code default say `false`. **The container-env override check is NOT verified**: it was attempted with `2>/dev/null` while the Docker engine was returning 500s, so the empty result cannot be distinguished from a swallowed error. `_pick()` in `config.py:781` reads env *before* template, so an env var **would** override the templates. Re-run the redacted `docker inspect | grep DEVELOPING_VA` without `2>/dev/null` once the engine is back.
+**Testable:** **VERIFIED 2026-08-11.** File evidence was always solid: all five templates and the code default say `false`. The container-env override check, which this row previously recorded as NOT verified because it had been run with `2>/dev/null` against an engine returning 500s, has now been re-run with stderr shown. No env var matching `DEVELOPING`, `VALUE_AREA` or `VOLUME_PROFILE` exists on any of the three product containers, against 96, 95 and 95 env vars visible and control keys returned on each, so the empty result is a real absence and not a blind pipeline. The override variable is `VOLUME_PROFILE_DEVELOPING_VA_ENABLED` (`tests/test_config_env_aliases.py:102`), which the pattern covers. `_pick()` in `config.py:781` reads env before template, so an override **would** have won; there is none.
 **Cost:** -
 **Notes:** House doctrine (`docs/specialists/volume-profile.md` TRAP-2, T3) says the live read must come from the **developing** VA and never the session VA, and states the reason: the session VA widens through the day, so by the afternoon nearly every move falls "inside value," manufacturing false Balance. The doctrine's mandated primary source is off. Consequence for the trader: **"outside value" is not the same event at 10:00 as at 15:00**. It is a stricter test later in the day, and the balance read is systematically biased toward "balanced" as the session ages. The volume-profile specialist's own spec calls the fallback its "NORMAL operating regime" and downgrades it to WEAK evidence.
 

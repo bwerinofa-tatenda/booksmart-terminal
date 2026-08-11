@@ -71,6 +71,15 @@ assertion:
 - `docs/value-area-trigger-spec.md` and `docs/signal-lab-research-sprint.md`: fading a
   value-area excursion beats going with it on all three products (GC +15.0, ES +8.2, NQ +3.4),
   and a 10-minute delta thrust is *negatively* predictive.
+
+  **Correction, 2026-08-11. Both results have since been overturned by our own work, and this
+  bullet is left only as a record of what the sweep found on 2026-08-04.** C-021 demoted the
+  value-area result the same week: the two arms are the same firings scored from opposite sides,
+  so against a coin flip the effect is +7.5 / +3.9 / +1.7, and two of the three intervals cover
+  50%. C-087 then measured the fade against a matched random entry on the same day and got +5.4
+  points, interval minus 3.8 to +14.5. C-088 showed the one surviving cell moves by 18 points
+  when the value area is drawn four different ways. C-022 demoted the delta-thrust result on the
+  same grounds: every interval covers 50%. **Do not carry either number forward.**
 - `docs/work-inventory.md:1249–1282`. GC's average stop distance (4.29 pts) was **smaller than
   the median 5-minute range** (4.70 pts), so all 115 invalidated June signals were stopped out
   by ordinary oscillation, median 12.7 minutes. Confidence tiers MEDIUM and LOW are
