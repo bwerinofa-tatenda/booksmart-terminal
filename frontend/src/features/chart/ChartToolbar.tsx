@@ -91,14 +91,7 @@ export function ChartToolbar({ controller, product, decimals }: ChartToolbarProp
         onChange={(v) => setChart(product, { cursor: v })}
       />
       <ChartDrawTools product={product} />
-      <div className="seg tf" role="group" aria-label="Zoom">
-        <button type="button" aria-label="Zoom in" onClick={() => controller?.zoomBy(1)}>
-          +
-        </button>
-        <button type="button" aria-label="Zoom out" onClick={() => controller?.zoomBy(-1)}>
-          -
-        </button>
-      </div>
+      {/* The zoom pair moved to the bottom control bar (U1, `ChartControlBar.tsx`). */}
       <div id="ohlc" className="mono">
         <span>
           O <b ref={oRef}>—</b>

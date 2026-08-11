@@ -7,6 +7,7 @@
  */
 
 import { useEffect, useRef } from 'react';
+import { ChartControlBar } from './ChartControlBar';
 import { ChartToolbar } from './ChartToolbar';
 import { useChartController } from './useChartController';
 import type { LevelsData, MinuteBar, OverlayFlags } from './engine/types';
@@ -71,9 +72,7 @@ export function GoldenChartPage() {
         <div id="histpill" ref={histPillRef} aria-live="polite">
           loading older data…
         </div>
-        <button id="jumplive" ref={jumpLiveRef} type="button" title="Jump back to the latest bar">
-          ⟲ LIVE
-        </button>
+        <ChartControlBar controller={controller} liveRef={jumpLiveRef} />
       </div>
     </div>
   );

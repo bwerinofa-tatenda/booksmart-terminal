@@ -11,8 +11,8 @@ import type { ViewState } from './types';
 export const MIN_VISIBLE = 30;
 /** Zoom factor per wheel step (D12); shared with the toolbar zoom buttons (P4). */
 export const ZOOM_FACTOR = 1.18;
-/** Pan fraction of the visible window per wheel step (D12). */
-const PAN_FRACTION = 0.08;
+/** Pan fraction of the visible window per wheel step (D12); shared with the control-bar pan buttons (U1). */
+export const PAN_FRACTION = 0.08;
 
 /**
  * Initial/return view (mockup `viewLive`, plan pin `cnt = max(30, round(n·0.6))`):

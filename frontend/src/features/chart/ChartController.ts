@@ -16,7 +16,16 @@ import type { SessionSpec } from '../../types/hello';
 import { currentSessionAnchor } from '../../products/tradingDay';
 import { aggregateBars, assembleDailyBuffer, normalizeBarRows, TF_SECONDS, toEpochSeconds } from './aggregate';
 import { ChartEngine, type ChartEngineOptions } from './engine/ChartEngine';
-import { clampView, followLive, isAtLive, MIN_VISIBLE, shiftForPrepend, ZOOM_FACTOR } from './engine/view';
+import {
+  clampView,
+  followLive,
+  isAtLive,
+  MIN_VISIBLE,
+  PAN_FRACTION,
+  panView,
+  shiftForPrepend,
+  ZOOM_FACTOR,
+} from './engine/view';
 import type {
   ChartTf,
   ChartType,
@@ -392,6 +401,32 @@ export class ChartController {
     // window sliding right. Covers both the fully-visible short seed and a scrolled-back view
     // whose left edge has reached bar 0.
     if (dir === -1 && off2 === 0) this.emitOlderIntent();
+  }
+
+  /**
+   * Control-bar pan (U1): walk the visible window along the time scale without
+   * changing the zoom. `dir -1` = older/left (`<`), `1` = newer/right (`>`).
+   *
+   * The step is the wheel's own, `panView` at `PAN_FRACTION` of the visible count,
+   * reused rather than restated so the buttons and the wheel cannot drift apart —
+   * the same reason `zoomBy` above reuses `ZOOM_FACTOR`. No engine method is added:
+   * `setView` already emits the visible-range change that drives ordinary paging,
+   * which is the seam `zoomBy` uses too.
+   *
+   * The older-history emit is NOT redundant with that. `setView` deliberately never
+   * fires the intent (`ChartEngine.ts:131-133`, "no auto-paging"), and the ordinary
+   * range path in `useChartHistory` is gated on `!range.atLive`, so a buffer that
+   * fits entirely on screen is at live forever and would page on neither route.
+   * The test mirrors the DRAG crossing test (`ChartEngine.ts:588`) rather than the
+   * wheel's pre-move one, because a click is a discrete gesture: the press that
+   * WOULD cross the loaded edge asks for older bars, not the press after it.
+   */
+  panBy(dir: 1 | -1): void {
+    const { off, cnt, total: n } = this.engine.getVisibleRange();
+    if (n === 0) return; // R2 keeps the bar visible before hydration, so this is reachable
+    this.engine.setView(panView({ off, cnt }, n, dir));
+    const desiredOff = off + dir * Math.max(1, Math.round(cnt * PAN_FRACTION));
+    if (desiredOff < 0) this.emitOlderIntent();
   }
 
   jumpToLive(): void {

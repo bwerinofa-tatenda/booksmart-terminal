@@ -67,7 +67,9 @@ const CHART_CHROME: Record<string, number> = {
   '.tf button': 10,
   '#ohlc': 10.5,
   '#histpill': 9.5,
-  '#jumplive': 10,
+  // The U1 control bar, which absorbed `#jumplive` and the toolbar's zoom pair. It
+  // carries the size for the whole bar now, so `#jumplive` inherits and declares none.
+  '#chartctl button': 10,
 };
 
 /** A px length in a `font-size`, or in the `font` shorthand that would otherwise evade it. */

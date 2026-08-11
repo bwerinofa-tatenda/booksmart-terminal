@@ -496,3 +496,62 @@ describe('ChartController — toolbar zoom (P4)', () => {
     expect(controller.getVisibleRange().atLive).toBe(true);
   });
 });
+
+describe('ChartController — control-bar pan (U1)', () => {
+  it('panBy(-1) walks the window older by the wheel step, without zooming', () => {
+    const { controller } = makeController();
+    controller.replaceMinuteHistory(minuteBars(T0, 600)); // 120 5M bars
+    controller.getEngine().setView({ off: 60, cnt: 50 });
+    const before = controller.getVisibleRange();
+    controller.panBy(-1);
+    const after = controller.getVisibleRange();
+    expect(after.cnt).toBe(before.cnt); // a pan is not a zoom
+    expect(after.off).toBe(before.off - 4); // round(50 × 0.08) = 4, the wheel's own step
+    expect(after.toTs).toBeLessThan(before.toTs); // moved into older bars
+  });
+
+  it('panBy(1) walks newer and clamps at the live edge', () => {
+    const { controller } = makeController();
+    controller.replaceMinuteHistory(minuteBars(T0, 600)); // 120 5M bars
+    controller.getEngine().setView({ off: 68, cnt: 50 });
+    expect(controller.getVisibleRange().atLive).toBe(false);
+    controller.panBy(1);
+    const after = controller.getVisibleRange();
+    expect(after.off).toBe(70); // wanted 72, clamped at n − cnt
+    expect(after.atLive).toBe(true);
+    controller.panBy(1); // already at live: stays put, no overrun
+    expect(controller.getVisibleRange().off).toBe(70);
+  });
+
+  it('panBy(-1) at the loaded left boundary requests older bars, and keeps asking while held', () => {
+    const { controller } = makeController();
+    controller.replaceMinuteHistory(minuteBars(T0, 600)); // 120 5M bars
+    controller.getEngine().setView({ off: 2, cnt: 50 }); // 2 bars short of the loaded edge
+    let intents = 0;
+    controller.onOlderHistoryIntent(() => (intents += 1));
+
+    controller.panBy(-1); // wants off −2 → clamps at 0, so the press crossed the edge
+    expect(controller.getVisibleRange().off).toBe(0);
+    expect(intents).toBe(1);
+
+    // Held past the boundary. Each further press must ask again, or a button held
+    // down at the edge would fetch one page and then go silent.
+    controller.panBy(-1);
+    expect(intents).toBe(2);
+
+    // Toward live is never an older-history request.
+    controller.panBy(1);
+    expect(intents).toBe(2);
+  });
+
+  it('panBy is inert before any bars have loaded', () => {
+    // Reachable: R2 keeps the control bar visible from mount, so the buttons exist
+    // while the buffer is still empty.
+    const { controller } = makeController();
+    let intents = 0;
+    controller.onOlderHistoryIntent(() => (intents += 1));
+    controller.panBy(-1);
+    expect(intents).toBe(0);
+    expect(controller.getVisibleRange().total).toBe(0);
+  });
+});

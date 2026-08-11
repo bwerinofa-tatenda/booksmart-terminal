@@ -351,6 +351,61 @@ describe('useChartHistory — saturated seed pages only on an explicit older-his
   });
 });
 
+describe('useChartHistory — the control-bar pan buttons page history (U1)', () => {
+  it('a saturated seed pages once on a `<` press past the left edge, and never on `>`', async () => {
+    const { ds, initialCall, scrollBackCalls } = makeDataSource();
+    const controller = makeController();
+    renderHook(() => useChartHistory(controller, 'gc', '1H'), { wrapper: makeWrapper(ds) });
+
+    // 1440 1-min bars → 24 1H bars; the whole buffer fits on screen, so `atLive`
+    // never goes false and the ordinary range path is gated off for good.
+    await act(async () => {
+      const init = initialCall('gc');
+      if (!init) throw new Error('no initial gc load issued');
+      init.settled = true;
+      init.resolve({ bars: minuteBars(T0 - 1439 * 60, 1440) });
+    });
+    act(() => controller.jumpToLive());
+    expect(controller.getVisibleRange().atLive).toBe(true);
+    expect(scrollBackCalls()).toHaveLength(0);
+
+    // `>` is toward live on a buffer already fully visible: nothing to fetch.
+    act(() => controller.panBy(1));
+    expect(scrollBackCalls()).toHaveLength(0);
+
+    // `<` past the loaded left edge → exactly one page, at the oldest cursor. Only
+    // the older-history intent can produce this; the range path cannot see it.
+    act(() => controller.panBy(-1));
+    expect(scrollBackCalls()).toHaveLength(1);
+    expect(scrollBackCalls()[0].params?.before).toBe(controller.oldestRawEpoch());
+  });
+
+  it('pages through the ordinary range-change path when a pan leaves the live edge', async () => {
+    const { ds, initialCall, scrollBackCalls } = makeDataSource();
+    const controller = makeController();
+    renderHook(() => useChartHistory(controller, 'gc', '5M'), { wrapper: makeWrapper(ds) });
+
+    await act(async () => {
+      const init = initialCall('gc');
+      if (!init) throw new Error('no initial gc load issued');
+      init.settled = true;
+      init.resolve({ bars: minuteBars(T0 - 599 * 60, 600) }); // 120 5M bars, opens at live
+    });
+    act(() => controller.jumpToLive());
+    expect(controller.getVisibleRange().atLive).toBe(true);
+    expect(scrollBackCalls()).toHaveLength(0);
+
+    // One `<` press steps off the live edge and stops well short of the loaded
+    // boundary, so no older-history intent fires. This pages only if the pan runs
+    // through `setView`, whose visible-range emit is the ordinary paging seam.
+    act(() => controller.panBy(-1));
+    const r = controller.getVisibleRange();
+    expect(r.atLive).toBe(false);
+    expect(r.off).toBeGreaterThan(0); // nowhere near the boundary: intent is not the cause
+    expect(scrollBackCalls()).toHaveLength(1);
+  });
+});
+
 describe('useChartHistory — reconnect re-hydrate preserves the viewport', () => {
   it('routes the first connect through replace (live view) and reconnects through rehydrate (no snap)', async () => {
     const { ds, initialCall } = makeDataSource();

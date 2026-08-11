@@ -11,6 +11,7 @@ import { useSearchParams } from 'react-router';
 import { useProduct, useProductFacts } from '../../products/productContext';
 import { useMarketState } from '../../shell/useMarketState';
 import { CHART_DEFAULTS, useChartSettingsStore } from '../../store/chartSettings';
+import { ChartControlBar } from './ChartControlBar';
 import { ChartToolbar } from './ChartToolbar';
 import { useChartController } from './useChartController';
 import { useChartData } from './useChartData';
@@ -86,9 +87,7 @@ export function ChartPage() {
         <div id="histpill" ref={histPillRef} aria-live="polite">
           loading older data…
         </div>
-        <button id="jumplive" ref={jumpLiveRef} type="button" title="Jump back to the latest bar">
-          ⟲ LIVE
-        </button>
+        <ChartControlBar controller={controller} liveRef={jumpLiveRef} />
       </div>
     </section>
   );
