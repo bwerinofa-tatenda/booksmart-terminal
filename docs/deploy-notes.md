@@ -101,6 +101,31 @@ ES/NQ alone. Audit per container, not per stack.
   }
   ```
 
+- [ ] **Recreating `timescaledb` costs tape, and the trade half never comes back.** Measured
+  2026-08-11, recreating `timescaledb` + `nats` to land their port mappings: the DB was refusing
+  connections for a few seconds and the batch writer dropped **ES 64 rows and NQ 377 rows before
+  commit**, with a CRITICAL `coverage.ingest_loss_events_overflow` on GC. That is inventory item
+  **#156** doing exactly what it says: `_drain()` removes rows before any statement runs and the
+  except branch counts and continues, with no retry and no dead-letter. `minute_bars` heal on their
+  natural-key upsert, **trades do not**. `data_coverage` force-closes and preserves the window as a
+  gap, so the hole is visible rather than silent, but it is a permanent hole.
+  Do infra recreates in the 17:00-18:00 ET maintenance break, not mid-RTH, unless the reason is
+  urgent. The apps otherwise recover on their own: the container keeps its IP (`172.18.0.2`), NATS
+  resubscribes automatically, and writes resume without intervention.
+
+- [ ] **`docker compose up -d` HARD-FAILS on the caddy overlay, and that is T13 confirmed, not
+  latent.** `deploy/docker-compose.caddy.yml:43` is
+  `CADDY_DOMAIN: ${CADDY_DOMAIN:?set CADDY_DOMAIN to your public hostname}`. The `:?` form is
+  error-if-unset, so compose aborts the whole command rather than interpolating empty. Verified
+  2026-08-11: `CADDY_DOMAIN` is absent from `.env.prod` and absent from the shell environment, so
+  **set it in the shell before any command that includes the overlay**. The base
+  `docker-compose.yml` also carries three error-if-unset vars (the per-product
+  `*_TELEGRAM_BOT_TOKEN`), and compose interpolates the entire file even for a service-scoped `up`,
+  so `--env-file .env.prod` is mandatory even when targeting one service.
+  Two flags to leave OFF for an infra-only recreate: `--build` (it would ship whatever the tree
+  currently is), and `--remove-orphans` (caddy is defined only in the overlay, so with the base file
+  alone compose treats it as an orphan and would delete the running reverse proxy).
+
 ## AFTER
 
 - [ ] **Confirm the deploy actually landed — image vs HEAD, not exit code.**
