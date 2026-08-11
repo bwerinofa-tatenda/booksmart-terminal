@@ -68,6 +68,7 @@ Check 'exit 0' ($e1 -eq 0) "got $e1"
 Check 'no log lines (healthy is deliberately unlogged)' ((LogEvents $d1).Count -eq 0) ("events: " + ((LogEvents $d1) -join ','))
 Check 'state file written' ($null -ne $s1) 'missing'
 Check 'lastHealthyUtc set (a non-nullable Save-State param silently skips this write)' ($null -ne $s1 -and $s1.lastHealthyUtc) 'null'
+Check 'lastRunStartedUtc set on the healthy path too' ($null -ne $s1 -and $s1.lastRunStartedUtc) 'null'
 
 Write-Output "=== T2: engine wedged + DryRun -> wedge-detected, dry-run, wsl NEVER touched ==="
 $d2 = NewCase 't2'
@@ -120,6 +121,69 @@ $rec6 = @(Get-Content (Join-Path $d6 'log.jsonl') | Where-Object { $_.Trim() } |
 $ds = $null; if ($rec6.Count) { $ds = $rec6[0].downSeconds }
 Check 'downSeconds present' ($null -ne $ds) 'null'
 Check 'downSeconds ~720s (12 min)' ($null -ne $ds -and $ds -ge 700 -and $ds -le 760) "got $ds"
+
+Write-Output "=== T7: a run that never sees a healthy probe still records that it RAN ==="
+# The defect this pins cost roughly 45 minutes on 2026-08-10 and produced two
+# wrong reports to the operator. Healthy runs are deliberately unlogged, and the
+# wedge branch only logs after clearing three guards, so a run that dies part-way
+# leaves NO log line and NO state change. From outside, "working", "dying every
+# tick" and "not scheduled at all" then look identical. lastHealthyUtc cannot
+# stand in for this: it dates the last healthy PROBE, and probe and run diverge
+# exactly when something is wrong, which is the only time anyone reads the file.
+$d7 = NewCase 't7'
+FakeDocker $d7 "@echo off`r`nexit /b 1`r`n"
+$was7 = ([datetime]::UtcNow.AddHours(-3)).ToString('o')
+[System.IO.File]::WriteAllText((Join-Path $d7 'state.json'), (@{ lastHealthyUtc=$was7; lastRecoveryUtc=$null; recoveryCount=0 } | ConvertTo-Json), $enc)
+$e7 = RunCase $d7 @('-DryRun','-Probes','2','-ProbeIntervalSec','1')
+$s7 = Get-Content (Join-Path $d7 'state.json') -Raw | ConvertFrom-Json
+$age7 = $null
+if ($s7.lastRunStartedUtc) { $age7 = ([datetime]::UtcNow - [datetime]::Parse($s7.lastRunStartedUtc).ToUniversalTime()).TotalSeconds }
+$drift7 = $null
+if ($s7.lastHealthyUtc) { $drift7 = [math]::Abs(([datetime]::Parse($s7.lastHealthyUtc) - [datetime]::Parse($was7)).TotalSeconds) }
+Check 'exit 0' ($e7 -eq 0) "got $e7"
+Check 'lastRunStartedUtc written on the wedge path' ($null -ne $age7) 'absent'
+Check 'lastRunStartedUtc is from THIS run' ($null -ne $age7 -and $age7 -ge 0 -and $age7 -lt 300) "age ${age7}s"
+Check 'lastHealthyUtc NOT advanced (a run that ran is not a probe that passed)' ($null -ne $drift7 -and $drift7 -lt 1) ("got " + $s7.lastHealthyUtc)
+
+Write-Output "=== T8: the record is written BEFORE probing, so a run that DIES is still visible ==="
+# Writing it on the way out would satisfy T7 and fix nothing, because the runs
+# that actually went missing never reached an exit. So: start the script, leave
+# it long enough to be inside its first probe, kill it, and require that the
+# state file already says the run began. The fake docker sleeps rather than
+# exiting, which is also the wedge's other real presentation.
+$d8 = NewCase 't8'
+FakeDocker $d8 "@echo off`r`nping -n 40 127.0.0.1 >NUL`r`nexit /b 1`r`n"
+$saved8 = $env:PATH
+$env:PATH = (Join-Path $d8 'bin') + ';' + $saved8
+try {
+  # One string, not an array: PowerShell 5.1's Start-Process does not quote array
+  # elements, and every path here contains a space.
+  $arg8 = '-NoProfile -File "{0}" -LogPath "{1}" -StatePath "{2}" -DryRun -Probes 1' -f $script, (Join-Path $d8 'log.jsonl'), (Join-Path $d8 'state.json')
+  $p8 = Start-Process -FilePath 'powershell.exe' -ArgumentList $arg8 -PassThru -WindowStyle Hidden
+} finally { $env:PATH = $saved8 }
+Start-Sleep -Seconds 8
+$alive8 = -not $p8.HasExited
+$s8 = $null; if (Test-Path (Join-Path $d8 'state.json')) { $s8 = Get-Content (Join-Path $d8 'state.json') -Raw | ConvertFrom-Json }
+try { Stop-Process -Id $p8.Id -Force -ErrorAction SilentlyContinue } catch { }
+Check 'still probing when sampled (otherwise this case proves nothing)' $alive8 'the script had already exited - raise the fake docker sleep'
+Check 'lastRunStartedUtc already on disk mid-probe' ($null -ne $s8 -and $s8.lastRunStartedUtc) 'absent'
+
+Write-Output "=== T9: wedge-detected carries how long the probing actually took ==="
+# The lifetime log says detection routinely takes ~400 s against a design of ~100 s,
+# and nothing recorded distinguishes "the probe loop overran its own 20 s bounds"
+# from "the loop was fine and the time went somewhere after it". One number splits
+# them, and the wedge recurs often enough that the next one can settle it.
+# Three probes with a 4 s interval means two sleeps, so a correct elapsed reading
+# lands near 8 s: far enough from 0, from 3 (a probe COUNT) and from the whole run
+# that none of those can pass as it.
+$d9 = NewCase 't9'
+FakeDocker $d9 "@echo off`r`nexit /b 1`r`n"
+$e9 = RunCase $d9 @('-DryRun','-Probes','3','-ProbeIntervalSec','4')
+$rec9 = @(Get-Content (Join-Path $d9 'log.jsonl') | Where-Object { $_.Trim() } | ForEach-Object { $_ | ConvertFrom-Json } | Where-Object { $_.event -eq 'wedge-detected' })
+$ps9 = $null; if ($rec9.Count) { $ps9 = $rec9[0].probeSeconds }
+Check 'exit 0' ($e9 -eq 0) "got $e9"
+Check 'probeSeconds present on wedge-detected' ($null -ne $ps9) 'absent'
+Check 'probeSeconds is real elapsed time (~8s for 3 probes 4s apart)' ($null -ne $ps9 -and $ps9 -ge 7 -and $ps9 -le 20) "got $ps9"
 
 Write-Output ""
 Write-Output ("RESULT: {0} passed, {1} failed" -f $pass, $fail)

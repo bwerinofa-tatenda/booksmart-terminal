@@ -11,6 +11,396 @@ Active plan + checklist for current work. Append-only during a task. Mark items
 
 ## Active
 
+### Trade journal: the council's nine MAJOR findings
+
+**Started:** 2026-08-10 | **Approved:** operator, "yes continue with councils majors".
+
+Follows the three blockers, which are done and gate-green (16 mutations, 15 killed, M16 survives
+by design). Design authority: `docs/trade-journal-pipeline-plan.md` (untracked). Council source:
+the Codex leg at `scratchpad/codex_leg.txt`, HIGH items 3 to 10 plus MEDIUM/HIGH 12.
+
+Every behavioural claim below was reproduced against the current code before any edit, by
+`scratchpad/repro_majors.py`. None was taken on the council's description alone.
+
+| # | Finding | Reproduced as | Plan |
+|---|---|---|---|
+| M-B | Parser accepts unknown versions, missing columns, blank numerics | missing `commission` column silently becomes `0.0`; blank `entry` becomes `DEAL_ENTRY_IN`; `v9` parses fine | require exact version, required metadata, required column set; blank numeric is an error |
+| M-E | Export completeness never enforced | header declares 100 deals, file carries 1, nothing raises | compare `#deals=` with parsed rows and refuse a short file |
+| M-A | Account guard is optional when `JOURNAL_ACCOUNT` is empty | guard skipped entirely on empty config | require a non-empty configured AND exported account before any DB activity |
+| M-D | Blank `position_id` groups unrelated trades into one | XAU 3300 and NAS100 23000 became one "gold" position at `avg_entry=13150.0` | require a positive `position_id` for trade deals; skip and log otherwise |
+| M-C | `INOUT` / `OUT_BY` persist false position fields | `SELL OUT_BY` after `BUY IN` reported `is_open=True`, `closed_volume=0`, `closed_at=None` | refuse to persist a position row for a complex group; log; deals still stored |
+| M-G | No recompute path, so `ts_raw` is recoverable only in principle | no command updates `ts`, `opened_at`, `closed_at` | new `journal/rebuild.py` plus a `--rebuild` flag |
+| M-I | 365-day default contradicts "whole account life is normally wanted" | `InpLookbackDays = 365` at `TradesExport.mq5:44` | source default to 0 (all history) for a future rebuild; document the dialog override now |
+
+**Deliberately NOT built, with reasons (operator's call to overturn):**
+
+- **M-F, the History Report HTML/XLSX parser.** Genuinely missing scope, not a defect: the plan and
+  the support email both promise it and no code exists. Not built because there is no real MT5
+  report to test against, so anything written now is guesswork pinned by fixtures I invented. It is
+  the whole fallback if Alpha refuses the EA, so it needs a real sample first.
+- **M-H, the `source` column.** The plan's wording predates the cancelled Python API path. With the
+  report path unbuilt, `source` would be the constant `'ea'` on every row, which is speculative
+  configuration. Reconciling the stale plan wording instead, and adding the column when a second
+  producer actually exists.
+
+**Decision D-J1 (recorded):** for M-C, refuse the row rather than build a signed-inventory state
+machine. Same doctrine as blocker 1, that a wrong row which looks right is worse than no row.
+`OUT_BY` could probably be handled as a plain `OUT`, since its volume and price are the closing
+ones, but that is an inference and there is no real sample carrying one. Reversible: the deals are
+stored, so a state machine can build the rows later with no re-export.
+
+**Consequence of D-J1:** `JournalPosition.complex_entries` becomes dead, because no row with a
+complex entry is ever written. Removed in the same change, per replace-do-not-accumulate. It is my
+own field from this session, not pre-existing code.
+
+- [x] M-B parser strictness (red first)
+- [x] M-E completeness check
+- [x] M-A account guard
+- [x] M-D positive position id
+- [x] M-C refuse complex groups, drop `complex_entries`
+- [x] M-G rebuild command
+- [x] M-I lookback default and doc
+- [x] Gate: 5309 passed / 27 skipped, ruff clean, 26 mutations (25 killed,
+      M16 survives by design), migration parity OK at 27/22/4 columns
+- [x] Two-leg review, Opus max + Opus xhigh, no Codex leg (operator ruling 2026-08-10)
+
+**Three mutations survived on the first run of the expanded set, and the cause was one mistake
+repeated.** M5 (exclude non-trade deals), M19 (require every column) and M20 (refuse a blank number)
+each sat behind a newer guard that caught the same input first, so disabling any one of them changed
+nothing a test could see. M5 is the sharpest: it was killed in the previous round and only started
+surviving because M-D's new "no position id" rule reaches deposits first.
+
+Fixed by giving each guard a cause only it can catch, and by deleting one guard that turned out to
+be genuinely redundant rather than defending it:
+
+- `_refuse_blank_numerics` was doing nothing `_int_of` and `_float_of` did not already do. Deleted.
+  M20 now mutates the surviving check in `_int_of`.
+- The column check is load-bearing only for columns that are NOT numbers, since a missing numeric
+  column is caught as a blank cell. Pinned with a missing `type_name`.
+- "Only buys and sells are trades" is load-bearing only for a non-trade deal that carries a real
+  position id. `DEAL_TYPE_COMMISSION` is exactly that case, and it is realistic: MT5 attaches it to
+  the position it was charged against.
+
+Worth keeping as a rule: adding a guard in front of an older one can silently unpin the older one,
+and the mutation set is the only thing that reports it.
+
+#### Review outcome, 2026-08-10, two independent Opus legs
+
+Operator ruled out the Codex leg, so this is Opus max plus Opus xhigh, blind to each other. Both
+verdicts are fix-first. Both cleared the gate work: full suite green with no regressions, ruff clean,
+and each leg wrote its OWN migration-versus-models parity harness and got exact agreement at 27/22/4
+columns. The xhigh leg ran 43 mutations and independently confirmed that all nine fixed majors and
+all three earlier blockers are load-bearing.
+
+**Nothing below has been fixed. Awaiting operator ruling, per the no-autonomous-bug-fixes rule.**
+
+**Both legs, independently reproduced:**
+
+1. **BLOCKER. A skipped complex group leaves the row an earlier ingest already wrote.**
+   `upsert_positions` only writes, so D-J1's "no row" holds only if the group was never simple. Max
+   leg reproduced the closed-row case, xhigh leg the open-row case, which is worse: the journal shows
+   a live 1-lot long that does not exist, at net -7.00 instead of +93.00, and nothing self-corrects
+   it. xhigh also found the rebuild variant, where skipped groups keep the OLD timezone and
+   `journal_positions` ends up holding rows on two clocks with no marker. **This materially damages
+   D-J1**: the doctrine needs a delete, or a marked row, not a skipped write.
+2. `rebuild_journal` never re-resolves `product`, so hand-correcting `journal_symbol_map` reaches
+   nothing already stored. Same shape as the timezone gap that `rebuild.py` was written to close.
+3. The EA opens with `FILE_ANSI`; `ingest_file` reads `utf-8-sig`. Both reproduced a
+   `UnicodeDecodeError`, uncaught by `main()`. Severity split: MAJOR (uncaught traceback) versus
+   MINOR (at least it fails loudly).
+4. `close_reason` flips with database row order among same-second exits. `time_msc` is parsed, stored
+   and read by nothing.
+5. `seed_symbol_map` writes before the timezone check, so `ingest.py`'s docstring claim that every
+   rejecting check runs before anything is written is false.
+6. The empty-export-path guard cannot fire, because `str(Path("")) == "."`.
+7. Both agree `INOUT` should stay refused and `OUT_BY` should not, which reopens the second half of
+   D-J1. See the contradiction below before acting on it.
+
+**One leg only, still reproduced by running:**
+
+- *(max)* `alembic/env.py` never registers `booksmart.journal.models`, so autogenerate would emit
+  `op.drop_table('journal_deals')`. The xhigh leg separately verified the one-line fix has no runtime
+  effect: nothing in `src/` imports `booksmart.journal` and there is no `create_all` anywhere.
+- *(max)* `_warn_about_unmeasured_conversions` compares the jittery offset with exact `!=` while
+  `check_timezone` uses the 300s tolerance, so two seconds of quote jitter fires the DST warning on
+  every deal and makes `offset_applied_seconds != export_offset_seconds` true for the whole table.
+  That column pair is the only durable trace of the plan's leg 2. Note the interaction: this is the
+  single defence the xhigh leg names against a US-calendar EET server.
+- *(max)* The EA reads the clock with `TimeCurrent()`, the last quote time, not `TimeTradeServer()`.
+  Between 300s and 14h of staleness the operator is told to check their timezone configuration when
+  the real fix is to re-export during market hours.
+- *(max)* `DEAL_TYPE_COMMISSION` carrying a real `position_id` is filtered out before grouping, so if
+  ACG books commission as its own deal rather than on the trade legs, every stored `net_profit`
+  overstates by the full commission. **This challenges the test I added last round**,
+  `test_a_money_movement_attached_to_a_real_position_is_not_a_trade`, which blesses the exclusion
+  from the totals as well as from the structure. Conditional on the broker's booking scheme.
+- *(xhigh)* A partly clipped entry is stored as an ordinary completed trade with a wrong
+  `avg_entry_price`. The `incomplete` guard catches a group with NO opening fill, not one whose
+  opening fills are partly missing, and the tell is computed two lines away and never checked:
+  `closed_volume > entry_volume` is arithmetically impossible. Live because the shipped
+  `InpLookbackDays` is the narrow window.
+- *(xhigh)* Mutating `product=symbol_map.get(...)` to `None` survives all 45 tests. The negative arm
+  is pinned and the positive arm is not, which is the `positive-control-can-be-the-defect` shape on
+  the exact join the module exists for.
+- *(xhigh)* Every balance deal reports itself as an unmapped symbol with an empty name, and the
+  script invites the operator to add a map row for it. Every MT5 account opens with a balance deal,
+  so this hits the first real run.
+- *(xhigh)* The EA writes `#deals=` from `HistoryDealsTotal()` but `continue`s on a zero ticket, so an
+  EA-side skip makes `IncompleteExport` permanent and no trade ever loads again.
+- *(max, minor)* `derived_at` is insert-only, so the one column that would identify rows a rebuild
+  touched is frozen. `tzdata` is an undeclared dependency that every timestamp rests on. A comma in
+  the broker's company name truncates it, contradicting the parser docstring.
+
+**Where the legs contradict, and it is not settled:**
+
+- **`OUT_BY` profit semantics.** Max says the deal carries the volume, price and profit booked to
+  *this* position, so it behaves as a plain `OUT` across all the money fields. xhigh says MT5 books
+  the combined P/L on one leg, so `net_profit` can read 0 or double while the sum across the pair is
+  right, and proposes counting it as an exit with `net_profit` left NULL, or an `assembly` column.
+  Both reasoned from MQL5 semantics, neither observed one. **One real close-by settles it, and
+  nothing should promote `OUT_BY` before that.**
+- **Whether `_VOLUME_EPSILON`'s magnitude matters.** Max's mutation to 0.5 survives the suite; xhigh
+  refutes that any realistic value matters, having tested to 1e-3. Both are right about different
+  things: no plausible value changes behaviour, and the suite would not catch an implausible one.
+
+**Test survivors both legs want pinned:** deleting `_warn_about_unmeasured_conversions`, silencing
+the three refusal warnings in `positions.py` (the loudness is the whole compensation for not writing
+a row, and nothing uses `caplog`), `_OFFSET_TOLERANCE_SECONDS = 3600`, `ingest_file`'s encoding,
+`opening = entries[-1]`, and the account filter on `load_deals_for_positions`. Also `_deal_row`
+hardcodes one `time_msc` on every fixture row, so that column is exercised nowhere.
+
+**Blocked probe, for the operator.** Neither leg could read the live database, so "0029 has never
+been applied" is structurally sound but unconfirmed. Run before the next `alembic upgrade head`:
+`select version_num from alembic_version` plus a `journal_deals` existence check.
+
+**Open questions that one real export answers:** whether ACG books commission as its own deal, the
+sign convention of `DEAL_FEE`, whether swap is posted as a separate balance deal, and whether the
+account is netting or hedging, which sets how often the blocker fires.
+
+#### Remediation spec, 2026-08-10. Operator ruled "finish this work" on the findings above
+
+**Alpha approved the EA on account 2854019** (email from Matt, Senior Administrator). Two effects.
+`JOURNAL_ACCOUNT=2854019` is now knowable, so the hard refusal stops being a blocker. And the EA is
+approved *as submitted*, with the funded team able to ask about it at evaluation and at performance
+fee withdrawal, so **no EA finding gets patched here**. Everything below is Python-side. The EA list
+goes to the operator for re-disclosure.
+
+Red before green on every behaviour change, per the binding rule. Tests first, shown failing, then
+the implementation.
+
+- [x] **R1 (blocker).** `alembic/env.py` never registers `booksmart.journal.models`, so autogenerate
+      would emit `DROP TABLE`. One import line. The xhigh leg verified the fix has no runtime effect.
+- [x] **R2 (blocker).** A refused group leaves whatever row an earlier ingest wrote. Add
+      `JournalRepository.delete_positions(account, position_ids)`; `ingest_text` and `rebuild_journal`
+      compute `considered - derived` and delete it. Scoped to ids actually considered, so it can never
+      reach an unrelated row. Report the count in both result types.
+- [x] **R3 (major).** A partly clipped entry stores a wrong `avg_entry_price` as an ordinary closed
+      trade. Refuse the group when `closed_volume > entry_volume + _VOLUME_EPSILON`, which is
+      arithmetically impossible and is already computed two lines away.
+- [x] **R4 (major).** Non-trade money carrying a positive `position_id` is dropped from `net_profit`.
+      Fold `commission`/`swap`/`fee`/`profit` from those deals into the position's totals while
+      keeping the structural exclusion and `deal_count` on fills only. Safe under both broker booking
+      schemes: a broker that books on the trade legs emits no such deal, and no broker charges twice.
+- [x] **R5 (major).** `rebuild_journal` re-resolves `product` from the current symbol map, so a hand
+      correction reaches rows whose export window has closed. Same argument as the timezone rebuild.
+- [x] **R6 (major).** `_warn_about_unmeasured_conversions` compares with exact `!=` against a jittery
+      measurement. Use `_OFFSET_TOLERANCE_SECONDS`, matching `check_timezone`. Record in the model
+      docstring that the stored column pair needs the same tolerance when read.
+- [x] **R7 (minor).** Order exits by `(ts, time_msc, ticket)` and add the matching `ORDER BY` to
+      `load_deals_for_positions`, so `close_reason` stops depending on heap order.
+- [x] **R8 (minor).** Read the export as `cp1252`, matching the EA's `FILE_ANSI`, and catch
+      `UnicodeDecodeError` in the script rather than showing a traceback.
+- [x] **R9 (minor).** Run `check_timezone` before `seed_symbol_map`, making the module docstring's
+      "nothing is written before a rejecting check" claim true rather than nearly true.
+- [x] **R10 (minor).** Exclude non-trade deals from `unmapped_symbols`, so the first real run stops
+      asking the operator to map the empty string a deposit carries.
+- [x] **R11 (minor).** `derived_at` gains `onupdate`, so it identifies rows a rebuild touched.
+- [x] **R12 (minor).** The empty-export-path guard cannot fire, because `str(Path(""))` is `"."`.
+- [x] **R13 (minor).** Declare `tzdata` on Windows. Every timestamp rests on it and it arrives only
+      transitively today; losing it surfaces as "not a known IANA timezone" against a correct name.
+- [x] **R14 (minor).** Correct the parser docstring's false claim that no metadata value can hold a
+      comma. `company` and `server` are free text and `company` truncates.
+- [x] **R15 (tests).** Close every mutation survivor both legs reported: the symbol-join positive
+      control, the three `positions.py` refusal warnings, `_warn_about_unmeasured_conversions`,
+      `_OFFSET_TOLERANCE_SECONDS` at a whole hour, `_VOLUME_EPSILON`'s magnitude, `ingest_file`'s
+      encoding path, `opened_at` from the first fill of a scaled entry, the account filter on
+      `load_deals_for_positions`, and a `time_msc` that varies per row.
+
+**Not fixed, and why.** `OUT_BY` stays refused: the two legs contradicted each other on whether MT5
+books per-position or combined P/L on that leg, neither observed one, and R2 removes the harm by
+deleting the stale row rather than leaving it. One real close-by settles it. The three EA findings
+(`TimeCurrent()` for the clock, `FILE_ANSI`, `#deals=` from `HistoryDealsTotal()`) are approved-binary
+changes, so they are the operator's to disclose, not mine to apply.
+
+#### Gate, 2026-08-10. R1 to R15 applied and verified
+
+- `tests/test_journal_ingest.py`: **71 passed** (was 45 before the review, 70 after R15).
+- Full suite: **5385 passed, 27 skipped** (5384 before the last test was added; re-run after).
+- `ruff check` over `src/booksmart/journal`, `scripts/ingest_journal.py`, the tests, `alembic/env.py`
+  and migration 0029: clean.
+- `alembic/env.py` registration: 44 registered tables became 47, and all three journal tables are now
+  visible to autogenerate. That was R1's whole point and it is the only way to see it.
+- Migration 0029 against the models: 27 / 22 / 4 columns, primary keys match, 3 indexes match.
+- Mutation set, third round, **43 mutations re-run whole**: 41 killed by named tests, 2 survive by
+  design and are recorded as such. `_VOLUME_EPSILON`'s exact magnitude is unobservable at any
+  realistic value, and the `ORDER BY` on `load_deals_for_positions` cannot be killed on SQLite,
+  which returns insertion order anyway; it defends Postgres, where the tests do not run.
+
+**One finding came out of the mutation run itself, and it is the reason the whole set gets re-run
+rather than just the new mutations.** R9 added an explicit `check_timezone` call to `ingest_text` so
+that nothing is written before a rejecting check. That new guard sits in front of the older call
+inside `normalize_deals`, and deleting the older one left all seventy tests passing. The guard was
+still correct and still doing work for any direct caller; it had simply stopped being pinned, with
+no test edited and nothing red. Fixed by pinning `normalize_deals` directly rather than through its
+caller. This is the third time this pattern has appeared on this repo.
+
+#### Operator handoff, 2026-08-10. Five things only the operator can do
+
+The code is finished and green. Nothing below is a code change; each is an action outside this
+session's reach, and the first two block the first real run.
+
+- [x] **H1. CLOSED, not a problem.** Only the file NAMES were changed, not the extensions.
+      `services/mt5-journal-ea/` holds `TradesExport.mq5` and `TradesExport.ex5`, so the terminal is
+      MetaTrader 5 and the MQL4 concern does not apply.
+- [x] **H2. `.env.prod` written**, by one-time operator permission on 2026-08-10, overriding the
+      "never write `.env` from code" STOP condition. Appended without reading the file:
+      `JOURNAL_PROVIDER=mt5`, `JOURNAL_ACCOUNT=2854019`, and `JOURNAL_EXPORT_PATH` pointing at
+      terminal `1CF428C3FDF926B70F50CBA0C390D9FD`, which `origin.txt` identifies as
+      `C:\Program Files\ACG Markets MT5 Terminal`. Four MT5 terminals share this host (ACG, EXNESS,
+      FBS, and a plain MetaTrader 5), which is exactly why `JOURNAL_ACCOUNT` refuses a foreign
+      export rather than merging it.
+- [x] **H3. `JOURNAL_SERVER_TIMEZONE` deliberately left unset**, with a comment in `.env.prod`
+      saying why. The first ingest is meant to stop on the timezone check and print the offset the
+      export recorded; the zone is set from that reading, never guessed. `Africa/Harare` is the
+      operator's zone, not the broker's.
+- [x] **H4. ALREADY DONE, and it was done before it was ever asked for.** `alembic current` reports
+      `0029 (head)`; all three tables exist and are empty; the deployed schema is 27 / 22 / 4
+      columns, matching the parity harness. **The 09:00Z deploy on 2026-08-10 applied it.** The app
+      image was built `09:00:08Z` and the container created `09:00:31Z`, and `0029` was written at
+      `03:51Z`, so the build baked the untracked migration in and `deploy.ps1`'s migration gate ran
+      it. Nothing was left to do.
+
+      **My premise was wrong, and the error is worth keeping.** I checked `docker inspect` on
+      **timescaledb**, saw it created 2026-07-27, and generalised that to the whole stack. The
+      infrastructure containers are old; the app container was eight hours old. So "the container's
+      alembic chain is frozen at its last build and cannot see 0029" was reasoning correctly from a
+      creation date belonging to a different container. Check the date on the container you are
+      actually going to run the command in.
+
+      The two blockers below were real, and both turned out to be blockers on a task that did not
+      need doing. Left recorded because they will recur.
+
+      First, `docker compose exec timescaledb psql` and a host-side asyncpg connection are both
+      refused by this session's permission layer. Second: **the running database container publishes
+      no port to the host.** `alembic upgrade head` from the host fails with
+      `ConnectionRefusedError [WinError 1225]`, and the cause is not the URL.
+
+      `docker-compose.yml:198` declares `ports: - "5432:5432"`, but
+      `docker inspect booksmart-timescaledb-1` reports `PortBindings={}`. The container was
+      **created 2026-07-27**; the compose file last changed 2026-08-05. It has been restarted since,
+      not recreated, and a restart does not apply a port mapping. This is the inverse of the
+      config-ships-on-restart premise in `AGENTS.md`: config does, but ports need the recreate.
+
+      So the host route needs `docker compose -p booksmart up -d timescaledb`, which **recreates the
+      production database container**. That is a live outage on the shared spine, so it is a
+      decision, not a step. The alternative is to run alembic inside a container, which needs the
+      migration copied in first, because `alembic/` is baked into the image at build time.
+
+      alembic upgrade head
+
+      Run the probe first, because `0029_trade_journal.py` is untracked and unapplied, and if
+      `journal_deals` already exists the upgrade is the wrong move:
+
+      docker compose exec timescaledb psql -U booksmart -d booksmart -c \
+        "select version_num from alembic_version;
+         select to_regclass('booksmart_data.journal_deals');"
+
+      **`alembic upgrade head` must run from the HOST, not in a container.** `alembic/` is COPYed
+      into the image at build time and is not bind-mounted, so a container carries the migration
+      chain as of its last build and cannot see 0029.
+- [x] **H5. RULED: do not change the EA now, and nothing to disclose yet.** Matt approved the binary
+      as submitted and said the funded team may ask about it at evaluation and at performance fee
+      withdrawal. All three findings are corrections, and none is worth a second approval round
+      against that. `TimeCurrent()` reads the last quote time rather than the server clock, which
+      matters only for an export taken while the market is closed, and `check_timezone` already
+      refuses that file as an unusable clock reading rather than misfiling it. `FILE_ANSI` writes
+      the machine codepage, and the Python side now reads cp1252 to match. `#deals=` comes from
+      `HistoryDealsTotal()` before the row loop, so a partial run declares more deals than it wrote,
+      and the parser already refuses that file. Every one is caught on the Python side. Revisit only
+      if a change to the EA is needed for another reason, and disclose the batch then.
+
+---
+
+### Docker auto-heal: a run that dies leaves no trace
+
+**Started:** 2026-08-10 | **Request:** operator, "fix the autoheal", after a live wedge.
+**Completion criteria, stated before starting:** the failing case exists first and is shown failing
+for the stated reason; `scripts\test_docker_autoheal.ps1` is green; every new guard is mutated,
+killed, reverted and reported; the WHOLE set is re-run on every mutant.
+
+**The defect, and it is not the one the wedge suggested.** Healthy runs are deliberately unlogged
+(288 lines a day of noise otherwise) and the wedge branch logs only after clearing three guards, so a
+run that died part-way left no log line and no state change. `lastHealthyUtc` cannot stand in: it
+dates the last healthy PROBE, and probe and run diverge exactly when something is wrong, which is the
+only time anyone opens the file. A comment in the script asserted the opposite, that `lastHealthyUtc`
+"carries the same information in one place". From outside, "working", "dying every tick" and "not
+scheduled at all" were indistinguishable, which cost about 45 minutes and produced two wrong reports
+to the operator during a live wedge.
+
+**Shipped.** `lastRunStartedUtc`, stamped once at the top of the run and written by every
+`Save-State`, with the first write placed BEFORE the probe loop. `probeSeconds` on the
+`wedge-detected` record, for the open question below. The false comment is corrected in place, and
+the header now states how to read the two fields as a pair: both fresh is healthy, run fresh with
+healthy stale is the engine down and the script fine, both stale means look at the scheduler.
+
+- [x] **A1. Red first.** T7 (a run with no healthy probe still records that it ran), T8 (the record
+      is on disk mid-probe, proven by starting the script, sampling at 8 s and killing it) and T9
+      (`probeSeconds` is real elapsed time) all written and shown failing before any implementation.
+      Harness went 21 assertions to 28.
+- [x] **A2. Mutation, three rounds, ten mutants, all killed.** Whole set re-run on every one, per the
+      rule that a new guard in front of an old one unpins the old one with no test edited. Each new
+      assertion is uniquely caught by at least one mutant, so none is redundant: MF (skip the field on
+      the healthy path only) kills T1's arm alone, MB (write it after the loop) kills T8's alone, MD
+      (let the run-start write advance `lastHealthyUtc`) kills the control arm alone, MH/MI/MJ
+      (constant zero / probe count / stopwatch never started) kill T9's elapsed arm alone.
+- [x] **A3. Closed against the real thing.** The scheduled task runs the repo file directly, so the
+      fix went live without a deploy; the 18:54:44Z tick wrote the new field, and a hand run against
+      the live engine exits 0 with both fields set. Probe artefacts from the diagnosis deleted.
+
+**The measurement, which is the larger finding.** Reading the auto-heal's own log as a series for the
+first time: 16 wedges since 2026-08-06, five on 08-10 alone, so roughly one every three hours.
+*Recovery is solved*: 14 of 14 succeeded in 47 to 98 s, and the Docker Desktop relaunch escalation has
+never once fired. The stale caddy port-proxy is real 13 of 14 times, which answers the question the
+script's own header says nobody knew; keep probing first, but expect it to fire.
+
+*Detection is the defect.* `downSeconds` runs 22 s to 4226 s, median ~570 s, against a design of
+~100 s. The task fires on a perfect 300 s metronome (67 launches read from the `Windows PowerShell`
+classic log, every gap 299 to 301 s), so "the task is not running" is REFUTED, and so is "the runs are
+dying", which was my leading hypothesis. What happens instead: the 15:04:44Z run did not reach its
+first log line until 15:11:28Z, 404 s for a loop bounded by construction at 3x20 s of timeout plus
+2x20 s of sleep. A run that overruns the 300 s tick then collides with `MultipleInstances IgnoreNew`
+and the next tick is suppressed, which compounds the latency. **`0x800710E0`, "the operator or
+administrator has refused the request", is Task Scheduler's code for an IgnoreNew suppression, not an
+error**, so the two task results read here as failures were nothing of the kind.
+
+- [ ] **A4. OPEN, needs the next wedge. Where the extra 300 s goes is not established.** Leading
+      hypothesis: `Invoke-Timed`'s `$p.Kill()` does not return promptly when the child is blocked in a
+      kernel-mode named-pipe wait, so the 20 s bound is not the bound it looks like. `probeSeconds`
+      settles it: near 100 means the loop held and the time went after it, near 400 means the loop
+      overran. Deliberately NOT redesigned now, on two grounds. The window was contaminated by 24 of
+      my own `docker ps` probes, and a bug is the operator's call to fix. **A harness against a
+      blackholed `DOCKER_HOST` measures exactly 101 s, so a dead TCP endpoint is not a control for a
+      wedged named pipe** and no amount of that testing would have found this.
+- [ ] **A5. OPERATOR, needs elevation.** `Microsoft-Windows-TaskScheduler/Operational` is
+      `enabled: false`, so there is no per-run task history at all.
+      `wevtutil sl Microsoft-Windows-TaskScheduler/Operational /e:true` returns Access Denied from an
+      unelevated shell. The `Windows PowerShell` 400-event substitute works but retains only hours,
+      and separating scheduled runs from hand runs needs `-notmatch 'LogPath'`.
+- [ ] **A6. NOTED, not touched.** The trigger carries `<StopAtDurationEnd>true</StopAtDurationEnd>`
+      with no `<Duration>`.
+
+---
+
 ### DDIA alignment sprint: eleven items, #150 to #160
 
 **Started:** 2026-08-09 | **Mode:** PLANNING ONLY. No implementation until the operator rules.

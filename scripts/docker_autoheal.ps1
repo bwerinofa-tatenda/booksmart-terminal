@@ -55,6 +55,15 @@ param(
 # `lastHealthyUtc` in the state file dates the last good probe, so `downSeconds` on
 # a wedge-detected record is a real outage duration, not a guess.
 #
+# `lastRunStartedUtc` answers a different question and the two are not
+# interchangeable: it dates the last time this script STARTED, written before any
+# probing, so a run that dies mid-flight still leaves a trace. Read them as a pair:
+#   both fresh                      - healthy, working as designed
+#   run fresh, healthy stale        - the engine is down and the script is fine
+#   both stale                      - the TASK is not running; look at the scheduler
+# Without the first field the last two are indistinguishable, and on 2026-08-10 that
+# cost about 45 minutes and two wrong conclusions during a live wedge.
+#
 # Plain PowerShell 5.1, matching scripts\pg_backup.ps1: no `$ErrorActionPreference
 # = 'Stop'` (a native command's stderr would throw NativeCommandError even on a
 # clean exit); every external call is checked explicitly instead. Child processes
@@ -91,6 +100,11 @@ foreach ($d in @((Split-Path -Parent $LogPath), (Split-Path -Parent $StatePath))
 
 $CADDY = "booksmart-caddy-1"
 $HEALTH_URL = "https://localhost/"
+
+# Stamped once, at the top, and written by every Save-State. Deliberately the time
+# the run BEGAN rather than the time the file was written: the failure this records
+# is a run that never reaches its end.
+$RunStartedUtc = [datetime]::UtcNow
 
 function Get-UtcStamp { return (Get-Date).ToUniversalTime().ToString("o") }
 
@@ -182,26 +196,39 @@ if (Test-Path -LiteralPath $StatePath) {
 function Save-State {
     param([Nullable[datetime]]$Healthy, [Nullable[datetime]]$Recovery, [int]$Count)
     $o = [ordered]@{
-        lastHealthyUtc  = $(if ($Healthy) { $Healthy.ToString("o") } else { $null })
-        lastRecoveryUtc = $(if ($Recovery) { $Recovery.ToString("o") } else { $null })
-        recoveryCount   = $Count
+        lastRunStartedUtc = $RunStartedUtc.ToString("o")
+        lastHealthyUtc    = $(if ($Healthy) { $Healthy.ToString("o") } else { $null })
+        lastRecoveryUtc   = $(if ($Recovery) { $Recovery.ToString("o") } else { $null })
+        recoveryCount     = $Count
     }
     Set-Content -LiteralPath $StatePath -Value ($o | ConvertTo-Json) -Encoding utf8
 }
 
+# Before the first probe, not after the last one. Every exit below this line is
+# already recorded somewhere - a log record, or lastHealthyUtc - and the case none
+# of them cover is the run that never reaches an exit at all. Writing it here also
+# clears a state file that failed to parse above.
+Save-State -Healthy $lastHealthy -Recovery $lastRecovery -Count $recoveryCount
+
 # -- probe --------------------------------------------------------------------
 $seen = @()
+$probeSw = [System.Diagnostics.Stopwatch]::StartNew()
 for ($i = 1; $i -le $Probes; $i++) {
     $st = Get-EngineState
     $seen += $st
     if ($st -eq 'ok') { break }
     if ($i -lt $Probes) { Start-Sleep -Seconds $ProbeIntervalSec }
 }
+$probeSw.Stop()
 
 if ($seen -contains 'ok') {
     # Healthy runs are deliberately NOT logged - at a 5-minute cadence that is 288
-    # lines a day of noise that would bury the wedge records. The state file's
-    # lastHealthyUtc carries the same information in one place.
+    # lines a day of noise that would bury the wedge records. The state file carries
+    # a healthy run instead, in two fields that say different things: lastHealthyUtc
+    # advances only here, lastRunStartedUtc advanced before the probing began. An
+    # earlier version of this comment claimed lastHealthyUtc alone "carries the same
+    # information", which is what made a dying run indistinguishable from a healthy
+    # one, because it is the last good PROBE and not the last run.
     Save-State -Healthy ([datetime]::UtcNow) -Recovery $lastRecovery -Count $recoveryCount
     exit 0
 }
@@ -220,7 +247,14 @@ if ($lastRecovery -and ([datetime]::UtcNow - $lastRecovery).TotalMinutes -lt $Co
     exit 2
 }
 
-Write-Event 'wedge-detected' @{ probes = ($seen -join ','); downSeconds = $downSeconds; dryRun = [bool]$DryRun }
+# probeSeconds is here to settle an open question, not for completeness. By design
+# the loop costs $Probes * 20 s of timeout plus ($Probes - 1) * $ProbeIntervalSec of
+# sleep, so ~100 s at the defaults, and a harness against a blackholed engine
+# measured exactly that. Against a REAL wedge on 2026-08-10 the run took 404 s from
+# the scheduler launching it to this line, and the log records nothing that says
+# whether the loop overran its own bounds or the time went somewhere after it. The
+# wedge recurs every few hours, so one number on this record settles it.
+Write-Event 'wedge-detected' @{ probes = ($seen -join ','); probeSeconds = [int]$probeSw.Elapsed.TotalSeconds; downSeconds = $downSeconds; dryRun = [bool]$DryRun }
 
 if ($DryRun) {
     Write-Event 'dry-run' @{ wouldDo = "wsl --shutdown; wait for engine; escalate to launching Docker Desktop; HTTP check; restart $CADDY only if it fails" }
