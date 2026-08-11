@@ -295,3 +295,42 @@ cost? That turned out to be answerable and small - `_handle_bridge_restart` in `
 resubscribes automatically on an `uptime_seconds` drop in `rithmic.status`, so the darkness window
 is roughly 5 to 12 seconds and self-healing. The correction did not block the deploy; it replaced a
 guess about safety with a measured bound on the damage. That is the whole value of it.
+
+---
+
+## 2026-08-11. Residue at the end of a task is scope laundering, not thoroughness
+
+**Trigger:** the operator named a standing pattern rather than one incident: "whenever you finish a
+task there is always residue from that task: one other thing, something else I should know, things
+still open, incomplete tasks, tasks that require a whole other workflow to complete." Their read is
+that work which is never 100% complete is work whose quality is lower than it looks, and that each
+leftover costs a round trip the task did not need.
+
+**Why it happens.** I split the task at the point where it stops being easy, ship the near half, and
+re-label the far half as out of scope. The scope boundary ends up drawn where my effort ran out
+rather than where the request ended, and the re-labelling makes that look like a judgement instead of
+a decline. It is made worse by this repo's real handoff rules. No autonomous bug fixes, the STOP
+conditions and the blocked probes all require me to hand something back, so a closing caveats section
+feels correct; I then generalise it into a habit and put mandatory handoffs and optional deferrals in
+the same paragraph, where they read identically.
+
+**Rule.** Before reporting anything as done, sort every item I am about to write into one of three
+bins, and only two of them may appear in the message:
+
+1. **I could have done it** - in scope, nothing forbids it, I just did not. Do it. It never reaches
+   the message. This bin is empty by construction.
+2. **A rule forbids me acting alone** - bug found, STOP condition, blocked probe, `.env` write. It
+   survives, in the body, as the second half of the deliverable: **finished but unapplied**. Root
+   cause, the exact change, the test that pins it, so the operator's decision is one word.
+3. **Outside the request** - one line only if it changes what they do next, otherwise
+   `docs/work-inventory.md`.
+
+**How to apply.** State the completion criteria and the verification command at the START of the
+task, so the close is a binary check against a list I already committed to; a narrative close always
+grows a tail. If the real scope turns out larger than I can finish, say so at the moment I find it,
+while it can still change the plan. Run `trace-to-request` as a work list for me, not as a findings
+list for the operator.
+
+**What this does not license.** Zero open items would be achievable by silently patching bugs, which
+is a worse failure than the residue. Bin 2 stays. So does the surface-queued-items rule: a real
+deferral is still stated in the message in the same turn, never only in a doc.

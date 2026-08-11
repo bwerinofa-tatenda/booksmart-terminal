@@ -11,6 +11,7 @@ These apply to every session, not just one. They override any default that confl
 - **No autonomous bug fixes.** When a bug is found, do not silently patch it. Surface it: show the logs / errors / failing tests, explain *why* it happens (root cause), and let the operator decide the fix. This holds even when the fix looks trivial.
 - **Plan first.** Enter plan mode for any non-trivial task (3+ steps or architectural decisions). Write a spec to `tasks/todo.md` before implementation. If something goes sideways mid-task, STOP and re-plan. Do not push through.
 - **Verify before done.** Never mark a task complete without proving it works. Run `python -m pytest tests -q` and `python -m ruff check src scripts tests`. Show the output. Ask: "Would a staff engineer approve this?"
+- **Finish it, don't hand it back.** A task is not done while it carries residue: a trailing "one other thing", an open item, or work re-labelled out of scope once it got expensive. Before reporting done, sort everything you are about to write into three bins. **(1) You could have done it** (in scope, nothing forbids it, you just didn't): go and do it; it never reaches the message, and this bin is empty by construction. **(2) A rule here forbids acting alone** (a bug, a STOP condition, a blocked probe, an `.env` write): it survives, in the body of the report, as the second half of the deliverable and *finished but unapplied* - root cause, the exact change, the test that pins it - so the operator's decision is one word rather than a new sprint. **(3) Outside the request**: one line only if it changes what the operator does next, otherwise `docs/work-inventory.md`. State the completion criteria and the verification command *before* starting, so the close is a binary check against a committed list; a narrative close always grows a tail. This does not loosen the first rule above - bin 2 exists so that rule keeps firing.
 - **Minimal blast radius.** Each change touches only what's necessary. Find root causes. Senior-developer standards. Simplicity and the stopgap rule now live in **Design principles** below, stated precisely.
 - **Subagents for breadth.** Offload research, exploration, and parallel analysis to subagents to keep the main context clean.
 - **Self-improvement log.** After any correction from the operator, record the pattern as a concrete rule in `tasks/lessons.md`. Review `tasks/lessons.md` at session start.
@@ -18,7 +19,7 @@ These apply to every session, not just one. They override any default that confl
 
 ### Skills that bind
 
-Four procedures are written down as skills rather than left as habits, because each exists to stop a
+Three procedures are written down as skills rather than left as habits, because each exists to stop a
 mistake this project has actually made more than once. They live in `~/.claude/skills/` and apply to
 every project - the procedure is not BookSmart-specific. The facts each one needs *here* are below it.
 
@@ -32,37 +33,25 @@ every project - the procedure is not BookSmart-specific. The facts each one need
 - **`trace-to-request`** - binds before declaring a body of work done. The second review axis:
   what is missing, what nobody asked for, what implements a different reading of the request. It is
   deliberately **not** the defect review - run it separately so neither axis masks the other.
-- **`write-ste`** binds before you write or revise a plan, a procedure, a checklist, a manual
-  chapter, a findings or review document, a commit message body, or a technical reply. It carries
-  ASD-STE100 Simplified Technical English: the 53 rules, the approved-word index, the replacement
-  index, and the house technical vocabulary with the one-name-per-thing rulings. Adopted 2026-08-07,
-  **amended 2026-08-08 into two registers.** Procedural writing keeps every rule hard at 20 words.
-  Descriptive writing loses the counters and the grammar whitelists, and the test becomes whether
-  the sentence sounds natural and lands in one pass.
 
-**What `write-ste` needs to know here.** Trader-facing chapters are descriptive, because they argue,
-so they carry no sentence limit at all. The no-code-references rule in the manual writing contract is
-stricter than STE and outranks it. The manual's four evidence labels (*measured*, *convention*,
-*mechanism*, *not measured and it matters*) are fixed vocabulary and STE does not touch them. Never
-shorten a sentence by dropping a hedge that reports real uncertainty.
+**There is no writing skill any more.** ASD-STE100 and the `write-ste` skill were retired by
+operator ruling on 2026-08-09, one day after the two-register amendment, because the prose the
+standard produced reads as odd and its punctuation bans made the grammar shaky. The skill, its rule
+set, its dictionaries and `ste_check.py` are deleted. No chapter, plan or reply is measured against
+it, and no document gets swept for it. Write ordinary careful technical English for a reader whose
+English is a third language. Two punctuation rules survive and they are in the global instructions:
+no em dash ever, and semicolons are allowed again.
 
-**The twelve existing chapters are not a work list, and the amendment has nearly caught up with
-them.** Under the old standard `ste_check.py` screened them at 1309 items and the operator declined
-the sweep on 2026-08-07 after reading a measured sample. Under the amended standard the same twelve
-screen at **23 violations and 108 advisories**, because the lift removed 381 tense reports and 461
-passive reports. The prose still stands as written. Do not open a chapter to make it compliant. A
-chapter that you revise for another reason becomes compliant then, and that is the only route. The
-sample and its numbers are in `docs/trader-manual/ste-tense-sample-2026-08-07.md`.
+**What the manual writing contract still requires**, independent of any standard, and stated in
+`docs/trader-manual/PLAN-v2-restructure.md` and `docs/risk-manual/PLAN-v2.md`: never refer to
+anything findable only in the code, keep the four evidence labels (*measured*, *convention*,
+*mechanism*, *not measured and it matters*) as fixed vocabulary, and never shorten a sentence by
+dropping a hedge that reports real uncertainty.
 
-**The 23 that survive are 17 semicolons and 6 opaque phrasal verbs.** Punctuation binds everywhere
-and the exemption never covered it, so those semicolons are genuinely outstanding work. They sit
-inside chapters nobody may open for compliance reasons. Raise them, do not sweep them.
-
-**The manual front page takes the same exemption.** Operator ruling, 2026-08-07.
-`docs/trader-manual/README.md` is reader-facing prose in the chapters' voice, so the sentence work
-stops there too. Its punctuation is already swept and stays swept: no dashes, no semicolons. The
-exemption covers only the sentence-level rules, which are length, voice, tense and paragraph size.
-Nothing else under `docs/trader-manual/` is exempt. The working documents are open work.
+**Nothing already written is a work list.** The trader-manual chapters, its front page and every
+risk-manual v2 chapter all stand exactly as written, including the ones written the same week under
+the standard. The retirement is forward-only. Do not open a chapter to bring it into line with
+anything.
 
 **Premise traps on this repo** - `diagnose` Phase 2 sends you here:
 
@@ -153,6 +142,12 @@ two differ, this file wins. The STOP conditions outrank both.
 **DB schema limitation to leave alone.** `HedgingPressureModel` uses `symbol` instead of `instrument` (`core/models.py:204`). Known and intentionally unfixed. Do not touch it in unrelated work. The two claims that used to sit here, that `market_briefs` has no `instrument` column and that `system_metrics` is not product-keyed, were both fixed by migration 0020: `market_briefs` and `brief_failures` gained the column, and `system_metrics` gained it plus a primary key of `(time, component, metric_name, instrument)`.
 
 **Silent env var:** `RITHMIC_ROOT_SYMBOL` is read by `ActiveInstrumentProvider.from_env()` but is absent from `.env.example`. Do not assume `.env.example` is exhaustive. Grep before you add a new env var.
+
+**The knowledge graph describes THIS repo as of 2026-08-11, and its string coverage is partial, so a zero from it proves nothing.** `graphify-out/` was rebuilt from scratch that day (23,008 nodes, 48,147 edges, 1,194 communities) because the whole directory had been inherited wholesale from the sibling repo `Projects/booksmart`: 1,932 of 3,359 AST cache entries and the entire manifest were keyed to sibling absolute paths, which made every `--update` here a full re-read and produced a 593-entry deleted-files list that was pure poison. The manifest now holds 1,434 entries all under this repo, and no node carries a sibling or absolute path. `graphify update .` keeps the AST layer current (free).
+
+Coverage, re-measured on the rebuilt graph as occurrences in `graph.json` against files containing the term on disk: `trader_expert` 1,393/69, `VALUE_REJECT` 8/45, `rithmic.trade` 7/26, `RITHMIC_ROOT_SYMBOL` 4/14, `AI_SPECIALIST_ENABLED` 2/26, `TELEGRAM_VPIN_THREAD_ID` 2/9, `EXECUTION ORDER` 1/5, `DECISION LOG` **0/4**. The three env vars that scored 0 on the old graph are now present and a different string has become the false zero, so **which strings fail is not stable across rebuilds** and no rule for it is visible from outside the tool. Do not build one. Documents are indexed but their bodies are not reliably carried: `AGENTS.md` scores 113 as a node and 0 for four of five distinctive lines of its own prose. **Use the graph for what reaches what; confirm every negative with grep before concluding a thing is missing.**
+
+**The semantic layer is scoped on purpose, so some absences are by design.** It covers `config/`, `skills/`, the specs, and the manual claims registers and plans. It deliberately excludes the log-like documents (`work-inventory.md`, `tasks/`, `lessons.md`, bug registers, decision logs, sweeps, session logs, resume state) and the manual prose chapters, on the rule *extract what the graph can connect, skip what is a record or a dump*. Those files not being in the graph is the intended result, not a gap to fix. Doc and image re-extraction is the LLM path (`/graphify --update`) and costs real budget: the 168-file scoped run on 2026-08-11 cost about 769K subagent tokens. `graphify update .` never touches it, and the semantic cache is now warm, so an unchanged file is never re-extracted.
 
 **WebSocket frontend is dormant, not deleted.** `client/` (React + Vite, `:5173`) and `src/booksmart/websocket/` are preserved as a planned reactivation surface. `python -m booksmart` will not start `WebSocketServer`. If you touch frontend code, you work against a server that does not run, unless you start it manually.
 
