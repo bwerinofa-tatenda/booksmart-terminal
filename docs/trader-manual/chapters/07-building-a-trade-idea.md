@@ -64,7 +64,7 @@ the test: **if positioning came back and told you the opposite side was the crow
 context sentence still be true?** If it would, you wrote a state. If it would suddenly look wrong,
 you wrote a forecast and dressed it as a state.
 
-**When the state is a range, hand over early.** chapter 2.5 explains that a range is where a large
+**When the state is a range, hand over early.** chapter 2.6 explains that a range is where a large
 position is being built, and that the useful question inside one is not which way it will break but
 **who is building**. Context cannot answer that question. So in a range its job finishes sooner than
 usual: mark the edges, mark the middle, note how long this has gone on, and stop. Everything after

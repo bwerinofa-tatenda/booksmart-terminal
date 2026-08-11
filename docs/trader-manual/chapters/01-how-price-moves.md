@@ -87,8 +87,14 @@ Price falls to find buyers. It keeps falling until it reaches a level where enou
 cheap, and they start buying. That buying stops the fall.
 
 Between those two points, business gets done. That middle area, where the most contracts changed
-hands, is what traders mean by **value**. It is not a fair price in any moral sense. It is simply
+hands, is what traders mean by *value*. It is not a fair price in any moral sense. It is simply
 where the largest number of buyers and sellers were willing to do business.
+
+Value is an area rather than a price, and the area has a name. The *value area* is the band holding
+the bulk of a period's business, and the single price inside it where the most changed hands is the
+*point of control*. Chapter 2.4 shows how both are drawn, what each is worth, and how much of the
+drawing is a choice rather than a measurement. The words are enough here, because the rest of this
+chapter uses them.
 
 The two ends of the day's move are the opposite: they are the prices that were rejected. Price went
 there, found almost nobody willing to trade, and came back.
@@ -214,19 +220,19 @@ period produces a larger move. **Effort and result**, which says to compare how 
 against how far price got, and to pay attention when the two do not match.
 
 You will meet the first throughout this manual, because it is what 1.1 through 1.4 describe in plainer
-words. The second is in chapter 2.5, on what a range is actually doing. The third opens chapter 6, because
+words. The second is in chapter 2.6, on what a range is actually doing. The third opens chapter 6, because
 it turns out that three separate markers people learn one at a time are all the same question.
 
 **Two places this manual departs from that tradition, on purpose.**
 
 The old accounts explain moves by imagining a single large operator who accumulates quietly and then
-marks price up. That story survives in this manual, and you will meet it in chapter 2.5, because it is
+marks price up. That story survives in this manual, and you will meet it in chapter 2.6, because it is
 still the clearest way to explain why a long quiet range often ends in a large move. What this manual
 does not do is let the story stand where a measurement is available. Contracts traded, positions held
 overnight, orders resting, the size of individual trades: these can be seen, and where they can be
 seen they decide. **The difference is not that we refuse the story. It is that the story is never the
 evidence.** An imagined operator can be blamed for anything, which is exactly what makes him
-comfortable to reason with and useless to test. Wherever chapter 2.5 or any other chapter tells you what
+comfortable to reason with and useless to test. Wherever chapter 2.6 or any other chapter tells you what
 a large participant is doing, read it as one available explanation, and check whether the chapter also
 gives you a number.
 

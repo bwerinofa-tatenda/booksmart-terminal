@@ -378,7 +378,7 @@ holding a losing position they entered on a signal that has failed. Their exits 
 opposite direction, which triggers more exits.
 
 In the language of the question at the top of this chapter, this is effort spent and then the result
-taken back. chapter 2.5 describes the same event from inside a range, where it is the main thing a range
+taken back. chapter 2.6 describes the same event from inside a range, where it is the main thing a range
 gives you.
 
 **In balance.** This is the range being confirmed, and it is the best entry balance offers. The stop
@@ -404,11 +404,15 @@ the opposite of a single failure.
 
 ## 6.10 Acceptance and rejection outside value
 
-**What it is.** Price moves outside the area where business has been done. The market then decides
-whether to trade there or not.
+**What it is.** Price moves outside the value area, the band chapter 2.4 defines and shows you how to
+draw. The market then decides whether to trade out there or not.
 
 **Rejection** means price went outside, few contracts traded, and it came back. **Acceptance** means
 price went outside and business continued at the new level.
+
+**These are the same two outcomes chapter 2.4 called an excursion and a migration**, named from the
+market's decision rather than from what price did. A rejection is an excursion refused; an acceptance
+is a migration beginning. Both pairs of words are in common use, so you will meet each of them.
 
 This is the single decision that separates a range trade from a trend trade, and chapter 1 warned that
 both look identical at the start.
@@ -424,12 +428,18 @@ acceptance while it is happening. If you make this call quickly, you will make i
 **When it means the opposite.** Around scheduled events and at session opens, when price routinely
 travels outside value and returns for reasons that have nothing to do with agreement about value.
 
+**And read the clock before you read the marker.** If the value area you are using was built from the
+session open, it has been widening all day, so the same excursion is a weaker event in the morning
+and a stronger one in the afternoon. chapter 2.4 sets out why and what to do about it. This marker is
+the one that artefact reaches first, because it is defined entirely by an edge that moves.
+
 ---
 
 ## 6.11 Fast areas
 
 **What it is.** A price band where very little business was done previously. Price moved through
-quickly last time and left almost no trading behind.
+quickly last time and left almost no trading behind. On a volume profile it shows as a thin section,
+and chapter 2.4 gives it its usual name, a *low volume node*.
 
 **What it means.** Price tends to travel through these areas quickly again, because there is nothing
 there. Nobody has positions to defend and few orders are resting.
@@ -622,6 +632,12 @@ any set of trading tools.
 **Convention among experienced traders, not measured here:** every marker's meaning in every state.
 All of 6.2 through 6.12 is working practice, well established and widely used, and untested on our
 data. Hold it as a way of organising what you see.
+
+**Mechanism, borrowed from chapter 2.4:** the warning in 6.10 that a session value area widens
+through the day, so the same excursion is a weaker event in the morning than in the afternoon. That
+follows from how the area is built rather than from anything the market does, which is why it is
+stated as certain while the marker it qualifies is not. How much it changes the marker has not been
+measured.
 
 **Also convention, and it is worth naming its age:** the question at the top of this chapter, about
 effort and result, and the two endings in 6.12. Both are around a hundred years old and both are among

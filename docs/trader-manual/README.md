@@ -122,7 +122,8 @@ whether any of it survives contact with a real account: the machine, and you.
 **Measured and not established**: tested, and the result does not support trading on it:
 
 - The value-area edge fade. GC 57.5%, ES 53.9%, NQ 51.7%, **every interval covers 50%**, and the
-  placement grid returned 1 survivor against 2.81 expected by chance.
+  placement grid returned 1 survivor against 2.81 expected by chance. Chapter 2.4 says what a value
+  area is, and how much of one is a choice about how you draw it.
 - The 10-minute delta thrust. 43.9 / 45.5 / 46.9%, **below 50 on all three.** Kept as a caution.
 - **The one encouraging result: outside regular hours, typical three-hour travel exceeds the stop
   that session requires (1.29R / 1.06R / 1.18R). Inside them it roughly matches it (0.98 / 0.93 /
@@ -174,7 +175,7 @@ whether any of it survives contact with a real account: the machine, and you.
 
 | | |
 |---|---|
-| [`claims-register.md`](claims-register.md) | **The gate.** 113 claims, each with evidence class, source and cost. Nothing enters a chapter without one |
+| [`claims-register.md`](claims-register.md) | **The gate.** 114 claims, each with evidence class, source and cost. Nothing enters a chapter without one |
 | [`findings/`](findings/) | The measurements, including the queries that produced them |
 | [`reviews/`](reviews/) | Adversarial reviews, run in fresh context by reviewers who did not write the chapters |
 | [`PLAN-v3.md`](PLAN-v3.md) | **The current design authority.** What the third draft changes, in nine phases, and what stays frozen |

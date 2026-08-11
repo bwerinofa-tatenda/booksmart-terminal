@@ -115,7 +115,147 @@ signal no matter how convincing it looks.
 
 ---
 
-## 2.4 Reading balance
+## 2.4 Where business was done
+
+2.1 asked you to notice whether business was spread out or concentrated. 2.5 and 2.12 will ask again
+and more sharply. None of them tells you how to see it, and on an ordinary price chart you cannot. A
+candle plots price against time and says nothing about how much traded at any level, so a price that
+took four hours and a hundred thousand contracts looks exactly like one that took four seconds and
+none.
+
+The tool that shows the difference is a *volume profile*, and it is the one piece of chart machinery
+this manual asks you to add.
+
+### What it is
+
+A volume profile takes a period, a session, a week, the last four hours, and counts the contracts
+traded at each price instead of in each minute. Drawn, it is a histogram lying on its side against
+the price axis. Long bars where a lot changed hands, short bars where little did. Every serious
+charting package will draw one, on all three products.
+
+It gives you four things worth naming, and you will meet the names everywhere.
+
+The *point of control* is the single price with the most volume in the period. It is the market's
+own answer to the question of where the fairest price was.
+
+The *value area* is the band around it holding the bulk of the period's business, conventionally
+about seventy percent of it. This is the area chapter 1.4 called value, now drawn. Its upper edge
+is the *value area high* and its lower edge the *value area low*. Almost everything written about
+volume profiles shortens these three to POC, VAH and VAL, and so does this manual from here on.
+
+A *high volume node* is a shelf, a band where volume built up over time because the two sides did a
+lot of business there and broadly agreed. A *low volume node* is the opposite, a thin band that
+price crossed without much trading, because at those prices almost nobody wanted to do business.
+
+### How much weight the drawing will carry
+
+Less than you would expect, and this is the honest part.
+
+"About seventy percent" hides a choice, and the choice is not settled. The band can be grown outward
+from the point of control until it holds seventy percent, which is the classic construction, or cut
+at fixed percentiles of the volume distribution, which is what our own research used. The volume
+itself can be counted at one price per bar, or spread across the whole range of each bar. Those are
+two choices crossed, so four reasonable value areas, and on the same 127 sessions their edges sit
+within half of a typical five minute move of each other. On a chart you could not tell them apart.
+
+*Measured on our own data.* That invisible difference moved one of our own results by 18 points and
+flipped its sign. A single trade rule, scored four ways on the same sessions, ran from plus 11.6
+points to minus 6.7. None of the four is a finding, because every interval covers zero, and the
+spread is the lesson rather than any of the numbers: **a figure computed off a value-area edge is
+partly a figure about how you drew the edge.**
+
+So use the profile to organise what you are looking at, and not to compute anything. It tells you
+where business was done. It does not give you a line accurate to the tick, and a method that treats
+the edge as exact is measuring your drawing rather than the market.
+
+### What each part is worth
+
+*Convention, and none of it measured here.*
+
+**A level's role comes from where price is now, not from the level.** A high volume node is not
+support. It is support when price is above it and resistance when price is below it, and nothing in
+the level itself tells you which. Any reading that assigns a role to a level without first asking
+where price currently sits is inventing information.
+
+**Low volume nodes are places to aim through, not places to lean on.** Price crossed a thin band
+quickly last time because nobody wanted to trade there, and it will usually cross it quickly again.
+That makes it a poor place to fade and a poor place to hide a stop, and a reasonable thing to expect
+price to travel through on the way to whatever sits on the far side. Do not put a target inside one.
+
+**The point of control pulls only in balance.** That price returns to the point of control is the
+most repeated claim in volume-profile writing, and it is the one that volume-profile doctrine itself
+flags as its most common failure. In balance it is reasonable, because the fairest price is where
+the rotation is centred. In a trend it is wrong in an expensive way. Business keeps building at new
+levels, so the point of control is a moving object, and in a strong trend it falls further behind
+price rather than catching up. Aiming at it means aiming at a level the market is leaving, and
+standing in front of the trend in order to do it.
+
+### What the profile shows in each of the three states
+
+In balance, the value area is narrow against the day's range, the point of control sits near the
+middle, and price rotates across it. This is the state where the edges are worth working, because
+the market has told you where it thinks normal ends.
+
+In imbalance, the profile stretches and thins. Volume spreads across a wide band with no clear
+shelf, because price is not staying anywhere long enough to build one. A profile with no obvious
+point of control is a reading in itself: it says the search has not finished.
+
+In transition, the profile shows the thing that is actually changing. Either a second shelf starts
+to build away from the first, or one bar grows tall while price makes no progress, which is the
+absorption chapter 1.3 described. Neither says what comes next. Both say the old area has stopped
+being the only one, and that is worth knowing before your other tools start disagreeing with each
+other.
+
+### The value area you are looking at is wider than it was an hour ago
+
+*Mechanism, and it is arithmetic rather than a fact about markets.* A value area built from the
+open counts every contract traded since, so it can only grow. At 10:00 it is built from an hour of
+business and it is narrow. By 15:00 it has swallowed most of the day's range.
+
+You carry the consequence all day, and it runs in both directions.
+
+**"Outside value" is a much stricter test in the afternoon than in the morning.** An early excursion
+is close to ordinary movement, because the bar it has to clear is low. A late one is rarer and means
+more. They are not the same event, and reading them as one is how a morning probe gets promoted into
+a signal.
+
+**"Inside value" gets cheaper as the day ages, so an afternoon balanced read is partly an artefact.**
+By late in the session nearly everything falls inside the band, whether or not the market has
+actually settled. Wherever a decision rests on the market being in balance, and the point-of-control
+rule above is one of those, be more suspicious of an afternoon yes than of a morning one.
+
+The way round it is a *developing* value area, one built from a rolling recent window rather than
+from the whole session, which does not widen because it forgets. Where your platform offers one,
+prefer it. Where it does not, the correction is the one above: read the clock before you read the
+edge.
+
+### Excursion and migration
+
+This is what the profile is finally for, and it is the same decision 2.6 will describe from inside a
+range.
+
+Price leaves the value area. Two different things can be starting.
+
+An *excursion* is price leaving, finding almost nobody to trade with out there, and rotating back.
+Value does not move. What you watched was a probe that got refused.
+
+A *migration* is price leaving, business continuing at the new level, and a fresh shelf beginning to
+build. Value follows price. What you watched was the market repricing.
+
+**At the moment price crosses the edge these are identical**, and no feature of the crossing
+separates them. What separates them arrives afterwards, and it is not price. It is whether a shelf
+forms out there. So watch the volume at the new prices rather than the distance travelled. It is the
+same test 2.5 applies to the end of balance, now with a tool behind it.
+
+*Not yet measured and it matters.* The part a trader actually leans on is a claim about timing:
+that the shelf becomes visible before price has moved far enough to stop out someone who faded the
+excursion. That timing is what makes the distinction usable rather than merely true, and nobody has
+measured it. Every procedure in this manual that separates being wrong from being stopped out rests
+on it, so it is written down here as the assumption it is.
+
+---
+
+## 2.5 Reading balance
 
 You are in balance when these things are true together.
 
@@ -138,7 +278,7 @@ often the best signal balance produces.
 
 ---
 
-## 2.5 A range is not nothing
+## 2.6 A range is not nothing
 
 Most traders find ranges frustrating. Price is going nowhere, no direction can be read, and the
 sensible thing seems to be to wait for it to end.
@@ -211,7 +351,7 @@ becomes the kind of confident storytelling that this manual exists to avoid.
 Price pushes beyond the edge of the range. Very little business is done out there. Then it comes
 straight back inside.
 
-This is the most useful thing a range gives you, and 2.4 already described it as a failed attempt.
+This is the most useful thing a range gives you, and 2.5 already described it as a failed attempt.
 What is worth adding is **why it works**, because the reason tells you when to believe it.
 
 Everyone who bought the break above the range is now holding a position that is wrong. Everyone who
@@ -240,7 +380,7 @@ words. You do need to know that a break which nobody trades at is usually not a 
 
 ---
 
-## 2.6 Reading a trend
+## 2.7 Reading a trend
 
 You are in a trend when progress is being made and the pullbacks are shallow.
 
@@ -262,7 +402,7 @@ traders rather than something we have measured, but it is a useful check against
 
 ---
 
-## 2.7 How balance breaks and how trends end
+## 2.8 How balance breaks and how trends end
 
 These are the two transitions, and both are where the largest moves live.
 
@@ -276,7 +416,7 @@ are buying at the worst price of the move so far, and you find out whether you w
 afterwards. Waiting for the return to the edge costs you the first part of the move and buys you the
 answer. If the pullback holds outside, the break was real and you are in at a better price with a
 smaller distance to your stop. If it does not hold, you did not take a false break, which is the thing
-2.5 just described from the other side.
+2.6 just described from the other side.
 
 **Be clear about what waiting actually buys, because it is not a free option.** It buys you the
 distinction between a break and an attempt, and it saves you the false ones. It does not pay you on
@@ -303,7 +443,7 @@ the other means the other side is now in control.
 
 ---
 
-## 2.8 Read the state at the timeframe you are trading
+## 2.9 Read the state at the timeframe you are trading
 
 This manual's rule is: describe at the timeframe where the thing happens, decide at the timeframe
 where your trade lives.
@@ -321,7 +461,7 @@ Look at the smaller timeframes to time your entry. Do not let them tell you what
 
 ---
 
-## 2.9 Four traps
+## 2.10 Four traps
 
 **Calling the state from one bar.** One large bar is not a trend and one quiet bar is not balance.
 State is a property of a sequence. If you have not seen at least a few pushes and pullbacks, you do
@@ -340,7 +480,7 @@ in transition it is normally the right one.
 
 ---
 
-## 2.10 What the state changes
+## 2.11 What the state changes
 
 This is the reason the chapter comes first. The same observation reverses meaning depending on the
 answer you reached above.
@@ -359,7 +499,7 @@ the question this chapter asks.
 
 ---
 
-## 2.11 A routine
+## 2.12 A routine
 
 Five minutes, before you look at any signal.
 
@@ -394,25 +534,47 @@ gold's spread between its widest and quietest hour is the largest of the three p
 table answers a session question. It does not answer an hourly one, and it must never be used to size
 a stop on its own. chapter 3.3 has the hourly figures and chapter 9.3 has what they do to a stop.
 
+**Measured on our own data, and it is a warning rather than a result:** the 18-point spread in 2.4.
+Four reasonable ways of drawing the same value area, on the same 127 sessions, moved one trade rule
+from plus 11.6 points to minus 6.7 and flipped its sign. Every one of the four covers zero,
+so none of them is a finding. What is established is the instability, and it is why 2.4 tells you to
+organise with the profile and never to compute with it.
+
+**Mechanism, and it is arithmetic:** the widening of a session value area through the day, and
+therefore that "outside value" is a stricter test at 15:00 than at 10:00 while "inside value" gets
+cheaper. This follows from how the area is built and needs no market behaviour to be true. What is
+*not* established is how much it changes any particular decision, which has not been measured.
+
 **Convention, not measured here:** the three-state model itself, the rules for identifying each
-state, how balance breaks, how trends end, and the counting of pushes in 2.6. These are long-standing
+state, how balance breaks, how trends end, the counting of pushes in 2.7, and the whole vocabulary
+in 2.4. The point of control, the value area and its two edges, the high and low volume nodes, the
+role a level takes from where price sits, the point of control pulling only in balance, and the
+definitions of excursion and migration are all long-standing practice rather than findings of ours.
+They are long-standing
 practice among futures traders. They organise what you see and they have been used successfully for a
 long time, but this manual has not tested them on our data and you should hold them as good working
 practice rather than as fact.
 
-**Convention, and older than most of it:** everything in 2.5. The idea that a range is where a large
+**Convention, and older than most of it:** everything in 2.6. The idea that a range is where a large
 position is built, that its stages can be read, that the size of the range says something about the
 size of the move that follows, and that a thin break which comes straight back is a trap. This is
 around a hundred years old and it is the most widely repeated account of ranges there is. It is also
 the one place in this manual where a story about an unseen participant is allowed to stand, which
-chapter 1.10 explains and 2.5 now qualifies with the three ordinary alternatives that look identical on a
+chapter 1.10 explains and 2.6 now qualifies with the three ordinary alternatives that look identical on a
 chart. **Widely
 repeated is not the same as tested.** Two parts of it could be measured and **neither has been.**
 Whether the length of a range predicts the size of the move that leaves it, and how a thin break that
 returns performs against a plain random entry. Both are written down as studies to run. Neither has
 been run, no result exists, and nothing here should be read as waiting on an answer that is nearly in.
-Use 2.5 to organise what you are looking at and to stop yourself trading in the middle of a range, not
+Use 2.6 to organise what you are looking at and to stop yourself trading in the middle of a range, not
 as a reason to size up.
+
+**Not yet measured and it matters:** the timing claim inside 2.4's excursion and migration, that the
+shelf which tells you which one you are in becomes visible before price has moved far enough to stop
+out a fader. The definition itself is safe, because it only names two things that can happen. The
+timing is the part you would act on and it has never been tested. Every scenario in chapter 8 names
+an invalidation that is not its stop, and chapter 10.2 argues that the stop belongs where the idea
+is wrong. Both rest on being able to see the idea fail before the price does.
 
 **Not yet measured and it should be:** whether the state read described here actually predicts
 anything. That is a real study and it has not been done. Until it is, treat this chapter as a way of

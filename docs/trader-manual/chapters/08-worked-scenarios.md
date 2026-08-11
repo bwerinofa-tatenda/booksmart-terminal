@@ -65,7 +65,7 @@ which you are in. Scenarios 1, 3 and 5 all turn on the same question: did busine
 on the other side?
 
 **But do not collapse them into one trade.** The shared question tells you which side to be on. It
-does not tell you whether to act, and it arrives late. chapter 2.5 gives the test that separates them in
+does not tell you whether to act, and it arrives late. chapter 2.6 gives the test that separates them in
 real time, and it is worth putting in your own words: **until you have seen a pullback hold outside,
 you have seen an attempt and not a break.** The cards differ in *when* you are allowed to act, which
 is why they are still separate. Scenario 2 in particular is entered at the edge before any break

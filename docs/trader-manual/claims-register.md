@@ -562,6 +562,8 @@ Two consequences, both material:
 
 Directly qualifies how C-021 is applied intraday, and nothing more.
 
+**Reached a chapter 2026-08-11.** The configuration fact stays out of the manual under the platform ruling, which says these two manuals point at the platform and never describe it. What entered `chapters/02 §2.4` is the consequence, and the consequence is arithmetic rather than configuration, so it holds on any platform: a value area built from the session open can only widen, so "outside value" is a stricter test at 15:00 than at 10:00 while "inside value" gets cheaper as the day ages. `chapters/06 §6.10` carries the same warning, because acceptance and rejection outside value is the marker the artefact reaches first.
+
 ### C-038
 **Claim:** The value-area edge fade (C-021) was measured under a fixed excursion definition, and no test exists of whether the edge survives when the value area is the widening session VA read late in the session.
 **Kind:** claim
@@ -614,6 +616,8 @@ Directly qualifies how C-021 is applied intraday, and nothing more.
 **Cost:** MED
 **Notes:** **Registered 2026-08-04. It had been driving chapter 1 unregistered**, which is exactly the failure the register exists to prevent. This is the manual's spine: chapter 5's whole vocabulary and Cards 1, 2, 6 and 12 are consequences of it. It is a *framework*, and a framework that generates a correct-looking story for any chart is not evidence. Nothing downstream of it may be printed as measured on its strength.
 
+**Carried in the manual at** `chapters/01 §1.4` and `§1.8`, and from 2026-08-11 also at `chapters/02 §2.4`, which restores the vocabulary the v2 rewrite deleted. The HVN and LVN halves of this claim, which had been stated here and nowhere a reader could see, now have rows of their own: C-113 for the definitions and C-114 for the three rules about what each part is worth.
+
 ### C-043
 **Claim:** Excursion (price leaves value, attracts no business, rotates back) and migration (price leaves value, builds time and volume there, and value follows) are identical at onset and are distinguished only by whether a shelf forms afterwards.
 **Kind:** definition
@@ -623,6 +627,8 @@ Directly qualifies how C-021 is applied intraday, and nothing more.
 **Testable:** the *definition* is not; the operational claim that a forming shelf precedes the price move that would stop a fader out **is** testable and has not been tested
 **Cost:** MED
 **Notes:** **Registered 2026-08-04.** Load-bearing: it is the stated reason invalidation is separated from the stop (§8.2), and it is Card 1's invalidation and Card 2's entire signature. The embedded timing claim: *"the observation that tells you so usually arrives **before** the price that would stop you out"*: is the part a trader acts on and it is **ASSERTED with no measurement at all**. If it is false, §8.2's whole procedure inverts.
+
+**Restored to a chapter 2026-08-11.** The definition had no live chapter after the v2 rewrite kept the findings and dropped the teaching. It is now the closing subsection of `chapters/02 §2.4`, and the timing claim is printed in that chapter's foot block under the manual's *not yet measured and it matters* label, naming what depends on it. **The §8.2 above is v1 numbering.** The argument that the stop goes where the idea is wrong now sits at `chapters/10 §10.2`, and the cards are chapter 8's scenarios.
 
 ### C-044
 **Claim:** Flow divides into discretionary (predicts), obligated. Index rebalancing, market-on-close, delta hedging, fund inflows (does not predict, because those participants trade regardless of price): and forced, i.e. stop-outs and liquidations (predicts briefly, as exhaustion).
@@ -905,7 +911,7 @@ Directly qualifies how C-021 is applied intraday, and nothing more.
 **Kind:** claim
 **Class:** ASSERTED
 **Provenance:** THIRD-PARTY (~100 years old)
-**Source:** chapters/02-reading-the-state-of-the-market.md §2.5.
+**Source:** chapters/02-reading-the-state-of-the-market.md §2.6.
 **Testable:** YES. Range duration and width against subsequent excursion, on `minute_bars`.
 **Cost:** MED
 **Notes:** Registered 2026-08-05. **Not run.** Chapter 2's evidence section previously said this was "being measured now", which was false and has been corrected to "written down as a study, not run". The chapter permits the idea to set expectations and forbids it from calculating a target.
@@ -915,20 +921,20 @@ Directly qualifies how C-021 is applied intraday, and nothing more.
 **Kind:** claim
 **Class:** ASSERTED
 **Provenance:** THIRD-PARTY (~100 years old)
-**Source:** chapters/02-reading-the-state-of-the-market.md §2.5.
+**Source:** chapters/02-reading-the-state-of-the-market.md §2.6.
 **Testable:** NO as stated. Nothing available to this manual identifies a single accumulating participant.
 **Cost:** n/a
-**Notes:** Registered 2026-08-05. **Three ordinary alternatives produce an identical chart** and are now stated in §2.5: the two sides simply agree, nobody large is present at all, or positions are being passed between participants with no view. A quiet holiday afternoon is the second of those far more often than it is the first. The cost of the wrong reading is specific, which is why it is written into the chapter: an empty range read as accumulation becomes a large expected move that never arrives, and a target sized from a move nobody was building. This is also the one place the manual lets a story about an unseen participant stand, which §1.10 now says openly instead of claiming the manual had left such stories behind.
+**Notes:** Registered 2026-08-05. **Three ordinary alternatives produce an identical chart** and are now stated in §2.6: the two sides simply agree, nobody large is present at all, or positions are being passed between participants with no view. A quiet holiday afternoon is the second of those far more often than it is the first. The cost of the wrong reading is specific, which is why it is written into the chapter: an empty range read as accumulation becomes a large expected move that never arrives, and a target sized from a move nobody was building. This is also the one place the manual lets a story about an unseen participant stand, which §1.10 now says openly instead of claiming the manual had left such stories behind.
 
 ### C-068
 **Claim:** A thin push beyond a range edge that returns quickly inside is the signal ranges produce, and it is believable when the push was quick and thin, the return was quick, and the edge had held before. **But an edge that has held four or five times has had its defence consumed**, and repeated holding is a warning rather than a stronger version of the same condition.
 **Kind:** claim
 **Class:** ASSERTED
 **Provenance:** THIRD-PARTY (spring / upthrust)
-**Source:** chapters/02-reading-the-state-of-the-market.md §2.5; chapters/08-worked-scenarios.md scenario 1.
+**Source:** chapters/02-reading-the-state-of-the-market.md §2.6; chapters/08-worked-scenarios.md scenario 1.
 **Testable:** YES, and it is the pre-registered test that has not been run. Add test count as a conditioning variable.
 **Cost:** MED
-**Notes:** Registered 2026-08-05. The two halves were in **different chapters and contradicted each other**: §2.5 read "held more than once" as pure support while chapter 8 warned off an edge held four or five times. Both are now in both places. The reconciliation is the mechanism, not a compromise: an edge must have been defended to have anything sitting beyond it, and defending is what uses that up, so the condition is non-monotone and there is a middle where it is best. **Where that middle sits is unmeasured.** The manual gives "once or twice useful, five a warning" as convention, not as a measured boundary.
+**Notes:** Registered 2026-08-05. The two halves were in **different chapters and contradicted each other**: §2.6 read "held more than once" as pure support while chapter 8 warned off an edge held four or five times. Both are now in both places. The reconciliation is the mechanism, not a compromise: an edge must have been defended to have anything sitting beyond it, and defending is what uses that up, so the condition is non-monotone and there is a middle where it is best. **Where that middle sits is unmeasured.** The manual gives "once or twice useful, five a warning" as convention, not as a measured boundary.
 
 ### C-069
 **Claim:** Positioning information has three horizons that do different jobs. **Old positioning gives you the where. New flow gives you the when.**
@@ -1430,6 +1436,32 @@ Directly qualifies how C-021 is applied intraday, and nothing more.
 **Testable:** the counts and the accrual rate are measured and can be re-measured at any time. The 20-point design effect is an assumption and every number moves with the square of it.
 **Cost:** LOW to produce. The test it prices is the expensive one.
 **Notes:** Registered 2026-08-08. **The first cost is not days, and it blocks everything else. There is no validated pre-entry state classifier in this project.** chapter 8's state test is a running judgement a reader makes. Three candidates exist and each has a stated defect. Opening location against prior value is a proxy, and C-087 measured it as the weakest of three opening states. The crossing count is C-088's, which refuses to attach a number to itself. Path efficiency is hindsight, known only at the close, so it cannot condition an entry made at 11:00. **A classifier that is itself unvalidated turns a two-arm test into a test of the classifier, and a null then means nothing.** The classifier is work that can start today and that nothing else waits on. **The marker sample cannot be extended backwards.** `absorption_events` starts on 2026-06-08 for gold and 2026-07-20 for ES and NQ, while minute bars reach back to February, because the detectors read the live order-flow stream and the history plant does not carry it. **The standard deviation is back-solved, not re-measured**, from C-058's published cluster-robust 2SE of plus or minus 10.7 on 23 days, which gives 25.7. **Both gates are reported** because the answer differs by a factor of two and neither gate is wrong. **ES and NQ should be dropped from the design**, since including them produces two more cells that cannot answer, which is how C-058 came to report four cells out of six that could never have answered anything. **Reaching 52 days does not make the split a good test. It makes it a powered one.** The pre-registration still has to fix the classifier, the marker, the side, the barrier, the horizon and the single primary criterion before the query runs, and it has to compute its chance-survivor expectation in advance.
+
+### C-113
+**Claim:** A volume profile counts the contracts traded at each price over a chosen period rather than in each unit of time. The **point of control** is the price with the most volume in that period. The **value area** is the band around it holding conventionally about **seventy percent** of the period's business, bounded by the **value area high** and the **value area low**. A **high volume node** is a band where volume built up; a **low volume node** is a band price crossed with little trading. **The seventy percent, and the method of drawing the band, are conventions and not measurements.**
+**Kind:** definition
+**Class:** ASSERTED (convention). The instability of the construction is separately TESTED and is C-110
+**Provenance:** THIRD-PARTY (market-profile and volume-profile canon, via `docs/specialists/volume-profile.md`), with the manual's own phrasing
+**Source:** docs/specialists/volume-profile.md; chapters/archive-v1/04-positioning.md §4.1 (the deleted vocabulary table); sources/cpc/04-context-weekly.md:471 carries the seventy percent form
+**Carried in the manual at:** chapters/02 §2.4, which holds the definitions and the construction warning; chapters/01 §1.4, which introduces the two words only; chapters/06 §6.10 and §6.11, both of which point back to §2.4
+**Condition:** none. These are names for things, not predictions.
+**Voided by:** not applicable.
+**Testable:** NO as definitions. **How much the definition matters is measured, and the answer is that it matters a great deal** (C-110).
+**Cost:** -
+**Notes:** Registered 2026-08-11, in phase 3 of the v3 restructure. **The vocabulary was taught in the v1 archive, deleted by the v2 rewrite, and never registered**, so live chapters went on using the terms with nothing defining them: `01 §1.8` used "value area" twice with no definition anywhere in the manual, `02` was the chapter on balance and contained the word "value" zero times, and `06 §6.10` took the term for its heading. The restoration puts the definitions in §2.4 and the two words in §1.4. **The seventy percent must never be printed as though it were derived.** It is a convention with at least four reasonable implementations, and C-110 measured what choosing between them does to a result. §2.4 states this and instructs the reader to organise with the profile and never to compute with it.
+
+### C-114
+**Claim:** Three rules about what the parts of a profile are worth. **A level's role comes from where price is now, not from the level:** a high volume node is support when price is above it and resistance when price is below it, and nothing in the level itself decides which. **A low volume node is a target and not a fade level:** price traverses it quickly, which makes it a poor place to lean on or to hide a stop and a reasonable thing to aim through. **The point of control pulls only in balance:** in a trend it lags price, so aiming at it means aiming at a level the market is leaving.
+**Kind:** claim
+**Class:** ASSERTED
+**Provenance:** THIRD-PARTY (`docs/specialists/volume-profile.md`, T5 and TRAP-1)
+**Source:** docs/specialists/volume-profile.md:298–301 (TRAP-1: the unconditional magnet form is culled folklore, "the #1 documented failure", and the POC "migrates *away*" on a trend day), :342 (T5: the LVN is a fast-traverse gap, "target, not a fade level"), :341 (T4: the HVN is an acceptance shelf); chapters/archive-v1/04-positioning.md §4.1. **All three verified against the source 2026-08-11**
+**Carried in the manual at:** chapters/02 §2.4
+**Condition:** the point-of-control rule is conditional on the state being balance, and that condition is the whole of it. The other two are unconditional.
+**Voided by:** the state read being wrong, which is C-092's subject and which nothing in this project measures.
+**Testable:** PARTIALLY, and it is the same partial C-042 carries. Whether retests of high volume nodes react more than retests of low volume nodes can be measured. None of it has been.
+**Cost:** MED
+**Notes:** Registered 2026-08-11. **Promoted out of C-052's notes, where both corrections had been sitting as annotations on a claim about targets.** They are now printed as rules in a chapter, so they need a row of their own. Both run against the popular form of the doctrine and both are supported by the doctrine's own text: the unconditional "the POC is a magnet" is listed there as the single most documented failure of the method, and the first draft of the v1 chapter had the low-volume-node rule exactly inverted. **The balance condition on the point of control is the load-bearing part, and there is a known bias against it.** It needs a balance read, and §2.4's own widening artefact makes an afternoon balance read more likely to say yes whether or not the market has settled. §2.4 says so at the point where it matters.
 
 ---
 
