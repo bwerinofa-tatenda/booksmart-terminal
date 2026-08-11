@@ -1255,30 +1255,47 @@ truthfully names **who wrote the brief prose** and says nothing about **who deci
       **Production state, measured** (`docker exec <c> printenv`, all three product containers):
       `AI_MECH_CANDIDATE_ENABLED=true`, `AI_BRIEF_MODE=mech`. So the mech path is live and a
       mech-decided signal already reaches the card tagged `mech`.
-- [ ] 🚧 **OPERATOR RULING NEEDED, because "add a field" would duplicate a working one.** What is
-      genuinely open is a different and much smaller question: the two tags render UNLABELLED
-      (`<span className="sig-tag num">`), so a card reads `[11 AUG] [mech] [mech-directive-v1]`, which
-      looks like a model badge rather than "this signal was decided mechanically". If the complaint
-      was "the card does not tell me who decided", the fix is a LABEL, not a field, a column or a
-      migration.
-- [ ] 📌 **BLOCKED PROBE, handed over.** Whether any emitted signal actually carries
-      `ai_provider='mech'` is a production DB read, which the permission layer refuses. The flags
-      being on proves the path is reachable, not that it has fired. The command is
-      `docker compose exec timescaledb psql -U booksmart -d booksmart_data -c "select ai_provider,
-      ai_model, count(*) from signals where timestamp > now() - interval '7 days' group by 1,2;"`
-- [ ] **Red test.** A signal decided mechanically renders the mech source; one decided by the LLM
-      renders that. Fails today because the field does not exist. **Binding, this is a behaviour
-      change.**
-- [ ] **Historical signals have no source** whichever way step 1 lands. Define the absent state. It
-      must not render an empty chip and must not guess "LLM".
-- [ ] The existing `RECIPE_*` chip is the nearest thing already shipping and should be considered as
-      the display home rather than adding a second chip beside it.
-- [ ] **Mutation.** Point the new field back at `micro_result`. The test must fail.
+- [x] ✅ **RULED: a LABEL, not a field.** "Add a field" would have duplicated a working one. What was
+      genuinely wrong is much smaller: the two tags rendered UNLABELLED
+      (`<span className="sig-tag num">`), so a card read `[11 AUG] [mech] [mech-directive-v1]`, which
+      looks like two model badges rather than "this signal was decided mechanically". Shipped as
+      `.sig-decider`, an inline-flex chip carrying a `decided` label beside the value. No column, no
+      migration, no image rebuild; frontend build only.
+- [x] ✅ **BLOCKED PROBE, now RUN.** Operator approved the production DB read. The command handed
+      over was wrong in three places and none of them was guessable from outside: `booksmart_data` is
+      a **schema**, not a database (the database is `booksmart`), the signal fields live inside a
+      `payload` jsonb rather than as columns, and the time column is `generated_at`, not `timestamp`.
+      Corrected:
+      `docker exec booksmart-timescaledb-1 psql -U booksmart -d booksmart -c "select
+      payload->>'ai_provider', payload->>'ai_model', count(*), max(generated_at)::date from
+      booksmart_data.signals group by 1,2 order by 3 desc;"`
+      **Result: 271 signals, and NOT ONE of them is `mech`.** Every row is `deepseek` or
+      `openrouter`, and the newest signal of any kind is dated **2026-08-04**. There is also no row
+      with the field absent, so the absent state has never occurred in production.
+      **The card was telling the truth all along.** The complaint that started U5 was that the card
+      does not show mech deciding; the reason it does not is that mech has never decided, which is an
+      upstream matter and is written up as a finding below, not patched here.
+- [x] ✅ **Red test first, and it was red for the stated reason.** `SignalBoard.decisionSource.test.tsx`
+      ran 3 failed / 1 passed before the component was touched. The one that passed is the absent-state
+      arm, which pins existing behaviour rather than changing it; that was called out at the time
+      rather than counted as a pass.
+- [x] ✅ **Absent state, defined and pinned.** No recorded provider renders NO chip. Not an empty
+      chip, and not a guess of "LLM": an unrecorded decider is unknown, not assumed.
+- [x] ✅ **Display home.** Kept beside the model tag rather than folded into the `RECIPE_*` chip. The
+      recipe names the construction pattern and the decider names the author; merging them would put
+      two different questions in one chip. The label is what separates it from the model tag next to it.
+- [x] ✅ **Mutation, applied and killed.** The spec's mutation ("point the new field back at
+      `micro_result`") does not exist once the ruling is a label, so two mutations were run against
+      what actually shipped. **(a) Remove the `decided` label**: killed by 3 assertions, including the
+      exactly-once arm, because without the label the chip's text is precisely `deepseek` and it IS a
+      bare tag again. **(b) Make the absent state guess `llm`**: killed by the absent-state arm. Both
+      reverted.
 
-**Success criterion (check).** A card names the decider, not the brief author, and a pre-field signal
-renders its defined absent state.
-**Review:** `opus-phase-reviewer`. **Deploy:** frontend build, plus an image rebuild and a migration
-**only if** step 1 says the JSON does not already carry it.
+**Success criterion (check).** ✅ A card names the decider, not the brief author, and a signal with no
+recorded decider renders its defined absent state. Gates: `npx vitest run` 1297 passed / 123 files,
+`npx eslint .` 16 errors which is exactly the recorded pre-existing baseline.
+**Review:** `opus-phase-reviewer`. **Deploy:** frontend build only. Step 1 established the JSON
+already carries it, so the image rebuild and migration named here as conditional are both NOT needed.
 
 #### U1. Chart bottom control bar · M, last because it needs the most new ground
 

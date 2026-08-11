@@ -176,9 +176,23 @@ function SignalCard({
         </div>
       )}
 
+      {/* U5: `aiProvider` IS the decision source, and no new field was needed for it. When the
+          mechanical candidate builds the signal, `orchestrator.py:1659-1672` synthesises the
+          result with `provider="mech"` and no LLM runs at all; otherwise the value comes from
+          the SIGNAL call, not the brief call, so it names the signal's author on both paths.
+          (The brief's own provenance is the separate `macro_provider` / `macro_model`.)
+          It renders LABELLED because unlabelled it sat next to the model as
+          `[deepseek] [deepseek-v4-pro]` and read as two model badges.
+          Absent state, defined: no recorded provider renders NO chip. Not an empty chip, and
+          NOT a guess of "LLM": an unrecorded decider is unknown, not assumed. */}
       <div className="sig-tags">
         {createdAt !== null && <span className="sig-date num">{createdAt}</span>}
-        {signal.aiProvider !== '' && <span className="sig-tag num">{signal.aiProvider}</span>}
+        {signal.aiProvider !== '' && (
+          <span className="sig-tag sig-decider num">
+            <span className="sig-decider-label">decided</span>
+            {signal.aiProvider}
+          </span>
+        )}
         {signal.aiModel !== '' && <span className="sig-tag num">{signal.aiModel}</span>}
       </div>
 
