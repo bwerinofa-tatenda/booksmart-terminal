@@ -1520,6 +1520,21 @@ Directly qualifies how C-021 is applied intraday, and nothing more.
 
 ---
 
+### C-118
+**Claim:** Chapter 4 rests on much weaker evidence than chapter 3, and it signals that inside the body throughout rather than only in a closing evidence block.
+**Kind:** fact
+**Class:** REASONED
+**Provenance:** MODEL, authored in the phase 5 voice sweep
+**Source:** the register rows the two chapters rest on (C-014 *not supported*, C-015 refused, C-016 killed, C-041 *not testable*, C-017 mixed provenance and C-117 ASSERTED for chapter 4, against the measured hourly table behind chapter 3.3), plus a count of the evidence labels in each chapter on 2026-08-11
+**Carried in the manual at:** chapters/00 "The order, and why it is that order", the chapter 4 entry
+**Condition:** none. It is a statement about these two documents, not about the market.
+**Voided by:** any measurement that puts a weekly pattern on the same footing as the hourly table, or a restructure that moves chapter 4's inline labels into a closing block.
+**Testable:** not applicable. It is checked by reading the two chapters, not by measuring the market.
+**Cost:** n/a
+**Notes:** Registered 2026-08-11 at the operator's instruction, after the Part A review found the sentence had been authored inside a voice sweep and carried no row. **Both halves were checked before registering.** The placement half is a count: chapter 4 carries eight evidence labels inline in its body before its closing block, and chapter 3 carries none, all three of its labels sitting in the closing block. The strength half rests on the rows above, where chapter 4's two *measured* labels include one that removes a claim rather than adding one, while chapter 3's central content is the measured hourly table. **This is a claim about the manual, not about the market**, which is why it is *not applicable* rather than YES under Testable. It exists so that a later edit which strengthens chapter 4, or moves its labels to the end, has to come back here.
+
+---
+
 ## Open against the operator
 
 **One item, filed 2026-08-05, and it is the largest open question in this register.**

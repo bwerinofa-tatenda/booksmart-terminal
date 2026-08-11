@@ -175,9 +175,9 @@ may simply be ordinary noise around a number.
 
 *When it means the opposite.* When business gets done beyond the level. If price pushes through,
 and then a meaningful amount of trading happens up there, it was not a sweep. It was a break, and
-you are now watching value move. The difference between the two is entirely about whether trading
-continued at the new level, and this is the single most common way traders lose money on this
-marker: calling a genuine break a sweep and fading it repeatedly.
+you are now watching value move. The difference between the two is about whether trading continued
+at the new level, and this is the single most common way traders lose money on this marker: calling
+a genuine break a sweep and fading it repeatedly.
 
 There is a third case between those two, and the clock is what separates it from both. Price pushes
 through, trade happens on both sides at the new level for hours rather than minutes, and then one
@@ -641,8 +641,8 @@ several commonly separate-looking displays are the same information. The general
 any set of trading tools.
 
 *Convention among experienced traders, not measured here:* every marker's meaning in every state.
-All of 6.2 through 6.12 is working practice, well established and widely used, and untested on our
-data. Hold it as a way of organising what you see.
+6.2 through 6.12, apart from the slow third case in 6.3, is working practice, well established and
+widely used, and untested on our data. Hold it as a way of organising what you see.
 
 *Weaker than the convention around it, and flagged so you can discount it:* the slow third case in
 6.3, and the fifteen to thirty minute boundary that separates it from a sweep. The rest of 6.2
