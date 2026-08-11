@@ -78,9 +78,9 @@ principle. We can't tell you how large the effect is on our products.
 *Convention.* Long-standing practice among experienced futures traders, some of it a hundred years
 old. Widely used, not tested here. Age is not evidence. Treat it as reasonable working practice.
 
-*From one trader's own records.* What a single experienced trader actually does, taken from a record
-of real trades rather than from research. It tells you what one experienced person does. It doesn't
-tell you that it works.
+*From one trader's own records.* What the trader whose records this manual draws on actually does,
+taken from a record of real trades rather than from research. It is the same trader everywhere this
+label appears. It tells you what one experienced person does. It doesn't tell you that it works.
 
 *Measured, but not here and not on this kind of trader.* Published research on real data, where the
 people studied are not futures traders on these products. It appears only in chapter 12. Better than

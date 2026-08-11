@@ -179,9 +179,9 @@ rather than letting the arithmetic hand it to you.
 
 Gold and NQ behave differently and NQ deserves a separate warning. NQ is never a one-tick market.
 It is about two and a half ticks wide in the afternoon and close to six overnight, with only about two
-contracts waiting at the best price at any hour. If your sense of what a spread costs comes from ES,
-NQ will surprise you by a factor of several, and it does so worst in exactly the hours where the
-opportunity looks best.
+contracts waiting at the best price at any hour. **If your sense of what a spread costs comes from
+ES, NQ will surprise you by a factor of several, and it does so worst in exactly the hours where the
+opportunity looks best.**
 
 The point of this chapter is that the movement is there. It is not a claim that the money is equally
 easy to take.

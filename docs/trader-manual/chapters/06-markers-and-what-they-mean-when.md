@@ -181,9 +181,9 @@ marker: calling a genuine break a sweep and fading it repeatedly.
 
 There is a third case between those two, and the clock is what separates it from both. Price pushes
 through, trade happens on both sides at the new level for hours rather than minutes, and then one
-side gives way and price comes back. A sweep resolves in roughly fifteen to thirty minutes. This
-takes most of a session, and while it is running it looks like a break, because business is being
-done out there. Fading it early is not fading a sweep; it is guessing which side gives way, on a
+side gives way and price comes back. A sweep resolves in fifteen to thirty minutes at most. This runs
+for hours, and while it is running it looks like a break, because business is being done out there.
+Fading it early is not fading a sweep; it is guessing which side gives way, on a
 level the market is still arguing about. If it does give way, what you are then looking at is the
 failed breakout in 6.9, and that is where the trade is. The closing block says how thinly this one
 is supported.

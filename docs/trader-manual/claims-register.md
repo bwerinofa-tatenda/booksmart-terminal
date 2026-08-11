@@ -481,7 +481,7 @@ Two consequences, both material:
 **Source:** docs/specialists/absorption.md:90, docs/archive/liquidity-heatmap-implementation-plan.md:287
 **Testable:** YES
 **Cost:** MED
-**Notes:** The most operationally specific confirmation rule in the house doctrine, and it maps onto a live surface. Note `absorption-fix-sprint-plan.md:30` adds the necessary discriminator: volume that blows through a level is momentum, not absorption.
+**Notes:** The most operationally specific confirmation rule in the house doctrine, and it maps onto a live surface. Note `docs/archive/absorption-fix-sprint-plan.md:30` adds the necessary discriminator: volume that blows through a level is momentum, not absorption.
 
 ### C-031
 **Claim:** The killzone significance multipliers are inverted. NY2, weighted highest at 1.5×, measures 0.37× volume concentration on ES and 0.48× on NQ: among the deadest windows on the board. NY4 measures 2.95× on ES.

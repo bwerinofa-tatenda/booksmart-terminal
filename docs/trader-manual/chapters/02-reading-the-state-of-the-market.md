@@ -243,10 +243,10 @@ Value doesn't move. What you watched was a probe that got refused.
 A *migration* is price leaving, business continuing at the new level, and a fresh shelf beginning to
 build. Value follows price. What you watched was the market repricing.
 
-**At the moment price crosses the edge these are identical**, and no feature of the crossing
-separates them. What separates them arrives afterwards, and it isn't price. It is whether a shelf
-forms out there. So watch the volume at the new prices rather than the distance travelled. It's the
-same test 2.5 applies to the end of balance, now with a tool behind it.
+At the moment price crosses the edge these are identical, and no feature of the crossing separates
+them. What separates them arrives afterwards, and it isn't price. It is whether a shelf forms out
+there. **So watch the volume at the new prices rather than the distance travelled.** It's the same
+test 2.5 applies to the end of balance, now with a tool behind it.
 
 *Not yet measured and it matters.* The part a trader actually leans on is a claim about timing:
 that the shelf becomes visible before price has moved far enough to stop out someone who faded the
@@ -296,7 +296,7 @@ be built at a good average price.
 This means a range can be a slow and quiet version of the most important information there is:
 someone is accumulating, or someone is distributing.
 
-**Can be. Not is.** That story is a hundred years old and it is the reason ranges are worth your
+*Can be. Not is.* That story is a hundred years old and it is the reason ranges are worth your
 attention, but it's one explanation among several, and the others are not exotic. A range is also
 what you get when *the two sides simply agree on price* and neither has a reason to push. It is also
 what you get when *nobody large is present at all*, which is most of what a quiet afternoon or a
