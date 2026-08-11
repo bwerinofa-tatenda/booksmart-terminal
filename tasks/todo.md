@@ -1222,19 +1222,50 @@ failed **exactly one** assertion and printed both computed values, which is what
 
 #### U5. Decision-source field on the signal card · S or M, not knowable until step 1
 
-**Root cause.** `orchestrator.py:2027-2028` sets `ai_provider` and `ai_model` from `micro_result`
-unconditionally, with no mech branch anywhere. `micro_result` is the trade-brief LLM call, so the tag
-truthfully names **who wrote the brief prose** and says nothing about **who decided to emit**. It is
-not stale and not wrong; it answers a different question than the one it appears to answer, which is
-why it misreads. Nothing in the payload records the decision source today, so "change it to mech" is
-not a relabel. **R1 rules: add a field.**
+**Root cause as written below is REFUTED. Step 1 has now been run and it lands on a third option the
+spec did not list: the decision-source field ALREADY EXISTS, already ships to the card, and already
+renders. Do not add a field without an operator ruling.**
 
-- [ ] 🚧 **Step 1 is a cheap CHECK and it decides the whole cost.** The card already parses the
-      emission-decision JSON (`SignalBoard.tsx:120-123`, `features/intel/decision.ts`) and already
-      surfaces `construction.selected_recipe_id` as a header chip. **If the mech/LLM winner is already
-      inside that JSON this needs no migration and no new column**, just a parser addition and a chip.
-      If not, it needs capture-at-emit, a column, a migration, a serializer change, a `store/signals.ts`
-      change and the card. **This has not been inspected.**
+~~**Root cause.** `orchestrator.py:2027-2028` sets `ai_provider` and `ai_model` from `micro_result`
+unconditionally, with no mech branch anywhere. `micro_result` is the trade-brief LLM call, so the tag
+truthfully names **who wrote the brief prose** and says nothing about **who decided to emit**.~~
+**R1's "add a field" does not follow from this.** Two of the premises are wrong:
+- **"with no mech branch anywhere" is false.** `orchestrator.py:1659-1672` is the mech branch, and it
+  sits on the path that produces the value line 2027 reads. When `mech_produced` is true the signal is
+  built by `_build_mech_candidate` and `micro_result` is **synthesised**, `provider="mech"`,
+  `model="mech-directive-v1"`, zero tokens because no LLM ran. So line 2027 stamps `ai_provider="mech"`.
+- **`micro_result` is not the brief call.** It is the SIGNAL call (`generation_type="Signal"`,
+  `primary_provider=self._micro_provider`, `orchestrator.py:1686-1698`). The brief's provenance is
+  stored separately as `macro_provider` / `macro_model` (`:2032-2033`). So `ai_provider` names the
+  signal's author on both paths, which IS the decider.
+
+- [x] ✅ **Step 1, the cheap CHECK, is done.** Two-part answer.
+      **(a) Not in the emission-decision JSON.** `EmissionDecision.to_json()` (`emission.py:199-218`)
+      emits seven keys plus five construction keys when construction is active. None names a decider.
+      `mode` is the emission-sheet mode, `legacy|shadow|enforce`, stamped at `orchestrator.py:2338`
+      from `instance.features.emission_decision`; the frontend already parses it (`decision.ts:131`)
+      and it answers "was the sheet advisory or enforcing", not "who decided".
+      **(b) But it is already in the signal payload, and the whole path already ships.**
+      `store/signals.ts:38-39` → `signalCard.ts:59-60` → **`SignalBoard.tsx:181-182` already renders
+      both**. `MockDataSource.ts:403` already carries the `mech` / `mech-directive-v1` variant.
+      **The gate is honest, not a mode flag.** `mech_produced = self._mech_candidate_enabled and
+      brief_producer == "mech"` (`:1650`), and `brief_producer` is read off the ARTEFACT
+      (`brief_result.provider == "mech"` and not repaired, `:3164-3168`). A repaired directive is
+      demoted to `llm`, because a reprompt's output is LLM prose re-parsed.
+      **Production state, measured** (`docker exec <c> printenv`, all three product containers):
+      `AI_MECH_CANDIDATE_ENABLED=true`, `AI_BRIEF_MODE=mech`. So the mech path is live and a
+      mech-decided signal already reaches the card tagged `mech`.
+- [ ] 🚧 **OPERATOR RULING NEEDED, because "add a field" would duplicate a working one.** What is
+      genuinely open is a different and much smaller question: the two tags render UNLABELLED
+      (`<span className="sig-tag num">`), so a card reads `[11 AUG] [mech] [mech-directive-v1]`, which
+      looks like a model badge rather than "this signal was decided mechanically". If the complaint
+      was "the card does not tell me who decided", the fix is a LABEL, not a field, a column or a
+      migration.
+- [ ] 📌 **BLOCKED PROBE, handed over.** Whether any emitted signal actually carries
+      `ai_provider='mech'` is a production DB read, which the permission layer refuses. The flags
+      being on proves the path is reachable, not that it has fired. The command is
+      `docker compose exec timescaledb psql -U booksmart -d booksmart_data -c "select ai_provider,
+      ai_model, count(*) from signals where timestamp > now() - interval '7 days' group by 1,2;"`
 - [ ] **Red test.** A signal decided mechanically renders the mech source; one decided by the LLM
       renders that. Fails today because the field does not exist. **Binding, this is a behaviour
       change.**
