@@ -524,7 +524,7 @@ npx tsc --noEmit  # typecheck
 
 - `docs/work-inventory.md`: the single source of truth for planned work, plus a decision log recording why each judgement call was made and whether it is reversible
 - `docs/uoa-live-limitations.md`: UOA degraded mode explained
-- `docs/IMPLEMENTATION_PLAN.md`: architecture and design decisions
+- `docs/archive/IMPLEMENTATION_PLAN.md`: architecture and design decisions
 - `deploy/HARDENING.md`: what the Caddy overlay closes, and what it does not
 - `config/profiles/`: the per-product triad, and the authority on modes, delivery, and calibrated thresholds
 - `.env.example`: fully annotated environment template (names and shapes, never real values)

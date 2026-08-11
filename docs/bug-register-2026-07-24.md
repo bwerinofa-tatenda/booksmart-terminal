@@ -537,7 +537,7 @@ dropped, and the drop is recorded as a **failure** — `brief_failures` contains
 **CORRECTED — the 3-hour gap I first reported was a DELIBERATE SHUTDOWN, not a failure.** At session
 start Docker Desktop was entirely absent (no daemon, both WSL distros `Stopped`, zero containers,
 7.3 GB free). That is precisely the end-state the previous session recorded in
-`docs/pending-work-inventory-2026-07-23.md`: *"Session ended with a clean full shutdown (graceful
+`docs/archive/pending-work-inventory-2026-07-23.md`: *"Session ended with a clean full shutdown (graceful
 `docker stop` → `docker desktop stop` → `wsl --shutdown` … Docker is currently OFF and will not
 auto-resume)."* Postgres confirms it: `database system was shut down at 2026-07-24 17:16:49 UTC` — a
 **clean shutdown record, not a crash-recovery**. So the 17:16 → 20:16 UTC silence across all 46 tables
@@ -914,8 +914,8 @@ owners (S34, B16, S43) instead of being re-filed under a new number.
   **B18**'s stale model labels are its cleanup (M6).
 
 - **`docs/work-inventory.md`** — the single source of truth for planned work as of 2026-07-24.
-  It **consolidates and replaces** `docs/backend-work-order-2026-07-21.md` and
-  `docs/pending-work-inventory-2026-07-23.md` (both now redirect stubs). Re-audit outcome for the six
+  It **consolidates and replaces** `docs/archive/backend-work-order-2026-07-21.md` and
+  `docs/archive/pending-work-inventory-2026-07-23.md` (both now redirect stubs). Re-audit outcome for the six
   former work-order items: item 1 **still open** (S12) *but its prescribed fix was wrong*; item 3
   **still open** (S07) *and ~1.56 M rows, not ~4 k*; item 4 **NOT fixed — reopened and inverted**
   (GC is exact; ES/NQ truncated; the real defect is that the volume profile is not restart-safe for any

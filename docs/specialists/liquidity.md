@@ -11,7 +11,7 @@
 > historical_levels.py) · rendered in `prompt_builder.py` 768–1040,
 > `_format_level_reaction` 1309–1360.
 > Output contract authority: `scripts/specialist_scenarios.py`
-> (`LIQ_STATES`, `_contract`) + `docs/specialist_model_quality_report.md`.
+> (`LIQ_STATES`, `_contract`) + `docs/archive/specialist_model_quality_report.md`.
 
 ---
 

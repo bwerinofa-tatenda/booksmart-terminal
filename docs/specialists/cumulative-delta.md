@@ -6,7 +6,7 @@
 >
 > **Source of truth:** `src/booksmart/indicators/delta/tracker.py` (`DeltaUpdate` consumer fields),
 > `src/booksmart/ai/prompt_builder.py` `_format_reward_check` (axis-R render), `skills/trader_expert.md`
-> (framework), `scripts/specialist_scenarios.py` + `docs/specialist_model_quality_report.md` (output
+> (framework), `scripts/specialist_scenarios.py` + `docs/archive/specialist_model_quality_report.md` (output
 > contract). **Provenance quirk (non-issue for the specialist):** the brain's render is correctly
 > labelled `Killzone CVD:` (prompt_builder.py L531); the misnamed `session_cvd` event field — sourced
 > from `_killzone_cvd` (tracker.py L303) — never reaches the specialist's path, so it is a non-issue.
@@ -425,4 +425,4 @@ CVD → VP is one-directional (CVD consumes VP's levels; VP needs no delta).
 `_killzone_cvd` at L303 — author to "Killzone CVD"), `src/booksmart/ai/prompt_builder.py`
 `_format_reward_check` (axis-R render truth), `skills/trader_expert.md` lines 45–46, 52–54, 68–103,
 131–155, 181, 260–270 (prior-art cross-reads), `scripts/specialist_scenarios.py` +
-`docs/specialist_model_quality_report.md` (output contract + validated model: nemotron-3-super-120b).
+`docs/archive/specialist_model_quality_report.md` (output contract + validated model: nemotron-3-super-120b).

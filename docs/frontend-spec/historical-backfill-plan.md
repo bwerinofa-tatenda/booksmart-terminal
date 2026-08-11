@@ -3,7 +3,7 @@
 **Date:** 2026-07-11 · **Status:** PLANNED (amendment to the frontend sprint plan) · **rev 3** (rev 2: Fable adversarial review — count-based paging, marker seed path, options-domain keying. rev 3: Codex GPT-5.5-xhigh review — UOA keyed on `underlying`, VP snapshot read must surface `price_buckets`, mandatory connection gate on hydrates, `since` lower bound for windowed fan-out, retention corrections)
 **Planner: Fable max effort. Implementation: per-phase build specs to be cut from this plan (same convention as `regime-monitor-build-spec.md`).**
 
-**Supersedes** `docs/frontend-persistence-sprint-plan.md` in full (that plan's Phase 3 push-on-connect design conflicts with the request/reply hydrate pattern the codebase has since standardized on — see §2). It also extends, without superseding, the `useHistoryBackfill` bars hydrate that already shipped.
+**Supersedes** `docs/archive/frontend-persistence-sprint-plan.md` in full (that plan's Phase 3 push-on-connect design conflicts with the request/reply hydrate pattern the codebase has since standardized on — see §2). It also extends, without superseding, the `useHistoryBackfill` bars hydrate that already shipped.
 
 **Goal (operator ask, 2026-07-11):**
 1. The chart can scroll back in time, with **all its overlays** populated historically, not just the price line.
@@ -128,7 +128,7 @@ A → B → C and A → D; B/C and D are independent after A. Each phase gets it
 
 1. `docs/frontend-spec/data-contracts.md` — new "History actions (request/reply)" section: paging contract (D-H2), action list, shape-parity invariant with the DELTA/SVI subset rule, legacy newest-first exceptions. *(done in this amendment)*
 2. `docs/frontend-rebuild-plan.md` — pointer section for historical data. *(done in this amendment)*
-3. `docs/frontend-persistence-sprint-plan.md` — SUPERSEDED banner pointing here. *(done in this amendment)*
+3. `docs/archive/frontend-persistence-sprint-plan.md` — SUPERSEDED banner pointing here. *(done in this amendment)*
 4. `docs/frontend-spec/open-questions.md` — **Decision 12** (backfill-on-scroll) to be appended when Phase C's build spec is cut, per D-H7 (Decisions 7-11 already exist).
 
 ---

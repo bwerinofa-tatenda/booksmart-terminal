@@ -1,4 +1,4 @@
-"""Roster-lockstep coverage guard (Phase 0.3 of docs/sprint-specialist-runtime.md).
+"""Roster-lockstep coverage guard (Phase 0.3 of docs/archive/sprint-specialist-runtime.md).
 
 Asserts every specialist key in the runtime roster has a STATE enum, a DEFER state,
 an eval scenario, and a round-tripping contract sample — so a future SPECIALISTS

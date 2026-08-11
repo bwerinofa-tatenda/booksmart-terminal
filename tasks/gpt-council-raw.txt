@@ -101,24 +101,24 @@ exec
 "C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command "git -c safe.directory='C:/Users/Tatenda Bwerinofa/Projects/booksmart-terminal' status --short --branch; git -c safe.directory='C:/Users/Tatenda Bwerinofa/Projects/booksmart-terminal' log --oneline --decorate -25" in C:\Users\Tatenda Bwerinofa\Projects\booksmart-terminal
  succeeded in 1411ms:
 ## symbol-agnostic
-?? docs/adversarial-review-specialist-live-2026-06-25.md
-?? docs/booksmart-data-etl-parity.md
-?? docs/booksmart-data-etl-quarantine.md
-?? docs/booksmart-data-phase0-measurements.md
-?? docs/booksmart-data-sprint-plan.md
-?? docs/bridge-options-storage-improvement-plan.md
+?? docs/archive/adversarial-review-specialist-live-2026-06-25.md
+?? docs/archive/booksmart-data-etl-parity.md
+?? docs/archive/booksmart-data-etl-quarantine.md
+?? docs/archive/booksmart-data-phase0-measurements.md
+?? docs/archive/booksmart-data-sprint-plan.md
+?? docs/archive/bridge-options-storage-improvement-plan.md
 ?? docs/frontend-spec/
-?? docs/large-trade-alert-sprint-plan.md
+?? docs/archive/large-trade-alert-sprint-plan.md
 ?? docs/market-brief-pipeline.html
 ?? docs/ohlcv-bars-sprint-plan.md
-?? docs/saturday-monday-critical-path.md
+?? docs/archive/saturday-monday-critical-path.md
 ?? docs/signal-generation-pipeline.html
-?? docs/specialist-always-on-hourly-briefs.md
+?? docs/archive/specialist-always-on-hourly-briefs.md
 ?? docs/specialist-live-workflow-plan.md
-?? docs/specialist-runtime-fixes-2026-06-22.md
+?? docs/archive/specialist-runtime-fixes-2026-06-22.md
 ?? docs/specialists/
-?? docs/sprint-eval-harness-extension.md
-?? docs/sprint-specialist-runtime.md
+?? docs/archive/sprint-eval-harness-extension.md
+?? docs/archive/sprint-specialist-runtime.md
 ?? tasks/council-findings.md
 ?? tasks/gpt-council-prompt.txt
 ?? tasks/gpt-council-raw.txt

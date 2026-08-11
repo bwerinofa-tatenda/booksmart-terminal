@@ -287,7 +287,7 @@ Tighten `_live_specialist_bias_is_current` (`main.py:273`) to require the snapsh
 | `src/booksmart/signals/signal_code.py` | Add `SYD` to `SIGNAL_CODE_RE` (`19`) + `session_abbrev` (`22`) (Change 4c.3-4) |
 | `src/booksmart/indicators/liquidity/historical_levels.py` | **No change** — adding SYD to `_SESSION_GROUPS` would crash `session_group_window_utc` (no SYD killzone). Deliberate skip. |
 | `src/booksmart/ai/specialists/runtime.py` | Raise `_SPECIALIST_MAX_ATTEMPTS` (Change 5b) |
-| `.gitignore` | Add `!docs/specialist-always-on-hourly-briefs.md` exception (this file is otherwise gitignored under `docs/*`) |
+| `.gitignore` | Add `!docs/archive/specialist-always-on-hourly-briefs.md` exception (this file is otherwise gitignored under `docs/*`) |
 
 **Key revisions from the verification pass:** (1) no `source_killzone` rename — feed the hour label into the existing field; (2) no `context_engine` or `prompt_builder._format_frame` changes — both are already `None`-safe; (3) no `delta/tracker.py` change — reuse `reset_session()`; (4) keep the slug probe but make it FATAL unconditionally; (5) no new retry/fallback code — Change 5 reuses `_generate_text_with_fallback` as-is.
 

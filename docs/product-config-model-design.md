@@ -9,8 +9,8 @@ container-per-product and multi-product-in-one-process. It defines the config la
 
 | Doc | Date | What it covers | Relationship |
 |---|---|---|---|
-| `docs/multiple-symbols-implementation-sprint-plan.md` | 2026-05-12 | Pattern 3: N containers, one product each (MS-0…MS-7) | This doc subsumes its *configuration* concerns; its runtime/ops phases (bridge safety, compose layout, volumes) remain valid |
-| `docs/multi-symbol-in-one-process-assessment.md` | 2026-05-13 | Pattern 2 feasibility: blockers, effort (~9–12 days) | This doc is the "config triad" first step that assessment's §5 sketched as `ProductSpec` |
+| `docs/archive/multiple-symbols-implementation-sprint-plan.md` | 2026-05-12 | Pattern 3: N containers, one product each (MS-0…MS-7) | This doc subsumes its *configuration* concerns; its runtime/ops phases (bridge safety, compose layout, volumes) remain valid |
+| `docs/archive/multi-symbol-in-one-process-assessment.md` | 2026-05-13 | Pattern 2 feasibility: blockers, effort (~9–12 days) | This doc is the "config triad" first step that assessment's §5 sketched as `ProductSpec` |
 | `docs/booksmart-nats-resilience-sprint-plan.md` (approved, unimplemented) | 2026-06-10 | NATS slow-consumer fixes; root cause = sync options pipeline blocking the event loop 20 s+ | Hard prerequisite for the one-process runtime; independent of this doc |
 
 ---

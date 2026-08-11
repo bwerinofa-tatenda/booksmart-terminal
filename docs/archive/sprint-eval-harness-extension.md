@@ -23,7 +23,7 @@ This phase fixes the two structural defects GPT-5.5 surfaced before any tape is 
    - **Verify:** `python -c "import scripts.specialist_scenarios as s; print(s.SCENARIOS['liquidity_absorption'][:120])"` still shows `SPECIALIST: liquidity` framing; the 12 existing prompt strings are unchanged (diff the `--dry-run` output of the 12 against a pre-change snapshot — zero diff).
 
 2. **Git tracking.** `docs/*` is gitignored with an explicit allowlist (`.gitignore` L48-54); both `scripts/specialist_scenarios.py` and `scripts/eval_specialists.py` are currently untracked. Add gitignore exceptions for this doc and the two scenario/eval scripts, OR plan to `git add -f` them at commit time. The new pytest file under `tests/` is tracked normally.
-   - **Verify:** `git check-ignore docs/sprint-eval-harness-extension.md` returns the path (confirming it IS ignored) → add `!docs/sprint-eval-harness-extension.md` to `.gitignore`; re-run → no output. `git add -n scripts/specialist_scenarios.py scripts/eval_specialists.py` shows they would be staged.
+   - **Verify:** `git check-ignore docs/archive/sprint-eval-harness-extension.md` returns the path (confirming it IS ignored) → add `!docs/archive/sprint-eval-harness-extension.md` to `.gitignore`; re-run → no output. `git add -n scripts/specialist_scenarios.py scripts/eval_specialists.py` shows they would be staged.
 
 ### Phase A — STATE constants + docstring conventions
 

@@ -10,7 +10,7 @@
 > Companion: [`_cross_indicator_matrix.md`](./_cross_indicator_matrix.md) (who feeds whom + flow-trio
 > double-count audit). Authoring prompt: [`../specialist-research-prompt.md`](../specialist-research-prompt.md).
 > Output contract + validated model (nemotron-3-super-120b): `scripts/specialist_scenarios.py` +
-> `docs/specialist_model_quality_report.md`.
+> `docs/archive/specialist_model_quality_report.md`.
 
 ---
 

@@ -13,7 +13,7 @@ primary-key ids verbatim. Implements the sprint plan's Phase 3 exactly:
   180d migrate as skeletons (``context_payload=NULL``, size kept).
 * Type-validation quarantine (locked): any row whose value cannot be coerced to
   its target column type is quarantined (NOT inserted) and appended to
-  ``docs/booksmart-data-etl-quarantine.md`` with every source value + the
+  ``docs/archive/booksmart-data-etl-quarantine.md`` with every source value + the
   failing column/reason. JSON-parse failures degrade to ``{"_raw": text}`` and
   are counted (not quarantined).
 * After each table, the identity sequence is advanced with ``setval``.
@@ -71,8 +71,8 @@ from booksmart.core.booksmart_data_models import (  # noqa: E402
 logger = logging.getLogger("etl_options_db")
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-QUARANTINE_DOC = REPO_ROOT / "docs" / "booksmart-data-etl-quarantine.md"
-PARITY_DOC = REPO_ROOT / "docs" / "booksmart-data-etl-parity.md"
+QUARANTINE_DOC = REPO_ROOT / "docs" / "archive" / "booksmart-data-etl-quarantine.md"
+PARITY_DOC = REPO_ROOT / "docs" / "archive" / "booksmart-data-etl-parity.md"
 
 DEFAULT_SOURCE = r"D:\booksmart-data\options.db"
 

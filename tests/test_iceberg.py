@@ -2,7 +2,7 @@
 
 These lock in the audit fixes (snapshot accumulated-volume / tranche-index math,
 sequence-gap invalidation, synthetic id stability, and the zero-peak guard) using
-the worked examples from docs/iceberg-sprint-plan.md as oracles. The stack stays
+the worked examples from docs/archive/iceberg-sprint-plan.md as oracles. The stack stays
 dormant: nothing here wires it to a live feed.
 """
 

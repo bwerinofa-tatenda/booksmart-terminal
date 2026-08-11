@@ -79,28 +79,16 @@ docs/*
 !docs/signal-lab-research-sprint.md
 !docs/bug-register-2026-07-24.md
 !docs/deploy-notes.md
-!docs/large-trade-alert-sprint-plan.md
 !docs/ohlcv-bars-sprint-plan.md
 !docs/frontend-spec/
 !docs/trader-manual/
 !docs/risk-manual/
 !docs/epigraph-library.md
-!docs/saturday-monday-critical-path.md
 !docs/market-brief-pipeline.html
 !docs/signal-generation-pipeline.html
 !docs/emission-decision.md
-!docs/sprint-eval-harness-extension.md
-!docs/sprint-specialist-runtime.md
 !docs/specialist-live-workflow-plan.md
 !docs/specialists/
-!docs/specialist-runtime-fixes-2026-06-22.md
-!docs/adversarial-review-specialist-live-2026-06-25.md
-!docs/specialist-always-on-hourly-briefs.md
-!docs/booksmart-data-sprint-plan.md
-!docs/bridge-options-storage-improvement-plan.md
-!docs/booksmart-data-phase0-measurements.md
-!docs/booksmart-data-etl-parity.md
-!docs/booksmart-data-etl-quarantine.md
 !docs/product-config-model-design.md
 !docs/calibration-guide.md
 !docs/symbol-agnostic-implementation-plan.md
@@ -111,10 +99,29 @@ docs/*
 !docs/chart-drawing-tools-spec.md
 !docs/frontend-v2-mockup.html
 !docs/frontend-v2-sprint-state.md
-!docs/frontend-v2-run-report.md
 !docs/tape-svi-sprint-2026-08-06.md
 !docs/ui-polish-sprint-2026-08-06.md
-!docs/ste-open-work-sweep-2026-08-07.md
 !docs/ddia-alignment-sprint-2026-08-09.md
 !docs/documentation/
 !docs/documentation/**
+
+# Completed work, moved out of the docs/ root on 2026-08-11. The directory is
+# un-ignored so git descends into it, then its contents are re-ignored, so the
+# only tracked files in here are the ones that were already tracked before the
+# move. Adding a file to docs/archive/ does not track it.
+!docs/archive/
+docs/archive/*
+!docs/archive/adversarial-review-specialist-live-2026-06-25.md
+!docs/archive/booksmart-data-etl-parity.md
+!docs/archive/booksmart-data-etl-quarantine.md
+!docs/archive/booksmart-data-phase0-measurements.md
+!docs/archive/booksmart-data-sprint-plan.md
+!docs/archive/bridge-options-storage-improvement-plan.md
+!docs/archive/frontend-v2-run-report.md
+!docs/archive/large-trade-alert-sprint-plan.md
+!docs/archive/saturday-monday-critical-path.md
+!docs/archive/specialist-always-on-hourly-briefs.md
+!docs/archive/specialist-runtime-fixes-2026-06-22.md
+!docs/archive/sprint-eval-harness-extension.md
+!docs/archive/sprint-specialist-runtime.md
+!docs/archive/ste-open-work-sweep-2026-08-07.md

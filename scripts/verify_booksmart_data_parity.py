@@ -13,7 +13,7 @@ this gate independently re-derives ``raw`` (from the copy) and ``pg_count``
 cross-checks its own age recount against the ETL's. It also spot-checks the
 latest ``options_snapshots`` GEX values byte-for-byte and the presence of the
 latest three ``signals.signal_code`` values. Writes
-``docs/booksmart-data-etl-parity.md`` and exits non-zero on any mismatch.
+``docs/archive/booksmart-data-etl-parity.md`` and exits non-zero on any mismatch.
 
 Primary use: invoked in-process by ``scripts/etl_options_db.py`` (step 6) while
 the copy still exists. Standalone re-run::
@@ -21,7 +21,7 @@ the copy still exists. Standalone re-run::
     venv\\Scripts\\python.exe scripts\\verify_booksmart_data_parity.py \\
         --source-copy %TEMP%\\etl-options-copy.db \\
         --database-url postgresql+asyncpg://booksmart:...@localhost:5432/booksmart \\
-        --quarantine-doc docs\\booksmart-data-etl-quarantine.md
+        --quarantine-doc docs\\archive\\booksmart-data-etl-quarantine.md
 """
 
 from __future__ import annotations
@@ -48,8 +48,8 @@ from etl_options_db import TABLE_SPECS, _coerce_ts  # noqa: E402
 logger = logging.getLogger("verify_parity")
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-PARITY_DOC = REPO_ROOT / "docs" / "booksmart-data-etl-parity.md"
-QUARANTINE_DOC = REPO_ROOT / "docs" / "booksmart-data-etl-quarantine.md"
+PARITY_DOC = REPO_ROOT / "docs" / "archive" / "booksmart-data-etl-parity.md"
+QUARANTINE_DOC = REPO_ROOT / "docs" / "archive" / "booksmart-data-etl-quarantine.md"
 
 
 def _count_age_filtered(conn: sqlite3.Connection, spec, now: datetime) -> int:

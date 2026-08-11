@@ -61,7 +61,7 @@ needed:
 - `docs/Practical Applications.md`: already close to a draft chapter set.
 - `docs/documentation/user-guide/ug-05-indicator-interpretation.md`: near-final manual text,
   including a one-minute pre-trade checklist.
-- `docs/opus_rewrite_prompt.md` and `docs/IMPLEMENTATION_PLAN.md`: both embed the former
+- `docs/archive/opus_rewrite_prompt.md` and `docs/archive/IMPLEMENTATION_PLAN.md`: both embed the former
   `trader_expert` persona, which is a full Context/Positioning/Confirmation treatment. **The CPC
   framework already exists in this repo in longer form than in the Notion pages.**
 

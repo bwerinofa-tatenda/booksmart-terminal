@@ -161,7 +161,7 @@ Lock the exact event contract, threshold semantics, timeframe, Telegram routing,
 - Any proposed implementation requires changing BaseFeed or direct Rithmic access
 
 ### Files
-- docs/large-trade-alert-sprint-plan.md
+- docs/archive/large-trade-alert-sprint-plan.md
 ```
 
 ---
@@ -178,7 +178,7 @@ Build the pure backend detector that converts TradeEvent streams into LargeTrade
 ## Task: Large Trade Alerts — Core Detector
 
 ### Read First
-- Phase 0 contract in docs/large-trade-alert-sprint-plan.md
+- Phase 0 contract in docs/archive/large-trade-alert-sprint-plan.md
 - src/booksmart/core/types.py, TradeEvent and Side
 - src/booksmart/indicators/delta/tracker.py, style for trade ingestion and state summaries
 - src/booksmart/indicators/absorption/detector.py, style for recent-event buffers
@@ -252,7 +252,7 @@ Replace the current direct TradeEvent to Telegram filter with the new detector a
 ## Task: Large Trade Alerts — Runtime Wiring & Telegram
 
 ### Read First
-- Phase 0 contract in docs/large-trade-alert-sprint-plan.md
+- Phase 0 contract in docs/archive/large-trade-alert-sprint-plan.md
 - Phase 1 large_trades package
 - src/booksmart/main.py, process_feed and existing on_large_trade callback
 - src/booksmart/config.py, config loading patterns
@@ -329,7 +329,7 @@ Make large-trade alerts available to market briefs, signal generation, confirmat
 ## Task: Large Trade Alerts — AI Suite Integration
 
 ### Read First
-- Phase 0 AI context contract in docs/large-trade-alert-sprint-plan.md
+- Phase 0 AI context contract in docs/archive/large-trade-alert-sprint-plan.md
 - src/booksmart/ai/context_engine.py
 - src/booksmart/ai/prompt_builder.py
 - src/booksmart/ai/orchestrator.py
@@ -408,7 +408,7 @@ Update the skills suite so the AI understands what large-trade alerts mean, how 
 ## Task: Large Trade Alerts — Skills Suite Integration
 
 ### Read First
-- Phase 0 contract in docs/large-trade-alert-sprint-plan.md
+- Phase 0 contract in docs/archive/large-trade-alert-sprint-plan.md
 - skills/market_macro.md
 - skills/trader_expert.md
 - skills/options_flow.md
@@ -479,7 +479,7 @@ Close the feature with targeted verification, config documentation, and runtime 
 
 ### Read First
 - .windsurf/skills/development-discipline/SKILL.md
-- Phase 0 through Phase 4 acceptance criteria in docs/large-trade-alert-sprint-plan.md
+- Phase 0 through Phase 4 acceptance criteria in docs/archive/large-trade-alert-sprint-plan.md
 - pyproject.toml, test and Ruff config
 - README.md, env/config documentation patterns
 - tests/test_config_env_aliases.py
@@ -563,7 +563,7 @@ Close the feature with targeted verification, config documentation, and runtime 
 
 | Area | Files |
 |------|-------|
-| Plan | docs/large-trade-alert-sprint-plan.md |
+| Plan | docs/archive/large-trade-alert-sprint-plan.md |
 | Config | src/booksmart/config.py, .env.example |
 | Core feature | src/booksmart/large_trades/__init__.py, src/booksmart/large_trades/config.py, src/booksmart/large_trades/types.py, src/booksmart/large_trades/tracker.py |
 | Runtime | src/booksmart/main.py |

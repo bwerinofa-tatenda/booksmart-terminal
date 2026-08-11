@@ -13,7 +13,7 @@ compression + retention policies, retro-fits 3-day compression to the existing
 hypertables, and schema-reconciles the dormant 0005 event tables by ADDing the
 columns their event dataclasses have grown since 0005/0007.
 
-See docs/data-storage-sprint-plan.md sections 5.1 and 7. All additive; the
+See docs/archive/data-storage-sprint-plan.md sections 5.1 and 7. All additive; the
 downgrade removes only what this migration created.
 """
 

@@ -9,7 +9,7 @@
 > `src/booksmart/indicators/concentration/{clusterer,metrics}.py`, rendered in
 > `src/booksmart/ai/prompt_builder.py` (~L649–766 `<large_trades>`; ~L1570–1591 summary line),
 > framework in `skills/trader_expert.md` §8 (L703–742) + table row 5 (L41).
-> `docs/specialist_model_quality_report.md` (validated model: nemotron-3-super-120b).
+> `docs/archive/specialist_model_quality_report.md` (validated model: nemotron-3-super-120b).
 >
 > **Harness status (GAP — read this first):** `scripts/specialist_scenarios.py` does NOT yet contain a
 > `large_trades` specialist. Its scenarios + STATE enums + answer keys exist only for `svi`,
@@ -587,5 +587,5 @@ Every doctrine claim → a verified external source AND a real field, or an expl
 concentration/{clusterer,metrics}.py` (meta-order HHI math), `src/booksmart/ai/prompt_builder.py`
 (~L649–766 `<large_trades>` render; ~L1570–1591 summary line), `skills/trader_expert.md` §8 (L703–742,
 Steps A–E) + table row 5 (L41) + role classes (L90–91 Confirmer, L114 Trigger-with-follow-through),
-`docs/specialist_model_quality_report.md` (validated model: nemotron-3-super-120b).
+`docs/archive/specialist_model_quality_report.md` (validated model: nemotron-3-super-120b).
 `scripts/specialist_scenarios.py` (currently has NO large_trades specialist — GAP-10).

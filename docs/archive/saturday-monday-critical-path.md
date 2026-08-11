@@ -79,7 +79,7 @@ Defer to Sunday or Monday morning; not on the hard-blocking path.
 
 You're "Monday-ready" when **all of these are true**:
 
-- [x] Plan written in `docs/saturday-monday-critical-path.md` and allow-listed in `.gitignore`.
+- [x] Plan written in `docs/archive/saturday-monday-critical-path.md` and allow-listed in `.gitignore`.
 - [ ] `signal_attempts` table exists in SQLite via `create_briefs_tables()` round-trip.
 - [ ] `record_attempt` persists each of the four outcome classes correctly with gzipped `context_payload`.
 - [ ] Every orchestrator exit path writes exactly one attempt row.

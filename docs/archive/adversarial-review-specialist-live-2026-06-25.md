@@ -6,9 +6,9 @@ Scope: the go-live sprint that promotes the specialist-fused workflow onto the
 production brief + signal path. Commits under review:
 `f5e5b35` (foundations) → `2af5cc9` (nits) → `399b617` (cross-review) →
 `df7c363` (adapters) → `08f3edc` (runtime fixes) → `fd5ce79` (live wiring).
-Source plans: `docs/specialist-live-workflow-plan.md`, `docs/sprint-specialist-runtime.md`,
+Source plans: `docs/specialist-live-workflow-plan.md`, `docs/archive/sprint-specialist-runtime.md`,
 `docs/specialists/specialist-runtime-fixes-2026-06-22.md` (now at
-`docs/specialist-runtime-fixes-2026-06-22.md`).
+`docs/archive/specialist-runtime-fixes-2026-06-22.md`).
 
 Intent: the operator wants to **go live** after this review.
 

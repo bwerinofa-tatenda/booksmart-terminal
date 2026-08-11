@@ -1,7 +1,7 @@
 <#
 Phase 0 measurement script for the booksmart-data sprint.
 
-Captures the facts Phases 1/6 consume and writes docs/booksmart-data-phase0-measurements.md:
+Captures the facts Phases 1/6 consume and writes docs/archive/booksmart-data-phase0-measurements.md:
   a. TimescaleDB extension + PostgreSQL server version (the pin Phase 1 uses)
   b. Row counts + total sizes for every public table + hypertable sizes
   c. options.db row counts per table, read from an OFFLINE COPY (never the original)
@@ -19,7 +19,7 @@ $repo = Split-Path -Parent $PSScriptRoot
 Set-Location $repo
 
 $py         = Join-Path $repo 'venv\Scripts\python.exe'
-$doc        = Join-Path $repo 'docs\booksmart-data-phase0-measurements.md'
+$doc        = Join-Path $repo 'docs\archive\booksmart-data-phase0-measurements.md'
 $sqlitePath = 'D:\booksmart-data\options.db'
 $sqliteCopy = Join-Path $env:TEMP 'options-copy.db'
 

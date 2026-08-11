@@ -1,5 +1,10 @@
 # STE sweep of open work, 2026-08-07
 
+> **SUPERSEDED 2026-08-09. Read this as a record, never as an instruction.** ASD-STE100 was retired
+> by operator ruling on 2026-08-09, along with the `write-ste` skill, both dictionaries and
+> `ste_check.py`. No document is measured against it, and no sweep of any kind is outstanding. Only
+> the em dash ban survives, and that ruling is older and separate. Semicolons are allowed again.
+
 **Ruling.** ASD-STE100 applies to all open work, not only to text written from now on. Open work
 means the documents we still read and act on. Closed work stays as it is, because nobody reads it
 to decide anything.
