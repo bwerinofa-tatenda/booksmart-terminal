@@ -67,20 +67,20 @@ with the opener live and reserved at its stop.
 | the opener plus a second position | 0.400 and 0.320 | **1.39 stops** |
 | all three at once | 0.400, 0.320 and 0.196 | **1.09 stops** |
 
-In drawdown these sizes are wrong for you, and the direction is safe. At a distance of 1.5 the same
-three positions are 0.300, 0.240 and 0.192, and the set absorbs about 1.37 stops rather than 1.09.
-Section 6.4 has the scale. **A reader in drawdown who takes 0.320 for their second concurrent
-position is oversized**, exactly as they would be taking it sequentially.
+In drawdown these sizes are wrong for you, and the rule's own answer moves in the safe direction. At
+a distance of 1.5 the same three trades are 0.300, 0.240 and 0.192, and the set absorbs about 1.37
+stops rather than 1.09. Section 6.4 has the scale. **Take 0.320 for your second concurrent position
+while you are in drawdown and you are oversized**, exactly as you would be taking that size
+sequentially.
 
 Now look at the second row and then the third. The pair absorbs about 1.39 stops. The full set
 absorbs about 1.09, which is barely more than one. **A trader holding three positions at once is one
 average overrun away from losing the day.**
 
 Notice which clause produced the 0.320. It is the floor clause, not the 70 percent one. Section 8.6
-shows what that is worth on the measure this chapter uses, which is the chance of losing one day
-with two positions open, and it is the largest gain any single clause produces on that measure.
-Section 8.9 explains why it cannot be set beside chapter 6's decay figure, which is scored on a
-different measure entirely.
+shows what that is worth against the chance of losing one day with two positions open, and it is the
+largest gain any single clause produces there. Section 8.9 explains why that gain cannot be set
+beside chapter 6's decay figure, which is scored on something else entirely.
 
 ---
 
@@ -282,7 +282,7 @@ combination of them is a model. The one assumed input is the win rate at 60 perc
 assumed only because a winning trade and a losing trade draw from different distributions. **A lower
 win rate makes every figure worse**, because the losing distribution is much the fatter of the two.
 
-One thing these tables are free of, and it is worth noting. No table in this chapter carries a
+*One thing these tables are free of, and it is worth noting.* No table in this chapter carries a
 payoff. This chapter asks only whether the day is lost, and where you place your target does not
 change how deep the trade goes. So the assumption that dominates chapter 6 is absent here.
 

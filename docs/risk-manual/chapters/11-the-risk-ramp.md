@@ -243,11 +243,13 @@ direction.
 
 **Read the source before you rely on it.** This is a stated answer rather than a published page. It
 describes how the firm behaves, and no page of this firm's has been read on the question at all.
-**Confirm it on your dashboard before your first withdrawal**, and chapter B2 (How to read a firm's rule sheet) tells you what to look for.
+**Confirm it on your dashboard before your first withdrawal**, and chapter B2 (How to read a firm's
+rule sheet) tells you what to look for.
 
-The answer matters here because the whole coordinate of this chapter is the distance to the floor. A firm that lowered your equity and left the floor where it was
-would move you down the ramp by the full amount of every withdrawal, and taking regular payouts
-would ratchet your own size downward for no reason connected to your trading.
+The answer matters here because the whole coordinate of this chapter is the distance to the floor. A
+firm that lowered your equity and left the floor where it was would move you down the ramp by the
+full amount of every withdrawal, and taking regular payouts would ratchet your own size downward for
+no reason connected to your trading.
 
 ---
 
@@ -271,9 +273,10 @@ before the fee.
 
 ## What is established and what is not
 
-*Arithmetic:* the shape in section 11.2, the starting positions in section 11.3, and the identity
-in section 11.4. Each follows from the rule and the account terms with nothing added, and none of
-them needs a firm constant.
+*Arithmetic:* the shape in section 11.2, the starting positions in section 11.3, the identity
+in section 11.4, and in section 11.5 both the constant fraction above the corner and the receding
+corner that follows from it. Each follows from the rule and the account terms with nothing added,
+and none of them needs a firm constant.
 
 *Where chapter 2 hands this over.* Chapter 2 section 2.5 states the identity between the halving
 balance and the crossover, with the condition that the account starts at or above the corner, which

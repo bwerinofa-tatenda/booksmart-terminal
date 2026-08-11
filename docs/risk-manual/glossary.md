@@ -206,8 +206,9 @@ system you are trading.
 What you paid for the evaluation attempt. Chapter 12 (The three stages of an account), section 12.4,
 gives the rule about it: once paid it is the same amount whatever you do next, so it can never be an
 input to a trading decision. Chapter 13 (Emotional risk), section 13.1, names it as one of three
-pressures a prop account adds that your own account does not have, and the hardest of the three to
-hold, because the fee is the one loss that feels like it should be recoverable.
+pressures a prop account adds that your own account does not have, and says the rule about it is
+easy to state and hard to hold, because the fee is the one loss that feels like it should be
+recoverable.
 
 ### financing
 

@@ -222,7 +222,7 @@ and you kill every winner whose worst moment was outside the new distance. From 
 Read those as the share of winning trades a tighter stop would have turned into losers. The three
 products agree to within about five points on every row.
 
-**Half of all winners spent time past a quarter of their stop.** That's the sentence to remember
+**More than half of all winners spent time past a quarter of their stop.** That's the sentence to remember
 before you move a stop anywhere near your entry.
 
 The general shape is safe to carry across even though the number is not. Both actions shorten the
@@ -256,7 +256,8 @@ These are steps rather than argument, so they are written as steps.
 3. **Past half, cut if the position is your largest open trough risk.** Chapter 8 explains why.
 4. **Past nine tenths, hold.** You're paying almost the whole stop to avoid the whole stop.
 5. **Never widen a stop after entry.** Not once.
-6. **Don't move a stop to breakeven early.** Half of all winners go past a quarter of their stop.
+6. **Don't move a stop to breakeven early.** More than half of all winners go past a quarter of
+   their stop.
 
 ---
 

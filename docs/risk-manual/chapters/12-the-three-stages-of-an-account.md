@@ -71,9 +71,10 @@ precisely why they stay where they are.
 ## 12.3 Why chapter 6 says nine in ten and this chapter says one in six
 
 Chapter 6 (The size of one position) prints a pass probability above ninety percent in its middle
-columns. This chapter prints about seventeen percent. Both are in the same manual, both are correctly
-computed, and they are not in conflict. The distance between them is the most useful thing in this
-chapter.
+columns. This chapter prints about seventeen percent, which is section 12.2's evaluation row and not
+its payout row: chapter 6's grid stops at the end of the evaluation, and being paid is a stage
+further on. Both are in the same manual, both are correctly computed, and they are not in conflict.
+The distance between them is the most useful thing in this chapter.
 
 Start by finding the cell where they meet, because they do meet.
 

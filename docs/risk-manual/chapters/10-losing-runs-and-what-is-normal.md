@@ -36,7 +36,7 @@ Section 10.1 begins with what actually gives way during a run.
 A rule survives a losing run only if you follow it during one, and chapters 6 and 7 built a rule that
 shrinks as you lose. Shrinking is easy to accept in advance and hard to accept on the day.
 
-So look at what actually goes wrong on that fifth loss. A run of five that you expected is an
+So look at what actually goes wrong on a fifth loss in a row. A run of five that you expected is an
 inconvenience. The same run, unexpected, is evidence that something has broken, and a trader who
 believes something has broken will change something.
 
@@ -237,7 +237,7 @@ These are steps rather than argument, so they're written as steps.
 length in a given number of independent trials, computed rather than simulated. The arithmetic
 carries an assumed win rate, which is why every table sweeps four of them instead of printing one.
 
-A check on that arithmetic. The same computation reproduces the run table published in the first
+*A check on that arithmetic.* The same computation reproduces the run table published in the first
 version of this manual, to the last percentage point, at both win rates that version printed. The
 method is old and it is not in question. What changed is that this version reports all three
 products and four win rates rather than gold at one.
@@ -248,7 +248,7 @@ distributions in chapter 5 (What the account actually watches). Entries were tak
 trading hours and resolution was not restricted to them, so a trade entered late in the session
 could resolve after the close.
 
-The method attached to that number has four parts. The entries were taken on a clock rather than
+*The method attached to those rates has four parts.* The entries were taken on a clock rather than
 chosen. Both barriers sat at the measured noise floor. The trade was given three hours and dropped
 if it reached neither barrier. And the row is the long side only, so the short side is the remainder
 and the pair sums to the whole by construction. That makes it a statement about which way the sample

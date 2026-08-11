@@ -48,7 +48,8 @@ budget is the thing keeping the guarantee in chapter 7 (The size of one day) tru
 
 ## B1.2 The two families, and why you start with one of them
 
-Two traders can be long gold at the same instant and still be holding different things. The difference shows up the moment they type a size.
+Two traders can be long gold at the same instant and still be holding different things. The
+difference shows up the moment they type a size.
 
 *A contract for difference* is an agreement with your broker that pays you the change in a price.
 You choose the size in lots, and a lot can usually be divided into hundredths. Nothing expires.
@@ -62,7 +63,7 @@ section 14.6 is about.
 | smallest step | usually one hundredth of a lot | one contract |
 | set by | your broker | the exchange |
 | expires | no | yes |
-| the instruments in this manual | XAUUSD, NAS100, US500 | GC, NQ, ES, and their micros |
+| the instruments in this manual | XAUUSD, NAS100 or US100, US500 or SPX500 | GC, NQ, ES, and their micros |
 
 The difference that decides which one you trade is the smallest step. A contract for difference
 divides finely, so a small account can size correctly. A futures contract does not divide at all, so
@@ -196,9 +197,9 @@ The wall moves as the account grows, so it is worth knowing where each contract 
 These are the balances at which a first trade of the day can afford exactly one contract with its
 stop at the noise floor.
 
-**Two columns, and the second is the one to use.** Chapter 4 section 4.8 says to carry the floor's band
-of plus or minus fifteen percent and to use the wider end when the arithmetic is close. Here the
-arithmetic is always close, because a threshold is by definition the point where it is.
+**Two columns, and the second is the one to use.** The floor's band of plus or minus fifteen percent
+is chapter 4 section 4.3's, and section 4.8 says to use the wider end when the arithmetic is close.
+Here the arithmetic is always close, because a threshold is by definition the point where it is.
 
 | contract | at the measured floor | at the wide end of the band |
 |---|---|---|

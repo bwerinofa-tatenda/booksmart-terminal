@@ -125,19 +125,19 @@ is not answered until you know the base.
 start, or it can mean a floor that sits at a fixed distance below your equity and moves up with it.
 The second is a trailing daily limit, and it behaves very differently late in a good day.
 
-The reset hour is the platform's, not yours and not the exchange's. Chapter 14 (Operational risk)
-section 14.1 works through the two daylight-saving cases and shows that a trader whose own region has
-no clock change is still exposed to one of them.
+The reset hour belongs to the firm's platform, and it need not match either your local clock or the
+exchange's session. Chapter 14 (Operational risk) section 14.1 works through the two daylight-saving
+cases and shows that a trader whose own region has no clock change is still exposed to one of them.
 
-A consistency rule usually delays a payout rather than failing an account. That is a real difference,
-and it makes a consistency rule a planning problem rather than a safety one. Two further things
-decide whether it reaches you at all, and question 9 asks for both. A rule of this kind may be
-carried by the payout schedule you elected rather than by the account, in which case a different
+A consistency rule usually delays a payout rather than failing an account. That is a real
+difference, and it makes a consistency rule a planning problem rather than a safety one. Two further
+things decide whether it reaches you at all, and question 9 asks for both. A rule of this kind may
+be carried by the payout schedule you elected rather than by the account, in which case a different
 schedule is a way out of it that costs you nothing. And it is always a share of something, so find
 out what: your profit since the account opened reads very differently from your profit inside the
-one withdrawal window you are asking about. Don't assume you are
-naturally under the threshold, though: chapter 12 (The three stages of an account) section 12.6 shows
-that this manual's own rule can produce a single day worth more than a whole phase target.
+one withdrawal window you are asking about. Don't assume you are naturally under the threshold,
+though: chapter 12 (The three stages of an account) section 12.6 shows that this manual's own rule
+can produce a single day worth more than a whole phase target.
 
 The evaluation rules and the funded rules are often different documents. The consistency rule, the
 payout cycle and sometimes the loss limits change when you pass. Read both before you start.

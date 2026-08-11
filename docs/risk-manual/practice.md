@@ -180,9 +180,9 @@ think will bind on this trade. Then work all three out and take the smallest, wh
 section 6.1's instruction. Fill both columns.
 
 Chapter 6 section 6.1 says being able to call the binding clause before you calculate is most of what
-that chapter is worth, and section 6.4 hands you the one coordinate that decides it. Above a distance of two and
-a half the floor clause never speaks. At two it decides your second trade. Below two it caps the opener
-as well, and below 1.84 it runs your whole day.
+that chapter is worth, and section 6.4 hands you the one coordinate that decides it. Above a
+distance of two and a half the floor clause never speaks. At two it decides your second trade. Below
+two it caps the opener as well, and below 1.84 it runs your whole day.
 
 **Drill 1b. Cold sizing, before the session.** Take chapter 6 section 6.4's distance
 table and work a full losing day at a distance you are not currently at. At a distance of two it runs
@@ -195,9 +195,9 @@ before. Chapter 6 section 6.4 scopes it that way and the scope is load-bearing. 
 two-step version breaks on the third trade, which the 70 percent clause takes instead: at a distance
 of two that trade is 0.196, not four fifths of 0.320. A fresh account on a doubling plan starts at
 exactly two, so the band where the shortcut is only two thirds right is the band you begin in. And
-do this one in drawdown especially. Chapter 6 section 6.4 names reading the right table with the wrong distance in your head as
-the most expensive mistake that chapter can cause, and the whole cost of it lands on a trader who takes
-0.320 for their second trade while sitting below a distance of two.
+do this one in drawdown especially. Chapter 6 section 6.4 names reading the right table with the
+wrong distance in your head as the most expensive mistake that chapter can cause, and the whole cost
+of it lands the moment you take 0.320 for your second trade while sitting below a distance of two.
 
 **Drill 1c. The three conversions.** Once, before you trade an instrument, and again whenever you change
 instrument or broker. Chapter 6 section 6.6 has the three: a share of the limit into money, money into a
@@ -228,10 +228,10 @@ the floor from your equity, then divide by today's daily limit. Mark the row rig
 Chapter 15 section 15.2 says checks 3 and 4 are the ones traders skip and the ones that save the
 account. This drill is that observation turned into a mark.
 
-**Drill 2b. Predict the move.** After each trade closes, say where your distance has gone before you look.
-A whole losing day at a distance of two spends 0.916 of the daily limit and takes a little under half
-your distance, which chapter 7 sections 7.2 and 7.3 set out; every maximally bad day after the first takes about
-forty-nine percent of whatever distance you had at the start of it.
+**Drill 2b. Predict the move.** After each trade closes, say where your distance has gone before you
+look. A whole losing day at a distance of two spends 0.916 of the daily limit and takes a little
+under half your distance, which chapter 7 sections 7.2 and 7.3 set out; every maximally bad day
+after the first takes about forty-nine percent of whatever distance you had at the start of it.
 
 If you trade the plan the manual is built around, chapter B3 (Alpha Capital Pro 6%) gives you the
 landmarks in money. Your distance on day one is exactly 2.000 daily limits, from section B3.2. The
@@ -435,17 +435,18 @@ Stage 2 asks only about the breaches you caused, because a correctly sized trade
 A third position sized by the 70 percent clause carries about 1.43 stops of absorption, and chapter 6
 section 6.3 puts the share of losers that travel far enough to end the day from there at about one in
 eleven on the S&P index, one in fourteen on gold and one in eighteen on the Nasdaq index. A day ended
-that way is a marker 5 row rather than a marker 3 failure. That does not make it small. Chapter 6 section 6.7 puts that plainly: a breach is not a trading
-loss, it is the account closing. What stage 2 measures is whether you handed it one.
+that way is a marker 5 row rather than a marker 3 failure. That does not make it small. Chapter 6
+section 6.7 puts that plainly: a breach is not a trading loss, it is the account closing. What stage
+2 measures is whether you handed it one.
 
 Stage 3 reads the day's worst equity, which is a per-day field in chapter 15 section 15.6's second
 table rather than a column in the per-trade log above.
 
-Read stage 2 honestly, though. Not breaching over one long horizon is evidence that you sized and stopped,
-and it is not evidence that you would have survived a worse horizon. Chapter 7 section 7.3 is the check on that
-reading, because it shows the rule leaves you cents from the floor rather than a margin, and chapter B3
-section B3.4 shows the account stops being tradeable on about day six of a bad run, twelve days before the
-arithmetic reaches the floor.
+Read stage 2 honestly, though. Not breaching over one long horizon is evidence that you sized and
+stopped, and it is not evidence that you would have survived a worse horizon. Chapter 7 section 7.3
+is the check on that reading, because it shows the rule leaves you cents from the floor rather than
+a margin, and chapter B3 section B3.4 shows the account stops being tradeable on about day six of a
+bad run, twelve days before the arithmetic reaches the floor.
 
 ### Marker 4. Stop when you said you would
 

@@ -343,8 +343,9 @@ does.
 Those three sizes credit closed wins back into the day's headroom, which chapter 6 section 6.1
 records as a ruling. They are right only if your daily limit is measured from the balance you started
 the day on, which is the condition section 6.1 sets. The firm's side of that is where the doubt sits,
-and the firm's own help centre says two things that point different ways. It fixes the daily limit to the balance and equity
-at the start of the trading day, which is exactly the reading these three sizes need. The same page
+and the firm's own help centre says two things that point different ways. It fixes the daily limit
+to the balance and equity at the start of the trading day, which is exactly the reading these three
+sizes need. The same page
 also summarises that realised gains do not increase your capacity, which does not follow from a
 baseline fixed at the open. **Nobody has watched a dashboard to see which sentence the platform
 enforces.** On the second reading the third trade is $525, the day banks $2,490 and the target is
@@ -429,12 +430,14 @@ this manual works in. It was chosen, and no measurement produced the choice.
 
 *External, unverified, and load-bearing:* every plan term in section B3.1. **Most of that table has
 no firm source at all, and none of it has been read off a live dashboard.** The limits, the drawdown
-type, the phase targets, the reset and the activity rule come from the plan
-comparison this manual was rebuilt against. Two rows carry over from the plan this chapter used to
-work and have not been re-sourced for this firm: what the daily limit is measured from, and what the
-firm reads and when. The manual says all of that rather than implying a source it does not have. Section B3.8 is the honest form of this warning and it is placed before you act rather than
-after. That includes the reading every position size in Part A rests on, which is that the firm reads
-equity including floating profit and loss, on touch, at any instant. Part A assumes it everywhere
+type, the phase targets, the reset and the activity rule come from the plan comparison this manual
+was rebuilt against. Two rows carry over from the plan this chapter used to work and have not been
+re-sourced for this firm: what the daily limit is measured from, and what the firm reads and when.
+The manual says all of that rather than implying a source it does not have. Section B3.8 is the
+honest form of this warning, and it sits in the chapter body with an action against each row rather
+than only here at the end. The unverified rows include the reading every position size in Part A
+rests on, which is that the firm reads equity including floating profit and loss, on touch, at any
+instant. Part A assumes it everywhere
 because it is the harsher of the two readings, and chapter B2 section B2.2 explains why that is the
 direction to be wrong in.
 

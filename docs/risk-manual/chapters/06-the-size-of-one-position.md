@@ -302,10 +302,10 @@ balance, so the money falls further than the table does.
 
 Four things to take from it, and the first is why it is here at all.
 
-**A trader in drawdown who takes 0.320 for their second trade is taking many times what the rule
-allows them.** That is the most expensive mistake this chapter is capable of causing, and it happens
-by reading the right table with the wrong distance in your head. Know your distance before you open
-the table, not after.
+**Take 0.320 for your second trade while you are in drawdown and you are oversized, and the deeper
+you are the worse it gets.** The table above has the sizes the rule actually allows. That is the
+most expensive mistake this chapter is capable of causing, and it happens by reading the right table
+with the wrong distance in your head. Know your distance before you open the table, not after.
 
 Second, below a distance of 1.84 you do not need the table. Your opener is your distance divided by five,
 and every position after it is four fifths of the one before. A whole losing day costs you a little

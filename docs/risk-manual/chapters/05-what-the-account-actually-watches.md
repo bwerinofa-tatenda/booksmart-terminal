@@ -144,8 +144,8 @@ of the firm's equity check, that trade was almost a losing trade. It counted the
 and it counted at the instant it was deepest.
 
 Every open position is drawing on your headroom for as long as it is open, whatever it eventually
-does. You can't size on the assumption that only your losers cost you equity. Chapter 8 (Two positions at once) is where this stops being a
-curiosity and starts being expensive.
+does. You can't size on the assumption that only your losers cost you equity. Chapter 8 (Two
+positions at once) is where this stops being a curiosity and starts being expensive.
 
 ---
 

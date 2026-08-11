@@ -31,8 +31,9 @@ out every day.
 ## 14.1 The reset, and the hole around it
 
 A position that has not resolved when the reset arrives simply carries on into the next trading day,
-and that is a much larger event than it looks. The chart does not mark the reset and most platforms
-will not warn you, so you can be holding such a position without knowing the reset is coming.
+and that is a much larger event than it looks. The chart does not mark the reset, and you should not
+assume your platform will warn you, so you can be holding such a position without knowing the reset
+is coming.
 
 Chapter 2 (The two barriers) established that your daily limit is measured from your equity at the
 start of the trading day and released when the next one begins. The reset is a moment, and a
@@ -87,8 +88,9 @@ Every measurement in this manual is entered in regular trading hours. Chapter 5 
 actually watches) has the draw distributions, chapter 4 the noise floors, chapter 10 the win rates:
 every one of them opens its trade between the morning bell and the close.
 
-Entered, and not necessarily resolved. The study gives a trade three hours to reach a barrier and
-does not stop counting at the close, so a trade opened late in the session can resolve after it. The
+Entered, and not necessarily resolved. The study gives a trade three hours to reach a barrier, which
+chapter 10 states among its conditions, and it does not stop counting at the close, so a trade
+opened late in the session can resolve after it. The
 slowest trades are the deep-tail ones, which is exactly the part of chapter 5's data that matters
 most here, so the tail is not purely daytime and nobody has measured what share of it is not.
 
@@ -181,8 +183,7 @@ holding rather than for trading, so it is the one cost that grows while you do n
 
 All three fall on the same equity the firm reads. They are not a separate account and they are not
 netted at the end of the month. **A financing charge can move you closer to the floor on a day you
-did not trade**, and a trader who reconciles their position on trades alone will not see where it
-went.
+did not trade**, and if you reconcile on trades alone you will not see where it went.
 
 So the operational instruction is to **reconcile equity rather than results**. At the end of a
 session, compare your closing equity against your opening equity and account for the difference. If
@@ -199,18 +200,18 @@ unit. A contract for difference has no expiry and this section is not about it.
 
 A futures contract stops existing. It has a last trading day, and the liquid market moves to the
 next contract some days before that. A level that has been good for as long as you have been
-watching it tells you nothing about that date. Three things follow, and all of them land on the same
-equity that breaches.
+watching it tells you nothing about that date. Three things follow, and each of them makes a price
+you trusted mean something different.
 
 Liquidity leaves before the contract does. In the days around the changeover, the contract you're
 holding is thinner than the one everybody else has moved to. Chapter 4 (The stop is a measurement)
 established that the noise floor is a measured property of a market, so a thinner market is one whose
 floor you measured on different conditions from the ones you are now trading.
 
-The platform can repoint the symbol under you. Many platforms show a continuous chart while the
-underlying contract changes. **The price series jumps at that point, and the jump is not a market
-move.** A stop placed against a level from before the changeover may be at a level that no longer
-means what you thought.
+The platform can repoint the symbol under you. Your platform may show a continuous chart while the
+underlying contract changes, and where it does, **the price series jumps at that point, and the jump
+is not a market move.** A stop placed against a level from before the changeover may be at a level
+that no longer means what you thought.
 
 And holding into the last trading day is its own hazard, because what happens then is set by your
 broker's terms rather than by your intention.

@@ -68,11 +68,11 @@ Neither version reaches the wall, and that's construction rather than luck. Each
 fixed share of what is left, and a fixed share of a shrinking number never reaches zero. A day of
 three stopped-out losses cannot breach your daily limit under this rule.
 
-**Read the proviso as carefully as the claim.** That sentence is true only if every position closes
-at its stop. Chapter 5 (What the account actually watches) measured how often price goes further
-than that, and chapter 6 attached that measurement to each of the three trades. The last trade of a
-bad day is the thinnest, and about one loser in eleven to one in eighteen travels far enough to
-spend the rest of the day on its own.
+**Read the proviso as carefully as the claim.** The claim is the sentence just above, and it is true
+only if every position closes at its stop. Chapter 5 (What the account actually watches) measured
+how often price goes further than that, and chapter 6 attached that measurement to each of the three
+trades. The last trade of a bad day is the thinnest, and about one loser in eleven to one in
+eighteen travels far enough to spend the rest of the day on its own.
 
 So the day has two endings and only one of them is arithmetic. The arithmetic ending is 0.916 of the
 limit and you go home. The other ending is a position that overran and took the day with it. The
@@ -89,8 +89,9 @@ with a streak that does not stop.
 *A maximally bad day is the worst day this rule's arithmetic produces: three losses, each closing at
 its stop.* A position that overran its stop makes a worse day than that, which section 7.2 has just
 said. And it is not a day that loses your whole daily limit, because the rule cannot spend the whole
-limit in three trades. Chapter 2 (The two barriers) counts days of the second kind and finds that
-three of them end an account. Count days of the first kind and three of them do not. Both are right,
+limit in three trades. Chapter 2 (The two barriers) counts days that lose the whole daily limit and
+finds that three of them end an account. Count maximally bad days instead and three of them do not.
+Both are right,
 and the gap between them widens with every day, because the floor clause shrinks each day's spending
 against a distance that is itself shrinking.
 
@@ -134,11 +135,11 @@ a run of three should be expected.
 
 Since losing can't quite reach the floor, something else has to end the account. Something does.
 
-Every instrument has a smallest size the platform will accept. Chapter 3 (One unit, every vehicle)
-introduced it, and chapter 4 (The stop is a measurement) gave you the division: your size is the
-money at risk divided by the stop distance. Drive the money at risk down far enough and the
-arithmetic asks for a position smaller than the smallest one that exists. Then there's no trade, and
-an account that can't open a trade is finished whatever its balance says.
+Every instrument has a smallest size the platform will accept. Chapter 3 (One unit, every vehicle),
+section 3.5, introduced it, and chapter 4 (The stop is a measurement) gave you the division: your
+size is the money at risk divided by the stop distance. Drive the money at risk down far enough and
+the arithmetic asks for a position smaller than the smallest one that exists. Then there's no trade,
+and an account that can't open a trade is finished whatever its balance says.
 
 **That wall is the real end of the account, and this rule moved it closer to the floor.**
 

@@ -144,9 +144,9 @@ Now the warning that goes with the table, and it is the most expensive mistake t
 cause. Those figures are for a distance of two. **In drawdown they're far too large for you.** Below
 a distance of 1.84 the floor clause caps every trade of the day: your opener is your distance divided
 by five and each position after it is four fifths of the one before. At a distance of half a daily
-limit the rule permits 0.100, then 0.080, then 0.064. **A reader in drawdown who takes 0.320 for
-their second trade is taking many times what the rule permits them.** Section 6.4 of chapter 6 has
-the full table on the distance scale, and it's the one to read if you're behind.
+limit the rule permits 0.100, then 0.080, then 0.064. **Take 0.320 for your second trade while you
+are in drawdown and you are oversized**, four times over at that distance. Section 6.4 of chapter 6
+has the full table on the distance scale, and it's the one to read if you're behind.
 
 Above a distance of two and a half the floor clause goes quiet, the second trade of a losing day
 becomes slightly larger than the first, and the day runs 0.400, 0.420, 0.126. Chapter 6 prints all
@@ -331,8 +331,9 @@ The method is complete. The firm's numbers are not confirmed. Read that sentence
 of everything below.
 
 Part A is written and reviewed, chapters 0 to 15. Part B carries three chapters and one of them is
-firm-specific. Part C is the glossary, the drill sheet, the claims register and the findings. Version 1 of this manual
-is archived rather than deleted, and its chapter numbers do not match these.
+firm-specific. Part C is the glossary, the drill sheet, the claims register and the findings.
+Version 1 of this manual is archived rather than deleted, and its chapter numbers do not match
+these.
 
 ### The one thing you must do before you use any dollar figure
 
