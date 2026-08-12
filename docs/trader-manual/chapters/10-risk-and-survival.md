@@ -314,7 +314,7 @@ Two specific cautions.
 
 **A number arriving with a suggestion was not necessarily chosen for your trade.** If a suggested stop
 or target appears, it may be a default rather than a considered level, and it carries no marker
-distinguishing the two. Place your own stop where chapter 11.2 says it belongs, and treat anything
+distinguishing the two. Place your own stop where chapter 10.2 says it belongs, and treat anything
 supplied as information rather than instruction.
 
 **A check that passes may not be checking anything.** A measure of reward against risk that always
