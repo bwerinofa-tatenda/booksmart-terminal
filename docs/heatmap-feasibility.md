@@ -5091,20 +5091,56 @@ ES's 77).
 The discriminator was a never-touched contract of the same product in the same minute. `GCJ7` at
 20:35Z, book of 16 levels, **returned a snapshot**. Shallow-book is refuted; second-touch survives.
 
-The break window then supplied a controlled pair at one instant, which is stronger than the
-discriminator:
+The break window then supplied **two** controlled pairs, 35 minutes apart, each pairing a touched
+contract against a never-touched one of the same product within a minute of each other. This is
+stronger than the discriminator, because market state is held constant inside each pair:
 
-| At 21:05Z, same product, same market state | Result |
-|---|---|
-| `GCM7`, never touched | **1 `SNAPSHOT_IMAGE`**, 4 bid / 1 ask, 119 bytes |
-| `GCG7`, touched at 19:28Z and 20:24Z | **0 messages of any kind** |
+| Instant | Contract | History | Watch | Result |
+|---|---|---|---|---|
+| 21:05Z | `GCG7` | 3rd touch (19:28Z, 20:24Z) | 300 s | **0 messages of any kind** |
+| 21:06Z | `GCM7` | never touched | 60 s | **1 `SNAPSHOT_IMAGE`**, 4 bid / 1 ask, 119 bytes |
+| 21:40Z | `GCG7` | 4th touch | 300 s | **0 messages of any kind** |
+| 21:41Z | `GCQ7` | never touched | 60 s | **1 `NO_BOOK`**, 0 levels |
 
-The mechanism is consistent with the bridge's own state being the wrong place to look.
-`SubscriptionManager.SubscribeMarketData` dedupes on `symbol:exchange` at `:72`, logs
-`rithmic.already_subscribed` at **Debug** and returns without asking Rithmic. But `UnsubscribeMarketData`
-at `:138-155` removes the local key, so a later subscribe passes the local dedupe and does reach
-Rithmic. GCG7 was still publishing five minutes after its own unsubscribe, so Rithmic had not acted on
-it, and a subscribe for a stream Rithmic already considers live returns no fresh image.
+The touched contract gets five minutes of silence; the fresh contract beside it gets an answer within
+about a second, on both occasions, and the fresh answers differ from each other (`SNAPSHOT_IMAGE` on a
+quoted contract, `NO_BOOK` on an unquoted one), which shows Rithmic was discriminating rather than
+emitting a canned reply.
+
+**The re-subscribe failure has two shapes and they are one defect.** At 20:24Z, with the market
+trading, GCG7 returned 465 messages and no image. In the break it returned nothing at all. The
+difference is only that a shut market generates no deltas either; what is constant across all three
+re-subscribes is that **no `SNAPSHOT_IMAGE` arrives**. Deltas resume because they are broadcast to a
+stream Rithmic still considers live. The image is the thing tied to establishing a subscription, and
+that is what is not repeated.
+
+**The mechanism, measured rather than inferred.** The bridge log settles where the image is lost, and
+it is not the bridge. `SubscriptionManager.SubscribeMarketData` dedupes on `symbol:exchange` at `:72`,
+logging `rithmic.already_subscribed` at **Debug** and returning without asking Rithmic; but
+`UnsubscribeMarketData` at `:138-145` removes the key, so a later subscribe passes the local dedupe.
+Both halves are visible in the log:
+
+```
+21:05:40.095Z nats.command_received        subscribe GCG7 COMEX
+21:05:40.095Z rithmic.subscribe_market_data GCG7 COMEX update_bits=7   <- reached Rithmic
+21:05:56.327Z nats.command_received        subscribe GCG7 COMEX
+                                                                       <- no rithmic.* line: deduped
+```
+
+So on the second touch the bridge **did** ask Rithmic, with the same `update_bits=7` as a first touch,
+and Rithmic answered with nothing. The image is withheld upstream. The same pair repeats at
+21:40:48.729Z and 21:41:02.819Z.
+
+The 16-second gap is two probes overlapping by accident, and it is useful: it caught the local dedupe
+path in the same window as the upstream one, so the two can be told apart rather than assumed.
+
+**The control the probe itself demands, now run.** `probe_mbp_snapshot_depth.py:113-116` warns that a
+failing Rithmic connection produces this exact silence on a valid symbol. It does not apply here. The
+bridge log carries no `connection_error` of any kind between 19:11Z and 21:50Z; the last errors are
+`rithmic.live_bar_connection_error`, `rp_code=[13, permission denied]`, ending 19:07Z, and those are
+the **HISTORY_PLANT** live-bar client, a different plant from the market-data one under test. The
+positive controls are stronger still: GCM7 at 21:06Z and GCQ7 at 21:41Z each returned a message from
+the same bridge in the same minutes as GCG7's two silences.
 
 **Two consequences.**
 
@@ -5114,7 +5150,18 @@ it, and a subscribe for a stream Rithmic already considers live returns no fresh
    timeout and a fallback rather than waiting.
 2. **Probe methodology.** A contract is single-use for snapshot measurement within a session. The
    script's own `ABORT` guard did not catch it, because that guard listens for two seconds and a quiet
-   pre-break book can be silent that long. **Any re-probe of a touched contract is void, not negative.**
+   pre-break book can be silent that long. **A re-probe of a touched contract measures the re-subscribe
+   path, not the contract**, so it is void as depth evidence while still being a real result about
+   re-subscribing. The break runs are the worked example: `break_run.sh` pointed both of them at GCG7,
+   which is exactly the mistake §37.6 and item 2 of the work list warned about, and the only reason the
+   break question got answered at all is that GCM7 and GCQ7 were run alongside on clean contracts.
+
+**What is still not known.** Every re-subscribe measured here follows an explicit unsubscribe from this
+same probe. Whether a snapshot returns after a genuine bridge reconnect, where Rithmic's own session
+state is torn down rather than asked to drop one stream, is **not measured and it matters**: that is
+the case the reconstructor actually depends on. The safe design is the same either way, since a
+timeout and a fallback cover both, but the claim "reconnect re-delivers the seed" remains unproven in
+the direction that counts.
 
 ### 46.4 D1 answered: Rithmic signals an empty book with NO_BOOK, not an empty frame
 
@@ -5138,7 +5185,10 @@ Four pieces of evidence, three of them new:
 - **All three production containers, counted over their full logs rather than a `--since` window:**
   `mbp.empty_frame_discarded` = **0 / 0 / 0**, straight through the break. The counter logs on the
   first occurrence, so a zero here is a real zero and not a threshold artefact.
-- `GCG7`'s in-break run returned nothing and is **void** under §46.3, not a data point.
+- `GCG7`'s two in-break runs returned nothing, and that is **not** evidence about the break. Both are
+  re-subscribes and belong to §46.3. Reading them as a break result would have been the error: the
+  contract that carries the most break coverage here, ten minutes of watch across two runs, is the one
+  contract whose silence has a different cause.
 
 **C7 is ruled: the discard stays instrumentation and does not become a behaviour change.** The protocol
 already has a first-class way to say "no book", the code already exempts and propagates it, and the
