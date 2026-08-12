@@ -5250,3 +5250,41 @@ siblings are untouched and still cover the `order_count` floor.
 `heatmap.on_book_update(order_book)` and `level_reaction_monitor.on_book(order_book)` still run in the
 MBO branch on a book that MBO no longer modifies, which is redundant work at the MBO message rate; and
 `main.py` carries an em dash in a shutdown log string.
+
+### 46.6 What this session changes for the POC plan's council REJECT
+
+`docs/heatmap-poc-plan-council-review.md` returned **REJECT** with five blockers. Three of them move
+today, and one of the council's own prescribed fixes is undermined by §46.3. The plan itself is
+unchanged and still **NOT approved and NOT started**; this subsection only records status, because the
+rewrite is the planning step the operator asked to be paused before.
+
+| Blocker | Status after this session |
+|---|---|
+| 1. The F14 premise is false; §22 measures MBO live | Unchanged, and still correct. |
+| 2. Risk 1 has already fired, so the plan cannot execute | **Resolved.** The defect is fixed in `ca993d8` and written up at §45 and §46.5. Their reproduction is line-for-line the one in §45.2. |
+| 3. S2 and Step 0.12 unachievable; Risk 5 backwards | Unchanged. Both C# sites still subscribe MBO with no `data_types` check. |
+| 4. `mark_unseeded()` keys on process uptime | Unchanged as a defect, but **their fix no longer works as written**; see below. |
+| 5. The sampler's naive `sleep(0.05)` guarantees scars | Unchanged. Still a one-line fix. |
+
+**Blocker 4's prescribed fix collides with §46.3, and this is the new finding.** The council says to
+"derive unseeded from the condition itself (no `SNAPSHOT_IMAGE` since the last CLEAR, `NO_BOOK` or
+subscribe), not from a process-uptime proxy". That is right about the proxy and wrong about the
+replacement, because §46.3 measured that **a re-subscribe does not deliver a `SNAPSHOT_IMAGE` at all**.
+Under the proposed rule a book that reconnects and re-subscribes latches unseeded permanently and the
+heatmap renders nothing for the rest of the session, which is a worse failure than the one being fixed:
+it is silent, total and indistinguishable from a dead feed.
+
+Neither leg could have caught this. The council reviewed on 2026-08-12 before the 21:05Z and 21:40Z
+pairs were taken, and the plan's own §37.5 still recorded the seed as re-delivered on every reconnect.
+
+The condition-derived rule is still the right direction. It needs the timeout and fallback §46.3
+already argued for: unseeded latches on CLEAR, `NO_BOOK` or subscribe, clears on `SNAPSHOT_IMAGE`, and
+**escalates to a distinct visible state after a bounded wait** rather than waiting forever. The wait
+should be sized from §44.1's measured 0.6 s to 23.6 s seed latency, not guessed.
+
+**Council open question 4 is answered.** They listed "whether the full-suite failure is pollution or
+ordering. It passes alone; not bisected." It is **neither**. It was a torn read of the shared working
+tree: the other session's commit `16345ea` added `warm_up_buckets` to `tracker.py` and `tests/test_svi.py`
+together at 19:00:34Z, four minutes after the failing run ended, and `sys.modules` held the stale
+tracker across 3,609 collected tests. Full diagnosis in `tasks/lessons.md`. Nothing to bisect, and no
+pollution to find.
