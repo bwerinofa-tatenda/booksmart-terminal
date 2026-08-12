@@ -176,11 +176,17 @@ class NatsFeed(BaseFeed):
         self._last_status: dict | None = None
         self._last_status_time: float = 0.0
 
-        # Bridge-restart callbacks — fired after an uptime_seconds drop.
+        # Bridge-restart callbacks, fired when the bridge instance now running
+        # turns out to have started after we last sent our subscribe commands.
         # The handler task is held here so the event loop's weak reference
         # is not the only thing keeping it alive.
         self._bridge_restart_callbacks: list[Callable[[], Awaitable[None]]] = []
         self._bridge_restart_task: asyncio.Task | None = None
+
+        # Monotonic time we last published subscribe commands to the bridge,
+        # None before the first subscribe(). Compared against the running
+        # bridge's start time to decide whether it can be holding them.
+        self._last_subscribe_at: float | None = None
 
         # Monotonic time of the last accepted tick (None until first tick)
         self._last_tick_time: float | None = None
@@ -335,6 +341,7 @@ class NatsFeed(BaseFeed):
                 "data_types": ["trade", "bbo", "mbo", "mbp"],
             }
             await self._nc.publish("rithmic.command", json.dumps(cmd).encode())
+            self._last_subscribe_at = time.monotonic()
             logger.info("Subscribed to %s:%s via NATS", symbol, exchange)
 
     async def unsubscribe(self, instruments: list[str]) -> None:
@@ -713,9 +720,10 @@ class NatsFeed(BaseFeed):
     # ── Bridge restart handling ─────────────────────────────────────────────
 
     def add_bridge_restart_callback(self, cb: Callable[[], Awaitable[None]]) -> None:
-        """Register an async callable invoked (no args) after a bridge
-        process restart is detected via an uptime_seconds drop in
-        rithmic.status. Callback exceptions are logged and swallowed."""
+        """Register an async callable invoked (no args) once per bridge
+        instance that is found to have started after our last subscribe, as
+        reported by uptime_seconds in rithmic.status. Callback exceptions are
+        logged and swallowed."""
         self._bridge_restart_callbacks.append(cb)
 
     def last_tick_age_seconds(self) -> float | None:
@@ -723,7 +731,6 @@ class NatsFeed(BaseFeed):
         if self._last_tick_time is None:
             return None
         return time.monotonic() - self._last_tick_time
-
     async def _handle_bridge_restart(self) -> None:
         """Restore bridge-side subscriptions after a bridge process restart.
 
@@ -764,6 +771,12 @@ class NatsFeed(BaseFeed):
                     )
                     continue
                 sent += 1
+
+            # Mark the reconcile point unconditionally, including when there
+            # was nothing to re-send. The condition that fired this handler
+            # compares the bridge's start time against this field, so it must
+            # be false afterwards or the next status message fires it again.
+            self._last_subscribe_at = time.monotonic()
 
             logger.info("Bridge restart: re-sent %d instrument subscriptions", sent)
 
@@ -828,31 +841,45 @@ class NatsFeed(BaseFeed):
     async def _on_status_message(self, msg) -> None:
         """Handle rithmic.status JSON messages."""
         try:
-            previous = self._last_status
             self._last_status = json.loads(msg.data.decode())
-            self._last_status_time = time.monotonic()
+            now = time.monotonic()
+            self._last_status_time = now
 
-            # An uptime_seconds drop means the bridge process restarted —
-            # its in-memory subscription registry is empty, so re-send our
-            # subscribe commands. No previous status (first message) or a
-            # missing/non-numeric uptime never triggers.
-            prev_uptime = (
-                previous.get("uptime_seconds") if isinstance(previous, dict) else None
-            )
-            new_uptime = (
+            # Can the bridge instance now running possibly be holding our
+            # subscriptions? uptime_seconds is its own age, so subtracting it
+            # from our clock gives the moment it started. If that is after we
+            # last published subscribe commands, it came up with an empty
+            # registry and never saw them, so re-send.
+            #
+            # Both operands are durations measured on THIS process's clock, so
+            # no cross-container clock comparison is involved and skew cannot
+            # affect the verdict.
+            #
+            # This subsumes the plain restart case that an uptime_seconds drop
+            # used to catch: a restart moves the start time forward past our
+            # last subscribe just the same. It also catches what a drop could
+            # not, and what left the desk dark for 5h11m on 2026-08-12: the
+            # bridge that received our commands died before it ever published
+            # a status, so there was no earlier uptime to fall from, and the
+            # replacement's first status looked like a normal first message.
+            #
+            # A missing or non-numeric uptime, or no subscribe of our own yet,
+            # never triggers.
+            uptime = (
                 self._last_status.get("uptime_seconds")
                 if isinstance(self._last_status, dict)
                 else None
             )
             if (
-                isinstance(prev_uptime, (int, float))
-                and isinstance(new_uptime, (int, float))
-                and new_uptime < prev_uptime
+                isinstance(uptime, (int, float))
+                and self._last_subscribe_at is not None
+                and now - uptime > self._last_subscribe_at
             ):
                 logger.warning(
-                    "Bridge restart detected: uptime_seconds dropped %s -> %s",
-                    prev_uptime,
-                    new_uptime,
+                    "Bridge restart detected: running bridge started %.1fs after "
+                    "our last subscribe (bridge uptime=%ss)",
+                    (now - uptime) - self._last_subscribe_at,
+                    uptime,
                 )
                 self._bridge_restart_task = asyncio.create_task(
                     self._handle_bridge_restart()
