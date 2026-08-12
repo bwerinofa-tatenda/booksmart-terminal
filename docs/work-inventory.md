@@ -670,8 +670,17 @@ cumulative volume field (`MessageRouter.cs:222`, `trade.Volume`, MessagePack key
 populated**: across 200 accepted prints on ESU6 / GCZ6 / NQU6 / MESU6, **zero** carried it, so
 `trade.HasVolume` is false on every frame and the bridge writes 0. `nats_feed.py:78` defines
 `_K_TRADE_VOLUME = 8` and never reads it, which is correct given the above. Do not rebuild this probe.
-(`scripts/probe_vendor_volume.py` keeps the measurement.) Incidental: **`MESU6` is arriving on
-`rithmic.trade.>`** alongside ES/NQ/GC, which nobody has accounted for.
+(`scripts/probe_vendor_volume.py` keeps the measurement.)
+
+✅ **The incidental `MESU6` on `rithmic.trade.>` is accounted for and is not a defect.** It was a
+transient runtime subscription, not configuration: `nats.command_received` shows an explicit
+`{"action": "subscribe", "symbol": "MESU6", "exchange": "CME", "data_types": ["trade","bbo","mbp"]}`
+at 12:37:16Z and the matching `unsubscribe` at 12:40:15Z, a three-minute window. No config names MES
+(`rg -i 'MES|micro' config/` is empty of symbol matches) and the bridge's `RITHMIC_INSTRUMENTS` is
+blank, so nothing standing subscribes it. It never reached storage either: over 24 h `trades` holds
+only ESU6, GCZ6 and NQU6 on both `live` and `backfill_vp`. Worth knowing for the next reader of a
+wildcard probe: **`rithmic.trade.>` shows whatever anything on the stack has subscribed at that
+moment**, including another session's probe, so it is not a list of this product's instruments.
 
 ### T1 second measurement, 2026-08-12: the 25 to 31 % is itself a source-blind artifact
 
