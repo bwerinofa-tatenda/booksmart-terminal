@@ -3370,6 +3370,11 @@ far-from-market lottery orders, rather than any banded or truncated subset.
 the deep book unknowable after a reconnect, does not arise. This is the single most favourable result
 in the study so far.
 
+> **Do not rely on that sentence as written. See §37.5 and §46.2.** It rests on one instrument, and on
+> a comparison that used the same stream on both sides, which cannot exclude a cap shared by the image
+> and the deltas. §37.5 states the narrower claim that survives. §46.2 supplies the independent
+> cross-product control §37.6 asked for, and the completeness conclusion now rests on that instead.
+
 ### 36.4 What it costs, which is almost nothing
 
 | | |
@@ -3380,7 +3385,9 @@ in the study so far.
 | routine delta rate, one instrument | 169 messages/s (30,454 in 180 s) |
 
 A 20 KB full-book seed delivered in one message under a second is cheap enough that resync cost can
-be dropped from the risk register. The 169/s delta rate on a deep, liquid instrument is the number
+be dropped from the risk register. **That last clause is withdrawn outright, see §37.5:** §37.2 and
+§37.3 are precisely that cost, and §46.3 adds a case where a subscribe returns no snapshot at all.
+The 169/s delta rate on a deep, liquid instrument is the number
 that matters for the frame budget, and it should be read alongside §35.5's finding that per-product
 rates swing by a factor of two within minutes.
 
@@ -3409,7 +3416,9 @@ Three consequences, all favourable, and one constraint.
   an optimisation here, it is the difference between two and three orders of magnitude of work. The
   brief's instinct was right.
 * **`depth_levels: 3000` in `liquidity/config.py` is adequate**, with peak observed depth 1,454 a
-  side. Not comfortable by a wide margin, but not a live constraint either.
+  side. Not comfortable by a wide margin, but not a live constraint either. *(Rests on one pre-open
+  peak on one micro contract, see §37.5. §46.2 measures GC, ES and NQ at 15 to 77 levels, far below
+  it, so the margin is much wider than this line claims for the products that matter.)*
 * **The far tail is junk, and the project already has the machinery to say so.** Bids resting at 1.0
   are not information about where price will go. This is precisely what `verified_band_dollars: 50.0`
   and `distance_clip_dollars: 200.0` exist for, and it is direct empirical support for doctrine 6's
@@ -4998,3 +5007,196 @@ says a live-corrupting MBO is a STOP-and-report finding rather than something to
 What is needed is one word on which of 45.4's two shapes to take. The one-line version can be pinned
 red-first with a test built from the reproduction above, and that test is worth writing either way,
 because it fails today on `main`.
+
+**Ruled and applied 2026-08-12. Neither shape survived contact with the tree; see §46.5.**
+
+---
+
+## 46. The Codex review, the control it asked for, and D1 answered (2026-08-12)
+
+### 46.1 The verdict: do not rule yet, on six claims
+
+An adversarial second opinion was run against the MBP-first architecture ruling, read-only, on the
+tree. It returned:
+
+| | Claim under review | Verdict |
+|---|---|---|
+| A | MBP-first is the right fork | **UNPROVEN.** Supported at bridge level, since MBP has `SNAPSHOT_IMAGE` while MBO's enum is only NEW/CHANGE/DELETE. But the deciding "full book" evidence is `MESU6`-only. |
+| B | The snapshot is not truncated | **REFUTED.** Snapshot coverage against subsequently touched prices is not an independent control, because one shared upstream cap can limit the image and the updates alike. |
+| C | Resync is detectable | **CONFIRMED.** MBP carries no sequence number; template 156 has timestamps only, and the normalized sequence field is populated for MBO alone. The bridge queue is bounded and lossy. |
+| D | Reversibility is high | **UNPROVEN.** Reintroducing MBO later needs separate book adapters, an authoritative-source policy, a raw MBO sidecar for any identity feature, and provenance for order counts. |
+| E | Zero-size deletes survive the bridge | **CONFIRMED.** No filter at `MessageRouter.cs:264-276`; size 0 reaches Python. One FIFO drain, so no intentional reordering. `Math.Min` at `:259-260` can still silently drop unmatched trailing entries. |
+| F | Five load-bearing overclaims | **CONFIRMED.** Listed at §37.5, which already conceded all five before this review ran. |
+
+Its bottom line was **"do not rule yet"**, wanting two things: independent product-local snapshot-depth
+evidence for GC, ES and NQ, and a specified MBP integrity contract. The first is now supplied below.
+
+**A trap found while verifying E, and it is the most dangerous line in the bridge.**
+`MessageRouter.cs:258` reads:
+
+```csharp
+// Filter out zero-price or zero-size entries to minimise payload.
+```
+
+The loops directly beneath it, `:263-276`, copy **every** entry unconditionally. There is no filter.
+The code is right and the comment is wrong, and the direction matters: **size 0 is the MBP delete
+encoding**, consumed by `_set_mbp_level`'s `if size <= 0: self._levels.pop(key, None)`. A contributor
+who reads the comment, notices the mismatch and makes the code obey it would silently break every MBP
+delete, so levels would rest forever and the heatmap would show liquidity that has already been pulled.
+It is a stale comment, not a defect, and it is left in place rather than edited here because it is
+outside this study and belongs to whoever next touches that file. Recorded so the trap is written down.
+
+**One correction to the review itself.** Its finding F reads the claims at their original §36 sites
+without §37.5's withdrawals, which predate it. The claims and their retractions were both already in
+the document; what was missing was any signal at the point of claim, and §36 now carries three forward
+pointers so a reader cannot take a withdrawn sentence at face value.
+
+### 46.2 The cross-product control: no shared cap, and §37.6 closes
+
+§37.6 asked for exactly one thing: the same probe on a non-front-month contract of each product. Run
+2026-08-12, three products simultaneously so time of day is not a confound, plus the GCG7 control from
+§44.1 and a fourth GC contract taken minutes later.
+
+| Contract | Taken | Snapshot depth | Peak simultaneous | Coverage | Burst bytes |
+|---|---|---|---|---|---|
+| `ESZ6:CME` | 20:24Z | 76 bid / 41 ask | bid 77 / ask 46 | **99 %** | 1,245 |
+| `NQZ6:CME` | 20:24Z | 35 bid / 26 ask | bid 36 / ask 28 | **97 %** | 688 |
+| `GCG7:COMEX` | 19:28Z | 22 bid / 16 ask | bid 23 | **96 %** | 457 |
+| `GCJ7:COMEX` | 20:35Z | 15 bid / 11 ask | bid 16 / ask 12 | **94 %** | 329 |
+
+*Measured.* Four contracts, three products, four different depths: **76, 35, 22, 15**. None is a round
+number. Each sits within one level of its own instrument's peak simultaneous depth.
+
+**This is the independent control finding B said was missing, and it refutes the cap hypothesis.** A
+fixed top-N cap must bind at the same N on every instrument; that is what makes it a cap. Four
+instruments returning four unrelated depths, each tracking its own book to within a level, is not
+consistent with any shared ceiling at or below 76. The §36 conclusion therefore survives, but it now
+rests on cross-product variation rather than on the same-stream comparison that could not exclude a
+shared cap. **§37.6 is closed.** Codex's finding A, which turned on the evidence being `MESU6`-only,
+is answered by the same table.
+
+A second consequence, for the renderer rather than the protocol: the products this study actually
+targets peak at **15 to 77 levels a side**, not the 1,454 measured on MES. `depth_levels: 3000` is not
+a near constraint for GC, ES or NQ; it is two orders of magnitude clear.
+
+### 46.3 A second subscribe to the same contract returns no snapshot
+
+Unplanned, and it is the most consequential finding of the session.
+
+A third probe on `GCG7` at 20:24Z returned **465 MBP messages and zero `SNAPSHOT_IMAGE`**, where the
+same contract on the same route had returned one at 19:28Z. Two explanations fitted and were
+confounded: GCG7 was a **second-touch** contract, and its book was **shallow** (4 levels a side against
+ES's 77).
+
+The discriminator was a never-touched contract of the same product in the same minute. `GCJ7` at
+20:35Z, book of 16 levels, **returned a snapshot**. Shallow-book is refuted; second-touch survives.
+
+The break window then supplied a controlled pair at one instant, which is stronger than the
+discriminator:
+
+| At 21:05Z, same product, same market state | Result |
+|---|---|
+| `GCM7`, never touched | **1 `SNAPSHOT_IMAGE`**, 4 bid / 1 ask, 119 bytes |
+| `GCG7`, touched at 19:28Z and 20:24Z | **0 messages of any kind** |
+
+The mechanism is consistent with the bridge's own state being the wrong place to look.
+`SubscriptionManager.SubscribeMarketData` dedupes on `symbol:exchange` at `:72`, logs
+`rithmic.already_subscribed` at **Debug** and returns without asking Rithmic. But `UnsubscribeMarketData`
+at `:138-155` removes the local key, so a later subscribe passes the local dedupe and does reach
+Rithmic. GCG7 was still publishing five minutes after its own unsubscribe, so Rithmic had not acted on
+it, and a subscribe for a stream Rithmic already considers live returns no fresh image.
+
+**Two consequences.**
+
+1. **Codex's overclaim 3 is confirmed by measurement, not just by argument.** "Seed re-delivered on
+   every reconnect" is false as stated. A subscribe is not a guarantee of a snapshot. Any resync design
+   that assumes one will hang silently on the case where none arrives, and it must therefore carry a
+   timeout and a fallback rather than waiting.
+2. **Probe methodology.** A contract is single-use for snapshot measurement within a session. The
+   script's own `ABORT` guard did not catch it, because that guard listens for two seconds and a quiet
+   pre-break book can be silent that long. **Any re-probe of a touched contract is void, not negative.**
+
+### 46.4 D1 answered: Rithmic signals an empty book with NO_BOOK, not an empty frame
+
+The discard under review is `nats_feed.py:1186`:
+
+```python
+if not bids and not asks and update_type not in (1, 2):
+```
+
+so CLEAR (1) and NO_BOOK (2) are already exempted and propagated; only an empty frame of some *other*
+type is dropped. D1 asks whether such a frame ever actually arrives.
+
+Four pieces of evidence, three of them new:
+
+- **`GCM7`, in the break, quoted, first touch:** one message, a `SNAPSHOT_IMAGE` carrying 4 bid and 1
+  ask. A shut market returns a **populated** snapshot, because resting orders persist through it.
+- **`GCQ7`, in the break, first touch, and it has no book at all:** one message, **`NO_BOOK`**, zero
+  levels. This is the unquoted-symbol case that §44.2 said neither run would reach, delivered by
+  accident, and it is the informative one. **When there is genuinely nothing to send, Rithmic sends the
+  dedicated control message rather than an empty frame of another type.**
+- **All three production containers, counted over their full logs rather than a `--since` window:**
+  `mbp.empty_frame_discarded` = **0 / 0 / 0**, straight through the break. The counter logs on the
+  first occurrence, so a zero here is a real zero and not a threshold artefact.
+- `GCG7`'s in-break run returned nothing and is **void** under §46.3, not a data point.
+
+**C7 is ruled: the discard stays instrumentation and does not become a behaviour change.** The protocol
+already has a first-class way to say "no book", the code already exempts and propagates it, and the
+frame the discard guards has not appeared in a break, on a bookless instrument, or across three
+continuous production subscriptions. Keeping the counter costs nothing and remains the detector if that
+ever changes.
+
+**Stated honestly:** this is a strong negative, not a proof. The halt case is still untested, and "not
+observed under the conditions that should produce it" is weaker than "cannot occur". The counter is
+what would tell us otherwise, which is the reason to keep it.
+
+### 46.5 §45 is fixed, and the shape recommended in §45.4 was wrong
+
+Shipped as `ca993d8`. **Neither of §45.4's two shapes was correct, and the reason is in the tree rather
+than in the analysis.**
+
+§45.4 recommended deleting `order_book.process_mbo_event(event)` from the event loop, on the ground
+that MBP is the sole writer. That is right for the live path and wrong overall: **`synthetic_feed.py`
+and `replay_feed.py` emit only `OrderBookEvent` and never `OrderBookSnapshot`**, the sole construction
+site of one being `nats_feed.py:1202`. `_seed_order_book` builds a deliberate `depth_levels` x
+`orders_per_level` book from MBO ADDs. Deleting the call therefore leaves `FEED_MODE=synthetic`, a
+command AGENTS.md documents, with a permanently empty book, silently. The full suite stayed green
+across that change, so nothing would have caught it.
+
+The rule is not "MBO never writes". It is **"MBO never writes a book that has an MBP source"**, and
+that is a precedence question belonging to the class that owns `_levels`:
+
+- `OrderBook._has_mbp_source` is set by the first MBP message of any kind, before the branches, so an
+  empty snapshot or a bare clear counts.
+- `process_mbo_event` returns immediately once it is set. Simulator feeds never set it and are
+  unaffected.
+- It is **sticky across `clear()`**, deliberately. It records a property of the feed, not of the book's
+  contents, so a reconnect cannot reopen the collision window until the next snapshot lands.
+
+This is also the "authoritative-source policy" Codex's finding D said was missing, in the smallest form
+that resolves the live defect.
+
+**Red first, then killed.** Both collision tests failed on `main` reproducing §45.2's measured numbers
+exactly: `assert 0 == 400` for the vanishing price and `assert 510 == 500` for the inflated level.
+Three mutations, each killed by the test that targets it, and M3 by exactly one test, which shows the
+reconnect guard is load-bearing on its own rather than masked by the others.
+
+| Mutation | Result |
+|---|---|
+| M1 drop the early return in `process_mbo_event` | KILLED by 4 tests |
+| M2 never set the flag in `replace_mbp_levels` | KILLED by 4 tests |
+| M3 reset the flag on `clear()` | KILLED by `test_the_mbp_source_survives_a_reconnect_clear` |
+
+Gate: **5,459 passed, 27 skipped, exit 0**, ruff clean.
+
+**One existing test was rewritten, and it is worth recording why.**
+`test_a_modify_rebuilding_an_mbp_wiped_level_still_counts_one_order` asserted the opposite of the fix,
+and its own docstring named the dual-writer wiring as its premise. It was pinning a *symptom* of the
+collision: a MODIFY resurrecting a price MBP had deliberately deleted, with the order count floored so
+the resurrected level looked plausible. It now pins the invariant that replaced it. Its four MBO-only
+siblings are untouched and still cover the `order_count` floor.
+
+**Two things left deliberately alone**, both pre-existing and neither caused by this change:
+`heatmap.on_book_update(order_book)` and `level_reaction_monitor.on_book(order_book)` still run in the
+MBO branch on a book that MBO no longer modifies, which is redundant work at the MBO message rate; and
+`main.py` carries an em dash in a shutdown log string.
