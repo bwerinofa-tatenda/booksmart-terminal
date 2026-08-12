@@ -59,8 +59,28 @@ public sealed class NatsPublisher : IAsyncDisposable
             Name = "rithmic-bridge",
         };
 
-        _nats = new NatsConnection(opts);
-        await _nats.ConnectAsync();
+        // A fresh NatsConnection per attempt, disposed when the attempt fails:
+        // NATS.Net does not document a connection whose ConnectAsync threw as
+        // safe to re-drive, and a discarded one must not keep its resources.
+        _nats = await NatsConnectRetry.ConnectAsync(
+            "publisher",
+            async () =>
+            {
+                var conn = new NatsConnection(opts);
+                try
+                {
+                    await conn.ConnectAsync();
+                }
+                catch
+                {
+                    await conn.DisposeAsync();
+                    throw;
+                }
+                return conn;
+            },
+            NatsConnectRetry.DefaultMaxAttempts,
+            NatsConnectRetry.DefaultDelay,
+            ct);
 
         _log.Information("{Event} {Url}", "nats.connected", _natsUrl);
 

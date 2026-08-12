@@ -70,8 +70,28 @@ try
 
     // Start command listener (subscribe/unsubscribe/roll/get_front_month via NATS)
     var natsOpts = new NatsOpts { Url = config.NatsUrl, Name = "rithmic-bridge-cmd" };
-    var cmdNats = new NatsConnection(natsOpts);
-    await cmdNats.ConnectAsync();
+    // Retried like the publisher's connect above. This is the connection the
+    // CommandListener runs on, so losing the race here is what leaves the
+    // bridge with no way to receive a subscribe command at all.
+    var cmdNats = await NatsConnectRetry.ConnectAsync(
+        "command",
+        async () =>
+        {
+            var conn = new NatsConnection(natsOpts);
+            try
+            {
+                await conn.ConnectAsync();
+            }
+            catch
+            {
+                await conn.DisposeAsync();
+                throw;
+            }
+            return conn;
+        },
+        NatsConnectRetry.DefaultMaxAttempts,
+        NatsConnectRetry.DefaultDelay,
+        cts.Token);
 
     // FrontMonthResolver publishes to rithmic.front_month.{sym}.{exch} via the
     // same command NATS connection (separate from the tick-publishing
