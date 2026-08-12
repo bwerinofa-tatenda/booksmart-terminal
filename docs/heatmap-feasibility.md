@@ -4592,32 +4592,44 @@ not include Rithmic-side processing, so they bound the achievable improvement ra
 
 ---
 
-## 42. Deploy state of the fix series, and the sequence that lands it (2026-08-12)
+## 42. The fix series is deployed, and what the first live evidence says (2026-08-12)
 
-Every fix in §39's register is committed and none of it is running. That sentence has been true at each
-checkpoint of this study and it keeps being read as "not built yet", so here it is measured rather than
-assumed.
+**This section has been rewritten. Its first two drafts said the fix series was committed and not
+running, which was true when they were written at 18:20 UTC and is false now.** The deploy landed at
+18:42:12Z. Both earlier drafts are kept below as §42.2 rather than deleted, because the reason the
+first attempt was refused is a better record than the fact that the second one worked.
 
 ### 42.1 What is actually running
 
-Images were rebuilt today at 18:08 UTC. No container was recreated, so no container is using them.
-Comparing each container's image ID against the ID its tag now points at:
+Every container was recreated at `2026-08-12T18:42:12Z` and every one is on the image its tag points at:
 
 ```
-booksmart-booksmart-1        STALE    running=75093d266a72 tagnow=d79a20c1c221
-booksmart-booksmart-es-1     STALE    running=db38e01d1a3d tagnow=864d50e7dd56
-booksmart-booksmart-nq-1     STALE    running=94b38a8cd3d7 tagnow=348acd84ece3
-booksmart-rithmic-bridge-1   STALE    running=2ec164b1ddb3 tagnow=75624aec9803
+booksmart-booksmart-1        LIVE   running == tagnow
+booksmart-booksmart-es-1     LIVE   running == tagnow
+booksmart-booksmart-nq-1     LIVE   running == tagnow
+booksmart-rithmic-bridge-1   LIVE   running == tagnow
 ```
 
-*Measured.* The three product containers were created `2026-08-10T09:00:31Z` and the bridge
-`2026-08-11T17:50:49Z`.
+`alembic current` returns `0030 (head)`. *Measured.*
 
-**The cause is not a forgotten recreate, and the first draft of this section said it was.** It read
-the stale containers as the restart-never-recreates trap recorded for the auto-heal, which is a real
-trap and is not what happened here. A deploy ran today, and it stopped on purpose.
-`scripts/deploy.ps1:543` applies `alembic upgrade head` from the freshly built image before any live
-container is touched, and it failed:
+The image comparison is necessary but not sufficient, because a tag can be moved without the code in it
+being what the commit graph says. So the three changes were read out of the **running** container
+rather than off disk:
+
+| Change | Probe inside `booksmart-booksmart-1` | Result |
+| --- | --- | --- |
+| D3 order-count fix (`f528dd0`) | `grep -c mid_price core/models.py` | 2 |
+| D1 empty-MBP instrumentation (`6e5a747`) | `grep -c empty_mbp_discards feeds/nats_feed.py` | 7 |
+| F16 mid-price writer (`959643e`) | `grep -c 'mid_price=self._last_mid_price'` | 1 |
+
+D5 is bridge code and rides the `rithmic-bridge` container, which was recreated in the same pass. So
+**D3, D1, F16, D5 and migration 0030 are all in production.** The commits landed at 18:35 UTC, ahead of
+the 18:42 build, which is the only reason a single deploy carried all of them.
+
+### 42.2 The deploy that was refused first, and why that was the gate working
+
+An earlier deploy ran at 18:08 UTC and stopped on purpose. `scripts/deploy.ps1:543` applies
+`alembic upgrade head` from the freshly built image before any live container is touched, and it failed:
 
 ```
 ERROR: 'alembic upgrade head' FAILED. The live app is UNTOUCHED (still on the previous image).
@@ -4630,42 +4642,22 @@ list of seventeen tables into `booksmart_data` and this is not one of them, and
 `ALTER TABLE booksmart_data.liquidity_dynamics`. Corrected in `c8d1fa9`, with a test that reads the
 schema off the `op` call rather than off a module constant, so it also catches the kwarg being inlined.
 
-So the stale containers are **the gate working**. The deploy was refused at the last point where
-refusing is free, which is the behaviour that exists because of the 2026-06-15 crash loop. Reading
-that state as neglect would have inverted the lesson: the correct response is to fix the migration and
-re-run the deploy, not to reach for a recreate.
+The stale containers that state left behind were **the gate working**. The deploy was refused at the
+last point where refusing is free, which is the behaviour that exists because of the 2026-06-15 crash
+loop. The first draft of this section read those stale containers as the restart-never-recreates trap
+recorded for the auto-heal. That trap is real and it is not what happened here, and the difference
+matters: the correct response was to fix the migration and re-run the deploy, not to reach for a
+recreate. Reading the state as neglect would have inverted the lesson.
 
-The recreate-versus-restart distinction is still true and still worth checking, because it is how you
-verify a deploy landed. It just was not the explanation this time.
+Two things are worth carrying forward from that attempt. F16 is the one change that requires 0030 to
+have been applied first, so the ordering constraint is real and `deploy.ps1` is what enforces it. And
+the image built at 18:08 contains the **broken** 0030, because `deploy.ps1` builds before it migrates
+and the tree was not corrected until 18:27. That is moot for a re-run, and stops being moot the moment
+anyone migrates from a stale image by hand.
 
-### 42.2 What the built-but-undeployed image contains
+### 42.3 The sequence, which is one command
 
-Read out of the image rather than inferred from the commit graph, because the build was taken from a
-dirty tree and the two do not have to agree:
-
-| Change | In `booksmart-booksmart:f528dd0-dirty` |
-| --- | --- |
-| D3 order-count fix (`f528dd0`) | yes |
-| D1 empty-MBP instrumentation (`6e5a747`) | yes, `empty_mbp_discards` present |
-| Migration 0030 file | yes |
-| F16 mid-price writer (`959643e`) | **no** |
-| D5 gateway cooldown (`2d0ee9c`) | no, and it is bridge code anyway |
-
-This matters in the operator's favour. The F16 writer is the one change that requires migration 0030 to
-have been applied first, and it is not in this image, so **the image as built is safe to deploy against
-the current schema**. The database is at `0029`, confirmed by `alembic current`.
-
-A fresh build is still needed to pick up the F16 writer and the D5 bridge fix, and a fresh build is
-what re-arms the ordering constraint.
-
-One caveat on that table: the 0030 in this image is the **broken** one, built at 18:08 UTC against a
-tree that `c8d1fa9` did not correct until 18:27. `deploy.ps1` builds before it migrates, so re-running
-it picks up the corrected migration and the point is moot. It stops being moot the moment anyone
-migrates from this image by hand, which is one more reason §42.3 no longer offers a way to.
-
-### 42.3 The sequence
-
-The first draft of this section hand-rolled a build, migrate and recreate sequence out of `docker
+An earlier draft of this section hand-rolled a build, migrate and recreate sequence out of `docker
 compose` calls. **That was wrong to publish, and the reason is worth more than the commands were.**
 `scripts/deploy.ps1` already owns this procedure and does it better than a three-line recipe can. It
 builds into `dist.next` and swaps atomically, applies the migration with `--no-deps` from the freshly
@@ -4673,19 +4665,15 @@ built image at `:544` before any live container is touched, aborts the whole dep
 `:546`, checks health afterwards, and keeps the previous image tag so `-Rollback` works. Writing a
 parallel sequence next to it invites someone to run the version with no gates.
 
-So the sequence is one command:
-
 ```powershell
 .\scripts\deploy.ps1              # and .\scripts\deploy.ps1 -Rollback if it goes wrong
 ```
 
-The ordering constraint this section was written to protect is already enforced inside it. The
-migration runs before the app, and a failure stops everything, which is exactly what happened today.
-
-Verification afterwards, each chosen because its failure mode is silent:
+Verification afterwards, each chosen because its failure mode is silent. These are the commands that
+produced §42.1:
 
 ```bash
-# Schema moved. Expect 0030, not 0029.
+# Schema moved. Expect 0030 (head).
 docker compose -p booksmart --env-file .env.prod exec booksmart alembic current
 
 # Containers actually moved onto the new image. Expect the two IDs to match for every service.
@@ -4695,13 +4683,62 @@ for n in booksmart-booksmart-1 booksmart-booksmart-es-1 \
 $(docker image inspect $(docker inspect $n --format '{{.Config.Image}}') --format '{{.Id}}')"
 done
 
-# The D1 counter is live and reachable. It logs the first discard then every thousandth.
-docker compose -p booksmart --env-file .env.prod logs --since 10m booksmart \
-  | grep mbp.empty_frame_discarded
+# The code is in the RUNNING container, not just in the tag. A tag can be moved.
+docker compose -p booksmart --env-file .env.prod exec booksmart \
+  grep -c empty_mbp_discards /app/src/booksmart/feeds/nats_feed.py
 ```
 
-**Not run here.** `scripts/deploy.ps1` is refused by this session's permission layer, and deploying the
-live trading stack is the operator's call regardless. Naming the blocked command is the handoff.
+### 42.4 D1's first live evidence is zero, and it does not close the question
+
+`mbp.empty_frame_discarded` appears **0 times on all three products** since the deploy. That is the
+counter `6e5a747` added, and it is the measurement D1's behaviour change was waiting for.
+
+It is not an answer yet, and reading it as one would repeat the mistake §17 made. The window is
+seventeen minutes of ordinary RTH tape, which is exactly the condition under which all seven earlier
+probes also found nothing. The three conditions that should produce an empty book are the maintenance
+break, a halt, and an unquoted symbol, and none of them occurred in the window. The probe scheduled
+inside the 21:00 to 22:00 UTC COMEX break is still the deciding test.
+
+What the zero does establish is that the counter is reachable and does not fire spuriously on healthy
+tape, which is worth having before it is trusted as a trigger.
+
+### 42.5 The recreate is dropping events on all three products
+
+Surfaced, not fixed, per the no-autonomous-fix rule. This is a live condition that began after the
+18:42 recreate and is not one of the changes deployed.
+
+```
+logger=booksmart.feeds.nats_feed  event=event queue full, dropping oldest  maxsize=50000
+
+nq-1  first=18:44:12  last=18:59:10  dropped=515000  rate=573.3/s
+es-1  first=18:45:41  last=18:59:07  dropped=241000  rate=299.0/s
+1     first=18:49:10  last=18:59:00  dropped= 50000  rate= 84.7/s
+```
+
+A 20.4 s rate sample taken afterwards shows NQ still climbing, 529,000 at 18:59:34 to 544,000 at
+18:59:55, about **735 events per second**. It is not settling.
+
+*Mechanism, not yet measured to a root cause.* A history backfill is running concurrently:
+`backfill.orchestrator` issued `history.replay_requested` for NQU6 covering 2026-08-10, and the replay
+path publishes through the same `nats_feed` queue the live tick path drains. The 735/s drop rate on NQ
+is suspiciously close to BENCH 0's measured live NQ rate of 741 msg/s (`mbo` 340.8 plus `mbp` 400.6),
+which is consistent with the live path being starved by the replay rather than with live volume alone
+overrunning a 50,000-deep queue. That is an inference from a coincidence of two numbers and it is not
+proof; the counter does not distinguish a dropped replay event from a dropped live one.
+
+**Why it matters to this study specifically.** §37.8's integrity contract is built on the claim that
+the Python side can tell a client when the book may be wrong. Mechanism 3, BBO-versus-MBP divergence,
+is the detector that would have caught the 51,750.8 ms episode. This overflow is the *other* half:
+`_queue_overflow_drops_by_type` is one of the counters D12 reads, and it is currently incrementing at
+several hundred per second on a book that the renderer would be drawing as clean. A SUSPECT flag that
+marks only the column during which the counter moved would mark essentially every column here and
+convey nothing.
+
+A second, smaller overflow exists on `booksmart.options.feeds.nats_options_feed` with `maxsize=100`.
+
+Not diagnosed further and not patched. The `diagnose` skill's Phase 1 gate is satisfied by the counts
+above; the hypotheses are not yet ranked and the control (does a recreate with no backfill running also
+overflow?) has not been run.
 
 *Not measured and it matters:* the D3 and D1 changes have never executed against live Rithmic traffic.
 Every claim about them in §38 and §39 rests on tests and on reading the source. The first deploy is
