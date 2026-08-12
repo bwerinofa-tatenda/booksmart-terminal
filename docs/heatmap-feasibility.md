@@ -4511,3 +4511,81 @@ not a calibrated one. It should be re-measured on ES and GC before it is treated
 GC especially, since it is the thinner book and its interleaving may not resemble NQ's. The detector
 should count its own firings so the false-positive rate is observable in production rather than
 inferred from a table.
+
+---
+
+## 41. F2a: the configured primary gateway cannot complete a handshake (2026-08-12)
+
+D5 was written as a selector defect: a stable session resets the preference to the head of the gateway
+list and bypasses that gateway's cooldown. Fixing it raised the question the fix could not answer, and
+which nothing in the bridge has ever measured. **Is the head gateway actually the one you want?** The
+selector prefers it on position alone.
+
+`scripts/probe_gateway_rtt.py` answers it at the transport layer. `RithmicConfig.GetWssUri` dials
+`wss://{gateway}:443/`, so the probe completes a TCP connection and a TLS handshake to each configured
+gateway on port 443 and times both separately. It sends no Rithmic protocol, presents no credential
+and logs in to nothing, so it cannot disturb a live session or take a login slot.
+
+Twelve samples per gateway, run on `booksmart_default` so the egress path matches the bridge's:
+
+```
+gateway                        resolved          tcp p50  tls p50 tcp fail tls fail
+rprotocol-za.rithmic.com       13.245.157.84        32.2        -        0       12
+rprotocol-sg.rithmic.com       13.212.238.177      318.1    321.9        0        0
+rprotocol-ie.rithmic.com       34.254.173.171      191.1    193.6        0        0
+rprotocol-nyc.rithmic.com      216.66.0.132        221.4    224.3        0        0
+
+  rprotocol-za.rithmic.com  SSLEOFError: [SSL: UNEXPECTED_EOF_WHILE_READING]
+```
+
+*Measured.* **The configured primary accepts TCP in 32 ms, six times faster than anything else on the
+list, and then aborts every one of twelve TLS handshakes.** It is the nearest gateway by a wide margin
+and it is the one gateway the bridge cannot use.
+
+This is not a new theory about the 2026-08-11 incident, it is the same observation from a second
+vantage point a day later. The bridge's own log has ZA returning `connection_error` on three
+consecutive attempts before the selector moved to SG. The probe reproduces that from the same network,
+at the same layer the bridge uses, and names the failure: the handshake, not the route.
+
+### 41.1 The rotation order is positional, so the feed sits on the worst usable path
+
+`RITHMIC_GATEWAYS` is `za,sg,ie,nyc` and `ReportTransportFailure` advances to the *next* index, not to
+the *best* candidate. With ZA unusable the first rotation lands on SG at 318 ms, and SG is the slowest
+of the three gateways that work. IE would serve the same session at 191 ms, **127 ms faster**, and is
+skipped only because it is third in a list.
+
+So the bridge is currently paying about 127 ms of avoidable round-trip on every request, on a feed
+whose whole purpose in this study is timely book state. That cost is invisible in the logs, because
+nothing rejects a working connection for being slow.
+
+### 41.2 What this does to the D5 fix, stated against the fix rather than for it
+
+The D5 fix stops `ReportStableSession()` from bypassing the cooldown, and that is a real improvement:
+the 60-second return to a dead gateway is gone. **It does not stop the return.** The cooldown is five
+minutes and the preference is still positional, so once ZA's cooldown expires the next stable session
+resets to ZA, ZA fails its three attempts, and the selector rotates to SG again. The loop's period
+goes from about a minute to about five, and every iteration still costs a reconnect, which by §38's
+accounting costs a fresh `SNAPSHOT_IMAGE` and its 0.6 s to 23.6 s un-seeded window.
+
+The fix is worth keeping on those terms and should not be described as more than it is. While the
+primary is dead, a positional preference will keep going back to it.
+
+### 41.3 Operator decisions, with root cause so each is one word
+
+**Surfaced, not patched**, per the no-autonomous-fix rule. Three separable questions:
+
+1. **Is ZA supposed to be down?** If it is a Rithmic-side outage this is a support ticket, not a code
+   change. If ZA was decommissioned or the account was moved off it, the fix is to drop it from
+   `RITHMIC_GATEWAYS` and the whole loop disappears with it. Nothing in the repo can answer this.
+2. **Should the list order be corrected now?** Reordering to `ie,nyc,sg` puts the fastest usable
+   gateway at the head and costs nothing but an env change and a bridge restart. It leaves ZA out
+   until question 1 is answered.
+3. **Should the preference be measured rather than positional?** The selector could rank by observed
+   handshake success and RTT instead of list index. That is a design change to the failover policy and
+   belongs in a plan, not in this fix series.
+
+*Not measured and it matters:* this is one host, one network and one day, and it cannot distinguish
+"ZA is down for everyone" from "ZA is unreachable from this network". The bridge shares this network,
+so the operational conclusion is unchanged either way, but the support ticket in question 1 needs the
+distinction and a second vantage point would settle it. The RTT figures are transport only; they do
+not include Rithmic-side processing, so they bound the achievable improvement rather than predict it.
