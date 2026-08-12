@@ -318,6 +318,10 @@ class LiquidityMarker:
                     price_level=price,
                     event_type=dominant,
                     side=side,
+                    # The same value `side` was tested against two lines above,
+                    # read from the same attribute, so the stored mid and the
+                    # stored label cannot disagree.
+                    mid_price=self._last_mid_price,
                     volume_delta=acc.net_impact,
                     volume_before=vol_before,
                     volume_after=vol_after,

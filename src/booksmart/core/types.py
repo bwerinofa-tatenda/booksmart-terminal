@@ -464,6 +464,14 @@ class LiquidityMarkerEvent:
     volume_before: int
     volume_after: int
     at_key_level: bool
+    mid_price: float | None = None
+    """The mid ``side`` was derived from, so the label can be re-derived later.
+
+    Optional to match the nullable column added by migration 0030, and because
+    rows written before that column existed can never have it. In this table
+    NULL already means "the mid at that moment is unrecoverable", so an absent
+    value carries the same meaning here as it does in the database.
+    """
     order_count: int = 0
     stacking_count: int = 0
     pulling_count: int = 0

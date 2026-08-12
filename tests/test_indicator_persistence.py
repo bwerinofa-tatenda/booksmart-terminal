@@ -102,6 +102,9 @@ def _marker_event() -> LiquidityMarkerEvent:
         price_level=3349.5,
         event_type="STACKING",
         side="BUY",
+        # Above price_level, so the stored mid re-derives the stored side:
+        # `side = "SELL" if price > mid else "BUY"` (dynamics.py:276).
+        mid_price=3350.0,
         volume_delta=70,
         volume_before=120,
         volume_after=190,
@@ -421,6 +424,7 @@ async def test_indicator_event_persistence_uses_single_batch_writer_path():
                             "event_type": "STACKING",
                             "price_level": 3349.5,
                             "side": "BUY",
+                            "mid_price": 3350.0,
                             "volume_delta": 70,
                             "volume_before": 120,
                             "volume_after": 190,

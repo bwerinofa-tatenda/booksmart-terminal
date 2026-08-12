@@ -157,6 +157,9 @@ class LiquidityDynamicsModel(Base):
     event_type = Column(Text, nullable=False)
     price_level = Column(Numeric(12, 4), nullable=False)
     side = Column(Text, nullable=True)
+    # The mid that `side` was derived from. Nullable and never backfilled:
+    # see migration 0030 for why a minute_bars join cannot recover it.
+    mid_price = Column(Numeric(12, 4), nullable=True)
     volume_delta = Column(Integer)
     volume_before = Column(Integer)
     volume_after = Column(Integer)
@@ -528,6 +531,7 @@ def liquidity_marker_event_to_row_dict(event: LiquidityMarkerEvent) -> dict:
         "event_type": event.event_type,
         "price_level": event.price_level,
         "side": event.side,
+        "mid_price": event.mid_price,
         "volume_delta": event.volume_delta,
         "volume_before": event.volume_before,
         "volume_after": event.volume_after,
