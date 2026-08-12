@@ -3929,3 +3929,106 @@ for is worse than no tool, because it fails loudly and in the direction of a con
 3. **Churn per unit depth varies by 3x across products** (NQ 5.3 prices touched per resting level,
    ES 1.1, GC 3.0). Any per-level allocation, dirty-region tracking or LOD invalidation strategy sized
    on one product will be wrong on another, and NQ is the stress case, not ES.
+
+---
+
+## 38.10 The empty-snapshot filter: reachable in principle, not observed in seven instruments
+
+This section answers the factual question left open by §38.8, and reports one finding that §38.8
+could not have anticipated: the snapshot-replace fix of §38.5 **raised** the severity of the filter
+defect rather than leaving it unchanged.
+
+### The bridge does publish an empty MBP frame
+
+`services/rithmic-bridge/src/Rithmic/MessageRouter.cs:253-298` (`HandleMbp`) has no empty-array
+guard. It sizes two arrays from `book.BidPrice.Count` and `book.AskPrice.Count`, copies whatever is
+there, and calls `_publisher.PublishMbp(tick)` unconditionally. A template-156 message carrying zero
+levels on both sides is therefore published to NATS exactly like any other. *Mechanism, read from the
+source.*
+
+So the filter at `feeds/nats_feed.py:1164` and its duplicate at `recorder/capture.py:351` is not
+made unreachable by anything upstream in our own code:
+
+```python
+if not bids and not asks and update_type not in (1, 2):
+    return None  # Empty MBP frame - skip
+```
+
+Type 3 is not in `(1, 2)`, so an empty `SNAPSHOT_IMAGE` is discarded before it reaches the book.
+
+Unrelated and worth one line so nobody re-reads it as a defect: the comment at `MessageRouter.cs:258`
+says the handler filters out zero-price or zero-size entries to minimise payload. The loop below it
+does no filtering of any kind. The comment is stale; the behaviour of copying everything is the
+behaviour the reconstructor needs, because size 0 is the delete encoding.
+
+### Rithmic was never observed to send one
+
+Seven instruments have now been subscribed fresh and watched. Every one returned a `SNAPSHOT_IMAGE`
+carrying levels. None was empty.
+
+| | GCZ8 | GCZ9 | GCZ7 | GCG7 | NQZ6 | ESZ6 | MESU6 |
+|---|---|---|---|---|---|---|---|
+| snapshot bid / ask | **2 / 2** | **3 / 2** | **5 / 2** | 17 / 11 | 31 / 23 | 77 / 44 | 1,429 / 619 |
+| snapshot bytes | **109** | **119** | **139** | 353 | 618 | 1,285 | 20,562 |
+| peak simultaneous, bid | **3** | **4** | **6** | 20 | 33 | 78 | 1,454 |
+| snapshot vs peak | **67 %** | **75 %** | **83 %** | 85 % | 94 % | 99 % | 98 % |
+| latency after publish | **0.740 s** | **0.854 s** | **0.794 s** | 5.718 s | 0.790 s | 23.645 s | 0.625 s |
+
+The three new instruments are deliberately the thinnest listed gold contracts, out to December 2029,
+chosen because an unquoted book was the most likely way to produce an empty snapshot during the
+trading day. All three are quoted. GCZ9 is five sessions of listing away from the front month and
+still carried three bid levels and two ask levels.
+
+**This is a bounded negative, not an absence.** The conditions that would plausibly produce an empty
+book are the CME maintenance break, a halt, and a symbol that is listed but has never been quoted.
+None of the three is reachable during RTH, which is when all seven probes ran. Recorded as *not
+measured and it matters*, with a defined trigger: subscribe one instrument fresh inside the
+maintenance break and record the `update_type` that arrives. The hypothesis worth testing there is
+that Rithmic encodes an empty book as `NO_BOOK` (type 2), which the filter already exempts, and never
+as an empty type 3, which would make the defect latent rather than live.
+
+### The cap hypothesis is now contradicted, not merely unsupported
+
+§38.9 settled the no-cap question on four instruments spanning 84x. Seven instruments span **1,429
+against 2, a factor of 714**, and each snapshot is still one message sized to its own book. A
+109-byte snapshot and a 20,562-byte snapshot come off the same code path.
+
+The extended set also does something the four-instrument set could not. Read the *snapshot vs peak*
+row in order: 67, 75, 83, 85, 94, 99, 98 percent. The ratio **rises** with depth. A fixed top-N cap
+predicts the opposite shape, because a cap truncates deep books and leaves thin ones whole, so the
+ratio would fall as depth rises. The drift explanation predicts exactly the measured shape, because a
+couple of levels of price movement during the watch is most of a three-level book and almost none of
+a 1,454-level one. The data is no longer silent on the cap hypothesis; it points against it.
+
+One methodological note. GCZ7's snapshot depth of 5 tripped the probe's own round-number warning,
+which asks for a second instrument of different depth before concluding a cap. GCZ8 at 2 and GCZ9 at
+3 killed it in the same batch. The warning fired correctly and the control answered it, which is the
+behaviour §38.2 rewrote the heuristic to get.
+
+### What the snapshot-replace fix did to this defect
+
+Before the fix of §38.5, an empty type 3 being dropped was close to inert. The snapshot merged into
+the existing book, so an empty one contributed nothing whether it was delivered or discarded; the
+filter removed a message that would have been a no-op anyway.
+
+After the fix, the snapshot is the reset. `replace_mbp_levels` clears `_levels`, drops any open batch,
+and applies the image as the whole book. An empty snapshot is then precisely the encoding of *the
+book is now empty*, and it is the only message that can say so, because the argument in the fix's own
+comment applies with full force here: a delete needs an explicit size-0 message for an exact price,
+and that message will never arrive for a price that no longer exists. Discarding an empty snapshot
+therefore leaves the previous book resting in memory permanently, with no subsequent message able to
+clear it.
+
+The fix did not create this defect and does not make it fire; it converts it from a dropped no-op
+into a dropped reset. That is a real change of severity and it is the reason this stays on the open
+list rather than being closed by the seven negative probes.
+
+**Handed to the operator finished but unapplied, per the no-autonomous-fix rule.** The change is one
+token on each of two lines, `(1, 2)` becoming `(1, 2, 3)` at `feeds/nats_feed.py:1164` and
+`recorder/capture.py:351`, with the comment above each extended to say that a snapshot is a reset and
+an empty one is a legitimate reset to nothing. The test that pins it constructs an MBP frame with
+`update_type=3` and both level arrays empty, asserts a snapshot object is returned rather than
+`None`, and mutates by reverting the tuple to `(1, 2)` to confirm the assertion fails. It is not
+applied because the empty type 3 has never been observed, so applying it now would be a behaviour
+change to the live ingest path justified by a mechanism rather than by a measurement, and the
+maintenance-break probe above is the measurement that should decide it.
