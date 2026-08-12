@@ -4589,3 +4589,94 @@ primary is dead, a positional preference will keep going back to it.
 so the operational conclusion is unchanged either way, but the support ticket in question 1 needs the
 distinction and a second vantage point would settle it. The RTT figures are transport only; they do
 not include Rithmic-side processing, so they bound the achievable improvement rather than predict it.
+
+---
+
+## 42. Deploy state of the fix series, and the sequence that lands it (2026-08-12)
+
+Every fix in §39's register is committed and none of it is running. That sentence has been true at each
+checkpoint of this study and it keeps being read as "not built yet", so here it is measured rather than
+assumed.
+
+### 42.1 What is actually running
+
+Images were rebuilt today at 18:08 UTC. No container was recreated, so no container is using them.
+Comparing each container's image ID against the ID its tag now points at:
+
+```
+booksmart-booksmart-1        STALE    running=75093d266a72 tagnow=d79a20c1c221
+booksmart-booksmart-es-1     STALE    running=db38e01d1a3d tagnow=864d50e7dd56
+booksmart-booksmart-nq-1     STALE    running=94b38a8cd3d7 tagnow=348acd84ece3
+booksmart-rithmic-bridge-1   STALE    running=2ec164b1ddb3 tagnow=75624aec9803
+```
+
+*Measured.* The three product containers were created `2026-08-10T09:00:31Z` and the bridge
+`2026-08-11T17:50:49Z`. **A build produces an image; only a recreate moves a container onto it, and a
+restart never does.** This is the same trap recorded for the auto-heal, which restarts and never
+recreates, and it is why the "Up N hours" column cannot answer this question and `.Created` can.
+
+### 42.2 What the built-but-undeployed image contains
+
+Read out of the image rather than inferred from the commit graph, because the build was taken from a
+dirty tree and the two do not have to agree:
+
+| Change | In `booksmart-booksmart:f528dd0-dirty` |
+| --- | --- |
+| D3 order-count fix (`f528dd0`) | yes |
+| D1 empty-MBP instrumentation (`6e5a747`) | yes, `empty_mbp_discards` present |
+| Migration 0030 file | yes |
+| F16 mid-price writer (`959643e`) | **no** |
+| D5 gateway cooldown (`2d0ee9c`) | no, and it is bridge code anyway |
+
+This matters in the operator's favour. The F16 writer is the one change that requires migration 0030 to
+have been applied first, and it is not in this image, so **the image as built is safe to deploy against
+the current schema**. The database is at `0029`, confirmed by `alembic current`.
+
+A fresh build is still needed to pick up the F16 writer and the D5 bridge fix, and a fresh build is
+what re-arms the ordering constraint.
+
+### 42.3 The sequence
+
+Ordering is the whole content here. The migration has to be applied by the new image, before any
+container carrying the writer starts, or every insert into `liquidity_dynamics` fails.
+
+```bash
+# 1. Build. Picks up 959643e (F16 writer) and 2d0ee9c (bridge gateway fix).
+docker compose -p booksmart --env-file .env.prod build \
+    booksmart booksmart-es booksmart-nq rithmic-bridge
+
+# 2. Apply 0030 FROM THE NEW IMAGE, before anything carrying the writer runs.
+#    The running image does not contain 0030, so this cannot be done with exec first.
+docker compose -p booksmart --env-file .env.prod run --rm booksmart alembic upgrade head
+
+# 3. Recreate. `restart` reuses the old image and is not a substitute.
+docker compose -p booksmart --env-file .env.prod up -d
+```
+
+Verification, and the point of each is that its failure mode is silent:
+
+```bash
+# Schema moved. Expect 0030, not 0029.
+docker compose -p booksmart --env-file .env.prod exec booksmart alembic current
+
+# Containers actually moved. Expect the two IDs to match for every service.
+for n in booksmart-booksmart-1 booksmart-booksmart-es-1 \
+         booksmart-booksmart-nq-1 booksmart-rithmic-bridge-1; do
+  echo "$n $(docker inspect $n --format '{{.Image}}') \
+$(docker image inspect $(docker inspect $n --format '{{.Config.Image}}') --format '{{.Id}}')"
+done
+
+# The D1 counter is live and reachable. It logs the first discard then every thousandth.
+docker compose -p booksmart --env-file .env.prod logs --since 10m booksmart \
+  | grep mbp.empty_frame_discarded
+```
+
+**Not run here**, and deliberately. Building, migrating and recreating the live trading stack is an
+operator action, and the migration in particular is a production schema write. The sequence above is
+the whole of the decision; nothing in it needs to be worked out again.
+
+*Not measured and it matters:* the D3 and D1 changes have never executed against live Rithmic traffic.
+Every claim about them in §38 and §39 rests on tests and on reading the source. The first deploy is
+also their first execution, so the `mbp.empty_frame_discarded` count in the third verification command
+is the first real evidence either way, and a count of zero across a maintenance break would be the
+result that closes D1 rather than a result that proves nothing.
