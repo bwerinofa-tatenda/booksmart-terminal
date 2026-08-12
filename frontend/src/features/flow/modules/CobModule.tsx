@@ -84,13 +84,16 @@ export function CobModule({
           askLabel={`${fmtCompact(cob?.askTotal)} · ${100 - bidPct100}% ASK`}
         />
       )}
-      {markers.length > 0 && (
-        <div style={{ marginTop: 10 }}>
-          {markers.map((m) => (
-            <MarkerRow key={m.id} m={m} decimals={decimals} />
-          ))}
-        </div>
-      )}
+      {/* Marker arrival is bursty (max observed gap 11.9h on ES), so an empty list is the
+          normal quiet state. Keep the block and say so; dropping it made a quiet card
+          read as a structurally different card (T17). */}
+      <div style={{ marginTop: 10 }}>
+        {markers.length > 0 ? (
+          markers.map((m) => <MarkerRow key={m.id} m={m} decimals={decimals} />)
+        ) : (
+          <EmptyState title="no stacking or pulling yet" />
+        )}
+      </div>
       <div style={{ marginTop: 8 }}>
         <Gauge
           label="NEAR-BBO BALANCE"
