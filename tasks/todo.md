@@ -2656,3 +2656,223 @@ Three results differ from the spec, or a later reader needs them.
    serves the new bundle over HTTPS. `index.html` still returns no
    `Cache-Control` header, which is a pre-existing caddy gap, so a browser needs
    a hard refresh to pick the new document up.
+
+---
+
+## Bridge subscription reconciliation in NatsFeed (2026-08-12)
+
+### The defect, measured
+
+After the 08:29:30 SAST stack restart, the three product services published their `subscribe`
+commands at 06:29:40 and 06:29:47 UTC into a 21-second window in which no process was listening on
+`rithmic.command`. Bridge instance #1 died at 06:29:35.9 with `rithmic.fatal - can not connect
+uris: nats://nats:4222`; instance #2's `nats.command_listener_started` is at 06:29:56.68. NATS core
+does not persist, so the three commands were discarded.
+
+Both sides were then self-consistent and neither logged an error: Python held `GCZ6:COMEX` in
+`_subscribed_instruments` so it never re-sent, and the bridge held nothing so it never sent data.
+Live market data was dark for 5h11m. Every specialist slot in that window declined with
+`reason=feed_stale age=never`. Hourly briefs kept going out, carrying no live data.
+
+### Why the existing guard did not fire
+
+`nats_feed.py:847-859` detects a bridge restart only from a DROP in `uptime_seconds` between two
+consecutive `rithmic.status` messages. Instance #1 died before it ever reached NATS, so it
+published zero status messages. Python's first status came from instance #2, `previous` was None,
+and uptime only ever rose from there. `test_first_status_message_does_not_trigger`
+(`tests/test_nats_feed_bridge_restart.py:145`) asserts this outage behaviour as correct.
+
+### The fix
+
+Replace the uptime-drop rule with a start-time comparison that answers the question actually at
+stake: *can the bridge instance now running possibly have received our subscribe commands?*
+
+`uptime_seconds` is the bridge's own age. Python converts it to a point on ITS OWN monotonic clock,
+`bridge_started_at = time.monotonic() - uptime_seconds`, and compares against `_last_subscribe_at`,
+the monotonic time we last published subscribe commands. If `bridge_started_at >
+_last_subscribe_at`, the running instance started after we spoke and cannot be holding our
+subscriptions, so re-send.
+
+Both operands are durations measured on Python's clock, so no cross-container clock comparison is
+involved and skew is irrelevant. The status message's publish latency is the only error term, and
+it is sub-second against a 5-second cadence.
+
+Self-limiting, so no margin and no loop: `_handle_bridge_restart` sets `_last_subscribe_at =
+time.monotonic()` after re-sending, which makes the condition false for the very instance that
+triggered it.
+
+Known residual, stated rather than papered over: a bridge that starts a few hundred ms BEFORE our
+subscribe, but whose command listener is not ready until after it, is not caught. Today's gap was
+16 seconds, not milliseconds. Closing it needs listener-readiness in the status payload, which is a
+bridge change and is not in this one.
+
+### Replaces, does not add
+
+The start-time rule strictly subsumes the uptime-drop rule: any restart that moves uptime downward
+also places `bridge_started_at` after the previous subscribe. The drop check is deleted in the same
+change. `_last_status` tracking stays, since `get_status()` reads it.
+
+### Steps
+
+1. → verify: new test `test_bridge_started_after_our_subscribe_resends_on_first_status` goes red,
+   because the first status message never triggers.
+2. → verify: implement the start-time rule; that test passes.
+3. → verify: drive the existing restart tests through `subscribe()` instead of poking
+   `_subscribed_instruments`, and re-point `test_first_status_message_does_not_trigger` at what is
+   actually correct (a bridge that predates our subscribe must NOT trigger).
+4. → verify: mutation - restore the uptime-drop comparison and confirm the new test is what fails.
+5. → verify: `PYTHONPATH=src python -m pytest tests -q` and `python -m ruff check src tests`.
+
+### Outcome, 2026-08-12
+
+All five steps done. Step 1 red first: `assert [] == ['GCM6']` at
+`tests\test_nats_feed_bridge_restart.py:156`, before any production change, failing for the stated
+reason (no re-send happened).
+
+Step 4 ran as five mutations, each applied, run, and reverted, predicted kill set stated before
+running. Four matched exactly:
+
+| mutation | tests killed |
+|---|---|
+| M1 uptime-drop rule restored (the defect) | the new outage test, plus same-instance and crashing-callback |
+| M2 reconcile point in `_handle_bridge_restart` removed | same-instance re-trigger |
+| M3 `subscribe()` stops recording `_last_subscribe_at` | subscribe-records |
+| M4 guard fires on any numeric uptime | already-running, same-instance, restart-mid-session |
+| M5 `isinstance(uptime, (int, float))` removed | NOTHING - guard survived |
+
+M5 is the one finding here beyond the fix. The type check was not load-bearing: the handler's own
+`except Exception` swallows the `TypeError` from `now - uptime`, so deleting the check left the suite
+green while the running system would log a parse warning every 5 seconds for as long as the bridge
+omitted the field. The test asserted the wrong observable (no re-publish) and got it for the wrong
+reason. Fixed by asserting the silence as well - a value we decline to act on must not be reported as
+a parse failure - and split off `test_malformed_status_json_is_reported_and_does_not_trigger` so the
+real parse path keeps its warning. M5 then dies. Eleven tests, no guard unpinned.
+
+Two tests added beyond the plan, both because the plan's own helper hid a seam: `_age_subscription`
+writes `_last_subscribe_at` directly, so nothing proved `subscribe()` ever recorded it (M3 would have
+survived).
+
+Step 5: `5422 passed, 27 skipped` and `ruff: All checks passed!`. The first full run reported one
+failure, `test_commit_msg_hook.py::TestSubject::test_capitalised_summary_is_refused`, which is not
+mine: it passes standalone, passes alongside the changed file, and its three source files are
+untracked with mtimes of 15:26:19, 15:30:01 and 15:34:22 SAST, inside my run's 15:25-15:33 window.
+The concurrent session was writing them mid-run. The re-run is clean.
+
+---
+
+## The other two 2026-08-12 defects (operator ruled: fix both, my call on the design)
+
+Context that changes the priority: the 11:53:37 UTC recovery was **accidental**. Another session
+running tests published subscribe commands, which the bridge happened to accept. Nothing in the
+system self-healed, and without that accident the desk would have stayed dark past the close.
+
+### Defect A - the bridge does not retry its first NATS connect
+
+`Program.cs:65` (`publisher.ConnectAsync`) and `:74` (`cmdNats.ConnectAsync`) each get one attempt.
+On 2026-08-12 the bridge started 1.8s before nats-server was ready, threw
+`can not connect uris: nats://nats:4222`, and exited. `depends_on: condition: service_healthy` does
+not prevent this, because that condition is honoured by `docker compose up` and ignored by the
+daemon's own `restart: unless-stopped`, which is what restarted the stack.
+
+**Checked before writing a retry**, because the design rule is to use the library first:
+`NatsOpts` exposes `MaxReconnectRetry` (default -1, unlimited), `ReconnectWaitMin` (2s),
+`ReconnectWaitMax` (5s) and `ReconnectJitter`. Every one is documented as applying "when the
+connection is lost". If any covered the FIRST connect, an unlimited default could not have produced
+that error at all. It did, so they do not. A bounded retry at the call site is not reimplementing a
+library capability.
+
+Fix: `Nats/NatsConnectRetry.cs`, a static helper wrapping a connect delegate in a bounded retry, used
+at both sites. 30 attempts, 2s apart, so a 60s budget. Past 60s the exception propagates and the
+process exits exactly as it does today, which lets the daemon restart it with a clean slate. Each
+attempt builds a fresh `NatsConnection` and disposes it on failure, rather than re-driving a
+connection whose failed state is not documented as reusable.
+
+### Defect B - the FEED STALE alarm cannot fire for a feed that never started
+
+`monitoring/service.py:467-471` sets `feed.last_tick_age_seconds` only when
+`last_tick_age_seconds()` returns non-None, and `NatsFeed` returns None until its first tick ever.
+`_evaluate_thresholds` skips an absent key. So a feed that dies mid-session pages in ~150-180s, and a
+feed that never delivers a single tick pages **never**. That is the 5h11m, and it is the same
+`age=never` the specialist declines were already printing.
+
+`tests/integration/test_monitoring_feed_staleness.py::test_cold_start_cannot_fire` asserts this as
+correct, running cycles out to 3600s with the market open. Same shape as
+`test_first_status_message_does_not_trigger` in defect 2: a deliberate, green, reviewed test
+encoding the outage.
+
+Its stated reason is real, so the fix must keep it: a cold open must not page. The separating fact is
+how long we have been waiting **since we asked for data**, which is `_last_subscribe_at`, added for
+defect 2. Fix: `NatsFeed.seconds_since_subscribe()`, and `_collect_feed_metric` falls back to it when
+the tick age is None. Before any subscribe it stays None and the rule is still skipped, so a process
+that has not yet asked for anything cannot fire.
+
+Known residual: at a Sunday reopen the fallback reads as a long wait for one or two cycles. The
+current code has the identical exposure through the ordinary tick-age path (Friday's last tick is
+just as old), and a reopen delivers ticks immediately, so this changes nothing about that race
+either way. Not closed here.
+
+### Completion criteria, fixed before starting
+
+1. A test for A that goes red on today's code (no retry exists) and green after.
+2. A test for B that goes red on today's code, driven through `_collect_cycle`, not the collector
+   alone, and `test_cold_start_cannot_fire` re-pointed at what is actually correct rather than
+   deleted.
+3. Every new guard mutated, killed, reverted, reported. Same bar as defect 2.
+4. → verify: `docker run --rm booksmart-bridge-tests` (no local .NET SDK, so the C# suite runs
+   through `Dockerfile.test`).
+5. → verify: `PYTHONPATH=src python -m pytest tests -q` and `python -m ruff check src scripts tests`.
+
+### Outcome, 2026-08-12
+
+Both done, both red first.
+
+**A.** `error CS0103: The name 'NatsConnectRetry' does not exist`, four times. A compile failure is
+the honest red for "no retry exists". After: `Nats/NatsConnectRetry.cs`, wired into
+`NatsPublisher.ConnectAsync` and `Program.cs`. Generic over the connection so both sites assign the
+result directly instead of writing to a captured variable.
+
+**B.** `assert 0 == 1` at `test_monitoring_feed_staleness.py:222`: market open, waiting 1200s since
+subscribe, no tick ever, no alert. Correct reason. After: `NatsFeed.seconds_since_subscribe()` and a
+fallback in `_collect_feed_metric`.
+
+Eight mutations, applied, run, reverted, predicted before running. **Zero survivors.**
+
+| | mutation | tests killed |
+|---|---|---|
+| MA1 | one attempt, no retry (the defect) | retries-until-ready, exhausts-budget |
+| MA2 | off by one on the budget | exhausts-budget |
+| MA3 | ignore cancellation | shutdown-stops-immediately |
+| MA4 | drop the connection the winning attempt built | already-up, retries-until-ready |
+| MB1 | no fallback, gauge stays unset (the defect) | waiting-since-subscribe-fires |
+| MB2 | fallback always wins over a real tick age | preference test, plus 6 others |
+| MB3 | never-subscribed reports 0s instead of None | none-before-any-subscribe |
+| MB4 | raw clock stamp instead of elapsed wait | measures-the-wait, resets-after-resubscribe |
+
+MB2 and MB4 over-killed against prediction, never under-killed. MB2 takes 7 because `_make_feed`
+defaults `waited=None`, which an unconditional fallback then propagates into every age-based test.
+
+Three tests were added beyond the plan for the same reason the defect-2 work needed one: the
+monitoring tests mock the feed with MagicMock, so nothing exercised the real
+`seconds_since_subscribe`, and deleting it outright would have left both files green. MB3 and MB4
+only die because those exist.
+
+Gates: C# `Total tests: 195, Passed: 195` (191 baseline plus 4). Python `5428 passed, 27 skipped,
+2 xfailed`. `ruff: All checks passed!`. The 2 xfailed are the concurrent session's, not from this
+work.
+
+**Not deployed.** Both are code, so both need an image rebuild: the bridge image for A and the
+product image for B. `scripts/deploy.ps1` is refused by the permission layer, so that step is the
+operator's.
+
+### What the three fixes do together
+
+The 2026-08-12 sequence now has to get past three independent layers rather than none:
+
+1. the bridge no longer dies losing a startup race with nats, so the 21s hole does not open;
+2. if it dies for some other reason, the products notice the replacement started after their last
+   subscribe and re-send within one status cycle, about 5s;
+3. if data still never arrives, FEED STALE pages in roughly 150-180s instead of never.
+
+Layer 3 is the one that matters most, because it is the only one that does not depend on having
+correctly guessed the cause. The recovery on the day was accidental, so before this the real
+detection time was unbounded.
