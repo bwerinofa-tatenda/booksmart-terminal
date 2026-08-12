@@ -10,6 +10,12 @@ before any container is touched.
 
 The assertion reads the schema off the real ``op`` call rather than off a module
 constant, so it also catches the kwarg being inlined at the call site.
+
+Both the table NAME and the ``schema=`` kwarg are asserted, because checking
+only the kwarg leaves the same defect reachable by a second spelling. Mutation
+tested 2026-08-12: with the kwarg assertion alone, replacing the table name with
+``"booksmart_data.liquidity_dynamics"`` and passing no kwarg SURVIVED, and that
+form fails at deploy exactly as the original did.
 """
 
 from __future__ import annotations
@@ -39,6 +45,7 @@ def test_upgrade_adds_the_column_where_the_model_resolves():
     module = _load_migration()
     with patch.object(module.op, "add_column") as add_column:
         module.upgrade()
+    assert add_column.call_args.args[0] == LiquidityDynamicsModel.__tablename__
     assert add_column.call_args.kwargs.get("schema") == (
         LiquidityDynamicsModel.__table__.schema
     )
@@ -48,6 +55,7 @@ def test_downgrade_drops_the_column_from_the_same_schema():
     module = _load_migration()
     with patch.object(module.op, "drop_column") as drop_column:
         module.downgrade()
+    assert drop_column.call_args.args[0] == LiquidityDynamicsModel.__tablename__
     assert drop_column.call_args.kwargs.get("schema") == (
         LiquidityDynamicsModel.__table__.schema
     )
