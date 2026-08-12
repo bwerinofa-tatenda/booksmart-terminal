@@ -578,7 +578,9 @@ async def test_fill_transforms_vp_bars_to_synthetic_trades_and_is_idempotent(mon
         await engine.dispose()
 
 
-async def test_fill_live_trades_present_skips_synthesis_and_coverage(monkeypatch):
+async def test_fill_live_trades_present_skips_the_fetch_synthesis_and_coverage(
+    monkeypatch,
+):
     await _disable_sleep(monkeypatch)
     engine, session_factory = await _make_session_factory()
     try:
@@ -588,23 +590,13 @@ async def test_fill_live_trades_present_skips_synthesis_and_coverage(monkeypatch
             recorder_started_at=datetime(2026, 6, 15, 12, 0, tzinfo=timezone.utc),
             batch_writer=batch_writer,
         )
+        # No fetcher response is registered on purpose: the live-trades check runs
+        # BEFORE the history request, so nothing may be asked of the bridge. If the
+        # check ever slips back behind the fetch, `_FakeFetcher` raises on the
+        # missing response and the chunk is recorded as failed.
         fetcher = _FakeFetcher()
         chunk_start = datetime(2026, 6, 15, 10, 0, tzinfo=timezone.utc)
         chunk_end = datetime(2026, 6, 15, 10, 2, tzinfo=timezone.utc)
-        vp_bars = [
-            _bar(
-                datetime(2026, 6, 15, 10, 1, tzinfo=timezone.utc),
-                profile_prices=[2300.001],
-                profile_bid_volumes=[3],
-                profile_ask_volumes=[5],
-            ),
-        ]
-        fetcher.add_response(
-            bar_kind="volume_profile",
-            start_ts=chunk_start,
-            end_ts=chunk_end,
-            response=(vp_bars, {"status": "complete"}),
-        )
         orchestrator._fetcher = fetcher
 
         # A single live trade inside the gap must NOT let backfill claim coverage
@@ -629,10 +621,85 @@ async def test_fill_live_trades_present_skips_synthesis_and_coverage(monkeypatch
         )
         stats = await orchestrator.fill([gap])
 
+        assert fetcher.calls == []  # the history request is never paid for
+        assert stats.chunks_skipped_live == 1
+        assert stats.chunks_fetched == 0  # a skip is not a fetch
+        assert stats.chunks_failed == 0  # handled cleanly, not a failure
         assert stats.synthetic_trades_written == 0
         assert batch_writer.rows == []  # no synthetic trades written
-        assert stats.chunks_fetched == 1  # handled cleanly, not a failure
         # No backfill coverage stamped over the unrepaired range.
+        assert [
+            (row.data_type, row.source) for row in await _coverage_rows(session_factory)
+        ] == []
+    finally:
+        await engine.dispose()
+
+
+async def test_fill_live_trades_arriving_during_the_fetch_still_skip_synthesis(
+    monkeypatch,
+):
+    """The pre-fetch check cannot see a trade that lands while the fetch runs.
+
+    The history request takes seconds, so the range can go from empty to
+    live-covered between the cheap pre-check and the write. The check inside
+    `_write_synthetic_trades` is what catches that, and it stays load-bearing
+    after the pre-check is hoisted in front of it.
+    """
+    await _disable_sleep(monkeypatch)
+    engine, session_factory = await _make_session_factory()
+    try:
+        batch_writer = _FakeBatchWriter()
+        orchestrator = _make_orchestrator(
+            session_factory=session_factory,
+            recorder_started_at=datetime(2026, 6, 15, 12, 0, tzinfo=timezone.utc),
+            batch_writer=batch_writer,
+        )
+        chunk_start = datetime(2026, 6, 15, 10, 0, tzinfo=timezone.utc)
+        chunk_end = datetime(2026, 6, 15, 10, 2, tzinfo=timezone.utc)
+        vp_bars = [
+            _bar(
+                datetime(2026, 6, 15, 10, 1, tzinfo=timezone.utc),
+                profile_prices=[2300.001],
+                profile_bid_volumes=[3],
+                profile_ask_volumes=[5],
+            ),
+        ]
+
+        class _TradeLandsMidFetch(_FakeFetcher):
+            async def fetch_minute_bars(self, **kwargs):
+                response = await super().fetch_minute_bars(**kwargs)
+                async with session_factory() as session:
+                    await session.execute(
+                        text(
+                            "INSERT INTO trades (ts, instrument, price, volume, "
+                            "side, trade_id, source) VALUES "
+                            "(:ts, 'GCQ6', 2300.0, 1, 1, 'live-2', 'live')"
+                        ),
+                        {"ts": datetime(2026, 6, 15, 10, 1, 30, tzinfo=timezone.utc)},
+                    )
+                return response
+
+        fetcher = _TradeLandsMidFetch()
+        fetcher.add_response(
+            bar_kind="volume_profile",
+            start_ts=chunk_start,
+            end_ts=chunk_end,
+            response=(vp_bars, {"status": "complete"}),
+        )
+        orchestrator._fetcher = fetcher
+
+        gap = Gap(
+            data_type="trade",
+            instrument="GCQ6",
+            exchange="COMEX",
+            start_ts=chunk_start,
+            end_ts=chunk_end,
+        )
+        stats = await orchestrator.fill([gap])
+
+        assert len(fetcher.calls) == 1  # the pre-check passed, so we did fetch
+        assert stats.synthetic_trades_written == 0
+        assert batch_writer.rows == []  # the late live trade still wins
         assert [
             (row.data_type, row.source) for row in await _coverage_rows(session_factory)
         ] == []

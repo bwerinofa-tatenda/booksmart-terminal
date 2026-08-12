@@ -349,6 +349,7 @@ class MonitoringService:
         gaps_found: int,
         chunks_fetched: int,
         chunks_failed: int,
+        chunks_skipped_live: int,
         duration_seconds: float,
         synthetic_trades_written: int,
     ) -> None:
@@ -356,6 +357,10 @@ class MonitoringService:
         self._registry.set_gauge("backfill.gaps_found", float(gaps_found))
         self._registry.set_gauge("backfill.chunks_fetched", float(chunks_fetched))
         self._registry.set_gauge("backfill.chunks_failed", float(chunks_failed))
+        self._registry.set_gauge(
+            "backfill.chunks_skipped_live",
+            float(chunks_skipped_live),
+        )
         self._registry.set_gauge("backfill.duration_seconds", float(duration_seconds))
         self._registry.set_gauge(
             "backfill.synthetic_trades_written",

@@ -58,6 +58,7 @@ class BackfillStats:
     gaps_found: int = 0
     chunks_fetched: int = 0
     chunks_failed: int = 0
+    chunks_skipped_live: int = 0
     duration_seconds: float = 0.0
     synthetic_trades_written: int = 0
     minute_bars_written: int = 0
@@ -181,14 +182,21 @@ class BackfillOrchestrator:
                     end_ts,
                     timedelta(hours=_BACKFILL_CHUNK_HOURS),
                 ):
-                    success, minute_bar_count, trade_count = await self._fill_chunk(
+                    (
+                        success,
+                        minute_bar_count,
+                        trade_count,
+                        skipped_live,
+                    ) = await self._fill_chunk(
                         data_type=data_type,
                         instrument=symbol,
                         exchange=exchange,
                         start_ts=chunk_start,
                         end_ts=chunk_end,
                     )
-                    if success:
+                    if skipped_live:
+                        stats.chunks_skipped_live += 1
+                    elif success:
                         stats.chunks_fetched += 1
                         stats.minute_bars_written += minute_bar_count
                         stats.synthetic_trades_written += trade_count
@@ -198,11 +206,13 @@ class BackfillOrchestrator:
         stats.duration_seconds = time.perf_counter() - started
         self.last_run = stats
         logger.info(
-            "backfill.summary gaps=%d chunks_fetched=%d chunks_failed=%d bars=%d "
+            "backfill.summary gaps=%d chunks_fetched=%d chunks_failed=%d "
+            "chunks_skipped_live=%d bars=%d "
             "synthetic_trades=%d duration_seconds=%.3f",
             stats.gaps_found,
             stats.chunks_fetched,
             stats.chunks_failed,
+            stats.chunks_skipped_live,
             stats.minute_bars_written,
             stats.synthetic_trades_written,
             stats.duration_seconds,
@@ -367,9 +377,27 @@ class BackfillOrchestrator:
         exchange: str,
         start_ts: datetime,
         end_ts: datetime,
-    ) -> tuple[bool, int, int]:
+    ) -> tuple[bool, int, int, bool]:
+        """Fill one chunk. Returns (success, minute_bars, trades, skipped_live)."""
         minute_bar_count = 0
         synthetic_trade_count = 0
+
+        if data_type == "trade" and await self._live_trades_present(
+            instrument=instrument, start_ts=start_ts, end_ts=end_ts
+        ):
+            # Live trades already own this sub-range, so the history request would
+            # be fetched and then thrown away by `_write_synthetic_trades`. On the
+            # measured startup that was 159 of 160 chunks on GC, 26.7 of the 27.5
+            # minutes SVI spends cold. The check is one indexed LIMIT 1; asking it
+            # before the fetch instead of after costs nothing and skips the fetch.
+            logger.info(
+                "backfill.synthetic_trades_skipped instrument=%s start=%s end=%s "
+                "reason=live_trades_present",
+                instrument,
+                start_ts.isoformat(),
+                end_ts.isoformat(),
+            )
+            return True, 0, 0, True
 
         for attempt in range(2):
             try:
@@ -409,7 +437,7 @@ class BackfillOrchestrator:
                         start_ts=start_ts,
                         end_ts=end_ts,
                     )
-                    synthetic_trade_count, skipped_live = (
+                    synthetic_trade_count, arrived_late = (
                         await self._write_synthetic_trades(
                             bars=vp_bars,
                             instrument=instrument,
@@ -417,9 +445,10 @@ class BackfillOrchestrator:
                             end_ts=end_ts,
                         )
                     )
-                    # Live trades own this sub-range: no synthesis happened, so
+                    # A live trade landed while the fetch was in flight, so the
+                    # check above could not have seen it. No synthesis happened:
                     # never stamp backfill coverage for a range we did not repair.
-                    if skipped_live:
+                    if arrived_late:
                         write_coverage = False
                 if write_coverage:
                     await self._insert_backfill_coverage(
@@ -428,7 +457,7 @@ class BackfillOrchestrator:
                         start_ts=start_ts,
                         end_ts=end_ts,
                     )
-                return True, minute_bar_count, synthetic_trade_count
+                return True, minute_bar_count, synthetic_trade_count, False
             except Exception:
                 if attempt == 0:
                     logger.warning(
@@ -448,9 +477,9 @@ class BackfillOrchestrator:
                     end_ts.isoformat(),
                     exc_info=True,
                 )
-                return False, minute_bar_count, synthetic_trade_count
+                return False, minute_bar_count, synthetic_trade_count, False
 
-        return False, minute_bar_count, synthetic_trade_count
+        return False, minute_bar_count, synthetic_trade_count, False
 
     async def _fetch_bars(
         self,
@@ -565,6 +594,11 @@ class BackfillOrchestrator:
         coverage. A single live row does not prove the whole range is covered, so
         a ``source=backfill`` row over an unrepaired range would make
         ``data_coverage`` lie (``backfill-type-blind-fill`` honesty).
+
+        ``_fill_chunk`` asks the same question before it fetches, so in the common
+        case this one never fires. It is not redundant: the fetch takes seconds,
+        and a live trade landing inside that window is invisible to the earlier
+        check. This is the one that catches it.
         """
         rows = _vp_bars_to_trade_rows(bars, instrument=instrument)
         if not rows:
@@ -927,7 +961,7 @@ def _market_open_windows(
         return []
 
     # Active product's hours (no longer GC-pinned): an ES/NQ backfill honours its
-    # own session — incl. the ES 16:15-16:30 halt — instead of GC's.
+    # own session â€” incl. the ES 16:15-16:30 halt â€” instead of GC's.
     market_hours = get_active_product().market_hours
     cursor = start_ts
     window_start: datetime | None = None
@@ -1088,7 +1122,7 @@ def _vp_bars_to_trade_rows(
                         "price": float(price),
                         "volume": ask_volume,
                         "side": _BUY_SIDE,
-                        # Synthetic VP rows carry no raw aggressor flag — leave
+                        # Synthetic VP rows carry no raw aggressor flag â€” leave
                         # aggressor_raw NULL rather than fabricating one.
                         "trade_id": f"vp:{minute_epoch}:{price:.4f}:B",
                         "source": "backfill_vp",

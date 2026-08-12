@@ -3643,6 +3643,7 @@ async def main() -> None:
                 gaps_found=backfill_stats.gaps_found,
                 chunks_fetched=backfill_stats.chunks_fetched,
                 chunks_failed=backfill_stats.chunks_failed,
+                chunks_skipped_live=backfill_stats.chunks_skipped_live,
                 duration_seconds=backfill_stats.duration_seconds,
                 synthetic_trades_written=backfill_stats.synthetic_trades_written,
             )
