@@ -57,7 +57,7 @@ class OrderBook:
                 timestamp=event.timestamp,
             )
             self._orders[event.order_id] = order
-            self._update_level(event.price, event.side, +event.size)
+            self._update_level(event.price, event.side, +event.size, +1)
 
         elif event.action == "MODIFY":
             old_order = self._orders.get(event.order_id)
@@ -65,7 +65,9 @@ class OrderBook:
                 size_delta = event.size - old_order.size
                 old_order.size = event.size
                 old_order.sequence = self._sequence
-                self._update_level(old_order.price, old_order.side, size_delta)
+                # No order arrives or leaves on a MODIFY, whichever way the size
+                # moved, so the count delta is zero and not the delta's sign.
+                self._update_level(old_order.price, old_order.side, size_delta, 0)
             else:
                 # Order not found — may have been cleared on reconnect
                 logger.debug("MODIFY for unknown order %s, treating as ADD", event.order_id)
@@ -83,23 +85,36 @@ class OrderBook:
         elif event.action == "DELETE":
             old_order = self._orders.pop(event.order_id, None)
             if old_order:
-                self._update_level(old_order.price, old_order.side, -old_order.size)
+                self._update_level(old_order.price, old_order.side, -old_order.size, -1)
 
-    def _update_level(self, price: float, side: str, size_delta: int) -> None:
+    def _update_level(
+        self, price: float, side: str, size_delta: int, order_delta: int
+    ) -> None:
+        """Apply one order's effect to its aggregated level.
+
+        ``order_delta`` is passed by the caller rather than inferred from the
+        sign of ``size_delta``. The two are not the same thing: a MODIFY moves
+        size without any order arriving or leaving, so inferring the count from
+        the size made a shrinking order look like a cancellation and a growing
+        one look like a new arrival.
+        """
         key = (price, side)
         level = self._levels.get(key)
         if level is None:
             if size_delta > 0:
                 self._levels[key] = AggregatedLevel(
-                    price=price, side=side, total_size=size_delta, order_count=1
+                    price=price,
+                    side=side,
+                    total_size=size_delta,
+                    # A level that holds size holds at least one order, so the
+                    # floor of 1 covers a MODIFY that reaches a level the book
+                    # has lost track of.
+                    order_count=max(order_delta, 1),
                 )
                 self._level_updated_mono[key] = time.monotonic()
             return
         level.total_size += size_delta
-        if size_delta > 0:
-            level.order_count += 1
-        elif size_delta < 0:
-            level.order_count = max(0, level.order_count - 1)
+        level.order_count = max(0, level.order_count + order_delta)
         # Clean up empty levels
         if level.total_size <= 0:
             del self._levels[key]

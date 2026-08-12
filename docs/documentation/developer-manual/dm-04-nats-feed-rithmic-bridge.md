@@ -294,7 +294,13 @@ This is true as long as no indicator calls a mutation method (`process_mbo_event
 
 ### Level Cleanup
 
-`_update_level` deletes a `(price, side)` level from `self._levels` when `total_size <= 0`. This keeps memory bounded in long sessions. The `order_count` on each level is a best-effort counter — it increments on positive deltas and decrements on negative ones, clamped at zero. It does not track the exact number of distinct orders; it can drift if MODIFY events change size in complex ways.
+`_update_level` deletes a `(price, side)` level from `self._levels` when `total_size <= 0`. This keeps memory bounded in long sessions.
+
+The `order_count` on each level is maintained from an explicit `order_delta` that the caller passes, not from the sign of the size delta. `process_mbo_event` knows the action before it computes any delta, so an ADD passes `+1`, a DELETE passes `-1`, and a MODIFY passes `0` because no order arrives or leaves when a resting order merely changes size. On the MBO arm the count is therefore exact.
+
+This description used to say the counter was best-effort and allowed to drift on MODIFY. That was a description of a defect, not a design. Inferring the count from the size sign made a shrinking order look like a cancellation and a growing one look like an arrival, so a single order revised downward could leave its level reporting zero orders while it still held size. `tests/feeds/rithmic/test_order_book_mbo.py` pins the behaviour, including that impossible state.
+
+Two limits remain, and neither is a drift in the MBO path. Levels built from MBP carry `order_count=1` regardless of how many orders stand behind them, because MBP aggregates and never reports a count. And because `main.py` feeds one `OrderBook` from both streams, an MBP frame can delete a level out of `self._levels` while the MBO order survives in `self._orders`; a later MODIFY then rebuilds the level, floored at one order so it can never hold size while reporting none.
 
 **Design Decision.** A flat `dict` of `AggregatedLevel` was chosen over a sorted structure (e.g., `sortedcontainers.SortedDict`) because the full level set is small for a single futures instrument (typically 50–200 active price levels), and `get_depth()` can afford an O(n) sort on each call. The alternative — maintaining a sorted structure on every update — adds write-path complexity for little read-path gain at this scale.
 
