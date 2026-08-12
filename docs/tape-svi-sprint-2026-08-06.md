@@ -524,7 +524,7 @@ currently unknown.
 |---|---|---|---|
 | **T8** | Enable `ema_enabled` | One template line per product. Currently a permanently blank panel field. Note `SVIConfig.__post_init__` requires `ema_span >= 2` when enabled; default is 12. | XS |
 | **T12** | Correct the three stale `for_gold()` references, and verify the other four AGENTS.md claims | `prompt_builder.py:174` reaches LLM input, so it ranks above the two comments. | S |
-| **T3** | Ruling on the 150s heartbeat detection window | Highest-leverage single change available on the chart symptom; independent of root cause. | S |
+| ~~**T3**~~ | ~~Ruling on the 150s heartbeat detection window~~ | ✅ **SHIPPED 2026-08-12 (`69d9d9b`).** The window was not the defect. Liveness is now frame arrival within 1.5x the server-supplied interval, not heartbeat-reply latency, which the protocol never bounded. Faster detection and fewer false positives. Built into the image, not yet deployed. | Done |
 | **T17** | **Seed the COB card's marker list from history.** `useFlowLive` starts `markers` at `[]` with no hydrate, while `normalize_liquidity_marker_history` (`history_api.py:351`) already serves exactly the right shape and the same hook already seeds SVI this way. | The clearest fix in this sprint: the endpoint exists, the pattern exists in the same file, and the producer is healthy (GC 34.6 markers/hr). Independent of T1. Consider also giving `CobModule.tsx:87` an empty state rather than removing the block. | S |
 | ~~**T14**~~ | ~~Rule on D1, D2, D3~~ | ✅ **CLOSED 2026-08-12 (D187).** D1 leave as is, D2 diagnosed and handed to the operator, D3 dissolved into T1/T2/T3. | Done |
 
