@@ -810,6 +810,33 @@ restarted. The DB column is the part that cannot be un-rung.
 
 ## F16, RULED by the operator 2026-08-12. Five states, and the design rule that keeps them honest
 
+> **Schema check, 2026-08-12. The time-sensitive half is confirmed, and it is one column.**
+>
+> `LiquidityDynamicsModel` (`core/models.py:151-178`, table `liquidity_dynamics`) persists the labels
+> `side`, `dominant` and `implication`, and the primitives `price_level`, `volume_delta`,
+> `volume_before`, `volume_after`, `size_bucket`, `window_seconds` and `sample_count`. **It does not
+> persist the mid price.**
+>
+> `side` is derived at `indicators/liquidity/dynamics.py:276` as `"SELL" if price >
+> self._last_mid_price else "BUY"`, from a value passed in at `:114` and held at `:121`. Since the mid
+> price is never written, `side` cannot be recomputed from a stored row, and a historical row
+> therefore cannot be re-labelled under the five states. **Every row written before the column exists
+> is permanently unre-labelable.** That is the whole of the time sensitivity, and it is one nullable
+> numeric column plus the write.
+>
+> Recovering it by joining `minute_bars` on timestamp does not work, and the reason is worth stating
+> so it is not tried. The decision `price > mid` is a boundary test, and markers cluster near the mid;
+> a minute bar gives the mid to within a minute of price movement, which is an error centred exactly
+> on the boundary that decides the label. For markers away from the mid the join is unnecessary, and
+> for markers near it the join is a coin flip.
+>
+> **One negative worth recording so nobody chases it.** `liquidity_dynamics.order_count` is populated
+> from `acc.order_count` (`dynamics.py:216`, `:303`, `:325`), which counts update events inside the
+> window. It is *not* the order book's `AggregatedLevel.order_count`, so §39's D2 and D3 do not
+> contaminate this table.
+>
+> The relabel half is unblocked and is a build task; it is not started here.
+
 **Ruling.** The four-way sign flip at `dynamics.py:275-280` is replaced by the five-state model below,
 conditional on the near/far boundary being defined and reliable. It is defined; 34.5 records exactly
 how reliable, which is the part that stays open.
