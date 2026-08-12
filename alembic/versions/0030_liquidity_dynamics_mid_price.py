@@ -43,16 +43,12 @@ down_revision: Union[str, None] = "0029"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
-_SCHEMA = "booksmart_data"
-
-
 def upgrade() -> None:
     op.add_column(
         "liquidity_dynamics",
         sa.Column("mid_price", sa.Numeric(12, 4), nullable=True),
-        schema=_SCHEMA,
     )
 
 
 def downgrade() -> None:
-    op.drop_column("liquidity_dynamics", "mid_price", schema=_SCHEMA)
+    op.drop_column("liquidity_dynamics", "mid_price")
