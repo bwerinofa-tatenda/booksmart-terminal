@@ -2206,8 +2206,21 @@ Added 2026-07-25 after the operator flagged that `flow_analyst` and `buysell_pro
   supersedes D15's gate. The LLM is retired on **outcome** evidence, not on findings agreement:
   emission rate, error rate and signal outcomes against BOTH baselines (the stale pre-cutover numbers
   AND the 2026-08-04 restored-LLM control window). Proposed exit criterion, reusing the emission
-  checkpoint standard: **≥40 outcome-bearing signals per symbol, ≥5 sessions.** That threshold is the
-  one piece still owed an operator ruling.
+  checkpoint standard: **≥40 outcome-bearing signals per symbol, ≥5 sessions.**
+  ✅ **RULED 2026-08-12 (D35 in `docs/mech-sprint-decision-log.md`, whose D-numbers are a separate
+  series from this file's table). The threshold stands; the entry is re-labelled `blocked`, not
+  `awaiting-ruling`.** It was never a decision problem. Measured today, the numerator is frozen:
+  distinct outcome-bearing signals are **GCQ6 17 over 7 sessions, ESU6 16 over 10, NQU6 3 over 2**,
+  and the last outcome of any kind anywhere is **2026-08-05**. The pipeline is not dark; it declines
+  every attempt. Over the last three days it ran **778 attempts across the three products, of which
+  748 failed `MECH_WAIT` with bias HOLDS and 30 failed `MECH_BIAS_INVALID` with bias FLIPPED, and
+  none emitted.** The last emission is ESU6 2026-08-04 and GCQ6/NQU6 2026-07-30. **The threshold is
+  not lowered to make it reachable**, because fitting the bar to the data is how the earlier
+  checkpoints came to read as passed when they had starved. The blocker is the 100% decline rate,
+  and the removal trigger is emission resuming, not a number being renegotiated. The two re-measure
+  commands are in that D35 entry; run them rather than re-arguing this.
+  ⚠ **GC's outcome history is on a contract that no longer trades.** All 17 GC rows are `GCQ6`; the
+  live GC instrument is now `GCZ6`. A criterion keyed on instrument restarts GC's count at zero.
   ⚠ **`findings_agree` / `findings_parity` / `findings_in_force` are NULL on every row and that is
   CORRECT, not a defect.** `orchestrator.py:2859` returns no parity when the panel has no
   `invoked_keys`, and with specialists off the panel already IS the mechanical findings, so a
