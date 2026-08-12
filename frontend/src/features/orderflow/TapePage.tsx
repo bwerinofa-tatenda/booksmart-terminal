@@ -127,17 +127,31 @@ function OrderflowDashboard({ product }: { product: ProductId }) {
   // shut AND no CURRENT live event in hand, so a quiet live session still shows its own
   // empty tape rather than yesterday's — and the first live event drops it straight
   // back to today.
-  useEffect(() => {
-    if (ctx.mode !== 'LIVE' || market.open === true || liveIsCurrent) {
-      setFallback(null);
-      return;
-    }
-    if (fallback !== null || history.status !== 'done' || history.rows.length > 0) return;
+  const wantFallback = ctx.mode !== 'LIVE' ? false : market.open !== true && !liveIsCurrent;
+
+  // Both halves below ADJUST STATE DURING RENDER rather than from an effect, which is
+  // what `react-hooks/set-state-in-effect` asks for. Neither is a synchronisation with
+  // an outside system; both are "this state is stale for the props we now have", and
+  // React's documented answer to that is the compare-with-previous form. It re-renders
+  // before the browser paints, so the discarded pass is never visible, and each branch
+  // is self-terminating: the first only fires on a CHANGE of `wantFallback`, the second
+  // only while `fallback` is still null.
+  const [prevWantFallback, setPrevWantFallback] = useState(wantFallback);
+  if (prevWantFallback !== wantFallback) {
+    setPrevWantFallback(wantFallback);
+    // Dropping the widened window on the way OUT is what makes a later re-entry
+    // compute a FRESH end bound instead of re-serving the one captured on first entry.
+    if (fallback !== null) setFallback(null);
+  }
+  if (wantFallback && fallback === null && history.status === 'done' && history.rows.length === 0) {
     setFallback({
       sinceS: tradingDayStartEpoch() - CLOSED_FALLBACK_DAYS * DAY_S,
-      beforeS: Math.floor(Date.now() / 1000),
+      // `tileNowS`, not `Date.now()`: reading the clock during render is impure and
+      // StrictMode's double invoke would stamp two different windows. Captured here,
+      // so it stops ticking and cannot re-page `get_history` on every tile refresh.
+      beforeS: tileNowS,
     });
-  }, [ctx.mode, market.open, liveIsCurrent, fallback, history.status, history.rows.length]);
+  }
 
   // The widened window spans several sessions — pin to the newest one so the tape is
   // ONE session, and denominate the tiles over that session rather than the week.
