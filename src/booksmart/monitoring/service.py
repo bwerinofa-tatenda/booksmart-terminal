@@ -148,14 +148,26 @@ _THRESHOLDS: list[dict] = [
     {
         # Commit-coupled ingest loss (Phase 5, C-1): any new loss row means a
         # batch was dropped before commit and data_coverage was force-closed.
+        #
+        # #156, 2026-08-12: the old wording promised the window was "preserved
+        # as a gap for backfill", which reads as "this will be repaired". For
+        # trades that is false, and measurement is what settled it: repair runs
+        # through _live_trades_present, a LIMIT 1 over a backfill sub-range
+        # minutes to hours wide, and every hole measured in production sat
+        # inside 383 to 12,013 surviving rows. Synthesis is skipped, coverage
+        # is withheld, and the range is re-detected and re-skipped on every
+        # boot forever. An alert that tells the operator the loss is already
+        # handled is worse than one that says nothing.
         "key": "recorder.ingest_loss_rows",
         "op": "delta_gt",
         "value": 0,
         "severity": "CRITICAL",
         "template": (
-            "INGEST LOSS: {value:.0f} rows dropped before commit — "
-            "data_coverage force-closed; window preserved as a gap for "
-            "backfill. Check DB health / recorder queue."
+            "INGEST LOSS: {value:.0f} rows dropped before commit. "
+            "data_coverage force-closed, so the gap is recorded rather than "
+            "hidden. Backfill repairs minute bars only: a lost TRADE range is "
+            "NOT repairable once live rows survive anywhere near it. "
+            "Check DB health / recorder queue."
         ),
         "sustain": 0,
     },
@@ -574,6 +586,14 @@ class MonitoringService:
             self._registry.set_gauge(
                 "recorder.ingest_loss_rows",
                 float(getattr(self._batch_writer, "ingest_loss_rows", 0)),
+            )
+            # #156: batches a retry saved. Read it against write_errors, which
+            # counts the ones it did not: a rising pair says the database is
+            # unhealthy and the retry is holding, and a rising write_errors
+            # with a flat count here says the retry is not the right remedy.
+            self._registry.set_gauge(
+                "recorder.flush_retries",
+                float(getattr(self._batch_writer, "flush_retries", 0)),
             )
             self._registry.set_gauge(
                 "recorder.queue_depth_max",
