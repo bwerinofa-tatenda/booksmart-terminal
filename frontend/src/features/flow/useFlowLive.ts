@@ -117,6 +117,26 @@ function parseMarker(ev: Record<string, unknown>): MarkerView | null {
   };
 }
 
+/**
+ * Merge history-seeded markers into whatever the live subscription has already put on
+ * screen (T17). Keyed on `parseMarker`'s `id` (ts + price + event type), so a persisted
+ * row re-delivered live collides with itself and is dropped; `prev` wins the collision
+ * because it is the live parse of the same event. Sorted newest-first because the two
+ * sources arrive in opposite orders, and a marker with no usable ts sorts last rather
+ * than jumping the queue on a coerced 0.
+ */
+function mergeMarkers(
+  prev: readonly MarkerView[],
+  seeded: readonly MarkerView[],
+): readonly MarkerView[] {
+  const byId = new Map<string, MarkerView>();
+  for (const m of seeded) byId.set(m.id, m);
+  for (const m of prev) byId.set(m.id, m);
+  return [...byId.values()]
+    .sort((a, b) => (b.ts ?? -Infinity) - (a.ts ?? -Infinity))
+    .slice(0, MARKERS_CAP);
+}
+
 const EMPTY_FLOW_LIVE: FlowLive = {
   delta: null,
   svi: null,
@@ -247,9 +267,38 @@ export function useFlowLive(product: ProductId, enabled: boolean = true): FlowLi
         .catch(() => {});
     });
 
+    // T17: hydrate the COB card's stacking/pulling rows. The producer is healthy but
+    // arrival is BURSTY (max observed gap 11.9h on ES), so a load inside a gap showed an
+    // empty list even though the rows exist, because `markers` was filled only from the live
+    // subscription. `liquidity_markers` already normalizes to the live field names, so
+    // the same `parseMarker` reads both.
+    //
+    // Deliberately NOT gated on "a live marker has arrived", unlike the SVI seed above:
+    // the card shows the four NEWEST markers, and one live marker is not four, so the
+    // fetch still earns its keep. `mergeMarkers` makes the two orders safe to combine.
+    const stopMarkerSeed = runWhenConnected(ds, product, () => {
+      void ds
+        .request(product, 'get_history', { domain: 'liquidity_markers', limit: MARKERS_CAP })
+        .then((reply) => {
+          if (!enabled) return;
+          if (!isObject(reply) || !isArray(reply.rows) || reply.rows.length === 0) return;
+          const rows = normalizeHistoryRows(reply.rows as Record<string, unknown>[], 'timestamp');
+          const seeded: MarkerView[] = [];
+          for (const r of rows) {
+            if (!isObject(r)) continue;
+            const m = parseMarker(r);
+            if (m) seeded.push(m);
+          }
+          if (seeded.length === 0) return;
+          setMarkers((prev) => mergeMarkers(prev, seeded));
+        })
+        .catch(() => {});
+    });
+
     return () => {
       for (const u of unsubs) u();
       stopSeed();
+      stopMarkerSeed();
     };
   }, [ds, product, enabled]);
 

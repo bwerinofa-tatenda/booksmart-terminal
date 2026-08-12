@@ -150,7 +150,11 @@ describe('useFlowLive — closed-market restart SVI seed (round-3 FIX 7)', () =>
     }) as typeof ds.subscribe;
     const { result } = renderHook(() => useFlowLive('gc'), { wrapper: wrapper(ds) });
     expect(result.current.svi?.regime).toBe('CHOPPY');
-    expect(ds.requests.filter((r) => r.action === 'get_history')).toHaveLength(0);
+    // Scoped to the SVI domain: the markers hydrate (T17) shares the `get_history`
+    // action, so an action-only filter would no longer pin what this test pins.
+    expect(
+      ds.requests.filter((r) => r.action === 'get_history' && r.params?.domain === 'svi'),
+    ).toHaveLength(0);
   });
 
   it('a live frame that arrives before the seed lands wins (no overwrite)', async () => {
@@ -163,5 +167,127 @@ describe('useFlowLive — closed-market restart SVI seed (round-3 FIX 7)', () =>
       await Promise.resolve();
     });
     expect(result.current.svi?.regime).toBe('LIVE'); // the live frame, not the seed
+  });
+});
+
+/**
+ * T17. The COB card's stacking/pulling rows were always empty on load: the hook filled
+ * `markers` only from the live `LIQUIDITY_MARKER` subscription, and arrival is bursty
+ * (max observed gap 11.9h on ES), so any load inside a gap showed nothing. The backend
+ * has served the right shape all along (`liquidity_markers` → the live field names).
+ *
+ * Unlike the SVI seed this one does NOT stand down when a live event has arrived: the
+ * card shows the four NEWEST markers, and one live marker is not four, so history is
+ * still needed. The merge is therefore by id and newest-first, not first-writer-wins.
+ */
+describe('useFlowLive: LIQUIDITY_MARKER history hydrate (T17)', () => {
+  /** Wire shape: ISO `timestamp` exactly as `normalize_liquidity_marker_history` emits it. */
+  const row = (iso: string, eventType: string, price: number) => ({
+    timestamp: iso,
+    event_type: eventType,
+    side: 'BID',
+    price_level: price,
+    volume_delta: 40,
+    at_key_level: false,
+    size_bucket: 'LARGE',
+  });
+
+  it('no live marker → hydrates from history, newest first, ISO timestamps coerced', async () => {
+    const ds = createFakeDataSource();
+    ds.setHistoryReply('liquidity_markers', {
+      rows: [
+        row('2026-08-12T10:00:00Z', 'STACKING', 4020),
+        row('2026-08-12T10:01:00Z', 'PULLING', 4021),
+        row('2026-08-12T10:02:00Z', 'STACKING', 4022),
+      ],
+    });
+    const { result } = renderHook(() => useFlowLive('gc'), { wrapper: wrapper(ds) });
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(result.current.markers.map((m) => m.price)).toEqual([4022, 4021, 4020]);
+    expect(result.current.markers[0]?.eventType).toBe('STACKING');
+    // ISO to epoch seconds, so `fmtAge` gets a number rather than its null-state dash.
+    expect(result.current.markers[0]?.ts).toBe(Date.parse('2026-08-12T10:02:00Z') / 1000);
+  });
+
+  it('requests the markers domain at the display cap', async () => {
+    const ds = createFakeDataSource();
+    ds.setHistoryReply('liquidity_markers', { rows: [] });
+    renderHook(() => useFlowLive('gc'), { wrapper: wrapper(ds) });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    const req = ds.requests.find(
+      (r) => r.action === 'get_history' && r.params?.domain === 'liquidity_markers',
+    );
+    expect(req).toBeDefined();
+    expect(req?.params?.limit).toBe(4);
+  });
+
+  it('merges a live marker with history: newest four, deduped, live not lost', async () => {
+    const ds = createFakeDataSource();
+    ds.setHistoryReply('liquidity_markers', {
+      rows: [
+        row('2026-08-12T10:00:00Z', 'STACKING', 4020),
+        row('2026-08-12T10:01:00Z', 'PULLING', 4021),
+        row('2026-08-12T10:02:00Z', 'STACKING', 4022),
+        row('2026-08-12T10:03:00Z', 'PULLING', 4023),
+        row('2026-08-12T10:04:00Z', 'STACKING', 4024),
+      ],
+    });
+    const { result } = renderHook(() => useFlowLive('gc'), { wrapper: wrapper(ds) });
+
+    // A live marker NEWER than every history row, plus a re-delivery of one history row
+    // (the persisted row and the live frame carry the same ts/price/type → same id).
+    act(() => {
+      ds.emit('gc', 'LIQUIDITY_MARKER', {
+        eventType: 'LIQUIDITY_MARKER',
+        timestamp: Date.parse('2026-08-12T10:05:00Z') / 1000,
+        event_type: 'PULLING',
+        side: 'ASK',
+        price_level: 4025,
+        volume_delta: -10,
+        at_key_level: true,
+        size_bucket: 'HUGE',
+      });
+      ds.emit('gc', 'LIQUIDITY_MARKER', {
+        eventType: 'LIQUIDITY_MARKER',
+        timestamp: Date.parse('2026-08-12T10:04:00Z') / 1000,
+        event_type: 'STACKING',
+        side: 'BID',
+        price_level: 4024,
+        // The history row for this same event says false. Same id either way, so this
+        // field is what distinguishes which of the two survived the collision.
+        at_key_level: true,
+        volume_delta: 40,
+        size_bucket: 'LARGE',
+      });
+    });
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    // Four newest overall, the live one still first, and 4024 appears ONCE.
+    expect(result.current.markers.map((m) => m.price)).toEqual([4025, 4024, 4023, 4022]);
+    expect(result.current.markers[0]?.atKeyLevel).toBe(true);
+    // The LIVE parse of 4024 won the id collision, not the seeded one.
+    expect(result.current.markers[1]?.atKeyLevel).toBe(true);
+  });
+
+  it('a malformed history row is skipped, never coerced into a row', async () => {
+    const ds = createFakeDataSource();
+    ds.setHistoryReply('liquidity_markers', {
+      rows: [{ timestamp: '2026-08-12T10:00:00Z', price_level: 4020 }], // no event_type
+    });
+    const { result } = renderHook(() => useFlowLive('gc'), { wrapper: wrapper(ds) });
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(result.current.markers).toHaveLength(0);
   });
 });
