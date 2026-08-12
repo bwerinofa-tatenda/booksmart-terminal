@@ -4702,43 +4702,61 @@ inside the 21:00 to 22:00 UTC COMEX break is still the deciding test.
 What the zero does establish is that the counter is reachable and does not fire spuriously on healthy
 tape, which is worth having before it is trusted as a trigger.
 
-### 42.5 The recreate is dropping events on all three products
+### 42.5 The recreate dropped events on all three products, and ES has not stopped
 
-Surfaced, not fixed, per the no-autonomous-fix rule. This is a live condition that began after the
-18:42 recreate and is not one of the changes deployed.
+Surfaced, not fixed, per the no-autonomous-fix rule. This began after the 18:42 recreate and is not one
+of the changes deployed.
+
+**First a correction to this section's own first draft.** It quoted the log line as
+`event queue full, dropping oldest`. No such string exists. The real statement is
+`nats_feed.py:1027-1031`, `"NATS event queue overflow: dropped=%d maxsize=%d"`, emitted when the
+cumulative count is 1, 10, 100 or a multiple of 1000. The counts in that draft were correct readings
+taken mid-flight; only the string was wrong, and it was wrong because it was written from memory
+instead of from the source. It matters more than a citation slip: grepping the invented string returns
+zero on a live, ongoing incident, which is a silent-failure check of exactly the kind
+`feedback-no-claim-without-a-command` exists to prevent.
+
+Final counts, read at 19:26:38Z with the correct pattern:
+
+| container | `nats_feed` queue, `maxsize=50000` | window | state |
+| --- | --- | --- | --- |
+| `booksmart-1` (GC) | 108,000 | 18:49:10 to 19:09:52 | stopped |
+| `booksmart-nq-1` | 894,000 | 18:44:12 to 19:09:53 | stopped |
+| `booksmart-es-1` | 457,000 and climbing | 18:45:41 to 19:26:38 | **ongoing** |
+
+A second, smaller overflow runs on `nats_options_feed` with `maxsize=100`: GC 11,000 (stopped 19:08),
+NQ 20,000 and ES 22,000 (both still going at 19:25).
+
+**The control separates two different conditions, and only one of them is explained.**
+
+The seeder timestamps line up on two products and not on the third:
 
 ```
-logger=booksmart.feeds.nats_feed  event=event queue full, dropping oldest  maxsize=50000
-
-nq-1  first=18:44:12  last=18:59:10  dropped=515000  rate=573.3/s
-es-1  first=18:45:41  last=18:59:07  dropped=241000  rate=299.0/s
-1     first=18:49:10  last=18:59:00  dropped= 50000  rate= 84.7/s
+GC  seed.complete 19:09:47.767  (8.907s)   overflow last 19:09:52   -> stops  5s later
+NQ  seed.complete 19:09:48.385  (22.265s)  overflow last 19:09:53   -> stops  5s later
+ES  seed.complete 19:10:46.712  (33.557s)  overflow last 19:26:38   -> STILL GOING 16 min later
 ```
 
-A 20.4 s rate sample taken afterwards shows NQ still climbing, 529,000 at 18:59:34 to 544,000 at
-18:59:55, about **735 events per second**. It is not settling.
+So the transient burst **is** the startup seed and replay, confirmed by a control on two products
+running the same code from the same deploy: `backfill.seeder` replays history through the same
+`nats_feed` queue the live tick path drains, and the drops end within five seconds of it finishing.
+That is a strong result and it is also the boring half.
 
-*Mechanism, not yet measured to a root cause.* A history backfill is running concurrently:
-`backfill.orchestrator` issued `history.replay_requested` for NQU6 covering 2026-08-10, and the replay
-path publishes through the same `nats_feed` queue the live tick path drains. The 735/s drop rate on NQ
-is suspiciously close to BENCH 0's measured live NQ rate of 741 msg/s (`mbo` 340.8 plus `mbp` 400.6),
-which is consistent with the live path being starved by the replay rather than with live volume alone
-overrunning a 50,000-deep queue. That is an inference from a coincidence of two numbers and it is not
-proof; the counter does not distinguish a dropped replay event from a dropped live one.
+ES fails the control. It finished seeding at 19:10:46 and was still dropping at 19:26:38, sampled at
+452,000 to 457,000 over 26.2 s, about **191 events per second sustained**, with no `error`-level line
+anywhere in its log. Same image, same deploy, same queue depth. Whatever holds the ES queue open is
+not the seeder, and this section does not identify it. Ranking hypotheses for that is the next step and
+has not been done; the obvious first candidate is the 25 subscribed ESU6 option expirations, which is a
+guess and is labelled one.
 
-**Why it matters to this study specifically.** §37.8's integrity contract is built on the claim that
-the Python side can tell a client when the book may be wrong. Mechanism 3, BBO-versus-MBP divergence,
-is the detector that would have caught the 51,750.8 ms episode. This overflow is the *other* half:
-`_queue_overflow_drops_by_type` is one of the counters D12 reads, and it is currently incrementing at
-several hundred per second on a book that the renderer would be drawing as clean. A SUSPECT flag that
-marks only the column during which the counter moved would mark essentially every column here and
-convey nothing.
-
-A second, smaller overflow exists on `booksmart.options.feeds.nats_options_feed` with `maxsize=100`.
-
-Not diagnosed further and not patched. The `diagnose` skill's Phase 1 gate is satisfied by the counts
-above; the hypotheses are not yet ranked and the control (does a recreate with no backfill running also
-overflow?) has not been run.
+**Why it matters to this study specifically.** §37.8's integrity contract rests on the Python side
+being able to tell a client when the book may be wrong. Mechanism 3, BBO-versus-MBP divergence, is the
+detector that would have caught the 51,750.8 ms episode. This overflow is the *other* half:
+`_queue_overflow_drops_by_type` is one of the counters D12 reads, and on ES it is incrementing about
+190 times a second against a book the renderer would draw as clean. A SUSPECT flag that marks only the
+column during which the counter moved would mark essentially every column here and convey nothing,
+which is the design objection to D12 recorded in the council review, arriving here as a live example
+rather than an argument.
 
 *Not measured and it matters:* the D3 and D1 changes have never executed against live Rithmic traffic.
 Every claim about them in §38 and §39 rests on tests and on reading the source. The first deploy is
@@ -4806,3 +4824,63 @@ convert "I read it and it looks correct" into a pass. Had it done so, both resid
 shipped behind a clean verification. `feedback-no-claim-without-a-command` is normally a rule about
 what I may assert; this is the same rule holding on a reviewer, and it is what made the review useful
 rather than reassuring.
+
+---
+
+## 44. The maintenance-break test: control taken, break run scheduled (2026-08-12)
+
+D1 asks whether an empty MBP frame ever actually arrives, and the answer decides whether the discard at
+`nats_feed.py:1186` needs to become a behaviour change or stays instrumentation. Seven probes during
+RTH have found nothing, which is the expected result under the only conditions available in RTH, so it
+is evidence of very little. The deciding conditions are the maintenance break, a halt, and an unquoted
+symbol.
+
+### 44.1 The control, taken today rather than assumed
+
+An earlier scheduled run was killed during its wait and measured nothing, which cost only time. Before
+re-scheduling, the control was taken live at 19:28Z on `GCG7:COMEX`:
+
+```
+SNAPSHOT_IMAGE          1   max raw levels a side = 22
+   max raw levels in ONE msg: bid 22  ask 16
+   total burst bytes        : 457
+   snapshot depth 22 vs PEAK SIMULTANEOUS depth 23  (96%)
+```
+
+*Measured.* One message, non-empty, 96% of peak simultaneous depth. §38.1 measured 17 bid / 11 ask on
+the same instrument days earlier, so the shape is stable and the number moves with the book.
+
+**`GCG7` is the right instrument for this and the reason is not obvious.** It was doubted here on the
+grounds that the front month is `GCZ6` (confirmed live: `rithmic.front_month_published ... GC ->
+GCZ6`), so a probe on `GCG7` looked like it would measure an empty book because the symbol is unquoted,
+which is one of the three conditions under test and would have answered D1 falsely. That was wrong.
+`GCG7` quotes perfectly well, and it was chosen precisely because production is **not** subscribed to
+it, so a fresh subscribe exercises the real subscribe path instead of silently joining an existing
+subscription. Checking that before "fixing" the default cost one grep and saved the measurement.
+
+The control also fixes the transport. `nats://localhost:4222` from the host fails with
+`NoServersError`, which is the stale Docker Desktop port proxy recorded in §38.7. The route that works
+is the compose network:
+
+```
+docker run --rm --network booksmart_default -e NATS_URL=nats://nats:4222 \
+  -v "<repo>\scripts:/probe:ro" booksmart-booksmart \
+  python /probe/probe_mbp_snapshot_depth.py GCG7 COMEX 25
+```
+
+### 44.2 What the break run will and will not settle
+
+Two runs are scheduled inside the 21:00 to 22:00Z break, at 21:05Z and 21:40Z, both on `GCG7` so the
+only variable against the 19:28Z control is the break itself. The second run exists because a snapshot
+taken in the first minutes of a break can still be the pre-break book held open, which would read as a
+non-empty result for a reason that has nothing to do with the question.
+
+This settles the **fresh-subscribe** case only: what a new subscriber receives when the market is shut.
+The **established-subscription** case is already covered for free and needs nothing scheduled, because
+D1's counter is live in production and the three product containers hold their MBP subscriptions
+straight through the break. `mbp.empty_frame_discarded` is at zero on all three as of 19:26Z. If it is
+still zero at 22:00Z, that is the established-subscription half answered by the deployment rather than
+by a probe.
+
+Neither run touches the halt case or the unquoted-symbol case, and no result here should be read as
+covering them.
