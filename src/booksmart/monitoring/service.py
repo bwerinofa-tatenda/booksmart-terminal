@@ -461,12 +461,26 @@ class MonitoringService:
         # block's blanket `except Exception: pass` — a diagnostic may fail
         # silently, a CRITICAL alarm may not.
         #
-        # Left unset while None (no tick yet this process lifetime), which is
-        # what keeps a cold open or a Sunday reopen from firing: an absent key
-        # makes _evaluate_thresholds skip the rule entirely.
+        # No tick yet this process lifetime leaves the tick age at None, and
+        # this used to leave the gauge unset, which makes _evaluate_thresholds
+        # skip the rule entirely. That is the 2026-08-12 outage: the subscribe
+        # commands were lost to a dead bridge, not one tick ever arrived, and
+        # the alarm that exists for exactly this stayed silent for 5h11m
+        # because it had nothing to compare. The worse case had no alarm.
+        #
+        # So fall back to how long we have been waiting for data we asked for.
+        # This keeps the case the None was really protecting: before any
+        # subscribe there is no wait to report, the key stays absent, and a
+        # process that has not asked for anything cannot fire. After a
+        # subscribe the wait starts at ~0 and crosses the threshold on the same
+        # schedule a mid-session death does.
         age_fn = getattr(self._feed, "last_tick_age_seconds", None)
         if callable(age_fn):
             age = age_fn()
+            if age is None:
+                waited_fn = getattr(self._feed, "seconds_since_subscribe", None)
+                if callable(waited_fn):
+                    age = waited_fn()
             if age is not None:
                 self._registry.set_gauge("feed.last_tick_age_seconds", float(age))
 

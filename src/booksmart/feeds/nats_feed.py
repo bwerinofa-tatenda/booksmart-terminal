@@ -731,6 +731,23 @@ class NatsFeed(BaseFeed):
         if self._last_tick_time is None:
             return None
         return time.monotonic() - self._last_tick_time
+
+    def seconds_since_subscribe(self) -> float | None:
+        """Seconds since we last published subscribe commands, None before the first.
+
+        How long we have been waiting for data we have actually asked for. The
+        staleness alarm falls back to this when no tick has ever arrived, which
+        is the only case ``last_tick_age_seconds`` cannot measure and the case
+        that left the desk dark for 5h11m on 2026-08-12.
+
+        A bridge-restart resubscribe resets it, which is intended: the new
+        bridge instance gets the same grace to deliver a first tick as a fresh
+        process does.
+        """
+        if self._last_subscribe_at is None:
+            return None
+        return time.monotonic() - self._last_subscribe_at
+
     async def _handle_bridge_restart(self) -> None:
         """Restore bridge-side subscriptions after a bridge process restart.
 

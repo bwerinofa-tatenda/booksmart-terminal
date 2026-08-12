@@ -14,6 +14,8 @@ Tests cover:
     reported as a parse failure, while malformed JSON still is
   - a crashing callback is logged and does not block the command
     re-publish or other callbacks
+  - seconds_since_subscribe measures the wait for data we asked for, and resets
+    when a bridge restart makes us ask again
   - last_tick_age_seconds is None before any tick and positive after one
 
 Every case drives through subscribe(), the production path, because that is
@@ -328,6 +330,45 @@ async def test_crashing_callback_is_logged_and_isolated(feed, caplog):
     assert [c["symbol"] for c in cmds] == ["GCM6"]
     assert order == ["crash", "ok"]
     assert any("Bridge restart callback failed" in r.message for r in caplog.records)
+
+
+# ── seconds_since_subscribe ────────────────────────────────────────────────────
+#
+# The staleness alarm's fallback when no tick has ever arrived. Its own tests
+# (tests/integration/test_monitoring_feed_staleness.py) mock the feed, so this
+# is the only place the real accessor is exercised. Without these, deleting it
+# outright would leave both files green.
+
+
+async def test_seconds_since_subscribe_none_before_any_subscribe(feed):
+    assert feed.seconds_since_subscribe() is None
+
+
+async def test_seconds_since_subscribe_measures_the_wait(feed):
+    await feed.subscribe(["GCM6:COMEX"])
+    _age_subscription(feed, 42.0)
+
+    waited = feed.seconds_since_subscribe()
+    assert waited is not None
+    assert 42.0 <= waited < 47.0
+
+
+async def test_seconds_since_subscribe_resets_after_a_resubscribe(feed):
+    """A new bridge instance gets the same grace as a fresh process.
+
+    Without the reset the alarm would keep counting from a subscribe that the
+    dead bridge never received, and page for a replacement that has just been
+    handed the subscriptions and is about to start delivering.
+    """
+    await feed.subscribe(["GCM6:COMEX"])
+    _age_subscription(feed, 600.0)
+
+    await _send_status(feed, {"state": "STREAMING", "uptime_seconds": 5})
+    await _drain_tasks()
+
+    waited = feed.seconds_since_subscribe()
+    assert waited is not None
+    assert waited < 5.0
 
 
 # ── last_tick_age_seconds ──────────────────────────────────────────────────────
