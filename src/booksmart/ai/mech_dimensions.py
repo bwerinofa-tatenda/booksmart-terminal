@@ -182,8 +182,9 @@ def _svi_stale_class(ctx: dict, svi: dict, now: datetime | None) -> str | None:
     say so — ``ctx["svi"]`` can be arbitrarily stale and still carry a confident
     label.
 
-    The gate's OTHER arm — ``warmup == "incomplete"``, the hardcoded
-    ``buckets >= 20`` at ``context_engine.py:543`` — is deliberately NOT applied.
+    The gate's OTHER arm — ``warmup == "incomplete"``, graded in
+    ``context_engine._compute_freshness_meta`` against the tracker's published
+    ``warm_up_buckets`` (a bare ``>= 20`` until T11) — is deliberately NOT applied.
     It duplicates, at a coarser threshold, the tracker's own availability tiering
     (``indicators/svi/tracker.py:477-480``: ``WARMING_UP`` below
     ``directional_min_buckets``, CHOPPY/TRENDING_* below ``warm_up_buckets``,

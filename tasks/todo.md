@@ -2659,6 +2659,75 @@ Three results differ from the spec, or a later reader needs them.
 
 ---
 
+## U1 review findings, ruled 2026-08-11. Apply both.
+
+Two findings from the review of the shipped U1 control bar. Operator ruled "apply". Neither is a
+new feature; both are defects in what U1 already ships.
+
+### F1. `#chartctl` is centred on the wrong box
+
+`chart.css:180-184` positions the bar `left: 50%; transform: translateX(-50%)` inside `#chartwrap`.
+`#chartwrap` is the full canvas box. The **plot** is only `W - GUT` wide, because the engine reserves
+`GUT` px on the right for the price axis (`ChartEngine.ts:46`, `GUT = 136`, used as `plotW = W - GUT`
+at `:349` and `:838`). So the bar's centre sits at `W/2` while the candles' centre sits at
+`(W - 136)/2`, and the bar is **68px right of the plot centre at every viewport width**. The offset
+is a constant, not a responsive drift.
+
+Fix: `left: calc(50% - 68px)`, keeping the `translateX(-50%)`.
+
+That hardcodes half of a number that lives in TypeScript, which is the exact defect
+`chartLayout.contract.test.ts` was written to pin for `PAD_B`. So the fix carries a contract test in
+the same style and the same file: read `GUT` from `ChartEngine.ts`, read the offset from `chart.css`,
+assert `offset * 2 === GUT`. Moving either number then re-tests the relationship instead of quietly
+satisfying it.
+
+Not to be reconciled: the DOM gutter div is 128px while the engine computes with 136 (`chart.css:3-4`,
+"do not reconcile", §5 P4a). The bar is centred on what the **engine draws**, so 136 is the right
+number here and 128 is not.
+
+- Step 1 → verify: new contract assertion fails against the current `left: 50%`.
+- Step 2 → verify: it passes after the CSS change, and the existing `PAD_B` assertion still passes.
+
+### F2. The live button signals its only state by colour alone
+
+`ChartEngine.syncAffordances:731-735` toggles one class: `jumpLiveEl.classList.toggle('on', !isAtLive(...))`.
+The only thing `.on` paints is `color: var(--accent)` (`chart.css:210-212`). Two consequences, and the
+finding is both of them:
+
+- **Nothing in the accessibility tree changes.** The button reads identically to a screen reader
+  whether it will do something or nothing. It is an action button, not a toggle, so the correct
+  attribute is `aria-disabled`, not `aria-pressed`; the earlier note named both and only one is right.
+- **Nothing visual except hue changes**, so the state is invisible to a colour-blind reader
+  (WCAG 1.4.1).
+
+Fix: `syncAffordances` sets `aria-disabled` to the inverse of `.on` on the same element and in the
+same call, so the two can never disagree. CSS then gives `#chartctl #jumplive[aria-disabled='true']`
+a non-colour difference and drops its hover affordance.
+
+Deliberately NOT using the `disabled` property: `aria-disabled` leaves the click path intact, and
+`jumpToLive()` at the live edge is idempotent, so the button stays focusable and nothing in the
+engine's event wiring changes. A real `disabled` would remove it from the tab order and change
+behaviour, which is more than the finding asks for.
+
+- Step 1 → verify: extend the existing affordance test (`ChartEngine.test.ts:486`) to assert
+  `aria-disabled` tracks `.on` inversely; it fails because the attribute is never set.
+- Step 2 → verify: passes after the engine change.
+- Step 3 → verify: mutate `syncAffordances` (drop the attribute write) and confirm THAT test is what
+  goes red.
+
+### Scope held
+
+`GoldenChartPage.tsx:75` renders the same `ChartControlBar`, so there is no duplicate `#jumplive`
+markup to keep in step; it is DEV-only in any case (`router.tsx:18` gates it on `import.meta.env.DEV`).
+It takes both fixes for free, the engine driving the attribute and the CSS being shared. No edit
+needed there.
+
+Corrected 2026-08-12: this paragraph previously claimed a duplicate `#jumplive` at
+`GoldenChartPage.tsx:71-75`. There is none, and `rg jumplive frontend/src` finds the id only in
+`ChartControlBar.tsx:52`, `chart.css` and two tests.
+
+---
+
 ## Bridge subscription reconciliation in NatsFeed (2026-08-12)
 
 ### The defect, measured
@@ -2876,3 +2945,46 @@ The 2026-08-12 sequence now has to get past three independent layers rather than
 Layer 3 is the one that matters most, because it is the only one that does not depend on having
 correctly guessed the cause. The recovery on the day was accidental, so before this the real
 detection time was unbounded.
+
+---
+
+## T11 - the SVI warm-up gate reads config instead of a literal (2026-08-12)
+
+**Completion criterion, stated before starting.** `context_engine.py` carries no numeric warm-up
+literal; a template that changes `warm_up_buckets` moves the gate; every new guard is mutation-killed;
+`PYTHONPATH=src python -m pytest tests -q` and `python -m ruff check src scripts tests` both clean.
+
+**Measured first, and it re-scopes the item.** T11's row claims the gate "discards the tracker's own
+graduated availability". That half is already shipped: `classify_svi` deliberately does not apply the
+warmup arm (`mech_dimensions.py:185-194`), so the `[5, 20)` band is already recovered on the mech
+path. The 7-day SVI failure classes carry nothing attributable to the literal:
+
+| product | not degraded | stale_clock | warmup |
+|---|---|---|---|
+| ESU6 | 36 | 51 | 38 |
+| GCZ6 | 67 | 24 | 34 |
+| NQU6 | 56 | 27 | 42 |
+
+`warmup` there is the tracker publishing `WARMING_UP` below `directional_min_buckets = 5`, which the
+literal cannot reach. The literal's three consumers are all dark today: specialists off on all three
+containers, and no LLM leg on any attempt in 3 days (`macro_provider` NULL, `micro_provider` = mech).
+
+**So this ships as hygiene, not as a degrade-rate fix, and the report must say so.** What survives is
+the duplication itself: the yaml has a `warm_up_buckets` field that nothing reads, so editing it is
+inert and reads as a refuted hypothesis.
+
+**Steps.**
+
+1. `tracker.get_current_state` publishes `warm_up_buckets` from config in BOTH branches (the cold
+   branch and the warm one). Config, not `SVIMetricsUpdate`: it is a constant, not a per-update
+   measurement. Verify: both branches carry the key.
+2. `context_engine._compute_freshness_meta` reads that key instead of `>= 20`, falling back to
+   `SVIConfig.warm_up_buckets` so no naked literal remains anywhere. Verify: a state with
+   `warm_up_buckets: 5` and 10 buckets grades complete.
+3. Correct `mech_dimensions.py:186`, which cites the literal at `context_engine.py:543` (it is at
+   `:571`) and calls it hardcoded, which step 2 makes false. In scope because the change moves the
+   referent.
+
+**Tests, red first.** (a) a non-default threshold is honoured; (b) both snapshot branches publish the
+key; (c) the fallback holds at the 20 boundary when the key is absent. Mutations: restore the literal,
+drop the key from each branch separately, zero the fallback.

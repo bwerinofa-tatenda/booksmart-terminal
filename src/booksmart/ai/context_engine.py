@@ -16,6 +16,7 @@ import logging
 from datetime import datetime, timezone
 
 from ..indicators.liquidity.tiering import rank_targets, tier_config_from_heatmap
+from ..indicators.svi.config import SVIConfig
 from ..options.engine import OptionsEngine
 
 # Imported, not replicated: the onset stamp must accept exactly the values the
@@ -568,7 +569,16 @@ class ContextEngine:
         if svi:
             buckets = svi.get("buckets_completed", 0)
             bucket_dur = svi.get("bucket_duration_seconds", 0)
-            warmup_complete = buckets >= 20
+            # T11: the threshold comes from the tracker's own config, not from a
+            # literal here. The literal was a second copy of
+            # SVIConfig.warm_up_buckets, so a template that moved the threshold
+            # left this gate where it was and the edit read as refuted rather
+            # than as inert. The fallback is the dataclass default rather than a
+            # number, so there is no figure in this module left to drift.
+            warm_up_buckets = svi.get("warm_up_buckets")
+            if not isinstance(warm_up_buckets, int):
+                warm_up_buckets = SVIConfig.warm_up_buckets
+            warmup_complete = buckets >= warm_up_buckets
             # Volume clock stalling means metrics are stale even if "live".
             # 1800s, not 600s. Measured on LIVE PANEL CYCLES — the unit this
             # gate actually samples — 600s was gating SVI out of 59.6% of GC

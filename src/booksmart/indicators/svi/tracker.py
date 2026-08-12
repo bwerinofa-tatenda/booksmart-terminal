@@ -542,6 +542,11 @@ class SVITracker:
             return {
                 "instrument": instrument,
                 "bucket_volume": self.config.bucket_volume,
+                # Published so consumers grade warm-up against THIS product's
+                # threshold instead of carrying their own copy of it (T11).
+                # From config on both branches, not from the update: it is a
+                # configured constant, not a per-bucket measurement.
+                "warm_up_buckets": self.config.warm_up_buckets,
                 "buckets_completed": self._total_buckets_completed,
                 "current_bucket_fill_pct": round(min(fill_pct, 1.0), 3),
                 "bucket_duration_seconds": 0.0,
@@ -570,6 +575,7 @@ class SVITracker:
         return {
             "instrument": instrument,
             "bucket_volume": update.bucket_volume,
+            "warm_up_buckets": self.config.warm_up_buckets,
             "buckets_completed": update.buckets_completed,
             "current_bucket_fill_pct": round(min(fill_pct, 1.0), 3),
             "bucket_duration_seconds": update.bucket_duration_seconds,

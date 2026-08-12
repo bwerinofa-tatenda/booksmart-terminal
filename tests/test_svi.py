@@ -776,6 +776,10 @@ class TestSVITracker:
         assert set(state) == {
             "instrument",
             "bucket_volume",
+            # T11: consumers grade warm-up against the product's own threshold
+            # rather than carrying a copy of it. Added deliberately; this guard
+            # is what forced the addition to be declared rather than to arrive.
+            "warm_up_buckets",
             "buckets_completed",
             "current_bucket_fill_pct",
             "bucket_duration_seconds",
