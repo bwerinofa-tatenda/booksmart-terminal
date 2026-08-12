@@ -1,0 +1,1179 @@
+# Heatmap architecture decision register
+
+**Owner:** a two-model gate, by operator ruling 2026-08-12: **this agent (Opus 5, `max`) and Codex
+`gpt-5.6-sol` at `ultra`**, ruling each fork independently. The operator reviews the result, so
+every ruling carries the argument for the option chosen *and against the options rejected*.
+
+**Divergence is the product.** Where both models rule the same way independently, that is cheap
+confidence. Where they differ, the disagreement is recorded as a disagreement and handed up.
+
+This is the **architecture gate**: the step between the evidence councils and `opus-planner`. It
+exists because a plan bakes its architecture in silently, so a plan reviewer cannot reach these
+forks without discarding the plan.
+
+```
+evidence councils  ->  THIS REGISTER  ->  opus-planner (max)  ->  council 2 (execution only)
+```
+
+## Evidence baseline
+
+Rulings below stand on the study **as corrected**, not as originally written. Three sources, all
+now on disk:
+
+1. **§29**, the first council's corrections, written by the sibling session `840b6df4`, which ran
+   the same conversation in parallel. It withdraws §27.10, §27.12's verdict column and §28.3's
+   headline.
+2. **§30**, a second, independent two-model panel run from this session, launched before §29
+   existed and blind to it. It agrees with every §29 withdrawal, reached separately from the raw
+   files, and adds five findings §29 does not contain.
+3. Direct verification of the load-bearing citations, recorded inline below.
+
+**What the corrections did to this register:** they removed the premise of two forks outright and
+weakened the motivation of a third. That is the gate working as intended. Had these rulings been
+folded into a plan first, the plan would have been built on §27.10 and §27.12.
+
+---
+
+## F1. Gateway primary. LIVE IN PRODUCTION.
+
+**Decision:** keep `rprotocol-za` (Cape Town) as primary, or revert to `rprotocol-nyc`.
+
+**Ruling: KEEP ZA. Confirmed, on a materially weaker basis than when first ruled.**
+
+**What changed.** The original motivation was "99.3% delivered against 30.8%". That number is gone.
+§29.4 establishes that both figures measure market-clock advancement rather than message delivery,
+and §29.2 withdraws the headline comparison outright: at a 300-second window Cape Town's offered
+load was **0.76x** of what New York faced, not above it. The honest size of the improvement is
+**1.35x to 2.45x depending on timescale**, and §29.7 shows that feeding the table its own
+application-layer RTT (90.7 ms, not the 31 ms ICMP floor) puts Cape Town at **0.79x of need, that
+is, short**.
+
+**Why keep it anyway, and this is now the whole argument.** One measurement survives every
+correction and it is decisive on direction: **New York's lag never fell in any window anywhere in
+1,802 seconds away from a reconnect.** Minimum change over 5 s is +0.31 s, over 30 s +14.04 s, over
+60 s +32.94 s. A link holding 190 seconds of backlog with any spare capacity drains; New York never
+did, at any backlog depth. Cape Town drained 24 seconds of backlog in 5 seconds at 6,393 msg/s,
+twice, without a reconnect. A reconnect discards a backlog, it does not deliver it, so a lag
+collapse carrying 31,963 messages in 5 seconds can only be catch-up. That is a qualitative
+difference in kind, not a ratio that a window choice can manufacture.
+
+**Why not revert.** The two states are not symmetric. New York is not an unproven alternative, it is
+a **state proven broken**. Reverting resolves doubt about the new state by returning to one already
+measured as failing.
+
+**Why not "revert until a longer ZA run proves it".** Self-defeating: the longer run can only be
+gathered on ZA.
+
+**What this ruling explicitly does NOT claim,** because the study can no longer support it: that
+Cape Town is sufficient for New York's offered load, that it is the only viable gateway, or that
+the feed now delivers everything. **Cape Town has never been tested at the load that broke New
+York.** It is better, by a bounded amount, in a way no confound explains away.
+
+**What would overturn it:** a matched-load test (counterbalanced A/B/A at the same market times)
+showing the gap inside measurement error, or ZA reconnects appearing at NYC's rate. Note the
+rule-of-three bound: zero reconnects in 0.249 h gives a 95% upper bound of **12.0 reconnects/hr**,
+exactly NYC's observed rate. The ZA run cannot yet distinguish "fixed" from "unchanged" on
+reconnects alone; it is the drain behaviour that carries the ruling, not the zero.
+
+**Reversibility: HIGH.** One `sed` on `.env.prod` plus a recreate. Rollback held:
+`RITHMIC_GATEWAY=rprotocol-nyc.rithmic.com`,
+`RITHMIC_GATEWAYS=rprotocol-nyc.rithmic.com,rprotocol-za.rithmic.com`.
+
+**Codex (ultra) position:** ruled the evidence, not the fork. Its verdict on the evidence is
+consistent with this ruling: "gateway/session selection clearly affects observed performance"
+survives, "only Cape Town has enough capacity" does not.
+
+---
+
+## F2a. Failover order. CONFIRMED by three independent routes.
+
+**Ruling: `za, sg, ie, nyc` stands, as a latency ranking and nothing more.**
+
+**Why it is safe to rule while so much else moved.** The §27.12 table is `322.9 / rtt` throughout,
+so the absolute byte rate cancels algebraically and the table is a ranking of reciprocal RTTs
+wearing a verdict column. §29.7, my council and Codex reached this separately. The **ordering**
+depends only on the RTT ranking; the **verdicts** depend on the withdrawn 4.5 MB/s requirement.
+
+**Why not `za, nyc, sg`** (the order first proposed in §27.9): it puts the worse host first on the
+one input not in dispute. Superseded.
+
+**Correction carried into this ruling:** it was never a demonstrated *capacity* ranking, and the
+study asserted it as one. It is a latency ranking used as a proxy.
+
+**Known weakness, not yet fixed:** six of the eight rows used DNS-resolved connect times, and
+§27.11 already showed a gateway can serve from an address its hostname does not return. **The RTTs
+should be re-measured against `/proc/net/tcp6` per host.** Cheap, not yet done.
+
+---
+
+## F2b. Is a degraded fallback acceptable. PREMISE WITHDRAWN.
+
+**Status: the question as posed no longer exists.** It asked what to do given that "no fallback
+restores correct behaviour". §29.7 withdraws that claim along with "break-even is about 72 ms" and
+"Cape Town is the only gateway below the line". Fallback viability is **unmeasured**, not
+impossible.
+
+**Ruling: keep the four-entry list. No further action on viability until a gateway is measured
+under load.** Ruling in either direction now would be inventing a constraint.
+
+**But a real defect surfaced in its place, and it is F6.**
+
+---
+
+## F3. MBO vs MBP. Unblocked in one direction, and now has a cheap decisive test.
+
+**Ruling: no final ruling, but the fork has moved and the provisional lean has changed to
+"MBP as the book, MBO as an overlay".**
+
+**What changed, and it is the largest movement in the register.** §27.10, the claim that killed
+MBO, is **withdrawn**. Its DELETE-vs-CHANGE asymmetry was manufactured by the probe: at
+`probe_mbo_resync.py:114-118` an unknown CHANGE is counted and never inserted, so every later
+modification of that order counts again, while an unknown DELETE is terminal and counts once. The
+sibling session drove this directly: **a feed that lost exactly one message reports 100% CHANGE
+orphans against 0% DELETE orphans**, and ten missing orders produce the same `orphan_change` as
+one. So MBO is no longer disqualified.
+
+**Why the lean nonetheless moved toward MBP.** Verified directly, not taken from a council:
+
+* `MessageRouter.cs:253-272` copies every MBP level with **no cap** (`bidCount` is
+  `book.BidPrice.Count`), and `NormalizedTick.cs:88-104` forwards all four MBP arrays plus
+  `MbpUpdateType`. **The MBP path is already plumbed end to end.**
+* MBP carries `SNAPSHOT_IMAGE` on subscribe and resubscribe; MBO has no equivalent at all.
+* A liquidity heatmap renders **size at price over time**, which is MBP's native shape. Per-order
+  identity is a feature, not the primitive.
+* `mbp:NQU6` is the largest single stream in BENCH 2, larger than `mbo:NQU6`.
+
+**Why not pure MBO (option A).** Its surviving advantage is per-order identity, and that advantage
+is narrower than it appears: order priority **is** on the wire at `depth_by_order.proto:34`
+(`depth_order_priority`) but is **not forwarded**, verified by grep against `NormalizedTick`. True
+queue position is unavailable today on either path without a bridge change. MBO also carries an
+unmeasured warm-up cost that MBP's snapshot bounds by construction.
+
+**Why not pure MBP (option B).** It discards iceberg detection and any future queue-position work,
+which the platform already invests in elsewhere. That is a real product loss and it is avoidable.
+
+**New evidence, found during the frontend pass, and it weakens option A further.** §9 argues that
+order count is an MBO differentiator: "because the book is MBO, this design gets 33 contracts across
+7 orders for free", and 33-across-1 versus 33-across-7 is a genuine structural distinction for
+iceberg and spoof reading. **That argument is wrong. MBP carries order count per level natively**,
+at `services/rithmic-bridge/src/Proto/order_book.proto:35` and `:40`, as `bid_orders` and
+`ask_orders` (`MNM_MARKET_DEPTH_BID_NO_OF_ORDERS`). No reconstruction is needed to obtain it.
+
+The symmetry is exact and worth stating plainly, because it changes what the fork is about. Each
+path has one extra field sitting on the wire that the bridge does not forward: MBO has
+`depth_order_priority`, MBP has `bid_orders` and `ask_orders`. Verified by grep, `MessageRouter.cs`
+and `NormalizedTick.cs` carry neither. **So both paths need one small bridge change to reach their
+respective advantage, and the count-per-level half of MBO's case disappears.** What MBO uniquely
+retains is the identity of an individual order across its lifetime, which is what queue position and
+true iceberg tracking consume, and nothing else.
+
+§9's `orderCount` field in the column frame therefore survives the fork whichever way it goes, which
+is a point in favour of §9's advice to carry it from day one.
+
+**Why option C.** It takes the snapshot-bounded, structurally orphan-immune stream as the picture
+the heatmap draws, and keeps MBO for the per-order features that need it. The two are already
+carried on the same connection, so this costs no additional bandwidth.
+
+**The decisive test, and it is cheap.** One question, not two. §22 has already measured the routine
+MBP update at **two price levels** and ruled both bridge source comments wrong, so there is no open
+contradiction there. What remains unmeasured is **how many levels a `SNAPSHOT_IMAGE` carries**.
+§22.2 establishes that MBP sends one on subscribe and resubscribe; nothing measures its depth, and
+§22.1's "921 levels per side" running maximum is almost certainly it.
+
+That single number decides the fork. If the snapshot is full depth, MBP gives a bounded, self-
+healing book on every reconnect and option C is settled. If it is shallow, MBP updates are
+two-level increments with a thin reseed, its structural advantage over MBO shrinks to the absence
+of the orphan class, and F3 falls back to the BENCH 3 re-run on the ZA link. Running the MBO-vs-MBP
+ladder diff from §7 alongside it costs nothing extra.
+
+This is cheaper than the BENCH 3 re-run, it uses local NATS only, and it should go first.
+
+**Reversibility: LOW**, which is why it stays open until that measurement exists.
+
+---
+
+## F4. Bridge placement. MOOT, recorded with a trigger.
+
+**Ruling: unchanged. Moot while F1 holds.**
+
+The case for colocation was instrumental: cut RTT, because RTT was believed binding. F1 cuts RTT
+without moving anything. Recorded rather than dropped so it is picked up as a known deferral with
+its reasoning intact.
+
+**Triggers to reopen:** ZA measured insufficient under matched load; or F6's flap loop turning out
+to be real and relocation being cheaper than the alternatives.
+
+---
+
+## F5. Subscription volume. PREMISE WITHDRAWN.
+
+**Ruling: keep MBO and MBP on all three products. No reduction.**
+
+**Why.** This fork existed only to fit the feed into a pipe that could not carry it, sized by the
+4.5 MB/s requirement. §29.8 withdraws that requirement: it was `1.37 / 0.308`, and the 1.37 MB/s
+was an interface counter carrying the Rithmic session, the live-bar session, both NATS connections
+and ACKs. The plausible band is **0.09 to 0.35 MB/s**, and per message the discrepancy was 4.3x,
+not 13x, because the two figures were taken at market rates differing by 3.2x that nobody
+normalised for.
+
+With no measured requirement there is no measured shortfall to cut coverage against. Reducing
+subscriptions would pay a permanent product loss (GC is the flagship; ES and NQ feed cross-context)
+to solve a problem that has not been shown to exist.
+
+**What would reopen it:** an actual payload measurement (count `payload.Length + 4` inside
+`ReadFrameAsync`, keyed by template id) showing a real shortfall at Cape Town under matched load.
+
+---
+
+## F6. NEW. The failover selector can flap, and the repoint aimed it at Cape Town.
+
+**Raised by §30.2. Not present in §29. This is a defect, so it is surfaced and NOT patched.**
+
+**Mechanism.** `GatewaySelector.ReportStableSession()` sets `_index = 0` unconditionally, and it is
+called from a 60-second one-shot timer in `RithmicConnection.cs`. Any session surviving 60 seconds
+returns the preference to the head of the list **and bypasses that gateway's own cooldown**.
+Rotation away requires three consecutive *transport* failures; auth failures never rotate.
+
+**Why it matters now.** Before the repoint the head of the list was New York. It is now Cape Town,
+the one gateway with a documented 3 h 35 m outage. If Cape Town flaps on a timescale longer than
+60 seconds and shorter than the cooldown, the selector keeps returning to it instead of settling on
+the fallback. The behaviour is not new; the repoint pointed it at a different host.
+
+**Not measured:** whether it fires in practice. It is a code reading and the control has not been
+run.
+
+**Finished but unapplied, per the no-autonomous-bug-fixes rule.** The decision the operator owns is
+whether `ReportStableSession()` should reset the index at all, or only clear the failure counter.
+The narrow change is to drop `_index = 0` and keep `_consecutiveTransportFailures = 0`, so a stable
+session stops counting toward rotation without dragging the preference back to a flapping head.
+**Not applied.** The test that would pin it: a fake selector driven through flap-recover-flap with
+the 60 s timer fired between, asserting the index does not return to 0 while the head is in
+cooldown.
+
+---
+
+---
+
+# Frontend forks
+
+Added 2026-08-12 after the operator asked whether frontend was in scope. **It was wrongly excluded.**
+The first draft scoped the render path out as execution detail. That was an error: the forks below
+are architectural, they are hard to reverse, and **F8 is coupled to F3**, so F3 cannot be closed
+cleanly without it.
+
+**Boundary held:** these rule transport, rendering technology and data lifetime. They do **not**
+rule visual design, layout or interaction. Precedent: FX ships with no UI by operator ruling, with
+visual surfaces designed by a separate session. The heatmap's *appearance* is not this register's
+to decide, and `docs/frontend-v2-sprint-plan.md` remains the design authority (closed as work by
+the 2026-08-07 ruling; not resurfaced here).
+
+## Frontend forks: F7 to F14
+
+**Read this preamble before any ruling below.** The first draft of F7 to F10 was written without
+reading §4 to §14 of the study, which had already ruled every one of them in more detail, and
+without the original brief, which named specific techniques. Two of the four first-draft rulings
+were wrong and one rested on a false blocker. What follows replaces them. Where the study already
+ruled, this register **records and stress-tests** the existing ruling rather than inventing a new
+one; re-litigating settled work is how the first draft went wrong.
+
+**A second correction, and it is larger than it looks.** The pipeline the brief asks to investigate,
+React → WebSocket → Web Worker → TypedArrays → GPU, **is already built as far as the TypedArrays**.
+`frontend/src/services/ws/` is 1,736 lines with tests: a dedicated worker owning one socket and
+decoding off the main thread (`worker.ts`, 242 lines), binary MessagePack decode already live
+(`codec.ts`), JWT subprotocol negotiation, backoff, and a close-before-open unauthorized route. Only
+the GPU stage is missing. Several forks below are therefore not "choose an architecture" but "extend
+one that exists", which is a materially different and cheaper question.
+
+## F7. Rendering technology. FIRST RULING REVERSED.
+
+**Decision:** canvas 2D with an `ImageData` buffer, WebGL2, WebGPU, or a charting library.
+
+**Ruling: WebGL2, on a single dedicated canvas. This REVERSES the first draft's canvas 2D ruling.**
+
+**Why the reversal.** The first draft ruled canvas 2D on the argument that "the work is titled GPU
+heatmap and that framing presumes the answer", sizing the grid at roughly 200 price levels by 600
+columns. §4 had already done that arithmetic properly and reached the opposite result: at 1000
+columns by 400 price rows, canvas 2D must issue **400,000 `fillRect` calls per frame**, which will
+not hold 60 fps. The first draft's smaller grid was assumed, not measured, and it was assumed small
+enough to reach the answer it wanted. §4's version is the correct one.
+
+**The decisive property, and it is the brief's own requirement.** The brief asks for a renderer
+"whose cost depends on visible screen area rather than accumulated history". A texture-based
+heatmap has exactly that cost model and canvas 2D does not: the GPU version uploads one column of
+texels per sample interval and draws **two triangles**, with the fragment shader doing the lookup,
+so frame cost is a function of screen pixels and is constant in history length. Canvas 2D's cost
+scales with the number of visible cells. The requirement selects the technology; this is not a
+preference.
+
+**Sizing, from §4, for ES at a 0.25 tick and a ±200 tick window:** 400 visible price rows, allocate
+1024; 2048 ring columns; `RG16UI` at 2048 × 1024 × 4 bytes = **8 MB** VRAM, 16 MB for two channels.
+Per-column upload is `texSubImage2D` of 4 KB, 20 times a second, so **80 KB/s**. Trivial on any GPU
+of the last decade.
+
+**Why not WebGPU.** WebGL2 already provides integer textures (`R16UI`, `RG16UI`), `texelFetch` with
+no filtering, and VAOs. That covers the heatmap, the price line and the axes. WebGPU buys compute
+shaders, which nothing in this design needs, at the cost of a narrower browser floor and a second
+code path. §4 ruled this and it holds. Revisit only on a measured wall.
+
+**Why not a charting library.** None is installed, and §5's layering rule means a third-party canvas
+is a foreign render loop the engine cannot coalesce.
+
+**Why not canvas 2D, restated as the argument against the option I first chose.** It meets the
+requirement only at grid sizes smaller than ES actually needs, and its failure mode is a frame-rate
+cliff during exactly the bursts the surface exists to display.
+
+**The blocker the first draft missed entirely.** §5 records that `ChartEngine` **explicitly forbids
+a second synced canvas**, a rule written because a hybrid produced a class of bugs in v1. A WebGL
+canvas under the 2D canvas reintroduces precisely that. §5's resolution is **B1: a dedicated
+`HeatmapEngine` on a single WebGL2 canvas** drawing every layer itself and reusing `axes.ts`,
+`view.ts` and `tokens.ts` for maths and theme, making the heatmap a sibling surface rather than an
+overlay. B2, teaching `ChartEngine` to render its 2D pass into the WebGL canvas, is correct and
+considerably more work.
+
+**§13.3 flags B1 as needing operator confirmation rather than assumption. It is still unconfirmed
+and it is carried below as an open item, not as a ruling.**
+
+**What would overturn F7:** a measured frame budget showing the real grid is small enough for canvas
+2D. That measurement is BENCH 4 and it has not run.
+
+**Reversibility: MEDIUM.** One module behind a grid interface.
+
+## F8. Transport to the browser. RULING SURVIVES, ITS STATED BLOCKER DOES NOT.
+
+**Ruling: aggregate server-side into a fixed price-by-time grid, ship binary frames. This survives,
+and §9 specifies it in more detail than the first draft did.**
+
+**§9's pipeline, which is the ruling in full:** C# `BookState` and a `ColumnSampler` at 50 ms, a
+binary column frame on a new `rithmic.heat.<product>.<exchange>` subject, a Python relay of opaque
+bytes (§9 estimates ~40 lines in `server.py`), Caddy, the existing Web Worker, then `HeatmapEngine`.
+
+**The structural argument that survives intact, and it is the best reason for this ruling.**
+Server-side aggregation to a price-level-by-time grid makes **the wire format identical whether the
+source is MBO or MBP**, because a per-order stream and a price-level stream collapse to the same
+ladder over time. The frontend can therefore be specified, built and tested before F3 is ruled, and
+F3's outcome cannot invalidate it.
+
+**The first draft's blocker was false and is withdrawn.** It stated that `WS_PORT` 8765 is not
+published in `docker-compose.yml` and that therefore "no browser can connect today". The port fact
+is true and the conclusion does not follow. `deploy/Caddyfile:70-77` already routes `/ws/gc*`,
+`/ws/es*` and `/ws/nq*` to `booksmart:8765`, `booksmart-es:8765` and `booksmart-nq:8765`, and its
+own comment at :69 says the backend is reached "on its container's unpublished :8765". Browsers
+connect through Caddy over TLS, not to the host port. **There is no compose change required and no
+precondition here.**
+
+**Are binary WebSockets through Caddy appropriate? Yes, and it is not a prediction, it is already
+running.** `src/booksmart/websocket/server.py:627` returns `msgpack.packb(...)` and
+`frontend/src/services/ws/codec.ts` decodes `ArrayBuffer` through `@msgpack/msgpack` today. Binary
+frames traverse this exact Caddy path in production.
+
+*Mechanism, not measured:* `deploy/Caddyfile:43` sets `encode zstd gzip`. That directive compresses
+HTTP responses and does not apply to frames on a connection that has completed a WebSocket upgrade,
+so compact binary column frames should pass through untouched. It is worth one confirmation on the
+wire before Phase 2 depends on it, because a proxy that did recompress a hand-packed binary frame
+would waste CPU on both ends for no size gain.
+
+**Reversibility: LOW.** It shapes both ends.
+
+## F9. Wire format for the column frame. NEW FORK, split out of F8.
+
+**Decision:** custom binary, MessagePack, Protobuf, or FlatBuffers. JSON is not a candidate.
+
+**Ruling: a custom little-endian binary frame for the column stream, MessagePack retained for
+control and metadata frames. §9 ruled this; the reasoning below is the argument against each
+rejected option, which §9 states only briefly.**
+
+**CORRECTED 2026-08-12 by the Codex leg: §9's specific layout is broken, the format choice is not.**
+§9 gives the payload as a sparse array of `(row: u16, qty: u16, orderCount: u8)` and justifies the
+custom format because it "decodes into a `Uint16Array` view with zero parsing". It cannot: that
+record is five bytes, so record `n` starts at byte `5n`, and a `Uint16Array` view needs an even byte
+offset. Verified by execution, every odd record throws `start offset of Uint16Array should be a
+multiple of 2`. As written the layout forces the per-field parsing it exists to avoid.
+
+**Adopt separate numeric planes instead of a packed record:** all rows contiguous, then all
+quantities, then all counts. One aligned view per plane, no padding, and a plane uploads straight
+into a texture without a gather. A six-byte padded stride also works and is worse. Header keeps
+magic, version, symbol id, column index, epoch ms, base tick, row count and the `RESYNC` flag.
+
+**Why custom binary wins here specifically:** a hand-rolled layout decodes into a `Uint16Array`
+**view** with zero parsing and zero copying. That is the whole argument, and it is exactly what the
+brief's "TypedArrays" stage wants. A schema library must walk fields and allocate objects.
+
+**Against MessagePack:** it is already a dependency and it is the right tool for the control frames,
+so this is not a rejection of the library. For the column stream it encodes a homogeneous numeric
+grid as a tagged structure, paying per-element type tags for elements that are all the same type,
+and yields JavaScript objects rather than a typed-array view.
+
+**Against Protobuf:** earns its place on heterogeneous, evolving, cross-language messages. This is
+one homogeneous numeric grid with a version byte. It adds a code generation step and a dependency to
+solve an evolution problem this frame does not have.
+
+**Against FlatBuffers:** closest competitor, since it also gives zero-copy access. It still imposes a
+schema compiler and a vtable indirection per access, to deliver what a fixed-layout struct gives
+directly for a frame whose layout is fully known.
+
+**Against JSON:** the brief says not to assume it and the brief is right. It would roughly triple
+the bytes, force a parse per frame, and produce garbage-collected objects at 20 Hz.
+
+**Reversibility: MEDIUM.** Both ends change together, but the header carries a version byte
+precisely so they can.
+
+## F10. Backpressure. NEW FORK, and the codebase has already ruled it.
+
+**Decision:** how the client avoids an unbounded queue during ES bursts.
+
+**Ruling: coalesce the liquidity column stream to the newest state and drop stale columns rather
+than queueing. Never replay a backlog on resume.**
+
+**CORRECTED 2026-08-12 by the Codex leg. The first draft said this "is not a new policy; it is the
+policy this repo's WebSocket layer already runs". That was wrong and the correction is load-bearing
+for the estimate.** What exists is the *classification*, not the *mechanism*.
+`ConnectionManager.ts:158-162` stores a latest frame for late-subscriber replay and then dispatches
+**every** frame to every listener regardless. Nothing suppresses, drops or bounds anything. So a
+bounded mailbox per topic, keeping the newest replace-semantics frame and discarding what it
+supersedes, is **new work** that the browser-side estimate must carry.
+
+**The confirming evidence, which is stronger than an argument.**
+`frontend/src/services/ws/latestFrameCache.ts` already encodes the exact distinction the brief
+draws, and states the membership rule in its own header: **latest-state, replace-semantics** frames
+"whose consumers read the whole frame as the CURRENT state (each frame fully supersedes the last)",
+against **genuinely per-event, accumulating** streams where "a fresh subscriber must build up from
+the ring / history, not from one stale frame". The allowlist at :28-37 already places `COB_SNAPSHOT`,
+the order-book snapshot, in the coalescable bin, and the header text explicitly excludes `TRADE`,
+`PRICE_TICK`, `LARGE_TRADE` and `UOA` from it.
+
+So the brief's instinct, merge obsolete liquidity updates and handle trades separately because
+individual executions may need retaining, matches a distinction this repo has already reasoned
+about and written down, and a heatmap column is a `COB_SNAPSHOT`-class frame by the same test: each
+column fully supersedes the last for its index. That classification is the right seam to build the
+mechanism on. It is not the mechanism.
+
+**The rest of the policy, from §7.5 and §10:** a suspended tab stops `requestAnimationFrame`, so on
+resume the client discards the live ring entirely and re-requests the visible range rather than
+replaying twenty minutes of columns. On a WebSocket drop the client keeps its tile cache, because
+history is immutable, and discards only the live ring.
+
+**The collision the operator should rule on, and it is the reason this fork is worth writing down.**
+The brief's trade-retention half is currently **moot for this surface by the operator's own later
+ruling**. §11 records trade bubbles as out of scope, 2026-08-10, and notes that descoping them
+removed "the one overlay that needed per-event fidelity rather than sampled state, and with it the
+separate trade-retention path in the worker", leaving every remaining stream coalescable. The
+retention path returns if and only if trade bubbles return.
+
+**RULED by the operator, 2026-08-12: bubbles stay out.** "i dont need bubbles, i have the large
+trades overlay". `largeTrades` is a registered chart overlay
+(`useOverlayData.ts:220-222`, `levelsOverlay.ts:255`), so aggression context comes from a surface
+that already exists. Backpressure therefore stays a single uniform rule with no per-event retention
+path anywhere in the worker.
+
+**Reversibility: HIGH.** It is worker policy.
+
+## F11. History and zoom. FIRST RULING SUPERSEDED BY §6.
+
+**Ruling: the fixed-ratio server-side LOD pyramid of §6, with tiles cached client-side. This
+supersedes the first draft's "server-side ring buffer, no persistence", which answered only the live
+half and dropped the brief's multi-LOD historical zoom requirement entirely.**
+
+Base 50 ms, each level aggregating 4 columns of the level below: L0 50 ms, L1 200 ms, L2 800 ms, L3
+3.2 s, L4 12.8 s, L5 51.2 s. Six levels span 50 ms to a full 14 hour session. The renderer picks the
+level where one column is nearest one screen pixel and **never uploads more columns than the canvas
+is wide**, which is what makes pan and zoom independent of retention and satisfies the brief's
+screen-area cost model on the history axis as well as the live one.
+
+**The aggregation operator matters more than the tiering, and this is the subtle part.** Averaging
+destroys the feature the heatmap exists to show: a 400-lot wall resting 2 seconds inside a 51-second
+column averages to nothing. §6 stores **two channels per texel, time-weighted mean and max**, in one
+`RG16UI` texture. Mean answers "how thick was the book here", max answers "was there ever a wall
+here".
+
+**Client requests whole tiles** of 512 columns keyed by `{level, tile_index}`, held as GPU textures
+in an **LRU that is not optional** (§7.7). Live and history share one monotonic column index from
+session open, so the live ring is simply the tail of L0 and history navigation needs no special case.
+
+**On persistence, the first draft's instinct survives in reduced form.** §12 puts recording and the
+pyramid in Phase 4, after a live-only ring in Phase 3, so the live picture does work first on memory
+alone. The first draft was wrong to rule persistence out, not wrong to sequence it second.
+
+**Reversibility: LOW for the addressing scheme, MEDIUM for the tiers.**
+
+## F12. Which surface it lives on. STILL DEFERRED, but the design half is already answered.
+
+**Ruling: still deferred, and still deliberately not mine.** §13.6 leaves it open in the same terms:
+a new rail page, or a chart type inside the existing chart page. §5's B1 leans to a sibling surface,
+and §13.3 asks the operator to confirm the single-canvas rule rather than assume it. Existing
+features are `chart`, `flow`, `intel`, `options`, `orderflow`, `structure`, and no heatmap surface
+exists.
+
+**What is NOT deferred, because §11 already ruled it against the five screenshots.** The brief asked
+where the resting-order bars with size numbers belong. §11 rules: **plot area, then the DOM ladder
+gutter, then the price axis, with the ladder on the right**, immediately left of the axis, because
+the eye already travels left to right into the newest column and the ladder continues that motion,
+where on the left it would sit at the oldest data and read as unrelated. `ChartEngine` has the
+mechanism already (`GUT = 136`, `RIGHT_EDGE_SLOTS = 4`); the heatmap wants roughly `GUT + 90` and a
+larger right-edge margin so the newest column is not jammed against the ladder, both configurable
+and tuned against a live tape rather than fixed now. **This directly answers the brief's question
+about increasing the distance between the latest column and the price axis: yes, via the right-edge
+margin.**
+
+**The three palettes are also already ruled** and the brief's limit of three is met exactly: Abyss
+(magma, default), Ice (mako), Polarity (two-sided diverging, the only one encoding side as well as
+size). All perceptually uniform, with intensity clipped at a session percentile rather than the
+running maximum so one 2000-lot print does not flatten the session's contrast.
+
+## F13. POC product. RULED: NQ, and it corrects the study's own assumption.
+
+**Ruling: model the design on NQ. Operator direction 2026-08-12, "model our work on the most
+stressful product", combined with a measurement that names which product that actually is.**
+
+§13.5 frames the choice as GC versus ES and calls ES "the honest stress test". §12 Phase 0 assumes
+ES. **Both are wrong on this feed.** Over the same 1,799 second BENCH 3 run, MBO message volume was:
+
+| product | DELETE | CHANGE | total | vs ES |
+|---|---:|---:|---:|---:|
+| NQ | 138,776 | 60,957 | **199,733** | **2.43x** |
+| ES | 66,342 | 15,831 | 82,173 | 1.00x |
+| GC | 12,965 | 17,955 | 30,920 | 0.38x |
+
+These are message counts, so they are unaffected by the withdrawal of §27.10's orphan *rates*; only
+the ratios computed from them were withdrawn, not the counts themselves. Independently,
+`mbp:NQU6` was the **largest single stream in BENCH 2** at 424,383 messages, 27.2% of the whole run.
+
+**So NQ carries roughly two and a half times ES's load and is the correct stress target.** Designing
+against ES would have understated the peak by that factor, and the error would not have surfaced
+until a late benchmark.
+
+**What would overturn it:** a session where the relative order inverts. Worth re-checking at the
+September ES and NQ roll, since contract life affects depth (see the roll-contamination result on
+`minute_bars`).
+
+**Reversibility: HIGH.** It is a choice of test target, not of design.
+
+## F14. Does the Python runtime still need its MBO subscription. NEW FORK, surfaced from §13.7.
+
+**Not ruled, and it is a replace-do-not-accumulate obligation rather than a design choice.** If the
+bridge owns the book, `feeds/nats_feed.py`'s MBO consumption may be redundant, and removing it would
+materially cut load on the Python runtime. It requires its own check of what depends on it, and it
+is exactly the kind of superseded path the design principles require deleting in the same change
+rather than leaving to accumulate.
+
+---
+
+## Corrections this register absorbed
+
+Recorded because the reversals are the point of the gate.
+
+| Was ruled | Now |
+|---|---|
+| F1 on "99.3% vs 30.8% delivered" | Both figures withdrawn. Ruling holds on drain behaviour instead |
+| F2b "no fallback works, ZA is a single point of failure" | Claim withdrawn. Viability unmeasured |
+| F3 blocked by "bad in the depth" | That finding withdrawn as a probe artefact. Lean moved to MBP-as-book |
+| F5 gated on a 4.5 MB/s requirement | Requirement withdrawn. No reduction |
+| §27.6 "Cape Town has a poor record on both axes" | Half withdrawn; its own source ruled the soak unattributable |
+| **F7 canvas 2D over WebGL** | **REVERSED to WebGL2.** §4 had already sized it: canvas 2D needs 400,000 `fillRect` calls per frame at 1000×400 and cannot hold 60 fps |
+| **F8 blocked by "`WS_PORT` is unpublished, no browser can connect"** | **Blocker withdrawn.** `deploy/Caddyfile:70-77` already routes `/ws/{gc,es,nq}*` to the containers' unpublished :8765. No compose change needed |
+| **F9 "server-side ring buffer, no persistence"** | **Superseded by §6's LOD pyramid.** The first ruling answered only the live half and dropped multi-LOD historical zoom, an explicit brief requirement |
+| **§9 "order count is an MBO differentiator"** | **Wrong.** MBP carries it natively as `bid_orders`/`ask_orders` (`order_book.proto:35,40`) |
+| The whole frontend half treated as unruled | **Already ruled in §4 to §14**, which the first draft did not read. The register now records and stress-tests those rulings rather than re-inventing them |
+
+## Next measurements, in the order they should run
+
+1. **MBP snapshot depth and the MBO-vs-MBP ladder diff** (F3). Cheapest, most decisive, local NATS
+   only, no Rithmic traffic and no mobile data.
+2. **Re-measure gateway RTTs against `/proc/net/tcp6`**, not DNS (F2a).
+3. **BENCH 3 re-run on the ZA link** with the distinct-id counters the sibling session already
+   wired, for the steady-state orphan floor (F3's fallback if MBP is not full depth).
+4. **Per-frame payload measurement** inside `ReadFrameAsync` (F5, and it closes §29.11's first open
+   question).
+5. **Confirm binary frames survive Caddy's `encode zstd gzip` unrecompressed** (F8). One wire
+   capture. Mechanism says an upgraded WebSocket is unaffected by HTTP response compression, but
+   Phase 2 depends on it and it is one observation.
+6. **BENCH 4, the frame budget** (F7). It is the only measurement that could overturn WebGL2 back
+   toward canvas 2D, and it cannot run until Phase 2 delivers real columns.
+
+## Open items reserved for the operator, not ruled here
+
+Four questions the gate deliberately does not answer, recorded so a planner does not answer them
+silently by picking whichever is convenient.
+
+1. **The single-canvas rule** (§13.3, F7). §5's B1 makes the heatmap its own WebGL2 surface rather
+   than an overlay on `ChartEngine`, which respects the existing rule instead of arguing with it.
+   §13.3 asks for operator confirmation rather than assumption, and it is still unconfirmed.
+2. **Which surface it lives on** (§13.6, F12). New rail page, or a chart type inside the chart page.
+3. **Do trade bubbles come back** (F10). The brief asks for per-execution retention; the operator's
+   2026-08-10 ruling descoped bubbles and removed the retention path with them. The two are the same
+   decision and it is a scope call.
+4. **ES or GC for the POC** (F13). GC is the primary product and the easier benchmark; ES is the
+   honest stress test.
+
+## Out of scope here
+
+Nothing on the render path any more; F7 to F14 bring it inside the gate, because the original brief
+specified it and §4 to §14 had already ruled it. What remains outside is the implementation plan
+itself, which belongs to `opus-planner` and then council 2.
+
+---
+
+## Addendum, 2026-08-12. One new fork, one fork narrowed, two recorded constraints
+
+Added after the original fourteen because §32's fact-check of the existing liquidity pipeline
+changed what F3 is actually deciding, and opened a source question the original list did not contain.
+
+### F15. NEW. Where the heatmap grid is sampled
+
+**The question.** `indicators/liquidity/heatmap.py` already keeps a 60-minute ring of `DepthFrame` at
+100 ms with 3000 levels (§32.1). Does the heatmap grid derive from that ring, or is it sampled
+independently at the bridge?
+
+| Option | For | Against |
+|---|---|---|
+| **A. Reuse `DepthFrame`** | one sampler, one cadence, no second view of the book; satisfies replace-do-not-accumulate | the renderer inherits whatever gaps the analytics path tolerates, and analytics may drop a frame without anyone noticing, where a heatmap column gap is visible; `dict[float, int]` per frame must be converted to a grid anyway |
+| **B. Sample independently at the bridge** | guaranteed contiguous column stream; the grid is produced once, in C#, already in the shape the wire wants | two samplers over one book, which the project rules dislike; the two can disagree and nothing detects it |
+| **C. Reuse the ring, add a contiguity guarantee to it** | one sampler, and the guarantee is stated rather than assumed | changes a live analytics path to serve a display path, which is exactly the coupling a new concern is supposed to avoid |
+
+**Not ruled.** The deciding measurement is whether `_frames` is in fact contiguous in production, that
+is, whether the 100 ms capture at `heatmap.py:167` ever misses an interval under NQ load. One count of
+inter-frame timestamp gaps over a live NQ session settles it. If it is contiguous, A. If it drops
+frames, B, because the operator's stability priority puts a visible column gap above sampler
+tidiness.
+
+**Reversibility: high.** The grid producer is one module either way; switching source is a change of
+input, not of architecture.
+
+**What this fork is NOT.** It is not "re-examine the existing pipeline". It works, it feeds live
+signals, and rewriting it hits the STOP condition on deleting implemented logic that was not ours.
+The fresh-eyes scope is this one question about its suitability as a source.
+
+### F3, NARROWED. MBO is no longer load-bearing for any v1 marker
+
+§32.6 changes the argument rather than the ruling. All three v1 markers (absorption, refill/iceberg,
+pull-without-fill) are reachable from MBP depth plus the trade stream, both of which are already on
+the wire. MBO's remaining unique contributions are queue position and exact per-order cancel
+discrimination, and no v1 surface consumes either.
+
+The hybrid lean stands, but its justification is now the opposite of what it was. Earlier the hybrid
+was defended as "MBO buys the markers, so accept the fragility". It is now: **MBO buys nothing in v1,
+so it can be added later behind evidence, and until then a degraded MBO stream changes nothing that
+is drawn.** The §30 stability rule (MBP alone draws the texture, MBO only ever produces sparse
+glyphs) stops being a discipline imposed on a hybrid and becomes a description of what the v1
+actually is.
+
+This also lowers the stakes on the still-pending `SNAPSHOT_IMAGE` depth measurement: it remains the
+decisive measurement for F3, but a bad result no longer costs the marker set.
+
+### Constraint C1. Markers are a detector, not a predictor
+
+Recorded so a rebuild does not repeat the retired package. The dormant `indicators/iceberg/` is 3,472
+lines across five subpackages because it identifies individual iceberg orders and predicts remaining
+size (§32.3). The marker requires only "this level refilled after being consumed, N times". Any
+rebuild that grows a per-order state machine has left the requirement.
+
+### Constraint C2. The profile inherits the existing VP overlay settings
+
+Operator ruling, 2026-08-12. The volume/delta profile uses the same settings surface as the current
+volume profile overlay rather than gaining its own. Consequence: the profile is an extension of
+`frontend/src/features/chart/overlays/vpProfile.ts`, not a new overlay module, which is both cheaper
+and the reason C2 is a constraint rather than a fork.
+
+### F12b. RECORDED, not ruled. Alternative placements for the resting-size bars
+
+The recommendation in §31.7's successor (cob bars inside the widened gutter, profile on the left)
+stands. The operator raised two alternatives worth keeping on the record, because both have the
+property of consuming no chart width at all, and chart width is the resource the profile also wants:
+
+* cob bars drawn to the **right of** the price axis, with the hi/low GEX and other line labels
+  alongside them, further right again;
+* cob bars drawn **behind** the price axis as a background layer, labels unchanged.
+
+Neither is ruled here. Both are compatible with every render decision already taken (they are 2D-pass
+work in the existing gutter region, not heatmap-texture work), so this fork can be settled at
+implementation time against a mockup rather than now.
+
+### F16. NEW, UNRULED. The stack/pull directional mapping, and its touch-point checklist
+
+Opened 2026-08-12 at operator request: the mapping has several touch points and all of them are to
+be updated once it is settled. Recorded here so the ruling lands as a checklist rather than a search.
+
+**The fork.** Two models assign opposite directions to the same four events, and the operator has
+articulated both.
+
+| Event | MAGNET model (resting orders attract price) | OBSTACLE model (resting orders must be consumed) |
+|---|---|---|
+| Stack above mid | BULLISH | BEARISH |
+| Pull above mid | BEARISH | BULLISH |
+| Stack below mid | BEARISH | BULLISH |
+| Pull below mid | BULLISH | BEARISH |
+
+They invert on all four arms.
+
+**What this project currently encodes: the OBSTACLE model, coherently, everywhere.** *Confirmed.*
+
+* `indicators/liquidity/dynamics.py:275-280` computes it.
+* `skills/specialists/liquidity.md:112-114`, doctrine 4: "A wall building fast at a key level =
+  committed defence (BULLISH below / BEARISH above by position)."
+* `skills/specialists/liquidity.md:74-75`, CRB Continuation: "offers ahead keep PULLING while bids
+  STACK below" is the up-continuation state.
+
+The magnet model is encoded nowhere. Adopting it inverts the producer plus seven doctrine files plus
+every worked example in six product prompt skills.
+
+**A prior session already identified the tension and declined to rule it.**
+`ai/mech_dimensions.py:438-441` records the mapping as "the producer's own ... *reading* of doctrine
+4", and consumes it rather than re-deriving. The word "reading" is the tell.
+
+**Two things the doctrine already has that the code does not.**
+
+* *Distance.* Doctrine 6 (`:117-120`) says far depth is "noisy, frequently spoofed, and cannot be
+  delete-checked. Do not act on it until price approaches." `dynamics.py` has no distance term at
+  all; `side` is the binary `price > self._last_mid_price`. So a stack one tick away and a stack
+  forty ticks away receive the same label, and the deterministic path that produces LONG/SHORT is the
+  one that ignores the caveat.
+* *Refill.* `skills/specialists/liquidity.md:249`: "REFILL IS THE SINGLE BEST REAL-VS-FAKE
+  DISCRIMINATOR, WHEN COMPUTABLE." That is the §32.6 refill marker, and the hedge is what this work
+  removes.
+
+**A proposed replacement for the four-way sign flip, recorded not ruled.** Five states, of which two
+are already the §32.5 work and the third input (distance) is free:
+
+| Situation | Reading |
+|---|---|
+| Stack far from price | magnet / target |
+| Stack at or near price | obstacle / defended level |
+| Pull far from price | interest fading, weak |
+| Pull near price, no trades at the level | never real, strong (pull-without-fill) |
+| Pull near price, with trades at the level | absorption, opposite sign to today's label |
+
+**Asymmetry, recorded as mechanism and not measured.** A stack commits capital at a price; a pull
+withdraws one and withdrawal is free. In liquid futures the large majority of resting orders are
+cancelled rather than filled, so a cancel sits near the null event and the rarer event carries more
+information. This supports the operator's view that stacking is the stronger of the two, and argues
+for asymmetric treatment rather than a symmetric sign flip. Nothing in this repo measures the
+relative predictive weight, so this is an argument from information content only.
+
+#### The checklist. Every touch point, sorted by what a ruling costs.
+
+**Producer, the single authority**
+
+- [ ] `src/booksmart/indicators/liquidity/dynamics.py:275-280`
+
+**Acts on the label. The live signal path.**
+
+- [ ] `src/booksmart/ai/mech_dimensions.py:470`: `_IMPLICATION_BIAS = {"BULLISH": "LONG",
+      "BEARISH": "SHORT"}`. This is where the label becomes a trading bias.
+- [ ] `src/booksmart/ai/mech_dimensions.py:613, 624-628`: stacking and pulling `implication` must
+      AGREE before BREAKOUT is declared.
+- [ ] `src/booksmart/ai/mech_dimensions.py:438-441, 645`: the explanatory comments that cite the
+      current reading.
+- [ ] `src/booksmart/ai/mech_directive.py:119-127`: evidence prose. R7 fires only on BREAKOUT and
+      caps conviction at WEAK, so the state boundary is load-bearing.
+
+**Persisted. The item most likely to be discovered late.**
+
+- [ ] `src/booksmart/core/models.py:168`: `implication` is a DB column, and `models.py:539` plus
+      `src/booksmart/websocket/history_api.py:369` serve it back out. Historical rows carry today's
+      semantics. A flip needs a migration, a version marker, or an explicitly accepted discontinuity.
+- [ ] `src/booksmart/core/types.py:471`: the dataclass field and its comment.
+
+**Pass-through display, no logic**
+
+- [ ] `src/booksmart/ai/prompt_builder.py:1590, 1603`
+- [ ] `src/booksmart/telegram/formatters.py:725-726`
+- NOT AFFECTED, verified by grep: `frontend/src/features/chart/overlays/stackPull.ts` does not read
+  `implication`. It renders the events, not the direction.
+
+**Doctrine prose, seven files**
+
+- [ ] `skills/specialists/liquidity.md`: doctrines 4 and 6, and the CRB Continuation / Reversal /
+      Balance states.
+- [ ] `skills/es/market_macro.md`, `skills/gc/market_macro.md`, `skills/nq/market_macro.md`
+- [ ] `skills/es/trader_expert.md`, `skills/gc/trader_expert.md`, `skills/nq/trader_expert.md`
+      Each carries the `[STACKING@{price}#resistance]` marker vocabulary plus worked examples at
+      concrete prices, so an inversion touches the examples and not only the rule.
+
+**Cost note.** `mech_dimensions:624-628` tests whether the two labels AGREE, not what they say. Under
+either model "stack below plus pull above" agree with each other, so a clean inversion flips the sign
+without breaking any structural logic. The change is mechanical once the ruling exists.
+
+**Reversibility: high for the code, low for the persisted rows.** Config ships on a container restart
+and `./skills:/app/skills` is a bind mount, so the doctrine half is live the moment a container has
+restarted. The DB column is the part that cannot be un-rung.
+
+---
+
+## F16, RULED by the operator 2026-08-12. Five states, and the design rule that keeps them honest
+
+**Ruling.** The four-way sign flip at `dynamics.py:275-280` is replaced by the five-state model below,
+conditional on the near/far boundary being defined and reliable. It is defined; 34.5 records exactly
+how reliable, which is the part that stays open.
+
+| `dominant` | distance | trades at price in window | State |
+|---|---|---|---|
+| STACKING | far | not consulted | magnet / target |
+| STACKING | near | not consulted | obstacle / defended level |
+| PULLING | far | not consulted | interest fading, weak |
+| PULLING | near | none | never real (pull-without-fill) |
+| PULLING | near | some | absorption |
+
+Two independent binaries resolve two independent ambiguities: near/far settles the magnet-versus-
+obstacle contradiction, trades-at-price settles the fill-versus-cancel one. Neither input is new data
+and neither requires MBO.
+
+### The near/far boundary already exists and is already calibrated per product
+
+*Confirmed.* `dynamics.py` is the only module in `indicators/liquidity/` that does not band by
+distance. Its four siblings do:
+
+| Parameter | Default | Consumer | Per-product override |
+|---|---|---|---|
+| `near_max_ticks` | 100 | `clustering.py:866`, `if distance_ticks < ...` | yes, `products/templates.py:113` |
+| `verified_band_dollars` | 50.0 | `cob.py:115` sets `far_unverified` | no |
+| `naked_near_max_ticks` | 200 | `level_reaction.py:232` | yes, `products/templates.py:110` |
+| `distance_clip_dollars` | 200.0 | `heatmap.py:_apply_distance_clip` | no |
+
+`far_unverified` already propagates downstream: `tiering.py:118` downgrades a level's tier on it and
+`prompt_builder.py:1538-1548` labels the block "unverified" to the LLM. Doctrine 6's "$50" is
+`verified_band_dollars`. So the project already decided that far liquidity is less trustworthy and
+already acts on that decision in four places.
+
+**Recommendation: use `near_max_ticks`.** It is per-product templated and already means "near enough
+to matter" in the sibling clustering module. Adding the distance term to `dynamics.py` is therefore
+not new calibration; it makes the one outlier consistent with its siblings.
+
+**The reliability caveat, stated rather than hidden.** `near_max_ticks = 100` was calibrated for
+clustering, not for a magnet-versus-obstacle split. Reusing it is a defensible starting point, not a
+proven boundary. The design rule below is what converts that from a permanent unknown into a
+retrospective query.
+
+### Implementation
+
+Both inputs are already in scope at the call site, so no new plumbing:
+
+```python
+distance_ticks = abs(price - self._last_mid_price) / self.config.tick_size
+near = distance_ticks < self.config.near_max_ticks
+```
+
+`_last_mid_price` is what `side` is already derived from, and `tick_size` is in the same config
+object. `implication` stops being a two-input sign flip and becomes a three-input lookup.
+
+### THE DESIGN RULE. Operator flagged this as important; it does not get dropped.
+
+> **Persist the primitives, derive the classifications.**
+
+Do not build T1, T2 and T3 (the triggers recorded at §32.5 for whether the exact MBO route is ever
+worth building) as three separate studies. Build the implementation so that all three become
+**queries instead of projects**. On each stack/pull event row, alongside the existing `implication`:
+
+* `distance_ticks` from mid
+* the raw volume delta, not only its sign
+* trade volume printed at that price inside the window
+* the window length used
+
+Consequences, each concrete:
+
+* **T1**, the ambiguity rate, becomes a `SELECT` over `trade_volume > 0` on pull events. The
+  predicate is computed anyway to build pull-without-fill, so it costs one column.
+* **T2**, window sensitivity, becomes a query **if and only if** events are emitted at the shortest
+  window ever wanted and aggregated upward. That is exact: a longer window's `net_impact` is the sum,
+  and "any trade printed" is the union. Today the code emits at one fixed window, so re-windowing is
+  impossible without a re-run. **This is the one genuine design decision in the set: cheap to take
+  now, expensive to retrofit.**
+* **T3**, outcome separation, becomes a join of those rows against forward price. Not free, but it
+  needs no new capture.
+* **The near/far boundary itself becomes fittable.** With `distance_ticks` on the row, the boundary
+  can be moved by evidence later instead of being asserted now. This is the direct answer to the
+  reliability caveat above.
+
+**Why none of this has ever been settled.** The DB persists `implication`, the *conclusion*, and
+apparently none of the evidence that would let anyone check whether it was right. So no retrospective
+study is possible on the history that exists. *Worth confirming the full column set on
+`core/models.py` before designing the schema change*, but that is the shape of the problem, and it is
+why the rule above matters more than the five states it supports.
+
+### Blast radius
+
+Unchanged from the F16 checklist above: one producer, four sites that act on the label, two persisted
+sites, two pass-through display sites, seven doctrine files, and `stackPull.ts` not affected. The
+checklist stands as written; this ruling fills in what each site changes to.
+
+---
+
+## F3, status update 2026-08-12. The snapshot seed is harder to obtain than assumed, and the fork's framing was wrong
+
+Two measurements landed today. Neither rules F3, and both change what ruling it costs.
+
+### What changed
+
+**§34 removed the reason F3 looked easy.** The fork was posed as *MBP gives you readable aggregated
+price levels, MBO gives you deltas you must reconstruct a book from*. That distinction is false. MBP
+is also a delta stream, one price level per message, measured across 18,723 messages with a maximum
+of one level a side and no exceptions. Book reconstruction is required on **both** arms of the fork.
+
+MBP's real advantages survive, and they are different advantages than the ones recorded:
+
+* a small stable key space (prices) against an unbounded churning one (order ids);
+* transaction framing via BEGIN / MIDDLE / END, counts balanced exactly on two independent captures;
+* a resync seed, `SNAPSHOT_IMAGE`, which MBO has no equivalent of.
+
+This still favours MBP first, on better ground. It also raises the cost estimate on the MBP arm,
+which §15 budgeted as if no reconstructor were needed.
+
+**§35 removed the cheap way to measure the seed.** A duplicate subscribe is absorbed by the bridge
+(`SubscriptionManager.cs:72`) and never reaches Rithmic, so the obvious probe (resubscribe an already
+live symbol and watch) returns a guaranteed false negative. §22.2's "a snapshot arrives on every
+subscribe and resubscribe" is corrected in §35.3.
+
+### What this does to the F3 decision
+
+The snapshot's **depth** is now the single deciding input, and it is more load-bearing than when F3
+was written, because §34 established the snapshot is the *only* seed for a book that must be
+reconstructed. Concretely:
+
+* If the snapshot carries the full resting book, MBP-first is straightforwardly correct and the
+  reconstructor's resync path is sound.
+* If it carries only a top-N band, then after every reconnect the deep book is unknown until an
+  update touches each far price, which for far levels may never happen. A heatmap would then be
+  rendering a book it cannot vouch for above the fold, which collides directly with doctrine 6's
+  near-is-trustworthy / far-is-suspect banding and with `far_unverified`. That is not fatal, but it
+  is a constraint the render layer would have to carry honestly rather than paper over.
+
+**F3 stays unruled.** It should not be ruled until the depth number exists.
+
+### Mitigating fact, and it is a genuine improvement on the prior picture
+
+Per §35.4 the seed is re-delivered on **every bridge reconnect**: `ClearAll()` wipes the dedupe set
+and `ResubscribeFuturesAsync` replays the desired set through the real subscribe path. With 299
+reconnects measured in the soak, resync is a routine event rather than an exceptional one. So the
+resync *mechanism* is confirmed healthy and frequently exercised; only its *depth* is unmeasured.
+
+### The measurement, finished but unapplied
+
+Route (a) of §35.6 is the recommended one: subscribe a symbol that is not currently subscribed, so
+the request takes the real path. Every leg of the safety argument was checked against source rather
+than assumed (`CommandListener.cs:96`, `feeds/bars/feed.py:126`, `SubscriptionManager.cs:144-145`),
+including the one that mattered, that `minute_bars` cannot be contaminated because the live-bar
+subscription is per-symbol and not a wildcard. The live product feeds are untouched.
+
+Publishing to `rithmic.command` remains an operator decision, so the probe is written and waiting
+rather than run.
+
+---
+
+## F3, the deciding input now exists. Recommendation: rule MBP-first. 2026-08-12
+
+§36 measured the last missing number, on a fresh `MESU6:CME` subscribe. The snapshot is the **full
+book**, 1,429 bid and 619 ask price levels, delivered as **one 20,562-byte message 0.625 s after the
+subscribe**, holding 97.6 % of every price the delta stream touched over the following three minutes.
+No truncation, no round-number cap, no multi-message burst to assemble.
+
+### The fork, restated on what is now measured rather than assumed
+
+| | MBO (template 160) | MBP (template 156) |
+|---|---|---|
+| Unit of update | one order | one price level |
+| Key space | order ids, unbounded, churns | prices, small and stable |
+| Book reconstruction | required | required |
+| Transaction framing | none observed | BEGIN / MIDDLE / END, balanced on 3 captures |
+| Seed on connect | **none** (§24: enum is NEW/CHANGE/DELETE only) | **full book, 1 msg, 20 KB, 0.6 s** |
+| Seed re-delivered | n/a | on every reconnect (§35.4) |
+| Resync after a gap | impossible without a full re-send | seeded and cheap |
+
+Both arms need a reconstructor, which is what §34 corrected and which raised the MBP arm's cost above
+what §15 budgeted. That correction stands. But every other row favours MBP, and the seed row is now
+the difference between a book that can be trusted after a reconnect and one that cannot.
+
+### Recommendation
+
+**Rule F3 as MBP-first**, with MBO deferred behind the T1/T2/T3 triggers already recorded at §32.5.
+The reasons, in order of weight:
+
+1. **Recoverability is solved and cheap.** A 20 KB full-book seed on every reconnect, and §35.4
+   established reconnects are routine (299 in the soak), so the resync path is both necessary and
+   exercised. MBO has no equivalent and §27's orphan work was circling exactly this hole.
+2. **The key space is bounded.** Prices, integer-ticked, a few thousand at the extreme. Order ids
+   are unbounded and churn continuously.
+3. **Atomicity is free.** BEGIN..END framing arrives on the wire; a reconstructor applies a group as
+   one unit rather than inventing its own consistency rule.
+4. **Nothing in the heatmap's render path needs per-order identity.** The three markers §32.6 covered
+   are all reachable without it. If T1/T2/T3 later show otherwise, MBO is an addition, not a rewrite,
+   because the render layer consumes price-level aggregates either way.
+
+**Residual risk, stated rather than buried.** MBP gives no queue position and no per-order lifetime,
+so exact iceberg detection and true order-level spoof attribution stay out of reach on this arm. That
+was already the recorded position at §32.5 and this ruling does not change it. What changed is that
+the price paid for MBP is now known to be smaller than the study assumed, and the price paid for MBO
+larger.
+
+**Reversibility.** High. Choosing MBP-first commits to a price-keyed reconstructor and a render layer
+fed by price-level aggregates. Adding MBO later feeds the same render layer from a second source; it
+does not invalidate the reconstructor, the storage layout, or the LOD pyramid.
+
+Still the operator's ruling to make. Everything needed to make it is above.
+
+### One constraint §36 hands to F15
+
+The book is strongly asymmetric, 1,452 live bid prices against 581 ask, with a deep tail of resting
+bids down to 1.0 on an instrument trading near 7,780. Heatmap intensity normalised over the whole
+book would be dominated by that tail and would wash out the levels near the money. **Normalisation
+must be computed inside the visible or verified band.** F15 asks where the heatmap grid is sampled;
+this is now a hard requirement on the answer rather than a preference.
+
+---
+
+## F3, the previous recommendation is WITHDRAWN as written. Not yet ruled. 2026-08-12
+
+The "rule MBP-first" recommendation immediately above was checked adversarially before being ruled
+and did not survive intact. §37 has the verification. This entry supersedes it; read them in order.
+
+### What was wrong with it
+
+Of the four reasons given, two do not hold:
+
+1. **"Recoverability is solved and cheap."** Withdrawn. MBP has a seed, which MBO has none of, and
+   that part stands. But `order_book.proto` carries **no sequence number** while
+   `depth_by_order.proto:25` does, so an MBP consumer cannot detect that it lost a message. Recovery
+   exists but is unprompted: nothing tells the book it needs repairing. And the repair is not
+   implemented at all, see the defect below.
+2. **"Atomicity is free."** Withdrawn. BEGIN..END framing is delivered, but a dropped BEGIN, MIDDLE
+   or END is silently applied as a partial batch by the current state machine
+   (`order_book.py:156-191`). Framing without loss detection does not give atomicity.
+
+The other two stand: the key space is bounded and stable, and nothing in the render path needs
+per-order identity.
+
+**Also withdrawn:** "No truncation" as stated, because §36's 97.6 % comparison used the same stream on
+both sides. §37.5 substitutes a stronger argument from the same data (the live book reached 1,454
+levels, above the snapshot's 1,429, so a cap shared by image and deltas at or below 1,429 is
+excluded) and states the narrower claim that survives.
+
+### The blocker that is not about F3 at all
+
+A live production defect, surfaced not patched. `SNAPSHOT_IMAGE` (type 3) is not a case the Python
+book handles: `order_book.py:19-23` defines constants for 1, 2, 4, 5 and 6 only, so a snapshot falls
+through `replace_mbp_levels` to `:191` and is **merged into the existing book rather than replacing
+it**. Nothing clears the book on bridge restart either; the only restart callback wired is the options
+feed resubscribe (`main.py:2334-2338`). With 299 reconnects measured in the soak, the live MBP book
+accumulates phantom liquidity at stale prices routinely. Full chain at §37.2.
+
+This has to be settled before F3 means anything, because F3 is a choice between two ways of feeding a
+book and one of them is currently mis-seeded in production.
+
+### What would close F3
+
+1. **A decision on the snapshot-as-delta defect.** Operator's call, per the no-autonomous-fix rule.
+   It is a production correctness issue independent of the heatmap.
+2. **Product-local snapshot depth for GC, ES and NQ.** One micro contract in a pre-open window does
+   not establish Rithmic's depth policy across product, exchange and session phase. The probe exists
+   and the safety argument at §35.6 applies unchanged; run it on `GCG7:COMEX`, `ESZ6:CME`,
+   `NQZ6:CME`, which take the real subscribe path because those keys are not in `_activeSubscriptions`.
+3. **An explicit MBP integrity and resync contract**, covering: snapshot replacement semantics; how
+   staleness is bounded given that loss is undetectable (a re-seed policy on a timer or on a
+   trigger, since there is no signal to react to); what `order_count` reports, given
+   `order_book.py:224` fabricates 1 on every MBP level; and per-symbol loss accounting, since
+   `BridgeMetrics.cs:67` counts drops globally across all symbols and tick types.
+
+### Where the fork stands on the evidence as it is
+
+Still leaning MBP, on the one reason that came through untouched: **MBO has no seed, therefore no
+repair path, and under the two measured loss points (`NatsPublisher.cs:303-304` bounded at 10,000,
+`nats_feed.py:168` bounded at 50,000) a book that cannot be repaired degrades monotonically.** MBP's
+inability to detect loss is a real cost, but detection without repair is the worse trade.
+
+That is a lean, not a ruling. It should not be ruled until item 3 exists, because the integrity
+contract is the thing the previous recommendation assumed rather than specified.
+
+---
+
+## F3, RULED by the operator 2026-08-12: MBP-first
+
+**Ruling.** The heatmap is fed by MBP. A price-keyed book reconstructor, seeded by `SNAPSHOT_IMAGE`,
+applying BEGIN..END groups atomically, feeding a render layer that consumes price-level aggregates.
+MBO stays deferred behind the T1/T2/T3 triggers at §32.5.
+
+Taken with §37 in hand, not before it. The operator acknowledged the withdrawn reasons and ruled
+anyway, which is the right call on the merits: the fork asks *which feed*, and MBP wins that question
+on the one reason that survived review. MBO has no seed, therefore no repair path, and under the two
+measured loss points (`NatsPublisher.cs:303-304` bounded at 10,000, `nats_feed.py:168` bounded at
+50,000) a book that cannot be repaired degrades monotonically. MBP cannot detect loss; MBO cannot
+recover from it. Detection without repair is the worse trade.
+
+### What the ruling does NOT resolve, and what changes status because of it
+
+The three items listed in the withdrawal entry above were prerequisites for *ruling*. They are now
+prerequisites for *building*. None is cancelled by the ruling; each is reclassified.
+
+| Item | Was | Now |
+|---|---|---|
+| Snapshot-as-delta defect (§37.2) | blocked the ruling | **production bug, operator decision, independent of the heatmap** |
+| GC/ES/NQ snapshot depth (§37.6) | blocked the ruling | **sizing input for the reconstructor, needed before build** |
+| MBP integrity and resync contract (§37.8) | blocked the ruling | **a design deliverable on the MBP arm, owned by the plan** |
+
+The third is the one most likely to be lost now that the fork is closed, so it is stated as a
+requirement rather than a caveat. **The MBP arm ships with an integrity contract or it does not
+ship.** It must specify, at minimum:
+
+1. **Snapshot replacement semantics.** Type 3 replaces the side it carries; it does not merge. This
+   is the defect at §37.2 stated as a requirement.
+2. **How staleness is bounded when loss is undetectable.** There is no sequence number
+   (`order_book.proto` has none, `depth_by_order.proto:25` does), so nothing will ever signal that a
+   book went wrong. Bounding must therefore be a policy, not a reaction: a re-seed on a timer, on
+   reconnect, or on a divergence check against BBO, whichever the plan chooses. Choosing none is
+   choosing unbounded drift.
+3. **What `order_count` reports.** `order_book.py:224` fabricates 1 on every MBP level. Either it
+   reports unavailable on the MBP arm or every consumer is audited. It must not keep reporting 1.
+4. **Per-symbol loss accounting.** `BridgeMetrics.cs:67` counts drops globally across all symbols and
+   tick types, so today a drop cannot be attributed to the instrument whose book it corrupted.
+
+### Consequences that follow immediately
+
+* The MBO arm of the study is closed for now. §27's orphan work and the MBO-specific benches are
+  parked, not deleted, behind T1/T2/T3.
+* The render layer's input contract is settled: price-level aggregates, no per-order identity. §36.6's
+  normalisation constraint (compute inside the visible or verified band, never over the whole book)
+  is now binding on F15 rather than advisory.
+* Reversibility is as recorded at §37.7: the aggregate texture and the LOD pyramid survive an MBO
+  addition; the source-arbitration policy, `order_count` provenance and a raw event sidecar do not
+  exist and would have to be designed. "High" was too strong; "moderate, and the expensive parts are
+  outside the render layer" is accurate.
+
+---
+
+## F3 prerequisites, status after the 2026-08-12 probe round
+
+Updating the three-row table above, which was written the moment the ruling landed.
+
+| Prerequisite | Status |
+|---|---|
+| Snapshot-as-delta defect (§37.2) | **APPLIED 2026-08-12** on operator instruction, so the pending image rebuild ships it. 13 tests pass, xfail markers removed, ruff clean. §38.5, §38.8. |
+| Snapshot depth, GC (§37.6) | **CLOSED.** 17 bid / 11 ask on GCG7:COMEX, one message, 353 bytes. §38.1. |
+| Snapshot depth, ES and NQ (§37.6) | **CLOSED.** ESZ6:CME 77 / 44 in 1,285 bytes (99 % of peak); NQZ6:CME 31 / 23 in 618 bytes (94 %). Both a single message. §38.9. |
+| Empty-snapshot filter (§38.8) | **NEW, OPEN.** `nats_feed.py:1164` and `recorder/capture.py:351` drop an MBP message with empty level lists unless `update_type in (1, 2)`, so an empty type 3 never reaches the book. Surfaced, not patched. |
+| MBP integrity and resync contract (§37.8) | **OPEN.** Unchanged. Item 2 (bounding staleness without a sequence number) is still the hard one. |
+
+**What the depth measurements change for the build.** Four instruments now measured, snapshot depths
+**17, 31, 77 and 1,429**, spanning **84x**, each arriving as a single message sized to its own book
+and each at 85 % or better of peak simultaneous depth. So the reconstructor cannot assume a bounded
+level count, and the render layer's LOD pyramid has to span two orders of magnitude of depth on the
+same code path. That was an assumption before; it is a measurement now. It also settles the truncation
+question §36 and §37.5 both left open: a cap would have to bind on all four and binds on none.
+
+Three further constraints fall out, all in §38.9 and none previously on the list:
+
+* **Contract size does not predict depth, and predicts it backwards.** MES carries 18.5x more price
+  levels than ES (1,429 against 77). Nothing may be sized off which contract is nominally larger.
+* **Seed latency is unbounded in practice and unrelated to seed size.** 23.6 s on ES against 0.6 s on
+  MES, the far larger image, and 0.8 s on NQ. The reconstructor will run un-seeded for tens of seconds
+  after subscribe, applying deltas to an empty book, and the §37.8 contract has to say what it does in
+  that window.
+* **Churn per resting level varies 3x by product** (NQ 5.3, GC 3.0, ES 1.1). Dirty-region tracking and
+  LOD invalidation sized on ES will be wrong on NQ, which is the stress case.
+
+**And one that the incident changes.** Each bridge reconnect fires a fresh `SNAPSHOT_IMAGE`. Four
+`subscriptions_cleared` cycles and 14 connection errors across three gateways were observed, and the
+connection was still degrading at the last check, with heartbeat RTT reaching 63.5 s on a 60 s
+interval (§38.7, which supersedes §38.4's narrower window). The snapshot defect is therefore not a
+rare-path bug: it corrupts the live book hardest exactly when the connection is unstable, which is
+also when a heatmap is most likely to be watched. That raises its priority above "found while studying
+something else".
+
+**The ES and NQ measurement is blocked on the incident, not on effort.** Do not re-run the probe until
+the bridge holds a connection; during the storm it returns a zero that reads as a permissioning
+failure and is not one (§38.3).

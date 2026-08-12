@@ -98,6 +98,9 @@ docs/*
 !docs/frontend-v2-sprint-plan.md
 !docs/chart-drawing-tools-spec.md
 !docs/frontend-v2-mockup.html
+!docs/heatmap-feasibility.md
+!docs/heatmap-architecture-decisions.md
+!docs/fix-mbp-snapshot-replace.patch
 !docs/frontend-v2-sprint-state.md
 !docs/tape-svi-sprint-2026-08-06.md
 !docs/ui-polish-sprint-2026-08-06.md

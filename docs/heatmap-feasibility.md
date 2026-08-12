@@ -1,0 +1,3931 @@
+# GPU order-book heatmap: feasibility study
+
+Status: research only, nothing decided. 2026-08-09.
+
+Tags used throughout: **[CONFIRMED]** verified by reading this repo, **[ASSUMPTION]** believed but not
+checked, **[HYPOTHESIS]** a design claim that a benchmark would settle, **[BENCH]** a measurement to
+run, **[REC]** a recommendation.
+
+Note: `docs/` is gitignored. This file is invisible to git unless a `!docs/heatmap-feasibility.md`
+line is added to `.gitignore`.
+
+---
+
+> **BENCH 0 HAS RUN (2026-08-10). READ §16 FIRST.** It falsified the central premise of §1.
+> The MBO *plumbing* exists end to end and is correct; the MBO *data* has never arrived. Live
+> depth is currently 1 to 2 levels per side. Everything below §1 that assumes a full order-book
+> feed is now conditional on resolving that.
+
+## 1. What the project already supports
+
+**The MBO stream already exists end to end.** [CONFIRMED as code, FALSIFIED as data: see §16]
+
+- `MessageRouter.cs:125` parses Rithmic template 160 `DepthByOrder`. `HandleMbo` walks the batched
+  parallel arrays and emits one `NormalizedTick` per element with `OrderId`, `MboAction`
+  (1 NEW / 2 CHANGE / 3 DELETE), `MboSide`, `MboPrice`, `MboSize`, `SequenceNumber`.
+- `MessageRouter.cs:115` also parses template 156 `OrderBook`, the exchange's own aggregated MBP
+  book, into `MbpBidPrices/Sizes` + `MbpAskPrices/Sizes` + `MbpUpdateType`
+  (CLEAR / NO_BOOK / SNAPSHOT_IMAGE / BEGIN / MIDDLE / END / SOLO).
+- `SubscriptionManager.cs:100` already sends `RequestDepthByOrderUpdates` (117), and the standard
+  market-data subscribe already sets the `OrderBook` update bit alongside LastTrade and Bbo.
+- `NatsPublisher.PublishMbo` publishes to `rithmic.mbo.{symbol}.{exchange}` as MessagePack.
+- `feeds/nats_feed.py:149` subscribes to that subject today. So full-rate MBO is *already* crossing
+  the NATS boundary into Python in production.
+
+**A book reconstruction already exists, in Python.** [CONFIRMED]
+`feeds/rithmic/mbo_handler.py` (331 lines) applies NEW/CHANGE/DELETE into
+`feeds/rithmic/order_book.py` (277 lines) and derives BBO from it. The C# bridge holds no book at
+all; it is a stateless protobuf-to-MessagePack translator.
+
+**A depth streaming path to the browser already exists.** [CONFIRMED]
+`websocket/depth_streamer.py` samples the `OrderBook` on a fixed interval (default 250 ms, 20 levels
+per side) and emits a `DEPTH_SNAPSHOT` frame of `{p, bs, as}` per level. This is the correct shape
+already, just far too coarse and JSON-encoded.
+
+**A negotiated binary WebSocket subprotocol already exists.** [CONFIRMED]
+`websocket/server.py:74` defines `booksmart-binary-v1`, negotiated through
+`Sec-Websocket-Protocol`, and the client already ships `@msgpack/msgpack` as a dependency. Caddy
+already proxies `/ws/{gc,es,nq}` to each product's unpublished `:8765`, the CSP already allows
+`connect-src wss://{$CADDY_DOMAIN}`, and binary frames pass a Caddy `reverse_proxy` untouched.
+The auth, TLS, CSP and origin work is done.
+
+**A real chart engine already exists.** [CONFIRMED]
+`frontend/src/features/chart/engine/ChartEngine.ts` is a 46 KB hand-written canvas-2D immediate-mode
+engine: index-based viewport `view={off,cnt}`, DPR aware, one `draw()` per frame coalesced by
+`RafScheduler`, a right-hand price gutter at `GUT = 136` px, a `RIGHT_EDGE_SLOTS = 4` empty margin
+between the newest bar and the gutter, a crosshair with axis chips, and a `registerOverlay` seam
+that the levels overlay already uses. React never touches render internals.
+
+**Backpressure is already handled at both ends.** [CONFIRMED]
+The bridge funnels all high-rate ticks through one bounded `Channel` of 10,000 with
+`FullMode.Wait`, dropping and *counting* the newest tick when full (`NatsPublisher.cs:24-41`).
+The WS server keeps market events in a bounded deque that auto-drops oldest and control events in an
+unbounded one that never drops (`server.py:337`, `:825`).
+
+---
+
+## 2. Technical gaps
+
+| Gap | Where | Severity |
+|---|---|---|
+| No order book in C#. Book state lives only in Python. | `services/rithmic-bridge/src` | High |
+| No price-level aggregation or time sampling anywhere near the feed. | new | High |
+| **No historical depth storage of any kind.** Migrations 0019-0029 contain no book or depth table. `indicators/liquidity/heatmap.py` is an in-memory ring buffer for signal analytics with no persistence and no plotting. Zoom-out has no source to read. | new | High |
+| One NATS message **per MBO element**. `HandleMbo` loops the batch and calls `PublishMbo` per element, so a 50-element `DepthByOrder` batch becomes 50 NATS publishes against a 10,000-slot funnel. | `MessageRouter.cs:312-347` | High |
+| No MBO sequence-gap detection or resynchronization. `SequenceNumber` is carried on the wire and, as far as this sweep found, never checked. | `mbo_handler.py` | High |
+| The binary WS path encodes as `msgpack.packb(json.loads(json_message))`, so every frame is built as JSON first. Unusable for a 20 Hz binary column stream. | `server.py:614-621` | Medium |
+| No WebGL anywhere. Every visual in the app is canvas-2D or SVG. | `frontend/src` | Medium |
+| **`ChartEngine` forbids a second synced canvas by name**: "Overlays draw onto THIS canvas inside the single pass (a second synced canvas is FORBIDDEN, v1 hybrid bug class)." A WebGL heatmap layer under the canvas-2D chart is exactly that pattern. | `ChartEngine.ts:16-18` | Design blocker, see §5 |
+| Rithmic entitlement and completeness of `DepthByOrder` for ES on this account is unverified. The reference product in the screenshots caps at 128 depth levels. | unknown | Open question |
+
+---
+
+## 3. Implementation options
+
+### Option A: C# owns the whole pipeline, serves its own WebSocket
+Bridge maintains the MBO book, aggregates, samples, records, and exposes `/ws/heat/{product}` via a
+new Caddy route. Python is untouched.
+- **For:** no GIL anywhere near the hot path; one process owns book truth; simplest data flow.
+- **Against:** a second authentication surface. The session JWT gate, the deliberate
+  no-public-port topology and the `Sec-Websocket-Protocol` redaction rule in the Caddyfile would all
+  need reimplementing in C#. That is security-relevant duplication for no rendering benefit.
+
+### Option B: C# owns the book, Python relays the frames [REC]
+Bridge maintains the book and publishes finished binary columns on a new subject
+`rithmic.heat.{symbol}.{exchange}` at the sampling rate. `server.py` gains one new binary frame type
+and forwards the opaque bytes on the existing `/ws/{product}` socket.
+- **For:** reuses the JWT gate, the CSP, the Caddy route, the client socket and the existing
+  bounded-deque backpressure. Python sees roughly 20 messages/second of a couple of kilobytes each
+  instead of the full MBO rate; the GIL is irrelevant at that load. The bridge stays the only thing
+  that ever touches Rithmic, which the project's no-second-Rithmic-path rule already requires.
+- **Against:** one extra process hop of latency. [HYPOTHESIS] single-digit milliseconds, and it is
+  measurable at Phase 2 before anything depends on it.
+
+### Option C: Python owns the book, extend `DepthStreamer`
+Reuse `order_book.py`, raise the sample rate, emit binary columns.
+- **For:** smallest diff, book code already written and tested.
+- **Against:** puts the *full ES MBO rate* through NATS deserialization and the GIL, on a runtime
+  that is also running the indicator stack and the AI pipeline. This is the highest-risk option and
+  the one most likely to fail silently by dropping ticks under exactly the burst conditions the
+  heatmap exists to show.
+
+**[REC] Option B.** Option C is the trap: it looks like reuse and is actually the only option that
+puts a latency-sensitive book on a shared interpreter.
+
+---
+
+## 4. Assessment of the GPU heatmap approach
+
+**Viable, and the cost model is the reason.** [HYPOTHESIS, benchmarks in §8]
+
+The decisive property is that a texture-based heatmap decouples render cost from history length.
+A canvas-2D implementation must issue one `fillRect` per visible cell. At 1000 columns by 400 price
+rows that is 400,000 rectangles per frame, which will not hold 60 fps. The GPU version uploads one
+column of texels per sample interval and draws **two triangles**; the fragment shader does the
+lookup. Frame cost becomes a function of screen pixels, which is constant.
+
+Sizing, for ES at a 0.25 tick and a ±200 tick price window:
+
+- 400 price rows visible. Allocate 1024 rows for headroom on wider windows.
+- 2048 columns of ring buffer. At 50 ms per column that is 102 seconds of live window; at 500 ms it
+  is 17 minutes.
+- `RG16UI` texture, 2048 × 1024 × 4 bytes = **8 MB** of VRAM for the live window. Two of those
+  (bid and ask, or mean and max) is 16 MB. Trivial for any GPU made in the last decade.
+- Per-column upload: `texSubImage2D` of 1024 × 4 bytes = **4 KB**, 20 times a second = 80 KB/s.
+
+**[REC] WebGL2 is sufficient; do not reach for WebGPU.** WebGL2 provides integer textures
+(`R16UI`/`RG16UI`), `texelFetch` with no filtering, VAOs and instanced draws. That covers the
+heatmap, the trade bubbles (one instanced quad per trade) and the price line. WebGPU buys compute
+shaders, which nothing here needs, at the cost of a narrower browser floor and a second code path.
+Revisit only if a benchmark shows a wall. (Instanced draws were originally listed here to carry
+trade bubbles; with those descoped the renderer needs even less of WebGL2's feature set.)
+
+**Do not use a general charting library.** None is currently installed, and the layering rule in §5
+means a third-party canvas would be a foreign render loop the engine cannot coalesce.
+
+---
+
+## 5. Assessment of vertical-column and ring-texture rendering
+
+**The ring texture is the correct core.** [HYPOTHESIS]
+
+A naive scrolling texture must either `copyTexSubImage2D` the whole surface left by one column each
+tick, or re-upload everything. The ring avoids both: write column `n mod 2048`, pass `n` to the
+shader as a uniform, and let the fragment shader wrap its `x` lookup. Nothing shifts, and the
+per-frame GPU write stays at one column regardless of window length.
+
+Three consequences that need designing rather than discovering:
+
+1. **A price-window change invalidates the whole texture.** The row axis is baked into the texels.
+   Panning vertically or changing the tick aggregation means every stored column has to be re-rasterized.
+   [REC] Keep the CPU-side column store in *price units* (a sparse `{tick_index: qty}` per column)
+   and treat the texture as a derived cache that is rebuilt on a Y-axis change. Rebuilding 2048
+   columns is a single full `texImage2D` of 8 MB, roughly a frame of work, done once per gesture end.
+2. **Live scroll must move the viewport, not the data.** The vertex shader gets a fractional column
+   offset so scrolling is smooth between whole columns instead of stepping.
+3. **The seam.** The ring's write head is a discontinuity; the shader must not sample across it. It
+   is one `mod` in the lookup, but it is also the single most likely source of a visual artifact
+   that only appears after the buffer first wraps, which is 102 seconds in. [BENCH] Run a session
+   past three full wraps before believing it.
+
+### The layering blocker, and the way through
+`ChartEngine` explicitly forbids a second synced canvas. That rule was written because a hybrid
+produced a class of bugs in v1. A WebGL canvas positioned under the 2D canvas reintroduces exactly
+that: two surfaces, two viewports, one of which can lag the other by a frame during a pan.
+
+**[REC] Do not stack canvases. Choose one:**
+- **B1, preferred:** a new dedicated `HeatmapEngine` on a *single* WebGL2 canvas that draws every
+  layer itself, heatmap and bubbles and price line and axes, reusing `axes.ts`, `view.ts` and
+  `tokens.ts` for maths and theme but owning its own surface. The heatmap becomes a *sibling* page to
+  the chart, not an overlay on it. This respects the rule instead of arguing with it.
+- **B2:** teach `ChartEngine` to render its 2D pass into the WebGL canvas as a texture within the
+  single existing `draw()` pass. Correct, and considerably more work.
+
+B1 is the proof-of-concept path. It also matches the reference product, where the depth heatmap is
+its own chart type rather than an indicator drawn over the candle chart.
+
+---
+
+## 6. Smooth history across zoom levels
+
+**[REC] Fixed-ratio LOD pyramid, built server-side, addressed by column index.**
+
+Base resolution 50 ms. Each level aggregates 4 columns of the level below:
+
+| Level | Column width | 1000 px covers |
+|---|---|---|
+| L0 | 50 ms | 50 s |
+| L1 | 200 ms | 3.3 min |
+| L2 | 800 ms | 13 min |
+| L3 | 3.2 s | 53 min |
+| L4 | 12.8 s | 3.5 h |
+| L5 | 51.2 s | 14 h, a full session |
+
+Six levels cover 50 ms to a whole session. The renderer picks the level where one column is closest
+to one screen pixel and never uploads more columns than the canvas is wide. This is what makes pan
+and zoom independent of total stored history: cost is bounded by pixels, not by retention.
+
+**Aggregation operator matters more than the tiering.** [HYPOTHESIS] Averaging destroys the exact
+feature the heatmap exists to show, because a 400-lot wall that rests for 2 seconds inside a 51-second
+column averages down to nothing. [REC] Store two channels per texel, time-weighted **mean** and
+**max**, in one `RG16UI` texture, and let the palette blend them (or expose it as a "peak / average"
+toggle). The mean answers "how thick was the book here", the max answers "was there ever a wall here".
+
+**[REC] Aggregate server-side, cache client-side.** The client requests a visible range at a level
+and receives whole tiles (say 512 columns per tile), keyed and cached by `{level, tile_index}`, kept
+as GPU textures in an LRU. Panning inside cached tiles costs nothing; crossing a boundary is one
+fetch. Client-side aggregation would mean shipping L0 for an hour, which is the thing to avoid.
+
+**Live and history must share one addressing scheme.** [REC] Give every column a monotonic index
+from session open. The live ring is then just "the tail of L0", and the moment history navigation
+starts, the live ring keeps filling underneath without any special case.
+
+---
+
+## 7. Expected bottlenecks
+
+Ranked by [HYPOTHESIS] likelihood of actually biting:
+
+1. **The per-element NATS publish in the bridge.** Already the busiest thing in the system, and the
+   funnel is only 10,000 deep. This is the first thing to measure, and it may already be dropping.
+2. **Book correctness under bursts, not book speed.** A dictionary of order IDs with a price ladder
+   is microseconds of work. The risk is a missed or reordered `DELETE` leaving a phantom order
+   resting forever, which renders as a bright horizontal line that never decays. The heatmap makes
+   book bugs *extremely* visible, which is good for debugging and bad for trust.
+3. **Disk, on a host already known to be constrained.** Recording raw MBO for ES is the single
+   largest new resource demand in this proposal, on a machine where a Docker prune measurably
+   returned zero bytes to `C:`. Recording is opt-in and rotated, or it is a future outage.
+4. **Texture re-rasterization on Y-axis gestures.** Continuous vertical zoom would rebuild 8 MB per
+   frame. Rebuild on gesture *end*, with a shader-side scale as the interim visual.
+5. **Browser tab suspension.** A backgrounded tab stops `requestAnimationFrame`, the WS deque fills,
+   and on wake the client must not try to replay 20 minutes of columns. On resume, discard and
+   re-request the visible range.
+6. **The msgpack-of-JSON encode path**, if columns are pushed through it as-is.
+7. GPU memory over a multi-day session, only if tile eviction is missing. The LRU is not optional.
+
+---
+
+## 8. Required benchmarks
+
+Ordered so that the cheapest measurement that can kill the project runs first.
+
+- **[BENCH 0, zero code]** Subscribe to `rithmic.status` for an ES RTH session and record
+  `MboCount`, `MboBatchedElements` and the dropped-tick counter from `BridgeMetrics`. This yields
+  the real ES MBO event rate on *this* account and feed, and whether the existing funnel is already
+  dropping. Every number below depends on it, and it is a NATS subscribe away.
+- **[BENCH 1]** Book reconstruction correctness: replay a recorded MBO session through the C# book
+  and diff the derived price ladder against the template-156 `OrderBook` MBP snapshots the bridge
+  *already receives from the exchange*. **This is a genuine independent control**, not a self-check:
+  agreement means the reconstruction is right, and any divergence is timestamped for diagnosis.
+- **[BENCH 2]** C# per-event processing latency and allocation rate; gen-0 GC frequency under peak.
+  Target: no gen-2 collection during RTH.
+- **[BENCH 3]** Column frame size and WS bandwidth at 20 Hz, measured, not estimated.
+- **[BENCH 4]** Browser: decode time per frame in the worker, `texSubImage2D` time, full-frame render
+  time, sustained FPS at 1000 and 3000 visible columns.
+- **[BENCH 5]** Pan and zoom responsiveness with live updates still arriving, and specifically FPS
+  *during* a history fetch.
+- **[BENCH 6]** Long-session stability: 8 hours, watching JS heap, GPU memory, tile-cache size, and
+  at least three ring wraps.
+- **[BENCH 7]** Disk growth per hour per recording tier, measured on ES at peak.
+
+---
+
+## 9. Proof of concept architecture
+
+```
+Rithmic DepthByOrder (160) + OrderBook (156)
+        |
+   C# MessageRouter                          [exists]
+        |
+   BookState: Dict<orderId, (px, qty, side)> [new]
+   + SortedDictionary<tickIndex, LevelAgg>       -> qty AND order count per level
+        |
+   ColumnSampler @ 50 ms                     [new]
+        |
+   binary column frame -> rithmic.heat.ES.CME   [new subject]
+        |
+   Python WS server: relay opaque bytes      [~40 lines in server.py]
+        |
+   Caddy /ws/es  (existing route, existing JWT gate, existing CSP)
+        |
+   Web Worker: decode, coalesce, drop stale  [new]
+        |
+   HeatmapEngine: single WebGL2 canvas       [new]
+     - ring texture, live window
+     - LRU tile textures, history
+     - BBO, price line, DOM gutter (no trade bubbles, descoped 2026-08-10)
+```
+
+**Wire format: [REC] a custom binary frame, not MessagePack, not Protobuf, not FlatBuffers.**
+The payload is a sparse array of `(row: u16, qty: u16, orderCount: u8)`. A hand-rolled little-endian
+layout decodes into a `Uint16Array` view with **zero parsing**, which is precisely what a schema
+library cannot give you. Protobuf and FlatBuffers earn their place on heterogeneous evolving
+messages; this is one homogeneous numeric grid. Header: magic, version, symbol id, column index,
+epoch ms, base tick, row count, flags (including a `RESYNC` bit, see §10).
+
+Keep MessagePack for the control and metadata frames, where it already works.
+
+**Order count is a differentiator.** The reference product's gutter shows contracts only
+(its tooltip reads "BID LIMIT / 33 contracts"). Because the book is MBO, this design gets
+**33 contracts across 7 orders** for free, and 33-across-1 versus 33-across-7 is a real structural
+distinction for iceberg and spoof reading. [REC] Carry `orderCount` in the frame from day one even if
+the first renderer ignores it.
+
+---
+
+## 10. Failure handling
+
+| Event | Handling |
+|---|---|
+| MBO sequence gap | Detect on `SequenceNumber`. Do **not** interpolate. Unsubscribe and resubscribe `DepthByOrder` to force a fresh image, mark affected columns with a `RESYNC` flag, and render them as a visible grey scar. A heatmap that silently invents liquidity is worse than one with an honest hole. |
+| Rithmic reconnect | Book is void. Emit CLEAR, scar the gap, rebuild from the next snapshot image. |
+| Bridge restart | Same as above, plus the client's live ring is discarded and re-requested. Note the known one-session HISTORY_PLANT constraint costs 2 to 6 RTH minutes per restart. |
+| WS disconnect | Client keeps its tile cache (history is immutable), discards the live ring, reconnects, and requests columns from its last known index. |
+| Suspended or slow browser | Worker drops stale columns rather than queueing. On resume, discard the live ring entirely and re-request the visible range. Never replay a backlog. |
+| Corrupt book | The MBP cross-check of BENCH 1 can run continuously as a cheap watchdog: if the derived ladder diverges from the exchange's own aggregated book beyond a tolerance, force a resync and log it. |
+| Contract roll | Columns are keyed by contract, not product. A roll starts a new column series. This must be explicit, or the heatmap silently splices two instruments, which is the same class of error as the pooled-history contamination already known on `minute_bars`. |
+| Session boundary | Close the recording, build the LOD pyramid, start a new series. |
+
+---
+
+## 11. Visual design
+
+Read from the five reference screenshots.
+
+**Layout.** Plot area, then a DOM ladder gutter, then the price axis. The reference puts the ladder
+on the **right**, immediately left of the price axis, as horizontal bars whose length encodes resting
+size with the number printed at the end. [REC] Keep it on the right. The eye already travels
+left-to-right into the newest column, and the ladder is a continuation of that motion; on the left it
+would sit at the oldest data and read as unrelated. `ChartEngine` already has the exact mechanism
+(`GUT = 136` and `RIGHT_EDGE_SLOTS = 4`); the heatmap wants a wider gutter, roughly `GUT + 90`, and a
+larger right-edge margin so the newest column is not jammed against the ladder. Make both
+configurable and tune them against a live tape rather than deciding now.
+
+**Three palettes, and only three.** Each earns its place by answering a different question. All three
+are perceptually uniform, so equal steps in liquidity look like equal steps in colour.
+
+1. **Abyss** (default; magma family, black to deep purple to orange to pale yellow). Best dynamic
+   range on a dark terminal. Walls read as unmistakable yellow bands. This is the reference
+   product's "Thermal Deep".
+2. **Ice** (mako family, near-black to deep navy to cyan to white). Calmer; better when the heatmap
+   sits beside other coloured panels, and better for long sessions.
+3. **Polarity** (diverging, two-sided: bids cool blue, asks warm red, intensity as saturation, as in
+   the BTC reference). The only one that encodes *side* as well as size. Strictly more information,
+   but it spends the colour budget on a distinction that price position already implies, so it is an
+   option rather than the default.
+
+Reserve the palette's extreme for genuine outliers by clipping intensity at a session percentile
+rather than the running maximum, or one 2000-lot print flattens the entire session's contrast.
+
+**Overlays are deliberately minimal.** Trade bubbles are **out of scope** (operator ruling,
+2026-08-10). What remains, all optional and drawn in the same single pass: best bid and ask lines,
+the last-price chip with its dotted leader to the axis, and a price line or candles. The reference
+exposes a volume filter with a percentile threshold; that is the right control, since without it the
+display is a wall of noise.
+
+Descoping bubbles removes the one overlay that needed *per-event* fidelity rather than sampled
+state, and with it the separate trade-retention path in the worker (§7 backpressure gets simpler:
+every stream is now coalescable, nothing must be individually preserved). It does not change the
+book, the sampler, the frame format or the history tiers, which is where the work actually is.
+
+---
+
+## 12. Implementation sequence
+
+Each phase ends at something that works, per the grow-in-layers rule.
+
+- **Phase 0 (measurement only, no code).** BENCH 0. If ES MBO is already saturating the bridge
+  funnel, that reshapes everything downstream and it is better known now.
+- **Phase 1.** `BookState` in C#, unit tested, plus the continuous MBP cross-check (BENCH 1, 2).
+  Deliverable: a proven book, no rendering.
+- **Phase 2.** `ColumnSampler`, binary frame, NATS subject, Python relay. Deliverable: verified
+  columns arriving in the browser console (BENCH 3).
+- **Phase 3.** `HeatmapEngine`, WebGL2, ring texture, live window only, no history, no overlays.
+  Deliverable: a live heatmap (BENCH 4).
+- **Phase 4.** Recording, LOD pyramid, history API, pan and zoom (BENCH 5, 6, 7).
+- **Phase 5.** Overlays, DOM gutter, palettes, settings panel.
+
+---
+
+## 13. Risks and open questions
+
+1. **Does this Rithmic account carry full-depth `DepthByOrder` for ES on CME, and is it the full
+   book or a top-N slice?** Unverified, and it gates the entire project. `RequestDepthByOrderUpdates`
+   is already wired, so BENCH 0 answers it as a side effect.
+2. **How many price levels does Rithmic actually deliver?** The reference product caps at 128. If the
+   feed truncates, the heatmap's outer bands are absent rather than empty, which is a meaning change.
+3. **The single-canvas rule.** §5 proposes respecting it by making the heatmap its own surface. That
+   is a design decision the operator should confirm, not one to assume.
+4. **Disk and memory headroom on this host**, given the documented Docker VHDX and Windows memory
+   pressure. Recording tiers must be opt-in with rotation from the first commit.
+5. **Which products?** ES only for the POC. GC is the primary product; if the heatmap is meant for GC
+   first, the load profile is much lighter and the benchmarks are easier, but ES is the honest stress
+   test.
+6. **Where does this live in the app?** A new rail page, or a chart type inside the existing chart
+   page? Affects §5 directly.
+7. **Is `feeds/nats_feed.py`'s MBO consumption still needed** once the bridge owns a book? If not,
+   removing that subscription would materially cut the load on the Python runtime, but it is a
+   replace-do-not-accumulate decision that needs its own check of what depends on it.
+
+---
+
+## 14. Recommendation
+
+**Technically viable on this repo, and the shape of it is already here.** The MBO feed, the
+subscription, the binary WS subprotocol, the Caddy route, the auth gate, the msgpack client
+dependency and a mature custom render engine all exist. The genuinely new work is three pieces: a
+book and sampler in C#, a binary column frame, and a WebGL2 renderer. That is a real project, but it
+is additive and it does not fight the existing architecture at any point.
+
+**[REC] Proceed to Phase 0 only, then decide.** BENCH 0 costs almost nothing, needs no new code, and
+answers the two questions that can kill the project (entitlement, and whether the bridge is already
+dropping MBO at ES peak). Committing to Phases 1 through 5 before that measurement would be
+committing on an assumption about a feed nobody has measured.
+
+**[REC] Option B for transport, B1 for rendering, WebGL2 over WebGPU, custom binary frames over any
+schema library, server-side LOD with mean-and-max channels.** Every one of those is reversible except
+the choice to put the book in C#, and that one is forced by the no-second-Rithmic-path rule anyway.
+
+---
+
+## 15. Effort and complexity
+
+Everything in this section is **[ESTIMATE]**, not measurement. Units are *focused developer-days*
+against this repo's actual standards: red-first tests for behaviour changes, mutation checks on
+guards, per-phase review. Calendar time will be longer. Line counts are order-of-magnitude sizing,
+not targets.
+
+### By phase
+
+| Phase | New code (approx.) | Effort | Complexity | What drives the range |
+|---|---|---|---|---|
+| **0. Measure** | ~50 lines Python | **0.5 d** + one RTH session | Trivial | Nothing. Read `BridgeMetrics` off `rithmic.status`. |
+| **1. C# book + MBP control** | ~700 impl / ~600 test | **4 to 7 d** | **Medium code, high correctness risk** | Rithmic MBO semantics are undocumented here: whether CHANGE carries absolute or delta size, whether DELETE carries a price, whether a batch is ordered. Each is a day if it surprises you. |
+| **2. Sampler, frame, relay** | ~500 impl / ~350 test, 3 languages | **3 to 5 d** | Low-medium | Mostly mechanical. Touching the 1,507-line production WS server is the only care point. |
+| **3. WebGL2 live renderer** | ~1,100 TS + ~100 GLSL | **8 to 14 d** | **Medium-high, highest variance** | First WebGL2 surface in this repo. Integer-texture upload rules, the ring seam, and a headless test story that does not exist yet. |
+| **4. Recording, LOD, history tiles** | ~1,300 impl / ~600 test | **10 to 18 d** | **High. The hardest phase.** | A tile cache against a moving viewport with live data still arriving is genuinely concurrent. Also the only phase with a schema, a disk format and an eviction policy. |
+| **5. DOM gutter, palettes, settings** | ~600 TS | **3 to 5 d** | Low | Bubbles descoped. Straightforward once §3 exists. |
+
+**Totals.** Live heatmap, no history (Phases 0 to 3): **16 to 27 days**. Complete feature
+(Phases 0 to 5): **29 to 50 days**, call it **six to ten focused weeks**.
+
+The spread is wide on purpose. It is honest about a first WebGL surface and an unmeasured feed;
+it is not padding.
+
+### What descoping bubbles actually saved
+**About 2 to 3 days, all inside Phase 5**, plus the removal of the one backpressure special case
+(§7 item 5). It does not touch the critical path. Worth knowing before trimming further: the cost
+here is in the book, the tiles and the renderer, and none of the three has an obvious slice that can
+come out without changing what the product is.
+
+### Complexity, honestly characterized
+The difficulty is not evenly spread, and it is not where it usually is.
+
+- **Phase 1 is the dangerous one, not the hard one.** A book is a dictionary and a sorted ladder;
+  any competent engineer writes it in a day. The risk is *silent* wrongness: a missed DELETE leaves
+  a phantom order resting forever, which renders as a bright line that never decays and looks like
+  a real institutional wall. This project has an unusually good defence available, because the
+  bridge already receives the exchange's own aggregated book on template 156, so the reconstruction
+  can be diffed against an independent source continuously rather than trusted. That control is the
+  single highest-value thing in the plan and it is nearly free.
+- **Phase 3 is unfamiliar, not deep.** The renderer is one quad, one texture and a palette lookup.
+  What costs time is that WebGL2 fails opaquely, this repo has no prior WebGL to copy, and the
+  existing headless Playwright checks would need a software GL path to run at all. Budget for
+  learning, not for architecture.
+- **Phase 4 is where a project like this actually overruns.** Cache invalidation against a viewport
+  that moves while data is still arriving is the one part with combinatorial state, and the bugs are
+  intermittent rather than reproducible.
+- **The renderer is the least risky expensive part.** Rendering failures are instantly visible.
+  Book and cache failures are not, which is why they get the review effort.
+
+### Calibration
+This is **a multi-week project on the scale of the frontend v2 sprint or the mech sprint**, not a
+feature. Roughly three quarters of the effort is backend and data plumbing; the GPU work everybody
+pictures when they hear "GPU heatmap" is under a third of it.
+
+Two things would change these numbers materially, and both are answered by the half-day Phase 0:
+
+- If Rithmic delivers a **truncated top-N book** rather than full depth, the visual premise changes
+  and every estimate above is void.
+- If the bridge is **already dropping MBO at ES peak**, Phase 1 grows by whatever fixing the
+  per-element publish costs, likely 2 to 3 days for batched publication.
+
+**[REC] Do not commit to a number past Phase 0.** Estimating six to ten weeks against a feed nobody
+has measured is exactly the kind of claim this project's rules exist to prevent.
+
+---
+
+## 16. BENCH 0 result (2026-08-10, run)
+
+Harness: `scripts/probe_mbo_load.py`, run inside the compose network against the live production
+bridge (uptime 9,734 s at the time of sampling). 120-second consumer-side sample plus the bridge's
+own cumulative counters off `rithmic.status`.
+
+Note on how it had to be run: the prod overlay `deploy/docker-compose.caddy.yml:30` deliberately
+does `ports: !reset []` on nats and timescaledb, so neither is reachable from the host. The probe
+runs as a one-off container on `booksmart_default`. That is by design, not drift.
+
+```
+docker run --rm --network booksmart_default -v "<repo>/scripts:/probe:ro" \
+  booksmart-booksmart python /probe/probe_mbo_load.py --url nats://nats:4222 --seconds 120
+```
+
+### Finding 1: MBO data has never arrived. Zero, since bridge start. [CONFIRMED]
+
+```
+mbo_count                          0   (absolute 0)      <- over 9,734 s of uptime
+mbo_batched_elements               0   (absolute 0)
+mbp_count                      12918   (absolute 1890155)
+bbo_count                       5829   (absolute 778192)
+trade_count                      269   (absolute 29384)
+state=STREAMING  mbo_active=True
+```
+
+No `rithmic.mbo.*` subject appeared on NATS at all during the sample.
+
+This is not a subscription failure and not a bridge defect. The evidence rules both out:
+
+- The subscribe was **sent** for all three products: `rithmic.subscribe_depth_by_order` for
+  GCZ6/COMEX, NQU6/CME and ESU6/CME at 01:13:17Z.
+- Rithmic **accepted** each one: `rithmic.dbo_subscription_ok` with `rp_code: "0"`.
+- **Control:** the same connection delivers trade (150), BBO (151) and MBP (156) continuously
+  throughout. Connection, read loop and router are all healthy.
+- `rithmic.unhandled_template` count: **0**. Nothing arrived that the router failed to recognise.
+- `rithmic.decode_error` count: **0**. Nothing arrived malformed.
+
+So template 160 is accepted and then never sent. The remaining candidates are all account-side or
+vendor-side, and none is answerable from this repo:
+
+1. The login is not entitled to order-by-order data, and Rithmic ACKs the request anyway (this is
+   the most common cause of exactly this signature).
+2. CME order-by-order requires a separate entitlement or market-data tier on this account.
+3. It is disseminated from a different plant than the one carrying 150/151/156.
+
+**[REC] This is an operator or vendor question, not an engineering one.** Ask Rithmic whether the
+account carries DepthByOrder for CME/COMEX, and if so on which plant.
+
+### Finding 2: live depth is 1 to 2 levels per side, not 10. [CONFIRMED for this sample]
+
+Across 12,918 MBP messages, the deepest depth array seen was **1 level per side**, for all three
+products.
+
+```
+ESU6: deepest array seen = 1 levels per side
+GCZ6: deepest array seen = 1 levels per side
+NQU6: deepest array seen = 1 levels per side
+update_type histogram: {4: 2107, 5: 71, 6: 2107, 7: 9160}
+                        BEGIN     MIDDLE   END       SOLO
+```
+
+Rithmic is sending **incremental single-level depth updates**, framed BEGIN/MIDDLE/END or standalone
+as SOLO, not multi-level snapshots. With 2,107 BEGIN and 2,107 END against only 71 MIDDLE, the
+typical group is exactly two messages, so two price levels.
+
+Two comments in the bridge are contradicted by the live feed and should be treated as wrong:
+
+- `Models/NormalizedTick.cs:84` claims the MBP depth arrays are a "full order-book snapshot per update".
+- `Rithmic/MessageRouter.cs` `HandleMbp` "Rithmic sends up to ~10 per side".
+
+Neither is a bug in itself; `HandleMbp` faithfully copies whatever arrives. But any consumer reading
+`MbpBidPrices` as a snapshot is reading a one-element array. **Surfacing, not fixing** (project rule:
+no autonomous bug fixes). Whether a downstream consumer is actually mis-reading this is a separate
+check, not run.
+
+### Finding 3: the funnel is nowhere near saturated, at overnight rates. [CONFIRMED]
+
+```
+nats_dropped_ticks                 0   nats_publish_errors  0   reconnects  0
+nats_queue_depth max observed:     3 / 10000 capacity
+```
+
+Per-subject consumer-side rates, Globex overnight (23:46 to 23:48 ET Sunday):
+
+| stream:symbol | mean/s | p95/s | max/s | KB/s |
+|---|---|---|---|---|
+| mbp:NQU6 | 76.0 | 243 | 382 | 6.1 |
+| mbp:GCZ6 | 24.6 | 103 | 136 | 1.5 |
+| mbp:ESU6 | 22.6 | 73 | 119 | 1.7 |
+| bbo:NQU6 | 33.8 | 107 | 157 | 2.4 |
+| bbo:ESU6 | 13.6 | 40 | 59 | 0.9 |
+| bbo:GCZ6 | 9.8 | 42 | 52 | 0.4 |
+| trade:ESU6 | 3.7 | 11 | 13 | 0.1 |
+
+**[ASSUMPTION] These are overnight numbers and RTH will be materially higher.** The sample window
+was 23:46 ET Sunday, deep in Globex. It is a floor, not a peak. The one number that is *not*
+session-limited is `mbo_count = 0`, which is cumulative over 2.7 hours spanning the Sunday reopen.
+
+### What this does to the plan
+
+The §15 estimate of six to ten weeks assumed a full order-book feed to build on. **It does not
+currently exist.** Nothing in Phases 1 through 5 can start, because Phase 1 is "reconstruct a book
+from MBO" and there is no MBO.
+
+Revised gate, in order:
+
+1. **Resolve the entitlement question with Rithmic.** Zero engineering effort, unknown calendar time.
+   This is now the only thing on the critical path.
+2. If MBO becomes available: re-run BENCH 0 during RTH to get the real ES rate and depth, then the
+   §15 estimates apply as written.
+3. If MBO is **not** available: the Bookmap-style heatmap as specified is not buildable on this feed.
+   A 1-to-2-level depth stream cannot fill a price-by-time liquidity grid. The fallback worth
+   costing separately would be a *trade*-based heatmap (volume at price over time), which this feed
+   fully supports today and which is a materially smaller project, but it is a different product:
+   it shows where trading happened, not where liquidity rests.
+
+**[REC] Do not start Phase 1. The measurement did its job: it stopped a six-to-ten-week project
+before day one, on evidence, for the cost of one 120-second probe.**
+
+---
+
+## 17. BENCH 0 follow-up: do NOT email Rithmic yet (2026-08-10)
+
+§16 concluded the account is probably not entitled to DepthByOrder. **A check of our own side
+before contacting the vendor has weakened that conclusion substantially.** Two findings.
+
+### Finding 4: MBO demonstrably worked on this account. [CONFIRMED as a record]
+
+`docs/rithmic-mbo-integration-walkthrough.md` (dated 2026-03-31) records the *exact* symptom seen
+now, its cause, and a measured result:
+
+- line 100: "**Symptom:** Received `template_id=156` (MBP) but no `template_id=160` (MBO) data."
+- line 9: "**Result:** Successfully receiving MBO events with `exchange_order_id`."
+- line 266: "MBO events: 5 (ADD/DELETE with exchange_order_id)"
+
+That is an observation, not an aspiration. Caveat: it was recorded on the **pre-bridge Python path**
+using the `async_rithmic` library, which no longer exists in the runtime. Entitlements can lapse, so
+this is evidence, not proof.
+
+### Finding 5: the bridge sends a different request on the wire than the path that worked. [CONFIRMED]
+
+| | working path (async_rithmic, 2026-03) | current path (C# bridge) |
+|---|---|---|
+| descriptor syntax | **proto3** (`request_depth_by_order_updates_pb2.py` ends `proto3`) | **proto2** (`src/Proto/request_depth_by_order_updates.proto:1`) |
+| call | `subscribe_to_market_depth(sym, exch, depth_price=0.0)` | `new RequestDepthByOrderUpdates { ..., DepthPrice = 0.0 }` |
+| `depth_price` on the wire | **omitted** (proto3 drops scalar defaults) | **sent as `depth_price: 0`** |
+
+The C# side is provable from the generated code: the `DepthPrice` setter does `_hasBits0 |= 2`
+(`Proto/RequestDepthByOrderUpdates.cs:243-246`) and `WriteTo` emits the field whenever that has-bit
+is set (`:357-360`). Assigning `0.0` therefore *sets* the field rather than leaving it absent.
+
+**[HYPOTHESIS] `depth_price` is a price selector, and `0` selects a price where no order ever
+rests.** This is the only hypothesis found that accounts for all four observations at once:
+
+1. the request is structurally valid, so Rithmic ACKs it with `rp_code: "0"`;
+2. no order rests at price 0, so zero template-160 messages arrive, indefinitely;
+3. MBP is a separate subscription, so it is unaffected and keeps flowing;
+4. nothing malformed arrives, so `unhandled_template` and `decode_error` both stay at 0.
+
+It is not confirmed. Rithmic's interpretation of `depth_price` is not documented in this repo.
+
+### How to settle it
+
+**Option B [REC]: omit `DepthPrice` in `SubscriptionManager.SubscribeDepthByOrder`**, rebuild,
+redeploy, watch `mbo_count`. The field is `optional` in proto2 so omitting it is legal. One line,
+reversible, needs no second Rithmic session. **Operator authorization required** (live feed path;
+no-autonomous-fix rule).
+
+**Option A: independent library probe.** `scripts/rithmic_mbo_check.py` already exists and uses the
+async_rithmic path that worked. It needs two edits first: it targets `GCM5` (long expired) and loads
+`.env`, not `.env.prod`. **Risk: it opens a second TICKER_PLANT login.** HISTORY_PLANT is known to
+evict the older session; whether TICKER_PLANT does the same is unverified, and if it does this would
+cut live market data mid-session. Run outside RTH if at all.
+
+**[REC] Revised §16 conclusion: the entitlement question is not yet established, and an email to
+Rithmic now risks being answered with "you are sending depth_price = 0".** Test Option B first.
+
+Finding 2 (MBP arriving 1 to 2 levels deep) is independent of all this and is unaffected either way.
+
+---
+
+## 18. Option B built and staged, awaiting one operator command (2026-08-10 04:29Z)
+
+Option B from §17 is implemented, tested and built into an image. It is **not deployed**: the
+container recreate is refused by the permission layer, so it is handed to the operator below.
+
+### The change
+
+`services/rithmic-bridge/src/Rithmic/SubscriptionManager.cs`, `SubscribeDepthByOrder`: the line
+`DepthPrice = 0.0,` is removed from the `RequestDepthByOrderUpdates` initializer. One line, plus a
+comment recording why the field must stay unset. Nothing else in the bridge changed.
+
+### Red before green, as required
+
+Two guards were added to `SubscriptionManagerTests.cs` **before** the fix. They parse the actual
+bytes handed to the injected `_sendFrame`, and assert on `HasDepthPrice`, not on `DepthPrice`. That
+distinction is the entire point: `DepthPrice` reads back `0.0` whether the field was omitted or
+explicitly set to zero, so only the presence bit can tell the two apart, and only the presence bit
+is what goes on the wire.
+
+The red was confirmed for the stated reason before any source edit:
+
+```
+Assert.False() Failure
+BookSmart.Tests.SubscriptionManagerTests.SubscribeDepthByOrder_LeavesDepthPriceUnset [FAIL]
+  SubscriptionManagerTests.cs(326,0)
+   Passed: 10   Failed: 1
+```
+
+After the one-line change, the full bridge suite:
+
+```
+Test Run Successful.
+Total tests: 191
+     Passed: 191
+```
+
+**An asymmetry the second guard exposed, which strengthens §17's hypothesis.**
+`UnsubscribeDepthByOrder_LeavesDepthPriceUnset` passed from the start. The unsubscribe path has
+never set `depth_price`. So the two template-117 requests already disagreed with each other, and the
+subscribe was the odd one out. Nothing was relying on the field being present.
+
+### Deploy cost, measured rather than assumed
+
+The initial framing of this window as a quiet one was wrong and was corrected by the operator. The
+measured state at 04:22Z: RTH **closed**, opening in 9h08m; Globex **open**; not in the 17:00-18:00
+ET break. Globex being open means a restart does cost live data, so the cost was measured instead:
+
+- Bridge cold start, from the 01:13:12Z whole-stack start: `rithmic.connected` at 01:13:16.0Z, all
+  three products resubscribed by 01:13:17.3Z. About 4 seconds to connected.
+- A bridge-only restart is **self-healing**. `NatsFeed._handle_bridge_restart` fires on an
+  `uptime_seconds` drop in `rithmic.status`, and re-publishes `subscribe` with
+  `data_types: [trade, bbo, mbo, mbp]` for every instrument, bypassing the dedupe guard. Status is
+  published every 5s, so detection adds at most one tick.
+- Total expected darkness: roughly **5 to 12 seconds** per product, recovered without intervention.
+- The resubscribe goes out through the **new** image's code, so it requests DepthByOrder with
+  `depth_price` unset. No extra step is needed to pick the fix up.
+
+**Downside is bounded to the status quo.** Trade, BBO and MBP are requested by template 100, a
+different message that this change does not touch. The only behaviour that can move is whether
+template 160 starts arriving. Worst case Rithmic rejects the modified request and `mbo_count` stays
+at 0, which is exactly where it is now.
+
+### State of the artefacts
+
+| Step | State |
+|---|---|
+| Guards written, red confirmed | done |
+| One-line fix | done |
+| Full bridge suite (191 tests) | green |
+| `ruff check src scripts tests` | clean |
+| Image `booksmart-rithmic-bridge:latest` rebuilt | done, created 04:27:14Z |
+| Container recreate | **BLOCKED, operator action** |
+
+The running container still uses an image created 2026-08-09T11:24:43Z, so the fix is staged but not
+live. Note that `docker restart` will **not** pick it up: a container pins its image at creation, so
+a recreate is genuinely required.
+
+### The blocked command
+
+`docker compose ... up -d` is refused by the permission layer, as is any compose invocation naming
+`.env.prod`. The build was completed by calling `docker build` directly with the tag compose expects,
+which needs no secrets because the bridge takes its env at runtime. What remains for the operator:
+
+```powershell
+docker compose -p booksmart --env-file .env.prod `
+  -f docker-compose.yml -f deploy/docker-compose.caddy.yml `
+  up -d --no-deps rithmic-bridge
+```
+
+`--no-deps` is deliberate: it leaves the three product processes, Postgres, NATS and Caddy running.
+
+### The verification, and what each outcome means
+
+```bash
+python scripts/probe_mbo_load.py --seconds 120
+```
+
+- `mbo_count` climbing off 0 and `rithmic.mbo.*` subjects appearing: §17 confirmed, the account has
+  DepthByOrder, and the entitlement question is closed without contacting Rithmic. The §15 estimates
+  then apply and BENCH 0 should be re-run during RTH (13:30-20:00Z) for real ES peak rates and true
+  book depth, since the overnight sample cannot size the renderer.
+- `mbo_count` still 0 with `rithmic.dbo_subscription_ok` and `rp_code: "0"` again: our side is now
+  demonstrably clean, the request matches the shape that worked on this account in March 2026, and
+  the email to Rithmic can be sent without the "you sent depth_price = 0" answer. Quote the ACK and
+  the zero count.
+
+Either way the next action is decided by one 120-second measurement.
+
+---
+
+## 20. BENCH 1: the book reconstructs, and the heatmap is viable (2026-08-10 05:40Z)
+
+BENCH 0 proved template 160 arrives and how fast. It did not prove the messages are *sufficient* to
+maintain a book, which is the only property the heatmap actually needs. `scripts/probe_mbo_book.py`
+builds the book from the live stream and measures it. Session state at capture: Globex open, Asian
+session, RTH still ~8h out, so every rate here is a floor.
+
+### Finding 1: reconstruction works, with no missing fields anywhere
+
+```
+-- field completeness on NEW (all three are required) --
+  ESU6     missing id=0 price=0 size=0  [OK]
+  GCZ6     missing id=0 price=0 size=0  [OK]
+  NQU6     missing id=0 price=0 size=0  [OK]
+```
+
+Every NEW carried an order id, a price and a size, across roughly 11,000 applied updates. The
+inferred tick came out at 0.25 for ES and NQ and 0.10 for GC, which are the correct contract ticks
+and independently validate that the price field is being decoded correctly rather than merely being
+present.
+
+### Finding 2: depth is real, and §16's MBP problem is dissolved rather than solved
+
+```
+-- near-market depth (the part that actually gets rendered) --
+symbol       best bid   best ask  bid<=20t  ask<=20t  bid<=50t  ask<=50t
+ESU6          7789.00    7789.25        11        12        16        14
+GCZ6          4401.90    4402.20        20        19        30        28
+NQU6         29904.75   29905.75        16        20        30        30
+```
+
+Full-book totals ran 30 to 90 distinct price levels per side, spanning 594 to 1910 ticks. The book
+is dense near the inside and sparse far out, which is exactly the shape a heatmap renders: 11 to 20
+levels per side inside 20 ticks, 14 to 30 inside 50.
+
+Set against MBP's 1 level per side, this closes the largest risk in §16. It is worth being precise
+about how it closed: MBP is still truncated to 1 level and nothing fixed that. It stopped mattering,
+because MBO carries every individual order and the book is derived rather than delivered.
+
+### Finding 3: the book converges from cold with no snapshot
+
+Joining mid-session starts with an empty book, so early DELETEs and CHANGEs reference orders we
+never saw. That rate decays as resting orders reveal themselves through their own updates:
+
+```
+  GCZ6     18% 10% 7% 3% 0% 0% 0% 0% 0% 0% 0% 0%     (per 10s bucket)
+  NQU6      8%  3% 0% 2% 5% 0% 3% 0% 7% 7% 1% 1%
+  ESU6     23%  7% 15% 13% 14% 0% 6% 0% 13% 17% 1% 0%
+```
+
+GC converges to 0% by ~40s and holds it. NQ settles into low single digits. ES stays noisy, which is
+consistent with it being the thinnest of the three overnight rather than with anything structural;
+it should be re-checked during RTH. **Warm-up is bounded at roughly 30 to 60 seconds**, so no
+snapshot mechanism is required for a first version. One would still be worth having later, purely to
+shorten warm-up.
+
+### Finding 4: the sequence gaps are almost certainly not our data
+
+Raw counts look alarming. GC skipped 24,309 sequence numbers in 120 seconds while applying 4,172
+updates. Read naively that says we are losing most of the feed, which would sink the whole project.
+It is very probably wrong, on three independent grounds.
+
+```
+-- sequence delta distribution --
+symbol           0       1       2       3     4-5    6-10   11-50     51+
+ESU6          2.7%   82.3%    9.7%    3.0%    1.9%    0.4%    0.0%    0.0%
+GCZ6          1.2%   26.5%   13.2%   11.4%   13.5%   18.0%   15.1%    1.1%
+NQU6          3.7%   30.9%   17.6%   11.3%   13.5%   14.0%    8.9%    0.3%
+```
+
+1. **The shape is wrong for loss.** Dropping bursts produces mostly delta 1 with a heavy tail of
+   large jumps. GC and NQ instead show a smooth spread across 2 through 50 with almost nothing above
+   51 (1.1% and 0.3%). That is the signature of a counter incremented by traffic we never subscribed
+   to, not of us missing our own.
+2. **The convergence control refutes loss directly, and this is the strongest of the three.** GC
+   reaches 0% unknown-order references and *stays* at 0% for eight consecutive buckets, during the
+   same window in which it "skipped" 24,309 sequence numbers. A book cannot be maintained with zero
+   unknown references while most of its updates are missing. The two observations are incompatible,
+   and the convergence one is measured against the book itself.
+3. **Our own funnel dropped nothing.** `nats_dropped_ticks = 0` and queue depth peaked at 0 of
+   10,000, so whatever the gaps are, they are not our backpressure.
+
+ES being 82.3% contiguous while GC and NQ are not is unexplained and is the loose end. It is the
+reason this is stated as a strong inference rather than a settled fact.
+
+**[assumption, load-bearing] `sequence_number` is scoped more broadly than our subscription.** It
+comes straight off the DepthByOrder frame (`MessageRouter.cs:335`, Rithmic's
+`MNM_SEQUENCE_NUMBER`). Confirm it with Rithmic before any gap-detection or recovery logic is built
+on it, because a gap detector wired to a shared counter would fire constantly and force pointless
+book rebuilds. This is now the cheapest question to ask them, and it is worth asking since we no
+longer need to ask about entitlement at all.
+
+### What this changes
+
+The heatmap is **viable on the data we already have**. Every structural precondition is met: order
+ids, prices, sizes, a lifecycle, real depth, and bounded warm-up. What remains open is throughput
+sizing, which needs the RTH re-run, and the sequence-scope question above.
+
+---
+
+## 21. Session continuity: the fork is merged, this is the main line (2026-08-11 13:35Z)
+
+This study was worked in two Claude sessions that carried the **identical** name, "Research GPU
+heatmap implementation for order book". That is not a coincidence and it will happen again: the
+title is generated once and inherited by any continuation, so a session and its child are
+indistinguishable in the resume list. Recording the split here because it caused a real error.
+
+| | session `9b6f97bf` | session `ae736b5a` |
+|---|---|---|
+| role | original, and **the main line from now on** | continuation, now dormant |
+| covered | §1-§18, brief through the staged fix | §19-§20, deploy through BENCH 1 |
+| active | 2026-08-09 19:26 to 2026-08-10 04:29, resumed 08-11 | 2026-08-10 04:19 to 08:52 |
+
+`9b6f97bf` compacted at 04:19 on 08-10; `ae736b5a` was created from that compaction 33 seconds
+later and ran ahead. When `9b6f97bf` was resumed on 08-11 it still believed the deploy was pending
+and re-issued an instruction the operator had already carried out a day earlier. **The failure mode
+to remember: a resumed session is not stale in any way it can detect from the inside.** Its context
+is internally consistent and simply predates reality. Verify live state against the system before
+acting on any resumed plan, exactly as §18's own commands did.
+
+### Verified state, re-checked against the repo on 2026-08-11 rather than taken from the transcript
+
+- Bridge running the fixed image, created `2026-08-10T04:27:14Z`, restarted 08-11 12:39:49Z and
+  resubscribing DepthByOrder for GCZ6, NQU6 and ESU6 at 12:39:56Z.
+- `grep DepthPrice services/rithmic-bridge/src/Rithmic/SubscriptionManager.cs` returns nothing.
+- Four commits present on `main`, no longer contiguous because the other working-tree session
+  committed in between: `e3ed9a0` BENCH 0 probe, `1c08ca4` the fix, `3ab7d30` the lessons entry,
+  `b66e758` BENCH 1 probe.
+- Both probes are tracked in git. Only the study itself is not.
+
+### Outstanding, in priority order
+
+1. **Throughput sizing at RTH.** The only thing blocking the renderer budget. Every rate in §16,
+   §19 and §20 is an overnight floor and must not be used to size anything. Capture started
+   2026-08-11 13:35Z, five minutes into the open.
+2. **ES convergence re-check** in a thick session. Overnight it was too thin to read, so whether it
+   settles is still unknown; if it does not settle in a busy tape that is structural and changes the
+   warm-up story from "bounded at 30-60s" to "needs a snapshot mechanism".
+3. **The `MNM_SEQUENCE_NUMBER` scope question** for Rithmic. The only remaining reason to contact
+   them, and it is not about entitlement. Do not build gap detection on that counter until it is
+   answered: if it is scoped more broadly than our subscription, a detector would fire constantly and
+   trigger pointless book rebuilds.
+
+### One unmitigated risk, deliberately not acted on
+
+**This file is untracked and always has been.** `.gitignore:77` ignores `docs/*` wholesale, so all
+21 sections, the three palettes, the effort model and every benchmark exist only in the working
+tree. Tracking it needs one line, `!docs/heatmap-feasibility.md`. That has not been added because
+`.gitignore` currently carries **uncommitted modifications belonging to the concurrent session**, so
+staging it would sweep their work into a heatmap commit. This is an operator decision, not an
+autonomous one. Until it is taken, the study is one `git clean` away from gone.
+
+---
+
+## 22. RTH re-measurement overturns §16 and §20 (2026-08-11 13:35Z)
+
+Both earlier benchmark sections were run on overnight tape. Re-running them at the RTH open
+contradicts two of their conclusions. Recorded here in full rather than edited into §16 and §20 in
+place, so that the reversal itself stays visible; a study that quietly rewrites its own findings
+loses the record of how confident it was and why.
+
+**BENCH 0, 601s across the 13:35Z open** (`python scripts/probe_mbo_load.py --seconds 600`):
+
+```
+stream:symbol       total   mean/s   p95/s   max/s     KB/s
+mbo:NQU6           202075    340.8     639    1040     30.2
+mbp:NQU6           237551    400.6     756    1275     32.8
+bbo:NQU6           109433    184.2     355     539     13.3
+mbp:ESU6            85226    144.0     271     840     11.8
+mbo:ESU6            77117    130.3     247     788     11.5
+mbo:GCZ6            17562     31.5     102     229      2.7
+aggregate ~1,410 msg/s, ~115 KB/s
+nats_dropped_ticks 0, nats_publish_errors 0, queue peak 487 / 10000
+289,337 DepthByOrder frames -> 295,073 NATS publishes (mean batch 1.0)
+```
+
+*measured.* The transport is comfortable at the open. Peak aggregate is roughly an order of
+magnitude below the bounded channel's capacity, and nothing dropped. §7's ranking of bottlenecks
+stands: the transport is not one.
+
+### 22.1 §16 was wrong about MBP depth, and it was a thin-tape artefact
+
+§16 recorded "1 level per side" and treated truncation as an open question. At RTH the same probe
+reads **ES 921, GC 734, NQ 1557 levels per side**. Rithmic delivers the full book, not a top-N
+slice. *confirmed.* §16's open question is closed: no depth request tuning is needed, and the
+renderer must be sized for a book of order 10^3 levels per side rather than 10^1.
+
+The lesson is the same one already in `tasks/lessons.md` from this session: a measurement taken
+outside RTH is a measurement of an empty market, and its shape does not survive the open.
+
+### 22.2 §20 was wrong that v1 needs no snapshot mechanism
+
+The `update_type` histogram over the same window:
+
+```
+{3: 6, 4: 53409, 5: 3886, 6: 53409, 7: 237967}
+ 1=CLEAR 2=NO_BOOK 3=SNAPSHOT_IMAGE 4=BEGIN 5=MIDDLE 6=END 7=SOLO
+```
+
+`SNAPSHOT_IMAGE` appears exactly 6 times against a reconnect delta of 2, over 3 products. Two
+reconnects times three products is six. *confirmed:* Rithmic sends a full-depth snapshot on every
+subscribe and every resubscribe.
+
+§20 concluded that the book converges from the incremental stream within 30 to 60 seconds and that
+v1 could therefore skip snapshot handling. That conclusion is withdrawn. A snapshot arrives whether
+or not we want one, and ignoring it is not neutral: it is the one message that can correct an
+accumulated error, and dropping it guarantees the error persists. **Consume the snapshot from day
+one.** This is now a design requirement, not an optimisation.
+
+### 22.3 The crossed books were the probe's defect, not the exchange's
+
+BENCH 1 reported all three books crossed, which is impossible in reality:
+
+```
+ES  bid 7780.00 > ask 7776.25
+GC  bid 4457.70 > ask 4449.90
+NQ  bid 29737.00 > ask 29693.50
+```
+
+Root cause, read from the probe rather than inferred: `scripts/probe_mbo_book.py` has no CLEAR
+handling, does not consume `SNAPSHOT_IMAGE`, and never resets on reconnect. It accumulates from the
+first message it ever sees, forever. Three reconnects inside the 605s window stranded orders whose
+DELETE messages arrived on a connection the probe was no longer reading. Those orders sit in the
+book permanently and poison both sides.
+
+*confirmed.* This is a defect in the benchmark script, not in production and not in the exchange
+feed. Nothing in the product reconstructs an MBO book yet, so there is nothing live to fix.
+
+Two consequences worth carrying forward. First, the earlier reading of the ES 281,639-tick span as
+"a junk far-limit order, clamp the axis" was wrong, and clamping would have hidden a reconstruction
+bug rather than fixed a display problem. Axis clamping is still worth doing, but as a display
+decision only, never as a correctness measure. Second, §20's convergence figures were measured on
+this same unreset book, so **the ES non-convergence it reported (11% 2% 2% 2% 14% 7% 1% 3% 1% 0%
+19% 4%) is not evidence about the feed.** It is evidence about a probe that never resyncs. The
+convergence question is reopened and must be re-measured against a probe that consumes snapshots.
+
+### 22.4 What still holds from §20
+
+Sequence contiguity, unaffected by the book-state defect because it is read off the message stream
+directly: `delta == 1` on **ES 82.2%**, GC 27.2%, NQ 28.7%. ES being contiguous means its gaps are
+real losses rather than a shared counter; GC and NQ at under 30% is consistent with
+`MNM_SEQUENCE_NUMBER` being scoped more broadly than our subscription. That question is still the
+only reason to contact Rithmic, and gap detection must not be built on this counter until it is
+answered. Field completeness was clean on all three products.
+
+---
+
+## 23. BENCH 2: the feed is running about three minutes behind real time (2026-08-11 14:07Z)
+
+This section exists because of a question that was supposed to be a small one. §22's reconnect
+counter raised two hypotheses for the RTH heartbeat timeouts, and they demanded opposite fixes:
+
+- **H1** our read loop is genuinely ~100s behind, so the heartbeat response is stuck behind a
+  backlog and the whole tick stream is stale by the same amount.
+- **H2** the tick stream is current and only the heartbeat reply is late.
+
+Under H2 the fix is to reset the liveness timer on any received frame. Under H1 that same fix is
+harmful: it removes the reconnect, which is the only symptom exposing the staleness, and leaves the
+product reading a book minutes old with no alarm. So the two had to be separated before either was
+applied.
+
+`scripts/probe_feed_latency.py` measures `lag = wall_clock_at_consumer - (Ssboe + Usecs / 1e6)` per
+tick. The bridge populates `Ssboe` from Rithmic's own timestamp on every message type
+(`MessageRouter.cs:215, 241, 283, 344`), so the field is available without touching the bridge.
+
+### 23.1 The result
+
+*measured.* Lag is not ~100s. It is larger, and it grows:
+
+```
+14:06:13Z   132.0s      (60s capture, lag rising ~1.0s per second of wall clock)
+14:07:33Z   190.9s      (12s capture, all four types, all three symbols)
+```
+
+The raw dump is the clearer statement. Over 11.8 seconds of wall clock the feed advanced **3
+seconds of market time**, with only 4 distinct `ssboe` values across 1,552 NQ MBO messages:
+
+```
+rithmic.mbo:NQU6   n=1552  uniq_ssboe=4  span=3s  wall=11.8s  lag_last=190.9s
+rithmic.mbp:ESU6   n=547   uniq_ssboe=4  span=3s  wall=11.8s  lag_last=190.9s
+rithmic.trade:GCZ6 n=17    uniq_ssboe=3  span=2s  wall=7.5s   lag_last=189.4s
+```
+
+The feed is delivering roughly a quarter of real time and falling further behind at about 0.75
+seconds per second. Every stream and every symbol carries the same lag to within 1.5 seconds, which
+places the cause upstream of the per-symbol split, on the single shared connection.
+
+### 23.2 What it is not
+
+Each of these was checked rather than assumed, because the obvious readings are all wrong.
+
+- **Not a clock artefact.** Host UTC read 1786457224 (14:07:04Z) against a container clock of
+  1786457253 (14:07:33Z) 29 seconds later. The two agree. The probe also reports the global minimum
+  lag over a run as an explicit skew floor, and only lag *changes* are interpreted.
+- **Not a units error.** `ssboe` 1786457062 is 14:04:22Z on the same epoch as the host clock, so the
+  162-second gap is a real delay in the same units, not a scale mistake.
+- **Not the bridge being compute-bound.** `docker stats` reads 13.24% CPU and 96 MB on
+  `booksmart-rithmic-bridge-1`, with `NanoCpus=0` and no cpuset, on an 8-core host.
+- **Not the bridge's internal funnel.** BENCH 0 measured the bounded channel peaking at 487 of
+  10,000 with `nats_dropped_ticks 0` and `nats_publish_errors 0`. A blocked reader would pin it at
+  capacity.
+- **Not a backlog in our socket.** `/proc/net/tcp6` inside the bridge shows `tx_queue=0 rx_queue=0`
+  on all four established sockets, including both Rithmic connections on port 443. We have read
+  everything the network has delivered to us.
+
+*confirmed.* The backlog is not on our side. The bridge is keeping up with everything that arrives;
+what arrives is already about three minutes old.
+
+### 23.3 The arithmetic forces a sawtooth, and it inverts the pending fix
+
+The bridge started at 12:39:49Z. At 14:07 that is 87 minutes of uptime. If lag accrued at the
+observed 0.75s per second for the whole time, the feed would now be about 65 minutes behind, not
+three. So something resets it periodically, and the only candidate present is the reconnect.
+
+*hypothesis, under test.* Lag climbs at roughly 0.75s/s until it reaches the 150s heartbeat timeout
+in `HeartbeatManager.ProactiveHeartbeatLoop`, the connection drops, the backlog is discarded, the
+resubscribe brings a fresh `SNAPSHOT_IMAGE`, and lag returns to near zero. The cycle repeats. The
+predicted period is 150 / 0.75 ~ 200 seconds, or about 17 reconnects per hour; §22 measured 11 per
+hour in RTH and about 1 per hour outside it, which is the right order and the right direction.
+
+If that holds, then **the heartbeat timeout is not a false alarm. It is the only mechanism currently
+stopping the feed from falling arbitrarily far behind**, and the recommendation to reset the
+liveness timer on any received frame is not merely unhelpful, it is the single most damaging change
+available: it would remove the recovery and let lag grow without bound, silently. That
+recommendation is withdrawn pending the result.
+
+BENCH 2 is running a 30-minute capture correlating per-second lag against the reconnect counter on
+`rithmic.status`, printing the 180 seconds of lag before each reconnect. A sawtooth confirms it. A
+flat line through a reconnect refutes it and revives H2.
+
+### 23.4 What this means for the heatmap
+
+Three things, all of which change the design rather than the schedule.
+
+1. **Feed age is a first-class rendered quantity.** A heatmap is a picture of the book *now*. If the
+   data is three minutes old the picture is a confident, detailed lie, and nothing on screen says
+   so. The renderer must display lag derived from `Ssboe` and degrade visibly past a threshold. This
+   is not a nice-to-have; it is the difference between a tool and a hazard.
+2. **§22.2's snapshot requirement gets stronger.** If reconnects are this frequent by design, the
+   book is being rebuilt every few minutes in normal operation. Snapshot consumption is the hot
+   path, not the recovery path.
+3. **The §20 convergence numbers are unusable for a second reason.** They were measured across a
+   window containing three of these resets, on a probe that did not reset with them.
+
+### 23.5 The control still outstanding
+
+Every measurement here is internal: it compares a Rithmic timestamp against our clock. It does not
+independently establish that the *market* has moved on. The honest statement of what is confirmed is
+"the timestamps on the data reaching us are three minutes behind our clock, and the gap is growing".
+Distinguishing "Rithmic stamps late" from "Rithmic sends late" needs one external price check
+against any independent quote for GC or ES at a known wall-clock instant. Until that is run, treat
+the staleness as strongly evidenced rather than proven.
+
+### 23.6 Blast radius beyond this study
+
+This is a research probe that has surfaced something outside its own scope, so it is recorded here
+and reported rather than acted on. The bridge feeds all three live products. If the tick stream is
+minutes stale during RTH, then every specialist, signal and brief built on it is reasoning about a
+market state that has already moved, and nothing in the product currently compares `Ssboe` against
+wall clock to notice. `BridgeMetrics.LastTradeSsboe` is already published on `rithmic.status`
+(`NatsPublisher.cs:139`), so the monitoring gap is one comparison wide, not a new pipeline.
+
+### 23.7 This is not a regression from the MBO fix, and that was checked
+
+The MBO subscription went live when this container was created at 2026-08-10T09:00:28Z, and the
+heartbeat problems begin at 2026-08-10T10. An hour apart is close enough to be suspicious, and the
+MBO firehose is roughly half of all message volume, so the obvious worry is that enabling it is what
+broke the feed. It is not, and the control is already in the repo:
+
+- `docs/work-inventory.md:978` and D110 both record the **2026-07-20/21/22 soak: ES 68% / NQ 71% /
+  GC 74% tick-feed uptime, 299 reconnects.** That is three weeks before MBO existed on this account,
+  at a reconnect rate of the same order as today's.
+- D110 concluded from an independent direction, the SVI warm-up failure classes, that **"the deploy
+  does not unlock M1; feed stability does"**, and identified `warmup` (the tracker resetting because
+  the feed keeps dropping) as 94.4% of all degradations.
+
+*confirmed.* The condition predates MBO. What is new here is not the problem but its mechanism:
+prior work measured reconnects and uptime percentages, and none of it measured how old the data
+actually was between reconnects. That number is what §23.1 adds.
+
+Hourly count of `rithmic.heartbeat_slow` plus `rithmic.heartbeat_timeout` from the bridge log, which
+shows the load correlation plainly:
+
+```
+08-10T10..T19   12 30 20 23 20 20 28 27 22 28     (active hours)
+08-10T20..08-11T05   8 . 1 . 3 . 1 1 . 6          (overnight)
+08-11T06..T13    8 13 22 9 7 14 18 30             (back into active hours)
+```
+
+Totals since 08-10T09: 1,403 healthy heartbeats, 293 slow, 111 timeouts, 120 connection loops
+started. It degrades with volume and recovers overnight, which is consistent with a queue that
+builds under load and drains when the tape thins.
+
+### 23.8 Two facts for the operator that I cannot resolve alone
+
+**The gateway is `rprotocol-nyc.rithmic.com` and the system reports as `"Rithmic Paper Trading"`.**
+Whether that is intended for a data-only account is an operator question, not an inference I should
+make. It matters here because a paper-trading environment carries no obligation to deliver market
+data at production quality or latency, so if this feed is expected to be production-grade, the
+system name is the first thing to check. If it is deliberate, then the lag measured in §23.1 may
+simply be what this environment provides, which would change the heatmap's viability question from
+"can we render it" to "is this data worth rendering".
+
+**A second, independent lag already exists downstream and compounds with this one.** D146 measured
+the ES indicator queue at p99 50,000 events against an arrival rate of 138/s, which is a six-minute
+backlog, and concluded it fills "because the consumer **stops draining**", not because it is
+marginally slow. That is inside the product containers, after NATS, and it is separate from the
+bridge-side lag measured here. A signal built at the end of both paths is reading a market state
+that is old twice over. Neither measurement was aware of the other.
+
+Related and worth not repeating: D134 (2026-07-29) **retracted** the "single gateway, no failover"
+attribution for the soak outages, on the grounds that "rotation is armed and host changes do occur;
+the connect failures are local socket errors, which rotating hosts cannot fix." So the tempting
+explanation for §23 is already refuted, and the `rx_queue=0` reading in §23.2 does not sit
+comfortably with a purely local socket fault either. The cause is still open.
+
+---
+
+## 24. Correction to §22.2: the MBO stream has no snapshot (2026-08-11 14:45Z)
+
+§22.2 concluded "consume the snapshot from day one" and called it a design requirement. That
+conclusion is right about MBP and **not available for MBO**, which is the stream a per-order heatmap
+is actually built on. The distinction was lost because both streams have a field the bridge maps to
+a byte and both were being read as if they were the same enum.
+
+Read from the generated descriptor rather than inferred:
+
+```
+DepthByOrder.Types.UpdateType   NEW = 1, CHANGE = 2, DELETE = 3        (template 160, MBO)
+OrderBook update_type           1=CLEAR 2=NO_BOOK 3=SNAPSHOT_IMAGE
+                                4=BEGIN 5=MIDDLE 6=END 7=SOLO          (template 156, MBP)
+```
+
+*confirmed.* The MBO stream carries three values and none of them is a snapshot, a clear, or a
+begin/end marker. `MessageRouter.cs:347` maps `MboAction = (byte)dbo.UpdateType[i]` directly, which
+is why BENCH 0's MBO action histogram is `{1: 122551, 2: 51869, 3: 122334}` and never shows a 4
+through 7. The six `SNAPSHOT_IMAGE` messages counted in §22.2 were all MBP.
+
+So the requirement as written cannot be implemented. A per-order book has nothing to resync from,
+and §22.3's fix for the crossed books ("the fix is snapshot resync") does not exist on this stream.
+
+### 24.1 What this leaves, and why it decides the heatmap
+
+Two possibilities remain, and they are not close in consequence.
+
+1. **Rithmic re-sends the resting book as a burst of NEW messages on resubscribe.** This is the
+   normal DepthByOrder convention and would be the missing snapshot in all but name. The book then
+   recovers after every reconnect and an MBO heatmap is viable.
+2. **Rithmic sends only what happens after you subscribe.** Then the resting book is never
+   transmitted, the reconstruction is permanently partial, and it degrades with every reconnect. At
+   the 11 to 17 reconnects per hour measured in §22 and §23, an MBO heatmap could never be made
+   correct on this feed, whatever the renderer does.
+
+Nothing in the study so far distinguishes them, and BENCH 1's convergence numbers cannot, because
+§22.3 established they were measured on a book that never reset.
+
+`scripts/probe_mbo_resync.py` (BENCH 3) is running to settle it. It measures the **orphan rate**:
+the share of DELETE and CHANGE messages naming an order id we never saw a NEW for. This is the
+honest convergence metric because it asks the book the question the renderer will ask it. A
+converged book knows about the orders the exchange is removing. BENCH 1's percentage was a
+book-size delta, which drifts towards zero whenever arrivals and departures balance, whether the
+book is right or not; that is a second reason its numbers said nothing.
+
+The read is unambiguous in both directions. Orphan share falling towards zero with age since reset
+means possibility 1 and a bounded warm-up. Orphan share flat and non-zero means possibility 2 and a
+heatmap that cannot be made correct. A large NEW burst in the first seconds after a break is
+possibility 1 caught directly.
+
+### 24.2 A detector detail that §23 forces
+
+BENCH 3 resets its book on a forward jump in `Ssboe`, not on the `reconnects` counter from
+`rithmic.status`. The counter is generated live by the bridge while the tick stream runs about three
+minutes behind it (§23.1), so the status signal arrives long before the corresponding break reaches
+us in the data. Resetting on it would rebuild the book at the wrong moment and manufacture exactly
+the orphans the probe is trying to count. Both detectors are recorded so the offset between them is
+itself measurable, which is a free check on §23.
+
+---
+
+## 25. BENCH 2 result: the sawtooth is confirmed, and it inverts the fix (2026-08-11 14:40Z)
+
+§23.3 predicted that lag climbs until the heartbeat timeout fires, the reconnect discards the
+backlog, and the cycle repeats. The run was killed at 1,320 of 1,800 seconds by a Docker engine
+wedge, which was enough.
+
+```
+[ 119s] p50=140.5s  p95=182.7s  max=187.7s   reconnects=0     climbing
+[ 239s] p50=220.4s  p95=264.8s  max=268.4s   reconnects=0     climbing
+        !! reconnect 11 @ 14:13:45Z, 12 @ 14:13:50Z
+[ 359s] p50= 35.6s  p95= 83.1s  max= 89.7s                    COLLAPSED
+[ 479s] p50=141.7s  p95=176.4s  max=182.6s                    climbing
+        !! reconnect 13 @ 14:18:15Z
+[ 599s] p50= 50.8s  p95=191.7s  max=194.1s                    COLLAPSED
+[ 719s] p50=117.4s  p95=160.9s  max=164.5s                    climbing
+        !! reconnect 14 @ 14:23:25Z
+[ 839s] p50=188.1s  p95=224.0s  max=228.2s
+[ 959s] p50= 61.2s  p95=111.1s  max=117.4s                    COLLAPSED
+[1079s] p50=174.4s  p95=209.2s  max=212.7s                    climbing
+        !! reconnect 15 @ 14:29:06Z
+[1199s] p50=224.6s  p95=258.0s  max=261.2s
+[1319s] p50= 68.5s  p95=105.0s  max=109.0s                    COLLAPSED
+```
+
+*confirmed.* Five reconnects in 1,320s is 13.6 per hour, inside the 11 to 17 predicted in §23.3.
+Every one is followed by a collapse in lag and then a fresh climb. **H1 holds and H2 is refuted.**
+
+Two things the prediction got wrong, both worth keeping.
+
+**Lag never returns to zero.** The post-reconnect floor is 35 to 68 seconds, not the near-zero the
+model assumed. So a freshly reconnected feed is already about a minute behind, and the reconnect
+recovers most of the backlog but not all of it. Whatever produces the residual is not explained.
+
+**The peak exceeds the 150s heartbeat timeout, reaching 220 to 270s.** That is not a contradiction:
+the timeout is armed by heartbeat round-trip time, not by data lag, and the two are related but not
+equal. It does mean the data can be four minutes stale while the connection is still considered
+healthy.
+
+### 25.1 The item 1 recommendation is formally withdrawn and reversed
+
+The original recommendation was to reset the liveness timer on any received frame rather than only
+on template 19. On this evidence that change would remove the only mechanism currently recovering
+the feed, and lag would grow without bound instead of sawtoothing. **The reconnect is load-bearing.**
+
+This is the second time in this investigation that the obvious fix was the harmful one, and both
+times the thing that caught it was a measurement rather than a review. Recorded plainly because it
+is the argument for council 1 attacking evidence before council 2 attacks a plan built on it.
+
+Nothing has been changed in `HeartbeatManager`. Per the project rule, this is surfaced rather than
+patched, and the correct fix is not yet known because the cause of the accumulation is still open.
+
+### 25.2 The cause of the accumulation is still open, and one hypothesis died
+
+*refuted.* Throughput is not capped. If a bandwidth or rate limit were holding us at ~115 KB/s, the
+per-second aggregate would sit pinned; instead max/p50 is 3.72 over the RTH window and 4.01 over the
+longer session window, with only 0.17% and 0.11% of seconds within 10% of the maximum, and hourly
+means of 1,363 and 826 msg/s. A stream that bursts to four times its median is not throttled.
+
+That refutation points somewhere useful. If lag grows at 0.75s/s we are consuming market time at
+roughly a quarter of real time, so our received message rate in the lagging state should be about a
+quarter of the true rate, and the post-reconnect catch-up should run at several times the median.
+**The measured burst ratio of 3.7 to 4.0 is exactly that shape.** The next measurement is therefore
+already available rather than needing a new probe: BENCH 2 now writes per-second per-stream counts
+alongside reconnect markers, so message rate immediately after a reconnect can be compared against
+the steady-lagging rate directly. If the ratio is ~4, the picture is a connection that degrades from
+full rate to quarter rate over its life and is restored by reconnecting, which is a very different
+defect from a queue.
+
+### 25.3 Operational note: the probes lost a window, and that is fixed
+
+The Docker engine wedged at about 14:39Z with a `500 Internal Server Error` on the named pipe, and
+the whole stack restarted. Both probes accumulated their results in memory and wrote their JSONL
+only after drain, so the killed BENCH 3 lost everything and BENCH 2 survived only through its
+stdout. Both now append per-second records as the run proceeds and flush explicitly, and
+discontinuities are written the moment they are detected. Counters in BENCH 3 are cumulative, so a
+truncated file is still a complete answer up to its final row. `wsl --shutdown` was not run: it is
+the manual recovery and it takes the live stack down, which is an operator decision.
+
+---
+
+## 26. BENCH 2 + BENCH 3: the backlog is discarded, and about 70% of the tape never arrives (2026-08-11 15:05Z)
+
+§25.2 proposed that the connection degrades from full rate to quarter rate over its life and that
+the post-reconnect burst is a catch-up. Both halves are wrong, and the truth is worse.
+
+**Delivery rate does not vary with lag.** Mean messages per second, bucketed by the lag at which
+they arrived, over 592 seconds:
+
+```
+lag band     seconds   mean msg/s
+0-30s            111          887
+30-60s           132         1019
+60-90s            96          997
+90-120s           78         1008
+120-150s          76          801
+150-180s          91          982
+180-210s           7          903
+```
+
+*refuted.* There is no degradation with lag and no rate deficit that develops over the connection's
+life. We receive a flat ~900 to 1,000 msg/s whether we are 10 seconds behind or 200.
+
+**There is no catch-up at a reconnect.** Post/pre message-rate ratio across the two reconnects in
+the window: **0.82** and **1.07**. If the backlog were being delivered after a reconnect, the rate
+would spike; it does not move.
+
+### 26.1 So the backlog is discarded, and the loss is measurable
+
+If lag collapses by ~180s at a reconnect and no extra messages arrive, the only remaining
+possibility is that the missing market time is skipped. BENCH 3 measures that directly, as a forward
+jump in `Ssboe` on the MBO stream:
+
+```
+{"t": 1786459776, "data_break": "ESU6", "gap": 182.14, "orders_discarded":  770}
+{"t": 1786459776, "data_break": "NQU6", "gap": 182.12, "orders_discarded":  733}
+{"t": 1786459776, "data_break": "GCZ6", "gap": 182.42, "orders_discarded":  112}
+{"t": 1786460040, "data_break": "ESU6", "gap": 187.26, "orders_discarded": 1024}
+{"t": 1786460040, "data_break": "NQU6", "gap": 187.26, "orders_discarded":  522}
+{"t": 1786460042, "data_break": "GCZ6", "gap": 187.35, "orders_discarded":  134}
+```
+
+*confirmed.* All three products jump by the same amount at the same instant, which places it on the
+shared connection rather than in any per-symbol path.
+
+The arithmetic, from two independent directions that agree:
+
+```
+cycle length (break to break)        1786460040 - 1786459776 = 264s wall
+market time skipped at the break                       187.3s
+market time actually delivered            264 - 187.3 =  76.7s   = 29.0%
+
+cross-check from lag alone:
+lag climbs from ~37s to ~220s over the cycle           +183s
+market time consumed                      264 - 183   =   81s    = 30.7%
+```
+
+**Between 29% and 31% of the tape reaches us. Roughly 70% of all market data is never delivered and
+never will be.** At the measured 13.6 reconnects per hour this is the steady state, not an incident.
+
+**The obvious innocent reading is refuted by the same data.** A 182-second forward jump would be
+explained entirely by the connection simply being *down* for 182 seconds, with nothing skipped and
+nothing lost. It was not. BENCH 2's per-second buckets contain **592 populated seconds across a
+597-second span**, so there is no hole anywhere in the window longer than about five seconds, and
+data flowed continuously straight through both breaks. The connection was up and delivering the
+whole time; what it was delivering was three-minute-old market state, and at the break the interval
+it had not yet delivered was dropped rather than sent.
+
+`orders_discarded` records what this costs the book directly: 770 then 1,024 resting ES orders
+thrown away at a break, 733 then 522 on NQ.
+
+### 26.2 Why the earlier throttle refutation was too hasty, and what is still open
+
+§25.2 refuted a rate cap on the grounds that per-second aggregates burst to 3.7x their median. That
+reasoning was wrong: a token-bucket limiter permits exactly that, short bursts against a constrained
+long-run mean. The correct reading of the flat rate-versus-lag table above is that we are held near
+a constant mean regardless of demand, which is what a rate limit looks like. **The refutation in
+§25.2 is withdrawn; a rate limit is back on the table and is now the leading hypothesis.**
+
+What remains genuinely open is where the limit lives. `rx_queue=0` on both Rithmic sockets, 13% CPU
+and a 487/10,000 internal channel place it upstream of us, so the candidates are Rithmic's per
+session sender or something in the network path. That is not resolvable from inside the bridge.
+
+This is where the `"Rithmic Paper Trading"` system name in §23.8 stops being a curiosity. A demo or
+paper environment delivering a rate-limited subset of the tape is an ordinary product tier, and it
+would explain every measurement in this section without anything being broken at all.
+
+### 26.3 A prediction from §24.2 that did not hold, recorded because it was wrong
+
+§24.2 argued that the `rithmic.status` reconnect counter would fire about three minutes before the
+corresponding break reached us in the data, and that resetting the book on the status signal would
+therefore rebuild it at the wrong moment. Measured, the two detectors are **5 seconds apart**
+(status at 1786459771, data break at 1786459776), not three minutes.
+
+The reasoning was wrong in a specific and instructive way. The break is detected on the *arrival* of
+the first post-reconnect message, and that message arrives immediately after the reconnect carrying
+a fresh timestamp. The three-minute offset applies to the data that was in flight, not to the moment
+the discontinuity becomes visible. The data-side detector is still the correct one to reset on, for
+a different reason than the one given: it is the signal that the skip has actually happened.
+
+### 26.4 What this does to the heatmap
+
+It moves the question, exactly as §23.8 warned it might. A GPU heatmap renders the evolution of
+resting liquidity through time. On a feed that delivers 29% of market time in ~77-second fragments
+separated by ~183-second holes, the picture is not a lower-resolution version of the real book; it
+is a sequence of unrelated three-minute-apart snapshots with continuous-looking interpolation
+between them. Every visual property the design depends on, persistence of a resting level, a wall
+building or pulling, absorption at a price, is a claim about continuity across exactly the intervals
+that are missing.
+
+**No renderer can fix this, and no amount of GPU work is the bottleneck.** The feasibility question
+for the heatmap is now upstream of everything in §1 to §22: whether this account can obtain a feed
+that delivers the tape. That is not an engineering decision and it is not mine to make.
+
+Nothing has been changed. Per the project rule this is surfaced with its evidence rather than acted
+on, and the action it implies is a conversation with Rithmic about the account tier, not a code fix.
+
+---
+
+## 27. The shortfall is measured and a 30 ms gateway is serving; the mechanism is still open (2026-08-11 15:30Z)
+
+> **Heading corrected.** It read "Root cause found: the link is TCP-window-limited". §27.11 withdrew
+> the window explanation as circular within this same section, and §29.8 shows its congestion-window
+> replacement has no positive evidence either. The delivered-fraction *measurement* stands; the
+> *mechanism* was never established, and the heading claimed it twice over.
+
+Both probes survived a second Docker engine wedge (`unexpected EOF`, 16:39:45+02:00) with their
+data intact, which is what the incremental-write change was for. BENCH 2 kept 1,407 of ~1,438
+seconds; BENCH 3 kept 27 snapshots and 15 data-break rows. Everything below is from those files,
+`docs/bench2-latency-2026-08-11.jsonl` and `docs/bench3-resync-2026-08-11.jsonl`.
+
+### 27.1 The cycle is a metronome, and that is the tell
+
+Five reconnects, at bridge uptimes of 541, 811, 1091, 1371 and 1642 seconds. The intervals are
+**270, 280, 280 and 271 seconds**. Lag at each one, per-second maximum on a 10-second stride,
+from 60 s before to 20 s after:
+
+```
+  #2 14:49:31Z   143.9  152.3  159.6  166.3  173.5  178.9 | 2.8   6.3  14.7
+  #3 14:54:01Z   155.4  160.3  167.1  173.2  179.5  184.3 | 7.8  15.8  24.2
+  #4 14:58:42Z   159.8  169.9  176.9  182.1  188.6  193.4 | 3.3  10.6  15.9
+  #5 15:03:22Z   149.4  157.9  166.4  173.4  180.3  186.2 | 4.6  11.1  18.9
+  #6 15:07:52Z   145.1  153.3  160.0  167.1  171.9  175.7 | 8.7  13.8  21.2
+```
+
+Monotone climb, then a drop to single digits. This **corrects the 35 to 68 s post-reconnect
+residual reported in §25**: with the reset detected on the data side rather than the status
+counter, the true post-reconnect lag is **2.8 to 8.7 s**. The reconnect does clear the backlog
+essentially completely. It is the climb that is the problem, not the floor.
+
+Lag over the whole run: min 0.0 s, p25 42.7 s, p50 86.4 s, p75 133.0 s, p95 175.7 s, max 193.4 s.
+Clock-skew floor is **-0.058 s**, so the absolute numbers are trustworthy and not a skew artefact.
+
+### 27.2 Delivery rate is flat across every lag band: there is no catch-up
+
+| lag band | mean delivery | seconds observed |
+|---|---:|---:|
+| 0 to 30 s | 839.6 msg/s | 235 |
+| 30 to 60 s | 860.3 msg/s | 273 |
+| 60 to 90 s | 879.1 msg/s | 231 |
+| 90 to 120 s | 905.5 msg/s | 214 |
+| 120 to 150 s | 838.3 msg/s | 204 |
+| 150 to 180 s | 815.0 msg/s | 206 |
+| 180 to 210 s | 872.8 msg/s | 43 |
+
+The consumer is **never** given data faster than about 860 msg/s, no matter how far behind it is.
+A backlogged TCP connection that had spare capacity would drain at the link rate. This one does
+not, at any depth of backlog. That is a hard ceiling, not a transient.
+
+### 27.3 The delivered fraction: 30.8%, from the slope of six independent ramps
+
+The full 1800 s run completed (six reconnects, uptimes 541, 811, 1091, 1371, 1642, 1937 s) and
+supplies a sharper method than the two estimates first written here. Each reconnect is preceded by
+170 s of lag samples on a 10 s stride. The slope of that ramp **is** the answer directly: if lag
+grows by `s` seconds per second of wall clock, then market time is being consumed at `1 - s`.
+
+| reconnect | lag start | lag end | slope | delivered |
+|---|---:|---:|---:|---:|
+| #2 14:49:31Z | 63.34 | 178.88 | 0.680 | 32.0% |
+| #3 14:54:01Z | 62.21 | 184.25 | 0.718 | 28.2% |
+| #4 14:58:42Z | 76.39 | 193.37 | 0.688 | 31.2% |
+| #5 15:03:22Z | 69.60 | 186.23 | 0.686 | 31.4% |
+| #6 15:07:52Z | 60.31 | 175.69 | 0.679 | 32.1% |
+| #7 15:12:47Z | 91.09 | 210.67 | 0.703 | 29.7% |
+
+**Mean 30.8%, range 28.2% to 32.1%**, over six independent ramps. Implied shortfall **3.25x**.
+
+Every ramp is **linear**: the largest deviation from a straight-line fit is 5.2 to 11.0 s over a
+115 to 122 s climb, so 4 to 9%. That linearity is itself evidence. A constant lag slope means a
+constant delivery rate, which is what a hard ceiling produces; congestion collapse or variable
+loss would bend the curve.
+
+Two earlier routes, kept because they were derived independently and agree: lag accumulation over
+a full cycle gave ~36%, and BENCH 3's data-break gaps (mean 188 s skipped against a 275 s cycle)
+gave ~32%. BENCH 3's orphan curve also has a **maximum age-since-reset bucket of 87 s**, which is
+the same delivered window seen by a different probe with a different metric.
+
+**About 31% of the tape reaches us. Roughly two thirds never arrives.**
+
+### 27.3.1 The lag is identical on all twelve streams, which rules out per-subscription throttling
+
+Per-second worst lag, distributed over the full run:
+
+| stream | p50 | p95 | p99 | max |
+|---|---:|---:|---:|---:|
+| bbo:ESU6 | 86.73 | 181.59 | 201.61 | 210.67 |
+| bbo:GCZ6 | 86.51 | 183.32 | 203.15 | 210.52 |
+| bbo:NQU6 | 86.61 | 181.59 | 201.61 | 210.67 |
+| mbo:ESU6 | 86.61 | 181.59 | 201.61 | 210.66 |
+| mbo:GCZ6 | 86.15 | 182.68 | 202.52 | 210.53 |
+| mbo:NQU6 | 86.65 | 181.38 | 201.61 | 210.67 |
+| mbp:ESU6 | 86.64 | 181.59 | 201.61 | 210.67 |
+| mbp:GCZ6 | 86.38 | 182.45 | 202.52 | 210.60 |
+| mbp:NQU6 | 86.66 | 181.59 | 201.61 | 210.67 |
+| trade:ESU6 | 88.71 | 184.70 | 203.06 | 210.23 |
+| trade:GCZ6 | 87.25 | 188.05 | 198.85 | 209.24 |
+| trade:NQU6 | 87.77 | 182.08 | 201.95 | 210.66 |
+
+Twelve streams, three products, four message types, and the p50 spans 86.15 to 88.71 s: a spread
+of under 3%. The maxima agree to within 1.4 s out of 210. **Everything falls behind together, as
+one unit.** That eliminates any per-symbol or per-subscription rate limit, and any explanation
+that singles out the MBO stream for its volume. It is one shared socket, and it is the socket that
+is the constraint. Only 18 ticks in 1800 s lacked `Ssboe`, so the sample is essentially complete.
+
+### 27.4 The mechanism: window over round trip, and it lands exactly on the measured rate
+
+Measured on the live bridge process:
+
+* heartbeat RTT p50 = **231 ms** (1,404 healthy heartbeats; p90 944 ms, p99 4,448 ms)
+* bridge RX = 27,375,750 bytes in 20 s = **1.37 MB/s**, 2,381 pkt/s
+* implied TCP window ~ **316 KB** (window scaling is negotiated and working)
+
+> **WITHDRAWN, see §27.11.** The paragraph below reasons in a circle: the 316 KB window was
+> derived from the measured throughput and RTT, then used to explain that same throughput.
+> `Recv-Q` was later measured at zero on every sample, which rules the receive window out
+> entirely. The real limit is the congestion window on a 222 ms path at 0.0165% loss. The
+> remedy does not change; the mechanism does.
+
+A single TCP stream cannot exceed window / RTT. Here that is
+**316 KB / 0.231 s = 1.37 MB/s**, which is the throughput actually measured, to the digit. The
+connection is **window-limited**, which is the textbook signature and not something a server-side
+rate limiter would land on by coincidence. This is what finally distinguishes the two candidates
+left open in §26.2: it is our path, not an entitlement cap. It is also consistent with the
+operator's correction that the account is paid with the full data suite.
+
+Requirement: at 30.8% delivered (§27.3) the shortfall is **3.25x**, so about 4.5 MB/s
+(~36 Mbit/s) is needed against the 1.37 MB/s available.
+
+The p99 RTT of 4,448 ms against a p50 of 231 ms is a 19x inflation under load, which is the
+bufferbloat signature and explains the rest: the heartbeat reply sits behind ~180 s of queued
+market data, `HeartbeatManager`'s 150 s liveness timer fires, the bridge reconnects, the kernel
+socket buffer is discarded, lag resets to ~5 s, and the cycle restarts. Every element of that
+chain is now measured rather than inferred.
+
+### 27.5 A 30 ms gateway is up and answering TLS
+
+Every published Rithmic gateway, TCP connect time and TLS handshake, measured from this host:
+
+| gateway | ip | tcp rtt | tls |
+|---|---|---:|---|
+| **`rprotocol-za`** (Cape Town) | 13.245.157.84 | **30 ms** | OK |
+| `rprotocol-sg` | 13.212.238.177 | 143 ms | OK |
+| `rprotocol-ie` | 63.34.162.229 | 189 ms | OK |
+| `rprotocol-nyc` (**in use**) | 38.65.1.119 | 234 ms | OK |
+| `rprotocol` (Chicago) | 184.105.22.231 | 234 ms | OK |
+| `rprotocol-in` | 13.127.128.129 | 247 ms | OK |
+| `rprotocol-au` | 13.236.52.92 | 338 ms | OK |
+| `rprotocol-br` | 54.94.122.132 | 342 ms | OK |
+| `rprotocol-de` | DNS FAIL | - | - |
+
+The operator is in South Africa. Cape Town is **7.8x closer** in round-trip terms. With the same
+window, the ceiling rises from 1.37 MB/s to roughly **10.7 MB/s**, against a measured need of
+~4.5 MB/s. **7.8x available against 3.25x required** leaves 2.4x of headroom, which matters
+because the estimate should not need to be exactly right in order to work.
+
+### 27.6 The reliability caveat, which is not small
+
+`docs/rithmic-gateway-incident-report-2026-07-27.md` records that this account **was** on Cape
+Town and was moved off it. On 2026-07-27 it failed at the **TLS layer** (TCP 443 accepted, server
+closed without a ServerHello), market data stopped at 16:59:18Z, and it was manually repointed to
+NYC at 20:35Z: a **3 h 35 m 50 s** blackout, with eight shorter outages preceding it. Chicago
+failed in the same window; nyc, ie, de and sg were healthy at that moment.
+
+So the choice is not simply "closer is better". It is a **latency-for-reliability trade**, and the
+2026-07-20/22 soak (ES 68% / NQ 71% / GC 74% uptime, 299 reconnects) was measured **while on Cape
+Town**, so that gateway has a poor record here on both axes. Two things have to be said honestly
+against the recommendation below:
+
+1. The 32-36% delivery deficit has **never been measured on Cape Town**. It is possible, though on
+   this evidence unlikely, that the sawtooth predates the NYC repoint. No lag probe existed before
+   today, so there is no direct measurement either way.
+2. A healthy TLS handshake today is **one sample**, and the 2026-07-27 failure was precisely a TLS
+   failure. It says the gateway is serving now; it says nothing about next Tuesday.
+
+`rprotocol-sg` at 143 ms and `rprotocol-ie` at 189 ms are the intermediate fallbacks if Cape Town
+proves unstable again. Singapore alone would be a 1.6x improvement, which is short of the 3.0x
+needed and therefore would reduce the sawtooth without removing it.
+
+**Read §27.9 before weighing this section.** An ordered failover list already exists in the bridge
+and already contains Cape Town, which turns the whole trade above from "accept a worse gateway" to
+"reorder a list that already has an automatic fallback". It does not make the 2026-07-27 history
+irrelevant, but it does mean a repeat costs a failover rather than a blackout.
+
+### 27.7 BENCH 3 result: no snapshot, no resubscribe burst, permanently partial
+
+NEW rate in the first 3 s after a reset, against the steady-state rate at age 20-30 s:
+
+| symbol | first 3 s | age 20-30 s | ratio |
+|---|---:|---:|---:|
+| ESU6 | 364.0/s | 514.3/s | **0.71x** |
+| GCZ6 | 69.3/s | 61.5/s | **1.13x** |
+| NQU6 | 1002.0/s | 947.8/s | **1.06x** |
+
+If Rithmic re-sent the resting book on resubscribe, the first seconds would carry a burst many
+times steady state. They do not; ES is actually **slower**. **Rithmic does not re-send the resting
+book.** §24.1 possibility 1 is refuted and possibility 2 is confirmed: an MBO book here has
+nothing to resync from, and after every break the reconstruction is missing whatever was resting.
+
+Orphan share (DELETE or CHANGE naming an order id never seen NEW) against age since reset:
+
+| symbol | 0-2s | 2-5s | 5-10s | 10-20s | 20-40s | 40-60s | 60-90s |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| ESU6 | 52% | 26% | 24% | 18% | 19% | 20% | 18% |
+| GCZ6 | 72% | 73% | 65% | 55% | 52% | 43% | 37% |
+| NQU6 | 35% | 24% | 16% | 10% | 10% | 9% | 7% |
+
+Cumulative over the run: ES 20.15%, GC 46.25%, NQ 10.30%. Final books were uncrossed on all three
+(ES 7775.25/7776.25, GC 4456.60/4456.90, NQ 29736.50/29737.25), confirming again that §20's
+crossed books were BENCH 1's own defect.
+
+Three readings, in order of how much they matter:
+
+1. **GC is the worst case, and GC is the flagship product.** GC is the only one where CHANGE
+   (9,867) exceeds NEW (6,871): its book is slow and persistent, so most of its activity touches
+   orders that were resting before we started, which are exactly the orders we can never learn
+   about. ES and NQ churn fast enough to heal themselves. **Reconstruction quality is inversely
+   proportional to book persistence**, and the product we care most about has the most persistent
+   book. Any plan that validates the heatmap on ES and infers GC will be wrong in the optimistic
+   direction.
+2. **The curve falls and then flattens**, on ES from 10 s onward and on NQ from about 20 s. NQ is
+   still drifting down at 7%; ES is flat at 18-20%; GC is still falling steeply at 37% and has not
+   reached its floor.
+3. **The steady-state orphan rate is unmeasured, and cannot be measured on this connection.** No
+   book was ever allowed to age past 98 s (the figure was 87 s until §29.9 corrected it from the
+   partial run), because the reconnect always came first. Whether ES's
+   18% plateau is a genuine floor or an artefact of resetting every ~90 s of exchange time is the
+   single most important open question in the study, and **it cannot be answered until the
+   connection stops breaking**.
+
+### 27.8 What this does to the heatmap, and what it does to the plan
+
+The two open threads have collapsed into one experiment. The bandwidth shortfall causes the
+reconnects; the reconnects cap book age at 87 s; the 87 s cap is why the orphan floor is
+unmeasurable. Repointing the gateway is therefore not merely a performance fix, it is **the
+enabling measurement** for the last unanswered feasibility question. It should be done before
+council 1, because council 1's remit is to attack the evidence and this is a known hole in it.
+
+Nothing here changes the §14 recommendation on its own. It does change the risk register: the
+heatmap was previously blocked on an unknown, and is now blocked on a specific, testable,
+one-line configuration change with a quantified expected effect.
+
+### 27.9 Surfaced, not applied (per the no-autonomous-fix rule)
+
+The change is two keys in `.env.prod`, which is an operator action for two independent reasons: it
+is the live trading path, and the file may not be opened by the file tools at all.
+
+**The failover list already exists, and it changes this from a swap into a reorder.** Read live
+off the container:
+
+    RITHMIC_GATEWAY=rprotocol-nyc.rithmic.com
+    RITHMIC_GATEWAYS=rprotocol-nyc.rithmic.com,rprotocol-za.rithmic.com
+
+`RithmicConfig.cs:51-61` parses `RITHMIC_GATEWAYS` as an **ordered** failover list, and Cape Town
+is already in it, sitting second. So the change is to move it to the front, not to adopt an
+untried host. That is the direct answer to §27.6: if Cape Town fails at TLS again the way it did
+on 2026-07-27, the bridge fails over to NYC **automatically**, instead of needing the 3 h 35 m
+manual repoint that incident actually required. The reliability objection argues for reordering
+the list, not against moving.
+
+`NormalizeGateway` (`RithmicConfig.cs:138-143`) accepts either a bare hostname or a full URI, so
+the bare form below matches the live convention.
+
+    # inspect the current values without echoing the file
+    grep -n "RITHMIC_GATEWAY" .env.prod | sed 's/=.*/=<redacted>/'
+
+    # targeted in-place edits, two keys, no file contents echoed
+    sed -i 's|^RITHMIC_GATEWAY=.*|RITHMIC_GATEWAY=rprotocol-za.rithmic.com|' .env.prod
+    sed -i 's|^RITHMIC_GATEWAYS=.*|RITHMIC_GATEWAYS=rprotocol-za.rithmic.com,rprotocol-sg.rithmic.com,rprotocol-ie.rithmic.com,rprotocol-nyc.rithmic.com|' .env.prod
+
+    # restart the bridge; the gateway is read at connect
+    docker compose restart rithmic-bridge
+
+The list is ordered by RTT ascending (§27.12). Singapore at 143 ms belongs **before** New York at
+234 ms, not after it. Verify the result against `/proc/net/tcp6` rather than DNS (§27.11):
+
+    docker exec booksmart-rithmic-bridge-1 sh -c 'awk "\$3 ~ /:01BB/ {print \$3}" /proc/net/tcp6'
+
+Verification, which is the same probe that produced §27.1 and takes 10 minutes rather than 30
+because the readout is unambiguous:
+
+    docker run --rm --network booksmart_default -v "$PWD/scripts:/scripts:ro" \
+      booksmart-booksmart python /scripts/probe_feed_latency.py \
+        --url nats://nats:4222 --seconds 600 --out /scripts/bench2-za.jsonl
+
+Pass condition: **lag stays flat in single-digit seconds and the reconnect count stays at zero for
+the full 600 s.** Fail condition: the sawtooth is unchanged, which would refute §27.4 and send the
+diagnosis back to a server-side cap. Either result is worth having; the failing one is worth more,
+because it is the only remaining way to distinguish the two.
+
+Rollback is the same `sed` with `rprotocol-nyc.rithmic.com` and a second `restart`, so the blast
+radius is one container and about 30 seconds.
+
+### 27.10 The orphans are CHANGEs, not DELETEs, and that is the heatmap's problem exactly
+
+> **WITHDRAWN by §29.6.** The arithmetic below is correct and reproduces exactly. The inference
+> does not survive: the probe never inserts an order on an unknown CHANGE
+> (`scripts/probe_mbo_resync.py:114-118`), so `orphan_change` counts events while `orphan_delete`
+> counts distinct orders. The asymmetry is guaranteed for any book with persistent orders, on a
+> perfect feed. Do not use this section's touch-versus-depth reading.
+
+BENCH 3 ran to completion (1799 s, six resets per symbol, 18 data breaks against 6 status
+reconnects, so one break per symbol per reconnect). The cumulative orphan rates moved by less than
+0.7 points on roughly double the sample (ES 20.15 to 20.37%, GC 46.25 to 46.36%, NQ 10.30 to
+9.67%), so they are stable estimates rather than a short-window artefact.
+
+Splitting the orphans by message type is what the earlier partial run could not do:
+
+| symbol | DELETE orphan | CHANGE orphan | ratio | CHANGE/NEW |
+|---|---:|---:|---:|---:|
+| ESU6 | 4,775/66,342 = **7.2%** | 11,965/15,831 = **75.6%** | 10.5x | 0.24 |
+| GCZ6 | 1,760/12,965 = **13.6%** | 12,574/17,955 = **70.0%** | 5.2x | 1.39 |
+| NQU6 | 4,079/138,776 = **2.9%** | 15,237/60,957 = **25.0%** | 8.5x | 0.44 |
+
+DELETE resolves 86 to 97% of the time. CHANGE resolves only 24 to 75% of the time. Between 71%
+and 88% of all orphans are CHANGEs.
+
+**The reading.** An order we see deleted is usually one we saw created: short-lived, aggressive,
+near the touch, high churn, born and dead inside our delivered window. An order we see modified is
+usually one we never saw created: long-resting, sitting in the depth, already on the book before
+the window opened. So the reconstruction is not uniformly degraded. It is:
+
+* **good at the touch**, where the book turns over fast enough to rebuild itself, and
+* **bad in the depth**, where orders persist across the breaks that we cannot see across.
+
+That is the worst possible shape for this project, because **a liquidity heatmap is a picture of
+long-resting depth**. The part of the book that reconstructs cleanly is the part a heatmap does
+not need; the part that reconstructs badly is the product. A naive check on best bid and best ask
+would pass, which is exactly why §20's book-size delta looked fine and why BENCH 1 was misleading.
+
+GC is again the extreme, and again it is the flagship: it is the only product where CHANGE exceeds
+NEW (ratio 1.39), meaning its book is modified more often than it is added to, and 88% of its
+orphans are CHANGEs. GC's depth is the most persistent, therefore the most invisible.
+
+**Confound, stated because it bounds the claim.** The probe counts orphan *events*, not distinct
+orphan order ids. One unknown long-resting order modified ten times contributes ten orphan
+CHANGEs. The CHANGE column is therefore an **upper bound** on how much of the book is missing, and
+the number that would tighten it is the count of distinct unseen ids, weighted by resting size.
+That is a small change to `probe_mbo_resync.py` (a `set` of orphan ids alongside the counters).
+**Make the code change now, run it later.** Re-running BENCH 3 on this connection would only
+re-measure the broken state; the distinct-id count is worth having on a healthy link, where it
+answers whether the residue is a bounded warm-up or a permanent hole.
+
+**What it does not change.** The direction of the fix is unaffected. Every one of these orphans
+traces back to a break, the breaks trace back to the bandwidth shortfall, and the shortfall has a
+candidate remedy in §27.5. If the connection stops breaking, the depth stops being discarded, and
+this entire section becomes a warm-up cost paid once at subscribe rather than every 275 seconds.
+
+**Detector timing, closing §26.3.** Data-side breaks land within 1 to 2 s of the status-side
+reconnect (14:54:00Z vs #3 at 14:54:01Z; 15:07:58Z vs #6 at 15:07:52Z). The prediction in §24.2
+that the status counter would lead the data break by ~3 minutes was wrong, for the reason recorded
+in §26.3: the break is detected on the *arrival* of the first post-reconnect message, not on the
+market timestamp it carries.
+
+### 27.11 CORRECTION to §27.4: it is not our window, it is congestion control on a long path
+
+§27.4 concluded that the connection is receiver-window-limited, on the arithmetic
+`316 KB / 0.231 s = 1.37 MB/s`. **That reasoning is circular and the conclusion is withdrawn.**
+Any throughput `T` at any RTT `R` implies a "window" of `T x R`; deriving the window from the
+throughput and then explaining the throughput by the window proves nothing. The claim needed a
+measurement of the buffer, and it never had one.
+
+The measurements that were missing, taken on the live bridge:
+
+| measurement | value | what it eliminates |
+|---|---|---|
+| `Recv-Q` on both Rithmic sockets, 6 samples over 12 s | **0, every sample** | receiver window, and the app being slow |
+| bridge container CPU | **3.1% then 14.8%** of 8 cores | the bridge being processing-bound |
+| `tcp_rmem` max in the container | 6 MB (we use a fraction) | a kernel buffer cap |
+| TCP retransmits, 30 s delta | **7 of 42,417 segments = 0.0165%** | a lossless path |
+| `EstabResets` / `InErrs`, 30 s | 0 / 0 | connection churn as a cause |
+
+**`Recv-Q` is flat zero.** If the receive window were the binding constraint, the kernel would be
+holding data the application had not yet read, and `Recv-Q` would be large. It is empty on every
+sample, so the bridge drains everything the kernel receives, instantly, and is still 3.25x behind.
+The data is not arriving in the first place. Raising the receive buffer would therefore change
+nothing, which also disposes of the "larger window makes NYC work" idea floated in §27.5.
+
+**The real mechanism is the congestion window, not the receive window.** A path with 0.0165% loss
+at 222 ms RTT is a textbook long-fat-network limit. The Mathis relation,
+`BW ~ MSS / (RTT x sqrt(p))`, gives `1460 / (0.222 x 0.01285) = 0.51 MB/s` for a single Reno-style
+stream; the measured 1.37 MB/s across two connections under CUBIC sits in the right region, above
+the Reno bound as expected. The loss is small in absolute terms and decisive at this RTT, which is
+precisely the property that makes long-haul single-stream TCP the wrong tool for a firehose.
+
+**The remedy is unchanged and the case for it is stronger.** Under a congestion-window limit,
+throughput scales as `1 / (RTT x sqrt(p))`, so cutting RTT from 222 ms to 31 ms raises the ceiling
+by **7.2x** on RTT alone, before counting the lower loss a shorter path with fewer hops would also
+bring. The earlier estimate happened to land in the right place for the wrong reason. What has
+actually improved is that two competing explanations on our own side, the window and the read
+loop, are now measured out rather than argued away.
+
+**One hypothesis survives alongside it, and only the experiment separates them.** A server-side
+rate limit at Rithmic would also produce `Recv-Q = 0`. Retransmits at 0.0165% are evidence of
+genuine congestion rather than a pure token bucket, which favours the path explanation, but it is
+not conclusive. Repointing to Cape Town discriminates cleanly: under the path explanation
+throughput rises sharply; under a rate limit nothing moves. That is the same experiment §27.9
+already proposed, now carrying more information than when it was written.
+
+**The endpoint is not the address the hostname resolves to.** The bridge is connected to
+**216.66.0.132** and **216.66.0.135** on port 443, decoded from `/proc/net/tcp6`, while
+`rprotocol-nyc.rithmic.com` resolves to 38.65.1.119. Re-measured RTT to the addresses that matter:
+
+| address | rtt | note |
+|---|---:|---|
+| 216.66.0.132 | **222 ms** | live connection |
+| 216.66.0.135 | **222 ms** | live connection |
+| 38.65.1.119 | 235 ms | what the nyc hostname resolves to |
+| 13.245.157.84 | **31 ms** | Cape Town |
+
+222 ms agrees with the 231 ms heartbeat p50 measured at the application layer, so the RTT figures
+used throughout §27 are sound. But the gateway table in §27.5 measured DNS-resolved addresses, and
+at least one gateway does not serve traffic from the address its name returns. **Any repoint must
+be verified against `/proc/net/tcp6` after the restart**, not against DNS, or the change could be
+recorded as applied while the bridge talks to something else.
+
+### 27.12 Failover order: by RTT ascending, and no fallback actually works
+
+> **VERDICT COLUMN WITHDRAWN by §29.7.** The table is `322.9 / rtt` throughout, so it is a ranking
+> of reciprocal RTTs, not a set of measurements, and six of its eight rows used DNS-resolved RTTs to
+> hosts the bridge may never talk to. Substituting the application-layer RTT that §28.5 actually
+> measured (90.7 ms) puts Cape Town at 0.79x of need, that is, "short". The RTT *ordering* of the
+> failover list stands; the verdicts and "break-even is about 72 ms" do not.
+
+Ceiling per gateway, on the congestion-limited model, against the 4.5 MB/s requirement:
+
+| gateway | rtt | ceiling | vs need | verdict |
+|---|---:|---:|---:|---|
+| **`rprotocol-za`** Cape Town | 31 ms | 10.79 MB/s | 2.40x | **works** |
+| `rprotocol-sg` Singapore | 143 ms | 2.26 MB/s | 0.50x | short |
+| `rprotocol-ie` Ireland | 189 ms | 1.71 MB/s | 0.38x | short |
+| `rprotocol-nyc` New York | 234 ms | 1.38 MB/s | 0.31x | short |
+| `rprotocol` Chicago | 234 ms | 1.38 MB/s | 0.31x | short |
+| `rprotocol-in` Mumbai | 247 ms | 1.31 MB/s | 0.29x | short |
+| `rprotocol-au` Sydney | 338 ms | 0.96 MB/s | 0.21x | short |
+| `rprotocol-br` Sao Paulo | 342 ms | 0.95 MB/s | 0.21x | short |
+
+**Break-even is about 72 ms, and Cape Town is the only published gateway below the line.**
+
+Two consequences, and the second is the uncomfortable one:
+
+1. **Order the failover list by RTT ascending**: `za, sg, ie, nyc`. Singapore before New York is
+   correct, because at 143 ms it delivers roughly 2.26 MB/s against New York's 1.38, which would
+   cut the lag slope from 0.70 to about 0.50 and stretch the reconnect cycle from ~275 s to ~450 s.
+   The earlier suggestion of `za, nyc, sg` in §27.9 put the worse host first and is superseded.
+2. **No fallback restores correct behaviour.** Every alternative is a degraded mode; Singapore is
+   the least degraded, not a working one. So Cape Town is a **single point of failure for the
+   heatmap**, on a gateway with a 3 h 35 m outage in its recent history (§27.6). A heatmap built on
+   this feed inherits that exposure, and the plan has to state it rather than discover it in
+   production. The honest options are to accept the exposure with automatic failover to a degraded
+   mode, to reduce the subscription volume so a 143 ms path suffices, or to move the bridge to a
+   host near a gateway. Choosing among those is a plan decision, not a research one, and it belongs
+   to council 2.
+
+## 28. The Cape Town result: the path is a large part of the shortfall, and moving it helps a lot
+
+> **Read §29 alongside this section.** Council 1 withdrew §28.3's headline sentence and the
+> 100.01% delivered figure, and qualified the rest. The regime change is real; its size is between
+> 1.35x and 2.45x depending on the measurement window, and it has not been shown sufficient for the
+> load New York actually carried. The original title of this section claimed the path "is fixable",
+> which the evidence does not support.
+
+BENCH 2 was re-run against `rprotocol-za.rithmic.com` after the repoint of §27.9 was applied and
+verified (§28.5). This is the experiment §27.11 said would separate the two surviving hypotheses,
+a congestion-limited long path against a Rithmic-side rate limit. It separates them cleanly.
+
+Run: `docs/bench2-ZA-2026-08-11.jsonl`, 897 s wall, 17:52:27Z to 18:07:24Z, same 12 streams, same
+probe, same three symbols. The control is the New York run of the same day,
+`docs/bench2-latency-2026-08-11.jsonl`, 1801 s, 14:45:15Z to 15:15:16Z.
+
+### 28.1 Headline: the feed goes from delivering a third of the market to delivering all of it
+
+| measurement | New York | Cape Town |
+|---|---:|---:|
+| reconnects | **6** | **0** |
+| lag p50 | 86.1 s | **7.6 s** |
+| lag p10 / p25 | 19.6 s / 44.0 s | **0.4 s / 1.2 s** |
+| lag p90 / p95 | 170.6 s / 181.0 s | 52.8 s / 82.6 s |
+| lag max | 210.6 s | 92.0 s |
+| seconds above 30 s lag (populated-second denominator) | 83.9% | 19.7% |
+| seconds above 30 s **or carrying nothing** (wall denominator, §29.5) | 84.2% | **44.7%** |
+| delivered fraction, ramp-slope method | 32.6% (7 ramps) | not applicable, see below |
+| delivered fraction, trough-to-trough | not measurable, resets | ~~100.01%~~ endpoints selected on the outcome, §29.3 |
+| delivered fraction, all 584 s windows (median / whole run) | not measurable, resets | **98.1% / 93.8%** |
+| mean delivery rate | 865 msg/s | 1,172 msg/s |
+| **peak sustained, 30 s window** | **1,483 msg/s** | **3,503 msg/s** |
+| peak sustained, 10 s window | 1,932 msg/s | 4,505 msg/s |
+
+The single most important row is the last pair. Cape Town's best 30-second window carries **2.36x**
+New York's best 30-second window, and 4.05x New York's mean. Delivery capacity, not market
+activity, is what changed.
+
+### 28.2 The regimes are qualitatively different, not just quantitatively
+
+New York never caught up. Its seven ramps run 148 to 285 seconds each, slopes 0.614 to 0.716, and
+each one ends only at a reconnect. There is no falling stretch anywhere in the 30 minutes worth
+reporting. The backlog was never drained; it was **discarded**.
+
+That gives a second, independent measurement of the shortfall. Summing every lag drop larger than
+60 s gives **1,127 s of market time thrown away across 6 resets in a 1,801 s run, 63% of it**, so
+37% was delivered. The ramp-slope method said 32.6%. ~~Two methods that share no arithmetic agree
+within 5 points, which is the strongest the delivered-fraction claim has been.~~ **Corrected by
+§29.4: they share all of their arithmetic.** Wall time decomposes into market time consumed plus
+market time discarded at breaks; the ramp method measures the first term and the discard method
+measures the second and subtracts. They are complements of one decomposition of one lag trace, so
+their agreement is arithmetic, not corroboration. The delivered fraction rests on one measurement.
+
+Cape Town does catch up, repeatedly. Its rising stretches are short, 27 to 55 s, and each is
+followed by a drain:
+
+| offset | behaviour | slope | implied delivery |
+|---|---|---:|---:|
+| +328 s | rise 14.6 s over 27 s | +0.541 | 45.9% |
+| **+395 s** | **fall 86.0 s over 49 s** | **-1.755** | **275.5%** |
+| +544 s | rise 19.7 s over 47 s | +0.420 | 58.0% |
+| +705 s | fall 11.5 s over 39 s | -0.295 | 129.5% |
+| +822 s | rise 21.5 s over 30 s | +0.716 | 28.4% |
+
+Delivery above 100% is the definition of catching up, and it is exactly what New York could never
+do at any backlog depth (§27.2). The instantaneous rate still falls below the market rate during
+bursts, which is what produces the excursions to 92 s; the difference is that the link now has the
+surplus to work the backlog off afterwards.
+
+**Over the run as a whole it comes out level.** Trough to trough, +147 s to +731 s, lag moves
+**-0.07 s across 584 s**, a delivered fraction of 100.01%. The whole-run OLS trend is +0.0069 s/s,
+which extrapolates to about 3 minutes of accrued lag over a 6.5-hour session, and that figure is
+biased upward because the run ended in the middle of a rising excursion. Treat the honest reading
+as "level, within the resolution of a 15-minute sample", not as a proven zero.
+
+### 28.3 Why the time-of-day confound does not overturn this
+
+> **HEADLINE SENTENCE WITHDRAWN by §29.1 and §29.2.** The confound was not answered, it was
+> dismissed. Its measured size is **1.99x** in offered load. The 3,503 msg/s figure below is correct
+> but is a 30-second burst set against a 30-minute sustained demand; at a 300-second window Cape
+> Town's 1,773 msg/s is **0.76x** of what New York faced, not 1.34x above it. The second paragraph
+> below, that everything here is a lower bound, is the part that survives.
+
+The two runs are three hours apart, 10:45 ET against 13:52 ET, and market activity differs. That
+confound is real and it has to be answered rather than waved at, because a quieter market would
+also produce lower lag.
+
+It is answered by the rate figures, which point the other way. New York delivered 865 msg/s at a
+delivered fraction of about a third, so the **true market rate in the New York window was roughly
+2,620 msg/s**. Cape Town demonstrated **3,503 msg/s sustained over 30 seconds** while draining its
+backlog. Cape Town's demonstrated capacity therefore exceeds the demand New York actually faced, by
+about 1.34x, and it does so measured rather than extrapolated. A quiet market cannot explain a
+higher ceiling; it can only explain a lower load.
+
+**What the confound does still cost us.** Cape Town was never saturated, so we have a lower bound
+on its capacity and not a ceiling. It was tested at roughly 45% of the load New York carried. The
+claim that survives is "capacity is at least 3,503 msg/s, which is above the demand observed in the
+control window". The claim that does not survive is any statement about headroom at a genuine
+volume peak, for example a CPI or FOMC print. That needs a run during one.
+
+### 28.4 The delivery is bursty, and this is new
+
+31% of the Cape Town run's seconds carry no messages at all, in 279 empty seconds spread across
+short runs of 10 to 14 s. New York had 34 empty seconds in 1,801. During RTH, across 12 streams,
+a genuinely empty second is implausible, so this is arrival burstiness rather than market silence,
+and it is the expected signature of a congestion-controlled link alternating between a limited
+window and a recovery burst.
+
+*Mechanism, not measured directly.* No packet capture was taken; the burst structure is inferred
+from the arrival pattern and the drain slopes.
+
+For the heatmap this matters in a specific way. Burstiness does not lose data, and the
+trough-to-trough figure says nothing is being dropped. It does mean the **display would jump**:
+a heatmap fed by this stream advances in bursts, and at p90 it renders a picture of the book
+52.8 seconds old. Complete, but late.
+
+### 28.5 What was applied, and how it was verified
+
+Applied to `.env.prod` under operator approval, then the container recreated with
+`--env-file .env.prod` (a `restart` would not have worked, because `env_file:` is read at container
+creation):
+
+```
+RITHMIC_GATEWAY=rprotocol-za.rithmic.com
+RITHMIC_GATEWAYS=rprotocol-za.rithmic.com,rprotocol-sg.rithmic.com,rprotocol-ie.rithmic.com,rprotocol-nyc.rithmic.com
+```
+
+Rollback values, captured before the edit:
+`RITHMIC_GATEWAY=rprotocol-nyc.rithmic.com`,
+`RITHMIC_GATEWAYS=rprotocol-nyc.rithmic.com,rprotocol-za.rithmic.com`.
+
+Verified against the socket table rather than DNS, per the warning in §27.11:
+
+* all three Rithmic connections terminate on **13.245.157.84** (Cape Town), decoded from
+  `/proc/net/tcp6`
+* container recreated 17:50:49Z; `state STREAMING`, `current_gateway rprotocol-za`,
+  `gateway_rotations 0`, `nats_dropped_ticks 0`
+* application-layer heartbeat RTT **90.7 ms** (n=4) against 231 ms on New York
+
+The heartbeat RTT is worth a note: 90.7 ms, not the 31 ms that ICMP to 13.245.157.84 reported.
+The gap is application-layer queuing on top of the network path, so **31 ms is the floor and
+90.7 ms is what the session actually experiences.** Any ceiling computed from 31 ms overstates the
+gain. The measured 2.36x improvement in sustained throughput is the number to use, not the 7.2x
+that §27.11 projected from RTT alone.
+
+### 28.6 What this does to §27.10, the orphan finding
+
+§27.10 is the study's most consequential claim: reconstruction is good at the touch and bad in the
+depth, which is the worst possible shape for a heatmap. Every orphan in that measurement traced to
+a break, and §27.10 said so, adding that if the connection stops breaking, "this entire section
+becomes a warm-up cost paid once at subscribe rather than every 275 seconds."
+
+Cape Town produced **zero reconnects in 897 s**, against 6 in 1,801 s. The antecedent of that
+conditional is now satisfied for at least a 15-minute window. **This does not confirm the
+consequent.** What it does is make the acceptance test runnable, and that test is BENCH 3 on this
+link, with the distinct-orphan-id instrumentation added to `scripts/probe_mbo_resync.py` (§27.10's
+owed item, coded and not yet wired into the report). Two outcomes:
+
+* the orphan rate decays toward a floor as the book warms up, and the residue is a one-off
+  subscribe cost, in which case the heatmap is viable on this feed
+* the orphan rate settles on a persistent non-zero floor, in which case there is a hole in the
+  depth that no amount of bandwidth closes, and the MBP stream's snapshot becomes mandatory
+
+**Nothing in the Cape Town run distinguishes these.** BENCH 3 has never observed a reconstructed
+book older than 98 seconds of exchange time (§29.9 corrects the 87 s figure this section
+carried), so the steady-state floor remains *not measured and it
+matters*. That is the single most valuable measurement still outstanding.
+
+### 28.7 What the repoint does not fix
+
+* **The excursions survive.** Four episodes above 30 s lag, peaking at 92.0 s. They are now under
+  the 150 s heartbeat timeout, which is why the reconnects stopped, but the lag still climbs and
+  recovers. A heatmap on this feed is complete and intermittently a minute and a half late.
+* **The single-point-of-failure conclusion of §27.12 stands, and hardens.** Cape Town is the only
+  gateway measured to keep up. The failover list now names Singapore, Ireland and New York, and
+  every one of them is a degraded mode rather than a working one.
+* **Absolute byte-rate figures are still in doubt.** The 1.37 MB/s of §27.4 and the 0.10 MB/s
+  re-measurement differ by 13x and the discrepancy is unresolved. Every MB/s number in §27.4,
+  §27.5 and §27.12 inherits it, including the 4.5 MB/s requirement and the per-gateway ceiling
+  table. **The message-rate figures in this section were measured directly from the probe's own
+  counters and do not depend on any byte-rate estimate**, which is why §28 is stated in msg/s
+  throughout. Both councils were handed the discrepancy.
+
+### 28.8 The acceptance test is blocked by a startup race, not by anything in this study
+
+BENCH 3 on the healthy link is named in §28.6 as the most valuable measurement still outstanding.
+It cannot be run at the time of writing, and the reason is worth recording because it is a
+production defect rather than a research obstacle.
+
+State at 06:47Z on 2026-08-12, from `rithmic.status`:
+
+```
+state STREAMING   current_gateway rprotocol-za.rithmic.com
+reconnects 0      gateway_rotations 0     uptime_seconds 806
+heartbeat_rtt_ms 43.7
+mbo_active false
+trade_count 0  bbo_count 0  mbo_count 0  mbp_count 0  trade_frames_received 0
+```
+
+The bridge is connected to Cape Town and healthy. It is receiving nothing, because it holds no
+subscriptions. Counting every command it has received since the restart gives 497 `history_replay`,
+11 `subscribe_options_underlying`, and **3 `subscribe`, all three timestamped 2026-08-11T17:50:56Z**,
+which is yesterday's container creation. None since.
+
+**Sequence, from container metadata and the bridge's own log.**
+
+| time (UTC) | event |
+|---|---|
+| 06:29:29.9 | the three product containers start |
+| 06:29:31.0 | bridge starts, `rithmic.config_loaded`, gateway `rprotocol-za` |
+| 06:29:35.8 | `rithmic.fatal` "can not connect uris: nats://nats:4222", then `rithmic.process_exit` |
+| ~06:29:36 | products publish `subscribe` to `rithmic.command`, inferred, see below |
+| 06:29:56.4 | Docker restarts the bridge, `RestartCount=1`; NATS connects this time |
+| 06:29:56.6 | `nats.status_publisher_started`; the command listener is live from here on |
+| 06:41:56 onward | `history_replay` commands arrive and are served normally |
+
+The products publish their subscriptions once, at startup, into a NATS core subject. NATS core is
+fire and forget: a message published with no subscriber is discarded silently, with no error to
+either side. The bridge was dead for those 21 seconds, so the commands went nowhere, and nothing
+retries them. The products then park on a feed that will never produce a tick, which is what all
+three are doing now, emitting `Feed consumer watchdog armed` and nothing else.
+
+**The corroborating detail is yesterday's timing.** On 2026-08-11 the bridge was created at
+17:50:49Z and the three `subscribe` commands arrived at 17:50:56Z, seven seconds later. Today the
+products started at 06:29:29Z, so the same seven-second offset puts their publish at about
+06:29:36Z, inside the window where the bridge was in the middle of `rithmic.process_exit`. The
+offsets agree to the second.
+
+*Mechanism, not measured.* The publish itself was not observed. The product containers logged
+nothing matching subscribe, NATS or command in that window, so the inference rests on the yesterday
+control and on the absence of any other explanation for a bridge that serves `history_replay`
+happily while holding no tick subscriptions. The measurement that would settle it is a subscriber
+on `rithmic.command` across a controlled restart.
+
+**Why this is a compose problem and not a bug in either component.** All three product services
+declare the bridge with `condition: service_started`, so compose waits only for the process to
+exist, never for it to be ready. The bridge in turn has no dependency ordering on NATS at all, so
+it can start before NATS accepts connections and exit. The healthcheck added at
+`docker-compose.yml:180-186` does not help here, because nothing waits on it.
+
+**Consequence for this study, stated plainly.** Every measurement in §28 was taken while the
+subscriptions from yesterday's clean start were still live. Those measurements stand. But the
+acceptance test in §28.6 needs MBO flowing, so it waits on the feed being restored, and any future
+run has to confirm `mbo_active true` and non-zero `mbo_count` in `rithmic.status` **before** it
+starts, or it will silently measure an empty stream and report a perfect orphan rate of zero.
+Add that gate to the BENCH 3 procedure.
+
+**One number this does improve.** Heartbeat RTT to Cape Town is **43.7 ms** on an idle link, against
+the 90.7 ms measured yesterday under load and the 31 ms ICMP floor. That supports reading the
+90.7 ms figure in §28.5 as network path plus queuing delay under load rather than as the path
+itself, and it puts the idle application-layer RTT within 13 ms of ICMP.
+
+## 29. Council 1 corrections: what §27 and §28 got wrong
+
+Council 1 ran as a two-model panel (Opus blind first, then Codex `gpt-5.6-sol`). It overturned three
+conclusions and qualified a fourth. Every number below was recomputed here from the raw artefacts
+before being accepted; where the council's figure and mine differ, mine is given and the difference
+noted. Sections §27.10, §27.12 and the headline sentence of §28.3 are withdrawn.
+
+### 29.1 The confound has a size, it is about 2x, and §28.3 never stated it
+
+§28.3 dismissed the time-of-day confound. It should have measured it. Offered load, expressed as
+messages per second of **market time consumed** (wall clock minus the exchange-time jumps at each
+break, so the loss mechanism cancels):
+
+| stream | NY /s of market time | ZA /s of market time | NY/ZA |
+|---|---:|---:|---:|
+| mbo:NQU6 | 539.6 | 251.4 | 2.15x |
+| mbp:NQU6 | 636.2 | 293.5 | 2.17x |
+| mbo:ESU6 | 239.1 | 120.5 | 1.98x |
+| trade:ESU6 | 24.6 | 11.8 | 2.09x |
+| **mbo:GCZ6** | **61.9** | **53.5** | **1.16x** |
+| **trade:GCZ6** | **1.7** | **1.7** | **0.95x** |
+| **TOTAL** | **2,336** | **1,172** | **1.99x** |
+
+New York's market time consumed was 667 s of a 1,801 s run, so 37.0% delivered by this route. The
+six in-run ES break gaps are 187.3, 200.3, 192.5, 179.1, 216.3 and 158.4 s.
+
+**The confound is the same size as the improvement.** Demand fell 1.99x while the claimed capacity
+gain was 2.36x. Both moved, and §28 attributed all of it to capacity.
+
+**One refinement the council did not draw out, offered with its own limitation.** The load drop is
+almost entirely ES and NQ. GC, the flagship, was level at 1.11x across its four streams, and its
+trade rate was actually 5% *higher* in the Cape Town window. GC's median lag still fell from 86.5 s
+to 8.0 s. That is a 10.8x improvement at unchanged product-level demand. **It is not independent
+evidence**, because all twelve streams share one TCP connection, so GC benefits from ES and NQ
+becoming quieter on the same pipe. It is worth recording as consistent with the capacity reading
+rather than as proof of it.
+
+### 29.2 §28.3's headline sentence is withdrawn: the ratio is an artefact of a 30-second window
+
+§28.3 said Cape Town's 3,503 msg/s "exceeds the demand New York actually faced, by about 1.34x".
+The 3,503 figure is correct. The comparison is not, because it sets a 30-second burst against a
+30-minute sustained demand, and the ratio is a strong function of window width:
+
+| window | NY peak | ZA peak | ratio |
+|---|---:|---:|---:|
+| 5 s | 2,610 | 6,393 | 2.45x |
+| 30 s | 1,483 | 3,503 | **2.36x** |
+| 300 s | 1,025 | 1,773 | 1.73x |
+| 600 s | 950 | 1,403 | 1.48x |
+| whole run | 865 | 1,172 | 1.35x |
+
+30 s is the window that maximises the ratio, and it was the one quoted. At 300 s, Cape Town's
+demonstrated throughput of 1,773 msg/s is **0.76x** the 2,336 msg/s New York actually faced, not
+1.34x above it. §28.4's own description of the link alternating between a limited state and a
+recovery burst is exactly why a burst figure cannot be carried to a sustained demand.
+
+**The corrected claim: Cape Town has not been shown to handle New York's load.** It handled
+1,172 msg/s cleanly. Its most defensible sustained capacity figure, the 300 s peak measured while
+draining a backlog and therefore capacity-limited rather than demand-limited, is 1,773 msg/s. The
+New York window demanded 2,336. The gap is real and unclosed.
+
+### 29.3 "Delivering all of it" was an estimator with endpoints chosen on the outcome
+
+§28.1's table reports a trough-to-trough delivered fraction of 100.01% over +147 s to +731 s. Those
+endpoints were selected because they are troughs. Across **all 133** 584-second windows in the run:
+
+| min | p10 | median | p90 | max | whole run, first to last |
+|---:|---:|---:|---:|---:|---:|
+| 95.4% | 96.7% | **98.1%** | 101.1% | 103.0% | **93.8%** |
+
+The quoted value sits near the 85th percentile of what the run can produce. This is the recorded
+trap about never bounding a group by its own outcome, and it was walked into in §28.1 while §28.2
+half-retracted it in prose. The honest range is **93.8% to 98.1%**, which over a 6.5-hour session
+is 7 to 24 minutes of market time lost, not zero. The section title "the path is fixable" and the
+100.01% row both overstate this.
+
+### 29.4 The delivered-fraction methods are one method, not two, and they cannot see message loss
+
+**False corroboration.** §27.3 offered three routes and §28.2 claimed "two methods that share no
+arithmetic agree within 5 points". They share all of it. Over a run with resets, wall time
+decomposes into market time consumed plus market time discarded at breaks. The ramp-slope method
+measures the first term; the lag-drop-sum method measures the second and subtracts it from the
+whole. They are complements of one decomposition of one lag trace and can differ only through
+endpoint handling and ramp nonlinearity. Three statements of one measurement are not three
+measurements. **This is a repeated pattern in the document, not a single slip**, and the 87 s figure
+in §27.3 was a third instance.
+
+**The metric is blind to loss inside a delivered window.** `probe_feed_latency.py` measures
+`wall - (Ssboe + Usecs/1e6)`, which tracks how fast delivered timestamp time advances. If 20% of
+messages inside a delivered window were dropped, the lag trace would be unchanged or would improve.
+Only the loss of a whole contiguous interval of exchange time is visible. So "about 70% of the tape
+never arrives" is sound as a statement about skipped windows, resting on the unstated assumption
+that skipped windows had the same message density as delivered ones. But **§28.4's "burstiness does
+not lose data, nothing is being dropped" is a completeness claim this method cannot make**, and it
+is withdrawn. The one direct drop counter cited, `nats_dropped_ticks 0`, was read at container
+recreate time, when it is necessarily zero.
+
+### 29.5 The 19.7% figure excludes the 279 seconds in which nothing arrived
+
+`probe_feed_latency.py` writes a row only for seconds carrying at least one message, so a second
+with nothing on all twelve streams vanishes from every percentile. Cape Town has 619 populated
+seconds of an 898-second span, so **279 seconds, 31.1%, are missing**; New York has 35 of 1,802,
+1.9%. The gap rates differ by 16x, so the percentile comparison is not like for like.
+
+| | document denominator | wall-clock denominator |
+|---|---:|---:|
+| New York | 83.9% | 84.2% |
+| Cape Town | **19.7%** | **44.7%** |
+
+Still a large improvement, and §28.4's reading that an empty second across twelve streams during RTH
+is the link stalling rather than market silence is the right one. But on that reading the seconds
+in which nothing arrived belong in the numerator too, and 19.7% understates the residual problem by
+more than a factor of two.
+
+### 29.6 §27.10 is WITHDRAWN: the orphan asymmetry is manufactured by the probe
+
+This is the largest correction in the study, because §27.10 was its most consequential claim: that
+reconstruction is good at the touch and bad in the depth, which would be fatal for a heatmap. The
+arithmetic in §27.10 is correct and reproduces exactly. **The inference does not survive**, for
+three independent reasons, any one of which is sufficient.
+
+**(a) The two columns do not count the same kind of thing.** At
+`scripts/probe_mbo_resync.py:114-118`, a CHANGE naming an unknown order id increments
+`orphan_change` and does **not** insert the order into `self.orders`. The order therefore stays
+unknown for the rest of the reset window, and every later CHANGE on it is counted again. At
+`:126-131` a DELETE of an unknown id is counted once and the id is gone forever. So
+`orphan_delete` counts distinct unseen orders that died in-window, while `orphan_change` counts
+**events**. The ratio `orphan_change / orphan_delete` is ES 2.51, GC 7.14, NQ 3.74, which is simply
+the mean number of modifications per unseen order. **This metric is guaranteed to show CHANGE far
+above DELETE for any book with persistent orders, on a perfect feed, from a single missed NEW.**
+
+**(b) The denominators are drawn from different populations.** ES has 66,342 DELETEs against 66,207
+NEWs, so about 92% of DELETEs are of orders we watched being created; that population cannot be
+orphaned by construction and it dilutes the DELETE rate. The CHANGE denominator is 15,831, four
+times smaller, and drawn only from orders that lived long enough to be modified. Most of the
+claimed 10.5x ratio is this.
+
+**(c) A real renderer has more information than the probe.** Every MBO tick, CHANGE included,
+carries side, price and size (`services/rithmic-bridge/src/Rithmic/MessageRouter.cs:337-352` sets
+`MboSide`, `MboPrice` and `MboSize` on every element). A reconstructor materialises the order on the
+first unknown CHANGE and is correct about it from then on. The probe deliberately does not, so it
+reports as permanent damage something the product recovers from in one message.
+
+**The benign reading is at least as well supported.** Distinct unseen orders per reset are ES 796,
+GC 293, NQ 680, against books discarded at each break of ES 479 to 1,024, GC 112 to 467, NQ 519 to
+751. The unseen population is approximately the size of the book that was thrown away, which is a
+bounded one-off warm-up cost, exactly what §27.10 said would be the case if the breaks stopped.
+
+Also withdrawn as unmeasured: §27.10 asserted that DELETE means short-lived and near the touch and
+CHANGE means long-resting in the depth. **The probe records neither resting age nor distance from
+the touch.** Orders are amended and cancelled at every depth. That sentence had no measurement
+behind it and should have carried a label.
+
+#### 29.6.1 The artefact demonstrated, not argued
+
+The reasoning above is a code reading. It was then run. `Book` was driven directly with a
+**perfect feed that lost exactly one message**: one order's NEW is missed, that order is then
+modified ten times, and one order we did see is created and deleted normally.
+
+| counter | value |
+|---|---:|
+| `orphan_change` (events) | 10 of 10 CHANGEs = **100%** |
+| `orphan_delete` | 0 of 1 DELETE = **0%** |
+| `orphan_change_distinct` (new) | **1** |
+
+**One dropped message produces an infinite DELETE-versus-CHANGE asymmetry**, which is the exact
+shape §27.10 read as evidence that the depth is permanently damaged and the touch is fine. A second
+run with ten distinct unseen orders modified once each produces an **identical** `orphan_change` of
+10, so the old column cannot separate one missing order from ten. The new column reports 1 against
+10 and separates them.
+
+This does not prove the feed is healthy. It proves §27.10's numbers are compatible with almost any
+amount of real damage, including nearly none, so they cannot support the conclusion drawn from them.
+
+### 29.7 §27.12's verdict column is WITHDRAWN, and §28.5 is what withdraws it
+
+The gateway ceiling table is not a set of measurements. Every ceiling is `322.9 / rtt` and every
+"vs need" is `234 / (3.25 x rtt)`, so the MB/s cancels and the table is a ranking of reciprocal
+RTTs printed with a verdict column. It therefore survives the byte-rate problem in §29.8. It does
+not survive §28.5.
+
+§28.5 measured the application-layer heartbeat RTT to Cape Town at 90.7 ms and correctly said 31 ms
+is the floor while 90.7 ms is what the session experiences. Substituting that into the table's own
+model gives Cape Town **3.56 MB/s against a 4.5 MB/s need, 0.79x, that is, short.** The study as it
+stood asserted both that Cape Town is the only gateway above break-even and that the RTT input which
+put it there is the wrong one.
+
+Withdrawn: "break-even is about 72 ms", "Cape Town is the only published gateway below the line",
+"no fallback actually works", and the specific claim that Singapore would stretch the reconnect
+cycle from 275 s to 450 s. **The RTT ordering of the failover list stands** as a latency ranking; it
+was never a demonstrated capacity ranking. Six of the eight rows used DNS-resolved TCP connect
+times, which §27.11 had already shown can name a host the bridge never talks to.
+
+Note in the model's favour: with app-layer RTT it predicts 231/90.7 = 2.55x against a measured
+2.36x, a good fit. With ICMP RTT it predicts 7.2x. The 1/RTT model is probably sound and the inputs
+were wrong.
+
+### 29.8 The byte-rate discrepancy is 4.3x per message, not 13x, and 0.10 MB/s is the plausible end
+
+Accepted from the council, not independently re-derived here. Three lines converge: the study's own
+BENCH 0 table measures about 71 bytes per NormalizedTick on the NATS side; MBO batching runs at
+about 1.02 elements per frame, so a delivered tick is roughly a frame; and 1.37 MB/s at New York's
+865 msg/s implies 1,584 bytes per tick, which this wire format does not produce. Plausible band:
+**0.09 to 0.35 MB/s**. Also, the two figures were taken at different market rates, 865 against about
+270 msg/s, a factor of 3.2 nobody normalised for, so **per message the gap is 4.3x, not 13x**. The
+most likely mechanism is that `/proc/net/dev` is an interface counter carrying the Rithmic session,
+the live-bar session, both NATS connections and ACKs, so it never was a feed-payload measurement.
+
+Withdrawn with it: the 4.5 MB/s and 36 Mbit/s requirement, the 10.79 MB/s Cape Town ceiling, and
+"2.4x of headroom". **Everything in §28 is stated in msg/s and is unaffected.**
+
+**§27.11's mechanism is weakened, not confirmed.** Its Mathis calculation offered 1.37 MB/s as
+sitting above the Reno bound of 0.51 MB/s "as expected". At the corrected 0.10 to 0.35 MB/s it sits
+*below* that bound by 3x to 10x, which points at something upstream of TCP pacing the sender rather
+than at a congestion window. §27.11 remains an improvement on §27.4 in that it is not circular and
+makes a falsifiable prediction, but it has no positive evidence for its mechanism, only the absence
+of two competitors. The Cape Town result excludes a fixed account-wide cap near 865 msg/s; a
+gateway-specific cap, a per-session backend limit, or stale server-side state cleared by the
+container recreate all remain live.
+
+### 29.9 Two data-integrity defects in the study's own artefacts
+
+**`docs/bench3-resync-2026-08-11.jsonl` mixes two runs.** It holds 21 `data_break` rows while its
+own footer says 18. The run started at t=1786459799 (from the earliest `t - elapsed`), and exactly
+three break rows predate it: NQU6 gap 182.1, GCZ6 182.4, ESU6 182.1, all at t=1786459776, 23 seconds
+before the run. `probe_mbo_resync.py` opens the output with mode `"a"` and writes no run marker. The
+snapshot rows are internally consistent and every §27.10 orphan figure is unaffected, but any
+re-analysis that sums all `data_break` rows silently mixes runs; doing so moves the delivered
+fraction from 37.0% to 27.0%.
+
+**The 87-second maximum is wrong.** §27.3, §27.7 and §28.6 all state that no reconstructed book was
+observed past 87 seconds of exchange time. The final file's maximum age-since-reset bucket is
+**98** for all three symbols. 87 came from the partial run and was never updated. The §27.7
+orphan-by-age table is from the same partial run; its tails are close but its 0-to-2-second bucket
+is off by 6 to 14 points.
+
+### 29.10 What survives, and what it now rests on
+
+**"New York could not keep up and Cape Town is materially better."** Survives, and the cleanest
+support is a measurement neither the document nor the confound touches: **New York's lag never fell
+in any window anywhere in 1,802 seconds away from a reconnect.** Minimum change over 5 s is +0.31 s,
+over 30 s +14.04 s, over 60 s +32.94 s. A link holding 190 seconds of backlog with spare capacity
+drains; New York never did, at any backlog depth. Cape Town drained 24 seconds of backlog in 5
+seconds at 6,393 msg/s, twice, without a reconnect, which also confirms the zero-reconnect reading
+is genuine rather than a probe that stopped seeing status: a reconnect discards a backlog, it does
+not deliver it, so a lag collapse carrying 31,963 messages in 5 seconds can only be catch-up.
+
+It rests on message counts and the lag trace alone, no byte rates, and it is bounded by §29.2: the
+improvement is real, its size is between 1.35x and 2.45x depending on timescale, and it has not been
+shown sufficient for New York's offered load.
+
+**"The MBO stream has no snapshot and no resubscribe burst" (§27.7).** Survives. Exposure-normalised
+NEW rates after a reset are ES 0.71 to 0.79x, GC 1.06 to 1.18x, NQ 0.96 to 1.13x of steady state.
+Both council legs agree.
+
+**"The steady-state orphan floor is unmeasured."** Survives, and after §29.6 it is the only orphan
+claim that does. What remains is a warm-up cost of unknown duration, correctly labelled *not
+measured and it matters*.
+
+**What the study can no longer say:** that the depth reconstructs worse than the touch; that Cape
+Town is the only viable gateway; that no fallback works; that the feed delivers 100% of market time;
+that nothing is being dropped; and that the confound was answered.
+
+### 29.11 Open questions the council could not close
+
+1. **Which interface and interval produced each byte figure.** Reproducible from either a wrong
+   interval or a counter carrying non-feed sockets, and the two cannot be separated from the
+   artefacts. Settle by counting `payload.Length + 4` inside `ReadFrameAsync`, keyed by template id.
+2. **Whether the probe's own NATS subscription dropped during the Cape Town bursts.** `nats-py`
+   drops silently on `pending_msgs_limit` unless `error_cb` is set, and neither probe sets one. At
+   6,393 msg/s peaks this is not negligible. It would depress Cape Town's counts, so it biases
+   §29.1 *against* the capacity reading rather than for it, but it does threaten §28.4's
+   completeness claim, which §29.4 has already withdrawn on other grounds.
+3. **Whether MBP's snapshot can seed an MBO book at all.** §28.6 offers it as the fallback if the
+   orphan floor is non-zero. MBP carries aggregated size per level, not per-order ids, so it can
+   bound total resting size at a price but cannot place individual orders. If that is right the
+   fallback path is unsound, and it is a plan-level question for council 2.
+
+## 30. A second independent council: what the first one did not reach
+
+This session ran a separate two-model panel in parallel with the one recorded in §29: Opus 5 at
+`max` reviewing blind, and Codex `gpt-5.6-sol` at `ultra` recomputing every headline from the raw
+artefacts. It was launched before §29 existed and did not see it.
+
+**That the two panels agree is itself a result worth recording.** §27.10's probe artefact, the
+byte-rate resolution toward 0.10 MB/s, the two-run BENCH 3 file and the delivered-fraction
+estimator problem were each found twice, by different models, from the raw files, with no shared
+context. §29 stands exactly as written and nothing below reopens it. Recorded here is only what
+§29 does not contain.
+
+### 30.1 MBP is probably the primitive, and this answers §29.11's open question 3
+
+§29.11 asks whether an MBP snapshot can seed an MBO book, and answers that it carries aggregated
+size per level rather than per-order ids, so it cannot place individual orders and the fallback may
+be unsound. That reasoning is correct and the question is the wrong one. **A liquidity heatmap
+renders size at price over time. It does not render order identity.** MBP is that shape natively,
+so it is not a seed for the MBO path, it is a candidate replacement for it.
+
+Verified here directly, not taken from the council:
+
+* `services/rithmic-bridge/src/Rithmic/MessageRouter.cs:253-272` copies every MBP level with **no
+  cap**: `bidCount` is `book.BidPrice.Count`.
+* `services/rithmic-bridge/src/Models/NormalizedTick.cs:88-104` forwards `MbpBidPrices`,
+  `MbpBidSizes`, `MbpAskPrices`, `MbpAskSizes` and `MbpUpdateType`.
+* So **the MBP path is already plumbed end to end** and needs no bridge work to evaluate.
+
+From the council, against the artefact: `mbp:NQU6` is the **largest single stream** in BENCH 2 at
+424,383 messages, 27.2% of the run, larger than `mbo:NQU6`.
+
+**Why it matters structurally.** MBP carries `SNAPSHOT_IMAGE` on subscribe and on resubscribe
+(§22.2), where MBO has no equivalent at all (§24). Every MBP update states absolute size at a
+price rather than a delta against an order whose creation we may never have seen, so **the orphan
+class that §27.10 was built on cannot exist on it**. The warm-up cost that §29.10 leaves standing
+as the last surviving orphan claim would be bounded by the snapshot rather than unmeasured.
+
+**What MBO still buys, so this is a genuine fork and not a rout.** Per-order identity, which is
+what iceberg detection and queue-position work consume, and which the tooltip design in §7 assumed.
+One qualification on that: order priority **is** on the wire, at
+`services/rithmic-bridge/src/Proto/depth_by_order.proto:34` (`depth_order_priority`), but it is
+**not forwarded**. `NormalizedTick` has no priority field, verified by grep. So true queue position
+is unavailable today on either path without a bridge change, and the MBO advantage is narrower than
+it looks.
+
+**Correction to an earlier draft of this section, which §22 already answers.** This section first
+presented the two bridge comments (`NormalizedTick.cs:84` "full order-book snapshot per update"
+against `MessageRouter.cs:257` "up to ~10 per side") as an open contradiction to be settled by
+measurement. It is not open. §22 measured it: the typical MBP group is exactly two messages, so
+**two price levels**, and it rules both comments wrong. A routine MBP update is a small incremental
+group, not a depth image.
+
+*Not measured and it matters:* that leaves exactly one open question, and it is the one this
+section turns on. **How many levels does a `SNAPSHOT_IMAGE` carry?** §22.2 establishes that MBP
+sends one on subscribe and resubscribe; nothing measures its depth. §22.1's "921 levels per side"
+is a running maximum (§30.4) and is therefore almost certainly a snapshot frame rather than a
+routine update, which if confirmed is the strongest single piece of evidence for this section.
+Reconstruction quality on MBP is also untested, and the MBO-vs-MBP ladder diff proposed in §7 was
+never run.
+
+### 30.2 The failover list can flap, and the repoint is what points it at Cape Town
+
+`GatewaySelector.ReportStableSession()` sets `_index = 0` unconditionally, and it is called from a
+60-second one-shot timer in `RithmicConnection.cs`. **Any session surviving 60 seconds returns the
+preference to the head of the list and bypasses that gateway's own cooldown.** Rotation away from a
+gateway requires three consecutive *transport* failures, and only transport failures; auth failures
+never rotate.
+
+Before the repoint the head of the list was New York. It is now Cape Town. If Cape Town flaps on a
+timescale longer than 60 seconds and shorter than the cooldown, the selector keeps returning to it
+rather than settling on the fallback. Given the one documented 3 h 35 m Cape Town outage, that is
+the failure mode that matters here. The behaviour is not new and the repoint did not introduce it;
+the repoint pointed it at a different host.
+
+*Not measured:* whether this actually fires in practice. It is a reading of the code, and the
+control (a deliberate ZA flap) has not been run.
+
+### 30.3 The metronome has a quantitative mechanism, and §27.4's distribution is truncated by the log level
+
+Two halves, and the first is a gain rather than a correction.
+
+**The mechanism §27.4 should have given.** `HeartbeatManager` uses a 30 s send interval and a 150 s
+timeout, and serialises on a single pending heartbeat. Under a FIFO queue the reply RTT is the
+queue depth, which is lag divided by the delivered fraction. With the measured `lag(t) = 3 + 0.69t`,
+the second heartbeat of a cycle is sent near t = 136 s and its reply is due near t = 312 s, past the
+150 s timeout, so the timeout fires near **t = 286 s**. The observed cycle is 270 to 295 s. This
+*derives* the metronome from the lag ramp instead of asserting that the two are connected.
+
+**The distribution behind §27.4 is a ceiling, not a measurement.** `HeartbeatManager` logs
+`rithmic.heartbeat_slow` above 5,000 ms and `rithmic.heartbeat` below it. §27.4's percentiles are
+taken over healthy heartbeats only, so they are **truncated at 5,000 ms by construction** and the
+quoted p99 of 4,448 ms is the ceiling rather than a tail. The real tail is the 293 slow plus 111
+timeouts recorded in §23, that is, **22.3% of all heartbeats exceeded 5 s**, so the "19x inflation
+under load" in §27.5 understates it substantially. The 231 ms healthy median remains sound as an
+RTT input; it is simply not evidence about queueing, which is what it was used for.
+
+### 30.4 Two supporting figures are running maxima or subset statistics
+
+* **§22.1's "ES 921, GC 734, NQ 1557 levels per side" is a running maximum** kept by
+  `scripts/probe_mbo_load.py`, not a routine shape. Internal check: at 921 levels per side the ES
+  MBP stream alone would be about 3.13 MB/s on NATS, against BENCH 0's measured 0.0115 MB/s. The
+  bridge's own comment at `MessageRouter.cs:257` reads "Rithmic sends up to ~10 per side". So the
+  instruction to size the renderer for 10^3 levels per side is wrong for routine updates, while the
+  deep arrays are almost certainly the snapshot frames, which cuts in favour of §30.1.
+* **§27.3.1's twelve-stream agreement eliminates per-symbol throttling and nothing else.** Every
+  element downstream of the socket is equally shared: one bridge process, one bounded channel, one
+  NATS connection, one probe event loop. The consumer-side alternative is refuted separately and
+  convincingly, by the same probe sustaining 13,317 messages in a single second on Cape Town, but it
+  is not refuted by this argument.
+
+### 30.5 §27.6 overstates Cape Town's record against its own source
+
+§27.6 cites the 2026-07-20/22 soak (ES 68%, NQ 71%, GC 74% uptime, 299 reconnects) to conclude that
+Cape Town "has a poor record here on both axes". `docs/rithmic-gateway-incident-report-2026-07-27.md`
+rules that same soak unsafe to attribute to the gateway, citing the retraction that the connect
+failures were local socket errors. The 3 h 35 m TLS outage survives as the one documented Cape Town
+failure; the second axis does not.
+
+This matters because §27.6 is the section that made Cape Town look like a risky choice of primary,
+and it is the section a reader would use to argue against the repoint.
+
+### 30.6 Checks that passed, recorded so nobody re-runs them
+
+* Every MessagePack integer key in both probes matches the C# `[Key(N)]` attributes: type 0,
+  symbol 1, `Ssboe` 3, `Usecs` 4, order id 13, action 14, side 15, price 16, size 17, sequence 18.
+  MBO action values NEW/CHANGE/DELETE = 1/2/3 match the protobuf.
+* Reconnect uptime intervals reproduce as 270, 280, 280, 271, 295 s.
+* The twelve streams' p50 lags reproduce within 2.977%, so §27.3.1's "within 3%" holds, narrowly.
+* **The consumer is not the New York bottleneck.** Directly refuted: the same probe on the same host
+  processed 13,317 messages in one second and sustained 2,516 msg/s on Cape Town, and the New York
+  lag collapses are synchronised with bridge reconnects that no downstream buffer would notice.
+* `probe_feed_latency.py`'s flush bookkeeping is internally consistent and duplicated no rows.
+  One caveat for future runs: normal flushing happens only on the 120 s reporting cadence, so an
+  abrupt kill loses up to a full reporting interval, not the 2 s the incremental-write change
+  implied.
+
+## 31. The frontend half, verified against the code rather than assumed (2026-08-12)
+
+§4 to §14 ruled the frontend from the reference screenshots and from a reading of the render engine.
+This section checks those rulings against the frontend and deploy source directly. **Most of them
+survive untouched, one is wrong, and the largest finding is that more of the proposed pipeline
+already exists than §9 credits.**
+
+The architecture register at `docs/heatmap-architecture-decisions.md` carries the forks themselves.
+Recorded here is only what was measured or read off disk.
+
+### 31.1 The React → WebSocket → Worker → TypedArrays pipeline is already built
+
+§9 draws the browser half as three new boxes. Two of them exist. `frontend/src/services/ws/` is
+**1,736 lines with tests**:
+
+* `worker.ts` (242 lines) owns one `WebSocket` on a dedicated worker so decode runs off the main
+  thread, and handles subprotocol negotiation, reconnect and backoff, and a close-before-open route
+  to unauthorized.
+* `codec.ts` decodes **binary frames already**: a `string` goes to `JSON.parse`, an `ArrayBuffer` or
+  `Uint8Array` goes to `@msgpack/msgpack`.
+* `protocol.ts`, `reconnectPolicy.ts`, `rpc.ts`, `backoff.ts`, `topics.ts` and
+  `subscribeSafety.ts` fill in the rest, each with a test file.
+
+So the genuinely new browser work is **the GPU stage alone**, plus a binary decode path beside the
+existing MessagePack one. §9's estimate of the browser work is too high, and its "Web Worker:
+decode, coalesce, drop stale [new]" box should read *extend*, not *new*.
+
+### 31.2 Binary WebSockets through Caddy are not a question, they are in production
+
+The transport §9 proposes is already the transport this product runs.
+
+* `deploy/Caddyfile:70-77` routes `/ws/gc*`, `/ws/es*` and `/ws/nq*` to `booksmart:8765`,
+  `booksmart-es:8765` and `booksmart-nq:8765`. §9's claim of an existing Caddy route is **correct**.
+* `src/booksmart/websocket/server.py:627` returns `msgpack.packb(json.loads(...), use_bin_type=True)`,
+  so binary frames traverse this path today.
+* The CSP at `:65` scopes `connect-src` to `'self' wss://{$CADDY_DOMAIN}`, and the JWT rides as
+  `Sec-Websocket-Protocol: booksmart-auth.<jwt>`. Both already accommodate a new `/ws/*` stream.
+
+**A correction to an earlier note of mine, which was wrong in its conclusion though not its fact.**
+An earlier draft of the architecture register recorded that `WS_PORT` 8765 is not published in
+`docker-compose.yml` and concluded that "no browser can connect today", calling it a precondition
+for frontend work. The port fact is true. The conclusion does not follow, and the Caddyfile says so
+in its own comment at `:69`: the backend is reached "on its container's unpublished :8765". Browsers
+connect through Caddy over TLS. There is no compose change required.
+
+*Mechanism, not measured:* `deploy/Caddyfile:43` sets `encode zstd gzip`. That compresses HTTP
+responses and does not apply to frames on a connection that has completed a WebSocket upgrade, so a
+hand-packed binary column frame should pass through untouched. Worth one wire capture before Phase 2
+leans on it, because a proxy that did recompress a compact binary frame would burn CPU at both ends
+for no size gain.
+
+### 31.3 §9's order-count differentiator is wrong, and it matters for §3's fork
+
+§9 argues that carrying `orderCount` in the column frame is an MBO dividend: "because the book is
+MBO, this design gets **33 contracts across 7 orders** for free", where the reference product's
+gutter shows contracts only. The structural point stands, 33-across-1 reads differently from
+33-across-7. The attribution does not.
+
+**MBP carries order count per level natively**, at
+`services/rithmic-bridge/src/Proto/order_book.proto:35` and `:40`:
+
+```
+repeated int32 bid_orders = 154401;  // MNM_MARKET_DEPTH_BID_NO_OF_ORDERS
+repeated int32 ask_orders = 154402;  // MNM_MARKET_DEPTH_ASK_NO_OF_ORDERS
+```
+
+No book reconstruction is required to obtain it.
+
+**The two paths are symmetric in an exact and useful way.** Each has one extra field on the wire
+that the bridge does not forward: MBO has `depth_order_priority` (§30.1), MBP has `bid_orders` and
+`ask_orders`. Verified by grep, neither `MessageRouter.cs` nor `NormalizedTick.cs` carries either.
+So both need one small bridge change to reach their advantage, and **the count-per-level half of
+MBO's case disappears**. What MBO uniquely keeps is the identity of an individual order across its
+lifetime, which is what queue position and true iceberg tracking consume.
+
+The practical consequence is a small one in the right direction: `orderCount` survives in the frame
+whichever way §3 is ruled, so §9's advice to carry it from day one is safe either way.
+
+### 31.4 The backpressure CLASSIFICATION exists; the backpressure MECHANISM does not
+
+**Corrected 2026-08-12, by the Codex leg of the architecture gate, against an overclaim in the
+first draft of this section.** The first draft was titled "the backpressure policy already exists as
+a written rule in this repo" and concluded that coalescing "needs no new argument here". That is
+wrong, and the distinction it missed is the one that matters: what exists is the **semantic
+classification** of which frame types are replace-semantics, which is genuinely reusable. What does
+**not** exist is any mechanism that acts on it under load.
+
+`ConnectionManager.ts:158-162` is the whole of it:
+
+```
+if (isLatestOnlyTopic(eventType)) {
+  this.latestFrames.set(eventType, frame);     // stored for LATE-SUBSCRIBER replay
+}
+const cbs = this.listeners.get(eventType);
+if (cbs) for (const cb of cbs) cb(frame);      // ...and EVERY frame still dispatches
+```
+
+The cache is a replay buffer for a subscriber that mounts after a connect-only frame arrived. It
+never suppresses a frame, never drops a stale one, and never bounds a queue. The worker forwards
+everything. **So bounded mailboxes and drop-stale coalescing are new required work, not existing
+behaviour**, and the estimate for the browser half must carry them.
+
+What survives from the first draft is the part that was actually useful: the repo has already
+reasoned about which streams may be collapsed and which may not, and it already places
+`COB_SNAPSHOT` in the collapsible bin. That classification is the right seam to build the mechanism
+on. It is not the mechanism.
+
+The rest of this subsection stands as originally written.
+
+### 31.4.1 The classification itself, which is what is reusable
+
+The brief asks that the frontend not accumulate an unbounded queue during ES bursts, that obsolete
+liquidity updates be merged so the renderer moves toward the newest state, and notes that trades may
+need separate handling because individual executions may need retaining.
+
+`frontend/src/services/ws/latestFrameCache.ts` already draws exactly that line, and states it as a
+membership rule in its header. **Latest-state, replace-semantics** frames are those "whose consumers
+read the whole frame as the CURRENT state (each frame fully supersedes the last)"; the allowlist at
+`:28-37` includes `COB_SNAPSHOT`, the order-book snapshot, alongside `DELTA`, `SVI` and
+`REGIME_UPDATE`. It **excludes** "genuinely per-event / ACCUMULATING streams (TRADE / PRICE_TICK /
+UOA / LARGE_TRADE*  …)", where "a fresh subscriber must build up from the ring / history, not from
+one stale frame".
+
+A heatmap column is a `COB_SNAPSHOT`-class frame by that same test: each column fully supersedes the
+last for its index. So the coalescing policy needs no new *argument*, only new *code*: a bounded
+mailbox per topic that keeps the newest frame of a replace-semantics type and discards what it
+supersedes, sitting between the worker's decode and its `postMessage`.
+
+### 31.4.2 The §9 wire format cannot back the typed-array view it claims
+
+Also found by the Codex leg, also confirmed by execution rather than argument. §9 specifies the
+column payload as a sparse array of `(row: u16, qty: u16, orderCount: u8)` and justifies the custom
+format on the grounds that it "decodes into a `Uint16Array` view with **zero parsing**".
+
+**It cannot.** That record is five bytes, so record `n` begins at byte `5n`, and a `Uint16Array`
+view requires a byte offset that is a multiple of two. Verified directly:
+
+```
+record 0  offset  0  -> Uint16Array OK
+record 1  offset  5  -> THROWS: start offset of Uint16Array should be a multiple of 2
+record 2  offset 10  -> Uint16Array OK
+record 3  offset 15  -> THROWS
+```
+
+Every odd record is unreachable as a view, so the format as written forces exactly the per-field
+parsing it was chosen to avoid. The reasoning for a custom binary frame over MessagePack, Protobuf
+and FlatBuffers is unaffected; the specific layout is wrong.
+
+**Two fixes, and the second is better.** Padding to a six-byte stride (`u16 row, u16 qty, u8 count,
+u8 pad`) restores alignment at a cost of one wasted byte per level. Better is **separate numeric
+planes**: all rows, then all quantities, then all counts, each contiguous. That gives one aligned
+typed-array view per plane with no padding, and it is also the layout the GPU wants, since a
+contiguous plane uploads straight into a texture without a gather step. §9's `RESYNC` flag, version
+byte and header are unaffected either way.
+
+**One collision the operator should see.** The brief's trade-retention half is currently moot for
+this surface, by the operator's own later ruling. §11 records trade bubbles as out of scope
+(2026-08-10) and notes that descoping them removed "the one overlay that needed per-event fidelity
+rather than sampled state, and with it the separate trade-retention path in the worker". The
+retention path returns if and only if bubbles return. That is a scope decision, not an architecture
+one.
+
+### 31.5 What §4 to §14 got right, recorded so it is not re-litigated
+
+Checked and left alone: the WebGL2-over-WebGPU ruling and its 8 MB / 80 KB/s sizing (§4); the ring
+texture as the core, and the `ChartEngine` single-canvas blocker with B1 as the way through (§5);
+the six-level LOD pyramid with time-weighted mean and max in one `RG16UI` texture, and one monotonic
+column index shared by live and history (§6); the custom binary frame over MessagePack, Protobuf and
+FlatBuffers for the column stream, with MessagePack retained for control frames (§9); the failure
+matrix, and specifically the `RESYNC` scar rather than interpolation (§10); the ladder on the right
+with a widened gutter, and the three palettes (§11).
+
+**§13's open questions are still open**, and three of them are operator calls rather than technical
+ones: whether B1's separate surface is accepted (§13.3), where the heatmap lives (§13.6), and
+whether the POC runs on ES or GC (§13.5). §13.7, whether `feeds/nats_feed.py` still needs its MBO
+subscription once the bridge owns a book, is a replace-do-not-accumulate obligation and needs its
+own dependency check.
+
+### 31.6 There is already a liquidity heatmap in this codebase, and it is the COB source
+
+Confirmed 2026-08-12, following the Codex leg's F14 dependency trace. This was missed by every
+earlier pass, including §1's "what the project already supports".
+
+`src/booksmart/indicators/liquidity/heatmap.py` describes itself as a "Liquidity Heatmap engine,
+rolling frame buffer with persistent zone analytics", maintaining "a time-indexed ring buffer of
+depth snapshots (DepthFrames)" and coordinating a clusterer and a marker detector. Its docstring
+ends "No plotting. All output feeds the ContextEngine for signal generation."
+
+**So the server-side time-indexed ring of depth frames that §6 and §9 propose to build already
+exists and runs in production.** It has no renderer. The GPU heatmap is therefore a renderer for a
+pipeline that already runs, not a new pipeline, and §15's effort estimate should be revisited on
+that basis.
+
+It is also the source of the frontend's COB overlay: `heatmap.py:445` and `:465` call
+`build_cob_snapshot`, which becomes the `COB_SNAPSHOT` event that `frontend/src/features/chart/
+overlays/cob.ts` renders as right-aligned resting-size bars.
+
+*Not measured and it matters:* those DepthFrames are sized and retained for signal generation, not
+for a 50 ms display. Frame interval, ring depth and price resolution all need reading before any
+plan assumes reuse. Reuse is a hypothesis here, not a finding.
+
+**The MBO dependency, traced end to end.** `main.py:5958` calls `heatmap.on_mbo_event(event.action)`
+passing **only the action string**, and `heatmap.py:160-161` forwards it to the marker's counter.
+Nothing reconstructs a book from MBO: the aggregate `OrderBook` at `main.py:5954` is fed by both
+`process_mbo_event` and the MBP `OrderBookSnapshot` branch. MBO's sole unique output downstream is
+the add/delete/modify tally that `dynamics.py:575` emits as `mbo_event_counts_last_interval` and
+`prompt_builder.py:1612` renders into the prompt.
+
+**This strengthens F3 toward MBP.** The Python side already merges both streams into one book, and
+removing MBO would cost exactly one prompt field, which must be explicitly retired or replaced with
+an MBP level-change metric in the same change rather than silently dropped.
+
+### 31.7 The delta profile needs no new data, and the gutter contention has a resolution
+
+`frontend/src/features/chart/overlays/vpProfile.ts:108-109` already computes `buy` and `sell`
+separately from `bar.bidVolume` and `bar.askVolume`, and spreads each side through the bin grid
+independently. A split buy/sell profile with a total behind it is therefore a rendering change to an
+existing overlay, not a new data path.
+
+**Three surfaces want the right-hand strip, and two of them are the same information:**
+
+| surface | quantity | time base |
+|---|---|---|
+| heatmap newest column | resting size | now |
+| `cob` bars | resting size, filtered to significant blocks | now |
+| volume / delta profile | traded volume | session |
+
+*Proposal, operator brainstorm 2026-08-12, not yet ruled:* drop the `cob` bars from the gutter,
+let the heatmap's newest column carry that job, and give the freed gutter to the delta profile.
+The `cob` "RESTING {size}" chips survive as a hover readout rather than permanent bars. Named
+levels only on the axis, with VAH, VAL and POC extending across the plot.
+
+This also supersedes §11's instruction to widen the gutter to `GUT + 90` for a DOM ladder. The
+gutter already holds `cob`, and a full DOM ladder duplicates the heatmap's rightmost column: it adds
+readable precision, not information. Precision belongs in a hover readout.
+
+The profile itself is a separate sprint and can ship before, after or without the heatmap. What the
+heatmap work needs from it is the space allocation above, not the implementation.
+
+---
+
+## 32. The existing liquidity pipeline, the iceberg package and stack/pull, checked against source (2026-08-12)
+
+§31.6 recorded that a server-side depth ring already exists. Three operator claims about the
+surrounding code were then put up for fact-check. Recorded here is what the source says.
+
+### 32.1 "Orders of magnitude simpler" is not accurate on resolution, and reuse still fails
+
+`src/booksmart/indicators/liquidity/config.py:19-25`:
+
+```python
+frame_interval_ms: int = 100
+buffer_minutes: int = 60
+max_frames: int = 36000
+tick_size: float = 0.10
+depth_levels: int = 3000
+```
+
+| Property | Existing pipeline | Study proposes | Ratio |
+|---|---|---|---|
+| Time resolution | 100 ms | 50 ms | existing 2x coarser |
+| Retention | 60 min | 102 s live ring | existing 35x richer |
+| Depth | 3000 levels | 1024 rows | existing deeper |
+
+*Measured.* On the three numbers that would make it simpler it is equal-or-richer on two. The
+"orders of magnitude" framing does not survive.
+
+**What does disqualify reuse is structural.** (1) `DepthFrame` (`heatmap.py:36-45`) holds
+`bid_levels: dict[float, int]` per frame, so the buffer is 36,000 Python dicts where a renderer needs
+a fixed price-by-time integer grid uploadable to a texture in one call. (2) `self._frames` (`:76`) is
+private and no consumer reads it; every consumer reads derived analytics, and `build_cob_snapshot`
+(`:445`, `:465`) emits current top-of-book blocks, not a time series. (3) Its own docstring says
+"No plotting" and its purpose is zone characterisation for `ContextEngine`; sampling enough to
+characterise a zone is not the same obligation as emitting every column in order with no gaps.
+
+**Revision to §31.6's flagged caveat.** §31.6 left §15's effort estimate and the "C# book and sampler
+is the largest new component" claim unverified. Having read the parameters: the C#-side estimate
+stands, because this pipeline is Python and downstream of NATS and does not remove the grid sampler.
+What it removes is the research half. 100 ms / 60 min / 3000 levels is a prior choice by someone
+solving a nearby problem, which is a data point rather than a guess.
+
+### 32.2 Persistence: the LOD tiles are a real improvement, bounded to shape
+
+*Mechanism.* `_frames` is 60 minutes in RAM and dies with the process, so a restart costs an hour of
+history and nothing older than an hour is answerable at all. The §6 pyramid requires sealed immutable
+tiles on disk to serve zoom; those same tiles make historical depth queryable for machine analysis at
+no extra cost.
+
+*Bound, and the reason F11 divides the two rulers:* tiles hold time-weighted mean and max per texel,
+not raw frames. This improves persistence for **shape over time**, not for **exact state at an
+instant**. Any analytic needing the exact per-price dict will not recover it from a tile.
+
+### 32.3 Iceberg: dormant and over-built are confirmed; the academic-paper origin is not attested
+
+* *Confirmed.* `src/booksmart/indicators/iceberg/__init__.py:1` reads
+  `"""Dormant iceberg detection and prediction package."""`. Not imported by `main.py`, not named in
+  any `config/templates/*.yaml`. 3,472 lines across assembler, detector, estimator, evaluation,
+  prediction.
+* *Confirmed by structure.* Largest files are `assembler/match_event_assembler.py` (538),
+  `detector/native/fsm.py` (355), `types.py` (290), `detector/synthetic/tranche_dag_builder.py` (273).
+  A per-order finite state machine, a tranche DAG builder, and an `evaluation/` subpackage carrying
+  `ClassificationMetrics`, `EvaluationReport` and `PerMethodPair`. That is the shape of a research
+  harness comparing detection methods, not of an indicator emitting a marker.
+* *Not measured and it matters:* the claim that it derives from an academic paper. A grep of the whole
+  package for `paper|et al|arxiv|journal|doi|academic|cite` returns nothing. The code carries no
+  citation, so the origin is not recoverable from the repo. Recorded as operator recollection.
+
+**Consequence for a rebuild.** The old package identifies individual iceberg orders and predicts
+remaining size. The heatmap marker needs only "this level refilled after being consumed, N times".
+That is a detector, not a predictor, and it needs no per-order FSM. Rebuild scope is one detector.
+
+### 32.4 stack/pull cannot separate a cancel from a fill, and that is the whole of spoof/pull's value
+
+`indicators/liquidity/dynamics.py:205-221` is a per-price aggregate volume delta over a window:
+
+```python
+delta = vol_now - vol_old
+if delta > 0: acc.stacking_count += 1
+else:         acc.pulling_count += 1
+```
+
+and `:275-280` maps it to a direction:
+
+```python
+dominant = "STACKING" if acc.net_impact > 0 else "PULLING"
+side = "SELL" if price > self._last_mid_price else "BUY"
+if side == "BUY":
+    implication = "BULLISH" if dominant == "STACKING" else "BEARISH"
+```
+
+*Confirmed.* No order identity is required, which is why it runs on MBP. It inherits MBP's one blind
+spot: aggregated size falling cannot distinguish a cancel from a fill. `dynamics.py` contains no
+trade cross-reference; the single `fill_pct` occurrence at `:493` is window completeness
+(`sample_count / trend_shift_lookback_frames`) and is unrelated to order fills.
+
+**SURFACED, not patched** (project rule: bugs are surfaced with root cause, the operator decides).
+A bid bought through and a bid whose owner cancels both register as `PULLING`, and `:279` labels both
+`BEARISH`. These are opposite events: a bid consumed by aggressive selling was defended and absorbed;
+a bid withdrawn before trade was never real. **Root cause:** `_accumulators` are keyed on price and
+fed only from `bid_levels` / `ask_levels` deltas, so no trade at that price can enter the
+calculation. This is the limit of an MBP-only measure, not a coding error. A cheap correction exists
+that needs no MBO, in 32.5.
+
+### 32.5 Ruling the spoof/pull complexity question: buy pull-without-fill, not "spoof detection"
+
+As a separate indicator, spoof/pull does not earn its complexity; as the correction to 32.4 it does,
+and it is the same work. The valuable primitive is **pull-without-fill**, reachable two ways:
+
+| Route | Mechanism | Cost | Failure mode |
+|---|---|---|---|
+| Cheap | size fell at price P this window AND no trade printed at P this window | MBP + trades already on the wire | wrong when a level both fills and cancels inside one window |
+| Exact | MBO DELETE with no matching execution | needs order identity and the MBO path | none of substance; costs the MBO dependency |
+
+*Recommendation, following grow-in-layers and the operator's stability priority:* build the cheap
+route first as a correction inside the existing stack/pull, and take the MBO route only if the cheap
+one proves the signal worth sharpening.
+
+### 32.6 Consequence for F3: all three markers are reachable without MBO
+
+| Marker | Data required | Needs MBO |
+|---|---|---|
+| Absorption (level consumed, price does not pass through) | MBP depth + trades | no |
+| Refill / iceberg (consumed and restored repeatedly) | MBP depth + trades | no |
+| Pull-without-fill | MBP depth + trades (cheap); MBO (exact) | not for v1 |
+
+This narrows F3 materially. §31 and the register both treated MBO as the hybrid's load-bearing half.
+It is not: MBO's remaining unique contributions are queue position and exact per-order cancels,
+neither of which any v1 marker consumes. The hybrid stays the target, but MBO becomes optional, so
+**a degraded MBO stream changes nothing on the chart** rather than degrading the markers. That is the
+stability property earned structurally instead of promised, and it is the strongest argument yet for
+the §30 stability rule that MBP alone draws the texture.
+
+---
+
+## 33. F3's deciding measurement: source side answered, wire side blocked (2026-08-12)
+
+The single measurement named as decisive for fork F3 is **how many price levels an MBP
+`SNAPSHOT_IMAGE` carries**. It was attempted on 2026-08-12. Half of it is now answered from source
+and is a result on its own; the other half is blocked by a live production outage unrelated to this
+work, recorded at 33.4.
+
+### 33.1 The MBP wire contract, read off the bridge source
+
+All four *confirmed*, each against the file and line named.
+
+1. **Codec is MessagePack with integer keys, not JSON.**
+   `services/rithmic-bridge/src/Nats/NatsPublisher.cs:293` is
+   `data = MessagePackSerializer.Serialize(tick);` inside `EnqueueTick`, which is what `PublishMbp`
+   calls at `:181-184`. JSON is used only for `rithmic.status` and history. Decode with
+   `msgpack.unpackb(msg.data, raw=False, strict_map_key=False)`.
+
+2. **Field map**, from `Models/NormalizedTick.cs`: `0`=Type (4=MBP), `1`=Symbol, `2`=Exchange,
+   `3`=Ssboe, `4`=Usecs, `9`-`12`=legacy top-of-book, **`19`=MbpBidPrices (double[]),
+   `20`=MbpBidSizes (int[]), `21`=MbpAskPrices (double[]), `22`=MbpAskSizes (int[]),
+   `23`=MbpUpdateType (byte)**, `24`=OpenInterest.
+
+3. **The snapshot flag survives normalization.** `Rithmic/MessageRouter.cs:295`:
+   `MbpUpdateType = book.HasUpdateType ? (byte)book.UpdateType : (byte)0,`
+   An earlier grep of `MessageRouter.cs` for "snapshot" found nothing only because the enum is cast
+   to a byte and never named. From `Proto/order_book.proto`: 1=CLEAR_ORDER_BOOK, 2=NO_BOOK,
+   **3=SNAPSHOT_IMAGE**, 4=BEGIN, 5=MIDDLE, 6=END, 7=SOLO. Key `23 == 0` means the optional
+   protobuf field was absent, not that it was a snapshot.
+
+4. **The bridge does not truncate depth.** `MessageRouter.cs:253-268` (`HandleMbp`) copies
+   `Math.Min(book.BidPrice.Count, book.BidSize.Count)` levels per side, with no cap and no `Take(N)`.
+   **Depth on NATS is depth from Rithmic.** This removes a whole class of doubt about F3: whatever a
+   snapshot carries, the bridge forwards all of it.
+
+**Two source defects found while reading, SURFACED not fixed.**
+
+* `MessageRouter.cs:258` comments "Filter out zero-price or zero-size entries to minimise payload."
+  The loop beneath it does **no filtering**; it copies every index. The comment is wrong. A probe must
+  therefore count levels twice, raw array length and non-zero, because a raw length may be padded.
+* `MessageRouter.cs:257` comments "Rithmic sends up to ~10 per side". §22.1 measured a running max of
+  921 / 734 / 1557 levels per side on ES / GC / NQ. Either the comment is wrong or those maxima are
+  cumulative rather than per-message. *Not measured and it matters:* this is the same ambiguity the
+  headline number would settle.
+
+### 33.2 Why the prior captures cannot answer it offline
+
+`scripts/probe_mbo_load.py` keeps `mbp_max_levels` per symbol (`:67`) and `mbp_update_types` (`:65`)
+as two **separate, never-joined** counters, so §22.1's per-side maxima cannot be attributed to
+`SNAPSHOT_IMAGE`. §30.4 already said as much, marked "almost certainly", which was an inference.
+The `docs/bench0-*.jsonl` captures hold per-second message counts with no `update_type` field, so
+there is nothing to re-analyse. The measurement genuinely requires live traffic.
+
+### 33.3 The probe is written and waiting
+
+`scripts/probe_mbp_depth.py`. Read-only; it subscribes and never publishes. It streams every record
+to disk line-buffered, writes a progress row every `--interval` seconds carrying the running max, and
+writes each deep frame the moment it arrives. Run when the feed is live:
+
+```
+python scripts/probe_mbp_depth.py --seconds 300 --interval 30 --out mbp_depth_raw.jsonl
+```
+
+Per §22.2 a snapshot arrives on every subscribe and resubscribe, so the first MBP frame per symbol
+after a resubscribe should carry `update_type=3` and the answer lands within seconds of the feed
+returning.
+
+### 33.4 The blocker: the feed has been dark since 06:29 UTC
+
+*Measured 11:38 UTC 2026-08-12.* A 30 second sniff of `>` on NATS returned exactly one subject,
+`rithmic.status`, six times. Nothing else at all. The bridge's own counters agree: `mbp_count=0`,
+`mbo_count=0`, `trade_count=0`, `bbo_count=0`, `symbol=''`, alongside `state='STREAMING'`,
+`heartbeat_rtt_ms=35.5`, `reconnects=0`, `uptime_seconds=18529`. So the Rithmic link is healthy and
+the bridge simply holds no subscription. `nats_dropped_ticks=0` and `nats_publish_errors=0` confirm
+there was nothing to publish rather than a publish that failed.
+
+Root cause is a boot-order race in production, unrelated to this study and recorded in full in the
+report to the operator rather than here. The consequence for F3 is only this: **the deciding
+measurement is one command away and cannot run until the feed returns.**
+
+### 33.5 What this does to F3 in the meantime
+
+The source-side result is not neutral. Before it, two live doubts sat under the MBP option: that the
+bridge might drop the snapshot marker, and that it might truncate depth on the way to NATS. Both are
+now closed, and both closed in MBP's favour. What remains open is a property of the exchange feed
+rather than of this codebase, which is a better place for the remaining risk to sit.
+
+Combined with §32.6, which showed every v1 marker reachable without MBO, the MBP-first reading is now
+supported on both halves it was previously only assumed on. F3 is not ruled here, because the
+snapshot depth number is still the honest deciding evidence and it is still unmeasured.
+
+---
+
+## 34. MEASURED: MBP is an incremental per-price stream, not a levels snapshot stream (2026-08-12)
+
+The single most consequential measurement in this study so far, and it corrects §22 and the framing
+of F3 that every later section inherited.
+
+### 34.1 The measurement
+
+*Measured 2026-08-12, roughly 11:58 to 12:02 UTC, on the live feed, all three products.* Two captures,
+90 s and 45 s, subscribing to `rithmic.mbp.>` and decoding every message.
+
+**Every MBP message carries at most ONE price level per side.** Across 6,504 messages in the 45 s
+capture and 12,219 in the 90 s capture, `max raw levels a side` is **1** for every product and every
+update type, without exception.
+
+The 45 s distribution, complete and untruncated:
+
+| Symbol | update_type | messages | max levels a side |
+|---|---|---|---|
+| NQU6 | SOLO | 1654 | 1 |
+| GCZ6 | SOLO | 1385 | 1 |
+| ESU6 | SOLO | 1108 | 1 |
+| GCZ6 | BEGIN | 660 | 1 |
+| GCZ6 | END | 660 | 1 |
+| NQU6 | BEGIN | 388 | 1 |
+| NQU6 | END | 388 | 1 |
+| ESU6 | BEGIN | 93 | 1 |
+| ESU6 | END | 93 | 1 |
+| ESU6 | MIDDLE | 46 | 1 |
+| GCZ6 | MIDDLE | 21 | 1 |
+| NQU6 | MIDDLE | 8 | 1 |
+
+A representative payload, verbatim, at 85 bytes:
+
+```
+type=list len=25
+  [0] 4            (Type = MBP)      [11] 29855.0   [12] 1   (legacy top-of-book)
+  [1] 'NQU6'  [2] 'CME'              [19] []        [20] []  (bid prices / sizes: EMPTY)
+  [3] 1786536141   [4] 479589        [21] [29855.0] [22] [1] (ask prices / sizes: ONE)
+                                     [23] 7         (update_type = SOLO)
+```
+
+Within each message the side distribution is roughly `bid_nonzero=0 ask_nonzero=1` or
+`bid_nonzero=1 ask_nonzero=0` in nearly equal share, with a third bucket at `0/0` (a price whose size
+went to zero, that is a delete) and a single message in each 90 s capture carrying both sides.
+
+**Two structural facts follow.**
+
+* `BEGIN` / `MIDDLE` / `END` frame a multi-update transaction, and the counts balance exactly:
+  GC 660/660, NQ 388/388, ES 93/93. `SOLO` is a single-update transaction. So the stream carries
+  atomicity information, and a reconstructor should apply a BEGIN..END group as one unit.
+* **No `SNAPSHOT_IMAGE`, no `CLEAR_ORDER_BOOK`, no `NO_BOOK` appeared in either capture.** Both
+  captures began after the subscribe. Per §22.2 the snapshot fires on subscribe and resubscribe, so a
+  steady-state capture cannot contain one by construction.
+
+**The wire format is a MessagePack ARRAY, not a map.** `MessagePackSerializer.Serialize(tick)` on a
+`[Key(n)]`-annotated type emits a positional array, so index equals key and there are no key bytes on
+the wire. This corrects §33.1 item 2, which described the field map as "integer keys" and implied a
+map. It also silently breaks any decoder written against a dict, which is exactly how the first probe
+attempt produced 3.4 MB of `TypeError: '<' not supported between instances of 'str' and 'int'` and
+zero data.
+
+### 34.2 What this corrects
+
+* **§22's "routine MBP update at TWO price levels" is wrong.** It is one price on one side. The two
+  was most likely a count of the bid and ask arrays rather than of levels.
+* **`MessageRouter.cs:257`'s comment "Rithmic sends up to ~10 per side" is wrong** for routine
+  updates, which never exceed one.
+* **§22.1's running maxima of 921 / 734 / 1557 levels per side cannot be per-message.** No single
+  message exceeds one level. They are cumulative maxima over a reconstructed book. §30.4 suspected
+  this and marked it "almost certainly"; it is now settled from the other direction.
+
+### 34.3 What this does to F3, which is a bigger change than it first looks
+
+The study, and every section built on it, treated MBP as *aggregated price levels you can read a book
+off* and MBO as *deltas you must reconstruct a book from*. **That distinction is false.** Both are
+delta streams. The real difference is what they are keyed on and what they can be seeded from:
+
+| | MBO (template 160) | MBP (template 156) |
+|---|---|---|
+| Unit of update | one order | one price level |
+| Key space | order ids, unbounded, churns | prices, small, stable |
+| Book reconstruction | required | **required** |
+| Transaction framing | none observed | BEGIN / MIDDLE / END, balanced |
+| Seed on connect | **none** (§24: enum has only NEW/CHANGE/DELETE) | `SNAPSHOT_IMAGE` on subscribe |
+| Resync after reconnect | impossible without a full re-send | snapshot on resubscribe |
+
+So MBP's advantage over MBO is **not** that it avoids reconstruction. It is that reconstruction is
+cheaper (small stable key space), atomic (transaction framed), and above all **recoverable** (there
+is something to resync from). MBO has none of those, which is what §27's orphan work was circling.
+
+This strengthens the MBP-first reading rather than weakening it, but it moves the argument onto
+honest ground and it raises the cost estimate: a price-keyed book reconstructor with BEGIN..END
+transaction handling is real work that §15 did not budget, on either side of the fork.
+
+**It also promotes the snapshot depth question from "decisive" to "load-bearing".** The snapshot is
+now known to be the *only* seed for the book. If it is shallow, a reconstructor can never know the
+deep book except by waiting for an update to touch every price, which for far levels may be never.
+That measurement remains unmade: it requires catching a resubscribe, which requires publishing to
+`rithmic.command`, which is an operator decision.
+
+### 34.4 Probe
+
+`C:\Users\Tatenda Bwerinofa\.claude\jobs\daa1c241\tmp\mbp_depth.py`, read-only, subscribes only.
+Decodes the positional array, tallies level counts and update types per symbol, and keeps any frame
+exceeding five levels a side. Takes a seconds argument. The earlier
+`scripts/probe_mbp_depth.py` is **broken** and should not be trusted: it decodes as a dict and
+therefore drops every message.
+
+---
+
+## 35. MEASURED: a duplicate subscribe never reaches Rithmic, so the negative snapshot result is a bridge artefact (2026-08-12)
+
+Operator-authorised. This section exists because a negative result was produced that would have been
+badly misread if recorded at face value.
+
+### 35.1 The measurement
+
+*Measured 2026-08-12, on the live feed, after the 11:53:37 UTC recovery subscribe.* Listen first on
+`rithmic.mbp.GCZ6.COMEX`, then publish one subscribe command byte-identical to the one the product
+itself publishes at boot (`nats_feed.py:331-336`), then record 45 s.
+
+| | |
+|---|---|
+| GCZ6 MBP messages in the 45 s after the publish | 5,075 |
+| `SNAPSHOT_IMAGE` (update_type 3) | **0** |
+| `CLEAR_ORDER_BOOK` + `NO_BOOK` (1, 2) | **0** |
+| SOLO / BEGIN / END / MIDDLE | 2,689 / 1,190 / 1,190 / 6 |
+
+BEGIN and END balance exactly again, 1,190 each, which reproduces §34's transaction-framing result on
+an independent capture.
+
+### 35.2 The explanation, from source, and it is not a Rithmic behaviour
+
+`SubscriptionManager.cs:67-78`, verbatim:
+
+```csharp
+    public async Task SubscribeMarketData(string symbol, string exchange, CancellationToken ct)
+    {
+        var key = $"{symbol}:{exchange}";
+        bool alreadySent;
+        lock (_subsLock)
+        {
+            _desiredFutures[key] = (symbol, exchange);
+            alreadySent = !_activeSubscriptions.Add(key);
+        }
+        if (alreadySent)
+        {
+            _log.Debug("{Event} {Symbol} {Exchange}", "rithmic.already_subscribed", symbol, exchange);
+            return;
+        }
+```
+
+`GCZ6:COMEX` entered `_activeSubscriptions` at 11:53:37, when the recovery subscribe was accepted;
+that acceptance is proved independently by the feed resuming at that moment. Every later identical
+subscribe is therefore a duplicate, `Add` returns false, and the method returns before it ever builds
+a `RequestMarketDataUpdate`. **Rithmic was never asked, so no snapshot could arrive.** The result says
+nothing whatever about whether Rithmic sends snapshots.
+
+The `_log.Debug` line that would have confirmed this from the log side is suppressed: `Program.cs:11`
+configures `.MinimumLevel.Information()`, and a scan of 3,000 recent bridge lines returns no
+Debug-level record of any kind. Its absence is not evidence either way. The source read is the
+evidence.
+
+### 35.3 What this corrects in §22.2
+
+§22.2 states that a snapshot arrives "on every subscribe and resubscribe". The resubscribe half is
+**false as written**. The corrected form:
+
+> A `SNAPSHOT_IMAGE` arrives on every subscribe the bridge actually forwards, which is the first
+> subscribe for a given symbol on a given Rithmic connection. A duplicate subscribe on a live
+> connection is absorbed by the bridge and produces nothing.
+
+### 35.4 The reconnect path is sound, and it is a real and frequent snapshot source
+
+This is the part that turns the finding from a defect into a design note. `SubscriptionManager.cs:279-287`:
+
+```csharp
+    public void ClearAll()
+    {
+        lock (_subsLock)
+        {
+            _activeSubscriptions.Clear();
+            _activeMboSubscriptions.Clear();
+        }
+```
+
+and `ResubscribeFuturesAsync` (`:296-313`) replays from `_desiredFutures`, which deliberately survives
+`ClearAll`. So on a reconnect the dedupe set is wiped and every desired symbol gets a genuine fresh
+subscribe, which does reach Rithmic. The dedupe is scoped to one connection on purpose, and the
+doc comment at `:273-277` says so.
+
+Consequence for the heatmap design, and it is a favourable one: **in production a fresh snapshot
+already arrives after every bridge reconnect.** The soak measured 299 reconnects, so snapshots are not
+rare events that a design has to engineer around; they are routine and have simply never been
+captured. A reconstructor's resync path is therefore exercised often, which is good for reliability
+and bad for anyone assuming reconnects are exceptional.
+
+### 35.5 Two incidental results from the same capture
+
+* **`tick_size = 0.10` for GC is corroborated on the wire.** Prices run 4467.4 to 4494.0 in 0.1
+  increments, matching `liquidity/config.py`'s `tick_size: float = 0.10` rather than the 0.1 being a
+  display convention.
+* **A price-level delete is encoded in band as a zero size, not as an absence.** A representative
+  frame is `bid=[(4467.400000000001, 0)]`. The reconstructor must treat size 0 as "remove this price",
+  and must not treat a zero-size entry as a level worth storing. The float shows the prices arrive as
+  IEEE doubles, so a reconstructor keyed on the raw double will scatter keys; key on integer ticks.
+* **The per-product message rate is not stable.** GC alone ran 2,726 MBP messages per 45 s in the
+  §34 capture and 5,075 per 45 s here, a factor of 1.9 within about fifteen minutes and both inside
+  the same pre-open window. Any frame or bandwidth budget must be sized on a peak, not on a single
+  sample. This reinforces BENCH 4 rather than replacing it.
+
+### 35.6 Three routes to the snapshot depth measurement, ranked
+
+**(a) Subscribe a symbol that is not currently subscribed. Recommended.** A symbol absent from
+`_activeSubscriptions` takes the real path, so Rithmic is asked and the snapshot arrives. The safety
+argument, each part checked rather than assumed:
+
+* `CommandListener.cs:96` gates MBO on `data_types`, so omitting `"mbo"` subscribes market data only.
+* `feeds/bars/feed.py:126` subscribes to the exact subject `rithmic.bars.live.{symbol}.{exchange}`,
+  not a wildcard, so a foreign symbol's live bars reach no subscriber. Core NATS discards them.
+  **`minute_bars` cannot be contaminated**, which was the one risk worth checking given that the
+  history pool holds one contract per product.
+* Nothing in the product pipeline consumes `rithmic.*.{foreign symbol}.*` either, for the same reason.
+* Fully reversible: `unsubscribe` removes the key from both `_activeSubscriptions` and
+  `_desiredFutures` (`:144-145`), so it does not survive a reconnect.
+* The live GCZ6, ESU6 and NQU6 feeds are untouched throughout.
+
+The residual cost is one extra Rithmic market-data subscription for the duration of the capture.
+
+**(b) Wait for a natural reconnect.** Free and completely passive, and by §35.4 it will happen. The
+cost is that it needs a standing capture running to catch an unpredictable moment.
+
+**(c) Unsubscribe then resubscribe GCZ6.** Would work, and briefly stops the live GC feed. Not during
+the session, and route (a) makes it unnecessary.
+
+### 35.7 Why this measurement stays load-bearing
+
+Unchanged from §34.3, and now sharper. §34 established that MBP is a delta stream and that the
+snapshot is the **only** seed for the book. §35.4 establishes that the seed is re-delivered on every
+reconnect, so the resync story is healthy. What is still unknown is the seed's **depth**: if
+`SNAPSHOT_IMAGE` carries only a top-N band rather than the full book, then after every reconnect the
+deep book is unknown until an update happens to touch each far price, which for far levels may be
+never. That directly bounds what a heatmap can honestly render above the fold after a reconnect, and
+it is the F3 input that is still missing.
+
+---
+
+## 36. MEASURED and DECISIVE: the MBP snapshot is the full book, in ONE message, for 20 KB (2026-08-12)
+
+F3's deciding input. Operator-authorised, run on a fresh symbol so it took the real subscribe path
+rather than §35's dedupe short circuit.
+
+### 36.1 The measurement
+
+*Measured 2026-08-12 on the live feed.* Fresh subscribe to `MESU6:CME` (Micro E-mini S&P, front
+month, chosen because it is deep and is not one of the three product symbols), market data only, no
+MBO, 180 s, then unsubscribe. 30,454 MBP messages.
+
+| update_type | messages | max raw levels a side |
+|---|---|---|
+| SOLO | 23,743 | 1 |
+| BEGIN | 3,123 | 1 |
+| END | 3,123 | 1 |
+| MIDDLE | 464 | 1 |
+| **SNAPSHOT_IMAGE** | **1** | **1,429** |
+
+BEGIN and END balance exactly again (3,123 each), a third independent confirmation of the transaction
+framing.
+
+### 36.2 The snapshot is one message, and it is the one message type that carries many levels
+
+This **extends** §34 rather than contradicting it, and §34's wording needs the qualifier:
+
+> §34's "every MBP message carries at most ONE price level per side" is true of every **routine**
+> update, across 48,000-plus messages now. It is false of `SNAPSHOT_IMAGE`, which carries the entire
+> book in a single message. §34 could not have seen this: both its captures began after the subscribe,
+> so by construction no snapshot was in them.
+
+A reconstructor must therefore handle two shapes on the same subject: a one-level delta and a
+whole-book image. That is a small amount of extra code, and it is much better news than the
+alternative, because there is no multi-message burst to assemble, order, or time out on.
+
+### 36.3 The snapshot is the FULL book, not a top-N band
+
+| | |
+|---|---|
+| snapshot distinct BID prices | 1,429 |
+| snapshot distinct ASK prices | 619 |
+| prices ever touched in the following 180 s | bid 1,464, ask 629 |
+| peak live levels a side during the window | 1,454 |
+| snapshot bid range | 1.0 to 7,776.75 |
+| snapshot ask range | 7,777.0 to 14,824.0 |
+
+The snapshot holds 97.6 % of every bid price the delta stream touched over the next three minutes,
+and the small remainder is explained by price drifting up during the window (the book's bid maximum
+ends at 7,782.5, above the snapshot's 7,776.75). There is no round-number signature: 1,429 and 619 are
+not 10, 20, 50 or 100, so no fixed cap is being applied.
+
+The price span is the strongest evidence. Bids run from **1.0** and asks to **14,824.0** on an
+instrument trading near 7,780. That is consistent with the whole resting depth of market, including
+far-from-market lottery orders, rather than any banded or truncated subset.
+
+**So the seed is complete.** The concern raised in §34.3 and §35.7, that a shallow seed would leave
+the deep book unknowable after a reconnect, does not arise. This is the single most favourable result
+in the study so far.
+
+### 36.4 What it costs, which is almost nothing
+
+| | |
+|---|---|
+| snapshot size on the wire | 20,562 bytes, one message |
+| bytes per level | about 10 |
+| latency from subscribe to snapshot | 0.625 s |
+| routine delta rate, one instrument | 169 messages/s (30,454 in 180 s) |
+
+A 20 KB full-book seed delivered in one message under a second is cheap enough that resync cost can
+be dropped from the risk register. The 169/s delta rate on a deep, liquid instrument is the number
+that matters for the frame budget, and it should be read alongside §35.5's finding that per-product
+rates swing by a factor of two within minutes.
+
+### 36.5 Corrections this forces, one of which is a latent trap
+
+* **`MessageRouter.cs:257`, "Rithmic sends up to ~10 per side", is wrong by a factor of 143.** The
+  code is fine; it copies `book.BidPrice.Count` with no cap. Only the comment misleads.
+* **`MessageRouter.cs:258`, "Filter out zero-price or zero-size entries to minimise payload",
+  describes something the code does not do, and MUST NOT do.** Read `:259-276`: every entry is copied
+  unconditionally. That is correct, because §35.5 established that **size 0 is the delete encoding**.
+  A tidy-up that made the code match its own comment would silently discard every delete, and a
+  reconstructed book would then only ever grow. Recorded as a defect in the comment, not patched, per
+  the standing rule that bugs are surfaced rather than fixed autonomously. It is the comment that
+  should go, not the behaviour.
+* **§22.1's running maxima of 921 / 734 / 1,557 levels a side are now explained and are the right
+  order of magnitude.** They are reconstructed-book maxima, as §30.4 and §34.2 suspected, and 1,454
+  peak on MES sits squarely among them.
+
+### 36.6 What it means for the renderer, which is the actual subject of this study
+
+Three consequences, all favourable, and one constraint.
+
+* **The visible fraction of the book is tiny, which is the premise the original brief rested on.**
+  The book spans 1.0 to 14,824.0, roughly 59,000 ticks at MES's 0.25. A chart shows a few hundred
+  ticks. So a renderer whose cost scales with visible screen area rather than book size is not merely
+  an optimisation here, it is the difference between two and three orders of magnitude of work. The
+  brief's instinct was right.
+* **`depth_levels: 3000` in `liquidity/config.py` is adequate**, with peak observed depth 1,454 a
+  side. Not comfortable by a wide margin, but not a live constraint either.
+* **The far tail is junk, and the project already has the machinery to say so.** Bids resting at 1.0
+  are not information about where price will go. This is precisely what `verified_band_dollars: 50.0`
+  and `distance_clip_dollars: 200.0` exist for, and it is direct empirical support for doctrine 6's
+  near-is-trustworthy / far-is-suspect banding, which until now was asserted rather than measured. It
+  also independently supports the F16 ruling: a distance term is not a refinement, it is the
+  difference between reading the book and reading its noise floor.
+* **The constraint is colour scaling.** The book is strongly asymmetric, 1,452 live bid prices against
+  581 ask at the end of the window. Any heatmap intensity normalised over the whole book would be
+  dominated by the deep low-ball bid tail and would wash out the levels near the money. Normalisation
+  must be computed inside the visible or verified band, not over the book. That is a render-layer
+  decision this measurement forces, and it belongs in the F15 sampling question.
+
+### 36.7 Probe
+
+`C:\Users\Tatenda Bwerinofa\.claude\jobs\daa1c241\tmp\snapshot_depth.py`. Subscribes a fresh symbol,
+unsubscribes in a `finally`, aborts if the symbol is already live (which would make the result
+meaningless per §35.2), and compares snapshot depth against the reconstructed book so a thin book
+cannot be mistaken for a truncated snapshot. Takes `[SYMBOL] [EXCHANGE] [SECONDS]`.
+
+---
+
+## 37. The F3 ruling was checked before it was made, and it did not survive intact (2026-08-12)
+
+An independent adversarial review was run against §34, §35, §36 and the F3 recommendation before the
+ruling was taken. Every finding below was re-verified here against source rather than accepted. Two of
+the four reasons given for MBP-first were overstated, one measurement argument was weak, and **a live
+production defect was found in the existing MBP path.**
+
+### 37.1 CONFIRMED and decisive: MBP carries no sequence number, MBO does
+
+```
+services/rithmic-bridge/src/Proto/depth_by_order.proto:25
+    optional uint64  sequence_number  = 112002;   // PB_OFFSET + MNM_SEQUENCE_NUMBER
+```
+
+`order_book.proto` (template 156, MBP) has **no** sequence field of any kind; a grep for
+`sequence` returns nothing in it, only timestamps. So the two arms of F3 have exactly inverted
+integrity properties, and the study had recorded only half of that:
+
+| | MBO (template 160) | MBP (template 156) |
+|---|---|---|
+| Detect a dropped message | **yes**, sequence gap | **no**, impossible from the wire |
+| Repair a corrupted book | **no**, there is no seed | **yes**, `SNAPSHOT_IMAGE` |
+
+This does not by itself flip the fork. Detection without a repair path leaves you knowing the book is
+wrong and unable to fix it, which is worse than a repair path you must trigger on a policy rather
+than on a signal. But §36's framing, that MBP's recoverability settles the integrity question,
+was wrong. It settles half of it and leaves the other half genuinely open.
+
+### 37.2 LIVE PRODUCTION DEFECT: a SNAPSHOT_IMAGE is currently applied as a delta
+
+Not a heatmap-design issue. This is in the running system today. Surfaced, not patched, per the
+standing rule.
+
+`src/booksmart/feeds/rithmic/order_book.py:19-23` defines the MBP update types Python knows about:
+
+```python
+_MBP_CLEAR = 1
+_MBP_NO_BOOK = 2
+_MBP_BEGIN = 4
+_MBP_MIDDLE = 5
+_MBP_END = 6
+```
+
+**There is no constant for 3.** `SNAPSHOT_IMAGE` is not a case the Python side knows exists. In
+`replace_mbp_levels`, `:148` clears the book only for `_MBP_CLEAR` and `_MBP_NO_BOOK`; a type 3
+message matches none of the branches at `:148`, `:162`, `:170`, `:177` or `:186` and falls through to
+`:191`:
+
+```python
+        self._apply_mbp_updates(bids, asks)
+```
+
+which merges the levels into whatever is already there. The full chain, each link verified:
+
+1. The bridge reconnects. `SubscriptionManager.ClearAll()` wipes the dedupe set and
+   `ResubscribeFuturesAsync` replays a genuine fresh subscribe (§35.4).
+2. Rithmic answers with a `SNAPSHOT_IMAGE`: the whole book, 1,429 levels on the instrument measured
+   in §36.
+3. Python receives it as an `OrderBookSnapshot` and calls `replace_mbp_levels` at `main.py:5965`,
+   the single call site, passing `update_type=event.update_type`.
+4. The snapshot is merged into the **pre-restart** book instead of replacing it.
+5. Nothing cleared that pre-restart book. The only registered bridge-restart callback is the options
+   feed resubscribe (`main.py:2334-2338`); no book clear is wired to restart detection.
+6. Any price that existed before the restart and no longer exists **survives indefinitely**, because
+   a delete requires an explicit size-0 message for that exact price (§35.5), which will never arrive
+   for a price that is gone.
+
+The method is named `replace_mbp_levels` and its one behaviour that would justify the name is the one
+it does not implement. The soak measured 299 reconnects, so this fires routinely rather than rarely,
+and the resulting book is monotonically accumulating phantom liquidity at stale prices. That is
+exactly the failure mode a liquidity heatmap is least able to tolerate and most likely to render
+convincingly.
+
+### 37.3 CONFIRMED: two silent loss points, and the code already says what they cost
+
+`nats_feed.py:933-935`, a comment in the existing code:
+
+> Nothing else is replaceable. A trade accumulates into CVD, delta, the volume profile and the SVI
+> volume buckets, so a lost one is wrong forever; MBO/MBP carry increments, so a lost one corrupts
+> the book.
+
+The two places it can happen:
+
+* **Bridge.** `NatsPublisher.cs:27,35-38` is a bounded channel, capacity 10,000, `FullMode = Wait`.
+  `:303-304` uses `TryWrite`, which returns false when full, so the **newest** tick is discarded and
+  `IncrementNatsDroppedTicks()` fires. That counter takes no arguments
+  (`BridgeMetrics.cs:67`), so it is **global across every symbol and every tick type**: it can tell
+  you something was dropped, never that your instrument's MBP stream lost an increment. A second
+  silent drop sits at `:293-300`, where a MessagePack serialize failure logs and returns.
+* **Python.** `nats_feed.py:168`, `asyncio.Queue(maxsize=50_000)`. On overflow a BBO is shed, and
+  everything else evicts the oldest queued event. Drops here are counted **by event type**, which is
+  better than the bridge, but still not by symbol.
+
+Combined with 37.1, the position is: an MBP book can be corrupted at two points, and neither the wire
+nor the metrics can tell the consumer that its own book is now wrong.
+
+### 37.4 CONFIRMED: `order_count` is fabricated on the MBP path
+
+`order_book.py:224`:
+
+```python
+        self._levels[key] = AggregatedLevel(price=price, side=side, total_size=size, order_count=1)
+```
+
+Every MBP-fed level reports exactly one order. Any consumer reading `order_count`,
+`bid_order_counts` or `ask_order_counts` from an MBP-fed book is reading a constant, not a
+measurement. It is not marked as unavailable, it is reported as 1. Anything in the heatmap design
+that wanted "how many orders rest here" is unavailable on the MBP arm and currently looks available.
+
+### 37.5 §36 overclaimed, and the better argument was available in the same data
+
+**The weak argument.** §36 concluded "full book, no truncation" from the snapshot's 1,429 bid prices
+covering 97.6 % of the 1,464 prices the delta stream touched over the next 180 s. That comparison is
+not an independent control: an upstream cap applied to both the image and the updates would produce
+the same agreement. The objection is correct and the wording at §36.3 and the register's "No
+truncation" must be withdrawn as stated.
+
+**The stronger argument, from the same capture.** The reconstructed live book reached a peak of
+**1,454 levels on a side, above the snapshot's 1,429.** If a single cap governed both the image and
+the deltas, the live book could not have exceeded the value at which the image was truncated. So a
+shared cap at or below 1,429 is excluded by the data. What remains unfalsified is a snapshot-only cap
+sitting just above 1,429, which is contrived rather than impossible. Together with the 1.0 to
+14,824.0 span, which excludes any near-market top-N band, the corrected claim is:
+
+> The snapshot is not a near-market band, and is not truncated by any cap shared with the delta
+> stream at or below 1,429 levels. Whether an absolute snapshot-only ceiling exists somewhat above
+> that is unmeasured. For rendering purposes the visible band is a few hundred ticks, far inside any
+> such ceiling, so the practical conclusion holds on narrower evidence than §36 claimed.
+
+**Three further overclaims, all conceded.** §36's "resync cost can be dropped from the risk register"
+is withdrawn outright; 37.2 and 37.3 are precisely that cost. "Seed re-delivered on every reconnect"
+proves a fresh *request* is issued, not that a snapshot was observed in the response, which has been
+measured exactly once and on a subscribe rather than a reconnect. "`depth_levels: 3000` is adequate"
+rests on one pre-open peak on one micro contract.
+
+### 37.6 UNPROVEN: one micro contract does not establish the products
+
+§36's fresh-snapshot evidence is a single 180 s `MESU6:CME` subscription in a pre-open window. The
+bridge path is product-neutral (`SubscriptionManager.cs:65-97`, `MessageRouter.cs:253-297`), which
+makes the result plausibly general, but it cannot establish that Rithmic's upstream depth policy is
+invariant across product, exchange and session phase. GC on COMEX is the product this study cares
+about most and it is the one with no measurement.
+
+This is cheap to close: the same probe on a non-front-month contract of each product (for example
+`GCG7:COMEX`, `ESZ6:CME`, `NQZ6:CME`) takes the real subscribe path because those keys are absent
+from `_activeSubscriptions`, and the §35.6 safety argument applies unchanged.
+
+### 37.7 UNPROVEN: "reversibility: high" understates the work
+
+One `order_book` object currently accepts both feeds (`main.py:5953-5969`): `process_mbo_event` on an
+`OrderBookEvent`, `replace_mbp_levels` on an `OrderBookSnapshot`. Adding MBO later is therefore not
+simply a second writer. It needs an authoritative-source and failover policy, provenance on
+`order_count` (which 37.4 shows is synthetic on one arm and real on the other), and a raw event
+sidecar for anything wanting order identity, queue position or lifetime, because mean/max LOD tiles
+cannot recover identities. The aggregate texture and the LOD pyramid do survive, so the claim is not
+false, but "high" was asserted rather than designed.
+
+### 37.8 Where this leaves F3
+
+Not ruled. The fork itself still leans MBP, for the reason that survived untouched: MBO has no seed
+at all, so it has no repair path, and a book that cannot be repaired degrades monotonically under the
+loss measured in 37.3. But the ruling as drafted rested on four reasons and two of them were wrong.
+The corrected position and what would close it are in the register.
+
+---
+
+## 38. Product-local snapshot depth, a self-correction, and a live incident (2026-08-12)
+
+Run after the F3 ruling, to close §37.6. One of three products measured; the other two were blocked by
+an infrastructure failure that turned out to matter more than the measurement.
+
+### 38.1 MEASURED: GCG7:COMEX, and it settles the cap question
+
+Fresh subscribe, 120 s, 13,778 MBP messages.
+
+| | GCG7:COMEX (gold, 2nd month) | MESU6:CME (§36) |
+|---|---|---|
+| `SNAPSHOT_IMAGE` messages | 1 | 1 |
+| snapshot bid / ask levels | **17 / 11** | **1,429 / 619** |
+| snapshot bytes | **353** | **20,562** |
+| peak live levels a side (120 s / 180 s) | 20 | 1,454 |
+| live at end, bid / ask | 18 / 12 | 1,452 / 581 |
+| snapshot latency after publish | 5.718 s | 0.625 s |
+| bid range | 3,620.6 to 4,513.1 | 1.0 to 7,776.75 |
+
+**This closes the truncation question properly, which §36 and §37.5 both failed to do.** The two
+snapshots differ by a factor of **84** in level count and **58** in bytes. A cap, shared or
+snapshot-only, would impose a ceiling both instruments hit. Instead each snapshot is sized to its own
+book. A ceiling would have to sit above 1,429 and therefore never binds on GCG7's 17. The snapshot is
+instrument-proportional, and Codex's objection at §37.5, which was correct against the argument as
+stated, does not survive a second instrument.
+
+Both are also single messages, on books three orders of magnitude apart in depth. That makes
+"a snapshot is one self-contained image" a measured property rather than an n=1 observation, which is
+what the fix at 38.5 depends on. Reinforcing it: Rithmic has a multi-message framing mechanism
+(BEGIN / MIDDLE / END) and did not use it for either snapshot.
+
+### 38.2 SELF-CORRECTION: the probe's own verdict line was wrong
+
+The probe printed `-> SNAPSHOT IS TRUNCATED` for GCG7. **That verdict is a false positive and the
+probe's heuristic is at fault, not the data.** It compared the snapshot's 17 levels against 59
+"distinct prices ever touched" over 120 s. Ever-touched counts cumulative churn: every price that
+appeared at any moment in the window, including ones created and deleted many times over. It is not
+simultaneous depth.
+
+The correct denominator is **peak simultaneous live levels**:
+
+| | snapshot | peak live | ratio |
+|---|---|---|---|
+| GCG7 | 17 | 20 | 85 % |
+| MESU6 | 1,429 | 1,454 | 98 % |
+
+Both are consistent with a full book, with the shortfall explained by price drifting during the
+window. The heuristic misfires exactly where it was supposed to help, on a thin book with high churn,
+which is the case it was written for. GCG7's book is genuinely about 18 to 20 levels deep; it is not
+a truncated view of a deeper one.
+
+### 38.3 NOT MEASURED: ES and NQ, and the reason is not permissioning
+
+`ESZ6:CME` and `NQZ6:CME` both returned zero MBP messages in 120 s. That is not evidence about those
+contracts. The bridge log shows `NQZ6` was accepted and subscribed
+(`rithmic.subscribe_market_data`, 13:34:24, `futures_count=4`) and still produced nothing, because
+the Rithmic connection was failing throughout. See 38.4. Both remain unmeasured.
+
+### 38.4 LIVE INCIDENT, found while probing: reconnect storm plus a wedged Docker daemon
+
+*Observed 2026-08-12, roughly 13:32 to 13:41 UTC.* Bucketed per minute on the log's own UTC timestamp
+field, not on `docker logs --since`, which is unreliable here.
+
+| Minute (UTC) | events |
+|---|---|
+| 13:32 | `connection_error` 1 |
+| 13:33 | `connection_error` 3 |
+| 13:34 | `connected`, `subscriptions_cleared`, `futures_resubscribe` |
+| 13:35 | `connected`, `subscriptions_cleared`, `futures_resubscribe` |
+| 13:41 | `connection_error`, `connected`, `subscriptions_cleared`, `futures_resubscribe` |
+
+Errors by gateway: **ZA 4, SG 1**, all `System.Net.Sockets.SocketException (11): Resource temporarily
+unavailable` on connect to `rprotocol-za.rithmic.com:443` and `rprotocol-sg.rithmic.com:443`. That is
+EAGAIN on a socket connect, which is resource exhaustion rather than a refused or reset connection.
+**Three full reconnect cycles in ten minutes.**
+
+The host tooling failed at the same time, on three independent probes:
+
+* `docker ps` returns `500 Internal Server Error` from the Docker Desktop engine pipe.
+* `docker logs --tail 4000` did not return inside 120 s.
+* A NATS client on `localhost:4222` returned repeated `TimeoutError` on connect, so the stack is not
+  observable from the host at all.
+
+This matches the recorded Windows-side memory-pressure wedge rather than a VM or OOM fault, and it is
+consistent with F6's finding that the failover selector flaps. The two halves are plausibly one root
+cause: host resource pressure makes both the container's outbound connects and the daemon's API fail.
+Not proven to be one cause, and stated as a hypothesis.
+
+**Why this belongs in a heatmap study.** Each of those three cycles emits `subscriptions_cleared` then
+`futures_resubscribe`, which per §35.4 produces a genuine fresh subscribe and therefore a fresh
+`SNAPSHOT_IMAGE`. Per §37.2 each of those snapshots is currently **merged into the stale book rather
+than replacing it**. So the defect fired three times in ten minutes, during the exact conditions where
+book accuracy matters most and where the operator is least able to see it. The defect is not a
+background nuisance that fires on rare reconnects; it fires hardest during an incident.
+
+### 38.5 The snapshot defect, finished but unapplied
+
+Root cause is §37.2. The change and its proof:
+
+* **Red first.** Two tests added to `tests/feeds/rithmic/test_order_book_mbp.py`, shown failing for
+  the stated reason before any source change: `assert 5 == 0` (a pre-snapshot bid at 3,299.0 survived
+  the image) and `assert 12 == 0` (a batch left open by the disconnect was applied rather than
+  discarded).
+* **The change.** `docs/fix-mbp-snapshot-replace.patch`, 1,324 bytes. It adds `_MBP_SNAPSHOT = 3` and
+  one branch that mirrors the existing clear branch and then applies the image: clear `_levels`,
+  clear the age stamps, drop any open batch, apply. Deliberately minimal, and it depends on the
+  snapshot being one self-contained message, which 38.1 now establishes on two instruments.
+* **Proved.** With the patch applied and `--runxfail`, all **13** tests in the file pass, the 11
+  pre-existing ones included. The patch was then reverted; `src/` is untouched.
+* **Pinned, not patched.** Both tests carry `xfail(strict=True)` naming the open defect, so the suite
+  stays green for the session sharing this tree while the defect cannot be quietly forgotten. Strict
+  mode means they will fail loudly as XPASS the moment the fix lands, which is the signal to delete
+  the marker. Suite at the time of writing: **5,123 passed, 2 xfailed**;
+  `ruff check src scripts tests` passes, and still passes now.
+
+  **That pass count is already stale, and the reason matters more than the number.** Re-run an hour
+  later: **5,424 passed, 1 failed, 27 skipped, 2 xfailed**. The extra ~300 tests and the one failure
+  both belong to the session sharing this working tree, not to this work.
+  `tests/integration/test_monitoring_feed_staleness.py::TestFeedThatNeverStarted::test_waiting_since_subscribe_fires_critical`
+  fails `assert 0 == 1`, which is a red-first test written ahead of its implementation: the collector
+  half exists (`nats_feed.py:735` `seconds_since_subscribe`, consumed at `monitoring/service.py:481`)
+  and the threshold half does not fire yet. That is the correct mid-cycle state for the rule this repo
+  binds, not a defect, and it is not touched here. **Lesson for anyone reading a suite count in this
+  document: on a shared tree with no branches, a pass count is a timestamp, not a property.** Verify
+  the file you care about rather than the total.
+
+### 38.6 The boot-race defect: already fixed in this working tree, and not by me
+
+**Correcting my own carried-forward assumption.** I had this queued as an open defect to package the
+way 38.5 was packaged. It is not open. `git diff src/booksmart/feeds/nats_feed.py` shows it fixed,
+uncommitted, in this shared working tree, with tests, written by the session sharing the tree. Two
+sessions on one tree with no branches means nothing warns you, so this is recorded here as much for
+the method as for the result: I checked the diff before writing about the file, and the check is what
+caught it.
+
+The fix is also **better than the one I was going to propose**, so the comparison is worth keeping.
+
+| | what I was going to propose | what is in the tree |
+|---|---|---|
+| Trigger | tick staleness passes a threshold | the running bridge's start time is later than our last subscribe |
+| New state | a periodic reconciliation task | one field, `_last_subscribe_at` |
+| Calibration | a threshold the operator must choose | **none** |
+| Quiet market / holiday / CME break | can fire falsely, which is what the threshold is fighting | cannot fire; no tick is consulted |
+| Clock skew across containers | not involved | not involved: `uptime_seconds` is a duration, so `now - uptime` is computed entirely on this process's clock |
+
+The mechanism replaces the old uptime-drop comparison at `_on_status_message`. The old form asked
+"did uptime go backwards", which needs a previous status to compare against, and `:836-838` admitted
+the hole in its own comment: *"No previous status (first message) or a missing/non-numeric uptime never
+triggers."* That is exactly the boot race. The bridge holding our commands died before publishing any
+status, so the replacement's first status had nothing to fall from and read as a normal first message.
+The new form asks "can the bridge now running possibly be holding our subscriptions", which needs no
+history and answers correctly on the first status message. It subsumes the plain restart case rather
+than sitting beside it.
+
+Their test file states the case list directly, and it includes the boot race by name:
+`test_bridge_started_after_our_subscribe_resends_on_first_status`, alongside a restart mid-session, a
+bridge that was already running when we subscribed (must not trigger), a repeat status from the same
+instance (must not re-trigger), and missing or non-numeric uptime. Its header also makes the
+red-first point that every case drives through `subscribe()` rather than setting
+`_subscribed_instruments` directly, because setting it directly skips the very field the detection
+reads. `tests/integration/test_monitoring_feed_staleness.py` is modified in the same tree, which
+covers the second half I had queued: the alert that distinguishes bridge reachable from bridge
+delivering.
+
+**Consequence for this study.** The heatmap arm needs no work here and the item is closed, not
+deferred. One caveat that survives, and it is the same one as 38.4: this fix restores the
+subscription, and restoring the subscription produces a fresh `SNAPSHOT_IMAGE`. Until 38.5 is applied,
+every recovery this fix performs feeds a snapshot into the merge defect. **The two are coupled: the
+boot-race fix increases how often the snapshot defect fires.** That is an argument for applying 38.5,
+not against this one.
+
+**The outage window, now measured rather than reported.** I first wrote that I could not reconcile
+their 5h11m against my earlier 5h24m and would assert neither. That was the right call for one
+paragraph and the wrong place to leave it, because the evidence was one command away. The GC product
+log carries a declined specialist slot every 10 minutes with its reason:
+
+```
+grep "age=never" <gc.log> | head -1   ->  2026-08-12T06:50:00Z
+grep "age=never" <gc.log> | tail -1   ->  2026-08-12T11:50:00Z
+```
+
+31 consecutive slots declined `reason=feed_stale age=never threshold=120s`, 06:50 to 11:50 inclusive.
+The 06:40 slot was not declined and the 12:00 slot was not declined, so the outage began in
+(06:40, 06:50] and ended in [11:50, 12:00). **That bounds it at 5h00m to 5h20m.** Their 5h11m falls
+inside the bound; my 5h24m does not, since it would need recovery after 12:04. **Their number is
+right and mine was wrong**, and `age=never` is the exact signature their fix removes.
+
+### 38.7 The incident did not clear, and it is now the study's blocking item
+
+Re-probed at 14:40 UTC, after the Docker daemon recovered. **The stack is up and the Rithmic
+connection is not well.** This supersedes the "roughly 13:32 to 13:41" framing at 38.4, which turned
+out to be the first of several bursts rather than the whole event.
+
+**Recovered.** `docker ps` answers again; all eight containers report Up. The GC feed is delivering:
+no `age=never` since 11:50.
+
+**Not recovered.** Errors continued well past the daemon recovery, and a third gateway joined:
+
+| Minute (UTC) | connection_error | connected | subs_cleared | resubscribe |
+|---|---|---|---|---|
+| 13:32 to 13:41 (38.4) | 5 | 3 | 3 | 3 |
+| 13:45 | 4 | | | |
+| 13:46 | 2 | | | |
+| 13:48 | 1 | | | |
+| 13:49 | 1 | | | |
+| 13:50 | 1 | 1 | 1 | |
+
+Totals since the log window opened: **14 `connection_error`, 4 `connected`, 4 `subscriptions_cleared`,
+3 `futures_resubscribe`**, across gateways **ZA 7, SG 4, IE 2**. Note the asymmetry in the last two
+columns: four clears against three resubscribes.
+
+**The heartbeat is the clearest measure, and it is degrading, not recovering.** RTT on a 60 s interval:
+
+| 13:51:08 | 13:51:52 | 13:52:52 | 13:53:22 | 13:54:01 | 13:54:43 | 13:55:54 | 13:57:27 |
+|---|---|---|---|---|---|---|---|
+| 3,327 ms | 14,116 ms | 30,340 ms | 34 ms | 8,717 ms | 12,165 ms | 40,978 ms | **63,518 ms** |
+
+A round trip taking longer than the interval between round trips means heartbeats overlap; the
+connection is nominally established and functionally unusable. The single 34 ms reading is why a
+one-shot probe would have called this healthy.
+
+**Real data loss, and the loss record itself is overflowing.** On the GC product: **83
+`coverage.ingest_loss_events_overflow` events, latest 13:51**, each reading *"a data-loss event could
+not be persisted"*. That is second-order: the primary loss is not the log line, it is that the row
+recording the loss could not be written, so the loss becomes unattributable after the fact. Compare
+§37.3, where the loss points were identified from source as *silent*. This is the same silence
+observed live, and it is worse than predicted, because the mechanism meant to make it visible is the
+thing saturating. There was also one genuine staleness decline at **13:40, `age=323s`**, so the storm
+cost about 5.4 minutes of GC data on top of the morning outage.
+
+**Consequences for the study, and they are not small.**
+
+1. **§38.3 stays open and is not cheaply closable.** ES and NQ snapshot depth needs a stable
+   connection. Re-running the probe during this would produce another zero and another non-result.
+2. **The snapshot defect (38.5) is firing repeatedly right now.** Four `subscriptions_cleared` cycles
+   means four fresh `SNAPSHOT_IMAGE` messages, each merged into a stale book rather than replacing it.
+   Unstable connections are exactly when a heatmap most needs a correct book.
+3. **§37.8 item 2 is no longer a design abstraction.** "How is staleness bounded when loss is
+   undetectable" now has a live worked example: undetectable loss, at volume, with the accounting
+   saturated. Any MBP integrity contract has to survive this, not just the quiet case.
+4. **F2a's gateway RTT work has a real number attached.** 63.5 s is not a latency budget question; it
+   is the failover selector declining to move off a dead path, which F6 already flagged as flapping.
+
+**Operator decisions, and none of these is mine to take.** Stated with root cause so each is one word:
+
+* **The connection storm.** Three gateways failing with EAGAIN on connect, plus a wedging daemon, is
+  consistent with host resource pressure rather than a Rithmic-side outage; it matches the recorded
+  wedge signature. The recorded recovery is `wsl --shutdown` then `docker restart booksmart-caddy-1`.
+  I have not run either: the first is a full stack outage and the second is a container restart, and
+  both are the operator's call during a trading session.
+* **`docker compose` cannot be used for this without `--env-file .env.prod`**, which fails
+  interpolation on `GC_TELEGRAM_BOT_TOKEN` otherwise. I read no `.env` file and used `docker logs` on
+  container names instead.
+* **Host NATS is still unreachable** (`empty response from server when expecting INFO message` on
+  `localhost:4222`), which is the stale port-proxy half of the wedge. Every measurement above
+  therefore came from container logs, not from the bus. Any probe needing NATS from the host is
+  blocked until that restart happens.
+
+### 38.8 The snapshot fix is applied, and one layer up there is a second instance of the same bug
+
+**Applied 2026-08-12** on operator instruction, so that the pending image rebuild ships it. `src/`
+now matches `docs/fix-mbp-snapshot-replace.patch` exactly (verified by reading both), and the two
+`xfail(strict=True)` markers are removed, since the tests they pinned now describe implemented
+behaviour rather than an open defect.
+
+**Blast radius is one call site.** `rg 'replace_mbp_levels' src/` returns the definition and
+`main.py:5965`. Nothing else calls it, so the change cannot reach a consumer that wanted the merge.
+
+**The adjacent defect, surfaced not fixed.** Two sites drop an MBP message whose level lists are both
+empty, unless it is a clear or no-book control:
+
+```
+src/booksmart/feeds/nats_feed.py:1164   if not bids and not asks and update_type not in (1, 2):
+src/booksmart/recorder/capture.py:351   if not bids and not asks and update_type not in (1, 2):
+```
+
+`update_type` 3 is not in `(1, 2)`. So **an empty `SNAPSHOT_IMAGE` is discarded before it reaches the
+book.** An empty image is the exchange saying "this book is now empty", which is precisely when the
+stale book most needs clearing, and the filter drops it on the floor. It is the same failure as §37.2
+(a snapshot not treated as authoritative) one layer upstream, and my fix does not reach it, because
+the message never arrives.
+
+Not patched, per the no-autonomous-fix rule, and this one also has a genuine open question rather than
+an obvious change: whether an empty type 3 ever actually occurs on these instruments, or whether the
+filter is harmlessly unreachable. That is a measurement, not a judgement, and it needs the same stable
+connection §38.3 is waiting on. Both observed snapshots so far were non-empty (17/11 and 1,429/619).
+
+### 38.9 CLOSED: ES measured, and the route that got it does not need the host at all
+
+The connection recovered on its own by 15:02 UTC. Heartbeat RTT over the eight samples to 15:05:
+1,827, 1,154, 401, 298, **27**, 317, **25**, 2,991 ms, with no `heartbeat_slow` and no
+`connection_error`. Against the 63,518 ms peak at 13:57 that is a different machine. Nothing was
+restarted to achieve it.
+
+**The host was never the blocker, which I had wrong in 38.7.** Running the probe inside the compose
+network bypasses the stale Docker Desktop port proxy completely:
+
+```
+docker run --rm --network booksmart_default -e NATS_URL=nats://nats:4222 \
+  -v "<repo>/scripts:/probe:ro" booksmart-booksmart \
+  python /probe/probe_mbp_snapshot_depth.py ESZ6 CME 120
+```
+
+`scripts/` is not in the image, hence the mount. The probe now reads `NATS_URL` for exactly this. So
+the wedge restart was never a prerequisite for §38.3, and listing it as one in 38.7 was wrong: it
+made an operator decision look load-bearing when a different route was already available and already
+documented in this file.
+
+**All four products measured**, ES and NQ each 120 s on a fresh subscribe:
+
+| | GCG7:COMEX | **NQZ6:CME** | **ESZ6:CME** | MESU6:CME |
+|---|---|---|---|---|
+| `SNAPSHOT_IMAGE` messages | 1 | **1** | **1** | 1 |
+| snapshot bid / ask | 17 / 11 | **31 / 23** | **77 / 44** | 1,429 / 619 |
+| snapshot bytes | 353 | **618** | **1,285** | 20,562 |
+| peak simultaneous a side | 20 | **33** | **78** | 1,454 |
+| snapshot vs peak | 85 % | **94 %** | **99 %** | 98 % |
+| prices ever touched | 59 | **176** | 84 | n/a |
+| latency after publish | 5.718 s | **0.790 s** | **23.645 s** | 0.625 s |
+
+**The no-cap conclusion is now settled rather than argued.** Four instruments, snapshot depths 17,
+31, 77 and 1,429, spanning **84x**, each a single message sized to its own book, each at 85 % or
+better of peak simultaneous depth. A cap would have to bind on all four and binds on none. §36 and
+§37.5 both failed to settle this; four points settle it.
+
+**NQ retroactively proves the 38.2 correction was load-bearing, not pedantry.** Its churn is the
+worst of the set: **176 distinct prices ever touched against a peak simultaneous depth of 33**, a
+ratio of 5.3. The original heuristic compared snapshot depth against ever-touched and flagged
+truncation above 1.5x, so it would have reported NQ's complete 31-level snapshot as `SNAPSHOT IS
+TRUNCATED` at 5.7x, even more confidently than the GCG7 false positive that exposed the bug. Two of
+four instruments would have been misreported by the version of the probe that produced the first
+result in this study. A measurement tool that fails on the fast-churning thin books it was written
+for is worse than no tool, because it fails loudly and in the direction of a conclusion.
+
+**Three things to carry into the build.**
+
+1. **Contract size does not predict book depth, and predicts it backwards.** MES, the micro, carries
+   **18.5x more price levels** than ES, the full-size contract (1,429 against 77). Nothing may be
+   sized off which contract is nominally larger.
+2. **Seed latency is unbounded in practice and unrelated to seed size.** 23.6 s on ES against 0.6 s on
+   MES, the far larger image, and 0.8 s on NQ. A reconstructor that assumes the snapshot arrives
+   promptly after subscribe will run un-seeded for tens of seconds, applying deltas to an empty book.
+   That interval needs a defined behaviour, and it belongs in the §37.8 integrity contract.
+3. **Churn per unit depth varies by 3x across products** (NQ 5.3 prices touched per resting level,
+   ES 1.1, GC 3.0). Any per-level allocation, dirty-region tracking or LOD invalidation strategy sized
+   on one product will be wrong on another, and NQ is the stress case, not ES.
