@@ -54,6 +54,26 @@ ES/NQ alone. Audit per container, not per stack.
   Anything you did not edit yourself belongs to the other session. Leave it alone. If you must
   commit your own work from a shared tree, stage by path, never `git add -A`.
 
+- [ ] **A `-dirty` image SHIPS the other session's uncommitted code. Read what is in it before you build.**
+  The note above is right that a dirty tree is normal here and that `-Force` is the correct action.
+  This is the other half of the same fact. `build: services/rithmic-bridge` and the app Dockerfile
+  both copy from the **working tree**, never from `HEAD`, so whatever another session has open at that
+  moment compiles into the image you deploy. On 2026-08-12 that was `src/Nats/NatsPublisher.cs`,
+  `src/Program.cs` and two untracked files in the bridge, none of them mine, all mid-change.
+  A compile error is the loud, safe failure; the build stops. The one to worry about is code that
+  compiles and is half-finished, and on the bridge that is the live Rithmic path.
+  Read what would ship, per service, before building:
+  ```powershell
+  git status --porcelain --untracked-files=all -- services/rithmic-bridge
+  git status --porcelain --untracked-files=all -- src/booksmart
+  ```
+  If the answer is only your own work, deploy normally. If it is not, the cheap fix is to wait for the
+  other session to commit, which usually costs minutes. Building from a clean export
+  (`git archive HEAD <path>` into a temp directory, then `docker build` there) proves an image builds
+  without touching the shared tree, but deploying that way bypasses `deploy.ps1` and with it the notes
+  register, the `:rollback` snapshot, the health gate and the auto-rollback. D133 ruled that trade is
+  worse than the delay. Use the clean export to verify, not to deploy.
+
 - [x] **RETIRED 2026-07-30 — DeepSeek is funded again, measured not assumed.** GC's logs carry both
   legs live within the same 10 minutes: `deepseek-v4-pro` (the micro path, which had fallen to 0
   calls/day) at 09:10:31Z and `deepseek-v4-flash` (the veto primary, which had been 402ing) at
@@ -140,6 +160,25 @@ ES/NQ alone. Audit per container, not per stack.
   ```
   Note `/app/src` is **not** a bind mount (only `skills`, `config` and `D:/booksmart-data`
   are), so this genuinely compares the image against the working tree.
+
+- [ ] **T3 (`69d9d9b`) changes what ends a bridge session. Read three log events, not one.**
+  The bridge no longer reconnects on a slow heartbeat reply; it reconnects when NO frame of any
+  kind has arrived for 1.5x the server-supplied interval, so 90s at the usual 60s. Three events
+  say whether that landed and whether it was right:
+  ```bash
+  docker compose logs --since 2h rithmic-bridge \
+    | grep -E "heartbeat_loop_started|heartbeat_timeout|heartbeat_unanswered"
+  ```
+  `heartbeat_loop_started` must appear once per connection and now carries `StaleThresholdMs`;
+  if that field is missing, the old image is still running and the rest of this note is void.
+  `heartbeat_timeout` should get RARER, because a link carrying ticks can no longer be torn down
+  for a late reply. It must not vanish entirely over a period that includes a real outage; that
+  would mean the watchdog stopped watching rather than stopped over-firing.
+  `heartbeat_unanswered` is new and is the diagnostic the old timeout used to provide. Seeing it
+  without a nearby `heartbeat_timeout` is the intended case: the reply was late, the tape kept
+  flowing, the session survived. A long run of it with no frames at all is the shape to escalate.
+  Measured basis for the change: 852 heartbeats over 19.7h ran p50 33.2ms, p99 18.0s, max 101.2s,
+  with five replies past 30s that still arrived.
 
 - [x] **MEASURED 2026-08-10T03:30Z, and the prediction below was answered by a route it did not
   anticipate. The deploy never ran, so ROUND ONE was live through the whole reopen.** Read this
