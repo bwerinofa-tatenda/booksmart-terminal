@@ -133,6 +133,40 @@ ES/NQ alone. Audit per container, not per stack.
   urgent. The apps otherwise recover on their own: the container keeps its IP (`172.18.0.2`), NATS
   resubscribes automatically, and writes resume without intervention.
 
+- [ ] **Infra brought up WITHOUT the caddy overlay gets recreated by the next `deploy.ps1`. That is
+  what triggers the note above.** Measured 2026-08-12. `deploy.ps1:16` always composes
+  `-f docker-compose.yml -f deploy/docker-compose.caddy.yml`, and the overlay is not inert for
+  infra: it applies `ports: !reset []` to `nats` and `timescaledb`
+  (`deploy/docker-compose.caddy.yml:29-33`) as the P10 §6.6 security boundary, because NATS runs
+  with no auth and Timescale on the default password, so neither may publish a host port in
+  production. The two invocations therefore resolve to genuinely different service definitions,
+  produce different `com.docker.compose.config-hash` labels, and compose recreates on the mismatch.
+  Compose is behaving correctly. The tape still goes in the hole.
+  It cost roughly **65,050 rows on 2026-08-12** (GC 6,137 / ES 19,707 / NQ 39,206 dropped before
+  commit), far above the 441 of the 2026-08-11 precedent, because Postgres ran crash recovery
+  (`Consistent recovery state has not been yet reached`) and stretched the refusal window to about
+  12 s. Read that as an upper bound rather than a measurement: those are cumulative in-process
+  counters since the roughly 14:12 start, and they were not proved zero beforehand.
+  Check before you deploy. Any mismatch means that service WILL be recreated:
+  ```bash
+  export CADDY_DOMAIN=localhost
+  for s in timescaledb nats; do
+    want=$(docker compose -f docker-compose.yml -f deploy/docker-compose.caddy.yml \
+             --env-file .env.prod -p booksmart config --hash=$s | awk '{print $2}')
+    have=$(docker inspect booksmart-$s-1 \
+             --format '{{index .Config.Labels "com.docker.compose.config-hash"}}')
+    [ "$want" = "$have" ] && echo "$s OK" || echo "$s WILL BE RECREATED"
+  done
+  ```
+  Run it in Bash, not PowerShell: PS 5.1 strips the inner double quotes and `docker` fails with
+  `template parsing error: function "com" not defined`.
+  **The direction of the hazard is the bare `up -d`, not the deploy.** Bringing infra up from the
+  base file alone re-publishes `5432`, `4222` and `8222` to the host, which is the exact hole P10
+  §6.6 closed; the next `deploy.ps1` then shuts it again and charges you the tape twice. If you
+  need host-side psql or a NATS port, take it in the maintenance break and put it back the same
+  way. Verified closed 2026-08-12 after deploying `f38ac91-dirty`: `docker ps` shows bare
+  `5432/tcp` and `4222/tcp` with no publish prefix, and nothing is LISTENING on the host.
+
 - [ ] **`docker compose up -d` HARD-FAILS on the caddy overlay, and that is T13 confirmed, not
   latent.** `deploy/docker-compose.caddy.yml:43` is
   `CADDY_DOMAIN: ${CADDY_DOMAIN:?set CADDY_DOMAIN to your public hostname}`. The `:?` form is
