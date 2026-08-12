@@ -227,6 +227,13 @@ to solve a problem that has not been shown to exist.
 
 ## F6. NEW. The failover selector can flap, and the repoint aimed it at Cape Town.
 
+> **Status 2026-08-12: CONFIRMED IN PRODUCTION, and moved to the defect register as §39 D5.** The
+> bridge log carries the full chain with gateway identity on every attempt: ZA failed three
+> consecutive times, the selector advanced to SG, SG connected and held for a minute, the 60-second
+> timer fired `rithmic.session_stable_backoff_reset`, and the next reconnect went straight back to ZA
+> and failed again within ten seconds. This heading is left in place as the record of where the
+> defect was found; the current entry and the proposed change are at §39 D5.
+
 **Raised by §30.2. Not present in §29. This is a defect, so it is surfaced and NOT patched.**
 
 **Mechanism.** `GatewaySelector.ReportStableSession()` sets `_index = 0` unconditionally, and it is
@@ -1335,3 +1342,67 @@ contract rather than an observability backlog.
   events on GC, so this is a live condition and not a hypothetical.
 * **Nothing here is implemented.** All four items are requirements on the build. Items 1 and 1b are
   the only ones with code today, and item 1 is complete only for non-empty snapshots.
+
+---
+
+## What is actually open going into planning (2026-08-12)
+
+Assembled so the planner starts from a list that has been checked rather than remembered. Checking it
+corrected two entries I had been carrying as open.
+
+**Two forks are already ruled and should not be re-opened.**
+
+* **F9, wire format.** Ruled: a custom little-endian binary frame for the column stream, with
+  MessagePack retained for control and metadata frames. §9 ruled it and F9 records the argument
+  against each rejected option.
+* **F10, backpressure.** Ruled: coalesce the liquidity column stream to the newest state, drop stale
+  columns rather than queueing, and never replay a backlog on resume. What remains open under the F10
+  heading is not backpressure at all; it is the separate **trade-bubbles scope call** listed below.
+
+**Genuinely open, and the operator's to rule, not the planner's.**
+
+| | Question | Why it is not a technical call |
+|---|---|---|
+| **F7 / §13.3** | Confirm the single-canvas rule | The design assumed it rather than asking. A confirmation, not a decision to derive. |
+| **F12** | New rail page, or a chart type inside the chart page | Product placement. Existing surfaces are `chart`, `flow`, `intel`, `options`, `orderflow`, `structure`; none is a heatmap. |
+| **F10's sibling** | Do trade bubbles come back | The brief asks for per-execution retention; the 2026-08-10 ruling descoped bubbles and removed the retention path. Same decision, and it is scope. |
+
+**Genuinely open, and the plan should resolve these.**
+
+* **F14, does the Python runtime still need its MBO subscription.** Recorded as a
+  replace-do-not-accumulate obligation rather than a preference. Production subscribes MBO
+  unconditionally at `nats_feed.py:341` and `:779` with no flag, so nothing gates it off today, and
+  §39's D3 shows the MBO arm carries a live `order_count` defect that only matters if something still
+  consumes it. The check of what depends on it has not been done and is a prerequisite to removing it.
+* **F15, where the heatmap grid is sampled.** From the existing 60-minute `DepthFrame` ring at 100 ms
+  and 3,000 levels, or independently at the bridge. §36.6's normalisation constraint became binding on
+  this fork when F3 ruled, and §38.10's depth span of 714x is new input: a grid sized from one product
+  will be wrong on another.
+
+**One entry moves off this list entirely.** F6 is written as a fork and is not one. It is a defect in
+`GatewaySelector.ReportStableSession()`, surfaced and not patched, and it now belongs to the defect
+register at §39 as **D5** rather than to a list of design questions.
+
+### The outstanding measurements, split by whether the build blocks them
+
+The distinction matters, because treating all of them as prerequisites would stall planning on work
+that cannot be done yet.
+
+**Runnable now, and worth having before the plan is fixed:**
+
+* The **BBO dwell threshold** for item 2's divergence detector. It is the one parameter the integrity
+  contract specifies but cannot fill in, and it needs only a passive subscription to the existing BBO
+  and MBP streams on one instrument.
+* **F2a gateway RTTs.** The §38.7 incident produced the conditions this measurement wanted, and D5
+  below needs its timing to be confirmed rather than inferred.
+* The **empty-snapshot probe inside the CME maintenance break**, which decides D1.
+
+**Blocked on the POC existing, and therefore outputs of phase 1 rather than inputs to it:**
+
+* **BENCH 4** is defined at §263 as decode time per frame in the worker, `texSubImage2D` time and
+  full-frame render time, measured in the browser. §384 names its deliverable as a live heatmap. It
+  cannot be run before the thing it measures exists.
+* Per-frame payload sizing depends on F9's frame layout being built, and F9's ruling is a format, not
+  yet a schema with field widths.
+
+Planning should not wait on either.

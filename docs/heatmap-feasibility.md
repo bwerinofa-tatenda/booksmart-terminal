@@ -4041,8 +4041,9 @@ These are scattered across §37 and §38 in the order they were found, which is 
 deciding anything. This section is the single list. Nothing here is patched; each is surfaced with
 its root cause and the change that would fix it, and the decision on each is the operator's.
 
-One entry is new and is not recorded anywhere above: **D3**, found while checking the line numbers
-that the §38.5 fix shifted.
+Two entries changed status while this was assembled. **D3** is new, found while checking the line
+numbers that the §38.5 fix shifted. **D5** was carried as fork F6, is not a fork, and moved here once
+the bridge log confirmed it executing in production.
 
 | | Site | Defect | Class | Live? |
 |---|---|---|---|---|
@@ -4050,6 +4051,7 @@ that the §38.5 fix shifted.
 | **D2** | `feeds/rithmic/order_book.py:240` | `order_count` is fabricated as 1 on every MBP level | measured | yes |
 | **D3** | `feeds/rithmic/order_book.py:99-102` | `order_count` drifts on the MBO arm under MODIFY | measured | yes |
 | **D4** | `Metrics/BridgeMetrics.cs:67`, `Nats/NatsPublisher.cs:293-300` | drop accounting is global, not per-symbol | measured | yes |
+| **D5** | `Rithmic/GatewaySelector.cs:89-95`, `RithmicConnection.cs:178-189` | a 60 s stable session returns the selector to a gateway that just failed, bypassing its cooldown | measured in production | yes |
 
 ### D1. Empty snapshot discarded
 
@@ -4136,6 +4138,56 @@ carries no sequence number, so a per-symbol drop counter is the only signal avai
 have lost an increment. Designing the contract without it means designing a resync trigger with no
 trigger. It is listed here so it is decided as part of that contract rather than rediscovered inside
 it.
+
+### D5. The gateway selector returns to a failing gateway after 60 seconds (confirmed in production)
+
+Carried until now as **F6**, a fork. It is not a fork, it is a defect, and it is now measured rather
+than reasoned. Moved here.
+
+**Mechanism.** `RithmicConnection.cs:178` waits 60 seconds, then `:185-189` checks `IsConnected &&
+_authenticated` and calls `_gatewaySelector.ReportStableSession()`, which sets `_index = 0`
+unconditionally (`GatewaySelector.cs:89-95`). Any session that survives one minute returns the
+preference to the head of the list **and bypasses the head gateway's own cooldown**, regardless of how
+recently that gateway failed.
+
+**Measured, from the bridge's own log during the §38.7 incident.** The full chain, with the gateway
+identity on every attempt:
+
+```
+13:32:40  connecting  rprotocol-za   ->  connection_error 13:32:54
+13:32:56  connecting  rprotocol-za   ->  connection_error 13:33:11
+13:33:15  connecting  rprotocol-za   ->  connection_error 13:33:29
+13:33:36  connecting  rprotocol-sg   ->  connection_error 13:33:45
+13:34:04  connecting  rprotocol-sg   ->  CONNECTED        13:34:24
+13:34:56  connecting  rprotocol-sg   ->  CONNECTED        13:35:00
+13:36:00  rithmic.session_stable_backoff_reset            <- 60 s later, _index = 0
+13:41:16  connecting  rprotocol-za   ->  connection_error 13:41:26
+13:41:28  connecting  rprotocol-za
+```
+
+ZA failed three consecutive times, the selector advanced to SG, SG connected and held for a minute,
+and the reset sent the next reconnect **straight back to ZA**, which failed again within ten seconds.
+That is the defect executing end to end, not a mechanism that could execute.
+
+**The rate control.** `rithmic.session_stable_backoff_reset` fired 8 times on `RithmicConnection`
+across the captured log. Four of those fall inside the 28 minutes from 13:36 to 14:04, against one in
+the preceding seven hours (06:30:59 to 13:36:00). The reset is rare when the connection is healthy
+and repeated when it is not, which is the wrong way round: it is most active exactly when returning
+to a known-bad gateway is most harmful.
+
+**Do not conflate the two connections.** The log carries 16 reset events, but 8 are
+`rithmic.live_bar_session_stable_backoff_reset` from `BookSmart.Rithmic.LiveBarClient`, a separate
+connection with its own selector state. Only the 8 `RithmicConnection` events bear on the tick feed.
+
+**Why it matters to this study rather than only to ops.** Every reconnect fires a fresh
+`SNAPSHOT_IMAGE`, so a selector that manufactures extra reconnects manufactures extra re-seeds, each
+costing the 0.6 s to 23.6 s un-seeded window in the integrity contract's item 1b. The heatmap's worst
+rendering behaviour and this defect's firing condition are the same condition.
+
+**Surfaced, not patched**, per the no-autonomous-fix rule. The change is to make
+`ReportStableSession()` clear the failure counter without resetting `_index`, or to reset `_index`
+only to a gateway whose cooldown has expired; which of the two is a policy question about whether the
+head gateway is preferred on latency or merely first in a list, and that is the operator's to answer.
 
 ### One status change: §37.6 is closed
 
