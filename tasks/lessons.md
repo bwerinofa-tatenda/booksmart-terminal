@@ -460,6 +460,41 @@ otherwise. Before writing "flake" or "order-dependence", run `git log --since` o
 for the run's own wall-clock window and check whether the other session committed there. Ordering is
 the more interesting hypothesis and therefore the one to test second, not first.
 
+---
+
+## 2026-08-13. The path-scoped commit is not atomic either, so read back what it committed
+
+**Trigger:** none from the operator. Found by reading git's own confirmation line, which is the
+habit the 2026-08-09 lesson above installed.
+
+**What happened.** `git commit -F <msg> -- docs/work-inventory.md docs/tape-svi-sprint-2026-08-06.md`
+exited 128 with `fatal: cannot lock ref 'HEAD': is at c2e43e6... but expected 880507d...`. The
+commit had nevertheless been created. It carried **my message over the other session's content**:
+`AGENTS.md` and `src/booksmart/ai/specialists/fusion.py`, neither of which I named, and **neither of
+my two documents**. Both files stayed dirty in the tree.
+
+**This falsifies the rule directly above it.** The 2026-08-09 entry prescribes exactly this command,
+on the grounds that it "commits exactly those paths whatever else is staged". That is true against a
+*stale* index. It is not true against a *concurrent commit*: the other session was committing at the
+same second, and the two processes contend for `index.lock` and the `HEAD` ref, not just the index
+contents. Passing a pathspec narrows what I contribute; it does not make the operation atomic.
+
+**It repaired itself, and that is the part worth knowing.** The reflog reads: `c2e43e6` at 01:54:09
+(my message, their content), `1d71db5` at 01:55:11 marked `commit (amend)`, and `3bc6698` at
+01:55:33. The other session amended 62 seconds later and put its own message back on its own
+content, which orphaned `c2e43e6`. Nothing was lost by either session and nothing needed a rewrite.
+Had I reacted inside that minute by resetting or amending to "fix" it, I would have been rewriting
+another session's commit while they were rewriting it themselves.
+
+**Rule.** After every commit on this tree, run `git show HEAD --stat --format="%H%n%s"` and read
+both the subject and the file list against what you intended. A non-zero exit from `git commit` is
+**not** evidence that no commit was created, and a zero exit is not evidence that the right one was.
+
+**How to apply.** On a bad read-back, do not reset, amend or force-push. Check `git reflog` first:
+on a shared tree the other session is likely mid-repair of the same commit, and a minute of waiting
+costs less than two sessions rewriting one ref in opposite directions. Re-run your own commit, verify
+it, and report the collision rather than untangling someone else's history.
+
 **How to apply.** Record when a long suite run started, not only that it passed; without the start time
 this diagnosis is not possible. When a failure names a symbol, `git log -S'<symbol>'` on both the source
 and the test file: the same commit touching both, minutes after the run, is the signature. And when two
