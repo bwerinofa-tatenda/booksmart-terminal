@@ -372,3 +372,49 @@ objected to the writing, not the length. But the session-log register goes: "Ret
 "Also fixed:", "Noticed and deliberately not fixed:" are headings from a report to a person, and
 process narrative like "each asserted against an expected match count before anything was written" is
 how rather than why. The verification record this project wants stays, as a compact closing line.
+
+## 2026-08-12. The instrument already exists. A hand-built check is the error, not the fallback
+
+**Trigger:** the operator, on two wrong claims I made about the same live incident inside forty
+minutes: "ensure those errors aren't repeated."
+
+**What happened, twice, on one incident.**
+
+1. I reported the NATS queue overflow quoting the log line as `event queue full, dropping oldest`. No
+   such string exists anywhere in the tree. The real one is `nats_feed.py:1027`, `"NATS event queue
+   overflow: dropped=%d maxsize=%d"`. I had written the pattern from memory. Because a grep for a
+   string that does not exist returns zero and exits 0, the check reported "clear" for twenty minutes
+   while the incident was running at several hundred drops a second.
+2. I then reported that ES had broken the control and was dropping indefinitely. It had stopped at
+   19:29Z. I could not see it because I was counting the every-1000-drops warning, which is a
+   threshold log and says nothing when the counter stops moving.
+
+**The instrument I did not use, both times.** `large_trade.pipeline_observability`, emitted about once
+a minute by `booksmart.main`, carries `queue_overflow_drops`, `queue_overflow_drops_by_type`,
+`dropped_from_queue_by_type` and `deserialize_drops_by_type` in one line. Every number in both wrong
+claims, and the by-type split that turned out to be the actual finding, was already being printed
+every sixty seconds. I built a worse instrument next to a better one and then trusted mine.
+
+**Why it happens.** A grep is available in one keystroke and feels like measurement, so it satisfies
+"no claim without a command" while being no evidence at all. The rule says run a command; it does not
+say the command has to be capable of returning the answer. Both failures pass that rule and fail the
+thing it exists for.
+
+**Rule.** Before grepping logs for a condition, do two things in this order. First grep the SOURCE for
+the log string and copy the literal out of it; never type a log pattern from memory. Second, look for
+a structured observability line covering the subsystem, and prefer it to any pattern I would compose.
+State which instrument the number came from when reporting it.
+
+**A zero from a self-composed pattern is not evidence of absence.** This is the same rule already
+written down for the knowledge graph in AGENTS.md, and it generalises: any check whose PASS condition
+is empty output fails silently when the check itself is wrong. A negative from a grep is only evidence
+once the pattern has been shown to match something.
+
+**How to apply.** For queue, drop and feed-loss state on this repo the answer is
+`large_trade.pipeline_observability`, not a grep. For anything else, `rg '"event": "' src/<module>` to
+list what the module actually emits before deciding what to look for. When a threshold log is the only
+source, remember it cannot show you a stop: read the counter, twice, and compare.
+
+**What this does not change.** The counts in the first draft were correct readings; the error was the
+string and the conclusion drawn from its absence. Reporting a live condition fast was right, and the
+fix is not to report slower.
