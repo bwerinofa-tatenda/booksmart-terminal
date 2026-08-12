@@ -80,13 +80,31 @@ def _sha(text: str) -> str:
 # asymmetry is the check that this edit touched only the counting doctrine. The
 # volume_profile SPECIALIST, its roster entry and its data sections are untouched
 # (2026-08-12 ruling): what moved is what its output is COUNTED as.
+#
+# ALL SIX re-pinned 2026-08-13, the FLOW fold one level down. The dimension ledger
+# says FLOW is ONE vote; how many readings collapse into it is a second claim, and
+# it had gone stale the same way. `buysell_program` was retired as a specialist
+# (`repository.py` calls the key RETIRED, there is no `indicators/buysell_program/`,
+# and `_FLOW_LEGS` is `("svi", "cumulative_delta")`), but all six files still taught
+# a THREE-legged fold, and `cumulative_delta.md` split a 45/30/25 weighting across
+# the leg that does not run. The fold is now the surviving PAIR everywhere; the
+# weighting is renormalised to the same 45:30 ratio (SVI ~60 / delta ~40, which
+# preserves 1.5 exactly and so adds no new claim), and the "~40% on sub-1h" figure
+# became "toward parity" rather than a freshly invented number, because `svi.md`
+# already states these are doctrine guidance and that no such weights exist in the
+# confluence logic. `svi` moves this time, which does NOT contradict the note above:
+# svi.md still carries no dimension roster, but it does carry the FLOW-leg count,
+# and that is the ledger this edit moves. All six moving is expected here, since
+# every one of them named the retired leg. `tests/ai/test_skill_dimension_ledger.py`
+# now derives the leg count from `_FLOW_LEGS`, so the next retirement fails there
+# first with the reason, and only then here with a hash.
 _GOLDEN_SPECIALIST_SHA = {
-    "cumulative_delta": "9f3626f612706817e7490903c1fe4fef22325f4c095c4bb40ade751b5d48a657",
-    "large_trades": "9cbbaee87ceb5f169c927831f8af4a65860ad91a8d3a30025b0b034c485ca766",
-    "liquidity": "05eb7ff9ee2bc876f4597c879efac19657fa0b234c114d15dd0b900e5a8ca79b",
-    "options": "1f13a9107447e340b043462c31fd66990f406797922314d4d63801e075a7b148",
-    "svi": "02360f9c6e33bb28862e02e1640e818128faf779508130c8a030646ba691465b",
-    "volume_profile": "67e77cb591366ac73179ad3f90b23e9fd44ff48aff99d1e17349ca8420a2592b",
+    "cumulative_delta": "e6890fad08297100e1c2eb0fc199e2cd6a9226d5fea9f9df7639c65d855b8255",
+    "large_trades": "b311ad36be607c3241b92ffba08f6fbef201400fe223126bbd70c61c55d40a7a",
+    "liquidity": "f3d28df8359ea34dcafa52e1af49ca0b81512a9c95e6eb23092e6859e57aeae8",
+    "options": "4338e60f4760e38c65b4c65fae2eec62519126fc927b9de357c9bf86b44ce3f7",
+    "svi": "a0e3ff8dc73244a2d5216084d2fb170d8d22912cc1bee8e1a965f7628739b118",
+    "volume_profile": "2113fe9658126aa948c482432fddbd5800e7156513850fa8fb39ca900d74cad7",
 }
 
 

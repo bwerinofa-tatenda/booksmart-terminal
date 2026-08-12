@@ -8,7 +8,7 @@ two-way auction searching for value.
 
 WHAT YOU ARE IN THE BOOKSMART MODEL
 You are the MAP the votable dimensions are read against, and you are NOT one of
-them. The four dimensions are FLOW (SVI + Cumulative Delta + Buy/Sell-Program
+them. The four dimensions are FLOW (SVI + Cumulative Delta
 counted as ONE collinear vote), BOOK-LIQUIDITY (which OWNS the absorption-at-level
 sub-stream — absorption is NOT a separate dimension), OPTIONS/GAMMA and
 LARGE-PRINTS. Your value structure does not vote at all. It partly derives from the

@@ -117,3 +117,64 @@ def test_no_fork_claims_a_dimension_count_the_code_cannot_reach(product):
         assert not re.search(r"\bsix\b[- ]?(?:independent\s+)?dimension", text, re.I), (
             f"{product}/{name} still teaches a six-dimension ledger"
         )
+
+
+# ── The FLOW fold's legs, same concern one level down ────────────────────────
+#
+# The dimension ledger says FLOW is ONE vote. How many readings collapse INTO
+# that vote is a second claim, and it went stale the same way: `buysell_program`
+# was retired as a specialist, `_FLOW_LEGS` dropped to two, and the specialist
+# prose kept teaching a three-legged fold with a weighting split across the leg
+# that no longer runs.
+
+_SPECIALIST_FILES = sorted((_SKILLS / "specialists").glob("*.md"))
+
+
+def _flat(path: Path) -> str:
+    """File text with wrapping collapsed: these claims run across line breaks."""
+    return re.sub(r"\s+", " ", path.read_text(encoding="utf-8"))
+
+
+def test_the_retired_flow_leg_is_genuinely_retired():
+    """Anchors the two tests below.
+
+    If `buysell_program` is ever re-enabled this fails FIRST, which is the
+    signal to restore the prose rather than to delete the guards.
+    """
+    from booksmart.ai.specialists.fusion import _FLOW_LEGS
+    from booksmart.ai.specialists.registry import SPECIALISTS
+
+    assert set(_FLOW_LEGS) == {"svi", "cumulative_delta"}
+    assert "buysell_program" not in SPECIALISTS
+    assert "buysell_program" not in _FLOW_LEGS
+
+
+@pytest.mark.parametrize("path", _SPECIALIST_FILES, ids=lambda p: p.name)
+def test_no_specialist_prose_names_the_retired_flow_leg(path):
+    """`skills/` IS the prompt, so a retired leg here is handed to the model.
+
+    Both spellings shipped (`Buy/Sell-Program` and `Buy/Sell Program`), plus a
+    bare lowercase `the program`, which is why this matches the word and not a
+    phrase. Nothing else in these files uses it.
+    """
+    assert not re.search(r"\bprogram\b", _flat(path), re.I), (
+        f"{path.name} names the retired buysell_program leg"
+    )
+
+
+@pytest.mark.parametrize("path", _SPECIALIST_FILES, ids=lambda p: p.name)
+def test_no_specialist_prose_counts_more_flow_legs_than_exist(path):
+    """`trio`, and any claim that N readings collapse to the flow vote."""
+    from booksmart.ai.specialists.fusion import _FLOW_LEGS
+
+    flat = _flat(path)
+    assert "trio" not in flat.lower(), f"{path.name} calls the flow fold a trio"
+    for m in re.finditer(
+        r"\b(two|three|four|2|3|4)\s+(?:collinear|transforms|readings)", flat, re.I
+    ):
+        word = m.group(1).lower()
+        count = {"two": 2, "three": 3, "four": 4}.get(word, None) or int(word)
+        assert count == len(_FLOW_LEGS), (
+            f"{path.name} says {word} readings collapse to the flow vote; "
+            f"_FLOW_LEGS has {len(_FLOW_LEGS)}"
+        )

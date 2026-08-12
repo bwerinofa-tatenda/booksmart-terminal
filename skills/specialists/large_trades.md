@@ -123,7 +123,7 @@ Tiebreaker.
     dust in the London–NY overlap and a genuine footprint in thin Asia. The tracker does not self-
     normalize; judge size relative to the typical tape (cross-input delta/SVI baseline; the single
     `last_seen_trade_volume` is one sample, not a distribution).
-  - Never count yourself as a flow confirmation alongside SVI / Delta / the Program. They are the
+  - Never count yourself as a flow confirmation alongside SVI / Delta. They are the
     FLOW dimension (one collinear vote); you are the LARGE-PRINTS dimension. You take SVI's regime/4b as a quality
     judgment and delta's tape as a size baseline — you do NOT ingest OFI as a second confirmation.
 
