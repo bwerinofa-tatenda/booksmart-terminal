@@ -21,6 +21,31 @@ from sqlalchemy.orm import DeclarativeBase
 logger = logging.getLogger(__name__)
 
 
+# Deadline for every asyncpg statement, in seconds (#152). asyncpg defaults
+# ``command_timeout`` to None, so before this an await on a hung connection
+# never returned. ``pool_pre_ping`` does not cover that: it detects a connection
+# that is already dead, not one that answers the ping and then hangs.
+#
+# Picked from measurement, 2026-08-12, read-only against production on the
+# hottest instrument. Of eight timed statements the slowest was a full 8h
+# aggregate over ESU6 trades at 177.8ms; the seeder's paged read, the heaviest
+# thing startup runs, was 28.5ms cold and 17.4ms warm per page. 30s is about
+# 170x that maximum.
+#
+# The margin is the point, not slack. This is a backstop against a hang, not a
+# latency budget, so it must sit above every deliberate budget or it would raise
+# first and make their graceful degrade unreachable: the cross-market render
+# bounds itself at 2.0s and the specialist history block at 1.0s. It also has to
+# clear a cold cache, concurrent write load from three product processes, and
+# the WSL2 bind-mount flakiness behind the 2026-07-20 SIGBUS. A deadline under
+# the natural tail of a legitimate query is worse than no deadline.
+#
+# Migrations are unaffected: alembic/env.py builds its own engine through
+# async_engine_from_config and never reaches this one, so a long index build
+# cannot be cut short by this number.
+PG_COMMAND_TIMEOUT_S = 30.0
+
+
 # ── SQLAlchemy Base ─────────────────────────────────────────────────────────
 
 
@@ -50,6 +75,7 @@ async def init_postgres(database_url: str) -> AsyncEngine:
         pool_size=10,
         max_overflow=20,
         pool_pre_ping=True,
+        connect_args={"command_timeout": PG_COMMAND_TIMEOUT_S},
     )
     _pg_session_factory = async_sessionmaker(
         bind=_pg_engine,

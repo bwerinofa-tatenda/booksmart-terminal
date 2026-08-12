@@ -41,6 +41,8 @@ from sqlalchemy.ext.asyncio import (
 from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.pool import StaticPool
 
+from .database import PG_COMMAND_TIMEOUT_S
+
 logger = logging.getLogger(__name__)
 
 
@@ -117,6 +119,10 @@ async def init_booksmart_data(database_url: str) -> AsyncEngine:
             max_overflow=20,
             pool_pre_ping=True,
             json_serializer=_json_serializer,
+            # #152: the same one number as the other engine, imported rather
+            # than repeated. Two engines reach the same Postgres and only one of
+            # them being bounded is the state this closes.
+            connect_args={"command_timeout": PG_COMMAND_TIMEOUT_S},
         )
 
     _bd_engine = engine
