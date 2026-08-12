@@ -2927,6 +2927,20 @@ fed only from `bid_levels` / `ask_levels` deltas, so no trade at that price can 
 calculation. This is the limit of an MBP-only measure, not a coding error. A cheap correction exists
 that needs no MBO, in 32.5.
 
+**Prerequisite shipped 2026-08-12, `959643e`: the mid a marker was labelled from is now stored.** The
+`side` line quoted above is a boundary test against `self._last_mid_price`, and until now the row
+written to `liquidity_dynamics` carried the answer without the input. Any relabelling of history, which
+is what replacing this four-way label with the five states in 32.5 requires, has to redo that boundary
+test, and it cannot. Recovering the mid afterwards by joining `minute_bars` on timestamp does not
+rescue it: markers cluster near the touch, so the join's error is centred exactly on the boundary that
+decides the answer, and the rows it gets wrong are precisely the rows the relabelling is about.
+
+The stored value is read from the same attribute in the same expression that produced the stored
+`side`, so the two cannot disagree. Migration 0030 adds the column and **has not been applied**
+(`alembic current` reports `0029 (head)`), which makes this a hard deploy ordering constraint: the
+migration must land before any image carrying the writer, or every insert into `liquidity_dynamics`
+fails. This does not fix 32.4; it stops the fix from being unavailable later.
+
 ### 32.5 Ruling the spoof/pull complexity question: buy pull-without-fill, not "spoof detection"
 
 As a separate indicator, spoof/pull does not earn its complexity; as the correction to 32.4 it does,
@@ -4047,11 +4061,26 @@ the bridge log confirmed it executing in production.
 
 | | Site | Defect | Class | Live? |
 |---|---|---|---|---|
-| **D1** | `feeds/nats_feed.py:1164`, `recorder/capture.py:351` | an empty `SNAPSHOT_IMAGE` is discarded | mechanism confirmed, occurrence not observed | unknown |
+| **D1** | `feeds/nats_feed.py:1164`, `recorder/capture.py:351` | an empty `SNAPSHOT_IMAGE` is discarded | mechanism confirmed, occurrence not observed | **instrumented `6e5a747`**, fix still open |
 | **D2** | `feeds/rithmic/order_book.py:240` | `order_count` is fabricated as 1 on every MBP level | measured | yes |
-| **D3** | `feeds/rithmic/order_book.py:99-102` | `order_count` drifts on the MBO arm under MODIFY | measured | yes |
+| **D3** | `feeds/rithmic/order_book.py:99-102` | `order_count` drifts on the MBO arm under MODIFY | measured | **FIXED `f528dd0`**, not yet deployed |
 | **D4** | `Metrics/BridgeMetrics.cs:67`, `Nats/NatsPublisher.cs:293-300` | drop accounting is global, not per-symbol | measured | yes |
 | **D5** | `Rithmic/GatewaySelector.cs:89-95`, `RithmicConnection.cs:178-189` | a 60 s stable session returns the selector to a gateway that just failed, bypassing its cooldown | measured in production | yes |
+| **D6** | `recorder/capture.py:356-357` | every recorded MBP frame is truncated to ten levels a side, snapshots included | mechanism confirmed | latent, nothing replays these rows yet |
+
+**Nothing in this register has reached production yet, including the §38.5 snapshot fix that predates
+it.** Measured on 2026-08-12:
+
+```
+image booksmart-booksmart     created 2026-08-10T09:00:08Z
+container booksmart-booksmart-1 created 2026-08-10T09:00:31Z
+```
+
+The containers report "Up 4 hours", which reads as a recent deploy and is not one. They were
+restarted, not recreated, and a restart reuses the existing image. This is the documented auto-heal
+behaviour, and the "Up" column is the wrong field to read: `.Created` is the one that answers whether
+an image landed. Every fix recorded here as fixed is fixed **in the tree**, and the running system
+still carries the original behaviour until an image is built and the containers are recreated.
 
 ### D1. Empty snapshot discarded
 
@@ -4060,6 +4089,57 @@ reachable; seven instruments spanning 2 to 1,429 levels all returned a snapshot 
 it has never been seen to fire. The §38.5 fix converted this from a dropped no-op into a dropped
 reset, which is why it stays open despite seven negative probes. Change and mutation test are written
 out in §38.10. **Decide after the maintenance-break probe**, not before.
+
+**Instrumented, `6e5a747`. The behaviour change is still open.** The discard now increments a counter
+keyed by `(symbol, update_type)` and logs the first occurrence, then every thousandth. Nothing else
+changed: the same frames are discarded, and CLEAR and NO_BOOK still propagate.
+
+The key carries the update type rather than counting globally, because the consequence is entirely a
+property of the type. Discarding an empty `SNAPSHOT_IMAGE` drops a book reset; discarding an empty
+`SOLO` drops nothing. A single number would mix a harmless event with a serious one and answer
+neither question, and it would do so in the direction that hides the problem, since the harmless case
+is the common one.
+
+This is worth separating from the fix on its own merits. The question the seven probes could not
+settle was *does this ever happen*, and seven negatives bound that answer without giving it. A
+counter converts it from something only a probe can attack into something production answers by
+itself, and it does so without touching the ingest path's behaviour, which is the part that carries
+risk. The remaining decision, whether an empty snapshot should be propagated as a reset rather than
+dropped, is unchanged and still the operator's.
+
+The recorder's duplicate of this filter at `capture.py:351` is deliberately **not** instrumented. Both
+read the same NATS stream, so a second counter answers the same question twice.
+
+### D6. The replay tape truncates every MBP frame to ten levels a side (new)
+
+`recorder/capture.py:356-357` writes `bids[:10]` and `asks[:10]` into each recorded row. The
+truncation is silent, applies to `SNAPSHOT_IMAGE` frames as much as to deltas, and there is nothing in
+the row to say it happened.
+
+For the recorder's original purpose this is a reasonable cap. For a heatmap it is a hard ceiling. The
+snapshot depth measured in §38.10 spans 2 to 1,429 levels across seven instruments, and both of the
+instruments this project targets sit far above ten: NQZ6 seeded at 31 bid and 23 ask, ESZ6 at 77 and
+44. A tape recorded through this path therefore cannot reconstruct the book that produced it, and the
+error is not a uniform loss of resolution. It removes the outer book and keeps the touch, which is
+precisely the part of a heatmap that carries the information, since a heatmap exists to show resting
+size away from the touch.
+
+Two details make it worse than a flat cap. Truncating a **snapshot** caps the seed, and any level
+outside the top ten that is never touched again by a delta stays missing for the rest of the tape
+rather than being filled in. And truncating a **batched** frame (BEGIN/MIDDLE/END) drops arbitrary
+members of a batch rather than the deepest levels, because the batch is not ordered by distance from
+the touch.
+
+*Mechanism, not measured.* No replay path currently consumes these rows: `FEED_MODE=replay`
+(`main.py:1894`) is a separate feed, and every other use of the word "replay" in the tree refers to
+bar history through the bridge. So this is latent today. It becomes load-bearing the moment the
+heatmap's history layer is built, which is exactly when a tape recorded now would be the only record
+of the past, and the cap would already have been applied to it irreversibly.
+
+That timing is the reason it is registered now rather than with the history work. **Every hour the
+recorder runs before this is decided produces a tape that no later fix can repair.** The change is a
+one-line cap raise or removal, but it is a change to the recording path and the storage cost scales
+with it, so it is the operator's call.
 
 ### D2. `order_count` is a constant on the MBP arm
 
@@ -4125,6 +4205,38 @@ The fix is to stop inferring arrivals from the delta sign and use the event acti
 `process_mbo_event` already has in hand before it computes the delta. That is a small change, but it
 is a behaviour change on the live ingest path, so it is the operator's call.
 
+**Status: fixed and pinned, `f528dd0`.** `_update_level` now takes an explicit `order_delta`
+alongside the size delta. ADD passes `+1`, DELETE passes `-1`, MODIFY passes `0`. The two transcripts
+above are the two test arms, in `tests/feeds/rithmic/test_order_book_mbo.py`, and they were written
+and run red before the fix: the shrinking arm returned 0 where 1 is correct, the growing arm returned
+3 where 2 is correct.
+
+Three things came out of the work that were not visible when the defect was written up.
+
+The first is a third arm that neither transcript covers. `main.py:5954` and `main.py:5965` feed the
+**same** `OrderBook` instance from both streams, and `_set_mbp_level` at `order_book.py:251` pops a
+level out of `_levels` without touching `_orders`. An MBP frame can therefore delete a level while
+the MBO order behind it survives, and a later MODIFY on that order reaches `_update_level` with no
+level to update and an order delta of zero. Rebuilding the level from that would recreate the
+impossible state by a different route, so the rebuild is floored at one order. This path is reachable
+in production, not defensive: it needs only that both streams are subscribed, which they are.
+
+The second is that the developer manual documented the drift as intended. `dm-04` said the counter
+was "best-effort" and "can drift if MODIFY events change size in complex ways". That is a description
+of the defect written as though it were a design, and it is the reason the defect survived: anyone
+checking the behaviour against the documentation would have found them in agreement. It is corrected
+in the same commit. The general lesson is worth more than the fix: **documentation that describes a
+defect accurately makes the defect unfindable by review.**
+
+The third is the mutation result. Five mutations, all killed: restoring the sign inference on MODIFY,
+zeroing the ADD delta, zeroing the DELETE delta, dropping the rebuild floor, and freezing the count
+entirely. The fourth of those is the one that matters, because it is the only evidence that the
+mixed-stream arm is load-bearing rather than a test of a branch that never runs.
+
+This does **not** touch D2. Levels built from MBP still carry `order_count=1` regardless of the orders
+behind them, and since F3 ruled MBP-first, D2 is the one that governs what the heatmap will actually
+read. D3 was the cheaper and smaller of the two, and fixing it does not reduce D2's importance.
+
 ### D4. Drop accounting cannot tell you your own book is wrong
 
 `IncrementNatsDroppedTicks()` takes no arguments (`BridgeMetrics.cs:67`), so the counter is global
@@ -4138,6 +4250,14 @@ carries no sequence number, so a per-symbol drop counter is the only signal avai
 have lost an increment. Designing the contract without it means designing a resync trigger with no
 trigger. It is listed here so it is decided as part of that contract rather than rediscovered inside
 it.
+
+**Status 2026-08-12: deliberately NOT patched, and the execution order was corrected to match.** The
+fix series had carried D4 as two patch steps, a bridge half and a Python half, both adding a symbol
+dimension to the drop counters. Re-reading this entry before starting them, its own ruling says not
+to, and the ruling holds: a per-symbol counter is only useful once something consumes it, and what
+consumes it is the resync trigger the §37.8 contract has not specified yet. Shipping the counter first
+fixes the key shape before the contract that reads it exists. D4 moves into the F3 build alongside D2,
+which is deferred for the same reason.
 
 ### D5. The gateway selector returns to a failing gateway after 60 seconds (confirmed in production)
 
@@ -4189,6 +4309,44 @@ rendering behaviour and this defect's firing condition are the same condition.
 only to a gateway whose cooldown has expired; which of the two is a policy question about whether the
 head gateway is preferred on latency or merely first in a list, and that is the operator's to answer.
 
+**Status 2026-08-12: fixed and pinned, `2d0ee9c`.** Of the two options above the second was taken, so
+the documented "prefer the primary" behaviour survives and only the cooldown bypass is removed:
+`ReportStableSession()` still returns to gateway 0, unless gateway 0 is inside its own cooldown window,
+in which case the working gateway is kept. Deleting `_index = 0` outright would have removed the
+preference entirely, which is a larger semantic change than the defect requires. Bridge suite 203/203,
+mutations 4/4 killed.
+
+Three things came out of doing it that the write-up above did not have.
+
+**The existing test asserted the defect.** `StableSession_ResetsToPrimary` built its scenario by
+rotating away from `gwA`, which is the one action that puts `gwA` on cooldown, then asserted the
+selector returns to `gwA` regardless. That assertion *is* the bypass. The test was green because the
+test and the defect agreed, and every review that read it saw the bypass written down as the expected
+result. Applying the fix turned it red, which is how it was found. It now covers the case the reset
+actually exists for, using a zero cooldown to reach the off-primary state without cooling the primary,
+and the cooldown case is a separate test. This is the third instance in this repo of a green reviewed
+test encoding the behaviour it was supposed to guard.
+
+**The first version of the streak test was vacuous, and only mutation caught it.** It called
+`ReportStableSession()` after exactly three transport failures, but `ReportTransportFailure()` zeroes
+the streak itself on the rotating failure, so the counter was already zero and the reset had nothing to
+clear. The mutation that deletes `_consecutiveTransportFailures = 0` survived. The repaired test leaves
+a partial streak of two standing at the call, and needs a **third gateway** to detect it: with two
+gateways the rotation a missed reset would cause is unreachable, because the only alternative is the
+cooling primary, so `Rotations` cannot separate the two behaviours at all.
+
+**The bridge cannot be tested on this host.** Only the .NET 8 *runtime* is installed
+(`C:\Program Files\dotnet`, no `sdk` directory), so the `dotnet build` and `dotnet test` commands in
+`AGENTS.md` fail with "No .NET SDKs were found". The cached `mcr.microsoft.com/dotnet/sdk:8.0` image
+runs them with the service directory bind-mounted, which is how the 203 above were produced:
+
+```
+docker run --rm -v "<repo>/services/rithmic-bridge:/src" -w /src \
+    mcr.microsoft.com/dotnet/sdk:8.0 dotnet test --nologo
+```
+
+**Not deployed.** This is bridge code, so it needs a bridge image rebuild, not a container restart.
+
 ### One status change: §37.6 is closed
 
 §37.6 recorded "one micro contract does not establish the products" as UNPROVEN and named the exact
@@ -4196,3 +4354,160 @@ work that would close it: the same probe on `GCG7:COMEX`, `ESZ6:CME` and `NQZ6:C
 §38.9, plus three far-dated gold contracts in §38.10. **§37.6 is closed by measurement.** Its
 heading above still reads UNPROVEN and is left as written, because the sections are a record of what
 was known when; this line is the correction.
+
+---
+
+## 40. The BBO-versus-MBP dwell threshold, measured (2026-08-12)
+
+The MBP integrity and resync contract specifies three detection mechanisms. Mechanism 3 compares the
+reconstructed book's top against the independent `rithmic.bbo` stream, because MBP carries no sequence
+number and that comparison is the only available evidence of wire loss. The contract could specify the
+mechanism and not its one parameter: the dwell threshold above which disagreement means loss rather
+than timing.
+
+That parameter cannot be guessed, and the reason is structural. BBO and MBP are separate messages with
+independent arrival times, so instantaneous disagreement is not an error, it is the resting state
+between two updates of the same fact. A detector with no dwell threshold re-seeds continuously, and
+every re-seed costs the 0.6 s to 23.6 s un-seeded window measured earlier in this study. The
+threshold has to sit above the natural interleaving or the cure is worse than the disease.
+
+`scripts/probe_bbo_mbp_divergence.py` measures the distribution of disagreement durations. It runs
+**passive** when the symbol is already publishing: it issues no subscribe, adds no load, and syncs on
+the first BBO agreement instead of on a snapshot seed. That is not a compromise; it is better, because
+it measures the instrument production actually carries rather than a proxy nobody is watching.
+
+### 40.1 The healthy baseline
+
+Production NQU6 on CME, 300 s, passive:
+
+```
+   time to first sync    : 0.089s
+   BBO messages compared : 35286
+   of those, disagreeing : 7099  (20.1 %)
+   divergence episodes   : 3661
+   episode duration p50  : 0.0 ms
+   episode duration p90  : 0.4 ms
+   episode duration p99  : 32.5 ms
+   episode duration max  : 465.8 ms
+   total time diverged   : 5.04s of 300s
+```
+
+*Measured.* The shape is the finding, and it is worth stating in words because the two headline
+numbers point in opposite directions. **A fifth of all BBO messages disagree with the reconstructed
+book, and yet the book is wrong for only 1.7 percent of the elapsed time.** Both are true because the
+disagreements are extremely short: half of them last under a millisecond and 99 percent are gone
+within 33 ms. Roughly twelve of these episodes open and close every second.
+
+This settles the question the contract left open. A detector keying on instantaneous disagreement
+would fire on one message in five and re-seed about twelve times a second, and at a floor of 0.6 s of
+blindness per re-seed it would spend more than the whole session un-seeded. The dwell threshold is
+not a refinement of mechanism 3. Without it, mechanism 3 does not work at all.
+
+### 40.2 A real loss event arrived uninvited
+
+The 600 s confirmation run was contaminated, and the contamination turned out to be more useful than
+the clean run would have been. Partway through, the NATS container was restarted:
+
+```
+nats started: 2026-08-12T18:09:07Z   restarts: 0
+```
+
+The probe logged `UnexpectedEOF` and then `ConnectionRefusedError` against `172.18.0.2:4222`, and its
+longest divergence episode was **51,750.8 ms** against a healthy maximum of 465.8 ms, a factor of 111.
+The run's other numbers move exactly as that explanation predicts: total time diverged rose to 61.10 s
+of 600 s, and subtracting the single outage episode leaves 9.35 s over 600 s, or 1.56 percent, against
+the healthy run's 1.7 percent. The rest of the tape was normal.
+
+So the contaminated run is not a baseline, and it is not useless either. It is a **positive control**,
+the arm this measurement would otherwise have lacked. A dwell detector is supposed to distinguish
+ordinary interleaving from real loss, and every earlier number in this section describes only the
+ordinary case. This event shows the two populations are separated by two orders of magnitude, not by a
+judgement call. Any threshold between 500 ms and 50 s catches the outage and none of the noise.
+
+It is also a finding about the product in its own right, independent of the heatmap. **For those 52
+seconds every MBP consumer held a book it had no way of knowing was stale.** That is the exact
+condition the integrity contract exists to make visible, it occurred in production on the day the
+contract was being parameterised, and nothing in the running system recorded it as anything other than
+a reconnect.
+
+### 40.3 Threshold table
+
+From the 600 s run. The "false re-seeds" column is an upper bound because it counts the genuine outage
+episode among them:
+
+```
+     threshold   episodes over   per hour   blind time per hour (at 0.6s each)
+         25 ms              73      438.0      262.8s
+         50 ms              43      258.0      154.8s
+        100 ms              23      138.0       82.8s
+        200 ms              11       66.0       39.6s
+        300 ms               3       18.0       10.8s
+        500 ms               2       12.0        7.2s
+        750 ms               1        6.0        3.6s
+       1000 ms               1        6.0        3.6s
+```
+
+The blind-time column uses 0.6 s, the *fastest* re-seed measured, so it is the optimistic bound. At the
+measured worst case of 23.6 s a 25 ms threshold would demand more blindness per hour than an hour
+contains, which is another way of saying it is not a threshold at all.
+
+The blind-time column uses 0.6 s, the *fastest* re-seed measured, so it is the optimistic bound. At the
+measured worst case of 23.6 s a 25 ms threshold would demand more blindness per hour than an hour
+contains, which is another way of saying it is not a threshold at all.
+
+### 40.4 The clean 600 s run
+
+The 600 s run was repeated on a healthy connection, and it is the arm that was actually missing.
+Production NQU6 on CME, passive:
+
+```
+   time to first sync    : 0.106s
+   BBO messages compared : 60761
+   of those, disagreeing : 12995  (21.4 %)
+   divergence episodes   : 6558
+   episode duration p50  : 0.0 ms
+   episode duration p90  : 0.5 ms
+   episode duration p99  : 24.6 ms
+   episode duration max  : 417.6 ms
+   total time diverged   : 7.71s of 600s
+
+     threshold   false re-seeds   per hour   blind time per hour
+         25 ms               65      390.0             234.0s
+         50 ms               36      216.0             129.6s
+        100 ms               17      102.0              61.2s
+        200 ms                3       18.0              10.8s
+        300 ms                1        6.0               3.6s
+        500 ms                0        0.0               0.0s
+        750 ms                0        0.0               0.0s
+       1000 ms                0        0.0               0.0s
+```
+
+*Measured.* It reproduces the 300 s run closely on a sample twice the size: 21.4 percent of messages
+disagreeing against 20.1, p99 of 24.6 ms against 32.5, and 1.29 percent of elapsed time diverged
+against 1.7. The shape found in §40.1 is not an artefact of a short window.
+
+The tail is the new information. Nothing on this run exceeded 500 ms. Across the two clean runs, 900
+seconds of healthy tape carrying about 10,200 divergence episodes, the single longest was 465.8 ms.
+
+### 40.5 Threshold recommendation, revised to 750 ms
+
+**Recommendation: 750 ms**, revised up from the 500 ms in the first draft of this section. The clean
+run is what moved it, and the argument is margin rather than count. Both values produce zero false
+re-seeds across all 900 s of healthy tape, so the count no longer separates them. What separates them
+is how close each sits to the largest healthy episode actually observed. 500 ms clears 465.8 ms by 7
+percent, so any ordinary interleaving episode a fraction longer than the worst one seen in fifteen
+minutes trips the detector, and over a full session that is likely to happen repeatedly. 750 ms clears
+it by 61 percent.
+
+The cost of that margin is 250 ms of extra detection latency, and it is close to free. The real loss
+event in §40.2 lasted 51.75 s, so the difference is one percent of the thing being detected, on a
+display surface refreshing at 20 Hz. The two populations are separated by two orders of magnitude,
+which means the threshold can be placed for false-positive safety without measurably weakening
+detection. When one side of a trade-off is nearly free, take it.
+
+*Not measured and it matters:* this is still one instrument on one connection, and the healthy maximum
+that the whole argument turns on is a single episode. The 750 ms figure is a defensible starting value,
+not a calibrated one. It should be re-measured on ES and GC before it is treated as a product constant,
+GC especially, since it is the thinner book and its interleaving may not resemble NQ's. The detector
+should count its own firings so the false-positive rate is observable in production rather than
+inferred from a table.
