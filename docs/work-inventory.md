@@ -46,8 +46,9 @@ This document is *planned work*, not a bug list. Read from BOTH the frontend and
 > 24h). Where the rest is lost is **not established**, and the DB writer is ruled out. Every
 > volume-anchored threshold in the system is calibrated against exchange volume, so **T1 gates T5
 > through T11** and any recalibration done before it is fitting to a moving input.
-> Consequences already measured: `signed_pressure_ema` is NULL on **100.0%** of 1,503 buckets because
-> `ema_enabled` defaults False and no template overrides it. **TRENDING_LONG and TRENDING_SHORT fired
+> Consequences already measured: `signed_pressure_ema` **was** NULL on **100.0%** of 1,503 buckets
+> because `ema_enabled` defaulted False (✅ **fixed and deployed 2026-08-10, `8308dda`; see T8**, whose
+> queued "one line per template" mechanism turned out not to exist). **TRENDING_LONG and TRENDING_SHORT fired
 > zero times** in 7 days because `regime_pressure_threshold = 0.13` now sits beyond p95 of
 > `|signed_pressure_short|` on all three products. The SVI warm-up gate needs 4.6 to 6.3h at received
 > tape rates against a design intent of 1.3 to 1.6h, and warm-up is the **dominant** degrade arm on all
@@ -625,7 +626,52 @@ Placed last in the map but **not last in priority**: T1 is a gate, and until it 
 volume-anchored recalibration anywhere above is fitting to an input of unknown size. Full evidence,
 probes and the verbatim A/B/C/D tables live in the sprint doc, and only the ordering is here.
 
-⚠️ **T1's effort estimate is stale as of 2026-08-09, and its mechanism is no longer unguessed.** The
+✅ **T1 IS ANSWERED, 2026-08-12 (D169), and the answer is that the bridge is not the cause.** #151's
+ledger was read against the live feed for the first time. The eight exits close **exactly** (residual
+**0**, read from `rithmic.status`), `rithmic.decode_error` and `rithmic.unhandled_template` are both
+**0** over a contiguous 18.4 h window, and `nats_dropped_ticks` / `nats_publish_errors` are **0**. The
+paragraph below is **superseded**: its 27.7 % is an artifact, not a measurement of the tape.
+
+**What the 27.7 % actually was.** `MessageRouter.HandleTrade` (`MessageRouter.cs:145-147`) is the
+single handler for **every** `LastTrade` frame, futures and options alike; the futures/options split
+happens only later, inside `PublishTrade` (`Nats/NatsPublisher.cs:129-137`). So `trade_frames_received`
+and all five drop counters pool the option chain with the futures tape. The bridge re-subscribes the
+GC chain by underlying and expiration roughly every 5 minutes (25 chain subscriptions covering
+thousands of strikes; the `OGZ6` search alone enumerates 1,908 instruments), and Rithmic answers with
+a `LastTrade` snapshot per strike. A strike that has never traded carries price 0 and size 0, so
+`priceUnusable && sizeUnusable` files it under `trade_dropped_flagged_no_data`.
+
+Measured over 1,392 intervals, 08-10 09:12 to 08-11 16:47 UTC:
+
+| window | frames | futures trades | reading |
+|---|---|---|---|
+| quiet, no chain burst (n=1,239) | 862,465 | 515,533 | **59.8 % accepted**, 37.3 % `dropped_presence`, 97.1 % accounted |
+| burst intervals (n=153) | 1,713,690 | | 77.9 % of them `flagged_no_data` |
+| whole span | 2,576,155 | | **66.5 % of all frames are chain snapshots** |
+
+The bridge accepts **59.8 %** of genuine futures frames and drops 37.3 % as frames the vendor itself
+un-flagged as prints. Naive acceptance across the polluted denominator is 20.0 %, the same artifact
+D167 read as 27.7 %. **59.8 % is nothing like 25 to 31 %, so the numerical coincidence that pointed
+this sprint at the bridge is gone.** `flagged_no_data` is also not a rate: it sat frozen at 11,621 on
+2026-08-12 while frames climbed 19,946 to 24,941 and futures trades 4,239 to 7,150.
+
+**Where to look next, and this is NOT measured.** Every stage inside our control is now ruled out: the
+DB writer (T1's own row), protobuf decode, the drop filter, and NATS. The remaining candidate is that
+Rithmic's `LastTrade` stream is not a print-by-print tape. The cheap next probe is the vendor's own
+cumulative volume field, which the bridge already reads (`MessageRouter.cs:222`, `trade.Volume`):
+compare it against the summed sizes of the trades we accept over one window. If the vendor's
+cumulative volume tracks `minute_bars` while our summed sizes are 25 to 31 % of it, the loss is
+vendor-side conflation, which is a subscription question rather than a code defect.
+
+⚠️ **Two instrument traps cost real time here and both are still live.** `docker compose logs --since
+<RFC3339>` returned **0 lines total** on this host, and `--tail` above roughly 200 silently drops the
+newest lines on the high-volume `booksmart` service (`--tail 200` ends 08-12 12:09; `--tail 2000` ends
+08-11 16:46). The check at `docs/deploy-notes.md:199-219` uses `--since`, so it reads as "no data" for
+anyone who runs it verbatim, and it also asks you to close an identity the Python event **cannot**
+close, because `large_trade.pipeline_observability` omits `options_trade_count`. Read `rithmic.status`.
+
+⚠️ ~~**T1's effort estimate is stale as of 2026-08-09, and its mechanism is no longer unguessed.**~~
+**SUPERSEDED 2026-08-12, see above.** The
 DDIA audit located the largest term at a single named branch: `MessageRouter.HandleTrade` accepts
 **27.7 %** of the frames Rithmic sends (D167's own counters), against T1's measured 25 to 31 %. The
 open question is now one aliased counter, not an unknown mechanism. **Do T1 as #151** (Phase 12), which
@@ -634,9 +680,9 @@ to **S plus one prerequisite**: #151 is a C# change and Phase 9c records no .NET
 
 | # | Item | Why here | Effort |
 |---|---|---|---|
-| **T1** | 🚧 **GATE, establish where 70 % of the tick tape is lost.** The `trades` stream carries GC 31.1 % / NQ 28.0 % / ES 25.0 % of what `minute_bars` reports for the same instrument and window (24 h measured). | Two independent producers of the same quantity disagree 4:1. **Gates T5 through T11**, and is the likely shared root with T2/T3. DB writer ruled out (`ingest_loss_events`: 357 lost rows in 24 h, 3 of them trades). Mechanism deliberately **not** guessed at. | L |
+| **T1** | 🚧 **GATE, NARROWED 2026-08-12 (D169), not yet lifted.** The `trades` stream still carries GC 31.1 % / NQ 28.0 % / ES 25.0 % of what `minute_bars` reports (24 h measured), but **the bridge is now ruled out** and so is every other stage we own. `HandleTrade` accepts **59.8 %** of genuine futures frames once the option-chain snapshots are removed from the denominator; decode errors, unhandled templates, NATS drops and NATS publish errors are all **0**; the eight-way identity closes with residual **0**. | DB writer, decode, drop filter and NATS all ruled out. **What still gates T5 through T11 is the one question left: is the received tape a representative sample or a biased one?** Recalibrating onto a biased sample makes a wrong number more responsive, not more correct (see T7). Next probe is the vendor's own `trade.Volume` cumulative field, and it is **not measured**. | was L, now **S** |
 | **T3** | **Ruling on the 150 s bridge heartbeat detection window** (`timeout_ms=150000`, 43 timeouts + 43 reconnects in one day). | Independent of root cause and the single highest-leverage change available on the chart-freeze symptom: it converts every drop into a multi-minute freeze regardless of why the drop happened. | S |
-| **T8** | **`ema_enabled`**. `signed_pressure_ema` is NULL on **100.0 %** of 1,503 buckets, all three products, 7 days. It defaults False, and no template overrides it. | One line per template. The panel field is not low, it has never been computed. Independent of T1. | XS |
+| **T8** | ✅ **CLOSED 2026-08-10 (`8308dda`); record corrected 2026-08-12.** `ema_enabled` now defaults **True** in `SVIConfig` (`indicators/svi/config.py:31`), and all five templates resolve it True. The queued mechanism, "one line per template", **does not exist**: `SVITemplate` (`products/templates.py:79-86`) has six fields and none is `ema_enabled`, and `_section` raises `TemplateError` on an unknown key, so that line would have failed every product at startup rather than shipping inert. Deployed: `8308dda` is an ancestor of the running `faad4a3` image. | Was NULL on 1,503/1,503 buckets. Independent of T1. | XS (done) |
 | **T12** | **Three stale `SVIConfig.for_gold()` references** to a classmethod that does not exist. `prompt_builder.py:174` ships into **LLM prompt text**, `gc-default.yaml:30` cites `svi/config.py:110` in a 108-line file, and `AGENTS.md` lists SVI as carrying it. Verify the other four `for_gold()` claims in the same pass. | Operator-flagged. The prompt-builder one reaches model input, not just a reader. Independent of T1. | S |
 | **T14** | **Rule on D1 / D2 / D3** (watchdog consecutive-failure window, `0xC000013A` scheduled task, NQ MARKET CLOSED). | The operator's 2026-08-06 ruling named **A, B and C only**. These three were never decided and are being carried explicitly rather than assumed either way. D3 changes what is seen daily. | XS (ruling) |
 | **T7** | **Recalibrate `bucket_volume` to received volume** (currently "0.43 % of ADV" against **exchange** ADV, so ~3.5× too large against the tape received, and warm-up costs 4.6 to 6.3 h against a 1.3 to 1.6 h design intent). | ⛔ **After T1.** If the ~28 % received is a biased sample rather than a representative one, a smaller bucket makes a biased number more responsive, not more correct. | M |

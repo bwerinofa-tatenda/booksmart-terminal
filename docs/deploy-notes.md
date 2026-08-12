@@ -187,7 +187,7 @@ ES/NQ alone. Audit per container, not per stack.
   decline **something** during a genuine outage and nothing otherwise, so a run of hours with zero
   `slot DECLINED` lines AND zero emissions means look at the emission path, not at this gate.
 
-- [ ] **#151: the bridge image and the booksmart image carry two halves of one change. Ship both.**
+- [x] **#151: the bridge image and the booksmart image carry two halves of one change. Ship both.**
   `5ab596b` splits `trade_dropped_invalid` in the C# bridge; `c185bdd` teaches the Python side to
   read the five new counters. Neither half is useful alone, and each fails **quietly** in its own
   direction: rebuild only `booksmart` and the five keys read `0` forever, because the bridge never
@@ -196,27 +196,44 @@ ES/NQ alone. Audit per container, not per stack.
   for a genuinely absent condition, so neither failure announces itself. Confirm both services were
   rebuilt in this deploy before reading anything below.
 
-  The counters are cumulative from bridge start, so give it a few minutes of live tape first:
+  ✅ **RAN 2026-08-12. T1 is answered and the bridge is NOT where the tape is lost.** Full numbers
+  and the reproduction live in `docs/work-inventory.md` under **T1 (D169)**. Both halves were
+  confirmed present in the running images first (bridge image built 08-10 04:27Z, booksmart
+  08-10 09:00Z, each after its own commit). The check as originally written below had three defects,
+  fixed here so the next reader does not lose the time again.
+
+  **Do not use `--since`.** On this host it returned **0 lines total**, not 0 matches, which reads as
+  "the event is not emitting" when the event is perfectly healthy. `--tail` above roughly 200 is also
+  unsafe on `booksmart`: it crosses a log-rotation boundary and silently drops the NEWEST lines
+  (`--tail 200` ended 08-12 12:09; `--tail 2000` ended 08-11 16:46, omitting today entirely).
+
   ```bash
-  docker compose logs --since 2026-08-09T22:10:00Z booksmart | grep pipeline_observability | tail -1
+  # Every counter at one instant, including options_trade_count and options_subscribed_count,
+  # which the Python log event does NOT carry. One-shot rithmic.status subscriber.
+  docker compose -p booksmart exec -T booksmart python -
+
+  # The Python-side series, for rates over time. Keep --tail at or below 200 on this service.
+  docker compose -p booksmart logs --tail 200 booksmart | grep pipeline_observability | tail -1
   ```
-  Two things to read off that line, in order.
 
-  **First, the identity must close exactly.** `trade_frames_received` must equal the sum of
-  `trade_dropped_presence`, the five split counters, `trade_count` and `options_trade_count`. This
-  is closed by construction in the source and pinned by test, so a mismatch here is not a data
-  finding, it is a wiring finding: a counter is not being exported, most likely one of the five.
-  A frame that never decoded is *not* in this population and does not break the identity; it is
-  caught above the ledger and appears only as `rithmic.decode_error` in the log.
+  **First, the identity.** It closes exactly: residual **0**, measured on `rithmic.status`. But it
+  cannot be closed from the log line this note originally pointed at, because
+  `large_trade.pipeline_observability` omits `options_trade_count`. A frame that never decoded is
+  *not* in this population; it appears only as `rithmic.decode_error`, measured at **0** across a
+  contiguous 18.4 h window, alongside `unhandled_template` at 0 and NATS drops and publish errors
+  at 0.
 
-  **Second, and this is the T1 answer.** D167 measured `trade_dropped_invalid` at **42.1 percent**
-  of all trade frames without being able to say what it was. The split now separates it:
-  `unflagged_*` are frames the vendor never claimed were prints, which the bridge is right to drop,
-  and `flagged_*` are frames the vendor said WERE prints and the bridge could not read. Read the
-  three `flagged_*` counters as an **upper bound** on lost tape, not a measurement of it. If they
-  are near zero, the 42.1 percent was statistic updates and T1's missing 70 percent is not here at
-  all, so stop looking at the bridge. If they are large, the field name in the counter says which
-  field to fix. Either result closes T1's question; only the second makes the bridge the culprit.
+  **Second, the T1 answer, and the interpretation rule that used to sit here was wrong.** It assumed
+  these counters describe the futures tape. They do not. `HandleTrade` (`MessageRouter.cs:145-147`)
+  handles every `LastTrade` frame, futures and options alike, and the split happens only later in
+  `PublishTrade` (`NatsPublisher.cs:129-137`), so the option chain is pooled into
+  `trade_frames_received` and into all five drop counters. The GC chain is re-subscribed by underlying
+  and expiration roughly every 5 minutes, and each strike that has never traded returns price 0 and
+  size 0, landing in `flagged_no_data`. That accounts for **66.5 percent of all frames**. Strip it and
+  the bridge accepts **59.8 percent** of genuine futures frames, dropping 37.3 percent as frames the
+  vendor itself un-flagged as prints. So a large `flagged_*` does **not** make the bridge the culprit.
+  Check whether it moves as a *rate* before reading it as loss; it does not, sitting at exactly 0
+  between chain bursts.
 
 - [ ] **#139 — the two `HEATMAP_` env overrides must be GONE from all three product containers.**
   They were removed from `.env.prod` on 2026-07-29 but that file resolves at container **CREATE**,
