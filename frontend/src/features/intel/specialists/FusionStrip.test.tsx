@@ -14,7 +14,6 @@
 
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
-import { must } from '../../../test/must';
 import { FusionStrip } from './FusionStrip';
 import type { SpecialistCycle } from './specialistCycle';
 
@@ -50,7 +49,7 @@ describe('FusionStrip', () => {
     const { container } = render(<FusionStrip cycle={cycle({ dimensionsAligned: 4 })} />);
     expect(container.querySelectorAll('.spc-pip').length).toBe(4);
     expect(container.querySelectorAll('.spc-pip.on').length).toBe(4);
-    expect(must(container.querySelector('.spc-pips')).getAttribute('title')).toBe(
+    expect(container.querySelector('.spc-pips')?.getAttribute('title')).toBe(
       '4 / 4 dimensions aligned',
     );
   });
@@ -63,9 +62,10 @@ describe('FusionStrip', () => {
 
   it('reports co-location without claiming a multiplier', () => {
     const { container } = render(<FusionStrip cycle={cycle({ sharedLevelWeight: 1.5 })} />);
-    const badge = must(container.querySelector('.spc-colocated'), 'co-located badge');
-    expect(badge.textContent).not.toMatch(/1\.5|[x×]\s*\d/i);
-    expect(badge.textContent).toMatch(/co-located/i);
+    const badge = container.querySelector('.spc-colocated');
+    expect(badge).not.toBeNull();
+    expect(badge?.textContent).not.toMatch(/1\.5|[x×]\s*\d/i);
+    expect(badge?.textContent).toMatch(/co-located/i);
   });
 
   it('omits the co-location badge when the level is not shared', () => {
