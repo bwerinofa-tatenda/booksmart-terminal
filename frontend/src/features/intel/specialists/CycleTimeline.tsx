@@ -1,6 +1,7 @@
 /**
  * Cycle timeline (#m-panel-history, span12) — the heatmap. ROWS: FLOW, LIQ, VP,
- * PRINTS, OPTIONS (the five fused dimensions), a separator, then FUSION
+ * PRINTS, OPTIONS (the five fused specialist reads; VP is context, not a votable
+ * dimension), a separator, then FUSION
  * (`dominant_side`) and DIRECTIVE (the brief's parsed bias). COLUMNS: hourly cycles,
  * newest RIGHT. A cell's colour is its bias; dimension-row opacity scales with
  * `confidence`; degraded cells are hatched. Clicking a column time-travels Panel Now

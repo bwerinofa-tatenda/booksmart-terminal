@@ -21,7 +21,12 @@ export type Bias = 'LONG' | 'SHORT' | 'NEUTRAL';
 /** The collinear FLOW fold (two readings → one fused vote). */
 const FLOW_LEG_KEYS = ['svi', 'cumulative_delta'] as const;
 
-/** The four non-flow dimension cards (specialist key → display label). */
+/**
+ * The four non-flow specialist cards (specialist key → display label). Three of
+ * them are votable dimensions; `volume_profile` is not one since A4 (it is not in
+ * `fusion._DIM_OF_KEY`), but it still produces a finding and still gets a card,
+ * because the map it draws is what the votable rows are read against.
+ */
 export const DIMENSION_CARDS = [
   { key: 'liquidity', label: 'BOOK-LIQUIDITY' },
   { key: 'volume_profile', label: 'VOLUME-PROFILE' },
@@ -29,7 +34,7 @@ export const DIMENSION_CARDS = [
   { key: 'options', label: 'OPTIONS/GAMMA' },
 ] as const;
 
-/** Timeline rows: the five fused dimensions, then FUSION + DIRECTIVE. */
+/** Timeline rows: the five fused specialist reads, then FUSION + DIRECTIVE. */
 export const TIMELINE_DIMENSION_ROWS = [
   { label: 'FLOW', kind: 'flow' as const },
   { label: 'LIQ', kind: 'finding' as const, key: 'liquidity' },

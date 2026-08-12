@@ -1,8 +1,8 @@
 /**
  * Fusion strip (#m-fusion, span12) — the fused-panel read for the current (or
- * time-travel) cycle: `dominant_side` badge · `dimensions_aligned` as 6 pips · a
- * two-sided long/short alignment bar · the flow `agreement` label · a "co-located
- * ×1.5" badge when `shared_level_weight > 1` · a directive badge from the cycle's
+ * time-travel) cycle: `dominant_side` badge · `dimensions_aligned` as 4 pips · a
+ * two-sided long/short alignment bar · the flow `agreement` label · a co-located
+ * badge when `shared_level_weight > 1` · a directive badge from the cycle's
  * staging brief (✓ ok / ⟳ repaired, and `LLM n / code n` from the brain vs code
  * dimension counts — red when they disagree).
  */
@@ -11,7 +11,10 @@ import { Badge } from '../../../components/Badge';
 import { ModuleCard } from '../../../components/ModuleCard';
 import { biasVariant, type SpecialistCycle } from './specialistCycle';
 
-const PIP_COUNT = 6;
+// One pip per votable dimension: FLOW plus the three keys in `fusion._DIM_OF_KEY`
+// (BOOK-LIQUIDITY / OPTIONS-GAMMA / LARGE-PRINTS). `dimensions_aligned` is
+// `floor(max(long_tally, short_tally))`, so it cannot exceed this.
+const PIP_COUNT = 4;
 
 function Pips({ filled }: { filled: number }) {
   const n = Math.max(0, Math.min(PIP_COUNT, filled));
@@ -78,10 +81,15 @@ export function FusionStrip({ cycle }: { cycle: SpecialistCycle | null }) {
           {fusion.flowVote?.agreement !== null && fusion.flowVote?.agreement !== undefined && (
             <span className="spc-agreement num">{fusion.flowVote.agreement}</span>
           )}
+          {/* Observable, not a multiplier: since A4 volume_profile is not a votable
+              dimension, so co-location weights nothing. It still says where the
+              evidence is standing, which is why it is worth a badge. */}
           {fusion.sharedLevelWeight !== null && fusion.sharedLevelWeight > 1 && (
-            <Badge variant="neut" className="num spc-colocated">
-              co-located ×{fusion.sharedLevelWeight.toFixed(1)}
-            </Badge>
+            <span title="volume profile and book liquidity rest on the same level (context, not a vote)">
+              <Badge variant="neut" className="num spc-colocated">
+                VP·BOOK CO-LOCATED
+              </Badge>
+            </span>
           )}
           <span className="sp" style={{ flex: 1 }} />
           <DirectiveBadge cycle={cycle} />

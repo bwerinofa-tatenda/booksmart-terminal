@@ -107,7 +107,7 @@ export const SECTIONS: readonly SectionDef[] = [
       'Market briefs (killzone / daily / weekly)',
       'Signal lifecycle + outcomes',
       'Bias tracker state',
-      'Six-dimension vote view',
+      'Four-dimension vote view',
     ],
     phase: 'P9',
     icon: Sparkles,
