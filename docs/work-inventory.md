@@ -41,11 +41,21 @@ This document is *planned work*, not a bug list. Read from BOTH the frontend and
 > real-time investigation, the SVI indicator-suite investigation, and the full carried-over A/B/C/D
 > decision tables verbatim. It does **not** supersede this document. Items use a **`T`** namespace,
 > decisions continue this log at **D169**.
-> **Read the gate first.** The tick tape reaching Python carries **25 to 31 percent** of the volume
+> ~~**Read the gate first.** The tick tape reaching Python carries **25 to 31 percent** of the volume
 > `minute_bars` reports for the same instrument and window (GC 31.1%, NQ 28.0%, ES 25.0%, measured over
 > 24h). Where the rest is lost is **not established**, and the DB writer is ruled out. Every
 > volume-anchored threshold in the system is calibrated against exchange volume, so **T1 gates T5
-> through T11** and any recalibration done before it is fitting to a moving input.
+> through T11** and any recalibration done before it is fitting to a moving input.~~
+> ✅ **THE GATE IS LIFTED, 2026-08-12 (D169).** Both halves of the paragraph above are superseded. The
+> 25 to 31 percent was measured against a **source-blind** `minute_bars`, and history and live share
+> **zero** minutes, so the denominator held minutes the live tape structurally never had. Like for like
+> the tape carries **GC 74.6 % / ES 35.0 % / NQ 37.4 %**. More important than the number: **what
+> arrives is not size-biased** (volume ratio equals print-count ratio within 1 point; mean print size
+> matches the exchange to 2 dp on all three). That was the gate's real question, and it is answered, so
+> **T5, T7, T9, T10 and T11 are unblocked**. The bridge is ruled out alongside the DB writer. What
+> remains is an **availability** defect, not a sampling one: dark minutes plus within-minute print loss,
+> both quantified in T1 below. Recalibration must still handle dark minutes, but it is no longer
+> fitting to a distorted distribution.
 > Consequences already measured: `signed_pressure_ema` **was** NULL on **100.0%** of 1,503 buckets
 > because `ema_enabled` defaulted False (✅ **fixed and deployed 2026-08-10, `8308dda`; see T8**, whose
 > queued "one line per template" mechanism turned out not to exist). **TRENDING_LONG and TRENDING_SHORT fired
@@ -655,13 +665,54 @@ D167 read as 27.7 %. **59.8 % is nothing like 25 to 31 %, so the numerical coinc
 this sprint at the bridge is gone.** `flagged_no_data` is also not a rate: it sat frozen at 11,621 on
 2026-08-12 while frames climbed 19,946 to 24,941 and futures trades 4,239 to 7,150.
 
-**Where to look next, and this is NOT measured.** Every stage inside our control is now ruled out: the
-DB writer (T1's own row), protobuf decode, the drop filter, and NATS. The remaining candidate is that
-Rithmic's `LastTrade` stream is not a print-by-print tape. The cheap next probe is the vendor's own
-cumulative volume field, which the bridge already reads (`MessageRouter.cs:222`, `trade.Volume`):
-compare it against the summed sizes of the trades we accept over one window. If the vendor's
-cumulative volume tracks `minute_bars` while our summed sizes are 25 to 31 % of it, the loss is
-vendor-side conflation, which is a subscription question rather than a code defect.
+**The vendor-volume route is CLOSED, measured 2026-08-12.** The obvious next probe was Rithmic's own
+cumulative volume field (`MessageRouter.cs:222`, `trade.Volume`, MessagePack key 8). It is **never
+populated**: across 200 accepted prints on ESU6 / GCZ6 / NQU6 / MESU6, **zero** carried it, so
+`trade.HasVolume` is false on every frame and the bridge writes 0. `nats_feed.py:78` defines
+`_K_TRADE_VOLUME = 8` and never reads it, which is correct given the above. Do not rebuild this probe.
+(`scripts/probe_vendor_volume.py` keeps the measurement.) Incidental: **`MESU6` is arriving on
+`rithmic.trade.>`** alongside ES/NQ/GC, which nobody has accounted for.
+
+### T1 second measurement, 2026-08-12: the 25 to 31 % is itself a source-blind artifact
+
+⚠️ **`minute_bars` is a union of two DISJOINT sources, and pooling them is what produced the gate
+figure.** Measured over 48 h, history and live bars share **zero** minutes on all three instruments
+(ES 549 history / 1,699 live / **0 both**; GC 894 / 1,548 / **0**; NQ 937 / 1,496 / **0**). The history
+plant backfills precisely the minutes the live feed did not cover, so a source-blind denominator sums
+minutes the live tape was never meant to have. This is the trap already recorded as "filter on
+`source` before any claim about the live path"; the gate figure fell into it.
+
+Like for like, live trades against live bars over 24 h, and the two terms multiply to the total:
+
+| instrument | % minutes covered | vol lost to dark minutes | within-minute received | **overall** |
+|---|---|---|---|---|
+| **GCZ6** | 73.8 % | 22.2 % | **95.4 %** | **74.6 %** |
+| **ESU6** | 65.4 % | 46.6 % | 65.6 % | **35.0 %** |
+| **NQU6** | 73.8 % | 46.1 % | 69.4 % | **37.4 %** |
+
+**The shortfall is two independent defects, not one.**
+
+1. **Dark minutes.** Whole minutes with a bar and no tape at all. This matches the already-recorded
+   soak finding (ES/NQ tick feed up only ~68 to 74 %, single gateway, no failover), from an
+   independent measurement, so it is the known gateway-outage problem rather than anything new.
+2. **Within-minute print loss.** GC loses **4.6 %**, ES **34.4 %**, NQ **30.6 %**. The per-product
+   asymmetry is the interesting half: GC is nearly complete while ES and NQ lose a third.
+
+✅ **And this is what the gate was actually waiting on: the received tape is NOT size-biased.** Inside
+covered minutes the volume ratio and the print-count ratio agree to within one point on all three, and
+our mean print size matches the exchange's to two decimals (GC 1.15 vs 1.14, ES 1.28 vs 1.28, NQ 1.10
+vs 1.09). Whole prints are lost without regard to size. **T7's stated fear, "a biased sample rather
+than a representative one", is measured and refuted**, so a recalibration that scales for the ratio is
+defensible on the sampling question. It still has to handle the dark minutes, which are an availability
+problem and not a sampling one.
+
+⚠️ **Caveat, stated because it bounds the claim.** The decomposition is conditional on a live bar
+existing, and the live bar feed has its own gaps (`live_bar_reconnects` 17). Minutes where the bar feed
+and the tape were both down are invisible, so `mins_dark` is a **lower bound** on total absence. The
+size-bias conclusion is unaffected, being computed inside covered minutes.
+
+**Reproduce:** `scripts/probe_t1_tape_coverage.sql` (all three queries, with Q0 as the pooling guard).
+Note the database is `booksmart`; AGENTS.md's `booksmart_data` is stale.
 
 ⚠️ **Two instrument traps cost real time here and both are still live.** `docker compose logs --since
 <RFC3339>` returned **0 lines total** on this host, and `--tail` above roughly 200 silently drops the
@@ -680,7 +731,7 @@ to **S plus one prerequisite**: #151 is a C# change and Phase 9c records no .NET
 
 | # | Item | Why here | Effort |
 |---|---|---|---|
-| **T1** | 🚧 **GATE, NARROWED 2026-08-12 (D169), not yet lifted.** The `trades` stream still carries GC 31.1 % / NQ 28.0 % / ES 25.0 % of what `minute_bars` reports (24 h measured), but **the bridge is now ruled out** and so is every other stage we own. `HandleTrade` accepts **59.8 %** of genuine futures frames once the option-chain snapshots are removed from the denominator; decode errors, unhandled templates, NATS drops and NATS publish errors are all **0**; the eight-way identity closes with residual **0**. | DB writer, decode, drop filter and NATS all ruled out. **What still gates T5 through T11 is the one question left: is the received tape a representative sample or a biased one?** Recalibrating onto a biased sample makes a wrong number more responsive, not more correct (see T7). Next probe is the vendor's own `trade.Volume` cumulative field, and it is **not measured**. | was L, now **S** |
+| **T1** | ✅ **ANSWERED 2026-08-12 (D169). The sampling gate on T5 through T11 is LIFTED; an availability defect remains.** Three results. (a) **The bridge is not the cause**: it accepts **59.8 %** of genuine futures frames once option-chain snapshots leave the denominator, and decode errors, unhandled templates, NATS drops and publish errors are all **0** with the eight-way identity closing at residual **0**. (b) **The 25 to 31 % figure was a source-blind artifact**: history and live `minute_bars` share **zero** minutes, so pooling them counted minutes the live tape never had. Like for like the tape carries **GC 74.6 % / ES 35.0 % / NQ 37.4 %**. (c) **The received tape is NOT size-biased** (volume ratio equals print-count ratio within 1 point; mean print size matches the exchange to 2 dp). | DB writer, decode, drop filter and NATS all ruled out. **T7's stated fear is measured and refuted**, so recalibration that scales for the ratio is defensible and T5/T7/T9/T10/T11 are unblocked on sampling. What remains is **availability, not sampling**, and it splits in two: dark minutes (the known ES/NQ gateway-outage soak finding, ~26 to 35 % of minutes) and within-minute print loss (GC 4.6 %, ES 34.4 %, NQ 30.6 %). The ES/NQ asymmetry is the open question. Vendor `trade.Volume` route is closed: never populated. | **DONE** |
 | **T3** | **Ruling on the 150 s bridge heartbeat detection window** (`timeout_ms=150000`, 43 timeouts + 43 reconnects in one day). | Independent of root cause and the single highest-leverage change available on the chart-freeze symptom: it converts every drop into a multi-minute freeze regardless of why the drop happened. | S |
 | **T8** | ✅ **CLOSED 2026-08-10 (`8308dda`); record corrected 2026-08-12.** `ema_enabled` now defaults **True** in `SVIConfig` (`indicators/svi/config.py:31`), and all five templates resolve it True. The queued mechanism, "one line per template", **does not exist**: `SVITemplate` (`products/templates.py:79-86`) has six fields and none is `ema_enabled`, and `_section` raises `TemplateError` on an unknown key, so that line would have failed every product at startup rather than shipping inert. Deployed: `8308dda` is an ancestor of the running `faad4a3` image. | Was NULL on 1,503/1,503 buckets. Independent of T1. | XS (done) |
 | **T12** | **Three stale `SVIConfig.for_gold()` references** to a classmethod that does not exist. `prompt_builder.py:174` ships into **LLM prompt text**, `gc-default.yaml:30` cites `svi/config.py:110` in a 108-line file, and `AGENTS.md` lists SVI as carrying it. Verify the other four `for_gold()` claims in the same pass. | Operator-flagged. The prompt-builder one reaches model input, not just a reader. Independent of T1. | S |
