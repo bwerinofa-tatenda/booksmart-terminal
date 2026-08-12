@@ -49,8 +49,9 @@ marks the recommendation as it was originally written.
 > "for A, B, C above ive read the questions and options, your recommendations are sound - I'll go with
 > those."
 
-**A, B and C are RULED: take the bolded option in each row.** **D was not named and remains OPEN.**
-That gap is deliberate and is recorded as **T14** rather than assumed either way.
+**A, B and C are RULED: take the bolded option in each row.** **D was not named and remained OPEN**
+until 2026-08-12, when it was ruled as T14 and recorded as D187. That gap was deliberate and was
+carried as **T14** rather than assumed either way. See the D section below.
 
 **A2, A3 and A4 are now first-class work items** in `docs/work-inventory.md`'s Phase 10 table
 (operator, 2026-08-11; D186). Each carries its own code sites, effort and sequencing there, and all
@@ -60,6 +61,18 @@ not: A2 edits two lines of `_select_regime`, while the superficially similar can
 `tasks/mech-input-path-diagnosis-2026-08-11.md` rewrites `fuse_flow_vote`'s "all present legs must
 agree" invariant, which is **not** ruled by anything on this page. A1, A5, B1, B3, C1 and C3 remain
 ruled here and unpromoted.
+
+**A2 is HELD as of 2026-08-12 (D188), and the ruling is untouched.** What is held is the shipping of
+it, for one reason: A2's two lines sit downstream of the gate that is actually firing.
+`mech_directive.py:645-648` is `if wait_class: regime = "BALANCE"` else `_select_regime(...)`, and A2
+edits `flow_agreement == "COHERENT"` at `:824` and `:831`, both inside `_select_regime`. R3 (`:618`)
+and R6 (`:632`) each set `wait_class`, and 970 of 1200 measured attempts never reach the directive at
+all. So on the current tape A2 can only move cycles that already cleared both rules, and if that
+population is near zero the change lands, nothing moves, and a sound ruling reads as refuted when it
+was never exercised. **The measurement that releases the hold**: over one session, count the cycles
+reaching `:648` with `wait_class` false, and of those the ones `_select_regime` declines on
+`flow_agreement != "COHERENT"` alone. The second number is A2's whole addressable population and is
+what makes the change attributable afterwards.
 
 ### A. Specialists and the directive
 
@@ -87,13 +100,35 @@ ruled here and unpromoted.
 | C2 | `RETURNS_FLOOR = 2.0` points, same problem | Same three options; it should follow whatever C1 picks |
 | C3 | Calibrate on RTH or pooled? | (a) **RTH**, since that is when you read the panel (b) pooled (c) separate floors per session |
 
-### D. Infrastructure (NOT ruled)
+### D. Infrastructure (RULED 2026-08-12, D187)
 
 | # | Decision | Options |
 |---|---|---|
-| D1 | Watchdog missed a flapping engine (needs 3 consecutive failures) | (a) **count failures within a window instead of consecutively** (b) shorten the probe interval (c) leave it |
+| D1 | Watchdog missed a flapping engine (needs 3 consecutive failures) | (a) count failures within a window instead of consecutively (b) shorten the probe interval (c) **leave it** |
 | D2 | Scheduled task returning `0xC000013A` | (a) **diagnose it** (b) leave it, since hand-runs work |
-| D3 | NQ MARKET CLOSED | (a) **let me check the socket in your browser** (b) give the badge a backend market-phase source of truth instead of inferring from frame arrival (c) fix the `unauthorized` no-retry terminal state |
+| D3 | NQ MARKET CLOSED | (a) let me check the socket in your browser (b) give the badge a backend market-phase source of truth instead of inferring from frame arrival (c) fix the `unauthorized` no-retry terminal state |
+
+**Bold now marks the ruling, not the original recommendation.** D1 moved from (a) to (c) and D3 has no
+bolded option at all, because measurement changed both. The full reasoning is D187 in
+`docs/work-inventory.md`; the short form:
+
+- **D1 leave it.** Option (a) targets a flapping engine, one that passes a probe and resets the
+  consecutive counter. `C:\booksmart-logs\docker-autoheal.jsonl` holds 23 `wedge-detected` records
+  and every one is uniform, 22 `timeout,timeout,timeout` and 1 `error,error,error`. Not a single
+  mixed string, so the shape (a) is built for has never appeared. A genuine miss writes no record
+  and so is invisible here, which is why this is a ruling with a trigger rather than a closure: one
+  mixed `probes=` string reopens it, and the script already logs that field.
+- **D2 diagnosed, and it is not currently failing.** `schtasks /Query` is readable even though
+  `/Create` is refused, and it reports `Last Result: 0` with a run at 2026-08-12 16:34:43.
+  `0xC000013A` is `STATUS_CONTROL_C_EXIT`, which matches the task's `Logon Mode: Interactive only`:
+  an interactive task dies with the console session rather than failing on its own. The fix is one
+  `schtasks /Create` with `/RU SYSTEM /RL HIGHEST`, and that command is refused, so it goes to the
+  operator finished but unapplied.
+- **D3 dissolves.** Option (b) shipped as #112 in `00316e2` on 2026-07-28, nine days before this
+  question was written, and option (c) is handled by `reconnectPolicy.ts`. What is left is one line:
+  `useMarketState.ts:204` derives `closed` client-side from staleness, `nowSec - ts > 90` against a
+  30s killzone cadence, and the backend never sends that label. The NQ badge was reporting a feed
+  that stopped arriving. D3 folds into T1/T2/T3.
 
 Original suggested order, verbatim: "D3 and A5 change what you see day to day; C1 and B1 make two
 panels informative again; A1 to A4 are the deeper directive work and are best done as one piece."
@@ -491,7 +526,7 @@ currently unknown.
 | **T12** | Correct the three stale `for_gold()` references, and verify the other four AGENTS.md claims | `prompt_builder.py:174` reaches LLM input, so it ranks above the two comments. | S |
 | **T3** | Ruling on the 150s heartbeat detection window | Highest-leverage single change available on the chart symptom; independent of root cause. | S |
 | **T17** | **Seed the COB card's marker list from history.** `useFlowLive` starts `markers` at `[]` with no hydrate, while `normalize_liquidity_marker_history` (`history_api.py:351`) already serves exactly the right shape and the same hook already seeds SVI this way. | The clearest fix in this sprint: the endpoint exists, the pattern exists in the same file, and the producer is healthy (GC 34.6 markers/hr). Independent of T1. Consider also giving `CobModule.tsx:87` an empty state rather than removing the block. | S |
-| **T14** | **Rule on D1, D2, D3** | Not covered by the A/B/C confirmation. D3 in particular changes what the operator sees daily. | XS (ruling) |
+| ~~**T14**~~ | ~~Rule on D1, D2, D3~~ | ✅ **CLOSED 2026-08-12 (D187).** D1 leave as is, D2 diagnosed and handed to the operator, D3 dissolved into T1/T2/T3. | Done |
 
 ### After T1
 
