@@ -238,7 +238,7 @@ def fuse_flow_vote(
     # ALL present (healthy) legs must carry the SAME directional (non-zero) sign for a
     # counted COHERENT vote. A NEUTRAL present leg is a 0 here — it does not match a
     # +1/-1 sibling, so it collapses the vote (the "all present legs must agree"
-    # doctrine, not 2-of-3).
+    # doctrine, not a majority).
     #
     # DECISION-7 (P3) + go-live DP3: a LONE present directional leg
     # (len(non_zero) == 1, siblings NEUTRAL or ABSENT) is the EARLIEST lean. It is
@@ -261,11 +261,14 @@ def fuse_flow_vote(
 
     # ── EMERGING (advisory, NON-counting) — Phase 5 / P3, Decision 7. Reached for any
     # single-directional-leg shape the COHERENT / INTERNAL_DISAGREE checks did not claim:
-    # a LONE directional leg (siblings ABSENT, rerouted here by ``lone_leading_leg``
+    # a LONE directional leg (sibling ABSENT, rerouted here by ``lone_leading_leg``
     # above) OR a directional leg beside a PRESENT-NEUTRAL sibling. ``len(non_zero) == 1``
-    # is the "EXACTLY ONE leg carries direction" contract — a SECOND same-direction
-    # present leg (e.g. [+1, +1, 0]) is a partial 2-of-3 agreement, not the earliest
-    # single-leg lean, and falls through to INCONCLUSIVE. The lean is surfaced ``vote=0``
+    # is the "EXACTLY ONE leg carries direction" contract. It was written against three
+    # legs, where a SECOND same-direction present leg was a partial majority rather than
+    # the earliest lean and fell through to INCONCLUSIVE; at the two legs that survive
+    # `buysell_program`'s retirement that shape cannot arrive here at all, since two
+    # same-sign legs are COHERENT above and two opposed are INTERNAL_DISAGREE. The check
+    # is now a guard rather than a discriminator. The lean is surfaced ``vote=0``
     # UNLESS already EXHAUSTED (``_flow_quality`` flags SVI ABSORBING —
     # a late lean, not early), in which case it falls through to INCONCLUSIVE. Empty
     # ``non_zero`` (pure-NEUTRAL) also stays INCONCLUSIVE. ``non_zero[0]`` is the lean sign.
