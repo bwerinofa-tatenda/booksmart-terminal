@@ -4702,61 +4702,74 @@ inside the 21:00 to 22:00 UTC COMEX break is still the deciding test.
 What the zero does establish is that the counter is reachable and does not fire spuriously on healthy
 tape, which is worth having before it is trusted as a trigger.
 
-### 42.5 The recreate dropped events on all three products, and ES has not stopped
+### 42.5 The recreate dropped 1.49 million events, and a third of them were MBO
 
-Surfaced, not fixed, per the no-autonomous-fix rule. This began after the 18:42 recreate and is not one
-of the changes deployed.
+Surfaced, not fixed, per the no-autonomous-fix rule. This began after the 18:42 recreate, is not caused
+by any of the changes deployed, and had ended on all three products by 19:29Z.
 
-**First a correction to this section's own first draft.** It quoted the log line as
-`event queue full, dropping oldest`. No such string exists. The real statement is
-`nats_feed.py:1027-1031`, `"NATS event queue overflow: dropped=%d maxsize=%d"`, emitted when the
-cumulative count is 1, 10, 100 or a multiple of 1000. The counts in that draft were correct readings
-taken mid-flight; only the string was wrong, and it was wrong because it was written from memory
-instead of from the source. It matters more than a citation slip: grepping the invented string returns
-zero on a live, ongoing incident, which is a silent-failure check of exactly the kind
+**Two corrections to this section's own earlier drafts, because it was wrong twice in different ways.**
+
+The first draft quoted the log line as `event queue full, dropping oldest`. No such string exists. The
+real statement is `nats_feed.py:1027-1031`, `"NATS event queue overflow: dropped=%d maxsize=%d"`. The
+counts in that draft were correct readings taken mid-flight; only the string was wrong, and it was
+wrong because it was written from memory instead of from the source. That matters more than a citation
+slip: grepping the invented string returns zero on a live, ongoing incident, so the check reported
+"clear" for twenty minutes while the incident ran. It is a silent-failure check of exactly the kind
 `feedback-no-claim-without-a-command` exists to prevent.
 
-Final counts, read at 19:26:38Z with the correct pattern:
+The second draft then said ES had broken the control and was dropping indefinitely. It had not. ES
+stopped between 19:28:37 and 19:29:38, which the draft could not see because it was reading the
+every-1000-drops warning rather than the per-minute observability line that carries the real state.
+**Both errors have the same shape**: a hand-built check preferred over the instrument the system
+already provides.
 
-| container | `nats_feed` queue, `maxsize=50000` | window | state |
-| --- | --- | --- | --- |
-| `booksmart-1` (GC) | 108,000 | 18:49:10 to 19:09:52 | stopped |
-| `booksmart-nq-1` | 894,000 | 18:44:12 to 19:09:53 | stopped |
-| `booksmart-es-1` | 457,000 and climbing | 18:45:41 to 19:26:38 | **ongoing** |
+**The instrument to use is `large_trade.pipeline_observability`** (`logger=booksmart.main`, emitted
+about once a minute). It carries `queue_overflow_drops`, a full `queue_overflow_drops_by_type`, a
+separate `dropped_from_queue_by_type`, and `deserialize_drops_by_type`. All three of D12's counters
+are in one line, per minute, already. Nothing needed to be built to see this.
 
-A second, smaller overflow runs on `nats_options_feed` with `maxsize=100`: GC 11,000 (stopped 19:08),
-NQ 20,000 and ES 22,000 (both still going at 19:25).
+Final totals, each confirmed stopped by two consecutive unchanged samples:
 
-**The control separates two different conditions, and only one of them is explained.**
+| container | total dropped | mbp | **mbo** | bbo | trade | deserialize errors |
+| --- | --- | --- | --- | --- | --- | --- |
+| `booksmart-1` (GC) | 108,581 | 50,625 | **39,194** | 18,020 | 742 | 0 |
+| `booksmart-es-1` | 491,091 | 188,912 | **173,894** | 107,260 | 21,025 | 0 |
+| `booksmart-nq-1` | 894,687 | 384,008 | **336,146** | 166,381 | 8,152 | 0 |
 
-The seeder timestamps line up on two products and not on the third:
+**1,494,359 events dropped in total**, including 29,919 trades, which is signal-path data and not only
+book data.
+
+**The control holds, and the cause is the startup seed.** `backfill.seeder` replays history through the
+same `nats_feed` queue the live tick path drains:
 
 ```
-GC  seed.complete 19:09:47.767  (8.907s)   overflow last 19:09:52   -> stops  5s later
-NQ  seed.complete 19:09:48.385  (22.265s)  overflow last 19:09:53   -> stops  5s later
-ES  seed.complete 19:10:46.712  (33.557s)  overflow last 19:26:38   -> STILL GOING 16 min later
+GC  seed.complete 19:09:47.767  ( 8.907s)   drops end 19:09:52   ->  5s later
+NQ  seed.complete 19:09:48.385  (22.265s)   drops end 19:09:53   ->  5s later
+ES  seed.complete 19:10:46.712  (33.557s)   drops end ~19:29     -> 18m later, backlog drain
 ```
 
-So the transient burst **is** the startup seed and replay, confirmed by a control on two products
-running the same code from the same deploy: `backfill.seeder` replays history through the same
-`nats_feed` queue the live tick path drains, and the drops end within five seconds of it finishing.
-That is a strong result and it is also the boring half.
+ES took eighteen minutes to drain rather than five. Its seed was the longest of the three and its log
+carries a `backfill.chunk_retry instrument=ESU...` line the other two do not, so the ordering is
+consistent with a longer replay leaving a deeper backlog. That is an explanation of the shape and not a
+measurement of the drain rate; nothing here pins it.
 
-ES fails the control. It finished seeding at 19:10:46 and was still dropping at 19:26:38, sampled at
-452,000 to 457,000 over 26.2 s, about **191 events per second sustained**, with no `error`-level line
-anywhere in its log. Same image, same deploy, same queue depth. Whatever holds the ES queue open is
-not the seeder, and this section does not identify it. Ranking hypotheses for that is the next step and
-has not been done; the obvious first candidate is the 25 subscribed ESU6 option expirations, which is a
-guess and is labelled one.
+**The finding worth acting on is the by-type split.** MBO is 36.1% of GC's drops, 35.4% of ES's and
+37.6% of NQ's. That consistency across three products with different volumes is the point: **over a
+third of everything this incident destroyed was MBO**, a stream that F14 proposes to delete outright,
+that the council measured as live at 340.8 msg/s per instrument, and that is concurrently corrupting
+the book through the `_levels` collision. Deleting MBO would have cut this incident by more than a
+third and removed the collision in the same change. F14's value was argued on bandwidth and on
+correctness; this is a third argument, measured, that neither document makes.
 
 **Why it matters to this study specifically.** §37.8's integrity contract rests on the Python side
-being able to tell a client when the book may be wrong. Mechanism 3, BBO-versus-MBP divergence, is the
-detector that would have caught the 51,750.8 ms episode. This overflow is the *other* half:
-`_queue_overflow_drops_by_type` is one of the counters D12 reads, and on ES it is incrementing about
-190 times a second against a book the renderer would draw as clean. A SUSPECT flag that marks only the
-column during which the counter moved would mark essentially every column here and convey nothing,
-which is the design objection to D12 recorded in the council review, arriving here as a live example
-rather than an argument.
+being able to tell a client when the book may be wrong. `_queue_overflow_drops_by_type` is one of the
+counters D12 reads, and here it moved 1.49 million times across a window in which the renderer would
+have drawn a clean book throughout. A SUSPECT flag that marks only the column during which the counter
+moved would have marked nearly every column for eighteen minutes and conveyed nothing. That is the
+council's design objection to D12 arriving as a live example rather than an argument.
+
+`deserialize_errors` is 0 on all three, so D12's third counter stayed clean and the council's point
+about it remains untested rather than refuted.
 
 *Not measured and it matters:* the D3 and D1 changes have never executed against live Rithmic traffic.
 Every claim about them in §38 and §39 rests on tests and on reading the source. The first deploy is
