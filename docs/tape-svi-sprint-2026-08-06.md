@@ -13,29 +13,89 @@ sequence independently.
 
 ---
 
-## ⚠ READ FIRST: the one finding that reorders everything else
+## ⚠ READ FIRST: T1 is ANSWERED. The deficit is REAL, and it now has a mechanism and a split
 
-**The tick tape reaching Python carries about a quarter of the volume the history plant reports for the
-same instrument and window.** Measured over 24h on 2026-08-06:
+**Measured 2026-08-13, read-only against production, over the 7 days to 2026-08-12 22:30Z.** The
+opening finding stands in magnitude. What was missing was *where* the volume goes, and that is now
+decomposed into three terms that need three different responses.
 
-| Product | tick contracts | bar contracts | tick share |
-|---|---|---|---|
-| GCZ6 | 49,041 | 157,707 | **31.1%** |
-| NQU6 | 156,493 | 558,195 | **28.0%** |
-| ESU6 | 306,144 | 1,223,381 | **25.0%** |
+### The reconciliation
 
-`trades` is what the SVI volume clock, the delta tracker and every tick-driven indicator consume.
-`minute_bars` is an independent producer of the same underlying quantity, sourced from the Rithmic
-history plant rather than the tick stream, which is what makes it a usable yardstick.
+Bars label by **end** of interval: a bar stamped 12:35:00 covers 12:34:00 to 12:35:00
+(`feeds/bars/feed.py:3-6`), so tick minute `m` must be tested against bar `m+1`. Full outer join on
+the corrected alignment, so bar-only, tick-only and shared minutes are all counted rather than only
+the ones that happen to overlap:
 
-This is upstream of the chart symptom **and** the SVI symptom, and it is why **T1 gates almost
-everything below**. Tuning any volume-anchored threshold before this is characterised is tuning to a
-moving input.
+| Product | shared min | exact match | bar-only min | **bar-only volume** | **partial shortfall** | tick-only min | captured |
+|---|---|---|---|---|---|---|---|
+| ESU6 | 4,686 | 4,032 (86.0%) | 2,178 | 2,337,618 (**46.6%**) | 634,462 (**12.6%**) | 35 | **40.8%** |
+| GCZ6 | 4,669 | 3,765 (80.6%) | 2,216 | 238,723 (**34.8%**) | 52,682 (**7.7%**) | 6 | **57.5%** |
+| NQU6 | 4,694 | 4,037 (86.0%) | 2,172 | 1,000,203 (**43.7%**) | 277,479 (**12.1%**) | 33 | **44.1%** |
 
-**Where the volume is lost is NOT established.** Ruled out: the DB writer. `ingest_loss_events` works
-(2,290 rows all-time, 41,371 rows lost) but recorded only 357 lost rows in the last 24h, of which just
-**3** were trade rows. The deficit also exceeds what the bridge reconnect cycle alone accounts for. No
-mechanism is being asserted here.
+**The three terms.** Volume is lost to **whole dark minutes** (34.8% to 46.6%), to **partial loss
+inside minutes we did capture** (7.7% to 12.6%), and the remainder arrives intact. Captured share of
+40.8% / 57.5% / 44.1% reconciles with the independent naive total (41.2% / 57.6% / 44.4%) to within
+rounding, which is the arithmetic check on the decomposition.
+
+**`partial_excess` is 7, 9 and 14 contracts across the whole week.** Ticks essentially never exceed
+the bar, so there is no double counting and the shortfall is one-directional. That is the sanity check
+that makes the shortfall column trustworthy.
+
+### Where the feed is healthy, the tape is EXACT, and that is what localises the defect
+
+On a clean 3h45m window (2026-08-12 18:45Z to 22:30Z) the agreement is perfect: **462 of 462 minutes
+equal to the contract** (ESU6 149/149 at 180,218; GCZ6 164/164 at 5,623; NQU6 149/149 at 63,328). The
+alignment sweep proves the match is real rather than coincidental: mean absolute per-minute error is
+**0.00%** at offset -1 against **53% to 120%** at offsets -2, 0 and +1. Only the documented alignment
+fits.
+
+⚠ **Do not read that as "the tape loses nothing".** It was one healthy window; over the full week only
+80.6% to 86.0% of *shared* minutes match exactly. What it establishes is narrower and more useful:
+**there is no systematic per-tick loss**. When the pipeline is up it reproduces Rithmic's own
+aggregation exactly, so the loss is episodic (outages and their edges), not a constant rate. That is
+what tells you to fix uptime rather than hunt a decode bug.
+
+**The two producers are independent**, which is what makes this a cross-validation rather than a
+tautology. `LiveBarClient.cs:17-25` is a **second HISTORY_PLANT login**, explicitly separate from the
+TICKER_PLANT connection "whose MessageRouter has no 201/250 cases", forwarding every received
+`TimeBar` (template 250) with "the bridge does no close detection here". The bar volume is computed by
+**Rithmic**, not by our code. ⚠ One limit on this, raised in adversarial review and worth keeping:
+`minute_bars` has PK `(timestamp, instrument)` and upserts overwrite `source`, so the table is **not**
+a retained dual-source record. Do not split results by `source` and read it as two preserved tapes.
+
+### The rider that matters most for calibration: the loss is biased toward the busy minutes
+
+| Product | source | ticked min | dark min | vol/ticked min | vol/dark min | **dark / ticked** |
+|---|---|---|---|---|---|---|
+| ESU6 | live | 4,075 | 1,521 | 428 | 994 | **2.32** |
+| NQU6 | live | 3,522 | 1,674 | 245 | 487 | **1.99** |
+| GCZ6 | live | 3,541 | 1,513 | 91 | 116 | **1.27** |
+
+Dark minutes carry **1.27x to 2.32x** the volume of captured ones, so outages preferentially miss the
+**busiest** minutes and every percentile or floor derived from observed tick minutes **understates the
+upper tail**. This is the direct answer to the question T7 was gated on: the sample is **biased**, not
+merely smaller. A plausible mechanism, not yet tested: high volume drives the load that causes the
+outage, which would make the bias self-reinforcing.
+
+### What killed the earlier bridge hypothesis, and what the frame ledger says now
+
+`0fe47fe` (2026-08-12) already established that **the bridge is not the cause**: the eight exits close
+exactly, `decode_error`, `unhandled_template`, `nats_dropped_ticks` and `nats_publish_errors` are all
+0, and the 27.7% acceptance rate was an artifact of the GC option chain pooling into
+`trade_frames_received`. This session's counters agree and are explained by it: over 3h53m,
+`trade_frames_received` 344,700 = `trade_count` 191,726 + `trade_dropped_presence` 104,389 +
+`trade_dropped_flagged_no_data` 32,119 + a residual of 16,466. The other four drop counters are
+**exactly 0**, so drops are never partial reads. The 32,119 are chain snapshots of untraded strikes
+returning price 0 and size 0, exactly as `0fe47fe` measured over 1,392 intervals. ⚠ The counter
+carries no instrument attribution, so this rests on `0fe47fe`'s evidence rather than on this window.
+
+### Two things this does NOT establish, stated so they are not over-read
+
+1. **This is the TRADE tape only.** The book tape is lossy in the same window: queue-overflow drops
+   were **mbp 50,625, mbo 39,194, bbo 18,020 against trade 742**. **T18 is not answered by this.**
+2. **The bar-only minutes are localised to the persisted-tick pipeline, not specifically to
+   TICKER_PLANT downtime.** Bridge, NATS, recorder and DB all sit between. Attributing them is T2/T4's
+   job, and the 12.6% partial shortfall is the sharper lead, because it happens while the feed is up.
 
 ---
 
@@ -524,14 +584,19 @@ were taken inside a warm-up window. Without this control the finding would have 
 
 ## Execution order
 
-**T1 gates T5 through T11.** Everything volume-anchored is calibrated against a tape whose true size is
-currently unknown.
+~~**T1 gates T5 through T11.**~~ ✅ **T1 is CLOSED (2026-08-13, D193). The gate is lifted, but it does
+not open cleanly**, and the difference decides how T5 to T11 are built. There is **no systematic
+per-tick loss**, so nothing needs re-deriving merely because the numbers were wrong; where the
+pipeline is up it reproduces Rithmic's own aggregation exactly. But the tape is still **missing 42% to
+59% of volume** to outages and their edges, and the missing part is **biased toward the busy minutes**
+(1.27x to 2.32x). **Calibrate against `minute_bars`, which is complete, wherever the quantity exists
+there, and correct for the bias where it does not.**
 
 ### Gate: characterise the tape before tuning to it
 
 | ID | Item | Note | Effort |
 |---|---|---|---|
-| **T1** | **Establish where 70% of the tick tape is lost** | Ruled out: DB writer. Exceeds what the reconnect cycle explains. Until this is known, every `bucket_volume` and floor recalibration is fitting to a moving input. Also the likely shared root with T2/T3. | L |
+| ~~**T1**~~ | ~~**Establish where 70% of the tick tape is lost**~~ | ✅ **CLOSED 2026-08-13 (D193). The deficit is REAL and now decomposed; see the READ FIRST section.** Captured share is **40.8% / 57.5% / 44.1%** (ESU6 / GCZ6 / NQU6), reconciling with the independent naive total to within rounding. It splits into **whole dark minutes 34.8% to 46.6%**, **partial loss inside captured minutes 7.7% to 12.6%**, and the rest intact. ⚠️ **My first reading of this was wrong and is recorded so it is not repeated:** on one clean 3h45m window 462 of 462 minutes matched exactly, and I read that as "the tape loses nothing". Over the full week only 80.6% to 86.0% of *shared* minutes match. Adversarial review caught it; the fix was a full-outer reconciliation instead of an inner join, which is what surfaced the partial-shortfall term the inner join structurally cannot see. What the exact window **does** establish is narrower and still valuable: the loss is **episodic, not a constant rate**, so the work is uptime, not a decode bug. **The DB-writer exclusion stands** (reconfirmed by #156) and **the bridge exclusion stands** (`0fe47fe`). **T2/T4 inherit the item.** | ~~L~~ **Done** |
 
 ### Independent of T1, safe to do now
 
@@ -543,16 +608,16 @@ currently unknown.
 | **T17** | **Seed the COB card's marker list from history.** `useFlowLive` starts `markers` at `[]` with no hydrate, while `normalize_liquidity_marker_history` (`history_api.py:351`) already serves exactly the right shape and the same hook already seeds SVI this way. | The clearest fix in this sprint: the endpoint exists, the pattern exists in the same file, and the producer is healthy (GC 34.6 markers/hr). Independent of T1. Consider also giving `CobModule.tsx:87` an empty state rather than removing the block. | S |
 | ~~**T14**~~ | ~~Rule on D1, D2, D3~~ | ✅ **CLOSED 2026-08-12 (D187).** D1 leave as is, D2 diagnosed and handed to the operator, D3 dissolved into T1/T2/T3. | Done |
 
-### After T1
+### ~~After T1~~ Unblocked by T1 on 2026-08-13, and each inherits the bias it measured
 
 | ID | Item | Note | Effort |
 |---|---|---|---|
-| **T7** | Recalibrate `bucket_volume` to received volume | Only meaningful once T1 says whether the received sample is representative or biased. | M |
+| **T7** | Recalibrate `bucket_volume` to received volume | ✅ **Unblocked, and T1 answered its stated question directly.** ~~Only meaningful once T1 says whether the received sample is representative or biased.~~ **It is biased**, and in the direction that hurts: dark minutes carry 1.27x to 2.32x the volume of captured ones, so a `bucket_volume` fitted to received ticks is fitted to an unrepresentatively quiet tape and will bucket too fast when the feed is healthy. **Recommendation: derive the target from `minute_bars`, which is complete**, and use the tick tape only for the intra-minute shape it alone carries. | M |
 | **T9** | Re-derive `regime_pressure_threshold` from a current sample | Restores TRENDING_LONG / TRENDING_SHORT from zero occurrences. Update the now-false docstring in the same change. | S |
 | **T5** | Seed yield lands under the warm-up gate | ES 5 and NQ 12 buckets against a gate of 20. Options: lengthen `seed_delta_hours`, or seed to a bucket target rather than a time window. | M |
 | **T6** | Two seeds returned 0 trades entirely | 05:23 and 08:07 on all three products. Distinct from T5: not underfill, but total absence. Undiagnosed. | M |
 | **T10** | `signed_pressure_long` is a weak statistic | sd 0.024 to 0.028 against a neutral threshold of 0.05. Design question, not a defect. | M |
-| **T18** | **COB regime warm-up cost.** The gate needs 3000 book frames (`dynamics.py:412`, `12000 // 4`), which is 4.8 min on ES but **17.0 min on GC** at measured cadence, and it resets to `UNKNOWN 0.00` on every restart (five on 08-06). | ⛔ **After T1**, because the ES leg is already on design at 10.43 frames/s and only GC is slow at 2.95, so the question is whether GC's cadence is a tape symptom rather than a gate that needs moving. **Same shape as T7/T11**: a warm-up gate whose real cost is set by how much data actually arrives. Two sub-items: instrument the reset so time-in-UNKNOWN becomes measurable at all, and only then decide whether 3000 is right. | M |
+| **T18** | **COB regime warm-up cost.** The gate needs 3000 book frames (`dynamics.py:412`, `12000 // 4`), which is 4.8 min on ES but **17.0 min on GC** at measured cadence, and it resets to `UNKNOWN 0.00` on every restart (five on 08-06). | ⚠️ **STILL BLOCKED, and T1 did NOT answer it. Do not read the T1 close as clearing this.** T1 measured the **trade** tape; T18 is about **book** frames, and those are a different subject with a different verdict. The same observability line shows the book path is genuinely lossy where the trade path is not: queue-overflow drops over 3h53m were **mbp 50,625, mbo 39,194, bbo 18,020 against trade 742**. So "is GC's 2.95 frames/s a tape symptom or a gate that needs moving" is still open, and now has a named candidate mechanism that T1 ruled out for trades but not for depth. **Its own measurement is required**, on the same shape as T1: compare received book frames against an independent producer, per minute. Two sub-items unchanged: instrument the reset so time-in-UNKNOWN is measurable, then decide whether 3000 is right. | M |
 | **T11** | Warm-up gate ignores the tracker's graduated availability, and duplicates the 20 | `directional_min_buckets = 5` already exists and is discarded by `context_engine.py:571`. | S |
 
 ### Carried over, ruled, ready to build
@@ -585,6 +650,8 @@ sequenced with T7/T11 rather than built blind.
 | **D169** | **Probe 2's time-weighted staleness numbers DISCARDED, not reported.** | They were dominated by a single 232,149s (64.5h) interval matching the known 07-30 to 08-04 outage plus the GC GCQ6 to GCZ6 repoint. A sum dominated by one episode is not a rate. Replaced with an exact gate reconstruction over a clean 48h window with intervals over 2h excluded and reported separately. | n/a. |
 | **D170** | **`T` item namespace instead of extending `#nnn`.** | A concurrent session shares this working tree with no branches, so no collision ever warns you. A separate namespace cannot collide. | Yes. |
 | **D171** | **This sprint gets its own doc rather than an inline block in `work-inventory.md`.** | Matches the established pattern for bounded surfaces, and avoids a large edit to a 576KB file that a concurrent session also writes to. A pointer block goes into the inventory instead. | Yes. |
+| **D193** | **T1 is CLOSED with the deficit CONFIRMED and decomposed, not refuted.** Taken autonomously on 2026-08-13 under the operator's standing instruction to decide and record. | The gate existed because the deficit had no mechanism. It now has one, and a split: captured 40.8% / 57.5% / 44.1%, made of whole dark minutes (34.8% to 46.6%), partial loss inside captured minutes (7.7% to 12.6%), and the rest intact. Two exclusions already stood and both survive: the DB writer (#156) and the bridge (`0fe47fe`). What is new is the **shape** of the loss, and it is what lifts the gate: on a healthy window the pipeline reproduces Rithmic's own aggregation **exactly** (462 of 462 minutes, alignment sweep at 0.00% against 53% to 120% at neighbouring offsets), so there is no systematic per-tick loss to find. The work is uptime. **The rider is not optional**: the missing volume is biased toward busy minutes by 1.27x to 2.32x, so "T1 is closed" must never be read as "the tick tape is a safe calibration base". | Yes, and cheaply. The finding is one full-outer SQL reconciliation; re-run it on any fresh window. |
+| **D194** | **The first version of D193 was WRONG and is recorded rather than quietly corrected.** | It claimed the 70% deficit was a measurement artifact and the tape lost nothing. That came from an **inner** join on one clean 3h45m window, where 462 of 462 minutes did match exactly. An inner join cannot see bar-only minutes or partial shortfall, which is exactly where the volume goes, so the method could only ever return the answer it returned. Adversarial review (codex, xhigh) returned REFUTED on the grounds that the result generalised only to minutes where both sources already had data; the full-outer re-run confirmed the reviewer and produced the 12.6% partial-shortfall term the inner join had hidden. **Kept because the failure mode is reusable**: a join that selects on both sides being present cannot measure absence, and a single healthy window is not a sample. This is the same shape as the original T1 error, which also compared a convenient aggregate rather than the thing in question. | n/a. It is a record. |
 
 ---
 
