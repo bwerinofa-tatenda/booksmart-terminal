@@ -418,3 +418,53 @@ source, remember it cannot show you a stop: read the counter, twice, and compare
 **What this does not change.** The counts in the first draft were correct readings; the error was the
 string and the conclusion drawn from its absence. Reporting a live condition fast was right, and the
 fix is not to report slower.
+
+## 2026-08-12. A test suite is not atomic against the other session's editor
+
+**Trigger:** none from the operator. Found while diagnosing an item I had myself labelled
+"`tests/test_svi.py` order-dependence", which turned out not to be order-dependence at all.
+
+**What happened.** One full-suite run reported `1 failed, 5451 passed`:
+`test_svi.py::TestSVITracker::test_get_current_state_contract`, a key-set assertion, with
+`warm_up_buckets` present in the expected set and absent from the actual. The next run of the same
+suite passed. I recorded it as a flake with an ordering cause and moved on.
+
+**It was never an ordering effect.** The current tree passes that test alone (75 passed), passes it
+after each of six plausible state-sharing modules, and passes it in the full suite. Nothing about
+ordering reproduces it, because ordering was never the variable.
+
+**The actual cause is the shared working tree.** Commit `16345ea`, from the other session, adds
+`warm_up_buckets` to `src/booksmart/indicators/svi/tracker.py` **and** to `tests/test_svi.py`, in one
+commit, at 19:00:34Z. My failing run finished at 18:56:42Z and had started at about 18:48:43Z, so it
+was executing while that change was being written into the tree I was reading.
+
+**Why a concurrent edit survives long enough to be seen, and this is the part I would have got wrong.**
+The naive objection is that pytest imports the test module and its production dependency within
+milliseconds of each other, so a torn read would need impossible timing. It does not, because
+`sys.modules` caches the first import for the life of the process. Measured on this suite:
+`tests/ai/test_svi_feed_gap_warmup.py` imports `SVITracker` at collection position **1284**, and
+`tests/test_svi.py` is imported at position **4893**, out of 5,507. The stale module is pinned at 1284
+and the new expectation is read at 4893, so the window is **3,609 collected tests wide**, roughly two
+thirds of the collection phase. Any save of both files inside it produces exactly this failure.
+
+**Run the control before naming a cause.** A second explanation fitted the same assertion exactly:
+without `PYTHONPATH=src` the editable install resolves `booksmart` to the sibling repo
+`Projects/booksmart`, whose `get_current_state` returns 25 keys to this repo's 26, the difference being
+precisely `warm_up_buckets`. It reproduces the identical message. **It is still refuted**, because it
+fails **four** tests in `test_svi.py`, not one; the other three are EMA tests that this repo fixed in
+`8308dda` on 08-10. The failure *count* is what discriminates two causes that produce the same failure
+*text*, and I would have stopped at the first one had I not checked it.
+
+**Rule.** A single unreproducible failure in a shared working tree is a torn read until proven
+otherwise. Before writing "flake" or "order-dependence", run `git log --since` over the touched paths
+for the run's own wall-clock window and check whether the other session committed there. Ordering is
+the more interesting hypothesis and therefore the one to test second, not first.
+
+**How to apply.** Record when a long suite run started, not only that it passed; without the start time
+this diagnosis is not possible. When a failure names a symbol, `git log -S'<symbol>'` on both the source
+and the test file: the same commit touching both, minutes after the run, is the signature. And when two
+causes explain the same assertion, separate them by how many tests each predicts.
+
+**What this does not change.** The suite result itself was honest and the failure was real, not noise.
+The error was naming a mechanism I had not tested, which then sat on the work list for hours as a
+scarier item than it was.
