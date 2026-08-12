@@ -182,6 +182,36 @@ ES/NQ alone. Audit per container, not per stack.
 
 ## AFTER
 
+- [ ] **T19 / #161 (`cc25aef`) — startup backfill should collapse from ~27 minutes to seconds.
+  The prediction is on record and it is falsifiable.** `_live_trades_present` now runs before
+  `_fetch_bars`, so a range the live tape already owns is skipped without a history request. On the
+  2026-08-12 18:42 start GC fetched 160 chunks in 1600.5 s and discarded 159 of them; ES 164/162,
+  NQ 162/161. The counter that makes this readable is new, so its absence means the old image:
+  ```bash
+  docker compose -p booksmart logs --tail 200 booksmart booksmart-es booksmart-nq \
+    | grep backfill.summary
+  ```
+  Expect `chunks_skipped_live` at roughly the old `chunks_fetched` (about 159 / 162 / 161),
+  `chunks_fetched` in the low single digits, and `duration_seconds` an order of magnitude lower.
+  No `chunks_skipped_live` field at all → the old image is running and the rest of this note is void.
+  Then confirm SVI actually warms sooner, which is the point of the change rather than a side effect.
+  `seed.complete` should follow container start by well under a minute instead of 27:
+  ```bash
+  docker compose -p booksmart logs --tail 400 booksmart | grep -E "seed.start|seed.complete"
+  ```
+  **The failure to watch for is the opposite one.** If `chunks_fetched` stays high AND
+  `chunks_skipped_live` is 0, the ranges are genuinely unrepaired and the backfill is doing real
+  work; that is not this change misfiring, it is a different tape state, so read the numbers before
+  concluding anything. And `data_coverage` must not gain `source=backfill` rows over ranges the live
+  tape owns; the hoist skips coverage on exactly those ranges, so a jump in backfill coverage rows
+  would mean the honesty guard was lost:
+  ```bash
+  docker exec booksmart-timescaledb-1 psql -U booksmart -d booksmart -tAc \
+    "SELECT instrument, count(*) FROM public.data_coverage
+     WHERE source = 'backfill' AND data_type = 'trade'
+       AND created_at > now() - interval '1 hour' GROUP BY instrument;"
+  ```
+
 - [ ] **Confirm the deploy actually landed — image vs HEAD, not exit code.**
   A zero exit does not prove the running image contains your commit. This diff is the only
   proof, and it should print nothing:
