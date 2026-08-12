@@ -14,14 +14,16 @@ votable ledger the shadow brain consumes:
     warming SVI ⇒ ``agreement=WARMING, vote=0``
     (flow only past WARMING_UP). ``quality`` is a descriptor set from SVI
     (ABSORBING/divergence flag exhaustion) — it NEVER contributes a vote.
-  * ``fuse_shared_level(vp, liq)`` returns the VP vote-weight ``1.0`` or ``1.5``:
-    VP and book-liquidity resting on the same level (``PRIMARY_LEVEL`` within the
-    $2.0 / 20-tick grid) ⇒ ``1.5`` (semi-independent), else ``1.0``.
-  * ``FusionPanel`` carries ``flow_vote``, the non-flow ``dim_votes``, the float
-    ``alignment_score`` (aligned dims summed with the shared-level weight), and the
-    INTEGER ``dimensions_aligned = floor(alignment_score)`` (the bias_tracker
-    contract is integer-safe — the fractional precision lives only in
-    ``alignment_score``). DEFER / degraded findings contribute 0 and are excluded.
+  * ``fuse_shared_level(vp, liq)`` returns ``1.0`` or ``1.5``: VP and book-liquidity
+    resting on the same level (``PRIMARY_LEVEL`` within the $2.0 / 20-tick grid) and
+    agreeing on direction ⇒ ``1.5``, else ``1.0``. Since A4 this is an OBSERVABLE
+    only, persisted and shown in the UI; it no longer weights a dimension, because
+    volume_profile is no longer one.
+  * ``FusionPanel`` carries ``flow_vote``, the non-flow ``dim_votes``, the
+    ``alignment_score`` (aligned dims, each weighted 1.0), and the INTEGER
+    ``dimensions_aligned = floor(alignment_score)`` (the bias_tracker contract is
+    integer-safe). DEFER / degraded findings contribute 0 and are excluded. With
+    volume_profile gone the score is a whole number and its maximum is 4.
 
 ``render_panel_block(fusion, panel) -> str`` renders the ``<specialist_panel>`` the
 shadow prompt injects; ``validate_directive`` enforces that the LLM's emitted
@@ -41,13 +43,14 @@ from booksmart.ai.specialists.contract import Finding
 _FLOW_LEGS = ("svi", "cumulative_delta")
 
 # Non-flow votable dimensions: specialist key → the <dimensions> legend dimension.
-# volume_profile is semi-independent of book-liquidity (shared traded-volume grid)
-# and carries the shared-level vote_weight (1.0 / 1.5).
+# volume_profile is deliberately NOT here (A4). Its classifier has no non-degraded
+# return path, so it could never contribute a vote, and a dimension that always
+# defers is indistinguishable from an absent one. ``fuse_shared_level`` still
+# reports VP/book co-location as an observable; it no longer weights a dimension.
 _DIM_OF_KEY = {
     "liquidity": "BOOK-LIQUIDITY",
     "options": "OPTIONS/GAMMA",
     "large_trades": "LARGE-PRINTS",
-    "volume_profile": "VOLUME-PROFILE",
 }
 
 # Co-location grid DEFAULT — GC's $2.0 / 20-tick window (cluster_ticks 20 × tick
@@ -59,11 +62,12 @@ _SHARED_LEVEL_GRID = 2.0
 
 # The collinearity legend, rendered VERBATIM into the panel so the brain reads the
 # same suite-to-dimension map (and is told the flow duo is already collapsed). It
-# is a FIVE-dimension ledger: absorption-at-levels is NOT an independent dimension —
-# it is the liquidity specialist's decisive sub-stream and its HELD/BROKEN/REJECTED
-# verdicts are ALREADY folded into the single BOOK-LIQUIDITY vote (matching
-# _DIM_OF_KEY, which has no absorption key). Presenting it as a sixth votable row
-# would invite the brain to double-count a dimension the code cannot represent.
+# is a FOUR-dimension ledger. Two keys are deliberately absent and each for its own
+# reason: absorption-at-levels is not independent, being the liquidity specialist's
+# decisive sub-stream whose HELD/BROKEN/REJECTED verdicts are ALREADY folded into
+# the single BOOK-LIQUIDITY vote; and volume_profile is not votable at all (A4).
+# Listing either as a row would invite the brain to count a dimension the code
+# cannot represent. The row count here MUST track _DIM_OF_KEY plus the flow row.
 _COLLINEARITY_LEGEND = (
     '<dimensions note="Confluence is counted over INDEPENDENT dimensions '
     "(CRB 0.1), never over section count. The flow duo is collinear: "
@@ -71,16 +75,13 @@ _COLLINEARITY_LEGEND = (
     "transforms of ONE signed-volume series — collapse them to ONE vote. "
     "Absorption-at-levels is NOT a separate dimension: it is the liquidity "
     "specialist's decisive sub-stream, already folded into the BOOK-LIQUIDITY "
-    "vote below. Volume Profile is semi-independent of book-liquidity (shared "
-    "traded-volume grid): count ~1.5 not 2 when they rest on the same "
-    'level.">\n'
+    "vote below. Volume Profile is NOT a votable dimension: read its value area "
+    'as context for the rows below, never as a vote of its own.">\n'
     "1. FLOW (collinear -> ONE vote): delta + svi\n"
     "2. BOOK-LIQUIDITY (incl. absorption-at-levels sub-stream): heatmap + "
     "liquidity_markers + liquidity_targets + absorption_at_levels\n"
     "3. OPTIONS/GAMMA: options + hedging_pressure\n"
     "4. LARGE-PRINTS: large_trades\n"
-    "5. VOLUME-PROFILE VALUE: volume_profile (semi-independent of dim 2; "
-    "~1.5 votes max when on a shared level)\n"
     "</dimensions>"
 )
 
@@ -296,15 +297,21 @@ def fuse_shared_level(
     *,
     grid: float = _SHARED_LEVEL_GRID,
 ) -> float:
-    """VP vote-weight: 1.5 when VP and book-liquidity AGREE on the same level, else 1.0.
+    """1.5 when VP and book-liquidity AGREE on the same level, else 1.0.
 
     Co-location is a ``PRIMARY_LEVEL`` match within the per-product ``grid`` AND the
-    two findings sharing the same non-zero directional bias. The 1.5 is a confluence
-    bonus for two semi-independent dimensions pointing the SAME way at one level; VP
-    and book-liquidity resting on the same price but on OPPOSITE sides (e.g. VP
-    SHORT into a level the book is defending LONG) is a conflict, not confluence, and
-    earns no bonus. A DEFER/degraded VP or liquidity finding, a missing PRIMARY_LEVEL
-    on either, or opposite/neutral directions all yield the default 1.0.
+    two findings sharing the same non-zero directional bias. VP and book-liquidity
+    resting on the same price but on OPPOSITE sides (e.g. VP SHORT into a level the
+    book is defending LONG) is a conflict, not confluence, and reads 1.0. A
+    DEFER/degraded VP or liquidity finding, a missing PRIMARY_LEVEL on either, or
+    opposite/neutral directions all yield 1.0 as well.
+
+    SINCE A4 THIS IS AN OBSERVABLE, NOT A WEIGHT. It used to be volume_profile's
+    vote_weight, and a 1.5 folded liquidity's own vote to zero so the pair counted
+    once. volume_profile is no longer a votable dimension, so nothing consumes this
+    for scoring; it survives because it is persisted to ``specialist_fusion_panels``
+    and rendered as the FusionStrip badge, where "these two rest on one level" is
+    still a true and useful statement about the tape.
     """
     if vp_finding is None or vp_finding.degraded or vp_finding.primary_level is None:
         return 1.0
@@ -331,11 +338,13 @@ def fuse_panel(
     ``alignment_score`` is the DOMINANT-side confluence tally, NOT a sum over every
     non-zero vote. Each present directional dimension contributes its weight to its
     OWN side (LONG / SHORT); the flow vote contributes 1.0 to the flow direction's
-    side; ``alignment_score = max(long_side, short_side)``. This is the fix for two
-    miscounts: (1) a 2-LONG / 2-SHORT panel must report 2 aligned dims (the dominant
-    side), never 4; (2) a same-direction CO-LOCATED VP+book pair contributes a
-    COMBINED 1.5 to that side (VP's 1.5 weight SUPPRESSES liquidity's separate 1.0),
-    never 2.5.
+    side; ``alignment_score = max(long_side, short_side)``. This is the fix for the
+    miscount where a 2-LONG / 2-SHORT panel reported 4 aligned dims rather than 2.
+
+    Every votable dimension now carries weight 1.0, so the score is an integer and
+    the maximum is ``len(_DIM_OF_KEY) + 1`` = 4. The fractional 1.5 that used to
+    reach here came from the co-located VP+book pair, and volume_profile stopped
+    being a votable dimension in A4.
     """
     findings = panel.findings
     flow_vote = fuse_flow_vote(
@@ -344,16 +353,11 @@ def fuse_panel(
         emerging_counts_lone_leg=emerging_counts_lone_leg,
     )
 
-    vp_finding = findings.get("volume_profile")
-    liq_finding = findings.get("liquidity")
-    shared_weight = fuse_shared_level(vp_finding, liq_finding, grid=level_grid)
-    # A same-direction co-located VP+book pair is fused into ONE 1.5 contribution:
-    # VP carries the 1.5 and liquidity's individual 1.0 is suppressed so the pair
-    # totals 1.5 (semi-independent), not 2.5.
-    colocated_pair = (
-        shared_weight == 1.5
-        and _bias_sign(vp_finding) != 0
-        and _bias_sign(vp_finding) == _bias_sign(liq_finding)
+    # Observable only. It is persisted to ``specialist_fusion_panels`` and rendered
+    # in the UI, so it is still computed, but since A4 removed volume_profile from
+    # _DIM_OF_KEY it no longer weights any dimension and never folds liquidity.
+    shared_weight = fuse_shared_level(
+        findings.get("volume_profile"), findings.get("liquidity"), grid=level_grid
     )
 
     dim_votes: dict[str, DimVote] = {}
@@ -361,17 +365,7 @@ def fuse_panel(
         finding = findings.get(key)
         present = finding is not None and not finding.degraded
         sign = _bias_sign(finding)
-        if key == "volume_profile":
-            weight = shared_weight
-        elif key == "liquidity" and colocated_pair:
-            # The co-located VP+book pair is ONE 1.5 contribution carried by VP;
-            # liquidity's individual weight is FOLDED to 0.0 so the RENDERED ledger
-            # advertises 1.5 total for the pair, never 1.0 (liquidity) + 1.5 (VP) =
-            # 2.5. The score already suppresses liquidity (loop below); this makes
-            # the rendered effective weight consistent with the score.
-            weight = 0.0
-        else:
-            weight = 1.0
+        weight = 1.0
         dim_votes[dimension] = DimVote(
             dimension=dimension,
             key=key,
@@ -381,16 +375,13 @@ def fuse_panel(
         )
 
     # Accumulate per-side confluence tallies. Each present directional dim adds its
-    # weight to its OWN side; the flow vote adds 1.0 to the flow side. The
-    # co-located VP+book pair is counted ONCE at 1.5 (liquidity's 1.0 suppressed).
+    # weight to its OWN side; the flow vote adds 1.0 to the flow side.
     side_tally: dict[int, float] = {1: 0.0, -1: 0.0}
     if flow_vote.vote != 0:
         side_tally[flow_vote.vote] += 1.0
     for dv in dim_votes.values():
         if dv.vote == 0:
             continue
-        if colocated_pair and dv.key == "liquidity":
-            continue  # folded into VP's 1.5 below
         side_tally[dv.vote] += dv.weight
 
     long_score = side_tally[1]
@@ -455,24 +446,16 @@ def render_panel_block(fusion: FusionPanel, panel) -> str:
         )
     lines.append("  </flow_detail>")
 
-    # Render the EFFECTIVE vote_weight on EVERY votable dim row (not only VP) so the
-    # rendered ledger never advertises an implicit 1.0 for a folded dimension. A
-    # co-located VP+book pair shows VP=1.5 AND liquidity=0.0 (folded), totalling 1.5
-    # — never liquidity 1.0 + VP 1.5 = 2.5 (the review's narrative double-count).
-    liq_folded = (
-        fusion.shared_level_weight == 1.5
-        and "BOOK-LIQUIDITY" in fusion.dim_votes
-        and fusion.dim_votes["BOOK-LIQUIDITY"].weight == 0.0
-    )
+    # Render the EFFECTIVE vote_weight on every votable dim row. Since A4 that is
+    # always 1.0: the folded-liquidity row existed only to keep the rendered ledger
+    # honest about a co-located VP+book pair counting once at 1.5, and there is no
+    # longer a VP dimension to fold into.
     for dimension, dv in fusion.dim_votes.items():
         f = findings.get(dv.key)
         bias = f.bias if f is not None else "NEUTRAL"
-        fold_attr = ""
-        if dv.key == "liquidity" and liq_folded:
-            fold_attr = ' folded_into="VOLUME-PROFILE" note="co-located: counted once at 1.5 via VP"'
         lines.append(
-            '  <dim name="%s" key="%s" bias="%s" vote="%+d" vote_weight="%.1f"%s present="%s"/>'
-            % (dimension, dv.key, bias, dv.vote, dv.weight, fold_attr, str(dv.present).lower())
+            '  <dim name="%s" key="%s" bias="%s" vote="%+d" vote_weight="%.1f" present="%s"/>'
+            % (dimension, dv.key, bias, dv.vote, dv.weight, str(dv.present).lower())
         )
 
     lines.append(

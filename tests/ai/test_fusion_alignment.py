@@ -1,12 +1,16 @@
-"""Phase 4 — fuse_panel alignment math + the shared-level 1.5 weight (FORK 1).
+"""Phase 4 — fuse_panel alignment math + the shared-level observable (FORK 1).
 
-  * VP and book-liquidity co-located (PRIMARY_LEVEL within the $2.0 grid) ⇒ the
-    VP dimension carries weight 1.5, ``alignment_score`` includes that 1.5, and
-    ``dimensions_aligned = floor(alignment_score)`` (integer-safe for bias_tracker);
+A4 (2026-08-12) removed volume_profile from the counted set, so the file's
+subject moved with it. What the shared level still does, and no longer does:
+
+  * ``fuse_shared_level`` still returns 1.5 for a co-located non-degraded pair
+    and 1.0 otherwise. It is persisted and rendered as an OBSERVABLE;
+  * it no longer weights any dimension and never folds liquidity's own vote.
+    VP is absent from ``dim_votes`` and from the rendered ledger entirely;
   * a DEFER/degraded finding contributes 0 (excluded from the score);
   * the render emits a single <flow_vote>, a <flow_detail> "do not re-count" label,
-    votable <dim/> rows (VP carrying vote_weight), the code-derived counts, and the
-    collinearity legend verbatim.
+    votable <dim/> rows, the code-derived counts, and the collinearity legend
+    verbatim over FOUR dimensions.
 """
 
 from __future__ import annotations
@@ -84,68 +88,82 @@ def test_shared_level_weight_10_when_colocated_but_opposite_direction():
     assert fuse_shared_level(vp, liq) == 1.0
 
 
-def test_opposite_direction_colocation_does_not_inflate_alignment():
-    # Co-located but opposing VP/book ⇒ each counts its own 1.0 to its own side, no
-    # 1.5 collapse. LONG side: flow(1) + liquidity(1) + options(1) + large_trades(1)
-    # = 4.0; SHORT side: VP(1.0) = 1.0 ⇒ dominant LONG score 4.0 (never a 1.5 bonus
-    # to the SHORT VP).
-    findings = _all_long(
-        volume_profile=_f("volume_profile", "SHORT", "REVERSAL", primary_level=2350.5),
-    )
-    fusion = fuse_panel(_panel(findings))
-    assert fusion.shared_level_weight == 1.0
-    assert fusion.dim_votes["VOLUME-PROFILE"].weight == 1.0
-    assert fusion.alignment_score == 4.0
-    assert fusion.dimensions_aligned == 4
-
-
-def test_alignment_score_includes_15_and_floor_maps_to_int():
-    # CO-LOCATED VP+book are ONE 1.5 contribution (liquidity's separate 1.0 is
-    # SUPPRESSED), never 2.5: flow(1) + options(1) + large_trades(1) + VP/book(1.5)
-    # = 4.5 (liquidity folded into VP).
+def test_colocation_is_observable_only_and_never_reaches_the_score():
+    # The co-located pair still REPORTS 1.5, and the score is unmoved by it:
+    # flow(1) + liquidity(1) + options(1) + large_trades(1) = 4.0 either way.
+    # This is the pair of assertions A4 turned from contradictory into compatible.
     fusion = fuse_panel(_panel(_all_long()))
     assert fusion.shared_level_weight == 1.5
-    assert fusion.alignment_score == 4.5
-    assert fusion.dimensions_aligned == 4  # floor(4.5)
+    assert fusion.alignment_score == 4.0
     assert fusion.flow_vote.vote == 1
 
 
-def test_alignment_score_without_colocation_is_integer():
-    # VP far from liquidity ⇒ NOT co-located ⇒ VP(1.0) + liquidity(1.0) count
-    # SEPARATELY: flow(1) + liquidity(1) + options(1) + large_trades(1) + VP(1.0)
-    # = 5.0, dims 5.
+def test_volume_profile_apart_is_also_not_counted():
+    # VP far from liquidity ⇒ NOT co-located ⇒ shared weight 1.0. The counted set
+    # is the same four dimensions as the co-located case, so the score is the same
+    # 4.0: VP adds no fifth dimension from either distance.
     findings = _all_long(
         volume_profile=_f("volume_profile", "LONG", "CONTINUATION", primary_level=2400.0)
     )
     fusion = fuse_panel(_panel(findings))
     assert fusion.shared_level_weight == 1.0
-    assert fusion.alignment_score == 5.0
-    assert fusion.dimensions_aligned == 5
+    assert "VOLUME-PROFILE" not in fusion.dim_votes
+    assert fusion.alignment_score == 4.0
+    assert fusion.dimensions_aligned == 4
+
+
+def test_volume_profile_is_not_a_counted_dimension():
+    """A4: volume_profile leaves the counted set, and liquidity keeps its own vote.
+
+    Deliberately built on a NON-degraded, co-located VP. Production VP is always
+    degraded, and on a degraded panel removal and always-DEFER are identical
+    (measured 4.0 / 4 dims either way), so a degraded-VP test would pin nothing.
+    This shape is the only one that separates all three outcomes:
+
+      * VP still counted           -> "VOLUME-PROFILE" present, score 4.5
+      * partial removal (key only) -> score 3.0, liquidity folded to 0.0
+      * complete removal           -> score 4.0, liquidity at its own 1.0
+
+    ``dimensions_aligned`` cannot discriminate here, because floor(4.5) and
+    floor(4.0) are both 4, which is why the assertions are on the score and on
+    the per-dimension weight instead.
+    """
+    fusion = fuse_panel(_panel(_all_long()))
+    assert "VOLUME-PROFILE" not in fusion.dim_votes
+    assert fusion.alignment_score == 4.0
+    assert fusion.dim_votes["BOOK-LIQUIDITY"].weight == 1.0
 
 
 def test_degraded_dimension_contributes_zero():
-    # Degrade options ⇒ it drops out of the tally; co-located VP+book still ONE 1.5.
+    # Degrade options ⇒ it drops out of the tally.
     findings = _all_long(
         options=_f("options", "NEUTRAL", "BALANCE", degraded=True),
     )
     fusion = fuse_panel(_panel(findings))
-    # flow(1) + large_trades(1) + VP/book(1.5) = 3.5 (options excluded, liquidity
-    # folded into the co-located VP 1.5).
-    assert fusion.alignment_score == 3.5
+    # flow(1) + liquidity(1) + large_trades(1) = 3.0, options excluded. One of the
+    # four counted dimensions is gone, so this must be 3.0 and not the 4.0 of a
+    # whole panel.
+    assert fusion.alignment_score == 3.0
     assert fusion.dimensions_aligned == 3
     assert fusion.dim_votes["OPTIONS/GAMMA"].vote == 0
     assert fusion.dim_votes["OPTIONS/GAMMA"].present is False
 
 
 def test_opposing_dims_count_only_the_dominant_side():
-    # 2 LONG / 2 SHORT non-flow dims (no flow vote): alignment_score is the DOMINANT
-    # side, NOT the sum. Here both sides tally 2.0 ⇒ score 2.0, dims 2 (never 4).
+    # 2 LONG / 2 SHORT counted dims: alignment_score is the DOMINANT side, NOT the
+    # sum. Both sides tally 2.0 ⇒ score 2.0, dims 2 (never 4).
+    #
+    # Flow carries one of the LONG votes because A4 left only three non-flow
+    # dimensions, and an even split needs four. Before A4 this panel made its tie
+    # out of liquidity/options against large_trades/volume_profile with flow
+    # degraded out; volume_profile no longer votes, so the tie has to come from
+    # somewhere that still does.
     findings = {
-        "svi": _f("svi", "NEUTRAL", "NEUTRAL", degraded=True),  # no flow vote
+        "svi": _f("svi", "LONG", "TRENDING_LONG"),
+        "cumulative_delta": _f("cumulative_delta", "LONG", "TRENDING"),
         "liquidity": _f("liquidity", "LONG", "CONTINUATION", primary_level=2400.0),
-        "options": _f("options", "LONG", "CONTINUATION"),
+        "options": _f("options", "SHORT", "REVERSAL"),
         "large_trades": _f("large_trades", "SHORT", "CONTINUATION"),
-        "volume_profile": _f("volume_profile", "SHORT", "CONTINUATION", primary_level=2300.0),
     }
     fusion = fuse_panel(_panel(findings))
     assert fusion.alignment_score == 2.0
@@ -209,43 +227,42 @@ def test_render_panel_block_single_flow_vote_and_legend():
     assert block.count("<flow_vote ") == 1
     # The flow_detail "do not re-count" label is present.
     assert "ONE vote — ALREADY collapsed; do not re-count" in block
-    # VP dim row carries vote_weight; the legend is verbatim.
-    assert 'key="volume_profile"' in block
+    # Dim rows carry vote_weight; the legend is verbatim.
     assert "vote_weight=" in block
     assert "FLOW (collinear -> ONE vote): delta + svi" in block
     assert 'dominant_dimensions_aligned="4"' in block
-    assert 'dominant_alignment_score="4.5"' in block
+    assert 'dominant_alignment_score="4.0"' in block
     assert 'long_dimensions_aligned="4"' in block
     assert 'short_dimensions_aligned="0"' in block
     assert 'dominant_side="LONG"' in block
 
 
-def test_rendered_effective_weights_total_15_not_25_for_colocated_pair():
-    """The RENDERED ledger must advertise the co-located VP+book pair as 1.5, not 2.5.
+def test_rendered_ledger_has_no_volume_profile_row_and_never_folds_liquidity():
+    """The RENDERED ledger is what the brain reads, so A4 has to land here too.
 
-    The score was already correct; the narrative render emitted liquidity implicitly
-    at 1.0 AND VP at 1.5 (= 2.5). The fix renders the EFFECTIVE vote_weight on every
-    dim row: VP=1.5 and liquidity=0.0 (folded). This asserts the RENDERED weights, not
-    only alignment_score.
+    Removing volume_profile from ``_DIM_OF_KEY`` alone would satisfy every
+    alignment_score assertion in this file while the render still advertised a VP
+    row at 1.5 and a liquidity row folded to 0.0 — the model would keep counting a
+    dimension the code no longer counts, which is the exact divergence A4 exists to
+    close. These assertions are on the rendered text for that reason.
     """
     import re
 
-    fusion = fuse_panel(_panel(_all_long()))
-    assert fusion.shared_level_weight == 1.5
-    block = render_panel_block(fusion, _panel(_all_long()))
+    panel = _panel(_all_long())
+    fusion = fuse_panel(panel)
+    assert fusion.shared_level_weight == 1.5  # still computed, still persisted
+    block = render_panel_block(fusion, panel)
 
     # Parse the rendered vote_weight off each votable dim row.
     weights = {
         m.group(1): float(m.group(2))
         for m in re.finditer(r'<dim name="[^"]+" key="([^"]+)"[^>]*vote_weight="([\d.]+)"', block)
     }
-    assert weights["volume_profile"] == 1.5
-    assert weights["liquidity"] == 0.0  # folded into VP, not an implicit 1.0
-    # The liquidity row is explicitly flagged as folded into the VP dimension.
-    assert 'folded_into="VOLUME-PROFILE"' in block
-    # The rendered votable weights total the SAME 1.5 for the pair (never 2.5).
-    pair_total = weights["volume_profile"] + weights["liquidity"]
-    assert pair_total == 1.5
+    assert "volume_profile" not in weights
+    assert weights["liquidity"] == 1.0  # its own vote, never folded away
+    assert "folded_into=" not in block
+    assert set(weights) == {"liquidity", "options", "large_trades"}
+    assert sum(weights.values()) == 3.0  # plus the separate flow vote = 4.0
 
 
 def _emission(key, bias, state, *, primary_level, role):
@@ -271,14 +288,14 @@ def _emission(key, bias, state, *, primary_level, role):
     )
 
 
-def test_realistic_text_parses_then_fuses_to_15_end_to_end():
-    """realistic liq + VP TEXT → parse_finding → fuse_panel exercises the 1.5 branch.
+def test_realistic_text_parses_then_fuses_end_to_end():
+    """realistic liq + VP TEXT → parse_finding → fuse_panel, through the real parser.
 
-    The prior tests either parsed text OR hand-built Findings; this one closes the
-    gap by threading the ACTUAL parser output into fusion: two realistic co-located
-    LONG emissions (liquidity + volume_profile, PRIMARY_LEVEL within $2) must yield
-    shared_level_weight 1.5, an alignment_score that includes the COMBINED 1.5 (not
-    2.0 or 2.5), and the floored integer dims.
+    The other tests either parse text OR hand-build Findings; this one closes the
+    gap by threading the ACTUAL parser output into fusion. Two realistic co-located
+    LONG emissions (liquidity + volume_profile, PRIMARY_LEVEL within $2) must report
+    shared_level_weight 1.5 and still score exactly 1.0: liquidity's own vote, with
+    the VP emission parsed, co-located, and counted nowhere.
     """
     liq = parse_finding(
         "liquidity",
@@ -293,19 +310,20 @@ def test_realistic_text_parses_then_fuses_to_15_end_to_end():
     assert liq.primary_level == pytest.approx(2350.0)
     assert vp.primary_level == pytest.approx(2350.5)
 
-    # End-to-end through fusion: only the two co-located dims are present (no flow,
-    # no options/large_trades) ⇒ alignment_score is exactly the combined 1.5.
+    # End-to-end through fusion: of the two parsed findings only liquidity is a
+    # counted dimension (no flow, no options/large_trades) ⇒ score exactly 1.0.
     fusion = fuse_panel(_panel({"liquidity": liq, "volume_profile": vp}))
     assert fusion.shared_level_weight == 1.5
-    assert fusion.dim_votes["VOLUME-PROFILE"].weight == 1.5
-    assert fusion.alignment_score == 1.5  # liquidity's 1.0 folded into VP's 1.5
-    assert fusion.dimensions_aligned == 1  # floor(1.5)
+    assert "VOLUME-PROFILE" not in fusion.dim_votes
+    assert fusion.alignment_score == 1.0
+    assert fusion.dimensions_aligned == 1
 
 
-def test_legend_is_five_dimensions_absorption_folded_in():
-    # The fused ledger has FIVE votable dimensions; absorption-at-levels is NOT a
-    # standalone votable row (it folds into BOOK-LIQUIDITY) — the prompts must not
-    # instruct the brain to count a sixth dimension the code cannot represent.
+def test_legend_is_four_dimensions_absorption_and_volume_profile_folded_out():
+    # The fused ledger has FOUR votable dimensions. Two things are named in the
+    # legend without being votable rows: absorption-at-levels (folded into
+    # BOOK-LIQUIDITY) and, since A4, Volume Profile (context, never a vote). The
+    # prompts must not instruct the brain to count either of them.
     fusion = fuse_panel(_panel(_all_long()))
     block = render_panel_block(fusion, _panel(_all_long()))
     # No standalone numbered ABSORPTION-AT-LEVEL dimension row in the legend.
@@ -313,12 +331,16 @@ def test_legend_is_five_dimensions_absorption_folded_in():
     assert "3. ABSORPTION" not in block
     # BOOK-LIQUIDITY explicitly carries the absorption sub-stream.
     assert "BOOK-LIQUIDITY (incl. absorption-at-levels sub-stream)" in block
-    # Exactly the 5 numbered dimensions (1..5), not 6.
-    for n in (1, 2, 3, 4, 5):
+    # Volume Profile is named as context and carries no number of its own.
+    assert "Volume Profile is NOT a votable dimension" in block
+    assert "5. VOLUME-PROFILE" not in block
+    # Exactly the 4 numbered dimensions (1..4), not 5.
+    for n in (1, 2, 3, 4):
         assert f"{n}. " in block
-    assert "6. " not in block
-    # The code-owned ledger likewise has no absorption dimension.
+    assert "5. " not in block
+    # The code-owned ledger likewise has neither dimension.
     assert "ABSORPTION-AT-LEVEL" not in fusion.dim_votes
+    assert "VOLUME-PROFILE" not in fusion.dim_votes
 
 
 # ── EMERGING advisory (Phase 5 / P3): vote=0 ⇒ the counted ledger is untouched; the
@@ -352,8 +374,8 @@ def test_emerging_does_not_move_dimensions_aligned():
     assert on.alignment_score == off.alignment_score
     assert on.long_alignment_score == off.long_alignment_score
     assert on.short_alignment_score == off.short_alignment_score
-    # Concretely: options(1) + large_trades(1) + co-located VP/book(1.5) = 3.5 ⇒ 3
-    # (flow contributes 0 in BOTH the INCONCLUSIVE and the EMERGING case).
+    # Concretely: liquidity(1) + options(1) + large_trades(1) = 3.0 ⇒ 3 (flow
+    # contributes 0 in BOTH the INCONCLUSIVE and the EMERGING case).
     assert off.dimensions_aligned == 3
 
 

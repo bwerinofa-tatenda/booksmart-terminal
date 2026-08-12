@@ -308,7 +308,15 @@ def test_the_level_readers_return_the_same_thing_either_way():
 
 
 def test_the_fusion_tally_is_unchanged_by_deferring():
-    """``fuse_panel`` skips every zero-vote dimension before tallying."""
+    """``fuse_panel`` cannot see this finding at all since A4.
+
+    Before A4 the guard was that ``fuse_panel`` skips every zero-vote dimension,
+    so a deferred VP and a confident BALANCE tallied the same. A4 removed
+    volume_profile from the counted set outright, which makes the same equality
+    hold for a stronger reason: neither finding reaches the ledger. The equality
+    assertions are kept because they are what the ruling was licensed on, and the
+    per-dimension assertions are replaced by the absence they became.
+    """
     liq = Finding(
         specialist_key="liquidity",
         bias="LONG",
@@ -340,8 +348,11 @@ def test_the_fusion_tally_is_unchanged_by_deferring():
     assert with_defer.alignment_score == with_balance.alignment_score
     assert with_defer.dimensions_aligned == with_balance.dimensions_aligned
     assert with_defer.long_alignment_score == with_balance.long_alignment_score
-    assert with_defer.dim_votes["VOLUME-PROFILE"].vote == 0
-    assert with_balance.dim_votes["VOLUME-PROFILE"].vote == 0
+    assert "VOLUME-PROFILE" not in with_defer.dim_votes
+    assert "VOLUME-PROFILE" not in with_balance.dim_votes
+    # Liquidity alone, at its own full weight, in both panels.
+    assert with_defer.alignment_score == 1.0
+    assert with_defer.dim_votes["BOOK-LIQUIDITY"].weight == 1.0
 
 
 def test_the_co_location_weight_is_unchanged_by_deferring():

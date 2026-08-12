@@ -28,8 +28,10 @@ def _f(key, bias, state, *, primary_level=None, degraded=False):
 
 
 def _fusion_with_count_4():
-    # Co-located VP+book (one 1.5) + flow(1) + options(1) + large_trades(1) = 4.5 ⇒
-    # floor 4 (the code-owned count the brain must match).
+    # flow(1) + liquidity(1) + options(1) + large_trades(1) = 4.0, the whole counted
+    # set (the code-owned count the brain must match). The volume_profile finding is
+    # present and co-located with liquidity on purpose: since A4 it must not move
+    # this number.
     findings = {
         "svi": _f("svi", "LONG", "TRENDING_LONG"),
         "cumulative_delta": _f("cumulative_delta", "LONG", "TRENDING"),
@@ -61,11 +63,15 @@ def _fusion_with_flow_long_structure_short():
 
 
 def _fusion_with_tied_sides():
+    # Flow carries one LONG vote because A4 left three non-flow dimensions, and an
+    # even split needs four. This used to tie liquidity/options against
+    # large_trades/volume_profile.
     findings = {
+        "svi": _f("svi", "LONG", "TRENDING_LONG"),
+        "cumulative_delta": _f("cumulative_delta", "LONG", "TRENDING"),
         "liquidity": _f("liquidity", "LONG", "CONTINUATION"),
-        "options": _f("options", "LONG", "CONTINUATION"),
+        "options": _f("options", "SHORT", "REVERSAL"),
         "large_trades": _f("large_trades", "SHORT", "REVERSAL"),
-        "volume_profile": _f("volume_profile", "SHORT", "REVERSAL"),
     }
     panel = SpecialistPanel(findings=findings, generated_at=time.time(), cycle_id="tie")
     fusion = fuse_panel(panel)
