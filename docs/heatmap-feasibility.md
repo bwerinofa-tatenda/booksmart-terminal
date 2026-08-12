@@ -4745,3 +4745,64 @@ Every claim about them in §38 and §39 rests on tests and on reading the source
 also their first execution, so the `mbp.empty_frame_discarded` count in the third verification command
 is the first real evidence either way, and a count of zero across a maintenance break would be the
 result that closes D1 rather than a result that proves nothing.
+
+---
+
+## 43. Both fixes to the two errors were themselves defective (2026-08-12)
+
+Two errors were made and corrected earlier today: migration 0030 qualified a table with a schema it is
+not in, and the first `probe_gateway_rtt.py` collapsed TCP and TLS into one failure count. An
+independent read-only pass was run over both corrections. **It found a residual defect in each one, and
+both reproduce.**
+
+### 43.1 The migration guard pinned one spelling of the defect, not the defect
+
+`tests/test_migration_0030_schema.py` asserted that the `op` call passes no `schema=` kwarg. Mutation
+tested:
+
+```
+BASELINE (unmutated)                 rc=0  2 passed
+M1 schema kwarg via constant         KILLED
+M2 schema kwarg on drop only         KILLED
+M3 qualified table name, no kwarg    SURVIVED   <-- 2 passed
+```
+
+M3 is `op.add_column("booksmart_data.liquidity_dynamics", ...)` with no kwarg. Alembic emits the same
+qualified `ALTER TABLE` and the deploy aborts identically, so the guard was pinning a spelling rather
+than the failure. `27b83a4` adds the table-name assertion; all three are killed after it.
+
+This is the same shape as `new-guard-unpins-the-old-guard` in reverse. A guard written against the
+exact form of the bug that occurred does not cover the form that did not occur, and nothing about a
+green run tells you which you have. The mutation did.
+
+### 43.2 The probe crashed on the one input that would matter most
+
+The reporting block indexes `rows[head]` on the path where the head is neither usable nor in `broken`.
+A DNS failure `continue`s before the row is written, so a head that does not resolve is in neither
+collection:
+
+```
+configured head : head-that-fails-dns.invalid
+fastest usable  : gw-ok.example
+>>> KeyError('head-that-fails-dns.invalid') RAISED
+```
+
+Reproduced with a fake resolver. Fixed in `4f8fe9e`, which returns 1 and names the finding.
+
+The cost of leaving it is not the crash. It is that a `KeyError` from a diagnostic reads as a broken
+probe, so the run gets discarded and re-run rather than reported, and the actual finding, that the
+configured primary has no address at all, never reaches anyone. That is the same failure mode as the
+original TCP/TLS conflation: both turn a real result into an apparent tool malfunction.
+
+### 43.3 The verifier could not run anything, and said so
+
+*Worth recording as a procedure note.* The verifying pass had no working `python`, `ruff` or `docker`
+in its shell. It reported both fixes **INCOMPLETE** rather than passing them on static reading, and
+named exactly which claims were unverified at runtime. Its static findings were right, and both were
+confirmed here by execution.
+
+The lesson runs the other way from the usual one. The value came from a verifier that refused to
+convert "I read it and it looks correct" into a pass. Had it done so, both residual defects would have
+shipped behind a clean verification. `feedback-no-claim-without-a-command` is normally a rule about
+what I may assert; this is the same rule holding on a reviewer, and it is what made the review useful
+rather than reassuring.
