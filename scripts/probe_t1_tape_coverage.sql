@@ -4,7 +4,9 @@
 --   Get-Content scripts/probe_t1_tape_coverage.sql -Raw |
 --     docker compose -p booksmart exec -T timescaledb psql -U booksmart -d booksmart
 --
--- The database is `booksmart`. AGENTS.md calls it `booksmart_data`; that name is stale.
+-- Connect with `-d booksmart`. `booksmart_data` is a SCHEMA inside that database, not a
+-- database name, so `psql -d booksmart_data` fails. The tables read below (`trades`,
+-- `minute_bars`) live in `public`.
 --
 -- READ QUERY 0 FIRST. `minute_bars` is a union of two DISJOINT sources: measured
 -- 2026-08-12, history and live share ZERO minutes on all three instruments. The history

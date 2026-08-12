@@ -712,7 +712,9 @@ and the tape were both down are invisible, so `mins_dark` is a **lower bound** o
 size-bias conclusion is unaffected, being computed inside covered minutes.
 
 **Reproduce:** `scripts/probe_t1_tape_coverage.sql` (all three queries, with Q0 as the pooling guard).
-Note the database is `booksmart`; AGENTS.md's `booksmart_data` is stale.
+Connect with `-d booksmart`. `booksmart_data` is a **schema inside** that database (24 tables), not a
+database name, and AGENTS.md is correct on this; `psql -d booksmart_data` fails and that failure is a
+connection error, not evidence about the schema. `trades` and `minute_bars` are in `public`.
 
 ⚠️ **Two instrument traps cost real time here and both are still live.** `docker compose logs --since
 <RFC3339>` returned **0 lines total** on this host, and `--tail` above roughly 200 silently drops the
