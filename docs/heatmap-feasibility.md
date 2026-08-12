@@ -4611,9 +4611,32 @@ booksmart-rithmic-bridge-1   STALE    running=2ec164b1ddb3 tagnow=75624aec9803
 ```
 
 *Measured.* The three product containers were created `2026-08-10T09:00:31Z` and the bridge
-`2026-08-11T17:50:49Z`. **A build produces an image; only a recreate moves a container onto it, and a
-restart never does.** This is the same trap recorded for the auto-heal, which restarts and never
-recreates, and it is why the "Up N hours" column cannot answer this question and `.Created` can.
+`2026-08-11T17:50:49Z`.
+
+**The cause is not a forgotten recreate, and the first draft of this section said it was.** It read
+the stale containers as the restart-never-recreates trap recorded for the auto-heal, which is a real
+trap and is not what happened here. A deploy ran today, and it stopped on purpose.
+`scripts/deploy.ps1:543` applies `alembic upgrade head` from the freshly built image before any live
+container is touched, and it failed:
+
+```
+ERROR: 'alembic upgrade head' FAILED. The live app is UNTOUCHED (still on the previous image).
+```
+
+It failed on **a defect in migration 0030, which is mine.** 0030 qualified `liquidity_dynamics` with
+schema `booksmart_data`, and the table is not there: 0005 creates it unqualified, 0014 moved a named
+list of seventeen tables into `booksmart_data` and this is not one of them, and
+`LiquidityDynamicsModel` declares no schema. `alembic upgrade head` raised `UndefinedTableError` on
+`ALTER TABLE booksmart_data.liquidity_dynamics`. Corrected in `c8d1fa9`, with a test that reads the
+schema off the `op` call rather than off a module constant, so it also catches the kwarg being inlined.
+
+So the stale containers are **the gate working**. The deploy was refused at the last point where
+refusing is free, which is the behaviour that exists because of the 2026-06-15 crash loop. Reading
+that state as neglect would have inverted the lesson: the correct response is to fix the migration and
+re-run the deploy, not to reach for a recreate.
+
+The recreate-versus-restart distinction is still true and still worth checking, because it is how you
+verify a deploy landed. It just was not the explanation this time.
 
 ### 42.2 What the built-but-undeployed image contains
 
@@ -4635,31 +4658,37 @@ the current schema**. The database is at `0029`, confirmed by `alembic current`.
 A fresh build is still needed to pick up the F16 writer and the D5 bridge fix, and a fresh build is
 what re-arms the ordering constraint.
 
+One caveat on that table: the 0030 in this image is the **broken** one, built at 18:08 UTC against a
+tree that `c8d1fa9` did not correct until 18:27. `deploy.ps1` builds before it migrates, so re-running
+it picks up the corrected migration and the point is moot. It stops being moot the moment anyone
+migrates from this image by hand, which is one more reason §42.3 no longer offers a way to.
+
 ### 42.3 The sequence
 
-Ordering is the whole content here. The migration has to be applied by the new image, before any
-container carrying the writer starts, or every insert into `liquidity_dynamics` fails.
+The first draft of this section hand-rolled a build, migrate and recreate sequence out of `docker
+compose` calls. **That was wrong to publish, and the reason is worth more than the commands were.**
+`scripts/deploy.ps1` already owns this procedure and does it better than a three-line recipe can. It
+builds into `dist.next` and swaps atomically, applies the migration with `--no-deps` from the freshly
+built image at `:544` before any live container is touched, aborts the whole deploy if that fails at
+`:546`, checks health afterwards, and keeps the previous image tag so `-Rollback` works. Writing a
+parallel sequence next to it invites someone to run the version with no gates.
 
-```bash
-# 1. Build. Picks up 959643e (F16 writer) and 2d0ee9c (bridge gateway fix).
-docker compose -p booksmart --env-file .env.prod build \
-    booksmart booksmart-es booksmart-nq rithmic-bridge
+So the sequence is one command:
 
-# 2. Apply 0030 FROM THE NEW IMAGE, before anything carrying the writer runs.
-#    The running image does not contain 0030, so this cannot be done with exec first.
-docker compose -p booksmart --env-file .env.prod run --rm booksmart alembic upgrade head
-
-# 3. Recreate. `restart` reuses the old image and is not a substitute.
-docker compose -p booksmart --env-file .env.prod up -d
+```powershell
+.\scripts\deploy.ps1              # and .\scripts\deploy.ps1 -Rollback if it goes wrong
 ```
 
-Verification, and the point of each is that its failure mode is silent:
+The ordering constraint this section was written to protect is already enforced inside it. The
+migration runs before the app, and a failure stops everything, which is exactly what happened today.
+
+Verification afterwards, each chosen because its failure mode is silent:
 
 ```bash
 # Schema moved. Expect 0030, not 0029.
 docker compose -p booksmart --env-file .env.prod exec booksmart alembic current
 
-# Containers actually moved. Expect the two IDs to match for every service.
+# Containers actually moved onto the new image. Expect the two IDs to match for every service.
 for n in booksmart-booksmart-1 booksmart-booksmart-es-1 \
          booksmart-booksmart-nq-1 booksmart-rithmic-bridge-1; do
   echo "$n $(docker inspect $n --format '{{.Image}}') \
@@ -4671,9 +4700,8 @@ docker compose -p booksmart --env-file .env.prod logs --since 10m booksmart \
   | grep mbp.empty_frame_discarded
 ```
 
-**Not run here**, and deliberately. Building, migrating and recreating the live trading stack is an
-operator action, and the migration in particular is a production schema write. The sequence above is
-the whole of the decision; nothing in it needs to be worked out again.
+**Not run here.** `scripts/deploy.ps1` is refused by this session's permission layer, and deploying the
+live trading stack is the operator's call regardless. Naming the blocked command is the handoff.
 
 *Not measured and it matters:* the D3 and D1 changes have never executed against live Rithmic traffic.
 Every claim about them in §38 and §39 rests on tests and on reading the source. The first deploy is
