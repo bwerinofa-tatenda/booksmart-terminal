@@ -7,7 +7,8 @@ namespace BookSmart.Rithmic;
 /// gateway that is not in its per-gateway cooldown (default 5 min). AUTH failures
 /// (rp_code login rejection) never rotate — a wrong credential is not fixed by a
 /// different gateway. A proven-stable session resets the preference back to the
-/// first gateway. Thread-safe: the main connection drives rotation; the history
+/// first gateway, but only when that gateway is not itself still cooling down.
+/// Thread-safe: the main connection drives rotation; the history
 /// and live-bar clients only READ <see cref="Current"/>.
 /// </summary>
 public sealed class GatewaySelector
@@ -84,13 +85,22 @@ public sealed class GatewaySelector
 
     /// <summary>
     /// A session proved stable: clear the consecutive-failure count and reset the
-    /// preference back to the first (primary) gateway.
+    /// preference back to the first (primary) gateway, unless the primary is still
+    /// inside its own cooldown window, in which case the current gateway is kept.
     /// </summary>
     public void ReportStableSession()
     {
         lock (_lock)
         {
             _consecutiveTransportFailures = 0;
+            // Returning to the head of the list still has to honour that gateway's
+            // cooldown. Without this check a session that merely survived 60 seconds
+            // bypasses the cooldown ReportTransportFailure had just written, and the
+            // next reconnect goes straight back to the gateway that was failing. That
+            // is not hypothetical: it executed in production on 2026-08-11, sending
+            // the bridge back to a gateway that failed again ten seconds later.
+            if (_cooldownUntilUtc.TryGetValue(0, out var until) && until > DateTime.UtcNow)
+                return;
             _index = 0;
         }
     }
