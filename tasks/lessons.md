@@ -334,3 +334,41 @@ list for the operator.
 **What this does not license.** Zero open items would be achievable by silently patching bugs, which
 is a worse failure than the residue. Bin 2 stays. So does the surface-queued-items rule: a real
 deferral is still stated in the message in the same turn, never only in a doc.
+
+---
+
+## 2026-08-12. A commit subject is not the sentence I just typed in the terminal
+
+**Trigger:** the operator, on the whole body of my commit history rather than one message: "they are
+poorly written, it seems like you are taking the output you give here in the terminal as is and using
+that." They handed me https://cbea.ms/git-commit/ as the standard to work to.
+
+**The measurement.** Over the last 100 commits, 91 subjects exceed 50 characters and 26 exceed 72,
+which is where GitHub truncates. Body lines wrap at about 79 rather than 72: 559 of 987 recent body
+lines are over 72 and only 68 are over 79.
+
+**Why it happens.** I finish a piece of work, write the summary sentence for the terminal, and then
+reuse it as the subject line. That sentence was built for a reader who has the whole session in front
+of them, so it can afford a comma and a second clause explaining itself. `docs(t1): correct the
+booksmart_data note, it is a schema not a stale name` and `docs(trader-manual): apply the Part B
+review, and correct the contraction measurement` are both that shape. In `git log --oneline` two
+months from now the context is gone and the line is truncated, so the appended clause is the half
+that survives and the subject is the half that gets cut.
+
+**Rule.** The seven rules bind, with one deviation. Subject at 50 characters and 72 as the hard
+ceiling; no trailing period; imperative mood, tested against "if applied, this commit will ___"; body
+wrapped at 72; body explains what and why, not how. Rule 3, capitalize the subject, is superseded by
+this repo's conventional-commit prefix, which all 100 recent commits carry. Keep `docs(t1):`,
+`fix(chart):`, `feat(chart):` and the lowercase subject after it. The guide's own team-consistency
+principle authorises that.
+
+**How to apply.** Write the body first, from the diff, then draft the subject from the body and read
+it back with no session context. A comma or an `and` in the subject is the warning sign, and the
+usual cause is not a long sentence but two changes in one commit: split the commit rather than
+compress the line. Check the two numbers before committing.
+
+**What this does not change.** The bodies themselves stay long where the work was long; the operator
+objected to the writing, not the length. But the session-log register goes: "Retraction first",
+"Also fixed:", "Noticed and deliberately not fixed:" are headings from a report to a person, and
+process narrative like "each asserted against an expected match count before anything was written" is
+how rather than why. The verification record this project wants stays, as a compact closing line.
