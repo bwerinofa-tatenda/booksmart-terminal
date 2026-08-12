@@ -482,6 +482,81 @@ class TestNatsFeedDeserializeArrayFormat:
         assert event.asks == [(3050.1, 8)]
         assert event.update_type == 7
 
+    def _empty_mbp(self, update_type: int, symbol: str = "GCM6"):
+        tick = self._make_array_tick()
+        tick[_K_TYPE] = _TICK_MBP
+        tick[_K_SYMBOL] = symbol
+        tick[_K_SSBOE] = 1744000000
+        tick[_K_USECS] = 0
+        tick[_K_MBP_UPDATE_TYPE] = update_type
+        return tick
+
+    def test_a_discarded_empty_snapshot_is_counted(self):
+        """D1: the discard is silent today, so its occurrence is unknowable.
+
+        The bridge publishes an empty MBP frame unconditionally
+        (``MessageRouter.cs:253-298`` has no empty-array guard), so this filter
+        is reachable. Seven instruments have never been seen to trigger it, and
+        a bounded negative from seven probes is not the same as never. Counting
+        the discard is what turns "not observed" into a question production can
+        answer.
+        """
+        from booksmart.feeds import nats_feed as nf
+
+        nf.reset_empty_mbp_discards()
+        assert NatsFeed._deserialize_tick(self._empty_mbp(3)) is None
+        assert nf.empty_mbp_discards() == {("GCM6", 3): 1}
+
+    def test_the_discard_counter_separates_symbol_and_update_type(self):
+        """A global count could not tell a SOLO delta from a lost snapshot.
+
+        Only update type 3 loses a whole book. Type 7 losing an empty delta is
+        harmless, so a single number that mixed them would answer the wrong
+        question.
+        """
+        from booksmart.feeds import nats_feed as nf
+
+        nf.reset_empty_mbp_discards()
+        NatsFeed._deserialize_tick(self._empty_mbp(3))
+        NatsFeed._deserialize_tick(self._empty_mbp(3))
+        NatsFeed._deserialize_tick(self._empty_mbp(7))
+        NatsFeed._deserialize_tick(self._empty_mbp(7, symbol="ESU6"))
+        assert nf.empty_mbp_discards() == {
+            ("GCM6", 3): 2,
+            ("GCM6", 7): 1,
+            ("ESU6", 7): 1,
+        }
+
+    def test_clear_and_no_book_are_propagated_and_never_counted(self):
+        """The control, and the reason the filter has an exemption at all.
+
+        CLEAR (1) and NO_BOOK (2) are legitimately empty. They must still reach
+        the order book so it can reset, and counting them would bury a real
+        snapshot loss under ordinary resets.
+        """
+        from booksmart.feeds import nats_feed as nf
+
+        nf.reset_empty_mbp_discards()
+        for update_type in (1, 2):
+            event = NatsFeed._deserialize_tick(self._empty_mbp(update_type))
+            assert event is not None, f"update type {update_type} must propagate"
+            assert event.bids == [] and event.asks == []
+            assert event.update_type == update_type
+        assert nf.empty_mbp_discards() == {}
+
+    def test_a_snapshot_carrying_levels_is_never_counted(self):
+        """The second control: the counter must fire on emptiness, not on type 3."""
+        from booksmart.feeds import nats_feed as nf
+
+        nf.reset_empty_mbp_discards()
+        tick = self._empty_mbp(3)
+        tick[_K_MBP_BID_PRICES] = [3049.9]
+        tick[_K_MBP_BID_SIZES] = [4]
+        event = NatsFeed._deserialize_tick(tick)
+        assert event is not None
+        assert event.bids == [(3049.9, 4)]
+        assert nf.empty_mbp_discards() == {}
+
     def test_trade_array(self):
         tick = self._make_array_tick()
         tick[_K_TYPE] = _TICK_TRADE

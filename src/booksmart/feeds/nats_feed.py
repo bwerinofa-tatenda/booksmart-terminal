@@ -103,6 +103,28 @@ _MBO_ACTION_MAP = {_MBO_NEW: "ADD", _MBO_CHANGE: "MODIFY", _MBO_DELETE: "DELETE"
 _AGGRESSOR_BUY = 1
 _AGGRESSOR_SELL = 2
 
+# D1 instrumentation. An MBP frame carrying no levels that is not a CLEAR or a
+# NO_BOOK is discarded in ``_deserialize_tick``, and that discard was silent.
+# The bridge publishes such a frame unconditionally (``MessageRouter.cs`` has no
+# empty-array guard), so the path is reachable. Whether it is ever taken is a
+# question only production can answer, and only if the discard leaves a trace.
+#
+# Keyed by ``(symbol, update_type)`` rather than counted globally, because the
+# consequence depends entirely on the type: discarding an empty SNAPSHOT_IMAGE
+# (3) drops a book reset, while discarding an empty SOLO (7) drops nothing. A
+# single number would mix the two and answer neither.
+_empty_mbp_discards: dict[tuple[str, int], int] = {}
+
+
+def empty_mbp_discards() -> dict[tuple[str, int], int]:
+    """Return a copy of the empty-MBP discard counts by (symbol, update type)."""
+    return dict(_empty_mbp_discards)
+
+
+def reset_empty_mbp_discards() -> None:
+    """Clear the empty-MBP discard counts."""
+    _empty_mbp_discards.clear()
+
 # Per-subscription client-side pending buffers for the high-rate tick subjects.
 # Set explicitly (the nats-py defaults are 512K msgs / 128MiB) so a paused
 # consumer — e.g. while the event loop is briefly blocked — buffers a bounded,
@@ -1162,7 +1184,20 @@ class NatsFeed(BaseFeed):
             # CLEAR/NO_BOOK frames can arrive without payload levels and should
             # still be propagated so the order book can be reset.
             if not bids and not asks and update_type not in (1, 2):
-                return None  # Empty MBP frame — skip
+                key = (str(symbol), update_type)
+                count = _empty_mbp_discards.get(key, 0) + 1
+                _empty_mbp_discards[key] = count
+                # First, then every thousandth. If this fires at all it can fire
+                # at the MBP message rate, and a line per frame would bury the
+                # finding under its own volume.
+                if count == 1 or count % 1000 == 0:
+                    logger.warning(
+                        "mbp.empty_frame_discarded symbol=%s update_type=%s count=%d",
+                        symbol,
+                        update_type,
+                        count,
+                    )
+                return None  # Empty MBP frame, counted above
 
             return OrderBookSnapshot(
                 instrument=symbol,
