@@ -19,6 +19,7 @@ from booksmart.core.models import (
     UOAEventModel,
 )
 from booksmart.feeds.bars.repository import MinuteBarModel
+from booksmart.feeds.bars.series import SOURCE_LIVE
 from booksmart.websocket.history_api import BadRequestError, HistoryApi
 
 BASE = datetime(2026, 6, 20, 12, 0, 0, tzinfo=timezone.utc)
@@ -308,7 +309,9 @@ def _date_epoch(y: int, m: int, d: int) -> int:
     return int(datetime(y, m, d, tzinfo=timezone.utc).timestamp())
 
 
-async def _minute(bd, *, ts, o, h, low, c, vol, bid=0, ask=0, instrument="GCQ6") -> None:
+async def _minute(
+    bd, *, ts, o, h, low, c, vol, bid=0, ask=0, instrument="GCQ6", source=SOURCE_LIVE
+) -> None:
     await _add(
         bd,
         MinuteBarModel(
@@ -323,7 +326,7 @@ async def _minute(bd, *, ts, o, h, low, c, vol, bid=0, ask=0, instrument="GCQ6")
             bid_volume=bid,
             ask_volume=ask,
             num_trades=1,
-            source="test",
+            source=source,
         ),
     )
 
@@ -349,6 +352,39 @@ async def test_daily_fallback_aggregates_ohlcv_per_trade_date(store) -> None:
     assert row["volume"] == 60  # sum
     assert row["bidVolume"] == 29
     assert row["askVolume"] == 31
+
+
+async def test_daily_fallback_ignores_a_tape_it_did_not_name(store) -> None:
+    """#153: the 1D aggregate names its tapes, so a third writer cannot reach the chart.
+
+    ``minute_bars`` pools the live tape and replayed history. This read wants both,
+    because a session the live feed missed exists only as replayed history and a
+    live-only 1D chart would drop whole sessions. What it must NOT do is absorb a
+    tape nobody named, which is what an unfiltered read does.
+
+    The decoy sits on the same trade date as the real bar and carries an extreme
+    range, so if it lands it moves every folded field at once: high, low, close and
+    volume. Against today's data the predicate is a no-op (production holds exactly
+    two tape values, measured 2026-08-12), so what this pins is the choice.
+    """
+    bd, api = store
+    await _minute(bd, ts=datetime(2026, 6, 17, 10, 0, tzinfo=timezone.utc), o=100, h=101, low=99, c=100, vol=10)
+    await _minute(
+        bd,
+        ts=datetime(2026, 6, 17, 11, 0, tzinfo=timezone.utc),
+        o=500, h=900, low=1, c=500, vol=999,
+        source="synthetic",
+    )
+
+    out = await api.get_history(
+        {"domain": "daily_bars", "root": "GC", "before": int((BASE + timedelta(days=1)).timestamp())}
+    )
+    assert len(out["rows"]) == 1
+    row = out["rows"][0]
+    assert row["high"] == 101.0
+    assert row["low"] == 99.0
+    assert row["close"] == 100.0  # the 11:00 decoy would otherwise be the last minute
+    assert row["volume"] == 10
 
 
 async def test_daily_fallback_rollover_boundary_1800_et(store) -> None:

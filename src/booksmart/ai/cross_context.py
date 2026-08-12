@@ -1,4 +1,4 @@
-"""Cross-market sibling-context block (WP7d — ES↔NQ, prompt-pack §10).
+﻿"""Cross-market sibling-context block (WP7d — ES↔NQ, prompt-pack §10).
 
 Each ES/NQ market brief gains a sibling-context section: the sibling product's
 last price, session Δ%, and relative volume vs its own 20-day pace (all from
@@ -32,6 +32,7 @@ from ..core.booksmart_data import get_bd_session
 from ..core.booksmart_data_models import MarketBriefModel
 from ..core.market_hours import ET_TZ
 from ..feeds.bars.repository import MinuteBarModel
+from ..feeds.bars.series import SOURCE_HISTORY, SOURCE_LIVE
 
 logger = logging.getLogger(__name__)
 
@@ -46,6 +47,13 @@ _RVOL_LOOKBACK_DAYS = 30
 _PRIOR_SESSIONS = 20
 # Defensive row bound on the single-instrument bar read (30d of 1-min bars).
 _BAR_LIMIT = 60000
+
+# Both tapes (#153). ``minute_bars`` pools the live tape and replayed history, and
+# the right tape differs per consumer, so every read states its own. This one is
+# descriptive: it reports what the sibling already did over a 30-day window, and a
+# window that deep is mostly backfilled, so the live tape alone would resolve to a
+# thin contract or to nothing at all.
+_SIBLING_TAPES = (SOURCE_LIVE, SOURCE_HISTORY)
 
 # ── Prompt strings — VERBATIM from docs/prompt-pack.md §10 ───────────────────
 _DATA_PRESENT_TEMPLATE = (
@@ -151,6 +159,7 @@ async def _read_sibling(session_factory, sibling_root: str, now: datetime):
                     MinuteBarModel.instrument.like(f"{sibling_root}%"),
                     MinuteBarModel.timestamp >= window_start,
                     MinuteBarModel.timestamp <= now,
+                    MinuteBarModel.source.in_(_SIBLING_TAPES),
                 )
                 .group_by(MinuteBarModel.instrument)
                 .order_by(func.sum(MinuteBarModel.volume).desc())
@@ -172,6 +181,7 @@ async def _read_sibling(session_factory, sibling_root: str, now: datetime):
                     MinuteBarModel.instrument == front,
                     MinuteBarModel.timestamp >= window_start,
                     MinuteBarModel.timestamp <= now,
+                    MinuteBarModel.source.in_(_SIBLING_TAPES),
                 )
                 .order_by(MinuteBarModel.timestamp)
                 .limit(_BAR_LIMIT)

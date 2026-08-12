@@ -1,4 +1,4 @@
-"""Generic ranged-history dispatcher + user-settings actions (frontend v2 P1c).
+﻿"""Generic ranged-history dispatcher + user-settings actions (frontend v2 P1c).
 
 ONE ``get_history`` dispatcher over a per-domain registry (plan §4.4). Paging
 is the count-based ``before``/``since`` contract locked in
@@ -1167,6 +1167,11 @@ class HistoryApi:
                 model.instrument.like(key),
                 model.timestamp < before_dt,
                 model.timestamp >= lower_dt,
+                # Both tapes (#153), for the same reason the front-month resolve
+                # below names both: the 1D chart describes sessions that already
+                # happened, and a session the live feed missed exists here only as
+                # replayed history, so a live-only fold would drop it entirely.
+                model.source.in_((SOURCE_LIVE, SOURCE_HISTORY)),
             )
             .order_by(model.timestamp)  # ascending → first-seen = open, last = close
         )

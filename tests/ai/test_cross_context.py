@@ -97,10 +97,10 @@ async def _seed(*rows) -> None:
             db.add(row)
 
 
-def _bar(ts, close, volume, *, open_=None):
+def _bar(ts, close, volume, *, open_=None, instrument=_SIBLING_INSTR, source="live"):
     return MinuteBarModel(
         timestamp=ts,
-        instrument=_SIBLING_INSTR,
+        instrument=instrument,
         exchange="CME",
         open=open_ if open_ is not None else close,
         high=close,
@@ -110,7 +110,7 @@ def _bar(ts, close, volume, *, open_=None):
         bid_volume=volume // 2,
         ask_volume=volume - volume // 2,
         num_trades=1,
-        source="live",
+        source=source,
     )
 
 
@@ -176,6 +176,70 @@ def test_data_present_block_renders(cc_db):
         "structure does not translate across contracts." in block
     )
     assert "unavailable" not in block
+
+
+# ── #153: both sibling reads name their tape ─────────────────────────────────
+_DECOY_INSTR = "NQH7"
+
+
+def test_sibling_reads_ignore_a_tape_they_did_not_name(cc_db):
+    """A tape nobody named must not win the front-month resolve, nor price the block.
+
+    ``minute_bars`` pools the live tape and replayed history, so both reads in
+    ``_read_sibling`` name ``live`` and ``history`` explicitly. This seeds a decoy
+    contract on a third tape, in the same window and with far more volume than the
+    real one, which is what the front-month resolve ranks on. An unfiltered resolve
+    picks the decoy and the whole block then vanishes from the brief.
+
+    Each read is pinned by an input only it catches, because a decoy on a DIFFERENT
+    contract cannot reach the second read at all: that one is already narrowed to
+    ``instrument == front``. So the second seed is a same-contract bar on the third
+    tape, later than every real one, which moves both the last price and the as-of
+    stamp if the bar read does not name its tape.
+
+    The filter is a no-op against today's data by design: production holds exactly
+    two tape values (measured 2026-08-12, 295,210 history and 55,030 live, no NULL
+    since the column is ``nullable=False``). What it pins is the choice, so a future
+    third writer cannot silently reach these numbers. That is the whole reason the
+    seeded value here is one that does not exist in production.
+    """
+
+    async def _run():
+        await _seed_fresh_present()
+        await _seed(
+            _bar(
+                _utc(2026, 6, 18, 22, 0),
+                9000.00,
+                500_000,
+                instrument=_DECOY_INSTR,
+                source="synthetic",
+            ),
+            _bar(
+                _utc(2026, 6, 18, 22, 29),
+                9001.00,
+                500_000,
+                instrument=_DECOY_INSTR,
+                source="synthetic",
+            ),
+            # Same contract, third tape, later than every real bar: reaches the
+            # second read only, and moves the price and the as-of stamp if it lands.
+            _bar(_utc(2026, 6, 18, 22, 30), 9001.00, 500_000, source="synthetic"),
+        )
+        return await render_cross_context_block(
+            active_spec=_ACTIVE, sibling_spec=_SIBLING, now=_NOW
+        )
+
+    block = asyncio.run(_run())
+    assert block is not None
+    # The real contract still wins the resolve, so the block is unchanged.
+    assert block.startswith(
+        "CROSS-MARKET CONTEXT — E-mini NASDAQ-100 (NQ), as of 18:29 ET (1m ago)\n"
+    )
+    assert "- Price: 101.00 (+1.00% this session)\n" in block
+    assert "- Relative volume: 2.00x its 20-day pace at this time of day\n" in block
+    # Nothing from the decoy's price ladder reaches the prompt.
+    assert "9000" not in block
+    assert "9001" not in block
 
 
 # ── unavailable variant (stale sibling) ──────────────────────────────────────
