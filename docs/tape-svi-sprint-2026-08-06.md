@@ -118,12 +118,19 @@ bolded option at all, because measurement changed both. The full reasoning is D1
   mixed string, so the shape (a) is built for has never appeared. A genuine miss writes no record
   and so is invisible here, which is why this is a ruling with a trigger rather than a closure: one
   mixed `probes=` string reopens it, and the script already logs that field.
-- **D2 diagnosed, and it is not currently failing.** `schtasks /Query` is readable even though
-  `/Create` is refused, and it reports `Last Result: 0` with a run at 2026-08-12 16:34:43.
-  `0xC000013A` is `STATUS_CONTROL_C_EXIT`, which matches the task's `Logon Mode: Interactive only`:
-  an interactive task dies with the console session rather than failing on its own. The fix is one
-  `schtasks /Create` with `/RU SYSTEM /RL HIGHEST`, and that command is refused, so it goes to the
-  operator finished but unapplied.
+- **D2 closes NO ACTION** (corrected the same day by D190; the first close proposed a fix and was
+  wrong). `schtasks /Query` is readable even though `/Create` is refused, and it reports
+  `Last Result: 0`. `0xC000013A` is `STATUS_CONTROL_C_EXIT`, which does match the task's
+  `Logon Mode: Interactive only`: an interactive task dies with its console session rather than
+  failing on its own. That is where the first close stopped, and it proposed re-registering under
+  `/RU SYSTEM /RL HIGHEST`. **The control refutes it.** `Interactive only` is present in the working
+  case, across all 21 recoveries, and the state file read 1.9 minutes old with both freshness fields
+  current, which is the script's own definition of healthy. It is also deliberate:
+  `docker_autoheal.ps1:73-74` says `wsl --shutdown` and starting Docker Desktop both work as the
+  logged-in user, and the escalation at `:283` launches the Docker Desktop GUI, which SYSTEM cannot
+  do from session 0. The proposed fix would have converted a 21-for-21 mechanism into one that
+  shuts nothing down. For an interactive task, dying with the session is the design, and the
+  coverage bound is correct because Docker Desktop needs that session too.
 - **D3 dissolves.** Option (b) shipped as #112 in `00316e2` on 2026-07-28, nine days before this
   question was written, and option (c) is handled by `reconnectPolicy.ts`. What is left is one line:
   `useMarketState.ts:204` derives `closed` client-side from staleness, `nowSec - ts > 90` against a
